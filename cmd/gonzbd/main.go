@@ -16,6 +16,7 @@ commands:
   serve     run the downloader, web UI and APIs
   repair    PAR2 repair worker (started by gonzbd itself)
   extract   archive extraction worker (started by gonzbd itself)
+  bench     benchmark the download engine against synthetic servers
   version   print the version
 `
 
@@ -34,6 +35,8 @@ func run(args []string, stdout, stderr io.Writer) int {
 		return 0
 	case "serve":
 		return serve(args[1:], stderr)
+	case "bench":
+		return benchCmd(args[1:], stdout, stderr)
 	case "repair", "extract":
 		fmt.Fprintf(stderr, "gonzbd %s: not implemented yet\n", args[0])
 		return 1
