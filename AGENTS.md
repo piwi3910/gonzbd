@@ -4,9 +4,24 @@ Shared guidance for AI coding agents working in this repository.
 
 ## Project status
 
-gonzbd is a self-hosted Usenet downloader (Go backend, React + TypeScript frontend) meant to replace SABnzbd as the download client for Sonarr/Radarr. **No code exists yet.** The only source of truth is `gonzbd-spec.md`. Read the relevant section before designing anything. There are no build, lint, or test commands yet; add them here once the Go module and frontend scaffolding exist.
+gonzbd is a self-hosted Usenet downloader (Go backend, React + TypeScript frontend) replacing SABnzbd as the download client for Sonarr/Radarr. `gonzbd-spec.md` is the original product spec; the living spec, ADRs and backlog are in Kuvryn Orbit project GONZBD (procoder's backlog backend, see `.procoder/config.toml`). Read the relevant ADR before changing an area it governs.
 
-The spec's §20 lists open decisions: library choices, compatibility matrices, bundled PAR2/archive tools, tuning defaults, and benchmark thresholds. Do not settle these yourself. Put them to the user. The "Proposed implementation defaults" in §2 (Vite, Tailwind + shadcn/ui, SSE, bundled external PAR2/archive tools) are suggestions and can change. The "Agreed decisions" are fixed.
+## Commands
+
+cgo is required everywhere (GONZBD-ADR-8): builds need a C and C++ toolchain.
+
+- `make web` — install and build the frontend into `internal/web/dist` (embedded by the Go binary).
+- `make build` — build `bin/gonzbd`.
+- `make test` — `go test -race ./...` plus the frontend tests (vitest).
+- `go test ./internal/<pkg> -run TestName` — one Go test; `cd web && npx vitest run src/<file>` — one frontend test.
+- `make lint` — `go vet`, golangci-lint (`.golangci.yml`) and oxlint.
+- procoder gate before committing: `procoder check`; suite: `procoder test`.
+
+## Layout
+
+- `cmd/gonzbd` — single binary: `serve`, plus worker modes `repair` and `extract` that gonzbd starts itself (GONZBD-ADR-3).
+- `internal/` — one package per component; `internal/web` embeds the Vite build.
+- `web/` — Vite + React + TypeScript frontend.
 
 ## Fixed architectural constraints
 
