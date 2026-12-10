@@ -134,3 +134,24 @@ func TestLogValue(t *testing.T) {
 		t.Fatalf("secret not masked: %v", a.Value)
 	}
 }
+
+// TestMinFreeConfig: the free-space floors default to 1 GiB, load from env, and reject negatives.
+// Fails if: a key is not wired to its env name, or a negative floor passes validation.
+func TestMinFreeConfig(t *testing.T) {
+	c, err := Load("", nil)
+	if err != nil || c.MinFreeIncomplete != DefaultMinFree || c.MinFreeComplete != DefaultMinFree {
+		t.Fatalf("defaults: %+v %v", c, err)
+	}
+	c, err = Load("", []string{"GONZBD_MIN_FREE_INCOMPLETE=0", "GONZBD_MIN_FREE_COMPLETE=2048"})
+	if err != nil || c.MinFreeIncomplete != 0 || c.MinFreeComplete != 2048 {
+		t.Fatalf("env: %+v %v", c, err)
+	}
+	if _, err := Load("", []string{"GONZBD_MIN_FREE_COMPLETE=lots"}); err == nil {
+		t.Fatal("non-numeric env accepted")
+	}
+	c = validConfig(t)
+	c.MinFreeIncomplete = -1
+	if err := c.Validate(); err == nil || !strings.Contains(err.Error(), "min_free_incomplete") {
+		t.Fatalf("negative accepted: %v", err)
+	}
+}
