@@ -19,6 +19,8 @@ import (
 type Repo struct {
 	s   *store.Store
 	now func() time.Time
+
+	beforeCommit func() error // test hook: runs inside SubmitBatch's transaction, before commit
 }
 
 // NewRepo returns a Repo backed by s.
@@ -127,15 +129,13 @@ func (r *Repo) Get(ctx context.Context, id string) (Job, error) {
 
 // List returns jobs ordered by queue position, then creation time.
 func (r *Repo) List(ctx context.Context, f ListFilter) ([]Job, error) {
-	q := `SELECT ` + jobCols + ` FROM jobs`
-	var args []any
-	if len(f.States) > 0 {
-		q += ` WHERE state IN (?` + strings.Repeat(`,?`, len(f.States)-1) + `)`
-		for _, s := range f.States {
-			args = append(args, string(s))
-		}
+	where, args := f.where()
+	q := `SELECT ` + jobCols + ` FROM jobs` + where
+	if f.NewestFirst {
+		q += ` ORDER BY updated_at DESC, id`
+	} else {
+		q += ` ORDER BY position, created_at, id`
 	}
-	q += ` ORDER BY position, created_at, id`
 	if f.Limit > 0 {
 		q += ` LIMIT ? OFFSET ?`
 		args = append(args, f.Limit, max(f.Offset, 0))

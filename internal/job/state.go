@@ -100,10 +100,15 @@ type Transition struct {
 	At          time.Time
 }
 
-// ListFilter selects jobs for Repo.List. Empty States means all; Limit <= 0
-// means no limit.
+// ListFilter selects jobs for Repo.List and Repo.Count. Empty States means
+// all; Limit <= 0 means no limit. Search matches a case-insensitive substring
+// of the name, Category matches exactly, and NewestFirst orders by last
+// update (history view) instead of queue position.
 type ListFilter struct {
-	States []State
-	Limit  int
-	Offset int
+	States      []State
+	Search      string
+	Category    string
+	NewestFirst bool
+	Limit       int
+	Offset      int
 }

@@ -1,0 +1,131 @@
+// Package settings is a small persisted key/value store for runtime switches
+// such as the pause flags and the bandwidth limit.
+package settings
+
+import (
+	"context"
+	"database/sql"
+	"errors"
+	"fmt"
+	"strconv"
+	"time"
+
+	"github.com/piwi3910/gonzbd/internal/store"
+)
+
+// Keys.
+const (
+	KeyDownloadsPaused      = "downloads_paused"
+	KeyPostProcessingPaused = "postprocessing_paused"
+	KeyBandwidthLimit       = "bandwidth_limit"
+	KeyCancelPolicy         = "cancel_policy"
+)
+
+// Cancel policies: what cancelling a job does to its downloaded data.
+const (
+	CancelRetain = "retain" // keep data unless the caller asks to delete it
+	CancelDelete = "delete"
+)
+
+// Store reads and writes settings.
+type Store struct{ s *store.Store }
+
+// New returns a settings Store backed by s.
+func New(s *store.Store) *Store { return &Store{s: s} }
+
+// Get returns the raw value for key; ok is false when it was never set.
+func (st *Store) Get(ctx context.Context, key string) (value string, ok bool, err error) {
+	err = st.s.Read().QueryRowContext(ctx, `SELECT value FROM settings WHERE key = ?`, key).Scan(&value)
+	if errors.Is(err, sql.ErrNoRows) {
+		return "", false, nil
+	}
+	if err != nil {
+		return "", false, fmt.Errorf("settings: get %s: %w", key, err)
+	}
+	return value, true, nil
+}
+
+// Set stores value under key, committed before it returns.
+func (st *Store) Set(ctx context.Context, key, value string) error {
+	err := st.s.Tx(ctx, func(tx *sql.Tx) error {
+		_, err := tx.ExecContext(ctx,
+			`INSERT INTO settings(key, value, updated_at) VALUES (?, ?, ?)
+			 ON CONFLICT(key) DO UPDATE SET value = excluded.value, updated_at = excluded.updated_at`,
+			key, value, time.Now().UTC().Format(time.RFC3339Nano))
+		return err
+	})
+	if err != nil {
+		return fmt.Errorf("settings: set %s: %w", key, err)
+	}
+	return nil
+}
+
+func (st *Store) getBool(ctx context.Context, key string) (bool, error) {
+	v, ok, err := st.Get(ctx, key)
+	if err != nil || !ok {
+		return false, err
+	}
+	return v == "true", nil
+}
+
+// DownloadsPaused reports whether downloading is globally paused.
+func (st *Store) DownloadsPaused(ctx context.Context) (bool, error) {
+	return st.getBool(ctx, KeyDownloadsPaused)
+}
+
+// SetDownloadsPaused persists the global download pause flag.
+func (st *Store) SetDownloadsPaused(ctx context.Context, v bool) error {
+	return st.Set(ctx, KeyDownloadsPaused, strconv.FormatBool(v))
+}
+
+// PostProcessingPaused reports whether post-processing is globally paused.
+func (st *Store) PostProcessingPaused(ctx context.Context) (bool, error) {
+	return st.getBool(ctx, KeyPostProcessingPaused)
+}
+
+// SetPostProcessingPaused persists the post-processing pause flag.
+func (st *Store) SetPostProcessingPaused(ctx context.Context, v bool) error {
+	return st.Set(ctx, KeyPostProcessingPaused, strconv.FormatBool(v))
+}
+
+// BandwidthLimit returns the limit in bytes per second; 0 means unlimited.
+func (st *Store) BandwidthLimit(ctx context.Context) (int64, error) {
+	v, ok, err := st.Get(ctx, KeyBandwidthLimit)
+	if err != nil || !ok {
+		return 0, err
+	}
+	n, err := strconv.ParseInt(v, 10, 64)
+	if err != nil || n < 0 {
+		return 0, fmt.Errorf("settings: bad %s %q", KeyBandwidthLimit, v)
+	}
+	return n, nil
+}
+
+// SetBandwidthLimit persists the limit in bytes per second (0 = unlimited).
+func (st *Store) SetBandwidthLimit(ctx context.Context, n int64) error {
+	if n < 0 {
+		return fmt.Errorf("settings: negative bandwidth limit %d", n)
+	}
+	return st.Set(ctx, KeyBandwidthLimit, strconv.FormatInt(n, 10))
+}
+
+// CancelPolicy returns "retain" or "delete". The default is "retain": data is
+// never deleted unless asked.
+func (st *Store) CancelPolicy(ctx context.Context) (string, error) {
+	v, ok, err := st.Get(ctx, KeyCancelPolicy)
+	if err != nil || !ok {
+		return CancelRetain, err
+	}
+	if v != CancelDelete {
+		return CancelRetain, nil
+	}
+	return v, nil
+}
+
+// SetCancelPolicy persists the policy; it must be "retain" or "delete".
+func (st *Store) SetCancelPolicy(ctx context.Context, p string) error {
+	if p != CancelRetain && p != CancelDelete {
+		return fmt.Errorf("settings: unknown cancel policy %q", p)
+	}
+	return st.Set(ctx, KeyCancelPolicy, p)
+}

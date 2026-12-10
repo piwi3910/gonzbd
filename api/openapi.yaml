@@ -1,0 +1,292 @@
+openapi: 3.0.3
+info:
+  title: gonzbd native API
+  version: 1.0.0
+  description: >
+    JSON API of gonzbd. All routes need authentication (enforced by middleware,
+    not documented per route). Errors are {"error": "...", "detail": "..."}.
+servers:
+  - url: /
+paths:
+  /api/v1/jobs:
+    post:
+      summary: Submit one or more NZB files
+      description: >
+        Each file in the "nzb" field becomes a queued job. The response is sent
+        only after the jobs are committed to the database. A batch is stored
+        atomically: if any file is rejected, none is submitted.
+      requestBody:
+        required: true
+        content:
+          multipart/form-data:
+            schema:
+              type: object
+              required: [nzb]
+              properties:
+                nzb:
+                  type: array
+                  items: { type: string, format: binary }
+                category: { type: string }
+                priority: { type: integer }
+                password: { type: string }
+                name:
+                  type: string
+                  description: Job name; used only when a single file is uploaded.
+      responses:
+        "201":
+          description: Jobs created and durably stored.
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/SubmitResponse" }
+        "400": { $ref: "#/components/responses/Error" }
+        "413": { $ref: "#/components/responses/Error" }
+        "500": { $ref: "#/components/responses/Error" }
+  /api/v1/queue:
+    get:
+      summary: List non-terminal jobs in queue order
+      parameters:
+        - { $ref: "#/components/parameters/Limit" }
+        - { $ref: "#/components/parameters/Offset" }
+        - name: q
+          in: query
+          description: Case-insensitive substring of the job name.
+          schema: { type: string }
+        - name: category
+          in: query
+          schema: { type: string }
+      responses:
+        "200":
+          description: A page of the queue.
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/JobList" }
+        "400": { $ref: "#/components/responses/Error" }
+  /api/v1/history:
+    get:
+      summary: List completed, failed and cancelled jobs, newest first
+      parameters:
+        - { $ref: "#/components/parameters/Limit" }
+        - { $ref: "#/components/parameters/Offset" }
+        - name: q
+          in: query
+          schema: { type: string }
+        - name: category
+          in: query
+          schema: { type: string }
+        - name: state
+          in: query
+          schema: { type: string, enum: [completed, failed, cancelled] }
+      responses:
+        "200":
+          description: A page of history.
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/JobList" }
+        "400": { $ref: "#/components/responses/Error" }
+  /api/v1/jobs/{id}:
+    parameters:
+      - { $ref: "#/components/parameters/JobID" }
+    get:
+      summary: One job with its state transition history
+      responses:
+        "200":
+          description: The job.
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/JobDetail" }
+        "404": { $ref: "#/components/responses/Error" }
+    patch:
+      summary: Change priority and/or queue position
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                priority: { type: integer }
+                position:
+                  type: integer
+                  minimum: 0
+                  description: Zero-based place in the queue.
+      responses:
+        "200":
+          description: The updated job.
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/Job" }
+        "400": { $ref: "#/components/responses/Error" }
+        "404": { $ref: "#/components/responses/Error" }
+        "409": { $ref: "#/components/responses/Error" }
+  /api/v1/jobs/{id}/pause:
+    parameters:
+      - { $ref: "#/components/parameters/JobID" }
+    post:
+      summary: Pause a job
+      responses:
+        "200":
+          description: The paused job.
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/Job" }
+        "404": { $ref: "#/components/responses/Error" }
+        "409": { $ref: "#/components/responses/Error" }
+  /api/v1/jobs/{id}/resume:
+    parameters:
+      - { $ref: "#/components/parameters/JobID" }
+    post:
+      summary: Resume a paused job (it returns to queued)
+      responses:
+        "200":
+          description: The resumed job.
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/Job" }
+        "404": { $ref: "#/components/responses/Error" }
+        "409": { $ref: "#/components/responses/Error" }
+  /api/v1/jobs/{id}/cancel:
+    parameters:
+      - { $ref: "#/components/parameters/JobID" }
+    post:
+      summary: Cancel a job
+      parameters:
+        - name: delete_data
+          in: query
+          description: >
+            Delete the job's downloaded data. Defaults to the cancel_policy
+            setting, which is "retain" (keep data) unless changed.
+          schema: { type: boolean }
+      responses:
+        "200":
+          description: The cancelled job.
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/Job" }
+        "400": { $ref: "#/components/responses/Error" }
+        "404": { $ref: "#/components/responses/Error" }
+        "409": { $ref: "#/components/responses/Error" }
+  /api/v1/status:
+    get:
+      summary: Global pause flags and bandwidth limit
+      responses:
+        "200":
+          description: Current status.
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/Status" }
+    put:
+      summary: Change global flags; only the fields sent are changed
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/StatusUpdate" }
+      responses:
+        "200":
+          description: Status after the change.
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/Status" }
+        "400": { $ref: "#/components/responses/Error" }
+  /api/v1/events:
+    get:
+      summary: Server-sent event stream of batched updates
+      description: >
+        Events: "hello" (data {"seq":n,"gap":bool}) once on connect, then
+        "batch" (id n, data {"seq":n,"items":[{"topic","key","data"}]}) at most
+        once per flush interval. seq rises by 1 per batch; a jump means the
+        client should refetch state. Last-Event-ID is only used to flag a gap.
+      responses:
+        "200":
+          description: An event stream.
+          content:
+            text/event-stream:
+              schema: { type: string }
+components:
+  parameters:
+    JobID:
+      name: id
+      in: path
+      required: true
+      schema: { type: string }
+    Limit:
+      name: limit
+      in: query
+      schema: { type: integer, minimum: 1, maximum: 500, default: 50 }
+    Offset:
+      name: offset
+      in: query
+      schema: { type: integer, minimum: 0, default: 0 }
+  responses:
+    Error:
+      description: An error.
+      content:
+        application/json:
+          schema: { $ref: "#/components/schemas/Error" }
+  schemas:
+    Error:
+      type: object
+      required: [error]
+      properties:
+        error: { type: string }
+        detail: { type: string }
+    Job:
+      type: object
+      properties:
+        id: { type: string }
+        name: { type: string }
+        category: { type: string }
+        priority: { type: integer }
+        state:
+          type: string
+          enum: [submitted, fetching_nzb, queued, downloading, verifying, repairing, extracting, finalizing, completed, paused, waiting_for_space, failed, cancelled]
+        explanation: { type: string }
+        bytes: { type: integer, format: int64 }
+        created_at: { type: string, format: date-time }
+        updated_at: { type: string, format: date-time }
+    JobList:
+      type: object
+      properties:
+        total: { type: integer }
+        limit: { type: integer }
+        offset: { type: integer }
+        jobs:
+          type: array
+          items: { $ref: "#/components/schemas/Job" }
+    JobDetail:
+      type: object
+      properties:
+        job: { $ref: "#/components/schemas/Job" }
+        transitions:
+          type: array
+          items:
+            type: object
+            properties:
+              from: { type: string }
+              to: { type: string }
+              explanation: { type: string }
+              at: { type: string, format: date-time }
+    SubmitResponse:
+      type: object
+      properties:
+        ids:
+          type: array
+          items: { type: string }
+        jobs:
+          type: array
+          items: { $ref: "#/components/schemas/Job" }
+    Status:
+      type: object
+      properties:
+        downloads_paused: { type: boolean }
+        postprocessing_paused: { type: boolean }
+        bandwidth_limit:
+          type: integer
+          format: int64
+          description: Bytes per second; 0 is unlimited.
+    StatusUpdate:
+      type: object
+      properties:
+        downloads_paused: { type: boolean }
+        postprocessing_paused: { type: boolean }
+        bandwidth_limit: { type: integer, format: int64, minimum: 0 }
