@@ -283,10 +283,13 @@ func (s *Server) serve(c net.Conn) {
 				return
 			}
 		}
-		ok := ss.handle(verb, r.fields[1:]) && ss.flush() == nil
+		// The command stops counting as outstanding when its answer starts:
+		// decrementing after the flush let a fast client send its next
+		// command before the counter dropped and be overcounted.
 		s.mu.Lock()
 		ss.out--
 		s.mu.Unlock()
+		ok := ss.handle(verb, r.fields[1:]) && ss.flush() == nil
 		if !ok {
 			return
 		}
