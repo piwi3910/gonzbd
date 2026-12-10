@@ -9,6 +9,8 @@ package bench
 
 import (
 	"context"
+	"crypto/sha256"
+	"encoding/hex"
 	"errors"
 	"fmt"
 	"hash/fnv"
@@ -112,6 +114,7 @@ type Result struct {
 	ServerPeakRSS             int64   // bytes; only with a child server
 
 	Verified bool
+	Corpus   string // first 8 bytes of the SHA-256 of the release's NZB: equal for equal seed and spec
 }
 
 // CPU is the user plus system CPU time of the download phase.
@@ -287,7 +290,8 @@ func (h *Harness) Close() {
 // Run downloads the release once and measures it.
 func (h *Harness) Run(ctx context.Context) (Result, error) {
 	cfg := h.cfg
-	res := Result{Cfg: cfg}
+	sum := sha256.Sum256(h.rel.NZB)
+	res := Result{Cfg: cfg, Corpus: hex.EncodeToString(sum[:8])}
 	st, err := store.Open(ctx, filepath.Join(h.dir, "gonzbd.db"))
 	if err != nil {
 		return res, err

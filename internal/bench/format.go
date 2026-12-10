@@ -56,6 +56,7 @@ func Human(r Result) string {
 	fmt.Fprintf(&b, "scenario        %s  (%s, %d file(s), %d server(s), %d conns x depth %d, latency %v)\n",
 		c.Scenario, FormatSize(c.Size), c.Files, c.Servers, c.Conns, c.Depth, c.Latency)
 	fmt.Fprintf(&b, "result          job %s, %d articles (%d missing responses, %d failed attempts), verified=%v\n", r.Final, r.Articles, r.Missing, r.Failed, r.Verified)
+	fmt.Fprintf(&b, "corpus          seed %d, NZB sha256 %s...\n", c.Seed, r.Corpus)
 	fmt.Fprintf(&b, "wall            %v\n", r.Wall.Round(time.Millisecond))
 	fmt.Fprintf(&b, "decoded         %.2f MB/s  (%d bytes published)\n", r.DecodedMBps, r.DecodedBytes)
 	fmt.Fprintf(&b, "network         %.2f MB/s  (%d bytes read from sockets)\n", r.NetMBps, r.NetBytes)

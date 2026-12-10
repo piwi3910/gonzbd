@@ -34,6 +34,9 @@ func TestRunHealthy(t *testing.T) {
 	if res.DecodedBytes != cfg.Size || res.DecodedMBps <= 0 || res.CPU() <= 0 || res.PeakRSS <= 0 {
 		t.Fatalf("incomplete result: %+v", res)
 	}
+	if len(res.Corpus) != 16 {
+		t.Fatalf("corpus fingerprint %q", res.Corpus)
+	}
 	if res.NetBytes < res.DecodedBytes {
 		t.Fatalf("network bytes %d below decoded bytes %d: yEnc cannot shrink random data", res.NetBytes, res.DecodedBytes)
 	}
