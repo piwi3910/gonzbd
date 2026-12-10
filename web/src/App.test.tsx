@@ -1,7 +1,14 @@
-import { afterEach, describe, expect, it, vi } from "vitest";
-import { cleanup, render, screen, waitFor } from "@testing-library/react";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import {
+  cleanup,
+  render,
+  screen,
+  waitFor,
+  within,
+} from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import App from "./App";
+import { FakeEventSource } from "./test/helpers";
 
 const json = (body: object, status = 200) =>
   new Response(JSON.stringify(body), { status });
@@ -11,6 +18,11 @@ const signedOut = {
   username: "",
   csrfToken: "",
 };
+
+beforeEach(() => {
+  FakeEventSource.reset();
+  vi.stubGlobal("EventSource", FakeEventSource);
+});
 
 afterEach(() => {
   cleanup();
@@ -32,7 +44,7 @@ describe("App gate", () => {
     expect(
       screen.queryByRole("heading", { name: "Sign in to gonzbd" }),
     ).toBeNull();
-    expect(screen.queryByRole("heading", { name: "gonzbd" })).toBeNull();
+    expect(screen.queryByRole("navigation")).toBeNull();
   });
 
   // Skipping the authenticated check would render home here.
@@ -45,39 +57,54 @@ describe("App gate", () => {
     expect(
       await screen.findByRole("heading", { name: "Sign in to gonzbd" }),
     ).toBeTruthy();
-    expect(screen.queryByRole("heading", { name: "gonzbd" })).toBeNull();
+    expect(screen.queryByRole("navigation")).toBeNull();
   });
 
   // Showing login for an authenticated session would break this.
-  it("authenticated renders home", async () => {
+  it("authenticated renders the shell with navigation and the queue", async () => {
     vi.stubGlobal(
       "fetch",
-      vi.fn(async () =>
-        json({
-          authenticated: true,
-          setupRequired: false,
-          username: "admin",
-          csrfToken: "tok",
-        }),
-      ),
+      vi.fn(async (url: string) => {
+        if (url.endsWith("/api/v1/auth/session"))
+          return json({
+            authenticated: true,
+            setupRequired: false,
+            username: "admin",
+            csrfToken: "tok",
+          });
+        if (url.includes("/api/v1/status"))
+          return json({
+            downloads_paused: false,
+            postprocessing_paused: false,
+            bandwidth_limit: 0,
+          });
+        return json({ total: 0, limit: 50, offset: 0, jobs: [] });
+      }),
     );
     render(<App />);
-    expect(await screen.findByRole("heading", { name: "gonzbd" })).toBeTruthy();
+    expect(await screen.findByRole("heading", { name: "Queue" })).toBeTruthy();
+    const nav = screen.getByRole("navigation", { name: "Primary" });
+    expect(
+      ["Queue", "History", "Servers", "Settings"].every((n) =>
+        within(nav).getByRole("link", { name: n }),
+      ),
+    ).toBe(true);
     expect(screen.queryByLabelText("Password")).toBeNull();
   });
 
   // Not sending the CSRF token and credentials on state changes would break this.
   it("sends the CSRF token and credentials on state-changing requests", async () => {
-    const fetchMock = vi.fn(async (_url: string, init?: RequestInit) =>
-      init?.method === "POST"
-        ? json({ ok: true })
-        : json({
-            authenticated: true,
-            setupRequired: false,
-            username: "admin",
-            csrfToken: "tok-1",
-          }),
-    );
+    const fetchMock = vi.fn(async (url: string, init?: RequestInit) => {
+      if (init?.method === "POST") return json({ ok: true });
+      if (String(url).endsWith("/api/v1/auth/session"))
+        return json({
+          authenticated: true,
+          setupRequired: false,
+          username: "admin",
+          csrfToken: "tok-1",
+        });
+      return json({ total: 0, limit: 50, offset: 0, jobs: [] });
+    });
     vi.stubGlobal("fetch", fetchMock);
     render(<App />);
     await userEvent.click(
