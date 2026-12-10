@@ -1,0 +1,906 @@
+package sabimport
+
+import (
+	"bytes"
+	"context"
+	"crypto/rand"
+	"database/sql"
+	"encoding/hex"
+	"encoding/json"
+	"errors"
+	"fmt"
+	"log/slog"
+	"strconv"
+	"strings"
+	"sync"
+	"time"
+
+	"github.com/piwi3910/gonzbd/internal/apikeys"
+	"github.com/piwi3910/gonzbd/internal/categories"
+	"github.com/piwi3910/gonzbd/internal/servers"
+	"github.com/piwi3910/gonzbd/internal/settings"
+	"github.com/piwi3910/gonzbd/internal/storage"
+	"github.com/piwi3910/gonzbd/internal/store"
+)
+
+// Errors returned by the Importer.
+var (
+	ErrUnknownToken      = errors.New("sabimport: the preview token is unknown or has expired; upload the file again")
+	ErrBadChoice         = errors.New("sabimport: invalid choice")
+	ErrNoImport          = errors.New("sabimport: there is no import to roll back")
+	ErrNotLatest         = errors.New("sabimport: only the most recent import can be rolled back")
+	ErrAlreadyRolledBack = errors.New("sabimport: this import was already rolled back")
+	ErrNoSnapshot        = errors.New("sabimport: the rollback copy of this import is no longer available")
+)
+
+// DefaultTTL is how long a preview stays applicable.
+const DefaultTTL = 15 * time.Minute
+
+// Options configures an Importer.
+type Options struct {
+	Store *store.Store
+	// CompleteDir and IncompleteDir are the running directories, used for
+	// conflict detection and the storage checks.
+	CompleteDir   string
+	IncompleteDir string
+	// TTL is how long a preview token lives; zero means DefaultTTL.
+	TTL time.Duration
+	// OnChange runs after an apply or rollback changed the servers, so the
+	// live fetchers can be reloaded.
+	OnChange func(ctx context.Context) error
+	// TestServer checks a server's connection; nil means servers.Test.
+	TestServer func(ctx context.Context, s servers.Server) servers.TestResult
+	Logger     *slog.Logger
+}
+
+// Importer previews, applies and rolls back SABnzbd imports. The uploaded
+// file is parsed in memory and dropped; only the mapped result is held, until
+// it is applied, cancelled or expires.
+type Importer struct {
+	o       Options
+	mu      sync.Mutex
+	pending map[string]*pending
+	applyMu sync.Mutex
+}
+
+type pending struct {
+	pv    Preview
+	timer *time.Timer
+}
+
+// New returns an Importer.
+func New(o Options) *Importer {
+	if o.TTL <= 0 {
+		o.TTL = DefaultTTL
+	}
+	if o.TestServer == nil {
+		o.TestServer = servers.Test
+	}
+	if o.Logger == nil {
+		o.Logger = slog.Default()
+	}
+	return &Importer{o: o, pending: map[string]*pending{}}
+}
+
+func newID() string {
+	b := make([]byte, 12)
+	_, _ = rand.Read(b)
+	return hex.EncodeToString(b)
+}
+
+func nowStr() string { return time.Now().UTC().Format(time.RFC3339Nano) }
+
+// Pending returns the number of previews waiting to be applied.
+func (im *Importer) Pending() int {
+	im.mu.Lock()
+	defer im.mu.Unlock()
+	return len(im.pending)
+}
+
+// LoadState reads the current configuration without changing anything and
+// without generating API keys that do not exist yet.
+func (im *Importer) LoadState(ctx context.Context) (State, error) {
+	db := im.o.Store.Read()
+	st := State{CompleteDir: im.o.CompleteDir, IncompleteDir: im.o.IncompleteDir}
+	var err error
+	if st.Servers, err = servers.NewRepo(im.o.Store).List(ctx); err != nil {
+		return State{}, err
+	}
+	rows, err := db.QueryContext(ctx, `SELECT name, dir, priority, post_process FROM categories ORDER BY position, name`)
+	if err != nil {
+		return State{}, fmt.Errorf("sabimport: read categories: %w", err)
+	}
+	defer func() { _ = rows.Close() }()
+	for rows.Next() {
+		var c categories.Category
+		if err := rows.Scan(&c.Name, &c.Dir, &c.Priority, &c.PostProcess); err != nil {
+			return State{}, err
+		}
+		st.Categories = append(st.Categories, c)
+	}
+	if err := rows.Err(); err != nil {
+		return State{}, err
+	}
+	krows, err := db.QueryContext(ctx, `SELECT scope, key FROM api_keys`)
+	if err != nil {
+		return State{}, fmt.Errorf("sabimport: read api keys: %w", err)
+	}
+	defer func() { _ = krows.Close() }()
+	for krows.Next() {
+		var scope, key string
+		if err := krows.Scan(&scope, &key); err != nil {
+			return State{}, err
+		}
+		switch apikeys.Scope(scope) {
+		case apikeys.ScopeMain:
+			st.MainKey = key
+		case apikeys.ScopeNZB:
+			st.NZBKey = key
+		}
+	}
+	if err := krows.Err(); err != nil {
+		return State{}, err
+	}
+	if st.BandwidthLimit, err = settings.New(im.o.Store).BandwidthLimit(ctx); err != nil {
+		st.BandwidthLimit = 0
+	}
+	return st, nil
+}
+
+// Preview parses file and returns what importing it would do. Nothing in the
+// configuration changes. The returned token applies the preview until it
+// expires.
+func (im *Importer) Preview(ctx context.Context, file []byte) (string, Preview, error) {
+	parsed, err := Parse(bytes.NewReader(file))
+	if err != nil {
+		return "", Preview{}, err
+	}
+	cur, err := im.LoadState(ctx)
+	if err != nil {
+		return "", Preview{}, err
+	}
+	pv := Plan(ctx, parsed, cur)
+	detach(&pv)
+	token := newID()
+	exp := time.Now().Add(im.o.TTL)
+	pv.Token, pv.ExpiresAt = token, exp.UTC().Format(time.RFC3339)
+	p := &pending{pv: pv}
+	p.timer = time.AfterFunc(im.o.TTL, func() { im.drop(token) })
+	im.mu.Lock()
+	im.pending[token] = p
+	im.mu.Unlock()
+	return token, publicCopy(pv), nil
+}
+
+// publicCopy returns pv without the unexported secret fields.
+func publicCopy(pv Preview) Preview {
+	out := pv
+	out.Servers = append([]ServerPlan(nil), pv.Servers...)
+	for i := range out.Servers {
+		out.Servers[i].srv = servers.Server{}
+	}
+	out.APIKeys = append([]KeyPlan(nil), pv.APIKeys...)
+	for i := range out.APIKeys {
+		out.APIKeys[i].key = ""
+	}
+	return out
+}
+
+// detach copies every retained string so the (larger) uploaded text can be
+// garbage collected as soon as the preview is built.
+func detach(pv *Preview) {
+	for i := range pv.Servers {
+		s := &pv.Servers[i].srv
+		s.Name, s.Host, s.Username = strings.Clone(s.Name), strings.Clone(s.Host), strings.Clone(s.Username)
+		s.Password, s.Account = strings.Clone(s.Password), strings.Clone(s.Account)
+		pv.Servers[i].Key = strings.Clone(pv.Servers[i].Key)
+	}
+	for i := range pv.Categories {
+		pv.Categories[i].Name, pv.Categories[i].Dir = strings.Clone(pv.Categories[i].Name), strings.Clone(pv.Categories[i].Dir)
+	}
+	for i := range pv.APIKeys {
+		pv.APIKeys[i].key = strings.Clone(pv.APIKeys[i].key)
+	}
+}
+
+func (im *Importer) drop(token string) bool {
+	im.mu.Lock()
+	defer im.mu.Unlock()
+	p, ok := im.pending[token]
+	if ok {
+		p.timer.Stop()
+		delete(im.pending, token)
+	}
+	return ok
+}
+
+// Cancel discards a preview. It reports whether the token existed.
+func (im *Importer) Cancel(token string) bool { return im.drop(token) }
+
+// Choices selects what an apply imports. A nil slice or pointer means the
+// preview's default selection; an empty non-nil slice means none.
+type Choices struct {
+	// Servers lists the sabnzbd.ini server section names to import. Choosing
+	// a duplicate overwrites the existing server with the same host, port
+	// and username.
+	Servers []string `json:"servers"`
+	// Categories lists category names to import.
+	Categories []string `json:"categories"`
+	// ReplaceAPIKeys replaces API keys that differ from the ones in use.
+	ReplaceAPIKeys bool `json:"replace_api_keys"`
+	// Bandwidth overrides whether the bandwidth limit is applied.
+	Bandwidth *bool `json:"bandwidth"`
+}
+
+// AppliedItem is one entry of the apply report.
+type AppliedItem struct {
+	Name   string `json:"name"`
+	Action string `json:"action"` // created, updated, skipped
+	Reason string `json:"reason,omitempty"`
+}
+
+// ServerCheck is the post-import connection check of one server.
+type ServerCheck struct {
+	Name    string `json:"name"`
+	Host    string `json:"host"`
+	Port    int    `json:"port"`
+	OK      bool   `json:"ok"`
+	Skipped bool   `json:"skipped,omitempty"`
+	Stage   string `json:"stage,omitempty"`
+	Message string `json:"message"`
+}
+
+// PathCheck is the post-import storage check of one directory.
+type PathCheck struct {
+	Role    string `json:"role"`
+	Path    string `json:"path"`
+	OK      bool   `json:"ok"`
+	Skipped bool   `json:"skipped,omitempty"`
+	Message string `json:"message"`
+}
+
+// ApplyResult reports an apply.
+type ApplyResult struct {
+	ImportID          string        `json:"import_id"`
+	Servers           []AppliedItem `json:"servers"`
+	Categories        []AppliedItem `json:"categories"`
+	APIKeys           []AppliedItem `json:"api_keys"`
+	Bandwidth         *AppliedItem  `json:"bandwidth,omitempty"`
+	ServerChecks      []ServerCheck `json:"server_checks"`
+	PathChecks        []PathCheck   `json:"path_checks"`
+	RollbackAvailable bool          `json:"rollback_available"`
+	Warnings          []string      `json:"warnings"`
+}
+
+func pick(sel []string, all []string, def func(string) bool, what string) (map[string]bool, error) {
+	out := map[string]bool{}
+	if sel == nil {
+		for _, k := range all {
+			if def(k) {
+				out[k] = true
+			}
+		}
+		return out, nil
+	}
+	known := map[string]bool{}
+	for _, k := range all {
+		known[k] = true
+	}
+	for _, k := range sel {
+		if !known[k] {
+			return nil, fmt.Errorf("%w: unknown %s %q", ErrBadChoice, what, k)
+		}
+		out[k] = true
+	}
+	return out, nil
+}
+
+// Apply imports the selected parts of a preview in one transaction, after
+// saving a rollback copy of everything it may change. It then checks the
+// imported servers and paths and reports failures in the result; a failing
+// check does not undo the import.
+func (im *Importer) Apply(ctx context.Context, token string, ch Choices) (ApplyResult, error) {
+	im.applyMu.Lock()
+	defer im.applyMu.Unlock()
+	im.mu.Lock()
+	p, ok := im.pending[token]
+	im.mu.Unlock()
+	if !ok {
+		return ApplyResult{}, ErrUnknownToken
+	}
+	pv := p.pv
+
+	var skeys, ckeys []string
+	for _, s := range pv.Servers {
+		skeys = append(skeys, s.Key)
+	}
+	for _, c := range pv.Categories {
+		ckeys = append(ckeys, c.Name)
+	}
+	byKey := map[string]*ServerPlan{}
+	for i := range pv.Servers {
+		byKey[pv.Servers[i].Key] = &pv.Servers[i]
+	}
+	selServers, err := pick(ch.Servers, skeys, func(k string) bool { return byKey[k].Selected }, "server")
+	if err != nil {
+		return ApplyResult{}, err
+	}
+	for k := range selServers {
+		if !byKey[k].Importable {
+			return ApplyResult{}, fmt.Errorf("%w: server %q cannot be imported: %s", ErrBadChoice, k, byKey[k].Problem)
+		}
+	}
+	selCats, err := pick(ch.Categories, ckeys, func(string) bool { return true }, "category")
+	if err != nil {
+		return ApplyResult{}, err
+	}
+
+	res := ApplyResult{ImportID: newID(), Servers: []AppliedItem{}, Categories: []AppliedItem{}, APIKeys: []AppliedItem{},
+		ServerChecks: []ServerCheck{}, PathChecks: []PathCheck{}, Warnings: []string{}}
+	var applied []servers.Server
+	var appliedDirs []string
+	err = im.o.Store.Tx(ctx, func(tx *sql.Tx) error {
+		snap, err := takeSnapshot(ctx, tx)
+		if err != nil {
+			return err
+		}
+		if applied, err = im.applyServers(ctx, tx, pv.Servers, selServers, &res); err != nil {
+			return err
+		}
+		if appliedDirs, err = applyCategories(ctx, tx, pv.Categories, selCats, &res); err != nil {
+			return err
+		}
+		if err := applyKeys(ctx, tx, pv.APIKeys, ch.ReplaceAPIKeys, &res); err != nil {
+			return err
+		}
+		if err := applyBandwidth(ctx, tx, pv.Bandwidth, ch.Bandwidth, &res); err != nil {
+			return err
+		}
+		sj, err := json.Marshal(snap)
+		if err != nil {
+			return err
+		}
+		sum, err := json.Marshal(res)
+		if err != nil {
+			return err
+		}
+		if _, err := tx.ExecContext(ctx, `UPDATE sab_imports SET snapshot = ''`); err != nil {
+			return err
+		}
+		_, err = tx.ExecContext(ctx, `INSERT INTO sab_imports(id, applied_at, summary, snapshot) VALUES (?, ?, ?, ?)`,
+			res.ImportID, nowStr(), string(sum), string(sj))
+		return err
+	})
+	if err != nil {
+		return ApplyResult{}, fmt.Errorf("sabimport: apply: %w", err)
+	}
+	im.drop(token)
+	res.RollbackAvailable = true
+	if im.o.OnChange != nil {
+		if err := im.o.OnChange(ctx); err != nil {
+			res.Warnings = append(res.Warnings, "the imported servers were saved but could not be loaded yet: "+err.Error())
+		}
+	}
+	res.ServerChecks = im.checkServers(ctx, applied)
+	res.PathChecks = im.checkPaths(pv, appliedDirs)
+	for _, c := range res.ServerChecks {
+		if !c.OK && !c.Skipped {
+			res.Warnings = append(res.Warnings, fmt.Sprintf("server %q: %s", c.Name, c.Message))
+		}
+	}
+	for _, c := range res.PathChecks {
+		if !c.OK && !c.Skipped {
+			res.Warnings = append(res.Warnings, fmt.Sprintf("%s: %s", c.Role, c.Message))
+		}
+	}
+	im.o.Logger.Info("sabnzbd import applied", "import", res.ImportID, "servers", len(applied), "categories", len(appliedDirs))
+	return res, nil
+}
+
+const serverCols = `id, name, host, port, tls, username, password, max_conns, pipeline_depth, priority,
+	role, enabled, retention_days, account, account_max_conns, quota_bytes, quota_period,
+	quota_reset_day, created_at, updated_at`
+
+func (im *Importer) applyServers(ctx context.Context, tx *sql.Tx, plans []ServerPlan, sel map[string]bool, res *ApplyResult) ([]servers.Server, error) {
+	var existing []snapServer
+	rows, err := tx.QueryContext(ctx, `SELECT `+serverCols+` FROM servers`)
+	if err != nil {
+		return nil, err
+	}
+	for rows.Next() {
+		s, err := scanServer(rows)
+		if err != nil {
+			_ = rows.Close()
+			return nil, err
+		}
+		existing = append(existing, s)
+	}
+	if err := rows.Close(); err != nil {
+		return nil, err
+	}
+	var applied []servers.Server
+	now := nowStr()
+	for _, sp := range plans {
+		if !sel[sp.Key] {
+			res.Servers = append(res.Servers, AppliedItem{Name: sp.Name, Action: "skipped", Reason: skipReason(sp)})
+			continue
+		}
+		s, err := sp.srv.Normalized()
+		if err != nil {
+			return nil, fmt.Errorf("server %q: %w", sp.Name, err)
+		}
+		id := dupKey(s.Host, s.Port, s.Username)
+		var cur *snapServer
+		for i := range existing {
+			if dupKey(existing[i].Host, existing[i].Port, existing[i].Username) == id {
+				cur = &existing[i]
+				break
+			}
+		}
+		row := snapServer{Name: s.Name, Host: s.Host, Port: s.Port, TLS: s.TLS, Username: s.Username, Password: s.Password,
+			MaxConns: s.MaxConns, PipelineDepth: s.PipelineDepth, Priority: s.Priority, Role: s.Role, Enabled: s.Enabled,
+			RetentionDays: s.RetentionDays, Account: s.Account, AccountMaxConns: s.AccountMaxConns, QuotaBytes: s.QuotaBytes,
+			QuotaPeriod: s.QuotaPeriod, QuotaResetDay: s.QuotaResetDay, UpdatedAt: now}
+		action := "created"
+		if cur != nil {
+			row.ID, row.CreatedAt = cur.ID, cur.CreatedAt
+			action = "updated"
+			if err := writeServer(ctx, tx, row, true); err != nil {
+				return nil, err
+			}
+			*cur = row
+		} else {
+			row.ID, row.CreatedAt = newID()[:16], now
+			if err := writeServer(ctx, tx, row, false); err != nil {
+				return nil, err
+			}
+			existing = append(existing, row)
+		}
+		s.ID = row.ID
+		applied = append(applied, s)
+		res.Servers = append(res.Servers, AppliedItem{Name: sp.Name, Action: action})
+	}
+	return applied, nil
+}
+
+func skipReason(sp ServerPlan) string {
+	switch {
+	case !sp.Importable:
+		return sp.Problem
+	case sp.Duplicate:
+		return "duplicate of " + sp.DuplicateOf + "; not selected"
+	}
+	return "not selected"
+}
+
+func writeServer(ctx context.Context, tx *sql.Tx, s snapServer, update bool) error {
+	q := `INSERT INTO servers (` + serverCols + `) VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)`
+	if update {
+		q += ` ON CONFLICT(id) DO UPDATE SET name=excluded.name, host=excluded.host, port=excluded.port, tls=excluded.tls,
+			username=excluded.username, password=excluded.password, max_conns=excluded.max_conns,
+			pipeline_depth=excluded.pipeline_depth, priority=excluded.priority, role=excluded.role,
+			enabled=excluded.enabled, retention_days=excluded.retention_days, account=excluded.account,
+			account_max_conns=excluded.account_max_conns, quota_bytes=excluded.quota_bytes,
+			quota_period=excluded.quota_period, quota_reset_day=excluded.quota_reset_day,
+			created_at=excluded.created_at, updated_at=excluded.updated_at`
+	}
+	_, err := tx.ExecContext(ctx, q, s.ID, s.Name, s.Host, s.Port, s.TLS, s.Username, s.Password, s.MaxConns, s.PipelineDepth,
+		s.Priority, s.Role, s.Enabled, s.RetentionDays, s.Account, s.AccountMaxConns, s.QuotaBytes, s.QuotaPeriod,
+		s.QuotaResetDay, s.CreatedAt, s.UpdatedAt)
+	return err
+}
+
+func applyCategories(ctx context.Context, tx *sql.Tx, plans []CategoryPlan, sel map[string]bool, res *ApplyResult) ([]string, error) {
+	var picked []CategoryPlan
+	for _, c := range plans {
+		if sel[c.Name] {
+			picked = append(picked, c)
+		} else {
+			res.Categories = append(res.Categories, AppliedItem{Name: c.Name, Action: "skipped", Reason: "not selected"})
+		}
+	}
+	// SABnzbd's own order keeps the display order.
+	for i := 1; i < len(picked); i++ {
+		for j := i; j > 0 && picked[j].order < picked[j-1].order; j-- {
+			picked[j], picked[j-1] = picked[j-1], picked[j]
+		}
+	}
+	var dirs []string
+	now := nowStr()
+	for _, c := range picked {
+		r, err := tx.ExecContext(ctx, `UPDATE categories SET name = ?, dir = ?, priority = ?, post_process = ?, updated_at = ? WHERE name = ? COLLATE NOCASE`,
+			c.Name, c.Dir, c.Priority, c.PostProcess, now, c.Name)
+		if err != nil {
+			return nil, err
+		}
+		action := "updated"
+		if n, _ := r.RowsAffected(); n == 0 {
+			action = "created"
+			if _, err := tx.ExecContext(ctx, `INSERT INTO categories(name, dir, priority, post_process, position, created_at, updated_at)
+VALUES (?, ?, ?, ?, (SELECT COALESCE(MAX(position), 0) + 1 FROM categories), ?, ?)`, c.Name, c.Dir, c.Priority, c.PostProcess, now, now); err != nil {
+				return nil, err
+			}
+		}
+		res.Categories = append(res.Categories, AppliedItem{Name: c.Name, Action: action})
+		if isAbs(c.Dir) {
+			dirs = append(dirs, c.Dir)
+		}
+	}
+	return dirs, nil
+}
+
+func isAbs(p string) bool { return strings.HasPrefix(p, "/") || winDrive.MatchString(p) }
+
+func applyKeys(ctx context.Context, tx *sql.Tx, plans []KeyPlan, replace bool, res *ApplyResult) error {
+	for _, k := range plans {
+		var cur string
+		err := tx.QueryRowContext(ctx, `SELECT key FROM api_keys WHERE scope = ?`, k.Scope).Scan(&cur)
+		if err != nil && !errors.Is(err, sql.ErrNoRows) {
+			return err
+		}
+		name := k.Scope + " API key"
+		switch {
+		case cur == k.key:
+			res.APIKeys = append(res.APIKeys, AppliedItem{Name: name, Action: "skipped", Reason: "already in use"})
+		case cur != "" && !replace:
+			res.APIKeys = append(res.APIKeys, AppliedItem{Name: name, Action: "skipped", Reason: "differs from the key in use; not replaced"})
+		default:
+			if _, err := tx.ExecContext(ctx, `INSERT INTO api_keys(scope, key, updated_at) VALUES (?, ?, ?)
+ON CONFLICT(scope) DO UPDATE SET key = excluded.key, updated_at = excluded.updated_at`, k.Scope, k.key, nowStr()); err != nil {
+				return err
+			}
+			action := "created"
+			if cur != "" {
+				action = "updated"
+			}
+			res.APIKeys = append(res.APIKeys, AppliedItem{Name: name, Action: action})
+		}
+	}
+	return nil
+}
+
+func applyBandwidth(ctx context.Context, tx *sql.Tx, bp *BandwidthPlan, choice *bool, res *ApplyResult) error {
+	if bp == nil {
+		return nil
+	}
+	want := bp.Selected
+	if choice != nil {
+		want = *choice
+	}
+	if !want {
+		res.Bandwidth = &AppliedItem{Name: "bandwidth limit", Action: "skipped", Reason: "not selected"}
+		return nil
+	}
+	if _, err := tx.ExecContext(ctx, `INSERT INTO settings(key, value, updated_at) VALUES (?, ?, ?)
+ON CONFLICT(key) DO UPDATE SET value = excluded.value, updated_at = excluded.updated_at`,
+		settings.KeyBandwidthLimit, strconv.FormatInt(bp.BytesPerSecond, 10), nowStr()); err != nil {
+		return err
+	}
+	res.Bandwidth = &AppliedItem{Name: "bandwidth limit", Action: "updated"}
+	return nil
+}
+
+// ---- post-import checks ----
+
+func (im *Importer) checkServers(ctx context.Context, applied []servers.Server) []ServerCheck {
+	out := make([]ServerCheck, len(applied))
+	var wg sync.WaitGroup
+	sem := make(chan struct{}, 4)
+	for i, s := range applied {
+		out[i] = ServerCheck{Name: s.Name, Host: s.Host, Port: s.Port}
+		if !s.Enabled {
+			out[i].Skipped, out[i].Message = true, "the server is disabled, so it was not tested"
+			continue
+		}
+		wg.Add(1)
+		go func() {
+			defer wg.Done()
+			sem <- struct{}{}
+			defer func() { <-sem }()
+			r := im.o.TestServer(ctx, s)
+			out[i].OK, out[i].Stage, out[i].Message = r.OK, r.Stage, r.Message
+		}()
+	}
+	wg.Wait()
+	return out
+}
+
+func (im *Importer) checkPaths(pv Preview, categoryDirs []string) []PathCheck {
+	seen := map[string]bool{}
+	var out []PathCheck
+	add := func(role, p string, mustExist bool) {
+		if p == "" || seen[role+"|"+p] {
+			return
+		}
+		seen[role+"|"+p] = true
+		pc := PathCheck{Role: role, Path: p}
+		if !isAbs(p) {
+			pc.Skipped, pc.Message = true, "relative to SABnzbd's own folders; it cannot be checked here"
+			out = append(out, pc)
+			return
+		}
+		if err := storage.ValidateDir(p, storage.ValidateOptions{MustExist: mustExist}); err != nil {
+			pc.Message = err.Error()
+		} else {
+			pc.OK, pc.Message = true, "exists and is writable"
+		}
+		out = append(out, pc)
+	}
+	add("complete directory (running)", im.o.CompleteDir, true)
+	add("incomplete directory (running)", im.o.IncompleteDir, true)
+	for _, p := range pv.Paths {
+		add("imported "+p.Setting, p.Value, true)
+	}
+	for _, d := range categoryDirs {
+		add("imported category folder", d, true)
+	}
+	if out == nil {
+		out = []PathCheck{}
+	}
+	return out
+}
+
+// ---- snapshot and rollback ----
+
+type snapServer struct {
+	ID              string `json:"id"`
+	Name            string `json:"name"`
+	Host            string `json:"host"`
+	Port            int    `json:"port"`
+	TLS             bool   `json:"tls"`
+	Username        string `json:"username"`
+	Password        string `json:"password"`
+	MaxConns        int    `json:"max_conns"`
+	PipelineDepth   int    `json:"pipeline_depth"`
+	Priority        int    `json:"priority"`
+	Role            string `json:"role"`
+	Enabled         bool   `json:"enabled"`
+	RetentionDays   int    `json:"retention_days"`
+	Account         string `json:"account"`
+	AccountMaxConns int    `json:"account_max_conns"`
+	QuotaBytes      int64  `json:"quota_bytes"`
+	QuotaPeriod     string `json:"quota_period"`
+	QuotaResetDay   int    `json:"quota_reset_day"`
+	CreatedAt       string `json:"created_at"`
+	UpdatedAt       string `json:"updated_at"`
+}
+
+type snapCategory struct {
+	Name        string `json:"name"`
+	Dir         string `json:"dir"`
+	Priority    int    `json:"priority"`
+	PostProcess int    `json:"post_process"`
+	Position    int    `json:"position"`
+	CreatedAt   string `json:"created_at"`
+	UpdatedAt   string `json:"updated_at"`
+}
+
+type snapKey struct {
+	Scope     string `json:"scope"`
+	Key       string `json:"key"`
+	UpdatedAt string `json:"updated_at"`
+}
+
+type snapSetting struct {
+	Present   bool   `json:"present"`
+	Value     string `json:"value"`
+	UpdatedAt string `json:"updated_at"`
+}
+
+type snapshot struct {
+	Servers    []snapServer   `json:"servers"`
+	Categories []snapCategory `json:"categories"`
+	APIKeys    []snapKey      `json:"api_keys"`
+	Bandwidth  snapSetting    `json:"bandwidth"`
+}
+
+func scanServer(sc interface{ Scan(...any) error }) (snapServer, error) {
+	var s snapServer
+	err := sc.Scan(&s.ID, &s.Name, &s.Host, &s.Port, &s.TLS, &s.Username, &s.Password, &s.MaxConns, &s.PipelineDepth,
+		&s.Priority, &s.Role, &s.Enabled, &s.RetentionDays, &s.Account, &s.AccountMaxConns, &s.QuotaBytes,
+		&s.QuotaPeriod, &s.QuotaResetDay, &s.CreatedAt, &s.UpdatedAt)
+	return s, err
+}
+
+func takeSnapshot(ctx context.Context, tx *sql.Tx) (snapshot, error) {
+	snap := snapshot{Servers: []snapServer{}, Categories: []snapCategory{}, APIKeys: []snapKey{}}
+	rows, err := tx.QueryContext(ctx, `SELECT `+serverCols+` FROM servers ORDER BY id`)
+	if err != nil {
+		return snap, err
+	}
+	for rows.Next() {
+		s, err := scanServer(rows)
+		if err != nil {
+			_ = rows.Close()
+			return snap, err
+		}
+		snap.Servers = append(snap.Servers, s)
+	}
+	if err := rows.Close(); err != nil {
+		return snap, err
+	}
+	crows, err := tx.QueryContext(ctx, `SELECT name, dir, priority, post_process, position, created_at, updated_at FROM categories ORDER BY name`)
+	if err != nil {
+		return snap, err
+	}
+	for crows.Next() {
+		var c snapCategory
+		if err := crows.Scan(&c.Name, &c.Dir, &c.Priority, &c.PostProcess, &c.Position, &c.CreatedAt, &c.UpdatedAt); err != nil {
+			_ = crows.Close()
+			return snap, err
+		}
+		snap.Categories = append(snap.Categories, c)
+	}
+	if err := crows.Close(); err != nil {
+		return snap, err
+	}
+	krows, err := tx.QueryContext(ctx, `SELECT scope, key, updated_at FROM api_keys ORDER BY scope`)
+	if err != nil {
+		return snap, err
+	}
+	for krows.Next() {
+		var k snapKey
+		if err := krows.Scan(&k.Scope, &k.Key, &k.UpdatedAt); err != nil {
+			_ = krows.Close()
+			return snap, err
+		}
+		snap.APIKeys = append(snap.APIKeys, k)
+	}
+	if err := krows.Close(); err != nil {
+		return snap, err
+	}
+	err = tx.QueryRowContext(ctx, `SELECT value, updated_at FROM settings WHERE key = ?`, settings.KeyBandwidthLimit).
+		Scan(&snap.Bandwidth.Value, &snap.Bandwidth.UpdatedAt)
+	switch {
+	case err == nil:
+		snap.Bandwidth.Present = true
+	case !errors.Is(err, sql.ErrNoRows):
+		return snap, err
+	}
+	return snap, nil
+}
+
+// Record describes an applied import.
+type Record struct {
+	ID                string          `json:"id"`
+	AppliedAt         string          `json:"applied_at"`
+	RolledBackAt      string          `json:"rolled_back_at,omitempty"`
+	Summary           json.RawMessage `json:"summary"`
+	RollbackAvailable bool            `json:"rollback_available"`
+}
+
+// Last returns the most recent applied import, or nil when there is none.
+func (im *Importer) Last(ctx context.Context) (*Record, error) {
+	var r Record
+	var sum, snap string
+	err := im.o.Store.Read().QueryRowContext(ctx,
+		`SELECT id, applied_at, rolled_back_at, summary, snapshot FROM sab_imports ORDER BY applied_at DESC, rowid DESC LIMIT 1`).
+		Scan(&r.ID, &r.AppliedAt, &r.RolledBackAt, &sum, &snap)
+	if errors.Is(err, sql.ErrNoRows) {
+		return nil, nil
+	}
+	if err != nil {
+		return nil, fmt.Errorf("sabimport: last import: %w", err)
+	}
+	r.Summary = json.RawMessage(sum)
+	r.RollbackAvailable = r.RolledBackAt == "" && snap != ""
+	return &r, nil
+}
+
+// RollbackResult reports a rollback.
+type RollbackResult struct {
+	ImportID     string `json:"import_id"`
+	RolledBackAt string `json:"rolled_back_at"`
+}
+
+// Rollback restores servers, categories, API keys and the bandwidth limit to
+// exactly what they were before the import id was applied. Changes made to
+// those since the import are discarded. Only the most recent import can be
+// rolled back; an empty id means that one.
+func (im *Importer) Rollback(ctx context.Context, id string) (RollbackResult, error) {
+	im.applyMu.Lock()
+	defer im.applyMu.Unlock()
+	var res RollbackResult
+	err := im.o.Store.Tx(ctx, func(tx *sql.Tx) error {
+		var curID, rolled, snapJSON string
+		err := tx.QueryRowContext(ctx, `SELECT id, rolled_back_at, snapshot FROM sab_imports ORDER BY applied_at DESC, rowid DESC LIMIT 1`).
+			Scan(&curID, &rolled, &snapJSON)
+		if errors.Is(err, sql.ErrNoRows) {
+			return ErrNoImport
+		}
+		if err != nil {
+			return err
+		}
+		switch {
+		case id != "" && id != curID:
+			return ErrNotLatest
+		case rolled != "":
+			return ErrAlreadyRolledBack
+		case snapJSON == "":
+			return ErrNoSnapshot
+		}
+		var snap snapshot
+		if err := json.Unmarshal([]byte(snapJSON), &snap); err != nil {
+			return fmt.Errorf("rollback copy is unreadable: %w", err)
+		}
+		if err := restore(ctx, tx, snap); err != nil {
+			return err
+		}
+		res = RollbackResult{ImportID: curID, RolledBackAt: nowStr()}
+		_, err = tx.ExecContext(ctx, `UPDATE sab_imports SET rolled_back_at = ?, snapshot = '' WHERE id = ?`, res.RolledBackAt, curID)
+		return err
+	})
+	if err != nil {
+		if errors.Is(err, ErrNoImport) || errors.Is(err, ErrNotLatest) || errors.Is(err, ErrAlreadyRolledBack) || errors.Is(err, ErrNoSnapshot) {
+			return RollbackResult{}, err
+		}
+		return RollbackResult{}, fmt.Errorf("sabimport: rollback: %w", err)
+	}
+	if im.o.OnChange != nil {
+		if err := im.o.OnChange(ctx); err != nil {
+			im.o.Logger.Warn("reload after sabnzbd rollback failed", "err", err)
+		}
+	}
+	im.o.Logger.Info("sabnzbd import rolled back", "import", res.ImportID)
+	return res, nil
+}
+
+func restore(ctx context.Context, tx *sql.Tx, snap snapshot) error {
+	// Servers that existed before keep their rows (and so their statistics);
+	// only servers the import created are deleted.
+	keep := map[string]bool{}
+	for _, s := range snap.Servers {
+		keep[s.ID] = true
+		if err := writeServer(ctx, tx, s, true); err != nil {
+			return err
+		}
+	}
+	rows, err := tx.QueryContext(ctx, `SELECT id FROM servers`)
+	if err != nil {
+		return err
+	}
+	var drop []string
+	for rows.Next() {
+		var id string
+		if err := rows.Scan(&id); err != nil {
+			_ = rows.Close()
+			return err
+		}
+		if !keep[id] {
+			drop = append(drop, id)
+		}
+	}
+	if err := rows.Close(); err != nil {
+		return err
+	}
+	for _, id := range drop {
+		if _, err := tx.ExecContext(ctx, `DELETE FROM servers WHERE id = ?`, id); err != nil {
+			return err
+		}
+	}
+	if _, err := tx.ExecContext(ctx, `DELETE FROM categories`); err != nil {
+		return err
+	}
+	for _, c := range snap.Categories {
+		if _, err := tx.ExecContext(ctx, `INSERT INTO categories(name, dir, priority, post_process, position, created_at, updated_at) VALUES (?,?,?,?,?,?,?)`,
+			c.Name, c.Dir, c.Priority, c.PostProcess, c.Position, c.CreatedAt, c.UpdatedAt); err != nil {
+			return err
+		}
+	}
+	if _, err := tx.ExecContext(ctx, `DELETE FROM api_keys`); err != nil {
+		return err
+	}
+	for _, k := range snap.APIKeys {
+		if _, err := tx.ExecContext(ctx, `INSERT INTO api_keys(scope, key, updated_at) VALUES (?,?,?)`, k.Scope, k.Key, k.UpdatedAt); err != nil {
+			return err
+		}
+	}
+	if snap.Bandwidth.Present {
+		_, err = tx.ExecContext(ctx, `INSERT INTO settings(key, value, updated_at) VALUES (?,?,?)
+ON CONFLICT(key) DO UPDATE SET value = excluded.value, updated_at = excluded.updated_at`,
+			settings.KeyBandwidthLimit, snap.Bandwidth.Value, snap.Bandwidth.UpdatedAt)
+	} else {
+		_, err = tx.ExecContext(ctx, `DELETE FROM settings WHERE key = ?`, settings.KeyBandwidthLimit)
+	}
+	return err
+}

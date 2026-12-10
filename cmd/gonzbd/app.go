@@ -27,6 +27,7 @@ import (
 	"github.com/piwi3910/gonzbd/internal/postproc"
 	"github.com/piwi3910/gonzbd/internal/retention"
 	"github.com/piwi3910/gonzbd/internal/sabapi"
+	"github.com/piwi3910/gonzbd/internal/sabimport"
 	"github.com/piwi3910/gonzbd/internal/servers"
 	"github.com/piwi3910/gonzbd/internal/settings"
 	"github.com/piwi3910/gonzbd/internal/stages"
@@ -251,6 +252,12 @@ func start(ctx context.Context, cfg config.Config, st *store.Store, srv *httpser
 	authSvc := auth.New(st, auth.Options{BasePath: cfg.BaseURL, Logger: logger})
 	authSvc.Routes(srv)
 	mgr.Routes(srv)
+	// BEGIN sabimport (GONZBD-66, -67, -68)
+	sabimport.New(sabimport.Options{
+		Store: st, CompleteDir: cfg.CompleteDir, IncompleteDir: cfg.IncompleteDir, Logger: logger,
+		OnChange: mgr.Reload,
+	}).Routes(srv)
+	// END sabimport
 	api.New(api.Options{Jobs: jobs, Control: ctl, Bus: bus, Settings: sets, Logger: logger, Reprocess: a.reprocess, StageLogs: a.pipe.AttemptLogs, Intake: a.intake}).Routes(srv)
 	// SABnzbd-compatible API (GONZBD-60..63). It authenticates by API key and
 	// is outside the session middleware; submissions go through intake, so
