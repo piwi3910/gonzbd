@@ -1,0 +1,36 @@
+# AGENTS.md
+
+Shared guidance for AI coding agents working in this repository.
+
+## Project status
+
+gonzbd is a self-hosted Usenet downloader (Go backend, React + TypeScript frontend) meant to replace SABnzbd as the download client for Sonarr/Radarr. **No code exists yet.** The only source of truth is `gonzbd-spec.md`. Read the relevant section before designing anything. There are no build, lint, or test commands yet; add them here once the Go module and frontend scaffolding exist.
+
+The spec's §20 lists open decisions: library choices, compatibility matrices, bundled PAR2/archive tools, tuning defaults, and benchmark thresholds. Do not settle these yourself. Put them to the user. The "Proposed implementation defaults" in §2 (Vite, Tailwind + shadcn/ui, SSE, bundled external PAR2/archive tools) are suggestions and can change. The "Agreed decisions" are fixed.
+
+## Fixed architectural constraints
+
+These cut across the whole design. Violating any of them is out of scope:
+
+- **One Docker container, one Go process.** It serves the built frontend as static assets. Production has no Node.js runtime, no external DB, no NATS or other message bus, and no Kubernetes or distributed workers. Images target linux/amd64 and linux/arm64, run as non-root, and must work with a read-only root filesystem.
+- **SQLite is the only persistence, and only the main Go process writes to it.** PAR2 repair and archive extraction run as supervised subprocesses. They report results back to the app and never touch the DB. The app must kill whole process groups on cancel or shutdown, and must leave no orphans.
+- **Internal components talk through bounded in-process queues and explicit interfaces.** The download, decode, and write pipeline uses backpressure and reusable buffers. Telemetry and UI events are aggregated, never emitted per article or per buffer.
+- **Durability ordering:** an API submission is acknowledged only after it is durably recorded. Download progress is checkpointed at bounded intervals. Output is published only after processing and validation succeed. On the same filesystem that means an atomic rename. Across filesystems it means staging, validating, then publishing. At startup the app reconciles jobs, incomplete files, and interrupted worker stages.
+- **No arbitrary server-count limit.** Several server entries on the same provider account can share one connection allowance. Configured connection counts are ceilings, not targets. Adaptive tuning decides actual usage.
+- **The SABnzbd API is a compatibility layer, not full parity.** It covers what supported Sonarr/Radarr versions actually use (§11). It is validated through integration tests against real Sonarr/Radarr.
+- **SABnzbd import covers config only:** servers, credentials, API keys (main and NZB-only scopes kept separate), categories, and paths. It uses preview-then-apply with a rollback copy. It never migrates queue, partial downloads, or history, and never runs imported scripts.
+
+## Safety rules that shape the code
+
+- Cleanup only touches files owned by the job. Source files needed for a retry are kept until output is published, unless the user explicitly asks for deletion.
+- Archive paths are guarded against traversal, symlink, and absolute-path writes. NZBs, filenames, and user-provided destinations are validated.
+- Credentials, API keys, and sensitive URL parameters are redacted from logs and diagnostics. Masking in the UI is not encryption, so do not describe it as encryption.
+- Unsupported NZB, encoding, or archive inputs fail clearly. They never silently corrupt output.
+
+## Performance claims
+
+Any throughput or resource claim must come from benchmarks against SABnzbd and NZBGet on the same hardware, providers, and corpus (§17). Being written in Go does not justify a speed claim.
+
+## Delivery order
+
+Phases in §19: (1) download foundation, (2) PAR2/extraction pipeline and workers, (3) SABnzbd API and config import, (4) adaptive tuning, diagnostics, and hardening. Launch acceptance criteria are in §18.

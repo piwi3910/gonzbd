@@ -1,0 +1,8 @@
+# procoder configuration — every knob the harness reads lives here.
+
+[backlog]
+backend = "orbit"
+orbit_url = "https://orbit.azrty.com"
+orbit_org = "de646343-8412-400f-8d4a-3b8efb1fbbbb"
+orbit_project = "GONZBD"
+orbit_board = "cbc8e4bf-7c47-4720-848c-19d709979722"
