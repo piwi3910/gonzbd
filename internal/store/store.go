@@ -10,6 +10,7 @@ import (
 	"errors"
 	"fmt"
 	"net/url"
+	"strings"
 
 	_ "github.com/mattn/go-sqlite3" // the one allowed driver
 )
@@ -29,15 +30,58 @@ type Store struct {
 // The writer pool is capped at one connection, which serialises all writes
 // inside the process. The reader pool opens the same file with mode=ro.
 func Open(ctx context.Context, path string) (*Store, error) {
-	return open(ctx, path, builtinMigrations)
+	return OpenWith(ctx, path, Options{})
 }
 
-func open(ctx context.Context, path string, migs []migration) (*Store, error) {
+// Options tunes how the database is opened. The zero value is what Open uses.
+type Options struct {
+	// Synchronous is the writer connection's synchronous pragma: "NORMAL"
+	// (the default when empty) or "FULL", case-insensitive.
+	Synchronous string
+	// FullFsync sets PRAGMA fullfsync=ON on the writer connection. It only
+	// matters on macOS, where plain fsync(2) does not flush the drive cache and
+	// SQLite then uses F_FULLFSYNC. Production is Linux, where it is a no-op.
+	FullFsync bool
+}
+
+// OpenWith is Open with explicit options. It exists for the durability spike
+// (GONZBD-5) and for choosing the synchronous mode.
+func OpenWith(ctx context.Context, path string, o Options) (*Store, error) {
+	mode, err := o.synchronous()
+	if err != nil {
+		return nil, err
+	}
+	s, err := open(ctx, path, builtinMigrations, mode)
+	if err != nil {
+		return nil, err
+	}
+	if o.FullFsync {
+		// One writer connection that is never recycled, so this sticks.
+		if _, err := s.write.ExecContext(ctx, `PRAGMA fullfsync=ON`); err != nil {
+			_ = s.Close()
+			return nil, fmt.Errorf("store: fullfsync: %w", err)
+		}
+	}
+	return s, nil
+}
+
+func (o Options) synchronous() (string, error) {
+	switch m := strings.ToUpper(o.Synchronous); m {
+	case "":
+		return "NORMAL", nil
+	case "NORMAL", "FULL":
+		return m, nil
+	default:
+		return "", fmt.Errorf("store: unsupported synchronous mode %q (want NORMAL or FULL)", o.Synchronous)
+	}
+}
+
+func open(ctx context.Context, path string, migs []migration, mode string) (*Store, error) {
 	wq := url.Values{}
 	wq.Set("_foreign_keys", "on")
 	wq.Set("_busy_timeout", "5000")
 	wq.Set("_journal_mode", "WAL")
-	wq.Set("_synchronous", "NORMAL")
+	wq.Set("_synchronous", mode)
 	wq.Set("_txlock", "immediate")
 	w, err := sql.Open("sqlite3", dsn(path, wq))
 	if err != nil {
