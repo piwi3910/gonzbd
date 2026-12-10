@@ -103,15 +103,13 @@ func (r *Repo) Create(ctx context.Context, n NewJob) (Job, error) {
 		State: Submitted, Password: n.Password, Bytes: n.Bytes,
 		CreatedAt: now, UpdatedAt: now,
 	}
+	j.applyIntake(n)
 	err = r.s.Tx(ctx, func(tx *sql.Tx) error {
 		var pos int64
 		if err := tx.QueryRowContext(ctx, `SELECT COALESCE(MAX(position), 0) + 1 FROM jobs`).Scan(&pos); err != nil {
 			return err
 		}
-		if _, err := tx.ExecContext(ctx,
-			`INSERT INTO jobs(id, name, category, priority, state, explanation, password, bytes, position, nzb, created_at, updated_at)
-			 VALUES (?, ?, ?, ?, ?, '', ?, ?, ?, ?, ?, ?)`,
-			j.ID, j.Name, j.Category, j.Priority, string(j.State), j.Password, j.Bytes, pos, nzb, ts(now), ts(now)); err != nil {
+		if err := insertJob(ctx, tx, j, pos, nzb); err != nil {
 			return err
 		}
 		_, err := tx.ExecContext(ctx,
@@ -125,14 +123,34 @@ func (r *Repo) Create(ctx context.Context, n NewJob) (Job, error) {
 	return j, nil
 }
 
-const jobCols = `id, name, category, priority, state, explanation, password, bytes, created_at, updated_at`
+// applyIntake copies the intake fields of n onto j.
+func (j *Job) applyIntake(n NewJob) {
+	j.OutputDir, j.Source, j.NZBHash = n.OutputDir, n.Source, n.NZBHash
+	j.PostProcess = DefaultPostProcess
+	if n.PostProcess != nil {
+		j.PostProcess = *n.PostProcess
+	}
+}
+
+// insertJob writes the jobs row of j, with the stored (compressed) NZB.
+func insertJob(ctx context.Context, tx *sql.Tx, j Job, pos int64, nzb []byte) error {
+	_, err := tx.ExecContext(ctx,
+		`INSERT INTO jobs(id, name, category, priority, state, explanation, password, bytes, position, nzb,
+		                  output_dir, post_process, source, nzb_hash, created_at, updated_at)
+		 VALUES (?, ?, ?, ?, ?, '', ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+		j.ID, j.Name, j.Category, j.Priority, string(j.State), j.Password, j.Bytes, pos, nzb,
+		j.OutputDir, j.PostProcess, j.Source, j.NZBHash, ts(j.CreatedAt), ts(j.UpdatedAt))
+	return err
+}
+
+const jobCols = `id, name, category, priority, state, explanation, password, bytes, output_dir, post_process, source, nzb_hash, created_at, updated_at`
 
 type scanner interface{ Scan(...any) error }
 
 func scanJob(sc scanner) (Job, error) {
 	var j Job
 	var state, created, updated string
-	if err := sc.Scan(&j.ID, &j.Name, &j.Category, &j.Priority, &state, &j.Explanation, &j.Password, &j.Bytes, &created, &updated); err != nil {
+	if err := sc.Scan(&j.ID, &j.Name, &j.Category, &j.Priority, &state, &j.Explanation, &j.Password, &j.Bytes, &j.OutputDir, &j.PostProcess, &j.Source, &j.NZBHash, &created, &updated); err != nil {
 		return Job{}, err
 	}
 	j.State = State(state)

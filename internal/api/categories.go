@@ -1,0 +1,174 @@
+package api
+
+import (
+	"encoding/json"
+	"errors"
+	"net/http"
+	"strconv"
+
+	"github.com/piwi3910/gonzbd/internal/categories"
+	"github.com/piwi3910/gonzbd/internal/intake"
+	"github.com/piwi3910/gonzbd/internal/job"
+)
+
+func (a *API) categoryRoutes(h func(string, http.HandlerFunc)) {
+	h("GET /api/v1/categories", a.listCategories)
+	h("GET /api/v1/categories/{name}", a.getCategory)
+	h("PUT /api/v1/categories/{name}", a.putCategory)
+	h("DELETE /api/v1/categories/{name}", a.deleteCategory)
+}
+
+// repo returns the category repository, or answers 501 when there is none.
+func (a *API) categoryRepo(w http.ResponseWriter) *categories.Repo {
+	r := a.intake.Categories()
+	if r == nil {
+		writeErr(w, http.StatusNotImplemented, "categories are not available", "")
+	}
+	return r
+}
+
+func (a *API) listCategories(w http.ResponseWriter, r *http.Request) {
+	repo := a.categoryRepo(w)
+	if repo == nil {
+		return
+	}
+	cs, err := repo.List(r.Context())
+	if err != nil {
+		a.fail(w, err)
+		return
+	}
+	writeJSON(w, http.StatusOK, struct {
+		Categories []categories.Category `json:"categories"`
+	}{cs})
+}
+
+func (a *API) getCategory(w http.ResponseWriter, r *http.Request) {
+	repo := a.categoryRepo(w)
+	if repo == nil {
+		return
+	}
+	c, err := repo.Get(r.Context(), r.PathValue("name"))
+	if err != nil {
+		a.categoryFail(w, err)
+		return
+	}
+	writeJSON(w, http.StatusOK, c)
+}
+
+// categoryFail maps category errors to responses.
+func (a *API) categoryFail(w http.ResponseWriter, err error) {
+	var in *intake.InputError
+	switch {
+	case errors.Is(err, categories.ErrNotFound):
+		writeErr(w, http.StatusNotFound, "category not found", "")
+	case errors.Is(err, categories.ErrInvalid):
+		writeErr(w, http.StatusBadRequest, "invalid category", err.Error())
+	case errors.As(err, &in):
+		writeErr(w, http.StatusBadRequest, in.Title, in.Detail)
+	default:
+		a.fail(w, err)
+	}
+}
+
+// putCategory creates or replaces the category named in the path.
+func (a *API) putCategory(w http.ResponseWriter, r *http.Request) {
+	repo := a.categoryRepo(w)
+	if repo == nil {
+		return
+	}
+	var body struct {
+		Dir         string `json:"dir"`
+		Priority    int    `json:"priority"`
+		PostProcess *int   `json:"post_process"`
+	}
+	dec := json.NewDecoder(http.MaxBytesReader(w, r.Body, 1<<16))
+	dec.DisallowUnknownFields()
+	if err := dec.Decode(&body); err != nil {
+		writeErr(w, http.StatusBadRequest, "invalid JSON body", err.Error())
+		return
+	}
+	c := categories.Category{Name: r.PathValue("name"), Dir: body.Dir, Priority: body.Priority, PostProcess: categories.PPUnpackDelete}
+	if body.PostProcess != nil {
+		c.PostProcess = *body.PostProcess
+	}
+	if err := a.intake.ValidateCategory(c); err != nil {
+		a.categoryFail(w, err)
+		return
+	}
+	if err := repo.Put(r.Context(), c); err != nil {
+		a.categoryFail(w, err)
+		return
+	}
+	got, err := repo.Get(r.Context(), c.Name)
+	if err != nil {
+		a.categoryFail(w, err)
+		return
+	}
+	writeJSON(w, http.StatusOK, got)
+}
+
+// deleteCategory removes a category. While queued or active jobs use it the
+// call is refused (409) unless ?reassign=<other category> names where they
+// go; "*" is the default category.
+func (a *API) deleteCategory(w http.ResponseWriter, r *http.Request) {
+	repo := a.categoryRepo(w)
+	if repo == nil {
+		return
+	}
+	ctx := r.Context()
+	c, err := repo.Get(ctx, r.PathValue("name"))
+	if err != nil {
+		a.categoryFail(w, err)
+		return
+	}
+	if c.Name == categories.Default {
+		writeErr(w, http.StatusBadRequest, "invalid category", "the default category cannot be deleted")
+		return
+	}
+	inUse, err := a.jobs.Count(ctx, job.ListFilter{States: job.QueueStates, Category: c.Name})
+	if err != nil {
+		a.fail(w, err)
+		return
+	}
+	moved := 0
+	if to := r.URL.Query().Get("reassign"); to != "" {
+		target, err := repo.Get(ctx, to)
+		if err != nil {
+			if errors.Is(err, categories.ErrNotFound) {
+				writeErr(w, http.StatusBadRequest, "invalid reassign", "category "+strconv.Quote(to)+" does not exist")
+				return
+			}
+			a.categoryFail(w, err)
+			return
+		}
+		if target.Name == c.Name {
+			writeErr(w, http.StatusBadRequest, "invalid reassign", "cannot reassign a category to itself")
+			return
+		}
+		dir, err := a.intake.CategoryDir(target.Dir)
+		if err != nil {
+			a.categoryFail(w, &intake.InputError{Title: "invalid reassign", Detail: err.Error()})
+			return
+		}
+		label := target.Name
+		if label == categories.Default {
+			label = ""
+		}
+		if moved, err = a.jobs.ReassignCategory(ctx, c.Name, label, dir, target.PostProcess); err != nil {
+			a.fail(w, err)
+			return
+		}
+	} else if inUse > 0 {
+		writeErr(w, http.StatusConflict, "category in use",
+			strconv.Itoa(inUse)+" queued or active jobs use it; retry with ?reassign=<other category> to move them first")
+		return
+	}
+	if err := repo.Delete(ctx, c.Name); err != nil {
+		a.categoryFail(w, err)
+		return
+	}
+	writeJSON(w, http.StatusOK, struct {
+		Deleted    string `json:"deleted"`
+		Reassigned int    `json:"reassigned"`
+	}{c.Name, moved})
+}

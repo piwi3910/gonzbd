@@ -46,7 +46,7 @@ func (s *syncBuffer) String() string {
 	return s.b.String()
 }
 
-func startServe(t *testing.T) *running {
+func startServe(t *testing.T, extraEnv ...string) *running {
 	t.Helper()
 	ln, err := net.Listen("tcp", "127.0.0.1:0")
 	if err != nil {
@@ -62,6 +62,7 @@ func startServe(t *testing.T) *running {
 		"GONZBD_INCOMPLETE_DIR=" + dir + "/incomplete",
 		"GONZBD_COMPLETE_DIR=" + dir + "/complete",
 	}
+	env = append(env, extraEnv...)
 	ctx, cancel := context.WithCancel(context.Background())
 	logs := &syncBuffer{}
 	done := make(chan error, 1)

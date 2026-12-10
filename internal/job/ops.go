@@ -88,10 +88,8 @@ func (r *Repo) SubmitBatch(ctx context.Context, jobs []NewJob) ([]Job, error) {
 				State: Queued, Password: n.Password, Bytes: n.Bytes,
 				CreatedAt: now, UpdatedAt: now,
 			}
-			if _, err := tx.ExecContext(ctx,
-				`INSERT INTO jobs(id, name, category, priority, state, explanation, password, bytes, position, nzb, created_at, updated_at)
-				 VALUES (?, ?, ?, ?, ?, '', ?, ?, ?, ?, ?, ?)`,
-				j.ID, j.Name, j.Category, j.Priority, string(j.State), j.Password, j.Bytes, pos, blob, ts(now), ts(now)); err != nil {
+			j.applyIntake(n)
+			if err := insertJob(ctx, tx, j, pos, blob); err != nil {
 				return err
 			}
 			for _, h := range [][2]string{{"", string(Submitted)}, {string(Submitted), string(Queued)}} {

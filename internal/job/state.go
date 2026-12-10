@@ -81,7 +81,22 @@ type Job struct {
 	CreatedAt   time.Time
 	UpdatedAt   time.Time
 	Bytes       int64
+	// OutputDir is the destination under the complete dir recorded at
+	// submission from the job's category ("" = the complete dir itself).
+	OutputDir string
+	// PostProcess is the post-processing level (categories.PP*) recorded at
+	// submission.
+	PostProcess int
+	// Source says where the NZB came from, secrets redacted ("" = uploaded).
+	Source string
+	// NZBHash identifies the NZB content (see intake.HashNZB); "" when not
+	// known yet.
+	NZBHash string
 }
+
+// DefaultPostProcess is the post-processing level of a job that was given
+// none: verify, repair, extract and clean up.
+const DefaultPostProcess = 3
 
 // NewJob is the input to Repo.Create.
 type NewJob struct {
@@ -91,6 +106,11 @@ type NewJob struct {
 	Priority int
 	Bytes    int64
 	NZB      []byte // stored gzip-compressed
+
+	OutputDir   string
+	PostProcess *int // nil = DefaultPostProcess
+	Source      string
+	NZBHash     string
 }
 
 // Transition is one recorded state change.

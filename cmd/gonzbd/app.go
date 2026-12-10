@@ -20,6 +20,7 @@ import (
 	"github.com/piwi3910/gonzbd/internal/engine"
 	"github.com/piwi3910/gonzbd/internal/events"
 	"github.com/piwi3910/gonzbd/internal/httpserver"
+	"github.com/piwi3910/gonzbd/internal/intake"
 	"github.com/piwi3910/gonzbd/internal/job"
 	"github.com/piwi3910/gonzbd/internal/nntp"
 	"github.com/piwi3910/gonzbd/internal/par2state"
@@ -57,6 +58,7 @@ type app struct {
 	bus     *events.Bus
 	pipe    *postproc.Pipeline
 	du      *directunpack.Manager
+	intake  *intake.Service
 	wg      sync.WaitGroup
 
 	ctx    context.Context
@@ -216,6 +218,9 @@ func start(ctx context.Context, cfg config.Config, st *store.Store, srv *httpser
 			a.process(id)
 		},
 		OnJobStart: func(j job.Job, files []string) {
+			if j.PostProcess < categories.PPUnpack {
+				return // the job's category does not extract, so nothing unpacks early
+			}
 			pw := j.Password
 			if pw == "" {
 				_, pw = job.SplitNamePassword(j.Name)
@@ -231,18 +236,39 @@ func start(ctx context.Context, cfg config.Config, st *store.Store, srv *httpser
 		return nil, err
 	}
 
+	// ---- intake: categories, URL fetching, watched folder, duplicates ----
+	a.intake = intake.New(intake.Options{
+		Jobs: jobs, Categories: categories.NewRepo(st), CompleteDir: cfg.CompleteDir, Logger: logger, Context: ctx,
+		AllowPrivate: func(ctx context.Context) bool {
+			if v, ok, err := sets.URLFetchAllowPrivate(ctx); err == nil && ok {
+				return v
+			}
+			return cfg.URLFetchAllowPrivate
+		},
+	})
+	// ---- end intake ----
+
 	authSvc := auth.New(st, auth.Options{BasePath: cfg.BaseURL, Logger: logger})
 	authSvc.Routes(srv)
 	mgr.Routes(srv)
-	api.New(api.Options{Jobs: jobs, Control: ctl, Bus: bus, Settings: sets, Logger: logger, Reprocess: a.reprocess, StageLogs: a.pipe.AttemptLogs}).Routes(srv)
+	api.New(api.Options{Jobs: jobs, Control: ctl, Bus: bus, Settings: sets, Logger: logger, Reprocess: a.reprocess, StageLogs: a.pipe.AttemptLogs, Intake: a.intake}).Routes(srv)
 	// SABnzbd-compatible API (GONZBD-60..63). It authenticates by API key and
-	// is outside the session middleware. BasicSubmitter is the stand-in for
-	// the intake component, which replaces it.
-	catRepo := categories.NewRepo(st)
+	// is outside the session middleware; submissions go through intake, so
+	// categories, duplicate detection and the URL fetch policy apply.
+	catRepo := a.intake.Categories()
+	keys := apikeys.NewRepo(st)
+	for scope, k := range map[apikeys.Scope]string{apikeys.ScopeMain: cfg.APIKey, apikeys.ScopeNZB: cfg.NZBKey} {
+		if k == "" {
+			continue
+		}
+		if err := keys.Set(ctx, scope, k); err != nil {
+			return nil, fmt.Errorf("%s API key from config: %w", scope, err)
+		}
+	}
 	sabapi.New(sabapi.Options{
-		Keys: apikeys.NewRepo(st), Categories: catRepo, Jobs: jobs, Control: ctl, Settings: sets,
+		Keys: keys, Categories: catRepo, Jobs: jobs, Control: ctl, Settings: sets,
 		History:   sabapi.StoreHistory{St: st},
-		Submitter: &sabapi.BasicSubmitter{Jobs: jobs, Categories: catRepo},
+		Submitter: sabSubmitter{a.intake},
 		Progress:  sabProgress, CompleteDir: cfg.CompleteDir, IncompleteDir: cfg.IncompleteDir,
 		Logger: logger,
 	}).Routes(srv)
@@ -275,6 +301,11 @@ func start(ctx context.Context, cfg config.Config, st *store.Store, srv *httpser
 	pruner := &retention.Pruner{Jobs: jobs, Settings: sets, Logger: logger}
 	a.goRun(logger, "retention", func() error { return pruner.Run(ctx) })
 	// END history retention
+	if cfg.WatchDir != "" {
+		w := intake.NewWatcher(intake.WatchOptions{Dir: cfg.WatchDir, Submit: a.intake, Logger: logger})
+		logger.Info("watching folder for NZB files", "dir", cfg.WatchDir)
+		a.goRun(logger, "watcher", func() error { return w.Run(ctx) })
+	}
 	return a, nil
 }
 
@@ -311,6 +342,7 @@ func (a *app) goRun(logger *slog.Logger, name string, f func() error) {
 // context passed to start is cancelled, checkpointing first).
 func (a *app) wait() {
 	a.wg.Wait()
+	a.intake.Wait()
 	a.pipe.Wait()
 }
 
@@ -319,4 +351,20 @@ func ctxErr(err error) error {
 		return nil
 	}
 	return err
+}
+
+// sabSubmitter adapts intake to the SABnzbd API. Refusals the client should
+// show (duplicates, invalid NZBs, bad URLs) are passed on verbatim.
+type sabSubmitter struct{ s *intake.Service }
+
+func (x sabSubmitter) Submit(ctx context.Context, sub sabapi.Submission) ([]string, error) {
+	ids, err := x.s.Submit(ctx, intake.Submission{
+		NZB: sub.NZB, Filename: sub.Filename, URL: sub.URL, Name: sub.Name, Category: sub.Category,
+		Password: sub.Password, Priority: sub.Priority, PostProcess: sub.PostProcess, AllowDuplicate: sub.AllowDuplicate,
+	})
+	var dup *intake.ErrDuplicate
+	if errors.As(err, &dup) || errors.Is(err, intake.ErrInvalid) {
+		return nil, &sabapi.RejectedError{Msg: err.Error()}
+	}
+	return ids, err
 }

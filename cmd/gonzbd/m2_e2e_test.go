@@ -21,7 +21,7 @@ import (
 
 // serveWith starts serve with a news server holding rel (minus missing) and
 // returns an authenticated API client.
-func serveWith(t *testing.T, rel nntptest.Release, missing map[string]bool) (*running, *client, *nntptest.Server) {
+func serveWith(t *testing.T, rel nntptest.Release, missing map[string]bool, extraEnv ...string) (*running, *client, *nntptest.Server) {
 	t.Helper()
 	workerOptionsHook = func(o *worker.Options) {
 		o.Exe, o.Env = os.Args[0], []string{"GONZBD_TEST_AS_GONZBD=1"}
@@ -30,7 +30,7 @@ func serveWith(t *testing.T, rel nntptest.Release, missing map[string]bool) (*ru
 	news := nntptest.NewServer(t, nntptest.Options{Articles: rel.Articles, Missing: missing, Username: "u", Password: "p"})
 	host, portStr, _ := net.SplitHostPort(news.Addr())
 	port, _ := strconv.Atoi(portStr)
-	r := startServe(t)
+	r := startServe(t, extraEnv...)
 	waitFor(t, "ready", 10*time.Second, func() bool { return probe(r.addr, "ready") == http.StatusOK })
 	jar, _ := cookiejar.New(nil)
 	c := &client{t: t, base: "http://" + r.addr, hc: &http.Client{Jar: jar, Timeout: 10 * time.Second}}

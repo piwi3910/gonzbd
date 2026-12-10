@@ -10,6 +10,7 @@ import (
 	"os"
 	"path/filepath"
 
+	"github.com/piwi3910/gonzbd/internal/categories"
 	"github.com/piwi3910/gonzbd/internal/job"
 	"github.com/piwi3910/gonzbd/internal/storage"
 )
@@ -44,14 +45,20 @@ func (s *Set) Finalize(ctx context.Context, j job.Job) error {
 	if err := os.MkdirAll(stage, 0o755); err != nil { //nolint:gosec // output must be readable by other tools
 		return err
 	}
-	n, err := s.assemble(src, stage)
+	n, err := s.assemble(src, stage, j.PostProcess >= categories.PPUnpackDelete)
 	if err != nil {
 		return err
 	}
 	if n == 0 {
 		return errors.New("there is nothing to publish: the job has no files other than PAR2 files")
 	}
-	if err := os.MkdirAll(s.o.CompleteDir, 0o755); err != nil { //nolint:gosec // output must be readable by other tools
+	// The category's destination, below the complete dir. It was validated at
+	// submission; it is checked again because it comes out of the database.
+	destParent, err := categoryDest(s.o.CompleteDir, j.OutputDir)
+	if err != nil {
+		return err
+	}
+	if err := os.MkdirAll(destParent, 0o755); err != nil { //nolint:gosec // output must be readable by other tools
 		return err
 	}
 
@@ -70,7 +77,7 @@ func (s *Set) Finalize(ctx context.Context, j job.Job) error {
 		return nil
 	}
 	clean, _ := job.SplitNamePassword(j.Name)
-	dest, err := storage.Publish(ctx, stage, s.o.CompleteDir, storage.SafeName(clean, j.ID), opts)
+	dest, err := storage.Publish(ctx, stage, destParent, storage.SafeName(clean, j.ID), opts)
 	if err != nil {
 		return err
 	}
@@ -87,7 +94,7 @@ func (s *Set) Finalize(ctx context.Context, j job.Job) error {
 }
 
 // assemble links the files to publish into stage and returns how many.
-func (s *Set) assemble(src, stage string) (int, error) {
+func (s *Set) assemble(src, stage string, cleanup bool) (int, error) {
 	unpacked := filepath.Join(src, UnpackedDir)
 	extracted := false
 	if fi, err := os.Stat(unpacked); err == nil && fi.IsDir() {
@@ -128,7 +135,7 @@ func (s *Set) assemble(src, stage string) (int, error) {
 			s.log.Warn("not publishing a non-regular file", "file", p)
 			return nil
 		}
-		if s.o.CleanupArchives && (IsPar2File(d.Name()) || (extracted && IsArchiveFile(d.Name()))) {
+		if s.o.CleanupArchives && cleanup && (IsPar2File(d.Name()) || (extracted && IsArchiveFile(d.Name()))) {
 			return nil
 		}
 		rel, err := filepath.Rel(src, p)
@@ -181,4 +188,16 @@ func linkOrCopy(from, to string) error {
 		return err
 	}
 	return out.Close()
+}
+
+// categoryDest returns complete/rel, refusing a rel that is absolute or
+// climbs out of complete.
+func categoryDest(complete, rel string) (string, error) {
+	if rel == "" {
+		return complete, nil
+	}
+	if filepath.IsAbs(rel) || !filepath.IsLocal(rel) {
+		return "", fmt.Errorf("the category destination %q is not inside the complete directory", rel)
+	}
+	return filepath.Join(complete, rel), nil
 }

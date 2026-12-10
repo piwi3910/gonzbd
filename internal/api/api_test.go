@@ -119,6 +119,11 @@ func upload(t *testing.T, fields map[string]string, files ...[2]string) (io.Read
 	t.Helper()
 	var buf bytes.Buffer
 	mw := multipart.NewWriter(&buf)
+	// These tests submit one sample NZB over and over; duplicate detection
+	// has its own tests (TestDuplicateDetection in internal/intake).
+	if _, ok := fields["allow_duplicate"]; !ok {
+		_ = mw.WriteField("allow_duplicate", "true")
+	}
 	for k, v := range fields {
 		_ = mw.WriteField(k, v)
 	}
@@ -175,9 +180,9 @@ func TestSubmitDurableBeforeAck(t *testing.T) {
 func TestSubmitFailureLeavesNoJob(t *testing.T) {
 	// Fails if a storage failure still yields a 2xx, or leaves a job row behind.
 	e := newEnv(t, 0)
-	e.api.submit = func(context.Context, []job.NewJob) ([]job.Job, error) {
+	e.api.intake.SetStore(func(context.Context, []job.NewJob) ([]job.Job, error) {
 		return nil, fmt.Errorf("injected before commit")
-	}
+	})
 	body, ct := upload(t, nil, [2]string{"x.nzb", sampleNZB})
 	rec := e.do(http.MethodPost, "/api/v1/jobs", body, ct)
 	if rec.Code < 500 {
