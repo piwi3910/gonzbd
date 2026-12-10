@@ -1,0 +1,140 @@
+// Package servers manages Usenet server definitions, their live fetchers,
+// per-server statistics, quotas and connection tests.
+package servers
+
+import (
+	"errors"
+	"fmt"
+	"strings"
+	"time"
+)
+
+// Server roles.
+const (
+	RolePrimary  = "primary"
+	RoleFallback = "fallback"
+)
+
+// Quota periods.
+const (
+	PeriodNone    = "none"
+	PeriodDaily   = "daily"
+	PeriodWeekly  = "weekly"
+	PeriodMonthly = "monthly"
+)
+
+// Server is one configured Usenet server.
+type Server struct {
+	ID            string
+	Name          string
+	Host          string
+	Port          int
+	TLS           bool
+	Username      string
+	Password      string
+	MaxConns      int
+	PipelineDepth int
+	Priority      int
+	Role          string // RolePrimary or RoleFallback
+	Enabled       bool
+	RetentionDays int
+	// Account groups entries on one provider account: entries with the same
+	// non-empty Account share AccountMaxConns.
+	Account         string
+	AccountMaxConns int
+	QuotaBytes      int64  // 0 = no quota
+	QuotaPeriod     string // PeriodNone, PeriodDaily, PeriodWeekly, PeriodMonthly
+	QuotaResetDay   int    // day of month (1-28) for monthly, weekday (0=Sunday) for weekly
+	CreatedAt       time.Time
+	UpdatedAt       time.Time
+}
+
+// ValidationError names the offending field and says what is wrong in plain
+// language.
+type ValidationError struct {
+	Field string
+	Msg   string
+}
+
+func (e *ValidationError) Error() string { return e.Field + ": " + e.Msg }
+
+func bad(field, format string, a ...any) error {
+	return &ValidationError{Field: field, Msg: fmt.Sprintf(format, a...)}
+}
+
+// ErrNotFound is returned when a server id does not exist.
+var ErrNotFound = errors.New("servers: server not found")
+
+// normalize fills defaults and validates. It mutates s.
+func (s *Server) normalize() error {
+	s.Host = strings.TrimSpace(s.Host)
+	s.Name = strings.TrimSpace(s.Name)
+	if s.Host == "" {
+		return bad("host", "the host name is required")
+	}
+	if s.Name == "" {
+		s.Name = s.Host
+	}
+	if s.Port < 1 || s.Port > 65535 {
+		return bad("port", "the port must be between 1 and 65535")
+	}
+	if s.MaxConns < 1 {
+		return bad("max_conns", "at least one connection is required")
+	}
+	if s.PipelineDepth == 0 {
+		s.PipelineDepth = 1
+	}
+	if s.PipelineDepth < 1 {
+		return bad("pipeline_depth", "the pipeline depth must be at least 1")
+	}
+	if s.Role == "" {
+		s.Role = RolePrimary
+	}
+	if s.Role != RolePrimary && s.Role != RoleFallback {
+		return bad("role", "the role must be %q or %q", RolePrimary, RoleFallback)
+	}
+	if s.RetentionDays < 0 {
+		return bad("retention_days", "retention cannot be negative")
+	}
+	if s.Account == "" && s.AccountMaxConns != 0 {
+		return bad("account_max_conns", "set an account name to share a connection limit")
+	}
+	if s.Account != "" && s.AccountMaxConns < 1 {
+		return bad("account_max_conns", "an account needs a shared connection limit of at least 1")
+	}
+	return s.normalizeQuota()
+}
+
+func (s *Server) normalizeQuota() error {
+	if s.QuotaPeriod == "" {
+		s.QuotaPeriod = PeriodNone
+	}
+	if s.QuotaBytes < 0 {
+		return bad("quota_bytes", "the quota cannot be negative")
+	}
+	switch s.QuotaPeriod {
+	case PeriodNone:
+		if s.QuotaBytes != 0 {
+			return bad("quota_period", "choose daily, weekly or monthly for a quota")
+		}
+		s.QuotaResetDay = 0
+	case PeriodDaily:
+		s.QuotaResetDay = 0
+	case PeriodWeekly:
+		if s.QuotaResetDay < 0 || s.QuotaResetDay > 6 {
+			return bad("quota_reset_day", "the weekday must be 0 (Sunday) to 6 (Saturday)")
+		}
+	case PeriodMonthly:
+		if s.QuotaResetDay < 1 || s.QuotaResetDay > 28 {
+			return bad("quota_reset_day", "the day of month must be between 1 and 28")
+		}
+	default:
+		return bad("quota_period", "the period must be none, daily, weekly or monthly")
+	}
+	return nil
+}
+
+// fetcherKey identifies the settings that require rebuilding the fetcher.
+func (s Server) fetcherKey() string {
+	return fmt.Sprintf("%s|%d|%t|%s|%s|%d|%d", s.Host, s.Port, s.TLS, s.Username, s.Password, s.MaxConns, s.PipelineDepth)
+}
