@@ -1,0 +1,7 @@
+.git
+.github
+.claude
+.procoder
+bin
+web/node_modules
+internal/web/dist
