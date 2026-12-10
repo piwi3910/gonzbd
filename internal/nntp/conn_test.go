@@ -13,7 +13,7 @@ import (
 	"github.com/piwi3910/gonzbd/internal/nntptest"
 )
 
-func cfgFor(t *testing.T, s *nntptest.Server) Config {
+func cfgFor(t testing.TB, s *nntptest.Server) Config {
 	t.Helper()
 	host, port, err := net.SplitHostPort(s.Addr())
 	if err != nil {

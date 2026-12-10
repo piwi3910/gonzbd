@@ -49,6 +49,9 @@ type Stats struct {
 	MaxConcurrentConns int            // high-water mark of simultaneously served connections
 	Commands           map[string]int // upper-cased verb -> count
 	BodyRequests       map[string]int // message-id -> BODY count
+	// MaxOutstanding is the high-water mark of commands received on one
+	// connection whose response had not yet been fully sent.
+	MaxOutstanding int
 }
 
 // Server is a running test NNTP server.
@@ -114,6 +117,16 @@ func (s *Server) Close() {
 		s.mu.Unlock()
 	})
 	s.wg.Wait()
+}
+
+// DropConns closes every currently open client connection from the server
+// side, as an idle timeout or a restart would. The listener keeps running.
+func (s *Server) DropConns() {
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	for c := range s.conns {
+		_ = c.Close()
+	}
 }
 
 // Stats returns a copy of the counters.
@@ -230,6 +243,13 @@ type session struct {
 	bw      *bufio.Writer
 	authed  bool
 	pending string
+	out     int // commands received and not yet answered; guarded by s.mu
+}
+
+// request is one received command line and when it arrived.
+type request struct {
+	fields []string
+	at     time.Time
 }
 
 func (s *Server) serve(c net.Conn) {
@@ -242,6 +262,44 @@ func (s *Server) serve(c net.Conn) {
 	if ss.flush() != nil {
 		return
 	}
+	// Commands are read concurrently with handling so the server can count
+	// how many are outstanding and so Latency models a round trip: a command
+	// is answered Latency after it arrived, not Latency after the previous
+	// answer, which is what lets a pipelining client gain throughput.
+	reqs := make(chan request, 4096)
+	s.wg.Add(1)
+	go ss.readLoop(reqs)
+	for r := range reqs {
+		verb := strings.ToUpper(r.fields[0])
+		s.mu.Lock()
+		s.stats.Commands[verb]++
+		s.mu.Unlock()
+		if s.o.Latency > 0 {
+			t := time.NewTimer(time.Until(r.at.Add(s.o.Latency)))
+			select {
+			case <-t.C:
+			case <-s.done:
+				t.Stop()
+				return
+			}
+		}
+		// The command stops counting as outstanding when its answer starts:
+		// decrementing after the flush let a fast client send its next
+		// command before the counter dropped and be overcounted.
+		s.mu.Lock()
+		ss.out--
+		s.mu.Unlock()
+		ok := ss.handle(verb, r.fields[1:]) && ss.flush() == nil
+		if !ok {
+			return
+		}
+	}
+}
+
+func (ss *session) readLoop(reqs chan<- request) {
+	s := ss.s
+	defer s.wg.Done()
+	defer close(reqs)
 	for {
 		line, err := ss.br.ReadString('\n')
 		if err != nil {
@@ -251,21 +309,20 @@ func (s *Server) serve(c net.Conn) {
 		if len(fields) == 0 {
 			continue
 		}
-		verb := strings.ToUpper(fields[0])
 		s.mu.Lock()
-		s.stats.Commands[verb]++
+		ss.out++
+		if ss.out > s.stats.MaxOutstanding {
+			s.stats.MaxOutstanding = ss.out
+		}
+		prev := ss.out > 1
 		s.mu.Unlock()
-		if s.o.NoPipelining && ss.pipelined() {
+		if s.o.NoPipelining && (prev || ss.pipelined()) {
+			_ = ss.c.Close()
 			return
 		}
-		if s.o.Latency > 0 {
-			select {
-			case <-time.After(s.o.Latency):
-			case <-s.done:
-				return
-			}
-		}
-		if !ss.handle(verb, fields[1:]) || ss.flush() != nil {
+		select {
+		case reqs <- request{fields: fields, at: time.Now()}:
+		case <-s.done:
 			return
 		}
 	}

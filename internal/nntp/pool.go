@@ -1,0 +1,330 @@
+package nntp
+
+import (
+	"context"
+	"errors"
+	"fmt"
+	"log/slog"
+	"sync"
+	"sync/atomic"
+	"time"
+
+	"github.com/piwi3910/gonzbd/internal/dl"
+)
+
+var _ dl.Fetcher = (*Pool)(nil)
+
+// ErrPoolClosed is returned by Body after Close.
+var ErrPoolClosed = errors.New("nntp: pool closed")
+
+const (
+	defaultIdleTimeout = 2 * time.Minute
+	// maxAttempts bounds transparent re-issues of a request that never ran.
+	maxAttempts = 3
+	// breaksBeforeFallback is how many pipelined connections must break in a
+	// row before pipelining is switched off for the server.
+	breaksBeforeFallback = 2
+)
+
+// PoolOptions tunes a Pool.
+type PoolOptions struct {
+	// MaxConns is the ceiling of connections for this server entry. It is a
+	// ceiling, not a target: connections are dialled only when needed.
+	MaxConns int
+	// PipelineDepth is the most outstanding requests per connection; values
+	// <= 1 mean no pipelining.
+	PipelineDepth int
+	// Account, when set, is shared by the pools of one provider account.
+	Account *AccountLimiter
+	// IdleTimeout closes connections unused for this long. 0 means 2m.
+	IdleTimeout time.Duration
+	Logger      *slog.Logger
+}
+
+// PoolStats is a snapshot of a Pool.
+type PoolStats struct {
+	Active        int   // connections with requests outstanding
+	Idle          int   // connections with none
+	InFlight      int   // requests outstanding across all connections
+	PipelineDepth int   // effective depth (1 after a pipelining fallback)
+	Dials         int64 // connection attempts made
+}
+
+// Pool multiplexes concurrent Body calls onto a bounded set of connections to
+// one server. It is safe for concurrent use.
+type Pool struct {
+	cfg Config
+	o   PoolOptions
+	log *slog.Logger
+
+	depth       atomic.Int32 // effective pipeline depth
+	dials       atomic.Int64
+	multiBreaks atomic.Int32
+	fallback    sync.Once
+
+	mu      sync.Mutex
+	conns   []*pconn
+	dialing int
+	closed  bool
+	wake    chan struct{} // closed and replaced when capacity may have appeared
+}
+
+// NewPool creates a pool; it dials lazily on the first Body call.
+func NewPool(c Config, o PoolOptions) *Pool {
+	o.MaxConns = max(o.MaxConns, 1)
+	if o.IdleTimeout <= 0 {
+		o.IdleTimeout = defaultIdleTimeout
+	}
+	p := &Pool{cfg: c, o: o, log: o.Logger, wake: make(chan struct{})}
+	if p.log == nil {
+		p.log = slog.Default()
+	}
+	p.depth.Store(int32(max(o.PipelineDepth, 1))) //nolint:gosec // small configured depth
+	if o.Account != nil {
+		o.Account.register(p)
+	}
+	return p
+}
+
+// notifyLocked wakes every caller waiting for capacity. p.mu held.
+func (p *Pool) notifyLocked() {
+	close(p.wake)
+	p.wake = make(chan struct{})
+}
+
+// Body fetches an article body (see Conn.Body). Callers block, honouring ctx,
+// while every connection and pipeline slot is busy. Transient errors are
+// returned for the caller to retry, except that a request that provably never
+// ran (its idle connection was already dead) is re-issued on a fresh one.
+func (p *Pool) Body(ctx context.Context, messageID string, dst []byte) ([]byte, error) {
+	if err := validID(messageID); err != nil {
+		return dst, err
+	}
+	var res result
+	for range maxAttempts {
+		if err := ctx.Err(); err != nil {
+			return dst, err
+		}
+		pc, err := p.acquire(ctx)
+		if err != nil {
+			return dst, err
+		}
+		res = pc.do(ctx.Done(), ctx.Err, messageID, dst)
+		if !res.retry {
+			break
+		}
+	}
+	if res.err != nil {
+		return dst, res.err
+	}
+	return res.body, nil
+}
+
+// acquire reserves a pipeline slot, dialling a connection when every existing
+// one is full and the ceilings allow.
+func (p *Pool) acquire(ctx context.Context) (*pconn, error) {
+	for {
+		p.mu.Lock()
+		if p.closed {
+			p.mu.Unlock()
+			return nil, ErrPoolClosed
+		}
+		wake := p.wake
+		var limWake <-chan struct{}
+		if p.o.Account != nil {
+			limWake = p.o.Account.changed()
+		}
+		depth := int(p.depth.Load())
+		var best *pconn
+		for _, pc := range p.conns {
+			if pc.inflight < depth && (best == nil || pc.inflight < best.inflight) {
+				best = pc
+			}
+		}
+		if best != nil {
+			best.inflight++
+			p.mu.Unlock()
+			return best, nil
+		}
+		starved := false
+		if len(p.conns)+p.dialing < p.o.MaxConns {
+			if p.o.Account == nil || p.o.Account.tryAcquire() {
+				p.dialing++
+				p.mu.Unlock()
+				return p.dial(ctx)
+			}
+			starved = true
+		}
+		p.mu.Unlock()
+		if starved && p.o.Account.reclaimIdle(p) {
+			continue
+		}
+		select {
+		case <-wake:
+		case <-limWake:
+		case <-ctx.Done():
+			return nil, ctx.Err()
+		}
+	}
+}
+
+// dial opens a connection for a caller that already holds a dialing slot and
+// an account slot, and returns it with one request slot reserved.
+func (p *Pool) dial(ctx context.Context) (*pconn, error) {
+	p.dials.Add(1)
+	c, err := Dial(ctx, p.cfg)
+	p.mu.Lock()
+	p.dialing--
+	if err != nil || p.closed {
+		p.notifyLocked()
+		p.mu.Unlock()
+		if p.o.Account != nil {
+			p.o.Account.release()
+		}
+		if err == nil {
+			_ = c.Close()
+			err = ErrPoolClosed
+		}
+		return nil, err
+	}
+	pc := newPconn(p, c)
+	pc.inflight = 1
+	pc.timer = time.AfterFunc(time.Hour, func() { p.expireIdle(pc) })
+	pc.timer.Stop()
+	p.conns = append(p.conns, pc)
+	p.notifyLocked()
+	p.mu.Unlock()
+	go pc.readLoop()
+	return pc, nil
+}
+
+// release frees one pipeline slot on pc and starts its idle clock when that
+// was the last one.
+func (p *Pool) release(pc *pconn) {
+	p.mu.Lock()
+	defer p.mu.Unlock()
+	pc.inflight--
+	if pc.inflight == 0 && !p.closed {
+		pc.idleSince = time.Now()
+		pc.timer.Reset(p.o.IdleTimeout)
+		if p.o.Account != nil {
+			defer p.o.Account.poke()
+		}
+	}
+	p.notifyLocked()
+}
+
+func (p *Pool) expireIdle(pc *pconn) {
+	p.mu.Lock()
+	if pc.inflight != 0 || time.Since(pc.idleSince) < p.o.IdleTimeout || !p.removeLocked(pc) {
+		p.mu.Unlock()
+		return
+	}
+	p.mu.Unlock()
+	pc.die(errIdleClosed, false)
+}
+
+// closeOneIdle closes one idle connection and reports whether there was one.
+func (p *Pool) closeOneIdle() bool {
+	p.mu.Lock()
+	var victim *pconn
+	for _, pc := range p.conns {
+		if pc.inflight == 0 && (victim == nil || pc.idleSince.Before(victim.idleSince)) {
+			victim = pc
+		}
+	}
+	if victim == nil || !p.removeLocked(victim) {
+		p.mu.Unlock()
+		return false
+	}
+	p.mu.Unlock()
+	victim.die(errIdleClosed, false)
+	return true
+}
+
+// remove takes pc out of the pool (idempotent) and returns its account slot.
+func (p *Pool) remove(pc *pconn) {
+	p.mu.Lock()
+	p.removeLocked(pc)
+	p.mu.Unlock()
+}
+
+func (p *Pool) removeLocked(pc *pconn) bool {
+	for i, c := range p.conns {
+		if c != pc {
+			continue
+		}
+		p.conns = append(p.conns[:i], p.conns[i+1:]...)
+		pc.timer.Stop()
+		if p.o.Account != nil {
+			p.o.Account.release()
+		}
+		p.notifyLocked()
+		return true
+	}
+	return false
+}
+
+// noteBreak records a connection failure that is not an orderly close. A
+// connection that breaks with several requests pipelined, repeatedly, or a
+// server that answers with protocol garbage, switches pipelining off.
+func (p *Pool) noteBreak(outstanding int, err error) {
+	if p.depth.Load() <= 1 {
+		return
+	}
+	switch {
+	case errors.Is(err, ErrProtocol):
+		p.disablePipelining(err.Error())
+	case outstanding > 1:
+		if p.multiBreaks.Add(1) >= breaksBeforeFallback {
+			p.disablePipelining(fmt.Sprintf("connection broke with %d requests outstanding, %d times in a row: %v",
+				outstanding, breaksBeforeFallback, err))
+		}
+	}
+}
+
+// pipeliningWorked resets the broken-connection streak.
+func (p *Pool) pipeliningWorked() { p.multiBreaks.Store(0) }
+
+func (p *Pool) disablePipelining(reason string) {
+	p.fallback.Do(func() {
+		p.depth.Store(1)
+		p.log.Warn("pipelining disabled for " + p.cfg.Host + ": " + reason)
+	})
+}
+
+// Stats returns a snapshot of the pool.
+func (p *Pool) Stats() PoolStats {
+	p.mu.Lock()
+	defer p.mu.Unlock()
+	st := PoolStats{PipelineDepth: int(p.depth.Load()), Dials: p.dials.Load()}
+	for _, pc := range p.conns {
+		st.InFlight += pc.inflight
+		if pc.inflight > 0 {
+			st.Active++
+		} else {
+			st.Idle++
+		}
+	}
+	return st
+}
+
+// Close closes every connection and fails waiting and later Body calls.
+func (p *Pool) Close() error {
+	p.mu.Lock()
+	if p.closed {
+		p.mu.Unlock()
+		return nil
+	}
+	p.closed = true
+	if p.o.Account != nil {
+		p.o.Account.unregister(p)
+	}
+	conns := append([]*pconn(nil), p.conns...)
+	p.notifyLocked()
+	p.mu.Unlock()
+	for _, pc := range conns {
+		pc.die(ErrPoolClosed, false)
+	}
+	return nil
+}
