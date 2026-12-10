@@ -22,8 +22,13 @@ Runs the real download engine against synthetic NNTP servers over loopback and
 reports decoded and network throughput, CPU time, peak RSS and allocations.
 It measures gonzbd against a local synthetic server; it is not a provider
 benchmark. Scenarios: healthy, many-small, few-huge, missing-fallback,
-high-latency (par2-repair and obfuscated-rar need M2; slow-storage is a
-healthy run with -dir on a slow volume).
+high-latency, par2-repair and rar. par2-repair downloads a PAR2-protected
+release with -missing of its articles absent, then verifies and repairs it
+in-process with the best GF(2^16) kernel (repair time, CPU and peak RSS are
+reported apart from the download, which here is a plain pool+decode+write loop
+because the engine does not hand off to PAR2 yet). rar downloads copies of the
+RAR fixtures (-files sets) and extracts them in-process. obfuscated-rar needs
+M2; slow-storage is a healthy run with -dir on a slow volume).
 
 flags:
 `
@@ -64,6 +69,13 @@ func benchCmd(args []string, stdout, stderr io.Writer) int {
 	fs.IntVar(&p.CheckpointBatch, "ckpt-batch", 0, "engine CheckpointBatch (0 = engine default)")
 	fs.BoolVar(&p.Verify, "verify", p.Verify, "compare the published files with the release (outside the measurement)")
 	fs.BoolVar(&p.InProcess, "inproc", false, "serve from this process; its CPU and corpus then count in the figures")
+	fs.IntVar(&p.RecoveryPercent, "recovery", 0, "par2-repair: PAR2 recovery data in percent of the slices (0 = 3x -missing plus 2)")
+	fs.IntVar(&p.SliceSize, "slicesize", 0, "par2-repair: PAR2 slice size in bytes (0 = 256KiB)")
+	fs.StringVar(&p.Kernel, "kernel", "best", "par2-repair: GF(2^16) kernel: best, reference (gf16 reference) or par2ref (log tables)")
+	fs.StringVar(&p.FixtureDir, "fixtures", "testdata/archives", "rar: directory with the RAR fixtures")
+	fs.BoolVar(&p.KeepDir, "keep", false, "keep the run directory; par2-repair also keeps the damaged set in damaged/ and prints the path")
+	childRepair := fs.Bool("child-repair", false, "internal: run as the PAR2 repair process")
+	repairDir := fs.String("repair-dir", "", "internal: directory of the set -child-repair repairs")
 	childServer := fs.Bool("child-server", false, "internal: run as the synthetic server process")
 	if err := fs.Parse(args); err != nil {
 		if errors.Is(err, flag.ErrHelp) {
@@ -73,6 +85,13 @@ func benchCmd(args []string, stdout, stderr io.Writer) int {
 	}
 	if *childServer {
 		if err := bench.ServeChild(os.Stdin, os.Stdout); err != nil {
+			fmt.Fprintln(stderr, "gonzbd bench:", err)
+			return 1
+		}
+		return 0
+	}
+	if *childRepair {
+		if err := bench.RepairChild(*repairDir, p.Kernel, stdout); err != nil {
 			fmt.Fprintln(stderr, "gonzbd bench:", err)
 			return 1
 		}
@@ -95,6 +114,7 @@ func benchCmd(args []string, stdout, stderr io.Writer) int {
 			return 1
 		}
 		p.ChildCmd = []string{exe, "bench", "-child-server"}
+		p.RepairCmd = []string{exe, "bench"}
 	}
 
 	ctx, stop := signal.NotifyContext(context.Background(), os.Interrupt, syscall.SIGTERM)

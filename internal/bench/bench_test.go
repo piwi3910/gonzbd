@@ -64,7 +64,7 @@ func TestRunMissingFallback(t *testing.T) {
 // TestScenariosNotRunnable fails if an M2-only scenario starts silently
 // running as a healthy one.
 func TestScenariosNotRunnable(t *testing.T) {
-	for _, s := range []string{"par2-repair", "obfuscated-rar", "slow-storage", "bogus"} {
+	for _, s := range []string{"obfuscated-rar", "slow-storage", "bogus"} {
 		cfg := Preset(s)
 		cfg.InProcess = true
 		if _, err := Prepare(context.Background(), cfg); err == nil {

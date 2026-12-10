@@ -49,7 +49,6 @@ func ServeChild(in io.Reader, out io.Writer) error {
 		return fmt.Errorf("bench child: config: %w", err)
 	}
 	cfg.Defaults()
-	rel := nntptest.NewStreamedRelease(cfg.Seed, spec(cfg), cfg.Templates)
 	var servers []*nntptest.Server
 	var addrs []string
 	defer func() {
@@ -57,6 +56,17 @@ func ServeChild(in io.Reader, out io.Writer) error {
 			s.Close()
 		}
 	}()
+	if isDirect(cfg.Scenario) {
+		if servers, err = serveDirectChild(cfg); err != nil {
+			return err
+		}
+		addrs = []string{servers[0].Addr()}
+		cfg.Servers = 0
+	}
+	var rel *nntptest.StreamedRelease
+	if cfg.Servers > 0 {
+		rel = nntptest.NewStreamedRelease(cfg.Seed, spec(cfg), cfg.Templates)
+	}
 	for i := range cfg.Servers {
 		s, err := nntptest.Listen(serverOptions(rel, cfg, i, nil))
 		if err != nil {
@@ -134,9 +144,9 @@ func startChild(ctx context.Context, cfg Config) (*child, []string, error) {
 			return nil, nil, fmt.Errorf("bench: child server did not start (got %q)", l)
 		}
 		return c, strings.Split(strings.TrimPrefix(l, "READY "), ","), nil
-	case <-time.After(60 * time.Second):
+	case <-time.After(5 * time.Minute):
 		c.stop()
-		return nil, nil, errors.New("bench: child server did not become ready in 60s")
+		return nil, nil, errors.New("bench: child server did not become ready in 5m")
 	case <-ctx.Done():
 		c.stop()
 		return nil, nil, ctx.Err()
