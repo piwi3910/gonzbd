@@ -55,11 +55,27 @@ func TestBenchUsageErrors(t *testing.T) {
 	for _, args := range [][]string{
 		{"bench", "-size", "lots"},
 		{"bench", "-nosuchflag"},
-		{"bench", "-scenario", "par2-repair", "-inproc"},
+		{"bench", "-scenario", "obfuscated-rar", "-inproc"},
 	} {
 		var out, errb bytes.Buffer
 		if code := run(args, &out, &errb); code == 0 {
 			t.Errorf("%v succeeded", args)
+		}
+	}
+}
+
+// TestBenchPar2Repair fails if the par2-repair scenario stops reporting the
+// repair phase (time, CPU, memory) next to the download through the CLI.
+func TestBenchPar2Repair(t *testing.T) {
+	var out, errb bytes.Buffer
+	args := []string{"bench", "-scenario", "par2-repair", "-size", "4MiB", "-files", "2", "-conns", "2",
+		"-articlesize", "65536", "-slicesize", "32768", "-missing", "0.1", "-inproc"}
+	if code := run(args, &out, &errb); code != 0 {
+		t.Fatalf("exit %d: %s", code, errb.String())
+	}
+	for _, want := range []string{"repair kernel", "repair total", "not the engine", "BenchmarkPar2Repair/size=4MiB/missing=10%/"} {
+		if !strings.Contains(out.String(), want) {
+			t.Errorf("output lacks %q:\n%s", want, out.String())
 		}
 	}
 }

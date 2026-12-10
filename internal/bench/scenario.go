@@ -4,10 +4,11 @@ import "time"
 
 // Scenarios are the spec section 17 download scenarios the M1 harness can
 // run, with the corpus parameters that define them (docs/spikes/benchmarks.md).
-// Scenarios that need M2 (PAR2 repair, obfuscated or RAR releases) and slow
+// par2-repair and rar run without the engine (see direct.go). Obfuscated
+// RAR releases need the M2 pipeline and slow
 // storage (a healthy run with -dir on a slow volume) are rejected by Prepare
 // with an explanation.
-var Scenarios = []string{"healthy", "many-small", "few-huge", "missing-fallback", "high-latency"}
+var Scenarios = []string{"healthy", "many-small", "few-huge", "missing-fallback", "high-latency", "par2-repair", "rar"}
 
 // Preset returns the configuration that defines scenario. Unknown or
 // not-yet-runnable scenarios return the healthy defaults; Prepare reports why
@@ -23,6 +24,10 @@ func Preset(scenario string) Config {
 		c.Servers, c.MissingRatio = 2, 0.05
 	case "high-latency":
 		c.Latency, c.Depth = 80*time.Millisecond, 4
+	case "par2-repair":
+		c.Size, c.Files, c.MissingRatio = 256<<20, 8, 0.05
+	case "rar":
+		c.Files, c.Size = 20, 0
 	}
 	return c
 }

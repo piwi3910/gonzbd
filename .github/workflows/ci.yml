@@ -53,6 +53,18 @@ jobs:
             ./gonzbd bench -size 512MiB
             echo '```'
           } | tee -a "$GITHUB_STEP_SUMMARY"
+      - name: PAR2 repair benchmarks (in-process kernels, then download + repair)
+        run: |
+          {
+            echo '### PAR2 repair (BenchmarkRepair, ${{ matrix.runner }}, shared runner: trend only)'
+            echo '```'
+            grep -E '^(goos|goarch|cpu):|^BenchmarkRepair' bench.txt
+            echo '```'
+            echo '### gonzbd bench par2-repair (128 MiB, 5% of the articles missing, synthetic loopback server, ${{ matrix.runner }})'
+            echo '```'
+            ./gonzbd bench -scenario par2-repair -size 128MiB
+            echo '```'
+          } | tee -a "$GITHUB_STEP_SUMMARY"
 
   web:
     runs-on: ubuntu-24.04

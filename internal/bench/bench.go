@@ -62,6 +62,15 @@ type Config struct {
 	// process started with ChildCmd, so RSS and CPU are gonzbd's alone.
 	InProcess bool
 	ChildCmd  []string // command that runs ServeChild, e.g. {exe, "bench", "-child-server"}
+
+	// par2-repair and rar scenarios (direct.go).
+	RecoveryPercent int      // PAR2 recovery data as a percentage of the slices, 0 = derived from MissingRatio
+	SliceSize       int      // PAR2 slice size in bytes, 0 = 256 KiB
+	Kernel          string   // GF(2^16) kernel of the repair: "best" (default), "reference" or "par2ref"
+	FixtureDir      string   // rar: directory with the RAR fixtures (testdata/archives)
+	KeepDir         bool     // keep the working directory (and, for par2-repair, a copy of the damaged set in damaged/)
+	WorkDir         string   // internal: the harness directory shared with the child server
+	RepairCmd       []string // command that runs RepairChild in a fresh process; empty = repair in this process
 }
 
 // Defaults fills unset fields.
@@ -113,6 +122,13 @@ type Result struct {
 	ServerCPU                 float64 // seconds; only with a child server
 	ServerPeakRSS             int64   // bytes; only with a child server
 
+	// Direct is set for the scenarios that download without the engine
+	// (par2-repair, rar); Repair and Extract hold their post-processing phase.
+	Direct  bool
+	Kept    string // -keep: the run directory that was not removed
+	Repair  *RepairResult
+	Extract *ExtractResult
+
 	Verified bool
 	Corpus   string // first 8 bytes of the SHA-256 of the release's NZB: equal for equal seed and spec
 }
@@ -156,6 +172,7 @@ type Harness struct {
 	child   *child
 	dir     string
 	ownsDir bool
+	nzb     []byte // direct scenarios: the release the servers serve
 }
 
 // Prepare generates the release and starts the servers. Nothing is measured
@@ -167,7 +184,10 @@ func Prepare(ctx context.Context, cfg Config) (*Harness, error) {
 			return nil, err
 		}
 	}
-	h := &Harness{cfg: cfg, rel: nntptest.NewStreamedRelease(cfg.Seed, spec(cfg), cfg.Templates)}
+	h := &Harness{cfg: cfg}
+	if !isDirect(cfg.Scenario) {
+		h.rel = nntptest.NewStreamedRelease(cfg.Seed, spec(cfg), cfg.Templates)
+	}
 	if cfg.Dir != "" {
 		if err := os.MkdirAll(cfg.Dir, 0o750); err != nil {
 			return nil, err
@@ -179,7 +199,15 @@ func Prepare(ctx context.Context, cfg Config) (*Harness, error) {
 	if err != nil {
 		return nil, err
 	}
-	h.dir, h.ownsDir = d, true
+	h.dir, h.ownsDir = d, !cfg.KeepDir
+	h.cfg.WorkDir = d
+	if isDirect(cfg.Scenario) {
+		if err := h.startDirect(ctx); err != nil {
+			h.Close()
+			return nil, err
+		}
+		return h, nil
+	}
 	if cfg.InProcess {
 		if err := h.startInProcess(); err != nil {
 			h.Close()
@@ -290,6 +318,9 @@ func (h *Harness) Close() {
 // Run downloads the release once and measures it.
 func (h *Harness) Run(ctx context.Context) (Result, error) {
 	cfg := h.cfg
+	if isDirect(cfg.Scenario) {
+		return h.runDirect(ctx)
+	}
 	sum := sha256.Sum256(h.rel.NZB)
 	res := Result{Cfg: cfg, Corpus: hex.EncodeToString(sum[:8])}
 	st, err := store.Open(ctx, filepath.Join(h.dir, "gonzbd.db"))
@@ -508,7 +539,9 @@ func checkScenario(s string) error {
 	switch s {
 	case "healthy", "many-small", "few-huge", "missing-fallback", "high-latency":
 		return nil
-	case "par2-repair", "obfuscated-rar":
+	case "par2-repair", "rar":
+		return nil
+	case "obfuscated-rar":
 		return fmt.Errorf("bench: scenario %q needs the M2 post-processing pipeline, which does not exist yet", s)
 	case "slow-storage":
 		return errors.New("bench: scenario \"slow-storage\" is a healthy run with -dir on a slow volume; pass -scenario healthy -dir <path>")

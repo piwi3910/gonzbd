@@ -44,6 +44,9 @@ func BenchName(c Config) string {
 
 // BenchLine renders r as one Go benchmark result line.
 func BenchLine(r Result) string {
+	if r.Direct {
+		return directBenchLines(r)
+	}
 	return fmt.Sprintf("%s\t%8d\t%12.0f ns/op\t%9.2f MB/s\t%9.2f net-MB/s\t%8.3f cpu-s/op\t%12d peak-RSS-B\t%12d heap-peak-B\t%10d mallocs/op",
 		BenchName(r.Cfg), 1, float64(r.Wall.Nanoseconds()), r.DecodedMBps, r.NetMBps, r.CPU().Seconds(),
 		r.PeakRSS, r.HeapInusePeak, r.Mallocs)
@@ -51,6 +54,9 @@ func BenchLine(r Result) string {
 
 // Human renders r as a readable report.
 func Human(r Result) string {
+	if r.Direct {
+		return humanDirect(r)
+	}
 	c := r.Cfg
 	var b strings.Builder
 	fmt.Fprintf(&b, "scenario        %s  (%s, %d file(s), %d server(s), %d conns x depth %d, latency %v)\n",
