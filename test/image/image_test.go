@@ -115,7 +115,7 @@ func TestImageHardening(t *testing.T) {
 
 	// Fails if the image's own checks (read-only version run, forbidden binaries) regress.
 	t.Run("image-check script", func(t *testing.T) {
-		out, err := exec.Command("../../scripts/image-check.sh", image).CombinedOutput() //nolint:gosec // image name comes from the test environment
+		out, err := exec.Command("bash", "../../scripts/image-check.sh", image).CombinedOutput() //nolint:gosec // image name comes from the test environment
 		t.Logf("%s", out)
 		if err != nil {
 			t.Fatalf("image-check.sh: %v", err)
