@@ -1,0 +1,238 @@
+package main
+
+import (
+	"bytes"
+	"context"
+	"encoding/json"
+	"fmt"
+	"io"
+	"mime/multipart"
+	"net"
+	"net/http"
+	"net/http/cookiejar"
+	"os"
+	"path/filepath"
+	"strconv"
+	"strings"
+	"testing"
+	"time"
+
+	"github.com/piwi3910/gonzbd/internal/nntptest"
+)
+
+type running struct {
+	addr string
+	dir  string
+	logs *bytes.Buffer
+	stop func()
+}
+
+func startServe(t *testing.T) *running {
+	t.Helper()
+	ln, err := net.Listen("tcp", "127.0.0.1:0")
+	if err != nil {
+		t.Fatal(err)
+	}
+	addr := ln.Addr().String()
+	_ = ln.Close()
+	dir := t.TempDir()
+	env := []string{
+		"GONZBD_LISTEN=" + addr,
+		"GONZBD_STATE_DIR=" + dir + "/state",
+		"GONZBD_TEMP_DIR=" + dir + "/tmp",
+		"GONZBD_INCOMPLETE_DIR=" + dir + "/incomplete",
+		"GONZBD_COMPLETE_DIR=" + dir + "/complete",
+	}
+	ctx, cancel := context.WithCancel(context.Background())
+	logs := &bytes.Buffer{}
+	done := make(chan error, 1)
+	go func() { done <- runServe(ctx, "", env, logs) }()
+	r := &running{addr: addr, dir: dir, logs: logs}
+	r.stop = func() {
+		cancel()
+		select {
+		case err := <-done:
+			if err != nil {
+				t.Errorf("serve returned %v", err)
+			}
+		case <-time.After(20 * time.Second):
+			t.Error("serve did not stop after cancel")
+		}
+	}
+	t.Cleanup(r.stop)
+	return r
+}
+
+func probe(addr, name string) int {
+	resp, err := http.Get(fmt.Sprintf("http://%s/healthz/%s", addr, name))
+	if err != nil {
+		return 0
+	}
+	_ = resp.Body.Close()
+	return resp.StatusCode
+}
+
+func waitFor(t *testing.T, what string, d time.Duration, f func() bool) {
+	t.Helper()
+	deadline := time.Now().Add(d)
+	for !f() {
+		if time.Now().After(deadline) {
+			t.Fatalf("timed out waiting for %s", what)
+		}
+		time.Sleep(50 * time.Millisecond)
+	}
+}
+
+// TestReadinessWaitsForReconciliation fails if readiness turns true before
+// startup reconciliation has finished (e.g. SetReady moved before start).
+func TestReadinessWaitsForReconciliation(t *testing.T) {
+	release := make(chan struct{})
+	entered := make(chan struct{})
+	reconcileHook = func(ctx context.Context) {
+		close(entered)
+		select {
+		case <-release:
+		case <-ctx.Done():
+		}
+	}
+	t.Cleanup(func() { reconcileHook = nil })
+	r := startServe(t)
+	select {
+	case <-entered:
+	case <-time.After(10 * time.Second):
+		t.Fatalf("reconciliation never ran; logs:\n%s", r.logs)
+	}
+	if got := probe(r.addr, "startup"); got != http.StatusOK {
+		t.Fatalf("startup probe = %d during reconciliation, want 200", got)
+	}
+	if got := probe(r.addr, "ready"); got == http.StatusOK {
+		t.Fatal("ready before reconciliation finished")
+	}
+	close(release)
+	waitFor(t, "ready", 10*time.Second, func() bool { return probe(r.addr, "ready") == http.StatusOK })
+}
+
+// client is a browser-like API client: cookie jar, CSRF header, Origin.
+type client struct {
+	t    *testing.T
+	base string
+	hc   *http.Client
+	csrf string
+}
+
+func (c *client) do(method, path, contentType string, body io.Reader, out any) int {
+	c.t.Helper()
+	req, err := http.NewRequest(method, c.base+path, body)
+	if err != nil {
+		c.t.Fatal(err)
+	}
+	req.Header.Set("Origin", c.base)
+	if contentType != "" {
+		req.Header.Set("Content-Type", contentType)
+	}
+	if c.csrf != "" {
+		req.Header.Set("X-CSRF-Token", c.csrf)
+	}
+	resp, err := c.hc.Do(req)
+	if err != nil {
+		c.t.Fatal(err)
+	}
+	defer func() { _ = resp.Body.Close() }()
+	b, _ := io.ReadAll(resp.Body)
+	if out != nil && resp.StatusCode < 300 {
+		if err := json.Unmarshal(b, out); err != nil {
+			c.t.Fatalf("%s %s: decode %q: %v", method, path, b, err)
+		}
+	}
+	if resp.StatusCode >= 300 {
+		c.t.Logf("%s %s -> %d %s", method, path, resp.StatusCode, b)
+	}
+	return resp.StatusCode
+}
+
+func (c *client) json(method, path string, in, out any) int {
+	c.t.Helper()
+	b, _ := json.Marshal(in)
+	return c.do(method, path, "application/json", bytes.NewReader(b), out)
+}
+
+// TestServeDownloadsEndToEnd fails if any wiring between auth, servers, the
+// API and the engine is broken: it drives `gonzbd serve` over HTTP from
+// first-run setup to a completed, byte-identical download.
+func TestServeDownloadsEndToEnd(t *testing.T) {
+	rel := nntptest.GenerateRelease(7, nntptest.ReleaseSpec{
+		Name:        "Wired.Release",
+		Files:       []nntptest.FileSpec{{Name: "a.bin", Size: 1_500_000}, {Name: "b.bin", Size: 700_000}},
+		ArticleSize: 200_000,
+	})
+	news := nntptest.NewServer(t, nntptest.Options{Articles: rel.Articles, Username: "u", Password: "p"})
+	host, portStr, _ := net.SplitHostPort(news.Addr())
+	port, _ := strconv.Atoi(portStr)
+
+	r := startServe(t)
+	waitFor(t, "ready", 10*time.Second, func() bool { return probe(r.addr, "ready") == http.StatusOK })
+	jar, _ := cookiejar.New(nil)
+	c := &client{t: t, base: "http://" + r.addr, hc: &http.Client{Jar: jar, Timeout: 10 * time.Second}}
+
+	if code := c.do("GET", "/api/v1/queue", "", nil, nil); code != http.StatusForbidden {
+		t.Fatalf("queue before setup = %d, want 403", code)
+	}
+	if code := c.json("POST", "/api/v1/auth/setup", map[string]string{"username": "admin", "password": "correct horse"}, nil); code >= 300 {
+		t.Fatalf("setup = %d", code)
+	}
+	var sess struct {
+		CSRFToken string `json:"csrfToken"`
+	}
+	c.do("GET", "/api/v1/auth/session", "", nil, &sess)
+	c.csrf = sess.CSRFToken
+
+	srvBody := map[string]any{"name": "test", "host": host, "port": port, "username": "u", "password": "p",
+		"max_conns": 4, "pipeline_depth": 2, "enabled": true, "role": "primary"}
+	if code := c.json("POST", "/api/v1/servers", srvBody, nil); code != http.StatusCreated && code != http.StatusOK {
+		t.Fatalf("create server = %d", code)
+	}
+
+	var mp bytes.Buffer
+	w := multipart.NewWriter(&mp)
+	fw, _ := w.CreateFormFile("nzb", "Wired.Release.nzb")
+	_, _ = fw.Write(rel.NZB)
+	_ = w.Close()
+	var sub struct {
+		IDs []string `json:"ids"`
+	}
+	if code := c.do("POST", "/api/v1/jobs", w.FormDataContentType(), &mp, &sub); code != http.StatusCreated || len(sub.IDs) != 1 {
+		t.Fatalf("submit = %d %v", code, sub.IDs)
+	}
+
+	var state string
+	waitFor(t, "job completed", 60*time.Second, func() bool {
+		var d struct {
+			Job struct {
+				State       string `json:"state"`
+				Explanation string `json:"explanation"`
+			} `json:"job"`
+		}
+		c.do("GET", "/api/v1/jobs/"+sub.IDs[0], "", nil, &d)
+		state = d.Job.State
+		if state == "failed" {
+			t.Fatalf("job failed: %s\nlogs:\n%s", d.Job.Explanation, r.logs)
+		}
+		return state == "completed"
+	})
+	entries, _ := os.ReadDir(filepath.Join(r.dir, "complete"))
+	if len(entries) != 1 {
+		t.Fatalf("complete dir has %d entries, want 1", len(entries))
+	}
+	for _, f := range rel.Files {
+		got, err := os.ReadFile(filepath.Join(r.dir, "complete", entries[0].Name(), f.Name))
+		if err != nil {
+			t.Fatal(err)
+		}
+		if !bytes.Equal(got, f.Data) {
+			t.Fatalf("%s differs from the posted data", f.Name)
+		}
+	}
+	if !strings.Contains(r.logs.String(), "startup reconciliation") {
+		t.Error("startup reconciliation was not logged")
+	}
+}

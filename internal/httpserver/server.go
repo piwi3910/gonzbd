@@ -49,6 +49,7 @@ type Server struct {
 	mux     *http.ServeMux
 	started atomic.Bool
 	ready   atomic.Bool
+	wrapped atomic.Pointer[http.Handler] // mux behind SetMiddleware, if set
 }
 
 // New builds a Server. BaseURL is normalised to have a leading and no
@@ -105,7 +106,22 @@ func (s *Server) prefixed(pattern string) string {
 
 // Handler returns the full handler including logging and recovery.
 func (s *Server) Handler() http.Handler {
-	return s.logRequests(s.recoverPanics(s.mux))
+	routed := http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		if h := s.wrapped.Load(); h != nil {
+			(*h).ServeHTTP(w, r)
+			return
+		}
+		s.mux.ServeHTTP(w, r)
+	})
+	return s.logRequests(s.recoverPanics(routed))
+}
+
+// SetMiddleware wraps every route (probes and UI included) in mw from now
+// on. It exists because components such as authentication need the store,
+// which opens after the server has started answering startup probes.
+func (s *Server) SetMiddleware(mw func(http.Handler) http.Handler) {
+	h := mw(s.mux)
+	s.wrapped.Store(&h)
 }
 
 // MarkStarted turns the startup probe OK.

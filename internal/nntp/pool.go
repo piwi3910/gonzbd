@@ -309,6 +309,12 @@ func (p *Pool) Stats() PoolStats {
 	return st
 }
 
+// ActiveConns reports the open connections, busy or idle, for statistics.
+func (p *Pool) ActiveConns() int {
+	st := p.Stats()
+	return st.Active + st.Idle
+}
+
 // Close closes every connection and fails waiting and later Body calls.
 func (p *Pool) Close() error {
 	p.mu.Lock()
