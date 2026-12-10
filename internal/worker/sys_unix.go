@@ -45,5 +45,9 @@ func setNice(pid, nice int) error {
 
 // Priority returns the nice value of pid (the calling process for 0).
 func Priority(pid int) (int, error) {
-	return syscall.Getpriority(syscall.PRIO_PROCESS, pid)
+	raw, err := syscall.Getpriority(syscall.PRIO_PROCESS, pid)
+	if err != nil {
+		return 0, err
+	}
+	return niceFromRaw(raw), nil
 }
