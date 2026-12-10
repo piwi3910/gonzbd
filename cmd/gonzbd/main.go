@@ -32,7 +32,9 @@ func run(args []string, stdout, stderr io.Writer) int {
 	case "version":
 		fmt.Fprintln(stdout, buildinfo.Version)
 		return 0
-	case "serve", "repair", "extract":
+	case "serve":
+		return serve(args[1:], stderr)
+	case "repair", "extract":
 		fmt.Fprintf(stderr, "gonzbd %s: not implemented yet\n", args[0])
 		return 1
 	default:
