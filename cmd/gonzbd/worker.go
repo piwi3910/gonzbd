@@ -7,6 +7,7 @@ import (
 	"os/signal"
 	"syscall"
 
+	_ "github.com/piwi3910/gonzbd/internal/stages" // registers the worker handlers
 	"github.com/piwi3910/gonzbd/internal/worker"
 )
 
