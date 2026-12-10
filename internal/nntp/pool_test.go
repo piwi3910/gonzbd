@@ -387,3 +387,22 @@ func BenchmarkPipelineDepth(b *testing.B) {
 		})
 	}
 }
+
+// TestPoolLearnsServerConnectionCap fails if a server's "too many
+// connections" refusal (502 at greeting) while other connections are open
+// fails requests instead of lowering the pool's ceiling to what the server
+// accepts.
+func TestPoolLearnsServerConnectionCap(t *testing.T) {
+	arts, ids := testArticles(50)
+	s := nntptest.NewServer(t, nntptest.Options{Articles: arts, Latency: 3 * time.Millisecond, MaxConns: 3})
+	p := newTestPool(t, s, PoolOptions{MaxConns: 8, PipelineDepth: 1})
+	fetchAll(t, p, arts, ids, 300, 64) // fails the test on any request error
+	if got := s.Stats().MaxConcurrentConns; got > 3 {
+		t.Fatalf("server accepted %d concurrent connections, its cap is 3", got)
+	}
+	// A connection the server is still closing can make the pool learn a
+	// slightly lower count; what matters is it never exceeds the real cap.
+	if c := p.Stats().Ceiling; c < 1 || c > 3 {
+		t.Fatalf("learned ceiling %d, want 1..3", c)
+	}
+}

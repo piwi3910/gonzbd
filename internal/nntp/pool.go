@@ -48,6 +48,7 @@ type PoolStats struct {
 	InFlight      int   // requests outstanding across all connections
 	PipelineDepth int   // effective depth (1 after a pipelining fallback)
 	Dials         int64 // connection attempts made
+	Ceiling       int   // connection ceiling in force (MaxConns or a learned lower limit)
 }
 
 // Pool multiplexes concurrent Body calls onto a bounded set of connections to
@@ -66,7 +67,12 @@ type Pool struct {
 	conns   []*pconn
 	dialing int
 	closed  bool
-	wake    chan struct{} // closed and replaced when capacity may have appeared
+	// learned is a connection ceiling below MaxConns learned from a server
+	// that refused a connection for capacity while others were open; 0 means
+	// none. It expires at learnedUntil so the pool can probe again later.
+	learned      int
+	learnedUntil time.Time
+	wake         chan struct{} // closed and replaced when capacity may have appeared
 }
 
 // NewPool creates a pool; it dials lazily on the first Body call.
@@ -147,11 +153,15 @@ func (p *Pool) acquire(ctx context.Context) (*pconn, error) {
 			return best, nil
 		}
 		starved := false
-		if len(p.conns)+p.dialing < p.o.MaxConns {
+		if len(p.conns)+p.dialing < p.ceilingLocked() {
 			if p.o.Account == nil || p.o.Account.tryAcquire() {
 				p.dialing++
 				p.mu.Unlock()
-				return p.dial(ctx)
+				pc, err := p.dial(ctx)
+				if errors.Is(err, errAtCapacity) {
+					continue // wait for one of the open connections
+				}
+				return pc, err
 			}
 			starved = true
 		}
@@ -175,6 +185,17 @@ func (p *Pool) dial(ctx context.Context) (*pconn, error) {
 	c, err := Dial(ctx, p.cfg)
 	p.mu.Lock()
 	p.dialing--
+	if err != nil && !p.closed && isCapacityRefusal(err) && len(p.conns) > 0 {
+		// The server has room for the connections already open but not one
+		// more: settle at that count instead of failing the request.
+		n := len(p.conns)
+		if p.learned == 0 || n < p.learned {
+			p.log.Warn("server refused another connection; using fewer", "host", p.cfg.Host, "connections", n, "reply", err.Error())
+		}
+		p.learned = n
+		p.learnedUntil = time.Now().Add(learnedCeilingTTL)
+		err = errAtCapacity
+	}
 	if err != nil || p.closed {
 		p.notifyLocked()
 		p.mu.Unlock()
@@ -196,6 +217,31 @@ func (p *Pool) dial(ctx context.Context) (*pconn, error) {
 	p.mu.Unlock()
 	go pc.readLoop()
 	return pc, nil
+}
+
+// learnedCeilingTTL is how long a learned connection ceiling holds before
+// the pool may try one more connection again.
+const learnedCeilingTTL = 5 * time.Minute
+
+// errAtCapacity tells acquire that a dial was refused for capacity while
+// other connections are open, so the request should wait for one of them.
+var errAtCapacity = errors.New("nntp: server at connection capacity")
+
+// isCapacityRefusal reports a connection refused with a "too many
+// connections"-style reply (400 or 502 at greeting), not an auth failure.
+func isCapacityRefusal(err error) bool {
+	var e *Error
+	return errors.As(err, &e) && !e.Auth && (e.Code == 400 || e.Code == 502)
+}
+
+// ceilingLocked is the connection ceiling in force: MaxConns, lowered by a
+// learned capacity limit while it lasts. Callers hold p.mu.
+func (p *Pool) ceilingLocked() int {
+	if p.learned > 0 && time.Now().Before(p.learnedUntil) {
+		return min(p.learned, p.o.MaxConns)
+	}
+	p.learned = 0
+	return p.o.MaxConns
 }
 
 // release frees one pipeline slot on pc and starts its idle clock when that
@@ -297,7 +343,7 @@ func (p *Pool) disablePipelining(reason string) {
 func (p *Pool) Stats() PoolStats {
 	p.mu.Lock()
 	defer p.mu.Unlock()
-	st := PoolStats{PipelineDepth: int(p.depth.Load()), Dials: p.dials.Load()}
+	st := PoolStats{PipelineDepth: int(p.depth.Load()), Dials: p.dials.Load(), Ceiling: p.ceilingLocked()}
 	for _, pc := range p.conns {
 		st.InFlight += pc.inflight
 		if pc.inflight > 0 {
