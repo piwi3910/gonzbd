@@ -37,6 +37,19 @@ type Config struct {
 	// output has to be copied there. 0 disables the check.
 	MinFreeIncomplete int64 `json:"min_free_incomplete"`
 	MinFreeComplete   int64 `json:"min_free_complete"`
+
+	// CleanupArchives removes archives and PAR2 files from a job's output
+	// once extraction succeeded and the output is published. When false they
+	// are published next to the extracted files.
+	CleanupArchives bool `json:"cleanup_archives"`
+	// MaxExtractDepth is how many levels of archives inside an extracted
+	// archive are extracted as well (1 means one nested level).
+	MaxExtractDepth int `json:"max_extract_depth"`
+	// RepairWorkers and ExtractWorkers cap concurrent worker subprocesses.
+	RepairWorkers  int `json:"repair_workers"`
+	ExtractWorkers int `json:"extract_workers"`
+	// WorkerNice is the nice value (0-19) workers run at.
+	WorkerNice int `json:"worker_nice"`
 }
 
 // DefaultMinFree is the default free-space floor of each download directory.
@@ -54,6 +67,12 @@ func Default() Config {
 
 		MinFreeIncomplete: DefaultMinFree,
 		MinFreeComplete:   DefaultMinFree,
+
+		CleanupArchives: true,
+		MaxExtractDepth: 1,
+		RepairWorkers:   1,
+		ExtractWorkers:  2,
+		WorkerNice:      10,
 	}
 }
 
@@ -92,6 +111,27 @@ func Load(path string, environ []string) (Config, error) {
 	} {
 		if v, ok := env[name]; ok {
 			*dst = v
+		}
+	}
+	if v, ok := env["GONZBD_CLEANUP_ARCHIVES"]; ok {
+		b, err := strconv.ParseBool(strings.TrimSpace(v))
+		if err != nil {
+			return Config{}, fmt.Errorf("GONZBD_CLEANUP_ARCHIVES %q: must be true or false", v)
+		}
+		c.CleanupArchives = b
+	}
+	for name, dst := range map[string]*int{
+		"GONZBD_MAX_EXTRACT_DEPTH": &c.MaxExtractDepth,
+		"GONZBD_REPAIR_WORKERS":    &c.RepairWorkers,
+		"GONZBD_EXTRACT_WORKERS":   &c.ExtractWorkers,
+		"GONZBD_WORKER_NICE":       &c.WorkerNice,
+	} {
+		if v, ok := env[name]; ok {
+			n, err := strconv.Atoi(strings.TrimSpace(v))
+			if err != nil {
+				return Config{}, fmt.Errorf("%s %q: must be a whole number", name, v)
+			}
+			*dst = n
 		}
 	}
 	for name, dst := range map[string]*int64{
@@ -153,6 +193,15 @@ func (c Config) Validate() error {
 			errs = append(errs, fmt.Errorf("%s %d: must not be negative (0 disables the check)", m.key, m.n))
 		}
 	}
+	if c.MaxExtractDepth < 0 || c.MaxExtractDepth > 5 {
+		errs = append(errs, fmt.Errorf("max_extract_depth %d: must be between 0 and 5", c.MaxExtractDepth))
+	}
+	if c.RepairWorkers < 1 || c.ExtractWorkers < 1 {
+		errs = append(errs, fmt.Errorf("repair_workers %d, extract_workers %d: each must be at least 1", c.RepairWorkers, c.ExtractWorkers))
+	}
+	if c.WorkerNice < 0 || c.WorkerNice > 19 {
+		errs = append(errs, fmt.Errorf("worker_nice %d: must be between 0 and 19", c.WorkerNice))
+	}
 	return errors.Join(errs...)
 }
 
@@ -199,6 +248,11 @@ func (c Config) LogValue() slog.Value {
 		slog.String("base_url", c.BaseURL),
 		slog.Int64("min_free_incomplete", c.MinFreeIncomplete),
 		slog.Int64("min_free_complete", c.MinFreeComplete),
+		slog.Bool("cleanup_archives", c.CleanupArchives),
+		slog.Int("max_extract_depth", c.MaxExtractDepth),
+		slog.Int("repair_workers", c.RepairWorkers),
+		slog.Int("extract_workers", c.ExtractWorkers),
+		slog.Int("worker_nice", c.WorkerNice),
 	}
 	for i, a := range attrs {
 		attrs[i] = maskSecret(a)

@@ -42,7 +42,15 @@ type Options struct {
 	Settings       *settings.Store
 	Logger         *slog.Logger
 	MaxUploadBytes int64 // total request body cap; default 64 MiB
+	// Reprocess re-runs post-processing of a failed job from the files kept
+	// after the failure, without downloading anything. It returns
+	// ErrNoRetainedData when the files are gone. Nil disables the endpoint.
+	Reprocess func(ctx context.Context, jobID string) error
 }
+
+// ErrNoRetainedData is returned by Options.Reprocess when the job's
+// downloaded files no longer exist.
+var ErrNoRetainedData = errors.New("api: the job's downloaded files are not retained")
 
 // API serves the native JSON API.
 type API struct {
@@ -55,7 +63,8 @@ type API struct {
 
 	// submit durably stores new jobs. It is a field so tests can inject a
 	// failure before commit; production uses Repo.SubmitBatch.
-	submit func(context.Context, []job.NewJob) ([]job.Job, error)
+	submit    func(context.Context, []job.NewJob) ([]job.Job, error)
+	reprocess func(context.Context, string) error
 }
 
 const (
@@ -74,6 +83,7 @@ func New(o Options) *API {
 		a.maxBody = defaultMaxUpload
 	}
 	a.submit = o.Jobs.SubmitBatch
+	a.reprocess = o.Reprocess
 	if a.bus != nil {
 		// Every committed job change, including the engine's transitions,
 		// reaches live clients on topic "jobs".
@@ -96,6 +106,7 @@ func (a *API) Routes(mux interface {
 	h("POST /api/v1/jobs/{id}/pause", a.pause)
 	h("POST /api/v1/jobs/{id}/resume", a.resume)
 	h("POST /api/v1/jobs/{id}/cancel", a.cancel)
+	h("POST /api/v1/jobs/{id}/postprocess", a.postprocess)
 	h("GET /api/v1/status", a.getStatus)
 	h("PUT /api/v1/status", a.putStatus)
 	if a.bus != nil {
@@ -234,8 +245,15 @@ func (a *API) submitJobs(w http.ResponseWriter, r *http.Request) {
 		if n == "" || len(headers) > 1 {
 			n = baseName(fh.Filename)
 		}
+		// "Name{{password}}": the password leaves the display name; an
+		// explicit password still takes precedence.
+		n, namePW := job.SplitNamePassword(n)
+		pw := password
+		if pw == "" {
+			pw = namePW
+		}
 		newJobs = append(newJobs, job.NewJob{
-			Name: n, Category: category, Password: password, Priority: priority,
+			Name: n, Category: category, Password: pw, Priority: priority,
 			Bytes: docs[0].TotalBytes(), NZB: raw,
 		})
 	}
@@ -486,6 +504,40 @@ func (a *API) cancel(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	writeJSON(w, http.StatusOK, toDTO(cur))
+}
+
+// postprocess re-runs post-processing of a failed job from its retained files.
+func (a *API) postprocess(w http.ResponseWriter, r *http.Request) {
+	id := r.PathValue("id")
+	ctx := r.Context()
+	j, err := a.jobs.Get(ctx, id)
+	if err != nil {
+		a.fail(w, err)
+		return
+	}
+	if a.reprocess == nil {
+		writeErr(w, http.StatusNotImplemented, "post-processing is not available", "")
+		return
+	}
+	if j.State != job.Failed {
+		writeErr(w, http.StatusConflict, "invalid state transition", "only failed jobs can be post-processed again, this one is "+string(j.State))
+		return
+	}
+	if err := a.reprocess(ctx, id); err != nil {
+		if errors.Is(err, ErrNoRetainedData) {
+			writeErr(w, http.StatusConflict, "nothing to post-process", "the job's downloaded files are gone; submit it again")
+			return
+		}
+		a.fail(w, err)
+		return
+	}
+	a.publish(ctx, id)
+	cur, err := a.jobs.Get(ctx, id)
+	if err != nil {
+		a.fail(w, err)
+		return
+	}
+	writeJSON(w, http.StatusAccepted, toDTO(cur))
 }
 
 // ---- status ----

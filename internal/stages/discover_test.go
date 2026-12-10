@@ -1,0 +1,106 @@
+package stages
+
+import (
+	"os"
+	"path/filepath"
+	"strings"
+	"testing"
+
+	"github.com/piwi3910/gonzbd/internal/job"
+)
+
+func touch(t *testing.T, root string, names ...string) {
+	t.Helper()
+	for _, n := range names {
+		p := filepath.Join(root, filepath.FromSlash(n))
+		if err := os.MkdirAll(filepath.Dir(p), 0o750); err != nil {
+			t.Fatal(err)
+		}
+		if err := os.WriteFile(p, []byte("x"), 0o600); err != nil {
+			t.Fatal(err)
+		}
+	}
+}
+
+func rel(root string, ps []string) string {
+	var out []string
+	for _, p := range ps {
+		r, _ := filepath.Rel(root, p)
+		out = append(out, filepath.ToSlash(r))
+	}
+	return strings.Join(out, ",")
+}
+
+// TestDiscoverFirstVolumes: only the first volume of each set is returned, in
+// path order; a set without its first volume is reported, not guessed at.
+// Fails if: a later volume (.r00, .part02.rar) is returned as a first volume,
+// a .rar that has .rNN volumes is skipped, or the order depends on the
+// directory listing.
+func TestDiscoverFirstVolumes(t *testing.T) {
+	root := t.TempDir()
+	touch(t, root,
+		"b.part01.rar", "b.part02.rar", "b.part10.rar", // part set
+		"a.rar", "a.r00", "a.r01", // old-style set
+		"c.zip",          // single zip
+		"d.r00", "d.r01", // no d.rar: orphan
+		"e.part2.rar", // no e.part1.rar: orphan
+		"movie.mkv", "x.nfo", "x.par2",
+		UnpackedDir+"/inner.rar", StagingDir+"/old.rar", // working directories are skipped
+		"sub/f.rar")
+	f, err := Discover(root, true)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if got, want := rel(root, f.First), "a.rar,b.part01.rar,c.zip,sub/f.rar"; got != want {
+		t.Fatalf("first volumes %s, want %s", got, want)
+	}
+	if got, want := rel(root, f.Orphans), "d.r00,d.r01,e.part2.rar"; got != want {
+		t.Fatalf("orphans %s, want %s", got, want)
+	}
+	nested, err := Discover(filepath.Join(root, UnpackedDir), false)
+	if err != nil || rel(filepath.Join(root, UnpackedDir), nested.First) != "inner.rar" {
+		t.Fatalf("nested discovery %v %v", nested, err)
+	}
+}
+
+// TestVolumesCoversTheWholeSet fails if removing an extracted nested archive
+// would leave volumes behind or touch another set's files.
+func TestVolumesCoversTheWholeSet(t *testing.T) {
+	root := t.TempDir()
+	touch(t, root, "a.rar", "a.r00", "a.r01", "ab.rar", "b.part1.rar", "b.part2.rar", "c.zip", "c.z01", "notes.txt")
+	for first, want := range map[string]string{
+		"a.rar":       "a.r00,a.r01,a.rar",
+		"b.part1.rar": "b.part1.rar,b.part2.rar",
+		"c.zip":       "c.z01,c.zip",
+	} {
+		if got := rel(root, Volumes(filepath.Join(root, first))); got != want {
+			t.Errorf("Volumes(%s) = %s, want %s", first, got, want)
+		}
+	}
+}
+
+// TestChoosePasswordPrecedence fails if the order of the sources changes or
+// the "{{password}}" convention is mis-parsed.
+func TestChoosePasswordPrecedence(t *testing.T) {
+	nzbData := []byte(`<nzb xmlns="http://www.newzbin.com/DTD/2003/nzb"><head><meta type="password">fromMeta</meta></head>` +
+		`<file poster="p" date="1" subject="s &quot;a.bin&quot; yEnc (1/1)"><groups><group>g</group></groups>` +
+		`<segments><segment bytes="1" number="1">id@x</segment></segments></file></nzb>`)
+	for _, tc := range []struct {
+		j        job.Job
+		nzb      []byte
+		pw, from string
+	}{
+		{job.Job{Password: "x", Name: "n{{y}}"}, nzbData, "x", SourceExplicit},
+		{job.Job{Name: "n{{y}}"}, nzbData, "y", SourceName},
+		{job.Job{Name: "n"}, nzbData, "fromMeta", SourceMeta},
+		{job.Job{Name: "n"}, nil, "", SourceNone},
+		{job.Job{Name: "odd{{}}"}, nil, "", SourceNone},
+	} {
+		if pw, from := ChoosePassword(tc.j, tc.nzb); pw != tc.pw || from != tc.from {
+			t.Errorf("ChoosePassword(%+v) = %q, %s; want %q, %s", tc.j, pw, from, tc.pw, tc.from)
+		}
+	}
+	if name, pw := job.SplitNamePassword("My Show S01 {{p@ss word}}"); name != "My Show S01" || pw != "p@ss word" {
+		t.Errorf("SplitNamePassword = %q, %q", name, pw)
+	}
+}

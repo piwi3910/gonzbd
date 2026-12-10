@@ -165,6 +165,23 @@ paths:
         "400": { $ref: "#/components/responses/Error" }
         "404": { $ref: "#/components/responses/Error" }
         "409": { $ref: "#/components/responses/Error" }
+  /api/v1/jobs/{id}/postprocess:
+    parameters:
+      - { $ref: "#/components/parameters/JobID" }
+    post:
+      summary: Run post-processing again for a failed job
+      description: >
+        Re-runs verify, repair, extract and publish from the files kept after
+        the failure. Nothing is downloaded again. Only failed jobs whose
+        downloaded files are still there qualify.
+      responses:
+        "202":
+          description: Post-processing restarted; the job is no longer failed.
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/Job" }
+        "404": { $ref: "#/components/responses/Error" }
+        "409": { $ref: "#/components/responses/Error" }
   /api/v1/status:
     get:
       summary: Global pause flags and bandwidth limit
@@ -239,7 +256,22 @@ components:
         priority: { type: integer }
         state:
           type: string
-          enum: [submitted, fetching_nzb, queued, downloading, verifying, repairing, extracting, finalizing, completed, paused, waiting_for_space, failed, cancelled]
+          enum:
+            [
+              submitted,
+              fetching_nzb,
+              queued,
+              downloading,
+              verifying,
+              repairing,
+              extracting,
+              finalizing,
+              completed,
+              paused,
+              waiting_for_space,
+              failed,
+              cancelled,
+            ]
         explanation: { type: string }
         bytes: { type: integer, format: int64 }
         created_at: { type: string, format: date-time }
