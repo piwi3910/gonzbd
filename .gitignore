@@ -6,3 +6,9 @@
 /.procoder/state/
 /.procoder/index/
 .lycheecache
+
+# build output
+/bin/
+/internal/web/dist/*
+!/internal/web/dist/.gitkeep
+/web/node_modules/
