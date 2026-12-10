@@ -165,6 +165,11 @@ func (h *header) parsePart(line []byte) error {
 }
 
 func (h *header) parseEnd(line []byte) error {
+	if h.multi && !h.hasPart {
+		// part= in =ybegin promises a =ypart line; without it there is no
+		// offset to write the data at.
+		return fmt.Errorf("%w: multi-part article without =ypart line", ErrFormat)
+	}
 	params, _ := splitParams(line[len("=yend"):])
 	var err error
 	if h.endSize, err = int64Param(params, "size", true); err != nil {
