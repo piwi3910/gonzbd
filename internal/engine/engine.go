@@ -28,6 +28,7 @@ import (
 
 	"github.com/piwi3910/gonzbd/internal/dl"
 	"github.com/piwi3910/gonzbd/internal/job"
+	"github.com/piwi3910/gonzbd/internal/par2"
 	"github.com/piwi3910/gonzbd/internal/storage"
 	"github.com/piwi3910/gonzbd/internal/store"
 )
@@ -76,6 +77,10 @@ type Options struct {
 	// path is the file inside the job's incomplete directory. It must not
 	// block.
 	OnFileComplete func(jobID, name, path string)
+	// Par2State, when set together with OnDownloaded, receives what inline
+	// PAR2 verification learned about a job (see par2.go) before OnDownloaded
+	// is called, or when the job is stopped early.
+	Par2State Par2Recorder
 }
 
 // Progress is the aggregate published on topic "job" for a running job. It
@@ -142,8 +147,10 @@ type Engine struct {
 	ckptWrites             atomic.Int64 // checkpoint transactions committed
 
 	// Test hooks; set before Run.
-	wrapWriter func(io.WriterAt) io.WriterAt // wraps every file writer
-	crash      bool                          // shutdown skips the final checkpoint and leaves jobs downloading
+	wrapWriter func(io.WriterAt) io.WriterAt            // wraps every file writer
+	crash      bool                                     // shutdown skips the final checkpoint and leaves jobs downloading
+	par2Parse  func(paths ...string) (*par2.Set, error) // reads PAR2 index files; default par2.ParseFiles
+	noInline   bool                                     // disables inline PAR2 handling (benchmark baseline)
 }
 
 type runHandle struct {
