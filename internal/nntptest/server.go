@@ -15,6 +15,7 @@ import (
 	"net"
 	"strings"
 	"sync"
+	"sync/atomic"
 	"testing"
 	"time"
 )
@@ -41,6 +42,13 @@ type Options struct {
 	// NoPipelining makes the server close the connection when a client
 	// sends a command before the previous response was fully read.
 	NoPipelining bool
+	// ArticleFunc, when set, supplies articles not found in Articles. It is
+	// called concurrently and must be safe for that. Returning false answers
+	// 430. It lets a benchmark serve gigabytes without holding them.
+	ArticleFunc func(id string) ([]byte, bool)
+	// BytesPerSec caps the send rate of each connection (0 = unlimited),
+	// modelling a provider's per-connection speed limit.
+	BytesPerSec int
 }
 
 // Stats is a snapshot of what the server has seen.
@@ -52,6 +60,9 @@ type Stats struct {
 	// MaxOutstanding is the high-water mark of commands received on one
 	// connection whose response had not yet been fully sent.
 	MaxOutstanding int
+	// BytesSent is the total written to clients, which is what the clients
+	// read from their sockets (protocol overhead included).
+	BytesSent int64
 }
 
 // Server is a running test NNTP server.
@@ -64,6 +75,8 @@ type Server struct {
 	closeOnce sync.Once
 	wg        sync.WaitGroup
 
+	sent atomic.Int64
+
 	mu     sync.Mutex
 	active int
 	conns  map[net.Conn]struct{}
@@ -73,9 +86,20 @@ type Server struct {
 // NewServer starts a server on 127.0.0.1:0 that is closed when t finishes.
 func NewServer(t testing.TB, o Options) *Server {
 	t.Helper()
+	s, err := Listen(o)
+	if err != nil {
+		t.Fatalf("nntptest: %v", err)
+	}
+	t.Cleanup(s.Close)
+	return s
+}
+
+// Listen starts a server on 127.0.0.1:0. The caller must Close it. It is
+// NewServer for programs that are not tests, such as the benchmark harness.
+func Listen(o Options) (*Server, error) {
 	ln, err := net.Listen("tcp", "127.0.0.1:0")
 	if err != nil {
-		t.Fatalf("nntptest: listen: %v", err)
+		return nil, fmt.Errorf("listen: %w", err)
 	}
 	s := &Server{
 		o:     o,
@@ -87,7 +111,7 @@ func NewServer(t testing.TB, o Options) *Server {
 		cert, pool, err := selfSigned()
 		if err != nil {
 			_ = ln.Close()
-			t.Fatalf("nntptest: certificate: %v", err)
+			return nil, fmt.Errorf("certificate: %w", err)
 		}
 		s.pool = pool
 		ln = tls.NewListener(ln, &tls.Config{Certificates: []tls.Certificate{cert}, MinVersion: tls.VersionTLS12})
@@ -95,8 +119,7 @@ func NewServer(t testing.TB, o Options) *Server {
 	s.ln = ln
 	s.wg.Add(1)
 	go s.acceptLoop()
-	t.Cleanup(s.Close)
-	return s
+	return s, nil
 }
 
 // Addr returns the listen address as host:port.
@@ -134,6 +157,7 @@ func (s *Server) Stats() Stats {
 	s.mu.Lock()
 	defer s.mu.Unlock()
 	st := s.stats
+	st.BytesSent = s.sent.Load()
 	st.Commands = make(map[string]int, len(s.stats.Commands))
 	for k, v := range s.stats.Commands {
 		st.Commands[k] = v
@@ -220,17 +244,34 @@ func (s *Server) acceptLoop() {
 type limitWriter struct {
 	c      net.Conn
 	budget int // remaining bytes; <0 means unlimited
+	sent   *atomic.Int64
+	rate   int       // bytes per second; 0 = unlimited
+	next   time.Time // earliest time the next write may start (rate limiting)
 }
 
 func (w *limitWriter) Write(p []byte) (int, error) {
+	if w.rate > 0 {
+		now := time.Now()
+		if w.next.After(now) {
+			time.Sleep(w.next.Sub(now))
+		} else {
+			w.next = now
+		}
+		w.next = w.next.Add(time.Duration(float64(len(p)) / float64(w.rate) * float64(time.Second)))
+	}
 	if w.budget < 0 {
-		return w.c.Write(p)
+		n, err := w.c.Write(p)
+		w.sent.Add(int64(n))
+		return n, err
 	}
 	if len(p) <= w.budget {
 		w.budget -= len(p)
-		return w.c.Write(p)
+		n, err := w.c.Write(p)
+		w.sent.Add(int64(n))
+		return n, err
 	}
 	n, _ := w.c.Write(p[:w.budget])
+	w.sent.Add(int64(n))
 	w.budget = 0
 	_ = w.c.Close()
 	return n, net.ErrClosed
@@ -253,7 +294,7 @@ type request struct {
 }
 
 func (s *Server) serve(c net.Conn) {
-	lw := &limitWriter{c: c, budget: -1}
+	lw := &limitWriter{c: c, budget: -1, sent: &s.sent, rate: s.o.BytesPerSec}
 	if s.o.DropAfterBytes > 0 {
 		lw.budget = s.o.DropAfterBytes
 	}
@@ -412,6 +453,9 @@ func (ss *session) article(verb string, args []string) {
 		s.mu.Unlock()
 	}
 	body, ok := s.o.Articles[id]
+	if !ok && s.o.ArticleFunc != nil {
+		body, ok = s.o.ArticleFunc(id)
+	}
 	if !ok || s.o.Missing[id] {
 		ss.reply("430 no such article\r\n")
 		return
