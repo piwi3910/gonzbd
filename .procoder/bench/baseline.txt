@@ -1,3 +1,6 @@
-# procoder bench baseline 2026-12-10 c3d0ea9 darwin/arm64
-BenchmarkDecodeArticle/rapidyenc-18         	    7654	    153076 ns/op	4853.25 MB/s	    1344 B/op	      26 allocs/op
-BenchmarkDecodeArticle/go-oracle-18         	    1208	    980987 ns/op	 757.31 MB/s	 4128862 B/op	      58 allocs/op
+# procoder bench baseline 2026-12-10 e873b11 darwin/arm64
+BenchmarkHealthyDownload-18    	       8	 105278209 ns/op	2549.77 MB/s	         0.2498 cpu-s/op	      2632 net-MB/s	 672759808 peak-RSS-B	63150831 B/op	   46469 allocs/op
+BenchmarkPipelineDepth/depth1-18         	       2	 697641688 ns/op	   0.30 MB/s	 2018040 B/op	    2153 allocs/op
+BenchmarkPipelineDepth/depth4-18         	       7	 164497000 ns/op	   1.26 MB/s	 1794709 B/op	    2059 allocs/op
+BenchmarkDecodeArticle/rapidyenc-18         	    7236	    156440 ns/op	4748.88 MB/s	    1344 B/op	      26 allocs/op
+BenchmarkDecodeArticle/go-oracle-18         	    1183	   1025690 ns/op	 724.31 MB/s	 4128895 B/op	      58 allocs/op
