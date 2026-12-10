@@ -1,0 +1,76 @@
+// Package stages holds the post-processing stage bodies that run inside
+// gonzbd worker subprocesses (`gonzbd extract`, `gonzbd repair`). Importing it
+// registers the worker handlers; the main process never runs them itself.
+package stages
+
+import (
+	"context"
+	"encoding/json"
+	"errors"
+	"fmt"
+
+	"github.com/piwi3910/gonzbd/internal/archive"
+	"github.com/piwi3910/gonzbd/internal/worker"
+)
+
+// ExtractTask is the payload of an extract worker task.
+type ExtractTask struct {
+	Archive  string `json:"archive"`  // first volume of the archive
+	Dest     string `json:"dest"`     // empty staging directory owned by the job
+	Password string `json:"password"` // never logged
+}
+
+// ExtractOutcome is what an extract worker reports back.
+type ExtractOutcome struct {
+	Files    []string            `json:"files"`
+	Rejected []archive.Rejection `json:"rejected,omitempty"`
+	Bytes    int64               `json:"bytes"`
+	// Reason classifies a failure for the main process: "wrong_password",
+	// "password_required", "corrupt", "missing_volume", "unsupported" or "".
+	Reason string `json:"reason,omitempty"`
+}
+
+func init() { worker.Register("extract", extractHandler) }
+
+func extractHandler(ctx context.Context, raw json.RawMessage, emit worker.Emitter) (any, error) {
+	var t ExtractTask
+	if err := json.Unmarshal(raw, &t); err != nil {
+		return nil, fmt.Errorf("extract: bad task: %w", err)
+	}
+	if t.Archive == "" || t.Dest == "" {
+		return nil, errors.New("extract: task needs archive and dest")
+	}
+	res, err := archive.Extract(ctx, t.Archive, archive.Options{
+		Dest:     t.Dest,
+		Password: t.Password,
+		OnEntry: func(ev archive.EntryEvent) {
+			if ev.Kind != archive.EventExtracted {
+				emit.Log(fmt.Sprintf("%v: %s: %s", ev.Kind, ev.Name, ev.Reason))
+			}
+		},
+	})
+	out := ExtractOutcome{Files: res.Files, Rejected: res.Rejected, Bytes: res.Bytes, Reason: reason(err)}
+	if err != nil {
+		return out, err
+	}
+	emit.Progress(res.Bytes, res.Bytes, fmt.Sprintf("extracted %d files", len(res.Files)))
+	return out, nil
+}
+
+func reason(err error) string {
+	switch {
+	case err == nil:
+		return ""
+	case errors.Is(err, archive.ErrWrongPassword):
+		return "wrong_password"
+	case errors.Is(err, archive.ErrPasswordRequired):
+		return "password_required"
+	case errors.Is(err, archive.ErrMissingVolume):
+		return "missing_volume"
+	case errors.Is(err, archive.ErrUnsupported):
+		return "unsupported"
+	case errors.Is(err, archive.ErrCorrupt):
+		return "corrupt"
+	}
+	return "error"
+}

@@ -102,7 +102,14 @@ func Serve(ctx context.Context, kind string, stdin io.Reader, stdout io.Writer) 
 
 	outcome, herr := runHandler(ctx, h, msg.Task, em)
 	if herr != nil {
-		return fail(ExitFailed, "%v", herr)
+		// A handler may describe its failure in the outcome (for example
+		// which kind of archive error it was); pass it along when it does.
+		var raw json.RawMessage
+		if outcome != nil {
+			raw, _ = json.Marshal(outcome)
+		}
+		em.send(Message{Type: TypeResult, OK: boolp(false), Outcome: raw, Error: herr.Error()})
+		return ExitFailed
 	}
 	raw, err := json.Marshal(outcome)
 	if err != nil {
