@@ -1,0 +1,390 @@
+package servers
+
+import (
+	"context"
+	"database/sql"
+	"errors"
+	"fmt"
+	"io"
+	"log/slog"
+	"sort"
+	"sync"
+	"sync/atomic"
+	"time"
+
+	"github.com/piwi3910/gonzbd/internal/dl"
+	"github.com/piwi3910/gonzbd/internal/store"
+)
+
+// ManagerOptions configures a Manager.
+type ManagerOptions struct {
+	// NewFetcher builds the fetcher for a server: the fetcher, how many
+	// concurrent requests it can serve (connections x pipeline depth) and
+	// something to close when the server is removed or changed. Production
+	// wires an nntp.Pool; tests pass fakes. The closer may be nil.
+	NewFetcher func(s Server) (f dl.Fetcher, slots int, closer io.Closer)
+	// FlushInterval is how often statistics and usage are persisted
+	// (default 10s).
+	FlushInterval time.Duration
+	// Now is the clock (default time.Now); quota periods use its location.
+	Now    func() time.Time
+	Logger *slog.Logger
+}
+
+// activeConner is implemented by fetchers that know their open connections.
+type activeConner interface{ ActiveConns() int }
+
+// Stats is a snapshot of one server's counters.
+type Stats struct {
+	ServerID       string    `json:"server_id"`
+	Bytes          int64     `json:"bytes"`
+	ArticlesOK     int64     `json:"articles_ok"`
+	ArticlesMiss   int64     `json:"articles_missing"`
+	ArticlesFailed int64     `json:"articles_failed"`
+	ActiveConns    int       `json:"active_connections"`
+	Throughput     float64   `json:"throughput_bytes_per_sec"`
+	QuotaUsed      int64     `json:"quota_used"`
+	QuotaBytes     int64     `json:"quota_bytes"`
+	NextReset      time.Time `json:"next_reset"`
+}
+
+const throughputWindow = 5 * time.Second
+
+// entry is the live state of one server.
+type entry struct {
+	srv     Server
+	fetcher dl.Fetcher
+	slots   int
+	closer  io.Closer
+
+	bytes, ok, missing, failed atomic.Int64
+	usage                      atomic.Int64 // bytes in the current quota period
+
+	mu         sync.Mutex // guards the fields below
+	periodFrom time.Time  // start of the period usage belongs to
+	prevBytes  int64      // throughput sample
+	prevAt     time.Time
+	rate       float64
+}
+
+// roll moves usage into a new period if now has passed the boundary, and
+// returns the period start and next reset.
+func (e *entry) roll(now time.Time) (start, next time.Time) {
+	start, next = periodBounds(e.srv.QuotaPeriod, e.srv.QuotaResetDay, now)
+	e.mu.Lock()
+	defer e.mu.Unlock()
+	if !e.periodFrom.Equal(start) {
+		e.periodFrom = start
+		e.usage.Store(0)
+	}
+	return start, next
+}
+
+// Manager owns the live servers: fetchers, statistics and quota state.
+type Manager struct {
+	repo *Repo
+	st   *store.Store
+	o    ManagerOptions
+
+	mu      sync.RWMutex
+	entries map[string]*entry
+
+	flushes atomic.Int64 // number of database flushes, for tests
+}
+
+var (
+	_ dl.ServerSource = (*Manager)(nil)
+	_ dl.UsageSink    = (*Manager)(nil)
+)
+
+// NewManager returns a manager reading servers from repo.
+func NewManager(repo *Repo, o ManagerOptions) *Manager {
+	if o.FlushInterval <= 0 {
+		o.FlushInterval = 10 * time.Second
+	}
+	if o.Now == nil {
+		o.Now = time.Now
+	}
+	if o.Logger == nil {
+		o.Logger = slog.New(slog.NewTextHandler(io.Discard, nil))
+	}
+	return &Manager{repo: repo, st: repo.st, o: o, entries: map[string]*entry{}}
+}
+
+// Start loads servers and their persisted counters, builds fetchers and runs
+// the flush loop until ctx is done, flushing once more on exit.
+func (m *Manager) Start(ctx context.Context) error {
+	if m.o.NewFetcher == nil {
+		return errors.New("servers: ManagerOptions.NewFetcher is required")
+	}
+	if err := m.Reload(ctx); err != nil {
+		return err
+	}
+	t := time.NewTicker(m.o.FlushInterval)
+	defer t.Stop()
+	for {
+		select {
+		case <-ctx.Done():
+			// The context is done, but the final flush must still run.
+			if err := m.flush(context.WithoutCancel(ctx)); err != nil {
+				m.o.Logger.Error("servers: final flush failed", "err", err)
+			}
+			m.closeAll()
+			return nil
+		case <-t.C:
+			if err := m.flush(ctx); err != nil {
+				m.o.Logger.Error("servers: flush failed", "err", err)
+			}
+		}
+	}
+}
+
+func (m *Manager) closeAll() {
+	m.mu.Lock()
+	defer m.mu.Unlock()
+	for id, e := range m.entries {
+		if e.closer != nil {
+			_ = e.closer.Close()
+		}
+		delete(m.entries, id)
+	}
+}
+
+// Reload syncs the live servers with the database: new servers get fetchers
+// and persisted counters, changed ones get a new fetcher only when their
+// connection settings changed, removed ones are closed.
+func (m *Manager) Reload(ctx context.Context) error {
+	list, err := m.repo.List(ctx)
+	if err != nil {
+		return err
+	}
+	now := m.o.Now()
+	m.mu.Lock()
+	defer m.mu.Unlock()
+	seen := make(map[string]bool, len(list))
+	for _, s := range list {
+		seen[s.ID] = true
+		old := m.entries[s.ID]
+		if old != nil && old.srv.fetcherKey() == s.fetcherKey() {
+			old.srv = s
+			continue
+		}
+		if m.o.NewFetcher == nil {
+			return errors.New("servers: ManagerOptions.NewFetcher is required")
+		}
+		f, slots, closer := m.o.NewFetcher(s)
+		e := &entry{srv: s, fetcher: f, slots: slots, closer: closer, prevAt: now}
+		if old != nil {
+			e.bytes.Store(old.bytes.Load())
+			e.ok.Store(old.ok.Load())
+			e.missing.Store(old.missing.Load())
+			e.failed.Store(old.failed.Load())
+			old.mu.Lock()
+			e.periodFrom = old.periodFrom
+			old.mu.Unlock()
+			e.usage.Store(old.usage.Load())
+			if old.closer != nil {
+				_ = old.closer.Close()
+			}
+		} else if err := m.load(ctx, e, now); err != nil {
+			if closer != nil {
+				_ = closer.Close()
+			}
+			return err
+		}
+		m.entries[s.ID] = e
+	}
+	for id, e := range m.entries {
+		if !seen[id] {
+			if e.closer != nil {
+				_ = e.closer.Close()
+			}
+			delete(m.entries, id)
+		}
+	}
+	return nil
+}
+
+// load restores persisted counters and the current period's usage.
+func (m *Manager) load(ctx context.Context, e *entry, now time.Time) error {
+	db := m.st.Read()
+	var b, ok, miss, fail int64
+	err := db.QueryRowContext(ctx, `SELECT bytes, ok, missing, failed FROM server_stats WHERE server_id = ?`, e.srv.ID).
+		Scan(&b, &ok, &miss, &fail)
+	if err != nil && !errors.Is(err, sql.ErrNoRows) {
+		return fmt.Errorf("servers: load stats: %w", err)
+	}
+	e.bytes.Store(b)
+	e.ok.Store(ok)
+	e.missing.Store(miss)
+	e.failed.Store(fail)
+	start, _ := periodBounds(e.srv.QuotaPeriod, e.srv.QuotaResetDay, now)
+	var used int64
+	err = db.QueryRowContext(ctx, `SELECT bytes FROM server_usage WHERE server_id = ? AND period_start = ?`,
+		e.srv.ID, periodKey(start)).Scan(&used)
+	if err != nil && !errors.Is(err, sql.ErrNoRows) {
+		return fmt.Errorf("servers: load usage: %w", err)
+	}
+	e.periodFrom = start
+	e.usage.Store(used)
+	return nil
+}
+
+func periodKey(start time.Time) string {
+	if start.IsZero() {
+		return ""
+	}
+	return start.Format(time.RFC3339)
+}
+
+// flush persists all counters and usage in one transaction, skipping the
+// transaction when nothing is new since the last flush.
+func (m *Manager) flush(ctx context.Context) error {
+	type row struct {
+		id                         string
+		bytes, ok, missing, failed int64
+		period                     string
+		usage                      int64
+	}
+	now := m.o.Now()
+	m.mu.RLock()
+	rows := make([]row, 0, len(m.entries))
+	for _, e := range m.entries {
+		start, _ := e.roll(now)
+		rows = append(rows, row{e.srv.ID, e.bytes.Load(), e.ok.Load(), e.missing.Load(), e.failed.Load(), periodKey(start), e.usage.Load()})
+	}
+	m.mu.RUnlock()
+	if len(rows) == 0 {
+		return nil
+	}
+	err := m.st.Tx(ctx, func(tx *sql.Tx) error {
+		for _, r := range rows {
+			// Servers deleted since the snapshot are skipped by the foreign key
+			// check, so insert only while the server row exists.
+			if _, err := tx.ExecContext(ctx, `INSERT INTO server_stats (server_id, bytes, ok, missing, failed)
+				SELECT ?,?,?,?,? WHERE EXISTS (SELECT 1 FROM servers WHERE id = ?)
+				ON CONFLICT(server_id) DO UPDATE SET bytes=excluded.bytes, ok=excluded.ok, missing=excluded.missing, failed=excluded.failed`,
+				r.id, r.bytes, r.ok, r.missing, r.failed, r.id); err != nil {
+				return err
+			}
+			if _, err := tx.ExecContext(ctx, `INSERT INTO server_usage (server_id, period_start, bytes)
+				SELECT ?,?,? WHERE EXISTS (SELECT 1 FROM servers WHERE id = ?)
+				ON CONFLICT(server_id, period_start) DO UPDATE SET bytes=excluded.bytes`,
+				r.id, r.period, r.usage, r.id); err != nil {
+				return err
+			}
+		}
+		return nil
+	})
+	if err != nil {
+		return fmt.Errorf("servers: flush: %w", err)
+	}
+	m.flushes.Add(1)
+	return nil
+}
+
+// Record adds one article result to the in-memory counters. It does no I/O.
+func (m *Manager) Record(serverID string, bytes int64, o dl.Outcome) {
+	m.mu.RLock()
+	e := m.entries[serverID]
+	m.mu.RUnlock()
+	if e == nil {
+		return
+	}
+	switch o {
+	case dl.OK:
+		e.ok.Add(1)
+	case dl.Missing:
+		e.missing.Add(1)
+	default:
+		e.failed.Add(1)
+	}
+	if bytes > 0 {
+		e.bytes.Add(bytes)
+		e.usage.Add(bytes)
+	}
+}
+
+// Eligible returns the enabled servers that are under quota, ordered by
+// priority and then primaries before fallbacks. Servers sharing an Account
+// have their slots scaled so together they stay within AccountMaxConns.
+func (m *Manager) Eligible() []dl.Server {
+	now := m.o.Now()
+	m.mu.RLock()
+	defer m.mu.RUnlock()
+	var es []*entry
+	for _, e := range m.entries {
+		if !e.srv.Enabled {
+			continue
+		}
+		e.roll(now)
+		if q := e.srv.QuotaBytes; q > 0 && e.usage.Load() >= q {
+			continue
+		}
+		es = append(es, e)
+	}
+	sort.Slice(es, func(i, j int) bool {
+		a, b := es[i].srv, es[j].srv
+		if a.Priority != b.Priority {
+			return a.Priority < b.Priority
+		}
+		if (a.Role == RoleFallback) != (b.Role == RoleFallback) {
+			return a.Role != RoleFallback
+		}
+		if a.Name != b.Name {
+			return a.Name < b.Name
+		}
+		return a.ID < b.ID
+	})
+	total := map[string]int{}
+	for _, e := range es {
+		if e.srv.Account != "" {
+			total[e.srv.Account] += e.slots
+		}
+	}
+	out := make([]dl.Server, 0, len(es))
+	for _, e := range es {
+		slots := e.slots
+		if a := e.srv.Account; a != "" && e.srv.AccountMaxConns > 0 && total[a] > e.srv.AccountMaxConns {
+			slots = max(1, slots*e.srv.AccountMaxConns/total[a])
+		}
+		out = append(out, dl.Server{
+			ID: e.srv.ID, Name: e.srv.Name, Priority: e.srv.Priority,
+			Fallback: e.srv.Role == RoleFallback, Slots: slots, Fetcher: e.fetcher,
+		})
+	}
+	return out
+}
+
+// Stats returns the counters of one server.
+func (m *Manager) Stats(serverID string) (Stats, bool) {
+	m.mu.RLock()
+	defer m.mu.RUnlock()
+	e := m.entries[serverID]
+	if e == nil {
+		return Stats{}, false
+	}
+	now := m.o.Now()
+	_, next := e.roll(now)
+	st := Stats{
+		ServerID:       serverID,
+		Bytes:          e.bytes.Load(),
+		ArticlesOK:     e.ok.Load(),
+		ArticlesMiss:   e.missing.Load(),
+		ArticlesFailed: e.failed.Load(),
+		QuotaUsed:      e.usage.Load(),
+		QuotaBytes:     e.srv.QuotaBytes,
+		NextReset:      next,
+	}
+	if ac, ok := e.fetcher.(activeConner); ok {
+		st.ActiveConns = ac.ActiveConns()
+	}
+	e.mu.Lock()
+	if el := now.Sub(e.prevAt); el >= throughputWindow {
+		e.rate = float64(st.Bytes-e.prevBytes) / el.Seconds()
+		e.prevBytes, e.prevAt = st.Bytes, now
+	}
+	st.Throughput = e.rate
+	e.mu.Unlock()
+	return st, true
+}
