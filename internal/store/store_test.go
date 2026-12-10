@@ -32,7 +32,7 @@ func TestMigrationsUpgrade(t *testing.T) {
 	}
 
 	// Fails if migrations stop being applied in order on a fresh database.
-	s, err := open(ctx, path, migs[:1])
+	s, err := open(ctx, path, migs[:1], "NORMAL")
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -42,7 +42,7 @@ func TestMigrationsUpgrade(t *testing.T) {
 	_ = s.Close()
 
 	// Fails if an upgrade re-applies or skips migrations.
-	s, err = open(ctx, path, migs)
+	s, err = open(ctx, path, migs, "NORMAL")
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -52,7 +52,7 @@ func TestMigrationsUpgrade(t *testing.T) {
 	_ = s.Close()
 
 	// Fails if re-opening an up-to-date database is not a no-op (CREATE TABLE would error).
-	s, err = open(ctx, path, migs)
+	s, err = open(ctx, path, migs, "NORMAL")
 	if err != nil {
 		t.Fatalf("reopen: %v", err)
 	}
@@ -63,7 +63,7 @@ func TestMigrationsUpgrade(t *testing.T) {
 	_ = s.Close()
 
 	// Fails if a database newer than the binary is accepted.
-	if _, err := open(ctx, path, migs[:1]); err == nil || !strings.Contains(err.Error(), "newer") {
+	if _, err := open(ctx, path, migs[:1], "NORMAL"); err == nil || !strings.Contains(err.Error(), "newer") {
 		t.Fatalf("want newer-version refusal, got %v", err)
 	}
 
@@ -82,7 +82,7 @@ func TestMigrationFailureRollsBack(t *testing.T) {
 	ctx := context.Background()
 	path := filepath.Join(t.TempDir(), "t.db")
 	good := migration{1, "a", `CREATE TABLE a (x INTEGER)`}
-	s, err := open(ctx, path, []migration{good})
+	s, err := open(ctx, path, []migration{good}, "NORMAL")
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -90,10 +90,10 @@ func TestMigrationFailureRollsBack(t *testing.T) {
 
 	// Fails if a failing migration is not rolled back (table c would survive) or Open swallows the error.
 	bad := migration{2, "bad", `CREATE TABLE c (x INTEGER); INSERT INTO nonexistent VALUES (1)`}
-	if _, err := open(ctx, path, []migration{good, bad}); err == nil || !strings.Contains(err.Error(), "0002_bad") {
+	if _, err := open(ctx, path, []migration{good, bad}, "NORMAL"); err == nil || !strings.Contains(err.Error(), "0002_bad") {
 		t.Fatalf("want migration error, got %v", err)
 	}
-	s, err = open(ctx, path, []migration{good})
+	s, err = open(ctx, path, []migration{good}, "NORMAL")
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -195,5 +195,47 @@ func TestOnlyStoreImportsDriver(t *testing.T) {
 	}
 	if _, err := os.Stat(storeDir); err != nil {
 		t.Fatal(err)
+	}
+}
+
+func TestOpenWithSynchronous(t *testing.T) {
+	ctx := context.Background()
+	// pragma synchronous values: 1 = NORMAL, 2 = FULL.
+	for _, tc := range []struct {
+		mode string
+		want int
+	}{{"", 2}, {"normal", 1}, {"NORMAL", 1}, {"FULL", 2}, {"full", 2}} {
+		s, err := OpenWith(ctx, filepath.Join(t.TempDir(), "t.db"), Options{Synchronous: tc.mode})
+		if err != nil {
+			t.Fatalf("mode %q: %v", tc.mode, err)
+		}
+		var got int
+		// Fails if the option is not applied to the writer connection.
+		err = s.Tx(ctx, func(tx *sql.Tx) error { return tx.QueryRow(`PRAGMA synchronous`).Scan(&got) })
+		_ = s.Close()
+		if err != nil || got != tc.want {
+			t.Fatalf("mode %q: synchronous=%d err=%v, want %d", tc.mode, got, err, tc.want)
+		}
+	}
+	// Fails if an unknown mode is silently accepted (OFF would drop durability).
+	if _, err := OpenWith(ctx, filepath.Join(t.TempDir(), "t.db"), Options{Synchronous: "OFF"}); err == nil {
+		t.Fatal("OFF accepted")
+	}
+}
+
+func TestOpenWithFullFsync(t *testing.T) {
+	ctx := context.Background()
+	for _, on := range []bool{false, true} {
+		s, err := OpenWith(ctx, filepath.Join(t.TempDir(), "t.db"), Options{FullFsync: on})
+		if err != nil {
+			t.Fatal(err)
+		}
+		var got bool
+		// Fails if the pragma is not set on the connection that writes.
+		err = s.Tx(ctx, func(tx *sql.Tx) error { return tx.QueryRow(`PRAGMA fullfsync`).Scan(&got) })
+		_ = s.Close()
+		if err != nil || got != on {
+			t.Fatalf("FullFsync=%v: pragma=%v err=%v", on, got, err)
+		}
 	}
 }
