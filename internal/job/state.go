@@ -1,0 +1,109 @@
+// Package job holds the job model, its state machine and its persistence.
+package job
+
+import (
+	"errors"
+	"time"
+)
+
+// State is a job's lifecycle state.
+type State string
+
+// Job states (spec section 5).
+const (
+	Submitted       State = "submitted"
+	FetchingNZB     State = "fetching_nzb"
+	Queued          State = "queued"
+	Downloading     State = "downloading"
+	Verifying       State = "verifying"
+	Repairing       State = "repairing"
+	Extracting      State = "extracting"
+	Finalizing      State = "finalizing"
+	Completed       State = "completed"
+	Paused          State = "paused"
+	WaitingForSpace State = "waiting_for_space"
+	Failed          State = "failed"
+	Cancelled       State = "cancelled"
+)
+
+// AllStates lists every state.
+var AllStates = []State{
+	Submitted, FetchingNZB, Queued, Downloading, Verifying, Repairing,
+	Extracting, Finalizing, Completed, Paused, WaitingForSpace, Failed, Cancelled,
+}
+
+var transitions = map[State][]State{
+	Submitted:       {FetchingNZB, Queued, Failed, Cancelled},
+	FetchingNZB:     {Queued, Failed, Cancelled},
+	Queued:          {Downloading, Paused, Cancelled, Failed},
+	Downloading:     {Verifying, Finalizing, Paused, WaitingForSpace, Failed, Cancelled, Queued},
+	Verifying:       {Repairing, Extracting, Finalizing, Failed, Cancelled, WaitingForSpace},
+	Repairing:       {Extracting, Finalizing, Verifying, Failed, Cancelled, WaitingForSpace},
+	Extracting:      {Finalizing, Failed, Cancelled, WaitingForSpace},
+	Finalizing:      {Completed, Failed, WaitingForSpace},
+	Paused:          {Queued, Downloading, Cancelled},
+	WaitingForSpace: {Queued, Downloading, Verifying, Repairing, Extracting, Finalizing, Cancelled, Failed},
+	Failed:          {Queued, Verifying, Repairing, Extracting},
+}
+
+// CanTransition reports whether from -> to is an allowed move.
+func CanTransition(from, to State) bool {
+	for _, t := range transitions[from] {
+		if t == to {
+			return true
+		}
+	}
+	return false
+}
+
+// RequiresExplanation reports whether entering s needs a non-empty reason:
+// failed and blocked (waiting_for_space) states must say why.
+func RequiresExplanation(s State) bool {
+	return s == Failed || s == WaitingForSpace
+}
+
+// Errors returned by Repo.
+var (
+	ErrNotFound            = errors.New("job: not found")
+	ErrInvalidTransition   = errors.New("job: invalid state transition")
+	ErrExplanationRequired = errors.New("job: explanation required for this state")
+)
+
+// Job is a download job.
+type Job struct {
+	ID          string
+	Name        string
+	Category    string
+	Priority    int
+	State       State
+	Explanation string
+	Password    string
+	CreatedAt   time.Time
+	UpdatedAt   time.Time
+	Bytes       int64
+}
+
+// NewJob is the input to Repo.Create.
+type NewJob struct {
+	Name     string
+	Category string
+	Password string
+	Priority int
+	Bytes    int64
+	NZB      []byte // stored gzip-compressed
+}
+
+// Transition is one recorded state change.
+type Transition struct {
+	From, To    State
+	Explanation string
+	At          time.Time
+}
+
+// ListFilter selects jobs for Repo.List. Empty States means all; Limit <= 0
+// means no limit.
+type ListFilter struct {
+	States []State
+	Limit  int
+	Offset int
+}

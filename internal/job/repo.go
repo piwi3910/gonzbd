@@ -1,0 +1,226 @@
+package job
+
+import (
+	"bytes"
+	"compress/gzip"
+	"context"
+	"crypto/rand"
+	"database/sql"
+	"encoding/hex"
+	"errors"
+	"fmt"
+	"strings"
+	"time"
+
+	"github.com/piwi3910/gonzbd/internal/store"
+)
+
+// Repo persists jobs in the store.
+type Repo struct {
+	s   *store.Store
+	now func() time.Time
+}
+
+// NewRepo returns a Repo backed by s.
+func NewRepo(s *store.Store) *Repo {
+	return &Repo{s: s, now: time.Now}
+}
+
+const timeFmt = time.RFC3339Nano
+
+func ts(t time.Time) string { return t.UTC().Format(timeFmt) }
+
+func newID() (string, error) {
+	var b [8]byte
+	if _, err := rand.Read(b[:]); err != nil {
+		return "", fmt.Errorf("job: generate id: %w", err)
+	}
+	return "nzo_" + hex.EncodeToString(b[:]), nil
+}
+
+func compress(b []byte) ([]byte, error) {
+	if len(b) == 0 {
+		return nil, nil
+	}
+	var buf bytes.Buffer
+	zw := gzip.NewWriter(&buf)
+	if _, err := zw.Write(b); err != nil {
+		return nil, err
+	}
+	if err := zw.Close(); err != nil {
+		return nil, err
+	}
+	return buf.Bytes(), nil
+}
+
+// Create durably records a new job in the submitted state. The write is
+// committed before Create returns.
+func (r *Repo) Create(ctx context.Context, n NewJob) (Job, error) {
+	id, err := newID()
+	if err != nil {
+		return Job{}, err
+	}
+	nzb, err := compress(n.NZB)
+	if err != nil {
+		return Job{}, fmt.Errorf("job: compress nzb: %w", err)
+	}
+	now := r.now().UTC()
+	j := Job{
+		ID: id, Name: n.Name, Category: n.Category, Priority: n.Priority,
+		State: Submitted, Password: n.Password, Bytes: n.Bytes,
+		CreatedAt: now, UpdatedAt: now,
+	}
+	err = r.s.Tx(ctx, func(tx *sql.Tx) error {
+		var pos int64
+		if err := tx.QueryRowContext(ctx, `SELECT COALESCE(MAX(position), 0) + 1 FROM jobs`).Scan(&pos); err != nil {
+			return err
+		}
+		if _, err := tx.ExecContext(ctx,
+			`INSERT INTO jobs(id, name, category, priority, state, explanation, password, bytes, position, nzb, created_at, updated_at)
+			 VALUES (?, ?, ?, ?, ?, '', ?, ?, ?, ?, ?, ?)`,
+			j.ID, j.Name, j.Category, j.Priority, string(j.State), j.Password, j.Bytes, pos, nzb, ts(now), ts(now)); err != nil {
+			return err
+		}
+		_, err := tx.ExecContext(ctx,
+			`INSERT INTO job_history(job_id, from_state, to_state, explanation, at) VALUES (?, '', ?, '', ?)`,
+			j.ID, string(j.State), ts(now))
+		return err
+	})
+	if err != nil {
+		return Job{}, fmt.Errorf("job: create: %w", err)
+	}
+	return j, nil
+}
+
+const jobCols = `id, name, category, priority, state, explanation, password, bytes, created_at, updated_at`
+
+type scanner interface{ Scan(...any) error }
+
+func scanJob(sc scanner) (Job, error) {
+	var j Job
+	var state, created, updated string
+	if err := sc.Scan(&j.ID, &j.Name, &j.Category, &j.Priority, &state, &j.Explanation, &j.Password, &j.Bytes, &created, &updated); err != nil {
+		return Job{}, err
+	}
+	j.State = State(state)
+	var err error
+	if j.CreatedAt, err = time.Parse(timeFmt, created); err != nil {
+		return Job{}, err
+	}
+	if j.UpdatedAt, err = time.Parse(timeFmt, updated); err != nil {
+		return Job{}, err
+	}
+	return j, nil
+}
+
+// Get returns the job with the given id, or ErrNotFound.
+func (r *Repo) Get(ctx context.Context, id string) (Job, error) {
+	j, err := scanJob(r.s.Read().QueryRowContext(ctx, `SELECT `+jobCols+` FROM jobs WHERE id = ?`, id))
+	if errors.Is(err, sql.ErrNoRows) {
+		return Job{}, ErrNotFound
+	}
+	if err != nil {
+		return Job{}, fmt.Errorf("job: get %s: %w", id, err)
+	}
+	return j, nil
+}
+
+// List returns jobs ordered by queue position, then creation time.
+func (r *Repo) List(ctx context.Context, f ListFilter) ([]Job, error) {
+	q := `SELECT ` + jobCols + ` FROM jobs`
+	var args []any
+	if len(f.States) > 0 {
+		q += ` WHERE state IN (?` + strings.Repeat(`,?`, len(f.States)-1) + `)`
+		for _, s := range f.States {
+			args = append(args, string(s))
+		}
+	}
+	q += ` ORDER BY position, created_at, id`
+	if f.Limit > 0 {
+		q += ` LIMIT ? OFFSET ?`
+		args = append(args, f.Limit, max(f.Offset, 0))
+	} else if f.Offset > 0 {
+		q += ` LIMIT -1 OFFSET ?`
+		args = append(args, f.Offset)
+	}
+	rows, err := r.s.Read().QueryContext(ctx, q, args...)
+	if err != nil {
+		return nil, fmt.Errorf("job: list: %w", err)
+	}
+	defer func() { _ = rows.Close() }()
+	var out []Job
+	for rows.Next() {
+		j, err := scanJob(rows)
+		if err != nil {
+			return nil, fmt.Errorf("job: list: %w", err)
+		}
+		out = append(out, j)
+	}
+	if err := rows.Err(); err != nil {
+		return nil, fmt.Errorf("job: list: %w", err)
+	}
+	return out, nil
+}
+
+// Transition moves a job to state to in one transaction: it validates the
+// move, updates the job and appends a timestamped history row.
+func (r *Repo) Transition(ctx context.Context, id string, to State, explanation string) error {
+	if RequiresExplanation(to) && strings.TrimSpace(explanation) == "" {
+		return fmt.Errorf("%w: %s", ErrExplanationRequired, to)
+	}
+	return r.s.Tx(ctx, func(tx *sql.Tx) error {
+		var cur string
+		err := tx.QueryRowContext(ctx, `SELECT state FROM jobs WHERE id = ?`, id).Scan(&cur)
+		if errors.Is(err, sql.ErrNoRows) {
+			return ErrNotFound
+		}
+		if err != nil {
+			return err
+		}
+		from := State(cur)
+		if !CanTransition(from, to) {
+			return fmt.Errorf("%w: %s -> %s", ErrInvalidTransition, from, to)
+		}
+		now := ts(r.now())
+		if _, err := tx.ExecContext(ctx,
+			`UPDATE jobs SET state = ?, explanation = ?, updated_at = ? WHERE id = ?`,
+			string(to), explanation, now, id); err != nil {
+			return err
+		}
+		_, err = tx.ExecContext(ctx,
+			`INSERT INTO job_history(job_id, from_state, to_state, explanation, at) VALUES (?, ?, ?, ?, ?)`,
+			id, string(from), string(to), explanation, now)
+		return err
+	})
+}
+
+// History returns the job's transitions oldest first. The first entry is the
+// creation (From is empty). It returns ErrNotFound for an unknown job.
+func (r *Repo) History(ctx context.Context, id string) ([]Transition, error) {
+	if _, err := r.Get(ctx, id); err != nil {
+		return nil, err
+	}
+	rows, err := r.s.Read().QueryContext(ctx,
+		`SELECT from_state, to_state, explanation, at FROM job_history WHERE job_id = ? ORDER BY seq`, id)
+	if err != nil {
+		return nil, fmt.Errorf("job: history: %w", err)
+	}
+	defer func() { _ = rows.Close() }()
+	var out []Transition
+	for rows.Next() {
+		var t Transition
+		var from, to, at string
+		if err := rows.Scan(&from, &to, &t.Explanation, &at); err != nil {
+			return nil, fmt.Errorf("job: history: %w", err)
+		}
+		t.From, t.To = State(from), State(to)
+		if t.At, err = time.Parse(timeFmt, at); err != nil {
+			return nil, fmt.Errorf("job: history: %w", err)
+		}
+		out = append(out, t)
+	}
+	if err := rows.Err(); err != nil {
+		return nil, fmt.Errorf("job: history: %w", err)
+	}
+	return out, nil
+}

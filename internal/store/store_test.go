@@ -1,0 +1,199 @@
+package store
+
+import (
+	"context"
+	"database/sql"
+	"errors"
+	"go/parser"
+	"go/token"
+	"io/fs"
+	"os"
+	"path/filepath"
+	"strings"
+	"testing"
+)
+
+func tableExists(t *testing.T, s *Store, name string) bool {
+	t.Helper()
+	var n int
+	err := s.Read().QueryRow(`SELECT COUNT(*) FROM sqlite_master WHERE type='table' AND name=?`, name).Scan(&n)
+	if err != nil {
+		t.Fatal(err)
+	}
+	return n == 1
+}
+
+func TestMigrationsUpgrade(t *testing.T) {
+	ctx := context.Background()
+	path := filepath.Join(t.TempDir(), "t.db")
+	migs := []migration{
+		{1, "a", `CREATE TABLE a (x INTEGER)`},
+		{2, "b", `CREATE TABLE b (x INTEGER)`},
+	}
+
+	// Fails if migrations stop being applied in order on a fresh database.
+	s, err := open(ctx, path, migs[:1])
+	if err != nil {
+		t.Fatal(err)
+	}
+	if v, _ := s.SchemaVersion(ctx); v != 1 || !tableExists(t, s, "a") || tableExists(t, s, "b") {
+		t.Fatalf("fresh db wrong, version %d", v)
+	}
+	_ = s.Close()
+
+	// Fails if an upgrade re-applies or skips migrations.
+	s, err = open(ctx, path, migs)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if v, _ := s.SchemaVersion(ctx); v != 2 || !tableExists(t, s, "b") {
+		t.Fatalf("upgrade wrong, version %d", v)
+	}
+	_ = s.Close()
+
+	// Fails if re-opening an up-to-date database is not a no-op (CREATE TABLE would error).
+	s, err = open(ctx, path, migs)
+	if err != nil {
+		t.Fatalf("reopen: %v", err)
+	}
+	var n int
+	if err := s.Read().QueryRow(`SELECT COUNT(*) FROM schema_migrations`).Scan(&n); err != nil || n != 2 {
+		t.Fatalf("schema_migrations rows = %d, %v", n, err)
+	}
+	_ = s.Close()
+
+	// Fails if a database newer than the binary is accepted.
+	if _, err := open(ctx, path, migs[:1]); err == nil || !strings.Contains(err.Error(), "newer") {
+		t.Fatalf("want newer-version refusal, got %v", err)
+	}
+
+	// Fails if the embedded 0001 migration no longer creates the jobs schema.
+	s, err = Open(ctx, filepath.Join(t.TempDir(), "real.db"))
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer func() { _ = s.Close() }()
+	if !tableExists(t, s, "jobs") || !tableExists(t, s, "job_history") {
+		t.Fatal("jobs schema missing")
+	}
+}
+
+func TestMigrationFailureRollsBack(t *testing.T) {
+	ctx := context.Background()
+	path := filepath.Join(t.TempDir(), "t.db")
+	good := migration{1, "a", `CREATE TABLE a (x INTEGER)`}
+	s, err := open(ctx, path, []migration{good})
+	if err != nil {
+		t.Fatal(err)
+	}
+	_ = s.Close()
+
+	// Fails if a failing migration is not rolled back (table c would survive) or Open swallows the error.
+	bad := migration{2, "bad", `CREATE TABLE c (x INTEGER); INSERT INTO nonexistent VALUES (1)`}
+	if _, err := open(ctx, path, []migration{good, bad}); err == nil || !strings.Contains(err.Error(), "0002_bad") {
+		t.Fatalf("want migration error, got %v", err)
+	}
+	s, err = open(ctx, path, []migration{good})
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer func() { _ = s.Close() }()
+	if v, _ := s.SchemaVersion(ctx); v != 1 {
+		t.Fatalf("version = %d, want 1", v)
+	}
+	if tableExists(t, s, "c") {
+		t.Fatal("partial migration left table c behind")
+	}
+	if !tableExists(t, s, "a") {
+		t.Fatal("previous schema damaged")
+	}
+}
+
+func TestTxRollbackAndReadOnly(t *testing.T) {
+	ctx := context.Background()
+	s, err := Open(ctx, filepath.Join(t.TempDir(), "t.db"))
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer func() { _ = s.Close() }()
+	boom := errors.New("boom")
+
+	// Fails if Tx commits when fn returns an error.
+	err = s.Tx(ctx, func(tx *sql.Tx) error {
+		if _, err := tx.Exec(`INSERT INTO schema_migrations VALUES (99,'x','x')`); err != nil {
+			return err
+		}
+		return boom
+	})
+	if !errors.Is(err, boom) {
+		t.Fatalf("got %v", err)
+	}
+	if v, _ := s.SchemaVersion(ctx); v == 99 {
+		t.Fatal("rolled-back write visible")
+	}
+
+	// Fails if Tx does not roll back on panic (the single connection would stay locked).
+	func() {
+		defer func() { _ = recover() }()
+		_ = s.Tx(ctx, func(tx *sql.Tx) error {
+			_, _ = tx.Exec(`INSERT INTO schema_migrations VALUES (99,'x','x')`)
+			panic("x")
+		})
+	}()
+	if err := s.Tx(ctx, func(*sql.Tx) error { return nil }); err != nil {
+		t.Fatalf("tx after panic: %v", err)
+	}
+	if v, _ := s.SchemaVersion(ctx); v == 99 {
+		t.Fatal("panicked write visible")
+	}
+
+	// Fails if the read pool is writable.
+	if _, err := s.Read().Exec(`DELETE FROM schema_migrations`); err == nil {
+		t.Fatal("read pool accepted a write")
+	}
+}
+
+func TestOnlyStoreImportsDriver(t *testing.T) {
+	// Fails if any package outside internal/store imports the SQLite driver.
+	root, err := filepath.Abs("../..")
+	if err != nil {
+		t.Fatal(err)
+	}
+	storeDir := filepath.Join(root, "internal", "store")
+	seen := 0
+	err = filepath.WalkDir(root, func(p string, d fs.DirEntry, err error) error {
+		if err != nil {
+			return err
+		}
+		if d.IsDir() {
+			switch d.Name() {
+			case "node_modules", ".git", ".claude", "vendor":
+				return filepath.SkipDir
+			}
+			return nil
+		}
+		if !strings.HasSuffix(p, ".go") {
+			return nil
+		}
+		f, err := parser.ParseFile(token.NewFileSet(), p, nil, parser.ImportsOnly)
+		if err != nil {
+			return err
+		}
+		seen++
+		for _, imp := range f.Imports {
+			if strings.Trim(imp.Path.Value, `"`) == "github.com/mattn/go-sqlite3" && filepath.Dir(p) != storeDir {
+				t.Errorf("%s imports the SQLite driver; only internal/store may", p)
+			}
+		}
+		return nil
+	})
+	if err != nil {
+		t.Fatal(err)
+	}
+	if seen == 0 {
+		t.Fatal("walked no Go files")
+	}
+	if _, err := os.Stat(storeDir); err != nil {
+		t.Fatal(err)
+	}
+}
