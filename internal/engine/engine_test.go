@@ -375,6 +375,9 @@ func partial(t *testing.T, v *env, e *Engine, id string, writes *atomic.Int64, s
 	t.Helper()
 	stop := v.start(e)
 	waitFor(t, wait, "partial progress", func() bool { return writes.Load() >= stopAt })
+	// The batch flush runs asynchronously; let the first one commit so a
+	// crash-like stop leaves some segments checkpointed and some not.
+	waitFor(t, wait, "a committed checkpoint", func() bool { _, n := checkpointDone(t, v, id); return n > 0 })
 	stop()
 	return writes.Load()
 }

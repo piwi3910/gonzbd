@@ -606,6 +606,7 @@ func (r *jobRun) progressLoop(ctx context.Context) {
 			p.Speed = int64(speed)
 			if speed >= 1 {
 				p.ETA = time.Duration(float64(max(p.BytesTotal-p.BytesDone, 0)) / speed * float64(time.Second))
+				p.ETASeconds = int64(p.ETA / time.Second)
 			}
 			r.publish(p)
 		}

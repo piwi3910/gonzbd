@@ -10,6 +10,7 @@ import (
 	"errors"
 	"fmt"
 	"strings"
+	"sync"
 	"time"
 
 	"github.com/piwi3910/gonzbd/internal/store"
@@ -21,6 +22,36 @@ type Repo struct {
 	now func() time.Time
 
 	beforeCommit func() error // test hook: runs inside SubmitBatch's transaction, before commit
+
+	obsMu     sync.RWMutex
+	observers []func(Job)
+}
+
+// OnChange registers f to run after every committed change to a job's
+// state, priority or position, with the job as stored after the change. It
+// is how live views learn about transitions made by any component. f must
+// be cheap and must not call back into the Repo synchronously.
+func (r *Repo) OnChange(f func(Job)) {
+	r.obsMu.Lock()
+	defer r.obsMu.Unlock()
+	r.observers = append(r.observers, f)
+}
+
+// changed notifies observers about id after a committed change.
+func (r *Repo) changed(ctx context.Context, id string) {
+	r.obsMu.RLock()
+	obs := r.observers
+	r.obsMu.RUnlock()
+	if len(obs) == 0 {
+		return
+	}
+	j, err := r.Get(context.WithoutCancel(ctx), id)
+	if err != nil {
+		return
+	}
+	for _, f := range obs {
+		f(j)
+	}
 }
 
 // NewRepo returns a Repo backed by s.
@@ -168,7 +199,7 @@ func (r *Repo) Transition(ctx context.Context, id string, to State, explanation 
 	if RequiresExplanation(to) && strings.TrimSpace(explanation) == "" {
 		return fmt.Errorf("%w: %s", ErrExplanationRequired, to)
 	}
-	return r.s.Tx(ctx, func(tx *sql.Tx) error {
+	err := r.s.Tx(ctx, func(tx *sql.Tx) error {
 		var cur string
 		err := tx.QueryRowContext(ctx, `SELECT state FROM jobs WHERE id = ?`, id).Scan(&cur)
 		if errors.Is(err, sql.ErrNoRows) {
@@ -192,6 +223,10 @@ func (r *Repo) Transition(ctx context.Context, id string, to State, explanation 
 			id, string(from), string(to), explanation, now)
 		return err
 	})
+	if err == nil {
+		r.changed(ctx, id)
+	}
+	return err
 }
 
 // History returns the job's transitions oldest first. The first entry is the
