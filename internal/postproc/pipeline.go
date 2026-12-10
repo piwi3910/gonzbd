@@ -34,6 +34,22 @@ var (
 	ErrWrongState = errors.New("postproc: job is not in a post-processing state")
 )
 
+// permanentError marks a stage failure that retrying cannot fix (a wrong
+// password, too few recovery blocks).
+type permanentError struct{ err error }
+
+func (e permanentError) Error() string { return e.err.Error() }
+func (e permanentError) Unwrap() error { return e.err }
+
+// Permanent wraps err so the pipeline fails the job at once instead of
+// retrying the stage.
+func Permanent(err error) error {
+	if err == nil {
+		return nil
+	}
+	return permanentError{err}
+}
+
 // StageResult is what a stage reports for one attempt; it is stored with the
 // attempt even when the attempt failed.
 type StageResult struct {
@@ -359,6 +375,10 @@ func (p *Pipeline) attempts(ctx context.Context, j job.Job, stage string, fn fun
 		failures++
 		lastErr = runErr
 		p.log.Warn("post-processing stage failed", "job", j.ID, "stage", stage, "attempt", n, "err", runErr)
+		var perm permanentError
+		if errors.As(runErr, &perm) {
+			return false, p.fail(ctx, j, stage, runErr, failures)
+		}
 		if failures >= p.o.MaxAttempts {
 			continue
 		}
@@ -378,7 +398,7 @@ func (p *Pipeline) fail(ctx context.Context, j job.Job, stage string, cause erro
 		cause = errors.New("unknown error")
 	}
 	why := fmt.Sprintf("%s failed", stage)
-	if attempts > 0 {
+	if attempts > 1 {
 		why += fmt.Sprintf(" after %d attempts", attempts)
 	}
 	why += fmt.Sprintf(": %v; see the stage log", cause)

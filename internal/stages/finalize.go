@@ -1,0 +1,184 @@
+package stages
+
+import (
+	"context"
+	"database/sql"
+	"errors"
+	"fmt"
+	"io"
+	"io/fs"
+	"os"
+	"path/filepath"
+
+	"github.com/piwi3910/gonzbd/internal/job"
+	"github.com/piwi3910/gonzbd/internal/storage"
+)
+
+// Finalize assembles the job's output, records where it will appear and
+// publishes it. Pass it as postproc.Options.Finalize.
+//
+// Output tree:
+//   - extraction ran (the job has an _unpacked directory): everything in
+//     _unpacked, plus the job's other files that are neither archive volumes
+//     nor PAR2 files (nfo, sfv, samples);
+//   - otherwise: every file except PAR2 files.
+//
+// With CleanupArchives false, archives and PAR2 files are published as well,
+// next to the rest. The tree is built in a staging directory inside the job
+// directory out of hard links (a copy where linking fails), so the job's
+// files stay untouched until publication succeeded; only then are the job
+// directory, with its archives and PAR2 files, and the download checkpoints
+// removed. A failure at any point leaves every file in place for a re-run.
+func (s *Set) Finalize(ctx context.Context, j job.Job) error {
+	src, err := s.jobDir(j.ID)
+	if err != nil {
+		return err
+	}
+	if fi, err := os.Stat(src); err != nil || !fi.IsDir() {
+		return fmt.Errorf("the job's downloaded files are gone (%s)", src)
+	}
+	stage := filepath.Join(src, StagingDir)
+	if err := os.RemoveAll(stage); err != nil {
+		return err
+	}
+	if err := os.MkdirAll(stage, 0o755); err != nil { //nolint:gosec // output must be readable by other tools
+		return err
+	}
+	n, err := s.assemble(src, stage)
+	if err != nil {
+		return err
+	}
+	if n == 0 {
+		return errors.New("there is nothing to publish: the job has no files other than PAR2 files")
+	}
+	if err := os.MkdirAll(s.o.CompleteDir, 0o755); err != nil { //nolint:gosec // output must be readable by other tools
+		return err
+	}
+
+	opts := s.o.Publish
+	seam := opts.BeforeCommit
+	opts.BeforeCommit = func(dest string) error {
+		if err := s.o.Store.Tx(ctx, func(tx *sql.Tx) error {
+			_, err := tx.ExecContext(ctx, `UPDATE jobs SET output_path = ? WHERE id = ?`, dest, j.ID)
+			return err
+		}); err != nil {
+			return err
+		}
+		if seam != nil {
+			return seam(dest)
+		}
+		return nil
+	}
+	clean, _ := job.SplitNamePassword(j.Name)
+	dest, err := storage.Publish(ctx, stage, s.o.CompleteDir, storage.SafeName(clean, j.ID), opts)
+	if err != nil {
+		return err
+	}
+	s.log.Info("output published", "job", j.ID, "output", dest, "files", n)
+
+	// Published: from here on nothing the job needs for a retry is left to lose.
+	if err := s.deleteCheckpoints(ctx, j.ID); err != nil {
+		s.log.Warn("deleting checkpoints", "job", j.ID, "err", err)
+	}
+	if err := storage.RemoveJobDir(s.o.IncompleteDir, j.ID); err != nil {
+		s.log.Warn("removing published job data", "job", j.ID, "err", err)
+	}
+	return nil
+}
+
+// assemble links the files to publish into stage and returns how many.
+func (s *Set) assemble(src, stage string) (int, error) {
+	unpacked := filepath.Join(src, UnpackedDir)
+	extracted := false
+	if fi, err := os.Stat(unpacked); err == nil && fi.IsDir() {
+		extracted = true
+	}
+	n := 0
+	link := func(from, rel string) error {
+		to := filepath.Join(stage, rel)
+		if _, err := os.Lstat(to); err == nil {
+			s.log.Warn("not publishing a file whose name an extracted file already uses", "file", rel)
+			return nil
+		}
+		if err := os.MkdirAll(filepath.Dir(to), 0o755); err != nil { //nolint:gosec // output must be readable by other tools
+			return err
+		}
+		if err := linkOrCopy(from, to); err != nil {
+			return err
+		}
+		n++
+		return nil
+	}
+	if extracted {
+		if err := walkFiles(unpacked, func(p, rel string) error { return link(p, rel) }); err != nil {
+			return 0, err
+		}
+	}
+	err := filepath.WalkDir(src, func(p string, d fs.DirEntry, err error) error {
+		if err != nil {
+			return err
+		}
+		if d.IsDir() {
+			if filepath.Dir(p) == src && (d.Name() == UnpackedDir || d.Name() == StagingDir) {
+				return filepath.SkipDir
+			}
+			return nil
+		}
+		if !d.Type().IsRegular() {
+			s.log.Warn("not publishing a non-regular file", "file", p)
+			return nil
+		}
+		if s.o.CleanupArchives && (IsPar2File(d.Name()) || (extracted && IsArchiveFile(d.Name()))) {
+			return nil
+		}
+		rel, err := filepath.Rel(src, p)
+		if err != nil {
+			return err
+		}
+		return link(p, rel)
+	})
+	return n, err
+}
+
+func (s *Set) deleteCheckpoints(ctx context.Context, id string) error {
+	return s.o.Store.Tx(ctx, func(tx *sql.Tx) error {
+		_, err := tx.ExecContext(ctx, `DELETE FROM download_files WHERE job_id = ?`, id)
+		return err
+	})
+}
+
+func walkFiles(root string, fn func(path, rel string) error) error {
+	return filepath.WalkDir(root, func(p string, d fs.DirEntry, err error) error {
+		if err != nil || d.IsDir() {
+			return err
+		}
+		if !d.Type().IsRegular() {
+			return nil
+		}
+		rel, err := filepath.Rel(root, p)
+		if err != nil {
+			return err
+		}
+		return fn(p, rel)
+	})
+}
+
+func linkOrCopy(from, to string) error {
+	if err := os.Link(from, to); err == nil {
+		return nil
+	}
+	in, err := os.Open(from) //nolint:gosec // a file of the job directory
+	if err != nil {
+		return err
+	}
+	defer func() { _ = in.Close() }()
+	out, err := os.OpenFile(to, os.O_CREATE|os.O_EXCL|os.O_WRONLY, 0o644) //nolint:gosec // output must be readable by other tools
+	if err != nil {
+		return err
+	}
+	if _, err := io.Copy(out, in); err != nil {
+		_ = out.Close()
+		return err
+	}
+	return out.Close()
+}

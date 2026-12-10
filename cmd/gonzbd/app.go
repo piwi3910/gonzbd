@@ -8,7 +8,6 @@ import (
 	"log/slog"
 	"os"
 	"sync"
-	"sync/atomic"
 	"time"
 
 	"github.com/piwi3910/gonzbd/internal/api"
@@ -20,31 +19,90 @@ import (
 	"github.com/piwi3910/gonzbd/internal/httpserver"
 	"github.com/piwi3910/gonzbd/internal/job"
 	"github.com/piwi3910/gonzbd/internal/nntp"
+	"github.com/piwi3910/gonzbd/internal/par2state"
+	"github.com/piwi3910/gonzbd/internal/postproc"
 	"github.com/piwi3910/gonzbd/internal/servers"
 	"github.com/piwi3910/gonzbd/internal/settings"
+	"github.com/piwi3910/gonzbd/internal/stages"
+	"github.com/piwi3910/gonzbd/internal/storage"
 	"github.com/piwi3910/gonzbd/internal/store"
+	"github.com/piwi3910/gonzbd/internal/worker"
 )
 
 // reconcileHook, when set by a test, runs after startup reconciliation and
 // before readiness turns true.
 var reconcileHook func(context.Context)
 
+// workerOptionsHook, when set by a test, adjusts the worker supervisor
+// options (for example to re-exec the test binary as gonzbd).
+var workerOptionsHook func(*worker.Options)
+
+// stageOptionsHook, when set by a test, adjusts the post-processing stages
+// (publish failure injection, direct-unpack stand-ins).
+var stageOptionsHook func(*stages.Options)
+
+// pipelineOptionsHook, when set by a test, adjusts the pipeline options (a
+// short retry backoff).
+var pipelineOptionsHook func(*postproc.Options)
+
 // app is the assembled set of components behind `gonzbd serve`.
 type app struct {
 	engine  *engine.Engine
 	servers *servers.Manager
 	bus     *events.Bus
+	pipe    *postproc.Pipeline
 	wg      sync.WaitGroup
+
+	ctx    context.Context
+	logger *slog.Logger
+	jobs   *job.Repo
+	inc    string
 }
 
-// controller adapts the engine to api.Controller. Post-processing does not
-// exist until M2; its pause flag is kept so the API round-trips it.
+// process runs post-processing of a job in the background; shutdown waits
+// for it (wait).
+func (a *app) process(id string) {
+	a.wg.Add(1)
+	go func() {
+		defer a.wg.Done()
+		if err := a.pipe.Process(a.ctx, id); err != nil && ctxErr(err) == nil && !errors.Is(err, postproc.ErrBusy) {
+			a.logger.Error("post-processing stopped", "job", id, "err", err)
+		}
+	}()
+}
+
+// reprocess re-runs post-processing of a failed job from the files it kept.
+func (a *app) reprocess(ctx context.Context, id string) error {
+	dir, err := storage.JobDir(a.inc, id)
+	if err != nil {
+		return err
+	}
+	if fi, err := os.Stat(dir); err != nil || !fi.IsDir() {
+		return api.ErrNoRetainedData
+	}
+	// A failed job re-enters the pipeline at its first stage.
+	if err := a.jobs.Transition(ctx, id, job.Verifying, ""); err != nil {
+		return err
+	}
+	a.process(id)
+	return nil
+}
+
+// controller adapts the engine and the post-processing pipeline to
+// api.Controller.
 type controller struct {
 	*engine.Engine
-	postProcessingPaused atomic.Bool
+	pipe *postproc.Pipeline
 }
 
-func (c *controller) PausePostProcessing(paused bool) { c.postProcessingPaused.Store(paused) }
+func (c *controller) PausePostProcessing(paused bool) { c.pipe.SetPaused(paused) }
+
+// Cancel stops post-processing workers first so no worker still reads the
+// files when the engine deletes them.
+func (c *controller) Cancel(ctx context.Context, jobID string, deleteData bool) error {
+	c.pipe.Cancel(jobID)
+	return c.Engine.Cancel(ctx, jobID, deleteData)
+}
 
 // accountLimiters hands out one nntp.AccountLimiter per provider account so
 // server entries on the same account share its connection allowance.
@@ -100,12 +158,40 @@ func start(ctx context.Context, cfg config.Config, st *store.Store, srv *httpser
 		NewFetcher: newFetcher(&accountLimiters{m: map[string]*nntp.AccountLimiter{}}, logger),
 		Logger:     logger,
 	})
+	a := &app{bus: bus, servers: mgr, ctx: ctx, logger: logger, jobs: jobs, inc: cfg.IncompleteDir}
+	wo := worker.Options{
+		Limits: map[string]int{"repair": cfg.RepairWorkers, "extract": cfg.ExtractWorkers},
+		Nice:   cfg.WorkerNice, Logger: logger,
+	}
+	if workerOptionsHook != nil {
+		workerOptionsHook(&wo)
+	}
+	so := stages.Options{
+		Jobs: jobs, Store: st, Par2: par2state.NewRepo(st), Supervisor: worker.NewSupervisor(wo),
+		IncompleteDir: cfg.IncompleteDir, CompleteDir: cfg.CompleteDir,
+		MaxExtractDepth: cfg.MaxExtractDepth, CleanupArchives: cfg.CleanupArchives, Logger: logger,
+	}
+	if stageOptionsHook != nil {
+		stageOptionsHook(&so)
+	}
+	set := stages.New(so)
+	po := postproc.Options{
+		Jobs: jobs, Store: st, Supervisor: so.Supervisor, Stages: set.Stages(), Finalize: set.Finalize, Logger: logger,
+	}
+	if pipelineOptionsHook != nil {
+		pipelineOptionsHook(&po)
+	}
+	a.pipe = postproc.New(po)
 	eng := engine.New(engine.Options{
 		Jobs: jobs, Store: st, Servers: mgr, Usage: mgr, Events: bus, Logger: logger,
 		IncompleteDir: cfg.IncompleteDir, CompleteDir: cfg.CompleteDir,
 		MinFreeIncomplete: cfg.MinFreeIncomplete, MinFreeComplete: cfg.MinFreeComplete,
+		PostProcessReconciles: true,
+		// The pipeline publishes; the engine only hands the job over.
+		OnDownloaded: func(_ context.Context, id string) { a.process(id) },
 	})
-	ctl := &controller{Engine: eng}
+	a.engine = eng
+	ctl := &controller{Engine: eng, pipe: a.pipe}
 	if err := applySettings(ctx, sets, ctl); err != nil {
 		return nil, err
 	}
@@ -113,7 +199,7 @@ func start(ctx context.Context, cfg config.Config, st *store.Store, srv *httpser
 	authSvc := auth.New(st, auth.Options{BasePath: cfg.BaseURL, Logger: logger})
 	authSvc.Routes(srv)
 	mgr.Routes(srv)
-	api.New(api.Options{Jobs: jobs, Control: ctl, Bus: bus, Settings: sets, Logger: logger}).Routes(srv)
+	api.New(api.Options{Jobs: jobs, Control: ctl, Bus: bus, Settings: sets, Logger: logger, Reprocess: a.reprocess}).Routes(srv)
 	srv.SetMiddleware(authSvc.Middleware)
 
 	rep, err := eng.Reconcile(ctx)
@@ -123,11 +209,19 @@ func start(ctx context.Context, cfg config.Config, st *store.Store, srv *httpser
 	logger.Info("startup reconciliation",
 		"requeued", len(rep.Requeued), "failed", len(rep.Failed), "recovered", len(rep.Recovered),
 		"missing_output", rep.MissingOutput, "orphans", rep.Orphans)
+	// Jobs the restart interrupted in verify, repair, extract or finalize run
+	// their stage again; their data is in IncompleteDir.
+	resumed, err := a.pipe.Reconcile(ctx)
+	if err != nil {
+		return nil, err
+	}
+	if len(resumed) > 0 {
+		logger.Info("post-processing resumed", "jobs", len(resumed))
+	}
 	if reconcileHook != nil {
 		reconcileHook(ctx)
 	}
 
-	a := &app{engine: eng, servers: mgr, bus: bus}
 	a.goRun(logger, "servers", func() error { return mgr.Start(ctx) })
 	a.goRun(logger, "events", func() error { bus.Run(ctx); return nil })
 	a.goRun(logger, "engine", func() error { return eng.Run(ctx) })
@@ -165,7 +259,10 @@ func (a *app) goRun(logger *slog.Logger, name string, f func() error) {
 
 // wait blocks until every background loop has returned (they stop when the
 // context passed to start is cancelled, checkpointing first).
-func (a *app) wait() { a.wg.Wait() }
+func (a *app) wait() {
+	a.wg.Wait()
+	a.pipe.Wait()
+}
 
 func ctxErr(err error) error {
 	if errors.Is(err, context.Canceled) || errors.Is(err, context.DeadlineExceeded) {
