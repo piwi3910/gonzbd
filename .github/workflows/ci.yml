@@ -40,6 +40,8 @@ jobs:
         run: go build ./...
       - name: Test
         run: go test -race ./...
+      - name: Benchmarks
+        run: go test -run '^$' -bench . -benchtime 2s ./... | tee bench.txt
 
   web:
     runs-on: ubuntu-24.04
