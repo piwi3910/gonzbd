@@ -25,8 +25,9 @@ type Store struct {
 // migrations before returning.
 //
 // Writer DSN: foreign keys on, 5s busy timeout, WAL journal, synchronous
-// NORMAL, immediate write transactions. In WAL mode NORMAL can lose the last
-// commits on power loss (never corrupts); the durability spike may tighten it.
+// FULL, immediate write transactions. FULL syncs the WAL on every commit, so
+// an acknowledged submission survives power loss as well as a process crash
+// (GONZBD-5 spike; NORMAL could lose the last commits on power loss).
 // The writer pool is capped at one connection, which serialises all writes
 // inside the process. The reader pool opens the same file with mode=ro.
 func Open(ctx context.Context, path string) (*Store, error) {
@@ -35,8 +36,8 @@ func Open(ctx context.Context, path string) (*Store, error) {
 
 // Options tunes how the database is opened. The zero value is what Open uses.
 type Options struct {
-	// Synchronous is the writer connection's synchronous pragma: "NORMAL"
-	// (the default when empty) or "FULL", case-insensitive.
+	// Synchronous is the writer connection's synchronous pragma: "FULL"
+	// (the default when empty) or "NORMAL", case-insensitive.
 	Synchronous string
 	// FullFsync sets PRAGMA fullfsync=ON on the writer connection. It only
 	// matters on macOS, where plain fsync(2) does not flush the drive cache and
@@ -68,7 +69,7 @@ func OpenWith(ctx context.Context, path string, o Options) (*Store, error) {
 func (o Options) synchronous() (string, error) {
 	switch m := strings.ToUpper(o.Synchronous); m {
 	case "":
-		return "NORMAL", nil
+		return "FULL", nil
 	case "NORMAL", "FULL":
 		return m, nil
 	default:

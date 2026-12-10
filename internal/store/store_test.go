@@ -204,7 +204,7 @@ func TestOpenWithSynchronous(t *testing.T) {
 	for _, tc := range []struct {
 		mode string
 		want int
-	}{{"", 1}, {"normal", 1}, {"NORMAL", 1}, {"FULL", 2}, {"full", 2}} {
+	}{{"", 2}, {"normal", 1}, {"NORMAL", 1}, {"FULL", 2}, {"full", 2}} {
 		s, err := OpenWith(ctx, filepath.Join(t.TempDir(), "t.db"), Options{Synchronous: tc.mode})
 		if err != nil {
 			t.Fatalf("mode %q: %v", tc.mode, err)

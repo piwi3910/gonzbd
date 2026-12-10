@@ -15,7 +15,7 @@ Candidates, both with `journal_mode=WAL`:
 ## What was built
 
 - `store.OpenWith(ctx, path, store.Options{Synchronous, FullFsync})`.
-  `Open` is unchanged and defaults to NORMAL. `Synchronous` accepts NORMAL or
+  `Open` now defaults to FULL (applied with this spike's PR). `Synchronous` accepts NORMAL or
   FULL (anything else, notably OFF, is rejected). `FullFsync` sets
   `PRAGMA fullfsync=ON` on the writer connection (macOS only matters, see below).
 - `test/crash`: the kill -9 harness (`main.go`), a smoke test
@@ -59,10 +59,10 @@ The kill can land anywhere: mid-statement, mid-commit, mid-WAL-checkpoint.
 
 Run on the machine below, 2,000 iterations per mode.
 
-| Mode | Iterations | Acked submissions checked | Lost ACKs | Lost checkpoints | Torn checkpoints | Open errors | Integrity errors |
-|------|-----------:|--------------------------:|----------:|-----------------:|-----------------:|------------:|-----------------:|
-| WAL + NORMAL | 2000 | 769,726 | 0 | 0 | 0 | 0 | 0 |
-| WAL + FULL   | 2000 | 620,987 | 0 | 0 | 0 | 0 | 0 |
+| Mode         | Iterations | Acked submissions checked | Lost ACKs | Lost checkpoints | Torn checkpoints | Open errors | Integrity errors |
+| ------------ | ---------: | ------------------------: | --------: | ---------------: | ---------------: | ----------: | ---------------: |
+| WAL + NORMAL |       2000 |                   769,726 |         0 |                0 |                0 |           0 |                0 |
+| WAL + FULL   |       2000 |                   620,987 |         0 |                0 |                0 |           0 |                0 |
 
 (FULL: 1,998 iterations reached a first checkpoint before the kill; 2 were
 killed between the first ACK and the first `CKPT`, so had nothing to check.)
@@ -87,7 +87,7 @@ below therefore rests on the SQLite documentation, not on measurement.
 ### Power loss, from the SQLite docs
 
 - WAL + `synchronous=FULL`: the WAL is fsynced on every commit. A committed
-  transaction survives power loss. 
+  transaction survives power loss.
 - WAL + `synchronous=NORMAL`: the WAL is fsynced only when it is checkpointed
   into the database file (default every 1000 pages). The database stays
   consistent (never corrupt), but the last transactions committed since the
@@ -115,10 +115,10 @@ issued when the pager's fullfsync flag is on; otherwise it calls plain
 the default `synchronous=FULL` is **not** power-loss durable either; it needs
 `fullfsync=ON` (`Options.FullFsync`). Measured on this machine:
 
-| Primitive (4 KiB append + sync) | Latency |
-|---|---:|
-| `fsync(2)` | 52 us |
-| `F_FULLFSYNC` (Go `File.Sync` on darwin) | 4.2 ms |
+| Primitive (4 KiB append + sync)          | Latency |
+| ---------------------------------------- | ------: |
+| `fsync(2)`                               |   52 us |
+| `F_FULLFSYNC` (Go `File.Sync` on darwin) |  4.2 ms |
 
 Note Go's `os.File.Sync` already uses F_FULLFSYNC on darwin, so the engine's
 data-file fsyncs are full flushes in dev while SQLite's WAL syncs are not,
@@ -142,21 +142,21 @@ per op, so ops/s = 1 / latency.
 
 ### Job submission (`repo.Create`, one commit, 2 KiB NZB)
 
-| Mode | us/op | submissions/s |
-|---|---:|---:|
-| NORMAL | 215 | 4,650 |
-| FULL | 221 | 4,520 |
-| NORMAL + fullfsync | 307 | 3,260 |
-| FULL + fullfsync | 4,104 | 244 |
+| Mode               | us/op | submissions/s |
+| ------------------ | ----: | ------------: |
+| NORMAL             |   215 |         4,650 |
+| FULL               |   221 |         4,520 |
+| NORMAL + fullfsync |   307 |         3,260 |
+| FULL + fullfsync   | 4,104 |           244 |
 
 ### Checkpoint batch (N `download_files` upserts, 1 KiB blob each, one tx)
 
-| Mode | 1 row | 10 rows | 100 rows |
-|---|---:|---:|---:|
-| NORMAL | 13 us (76,700 tx/s) | 62 us (16,000 tx/s) | 476 us (2,100 tx/s) |
-| FULL | 82 us (12,200 tx/s) | 116 us (8,600 tx/s) | 870 us (1,150 tx/s) |
+| Mode               |               1 row |             10 rows |            100 rows |
+| ------------------ | ------------------: | ------------------: | ------------------: |
+| NORMAL             | 13 us (76,700 tx/s) | 62 us (16,000 tx/s) | 476 us (2,100 tx/s) |
+| FULL               | 82 us (12,200 tx/s) | 116 us (8,600 tx/s) | 870 us (1,150 tx/s) |
 | NORMAL + fullfsync | 25 us (40,600 tx/s) | 113 us (8,900 tx/s) | 850 us (1,180 tx/s) |
-| FULL + fullfsync | 3,516 us (284 tx/s) | 3,910 us (256 tx/s) | 4,313 us (232 tx/s) |
+| FULL + fullfsync   | 3,516 us (284 tx/s) | 3,910 us (256 tx/s) | 4,313 us (232 tx/s) |
 
 (Does not include the data-file fsync that precedes the commit in the engine's
 flush; that cost is the same in all modes.)
@@ -242,9 +242,8 @@ there. Production images are Linux, where the option does nothing.
   occasional checkpoint flushes; to be confirmed on the Linux benchmark
   hardware with `go test ./test/crash -bench`. If it is not small, the
   per-connection pragma toggle above is the escape hatch.
-- The `store.Open` doc comment and the wiring in `cmd/gonzbd` change from
-  NORMAL to FULL. This spike did not change the default (`Open` is unchanged),
-  to keep that decision and its review separate.
+- `store.Open` (and therefore `cmd/gonzbd`) defaults to FULL; this was
+  applied in the same PR as the spike.
 - The crash harness stays in the repo as a regression check for ordering and
   recovery (`TestCrashHarnessSmoke` in CI). It does not test power loss; that
   remains argued from SQLite's documented behaviour and the storage stack.
