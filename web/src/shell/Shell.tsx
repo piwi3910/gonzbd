@@ -1,10 +1,18 @@
-import { useCallback, useEffect, useRef, useState, type MouseEvent } from "react";
+import {
+  useCallback,
+  useEffect,
+  useRef,
+  useState,
+  type MouseEvent,
+} from "react";
 import type { SessionState } from "../api/client.ts";
 import type { Status } from "../api/types.ts";
 import { LiveContext, useEventStream } from "../events/useEventStream.ts";
 import { totalSpeed } from "../events/stream.ts";
 import { formatSpeed } from "../format.ts";
 import { fetchStatus, setDownloadsPaused } from "../queue/actions.ts";
+import { Add } from "../add/Add.tsx";
+import { History } from "../history/History.tsx";
 import { Queue } from "../queue/Queue.tsx";
 import { hrefFor, ROUTES, useRoute, type Route } from "../router.ts";
 import { Servers } from "../servers/Servers.tsx";
@@ -17,6 +25,7 @@ interface Props {
 
 const TITLES: Record<Route, string> = {
   queue: "Queue",
+  add: "Add NZBs",
   history: "History",
   servers: "Servers",
   settings: "Settings",
@@ -67,7 +76,9 @@ export function Shell({ session, onLogout }: Props) {
     try {
       setStatus(await setDownloadsPaused(!status.downloads_paused));
     } catch (e) {
-      setStatusError(e instanceof Error ? e.message : "Could not change the pause state");
+      setStatusError(
+        e instanceof Error ? e.message : "Could not change the pause state",
+      );
     }
   }
 
@@ -90,7 +101,10 @@ export function Shell({ session, onLogout }: Props) {
           <ul>
             {ROUTES.map((r) => (
               <li key={r.route}>
-                <a href={hrefFor(r.route)} aria-current={r.route === route ? "page" : undefined}>
+                <a
+                  href={hrefFor(r.route)}
+                  aria-current={r.route === route ? "page" : undefined}
+                >
                   {r.label}
                 </a>
               </li>
@@ -107,10 +121,14 @@ export function Shell({ session, onLogout }: Props) {
           >
             Pause all downloads
           </button>
-          <span className="speed">{paused ? "Paused" : formatSpeed(speed)}</span>
+          <span className="speed">
+            {paused ? "Paused" : formatSpeed(speed)}
+          </span>
           {status && (
             <span className="muted">
-              {status.bandwidth_limit > 0 ? `Limit ${formatSpeed(status.bandwidth_limit)}` : "No limit"}
+              {status.bandwidth_limit > 0
+                ? `Limit ${formatSpeed(status.bandwidth_limit)}`
+                : "No limit"}
             </span>
           )}
           {live.connection === "reconnecting" && (
@@ -120,7 +138,11 @@ export function Shell({ session, onLogout }: Props) {
           )}
         </div>
         <div className="user-area">
-          <button type="button" aria-pressed={theme === "dark"} onClick={toggle}>
+          <button
+            type="button"
+            aria-pressed={theme === "dark"}
+            onClick={toggle}
+          >
             Dark mode
           </button>
           <button type="button" onClick={onLogout}>
@@ -135,8 +157,10 @@ export function Shell({ session, onLogout }: Props) {
       )}
       <main id="main" ref={main} tabIndex={-1}>
         {route === "queue" && <Queue />}
+        {route === "add" && <Add />}
+        {route === "history" && <History />}
         {route === "servers" && <Servers />}
-        {(route === "history" || route === "settings") && <Placeholder title={TITLES[route]} />}
+        {route === "settings" && <Placeholder title={TITLES[route]} />}
       </main>
     </LiveContext.Provider>
   );
@@ -150,4 +174,3 @@ function Placeholder({ title }: { title: string }) {
     </>
   );
 }
-

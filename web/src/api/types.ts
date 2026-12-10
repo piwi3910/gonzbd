@@ -51,6 +51,36 @@ export interface JobDetail {
   transitions: Transition[];
 }
 
+export interface Category {
+  name: string;
+  dir: string;
+  priority: number;
+  post_process: number;
+}
+
+export interface StageLog {
+  stage: string;
+  attempt: number;
+  started_at: string;
+  finished_at?: string;
+  ok: boolean;
+  exit_code: number;
+  outcome?: string;
+  error?: string;
+  log: string;
+}
+
+export interface JobLogs {
+  job_id: string;
+  output_path: string;
+  stages: StageLog[];
+}
+
+export interface Retention {
+  history_retention_days: number;
+  history_retention_count: number;
+}
+
 export interface Status {
   downloads_paused: boolean;
   postprocessing_paused: boolean;

@@ -24,7 +24,8 @@ export const queueJobs = [
   job("3", { state: "queued" }),
   job("4", {
     state: "waiting_for_space",
-    explanation: "There is not enough free disk space in the incomplete folder. Free some space and the download continues.",
+    explanation:
+      "There is not enough free disk space in the incomplete folder. Free some space and the download continues.",
   }),
 ];
 
@@ -32,9 +33,29 @@ export const failedJobs = [
   job("9", {
     state: "failed",
     name: "Another.Show.S02E05.720p",
-    explanation: "Too many articles are missing on your servers, so the files cannot be repaired.",
+    explanation:
+      "Too many articles are missing on your servers, so the files cannot be repaired.",
     updated_at: "2026-05-01T09:00:00Z",
   }),
+];
+
+export const completedJobs = [
+  job("20", {
+    state: "completed",
+    name: "Finished.Movie.2025.2160p",
+    category: "movies",
+    updated_at: "2026-05-01T11:00:00Z",
+  }),
+  job("21", {
+    state: "cancelled",
+    name: "Cancelled.Show.S01E01",
+    updated_at: "2026-05-01T10:30:00Z",
+  }),
+];
+
+export const categories = [
+  { name: "tv", dir: "tv", priority: 0, post_process: 3 },
+  { name: "movies", dir: "movies", priority: 0, post_process: 3 },
 ];
 
 export const servers = [
@@ -120,10 +141,17 @@ export interface Recorded {
 }
 
 const json = (route: Route, body: unknown, status = 200) =>
-  route.fulfill({ status, contentType: "application/json", body: JSON.stringify(body) });
+  route.fulfill({
+    status,
+    contentType: "application/json",
+    body: JSON.stringify(body),
+  });
 
 /** Installs the API mock. Returns the list of state-changing requests seen. */
-export async function mockApi(page: Page, kind: SessionKind = "authenticated"): Promise<Recorded[]> {
+export async function mockApi(
+  page: Page,
+  kind: SessionKind = "authenticated",
+): Promise<Recorded[]> {
   const writes: Recorded[] = [];
   await page.route("**/api/**", async (route) => {
     const req = route.request();
@@ -142,23 +170,104 @@ export async function mockApi(page: Page, kind: SessionKind = "authenticated"): 
           csrfToken: kind === "authenticated" ? "csrf-token" : "",
         });
       case "GET /api/v1/queue":
-        return json(route, { total: queueJobs.length, limit: 50, offset: 0, jobs: queueJobs });
-      case "GET /api/v1/history":
-        return json(route, { total: failedJobs.length, limit: 10, offset: 0, jobs: failedJobs });
+        return json(route, {
+          total: queueJobs.length,
+          limit: 50,
+          offset: 0,
+          jobs: queueJobs,
+        });
+      case "GET /api/v1/history": {
+        const only = url.searchParams.get("state");
+        const jobs =
+          only === "failed" ? failedJobs : [...completedJobs, ...failedJobs];
+        return json(route, { total: jobs.length, limit: 50, offset: 0, jobs });
+      }
+      case "GET /api/v1/categories":
+        return json(route, categories);
+      case "GET /api/v1/history/retention":
+        return json(route, {
+          history_retention_days: 0,
+          history_retention_count: 0,
+        });
+      case "GET /api/v1/jobs/9/logs":
+        return json(route, {
+          job_id: "9",
+          output_path: "",
+          stages: [
+            {
+              stage: "repair",
+              attempt: 1,
+              started_at: "2026-05-01T08:50:00Z",
+              finished_at: "2026-05-01T09:00:00Z",
+              ok: false,
+              exit_code: 2,
+              error: "exit status 2",
+              log: "Repair is not possible.\nYou need 12 more recovery blocks.",
+            },
+          ],
+        });
+      case "GET /api/v1/jobs/20":
+        return json(route, { job: completedJobs[0], transitions: [] });
+      case "GET /api/v1/jobs/20/logs":
+        return json(route, {
+          job_id: "20",
+          output_path: "/data/complete/movies/Finished.Movie.2025.2160p",
+          stages: [],
+        });
+      case "POST /api/v1/jobs/9/postprocess":
+        return json(
+          route,
+          {
+            error: "nothing to post-process",
+            detail: "the job's downloaded files are gone; submit it again",
+          },
+          409,
+        );
+      case "POST /api/v1/jobs":
+        // One file per request; the test names the rejected file "bad".
+        if ((req.postData() ?? "").includes("bad.nzb")) {
+          return json(
+            route,
+            {
+              error: "unsupported NZB: bad.nzb",
+              detail: "not an NZB document",
+            },
+            400,
+          );
+        }
+        return json(route, { ids: ["nzo_1"], jobs: [] }, 201);
       case "GET /api/v1/status":
-        return json(route, { downloads_paused: false, postprocessing_paused: false, bandwidth_limit: 52_428_800 });
+        return json(route, {
+          downloads_paused: false,
+          postprocessing_paused: false,
+          bandwidth_limit: 52_428_800,
+        });
       case "GET /api/v1/servers":
         return json(route, servers);
       case "POST /api/v1/servers":
         return json(route, { ...servers[1], id: "s3" }, 201);
       case "POST /api/v1/servers/test":
-        return json(route, { ok: true, stage: "ok", message: "Connected to news.provider.example on port 563 and signed in" });
+        return json(route, {
+          ok: true,
+          stage: "ok",
+          message:
+            "Connected to news.provider.example on port 563 and signed in",
+        });
       case "GET /api/v1/jobs/9":
         return json(route, {
           job: failedJobs[0],
           transitions: [
-            { from: "downloading", to: "repairing", at: "2026-05-01T08:50:00Z" },
-            { from: "repairing", to: "failed", explanation: "par2: not enough recovery blocks", at: "2026-05-01T09:00:00Z" },
+            {
+              from: "downloading",
+              to: "repairing",
+              at: "2026-05-01T08:50:00Z",
+            },
+            {
+              from: "repairing",
+              to: "failed",
+              explanation: "par2: not enough recovery blocks",
+              at: "2026-05-01T09:00:00Z",
+            },
           ],
         });
       case "GET /api/v1/events":
@@ -168,22 +277,34 @@ export async function mockApi(page: Page, kind: SessionKind = "authenticated"): 
           status: 200,
           contentType: "text/event-stream",
           body:
-            "retry: 600000\n\nevent: hello\ndata: {\"seq\":0,\"gap\":false}\n\n" +
+            'retry: 600000\n\nevent: hello\ndata: {"seq":0,"gap":false}\n\n' +
             `id: 1\nevent: batch\ndata: ${JSON.stringify({ seq: 1, items: [{ topic: "job", key: "1", data: progress }] })}\n\n`,
         });
     }
     if (method === "POST" && /^\/api\/v1\/servers\/[^/]+\/test$/.test(path)) {
-      return json(route, { ok: true, stage: "ok", message: "Connected to news.provider.example on port 563 and signed in" });
+      return json(route, {
+        ok: true,
+        stage: "ok",
+        message: "Connected to news.provider.example on port 563 and signed in",
+      });
     }
     if (method === "GET" && /^\/api\/v1\/servers\/[^/]+\/stats$/.test(path)) {
       return json(route, stats(path.split("/")[4]!));
     }
-    if (method === "POST" && /^\/api\/v1\/jobs\/[^/]+\/(pause|resume|cancel)$/.test(path)) {
+    if (
+      method === "POST" &&
+      /^\/api\/v1\/jobs\/[^/]+\/(pause|resume|cancel)$/.test(path)
+    ) {
       return json(route, queueJobs[0]);
     }
-    if (method === "PATCH" && /^\/api\/v1\/jobs\/[^/]+$/.test(path)) return json(route, queueJobs[0]);
+    if (method === "PATCH" && /^\/api\/v1\/jobs\/[^/]+$/.test(path))
+      return json(route, queueJobs[0]);
     if (method === "PUT" && path === "/api/v1/status") {
-      return json(route, { downloads_paused: true, postprocessing_paused: false, bandwidth_limit: 52_428_800 });
+      return json(route, {
+        downloads_paused: true,
+        postprocessing_paused: false,
+        bandwidth_limit: 52_428_800,
+      });
     }
     return json(route, { error: `unmocked ${method} ${path}` }, 404);
   });
