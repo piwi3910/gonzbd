@@ -17,6 +17,8 @@ import (
 	"path/filepath"
 	"strconv"
 	"strings"
+
+	"github.com/piwi3910/gonzbd/internal/storage"
 )
 
 // Config is the effective runtime configuration.
@@ -28,7 +30,17 @@ type Config struct {
 	CompleteDir   string `json:"complete_dir"`
 	LogLevel      string `json:"log_level"`
 	BaseURL       string `json:"base_url"`
+
+	// MinFreeIncomplete and MinFreeComplete are free-space floors in bytes.
+	// Below MinFreeIncomplete on IncompleteDir, running jobs wait for space
+	// instead of failing; MinFreeComplete is kept free on CompleteDir when
+	// output has to be copied there. 0 disables the check.
+	MinFreeIncomplete int64 `json:"min_free_incomplete"`
+	MinFreeComplete   int64 `json:"min_free_complete"`
 }
+
+// DefaultMinFree is the default free-space floor of each download directory.
+const DefaultMinFree int64 = 1 << 30
 
 // Default returns the built-in defaults.
 func Default() Config {
@@ -39,6 +51,9 @@ func Default() Config {
 		IncompleteDir: "/downloads/incomplete",
 		CompleteDir:   "/downloads/complete",
 		LogLevel:      "info",
+
+		MinFreeIncomplete: DefaultMinFree,
+		MinFreeComplete:   DefaultMinFree,
 	}
 }
 
@@ -79,6 +94,18 @@ func Load(path string, environ []string) (Config, error) {
 			*dst = v
 		}
 	}
+	for name, dst := range map[string]*int64{
+		"GONZBD_MIN_FREE_INCOMPLETE": &c.MinFreeIncomplete,
+		"GONZBD_MIN_FREE_COMPLETE":   &c.MinFreeComplete,
+	} {
+		if v, ok := env[name]; ok {
+			n, err := strconv.ParseInt(strings.TrimSpace(v), 10, 64)
+			if err != nil {
+				return Config{}, fmt.Errorf("%s %q: must be a whole number of bytes", name, v)
+			}
+			*dst = n
+		}
+	}
 	return c, nil
 }
 
@@ -115,7 +142,15 @@ func (c Config) Validate() error {
 		{"complete_dir", c.CompleteDir},
 	} {
 		if err := checkDir(d.path); err != nil {
-			errs = append(errs, fmt.Errorf("%s %q: %w", d.key, d.path, err))
+			errs = append(errs, fmt.Errorf("%s %w", d.key, err))
+		}
+	}
+	for _, m := range []struct {
+		key string
+		n   int64
+	}{{"min_free_incomplete", c.MinFreeIncomplete}, {"min_free_complete", c.MinFreeComplete}} {
+		if m.n < 0 {
+			errs = append(errs, fmt.Errorf("%s %d: must not be negative (0 disables the check)", m.key, m.n))
 		}
 	}
 	return errors.Join(errs...)
@@ -136,30 +171,19 @@ func validateListen(addr string) error {
 	return nil
 }
 
+// checkDir applies the documented directory rule: a configured directory
+// that does not exist is created (the container image pre-creates them, so
+// this only matters for bare-metal runs); one that exists must be a writable
+// directory. The error names the path and the reason.
 func checkDir(path string) error {
-	if path == "" {
-		return errors.New("path is empty")
-	}
-	if err := os.MkdirAll(path, 0o750); err != nil {
-		return fmt.Errorf("cannot create directory: %w", err)
-	}
-	fi, err := os.Stat(path)
-	if err != nil {
-		return err
-	}
-	if !fi.IsDir() {
-		return errors.New("not a directory")
-	}
-	f, err := os.CreateTemp(path, ".gonzbd-probe-*")
-	if err != nil {
-		return fmt.Errorf("not writable: %w", err)
-	}
-	name := f.Name()
-	_ = f.Close()
-	if err := os.Remove(name); err != nil {
-		return fmt.Errorf("probe file cleanup: %w", err)
-	}
-	return nil
+	return ValidateDirectory(path)
+}
+
+// ValidateDirectory is what saving a directory setting runs: create it when
+// missing, then require a writable directory. The returned error is a
+// *storage.DirError whose message states the reason.
+func ValidateDirectory(path string) error {
+	return storage.ValidateDir(path, storage.ValidateOptions{Create: true})
 }
 
 // LogValue implements slog.LogValuer. Fields whose key looks secret are
@@ -173,6 +197,8 @@ func (c Config) LogValue() slog.Value {
 		slog.String("complete_dir", c.CompleteDir),
 		slog.String("log_level", c.LogLevel),
 		slog.String("base_url", c.BaseURL),
+		slog.Int64("min_free_incomplete", c.MinFreeIncomplete),
+		slog.Int64("min_free_complete", c.MinFreeComplete),
 	}
 	for i, a := range attrs {
 		attrs[i] = maskSecret(a)

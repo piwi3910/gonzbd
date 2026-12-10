@@ -103,6 +103,7 @@ func start(ctx context.Context, cfg config.Config, st *store.Store, srv *httpser
 	eng := engine.New(engine.Options{
 		Jobs: jobs, Store: st, Servers: mgr, Usage: mgr, Events: bus, Logger: logger,
 		IncompleteDir: cfg.IncompleteDir, CompleteDir: cfg.CompleteDir,
+		MinFreeIncomplete: cfg.MinFreeIncomplete, MinFreeComplete: cfg.MinFreeComplete,
 	})
 	ctl := &controller{Engine: eng}
 	if err := applySettings(ctx, sets, ctl); err != nil {

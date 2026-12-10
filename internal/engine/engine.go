@@ -20,7 +20,6 @@ import (
 	"fmt"
 	"io"
 	"log/slog"
-	"os"
 	"path/filepath"
 	"slices"
 	"sync"
@@ -29,6 +28,7 @@ import (
 
 	"github.com/piwi3910/gonzbd/internal/dl"
 	"github.com/piwi3910/gonzbd/internal/job"
+	"github.com/piwi3910/gonzbd/internal/storage"
 	"github.com/piwi3910/gonzbd/internal/store"
 )
 
@@ -50,6 +50,15 @@ type Options struct {
 	MaxAttempts        int           // per article per server for transient errors; default 3
 	Backoff            time.Duration // base of the exponential retry backoff; default 500ms
 	ProgressInterval   time.Duration // default 500ms
+
+	// MinFreeIncomplete is the free-space floor of IncompleteDir in bytes:
+	// below it running jobs move to waiting_for_space, delete nothing and
+	// resume when space returns. MinFreeComplete is kept free on CompleteDir
+	// when output is copied there. 0 disables a check.
+	MinFreeIncomplete, MinFreeComplete int64
+	FreeSpace                          func(dir string) (uint64, error) // default storage.FreeSpace
+	SpaceCheckInterval                 time.Duration                    // free-space cache lifetime and poll interval; default 1s
+	Publish                            storage.PublishOptions           // test seams of the publish step
 }
 
 // Progress is the aggregate published on topic "job" for a running job. It
@@ -108,7 +117,8 @@ type Engine struct {
 	paused  bool
 	resume  chan struct{}
 
-	bufs sync.Pool
+	bufs  sync.Pool
+	space *spaceGuard
 
 	// Observability for tests.
 	buffered, peakBuffered atomic.Int64 // decoded bytes held between decode and write
@@ -147,6 +157,12 @@ func New(o Options) *Engine {
 	if o.ProgressInterval <= 0 {
 		o.ProgressInterval = 500 * time.Millisecond
 	}
+	if o.SpaceCheckInterval <= 0 {
+		o.SpaceCheckInterval = time.Second
+	}
+	if o.FreeSpace == nil {
+		o.FreeSpace = storage.FreeSpace
+	}
 	log := o.Logger
 	if log == nil {
 		log = slog.New(slog.NewTextHandler(io.Discard, nil))
@@ -158,6 +174,7 @@ func New(o Options) *Engine {
 		running: map[string]*runHandle{},
 		slots:   map[string]*sem{},
 		resume:  make(chan struct{}),
+		space:   newSpaceGuard(o.FreeSpace, o.SpaceCheckInterval),
 	}
 	e.bufs.New = func() any { b := make([]byte, 0, 512<<10); return &b }
 	return e
@@ -273,6 +290,12 @@ func (e *Engine) addBuffered(n int64) {
 func (e *Engine) Run(ctx context.Context) error {
 	var wg sync.WaitGroup
 	defer wg.Wait()
+	// Nothing runs yet, so jobs still waiting for space were interrupted by
+	// a restart: queue them again, their checkpoints resume the download.
+	e.requeueWaiting(ctx)
+	if err := storage.CleanStaging(e.o.CompleteDir); err != nil {
+		e.log.Warn("engine: removing stale staging directories", "err", err)
+	}
 	t := time.NewTicker(pollInterval)
 	defer t.Stop()
 	for {
@@ -283,6 +306,19 @@ func (e *Engine) Run(ctx context.Context) error {
 		case <-ctx.Done():
 			return nil
 		case <-t.C:
+		}
+	}
+}
+
+func (e *Engine) requeueWaiting(ctx context.Context) {
+	waiting, err := e.o.Jobs.List(ctx, job.ListFilter{States: []job.State{job.WaitingForSpace}})
+	if err != nil {
+		e.log.Warn("engine: listing jobs waiting for space", "err", err)
+		return
+	}
+	for _, j := range waiting {
+		if err := e.o.Jobs.Transition(ctx, j.ID, job.Queued, ""); err != nil {
+			e.log.Warn("engine: requeueing job that was waiting for space", "job", j.ID, "err", err)
 		}
 	}
 }
@@ -345,7 +381,7 @@ func (e *Engine) watchState(ctx context.Context, id string, h *runHandle) {
 		if err != nil {
 			continue
 		}
-		if cur.State != job.Downloading {
+		if cur.State != job.Downloading && cur.State != job.WaitingForSpace {
 			h.cancel(errLeftDownloading)
 			return
 		}
@@ -377,7 +413,7 @@ func (e *Engine) Cancel(ctx context.Context, jobID string, deleteData bool) erro
 		return err
 	}
 	if deleteData {
-		if err := os.RemoveAll(filepath.Join(e.o.IncompleteDir, jobID)); err != nil {
+		if err := storage.RemoveJobDir(e.o.IncompleteDir, jobID); err != nil {
 			return fmt.Errorf("engine: delete data of %s: %w", jobID, err)
 		}
 	}

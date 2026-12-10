@@ -10,6 +10,7 @@ import (
 	"slices"
 	"sync"
 	"sync/atomic"
+	"syscall"
 	"time"
 
 	"github.com/piwi3910/gonzbd/internal/dl"
@@ -100,6 +101,10 @@ type jobRun struct {
 	bytesAll  int64
 	unflushed int
 	err       error
+
+	spaceLow atomic.Bool // the job is in (or entering) waiting_for_space
+	enospc   atomic.Bool // a write failed with no space left
+	enospcAt atomic.Int64
 
 	decoded         atomic.Int64
 	missing, failed atomic.Int64
@@ -279,6 +284,52 @@ func (r *jobRun) markDone(it writeItem) {
 	}
 }
 
+// spaceHeld reports whether fetching must stop for lack of space: a write
+// failed for it, the job is waiting, or IncompleteDir is below its floor.
+func (r *jobRun) spaceHeld() bool {
+	if r.spaceLow.Load() || r.enospc.Load() {
+		return true
+	}
+	low, _ := r.e.lowSpace(r.e.o.IncompleteDir, r.e.o.MinFreeIncomplete)
+	return low
+}
+
+// checkSpace moves the job to waiting_for_space when IncompleteDir is short
+// of room (or a write ran out of it) and back to downloading when space
+// returns. Nothing is deleted either way.
+func (r *jobRun) checkSpace(ctx context.Context) {
+	e := r.e
+	low, why := e.lowSpace(e.o.IncompleteDir, e.o.MinFreeIncomplete)
+	if r.enospc.Load() {
+		if since := time.Since(time.Unix(0, r.enospcAt.Load())); !low && since >= e.spaceInterval() {
+			r.enospc.Store(false) // try again; a new ENOSPC re-arms it
+		} else {
+			low = true
+			if why == "" {
+				why = fmt.Sprintf("no space left on %s (a write failed); waiting", e.o.IncompleteDir)
+			}
+		}
+	}
+	waiting := r.spaceLow.Load()
+	switch {
+	case low && !waiting:
+		r.spaceLow.Store(true)
+		if err := e.o.Jobs.Transition(ctx, r.j.ID, job.WaitingForSpace, why); err != nil {
+			r.spaceLow.Store(false)
+			e.log.Debug("engine: cannot wait for space", "job", r.j.ID, "err", err)
+			return
+		}
+		e.log.Warn("engine: low disk space, job waiting", "job", r.j.ID, "reason", why)
+	case !low && waiting:
+		if err := e.o.Jobs.Transition(ctx, r.j.ID, job.Downloading, ""); err != nil {
+			e.log.Debug("engine: cannot resume after waiting for space", "job", r.j.ID, "err", err)
+			return
+		}
+		r.spaceLow.Store(false)
+		e.log.Info("engine: space available again, job resumed", "job", r.j.ID)
+	}
+}
+
 func (r *jobRun) writerLoop() {
 	e := r.e
 	for it := range r.writeQ {
@@ -289,6 +340,17 @@ func (r *jobRun) writerLoop() {
 			e.bufs.Put(it.bp)
 		}
 		e.mem.release(it.held)
+		if errors.Is(err, syscall.ENOSPC) {
+			// The segment is not done: put it back, stop fetching and let
+			// the run loop move the job to waiting_for_space.
+			it.seg.file.covered.Add(-int64(len(it.data)))
+			r.enospc.Store(true)
+			r.enospcAt.Store(time.Now().UnixNano())
+			e.space.invalidate()
+			r.settle(it.seg, "", 0)
+			r.poke()
+			continue
+		}
 		if err != nil {
 			r.fail(fmt.Errorf("write %s: %w", it.seg.file.name, err))
 			continue
@@ -324,6 +386,18 @@ func (r *jobRun) worker(ctx context.Context, id string, slot int) {
 	for {
 		if r.e.waitResumed(ctx) != nil {
 			return
+		}
+		if r.spaceHeld() {
+			t := time.NewTimer(50 * time.Millisecond)
+			select {
+			case <-t.C:
+			case <-ctx.Done():
+			}
+			t.Stop()
+			if ctx.Err() != nil {
+				return
+			}
+			continue
 		}
 		srv, s, wake, ok := r.claim(id, slot)
 		if !ok {
@@ -534,6 +608,7 @@ func (r *jobRun) run(ctx context.Context) outcome {
 	defer t.Stop()
 	for {
 		r.refresh()
+		r.checkSpace(ctx)
 		r.ensureWorkers(wctx, &wg)
 		r.mu.Lock()
 		fin, err := r.finishedLocked(), r.err
@@ -710,7 +785,7 @@ func (e *Engine) runJob(ctx context.Context, j job.Job) {
 	case outError:
 		e.failJob(bg, j.ID, "download stopped: "+r.err.Error())
 	default:
-		e.finish(bg, r)
+		e.finish(bg, ctx, r)
 	}
 	r.publish(r.progress())
 }
@@ -726,7 +801,7 @@ func (e *Engine) interrupted(ctx, bg context.Context, id string) {
 
 // finish decides a completed download phase: fail with counts when articles
 // are missing everywhere (M2 adds PAR2 repair here), otherwise publish.
-func (e *Engine) finish(ctx context.Context, r *jobRun) {
+func (e *Engine) finish(ctx, runCtx context.Context, r *jobRun) {
 	var missing, failed int
 	r.mu.Lock()
 	for _, s := range r.segs {
@@ -759,7 +834,10 @@ func (e *Engine) finish(ctx context.Context, r *jobRun) {
 		e.failJob(ctx, r.j.ID, why)
 		return
 	}
-	if err := e.publish(ctx, r.j); err != nil {
+	if err := e.publish(ctx, runCtx, r.j); err != nil {
+		if errors.Is(err, errPublishInterrupted) {
+			return // stays waiting_for_space; the next start requeues it
+		}
 		e.log.Error("engine: publish failed", "job", r.j.ID, "err", err)
 		e.failJob(ctx, r.j.ID, "publishing output failed: "+err.Error())
 	}
