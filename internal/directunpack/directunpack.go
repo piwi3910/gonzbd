@@ -1,0 +1,458 @@
+// Package directunpack extracts the volumes of a multi-volume RAR set while
+// the rest of the job is still downloading (GONZBD-ADR-4).
+//
+// The Manager watches files complete (FileComplete). When the first volume of
+// a RAR set is done it starts an extract worker (a supervised subprocess,
+// GONZBD-ADR-3) in direct mode into a staging directory inside the job
+// directory. The worker asks for each later volume over the worker protocol's
+// need/provide extension; the Manager answers as soon as the download engine
+// reports the volume complete, blocking the request until then.
+//
+// Direct unpack is an optimisation, never a correctness path. Any problem (a
+// CRC/corrupt error, a volume that never arrives, a missing or wrong
+// password, a volume reported damaged, cancellation) stops it, removes its
+// partial output and leaves DirectUnpacked false, so the normal extract stage
+// runs after download and repair exactly as if direct unpack were disabled.
+package directunpack
+
+import (
+	"context"
+	"encoding/json"
+	"errors"
+	"io"
+	"log/slog"
+	"os"
+	"path/filepath"
+	"regexp"
+	"strings"
+	"sync"
+
+	"github.com/piwi3910/gonzbd/internal/worker"
+)
+
+// StagingName is the directory, inside the job directory, that direct unpack
+// extracts into.
+const StagingName = "_unpacked"
+
+// DefaultMaxConcurrent bounds jobs unpacking at once; further jobs simply
+// fall back to normal extraction.
+const DefaultMaxConcurrent = 2
+
+// Options configures a Manager.
+type Options struct {
+	// Supervisor runs the extract workers. Its Exe must handle `extract`.
+	Supervisor *worker.Supervisor
+	// IncompleteDir is the directory holding job directories while they
+	// download. Staging is created next to the first volume, inside the
+	// job directory; the field is kept for the lead's wiring and logging.
+	IncompleteDir string
+	Logger        *slog.Logger
+	// Enabled turns the whole feature on; a disabled Manager does nothing.
+	Enabled bool
+	// MaxConcurrent bounds simultaneous direct unpacks (DefaultMaxConcurrent
+	// when <= 0).
+	MaxConcurrent int
+}
+
+// Manager coordinates direct unpack for all jobs. It is safe for concurrent
+// use.
+type Manager struct {
+	o    Options
+	log  *slog.Logger
+	slot chan struct{}
+
+	mu   sync.Mutex
+	jobs map[string]*job
+}
+
+// New returns a Manager.
+func New(o Options) *Manager {
+	l := o.Logger
+	if l == nil {
+		l = slog.New(slog.NewTextHandler(io.Discard, nil))
+	}
+	n := o.MaxConcurrent
+	if n <= 0 {
+		n = DefaultMaxConcurrent
+	}
+	return &Manager{o: o, log: l, slot: make(chan struct{}, n), jobs: map[string]*job{}}
+}
+
+type job struct {
+	id       string
+	password string
+	sets     []*set
+	inList   map[string]bool // lower-case base names of the NZB files
+	// otherArchives is true when the job holds archives that are not part of
+	// a RAR set this package handles, so it can never be "fully" unpacked.
+	otherArchives bool
+
+	ctx    context.Context
+	cancel context.CancelFunc
+
+	mu        sync.Mutex
+	completed map[string]string // lower-case base name -> path
+	done      bool              // the download finished
+	changed   chan struct{}     // closed and replaced on every state change
+}
+
+type set struct {
+	first   string // lower-case base name of the first volume
+	staging string
+	state   setState
+	files   []string
+	ended   chan struct{} // closed when the worker task ended
+}
+
+type setState int
+
+const (
+	setIdle setState = iota
+	setRunning
+	setDone
+	setFailed
+)
+
+var (
+	partRE    = regexp.MustCompile(`(?i)^(.*)\.part0*1\.rar$`)
+	rarRE     = regexp.MustCompile(`(?i)^(.*)\.rar$`)
+	archiveRE = regexp.MustCompile(`(?i)\.(rar|r\d\d|zip|z\d\d|7z|\d{3})$`)
+)
+
+// firstVolumes finds the first volume of every multi-volume RAR set in files
+// and reports whether other archive files remain.
+func firstVolumes(files []string) (firsts []string, other bool) {
+	have := map[string]bool{}
+	for _, f := range files {
+		have[strings.ToLower(f)] = true
+	}
+	claimed := map[string]bool{}
+	for _, f := range files {
+		lf := strings.ToLower(f)
+		if m := partRE.FindStringSubmatch(f); m != nil {
+			firsts = append(firsts, f)
+			claimed[lf] = true
+			next := regexp.MustCompile(`(?i)^` + regexp.QuoteMeta(m[1]) + `\.part\d+\.rar$`)
+			for _, g := range files {
+				if next.MatchString(g) {
+					claimed[strings.ToLower(g)] = true
+				}
+			}
+			continue
+		}
+		if m := rarRE.FindStringSubmatch(f); m != nil && have[strings.ToLower(m[1])+".r00"] {
+			firsts = append(firsts, f)
+			claimed[lf] = true
+			vol := regexp.MustCompile(`(?i)^` + regexp.QuoteMeta(m[1]) + `\.r\d\d$`)
+			for _, g := range files {
+				if vol.MatchString(g) {
+					claimed[strings.ToLower(g)] = true
+				}
+			}
+		}
+	}
+	for _, f := range files {
+		if archiveRE.MatchString(f) && !claimed[strings.ToLower(f)] {
+			other = true
+		}
+	}
+	return firsts, other
+}
+
+// StartJob registers a job and the names of all files its NZB will download.
+// password is the job's known password, empty when none is known (encrypted
+// archives then fall back to the normal stage). Calling it again for a known
+// job replaces nothing and is a no-op.
+func (m *Manager) StartJob(jobID string, files []string, password string) {
+	if !m.o.Enabled {
+		return
+	}
+	firsts, other := firstVolumes(files)
+	if len(firsts) == 0 {
+		return
+	}
+	m.mu.Lock()
+	defer m.mu.Unlock()
+	if _, ok := m.jobs[jobID]; ok {
+		return
+	}
+	ctx, cancel := context.WithCancel(context.Background())
+	j := &job{
+		id: jobID, password: password, otherArchives: other,
+		ctx: ctx, cancel: cancel,
+		inList: map[string]bool{}, completed: map[string]string{}, changed: make(chan struct{}),
+	}
+	for _, f := range files {
+		j.inList[strings.ToLower(filepath.Base(f))] = true
+	}
+	for _, f := range firsts {
+		j.sets = append(j.sets, &set{first: strings.ToLower(filepath.Base(f))})
+	}
+	m.jobs[jobID] = j
+}
+
+func (j *job) signal() { // j.mu held
+	close(j.changed)
+	j.changed = make(chan struct{})
+}
+
+// FileComplete reports that every segment of name was written to path. It
+// never blocks on extraction.
+func (m *Manager) FileComplete(jobID, name, path string) {
+	m.mu.Lock()
+	j := m.jobs[jobID]
+	m.mu.Unlock()
+	if j == nil {
+		return
+	}
+	j.mu.Lock()
+	j.completed[strings.ToLower(filepath.Base(name))] = path
+	j.completed[strings.ToLower(filepath.Base(path))] = path
+	var start []*set
+	for _, s := range j.sets {
+		if s.state == setIdle && s.first == strings.ToLower(filepath.Base(name)) && j.ctx.Err() == nil {
+			s.state = setRunning
+			s.ended = make(chan struct{})
+			s.staging = filepath.Join(filepath.Dir(path), StagingName)
+			if len(j.sets) > 1 {
+				s.staging = filepath.Join(s.staging, strings.TrimSuffix(s.first, filepath.Ext(s.first)))
+			}
+			start = append(start, s)
+		}
+	}
+	j.signal()
+	j.mu.Unlock()
+
+	for _, s := range start {
+		select {
+		case m.slot <- struct{}{}:
+			go m.run(j, s, path)
+		default:
+			m.fail(j, s, errors.New("too many direct unpacks running"))
+		}
+	}
+}
+
+// run executes one set's extract worker and records the outcome.
+func (m *Manager) run(j *job, s *set, first string) {
+	defer func() { <-m.slot }()
+	defer close(s.ended)
+	_ = os.RemoveAll(s.staging) // stale output of an earlier attempt
+	res, err := m.o.Supervisor.Run(j.ctx, worker.Task{
+		Kind: "extract",
+		Payload: extractTask{
+			Archive: first, Dest: s.staging, Password: j.password, Direct: true,
+		},
+		OnNeed: func(ctx context.Context, name string) (string, error) { return j.need(ctx, name) },
+	})
+	switch {
+	case err != nil:
+		m.fail(j, s, err)
+	case !res.OK:
+		var out extractOutcome
+		_ = json.Unmarshal(res.Outcome, &out)
+		m.fail(j, s, errors.New(res.Err+" ("+out.Reason+")"))
+	default:
+		var out extractOutcome
+		if err := json.Unmarshal(res.Outcome, &out); err != nil {
+			m.fail(j, s, err)
+			return
+		}
+		j.mu.Lock()
+		s.state = setDone
+		s.files = out.Files
+		j.signal()
+		j.mu.Unlock()
+		m.log.Info("direct unpack finished", "job", j.id, "files", len(out.Files))
+	}
+}
+
+// fail ends direct unpack of one set: its partial output goes away and the
+// normal extract stage takes over later.
+func (m *Manager) fail(j *job, s *set, why error) {
+	m.log.Info("direct unpack stopped; normal extraction will run", "job", j.id, "reason", why)
+	if s.staging != "" {
+		_ = os.RemoveAll(s.staging)
+	}
+	j.mu.Lock()
+	s.state = setFailed
+	s.files = nil
+	j.signal()
+	j.mu.Unlock()
+}
+
+// need answers a worker's request for a volume, blocking until the volume is
+// complete, the download is over without it, or ctx ends.
+func (j *job) need(ctx context.Context, name string) (string, error) {
+	key := strings.ToLower(filepath.Base(name))
+	for {
+		j.mu.Lock()
+		if p, ok := j.completed[key]; ok {
+			j.mu.Unlock()
+			return p, nil
+		}
+		switch {
+		case !j.inList[key]:
+			j.mu.Unlock()
+			return "", errors.New("volume " + key + " is not part of the job")
+		case j.done:
+			j.mu.Unlock()
+			return "", errors.New("volume " + key + " was not downloaded")
+		}
+		ch := j.changed
+		j.mu.Unlock()
+		select {
+		case <-ch:
+		case <-ctx.Done():
+			return "", ctx.Err()
+		}
+	}
+}
+
+// JobDone reports that the download of the job ended. Requests for volumes
+// that are still missing fail from now on.
+func (m *Manager) JobDone(jobID string) {
+	m.mu.Lock()
+	j := m.jobs[jobID]
+	m.mu.Unlock()
+	if j == nil {
+		return
+	}
+	j.mu.Lock()
+	j.done = true
+	j.signal()
+	j.mu.Unlock()
+}
+
+// VolumeDamaged reports that a volume of the job turned out damaged (for
+// example a failed article or PAR2 verification). Direct unpack of the job
+// stops, its partial output is removed and the normal stage will extract
+// after repair.
+func (m *Manager) VolumeDamaged(jobID, name string) {
+	m.log.Info("direct unpack: volume reported damaged", "job", jobID, "volume", name)
+	m.stop(jobID, false)
+}
+
+// Cancel stops direct unpack of the job, removes its partial output and
+// forgets the job.
+func (m *Manager) Cancel(jobID string) { m.stop(jobID, true) }
+
+func (m *Manager) stop(jobID string, forget bool) {
+	m.mu.Lock()
+	j := m.jobs[jobID]
+	if forget {
+		delete(m.jobs, jobID)
+	}
+	m.mu.Unlock()
+	if j == nil {
+		return
+	}
+	j.cancel()
+	j.mu.Lock()
+	var running []*set
+	for _, s := range j.sets {
+		if s.state == setRunning {
+			running = append(running, s)
+		}
+	}
+	j.mu.Unlock()
+	for _, s := range running {
+		<-s.ended
+	}
+	j.mu.Lock()
+	for _, s := range j.sets {
+		if s.staging != "" {
+			_ = os.RemoveAll(s.staging)
+		}
+		if s.state != setIdle && s.state != setFailed {
+			s.state = setFailed
+			s.files = nil
+		}
+	}
+	j.signal()
+	j.mu.Unlock()
+	if forget {
+		return
+	}
+	// Keep the job registered so DirectUnpacked answers false, but never
+	// start another set.
+	j.mu.Lock()
+	for _, s := range j.sets {
+		if s.state == setIdle {
+			s.state = setFailed
+		}
+	}
+	j.mu.Unlock()
+}
+
+// Release forgets a finished job without touching its output.
+func (m *Manager) Release(jobID string) {
+	m.mu.Lock()
+	j := m.jobs[jobID]
+	delete(m.jobs, jobID)
+	m.mu.Unlock()
+	if j != nil {
+		j.cancel()
+	}
+}
+
+// DirectUnpacked reports whether the whole job was extracted by direct
+// unpack, and if so the extracted files as absolute paths. It is called by the
+// extract stage after the download finished (after JobDone): while a worker is
+// still finishing it waits for it. It reports false when the download is not
+// marked done and a worker is still running, or when any set failed, or when
+// the job holds archives direct unpack does not handle; the stage then
+// extracts normally.
+func (m *Manager) DirectUnpacked(jobID string) (files []string, ok bool) {
+	m.mu.Lock()
+	j := m.jobs[jobID]
+	m.mu.Unlock()
+	if j == nil {
+		return nil, false
+	}
+	j.mu.Lock()
+	if j.otherArchives {
+		j.mu.Unlock()
+		return nil, false
+	}
+	var waits []chan struct{}
+	for _, s := range j.sets {
+		if s.state == setRunning {
+			if !j.done {
+				j.mu.Unlock()
+				return nil, false
+			}
+			waits = append(waits, s.ended)
+		}
+	}
+	j.mu.Unlock()
+	for _, w := range waits {
+		<-w
+	}
+	j.mu.Lock()
+	defer j.mu.Unlock()
+	for _, s := range j.sets {
+		if s.state != setDone {
+			return nil, false
+		}
+		for _, f := range s.files {
+			files = append(files, filepath.Join(s.staging, filepath.FromSlash(f)))
+		}
+	}
+	return files, len(j.sets) > 0
+}
+
+// extractTask and extractOutcome mirror stages.ExtractTask and
+// stages.ExtractOutcome; the main process does not import the worker-side
+// package.
+type extractTask struct {
+	Archive  string `json:"archive"`
+	Dest     string `json:"dest"`
+	Password string `json:"password"`
+	Direct   bool   `json:"direct,omitempty"`
+}
+
+type extractOutcome struct {
+	Files  []string `json:"files"`
+	Reason string   `json:"reason,omitempty"`
+}

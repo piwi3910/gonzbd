@@ -72,6 +72,11 @@ type Task struct {
 	// OnProgress receives progress events of a worker, possibly from another
 	// goroutine. Keep it fast.
 	OnProgress func(Progress)
+	// OnNeed, when set, keeps the worker's stdin open and answers its volume
+	// requests (see the package documentation). It runs on its own goroutine,
+	// may block until the file exists, and must return when ctx is done; ctx
+	// ends when the task ends or is cancelled. Requests are serialized.
+	OnNeed func(ctx context.Context, name string) (path string, err error)
 	// OnWaiting is called with true when the task starts waiting for free
 	// space (with the bytes needed and available) and with false when it is
 	// admitted.
@@ -261,7 +266,7 @@ func (s *Supervisor) command(t Task) (*exec.Cmd, []byte, error) {
 	var cmd *exec.Cmd
 	var stdin []byte
 	if len(t.Command) > 0 {
-		cmd = exec.Command(t.Command[0], t.Command[1:]...) //nolint:gosec // caller-provided tool, run only by stages
+		cmd = exec.Command(t.Command[0], t.Command[1:]...) //nolint:gosec // nosemgrep -- caller-provided tool, run only by stages
 	} else {
 		if s.o.Exe == "" {
 			return nil, nil, errors.New("worker: no executable to re-exec")
@@ -279,7 +284,7 @@ func (s *Supervisor) command(t Task) (*exec.Cmd, []byte, error) {
 			return nil, nil, err
 		}
 		stdin = line
-		cmd = exec.Command(s.o.Exe, t.Kind) //nolint:gosec // our own binary
+		cmd = exec.Command(s.o.Exe, t.Kind) //nolint:gosec // nosemgrep -- our own binary
 	}
 	env := append(os.Environ(), s.o.Env...)
 	for k, v := range s.o.ThreadsEnv {
@@ -300,15 +305,26 @@ func (s *Supervisor) exec(ctx context.Context, t Task) (Result, error) {
 	prepare(cmd)
 	lg := newCapLog(s.o.LogCap)
 	external := len(t.Command) > 0
+	needs := make(chan string, 16)
 	var pr *protoReader
 	if external {
 		cmd.Stdout = lg
 	} else {
 		pr = &protoReader{log: lg, onProgress: t.OnProgress}
+		if t.OnNeed != nil {
+			pr.onNeed = func(name string) { needs <- name }
+		}
 		cmd.Stdout = pr
 	}
 	cmd.Stderr = lg
-	if stdin != nil {
+	var inPipe io.WriteCloser
+	switch {
+	case stdin != nil && t.OnNeed != nil:
+		// Closed by Wait once the process has exited.
+		if inPipe, err = cmd.StdinPipe(); err != nil {
+			return Result{}, fmt.Errorf("worker: stdin pipe: %w", err)
+		}
+	case stdin != nil:
 		cmd.Stdin = bytes.NewReader(stdin)
 	}
 	// Bound how long Wait lingers on output pipes held open by a descendant
@@ -336,6 +352,19 @@ func (s *Supervisor) exec(ctx context.Context, t Task) (Result, error) {
 		}
 	}
 
+	needCtx, needCancel := context.WithCancel(ctx)
+	var needWG sync.WaitGroup
+	if inPipe != nil {
+		if _, err := inPipe.Write(stdin); err != nil {
+			s.log.Warn("worker: writing task failed", "kind", t.Kind, "err", err)
+		}
+		needWG.Add(1)
+		go func() {
+			defer needWG.Done()
+			serveNeeds(needCtx, needs, inPipe, t.OnNeed)
+		}()
+	}
+
 	done := make(chan struct{})
 	killerDone := make(chan struct{})
 	go func() {
@@ -354,6 +383,8 @@ func (s *Supervisor) exec(ctx context.Context, t Task) (Result, error) {
 		}
 	}()
 	werr := cmd.Wait()
+	needCancel()
+	needWG.Wait()
 	close(done)
 	<-killerDone
 	// Whatever the reason the leader ended, nothing of its group may outlive
@@ -425,6 +456,7 @@ type protoReader struct {
 	log        *capLog
 	onProgress func(Progress)
 
+	onNeed   func(name string)
 	buf      []byte
 	result   *Message
 	protoErr error
@@ -482,6 +514,12 @@ func (p *protoReader) handle(line []byte) {
 		}
 	case TypeLog:
 		p.log.line(m.Line)
+	case TypeNeed:
+		if p.onNeed != nil {
+			p.onNeed(m.Name)
+		} else {
+			p.log.line("ignored volume request for " + m.Name)
+		}
 	case TypeResult:
 		if p.result != nil && p.protoErr == nil {
 			p.protoErr = errors.New("worker sent more than one result")
@@ -490,5 +528,33 @@ func (p *protoReader) handle(line []byte) {
 		p.result = &m
 	default:
 		p.log.line(string(line))
+	}
+}
+
+// serveNeeds answers the worker's volume requests one at a time until ctx
+// ends. Answers are written to the worker's stdin.
+func serveNeeds(ctx context.Context, needs <-chan string, in io.Writer, fn func(context.Context, string) (string, error)) {
+	for {
+		select {
+		case <-ctx.Done():
+			return
+		case name := <-needs:
+			m := Message{Type: TypeProvide}
+			if path, err := fn(ctx, name); err != nil {
+				m.Error = err.Error()
+			} else {
+				m.Path = path
+			}
+			if ctx.Err() != nil {
+				return
+			}
+			b, err := Encode(m)
+			if err != nil {
+				return
+			}
+			if _, err := in.Write(b); err != nil {
+				return
+			}
+		}
 	}
 }

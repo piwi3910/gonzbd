@@ -30,6 +30,8 @@ type testTask struct {
 	WantNice int `json:"want_nice,omitempty"`
 	// spew mode
 	Lines int `json:"lines,omitempty"`
+	// need mode
+	Names []string `json:"names,omitempty"`
 	// spawn mode
 	IgnoreTerm bool `json:"ignore_term,omitempty"`
 }
@@ -97,6 +99,20 @@ func testHandler(ctx context.Context, raw json.RawMessage, emit worker.Emitter) 
 		}
 		emit.Log("TAIL-MARK")
 		return map[string]any{"lines": t.Lines}, nil
+	case "need":
+		nd, ok := emit.(worker.Needer)
+		if !ok {
+			return nil, fmt.Errorf("emitter cannot request files")
+		}
+		var got []string
+		for _, n := range t.Names {
+			p, err := nd.Need(ctx, n)
+			if err != nil {
+				return map[string]any{"got": got}, fmt.Errorf("need %s: %w", n, err)
+			}
+			got = append(got, p)
+		}
+		return map[string]any{"got": got}, nil
 	case "sleep":
 		emit.Progress(0, 0, "ready")
 		<-ctx.Done()
