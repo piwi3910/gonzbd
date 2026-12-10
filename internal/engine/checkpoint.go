@@ -40,6 +40,7 @@ type fileState struct {
 	// Guarded by jobRun.mu.
 	bitmap    []byte
 	ckptDirty bool
+	nDone     int // segments written; OnFileComplete fires when it reaches len(segs)
 }
 
 func newFileState(idx int, name string, f nzb.File) *fileState {
@@ -178,7 +179,13 @@ func (r *jobRun) loadCheckpoints(ctx context.Context) error {
 			if bitSet(fs.bitmap, i) {
 				r.setPhase(s, phDone)
 				r.bytesDone += s.seg.Bytes
+				fs.nDone++
 			}
+		}
+		if fs.nDone == len(fs.segs) && r.e.o.OnFileComplete != nil {
+			// Completed before the restart: report it now so direct unpack
+			// sees it like any other finished file.
+			r.e.o.OnFileComplete(r.j.ID, fs.name, filepath.Join(r.dir, fs.name))
 		}
 	}
 	if err := rows.Err(); err != nil {
