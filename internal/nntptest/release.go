@@ -27,6 +27,9 @@ type ReleaseSpec struct {
 type FileSpec struct {
 	Name string
 	Size int
+	// Data, when non-nil, is posted as the file's content instead of Size
+	// seeded random bytes (for PAR2 sets, archives and other real files).
+	Data []byte
 }
 
 // ReleaseFile is a generated file with its original bytes.
@@ -60,8 +63,11 @@ func GenerateRelease(seed int64, s ReleaseSpec) Release {
 	nzb.WriteString(`<!DOCTYPE nzb PUBLIC "-//newzBin//DTD NZB 1.1//EN" "http://www.newzbin.com/DTD/nzb/nzb-1.1.dtd">` + "\n")
 	nzb.WriteString(`<nzb xmlns="http://www.newzbin.com/DTD/2003/nzb">` + "\n")
 	for _, f := range s.Files {
-		data := make([]byte, f.Size)
-		_, _ = rng.Read(data)
+		data := f.Data
+		if data == nil {
+			data = make([]byte, f.Size)
+			_, _ = rng.Read(data)
+		}
 		rel.Files = append(rel.Files, ReleaseFile{Name: f.Name, Data: data})
 
 		parts := max(1, (len(data)+size-1)/size)

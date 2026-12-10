@@ -93,3 +93,13 @@ func TestReleaseArticlesAreWireSafe(t *testing.T) {
 		}
 	}
 }
+
+// TestGenerateReleaseUsesGivenData fails if FileSpec.Data is ignored (real
+// PAR2 or archive bytes would be replaced by random data).
+func TestGenerateReleaseUsesGivenData(t *testing.T) {
+	data := []byte("PAR2\x00PKT given content, not random")
+	rel := GenerateRelease(1, ReleaseSpec{Name: "d", Files: []FileSpec{{Name: "x.par2", Data: data}, {Name: "r.bin", Size: 10}}})
+	if string(rel.Files[0].Data) != string(data) || len(rel.Files[1].Data) != 10 {
+		t.Fatalf("files %q / %d bytes", rel.Files[0].Data, len(rel.Files[1].Data))
+	}
+}
