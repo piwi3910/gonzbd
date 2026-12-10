@@ -44,6 +44,12 @@ type Release struct {
 	Files    []ReleaseFile
 	Articles map[string][]byte // message-id -> yEnc body, dot-stuffed, CRLF
 	NZB      []byte
+	// IDs lists the message-ids of each posted file in part order (part n is
+	// IDs[name][n-1]), keyed by the name the file is posted under.
+	IDs map[string][]string
+	// Posted maps a file's real name to the (obfuscated) name it is posted
+	// under; nil unless the release was obfuscated. Files keep real names.
+	Posted map[string]string
 }
 
 // GenerateRelease builds a release deterministically from seed: the same seed
@@ -57,7 +63,7 @@ func GenerateRelease(seed int64, s ReleaseSpec) Release {
 	if size <= 0 {
 		size = DefaultArticleSize
 	}
-	rel := Release{Articles: map[string][]byte{}}
+	rel := Release{Articles: map[string][]byte{}, IDs: map[string][]string{}}
 	var nzb bytes.Buffer
 	nzb.WriteString(xml.Header)
 	nzb.WriteString(`<!DOCTYPE nzb PUBLIC "-//newzBin//DTD NZB 1.1//EN" "http://www.newzbin.com/DTD/nzb/nzb-1.1.dtd">` + "\n")
@@ -87,6 +93,7 @@ func GenerateRelease(seed int64, s ReleaseSpec) Release {
 				Begin: int64(lo) + 1, End: int64(hi),
 			}, data[lo:hi])
 			rel.Articles[id] = body
+			rel.IDs[f.Name] = append(rel.IDs[f.Name], id)
 			segs = append(segs, seg{id, len(body)})
 		}
 
