@@ -47,9 +47,84 @@ func Registered(kind string) bool {
 	return ok
 }
 
+// Needer is implemented by the Emitter a handler receives from Serve. Need
+// asks the parent for a file that may not exist yet and blocks until the
+// parent answers, ctx ends or the parent closes stdin. It only works when the
+// parent runs the task with Task.OnNeed.
+type Needer interface {
+	Need(ctx context.Context, name string) (string, error)
+}
+
 type emitter struct {
 	mu  sync.Mutex
 	out io.Writer
+
+	in       *bufio.Reader // stdin after the task line
+	needMu   sync.Mutex    // one request at a time
+	startIn  sync.Once
+	provides chan Message  // answers read from stdin
+	inEnded  chan struct{} // closed when stdin ended
+}
+
+// Need implements Needer.
+func (e *emitter) Need(ctx context.Context, name string) (string, error) {
+	e.needMu.Lock()
+	defer e.needMu.Unlock()
+	e.startIn.Do(func() {
+		e.provides = make(chan Message, 1)
+		e.inEnded = make(chan struct{})
+		go func() {
+			defer close(e.inEnded)
+			for {
+				line, err := readLine(e.in)
+				if len(line) > 0 {
+					if m, derr := Decode(line); derr == nil && m.Type == TypeProvide {
+						e.provides <- m
+					}
+				}
+				if err != nil {
+					return
+				}
+			}
+		}()
+	})
+	answer := func(m Message) (string, error) {
+		if m.Error != "" {
+			return "", errors.New(m.Error)
+		}
+		return m.Path, nil
+	}
+	e.send(Message{Type: TypeNeed, Name: name})
+	select {
+	case m := <-e.provides:
+		return answer(m)
+	case <-e.inEnded:
+		select { // an answer may have been read just before EOF
+		case m := <-e.provides:
+			return answer(m)
+		default:
+		}
+		return "", errors.New("worker: parent closed stdin while a volume was requested")
+	case <-ctx.Done():
+		return "", ctx.Err()
+	}
+}
+
+// readLine reads one line of at most maxLine bytes; a final unterminated line
+// is returned together with io.EOF.
+func readLine(r *bufio.Reader) ([]byte, error) {
+	var out []byte
+	for {
+		chunk, err := r.ReadSlice('\n')
+		out = append(out, chunk...)
+		if len(out) > maxLine {
+			return nil, errors.New("worker: protocol line too long")
+		}
+		if errors.Is(err, bufio.ErrBufferFull) {
+			continue
+		}
+		return out, err
+	}
 }
 
 func (e *emitter) send(m Message) {
@@ -73,13 +148,14 @@ func (e *emitter) Log(line string) { e.send(Message{Type: TypeLog, Line: line}) 
 // exactly one result line to stdout. It returns the process exit code
 // (ExitOK, ExitFailed or ExitProtocol). ctx should be cancelled on SIGTERM.
 func Serve(ctx context.Context, kind string, stdin io.Reader, stdout io.Writer) int {
-	em := &emitter{out: stdout}
+	br := bufio.NewReader(stdin)
+	em := &emitter{out: stdout, in: br}
 	fail := func(code int, format string, args ...any) int {
 		em.send(Message{Type: TypeResult, OK: boolp(false), Error: fmt.Sprintf(format, args...)})
 		return code
 	}
 
-	line, err := bufio.NewReader(io.LimitReader(stdin, maxLine)).ReadBytes('\n')
+	line, err := readLine(br)
 	if err != nil && (!errors.Is(err, io.EOF) || len(line) == 0) {
 		return fail(ExitProtocol, "worker %s: reading task: %v", kind, err)
 	}

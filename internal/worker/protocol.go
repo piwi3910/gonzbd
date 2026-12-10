@@ -27,6 +27,21 @@
 //	{"v":1,"type":"log","line":"found 3 damaged files"}
 //	{"v":1,"type":"result","ok":true,"outcome":{...},"error":""}
 //
+// # Volume requests (additive to version 1)
+//
+// A task started with Task.OnNeed keeps the child's stdin open after the task
+// line. The child may then ask for a file that does not exist yet (direct
+// unpack: the next RAR volume), one request at a time:
+//
+//	child to parent: {"v":1,"type":"need","name":"/jobs/x/x.part02.rar"}
+//	parent to child: {"v":1,"type":"provide","path":"/jobs/x/x.part02.rar"}
+//	             or: {"v":1,"type":"provide","error":"volume will not arrive"}
+//
+// The parent answers from Task.OnNeed, which may block until the file is
+// complete. When the child's stdin reaches EOF or the child ends, a pending
+// request fails. Workers started without OnNeed see EOF after the task line,
+// exactly as before, so version 1 peers without this extension keep working.
+//
 // stderr is not part of the protocol; it is captured raw into the task log.
 // A stdout line that is not JSON is also kept in the log. A line with another
 // "v" is a protocol error: the child answers a task with a foreign version by
@@ -49,6 +64,8 @@ const (
 	TypeProgress = "progress"
 	TypeLog      = "log"
 	TypeResult   = "result"
+	TypeNeed     = "need"
+	TypeProvide  = "provide"
 )
 
 // Exit codes of a worker process.
@@ -77,6 +94,11 @@ type Message struct {
 
 	// log
 	Line string `json:"line,omitempty"`
+
+	// need (child to parent) names the wanted file; provide (parent to
+	// child) answers with Path or, on failure, Error.
+	Name string `json:"name,omitempty"`
+	Path string `json:"path,omitempty"`
 
 	// result
 	OK      *bool           `json:"ok,omitempty"`

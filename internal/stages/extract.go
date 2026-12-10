@@ -18,6 +18,10 @@ type ExtractTask struct {
 	Archive  string `json:"archive"`  // first volume of the archive
 	Dest     string `json:"dest"`     // empty staging directory owned by the job
 	Password string `json:"password"` // never logged
+	// Direct marks a direct-unpack task (GONZBD-ADR-4): volumes that have not
+	// been downloaded yet are requested from the parent over the worker
+	// protocol instead of being looked up on disk.
+	Direct bool `json:"direct,omitempty"`
 }
 
 // ExtractOutcome is what an extract worker reports back.
@@ -40,9 +44,18 @@ func extractHandler(ctx context.Context, raw json.RawMessage, emit worker.Emitte
 	if t.Archive == "" || t.Dest == "" {
 		return nil, errors.New("extract: task needs archive and dest")
 	}
+	var next func(string) (string, error)
+	if t.Direct {
+		nd, ok := emit.(worker.Needer)
+		if !ok {
+			return nil, errors.New("extract: direct unpack needs a worker that can request volumes")
+		}
+		next = func(name string) (string, error) { return nd.Need(ctx, name) }
+	}
 	res, err := archive.Extract(ctx, t.Archive, archive.Options{
-		Dest:     t.Dest,
-		Password: t.Password,
+		Dest:       t.Dest,
+		Password:   t.Password,
+		NextVolume: next,
 		OnEntry: func(ev archive.EntryEvent) {
 			if ev.Kind != archive.EventExtracted {
 				emit.Log(fmt.Sprintf("%v: %s: %s", ev.Kind, ev.Name, ev.Reason))
