@@ -1,0 +1,709 @@
+package engine
+
+import (
+	"bytes"
+	"context"
+	"errors"
+	"fmt"
+	"os"
+	"path/filepath"
+	"slices"
+	"sync"
+	"sync/atomic"
+	"time"
+
+	"github.com/piwi3910/gonzbd/internal/dl"
+	"github.com/piwi3910/gonzbd/internal/job"
+	"github.com/piwi3910/gonzbd/internal/nntp"
+	"github.com/piwi3910/gonzbd/internal/nzb"
+	"github.com/piwi3910/gonzbd/internal/yenc"
+)
+
+type segPhase uint8
+
+const (
+	phNew      segPhase = iota // not routed: no server was eligible yet
+	phQueued                   // waiting in the queue of a server rank
+	phInflight                 // owned by one worker (fetching, or fetched and waiting to be written)
+	phDone                     // written to its file
+	phDead                     // every eligible server was tried without success
+)
+
+type triedKind uint8
+
+const (
+	triedMissing triedKind = iota + 1 // the server answered 430/423
+	triedFailed                       // errors after retries, or a corrupt article
+)
+
+const writers = 2
+
+type segState struct {
+	file  *fileState
+	idx   int
+	seg   nzb.Segment
+	phase segPhase
+	tried map[string]triedKind // servers that cannot supply it; guarded by jobRun.mu
+}
+
+type queue struct {
+	items []*segState
+	head  int
+}
+
+func (q *queue) push(s *segState) { q.items = append(q.items, s) }
+
+// pop removes and returns the first segment accept allows, or nil.
+func (q *queue) pop(accept func(*segState) bool) *segState {
+	for i := q.head; i < len(q.items); i++ {
+		s := q.items[i]
+		if !accept(s) {
+			continue
+		}
+		q.items[i] = q.items[q.head]
+		q.items[q.head] = nil
+		q.head++
+		if q.head > 1024 && q.head*2 > len(q.items) {
+			q.items = append(q.items[:0], q.items[q.head:]...)
+			q.head = 0
+		}
+		return s
+	}
+	return nil
+}
+
+type writeItem struct {
+	seg  *segState
+	bp   *[]byte
+	data []byte
+	off  int64
+	held int64
+}
+
+type jobRun struct {
+	e     *Engine
+	j     job.Job
+	dir   string
+	files []*fileState
+	segs  []*segState
+	total int
+
+	mu        sync.Mutex
+	snap      []dl.Server
+	queues    map[int64]*queue
+	wake      chan struct{}
+	active    map[string]bool
+	nDone     int
+	nDead     int
+	nInflight int
+	bytesDone int64
+	bytesAll  int64
+	unflushed int
+	err       error
+
+	decoded         atomic.Int64
+	missing, failed atomic.Int64
+
+	writeQ   chan writeItem
+	kick     chan struct{}
+	ckptKick chan struct{}
+}
+
+func (r *jobRun) setPhase(s *segState, p segPhase) {
+	switch s.phase {
+	case phDone:
+		r.nDone--
+	case phDead:
+		r.nDead--
+	case phInflight:
+		r.nInflight--
+	}
+	s.phase = p
+	switch p {
+	case phDone:
+		r.nDone++
+	case phDead:
+		r.nDead++
+	case phInflight:
+		r.nInflight++
+	}
+}
+
+func (r *jobRun) wakeLocked() {
+	close(r.wake)
+	r.wake = make(chan struct{})
+}
+
+func (r *jobRun) poke() {
+	select {
+	case r.kick <- struct{}{}:
+	default:
+	}
+}
+
+func (r *jobRun) fail(err error) {
+	r.mu.Lock()
+	if r.err == nil {
+		r.err = err
+	}
+	r.mu.Unlock()
+	r.poke()
+}
+
+// routeLocked puts a segment in the queue of the best server rank that has
+// not yet failed it, or declares it dead when every eligible server has.
+func (r *jobRun) routeLocked(s *segState) {
+	for _, srv := range r.snap {
+		if _, tried := s.tried[srv.ID]; tried {
+			continue
+		}
+		r.setPhase(s, phQueued)
+		rk := rankOf(srv)
+		q := r.queues[rk]
+		if q == nil {
+			q = &queue{}
+			r.queues[rk] = q
+		}
+		q.push(s)
+		return
+	}
+	if len(r.snap) == 0 {
+		r.setPhase(s, phNew)
+		return
+	}
+	r.setPhase(s, phDead)
+}
+
+func (r *jobRun) rebuildLocked() {
+	r.queues = map[int64]*queue{}
+	for _, s := range r.segs {
+		if s.phase == phDone || s.phase == phInflight {
+			continue
+		}
+		// A changed server set is a reason to try again: forget errors that
+		// were not a definitive "missing".
+		for id, k := range s.tried {
+			if k == triedFailed {
+				delete(s.tried, id)
+			}
+		}
+		r.routeLocked(s)
+	}
+	r.wakeLocked()
+}
+
+// refresh re-reads the eligible servers. Workers call it before every
+// assignment, so a disabled or over-quota server stops getting work at once.
+func (r *jobRun) refresh() {
+	srvs := r.e.eligible()
+	r.mu.Lock()
+	defer r.mu.Unlock()
+	same := len(srvs) == len(r.snap)
+	for i := 0; same && i < len(srvs); i++ {
+		same = srvs[i].ID == r.snap[i].ID && rankOf(srvs[i]) == rankOf(r.snap[i])
+	}
+	r.snap = srvs
+	if !same {
+		r.rebuildLocked()
+		r.poke()
+	}
+}
+
+func (r *jobRun) finishedLocked() bool {
+	if r.nDone == r.total {
+		return true
+	}
+	return r.nInflight == 0 && r.nDone+r.nDead == r.total && len(r.snap) > 0
+}
+
+// claim hands the worker of server id its next segment. ok is false when the
+// server is gone or the worker's slot index exceeds its Slots: the worker
+// must exit.
+func (r *jobRun) claim(id string, slot int) (srv dl.Server, s *segState, wake <-chan struct{}, ok bool) {
+	r.refresh()
+	r.mu.Lock()
+	defer r.mu.Unlock()
+	i := slices.IndexFunc(r.snap, func(x dl.Server) bool { return x.ID == id })
+	if i < 0 || slot >= max(r.snap[i].Slots, 1) {
+		return srv, nil, nil, false
+	}
+	srv = r.snap[i]
+	if q := r.queues[rankOf(srv)]; q != nil {
+		s = q.pop(func(s *segState) bool { _, t := s.tried[id]; return !t })
+	}
+	if s != nil {
+		r.setPhase(s, phInflight)
+	}
+	return srv, s, r.wake, true
+}
+
+// settle ends a worker's claim on s without a result from server id: it
+// records kind (if non-zero) and routes the segment onward.
+func (r *jobRun) settle(s *segState, id string, kind triedKind) {
+	r.mu.Lock()
+	if kind != 0 {
+		if s.tried == nil {
+			s.tried = map[string]triedKind{}
+		}
+		s.tried[id] = kind
+	}
+	r.routeLocked(s)
+	r.wakeLocked()
+	fin := r.finishedLocked()
+	r.mu.Unlock()
+	if fin {
+		r.poke()
+	}
+}
+
+func (r *jobRun) markDone(it writeItem) {
+	s := it.seg
+	r.mu.Lock()
+	r.setPhase(s, phDone)
+	setBit(s.file.bitmap, s.idx)
+	s.file.ckptDirty = true
+	r.bytesDone += s.seg.Bytes
+	r.unflushed++
+	kick := r.unflushed >= r.e.o.CheckpointBatch
+	fin := r.finishedLocked()
+	r.mu.Unlock()
+	r.decoded.Add(int64(len(it.data)))
+	if kick {
+		select {
+		case r.ckptKick <- struct{}{}:
+		default:
+		}
+	}
+	if fin {
+		r.poke()
+	}
+}
+
+func (r *jobRun) writerLoop() {
+	e := r.e
+	for it := range r.writeQ {
+		_, err := it.seg.file.w.WriteAt(it.data, it.off)
+		e.addBuffered(-int64(len(it.data)))
+		*it.bp = it.data[:0]
+		if cap(*it.bp) <= 8<<20 {
+			e.bufs.Put(it.bp)
+		}
+		e.mem.release(it.held)
+		if err != nil {
+			r.fail(fmt.Errorf("write %s: %w", it.seg.file.name, err))
+			continue
+		}
+		r.markDone(it)
+	}
+}
+
+func (r *jobRun) ensureWorkers(ctx context.Context, wg *sync.WaitGroup) {
+	r.mu.Lock()
+	defer r.mu.Unlock()
+	for _, srv := range r.snap {
+		for slot := range max(srv.Slots, 1) {
+			key := fmt.Sprintf("%s#%d", srv.ID, slot)
+			if r.active[key] {
+				continue
+			}
+			r.active[key] = true
+			wg.Go(func() {
+				defer func() {
+					r.mu.Lock()
+					delete(r.active, key)
+					r.mu.Unlock()
+				}()
+				r.worker(ctx, srv.ID, slot)
+			})
+		}
+	}
+}
+
+func (r *jobRun) worker(ctx context.Context, id string, slot int) {
+	var raw []byte
+	for {
+		if r.e.waitResumed(ctx) != nil {
+			return
+		}
+		srv, s, wake, ok := r.claim(id, slot)
+		if !ok {
+			return
+		}
+		if s == nil {
+			t := time.NewTimer(100 * time.Millisecond)
+			select {
+			case <-wake:
+			case <-t.C:
+			case <-ctx.Done():
+			}
+			t.Stop()
+			if ctx.Err() != nil {
+				return
+			}
+			continue
+		}
+		raw = r.process(ctx, srv, s, raw)
+		if ctx.Err() != nil {
+			return
+		}
+	}
+}
+
+func (r *jobRun) record(serverID string, n int64, o dl.Outcome) {
+	if u := r.e.o.Usage; u != nil {
+		u.Record(serverID, n, o)
+	}
+}
+
+func (e *Engine) backoff(attempt int) time.Duration {
+	d := e.o.Backoff << min(attempt-1, 6)
+	return min(d, 10*time.Second)
+}
+
+// process fetches, decodes and queues the write of one segment. raw is the
+// worker's reusable network buffer. The segment's memory is held from before
+// the fetch until its write completes.
+func (r *jobRun) process(ctx context.Context, srv dl.Server, s *segState, raw []byte) []byte {
+	e := r.e
+	est := max(s.seg.Bytes, 1)
+	held, err := e.mem.acquire(ctx, est)
+	if err != nil {
+		r.settle(s, "", 0)
+		return raw
+	}
+	handedOff := false
+	defer func() {
+		if !handedOff {
+			e.mem.release(held)
+		}
+	}()
+	if err := e.lim.take(ctx, est); err != nil {
+		r.settle(s, "", 0)
+		return raw
+	}
+
+	slot := e.slotSem(srv)
+	for attempt := 1; ; attempt++ {
+		if _, err := slot.acquire(ctx, 1); err != nil {
+			r.settle(s, "", 0)
+			return raw
+		}
+		raw, err = srv.Fetcher.Body(ctx, s.seg.MessageID, raw[:0])
+		slot.release(1)
+		if err == nil {
+			break
+		}
+		if ctx.Err() != nil {
+			r.settle(s, "", 0)
+			return raw
+		}
+		if errors.Is(err, nntp.ErrArticleNotFound) {
+			r.record(srv.ID, 0, dl.Missing)
+			r.missing.Add(1)
+			r.settle(s, srv.ID, triedMissing)
+			return raw
+		}
+		r.record(srv.ID, 0, dl.Failed)
+		r.failed.Add(1)
+		if !nntp.IsTransient(err) || attempt >= e.o.MaxAttempts {
+			r.settle(s, srv.ID, triedFailed)
+			return raw
+		}
+		t := time.NewTimer(e.backoff(attempt))
+		select {
+		case <-t.C:
+		case <-ctx.Done():
+			t.Stop()
+			r.settle(s, "", 0)
+			return raw
+		}
+	}
+
+	bp := e.bufs.Get().(*[]byte)
+	info, out, derr := yenc.DecodeArticle(raw, (*bp)[:0])
+	if derr == nil {
+		derr = r.place(s, info, len(out))
+	}
+	if derr != nil {
+		e.log.Debug("engine: bad article", "job", r.j.ID, "server", srv.ID, "id", s.seg.MessageID, "err", derr)
+		e.bufs.Put(bp)
+		r.record(srv.ID, 0, dl.Failed)
+		r.failed.Add(1)
+		r.settle(s, srv.ID, triedFailed)
+		return raw
+	}
+	r.record(srv.ID, int64(len(out)), dl.OK)
+	e.lim.credit(est - int64(len(out)))
+	e.addBuffered(int64(len(out)))
+	it := writeItem{seg: s, bp: bp, data: out, off: info.Begin - 1, held: held}
+	select {
+	case r.writeQ <- it:
+		handedOff = true
+	case <-ctx.Done():
+		e.addBuffered(-int64(len(out)))
+		*bp = out[:0]
+		e.bufs.Put(bp)
+		r.settle(s, "", 0)
+	}
+	return raw
+}
+
+// place validates where a decoded part goes and makes sure its file exists.
+func (r *jobRun) place(s *segState, info yenc.PartInfo, n int) error {
+	if info.Begin < 1 || info.Begin-1+int64(n) > info.FileSize {
+		return fmt.Errorf("part range %d-%d outside file size %d", info.Begin, info.End, info.FileSize)
+	}
+	return s.file.open(r.dir, info.FileSize, r.e.wrapWriter)
+}
+
+// outcome of running a job's download phase.
+type outcome int
+
+const (
+	outDone outcome = iota
+	outInterrupted
+	outError
+)
+
+// run downloads until every segment is done or dead, ctx ends or a write fails.
+func (r *jobRun) run(ctx context.Context) outcome {
+	wctx, stopWorkers := context.WithCancel(ctx)
+	defer stopWorkers()
+
+	var wg, wr, aux sync.WaitGroup
+	for range writers {
+		wr.Go(r.writerLoop)
+	}
+	actx, stopAux := context.WithCancel(context.WithoutCancel(ctx))
+	aux.Go(func() { r.checkpointLoop(actx) })
+	aux.Go(func() { r.progressLoop(actx) })
+
+	out := outDone
+	t := time.NewTicker(100 * time.Millisecond)
+	defer t.Stop()
+	for {
+		r.refresh()
+		r.ensureWorkers(wctx, &wg)
+		r.mu.Lock()
+		fin, err := r.finishedLocked(), r.err
+		r.mu.Unlock()
+		if err != nil {
+			out = outError
+			break
+		}
+		if fin {
+			break
+		}
+		select {
+		case <-ctx.Done():
+			out = outInterrupted
+		case <-t.C:
+		case <-r.kick:
+		}
+		if out == outInterrupted {
+			break
+		}
+	}
+	stopWorkers()
+	wg.Wait()
+	close(r.writeQ)
+	wr.Wait() // every fetched segment is written (or failed) before the final checkpoint
+	stopAux()
+	aux.Wait()
+	return out
+}
+
+func (r *jobRun) progress() Progress {
+	r.mu.Lock()
+	p := Progress{
+		JobID: r.j.ID, BytesDone: r.bytesDone, BytesTotal: r.bytesAll,
+		ArticlesTotal: r.total, ArticlesOK: r.nDone, Waiting: len(r.snap) == 0,
+	}
+	r.mu.Unlock()
+	p.ArticlesMissing = int(r.missing.Load())
+	p.ArticlesFailed = int(r.failed.Load())
+	p.DecodedBytes = r.decoded.Load()
+	p.Paused = r.e.isPaused()
+	return p
+}
+
+func (r *jobRun) publish(p Progress) {
+	if ev := r.e.o.Events; ev != nil {
+		ev.Publish("job", r.j.ID, p)
+	}
+}
+
+func (r *jobRun) progressLoop(ctx context.Context) {
+	t := time.NewTicker(r.e.o.ProgressInterval)
+	defer t.Stop()
+	lastT, lastB := time.Now(), r.decoded.Load()
+	var speed float64
+	for {
+		select {
+		case <-ctx.Done():
+			return
+		case now := <-t.C:
+			b := r.decoded.Load()
+			inst := float64(b-lastB) / max(now.Sub(lastT).Seconds(), 1e-3)
+			if speed == 0 {
+				speed = inst
+			} else {
+				speed = 0.7*speed + 0.3*inst
+			}
+			lastT, lastB = now, b
+			p := r.progress()
+			p.Speed = int64(speed)
+			if speed >= 1 {
+				p.ETA = time.Duration(float64(max(p.BytesTotal-p.BytesDone, 0)) / speed * float64(time.Second))
+			}
+			r.publish(p)
+		}
+	}
+}
+
+// prepare reads the job's NZB and builds its files and segments.
+func (e *Engine) prepare(ctx context.Context, j job.Job) (*jobRun, error) {
+	data, err := e.o.Jobs.NZB(ctx, j.ID)
+	if err != nil {
+		return nil, err
+	}
+	if len(data) == 0 {
+		return nil, errors.New("job has no NZB")
+	}
+	docs, err := nzb.Open(j.Name+".nzb", bytes.NewReader(data))
+	if err != nil {
+		return nil, fmt.Errorf("parse NZB: %w", err)
+	}
+	r := &jobRun{
+		e: e, j: j, dir: filepath.Join(e.o.IncompleteDir, j.ID),
+		queues: map[int64]*queue{}, wake: make(chan struct{}), active: map[string]bool{},
+		writeQ: make(chan writeItem, 32),
+		kick:   make(chan struct{}, 1), ckptKick: make(chan struct{}, 1),
+	}
+	seen := map[string]int{}
+	for _, d := range docs {
+		for _, f := range d.Files {
+			if len(f.Segments) == 0 {
+				continue
+			}
+			name := f.Filename
+			if name == "" {
+				name = "unnamed"
+			}
+			if n := seen[name]; n > 0 {
+				seen[name]++
+				name = fmt.Sprintf("%d.%s", n+1, name)
+			} else {
+				seen[name] = 1
+			}
+			fs := newFileState(len(r.files), name, f)
+			for i, sg := range f.Segments {
+				s := &segState{file: fs, idx: i, seg: sg}
+				fs.segs = append(fs.segs, s)
+				r.segs = append(r.segs, s)
+				r.bytesAll += sg.Bytes
+			}
+			r.files = append(r.files, fs)
+		}
+	}
+	r.total = len(r.segs)
+	if r.total == 0 {
+		return nil, errors.New("NZB contains no files")
+	}
+	if err := os.MkdirAll(r.dir, 0o755); err != nil { //nolint:gosec // downloads are meant to be readable
+		return nil, fmt.Errorf("create %s: %w", r.dir, err)
+	}
+	if err := r.loadCheckpoints(ctx); err != nil {
+		return nil, err
+	}
+	return r, nil
+}
+
+func (e *Engine) failJob(ctx context.Context, id, why string) {
+	if err := e.o.Jobs.Transition(ctx, id, job.Failed, why); err != nil {
+		e.log.Error("engine: cannot fail job", "job", id, "err", err)
+	}
+}
+
+// runJob drives one job from downloading to a terminal state (or back to the
+// queue on shutdown). Cancel handles the cancelled transition itself.
+func (e *Engine) runJob(ctx context.Context, j job.Job) {
+	bg := context.WithoutCancel(ctx)
+	r, err := e.prepare(ctx, j)
+	if err != nil {
+		if ctx.Err() == nil {
+			e.log.Error("engine: cannot prepare job", "job", j.ID, "err", err)
+			e.failJob(bg, j.ID, "cannot start download: "+err.Error())
+			return
+		}
+		e.interrupted(ctx, bg, j.ID)
+		return
+	}
+	res := r.run(ctx)
+	graceful := res != outInterrupted || !e.crash
+	if graceful && !errors.Is(context.Cause(ctx), errCancelled) {
+		if err := r.flush(bg); err != nil {
+			e.log.Warn("engine: final checkpoint failed", "job", j.ID, "err", err)
+		}
+	}
+	for _, fs := range r.files {
+		if err := fs.closeFile(r.dir); err != nil {
+			e.log.Warn("engine: closing file", "job", j.ID, "file", fs.name, "err", err)
+		}
+	}
+	switch res {
+	case outInterrupted:
+		e.interrupted(ctx, bg, j.ID)
+	case outError:
+		e.failJob(bg, j.ID, "download stopped: "+r.err.Error())
+	default:
+		e.finish(bg, r)
+	}
+	r.publish(r.progress())
+}
+
+func (e *Engine) interrupted(ctx, bg context.Context, id string) {
+	if errors.Is(context.Cause(ctx), errCancelled) || e.crash {
+		return
+	}
+	if err := e.o.Jobs.Transition(bg, id, job.Queued, ""); err != nil {
+		e.log.Warn("engine: cannot requeue job on shutdown", "job", id, "err", err)
+	}
+}
+
+// finish decides a completed download phase: fail with counts when articles
+// are missing everywhere (M2 adds PAR2 repair here), otherwise publish.
+func (e *Engine) finish(ctx context.Context, r *jobRun) {
+	var missing, failed int
+	r.mu.Lock()
+	for _, s := range r.segs {
+		if s.phase != phDead {
+			continue
+		}
+		all := true
+		for _, k := range s.tried {
+			all = all && k == triedMissing
+		}
+		if all {
+			missing++
+		} else {
+			failed++
+		}
+	}
+	r.mu.Unlock()
+	if missing+failed > 0 {
+		why := fmt.Sprintf("%d of %d articles missing on all servers", missing, r.total)
+		if failed > 0 {
+			why = fmt.Sprintf("%d of %d articles missing on all servers; %d could not be fetched (errors after retries)", missing, r.total, failed)
+			if missing == 0 {
+				why = fmt.Sprintf("%d of %d articles could not be fetched (errors after retries)", failed, r.total)
+			}
+		}
+		e.failJob(ctx, r.j.ID, why)
+		return
+	}
+	if err := e.publish(ctx, r.j); err != nil {
+		e.log.Error("engine: publish failed", "job", r.j.ID, "err", err)
+		e.failJob(ctx, r.j.ID, "publishing output failed: "+err.Error())
+	}
+}

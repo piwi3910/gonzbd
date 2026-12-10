@@ -1,0 +1,307 @@
+package engine
+
+import (
+	"context"
+	"database/sql"
+	"errors"
+	"fmt"
+	"io"
+	"os"
+	"path/filepath"
+	"sync"
+	"sync/atomic"
+	"time"
+
+	"github.com/piwi3910/gonzbd/internal/nzb"
+)
+
+// fileState is one output file of a running job.
+type fileState struct {
+	idx  int
+	name string
+	segs []*segState
+
+	// size is the preallocated size from the yEnc headers, 0 until the first
+	// part (or a validated checkpoint) tells it.
+	size atomic.Int64
+	// resumed means a validated checkpoint vouches for the existing file
+	// contents, so opening must not truncate it.
+	resumed bool
+
+	mu sync.Mutex
+	f  *os.File
+	w  io.WriterAt
+
+	// Guarded by jobRun.mu.
+	bitmap    []byte
+	ckptDirty bool
+}
+
+func newFileState(idx int, name string, f nzb.File) *fileState {
+	return &fileState{
+		idx: idx, name: name,
+		bitmap: make([]byte, (len(f.Segments)+7)/8),
+	}
+}
+
+// open creates (or reopens) the file at its final size. The first call fixes
+// the size; later calls with a different size report corruption.
+func (fs *fileState) open(dir string, size int64, wrap func(io.WriterAt) io.WriterAt) error {
+	fs.mu.Lock()
+	defer fs.mu.Unlock()
+	if size <= 0 {
+		return fmt.Errorf("file %s: invalid size %d", fs.name, size)
+	}
+	if known := fs.size.Load(); known != 0 && known != size {
+		return fmt.Errorf("file %s: article declares size %d, expected %d", fs.name, size, known)
+	}
+	if fs.f != nil {
+		return nil
+	}
+	flags := os.O_RDWR | os.O_CREATE
+	if !fs.resumed {
+		flags |= os.O_TRUNC // stale bytes must not fill the gaps of missing segments
+	}
+	f, err := os.OpenFile(filepath.Join(dir, fs.name), flags, 0o644) //nolint:gosec // name is a sanitised base name; downloads are meant to be readable
+	if err != nil {
+		return err
+	}
+	if st, err := f.Stat(); err != nil || st.Size() != size {
+		if err == nil {
+			err = f.Truncate(size)
+		}
+		if err != nil {
+			_ = f.Close()
+			return err
+		}
+	}
+	fs.f = f
+	fs.w = f
+	if wrap != nil {
+		fs.w = wrap(f)
+	}
+	fs.size.Store(size)
+	return nil
+}
+
+func (fs *fileState) sync() error {
+	fs.mu.Lock()
+	f := fs.f
+	fs.mu.Unlock()
+	if f == nil {
+		return nil
+	}
+	return f.Sync()
+}
+
+// closeFile closes the file, creating an empty one if no part ever arrived
+// (so the file is present in the output, empty, and the job fails visibly).
+func (fs *fileState) closeFile(dir string) error {
+	fs.mu.Lock()
+	defer fs.mu.Unlock()
+	if fs.f == nil {
+		f, err := os.OpenFile(filepath.Join(dir, fs.name), os.O_RDWR|os.O_CREATE, 0o644) //nolint:gosec // see open
+		if err != nil {
+			return err
+		}
+		fs.f = f
+	}
+	err := fs.f.Close()
+	fs.f, fs.w = nil, nil
+	return err
+}
+
+func bitSet(b []byte, i int) bool { return b[i>>3]&(1<<(i&7)) != 0 }
+func setBit(b []byte, i int)      { b[i>>3] |= 1 << (i & 7) }
+
+func popcount(b []byte) int {
+	n := 0
+	for _, x := range b {
+		for ; x != 0; x &= x - 1 {
+			n++
+		}
+	}
+	return n
+}
+
+type ckptRow struct {
+	idx      int
+	name     string
+	size     int64
+	total    int
+	bitmap   []byte
+	validate *fileState
+}
+
+// loadCheckpoints marks segments done from checkpoints that still describe
+// the files on disk.
+//
+// Validation rule, per file: the checkpoint row must match the NZB (same
+// file name at that index, same segment count, bitmap of the right length),
+// the file must exist in the job's directory and its size must equal the
+// size recorded at checkpoint time. Anything else (missing, truncated,
+// extended, renamed) discards the row and the file is downloaded again from
+// scratch. Modification time is deliberately not compared: the engine keeps
+// writing after a checkpoint, so a valid file is normally newer than its row.
+// Durability instead comes from ordering: the engine fsyncs a file before it
+// commits a bitmap that covers its writes, so a checkpointed segment is on
+// disk. Content is not re-hashed; a file altered in place without changing
+// its size is out of scope.
+func (r *jobRun) loadCheckpoints(ctx context.Context) error {
+	rows, err := r.e.o.Store.Read().QueryContext(ctx,
+		`SELECT idx, name, size, total_segments, bitmap FROM download_files WHERE job_id = ?`, r.j.ID)
+	if err != nil {
+		return fmt.Errorf("load checkpoints: %w", err)
+	}
+	defer func() { _ = rows.Close() }()
+	var stale []int
+	for rows.Next() {
+		var c ckptRow
+		if err := rows.Scan(&c.idx, &c.name, &c.size, &c.total, &c.bitmap); err != nil {
+			return fmt.Errorf("load checkpoints: %w", err)
+		}
+		if reason := r.validate(c); reason != "" {
+			r.e.log.Warn("engine: discarding checkpoint", "job", r.j.ID, "file", c.name, "reason", reason)
+			stale = append(stale, c.idx)
+			continue
+		}
+		fs := r.files[c.idx]
+		fs.size.Store(c.size)
+		fs.resumed = true
+		copy(fs.bitmap, c.bitmap)
+		for i, s := range fs.segs {
+			if bitSet(fs.bitmap, i) {
+				r.setPhase(s, phDone)
+				r.bytesDone += s.seg.Bytes
+			}
+		}
+	}
+	if err := rows.Err(); err != nil {
+		return fmt.Errorf("load checkpoints: %w", err)
+	}
+	_ = rows.Close()
+	for _, idx := range stale {
+		if err := r.e.deleteCheckpointRow(ctx, r.j.ID, idx); err != nil {
+			return err
+		}
+	}
+	return nil
+}
+
+func (r *jobRun) validate(c ckptRow) string {
+	if c.idx < 0 || c.idx >= len(r.files) {
+		return "file index not in NZB"
+	}
+	fs := r.files[c.idx]
+	switch {
+	case fs.name != c.name:
+		return "file name differs from NZB"
+	case c.total != len(fs.segs):
+		return "segment count differs from NZB"
+	case len(c.bitmap) != len(fs.bitmap):
+		return "bitmap length mismatch"
+	case c.size <= 0:
+		return "no recorded size"
+	}
+	st, err := os.Stat(filepath.Join(r.dir, fs.name))
+	switch {
+	case errors.Is(err, os.ErrNotExist):
+		return "file missing"
+	case err != nil:
+		return "stat: " + err.Error()
+	case !st.Mode().IsRegular():
+		return "not a regular file"
+	case st.Size() != c.size:
+		return fmt.Sprintf("size %d differs from checkpointed %d", st.Size(), c.size)
+	}
+	return ""
+}
+
+// flush writes the bitmaps of files that changed since the last flush. The
+// bitmaps are copied first and the files fsynced afterwards, so every
+// segment a committed bitmap names is already durable.
+func (r *jobRun) flush(ctx context.Context) error {
+	r.mu.Lock()
+	var rows []ckptRow
+	for _, fs := range r.files {
+		if !fs.ckptDirty {
+			continue
+		}
+		fs.ckptDirty = false
+		rows = append(rows, ckptRow{
+			idx: fs.idx, name: fs.name, size: fs.size.Load(), total: len(fs.segs),
+			bitmap: append([]byte(nil), fs.bitmap...), validate: fs,
+		})
+	}
+	r.unflushed = 0
+	r.mu.Unlock()
+	if len(rows) == 0 {
+		return nil
+	}
+	err := r.writeCheckpoints(ctx, rows)
+	if err != nil {
+		r.mu.Lock()
+		for _, c := range rows {
+			c.validate.ckptDirty = true
+		}
+		r.mu.Unlock()
+		return err
+	}
+	r.e.ckptWrites.Add(1)
+	return nil
+}
+
+func (r *jobRun) writeCheckpoints(ctx context.Context, rows []ckptRow) error {
+	for _, c := range rows {
+		if err := c.validate.sync(); err != nil {
+			return fmt.Errorf("sync %s: %w", c.name, err)
+		}
+	}
+	now := time.Now().UTC().Format(time.RFC3339Nano)
+	return r.e.o.Store.Tx(ctx, func(tx *sql.Tx) error {
+		for _, c := range rows {
+			if _, err := tx.ExecContext(ctx,
+				`INSERT INTO download_files(job_id, idx, name, size, total_segments, bitmap, updated_at)
+				 VALUES (?, ?, ?, ?, ?, ?, ?)
+				 ON CONFLICT(job_id, idx) DO UPDATE SET
+				   name = excluded.name, size = excluded.size, total_segments = excluded.total_segments,
+				   bitmap = excluded.bitmap, updated_at = excluded.updated_at`,
+				r.j.ID, c.idx, c.name, c.size, c.total, c.bitmap, now); err != nil {
+				return err
+			}
+		}
+		return nil
+	})
+}
+
+// checkpointLoop flushes every CheckpointInterval and as soon as
+// CheckpointBatch segments completed since the last flush.
+func (r *jobRun) checkpointLoop(ctx context.Context) {
+	t := time.NewTicker(r.e.o.CheckpointInterval)
+	defer t.Stop()
+	for {
+		select {
+		case <-ctx.Done():
+			return
+		case <-t.C:
+		case <-r.ckptKick:
+		}
+		if err := r.flush(ctx); err != nil && ctx.Err() == nil {
+			r.e.log.Warn("engine: checkpoint failed", "job", r.j.ID, "err", err)
+		}
+	}
+}
+
+func (e *Engine) deleteCheckpoints(ctx context.Context, jobID string) error {
+	return e.o.Store.Tx(ctx, func(tx *sql.Tx) error {
+		_, err := tx.ExecContext(ctx, `DELETE FROM download_files WHERE job_id = ?`, jobID)
+		return err
+	})
+}
+
+func (e *Engine) deleteCheckpointRow(ctx context.Context, jobID string, idx int) error {
+	return e.o.Store.Tx(ctx, func(tx *sql.Tx) error {
+		_, err := tx.ExecContext(ctx, `DELETE FROM download_files WHERE job_id = ? AND idx = ?`, jobID, idx)
+		return err
+	})
+}
