@@ -1,0 +1,3 @@
+# procoder bench baseline 2026-12-10 c3d0ea9 darwin/arm64
+BenchmarkDecodeArticle/rapidyenc-18         	    7654	    153076 ns/op	4853.25 MB/s	    1344 B/op	      26 allocs/op
+BenchmarkDecodeArticle/go-oracle-18         	    1208	    980987 ns/op	 757.31 MB/s	 4128862 B/op	      58 allocs/op
