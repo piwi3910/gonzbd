@@ -1,0 +1,3 @@
+# Vendored upstream sources: never reformat (see VENDORED.md).
+DisableFormat: true
+SortIncludes: Never
