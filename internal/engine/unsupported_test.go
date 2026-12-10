@@ -2,6 +2,7 @@ package engine
 
 import (
 	"bytes"
+	"html"
 	"os"
 	"regexp"
 	"strings"
@@ -10,6 +11,7 @@ import (
 	"github.com/piwi3910/gonzbd/internal/dl"
 	"github.com/piwi3910/gonzbd/internal/job"
 	"github.com/piwi3910/gonzbd/internal/nntptest"
+	"github.com/piwi3910/gonzbd/internal/nzb"
 )
 
 // withArticles returns rel with articles replaced by mod's result for the
@@ -73,6 +75,18 @@ func TestUnsupportedInputsFailClearly(t *testing.T) {
 		}
 	}
 
+	t.Run("nzb_skips_a_middle_segment", func(t *testing.T) {
+		// Fails if: gaps in an NZB's segment numbering are published as a zero-filled hole.
+		rel := smallRelease(36)
+		rel.NZB = dropSegment(t, rel.NZB, false)
+		failsOn(t, rel, rel.Articles, "lacks 1 segment")
+	})
+	t.Run("nzb_omits_the_last_segment", func(t *testing.T) {
+		// Fails if: a file shorter than its =ybegin size is published.
+		rel := smallRelease(37)
+		rel.NZB = dropSegment(t, rel.NZB, true)
+		failsOn(t, rel, rel.Articles, "not fully covered")
+	})
 	t.Run("crc_mismatch_on_only_server", func(t *testing.T) {
 		// Fails if: the engine writes an article whose CRC check failed, or counts it as fetched.
 		rel := smallRelease(31)
@@ -143,4 +157,31 @@ func TestUnsupportedInputsFailClearly(t *testing.T) {
 			t.Fatalf("fallback asked for the corrupt article %d times, want 1", n)
 		}
 	})
+}
+
+// dropSegment removes one <segment> of the first multi-segment file from an
+// NZB: its last one when last is set, else one from the middle.
+func dropSegment(t *testing.T, raw []byte, last bool) []byte {
+	t.Helper()
+	nz, err := nzb.Parse(bytes.NewReader(raw))
+	if err != nil {
+		t.Fatal(err)
+	}
+	for _, f := range nz.Files {
+		if len(f.Segments) < 3 {
+			continue
+		}
+		seg := f.Segments[1]
+		if last {
+			seg = f.Segments[len(f.Segments)-1]
+		}
+		re := regexp.MustCompile(`<segment[^>]*>` + regexp.QuoteMeta(html.EscapeString(seg.MessageID)) + `</segment>\s*`)
+		out := re.ReplaceAll(raw, nil)
+		if bytes.Equal(out, raw) {
+			t.Fatalf("segment %s not found in NZB", seg.MessageID)
+		}
+		return out
+	}
+	t.Fatal("no file with three or more segments")
+	return nil
 }

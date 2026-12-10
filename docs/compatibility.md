@@ -98,7 +98,7 @@ Detected from content first; the file name extension is used only when the conte
 - Strict `encoding/xml`: malformed or unbalanced XML is an error. The root element must be `<nzb>` (name compared case-insensitively; the namespace is ignored, so the 2003 newzbin namespace and no namespace both work).
 - UTF-8 only. A declared other charset (`ISO-8859-1`) is not transcoded: non-UTF-8 bytes are rejected by the parser (`latin1_declared_charset`). UTF-16 is not recognised as XML (`utf16_document`).
 - DOCTYPE is tolerated and ignored (the NZB 1.1 DTD reference is never fetched). Internal or external entity definitions are not honoured: `&name;` for anything but the five predefined entities is a parse error, so "billion laughs" and XXE cannot expand (`dtd_entity_expansion`, `dtd_external_entity`).
-- The character data of any single element is capped at 1 MiB (`oversized_element_text`). There is no cap on the total number of files or segments, or on decompressed size of a gzip/bzip2 payload; the parser streams, so memory follows the largest element, not the document, and the upload size cap is the API's.
+- The character data of any single element is capped at 1 MiB (`oversized_element_text`). A gzip or bzip2 payload may expand to at most 256 MiB, else `nzb.ErrTooLarge` (`gzip_decompression_bomb`). There is no cap on the total number of files or segments; the parser streams, so memory follows the largest element, not the document, and the upload size cap is the API's.
 
 ### 2.3 What is read
 
@@ -113,9 +113,9 @@ Detected from content first; the file name extension is used only when the conte
 - A `<file>` with no usable segment is dropped; the NZB is rejected only when no file is left. A segment with an empty message id is skipped the same way.
 - Unknown elements and attributes are ignored.
 
-### 2.5 Known gap: missing segments in the NZB
+### 2.5 Missing segments in the NZB
 
-Segment numbers are not checked for gaps. If an NZB omits segment 3 of a file, every listed article downloads fine, the file is written with zeros in the hole and the job completes and is published (observed against the engine). Only articles that are listed but missing on every server fail a job. Until PAR2 verification exists (phase 2) such a file is silently damaged. This is a bug against the safety rule, recorded here for follow-up; it needs an engine-level fix (track covered ranges per file against `=ybegin size`) and is outside this task's code scope.
+Segment numbers are checked for gaps per file. If an NZB skips a number (for example segment 3 of 5), the job fails with "the NZB lacks N segment(s) (gaps in segment numbering); the output would have holes" and nothing is published (`engine.TestUnsupportedInputsFailClearly/nzb_skips_a_middle_segment`). A trailing segment cannot be detected from numbering; instead, when no part of a file was resumed from a checkpoint, the decoded bytes must add up to the `=ybegin size` the articles declare, or the job fails with "file(s) are not fully covered by the NZB's articles" (`engine.TestUnsupportedInputsFailClearly/nzb_omits_the_last_segment`). A file resumed from a checkpoint is checked by numbering only until PAR2 verification (phase 2) covers it.
 
 ### 2.6 Rejected NZB input
 

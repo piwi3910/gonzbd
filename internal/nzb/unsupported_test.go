@@ -142,6 +142,24 @@ func TestUnsupportedInputsFailClearly(t *testing.T) {
 
 	// The positive controls keep the table honest: the same containers with
 	// valid content are accepted.
+	t.Run("gzip_decompression_bomb", func(t *testing.T) {
+		// Fails if: a compressed NZB may expand without bound before parsing fails.
+		defer func(old int64) { maxDecompressedBytes = old }(maxDecompressedBytes)
+		maxDecompressedBytes = 1 << 20 // the real cap is 256 MiB; same code path
+		var b bytes.Buffer
+		w, _ := gzip.NewWriterLevel(&b, gzip.BestSpeed)
+		_, _ = w.Write([]byte("<nzb>"))
+		pad := bytes.Repeat([]byte("<!---->"), 1<<16)
+		for range 4 {
+			_, _ = w.Write(pad)
+		}
+		_, _ = w.Write([]byte("</nzb>"))
+		_ = w.Close()
+		got, err := Open("bomb.nzb.gz", &b)
+		if !errors.Is(err, ErrTooLarge) || got != nil {
+			t.Fatalf("Open = %v, %v; want ErrTooLarge and no NZB", got, err)
+		}
+	})
 	t.Run("controls_are_accepted", func(t *testing.T) {
 		for name, data := range map[string][]byte{
 			"x.nzb":    []byte(uGoodNZB),

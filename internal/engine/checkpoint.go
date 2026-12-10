@@ -27,6 +27,11 @@ type fileState struct {
 	// resumed means a validated checkpoint vouches for the existing file
 	// contents, so opening must not truncate it.
 	resumed bool
+	// covered counts decoded bytes handed to the writer in this run; with
+	// no resumed segments it must equal size, or the NZB lacks articles.
+	covered atomic.Int64
+	// absent is how many segment numbers the NZB skips for this file.
+	absent int
 
 	mu sync.Mutex
 	f  *os.File
