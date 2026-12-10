@@ -76,9 +76,9 @@ func Open(name string, r io.Reader) ([]*NZB, error) {
 			return nil, unsupported("corrupt gzip: %v", err)
 		}
 		defer func() { _ = zr.Close() }()
-		return parseOne(zr)
+		return parseOne(capped(zr))
 	case fmtBzip2:
-		return parseOne(bzip2.NewReader(br))
+		return parseOne(capped(bzip2.NewReader(br)))
 	case fmtZip:
 		return openZip(br)
 	case fmtRar:
@@ -136,4 +136,32 @@ func openZip(r io.Reader) ([]*NZB, error) {
 		return nil, unsupported("zip contains no .nzb files")
 	}
 	return out, nil
+}
+
+// maxDecompressedBytes bounds what a compressed NZB may expand to, so a
+// decompression bomb fails clearly instead of exhausting memory.
+// It is a variable so tests can lower it.
+var maxDecompressedBytes int64 = 256 << 20
+
+// ErrTooLarge reports a compressed NZB that expands past the size cap
+// (256 MiB).
+var ErrTooLarge = fmt.Errorf("%w: compressed NZB expands beyond the size cap", ErrUnsupported)
+
+type cappedReader struct {
+	r    io.Reader
+	left int64
+}
+
+func capped(r io.Reader) io.Reader { return &cappedReader{r: r, left: maxDecompressedBytes} }
+
+func (c *cappedReader) Read(p []byte) (int, error) {
+	if c.left <= 0 {
+		return 0, ErrTooLarge
+	}
+	if int64(len(p)) > c.left {
+		p = p[:c.left]
+	}
+	n, err := c.r.Read(p)
+	c.left -= int64(n)
+	return n, err
 }

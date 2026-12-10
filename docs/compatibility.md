@@ -1,0 +1,228 @@
+# Input compatibility profile
+
+What gonzbd accepts from Usenet servers, NZB uploads and yEnc articles, and what it
+refuses. Everything here is derived from the code in `internal/nntp`, `internal/nzb`,
+`internal/yenc` and `internal/engine`. It is not a wish list.
+
+Rule (AGENTS.md): unsupported NZB, encoding or archive input fails clearly and never
+silently corrupts output. Every row marked "unsupported" or "rejected" below names the
+subtest that proves it. Tests are called `TestUnsupportedInputsFailClearly/<subtest>`
+in the package shown (`nzb`, `yenc`, `nntp`, `engine`). Run them all with:
+
+    go test ./internal/nzb ./internal/yenc ./internal/nntp ./internal/engine -run TestUnsupportedInputsFailClearly
+
+## 1. NNTP (`internal/nntp`)
+
+### 1.1 Commands the client sends
+
+The client is download-only and deliberately small. These are the only commands on the wire:
+
+| Command                                      | When                                                                   |
+| -------------------------------------------- | ---------------------------------------------------------------------- |
+| `AUTHINFO USER <u>` then `AUTHINFO PASS <p>` | At connect, only if a username is configured (RFC 4643 original form). |
+| `BODY <message-id>`                          | Every article fetch (plain `Conn.Body` and the pipelined pool).        |
+| `STAT <message-id>`                          | `Conn.Stat` exists; the download path does not call it.                |
+| `QUIT`                                       | On a healthy close.                                                    |
+
+Not sent, ever: `CAPABILITIES`, `MODE READER`, `STARTTLS`, `AUTHINFO SASL`, `GROUP`, `ARTICLE`,
+`HEAD`, `XOVER`/`OVER`, `LIST`, `XFEATURE COMPRESS GZIP`, `COMPRESS DEFLATE`.
+Proof: `nntp` `starttls_is_never_negotiated` asserts the exact command sequence
+`AUTHINFO USER, AUTHINFO PASS, BODY, QUIT`.
+
+Message ids must not be empty and must not contain `<`, `>`, space, tab, CR or LF; the
+client wraps them in `<>` itself. Invalid ids are refused before anything is written
+(`nntp` `message_id_injection`).
+
+### 1.2 Replies and how they are classified
+
+| Reply                                           | Meaning in gonzbd                                                                                                     | Classification                                                         |
+| ----------------------------------------------- | --------------------------------------------------------------------------------------------------------------------- | ---------------------------------------------------------------------- |
+| `200`, `201` greeting                           | Session usable (`201` read-only is fine for downloading).                                                             | ok                                                                     |
+| other greeting (`502`, `400`, ...)              | `*nntp.Error{Code}` from `Dial`. `502`/`400`/`503` are transient.                                                     | `greeting_not_200`                                                     |
+| `381` after `AUTHINFO USER`                     | Send password.                                                                                                        | ok                                                                     |
+| `281`                                           | Authenticated. Any other reply to authentication is an `*Error` with `Auth=true`.                                     | `auth_*`                                                               |
+| `480`, `481`, `482`, `502` while authenticating | `IsAuthError` is true; not transient.                                                                                 | `body_480_authentication_required`, `auth_rejected_481`                |
+| `222` to `BODY`                                 | Article body follows. Anything else (`200`, `220`, `221`, `223`, `224`) is an error, never data.                      | `body_reply_*`                                                         |
+| `430`, `423`                                    | `ErrArticleNotFound` (wrapped). The engine records "missing" for that server and tries the next one. Not transient.   | covered by `engine` `TestMissingEverywhereFailsJob`                    |
+| `400`, `503`, `502` (not auth)                  | Transient: engine retries with backoff (default 3 attempts per server), then marks the article failed on that server. | `body_400_service_discontinued`                                        |
+| any other code (`500`, `999`, ...)              | `*Error`, not transient, not an auth error.                                                                           | `body_unknown_code_is_not_transient`, `pool_unknown_reply_is_not_data` |
+| not a 3-digit code followed by space/EOL        | `ErrProtocol` (`bad status line`).                                                                                    | `greeting_is_http`, `status_four_digits`, `status_not_numeric`         |
+
+A mid-session `480` is reported, not answered: the client does not re-authenticate after the handshake.
+
+### 1.3 Multi-line bodies
+
+- Terminated by a line containing only `.`. A leading `.` on other lines is removed (dot-unstuffing).
+- Output lines always end in CRLF; bare-LF lines from the server are normalised.
+- A body that ends without the terminator (connection closed) is `io.ErrUnexpectedEOF`, transient, and returns no bytes (`body_without_terminator_eof`).
+- Limits: one line at most 64 KiB (`ErrProtocol: line longer than ...`), one body at most 64 MiB (`ErrProtocol: body larger than ...`). Tests: `status_line_too_long`, `body_line_too_long`, `body_oversized` (skipped with `-short`, it sends 64 MiB).
+
+### 1.4 TLS
+
+- Implicit TLS only (`Config.TLS`, typically port 563). Minimum TLS 1.2; certificates are verified unless the server entry sets `InsecureSkipVerify`.
+- No `STARTTLS` upgrade. A TLS-configured entry never falls back to plaintext, so credentials are not sent in clear (`tls_configured_but_server_is_plaintext`). A plaintext entry pointed at a TLS port fails the handshake read (`plaintext_configured_but_server_is_implicit_tls`).
+- A server that only offers `STARTTLS` on a plaintext port can be used only unencrypted. gonzbd will not upgrade it.
+
+### 1.5 Pipelining and fallback
+
+- `PipelineDepth` > 1 queues several `BODY` requests per connection and matches replies FIFO. Depth is a ceiling.
+- Protocol garbage (`ErrProtocol`) switches pipelining off for that server for the life of the pool (logged once at Warn). The same happens after two consecutive connection breaks that had more than one request outstanding. Tests: `pool_garbage_status_disables_pipelining`; `nntp` `TestPipelineFallbackOnBrokenServer`.
+- A request abandoned by cancellation never corrupts its neighbours (`TestPoolCancelDoesNotCorruptNeighbours`).
+- Data arriving with no request outstanding kills the connection (`errUnsolicited`, an `ErrProtocol`).
+
+### 1.6 Compression
+
+Not supported. `XFEATURE COMPRESS GZIP` and `COMPRESS DEFLATE` are never requested, so a server never starts compressing. Header/overview compression is irrelevant to `BODY` anyway.
+
+### 1.7 Timeouts
+
+`DialTimeout` bounds connect, TLS handshake, greeting and authentication. `IOTimeout` bounds each command round trip; zero means no limit beyond the context. Idle pool connections close after 2 minutes by default. Context cancellation interrupts blocked I/O; a connection interrupted mid-reply is discarded, never reused.
+
+## 2. NZB (`internal/nzb`)
+
+### 2.1 Accepted containers
+
+Detected from content first; the file name extension is used only when the content is not recognisable, and it can never make non-matching bytes valid.
+
+| Container          | Detection                                       | Notes                                                                                                                        |
+| ------------------ | ----------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------- |
+| plain XML (`.nzb`) | first non-space byte is `<` (UTF-8 BOM allowed) |                                                                                                                              |
+| gzip (`.nzb.gz`)   | `1f 8b`                                         | payload must itself sniff as XML                                                                                             |
+| bzip2 (`.nzb.bz2`) | `BZh`                                           | payload must itself sniff as XML                                                                                             |
+| zip                | `PK\x03\x04` or `PK\x05\x06`                    | every `*.nzb` member (any case, any folder) is parsed, other members are ignored; at most 256 MiB of zip is read into memory |
+
+`nzb.Open` returns every NZB found; the HTTP API accepts a zip only when it holds exactly one NZB (`archive holds N NZB files; upload them individually`) and caps an upload at 64 MiB by default.
+
+### 2.2 XML requirements
+
+- Strict `encoding/xml`: malformed or unbalanced XML is an error. The root element must be `<nzb>` (name compared case-insensitively; the namespace is ignored, so the 2003 newzbin namespace and no namespace both work).
+- UTF-8 only. A declared other charset (`ISO-8859-1`) is not transcoded: non-UTF-8 bytes are rejected by the parser (`latin1_declared_charset`). UTF-16 is not recognised as XML (`utf16_document`).
+- DOCTYPE is tolerated and ignored (the NZB 1.1 DTD reference is never fetched). Internal or external entity definitions are not honoured: `&name;` for anything but the five predefined entities is a parse error, so "billion laughs" and XXE cannot expand (`dtd_entity_expansion`, `dtd_external_entity`).
+- The character data of any single element is capped at 1 MiB (`oversized_element_text`). A gzip or bzip2 payload may expand to at most 256 MiB, else `nzb.ErrTooLarge` (`gzip_decompression_bomb`). There is no cap on the total number of files or segments; the parser streams, so memory follows the largest element, not the document, and the upload size cap is the API's.
+
+### 2.3 What is read
+
+- `<head><meta type="k">v</meta>`: stored lower-cased in `NZB.Meta` (multiple values kept). Every meta key (e.g. `password`, `category`, `name`) is kept, but nothing in the pipeline consumes `Meta` yet: password and category come from the API submission.
+- `<file poster date subject>`, `<group>`, `<segment bytes number>message-id</segment>`. Message ids are stored without angle brackets.
+- Filename is derived from the subject: first double-quoted string, else the text before `(n/m)` / `yEnc`, else the subject. It is sanitised to a base name (control characters removed, `\` treated as `/`, directories dropped, `..` removed); an empty result becomes `unnamed`. The engine disambiguates duplicates as `2.<name>`. The authoritative name for a downloaded file is therefore the NZB subject, not the yEnc `name=`.
+
+### 2.4 Leniently accepted (documented, not errors)
+
+- Segments are sorted by `number` and duplicates of the same number are dropped (first wins).
+- Non-numeric `bytes`/`number`/`date` become 0 rather than an error. `bytes` only feeds progress and memory accounting.
+- A `<file>` with no usable segment is dropped; the NZB is rejected only when no file is left. A segment with an empty message id is skipped the same way.
+- Unknown elements and attributes are ignored.
+
+### 2.5 Missing segments in the NZB
+
+Segment numbers are checked for gaps per file. If an NZB skips a number (for example segment 3 of 5), the job fails with "the NZB lacks N segment(s) (gaps in segment numbering); the output would have holes" and nothing is published (`engine.TestUnsupportedInputsFailClearly/nzb_skips_a_middle_segment`). A trailing segment cannot be detected from numbering; instead, when no part of a file was resumed from a checkpoint, the decoded bytes must add up to the `=ybegin size` the articles declare, or the job fails with "file(s) are not fully covered by the NZB's articles" (`engine.TestUnsupportedInputsFailClearly/nzb_omits_the_last_segment`). A file resumed from a checkpoint is checked by numbering only until PAR2 verification (phase 2) covers it.
+
+### 2.6 Rejected NZB input
+
+All return `nzb.ErrUnsupported` unless the "error" column says otherwise, and no NZB.
+
+| Input                                 | Error text contains                                                       | Subtest (`nzb`)                                                         |
+| ------------------------------------- | ------------------------------------------------------------------------- | ----------------------------------------------------------------------- |
+| empty upload                          | `empty input`                                                             | `empty_input`                                                           |
+| no `<file>`                           | `no files with segments`                                                  | `no_files`                                                              |
+| `<file>` without segments             | `no files with segments`                                                  | `file_without_segments`                                                 |
+| segment with empty message id         | `no files with segments`                                                  | `segment_without_message_id`                                            |
+| unclosed XML                          | `nzb: parse` (not `ErrUnsupported`)                                       | `malformed_xml_unclosed`                                                |
+| mismatched tags                       | `nzb: parse`                                                              | `malformed_xml_mismatched`                                              |
+| root is not `<nzb>`                   | `root element is <html>, not <nzb>`                                       | `not_an_nzb_root`                                                       |
+| plain text                            | `unrecognised content`                                                    | `plain_text`                                                            |
+| `.gz` name, not gzip                  | `corrupt gzip`                                                            | `extension_does_not_make_gzip`                                          |
+| custom entity expansion               | `nzb: parse ... entity`                                                   | `dtd_entity_expansion`                                                  |
+| external entity (XXE)                 | `nzb: parse ... entity`                                                   | `dtd_external_entity`                                                   |
+| element text over 1 MiB               | `exceeds 1048576 bytes`                                                   | `oversized_element_text`                                                |
+| UTF-16 document                       | `unrecognised content`                                                    | `utf16_document`                                                        |
+| declared Latin-1 with non-UTF-8 bytes | `nzb: parse`                                                              | `latin1_declared_charset`                                               |
+| RAR archive                           | `RAR archives are not NZB files`                                          | `rar_container`                                                         |
+| 7z archive                            | `unrecognised content`                                                    | `7z_container`                                                          |
+| tar archive                           | `unrecognised content`                                                    | `tar_container`                                                         |
+| truncated gzip                        | `nzb: ...` (unexpected EOF)                                               | `truncated_gzip`                                                        |
+| gzip whose payload is not XML         | `payload is not XML`                                                      | `gzip_of_non_xml`                                                       |
+| corrupt bzip2                         | `nzb: ...`                                                                | `corrupt_bzip2`                                                         |
+| corrupt zip                           | `corrupt zip`                                                             | `corrupt_zip`                                                           |
+| zip without any `.nzb` member         | `zip contains no .nzb files`                                              | `zip_without_nzb`, `empty_zip`                                          |
+| zip with one invalid member           | `zip member "b.nzb": ...`; the good members are not returned              | `zip_with_one_bad_member`                                               |
+| zip over 256 MiB                      | `zip larger than ...`                                                     | not tested (needs 256 MiB of input)                                     |
+| job whose stored NZB is invalid       | job fails with `cannot start download: parse NZB: ...`, nothing published | `engine` `nzb_without_files`, `nzb_malformed_xml`, `nzb_is_rar_archive` |
+
+## 3. yEnc (`internal/yenc`)
+
+### 3.1 Supported subset
+
+`DecodeArticle(body, dst)` takes a dot-unstuffed BODY and decodes in one cgo call (rapidyenc) that also computes CRC32.
+
+- Single-part: `=ybegin line= size= name=` ... `=yend size= [crc32=]`.
+- Multi-part: `=ybegin part= total= line= size= name=`, `=ypart begin= end=` (1-based, inclusive), `=yend size= part= [pcrc32=] [crc32=]`.
+- Junk lines before `=ybegin` (e.g. posting headers, text) are skipped. `=ybegin` must start a line.
+- The `name=` value is the rest of the line (spaces allowed) and is informational; `line=` is read but not enforced, so any line length is accepted. Escape sequences `=X` and stray CR/LF inside data lines follow rapidyenc.
+- Checks: decoded size equals `=yend size=`, and for multi-part also the `=ypart` range length; CRC32 equals `pcrc32` (multi-part) or `crc32` (single-part) when stated.
+- On any error the returned slice is the `dst` that was passed in, so no bytes of a rejected article are ever appended.
+
+### 3.2 Behaviour on a bad article
+
+`DecodeArticle` returns one of `ErrNoYEnc`, `ErrFormat`, `ErrSize`, `ErrCRC`. The engine treats all of them the same way: the article is counted failed for that server (not "missing"), the decoded buffer is discarded and nothing is written, and the article is tried on the next eligible server. If no server has a good copy the job fails with `N of M articles could not be fetched (errors after retries)` (or "missing on all servers; ... could not be fetched" when mixed) and nothing is published. The engine also rejects a decoded part whose range lies outside `=ybegin size` (`place`).
+
+### 3.3 Leniently accepted (documented, not errors)
+
+- `=ybegin` without `name=` decodes (the name is not used for output).
+- `=yend` with no CRC at all is accepted; only the size check applies. Integrity then rests on PAR2.
+- For multi-part articles only `pcrc32` is checked. A stated whole-file `crc32` on a part is ignored.
+- Unknown parameters are ignored.
+
+### 3.4 Unsupported or invalid, with proof (`yenc` subtests; engine subtests where noted)
+
+| Input                                            | Result                                             | Subtest                                                                                                     |
+| ------------------------------------------------ | -------------------------------------------------- | ----------------------------------------------------------------------------------------------------------- |
+| empty body, plain text                           | `ErrNoYEnc`                                        | `empty_body`, `plain_text_body`                                                                             |
+| UUencoded body                                   | `ErrNoYEnc` (UUencode is not supported)            | `uuencoded_body`; `engine` `uuencoded_article`                                                              |
+| MIME/base64 attachment                           | `ErrNoYEnc` (not supported)                        | `mime_base64_body`                                                                                          |
+| `=ybegin` not at line start                      | `ErrNoYEnc`                                        | `ybegin_not_at_line_start`                                                                                  |
+| `=ybegin` without `size=` (yEnc 1.0 draft style) | `ErrFormat: missing size`                          | `ybegin_without_size`                                                                                       |
+| `size=` not a number / negative                  | `ErrFormat: bad size`                              | `ybegin_bad_size`, `ybegin_negative_size`                                                                   |
+| `part=` without `=ypart`                         | `ErrFormat`                                        | `multipart_without_ypart`                                                                                   |
+| `=ypart` without `begin=` / `end=`               | `ErrFormat: missing begin/end`                     | `ypart_without_begin`, `ypart_without_end`                                                                  |
+| `begin=0` (zero-based) or `end < begin-1`        | `ErrFormat: bad =ypart range`                      | `ypart_zero_begin`, `ypart_end_before_begin`                                                                |
+| `=ypart` range length differs from decoded data  | `ErrSize`                                          | `ypart_range_size_mismatch`                                                                                 |
+| `=yend` missing (truncated article)              | `ErrFormat: no =yend line`                         | `missing_yend`, `truncated_mid_data`; `engine` `truncated_article`                                          |
+| data shorter than `=yend size`                   | `ErrSize`                                          | `truncated_data_with_yend`                                                                                  |
+| `=yend` without `size=`                          | `ErrFormat: missing size`                          | `yend_without_size`                                                                                         |
+| `=yend size` differs from decoded size           | `ErrSize`                                          | `yend_size_mismatch`                                                                                        |
+| CRC32 mismatch (single-part)                     | `ErrCRC`, tried on the next server                 | `crc_mismatch_single`; `engine` `crc_mismatch_on_only_server`, `corrupt_article_is_refetched_from_fallback` |
+| pcrc32 mismatch (multi-part)                     | `ErrCRC`                                           | `crc_mismatch_multi`                                                                                        |
+| CRC not hexadecimal / wider than 32 bits         | `ErrFormat: bad crc32`                             | `crc_not_hex`, `crc_too_wide`                                                                               |
+| part range outside `=ybegin size`                | engine rejects: `part range ... outside file size` | `engine` `part_outside_declared_file_size`                                                                  |
+
+The yEnc 1.2 multi-part form above is what is supported. Articles without a size (the old 1.0 draft form) are rejected, and gonzbd implements no other extension.
+
+## 4. NNTP unsupported/invalid server behaviour, with proof
+
+| Server behaviour                          | Result                                                           | Subtest (`nntp`)                                                            |
+| ----------------------------------------- | ---------------------------------------------------------------- | --------------------------------------------------------------------------- |
+| non-NNTP greeting (`HTTP/1.1 400 ...`)    | `ErrProtocol`                                                    | `greeting_is_http`                                                          |
+| greeting `502`                            | `*Error{502}`, transient                                         | `greeting_not_200`                                                          |
+| 4-digit or non-numeric status             | `ErrProtocol`                                                    | `status_four_digits`, `status_not_numeric`                                  |
+| status line over 64 KiB                   | `ErrProtocol: line longer than`                                  | `status_line_too_long`                                                      |
+| body line over 64 KiB                     | `ErrProtocol`                                                    | `body_line_too_long`                                                        |
+| body over 64 MiB                          | `ErrProtocol: body larger than`                                  | `body_oversized`                                                            |
+| body cut by connection close              | `io.ErrUnexpectedEOF`, no bytes                                  | `body_without_terminator_eof`                                               |
+| `200/220/221/223/224` in reply to `BODY`  | `*Error{code}`, no bytes                                         | `body_reply_200` ... `body_reply_224`                                       |
+| `480` mid-session                         | auth error, not transient                                        | `body_480_authentication_required`                                          |
+| `400`                                     | transient                                                        | `body_400_service_discontinued`                                             |
+| `500` or unknown code                     | permanent `*Error`                                               | `body_unknown_code_is_not_transient`                                        |
+| `481` after credentials                   | auth error                                                       | `auth_rejected_481`                                                         |
+| `500` to `AUTHINFO USER`                  | `*Error{500, Auth:true}`                                         | `auth_mechanism_unsupported_500`                                            |
+| malformed reply to authentication         | `ErrProtocol`                                                    | `auth_reply_malformed`                                                      |
+| plaintext server, TLS configured          | handshake fails, no credentials sent                             | `tls_configured_but_server_is_plaintext`                                    |
+| implicit-TLS server, plaintext configured | dial fails                                                       | `plaintext_configured_but_server_is_implicit_tls`                           |
+| STARTTLS, compression, CAPABILITIES       | never negotiated                                                 | `starttls_is_never_negotiated`                                              |
+| pipelined reply is not NNTP               | `*Error` or `ErrProtocol`, no bytes; garbage disables pipelining | `pool_unknown_reply_is_not_data`, `pool_garbage_status_disables_pipelining` |
+| id with CR/LF/`>`/space/empty             | refused locally, nothing sent                                    | `message_id_injection`                                                      |
+
+## 5. Not covered by this profile
+
+- PAR2 and archive input (RAR, 7z, zip payloads inside a release) belong to the worker pipeline (phase 2), not to this document.
+- SABnzbd API request compatibility is specified in spec section 11.

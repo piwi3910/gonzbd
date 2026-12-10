@@ -439,6 +439,7 @@ func (r *jobRun) process(ctx context.Context, srv dl.Server, s *segState, raw []
 	select {
 	case r.writeQ <- it:
 		handedOff = true
+		s.file.covered.Add(int64(len(out)))
 	case <-ctx.Done():
 		e.addBuffered(-int64(len(out)))
 		*bp = out[:0]
@@ -446,6 +447,56 @@ func (r *jobRun) process(ctx context.Context, srv dl.Server, s *segState, raw []
 		r.settle(s, "", 0)
 	}
 	return raw
+}
+
+// absentSegments counts the segment numbers an NZB file skips between 1 and
+// its highest number. Such articles were never posted (or were dropped from
+// the NZB), so the file would otherwise be published with a zero-filled hole.
+func absentSegments(segs []nzb.Segment) int {
+	seen := make(map[int]bool, len(segs))
+	hi := 0
+	for _, s := range segs {
+		if s.Number < 1 {
+			continue
+		}
+		seen[s.Number] = true
+		hi = max(hi, s.Number)
+	}
+	return hi - len(seen)
+}
+
+// gaps explains files the NZB does not fully cover: skipped segment numbers,
+// or (when nothing was resumed from a checkpoint) decoded bytes that fall
+// short of the size the yEnc headers declare. Empty when every file is whole.
+func (r *jobRun) gaps() string {
+	var absent, short int
+	for _, fs := range r.files {
+		absent += fs.absent
+		if fs.absent > 0 || fs.resumed || fs.anyDead() {
+			continue // dead segments are reported as missing articles
+		}
+		if size := fs.size.Load(); size > 0 && fs.covered.Load() != size {
+			short++
+		}
+	}
+	switch {
+	case absent > 0 && short > 0:
+		return fmt.Sprintf("the NZB lacks %d segment(s) and %d file(s) are shorter than their declared size; the output would have holes", absent, short)
+	case absent > 0:
+		return fmt.Sprintf("the NZB lacks %d segment(s) (gaps in segment numbering); the output would have holes", absent)
+	case short > 0:
+		return fmt.Sprintf("%d file(s) are not fully covered by the NZB's articles; the output would have holes", short)
+	}
+	return ""
+}
+
+func (fs *fileState) anyDead() bool {
+	for _, s := range fs.segs {
+		if s.phase == phDead {
+			return true
+		}
+	}
+	return false
 }
 
 // place validates where a decoded part goes and makes sure its file exists.
@@ -597,6 +648,7 @@ func (e *Engine) prepare(ctx context.Context, j job.Job) (*jobRun, error) {
 				seen[name] = 1
 			}
 			fs := newFileState(len(r.files), name, f)
+			fs.absent = absentSegments(f.Segments)
 			for i, sg := range f.Segments {
 				s := &segState{file: fs, idx: i, seg: sg}
 				fs.segs = append(fs.segs, s)
@@ -691,6 +743,10 @@ func (e *Engine) finish(ctx context.Context, r *jobRun) {
 		}
 	}
 	r.mu.Unlock()
+	if gaps := r.gaps(); gaps != "" {
+		e.failJob(ctx, r.j.ID, gaps)
+		return
+	}
 	if missing+failed > 0 {
 		why := fmt.Sprintf("%d of %d articles missing on all servers", missing, r.total)
 		if failed > 0 {
