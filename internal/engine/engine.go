@@ -1,0 +1,350 @@
+// Package engine downloads queued jobs: it schedules article fetches across
+// the eligible Usenet servers with fallback, decodes them, writes them into
+// preallocated files under a memory budget, checkpoints progress so a crash
+// loses little, enforces a bandwidth limit and publishes finished jobs.
+//
+// Pipeline per job:
+//
+//	workers (Slots per eligible server) --fetch+decode--> write queue --> writers --> files
+//	      ^ memory budget acquired before the fetch, released after the write
+//
+// Segments sit in one FIFO queue per server rank (fallback flag, priority).
+// A segment is in a queue, in flight on exactly one server, done, or dead.
+// That single-owner rule is what keeps one article from being requested from
+// two servers at once.
+package engine
+
+import (
+	"context"
+	"errors"
+	"fmt"
+	"io"
+	"log/slog"
+	"os"
+	"path/filepath"
+	"slices"
+	"sync"
+	"sync/atomic"
+	"time"
+
+	"github.com/piwi3910/gonzbd/internal/dl"
+	"github.com/piwi3910/gonzbd/internal/job"
+	"github.com/piwi3910/gonzbd/internal/store"
+)
+
+// Options configures an Engine. Zero values select the documented defaults.
+type Options struct {
+	Jobs    *job.Repo
+	Store   *store.Store
+	Servers dl.ServerSource
+	Usage   dl.UsageSink   // optional
+	Events  dl.Publisher   // optional
+	Logger  *slog.Logger   // optional
+
+	IncompleteDir, CompleteDir string
+
+	MemoryBudget       int64         // bytes of decoded data in flight or buffered; default 256 MiB
+	MaxActiveJobs      int           // jobs downloaded at once, in queue order; default 1
+	CheckpointInterval time.Duration // default 5s
+	CheckpointBatch    int           // flush after this many completed segments; default 2000
+	MaxAttempts        int           // per article per server for transient errors; default 3
+	Backoff            time.Duration // base of the exponential retry backoff; default 500ms
+	ProgressInterval   time.Duration // default 500ms
+}
+
+// Progress is the aggregate published on topic "job" for a running job. It
+// is published at most once per Options.ProgressInterval, never per article.
+type Progress struct {
+	JobID           string
+	BytesDone       int64 // NZB-declared bytes of the segments that are done
+	BytesTotal      int64
+	DecodedBytes    int64 // decoded bytes written by this run
+	Speed           int64 // decoded bytes per second, smoothed
+	ArticlesTotal   int
+	ArticlesOK      int
+	ArticlesMissing int // missing responses seen, including ones a fallback then served
+	ArticlesFailed  int // failed fetch attempts (transient errors, corrupt articles)
+	ETA             time.Duration
+	Waiting         bool // no server is eligible
+	Paused          bool
+}
+
+// ReconcileReport describes what Reconcile found and did.
+type ReconcileReport struct {
+	Requeued      []string // interrupted jobs put back in the queue
+	Failed        []string // interrupted jobs whose data is gone
+	Recovered     []string // finalizing jobs whose publish had already happened
+	MissingOutput []string // completed jobs whose output path is missing (left completed)
+	Orphans       []string // entries of IncompleteDir that belong to no job (never deleted)
+}
+
+var errCancelled = errors.New("engine: job cancelled")
+
+const pollInterval = 250 * time.Millisecond
+
+// Engine downloads jobs. Create it with New.
+type Engine struct {
+	o   Options
+	log *slog.Logger
+
+	lim *limiter
+	mem *sem
+
+	mu      sync.Mutex
+	running map[string]*runHandle
+	slots   map[string]*sem
+
+	pauseMu sync.Mutex
+	paused  bool
+	resume  chan struct{}
+
+	bufs sync.Pool
+
+	// Observability for tests.
+	buffered, peakBuffered atomic.Int64 // decoded bytes held between decode and write
+	ckptWrites             atomic.Int64 // checkpoint transactions committed
+
+	// Test hooks; set before Run.
+	wrapWriter func(io.WriterAt) io.WriterAt // wraps every file writer
+	crash      bool                          // shutdown skips the final checkpoint and leaves jobs downloading
+}
+
+type runHandle struct {
+	cancel context.CancelCauseFunc
+	done   chan struct{}
+}
+
+// New returns an Engine. It does no I/O.
+func New(o Options) *Engine {
+	if o.MemoryBudget <= 0 {
+		o.MemoryBudget = 256 << 20
+	}
+	if o.MaxActiveJobs <= 0 {
+		o.MaxActiveJobs = 1
+	}
+	if o.CheckpointInterval <= 0 {
+		o.CheckpointInterval = 5 * time.Second
+	}
+	if o.CheckpointBatch <= 0 {
+		o.CheckpointBatch = 2000
+	}
+	if o.MaxAttempts <= 0 {
+		o.MaxAttempts = 3
+	}
+	if o.Backoff <= 0 {
+		o.Backoff = 500 * time.Millisecond
+	}
+	if o.ProgressInterval <= 0 {
+		o.ProgressInterval = 500 * time.Millisecond
+	}
+	log := o.Logger
+	if log == nil {
+		log = slog.New(slog.NewTextHandler(io.Discard, nil))
+	}
+	e := &Engine{
+		o: o, log: log,
+		lim: &limiter{},
+		mem: newSem(o.MemoryBudget),
+		running: map[string]*runHandle{},
+		slots:   map[string]*sem{},
+		resume:  make(chan struct{}),
+	}
+	e.bufs.New = func() any { b := make([]byte, 0, 512<<10); return &b }
+	return e
+}
+
+// SetBandwidthLimit caps decoded throughput across all jobs; 0 is unlimited.
+// Running downloads pick the new value up within one limiter step (100ms).
+func (e *Engine) SetBandwidthLimit(bytesPerSec int64) { e.lim.setRate(bytesPerSec) }
+
+// PauseDownloads stops (true) or resumes (false) issuing new fetches.
+// Fetches already in flight finish and are written. Jobs stay in the
+// downloading state while paused: a global pause is not a per-job state, and
+// keeping them there means resuming needs no state change or queue
+// re-selection. Progress events report Paused.
+func (e *Engine) PauseDownloads(paused bool) {
+	e.pauseMu.Lock()
+	defer e.pauseMu.Unlock()
+	if e.paused == paused {
+		return
+	}
+	e.paused = paused
+	if !paused {
+		close(e.resume)
+		e.resume = make(chan struct{})
+	}
+}
+
+func (e *Engine) isPaused() bool {
+	e.pauseMu.Lock()
+	defer e.pauseMu.Unlock()
+	return e.paused
+}
+
+func (e *Engine) waitResumed(ctx context.Context) error {
+	for {
+		e.pauseMu.Lock()
+		if !e.paused {
+			e.pauseMu.Unlock()
+			return ctx.Err()
+		}
+		ch := e.resume
+		e.pauseMu.Unlock()
+		select {
+		case <-ch:
+		case <-ctx.Done():
+			return ctx.Err()
+		}
+	}
+}
+
+// eligible returns the currently eligible servers ordered by rank, then ID.
+func (e *Engine) eligible() []dl.Server {
+	if e.o.Servers == nil {
+		return nil
+	}
+	s := slices.Clone(e.o.Servers.Eligible())
+	slices.SortStableFunc(s, func(a, b dl.Server) int {
+		if ra, rb := rankOf(a), rankOf(b); ra != rb {
+			if ra < rb {
+				return -1
+			}
+			return 1
+		}
+		switch {
+		case a.ID < b.ID:
+			return -1
+		case a.ID > b.ID:
+			return 1
+		}
+		return 0
+	})
+	return s
+}
+
+// rankOf orders servers: every primary before any fallback, then by priority.
+func rankOf(s dl.Server) int64 {
+	r := int64(s.Priority)
+	if s.Fallback {
+		r += 1 << 40
+	}
+	return r
+}
+
+// slotSem returns the engine-wide request limiter of a server, so several
+// active jobs together never exceed its Slots.
+func (e *Engine) slotSem(s dl.Server) *sem {
+	e.mu.Lock()
+	defer e.mu.Unlock()
+	m := e.slots[s.ID]
+	if m == nil {
+		m = newSem(int64(max(s.Slots, 1)))
+		e.slots[s.ID] = m
+	} else {
+		m.setCap(int64(max(s.Slots, 1)))
+	}
+	return m
+}
+
+func (e *Engine) addBuffered(n int64) {
+	cur := e.buffered.Add(n)
+	for {
+		p := e.peakBuffered.Load()
+		if cur <= p || e.peakBuffered.CompareAndSwap(p, cur) {
+			return
+		}
+	}
+}
+
+// Run downloads queued jobs until ctx ends. Every poll interval it starts as
+// many queued jobs as MaxActiveJobs allows, in queue order (higher Priority
+// first, then List order). On cancellation it checkpoints, returns running
+// jobs to the queue and returns once they have stopped.
+func (e *Engine) Run(ctx context.Context) error {
+	var wg sync.WaitGroup
+	defer wg.Wait()
+	t := time.NewTicker(pollInterval)
+	defer t.Stop()
+	for {
+		if err := e.startJobs(ctx, &wg); err != nil && ctx.Err() == nil {
+			e.log.Error("engine: scheduling jobs", "err", err)
+		}
+		select {
+		case <-ctx.Done():
+			return nil
+		case <-t.C:
+		}
+	}
+}
+
+func (e *Engine) startJobs(ctx context.Context, wg *sync.WaitGroup) error {
+	e.mu.Lock()
+	free := e.o.MaxActiveJobs - len(e.running)
+	e.mu.Unlock()
+	if free <= 0 {
+		return nil
+	}
+	queued, err := e.o.Jobs.List(ctx, job.ListFilter{States: []job.State{job.Queued}})
+	if err != nil {
+		return err
+	}
+	slices.SortStableFunc(queued, func(a, b job.Job) int { return b.Priority - a.Priority })
+	for _, j := range queued {
+		if free <= 0 {
+			break
+		}
+		if err := e.o.Jobs.Transition(ctx, j.ID, job.Downloading, ""); err != nil {
+			e.log.Warn("engine: cannot start job", "job", j.ID, "err", err)
+			continue
+		}
+		free--
+		jc, cancel := context.WithCancelCause(ctx)
+		h := &runHandle{cancel: cancel, done: make(chan struct{})}
+		e.mu.Lock()
+		e.running[j.ID] = h
+		e.mu.Unlock()
+		wg.Go(func() {
+			defer func() {
+				e.mu.Lock()
+				delete(e.running, j.ID)
+				e.mu.Unlock()
+				cancel(nil)
+				close(h.done)
+			}()
+			e.runJob(jc, j)
+		})
+	}
+	return nil
+}
+
+// Cancel stops the job's work, moves it to cancelled and removes its
+// checkpoints. Its incomplete directory is deleted only when deleteData is
+// set; the engine never touches anything outside IncompleteDir/<jobID>.
+func (e *Engine) Cancel(ctx context.Context, jobID string, deleteData bool) error {
+	if jobID == "" || filepath.Base(jobID) != jobID || jobID == "." || jobID == ".." {
+		return fmt.Errorf("engine: cancel: invalid job id %q", jobID)
+	}
+	e.mu.Lock()
+	h := e.running[jobID]
+	e.mu.Unlock()
+	if h != nil {
+		h.cancel(errCancelled)
+		select {
+		case <-h.done:
+		case <-ctx.Done():
+			return ctx.Err()
+		}
+	}
+	if err := e.o.Jobs.Transition(ctx, jobID, job.Cancelled, "cancelled"); err != nil {
+		return err
+	}
+	if err := e.deleteCheckpoints(ctx, jobID); err != nil {
+		return err
+	}
+	if deleteData {
+		if err := os.RemoveAll(filepath.Join(e.o.IncompleteDir, jobID)); err != nil {
+			return fmt.Errorf("engine: delete data of %s: %w", jobID, err)
+		}
+	}
+	return nil
+}

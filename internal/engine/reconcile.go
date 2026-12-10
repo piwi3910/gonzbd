@@ -1,0 +1,121 @@
+package engine
+
+import (
+	"context"
+	"fmt"
+	"os"
+	"path/filepath"
+
+	"github.com/piwi3910/gonzbd/internal/job"
+)
+
+// Reconcile repairs the state a crash or shutdown left behind. Call it once
+// before Run. Per job state:
+//
+//   - downloading: back to queued; checkpoints decide what is refetched.
+//   - fetching_nzb: back to queued if the NZB was stored, else failed.
+//   - verifying, repairing, extracting: no such stage exists in M1, so these
+//     jobs only appear after an upgrade or downgrade. If their incomplete
+//     directory exists they go back to the queue (failed, then queued, as the
+//     state machine requires); otherwise they fail with an explanation.
+//   - finalizing: completed if the publish rename already happened, requeued
+//     if the data is still in IncompleteDir, failed if it is gone.
+//   - completed: left alone, but listed in MissingOutput when its output path
+//     is empty or gone. A job is only ever completed by the engine after the
+//     rename, so this reports external damage; it never invents a completion.
+//
+// Directories in IncompleteDir that belong to no job are reported in Orphans
+// and never deleted.
+func (e *Engine) Reconcile(ctx context.Context) (ReconcileReport, error) {
+	var rep ReconcileReport
+	rows, err := e.o.Store.Read().QueryContext(ctx,
+		`SELECT id, state, output_path, COALESCE(length(nzb), 0) FROM jobs ORDER BY position, created_at, id`)
+	if err != nil {
+		return rep, fmt.Errorf("engine: reconcile: %w", err)
+	}
+	type row struct {
+		id, state, out string
+		nzbLen         int
+	}
+	var all []row
+	for rows.Next() {
+		var r row
+		if err := rows.Scan(&r.id, &r.state, &r.out, &r.nzbLen); err != nil {
+			_ = rows.Close()
+			return rep, fmt.Errorf("engine: reconcile: %w", err)
+		}
+		all = append(all, r)
+	}
+	if err := rows.Err(); err != nil {
+		_ = rows.Close()
+		return rep, fmt.Errorf("engine: reconcile: %w", err)
+	}
+	_ = rows.Close()
+
+	known := make(map[string]bool, len(all))
+	for _, r := range all {
+		known[r.id] = true
+		dir := filepath.Join(e.o.IncompleteDir, r.id)
+		hasDir := exists(dir)
+		var err error
+		switch job.State(r.state) {
+		case job.Downloading:
+			err = e.o.Jobs.Transition(ctx, r.id, job.Queued, "")
+			rep.Requeued = append(rep.Requeued, r.id)
+		case job.FetchingNZB:
+			if r.nzbLen > 0 {
+				err = e.o.Jobs.Transition(ctx, r.id, job.Queued, "")
+				rep.Requeued = append(rep.Requeued, r.id)
+			} else {
+				err = e.o.Jobs.Transition(ctx, r.id, job.Failed, "interrupted while fetching the NZB and no NZB was stored")
+				rep.Failed = append(rep.Failed, r.id)
+			}
+		case job.Verifying, job.Repairing, job.Extracting:
+			err = e.requeueOrFail(ctx, &rep, r.id, hasDir, "interrupted during "+r.state)
+		case job.Finalizing:
+			if r.out != "" && exists(r.out) {
+				err = e.o.Jobs.Transition(ctx, r.id, job.Completed, "")
+				rep.Recovered = append(rep.Recovered, r.id)
+			} else {
+				err = e.requeueOrFail(ctx, &rep, r.id, hasDir, "interrupted during finalizing")
+			}
+		case job.Completed:
+			if r.out == "" || !exists(r.out) {
+				rep.MissingOutput = append(rep.MissingOutput, r.id)
+			}
+		}
+		if err != nil {
+			return rep, fmt.Errorf("engine: reconcile job %s: %w", r.id, err)
+		}
+	}
+
+	entries, err := os.ReadDir(e.o.IncompleteDir)
+	if err != nil && !os.IsNotExist(err) {
+		return rep, fmt.Errorf("engine: reconcile: %w", err)
+	}
+	for _, en := range entries {
+		if !known[en.Name()] {
+			rep.Orphans = append(rep.Orphans, filepath.Join(e.o.IncompleteDir, en.Name()))
+		}
+	}
+	return rep, nil
+}
+
+// requeueOrFail puts an interrupted post-download job back in the queue when
+// its data is still there, and fails it with an explanation when it is not.
+func (e *Engine) requeueOrFail(ctx context.Context, rep *ReconcileReport, id string, hasData bool, why string) error {
+	if !hasData {
+		rep.Failed = append(rep.Failed, id)
+		return e.o.Jobs.Transition(ctx, id, job.Failed, why+" and its downloaded data is gone")
+	}
+	if err := e.o.Jobs.Transition(ctx, id, job.Failed, why+"; requeued to resume from its data"); err != nil {
+		return err
+	}
+	rep.Requeued = append(rep.Requeued, id)
+	return e.o.Jobs.Transition(ctx, id, job.Queued, "")
+}
+
+func exists(p string) bool {
+	_, err := os.Lstat(p)
+	return err == nil
+}
