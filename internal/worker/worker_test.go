@@ -267,10 +267,16 @@ func TestWorkerLogCapAndResult(t *testing.T) {
 	if len(res.Log) > cap+128 {
 		t.Fatalf("log is %d bytes, cap %d", len(res.Log), cap)
 	}
-	for _, want := range []string{"HEAD-MARK", "TAIL-MARK", "log truncated"} {
+	for _, want := range []string{"TAIL-MARK", "log truncated"} {
 		if !strings.Contains(string(res.Log), want) {
 			t.Fatalf("log lacks %q: %.200q", want, res.Log)
 		}
+	}
+	// The head is kept: the log starts with the first line of one of the two
+	// streams (stdout log lines and raw stderr arrive on separate pipes, so
+	// which one comes first is not deterministic).
+	if head := string(res.Log[:min(len(res.Log), 120)]); !strings.Contains(head, "HEAD-MARK") && !strings.Contains(head, "err 000000") {
+		t.Fatalf("log does not start with the head of the output: %.120q", res.Log)
 	}
 	var out struct{ Lines int }
 	if err := json.Unmarshal(res.Outcome, &out); err != nil || out.Lines != 2000 {
