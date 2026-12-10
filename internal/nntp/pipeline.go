@@ -1,0 +1,288 @@
+package nntp
+
+import (
+	"errors"
+	"fmt"
+	"io"
+	"net"
+	"sync"
+	"syscall"
+	"time"
+)
+
+var (
+	errConnDead   = errors.New("nntp: connection closed before the request was sent")
+	errConnKilled = errors.New("nntp: connection closed after a cancelled request")
+	errIdleClosed = errors.New("nntp: idle connection closed")
+	// errUnsolicited marks data arriving with no request outstanding.
+	errUnsolicited = fmt.Errorf("%w: data without a request", ErrProtocol)
+)
+
+// call states.
+const (
+	callPending = iota // queued, not yet reached by the reader
+	callReading        // the reader is appending the body to dst
+	callDone
+)
+
+// call is one BODY request on a pipelined connection.
+type call struct {
+	id   string
+	dst  []byte
+	done chan result // receives exactly one result
+
+	mu        sync.Mutex // guards state and abandoned
+	state     int
+	abandoned bool // the caller left; the reader must discard the reply
+}
+
+type result struct {
+	body []byte
+	err  error
+	// retry means the request never ran: its idle connection was already
+	// dead. It may be re-issued on another connection.
+	retry bool
+}
+
+// pconn is a connection that accepts several requests before the first reply
+// arrives. Callers write under wmu, which also fixes queue order; one reader
+// goroutine matches replies to the queue FIFO. The reader also notices a
+// server closing an idle connection.
+type pconn struct {
+	p  *Pool
+	nc net.Conn
+	rd *reader
+
+	wmu sync.Mutex // serialises enqueue + write
+	cmd []byte
+
+	qmu    sync.Mutex // guards the fields below
+	queue  []*call
+	dead   bool
+	served int  // replies completed over the connection's life
+	got    bool // a reply has started since the connection last went busy
+
+	dieOnce sync.Once
+
+	// Guarded by p.mu.
+	inflight  int
+	timer     *time.Timer
+	idleSince time.Time
+}
+
+func newPconn(p *Pool, c *Conn) *pconn {
+	_ = c.nc.SetDeadline(time.Time{})
+	return &pconn{p: p, nc: c.nc, rd: c.rd, cmd: make([]byte, 0, 256)}
+}
+
+// armReadLocked sets the reply deadline for the oldest outstanding request, or
+// clears it when idle. qmu held.
+func (pc *pconn) armReadLocked() {
+	var dl time.Time
+	if len(pc.queue) > 0 && pc.p.cfg.IOTimeout > 0 {
+		dl = time.Now().Add(pc.p.cfg.IOTimeout)
+	}
+	_ = pc.nc.SetReadDeadline(dl)
+}
+
+// submit queues c and writes its command at once. The outcome, including
+// failure, always arrives on c.done.
+func (pc *pconn) submit(c *call) {
+	pc.wmu.Lock()
+	defer pc.wmu.Unlock()
+	pc.qmu.Lock()
+	if pc.dead {
+		pc.qmu.Unlock()
+		pc.finish(c, result{err: errConnDead, retry: true})
+		return
+	}
+	if len(pc.queue) == 0 {
+		pc.got = false
+	}
+	pc.queue = append(pc.queue, c)
+	if len(pc.queue) == 1 {
+		pc.armReadLocked()
+	}
+	pc.qmu.Unlock()
+
+	pc.cmd = append(append(append(append(pc.cmd[:0], "BODY <"...), c.id...), '>'), '\r', '\n')
+	var wd time.Time
+	if t := pc.p.cfg.IOTimeout; t > 0 {
+		wd = time.Now().Add(t)
+	}
+	_ = pc.nc.SetWriteDeadline(wd)
+	if _, err := pc.nc.Write(pc.cmd); err != nil {
+		pc.die(err, true)
+	}
+}
+
+// finish delivers c's result once and frees its pipeline slot.
+func (pc *pconn) finish(c *call, r result) {
+	c.mu.Lock()
+	if c.state == callDone {
+		c.mu.Unlock()
+		return
+	}
+	c.state = callDone
+	c.mu.Unlock()
+	c.done <- r
+	pc.p.release(pc)
+}
+
+// die closes the connection and fails every request still queued. count says
+// whether the failure may indicate broken pipelining (as opposed to an idle
+// expiry, a pool close or a cancellation we caused).
+func (pc *pconn) die(err error, count bool) {
+	pc.dieOnce.Do(func() {
+		// Out of the pool first, so retries never pick this connection again.
+		pc.p.remove(pc)
+		pc.qmu.Lock()
+		pc.dead = true
+		q := pc.queue
+		pc.queue = nil
+		retry := !pc.got && pc.served > 0 && isConnLoss(err)
+		pc.qmu.Unlock()
+
+		if !count {
+			// Best-effort goodbye; the connection goes away regardless.
+			_ = pc.nc.SetWriteDeadline(time.Now().Add(200 * time.Millisecond))
+			_, _ = pc.nc.Write([]byte("QUIT\r\n"))
+		}
+		_ = pc.nc.Close()
+		if count {
+			pc.p.noteBreak(len(q), err)
+		}
+		for _, c := range q {
+			c.mu.Lock()
+			reading := c.state == callReading
+			c.mu.Unlock()
+			if reading {
+				continue // the reader owns dst; it fails the call itself
+			}
+			pc.finish(c, result{err: err, retry: retry})
+		}
+	})
+}
+
+// isConnLoss reports whether err says the peer went away, as opposed to a
+// timeout or a protocol fault.
+func isConnLoss(err error) bool {
+	return errors.Is(err, io.EOF) || errors.Is(err, io.ErrUnexpectedEOF) ||
+		errors.Is(err, syscall.ECONNRESET) || errors.Is(err, syscall.EPIPE) ||
+		errors.Is(err, net.ErrClosed)
+}
+
+// pop removes c from the head of the queue after its reply was consumed.
+func (pc *pconn) pop(c *call) {
+	pc.qmu.Lock()
+	more := false
+	if !pc.dead && len(pc.queue) > 0 && pc.queue[0] == c {
+		pc.queue[0] = nil
+		pc.queue = pc.queue[1:]
+		pc.served++
+		more = len(pc.queue) > 0
+		pc.armReadLocked()
+	}
+	pc.qmu.Unlock()
+	if more {
+		pc.p.pipeliningWorked()
+	}
+}
+
+func (pc *pconn) head() *call {
+	pc.qmu.Lock()
+	defer pc.qmu.Unlock()
+	if len(pc.queue) == 0 {
+		return nil
+	}
+	return pc.queue[0]
+}
+
+// readLoop is the connection's only reader.
+func (pc *pconn) readLoop() {
+	for {
+		// Blocks while idle, so a server-side close is noticed at once.
+		if _, err := pc.rd.br.Peek(1); err != nil {
+			pc.die(err, true)
+			return
+		}
+		c := pc.head()
+		if c == nil {
+			pc.die(errUnsolicited, true)
+			return
+		}
+		code, msg, err := pc.rd.readStatus()
+		if err != nil {
+			pc.die(err, true)
+			return
+		}
+		pc.qmu.Lock()
+		pc.got = true
+		pc.qmu.Unlock()
+
+		if code != 222 {
+			e := &Error{Code: code, Msg: msg}
+			if code != 430 && code != 423 {
+				pc.die(e, false) // 400, 50x and the like: do not reuse
+				pc.finish(c, result{err: e})
+				return
+			}
+			pc.pop(c)
+			pc.finish(c, result{err: e})
+			continue
+		}
+
+		c.mu.Lock()
+		skip := c.abandoned || c.state == callDone
+		if !skip {
+			c.state = callReading
+		}
+		c.mu.Unlock()
+		if skip {
+			if err := pc.rd.skipBody(); err != nil {
+				pc.die(err, true)
+				return
+			}
+			pc.pop(c)
+			pc.finish(c, result{})
+			continue
+		}
+		body, err := pc.rd.readBody(c.dst)
+		if err != nil {
+			pc.die(err, true)
+			pc.finish(c, result{err: err})
+			return
+		}
+		pc.pop(c)
+		pc.finish(c, result{body: body})
+	}
+}
+
+// do runs one request on pc and waits for its reply or for the caller to give
+// up.
+func (pc *pconn) do(ctxDone <-chan struct{}, ctxErr func() error, id string, dst []byte) result {
+	c := &call{id: id, dst: dst, done: make(chan result, 1)}
+	pc.submit(c)
+	select {
+	case r := <-c.done:
+		return r
+	case <-ctxDone:
+	}
+	c.mu.Lock()
+	switch c.state {
+	case callPending:
+		// The reader will discard the reply; the slot frees when it does.
+		c.abandoned = true
+		c.mu.Unlock()
+		return result{err: ctxErr()}
+	case callReading:
+		c.mu.Unlock()
+		// dst is being filled; the only way to stop is to drop the connection.
+		pc.die(errConnKilled, false)
+		<-c.done
+		return result{err: ctxErr()}
+	default:
+		c.mu.Unlock()
+		return <-c.done
+	}
+}

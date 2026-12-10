@@ -98,6 +98,22 @@ func (r *reader) readBody(dst []byte) ([]byte, error) {
 	}
 }
 
+// skipBody consumes a dot-terminated block without keeping it.
+func (r *reader) skipBody() error {
+	for {
+		line, err := r.readLine()
+		if err != nil {
+			if errors.Is(err, io.EOF) {
+				err = io.ErrUnexpectedEOF
+			}
+			return err
+		}
+		if len(line) == 1 && line[0] == '.' {
+			return nil
+		}
+	}
+}
+
 func truncate(b []byte) []byte {
 	if len(b) > 64 {
 		return bytes.Clone(b[:64])
