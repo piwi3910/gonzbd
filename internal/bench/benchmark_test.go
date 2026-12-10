@@ -1,0 +1,53 @@
+package bench
+
+import (
+	"context"
+	"os"
+	"strconv"
+	"testing"
+)
+
+// BenchmarkHealthyDownload drives the healthy-download scenario through
+// `go test -bench`, which is what `procoder bench` runs and compares.
+//
+// The servers are in-process with the release pre-generated, so the CPU and
+// RSS metrics include the synthetic server; use `gonzbd bench` for figures
+// that are gonzbd's alone. ns/op is the download phase only (setup and the
+// engine's job-pickup poll excluded) of the fastest iteration, so it stays
+// comparable between runs. Go runs packages in parallel, which skews every
+// timing benchmark: record and compare baselines with GOFLAGS=-p=1.
+// GONZBD_BENCH_SIZE_MIB overrides the 256 MiB release size.
+func BenchmarkHealthyDownload(b *testing.B) {
+	cfg := Preset("healthy")
+	cfg.Size, cfg.Conns, cfg.Verify, cfg.InProcess = 256<<20, 20, false, true
+	if v, err := strconv.Atoi(os.Getenv("GONZBD_BENCH_SIZE_MIB")); err == nil && v > 0 {
+		cfg.Size = int64(v) << 20
+	}
+	// Contention (other benchmarks or packages running at the same time)
+	// only ever slows a run down, so the fastest iteration is the stable
+	// signal; it is what ns/op, MB/s and cpu-s/op report.
+	var best Result
+	for range b.N {
+		b.StopTimer()
+		h, err := Prepare(context.Background(), cfg)
+		if err != nil {
+			b.Fatal(err)
+		}
+		b.StartTimer()
+		res, err := h.Run(context.Background())
+		b.StopTimer()
+		h.Close()
+		if err != nil {
+			b.Fatal(err)
+		}
+		if best.Wall == 0 || res.Wall < best.Wall {
+			best = res
+		}
+		b.StartTimer()
+	}
+	b.ReportMetric(float64(best.Wall.Nanoseconds()), "ns/op")
+	b.ReportMetric(best.DecodedMBps, "MB/s")
+	b.ReportMetric(best.NetMBps, "net-MB/s")
+	b.ReportMetric(best.CPU().Seconds(), "cpu-s/op")
+	b.ReportMetric(float64(best.PeakRSS), "peak-RSS-B")
+}

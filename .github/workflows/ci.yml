@@ -42,6 +42,17 @@ jobs:
         run: go test -race ./...
       - name: Benchmarks
         run: go test -run '^$' -bench . -benchtime 2s ./... | tee bench.txt
+      # Informational: hosted runners are shared machines, so these numbers
+      # are for trend-watching only, never a gate or a speed claim.
+      - name: Healthy-download benchmark (synthetic loopback server)
+        run: |
+          go build -o gonzbd ./cmd/gonzbd
+          {
+            echo '### gonzbd bench (healthy, 512 MiB, synthetic loopback server, ${{ matrix.runner }})'
+            echo '```'
+            ./gonzbd bench -size 512MiB
+            echo '```'
+          } | tee -a "$GITHUB_STEP_SUMMARY"
 
   web:
     runs-on: ubuntu-24.04
