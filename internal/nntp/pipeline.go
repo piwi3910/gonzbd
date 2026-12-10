@@ -125,8 +125,10 @@ func (pc *pconn) finish(c *call, r result) {
 	}
 	c.state = callDone
 	c.mu.Unlock()
-	c.done <- r
+	// Free the slot before delivering, so a caller that has its result never
+	// observes the slot still held (done is buffered, so this cannot block).
 	pc.p.release(pc)
+	c.done <- r
 }
 
 // die closes the connection and fails every request still queued. count says
