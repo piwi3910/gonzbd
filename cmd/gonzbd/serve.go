@@ -19,8 +19,8 @@ import (
 )
 
 // serve loads and validates the configuration, opens the store (running
-// migrations), and serves the UI and health probes until SIGINT/SIGTERM.
-// Readiness turns true only once the store is open.
+// migrations), assembles the components and serves until SIGINT/SIGTERM.
+// Readiness turns true only after startup reconciliation.
 func serve(args []string, stderr io.Writer) int {
 	fs := flag.NewFlagSet("serve", flag.ContinueOnError)
 	fs.SetOutput(stderr)
@@ -61,11 +61,18 @@ func runServe(ctx context.Context, configPath string, environ []string, stderr i
 		return errors.Join(fmt.Errorf("open store: %w", err), <-errc)
 	}
 	defer func() { _ = st.Close() }()
+	a, err := start(ctx, cfg, st, srv, logger)
+	if err != nil {
+		cancel()
+		return errors.Join(err, <-errc)
+	}
 	srv.SetReady(true)
 	logger.Info("ready", "listen", cfg.Listen)
 
 	err = <-errc
 	srv.SetReady(false)
+	cancel()
+	a.wait()
 	return err
 }
 
