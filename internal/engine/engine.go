@@ -43,6 +43,11 @@ type Options struct {
 
 	IncompleteDir, CompleteDir string
 
+	// PostProcessReconciles says a post-processing pipeline re-runs jobs found
+	// in verifying, repairing or extracting at startup, so Reconcile leaves
+	// those jobs alone instead of requeueing them for download.
+	PostProcessReconciles bool
+
 	MemoryBudget       int64         // bytes of decoded data in flight or buffered; default 256 MiB
 	MaxActiveJobs      int           // jobs downloaded at once, in queue order; default 1
 	CheckpointInterval time.Duration // default 5s
