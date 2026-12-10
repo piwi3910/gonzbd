@@ -1,0 +1,127 @@
+// Pure state machine for the /api/v1/events stream (internal/events). The
+// hook in useEventStream.ts feeds it; keeping it pure makes the gap and
+// refetch rules testable without a browser.
+
+import type { Job, Status } from "../api/types.ts";
+
+/** Live progress of one running job (engine.Progress, topic "job"). */
+export interface Progress {
+  jobId: string;
+  bytesDone: number;
+  bytesTotal: number;
+  speed: number;
+  etaSeconds: number;
+  articlesTotal: number;
+  articlesOk: number;
+  articlesMissing: number;
+  articlesFailed: number;
+  waiting: boolean;
+  paused: boolean;
+  /** Client clock (ms) when the update arrived, to expire stale entries. */
+  at: number;
+}
+
+export interface StreamState {
+  /** Sequence of the last hello/batch seen; null before the first hello. */
+  seq: number | null;
+  progress: Record<string, Progress>;
+  /** Job snapshots from the "jobs" topic in the latest batch. */
+  jobUpdates: Job[];
+  status: Status | null;
+}
+
+export type StreamEvent =
+  | { type: "hello"; seq: number; gap: boolean }
+  | { type: "batch"; seq: number; items: { topic: string; key: string; data: unknown }[] };
+
+export const initialStream: StreamState = { seq: null, progress: {}, jobUpdates: [], status: null };
+
+/** Progress older than this no longer counts towards the speed total. */
+export const STALE_MS = 3000;
+
+type Rec = Record<string, unknown>;
+
+function num(d: Rec, ...keys: string[]): number {
+  for (const k of keys) {
+    const v = d[k];
+    if (typeof v === "number" && Number.isFinite(v)) return v;
+  }
+  return 0;
+}
+
+function bool(d: Rec, ...keys: string[]): boolean {
+  for (const k of keys) if (typeof d[k] === "boolean") return d[k];
+  return false;
+}
+
+/**
+ * Reads an engine progress payload. engine.Progress has no JSON tags yet, so
+ * the keys are the Go field names and ETA is a Duration in nanoseconds; the
+ * snake_case keys are accepted too so tagging the struct later is harmless.
+ */
+export function parseProgress(key: string, data: unknown, now: number): Progress | null {
+  if (!data || typeof data !== "object") return null;
+  const d = data as Rec;
+  const id = typeof d.JobID === "string" ? d.JobID : typeof d.job_id === "string" ? d.job_id : key;
+  const etaSeconds =
+    "eta_seconds" in d ? num(d, "eta_seconds") : num(d, "ETA", "eta") / 1e9;
+  return {
+    jobId: id,
+    bytesDone: num(d, "BytesDone", "bytes_done"),
+    bytesTotal: num(d, "BytesTotal", "bytes_total"),
+    speed: num(d, "Speed", "speed"),
+    etaSeconds,
+    articlesTotal: num(d, "ArticlesTotal", "articles_total"),
+    articlesOk: num(d, "ArticlesOK", "articles_ok"),
+    articlesMissing: num(d, "ArticlesMissing", "articles_missing"),
+    articlesFailed: num(d, "ArticlesFailed", "articles_failed"),
+    waiting: bool(d, "Waiting", "waiting"),
+    paused: bool(d, "Paused", "paused"),
+    at: now,
+  };
+}
+
+/**
+ * Applies one event. `refetch` is true when the client can no longer trust its
+ * copy of the queue: after every hello (first connect or reconnect) and when
+ * the batch sequence jumps, because the server does not replay.
+ */
+export function reduceStream(
+  s: StreamState,
+  ev: StreamEvent,
+  now: number,
+): { state: StreamState; refetch: boolean } {
+  if (ev.type === "hello") {
+    return { state: { ...s, seq: ev.seq, jobUpdates: [] }, refetch: true };
+  }
+  const gap = s.seq !== null && ev.seq !== s.seq + 1;
+  const progress = { ...s.progress };
+  const jobUpdates: Job[] = [];
+  let status = s.status;
+  for (const it of ev.items) {
+    if (it.topic === "job") {
+      const p = parseProgress(it.key, it.data, now);
+      if (p) progress[it.key] = p;
+    } else if (it.topic === "jobs" && it.data && typeof it.data === "object") {
+      jobUpdates.push(it.data as Job);
+    } else if (it.topic === "status" && it.data && typeof it.data === "object") {
+      status = it.data as Status;
+    }
+  }
+  return { state: { seq: ev.seq, progress, jobUpdates, status }, refetch: gap };
+}
+
+/** Progress entries received recently enough to still be running. */
+export function liveProgress(s: StreamState, now: number): Progress[] {
+  return Object.values(s.progress).filter((p) => now - p.at <= STALE_MS);
+}
+
+/** Combined speed of live jobs, in bytes per second. */
+export function totalSpeed(s: StreamState, now: number): number {
+  return liveProgress(s, now).reduce((sum, p) => sum + (p.paused ? 0 : p.speed), 0);
+}
+
+/** Reconnect delay after the nth consecutive failure: 1s, 2s, 4s ... 15s. */
+export function backoffMs(attempt: number): number {
+  return Math.min(15000, 1000 * 2 ** Math.max(0, attempt - 1));
+}

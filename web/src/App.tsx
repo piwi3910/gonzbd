@@ -6,6 +6,7 @@ import {
   type SessionState,
 } from "./api/client.ts";
 import { LoginPage, SetupPage } from "./auth/Forms.tsx";
+import { Shell } from "./shell/Shell.tsx";
 
 type Gate =
   | { kind: "loading" }
@@ -40,7 +41,13 @@ export default function App() {
     return () => onUnauthorized(null);
   }, [load]);
 
-  if (gate.kind === "loading") return <p role="status">Loading...</p>;
+  if (gate.kind === "loading") {
+    return (
+      <main>
+        <p role="status">Loading...</p>
+      </main>
+    );
+  }
   if (gate.kind === "error") {
     return (
       <main>
@@ -56,17 +63,11 @@ export default function App() {
   if (session.setupRequired) return <SetupPage onDone={done} />;
   if (!session.authenticated) return <LoginPage onDone={done} />;
   return (
-    <main>
-      <h1>gonzbd</h1>
-      <p>Usenet downloader.</p>
-      <button
-        type="button"
-        onClick={() => {
-          void logout().finally(load);
-        }}
-      >
-        Sign out ({session.username})
-      </button>
-    </main>
+    <Shell
+      session={session}
+      onLogout={() => {
+        void logout().finally(load);
+      }}
+    />
   );
 }

@@ -10,11 +10,24 @@ export interface SessionState {
 
 export class ApiError extends Error {
   readonly status: number;
-  constructor(status: number, message: string) {
+  /** The request field a 400 response blames, when it names one. */
+  readonly field: string;
+  constructor(status: number, message: string, field = "") {
     super(message);
     this.name = "ApiError";
     this.status = status;
+    this.field = field;
   }
+}
+
+/**
+ * Resolves an API path against the app's base so the UI also works below a
+ * URL prefix. The build uses a relative base ("./"), so the result stays
+ * relative to the page.
+ */
+export function apiUrl(path: string): string {
+  const base = import.meta.env.BASE_URL;
+  return (base.endsWith("/") ? base : base + "/") + path.replace(/^\//, "");
 }
 
 let csrfToken = "";
@@ -37,24 +50,37 @@ export async function api<T = unknown>(
 ): Promise<T> {
   const method = (init.method ?? "GET").toUpperCase();
   const headers: Record<string, string> = { Accept: "application/json" };
-  if (init.body !== undefined) headers["Content-Type"] = "application/json";
-  if (!SAFE_METHODS.has(method) && csrfToken) headers["X-CSRF-Token"] = csrfToken;
+  const isForm = init.body instanceof FormData;
+  if (init.body !== undefined && !isForm)
+    headers["Content-Type"] = "application/json";
+  if (!SAFE_METHODS.has(method) && csrfToken)
+    headers["X-CSRF-Token"] = csrfToken;
 
-  const res = await fetch(path, {
+  let body: BodyInit | undefined;
+  if (init.body !== undefined)
+    body = isForm ? (init.body as FormData) : JSON.stringify(init.body);
+  const res = await fetch(apiUrl(path), {
     method,
     headers,
     credentials: "include",
-    body: init.body === undefined ? undefined : JSON.stringify(init.body),
+    body,
   });
   const data: unknown = await res.json().catch(() => null);
   if (!res.ok) {
     // The auth endpoints answer 401 for bad credentials; only other routes mean the session ended.
-    if (res.status === 401 && !path.startsWith("/api/v1/auth/")) unauthorizedHandler?.();
+    if (res.status === 401 && !path.startsWith("/api/v1/auth/"))
+      unauthorizedHandler?.();
+    const obj =
+      data && typeof data === "object" ? (data as Record<string, unknown>) : {};
     const msg =
-      data && typeof data === "object" && "error" in data && typeof data.error === "string"
-        ? data.error
+      typeof obj.error === "string"
+        ? obj.error
         : `request failed (${res.status})`;
-    throw new ApiError(res.status, msg);
+    throw new ApiError(
+      res.status,
+      msg,
+      typeof obj.field === "string" ? obj.field : "",
+    );
   }
   return data as T;
 }
@@ -66,14 +92,23 @@ export async function fetchSession(): Promise<SessionState> {
   return s;
 }
 
-async function authenticate(path: string, username: string, password: string): Promise<SessionState> {
-  const s = await api<SessionState>(path, { method: "POST", body: { username, password } });
+async function authenticate(
+  path: string,
+  username: string,
+  password: string,
+): Promise<SessionState> {
+  const s = await api<SessionState>(path, {
+    method: "POST",
+    body: { username, password },
+  });
   setCsrfToken(s.csrfToken);
   return s;
 }
 
-export const setup = (u: string, p: string) => authenticate("/api/v1/auth/setup", u, p);
-export const login = (u: string, p: string) => authenticate("/api/v1/auth/login", u, p);
+export const setup = (u: string, p: string) =>
+  authenticate("/api/v1/auth/setup", u, p);
+export const login = (u: string, p: string) =>
+  authenticate("/api/v1/auth/login", u, p);
 
 export async function logout(): Promise<void> {
   await api("/api/v1/auth/logout", { method: "POST" });
