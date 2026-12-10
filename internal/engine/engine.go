@@ -64,6 +64,18 @@ type Options struct {
 	FreeSpace                          func(dir string) (uint64, error) // default storage.FreeSpace
 	SpaceCheckInterval                 time.Duration                    // free-space cache lifetime and poll interval; default 1s
 	Publish                            storage.PublishOptions           // test seams of the publish step
+
+	// OnDownloaded, when set, receives a job whose download phase finished
+	// with every article written, instead of the engine publishing it: the
+	// post-processing pipeline takes over from the downloading state. It is
+	// called synchronously from the job's run goroutine and should hand off
+	// quickly.
+	OnDownloaded func(ctx context.Context, jobID string)
+	// OnFileComplete, when set, is called once per file as soon as all of its
+	// segments are written (direct unpack starts on finished RAR volumes).
+	// path is the file inside the job's incomplete directory. It must not
+	// block.
+	OnFileComplete func(jobID, name, path string)
 }
 
 // Progress is the aggregate published on topic "job" for a running job. It

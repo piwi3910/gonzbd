@@ -269,9 +269,14 @@ func (r *jobRun) markDone(it writeItem) {
 	s.file.ckptDirty = true
 	r.bytesDone += s.seg.Bytes
 	r.unflushed++
+	s.file.nDone++
+	fileDone := s.file.nDone == len(s.file.segs)
 	kick := r.unflushed >= r.e.o.CheckpointBatch
 	fin := r.finishedLocked()
 	r.mu.Unlock()
+	if fileDone && r.e.o.OnFileComplete != nil {
+		r.e.o.OnFileComplete(r.j.ID, s.file.name, filepath.Join(r.dir, s.file.name))
+	}
 	r.decoded.Add(int64(len(it.data)))
 	if kick {
 		select {
@@ -832,6 +837,10 @@ func (e *Engine) finish(ctx, runCtx context.Context, r *jobRun) {
 			}
 		}
 		e.failJob(ctx, r.j.ID, why)
+		return
+	}
+	if e.o.OnDownloaded != nil {
+		e.o.OnDownloaded(ctx, r.j.ID)
 		return
 	}
 	if err := e.publish(ctx, runCtx, r.j); err != nil {
