@@ -179,7 +179,9 @@ func TestUnsupportedInputsFailClearly(t *testing.T) {
 		s := newScript(t, "200 ok\r\n", func(string) (string, bool) {
 			return "222 0 <x>\r\n" + strings.Repeat(line, maxBodyBytes/len(line)+2), true
 		})
-		err := fetch(t, s.cfg())
+		cfg := s.cfg()
+		cfg.IOTimeout = 60 * time.Second // 64 MiB under -race on a loaded CI runner can exceed the 2 s default
+		err := fetch(t, cfg)
 		if !errors.Is(err, ErrProtocol) || !strings.Contains(err.Error(), "body larger") {
 			t.Fatalf("error %v, want ErrProtocol body larger", err)
 		}
