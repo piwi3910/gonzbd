@@ -12,11 +12,14 @@ export class ApiError extends Error {
   readonly status: number;
   /** The request field a 400 response blames, when it names one. */
   readonly field: string;
-  constructor(status: number, message: string, field = "") {
+  /** The response's longer explanation ("detail"), when it has one. */
+  readonly detail: string;
+  constructor(status: number, message: string, field = "", detail = "") {
     super(message);
     this.name = "ApiError";
     this.status = status;
     this.field = field;
+    this.detail = detail;
   }
 }
 
@@ -80,6 +83,7 @@ export async function api<T = unknown>(
       res.status,
       msg,
       typeof obj.field === "string" ? obj.field : "",
+      typeof obj.detail === "string" ? obj.detail : "",
     );
   }
   return data as T;

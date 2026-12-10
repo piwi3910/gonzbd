@@ -1,0 +1,71 @@
+// Package retention prunes old history. It removes terminal job rows from the
+// database and nothing else: output in the complete directory is never
+// touched (GONZBD-75).
+package retention
+
+import (
+	"context"
+	"log/slog"
+	"time"
+
+	"github.com/piwi3910/gonzbd/internal/job"
+	"github.com/piwi3910/gonzbd/internal/settings"
+)
+
+// Pruner applies the history retention settings.
+type Pruner struct {
+	Jobs     *job.Repo
+	Settings *settings.Store
+	Logger   *slog.Logger
+	Interval time.Duration    // default 1 hour
+	Now      func() time.Time // default time.Now
+}
+
+// PruneOnce applies the current settings once and returns how many history
+// rows it deleted. The settings are read each time, so a change applies at the
+// next run.
+func (p *Pruner) PruneOnce(ctx context.Context) (int, error) {
+	days, count, err := p.Settings.HistoryRetention(ctx)
+	if err != nil {
+		return 0, err
+	}
+	now := time.Now
+	if p.Now != nil {
+		now = p.Now
+	}
+	o := job.PruneOptions{KeepNewest: count}
+	if days > 0 {
+		o.Before = now().AddDate(0, 0, -days)
+	}
+	return p.Jobs.Prune(ctx, o)
+}
+
+// Run prunes at startup and then every Interval until ctx ends.
+func (p *Pruner) Run(ctx context.Context) error {
+	every := p.Interval
+	if every <= 0 {
+		every = time.Hour
+	}
+	log := p.Logger
+	if log == nil {
+		log = slog.Default()
+	}
+	t := time.NewTicker(every)
+	defer t.Stop()
+	for {
+		n, err := p.PruneOnce(ctx)
+		switch {
+		case ctx.Err() != nil:
+			return nil
+		case err != nil:
+			log.Error("history retention failed", "err", err)
+		case n > 0:
+			log.Info("history retention removed old jobs", "jobs", n)
+		}
+		select {
+		case <-ctx.Done():
+			return nil
+		case <-t.C:
+		}
+	}
+}
