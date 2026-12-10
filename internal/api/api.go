@@ -5,21 +5,17 @@
 package api
 
 import (
-	"bytes"
 	"context"
 	"encoding/json"
 	"errors"
-	"io"
 	"log/slog"
 	"net/http"
-	"path/filepath"
 	"strconv"
-	"strings"
 	"time"
 
 	"github.com/piwi3910/gonzbd/internal/events"
+	"github.com/piwi3910/gonzbd/internal/intake"
 	"github.com/piwi3910/gonzbd/internal/job"
-	"github.com/piwi3910/gonzbd/internal/nzb"
 	"github.com/piwi3910/gonzbd/internal/postproc"
 	"github.com/piwi3910/gonzbd/internal/settings"
 )
@@ -50,6 +46,9 @@ type Options struct {
 	// StageLogs returns the job's post-processing attempts with their logs
 	// (GET /api/v1/jobs/{id}/logs). Nil serves an empty list.
 	StageLogs func(ctx context.Context, jobID string) ([]postproc.AttemptLog, error)
+	// Intake validates and stores submissions (categories, duplicates, URL
+	// fetching). Nil means a plain service without categories.
+	Intake *intake.Service
 }
 
 // ErrNoRetainedData is returned by Options.Reprocess when the job's
@@ -65,9 +64,7 @@ type API struct {
 	log      *slog.Logger
 	maxBody  int64
 
-	// submit durably stores new jobs. It is a field so tests can inject a
-	// failure before commit; production uses Repo.SubmitBatch.
-	submit    func(context.Context, []job.NewJob) ([]job.Job, error)
+	intake    *intake.Service
 	reprocess func(context.Context, string) error
 	stageLogs func(context.Context, string) ([]postproc.AttemptLog, error)
 }
@@ -87,7 +84,10 @@ func New(o Options) *API {
 	if a.maxBody <= 0 {
 		a.maxBody = defaultMaxUpload
 	}
-	a.submit = o.Jobs.SubmitBatch
+	a.intake = o.Intake
+	if a.intake == nil {
+		a.intake = intake.New(intake.Options{Jobs: o.Jobs, Logger: a.log})
+	}
 	a.reprocess = o.Reprocess
 	a.stageLogs = o.StageLogs
 	if a.bus != nil {
@@ -105,6 +105,7 @@ func (a *API) Routes(mux interface {
 ) {
 	h := func(p string, f http.HandlerFunc) { mux.Handle(p, f) }
 	h("POST /api/v1/jobs", a.submitJobs)
+	a.categoryRoutes(h)
 	h("GET /api/v1/queue", a.queue)
 	h("GET /api/v1/history", a.history)
 	h("GET /api/v1/history/retention", a.getRetention)
@@ -128,6 +129,8 @@ func (a *API) Routes(mux interface {
 type errorBody struct {
 	Error  string `json:"error"`
 	Detail string `json:"detail,omitempty"`
+	// ExistingID names the job a duplicate submission collided with.
+	ExistingID string `json:"existing_id,omitempty"`
 }
 
 func writeJSON(w http.ResponseWriter, code int, v any) {
@@ -188,117 +191,6 @@ func (a *API) publish(ctx context.Context, id string) {
 	if j, err := a.jobs.Get(ctx, id); err == nil {
 		a.bus.Publish("jobs", id, toDTO(j))
 	}
-}
-
-// ---- submission ----
-
-type submitResponse struct {
-	IDs  []string `json:"ids"`
-	Jobs []jobDTO `json:"jobs"`
-}
-
-func (a *API) submitJobs(w http.ResponseWriter, r *http.Request) {
-	r.Body = http.MaxBytesReader(w, r.Body, a.maxBody)
-	if err := r.ParseMultipartForm(8 << 20); err != nil { //nolint:gosec // body is capped by MaxBytesReader above
-		var tooBig *http.MaxBytesError
-		if errors.As(err, &tooBig) {
-			writeErr(w, http.StatusRequestEntityTooLarge, "upload too large", "limit is "+strconv.FormatInt(a.maxBody, 10)+" bytes")
-			return
-		}
-		writeErr(w, http.StatusBadRequest, "expected a multipart/form-data upload", err.Error())
-		return
-	}
-	defer func() { _ = r.MultipartForm.RemoveAll() }()
-	headers := r.MultipartForm.File["nzb"]
-	if len(headers) == 0 {
-		writeErr(w, http.StatusBadRequest, "no NZB uploaded", `send one or more files in the "nzb" form field`)
-		return
-	}
-	priority := 0
-	if v := r.FormValue("priority"); v != "" {
-		n, err := strconv.Atoi(v)
-		if err != nil {
-			writeErr(w, http.StatusBadRequest, "invalid priority", "priority must be an integer")
-			return
-		}
-		priority = n
-	}
-	category, password, name := r.FormValue("category"), r.FormValue("password"), r.FormValue("name")
-
-	// Validate every file before storing anything, so a bad file in a batch
-	// rejects the whole request instead of submitting part of it.
-	var newJobs []job.NewJob
-	for _, fh := range headers {
-		f, err := fh.Open()
-		if err != nil {
-			writeErr(w, http.StatusBadRequest, "cannot read upload", err.Error())
-			return
-		}
-		raw, err := io.ReadAll(f)
-		_ = f.Close()
-		if err != nil {
-			writeErr(w, http.StatusBadRequest, "cannot read upload", err.Error())
-			return
-		}
-		docs, err := nzb.Open(fh.Filename, bytes.NewReader(raw))
-		if err != nil {
-			writeErr(w, http.StatusBadRequest, "unsupported NZB: "+fh.Filename, err.Error())
-			return
-		}
-		if len(docs) != 1 {
-			// The stored blob is the upload itself, so it must hold one NZB.
-			writeErr(w, http.StatusBadRequest, "unsupported NZB: "+fh.Filename, "archive holds "+strconv.Itoa(len(docs))+" NZB files; upload them individually")
-			return
-		}
-		n := name
-		if n == "" || len(headers) > 1 {
-			n = baseName(fh.Filename)
-		}
-		// "Name{{password}}": the password leaves the display name; an
-		// explicit password still takes precedence.
-		n, namePW := job.SplitNamePassword(n)
-		pw := password
-		if pw == "" {
-			pw = namePW
-		}
-		newJobs = append(newJobs, job.NewJob{
-			Name: n, Category: category, Password: pw, Priority: priority,
-			Bytes: docs[0].TotalBytes(), NZB: raw,
-		})
-	}
-
-	// Jobs are created directly in the queued state in one transaction; the
-	// 201 below is written only after that transaction has committed.
-	jobs, err := a.submit(r.Context(), newJobs)
-	if err != nil {
-		a.fail(w, err)
-		return
-	}
-	resp := submitResponse{IDs: make([]string, len(jobs)), Jobs: toDTOs(jobs)}
-	for i, j := range jobs {
-		resp.IDs[i] = j.ID
-		if a.bus != nil {
-			a.bus.Publish("jobs", j.ID, toDTO(j))
-		}
-	}
-	writeJSON(w, http.StatusCreated, resp)
-}
-
-func baseName(filename string) string {
-	n := filepath.Base(filename)
-	for {
-		ext := strings.ToLower(filepath.Ext(n))
-		switch ext {
-		case ".gz", ".bz2", ".zip", ".nzb":
-			n = strings.TrimSuffix(n, filepath.Ext(n))
-			continue
-		}
-		break
-	}
-	if n == "" || n == "." || n == string(filepath.Separator) {
-		return "untitled"
-	}
-	return n
 }
 
 // ---- listing ----

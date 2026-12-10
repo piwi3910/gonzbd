@@ -19,6 +19,9 @@ const (
 	KeyPostProcessingPaused = "postprocessing_paused"
 	KeyBandwidthLimit       = "bandwidth_limit"
 	KeyCancelPolicy         = "cancel_policy"
+	// KeyURLFetchAllowPrivate lets NZB URL fetches reach private, loopback
+	// and link-local addresses (default off, GONZBD-71).
+	KeyURLFetchAllowPrivate = "url_fetch_allow_private"
 )
 
 // Cancel policies: what cancelling a job does to its downloaded data.
@@ -128,4 +131,23 @@ func (st *Store) SetCancelPolicy(ctx context.Context, p string) error {
 		return fmt.Errorf("settings: unknown cancel policy %q", p)
 	}
 	return st.Set(ctx, KeyCancelPolicy, p)
+}
+
+// URLFetchAllowPrivate reports the url_fetch_allow_private setting; ok is
+// false when it was never set, so the caller falls back to the config file.
+func (st *Store) URLFetchAllowPrivate(ctx context.Context) (value, ok bool, err error) {
+	v, found, err := st.Get(ctx, KeyURLFetchAllowPrivate)
+	if err != nil || !found {
+		return false, false, err
+	}
+	b, perr := strconv.ParseBool(v)
+	if perr != nil {
+		return false, false, fmt.Errorf("settings: %s %q: %w", KeyURLFetchAllowPrivate, v, perr)
+	}
+	return b, true, nil
+}
+
+// SetURLFetchAllowPrivate stores the url_fetch_allow_private setting.
+func (st *Store) SetURLFetchAllowPrivate(ctx context.Context, v bool) error {
+	return st.Set(ctx, KeyURLFetchAllowPrivate, strconv.FormatBool(v))
 }

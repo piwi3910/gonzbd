@@ -53,6 +53,20 @@ type Config struct {
 	ExtractWorkers int `json:"extract_workers"`
 	// WorkerNice is the nice value (0-19) workers run at.
 	WorkerNice int `json:"worker_nice"`
+
+	// WatchDir is a folder polled for NZB files; each becomes a job and is
+	// moved to WatchDir/.processed (or .failed). A sub-folder names the
+	// category. Empty turns the watcher off.
+	WatchDir string `json:"watch_dir"`
+	// APIKey and NZBKey, when set, replace the stored SABnzbd-style main and
+	// NZB API keys at startup (provisioning, tests). Empty keeps the stored
+	// keys, generated on first use. They are secrets and are masked in logs.
+	APIKey string `json:"api_key"`
+	NZBKey string `json:"nzb_key"`
+	// URLFetchAllowPrivate lets NZB URLs resolve to loopback, private and
+	// link-local addresses. Off by default; the url_fetch_allow_private
+	// runtime setting, when set, takes precedence.
+	URLFetchAllowPrivate bool `json:"url_fetch_allow_private"`
 }
 
 // DefaultMinFree is the default free-space floor of each download directory.
@@ -112,6 +126,9 @@ func Load(path string, environ []string) (Config, error) {
 		"GONZBD_COMPLETE_DIR":   &c.CompleteDir,
 		"GONZBD_LOG_LEVEL":      &c.LogLevel,
 		"GONZBD_BASE_URL":       &c.BaseURL,
+		"GONZBD_WATCH_DIR":      &c.WatchDir,
+		"GONZBD_API_KEY":        &c.APIKey,
+		"GONZBD_NZB_KEY":        &c.NZBKey,
 	} {
 		if v, ok := env[name]; ok {
 			*dst = v
@@ -123,6 +140,13 @@ func Load(path string, environ []string) (Config, error) {
 			return Config{}, fmt.Errorf("GONZBD_DIRECT_UNPACK %q: must be true or false", v)
 		}
 		c.DirectUnpack = b
+	}
+	if v, ok := env["GONZBD_URL_FETCH_ALLOW_PRIVATE"]; ok {
+		b, err := strconv.ParseBool(strings.TrimSpace(v))
+		if err != nil {
+			return Config{}, fmt.Errorf("GONZBD_URL_FETCH_ALLOW_PRIVATE %q: must be true or false", v)
+		}
+		c.URLFetchAllowPrivate = b
 	}
 	if v, ok := env["GONZBD_CLEANUP_ARCHIVES"]; ok {
 		b, err := strconv.ParseBool(strings.TrimSpace(v))
@@ -196,6 +220,11 @@ func (c Config) Validate() error {
 			errs = append(errs, fmt.Errorf("%s %w", d.key, err))
 		}
 	}
+	if c.WatchDir != "" {
+		if err := checkDir(c.WatchDir); err != nil {
+			errs = append(errs, fmt.Errorf("watch_dir %w", err))
+		}
+	}
 	for _, m := range []struct {
 		key string
 		n   int64
@@ -265,6 +294,10 @@ func (c Config) LogValue() slog.Value {
 		slog.Int("repair_workers", c.RepairWorkers),
 		slog.Int("extract_workers", c.ExtractWorkers),
 		slog.Int("worker_nice", c.WorkerNice),
+		slog.String("watch_dir", c.WatchDir),
+		slog.Bool("url_fetch_allow_private", c.URLFetchAllowPrivate),
+		slog.String("api_key", c.APIKey),
+		slog.String("nzb_key", c.NZBKey),
 	}
 	for i, a := range attrs {
 		attrs[i] = maskSecret(a)
@@ -274,7 +307,7 @@ func (c Config) LogValue() slog.Value {
 
 func maskSecret(a slog.Attr) slog.Attr {
 	k := strings.ToLower(a.Key)
-	for _, s := range []string{"password", "secret", "token", "apikey", "api_key"} {
+	for _, s := range []string{"password", "secret", "token", "apikey", "api_key", "nzb_key"} {
 		if strings.Contains(k, s) && a.Value.String() != "" {
 			return slog.String(a.Key, "***")
 		}

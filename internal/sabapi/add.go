@@ -41,10 +41,13 @@ const maxNZBUpload = 64 << 20
 // add serves addfile, addurl and addid.
 func (a *API) add(w http.ResponseWriter, r *http.Request, mode string) {
 	s := Submission{
-		Name:           r.FormValue("nzbname"),
-		Category:       r.FormValue("cat"),
-		Password:       r.FormValue("password"),
-		AllowDuplicate: true, // SABnzbd's duplicate detection is off by default
+		Name:     r.FormValue("nzbname"),
+		Category: r.FormValue("cat"),
+		Password: r.FormValue("password"),
+		// gonzbd refuses duplicates on every submission path (GONZBD-74.2);
+		// failed jobs are not duplicates, so a client re-grabbing after a
+		// failure is unaffected. allow_duplicate=1 is a gonzbd extension.
+		AllowDuplicate: r.FormValue("allow_duplicate") == "1" || r.FormValue("allow_duplicate") == "true",
 	}
 	if s.Category == "" {
 		s.Category = r.FormValue("category")

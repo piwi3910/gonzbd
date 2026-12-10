@@ -10,28 +10,47 @@ servers:
 paths:
   /api/v1/jobs:
     post:
-      summary: Submit one or more NZB files
+      summary: Submit NZB files and/or NZB URLs
       description: >
-        Each file in the "nzb" field becomes a queued job. The response is sent
-        only after the jobs are committed to the database. A batch is stored
-        atomically: if any file is rejected, none is submitted.
+        Each file in the "nzb" field becomes a queued job; each "url" (http or
+        https only) becomes a job in the fetching_nzb state that is fetched in
+        the background and queued, or failed with the reason. The category
+        supplies the destination, default priority and post-processing level.
+        The response is sent only after the jobs are committed to the
+        database. A request is validated before anything is stored: if any
+        file is rejected, none is submitted. An NZB that duplicates a queued,
+        active or completed job (same content, or same name and size) is
+        refused with 409 unless allow_duplicate is true; a URL that turns out
+        to be a duplicate fails its job with that reason.
       requestBody:
         required: true
         content:
           multipart/form-data:
             schema:
               type: object
-              required: [nzb]
               properties:
                 nzb:
                   type: array
                   items: { type: string, format: binary }
+                url:
+                  type: array
+                  items: { type: string, format: uri }
                 category: { type: string }
-                priority: { type: integer }
+                priority:
+                  type: integer
+                  description: Overrides the category's default priority.
+                post_process:
+                  type: integer
+                  minimum: 0
+                  maximum: 3
+                  description: >
+                    Overrides the category's post-processing level (0 none,
+                    1 repair, 2 unpack, 3 unpack and delete archives).
                 password: { type: string }
                 name:
                   type: string
-                  description: Job name; used only when a single file is uploaded.
+                  description: Job name; used only when a single file or URL is submitted.
+                allow_duplicate: { type: boolean, default: false }
       responses:
         "201":
           description: Jobs created and durably stored.
@@ -39,8 +58,92 @@ paths:
             application/json:
               schema: { $ref: "#/components/schemas/SubmitResponse" }
         "400": { $ref: "#/components/responses/Error" }
+        "409":
+          description: The NZB duplicates an existing job; existing_id names it.
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/Error" }
         "413": { $ref: "#/components/responses/Error" }
         "500": { $ref: "#/components/responses/Error" }
+  /api/v1/categories:
+    get:
+      summary: List categories, the default category ("*") first
+      responses:
+        "200":
+          description: Every category.
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  categories:
+                    type: array
+                    items: { $ref: "#/components/schemas/Category" }
+        "501": { $ref: "#/components/responses/Error" }
+  /api/v1/categories/{name}:
+    parameters:
+      - name: name
+        in: path
+        required: true
+        description: Category name (case-insensitive); "*" is the default category.
+        schema: { type: string }
+    get:
+      summary: One category
+      responses:
+        "200":
+          description: The category.
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/Category" }
+        "404": { $ref: "#/components/responses/Error" }
+    put:
+      summary: Create or replace a category
+      description: >
+        dir is the destination under the complete directory ("" is the
+        directory itself); it must not leave it. Jobs record the category's
+        destination and post-processing level when they are submitted.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                dir: { type: string }
+                priority: { type: integer, minimum: -1, maximum: 2, default: 0 }
+                post_process:
+                  { type: integer, minimum: 0, maximum: 3, default: 3 }
+      responses:
+        "200":
+          description: The stored category.
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/Category" }
+        "400": { $ref: "#/components/responses/Error" }
+    delete:
+      summary: Delete a category
+      description: >
+        Refused with 409 while queued or active jobs use it, unless reassign
+        names the category they move to (they take its destination and
+        post-processing level). The default category cannot be deleted.
+      parameters:
+        - name: reassign
+          in: query
+          description: Category that takes over the queued and active jobs; "*" is the default.
+          schema: { type: string }
+      responses:
+        "200":
+          description: Deleted.
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  deleted: { type: string }
+                  reassigned: { type: integer }
+        "400": { $ref: "#/components/responses/Error" }
+        "404": { $ref: "#/components/responses/Error" }
+        "409": { $ref: "#/components/responses/Error" }
   /api/v1/queue:
     get:
       summary: List non-terminal jobs in queue order
@@ -298,6 +401,16 @@ components:
       properties:
         error: { type: string }
         detail: { type: string }
+        existing_id:
+          type: string
+          description: On a duplicate submission, the job it duplicates.
+    Category:
+      type: object
+      properties:
+        name: { type: string }
+        dir: { type: string }
+        priority: { type: integer }
+        post_process: { type: integer }
     Job:
       type: object
       properties:

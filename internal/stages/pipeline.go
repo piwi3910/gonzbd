@@ -12,6 +12,7 @@ import (
 	"path/filepath"
 	"sync"
 
+	"github.com/piwi3910/gonzbd/internal/categories"
 	"github.com/piwi3910/gonzbd/internal/job"
 	"github.com/piwi3910/gonzbd/internal/par2"
 	"github.com/piwi3910/gonzbd/internal/par2state"
@@ -107,6 +108,9 @@ func (verifyStage) Name() string     { return "verify" }
 func (verifyStage) State() job.State { return job.Verifying }
 
 func (v verifyStage) Needed(_ context.Context, j job.Job) (bool, error) {
+	if j.PostProcess < categories.PPRepair {
+		return false, nil // the job's category asked for download only
+	}
 	dir, err := v.s.jobDir(j.ID)
 	if err != nil {
 		return false, err
@@ -167,6 +171,9 @@ func (repairStage) Name() string     { return "repair" }
 func (repairStage) State() job.State { return job.Repairing }
 
 func (r repairStage) Needed(ctx context.Context, j job.Job) (bool, error) {
+	if j.PostProcess < categories.PPRepair {
+		return false, nil
+	}
 	s := r.s
 	dir, err := s.jobDir(j.ID)
 	if err != nil {
@@ -219,6 +226,9 @@ func (extractStage) Name() string     { return "extract" }
 func (extractStage) State() job.State { return job.Extracting }
 
 func (e extractStage) Needed(_ context.Context, j job.Job) (bool, error) {
+	if j.PostProcess < categories.PPUnpack {
+		return false, nil // the job's category stops before extraction
+	}
 	dir, err := e.s.jobDir(j.ID)
 	if err != nil {
 		return false, err
