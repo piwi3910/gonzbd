@@ -13,6 +13,7 @@ import (
 	"github.com/piwi3910/gonzbd/internal/api"
 	"github.com/piwi3910/gonzbd/internal/auth"
 	"github.com/piwi3910/gonzbd/internal/config"
+	"github.com/piwi3910/gonzbd/internal/directunpack"
 	"github.com/piwi3910/gonzbd/internal/dl"
 	"github.com/piwi3910/gonzbd/internal/engine"
 	"github.com/piwi3910/gonzbd/internal/events"
@@ -51,6 +52,7 @@ type app struct {
 	servers *servers.Manager
 	bus     *events.Bus
 	pipe    *postproc.Pipeline
+	du      *directunpack.Manager
 	wg      sync.WaitGroup
 
 	ctx    context.Context
@@ -65,8 +67,13 @@ func (a *app) process(id string) {
 	a.wg.Add(1)
 	go func() {
 		defer a.wg.Done()
-		if err := a.pipe.Process(a.ctx, id); err != nil && ctxErr(err) == nil && !errors.Is(err, postproc.ErrBusy) {
+		err := a.pipe.Process(a.ctx, id)
+		if err != nil && ctxErr(err) == nil && !errors.Is(err, postproc.ErrBusy) {
 			a.logger.Error("post-processing stopped", "job", id, "err", err)
+		}
+		if !errors.Is(err, postproc.ErrBusy) && a.du != nil {
+			// The pipeline has used (or discarded) the direct-unpack result.
+			a.du.Release(id)
 		}
 	}()
 }
@@ -93,6 +100,7 @@ func (a *app) reprocess(ctx context.Context, id string) error {
 type controller struct {
 	*engine.Engine
 	pipe *postproc.Pipeline
+	du   *directunpack.Manager
 }
 
 func (c *controller) PausePostProcessing(paused bool) { c.pipe.SetPaused(paused) }
@@ -101,6 +109,9 @@ func (c *controller) PausePostProcessing(paused bool) { c.pipe.SetPaused(paused)
 // files when the engine deletes them.
 func (c *controller) Cancel(ctx context.Context, jobID string, deleteData bool) error {
 	c.pipe.Cancel(jobID)
+	if c.du != nil {
+		c.du.Cancel(jobID)
+	}
 	return c.Engine.Cancel(ctx, jobID, deleteData)
 }
 
@@ -174,6 +185,13 @@ func start(ctx context.Context, cfg config.Config, st *store.Store, srv *httpser
 	if stageOptionsHook != nil {
 		stageOptionsHook(&so)
 	}
+	du := directunpack.New(directunpack.Options{
+		Supervisor: so.Supervisor, IncompleteDir: cfg.IncompleteDir, Logger: logger, Enabled: cfg.DirectUnpack,
+	})
+	a.du = du
+	if so.DirectUnpacked == nil {
+		so.DirectUnpacked = du.DirectUnpacked
+	}
 	set := stages.New(so)
 	po := postproc.Options{
 		Jobs: jobs, Store: st, Supervisor: so.Supervisor, Stages: set.Stages(), Finalize: set.Finalize, Logger: logger,
@@ -188,10 +206,22 @@ func start(ctx context.Context, cfg config.Config, st *store.Store, srv *httpser
 		MinFreeIncomplete: cfg.MinFreeIncomplete, MinFreeComplete: cfg.MinFreeComplete,
 		PostProcessReconciles: true,
 		// The pipeline publishes; the engine only hands the job over.
-		OnDownloaded: func(_ context.Context, id string) { a.process(id) },
+		OnDownloaded: func(_ context.Context, id string) {
+			du.JobDone(id)
+			a.process(id)
+		},
+		OnJobStart: func(j job.Job, files []string) {
+			pw := j.Password
+			if pw == "" {
+				_, pw = job.SplitNamePassword(j.Name)
+			}
+			du.StartJob(j.ID, files, pw)
+		},
+		OnFileComplete: du.FileComplete,
+		Par2State:      par2state.NewRepo(st),
 	})
 	a.engine = eng
-	ctl := &controller{Engine: eng, pipe: a.pipe}
+	ctl := &controller{Engine: eng, pipe: a.pipe, du: du}
 	if err := applySettings(ctx, sets, ctl); err != nil {
 		return nil, err
 	}

@@ -77,6 +77,10 @@ type Options struct {
 	// path is the file inside the job's incomplete directory. It must not
 	// block.
 	OnFileComplete func(jobID, name, path string)
+	// OnJobStart, when set, is called when a job's download run starts, before
+	// any OnFileComplete for it, with the names of every file the NZB will
+	// write into the job's incomplete directory. It must not block.
+	OnJobStart func(j job.Job, files []string)
 	// Par2State, when set together with OnDownloaded, receives what inline
 	// PAR2 verification learned about a job (see par2.go) before OnDownloaded
 	// is called, or when the job is stopped early.

@@ -42,6 +42,9 @@ type Config struct {
 	// once extraction succeeded and the output is published. When false they
 	// are published next to the extracted files.
 	CleanupArchives bool `json:"cleanup_archives"`
+	// DirectUnpack extracts multi-volume RAR sets while the download runs,
+	// starting as soon as the first volume is complete.
+	DirectUnpack bool `json:"direct_unpack"`
 	// MaxExtractDepth is how many levels of archives inside an extracted
 	// archive are extracted as well (1 means one nested level).
 	MaxExtractDepth int `json:"max_extract_depth"`
@@ -69,6 +72,7 @@ func Default() Config {
 		MinFreeComplete:   DefaultMinFree,
 
 		CleanupArchives: true,
+		DirectUnpack:    true,
 		MaxExtractDepth: 1,
 		RepairWorkers:   1,
 		ExtractWorkers:  2,
@@ -112,6 +116,13 @@ func Load(path string, environ []string) (Config, error) {
 		if v, ok := env[name]; ok {
 			*dst = v
 		}
+	}
+	if v, ok := env["GONZBD_DIRECT_UNPACK"]; ok {
+		b, err := strconv.ParseBool(strings.TrimSpace(v))
+		if err != nil {
+			return Config{}, fmt.Errorf("GONZBD_DIRECT_UNPACK %q: must be true or false", v)
+		}
+		c.DirectUnpack = b
 	}
 	if v, ok := env["GONZBD_CLEANUP_ARCHIVES"]; ok {
 		b, err := strconv.ParseBool(strings.TrimSpace(v))
@@ -249,6 +260,7 @@ func (c Config) LogValue() slog.Value {
 		slog.Int64("min_free_incomplete", c.MinFreeIncomplete),
 		slog.Int64("min_free_complete", c.MinFreeComplete),
 		slog.Bool("cleanup_archives", c.CleanupArchives),
+		slog.Bool("direct_unpack", c.DirectUnpack),
 		slog.Int("max_extract_depth", c.MaxExtractDepth),
 		slog.Int("repair_workers", c.RepairWorkers),
 		slog.Int("extract_workers", c.ExtractWorkers),
