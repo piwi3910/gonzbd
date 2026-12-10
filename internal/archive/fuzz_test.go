@@ -1,0 +1,54 @@
+package archive
+
+import (
+	"context"
+	"os"
+	"path/filepath"
+	"testing"
+	"time"
+)
+
+// FuzzExtractRAR feeds malformed RAR bytes (seeded from the fixtures) through
+// Extract and requires that it neither crashes nor writes outside Dest. A
+// crash inside the C++ library would kill the test process, which is exactly
+// what this catches; running it as a supervised worker (GONZBD-50) is what
+// contains such a crash in production. It fails if a malformed archive makes
+// UnRAR or the sink panic, hang past the timeout or escape the destination.
+func FuzzExtractRAR(f *testing.F) {
+	for _, name := range []string{
+		"rar5-tiny.rar", "rar4-tiny.rar", "rar5-tiny-enc.rar", "rar5-single.rar",
+		"rar4-single.rar", "rar5-enc-headers.rar", "rar4-enc-data.rar", "rar5-traversal.rar",
+		"rar5-symlink.rar", "rar5-multivolume.part1.rar", "rar4-multivolume.rar", "rar5-recovery.rar",
+	} {
+		b, err := os.ReadFile(filepath.Join(fixtureDir, name)) //nolint:gosec // fixed fixture names
+		if err != nil {
+			f.Fatal(err)
+		}
+		f.Add(b)
+	}
+	f.Fuzz(func(t *testing.T, data []byte) {
+		base := t.TempDir()
+		arc := filepath.Join(base, "fuzz.rar")
+		if err := os.WriteFile(arc, data, 0o600); err != nil {
+			t.Fatal(err)
+		}
+		dest := filepath.Join(base, "dest")
+		ctx, cancel := context.WithTimeout(context.Background(), 20*time.Second)
+		defer cancel()
+		_, _ = Extract(ctx, arc, Options{
+			Dest:       dest,
+			Password:   "seed",
+			MaxDictMB:  64,
+			NextVolume: func(string) (string, error) { return "", os.ErrNotExist },
+		})
+		ents, err := os.ReadDir(base)
+		if err != nil {
+			t.Fatal(err)
+		}
+		for _, e := range ents {
+			if e.Name() != "fuzz.rar" && e.Name() != "dest" {
+				t.Fatalf("extraction created %q outside the destination", e.Name())
+			}
+		}
+	})
+}

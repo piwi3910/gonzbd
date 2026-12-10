@@ -1,0 +1,397 @@
+package archive
+
+import (
+	"crypto/rand"
+	"encoding/hex"
+	"errors"
+	"fmt"
+	"io/fs"
+	"os"
+	"path/filepath"
+	"strings"
+	"time"
+	"unicode/utf8"
+)
+
+// Limits applied to every entry name.
+const (
+	maxComponentBytes = 255  // NAME_MAX on ext4, XFS, APFS, NTFS (in UTF-16 units, so conservative)
+	maxPathBytes      = 4000 // below PATH_MAX (4096) to leave room for Dest and temp names
+	maxDepth          = 128
+)
+
+// RejectKind classifies why an entry was not extracted.
+type RejectKind string
+
+// Rejection kinds.
+const (
+	RejectTraversal RejectKind = "traversal" // a ".." component
+	RejectName      RejectKind = "name"      // empty, NUL, too long or too deep
+	RejectLink      RejectKind = "link"      // symlink, hard link or file reference
+	RejectCollision RejectKind = "collision" // duplicate of an earlier entry or an existing file
+	RejectPath      RejectKind = "path"      // would write through a symlink or non-directory
+	RejectType      RejectKind = "type"      // device, FIFO or other special file
+)
+
+// Rejection records an entry that was refused and not extracted. Rejections
+// are not errors: extraction continues with the remaining entries.
+type Rejection struct {
+	Name   string // as stored in the archive
+	Kind   RejectKind
+	Reason string
+}
+
+// EventKind is the type of an EntryEvent.
+type EventKind int
+
+// Event kinds.
+const (
+	// EventExtracted is sent once per file after it has been verified and
+	// published into Dest.
+	EventExtracted EventKind = iota
+	// EventSanitized is sent when an entry name was changed to be safe for the
+	// target filesystem. Path holds the name actually used.
+	EventSanitized
+	// EventRejected is sent when an entry was refused; see Rejection.
+	EventRejected
+)
+
+// EntryEvent reports per-entry progress. It is emitted per entry, never per
+// buffer.
+type EntryEvent struct {
+	Kind   EventKind
+	Name   string // as stored in the archive
+	Path   string // slash-separated path relative to Dest (extracted and sanitized)
+	Size   int64  // bytes written, for EventExtracted
+	Reason string // for EventSanitized and EventRejected
+	Reject RejectKind
+}
+
+// sink creates output files. It is the only code in this package that writes
+// to the filesystem, so every safety rule lives here. See docs/archive-formats.md.
+type sink struct {
+	root string
+	opts *Options
+
+	files    []string
+	rejected []Rejection
+	bytes    int64
+
+	created []string        // absolute paths made by this call, in creation order
+	seen    map[string]bool // case-folded relative paths already claimed
+}
+
+func newSink(root string, o *Options) *sink {
+	return &sink{root: root, opts: o, seen: map[string]bool{}}
+}
+
+func (s *sink) emit(e EntryEvent) {
+	if s.opts.OnEntry != nil {
+		s.opts.OnEntry(e)
+	}
+}
+
+func (s *sink) reject(name string, kind RejectKind, reason string) {
+	s.rejected = append(s.rejected, Rejection{Name: name, Kind: kind, Reason: reason})
+	s.emit(EntryEvent{Kind: EventRejected, Name: name, Reason: reason, Reject: kind})
+}
+
+// cleanName turns an archive entry name into a safe relative slash path. It
+// returns the path (without trailing slash), whether it differs from name in
+// any way beyond a trailing slash, and a rejection when the name must not be
+// used at all. Names are rejected, never rewritten, when they try to leave Dest.
+func cleanName(name string) (rel string, changed []string, rej *Rejection) {
+	fail := func(kind RejectKind, reason string) (string, []string, *Rejection) {
+		return "", nil, &Rejection{Name: name, Kind: kind, Reason: reason}
+	}
+	if strings.ContainsRune(name, 0) {
+		return fail(RejectName, "name contains a NUL byte")
+	}
+	n := strings.ReplaceAll(name, "\\", "/")
+	if n != name {
+		changed = append(changed, "backslashes treated as separators")
+	}
+	if len(n) >= 2 && n[1] == ':' && (n[0] >= 'a' && n[0] <= 'z' || n[0] >= 'A' && n[0] <= 'Z') {
+		n = n[2:]
+		changed = append(changed, "drive letter removed")
+	}
+	if strings.HasPrefix(n, "/") {
+		n = strings.TrimLeft(n, "/")
+		changed = append(changed, "made relative")
+	}
+	var comps []string
+	for c := range strings.SplitSeq(n, "/") {
+		switch c {
+		case "", ".":
+			continue
+		case "..":
+			return fail(RejectTraversal, `path contains a ".." component`)
+		}
+		sc, why := sanitizeComponent(c)
+		if why != "" {
+			changed = append(changed, why)
+		}
+		comps = append(comps, sc)
+	}
+	if len(comps) == 0 {
+		return fail(RejectName, "name is empty")
+	}
+	if len(comps) > maxDepth {
+		return fail(RejectName, "path is too deep")
+	}
+	rel = strings.Join(comps, "/")
+	if len(rel) > maxPathBytes {
+		return fail(RejectName, "path is too long")
+	}
+	return rel, dedupe(changed), nil
+}
+
+func dedupe(in []string) []string {
+	var out []string
+	for _, s := range in {
+		dup := false
+		for _, o := range out {
+			if o == s {
+				dup = true
+				break
+			}
+		}
+		if !dup {
+			out = append(out, s)
+		}
+	}
+	return out
+}
+
+// reservedNames are device names that Windows and some network filesystems
+// refuse as a file's base name.
+var reservedNames = map[string]bool{
+	"CON": true, "PRN": true, "AUX": true, "NUL": true,
+	"COM1": true, "COM2": true, "COM3": true, "COM4": true, "COM5": true,
+	"COM6": true, "COM7": true, "COM8": true, "COM9": true,
+	"LPT1": true, "LPT2": true, "LPT3": true, "LPT4": true, "LPT5": true,
+	"LPT6": true, "LPT7": true, "LPT8": true, "LPT9": true,
+}
+
+// sanitizeComponent makes one path component safe for any filesystem a job
+// directory may live on (ext4, XFS, APFS, and SMB/NTFS/exFAT shares): control
+// characters and `<>:"|?*` become '_', invalid UTF-8 becomes '_', trailing dots
+// and spaces are dropped, reserved device names get a '_' prefix, and
+// components longer than 255 bytes are truncated at a rune boundary keeping
+// the extension. It returns a reason when it changed anything.
+func sanitizeComponent(c string) (string, string) {
+	var b strings.Builder
+	changed := ""
+	for i := 0; i < len(c); {
+		r, size := utf8.DecodeRuneInString(c[i:])
+		switch {
+		case r == utf8.RuneError && size == 1:
+			b.WriteByte('_')
+			changed = "invalid UTF-8 replaced"
+		case r < 0x20 || r == 0x7f || (r >= 0x80 && r < 0xa0):
+			b.WriteByte('_')
+			changed = "control characters replaced"
+		case strings.ContainsRune(`<>:"|?*`, r):
+			b.WriteByte('_')
+			changed = "characters invalid on common filesystems replaced"
+		default:
+			b.WriteRune(r)
+		}
+		i += size
+	}
+	out := b.String()
+	if t := strings.TrimRight(out, ". "); t != out {
+		out = t
+		changed = "trailing dots or spaces removed"
+	}
+	if out == "" {
+		return "_", "empty component replaced"
+	}
+	base, _, _ := strings.Cut(out, ".")
+	if reservedNames[strings.ToUpper(base)] {
+		out = "_" + out
+		changed = "reserved device name prefixed"
+	}
+	if len(out) > maxComponentBytes {
+		out = truncateKeepExt(out, maxComponentBytes)
+		changed = "name shortened to 255 bytes"
+	}
+	return out, changed
+}
+
+func truncateKeepExt(s string, limit int) string {
+	ext := filepath.Ext(s)
+	if len(ext) > 32 || len(ext) >= limit {
+		ext = ""
+	}
+	stem := s[:len(s)-len(ext)]
+	cut := limit - len(ext)
+	for cut > 0 && !utf8.RuneStart(stem[cut]) {
+		cut--
+	}
+	return stem[:cut] + ext
+}
+
+// mkdirs creates the directories of rel (a clean slash path) inside root one
+// component at a time. Any component that is a symlink or a non-directory
+// aborts: nothing is ever created through a link.
+func (s *sink) mkdirs(rel string) error {
+	cur := s.root
+	for c := range strings.SplitSeq(rel, "/") {
+		cur = filepath.Join(cur, c)
+		fi, err := os.Lstat(cur)
+		switch {
+		case err == nil:
+			if fi.Mode()&fs.ModeSymlink != 0 {
+				return errors.New("path crosses a symlink inside the destination")
+			}
+			if !fi.IsDir() {
+				return errors.New("path component exists and is not a directory")
+			}
+		case errors.Is(err, fs.ErrNotExist):
+			//nolint:gosec // job directories must stay traversable by the media apps that import from them
+			if err := os.Mkdir(cur, 0o755); err != nil {
+				return err
+			}
+			s.created = append(s.created, cur)
+		default:
+			return err
+		}
+	}
+	return nil
+}
+
+// begin validates an entry name and prepares an output file for it. A nil
+// pending with a nil error means the entry was rejected (already reported) and
+// the caller must skip its data.
+func (s *sink) begin(name string, exec bool, mtime time.Time) (*pending, error) {
+	rel, changed, rej := cleanName(name)
+	if rej != nil {
+		s.reject(name, rej.Kind, rej.Reason)
+		return nil, nil
+	}
+	key := strings.ToLower(rel)
+	if s.seen[key] {
+		s.reject(name, RejectCollision, "collides with an earlier entry of the same name")
+		return nil, nil
+	}
+	dir := ""
+	if i := strings.LastIndexByte(rel, '/'); i >= 0 {
+		dir = rel[:i]
+	}
+	if dir != "" {
+		if err := s.mkdirs(dir); err != nil {
+			s.reject(name, RejectPath, err.Error())
+			return nil, nil
+		}
+	}
+	final := filepath.Join(s.root, filepath.FromSlash(rel))
+	if _, err := os.Lstat(final); err == nil {
+		s.reject(name, RejectCollision, "a file with this name already exists in the destination")
+		return nil, nil
+	} else if !errors.Is(err, fs.ErrNotExist) {
+		return nil, err
+	}
+	var tag [6]byte
+	if _, err := rand.Read(tag[:]); err != nil {
+		return nil, err
+	}
+	tmp := filepath.Join(filepath.Dir(final), ".gonzbd-"+hex.EncodeToString(tag[:])+".part")
+	// O_EXCL|O_NOFOLLOW: never reuse an existing name and never write through a symlink.
+	f, err := os.OpenFile(tmp, os.O_WRONLY|os.O_CREATE|os.O_EXCL|oNoFollow, 0o600) //nolint:gosec // tmp is built from a validated relative path under root
+	if err != nil {
+		return nil, fmt.Errorf("archive: create output for %q: %w", rel, err)
+	}
+	s.seen[key] = true
+	if len(changed) > 0 {
+		s.emit(EntryEvent{Kind: EventSanitized, Name: name, Path: rel, Reason: strings.Join(changed, "; ")})
+	}
+	perm := os.FileMode(0o644)
+	if exec {
+		perm = 0o755
+	}
+	return &pending{s: s, f: f, tmp: tmp, final: final, rel: rel, name: name, perm: perm, mtime: mtime}, nil
+}
+
+// mkdirEntry creates a directory entry.
+func (s *sink) mkdirEntry(name string) {
+	rel, changed, rej := cleanName(name)
+	if rej != nil {
+		s.reject(name, rej.Kind, rej.Reason)
+		return
+	}
+	if err := s.mkdirs(rel); err != nil {
+		s.reject(name, RejectPath, err.Error())
+		return
+	}
+	if len(changed) > 0 {
+		s.emit(EntryEvent{Kind: EventSanitized, Name: name, Path: rel, Reason: strings.Join(changed, "; ")})
+	}
+}
+
+// pending is a file being written. Data goes to a temporary name next to the
+// final one, so a failed or wrong-password entry never leaves a partial file
+// under its real name.
+type pending struct {
+	s     *sink
+	f     *os.File
+	tmp   string
+	final string
+	rel   string
+	name  string
+	perm  os.FileMode
+	mtime time.Time
+	n     int64
+}
+
+func (p *pending) Write(b []byte) (int, error) {
+	n, err := p.f.Write(b)
+	p.n += int64(n)
+	return n, err
+}
+
+// commit closes the file, applies mode and mtime and publishes it under its
+// final name.
+func (p *pending) commit() error {
+	if err := p.f.Close(); err != nil {
+		_ = os.Remove(p.tmp)
+		return err
+	}
+	// Mode is set explicitly (never setuid/setgid/sticky, no group/other write).
+	if err := os.Chmod(p.tmp, p.perm); err != nil {
+		_ = os.Remove(p.tmp)
+		return err
+	}
+	if !p.mtime.IsZero() {
+		_ = os.Chtimes(p.tmp, p.mtime, p.mtime)
+	}
+	if _, err := os.Lstat(p.final); err == nil {
+		_ = os.Remove(p.tmp)
+		return fmt.Errorf("archive: %q appeared during extraction", p.rel)
+	}
+	if err := os.Rename(p.tmp, p.final); err != nil {
+		_ = os.Remove(p.tmp)
+		return err
+	}
+	p.s.created = append(p.s.created, p.final)
+	p.s.files = append(p.s.files, p.rel)
+	p.s.bytes += p.n
+	p.s.emit(EntryEvent{Kind: EventExtracted, Name: p.name, Path: p.rel, Size: p.n})
+	return nil
+}
+
+// abort discards the partial file.
+func (p *pending) abort() {
+	_ = p.f.Close()
+	_ = os.Remove(p.tmp)
+}
+
+// rollback removes everything this sink created, newest first.
+func (s *sink) rollback() {
+	for i := len(s.created) - 1; i >= 0; i-- {
+		_ = os.Remove(s.created[i]) // directories only go if empty
+	}
+	s.created = nil
+	s.files = nil
+	s.bytes = 0
+}
