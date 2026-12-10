@@ -373,6 +373,142 @@ paths:
           content:
             text/event-stream:
               schema: { type: string }
+  /api/v1/import/sabnzbd/preview:
+    post:
+      summary: Preview a SABnzbd configuration import
+      description: >
+        Upload a sabnzbd.ini in the multipart field "file" (max 2 MiB). It is
+        parsed in memory and never stored; nothing in the configuration
+        changes. The response maps every setting as supported, unsupported or
+        changed, lists duplicate servers and key/path conflicts, and carries a
+        token (valid 15 minutes) that /apply needs. Passwords are never
+        returned and keys are masked to their last 4 characters. Scripts are
+        listed as unsupported and never read or run.
+      requestBody:
+        required: true
+        content:
+          multipart/form-data:
+            schema:
+              type: object
+              required: [file]
+              properties:
+                file: { type: string, format: binary }
+      responses:
+        "200":
+          description: The preview.
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/SabImportPreview" }
+        "400": { $ref: "#/components/responses/Error" }
+        "422": { $ref: "#/components/responses/Error" }
+  /api/v1/import/sabnzbd/apply:
+    post:
+      summary: Apply a previewed SABnzbd import
+      description: >
+        Applies the preview in one transaction after saving a rollback copy of
+        the servers, categories, API keys and bandwidth limit. Omitted
+        "servers" and "categories" use the preview's default selection (an empty
+        array selects none). Conflicting API keys and bandwidth limits are only
+        replaced when asked. Afterwards each imported server is connection
+        tested and each path checked; failures are reported in the response
+        and do not undo the import.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [token]
+              properties:
+                token: { type: string }
+                servers:
+                  type: array
+                  description: Section names from the preview (servers[].key).
+                  items: { type: string }
+                categories:
+                  type: array
+                  items: { type: string }
+                replace_api_keys: { type: boolean }
+                bandwidth: { type: boolean }
+      responses:
+        "200":
+          description: What was applied, with the post-import checks.
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/SabImportResult" }
+        "400": { $ref: "#/components/responses/Error" }
+        "404": { $ref: "#/components/responses/Error" }
+  /api/v1/import/sabnzbd/cancel:
+    post:
+      summary: Discard a preview
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [token]
+              properties:
+                token: { type: string }
+      responses:
+        "200":
+          description: The preview was discarded.
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  cancelled: { type: boolean }
+        "404": { $ref: "#/components/responses/Error" }
+  /api/v1/import/sabnzbd/rollback:
+    post:
+      summary: Restore the configuration saved before the last import
+      description: >
+        Restores servers, categories, API keys and the bandwidth limit exactly
+        as they were before the import (changes made since are discarded). Only
+        the most recent import can be rolled back, once. The body is optional;
+        "id" must name the latest import when given.
+      requestBody:
+        required: false
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                id: { type: string }
+      responses:
+        "200":
+          description: Rolled back.
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  import_id: { type: string }
+                  rolled_back_at: { type: string, format: date-time }
+        "404": { $ref: "#/components/responses/Error" }
+        "409": { $ref: "#/components/responses/Error" }
+  /api/v1/import/sabnzbd:
+    get:
+      summary: The last SABnzbd import and whether it can be rolled back
+      responses:
+        "200":
+          description: The last import, or null.
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  last:
+                    nullable: true
+                    type: object
+                    properties:
+                      id: { type: string }
+                      applied_at: { type: string, format: date-time }
+                      rolled_back_at: { type: string }
+                      rollback_available: { type: boolean }
+                      summary: { type: object }
+                  rollback_available: { type: boolean }
 components:
   parameters:
     JobID:
@@ -515,3 +651,160 @@ components:
         downloads_paused: { type: boolean }
         postprocessing_paused: { type: boolean }
         bandwidth_limit: { type: integer, format: int64, minimum: 0 }
+    SabImportPreview:
+      type: object
+      properties:
+        token: { type: string }
+        expires_at: { type: string, format: date-time }
+        servers:
+          type: array
+          items:
+            type: object
+            description: >
+              A SABnzbd server as it would be imported. password is always
+              masked. Entries sharing host and username share one account.
+            properties:
+              key: { type: string }
+              name: { type: string }
+              host: { type: string }
+              port: { type: integer }
+              tls: { type: boolean }
+              username: { type: string }
+              password: { type: string }
+              max_conns: { type: integer }
+              priority: { type: integer }
+              role: { type: string, enum: [primary, fallback] }
+              enabled: { type: boolean }
+              account: { type: string }
+              importable: { type: boolean }
+              problem: { type: string }
+              duplicate: { type: boolean }
+              duplicate_of: { type: string }
+              selected: { type: boolean }
+        categories:
+          type: array
+          items:
+            type: object
+            properties:
+              name: { type: string }
+              dir: { type: string }
+              priority: { type: integer }
+              post_process: { type: integer }
+              exists: { type: boolean }
+              selected: { type: boolean }
+        api_keys:
+          type: array
+          items:
+            type: object
+            properties:
+              scope: { type: string, enum: [main, nzb] }
+              value:
+                {
+                  type: string,
+                  description: "Masked, at most the last 4 characters.",
+                }
+              present: { type: boolean }
+              conflict: { type: boolean }
+              selected: { type: boolean }
+        paths:
+          type: array
+          description: Not applied; set the named environment variable and mount the location.
+          items:
+            type: object
+            properties:
+              setting: { type: string }
+              value: { type: string }
+              target: { type: string }
+              current: { type: string }
+              conflict: { type: boolean }
+              warning: { type: string }
+        bandwidth:
+          type: object
+          nullable: true
+          properties:
+            raw: { type: string }
+            percent: { type: integer }
+            bytes_per_second: { type: integer, format: int64 }
+            current: { type: integer, format: int64 }
+            conflict: { type: boolean }
+            selected: { type: boolean }
+        items:
+          type: array
+          description: The mapping table, one row per SABnzbd setting.
+          items:
+            type: object
+            properties:
+              area: { type: string }
+              name: { type: string }
+              setting: { type: string }
+              status: { type: string, enum: [supported, unsupported, changed] }
+              value: { type: string }
+              target: { type: string }
+              reason: { type: string }
+        conflicts:
+          type: array
+          items:
+            type: object
+            properties:
+              kind: { type: string }
+              subject: { type: string }
+              detail: { type: string }
+        warnings:
+          type: array
+          items: { type: string }
+        counts:
+          type: object
+          properties:
+            supported: { type: integer }
+            unsupported: { type: integer }
+            changed: { type: integer }
+    SabImportResult:
+      type: object
+      properties:
+        import_id: { type: string }
+        servers:
+          {
+            type: array,
+            items: { $ref: "#/components/schemas/SabAppliedItem" },
+          }
+        categories:
+          {
+            type: array,
+            items: { $ref: "#/components/schemas/SabAppliedItem" },
+          }
+        api_keys:
+          {
+            type: array,
+            items: { $ref: "#/components/schemas/SabAppliedItem" },
+          }
+        bandwidth: { $ref: "#/components/schemas/SabAppliedItem" }
+        server_checks:
+          type: array
+          items:
+            type: object
+            properties:
+              name: { type: string }
+              host: { type: string }
+              port: { type: integer }
+              ok: { type: boolean }
+              skipped: { type: boolean }
+              stage: { type: string }
+              message: { type: string }
+        path_checks:
+          type: array
+          items:
+            type: object
+            properties:
+              role: { type: string }
+              path: { type: string }
+              ok: { type: boolean }
+              skipped: { type: boolean }
+              message: { type: string }
+        rollback_available: { type: boolean }
+        warnings: { type: array, items: { type: string } }
+    SabAppliedItem:
+      type: object
+      properties:
+        name: { type: string }
+        action: { type: string, enum: [created, updated, skipped] }
+        reason: { type: string }

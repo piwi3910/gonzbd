@@ -138,3 +138,11 @@ func (s *Server) normalizeQuota() error {
 func (s Server) fetcherKey() string {
 	return fmt.Sprintf("%s|%d|%t|%s|%s|%d|%d", s.Host, s.Port, s.TLS, s.Username, s.Password, s.MaxConns, s.PipelineDepth)
 }
+
+// Normalized returns s with defaults filled in and validated by the same
+// rules Create applies, without touching s. The SABnzbd import uses it to
+// check a mapped server before writing it.
+func (s Server) Normalized() (Server, error) {
+	err := s.normalize()
+	return s, err
+}
