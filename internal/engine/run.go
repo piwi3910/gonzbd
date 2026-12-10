@@ -778,6 +778,13 @@ func (e *Engine) prepare(ctx context.Context, j job.Job) (*jobRun, error) {
 	if err := os.MkdirAll(r.dir, 0o755); err != nil { //nolint:gosec // downloads are meant to be readable
 		return nil, fmt.Errorf("create %s: %w", r.dir, err)
 	}
+	if e.o.OnJobStart != nil {
+		names := make([]string, len(r.files))
+		for i, f := range r.files {
+			names[i] = f.name
+		}
+		e.o.OnJobStart(j, names)
+	}
 	if err := r.loadCheckpoints(ctx); err != nil {
 		return nil, err
 	}

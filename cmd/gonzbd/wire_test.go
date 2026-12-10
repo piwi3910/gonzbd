@@ -14,6 +14,7 @@ import (
 	"path/filepath"
 	"strconv"
 	"strings"
+	"sync"
 	"testing"
 	"time"
 
@@ -23,8 +24,26 @@ import (
 type running struct {
 	addr string
 	dir  string
-	logs *bytes.Buffer
+	logs *syncBuffer
 	stop func()
+}
+
+// syncBuffer is a bytes.Buffer safe to read while serve still writes logs.
+type syncBuffer struct {
+	mu sync.Mutex
+	b  bytes.Buffer
+}
+
+func (s *syncBuffer) Write(p []byte) (int, error) {
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	return s.b.Write(p)
+}
+
+func (s *syncBuffer) String() string {
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	return s.b.String()
 }
 
 func startServe(t *testing.T) *running {
@@ -44,7 +63,7 @@ func startServe(t *testing.T) *running {
 		"GONZBD_COMPLETE_DIR=" + dir + "/complete",
 	}
 	ctx, cancel := context.WithCancel(context.Background())
-	logs := &bytes.Buffer{}
+	logs := &syncBuffer{}
 	done := make(chan error, 1)
 	go func() { done <- runServe(ctx, "", env, logs) }()
 	r := &running{addr: addr, dir: dir, logs: logs}
