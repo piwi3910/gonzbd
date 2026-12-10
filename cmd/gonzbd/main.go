@@ -38,8 +38,7 @@ func run(args []string, stdout, stderr io.Writer) int {
 	case "bench":
 		return benchCmd(args[1:], stdout, stderr)
 	case "repair", "extract":
-		fmt.Fprintf(stderr, "gonzbd %s: not implemented yet\n", args[0])
-		return 1
+		return workerCmd(args[0], args[1:], os.Stdin, stdout, stderr)
 	default:
 		fmt.Fprintf(stderr, "gonzbd: unknown command %q\n\n%s", args[0], usage)
 		return 2

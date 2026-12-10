@@ -17,7 +17,9 @@ import (
 //   - verifying, repairing, extracting: no such stage exists in M1, so these
 //     jobs only appear after an upgrade or downgrade. If their incomplete
 //     directory exists they go back to the queue (failed, then queued, as the
-//     state machine requires); otherwise they fail with an explanation.
+//     state machine requires); otherwise they fail with an explanation. With
+//     Options.PostProcessReconciles they are left for the post-processing
+//     pipeline, which re-runs the interrupted stage.
 //   - finalizing: completed if the publish rename already happened, requeued
 //     if the data is still in IncompleteDir, failed if it is gone.
 //   - completed: left alone, but listed in MissingOutput when its output path
@@ -71,6 +73,9 @@ func (e *Engine) Reconcile(ctx context.Context) (ReconcileReport, error) {
 				rep.Failed = append(rep.Failed, r.id)
 			}
 		case job.Verifying, job.Repairing, job.Extracting:
+			if e.o.PostProcessReconciles {
+				break
+			}
 			err = e.requeueOrFail(ctx, &rep, r.id, hasDir, "interrupted during "+r.state)
 		case job.Finalizing:
 			if r.out != "" && exists(r.out) {

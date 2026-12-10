@@ -1,0 +1,390 @@
+// Package postproc runs a job through its post-download stages (verify,
+// repair, extract, finalize) with recorded attempts, bounded retries, a
+// captured log per stage and restart recovery.
+//
+// Stages do the real work, usually by handing a task to the worker supervisor.
+// The pipeline owns the job state transitions and the attempt records; it is
+// the only writer, so workers never touch the database (GONZBD-ADR-3).
+package postproc
+
+import (
+	"context"
+	"encoding/json"
+	"errors"
+	"fmt"
+	"io"
+	"log/slog"
+	"sync"
+	"time"
+
+	"github.com/piwi3910/gonzbd/internal/job"
+	"github.com/piwi3910/gonzbd/internal/store"
+	"github.com/piwi3910/gonzbd/internal/worker"
+)
+
+// FinalizeStage is the name under which the finalize step records attempts and
+// logs.
+const FinalizeStage = "finalize"
+
+// Errors returned by Process.
+var (
+	// ErrBusy means the job is already being processed.
+	ErrBusy = errors.New("postproc: job is already being processed")
+	// ErrWrongState means the job is not in a state post-processing can start from.
+	ErrWrongState = errors.New("postproc: job is not in a post-processing state")
+)
+
+// StageResult is what a stage reports for one attempt; it is stored with the
+// attempt even when the attempt failed.
+type StageResult struct {
+	Outcome  json.RawMessage // parsed outcome of the worker, if any
+	ExitCode int
+	Log      []byte // already capped by the supervisor
+}
+
+// Stage is one post-processing step.
+type Stage interface {
+	// Name identifies the stage in attempts, logs and failure explanations.
+	Name() string
+	// State is the job state while the stage runs: verifying, repairing or
+	// extracting.
+	State() job.State
+	// Needed reports whether the stage has to run for this job; a stage that
+	// is not needed is skipped without a state transition.
+	Needed(ctx context.Context, j job.Job) (bool, error)
+	// Run executes the stage. It must honour ctx (cancel means the process or
+	// shutdown is stopping) and return a non-nil error when the stage failed;
+	// the StageResult is recorded either way.
+	Run(ctx context.Context, j job.Job) (StageResult, error)
+}
+
+// Options configures a Pipeline.
+type Options struct {
+	Jobs       *job.Repo
+	Store      *store.Store
+	Supervisor *worker.Supervisor // used by stages; exposed through Supervisor()
+	Stages     []Stage            // in execution order
+	// Finalize publishes the output and, normally, moves the job to
+	// completed. If the job is still finalizing when it returns nil, the
+	// pipeline completes it. Nil means "just complete".
+	Finalize    func(ctx context.Context, j job.Job) error
+	MaxAttempts int           // per stage, restarts included; default 3
+	Backoff     time.Duration // base of the exponential wait between attempts; default 2s
+	Logger      *slog.Logger
+}
+
+// Pipeline walks jobs through the configured stages.
+type Pipeline struct {
+	o   Options
+	log *slog.Logger
+
+	mu      sync.Mutex
+	running map[string]context.CancelFunc
+	paused  bool
+	resume  chan struct{} // closed when unpaused; replaced on pause
+
+	bg sync.WaitGroup
+}
+
+// New returns a Pipeline.
+func New(o Options) *Pipeline {
+	if o.MaxAttempts <= 0 {
+		o.MaxAttempts = 3
+	}
+	if o.Backoff <= 0 {
+		o.Backoff = 2 * time.Second
+	}
+	l := o.Logger
+	if l == nil {
+		l = slog.New(slog.NewTextHandler(io.Discard, nil))
+	}
+	return &Pipeline{o: o, log: l, running: map[string]context.CancelFunc{}}
+}
+
+// Supervisor returns the supervisor the pipeline was configured with, for
+// stage implementations.
+func (p *Pipeline) Supervisor() *worker.Supervisor { return p.o.Supervisor }
+
+// FromWorker converts a supervisor result into a StageResult and the stage
+// error: a cancelled run returns the context error, a failed task an error
+// carrying the worker's explanation. Stages call it as
+// `return postproc.FromWorker(sup.Run(ctx, task))`.
+func FromWorker(res worker.Result, err error) (StageResult, error) {
+	sr := StageResult{Outcome: res.Outcome, ExitCode: res.ExitCode, Log: res.Log}
+	if err != nil {
+		return sr, err
+	}
+	if !res.OK {
+		return sr, errors.New(res.Err)
+	}
+	return sr, nil
+}
+
+// SetPaused pauses or resumes post-processing. While paused no new stage
+// starts; stages already running finish.
+func (p *Pipeline) SetPaused(paused bool) {
+	p.mu.Lock()
+	defer p.mu.Unlock()
+	if paused == p.paused {
+		return
+	}
+	p.paused = paused
+	if paused {
+		p.resume = make(chan struct{})
+	} else {
+		close(p.resume)
+	}
+}
+
+func (p *Pipeline) waitUnpaused(ctx context.Context) error {
+	for {
+		p.mu.Lock()
+		if !p.paused {
+			p.mu.Unlock()
+			return ctx.Err()
+		}
+		ch := p.resume
+		p.mu.Unlock()
+		select {
+		case <-ch:
+		case <-ctx.Done():
+			return ctx.Err()
+		}
+	}
+}
+
+// Cancel stops the running Process of the job (its stage's context is
+// cancelled, which makes the supervisor kill the worker's process group). It
+// reports whether the job was running. The job's state is left to the caller.
+func (p *Pipeline) Cancel(jobID string) bool {
+	p.mu.Lock()
+	cancel, ok := p.running[jobID]
+	p.mu.Unlock()
+	if ok {
+		cancel()
+	}
+	return ok
+}
+
+// Wait blocks until the background runs started by Reconcile have finished.
+func (p *Pipeline) Wait() { p.bg.Wait() }
+
+// Reconcile re-runs jobs a restart interrupted: every job found verifying,
+// repairing, extracting or finalizing gets its current stage run again from
+// the start. The runs happen in the background (Wait joins them); the IDs of
+// the jobs picked up are returned. Call it once at startup, after the engine
+// reconciled, with Engine Options.PostProcessReconciles set.
+func (p *Pipeline) Reconcile(ctx context.Context) ([]string, error) {
+	jobs, err := p.o.Jobs.List(ctx, job.ListFilter{
+		States: []job.State{job.Verifying, job.Repairing, job.Extracting, job.Finalizing},
+	})
+	if err != nil {
+		return nil, fmt.Errorf("postproc: reconcile: %w", err)
+	}
+	ids := make([]string, 0, len(jobs))
+	for _, j := range jobs {
+		ids = append(ids, j.ID)
+		p.bg.Add(1)
+		go func() {
+			defer p.bg.Done()
+			if err := p.Process(ctx, j.ID); err != nil && !errors.Is(err, context.Canceled) {
+				p.log.Error("post-processing after restart failed", "job", j.ID, "err", err)
+			}
+		}()
+	}
+	return ids, nil
+}
+
+// Process runs the job through the stages, resuming at the stage matching its
+// current state (a job in extracting re-runs extraction). It returns nil when
+// the job reached completed or failed (a failure is recorded on the job with
+// its explanation) and an error when processing could not finish: ctx was
+// cancelled or the store failed. It is safe to call concurrently for
+// different jobs; a second call for a running job returns ErrBusy.
+func (p *Pipeline) Process(ctx context.Context, jobID string) error {
+	ctx, cancel := context.WithCancel(ctx)
+	defer cancel()
+	p.mu.Lock()
+	if _, busy := p.running[jobID]; busy {
+		p.mu.Unlock()
+		return ErrBusy
+	}
+	p.running[jobID] = cancel
+	p.mu.Unlock()
+	defer func() {
+		p.mu.Lock()
+		delete(p.running, jobID)
+		p.mu.Unlock()
+	}()
+
+	j, err := p.o.Jobs.Get(ctx, jobID)
+	if err != nil {
+		return err
+	}
+	switch j.State {
+	case job.Downloading, job.Verifying, job.Repairing, job.Extracting, job.Finalizing, job.WaitingForSpace, job.Failed:
+	default:
+		return fmt.Errorf("%w: %s is %s", ErrWrongState, jobID, j.State)
+	}
+
+	start := 0
+	if j.State == job.Finalizing {
+		start = len(p.o.Stages)
+	} else {
+		for i, s := range p.o.Stages {
+			if s.State() == j.State {
+				start = i
+				break
+			}
+		}
+	}
+	for _, s := range p.o.Stages[start:] {
+		if err := p.waitUnpaused(ctx); err != nil {
+			return err
+		}
+		if j, err = p.o.Jobs.Get(ctx, jobID); err != nil {
+			return err
+		}
+		if j.State == job.Cancelled {
+			return nil
+		}
+		need, err := s.Needed(ctx, j)
+		if err != nil {
+			if ctx.Err() != nil {
+				return ctx.Err()
+			}
+			return p.fail(ctx, j, s.Name(), fmt.Errorf("deciding whether the stage is needed: %w", err), 0)
+		}
+		if !need {
+			continue
+		}
+		if err := p.enter(ctx, &j, s.State()); err != nil {
+			return err
+		}
+		done, err := p.attempts(ctx, j, s.Name(), s.Run)
+		if err != nil || !done {
+			return err
+		}
+	}
+
+	if err := p.waitUnpaused(ctx); err != nil {
+		return err
+	}
+	if j, err = p.o.Jobs.Get(ctx, jobID); err != nil {
+		return err
+	}
+	if j.State == job.Cancelled {
+		return nil
+	}
+	if j.State != job.Finalizing {
+		if err := p.o.Jobs.Transition(ctx, jobID, job.Finalizing, ""); err != nil {
+			return err
+		}
+		j.State = job.Finalizing
+	}
+	done, err := p.attempts(ctx, j, FinalizeStage, func(ctx context.Context, j job.Job) (StageResult, error) {
+		if p.o.Finalize == nil {
+			return StageResult{}, nil
+		}
+		return StageResult{}, p.o.Finalize(ctx, j)
+	})
+	if err != nil || !done {
+		return err
+	}
+	if cur, err := p.o.Jobs.Get(ctx, jobID); err != nil {
+		return err
+	} else if cur.State == job.Finalizing {
+		return p.o.Jobs.Transition(ctx, jobID, job.Completed, "")
+	}
+	return nil
+}
+
+// enter moves the job into the state of the stage about to run. The state
+// machine only reaches repairing and extracting through verifying, so a job
+// coming straight from downloading is routed through it.
+func (p *Pipeline) enter(ctx context.Context, j *job.Job, to job.State) error {
+	if j.State == to {
+		return nil
+	}
+	if !job.CanTransition(j.State, to) && job.CanTransition(j.State, job.Verifying) && job.CanTransition(job.Verifying, to) {
+		if err := p.o.Jobs.Transition(ctx, j.ID, job.Verifying, ""); err != nil {
+			return err
+		}
+		j.State = job.Verifying
+	}
+	if err := p.o.Jobs.Transition(ctx, j.ID, to, ""); err != nil {
+		return err
+	}
+	j.State = to
+	return nil
+}
+
+// attempts runs fn up to MaxAttempts times, recording each attempt. It
+// returns done=true when an attempt succeeded. When the attempts are used up
+// the job is failed and done=false with a nil error.
+func (p *Pipeline) attempts(ctx context.Context, j job.Job, stage string, fn func(context.Context, job.Job) (StageResult, error)) (bool, error) {
+	// Attempts a restart or a cancellation interrupted count as used.
+	failures, err := p.closeInterrupted(ctx, j.ID, stage)
+	if err != nil {
+		return false, err
+	}
+	var lastErr error
+	if failures > 0 {
+		lastErr = errors.New("interrupted by a restart")
+	}
+	for {
+		if failures >= p.o.MaxAttempts {
+			return false, p.fail(ctx, j, stage, lastErr, failures)
+		}
+		if err := p.waitUnpaused(ctx); err != nil {
+			return false, err
+		}
+		id, n, err := p.beginAttempt(ctx, j.ID, stage)
+		if err != nil {
+			return false, err
+		}
+		p.log.Info("post-processing stage started", "job", j.ID, "stage", stage, "attempt", n)
+		res, runErr := fn(ctx, j)
+		if ctx.Err() != nil {
+			// Shutdown or cancel: leave the attempt unfinished so a restart
+			// counts it, and report the interruption.
+			return false, ctx.Err()
+		}
+		if err := p.finishAttempt(ctx, id, res, runErr); err != nil {
+			return false, err
+		}
+		if runErr == nil {
+			return true, nil
+		}
+		failures++
+		lastErr = runErr
+		p.log.Warn("post-processing stage failed", "job", j.ID, "stage", stage, "attempt", n, "err", runErr)
+		if failures >= p.o.MaxAttempts {
+			continue
+		}
+		wait := p.o.Backoff << (failures - 1)
+		select {
+		case <-ctx.Done():
+			return false, ctx.Err()
+		case <-time.After(wait):
+		}
+	}
+}
+
+// fail moves the job to failed with an explanation naming the stage, the
+// error and where the log is.
+func (p *Pipeline) fail(ctx context.Context, j job.Job, stage string, cause error, attempts int) error {
+	if cause == nil {
+		cause = errors.New("unknown error")
+	}
+	why := fmt.Sprintf("%s failed", stage)
+	if attempts > 0 {
+		why += fmt.Sprintf(" after %d attempts", attempts)
+	}
+	why += fmt.Sprintf(": %v; see the stage log", cause)
+	if err := p.o.Jobs.Transition(ctx, j.ID, job.Failed, why); err != nil {
+		return err
+	}
+	p.log.Error("post-processing failed", "job", j.ID, "stage", stage, "reason", why)
+	return nil
+}
