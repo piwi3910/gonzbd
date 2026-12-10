@@ -663,7 +663,7 @@ func (e *Engine) runJob(ctx context.Context, j job.Job) {
 }
 
 func (e *Engine) interrupted(ctx, bg context.Context, id string) {
-	if errors.Is(context.Cause(ctx), errCancelled) || e.crash {
+	if c := context.Cause(ctx); errors.Is(c, errCancelled) || errors.Is(c, errLeftDownloading) || e.crash {
 		return
 	}
 	if err := e.o.Jobs.Transition(bg, id, job.Queued, ""); err != nil {

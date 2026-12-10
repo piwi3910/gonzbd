@@ -511,15 +511,15 @@ func bandwidthRelease(seed int64, mb int) nntptest.Release {
 	})
 }
 
-// TestBandwidthLimit: GONZBD-21. Measured decoded throughput over a window
-// tracks the cap. The acceptance criterion is 30 s; this uses a 4 s window
-// after a 1 s warm-up to keep the suite fast.
+// TestBandwidthLimit: GONZBD-21. Measured decoded throughput over the 30 s
+// window the acceptance criterion names (after a 1 s warm-up) stays within
+// 5% of the cap. The cap is 1 MiB/s so the release stays small.
 // Fails if: the limiter is bypassed, charges the wrong byte count, or the cap is applied per worker instead of globally.
 func TestBandwidthLimit(t *testing.T) {
 	if testing.Short() {
-		t.Skip("takes about 6 seconds")
+		t.Skip("takes about 32 seconds")
 	}
-	const cap = 4 << 20
+	const cap = 1 << 20
 	v := newEnv(t)
 	rel := bandwidthRelease(14, 40)
 	oneServer(v, t, rel, nntptest.Options{}, 3)
@@ -532,7 +532,7 @@ func TestBandwidthLimit(t *testing.T) {
 	waitFor(t, wait, "first write", func() bool { return n.Load() > 0 })
 	time.Sleep(time.Second)
 	b0, t0 := bytes.Load(), time.Now()
-	time.Sleep(4 * time.Second)
+	time.Sleep(30 * time.Second)
 	b1, t1 := bytes.Load(), time.Now()
 	rate := float64(b1-b0) / t1.Sub(t0).Seconds()
 	t.Logf("measured %.0f B/s against a cap of %d (%.2f%%)", rate, cap, 100*rate/cap)
@@ -655,3 +655,41 @@ func (v *env) mkdata(id string) {
 	}
 }
 
+// TestPausedJobStopsWithinOneSecond: pausing a downloading job through the
+// job repo (as the API does) stops its fetches within 1 s and keeps it
+// paused; resuming finishes it from the checkpoint with correct output.
+// Fails if: the engine stops re-reading running jobs' state, or requeues a
+// job that was paused from outside.
+func TestPausedJobStopsWithinOneSecond(t *testing.T) {
+	v := newEnv(t)
+	rel := slowRelease(18, 1, 300)
+	// 300 articles at 20 ms over 2 slots take ~3 s, so the pause must land
+	// mid-download.
+	srv := oneServer(v, t, rel, nntptest.Options{Latency: 20 * time.Millisecond}, 2)
+	j := v.submit("pause-job", rel)
+	e := v.engine(nil)
+	v.start(e)
+	waitFor(t, wait, "first fetches", func() bool { return totalBodyRequests(srv) > 5 })
+	if err := v.repo.Pause(context.Background(), j.ID); err != nil {
+		t.Fatal(err)
+	}
+	time.Sleep(time.Second)
+	at := totalBodyRequests(srv)
+	time.Sleep(500 * time.Millisecond)
+	if now := totalBodyRequests(srv); now != at {
+		t.Fatalf("%d fetches issued more than 1 s after the job was paused", now-at)
+	}
+	if at >= len(rel.Articles) {
+		t.Fatalf("all %d articles were fetched although the job was paused", at)
+	}
+	if s := v.state(j.ID).State; s != job.Paused {
+		t.Fatalf("state %s after pause, want paused", s)
+	}
+	if err := v.repo.Resume(context.Background(), j.ID); err != nil {
+		t.Fatal(err)
+	}
+	if d := v.waitState(j.ID, wait, job.Completed, job.Failed); d.State != job.Completed {
+		t.Fatalf("state %s: %s", d.State, d.Explanation)
+	}
+	checkOutput(t, outputPath(t, v, j.ID), rel)
+}

@@ -37,9 +37,9 @@ type Options struct {
 	Jobs    *job.Repo
 	Store   *store.Store
 	Servers dl.ServerSource
-	Usage   dl.UsageSink   // optional
-	Events  dl.Publisher   // optional
-	Logger  *slog.Logger   // optional
+	Usage   dl.UsageSink // optional
+	Events  dl.Publisher // optional
+	Logger  *slog.Logger // optional
 
 	IncompleteDir, CompleteDir string
 
@@ -79,6 +79,15 @@ type ReconcileReport struct {
 }
 
 var errCancelled = errors.New("engine: job cancelled")
+
+// errLeftDownloading is the cause when something else (the API pausing or
+// reordering the job) moved a running job out of downloading: its workers
+// stop after a final checkpoint and the engine leaves its state alone.
+var errLeftDownloading = errors.New("engine: job left the downloading state")
+
+// stateWatchInterval is how often a running job's stored state is re-read,
+// so queue operations take effect well within a second.
+const stateWatchInterval = 250 * time.Millisecond
 
 const pollInterval = 250 * time.Millisecond
 
@@ -143,8 +152,8 @@ func New(o Options) *Engine {
 	}
 	e := &Engine{
 		o: o, log: log,
-		lim: &limiter{},
-		mem: newSem(o.MemoryBudget),
+		lim:     &limiter{},
+		mem:     newSem(o.MemoryBudget),
 		running: map[string]*runHandle{},
 		slots:   map[string]*sem{},
 		resume:  make(chan struct{}),
@@ -313,8 +322,33 @@ func (e *Engine) startJobs(ctx context.Context, wg *sync.WaitGroup) error {
 			}()
 			e.runJob(jc, j)
 		})
+		wg.Go(func() { e.watchState(jc, j.ID, h) })
 	}
 	return nil
+}
+
+// watchState stops a running job once its stored state is no longer
+// downloading, for example after the API paused it.
+func (e *Engine) watchState(ctx context.Context, id string, h *runHandle) {
+	t := time.NewTicker(stateWatchInterval)
+	defer t.Stop()
+	for {
+		select {
+		case <-ctx.Done():
+			return
+		case <-h.done:
+			return
+		case <-t.C:
+		}
+		cur, err := e.o.Jobs.Get(ctx, id)
+		if err != nil {
+			continue
+		}
+		if cur.State != job.Downloading {
+			h.cancel(errLeftDownloading)
+			return
+		}
+	}
 }
 
 // Cancel stops the job's work, moves it to cancelled and removes its
