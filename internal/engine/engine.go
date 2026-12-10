@@ -55,18 +55,19 @@ type Options struct {
 // Progress is the aggregate published on topic "job" for a running job. It
 // is published at most once per Options.ProgressInterval, never per article.
 type Progress struct {
-	JobID           string
-	BytesDone       int64 // NZB-declared bytes of the segments that are done
-	BytesTotal      int64
-	DecodedBytes    int64 // decoded bytes written by this run
-	Speed           int64 // decoded bytes per second, smoothed
-	ArticlesTotal   int
-	ArticlesOK      int
-	ArticlesMissing int // missing responses seen, including ones a fallback then served
-	ArticlesFailed  int // failed fetch attempts (transient errors, corrupt articles)
-	ETA             time.Duration
-	Waiting         bool // no server is eligible
-	Paused          bool
+	JobID           string        `json:"job_id"`
+	BytesDone       int64         `json:"bytes_done"` // NZB-declared bytes of the segments that are done
+	BytesTotal      int64         `json:"bytes_total"`
+	DecodedBytes    int64         `json:"decoded_bytes"` // decoded bytes written by this run
+	Speed           int64         `json:"speed"`         // decoded bytes per second, smoothed
+	ArticlesTotal   int           `json:"articles_total"`
+	ArticlesOK      int           `json:"articles_ok"`
+	ArticlesMissing int           `json:"articles_missing"` // missing responses seen, including ones a fallback then served
+	ArticlesFailed  int           `json:"articles_failed"`  // failed fetch attempts (transient errors, corrupt articles)
+	ETA             time.Duration `json:"-"`
+	ETASeconds      int64         `json:"eta_seconds"` // ETA rounded to seconds, for clients
+	Waiting         bool          `json:"waiting"`     // no server is eligible
+	Paused          bool          `json:"paused"`
 }
 
 // ReconcileReport describes what Reconcile found and did.

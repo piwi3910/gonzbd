@@ -74,6 +74,11 @@ func New(o Options) *API {
 		a.maxBody = defaultMaxUpload
 	}
 	a.submit = o.Jobs.SubmitBatch
+	if a.bus != nil {
+		// Every committed job change, including the engine's transitions,
+		// reaches live clients on topic "jobs".
+		o.Jobs.OnChange(func(j job.Job) { a.bus.Publish("jobs", j.ID, toDTO(j)) })
+	}
 	return a
 }
 

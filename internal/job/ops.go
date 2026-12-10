@@ -118,8 +118,9 @@ func (r *Repo) SubmitBatch(ctx context.Context, jobs []NewJob) ([]Job, error) {
 // QueueStates, in queue order), clamping to the ends. Queue positions are
 // renumbered 1..n so they stay dense. It returns ErrNotFound for an unknown
 // job and ErrInvalidTransition for a job that is not in the queue.
-func (r *Repo) Move(ctx context.Context, id string, position int) error {
-	return r.s.Tx(ctx, func(tx *sql.Tx) error {
+func (r *Repo) Move(ctx context.Context, id string, position int) (err error) {
+	defer r.notifyOK(ctx, id, &err)
+	err = r.s.Tx(ctx, func(tx *sql.Tx) error {
 		args := make([]any, len(QueueStates))
 		for i, s := range QueueStates {
 			args[i] = string(s)
@@ -176,11 +177,13 @@ func (r *Repo) Move(ctx context.Context, id string, position int) error {
 		}
 		return nil
 	})
+	return err
 }
 
 // SetPriority sets the job's priority. It returns ErrNotFound for an unknown job.
-func (r *Repo) SetPriority(ctx context.Context, id string, p int) error {
-	return r.s.Tx(ctx, func(tx *sql.Tx) error {
+func (r *Repo) SetPriority(ctx context.Context, id string, p int) (err error) {
+	defer r.notifyOK(ctx, id, &err)
+	err = r.s.Tx(ctx, func(tx *sql.Tx) error {
 		res, err := tx.ExecContext(ctx,
 			`UPDATE jobs SET priority = ?, updated_at = ? WHERE id = ?`, p, ts(r.now()), id)
 		if err != nil {
@@ -193,6 +196,7 @@ func (r *Repo) SetPriority(ctx context.Context, id string, p int) error {
 		}
 		return nil
 	})
+	return err
 }
 
 // Pause moves a job to paused if its state allows it.
@@ -215,4 +219,11 @@ func (r *Repo) Resume(ctx context.Context, id string) error {
 // Cancel moves a job to cancelled if its state allows it.
 func (r *Repo) Cancel(ctx context.Context, id string) error {
 	return r.Transition(ctx, id, Cancelled, "")
+}
+
+// notifyOK tells observers about id when *err is nil (for deferred use).
+func (r *Repo) notifyOK(ctx context.Context, id string, err *error) {
+	if *err == nil {
+		r.changed(ctx, id)
+	}
 }
