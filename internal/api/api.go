@@ -20,6 +20,7 @@ import (
 	"github.com/piwi3910/gonzbd/internal/events"
 	"github.com/piwi3910/gonzbd/internal/job"
 	"github.com/piwi3910/gonzbd/internal/nzb"
+	"github.com/piwi3910/gonzbd/internal/postproc"
 	"github.com/piwi3910/gonzbd/internal/settings"
 )
 
@@ -46,6 +47,9 @@ type Options struct {
 	// after the failure, without downloading anything. It returns
 	// ErrNoRetainedData when the files are gone. Nil disables the endpoint.
 	Reprocess func(ctx context.Context, jobID string) error
+	// StageLogs returns the job's post-processing attempts with their logs
+	// (GET /api/v1/jobs/{id}/logs). Nil serves an empty list.
+	StageLogs func(ctx context.Context, jobID string) ([]postproc.AttemptLog, error)
 }
 
 // ErrNoRetainedData is returned by Options.Reprocess when the job's
@@ -65,6 +69,7 @@ type API struct {
 	// failure before commit; production uses Repo.SubmitBatch.
 	submit    func(context.Context, []job.NewJob) ([]job.Job, error)
 	reprocess func(context.Context, string) error
+	stageLogs func(context.Context, string) ([]postproc.AttemptLog, error)
 }
 
 const (
@@ -84,6 +89,7 @@ func New(o Options) *API {
 	}
 	a.submit = o.Jobs.SubmitBatch
 	a.reprocess = o.Reprocess
+	a.stageLogs = o.StageLogs
 	if a.bus != nil {
 		// Every committed job change, including the engine's transitions,
 		// reaches live clients on topic "jobs".
@@ -101,6 +107,9 @@ func (a *API) Routes(mux interface {
 	h("POST /api/v1/jobs", a.submitJobs)
 	h("GET /api/v1/queue", a.queue)
 	h("GET /api/v1/history", a.history)
+	h("GET /api/v1/history/retention", a.getRetention)
+	h("PUT /api/v1/history/retention", a.putRetention)
+	h("GET /api/v1/jobs/{id}/logs", a.jobLogs)
 	h("GET /api/v1/jobs/{id}", a.getJob)
 	h("PATCH /api/v1/jobs/{id}", a.patchJob)
 	h("POST /api/v1/jobs/{id}/pause", a.pause)
@@ -344,20 +353,6 @@ func (a *API) list(w http.ResponseWriter, r *http.Request, f job.ListFilter) {
 func (a *API) queue(w http.ResponseWriter, r *http.Request) {
 	q := r.URL.Query()
 	a.list(w, r, job.ListFilter{States: job.QueueStates, Search: q.Get("q"), Category: q.Get("category")})
-}
-
-func (a *API) history(w http.ResponseWriter, r *http.Request) {
-	q := r.URL.Query()
-	states := job.HistoryStates
-	if v := q.Get("state"); v != "" {
-		s := job.State(v)
-		if s != job.Completed && s != job.Failed && s != job.Cancelled {
-			writeErr(w, http.StatusBadRequest, "invalid state", "state must be completed, failed or cancelled")
-			return
-		}
-		states = []job.State{s}
-	}
-	a.list(w, r, job.ListFilter{States: states, Search: q.Get("q"), Category: q.Get("category"), NewestFirst: true})
 }
 
 type transitionDTO struct {

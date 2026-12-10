@@ -22,6 +22,7 @@ import (
 	"github.com/piwi3910/gonzbd/internal/nntp"
 	"github.com/piwi3910/gonzbd/internal/par2state"
 	"github.com/piwi3910/gonzbd/internal/postproc"
+	"github.com/piwi3910/gonzbd/internal/retention"
 	"github.com/piwi3910/gonzbd/internal/servers"
 	"github.com/piwi3910/gonzbd/internal/settings"
 	"github.com/piwi3910/gonzbd/internal/stages"
@@ -229,7 +230,7 @@ func start(ctx context.Context, cfg config.Config, st *store.Store, srv *httpser
 	authSvc := auth.New(st, auth.Options{BasePath: cfg.BaseURL, Logger: logger})
 	authSvc.Routes(srv)
 	mgr.Routes(srv)
-	api.New(api.Options{Jobs: jobs, Control: ctl, Bus: bus, Settings: sets, Logger: logger, Reprocess: a.reprocess}).Routes(srv)
+	api.New(api.Options{Jobs: jobs, Control: ctl, Bus: bus, Settings: sets, Logger: logger, Reprocess: a.reprocess, StageLogs: a.pipe.AttemptLogs}).Routes(srv)
 	srv.SetMiddleware(authSvc.Middleware)
 
 	rep, err := eng.Reconcile(ctx)
@@ -255,6 +256,10 @@ func start(ctx context.Context, cfg config.Config, st *store.Store, srv *httpser
 	a.goRun(logger, "servers", func() error { return mgr.Start(ctx) })
 	a.goRun(logger, "events", func() error { bus.Run(ctx); return nil })
 	a.goRun(logger, "engine", func() error { return eng.Run(ctx) })
+	// BEGIN history retention (GONZBD-75)
+	pruner := &retention.Pruner{Jobs: jobs, Settings: sets, Logger: logger}
+	a.goRun(logger, "retention", func() error { return pruner.Run(ctx) })
+	// END history retention
 	return a, nil
 }
 

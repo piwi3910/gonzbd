@@ -76,13 +76,64 @@ paths:
         - name: state
           in: query
           schema: { type: string, enum: [completed, failed, cancelled] }
+        - name: from
+          in: query
+          description: >
+            Only jobs that finished at or after this time. An RFC 3339 time or
+            a UTC date (YYYY-MM-DD).
+          schema: { type: string }
+        - name: to
+          in: query
+          description: >
+            Only jobs that finished up to this time. An RFC 3339 time (its own
+            second included) or a UTC date (the whole day included).
+          schema: { type: string }
       responses:
         "200":
-          description: A page of history.
+          description: A page of history; total counts every match, not just the page.
           content:
             application/json:
               schema: { $ref: "#/components/schemas/JobList" }
         "400": { $ref: "#/components/responses/Error" }
+  /api/v1/history/retention:
+    get:
+      summary: How long and how many finished jobs history keeps
+      responses:
+        "200":
+          description: The retention limits.
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/Retention" }
+    put:
+      summary: Set the history retention limits
+      description: >
+        0 disables a limit (the default keeps history forever). Pruning removes
+        history rows with their stage logs only; files in the complete folder
+        are never touched.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/Retention" }
+      responses:
+        "200":
+          description: The limits now in force.
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/Retention" }
+        "400": { $ref: "#/components/responses/Error" }
+  /api/v1/jobs/{id}/logs:
+    parameters:
+      - { $ref: "#/components/parameters/JobID" }
+    get:
+      summary: Output path and post-processing stage logs of a job
+      responses:
+        "200":
+          description: Every recorded stage attempt with its captured log, oldest first.
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/JobLogs" }
+        "404": { $ref: "#/components/responses/Error" }
   /api/v1/jobs/{id}:
     parameters:
       - { $ref: "#/components/parameters/JobID" }
@@ -276,6 +327,35 @@ components:
         bytes: { type: integer, format: int64 }
         created_at: { type: string, format: date-time }
         updated_at: { type: string, format: date-time }
+    Retention:
+      type: object
+      properties:
+        history_retention_days: { type: integer, minimum: 0 }
+        history_retention_count: { type: integer, minimum: 0 }
+    JobLogs:
+      type: object
+      properties:
+        job_id: { type: string }
+        output_path:
+          type: string
+          description: Where the output was published; empty when it was not.
+        stages:
+          type: array
+          items:
+            type: object
+            properties:
+              stage: { type: string }
+              attempt: { type: integer }
+              started_at: { type: string, format: date-time }
+              finished_at:
+                type: string
+                format: date-time
+                description: Absent while the attempt runs or when it was interrupted.
+              ok: { type: boolean }
+              exit_code: { type: integer }
+              outcome: { type: string }
+              error: { type: string }
+              log: { type: string }
     JobList:
       type: object
       properties:
