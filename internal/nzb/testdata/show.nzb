@@ -1,0 +1,31 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE nzb PUBLIC "-//newzBin//DTD NZB 1.1//EN" "http://www.newzbin.com/DTD/nzb/nzb-1.1.dtd">
+<nzb xmlns="http://www.newzbin.com/DTD/2003/nzb">
+  <head>
+    <meta type="title">Show S01E01</meta>
+    <meta type="Password">secret</meta>
+    <meta type="tag">TV</meta>
+    <meta type="tag">HD</meta>
+  </head>
+  <file poster="poster@example.com (Poster)" date="1700000000" subject="[1/3] - &quot;show.s01e01.mkv&quot; yEnc (1/3)">
+    <groups>
+      <group>alt.binaries.tv</group>
+      <group>alt.binaries.hdtv</group>
+    </groups>
+    <segments>
+      <segment bytes="700000" number="2">part2of3.abc@news.example</segment>
+      <segment bytes="700000" number="1">part1of3.abc@news.example</segment>
+      <segment bytes="700000" number="2">dup2of3.abc@news.example</segment>
+      <segment bytes="350000" number="3">&lt;part3of3.abc@news.example&gt;</segment>
+      <segment bytes="999" number="4">   </segment>
+    </segments>
+  </file>
+  <file poster="poster@example.com (Poster)" date="1700000001" subject="[2/3] - &quot;show.s01e01.nfo&quot; yEnc (1/1)">
+    <groups><group>alt.binaries.tv</group></groups>
+    <segments><segment bytes="1200" number="1">nfo1.abc@news.example</segment></segments>
+  </file>
+  <file poster="p@example.com" date="1700000002" subject="[3/3] - &quot;empty.bin&quot; yEnc (1/1)">
+    <groups><group>alt.binaries.tv</group></groups>
+    <segments></segments>
+  </file>
+</nzb>
