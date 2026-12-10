@@ -1,6 +1,86 @@
-# procoder bench baseline 2026-12-10 e873b11 darwin/arm64
-BenchmarkHealthyDownload-18    	       8	 105278209 ns/op	2549.77 MB/s	         0.2498 cpu-s/op	      2632 net-MB/s	 672759808 peak-RSS-B	63150831 B/op	   46469 allocs/op
-BenchmarkPipelineDepth/depth1-18         	       2	 697641688 ns/op	   0.30 MB/s	 2018040 B/op	    2153 allocs/op
-BenchmarkPipelineDepth/depth4-18         	       7	 164497000 ns/op	   1.26 MB/s	 1794709 B/op	    2059 allocs/op
-BenchmarkDecodeArticle/rapidyenc-18         	    7236	    156440 ns/op	4748.88 MB/s	    1344 B/op	      26 allocs/op
-BenchmarkDecodeArticle/go-oracle-18         	    1183	   1025690 ns/op	 724.31 MB/s	 4128895 B/op	      58 allocs/op
+# procoder bench baseline 2026-12-11 7bf86ec darwin/arm64
+BenchmarkHealthyDownload-18    	       8	 110797708 ns/op	2422.75 MB/s	         0.2609 cpu-s/op	      2501 net-MB/s	 728842240 peak-RSS-B	60821300 B/op	   46675 allocs/op
+BenchmarkMulAdd/neon-clmul-sha3/64KiB-18         	  367028	      2907 ns/op	22540.90 MB/s	       0 B/op	       0 allocs/op
+BenchmarkMulAdd/neon-clmul-sha3/1024KiB-18       	   25242	     48095 ns/op	21802.30 MB/s	       0 B/op	       0 allocs/op
+BenchmarkMulAdd/neon-clmul/64KiB-18              	  409083	      2863 ns/op	22890.58 MB/s	       0 B/op	       0 allocs/op
+BenchmarkMulAdd/neon-clmul/1024KiB-18            	   24824	     48478 ns/op	21630.11 MB/s	       0 B/op	       0 allocs/op
+BenchmarkMulAdd/neon-shuffle/64KiB-18            	  415612	      2879 ns/op	22766.09 MB/s	       0 B/op	       0 allocs/op
+BenchmarkMulAdd/neon-shuffle/1024KiB-18          	   25056	     48340 ns/op	21691.81 MB/s	       0 B/op	       0 allocs/op
+BenchmarkMulAdd/reference/64KiB-18               	   39205	     29380 ns/op	2230.62 MB/s	       0 B/op	       0 allocs/op
+BenchmarkMulAdd/reference/1024KiB-18             	    2553	    479038 ns/op	2188.92 MB/s	       0 B/op	       0 allocs/op
+BenchmarkMulAddMulti/neon-clmul-sha3/64KiB/1src-18         	  381786	      2933 ns/op	22345.68 MB/s	       0 B/op	       0 allocs/op
+BenchmarkMulAddMulti/neon-clmul-sha3/64KiB/16src-18        	   43946	     27991 ns/op	37460.95 MB/s	     240 B/op	       2 allocs/op
+BenchmarkMulAddMulti/neon-clmul-sha3/64KiB/64src-18        	   10000	    115390 ns/op	36348.99 MB/s	    1264 B/op	       4 allocs/op
+BenchmarkMulAddMulti/neon-clmul-sha3/1024KiB/1src-18       	   24061	     49268 ns/op	21283.25 MB/s	       0 B/op	       0 allocs/op
+BenchmarkMulAddMulti/neon-clmul-sha3/1024KiB/16src-18      	    2643	    459797 ns/op	36488.32 MB/s	     240 B/op	       2 allocs/op
+BenchmarkMulAddMulti/neon-clmul-sha3/1024KiB/64src-18      	     621	   1886484 ns/op	35573.51 MB/s	    1264 B/op	       4 allocs/op
+BenchmarkMulAddMulti/neon-clmul/64KiB/1src-18              	  400515	      2933 ns/op	22343.38 MB/s	       0 B/op	       0 allocs/op
+BenchmarkMulAddMulti/neon-clmul/64KiB/16src-18             	   36663	     32976 ns/op	31798.29 MB/s	     240 B/op	       2 allocs/op
+BenchmarkMulAddMulti/neon-clmul/64KiB/64src-18             	    9345	    129880 ns/op	32293.63 MB/s	    1264 B/op	       4 allocs/op
+BenchmarkMulAddMulti/neon-clmul/1024KiB/1src-18            	   26038	     46796 ns/op	22407.39 MB/s	       0 B/op	       0 allocs/op
+BenchmarkMulAddMulti/neon-clmul/1024KiB/16src-18           	    2335	    515947 ns/op	32517.35 MB/s	     240 B/op	       2 allocs/op
+BenchmarkMulAddMulti/neon-clmul/1024KiB/64src-18           	     561	   2081818 ns/op	32235.71 MB/s	    1264 B/op	       4 allocs/op
+BenchmarkMulAddMulti/neon-shuffle/64KiB/1src-18            	  418936	      2864 ns/op	22885.74 MB/s	       0 B/op	       0 allocs/op
+BenchmarkMulAddMulti/neon-shuffle/64KiB/16src-18           	   29127	     40890 ns/op	25643.55 MB/s	     240 B/op	       2 allocs/op
+BenchmarkMulAddMulti/neon-shuffle/64KiB/64src-18           	    7351	    163450 ns/op	25661.07 MB/s	    1264 B/op	       4 allocs/op
+BenchmarkMulAddMulti/neon-shuffle/1024KiB/1src-18          	   26331	     45932 ns/op	22828.95 MB/s	       0 B/op	       0 allocs/op
+BenchmarkMulAddMulti/neon-shuffle/1024KiB/16src-18         	    1858	    656589 ns/op	25552.08 MB/s	     240 B/op	       2 allocs/op
+BenchmarkMulAddMulti/neon-shuffle/1024KiB/64src-18         	     458	   2595533 ns/op	25855.53 MB/s	    1264 B/op	       4 allocs/op
+BenchmarkMulAddMulti/reference/64KiB/1src-18               	   41737	     29286 ns/op	2237.83 MB/s	       0 B/op	       0 allocs/op
+BenchmarkMulAddMulti/reference/64KiB/16src-18              	    2444	    486644 ns/op	2154.71 MB/s	       0 B/op	       0 allocs/op
+BenchmarkMulAddMulti/reference/64KiB/64src-18              	     618	   1921344 ns/op	2183.01 MB/s	       0 B/op	       0 allocs/op
+BenchmarkMulAddMulti/reference/1024KiB/1src-18             	    2416	    479793 ns/op	2185.48 MB/s	       0 B/op	       0 allocs/op
+BenchmarkMulAddMulti/reference/1024KiB/16src-18            	     163	   7318367 ns/op	2292.48 MB/s	       0 B/op	       0 allocs/op
+BenchmarkMulAddMulti/reference/1024KiB/64src-18            	      40	  28695803 ns/op	2338.63 MB/s	       0 B/op	       0 allocs/op
+BenchmarkMulAddMultiPrepared/neon-clmul-sha3/64KiB/1src-18 	  436657	      2743 ns/op	23894.75 MB/s	       0 B/op	       0 allocs/op
+BenchmarkMulAddMultiPrepared/neon-clmul-sha3/64KiB/16src-18         	   46167	     26080 ns/op	40205.59 MB/s	       0 B/op	       0 allocs/op
+BenchmarkMulAddMultiPrepared/neon-clmul-sha3/64KiB/64src-18         	   10000	    111641 ns/op	37569.56 MB/s	       0 B/op	       0 allocs/op
+BenchmarkMulAddMultiPrepared/neon-clmul-sha3/1024KiB/1src-18        	   25844	     45553 ns/op	23018.98 MB/s	       0 B/op	       0 allocs/op
+BenchmarkMulAddMultiPrepared/neon-clmul-sha3/1024KiB/16src-18       	    2342	    526733 ns/op	31851.46 MB/s	       0 B/op	       0 allocs/op
+BenchmarkMulAddMultiPrepared/neon-clmul-sha3/1024KiB/64src-18       	     421	   2376570 ns/op	28237.70 MB/s	       0 B/op	       0 allocs/op
+BenchmarkMulAddMultiPrepared/neon-clmul/64KiB/1src-18               	  438588	      2735 ns/op	23959.43 MB/s	       0 B/op	       0 allocs/op
+BenchmarkMulAddMultiPrepared/neon-clmul/64KiB/16src-18              	   39416	     34691 ns/op	30226.51 MB/s	       0 B/op	       0 allocs/op
+BenchmarkMulAddMultiPrepared/neon-clmul/64KiB/64src-18              	    9696	    139861 ns/op	29989.03 MB/s	       0 B/op	       0 allocs/op
+BenchmarkMulAddMultiPrepared/neon-clmul/1024KiB/1src-18             	   25488	     46823 ns/op	22394.32 MB/s	       0 B/op	       0 allocs/op
+BenchmarkMulAddMultiPrepared/neon-clmul/1024KiB/16src-18            	    1902	    694858 ns/op	24144.82 MB/s	       0 B/op	       0 allocs/op
+BenchmarkMulAddMultiPrepared/neon-clmul/1024KiB/64src-18            	     493	   2530320 ns/op	26521.89 MB/s	       0 B/op	       0 allocs/op
+BenchmarkMulAddMultiPrepared/neon-shuffle/64KiB/1src-18             	  441466	      2926 ns/op	22401.34 MB/s	       0 B/op	       0 allocs/op
+BenchmarkMulAddMultiPrepared/neon-shuffle/64KiB/16src-18            	   27724	     42069 ns/op	24925.38 MB/s	       0 B/op	       0 allocs/op
+BenchmarkMulAddMultiPrepared/neon-shuffle/64KiB/64src-18            	    7654	    166003 ns/op	25266.50 MB/s	       0 B/op	       0 allocs/op
+BenchmarkMulAddMultiPrepared/neon-shuffle/1024KiB/1src-18           	   25946	     46553 ns/op	22524.51 MB/s	       0 B/op	       0 allocs/op
+BenchmarkMulAddMultiPrepared/neon-shuffle/1024KiB/16src-18          	    1946	    620154 ns/op	27053.29 MB/s	       0 B/op	       0 allocs/op
+BenchmarkMulAddMultiPrepared/neon-shuffle/1024KiB/64src-18          	     486	   2465739 ns/op	27216.53 MB/s	       0 B/op	       0 allocs/op
+BenchmarkMulAddMultiPrepared/reference/64KiB/1src-18                	   39921	     30534 ns/op	2146.36 MB/s	       0 B/op	       0 allocs/op
+BenchmarkMulAddMultiPrepared/reference/64KiB/16src-18               	    2424	    456825 ns/op	2295.35 MB/s	       0 B/op	       0 allocs/op
+BenchmarkMulAddMultiPrepared/reference/64KiB/64src-18               	     691	   1788768 ns/op	2344.80 MB/s	       0 B/op	       0 allocs/op
+BenchmarkMulAddMultiPrepared/reference/1024KiB/1src-18              	    2607	    448509 ns/op	2337.91 MB/s	       0 B/op	       0 allocs/op
+BenchmarkMulAddMultiPrepared/reference/1024KiB/16src-18             	     162	   7369266 ns/op	2276.65 MB/s	       0 B/op	       0 allocs/op
+BenchmarkMulAddMultiPrepared/reference/1024KiB/64src-18             	      39	  29572404 ns/op	2269.31 MB/s	       0 B/op	       0 allocs/op
+BenchmarkPipelineDepth/depth1-18         	       2	 705726125 ns/op	   0.29 MB/s	 2018152 B/op	    2151 allocs/op
+BenchmarkPipelineDepth/depth4-18         	       6	 176972472 ns/op	   1.17 MB/s	 1814277 B/op	    2073 allocs/op
+BenchmarkRepair/size=64MiB/damage=5%/kernel=best-18         	       3	 379836416 ns/op	 176.68 MB/s	         0.3820 cpu-s/op	   5808128 peak-heap-B	 7977184 B/op	    1940 allocs/op
+BenchmarkRepair/size=64MiB/damage=5%/kernel=reference-18    	       2	 707285480 ns/op	  94.88 MB/s	         0.7100 cpu-s/op	   5808128 peak-heap-B	 7977200 B/op	    1938 allocs/op
+BenchmarkRepair/size=64MiB/damage=10%/kernel=best-18        	       3	 412931222 ns/op	 162.52 MB/s	         0.4149 cpu-s/op	   9216000 peak-heap-B	11393445 B/op	    1997 allocs/op
+BenchmarkRepair/size=64MiB/damage=10%/kernel=reference-18   	       1	1098872833 ns/op	  61.07 MB/s	         1.101 cpu-s/op	   9216000 peak-heap-B	11399256 B/op	    2005 allocs/op
+BenchmarkRepair/size=256MiB/damage=5%/kernel=best-18        	       1	1923420000 ns/op	 139.56 MB/s	         1.918 cpu-s/op	  16211968 peak-heap-B	23762304 B/op	    6105 allocs/op
+BenchmarkRepair/size=256MiB/damage=10%/kernel=best-18       	       1	2482399667 ns/op	 108.14 MB/s	         2.487 cpu-s/op	  29605888 peak-heap-B	37209488 B/op	    6316 allocs/op
+BenchmarkDecodeArticle/rapidyenc-18         	    7906	    148804 ns/op	4992.57 MB/s	    1344 B/op	      26 allocs/op
+BenchmarkDecodeArticle/go-oracle-18         	    1292	    935483 ns/op	 794.15 MB/s	 4128851 B/op	      58 allocs/op
+BenchmarkSubmit/NORMAL-18      	    7500	    173038 ns/op	 1083151 B/op	      83 allocs/op
+BenchmarkSubmit/FULL-18        	    7335	    188856 ns/op	 1083152 B/op	      83 allocs/op
+BenchmarkSubmit/NORMAL+fullfsync-18         	    8898	    294687 ns/op	 1083153 B/op	      83 allocs/op
+BenchmarkSubmit/FULL+fullfsync-18           	     295	   4093013 ns/op	 1083147 B/op	      81 allocs/op
+BenchmarkCheckpointBatch/NORMAL/rows=1-18   	   84819	     12928 ns/op	    2178 B/op	      32 allocs/op
+BenchmarkCheckpointBatch/NORMAL/rows=10-18  	   20268	     58806 ns/op	    7951 B/op	     167 allocs/op
+BenchmarkCheckpointBatch/NORMAL/rows=100-18 	    2431	    471931 ns/op	   65616 B/op	    1517 allocs/op
+BenchmarkCheckpointBatch/FULL/rows=1-18     	   34951	     33096 ns/op	    2181 B/op	      32 allocs/op
+BenchmarkCheckpointBatch/FULL/rows=10-18    	   15820	     76294 ns/op	    7950 B/op	     167 allocs/op
+BenchmarkCheckpointBatch/FULL/rows=100-18   	    2302	    490357 ns/op	   65608 B/op	    1517 allocs/op
+BenchmarkCheckpointBatch/NORMAL+fullfsync/rows=1-18         	   47838	     24912 ns/op	    2178 B/op	      32 allocs/op
+BenchmarkCheckpointBatch/NORMAL+fullfsync/rows=10-18        	   10000	    118349 ns/op	    7953 B/op	     167 allocs/op
+BenchmarkCheckpointBatch/NORMAL+fullfsync/rows=100-18       	    1461	    850670 ns/op	   65613 B/op	    1517 allocs/op
+BenchmarkCheckpointBatch/FULL+fullfsync/rows=1-18           	     301	   3949657 ns/op	    2177 B/op	      32 allocs/op
+BenchmarkCheckpointBatch/FULL+fullfsync/rows=10-18          	     300	   3992752 ns/op	    7948 B/op	     167 allocs/op
+BenchmarkCheckpointBatch/FULL+fullfsync/rows=100-18         	     238	   4881394 ns/op	   65606 B/op	    1517 allocs/op
+BenchmarkFsyncPlain-18                                      	   42246	     34509 ns/op	       0 B/op	       0 allocs/op
+BenchmarkFsyncFull-18                                       	     297	   3826303 ns/op	       0 B/op	       0 allocs/op

@@ -18,6 +18,7 @@ gonzbd bench [-scenario healthy] [-size 1GiB] [-files 10] [-servers 1] [-conns 2
              [-depth 1] [-latency 0] [-membudget 256MiB] [-dir <tmp>] [-json]
              [-missing 0.05] [-servercap N] [-connbps N] [-articlesize N] [-seed N]
              [-jobs N] [-ckpt-interval D] [-ckpt-batch N] [-verify=true] [-inproc]
+             [-recovery P] [-slicesize N] [-kernel best] [-fixtures DIR] [-keep]
 ```
 
 `-scenario` picks a preset that sets the defaults of the other flags
@@ -215,24 +216,40 @@ used. Payloads are random data built from 16 seeded blocks (a
 releases be served without holding them; this is deliberate and is not
 suitable for correctness tests (those use `GenerateRelease`).
 
-| Section 17 scenario                                                     | M1 harness          | Command                                                                   | Corpus (seed 1)                                                                                                                                                                |
-| ----------------------------------------------------------------------- | ------------------- | ------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
-| Healthy download, no repair                                             | runs now            | `gonzbd bench`                                                            | 10 files, 1 GiB, 2800 articles of 384000 B, fingerprint `95a1af4c625cd996`                                                                                                     |
-| Many small files                                                        | runs now            | `gonzbd bench -scenario many-small`                                       | 2000 files, 256 MiB (128 KiB each, one article each), fingerprint `5df4fc80dc40d831`                                                                                           |
-| Few huge files                                                          | runs now            | `gonzbd bench -scenario few-huge`                                         | 2 files, 2 GiB, 5594 articles, fingerprint `e49f340a81ef3df9`                                                                                                                  |
-| Missing articles, alternate-server fallback                             | runs now            | `gonzbd bench -scenario missing-fallback`                                 | the healthy corpus; primary answers 430 for 5% of articles (chosen by a hash of the message-id, so the same articles every run), second server is complete and marked fallback |
-| High latency                                                            | runs now            | `gonzbd bench -scenario high-latency`                                     | the healthy corpus, 80 ms server latency, pipeline depth 4                                                                                                                     |
-| Multiple providers                                                      | runs now (partly)   | `gonzbd bench -servers 2`                                                 | N servers each with the full corpus; no per-provider differences yet (needs real providers)                                                                                    |
-| Slow storage / fast storage                                             | runs now            | `gonzbd bench -dir /mnt/slow`                                             | healthy corpus, store and download on the given volume; constrained containers: run under `docker run --cpus --memory`                                                         |
-| Large queues and repeated restarts                                      | partly              | `-jobs N` exists, but the harness submits one job and has no restart loop | needs a multi-job driver (GONZBD-97)                                                                                                                                           |
-| Missing articles needing PAR2 repair                                    | M2                  | rejected: needs the PAR2 worker                                           | a healthy corpus plus a PAR2 set (recovery volumes at 5/10% redundancy) and a deterministic damage pattern (drop N articles per file, no fallback)                             |
-| Obfuscated names, RAR sets, passworded archives                         | M2                  | rejected: needs the extraction worker                                     | a RAR set (store-only and compressed, split volumes) whose files are posted with obfuscated subjects and randomised names                                                      |
-| Repair-heavy, extraction-heavy, concurrent download and post-processing | M2                  | rejected                                                                  | combinations of the two M2 corpora, run while a second healthy job downloads                                                                                                   |
-| API response times and event freshness under load                       | not in this harness |                                                                           | measured with the API integration tests in M3/M4                                                                                                                               |
+| Section 17 scenario                                                     | M1 harness          | Command                                                                   | Corpus (seed 1)                                                                                                                                                                                 |
+| ----------------------------------------------------------------------- | ------------------- | ------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Healthy download, no repair                                             | runs now            | `gonzbd bench`                                                            | 10 files, 1 GiB, 2800 articles of 384000 B, fingerprint `95a1af4c625cd996`                                                                                                                      |
+| Many small files                                                        | runs now            | `gonzbd bench -scenario many-small`                                       | 2000 files, 256 MiB (128 KiB each, one article each), fingerprint `5df4fc80dc40d831`                                                                                                            |
+| Few huge files                                                          | runs now            | `gonzbd bench -scenario few-huge`                                         | 2 files, 2 GiB, 5594 articles, fingerprint `e49f340a81ef3df9`                                                                                                                                   |
+| Missing articles, alternate-server fallback                             | runs now            | `gonzbd bench -scenario missing-fallback`                                 | the healthy corpus; primary answers 430 for 5% of articles (chosen by a hash of the message-id, so the same articles every run), second server is complete and marked fallback                  |
+| High latency                                                            | runs now            | `gonzbd bench -scenario high-latency`                                     | the healthy corpus, 80 ms server latency, pipeline depth 4                                                                                                                                      |
+| Multiple providers                                                      | runs now (partly)   | `gonzbd bench -servers 2`                                                 | N servers each with the full corpus; no per-provider differences yet (needs real providers)                                                                                                     |
+| Slow storage / fast storage                                             | runs now            | `gonzbd bench -dir /mnt/slow`                                             | healthy corpus, store and download on the given volume; constrained containers: run under `docker run --cpus --memory`                                                                          |
+| Large queues and repeated restarts                                      | partly              | `-jobs N` exists, but the harness submits one job and has no restart loop | needs a multi-job driver (GONZBD-97)                                                                                                                                                            |
+| Missing articles needing PAR2 repair                                    | runs now (direct)   | `gonzbd bench -scenario par2-repair`                                      | 8 files, 256 MiB, 256 KiB slices, 4 recovery volumes of `3 x missing + 2` percent recovery; `-missing` (default 5%) of the data articles answer 430, no fallback (`docs/spikes/par2-repair.md`) |
+| RAR sets                                                                | runs now (direct)   | `gonzbd bench -scenario rar`                                              | `-files` (20) copies of the rar5 multi-volume fixture (3 volumes each, `testdata/archives`), tiny: extraction timing only, no throughput claim                                                  |
+| Obfuscated names, large RAR sets, passworded archives                   | M2                  | rejected: needs the extraction worker                                     | a RAR set (store-only and compressed, split volumes) whose files are posted with obfuscated subjects and randomised names                                                                       |
+| Repair-heavy, extraction-heavy, concurrent download and post-processing | M2                  | rejected                                                                  | combinations of the two M2 corpora, run while a second healthy job downloads                                                                                                                    |
+| API response times and event freshness under load                       | not in this harness |                                                                           | measured with the API integration tests in M3/M4                                                                                                                                                |
 
-Running `gonzbd bench -scenario par2-repair` (or `obfuscated-rar`) fails with
-a message saying the M2 pipeline does not exist yet, rather than running a
-healthy download under the wrong name.
+Running `gonzbd bench -scenario obfuscated-rar` fails with a message saying
+the M2 pipeline does not exist yet, rather than running a healthy download
+under the wrong name.
+
+**`par2-repair` and `rar` are "direct" scenarios.** The engine does not hand
+off to PAR2 yet and fails a job whose articles are missing on every server, so
+these two do not use it: the harness fetches the release over the real
+`nntp.Pool` and yEnc decoder with a plain fetch-decode-write loop, then runs
+the post-processing step itself. The report says so. Their download figures
+are those of that loop, not of the engine, and are not comparable with the
+other scenarios. The PAR2 step (parse, verify, repair with `gf16.Best`,
+re-verify) runs in a fresh process (`gonzbd bench -child-repair`) so its CPU
+and peak RSS are its own and are reported apart from the download; the RAR
+step runs `archive.Extract` in the harness process. Extra flags:
+`-recovery`, `-slicesize`, `-kernel best|reference|par2ref`, `-fixtures`,
+`-keep` (keeps the run directory and a copy of the damaged set in
+`damaged/`, so another tool can repair the identical set). Measurements are in
+`docs/spikes/par2-repair.md`.
 
 ## 5. Measurements on the benchmark machine
 
