@@ -1,7 +1,8 @@
 # syntax=docker/dockerfile:1
 
 # Frontend: Vite builds into internal/web/dist (see web/vite.config.ts).
-FROM node:26-bookworm-slim AS web
+# The bundle is architecture independent, so it is always built natively.
+FROM --platform=$BUILDPLATFORM node:26-bookworm-slim AS web
 WORKDIR /src/web
 COPY web/package.json web/package-lock.json ./
 RUN npm ci
@@ -23,11 +24,22 @@ RUN CGO_ENABLED=1 go build -trimpath \
     -ldflags "-s -w -X github.com/piwi3910/gonzbd/internal/buildinfo.Version=${VERSION}" \
     -o /out/gonzbd ./cmd/gonzbd
 
+# Mount points, created here so Docker seeds new named volumes owned by the
+# image user. Distroless has no shell, hence done in the build stage.
+RUN mkdir -p /rootfs/config /rootfs/downloads/tmp
+
 # Runtime: distroless cc ships glibc, libstdc++ and libgcc but no shell, no
 # package manager and no Node.js. Runs as the image's "nonroot" user,
-# UID/GID 65532. Mounted volumes must be writable by that UID.
+# UID/GID 65532 (override with --user, or start as root with PUID and PGID,
+# see docs/container.md). Everything written lives under /config and
+# /downloads (temp dir included), so --read-only needs no tmpfs.
 FROM gcr.io/distroless/cc-debian12:nonroot
 COPY --from=build /out/gonzbd /usr/local/bin/gonzbd
+COPY --from=build --chown=65532:65532 /rootfs/ /
+ENV GONZBD_STATE_DIR=/config \
+    GONZBD_TEMP_DIR=/downloads/tmp \
+    GONZBD_INCOMPLETE_DIR=/downloads/incomplete \
+    GONZBD_COMPLETE_DIR=/downloads/complete
 USER 65532:65532
 EXPOSE 8080
 VOLUME ["/config", "/downloads"]

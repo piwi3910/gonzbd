@@ -14,6 +14,7 @@ import (
 
 	"github.com/piwi3910/gonzbd/internal/config"
 	"github.com/piwi3910/gonzbd/internal/httpserver"
+	"github.com/piwi3910/gonzbd/internal/privdrop"
 	"github.com/piwi3910/gonzbd/internal/store"
 	"github.com/piwi3910/gonzbd/internal/web"
 )
@@ -27,6 +28,15 @@ func serve(args []string, stderr io.Writer) int {
 	configPath := fs.String("config", os.Getenv("GONZBD_CONFIG"), "path to the JSON config file")
 	if err := fs.Parse(args); err != nil {
 		return 2
+	}
+	// Before anything is opened: root is dropped to PUID/PGID or refused.
+	warning, err := privdrop.Apply(os.Environ())
+	if err != nil {
+		fmt.Fprintf(stderr, "gonzbd serve: %v\n", err)
+		return 1
+	}
+	if warning != "" {
+		fmt.Fprintf(stderr, "gonzbd serve: warning: %s\n", warning)
 	}
 	ctx, stop := signal.NotifyContext(context.Background(), os.Interrupt, syscall.SIGTERM)
 	defer stop()

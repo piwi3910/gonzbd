@@ -3,5 +3,6 @@
 .claude
 .procoder
 bin
+docs
 web/node_modules
 internal/web/dist
