@@ -56,10 +56,13 @@ func (k *cKernel) MulAddMulti(dst []byte, srcs [][]byte, coefs []uint16) {
 		return
 	}
 	// The pointer and coefficient arrays live in C memory so the Go slices
-	// they point at can be pinned for the call (the cgo pointer rules).
-	mem := C.malloc(C.size_t(n) * (8 + 2))
+	// they point at can be pinned for the call (the cgo pointer rules). The
+	// pointers are stored as uintptr: a pointer-typed store into C memory
+	// would run the write barrier, which reads the old (uninitialised) value
+	// as a Go pointer and crashes the GC. The pinned targets cannot move.
+	mem := C.calloc(C.size_t(n), 8+2)
 	defer C.free(mem)
-	ptrs := unsafe.Slice((**C.uint8_t)(mem), n)
+	ptrs := unsafe.Slice((*uintptr)(mem), n)
 	cs := unsafe.Slice((*C.uint16_t)(unsafe.Add(mem, n*8)), n)
 	var pin runtime.Pinner
 	defer pin.Unpin()
@@ -70,7 +73,7 @@ func (k *cKernel) MulAddMulti(dst []byte, srcs [][]byte, coefs []uint16) {
 		}
 		p := unsafe.SliceData(srcs[j])
 		pin.Pin(p)
-		ptrs[i] = (*C.uint8_t)(p)
+		ptrs[i] = uintptr(unsafe.Pointer(p))
 		cs[i] = C.uint16_t(c)
 		i++
 	}
@@ -148,16 +151,17 @@ func (k *cKernel) MulAddMultiPrepared(dst *Prepared, srcs []*Prepared, coefs []u
 		return
 	}
 	// Prepared buffers are C memory, so the pointer array needs no pinning.
-	mem := C.malloc(C.size_t(n) * (8 + 2))
+	// Stored as uintptr for the same write-barrier reason as in MulAddMulti.
+	mem := C.calloc(C.size_t(n), 8+2)
 	defer C.free(mem)
-	ptrs := unsafe.Slice((*unsafe.Pointer)(mem), n)
+	ptrs := unsafe.Slice((*uintptr)(mem), n)
 	cs := unsafe.Slice((*C.uint16_t)(unsafe.Add(mem, n*8)), n)
 	i := 0
 	for j, c := range coefs {
 		if c == 0 {
 			continue
 		}
-		ptrs[i] = srcs[j].c
+		ptrs[i] = uintptr(srcs[j].c)
 		cs[i] = C.uint16_t(c)
 		i++
 	}

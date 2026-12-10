@@ -3,6 +3,8 @@ package gf16
 import (
 	"bytes"
 	"fmt"
+	"runtime"
+	"runtime/debug"
 	"testing"
 )
 
@@ -333,4 +335,60 @@ func ExampleBest() {
 	Best().MulAdd(dst, src, 2)
 	fmt.Println(dst) //nolint:staticcheck // QF1010 would print a string here
 	// Output: [7 0 10 0]
+}
+
+// Fails if the kernels keep Go-pointer-typed values in C memory (the write
+// barrier then reads uninitialised C memory as a Go pointer and the GC
+// crashes), or if pinned sources can be moved or freed mid-call.
+func TestKernelsUnderHeavyGC(t *testing.T) {
+	old := debug.SetGCPercent(1)
+	defer debug.SetGCPercent(old)
+	stop := make(chan struct{})
+	done := make(chan struct{})
+	go func() {
+		defer close(done)
+		var sink [][]byte
+		for {
+			select {
+			case <-stop:
+				return
+			default:
+				runtime.GC()
+				sink = append(sink[:0], make([]byte, 1<<14))
+			}
+		}
+	}()
+	rng := newRNG(21, 22)
+	ref := Reference()
+	for _, k := range All() {
+		pk := k.(PreparedKernel)
+		for range 60 {
+			n := 2 * (1 + rng.IntN(5000))
+			srcs := make([][]byte, 9)
+			ps := make([]*Prepared, len(srcs))
+			for i := range srcs {
+				srcs[i] = unaligned(rng, n, i)
+				ps[i] = pk.NewPrepared(n)
+				pk.Prepare(ps[i], srcs[i])
+			}
+			coefs := coefList(rng, len(srcs))
+			got := unaligned(rng, n, 1)
+			want := bytes.Clone(got)
+			k.MulAddMulti(got, srcs, coefs)
+			ref.MulAddMulti(want, srcs, coefs)
+			if !bytes.Equal(got, want) {
+				t.Fatalf("%s: MulAddMulti differs under GC", k.Name())
+			}
+			out := pk.NewPrepared(n)
+			pk.MulAddMultiPrepared(out, ps, coefs)
+			pk.Finish(got, out)
+			clear(want)
+			ref.MulAddMulti(want, srcs, coefs)
+			if !bytes.Equal(got, want) {
+				t.Fatalf("%s: MulAddMultiPrepared differs under GC", k.Name())
+			}
+		}
+	}
+	close(stop)
+	<-done
 }
