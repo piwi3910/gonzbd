@@ -1,0 +1,280 @@
+package par2
+
+import (
+	"bytes"
+	"crypto/md5" //nolint:gosec // PAR2 mandates MD5.
+	"errors"
+	"fmt"
+	"hash/crc32"
+	"io"
+	"os"
+	"path/filepath"
+	"strings"
+)
+
+// SliceState classifies one input slice.
+type SliceState uint8
+
+const (
+	// SliceGood: the slice data matches its checksums.
+	SliceGood SliceState = iota
+	// SliceDamaged: data is present but does not match.
+	SliceDamaged
+	// SliceMissing: the data is absent (file missing or ends before the slice).
+	SliceMissing
+	// SliceIncomplete: inline verification has not yet seen all of the slice.
+	SliceIncomplete
+)
+
+func (s SliceState) String() string {
+	return [...]string{"good", "damaged", "missing", "incomplete"}[min(int(s), 3)]
+}
+
+// FileReport is the verification result for one file of the recovery set.
+type FileReport struct {
+	ID           FileID
+	Name         string // expected name
+	Path         string // where the content was found; empty when missing
+	Length       int64  // expected length
+	ActualLength int64
+	Found        bool
+	Renamed      bool // found under a different name
+	Intact       bool // whole-file MD5 and length match
+	Slices       []SliceState
+	Good         int
+	Damaged      int
+	Missing      int
+}
+
+// Report is the result of Verify.
+type Report struct {
+	Files []FileReport
+	// Renames maps the on-disk base name of a renamed file to its expected name.
+	Renames map[string]string
+	Good    int // block totals over all files
+	Damaged int
+	Missing int
+	// Complete is true when every file is intact (possibly under another name).
+	Complete bool
+}
+
+// BadBlocks is the number of blocks that need recovery data: damaged + missing.
+func (r *Report) BadBlocks() int { return r.Damaged + r.Missing }
+
+const verifyChunk = 1 << 20
+
+var zeroBuf [64 << 10]byte
+
+func writeZeros(w io.Writer, n int64) {
+	for n > 0 {
+		k := min(n, int64(len(zeroBuf)))
+		_, _ = w.Write(zeroBuf[:k])
+		n -= k
+	}
+}
+
+// checkFile streams the file once and classifies every slice of f.
+func checkFile(path string, f *File, ss int64) (states []SliceState, intact bool, actual int64, err error) {
+	fh, err := os.Open(path) //nolint:gosec // path built from the job directory
+	if err != nil {
+		return nil, false, 0, err
+	}
+	defer func() { _ = fh.Close() }()
+	st, err := fh.Stat()
+	if err != nil {
+		return nil, false, 0, err
+	}
+	actual = st.Size()
+	n := f.NumSlices(ss)
+	states = make([]SliceState, n)
+	whole := md5.New() //nolint:gosec // see import
+	buf := make([]byte, min(ss, verifyChunk))
+	for i := 0; i < n; i++ {
+		start := int64(i) * ss
+		want := min(ss, f.Length-start)
+		sm := md5.New() //nolint:gosec // see import
+		var crc uint32
+		var got int64
+		for got < want {
+			k, rerr := io.ReadFull(fh, buf[:min(int64(len(buf)), want-got)])
+			if k > 0 {
+				_, _ = sm.Write(buf[:k])
+				_, _ = whole.Write(buf[:k])
+				crc = crc32.Update(crc, crc32.IEEETable, buf[:k])
+				got += int64(k)
+			}
+			if rerr != nil {
+				break
+			}
+		}
+		if got == 0 {
+			states[i] = SliceMissing
+			continue
+		}
+		pad := ss - got
+		writeZeros(sm, pad)
+		crc = crc32PadZeros(crc, pad)
+		var sum [16]byte
+		copy(sum[:], sm.Sum(nil))
+		if f.Slices != nil && sum == f.Slices[i].MD5 && crc == f.Slices[i].CRC32 {
+			states[i] = SliceGood
+		} else {
+			states[i] = SliceDamaged
+		}
+	}
+	intact = actual == f.Length && bytes.Equal(whole.Sum(nil), f.MD5[:])
+	return states, intact, actual, nil
+}
+
+func hash16k(path string) ([16]byte, int64, error) {
+	fh, err := os.Open(path) //nolint:gosec // path built from the job directory
+	if err != nil {
+		return [16]byte{}, 0, err
+	}
+	defer func() { _ = fh.Close() }()
+	st, err := fh.Stat()
+	if err != nil {
+		return [16]byte{}, 0, err
+	}
+	h := md5.New() //nolint:gosec // see import
+	if _, err := io.CopyN(h, fh, min(st.Size(), 16384)); err != nil {
+		return [16]byte{}, 0, err
+	}
+	var out [16]byte
+	copy(out[:], h.Sum(nil))
+	return out, st.Size(), nil
+}
+
+// Verify checks every file of the recovery set in dir. Files are located by
+// name; missing ones are searched among the other files by 16 KiB MD5 and
+// length (obfuscated names), and reported in Report.Renames. Per-slice MD5 and
+// CRC32 are computed with streaming reads (memory is O(1 MiB)). Slices are only
+// matched at their aligned offsets: shifted data counts as damaged.
+func Verify(set *Set, dir string) (*Report, error) {
+	if err := set.Validate(); err != nil {
+		return nil, err
+	}
+	files := set.RecoveryFiles()
+	setNames := map[string]bool{}
+	for _, f := range set.Files {
+		setNames[f.Name] = true
+	}
+	for _, f := range files {
+		if !safeName(f.Name) {
+			return nil, fmt.Errorf("par2: unsafe file name %q in recovery set", f.Name)
+		}
+	}
+	ents, err := os.ReadDir(dir)
+	if err != nil {
+		return nil, err
+	}
+	onDisk := map[string]bool{}
+	for _, e := range ents {
+		if e.Type().IsRegular() {
+			onDisk[e.Name()] = true
+		}
+	}
+
+	rep := &Report{Files: make([]FileReport, len(files)), Renames: map[string]string{}}
+	var missing []int
+	for i, f := range files {
+		fr := &rep.Files[i]
+		fr.ID, fr.Name, fr.Length = f.ID, f.Name, f.Length
+		if !onDisk[f.Name] {
+			missing = append(missing, i)
+			continue
+		}
+		if err := fill(fr, filepath.Join(dir, f.Name), f, set.SliceSize); err != nil {
+			return nil, err
+		}
+	}
+
+	if len(missing) > 0 {
+		type cand struct {
+			name string
+			h16  [16]byte
+			size int64
+			used bool
+		}
+		var cands []*cand
+		for name := range onDisk {
+			if setNames[name] || strings.EqualFold(filepath.Ext(name), ".par2") {
+				continue
+			}
+			h, size, err := hash16k(filepath.Join(dir, name))
+			if err != nil {
+				continue
+			}
+			cands = append(cands, &cand{name: name, h16: h, size: size})
+		}
+		for _, i := range missing {
+			f := files[i]
+			var best *cand
+			var bestFR FileReport
+			for _, c := range cands {
+				if c.used || c.size != f.Length || c.h16 != f.MD5_16k {
+					continue
+				}
+				fr := FileReport{ID: f.ID, Name: f.Name, Length: f.Length}
+				if err := fill(&fr, filepath.Join(dir, c.name), f, set.SliceSize); err != nil {
+					continue
+				}
+				if best == nil || fr.Intact && !bestFR.Intact || !bestFR.Intact && fr.Good > bestFR.Good {
+					best, bestFR = c, fr
+				}
+				if fr.Intact {
+					break
+				}
+			}
+			if best == nil {
+				fr := &rep.Files[i]
+				fr.Slices = make([]SliceState, f.NumSlices(set.SliceSize))
+				for k := range fr.Slices {
+					fr.Slices[k] = SliceMissing
+				}
+				continue
+			}
+			best.used = true
+			bestFR.Renamed = true
+			rep.Files[i] = bestFR
+			rep.Renames[best.name] = f.Name
+		}
+	}
+
+	rep.Complete = true
+	for i := range rep.Files {
+		fr := &rep.Files[i]
+		fr.Good, fr.Damaged, fr.Missing = 0, 0, 0
+		for _, s := range fr.Slices {
+			switch s {
+			case SliceGood:
+				fr.Good++
+			case SliceDamaged:
+				fr.Damaged++
+			default:
+				fr.Missing++
+			}
+		}
+		rep.Good += fr.Good
+		rep.Damaged += fr.Damaged
+		rep.Missing += fr.Missing
+		if !fr.Intact {
+			rep.Complete = false
+		}
+	}
+	return rep, nil
+}
+
+func fill(fr *FileReport, path string, f *File, ss int64) error {
+	states, intact, actual, err := checkFile(path, f, ss)
+	if err != nil {
+		return err
+	}
+	fr.Path, fr.Found, fr.Intact, fr.ActualLength, fr.Slices = path, true, intact, actual, states
+	fr.Renamed = filepath.Base(path) != f.Name
+	return nil
+}
+
+// ErrNotEnoughRecovery is returned (wrapped) when fewer recovery blocks exist
+// than blocks to rebuild.
+var ErrNotEnoughRecovery = errors.New("par2: not enough recovery blocks")
