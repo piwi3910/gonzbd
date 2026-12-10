@@ -153,7 +153,7 @@ func TestServeRepairsDamagedPar2Job(t *testing.T) {
 func TestServeDirectUnpacksRar(t *testing.T) {
 	files := map[string][]byte{}
 	for _, n := range []string{"rar5-multivolume.part1.rar", "rar5-multivolume.part2.rar", "rar5-multivolume.part3.rar"} {
-		b, err := os.ReadFile(filepath.Join("../../testdata/archives", n))
+		b, err := os.ReadFile(filepath.Join("../../testdata/archives", n)) //nolint:gosec // fixed fixture names
 		if err != nil {
 			t.Fatal(err)
 		}
