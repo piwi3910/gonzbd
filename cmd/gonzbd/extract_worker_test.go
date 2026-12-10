@@ -83,7 +83,7 @@ func TestExtractWorkerOpensRAR5(t *testing.T) {
 		t.Fatal("no files extracted")
 	}
 	for _, f := range out.Files {
-		b, err := os.ReadFile(filepath.Join(dest, filepath.FromSlash(f)))
+		b, err := os.ReadFile(filepath.Join(dest, filepath.FromSlash(f))) //nolint:gosec // reads the test's own extraction output
 		if err != nil {
 			t.Fatal(err)
 		}
