@@ -33,6 +33,14 @@ type fileState struct {
 	// absent is how many segment numbers the NZB skips for this file.
 	absent int
 
+	// PAR2 role of the file, from its name; blocks is the recovery block count
+	// of a volume and bytes the NZB-declared size of all its segments.
+	kind   fileKind
+	blocks int
+	bytes  int64
+	// partSize is the decoded size of a non-final part, 0 until one is seen.
+	partSize atomic.Int64
+
 	mu sync.Mutex
 	f  *os.File
 	w  io.WriterAt

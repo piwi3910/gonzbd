@@ -28,6 +28,7 @@ const (
 	phInflight                 // owned by one worker (fetching, or fetched and waiting to be written)
 	phDone                     // written to its file
 	phDead                     // every eligible server was tried without success
+	phHeld                     // not fetched unless needed (PAR2 recovery volumes)
 )
 
 type triedKind uint8
@@ -61,7 +62,8 @@ func (q *queue) pop(accept func(*segState) bool) *segState {
 		if !accept(s) {
 			continue
 		}
-		q.items[i] = q.items[q.head]
+		// Keep the order of the segments that were skipped over.
+		copy(q.items[q.head+1:i+1], q.items[q.head:i])
 		q.items[q.head] = nil
 		q.head++
 		if q.head > 1024 && q.head*2 > len(q.items) {
@@ -79,6 +81,10 @@ type writeItem struct {
 	data []byte
 	off  int64
 	held int64
+
+	// What the inline PAR2 verification needs to place the part.
+	fileSize    int64
+	part, total int
 }
 
 type jobRun struct {
@@ -96,6 +102,7 @@ type jobRun struct {
 	active    map[string]bool
 	nDone     int
 	nDead     int
+	nHeld     int
 	nInflight int
 	bytesDone int64
 	bytesAll  int64
@@ -112,6 +119,9 @@ type jobRun struct {
 	writeQ   chan writeItem
 	kick     chan struct{}
 	ckptKick chan struct{}
+
+	p2      *par2Job // inline PAR2 verification; nil when the job has none
+	failWhy string   // why the job failed, when the engine decided that itself
 }
 
 func (r *jobRun) setPhase(s *segState, p segPhase) {
@@ -122,6 +132,8 @@ func (r *jobRun) setPhase(s *segState, p segPhase) {
 		r.nDead--
 	case phInflight:
 		r.nInflight--
+	case phHeld:
+		r.nHeld--
 	}
 	s.phase = p
 	switch p {
@@ -131,6 +143,8 @@ func (r *jobRun) setPhase(s *segState, p segPhase) {
 		r.nDead++
 	case phInflight:
 		r.nInflight++
+	case phHeld:
+		r.nHeld++
 	}
 }
 
@@ -182,7 +196,7 @@ func (r *jobRun) routeLocked(s *segState) {
 func (r *jobRun) rebuildLocked() {
 	r.queues = map[int64]*queue{}
 	for _, s := range r.segs {
-		if s.phase == phDone || s.phase == phInflight {
+		if s.phase == phDone || s.phase == phInflight || s.phase == phHeld {
 			continue
 		}
 		// A changed server set is a reason to try again: forget errors that
@@ -215,10 +229,13 @@ func (r *jobRun) refresh() {
 }
 
 func (r *jobRun) finishedLocked() bool {
-	if r.nDone == r.total {
+	if p := r.p2; p != nil && !p.gateOpen.Load() {
+		return false // the PAR2 set is not known yet; held segments are not 'done'
+	}
+	if r.nDone+r.nHeld == r.total {
 		return true
 	}
-	return r.nInflight == 0 && r.nDone+r.nDead == r.total && len(r.snap) > 0
+	return r.nInflight == 0 && r.nDone+r.nDead+r.nHeld == r.total && len(r.snap) > 0
 }
 
 // claim hands the worker of server id its next segment. ok is false when the
@@ -234,7 +251,7 @@ func (r *jobRun) claim(id string, slot int) (srv dl.Server, s *segState, wake <-
 	}
 	srv = r.snap[i]
 	if q := r.queues[rankOf(srv)]; q != nil {
-		s = q.pop(func(s *segState) bool { _, t := s.tried[id]; return !t })
+		s = q.pop(func(s *segState) bool { _, t := s.tried[id]; return !t && r.claimOKLocked(s) })
 	}
 	if s != nil {
 		r.setPhase(s, phInflight)
@@ -257,6 +274,10 @@ func (r *jobRun) settle(s *segState, id string, kind triedKind) {
 	fin := r.finishedLocked()
 	r.mu.Unlock()
 	if fin {
+		r.poke()
+	}
+	if kind == triedMissing && r.p2 != nil {
+		r.p2.dirty.Store(true)
 		r.poke()
 	}
 }
@@ -284,7 +305,7 @@ func (r *jobRun) markDone(it writeItem) {
 		default:
 		}
 	}
-	if fin {
+	if fin || (fileDone && s.file.kind == kindIndex) {
 		r.poke()
 	}
 }
@@ -339,6 +360,9 @@ func (r *jobRun) writerLoop() {
 	e := r.e
 	for it := range r.writeQ {
 		_, err := it.seg.file.w.WriteAt(it.data, it.off)
+		if err == nil {
+			r.inlineFeed(it)
+		}
 		e.addBuffered(-int64(len(it.data)))
 		*it.bp = it.data[:0]
 		if cap(*it.bp) <= 8<<20 {
@@ -514,7 +538,8 @@ func (r *jobRun) process(ctx context.Context, srv dl.Server, s *segState, raw []
 	r.record(srv.ID, int64(len(out)), dl.OK)
 	e.lim.credit(est - int64(len(out)))
 	e.addBuffered(int64(len(out)))
-	it := writeItem{seg: s, bp: bp, data: out, off: info.Begin - 1, held: held}
+	it := writeItem{seg: s, bp: bp, data: out, off: info.Begin - 1, held: held,
+		fileSize: info.FileSize, part: info.Part, total: info.Total}
 	select {
 	case r.writeQ <- it:
 		handedOff = true
@@ -547,9 +572,12 @@ func absentSegments(segs []nzb.Segment) int {
 // gaps explains files the NZB does not fully cover: skipped segment numbers,
 // or (when nothing was resumed from a checkpoint) decoded bytes that fall
 // short of the size the yEnc headers declare. Empty when every file is whole.
-func (r *jobRun) gaps() string {
+func (r *jobRun) gaps(skip func(*fileState) bool) string {
 	var absent, short int
 	for _, fs := range r.files {
+		if skip != nil && skip(fs) {
+			continue
+		}
 		absent += fs.absent
 		if fs.absent > 0 || fs.resumed || fs.anyDead() {
 			continue // dead segments are reported as missing articles
@@ -593,6 +621,7 @@ const (
 	outDone outcome = iota
 	outInterrupted
 	outError
+	outFail // the engine decided the job cannot succeed; r.failWhy says why
 )
 
 // run downloads until every segment is done or dead, ctx ends or a write fails.
@@ -600,6 +629,7 @@ func (r *jobRun) run(ctx context.Context) outcome {
 	wctx, stopWorkers := context.WithCancel(ctx)
 	defer stopWorkers()
 
+	r.writeQ = make(chan writeItem, 32)
 	var wg, wr, aux sync.WaitGroup
 	for range writers {
 		wr.Go(r.writerLoop)
@@ -614,6 +644,7 @@ func (r *jobRun) run(ctx context.Context) outcome {
 	for {
 		r.refresh()
 		r.checkSpace(ctx)
+		r.par2Step()
 		r.ensureWorkers(wctx, &wg)
 		r.mu.Lock()
 		fin, err := r.finishedLocked(), r.err
@@ -648,7 +679,7 @@ func (r *jobRun) progress() Progress {
 	r.mu.Lock()
 	p := Progress{
 		JobID: r.j.ID, BytesDone: r.bytesDone, BytesTotal: r.bytesAll,
-		ArticlesTotal: r.total, ArticlesOK: r.nDone, Waiting: len(r.snap) == 0,
+		ArticlesTotal: r.total - r.nHeld, ArticlesOK: r.nDone, Waiting: len(r.snap) == 0,
 	}
 	r.mu.Unlock()
 	p.ArticlesMissing = int(r.missing.Load())
@@ -709,8 +740,7 @@ func (e *Engine) prepare(ctx context.Context, j job.Job) (*jobRun, error) {
 	r := &jobRun{
 		e: e, j: j, dir: filepath.Join(e.o.IncompleteDir, j.ID),
 		queues: map[int64]*queue{}, wake: make(chan struct{}), active: map[string]bool{},
-		writeQ: make(chan writeItem, 32),
-		kick:   make(chan struct{}, 1), ckptKick: make(chan struct{}, 1),
+		kick: make(chan struct{}, 1), ckptKick: make(chan struct{}, 1),
 	}
 	seen := map[string]int{}
 	for _, d := range docs {
@@ -730,7 +760,9 @@ func (e *Engine) prepare(ctx context.Context, j job.Job) (*jobRun, error) {
 			}
 			fs := newFileState(len(r.files), name, f)
 			fs.absent = absentSegments(f.Segments)
+			fs.kind, fs.blocks = classify(name)
 			for i, sg := range f.Segments {
+				fs.bytes += sg.Bytes
 				s := &segState{file: fs, idx: i, seg: sg}
 				fs.segs = append(fs.segs, s)
 				r.segs = append(r.segs, s)
@@ -749,6 +781,7 @@ func (e *Engine) prepare(ctx context.Context, j job.Job) (*jobRun, error) {
 	if err := r.loadCheckpoints(ctx); err != nil {
 		return nil, err
 	}
+	r.initPar2()
 	return r, nil
 }
 
@@ -773,6 +806,17 @@ func (e *Engine) runJob(ctx context.Context, j job.Job) {
 		return
 	}
 	res := r.run(ctx)
+	for res == outDone && r.p2 != nil {
+		again, why := r.par2Next(bg)
+		if why != "" {
+			r.failWhy, res = why, outFail
+			break
+		}
+		if !again {
+			break
+		}
+		res = r.run(ctx)
+	}
 	graceful := res != outInterrupted || !e.crash
 	if graceful && !errors.Is(context.Cause(ctx), errCancelled) {
 		if err := r.flush(bg); err != nil {
@@ -787,7 +831,14 @@ func (e *Engine) runJob(ctx context.Context, j job.Job) {
 	switch res {
 	case outInterrupted:
 		e.interrupted(ctx, bg, j.ID)
+	case outFail:
+		e.failJob(bg, j.ID, r.failWhy)
 	case outError:
+		if r.failWhy != "" {
+			r.p2.saveEarly(bg)
+			e.failJob(bg, j.ID, r.failWhy)
+			break
+		}
 		e.failJob(bg, j.ID, "download stopped: "+r.err.Error())
 	default:
 		e.finish(bg, ctx, r)
@@ -805,37 +856,9 @@ func (e *Engine) interrupted(ctx, bg context.Context, id string) {
 }
 
 // finish decides a completed download phase: fail with counts when articles
-// are missing everywhere (M2 adds PAR2 repair here), otherwise publish.
+// are missing everywhere and PAR2 cannot rebuild them, otherwise hand off or publish.
 func (e *Engine) finish(ctx, runCtx context.Context, r *jobRun) {
-	var missing, failed int
-	r.mu.Lock()
-	for _, s := range r.segs {
-		if s.phase != phDead {
-			continue
-		}
-		all := true
-		for _, k := range s.tried {
-			all = all && k == triedMissing
-		}
-		if all {
-			missing++
-		} else {
-			failed++
-		}
-	}
-	r.mu.Unlock()
-	if gaps := r.gaps(); gaps != "" {
-		e.failJob(ctx, r.j.ID, gaps)
-		return
-	}
-	if missing+failed > 0 {
-		why := fmt.Sprintf("%d of %d articles missing on all servers", missing, r.total)
-		if failed > 0 {
-			why = fmt.Sprintf("%d of %d articles missing on all servers; %d could not be fetched (errors after retries)", missing, r.total, failed)
-			if missing == 0 {
-				why = fmt.Sprintf("%d of %d articles could not be fetched (errors after retries)", failed, r.total)
-			}
-		}
+	if why := r.failureWhy(); why != "" {
 		e.failJob(ctx, r.j.ID, why)
 		return
 	}
@@ -850,4 +873,42 @@ func (e *Engine) finish(ctx, runCtx context.Context, r *jobRun) {
 		e.log.Error("engine: publish failed", "job", r.j.ID, "err", err)
 		e.failJob(ctx, r.j.ID, "publishing output failed: "+err.Error())
 	}
+}
+
+// failureWhy explains why a finished download phase cannot be published:
+// articles missing everywhere, or holes in the NZB's coverage. Files that
+// PAR2 can rebuild are left to the repair stage.
+func (r *jobRun) failureWhy() string {
+	skip := r.par2Covers
+	var missing, failed int
+	r.mu.Lock()
+	for _, s := range r.segs {
+		if s.phase != phDead || skip(s.file) {
+			continue
+		}
+		all := true
+		for _, k := range s.tried {
+			all = all && k == triedMissing
+		}
+		if all {
+			missing++
+		} else {
+			failed++
+		}
+	}
+	r.mu.Unlock()
+	if gaps := r.gaps(skip); gaps != "" {
+		return gaps
+	}
+	if missing+failed > 0 {
+		why := fmt.Sprintf("%d of %d articles missing on all servers", missing, r.total)
+		if failed > 0 {
+			why = fmt.Sprintf("%d of %d articles missing on all servers; %d could not be fetched (errors after retries)", missing, r.total, failed)
+			if missing == 0 {
+				why = fmt.Sprintf("%d of %d articles could not be fetched (errors after retries)", failed, r.total)
+			}
+		}
+		return why
+	}
+	return ""
 }
