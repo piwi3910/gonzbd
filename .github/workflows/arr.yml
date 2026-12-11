@@ -1,0 +1,63 @@
+name: arr
+
+# Sonarr v4 / Radarr v5 against gonzbd's SABnzbd API (GONZBD-64). It needs
+# Docker and internet access: the applications fetch series and movie
+# metadata from their public metadata services.
+on:
+  schedule:
+    - cron: "17 4 * * 1" # weekly, Monday 04:17 UTC
+  workflow_dispatch:
+  pull_request:
+    paths:
+      - "internal/sabapi/**"
+      - "test/arr/**"
+      - ".github/workflows/arr.yml"
+  push:
+    branches: [main]
+    paths:
+      - "internal/sabapi/**"
+      - "test/arr/**"
+      - ".github/workflows/arr.yml"
+
+permissions:
+  contents: read
+
+concurrency:
+  group: arr-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  arr:
+    name: sonarr v4 + radarr v5
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    env:
+      CGO_ENABLED: "1"
+      GONZBD_ARR_IT: "1"
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 0 # git describe names the gonzbd version in the matrix
+      - uses: actions/setup-go@d8cbb8045d7f43706b9177cceb36c1f91a6644d5 # v7.1.0
+        with:
+          go-version-file: go.mod
+      - name: Toolchain
+        run: sudo apt-get update && sudo apt-get install -y build-essential
+      - name: Integration suite
+        run: go test ./test/arr -run '^TestArrIntegration$' -count=1 -v -timeout 25m
+      - name: Compatibility matrix
+        if: always()
+        run: |
+          go run ./test/arr/cmd/matrix -in test/arr/out/results.json -out test/arr/out/compatibility-matrix.md
+          cat test/arr/out/compatibility-matrix.md >> "$GITHUB_STEP_SUMMARY"
+      - name: Upload matrix and logs
+        if: always()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: arr-compatibility
+          path: |
+            test/arr/out/results.json
+            test/arr/out/compatibility-matrix.md
+            test/arr/out/*.log
+          if-no-files-found: warn
+          retention-days: 30

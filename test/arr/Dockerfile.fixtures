@@ -1,0 +1,23 @@
+# syntax=docker/dockerfile:1
+
+# Fixtures for the Sonarr/Radarr integration suite: a test NNTP server and a
+# Newznab indexer (test/arr/newsd). Build from the repository root:
+#   docker build -f test/arr/Dockerfile.fixtures -t gonzbd-arr-fixtures .
+FROM golang:1.27-bookworm AS build
+RUN apt-get update \
+    && apt-get install -y --no-install-recommends build-essential \
+    && rm -rf /var/lib/apt/lists/*
+WORKDIR /src
+COPY go.mod go.sum* ./
+RUN go mod download
+COPY . .
+RUN CGO_ENABLED=1 go build -trimpath -o /out/newsd ./test/arr/newsd
+
+# ffmpeg renders the clip Sonarr and Radarr import.
+FROM debian:bookworm-slim
+RUN apt-get update \
+    && apt-get install -y --no-install-recommends ffmpeg libstdc++6 \
+    && rm -rf /var/lib/apt/lists/*
+COPY --from=build /out/newsd /usr/local/bin/newsd
+EXPOSE 1119 8081
+ENTRYPOINT ["/usr/local/bin/newsd"]
