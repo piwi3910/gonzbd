@@ -297,6 +297,14 @@ func start(ctx context.Context, cfg config.Config, st *store.Store, srv *httpser
 	}
 	eng := engine.New(engOpts)
 	a.engine = eng
+	mgr.SetHealthSource(func(id string) (servers.Health, bool) {
+		for _, h := range eng.ServerHealth() {
+			if h.ID == id {
+				return servers.Health{Down: h.Down, Failures: h.Failures, Since: h.Since, NextRetry: h.NextRetry, LastError: h.LastError}, true
+			}
+		}
+		return servers.Health{}, false
+	}) // GONZBD-113
 	// BEGIN adaptive tuning (GONZBD-77, -78, -79)
 	// Configured connection counts are ceilings; the tuner decides actual use.
 	// Total slots stay within the memory budget (1 MiB per slot, ADR-12).

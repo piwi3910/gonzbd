@@ -122,6 +122,15 @@ export interface ServerStats {
   quota_used: number;
   quota_bytes: number;
   next_reset: string;
+  /** Present while the server is down: routed around after consecutive connection failures. */
+  down?: ServerDown;
+}
+
+export interface ServerDown {
+  since: string;
+  next_retry: string;
+  last_error: string;
+  consecutive_failures: number;
 }
 
 export interface TuningDecision {

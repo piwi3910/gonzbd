@@ -579,3 +579,37 @@ func mustNil(t *testing.T, err error) {
 		t.Fatal(err)
 	}
 }
+
+// A server the engine has marked down reports it, with the reason and the
+// time of the next retry, through the stats endpoint; an up server has no
+// down object.
+func TestServerDownStateInAPI(t *testing.T) {
+	e := newEnv(t)
+	j := e.create(t, serverBody(1))
+	var h Health
+	e.m.SetHealthSource(func(id string) (Health, bool) { return h, id == j.ID })
+	get := func() (Stats, bool) {
+		code, b := e.do(t, "GET", "/api/v1/servers/"+j.ID+"/stats", nil)
+		if code != 200 {
+			t.Fatal(code, string(b))
+		}
+		var st Stats
+		_ = json.Unmarshal(b, &st)
+		return st, bytes.Contains(b, []byte(`"down"`))
+	}
+	if st, has := get(); st.Down != nil || has {
+		t.Fatalf("up server reports down: %+v", st.Down)
+	}
+	since := e.clk.Now()
+	h = Health{Down: true, Failures: 4, Since: since, NextRetry: since.Add(8 * time.Second), LastError: "dial tcp: connection refused"}
+	st, has := get()
+	if !has || st.Down == nil || st.Down.ConsecutiveFailures != 4 || st.Down.LastError != "dial tcp: connection refused" ||
+		!st.Down.Since.Equal(since) || !st.Down.NextRetry.Equal(since.Add(8*time.Second)) {
+		t.Fatalf("down state %+v", st.Down)
+	}
+	// Failing but not yet down is not reported as down.
+	h = Health{Failures: 2}
+	if st, has := get(); st.Down != nil || has {
+		t.Fatalf("not-yet-down reported down: %+v", st.Down)
+	}
+}

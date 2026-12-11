@@ -63,18 +63,28 @@ describe("Servers view", () => {
   // Leaving the password field alone must keep the stored one: the request carries "".
   it("saving an edit without touching the password sends an empty password", async () => {
     const { calls } = setup({ "PUT /api/v1/servers/s1": server });
-    await userEvent.click(await screen.findByRole("button", { name: "Edit Main" }));
+    await userEvent.click(
+      await screen.findByRole("button", { name: "Edit Main" }),
+    );
     await userEvent.clear(screen.getByLabelText("Max connections"));
     await userEvent.type(screen.getByLabelText("Max connections"), "8");
     await userEvent.click(screen.getByRole("button", { name: "Save changes" }));
-    await waitFor(() => expect(calls.some((c) => c.method === "PUT")).toBe(true));
-    expect(putBody(calls)).toMatchObject({ password: "", max_conns: 8, host: "news.example.com" });
+    await waitFor(() =>
+      expect(calls.some((c) => c.method === "PUT")).toBe(true),
+    );
+    expect(putBody(calls)).toMatchObject({
+      password: "",
+      max_conns: 8,
+      host: "news.example.com",
+    });
   });
 
   // Typing a new password must send exactly the typed text, without the mask.
   it("typing a new password replaces the stored one", async () => {
     const { calls } = setup({ "PUT /api/v1/servers/s1": server });
-    await userEvent.click(await screen.findByRole("button", { name: "Edit Main" }));
+    await userEvent.click(
+      await screen.findByRole("button", { name: "Edit Main" }),
+    );
     const pw = screen.getByLabelText("Password") as HTMLInputElement;
     expect(pw.type).toBe("password");
     await userEvent.type(pw, "hunter2");
@@ -82,22 +92,31 @@ describe("Servers view", () => {
     await userEvent.click(screen.getByRole("button", { name: "Show" }));
     expect(pw.type).toBe("text");
     await userEvent.click(screen.getByRole("button", { name: "Save changes" }));
-    await waitFor(() => expect(calls.some((c) => c.method === "PUT")).toBe(true));
+    await waitFor(() =>
+      expect(calls.some((c) => c.method === "PUT")).toBe(true),
+    );
     expect(putBody(calls).password).toBe("hunter2");
   });
 
   // The stored password must never be revealable: Show stays off until the user types.
   it("cannot reveal a stored password", async () => {
     setup();
-    await userEvent.click(await screen.findByRole("button", { name: "Edit Main" }));
-    expect((screen.getByRole("button", { name: "Show" }) as HTMLButtonElement).disabled).toBe(true);
+    await userEvent.click(
+      await screen.findByRole("button", { name: "Edit Main" }),
+    );
+    expect(
+      (screen.getByRole("button", { name: "Show" }) as HTMLButtonElement)
+        .disabled,
+    ).toBe(true);
     expect(screen.getByText(/cannot be shown again/)).toBeTruthy();
   });
 
   // Client validation must block the request and name the field, like the server would.
   it("blocks an invalid form and shows the error next to the field", async () => {
     const { calls } = setup({ "POST /api/v1/servers": server });
-    await userEvent.click(await screen.findByRole("button", { name: "Add server" }));
+    await userEvent.click(
+      await screen.findByRole("button", { name: "Add server" }),
+    );
     await userEvent.click(screen.getByRole("button", { name: "Save server" }));
     const host = screen.getByLabelText("Host");
     expect(host.getAttribute("aria-invalid")).toBe("true");
@@ -109,27 +128,59 @@ describe("Servers view", () => {
   // A server-side 400 {error, field} must land next to that field, not in a generic banner.
   it("shows a server 400 next to its field", async () => {
     setup({
-      "POST /api/v1/servers": new Response(JSON.stringify({ error: "the port must be between 1 and 65535", field: "port" }), {
-        status: 400,
-      }),
+      "POST /api/v1/servers": new Response(
+        JSON.stringify({
+          error: "the port must be between 1 and 65535",
+          field: "port",
+        }),
+        {
+          status: 400,
+        },
+      ),
     });
-    await userEvent.click(await screen.findByRole("button", { name: "Add server" }));
+    await userEvent.click(
+      await screen.findByRole("button", { name: "Add server" }),
+    );
     await userEvent.type(screen.getByLabelText("Host"), "h.example");
     await userEvent.click(screen.getByRole("button", { name: "Save server" }));
     const err = await screen.findByText("the port must be between 1 and 65535");
-    expect(err.id).toBe(screen.getByLabelText("Port").getAttribute("aria-describedby")?.split(" ").find((i) => i.endsWith("-err")));
+    expect(err.id).toBe(
+      screen
+        .getByLabelText("Port")
+        .getAttribute("aria-describedby")
+        ?.split(" ")
+        .find((i) => i.endsWith("-err")),
+    );
   });
 
   // The inline test must post the form's values (with the stored-password marker) and show stage and message.
   it("tests the connection with the form values and shows the stage", async () => {
     const { calls } = setup({
-      "POST /api/v1/servers/test": { ok: false, stage: "auth", message: "The server rejected the username or password" },
+      "POST /api/v1/servers/test": {
+        ok: false,
+        stage: "auth",
+        message: "The server rejected the username or password",
+      },
     });
-    await userEvent.click(await screen.findByRole("button", { name: "Edit Main" }));
-    await userEvent.click(screen.getByRole("button", { name: "Test connection" }));
-    expect(await screen.findByText(/Signing in: The server rejected the username or password/)).toBeTruthy();
-    const body = JSON.parse(calls.find((c) => c.path === "/api/v1/servers/test")!.body as string);
-    expect(body).toMatchObject({ id: "s1", password: "", host: "news.example.com" });
+    await userEvent.click(
+      await screen.findByRole("button", { name: "Edit Main" }),
+    );
+    await userEvent.click(
+      screen.getByRole("button", { name: "Test connection" }),
+    );
+    expect(
+      await screen.findByText(
+        /Signing in: The server rejected the username or password/,
+      ),
+    ).toBeTruthy();
+    const body = JSON.parse(
+      calls.find((c) => c.path === "/api/v1/servers/test")!.body as string,
+    );
+    expect(body).toMatchObject({
+      id: "s1",
+      password: "",
+      host: "news.example.com",
+    });
   });
 
   // Counters must come from the stats endpoint, so a broken poll leaves the card empty.
@@ -142,10 +193,47 @@ describe("Servers view", () => {
 
   // Deleting must go through an in-page confirmation and then DELETE the right id.
   it("delete confirms in a dialog then DELETEs", async () => {
-    const { calls } = setup({ "DELETE /api/v1/servers/s1": new Response(null, { status: 204 }) });
-    await userEvent.click(await screen.findByRole("button", { name: "Delete Main" }));
+    const { calls } = setup({
+      "DELETE /api/v1/servers/s1": new Response(null, { status: 204 }),
+    });
+    await userEvent.click(
+      await screen.findByRole("button", { name: "Delete Main" }),
+    );
     expect(calls.some((c) => c.method === "DELETE")).toBe(false);
-    await userEvent.click(screen.getByRole("button", { name: "Delete server" }));
-    await waitFor(() => expect(calls.some((c) => c.method === "DELETE" && c.path === "/api/v1/servers/s1")).toBe(true));
+    await userEvent.click(
+      screen.getByRole("button", { name: "Delete server" }),
+    );
+    await waitFor(() =>
+      expect(
+        calls.some(
+          (c) => c.method === "DELETE" && c.path === "/api/v1/servers/s1",
+        ),
+      ).toBe(true),
+    );
+  });
+
+  // A down server shows a badge with the reason and the retry time; the
+  // badge disappears when the next poll reports it up again.
+  it("shows a Down badge with the reason and clears it when up", async () => {
+    let down: ServerStats["down"] = {
+      since: new Date(Date.now() - 30_000).toISOString(),
+      next_retry: new Date(Date.now() + 20_000).toISOString(),
+      last_error: "dial tcp: connection refused",
+      consecutive_failures: 5,
+    };
+    const api = mockApi({
+      "GET /api/v1/servers": [server],
+      "GET /api/v1/servers/s1/stats": () => ({ ...stats, down }),
+    });
+    vi.stubGlobal("fetch", api.fetch);
+    render(<Servers />);
+    expect(await screen.findByText("Down")).toBeTruthy();
+    expect(screen.getByText(/connection refused/)).toBeTruthy();
+    expect(screen.getByText(/retrying in/)).toBeTruthy();
+    down = undefined;
+    await waitFor(() => expect(screen.queryByText("Down")).toBeNull(), {
+      timeout: 4000,
+    });
+    expect(screen.queryByText(/connection refused/)).toBeNull();
   });
 });

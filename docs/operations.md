@@ -170,6 +170,14 @@ What gonzbd does under limits:
   explanation. The job can be retried from History; source files are kept.
 - Connection counts are ceilings, not targets; the tuner decides actual use
   and can be overridden per server (Servers view).
+- A server that fails to connect three times in a row is marked down: while
+  another server can serve, articles are routed around it and it is probed
+  once per cool-off (2 s, doubling to 60 s). The Servers view shows a Down
+  badge with the last connection error (credentials redacted) and when the
+  next probe happens; `GET /api/v1/servers/{id}/stats` carries the same as a
+  `down` object (`since`, `next_retry`, `last_error`,
+  `consecutive_failures`), absent while the server is up. The view polls it
+  every 2 s. `gonzbd_server_down` is the metric.
 
 Do not size a container from any speed number in this repository: the only
 measurements are synthetic loopback runs (see
