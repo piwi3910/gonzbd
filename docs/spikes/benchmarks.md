@@ -9,7 +9,9 @@ Spike for GONZBD-39 (benchmark command and baseline) and GONZBD-38
 > developer laptop that other work was running on. They measure gonzbd's own
 > decode, write and scheduling cost. They say nothing about a real provider,
 > a real network, SABnzbd or NZBGet, and must not be quoted as speed claims
-> (AGENTS.md, "Performance claims"). Comparative benchmarks are GONZBD-97.
+> (AGENTS.md, "Performance claims"). Comparative benchmarks are GONZBD-97;
+> their method, raw results and report are in
+> [`docs/benchmarks/`](../benchmarks/README.md).
 
 ## 1. The benchmark command
 

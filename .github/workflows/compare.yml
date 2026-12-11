@@ -1,0 +1,80 @@
+name: compare
+
+# Comparative benchmark of gonzbd, SABnzbd and NZBGet (GONZBD-97, spec
+# section 17). It is heavy (about an hour, Docker, several GiB of corpus
+# traffic) and a hosted runner is a shared machine, so it only runs when
+# started by hand and its output is an artifact, not a gate. The published
+# numbers in docs/benchmarks come from a documented host; see the method and
+# caveats there before comparing anything with a run from this workflow.
+on:
+  workflow_dispatch:
+    inputs:
+      scenarios:
+        description: "Comma separated scenario ids (empty: all)"
+        required: false
+        default: ""
+      runs:
+        description: "Repetitions per scenario and client"
+        required: false
+        default: "3"
+      scale:
+        description: "Corpus size factor (1 = published sizes)"
+        required: false
+        default: "1"
+
+permissions:
+  contents: read
+
+concurrency:
+  group: compare-${{ github.ref }}
+  cancel-in-progress: false
+
+jobs:
+  compare:
+    name: compare (${{ matrix.runner }})
+    runs-on: ${{ matrix.runner }}
+    timeout-minutes: 240
+    strategy:
+      fail-fast: false
+      matrix:
+        runner: [ubuntu-24.04]
+    env:
+      CGO_ENABLED: "1"
+      GONZBD_COMPARE: "1"
+      GONZBD_COMPARE_SCENARIOS: ${{ inputs.scenarios }}
+      GONZBD_COMPARE_RUNS: ${{ inputs.runs }}
+      GONZBD_COMPARE_SCALE: ${{ inputs.scale }}
+      GONZBD_COMPARE_OUT: ${{ github.workspace }}/compare-out/results
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: actions/setup-go@d8cbb8045d7f43706b9177cceb36c1f91a6644d5 # v7.1.0
+        with:
+          go-version-file: go.mod
+      - name: Toolchain
+        run: sudo apt-get update && sudo apt-get install -y build-essential
+      - name: Slow-storage device
+        # cgroup v2 io.max applies to whole disks: throttle the disk behind
+        # /var/lib/docker (the slow-storage scenario's 50 MB/s write limit).
+        run: |
+          src=$(df --output=source /var/lib/docker | tail -n1)
+          disk=$(lsblk -no pkname "$src" | head -n1)
+          echo "GONZBD_COMPARE_SLOW_DEVICE=/dev/${disk:-$(basename "$src")}:50mb" >> "$GITHUB_ENV"
+      - name: Benchmark
+        run: go test ./test/compare -run '^TestCompare$' -count=1 -v -timeout 230m
+      - name: Report
+        if: always()
+        run: |
+          mkdir -p compare-out/docs
+          cp -r docs/benchmarks/notes.md compare-out/docs/ 2>/dev/null || true
+          go run ./test/compare/cmd/report -root compare-out/docs -dir compare-out/results || true
+          cat compare-out/docs/README.md >> "$GITHUB_STEP_SUMMARY" 2>/dev/null || true
+      - name: Upload raw results and report
+        if: always()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: compare-${{ matrix.runner }}
+          path: |
+            compare-out/results/*.json
+            compare-out/docs/README.md
+          if-no-files-found: warn
+          retention-days: 30

@@ -1,0 +1,14 @@
+## Observations
+
+These notes restate what the tables above show for this run on this host. They are not a ranking and not a claim about other hardware, real providers or other configurations.
+
+- **Where gonzbd took less time than both others (median wall time):** healthy, large-file, many-small, missing-fallback, rar-extract, obfuscated-rar, multi-provider, constrained and concurrent. In the extraction scenarios gonzbd's direct unpack overlaps extraction with the download. Peak anonymous memory was about 45-90 MiB for gonzbd in every scenario, against up to about 590 MiB for SABnzbd (which defaults to a 1 GiB article cache) and 5-25 MiB for NZBGet.
+- **Where gonzbd took longer than at least one other client:**
+  - _par2-repair_: 4.5 s against 2.5 s (SABnzbd) and 4.0 s (NZBGet); gonzbd also used the most CPU (4.6 s against 4.1 s and 2.8 s). Repair is the one post-processing stage where it is not ahead.
+  - _high-latency (80 ms)_: 14.9 s against 7.9 s for both others. A probe run of this scenario showed gonzbd holding at most 4 simultaneous connections (ceiling 20) at pipeline depth 2, which accounts for the 36 MB/s (4 x 2 x 384000 B / 80 ms is about 38 MB/s). The adaptive tuner did not raise the connection count on a latency-bound link. This is a gap in gonzbd to follow up, not a property of the benchmark.
+  - _slow-storage (50 MB/s write limit)_: 20.8 s against 17.4 s (SABnzbd) and 19.0 s (NZBGet). All three are close to the 1 GiB / 50 MB/s floor of about 20 s; SABnzbd's lower figure reflects its page-cache-friendly writes finishing before the throttle bites, so the spread between clients is small.
+  - _queue-restarts_: 15.1 s against 9.5 s (SABnzbd) and 102.5 s (NZBGet). SABnzbd finished its queue after only 2 of the 4 planned restarts (the restarts are triggered by completed-job counts and it was already done), so its run contains less restart time than the others; compare the restart table.
+- **NZBGet** has a floor of roughly 1.5-2 s per job in this setup (its own scheduling of post-processing), which dominates the short scenarios and the 60-job queue (about 1.7 s per job).
+- **Correctness:** all 117 runs published output byte-identical to the corpus. SABnzbd's default deobfuscation renames a single-file job's file after the job; the verifier accepts a file with the right size and SHA-256 under another name, so this is not counted as a failure.
+- **Load:** other work ran on the host during the benchmark (1-minute load average up to 16 on 18 cores, most runs between 3 and 7). The spread columns show the effect on some runs (for example the concurrent scenario, where gonzbd's CPU maximum is 7.0 s against a 1.2 s median). A quiet re-run is needed before these figures are relied on, and no figure here should be quoted as a speed claim.
+- **Resolution:** most healthy scenarios finish in 1-5 s and completion is detected by 100 ms polling, so differences under about 0.2 s are not meaningful.
