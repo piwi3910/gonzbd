@@ -152,3 +152,8 @@ With a cgroup v2 memory limit (Docker `--memory`, compose `deploy.resources.limi
 Connection counts configured per server are ceilings, not targets: adaptive
 tuning decides the connections actually used and shows its decisions in the
 Servers view.
+A cold-started server (no measured value saved) begins at 4 connections and
+doubles every 3 s while each step raises goodput roughly in proportion, so a
+download lasting seconds still gets its useful connection count. At the first
+step that gains less it stops doubling and continues with small steps judged
+over 10 s windows. Servers that were tuned before keep their saved value.

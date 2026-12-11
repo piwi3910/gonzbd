@@ -10,17 +10,26 @@
 //     the whole window. Windows without enough queued work, while downloads are
 //     paused, while a global bandwidth limit binds, or while the write queue
 //     backs up are discarded: no decision is made from them.
-//   - A server starts conservatively (4 connections, 2 for a fallback), slow
-//     starts by doubling while goodput gains at least the hysteresis (5 %),
-//     then probes by +10 % (minimum 1, maximum 4). A probe that does not gain
-//     is undone and followed by a hold; after the hold the tuner trims one
-//     step to see whether fewer connections keep the goodput, so the count
-//     settles at the useful level instead of the first level that saturates.
-//     Holds grow when probes keep failing. A window error rate above 2 %
-//     backs off to 0.75x at once.
+//   - A server starts conservatively (4 connections, 2 for a fallback). From
+//     a cold start (no measured value persisted) it ramps like TCP slow start:
+//     it doubles while each step raises goodput roughly in proportion (at
+//     least RampGain, 60 %, of the proportional expectation), judged over the
+//     short RampWindow (3 s) so a job lasting seconds benefits. The first
+//     step that gains less ends the ramp: it is kept when it still gains at
+//     least the hysteresis (5 %) and undone otherwise. After the ramp it
+//     probes by +10 % (minimum 1, maximum 4) over the normal window. A probe
+//     that does not gain is undone and followed by a hold; after the hold the
+//     tuner trims one step to see whether fewer connections keep the goodput,
+//     so the count settles at the useful level instead of the first level
+//     that saturates. Holds grow when probes keep failing. A window error
+//     rate above 2 % backs off to 0.75x at once.
 //   - Only one server changes its connection count per window, globally, so a
 //     change in one provider is never confused with another's. Back-offs go
-//     first, then servers take turns round-robin.
+//     first, then servers take turns round-robin. A window is per server: a
+//     server in its ramp is judged every RampWindow, every other server every
+//     Window. Any change re-baselines all servers (the settle sample), so
+//     while one server ramps, the others' windows restart with each of its
+//     steps and they are tuned once the ramp ends.
 //   - A fallback server is never raised while a primary serves work.
 //   - A manual override pins a server; the tuner leaves it alone.
 //
@@ -121,6 +130,8 @@ type Store interface {
 // Config holds the policy parameters. Zero values select the defaults.
 type Config struct {
 	Window        time.Duration // decision window (default 10 s)
+	RampWindow    time.Duration // window of a server in its cold-start ramp (default 3 s, at most Window)
+	RampGain      float64       // share of the proportional goodput gain a ramp step must deliver (default 0.6)
 	Samples       int           // samples per window (default 5); the first after a change settles
 	Start         int           // initial connections (default 4)
 	FallbackStart int           // initial connections of a fallback (default 2)
@@ -156,6 +167,11 @@ func (c *Config) defaults() {
 	if c.Window <= 0 {
 		c.Window = 10 * time.Second
 	}
+	if c.RampWindow <= 0 {
+		c.RampWindow = 3 * time.Second
+	}
+	c.RampWindow = min(c.RampWindow, c.Window)
+	setF(&c.RampGain, 0.6)
 	set(&c.Samples, 5)
 	set(&c.Start, 4)
 	set(&c.FallbackStart, 2)
@@ -199,7 +215,10 @@ type srv struct {
 	from     int     // connections before the pending probe
 	ref      float64 // goodput the pending probe is compared with
 	dir      int     // +1 probing up, -1 trimming
-	slow     bool    // slow start
+	slow     bool    // cold-start ramp
+	paused   bool    // downloads were paused during the window
+	note     string  // how the ramp ended, for the next decision's reason
+	rampMsg  string  // the measured gain of the last ramp step
 	trimKept bool    // the last trim was kept; the next one compares with ref
 	holdLeft int
 	fails    int
@@ -224,8 +243,7 @@ type Tuner struct {
 	mu       sync.Mutex
 	servers  map[string]*srv
 	winStart time.Time
-	rebase   bool // the next sample re-baselines (settle after a change)
-	winPause bool
+	rebase   bool   // the next sample re-baselines (settle after a change)
 	rr       string // last server changed, for round-robin
 	windows  int64
 	outDecs  []Decision // recorded outside a sample, persisted by the next one
@@ -251,9 +269,29 @@ func (t *Tuner) Load(ctx context.Context) error {
 	t.mu.Lock()
 	defer t.mu.Unlock()
 	for id, p := range m {
-		t.servers[id] = &srv{override: p.Override, limit: p.Tuned, decisions: trim(p.Decisions, t.cfg.History), dir: 1, slow: true}
+		t.servers[id] = &srv{override: p.Override, limit: p.Tuned, decisions: trim(p.Decisions, t.cfg.History), dir: 1, slow: !measured(p.Decisions)}
 	}
 	return nil
+}
+
+// measured reports whether the decisions include a measured outcome, so a
+// restart continues from the tuned value instead of ramping again.
+func measured(ds []Decision) bool {
+	for _, d := range ds {
+		switch d.Kind {
+		case KindProbe, KindTrim, KindBack, KindBackoff, KindCeiling:
+			return true
+		}
+	}
+	return false
+}
+
+// windowFor is the length of the window that judges s.
+func (t *Tuner) windowFor(s *srv) time.Duration {
+	if s.slow && s.override == 0 {
+		return t.cfg.RampWindow
+	}
+	return t.cfg.Window
 }
 
 func trim(d []Decision, n int) []Decision {
@@ -287,6 +325,7 @@ func (t *Tuner) stateLocked(info ServerInfo, now time.Time) (s *srv, changed boo
 		}
 	case s.limit <= 0:
 		s.limit, changed = t.startFor(info), true
+		s.slow = s.limit < info.Ceiling // nothing to ramp at the ceiling
 		if len(s.decisions) == 0 {
 			t.outDecs = append(t.outDecs, t.record(s, now, 0, s.limit, KindStart,
 				fmt.Sprintf("start at %d connections (ceiling %d)", s.limit, info.Ceiling), 0, 0))
@@ -306,9 +345,17 @@ func (t *Tuner) Initial(info ServerInfo) int {
 	return max(1, min(s.limit, info.Ceiling))
 }
 
-// Run samples until ctx ends, Window/Samples apart.
+// Run samples until ctx ends. It samples Window/Samples apart, and
+// RampWindow/Samples apart while a server is in its cold-start ramp.
 func (t *Tuner) Run(ctx context.Context) error {
-	tk := time.NewTicker(t.cfg.Window / time.Duration(t.cfg.Samples))
+	every := func() time.Duration {
+		if t.ramping() {
+			return t.cfg.RampWindow / time.Duration(t.cfg.Samples)
+		}
+		return t.cfg.Window / time.Duration(t.cfg.Samples)
+	}
+	cur := every()
+	tk := time.NewTicker(cur)
 	defer tk.Stop()
 	for {
 		select {
@@ -316,8 +363,24 @@ func (t *Tuner) Run(ctx context.Context) error {
 			return nil
 		case now := <-tk.C:
 			t.sample(ctx, now)
+			if d := every(); d != cur {
+				cur = d
+				tk.Reset(d)
+			}
 		}
 	}
+}
+
+// ramping reports whether a server is in its cold-start ramp.
+func (t *Tuner) ramping() bool {
+	t.mu.Lock()
+	defer t.mu.Unlock()
+	for _, s := range t.servers {
+		if s.present && s.slow && s.override == 0 {
+			return true
+		}
+	}
+	return false
 }
 
 // Sample takes one sample at now and decides when a window is complete. Run
@@ -416,10 +479,10 @@ func (t *Tuner) sampleLocked(now time.Time, infos []ServerInfo, cs map[string]Co
 		t.rebaseLocked(now, order, cs, pr)
 		return acts, decs, states
 	}
-	if pr.Paused {
-		t.winPause = true
-	}
 	for _, s := range order {
+		if pr.Paused {
+			s.paused = true
+		}
 		if !s.hasBase {
 			s.base, s.baseAt, s.hasBase, s.winOK = cs[s.info.ID], now, true, false
 			continue
@@ -428,7 +491,13 @@ func (t *Tuner) sampleLocked(now time.Time, infos []ServerInfo, cs map[string]Co
 			s.winOK = false
 		}
 	}
-	if now.Sub(t.winStart) < t.cfg.Window {
+	due := false
+	for _, s := range order {
+		if s.hasBase && now.Sub(s.baseAt) >= t.windowFor(s) {
+			due = true
+		}
+	}
+	if !due {
 		return acts, decs, states
 	}
 
@@ -439,16 +508,25 @@ func (t *Tuner) sampleLocked(now time.Time, infos []ServerInfo, cs map[string]Co
 		t.winStart = now
 		return acts, decs, states
 	}
-	t.rebaseLocked(now, order, cs, pr)
+	// No change: only the servers whose window ended start a new one.
+	for _, s := range order {
+		if now.Sub(s.baseAt) >= t.windowFor(s) {
+			t.rebaseOne(s, now, cs, pr)
+		}
+	}
 	return acts, decs, states
 }
 
 func (t *Tuner) rebaseLocked(now time.Time, order []*srv, cs map[string]Counters, pr Pressure) {
-	t.winStart, t.rebase, t.winPause = now, false, false
+	t.winStart, t.rebase = now, false
 	for _, s := range order {
-		s.base, s.baseAt, s.hasBase = cs[s.info.ID], now, true
-		s.winOK = pr.Queued[s.info.ID] > s.limit*max(1, s.info.Depth)
+		t.rebaseOne(s, now, cs, pr)
 	}
+}
+
+func (t *Tuner) rebaseOne(s *srv, now time.Time, cs map[string]Counters, pr Pressure) {
+	s.base, s.baseAt, s.hasBase, s.paused = cs[s.info.ID], now, true, false
+	s.winOK = pr.Queued[s.info.ID] > s.limit*max(1, s.info.Depth)
 }
 
 type proposal struct {
@@ -477,7 +555,7 @@ func (t *Tuner) evaluateLocked(now time.Time, order []*srv, cs map[string]Counte
 		if m.attempts > 0 {
 			m.errRate = float64(c.Failed-s.base.Failed) / float64(m.attempts)
 		}
-		m.valid = s.winOK && el >= cfg.Window.Seconds()*0.9
+		m.valid = s.winOK && el >= t.windowFor(s).Seconds()*0.9
 		s.lastG = m.g
 		sum += m.g
 		if !s.info.Fallback && m.g > 0 {
@@ -488,8 +566,8 @@ func (t *Tuner) evaluateLocked(now time.Time, order []*srv, cs map[string]Counte
 	// Conditions that make every window unusable.
 	throttled := pr.BandwidthLimit > 0 && sum >= 0.9*float64(pr.BandwidthLimit)
 	writeBound := pr.MemoryBudget > 0 && float64(pr.WriteBacklog) >= 0.8*float64(pr.MemoryBudget)
-	if t.winPause || throttled || writeBound {
-		for i := range ms {
+	for i := range ms {
+		if ms[i].s.paused || throttled || writeBound {
 			ms[i].valid = false
 		}
 	}
@@ -621,6 +699,16 @@ func (t *Tuner) policy(m *measurement, ceil int, order []*srv, primaryServing bo
 			gain = (g - s.ref) / s.ref
 		}
 		kept := (s.dir > 0 && gain >= cfg.Hysteresis) || (s.dir < 0 && gain >= -cfg.Hysteresis)
+		if s.dir > 0 && s.slow {
+			// Ramp step: continue only while the gain is roughly proportional.
+			expected := float64(s.limit)/float64(max(s.from, 1)) - 1
+			s.rampMsg = fmt.Sprintf("last step %d to %d raised goodput %+.0f%% (proportional %+.0f%%, ramp needs %+.0f%%)",
+				s.from, s.limit, gain*100, expected*100, expected*cfg.RampGain*100)
+			if kept && gain < cfg.RampGain*expected {
+				s.slow = false
+				s.note = "ramp ended at the knee: " + s.rampMsg + "; "
+			}
+		}
 		if !kept {
 			p := base
 			p.to, p.kind, p.prio = s.from, KindBack, 1
@@ -671,6 +759,7 @@ func (t *Tuner) policy(m *measurement, ceil int, order []*srv, primaryServing bo
 		}
 		if step <= 0 {
 			s.state = "settled"
+			s.slow = false // at a limit: later steps are measured ones
 			return proposal{}, false
 		}
 		to := s.limit + step
@@ -678,8 +767,12 @@ func (t *Tuner) policy(m *measurement, ceil int, order []*srv, primaryServing bo
 		p.to, p.prio = to, 2
 		if s.slow {
 			p.kind, p.reason = KindRamp, fmt.Sprintf("slow start: %d to %d connections, goodput %s", s.limit, to, rate(g))
+			if s.rampMsg != "" {
+				p.reason += "; " + s.rampMsg
+			}
 		} else {
-			p.kind, p.reason = KindProbe, fmt.Sprintf("probe +%d: %d to %d connections, goodput %s", step, s.limit, to, rate(g))
+			p.kind, p.reason = KindProbe, fmt.Sprintf("%sprobe +%d: %d to %d connections, goodput %s", s.note, step, s.limit, to, rate(g))
+			s.note = ""
 		}
 		from := s.limit
 		p.commit = func() { s.pending, s.from, s.ref, s.state = true, from, g, "probing" }
