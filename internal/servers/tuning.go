@@ -6,6 +6,7 @@ import (
 	"errors"
 	"net/http"
 	"sort"
+	"time"
 
 	"github.com/piwi3910/gonzbd/internal/tuning"
 )
@@ -71,6 +72,11 @@ func (s tuningSource) Servers() []tuning.ServerInfo {
 	return out
 }
 
+// timer is implemented by fetchers that time their replies (nntp.Pool).
+type timer interface {
+	Timing() (replies int64, wait, xfer time.Duration)
+}
+
 // Counters returns the cumulative useful bytes and article results of a server.
 func (s tuningSource) Counters(id string) (tuning.Counters, bool) {
 	s.m.mu.RLock()
@@ -79,7 +85,11 @@ func (s tuningSource) Counters(id string) (tuning.Counters, bool) {
 	if e == nil {
 		return tuning.Counters{}, false
 	}
-	return tuning.Counters{Bytes: e.bytes.Load(), OK: e.ok.Load(), Failed: e.failed.Load()}, true
+	c := tuning.Counters{Bytes: e.bytes.Load(), OK: e.ok.Load(), Failed: e.failed.Load()}
+	if t, ok := e.fetcher.(timer); ok {
+		c.Replies, c.Wait, c.Xfer = t.Timing()
+	}
+	return c, true
 }
 
 // Apply sets the connections a server may use: the engine's slots for it and
