@@ -120,7 +120,7 @@ other forms Go's `strconv.ParseBool` reads, such as `1` and `0`).
 
 ## Go runtime memory limit
 
-With a cgroup v2 memory limit (Docker `--memory`, compose `deploy.resources.limits.memory`), `serve` sets the Go soft memory limit to 90% of it. Set `GOMEMLIMIT` yourself to override.
+With a cgroup v2 memory limit (Docker `--memory`, compose `deploy.resources.limits.memory`), `serve` sets the Go soft memory limit (`GOMEMLIMIT`) to nine tenths of that limit. Set `GOMEMLIMIT` yourself to override.
 
 ## Commands
 

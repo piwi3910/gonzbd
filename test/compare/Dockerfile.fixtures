@@ -1,0 +1,24 @@
+# syntax=docker/dockerfile:1
+
+# Provider side of the comparative benchmark (GONZBD-97): the fixtures server
+# that posts the corpora over NNTP, and the verifier that compares a
+# downloader's output with them. Build from the repository root:
+#   docker build -f test/compare/Dockerfile.fixtures -t gonzbd-compare-fixtures .
+FROM golang:1.27-bookworm AS build
+RUN apt-get update \
+    && apt-get install -y --no-install-recommends build-essential \
+    && rm -rf /var/lib/apt/lists/*
+WORKDIR /src
+COPY go.mod go.sum* ./
+RUN go mod download
+COPY . .
+RUN CGO_ENABLED=1 go build -trimpath -o /out/fixtures ./test/compare/cmd/fixtures
+
+FROM debian:bookworm-slim
+RUN apt-get update \
+    && apt-get install -y --no-install-recommends libstdc++6 \
+    && rm -rf /var/lib/apt/lists/*
+COPY --from=build /out/fixtures /usr/local/bin/fixtures
+EXPOSE 1119 1120 8081
+ENTRYPOINT ["/usr/local/bin/fixtures"]
+CMD ["serve"]

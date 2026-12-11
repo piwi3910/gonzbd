@@ -1,0 +1,243 @@
+package compare
+
+import (
+	"os"
+	"path/filepath"
+	"regexp"
+	"strings"
+	"testing"
+	"time"
+
+	"github.com/piwi3910/gonzbd/test/compare/results"
+)
+
+// minRuns is how many repetitions every scenario and client needs.
+const minRuns = 3
+
+// TestBenchmarkReportComplete (GONZBD-97.1, 97.3): the committed raw results
+// cover every section 17 scenario for gonzbd, SABnzbd and NZBGet, each result
+// carries its method, hardware and version metadata, and
+// docs/benchmarks/README.md is exactly what the report generator makes of the
+// raw data, so the published tables cannot drift from it.
+func TestBenchmarkReportComplete(t *testing.T) {
+	root := repoRoot(t)
+	bench := filepath.Join(root, "docs", "benchmarks")
+	dir, err := results.LatestDir(filepath.Join(bench, "results"))
+	if err != nil || dir == "" {
+		t.Fatalf("no raw results under docs/benchmarks/results/<date>/: %v", err)
+	}
+	runs, err := results.LoadDir(dir)
+	if err != nil {
+		t.Fatal(err)
+	}
+	for _, r := range runs {
+		if err := r.Validate(); err != nil {
+			t.Errorf("%s: %v", r.File(), err)
+		}
+	}
+	if missing := results.Missing(runs); len(missing) > 0 {
+		t.Errorf("no result for scenario/client: %s", strings.Join(missing, ", "))
+	}
+	count := map[string]int{}
+	for _, r := range runs {
+		count[r.Scenario+"/"+r.Client]++
+	}
+	for _, s := range results.Scenarios {
+		for _, c := range results.Clients {
+			if n := count[s.ID+"/"+c]; n > 0 && n < minRuns {
+				t.Errorf("%s/%s has %d run(s), want at least %d", s.ID, c, n, minRuns)
+			}
+		}
+	}
+	if len(results.Section17) == 0 {
+		t.Fatal("no section 17 benchmarks defined")
+	}
+	for i, name := range results.Section17 {
+		covered := false
+		for _, s := range results.Scenarios {
+			covered = covered || s.Section == i
+		}
+		if !covered {
+			t.Errorf("section 17 benchmark %q has no scenario", name)
+		}
+	}
+
+	readme, err := os.ReadFile(filepath.Join(bench, "README.md")) //nolint:gosec // repository file
+	if err != nil {
+		t.Fatalf("report: %v", err)
+	}
+	notes, _ := os.ReadFile(filepath.Join(bench, "notes.md")) //nolint:gosec // repository file
+	if want := results.Render(runs, dir, string(notes)); !results.Same(string(readme), want) {
+		t.Error("docs/benchmarks/README.md does not match the raw results; regenerate it with `go run ./test/compare/cmd/report`")
+	}
+	for _, s := range results.Scenarios {
+		if !strings.Contains(string(readme), "`"+s.ID+"`") && !strings.Contains(string(readme), "id=\""+s.ID+"\"") {
+			t.Errorf("report does not mention scenario %s", s.ID)
+		}
+	}
+}
+
+// TestMissingResultsAreDetected: the completeness check actually fails when a
+// client lacks a scenario or a run lacks its metadata.
+func TestMissingResultsAreDetected(t *testing.T) {
+	var runs []results.Run
+	for _, s := range results.Scenarios {
+		for _, c := range results.Clients {
+			if s.ID == "healthy" && c == "nzbget" {
+				continue
+			}
+			runs = append(runs, results.Run{Scenario: s.ID, Client: c, Run: 1})
+		}
+	}
+	if got := results.Missing(runs); len(got) != 1 || got[0] != "healthy/nzbget" {
+		t.Fatalf("Missing = %v, want [healthy/nzbget]", got)
+	}
+	if err := (results.Run{Scenario: "healthy", Client: "gonzbd", Run: 1, Schema: results.SchemaVersion, Status: results.StatusOK}).Validate(); err == nil {
+		t.Fatal("a run without method, hardware and version metadata validated")
+	}
+	good := results.Run{
+		Schema: results.SchemaVersion, Scenario: "healthy", Client: "gonzbd", Run: 1, Status: results.StatusOK,
+		Method:     results.Method{Name: "m", Version: "v", Document: "d"},
+		Hardware:   results.Hardware{Host: "h", CPUModel: "c", Cores: 1, RAMBytes: 1, Disk: "d", OS: "o"},
+		Software:   results.Software{Docker: "d", FixturesImage: "f"},
+		ClientInfo: results.ClientInfo{Version: "1", Image: "i", Digest: "d", Settings: map[string]string{"a": "b"}},
+		Limits:     results.Limits{CPUs: 1, MemoryMiB: 1, Storage: "s"},
+		Params:     results.Params{Seed: 1, Fingerprint: "f", Jobs: 1, Providers: []results.Provider{{Name: "p"}}},
+		Load:       results.Load{Start: [3]float64{1, 1, 1}},
+		StartedAt:  time.Now(), FinishedAt: time.Now(),
+		Metrics: results.Metrics{WallSeconds: 1}, Correctness: results.Correctness{Checked: 1},
+	}
+	if err := good.Validate(); err != nil {
+		t.Fatalf("complete run rejected: %v", err)
+	}
+	bad := good
+	bad.ClientInfo.Digest = ""
+	if err := bad.Validate(); err == nil {
+		t.Fatal("a run without the client digest validated")
+	}
+}
+
+// ---- GONZBD-97.2: performance claims link to a measured run ----
+
+// claimRE matches phrases that state or compare performance: comparatives,
+// numeric rates, numeric "times" factors and resource comparisons.
+var claimRE = regexp.MustCompile(`(?i)\b(faster|slower|fastest|slowest|quicker|speed-?ups?|outperform\w*|lighter|leaner)\b` +
+	`|\b\d+(\.\d+)?\s?(x|×)\s+(faster|slower|less|more|fewer|lower|higher)\b` +
+	`|\btimes\s+(as\s+)?(fast|slow|much|many|less|more)\b` +
+	`|\b\d[\d.,]*\s?[KMG]i?B/s\b` +
+	`|\b(less|lower|fewer|smaller|more|higher)\s+(cpu|memory|ram)\b` +
+	`|\b(cpu|memory|ram)\b[^.\n]*\b\d+(\.\d+)?\s?%` +
+	`|\bthroughput\b[^.\n]*\d|\d[^.\n]*\bthroughput\b`)
+
+// benchLinkRE matches a link (or plain path) into the benchmark documentation.
+var benchLinkRE = regexp.MustCompile(`(docs/)?benchmarks/`)
+
+// whitelisted documents are measurements themselves (the spikes record what
+// was measured and how) or the benchmark report.
+func whitelisted(rel string) bool {
+	return strings.HasPrefix(rel, "docs/spikes/") || strings.HasPrefix(rel, "docs/benchmarks/")
+}
+
+// unlinkedClaims returns the 1-based line numbers of claim phrases in text
+// whose block (a paragraph, list item or table) holds no link to the
+// benchmark documentation.
+func unlinkedClaims(text string) []int {
+	lines := strings.Split(text, "\n")
+	var out []int
+	start := 0
+	flush := func(end int) {
+		block := lines[start:end]
+		hit := -1
+		linked := false
+		inFence := false
+		for i, l := range block {
+			if strings.HasPrefix(strings.TrimSpace(l), "```") {
+				inFence = !inFence
+				continue
+			}
+			if inFence {
+				continue
+			}
+			if hit < 0 && claimRE.MatchString(l) {
+				hit = start + i + 1
+			}
+			linked = linked || benchLinkRE.MatchString(l)
+		}
+		if hit > 0 && !linked {
+			out = append(out, hit)
+		}
+	}
+	for i, l := range lines {
+		trim := strings.TrimSpace(l)
+		newItem := strings.HasPrefix(trim, "- ") || strings.HasPrefix(trim, "* ") || strings.HasPrefix(trim, "#")
+		if trim == "" || newItem {
+			flush(i)
+			start = i
+			if trim == "" {
+				start = i + 1
+			}
+		}
+	}
+	flush(len(lines))
+	return out
+}
+
+// TestPerformanceClaimsLinked: every performance claim in README.md and the
+// documents under docs/ links to the measured runs in docs/benchmarks/. The
+// spike documents are measurements and the report is the measurement; both
+// are exempt.
+func TestPerformanceClaimsLinked(t *testing.T) {
+	root := repoRoot(t)
+	var files []string
+	if _, err := os.Stat(filepath.Join(root, "README.md")); err == nil {
+		files = append(files, "README.md")
+	}
+	err := filepath.WalkDir(filepath.Join(root, "docs"), func(p string, d os.DirEntry, err error) error {
+		if err != nil {
+			return err
+		}
+		if !d.IsDir() && strings.HasSuffix(p, ".md") {
+			rel, _ := filepath.Rel(root, p)
+			files = append(files, filepath.ToSlash(rel))
+		}
+		return nil
+	})
+	if err != nil {
+		t.Fatal(err)
+	}
+	for _, rel := range files {
+		if whitelisted(rel) {
+			continue
+		}
+		b, err := os.ReadFile(filepath.Join(root, rel)) //nolint:gosec // repository documents
+		if err != nil {
+			t.Fatal(err)
+		}
+		for _, n := range unlinkedClaims(string(b)) {
+			t.Errorf("%s:%d states a performance claim without a link to docs/benchmarks/ results", rel, n)
+		}
+	}
+}
+
+func TestUnlinkedClaimsScanner(t *testing.T) {
+	cases := []struct {
+		name, text string
+		want       int
+	}{
+		{"plain", "gonzbd is faster than the rest.\n", 1},
+		{"linked", "gonzbd is faster in [this run](docs/benchmarks/README.md#healthy).\n", 0},
+		{"rate", "It reaches 900 MB/s.\n", 1},
+		{"relative link", "It reaches 900 MB/s, see [the report](benchmarks/README.md).\n", 0},
+		{"link in the next line of the same paragraph", "It is 3x faster\nthan before ([report](benchmarks/README.md)).\n", 0},
+		{"other paragraph does not count", "It is slower.\n\nSee [report](benchmarks/README.md).\n", 1},
+		{"list items are separate", "- faster\n- see [report](benchmarks/README.md)\n", 1},
+		{"no claim", "gonzbd extracts RAR archives.\n", 0},
+		{"memory comparison", "Uses less memory than SABnzbd.\n", 1},
+		{"code fence ignored", "```\nfaster\n```\n", 0},
+	}
+	for _, c := range cases {
+		if got := len(unlinkedClaims(c.text)); got != c.want {
+			t.Errorf("%s: %d unlinked claims, want %d", c.name, got, c.want)
+		}
+	}
+}
