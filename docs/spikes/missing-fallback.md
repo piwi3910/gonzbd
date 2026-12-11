@@ -109,3 +109,24 @@ ramp to vary), uses 100 kB articles (0.25 s for the last one), and a
 7.15 / 7.14 / 7.06 s with nothing missing against 6.96 / 6.97 / 6.95 s with 5%
 missing. With the change disabled the same test measured 7.13 s against
 15.46 s.
+
+## Lab run after the change (2026-12-12)
+
+Raw data: `docs/benchmarks/runs/2026-12-12-kw-worker24-sprint11/` (kw node
+worker-24, RK3588, eMMC; harness with per-job times and cgroup disk counters,
+GONZBD-114). The same pod ran missing-fallback, concurrent and healthy, three
+runs per client, first at ecb1972 (before this change) and then at 31ded95.
+
+- **missing-fallback, median wall time:** gonzbd 4.9 s before and 4.9 s after;
+  SABnzbd 4.5 s and 4.6 s; NZBGet 6.1 s and 6.4 s. On this run gonzbd took
+  about 9% longer than SABnzbd, against 41% in the Sprint 10 report, where the
+  same job took 12-17 s for every client. The fallback in this scenario is not
+  capacity-bound, so the change made no difference here, as expected above.
+- **Disk:** by the time each client reported the job complete, gonzbd had
+  written 1074 MB to the block device in every run (the whole job, because it
+  fsyncs before publishing), SABnzbd 735-904 MB and NZBGet 901-920 MB. When
+  the eMMC slows down for sustained writes, the data a client has not yet
+  written when it reports completion is time gonzbd pays and the others do
+  not. That accounts for the larger gap in the slower Sprint 10 run.
+- The node's disk slowed during this run as well: healthy took 8.5-10.8 s for
+  all clients in the first round and 25-39 s later.

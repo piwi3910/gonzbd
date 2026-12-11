@@ -144,3 +144,21 @@ requires B to start during A's fsync; its limit for B's download now adds the ho
 
 The effect on worker-24 is open until the scenario is re-run there. The cluster's disk series
 (iostat or `/proc/pressure/io`) should be added to the harness samples to separate A's stages.
+
+## Lab run with per-job times (2026-12-12)
+
+Raw data: `docs/benchmarks/runs/2026-12-12-kw-worker24-sprint11/main-31ded95/`
+(kw worker-24, harness with per-job completion times, GONZBD-114). Job A (the
+RAR+PAR2 job) completed at, per run:
+
+| Client  | Run 1 |  Run 2 |  Run 3 |
+| ------- | ----: | -----: | -----: |
+| gonzbd  | 2.2 s | 13.6 s | 11.4 s |
+| SABnzbd | 4.3 s |  4.3 s | 11.9 s |
+| NZBGet  | 6.7 s | 13.1 s |  7.3 s |
+
+The eMMC slowed during the round (job B took 7-8 s for gonzbd and SABnzbd in
+the first run and 16-31 s later, for every client), so the spread is not only
+gonzbd's. On the fast disk of run 1 gonzbd finished job A first. Three runs on
+a disk whose speed changes mid-round cannot show whether job A's spread is
+smaller than before; a node with steady storage is needed for that.
