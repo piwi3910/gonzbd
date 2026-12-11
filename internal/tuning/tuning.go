@@ -41,7 +41,12 @@
 //     Window. Any change re-baselines all servers (the settle sample), so
 //     while one server ramps, the others' windows restart with each of its
 //     steps and they are tuned once the ramp ends.
-//   - A fallback server is never raised while a primary serves work.
+//   - A fallback server is never raised while a primary serves work, with one
+//     exception. While a primary recently answered "no such article" and the
+//     fallback has more queued than its connections can take, those articles
+//     can only come from it: after ColdWindow it jumps to the most allowed,
+//     ahead of other ramp steps, and is judged like a ramp step (undone when
+//     goodput did not rise). Primaries that have everything never trigger it.
 //   - A manual override pins a server; the tuner leaves it alone.
 //
 // Every change is recorded with its reason, in memory and in the database,
@@ -106,6 +111,9 @@ type Counters struct {
 	Bytes  int64 // decoded bytes credited to the server
 	OK     int64
 	Failed int64 // failed attempts; missing articles are not errors
+	// Missing counts the "no such article" replies of the server. They are
+	// not errors; on a primary they are the work that falls to a fallback.
+	Missing int64
 
 	// Reply timing, summed over Replies answered requests: Wait is the time a
 	// connection had a request outstanding but nothing was arriving, Xfer the
@@ -270,9 +278,12 @@ type Tuner struct {
 	winStart time.Time
 	rebase   bool   // the next sample re-baselines (settle after a change)
 	rr       string // last server changed, for round-robin
-	windows  int64
-	outDecs  []Decision // recorded outside a sample, persisted by the next one
-	outState []stateRow
+
+	missTotal int64     // "no such article" replies of all primaries at the last sample
+	missAt    time.Time // when that total last grew
+	windows   int64
+	outDecs   []Decision // recorded outside a sample, persisted by the next one
+	outState  []stateRow
 }
 
 // New returns a Tuner. press and store may be nil.
@@ -352,6 +363,19 @@ func (t *Tuner) latencyJump(s *srv, now time.Time, cs map[string]Counters, order
 	}
 	c := cs[s.info.ID]
 	return t.latencyTarget(s, c.Replies-s.base.Replies, c.Wait-s.base.Wait, c.Xfer-s.base.Xfer, t.ceilingFor(s, order), order)
+}
+
+// carrying reports whether a primary answered "no such article" within the
+// last ramp window, so a fallback's queue is demand it must serve.
+func (t *Tuner) carrying(now time.Time) bool {
+	return !t.missAt.IsZero() && now.Sub(t.missAt) <= t.cfg.RampWindow
+}
+
+// missJump reports whether the fallback s is backlogged with articles the
+// primaries lack and has room to grow, and has had ColdWindow to show it.
+func (t *Tuner) missJump(s *srv, now time.Time, order []*srv) bool {
+	return s.info.Fallback && s.winOK && s.override == 0 && !s.pending && !s.paused &&
+		t.carrying(now) && now.Sub(s.baseAt) >= t.cfg.ColdWindow && s.limit < t.ceilingFor(s, order)
 }
 
 func latencyReason(s *srv, to, ceil int, rep int64, wait, xfer time.Duration, g float64) string {
@@ -549,6 +573,10 @@ type measurement struct {
 	rep      int64
 	wait     time.Duration
 	xfer     time.Duration
+	// carrying is set on a fallback while a primary recently answered "no
+	// such article": the fallback is then the only way to get those articles,
+	// so its queue is real demand and not spare capacity.
+	carrying bool
 }
 
 func (t *Tuner) sampleLocked(now time.Time, infos []ServerInfo, cs map[string]Counters, pr Pressure) (acts []action, decs []Decision, states []stateRow) {
@@ -581,6 +609,17 @@ func (t *Tuner) sampleLocked(now time.Time, infos []ServerInfo, cs map[string]Co
 		t.outDecs, t.outState = nil, nil
 	}()
 
+	var miss int64
+	for _, s := range order {
+		if !s.info.Fallback {
+			miss += cs[s.info.ID].Missing
+		}
+	}
+	if miss > t.missTotal {
+		t.missAt = now
+	}
+	t.missTotal = miss
+
 	if t.winStart.IsZero() || t.rebase {
 		t.rebaseLocked(now, order, cs, pr)
 		return acts, decs, states
@@ -604,7 +643,7 @@ func (t *Tuner) sampleLocked(now time.Time, infos []ServerInfo, cs map[string]Co
 	}
 	due := false
 	for _, s := range order {
-		if s.hasBase && (now.Sub(s.baseAt) >= t.windowFor(s) || t.latencyJump(s, now, cs, order) > 0) {
+		if s.hasBase && (now.Sub(s.baseAt) >= t.windowFor(s) || t.latencyJump(s, now, cs, order) > 0 || t.missJump(s, now, order)) {
 			due = true
 		}
 	}
@@ -674,6 +713,7 @@ func (t *Tuner) evaluateLocked(now time.Time, order []*srv, cs map[string]Counte
 		if !s.info.Fallback && m.g > 0 {
 			primaryServing = true
 		}
+		m.carrying = s.info.Fallback && t.carrying(now)
 		ms = append(ms, m)
 	}
 	// Conditions that make every window unusable.
@@ -682,6 +722,9 @@ func (t *Tuner) evaluateLocked(now time.Time, order []*srv, cs map[string]Counte
 	for i := range ms {
 		if s := ms[i].s; !ms[i].valid && s.winOK && t.peekable(s) && ms[i].el >= cfg.ColdWindow.Seconds()*0.9 {
 			ms[i].valid = true // the policy only acts on a latency-bound cold start here
+		}
+		if s := ms[i].s; !ms[i].valid && t.missJump(s, now, order) {
+			ms[i].valid = true // the policy only acts on the fallback jump here
 		}
 		if ms[i].s.paused || throttled || writeBound {
 			ms[i].valid = false
@@ -799,7 +842,7 @@ func (t *Tuner) policy(m *measurement, ceil int, order []*srv, primaryServing bo
 			p.commit = func() { s.pending, s.from, s.ref, s.state, s.cold = true, from, g, "probing", false }
 			return p, true
 		}
-		if m.el < t.windowFor(s).Seconds()*0.9 {
+		if m.el < t.windowFor(s).Seconds()*0.9 && !m.carrying {
 			return proposal{}, false // an early look: keep waiting for the ramp window
 		}
 		s.cold = false // judged at the ordinary ramp window: the cold start is over
@@ -876,7 +919,7 @@ func (t *Tuner) policy(m *measurement, ceil int, order []*srv, primaryServing bo
 	}
 
 	if s.dir > 0 {
-		if s.info.Fallback && primaryServing {
+		if s.info.Fallback && primaryServing && !m.carrying {
 			s.state = "idle"
 			return proposal{}, false
 		}
@@ -885,6 +928,10 @@ func (t *Tuner) policy(m *measurement, ceil int, order []*srv, primaryServing bo
 			room = min(room, s.errCap-s.limit)
 		}
 		step := min(t.step(s.limit, s.slow), room)
+		jump := m.carrying && s.info.Fallback
+		if jump {
+			step = room
+		}
 		if cfg.MaxSlots > 0 {
 			step = min(step, (cfg.MaxSlots-t.totalSlots(order))/max(1, s.info.Depth))
 		}
@@ -896,6 +943,9 @@ func (t *Tuner) policy(m *measurement, ceil int, order []*srv, primaryServing bo
 		to := s.limit + step
 		p := base
 		p.to, p.prio = to, 2
+		if jump {
+			p.prio = 1
+		}
 		if s.slow {
 			p.kind, p.reason = KindRamp, fmt.Sprintf("slow start: %d to %d connections, goodput %s", s.limit, to, rate(g))
 			if s.rampMsg != "" {
