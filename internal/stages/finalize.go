@@ -36,6 +36,16 @@ func (s *Set) Finalize(ctx context.Context, j job.Job) error {
 		return err
 	}
 	if fi, err := os.Stat(src); err != nil || !fi.IsDir() {
+		// A run that published the output and then could not record the
+		// completion (the database was busy) comes back here: the job
+		// directory is gone because the output exists, so all that is left
+		// is for the pipeline to complete the job.
+		if out, oerr := s.o.Jobs.OutputPath(ctx, j.ID); oerr == nil && out != "" {
+			if _, serr := os.Stat(out); serr == nil {
+				s.log.Info("output was already published", "job", j.ID, "output", out)
+				return nil
+			}
+		}
 		return fmt.Errorf("the job's downloaded files are gone (%s)", src)
 	}
 	stage := filepath.Join(src, StagingDir)
