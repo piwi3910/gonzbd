@@ -9,7 +9,9 @@ import (
 	"io"
 	"os"
 	"path/filepath"
+	"runtime"
 	"strings"
+	"sync"
 )
 
 // SliceState classifies one input slice.
@@ -176,7 +178,7 @@ func Verify(set *Set, dir string) (*Report, error) {
 	}
 
 	rep := &Report{Files: make([]FileReport, len(files)), Renames: map[string]string{}}
-	var missing []int
+	var missing, present []int
 	for i, f := range files {
 		fr := &rep.Files[i]
 		fr.ID, fr.Name, fr.Length = f.ID, f.Name, f.Length
@@ -184,9 +186,15 @@ func Verify(set *Set, dir string) (*Report, error) {
 			missing = append(missing, i)
 			continue
 		}
-		if err := fill(fr, filepath.Join(dir, f.Name), f, set.SliceSize); err != nil {
-			return nil, err
-		}
+		present = append(present, i)
+	}
+	// Hashing is the cost of verification and files are independent: check
+	// them concurrently, bounded by the CPU quota.
+	if err := parallelDo(len(present), runtime.GOMAXPROCS(0), func(n int) error {
+		i := present[n]
+		return fill(&rep.Files[i], filepath.Join(dir, files[i].Name), files[i], set.SliceSize)
+	}); err != nil {
+		return nil, err
 	}
 
 	if len(missing) > 0 {
@@ -278,3 +286,61 @@ func fill(fr *FileReport, path string, f *File, ss int64) error {
 // ErrNotEnoughRecovery is returned (wrapped) when fewer recovery blocks exist
 // than blocks to rebuild.
 var ErrNotEnoughRecovery = errors.New("par2: not enough recovery blocks")
+
+// parallelDo runs fn(0..n-1) on up to workers goroutines and returns the error
+// of the lowest index that failed, so the outcome does not depend on timing.
+// Once a call fails, indices not yet started are skipped.
+func parallelDo(n, workers int, fn func(i int) error) error {
+	workers = max(1, min(workers, n))
+	errs := make([]error, n)
+	var next int
+	var mu sync.Mutex
+	var failed bool
+	var wg sync.WaitGroup
+	for range workers {
+		wg.Add(1)
+		go func() {
+			defer wg.Done()
+			for {
+				mu.Lock()
+				i := next
+				next++
+				stop := failed || i >= n
+				mu.Unlock()
+				if stop {
+					return
+				}
+				if err := fn(i); err != nil {
+					errs[i] = err
+					mu.Lock()
+					failed = true
+					mu.Unlock()
+				}
+			}
+		}()
+	}
+	wg.Wait()
+	for _, err := range errs {
+		if err != nil {
+			return err
+		}
+	}
+	return nil
+}
+
+// fileMD5Matches reports whether the file at path has f's length and
+// whole-file MD5. It is the cheap final check after a repair: one read and one
+// hash, without the per-slice checksums Verify computes.
+func fileMD5Matches(path string, f *File) (bool, error) {
+	fh, err := os.Open(path) //nolint:gosec // path built from the job directory
+	if err != nil {
+		return false, err
+	}
+	defer func() { _ = fh.Close() }()
+	h := md5.New() //nolint:gosec // see import
+	n, err := io.CopyBuffer(h, fh, make([]byte, verifyChunk))
+	if err != nil {
+		return false, err
+	}
+	return n == f.Length && bytes.Equal(h.Sum(nil), f.MD5[:]), nil
+}

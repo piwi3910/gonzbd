@@ -6,6 +6,8 @@ import (
 	"io"
 	"os"
 	"path/filepath"
+	"runtime"
+	"sync"
 )
 
 // RepairOptions tunes Repair.
@@ -19,11 +21,16 @@ type RepairOptions struct {
 	// MemoryLimit bounds the working buffers in bytes (default 128 MiB). The
 	// slice data is processed in chunks so that (missing+3) chunks fit.
 	MemoryLimit int64
+	// Threads is the number of goroutines that split the recovery
+	// computation. Zero means runtime.GOMAXPROCS(0), which follows the CPU
+	// quota of the container; 1 runs the computation on the calling goroutine.
+	Threads int
 }
 
 const (
 	defaultMemoryLimit = 128 << 20
 	minChunk           = 4096
+	minSub             = 8192 // smallest byte range worth a goroutine of its own
 	tmpSuffix          = ".par2repair.tmp"
 )
 
@@ -140,57 +147,35 @@ func Repair(set *Set, dir string, report *Report, gf GF16, o RepairOptions) (err
 	}
 	cs := min(ss, max(limit/int64(k+3), minChunk))
 	cs &^= 3
+	threads := o.Threads
+	if threads <= 0 {
+		threads = runtime.GOMAXPROCS(0)
+	}
+	threads = max(1, min(threads, int(cs/minSub)))
 	rbuf := make([][]byte, k)
 	for j := range rbuf {
 		rbuf[j] = make([]byte, cs)
 	}
-	src := make([]byte, cs)
-	acc := make([]byte, cs)
+	rc := &repairCtx{
+		set: set, report: report, gf: gf, rd: rd, inputs: inputs, bad: bad,
+		chosen: chosen, inv: inv, rebuild: rebuild, outs: outs, rbuf: rbuf, k: k,
+	}
+	// Every worker owns one byte range of each chunk, in all slices, and so
+	// writes only its own part of rbuf and of the output files: no locks.
+	subSize := (cs/int64(threads) + 63) &^ 63
+	scratch := make([]workerBuf, threads)
+	for w := range scratch {
+		scratch[w] = workerBuf{src: make([]byte, subSize), acc: make([]byte, subSize)}
+	}
 	for off := int64(0); off < ss; off += cs {
 		n := min(cs, ss-off)
-		for j, e := range chosen {
-			if err := rd.readRecovery(set.Recovery[e], rbuf[j][:n], off); err != nil {
-				return err
-			}
-		}
-		for idx := range inputs {
-			in := &inputs[idx]
-			if in.bad || (k == 0 && !rebuild[in.fi]) {
-				continue
-			}
-			have := max(0, min(n, in.real-off))
-			if have > 0 {
-				if err := rd.readAt(report.Files[in.fi].Path, src[:have], in.start+off); err != nil {
-					return fmt.Errorf("par2: reading %s: %w", report.Files[in.fi].Name, err)
-				}
-			}
-			clear(src[have:n])
-			if outs[in.fi] != nil && have > 0 {
-				if _, err := outs[in.fi].WriteAt(src[:have], in.start+off); err != nil {
-					return err
-				}
-			}
-			for j, e := range chosen {
-				gf.MulAdd(rbuf[j][:n], src[:n], gfPow(in.c, e))
-			}
-		}
-		for m, bi := range bad {
-			in := &inputs[bi]
-			have := max(0, min(n, in.real-off))
-			if have == 0 {
-				continue
-			}
-			clear(acc[:n])
-			for j := range chosen {
-				gf.MulAdd(acc[:n], rbuf[j][:n], inv[m][j])
-			}
-			if _, err := outs[in.fi].WriteAt(acc[:have], in.start+off); err != nil {
-				return err
-			}
+		if err := rc.runChunk(off, n, subSize, scratch); err != nil {
+			return err
 		}
 	}
 
-	for fi, f := range files {
+	var written []int
+	for fi := range files {
 		if outs[fi] == nil {
 			continue
 		}
@@ -198,13 +183,21 @@ func Repair(set *Set, dir string, report *Report, gf GF16, o RepairOptions) (err
 			return err
 		}
 		outs[fi] = nil
-		_, intact, _, err := checkFile(tmps[fi], f, ss)
+		written = append(written, fi)
+	}
+	// The rebuilt files are independent: hash them concurrently.
+	if err := parallelDo(len(written), threads, func(n int) error {
+		fi := written[n]
+		ok, err := fileMD5Matches(tmps[fi], files[fi])
 		if err != nil {
 			return err
 		}
-		if !intact {
-			return fmt.Errorf("par2: repaired %q does not match its MD5", f.Name)
+		if !ok {
+			return fmt.Errorf("par2: repaired %q does not match its MD5", files[fi].Name)
 		}
+		return nil
+	}); err != nil {
+		return err
 	}
 
 	published = true
@@ -343,27 +336,20 @@ func invert(a [][]uint16) ([][]uint16, error) {
 }
 
 // readers caches open files so recovery volumes and sources are not reopened
-// for every chunk, while bounding the number of open descriptors.
-type readers struct{ open map[string]*os.File }
+// for every chunk, while bounding the number of open descriptors. It is safe
+// for concurrent use: files beyond the cache bound are opened for one read.
+type readers struct {
+	mu   sync.Mutex
+	open map[string]*os.File
+}
+
+const maxOpenReaders = 128
 
 func newReaders() *readers { return &readers{open: map[string]*os.File{}} }
 
-func (r *readers) get(path string) (*os.File, error) {
-	if f := r.open[path]; f != nil {
-		return f, nil
-	}
-	if len(r.open) >= 128 {
-		r.closeAll()
-	}
-	f, err := os.Open(path) //nolint:gosec // job-owned paths
-	if err != nil {
-		return nil, err
-	}
-	r.open[path] = f
-	return f, nil
-}
-
 func (r *readers) closeAll() {
+	r.mu.Lock()
+	defer r.mu.Unlock()
 	for p, f := range r.open {
 		_ = f.Close()
 		delete(r.open, p)
@@ -371,11 +357,24 @@ func (r *readers) closeAll() {
 }
 
 func (r *readers) readAt(path string, p []byte, off int64) error {
-	f, err := r.get(path)
-	if err != nil {
-		return err
+	r.mu.Lock()
+	f := r.open[path]
+	cached := f != nil
+	if !cached {
+		var err error
+		if f, err = os.Open(path); err != nil { //nolint:gosec // job-owned paths
+			r.mu.Unlock()
+			return err
+		}
+		if cached = len(r.open) < maxOpenReaders; cached {
+			r.open[path] = f
+		}
 	}
-	_, err = f.ReadAt(p, off)
+	r.mu.Unlock()
+	if !cached {
+		defer func() { _ = f.Close() }()
+	}
+	_, err := f.ReadAt(p, off)
 	if errors.Is(err, io.EOF) && len(p) == 0 {
 		return nil
 	}
@@ -406,4 +405,97 @@ func copyFile(src, dst string) error {
 		return err
 	}
 	return out.Close()
+}
+
+// workerBuf is one worker's private source and accumulator buffers.
+type workerBuf struct{ src, acc []byte }
+
+// repairCtx is the state shared by the workers of one repair.
+type repairCtx struct {
+	set     *Set
+	report  *Report
+	gf      GF16
+	rd      *readers
+	inputs  []input
+	bad     []int
+	chosen  []uint32
+	inv     [][]uint16
+	rebuild []bool
+	outs    []*os.File
+	rbuf    [][]byte
+	k       int
+}
+
+// runChunk processes bytes [off, off+n) of every slice, split into one
+// contiguous range per worker.
+func (rc *repairCtx) runChunk(off, n, subSize int64, bufs []workerBuf) error {
+	if len(bufs) == 1 {
+		return rc.runRange(off, 0, n, &bufs[0])
+	}
+	errs := make([]error, len(bufs))
+	var wg sync.WaitGroup
+	for w := range bufs {
+		a, b := int64(w)*subSize, min(int64(w+1)*subSize, n)
+		if a >= b {
+			break
+		}
+		wg.Add(1)
+		go func() {
+			defer wg.Done()
+			errs[w] = rc.runRange(off, a, b, &bufs[w])
+		}()
+	}
+	wg.Wait()
+	return errors.Join(errs...)
+}
+
+// runRange handles chunk bytes [a, b) (relative to the chunk start off): it
+// loads the recovery data, multiplies every input slice into it, then
+// computes and writes the missing slices.
+func (rc *repairCtx) runRange(off, a, b int64, wb *workerBuf) error {
+	l := b - a
+	pos := off + a // offset within the slice
+	for j, e := range rc.chosen {
+		if err := rc.rd.readRecovery(rc.set.Recovery[e], rc.rbuf[j][a:b], pos); err != nil {
+			return err
+		}
+	}
+	src := wb.src[:l]
+	for idx := range rc.inputs {
+		in := &rc.inputs[idx]
+		if in.bad || (rc.k == 0 && !rc.rebuild[in.fi]) {
+			continue
+		}
+		have := max(0, min(l, in.real-pos))
+		if have > 0 {
+			if err := rc.rd.readAt(rc.report.Files[in.fi].Path, src[:have], in.start+pos); err != nil {
+				return fmt.Errorf("par2: reading %s: %w", rc.report.Files[in.fi].Name, err)
+			}
+		}
+		clear(src[have:])
+		if rc.outs[in.fi] != nil && have > 0 {
+			if _, err := rc.outs[in.fi].WriteAt(src[:have], in.start+pos); err != nil {
+				return err
+			}
+		}
+		for j, e := range rc.chosen {
+			rc.gf.MulAdd(rc.rbuf[j][a:b], src, gfPow(in.c, e))
+		}
+	}
+	acc := wb.acc[:l]
+	for m, bi := range rc.bad {
+		in := &rc.inputs[bi]
+		have := max(0, min(l, in.real-pos))
+		if have == 0 {
+			continue
+		}
+		clear(acc)
+		for j := range rc.chosen {
+			rc.gf.MulAdd(acc, rc.rbuf[j][a:b], rc.inv[m][j])
+		}
+		if _, err := rc.outs[in.fi].WriteAt(acc[:have], in.start+pos); err != nil {
+			return err
+		}
+	}
+	return nil
 }
