@@ -51,3 +51,47 @@ func BenchmarkHealthyDownload(b *testing.B) {
 	b.ReportMetric(best.CPU().Seconds(), "cpu-s/op")
 	b.ReportMetric(float64(best.PeakRSS), "peak-RSS-B")
 }
+
+// BenchmarkHealthyDownloadClient is BenchmarkHealthyDownload with the
+// synthetic servers in a child process, so ns/op, MB/s, cpu-s/op, allocs/op
+// and any -cpuprofile or -memprofile are gonzbd's alone. It needs a gonzbd
+// binary for the child:
+//
+//	GONZBD_BENCH_BIN=/path/to/gonzbd go test ./internal/bench -run '^$' \
+//	    -bench HealthyDownloadClient -count 6
+//
+// See docs/spikes/arm64-download-profile.md (GONZBD-111).
+func BenchmarkHealthyDownloadClient(b *testing.B) {
+	bin := os.Getenv("GONZBD_BENCH_BIN")
+	if bin == "" {
+		b.Skip("set GONZBD_BENCH_BIN to a gonzbd binary to serve the corpus from a child process")
+	}
+	cfg := Preset("healthy")
+	cfg.Size, cfg.Conns, cfg.Verify = 512<<20, 20, false
+	cfg.ChildCmd = []string{bin, "bench", "-child-server"}
+	if v, err := strconv.Atoi(os.Getenv("GONZBD_BENCH_SIZE_MIB")); err == nil && v > 0 {
+		cfg.Size = int64(v) << 20
+	}
+	b.ReportAllocs()
+	var best Result
+	for range b.N {
+		b.StopTimer()
+		h, err := Prepare(context.Background(), cfg)
+		if err != nil {
+			b.Fatal(err)
+		}
+		b.StartTimer()
+		res, err := h.Run(context.Background())
+		b.StopTimer()
+		h.Close()
+		if err != nil {
+			b.Fatal(err)
+		}
+		if best.Wall == 0 || res.Wall < best.Wall {
+			best = res
+		}
+		b.StartTimer()
+	}
+	b.ReportMetric(best.DecodedMBps, "MB/s")
+	b.ReportMetric(best.CPU().Seconds(), "cpu-s/op")
+}
