@@ -121,6 +121,8 @@ const views: View[] = [
     hash: "#/servers",
     ready: async (p) => {
       await expect(p.getByText("50.0 MiB/s").first()).toBeVisible();
+      await expect(p.getByText("Down", { exact: true })).toBeVisible();
+      await expect(p.getByText(/connection refused/)).toBeVisible();
       await p
         .getByRole("button", { name: "Test connection to Primary provider" })
         .click();

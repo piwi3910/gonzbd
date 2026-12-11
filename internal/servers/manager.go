@@ -56,7 +56,32 @@ type Stats struct {
 	QuotaUsed      int64     `json:"quota_used"`
 	QuotaBytes     int64     `json:"quota_bytes"`
 	NextReset      time.Time `json:"next_reset"`
+	// Down is set while the engine routes articles around the server after
+	// consecutive connection failures (GONZBD-113); nil when it is up.
+	Down *DownState `json:"down,omitempty"`
 }
+
+// Health is what the engine knows about one server's recent connection
+// failures.
+type Health struct {
+	Down      bool
+	Failures  int
+	Since     time.Time
+	NextRetry time.Time
+	LastError string // already redacted
+}
+
+// DownState is the API form of a server that is down.
+type DownState struct {
+	Since               time.Time `json:"since"`
+	NextRetry           time.Time `json:"next_retry"`
+	LastError           string    `json:"last_error"`
+	ConsecutiveFailures int       `json:"consecutive_failures"`
+}
+
+// SetHealthSource attaches the engine's per-server health, looked up by
+// server id. Call it before serving requests.
+func (m *Manager) SetHealthSource(f func(id string) (Health, bool)) { m.health = f }
 
 const throughputWindow = 5 * time.Second
 
@@ -100,6 +125,7 @@ type Manager struct {
 
 	mu      sync.RWMutex
 	entries map[string]*entry
+	health  func(id string) (Health, bool)
 	tuner   *tuning.Tuner // adaptive connection tuning; nil = connections at the ceiling
 
 	flushes atomic.Int64 // number of database flushes, for tests
@@ -403,6 +429,11 @@ func (m *Manager) Stats(serverID string) (Stats, bool) {
 	}
 	st.Throughput = e.rate
 	e.mu.Unlock()
+	if m.health != nil {
+		if h, ok := m.health(serverID); ok && h.Down {
+			st.Down = &DownState{Since: h.Since, NextRetry: h.NextRetry, LastError: h.LastError, ConsecutiveFailures: h.Failures}
+		}
+	}
 	return st, true
 }
 

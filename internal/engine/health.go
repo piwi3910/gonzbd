@@ -10,6 +10,7 @@ import (
 	"time"
 
 	"github.com/piwi3910/gonzbd/internal/dl"
+	"github.com/piwi3910/gonzbd/internal/redact"
 )
 
 // Defaults of the per-server circuit breaker (GONZBD-107).
@@ -52,6 +53,7 @@ type srvHealth struct {
 	level    int
 	until    time.Time // end of the current cool-off
 	since    time.Time
+	lastErr  string // redacted text of the latest connection failure
 	probing  bool
 	probeSeg *segState
 }
@@ -76,8 +78,13 @@ func (h *health) cool(level int) time.Duration {
 	return min(h.base<<min(level, 20), h.max)
 }
 
-// failed records one connection-level failure of server id.
-func (h *health) failed(id, name string) {
+// failed records one connection-level failure of server id; err is kept,
+// redacted, as the reason shown to the operator.
+func (h *health) failed(id, name string, err error) {
+	var msg string
+	if err != nil {
+		msg = redact.String(err.Error())
+	}
 	h.mu.Lock()
 	defer h.mu.Unlock()
 	e := h.m[id]
@@ -88,6 +95,7 @@ func (h *health) failed(id, name string) {
 	}
 	e.fails++
 	e.name = name
+	e.lastErr = msg
 	e.probing, e.probeSeg = false, nil
 	if e.fails < h.after {
 		return
@@ -241,10 +249,15 @@ func (h *health) outage() string {
 type ServerHealth struct {
 	ID       string
 	Down     bool
-	Failures int
+	Failures int       // consecutive connection failures
+	Since    time.Time // when the server was marked down; zero while up
+	// NextRetry is the end of the current cool-off, when the next probe
+	// article may go to the server; zero while up.
+	NextRetry time.Time
+	LastError string // redacted text of the latest connection failure
 }
 
-// down lists the servers that are currently marked down.
+// snapshot lists the servers that failed to connect recently.
 func (h *health) snapshot() []ServerHealth {
 	if h.bad.Load() == 0 {
 		return nil
@@ -253,7 +266,11 @@ func (h *health) snapshot() []ServerHealth {
 	defer h.mu.Unlock()
 	out := make([]ServerHealth, 0, len(h.m))
 	for id, e := range h.m {
-		out = append(out, ServerHealth{ID: id, Down: e.down, Failures: e.fails})
+		sh := ServerHealth{ID: id, Down: e.down, Failures: e.fails, LastError: e.lastErr}
+		if e.down {
+			sh.Since, sh.NextRetry = e.since, e.until
+		}
+		out = append(out, sh)
 	}
 	return out
 }
