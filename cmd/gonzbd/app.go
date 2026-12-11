@@ -28,6 +28,7 @@ import (
 	"github.com/piwi3910/gonzbd/internal/retention"
 	"github.com/piwi3910/gonzbd/internal/sabapi"
 	"github.com/piwi3910/gonzbd/internal/sabimport"
+	"github.com/piwi3910/gonzbd/internal/schedule"
 	"github.com/piwi3910/gonzbd/internal/servers"
 	"github.com/piwi3910/gonzbd/internal/settings"
 	"github.com/piwi3910/gonzbd/internal/stages"
@@ -236,6 +237,16 @@ func start(ctx context.Context, cfg config.Config, st *store.Store, srv *httpser
 	if err := applySettings(ctx, sets, ctl); err != nil {
 		return nil, err
 	}
+	// BEGIN schedules (GONZBD-90)
+	// The scheduler drives the raw controller; manual changes from the API,
+	// the UI and the SABnzbd API go through the wrapper, which tells the
+	// scheduler to hold off until the next boundary.
+	sched := schedule.New(schedule.Options{
+		Repo: schedule.NewRepo(st), Apply: ctl, Settings: sets, Logger: logger,
+		OnApplied: func(ctx context.Context) { publishStatus(ctx, sets, bus) },
+	})
+	mctl := &manualController{controller: ctl, sched: sched}
+	// END schedules
 
 	// ---- intake: categories, URL fetching, watched folder, duplicates ----
 	a.intake = intake.New(intake.Options{
@@ -258,7 +269,10 @@ func start(ctx context.Context, cfg config.Config, st *store.Store, srv *httpser
 		OnChange: mgr.Reload,
 	}).Routes(srv)
 	// END sabimport
-	api.New(api.Options{Jobs: jobs, Control: ctl, Bus: bus, Settings: sets, Logger: logger, Reprocess: a.reprocess, StageLogs: a.pipe.AttemptLogs, Intake: a.intake}).Routes(srv)
+	api.New(api.Options{
+		Jobs: jobs, Control: mctl, Bus: bus, Settings: sets, Logger: logger, Reprocess: a.reprocess, StageLogs: a.pipe.AttemptLogs, Intake: a.intake,
+		Schedule: sched, StorageDirs: storageDirs(cfg),
+	}).Routes(srv)
 	// SABnzbd-compatible API (GONZBD-60..63). It authenticates by API key and
 	// is outside the session middleware; submissions go through intake, so
 	// categories, duplicate detection and the URL fetch policy apply.
@@ -273,7 +287,7 @@ func start(ctx context.Context, cfg config.Config, st *store.Store, srv *httpser
 		}
 	}
 	sabapi.New(sabapi.Options{
-		Keys: keys, Categories: catRepo, Jobs: jobs, Control: ctl, Settings: sets,
+		Keys: keys, Categories: catRepo, Jobs: jobs, Control: mctl, Settings: sets,
 		History:   sabapi.StoreHistory{St: st},
 		Submitter: sabSubmitter{a.intake},
 		Progress:  sabProgress, CompleteDir: cfg.CompleteDir, IncompleteDir: cfg.IncompleteDir,
@@ -304,6 +318,7 @@ func start(ctx context.Context, cfg config.Config, st *store.Store, srv *httpser
 	a.goRun(logger, "servers", func() error { return mgr.Start(ctx) })
 	a.goRun(logger, "events", func() error { bus.Run(ctx); return nil })
 	a.goRun(logger, "engine", func() error { return eng.Run(ctx) })
+	a.goRun(logger, "schedule", func() error { return sched.Run(ctx) })
 	// BEGIN history retention (GONZBD-75)
 	pruner := &retention.Pruner{Jobs: jobs, Settings: sets, Logger: logger}
 	a.goRun(logger, "retention", func() error { return pruner.Run(ctx) })
@@ -375,3 +390,52 @@ func (x sabSubmitter) Submit(ctx context.Context, sub sabapi.Submission) ([]stri
 	}
 	return ids, err
 }
+
+// BEGIN schedules (GONZBD-90)
+
+// manualController reports every manual pause, resume and bandwidth change to
+// the scheduler, which then leaves that switch alone until its next boundary.
+type manualController struct {
+	*controller
+	sched *schedule.Scheduler
+}
+
+func (c *manualController) PauseDownloads(paused bool) {
+	c.sched.Manual(schedule.DimDownloads)
+	c.controller.PauseDownloads(paused)
+}
+
+func (c *manualController) PausePostProcessing(paused bool) {
+	c.sched.Manual(schedule.DimPostProcessing)
+	c.controller.PausePostProcessing(paused)
+}
+
+func (c *manualController) SetBandwidthLimit(n int64) {
+	c.sched.Manual(schedule.DimBandwidth)
+	c.controller.SetBandwidthLimit(n)
+}
+
+// publishStatus tells live clients about a status change the scheduler made.
+func publishStatus(ctx context.Context, sets *settings.Store, bus *events.Bus) {
+	d, err1 := sets.DownloadsPaused(ctx)
+	p, err2 := sets.PostProcessingPaused(ctx)
+	b, err3 := sets.BandwidthLimit(ctx)
+	if err1 != nil || err2 != nil || err3 != nil {
+		return
+	}
+	bus.Publish("status", "global", map[string]any{
+		"downloads_paused": d, "postprocessing_paused": p, "bandwidth_limit": b,
+	})
+}
+
+// storageDirs lists the directories Settings shows with their free space.
+func storageDirs(cfg config.Config) []api.StorageDir {
+	return []api.StorageDir{
+		{Role: "state", Path: cfg.StateDir},
+		{Role: "temp", Path: cfg.TempDir},
+		{Role: "incomplete", Path: cfg.IncompleteDir, MinFree: cfg.MinFreeIncomplete},
+		{Role: "complete", Path: cfg.CompleteDir, MinFree: cfg.MinFreeComplete},
+	}
+}
+
+// END schedules

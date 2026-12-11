@@ -17,6 +17,7 @@ import (
 	"github.com/piwi3910/gonzbd/internal/intake"
 	"github.com/piwi3910/gonzbd/internal/job"
 	"github.com/piwi3910/gonzbd/internal/postproc"
+	"github.com/piwi3910/gonzbd/internal/schedule"
 	"github.com/piwi3910/gonzbd/internal/settings"
 )
 
@@ -49,6 +50,10 @@ type Options struct {
 	// Intake validates and stores submissions (categories, duplicates, URL
 	// fetching). Nil means a plain service without categories.
 	Intake *intake.Service
+	// Schedule serves GET/PUT /api/v1/schedules; nil answers 501.
+	Schedule *schedule.Scheduler
+	// StorageDirs are the directories GET /api/v1/storage reports.
+	StorageDirs []StorageDir
 }
 
 // ErrNoRetainedData is returned by Options.Reprocess when the job's
@@ -64,9 +69,11 @@ type API struct {
 	log      *slog.Logger
 	maxBody  int64
 
-	intake    *intake.Service
-	reprocess func(context.Context, string) error
-	stageLogs func(context.Context, string) ([]postproc.AttemptLog, error)
+	intake      *intake.Service
+	schedule    *schedule.Scheduler
+	storageDirs []StorageDir
+	reprocess   func(context.Context, string) error
+	stageLogs   func(context.Context, string) ([]postproc.AttemptLog, error)
 }
 
 const (
@@ -88,6 +95,7 @@ func New(o Options) *API {
 	if a.intake == nil {
 		a.intake = intake.New(intake.Options{Jobs: o.Jobs, Logger: a.log})
 	}
+	a.schedule, a.storageDirs = o.Schedule, o.StorageDirs
 	a.reprocess = o.Reprocess
 	a.stageLogs = o.StageLogs
 	if a.bus != nil {
@@ -106,6 +114,7 @@ func (a *API) Routes(mux interface {
 	h := func(p string, f http.HandlerFunc) { mux.Handle(p, f) }
 	h("POST /api/v1/jobs", a.submitJobs)
 	a.categoryRoutes(h)
+	a.scheduleRoutes(h)
 	h("GET /api/v1/queue", a.queue)
 	h("GET /api/v1/history", a.history)
 	h("GET /api/v1/history/retention", a.getRetention)
@@ -131,6 +140,9 @@ type errorBody struct {
 	Detail string `json:"detail,omitempty"`
 	// ExistingID names the job a duplicate submission collided with.
 	ExistingID string `json:"existing_id,omitempty"`
+	// Field names the request field a validation error is about, so a form
+	// can show it next to that field.
+	Field string `json:"field,omitempty"`
 }
 
 func writeJSON(w http.ResponseWriter, code int, v any) {
