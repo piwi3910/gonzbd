@@ -812,6 +812,8 @@ func (e *Engine) runJob(ctx context.Context, j job.Job) {
 		e.interrupted(ctx, bg, j.ID)
 		return
 	}
+	e.trackRun(r, true)
+	defer e.trackRun(r, false)
 	res := r.run(ctx)
 	for res == outDone && r.p2 != nil {
 		again, why := r.par2Next(bg)

@@ -98,6 +98,8 @@ func (m *Manager) Routes(mux interface {
 	h("DELETE /api/v1/servers/{id}", m.handleDelete)
 	h("POST /api/v1/servers/{id}/test", m.handleTestStored)
 	h("GET /api/v1/servers/{id}/stats", m.handleStats)
+	h("GET /api/v1/servers/{id}/tuning", m.handleTuning)
+	h("PUT /api/v1/servers/{id}/tuning", m.handleSetTuning)
 }
 
 func (m *Manager) handleList(w http.ResponseWriter, r *http.Request) {

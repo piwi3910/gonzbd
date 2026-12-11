@@ -124,6 +124,28 @@ export interface ServerStats {
   next_reset: string;
 }
 
+export interface TuningDecision {
+  at: string;
+  from: number;
+  to: number;
+  kind: string;
+  reason: string;
+  goodput_bytes_per_sec: number;
+  error_rate: number;
+}
+
+/** GET /api/v1/servers/{id}/tuning: connections the tuner uses, newest decision first. */
+export interface ServerTuning {
+  server_id: string;
+  tuned: number;
+  ceiling: number;
+  override: number | null;
+  state: string;
+  goodput_bytes_per_sec: number;
+  window_seconds: number;
+  decisions: TuningDecision[];
+}
+
 export interface TestResult {
   ok: boolean;
   stage: string;

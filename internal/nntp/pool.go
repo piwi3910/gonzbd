@@ -5,6 +5,7 @@ import (
 	"errors"
 	"fmt"
 	"log/slog"
+	"sort"
 	"sync"
 	"sync/atomic"
 	"time"
@@ -48,7 +49,8 @@ type PoolStats struct {
 	InFlight      int   // requests outstanding across all connections
 	PipelineDepth int   // effective depth (1 after a pipelining fallback)
 	Dials         int64 // connection attempts made
-	Ceiling       int   // connection ceiling in force (MaxConns or a learned lower limit)
+	Ceiling       int   // connection ceiling (MaxConns or a learned lower limit)
+	Limit         int   // effective limit set with SetLimit; 0 means none
 }
 
 // Pool multiplexes concurrent Body calls onto a bounded set of connections to
@@ -72,7 +74,10 @@ type Pool struct {
 	// none. It expires at learnedUntil so the pool can probe again later.
 	learned      int
 	learnedUntil time.Time
-	wake         chan struct{} // closed and replaced when capacity may have appeared
+	// limit is the effective connection limit set by the adaptive tuner; 0
+	// means none. It never exceeds the ceiling: it only lowers it.
+	limit int
+	wake  chan struct{} // closed and replaced when capacity may have appeared
 }
 
 // NewPool creates a pool; it dials lazily on the first Body call.
@@ -143,7 +148,7 @@ func (p *Pool) acquire(ctx context.Context) (*pconn, error) {
 		depth := int(p.depth.Load())
 		var best *pconn
 		for _, pc := range p.conns {
-			if pc.inflight < depth && (best == nil || pc.inflight < best.inflight) {
+			if !pc.retire && pc.inflight < depth && (best == nil || pc.inflight < best.inflight) {
 				best = pc
 			}
 		}
@@ -153,7 +158,7 @@ func (p *Pool) acquire(ctx context.Context) (*pconn, error) {
 			return best, nil
 		}
 		starved := false
-		if len(p.conns)+p.dialing < p.ceilingLocked() {
+		if p.liveLocked()+p.dialing < p.ceilingLocked() {
 			if p.o.Account == nil || p.o.Account.tryAcquire() {
 				p.dialing++
 				p.mu.Unlock()
@@ -185,10 +190,10 @@ func (p *Pool) dial(ctx context.Context) (*pconn, error) {
 	c, err := Dial(ctx, p.cfg)
 	p.mu.Lock()
 	p.dialing--
-	if err != nil && !p.closed && isCapacityRefusal(err) && len(p.conns) > 0 {
+	if err != nil && !p.closed && isCapacityRefusal(err) && p.liveLocked() > 0 {
 		// The server has room for the connections already open but not one
 		// more: settle at that count instead of failing the request.
-		n := len(p.conns)
+		n := p.liveLocked()
 		if p.learned == 0 || n < p.learned {
 			p.log.Warn("server refused another connection; using fewer", "host", p.cfg.Host, "connections", n, "reply", err.Error())
 		}
@@ -234,14 +239,78 @@ func isCapacityRefusal(err error) bool {
 	return errors.As(err, &e) && !e.Auth && (e.Code == 400 || e.Code == 502)
 }
 
-// ceilingLocked is the connection ceiling in force: MaxConns, lowered by a
-// learned capacity limit while it lasts. Callers hold p.mu.
-func (p *Pool) ceilingLocked() int {
+// capLocked is the connection ceiling: MaxConns, lowered by a learned
+// capacity limit while it lasts. Callers hold p.mu.
+func (p *Pool) capLocked() int {
 	if p.learned > 0 && time.Now().Before(p.learnedUntil) {
 		return min(p.learned, p.o.MaxConns)
 	}
 	p.learned = 0
 	return p.o.MaxConns
+}
+
+// ceilingLocked is the number of connections the pool may hold now: the
+// ceiling, lowered by the tuner's effective limit. Callers hold p.mu.
+func (p *Pool) ceilingLocked() int {
+	c := p.capLocked()
+	if p.limit > 0 {
+		c = min(c, p.limit)
+	}
+	return c
+}
+
+// liveLocked counts the connections that still accept requests, that is all
+// but those retiring after a limit reduction. Callers hold p.mu.
+func (p *Pool) liveLocked() int {
+	n := 0
+	for _, pc := range p.conns {
+		if !pc.retire {
+			n++
+		}
+	}
+	return n
+}
+
+// SetLimit sets the effective connection limit, at most the pool's ceiling
+// (MaxConns); n <= 0 removes it. Lowering closes idle connections now and
+// lets busy ones finish their requests and then close; raising lets the
+// pool dial more lazily. The tuner uses it to decide actual usage while
+// MaxConns stays the ceiling.
+func (p *Pool) SetLimit(n int) {
+	p.mu.Lock()
+	if p.closed {
+		p.mu.Unlock()
+		return
+	}
+	p.limit = max(n, 0)
+	var victims []*pconn
+	if excess := p.liveLocked() - p.ceilingLocked(); excess > 0 {
+		// Idle connections first, then the least busy ones.
+		live := make([]*pconn, 0, len(p.conns))
+		for _, pc := range p.conns {
+			if !pc.retire {
+				live = append(live, pc)
+			}
+		}
+		sort.SliceStable(live, func(i, j int) bool { return live[i].inflight < live[j].inflight })
+		for _, pc := range live[:excess] {
+			if pc.inflight == 0 {
+				if p.removeLocked(pc) {
+					victims = append(victims, pc)
+				}
+			} else {
+				pc.retire = true
+			}
+		}
+	}
+	p.notifyLocked()
+	p.mu.Unlock()
+	for _, pc := range victims {
+		pc.die(errIdleClosed, false)
+	}
+	if p.o.Account != nil {
+		p.o.Account.poke()
+	}
 }
 
 // release frees one pipeline slot on pc and starts its idle clock when that
@@ -250,6 +319,11 @@ func (p *Pool) release(pc *pconn) {
 	p.mu.Lock()
 	defer p.mu.Unlock()
 	pc.inflight--
+	if pc.inflight == 0 && pc.retire && !p.closed && p.removeLocked(pc) {
+		// Retired by a limit reduction: close it now that it is idle.
+		go pc.die(errIdleClosed, false)
+		return
+	}
 	if pc.inflight == 0 && !p.closed {
 		pc.idleSince = time.Now()
 		pc.timer.Reset(p.o.IdleTimeout)
@@ -343,7 +417,7 @@ func (p *Pool) disablePipelining(reason string) {
 func (p *Pool) Stats() PoolStats {
 	p.mu.Lock()
 	defer p.mu.Unlock()
-	st := PoolStats{PipelineDepth: int(p.depth.Load()), Dials: p.dials.Load(), Ceiling: p.ceilingLocked()}
+	st := PoolStats{PipelineDepth: int(p.depth.Load()), Dials: p.dials.Load(), Ceiling: p.capLocked(), Limit: p.limit}
 	for _, pc := range p.conns {
 		st.InFlight += pc.inflight
 		if pc.inflight > 0 {

@@ -137,6 +137,7 @@ type Engine struct {
 
 	mu      sync.Mutex
 	running map[string]*runHandle
+	runs    map[*jobRun]struct{} // prepared runs, for Pressure
 	slots   map[string]*sem
 
 	pauseMu sync.Mutex
@@ -200,6 +201,7 @@ func New(o Options) *Engine {
 		lim:     &limiter{},
 		mem:     newSem(o.MemoryBudget),
 		running: map[string]*runHandle{},
+		runs:    map[*jobRun]struct{}{},
 		slots:   map[string]*sem{},
 		resume:  make(chan struct{}),
 		space:   newSpaceGuard(o.FreeSpace, o.SpaceCheckInterval),

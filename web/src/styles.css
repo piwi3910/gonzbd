@@ -412,6 +412,27 @@ label.inline {
   margin: 0;
   font-variant-numeric: tabular-nums;
 }
+.tuning {
+  margin: 0.5rem 0;
+}
+.tuning-pin {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.5rem;
+}
+.tuning-pin input {
+  width: 5rem;
+}
+.tuning-h {
+  margin: 0.6rem 0 0.2rem;
+  font-size: 0.9rem;
+}
+.decisions {
+  margin: 0;
+  padding-left: 1.1rem;
+  font-size: 0.9rem;
+}
 .test-result p {
   margin: 0.25rem 0 0;
 }
