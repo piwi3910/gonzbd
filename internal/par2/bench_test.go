@@ -239,3 +239,52 @@ func cpuTime() time.Duration {
 	}
 	return time.Duration(r.Utime.Nano() + r.Stime.Nano())
 }
+
+// BenchmarkRepairThreads measures how repair scales with the CPU count: run it
+// with -cpu 1,2,4,8 (GOMAXPROCS, which is what RepairOptions.Threads and Verify
+// default to).
+// The "repair" variant times Repair alone (verification is outside the timer);
+// "verify+repair" times both, as the repair stage runs them. MB/s counts the
+// protected data. Use -benchtime=Nx.
+func BenchmarkRepairThreads(b *testing.B) {
+	const sizeMiB, dmg = 256, 10
+	base := &repairBase{size: sizeMiB << 20}
+	b.Cleanup(base.close)
+	for _, stage := range []string{"repair", "verify+repair"} {
+		b.Run(stage, func(b *testing.B) {
+			dir := base.get(b)
+			b.SetBytes(int64(base.size))
+			var cpu time.Duration
+			for i := range b.N {
+				b.StopTimer()
+				work := b.TempDir()
+				copySet(b, dir, work)
+				damage(b, work, base.size, dmg, uint64(i)) //nolint:gosec // i is non-negative
+				runtime.GC()
+				set, err := ParseDir(work)
+				if err != nil {
+					b.Fatal(err)
+				}
+				var rep *Report
+				if stage == "repair" {
+					if rep, err = Verify(set, work); err != nil {
+						b.Fatal(err)
+					}
+				}
+				c0 := cpuTime()
+				b.StartTimer()
+				if stage != "repair" {
+					if rep, err = Verify(set, work); err != nil {
+						b.Fatal(err)
+					}
+				}
+				if err := Repair(set, work, rep, gf16.Best(), RepairOptions{}); err != nil {
+					b.Fatal(err)
+				}
+				b.StopTimer()
+				cpu += cpuTime() - c0
+			}
+			b.ReportMetric(cpu.Seconds()/float64(b.N), "cpu-s/op")
+		})
+	}
+}
