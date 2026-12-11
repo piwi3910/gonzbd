@@ -1,0 +1,74 @@
+# Moving from SABnzbd
+
+gonzbd can import the **configuration** of a SABnzbd installation from its
+`sabnzbd.ini`. It never migrates the queue, partial downloads or history, and
+it never runs or copies SABnzbd's scripts.
+
+## What is imported
+
+| From `sabnzbd.ini`                                                              | Becomes in gonzbd                                                                                                                                                                                                                                                                                                    |
+| ------------------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Servers (host, port, TLS, username, password, connections, priority, retention) | Usenet servers. Passwords in SABnzbd's encoded form are decoded; one that cannot be read is flagged and must be re-entered. SABnzbd's priority ordering maps to gonzbd's priority and fallback role. Several entries with the same host and username become one shared account with a combined connection allowance. |
+| Main and NZB API keys                                                           | The two key scopes, kept separate: the main key gets full API access, the NZB key can only add NZBs. A key that differs from the one in use is replaced only if you ask.                                                                                                                                             |
+| Categories (name, priority, post-processing level, folder)                      | Categories. A folder becomes a destination inside gonzbd's complete directory; one that climbs out of it (`..`) is refused and the category is imported without a folder.                                                                                                                                            |
+| Bandwidth limit                                                                 | The bandwidth limit (you choose whether to apply it)                                                                                                                                                                                                                                                                 |
+| Complete and incomplete folders                                                 | Shown as path warnings only (see below); gonzbd's directories come from its own configuration                                                                                                                                                                                                                        |
+
+Everything else is listed in the preview as **not imported** with the reason:
+scripts, sorting rules, RSS feeds, indexer tag matching, server `optional` /
+`required` flags, TLS cipher and verification levels, timeouts and
+subscription expiry. The preview counts settings as supported, changed or not
+imported, so nothing is silently dropped.
+
+## Procedure
+
+1. **Back up gonzbd first** if it already has configuration worth keeping
+   ([operations.md](operations.md#6-backup-and-restore)). An import keeps its
+   own rollback copy too, but a backup is the safe default.
+2. Take `sabnzbd.ini` from your SABnzbd configuration folder (for the
+   linuxserver image: `/config/sabnzbd.ini`). It contains your provider
+   passwords and API keys: treat it like a secret. gonzbd reads the upload in
+   memory (up to 2 MiB), keeps only the mapped result until you apply or
+   cancel, and never stores the file.
+3. In gonzbd open Settings, **Import**.
+   1. **Upload** the file and press **Preview import**. Nothing is changed.
+   2. **Review and choose.** The table lists each setting as supported,
+      changed or not imported. Conflicts (a server or category that already
+      exists, an API key that differs) are called out. Pick the servers and
+      categories to import and whether to replace the API keys and apply the
+      bandwidth limit. A preview is valid for 15 minutes.
+   3. **Apply.** The result lists what was created, updated or skipped. gonzbd
+      then tests each imported server's connection and checks the storage
+      paths, and reports the outcome per server and folder.
+4. **Check the paths.** A folder from the old installation (for example
+   `/downloads/complete`) is only meaningful if the same location is mounted
+   into gonzbd, and into Sonarr/Radarr at the same path. gonzbd always warns
+   about this and does not change its own directories from the import: set
+   them with `GONZBD_COMPLETE_DIR` and friends
+   ([configuration.md](configuration.md)) and your volume mounts.
+5. **Keep the API keys or update the clients.** If you chose to import the
+   main API key, Sonarr/Radarr's existing SABnzbd client keeps working after
+   you point its host and port at gonzbd. Otherwise copy the new key from
+   Settings, **API keys** into each client. Category names must match what
+   Sonarr/Radarr send ([sonarr-radarr.md](sonarr-radarr.md)).
+6. Stop SABnzbd (or at least its downloading) before you start gonzbd on the
+   same Usenet account if your plan has a low connection limit, and finish or
+   re-add anything in SABnzbd's queue by hand: queue, partial downloads and
+   history are not migrated.
+
+## Rollback
+
+The last import can be rolled back from the same Import section (**Last
+import**). gonzbd keeps a copy of what the import replaced, and rollback
+puts it back; only the most recent import can be rolled back, and a rollback
+can be done once. For anything older, restore a gonzbd backup
+([backup.md](backup.md)).
+
+## Differences to expect
+
+- The API reports itself as SABnzbd 4.3.3 and answers JSON only; modes that
+  Sonarr and Radarr do not use are not implemented
+  ([compatibility.md](compatibility.md#6-sabnzbd-api-internalsabapi)).
+- `ma_username`/`ma_password` login is not supported; use the API key.
+- There is no history archive: deleting a history entry deletes it.
+- Connection counts per server are ceilings; gonzbd tunes the actual number.

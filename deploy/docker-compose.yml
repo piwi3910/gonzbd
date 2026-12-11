@@ -1,0 +1,88 @@
+# gonzbd on one host with Docker Compose. Documented in docs/operations.md.
+#
+#   docker compose -f deploy/docker-compose.yml up -d
+#
+# The image defaults to a local build (`docker build -t gonzbd:local .` in the
+# repository root). Set GONZBD_IMAGE to use another tag. The UI is then on
+# http://localhost:8080; the first visit asks you to create the admin account.
+#
+# Variables (all optional):
+#   GONZBD_IMAGE   image to run                      (default gonzbd:local)
+#   GONZBD_PORT    host port for the web UI and APIs (default 8080)
+#   GONZBD_USER    UID:GID the process runs as       (default 65532:65532)
+name: gonzbd
+
+services:
+  gonzbd:
+    image: ${GONZBD_IMAGE:-gonzbd:local}
+    restart: unless-stopped
+    # Non-root. The image user is 65532:65532; the named volumes below are
+    # seeded with that owner. With another user, or with bind mounts, the host
+    # directories must be writable by that UID:GID (docs/operations.md).
+    user: ${GONZBD_USER:-65532:65532}
+    # Everything gonzbd writes is under /config and /downloads (the temp
+    # directory is /downloads/tmp), so the root filesystem can be read-only.
+    read_only: true
+    tmpfs:
+      - /tmp # not used by default; keeps a /tmp-based temp dir working
+    cap_drop: [ALL]
+    security_opt:
+      - no-new-privileges:true
+    ports:
+      - "${GONZBD_PORT:-8080}:8080"
+    volumes:
+      - config:/config
+      - downloads:/downloads
+      # To use host directories instead, replace the two lines above, e.g.:
+      #   - /srv/gonzbd/config:/config
+      #   - /srv/gonzbd/downloads:/downloads
+      # Sonarr and Radarr must see the same downloads path (docs/sonarr-radarr.md).
+    environment:
+      GONZBD_LOG_FORMAT: json
+      # GONZBD_METRICS: "true"                 # Prometheus text at /metrics
+      # GONZBD_BASE_URL: /gonzbd               # served under a sub-path
+      # GONZBD_TRUSTED_PROXIES: 172.16.0.0/12  # your reverse proxy's addresses
+      # GONZBD_WATCH_DIR: /downloads/watch     # drop .nzb files here
+    # Shutdown writes final checkpoints and stops workers within
+    # GONZBD_SHUTDOWN_TIMEOUT (default 30s); give Docker more than that.
+    stop_grace_period: 45s
+    # Optional limits (docs/operations.md, "Resource limits"):
+    # deploy:
+    #   resources:
+    #     limits:
+    #       cpus: "4"
+    #       memory: 1g
+
+  # The image is distroless (no shell, no curl), so Docker cannot run a health
+  # check inside it. This sidecar shares gonzbd's network namespace and probes
+  # /healthz/ready; `docker compose up --wait` waits for it. Remove it if you
+  # probe from elsewhere (Kubernetes httpGet, an uptime monitor).
+  gonzbd-health:
+    image: busybox:1.37
+    network_mode: service:gonzbd
+    depends_on: [gonzbd]
+    restart: unless-stopped
+    read_only: true
+    user: "65534:65534"
+    cap_drop: [ALL]
+    security_opt:
+      - no-new-privileges:true
+    entrypoint: ["sleep", "infinity"]
+    healthcheck:
+      test:
+        [
+          "CMD",
+          "wget",
+          "-q",
+          "-O",
+          "/dev/null",
+          "http://127.0.0.1:8080/healthz/ready",
+        ]
+      interval: 15s
+      timeout: 3s
+      start_period: 30s
+      retries: 3
+
+volumes:
+  config:
+  downloads:

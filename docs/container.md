@@ -17,6 +17,8 @@ docker run -d --name gonzbd \
 ```
 
 Readiness is `GET /healthz/ready` (200 once startup reconciliation is done).
+A complete, tested Compose setup, upgrades, recovery and the other operating
+topics are in [operations.md](operations.md).
 
 ## Volumes
 
@@ -32,18 +34,10 @@ atomic rename.
 
 ## Environment variables
 
-| Variable                | Default                 |
-| ----------------------- | ----------------------- |
-| `GONZBD_LISTEN`         | `:8080`                 |
-| `GONZBD_STATE_DIR`      | `/config`               |
-| `GONZBD_TEMP_DIR`       | `/downloads/tmp`        |
-| `GONZBD_INCOMPLETE_DIR` | `/downloads/incomplete` |
-| `GONZBD_COMPLETE_DIR`   | `/downloads/complete`   |
-| `GONZBD_LOG_LEVEL`      | `info`                  |
-| `GONZBD_LOG_FORMAT`     | `json`                  |
-| `GONZBD_METRICS`        | `false`                 |
-| `GONZBD_BASE_URL`       | empty                   |
-| `PUID`, `PGID`          | unset (see below)       |
+Every variable, its default and meaning is in
+[configuration.md](configuration.md). The image sets `GONZBD_STATE_DIR`,
+`GONZBD_TEMP_DIR`, `GONZBD_INCOMPLETE_DIR` and `GONZBD_COMPLETE_DIR` to the
+paths above; `PUID` and `PGID` are described below.
 
 Logs are JSON on stderr (`GONZBD_LOG_FORMAT=text` for a terminal) with secrets
 redacted. `GONZBD_METRICS=true` serves Prometheus metrics at `/metrics` behind
