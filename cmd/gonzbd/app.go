@@ -6,6 +6,7 @@ import (
 	"fmt"
 	"io"
 	"log/slog"
+	"net/http"
 	"os"
 	"sync"
 	"time"
@@ -13,6 +14,8 @@ import (
 	"github.com/piwi3910/gonzbd/internal/api"
 	"github.com/piwi3910/gonzbd/internal/apikeys"
 	"github.com/piwi3910/gonzbd/internal/auth"
+	"github.com/piwi3910/gonzbd/internal/backup"
+	"github.com/piwi3910/gonzbd/internal/buildinfo"
 	"github.com/piwi3910/gonzbd/internal/categories"
 	"github.com/piwi3910/gonzbd/internal/config"
 	"github.com/piwi3910/gonzbd/internal/diagnose"
@@ -55,6 +58,10 @@ var stageOptionsHook func(*stages.Options)
 // short retry backoff).
 var pipelineOptionsHook func(*postproc.Options)
 
+// startedHook, when set by a test, runs at the end of start (for example to
+// run a long worker task under the supervisor).
+var startedHook func(*app)
+
 // app is the assembled set of components behind `gonzbd serve`.
 type app struct {
 	engine  *engine.Engine
@@ -64,8 +71,16 @@ type app struct {
 	du      *directunpack.Manager
 	intake  *intake.Service
 	diag    *diagnose.Runner // GONZBD-83
-	tuner   *tuning.Tuner // adaptive connection tuning (GONZBD-77..79)
+	tuner   *tuning.Tuner    // adaptive connection tuning (GONZBD-77..79)
 	wg      sync.WaitGroup
+	sup     *worker.Supervisor
+
+	// Shutdown handles (see shutdown): the watcher and the engine stop
+	// before the rest of the app, so intake closes first and the engine's
+	// final checkpoint happens before workers are cancelled.
+	watchStop context.CancelFunc
+	engStop   context.CancelFunc
+	engDone   chan struct{}
 
 	ctx    context.Context
 	logger *slog.Logger
@@ -185,7 +200,8 @@ func start(ctx context.Context, cfg config.Config, st *store.Store, srv *httpser
 		Logger:     logger,
 	})
 	sabProgress := sabapi.NewProgressTracker() // SABnzbd queue speed/ETA (GONZBD-62)
-	a := &app{bus: bus, servers: mgr, ctx: ctx, logger: logger, jobs: jobs, inc: cfg.IncompleteDir}
+	a := &app{bus: bus, servers: mgr, ctx: ctx, logger: logger, jobs: jobs, inc: cfg.IncompleteDir,
+		watchStop: func() {}, engStop: func() {}, engDone: make(chan struct{})}
 	wo := worker.Options{
 		Limits: map[string]int{"repair": cfg.RepairWorkers, "extract": cfg.ExtractWorkers},
 		Nice:   cfg.WorkerNice, Logger: logger,
@@ -205,6 +221,7 @@ func start(ctx context.Context, cfg config.Config, st *store.Store, srv *httpser
 		Supervisor: so.Supervisor, IncompleteDir: cfg.IncompleteDir, Logger: logger, Enabled: cfg.DirectUnpack,
 	})
 	a.du = du
+	a.sup = so.Supervisor
 	if so.DirectUnpacked == nil {
 		so.DirectUnpacked = du.DirectUnpacked
 	}
@@ -298,6 +315,8 @@ func start(ctx context.Context, cfg config.Config, st *store.Store, srv *httpser
 		OnChange: mgr.Reload,
 	}).Routes(srv)
 	// END sabimport
+	backupHandler := &backup.Handler{Store: st, AppVersion: buildinfo.Version, TempDir: cfg.TempDir, Logger: logger}
+	backupHandler.Routes(srv)
 	api.New(api.Options{
 		Jobs: jobs, Control: mctl, Bus: bus, Settings: sets, Logger: logger, Reprocess: a.reprocess, StageLogs: a.pipe.AttemptLogs, Intake: a.intake,
 		Schedule: sched, StorageDirs: storageDirs(cfg),
@@ -315,6 +334,11 @@ func start(ctx context.Context, cfg config.Config, st *store.Store, srv *httpser
 			return nil, fmt.Errorf("%s API key from config: %w", scope, err)
 		}
 	}
+	(&apikeys.Handlers{
+		Repo:   keys,
+		Guard:  func(w http.ResponseWriter, r *http.Request) bool { return authSvc.RequireFresh(w, r, auth.FreshWindow) },
+		Logger: logger,
+	}).Routes(srv)
 	sabapi.New(sabapi.Options{
 		Keys: keys, Categories: catRepo, Jobs: jobs, Control: mctl, Settings: sets,
 		History:   sabapi.StoreHistory{St: st},
@@ -350,7 +374,9 @@ func start(ctx context.Context, cfg config.Config, st *store.Store, srv *httpser
 	a.goRun(logger, "servers", func() error { return mgr.Start(ctx) })
 	a.goRun(logger, "events", func() error { bus.Run(ctx); return nil })
 	a.goRun(logger, "metrics", func() error { tele.sampler.Run(ctx); return nil }) // GONZBD-81
-	a.goRun(logger, "engine", func() error { return eng.Run(ctx) })
+	engCtx, engStop := context.WithCancel(ctx)
+	a.engStop = engStop
+	a.goRun(logger, "engine", func() error { defer close(a.engDone); return eng.Run(engCtx) })
 	a.goRun(logger, "schedule", func() error { return sched.Run(ctx) })
 	a.goRun(logger, "tuning", func() error { return a.tuner.Run(ctx) }) // GONZBD-77
 	// BEGIN history retention (GONZBD-75)
@@ -360,7 +386,12 @@ func start(ctx context.Context, cfg config.Config, st *store.Store, srv *httpser
 	if cfg.WatchDir != "" {
 		w := intake.NewWatcher(intake.WatchOptions{Dir: cfg.WatchDir, Submit: a.intake, Logger: logger})
 		logger.Info("watching folder for NZB files", "dir", cfg.WatchDir)
-		a.goRun(logger, "watcher", func() error { return w.Run(ctx) })
+		watchCtx, watchStop := context.WithCancel(ctx)
+		a.watchStop = watchStop
+		a.goRun(logger, "watcher", func() error { return w.Run(watchCtx) })
+	}
+	if startedHook != nil {
+		startedHook(a)
 	}
 	return a, nil
 }
@@ -420,7 +451,7 @@ func (x sabSubmitter) Submit(ctx context.Context, sub sabapi.Submission) ([]stri
 		Password: sub.Password, Priority: sub.Priority, PostProcess: sub.PostProcess, AllowDuplicate: sub.AllowDuplicate,
 	})
 	var dup *intake.ErrDuplicate
-	if errors.As(err, &dup) || errors.Is(err, intake.ErrInvalid) {
+	if errors.As(err, &dup) || errors.Is(err, intake.ErrInvalid) || errors.Is(err, intake.ErrShuttingDown) {
 		return nil, &sabapi.RejectedError{Msg: err.Error()}
 	}
 	return ids, err

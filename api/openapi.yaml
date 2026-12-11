@@ -795,6 +795,89 @@ paths:
               schema: { $ref: "#/components/schemas/ServerTuning" }
         "400": { $ref: "#/components/responses/Error" }
         "404": { $ref: "#/components/responses/Error" }
+  /api/v1/apikeys:
+    get:
+      summary: The SABnzbd-style API keys, masked
+      description: >
+        Lists both keys with their scope and a masked value (the last four
+        characters). The full key is never returned here; use the reveal
+        route.
+      responses:
+        "200":
+          description: The keys.
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  keys:
+                    type: array
+                    items: { $ref: "#/components/schemas/APIKeyInfo" }
+  /api/v1/apikeys/{scope}/regenerate:
+    post:
+      summary: Replace a key with a new random one
+      description: >
+        The old key stops working at once. The reply is masked; reveal the new
+        key to copy it.
+      parameters:
+        - {
+            name: scope,
+            in: path,
+            required: true,
+            schema: { type: string, enum: [main, nzb] },
+          }
+      responses:
+        "200":
+          description: The key after the change, masked.
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/APIKeyInfo" }
+        "404": { $ref: "#/components/responses/Error" }
+  /api/v1/apikeys/{scope}/reveal:
+    get:
+      summary: Reveal a key (explicit action)
+      description: >
+        The only route that returns a full key. It needs a session that signed
+        in within the last 10 minutes and that session's X-CSRF-Token header
+        (even though it is a GET); otherwise 403 and the user must sign in
+        again. The reply is not cacheable.
+      parameters:
+        - {
+            name: scope,
+            in: path,
+            required: true,
+            schema: { type: string, enum: [main, nzb] },
+          }
+      responses:
+        "200":
+          description: The key.
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  scope: { type: string }
+                  key: { type: string }
+        "403": { $ref: "#/components/responses/Error" }
+        "404": { $ref: "#/components/responses/Error" }
+  /api/v1/backup:
+    post:
+      summary: Download a backup archive
+      description: >
+        Streams a .tar.gz with manifest.json and an online snapshot of the
+        database (settings, servers, API keys, categories, jobs, history).
+        Downloads continue while it is taken. The archive contains secrets
+        (header X-Gonzbd-Backup-Contains-Secrets: true) and must be kept
+        private. One backup runs at a time (409 otherwise).
+      responses:
+        "200":
+          description: The archive.
+          content:
+            application/gzip:
+              schema: { type: string, format: binary }
+        "409": { $ref: "#/components/responses/Error" }
+        "503":
+          description: gonzbd is shutting down.
 components:
   parameters:
     JobID:
@@ -1027,6 +1110,13 @@ components:
           type: array
           description: Newest first.
           items: { $ref: "#/components/schemas/TuningDecision" }
+    APIKeyInfo:
+      type: object
+      properties:
+        scope: { type: string, enum: [main, nzb] }
+        description: { type: string }
+        masked: { type: string, example: "****1234" }
+        updated_at: { type: string, format: date-time }
     Error:
       type: object
       required: [error]

@@ -68,16 +68,19 @@ func startServe(t *testing.T, extraEnv ...string) *running {
 	done := make(chan error, 1)
 	go func() { done <- runServe(ctx, "", env, logs) }()
 	r := &running{addr: addr, dir: dir, logs: logs}
+	var once sync.Once
 	r.stop = func() {
-		cancel()
-		select {
-		case err := <-done:
-			if err != nil {
-				t.Errorf("serve returned %v", err)
+		once.Do(func() {
+			cancel()
+			select {
+			case err := <-done:
+				if err != nil {
+					t.Errorf("serve returned %v", err)
+				}
+			case <-time.After(20 * time.Second):
+				t.Error("serve did not stop after cancel")
 			}
-		case <-time.After(20 * time.Second):
-			t.Error("serve did not stop after cancel")
-		}
+		})
 	}
 	t.Cleanup(r.stop)
 	return r

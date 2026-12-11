@@ -21,6 +21,7 @@ import (
 // exercised as real subprocesses.
 func TestMain(m *testing.M) {
 	if os.Getenv("GONZBD_TEST_AS_GONZBD") == "1" {
+		installSlowWorker()
 		os.Exit(run(os.Args[1:], os.Stdout, os.Stderr))
 	}
 	os.Exit(m.Run())

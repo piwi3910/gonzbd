@@ -196,7 +196,7 @@ func (w *Watcher) handle(ctx context.Context, c candidate, sig fileSig) {
 			return
 		}
 	}
-	if ctx.Err() != nil {
+	if ctx.Err() != nil || errors.Is(err, ErrShuttingDown) {
 		return // shutting down: leave the file for the next start
 	}
 	reason := err.Error()

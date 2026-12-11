@@ -13,10 +13,12 @@ import (
 	"io"
 	"log/slog"
 	"net"
+	"net/netip"
 	"os"
 	"path/filepath"
 	"strconv"
 	"strings"
+	"time"
 
 	"github.com/piwi3910/gonzbd/internal/storage"
 )
@@ -75,6 +77,79 @@ type Config struct {
 	// link-local addresses. Off by default; the url_fetch_allow_private
 	// runtime setting, when set, takes precedence.
 	URLFetchAllowPrivate bool `json:"url_fetch_allow_private"`
+
+	// TrustedProxies lists the CIDRs (or bare IPs) of reverse proxies whose
+	// X-Forwarded-For and X-Forwarded-Proto headers are believed. For any
+	// other peer the headers are ignored. Env: comma-separated.
+	TrustedProxies []string `json:"trusted_proxies"`
+	// ShutdownTimeout bounds how long a graceful shutdown (stop intake,
+	// checkpoint, stop workers) may take. A JSON string such as "30s" or a
+	// number of seconds; env: GONZBD_SHUTDOWN_TIMEOUT.
+	ShutdownTimeout Duration `json:"shutdown_timeout"`
+}
+
+// Duration is a time.Duration that reads from JSON as "30s" or as seconds.
+type Duration time.Duration
+
+// UnmarshalJSON implements json.Unmarshaler.
+func (d *Duration) UnmarshalJSON(b []byte) error {
+	var v any
+	if err := json.Unmarshal(b, &v); err != nil {
+		return err
+	}
+	switch x := v.(type) {
+	case float64:
+		*d = Duration(time.Duration(x * float64(time.Second)))
+	case string:
+		p, err := parseDuration(x)
+		if err != nil {
+			return err
+		}
+		*d = p
+	default:
+		return errors.New("must be a duration string such as \"30s\" or a number of seconds")
+	}
+	return nil
+}
+
+// MarshalJSON implements json.Marshaler.
+func (d Duration) MarshalJSON() ([]byte, error) { return json.Marshal(time.Duration(d).String()) }
+
+// Std returns the value as a time.Duration.
+func (d Duration) Std() time.Duration { return time.Duration(d) }
+
+func parseDuration(s string) (Duration, error) {
+	s = strings.TrimSpace(s)
+	if n, err := strconv.ParseFloat(s, 64); err == nil {
+		return Duration(time.Duration(n * float64(time.Second))), nil
+	}
+	d, err := time.ParseDuration(s)
+	if err != nil {
+		return 0, fmt.Errorf("%q: must be a duration such as 30s", s)
+	}
+	return Duration(d), nil
+}
+
+// TrustedProxyPrefixes parses TrustedProxies. A bare IP is a single-host
+// prefix.
+func (c Config) TrustedProxyPrefixes() ([]netip.Prefix, error) {
+	var out []netip.Prefix
+	for _, s := range c.TrustedProxies {
+		s = strings.TrimSpace(s)
+		if s == "" {
+			continue
+		}
+		if p, err := netip.ParsePrefix(s); err == nil {
+			out = append(out, p.Masked())
+			continue
+		}
+		a, err := netip.ParseAddr(s)
+		if err != nil {
+			return nil, fmt.Errorf("trusted_proxies %q: must be a CIDR such as 10.0.0.0/8 or an IP address", s)
+		}
+		out = append(out, netip.PrefixFrom(a.Unmap(), a.Unmap().BitLen()))
+	}
+	return out, nil
 }
 
 // DefaultMinFree is the default free-space floor of each download directory.
@@ -100,6 +175,8 @@ func Default() Config {
 		RepairWorkers:   1,
 		ExtractWorkers:  2,
 		WorkerNice:      10,
+
+		ShutdownTimeout: Duration(30 * time.Second),
 	}
 }
 
@@ -152,6 +229,21 @@ func Load(path string, environ []string) (Config, error) {
 			return Config{}, fmt.Errorf("GONZBD_METRICS %q: must be true or false", v)
 		}
 		c.MetricsEnabled = b
+	}
+	if v, ok := env["GONZBD_TRUSTED_PROXIES"]; ok {
+		c.TrustedProxies = nil
+		for _, p := range strings.Split(v, ",") {
+			if p = strings.TrimSpace(p); p != "" {
+				c.TrustedProxies = append(c.TrustedProxies, p)
+			}
+		}
+	}
+	if v, ok := env["GONZBD_SHUTDOWN_TIMEOUT"]; ok {
+		d, err := parseDuration(v)
+		if err != nil {
+			return Config{}, fmt.Errorf("GONZBD_SHUTDOWN_TIMEOUT %w", err)
+		}
+		c.ShutdownTimeout = d
 	}
 	if v, ok := env["GONZBD_DIRECT_UNPACK"]; ok {
 		b, err := strconv.ParseBool(strings.TrimSpace(v))
@@ -261,6 +353,12 @@ func (c Config) Validate() error {
 	if c.RepairWorkers < 1 || c.ExtractWorkers < 1 {
 		errs = append(errs, fmt.Errorf("repair_workers %d, extract_workers %d: each must be at least 1", c.RepairWorkers, c.ExtractWorkers))
 	}
+	if _, err := c.TrustedProxyPrefixes(); err != nil {
+		errs = append(errs, err)
+	}
+	if c.ShutdownTimeout.Std() < time.Second || c.ShutdownTimeout.Std() > 30*time.Minute {
+		errs = append(errs, fmt.Errorf("shutdown_timeout %s: must be between 1s and 30m", c.ShutdownTimeout.Std()))
+	}
 	if c.WorkerNice < 0 || c.WorkerNice > 19 {
 		errs = append(errs, fmt.Errorf("worker_nice %d: must be between 0 and 19", c.WorkerNice))
 	}
@@ -320,6 +418,8 @@ func (c Config) LogValue() slog.Value {
 		slog.Int("worker_nice", c.WorkerNice),
 		slog.String("watch_dir", c.WatchDir),
 		slog.Bool("url_fetch_allow_private", c.URLFetchAllowPrivate),
+		slog.String("trusted_proxies", strings.Join(c.TrustedProxies, ",")),
+		slog.Duration("shutdown_timeout", c.ShutdownTimeout.Std()),
 		slog.String("api_key", c.APIKey),
 		slog.String("nzb_key", c.NZBKey),
 	}

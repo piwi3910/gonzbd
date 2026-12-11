@@ -340,7 +340,7 @@ export async function mockApi(
         return json(route, { total: jobs.length, limit: 50, offset: 0, jobs });
       }
       case "GET /api/v1/categories":
-        return json(route, categories);
+        return json(route, { categories });
       case "GET /api/v1/history/retention":
         return json(route, {
           history_retention_days: 0,

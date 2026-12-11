@@ -103,6 +103,9 @@ func (a *API) submitJobs(w http.ResponseWriter, r *http.Request) {
 		var dup *intake.ErrDuplicate
 		var in *intake.InputError
 		switch {
+		case errors.Is(err, intake.ErrShuttingDown):
+			w.Header().Set("Retry-After", "30")
+			writeErr(w, http.StatusServiceUnavailable, "shutting down", "gonzbd is stopping and accepts no new jobs")
 		case errors.As(err, &dup):
 			writeJSON(w, http.StatusConflict, errorBody{Error: "duplicate NZB", Detail: dup.Error(), ExistingID: dup.ExistingID})
 		case errors.As(err, &in):

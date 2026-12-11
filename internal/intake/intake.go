@@ -27,6 +27,7 @@ import (
 	"strconv"
 	"strings"
 	"sync"
+	"sync/atomic"
 	"time"
 
 	"github.com/piwi3910/gonzbd/internal/categories"
@@ -122,6 +123,8 @@ type Service struct {
 	mu    sync.Mutex
 	store func(context.Context, []job.NewJob) ([]job.Job, error)
 
+	stopped atomic.Bool
+
 	wg     sync.WaitGroup
 	sem    chan struct{}
 	client *httpClient
@@ -160,6 +163,14 @@ func New(o Options) *Service {
 // inject a failure before commit.
 func (s *Service) SetStore(f func(context.Context, []job.NewJob) ([]job.Job, error)) { s.store = f }
 
+// ErrShuttingDown is returned by every submission after Stop.
+var ErrShuttingDown = errors.New("intake: shutting down, no new jobs are accepted")
+
+// Stop makes the service refuse new submissions (ErrShuttingDown). Jobs
+// already recorded are unaffected. It is the second step of a graceful
+// shutdown, after the HTTP server started refusing writes.
+func (s *Service) Stop() { s.stopped.Store(true) }
+
 // Wait blocks until every background fetch has finished. Cancel the
 // Options.Context first to make them stop.
 func (s *Service) Wait() { s.wg.Wait() }
@@ -184,6 +195,9 @@ func (s *Service) Submit(ctx context.Context, sub Submission) ([]string, error) 
 // is stored, so a bad or duplicate NZB rejects the whole batch; URL
 // submissions are recorded after the NZB ones. Jobs come back in input order.
 func (s *Service) SubmitBatch(ctx context.Context, subs []Submission) ([]job.Job, error) {
+	if s.stopped.Load() {
+		return nil, ErrShuttingDown
+	}
 	type slot struct {
 		idx int
 		new job.NewJob
@@ -236,6 +250,9 @@ func (s *Service) SubmitBatch(ctx context.Context, subs []Submission) ([]job.Job
 func (s *Service) storeChecked(ctx context.Context, news []job.NewJob, skip []bool) ([]job.Job, error) {
 	s.mu.Lock()
 	defer s.mu.Unlock()
+	if s.stopped.Load() {
+		return nil, ErrShuttingDown
+	}
 	seen := map[string]bool{}
 	for i, n := range news {
 		if skip[i] {

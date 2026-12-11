@@ -16,6 +16,8 @@ commands:
   serve     run the downloader, web UI and APIs
   repair    PAR2 repair worker (started by gonzbd itself)
   extract   archive extraction worker (started by gonzbd itself)
+  backup    write a backup archive (online via -url, or offline)
+  restore   restore a backup archive into the state directory (offline)
   bench     benchmark the download engine against synthetic servers
   version   print the version
 `
@@ -35,6 +37,10 @@ func run(args []string, stdout, stderr io.Writer) int {
 		return 0
 	case "serve":
 		return serve(args[1:], stderr)
+	case "backup":
+		return backupCmd(args[1:], stdout, stderr)
+	case "restore":
+		return restoreCmd(args[1:], stdout, stderr)
 	case "bench":
 		return benchCmd(args[1:], stdout, stderr)
 	case "repair", "extract":

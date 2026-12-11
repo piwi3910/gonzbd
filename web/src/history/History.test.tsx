@@ -81,7 +81,7 @@ const logs = {
 function setup(extra: Record<string, unknown> = {}) {
   const api = mockApi({
     "GET /api/v1/history": page,
-    "GET /api/v1/categories": categories,
+    "GET /api/v1/categories": { categories },
     "GET /api/v1/history/retention": {
       history_retention_days: 0,
       history_retention_count: 0,

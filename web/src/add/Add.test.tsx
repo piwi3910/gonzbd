@@ -37,7 +37,7 @@ const forms = (calls: { method: string; path: string; body: unknown }[]) =>
 function setup(post: (n: number, form: Form) => Response) {
   let n = 0;
   const api = mockApi({
-    "GET /api/v1/categories": categories,
+    "GET /api/v1/categories": { categories },
     "POST /api/v1/jobs": ({ init }: { init: RequestInit | undefined }) =>
       post(n++, init?.body as Form),
   });
