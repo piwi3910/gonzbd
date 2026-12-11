@@ -64,7 +64,7 @@ func TestHealthcheckCommand(t *testing.T) {
 func TestApplyMemoryLimit(t *testing.T) {
 	dir := t.TempDir()
 	write := func(v string) {
-		if err := os.WriteFile(filepath.Join(dir, "memory.max"), []byte(v), 0o600); err != nil {
+		if err := os.WriteFile(filepath.Join(dir, "memory.max"), []byte(v), 0o600); err != nil { //nolint:gosec // test temp dir
 			t.Fatal(err)
 		}
 	}
