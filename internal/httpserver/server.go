@@ -9,8 +9,10 @@
 // them. Every response is JSON of the form {"status":"..."}.
 //
 //	/healthz/startup  503 {"status":"starting"} until MarkStarted, then 200 {"status":"ok"}.
-//	                  Use it as a startup probe: it turns OK once initialisation
-//	                  (config, store, reconciliation) has finished.
+//	                  Use it as a startup probe: gonzbd marks it as soon as the
+//	                  listener runs (config valid, state lock held), before the
+//	                  store's migrations and startup reconciliation, so a long
+//	                  migration is not mistaken for a hung start. /ready covers those.
 //	/healthz/live     200 {"status":"ok"} for as long as the process can serve
 //	                  requests. It never depends on other state; a failing
 //	                  liveness probe means the process should be restarted.

@@ -245,6 +245,7 @@ func start(ctx context.Context, cfg config.Config, st *store.Store, srv *httpser
 		Jobs: jobs, Store: st, Servers: mgr, Usage: mgr, Events: diagObs.Tee(sabProgress.Tee(bus)), Logger: logger,
 		IncompleteDir: cfg.IncompleteDir, CompleteDir: cfg.CompleteDir,
 		MinFreeIncomplete: cfg.MinFreeIncomplete, MinFreeComplete: cfg.MinFreeComplete,
+		MemoryBudget:          cfg.MemoryBudget,
 		PostProcessReconciles: true,
 		// The pipeline publishes; the engine only hands the job over.
 		OnDownloaded: func(_ context.Context, id string) {
@@ -305,7 +306,9 @@ func start(ctx context.Context, cfg config.Config, st *store.Store, srv *httpser
 	})
 	// ---- end intake ----
 
-	authSvc := auth.New(st, auth.Options{BasePath: cfg.BaseURL, Logger: logger})
+	authSvc := auth.New(st, auth.Options{
+		BasePath: cfg.BaseURL, Logger: logger, SecureCookie: cfg.SecureCookie, TrustedOrigins: cfg.TrustedOrigins,
+	})
 	authSvc.Routes(srv)
 	a.diag.Routes(srv) // GONZBD-83
 	mgr.Routes(srv)

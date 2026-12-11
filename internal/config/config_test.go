@@ -155,3 +155,30 @@ func TestMinFreeConfig(t *testing.T) {
 		t.Fatalf("negative accepted: %v", err)
 	}
 }
+
+// TestProxyCookieAndMemoryKeys fails if trusted_origins, secure_cookie or
+// memory_budget are not read from the environment or bad values pass
+// validation.
+func TestProxyCookieAndMemoryKeys(t *testing.T) {
+	c, err := Load("", []string{
+		"GONZBD_TRUSTED_ORIGINS=https://dl.example.com, http://10.0.0.5:8080",
+		"GONZBD_SECURE_COOKIE=true", "GONZBD_MEMORY_BUDGET=536870912",
+	})
+	if err != nil {
+		t.Fatal(err)
+	}
+	if len(c.TrustedOrigins) != 2 || c.TrustedOrigins[1] != "http://10.0.0.5:8080" || !c.SecureCookie || c.MemoryBudget != 512<<20 {
+		t.Fatalf("parsed %+v %v %d", c.TrustedOrigins, c.SecureCookie, c.MemoryBudget)
+	}
+	if _, err := Load("", []string{"GONZBD_SECURE_COOKIE=perhaps"}); err == nil {
+		t.Fatal("bad secure_cookie accepted")
+	}
+	for _, bad := range []Config{{TrustedOrigins: []string{"dl.example.com"}}, {TrustedOrigins: []string{"https://x.example.com/path"}}, {MemoryBudget: 1024}} {
+		d := t.TempDir()
+		bad.Listen, bad.LogLevel, bad.LogFormat = ":8080", "info", "json"
+		bad.StateDir, bad.TempDir, bad.IncompleteDir, bad.CompleteDir = d, d, d, d
+		if err := bad.Validate(); err == nil {
+			t.Errorf("Validate accepted %+v", bad)
+		}
+	}
+}

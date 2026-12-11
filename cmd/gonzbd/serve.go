@@ -74,6 +74,9 @@ func runServe(ctx context.Context, configPath string, environ []string, stderr i
 		return err
 	}
 	logger.Info("starting gonzbd", "config", cfg)
+	if limit := applyMemoryLimit(environ, "/sys/fs/cgroup"); limit > 0 {
+		logger.Info("Go memory limit set from the container memory limit", "bytes", limit)
+	}
 
 	appCtx, cancelApp := context.WithCancel(context.WithoutCancel(ctx))
 	defer cancelApp()
@@ -82,6 +85,9 @@ func runServe(ctx context.Context, configPath string, environ []string, stderr i
 	srv := httpserver.New(httpserver.Options{
 		Addr: cfg.Listen, BaseURL: cfg.BaseURL, Logger: logger, UI: web.Handler(), TrustedProxies: trusted,
 	})
+	// Startup passes as soon as the listener runs, so an orchestrator does
+	// not restart gonzbd during long migrations or reconciliation; readiness
+	// stays false until both are done.
 	srv.MarkStarted()
 	errc := make(chan error, 1)
 	go func() { errc <- srv.ListenAndServe(httpCtx) }()

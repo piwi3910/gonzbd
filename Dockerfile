@@ -43,5 +43,8 @@ ENV GONZBD_STATE_DIR=/config \
 USER 65532:65532
 EXPOSE 8080
 VOLUME ["/config", "/downloads"]
+# The distroless image has no shell or curl: gonzbd probes itself.
+HEALTHCHECK --interval=30s --timeout=5s --start-period=60s --retries=3 \
+  CMD ["/usr/local/bin/gonzbd", "healthcheck"]
 ENTRYPOINT ["/usr/local/bin/gonzbd"]
 CMD ["serve"]
