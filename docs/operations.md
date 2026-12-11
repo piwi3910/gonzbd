@@ -140,8 +140,8 @@ UI keep priority over them. `repair_workers` (default 1) and
 `extract_workers` (default 2) cap how many run at once. Lowering them
 reduces peak CPU and memory at the cost of slower post-processing.
 
-**Memory.** Decoded article data in flight is bounded by an internal memory
-budget of 256 MiB (not a setting). That budget is not a limit on the
+**Memory.** Decoded article data in flight is bounded by a memory budget,
+256 MiB by default (`memory_budget` / `GONZBD_MEMORY_BUDGET`, in bytes). That budget is not a limit on the
 process: measured resident memory on a synthetic benchmark was about 62 MiB
 plus about 0.8 MiB per active connection slot (see
 [spikes/memory-tuning.md](spikes/memory-tuning.md); synthetic loopback
@@ -155,8 +155,11 @@ a lot. A starting point is a memory limit of 1 GiB; watch
 
 What gonzbd does under limits:
 
-- It does not read the memory limit or tune itself to it (no `GOMEMLIMIT` is
-  set). If the container is OOM-killed, Docker restarts it
+- With a cgroup v2 memory limit, gonzbd sets the Go runtime's soft memory
+  limit to 90% of it at startup (logged), so the garbage collector works
+  harder before the kernel's OOM killer is reached. An explicit `GOMEMLIMIT`
+  environment variable always wins. Worker processes (repair, extract) are
+  not covered by it. If the container is still OOM-killed, Docker restarts it
   (`restart: unless-stopped`) and recovery works exactly as after a crash
   (section 7).
 - A CPU quota slows decoding, repair and extraction; downloads stay
@@ -195,11 +198,12 @@ During shutdown readiness turns 503 first, writes get `503` (uploads, URL
 submissions, SABnzbd add modes) while reads, probes and the event stream
 keep working, and the process then checkpoints and exits (section 8).
 
-**Docker.** The image is distroless: no shell and no `curl`, so a Docker
-`HEALTHCHECK` cannot run inside it. The compose file therefore runs a tiny
-`gonzbd-health` sidecar in the same network namespace that probes
-`/healthz/ready` (`docker compose up --wait` waits for it, and
-`docker compose ps` shows its state). Docker does not restart a container
+**Docker.** The image is distroless (no shell, no `curl`), so it probes
+itself: its `HEALTHCHECK` runs `gonzbd healthcheck`, which reads the same
+configuration as `serve` (port, base path) and requests `/healthz/ready` on
+loopback (`-probe live|startup` selects another probe). `docker compose up
+--wait` waits for it and `docker ps` shows the state. Successful probe
+requests are logged at debug level only. Docker does not restart a container
 for failing health, so treat it as visibility; use the orchestrator below
 for automatic action.
 

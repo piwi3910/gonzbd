@@ -43,45 +43,26 @@ services:
       # GONZBD_BASE_URL: /gonzbd               # served under a sub-path
       # GONZBD_TRUSTED_PROXIES: 172.16.0.0/12  # your reverse proxy's addresses
       # GONZBD_WATCH_DIR: /downloads/watch     # drop .nzb files here
+      # GONZBD_TRUSTED_ORIGINS: https://dl.example.com  # proxy that rewrites Host
+      # GONZBD_MEMORY_BUDGET: "536870912"      # download buffer budget (bytes)
     # Shutdown writes final checkpoints and stops workers within
     # GONZBD_SHUTDOWN_TIMEOUT (default 30s); give Docker more than that.
     stop_grace_period: 45s
+    # The image declares a HEALTHCHECK (`gonzbd healthcheck`, which probes
+    # /healthz/ready); `docker compose up --wait` waits for it. These values
+    # only shorten the interval for faster feedback.
+    healthcheck:
+      test: ["CMD", "/usr/local/bin/gonzbd", "healthcheck"]
+      interval: 15s
+      timeout: 5s
+      start_period: 60s
+      retries: 3
     # Optional limits (docs/operations.md, "Resource limits"):
     # deploy:
     #   resources:
     #     limits:
     #       cpus: "4"
     #       memory: 1g
-
-  # The image is distroless (no shell, no curl), so Docker cannot run a health
-  # check inside it. This sidecar shares gonzbd's network namespace and probes
-  # /healthz/ready; `docker compose up --wait` waits for it. Remove it if you
-  # probe from elsewhere (Kubernetes httpGet, an uptime monitor).
-  gonzbd-health:
-    image: busybox:1.37
-    network_mode: service:gonzbd
-    depends_on: [gonzbd]
-    restart: unless-stopped
-    read_only: true
-    user: "65534:65534"
-    cap_drop: [ALL]
-    security_opt:
-      - no-new-privileges:true
-    entrypoint: ["sleep", "infinity"]
-    healthcheck:
-      test:
-        [
-          "CMD",
-          "wget",
-          "-q",
-          "-O",
-          "/dev/null",
-          "http://127.0.0.1:8080/healthz/ready",
-        ]
-      interval: 15s
-      timeout: 3s
-      start_period: 30s
-      retries: 3
 
 volumes:
   config:

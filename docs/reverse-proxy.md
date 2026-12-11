@@ -11,7 +11,8 @@ page covers what the proxy must do and what gonzbd must be told.
    setup, saving settings, uploads from the UI) are accepted only when the
    `Origin` (or `Referer`) host equals the request's `Host`. A proxy that
    rewrites `Host` to the upstream name makes these requests fail with
-   `403`.
+   `403`, unless the public origin is listed in `GONZBD_TRUSTED_ORIGINS`
+   (for example `https://dl.example.com`).
 3. Send `X-Forwarded-For` and `X-Forwarded-Proto`, and list the proxy in
    `GONZBD_TRUSTED_PROXIES` (below).
 4. If you serve gonzbd under a path, set `GONZBD_BASE_URL` (below) and do
