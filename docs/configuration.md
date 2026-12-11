@@ -52,15 +52,18 @@ variables. Where the bare binary differs it is stated.
 
 ### Network and logging
 
-| Key (JSON)         | Environment variable      | Default | Meaning                                                                                                                                                            |
-| ------------------ | ------------------------- | ------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
-| `listen`           | `GONZBD_LISTEN`           | `:8080` | Address and port to serve on (`host:port`, port 1-65535).                                                                                                          |
-| `base_url`         | `GONZBD_BASE_URL`         | empty   | URL path prefix when served under a sub-path, for example `/gonzbd`. Must start with `/`, no trailing `/`. See [reverse-proxy.md](reverse-proxy.md).               |
-| `trusted_proxies`  | `GONZBD_TRUSTED_PROXIES`  | none    | CIDRs or bare IPs of reverse proxies whose `X-Forwarded-For` / `X-Forwarded-Proto` are believed. Env: comma-separated. For any other peer the headers are ignored. |
-| `log_level`        | `GONZBD_LOG_LEVEL`        | `info`  | `debug`, `info`, `warn` or `error`.                                                                                                                                |
-| `log_format`       | `GONZBD_LOG_FORMAT`       | `json`  | `json` (one object per line) or `text` (`key=value`, for a terminal). Both redact secrets.                                                                         |
-| `metrics_enabled`  | `GONZBD_METRICS`          | `false` | Serve Prometheus text at `/metrics` (main API key required). See [metrics.md](metrics.md).                                                                         |
-| `shutdown_timeout` | `GONZBD_SHUTDOWN_TIMEOUT` | `30s`   | Bound on a graceful shutdown (final checkpoints, stopping workers). `30s` style or seconds; 1s to 30m. Set the container stop grace period above it.               |
+| Key (JSON)         | Environment variable      | Default       | Meaning                                                                                                                                                                             |
+| ------------------ | ------------------------- | ------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `listen`           | `GONZBD_LISTEN`           | `:8080`       | Address and port to serve on (`host:port`, port 1-65535).                                                                                                                           |
+| `base_url`         | `GONZBD_BASE_URL`         | empty         | URL path prefix when served under a sub-path, for example `/gonzbd`. Must start with `/`, no trailing `/`. See [reverse-proxy.md](reverse-proxy.md).                                |
+| `trusted_proxies`  | `GONZBD_TRUSTED_PROXIES`  | none          | CIDRs or bare IPs of reverse proxies whose `X-Forwarded-For` / `X-Forwarded-Proto` are believed. Env: comma-separated. For any other peer the headers are ignored.                  |
+| `log_level`        | `GONZBD_LOG_LEVEL`        | `info`        | `debug`, `info`, `warn` or `error`.                                                                                                                                                 |
+| `log_format`       | `GONZBD_LOG_FORMAT`       | `json`        | `json` (one object per line) or `text` (`key=value`, for a terminal). Both redact secrets.                                                                                          |
+| `metrics_enabled`  | `GONZBD_METRICS`          | `false`       | Serve Prometheus text at `/metrics` (main API key required). See [metrics.md](metrics.md).                                                                                          |
+| `shutdown_timeout` | `GONZBD_SHUTDOWN_TIMEOUT` | `30s`         | Bound on a graceful shutdown (final checkpoints, stopping workers). `30s` style or seconds; 1s to 30m. Set the container stop grace period above it.                                |
+| `trusted_origins`  | `GONZBD_TRUSTED_ORIGINS`  | none          | Extra `Origin` values (`scheme://host[:port]`) accepted on state-changing browser requests, for a proxy that rewrites `Host`. Env: comma-separated. Same-origin is always accepted. |
+| `secure_cookie`    | `GONZBD_SECURE_COOKIE`    | `false`       | Always set `Secure` on the session cookie. When false it still follows TLS or a trusted proxy's `X-Forwarded-Proto: https`.                                                         |
+| `memory_budget`    | `GONZBD_MEMORY_BUDGET`    | `0` (256 MiB) | Bytes of decoded article data in flight or buffered; 16 MiB to 64 GiB. Also sizes the tuner's slot budget.                                                                          |
 
 ### Directories
 
@@ -115,6 +118,10 @@ Supported archive formats and what is refused are in
 Environment variable values for booleans accept `true`/`false` (and the
 other forms Go's `strconv.ParseBool` reads, such as `1` and `0`).
 
+## Go runtime memory limit
+
+With a cgroup v2 memory limit (Docker `--memory`, compose `deploy.resources.limits.memory`), `serve` sets the Go soft memory limit to 90% of it. Set `GOMEMLIMIT` yourself to override.
+
 ## Commands
 
 `gonzbd <command>`; the image's default is `serve`.
@@ -124,6 +131,7 @@ other forms Go's `strconv.ParseBool` reads, such as `1` and `0`).
 | `serve [-config file]`               | Run the downloader, web UI and APIs.                                                                                                                                   |
 | `backup -o file.tar.gz ...`          | Write a backup archive: online with `-url http://host:port -user admin` and `GONZBD_BACKUP_PASSWORD`, or offline with the state directory. See [backup.md](backup.md). |
 | `restore [-config file] file.tar.gz` | Restore an archive into the state directory (offline only).                                                                                                            |
+| `healthcheck [-probe ready]`         | Probe the local instance (exit 0 when the probe answers 200). The image's `HEALTHCHECK` runs it.                                                                       |
 | `version`                            | Print the version.                                                                                                                                                     |
 | `bench`                              | Benchmark the download engine against synthetic servers (diagnostic; see [spikes/benchmarks.md](spikes/benchmarks.md)).                                                |
 | `repair`, `extract`                  | Worker modes that gonzbd starts itself. Not for manual use.                                                                                                            |
