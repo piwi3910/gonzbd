@@ -87,19 +87,20 @@ network rate means articles are being thrown away (corrupt or duplicate).
 
 ### Per server (labels `server`, `server_id`)
 
-| Metric                                  | Type      | Meaning                                                                                                          |
-| --------------------------------------- | --------- | ---------------------------------------------------------------------------------------------------------------- |
-| `gonzbd_server_connections{state}`      | gauge     | Open connections; `state` is `active` (requests outstanding) or `idle`.                                          |
-| `gonzbd_server_connection_ceiling`      | gauge     | Ceiling in force: the configured maximum, or a lower limit the server enforced.                                  |
-| `gonzbd_server_pipeline_depth`          | gauge     | Effective pipeline depth per connection (1 after a pipelining fallback).                                         |
-| `gonzbd_server_pipeline_in_flight`      | gauge     | Requests outstanding across the connections.                                                                     |
-| `gonzbd_server_request_latency_seconds` | histogram | Time from sending `BODY` to having the whole reply; with pipelining it includes waiting behind earlier requests. |
-| `gonzbd_server_requests_total`          | counter   | `BODY` requests answered (including "no such article").                                                          |
-| `gonzbd_server_articles_total{outcome}` | counter   | `ok`, `missing` (430/423) or `failed` as seen by this server entry.                                              |
-| `gonzbd_server_request_errors_total`    | counter   | Requests ended by a connection, protocol or timeout error.                                                       |
-| `gonzbd_server_request_reissues_total`  | counter   | Requests transparently re-issued because their idle connection had died.                                         |
-| `gonzbd_server_dials_total`             | counter   | Connection attempts.                                                                                             |
-| `gonzbd_server_enabled`                 | gauge     | 1 when the entry is enabled.                                                                                     |
+| Metric                                  | Type      | Meaning                                                                                                                                                                                          |
+| --------------------------------------- | --------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| `gonzbd_server_connections{state}`      | gauge     | Open connections; `state` is `active` (requests outstanding) or `idle`.                                                                                                                          |
+| `gonzbd_server_connection_ceiling`      | gauge     | Ceiling in force: the configured maximum, or a lower limit the server enforced.                                                                                                                  |
+| `gonzbd_server_pipeline_depth`          | gauge     | Effective pipeline depth per connection (1 after a pipelining fallback).                                                                                                                         |
+| `gonzbd_server_pipeline_in_flight`      | gauge     | Requests outstanding across the connections.                                                                                                                                                     |
+| `gonzbd_server_request_latency_seconds` | histogram | Time from sending `BODY` to having the whole reply; with pipelining it includes waiting behind earlier requests.                                                                                 |
+| `gonzbd_server_requests_total`          | counter   | `BODY` requests answered (including "no such article").                                                                                                                                          |
+| `gonzbd_server_articles_total{outcome}` | counter   | `ok`, `missing` (430/423) or `failed` as seen by this server entry.                                                                                                                              |
+| `gonzbd_server_request_errors_total`    | counter   | Requests ended by a connection, protocol or timeout error.                                                                                                                                       |
+| `gonzbd_server_request_reissues_total`  | counter   | Requests transparently re-issued because their idle connection had died.                                                                                                                         |
+| `gonzbd_server_dials_total`             | counter   | Connection attempts.                                                                                                                                                                             |
+| `gonzbd_server_enabled`                 | gauge     | 1 when the entry is enabled.                                                                                                                                                                     |
+| `gonzbd_server_down`                    | gauge     | Label `server_id` only. 1 while the engine routes articles around the server after consecutive connection failures; 0 for one that failed recently but is not down; absent when it never failed. |
 
 ### Articles and retries (engine, all servers)
 

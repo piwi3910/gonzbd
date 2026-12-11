@@ -37,6 +37,10 @@ func faultOutageRecovers(t *testing.T) {
 	verifyOutput(t, s.complete(), e)
 }
 
+// fallbackBudget is a third of the ~16 s the outage subtest took before the
+// down-server cool-off.
+const fallbackBudget = 5 * time.Second
+
 // (e) the primary is down for good while a fallback server is configured:
 // the fallback serves every article and the job completes.
 func faultFallbackServes(t *testing.T) {
@@ -50,10 +54,19 @@ func faultFallbackServes(t *testing.T) {
 	p := s.start()
 	p.c.addServer(px.addr, "primary", "primary", 0)
 	p.c.addServer(fallback.Addr(), "fallback", "fallback", 1)
+	t0 := time.Now()
 	id := p.c.submit(e.name, e.rel.NZB)
 
 	p.c.awaitCompleted(id, 90*time.Second)
+	took := time.Since(t0)
 	verifyOutput(t, s.complete(), e)
+	// Before GONZBD-107 every article spent its retries (with backoff) on the
+	// dead primary: about 16 s for these 10 articles. A server with
+	// consecutive connection failures is now skipped.
+	t.Logf("time to fall back and finish %d articles with the primary down: %v (was ~16s before the down-server cool-off)", len(e.rel.Articles), took)
+	if took > fallbackBudget {
+		t.Errorf("fallback took %v, want under %v (a third of the former 16 s)", took, fallbackBudget)
+	}
 	if got, want := len(fallback.Stats().BodyRequests), len(e.rel.Articles); got != want {
 		t.Errorf("fallback served %d distinct articles, want %d", got, want)
 	}

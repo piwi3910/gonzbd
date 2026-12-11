@@ -57,6 +57,13 @@ type Options struct {
 	Backoff            time.Duration // base of the exponential retry backoff; default 500ms
 	ProgressInterval   time.Duration // default 500ms
 
+	// A server with DownAfter consecutive connection-level failures (default
+	// 3) is marked down while another server is up; it gets one probe article
+	// after a cool-off that starts at DownBase (default 2s) and doubles up to
+	// DownMax (default 60s). See health.go.
+	DownAfter         int
+	DownBase, DownMax time.Duration
+
 	// MinFreeIncomplete is the free-space floor of IncompleteDir in bytes:
 	// below it running jobs move to waiting_for_space, delete nothing and
 	// resume when space returns. MinFreeComplete is kept free on CompleteDir
@@ -137,8 +144,9 @@ type Engine struct {
 	o   Options
 	log *slog.Logger
 
-	lim *limiter
-	mem *sem
+	lim    *limiter
+	mem    *sem
+	health *health // per-server connection health (GONZBD-107)
 
 	mu      sync.Mutex
 	running map[string]*runHandle
@@ -212,6 +220,7 @@ func New(o Options) *Engine {
 		resume:  make(chan struct{}),
 		space:   newSpaceGuard(o.FreeSpace, o.SpaceCheckInterval),
 		st:      newStats(o.DisableStats),
+		health:  newHealth(log, o.DownAfter, o.DownBase, o.DownMax),
 	}
 	e.bufs.New = func() any { b := make([]byte, 0, 512<<10); return &b }
 	return e
@@ -458,3 +467,7 @@ func (e *Engine) Cancel(ctx context.Context, jobID string, deleteData bool) erro
 	}
 	return nil
 }
+
+// ServerHealth reports the servers that recently failed to connect: down
+// ones are skipped while another server can serve (GONZBD-107).
+func (e *Engine) ServerHealth() []ServerHealth { return e.health.snapshot() }
