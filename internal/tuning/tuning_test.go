@@ -12,6 +12,9 @@ import (
 
 const mb = 1 << 20
 
+// replyBusy is how long a connection is busy with one reply in the fakes.
+const replyBusy = 100 * time.Millisecond
+
 // fakeServer is a synthetic provider: its goodput is a function of the
 // connections in force.
 type fakeServer struct {
@@ -23,6 +26,13 @@ type fakeServer struct {
 	failed int64
 	errPct float64 // share of articles that fail, 0..1
 	queued int
+
+	// waitShare is the share of a reply busy time spent waiting for it to
+	// start (0 = the source reports no reply timing).
+	waitShare  float64
+	replies    int64
+	repF       float64
+	wait, xfer time.Duration
 }
 
 type fakeSource struct {
@@ -46,7 +56,7 @@ func (f *fakeSource) Counters(id string) (Counters, bool) {
 	defer f.mu.Unlock()
 	for _, s := range f.servers {
 		if s.info.ID == id {
-			return Counters{Bytes: int64(s.bytes), OK: s.ok, Failed: s.failed}, true
+			return Counters{Bytes: int64(s.bytes), OK: s.ok, Failed: s.failed, Replies: s.replies, Wait: s.wait, Xfer: s.xfer}, true
 		}
 	}
 	return Counters{}, false
@@ -80,6 +90,13 @@ func (f *fakeSource) advance(dt time.Duration) {
 		fail := int64(float64(n) * s.errPct)
 		s.ok += n - fail
 		s.failed += fail
+		if s.waitShare > 0 {
+			s.repF += b / (0.5 * mb)
+			n := int64(s.repF) - s.replies
+			s.replies += n
+			s.wait += time.Duration(float64(n) * s.waitShare * float64(replyBusy))
+			s.xfer += time.Duration(float64(n) * (1 - s.waitShare) * float64(replyBusy))
+		}
 	}
 }
 
@@ -743,6 +760,127 @@ func TestColdStartRamp(t *testing.T) {
 		}
 		if s := tun.servers["b"]; !s.slow {
 			t.Error("a server that never left its start does not ramp")
+		}
+	})
+}
+
+// latencyBound is a provider whose goodput grows with connections up to a knee
+// and whose replies spend most of their time waiting.
+func latencyBound(ceiling, knee int, share float64) *fakeServer {
+	s := server("a", false, ceiling, saturating(knee, 1*mb))
+	s.waitShare = share
+	return s
+}
+
+// fineHarness steps the tuner every 200 ms, as Run does at a cold start.
+func fineHarness(t *testing.T, cfg Config, s *fakeServer) *harness {
+	h := newHarness(t, cfg, s)
+	h.tick = h.tun.cfg.ColdWindow / time.Duration(h.tun.cfg.Samples)
+	return h
+}
+
+// TestLatencyAwareColdStart fails if a latency-bound cold start does not reach
+// the connection count its measured waiting calls for within about a second,
+// exceeds the ceiling, ignores a provider refusal, or changes how a nearby
+// (bandwidth-bound) server ramps.
+func TestLatencyAwareColdStart(t *testing.T) {
+	t.Run("jumps to the knee within a second", func(t *testing.T) {
+		// Fails if goodput that scales with connections still ramps over 3 s windows.
+		s := latencyBound(20, 12, 0.9)
+		h := fineHarness(t, Config{}, s)
+		start := h.now
+		var at time.Duration
+		for range 15 {
+			h.run(1)
+			if s.limit > 4 && at == 0 {
+				at = h.now.Sub(start)
+			}
+		}
+		if at == 0 || at > 1500*time.Millisecond {
+			t.Fatalf("limit reached %d after %v, want a jump within about 1 s (decisions %+v)", s.limit, at, h.decisionsOf("a"))
+		}
+		d := h.decisionsOf("a")[1]
+		if d.Kind != KindLatency || d.To < 12 || d.To > 20 || !strings.Contains(d.Reason, "waited 90%") {
+			t.Fatalf("decision = %+v, want a latency jump to 12..20 with the measured wait", d)
+		}
+		for _, n := range h.src.applied["a"] {
+			if n > 20 {
+				t.Fatalf("applied %d, above the ceiling 20", n)
+			}
+		}
+	})
+
+	t.Run("is clamped to the ceiling and the account allowance", func(t *testing.T) {
+		// Fails if the jump ignores the connections the ceiling or a shared account leave.
+		s := latencyBound(6, 6, 0.97)
+		h := fineHarness(t, Config{}, s)
+		h.run(10)
+		if s.limit != 6 {
+			t.Fatalf("limit = %d, want the ceiling 6", s.limit)
+		}
+		o := latencyBound(20, 20, 0.97)
+		o.info.Account, o.info.AccountMax = "acct", 9
+		h = fineHarness(t, Config{}, o)
+		h.run(10)
+		if o.limit != 9 {
+			t.Fatalf("limit = %d, want the account allowance 9", o.limit)
+		}
+	})
+
+	t.Run("a refusal lowers the limit after the jump", func(t *testing.T) {
+		// Fails if a provider refusal after a jump leaves the tuner above the learned cap.
+		s := latencyBound(20, 20, 0.9)
+		h := fineHarness(t, Config{}, s)
+		h.run(10)
+		if s.limit < 16 {
+			t.Fatalf("limit = %d before the refusal, want near the knee", s.limit)
+		}
+		s.info.Ceiling = 7
+		h.run(15)
+		if s.limit > 7 {
+			t.Fatalf("limit = %d after a refusal, want at most 7", s.limit)
+		}
+		found := false
+		for _, d := range h.decisionsOf("a") {
+			found = found || d.Kind == KindCeiling
+		}
+		if !found {
+			t.Fatal("no ceiling decision recorded")
+		}
+	})
+
+	t.Run("a jump that does not pay off is undone", func(t *testing.T) {
+		// Fails if the proportional-gain check is dropped for the jump: the replies
+		// look latency-bound but goodput is flat (a shared bottleneck).
+		s := latencyBound(20, 4, 0.9)
+		h := fineHarness(t, Config{}, s)
+		h.run(40)
+		var jumped, back bool
+		for _, d := range h.decisionsOf("a") {
+			jumped = jumped || d.Kind == KindLatency
+			back = back || (d.Kind == KindBack && d.To == 4)
+		}
+		if !jumped || !back {
+			t.Fatalf("jumped=%v back=%v: %+v", jumped, back, h.decisionsOf("a"))
+		}
+	})
+
+	t.Run("a bandwidth-bound server ramps as before", func(t *testing.T) {
+		// Fails if a nearby server (replies start at once) jumps instead of doubling per ramp window.
+		s := latencyBound(20, 20, 0.1)
+		h := fineHarness(t, Config{}, s)
+		h.run(14) // 2.8 s: still inside the first ramp window
+		if s.limit != 4 {
+			t.Fatalf("limit = %d inside the first ramp window, want 4", s.limit)
+		}
+		h.run(10)
+		for _, d := range h.decisionsOf("a")[1:] {
+			if d.Kind == KindLatency {
+				t.Fatalf("latency jump for a bandwidth-bound server: %+v", d)
+			}
+		}
+		if s.limit != 8 {
+			t.Fatalf("limit = %d after the first ramp window, want 8", s.limit)
 		}
 	})
 }

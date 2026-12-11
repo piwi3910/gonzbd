@@ -457,3 +457,27 @@ func TestPoolSetLimit(t *testing.T) {
 		t.Fatalf("server saw %d connections, above the ceiling 8", got)
 	}
 }
+
+// TestPoolTiming fails if the reply timing the tuner reads stops separating
+// the wait for a reply to start (the server's 40 ms delay) from the time its
+// body takes to arrive, or stops counting replies.
+func TestPoolTiming(t *testing.T) {
+	arts, ids := testArticles(12)
+	s := nntptest.NewServer(t, nntptest.Options{Articles: arts, Latency: 40 * time.Millisecond})
+	p := newTestPool(t, s, PoolOptions{MaxConns: 1, PipelineDepth: 1})
+	for _, id := range ids {
+		if _, err := p.Body(context.Background(), id, nil); err != nil {
+			t.Fatal(err)
+		}
+	}
+	n, wait, xfer := p.Timing()
+	if n != int64(len(ids)) {
+		t.Fatalf("timed %d replies, want %d", n, len(ids))
+	}
+	if mean := wait / time.Duration(n); mean < 35*time.Millisecond || mean > 200*time.Millisecond {
+		t.Fatalf("mean wait %v, want about the 40 ms the server delays each reply", mean)
+	}
+	if xfer >= wait/4 {
+		t.Fatalf("receiving took %v against %v waiting for 3 KB bodies on a local connection", xfer, wait)
+	}
+}
