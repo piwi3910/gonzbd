@@ -7,6 +7,7 @@ import (
 	"log/slog"
 	"net"
 	"path/filepath"
+	"strings"
 	"sync/atomic"
 	"testing"
 	"time"
@@ -56,7 +57,7 @@ func TestConnectionErrorClassification(t *testing.T) {
 
 func TestHealthCooloffBacksOffAndResets(t *testing.T) {
 	now := time.Unix(1000, 0)
-	h := newHealth(slog.New(slog.NewTextHandler(io.Discard, nil)), 3, 2*time.Second, 10*time.Second)
+	h := newHealth(slog.New(slog.NewTextHandler(io.Discard, nil)), 3, 2*time.Second, 10*time.Second, time.Hour)
 	h.now = func() time.Time { return now }
 	snap := []dl.Server{{ID: "a"}, {ID: "b"}}
 
@@ -192,4 +193,58 @@ func TestSoleServerOutageStillRetries(t *testing.T) {
 		t.Fatalf("state %s: %s", d.State, d.Explanation)
 	}
 	checkOutput(t, filepath.Join(v.comp, "sole"), rel)
+}
+
+// Past the give-up bound a down server no longer holds articles back: the
+// ones only it could supply fail through the ordinary retry policy.
+func TestDownServerGivesUpClearly(t *testing.T) {
+	now := time.Unix(1000, 0)
+	h := newHealth(slog.New(slog.NewTextHandler(io.Discard, nil)), 3, 2*time.Second, 10*time.Second, 10*time.Minute)
+	h.now = func() time.Time { return now }
+	snap := []dl.Server{{ID: "a"}, {ID: "b"}}
+	for range 3 {
+		h.failed("a", "Primary")
+	}
+	now = now.Add(9 * time.Minute)
+	if !h.gated("a", snap) {
+		t.Fatal("not gated before the give-up bound")
+	}
+	now = now.Add(2 * time.Minute)
+	if h.gated("a", snap) {
+		t.Fatal("still gated past the give-up bound")
+	}
+	if got := h.outage(); got != "server Primary unreachable for 11m0s" {
+		t.Fatalf("outage = %q", got)
+	}
+
+	// End to end: the fallback lacks some articles, the primary never returns.
+	v := newEnv(t)
+	rel := smallRelease(14)
+	ids := sortedIDs(rel)
+	missing := map[string]bool{}
+	for i := 0; i < len(ids); i += 5 {
+		missing[ids[i]] = true
+	}
+	primary := nntptest.NewServer(t, nntptest.Options{Articles: rel.Articles})
+	fallback := nntptest.NewServer(t, nntptest.Options{Articles: rel.Articles, Missing: missing})
+	pf := &outageFetcher{inner: newConnFetcher(t, primary.Addr(), 4)}
+	pf.down.Store(true)
+	v.servers.set(
+		dl.Server{ID: "primary", Name: "Primary", Slots: 4, Fetcher: pf},
+		dl.Server{ID: "fallback", Fallback: true, Slots: 4, Fetcher: newConnFetcher(t, fallback.Addr(), 4)},
+	)
+	j := v.submit("giveup", rel)
+	e := v.engine(func(o *Options) {
+		o.DownBase = 50 * time.Millisecond
+		o.DownMax = 100 * time.Millisecond
+		o.DownGiveUp = 300 * time.Millisecond
+	})
+	v.start(e)
+	d := v.waitState(j.ID, 20*time.Second, job.Completed, job.Failed)
+	if d.State != job.Failed {
+		t.Fatalf("state %s, want failed", d.State)
+	}
+	if !strings.Contains(d.Explanation, "server Primary unreachable") || !strings.Contains(d.Explanation, "articles") {
+		t.Errorf("explanation does not name the outage: %q", d.Explanation)
+	}
 }

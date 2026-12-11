@@ -1,7 +1,10 @@
 package engine
 
 import (
+	"fmt"
 	"log/slog"
+	"slices"
+	"strings"
 	"sync"
 	"sync/atomic"
 	"time"
@@ -14,6 +17,7 @@ const (
 	defaultDownAfter = 3                // consecutive connection failures that mark a server down
 	defaultDownBase  = 2 * time.Second  // first cool-off
 	defaultDownMax   = 60 * time.Second // cool-off cap
+	defaultGiveUp    = 10 * time.Minute // down this long: stop holding articles for it
 )
 
 // health tracks, per server entry, consecutive connection-level failures
@@ -28,19 +32,21 @@ const (
 // is nothing to fail over to, so the server is not gated at all and the
 // ordinary per-article retry policy applies.
 type health struct {
-	mu    sync.Mutex
-	now   func() time.Time
-	log   *slog.Logger
-	after int
-	base  time.Duration
-	max   time.Duration
-	m     map[string]*srvHealth
+	mu     sync.Mutex
+	now    func() time.Time
+	log    *slog.Logger
+	after  int
+	base   time.Duration
+	max    time.Duration
+	giveUp time.Duration
+	m      map[string]*srvHealth
 
 	bad atomic.Int64  // entries in m: zero is the healthy fast path
 	gen atomic.Uint64 // bumped on every down/up transition
 }
 
 type srvHealth struct {
+	name     string
 	fails    int
 	down     bool
 	level    int
@@ -50,7 +56,10 @@ type srvHealth struct {
 	probeSeg *segState
 }
 
-func newHealth(log *slog.Logger, after int, base, maxCool time.Duration) *health {
+func newHealth(log *slog.Logger, after int, base, maxCool, giveUp time.Duration) *health {
+	if giveUp <= 0 {
+		giveUp = defaultGiveUp
+	}
 	if after <= 0 {
 		after = defaultDownAfter
 	}
@@ -60,7 +69,7 @@ func newHealth(log *slog.Logger, after int, base, maxCool time.Duration) *health
 	if maxCool <= 0 {
 		maxCool = defaultDownMax
 	}
-	return &health{now: time.Now, log: log, after: after, base: base, max: max(maxCool, base), m: map[string]*srvHealth{}}
+	return &health{now: time.Now, log: log, after: after, base: base, max: max(maxCool, base), giveUp: giveUp, m: map[string]*srvHealth{}}
 }
 
 func (h *health) cool(level int) time.Duration {
@@ -78,6 +87,7 @@ func (h *health) failed(id, name string) {
 		h.bad.Add(1)
 	}
 	e.fails++
+	e.name = name
 	e.probing, e.probeSeg = false, nil
 	if e.fails < h.after {
 		return
@@ -134,7 +144,14 @@ func (h *health) gated(id string, snap []dl.Server) bool {
 	}
 	h.mu.Lock()
 	defer h.mu.Unlock()
-	if e := h.m[id]; e == nil || !e.down {
+	e := h.m[id]
+	if e == nil || !e.down {
+		return false
+	}
+	if h.now().Sub(e.since) > h.giveUp {
+		// Down for too long to keep articles waiting for it: its workers
+		// run again under the ordinary retry policy, which fails the
+		// articles no other server has.
 		return false
 	}
 	for _, s := range snap {
@@ -194,6 +211,29 @@ func (h *health) release(s *segState) {
 		}
 	}
 	h.mu.Unlock()
+}
+
+// outage describes the servers that have been down for a long time, for the
+// explanation of a failed job; empty when there are none.
+func (h *health) outage() string {
+	if h.bad.Load() == 0 {
+		return ""
+	}
+	h.mu.Lock()
+	defer h.mu.Unlock()
+	var parts []string
+	for id, e := range h.m {
+		if !e.down {
+			continue
+		}
+		n := e.name
+		if n == "" {
+			n = id
+		}
+		parts = append(parts, fmt.Sprintf("server %s unreachable for %s", n, h.now().Sub(e.since).Round(time.Second)))
+	}
+	slices.Sort(parts)
+	return strings.Join(parts, "; ")
 }
 
 // ServerHealth is the engine's view of one server entry that has recently
