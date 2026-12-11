@@ -1,0 +1,61 @@
+name: uiscale
+
+# GONZBD-96: the web UI stays live and responsive at scale (TestUILiveAndScale,
+# a Playwright suite against a real gonzbd with a 5,000-job queue) and the API
+# stays responsive while repair and extraction run
+# (TestResponsiveUnderPostProcessing).
+
+on:
+  pull_request:
+    paths:
+      - "web/**"
+      - "internal/api/**"
+      - "internal/events/**"
+      - "test/uiscale/**"
+      - ".github/workflows/uiscale.yml"
+
+permissions:
+  contents: read
+
+concurrency:
+  group: uiscale-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  uiscale:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    env:
+      CGO_ENABLED: "1"
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: actions/setup-go@d8cbb8045d7f43706b9177cceb36c1f91a6644d5 # v7.1.0
+        with:
+          go-version-file: go.mod
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: 26
+          cache: npm
+          cache-dependency-path: web/package-lock.json
+      - name: Toolchain
+        run: sudo apt-get update && sudo apt-get install -y build-essential
+      # The binary embeds the built frontend, so build it first.
+      - name: Build the frontend
+        run: make web
+      - name: Install Playwright chromium
+        working-directory: web
+        run: npx playwright install --with-deps chromium
+      - name: TestUILiveAndScale
+        working-directory: web
+        run: npm run test:scale
+      - name: TestResponsiveUnderPostProcessing
+        env:
+          GONZBD_UISCALE: "1"
+        run: go test ./test/uiscale/ -run TestResponsiveUnderPostProcessing -count=1 -v -timeout 20m
+      - name: Playwright report
+        if: failure()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: playwright-scale
+          path: web/test-results
+          if-no-files-found: ignore

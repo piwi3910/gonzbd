@@ -1,5 +1,6 @@
 import { useEffect, useState, type SyntheticEvent } from "react";
 import { api, ApiError } from "../api/client.ts";
+import { useLive } from "../events/useEventStream.ts";
 import type { Retention, Status } from "../api/types.ts";
 import { errorField, errorText, type Outcome } from "./helpers.ts";
 import { Field, OutcomeLine, Section } from "./shared.tsx";
@@ -21,6 +22,20 @@ function BandwidthForm() {
   const [unit, setUnit] = useState<SpeedUnit>("MiB/s");
   const [error, setError] = useState("");
   const [outcome, setOutcome] = useState<Outcome>(null);
+  const [edited, setEdited] = useState(false);
+
+  // Another client (or a schedule) changing the limit arrives on the "status"
+  // topic; it must not overwrite what the user is typing.
+  const pushed = useLive().stream.status;
+  const [seen, setSeen] = useState(pushed);
+  if (pushed !== seen) {
+    setSeen(pushed);
+    if (pushed && !edited) {
+      const p = splitSpeed(pushed.bandwidth_limit);
+      setAmount(p.amount);
+      setUnit(p.unit);
+    }
+  }
 
   useEffect(() => {
     api<Status>("/api/v1/status").then(
@@ -47,6 +62,7 @@ function BandwidthForm() {
         method: "PUT",
         body: { bandwidth_limit: bytes },
       });
+      setEdited(false);
       setOutcome({
         kind: "ok",
         text:
@@ -80,7 +96,10 @@ function BandwidthForm() {
               inputMode="decimal"
               value={amount ?? ""}
               disabled={amount === null}
-              onChange={(e) => setAmount(e.target.value)}
+              onChange={(e) => {
+                setEdited(true);
+                setAmount(e.target.value);
+              }}
             />
           )}
         </Field>
@@ -89,7 +108,10 @@ function BandwidthForm() {
             <select
               {...p}
               value={unit}
-              onChange={(e) => setUnit(e.target.value as SpeedUnit)}
+              onChange={(e) => {
+                setEdited(true);
+                setUnit(e.target.value as SpeedUnit);
+              }}
             >
               {SPEED_UNITS.map((u) => (
                 <option key={u.label}>{u.label}</option>

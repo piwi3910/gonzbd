@@ -7,6 +7,8 @@ const port = 4173;
 export default defineConfig({
   testDir: "e2e",
   testMatch: "*.e2e.ts",
+  // scale.e2e.ts needs a real backend: see playwright.scale.config.ts.
+  testIgnore: "scale.e2e.ts",
   timeout: 30_000,
   fullyParallel: true,
   forbidOnly: !!process.env.CI,
