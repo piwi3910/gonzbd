@@ -1,4 +1,10 @@
-import { useCallback, useEffect, useRef, useState, type ChangeEvent } from "react";
+import {
+  useCallback,
+  useEffect,
+  useRef,
+  useState,
+  type ChangeEvent,
+} from "react";
 import { ApiError } from "../api/client.ts";
 import type { Job, JobDetail } from "../api/types.ts";
 import { useLive } from "../events/useEventStream.ts";
@@ -24,7 +30,8 @@ const PAGE = 50;
 /** Safety net: the engine does not publish state changes (finished jobs) on the stream. */
 const POLL_MS = 10000;
 
-const message = (e: unknown) => (e instanceof Error ? e.message : "Something went wrong");
+const message = (e: unknown) =>
+  e instanceof Error ? e.message : "Something went wrong";
 
 export function Queue() {
   const live = useLive();
@@ -46,7 +53,10 @@ export function Queue() {
 
   const load = useCallback(async () => {
     try {
-      const [q, f] = await Promise.all([fetchQueue(PAGE, offset), fetchFailed(10)]);
+      const [q, f] = await Promise.all([
+        fetchQueue(PAGE, offset),
+        fetchFailed(10),
+      ]);
       setRows(q.jobs ?? []);
       setTotal(q.total);
       setFailed(f.jobs ?? []);
@@ -107,7 +117,9 @@ export function Queue() {
     setError("");
     try {
       const res = await uploadNzbs(files);
-      setNotice(`Added ${res.ids?.length ?? files.length} NZB${files.length === 1 ? "" : "s"} to the queue.`);
+      setNotice(
+        `Added ${res.ids?.length ?? files.length} NZB${files.length === 1 ? "" : "s"} to the queue.`,
+      );
       await load();
     } catch (err) {
       setError(`Upload failed: ${message(err)}`);
@@ -115,6 +127,27 @@ export function Queue() {
   }
 
   const last = offset + rows.length;
+  const pager = (label: string) => (
+    <nav className="pager" aria-label={label}>
+      <button
+        type="button"
+        disabled={offset === 0}
+        onClick={() => setOffset(Math.max(0, offset - PAGE))}
+      >
+        Previous
+      </button>
+      <span>
+        {offset + 1}&ndash;{last} of {total}
+      </span>
+      <button
+        type="button"
+        disabled={last >= total}
+        onClick={() => setOffset(offset + PAGE)}
+      >
+        Next
+      </button>
+    </nav>
+  );
 
   return (
     <>
@@ -130,7 +163,11 @@ export function Queue() {
             onChange={(e) => void onFiles(e)}
             aria-label="NZB files"
           />
-          <button type="button" className="primary" onClick={() => fileInput.current?.click()}>
+          <button
+            type="button"
+            className="primary"
+            onClick={() => fileInput.current?.click()}
+          >
             Upload NZB
           </button>
         </div>
@@ -150,10 +187,15 @@ export function Queue() {
         <h2 id="downloads-h">
           Downloads <span className="muted count">{total}</span>
         </h2>
+        {/* Also above the list: a keyboard user would otherwise Tab through
+            every action of 50 rows to reach it. */}
+        {total > PAGE && pager("Queue pages")}
         {!loaded ? (
           <p role="status">Loading queue...</p>
         ) : rows.length === 0 ? (
-          <p className="empty">The queue is empty. Upload an NZB or let Sonarr and Radarr add one.</p>
+          <p className="empty">
+            The queue is empty. Upload an NZB or let Sonarr and Radarr add one.
+          </p>
         ) : (
           <ul className="rows">
             {rows.map((j, i) => (
@@ -164,30 +206,26 @@ export function Queue() {
                 busy={busyIds.has(j.id)}
                 isFirst={offset + i === 0}
                 isLast={offset + i === total - 1}
-                onPause={() => void act(j, () => (j.state === "paused" ? resumeJob(j.id) : pauseJob(j.id)))}
+                onPause={() =>
+                  void act(j, () =>
+                    j.state === "paused" ? resumeJob(j.id) : pauseJob(j.id),
+                  )
+                }
                 onCancel={() => {
                   setDeleteData(false);
                   setCancelling(j);
                 }}
-                onMove={(where) => void act(j, () => moveJob(j.id, moveTarget(where, offset + i, total)))}
+                onMove={(where) =>
+                  void act(j, () =>
+                    moveJob(j.id, moveTarget(where, offset + i, total)),
+                  )
+                }
                 onPriority={(p) => void act(j, () => setPriority(j.id, p))}
               />
             ))}
           </ul>
         )}
-        {total > PAGE && (
-          <nav className="pager" aria-label="Queue pages">
-            <button type="button" disabled={offset === 0} onClick={() => setOffset(Math.max(0, offset - PAGE))}>
-              Previous
-            </button>
-            <span>
-              {offset + 1}&ndash;{last} of {total}
-            </span>
-            <button type="button" disabled={last >= total} onClick={() => setOffset(offset + PAGE)}>
-              Next
-            </button>
-          </nav>
-        )}
+        {total > PAGE && pager("Queue pages (end of list)")}
       </section>
 
       {failed.length > 0 && (
@@ -219,7 +257,11 @@ export function Queue() {
             <strong>{cancelling.name}</strong> will be removed from the queue.
           </p>
           <label className="check">
-            <input type="checkbox" checked={deleteData} onChange={(e) => setDeleteData(e.target.checked)} />
+            <input
+              type="checkbox"
+              checked={deleteData}
+              onChange={(e) => setDeleteData(e.target.checked)}
+            />
             Also delete the data downloaded so far
           </label>
         </ConfirmDialog>
@@ -240,19 +282,37 @@ interface RowProps {
   onPriority: (p: number) => void;
 }
 
-function JobRow({ job, progress, busy, isFirst, isLast, onPause, onCancel, onMove, onPriority }: RowProps) {
+function JobRow({
+  job,
+  progress,
+  busy,
+  isFirst,
+  isLast,
+  onPause,
+  onCancel,
+  onMove,
+  onPriority,
+}: RowProps) {
   const p = job.state === "downloading" ? progress : undefined;
-  const pct = p && p.bytesTotal > 0 ? Math.min(100, Math.round((p.bytesDone / p.bytesTotal) * 100)) : 0;
+  const pct =
+    p && p.bytesTotal > 0
+      ? Math.min(100, Math.round((p.bytesDone / p.bytesTotal) * 100))
+      : 0;
   const priorities = PRIORITIES.some((x) => x.value === job.priority)
     ? PRIORITIES
     : [...PRIORITIES, { value: job.priority, label: String(job.priority) }];
   const paused = job.state === "paused";
 
   return (
-    <li className={`job${hasProblem(job.state) ? " problem" : ""}`} aria-busy={busy}>
+    <li
+      className={`job${hasProblem(job.state) ? " problem" : ""}`}
+      aria-busy={busy}
+    >
       <div className="job-main">
         <h3 className="job-name">{job.name}</h3>
-        <span className={`badge${hasProblem(job.state) ? " bad" : ""}`}>{STATE_LABEL[job.state] ?? job.state}</span>
+        <span className={`badge${hasProblem(job.state) ? " bad" : ""}`}>
+          {STATE_LABEL[job.state] ?? job.state}
+        </span>
         {job.category && <span className="muted">{job.category}</span>}
       </div>
       <div className="job-progress">
@@ -270,7 +330,9 @@ function JobRow({ job, progress, busy, isFirst, isLast, onPause, onCancel, onMov
             </div>
             <p className="stats">
               {formatBytes(p.bytesDone)} of {formatBytes(p.bytesTotal)} ({pct}%)
-              {p.paused ? " · paused" : ` · ${formatSpeed(p.speed)} · ETA ${formatEta(p.etaSeconds)}`}
+              {p.paused
+                ? " · paused"
+                : ` · ${formatSpeed(p.speed)} · ETA ${formatEta(p.etaSeconds)}`}
               <br />
               {p.articlesOk} articles ok
               {p.articlesMissing > 0 && `, ${p.articlesMissing} missing`}
@@ -279,30 +341,62 @@ function JobRow({ job, progress, busy, isFirst, isLast, onPause, onCancel, onMov
             </p>
           </>
         ) : (
-          <p className="stats">{job.bytes > 0 ? formatBytes(job.bytes) : "Size unknown"}</p>
+          <p className="stats">
+            {job.bytes > 0 ? formatBytes(job.bytes) : "Size unknown"}
+          </p>
         )}
       </div>
       <Explanation job={job} />
       <div className="job-actions">
         {(canPause(job.state) || paused) && (
-          <button type="button" onClick={onPause} disabled={busy} aria-label={`${paused ? "Resume" : "Pause"} ${job.name}`}>
+          <button
+            type="button"
+            onClick={onPause}
+            disabled={busy}
+            aria-label={`${paused ? "Resume" : "Pause"} ${job.name}`}
+          >
             {paused ? "Resume" : "Pause"}
           </button>
         )}
-        <button type="button" onClick={onCancel} disabled={busy} aria-label={`Cancel ${job.name}`}>
+        <button
+          type="button"
+          onClick={onCancel}
+          disabled={busy}
+          aria-label={`Cancel ${job.name}`}
+        >
           Cancel
         </button>
         <span className="group" role="group" aria-label={`Move ${job.name}`}>
-          <button type="button" onClick={() => onMove("top")} disabled={busy || isFirst} aria-label={`Move ${job.name} to top`}>
+          <button
+            type="button"
+            onClick={() => onMove("top")}
+            disabled={busy || isFirst}
+            aria-label={`Move ${job.name} to top`}
+          >
             Top
           </button>
-          <button type="button" onClick={() => onMove("up")} disabled={busy || isFirst} aria-label={`Move ${job.name} up`}>
+          <button
+            type="button"
+            onClick={() => onMove("up")}
+            disabled={busy || isFirst}
+            aria-label={`Move ${job.name} up`}
+          >
             Up
           </button>
-          <button type="button" onClick={() => onMove("down")} disabled={busy || isLast} aria-label={`Move ${job.name} down`}>
+          <button
+            type="button"
+            onClick={() => onMove("down")}
+            disabled={busy || isLast}
+            aria-label={`Move ${job.name} down`}
+          >
             Down
           </button>
-          <button type="button" onClick={() => onMove("bottom")} disabled={busy || isLast} aria-label={`Move ${job.name} to bottom`}>
+          <button
+            type="button"
+            onClick={() => onMove("bottom")}
+            disabled={busy || isLast}
+            aria-label={`Move ${job.name} to bottom`}
+          >
             Bottom
           </button>
         </span>
@@ -310,7 +404,11 @@ function JobRow({ job, progress, busy, isFirst, isLast, onPause, onCancel, onMov
           <span>
             Priority<span className="sr-only"> for {job.name}</span>
           </span>
-          <select value={job.priority} disabled={busy} onChange={(e) => onPriority(Number(e.target.value))}>
+          <select
+            value={job.priority}
+            disabled={busy}
+            onChange={(e) => onPriority(Number(e.target.value))}
+          >
             {priorities.map((x) => (
               <option key={x.value} value={x.value}>
                 {x.label}
@@ -345,8 +443,11 @@ function Explanation({ job }: { job: Job }) {
           <ol className="transitions">
             {detail.transitions.map((t, i) => (
               <li key={i}>
-                <time dateTime={t.at}>{formatDate(t.at)}</time> {t.from || "start"} &rarr; {t.to}
-                {t.explanation && <span className="muted"> &mdash; {t.explanation}</span>}
+                <time dateTime={t.at}>{formatDate(t.at)}</time>{" "}
+                {t.from || "start"} &rarr; {t.to}
+                {t.explanation && (
+                  <span className="muted"> &mdash; {t.explanation}</span>
+                )}
               </li>
             ))}
           </ol>

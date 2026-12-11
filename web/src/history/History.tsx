@@ -14,6 +14,7 @@ import type {
   JobLogs,
   Retention,
 } from "../api/types.ts";
+import { useLive } from "../events/useEventStream.ts";
 import { formatBytes, formatDate, formatDuration } from "../format.ts";
 import { STATE_LABEL } from "../queue/model.ts";
 import { Drawer } from "../ui/Drawer.tsx";
@@ -30,6 +31,9 @@ import {
 
 const PAGE = 50;
 const SEARCH_DEBOUNCE_MS = 250;
+/** Finished jobs arrive in bursts; one reload covers a burst. */
+const LIVE_RELOAD_MS = 500;
+const FINISHED = new Set(["completed", "failed", "cancelled"]);
 
 const message = (e: unknown) =>
   e instanceof Error ? e.message : "Something went wrong";
@@ -84,6 +88,32 @@ export function History() {
   useEffect(() => {
     void load(filters);
   }, [load, filters]);
+
+  // Live: a job that finishes while the page is open appears without a reload,
+  // and everything missed during a stream interruption is fetched again.
+  const live = useLive();
+  const filtersRef = useRef(filters);
+  useEffect(() => {
+    filtersRef.current = filters;
+  }, [filters]);
+  const seenTick = useRef(live.refetchTick);
+  const finishedKey = live.stream.jobUpdates.some((j) => FINISHED.has(j.state))
+    ? live.batchTick
+    : -1;
+  const reload = useRef<ReturnType<typeof setTimeout> | undefined>(undefined);
+  useEffect(() => {
+    const resumed = seenTick.current !== live.refetchTick;
+    seenTick.current = live.refetchTick;
+    if ((!resumed && finishedKey < 0) || reload.current) return;
+    // A burst of finished jobs is one reload. The timer must outlive the next
+    // batch (which no longer carries the finished job), so it is not cleared
+    // when this effect re-runs.
+    reload.current = setTimeout(() => {
+      reload.current = undefined;
+      void load(filtersRef.current);
+    }, LIVE_RELOAD_MS);
+  }, [live.refetchTick, finishedKey, load]);
+  useEffect(() => () => clearTimeout(reload.current), []);
 
   useEffect(() => {
     fetchCategories().then(

@@ -9,6 +9,8 @@ import {
 import userEvent from "@testing-library/user-event";
 import { setCsrfToken } from "../api/client.ts";
 import type { Job } from "../api/types.ts";
+import { LiveContext, type LiveView } from "../events/useEventStream.ts";
+import { initialStream } from "../events/stream.ts";
 import { mockApi } from "../test/helpers.ts";
 import { History } from "./History.tsx";
 
@@ -336,5 +338,67 @@ describe("History retention", () => {
       history_retention_days: 30,
       history_retention_count: 0,
     });
+  });
+});
+
+describe("History live updates", () => {
+  const view = (over: Partial<LiveView>, jobUpdates: Job[] = []): LiveView => ({
+    stream: { ...initialStream, jobUpdates },
+    connection: "open",
+    refetchTick: 0,
+    batchTick: 0,
+    ...over,
+  });
+
+  function liveApi() {
+    const api = mockApi({
+      "GET /api/v1/history": page,
+      "GET /api/v1/categories": { categories },
+      "GET /api/v1/history/retention": {
+        history_retention_days: 0,
+        history_retention_count: 0,
+      },
+    });
+    vi.stubGlobal("fetch", api.fetch);
+    return api;
+  }
+
+  // The event stream replaces jobUpdates on every batch, so a finished job is
+  // only visible for one batch. Dropping the reload when the next batch
+  // arrives (a 250 ms progress event) would leave History stale.
+  it("reloads after a job finished on the stream even when the next batch no longer carries it", async () => {
+    const { calls } = liveApi();
+    const ui = (v: LiveView) => (
+      <LiveContext.Provider value={v}>
+        <History />
+      </LiveContext.Provider>
+    );
+    const { rerender } = render(ui(view({})));
+    await screen.findByText("Release 1");
+    const before = historyCalls(calls).length;
+
+    rerender(ui(view({ batchTick: 1 }, [job("9", { state: "cancelled" })])));
+    rerender(ui(view({ batchTick: 2 })));
+    await waitFor(() => expect(historyCalls(calls).length).toBe(before + 1), {
+      timeout: 2000,
+    });
+  });
+
+  // After a stream interruption the client cannot know what finished.
+  it("reloads when the stream reconnects", async () => {
+    const api = liveApi();
+    const ui = (v: LiveView) => (
+      <LiveContext.Provider value={v}>
+        <History />
+      </LiveContext.Provider>
+    );
+    const { rerender } = render(ui(view({})));
+    await screen.findByText("Release 1");
+    const before = historyCalls(api.calls).length;
+    rerender(ui(view({ refetchTick: 1, batchTick: 1 })));
+    await waitFor(
+      () => expect(historyCalls(api.calls).length).toBe(before + 1),
+      { timeout: 2000 },
+    );
   });
 });

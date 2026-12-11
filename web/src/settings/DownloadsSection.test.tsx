@@ -2,6 +2,8 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { cleanup, render, screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { setCsrfToken } from "../api/client.ts";
+import { initialStream } from "../events/stream.ts";
+import { LiveContext, type LiveView } from "../events/useEventStream.ts";
 import { mockApi } from "../test/helpers.ts";
 import { DownloadsSection } from "./DownloadsSection.tsx";
 
@@ -130,5 +132,44 @@ describe("Downloads section", () => {
       history_retention_days: 90,
       history_retention_count: 5,
     });
+  });
+});
+
+describe("Downloads section live updates", () => {
+  const live = (bandwidth_limit: number): LiveView => ({
+    stream: { ...initialStream, status: { ...status, bandwidth_limit } },
+    connection: "open",
+    refetchTick: 0,
+    batchTick: 1,
+  });
+  const ui = (v: LiveView) => (
+    <LiveContext.Provider value={v}>
+      <DownloadsSection />
+    </LiveContext.Provider>
+  );
+
+  // A limit changed by a schedule or another client must show without a reload, but never
+  // replace a value the user is typing.
+  it("follows the status topic until the user edits the limit", async () => {
+    const api = mockApi({
+      "GET /api/v1/status": status,
+      "GET /api/v1/settings/downloads": { cancel_policy: "retain" },
+      "GET /api/v1/history/retention": {
+        history_retention_days: 30,
+        history_retention_count: 0,
+      },
+    });
+    vi.stubGlobal("fetch", api.fetch);
+    const { rerender } = render(ui({ ...live(0), stream: initialStream }));
+    const limit = (await screen.findByLabelText("Limit")) as HTMLInputElement;
+    await waitFor(() => expect(limit.value).toBe("50"));
+
+    rerender(ui(live(25 * 1024 * 1024)));
+    await waitFor(() => expect(limit.value).toBe("25"));
+
+    await userEvent.clear(limit);
+    await userEvent.type(limit, "7");
+    rerender(ui(live(10 * 1024 * 1024)));
+    expect(limit.value).toBe("7");
   });
 });
