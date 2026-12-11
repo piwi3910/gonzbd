@@ -11,7 +11,9 @@ import (
 	"time"
 
 	"github.com/piwi3910/gonzbd/internal/api"
+	"github.com/piwi3910/gonzbd/internal/apikeys"
 	"github.com/piwi3910/gonzbd/internal/auth"
+	"github.com/piwi3910/gonzbd/internal/categories"
 	"github.com/piwi3910/gonzbd/internal/config"
 	"github.com/piwi3910/gonzbd/internal/directunpack"
 	"github.com/piwi3910/gonzbd/internal/dl"
@@ -23,6 +25,7 @@ import (
 	"github.com/piwi3910/gonzbd/internal/par2state"
 	"github.com/piwi3910/gonzbd/internal/postproc"
 	"github.com/piwi3910/gonzbd/internal/retention"
+	"github.com/piwi3910/gonzbd/internal/sabapi"
 	"github.com/piwi3910/gonzbd/internal/servers"
 	"github.com/piwi3910/gonzbd/internal/settings"
 	"github.com/piwi3910/gonzbd/internal/stages"
@@ -170,6 +173,7 @@ func start(ctx context.Context, cfg config.Config, st *store.Store, srv *httpser
 		NewFetcher: newFetcher(&accountLimiters{m: map[string]*nntp.AccountLimiter{}}, logger),
 		Logger:     logger,
 	})
+	sabProgress := sabapi.NewProgressTracker() // SABnzbd queue speed/ETA (GONZBD-62)
 	a := &app{bus: bus, servers: mgr, ctx: ctx, logger: logger, jobs: jobs, inc: cfg.IncompleteDir}
 	wo := worker.Options{
 		Limits: map[string]int{"repair": cfg.RepairWorkers, "extract": cfg.ExtractWorkers},
@@ -202,7 +206,7 @@ func start(ctx context.Context, cfg config.Config, st *store.Store, srv *httpser
 	}
 	a.pipe = postproc.New(po)
 	eng := engine.New(engine.Options{
-		Jobs: jobs, Store: st, Servers: mgr, Usage: mgr, Events: bus, Logger: logger,
+		Jobs: jobs, Store: st, Servers: mgr, Usage: mgr, Events: sabProgress.Tee(bus), Logger: logger,
 		IncompleteDir: cfg.IncompleteDir, CompleteDir: cfg.CompleteDir,
 		MinFreeIncomplete: cfg.MinFreeIncomplete, MinFreeComplete: cfg.MinFreeComplete,
 		PostProcessReconciles: true,
@@ -231,6 +235,17 @@ func start(ctx context.Context, cfg config.Config, st *store.Store, srv *httpser
 	authSvc.Routes(srv)
 	mgr.Routes(srv)
 	api.New(api.Options{Jobs: jobs, Control: ctl, Bus: bus, Settings: sets, Logger: logger, Reprocess: a.reprocess, StageLogs: a.pipe.AttemptLogs}).Routes(srv)
+	// SABnzbd-compatible API (GONZBD-60..63). It authenticates by API key and
+	// is outside the session middleware. BasicSubmitter is the stand-in for
+	// the intake component, which replaces it.
+	catRepo := categories.NewRepo(st)
+	sabapi.New(sabapi.Options{
+		Keys: apikeys.NewRepo(st), Categories: catRepo, Jobs: jobs, Control: ctl, Settings: sets,
+		History:   sabapi.StoreHistory{St: st},
+		Submitter: &sabapi.BasicSubmitter{Jobs: jobs, Categories: catRepo},
+		Progress:  sabProgress, CompleteDir: cfg.CompleteDir, IncompleteDir: cfg.IncompleteDir,
+		Logger: logger,
+	}).Routes(srv)
 	srv.SetMiddleware(authSvc.Middleware)
 
 	rep, err := eng.Reconcile(ctx)
