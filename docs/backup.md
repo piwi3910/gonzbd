@@ -59,6 +59,13 @@ gonzbd backup -o gonzbd-backup.tar.gz          # uses the state dir from the con
 Offline mode takes the state directory lock; if an instance holds it, the
 command refuses and tells you to use `-url`.
 
+In a container, run these inside it (`docker compose exec`, and `docker compose
+run --rm --no-deps gonzbd restore ...` for the offline restore); the exact
+commands, tested against the image, are in
+[operations.md](operations.md#6-backup-and-restore). Upgrades and rollback
+limits, which depend on a backup, are in
+[operations.md](operations.md#9-upgrades).
+
 ## Restoring
 
 Restore is offline. Stop gonzbd, then:

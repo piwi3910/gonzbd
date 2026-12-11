@@ -1,0 +1,146 @@
+# Configuration reference
+
+gonzbd has two kinds of configuration:
+
+- **Startup configuration**: environment variables (`GONZBD_*`) and an
+  optional JSON file. Needs a restart to change. Listed below.
+- **Runtime settings**: stored in the database and changed in the web UI
+  (Settings view) or the native API: Usenet servers and their connection
+  limits, categories, API keys, the bandwidth limit and schedules, history
+  retention, what happens to files when a job is cancelled, and the admin
+  password. They are part of a backup ([backup.md](backup.md)).
+
+## Precedence
+
+Defaults, then the JSON file, then environment variables (later wins).
+`gonzbd serve` validates everything before it opens anything and exits with
+an error naming the key when a value is wrong. Unknown keys in the JSON file
+are rejected. A configured directory that does not exist is created; one
+that exists must be a writable directory.
+
+## The JSON config file
+
+Optional. Pass it with `gonzbd serve -config /path/config.json` or the
+`GONZBD_CONFIG` environment variable (it is also read by the offline
+`backup` and `restore` commands). In the container, mount it read-only and
+set the variable:
+
+```yaml
+environment:
+  GONZBD_CONFIG: /etc/gonzbd/config.json
+volumes:
+  - ./config.json:/etc/gonzbd/config.json:ro
+```
+
+```json
+{
+  "base_url": "/gonzbd",
+  "trusted_proxies": ["172.16.0.0/12"],
+  "shutdown_timeout": "45s",
+  "repair_workers": 1,
+  "extract_workers": 2
+}
+```
+
+Every key below has the JSON name in the first column. Environment
+variables exist for each key except where noted.
+
+## Startup settings
+
+Defaults are those of the container image, which sets the four directory
+variables. Where the bare binary differs it is stated.
+
+### Network and logging
+
+| Key (JSON)         | Environment variable      | Default | Meaning                                                                                                                                                            |
+| ------------------ | ------------------------- | ------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| `listen`           | `GONZBD_LISTEN`           | `:8080` | Address and port to serve on (`host:port`, port 1-65535).                                                                                                          |
+| `base_url`         | `GONZBD_BASE_URL`         | empty   | URL path prefix when served under a sub-path, for example `/gonzbd`. Must start with `/`, no trailing `/`. See [reverse-proxy.md](reverse-proxy.md).               |
+| `trusted_proxies`  | `GONZBD_TRUSTED_PROXIES`  | none    | CIDRs or bare IPs of reverse proxies whose `X-Forwarded-For` / `X-Forwarded-Proto` are believed. Env: comma-separated. For any other peer the headers are ignored. |
+| `log_level`        | `GONZBD_LOG_LEVEL`        | `info`  | `debug`, `info`, `warn` or `error`.                                                                                                                                |
+| `log_format`       | `GONZBD_LOG_FORMAT`       | `json`  | `json` (one object per line) or `text` (`key=value`, for a terminal). Both redact secrets.                                                                         |
+| `metrics_enabled`  | `GONZBD_METRICS`          | `false` | Serve Prometheus text at `/metrics` (main API key required). See [metrics.md](metrics.md).                                                                         |
+| `shutdown_timeout` | `GONZBD_SHUTDOWN_TIMEOUT` | `30s`   | Bound on a graceful shutdown (final checkpoints, stopping workers). `30s` style or seconds; 1s to 30m. Set the container stop grace period above it.               |
+
+### Directories
+
+| Key (JSON)       | Environment variable    | Default (image)         | Meaning                                                                                                           |
+| ---------------- | ----------------------- | ----------------------- | ----------------------------------------------------------------------------------------------------------------- |
+| `state_dir`      | `GONZBD_STATE_DIR`      | `/config`               | SQLite database (`gonzbd.db`) and lock file. The only place state is stored. Local disk.                          |
+| `incomplete_dir` | `GONZBD_INCOMPLETE_DIR` | `/downloads/incomplete` | Per-job working directories: partial downloads, PAR2 and extraction work.                                         |
+| `complete_dir`   | `GONZBD_COMPLETE_DIR`   | `/downloads/complete`   | Published output. Category folders live inside it. Keep on the same filesystem as `incomplete_dir`.               |
+| `temp_dir`       | `GONZBD_TEMP_DIR`       | `/downloads/tmp`        | Scratch space. The bare binary's default is `/tmp/gonzbd`.                                                        |
+| `watch_dir`      | `GONZBD_WATCH_DIR`      | empty (off)             | Folder polled for `.nzb` files; sub-folder name is the category. Handled files go to `.processed/` or `.failed/`. |
+
+The state directory also holds `gonzbd.lock`: one instance per state
+directory.
+
+### Storage safety
+
+| Key (JSON)            | Environment variable         | Default              | Meaning                                                                                                                |
+| --------------------- | ---------------------------- | -------------------- | ---------------------------------------------------------------------------------------------------------------------- |
+| `min_free_incomplete` | `GONZBD_MIN_FREE_INCOMPLETE` | `1073741824` (1 GiB) | Free-space floor in bytes on `incomplete_dir`. Below it, running jobs wait instead of failing. `0` disables the check. |
+| `min_free_complete`   | `GONZBD_MIN_FREE_COMPLETE`   | `1073741824` (1 GiB) | Free space kept on `complete_dir` when output must be copied there (across filesystems). `0` disables the check.       |
+
+### Post-processing
+
+| Key (JSON)          | Environment variable       | Default | Meaning                                                                                                                                             |
+| ------------------- | -------------------------- | ------- | --------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `cleanup_archives`  | `GONZBD_CLEANUP_ARCHIVES`  | `true`  | Remove archives and PAR2 files from a job's output after successful extraction and publication. `false` publishes them next to the extracted files. |
+| `direct_unpack`     | `GONZBD_DIRECT_UNPACK`     | `true`  | Extract multi-volume RAR sets while the download runs, starting when the first volume is complete.                                                  |
+| `max_extract_depth` | `GONZBD_MAX_EXTRACT_DEPTH` | `1`     | How many levels of archives inside an extracted archive are extracted as well, 0-5 (`1` is one nested level).                                       |
+| `repair_workers`    | `GONZBD_REPAIR_WORKERS`    | `1`     | Concurrent PAR2 repair worker processes (at least 1).                                                                                               |
+| `extract_workers`   | `GONZBD_EXTRACT_WORKERS`   | `2`     | Concurrent extraction worker processes (at least 1).                                                                                                |
+| `worker_nice`       | `GONZBD_WORKER_NICE`       | `10`    | Nice value (0-19) workers run at; higher yields CPU to downloading and the UI.                                                                      |
+
+Supported archive formats and what is refused are in
+[archive-formats.md](archive-formats.md).
+
+### Access and provisioning
+
+| Key (JSON)                | Environment variable             | Default | Meaning                                                                                                                                                                                                                |
+| ------------------------- | -------------------------------- | ------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `api_key`                 | `GONZBD_API_KEY`                 | empty   | When set, replaces the stored main API key (SABnzbd-compatible API, `/metrics`) at startup. Empty keeps the stored key, generated on first use. A secret: prefer Docker secrets or an env file with tight permissions. |
+| `nzb_key`                 | `GONZBD_NZB_KEY`                 | empty   | Same for the NZB-only key, which may only add jobs.                                                                                                                                                                    |
+| `url_fetch_allow_private` | `GONZBD_URL_FETCH_ALLOW_PRIVATE` | `false` | Let NZB URLs resolve to loopback, private and link-local addresses (an indexer on your LAN). The runtime setting of the same name, once set, takes precedence.                                                         |
+
+### Variables that are not config keys
+
+| Variable                 | Used by                      | Meaning                                                                                                 |
+| ------------------------ | ---------------------------- | ------------------------------------------------------------------------------------------------------- |
+| `GONZBD_CONFIG`          | `serve`, `backup`, `restore` | Path of the JSON config file (same as `-config`).                                                       |
+| `GONZBD_BACKUP_PASSWORD` | `backup -url ...`            | Admin password for an online backup. Environment only, never a flag.                                    |
+| `PUID`, `PGID`           | `serve`                      | Start as root and drop to these numeric, non-zero ids. Both required. See [container.md](container.md). |
+
+Environment variable values for booleans accept `true`/`false` (and the
+other forms Go's `strconv.ParseBool` reads, such as `1` and `0`).
+
+## Commands
+
+`gonzbd <command>`; the image's default is `serve`.
+
+| Command                              | Purpose                                                                                                                                                                |
+| ------------------------------------ | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `serve [-config file]`               | Run the downloader, web UI and APIs.                                                                                                                                   |
+| `backup -o file.tar.gz ...`          | Write a backup archive: online with `-url http://host:port -user admin` and `GONZBD_BACKUP_PASSWORD`, or offline with the state directory. See [backup.md](backup.md). |
+| `restore [-config file] file.tar.gz` | Restore an archive into the state directory (offline only).                                                                                                            |
+| `version`                            | Print the version.                                                                                                                                                     |
+| `bench`                              | Benchmark the download engine against synthetic servers (diagnostic; see [spikes/benchmarks.md](spikes/benchmarks.md)).                                                |
+| `repair`, `extract`                  | Worker modes that gonzbd starts itself. Not for manual use.                                                                                                            |
+
+## Runtime settings in the UI
+
+| Settings section        | What it controls                                                                                                                                              |
+| ----------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Servers and credentials | Usenet providers: host, port, TLS, credentials, role, priority, connection ceiling, pipeline depth, retention, shared account limits, quota, tuning overrides |
+| Storage                 | Read-only view of the directories above with free space and floors                                                                                            |
+| Categories              | Name, destination folder inside `complete_dir`, default priority, post-processing level                                                                       |
+| Scheduling              | Bandwidth limit and timed rules (day, time, action, speed limit)                                                                                              |
+| Downloads               | History retention and what happens to files when a job is cancelled                                                                                           |
+| API keys                | Main key and NZB-only key: reveal, regenerate                                                                                                                 |
+| Import                  | SABnzbd configuration import ([sabnzbd-migration.md](sabnzbd-migration.md))                                                                                   |
+| Backup                  | Download a backup archive                                                                                                                                     |
+
+Connection counts configured per server are ceilings, not targets: adaptive
+tuning decides the connections actually used and shows its decisions in the
+Servers view.
