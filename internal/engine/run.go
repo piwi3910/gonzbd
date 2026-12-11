@@ -854,6 +854,10 @@ func (e *Engine) runJob(ctx context.Context, j job.Job) {
 		}
 		res = r.run(ctx)
 	}
+	// Every article is fetched and written. The final checkpoint below fsyncs
+	// the files, which on a busy disk takes seconds; the next job must not
+	// wait for it (GONZBD-106).
+	e.releaseSlot(j.ID)
 	graceful := res != outInterrupted || !e.crash
 	if graceful && !errors.Is(context.Cause(ctx), errCancelled) {
 		if err := r.flush(bg); err != nil {

@@ -1,0 +1,213 @@
+package main
+
+import (
+	"fmt"
+	"math/rand/v2"
+	"net"
+	"net/http"
+	"net/http/cookiejar"
+	"os"
+	"path/filepath"
+	"strconv"
+	"strings"
+	"sync"
+	"testing"
+	"time"
+
+	"github.com/piwi3910/gonzbd/internal/engine"
+	"github.com/piwi3910/gonzbd/internal/nntptest"
+	"github.com/piwi3910/gonzbd/internal/worker"
+	"github.com/piwi3910/gonzbd/test/compare/corpus"
+)
+
+// concRelease builds the two jobs of the benchmark's concurrent scenario at
+// a small scale: A is a RAR5 set with PAR2 (needs verify and extract), B is
+// plain files.
+func concRelease(t *testing.T, aBytes, bBytes int) (a, b nntptest.Release) {
+	t.Helper()
+	rnd := func(seed byte, n int) []byte {
+		buf := make([]byte, n)
+		var s [32]byte
+		s[0] = seed
+		_, _ = rand.NewChaCha8(s).Read(buf)
+		return buf
+	}
+	files := []corpus.RARFile{
+		{Name: "Show.S01E01.mkv", Data: rnd(1, aBytes/2)},
+		{Name: "Show.S01E02.mkv", Data: rnd(2, aBytes-aBytes/2)},
+	}
+	vol := aBytes/6 + aBytes/300
+	set := corpus.BuildRAR5("conc.a", files, vol)
+	spec := nntptest.ReleaseSpec{Name: "conc.a", ArticleSize: 384000}
+	for n, d := range set {
+		spec.Files = append(spec.Files, nntptest.FileSpec{Name: n, Data: d})
+	}
+	a, err := nntptest.ReleaseWithPar2(11, spec, nntptest.Par2Options{RecoveryPercent: 5, SliceSize: 384000, Volumes: 2})
+	if err != nil {
+		t.Fatal(err)
+	}
+	bs := nntptest.ReleaseSpec{Name: "conc.b", ArticleSize: 384000}
+	for i := range 6 {
+		bs.Files = append(bs.Files, nntptest.FileSpec{Name: fmt.Sprintf("b%d.bin", i), Data: rnd(byte(10+i), bBytes/6)})
+	}
+	return a, nntptest.GenerateRelease(12, bs)
+}
+
+type concRun struct {
+	bStart, bDownload, aSyncEnd, wall time.Duration
+}
+
+// slowSync models a busy disk: the first fsync of job A's files takes delay.
+type slowSync struct {
+	delay time.Duration
+	t0    time.Time
+	mu    sync.Mutex
+	done  bool
+	end   time.Duration
+}
+
+func (s *slowSync) sync(f *os.File) error {
+	if strings.HasPrefix(filepath.Base(f.Name()), "conc.a") {
+		s.mu.Lock()
+		first := !s.done
+		s.done = true
+		s.mu.Unlock()
+		if first {
+			time.Sleep(s.delay)
+			s.mu.Lock()
+			s.end = time.Since(s.t0)
+			s.mu.Unlock()
+		}
+	}
+	return f.Sync()
+}
+
+// runConcurrent starts a fresh instance, submits the jobs (A first when
+// withA) and reports when B's download started and how long it took.
+func runConcurrent(t *testing.T, a, b nntptest.Release, withA bool) concRun {
+	t.Helper()
+	workerOptionsHook = func(o *worker.Options) {
+		o.Exe, o.Env = os.Args[0], []string{"GONZBD_TEST_AS_GONZBD=1"}
+	}
+	ss := &slowSync{delay: 1500 * time.Millisecond}
+	engineOptionsHook = func(o *engine.Options) { o.SyncFile = ss.sync }
+	defer func() { workerOptionsHook, engineOptionsHook = nil, nil }()
+	arts := map[string][]byte{}
+	for k, v := range b.Articles {
+		arts[k] = v
+	}
+	if withA {
+		for k, v := range a.Articles {
+			arts[k] = v
+		}
+	}
+	// 6 MB/s per connection, 4 connections at the start: B takes about 2 s.
+	news := nntptest.NewServer(t, nntptest.Options{Articles: arts, Username: "u", Password: "p", BytesPerSec: 6 << 20})
+	host, portStr, _ := net.SplitHostPort(news.Addr())
+	port, _ := strconv.Atoi(portStr)
+	r := startServe(t)
+	waitFor(t, "ready", 10*time.Second, func() bool { return probe(r.addr, "ready") == http.StatusOK })
+	jar, _ := cookiejar.New(nil)
+	c := &client{t: t, base: "http://" + r.addr, hc: &http.Client{Jar: jar, Timeout: 10 * time.Second}}
+	if code := c.json("POST", "/api/v1/auth/setup", map[string]string{"username": "admin", "password": "correct horse"}, nil); code >= 300 {
+		t.Fatalf("setup = %d", code)
+	}
+	var sess struct {
+		CSRFToken string `json:"csrfToken"`
+	}
+	c.do("GET", "/api/v1/auth/session", "", nil, &sess)
+	c.csrf = sess.CSRFToken
+	body := map[string]any{"name": "test", "host": host, "port": port, "username": "u", "password": "p",
+		"max_conns": 20, "pipeline_depth": 2, "enabled": true, "role": "primary"}
+	if code := c.json("POST", "/api/v1/servers", body, nil); code != http.StatusCreated && code != http.StatusOK {
+		t.Fatalf("create server = %d", code)
+	}
+
+	start := time.Now()
+	ss.t0 = start
+	var aID string
+	if withA {
+		aID = submitNZB(c, "conc.a", a.NZB)
+	}
+	bID := submitNZB(c, "conc.b", b.NZB)
+
+	state := func(id string) string {
+		var d struct {
+			Job struct {
+				State string `json:"state"`
+			} `json:"job"`
+		}
+		c.do("GET", "/api/v1/jobs/"+id, "", nil, &d)
+		return d.Job.State
+	}
+	var out concRun
+	bSeen, bLeft, aDone, bDone := false, false, !withA, false
+	for deadline := time.Now().Add(120 * time.Second); time.Now().Before(deadline) && (!aDone || !bDone); time.Sleep(25 * time.Millisecond) {
+		el := time.Since(start)
+		bs := state(bID)
+		if bs == "downloading" && !bSeen {
+			bSeen, out.bStart = true, el
+		}
+		if bSeen && !bLeft && bs != "downloading" {
+			bLeft, out.bDownload = true, el-out.bStart
+		}
+		if bs == "failed" {
+			t.Fatalf("job B failed\n%s", r.logs)
+		}
+		bDone = bs == "completed"
+		if !aDone {
+			s := state(aID)
+			if s == "failed" {
+				t.Fatalf("job A failed\n%s", r.logs)
+			}
+			aDone = s == "completed"
+		}
+	}
+	if !aDone || !bDone {
+		t.Fatalf("jobs did not finish\n%s", r.logs)
+	}
+	out.wall = time.Since(start)
+	ss.mu.Lock()
+	out.aSyncEnd = ss.end
+	ss.mu.Unlock()
+	return out
+}
+
+// TestDownloadDuringPostProcessing (GONZBD-106): job A (RAR with PAR2) is
+// submitted before the plain job B. B's download must not wait for what A
+// does after its last article: the final checkpoint fsync (slow here, as on
+// a busy eMMC), verify and extraction. B's download must run at the speed it
+// has alone, and the total time must be stable.
+// Fails if: the download slot is held through A's final fsync (B then starts
+// only after it), or post-processing slows B's fetching.
+func TestDownloadDuringPostProcessing(t *testing.T) {
+	if testing.Short() {
+		t.Skip("takes about 40 s")
+	}
+	a, b := concRelease(t, 24<<20, 48<<20)
+	alone := runConcurrent(t, a, b, false)
+	t.Logf("B alone: download %v", alone.bDownload)
+	var walls []time.Duration
+	for i := range 5 {
+		got := runConcurrent(t, a, b, true)
+		t.Logf("A+B #%d: B starts %v, B download %v, A's fsync ends %v, wall %v", i, got.bStart, got.bDownload, got.aSyncEnd, got.wall)
+		if got.aSyncEnd == 0 {
+			t.Fatal("job A's checkpoint fsync was never observed")
+		}
+		if got.bStart > got.aSyncEnd-500*time.Millisecond {
+			t.Errorf("run %d: B started at %v, when A's fsync was nearly done (%v): B waited for A", i, got.bStart, got.aSyncEnd)
+		}
+		// 20% plus the 25 ms poll and one 250 ms engine tick of slack.
+		if limit := alone.bDownload*12/10 + 300*time.Millisecond; got.bDownload > limit {
+			t.Errorf("run %d: B downloaded in %v while A post-processed, alone %v (limit %v)", i, got.bDownload, alone.bDownload, limit)
+		}
+		walls = append(walls, got.wall)
+	}
+	lo, hi := walls[0], walls[0]
+	for _, w := range walls {
+		lo, hi = min(lo, w), max(hi, w)
+	}
+	if hi > lo*3/2 {
+		t.Errorf("total time is not stable: %v", walls)
+	}
+}
