@@ -26,6 +26,7 @@ import (
 	"log/slog"
 	"net"
 	"net/http"
+	"net/netip"
 	"strings"
 	"sync/atomic"
 	"time"
@@ -39,6 +40,9 @@ type Options struct {
 	BaseURL string // path prefix: "" or e.g. "/gonzbd"
 	Logger  *slog.Logger
 	UI      http.Handler // mounted at BaseURL + "/"; nil serves no UI
+	// TrustedProxies are the peers whose X-Forwarded-For / X-Forwarded-Proto
+	// headers are believed (see ClientIP). Empty trusts none.
+	TrustedProxies []netip.Prefix
 }
 
 // Server is the gonzbd HTTP server.
@@ -51,6 +55,8 @@ type Server struct {
 	ready   atomic.Bool
 	wrapped atomic.Pointer[http.Handler] // mux behind SetMiddleware, if set
 	observe atomic.Pointer[RequestObserver]
+	trusted []netip.Prefix
+	drain   atomic.Bool
 }
 
 // RequestObserver receives one finished request: its URL path (never the
@@ -72,7 +78,7 @@ func New(o Options) *Server {
 	if base != "" {
 		base = "/" + base
 	}
-	s := &Server{addr: o.Addr, base: base, log: log, mux: http.NewServeMux()}
+	s := &Server{addr: o.Addr, base: base, log: log, mux: http.NewServeMux(), trusted: o.TrustedProxies}
 
 	for _, prefix := range uniquePrefixes(base) {
 		s.mux.HandleFunc("GET "+prefix+"/healthz/startup", s.startup)
@@ -122,7 +128,7 @@ func (s *Server) Handler() http.Handler {
 		}
 		s.mux.ServeHTTP(w, r)
 	})
-	return s.logRequests(s.recoverPanics(routed))
+	return s.resolveClients(s.logRequests(s.recoverPanics(s.refuseWhileDraining(routed))))
 }
 
 // SetMiddleware wraps every route (probes and UI included) in mw from now
@@ -131,6 +137,42 @@ func (s *Server) Handler() http.Handler {
 func (s *Server) SetMiddleware(mw func(http.Handler) http.Handler) {
 	h := mw(s.mux)
 	s.wrapped.Store(&h)
+}
+
+// Drain starts refusing new work: readiness turns false at once and every
+// request that would add or change anything (any method but GET, HEAD and
+// OPTIONS, and the SABnzbd add* modes sent as GET) is answered 503 with
+// Retry-After, while reads, the health probes and the event stream keep
+// working until the server stops. It is the first step of a graceful
+// shutdown.
+func (s *Server) Drain() {
+	s.drain.Store(true)
+	s.SetReady(false)
+}
+
+// Draining reports whether Drain was called.
+func (s *Server) Draining() bool { return s.drain.Load() }
+
+func (s *Server) refuseWhileDraining(next http.Handler) http.Handler {
+	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		if s.drain.Load() && refusedWhileDraining(r) {
+			w.Header().Set("Retry-After", "30")
+			w.Header().Set("Content-Type", "application/json")
+			w.Header().Set("Cache-Control", "no-store")
+			w.WriteHeader(http.StatusServiceUnavailable)
+			_, _ = w.Write([]byte(`{"error":"shutting down","detail":"gonzbd is stopping and accepts no new work"}` + "\n"))
+			return
+		}
+		next.ServeHTTP(w, r)
+	})
+}
+
+func refusedWhileDraining(r *http.Request) bool {
+	switch r.Method {
+	case http.MethodGet, http.MethodHead, http.MethodOptions:
+		return strings.HasPrefix(strings.ToLower(r.URL.Query().Get("mode")), "add")
+	}
+	return true
 }
 
 // MarkStarted turns the startup probe OK.
@@ -151,10 +193,14 @@ func (s *Server) ListenAndServe(ctx context.Context) error {
 
 // Serve is ListenAndServe on an existing listener.
 func (s *Server) Serve(ctx context.Context, ln net.Listener) error {
+	// Request contexts end when the server stops, so long-lived streams
+	// (SSE) do not hold the graceful shutdown until its deadline.
+	baseCtx, endRequests := context.WithCancel(context.WithoutCancel(ctx))
+	defer endRequests()
 	srv := &http.Server{
 		Handler:           s.Handler(),
 		ReadHeaderTimeout: 10 * time.Second,
-		BaseContext:       func(net.Listener) context.Context { return context.WithoutCancel(ctx) },
+		BaseContext:       func(net.Listener) context.Context { return baseCtx },
 	}
 	errc := make(chan error, 1)
 	go func() { errc <- srv.Serve(ln) }()
@@ -165,6 +211,7 @@ func (s *Server) Serve(ctx context.Context, ln net.Listener) error {
 	case <-ctx.Done():
 	}
 	s.SetReady(false)
+	endRequests()
 	shutCtx, cancel := context.WithTimeout(context.WithoutCancel(ctx), shutdownTimeout)
 	defer cancel()
 	if err := srv.Shutdown(shutCtx); err != nil {

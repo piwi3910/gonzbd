@@ -67,6 +67,15 @@ func (r *Repo) Get(ctx context.Context, scope Scope) (string, error) {
 	return key, err
 }
 
+// UpdatedAt returns when the key of scope was last set.
+func (r *Repo) UpdatedAt(ctx context.Context, scope Scope) (time.Time, error) {
+	var s string
+	if err := r.st.Read().QueryRowContext(ctx, `SELECT updated_at FROM api_keys WHERE scope = ?`, string(scope)).Scan(&s); err != nil {
+		return time.Time{}, err
+	}
+	return time.Parse(time.RFC3339Nano, s)
+}
+
 // Set replaces the key of scope (config import, regenerate). An empty or
 // non-printable key is refused.
 func (r *Repo) Set(ctx context.Context, scope Scope, key string) error {

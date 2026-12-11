@@ -32,7 +32,11 @@ export function historyUrl(f: HistoryQuery): string {
 
 export const fetchHistory = (f: HistoryQuery) => api<JobList>(historyUrl(f));
 
-export const fetchCategories = () => api<Category[]>("/api/v1/categories");
+// The API answers {categories: [...]}.
+export const fetchCategories = () =>
+  api<{ categories: Category[] }>("/api/v1/categories").then(
+    (r) => r.categories ?? [],
+  );
 
 const jobPath = (id: string) => `/api/v1/jobs/${encodeURIComponent(id)}`;
 

@@ -64,6 +64,10 @@ var queryKeys = map[string]bool{
 	"auth": true, "sig": true, "signature": true,
 }
 
+// IsSensitive reports whether name (a query parameter, form field or log
+// attribute key) carries a credential.
+func IsSensitive(name string) bool { return sensitiveParam(name) }
+
 func sensitiveParam(name string) bool {
 	k := strings.ToLower(name)
 	return queryKeys[k] || SensitiveKey(k)
@@ -77,13 +81,24 @@ func Query(raw string) string {
 	}
 	parts := strings.Split(raw, "&")
 	for i, p := range parts {
-		key, _, hasValue := strings.Cut(p, "=")
+		key, val, hasValue := strings.Cut(p, "=")
 		name := key
 		if k, err := url.QueryUnescape(key); err == nil {
 			name = k
 		}
-		if hasValue && sensitiveParam(name) {
+		if !hasValue {
+			continue
+		}
+		if sensitiveParam(name) {
 			parts[i] = key + "=" + Mask
+			continue
+		}
+		// A value may itself be a URL carrying credentials (the SABnzbd
+		// addurl "name" parameter): scrub it and keep the rest.
+		if dec, err := url.QueryUnescape(val); err == nil {
+			if clean := String(dec); clean != dec {
+				parts[i] = key + "=" + url.QueryEscape(clean)
+			}
 		}
 	}
 	return strings.Join(parts, "&")

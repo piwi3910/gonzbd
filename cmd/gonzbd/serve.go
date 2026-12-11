@@ -12,6 +12,7 @@ import (
 	"path/filepath"
 	"syscall"
 
+	"github.com/piwi3910/gonzbd/internal/backup"
 	"github.com/piwi3910/gonzbd/internal/config"
 	"github.com/piwi3910/gonzbd/internal/httpserver"
 	"github.com/piwi3910/gonzbd/internal/privdrop"
@@ -48,6 +49,10 @@ func serve(args []string, stderr io.Writer) int {
 	return 0
 }
 
+// runServe runs gonzbd until ctx is cancelled (SIGTERM/SIGINT), then shuts
+// down in order (see app.shutdown). The HTTP server and the components run
+// on contexts of their own, so cancelling ctx starts the shutdown sequence
+// instead of tearing everything down at once.
 func runServe(ctx context.Context, configPath string, environ []string, stderr io.Writer) error {
 	cfg, err := config.Load(configPath, environ)
 	if err != nil {
@@ -58,34 +63,53 @@ func runServe(ctx context.Context, configPath string, environ []string, stderr i
 	}
 	// Structured, redacted logs (GONZBD-82): secrets never reach the output.
 	logger := slog.New(redact.NewHandler(stderr, cfg.LogFormat, logLevel(cfg.LogLevel)))
+	// One instance per state directory; restore and offline backup rely on it.
+	lock, err := backup.LockState(cfg.StateDir)
+	if err != nil {
+		return err
+	}
+	defer func() { _ = lock.Unlock() }()
+	trusted, err := cfg.TrustedProxyPrefixes()
+	if err != nil {
+		return err
+	}
 	logger.Info("starting gonzbd", "config", cfg)
 
-	ctx, cancel := context.WithCancel(ctx)
-	defer cancel()
-	srv := httpserver.New(httpserver.Options{Addr: cfg.Listen, BaseURL: cfg.BaseURL, Logger: logger, UI: web.Handler()})
+	appCtx, cancelApp := context.WithCancel(context.WithoutCancel(ctx))
+	defer cancelApp()
+	httpCtx, stopHTTP := context.WithCancel(context.WithoutCancel(ctx))
+	defer stopHTTP()
+	srv := httpserver.New(httpserver.Options{
+		Addr: cfg.Listen, BaseURL: cfg.BaseURL, Logger: logger, UI: web.Handler(), TrustedProxies: trusted,
+	})
 	srv.MarkStarted()
 	errc := make(chan error, 1)
-	go func() { errc <- srv.ListenAndServe(ctx) }()
+	go func() { errc <- srv.ListenAndServe(httpCtx) }()
 
-	st, err := store.Open(ctx, filepath.Join(cfg.StateDir, "gonzbd.db"))
+	st, err := store.Open(appCtx, filepath.Join(cfg.StateDir, backup.DBFile))
 	if err != nil {
-		cancel()
+		stopHTTP()
 		return errors.Join(fmt.Errorf("open store: %w", err), <-errc)
 	}
 	defer func() { _ = st.Close() }()
-	a, err := start(ctx, cfg, st, srv, logger)
+	a, err := start(appCtx, cfg, st, srv, logger)
 	if err != nil {
-		cancel()
+		cancelApp()
+		stopHTTP()
 		return errors.Join(err, <-errc)
 	}
 	srv.SetReady(true)
 	logger.Info("ready", "listen", cfg.Listen)
 
-	err = <-errc
-	srv.SetReady(false)
-	cancel()
-	a.wait()
-	return err
+	select {
+	case err := <-errc: // the listener failed
+		srv.SetReady(false)
+		cancelApp()
+		a.wait()
+		return err
+	case <-ctx.Done():
+	}
+	return a.shutdown(srv, cfg.ShutdownTimeout.Std(), cancelApp, stopHTTP, errc)
 }
 
 func logLevel(s string) slog.Level {

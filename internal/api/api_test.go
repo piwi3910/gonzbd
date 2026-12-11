@@ -19,6 +19,8 @@ import (
 
 	"gopkg.in/yaml.v3"
 
+	"github.com/piwi3910/gonzbd/internal/apikeys"
+	"github.com/piwi3910/gonzbd/internal/backup"
 	"github.com/piwi3910/gonzbd/internal/diagnose"
 	"github.com/piwi3910/gonzbd/internal/events"
 	"github.com/piwi3910/gonzbd/internal/job"
@@ -479,6 +481,9 @@ func TestOpenAPIDocumentsEveryRoute(t *testing.T) {
 	servers.NewManager(servers.NewRepo(nil), servers.ManagerOptions{}).Routes(rm)
 	// The metrics snapshot (GONZBD-81) registers its own route.
 	(&metrics.Sampler{}).Routes(rm)
+	// So do the key management and backup routes.
+	(&apikeys.Handlers{}).Routes(rm)
+	(&backup.Handler{}).Routes(rm)
 	registered := map[string]bool{}
 	for _, p := range rm.patterns {
 		registered[p] = true

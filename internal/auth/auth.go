@@ -20,12 +20,12 @@ import (
 	"errors"
 	"fmt"
 	"log/slog"
-	"net"
 	"net/http"
 	"net/url"
 	"strings"
 	"time"
 
+	"github.com/piwi3910/gonzbd/internal/httpserver"
 	"github.com/piwi3910/gonzbd/internal/store"
 )
 
@@ -248,7 +248,7 @@ func (s *Service) lookupSession(r *http.Request) (sessionInfo, bool) {
 }
 
 // createSession stores a new session and sets the cookie.
-func (s *Service) createSession(ctx context.Context, w http.ResponseWriter) (sessionInfo, error) {
+func (s *Service) createSession(ctx context.Context, w http.ResponseWriter, r *http.Request) (sessionInfo, error) {
 	tok, err := randomToken()
 	if err != nil {
 		return sessionInfo{}, err
@@ -272,13 +272,18 @@ func (s *Service) createSession(ctx context.Context, w http.ResponseWriter) (ses
 	if err != nil {
 		return sessionInfo{}, err
 	}
-	http.SetCookie(w, s.cookie(tok, int(s.ttl.Seconds())))
+	http.SetCookie(w, s.cookie(r, tok, int(s.ttl.Seconds())))
 	return sess, nil
 }
 
-func (s *Service) cookie(value string, maxAge int) *http.Cookie {
-	return &http.Cookie{Name: CookieName, Value: value, Path: "/", HttpOnly: true, //nolint:gosec // Secure is configurable: plain HTTP must work behind no TLS
-		SameSite: http.SameSiteLaxMode, Secure: s.secure, MaxAge: maxAge}
+// cookie builds the session cookie. Secure is set when configured, or when
+// the request arrived over HTTPS (directly or via a trusted proxy). The
+// cookie is scoped to the base path, so it is not sent to other apps on
+// the same host.
+func (s *Service) cookie(r *http.Request, value string, maxAge int) *http.Cookie {
+	path := s.base + "/"
+	return &http.Cookie{Name: CookieName, Value: value, Path: path, HttpOnly: true, //nolint:gosec // Secure follows the request: plain HTTP must work behind no TLS
+		SameSite: http.SameSiteLaxMode, Secure: s.secure || httpserver.Secure(r), MaxAge: maxAge}
 }
 
 type sessionResponse struct {
@@ -378,7 +383,7 @@ func (s *Service) handleSetup(w http.ResponseWriter, r *http.Request) {
 }
 
 func (s *Service) startSession(w http.ResponseWriter, r *http.Request, user string) {
-	sess, err := s.createSession(r.Context(), w)
+	sess, err := s.createSession(r.Context(), w, r)
 	if err != nil {
 		s.log.Error("auth: create session", "err", err)
 		writeError(w, http.StatusInternalServerError, "internal error")
@@ -435,7 +440,7 @@ func (s *Service) handleLogout(w http.ResponseWriter, r *http.Request) {
 			s.log.Error("auth: logout", "err", err)
 		}
 	}
-	http.SetCookie(w, s.cookie("", -1))
+	http.SetCookie(w, s.cookie(r, "", -1))
 	writeJSON(w, http.StatusOK, map[string]bool{"ok": true})
 }
 
@@ -506,15 +511,11 @@ func decode(w http.ResponseWriter, r *http.Request, v any) bool {
 	return true
 }
 
-// clientIP is the TCP peer address. Forwarded headers are deliberately not
-// trusted: they are client-controlled and would defeat the rate limit.
-func clientIP(r *http.Request) string {
-	host, _, err := net.SplitHostPort(r.RemoteAddr)
-	if err != nil {
-		return r.RemoteAddr
-	}
-	return host
-}
+// clientIP is the client address as resolved by the HTTP server: the TCP
+// peer, or the forwarded address when the peer is a trusted proxy.
+// Forwarded headers from anyone else are ignored: they are client-controlled
+// and would defeat the rate limit.
+func clientIP(r *http.Request) string { return httpserver.ClientIP(r) }
 
 func writeJSON(w http.ResponseWriter, code int, v any) {
 	w.Header().Set("Content-Type", "application/json")

@@ -24,7 +24,11 @@ export const POST_PROCESS = [
   { value: "3", label: "Repair, unpack and delete archives" },
 ];
 
-export const fetchCategories = () => api<Category[]>("/api/v1/categories");
+// The API answers {categories: [...]}.
+export const fetchCategories = () =>
+  api<{ categories: Category[] }>("/api/v1/categories").then(
+    (r) => r.categories ?? [],
+  );
 
 /**
  * Submits one NZB as its own request, so each file gets its own outcome: a bad
