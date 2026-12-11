@@ -116,6 +116,7 @@ type ReconcileReport struct {
 	Recovered     []string // finalizing jobs whose publish had already happened
 	MissingOutput []string // completed jobs whose output path is missing (left completed)
 	Orphans       []string // entries of IncompleteDir that belong to no job (never deleted)
+	Cleaned       []string // published jobs whose leftover incomplete data was removed
 }
 
 var errCancelled = errors.New("engine: job cancelled")

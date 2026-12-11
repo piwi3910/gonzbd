@@ -76,7 +76,12 @@ jobs:
       - name: Toolchain
         run: sudo apt-get update && sudo apt-get install -y build-essential
       - name: Fault suite and restart cycles
-        run: go test ./test/fault -count=1 -v -timeout 50m | tee fault.log
+        # bash -e alone does not fail on a pipeline's first command: without
+        # pipefail a failing test was reported as success.
+        shell: bash
+        run: |
+          set -o pipefail
+          go test ./test/fault -count=1 -v -timeout 50m | tee fault.log
       - name: Seed
         if: always()
         run: grep -E 'seed=|cycles' fault.log >> "$GITHUB_STEP_SUMMARY" || true

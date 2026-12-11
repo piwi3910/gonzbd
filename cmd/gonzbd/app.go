@@ -391,7 +391,7 @@ func start(ctx context.Context, cfg config.Config, st *store.Store, srv *httpser
 	}
 	logger.Info("startup reconciliation",
 		"requeued", len(rep.Requeued), "failed", len(rep.Failed), "recovered", len(rep.Recovered),
-		"missing_output", rep.MissingOutput, "orphans", rep.Orphans)
+		"missing_output", rep.MissingOutput, "orphans", rep.Orphans, "cleaned", len(rep.Cleaned))
 	// Jobs the restart interrupted in verify, repair, extract or finalize run
 	// their stage again; their data is in IncompleteDir.
 	resumed, err := a.pipe.Reconcile(ctx)

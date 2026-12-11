@@ -41,6 +41,7 @@ jobs:
       - name: Test
         run: go test -race ./...
       - name: Benchmarks
+        shell: bash # implies pipefail: a failing benchmark fails the step
         run: go test -run '^$' -bench . -benchtime 2s ./... | tee bench.txt
       # Informational: hosted runners are shared machines, so these numbers
       # are for trend-watching only, never a gate or a speed claim.
