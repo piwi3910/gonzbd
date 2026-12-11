@@ -76,7 +76,22 @@ func (r *reader) readStatus() (code int, msg string, err error) {
 // consumed but not appended.
 func (r *reader) readBody(dst []byte) ([]byte, error) {
 	start := len(dst)
+	bulk := true
 	for {
+		if bulk {
+			chunk, ok := r.plainLines()
+			if !ok {
+				bulk = false // odd line endings: parse line by line from here on
+			}
+			if len(chunk) > 0 {
+				if len(dst)-start+len(chunk) > maxBodyBytes {
+					return dst, fmt.Errorf("%w: body larger than %d bytes", ErrProtocol, maxBodyBytes)
+				}
+				dst = append(dst, chunk...)
+				_, _ = r.br.Discard(len(chunk))
+				continue
+			}
+		}
 		line, err := r.readLine()
 		if err != nil {
 			if errors.Is(err, io.EOF) {
@@ -97,6 +112,57 @@ func (r *reader) readBody(dst []byte) ([]byte, error) {
 		dst = append(dst, '\r', '\n')
 	}
 }
+
+// plainLines returns the complete lines already buffered that need no
+// rewriting: they end in CRLF and none starts with '.', so they are copied
+// to the body as they are. It stops before the first line that starts with
+// '.' (dot-stuffing or the terminator), which the caller parses on its own,
+// and before a trailing partial line. It does not consume the lines and
+// never reads from the connection. The result is empty when the next line
+// is not plain or nothing complete is buffered; ok is false when the
+// buffered lines have line endings other than CRLF.
+//
+// Walking a body this way costs a few passes over the buffer instead of a
+// ReadSlice, a dot check and two appends per ~130 byte yEnc line, which is
+// the largest client-side CPU cost of a plain download on arm64
+// (GONZBD-111, docs/spikes/arm64-download-profile.md).
+func (r *reader) plainLines() (chunk []byte, ok bool) {
+	n := r.br.Buffered()
+	if n == 0 {
+		return nil, true
+	}
+	data, _ := r.br.Peek(n)
+	last := bytes.LastIndexByte(data, '\n')
+	if last < 0 || data[0] == '.' {
+		return nil, true
+	}
+	chunk = data[:last+1]
+	// Cut before the first line that starts with '.'. Dots are rarer than
+	// line ends in yEnc data, so hunt for them and look back one byte.
+	for off := 0; ; {
+		k := bytes.IndexByte(chunk[off:], '.')
+		if k < 0 {
+			break
+		}
+		off += k
+		if off > 0 && chunk[off-1] == '\n' {
+			chunk = chunk[:off]
+			break
+		}
+		off++
+	}
+	// Every LF must follow a CR. yEnc data never holds a raw CR or LF, so
+	// equal counts are the CRLF framing; anything else goes line by line.
+	if bytes.Count(chunk, lf) != bytes.Count(chunk, cr) {
+		return nil, false
+	}
+	return chunk, true
+}
+
+var (
+	lf = []byte{'\n'}
+	cr = []byte{'\r'}
+)
 
 // skipBody consumes a dot-terminated block without keeping it.
 func (r *reader) skipBody() error {
