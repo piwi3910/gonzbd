@@ -36,6 +36,7 @@ const (
 	NameServerReissues = "gonzbd_server_request_reissues_total"
 	NameServerDials    = "gonzbd_server_dials_total"
 	NameServerEnabled  = "gonzbd_server_enabled"
+	NameServerDown     = "gonzbd_server_down" // label server_id; engine view
 
 	// Post-processing.
 	NameStageDuration = "gonzbd_stage_duration_seconds" // label stage

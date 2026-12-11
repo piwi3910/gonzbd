@@ -97,6 +97,7 @@ type jobRun struct {
 
 	mu        sync.Mutex
 	snap      []dl.Server
+	hgen      uint64 // health generation the queues were routed under
 	queues    map[int64]*queue
 	wake      chan struct{}
 	active    map[string]bool
@@ -171,20 +172,29 @@ func (r *jobRun) fail(err error) {
 
 // routeLocked puts a segment in the queue of the best server rank that has
 // not yet failed it, or declares it dead when every eligible server has.
+//
+// A server marked down (health.go) is passed over while another server that
+// has not failed the segment is up. When none is, the segment queues for the
+// down server anyway and waits there for its probe.
 func (r *jobRun) routeLocked(s *segState) {
-	for _, srv := range r.snap {
-		if _, tried := s.tried[srv.ID]; tried {
-			continue
+	for pass := range 2 {
+		for _, srv := range r.snap {
+			if _, tried := s.tried[srv.ID]; tried {
+				continue
+			}
+			if pass == 0 && r.e.health.isDown(srv.ID) {
+				continue
+			}
+			r.setPhase(s, phQueued)
+			rk := rankOf(srv)
+			q := r.queues[rk]
+			if q == nil {
+				q = &queue{}
+				r.queues[rk] = q
+			}
+			q.push(s)
+			return
 		}
-		r.setPhase(s, phQueued)
-		rk := rankOf(srv)
-		q := r.queues[rk]
-		if q == nil {
-			q = &queue{}
-			r.queues[rk] = q
-		}
-		q.push(s)
-		return
 	}
 	if len(r.snap) == 0 {
 		r.setPhase(s, phNew)
@@ -193,16 +203,17 @@ func (r *jobRun) routeLocked(s *segState) {
 	r.setPhase(s, phDead)
 }
 
-func (r *jobRun) rebuildLocked() {
+// rebuildLocked re-routes every waiting segment. clearFailed also forgets
+// non-definitive errors: a changed server set is a reason to try again.
+func (r *jobRun) rebuildLocked(clearFailed bool) {
+	r.hgen = r.e.health.gen.Load()
 	r.queues = map[int64]*queue{}
 	for _, s := range r.segs {
 		if s.phase == phDone || s.phase == phInflight || s.phase == phHeld {
 			continue
 		}
-		// A changed server set is a reason to try again: forget errors that
-		// were not a definitive "missing".
 		for id, k := range s.tried {
-			if k == triedFailed {
+			if clearFailed && k == triedFailed {
 				delete(s.tried, id)
 			}
 		}
@@ -223,7 +234,10 @@ func (r *jobRun) refresh() {
 	}
 	r.snap = srvs
 	if !same {
-		r.rebuildLocked()
+		r.rebuildLocked(true)
+		r.poke()
+	} else if r.hgen != r.e.health.gen.Load() {
+		r.rebuildLocked(false) // a server went down or came back
 		r.poke()
 	}
 }
@@ -250,8 +264,34 @@ func (r *jobRun) claim(id string, slot int) (srv dl.Server, s *segState, wake <-
 		return srv, nil, nil, false
 	}
 	srv = r.snap[i]
+	probe := false
+	if h := r.e.health; h.gated(id, r.snap) {
+		if !h.admit(id) {
+			return srv, nil, r.wake, true // down: wait for the cool-off
+		}
+		probe = true
+	}
+	accept := func(s *segState) bool { _, t := s.tried[id]; return !t && r.claimOKLocked(s) }
 	if q := r.queues[rankOf(srv)]; q != nil {
-		s = q.pop(func(s *segState) bool { _, t := s.tried[id]; return !t && r.claimOKLocked(s) })
+		s = q.pop(accept)
+	}
+	if s == nil && probe {
+		// Everything was routed to the other servers: the probe takes an
+		// article they have not fetched yet.
+		for _, o := range r.snap {
+			if q := r.queues[rankOf(o)]; q != nil && o.ID != id {
+				if s = q.pop(accept); s != nil {
+					break
+				}
+			}
+		}
+	}
+	if probe {
+		if s == nil {
+			r.e.health.endProbe(id)
+		} else {
+			r.e.health.setProbe(id, s)
+		}
 	}
 	if s != nil {
 		r.setPhase(s, phInflight)
@@ -262,6 +302,7 @@ func (r *jobRun) claim(id string, slot int) (srv dl.Server, s *segState, wake <-
 // settle ends a worker's claim on s without a result from server id: it
 // records kind (if non-zero) and routes the segment onward.
 func (r *jobRun) settle(s *segState, id string, kind triedKind) {
+	r.e.health.release(s)
 	r.mu.Lock()
 	if kind != 0 {
 		if s.tried == nil {
@@ -476,6 +517,13 @@ func (r *jobRun) record(serverID string, n int64, o dl.Outcome) {
 	}
 }
 
+// gated reports whether server id is down with another server up.
+func (r *jobRun) gated(id string) bool {
+	r.mu.Lock()
+	defer r.mu.Unlock()
+	return r.e.health.gated(id, r.snap)
+}
+
 func (e *Engine) backoff(attempt int) time.Duration {
 	d := e.o.Backoff << min(attempt-1, 6)
 	return min(d, 10*time.Second)
@@ -512,6 +560,7 @@ func (r *jobRun) process(ctx context.Context, srv dl.Server, s *segState, raw []
 		raw, err = srv.Fetcher.Body(ctx, s.seg.MessageID, raw[:0])
 		slot.release(1)
 		if err == nil {
+			e.health.ok(srv.ID, srv.Name)
 			break
 		}
 		if ctx.Err() != nil {
@@ -519,6 +568,7 @@ func (r *jobRun) process(ctx context.Context, srv dl.Server, s *segState, raw []
 			return raw
 		}
 		if errors.Is(err, nntp.ErrArticleNotFound) {
+			e.health.ok(srv.ID, srv.Name)
 			r.record(srv.ID, 0, dl.Missing)
 			r.missing.Add(1)
 			r.settle(s, srv.ID, triedMissing)
@@ -526,6 +576,15 @@ func (r *jobRun) process(ctx context.Context, srv dl.Server, s *segState, raw []
 		}
 		r.record(srv.ID, 0, dl.Failed)
 		r.failed.Add(1)
+		if nntp.IsConnectionError(err) {
+			e.health.failed(srv.ID, srv.Name)
+			if r.gated(srv.ID) {
+				// The server is down and another one can serve: no retry
+				// here; the segment is routed to the others.
+				r.settle(s, "", 0)
+				return raw
+			}
+		}
 		if !nntp.IsTransient(err) || attempt >= e.o.MaxAttempts {
 			r.settle(s, srv.ID, triedFailed)
 			return raw
@@ -538,6 +597,10 @@ func (r *jobRun) process(ctx context.Context, srv dl.Server, s *segState, raw []
 		case <-t.C:
 		case <-ctx.Done():
 			t.Stop()
+			r.settle(s, "", 0)
+			return raw
+		}
+		if r.gated(srv.ID) { // it went down while this article was backing off
 			r.settle(s, "", 0)
 			return raw
 		}
