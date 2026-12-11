@@ -66,6 +66,7 @@ type pconn struct {
 
 	// Guarded by p.mu.
 	inflight  int
+	retire    bool // closes once idle: the tuner lowered the limit
 	timer     *time.Timer
 	idleSince time.Time
 }

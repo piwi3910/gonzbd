@@ -1,0 +1,138 @@
+package servers
+
+import (
+	"context"
+	"encoding/json"
+	"errors"
+	"net/http"
+	"sort"
+
+	"github.com/piwi3910/gonzbd/internal/tuning"
+)
+
+// SetTuner attaches the adaptive connection tuner. Call it before Start and
+// before the first Reload; the tuner reads and drives this manager through
+// TuningSource. Without a tuner servers use their configured connections.
+func (m *Manager) SetTuner(t *tuning.Tuner) { m.tuner = t }
+
+// Tuner returns the attached tuner, or nil.
+func (m *Manager) Tuner() *tuning.Tuner { return m.tuner }
+
+// TuningSource returns the tuning.Source backed by this manager.
+func (m *Manager) TuningSource() tuning.Source { return tuningSource{m} }
+
+// info describes e to the tuner. The ceiling is the configured connection
+// count, lowered by a provider cap the pool learned from refused connections.
+func (e *entry) info() tuning.ServerInfo {
+	ceiling := e.srv.MaxConns
+	if ps, ok := e.fetcher.(poolStatser); ok {
+		if c := ps.Stats().Ceiling; c > 0 {
+			ceiling = min(ceiling, c)
+		}
+	}
+	return tuning.ServerInfo{
+		ID: e.srv.ID, Name: e.srv.Name, Fallback: e.srv.Role == RoleFallback,
+		Ceiling: max(ceiling, 1), Depth: e.depth, Account: e.srv.Account, AccountMax: e.srv.AccountMaxConns,
+	}
+}
+
+// initTuning gives a new entry the connection limit the tuner starts it with.
+func (m *Manager) initTuning(e *entry) {
+	if m.tuner == nil {
+		return
+	}
+	n := m.tuner.Initial(e.info())
+	e.tuned.Store(int32(n)) //nolint:gosec // bounded by the configured connections
+	if l, ok := e.fetcher.(limiter); ok {
+		l.SetLimit(n)
+	}
+}
+
+type tuningSource struct{ m *Manager }
+
+// Servers lists the enabled servers that are under quota.
+func (s tuningSource) Servers() []tuning.ServerInfo {
+	m := s.m
+	now := m.o.Now()
+	m.mu.RLock()
+	defer m.mu.RUnlock()
+	var out []tuning.ServerInfo
+	for _, e := range m.entries {
+		if !e.srv.Enabled {
+			continue
+		}
+		e.roll(now)
+		if q := e.srv.QuotaBytes; q > 0 && e.usage.Load() >= q {
+			continue
+		}
+		out = append(out, e.info())
+	}
+	sort.Slice(out, func(i, j int) bool { return out[i].ID < out[j].ID })
+	return out
+}
+
+// Counters returns the cumulative useful bytes and article results of a server.
+func (s tuningSource) Counters(id string) (tuning.Counters, bool) {
+	s.m.mu.RLock()
+	e := s.m.entries[id]
+	s.m.mu.RUnlock()
+	if e == nil {
+		return tuning.Counters{}, false
+	}
+	return tuning.Counters{Bytes: e.bytes.Load(), OK: e.ok.Load(), Failed: e.failed.Load()}, true
+}
+
+// Apply sets the connections a server may use: the engine's slots for it and
+// the pool's connection limit.
+func (s tuningSource) Apply(id string, limit int) {
+	s.m.mu.RLock()
+	e := s.m.entries[id]
+	s.m.mu.RUnlock()
+	if e == nil || limit < 1 {
+		return
+	}
+	e.tuned.Store(int32(limit)) //nolint:gosec // bounded by the configured connections
+	if l, ok := e.fetcher.(limiter); ok {
+		l.SetLimit(limit)
+	}
+}
+
+type tuningRequest struct {
+	Override *int `json:"override"`
+}
+
+func (m *Manager) handleTuning(w http.ResponseWriter, r *http.Request) {
+	if m.tuner == nil {
+		writeJSON(w, http.StatusNotFound, map[string]string{"error": "adaptive tuning is not enabled"})
+		return
+	}
+	st, ok := m.tuner.Status(r.PathValue("id"))
+	if !ok {
+		writeJSON(w, http.StatusNotFound, map[string]string{"error": "this server is not being tuned (it may be disabled)"})
+		return
+	}
+	writeJSON(w, http.StatusOK, st)
+}
+
+func (m *Manager) handleSetTuning(w http.ResponseWriter, r *http.Request) {
+	if m.tuner == nil {
+		writeJSON(w, http.StatusNotFound, map[string]string{"error": "adaptive tuning is not enabled"})
+		return
+	}
+	var req tuningRequest
+	if err := json.NewDecoder(http.MaxBytesReader(w, r.Body, 1<<16)).Decode(&req); err != nil {
+		writeJSON(w, http.StatusBadRequest, map[string]string{"error": "the request body is not valid JSON", "field": "body"})
+		return
+	}
+	st, err := m.tuner.SetOverride(context.WithoutCancel(r.Context()), r.PathValue("id"), req.Override)
+	switch {
+	case errors.Is(err, tuning.ErrInvalid):
+		writeJSON(w, http.StatusBadRequest, map[string]string{"error": err.Error(), "field": "override"})
+	case errors.Is(err, tuning.ErrUnknown):
+		writeJSON(w, http.StatusNotFound, map[string]string{"error": "this server is not being tuned (it may be disabled)"})
+	case err != nil:
+		writeErr(w, err)
+	default:
+		writeJSON(w, http.StatusOK, st)
+	}
+}
