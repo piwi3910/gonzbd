@@ -61,12 +61,12 @@ func TestHealthCooloffBacksOffAndResets(t *testing.T) {
 	h.now = func() time.Time { return now }
 	snap := []dl.Server{{ID: "a"}, {ID: "b"}}
 
-	h.failed("a", "a")
-	h.failed("a", "a")
+	h.failed("a", "a", nil)
+	h.failed("a", "a", nil)
 	if h.isDown("a") {
 		t.Fatal("down after two failures")
 	}
-	h.failed("a", "a")
+	h.failed("a", "a", nil)
 	if !h.isDown("a") || !h.gated("a", snap) {
 		t.Fatal("not down/gated after three failures")
 	}
@@ -85,7 +85,7 @@ func TestHealthCooloffBacksOffAndResets(t *testing.T) {
 		if h.admit("a") {
 			t.Fatal("second probe admitted while one is out")
 		}
-		h.failed("a", "a")
+		h.failed("a", "a", nil)
 		if got := h.m["a"].until.Sub(now); got != want*time.Second {
 			t.Fatalf("cool-off %v, want %v", got, want*time.Second)
 		}
@@ -203,7 +203,7 @@ func TestDownServerGivesUpClearly(t *testing.T) {
 	h.now = func() time.Time { return now }
 	snap := []dl.Server{{ID: "a"}, {ID: "b"}}
 	for range 3 {
-		h.failed("a", "Primary")
+		h.failed("a", "Primary", nil)
 	}
 	now = now.Add(9 * time.Minute)
 	if !h.gated("a", snap) {
@@ -246,5 +246,32 @@ func TestDownServerGivesUpClearly(t *testing.T) {
 	}
 	if !strings.Contains(d.Explanation, "server Primary unreachable") || !strings.Contains(d.Explanation, "articles") {
 		t.Errorf("explanation does not name the outage: %q", d.Explanation)
+	}
+}
+
+// The reason a server is down is shown to operators: credentials in the
+// connection error must not reach the snapshot.
+func TestHealthSnapshotRedactsLastError(t *testing.T) {
+	h := newHealth(slog.New(slog.DiscardHandler), 2, time.Second, time.Minute, 0)
+	now := time.Unix(1000, 0)
+	h.now = func() time.Time { return now }
+	err := errors.New("dial nntps://alice:s3cretpw@news.example.com:563: connection refused password=hunter2")
+	h.failed("a", "A", err)
+	h.failed("a", "A", err)
+	snap := h.snapshot()
+	if len(snap) != 1 || !snap[0].Down || snap[0].Failures != 2 {
+		t.Fatalf("snapshot %+v", snap)
+	}
+	got := snap[0]
+	for _, secret := range []string{"alice", "s3cretpw", "hunter2"} {
+		if strings.Contains(got.LastError, secret) {
+			t.Errorf("LastError leaks %q: %s", secret, got.LastError)
+		}
+	}
+	if !strings.Contains(got.LastError, "connection refused") {
+		t.Errorf("LastError lost the reason: %s", got.LastError)
+	}
+	if !got.Since.Equal(now) || !got.NextRetry.Equal(now.Add(time.Second)) {
+		t.Errorf("since %v next %v", got.Since, got.NextRetry)
 	}
 }

@@ -117,6 +117,16 @@ const stats = (id: string) => ({
   quota_used: id === "s1" ? 300_000_000_000 : 0,
   quota_bytes: id === "s1" ? 1_099_511_627_776 : 0,
   next_reset: "2026-06-01T00:00:00Z",
+  ...(id === "s2"
+    ? {
+        down: {
+          since: "2026-05-01T10:00:00Z",
+          next_retry: "2099-01-01T00:00:00Z",
+          last_error: "dial tcp: connection refused",
+          consecutive_failures: 7,
+        },
+      }
+    : {}),
 });
 
 const progress = {

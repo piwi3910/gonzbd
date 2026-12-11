@@ -1,7 +1,17 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import { api } from "../api/client.ts";
-import type { ServerEntry, ServerStats, TestResult } from "../api/types.ts";
-import { formatBytes, formatDate, formatSpeed } from "../format.ts";
+import type {
+  ServerDown,
+  ServerEntry,
+  ServerStats,
+  TestResult,
+} from "../api/types.ts";
+import {
+  formatBytes,
+  formatDate,
+  formatDuration,
+  formatSpeed,
+} from "../format.ts";
 import { ConfirmDialog } from "../ui/ConfirmDialog.tsx";
 import { ServerForm, TestOutcome } from "./ServerForm.tsx";
 import { Tuning } from "./Tuning.tsx";
@@ -125,6 +135,7 @@ export function Servers() {
                     <h3 className="job-name">{s.name || s.host}</h3>
                     <span className="badge">{s.role}</span>
                     {!s.enabled && <span className="badge bad">disabled</span>}
+                    {st?.down && <span className="badge bad">Down</span>}
                     <span className="muted">
                       {s.host}:{s.port} {s.tls ? "(TLS)" : "(no TLS)"}
                     </span>
@@ -135,6 +146,7 @@ export function Servers() {
                     {s.account &&
                       ` · account ${s.account} (shared limit ${s.account_max_conns})`}
                   </p>
+                  {st?.down && <DownNotice down={st.down} />}
                   <Counters st={st} />
                   {tuning[s.id ?? ""] && (
                     <Tuning
@@ -240,5 +252,22 @@ function Counters({ st }: { st: ServerStats | undefined }) {
         </div>
       )}
     </dl>
+  );
+}
+
+/** Why a server is down and when the engine tries it again. */
+function DownNotice({ down }: { down: ServerDown }) {
+  const secs = Math.ceil(
+    (new Date(down.next_retry).getTime() - Date.now()) / 1000,
+  );
+  const retry =
+    Number.isNaN(secs) || secs <= 0
+      ? "retrying now"
+      : `retrying in ${formatDuration(secs)} (at ${new Date(down.next_retry).toLocaleTimeString()})`;
+  return (
+    <p className="stats bad-text server-down">
+      Unreachable since {formatDate(down.since)}
+      {down.last_error && `: ${down.last_error}`} &middot; {retry}
+    </p>
   );
 }
