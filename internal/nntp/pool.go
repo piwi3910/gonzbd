@@ -10,6 +10,7 @@ import (
 	"time"
 
 	"github.com/piwi3910/gonzbd/internal/dl"
+	"github.com/piwi3910/gonzbd/internal/metrics"
 )
 
 var _ dl.Fetcher = (*Pool)(nil)
@@ -39,6 +40,9 @@ type PoolOptions struct {
 	// IdleTimeout closes connections unused for this long. 0 means 2m.
 	IdleTimeout time.Duration
 	Logger      *slog.Logger
+	// DisableStats makes the telemetry counters of Stats no-ops (used to
+	// measure the cost of collection).
+	DisableStats bool
 }
 
 // PoolStats is a snapshot of a Pool.
@@ -49,6 +53,16 @@ type PoolStats struct {
 	PipelineDepth int   // effective depth (1 after a pipelining fallback)
 	Dials         int64 // connection attempts made
 	Ceiling       int   // connection ceiling in force (MaxConns or a learned lower limit)
+
+	// Telemetry, cumulative since the pool was created (GONZBD-81).
+	NetBytes int64 // article body bytes received (dot-unstuffed), the network payload
+	Requests int64 // BODY requests answered, including "no such article"
+	Errors   int64 // requests that ended in an error other than "no such article"
+	Reissues int64 // requests transparently re-issued because their idle connection was dead
+	// Latency is the time from sending a BODY command to having its whole
+	// reply, per answered request. With pipelining it includes the time the
+	// request waited behind earlier ones on the same connection.
+	Latency metrics.HistSnapshot
 }
 
 // Pool multiplexes concurrent Body calls onto a bounded set of connections to
@@ -60,6 +74,11 @@ type Pool struct {
 
 	depth       atomic.Int32 // effective pipeline depth
 	dials       atomic.Int64
+	netBytes    atomic.Int64
+	requests    atomic.Int64
+	errs        atomic.Int64
+	reissues    atomic.Int64
+	latency     *metrics.Hist
 	multiBreaks atomic.Int32
 	fallback    sync.Once
 
@@ -81,7 +100,7 @@ func NewPool(c Config, o PoolOptions) *Pool {
 	if o.IdleTimeout <= 0 {
 		o.IdleTimeout = defaultIdleTimeout
 	}
-	p := &Pool{cfg: c, o: o, log: o.Logger, wake: make(chan struct{})}
+	p := &Pool{cfg: c, o: o, log: o.Logger, wake: make(chan struct{}), latency: metrics.NewHist(metrics.LatencyBounds)}
 	if p.log == nil {
 		p.log = slog.Default()
 	}
@@ -115,15 +134,40 @@ func (p *Pool) Body(ctx context.Context, messageID string, dst []byte) ([]byte, 
 		if err != nil {
 			return dst, err
 		}
-		res = pc.do(ctx.Done(), ctx.Err, messageID, dst)
-		if !res.retry {
-			break
+		var t0 time.Time
+		if !p.o.DisableStats {
+			t0 = time.Now()
 		}
+		res = pc.do(ctx.Done(), ctx.Err, messageID, dst)
+		if res.retry {
+			if !p.o.DisableStats {
+				p.reissues.Add(1)
+			}
+			continue
+		}
+		if !p.o.DisableStats {
+			p.note(t0, res)
+		}
+		break
 	}
 	if res.err != nil {
 		return dst, res.err
 	}
 	return res.body, nil
+}
+
+// note records the telemetry of one finished request.
+func (p *Pool) note(t0 time.Time, res result) {
+	switch {
+	case res.err == nil:
+		p.netBytes.Add(int64(len(res.body)))
+	case errors.Is(res.err, ErrArticleNotFound):
+	default:
+		p.errs.Add(1)
+		return // cancelled, broken or refused: no meaningful latency
+	}
+	p.requests.Add(1)
+	p.latency.Observe(time.Since(t0))
 }
 
 // acquire reserves a pipeline slot, dialling a connection when every existing
@@ -343,7 +387,9 @@ func (p *Pool) disablePipelining(reason string) {
 func (p *Pool) Stats() PoolStats {
 	p.mu.Lock()
 	defer p.mu.Unlock()
-	st := PoolStats{PipelineDepth: int(p.depth.Load()), Dials: p.dials.Load(), Ceiling: p.ceilingLocked()}
+	st := PoolStats{PipelineDepth: int(p.depth.Load()), Dials: p.dials.Load(), Ceiling: p.ceilingLocked(),
+		NetBytes: p.netBytes.Load(), Requests: p.requests.Load(), Errors: p.errs.Load(), Reissues: p.reissues.Load(),
+		Latency: p.latency.Snapshot()}
 	for _, pc := range p.conns {
 		st.InFlight += pc.inflight
 		if pc.inflight > 0 {

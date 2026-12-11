@@ -85,6 +85,10 @@ type Options struct {
 	// PAR2 verification learned about a job (see par2.go) before OnDownloaded
 	// is called, or when the job is stopped early.
 	Par2State Par2Recorder
+
+	// DisableStats turns the telemetry counters (Engine.Stats) into no-ops.
+	// It exists to measure the cost of collection; production leaves it off.
+	DisableStats bool
 }
 
 // Progress is the aggregate published on topic "job" for a running job. It
@@ -143,6 +147,7 @@ type Engine struct {
 	paused  bool
 	resume  chan struct{}
 
+	st    *stats
 	bufs  sync.Pool
 	space *spaceGuard
 
@@ -203,6 +208,7 @@ func New(o Options) *Engine {
 		slots:   map[string]*sem{},
 		resume:  make(chan struct{}),
 		space:   newSpaceGuard(o.FreeSpace, o.SpaceCheckInterval),
+		st:      newStats(o.DisableStats),
 	}
 	e.bufs.New = func() any { b := make([]byte, 0, 512<<10); return &b }
 	return e
@@ -377,8 +383,10 @@ func (e *Engine) startJobs(ctx context.Context, wg *sync.WaitGroup) error {
 		e.mu.Lock()
 		e.running[j.ID] = h
 		e.mu.Unlock()
+		e.st.activeJobs.Add(1)
 		wg.Go(func() {
 			defer func() {
+				e.st.activeJobs.Add(-1)
 				e.mu.Lock()
 				delete(e.running, j.ID)
 				e.mu.Unlock()

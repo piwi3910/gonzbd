@@ -67,6 +67,8 @@ func benchCmd(args []string, stdout, stderr io.Writer) int {
 	fs.IntVar(&p.MaxActiveJobs, "jobs", 0, "engine MaxActiveJobs (0 = engine default)")
 	fs.DurationVar(&p.CheckpointInterval, "ckpt-interval", 0, "engine CheckpointInterval (0 = engine default)")
 	fs.IntVar(&p.CheckpointBatch, "ckpt-batch", 0, "engine CheckpointBatch (0 = engine default)")
+	fs.BoolVar(&p.NoMetrics, "no-metrics", false, "turn telemetry collection off (baseline of the GONZBD-81.2 overhead measurement)")
+	fs.DurationVar(&p.MetricsInterval, "metrics-interval", 0, "sampler and scrape cadence while collecting (0 = 2s, the production default)")
 	fs.BoolVar(&p.Verify, "verify", p.Verify, "compare the published files with the release (outside the measurement)")
 	fs.BoolVar(&p.InProcess, "inproc", false, "serve from this process; its CPU and corpus then count in the figures")
 	fs.IntVar(&p.RecoveryPercent, "recovery", 0, "par2-repair: PAR2 recovery data in percent of the slices (0 = 3x -missing plus 2)")

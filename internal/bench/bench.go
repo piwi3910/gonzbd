@@ -54,6 +54,14 @@ type Config struct {
 	CheckpointInterval time.Duration
 	CheckpointBatch    int
 
+	// NoMetrics turns telemetry collection off (engine and pool counters and
+	// the sampler), the baseline of the overhead measurement (GONZBD-81.2).
+	// By default a run collects as `gonzbd serve` does.
+	NoMetrics bool
+	// MetricsInterval is the sampler and scrape cadence while collecting;
+	// 0 means DefaultMetricsInterval (2s).
+	MetricsInterval time.Duration
+
 	Dir    string // parent of the run's working directory (store, incomplete, complete); empty = the system temp dir
 	Verify bool   // compare the published files with the release after the run
 
@@ -339,14 +347,16 @@ func (h *Harness) Run(ctx context.Context) (Result, error) {
 
 	var srvs []dl.Server
 	var closers []io.Closer
+	var pools []*nntp.Pool
 	for i, a := range h.addrs {
 		host, port, err := splitAddr(a)
 		if err != nil {
 			return res, err
 		}
 		p := nntp.NewPool(nntp.Config{Host: host, Port: port, DialTimeout: 30 * time.Second, IOTimeout: 60 * time.Second},
-			nntp.PoolOptions{MaxConns: cfg.Conns, PipelineDepth: cfg.Depth, Logger: slog.New(slog.NewTextHandler(io.Discard, nil))})
+			nntp.PoolOptions{MaxConns: cfg.Conns, PipelineDepth: cfg.Depth, DisableStats: cfg.NoMetrics, Logger: slog.New(slog.NewTextHandler(io.Discard, nil))})
 		closers = append(closers, p)
+		pools = append(pools, p)
 		fallback := i > 0 && cfg.MissingRatio > 0
 		srvs = append(srvs, dl.Server{
 			ID: fmt.Sprintf("s%d", i), Name: fmt.Sprintf("bench-%d", i), Priority: i, Fallback: fallback,
@@ -367,6 +377,7 @@ func (h *Harness) Run(ctx context.Context) (Result, error) {
 		IncompleteDir: incomplete, CompleteDir: complete,
 		MemoryBudget: cfg.MemBudget, MaxActiveJobs: cfg.MaxActiveJobs,
 		CheckpointInterval: cfg.CheckpointInterval, CheckpointBatch: cfg.CheckpointBatch,
+		DisableStats: cfg.NoMetrics,
 	})
 	rctx, cancel := context.WithCancel(ctx)
 	engDone := make(chan struct{})
@@ -380,6 +391,10 @@ func (h *Harness) Run(ctx context.Context) (Result, error) {
 	}
 
 	var wg sync.WaitGroup
+	if !cfg.NoMetrics {
+		stopMetrics := startMetrics(rctx, cfg, eng, pools)
+		defer stopMetrics()
+	}
 	sctx, stopSampler := context.WithCancel(rctx)
 	var peak sampled
 	wg.Go(func() { sampleHeap(sctx, &peak) })

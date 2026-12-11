@@ -128,6 +128,20 @@ const views: View[] = [
     },
   },
   {
+    name: "diagnostics",
+    session: "authenticated",
+    hash: "#/diagnostics",
+    ready: async (p) => {
+      await expect(
+        p.getByRole("heading", { name: "Diagnostics" }),
+      ).toBeVisible();
+      await expect(p.getByText("Primary provider").first()).toBeVisible();
+      await expect(p.getByText("network limited")).toBeVisible();
+      await expect(p.getByText(/Only one server was tested/)).toBeVisible();
+      await expect(p.getByText("Container memory")).toBeVisible();
+    },
+  },
+  {
     name: "servers edit form",
     session: "authenticated",
     hash: "#/servers",

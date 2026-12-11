@@ -133,6 +133,162 @@ const progress = {
   Paused: false,
 };
 
+export const metricsSummary = {
+  time: "2026-05-01T12:00:00Z",
+  interval_seconds: 2,
+  decoded_bytes_per_sec: 41_943_040,
+  network_bytes_per_sec: 44_040_192,
+  decoded_bytes_total: 52_428_800_000,
+  network_bytes_total: 55_000_000_000,
+  articles: {
+    ok: 120000,
+    missing: 321,
+    failed: 12,
+    retries: 40,
+    per_sec: 110.5,
+    missing_per_sec: 0.5,
+  },
+  local: {
+    decode_cpu_percent: 38.5,
+    write_queue_depth: 3,
+    write_backlog_bytes: 1_800_000,
+    write_backlog_peak_bytes: 9_000_000,
+    memory_budget_bytes: 268_435_456,
+    memory_in_use_bytes: 31_457_280,
+    write_latency_ms: 0.4,
+    checkpoint_latency_ms: 3.2,
+    active_downloads: 1,
+  },
+  process: {
+    cpu_percent: 85,
+    worker_cpu_percent: 0,
+    cpu_cores: 8,
+    resident_bytes: 150_000_000,
+    go_bytes: 120_000_000,
+    goroutines: 90,
+    cgroup: true,
+    cgroup_cpu_percent: 92,
+    cgroup_cpu_limit: 4,
+    cgroup_throttled_sec: 1.5,
+    cgroup_memory_bytes: 400_000_000,
+    cgroup_memory_max_bytes: 2_147_483_648,
+  },
+  servers: [
+    {
+      id: "s1",
+      name: "Primary provider",
+      enabled: true,
+      network_bytes_per_sec: 44_040_192,
+      decoded_bytes_per_sec: 41_943_040,
+      network_bytes_total: 55_000_000_000,
+      active_connections: 28,
+      idle_connections: 2,
+      connection_ceiling: 30,
+      pipeline_depth: 4,
+      in_flight: 90,
+      latency_ms: 38,
+      latency_mean_ms: 41,
+      latency_p95_ms: 100,
+      articles_ok: 120000,
+      articles_missing: 321,
+      articles_failed: 12,
+      request_errors: 3,
+      request_reissues: 1,
+      missing_per_sec: 0.5,
+      requests_per_sec: 110,
+    },
+    {
+      id: "s2",
+      name: "Backup block",
+      enabled: false,
+      network_bytes_per_sec: 0,
+      decoded_bytes_per_sec: 0,
+      network_bytes_total: 0,
+      active_connections: 0,
+      idle_connections: 0,
+      connection_ceiling: 8,
+      pipeline_depth: 1,
+      in_flight: 0,
+      latency_ms: 0,
+      latency_mean_ms: 0,
+      latency_p95_ms: 0,
+      articles_ok: 0,
+      articles_missing: 0,
+      articles_failed: 0,
+      request_errors: 0,
+      request_reissues: 0,
+      missing_per_sec: 0,
+      requests_per_sec: 0,
+    },
+  ],
+  stages: [
+    {
+      stage: "verify",
+      runs: 12,
+      failed: 0,
+      mean_seconds: 4.2,
+      slowest_bucket_seconds: 15,
+    },
+    {
+      stage: "extract",
+      runs: 10,
+      failed: 1,
+      mean_seconds: 38,
+      slowest_bucket_seconds: 300,
+    },
+  ],
+  api: [
+    {
+      class: "native_api",
+      requests: 900,
+      mean_ms: 2.1,
+      p95_ms: 10,
+      recent_mean_ms: 1.8,
+    },
+    {
+      class: "sabnzbd_api",
+      requests: 300,
+      mean_ms: 3.5,
+      p95_ms: 25,
+      recent_mean_ms: 0,
+    },
+  ],
+  events: { clients: 1, batches: 5000, mean_delay_ms: 120, p95_delay_ms: 250 },
+};
+
+export const benchmarkReport = {
+  state: "done",
+  started_at: "2026-05-01T12:00:00Z",
+  finished_at: "2026-05-01T12:00:20Z",
+  verdict: {
+    cause: "network_limited",
+    confidence: 0.7,
+    uncertainty:
+      "Only one server was tested, so a provider-side per-connection cap cannot be told apart from a slow link.",
+  },
+  evidence: [
+    {
+      name: "network_throughput",
+      value: 41.9,
+      unit: "MB/s",
+      note: "Bytes received per second from the server under test.",
+    },
+    {
+      name: "decode_headroom",
+      value: 1850,
+      unit: "MB/s",
+      note: "How fast this machine can decode with no network.",
+    },
+    {
+      name: "storage_write",
+      value: 920,
+      unit: "MB/s",
+      note: "Sequential write speed of the incomplete folder.",
+    },
+  ],
+  measurements: {},
+};
+
 export interface Recorded {
   method: string;
   path: string;
@@ -270,6 +426,12 @@ export async function mockApi(
             },
           ],
         });
+      case "GET /api/v1/metrics":
+        return json(route, { summary: metricsSummary, families: [] });
+      case "GET /api/v1/diagnostics/benchmark":
+        return json(route, benchmarkReport);
+      case "POST /api/v1/diagnostics/benchmark":
+        return json(route, { ...benchmarkReport, state: "running" }, 202);
       case "GET /api/v1/events":
         // A finite body: the stream "ends" right after, so the UI shows its reconnect state.
         // retry keeps the browser's own reconnect out of the way.
@@ -278,7 +440,13 @@ export async function mockApi(
           contentType: "text/event-stream",
           body:
             'retry: 600000\n\nevent: hello\ndata: {"seq":0,"gap":false}\n\n' +
-            `id: 1\nevent: batch\ndata: ${JSON.stringify({ seq: 1, items: [{ topic: "job", key: "1", data: progress }] })}\n\n`,
+            `id: 1\nevent: batch\ndata: ${JSON.stringify({
+              seq: 1,
+              items: [
+                { topic: "job", key: "1", data: progress },
+                { topic: "metrics", key: "summary", data: metricsSummary },
+              ],
+            })}\n\n`,
         });
     }
     if (method === "POST" && /^\/api\/v1\/servers\/[^/]+\/test$/.test(path)) {

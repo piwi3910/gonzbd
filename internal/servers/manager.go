@@ -13,6 +13,7 @@ import (
 	"time"
 
 	"github.com/piwi3910/gonzbd/internal/dl"
+	"github.com/piwi3910/gonzbd/internal/nntp"
 	"github.com/piwi3910/gonzbd/internal/store"
 )
 
@@ -387,4 +388,55 @@ func (m *Manager) Stats(serverID string) (Stats, bool) {
 	st.Throughput = e.rate
 	e.mu.Unlock()
 	return st, true
+}
+
+// poolStatser is implemented by fetchers backed by an nntp.Pool.
+type poolStatser interface{ Stats() nntp.PoolStats }
+
+// Snapshot is the live telemetry of one configured server: its article
+// counters and, when its fetcher is an nntp.Pool, the pool's connections,
+// pipeline and latency figures.
+type Snapshot struct {
+	ID       string
+	Name     string
+	Priority int
+	Fallback bool
+	Enabled  bool
+
+	Bytes          int64 // decoded bytes served, cumulative (restored from the database at start)
+	ArticlesOK     int64
+	ArticlesMiss   int64
+	ArticlesFailed int64
+
+	Pool *nntp.PoolStats // nil when the fetcher exposes none
+}
+
+// Snapshots returns the telemetry of every server, ordered by priority then
+// name. It reads atomics and pool counters only; it is cheap enough for a
+// scrape.
+func (m *Manager) Snapshots() []Snapshot {
+	m.mu.RLock()
+	out := make([]Snapshot, 0, len(m.entries))
+	for _, e := range m.entries {
+		s := Snapshot{
+			ID: e.srv.ID, Name: e.srv.Name, Priority: e.srv.Priority, Fallback: e.srv.Role == RoleFallback, Enabled: e.srv.Enabled,
+			Bytes: e.bytes.Load(), ArticlesOK: e.ok.Load(), ArticlesMiss: e.missing.Load(), ArticlesFailed: e.failed.Load(),
+		}
+		if ps, ok := e.fetcher.(poolStatser); ok {
+			st := ps.Stats()
+			s.Pool = &st
+		}
+		out = append(out, s)
+	}
+	m.mu.RUnlock()
+	sort.Slice(out, func(i, j int) bool {
+		if out[i].Priority != out[j].Priority {
+			return out[i].Priority < out[j].Priority
+		}
+		if out[i].Name != out[j].Name {
+			return out[i].Name < out[j].Name
+		}
+		return out[i].ID < out[j].ID
+	})
+	return out
 }

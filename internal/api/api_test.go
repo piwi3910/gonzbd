@@ -21,6 +21,7 @@ import (
 
 	"github.com/piwi3910/gonzbd/internal/events"
 	"github.com/piwi3910/gonzbd/internal/job"
+	"github.com/piwi3910/gonzbd/internal/metrics"
 	"github.com/piwi3910/gonzbd/internal/sabimport"
 	"github.com/piwi3910/gonzbd/internal/settings"
 	"github.com/piwi3910/gonzbd/internal/store"
@@ -470,6 +471,8 @@ func TestOpenAPIDocumentsEveryRoute(t *testing.T) {
 	New(Options{Jobs: job.NewRepo(nil), Bus: events.NewBus(time.Second)}).Routes(rm)
 	// The SABnzbd import registers its own routes but is documented here too.
 	sabimport.New(sabimport.Options{}).Routes(rm)
+	// The metrics snapshot (GONZBD-81) registers its own route.
+	(&metrics.Sampler{}).Routes(rm)
 	registered := map[string]bool{}
 	for _, p := range rm.patterns {
 		registered[p] = true

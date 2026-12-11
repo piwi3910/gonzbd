@@ -20,6 +20,13 @@ func newSem(capacity int64) *sem {
 	return &sem{cap: capacity, ch: make(chan struct{})}
 }
 
+// usage returns the units held and the capacity.
+func (s *sem) usage() (used, capacity int64) {
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	return s.used, s.cap
+}
+
 func (s *sem) setCap(n int64) {
 	s.mu.Lock()
 	if s.cap != n {

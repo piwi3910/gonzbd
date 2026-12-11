@@ -172,6 +172,9 @@ func start(ctx context.Context, cfg config.Config, st *store.Store, srv *httpser
 	jobs := job.NewRepo(st)
 	sets := settings.New(st)
 	bus := events.NewBus(500 * time.Millisecond)
+	// BEGIN metrics (GONZBD-81, -82, -84)
+	tele := newTelemetry(bus)
+	// END metrics
 	mgr := servers.NewManager(servers.NewRepo(st), servers.ManagerOptions{
 		NewFetcher: newFetcher(&accountLimiters{m: map[string]*nntp.AccountLimiter{}}, logger),
 		Logger:     logger,
@@ -204,6 +207,7 @@ func start(ctx context.Context, cfg config.Config, st *store.Store, srv *httpser
 	po := postproc.Options{
 		Jobs: jobs, Store: st, Supervisor: so.Supervisor, Stages: set.Stages(), Finalize: set.Finalize, Logger: logger,
 	}
+	po.OnStage = tele.onStage // metrics (GONZBD-81)
 	if pipelineOptionsHook != nil {
 		pipelineOptionsHook(&po)
 	}
@@ -279,6 +283,9 @@ func start(ctx context.Context, cfg config.Config, st *store.Store, srv *httpser
 		Progress:  sabProgress, CompleteDir: cfg.CompleteDir, IncompleteDir: cfg.IncompleteDir,
 		Logger: logger,
 	}).Routes(srv)
+	// BEGIN metrics (GONZBD-81, -82, -84)
+	tele.mount(srv, cfg.BaseURL, cfg.MetricsEnabled, eng, mgr, so.Supervisor, bus, keys)
+	// END metrics
 	srv.SetMiddleware(authSvc.Middleware)
 
 	rep, err := eng.Reconcile(ctx)
@@ -303,6 +310,7 @@ func start(ctx context.Context, cfg config.Config, st *store.Store, srv *httpser
 
 	a.goRun(logger, "servers", func() error { return mgr.Start(ctx) })
 	a.goRun(logger, "events", func() error { bus.Run(ctx); return nil })
+	a.goRun(logger, "metrics", func() error { tele.sampler.Run(ctx); return nil }) // GONZBD-81
 	a.goRun(logger, "engine", func() error { return eng.Run(ctx) })
 	// BEGIN history retention (GONZBD-75)
 	pruner := &retention.Pruner{Jobs: jobs, Settings: sets, Logger: logger}

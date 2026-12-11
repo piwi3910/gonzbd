@@ -12,6 +12,7 @@ import (
 	"os/exec"
 	"path/filepath"
 	"runtime"
+	"sort"
 	"sync"
 	"syscall"
 	"time"
@@ -119,6 +120,51 @@ type Supervisor struct {
 	active   map[string]int
 	high     map[string]int
 	reserved map[string]int64
+	runs     map[string]*kindTotals
+}
+
+// kindTotals accumulates finished tasks of one kind for telemetry.
+type kindTotals struct {
+	runs, failures int64
+	elapsed        time.Duration
+}
+
+// KindStats is a snapshot of the tasks of one kind.
+type KindStats struct {
+	Kind      string
+	Limit     int // configured concurrency; 0 = unlimited
+	Active    int // tasks running now
+	HighWater int
+	Runs      int64   // tasks that ran to an end, successfully or not
+	Failures  int64   // of those, tasks that failed or could not run
+	Seconds   float64 // wall time spent in finished tasks
+}
+
+// Stats returns the per-kind task statistics, ordered by kind. It is cheap
+// (a lock and a small map), for telemetry.
+func (s *Supervisor) Stats() []KindStats {
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	kinds := map[string]bool{}
+	for k := range s.o.Limits {
+		kinds[k] = true
+	}
+	for k := range s.runs {
+		kinds[k] = true
+	}
+	for k := range s.high {
+		kinds[k] = true
+	}
+	out := make([]KindStats, 0, len(kinds))
+	for k := range kinds {
+		ks := KindStats{Kind: k, Limit: s.o.Limits[k], Active: s.active[k], HighWater: s.high[k]}
+		if t := s.runs[k]; t != nil {
+			ks.Runs, ks.Failures, ks.Seconds = t.runs, t.failures, t.elapsed.Seconds()
+		}
+		out = append(out, ks)
+	}
+	sort.Slice(out, func(i, j int) bool { return out[i].Kind < out[j].Kind })
+	return out
 }
 
 // NewSupervisor returns a Supervisor with defaults filled in.
@@ -147,6 +193,7 @@ func NewSupervisor(o Options) *Supervisor {
 		active:   map[string]int{},
 		high:     map[string]int{},
 		reserved: map[string]int64{},
+		runs:     map[string]*kindTotals{},
 	}
 }
 
@@ -207,8 +254,21 @@ func (s *Supervisor) Run(ctx context.Context, t Task) (Result, error) {
 		s.mu.Unlock()
 	}()
 
+	t0 := time.Now()
 	res, err := s.exec(ctx, t)
 	res.WaitedForSpace = waited
+	s.mu.Lock()
+	kt := s.runs[t.Kind]
+	if kt == nil {
+		kt = &kindTotals{}
+		s.runs[t.Kind] = kt
+	}
+	kt.runs++
+	kt.elapsed += time.Since(t0)
+	if err != nil || !res.OK {
+		kt.failures++
+	}
+	s.mu.Unlock()
 	return res, err
 }
 
