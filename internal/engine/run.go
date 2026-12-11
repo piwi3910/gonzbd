@@ -1008,6 +1008,9 @@ func (r *jobRun) failureWhy() string {
 				why = fmt.Sprintf("%d of %d articles could not be fetched (errors after retries)", failed, r.total)
 			}
 		}
+		if o := r.e.health.outage(); o != "" {
+			why += " (" + o + ")"
+		}
 		return why
 	}
 	return ""

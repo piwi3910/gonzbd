@@ -62,6 +62,7 @@ type Options struct {
 	// after a cool-off that starts at DownBase (default 2s) and doubles up to
 	// DownMax (default 60s). See health.go.
 	DownAfter         int
+	DownGiveUp        time.Duration // down this long: articles only it could supply fail (default 10m)
 	DownBase, DownMax time.Duration
 
 	// MinFreeIncomplete is the free-space floor of IncompleteDir in bytes:
@@ -220,7 +221,7 @@ func New(o Options) *Engine {
 		resume:  make(chan struct{}),
 		space:   newSpaceGuard(o.FreeSpace, o.SpaceCheckInterval),
 		st:      newStats(o.DisableStats),
-		health:  newHealth(log, o.DownAfter, o.DownBase, o.DownMax),
+		health:  newHealth(log, o.DownAfter, o.DownBase, o.DownMax, o.DownGiveUp),
 	}
 	e.bufs.New = func() any { b := make([]byte, 0, 512<<10); return &b }
 	return e
