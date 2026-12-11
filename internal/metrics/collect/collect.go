@@ -17,7 +17,7 @@ import (
 func Engine(e *engine.Engine) metrics.Collector {
 	return metrics.CollectorFunc(func() []metrics.Family {
 		s := e.Stats()
-		return []metrics.Family{
+		fams := []metrics.Family{
 			metrics.Counter(metrics.NameDecodedBytes, "Decoded bytes written to files, all jobs.", float64(s.DecodedBytes)),
 			{Name: metrics.NameArticles, Help: "Article fetch results by outcome (missing counts every 'no such article', including ones a fallback server then served; failed counts failed attempts).", Kind: metrics.KindCounter, Samples: []metrics.Sample{
 				{Labels: metrics.Labels("outcome", "ok"), Value: float64(s.ArticlesOK)},
@@ -35,6 +35,18 @@ func Engine(e *engine.Engine) metrics.Collector {
 			metrics.HistogramFamily(metrics.NameStorageWrite, "Latency of one article write into its file.", s.WriteLatency),
 			metrics.HistogramFamily(metrics.NameCheckpoint, "Latency of one progress checkpoint (file sync and database commit).", s.CheckpointLatency),
 		}
+		if h := e.ServerHealth(); len(h) > 0 {
+			down := metrics.Family{Name: metrics.NameServerDown, Help: "1 while the engine routes articles around the server after consecutive connection failures (only servers that failed recently are listed).", Kind: metrics.KindGauge}
+			for _, x := range h {
+				v := 0.0
+				if x.Down {
+					v = 1
+				}
+				down.Samples = append(down.Samples, metrics.Sample{Labels: metrics.Labels("server_id", x.ID), Value: v})
+			}
+			fams = append(fams, down)
+		}
+		return fams
 	})
 }
 

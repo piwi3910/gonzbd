@@ -79,6 +79,14 @@ func IsTransient(err error) bool {
 		errors.Is(err, syscall.EPIPE) || errors.Is(err, net.ErrClosed) || errors.As(err, &ne)
 }
 
+// IsConnectionError reports a failure of the connection itself — dial
+// refused or timed out, reset, EOF, I/O timeout — as opposed to any reply of
+// the server (which proves it is reachable) or a cancellation.
+func IsConnectionError(err error) bool {
+	var e *Error
+	return err != nil && !errors.As(err, &e) && IsTransient(err)
+}
+
 // Conn is one NNTP connection. It is not safe for concurrent use.
 type Conn struct {
 	nc  net.Conn
