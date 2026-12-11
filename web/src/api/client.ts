@@ -89,6 +89,38 @@ export async function api<T = unknown>(
   return data as T;
 }
 
+/** A request whose successful answer is a file, such as a backup archive. */
+export async function apiDownload(
+  path: string,
+  method = "POST",
+): Promise<{ blob: Blob; filename: string }> {
+  const headers: Record<string, string> = {};
+  if (!SAFE_METHODS.has(method) && csrfToken)
+    headers["X-CSRF-Token"] = csrfToken;
+  const res = await fetch(apiUrl(path), {
+    method,
+    headers,
+    credentials: "include",
+  });
+  if (!res.ok) {
+    if (res.status === 401) unauthorizedHandler?.();
+    const data: unknown = await res.json().catch(() => null);
+    const obj =
+      data && typeof data === "object" ? (data as Record<string, unknown>) : {};
+    throw new ApiError(
+      res.status,
+      typeof obj.error === "string"
+        ? obj.error
+        : `request failed (${res.status})`,
+      typeof obj.field === "string" ? obj.field : "",
+      typeof obj.detail === "string" ? obj.detail : "",
+    );
+  }
+  const disposition = res.headers.get("Content-Disposition") ?? "";
+  const match = /filename="?([^";]+)"?/.exec(disposition);
+  return { blob: await res.blob(), filename: match?.[1] ?? "gonzbd-backup" };
+}
+
 /** Loads the session and remembers its CSRF token. */
 export async function fetchSession(): Promise<SessionState> {
   const s = await api<SessionState>("/api/v1/auth/session");

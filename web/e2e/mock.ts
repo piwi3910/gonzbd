@@ -1,4 +1,5 @@
 import type { Page, Route } from "@playwright/test";
+import { settingsRoute } from "./settings-mock.ts";
 
 // Fixtures and an API mock for the browser tests. Everything under /api/ is
 // answered here; an unexpected route fails loudly with 404.
@@ -281,6 +282,8 @@ export async function mockApi(
             `id: 1\nevent: batch\ndata: ${JSON.stringify({ seq: 1, items: [{ topic: "job", key: "1", data: progress }] })}\n\n`,
         });
     }
+    const settings = settingsRoute(method, path, req.postData());
+    if (settings) return json(route, settings.body, settings.status);
     if (method === "POST" && /^\/api\/v1\/servers\/[^/]+\/test$/.test(path)) {
       return json(route, {
         ok: true,
