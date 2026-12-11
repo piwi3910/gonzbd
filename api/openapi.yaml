@@ -336,6 +336,69 @@ paths:
               schema: { $ref: "#/components/schemas/Job" }
         "404": { $ref: "#/components/responses/Error" }
         "409": { $ref: "#/components/responses/Error" }
+  /api/v1/schedules:
+    get:
+      summary: The schedule, its overrides and its next boundary
+      description: >
+        Rules pause or resume downloads, set the bandwidth limit, or pause or
+        resume post-processing at a weekday and HH:MM time in the schedule's
+        IANA time zone (default: the container TZ, else UTC). Times follow
+        daylight saving: a time inside the spring gap fires when the clocks
+        jump, a time that occurs twice fires at its first occurrence. A manual
+        pause, resume or bandwidth change (this API, the UI, the SABnzbd API)
+        overrides the schedule for that switch until the next boundary of a
+        rule for the same switch; "overrides" lists the switches held.
+      responses:
+        "200":
+          description: The schedule.
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/ScheduleState" }
+        "501": { $ref: "#/components/responses/Error" }
+    put:
+      summary: Replace the schedule
+      description: >
+        Replaces the time zone and every rule. Rules without an id get one.
+        The state the new rules imply for the current time is applied at once.
+        A 400 names the offending field, such as rules[1].time.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/Schedule" }
+      responses:
+        "200":
+          description: The schedule now in force.
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/ScheduleState" }
+        "400": { $ref: "#/components/responses/Error" }
+        "501": { $ref: "#/components/responses/Error" }
+  /api/v1/storage:
+    get:
+      summary: Configured directories with their free space
+      responses:
+        "200":
+          description: The directories. free_bytes is absent when the directory cannot be read.
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  dirs:
+                    type: array
+                    items:
+                      type: object
+                      properties:
+                        role:
+                          {
+                            type: string,
+                            enum: [state, temp, incomplete, complete],
+                          }
+                        path: { type: string }
+                        min_free_bytes: { type: integer, format: int64 }
+                        free_bytes: { type: integer, format: int64 }
+                        error: { type: string }
   /api/v1/status:
     get:
       summary: Global pause flags and bandwidth limit
@@ -678,6 +741,9 @@ components:
       properties:
         error: { type: string }
         detail: { type: string }
+        field:
+          type: string
+          description: On a 400, the request field the error is about (for example rules[1].time).
         existing_id:
           type: string
           description: On a duplicate submission, the job it duplicates.
@@ -717,6 +783,52 @@ components:
         bytes: { type: integer, format: int64 }
         created_at: { type: string, format: date-time }
         updated_at: { type: string, format: date-time }
+    ScheduleRule:
+      type: object
+      required: [days, time, action]
+      properties:
+        id: { type: string }
+        days:
+          type: array
+          items: { type: string, enum: [mon, tue, wed, thu, fri, sat, sun] }
+        time: { type: string, example: "07:30", description: 24-hour HH:MM. }
+        action:
+          type: string
+          enum:
+            [
+              pause,
+              resume,
+              bandwidth,
+              pause_postprocessing,
+              resume_postprocessing,
+            ]
+        value:
+          type: integer
+          format: int64
+          minimum: 0
+          description: Bandwidth limit in bytes per second (0 = unlimited); required for the bandwidth action only.
+    Schedule:
+      type: object
+      properties:
+        timezone: { type: string, example: Europe/Brussels }
+        rules:
+          type: array
+          items: { $ref: "#/components/schemas/ScheduleRule" }
+    ScheduleState:
+      allOf:
+        - $ref: "#/components/schemas/Schedule"
+        - type: object
+          properties:
+            overrides:
+              type: array
+              items:
+                { type: string, enum: [downloads, bandwidth, postprocessing] }
+            next:
+              type: object
+              properties:
+                at: { type: string, format: date-time }
+                rule_id: { type: string }
+                action: { type: string }
     Retention:
       type: object
       properties:

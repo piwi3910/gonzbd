@@ -64,7 +64,11 @@ func (a *API) categoryFail(w http.ResponseWriter, err error) {
 	case errors.Is(err, categories.ErrInvalid):
 		writeErr(w, http.StatusBadRequest, "invalid category", err.Error())
 	case errors.As(err, &in):
-		writeErr(w, http.StatusBadRequest, in.Title, in.Detail)
+		field := ""
+		if in.Title == "invalid destination" {
+			field = "dir"
+		}
+		writeFieldErr(w, in.Title, in.Detail, field)
 	default:
 		a.fail(w, err)
 	}
