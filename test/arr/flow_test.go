@@ -173,6 +173,12 @@ func (f *flow) startGonzbd() error {
 	if err := ui.do("POST", "/api/v1/servers/"+created.ID+"/test", nil, nil); err != nil {
 		return fmt.Errorf("test Usenet server: %w", err)
 	}
+	// The app is configured with this category; gonzbd must list it.
+	if err := ui.do("PUT", "/api/v1/categories/"+f.spec.category, map[string]any{
+		"dir": f.spec.category, "priority": 0, "post_process": 3,
+	}, nil); err != nil {
+		return fmt.Errorf("create category %s: %w", f.spec.category, err)
+	}
 	return nil
 }
 
