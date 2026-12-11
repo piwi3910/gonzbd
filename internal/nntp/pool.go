@@ -81,6 +81,9 @@ type Pool struct {
 	errs        atomic.Int64
 	reissues    atomic.Int64
 	latency     *metrics.Hist
+	replies     atomic.Int64 // replies timed for Timing
+	waitNs      atomic.Int64
+	xferNs      atomic.Int64
 	multiBreaks atomic.Int32
 	fallback    sync.Once
 
@@ -473,6 +476,17 @@ func (p *Pool) Stats() PoolStats {
 		}
 	}
 	return st
+}
+
+// Timing returns the cumulative reply timing of the pool: over replies bodies
+// received, wait is the time connections had a request outstanding while
+// nothing was arriving (the round trip and the server's think time, not the
+// time a reply queued behind earlier ones that were still arriving), and xfer
+// the time the bodies were arriving. The tuner uses it to tell a latency-bound
+// server from a bandwidth-bound one. It is lock-free and zero when stats are
+// disabled.
+func (p *Pool) Timing() (replies int64, wait, xfer time.Duration) {
+	return p.replies.Load(), time.Duration(p.waitNs.Load()), time.Duration(p.xferNs.Load())
 }
 
 // ActiveConns reports the open connections, busy or idle, for statistics.

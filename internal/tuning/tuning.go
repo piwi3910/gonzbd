@@ -23,6 +23,17 @@
 //     so the count settles at the useful level instead of the first level
 //     that saturates. Holds grow when probes keep failing. A window error
 //     rate above 2 % backs off to 0.75x at once.
+//   - A cold start that is latency-bound does not wait for the ramp. After
+//     ColdWindow (1 s) the tuner compares, from the servers' reply timing,
+//     the time connections spent waiting for a reply to start against the
+//     time they spent receiving. When they wait for at least half of their
+//     busy time, goodput grows with the connection count (Little's law), so
+//     it jumps once to the count that would keep them all receiving, limited
+//     by the ceiling and any shared account allowance. That jump is judged
+//     like a ramp step over the next RampWindow: it is undone when it did not
+//     raise goodput, and it ends the ramp when it gained less than
+//     proportionally. A nearby server whose replies start at once never
+//     qualifies and ramps exactly as above.
 //   - Only one server changes its connection count per window, globally, so a
 //     change in one provider is never confused with another's. Back-offs go
 //     first, then servers take turns round-robin. A window is per server: a
@@ -42,6 +53,7 @@ import (
 	"errors"
 	"fmt"
 	"log/slog"
+	"math"
 	"sort"
 	"sync"
 	"time"
@@ -51,6 +63,7 @@ import (
 const (
 	KindStart    = "start"     // initial value
 	KindRamp     = "ramp"      // slow start doubling
+	KindLatency  = "latency"   // cold-start jump for a latency-bound server
 	KindProbe    = "probe"     // one measured step up
 	KindTrim     = "trim"      // one measured step down to save connections
 	KindBack     = "step_back" // a probe that did not help was undone
@@ -93,6 +106,12 @@ type Counters struct {
 	Bytes  int64 // decoded bytes credited to the server
 	OK     int64
 	Failed int64 // failed attempts; missing articles are not errors
+
+	// Reply timing, summed over Replies answered requests: Wait is the time a
+	// connection had a request outstanding but nothing was arriving, Xfer the
+	// time the reply body was arriving. Zero when the server cannot tell.
+	Replies    int64
+	Wait, Xfer time.Duration
 }
 
 // Source is what the tuner reads and drives, implemented by servers.Manager.
@@ -131,6 +150,7 @@ type Store interface {
 type Config struct {
 	Window        time.Duration // decision window (default 10 s)
 	RampWindow    time.Duration // window of a server in its cold-start ramp (default 3 s, at most Window)
+	ColdWindow    time.Duration // first look at a cold start for latency-bound servers (default 1 s, at most RampWindow)
 	RampGain      float64       // share of the proportional goodput gain a ramp step must deliver (default 0.6)
 	Samples       int           // samples per window (default 5); the first after a change settles
 	Start         int           // initial connections (default 4)
@@ -171,6 +191,10 @@ func (c *Config) defaults() {
 		c.RampWindow = 3 * time.Second
 	}
 	c.RampWindow = min(c.RampWindow, c.Window)
+	if c.ColdWindow <= 0 {
+		c.ColdWindow = time.Second
+	}
+	c.ColdWindow = min(c.ColdWindow, c.RampWindow)
 	setF(&c.RampGain, 0.6)
 	set(&c.Samples, 5)
 	set(&c.Start, 4)
@@ -216,6 +240,7 @@ type srv struct {
 	ref      float64 // goodput the pending probe is compared with
 	dir      int     // +1 probing up, -1 trimming
 	slow     bool    // cold-start ramp
+	cold     bool    // no ramp step yet: a latency-bound server may jump after ColdWindow
 	paused   bool    // downloads were paused during the window
 	note     string  // how the ramp ended, for the next decision's reason
 	rampMsg  string  // the measured gain of the last ramp step
@@ -286,6 +311,67 @@ func measured(ds []Decision) bool {
 	return false
 }
 
+// peekable reports whether s is at a cold start, where a latency-bound server
+// may be judged after the shorter ColdWindow.
+func (t *Tuner) peekable(s *srv) bool {
+	return s.cold && s.slow && s.override == 0 && !s.pending && s.limit > 0
+}
+
+// minReplies is how many replies a latency judgement needs.
+func (t *Tuner) minReplies(s *srv) int64 { return int64(max(8, s.limit)) }
+
+// latencyTarget returns the connection count a latency-bound cold start should
+// jump to, or 0 when it is not latency-bound (or has too little to judge).
+// rep replies took wait waiting for the first byte and xfer receiving. A
+// connection that waits for at least half of its busy time delivers goodput
+// that grows with the connection count, so the count that would keep every
+// connection receiving is limit x (wait+xfer)/xfer, clamped to what the
+// ceiling, the account allowance and the slot budget allow.
+func (t *Tuner) latencyTarget(s *srv, rep int64, wait, xfer time.Duration, ceil int, order []*srv) int {
+	if rep < t.minReplies(s) || wait <= 0 || xfer < 0 || wait < xfer {
+		return 0
+	}
+	to := ceil
+	if xfer > 0 {
+		to = min(to, int(math.Ceil(float64(s.limit)*float64(wait+xfer)/float64(xfer))))
+	}
+	if t.cfg.MaxSlots > 0 {
+		to = min(to, s.limit+(t.cfg.MaxSlots-t.totalSlots(order))/max(1, s.info.Depth))
+	}
+	if to <= s.limit {
+		return 0
+	}
+	return to
+}
+
+// latencyJump is latencyTarget over the counters since s's window began, for
+// a cold start that has run ColdWindow with enough work queued.
+func (t *Tuner) latencyJump(s *srv, now time.Time, cs map[string]Counters, order []*srv) int {
+	if !t.peekable(s) || !s.winOK || now.Sub(s.baseAt) < t.cfg.ColdWindow {
+		return 0
+	}
+	c := cs[s.info.ID]
+	return t.latencyTarget(s, c.Replies-s.base.Replies, c.Wait-s.base.Wait, c.Xfer-s.base.Xfer, t.ceilingFor(s, order), order)
+}
+
+func latencyReason(s *srv, to, ceil int, rep int64, wait, xfer time.Duration, g float64) string {
+	share := 100 * float64(wait) / float64(wait+xfer)
+	why := "enough for every connection to keep receiving"
+	if to >= ceil {
+		why = "the most allowed"
+	}
+	return fmt.Sprintf("latency start: connections waited %.0f%% of their busy time for replies (%s waiting and %s receiving per article, over %d articles), so goodput %s grows with connections; %d to %d connections, %s",
+		share, dur(wait, rep), dur(xfer, rep), rep, rate(g), s.limit, to, why)
+}
+
+// dur formats the mean of total over n.
+func dur(total time.Duration, n int64) string {
+	if n <= 0 {
+		return "0 ms"
+	}
+	return fmt.Sprintf("%.0f ms", float64(total)/float64(n)/float64(time.Millisecond))
+}
+
 // windowFor is the length of the window that judges s.
 func (t *Tuner) windowFor(s *srv) time.Duration {
 	if s.slow && s.override == 0 {
@@ -326,6 +412,7 @@ func (t *Tuner) stateLocked(info ServerInfo, now time.Time) (s *srv, changed boo
 	case s.limit <= 0:
 		s.limit, changed = t.startFor(info), true
 		s.slow = s.limit < info.Ceiling // nothing to ramp at the ceiling
+		s.cold = s.slow
 		if len(s.decisions) == 0 {
 			t.outDecs = append(t.outDecs, t.record(s, now, 0, s.limit, KindStart,
 				fmt.Sprintf("start at %d connections (ceiling %d)", s.limit, info.Ceiling), 0, 0))
@@ -349,12 +436,15 @@ func (t *Tuner) Initial(info ServerInfo) int {
 // RampWindow/Samples apart while a server is in its cold-start ramp.
 func (t *Tuner) Run(ctx context.Context) error {
 	every := func() time.Duration {
+		if t.cold() {
+			return t.cfg.ColdWindow / time.Duration(t.cfg.Samples)
+		}
 		if t.ramping() {
 			return t.cfg.RampWindow / time.Duration(t.cfg.Samples)
 		}
 		return t.cfg.Window / time.Duration(t.cfg.Samples)
 	}
-	cur := every()
+	cur := t.cfg.ColdWindow / time.Duration(t.cfg.Samples) // the first tick is early; every() takes over after it
 	tk := time.NewTicker(cur)
 	defer tk.Stop()
 	for {
@@ -369,6 +459,18 @@ func (t *Tuner) Run(ctx context.Context) error {
 			}
 		}
 	}
+}
+
+// cold reports whether a server is still at its cold start.
+func (t *Tuner) cold() bool {
+	t.mu.Lock()
+	defer t.mu.Unlock()
+	for _, s := range t.servers {
+		if s.present && t.peekable(s) {
+			return true
+		}
+	}
+	return false
 }
 
 // ramping reports whether a server is in its cold-start ramp.
@@ -443,6 +545,10 @@ type measurement struct {
 	errRate  float64
 	attempts int64
 	valid    bool
+	el       float64 // seconds the window has run
+	rep      int64
+	wait     time.Duration
+	xfer     time.Duration
 }
 
 func (t *Tuner) sampleLocked(now time.Time, infos []ServerInfo, cs map[string]Counters, pr Pressure) (acts []action, decs []Decision, states []stateRow) {
@@ -489,11 +595,16 @@ func (t *Tuner) sampleLocked(now time.Time, infos []ServerInfo, cs map[string]Co
 		}
 		if pr.Queued[s.info.ID] <= s.limit*max(1, s.info.Depth) {
 			s.winOK = false
+		} else if !s.winOK && t.peekable(s) {
+			// A cold start whose window missed its work (the job had not begun):
+			// start the window now that the work is queued, so the first look
+			// comes ColdWindow after the download began, not after a later window.
+			t.rebaseOne(s, now, cs, pr)
 		}
 	}
 	due := false
 	for _, s := range order {
-		if s.hasBase && now.Sub(s.baseAt) >= t.windowFor(s) {
+		if s.hasBase && (now.Sub(s.baseAt) >= t.windowFor(s) || t.latencyJump(s, now, cs, order) > 0) {
 			due = true
 		}
 	}
@@ -556,6 +667,8 @@ func (t *Tuner) evaluateLocked(now time.Time, order []*srv, cs map[string]Counte
 			m.errRate = float64(c.Failed-s.base.Failed) / float64(m.attempts)
 		}
 		m.valid = s.winOK && el >= t.windowFor(s).Seconds()*0.9
+		m.el = el
+		m.rep, m.wait, m.xfer = c.Replies-s.base.Replies, c.Wait-s.base.Wait, c.Xfer-s.base.Xfer
 		s.lastG = m.g
 		sum += m.g
 		if !s.info.Fallback && m.g > 0 {
@@ -567,6 +680,9 @@ func (t *Tuner) evaluateLocked(now time.Time, order []*srv, cs map[string]Counte
 	throttled := pr.BandwidthLimit > 0 && sum >= 0.9*float64(pr.BandwidthLimit)
 	writeBound := pr.MemoryBudget > 0 && float64(pr.WriteBacklog) >= 0.8*float64(pr.MemoryBudget)
 	for i := range ms {
+		if s := ms[i].s; !ms[i].valid && s.winOK && t.peekable(s) && ms[i].el >= cfg.ColdWindow.Seconds()*0.9 {
+			ms[i].valid = true // the policy only acts on a latency-bound cold start here
+		}
 		if ms[i].s.paused || throttled || writeBound {
 			ms[i].valid = false
 		}
@@ -672,6 +788,21 @@ func (t *Tuner) policy(m *measurement, ceil int, order []*srv, primaryServing bo
 	base := proposal{s: s, g: g, er: er}
 	if s.holdLeft > 0 {
 		s.holdLeft--
+	}
+
+	if t.peekable(s) {
+		if to := t.latencyTarget(s, m.rep, m.wait, m.xfer, ceil, order); to > 0 && (!s.info.Fallback || !primaryServing) {
+			p := base
+			p.to, p.kind, p.prio = to, KindLatency, 2
+			p.reason = latencyReason(s, to, ceil, m.rep, m.wait, m.xfer, g)
+			from := s.limit
+			p.commit = func() { s.pending, s.from, s.ref, s.state, s.cold = true, from, g, "probing", false }
+			return p, true
+		}
+		if m.el < t.windowFor(s).Seconds()*0.9 {
+			return proposal{}, false // an early look: keep waiting for the ramp window
+		}
+		s.cold = false // judged at the ordinary ramp window: the cold start is over
 	}
 
 	// Errors cost articles, not just speed: back off at once.

@@ -29,6 +29,7 @@ const (
 type call struct {
 	id   string
 	dst  []byte
+	sent time.Time   // when it was queued; zero when stats are disabled
 	done chan result // receives exactly one result
 
 	mu        sync.Mutex // guards state and abandoned
@@ -63,6 +64,8 @@ type pconn struct {
 	got    bool // a reply has started since the connection last went busy
 
 	dieOnce sync.Once
+
+	lastEnd time.Time // when the previous reply ended; the reader goroutine only
 
 	// Guarded by p.mu.
 	inflight  int
@@ -99,6 +102,9 @@ func (pc *pconn) submit(c *call) {
 	}
 	if len(pc.queue) == 0 {
 		pc.got = false
+	}
+	if !pc.p.o.DisableStats {
+		c.sent = time.Now()
 	}
 	pc.queue = append(pc.queue, c)
 	if len(pc.queue) == 1 {
@@ -209,6 +215,10 @@ func (pc *pconn) readLoop() {
 			pc.die(err, true)
 			return
 		}
+		var first time.Time
+		if !pc.p.o.DisableStats {
+			first = time.Now()
+		}
 		c := pc.head()
 		if c == nil {
 			pc.die(errUnsolicited, true)
@@ -257,8 +267,28 @@ func (pc *pconn) readLoop() {
 			return
 		}
 		pc.pop(c)
+		pc.timed(c, first)
 		pc.finish(c, result{body: body})
 	}
+}
+
+// timed records the wait and receive time of a reply whose first byte arrived
+// at first. The wait counts from the later of the request being queued and the
+// previous reply ending, so a request pipelined behind a long reply is not
+// charged for that reply's transfer.
+func (pc *pconn) timed(c *call, first time.Time) {
+	if first.IsZero() || c.sent.IsZero() {
+		return
+	}
+	end := time.Now()
+	start := c.sent
+	if pc.lastEnd.After(start) {
+		start = pc.lastEnd
+	}
+	pc.lastEnd = end
+	pc.p.replies.Add(1)
+	pc.p.waitNs.Add(int64(max(first.Sub(start), 0)))
+	pc.p.xferNs.Add(int64(end.Sub(first)))
 }
 
 // do runs one request on pc and waits for its reply or for the caller to give
