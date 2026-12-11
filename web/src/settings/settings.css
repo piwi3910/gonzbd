@@ -1,0 +1,153 @@
+/* Settings view. Uses the shared theme variables from styles.css. */
+.settings-section {
+  margin-top: 2rem;
+  scroll-margin-top: 1rem;
+}
+.settings-section h2 {
+  border-bottom: 1px solid var(--border);
+  padding-bottom: 0.3rem;
+}
+.settings-section h2:focus {
+  outline: 2px solid var(--focus);
+  outline-offset: 2px;
+}
+.settings-nav ul {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.4rem;
+  list-style: none;
+  padding: 0;
+  margin: 0;
+}
+.settings-form {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 0.75rem;
+  margin: 1rem 0;
+}
+.settings-form h3,
+.import-preview h3,
+.import-result h3 {
+  margin: 0;
+}
+.form-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(14rem, 1fr));
+  gap: 0.75rem 1rem;
+}
+.settings-table {
+  width: 100%;
+  border-collapse: collapse;
+  margin: 0.75rem 0;
+}
+.settings-table caption {
+  text-align: left;
+  font-weight: 600;
+  padding: 0.4rem 0;
+}
+.settings-table th,
+.settings-table td {
+  text-align: left;
+  vertical-align: top;
+  padding: 0.45rem 0.6rem;
+  border-bottom: 1px solid var(--border);
+  overflow-wrap: anywhere;
+}
+.settings-table thead th {
+  color: var(--muted);
+  font-weight: 600;
+  font-size: 0.85rem;
+}
+.settings-table tbody th {
+  font-weight: 600;
+}
+.block {
+  display: block;
+  font-weight: 400;
+}
+input[type="time"],
+input[type="file"] {
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: 6px;
+  padding: 0.35rem 0.5rem;
+  min-height: 2.25rem;
+  max-width: 100%;
+}
+input[type="time"][aria-invalid="true"] {
+  border-color: var(--bad);
+  border-width: 2px;
+}
+.field input[type="time"],
+.field input[type="file"] {
+  width: 100%;
+}
+.rule-list {
+  list-style: none;
+  padding: 0;
+  margin: 0;
+  display: grid;
+  gap: 0.75rem;
+}
+.rule {
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  padding: 0.5rem 1rem 1rem;
+  display: grid;
+  gap: 0.75rem;
+  min-width: 0;
+}
+.rule legend {
+  font-weight: 600;
+  padding: 0 0.4rem;
+}
+.rule > button {
+  justify-self: start;
+}
+.rule-days-label {
+  display: block;
+  margin-bottom: 0.25rem;
+}
+.day-picker {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem 1rem;
+}
+.check.day {
+  gap: 0.35rem;
+}
+.secret {
+  font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+  overflow-wrap: anywhere;
+  background: var(--bg);
+  border: 1px solid var(--border);
+  border-radius: 4px;
+  padding: 0.1rem 0.4rem;
+}
+.warning-list {
+  padding-left: 1.5rem;
+}
+.counts-line {
+  font-weight: 600;
+}
+.badge.status-supported {
+  color: var(--ok);
+}
+.badge.status-unsupported {
+  color: var(--bad);
+}
+.import-preview,
+.import-result {
+  display: grid;
+  gap: 0.75rem;
+}
+.import-preview h4,
+.import-result h4 {
+  margin: 0 0 0.4rem;
+}
+.import-preview details summary {
+  cursor: pointer;
+}
+.settings-section .panel {
+  overflow-wrap: anywhere;
+}

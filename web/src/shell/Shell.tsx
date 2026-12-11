@@ -16,6 +16,7 @@ import { History } from "../history/History.tsx";
 import { Queue } from "../queue/Queue.tsx";
 import { hrefFor, ROUTES, useRoute, type Route } from "../router.ts";
 import { Servers } from "../servers/Servers.tsx";
+import { Settings } from "../settings/Settings.tsx";
 import { useTheme } from "../theme.ts";
 
 interface Props {
@@ -160,17 +161,8 @@ export function Shell({ session, onLogout }: Props) {
         {route === "add" && <Add />}
         {route === "history" && <History />}
         {route === "servers" && <Servers />}
-        {route === "settings" && <Placeholder title={TITLES[route]} />}
+        {route === "settings" && <Settings />}
       </main>
     </LiveContext.Provider>
-  );
-}
-
-function Placeholder({ title }: { title: string }) {
-  return (
-    <>
-      <h1>{title}</h1>
-      <p className="empty">This view is not available yet.</p>
-    </>
   );
 }

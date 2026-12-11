@@ -374,6 +374,33 @@ paths:
               schema: { $ref: "#/components/schemas/ScheduleState" }
         "400": { $ref: "#/components/responses/Error" }
         "501": { $ref: "#/components/responses/Error" }
+  /api/v1/settings/downloads:
+    get:
+      summary: Download behaviour settings
+      responses:
+        "200":
+          description: The settings.
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/DownloadSettings" }
+    put:
+      summary: Set download behaviour
+      description: >
+        cancel_policy decides whether cancelling a job deletes its downloaded
+        files when the cancel request does not say. The default, retain, never
+        deletes data unless asked.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/DownloadSettings" }
+      responses:
+        "200":
+          description: The settings now in force.
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/DownloadSettings" }
+        "400": { $ref: "#/components/responses/Error" }
   /api/v1/storage:
     get:
       summary: Configured directories with their free space
@@ -688,6 +715,10 @@ components:
                 at: { type: string, format: date-time }
                 rule_id: { type: string }
                 action: { type: string }
+    DownloadSettings:
+      type: object
+      properties:
+        cancel_policy: { type: string, enum: [retain, delete] }
     Retention:
       type: object
       properties:
