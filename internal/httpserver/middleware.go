@@ -4,6 +4,7 @@ import (
 	"log/slog"
 	"net/http"
 	"runtime/debug"
+	"strings"
 	"time"
 
 	"github.com/piwi3910/gonzbd/internal/redact"
@@ -57,7 +58,13 @@ func (s *Server) logRequests(next http.Handler) http.Handler {
 		if o := s.observe.Load(); o != nil {
 			(*o)(r, sw.status, time.Since(start))
 		}
-		s.log.LogAttrs(r.Context(), slog.LevelInfo, "request",
+		// Successful health probes (every few seconds from Docker or an
+		// orchestrator) would drown the log: they go to debug.
+		level := slog.LevelInfo
+		if sw.status == http.StatusOK && strings.Contains(r.URL.Path, "/healthz/") {
+			level = slog.LevelDebug
+		}
+		s.log.LogAttrs(r.Context(), level, "request",
 			slog.String("method", r.Method),
 			slog.String("path", r.URL.Path),
 			slog.String("query", redactQuery(r.URL.RawQuery)),

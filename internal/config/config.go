@@ -14,6 +14,7 @@ import (
 	"log/slog"
 	"net"
 	"net/netip"
+	"net/url"
 	"os"
 	"path/filepath"
 	"strconv"
@@ -86,6 +87,20 @@ type Config struct {
 	// checkpoint, stop workers) may take. A JSON string such as "30s" or a
 	// number of seconds; env: GONZBD_SHUTDOWN_TIMEOUT.
 	ShutdownTimeout Duration `json:"shutdown_timeout"`
+
+	// TrustedOrigins are extra Origin values (scheme://host[:port]) accepted
+	// on state-changing requests, for a reverse proxy that rewrites Host.
+	// Same-origin requests are always accepted. Env: comma-separated.
+	TrustedOrigins []string `json:"trusted_origins"`
+	// SecureCookie always sets the Secure flag on the session cookie. When
+	// false the flag still follows the request's scheme (TLS, or
+	// X-Forwarded-Proto from a trusted proxy).
+	SecureCookie bool `json:"secure_cookie"`
+	// MemoryBudget bounds decoded article data in flight or buffered, in
+	// bytes (default 256 MiB). It also sizes the tuner's slot budget. The Go
+	// runtime's soft memory limit is set from the container's cgroup memory
+	// limit separately (see GOMEMLIMIT in docs/configuration.md).
+	MemoryBudget int64 `json:"memory_budget"`
 }
 
 // Duration is a time.Duration that reads from JSON as "30s" or as seconds.
@@ -238,6 +253,21 @@ func Load(path string, environ []string) (Config, error) {
 			}
 		}
 	}
+	if v, ok := env["GONZBD_TRUSTED_ORIGINS"]; ok {
+		c.TrustedOrigins = nil
+		for _, o := range strings.Split(v, ",") {
+			if o = strings.TrimSpace(o); o != "" {
+				c.TrustedOrigins = append(c.TrustedOrigins, o)
+			}
+		}
+	}
+	if v, ok := env["GONZBD_SECURE_COOKIE"]; ok {
+		b, err := strconv.ParseBool(strings.TrimSpace(v))
+		if err != nil {
+			return Config{}, fmt.Errorf("GONZBD_SECURE_COOKIE %q: must be true or false", v)
+		}
+		c.SecureCookie = b
+	}
 	if v, ok := env["GONZBD_SHUTDOWN_TIMEOUT"]; ok {
 		d, err := parseDuration(v)
 		if err != nil {
@@ -283,6 +313,7 @@ func Load(path string, environ []string) (Config, error) {
 	for name, dst := range map[string]*int64{
 		"GONZBD_MIN_FREE_INCOMPLETE": &c.MinFreeIncomplete,
 		"GONZBD_MIN_FREE_COMPLETE":   &c.MinFreeComplete,
+		"GONZBD_MEMORY_BUDGET":       &c.MemoryBudget,
 	} {
 		if v, ok := env[name]; ok {
 			n, err := strconv.ParseInt(strings.TrimSpace(v), 10, 64)
@@ -332,6 +363,15 @@ func (c Config) Validate() error {
 	} {
 		if err := checkDir(d.path); err != nil {
 			errs = append(errs, fmt.Errorf("%s %w", d.key, err))
+		}
+	}
+	if c.MemoryBudget != 0 && (c.MemoryBudget < 16<<20 || c.MemoryBudget > 64<<30) {
+		errs = append(errs, fmt.Errorf("memory_budget %d: must be 0 (default 256 MiB) or between 16 MiB and 64 GiB", c.MemoryBudget))
+	}
+	for _, o := range c.TrustedOrigins {
+		u, err := url.Parse(o)
+		if err != nil || (u.Scheme != "http" && u.Scheme != "https") || u.Host == "" || u.Path != "" || u.RawQuery != "" {
+			errs = append(errs, fmt.Errorf("trusted_origins %q: must be scheme://host[:port], e.g. https://downloads.example.com", o))
 		}
 	}
 	if c.WatchDir != "" {
