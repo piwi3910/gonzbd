@@ -446,8 +446,10 @@ func (h *harness) measure(ctx context.Context, sc results.Scenario, l *corpus.Lo
 	// ---- the measured window ----
 	lat.ms = nil
 	ids := make([]string, len(l.Jobs))
-	doneAt := make([]float64, len(l.Jobs))
-	have := make([]bool, len(l.Jobs))
+	names := make([]string, len(l.Jobs))
+	for i, j := range l.Jobs {
+		names[i] = j.Name
+	}
 	t0 := time.Now()
 	for i, j := range l.Jobs {
 		id, err := d.submit(ctx, j.Name, j.NZB)
@@ -456,10 +458,10 @@ func (h *harness) measure(ctx context.Context, sc results.Scenario, l *corpus.Lo
 		}
 		ids[i] = id
 	}
+	tracker := newJobTracker(t0, names, ids)
 	restartAt := restartPlan(sc, len(l.Jobs))
 	rec.Params.Restarts = len(restartAt)
 	var tEnd time.Time
-	var failed []string
 	lastDone, lastProgress, polls := 0, time.Now(), 0
 	deadline := t0.Add(runTimeout)
 	for {
@@ -467,18 +469,7 @@ func (h *harness) measure(ctx context.Context, sc results.Scenario, l *corpus.Lo
 		st, serr := d.states(ctx, polls%10 == 1)
 		now := time.Now()
 		if serr == nil {
-			doneN := 0
-			for i, id := range ids {
-				if s, ok := st[id]; ok && s.Done {
-					doneN++
-					if !have[i] {
-						have[i], doneAt[i] = true, now.Sub(t0).Seconds()
-						if s.Failed {
-							failed = append(failed, fmt.Sprintf("%s: %s", l.Jobs[i].Name, s.Detail))
-						}
-					}
-				}
-			}
+			doneN := tracker.observe(st, now)
 			if doneN > lastDone {
 				lastDone, lastProgress = doneN, now
 			}
@@ -530,9 +521,11 @@ func (h *harness) measure(ctx context.Context, sc results.Scenario, l *corpus.Lo
 	rec.Metrics.APIRequests = len(ms)
 	rec.Metrics.APIP50Ms, rec.Metrics.APIP95Ms = percentile(append([]float64(nil), ms...), 0.5), percentile(append([]float64(nil), ms...), 0.95)
 	rec.Metrics.APIMaxMs = percentile(append([]float64(nil), ms...), 1)
+	rec.Metrics.Jobs = tracker.times()
 	if len(l.Jobs) > 1 && sc.ID == "concurrent" {
-		rec.Metrics.JobSeconds = doneAt
+		rec.Metrics.JobSeconds = tracker.seconds()
 	}
+	failed := tracker.failures()
 	if err != nil {
 		return err
 	}

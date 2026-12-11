@@ -7,7 +7,10 @@
 // storage and server settings. It submits the same NZBs through each client's
 // own API, measures wall time from submit to completed-and-published, the
 // client container's network, CPU and memory (cgroup counters read by a meter
-// container), checks the published files byte for byte, and writes one JSON
+// container, plus the cgroup's io.stat block-device read and write bytes and
+// write operations, not fsync counts), records when each job was reported
+// completed (name and seconds from the first submit, schema 2), checks the
+// published files byte for byte, and writes one JSON
 // file per run (test/compare/results). `go run ./test/compare/cmd/report`
 // turns those files into docs/benchmarks/README.md.
 //
