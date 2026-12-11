@@ -29,7 +29,11 @@ type fakeServer struct {
 
 	// waitShare is the share of a reply busy time spent waiting for it to
 	// start (0 = the source reports no reply timing).
-	waitShare  float64
+	waitShare float64
+	// missPerSec is how many "no such article" replies the server gives per second.
+	missPerSec float64
+	missF      float64
+	missing    int64
 	replies    int64
 	repF       float64
 	wait, xfer time.Duration
@@ -56,7 +60,7 @@ func (f *fakeSource) Counters(id string) (Counters, bool) {
 	defer f.mu.Unlock()
 	for _, s := range f.servers {
 		if s.info.ID == id {
-			return Counters{Bytes: int64(s.bytes), OK: s.ok, Failed: s.failed, Replies: s.replies, Wait: s.wait, Xfer: s.xfer}, true
+			return Counters{Bytes: int64(s.bytes), OK: s.ok, Failed: s.failed, Missing: s.missing, Replies: s.replies, Wait: s.wait, Xfer: s.xfer}, true
 		}
 	}
 	return Counters{}, false
@@ -90,6 +94,8 @@ func (f *fakeSource) advance(dt time.Duration) {
 		fail := int64(float64(n) * s.errPct)
 		s.ok += n - fail
 		s.failed += fail
+		s.missF += s.missPerSec * dt.Seconds()
+		s.missing = int64(s.missF)
 		if s.waitShare > 0 {
 			s.repF += b / (0.5 * mb)
 			n := int64(s.repF) - s.replies
@@ -881,6 +887,42 @@ func TestLatencyAwareColdStart(t *testing.T) {
 		}
 		if s.limit != 8 {
 			t.Fatalf("limit = %d after the first ramp window, want 8", s.limit)
+		}
+	})
+}
+
+// TestFallbackCarryingMissingArticles fails if a fallback whose queue backs up
+// with articles a serving primary lacks is not raised to its ceiling within
+// about two seconds of the backlog, if that jump is not recorded with its
+// reason, or if a fallback next to a primary that has everything is raised.
+func TestFallbackCarryingMissingArticles(t *testing.T) {
+	t.Run("raised when the primary lacks articles", func(t *testing.T) {
+		p := server("p", false, 20, saturating(20, 2*mb))
+		p.missPerSec = 5
+		fb := server("fb", true, 20, saturating(20, 0.2*mb))
+		h := newHarness(t, Config{}, p, fb).fine()
+		h.run(int(30 * time.Second / h.tick))
+		if fb.limit != 20 {
+			t.Fatalf("fallback at %d connections, want the ceiling 20 while it carries missing articles", fb.limit)
+		}
+		var jump *Decision
+		for _, d := range h.decisionsOf("fb") {
+			if d.To > d.From && d.Kind != KindStart && jump == nil {
+				jump = &d
+			}
+		}
+		if jump == nil || jump.From != 2 || jump.To != 20 || jump.At.Sub(time.Unix(1_700_000_000, 0)) > 3*time.Second {
+			t.Fatalf("first raise of the fallback = %+v, want 2 to 20 within 3 s", jump)
+		}
+		h.assertSpacing()
+	})
+	t.Run("not raised when the primary has everything", func(t *testing.T) {
+		p := server("p", false, 20, saturating(20, 2*mb))
+		fb := server("fb", true, 20, saturating(20, 0.2*mb))
+		h := newHarness(t, Config{}, p, fb).fine()
+		h.run(int(30 * time.Second / h.tick))
+		if fb.limit != 2 {
+			t.Fatalf("fallback at %d connections, want its start 2", fb.limit)
 		}
 	})
 }
