@@ -85,7 +85,7 @@ func (s tuningSource) Counters(id string) (tuning.Counters, bool) {
 	if e == nil {
 		return tuning.Counters{}, false
 	}
-	c := tuning.Counters{Bytes: e.bytes.Load(), OK: e.ok.Load(), Failed: e.failed.Load()}
+	c := tuning.Counters{Bytes: e.bytes.Load(), OK: e.ok.Load(), Failed: e.failed.Load(), Missing: e.missing.Load()}
 	if t, ok := e.fetcher.(timer); ok {
 		c.Replies, c.Wait, c.Xfer = t.Timing()
 	}
