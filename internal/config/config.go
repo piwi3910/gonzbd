@@ -30,6 +30,14 @@ type Config struct {
 	CompleteDir   string `json:"complete_dir"`
 	LogLevel      string `json:"log_level"`
 	BaseURL       string `json:"base_url"`
+	// LogFormat is "json" (the default, one structured object per line) or
+	// "text" (key=value lines for a terminal). Both redact secrets.
+	LogFormat string `json:"log_format"`
+	// MetricsEnabled serves Prometheus metrics at /metrics (GONZBD_METRICS).
+	// Off by default; when on, /metrics needs the main API key. The native
+	// JSON snapshot GET /api/v1/metrics and the Diagnostics view work either
+	// way.
+	MetricsEnabled bool `json:"metrics_enabled"`
 
 	// MinFreeIncomplete and MinFreeComplete are free-space floors in bytes.
 	// Below MinFreeIncomplete on IncompleteDir, running jobs wait for space
@@ -81,6 +89,7 @@ func Default() Config {
 		IncompleteDir: "/downloads/incomplete",
 		CompleteDir:   "/downloads/complete",
 		LogLevel:      "info",
+		LogFormat:     "json",
 
 		MinFreeIncomplete: DefaultMinFree,
 		MinFreeComplete:   DefaultMinFree,
@@ -133,6 +142,16 @@ func Load(path string, environ []string) (Config, error) {
 		if v, ok := env[name]; ok {
 			*dst = v
 		}
+	}
+	if v, ok := env["GONZBD_LOG_FORMAT"]; ok {
+		c.LogFormat = strings.ToLower(strings.TrimSpace(v))
+	}
+	if v, ok := env["GONZBD_METRICS"]; ok {
+		b, err := strconv.ParseBool(strings.TrimSpace(v))
+		if err != nil {
+			return Config{}, fmt.Errorf("GONZBD_METRICS %q: must be true or false", v)
+		}
+		c.MetricsEnabled = b
 	}
 	if v, ok := env["GONZBD_DIRECT_UNPACK"]; ok {
 		b, err := strconv.ParseBool(strings.TrimSpace(v))
@@ -206,6 +225,9 @@ func (c Config) Validate() error {
 	}
 	if !logLevels[c.LogLevel] {
 		errs = append(errs, fmt.Errorf("log_level %q: must be one of debug, info, warn, error", c.LogLevel))
+	}
+	if c.LogFormat != "json" && c.LogFormat != "text" {
+		errs = append(errs, fmt.Errorf("log_format %q: must be json or text", c.LogFormat))
 	}
 	if c.BaseURL != "" && (!strings.HasPrefix(c.BaseURL, "/") || strings.HasSuffix(c.BaseURL, "/")) {
 		errs = append(errs, fmt.Errorf("base_url %q: must be empty or start with / and not end with /", c.BaseURL))
@@ -285,6 +307,8 @@ func (c Config) LogValue() slog.Value {
 		slog.String("incomplete_dir", c.IncompleteDir),
 		slog.String("complete_dir", c.CompleteDir),
 		slog.String("log_level", c.LogLevel),
+		slog.String("log_format", c.LogFormat),
+		slog.Bool("metrics_enabled", c.MetricsEnabled),
 		slog.String("base_url", c.BaseURL),
 		slog.Int64("min_free_incomplete", c.MinFreeIncomplete),
 		slog.Int64("min_free_complete", c.MinFreeComplete),

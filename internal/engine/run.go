@@ -299,6 +299,9 @@ func (r *jobRun) markDone(it writeItem) {
 		r.e.o.OnFileComplete(r.j.ID, s.file.name, filepath.Join(r.dir, s.file.name))
 	}
 	r.decoded.Add(int64(len(it.data)))
+	if !r.e.st.off {
+		r.e.st.decodedBytes.Add(int64(len(it.data)))
+	}
 	if kick {
 		select {
 		case r.ckptKick <- struct{}{}:
@@ -359,7 +362,12 @@ func (r *jobRun) checkSpace(ctx context.Context) {
 func (r *jobRun) writerLoop() {
 	e := r.e
 	for it := range r.writeQ {
+		t0 := e.st.start()
 		_, err := it.seg.file.w.WriteAt(it.data, it.off)
+		if !e.st.off {
+			e.st.writeHist.Observe(time.Since(t0))
+			e.st.writeQueued.Add(-1)
+		}
 		if err == nil {
 			r.inlineFeed(it)
 		}
@@ -453,6 +461,16 @@ func (r *jobRun) worker(ctx context.Context, id string, slot int) {
 }
 
 func (r *jobRun) record(serverID string, n int64, o dl.Outcome) {
+	if st := r.e.st; !st.off {
+		switch o {
+		case dl.OK:
+			st.articlesOK.Add(1)
+		case dl.Missing:
+			st.articlesMissing.Add(1)
+		default:
+			st.articlesFailed.Add(1)
+		}
+	}
 	if u := r.e.o.Usage; u != nil {
 		u.Record(serverID, n, o)
 	}
@@ -512,6 +530,9 @@ func (r *jobRun) process(ctx context.Context, srv dl.Server, s *segState, raw []
 			r.settle(s, srv.ID, triedFailed)
 			return raw
 		}
+		if !e.st.off {
+			e.st.retries.Add(1)
+		}
 		t := time.NewTimer(e.backoff(attempt))
 		select {
 		case <-t.C:
@@ -523,7 +544,11 @@ func (r *jobRun) process(ctx context.Context, srv dl.Server, s *segState, raw []
 	}
 
 	bp := e.bufs.Get().(*[]byte)
+	td := e.st.start()
 	info, out, derr := yenc.DecodeArticle(raw, (*bp)[:0])
+	if !e.st.off {
+		e.st.decodeNs.Add(int64(time.Since(td)))
+	}
 	if derr == nil {
 		derr = r.place(s, info, len(out))
 	}
@@ -542,6 +567,9 @@ func (r *jobRun) process(ctx context.Context, srv dl.Server, s *segState, raw []
 		fileSize: info.FileSize, part: info.Part, total: info.Total}
 	select {
 	case r.writeQ <- it:
+		if !e.st.off {
+			e.st.writeQueued.Add(1)
+		}
 		handedOff = true
 		s.file.covered.Add(int64(len(out)))
 	case <-ctx.Done():

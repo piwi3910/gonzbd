@@ -50,7 +50,16 @@ type Server struct {
 	started atomic.Bool
 	ready   atomic.Bool
 	wrapped atomic.Pointer[http.Handler] // mux behind SetMiddleware, if set
+	observe atomic.Pointer[RequestObserver]
 }
+
+// RequestObserver receives one finished request: its URL path (never the
+// query), status and duration. Streams (SSE) are reported when they end.
+type RequestObserver func(r *http.Request, status int, took time.Duration)
+
+// SetObserver registers fn to be told about every finished request, for
+// response-time telemetry. It must be cheap and must not block.
+func (s *Server) SetObserver(fn RequestObserver) { s.observe.Store(&fn) }
 
 // New builds a Server. BaseURL is normalised to have a leading and no
 // trailing slash.

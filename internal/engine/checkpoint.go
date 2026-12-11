@@ -258,7 +258,11 @@ func (r *jobRun) flush(ctx context.Context) error {
 	if len(rows) == 0 {
 		return nil
 	}
+	tc := r.e.st.start()
 	err := r.writeCheckpoints(ctx, rows)
+	if !r.e.st.off {
+		r.e.st.checkpointDur.Observe(time.Since(tc))
+	}
 	if err != nil {
 		r.mu.Lock()
 		for _, c := range rows {

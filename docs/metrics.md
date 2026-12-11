@@ -1,0 +1,199 @@
+# Metrics, logs and diagnostics
+
+gonzbd measures what spec section 17 asks for and shows it in three places:
+
+| Where                              | What                                                        | When                        |
+| ---------------------------------- | ----------------------------------------------------------- | --------------------------- |
+| `GET /api/v1/metrics`              | JSON: a digest (`summary`) and every family (`families`)    | always, session auth        |
+| event topic `metrics`              | the same digest, about every 2 seconds, on `/api/v1/events` | always                      |
+| `GET /metrics`                     | Prometheus text format, the same families                   | only when `metrics_enabled` |
+| Diagnostics view (`#/diagnostics`) | live charts, per-server table, benchmark                    | always                      |
+
+Collection is pull-based: the engine and the NNTP pools only add to atomic
+counters they own, and collectors read those counters when somebody asks (a
+scrape, the 2-second sampler). Nothing is emitted per article or per buffer
+(AGENTS.md). The cost of collection is measured in
+[spikes/metrics-overhead.md](spikes/metrics-overhead.md).
+
+## Enabling `/metrics`
+
+| Setting                              | Default | Meaning                             |
+| ------------------------------------ | ------- | ----------------------------------- |
+| `metrics_enabled` / `GONZBD_METRICS` | `false` | serve Prometheus text at `/metrics` |
+
+When disabled, `/metrics` answers `404` (it is deliberately not left to the
+UI's catch-all route). `GET /api/v1/metrics` and the Diagnostics view work in
+both cases.
+
+### Authentication
+
+`/metrics` is outside the session-cookie API (a scraper has no browser
+session), so it has its own rule: **it requires the main API key** (the one
+the SABnzbd-compatible API uses; the NZB-only key is refused). Send it as any
+of:
+
+- `Authorization: Bearer <key>` (preferred; it stays out of access logs)
+- `X-Api-Key: <key>`
+- `?apikey=<key>` for scrapers that cannot set headers. The request log masks
+  the `apikey` parameter, but proxies in front of gonzbd may not.
+
+A missing or wrong key answers `401`. Prometheus example:
+
+```yaml
+scrape_configs:
+  - job_name: gonzbd
+    metrics_path: /metrics
+    authorization: { type: Bearer, credentials: "<main API key>" }
+    static_configs: [{ targets: ["gonzbd:8080"] }]
+```
+
+Under a base URL the path is `<base_url>/metrics`.
+
+## Logs
+
+Logs are one structured object per line on stderr.
+
+| Setting                            | Default | Meaning                                      |
+| ---------------------------------- | ------- | -------------------------------------------- |
+| `log_format` / `GONZBD_LOG_FORMAT` | `json`  | `json`, or `text` (key=value for a terminal) |
+| `log_level` / `GONZBD_LOG_LEVEL`   | `info`  | `debug`, `info`, `warn`, `error`             |
+
+Both formats pass through the redacting handler of `internal/redact`:
+attributes whose key names a secret (`password`, `token`, `api_key`,
+`authorization`, `cookie`, ...) are replaced with `REDACTED`, and URL user
+info, secret query parameters (`apikey`, `r`, `token`, ...), `key=value`
+secrets and bearer tokens inside message text and error strings are masked.
+This is pattern matching, not a guarantee; do not log secrets on purpose.
+
+## Metric reference
+
+All names start with `gonzbd_`. Counters only grow (until restart, except the
+per-server `*_decoded_bytes_total` and article counters, which are restored
+from the database); histograms are in seconds. Labels are bounded: `server` /
+`server_id` (one per configured server), `stage`, `kind`, `class`, `outcome`.
+
+### Throughput
+
+| Metric                              | Type    | Meaning                                                                                    |
+| ----------------------------------- | ------- | ------------------------------------------------------------------------------------------ |
+| `gonzbd_decoded_bytes_total`        | counter | Decoded bytes written to files (useful data).                                              |
+| `gonzbd_network_bytes_total`        | counter | Article body bytes received from all servers (before decoding; protocol framing excluded). |
+| `gonzbd_server_network_bytes_total` | counter | As above, per server.                                                                      |
+| `gonzbd_server_decoded_bytes_total` | counter | Decoded bytes a server delivered (persisted across restarts).                              |
+
+The difference between decoded and network bytes is yEnc and line-ending
+overhead, plus data fetched and discarded. A decoded rate far below the
+network rate means articles are being thrown away (corrupt or duplicate).
+
+### Per server (labels `server`, `server_id`)
+
+| Metric                                  | Type      | Meaning                                                                                                          |
+| --------------------------------------- | --------- | ---------------------------------------------------------------------------------------------------------------- |
+| `gonzbd_server_connections{state}`      | gauge     | Open connections; `state` is `active` (requests outstanding) or `idle`.                                          |
+| `gonzbd_server_connection_ceiling`      | gauge     | Ceiling in force: the configured maximum, or a lower limit the server enforced.                                  |
+| `gonzbd_server_pipeline_depth`          | gauge     | Effective pipeline depth per connection (1 after a pipelining fallback).                                         |
+| `gonzbd_server_pipeline_in_flight`      | gauge     | Requests outstanding across the connections.                                                                     |
+| `gonzbd_server_request_latency_seconds` | histogram | Time from sending `BODY` to having the whole reply; with pipelining it includes waiting behind earlier requests. |
+| `gonzbd_server_requests_total`          | counter   | `BODY` requests answered (including "no such article").                                                          |
+| `gonzbd_server_articles_total{outcome}` | counter   | `ok`, `missing` (430/423) or `failed` as seen by this server entry.                                              |
+| `gonzbd_server_request_errors_total`    | counter   | Requests ended by a connection, protocol or timeout error.                                                       |
+| `gonzbd_server_request_reissues_total`  | counter   | Requests transparently re-issued because their idle connection had died.                                         |
+| `gonzbd_server_dials_total`             | counter   | Connection attempts.                                                                                             |
+| `gonzbd_server_enabled`                 | gauge     | 1 when the entry is enabled.                                                                                     |
+
+### Articles and retries (engine, all servers)
+
+| Metric                           | Type    | Meaning                                                                                                                            |
+| -------------------------------- | ------- | ---------------------------------------------------------------------------------------------------------------------------------- |
+| `gonzbd_articles_total{outcome}` | counter | `ok`; `missing` (every "no such article", including ones a fallback then served); `failed` (failed attempts and corrupt articles). |
+| `gonzbd_article_retries_total`   | counter | Fetches retried after a transient error.                                                                                           |
+
+### Local pipeline
+
+| Metric                             | Type      | Meaning                                                                                                                                                          |
+| ---------------------------------- | --------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `gonzbd_decode_seconds_total`      | counter   | Time spent decoding and checksumming (yEnc), summed over workers. Decoding never blocks, so this is CPU time; divide its rate by the core count for utilisation. |
+| `gonzbd_write_queue_depth`         | gauge     | Decoded articles waiting for a file write.                                                                                                                       |
+| `gonzbd_write_backlog_bytes`       | gauge     | Decoded bytes held between decode and write.                                                                                                                     |
+| `gonzbd_write_backlog_peak_bytes`  | gauge     | Highest backlog since start.                                                                                                                                     |
+| `gonzbd_memory_budget_bytes`       | gauge     | Download memory budget.                                                                                                                                          |
+| `gonzbd_memory_in_use_bytes`       | gauge     | Part of the budget held by articles in flight or buffered.                                                                                                       |
+| `gonzbd_active_downloads`          | gauge     | Jobs downloading.                                                                                                                                                |
+| `gonzbd_storage_write_seconds`     | histogram | Latency of one article write into its file.                                                                                                                      |
+| `gonzbd_checkpoint_commit_seconds` | histogram | Latency of one progress checkpoint (file sync and database commit).                                                                                              |
+
+A growing write backlog with a high `gonzbd_storage_write_seconds` points at
+storage; a high decode rate with an empty backlog points at the network.
+
+### Process and container
+
+| Metric                                                                   | Type    | Meaning                                                                     |
+| ------------------------------------------------------------------------ | ------- | --------------------------------------------------------------------------- |
+| `gonzbd_process_cpu_seconds_total{mode}`                                 | counter | CPU time of the gonzbd process (`user`, `system`), from `getrusage`.        |
+| `gonzbd_process_children_cpu_seconds_total{mode}`                        | counter | CPU time of reaped repair and extract workers.                              |
+| `gonzbd_process_resident_memory_bytes`                                   | gauge   | Resident set size (`/proc/self/statm`; peak RSS where that does not exist). |
+| `gonzbd_process_start_time_seconds`                                      | gauge   | Start time.                                                                 |
+| `gonzbd_go_memory_bytes`, `gonzbd_go_heap_bytes`, `gonzbd_go_goroutines` | gauge   | Go runtime figures.                                                         |
+| `gonzbd_cpu_cores`                                                       | gauge   | `GOMAXPROCS`.                                                               |
+| `gonzbd_cgroup_present`                                                  | gauge   | 1 when cgroup v2 container figures follow, else 0.                          |
+| `gonzbd_cgroup_memory_current_bytes`                                     | gauge   | `memory.current` of the container's cgroup.                                 |
+| `gonzbd_cgroup_memory_max_bytes`                                         | gauge   | `memory.max`; absent when unlimited.                                        |
+| `gonzbd_cgroup_cpu_usage_seconds_total`                                  | counter | `cpu.stat` `usage_usec`: the whole container, workers included.             |
+| `gonzbd_cgroup_cpu_throttled_seconds_total`                              | counter | `cpu.stat` `throttled_usec`: time held back by the CPU quota.               |
+| `gonzbd_cgroup_cpu_limit_cores`                                          | gauge   | `cpu.max` quota in cores; absent when unlimited.                            |
+
+The cgroup figures are read from `/sys/fs/cgroup` when `cgroup.controllers`
+exists there (cgroup v2, which is what a container normally sees). On hosts
+without it the process figures remain and `gonzbd_cgroup_present` is 0.
+
+### Post-processing
+
+| Metric                                  | Type      | Meaning                                                                   |
+| --------------------------------------- | --------- | ------------------------------------------------------------------------- |
+| `gonzbd_stage_duration_seconds{stage}`  | histogram | Duration of one stage attempt: `verify`, `repair`, `extract`, `finalize`. |
+| `gonzbd_stage_runs_total{stage,result}` | counter   | Attempts by `ok` / `failed`.                                              |
+| `gonzbd_job_total_seconds`              | histogram | Job creation to completion (queue wait, download and post-processing).    |
+| `gonzbd_worker_active{kind}`            | gauge     | Worker subprocesses running (`repair`, `extract`).                        |
+| `gonzbd_worker_limit{kind}`             | gauge     | Configured concurrency (0 = unlimited).                                   |
+| `gonzbd_worker_runs_total{kind,result}` | counter   | Finished worker tasks.                                                    |
+| `gonzbd_worker_seconds_total{kind}`     | counter   | Wall time of finished worker tasks.                                       |
+
+### API and live updates
+
+| Metric                                        | Type      | Meaning                                                                                                             |
+| --------------------------------------------- | --------- | ------------------------------------------------------------------------------------------------------------------- |
+| `gonzbd_http_request_duration_seconds{class}` | histogram | Response time by route class: `native_api`, `sabnzbd_api`, `health`, `metrics`, `ui` (event streams are not timed). |
+| `gonzbd_event_batches_total`                  | counter   | Event batches flushed to SSE clients.                                                                               |
+| `gonzbd_event_clients`                        | gauge     | Connected event-stream clients.                                                                                     |
+| `gonzbd_event_flush_delay_seconds`            | histogram | How long the oldest update of a batch waited for the flush: the freshness of live updates.                          |
+
+## JSON snapshot
+
+`GET /api/v1/metrics` returns `{"summary": {...}, "families": [...]}`.
+`families` is the registry in a generic shape (`name`, `help`, `type`,
+`samples[]` with `labels`, `value` and, for histograms, `histogram` with
+per-bucket `counts`, `bounds`, `sum`, `count`), so `/metrics` and the JSON
+agree by construction. `summary` is what the Diagnostics view draws: rates
+over the last sampling interval (decoded and network bytes per second, per
+server throughput, CPU percentages), current gauges and histogram means.
+Percentile fields (`*_p95_*`) are bucket upper bounds, so they are
+estimates that never understate. The keys are listed in
+`web/src/diagnostics/types.ts`.
+
+## Diagnostic benchmark
+
+The Diagnostics view starts the diagnostic benchmark
+(`POST /api/v1/diagnostics/benchmark`) and shows its report from
+`GET /api/v1/diagnostics/benchmark`: the verdict, its confidence and
+uncertainty, and the evidence rows it rests on. If the routes are not part of
+the build the panel says so. The benchmark itself and its report format are
+described with `internal/diagnose`.
+
+## Not measured
+
+- Comparative figures against SABnzbd or NZBGet are out of scope here; see
+  GONZBD-97. Nothing in this document is a speed claim.
+- `gonzbd_network_bytes_total` counts article bodies after dot-unstuffing, not
+  raw socket bytes (command lines and status lines are excluded). The bench
+  harness's `Network MB/s` is socket bytes from the server's side and is a
+  little higher.

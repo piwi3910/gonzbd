@@ -26,6 +26,8 @@ import (
 	"strconv"
 	"sync"
 	"time"
+
+	"github.com/piwi3910/gonzbd/internal/metrics"
 )
 
 const (
@@ -57,6 +59,12 @@ type Bus struct {
 	order   []pendingKey // first-publish order, for stable batches
 	seq     uint64
 	clients map[chan []byte]struct{}
+
+	// Telemetry: how long the oldest update of a batch waited before it was
+	// flushed (event freshness), and clients dropped for lagging.
+	firstPending time.Time
+	delay        *metrics.Hist
+	dropped      int64
 }
 
 // NewBus returns a Bus that flushes every interval once Run is called.
@@ -68,6 +76,7 @@ func NewBus(interval time.Duration) *Bus {
 		interval: interval,
 		pending:  map[pendingKey]Item{},
 		clients:  map[chan []byte]struct{}{},
+		delay:    metrics.NewHist(metrics.LatencyBounds),
 	}
 }
 
@@ -78,6 +87,9 @@ func (b *Bus) Publish(topic, key string, data any) {
 	k := pendingKey{topic, key}
 	b.mu.Lock()
 	if _, ok := b.pending[k]; !ok {
+		if len(b.order) == 0 {
+			b.firstPending = time.Now()
+		}
 		b.order = append(b.order, k)
 	}
 	b.pending[k] = Item{Topic: topic, Key: key, Data: data}
@@ -112,6 +124,7 @@ func (b *Bus) flush() {
 	b.order = b.order[:0]
 	b.seq++
 	seq := b.seq
+	b.delay.Observe(time.Since(b.firstPending))
 	b.mu.Unlock()
 
 	payload, err := json.Marshal(Batch{Seq: seq, Items: items})
@@ -135,8 +148,26 @@ func (b *Bus) flush() {
 			// Too slow: drop it. Its seq gap makes it refetch on reconnect.
 			delete(b.clients, c)
 			close(c)
+			b.dropped++
 		}
 	}
+}
+
+// Stats is a snapshot of the bus for telemetry.
+type Stats struct {
+	Batches uint64 // batches flushed
+	Clients int    // connected SSE clients
+	Dropped int64  // clients dropped for lagging
+	// FlushDelay is how long the oldest update of each batch waited for the
+	// flush: the freshness of live updates.
+	FlushDelay metrics.HistSnapshot
+}
+
+// Stats returns the bus telemetry.
+func (b *Bus) Stats() Stats {
+	b.mu.Lock()
+	defer b.mu.Unlock()
+	return Stats{Batches: b.seq, Clients: len(b.clients), Dropped: b.dropped, FlushDelay: b.delay.Snapshot()}
 }
 
 // Seq returns the sequence number of the last flushed batch.

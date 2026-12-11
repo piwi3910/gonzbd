@@ -87,6 +87,11 @@ type Options struct {
 	MaxAttempts int           // per stage, restarts included; default 3
 	Backoff     time.Duration // base of the exponential wait between attempts; default 2s
 	Logger      *slog.Logger
+	// OnStage, when set, is called once per finished stage attempt (not for
+	// attempts a shutdown or cancellation interrupted) with the job, the
+	// stage name, how long the attempt took and its error. It feeds the
+	// stage-timing telemetry and must not block.
+	OnStage func(j job.Job, stage string, took time.Duration, err error)
 }
 
 // Pipeline walks jobs through the configured stages.
@@ -360,7 +365,11 @@ func (p *Pipeline) attempts(ctx context.Context, j job.Job, stage string, fn fun
 			return false, err
 		}
 		p.log.Info("post-processing stage started", "job", j.ID, "stage", stage, "attempt", n)
+		t0 := time.Now()
 		res, runErr := fn(ctx, j)
+		if ctx.Err() == nil && p.o.OnStage != nil {
+			p.o.OnStage(j, stage, time.Since(t0), runErr)
+		}
 		if ctx.Err() != nil {
 			// Shutdown or cancel: leave the attempt unfinished so a restart
 			// counts it, and report the interruption.

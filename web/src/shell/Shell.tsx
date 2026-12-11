@@ -12,6 +12,7 @@ import { totalSpeed } from "../events/stream.ts";
 import { formatSpeed } from "../format.ts";
 import { fetchStatus, setDownloadsPaused } from "../queue/actions.ts";
 import { Add } from "../add/Add.tsx";
+import { Diagnostics } from "../diagnostics/Diagnostics.tsx";
 import { History } from "../history/History.tsx";
 import { Queue } from "../queue/Queue.tsx";
 import { hrefFor, ROUTES, useRoute, type Route } from "../router.ts";
@@ -29,6 +30,7 @@ const TITLES: Record<Route, string> = {
   add: "Add NZBs",
   history: "History",
   servers: "Servers",
+  diagnostics: "Diagnostics",
   settings: "Settings",
 };
 
@@ -161,6 +163,7 @@ export function Shell({ session, onLogout }: Props) {
         {route === "add" && <Add />}
         {route === "history" && <History />}
         {route === "servers" && <Servers />}
+        {route === "diagnostics" && <Diagnostics />}
         {route === "settings" && <Settings />}
       </main>
     </LiveContext.Provider>

@@ -22,6 +22,7 @@ import (
 	"github.com/piwi3910/gonzbd/internal/diagnose"
 	"github.com/piwi3910/gonzbd/internal/events"
 	"github.com/piwi3910/gonzbd/internal/job"
+	"github.com/piwi3910/gonzbd/internal/metrics"
 	"github.com/piwi3910/gonzbd/internal/sabimport"
 	"github.com/piwi3910/gonzbd/internal/servers"
 	"github.com/piwi3910/gonzbd/internal/settings"
@@ -476,6 +477,8 @@ func TestOpenAPIDocumentsEveryRoute(t *testing.T) {
 	diagnose.New(diagnose.Options{}).Routes(rm)
 	// Server management (and its tuning routes) is documented here as well.
 	servers.NewManager(servers.NewRepo(nil), servers.ManagerOptions{}).Routes(rm)
+	// The metrics snapshot (GONZBD-81) registers its own route.
+	(&metrics.Sampler{}).Routes(rm)
 	registered := map[string]bool{}
 	for _, p := range rm.patterns {
 		registered[p] = true

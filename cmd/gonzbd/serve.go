@@ -15,6 +15,7 @@ import (
 	"github.com/piwi3910/gonzbd/internal/config"
 	"github.com/piwi3910/gonzbd/internal/httpserver"
 	"github.com/piwi3910/gonzbd/internal/privdrop"
+	"github.com/piwi3910/gonzbd/internal/redact"
 	"github.com/piwi3910/gonzbd/internal/store"
 	"github.com/piwi3910/gonzbd/internal/web"
 )
@@ -55,7 +56,8 @@ func runServe(ctx context.Context, configPath string, environ []string, stderr i
 	if err := cfg.Validate(); err != nil {
 		return err
 	}
-	logger := slog.New(slog.NewJSONHandler(stderr, &slog.HandlerOptions{Level: logLevel(cfg.LogLevel)}))
+	// Structured, redacted logs (GONZBD-82): secrets never reach the output.
+	logger := slog.New(redact.NewHandler(stderr, cfg.LogFormat, logLevel(cfg.LogLevel)))
 	logger.Info("starting gonzbd", "config", cfg)
 
 	ctx, cancel := context.WithCancel(ctx)
