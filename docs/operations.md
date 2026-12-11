@@ -138,7 +138,7 @@ Worker processes count toward the container's CPU and memory limits.
 separate processes at nice value 10 (`worker_nice`), so downloading and the
 UI keep priority over them. `repair_workers` (default 1) and
 `extract_workers` (default 2) cap how many run at once. Lowering them
-reduces peak CPU and memory at the cost of slower post-processing.
+reduces peak CPU and memory, and post-processing then takes longer.
 
 **Memory.** Decoded article data in flight is bounded by a memory budget,
 256 MiB by default (`memory_budget` / `GONZBD_MEMORY_BUDGET`, in bytes). That budget is not a limit on the
