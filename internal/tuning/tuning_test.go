@@ -188,14 +188,21 @@ func (h *harness) assertSpacing() {
 	h.store.mu.Lock()
 	defer h.store.mu.Unlock()
 	var last time.Time
+	prev := ""
 	for _, d := range h.store.decs {
 		if d.Kind == KindStart {
 			continue
 		}
-		if !last.IsZero() && d.At.Sub(last) < h.tun.cfg.Window {
-			h.t.Fatalf("two changes %v apart (window %v): %+v", d.At.Sub(last), h.tun.cfg.Window, d)
+		// A ramp step is judged over the short ramp window, and so is the
+		// decision that evaluates it; everything else over the full window.
+		win := h.tun.cfg.Window
+		if d.Kind == KindRamp || prev == KindRamp {
+			win = h.tun.cfg.RampWindow
 		}
-		last = d.At
+		if !last.IsZero() && d.At.Sub(last) < win {
+			h.t.Fatalf("two changes %v apart (window %v): %+v", d.At.Sub(last), win, d)
+		}
+		last, prev = d.At, d.Kind
 	}
 }
 
@@ -225,6 +232,9 @@ func TestAdaptiveTuning(t *testing.T) {
 				t.Errorf("decision outside 1..ceiling: %+v", d)
 			}
 			peak = max(peak, d.To)
+			if d.Kind == KindRamp && d.From > 4 && !strings.Contains(d.Reason, "raised goodput") {
+				t.Errorf("ramp decision without the measured gain: %+v", d)
+			}
 			if d.Kind != KindStart && (d.To > 2*d.From || d.From > 2*d.To) {
 				t.Errorf("unmeasured jump: %+v", d)
 			}
@@ -551,3 +561,188 @@ type loadStore struct {
 }
 
 func (l *loadStore) Load(context.Context) (map[string]Persisted, error) { return l.p, nil }
+
+// fine makes the harness sample at the real cadence of a ramping tuner
+// (RampWindow / Samples) instead of Window / Samples.
+func (h *harness) fine() *harness {
+	h.tick = min(h.tun.cfg.Window, h.tun.cfg.RampWindow) / time.Duration(h.tun.cfg.Samples)
+	return h
+}
+
+// reach runs until s holds at least want connections and returns the
+// simulated time that took (or the limit duration when it never did).
+func (h *harness) reach(s *fakeServer, want int, within time.Duration) time.Duration {
+	start := h.now
+	for h.now.Sub(start) < within {
+		h.run(1)
+		if s.limit >= want {
+			break
+		}
+	}
+	return h.now.Sub(start)
+}
+
+// TestColdStartRamp fails if a cold-started tuner does not reach the useful
+// level of a latency-bound server within a few short windows, keeps doubling
+// past the knee of a CPU-bound one, makes decisions from bandwidth-bound
+// windows, exceeds a ceiling, slot budget or account allowance while ramping,
+// or ramps again after a measured value was persisted.
+func TestColdStartRamp(t *testing.T) {
+	t.Run("latency bound reaches the useful level in a few short windows", func(t *testing.T) {
+		// Fails if the ramp is slower than a few RampWindows: the old 10 s window needs 2.5x longer.
+		s := server("a", false, 40, saturating(20, 2*mb))
+		h := newHarness(t, Config{}, s).fine()
+		took := h.reach(s, 16, 2*time.Minute) // 80% of the useful level 20
+		if took > 15*time.Second {
+			t.Fatalf("reached %d connections after %v, want 16 within 15 s", s.limit, took)
+		}
+		ds := h.decisionsOf("a")
+		ramps := 0
+		for _, d := range ds {
+			if d.Kind == KindRamp {
+				ramps++
+				if d.Reason == "" {
+					t.Errorf("ramp without reason: %+v", d)
+				}
+			}
+		}
+		if ramps < 2 {
+			t.Fatalf("decisions %+v, want at least two ramp steps", ds)
+		}
+		if last := ds[len(ds)-1]; !strings.Contains(last.Reason, "raised goodput") {
+			t.Errorf("ramp reason %q does not show the measured gain", last.Reason)
+		}
+		t.Logf("latency bound: %d connections after %v", s.limit, took)
+
+		// The legacy behaviour (one 10 s window) for comparison.
+		old := server("a", false, 40, saturating(20, 2*mb))
+		ho := newHarness(t, Config{RampWindow: 10 * time.Second}, old).fine()
+		oldTook := ho.reach(old, 16, 2*time.Minute)
+		t.Logf("single 10 s window: %d connections after %v", old.limit, oldTook)
+		if oldTook < 2*took {
+			t.Errorf("short windows took %v, single window %v: expected at least twice as fast", took, oldTook)
+		}
+		h.assertSpacing()
+	})
+
+	t.Run("cpu bound server stops doubling at the knee", func(t *testing.T) {
+		// Fails if the ramp keeps doubling although goodput no longer follows the connections.
+		s := server("a", false, 64, saturating(8, 4*mb))
+		h := newHarness(t, Config{}, s).fine()
+		h.run(int(60 * time.Second / h.tick))
+		if s.limit < 8 || s.limit > 9 {
+			t.Fatalf("settled at %d connections, want 8 (knee)", s.limit)
+		}
+		for _, d := range h.decisionsOf("a") {
+			if d.To > 16 {
+				t.Errorf("went to %d connections past the knee: %+v", d.To, d)
+			}
+		}
+		h.assertSpacing()
+	})
+
+	t.Run("a partial gain ends the ramp but is kept", func(t *testing.T) {
+		// Fails if a step that gains less than 60% of proportional (but at least 5%) is undone or ramping continues.
+		s := server("a", false, 64, saturating(6, 4*mb))
+		h := newHarness(t, Config{}, s).fine()
+		h.run(int(20 * time.Second / h.tick))
+		ds := h.decisionsOf("a")
+		for _, d := range ds {
+			if d.Kind == KindRamp && d.From >= 8 {
+				t.Errorf("ramp continued after a sub-proportional step: %+v", d)
+			}
+		}
+		found := false
+		for _, d := range ds {
+			if d.Kind == KindProbe && strings.Contains(d.Reason, "ramp ended at the knee") {
+				found = true
+			}
+		}
+		if !found {
+			t.Errorf("no decision records the end of the ramp: %+v", ds)
+		}
+	})
+
+	t.Run("bandwidth bound windows make no decisions", func(t *testing.T) {
+		// Fails if a global bandwidth limit that binds still drives ramp steps.
+		s := server("a", false, 40, saturating(20, 2*mb))
+		h := newHarness(t, Config{}, s).fine()
+		h.tun.press = func() Pressure {
+			p := h.pressure()
+			p.BandwidthLimit = 8 * mb // the server delivers 8 MB/s at the start
+			return p
+		}
+		h.run(int(90 * time.Second / h.tick))
+		if ds := h.decisionsOf("a"); len(ds) != 1 || ds[0].Kind != KindStart {
+			t.Fatalf("decisions = %+v, want only the start", ds)
+		}
+	})
+
+	t.Run("ceiling, slot budget and account allowance hold while ramping", func(t *testing.T) {
+		// Fails if a doubling step overshoots any cap instead of clamping to it.
+		lin := func(n int) float64 { return float64(n) * 2 * mb }
+		c := server("c", false, 10, lin)
+		hc := newHarness(t, Config{}, c).fine()
+		hc.run(int(90 * time.Second / hc.tick))
+		if c.limit != 10 {
+			t.Errorf("ceiling case ended at %d, want 10", c.limit)
+		}
+		for _, n := range hc.src.applied["c"] {
+			if n > 10 {
+				t.Errorf("applied %d above the ceiling 10", n)
+			}
+		}
+
+		b := server("b", false, 40, lin) // depth 2
+		hb := newHarness(t, Config{MaxSlots: 24}, b).fine()
+		hb.run(int(90 * time.Second / hb.tick))
+		if b.limit*2 > 24 || b.limit < 11 {
+			t.Errorf("budget case ended at %d connections (%d slots), want 11 or 12 within 24 slots", b.limit, b.limit*2)
+		}
+
+		x := server("x", false, 40, lin)
+		y := server("y", false, 40, lin)
+		x.info.Account, x.info.AccountMax = "acct", 12
+		y.info.Account, y.info.AccountMax = "acct", 12
+		ha := newHarness(t, Config{}, x, y).fine()
+		ha.run(int(120 * time.Second / ha.tick))
+		if x.limit+y.limit > 12 {
+			t.Errorf("account allowance 12 exceeded: %d + %d", x.limit, y.limit)
+		}
+	})
+
+	t.Run("a fallback is not ramped while a primary serves", func(t *testing.T) {
+		// Fails if the ramp raises a fallback server next to a serving primary.
+		p := server("p", false, 40, saturating(20, 2*mb))
+		fb := server("fb", true, 40, saturating(20, 2*mb))
+		h := newHarness(t, Config{}, p, fb).fine()
+		h.run(int(60 * time.Second / h.tick))
+		for _, d := range h.decisionsOf("fb") {
+			if d.To > d.From && d.Kind != KindStart {
+				t.Fatalf("fallback raised while the primary serves: %+v", d)
+			}
+		}
+		if p.limit < 16 {
+			t.Errorf("primary at %d connections", p.limit)
+		}
+	})
+
+	t.Run("a persisted measured value does not ramp again", func(t *testing.T) {
+		// Fails if a restart with a tuned value starts doubling from it.
+		src := &fakeSource{}
+		st := &loadStore{p: map[string]Persisted{
+			"a": {Tuned: 9, Decisions: []Decision{{ServerID: "a", To: 9, Kind: KindProbe, Reason: "earlier"}}},
+			"b": {Tuned: 4, Decisions: []Decision{{ServerID: "b", To: 4, Kind: KindStart, Reason: "start"}}},
+		}}
+		tun := New(src, nil, st, Config{Logger: slog.New(slog.NewTextHandler(io.Discard, nil))})
+		if err := tun.Load(context.Background()); err != nil {
+			t.Fatal(err)
+		}
+		if s := tun.servers["a"]; s.slow {
+			t.Error("a server with a probe on record ramps again")
+		}
+		if s := tun.servers["b"]; !s.slow {
+			t.Error("a server that never left its start does not ramp")
+		}
+	})
+}
