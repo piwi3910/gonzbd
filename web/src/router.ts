@@ -3,13 +3,15 @@ import { useEffect, useState } from "react";
 // A hash router is enough for four views and works under any base path
 // without server support for deep links.
 
-export type Route = "queue" | "add" | "history" | "servers" | "settings";
+export type Route =
+  "queue" | "add" | "history" | "servers" | "diagnostics" | "settings";
 
 export const ROUTES: { route: Route; label: string }[] = [
   { route: "queue", label: "Queue" },
   { route: "add", label: "Add" },
   { route: "history", label: "History" },
   { route: "servers", label: "Servers" },
+  { route: "diagnostics", label: "Diagnostics" },
   { route: "settings", label: "Settings" },
 ];
 

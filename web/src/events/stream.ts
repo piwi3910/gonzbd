@@ -3,6 +3,7 @@
 // refetch rules testable without a browser.
 
 import type { Job, Status } from "../api/types.ts";
+import type { MetricsSummary } from "../diagnostics/types.ts";
 
 /** Live progress of one running job (engine.Progress, topic "job"). */
 export interface Progress {
@@ -28,13 +29,25 @@ export interface StreamState {
   /** Job snapshots from the "jobs" topic in the latest batch. */
   jobUpdates: Job[];
   status: Status | null;
+  /** Latest telemetry digest from the "metrics" topic (about every 2 s). */
+  metrics: MetricsSummary | null;
 }
 
 export type StreamEvent =
   | { type: "hello"; seq: number; gap: boolean }
-  | { type: "batch"; seq: number; items: { topic: string; key: string; data: unknown }[] };
+  | {
+      type: "batch";
+      seq: number;
+      items: { topic: string; key: string; data: unknown }[];
+    };
 
-export const initialStream: StreamState = { seq: null, progress: {}, jobUpdates: [], status: null };
+export const initialStream: StreamState = {
+  seq: null,
+  progress: {},
+  jobUpdates: [],
+  status: null,
+  metrics: null,
+};
 
 /** Progress older than this no longer counts towards the speed total. */
 export const STALE_MS = 3000;
@@ -59,10 +72,19 @@ function bool(d: Rec, ...keys: string[]): boolean {
  * the keys are the Go field names and ETA is a Duration in nanoseconds; the
  * snake_case keys are accepted too so tagging the struct later is harmless.
  */
-export function parseProgress(key: string, data: unknown, now: number): Progress | null {
+export function parseProgress(
+  key: string,
+  data: unknown,
+  now: number,
+): Progress | null {
   if (!data || typeof data !== "object") return null;
   const d = data as Rec;
-  const id = typeof d.JobID === "string" ? d.JobID : typeof d.job_id === "string" ? d.job_id : key;
+  const id =
+    typeof d.JobID === "string"
+      ? d.JobID
+      : typeof d.job_id === "string"
+        ? d.job_id
+        : key;
   const etaSeconds =
     "eta_seconds" in d ? num(d, "eta_seconds") : num(d, "ETA", "eta") / 1e9;
   return {
@@ -98,17 +120,31 @@ export function reduceStream(
   const progress = { ...s.progress };
   const jobUpdates: Job[] = [];
   let status = s.status;
+  let metrics = s.metrics;
   for (const it of ev.items) {
     if (it.topic === "job") {
       const p = parseProgress(it.key, it.data, now);
       if (p) progress[it.key] = p;
     } else if (it.topic === "jobs" && it.data && typeof it.data === "object") {
       jobUpdates.push(it.data as Job);
-    } else if (it.topic === "status" && it.data && typeof it.data === "object") {
+    } else if (
+      it.topic === "status" &&
+      it.data &&
+      typeof it.data === "object"
+    ) {
       status = it.data as Status;
+    } else if (
+      it.topic === "metrics" &&
+      it.data &&
+      typeof it.data === "object"
+    ) {
+      metrics = it.data as MetricsSummary;
     }
   }
-  return { state: { seq: ev.seq, progress, jobUpdates, status }, refetch: gap };
+  return {
+    state: { seq: ev.seq, progress, jobUpdates, status, metrics },
+    refetch: gap,
+  };
 }
 
 /** Progress entries received recently enough to still be running. */
@@ -118,7 +154,10 @@ export function liveProgress(s: StreamState, now: number): Progress[] {
 
 /** Combined speed of live jobs, in bytes per second. */
 export function totalSpeed(s: StreamState, now: number): number {
-  return liveProgress(s, now).reduce((sum, p) => sum + (p.paused ? 0 : p.speed), 0);
+  return liveProgress(s, now).reduce(
+    (sum, p) => sum + (p.paused ? 0 : p.speed),
+    0,
+  );
 }
 
 /** Reconnect delay after the nth consecutive failure: 1s, 2s, 4s ... 15s. */

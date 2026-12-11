@@ -40,8 +40,14 @@ atomic rename.
 | `GONZBD_INCOMPLETE_DIR` | `/downloads/incomplete` |
 | `GONZBD_COMPLETE_DIR`   | `/downloads/complete`   |
 | `GONZBD_LOG_LEVEL`      | `info`                  |
+| `GONZBD_LOG_FORMAT`     | `json`                  |
+| `GONZBD_METRICS`        | `false`                 |
 | `GONZBD_BASE_URL`       | empty                   |
 | `PUID`, `PGID`          | unset (see below)       |
+
+Logs are JSON on stderr (`GONZBD_LOG_FORMAT=text` for a terminal) with secrets
+redacted. `GONZBD_METRICS=true` serves Prometheus metrics at `/metrics` behind
+the main API key; see [metrics.md](metrics.md).
 
 ## Choosing the user (UID/GID)
 

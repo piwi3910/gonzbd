@@ -449,6 +449,23 @@ paths:
             application/json:
               schema: { $ref: "#/components/schemas/Status" }
         "400": { $ref: "#/components/responses/Error" }
+  /api/v1/metrics:
+    get:
+      summary: Telemetry snapshot (GONZBD-81, -84)
+      description: >
+        The latest metrics sample: "summary" is the digest the Diagnostics
+        view draws (throughput rates over the last interval, per-server
+        connections, pipeline and latency, CPU, memory, write backlog, stage
+        timings, API and event latency); "families" is every metric family
+        that /metrics (when enabled) exposes, with its samples. The summary
+        is also pushed on the event stream as topic "metrics", key "summary",
+        about every two seconds. Names and meaning are in docs/metrics.md.
+      responses:
+        "200":
+          description: The snapshot.
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/MetricsSnapshot" }
   /api/v1/events:
     get:
       summary: Server-sent event stream of batched updates
@@ -1168,6 +1185,44 @@ components:
         jobs:
           type: array
           items: { $ref: "#/components/schemas/Job" }
+    MetricsSnapshot:
+      type: object
+      properties:
+        summary:
+          type: object
+          description: >
+            Rates and gauges digested from the families (see docs/metrics.md);
+            keys are stable, new keys may be added.
+          additionalProperties: true
+        families:
+          type: array
+          items:
+            type: object
+            properties:
+              name: { type: string }
+              help: { type: string }
+              type: { type: string, enum: [counter, gauge, histogram] }
+              samples:
+                type: array
+                items:
+                  type: object
+                  properties:
+                    labels:
+                      type: array
+                      items:
+                        type: object
+                        properties:
+                          name: { type: string }
+                          value: { type: string }
+                    value: { type: number }
+                    histogram:
+                      type: object
+                      description: Present for histogram families; counts are per bucket, not cumulative.
+                      properties:
+                        bounds: { type: array, items: { type: number } }
+                        counts: { type: array, items: { type: integer } }
+                        sum: { type: number }
+                        count: { type: integer }
     Status:
       type: object
       properties:
