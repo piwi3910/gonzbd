@@ -1,0 +1,845 @@
+// Package tuning adapts the number of connections used per Usenet server.
+//
+// Configured connection counts are ceilings, not targets (see AGENTS.md); the
+// Tuner decides how many connections a server actually uses. It follows the
+// strategy recorded in docs/spikes/memory-tuning.md (proposed GONZBD-ADR-12):
+//
+//   - It samples at a fixed cadence and decides once per window (default 10 s)
+//     from the useful goodput of each server (decoded bytes per second credited
+//     to it), its article error rate and whether enough work was queued for
+//     the whole window. Windows without enough queued work, while downloads are
+//     paused, while a global bandwidth limit binds, or while the write queue
+//     backs up are discarded: no decision is made from them.
+//   - A server starts conservatively (4 connections, 2 for a fallback), slow
+//     starts by doubling while goodput gains at least the hysteresis (5 %),
+//     then probes by +10 % (minimum 1, maximum 4). A probe that does not gain
+//     is undone and followed by a hold; after the hold the tuner trims one
+//     step to see whether fewer connections keep the goodput, so the count
+//     settles at the useful level instead of the first level that saturates.
+//     Holds grow when probes keep failing. A window error rate above 2 %
+//     backs off to 0.75x at once.
+//   - Only one server changes its connection count per window, globally, so a
+//     change in one provider is never confused with another's. Back-offs go
+//     first, then servers take turns round-robin.
+//   - A fallback server is never raised while a primary serves work.
+//   - A manual override pins a server; the tuner leaves it alone.
+//
+// Every change is recorded with its reason, in memory and in the database,
+// as an aggregated decision (never per article).
+package tuning
+
+import (
+	"context"
+	"errors"
+	"fmt"
+	"log/slog"
+	"sort"
+	"sync"
+	"time"
+)
+
+// Decision kinds.
+const (
+	KindStart    = "start"     // initial value
+	KindRamp     = "ramp"      // slow start doubling
+	KindProbe    = "probe"     // one measured step up
+	KindTrim     = "trim"      // one measured step down to save connections
+	KindBack     = "step_back" // a probe that did not help was undone
+	KindBackoff  = "backoff"   // errors above the threshold
+	KindCeiling  = "ceiling"   // the ceiling fell below the tuned value
+	KindOverride = "override"  // manual override set
+	KindClear    = "override_cleared"
+)
+
+// ErrInvalid is returned for an override outside 1..ceiling.
+var ErrInvalid = errors.New("tuning: invalid override")
+
+// ErrUnknown is returned for a server the tuner does not know.
+var ErrUnknown = errors.New("tuning: unknown server")
+
+// Decision is one recorded change of a server's connection count.
+type Decision struct {
+	ServerID  string    `json:"server_id,omitempty"`
+	At        time.Time `json:"at"`
+	From      int       `json:"from"`
+	To        int       `json:"to"`
+	Kind      string    `json:"kind"`
+	Reason    string    `json:"reason"`
+	Goodput   float64   `json:"goodput_bytes_per_sec"`
+	ErrorRate float64   `json:"error_rate"`
+}
+
+// ServerInfo describes one server the tuner may tune.
+type ServerInfo struct {
+	ID, Name   string
+	Fallback   bool
+	Ceiling    int // configured connections, lowered by a learned provider cap
+	Depth      int // pipeline depth: requests per connection
+	Account    string
+	AccountMax int // connections shared by the entries of Account; 0 = none
+}
+
+// Counters are cumulative per-server totals.
+type Counters struct {
+	Bytes  int64 // decoded bytes credited to the server
+	OK     int64
+	Failed int64 // failed attempts; missing articles are not errors
+}
+
+// Source is what the tuner reads and drives, implemented by servers.Manager.
+type Source interface {
+	// Servers lists the enabled, eligible servers.
+	Servers() []ServerInfo
+	Counters(id string) (Counters, bool)
+	// Apply sets the effective connection limit of a server.
+	Apply(id string, limit int)
+}
+
+// Pressure is the demand and resource picture the tuner samples.
+type Pressure struct {
+	Paused         bool
+	Queued         map[string]int // segments waiting per server
+	BandwidthLimit int64          // global limit, bytes per second; 0 = none
+	MemoryBudget   int64
+	WriteBacklog   int64
+}
+
+// Persisted is the saved state of one server.
+type Persisted struct {
+	Override  int // 0 = none
+	Tuned     int
+	Decisions []Decision // oldest first
+}
+
+// Store persists overrides, tuned values and decisions.
+type Store interface {
+	Load(ctx context.Context) (map[string]Persisted, error)
+	SaveState(ctx context.Context, id string, override, tuned int) error
+	SaveDecision(ctx context.Context, d Decision) error
+}
+
+// Config holds the policy parameters. Zero values select the defaults.
+type Config struct {
+	Window        time.Duration // decision window (default 10 s)
+	Samples       int           // samples per window (default 5); the first after a change settles
+	Start         int           // initial connections (default 4)
+	FallbackStart int           // initial connections of a fallback (default 2)
+	Floor         int           // fewest connections of an enabled server (default 2)
+	StepPct       float64       // probe step as a share of connections (default 0.10)
+	StepMin       int           // default 1
+	StepMax       int           // default 4
+	Hysteresis    float64       // goodput change that counts (default 0.05)
+	Hold          int           // valid windows to hold after a rejected probe (default 6)
+	HoldDoublings int           // how often repeated failures double the hold (default 3)
+	ErrRate       float64       // error rate that triggers a back-off (default 0.02)
+	MinAttempts   int64         // fewest articles in a window to judge errors (default 20)
+	Decrease      float64       // back-off factor (default 0.75)
+	RelearnDrop   float64       // held goodput drop that restarts probing (default 0.20)
+	MaxSlots      int           // total connections x depth allowed (0 = unlimited)
+	History       int           // decisions kept per server (default 50)
+
+	Now    func() time.Time
+	Logger *slog.Logger
+}
+
+func (c *Config) defaults() {
+	set := func(p *int, v int) {
+		if *p == 0 {
+			*p = v
+		}
+	}
+	setF := func(p *float64, v float64) {
+		if *p == 0 {
+			*p = v
+		}
+	}
+	if c.Window <= 0 {
+		c.Window = 10 * time.Second
+	}
+	set(&c.Samples, 5)
+	set(&c.Start, 4)
+	set(&c.FallbackStart, 2)
+	set(&c.Floor, 2)
+	setF(&c.StepPct, 0.10)
+	set(&c.StepMin, 1)
+	set(&c.StepMax, 4)
+	setF(&c.Hysteresis, 0.05)
+	set(&c.Hold, 6)
+	set(&c.HoldDoublings, 3)
+	setF(&c.ErrRate, 0.02)
+	if c.MinAttempts == 0 {
+		c.MinAttempts = 20
+	}
+	setF(&c.Decrease, 0.75)
+	setF(&c.RelearnDrop, 0.20)
+	set(&c.History, 50)
+	if c.Now == nil {
+		c.Now = time.Now
+	}
+	if c.Logger == nil {
+		c.Logger = slog.Default()
+	}
+}
+
+// srv is the tuner's state for one server.
+type srv struct {
+	info     ServerInfo
+	present  bool
+	limit    int
+	override int
+
+	// Window measurement.
+	base    Counters
+	baseAt  time.Time
+	winOK   bool // enough work queued at every sample of the window
+	hasBase bool
+
+	// Policy.
+	pending  bool    // a probe awaits evaluation
+	from     int     // connections before the pending probe
+	ref      float64 // goodput the pending probe is compared with
+	dir      int     // +1 probing up, -1 trimming
+	slow     bool    // slow start
+	trimKept bool    // the last trim was kept; the next one compares with ref
+	holdLeft int
+	fails    int
+	errCap   int // ceiling after an error back-off, while holding
+	heldRef  float64
+	lastG    float64
+	state    string
+
+	decisions []Decision
+	changes   int64
+}
+
+// Tuner decides connection counts. Create it with New.
+type Tuner struct {
+	cfg   Config
+	src   Source
+	press func() Pressure
+	store Store
+
+	sampleMu sync.Mutex // serialises Sample
+
+	mu       sync.Mutex
+	servers  map[string]*srv
+	winStart time.Time
+	rebase   bool // the next sample re-baselines (settle after a change)
+	winPause bool
+	rr       string // last server changed, for round-robin
+	windows  int64
+	outDecs  []Decision // recorded outside a sample, persisted by the next one
+	outState []stateRow
+}
+
+// New returns a Tuner. press and store may be nil.
+func New(src Source, press func() Pressure, store Store, cfg Config) *Tuner {
+	cfg.defaults()
+	return &Tuner{cfg: cfg, src: src, press: press, store: store, servers: map[string]*srv{}}
+}
+
+// Load restores overrides, tuned values and decisions. Call before the first
+// Initial or Sample.
+func (t *Tuner) Load(ctx context.Context) error {
+	if t.store == nil {
+		return nil
+	}
+	m, err := t.store.Load(ctx)
+	if err != nil {
+		return err
+	}
+	t.mu.Lock()
+	defer t.mu.Unlock()
+	for id, p := range m {
+		t.servers[id] = &srv{override: p.Override, limit: p.Tuned, decisions: trim(p.Decisions, t.cfg.History), dir: 1, slow: true}
+	}
+	return nil
+}
+
+func trim(d []Decision, n int) []Decision {
+	if len(d) > n {
+		d = d[len(d)-n:]
+	}
+	return d
+}
+
+func (t *Tuner) startFor(info ServerInfo) int {
+	n := t.cfg.Start
+	if info.Fallback {
+		n = t.cfg.FallbackStart
+	}
+	return max(1, min(n, info.Ceiling))
+}
+
+// stateLocked returns the state of info's server, creating it at the start
+// value. changed is true when the caller must Apply the limit.
+func (t *Tuner) stateLocked(info ServerInfo, now time.Time) (s *srv, changed bool) {
+	s = t.servers[info.ID]
+	if s == nil {
+		s = &srv{dir: 1, slow: true}
+		t.servers[info.ID] = s
+	}
+	s.info, s.present = info, true
+	switch {
+	case s.override > 0:
+		if want := min(s.override, info.Ceiling); want != s.limit {
+			s.limit, changed = want, true
+		}
+	case s.limit <= 0:
+		s.limit, changed = t.startFor(info), true
+		if len(s.decisions) == 0 {
+			t.outDecs = append(t.outDecs, t.record(s, now, 0, s.limit, KindStart,
+				fmt.Sprintf("start at %d connections (ceiling %d)", s.limit, info.Ceiling), 0, 0))
+		}
+		t.outState = append(t.outState, stateRow{info.ID, 0, s.limit})
+	}
+	return s, changed
+}
+
+// Initial returns the connection limit a server starts with: its override,
+// the value tuned before a restart (never above the ceiling), or the
+// conservative start. The manager calls it when it builds a fetcher.
+func (t *Tuner) Initial(info ServerInfo) int {
+	t.mu.Lock()
+	defer t.mu.Unlock()
+	s, _ := t.stateLocked(info, t.cfg.Now())
+	return max(1, min(s.limit, info.Ceiling))
+}
+
+// Run samples until ctx ends, Window/Samples apart.
+func (t *Tuner) Run(ctx context.Context) error {
+	tk := time.NewTicker(t.cfg.Window / time.Duration(t.cfg.Samples))
+	defer tk.Stop()
+	for {
+		select {
+		case <-ctx.Done():
+			return nil
+		case now := <-tk.C:
+			t.sample(ctx, now)
+		}
+	}
+}
+
+// Sample takes one sample at now and decides when a window is complete. Run
+// calls it on a ticker; tests drive it with a fake clock.
+func (t *Tuner) Sample(now time.Time) { t.sample(context.Background(), now) }
+
+type action struct {
+	id    string
+	limit int
+}
+
+type stateRow struct {
+	id              string
+	override, tuned int
+}
+
+func (t *Tuner) sample(ctx context.Context, now time.Time) {
+	t.sampleMu.Lock()
+	defer t.sampleMu.Unlock()
+	infos := t.src.Servers()
+	cs := make(map[string]Counters, len(infos))
+	for _, in := range infos {
+		if c, ok := t.src.Counters(in.ID); ok {
+			cs[in.ID] = c
+		}
+	}
+	var pr Pressure
+	if t.press != nil {
+		pr = t.press()
+	}
+	t.mu.Lock()
+	acts, decs, states := t.sampleLocked(now, infos, cs, pr)
+	t.mu.Unlock()
+	for _, a := range acts {
+		t.src.Apply(a.id, a.limit)
+	}
+	t.persist(ctx, decs, states)
+}
+
+func (t *Tuner) persist(ctx context.Context, decs []Decision, states []stateRow) {
+	if t.store == nil {
+		return
+	}
+	for _, d := range decs {
+		if err := t.store.SaveDecision(ctx, d); err != nil {
+			t.cfg.Logger.Warn("tuning: saving decision failed", "server", d.ServerID, "err", err)
+		}
+	}
+	for _, s := range states {
+		if err := t.store.SaveState(ctx, s.id, s.override, s.tuned); err != nil {
+			t.cfg.Logger.Warn("tuning: saving state failed", "server", s.id, "err", err)
+		}
+	}
+}
+
+// measurement is one server's window.
+type measurement struct {
+	s        *srv
+	g        float64 // goodput, bytes per second
+	errRate  float64
+	attempts int64
+	valid    bool
+}
+
+func (t *Tuner) sampleLocked(now time.Time, infos []ServerInfo, cs map[string]Counters, pr Pressure) (acts []action, decs []Decision, states []stateRow) {
+	present := map[string]bool{}
+	var order []*srv
+	for _, in := range infos {
+		if _, ok := cs[in.ID]; !ok {
+			continue
+		}
+		present[in.ID] = true
+		s, changed := t.stateLocked(in, now)
+		if changed {
+			acts = append(acts, action{in.ID, s.limit})
+		}
+		order = append(order, s)
+	}
+	for id, s := range t.servers {
+		if !present[id] {
+			s.present = false
+		}
+	}
+	sort.Slice(order, func(i, j int) bool { return order[i].info.ID < order[j].info.ID })
+	defer func() {
+		decs = append(decs, t.outDecs...)
+		for _, r := range t.outState {
+			if s := t.servers[r.id]; s != nil { // current values: an override may have been set since
+				states = append(states, stateRow{r.id, s.override, s.limit})
+			}
+		}
+		t.outDecs, t.outState = nil, nil
+	}()
+
+	if t.winStart.IsZero() || t.rebase {
+		t.rebaseLocked(now, order, cs, pr)
+		return acts, decs, states
+	}
+	if pr.Paused {
+		t.winPause = true
+	}
+	for _, s := range order {
+		if !s.hasBase {
+			s.base, s.baseAt, s.hasBase, s.winOK = cs[s.info.ID], now, true, false
+			continue
+		}
+		if pr.Queued[s.info.ID] <= s.limit*max(1, s.info.Depth) {
+			s.winOK = false
+		}
+	}
+	if now.Sub(t.winStart) < t.cfg.Window {
+		return acts, decs, states
+	}
+
+	changed := t.evaluateLocked(now, order, cs, pr, &acts, &decs, &states)
+	t.windows++
+	if changed {
+		t.rebase = true
+		t.winStart = now
+		return acts, decs, states
+	}
+	t.rebaseLocked(now, order, cs, pr)
+	return acts, decs, states
+}
+
+func (t *Tuner) rebaseLocked(now time.Time, order []*srv, cs map[string]Counters, pr Pressure) {
+	t.winStart, t.rebase, t.winPause = now, false, false
+	for _, s := range order {
+		s.base, s.baseAt, s.hasBase = cs[s.info.ID], now, true
+		s.winOK = pr.Queued[s.info.ID] > s.limit*max(1, s.info.Depth)
+	}
+}
+
+type proposal struct {
+	s      *srv
+	to     int
+	kind   string
+	reason string
+	prio   int // 0 first
+	commit func()
+	g, er  float64
+}
+
+func (t *Tuner) evaluateLocked(now time.Time, order []*srv, cs map[string]Counters, pr Pressure, acts *[]action, decs *[]Decision, states *[]stateRow) bool {
+	cfg := t.cfg
+	ms := make([]measurement, 0, len(order))
+	var sum float64
+	primaryServing := false
+	for _, s := range order {
+		m := measurement{s: s}
+		el := now.Sub(s.baseAt).Seconds()
+		c := cs[s.info.ID]
+		if el > 0 {
+			m.g = float64(c.Bytes-s.base.Bytes) / el
+		}
+		m.attempts = (c.OK - s.base.OK) + (c.Failed - s.base.Failed)
+		if m.attempts > 0 {
+			m.errRate = float64(c.Failed-s.base.Failed) / float64(m.attempts)
+		}
+		m.valid = s.winOK && el >= cfg.Window.Seconds()*0.9
+		s.lastG = m.g
+		sum += m.g
+		if !s.info.Fallback && m.g > 0 {
+			primaryServing = true
+		}
+		ms = append(ms, m)
+	}
+	// Conditions that make every window unusable.
+	throttled := pr.BandwidthLimit > 0 && sum >= 0.9*float64(pr.BandwidthLimit)
+	writeBound := pr.MemoryBudget > 0 && float64(pr.WriteBacklog) >= 0.8*float64(pr.MemoryBudget)
+	if t.winPause || throttled || writeBound {
+		for i := range ms {
+			ms[i].valid = false
+		}
+	}
+
+	var props []proposal
+	for i := range ms {
+		m := &ms[i]
+		s := m.s
+		if s.override > 0 {
+			s.state = "pinned"
+			continue
+		}
+		ceil := t.ceilingFor(s, order)
+		if s.limit > ceil {
+			props = append(props, proposal{s: s, to: ceil, kind: KindCeiling, prio: 0, g: m.g, er: m.errRate,
+				reason: fmt.Sprintf("ceiling lowered to %d (provider or account limit)", ceil),
+				commit: func() { s.pending, s.holdLeft, s.trimKept = false, cfg.Hold, false }})
+			continue
+		}
+		if !m.valid {
+			s.state = "idle"
+			continue
+		}
+		if p, ok := t.policy(m, ceil, order, primaryServing); ok {
+			props = append(props, p)
+		}
+	}
+	if len(props) == 0 {
+		return false
+	}
+	// One change per window: back-offs and ceilings first, then round-robin
+	// after the server changed last.
+	sort.SliceStable(props, func(i, j int) bool {
+		if props[i].prio != props[j].prio {
+			return props[i].prio < props[j].prio
+		}
+		return t.rrKey(props[i].s.info.ID) < t.rrKey(props[j].s.info.ID)
+	})
+	p := props[0]
+	from := p.s.limit
+	p.commit()
+	p.s.limit = p.to
+	p.s.changes++
+	t.rr = p.s.info.ID
+	*decs = append(*decs, t.record(p.s, now, from, p.to, p.kind, p.reason, p.g, p.er))
+	*acts = append(*acts, action{p.s.info.ID, p.to})
+	*states = append(*states, stateRow{p.s.info.ID, p.s.override, p.to})
+	return true
+}
+
+// rrKey orders ids so the one after the last changed comes first.
+func (t *Tuner) rrKey(id string) string {
+	if id > t.rr {
+		return "0" + id
+	}
+	return "1" + id
+}
+
+// ceilingFor is the most connections s may use: its ceiling, lowered by the
+// room its account allowance leaves next to the other entries of the account.
+func (t *Tuner) ceilingFor(s *srv, order []*srv) int {
+	c := s.info.Ceiling
+	if s.info.Account != "" && s.info.AccountMax > 0 {
+		used := 0
+		for _, o := range order {
+			if o != s && o.info.Account == s.info.Account {
+				used += o.limit
+			}
+		}
+		c = min(c, max(1, s.info.AccountMax-used))
+	}
+	return max(c, 1)
+}
+
+func (t *Tuner) floorFor(s *srv) int { return max(1, min(t.cfg.Floor, s.info.Ceiling)) }
+
+func (t *Tuner) step(limit int, slow bool) int {
+	if slow {
+		return max(limit, 1)
+	}
+	st := int(float64(limit)*t.cfg.StepPct + 0.999)
+	return max(t.cfg.StepMin, min(st, t.cfg.StepMax))
+}
+
+func (t *Tuner) holdFor(s *srv) int {
+	return t.cfg.Hold << min(max(s.fails-1, 0), t.cfg.HoldDoublings)
+}
+
+func (t *Tuner) totalSlots(order []*srv) int {
+	n := 0
+	for _, o := range order {
+		n += o.limit * max(1, o.info.Depth)
+	}
+	return n
+}
+
+// policy turns one valid window of one server into at most one proposal.
+func (t *Tuner) policy(m *measurement, ceil int, order []*srv, primaryServing bool) (proposal, bool) {
+	cfg := t.cfg
+	s := m.s
+	g, er := m.g, m.errRate
+	base := proposal{s: s, g: g, er: er}
+	if s.holdLeft > 0 {
+		s.holdLeft--
+	}
+
+	// Errors cost articles, not just speed: back off at once.
+	if m.attempts >= cfg.MinAttempts && er > cfg.ErrRate && s.limit > t.floorFor(s) {
+		to := max(t.floorFor(s), int(float64(s.limit)*cfg.Decrease))
+		if to >= s.limit {
+			to = s.limit - 1
+		}
+		p := base
+		p.to, p.kind, p.prio = to, KindBackoff, 0
+		p.reason = fmt.Sprintf("backoff: %.1f%% of articles failed (above %.0f%%), %d to %d connections", er*100, cfg.ErrRate*100, s.limit, to)
+		p.commit = func() {
+			s.pending, s.dir, s.slow, s.fails, s.ref, s.trimKept = false, 1, false, 0, 0, false
+			s.holdLeft, s.errCap = cfg.Hold, to
+		}
+		return p, true
+	}
+	if s.holdLeft == 0 {
+		s.errCap = 0
+	}
+
+	if s.pending {
+		gain := 0.0
+		if s.ref > 0 {
+			gain = (g - s.ref) / s.ref
+		}
+		kept := (s.dir > 0 && gain >= cfg.Hysteresis) || (s.dir < 0 && gain >= -cfg.Hysteresis)
+		if !kept {
+			p := base
+			p.to, p.kind, p.prio = s.from, KindBack, 1
+			if s.dir > 0 {
+				p.reason = fmt.Sprintf("step back: %d to %d connections changed goodput by %+.1f%%, below the %.0f%% needed", s.from, s.limit, gain*100, cfg.Hysteresis*100)
+			} else {
+				p.reason = fmt.Sprintf("step back: %d to %d connections cost %.1f%% goodput, more than the %.0f%% allowed", s.from, s.limit, -gain*100, cfg.Hysteresis*100)
+			}
+			ref, dir := s.ref, -s.dir
+			p.commit = func() {
+				s.pending, s.slow, s.trimKept, s.heldRef = false, false, false, ref
+				s.fails++
+				s.holdLeft, s.dir = t.holdFor(s), dir
+			}
+			return p, true
+		}
+		s.pending = false
+		if s.dir > 0 {
+			s.fails, s.ref, s.heldRef, s.trimKept = 0, g, g, false
+		} else {
+			s.trimKept = true // keep comparing with the goodput before the first trim
+		}
+	}
+	if s.holdLeft > 0 {
+		s.state = "holding"
+		if s.heldRef > 0 && g < s.heldRef*(1-cfg.RelearnDrop) {
+			// The environment changed: start again.
+			s.holdLeft, s.fails, s.dir, s.slow, s.heldRef, s.trimKept = 0, 0, 1, false, 0, false
+		}
+		return proposal{}, false
+	}
+	if g <= 0 {
+		return proposal{}, false
+	}
+
+	if s.dir > 0 {
+		if s.info.Fallback && primaryServing {
+			s.state = "idle"
+			return proposal{}, false
+		}
+		room := ceil - s.limit
+		if s.errCap > 0 {
+			room = min(room, s.errCap-s.limit)
+		}
+		step := min(t.step(s.limit, s.slow), room)
+		if cfg.MaxSlots > 0 {
+			step = min(step, (cfg.MaxSlots-t.totalSlots(order))/max(1, s.info.Depth))
+		}
+		if step <= 0 {
+			s.state = "settled"
+			return proposal{}, false
+		}
+		to := s.limit + step
+		p := base
+		p.to, p.prio = to, 2
+		if s.slow {
+			p.kind, p.reason = KindRamp, fmt.Sprintf("slow start: %d to %d connections, goodput %s", s.limit, to, rate(g))
+		} else {
+			p.kind, p.reason = KindProbe, fmt.Sprintf("probe +%d: %d to %d connections, goodput %s", step, s.limit, to, rate(g))
+		}
+		from := s.limit
+		p.commit = func() { s.pending, s.from, s.ref, s.state = true, from, g, "probing" }
+		return p, true
+	}
+	// Trimming: would fewer connections keep the goodput?
+	fl := t.floorFor(s)
+	if s.limit <= fl {
+		s.dir = 1
+		return proposal{}, false
+	}
+	to := max(fl, s.limit-t.step(s.limit, false))
+	p := base
+	p.to, p.kind, p.prio = to, KindTrim, 2
+	p.reason = fmt.Sprintf("trim -%d: %d to %d connections, goodput %s; kept if goodput stays within %.0f%%", s.limit-to, s.limit, to, rate(g), cfg.Hysteresis*100)
+	from, ref := s.limit, g
+	if s.trimKept && s.ref > 0 {
+		ref = s.ref
+	}
+	p.commit = func() { s.pending, s.from, s.ref, s.state = true, from, ref, "probing" }
+	return p, true
+}
+
+func rate(bps float64) string {
+	switch {
+	case bps >= 1<<20:
+		return fmt.Sprintf("%.1f MB/s", bps/(1<<20))
+	case bps >= 1<<10:
+		return fmt.Sprintf("%.0f KB/s", bps/(1<<10))
+	}
+	return fmt.Sprintf("%.0f B/s", bps)
+}
+
+// record appends a decision to s and returns it.
+func (t *Tuner) record(s *srv, now time.Time, from, to int, kind, reason string, g, er float64) Decision {
+	d := Decision{ServerID: s.info.ID, At: now, From: from, To: to, Kind: kind, Reason: reason, Goodput: g, ErrorRate: er}
+	s.decisions = append(s.decisions, d)
+	s.decisions = trim(s.decisions, t.cfg.History)
+	t.cfg.Logger.Info("tuning: connections changed", "server", s.info.Name, "from", from, "to", to, "kind", kind, "reason", reason)
+	return d
+}
+
+// Status is the tuning state of one server for the API and the UI.
+type Status struct {
+	ServerID  string     `json:"server_id"`
+	Tuned     int        `json:"tuned"`
+	Ceiling   int        `json:"ceiling"`
+	Override  *int       `json:"override"`
+	State     string     `json:"state"`
+	Goodput   float64    `json:"goodput_bytes_per_sec"`
+	Window    float64    `json:"window_seconds"`
+	Decisions []Decision `json:"decisions"` // newest first
+}
+
+func (t *Tuner) statusLocked(id string, s *srv) Status {
+	st := Status{ServerID: id, Tuned: s.limit, Ceiling: s.info.Ceiling, State: s.state, Goodput: s.lastG, Window: t.cfg.Window.Seconds()}
+	if s.override > 0 {
+		o := s.override
+		st.Override, st.State = &o, "pinned"
+	}
+	if st.State == "" {
+		st.State = "starting"
+	}
+	st.Decisions = make([]Decision, 0, len(s.decisions))
+	for i := len(s.decisions) - 1; i >= 0; i-- {
+		st.Decisions = append(st.Decisions, s.decisions[i])
+	}
+	return st
+}
+
+// Status returns the tuning state of a server.
+func (t *Tuner) Status(id string) (Status, bool) {
+	t.mu.Lock()
+	defer t.mu.Unlock()
+	s := t.servers[id]
+	if s == nil || s.info.ID == "" {
+		return Status{}, false
+	}
+	return t.statusLocked(id, s), true
+}
+
+// Snapshot is the tuning picture for metrics and diagnostics.
+type Snapshot struct {
+	Windows int64            `json:"windows"`
+	Servers []ServerSnapshot `json:"servers"`
+}
+
+// ServerSnapshot is one server in a Snapshot.
+type ServerSnapshot struct {
+	ServerID     string    `json:"server_id"`
+	Name         string    `json:"name"`
+	Fallback     bool      `json:"fallback"`
+	Tuned        int       `json:"tuned"`
+	Ceiling      int       `json:"ceiling"`
+	Override     int       `json:"override"` // 0 = none
+	State        string    `json:"state"`
+	Goodput      float64   `json:"goodput_bytes_per_sec"`
+	Changes      int64     `json:"changes"`
+	LastDecision *Decision `json:"last_decision,omitempty"`
+}
+
+// Snapshot returns the current state of every known server, ordered by id.
+func (t *Tuner) Snapshot() Snapshot {
+	t.mu.Lock()
+	defer t.mu.Unlock()
+	out := Snapshot{Windows: t.windows}
+	for id, s := range t.servers {
+		if s.info.ID == "" {
+			continue
+		}
+		st := t.statusLocked(id, s)
+		ss := ServerSnapshot{ServerID: id, Name: s.info.Name, Fallback: s.info.Fallback, Tuned: s.limit, Ceiling: s.info.Ceiling,
+			State: st.State, Goodput: s.lastG, Changes: s.changes}
+		if s.override > 0 {
+			ss.Override = s.override
+		}
+		if len(s.decisions) > 0 {
+			d := s.decisions[len(s.decisions)-1]
+			ss.LastDecision = &d
+		}
+		out.Servers = append(out.Servers, ss)
+	}
+	sort.Slice(out.Servers, func(i, j int) bool { return out.Servers[i].ServerID < out.Servers[j].ServerID })
+	return out
+}
+
+// SetOverride pins a server at n connections (1..ceiling), or releases it
+// with n == nil so tuning resumes from the current count.
+func (t *Tuner) SetOverride(ctx context.Context, id string, n *int) (Status, error) {
+	now := t.cfg.Now()
+	t.mu.Lock()
+	s := t.servers[id]
+	if s == nil || s.info.ID == "" {
+		t.mu.Unlock()
+		return Status{}, ErrUnknown
+	}
+	var d Decision
+	from := s.limit
+	if n == nil {
+		if s.override == 0 {
+			st := t.statusLocked(id, s)
+			t.mu.Unlock()
+			return st, nil
+		}
+		s.override = 0
+		s.pending, s.holdLeft, s.fails, s.dir, s.slow, s.ref, s.heldRef, s.trimKept = false, 0, 0, 1, false, 0, 0, false
+		s.winOK = false
+		d = t.record(s, now, from, from, KindClear, fmt.Sprintf("override removed; tuning resumes from %d connections", from), 0, 0)
+	} else {
+		if *n < 1 || *n > s.info.Ceiling {
+			t.mu.Unlock()
+			return Status{}, fmt.Errorf("%w: the override must be between 1 and %d", ErrInvalid, s.info.Ceiling)
+		}
+		s.override, s.limit, s.pending = *n, *n, false
+		d = t.record(s, now, from, *n, KindOverride, fmt.Sprintf("override: pinned at %d connections by the user", *n), 0, 0)
+	}
+	st := t.statusLocked(id, s)
+	limit, ov := s.limit, s.override
+	t.mu.Unlock()
+	t.src.Apply(id, limit)
+	t.persist(ctx, []Decision{d}, []stateRow{{id, ov, limit}})
+	return st, nil
+}

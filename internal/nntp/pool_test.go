@@ -406,3 +406,54 @@ func TestPoolLearnsServerConnectionCap(t *testing.T) {
 		t.Fatalf("learned ceiling %d, want 1..3", c)
 	}
 }
+
+// TestPoolSetLimit fails if the effective limit is exceeded, if raising it
+// does not let the pool dial more, or if lowering it under load fails
+// requests or leaves more connections than the new limit once work ends.
+func TestPoolSetLimit(t *testing.T) {
+	arts, ids := testArticles(50)
+	s := nntptest.NewServer(t, nntptest.Options{Articles: arts, Latency: 3 * time.Millisecond})
+	p := newTestPool(t, s, PoolOptions{MaxConns: 8, PipelineDepth: 1})
+
+	p.SetLimit(3)
+	fetchAll(t, p, arts, ids, 200, 32)
+	if got := s.Stats().MaxConcurrentConns; got > 3 || got == 0 {
+		t.Fatalf("server saw %d concurrent connections, limit is 3", got)
+	}
+	if st := p.Stats(); st.Limit != 3 || st.Ceiling != 8 {
+		t.Fatalf("stats %+v, want limit 3 under ceiling 8", st)
+	}
+
+	p.SetLimit(8)
+	fetchAll(t, p, arts, ids, 300, 64)
+	if got := s.Stats().MaxConcurrentConns; got <= 3 || got > 8 {
+		t.Fatalf("after raising the limit the server saw %d connections, want 4..8", got)
+	}
+
+	// Lower it while requests are in flight: none may fail.
+	done := make(chan struct{})
+	go func() {
+		defer close(done)
+		fetchAll(t, p, arts, ids, 600, 64)
+	}()
+	time.Sleep(30 * time.Millisecond)
+	p.SetLimit(2)
+	<-done
+	deadline := time.Now().Add(3 * time.Second)
+	for p.ActiveConns() > 2 && time.Now().Before(deadline) {
+		time.Sleep(5 * time.Millisecond)
+	}
+	if n := p.ActiveConns(); n > 2 {
+		t.Fatalf("%d connections remain after lowering the limit to 2", n)
+	}
+
+	p.SetLimit(0)
+	if st := p.Stats(); st.Limit != 0 {
+		t.Fatalf("limit not removed: %+v", st)
+	}
+	p.SetLimit(100) // never above the ceiling
+	fetchAll(t, p, arts, ids, 200, 64)
+	if got := s.Stats().MaxConcurrentConns; got > 8 {
+		t.Fatalf("server saw %d connections, above the ceiling 8", got)
+	}
+}

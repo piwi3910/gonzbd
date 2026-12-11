@@ -509,9 +509,152 @@ paths:
                       rollback_available: { type: boolean }
                       summary: { type: object }
                   rollback_available: { type: boolean }
+  /api/v1/servers:
+    get:
+      summary: List the configured Usenet servers
+      responses:
+        "200":
+          description: Every server; passwords are always masked.
+          content:
+            application/json:
+              schema:
+                type: array
+                items: { $ref: "#/components/schemas/Server" }
+    post:
+      summary: Add a Usenet server
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/Server" }
+      responses:
+        "201":
+          description: The stored server.
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/Server" }
+        "400": { $ref: "#/components/responses/Error" }
+  /api/v1/servers/test:
+    post:
+      summary: Test connection settings without saving them
+      description: Checks DNS, TCP, TLS and login and reports the first stage that fails.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/Server" }
+      responses:
+        "200":
+          description: The test result.
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/ServerTestResult" }
+        "400": { $ref: "#/components/responses/Error" }
+  /api/v1/servers/{id}:
+    parameters:
+      - { $ref: "#/components/parameters/ServerID" }
+    get:
+      summary: One server
+      responses:
+        "200":
+          description: The server.
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/Server" }
+        "404": { $ref: "#/components/responses/Error" }
+    put:
+      summary: Replace a server's settings
+      description: A password of "********" keeps the stored password.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/Server" }
+      responses:
+        "200":
+          description: The stored server.
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/Server" }
+        "400": { $ref: "#/components/responses/Error" }
+        "404": { $ref: "#/components/responses/Error" }
+    delete:
+      summary: Remove a server
+      responses:
+        "204": { description: Removed. }
+        "404": { $ref: "#/components/responses/Error" }
+  /api/v1/servers/{id}/test:
+    parameters:
+      - { $ref: "#/components/parameters/ServerID" }
+    post:
+      summary: Test a stored server's connection
+      responses:
+        "200":
+          description: The test result.
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/ServerTestResult" }
+        "404": { $ref: "#/components/responses/Error" }
+  /api/v1/servers/{id}/stats:
+    parameters:
+      - { $ref: "#/components/parameters/ServerID" }
+    get:
+      summary: Counters, throughput and quota use of a server
+      responses:
+        "200":
+          description: The statistics.
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/ServerStats" }
+        "404": { $ref: "#/components/responses/Error" }
+  /api/v1/servers/{id}/tuning:
+    parameters:
+      - { $ref: "#/components/parameters/ServerID" }
+    get:
+      summary: Adaptive connection tuning of a server
+      description: >
+        The configured connection count is a ceiling; the tuner decides how many
+        connections are used. Returns the tuned count, the ceiling, a manual
+        override if any and the latest decisions (newest first) with their
+        reasons. 404 when tuning is off or the server is disabled.
+      responses:
+        "200":
+          description: The tuning state.
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/ServerTuning" }
+        "404": { $ref: "#/components/responses/Error" }
+    put:
+      summary: Pin or release the connection count of a server
+      description: >
+        A numeric override (1 up to the ceiling) pins the connection count and
+        the tuner leaves the server alone; null releases it and tuning resumes
+        from the current count.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [override]
+              properties:
+                override: { type: integer, nullable: true, minimum: 1 }
+      responses:
+        "200":
+          description: The tuning state now in force.
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/ServerTuning" }
+        "400": { $ref: "#/components/responses/Error" }
+        "404": { $ref: "#/components/responses/Error" }
 components:
   parameters:
     JobID:
+      name: id
+      in: path
+      required: true
+      schema: { type: string }
+    ServerID:
       name: id
       in: path
       required: true
@@ -531,6 +674,111 @@ components:
         application/json:
           schema: { $ref: "#/components/schemas/Error" }
   schemas:
+    Server:
+      type: object
+      properties:
+        id: { type: string }
+        name: { type: string }
+        host: { type: string }
+        port: { type: integer }
+        tls: { type: boolean }
+        username: { type: string }
+        password: { type: string, description: 'Always "********" when set.' }
+        max_conns:
+          {
+            type: integer,
+            description: The connection ceiling; the tuner decides actual use.,
+          }
+        pipeline_depth: { type: integer }
+        priority: { type: integer }
+        role: { type: string, enum: [primary, fallback] }
+        enabled: { type: boolean }
+        retention_days: { type: integer }
+        account: { type: string }
+        account_max_conns: { type: integer }
+        quota_bytes: { type: integer, format: int64 }
+        quota_period: { type: string, enum: [none, daily, weekly, monthly] }
+        quota_reset_day: { type: integer }
+        created_at: { type: string, format: date-time }
+        updated_at: { type: string, format: date-time }
+    ServerTestResult:
+      type: object
+      properties:
+        ok: { type: boolean }
+        stage: { type: string, enum: [dns, tcp, tls, auth, ok] }
+        message: { type: string }
+        detail: { type: string }
+    ServerStats:
+      type: object
+      properties:
+        server_id: { type: string }
+        bytes: { type: integer, format: int64 }
+        articles_ok: { type: integer, format: int64 }
+        articles_missing: { type: integer, format: int64 }
+        articles_failed: { type: integer, format: int64 }
+        active_connections: { type: integer }
+        throughput_bytes_per_sec: { type: number }
+        quota_used: { type: integer, format: int64 }
+        quota_bytes: { type: integer, format: int64 }
+        next_reset: { type: string, format: date-time }
+    TuningDecision:
+      type: object
+      description: One recorded change of a server's connection count.
+      properties:
+        at: { type: string, format: date-time }
+        from: { type: integer }
+        to: { type: integer }
+        kind:
+          type: string
+          enum:
+            [
+              start,
+              ramp,
+              probe,
+              trim,
+              step_back,
+              backoff,
+              ceiling,
+              override,
+              override_cleared,
+            ]
+        reason: { type: string }
+        goodput_bytes_per_sec: { type: number }
+        error_rate: { type: number }
+    ServerTuning:
+      type: object
+      properties:
+        server_id: { type: string }
+        tuned:
+          {
+            type: integer,
+            description: Connections the tuner currently allows.,
+          }
+        ceiling:
+          {
+            type: integer,
+            description: Configured connections,
+            lowered by a provider cap learned from refused connections.,
+          }
+        override:
+          {
+            type: integer,
+            nullable: true,
+            description: The pinned connection count,
+            or null.,
+          }
+        state:
+          {
+            type: string,
+            enum: [starting, probing, holding, settled, idle, pinned],
+          }
+        goodput_bytes_per_sec:
+          { type: number, description: Useful throughput of the last window. }
+        window_seconds: { type: number }
+        decisions:
+          type: array
+          description: Newest first.
+          items: { $ref: "#/components/schemas/TuningDecision" }
     Error:
       type: object
       required: [error]

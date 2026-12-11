@@ -33,6 +33,7 @@ import (
 	"github.com/piwi3910/gonzbd/internal/stages"
 	"github.com/piwi3910/gonzbd/internal/storage"
 	"github.com/piwi3910/gonzbd/internal/store"
+	"github.com/piwi3910/gonzbd/internal/tuning"
 	"github.com/piwi3910/gonzbd/internal/worker"
 )
 
@@ -60,6 +61,7 @@ type app struct {
 	pipe    *postproc.Pipeline
 	du      *directunpack.Manager
 	intake  *intake.Service
+	tuner   *tuning.Tuner // adaptive connection tuning (GONZBD-77..79)
 	wg      sync.WaitGroup
 
 	ctx    context.Context
@@ -232,6 +234,19 @@ func start(ctx context.Context, cfg config.Config, st *store.Store, srv *httpser
 		Par2State:      par2state.NewRepo(st),
 	})
 	a.engine = eng
+	// BEGIN adaptive tuning (GONZBD-77, -78, -79)
+	// Configured connection counts are ceilings; the tuner decides actual use.
+	// Total slots stay within the memory budget (1 MiB per slot, ADR-12).
+	a.tuner = tuning.New(mgr.TuningSource(), func() tuning.Pressure {
+		p := eng.Pressure()
+		return tuning.Pressure{Paused: p.Paused, Queued: p.Queued, BandwidthLimit: p.BandwidthLimit,
+			MemoryBudget: p.MemoryBudget, WriteBacklog: p.WriteBacklog}
+	}, tuning.NewRepo(st), tuning.Config{MaxSlots: int(eng.Pressure().MemoryBudget >> 20), Logger: logger})
+	if err := a.tuner.Load(ctx); err != nil {
+		return nil, fmt.Errorf("load tuning state: %w", err)
+	}
+	mgr.SetTuner(a.tuner)
+	// END adaptive tuning
 	ctl := &controller{Engine: eng, pipe: a.pipe, du: du}
 	if err := applySettings(ctx, sets, ctl); err != nil {
 		return nil, err
@@ -304,6 +319,7 @@ func start(ctx context.Context, cfg config.Config, st *store.Store, srv *httpser
 	a.goRun(logger, "servers", func() error { return mgr.Start(ctx) })
 	a.goRun(logger, "events", func() error { bus.Run(ctx); return nil })
 	a.goRun(logger, "engine", func() error { return eng.Run(ctx) })
+	a.goRun(logger, "tuning", func() error { return a.tuner.Run(ctx) }) // GONZBD-77
 	// BEGIN history retention (GONZBD-75)
 	pruner := &retention.Pruner{Jobs: jobs, Settings: sets, Logger: logger}
 	a.goRun(logger, "retention", func() error { return pruner.Run(ctx) })

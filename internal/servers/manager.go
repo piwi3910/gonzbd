@@ -13,7 +13,9 @@ import (
 	"time"
 
 	"github.com/piwi3910/gonzbd/internal/dl"
+	"github.com/piwi3910/gonzbd/internal/nntp"
 	"github.com/piwi3910/gonzbd/internal/store"
+	"github.com/piwi3910/gonzbd/internal/tuning"
 )
 
 // ManagerOptions configures a Manager.
@@ -33,6 +35,14 @@ type ManagerOptions struct {
 
 // activeConner is implemented by fetchers that know their open connections.
 type activeConner interface{ ActiveConns() int }
+
+// poolStatser is implemented by fetchers that report their pool state, which
+// carries a provider connection cap learned from refused connections.
+type poolStatser interface{ Stats() nntp.PoolStats }
+
+// limiter is implemented by fetchers whose connection count can be limited
+// below their ceiling (nntp.Pool).
+type limiter interface{ SetLimit(n int) }
 
 // Stats is a snapshot of one server's counters.
 type Stats struct {
@@ -55,7 +65,9 @@ type entry struct {
 	srv     Server
 	fetcher dl.Fetcher
 	slots   int
+	depth   int // pipeline depth: requests per connection
 	closer  io.Closer
+	tuned   atomic.Int32 // connections the tuner allows; 0 = no tuning, use the ceiling
 
 	bytes, ok, missing, failed atomic.Int64
 	usage                      atomic.Int64 // bytes in the current quota period
@@ -88,6 +100,7 @@ type Manager struct {
 
 	mu      sync.RWMutex
 	entries map[string]*entry
+	tuner   *tuning.Tuner // adaptive connection tuning; nil = connections at the ceiling
 
 	flushes atomic.Int64 // number of database flushes, for tests
 }
@@ -173,7 +186,8 @@ func (m *Manager) Reload(ctx context.Context) error {
 			return errors.New("servers: ManagerOptions.NewFetcher is required")
 		}
 		f, slots, closer := m.o.NewFetcher(s)
-		e := &entry{srv: s, fetcher: f, slots: slots, closer: closer, prevAt: now}
+		e := &entry{srv: s, fetcher: f, slots: slots, depth: max(1, slots/max(1, s.MaxConns)), closer: closer, prevAt: now}
+		m.initTuning(e)
 		if old != nil {
 			e.bytes.Store(old.bytes.Load())
 			e.ok.Store(old.ok.Load())
@@ -347,6 +361,9 @@ func (m *Manager) Eligible() []dl.Server {
 		slots := e.slots
 		if a := e.srv.Account; a != "" && e.srv.AccountMaxConns > 0 && total[a] > e.srv.AccountMaxConns {
 			slots = max(1, slots*e.srv.AccountMaxConns/total[a])
+		}
+		if n := int(e.tuned.Load()); n > 0 {
+			slots = max(1, min(slots, n*e.depth)) // the tuner decides actual usage
 		}
 		out = append(out, dl.Server{
 			ID: e.srv.ID, Name: e.srv.Name, Priority: e.srv.Priority,
