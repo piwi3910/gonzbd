@@ -93,16 +93,38 @@ func locate(body []byte) (header, []byte, error) {
 	}
 	// The data runs to the first line that starts with =yend. Search from the
 	// newline that ends the last header line so an empty data section works.
-	i := bytes.Index(body[pos-1:], []byte("\n=yend"))
+	i := indexYend(body, pos-1)
 	if i < 0 {
 		return h, nil, fmt.Errorf("%w: no =yend line", ErrFormat)
 	}
-	end := pos - 1 + i + 1
+	end := i + 1
 	endLine, _ := splitLine(body, end)
 	if err := h.parseEnd(endLine); err != nil {
 		return h, nil, err
 	}
 	return h, body[pos:end], nil
+}
+
+// yendTail is how much of the end of a body indexYend searches first. The
+// =yend line is the last line of a well-formed article and about 80 bytes
+// long, so the search touches a few hundred bytes instead of walking every
+// data line of the article (GONZBD-111).
+const yendTail = 512
+
+// indexYend returns the index in body of the "\n" that precedes the =yend
+// line, searching from from, or -1. It looks in the last yendTail bytes first
+// and only walks the whole data section when the tail has no =yend line.
+func indexYend(body []byte, from int) int {
+	sep := []byte("\n=yend")
+	if t := len(body) - yendTail; t > from {
+		if i := bytes.Index(body[t:], sep); i >= 0 {
+			return t + i
+		}
+	}
+	if i := bytes.Index(body[from:], sep); i >= 0 {
+		return from + i
+	}
+	return -1
 }
 
 // splitLine returns the line starting at pos without its line terminator, and
