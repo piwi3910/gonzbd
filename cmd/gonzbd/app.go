@@ -15,6 +15,7 @@ import (
 	"github.com/piwi3910/gonzbd/internal/auth"
 	"github.com/piwi3910/gonzbd/internal/categories"
 	"github.com/piwi3910/gonzbd/internal/config"
+	"github.com/piwi3910/gonzbd/internal/diagnose"
 	"github.com/piwi3910/gonzbd/internal/directunpack"
 	"github.com/piwi3910/gonzbd/internal/dl"
 	"github.com/piwi3910/gonzbd/internal/engine"
@@ -60,6 +61,7 @@ type app struct {
 	pipe    *postproc.Pipeline
 	du      *directunpack.Manager
 	intake  *intake.Service
+	diag    *diagnose.Runner // GONZBD-83
 	wg      sync.WaitGroup
 
 	ctx    context.Context
@@ -208,8 +210,15 @@ func start(ctx context.Context, cfg config.Config, st *store.Store, srv *httpser
 		pipelineOptionsHook(&po)
 	}
 	a.pipe = postproc.New(po)
+	// BEGIN diagnostics benchmark (GONZBD-83)
+	diagObs := diagnose.NewObserver()
+	a.diag = diagnose.New(diagnose.Options{
+		Servers: mgr.Eligible, Articles: diagnose.JobArticles(jobs), Dir: cfg.IncompleteDir,
+		Observed: diagObs.Rate, Logger: logger, Context: ctx,
+	})
+	// END diagnostics benchmark
 	eng := engine.New(engine.Options{
-		Jobs: jobs, Store: st, Servers: mgr, Usage: mgr, Events: sabProgress.Tee(bus), Logger: logger,
+		Jobs: jobs, Store: st, Servers: mgr, Usage: mgr, Events: diagObs.Tee(sabProgress.Tee(bus)), Logger: logger,
 		IncompleteDir: cfg.IncompleteDir, CompleteDir: cfg.CompleteDir,
 		MinFreeIncomplete: cfg.MinFreeIncomplete, MinFreeComplete: cfg.MinFreeComplete,
 		PostProcessReconciles: true,
@@ -251,6 +260,7 @@ func start(ctx context.Context, cfg config.Config, st *store.Store, srv *httpser
 
 	authSvc := auth.New(st, auth.Options{BasePath: cfg.BaseURL, Logger: logger})
 	authSvc.Routes(srv)
+	a.diag.Routes(srv) // GONZBD-83
 	mgr.Routes(srv)
 	// BEGIN sabimport (GONZBD-66, -67, -68)
 	sabimport.New(sabimport.Options{
@@ -349,6 +359,7 @@ func (a *app) goRun(logger *slog.Logger, name string, f func() error) {
 // context passed to start is cancelled, checkpointing first).
 func (a *app) wait() {
 	a.wg.Wait()
+	a.diag.Wait() // GONZBD-83
 	a.intake.Wait()
 	a.pipe.Wait()
 }

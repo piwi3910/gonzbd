@@ -19,6 +19,7 @@ import (
 
 	"gopkg.in/yaml.v3"
 
+	"github.com/piwi3910/gonzbd/internal/diagnose"
 	"github.com/piwi3910/gonzbd/internal/events"
 	"github.com/piwi3910/gonzbd/internal/job"
 	"github.com/piwi3910/gonzbd/internal/sabimport"
@@ -470,6 +471,8 @@ func TestOpenAPIDocumentsEveryRoute(t *testing.T) {
 	New(Options{Jobs: job.NewRepo(nil), Bus: events.NewBus(time.Second)}).Routes(rm)
 	// The SABnzbd import registers its own routes but is documented here too.
 	sabimport.New(sabimport.Options{}).Routes(rm)
+	// The diagnostics benchmark registers its own routes (GONZBD-83).
+	diagnose.New(diagnose.Options{}).Routes(rm)
 	registered := map[string]bool{}
 	for _, p := range rm.patterns {
 		registered[p] = true

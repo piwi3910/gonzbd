@@ -509,6 +509,47 @@ paths:
                       rollback_available: { type: boolean }
                       summary: { type: object }
                   rollback_available: { type: boolean }
+  /api/v1/diagnostics/benchmark:
+    get:
+      summary: State and result of the bottleneck diagnostic
+      description: >
+        The diagnostic measures the provider/network, the decoder and the
+        incomplete-dir storage separately and names the smallest ceiling as the
+        bottleneck, with a confidence and an uncertainty statement. With too
+        little data the cause is insufficient_data and uncertainty says why.
+      responses:
+        "200":
+          description: Idle, running, or the last result.
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/DiagnosticsBenchmark" }
+    post:
+      summary: Start the bottleneck diagnostic
+      description: >
+        Runs in the background (default 30 s, at most 60 s, at most 96 MiB
+        fetched plus written). The request body may be an NZB (plain, gzip or
+        zip) whose articles are fetched; empty, the articles of an active or
+        recent job are used. Poll GET for the result. Nothing is written to
+        disk except a temporary file in the incomplete directory, removed at
+        the end.
+      requestBody:
+        required: false
+        content:
+          application/x-nzb:
+            schema: { type: string, format: binary }
+      responses:
+        "202":
+          description: Started; the body is the running state.
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/DiagnosticsBenchmark" }
+        "400": { $ref: "#/components/responses/Error" }
+        "409":
+          description: A benchmark is already running.
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/Error" }
+        "413": { $ref: "#/components/responses/Error" }
 components:
   parameters:
     JobID:
@@ -531,6 +572,106 @@ components:
         application/json:
           schema: { $ref: "#/components/schemas/Error" }
   schemas:
+    DiagnosticsEstimate:
+      type: object
+      description: A mean with a 95% bootstrap interval over per-window samples.
+      properties:
+        bytes_per_sec: { type: number }
+        ci_low: { type: number }
+        ci_high: { type: number }
+        samples: { type: integer }
+    DiagnosticsBenchmark:
+      type: object
+      required: [state]
+      properties:
+        state: { type: string, enum: [idle, running, done, failed] }
+        started_at: { type: string, format: date-time }
+        finished_at: { type: string, format: date-time }
+        error: { type: string, description: Set when state is failed. }
+        verdict:
+          type: object
+          properties:
+            cause:
+              type: string
+              enum:
+                [provider, network, decode, storage, none, insufficient_data]
+            confidence:
+              type: number
+              minimum: 0
+              maximum: 1
+              description: Share of bootstrap resamples that support the cause, reduced for few samples or an ambiguous provider/network split. 0 for insufficient_data.
+            uncertainty:
+              {
+                type: string,
+                description: Plain-language statement of the uncertainty,
+                or why data was insufficient.,
+              }
+        evidence:
+          type: array
+          items:
+            type: object
+            properties:
+              name: { type: string }
+              value: { type: number }
+              unit: { type: string }
+              note: { type: string }
+        measurements:
+          type: object
+          description: The separately measured capacities; parts that could not be measured are absent.
+          properties:
+            seconds: { type: number }
+            network:
+              type: object
+              properties:
+                raw: { $ref: "#/components/schemas/DiagnosticsEstimate" }
+                articles: { type: integer }
+                bytes: { type: integer, format: int64 }
+                byte_capped: { type: boolean }
+                article_source: { type: string }
+                scaling:
+                  type: object
+                  properties:
+                    half_workers: { type: integer }
+                    full_workers: { type: integer }
+                    half_bytes_per_sec: { type: number }
+                    full_bytes_per_sec: { type: number }
+                    efficiency: { type: number }
+                servers:
+                  type: array
+                  items:
+                    type: object
+                    properties:
+                      id: { type: string }
+                      name: { type: string }
+                      connections: { type: integer }
+                      articles: { type: integer }
+                      missing: { type: integer }
+                      errors: { type: integer }
+                      bytes: { type: integer, format: int64 }
+                      bytes_per_sec: { type: number }
+                      latency_p50_ms: { type: number }
+                      latency_p95_ms: { type: number }
+                      last_error: { type: string }
+            decode:
+              type: object
+              properties:
+                single_core:
+                  { $ref: "#/components/schemas/DiagnosticsEstimate" }
+                multi_core: { $ref: "#/components/schemas/DiagnosticsEstimate" }
+                cores: { type: integer }
+                synthetic: { type: boolean }
+                decoded_per_raw: { type: number }
+            storage:
+              type: object
+              properties:
+                write_sync: { $ref: "#/components/schemas/DiagnosticsEstimate" }
+                sync_p50_ms: { type: number }
+                sync_p95_ms: { type: number }
+                bytes: { type: integer, format: int64 }
+                dir: { type: string }
+            observed:
+              allOf: [{ $ref: "#/components/schemas/DiagnosticsEstimate" }]
+              description: End-to-end rate of an active download, when there was one.
     Error:
       type: object
       required: [error]
