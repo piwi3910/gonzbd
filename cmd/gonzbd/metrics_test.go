@@ -132,7 +132,9 @@ func TestMetricsCoverage(t *testing.T) {
 	if s.DecodedBytesTotal < 1_800_000 || s.NetworkBytesTotal < s.DecodedBytesTotal/2 {
 		t.Errorf("summary totals: decoded %v network %v", s.DecodedBytesTotal, s.NetworkBytesTotal)
 	}
-	if len(s.Servers) != 1 || s.Servers[0].Name != "primary" || s.Servers[0].PipelineDepth != 2 || s.Servers[0].ConnCeiling != 4 {
+	// The configured pipeline depth (2) is a ceiling: the pool lowers it
+	// after the connection drops this test injects, so 1 is also correct.
+	if len(s.Servers) != 1 || s.Servers[0].Name != "primary" || s.Servers[0].PipelineDepth < 1 || s.Servers[0].PipelineDepth > 2 || s.Servers[0].ConnCeiling != 4 {
 		t.Errorf("server summary = %+v", s.Servers)
 	}
 	if s.Servers[0].ArticlesMissing < 2 || s.Articles.Retries < 1 {
