@@ -13,6 +13,7 @@ func (a *API) scheduleRoutes(h func(string, http.HandlerFunc)) {
 	h("GET /api/v1/schedules", a.getSchedules)
 	h("PUT /api/v1/schedules", a.putSchedules)
 	h("GET /api/v1/storage", a.getStorage)
+	a.downloadSettingsRoutes(h)
 }
 
 func writeFieldErr(w http.ResponseWriter, msg, detail, field string) {

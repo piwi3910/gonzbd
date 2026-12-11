@@ -56,6 +56,26 @@ func TestSchedulesAPIValidationNamesTheField(t *testing.T) {
 	}
 }
 
+func TestDownloadSettingsCancelPolicy(t *testing.T) {
+	// Fails if the cancel policy is not persisted (cancel then ignores it) or an unknown value is accepted without naming the field.
+	e := schedEnv(t)
+	var got downloadSettingsDTO
+	e.json(t, "GET", "/api/v1/settings/downloads", "", 200, &got)
+	if got.CancelPolicy != "retain" {
+		t.Fatalf("default = %q, want retain", got.CancelPolicy)
+	}
+	e.json(t, "PUT", "/api/v1/settings/downloads", `{"cancel_policy":"delete"}`, 200, &got)
+	e.json(t, "GET", "/api/v1/settings/downloads", "", 200, &got)
+	if got.CancelPolicy != "delete" {
+		t.Fatalf("after PUT = %q", got.CancelPolicy)
+	}
+	var bad struct{ Field string }
+	e.json(t, "PUT", "/api/v1/settings/downloads", `{"cancel_policy":"shred"}`, 400, &bad)
+	if bad.Field != "cancel_policy" {
+		t.Fatalf("field = %q", bad.Field)
+	}
+}
+
 func TestStorageEndpoint(t *testing.T) {
 	// Fails if the free space of a readable directory is missing or an unreadable one is not flagged.
 	e := schedEnv(t)
