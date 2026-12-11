@@ -2,11 +2,13 @@ package engine
 
 import (
 	"context"
+	"database/sql"
 	"fmt"
 	"os"
 	"path/filepath"
 
 	"github.com/piwi3910/gonzbd/internal/job"
+	"github.com/piwi3910/gonzbd/internal/storage"
 )
 
 // Reconcile repairs the state a crash or shutdown left behind. Call it once
@@ -26,6 +28,8 @@ import (
 //     is empty or gone. A job is only ever completed by the engine after the
 //     rename, so this reports external damage; it never invents a completion.
 //
+// A published job (completed, or finalizing with its output in place) whose
+// incomplete directory survived is cleaned up and listed in Cleaned.
 // Directories in IncompleteDir that belong to no job are reported in Orphans
 // and never deleted.
 func (e *Engine) Reconcile(ctx context.Context) (ReconcileReport, error) {
@@ -81,12 +85,17 @@ func (e *Engine) Reconcile(ctx context.Context) (ReconcileReport, error) {
 			if r.out != "" && exists(r.out) {
 				err = e.o.Jobs.Transition(ctx, r.id, job.Completed, "")
 				rep.Recovered = append(rep.Recovered, r.id)
+				if err == nil && hasDir {
+					err = e.cleanPublished(ctx, &rep, r.id)
+				}
 			} else {
 				err = e.requeueOrFail(ctx, &rep, r.id, hasDir, "interrupted during finalizing")
 			}
 		case job.Completed:
 			if r.out == "" || !exists(r.out) {
 				rep.MissingOutput = append(rep.MissingOutput, r.id)
+			} else if hasDir {
+				err = e.cleanPublished(ctx, &rep, r.id)
 			}
 		}
 		if err != nil {
@@ -104,6 +113,24 @@ func (e *Engine) Reconcile(ctx context.Context) (ReconcileReport, error) {
 		}
 	}
 	return rep, nil
+}
+
+// cleanPublished removes the incomplete directory and download checkpoints of
+// a job whose output is published: a kill between the atomic publish and
+// finalize's own cleanup leaves them behind. Only that job's directory is
+// touched, and only after its output was confirmed to exist.
+func (e *Engine) cleanPublished(ctx context.Context, rep *ReconcileReport, id string) error {
+	if err := e.o.Store.Tx(ctx, func(tx *sql.Tx) error {
+		_, err := tx.ExecContext(ctx, `DELETE FROM download_files WHERE job_id = ?`, id)
+		return err
+	}); err != nil {
+		return err
+	}
+	if err := storage.RemoveJobDir(e.o.IncompleteDir, id); err != nil {
+		return err
+	}
+	rep.Cleaned = append(rep.Cleaned, id)
+	return nil
 }
 
 // requeueOrFail puts an interrupted post-download job back in the queue when

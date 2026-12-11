@@ -124,3 +124,50 @@ func TestReconcileReportsOrphans(t *testing.T) {
 		}
 	}
 }
+
+// TestReconcileCleansPublishedJobData: a kill between the atomic publish and
+// the removal of the job's incomplete directory leaves the job's source
+// files behind. Once the output is confirmed published those files belong to
+// a finished job, so reconciliation removes them (and only them).
+// Fails if: a published job's incomplete data survives reconciliation, or an
+// unpublished job's data is touched.
+func TestReconcileCleansPublishedJobData(t *testing.T) {
+	v := newEnv(t)
+	publish := filepath.Join(v.comp, "published")
+	if err := os.MkdirAll(publish, 0o750); err != nil {
+		t.Fatal(err)
+	}
+	finDone := v.seed("fin-done", true, job.Queued, job.Downloading, job.Finalizing)
+	v.setOutput(finDone.ID, publish)
+	v.mkdata(finDone.ID)
+	complDone := v.seed("compl-done", true, job.Queued, job.Downloading, job.Finalizing, job.Completed)
+	v.setOutput(complDone.ID, publish)
+	v.mkdata(complDone.ID)
+	complGone := v.seed("compl-gone", true, job.Queued, job.Downloading, job.Finalizing, job.Completed)
+	v.setOutput(complGone.ID, filepath.Join(v.comp, "deleted-by-user"))
+	v.mkdata(complGone.ID)
+	finData := v.seed("fin-data", true, job.Queued, job.Downloading, job.Finalizing)
+	v.mkdata(finData.ID)
+
+	rep, err := v.engine(nil).Reconcile(context.Background())
+	if err != nil {
+		t.Fatal(err)
+	}
+	for _, id := range []string{finDone.ID, complDone.ID} {
+		if _, err := os.Stat(filepath.Join(v.inc, id)); !os.IsNotExist(err) {
+			t.Errorf("published job %s still has incomplete data (err %v)", id, err)
+		}
+	}
+	// Output missing: the data may be the only copy left, keep it.
+	for _, id := range []string{complGone.ID, finData.ID} {
+		if _, err := os.Stat(filepath.Join(v.inc, id)); err != nil {
+			t.Errorf("unpublished job %s lost its data: %v", id, err)
+		}
+	}
+	slices.Sort(rep.Cleaned)
+	want := []string{finDone.ID, complDone.ID}
+	slices.Sort(want)
+	if !slices.Equal(rep.Cleaned, want) {
+		t.Errorf("Cleaned %v, want %v", rep.Cleaned, want)
+	}
+}
