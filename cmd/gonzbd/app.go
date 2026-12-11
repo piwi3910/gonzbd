@@ -62,6 +62,10 @@ var pipelineOptionsHook func(*postproc.Options)
 // run a long worker task under the supervisor).
 var startedHook func(*app)
 
+// engineOptionsHook, when set (by a test or by the faulttest build tag, see
+// faulttest.go), adjusts the engine options.
+var engineOptionsHook func(*engine.Options)
+
 // app is the assembled set of components behind `gonzbd serve`.
 type app struct {
 	engine  *engine.Engine
@@ -88,15 +92,38 @@ type app struct {
 	inc    string
 }
 
+// processRetries bounds how often process re-runs a pipeline that stopped on
+// a store error; processRetryWait is the base of the wait between runs.
+const processRetries = 8
+
+var processRetryWait = 2 * time.Second
+
 // process runs post-processing of a job in the background; shutdown waits
-// for it (wait).
+// for it (wait). When the pipeline stops on an error that is not a
+// cancellation (the database was locked or busy, say), the job would sit in
+// its current state until the next restart, so the run is repeated after a
+// backoff; the pipeline resumes at the job's recorded state.
 func (a *app) process(id string) {
 	a.wg.Add(1)
 	go func() {
 		defer a.wg.Done()
-		err := a.pipe.Process(a.ctx, id)
-		if err != nil && ctxErr(err) == nil && !errors.Is(err, postproc.ErrBusy) {
-			a.logger.Error("post-processing stopped", "job", id, "err", err)
+		var err error
+		for attempt := 1; ; attempt++ {
+			err = a.pipe.Process(a.ctx, id)
+			if err == nil || ctxErr(err) == nil || errors.Is(err, postproc.ErrBusy) || errors.Is(err, postproc.ErrWrongState) {
+				break
+			}
+			a.logger.Error("post-processing stopped", "job", id, "err", err, "attempt", attempt)
+			if attempt >= processRetries {
+				break
+			}
+			select {
+			case <-a.ctx.Done():
+				err = a.ctx.Err()
+			case <-time.After(processRetryWait << min(attempt-1, 4)):
+				continue
+			}
+			break
 		}
 		if !errors.Is(err, postproc.ErrBusy) && a.du != nil {
 			// The pipeline has used (or discarded) the direct-unpack result.
@@ -241,7 +268,7 @@ func start(ctx context.Context, cfg config.Config, st *store.Store, srv *httpser
 		Observed: diagObs.Rate, Logger: logger, Context: ctx,
 	})
 	// END diagnostics benchmark
-	eng := engine.New(engine.Options{
+	engOpts := engine.Options{
 		Jobs: jobs, Store: st, Servers: mgr, Usage: mgr, Events: diagObs.Tee(sabProgress.Tee(bus)), Logger: logger,
 		IncompleteDir: cfg.IncompleteDir, CompleteDir: cfg.CompleteDir,
 		MinFreeIncomplete: cfg.MinFreeIncomplete, MinFreeComplete: cfg.MinFreeComplete,
@@ -264,7 +291,11 @@ func start(ctx context.Context, cfg config.Config, st *store.Store, srv *httpser
 		},
 		OnFileComplete: du.FileComplete,
 		Par2State:      par2state.NewRepo(st),
-	})
+	}
+	if engineOptionsHook != nil {
+		engineOptionsHook(&engOpts)
+	}
+	eng := engine.New(engOpts)
 	a.engine = eng
 	// BEGIN adaptive tuning (GONZBD-77, -78, -79)
 	// Configured connection counts are ceilings; the tuner decides actual use.
@@ -422,7 +453,7 @@ func (a *app) goRun(logger *slog.Logger, name string, f func() error) {
 	a.wg.Add(1)
 	go func() {
 		defer a.wg.Done()
-		if err := f(); err != nil && ctxErr(err) == nil {
+		if err := f(); err != nil && ctxErr(err) != nil {
 			logger.Error("component stopped", "component", name, "err", err)
 		}
 	}()

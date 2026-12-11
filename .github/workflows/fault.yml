@@ -1,0 +1,82 @@
+name: fault
+
+# Fault-injection suite (GONZBD-95, docs/fault-tests.md). It runs the real
+# gonzbd binary as a subprocess and kills, starves and breaks it.
+#   - pull requests touching the recovery-critical packages: the fault suite
+#     and a short restart-cycle run;
+#   - nightly and on demand: the same plus 100 kill -9 restart cycles.
+on:
+  schedule:
+    - cron: "23 3 * * *" # nightly, 03:23 UTC
+  workflow_dispatch:
+    inputs:
+      cycles:
+        description: "kill -9 restart cycles"
+        default: "100"
+  pull_request:
+    paths:
+      - "internal/engine/**"
+      - "internal/postproc/**"
+      - "internal/worker/**"
+      - "internal/stages/**"
+      - "internal/store/**"
+      - "internal/events/**"
+      - "test/fault/**"
+      - "cmd/gonzbd/**"
+      - ".github/workflows/fault.yml"
+
+permissions:
+  contents: read
+
+concurrency:
+  group: fault-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  quick:
+    name: fault suite + 5 restart cycles (${{ matrix.runner }})
+    if: github.event_name == 'pull_request'
+    runs-on: ${{ matrix.runner }}
+    timeout-minutes: 20
+    strategy:
+      fail-fast: false
+      matrix:
+        runner: [ubuntu-24.04, ubuntu-24.04-arm]
+    env:
+      CGO_ENABLED: "1"
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: actions/setup-go@d8cbb8045d7f43706b9177cceb36c1f91a6644d5 # v7.1.0
+        with:
+          go-version-file: go.mod
+      - name: Toolchain
+        run: sudo apt-get update && sudo apt-get install -y build-essential
+      - name: Fault suite
+        env:
+          GONZBD_FAULT_CYCLES: "5"
+        run: go test ./test/fault -count=1 -v -timeout 15m
+
+  nightly:
+    name: fault suite + ${{ inputs.cycles || '100' }} restart cycles (${{ matrix.runner }})
+    if: github.event_name != 'pull_request'
+    runs-on: ${{ matrix.runner }}
+    timeout-minutes: 60
+    strategy:
+      fail-fast: false
+      matrix:
+        runner: [ubuntu-24.04, ubuntu-24.04-arm]
+    env:
+      CGO_ENABLED: "1"
+      GONZBD_FAULT_CYCLES: ${{ inputs.cycles || '100' }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: actions/setup-go@d8cbb8045d7f43706b9177cceb36c1f91a6644d5 # v7.1.0
+        with:
+          go-version-file: go.mod
+      - name: Toolchain
+        run: sudo apt-get update && sudo apt-get install -y build-essential
+      - name: Fault suite and restart cycles
+        run: go test ./test/fault -count=1 -v -timeout 50m | tee fault.log
+      - name: Seed
+        if: always()
+        run: grep -E 'seed=|cycles' fault.log >> "$GITHUB_STEP_SUMMARY" || true
