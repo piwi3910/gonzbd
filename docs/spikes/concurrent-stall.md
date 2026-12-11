@@ -74,3 +74,73 @@ The cluster host could not be inspected. The 100 MB/s throttle reproduces the sh
 low CPU, wall time set by the disk) and the slot hold, and the fix removes the part of the wait
 that gonzbd added on top of the disk. Writing 1.5 GB to a slow disk still takes as long as the
 disk needs; the worker-24 re-run (GONZBD-106.2) shows how much of the 26-33 s that was.
+
+## Sprint 10: job A variance (GONZBD-112)
+
+### Symptom
+
+After the slot fix, job B is fast but job A (RAR5 set, 256 MiB, with PAR2, submitted first)
+completes after 24.3 s, 8.3 s and 28.5 s on worker-24 (RK3588, 8 cores, eMMC; container limited to
+4 CPUs and 2 GiB; 1 provider, 20 connections). Per-run files:
+`docs/benchmarks/results/2026-12-11-kw-worker24-s9/concurrent__gonzbd__run{1,2,3}.json`. SABnzbd's
+A took 13.0, 7.7 and 9.2 s, NZBGet's 11.6, 14.0 and 16.7 s in the same series.
+
+### What the series show
+
+- Not CPU: 8.1-8.2 CPU seconds over 24-29 s (about 0.3 cores of 4), 0.08 s throttled. The workers'
+  `nice 10` therefore costs nothing here.
+- The slow runs are disk bound: the received bytes advance 0-100 MB/s with stalls of 3-5 s at
+  constant CPU (run 1: 707 MB at 4.2 s, 789 MB at 8.4 s; run 3: 775 MB at 5-10 s). Total output is
+  1.5 GiB; at the 50-55 MB/s the eMMC sustained this is 27-30 s, which is B's wall time in every run.
+- A finishes 0.9 s and 2.2 s before B in the two slow runs, and 16 s before it in the fast run:
+  A is served late or early depending on how the writeback of B's data and A's data interleave.
+- The series have no disk counters, so the per-stage times of A (fsync, extract, publish) on the
+  device could not be separated. That has to come from the next worker-24 run.
+
+### Causes found in the code
+
+1. **The slot was not released while an fsync was in flight.** `run()` joined the checkpoint loop
+   (`aux.Wait()`) before returning. A periodic checkpoint that started just before the last
+   article (it is kicked by the segment count and every 5 s) was a blocking fsync, and the slot
+   stayed held until it returned. Reproduced: with an fsync that takes 2.7 s, B started at 4.47 s,
+   after A had completed, instead of 1.7 s.
+2. **A's final fsync shares the disk with B's writes.** B starts one tick after A's last article
+   and writes at network speed while A's 256 MiB are flushed. A device that serves two streams
+   gives each half; A's flush takes twice as long as alone, and the variance follows B's backlog.
+3. **Unsynced data per job was bounded by segments, not bytes.** `CheckpointBatch` is 2000
+   segments, about 750 MB; at 300 MB/s a job reaches that in 2.5 s. The backlog of dirty pages
+   ahead of another job's fsync, and the dirty-page throttle that all writers (the extract worker
+   included) fall under, grew with it.
+
+Hypotheses ruled out by the numbers: worker niceness, CPU limits, post-processing queueing
+(the worker limits are 1 repair and 2 extract and nothing else ran in the pipeline), PAR2 verify re-reading
+files (the inline verification marks the set healthy; no worker is started), direct unpack waiting
+for volumes.
+
+### Fix
+
+- `run()` no longer joins the checkpoint loop; `runJob` joins it before the next run and before
+  closing files (`jobRun.ckpt`). `flush` is serialised (`flushMu`) so the final checkpoint cannot
+  pass a periodic one that is still syncing.
+- A final checkpoint has priority on the disk (`internal/engine/flushprio.go`): while one runs,
+  the writers of other jobs wait, at most one checkpoint interval per flush. Their fetching
+  continues until the memory budget is full. B pays at most A's flush time, which the disk would
+  have charged it anyway while the device is saturated.
+- The unsynced data of a job is bounded in bytes (`Options.CheckpointBytes`, default 64 MiB): a
+  checkpoint starts at that size and the job's writers wait at twice it
+  (`jobRun.throttleDirty`).
+
+### Test
+
+`TestPostProcessingDuringDownload` (cmd/gonzbd, real serve and workers): the engine's write path
+and fsync run on a modelled disk (`simDisk`: 8 MiB/s shared fairly between fsyncs and background
+writeback, dirty throttle at 64 MiB). A is 32 MiB, B is 48 MiB. The time from A's last write to its
+completion must stay within 50% (plus 300 ms) of A alone. Local result on a laptop: A alone 2.74 s;
+with B 2.74 s and 2.75 s; with the writer priority disabled 4.73 s and 4.70 s (fails). The model
+shows the mechanism; it is not a measurement of an eMMC. `TestDownloadDuringPostProcessing` still
+requires B to start during A's fsync; its limit for B's download now adds the hold by A's fsync.
+
+### Not verified
+
+The effect on worker-24 is open until the scenario is re-run there. The cluster's disk series
+(iostat or `/proc/pressure/io`) should be added to the harness samples to separate A's stages.

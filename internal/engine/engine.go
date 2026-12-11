@@ -54,9 +54,19 @@ type Options struct {
 	MaxActiveJobs      int           // jobs downloaded at once, in queue order; default 1
 	CheckpointInterval time.Duration // default 5s
 	CheckpointBatch    int           // flush after this many completed segments; default 2000
-	MaxAttempts        int           // per article per server for transient errors; default 3
-	Backoff            time.Duration // base of the exponential retry backoff; default 500ms
-	ProgressInterval   time.Duration // default 500ms
+	// CheckpointBytes bounds the data a job has written but not yet fsynced:
+	// a flush starts when this many bytes completed since the last one, and
+	// writers wait for a flush once twice as many are pending. Without the
+	// byte bound a fast job keeps up to CheckpointBatch segments (about a GiB)
+	// dirty, and every other job's fsync on the same disk waits for that
+	// backlog (GONZBD-112). Default 64 MiB.
+	CheckpointBytes int64
+	// WrapWriter, when set, wraps every download file's writer (a test seam
+	// that models disk behaviour).
+	WrapWriter       func(io.WriterAt) io.WriterAt
+	MaxAttempts      int           // per article per server for transient errors; default 3
+	Backoff          time.Duration // base of the exponential retry backoff; default 500ms
+	ProgressInterval time.Duration // default 500ms
 
 	// A server with DownAfter consecutive connection-level failures (default
 	// 3) is marked down while another server is up; it gets one probe article
@@ -152,7 +162,8 @@ type Engine struct {
 
 	lim    *limiter
 	mem    *sem
-	health *health // per-server connection health (GONZBD-107)
+	health *health   // per-server connection health (GONZBD-107)
+	prio   flushPrio // final flushes in progress (GONZBD-112)
 
 	mu      sync.Mutex
 	running map[string]*runHandle
@@ -211,6 +222,9 @@ func New(o Options) *Engine {
 	if o.CheckpointBatch <= 0 {
 		o.CheckpointBatch = 2000
 	}
+	if o.CheckpointBytes <= 0 {
+		o.CheckpointBytes = 64 << 20
+	}
 	if o.MaxAttempts <= 0 {
 		o.MaxAttempts = 3
 	}
@@ -243,6 +257,7 @@ func New(o Options) *Engine {
 		health:  newHealth(log, o.DownAfter, o.DownBase, o.DownMax, o.DownGiveUp),
 	}
 	e.bufs.New = func() any { b := make([]byte, 0, 512<<10); return &b }
+	e.wrapWriter = o.WrapWriter
 	return e
 }
 

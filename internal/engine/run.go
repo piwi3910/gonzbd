@@ -108,7 +108,14 @@ type jobRun struct {
 	bytesDone int64
 	bytesAll  int64
 	unflushed int
-	err       error
+	// unflushedBytes counts decoded bytes completed since the last flush;
+	// drained is closed (and replaced) when a flush takes them over.
+	unflushedBytes int64
+	prioSkip       atomic.Uint64  // flush epoch whose wait already ran out
+	ckpt           sync.WaitGroup // the checkpoint loop of the current run
+	flushMu        sync.Mutex     // one flush at a time
+	drained        chan struct{}
+	err            error
 
 	spaceLow atomic.Bool // the job is in (or entering) waiting_for_space
 	enospc   atomic.Bool // a write failed with no space left
@@ -331,9 +338,10 @@ func (r *jobRun) markDone(it writeItem) {
 	s.file.ckptDirty = true
 	r.bytesDone += s.seg.Bytes
 	r.unflushed++
+	r.unflushedBytes += int64(len(it.data))
 	s.file.nDone++
 	fileDone := s.file.nDone == len(s.file.segs)
-	kick := r.unflushed >= r.e.o.CheckpointBatch
+	kick := r.unflushed >= r.e.o.CheckpointBatch || r.unflushedBytes >= r.e.o.CheckpointBytes
 	fin := r.finishedLocked()
 	r.mu.Unlock()
 	if fileDone && r.e.o.OnFileComplete != nil {
@@ -403,6 +411,8 @@ func (r *jobRun) checkSpace(ctx context.Context) {
 func (r *jobRun) writerLoop() {
 	e := r.e
 	for it := range r.writeQ {
+		// Another job's final fsync gets the disk first (GONZBD-112).
+		r.prioSkip.Store(e.prio.wait(r.prioSkip.Load(), e.o.CheckpointInterval))
 		t0 := e.st.start()
 		_, err := it.seg.file.w.WriteAt(it.data, it.off)
 		if !e.st.off {
@@ -434,6 +444,27 @@ func (r *jobRun) writerLoop() {
 			continue
 		}
 		r.markDone(it)
+		r.throttleDirty()
+	}
+}
+
+// throttleDirty holds a writer while twice CheckpointBytes are written but
+// not fsynced, until the checkpoint loop takes them over. It keeps the
+// job's share of the disk's write backlog bounded, so another job's fsync
+// is not queued behind a gigabyte of this job's data. The wait is capped at
+// one checkpoint interval so a stopped checkpoint loop cannot hold writers.
+func (r *jobRun) throttleDirty() {
+	r.mu.Lock()
+	over, ch := r.unflushedBytes >= 2*r.e.o.CheckpointBytes, r.drained
+	r.mu.Unlock()
+	if !over {
+		return
+	}
+	t := time.NewTimer(r.e.o.CheckpointInterval)
+	defer t.Stop()
+	select {
+	case <-ch:
+	case <-t.C:
 	}
 }
 
@@ -726,7 +757,10 @@ func (r *jobRun) run(ctx context.Context) outcome {
 		wr.Go(r.writerLoop)
 	}
 	actx, stopAux := context.WithCancel(context.WithoutCancel(ctx))
-	aux.Go(func() { r.checkpointLoop(actx) })
+	// The checkpoint loop is not joined here: it may sit in an fsync, and
+	// the job's slot must not wait for that. runJob joins it (r.ckpt) before
+	// the next run and before closing the files.
+	r.ckpt.Go(func() { r.checkpointLoop(actx) })
 	aux.Go(func() { r.progressLoop(actx) })
 
 	out := outDone
@@ -831,7 +865,7 @@ func (e *Engine) prepare(ctx context.Context, j job.Job) (*jobRun, error) {
 	r := &jobRun{
 		e: e, j: j, dir: filepath.Join(e.o.IncompleteDir, j.ID),
 		queues: map[int64]*queue{}, wake: make(chan struct{}), active: map[string]bool{},
-		kick: make(chan struct{}, 1), ckptKick: make(chan struct{}, 1),
+		kick: make(chan struct{}, 1), ckptKick: make(chan struct{}, 1), drained: make(chan struct{}),
 	}
 	seen := map[string]int{}
 	for _, d := range docs {
@@ -915,6 +949,7 @@ func (e *Engine) runJob(ctx context.Context, j job.Job) {
 		if !again {
 			break
 		}
+		r.ckpt.Wait()
 		res = r.run(ctx)
 	}
 	// Every article is fetched and written. The final checkpoint below fsyncs
@@ -923,10 +958,14 @@ func (e *Engine) runJob(ctx context.Context, j job.Job) {
 	e.releaseSlot(j.ID)
 	graceful := res != outInterrupted || !e.crash
 	if graceful && !errors.Is(context.Cause(ctx), errCancelled) {
-		if err := r.flush(bg); err != nil {
+		e.prio.begin()
+		err := r.flush(bg)
+		e.prio.end()
+		if err != nil {
 			e.log.Warn("engine: final checkpoint failed", "job", j.ID, "err", err)
 		}
 	}
+	r.ckpt.Wait()
 	for _, fs := range r.files {
 		if err := fs.closeFile(r.dir); err != nil {
 			e.log.Warn("engine: closing file", "job", j.ID, "file", fs.name, "err", err)
