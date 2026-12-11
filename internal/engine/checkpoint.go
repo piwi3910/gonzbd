@@ -244,6 +244,8 @@ func (r *jobRun) validate(c ckptRow) string {
 // bitmaps are copied first and the files fsynced afterwards, so every
 // segment a committed bitmap names is already durable.
 func (r *jobRun) flush(ctx context.Context) error {
+	r.flushMu.Lock()
+	defer r.flushMu.Unlock()
 	r.mu.Lock()
 	var rows []ckptRow
 	for _, fs := range r.files {
@@ -257,6 +259,9 @@ func (r *jobRun) flush(ctx context.Context) error {
 		})
 	}
 	r.unflushed = 0
+	r.unflushedBytes = 0
+	close(r.drained)
+	r.drained = make(chan struct{})
 	r.mu.Unlock()
 	if len(rows) == 0 {
 		return nil

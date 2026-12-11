@@ -55,6 +55,7 @@ func concRelease(t *testing.T, aBytes, bBytes int) (a, b nntptest.Release) {
 
 type concRun struct {
 	bStart, bDownload, aSyncEnd, wall time.Duration
+	aDoneAt                           time.Time // when A was seen completed
 }
 
 // slowSync models a busy disk: the first fsync of job A's files takes delay.
@@ -86,15 +87,30 @@ func (s *slowSync) sync(f *os.File) error {
 // withA) and reports when B's download started and how long it took.
 func runConcurrent(t *testing.T, a, b nntptest.Release, withA bool) concRun {
 	t.Helper()
+	return runConcurrentOpts(t, a, b, withA, true, nil)
+}
+
+// runConcurrentOpts is runConcurrent with job B optional and a hook that
+// adjusts the engine options after the slow fsync of job A is installed
+// (extra may replace SyncFile).
+func runConcurrentOpts(t *testing.T, a, b nntptest.Release, withA, withB bool, extra func(o *engine.Options)) concRun {
+	t.Helper()
 	workerOptionsHook = func(o *worker.Options) {
 		o.Exe, o.Env = os.Args[0], []string{"GONZBD_TEST_AS_GONZBD=1"}
 	}
 	ss := &slowSync{delay: 1500 * time.Millisecond}
-	engineOptionsHook = func(o *engine.Options) { o.SyncFile = ss.sync }
+	engineOptionsHook = func(o *engine.Options) {
+		o.SyncFile = ss.sync
+		if extra != nil {
+			extra(o)
+		}
+	}
 	defer func() { workerOptionsHook, engineOptionsHook = nil, nil }()
 	arts := map[string][]byte{}
-	for k, v := range b.Articles {
-		arts[k] = v
+	if withB {
+		for k, v := range b.Articles {
+			arts[k] = v
+		}
 	}
 	if withA {
 		for k, v := range a.Articles {
@@ -129,7 +145,10 @@ func runConcurrent(t *testing.T, a, b nntptest.Release, withA bool) concRun {
 	if withA {
 		aID = submitNZB(c, "conc.a", a.NZB)
 	}
-	bID := submitNZB(c, "conc.b", b.NZB)
+	var bID string
+	if withB {
+		bID = submitNZB(c, "conc.b", b.NZB)
+	}
 
 	state := func(id string) string {
 		var d struct {
@@ -141,10 +160,13 @@ func runConcurrent(t *testing.T, a, b nntptest.Release, withA bool) concRun {
 		return d.Job.State
 	}
 	var out concRun
-	bSeen, bLeft, aDone, bDone := false, false, !withA, false
+	bSeen, bLeft, aDone, bDone := false, false, !withA, !withB
 	for deadline := time.Now().Add(120 * time.Second); time.Now().Before(deadline) && (!aDone || !bDone); time.Sleep(25 * time.Millisecond) {
 		el := time.Since(start)
-		bs := state(bID)
+		bs := "completed"
+		if withB {
+			bs = state(bID)
+		}
 		if bs == "downloading" && !bSeen {
 			bSeen, out.bStart = true, el
 		}
@@ -160,7 +182,9 @@ func runConcurrent(t *testing.T, a, b nntptest.Release, withA bool) concRun {
 			if s == "failed" {
 				t.Fatalf("job A failed\n%s", r.logs)
 			}
-			aDone = s == "completed"
+			if s == "completed" {
+				aDone, out.aDoneAt = true, time.Now()
+			}
 		}
 	}
 	if !aDone || !bDone {
@@ -197,8 +221,12 @@ func TestDownloadDuringPostProcessing(t *testing.T) {
 		if got.bStart > got.aSyncEnd-500*time.Millisecond {
 			t.Errorf("run %d: B started at %v, when A's fsync was nearly done (%v): B waited for A", i, got.bStart, got.aSyncEnd)
 		}
-		// 20% plus the 25 ms poll and one 250 ms engine tick of slack.
-		if limit := alone.bDownload*12/10 + 300*time.Millisecond; got.bDownload > limit {
+		// 20% plus the 25 ms poll and one 250 ms engine tick of slack. B's
+		// writes wait for A's final fsync (GONZBD-112: the flush gets the
+		// disk), so B may also lose the rest of that fsync; its fetching
+		// is not held.
+		hold := max(got.aSyncEnd-got.bStart, 0)
+		if limit := alone.bDownload*12/10 + 300*time.Millisecond + hold; got.bDownload > limit {
 			t.Errorf("run %d: B downloaded in %v while A post-processed, alone %v (limit %v)", i, got.bDownload, alone.bDownload, limit)
 		}
 		walls = append(walls, got.wall)
