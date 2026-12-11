@@ -21,11 +21,15 @@ const sampleEvery = 250 * time.Millisecond
 // meterScript reads the cgroup v2 counters of the client container and its
 // network namespace every 250 ms: time, eth0 rx and tx bytes, cpu
 // usage and throttled time (us), anonymous and inactive file memory, and
-// current memory (bytes). The time is the VM's uptime in centiseconds (busybox
+// current memory (bytes), then the io.stat sums over devices: bytes read,
+// bytes written, read and write operations (0 0 0 0 where the io controller is
+// not enabled). The time is the VM's uptime in centiseconds (busybox
 // date has no sub-second output). The meter runs as its own container with the host
 // PID namespace and the cgroup hierarchy mounted read-only, so it adds nothing
 // to the client's cgroup. While the client container is stopped (a restart)
 // the cgroup is gone and no line is written.
+const ioStatAwk = `{for(i=2;i<=NF;i++){split($i,kv,"=");v[kv[1]]+=kv[2]}} END{printf "%d %d %d %d\n", v["rbytes"], v["wbytes"], v["rios"], v["wios"]}`
+
 const meterScript = `CG=/cg/docker/$ID
 [ -d $CG ] || CG=/cg/system.slice/docker-$ID.scope
 while :; do
@@ -36,7 +40,8 @@ while :; do
     c=$(awk '/^usage_usec/{u=$2} /^throttled_usec/{h=$2} END{print u, h}' $CG/cpu.stat 2>/dev/null)
     m=$(awk '/^anon /{a=$2} /^inactive_file /{i=$2} END{print a, i}' $CG/memory.stat 2>/dev/null)
     cur=$(cat $CG/memory.current 2>/dev/null)
-    echo "$t $n $c $m $cur"
+    io=$(awk '` + ioStatAwk + `' $CG/io.stat 2>/dev/null)
+    echo "$t $n $c $m $cur ${io:-0 0 0 0}"
   fi
   sleep 0.25
 done`
@@ -45,6 +50,8 @@ type rawSample struct {
 	t                       int64 // VM uptime, ns
 	rx, tx, cpu, thr        int64
 	anon, inactive, current int64
+	rbytes, wbytes          int64 // cgroup io.stat, cumulative, summed over devices
+	rios, wios              int64
 }
 
 type meterProc struct{ name string }
@@ -66,13 +73,23 @@ func (m *meterProc) stop(ctx context.Context) ([]rawSample, error) {
 	if err != nil {
 		return nil, err
 	}
+	ss := parseMeterLines(out)
+	if len(ss) < 4 {
+		return nil, fmt.Errorf("meter produced %d samples", len(ss))
+	}
+	return ss, nil
+}
+
+// parseMeterLines reads the meter's output; lines that do not have every
+// field (a partial line at the end) are skipped.
+func parseMeterLines(out string) []rawSample {
 	var ss []rawSample
 	for _, l := range strings.Split(out, "\n") {
 		f := strings.Fields(l)
-		if len(f) != 8 {
+		if len(f) != 12 {
 			continue
 		}
-		var v [8]int64
+		var v [12]int64
 		ok := true
 		for i := range v {
 			n, err := strconv.ParseInt(f[i], 10, 64)
@@ -83,13 +100,10 @@ func (m *meterProc) stop(ctx context.Context) ([]rawSample, error) {
 			v[i] = n
 		}
 		if ok {
-			ss = append(ss, rawSample{v[0] * 1e7, v[1], v[2], v[3], v[4], v[5], v[6], v[7]})
+			ss = append(ss, rawSample{v[0] * 1e7, v[1], v[2], v[3], v[4], v[5], v[6], v[7], v[8], v[9], v[10], v[11]})
 		}
 	}
-	if len(ss) < 4 {
-		return nil, fmt.Errorf("meter produced %d samples", len(ss))
-	}
-	return ss, nil
+	return ss
 }
 
 // vmClockOffset returns the VM's uptime minus the host's Unix time, measured by
@@ -144,9 +158,12 @@ func reduce(ss []rawSample, t0, tEnd int64, wall float64) (m results.Metrics, se
 	m.NetRxBytes = delta(func(s rawSample) int64 { return s.rx })
 	m.AvgNetMBps = float64(m.NetRxBytes) / wall / 1e6
 	m.CPUSeconds = float64(delta(func(s rawSample) int64 { return s.cpu })) / 1e6
+	m.DiskReadBytes = delta(func(s rawSample) int64 { return s.rbytes })
+	m.DiskWriteBytes = delta(func(s rawSample) int64 { return s.wbytes })
+	m.DiskWriteIOs = delta(func(s rawSample) int64 { return s.wios })
 	m.ThrottledSeconds = float64(delta(func(s rawSample) int64 { return s.thr })) / 1e6
 	var cum int64
-	var cumCPU int64
+	var cumCPU, cumW, cumWIO, cumR int64
 	for i, s := range win {
 		m.PeakMemMiB = math.Max(m.PeakMemMiB, float64(s.anon)/(1<<20))
 		m.PeakWorkingSetMiB = math.Max(m.PeakWorkingSetMiB, float64(s.current-s.inactive)/(1<<20))
@@ -161,6 +178,9 @@ func reduce(ss []rawSample, t0, tEnd int64, wall float64) (m results.Metrics, se
 				dc = s.cpu
 			}
 			cumCPU += dc
+			cumW += counterDelta(s.wbytes, win[i-1].wbytes)
+			cumWIO += counterDelta(s.wios, win[i-1].wios)
+			cumR += counterDelta(s.rbytes, win[i-1].rbytes)
 		}
 		// A rate over about one second, not over one sample, so a single
 		// scheduling hiccup does not become the peak.
@@ -182,10 +202,20 @@ func reduce(ss []rawSample, t0, tEnd int64, wall float64) (m results.Metrics, se
 		if i%4 == 0 {
 			series = append(series, results.Sample{
 				T: float64(s.t-ss[base].t) / 1e9, RxBytes: cum, CPUSec: float64(cumCPU) / 1e6, MemMiB: float64(s.anon) / (1 << 20),
+				WBytes: cumW, WIOs: cumWIO, RBytes: cumR,
 			})
 		}
 	}
 	return m, series
+}
+
+// counterDelta is the increase of a cumulative counter; a counter that went
+// backwards was reset by a container restart and restarts from its new value.
+func counterDelta(cur, prev int64) int64 {
+	if cur < prev {
+		return cur
+	}
+	return cur - prev
 }
 
 // percentile returns the p-th percentile (0-1) of v, which it sorts.

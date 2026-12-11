@@ -11,8 +11,14 @@ import (
 	"time"
 )
 
-// SchemaVersion is the version of the raw run JSON.
-const SchemaVersion = 1
+// SchemaVersion is the version of the raw run JSON. Version 2 adds the
+// per-job completion times (Metrics.Jobs) and the disk counters of the client
+// cgroup (Metrics.DiskWriteBytes, Sample.WBytes and friends); version 1 files
+// stay readable and render as before.
+const SchemaVersion = 2
+
+// MinSchemaVersion is the oldest raw run JSON that is still accepted.
+const MinSchemaVersion = 1
 
 // Run statuses.
 const (
@@ -158,10 +164,29 @@ type Metrics struct {
 	// JobSeconds is when each job was reported completed, from the submit of
 	// the first job, in submit order (concurrent scenario).
 	JobSeconds []float64 `json:"job_seconds,omitempty"`
+	// Jobs is the completion time of every job of the run (schema 2), in
+	// submit order, each with the corpus name of the job.
+	Jobs []JobTime `json:"jobs,omitempty"`
+	// DiskReadBytes, DiskWriteBytes and DiskWriteIOs are the io.stat
+	// counters (rbytes, wbytes, wios) of the client container's cgroup over
+	// the window, summed over devices (schema 2). They count bytes and
+	// operations the cgroup issued to block devices; they are not a count of
+	// fsync or sync calls and exclude writes still sitting in the page cache.
+	DiskReadBytes  int64 `json:"disk_read_bytes,omitempty"`
+	DiskWriteBytes int64 `json:"disk_write_bytes,omitempty"`
+	DiskWriteIOs   int64 `json:"disk_write_ios,omitempty"`
 	// Restarts and RestartSeconds: number of container restarts and the time
 	// they took from `docker restart` until the API answered again.
 	Restarts       int     `json:"restarts,omitempty"`
 	RestartSeconds float64 `json:"restart_seconds,omitempty"`
+}
+
+// JobTime is when one job was reported completed by the client's own API,
+// in seconds from the submit of the first job of the run.
+type JobTime struct {
+	Name    string  `json:"name"` // corpus name of the job
+	Seconds float64 `json:"seconds"`
+	Failed  bool    `json:"failed,omitempty"` // the client reported the job as failed
 }
 
 // Correctness is the comparison of the published output with the corpus.
@@ -182,6 +207,12 @@ type Sample struct {
 	RxBytes int64   `json:"rx"`
 	CPUSec  float64 `json:"cpu"`
 	MemMiB  float64 `json:"mem"`
+	// Cumulative cgroup io.stat counters since the start of the window,
+	// summed over devices (schema 2): bytes written, write operations and
+	// bytes read. Block-device writes, not fsync bytes.
+	WBytes int64 `json:"wbytes,omitempty"`
+	WIOs   int64 `json:"wios,omitempty"`
+	RBytes int64 `json:"rbytes,omitempty"`
 }
 
 // File returns the file name of the run's JSON.
@@ -210,7 +241,7 @@ func (r Run) Validate() error {
 			errs = append(errs, fmt.Errorf(format, a...))
 		}
 	}
-	add(r.Schema != SchemaVersion, "schema %d, want %d", r.Schema, SchemaVersion)
+	add(r.Schema < MinSchemaVersion || r.Schema > SchemaVersion, "schema %d, want %d to %d", r.Schema, MinSchemaVersion, SchemaVersion)
 	_, known := Find(r.Scenario)
 	add(!known, "unknown scenario %q", r.Scenario)
 	add(!contains(Clients, r.Client), "unknown client %q", r.Client)

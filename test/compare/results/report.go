@@ -207,7 +207,10 @@ func Render(runs []Run, dir, notes string) string {
 				g.stat(func(r Run) float64 { return r.Metrics.APIP95Ms }).cell("%.0f"))
 		}
 		b.WriteString("\n")
-		if sc.ID == "concurrent" {
+		perJob := jobTable(gs, sc.ID)
+		if perJob != "" {
+			b.WriteString(perJob)
+		} else if sc.ID == "concurrent" {
 			b.WriteString("Completion time of each job from the first submit (job A, the RAR set with PAR2, then job B, the plain download):\n\n| Client | Job A s | Job B s |\n| --- | ---: | ---: |\n")
 			for _, c := range Clients {
 				g := gs[sc.ID+"/"+c]
@@ -219,6 +222,9 @@ func Render(runs []Run, dir, notes string) string {
 					g.stat(func(r Run) float64 { return jobAt(r, 1) }).cell("%.1f"))
 			}
 			b.WriteString("\n")
+		}
+		if disk := diskTable(gs, sc.ID); disk != "" {
+			b.WriteString(disk)
 		}
 		if sc.ID == "queue-restarts" {
 			b.WriteString("Restarts performed and the time they took (from `docker restart` until the API answered again, summed):\n\n| Client | Restarts | Restart time s |\n| --- | ---: | ---: |\n")
@@ -294,6 +300,9 @@ func Render(runs []Run, dir, notes string) string {
 		b.WriteString("\n" + strings.TrimSpace(notes) + "\n")
 	}
 
+	if hasDisk(runs) {
+		b.WriteString("\n" + diskMethodText)
+	}
 	b.WriteString("\n## Raw data\n\nOne JSON file per run in [`results/" + date + "/`](results/" + date + "/), named `<scenario>__<client>__run<N>.json`. Each holds the method version, hardware, Docker and client versions and digests, the settings given to the client, container limits, scenario parameters and corpus fingerprint, the load average at start and end, the metrics, the correctness result and a 1 Hz series of cumulative network bytes, CPU seconds and anonymous memory. `TestBenchmarkReportComplete` fails when a section 17 scenario lacks a result for any client or a result lacks that metadata, or when this file no longer matches the raw data.\n")
 	return b.String()
 }
@@ -318,6 +327,89 @@ func oneLine(s string) string {
 	}
 	return s
 }
+
+// jobTable renders the median completion time of every job per client for a
+// scenario with more than one job, when the runs carry per-job times (schema
+// 2). It returns "" when they do not, so older results render as before.
+func jobTable(gs map[string]*group, scenario string) string {
+	var names []string
+	for _, c := range Clients {
+		g := gs[scenario+"/"+c]
+		if g == nil {
+			continue
+		}
+		for _, r := range g.runs {
+			if len(r.Metrics.Jobs) > len(names) {
+				names = names[:0]
+				for _, j := range r.Metrics.Jobs {
+					names = append(names, j.Name)
+				}
+			}
+		}
+	}
+	if len(names) < 2 {
+		return ""
+	}
+	var b strings.Builder
+	b.WriteString("Completion time of each job from the first submit, in submit order (median over the successful runs, minimum and maximum in brackets; `-` where no successful run recorded the job):\n\n| Job |")
+	for _, c := range Clients {
+		b.WriteString(" " + c + " s |")
+	}
+	b.WriteString("\n| --- |" + strings.Repeat(" ---: |", len(Clients)) + "\n")
+	for _, name := range names {
+		b.WriteString("| " + name + " |")
+		for _, c := range Clients {
+			g := gs[scenario+"/"+c]
+			if g == nil {
+				b.WriteString(" - |")
+				continue
+			}
+			var v []float64
+			for _, r := range g.ok {
+				for _, j := range r.Metrics.Jobs {
+					if j.Name == name {
+						v = append(v, j.Seconds)
+					}
+				}
+			}
+			b.WriteString(" " + StatOf(v).cell("%.1f") + " |")
+		}
+		b.WriteString("\n")
+	}
+	b.WriteString("\n")
+	return b.String()
+}
+
+func hasDisk(runs []Run) bool {
+	for _, r := range runs {
+		if r.Metrics.DiskWriteBytes > 0 || r.Metrics.DiskWriteIOs > 0 {
+			return true
+		}
+	}
+	return false
+}
+
+// diskTable renders the block-device counters of the client cgroup per client
+// for a scenario, when the runs carry them (schema 2).
+func diskTable(gs map[string]*group, scenario string) string {
+	var rows []string
+	for _, c := range Clients {
+		g := gs[scenario+"/"+c]
+		if g == nil || !hasDisk(g.runs) {
+			continue
+		}
+		rows = append(rows, fmt.Sprintf("| %s | %s | %s | %s |\n", c,
+			g.stat(func(r Run) float64 { return float64(r.Metrics.DiskWriteBytes) / 1e6 }).cell("%.0f"),
+			g.stat(func(r Run) float64 { return float64(r.Metrics.DiskWriteIOs) }).cell("%.0f"),
+			g.stat(func(r Run) float64 { return float64(r.Metrics.DiskReadBytes) / 1e6 }).cell("%.0f")))
+	}
+	if len(rows) == 0 {
+		return ""
+	}
+	return "Block-device I/O of the client container's cgroup over the window (`io.stat`, summed over devices; writes that stay in the page cache are not counted, and these are not fsync figures):\n\n| Client | Written MB | Write IOs | Read MB |\n| --- | ---: | ---: | ---: |\n" + strings.Join(rows, "") + "\n"
+}
+
+const diskMethodText = "**Disk counters.** The meter also reads the client cgroup's `io.stat` (`rbytes`, `wbytes`, `rios`, `wios`, summed over devices) at every sample; the report shows the difference over the window as bytes and operations the container issued to block devices. Writes still in the page cache at the end of the window are not counted, and `io.stat` has no counter for fsync or sync calls, so these figures show how much a client wrote and in how many operations, not how often it synced. The io controller may be absent in some Docker VMs; the counters then read as zero and the tables are left out.\n"
 
 func jobAt(r Run, i int) float64 {
 	if i < len(r.Metrics.JobSeconds) {
