@@ -98,12 +98,15 @@ func (fs *fileState) open(dir string, size int64, wrap func(io.WriterAt) io.Writ
 	return nil
 }
 
-func (fs *fileState) sync() error {
+func (fs *fileState) sync(fn func(*os.File) error) error {
 	fs.mu.Lock()
 	f := fs.f
 	fs.mu.Unlock()
 	if f == nil {
 		return nil
+	}
+	if fn != nil {
+		return fn(f)
 	}
 	return f.Sync()
 }
@@ -277,7 +280,7 @@ func (r *jobRun) flush(ctx context.Context) error {
 
 func (r *jobRun) writeCheckpoints(ctx context.Context, rows []ckptRow) error {
 	for _, c := range rows {
-		if err := c.validate.sync(); err != nil {
+		if err := c.validate.sync(r.e.o.SyncFile); err != nil {
 			return fmt.Errorf("sync %s: %w", c.name, err)
 		}
 	}

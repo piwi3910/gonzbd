@@ -20,6 +20,7 @@ import (
 	"fmt"
 	"io"
 	"log/slog"
+	"os"
 	"path/filepath"
 	"slices"
 	"sync"
@@ -93,6 +94,10 @@ type Options struct {
 	// PAR2 verification learned about a job (see par2.go) before OnDownloaded
 	// is called, or when the job is stopped early.
 	Par2State Par2Recorder
+
+	// SyncFile, when set, replaces fsync of a download file at checkpoints
+	// (test seam: a slow disk).
+	SyncFile func(f *os.File) error
 
 	// DisableStats turns the telemetry counters (Engine.Stats) into no-ops.
 	// It exists to measure the cost of collection; production leaves it off.
@@ -176,6 +181,20 @@ type Engine struct {
 type runHandle struct {
 	cancel context.CancelCauseFunc
 	done   chan struct{}
+	// released is set once the job's fetching is over: the job no longer
+	// counts against MaxActiveJobs while it flushes, closes and hands off.
+	released atomic.Bool
+}
+
+// releaseSlot lets the next queued job start downloading. The job keeps its
+// run handle, so Cancel and shutdown still reach it.
+func (e *Engine) releaseSlot(id string) {
+	e.mu.Lock()
+	h := e.running[id]
+	e.mu.Unlock()
+	if h != nil {
+		h.released.Store(true)
+	}
 }
 
 // New returns an Engine. It does no I/O.
@@ -372,7 +391,12 @@ func (e *Engine) requeueWaiting(ctx context.Context) {
 
 func (e *Engine) startJobs(ctx context.Context, wg *sync.WaitGroup) error {
 	e.mu.Lock()
-	free := e.o.MaxActiveJobs - len(e.running)
+	free := e.o.MaxActiveJobs
+	for _, h := range e.running {
+		if !h.released.Load() {
+			free--
+		}
+	}
 	e.mu.Unlock()
 	if free <= 0 {
 		return nil
