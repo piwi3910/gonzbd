@@ -1,0 +1,94 @@
+name: crossarch
+
+# Builds the image natively on each architecture and runs TestCrossArchCore
+# (core download, PAR2 repair, RAR extraction and SIGKILL crash recovery)
+# against the built image. Runs on pull requests that touch what ends up in
+# the image, and is reused by release.yml as the gate on publishing.
+
+on:
+  pull_request:
+    paths:
+      - cmd/**
+      - internal/**
+      - Dockerfile
+      - go.mod
+      - go.sum
+      - test/crossarch/**
+      - .github/workflows/crossarch.yml
+  workflow_call:
+    inputs:
+      version:
+        description: Version baked into the image
+        type: string
+        default: ci
+      save-image:
+        description: Upload each tested image as an artifact for the publish job
+        type: boolean
+        default: false
+
+permissions:
+  contents: read
+
+# On a pull request a new push cancels the old run. Called from release.yml
+# each run is its own group and is never cancelled.
+concurrency:
+  group: crossarch-${{ github.event_name == 'pull_request' && github.ref || github.run_id }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
+jobs:
+  crossarch:
+    name: crossarch (${{ matrix.arch }})
+    runs-on: ${{ matrix.runner }}
+    timeout-minutes: 30
+    strategy:
+      # Both architectures always report, so one failure does not hide the other.
+      fail-fast: false
+      matrix:
+        include:
+          - runner: ubuntu-24.04
+            arch: amd64
+          - runner: ubuntu-24.04-arm
+            arch: arm64
+    env:
+      IMAGE: gonzbd:crossarch-${{ matrix.arch }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: actions/setup-go@d8cbb8045d7f43706b9177cceb36c1f91a6644d5 # v7.1.0
+        with:
+          go-version-file: go.mod
+      # Native build: amd64 on ubuntu-24.04, arm64 on ubuntu-24.04-arm.
+      - name: Build image
+        env:
+          VERSION: ${{ inputs.version || 'ci' }}
+        run: docker build --build-arg "VERSION=$VERSION" -t "$IMAGE" .
+      - name: Cross-arch core suite
+        env:
+          GONZBD_CROSSARCH_IMAGE: ${{ env.IMAGE }}
+          GONZBD_CROSSARCH_ARCH: ${{ matrix.arch }}
+        run: |
+          set -o pipefail
+          go test ./test/crossarch -run '^TestCrossArchCore$' -v -count=1 -timeout 20m | tee crossarch.txt
+          {
+            echo '### TestCrossArchCore (${{ matrix.arch }}, ${{ matrix.runner }})'
+            echo '```'
+            grep -E 'platform|completed|killed at|^(---|ok|FAIL)' crossarch.txt
+            echo '```'
+          } >> "$GITHUB_STEP_SUMMARY"
+      # The test removes its own containers and volumes; this catches the
+      # ones left behind if the test binary was killed (timeout, cancel).
+      - name: Remove leftover containers and volumes
+        if: always()
+        run: |
+          docker ps -aq --filter label=gonzbd-crossarch=1 | xargs -r docker rm -f -v
+          docker volume ls -q --filter label=gonzbd-crossarch=1 | xargs -r docker volume rm -f
+      - name: Save tested image
+        if: inputs.save-image
+        run: docker save -o "image-${{ matrix.arch }}.tar" "$IMAGE"
+      - name: Upload tested image
+        if: inputs.save-image
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: image-${{ matrix.arch }}
+          path: image-${{ matrix.arch }}.tar
+          retention-days: 1
+          if-no-files-found: error
