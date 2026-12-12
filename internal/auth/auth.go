@@ -23,6 +23,7 @@ import (
 	"net/http"
 	"net/url"
 	"strings"
+	"sync"
 	"time"
 
 	"github.com/piwi3910/gonzbd/internal/httpserver"
@@ -63,15 +64,23 @@ type Options struct {
 
 // Service is the auth component.
 type Service struct {
-	st      *store.Store
-	ttl     time.Duration
-	secure  bool
-	trusted map[string]bool
-	base    string
-	now     func() time.Time
-	log     *slog.Logger
-	limiter *limiter
-	dummy   string // a valid hash verified when the username is wrong, to equalise timing
+	st        *store.Store
+	ttl       time.Duration
+	secure    bool
+	trusted   map[string]bool
+	base      string
+	now       func() time.Time
+	log       *slog.Logger
+	limiter   *limiter
+	dummyOnce sync.Once
+	dummy     string // a valid hash verified when the username is wrong, to equalise timing
+}
+
+// dummyHash makes the timing-equalisation hash on first use, so start does not
+// pay for (or keep) an argon2 buffer.
+func (s *Service) dummyHash() string {
+	s.dummyOnce.Do(func() { s.dummy, _ = hashPassword(dummyHashPW) })
+	return s.dummy
 }
 
 // New builds a Service.
@@ -94,7 +103,6 @@ func New(st *store.Store, o Options) *Service {
 		s.base = "/" + b
 	}
 	s.limiter = newLimiter(s.now)
-	s.dummy, _ = hashPassword(dummyHashPW)
 	return s
 }
 
@@ -417,7 +425,7 @@ func (s *Service) handleLogin(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	if !known {
-		hash = s.dummy
+		hash = s.dummyHash()
 	}
 	ok, _ := verifyPassword(c.Password, hash)
 	userOK := subtle.ConstantTimeCompare([]byte(c.Username), []byte(user)) == 1
@@ -427,7 +435,26 @@ func (s *Service) handleLogin(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	s.limiter.reset(ip)
+	if needsRehash(hash) {
+		s.rehash(r.Context(), c.Password)
+	}
 	s.startSession(w, r, user)
+}
+
+// rehash stores pw under the current argon2 parameters. A failure is logged
+// and ignored: the old hash still verifies.
+func (s *Service) rehash(ctx context.Context, pw string) {
+	newHash, err := hashPassword(pw)
+	if err == nil {
+		err = s.st.Tx(ctx, func(tx *sql.Tx) error {
+			_, err := tx.ExecContext(ctx, `UPDATE auth_users SET password_hash = ?, updated_at = ? WHERE id = 1`,
+				newHash, s.now().UTC().Format(timeFormat))
+			return err
+		})
+	}
+	if err != nil {
+		s.log.Warn("auth: rehash password", "err", err)
+	}
 }
 
 func (s *Service) handleLogout(w http.ResponseWriter, r *http.Request) {
