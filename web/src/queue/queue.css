@@ -163,3 +163,14 @@
   justify-content: flex-end;
   padding: 0 20px 10px;
 }
+
+/* The speed-limit card: the next schedule rule under the limit. */
+.gz-nextrule {
+  margin: 0;
+  font-size: 11px;
+  color: var(--az-muted);
+}
+.gz-nextrule b {
+  color: var(--az-text);
+  font-weight: 500;
+}

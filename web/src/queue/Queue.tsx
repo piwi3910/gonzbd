@@ -29,6 +29,8 @@ import {
   formatSpeed,
 } from "../format.ts";
 import { navigate } from "../router.ts";
+import { useNextChange } from "../scheduler/hooks.ts";
+import { nextRuleParts } from "../scheduler/model.ts";
 import { PageHead } from "../shell/PageHead.tsx";
 import { PAUSE_PRESETS } from "../shell/pause.tsx";
 import { EmptyQueue, LoadingBlock } from "../states/States.tsx";
@@ -201,6 +203,8 @@ export function Queue() {
     }
   }
 
+  const { next: nextRule, timezone: ruleZone } = useNextChange();
+  const nextRuleText = nextRule ? nextRuleParts(nextRule, ruleZone) : null;
   const limit = status?.bandwidth_limit ?? 0;
   const mib = limit / MIB;
   const preset =
@@ -643,6 +647,12 @@ export function Queue() {
                 Set limit
               </Button>
             </form>
+          )}
+          {nextRuleText && (
+            <p className="gz-nextrule">
+              {nextRule?.kind === "end" ? "Next change: " : "Next rule: "}
+              <b>{nextRuleText.name}</b> {nextRuleText.rest}
+            </p>
           )}
         </section>
       </div>

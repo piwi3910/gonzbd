@@ -738,8 +738,9 @@ paths:
         "409":
           description: >
             The job cannot be forced. The body is an error with a reason:
-            job_failed, job_finished, job_paused, not_ready, past_download or
-            disk_hard_floor.
+            job_failed, job_finished, job_paused, not_ready, past_download,
+            disk_hard_floor or schedule_rule (a pause rule in force does not
+            let forced jobs ignore it).
           content:
             application/json:
               schema: { $ref: "#/components/schemas/Error" }
@@ -748,14 +749,26 @@ paths:
     get:
       summary: The schedule, its overrides and its next boundary
       description: >
-        Rules pause or resume downloads, set the bandwidth limit, or pause or
-        resume post-processing at a weekday and HH:MM time in the schedule's
-        IANA time zone (default: the container TZ, else UTC). Times follow
-        daylight saving: a time inside the spring gap fires when the clocks
-        jump, a time that occurs twice fires at its first occurrence. A manual
-        pause, resume or bandwidth change (this API, the UI, the SABnzbd API)
-        overrides the schedule for that switch until the next boundary of a
-        rule for the same switch; "overrides" lists the switches held.
+        Rules pause or resume downloads, set the bandwidth limit (0 is full
+        speed), or pause or resume post-processing in the schedule's IANA time
+        zone (default: the container TZ, else UTC). A rule holds from "from"
+        until "until" on the listed days; an "until" at or before "from" runs
+        overnight, and the days name the day the rule starts. A rule without
+        "until" is open-ended: it holds until the next rule for the same
+        switch starts (how rules worked before windows). Where rules for one
+        switch overlap, the one later in the list wins. A disabled rule, and a
+        rule with categories, never changes the global state (see
+        ScheduleRule.categories). Times follow daylight saving: a time inside
+        the spring gap starts when the clocks jump, a time that occurs twice
+        starts at its first occurrence.
+
+
+        Precedence, highest first: a manual change (this API, the UI, the
+        SABnzbd API) holds its switch until the next rule boundary for it,
+        listed in "overrides"; a timed pause or limit (PUT /api/v1/status with
+        pause_until or limit_until) holds against rule boundaries until it
+        ends, then the rule in force takes over again; then the rule in force.
+        "next" is the next time any rule starts or ends.
       responses:
         "200":
           description: The schedule.
@@ -768,7 +781,8 @@ paths:
       description: >
         Replaces the time zone and every rule. Rules without an id get one.
         The state the new rules imply for the current time is applied at once.
-        A 400 names the offending field, such as rules[1].time.
+        A 400 names the offending field, such as rules[1].from. The old
+        field "time" is read as "from" and still written next to it.
       requestBody:
         required: true
         content:
@@ -780,6 +794,35 @@ paths:
           content:
             application/json:
               schema: { $ref: "#/components/schemas/ScheduleState" }
+        "400": { $ref: "#/components/responses/Error" }
+        "501": { $ref: "#/components/responses/Error" }
+  /api/v1/schedules/effective:
+    get:
+      summary: The schedule resolved into a week, with the rule in force now and the next change
+      description: >
+        Resolves the rules (enabled, without categories) against the clock for
+        one week: a 7 x 24 grid in the schedule's time zone, Monday first,
+        with per hour the state in force and the rule behind it. An hour in
+        which the state changes shows the state that holds longest and is
+        marked mixed. Per switch (downloads, bandwidth, postprocessing) the
+        rule in force now is listed in "in_force". "next" is the next time the
+        state in force changes. The grid shows what the rules say; a manual
+        change or a timed pause or limit outranks them (see GET
+        /api/v1/schedules), so "overrides" and "timed" tell what currently
+        holds against the rules. The "schedule" event topic carries
+        rule_started and rule_ended (key: the rule id) and the timed pause or
+        limit expiry (key "timed").
+      parameters:
+        - name: week
+          in: query
+          description: A date (YYYY-MM-DD) in the week wanted, read in the schedule's time zone; "current" or absent is this week.
+          schema: { type: string }
+      responses:
+        "200":
+          description: The effective week.
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/EffectiveSchedule" }
         "400": { $ref: "#/components/responses/Error" }
         "501": { $ref: "#/components/responses/Error" }
   /api/v1/settings/downloads:
@@ -2630,13 +2673,31 @@ components:
         updated_at: { type: string, format: date-time }
     ScheduleRule:
       type: object
-      required: [days, time, action]
+      required: [days, from, action]
       properties:
         id: { type: string }
+        name: { type: string, maxLength: 60 }
         days:
           type: array
           items: { type: string, enum: [mon, tue, wed, thu, fri, sat, sun] }
-        time: { type: string, example: "07:30", description: 24-hour HH:MM. }
+        from:
+          {
+            type: string,
+            example: "18:00",
+            description: 24-hour HH:MM the rule starts.,
+          }
+        time:
+          {
+            type: string,
+            description: The former name of from; accepted when from is absent and written next to it.,
+          }
+        until:
+          type: string
+          example: "23:00"
+          description: >
+            24-hour HH:MM the rule ends; at or before from it ends the next
+            day. Empty makes the rule open-ended (holds until the next rule for
+            the same switch starts). Must differ from from.
         action:
           type: string
           enum:
@@ -2651,11 +2712,34 @@ components:
           type: integer
           format: int64
           minimum: 0
-          description: Bandwidth limit in bytes per second (0 = unlimited); required for the bandwidth action only.
+          description: Bandwidth limit in bytes per second (0 = unlimited, full speed); required for the bandwidth action only.
+        categories:
+          type: array
+          maxItems: 20
+          items: { type: string }
+          description: >
+            Scopes the rule to jobs of these categories. Per-category
+            enforcement does not exist yet: a rule with categories is stored
+            and shown but never changes the global pause, limit or
+            post-processing, and is left out of the effective week.
+        ignore_force:
+          type: boolean
+          default: true
+          description: >
+            Force-priority jobs ignore the rule. Only matters for a pause rule:
+            while a pause-downloads rule with ignore_force false is in force,
+            POST /api/v1/jobs/{id}/force answers 409 with reason schedule_rule.
+        enabled: { type: boolean, default: true }
     Schedule:
       type: object
       properties:
         timezone: { type: string, example: Europe/Brussels }
+        paused:
+          type: boolean
+          description: >
+            Switches the whole schedule off: no rule applies (the state a rule
+            held is restored to running, unlimited) and the rules stay for when
+            it is switched on again.
         rules:
           type: array
           items: { $ref: "#/components/schemas/ScheduleRule" }
@@ -2670,10 +2754,107 @@ components:
                 { type: string, enum: [downloads, bandwidth, postprocessing] }
             next:
               type: object
+              description: The next time a rule starts or ends.
               properties:
                 at: { type: string, format: date-time }
                 rule_id: { type: string }
                 action: { type: string }
+    ScheduleCell:
+      type: object
+      properties:
+        state:
+          { type: string, enum: [full, limited, postprocessing_paused, paused] }
+        limit:
+          {
+            type: integer,
+            format: int64,
+            description: Bytes per second,
+            for limited.,
+          }
+        rule_id:
+          {
+            type: string,
+            description: The rule behind the state; absent when no rule holds.,
+          }
+        rule_name: { type: string }
+        mixed:
+          { type: boolean, description: The state changes inside this hour. }
+    EffectiveSchedule:
+      type: object
+      properties:
+        timezone: { type: string }
+        now: { type: string, format: date-time }
+        week_start:
+          {
+            type: string,
+            example: "2026-12-07",
+            description: The Monday of the week shown.,
+          }
+        grid:
+          type: array
+          description: Seven days, Monday first, 24 hourly cells each.
+          items:
+            type: object
+            properties:
+              day: { type: string, enum: [mon, tue, wed, thu, fri, sat, sun] }
+              date: { type: string }
+              hours:
+                type: array
+                items: { $ref: "#/components/schemas/ScheduleCell" }
+        current: { $ref: "#/components/schemas/ScheduleCell" }
+        in_force:
+          type: array
+          items:
+            type: object
+            properties:
+              dimension:
+                { type: string, enum: [downloads, bandwidth, postprocessing] }
+              rule_id: { type: string }
+              rule_name: { type: string }
+              action: { type: string }
+              value: { type: integer, format: int64 }
+              since: { type: string, format: date-time }
+              until:
+                {
+                  type: string,
+                  format: date-time,
+                  description: Absent for a rule without an end.,
+                }
+        next:
+          type: object
+          nullable: true
+          description: The next change of the state in force; null when none lies within eight days.
+          properties:
+            at: { type: string, format: date-time }
+            kind:
+              {
+                type: string,
+                enum: [start, end],
+                description: end means the rule in force ends and none takes its place.,
+              }
+            dimension:
+              { type: string, enum: [downloads, bandwidth, postprocessing] }
+            rule_id: { type: string }
+            rule_name: { type: string }
+            action: { type: string }
+            value: { type: integer, format: int64 }
+            ends_at:
+              {
+                type: string,
+                format: date-time,
+                description: For a start,
+                when the rule stops holding.,
+              }
+        overrides:
+          type: array
+          description: Switches a manual change holds until their next boundary.
+          items: { type: string, enum: [downloads, bandwidth, postprocessing] }
+        timed:
+          type: object
+          description: A timed pause or limit from PUT /api/v1/status; it outranks rules.
+          properties:
+            pause_until: { type: string, format: date-time }
+            limit_until: { type: string, format: date-time }
     DownloadSettings:
       type: object
       properties:

@@ -362,6 +362,12 @@ func start(ctx context.Context, cfg config.Config, st *store.Store, srv *httpser
 	sched := schedule.New(schedule.Options{
 		Repo: schedule.NewRepo(st), Apply: ctl, Settings: sets, Logger: logger,
 		OnApplied: func(ctx context.Context) { publishStatus(ctx, sets, bus) },
+		OnEvent: func(e schedule.Event) {
+			bus.Publish("schedule", e.Rule.ID, map[string]any{
+				"event": e.Kind, "rule_id": e.Rule.ID, "name": e.Rule.Name,
+				"action": e.Rule.Action, "dimension": e.Dimension, "at": e.At.UTC(),
+			})
+		},
 	})
 	mctl := &manualController{controller: ctl, sched: sched}
 	// A timed pause or limit (GONZBD-126) ends through the raw controller: it
@@ -369,6 +375,13 @@ func start(ctx context.Context, cfg config.Config, st *store.Store, srv *httpser
 	timer := timedstatus.New(timedstatus.Options{
 		Settings: sets, Apply: ctl, Logger: logger,
 		OnExpired: func(ctx context.Context, kind string) {
+			// Precedence is manual > timed > rule: with the timed change over,
+			// the rule in force for that switch takes over again.
+			if kind == "pause" {
+				sched.Reapply(schedule.DimDownloads)
+			} else {
+				sched.Reapply(schedule.DimBandwidth)
+			}
 			publishStatus(ctx, sets, bus)
 			bus.Publish("schedule", "timed", map[string]string{"event": kind + "_expired"})
 		},

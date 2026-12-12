@@ -204,7 +204,6 @@ const views: View[] = [
     ready: async (p) => {
       await expect(p.getByText("/downloads/incomplete")).toBeVisible();
       await expect(p.getByText(/Below the minimum/)).toBeVisible();
-      await expect(p.getByLabel("Time for rule 1")).toHaveValue("23:00");
       await expect(p.getByTestId("key-main")).toHaveText("************abcd");
       await p.getByRole("button", { name: "Show key (main)" }).click();
       await expect(p.getByTestId("key-main")).toHaveText(
@@ -219,23 +218,20 @@ const views: View[] = [
     session: "authenticated",
     hash: "#/settings",
     ready: async (p) => {
-      const time = p.getByLabel("Time for rule 1");
-      await expect(time).toHaveValue("23:00");
-      await time.fill("");
-      await p
-        .getByRole("group", { name: "Rule 2" })
-        .getByRole("checkbox", { name: "Sat" })
-        .uncheck();
-      await p
-        .getByRole("group", { name: "Rule 2" })
-        .getByRole("checkbox", { name: "Sun" })
-        .uncheck();
-      await p.getByRole("button", { name: "Save schedule" }).click();
-      await expect(p.getByText("Pick at least one day.")).toBeVisible();
-      await expect(p.getByText(/Enter a time as HH:MM/)).toBeVisible();
       await p.getByRole("button", { name: "Add category" }).click();
       await p.getByRole("button", { name: "Save category" }).click();
       await expect(p.getByText(/Enter a name for the category/)).toBeVisible();
+    },
+  },
+  {
+    name: "scheduler with a rule error",
+    session: "authenticated",
+    hash: "#/scheduler",
+    ready: async (p) => {
+      await p.getByRole("button", { name: "Edit Evenings" }).click();
+      await p.getByLabel("From").fill("6pm");
+      await p.getByRole("button", { name: "Save rule" }).click();
+      await expect(p.getByText(/Enter a time as HH:MM/)).toBeVisible();
     },
   },
   {

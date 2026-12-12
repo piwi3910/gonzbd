@@ -1,0 +1,140 @@
+// GET/PUT /api/v1/schedules and GET /api/v1/schedules/effective for the
+// Scheduler screen: the five rules of the design artboard, laid over the
+// current week (in UTC) so the "now" hour is always inside the grid.
+
+const MIB = 1024 * 1024;
+const DAYS = ["mon", "tue", "wed", "thu", "fri", "sat", "sun"];
+
+const rule = (over: Record<string, unknown>) => ({
+  name: "",
+  days: DAYS,
+  from: "00:00",
+  until: "",
+  action: "bandwidth",
+  categories: [],
+  ignore_force: true,
+  enabled: true,
+  ...over,
+});
+
+let saved: { timezone: string; paused: boolean; rules: unknown[] } = {
+  timezone: "UTC",
+  paused: false,
+  rules: [
+    rule({
+      id: "night",
+      name: "Night window",
+      from: "23:00",
+      until: "07:00",
+      value: 0,
+    }),
+    rule({
+      id: "work",
+      name: "Workday",
+      days: ["mon", "tue", "wed", "thu", "fri"],
+      from: "07:00",
+      until: "18:00",
+      value: 100 * MIB,
+    }),
+    rule({
+      id: "eve",
+      name: "Evenings",
+      from: "18:00",
+      until: "23:00",
+      value: 40 * MIB,
+    }),
+    rule({
+      id: "bak",
+      name: "Backups run",
+      days: ["sun"],
+      from: "02:00",
+      until: "04:00",
+      action: "pause_postprocessing",
+    }),
+    rule({
+      id: "binge",
+      name: "Weekend binge",
+      days: ["sat", "sun"],
+      from: "10:00",
+      until: "18:00",
+      value: 0,
+      enabled: false,
+    }),
+  ],
+};
+
+const ok = (body: unknown, status = 200) => ({ body, status });
+
+function effective() {
+  const now = new Date();
+  const monday = new Date(
+    Date.UTC(now.getUTCFullYear(), now.getUTCMonth(), now.getUTCDate()),
+  );
+  monday.setUTCDate(monday.getUTCDate() - ((monday.getUTCDay() + 6) % 7));
+  const grid = DAYS.map((day, d) => {
+    const date = new Date(monday);
+    date.setUTCDate(monday.getUTCDate() + d);
+    return {
+      day,
+      date: date.toISOString().slice(0, 10),
+      hours: Array.from({ length: 24 }, (_, h) => {
+        if (d === 6 && h >= 2 && h < 4)
+          return { state: "postprocessing_paused", rule_name: "Backups run" };
+        if (d < 5 && h >= 7 && h < 18)
+          return {
+            state: "limited",
+            limit: 100 * MIB,
+            rule_id: "work",
+            rule_name: "Workday",
+          };
+        if (h >= 18 && h < 23)
+          return {
+            state: "limited",
+            limit: 40 * MIB,
+            rule_id: "eve",
+            rule_name: "Evenings",
+          };
+        return { state: "full", rule_id: "night", rule_name: "Night window" };
+      }),
+    };
+  });
+  const at = new Date(now.getTime() + (4 * 60 + 50) * 60000);
+  at.setUTCSeconds(0, 0);
+  return {
+    timezone: "UTC",
+    now: now.toISOString(),
+    week_start: grid[0]!.date,
+    grid,
+    current: { state: "full" },
+    in_force: [],
+    next: {
+      at: at.toISOString(),
+      kind: "start",
+      dimension: "bandwidth",
+      rule_id: "eve",
+      rule_name: "Evenings",
+      action: "bandwidth",
+      value: 40 * MIB,
+      ends_at: new Date(at.getTime() + 5 * 3600000).toISOString(),
+    },
+    overrides: [],
+    timed: {},
+  };
+}
+
+export function scheduleRoute(
+  method: string,
+  path: string,
+  body: string | null,
+): { body: unknown; status: number } | null {
+  switch (`${method} ${path}`) {
+    case "GET /api/v1/schedules":
+      return ok(saved);
+    case "GET /api/v1/schedules/effective":
+      return ok(effective());
+    case "PUT /api/v1/schedules":
+      saved = JSON.parse(body ?? "{}");
+      return ok(saved);
+  }
+  return null;
+}

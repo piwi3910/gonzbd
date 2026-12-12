@@ -11,6 +11,7 @@ import (
 func (a *API) scheduleRoutes(h func(string, http.HandlerFunc)) {
 	h("GET /api/v1/schedules", a.getSchedules)
 	h("PUT /api/v1/schedules", a.putSchedules)
+	h("GET /api/v1/schedules/effective", a.getEffectiveSchedule)
 	h("GET /api/v1/storage", a.getStorage)
 	a.storageRoutes(h)
 	a.downloadSettingsRoutes(h)

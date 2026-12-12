@@ -33,8 +33,9 @@ describe("Settings view", () => {
     expect(
       screen.getByRole("link", { name: "Servers" }).getAttribute("href"),
     ).toBe("#/servers");
+    // Rules live on the Scheduler page; the section only points there.
     expect(
-      await screen.findByText(/does not support schedules yet/),
-    ).toBeTruthy();
+      screen.getByRole("link", { name: "Scheduler" }).getAttribute("href"),
+    ).toBe("#/scheduler");
   });
 });

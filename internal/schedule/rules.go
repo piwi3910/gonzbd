@@ -8,6 +8,7 @@
 package schedule
 
 import (
+	"encoding/json"
 	"errors"
 	"fmt"
 	"slices"
@@ -38,14 +39,90 @@ const (
 var dayNames = []string{"mon", "tue", "wed", "thu", "fri", "sat", "sun"}
 
 // Rule is one schedule entry.
+//
+// A rule holds from Time on the listed days. With Until set it is a window:
+// it holds from Time until Until, and a window whose Until is at or before
+// Time runs overnight into the next day (the days name the day it starts).
+// Without Until the rule is open-ended, the way rules were before windows
+// existed: it holds until the next rule for the same dimension starts.
+// Where rules for one dimension overlap, the one later in the list wins.
 type Rule struct {
-	ID     string   `json:"id"`
-	Days   []string `json:"days"`
-	Time   string   `json:"time"` // HH:MM in the schedule's time zone
-	Action string   `json:"action"`
+	ID   string `json:"id"`
+	Name string `json:"name"`
+	Days []string
+	// Time is when the rule starts, HH:MM in the schedule's time zone. It is
+	// "from" in JSON; "time" is accepted and written as well for clients that
+	// predate windows.
+	Time string
+	// Until is when the window ends, HH:MM; "" makes the rule open-ended.
+	Until  string
+	Action string
 	// Value is the bandwidth limit in bytes per second (0 = unlimited) for
 	// the bandwidth action, and nil for every other action.
-	Value *int64 `json:"value,omitempty"`
+	Value *int64
+	// Categories scopes the rule to jobs of these categories. Per-category
+	// enforcement does not exist: a rule with categories is stored and shown,
+	// but it never changes the global pause, limit or post-processing, so the
+	// effective week leaves it out.
+	Categories []string
+	// IgnoreForce lets a Force-priority job run through the rule's pause
+	// (nil reads as true, which is how forced jobs always behaved).
+	IgnoreForce *bool
+	// Enabled is nil (on) unless the rule was switched off.
+	Enabled *bool
+}
+
+// IsEnabled reports whether the rule takes part in the schedule.
+func (r Rule) IsEnabled() bool { return r.Enabled == nil || *r.Enabled }
+
+// ForcedIgnore reports whether Force-priority jobs ignore the rule.
+func (r Rule) ForcedIgnore() bool { return r.IgnoreForce == nil || *r.IgnoreForce }
+
+// Global reports whether the rule changes the global state: it is enabled and
+// not scoped to categories.
+func (r Rule) Global() bool { return r.IsEnabled() && len(r.Categories) == 0 }
+
+type ruleJSON struct {
+	ID          string   `json:"id"`
+	Name        string   `json:"name"`
+	Days        []string `json:"days"`
+	From        string   `json:"from"`
+	Time        string   `json:"time,omitempty"`
+	Until       string   `json:"until"`
+	Action      string   `json:"action"`
+	Value       *int64   `json:"value,omitempty"`
+	Categories  []string `json:"categories"`
+	IgnoreForce *bool    `json:"ignore_force"`
+	Enabled     *bool    `json:"enabled"`
+}
+
+// MarshalJSON writes the API shape, always with enabled and ignore_force.
+func (r Rule) MarshalJSON() ([]byte, error) {
+	on, ig := r.IsEnabled(), r.ForcedIgnore()
+	cats := r.Categories
+	if cats == nil {
+		cats = []string{}
+	}
+	return json.Marshal(ruleJSON{
+		ID: r.ID, Name: r.Name, Days: r.Days, From: r.Time, Time: r.Time, Until: r.Until,
+		Action: r.Action, Value: r.Value, Categories: cats, IgnoreForce: &ig, Enabled: &on,
+	})
+}
+
+// UnmarshalJSON reads the API shape; "time" stands in for a missing "from".
+func (r *Rule) UnmarshalJSON(b []byte) error {
+	var j ruleJSON
+	if err := json.Unmarshal(b, &j); err != nil {
+		return err
+	}
+	if j.From == "" {
+		j.From = j.Time
+	}
+	*r = Rule{
+		ID: j.ID, Name: j.Name, Days: j.Days, Time: j.From, Until: j.Until, Action: j.Action,
+		Value: j.Value, Categories: j.Categories, IgnoreForce: j.IgnoreForce, Enabled: j.Enabled,
+	}
+	return nil
 }
 
 // Dimension returns the switch the rule drives.
@@ -121,8 +198,25 @@ func Normalize(r Rule, field string) (Rule, error) {
 			r.Days = append(r.Days, d)
 		}
 	}
-	if _, err := ParseClock(r.Time); err != nil {
-		return r, bad(field+".time", "%s", err.Error())
+	from, err := ParseClock(r.Time)
+	if err != nil {
+		return r, bad(field+".from", "%s", err.Error())
+	}
+	if r.Until != "" {
+		until, err := ParseClock(r.Until)
+		if err != nil {
+			return r, bad(field+".until", "%s", err.Error())
+		}
+		if until == from {
+			return r, bad(field+".until", "until must differ from from; leave it empty to hold until the next rule")
+		}
+	}
+	r.Name = strings.TrimSpace(r.Name)
+	if len([]rune(r.Name)) > maxNameLen {
+		return r, bad(field+".name", "at most %d characters", maxNameLen)
+	}
+	if r.Categories, err = normalizeCategories(r.Categories, field+".categories"); err != nil {
+		return r, err
 	}
 	switch r.Action {
 	case ActionBandwidth:
@@ -137,6 +231,30 @@ func Normalize(r Rule, field string) (Rule, error) {
 		return r, bad(field+".action", "%q is not an action; use pause, resume, bandwidth, pause_postprocessing or resume_postprocessing", r.Action)
 	}
 	return r, nil
+}
+
+const (
+	maxNameLen    = 60
+	maxCategories = 20
+)
+
+// normalizeCategories trims names and drops empty ones and duplicates.
+func normalizeCategories(in []string, field string) ([]string, error) {
+	var out []string
+	for _, c := range in {
+		c = strings.TrimSpace(c)
+		if c == "" || slices.Contains(out, c) {
+			continue
+		}
+		if len([]rune(c)) > 64 {
+			return nil, bad(field, "category names have at most 64 characters")
+		}
+		out = append(out, c)
+	}
+	if len(out) > maxCategories {
+		return nil, bad(field, "at most %d categories", maxCategories)
+	}
+	return out, nil
 }
 
 // Firing is one rule reaching its time.
