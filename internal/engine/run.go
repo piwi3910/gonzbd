@@ -36,11 +36,13 @@ const (
 )
 
 // writers is how many goroutines write a job's chunks, and chunkQueueDepth
-// how many decoded chunks (each at most a read buffer) wait for them: the
-// bounded handoff between the connections and the disk (GONZBD-121).
+// how many decoded chunks (each a read buffer) wait for each of them: the
+// bounded handoff between the connections and the disk (GONZBD-121). A file's
+// chunks always go to the same writer, so two writers never contend for one
+// file's lock.
 const (
-	writers         = 4
-	chunkQueueDepth = 16
+	writers         = 2
+	chunkQueueDepth = 2
 )
 
 type segState struct {
@@ -115,7 +117,7 @@ type jobRun struct {
 	decoded         atomic.Int64
 	missing, failed atomic.Int64
 
-	chunkQ   chan chunk
+	chunkQ   [writers]chan chunk
 	kick     chan struct{}
 	ckptKick chan struct{}
 
@@ -578,10 +580,10 @@ func (r *jobRun) run(ctx context.Context) outcome {
 	wctx, stopWorkers := context.WithCancel(ctx)
 	defer stopWorkers()
 
-	r.chunkQ = make(chan chunk, chunkQueueDepth)
 	var wg, wr, aux sync.WaitGroup
-	for range writers {
-		wr.Go(r.writerLoop)
+	for i := range writers {
+		r.chunkQ[i] = make(chan chunk, chunkQueueDepth)
+		wr.Go(func() { r.writerLoop(r.chunkQ[i]) })
 	}
 	actx, stopAux := context.WithCancel(context.WithoutCancel(ctx))
 	// The checkpoint loop is not joined here: it may sit in an fsync, and
@@ -620,7 +622,9 @@ func (r *jobRun) run(ctx context.Context) outcome {
 	}
 	stopWorkers()
 	wg.Wait()
-	close(r.chunkQ)
+	for _, q := range r.chunkQ {
+		close(q)
+	}
 	wr.Wait() // every fetched segment is written (or failed) before the final checkpoint
 	stopAux()
 	aux.Wait()

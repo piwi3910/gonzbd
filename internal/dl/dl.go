@@ -4,7 +4,10 @@
 // those packages can be built and tested independently and wired in cmd.
 package dl
 
-import "context"
+import (
+	"context"
+	"sync"
+)
 
 // Outcome classifies one article fetch for statistics and quota accounting.
 type Outcome int
@@ -43,6 +46,41 @@ type BodyDecoder interface {
 	// terminating line was among them and the rest of raw (the next reply) must
 	// be left alone. Until then it consumes all of raw.
 	Feed(raw []byte) (consumed int, done bool)
+}
+
+// ChunkSize is the size of a Chunk: what a connection reads at once, and the
+// unit in which decoded article data travels to the file writers.
+const ChunkSize = 192 << 10
+
+// Chunk is a pooled buffer. A connection reads into one, the decoder decodes
+// in place in it, and a decoder that keeps the decoded bytes takes the whole
+// buffer over (OwnedDecoder), so the bytes are never copied between the
+// socket and the writer.
+type Chunk struct{ B []byte }
+
+var chunkPool = sync.Pool{New: func() any { return &Chunk{B: make([]byte, ChunkSize)} }}
+
+// GetChunk returns a Chunk with len(B) == ChunkSize and arbitrary contents.
+func GetChunk() *Chunk { return chunkPool.Get().(*Chunk) }
+
+// PutChunk gives a Chunk back. Its B must still be ChunkSize long.
+func PutChunk(c *Chunk) {
+	if len(c.B) == ChunkSize {
+		chunkPool.Put(c)
+	}
+}
+
+// OwnedDecoder is a BodyDecoder that can keep the buffer it decodes in.
+type OwnedDecoder interface {
+	BodyDecoder
+	// FeedOwned is Feed for a raw that lies in c.B. When kept is true the
+	// decoder holds decoded bytes in c.B and will own c, until it calls
+	// PutChunk, once the caller has called Handoff. The caller first copies
+	// out of c.B whatever it still needs (the bytes of raw after consumed),
+	// since after Handoff c.B may be written by another goroutine.
+	FeedOwned(raw []byte, c *Chunk) (consumed int, done, kept bool)
+	// Handoff completes a FeedOwned that returned kept.
+	Handoff()
 }
 
 // StreamFetcher is a Fetcher that can hand an article to a BodyDecoder in
