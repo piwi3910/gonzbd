@@ -117,3 +117,51 @@ input[type="time"][aria-invalid="true"] {
 .settings-section .panel {
   overflow-wrap: anywhere;
 }
+
+/* ---- notification channels (design: the Notifications card of Settings) ---- */
+.gz-notifications {
+  margin-top: 2rem;
+  scroll-margin-top: 1rem;
+}
+.gz-notifications .az-set-section__title:focus {
+  outline: 2px solid var(--az-focus-ring);
+  outline-offset: 2px;
+}
+.gz-chanrow__control {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  flex-wrap: wrap;
+  justify-content: flex-end;
+}
+.gz-chanform {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+}
+.gz-chanform__pair {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+  gap: 12px;
+}
+.gz-chanform__events {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 10px 16px;
+  margin: 0;
+  padding: 0;
+  border: 0;
+}
+.gz-chanform__events legend {
+  padding: 0;
+  margin-bottom: 8px;
+  font-size: var(--az-text-sm);
+  font-weight: 500;
+  color: var(--az-text-2);
+}
+.gz-grow {
+  flex: 1;
+}
+.gz-chanrow__err {
+  color: var(--az-bad-strong);
+}

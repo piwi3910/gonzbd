@@ -129,5 +129,7 @@ func (a *API) putRetention(w http.ResponseWriter, r *http.Request) {
 		a.fail(w, err)
 		return
 	}
+	a.note(r, "settings.retention", "settings", "info", "History retention changed",
+		strconv.Itoa(body.Days)+" days, "+strconv.Itoa(body.Count)+" jobs (0 keeps everything)")
 	writeJSON(w, http.StatusOK, body)
 }

@@ -13,12 +13,21 @@ import (
 	"github.com/piwi3910/gonzbd/internal/store"
 )
 
-// logTail holds the last log lines for the support bundle (GONZBD-134). serve
-// puts it behind the redacting log handler; a process that never does (tests)
-// leaves it empty.
-// TODO(GONZBD-135): read the bundle's logs from the structured log ring
-// instead and drop this tail.
-var logTail = diagnose.NewTail(0)
+// ringLines reads the support bundle's logs from the structured log ring
+// (GONZBD-135); a process without the ring (tests) has no lines.
+type ringLines struct{}
+
+func (ringLines) Lines() []string {
+	if logRing == nil {
+		return nil
+	}
+	es := logRing.Tail(500)
+	out := make([]string, len(es))
+	for i, e := range es {
+		out[i] = e.Line
+	}
+	return out
+}
 
 // mountDiagnostics registers the live verdict and the support bundle
 // (GONZBD-134): GET /api/v1/diagnostics/verdict and /bundle.
@@ -58,7 +67,7 @@ func mountDiagnostics(srv *httpserver.Server, cfg config.Config, st *store.Store
 				return secrets
 			},
 			Benchmark:     func() any { return diag.Snapshot() },
-			Logs:          logTail,
+			Logs:          ringLines{},
 			SchemaVersion: st.SchemaVersion,
 		},
 	}

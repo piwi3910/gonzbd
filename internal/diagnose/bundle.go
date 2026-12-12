@@ -33,6 +33,9 @@ type BundleServer struct {
 	Account       string `json:"account,omitempty"`
 }
 
+// LogLines is a source of recent, already redacted log lines, oldest first.
+type LogLines interface{ Lines() []string }
+
 // BundleSources is what the support bundle is built from. Every field is
 // optional: a missing source leaves its file out.
 type BundleSources struct {
@@ -55,7 +58,7 @@ type BundleSources struct {
 	// Benchmark supplies the last benchmark report.
 	Benchmark func() any
 	// Logs is the recent log tail.
-	Logs *Tail
+	Logs LogLines
 	// SchemaVersion reads the database schema version.
 	SchemaVersion func(ctx context.Context) (int, error)
 	// Now is the clock; time.Now when nil.

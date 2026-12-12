@@ -1,4 +1,5 @@
 import type { Page, Route } from "@playwright/test";
+import { activityRoute } from "./activity-mock.ts";
 import { jobProgress, jobRoute, jobSettings } from "./job-mock.ts";
 import { scheduleRoute } from "./schedule-mock.ts";
 import { settingsRoute } from "./settings-mock.ts";
@@ -935,7 +936,9 @@ export async function mockApi(
     }
     const sched = scheduleRoute(method, path, req.postData());
     if (sched) return json(route, sched.body, sched.status);
-    const settings = settingsRoute(method, path);
+    const activity = activityRoute(method, url, req.postData());
+    if (activity) return json(route, activity.body, activity.status);
+    const settings = settingsRoute(method, path, req.postData());
     if (settings) return json(route, settings.body, settings.status);
     const jobView = jobRoute(method, path, req.postData());
     if (jobView) return json(route, jobView.body, jobView.status);

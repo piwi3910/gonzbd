@@ -13,12 +13,15 @@ import (
 	"strconv"
 	"time"
 
+	"github.com/piwi3910/gonzbd/internal/activity"
 	"github.com/piwi3910/gonzbd/internal/audit"
 	"github.com/piwi3910/gonzbd/internal/engine"
 	"github.com/piwi3910/gonzbd/internal/events"
 	"github.com/piwi3910/gonzbd/internal/intake"
 	"github.com/piwi3910/gonzbd/internal/job"
 	"github.com/piwi3910/gonzbd/internal/jobview"
+	"github.com/piwi3910/gonzbd/internal/logring"
+	"github.com/piwi3910/gonzbd/internal/notify"
 	"github.com/piwi3910/gonzbd/internal/postproc"
 	"github.com/piwi3910/gonzbd/internal/queuestate"
 	"github.com/piwi3910/gonzbd/internal/schedule"
@@ -88,6 +91,14 @@ type Options struct {
 	CompleteDir, IncompleteDir string
 	// Stats serves GET /api/v1/stats/*; nil answers 501.
 	Stats *stats.Service
+	// Activity serves GET /api/v1/activity and records what the API does
+	// (GONZBD-135); nil answers 501 and records nothing.
+	Activity *activity.Service
+	// Logs serves GET /api/v1/logs and PUT /api/v1/logs/level; nil answers 501.
+	Logs *logring.Ring
+	// Notify delivers the test notification of a channel; with Store it
+	// enables /api/v1/notifications/channels.
+	Notify *notify.Dispatcher
 }
 
 // ErrNoRetainedData is returned by Options.Reprocess when the job's
@@ -118,6 +129,11 @@ type API struct {
 
 	completeDir, incompleteDir string
 	hsum                       historySummaryCache
+
+	act       *activity.Service
+	logs      *logring.Ring
+	notifRepo *notify.Repo
+	disp      *notify.Dispatcher
 }
 
 const (
@@ -150,6 +166,11 @@ func New(o Options) *API {
 	if o.Store != nil {
 		a.detail = jobview.New(jobview.Options{Jobs: o.Jobs, Store: o.Store, Live: o.Live, Servers: o.ServerSource})
 		a.audit = audit.New(o.Store)
+		a.notifRepo = notify.NewRepo(o.Store)
+	}
+	a.act, a.logs, a.disp = o.Activity, o.Logs, o.Notify
+	if a.audit != nil && a.act != nil {
+		a.audit.OnAppend = a.act.FromAudit // the Audit tab of the activity log
 	}
 	if a.qs = o.Queue; a.qs == nil {
 		qo := queuestate.Options{Jobs: o.Jobs, Settings: o.Settings}
@@ -178,6 +199,7 @@ func (a *API) Routes(mux interface {
 	a.categoryRoutes(h)
 	a.scheduleRoutes(h)
 	a.statsRoutes(h)
+	a.activityRoutes(h)
 	h("GET /api/v1/queue", a.queueList)
 	h("GET /api/v1/queue/summary", a.queueSummary)
 	h("POST /api/v1/jobs/bulk", a.bulkJobs)
@@ -638,6 +660,7 @@ func (a *API) putStatus(w http.ResponseWriter, r *http.Request) {
 	if a.timer != nil && (body.PauseUntil != nil || body.LimitUntil != nil || body.DownloadsPaused != nil || body.BandwidthLimit != nil) {
 		a.timer.Reschedule()
 	}
+	a.noteStatus(r, body.DownloadsPaused, body.PostProcessingPaused, body.BandwidthLimit, body.PauseUntil, body.LimitUntil)
 	s, err := a.readStatus(ctx)
 	if err != nil {
 		a.fail(w, err)

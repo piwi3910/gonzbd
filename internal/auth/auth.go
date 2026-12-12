@@ -60,6 +60,18 @@ type Options struct {
 	BasePath       string        // optional URL prefix the app is served under, e.g. "/gonzbd"
 	Now            func() time.Time
 	Logger         *slog.Logger
+	// OnSignIn, when set, is told about every sign-in attempt (the activity
+	// log records it): who, from which address and browser, and whether it
+	// worked. It must not block and never receives the password.
+	OnSignIn func(SignIn)
+}
+
+// SignIn describes one sign-in attempt.
+type SignIn struct {
+	User    string
+	IP      string
+	Browser string // e.g. "Firefox on macOS"; "" when unknown
+	OK      bool
 }
 
 // Service is the auth component.
@@ -71,6 +83,7 @@ type Service struct {
 	base      string
 	now       func() time.Time
 	log       *slog.Logger
+	onSignIn  func(SignIn)
 	limiter   *limiter
 	dummyOnce sync.Once
 	dummy     string // a valid hash verified when the username is wrong, to equalise timing
@@ -86,7 +99,7 @@ func (s *Service) dummyHash() string {
 // New builds a Service.
 func New(st *store.Store, o Options) *Service {
 	s := &Service{st: st, ttl: o.SessionTTL, secure: o.SecureCookie, now: o.Now, log: o.Logger,
-		trusted: map[string]bool{}}
+		onSignIn: o.OnSignIn, trusted: map[string]bool{}}
 	if s.ttl <= 0 {
 		s.ttl = defaultTTL
 	}
@@ -431,6 +444,7 @@ func (s *Service) handleLogin(w http.ResponseWriter, r *http.Request) {
 	userOK := subtle.ConstantTimeCompare([]byte(c.Username), []byte(user)) == 1
 	if !known || !ok || !userOK {
 		s.limiter.fail(ip)
+		s.signedIn(r, c.Username, false)
 		writeError(w, http.StatusUnauthorized, "invalid username or password")
 		return
 	}
@@ -438,7 +452,46 @@ func (s *Service) handleLogin(w http.ResponseWriter, r *http.Request) {
 	if needsRehash(hash) {
 		s.rehash(r.Context(), c.Password)
 	}
+	s.signedIn(r, user, true)
 	s.startSession(w, r, user)
+}
+
+func (s *Service) signedIn(r *http.Request, user string, ok bool) {
+	if s.onSignIn != nil {
+		s.onSignIn(SignIn{User: user, IP: clientIP(r), Browser: BrowserLabel(r.UserAgent()), OK: ok})
+	}
+}
+
+// BrowserLabel names the browser and system of a User-Agent for display,
+// e.g. "Firefox on macOS"; it returns "" when it recognises neither.
+func BrowserLabel(ua string) string {
+	br := ""
+	for _, b := range []struct{ token, name string }{
+		{"Edg/", "Edge"}, {"OPR/", "Opera"}, {"Firefox/", "Firefox"}, {"Chrome/", "Chrome"},
+		{"Safari/", "Safari"}, {"curl/", "curl"},
+	} {
+		if strings.Contains(ua, b.token) {
+			br = b.name
+			break
+		}
+	}
+	system := ""
+	for _, o := range []struct{ token, name string }{
+		{"iPhone", "iOS"}, {"iPad", "iPadOS"}, {"Android", "Android"}, {"Mac OS X", "macOS"},
+		{"Windows", "Windows"}, {"Linux", "Linux"},
+	} {
+		if strings.Contains(ua, o.token) {
+			system = o.name
+			break
+		}
+	}
+	switch {
+	case br != "" && system != "":
+		return br + " on " + system
+	case br != "":
+		return br
+	}
+	return system
 }
 
 // rehash stores pw under the current argon2 parameters. A failure is logged
