@@ -14,6 +14,7 @@ import (
 	"sort"
 	"strconv"
 	"strings"
+	"sync"
 	"sync/atomic"
 	"testing"
 	"time"
@@ -739,4 +740,53 @@ func TestCleanupAfterPublishOnly(t *testing.T) {
 			t.Fatalf("extracted files missing: %v", names(have))
 		}
 	})
+}
+
+// TestWorkerProgressReported (GONZBD-141): the verify, repair and extract
+// workers report how far they are while they run, and the main process gets
+// it through stages.Options.OnProgress.
+// Fails if: a worker only reports at its end, a stage's report carries the
+// wrong stage name or goes down, or a stage never reaches its end.
+func TestWorkerProgressReported(t *testing.T) {
+	type report struct {
+		stage string
+		f     float64
+	}
+	var mu sync.Mutex
+	var reports []report
+	e := newPPEnv(t, func(so *stages.Options) {
+		so.OnProgress = func(_ job.Job, stage string, f float64) {
+			mu.Lock()
+			reports = append(reports, report{stage, f})
+			mu.Unlock()
+		}
+	})
+	j := e.addJob("Progress.Release", "", nil, nil)
+	dir := e.jobDir(j.ID)
+	orig := par2Release(t, dir, 8)
+	damage(t, filepath.Join(dir, "movie.part.bin"), 100, 9000) // two slices to repair
+	orig["Progress.zip"] = zipOf(t, map[string][]byte{"inside.bin": randBytes(9, 300000)})
+	writeTo(t, dir, "Progress.zip", orig["Progress.zip"])
+
+	got := e.process(j)
+	if got.State != job.Completed {
+		t.Fatalf("state %s: %s", got.State, got.Explanation)
+	}
+	mu.Lock()
+	defer mu.Unlock()
+	last := map[string]float64{}
+	for _, r := range reports {
+		if r.f < last[r.stage] {
+			t.Fatalf("%s went back from %v to %v (%v)", r.stage, last[r.stage], r.f, reports)
+		}
+		last[r.stage] = r.f
+	}
+	for _, st := range []string{"verify", "repair", "extract"} {
+		if last[st] != 1 {
+			t.Fatalf("%s ended at %v, want 1 (reports %v)", st, last[st], reports)
+		}
+	}
+	if len(reports) > 40 {
+		t.Fatalf("%d reports for a small job: they are not coalesced", len(reports))
+	}
 }

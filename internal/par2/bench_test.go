@@ -9,6 +9,7 @@ import (
 	"path/filepath"
 	"runtime"
 	"sync"
+	"sync/atomic"
 	"syscall"
 	"testing"
 	"time"
@@ -114,7 +115,33 @@ func (r *repairBase) close() {
 	}
 }
 
+// BenchmarkRepairProgress is BenchmarkRepair for one case with the progress
+// hooks a worker passes (coalescing to four calls a second, like the worker's
+// emitter), to show what reporting progress costs.
+func BenchmarkRepairProgress(b *testing.B) {
+	base := &repairBase{size: 64 << 20}
+	b.Cleanup(base.close)
+	var last atomic.Int64
+	var calls atomic.Int64
+	hook := func(done, total int64) {
+		now := time.Now().UnixNano()
+		prev := last.Load()
+		if done < total && (now-prev < int64(250*time.Millisecond) || !last.CompareAndSwap(prev, now)) {
+			return
+		}
+		calls.Add(1)
+	}
+	b.Run("size=64MiB/damage=10%/kernel=best", func(b *testing.B) {
+		benchRepairWith(b, base.get(b), base.size, 10, gf16.Best(), hook)
+		b.ReportMetric(float64(calls.Load())/float64(b.N), "reports/op")
+	})
+}
+
 func benchRepair(b *testing.B, baseDir string, size, damagePercent int, gf GF16) {
+	benchRepairWith(b, baseDir, size, damagePercent, gf, nil)
+}
+
+func benchRepairWith(b *testing.B, baseDir string, size, damagePercent int, gf GF16, progress func(done, total int64)) {
 	b.SetBytes(int64(size))
 	var cpu time.Duration
 	var peak uint64
@@ -132,14 +159,14 @@ func benchRepair(b *testing.B, baseDir string, size, damagePercent int, gf GF16)
 		if err != nil {
 			b.Fatal(err)
 		}
-		rep, err := Verify(set, work)
+		rep, err := VerifyProgress(set, work, progress)
 		if err != nil {
 			b.Fatal(err)
 		}
 		if rep.BadBlocks() == 0 {
 			b.Fatal("benchmark damage not detected")
 		}
-		if err := Repair(set, work, rep, gf, RepairOptions{}); err != nil {
+		if err := Repair(set, work, rep, gf, RepairOptions{Progress: progress}); err != nil {
 			b.Fatal(err)
 		}
 

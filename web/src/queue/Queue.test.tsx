@@ -663,6 +663,47 @@ describe("Queue live updates", () => {
     expect(r.getByText("3 of 4 files")).toBeTruthy();
   });
 
+  // GONZBD-141: the bar of a job past the download is the progress of its
+  // stage, labelled with the stage, and follows the stream.
+  it("shows the stage and its progress on a post-processing row", async () => {
+    setup({
+      "GET /api/v1/queue": queueList([
+        queueJob("a", {
+          state: "repairing",
+          stage: "repair",
+          stage_progress: 0.64,
+          bytes_done: 1000,
+        }),
+        queueJob("b", { state: "extracting", stage: "extract" }),
+        queueJob("c", { state: "finalizing", stage: "finalize" }),
+      ]),
+    });
+    const a = within(
+      await screen
+        .findByRole("link", { name: "Show a" })
+        .then(() => row("Show a")),
+    );
+    expect(a.getByText("Repair 64%")).toBeTruthy();
+    expect(within(row("Show b")).getByText("Extract 0%")).toBeTruthy();
+    expect(within(row("Show c")).getByText("Finalize")).toBeTruthy();
+    expect(screen.queryByText("downloaded")).toBeNull();
+    act(() => {
+      FakeEventSource.last.emit("hello", { seq: 1, gap: false });
+      FakeEventSource.last.emit("batch", {
+        seq: 2,
+        items: [
+          {
+            topic: "job",
+            key: "b",
+            data: { job_id: "b", stage: "extract", stage_progress: 0.78 },
+          },
+        ],
+      });
+    });
+    expect(await within(row("Show b")).findByText("Extract 78%")).toBeTruthy();
+    expect(within(row("Show a")).getByText("Repair 64%")).toBeTruthy();
+  });
+
   // The queue.summary topic updates the counts and totals without a request.
   it("updates the tab counts from a queue.summary event", async () => {
     const { calls } = setup();

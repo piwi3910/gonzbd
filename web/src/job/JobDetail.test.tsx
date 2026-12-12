@@ -9,7 +9,13 @@ import {
 import userEvent from "@testing-library/user-event";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { setCsrfToken } from "../api/client.ts";
-import type { ArticleCell, JobFile, JobState, QueueJob } from "../api/types.ts";
+import type {
+  ArticleCell,
+  JobFile,
+  JobState,
+  QueueJob,
+  QueueStage,
+} from "../api/types.ts";
 import { Shell } from "../shell/Shell.tsx";
 import {
   idleStatus,
@@ -56,11 +62,18 @@ function running(state: JobState = "downloading"): QueueJob {
     progress: 0.72,
     speed: 51 * 1024 ** 2,
     eta_seconds: 190,
-    stage: "download",
+    stage: POST_STAGE[state] ?? "download",
+    stage_progress: POST_STAGE[state] ? 0.64 : 0,
     files_total: 4,
     position: 2,
   });
 }
+
+const POST_STAGE: Partial<Record<JobState, QueueStage>> = {
+  verifying: "verify",
+  repairing: "repair",
+  extracting: "extract",
+};
 
 const settings = (over: Record<string, unknown> = {}) => ({
   output_dir: "movies",
@@ -272,6 +285,35 @@ afterEach(() => {
 });
 
 describe("Job detail screen", () => {
+  // GONZBD-141: a running verify, repair or extract shows how far it is.
+  it("shows the progress of the running stage in the stepper", async () => {
+    setup("repairing");
+    await screen.findByRole("heading", {
+      name: "Blender.Open.Movie",
+      level: 1,
+    });
+    const stages = screen.getByRole("list");
+    const repair = within(stages).getByText("Repair").closest("li");
+    expect(repair?.getAttribute("aria-current")).toBe("step");
+    expect(within(repair as HTMLElement).getByText("64%")).toBeTruthy();
+    // The stream is fresher than the fetch.
+    act(() => {
+      FakeEventSource.last.emit("hello", { seq: 1, gap: false });
+      FakeEventSource.last.emit("batch", {
+        seq: 2,
+        items: [
+          {
+            topic: "job",
+            key: "a",
+            data: { job_id: "a", stage: "repair", stage_progress: 0.9 },
+          },
+        ],
+      });
+    });
+    expect(await within(repair as HTMLElement).findByText("90%")).toBeTruthy();
+    expect(within(stages).queryByText("Extract 90%")).toBeNull();
+  });
+
   // The numbers of every card come from the job API.
   it("shows the stages, the explanation, the stat cards and the details", async () => {
     setup();

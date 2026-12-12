@@ -62,6 +62,7 @@ func (h *rarHandler) NextVolume(name string) (string, error) {
 
 func extractRAR(ctx context.Context, path string, o *Options, s *sink) error {
 	h := &rarHandler{ctx: ctx, next: o.NextVolume}
+	s.total = o.TotalHint
 	a, err := unrar.Open(path, h, unrar.Options{Password: o.Password})
 	if err != nil {
 		return rarError(err, "", o.Password != "", false)
@@ -127,6 +128,9 @@ func rarEntry(a *unrar.Archive, h *rarHandler, s *sink, hd *unrar.Header, o *Opt
 		return skip()
 	}
 	h.cur = p
+	if hd.PackSize <= math.MaxInt64 && hd.UnpSize <= math.MaxInt64 {
+		p.pack, p.unp = int64(hd.PackSize), int64(hd.UnpSize)
+	}
 	h.limit = 0 // unknown (or implausibly large) sizes are not enforced
 	if hd.UnpSize <= math.MaxInt64 {
 		h.limit = int64(hd.UnpSize)

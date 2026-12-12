@@ -22,6 +22,9 @@ type ExtractTask struct {
 	// been downloaded yet are requested from the parent over the worker
 	// protocol instead of being looked up on disk.
 	Direct bool `json:"direct,omitempty"`
+	// Size is the combined size of the archive's volumes in bytes, the total
+	// of the progress the worker reports. Zero reports none for a RAR.
+	Size int64 `json:"size,omitempty"`
 }
 
 // ExtractOutcome is what an extract worker reports back.
@@ -56,6 +59,8 @@ func extractHandler(ctx context.Context, raw json.RawMessage, emit worker.Emitte
 		Dest:       t.Dest,
 		Password:   t.Password,
 		NextVolume: next,
+		TotalHint:  t.Size,
+		OnProgress: func(done, total int64) { emit.Progress(done, total, "") },
 		OnEntry: func(ev archive.EntryEvent) {
 			if ev.Kind != archive.EventExtracted {
 				emit.Log(fmt.Sprintf("%v: %s: %s", ev.Kind, ev.Name, ev.Reason))

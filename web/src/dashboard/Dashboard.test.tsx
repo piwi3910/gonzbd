@@ -187,7 +187,12 @@ function routes(extra: Record<string, unknown> = {}) {
       ceiling: 60,
       decisions: [],
     },
-    "POST /api/v1/jobs/bulk": { action: "pause", ok: 1, failed: 0, results: [] },
+    "POST /api/v1/jobs/bulk": {
+      action: "pause",
+      ok: 1,
+      failed: 0,
+      results: [],
+    },
     "PATCH /api/v1/jobs/c": queueJob("c"),
     ...extra,
   };
@@ -269,7 +274,9 @@ describe("Dashboard header and stats", () => {
   it("summarises the queue under the title", async () => {
     setup();
     expect(
-      await screen.findByText(/3 jobs in queue · 2.0 KiB remaining · finishes around/),
+      await screen.findByText(
+        /3 jobs in queue · 2.0 KiB remaining · finishes around/,
+      ),
     ).toBeTruthy();
   });
 
@@ -281,7 +288,9 @@ describe("Dashboard header and stats", () => {
     expect(
       within(card("Download speed")).getByText(/86.9 MiB\/s on the wire/),
     ).toBeTruthy();
-    expect(within(card("Remaining")).getByText(/ETA 2m 00s at current speed/)).toBeTruthy();
+    expect(
+      within(card("Remaining")).getByText(/ETA 2m 00s at current speed/),
+    ).toBeTruthy();
     const conns = card("Connections");
     expect(within(conns).getByText("64")).toBeTruthy();
     expect(within(conns).getByText("/ 100")).toBeTruthy();
@@ -328,7 +337,9 @@ describe("Dashboard throughput", () => {
     expect(within(foot).getByText("24.0 MiB/s")).toBeTruthy();
     // (9+19+38+29+19) MiB/s over 60 s steps.
     expect(within(foot).getByText("6.7 GiB")).toBeTruthy();
-    expect(screen.getByRole("img", { name: /Network and decoded throughput/ })).toBeTruthy();
+    expect(
+      screen.getByRole("img", { name: /Network and decoded throughput/ }),
+    ).toBeTruthy();
   });
 
   // A limit set on the server must be drawn and named.
@@ -417,7 +428,9 @@ describe("Dashboard queue", () => {
     );
     await waitFor(() =>
       expect(
-        calls.filter((c) => c.path.endsWith("/pause") || c.path.endsWith("/resume")),
+        calls.filter(
+          (c) => c.path.endsWith("/pause") || c.path.endsWith("/resume"),
+        ),
       ).toHaveLength(2),
     );
     const row = (n: string) =>
@@ -427,9 +440,13 @@ describe("Dashboard queue", () => {
     fireEvent.dragOver(row("Show b"), { dataTransfer: dt });
     fireEvent.drop(row("Show b"), { dataTransfer: dt });
     await waitFor(() =>
-      expect(bodies(calls, "PATCH", "/api/v1/jobs/c")).toEqual([{ position: 1 }]),
+      expect(bodies(calls, "PATCH", "/api/v1/jobs/c")).toEqual([
+        { position: 1 },
+      ]),
     );
-    expect(screen.getByRole("link", { name: "Open full queue (3)" })).toBeTruthy();
+    expect(
+      screen.getByRole("link", { name: "Open full queue (3)" }),
+    ).toBeTruthy();
   });
 
   // The empty queue shows the empty state, not a table of nothing.
@@ -462,11 +479,39 @@ describe("Dashboard post-processing and history", () => {
     await ready();
     const pp = section("Post-processing");
     expect(await within(pp).findByText("Repairing.Job")).toBeTruthy();
-    expect(within(pp).getByText("Verify").className).toContain("az-badge--good");
-    expect(within(pp).getByText("Repair 64%").className).toContain("az-badge--info");
-    expect(within(pp).getByText("Extract").className).toContain("az-badge--outline");
+    expect(within(pp).getByText("Verify").className).toContain(
+      "az-badge--good",
+    );
+    expect(within(pp).getByText("Repair 64%").className).toContain(
+      "az-badge--info",
+    );
+    expect(within(pp).getByText("Extract").className).toContain(
+      "az-badge--outline",
+    );
     expect(within(pp).getByText("Worker CPU")).toBeTruthy();
     expect(within(pp).getByText("46%")).toBeTruthy();
+  });
+
+  // GONZBD-141: the chip follows the stage progress the stream carries.
+  it("moves the stage chip with the stream", async () => {
+    setup();
+    await ready();
+    const pp = section("Post-processing");
+    expect(await within(pp).findByText("Repair 64%")).toBeTruthy();
+    act(() => {
+      FakeEventSource.last.emit("hello", { seq: 1, gap: false });
+      FakeEventSource.last.emit("batch", {
+        seq: 2,
+        items: [
+          {
+            topic: "job",
+            key: "p",
+            data: { job_id: "p", stage: "repair", stage_progress: 0.82 },
+          },
+        ],
+      });
+    });
+    expect(await within(pp).findByText("Repair 82%")).toBeTruthy();
   });
 
   it("lists recently finished jobs and why the failed one failed", async () => {
@@ -476,7 +521,9 @@ describe("Dashboard post-processing and history", () => {
     expect(await within(rf).findByText("Finished.One")).toBeTruthy();
     expect(within(rf).getByText("Failed")).toBeTruthy();
     expect(
-      within(rf).getByText(/Broken.Two: 3.1% of the articles are missing everywhere/),
+      within(rf).getByText(
+        /Broken.Two: 3.1% of the articles are missing everywhere/,
+      ),
     ).toBeTruthy();
   });
 });
@@ -489,7 +536,9 @@ describe("Dashboard storage", () => {
     expect(
       await screen.findByText("The incomplete volume is projected to run low"),
     ).toBeTruthy();
-    expect(screen.getByText(/has 61.0 GiB free. Intake pauses below 41.0 GiB/)).toBeTruthy();
+    expect(
+      screen.getByText(/has 61.0 GiB free. Intake pauses below 41.0 GiB/),
+    ).toBeTruthy();
   });
 
   it("says intake is paused when the volume is below the floor", async () => {
@@ -501,7 +550,9 @@ describe("Dashboard storage", () => {
     });
     await ready();
     expect(
-      await screen.findByText("Downloads paused: the incomplete volume is low on space"),
+      await screen.findByText(
+        "Downloads paused: the incomplete volume is low on space",
+      ),
     ).toBeTruthy();
   });
 
@@ -512,7 +563,9 @@ describe("Dashboard storage", () => {
     expect(await within(st).findByText("/downloads/incomplete")).toBeTruthy();
     expect(within(st).getByText("451 GiB / 512 GiB")).toBeTruthy();
     expect(within(st).getByText("5.0 TiB / 8.0 TiB")).toBeTruthy();
-    expect(within(st).getByText("Free space forecast · incomplete")).toBeTruthy();
+    expect(
+      within(st).getByText("Free space forecast · incomplete"),
+    ).toBeTruthy();
     expect(within(st).getByText("44.0 GiB")).toBeTruthy();
     expect(within(st).getByText(/3.0 GiB above the pause line/)).toBeTruthy();
   });
@@ -522,7 +575,9 @@ describe("Dashboard storage", () => {
     setup();
     await ready();
     await userEvent.click(
-      await within(section("Storage")).findByRole("button", { name: "Thresholds" }),
+      await within(section("Storage")).findByRole("button", {
+        name: "Thresholds",
+      }),
     );
     expect(window.location.hash).toBe("#/settings/storage");
   });
@@ -560,7 +615,9 @@ describe("Dashboard storage", () => {
         name: "Clean orphaned files",
       }),
     );
-    const dlg = await screen.findByRole("dialog", { name: "Clean orphaned files" });
+    const dlg = await screen.findByRole("dialog", {
+      name: "Clean orphaned files",
+    });
     expect(await within(dlg).findByText("/inc/old1")).toBeTruthy();
     expect(bodies(calls, "POST", "/api/v1/storage/cleanup")).toEqual([
       { dry_run: true },
@@ -569,7 +626,9 @@ describe("Dashboard storage", () => {
     await userEvent.click(
       within(dlg).getByRole("button", { name: /Remove 1 item \(2.0 GiB\)/ }),
     );
-    expect(await within(dlg).findByText(/Removed 1 item, freed 2.0 GiB/)).toBeTruthy();
+    expect(
+      await within(dlg).findByText(/Removed 1 item, freed 2.0 GiB/),
+    ).toBeTruthy();
     expect(bodies(calls, "POST", "/api/v1/storage/cleanup")[1]).toEqual({
       dry_run: false,
       paths: ["/inc/old1"],
@@ -578,7 +637,11 @@ describe("Dashboard storage", () => {
 
   it("says so when there is nothing to clean", async () => {
     setup({
-      "POST /api/v1/storage/cleanup": { dry_run: true, orphans: [], total_bytes: 0 },
+      "POST /api/v1/storage/cleanup": {
+        dry_run: true,
+        orphans: [],
+        total_bytes: 0,
+      },
     });
     await ready();
     await userEvent.click(

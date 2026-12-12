@@ -57,7 +57,13 @@ func repairHandler(ctx context.Context, raw json.RawMessage, emit worker.Emitter
 	rep := t.Report
 	if rep == nil {
 		emit.Log(fmt.Sprintf("verifying %d blocks in %d files", out.Total, len(set.RecoveryFiles())))
-		if rep, err = par2.Verify(set, t.Dir); err != nil {
+		// A repair that has to verify first spends the first half of its
+		// progress on it; a verify-only task has the whole range.
+		hi := int64(ProgressUnits)
+		if !t.VerifyOnly {
+			hi /= 2
+		}
+		if rep, err = par2.VerifyProgress(set, t.Dir, scaled(emit, 0, hi)); err != nil {
 			return out, fmt.Errorf("verification failed: %w", err)
 		}
 	}
@@ -77,7 +83,11 @@ func repairHandler(ctx context.Context, raw json.RawMessage, emit worker.Emitter
 	}
 	k := gf16.Best()
 	out.GF16 = k.Name()
-	if err := par2.Repair(set, t.Dir, rep, k, par2.RepairOptions{MemoryLimit: repairMemory}); err != nil {
+	lo := int64(0)
+	if t.Report == nil {
+		lo = ProgressUnits / 2
+	}
+	if err := par2.Repair(set, t.Dir, rep, k, par2.RepairOptions{MemoryLimit: repairMemory, Progress: scaled(emit, lo, ProgressUnits)}); err != nil {
 		if errors.Is(err, par2.ErrNotEnoughRecovery) {
 			out.Reason = "not_enough_recovery"
 			return out, notEnough(out.Bad, out.Available)
@@ -85,8 +95,21 @@ func repairHandler(ctx context.Context, raw json.RawMessage, emit worker.Emitter
 		return out, fmt.Errorf("repair failed: %w", err)
 	}
 	out.Repaired = out.Bad > 0
-	emit.Progress(int64(out.Bad), int64(out.Bad), fmt.Sprintf("repaired %d blocks", out.Bad))
+	emit.Progress(ProgressUnits, ProgressUnits, fmt.Sprintf("repaired %d blocks", out.Bad))
 	return out, nil
+}
+
+// ProgressUnits is the total of the progress a repair worker reports: its
+// done count is the share of the task finished, in thousandths.
+const ProgressUnits = 1000
+
+// scaled maps a phase's done/total onto [lo, hi] of ProgressUnits.
+func scaled(emit worker.Emitter, lo, hi int64) func(done, total int64) {
+	return func(done, total int64) {
+		if total > 0 {
+			emit.Progress(lo+(hi-lo)*done/total, ProgressUnits, "")
+		}
+	}
 }
 
 func notEnough(bad, available int) error {
