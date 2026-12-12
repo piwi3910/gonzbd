@@ -3,6 +3,7 @@ import { activityRoute } from "./activity-mock.ts";
 import { jobProgress, jobRoute, jobSettings } from "./job-mock.ts";
 import { scheduleRoute } from "./schedule-mock.ts";
 import { settingsRoute } from "./settings-mock.ts";
+import { settings137Route } from "./settings137-mock.ts";
 import { statsRoute } from "./stats-mock.ts";
 
 // Fixtures and an API mock for the browser tests. Everything under /api/ is
@@ -691,6 +692,8 @@ export async function mockApi(
     if (method !== "GET") {
       writes.push({ method, path, search: url.search, body: req.postData() });
     }
+    const panes = settings137Route(method, path, req.postData());
+    if (panes) return json(route, panes.body, panes.status);
     switch (`${method} ${path}`) {
       case "GET /api/v1/auth/session":
         return json(route, {

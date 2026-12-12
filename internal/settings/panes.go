@@ -1,0 +1,203 @@
+package settings
+
+import (
+	"context"
+	"fmt"
+	"strconv"
+	"strings"
+)
+
+// Keys of the Settings panes (GONZBD-137).
+const (
+	KeyHealthOnIntake     = "health_check_on_intake"
+	KeySampleRate         = "health_sample_rate"
+	KeyFailEarlyThreshold = "fail_early_threshold"
+	KeyIncompleteAction   = "incomplete_action"
+	KeyDirectUnpack       = "direct_unpack_default"
+
+	KeyWatchPath        = "watch_path"
+	KeyWatchInterval    = "watch_interval_seconds"
+	KeyWatchSubfolder   = "watch_category_from_subfolder"
+	KeyBackupNightlyAt  = "backup_nightly_at"
+	KeyBackupKeepDays   = "backup_keep_days"
+	KeyBackupLastNight  = "backup_last_nightly"
+	defaultSampleRate   = 0.02
+	defaultFailEarly    = 0.9
+	defaultWatchSeconds = 10
+	defaultKeepDays     = 14
+)
+
+// What to do with a job the intake health check finds incomplete.
+const (
+	ActionFail     = "fail"     // fail early, so Sonarr and Radarr look for another release
+	ActionPause    = "pause"    // pause the job and leave the decision to the user
+	ActionDownload = "download" // download anyway
+)
+
+// SampleMin is the fewest articles a health check samples per job.
+const SampleMin = 50
+
+// PostProcess are the post-processing switches of the Settings page.
+type PostProcess struct {
+	// HealthCheckOnIntake checks every new job against the servers before
+	// it downloads.
+	HealthCheckOnIntake bool `json:"health_check_on_intake"`
+	// SampleRate is the share of a job's articles the check samples (at
+	// least SampleMin), 0.001 to 1.
+	SampleRate float64 `json:"sample_rate"`
+	// SampleMin is SampleMin, reported for display.
+	SampleMin int `json:"sample_min"`
+	// FailEarlyThreshold is the predicted completeness, 0 to 1, below which
+	// a job counts as incomplete even with its PAR2 blocks.
+	FailEarlyThreshold float64 `json:"fail_early_threshold"`
+	// IncompleteAction is ActionFail, ActionPause or ActionDownload.
+	IncompleteAction string `json:"incomplete_action"`
+	// DirectUnpack is the default for categories that do not say.
+	DirectUnpack bool `json:"direct_unpack"`
+}
+
+// Validate reports why p cannot be stored, naming the JSON field.
+func (p PostProcess) Validate() (field, msg string) {
+	switch {
+	case p.SampleRate < 0.001 || p.SampleRate > 1:
+		return "sample_rate", "use a share between 0.001 and 1 (0.02 samples 2% of the articles)"
+	case p.FailEarlyThreshold < 0 || p.FailEarlyThreshold > 1:
+		return "fail_early_threshold", "use a share between 0 and 1 (0.9 is 90%)"
+	case p.IncompleteAction != ActionFail && p.IncompleteAction != ActionPause && p.IncompleteAction != ActionDownload:
+		return "incomplete_action", `use "fail", "pause" or "download"`
+	}
+	return "", ""
+}
+
+func (st *Store) getFloat(ctx context.Context, key string, def float64) (float64, error) {
+	v, ok, err := st.Get(ctx, key)
+	if err != nil || !ok {
+		return def, err
+	}
+	f, perr := strconv.ParseFloat(v, 64)
+	if perr != nil {
+		return def, nil // a damaged value falls back to the default
+	}
+	return f, nil
+}
+
+func (st *Store) getInt(ctx context.Context, key string, def int) (int, error) {
+	v, ok, err := st.Get(ctx, key)
+	if err != nil || !ok {
+		return def, err
+	}
+	n, perr := strconv.Atoi(v)
+	if perr != nil {
+		return def, nil
+	}
+	return n, nil
+}
+
+// PostProcess reads the switches; directDefault is the direct unpack
+// default of the configuration, used until the setting is stored.
+func (st *Store) PostProcess(ctx context.Context, directDefault bool) (PostProcess, error) {
+	p := PostProcess{SampleMin: SampleMin, IncompleteAction: ActionFail, DirectUnpack: directDefault}
+	var err error
+	if p.HealthCheckOnIntake, err = st.getBool(ctx, KeyHealthOnIntake); err != nil {
+		return p, err
+	}
+	if p.SampleRate, err = st.getFloat(ctx, KeySampleRate, defaultSampleRate); err != nil {
+		return p, err
+	}
+	if p.FailEarlyThreshold, err = st.getFloat(ctx, KeyFailEarlyThreshold, defaultFailEarly); err != nil {
+		return p, err
+	}
+	if v, ok, gerr := st.Get(ctx, KeyIncompleteAction); gerr != nil {
+		return p, gerr
+	} else if ok && (v == ActionFail || v == ActionPause || v == ActionDownload) {
+		p.IncompleteAction = v
+	}
+	if v, ok, gerr := st.Get(ctx, KeyDirectUnpack); gerr != nil {
+		return p, gerr
+	} else if ok {
+		p.DirectUnpack = v == "true"
+	}
+	return p, nil
+}
+
+// SetPostProcess stores the switches; p must pass Validate.
+func (st *Store) SetPostProcess(ctx context.Context, p PostProcess) error {
+	if f, msg := p.Validate(); f != "" {
+		return fmt.Errorf("settings: %s: %s", f, msg)
+	}
+	return st.setTx(ctx, map[string]string{
+		KeyHealthOnIntake:     strconv.FormatBool(p.HealthCheckOnIntake),
+		KeySampleRate:         strconv.FormatFloat(p.SampleRate, 'f', -1, 64),
+		KeyFailEarlyThreshold: strconv.FormatFloat(p.FailEarlyThreshold, 'f', -1, 64),
+		KeyIncompleteAction:   p.IncompleteAction,
+		KeyDirectUnpack:       strconv.FormatBool(p.DirectUnpack),
+	})
+}
+
+// Watch are the stored settings of the watched folder.
+type Watch struct {
+	// Set is true when a path was stored (an empty Path then disables
+	// watching, whatever the configuration says).
+	Set                   bool
+	Path                  string
+	IntervalSeconds       int
+	CategoryFromSubfolder bool
+}
+
+// Watch reads the stored watch settings.
+func (st *Store) Watch(ctx context.Context) (Watch, error) {
+	w := Watch{IntervalSeconds: defaultWatchSeconds, CategoryFromSubfolder: true}
+	v, ok, err := st.Get(ctx, KeyWatchPath)
+	if err != nil {
+		return w, err
+	}
+	w.Set, w.Path = ok, v
+	if w.IntervalSeconds, err = st.getInt(ctx, KeyWatchInterval, defaultWatchSeconds); err != nil {
+		return w, err
+	}
+	if v, ok, err := st.Get(ctx, KeyWatchSubfolder); err != nil {
+		return w, err
+	} else if ok {
+		w.CategoryFromSubfolder = v == "true"
+	}
+	return w, nil
+}
+
+// SetWatch stores the watch settings.
+func (st *Store) SetWatch(ctx context.Context, w Watch) error {
+	return st.setTx(ctx, map[string]string{
+		KeyWatchPath:      strings.TrimSpace(w.Path),
+		KeyWatchInterval:  strconv.Itoa(w.IntervalSeconds),
+		KeyWatchSubfolder: strconv.FormatBool(w.CategoryFromSubfolder),
+	})
+}
+
+// BackupSchedule is the automatic backup setting.
+type BackupSchedule struct {
+	// NightlyAt is "HH:MM" local time, "" for no automatic backups.
+	NightlyAt string `json:"nightly_at"`
+	// KeepDays is how long automatic backups are kept.
+	KeepDays int `json:"keep_days"`
+}
+
+// BackupSchedule reads the automatic backup setting.
+func (st *Store) BackupSchedule(ctx context.Context) (BackupSchedule, error) {
+	b := BackupSchedule{KeepDays: defaultKeepDays}
+	v, _, err := st.Get(ctx, KeyBackupNightlyAt)
+	if err != nil {
+		return b, err
+	}
+	b.NightlyAt = v
+	if b.KeepDays, err = st.getInt(ctx, KeyBackupKeepDays, defaultKeepDays); err != nil {
+		return b, err
+	}
+	return b, nil
+}
+
+// SetBackupSchedule stores the automatic backup setting.
+func (st *Store) SetBackupSchedule(ctx context.Context, b BackupSchedule) error {
+	return st.setTx(ctx, map[string]string{
+		KeyBackupNightlyAt: b.NightlyAt,
+		KeyBackupKeepDays:  strconv.Itoa(b.KeepDays),
+	})
+}

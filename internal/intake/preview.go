@@ -63,7 +63,8 @@ func (s *Service) Inspect(ctx context.Context, sub Submission, cands []job.Candi
 }
 
 // GuessFor guesses the category of a release from the configured ones; ""
-// when there is none (see GuessCategory).
+// when there is none: the match names of the categories decide first (see
+// MatchCategory), then GuessCategory.
 func (s *Service) GuessFor(ctx context.Context, name string, indexer []string) string {
 	if s.o.Categories == nil {
 		return ""
@@ -71,6 +72,10 @@ func (s *Service) GuessFor(ctx context.Context, name string, indexer []string) s
 	list, err := s.o.Categories.List(ctx)
 	if err != nil {
 		return ""
+	}
+	// A category's own match names come first, in the categories' order.
+	if m := MatchCategory(name, indexer, list); m != "" {
+		return m
 	}
 	names := make([]string, 0, len(list))
 	for _, c := range list {

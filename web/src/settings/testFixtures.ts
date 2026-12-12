@@ -1,0 +1,349 @@
+// Fixtures shared by the Settings*.test.tsx files.
+
+const MIB = 1024 * 1024;
+const GIB = 1024 * MIB;
+
+export const categories = [
+  {
+    name: "*",
+    dir: "",
+    priority: 0,
+    post_process: 3,
+    order: 0,
+    speed_cap: 0,
+    direct_unpack: null,
+    match_patterns: [],
+    start_before_lower: false,
+  },
+  {
+    name: "movies",
+    dir: "movies",
+    priority: 1,
+    post_process: 3,
+    order: 1,
+    speed_cap: 0,
+    direct_unpack: true,
+    match_patterns: [],
+    start_before_lower: false,
+  },
+  {
+    name: "software",
+    dir: "software",
+    priority: 0,
+    post_process: 2,
+    order: 2,
+    speed_cap: 50 * MIB,
+    direct_unpack: false,
+    match_patterns: ["iso", "dvd"],
+    start_before_lower: true,
+  },
+  {
+    name: "audio",
+    dir: "audio",
+    priority: -1,
+    post_process: 2,
+    order: 3,
+    speed_cap: 20 * MIB,
+    direct_unpack: null,
+    match_patterns: [],
+    start_before_lower: false,
+  },
+];
+
+export const storage = {
+  dirs: [
+    { role: "state", path: "/config", min_free_bytes: 0, free_bytes: 20 * GIB },
+    {
+      role: "temp",
+      path: "/tmp/gonzbd",
+      min_free_bytes: 0,
+      free_bytes: 8 * GIB,
+    },
+    {
+      role: "incomplete",
+      path: "/downloads/incomplete",
+      min_free_bytes: GIB,
+      free_bytes: GIB / 2,
+    },
+    {
+      role: "complete",
+      path: "/downloads/complete",
+      min_free_bytes: GIB,
+      free_bytes: 1024 * GIB,
+    },
+  ],
+};
+
+export const check = (path: string) => ({
+  path,
+  resolved: path,
+  exists: true,
+  is_dir: true,
+  writable: !path.includes("readonly"),
+  owner: "1000:1000",
+  free_bytes: 3 * 1024 * GIB,
+  total_bytes: 4 * 1024 * GIB,
+  same_filesystem_as_incomplete: !path.includes("incomplete"),
+  same_filesystem_as_complete: true,
+});
+
+export const postprocess = {
+  health_check_on_intake: true,
+  sample_rate: 0.02,
+  sample_min: 50,
+  fail_early_threshold: 0.9,
+  incomplete_action: "fail",
+  direct_unpack: true,
+};
+
+export const watch = {
+  path: "/watch",
+  source: "settings",
+  interval_seconds: 10,
+  category_from_subfolder: true,
+  enabled: true,
+  last_scan: { at: "2026-12-12T14:31:00Z", added: 2, failed: 0 },
+};
+
+export const backups = [
+  {
+    name: "gonzbd-2026-12-12.tar.gz",
+    kind: "nightly",
+    size: 2.1 * MIB,
+    created_at: "2026-12-12T11:00:00Z",
+    app_version: "0.8.4",
+    schema_version: 137,
+  },
+  {
+    name: "pre-import-sabnzbd.tar.gz",
+    kind: "before_import",
+    size: 1.6 * MIB,
+    created_at: "2026-12-09T20:40:00Z",
+    app_version: "0.8.4",
+    schema_version: 137,
+  },
+];
+
+export const restorePreview = {
+  name: "pre-import-sabnzbd.tar.gz",
+  kind: "before_import",
+  created_at: "2026-12-09T20:40:00Z",
+  app_version: "0.8.4",
+  schema_version: 137,
+  contains_secrets: true,
+  comparison: {
+    servers: { backup: 3, now: 4, only_now: ["Delta"], only_backup: [] },
+    categories: { backup: 6, now: 6, changed: 2 },
+    api_keys: { backup: 2, now: 5, changed: 3 },
+    history: { backup: 1102, now: 1284 },
+  },
+  pause_seconds_estimate: 20,
+  warnings: [],
+};
+
+export const clients = {
+  window_hours: 24,
+  clients: [
+    {
+      name: "Sonarr",
+      version: "4.0.11",
+      scope: "main",
+      first_seen: "2026-12-01T10:00:00Z",
+      last_seen: new Date(Date.now() - 3_600_000).toISOString(),
+      calls: 900,
+    },
+    {
+      name: "Radarr",
+      version: "5.14",
+      scope: "nzb",
+      first_seen: "2026-12-01T10:00:00Z",
+      last_seen: new Date(Date.now() - 2 * 3_600_000).toISOString(),
+      calls: 40,
+    },
+    {
+      name: "Lidarr",
+      version: "",
+      scope: "main",
+      first_seen: "2026-11-01T10:00:00Z",
+      last_seen: "2026-11-20T10:00:00Z",
+      calls: 3,
+    },
+  ],
+};
+
+export const keys = {
+  keys: [
+    { scope: "main", masked: "************abcd" },
+    { scope: "nzb", masked: "************wxyz" },
+  ],
+};
+
+export const importPreview = {
+  token: "tok-1",
+  servers: [
+    {
+      key: "servers/a",
+      name: "Alpha EU",
+      host: "news.alpha.example",
+      port: 563,
+      tls: true,
+      username: "pascal",
+      max_conns: 60,
+      priority: 0,
+      role: "primary",
+      importable: true,
+      duplicate: false,
+      selected: true,
+      status: "new",
+    },
+    {
+      key: "servers/b",
+      name: "Bravo",
+      host: "news.bravo.example",
+      port: 443,
+      tls: true,
+      username: "pascal",
+      max_conns: 50,
+      priority: 0,
+      role: "primary",
+      importable: true,
+      duplicate: true,
+      duplicate_of: "Bravo US",
+      existing_name: "Bravo US",
+      selected: false,
+      status: "duplicate",
+    },
+    {
+      key: "servers/c",
+      name: "Broken",
+      host: "",
+      port: 119,
+      tls: false,
+      username: "",
+      importable: false,
+      problem: "the server has no host name",
+      duplicate: false,
+      selected: false,
+      status: "new",
+    },
+  ],
+  categories: [
+    {
+      name: "movies",
+      dir: "movies",
+      exists: true,
+      selected: true,
+      status: "same",
+      changes: [],
+    },
+    {
+      name: "tv",
+      dir: "tv",
+      exists: true,
+      selected: true,
+      status: "changes",
+      changes: ["priority to High"],
+    },
+    {
+      name: "anime",
+      dir: "anime",
+      exists: false,
+      selected: true,
+      status: "new",
+    },
+  ],
+  api_keys: [
+    {
+      scope: "main",
+      value: "9c1f…",
+      present: true,
+      conflict: true,
+      selected: false,
+      status: "changes",
+    },
+    {
+      scope: "nzb",
+      value: "4be7…",
+      present: true,
+      conflict: false,
+      selected: true,
+      status: "new",
+    },
+  ],
+  paths: [],
+  bandwidth: undefined,
+  items: [
+    {
+      area: "script",
+      setting: "script_dir",
+      status: "unsupported",
+      reason: "scripts are never run",
+    },
+  ],
+  conflicts: [],
+  warnings: [],
+  counts: { supported: 5, unsupported: 1, changed: 1 },
+  unsupported_groups: [
+    {
+      label: "Post-processing scripts",
+      count: 3,
+      reason: "Never run; use webhooks instead",
+    },
+    { label: "RSS feeds", count: 2, reason: "Out of scope" },
+  ],
+  path_suggestions: [
+    {
+      from: "/mnt/user/downloads/incomplete",
+      role: "incomplete",
+      suggested: "/downloads/incomplete",
+      reason: "SABnzbd's incomplete folder",
+    },
+    {
+      from: "/mnt/user/watch",
+      role: "watch",
+      suggested: "",
+      reason: "SABnzbd's watched folder",
+    },
+  ],
+};
+
+export const importResult = {
+  import_id: "imp-1",
+  backup: "pre-import-sabnzbd.tar.gz",
+  servers: [{ name: "Alpha EU", action: "created" }],
+  categories: [{ name: "tv", action: "updated" }],
+  api_keys: [
+    { name: "main", action: "skipped", reason: "kept the key in use" },
+  ],
+  server_checks: [],
+  path_checks: [],
+  rollback_available: true,
+  warnings: [],
+};
+
+/** The endpoints every pane may touch, for tests that do not care about them. */
+export function baseRoutes(): Record<string, unknown> {
+  return {
+    "GET /api/v1/categories": { categories },
+    "GET /api/v1/storage": storage,
+    "POST /api/v1/storage/check": ({ init }: { init?: RequestInit }) =>
+      check(String(JSON.parse(String(init?.body)).path)),
+    "GET /api/v1/settings/postprocess": postprocess,
+    "GET /api/v1/settings/watch": watch,
+    "GET /api/v1/settings/backup": {
+      nightly_at: "12:00",
+      keep_days: 14,
+      folder: "/config/backups",
+    },
+    "GET /api/v1/backups": { backups },
+    "GET /api/v1/integrations/clients": clients,
+    "GET /api/v1/apikeys": keys,
+    "GET /api/v1/status": { bandwidth_limit: 0 },
+    "GET /api/v1/settings/downloads": { cancel_policy: "retain" },
+    "GET /api/v1/history/retention": {
+      history_retention_days: 30,
+      history_retention_count: 0,
+    },
+    "GET /api/v1/import/sabnzbd": { last: null, rollback_available: false },
+  };
+}

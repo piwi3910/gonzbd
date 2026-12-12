@@ -34,6 +34,7 @@ import {
 } from "../queue/actions.ts";
 import { hasProblem } from "../queue/model.ts";
 import {
+  crumbsFor,
   hrefFor,
   infoFor,
   NAV,
@@ -254,7 +255,7 @@ export function Shell({ session, onLogout }: Props) {
           )}
           <div className="gz-main">
             <Topbar
-              crumbs={["gonzbd", ...info.crumbs]}
+              crumbs={["gonzbd", ...crumbsFor(route, param)]}
               live={live.connection === "open"}
             >
               <IconButton

@@ -179,9 +179,13 @@ paths:
                 priority: { type: integer, minimum: -1, maximum: 2, default: 0 }
                 post_process:
                   { type: integer, minimum: 0, maximum: 3, default: 3 }
+                speed_cap: { type: integer, format: int64, minimum: 0 }
+                direct_unpack: { type: boolean, nullable: true }
+                match_patterns: { type: array, items: { type: string } }
+                start_before_lower: { type: boolean }
       responses:
         "200":
-          description: The stored category.
+          description: The stored category. A field the body leaves out keeps its stored value (a new category takes the default).
           content:
             application/json:
               schema: { $ref: "#/components/schemas/Category" }
@@ -1725,9 +1729,32 @@ paths:
                   items: { type: string }
                 replace_api_keys: { type: boolean }
                 bandwidth: { type: boolean }
+                actions:
+                  type: object
+                  description: >
+                    Per item, keyed "server:<key>" or "category:<name>": skip
+                    leaves it out, replace imports it over the one here with the
+                    same host, port and user (server) or name (category),
+                    add_second imports it next to that one (renamed "name (2)").
+                    An action wins over the servers and categories lists.
+                  additionalProperties:
+                    type: string
+                    enum: [skip, replace, add_second]
+                path_map:
+                  type: array
+                  description: >
+                    Folder prefixes of the old installation mapped to absolute
+                    folders here, applied to the category folders (a result
+                    inside the complete folder is stored relative to it). Only
+                    configuration is changed; no folder is created or moved.
+                  items:
+                    type: object
+                    properties:
+                      from: { type: string }
+                      to: { type: string }
       responses:
         "200":
-          description: What was applied, with the post-import checks.
+          description: What was applied, with the post-import checks. A backup of the current state is made first (backup in the result); if that fails nothing is imported.
           content:
             application/json:
               schema: { $ref: "#/components/schemas/SabImportResult" }
@@ -2195,6 +2222,310 @@ paths:
         "409": { $ref: "#/components/responses/Error" }
         "503":
           description: gonzbd is shutting down.
+  /api/v1/categories/reorder:
+    post:
+      summary: Set the order of the categories
+      description: >
+        The order decides which category's match names win and where jobs of
+        categories with start_before_lower stand. Categories not named keep
+        their relative order after the named ones; the default category has no
+        place in the order.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [order]
+              properties:
+                order: { type: array, items: { type: string } }
+      responses:
+        "200":
+          description: The categories in their new order.
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  categories:
+                    type: array
+                    items: { $ref: "#/components/schemas/Category" }
+        "400": { $ref: "#/components/responses/Error" }
+        "404": { $ref: "#/components/responses/Error" }
+  /api/v1/storage/check:
+    post:
+      summary: Check a folder
+      description: >
+        Reports whether a folder exists, whether gonzbd can write into it
+        (for a missing folder: whether it could create it below its closest
+        existing parent), who owns it, its free space and whether it is on the
+        same file system as the incomplete and complete folders (a move between
+        them is then a rename). Nothing is created or written. A relative path
+        is taken relative to the complete folder. Paths with a ".." segment, a
+        NUL byte or more than 4096 characters are refused.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [path]
+              properties:
+                path: { type: string }
+      responses:
+        "200":
+          description: What was found.
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/StorageCheck" }
+        "400": { $ref: "#/components/responses/Error" }
+  /api/v1/settings/postprocess:
+    get:
+      summary: Post-processing settings
+      responses:
+        "200":
+          description: The settings.
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/PostProcessSettings" }
+    put:
+      summary: Set post-processing behaviour
+      description: >
+        A field the body leaves out keeps its value. health_check_on_intake
+        runs the check of POST /jobs/{id}/healthcheck on every new job, with
+        sample_rate of its articles (at least sample_min), at most two at a
+        time. A job that is likely to fail (more articles missing than its PAR2
+        blocks can rebuild) and predicted below fail_early_threshold is then
+        failed early, paused or left alone, as incomplete_action says. The job
+        is queued while it is checked and may already be downloading; the
+        outcome applies wherever it is by then.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/PostProcessSettings" }
+      responses:
+        "200":
+          description: The settings now in force.
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/PostProcessSettings" }
+        "400": { $ref: "#/components/responses/Error" }
+  /api/v1/settings/watch:
+    get:
+      summary: Watched folder settings
+      responses:
+        "200":
+          description: The settings and the last scan.
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/WatchSettings" }
+    put:
+      summary: Set the watched folder
+      description: >
+        NZB files dropped into the folder become jobs and are then moved to
+        .processed/ (to .failed/ with a reason when they are refused). The
+        folder must exist, be an absolute path and be writable. An empty path
+        stops watching, also when the configuration names a folder. The watcher
+        restarts at once. Without a stored setting the folder of the
+        configuration (GONZBD_WATCH_DIR) applies.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                path: { type: string }
+                interval_seconds: { type: integer, minimum: 1, maximum: 3600 }
+                category_from_subfolder: { type: boolean }
+      responses:
+        "200":
+          description: The settings now in force.
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/WatchSettings" }
+        "400": { $ref: "#/components/responses/Error" }
+  /api/v1/watch/scan:
+    post:
+      summary: Scan the watched folder now
+      description: >
+        Scans twice, one second apart, because a file is only taken once it
+        stayed unchanged in two scans.
+      responses:
+        "200":
+          description: What the scan did.
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  at: { type: string, format: date-time }
+                  added: { type: integer }
+                  failed: { type: integer }
+        "409": { $ref: "#/components/responses/Error" }
+        "501": { $ref: "#/components/responses/Error" }
+  /api/v1/integrations/clients:
+    get:
+      summary: Clients seen on the SABnzbd API
+      description: >
+        Every program that called the SABnzbd-compatible API with a valid key
+        (Sonarr, Radarr, ...), by the name and version in its User-Agent and
+        the scope of its key. Calls are counted in memory and stored every half
+        minute, so last_seen can lag by that much. At most 64 clients are kept;
+        one not seen for 90 days is forgotten.
+      responses:
+        "200":
+          description: The clients, most recently seen first.
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  clients:
+                    type: array
+                    items:
+                      type: object
+                      properties:
+                        name: { type: string }
+                        version: { type: string }
+                        scope: { type: string, enum: [main, nzb] }
+                        first_seen: { type: string, format: date-time }
+                        last_seen: { type: string, format: date-time }
+                        calls: { type: integer, format: int64 }
+                  window_hours:
+                    type: integer
+                    description: How recent a call counts as "seen" in Settings.
+  /api/v1/backups:
+    get:
+      summary: List the stored backups
+      responses:
+        "200":
+          description: Newest first.
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  backups:
+                    type: array
+                    items: { $ref: "#/components/schemas/BackupItem" }
+        "501": { $ref: "#/components/responses/Error" }
+    post:
+      summary: Make a backup now
+      description: >
+        Stores a backup of the settings, servers, keys, categories, schedules
+        and history (never the downloads) in the state directory, as kind
+        manual. It contains secrets.
+      responses:
+        "201":
+          description: The new backup.
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/BackupItem" }
+        "501": { $ref: "#/components/responses/Error" }
+  /api/v1/backups/{name}:
+    parameters:
+      - name: name
+        in: path
+        required: true
+        description: >
+          A backup name from the list. Anything else, including a path, is
+          refused with 400.
+        schema: { type: string }
+    get:
+      summary: Download a stored backup
+      description: >
+        The archive holds secrets (header X-Gonzbd-Backup-Contains-Secrets).
+      responses:
+        "200":
+          description: The archive.
+          content:
+            application/gzip:
+              schema: { type: string, format: binary }
+        "400": { $ref: "#/components/responses/Error" }
+        "404": { $ref: "#/components/responses/Error" }
+    delete:
+      summary: Delete a stored backup
+      responses:
+        "200":
+          description: Deleted.
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  deleted: { type: string }
+        "400": { $ref: "#/components/responses/Error" }
+        "404": { $ref: "#/components/responses/Error" }
+  /api/v1/backups/{name}/restore:
+    parameters:
+      - name: name
+        in: path
+        required: true
+        schema: { type: string }
+    post:
+      summary: Compare with, or restore, a stored backup
+      description: >
+        With dry_run true the archive is checked (checksum, integrity, schema
+        version) and compared with the current state; nothing changes. Without
+        it the restore runs: downloads pause and running work stops, a backup
+        of the current state is made (kind before_restore), the database is
+        replaced, the queue is re-checked the way start-up does (interrupted
+        jobs go back to the queue; files on disk are not touched), the settings
+        the backup holds apply, and downloads resume if they were running. The
+        pause flags stay what they were. Login sessions survive. A failure
+        before the replacement leaves everything as it was.
+      requestBody:
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                dry_run: { type: boolean, default: false }
+      responses:
+        "200":
+          description: The comparison (dry run) or the result.
+          content:
+            application/json:
+              schema:
+                oneOf:
+                  - { $ref: "#/components/schemas/BackupRestorePreview" }
+                  - { $ref: "#/components/schemas/BackupRestoreResult" }
+        "400": { $ref: "#/components/responses/Error" }
+        "404": { $ref: "#/components/responses/Error" }
+        "422": { $ref: "#/components/responses/Error" }
+  /api/v1/settings/backup:
+    get:
+      summary: Automatic backup settings
+      responses:
+        "200":
+          description: The settings.
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/BackupSettings" }
+    put:
+      summary: Set the automatic backups
+      description: >
+        One backup (kind nightly) a day at nightly_at local time, kept for
+        keep_days days; an empty time turns them off. A day missed while gonzbd
+        was off is made up at the next check. folder is read-only.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                nightly_at: { type: string, example: "02:30" }
+                keep_days: { type: integer, minimum: 1, maximum: 3650 }
+      responses:
+        "200":
+          description: The settings now in force.
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/BackupSettings" }
+        "400": { $ref: "#/components/responses/Error" }
 components:
   parameters:
     HistoryQ:
@@ -2781,6 +3112,34 @@ components:
         dir: { type: string }
         priority: { type: integer }
         post_process: { type: integer }
+        order:
+          type: integer
+          description: Position in the order that decides precedence, from 1.
+        speed_cap:
+          type: integer
+          format: int64
+          description: >
+            The most the category's running jobs download together, in
+            bytes per second; 0 is no cap. The global limit applies too.
+        direct_unpack:
+          type: boolean
+          nullable: true
+          description: >
+            Overrides the direct unpack default of
+            /settings/postprocess for the category's jobs; null follows it.
+        match_patterns:
+          type: array
+          items: { type: string }
+          description: >
+            Names that file a job without a category here: whole words of the
+            release name, "*" matches any run of characters. The Add NZB
+            category guess and submissions without a category use them,
+            the first category in order that matches wins.
+        start_before_lower:
+          type: boolean
+          description: >
+            The category's jobs start before queued jobs of the same priority
+            whose category is further down the order.
     HistoryJob:
       allOf:
         - { $ref: "#/components/schemas/Job" }
@@ -3620,6 +3979,15 @@ components:
               duplicate: { type: boolean }
               duplicate_of: { type: string }
               selected: { type: boolean }
+              status:
+                type: string
+                enum: [new, duplicate, changes]
+                description: >
+                  duplicate: the same host, port and user is configured here
+                  (existing_name) or earlier in the file; changes: it is, and
+                  importing would change the entries listed in changes.
+              existing_name: { type: string }
+              changes: { type: array, items: { type: string } }
         categories:
           type: array
           items:
@@ -3631,6 +3999,9 @@ components:
               post_process: { type: integer }
               exists: { type: boolean }
               selected: { type: boolean }
+              status: { type: string, enum: [new, same, changes] }
+              existing_name: { type: string }
+              changes: { type: array, items: { type: string } }
         api_keys:
           type: array
           items:
@@ -3645,6 +4016,7 @@ components:
               present: { type: boolean }
               conflict: { type: boolean }
               selected: { type: boolean }
+              status: { type: string, enum: [new, same, changes] }
         paths:
           type: array
           description: Not applied; set the named environment variable and mount the location.
@@ -3667,6 +4039,29 @@ components:
             current: { type: integer, format: int64 }
             conflict: { type: boolean }
             selected: { type: boolean }
+        unsupported_groups:
+          type: array
+          description: What is not imported, by kind, with the reason.
+          items:
+            type: object
+            properties:
+              label: { type: string }
+              count: { type: integer }
+              reason: { type: string }
+        path_suggestions:
+          type: array
+          description: >
+            SABnzbd folders with the folder gonzbd runs with for the same role,
+            where there is an obvious one ("" otherwise).
+          items:
+            type: object
+            properties:
+              from: { type: string }
+              role:
+                { type: string, enum: [complete, incomplete, watch, category] }
+              name: { type: string }
+              suggested: { type: string }
+              reason: { type: string }
         items:
           type: array
           description: The mapping table, one row per SABnzbd setting.
@@ -3741,6 +4136,9 @@ components:
               message: { type: string }
         rollback_available: { type: boolean }
         warnings: { type: array, items: { type: string } }
+        backup:
+          type: string
+          description: The backup made before the import (see /backups).
     ActivityEvent:
       type: object
       properties:
@@ -3848,3 +4246,134 @@ components:
         name: { type: string }
         action: { type: string, enum: [created, updated, skipped] }
         reason: { type: string }
+    StorageCheck:
+      type: object
+      properties:
+        path: { type: string }
+        resolved: { type: string }
+        exists: { type: boolean }
+        is_dir: { type: boolean }
+        writable: { type: boolean }
+        owner:
+          {
+            type: string,
+            description: "user:group, numeric ids where a name is unknown",
+          }
+        free_bytes: { type: integer, format: int64 }
+        total_bytes: { type: integer, format: int64 }
+        same_filesystem_as_incomplete: { type: boolean, nullable: true }
+        same_filesystem_as_complete: { type: boolean, nullable: true }
+        error: { type: string }
+    PostProcessSettings:
+      type: object
+      properties:
+        health_check_on_intake: { type: boolean, default: false }
+        sample_rate:
+          type: number
+          minimum: 0.001
+          maximum: 1
+          default: 0.02
+          description: Share of a job's data articles the check samples.
+        sample_min:
+          type: integer
+          readOnly: true
+          description: The fewest articles sampled per job.
+        fail_early_threshold:
+          type: number
+          minimum: 0
+          maximum: 1
+          default: 0.9
+        incomplete_action:
+          type: string
+          enum: [fail, pause, download]
+          default: fail
+        direct_unpack:
+          type: boolean
+          description: Default for categories that do not set direct_unpack.
+    WatchSettings:
+      type: object
+      properties:
+        path: { type: string }
+        source: { type: string, enum: ["", settings, config] }
+        interval_seconds: { type: integer }
+        category_from_subfolder: { type: boolean }
+        enabled: { type: boolean }
+        last_scan:
+          type: object
+          nullable: true
+          description: The latest scan that submitted or refused a file.
+          properties:
+            at: { type: string, format: date-time }
+            added: { type: integer }
+            failed: { type: integer }
+        scanned_at:
+          type: string
+          format: date-time
+          nullable: true
+          description: The latest scan of any kind.
+    BackupItem:
+      type: object
+      properties:
+        name: { type: string }
+        kind:
+          type: string
+          enum: [manual, nightly, before_upgrade, before_import, before_restore]
+        size: { type: integer, format: int64 }
+        created_at: { type: string, format: date-time }
+        app_version: { type: string }
+        schema_version: { type: integer }
+    BackupRestorePreview:
+      type: object
+      properties:
+        name: { type: string }
+        kind: { type: string }
+        created_at: { type: string, format: date-time }
+        app_version: { type: string }
+        schema_version: { type: integer }
+        contains_secrets: { type: boolean }
+        comparison:
+          type: object
+          properties:
+            servers:
+              type: object
+              properties:
+                backup: { type: integer }
+                now: { type: integer }
+                only_now: { type: array, items: { type: string } }
+                only_backup: { type: array, items: { type: string } }
+            categories:
+              type: object
+              properties:
+                backup: { type: integer }
+                now: { type: integer }
+                changed: { type: integer }
+            api_keys:
+              type: object
+              properties:
+                backup: { type: integer }
+                now: { type: integer }
+                changed: { type: integer }
+            history:
+              type: object
+              properties:
+                backup: { type: integer }
+                now: { type: integer }
+        pause_seconds_estimate: { type: integer }
+        warnings: { type: array, items: { type: string } }
+    BackupRestoreResult:
+      type: object
+      properties:
+        restored: { type: boolean }
+        name: { type: string }
+        previous_backup:
+          type: string
+          description: The backup of the state before the restore.
+        was_paused: { type: boolean }
+        resumed: { type: boolean }
+        requeued: { type: integer }
+    BackupSettings:
+      type: object
+      properties:
+        nightly_at: { type: string }
+        keep_days: { type: integer }
+        folder: { type: string, readOnly: true }
