@@ -1,0 +1,73 @@
+package search
+
+// The static part of the search: the actions of the command palette and the
+// panes of the Settings screen with the things that live in them.
+
+type action struct {
+	id, title, hint, icon, keywords string
+}
+
+var actions = []action{
+	{"pause_all", "Pause all downloads", "P", "pause", "pause stop downloads"},
+	{"resume_all", "Resume all downloads", "P", "play", "resume start downloads"},
+	{"pause_postprocessing", "Pause post-processing", "", "wrench", "pause post processing unpack repair"},
+	{"pause_1h", "Pause for 1 hour", "", "timer", "pause hour timed"},
+	{"add_nzb", "Add NZB", "N", "plus", "upload nzb file url new"},
+	{"toggle_theme", "Switch light or dark theme", "T", "sun", "theme dark light appearance"},
+	{"shortcuts", "Keyboard shortcuts", "?", "keyboard", "help keys"},
+	{"customize", "Customize dashboard", "", "layers", "cards widgets layout"},
+}
+
+func searchActions(q string) []Result {
+	var out []Result
+	for _, a := range actions {
+		if sc, ok := best(a.title, a.keywords, q); ok {
+			out = append(out, Result{Kind: KindAction, ID: "action:" + a.id, Title: a.title, Hint: a.hint, Icon: a.icon, Score: sc})
+		}
+	}
+	return out
+}
+
+// setting is something a settings pane holds; Pane is the pane id of the
+// Settings screen (#/settings/<pane>) and PaneLabel its name.
+type setting struct {
+	title, pane, paneLabel, icon, keywords string
+}
+
+var settingsCatalog = []setting{
+	{"General", "general", "General", "settings", "language time zone base url"},
+	{"Downloads", "downloads", "Downloads", "download", "speed limit bandwidth connections pause cancel"},
+	{"Speed limit", "downloads", "Downloads", "gauge", "bandwidth throttle cap"},
+	{"Scheduling", "scheduling", "Scheduling", "calendar-clock", "schedule rules windows"},
+	{"Storage and categories", "storage", "Storage and categories", "hard-drive", "folders directories incomplete complete disk space"},
+	{"Download folders", "storage", "Storage and categories", "folder-open", "incomplete complete directory path"},
+	{"Categories", "storage", "Storage and categories", "tags", "category policies priority"},
+	{"Post-processing", "pp", "Post-processing", "wrench", "verify repair extract par2 unpack direct unpack sample"},
+	{"Sonarr and Radarr", "integrations", "Sonarr and Radarr", "plug", "sabnzbd api clients arr connect"},
+	{"Path mapping", "integrations", "Sonarr and Radarr", "folder-open", "remote path sonarr radarr"},
+	{"Notifications", "notifications", "Notifications", "bell", "alerts email channels telegram discord"},
+	{"Webhooks and app", "webhooks", "Webhooks and app", "webhook", "web push mobile app quiet hours"},
+	{"Quiet hours", "webhooks", "Webhooks and app", "moon", "push silence night"},
+	{"Watched folder", "watch", "Watched folder", "folder-input", "watch directory nzb blackhole"},
+	{"Users and keys", "users", "Users and keys", "users", "accounts passwords admin"},
+	{"Password and sign-in", "users", "Users and keys", "key", "password login sign in passkey session"},
+	{"API keys", "users", "Users and keys", "key-round", "api key nzb key regenerate"},
+	{"Network and proxy", "network", "Network and proxy", "globe", "proxy tls ipv6 interface"},
+	{"Backup and import", "backup", "Backup and import", "archive", "backup restore export database"},
+	{"Import from SABnzbd", "backup", "Backup and import", "file-up", "sabnzbd ini migrate"},
+	{"Appearance", "appearance", "Appearance", "palette", "theme density dark light compact"},
+	{"About and updates", "about", "About and updates", "info", "version build update license"},
+}
+
+func searchSettings(q string) []Result {
+	var out []Result
+	for _, s := range settingsCatalog {
+		if sc, ok := best(s.title, s.keywords, q); ok {
+			out = append(out, Result{
+				Kind: KindSetting, ID: "setting:" + s.pane + ":" + s.title, Title: s.title, Hint: s.paneLabel, Icon: s.icon,
+				Href: "#/settings/" + s.pane, Score: sc,
+			})
+		}
+	}
+	return out
+}

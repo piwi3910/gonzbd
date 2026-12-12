@@ -193,6 +193,8 @@ export interface CommandPaletteProps<
   defaultQuery?: string;
   /** Replaces the default substring match, e.g. with a ranked search. */
   filter?: (items: T[], query: string) => T[];
+  /** Called when the text typed in the search field changes, e.g. to ask the server for more results. */
+  onQueryChange?: (query: string) => void;
 }
 
 const substring = <T extends CommandItem>(items: T[], q: string) =>
@@ -211,6 +213,7 @@ export function CommandPalette<T extends CommandItem = CommandItem>({
   inline,
   defaultQuery = "",
   filter = substring,
+  onQueryChange,
   className = "",
 }: CommandPaletteProps<T>) {
   const [q, setQ] = useState(defaultQuery);
@@ -252,7 +255,10 @@ export function CommandPalette<T extends CommandItem = CommandItem>({
           autoFocus={!inline}
           value={q}
           placeholder={placeholder}
-          onChange={(e) => setQ(e.target.value)}
+          onChange={(e) => {
+            setQ(e.target.value);
+            onQueryChange?.(e.target.value);
+          }}
           onKeyDown={onKey}
         />
         <Kbd>esc</Kbd>

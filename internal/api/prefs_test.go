@@ -1,0 +1,354 @@
+package api
+
+import (
+	"context"
+	"fmt"
+	"net/http"
+	"net/url"
+	"path/filepath"
+	"strings"
+	"testing"
+	"time"
+
+	"github.com/piwi3910/gonzbd/internal/categories"
+	"github.com/piwi3910/gonzbd/internal/clients"
+	"github.com/piwi3910/gonzbd/internal/prefs"
+	"github.com/piwi3910/gonzbd/internal/search"
+	"github.com/piwi3910/gonzbd/internal/servers"
+)
+
+// TestPreferencesRoundTrip: GONZBD-140. Defaults come back before anything
+// is saved; a partial PUT keeps the other fields; the dashboard cards keep
+// their order, width and visibility; bad values are refused with their field;
+// and with a user resolver each user has their own document while a user
+// without one reads the global row.
+// Fails if a field is dropped or reset on save, the card order is lost, an
+// unknown card or width is accepted, or users share one document once the
+// resolver is set.
+func TestPreferencesRoundTrip(t *testing.T) {
+	var user string
+	e, _, _ := newPanesEnv(t, func(o *Options) { o.PrefsUser = func(*http.Request) string { return user } })
+
+	var p prefs.Prefs
+	e.json(t, "GET", "/api/v1/me/preferences", "", 200, &p)
+	if p.Theme != "system" || p.TimeRange != "1h" || len(p.Dashboard.Cards) != 9 || p.Dashboard.Cards[3].ID != "throughput" || p.Dashboard.Cards[3].Width != "m" {
+		t.Fatalf("defaults = %+v", p)
+	}
+
+	// Global row (no resolver answer yet).
+	e.json(t, "PUT", "/api/v1/me/preferences",
+		`{"theme":"light","density":"compact","time_range":"6h","quiet_hours":{"enabled":true,"start":"23:00","end":"06:30","timezone":"Europe/Brussels"},
+		  "dashboard":{"cards":[{"id":"queue","width":"l","hidden":false},{"id":"speed","width":"m","hidden":true},{"id":"bottleneck","width":"s","hidden":false}]}}`, 200, &p)
+	e.json(t, "PUT", "/api/v1/me/preferences", `{"theme":"dark"}`, 200, &p)
+	var got prefs.Prefs
+	e.json(t, "GET", "/api/v1/me/preferences", "", 200, &got)
+	if got.Theme != "dark" || got.Density != "compact" || got.TimeRange != "6h" {
+		t.Fatalf("a partial PUT must keep the other fields: %+v", got)
+	}
+	if got.QuietHours != (prefs.QuietHours{Enabled: true, Start: "23:00", End: "06:30", Timezone: "Europe/Brussels"}) {
+		t.Fatalf("quiet hours = %+v", got.QuietHours)
+	}
+	want := []prefs.Card{{ID: "queue", Width: "l"}, {ID: "speed", Width: "m", Hidden: true}, {ID: "bottleneck", Width: "s"}}
+	if fmt.Sprint(got.Dashboard.Cards) != fmt.Sprint(want) {
+		t.Fatalf("cards = %+v, want %+v (order, width, hidden)", got.Dashboard.Cards, want)
+	}
+
+	for _, body := range []string{
+		`{"theme":"purple"}`, `{"density":"huge"}`, `{"time_range":"2d"}`,
+		`{"quiet_hours":{"enabled":true,"start":"25:00","end":"06:00"}}`,
+		`{"quiet_hours":{"enabled":true,"start":"22:00","end":"06:00","timezone":"Mars/Base"}}`,
+		`{"dashboard":{"cards":[{"id":"nope","width":"s"}]}}`,
+		`{"dashboard":{"cards":[{"id":"queue","width":"xl"}]}}`,
+		`{"dashboard":{"cards":[{"id":"queue","width":"s"},{"id":"queue","width":"m"}]}}`,
+		`{"bogus":1}`,
+	} {
+		e.json(t, "PUT", "/api/v1/me/preferences", body, 400, nil)
+	}
+	var eb struct{ Field string }
+	e.json(t, "PUT", "/api/v1/me/preferences", `{"theme":"purple"}`, 400, &eb)
+	if eb.Field != "theme" {
+		t.Fatalf("field = %q", eb.Field)
+	}
+
+	// Per user: alice reads the global row until she saves, bob is separate.
+	user = "alice"
+	e.json(t, "GET", "/api/v1/me/preferences", "", 200, &got)
+	if got.Theme != "dark" {
+		t.Fatalf("a user without a row reads the global one: %+v", got)
+	}
+	e.json(t, "PUT", "/api/v1/me/preferences", `{"theme":"light"}`, 200, &got)
+	user = "bob"
+	e.json(t, "GET", "/api/v1/me/preferences", "", 200, &got)
+	if got.Theme != "dark" {
+		t.Fatalf("bob must not see alice's choice: %+v", got)
+	}
+	user = "alice"
+	e.json(t, "GET", "/api/v1/me/preferences", "", 200, &got)
+	if got.Theme != "light" || got.TimeRange != "6h" {
+		t.Fatalf("alice = %+v", got)
+	}
+	user = ""
+	e.json(t, "GET", "/api/v1/me/preferences", "", 200, &got)
+	if got.Theme != "dark" {
+		t.Fatalf("the global row changed: %+v", got)
+	}
+}
+
+// TestSetupStateResumes: GONZBD-140. The state lists the steps in wizard
+// order and Current is the first one not done, so a wizard left half way
+// resumes there: a tested server, the two storage folders checked through
+// the existing endpoint, a category and a SABnzbd API client each move it on.
+// Skipping a step passes it; dismissing hides the wizard; a used install
+// (a job exists) never shows it.
+// Fails if Current does not advance with the evidence, a step is done without
+// it, or Show ignores dismissal or use.
+func TestSetupStateResumes(t *testing.T) {
+	tracker := (*clients.Tracker)(nil)
+	e, inc, comp := newPanesEnv(t, func(o *Options) {
+		tracker = clients.New(o.Store)
+		o.Clients = tracker
+	})
+	type state struct {
+		Steps []struct {
+			ID            string
+			Done, Skipped bool
+			Detail        string
+		}
+		Current                   string
+		Complete, Dismissed, Show bool
+	}
+	get := func() state {
+		t.Helper()
+		var s state
+		e.json(t, "GET", "/api/v1/setup/state", "", 200, &s)
+		return s
+	}
+	doneIDs := func(s state) string {
+		var ids []string
+		for _, x := range s.Steps {
+			if x.Done {
+				ids = append(ids, x.ID)
+			}
+		}
+		return strings.Join(ids, ",")
+	}
+
+	s := get()
+	if len(s.Steps) != 5 || s.Steps[0].ID != "account" || s.Current != "account" || !s.Show || doneIDs(s) != "" {
+		t.Fatalf("fresh install: %+v", s)
+	}
+	e.exec(t, `INSERT INTO auth_users(id, username, password_hash, created_at, updated_at) VALUES (1, 'admin', 'x', 'now', 'now')`)
+	if s = get(); s.Current != "server" || doneIDs(s) != "account" {
+		t.Fatalf("after the admin: %+v", s)
+	}
+
+	// A server that was added but not tested does not count.
+	if _, err := servers.NewRepo(e.st).Create(context.Background(), servers.Server{Name: "Alpha", Host: "news.example", Port: 563, TLS: true, MaxConns: 10, Enabled: true, Role: servers.RolePrimary}); err != nil {
+		t.Fatal(err)
+	}
+	if s = get(); s.Current != "server" || !strings.Contains(s.Steps[1].Detail, "not tested") {
+		t.Fatalf("added, not tested: %+v", s)
+	}
+	NoteServerTested(context.Background(), e.set, false)
+	if s = get(); s.Current != "server" {
+		t.Fatalf("a failed test must not count: %+v", s)
+	}
+	NoteServerTested(context.Background(), e.set, true)
+	if s = get(); s.Current != "storage" || doneIDs(s) != "account,server" {
+		t.Fatalf("after the server test: %+v", s)
+	}
+
+	// Storage: both configured folders must pass the existing check.
+	e.json(t, "POST", "/api/v1/storage/check", `{"path":`+jsonStr(inc)+`}`, 200, nil)
+	e.json(t, "POST", "/api/v1/storage/check", `{"path":`+jsonStr(filepath.Join(inc, "elsewhere"))+`}`, 200, nil)
+	if s = get(); s.Current != "storage" || !strings.Contains(s.Steps[2].Detail, "complete") {
+		t.Fatalf("one folder checked: %+v", s)
+	}
+	e.json(t, "POST", "/api/v1/storage/check", `{"path":`+jsonStr(comp)+`}`, 200, nil)
+	if s = get(); s.Current != "categories" {
+		t.Fatalf("after storage: %+v", s)
+	}
+
+	// Categories: one exists; apps: the SABnzbd API was called with the main key.
+	if err := categories.NewRepo(e.st).Put(context.Background(), categories.Category{Name: "movies", Dir: "movies"}); err != nil {
+		t.Fatal(err)
+	}
+	if s = get(); s.Current != "apps" {
+		t.Fatalf("after categories: %+v", s)
+	}
+	tracker.Seen("Sonarr", "4.0", "nzb") // the NZB-only key is not a connection
+	if err := tracker.Flush(context.Background()); err != nil {
+		t.Fatal(err)
+	}
+	if s = get(); s.Current != "apps" {
+		t.Fatalf("an nzb-scope client must not count: %+v", s)
+	}
+	tracker.Seen("Sonarr", "4.0", "main")
+	if err := tracker.Flush(context.Background()); err != nil {
+		t.Fatal(err)
+	}
+	if s = get(); s.Current != "" || !s.Complete || s.Show || doneIDs(s) != "account,server,storage,categories,apps" {
+		t.Fatalf("all done: %+v", s)
+	}
+
+	// Skipped steps pass; dismissal and use hide the wizard.
+	e.exec(t, `DELETE FROM categories`)
+	e.json(t, "PUT", "/api/v1/setup/state", `{"skipped":["categories"]}`, 200, &s)
+	if !s.Complete || !s.Steps[3].Skipped || s.Steps[3].Done {
+		t.Fatalf("skipped: %+v", s)
+	}
+	e.json(t, "PUT", "/api/v1/setup/state", `{"skipped":["bogus"]}`, 400, nil)
+	e.json(t, "PUT", "/api/v1/setup/state", `{"skipped":[]}`, 200, &s)
+	if !s.Show || s.Current != "categories" {
+		t.Fatalf("un-skipped: %+v", s)
+	}
+	e.json(t, "PUT", "/api/v1/setup/state", `{"dismissed":true}`, 200, &s)
+	if s.Show || !s.Dismissed || s.Current != "categories" {
+		t.Fatalf("dismissed: %+v", s)
+	}
+	e.json(t, "PUT", "/api/v1/setup/state", `{"dismissed":false}`, 200, &s)
+	e.seed(t, seedJob{id: "j1", name: "First.Job", state: "queued", updated: time.Now()})
+	if s = get(); s.Show {
+		t.Fatalf("an install with jobs is in use: %+v", s)
+	}
+}
+
+func jsonStr(s string) string { return `"` + strings.ReplaceAll(s, `\`, `\\`) + `"` }
+
+// searchEnv is an API with a fake server list and a mix of jobs.
+func searchEnv(t *testing.T) *env {
+	t.Helper()
+	e, _, _ := newPanesEnv(t, func(o *Options) {
+		o.ServerSource = &fakeServers{snaps: []servers.Snapshot{
+			{ID: "s1", Name: "Alpha EU", Enabled: true},
+			{ID: "s2", Name: "Charlie block", Enabled: false, Fallback: true},
+		}}
+	})
+	return e
+}
+
+type hit struct {
+	Kind, ID, Title, Hint, Href string
+	Score                       float64
+}
+
+func (e *env) search(t *testing.T, q string) []hit {
+	t.Helper()
+	var r struct{ Results []hit }
+	e.json(t, "GET", "/api/v1/search?q="+url.QueryEscape(q), "", 200, &r)
+	return r.Results
+}
+
+func titles(hs []hit) string {
+	var out []string
+	for _, h := range hs {
+		out = append(out, h.Kind+":"+h.Title)
+	}
+	return strings.Join(out, " | ")
+}
+
+// TestSearchRanked: GONZBD-140. One list ranks queue jobs, history, servers,
+// settings panes and actions: an exact or prefix match outranks a word or
+// substring match, a title match outranks a keyword match, jobs are split
+// into queue and history by state, a name that merely contains the query is
+// found, LIKE wildcards in the query are literal, and the list is bounded.
+// Fails if the order of the matches changes, a kind is missing, a wildcard
+// matches everything, or a result list is unbounded.
+func TestSearchRanked(t *testing.T) {
+	e := searchEnv(t)
+	now := time.Now()
+	e.seed(t,
+		seedJob{id: "a", name: "Pause.Menu.Sounds.Pack", state: "queued", bytes: 2_500_000_000, updated: now},
+		seedJob{id: "b", name: "Podcast.Archive.2026.W49", state: "paused", bytes: 2_300_000_000, updated: now},
+		seedJob{id: "c", name: "Ubuntu.24.04.Desktop.amd64", state: "downloading", bytes: 6_100_000_000, updated: now},
+		seedJob{id: "d", name: "Old.Show.S01E01.pause", state: "completed", bytes: 900_000_000, updated: now.Add(-time.Hour)},
+		seedJob{id: "e", name: "100%_Real.Thing", state: "failed", updated: now},
+		seedJob{id: "f", name: "Some.Other.Thing", state: "cancelled", updated: now},
+	)
+
+	got := e.search(t, "pause")
+	if len(got) < 5 {
+		t.Fatalf("pause: %s", titles(got))
+	}
+	// Actions "Pause all downloads" (prefix, 1) first, then the queue job
+	// that starts with it; the history job that only contains the word comes
+	// after the prefix matches.
+	if got[0].Kind != "action" || !strings.HasPrefix(got[0].Title, "Pause") {
+		t.Fatalf("pause: first = %s", titles(got))
+	}
+	idx := func(kind, title string) int {
+		for i, h := range got {
+			if h.Kind == kind && h.Title == title {
+				return i
+			}
+		}
+		return -1
+	}
+	q, h := idx("job", "Pause.Menu.Sounds.Pack"), idx("history", "Old.Show.S01E01.pause")
+	if q < 0 || h < 0 || q > h {
+		t.Fatalf("a queue job starting with the query must precede a history job containing it: %s", titles(got))
+	}
+	for i := 1; i < len(got); i++ {
+		if got[i].Score < got[i-1].Score {
+			t.Fatalf("scores must not decrease: %s", titles(got))
+		}
+	}
+	if got[q].Href != "#/job/a" || !strings.HasPrefix(got[q].Hint, "Queued") {
+		t.Fatalf("job hit = %+v", got[q])
+	}
+
+	// Settings panes and servers, title before keywords.
+	got = e.search(t, "path")
+	if len(got) == 0 || got[0].Kind != "setting" || got[0].Title != "Path mapping" || got[0].Hint != "Sonarr and Radarr" || got[0].Href != "#/settings/integrations" {
+		t.Fatalf("path: %s", titles(got))
+	}
+	got = e.search(t, "alpha")
+	if len(got) != 1 || got[0].Kind != "server" || got[0].Href != "#/servers" {
+		t.Fatalf("alpha: %s", titles(got))
+	}
+	if got = e.search(t, "charlie"); len(got) != 1 || !strings.Contains(got[0].Hint, "Fallback") || !strings.Contains(got[0].Hint, "disabled") {
+		t.Fatalf("charlie: %+v", got)
+	}
+	// Contains, not just prefix: the word inside the name.
+	if got = e.search(t, "desktop"); len(got) != 1 || got[0].Kind != "job" || got[0].Title != "Ubuntu.24.04.Desktop.amd64" {
+		t.Fatalf("desktop: %s", titles(got))
+	}
+	// Several words in order, separators ignored.
+	if got = e.search(t, "ubuntu 24"); len(got) == 0 || got[0].ID != "job:c" {
+		t.Fatalf("ubuntu 24: %s", titles(got))
+	}
+	// Case-insensitive prefix through the index.
+	if got = e.search(t, "PODCAST"); len(got) == 0 || got[0].ID != "job:b" {
+		t.Fatalf("PODCAST: %s", titles(got))
+	}
+	// Wildcards are literal.
+	if got = e.search(t, "%"); len(got) != 1 || got[0].ID != "job:e" {
+		t.Fatalf("%%: %s", titles(got))
+	}
+	if got = e.search(t, "_"); len(got) != 0 {
+		t.Fatalf("a query of separators is empty: %s", titles(got))
+	}
+	// Empty and bad input.
+	if got = e.search(t, "   "); len(got) != 0 {
+		t.Fatalf("empty query: %s", titles(got))
+	}
+	e.json(t, "GET", "/api/v1/search?q=a&limit=0", "", 400, nil)
+	e.json(t, "GET", "/api/v1/search?q=a&limit=51", "", 400, nil)
+
+	// Bounded: many matching jobs, but never more than PerKind per kind and
+	// limit overall.
+	var many []seedJob
+	for i := 0; i < 200; i++ {
+		many = append(many, seedJob{id: fmt.Sprintf("m%03d", i), name: fmt.Sprintf("Bulk.Item.%03d", i), state: "completed", updated: now.Add(-time.Duration(i) * time.Second)})
+	}
+	e.seed(t, many...)
+	got = e.search(t, "bulk")
+	if len(got) != search.PerKind {
+		t.Fatalf("bulk: %d results, want %d", len(got), search.PerKind)
+	}
+	var lim struct{ Results []hit }
+	e.json(t, "GET", "/api/v1/search?q=a&limit=3", "", 200, &lim)
+	if len(lim.Results) != 3 {
+		t.Fatalf("limit: %d", len(lim.Results))
+	}
+}

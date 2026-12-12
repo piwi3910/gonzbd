@@ -35,6 +35,9 @@ type ManagerOptions struct {
 	// Now is the clock (default time.Now); quota periods use its location.
 	Now    func() time.Time
 	Logger *slog.Logger
+	// OnTest, when set, is told the result of every connection test made
+	// through the API (the setup wizard records that one succeeded).
+	OnTest func(s Server, r TestResult)
 }
 
 // activeConner is implemented by fetchers that know their open connections.

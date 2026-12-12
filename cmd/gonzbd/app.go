@@ -251,6 +251,7 @@ func start(ctx context.Context, cfg config.Config, st *store.Store, srv *httpser
 		NewFetcher:  newFetcher(limiters, logger),
 		SyncAccount: func(id string, n int) { limiters.set(id, n) },
 		Logger:      logger,
+		OnTest:      func(_ servers.Server, r servers.TestResult) { api.NoteServerTested(ctx, sets, r.OK) }, // GONZBD-140
 	})
 	sabProgress := sabapi.NewProgressTracker() // SABnzbd queue speed/ETA (GONZBD-62)
 	// GONZBD-126: the same engine progress feeds the native queue API and the

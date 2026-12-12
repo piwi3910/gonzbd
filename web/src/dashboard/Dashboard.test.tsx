@@ -17,6 +17,7 @@ import {
   queueList,
   queueSummary,
 } from "../test/fixtures.ts";
+import { DEFAULT_CARDS } from "../prefs/prefs.tsx";
 import { FakeEventSource, mockApi, session } from "../test/helpers.ts";
 
 const GIB = 1024 ** 3;
@@ -198,6 +199,14 @@ function routes(extra: Record<string, unknown> = {}) {
   };
 }
 
+const prefs = {
+  theme: "system",
+  density: "comfortable",
+  time_range: "1h",
+  quiet_hours: { enabled: false, start: "22:00", end: "07:00", timezone: "" },
+  dashboard: { cards: DEFAULT_CARDS },
+};
+
 function setup(extra: Record<string, unknown> = {}) {
   const api = mockApi(routes(extra));
   vi.stubGlobal("fetch", api.fetch);
@@ -282,7 +291,20 @@ describe("Dashboard header and stats", () => {
 
   // Each card must read its own feed: stream metrics, summary, history, tuning.
   it("fills the six stat cards from the metrics, summary and history", async () => {
-    setup();
+    // The default layout has three stat cards; the other three are added cards.
+    setup({
+      "GET /api/v1/me/preferences": {
+        ...prefs,
+        dashboard: {
+          cards: [
+            ...prefs.dashboard.cards,
+            { id: "running", width: "s", hidden: false },
+            { id: "completed", width: "s", hidden: false },
+            { id: "health", width: "s", hidden: false },
+          ],
+        },
+      },
+    });
     await ready();
     expect(within(card("Download speed")).getByText("84.2")).toBeTruthy();
     expect(

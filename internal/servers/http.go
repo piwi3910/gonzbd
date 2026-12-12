@@ -230,7 +230,11 @@ func (m *Manager) respondTest(ctx context.Context, w http.ResponseWriter, s Serv
 		writeErr(w, &ValidationError{Field: "host", Msg: "the host name is required"})
 		return
 	}
-	writeJSON(w, http.StatusOK, Test(ctx, s))
+	res := Test(ctx, s)
+	if m.o.OnTest != nil {
+		m.o.OnTest(s, res)
+	}
+	writeJSON(w, http.StatusOK, res)
 }
 
 func (m *Manager) handleStats(w http.ResponseWriter, r *http.Request) {

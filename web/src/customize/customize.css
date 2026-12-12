@@ -1,0 +1,152 @@
+/* The Customize screen: a banner, the dashboard as placeholder cards and the
+   list of cards that can be added. */
+.gz-cust__banner {
+  padding: 14px 18px;
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 12px;
+  flex-wrap: wrap;
+  background: var(--az-selected-bg);
+  border-color: var(--az-indicator);
+}
+.gz-cust__bannertext {
+  display: flex;
+  gap: 10px;
+  align-items: center;
+  color: var(--az-selected-text);
+  font-size: 13px;
+  font-weight: 500;
+}
+.gz-cust__btns {
+  display: flex;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+.gz-cust__live {
+  margin: 0;
+  height: 0;
+  overflow: hidden;
+}
+.gz-cust {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 18px;
+  align-items: flex-start;
+}
+.gz-cust__grid {
+  flex: 999 1 640px;
+  min-width: 0;
+  display: grid;
+  grid-template-columns: repeat(6, minmax(0, 1fr));
+  gap: 14px;
+}
+.gz-cust__card {
+  padding: 16px;
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  border: 1px dashed var(--az-border-strong);
+  min-width: 0;
+}
+/* A hidden card is dimmed like in the artboard, but its text keeps enough
+   contrast: only the preview and the controls fade. */
+.gz-cust__card--hidden .gz-cust__preview,
+.gz-cust__card--hidden .gz-cust__grip,
+.gz-cust__card--hidden .gz-cust__name > svg {
+  opacity: 0.45;
+}
+.gz-cust__card--hidden .gz-cust__name b {
+  color: var(--az-muted);
+}
+.gz-cust__card--over {
+  border-color: var(--az-indicator);
+  border-style: solid;
+}
+.gz-cust__head {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 10px;
+  flex-wrap: wrap;
+}
+.gz-cust__name {
+  display: flex;
+  gap: 8px;
+  align-items: center;
+  color: var(--az-muted);
+  min-width: 0;
+}
+.gz-cust__name b {
+  font-size: 13px;
+  font-weight: 500;
+  color: var(--az-text);
+}
+.gz-cust__grip {
+  display: inline-flex;
+  align-items: center;
+  padding: 2px;
+  border: 0;
+  background: none;
+  color: inherit;
+  cursor: grab;
+  border-radius: var(--az-radius-sm);
+}
+.gz-cust__ctl {
+  flex: none;
+  display: flex;
+  gap: 4px;
+  align-items: center;
+}
+.gz-cust__preview {
+  border-radius: 6px;
+  background: var(--az-raised);
+}
+.gz-cust__empty {
+  grid-column: 1 / -1;
+  margin: 0;
+  padding: 32px;
+  text-align: center;
+  color: var(--az-muted);
+  border: 1px dashed var(--az-border-strong);
+  border-radius: var(--az-radius-md);
+}
+.gz-cust__add {
+  flex: 1 1 300px;
+  min-width: 0;
+  padding: 22px;
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+}
+.gz-cust__addtitle {
+  margin: 0;
+  font-size: 14px;
+  font-weight: 600;
+}
+.gz-cust__addsub {
+  margin: 3px 0 0;
+  font-size: 11px;
+  color: var(--az-muted);
+}
+.gz-cust__item {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 10px;
+  padding: 10px 12px;
+  border: 1px solid var(--az-border);
+  border-radius: 6px;
+  cursor: grab;
+}
+.gz-cust__item .gz-cust__name {
+  color: var(--az-text-2);
+}
+.gz-cust__item .gz-cust__addsub {
+  margin: 0;
+}
+@media (max-width: 680px) {
+  .gz-cust__card {
+    grid-column: span 6 !important;
+  }
+}
