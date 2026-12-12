@@ -95,6 +95,23 @@ below the hard floor, a quarter of `min_free_incomplete`, and the request is
 refused with `409` and the reason `disk_hard_floor` when the job's remaining
 bytes would not fit above that floor.
 
+`GET /api/v1/storage/forecast` projects free space per volume (directories on
+one filesystem share a volume) from the queue order, the current download
+speed and the extraction reserve, and says when the floor would be crossed;
+`GET /api/v1/storage` adds `projected_need_bytes` and the floor per volume. The
+event stream carries topic `storage` when free space crosses a floor or the
+forecast starts or stops crossing it.
+
+`POST /api/v1/storage/cleanup` finds files no job owns, as a dry run that
+removes nothing and then, for the paths you pick from that list, removes
+exactly those if they are still orphans. It looks at unknown entries in the
+incomplete directory (a job owns its directory in every state, failed ones
+included, because their files are kept for a retry), at gonzbd's own leftovers
+(`gonzbd-*`, `.gonzbd-*`) older than an hour in the temp directory, and at
+interrupted publish staging (`.gonzbd-staging-*`) in the complete directory.
+It never lists or touches anything else, and never follows symlinks. Do not
+point the incomplete directory at a directory that holds other data.
+
 ### Ownership
 
 gonzbd never runs as root and never chowns anything. Whatever UID/GID it

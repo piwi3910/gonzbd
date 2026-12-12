@@ -1,0 +1,374 @@
+package api
+
+import (
+	"context"
+	"encoding/json"
+	"errors"
+	"io"
+	"log/slog"
+	"net/http"
+	"slices"
+	"strings"
+	"sync"
+	"time"
+
+	"github.com/piwi3910/gonzbd/internal/job"
+	"github.com/piwi3910/gonzbd/internal/storage"
+)
+
+// Defaults of the storage forecast and cleanup.
+const (
+	defaultForecastHorizon = 90 * time.Minute
+	maxForecastHorizon     = 24 * time.Hour
+	// cleanupMinAge keeps files of the temp and complete directories out of
+	// the cleanup list while something may still be using them.
+	cleanupMinAge = time.Hour
+	// storageEvery is how often the monitor looks at free space.
+	storageEvery = 10 * time.Second
+)
+
+// storageService is the storage half of the API: volumes, the forecast, the
+// monitor that announces threshold crossings, and the orphan cleanup.
+type storageService struct {
+	a        *API
+	progress func(jobID string) (done, speed int64, ok bool)
+	free     func(path string) (uint64, error)
+	now      func() time.Time
+	pub      interface {
+		Publish(topic, key string, data any)
+	}
+
+	mu    sync.Mutex
+	state map[string]volState // by volume id
+}
+
+type volState struct{ paused, crossing bool }
+
+func newStorageService(a *API, progress func(string) (int64, int64, bool)) *storageService {
+	s := &storageService{a: a, progress: progress, free: storage.FreeSpace, now: time.Now, state: map[string]volState{}}
+	if a.bus != nil {
+		s.pub = a.bus
+	}
+	return s
+}
+
+func (a *API) storageRoutes(h func(string, http.HandlerFunc)) {
+	h("GET /api/v1/storage/forecast", a.stor.getForecast)
+	h("POST /api/v1/storage/cleanup", a.stor.postCleanup)
+}
+
+// RunStorageMonitor checks free space every few seconds until ctx is done and
+// publishes threshold crossings on the "storage" event topic.
+func (a *API) RunStorageMonitor(ctx context.Context) {
+	a.stor.run(ctx, storageEvery)
+}
+
+// volumes groups the managed directories by filesystem.
+func (s *storageService) volumes() []storage.ForecastVolume {
+	var out []storage.ForecastVolume
+	byDev := map[uint64]int{}
+	for _, d := range s.a.storageDirs {
+		dev, derr := storage.DeviceID(d.Path)
+		i, seen := byDev[dev]
+		if derr != nil || !seen {
+			out = append(out, storage.ForecastVolume{})
+			i = len(out) - 1
+			if derr == nil {
+				byDev[dev] = i
+			}
+			if free, err := s.free(d.Path); err == nil {
+				out[i].Free, out[i].Known = free, true
+			}
+		}
+		v := &out[i]
+		v.Roles = append(v.Roles, d.Role)
+		v.ID = strings.Join(v.Roles, "+")
+		v.PauseAt = max(v.PauseAt, d.MinFree)
+		v.Incomplete = v.Incomplete || d.Role == "incomplete"
+		v.Complete = v.Complete || d.Role == "complete"
+	}
+	return out
+}
+
+// queue turns the queue into the forecast's input: jobs in queue order, what
+// each still has to download and the current speed.
+func (s *storageService) queue(ctx context.Context) (jobs []storage.ForecastJob, speed int64, err error) {
+	list, err := s.a.jobs.List(ctx, job.ListFilter{States: job.QueueStates})
+	if err != nil {
+		return nil, 0, err
+	}
+	for _, j := range list {
+		fj := storage.ForecastJob{ID: j.ID, Total: j.Bytes}
+		switch j.State {
+		case job.Paused, job.FetchingNZB:
+			continue // not progressing, or its size is not known yet
+		case job.Verifying, job.Repairing, job.Extracting, job.Finalizing:
+			// downloaded: Remaining stays 0
+		default:
+			fj.Remaining = j.Bytes
+			if s.progress != nil {
+				if done, sp, ok := s.progress(j.ID); ok {
+					fj.Remaining = max(j.Bytes-done, 0)
+					speed += sp
+				}
+			}
+		}
+		jobs = append(jobs, fj)
+	}
+	return jobs, speed, nil
+}
+
+func (s *storageService) forecast(ctx context.Context, horizon, step time.Duration) (storage.Forecast, error) {
+	jobs, speed, err := s.queue(ctx)
+	if err != nil {
+		return storage.Forecast{}, err
+	}
+	return storage.Project(storage.ForecastInput{
+		Now: s.now(), Horizon: horizon, Step: step, Speed: speed, Jobs: jobs, Volumes: s.volumes(),
+	}), nil
+}
+
+// ---- GET /api/v1/storage ----
+
+type storageDirDTO struct {
+	StorageDir
+	FreeBytes *uint64 `json:"free_bytes,omitempty"`
+	Error     string  `json:"error,omitempty"`
+	// Volume is the id of the filesystem the directory is on; directories
+	// with the same volume share their free space.
+	Volume string `json:"volume"`
+	// ProjectedNeedBytes and PauseThresholdBytes are those of the volume.
+	ProjectedNeedBytes  int64 `json:"projected_need_bytes"`
+	PauseThresholdBytes int64 `json:"pause_threshold_bytes"`
+}
+
+type storageVolumeDTO struct {
+	ID                  string   `json:"id"`
+	Roles               []string `json:"roles"`
+	FreeBytes           *int64   `json:"free_bytes,omitempty"`
+	PauseThresholdBytes int64    `json:"pause_threshold_bytes"`
+	ProjectedNeedBytes  int64    `json:"projected_need_bytes"`
+	IntakePaused        bool     `json:"intake_paused"`
+}
+
+func (a *API) getStorage(w http.ResponseWriter, r *http.Request) {
+	s := a.stor
+	fc, err := s.forecast(r.Context(), 0, time.Minute)
+	if err != nil {
+		a.fail(w, err)
+		return
+	}
+	vols := make([]storageVolumeDTO, 0, len(fc.Volumes))
+	byRole := map[string]storage.VolumeForecast{}
+	for _, v := range fc.Volumes {
+		vols = append(vols, storageVolumeDTO{
+			ID: v.ID, Roles: v.Roles, FreeBytes: v.FreeBytes, PauseThresholdBytes: v.PauseThresholdBytes,
+			ProjectedNeedBytes: v.ProjectedNeedBytes, IntakePaused: v.Paused,
+		})
+		for _, role := range v.Roles {
+			byRole[role] = v
+		}
+	}
+	dirs := make([]storageDirDTO, 0, len(a.storageDirs))
+	for _, d := range a.storageDirs {
+		v := byRole[d.Role]
+		dto := storageDirDTO{StorageDir: d, Volume: v.ID, ProjectedNeedBytes: v.ProjectedNeedBytes, PauseThresholdBytes: v.PauseThresholdBytes}
+		if free, err := s.free(d.Path); err != nil {
+			dto.Error = "free space is unknown: the directory cannot be read"
+		} else {
+			dto.FreeBytes = &free
+		}
+		dirs = append(dirs, dto)
+	}
+	writeJSON(w, http.StatusOK, struct {
+		Dirs    []storageDirDTO    `json:"dirs"`
+		Volumes []storageVolumeDTO `json:"volumes"`
+	}{dirs, vols})
+}
+
+// ---- GET /api/v1/storage/forecast ----
+
+func (s *storageService) getForecast(w http.ResponseWriter, r *http.Request) {
+	q := r.URL.Query()
+	horizon, step := defaultForecastHorizon, time.Duration(0)
+	if v := q.Get("horizon"); v != "" {
+		d, err := time.ParseDuration(v)
+		if err != nil || d < time.Minute || d > maxForecastHorizon {
+			writeFieldErr(w, "horizon must be a duration between 1m and 24h", "", "horizon")
+			return
+		}
+		horizon = d
+	}
+	if v := q.Get("step"); v != "" {
+		d, err := time.ParseDuration(v)
+		if err != nil || d < time.Second {
+			writeFieldErr(w, "step must be a duration of at least 1s", "", "step")
+			return
+		}
+		step = d
+	} else {
+		step = max(10*time.Second, (horizon / 90).Round(time.Second))
+	}
+	fc, err := s.forecast(r.Context(), horizon, step)
+	if err != nil {
+		s.a.fail(w, err)
+		return
+	}
+	writeJSON(w, http.StatusOK, fc)
+}
+
+// ---- the monitor ----
+
+// storageEvent is the payload of topic "storage", keyed by volume id. The bus
+// keeps only the newest per key, so a flapping volume is one event per flush.
+type storageEvent struct {
+	// Kind is intake_paused, intake_resumed, forecast_crossing or
+	// forecast_cleared.
+	Kind                string     `json:"kind"`
+	Volume              string     `json:"volume"`
+	Roles               []string   `json:"roles"`
+	FreeBytes           int64      `json:"free_bytes"`
+	PauseThresholdBytes int64      `json:"pause_threshold_bytes"`
+	CrossesAt           *time.Time `json:"crosses_at,omitempty"`
+	At                  time.Time  `json:"at"`
+}
+
+func (s *storageService) run(ctx context.Context, every time.Duration) {
+	s.check(ctx) // seed the state; nothing is announced for how things already are
+	t := time.NewTicker(every)
+	defer t.Stop()
+	for {
+		select {
+		case <-ctx.Done():
+			return
+		case <-t.C:
+			s.check(ctx)
+		}
+	}
+}
+
+// check compares every volume with what it saw last time and publishes the
+// changes: intake paused or resumed (free space crossed the floor) and the
+// forecast starting or ceasing to cross it within the default horizon.
+func (s *storageService) check(ctx context.Context) {
+	fc, err := s.forecast(ctx, defaultForecastHorizon, time.Minute)
+	if err != nil {
+		if ctx.Err() == nil {
+			s.a.log.Warn("storage monitor: forecast failed", "err", err)
+		}
+		return
+	}
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	for _, v := range fc.Volumes {
+		old, seen := s.state[v.ID]
+		cur := volState{paused: v.Paused, crossing: v.CrossesAt != nil && !v.Paused}
+		s.state[v.ID] = cur
+		if !seen || s.pub == nil {
+			continue
+		}
+		emit := func(kind string) {
+			ev := storageEvent{Kind: kind, Volume: v.ID, Roles: v.Roles, PauseThresholdBytes: v.PauseThresholdBytes, CrossesAt: v.CrossesAt, At: s.now()}
+			if v.FreeBytes != nil {
+				ev.FreeBytes = *v.FreeBytes
+			}
+			s.pub.Publish("storage", v.ID, ev)
+		}
+		switch {
+		case cur.paused && !old.paused:
+			emit("intake_paused")
+		case !cur.paused && old.paused:
+			emit("intake_resumed")
+		case cur.crossing && !old.crossing:
+			emit("forecast_crossing")
+		case !cur.crossing && old.crossing:
+			emit("forecast_cleared")
+		}
+	}
+}
+
+// ---- POST /api/v1/storage/cleanup ----
+
+type cleanupRequest struct {
+	// DryRun lists the orphans and removes nothing. It defaults to true: a
+	// request has to say dry_run=false to delete.
+	DryRun *bool `json:"dry_run"`
+	// Paths selects what to remove when applying: exactly paths from a dry
+	// run's list that are still orphans.
+	Paths []string `json:"paths"`
+}
+
+type cleanupSkip struct {
+	Path   string `json:"path"`
+	Reason string `json:"reason"`
+}
+
+type cleanupResponse struct {
+	DryRun     bool             `json:"dry_run"`
+	Orphans    []storage.Orphan `json:"orphans"`
+	TotalBytes int64            `json:"total_bytes"`
+	Removed    []storage.Orphan `json:"removed,omitempty"`
+	FreedBytes int64            `json:"freed_bytes,omitempty"`
+	Skipped    []cleanupSkip    `json:"skipped,omitempty"`
+	Errors     []string         `json:"errors,omitempty"`
+}
+
+// find lists the orphans now. A job counts as owning its directory in every
+// state, including failed and cancelled: their files are kept for a retry.
+func (s *storageService) find(ctx context.Context) ([]storage.Orphan, error) {
+	var roots []storage.OrphanRoot
+	for _, d := range s.a.storageDirs {
+		if d.Role == "incomplete" || d.Role == "temp" || d.Role == "complete" {
+			roots = append(roots, storage.OrphanRoot{Role: d.Role, Path: d.Path})
+		}
+	}
+	found, err := storage.FindOrphans(storage.OrphanScan{
+		Roots: roots, MinAge: cleanupMinAge, Now: s.now(),
+		Owned: func(name string) bool {
+			_, err := s.a.jobs.Get(ctx, name)
+			return !errors.Is(err, job.ErrNotFound) // when in doubt, it is owned
+		},
+	})
+	if found == nil {
+		found = []storage.Orphan{}
+	}
+	return found, err
+}
+
+func (s *storageService) postCleanup(w http.ResponseWriter, r *http.Request) {
+	var req cleanupRequest
+	if err := json.NewDecoder(http.MaxBytesReader(w, r.Body, 4<<20)).Decode(&req); err != nil && !errors.Is(err, io.EOF) {
+		writeErr(w, http.StatusBadRequest, "invalid JSON body", err.Error())
+		return
+	}
+	dry := req.DryRun == nil || *req.DryRun
+	if !dry && len(req.Paths) == 0 {
+		writeFieldErr(w, "paths is required to apply a cleanup: send the list a dry run returned", "", "paths")
+		return
+	}
+	found, err := s.find(r.Context())
+	resp := cleanupResponse{DryRun: dry, Orphans: found}
+	if err != nil {
+		resp.Errors = append(resp.Errors, err.Error())
+	}
+	if !dry {
+		removed, skipped, rerr := storage.RemoveOrphans(found, req.Paths)
+		for _, o := range removed {
+			resp.FreedBytes += o.Bytes
+			s.a.log.Info("storage cleanup removed an orphan", slog.String("path", o.Path), slog.String("role", o.Role), slog.Int64("bytes", o.Bytes))
+		}
+		resp.Removed = removed
+		for p, reason := range skipped {
+			resp.Skipped = append(resp.Skipped, cleanupSkip{Path: p, Reason: reason})
+		}
+		slices.SortFunc(resp.Skipped, func(a, b cleanupSkip) int { return strings.Compare(a.Path, b.Path) })
+		if rerr != nil {
+			resp.Errors = append(resp.Errors, rerr.Error())
+		}
+		resp.Orphans, _ = s.find(r.Context()) // what is left
+	}
+	for _, o := range resp.Orphans {
+		resp.TotalBytes += o.Bytes
+	}
+	writeJSON(w, http.StatusOK, resp)
+}
