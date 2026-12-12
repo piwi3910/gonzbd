@@ -1,0 +1,262 @@
+/* Azrty Design System — generated from tokens.json */
+:root,
+[data-theme="dark"] {
+  --az-brand-mint: oklch(0.84 0.11 170);
+  --az-brand-sky: oklch(0.42 0.1 250);
+  --az-brand-ink: #0d2620;
+  --az-sky-light: oklch(0.84 0.11 235);
+  --az-good: var(--az-brand-mint);
+  --az-good-ink: #0d2620;
+  --az-warn: oklch(0.86 0.11 85);
+  --az-warn-ink: #3a2c05;
+  --az-bad: oklch(0.8 0.1 22);
+  --az-bad-ink: #3d1210;
+  --az-info: var(--az-brand-sky);
+  --az-info-ink: #ffffff;
+  --az-chart-1: var(--az-brand-mint);
+  --az-chart-2: var(--az-brand-sky);
+  --az-chart-3: var(--az-sky-light);
+  --az-chart-4: oklch(0.8 0.11 85);
+  --az-chart-5: oklch(0.74 0.11 22);
+  --az-chart-6: oklch(0.72 0.11 300);
+  --az-focus-ring: var(--az-indicator);
+  --az-bg: #090d14;
+  --az-surface: #0f1520;
+  --az-raised: #151c29;
+  --az-hover: #1b2433;
+  --az-input-bg: #0b1018;
+  --az-code-bg: #0b1017;
+  --az-border: #232d3d;
+  --az-border-strong: #2a3a52;
+  --az-text: #e3e8f0;
+  --az-text-2: #b0bed0;
+  --az-muted: #8494ab;
+  --az-faint: #576477;
+  --az-accent-text: var(--az-sky-light);
+  --az-accent-border: #2a3a52;
+  --az-selected-bg: oklch(0.3 0.05 170);
+  --az-selected-text: var(--az-brand-mint);
+  --az-good-tint: oklch(0.28 0.045 170);
+  --az-warn-tint: oklch(0.28 0.045 85);
+  --az-bad-tint: oklch(0.28 0.045 22);
+  --az-info-tint: oklch(0.28 0.045 250);
+  --az-good-strong: var(--az-brand-mint);
+  --az-warn-strong: oklch(0.86 0.11 85);
+  --az-bad-strong: oklch(0.8 0.1 22);
+  --az-info-strong: var(--az-sky-light);
+  --az-primary-bg: var(--az-brand-mint);
+  --az-primary-fg: var(--az-brand-ink);
+  --az-primary-hover: oklch(0.89 0.1 170);
+  --az-indicator: var(--az-brand-mint);
+  --az-track: #232d3d;
+  --az-backdrop: rgba(3, 6, 9, 0.79);
+  --az-operate: oklch(0.84 0.11 170);
+  --az-operate-hover: oklch(0.89 0.1 170);
+  --az-operate-ink: #0d2620;
+  --az-operate-strong: oklch(0.45 0.09 170);
+  --az-operate-line: oklch(0.55 0.1 170);
+  --az-operate-tint-dark: oklch(0.3 0.05 170);
+  --az-operate-tint-light: oklch(0.94 0.045 170);
+  --az-build: oklch(0.76 0.12 290);
+  --az-build-hover: oklch(0.82 0.09 290);
+  --az-build-ink: #1f1640;
+  --az-build-strong: oklch(0.47 0.16 290);
+  --az-build-line: oklch(0.58 0.15 290);
+  --az-build-tint-dark: oklch(0.3 0.07 290);
+  --az-build-tint-light: oklch(0.95 0.025 290);
+  --az-solve: oklch(0.83 0.13 70);
+  --az-solve-hover: oklch(0.87 0.11 72);
+  --az-solve-ink: #3a2404;
+  --az-solve-strong: oklch(0.52 0.12 62);
+  --az-solve-line: oklch(0.64 0.14 65);
+  --az-solve-tint-dark: oklch(0.3 0.055 70);
+  --az-solve-tint-light: oklch(0.96 0.04 78);
+  --az-pillar: var(--az-operate);
+  --az-pillar-ink: var(--az-operate-ink);
+  --az-pillar-text: var(--az-operate);
+  --az-primary-edge: none;
+  --az-shadow-card: none;
+  --az-shadow-overlay: 0 30px 100px rgba(0, 0, 0, 0.53);
+}
+[data-theme="light"] {
+  --az-good: var(--az-brand-mint);
+  --az-info: var(--az-brand-sky);
+  --az-chart-1: var(--az-brand-mint);
+  --az-chart-2: var(--az-brand-sky);
+  --az-chart-3: var(--az-sky-light);
+  --az-focus-ring: var(--az-indicator);
+  --az-bg: #f5f7f9;
+  --az-surface: #ffffff;
+  --az-raised: #eef1f5;
+  --az-hover: #e6eaf0;
+  --az-input-bg: #ffffff;
+  --az-code-bg: #f0f3f7;
+  --az-border: #dde3ea;
+  --az-border-strong: #cfd8e3;
+  --az-text: #141b25;
+  --az-text-2: #3a4555;
+  --az-muted: #5d6a7c;
+  --az-faint: #8a95a5;
+  --az-accent-text: var(--az-brand-sky);
+  --az-accent-border: #cfd8e3;
+  --az-selected-bg: oklch(0.94 0.045 170);
+  --az-selected-text: #0d2620;
+  --az-good-tint: oklch(0.95 0.035 170);
+  --az-warn-tint: oklch(0.96 0.045 85);
+  --az-bad-tint: oklch(0.95 0.03 22);
+  --az-info-tint: oklch(0.95 0.03 250);
+  --az-good-strong: oklch(0.45 0.09 170);
+  --az-warn-strong: oklch(0.5 0.1 70);
+  --az-bad-strong: oklch(0.5 0.14 25);
+  --az-info-strong: var(--az-brand-sky);
+  --az-primary-bg: var(--az-brand-mint);
+  --az-primary-fg: var(--az-brand-ink);
+  --az-primary-hover: oklch(0.88 0.1 170);
+  --az-indicator: oklch(0.55 0.1 170);
+  --az-track: #e6eaf0;
+  --az-backdrop: rgba(20, 27, 37, 0.35);
+  --az-pillar: var(--az-operate);
+  --az-pillar-ink: var(--az-operate-ink);
+  --az-pillar-text: var(--az-operate-strong);
+  --az-primary-edge: inset 0 0 0 1px rgba(13, 38, 32, 0.14);
+  --az-shadow-card: 0 1px 2px rgba(20, 27, 37, 0.05);
+  --az-shadow-overlay: 0 24px 64px rgba(20, 27, 37, 0.18);
+}
+:root {
+  --az-space-1: 4px;
+  --az-space-2: 8px;
+  --az-space-3: 12px;
+  --az-space-4: 16px;
+  --az-space-5: 20px;
+  --az-space-6: 24px;
+  --az-space-7: 32px;
+  --az-space-8: 36px;
+  --az-space-9: 48px;
+  --az-space-10: 64px;
+  --az-radius-xs: 3px;
+  --az-radius-sm: 5px;
+  --az-radius-md: 6px;
+  --az-radius-lg: 8px;
+  --az-radius-xl: 12px;
+  --az-radius-full: 999px;
+  --az-text-2xs: 9px;
+  --az-text-xs: 10px;
+  --az-text-sm: 11px;
+  --az-text-md: 12px;
+  --az-text-base: 14px;
+  --az-text-lg: 16px;
+  --az-text-xl: 20px;
+  --az-text-2xl: 30px;
+  --az-text-3xl: 44px;
+  --az-text-4xl: 56px;
+  --az-text-5xl: 72px;
+  --az-leading-tight: 1.05;
+  --az-leading-snug: 1.4;
+  --az-leading-body: 1.65;
+  --az-leading-code: 1.8;
+  --az-tracking-display: -0.035em;
+  --az-tracking-heading: -0.03em;
+  --az-tracking-eyebrow: 0.12em;
+  --az-tracking-logo: 0.03em;
+  --az-weight-regular: 400;
+  --az-weight-medium: 500;
+  --az-weight-semibold: 600;
+  --az-weight-bold: 700;
+  --az-sidebar-w: 240px;
+  --az-topbar-h: 65px;
+  --az-content-pad: 36px;
+  --az-content-max: 1650px;
+  --font-sans: "Geist", ui-sans-serif, system-ui, sans-serif;
+  --font-mono: "Geist Mono", ui-monospace, "SFMono-Regular", monospace;
+  --font-display: "Instrument Sans", "Geist", ui-sans-serif, sans-serif;
+}
+.type-h1 {
+  font-family: var(--font-sans);
+  font-size: 30px;
+  font-weight: 600;
+  letter-spacing: -0.03em;
+}
+.type-stat {
+  font-family: var(--font-sans);
+  font-size: 32px;
+  font-weight: 500;
+  letter-spacing: -0.03em;
+}
+.type-h2 {
+  font-family: var(--font-sans);
+  font-size: 16px;
+  font-weight: 600;
+}
+.type-body {
+  font-family: var(--font-sans);
+  font-size: 14px;
+  line-height: 1.65;
+  font-weight: 400;
+}
+.type-small {
+  font-family: var(--font-sans);
+  font-size: 12px;
+  font-weight: 400;
+}
+.type-caption {
+  font-family: var(--font-sans);
+  font-size: 11px;
+  font-weight: 500;
+}
+.type-badge {
+  font-family: var(--font-sans);
+  font-size: 10px;
+  font-weight: 500;
+}
+.type-display {
+  font-family: var(--font-display);
+  font-size: 64px;
+  line-height: 1;
+  font-weight: 600;
+  letter-spacing: -0.035em;
+}
+.type-display-sub {
+  font-family: var(--font-display);
+  font-size: 36px;
+  line-height: 1.1;
+  font-weight: 600;
+  letter-spacing: -0.03em;
+}
+.type-eyebrow {
+  font-family: var(--font-mono);
+  font-size: 10px;
+  font-weight: 500;
+  letter-spacing: 0.12em;
+}
+.type-code {
+  font-family: var(--font-mono);
+  font-size: 12px;
+  line-height: 1.8;
+  font-weight: 400;
+}
+.type-figure {
+  font-family: var(--font-mono);
+  font-size: 22px;
+  font-weight: 400;
+}
+@font-face {
+  font-family: "Geist";
+  src: url("fonts/geist-latin.woff2") format("woff2");
+  font-weight: 400 700;
+  font-style: normal;
+  font-display: swap;
+}
+@font-face {
+  font-family: "Geist Mono";
+  src: url("fonts/geist-mono-latin.woff2") format("woff2");
+  font-weight: 400 500;
+  font-style: normal;
+  font-display: swap;
+}
+@font-face {
+  font-family: "Instrument Sans";
+  src: url("fonts/instrument-sans-latin.woff2") format("woff2");
+  font-weight: 500 700;
+  font-style: normal;
+  font-display: swap;
+}
