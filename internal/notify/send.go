@@ -42,6 +42,9 @@ const SignatureHeader = "X-Gonzbd-Signature"
 type Sender struct {
 	// HTTP performs the ntfy, webhook and Apprise requests.
 	HTTP *http.Client
+	// Webhooks performs the outgoing webhook calls (see NewWebhookClient);
+	// nil makes one per call.
+	Webhooks *http.Client
 	// TLS, when set, is the configuration for SMTP over TLS (tests trust a
 	// self-signed certificate this way).
 	TLS *tls.Config
@@ -51,7 +54,7 @@ type Sender struct {
 
 // NewSender returns a Sender with sane timeouts.
 func NewSender() *Sender {
-	return &Sender{HTTP: &http.Client{Timeout: 15 * time.Second}, Timeout: 30 * time.Second}
+	return &Sender{HTTP: &http.Client{Timeout: 15 * time.Second}, Webhooks: NewWebhookClient(), Timeout: 30 * time.Second}
 }
 
 // Send delivers m on c once. Errors are safe to log and show: they carry no

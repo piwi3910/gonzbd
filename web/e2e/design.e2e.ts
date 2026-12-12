@@ -238,7 +238,19 @@ const screens: Screen[] = [
     ready: async (p) => {
       await heading("Settings")(p);
       await expect(
-        p.getByText("Webhooks and app is not available yet"),
+        p.getByRole("heading", { name: "Webhooks", exact: true }),
+      ).toBeVisible();
+      await expect(p.getByText("Home Assistant")).toBeVisible();
+      await p
+        .getByRole("button", { name: "Edit Jellyfin library scan" })
+        .click();
+      await expect(
+        p.getByRole("heading", {
+          name: "Edit webhook · Jellyfin library scan",
+        }),
+      ).toBeVisible();
+      await expect(
+        p.getByRole("heading", { name: "Phone and desktop app" }),
       ).toBeVisible();
     },
   },
@@ -598,6 +610,35 @@ for (const theme of ["dark", "light"] as Theme[]) {
     ).toBeChecked();
     await audit(page);
     await shot(page, "notification-editor", theme);
+  });
+
+  test(`settings / ${theme} webhook delivery log, QR dialog and the secret form are axe clean`, async ({
+    page,
+  }) => {
+    // The delivery log, the install dialog and the headers/secrets area of the editor.
+    await open(page, theme, "#/settings/webhooks");
+    await page
+      .getByRole("button", { name: "Edit Jellyfin library scan" })
+      .click();
+    await expect(page.getByLabel("Headers")).toHaveValue(
+      "X-Emby-Token: {secret:jellyfin}",
+    );
+    await expect(page.getByText("used by this webhook")).toBeVisible();
+    await audit(page);
+    await shot(page, "webhook-editor", theme);
+    await page.getByRole("button", { name: "Delivery log" }).click();
+    const log = page.getByRole("dialog", {
+      name: "Delivery log · Jellyfin library scan",
+    });
+    await expect(log.getByText("Internal Server Error").first()).toBeVisible();
+    await audit(page);
+    await shot(page, "webhook-delivery-log", theme);
+    await log.getByRole("button", { name: "Close" }).last().click();
+    await page.getByRole("button", { name: "Show QR code" }).click();
+    const qr = page.getByRole("dialog", { name: "Install as app" });
+    await expect(qr.getByRole("img")).toBeVisible();
+    await audit(page);
+    await shot(page, "webhook-qr", theme);
   });
 
   test(`dashboard / ${theme} cleanup dialog lists the orphans and is axe clean`, async ({

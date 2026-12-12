@@ -6,6 +6,7 @@ import { settingsRoute } from "./settings-mock.ts";
 import { settings137Route } from "./settings137-mock.ts";
 import { statsRoute } from "./stats-mock.ts";
 import { sessionUser, usersRoute } from "./users-mock.ts";
+import { webhooksRoute } from "./webhooks-mock.ts";
 
 // Fixtures and an API mock for the browser tests. Everything under /api/ is
 // answered here; an unexpected route fails loudly with 404.
@@ -697,6 +698,8 @@ export async function mockApi(
     if (people) return json(route, people.body, people.status);
     const panes = settings137Route(method, path, req.postData());
     if (panes) return json(route, panes.body, panes.status);
+    const hooks = webhooksRoute(method, path, req.postData());
+    if (hooks) return json(route, hooks.body, hooks.status);
     switch (`${method} ${path}`) {
       case "GET /api/v1/auth/session":
         return json(route, {

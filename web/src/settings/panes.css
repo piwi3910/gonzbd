@@ -314,4 +314,109 @@
 .gz-set-chips .gz-chip {
   margin-left: 0;
   font-family: var(--az-font-sans);
+/* Webhooks and app (GONZBD-139): the Webhooks and app artboard. */
+.gz-set-box__empty {
+  margin: 0;
+  padding: 18px 22px;
+}
+.gz-set-url {
+  display: block;
+  max-width: 100%;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.gz-set-events {
+  font-size: 12px;
+  white-space: normal;
+}
+.gz-hook-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(240px, 1fr));
+  gap: 14px;
+}
+.gz-hook-actions {
+  display: flex;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+.gz-hook-resp {
+  display: block;
+  max-width: 280px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-size: var(--az-text-xs);
+}
+.gz-hook-secrets {
+  margin: 0;
+  padding: 12px 14px;
+  border: 1px solid var(--az-border);
+  border-radius: var(--az-radius-md);
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  min-width: 0;
+}
+.gz-hook-secrets legend {
+  padding: 0 4px;
+  font-size: var(--az-text-sm);
+  font-weight: 500;
+  color: var(--az-text-2);
+}
+.gz-hook-secrets p {
+  margin: 0;
+}
+.gz-hook-secrets__list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+.gz-hook-secrets__list li {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+.gz-hook-secrets__add {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr) auto;
+  gap: 10px;
+  align-items: end;
+}
+.gz-qr-box {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 12px;
+}
+.gz-qr {
+  width: 220px;
+  height: 220px;
+  border-radius: var(--az-radius-md);
+}
+.gz-qr-url {
+  max-width: 100%;
+  overflow-wrap: anywhere;
+  font-size: var(--az-text-sm);
+  color: var(--az-muted);
+}
+.gz-hook-secrets .hint,
+.gz-set-box__empty,
+.gz-qr-box .hint {
+  font-size: var(--az-text-md);
+  color: var(--az-muted);
+}
+.gz-hook-secrets .gz-chip {
+  display: inline-flex;
+  align-items: center;
+  font-family: var(--az-font-mono);
+  font-size: var(--az-text-xs);
+  color: var(--az-text-2);
+  background: var(--az-raised);
+  border: 1px solid var(--az-border);
+  border-radius: var(--az-radius-sm);
+  padding: 2px 6px;
 }
