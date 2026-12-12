@@ -89,10 +89,15 @@ func (r *Repo) SubmitBatch(ctx context.Context, jobs []NewJob) ([]Job, error) {
 				CreatedAt: now, UpdatedAt: now,
 			}
 			j.applyIntake(n)
+			hist := [][2]string{{"", string(Submitted)}, {string(Submitted), string(Queued)}}
+			if n.StartPaused {
+				j.State = Paused
+				hist = append(hist, [2]string{string(Queued), string(Paused)})
+			}
 			if err := insertJob(ctx, tx, j, pos, blob); err != nil {
 				return err
 			}
-			for _, h := range [][2]string{{"", string(Submitted)}, {string(Submitted), string(Queued)}} {
+			for _, h := range hist {
 				if _, err := tx.ExecContext(ctx,
 					`INSERT INTO job_history(job_id, from_state, to_state, explanation, at) VALUES (?, ?, ?, '', ?)`,
 					j.ID, h[0], h[1], ts(now)); err != nil {

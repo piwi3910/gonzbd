@@ -1,0 +1,126 @@
+package api
+
+import (
+	"errors"
+	"net/http"
+	"strconv"
+	"time"
+
+	"github.com/piwi3910/gonzbd/internal/intake"
+	"github.com/piwi3910/gonzbd/internal/job"
+)
+
+type dupMatchJob struct {
+	ID       string    `json:"id"`
+	Name     string    `json:"name"`
+	Category string    `json:"category"`
+	State    job.State `json:"state"`
+	Bytes    int64     `json:"bytes"`
+	// Where is "queue" for a job still being worked on and "history" for a
+	// finished one.
+	Where string `json:"where"`
+	// FinishedAt is when a completed job finished; absent for a queued one.
+	FinishedAt *time.Time `json:"finished_at,omitempty"`
+}
+
+type dupMatch struct {
+	// By is "hash" (the same NZB content) or "name" (the same normalised name).
+	By  string      `json:"by"`
+	Job dupMatchJob `json:"job"`
+}
+
+type dupItem struct {
+	Index    int    `json:"index"`
+	Filename string `json:"filename,omitempty"`
+	URL      string `json:"url,omitempty"`
+	// Name is the job name the item would get.
+	Name  string `json:"name"`
+	Bytes int64  `json:"bytes"`
+	// Hash is the NZB content hash; empty for a URL, whose NZB is not fetched.
+	Hash          string     `json:"hash"`
+	CategoryGuess string     `json:"category_guess"`
+	Matches       []dupMatch `json:"matches"`
+	// DuplicateOf is the index of an earlier item of this request with the
+	// same NZB content; absent otherwise.
+	DuplicateOf *int `json:"duplicate_of,omitempty"`
+	// Error is why the NZB is not acceptable; the other fields are then empty.
+	Error string `json:"error,omitempty"`
+}
+
+type dupResponse struct {
+	Items []dupItem `json:"items"`
+}
+
+// checkDuplicates serves POST /api/v1/jobs/check-duplicates: the same
+// "nzb" and "url" fields as the submit, answered per item with the matching
+// jobs and a category guess. Nothing is stored. A file that is not an
+// acceptable NZB gets an error on its own item instead of failing the call.
+func (a *API) checkDuplicates(w http.ResponseWriter, r *http.Request) {
+	if !a.parseMultipart(w, r) {
+		return
+	}
+	defer func() { _ = r.MultipartForm.RemoveAll() }()
+	headers := r.MultipartForm.File["nzb"]
+	urls := r.MultipartForm.Value["url"]
+	if len(headers)+len(urls) == 0 {
+		writeErr(w, http.StatusBadRequest, "nothing to check", `send files in the "nzb" form field, or URLs in "url"`)
+		return
+	}
+	if len(headers)+len(urls) > maxSubmitItems {
+		writeErr(w, http.StatusBadRequest, "too many NZBs", "a request takes at most "+strconv.Itoa(maxSubmitItems)+" files and URLs")
+		return
+	}
+	raws, err := readUploads(headers)
+	if err != nil {
+		writeErr(w, http.StatusBadRequest, "cannot read upload", err.Error())
+		return
+	}
+	cands, err := a.jobs.DuplicateCandidates(r.Context())
+	if err != nil {
+		a.fail(w, err)
+		return
+	}
+	resp := dupResponse{Items: make([]dupItem, 0, len(raws)+len(urls))}
+	firstByHash := map[string]int{}
+	add := func(sub intake.Submission, it dupItem) {
+		it.Index = len(resp.Items)
+		it.Matches = []dupMatch{}
+		p, err := a.intake.Inspect(r.Context(), sub, cands)
+		if err != nil {
+			var in *intake.InputError
+			if errors.As(err, &in) {
+				it.Error = in.Error()
+			} else {
+				it.Error = "cannot be checked"
+				a.log.Warn("api: duplicate check", "err", err)
+			}
+			resp.Items = append(resp.Items, it)
+			return
+		}
+		it.Name, it.Bytes, it.Hash, it.CategoryGuess = p.Name, p.Bytes, p.Hash, p.CategoryGuess
+		for _, m := range p.Matches {
+			dm := dupMatchJob{ID: m.Job.ID, Name: m.Job.Name, Category: m.Job.Category, State: m.Job.State, Bytes: m.Job.Bytes, Where: "queue"}
+			if m.Job.State == job.Completed {
+				dm.Where = "history"
+				t := m.Job.UpdatedAt
+				dm.FinishedAt = &t
+			}
+			it.Matches = append(it.Matches, dupMatch{By: m.By, Job: dm})
+		}
+		if it.Hash != "" {
+			if first, ok := firstByHash[it.Hash]; ok {
+				it.DuplicateOf = &first
+			} else {
+				firstByHash[it.Hash] = it.Index
+			}
+		}
+		resp.Items = append(resp.Items, it)
+	}
+	for i, raw := range raws {
+		add(intake.Submission{NZB: raw, Filename: headers[i].Filename}, dupItem{Filename: headers[i].Filename})
+	}
+	for _, u := range urls {
+		add(intake.Submission{URL: u}, dupItem{URL: intake.RedactURL(u)})
+	}
+	writeJSON(w, http.StatusOK, resp)
+}

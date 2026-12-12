@@ -1,0 +1,193 @@
+package intake
+
+import (
+	"bytes"
+	"context"
+	"net/url"
+	"regexp"
+	"strings"
+	"unicode"
+
+	"github.com/piwi3910/gonzbd/internal/categories"
+	"github.com/piwi3910/gonzbd/internal/job"
+	"github.com/piwi3910/gonzbd/internal/nzb"
+)
+
+// Preview is what the Add NZB dialog learns about one file or URL before it
+// is submitted: the name the job would get, what the NZB holds, the category
+// it would be filed under and the jobs it duplicates.
+type Preview struct {
+	Name          string
+	Bytes         int64
+	Hash          string // empty for a URL: a preview does not fetch the NZB
+	CategoryGuess string
+	Matches       []Match
+}
+
+// Match is an existing job that a submission duplicates.
+type Match struct {
+	// By is "hash" (the same NZB content) or "name" (the same normalised name).
+	By  string
+	Job job.Candidate
+}
+
+// Inspect validates sub like a real submission would, without storing
+// anything, and looks for duplicates among cands. A submission with only a
+// URL is matched by its name; its hash is unknown until the NZB is fetched.
+func (s *Service) Inspect(ctx context.Context, sub Submission, cands []job.Candidate) (Preview, error) {
+	var p Preview
+	var indexer []string
+	switch {
+	case len(sub.NZB) > 0:
+		n, err := s.prepare(ctx, Submission{NZB: sub.NZB, Filename: sub.Filename, Name: sub.Name})
+		if err != nil {
+			return p, err
+		}
+		if docs, err := nzb.Open(sub.Filename, bytes.NewReader(sub.NZB)); err == nil && len(docs) == 1 {
+			indexer = docs[0].Meta["category"]
+		}
+		p.Name, p.Bytes, p.Hash = n.Name, n.Bytes, n.NZBHash
+	case sub.URL != "":
+		u, _ := url.Parse(strings.TrimSpace(sub.URL))
+		name := strings.TrimSpace(sub.Name)
+		if name == "" {
+			name = urlName(u)
+		}
+		p.Name, _ = job.SplitNamePassword(name)
+	default:
+		return p, ErrNothingToSubmit
+	}
+	p.Matches = FindMatches(cands, p.Hash, p.Name)
+	p.CategoryGuess = s.GuessFor(ctx, p.Name, indexer)
+	return p, nil
+}
+
+// GuessFor guesses the category of a release from the configured ones; ""
+// when there is none (see GuessCategory).
+func (s *Service) GuessFor(ctx context.Context, name string, indexer []string) string {
+	if s.o.Categories == nil {
+		return ""
+	}
+	list, err := s.o.Categories.List(ctx)
+	if err != nil {
+		return ""
+	}
+	names := make([]string, 0, len(list))
+	for _, c := range list {
+		if c.Name != categories.Default {
+			names = append(names, c.Name)
+		}
+	}
+	return GuessCategory(name, indexer, names)
+}
+
+// FindMatches returns the candidates that are the same download as hash and
+// name: those with the same NZB hash or the same normalised name (see
+// NormalizeName). A candidate matches once, by hash when both apply.
+func FindMatches(cands []job.Candidate, hash, name string) []Match {
+	norm := NormalizeName(name)
+	var out []Match
+	for _, c := range cands {
+		switch {
+		case hash != "" && c.Hash == hash:
+			out = append(out, Match{By: "hash", Job: c})
+		case norm != "" && NormalizeName(c.Name) == norm:
+			out = append(out, Match{By: "name", Job: c})
+		}
+	}
+	return out
+}
+
+// NormalizeName reduces a job name to what identifies the release: without a
+// {{password}} suffix or NZB file extension, lower case, with dots,
+// underscores, dashes and plus signs read as spaces and runs of spaces
+// collapsed. "Spring.Blender_Studio-4K.nzb" and "spring blender studio 4k"
+// normalise to the same text.
+func NormalizeName(name string) string {
+	n, _ := job.SplitNamePassword(strings.TrimSpace(name))
+	n = NameFromFilename(n)
+	if n == "untitled" {
+		return ""
+	}
+	n = strings.Map(func(r rune) rune {
+		switch r {
+		case '.', '_', '-', '+':
+			return ' '
+		}
+		return unicode.ToLower(r)
+	}, n)
+	return strings.Join(strings.Fields(n), " ")
+}
+
+var (
+	reEpisode = regexp.MustCompile(`(?i)\bs\d{1,2}[ ._-]?e\d{1,3}\b|\b\d{1,2}x\d{2}\b|\bseason[ ._-]?\d+\b`)
+	reMovie   = regexp.MustCompile(`(?i)\b(2160p|1080p|720p|4k|uhd|blu-?ray|bdrip|web-?dl|webrip|hdrip|dvdrip|remux|x26[45]|hevc)\b`)
+	reAudio   = regexp.MustCompile(`(?i)\b(flac|mp3|aac|ogg|opus|discography|podcast|audiobook|ost)\b`)
+	reSoft    = regexp.MustCompile(`(?i)\b(x64|x86|portable|setup|installer|keygen|iso)\b`)
+)
+
+// categoryAliases lists, per heuristic, the category names that satisfy it.
+// A heuristic only answers with a category that exists.
+var categoryAliases = map[string][]string{
+	"tv":       {"tv", "series", "shows", "television"},
+	"movies":   {"movies", "movie", "films", "film"},
+	"audio":    {"audio", "music", "podcasts"},
+	"software": {"software", "apps"},
+}
+
+// GuessCategory proposes one of cats (the configured category names) for a
+// release. It never invents a category: the answer is "" when nothing
+// fits. The rules, in order:
+//
+//  1. A category name that the indexer's category (the NZB's "category"
+//     meta tag, e.g. "TV > HD") or the release name contains as whole
+//     words; the longest such name wins, the indexer's category before the name.
+//  2. Name heuristics, answering a category of the matching kind when one
+//     exists (see categoryAliases): season or episode markers mean tv, audio
+//     format or podcast words mean audio, a resolution or source (1080p,
+//     BluRay, WEB-DL) means movies, installer words mean software.
+func GuessCategory(name string, indexer []string, cats []string) string {
+	if len(cats) == 0 {
+		return ""
+	}
+	for _, hay := range append(append([]string{}, indexer...), name) {
+		if c := containsWord(hay, cats); c != "" {
+			return c
+		}
+	}
+	kind := ""
+	switch {
+	case reEpisode.MatchString(name):
+		kind = "tv"
+	case reAudio.MatchString(name):
+		kind = "audio"
+	case reMovie.MatchString(name):
+		kind = "movies"
+	case reSoft.MatchString(name):
+		kind = "software"
+	}
+	for _, alias := range categoryAliases[kind] {
+		for _, c := range cats {
+			if strings.EqualFold(c, alias) {
+				return c
+			}
+		}
+	}
+	return ""
+}
+
+// containsWord returns the longest of cats that occurs in hay as whole words.
+func containsWord(hay string, cats []string) string {
+	norm := " " + NormalizeName(strings.NewReplacer(">", " ", "/", " ", ":", " ").Replace(hay)) + " "
+	best := ""
+	for _, c := range cats {
+		cn := NormalizeName(c)
+		if cn == "" || len(c) <= len(best) {
+			continue
+		}
+		if strings.Contains(norm, " "+cn+" ") {
+			best = c
+		}
+	}
+	return best
+}

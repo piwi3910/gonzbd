@@ -18,6 +18,17 @@ interface Screen {
 const heading = (name: string) => async (p: Page) =>
   void (await expect(p.getByRole("heading", { name, level: 1 })).toBeVisible());
 
+const addFiles = [
+  "Agent.327.Operation.Barbershop.4K.nzb",
+  "Spring.Blender.Studio.dup.nzb",
+  "Podcast.Archive.S01E01.nzb",
+  "bad.nzb",
+].map((name) => ({
+  name,
+  mimeType: "application/x-nzb",
+  buffer: Buffer.from("<nzb/>"),
+}));
+
 const screens: Screen[] = [
   {
     name: "dashboard",
@@ -56,7 +67,21 @@ const screens: Screen[] = [
       ).toBeVisible();
     },
   },
-  { name: "add", hash: "#/add", ready: heading("Add NZBs") },
+  {
+    name: "add",
+    hash: "#/add",
+    ready: async (p) => {
+      // The dialog of the AddNzb artboard: good files, a duplicate and a broken one.
+      await expect(p.getByRole("dialog", { name: "Add NZBs" })).toBeVisible();
+      await p
+        .getByTestId("dropzone")
+        .getByLabel("NZB files")
+        .setInputFiles(addFiles);
+      await expect(p.getByText("1 duplicate", { exact: true })).toBeVisible();
+      await expect(p.getByText("Not an NZB", { exact: true })).toBeVisible();
+      await expect(p.getByText(/Already downloaded 13:57/)).toBeVisible();
+    },
+  },
   { name: "history", hash: "#/history", ready: heading("History") },
   { name: "servers", hash: "#/servers", ready: heading("Servers") },
   { name: "statistics", hash: "#/statistics", ready: heading("Statistics") },
@@ -297,3 +322,53 @@ for (const theme of ["dark", "light"] as Theme[]) {
     await audit(page);
   });
 }
+
+test("add NZB / the top bar, the queue page and the palette open the dialog, and submitting sends one request with per-file options", async ({
+  page,
+}) => {
+  // An entry point that does not open the dialog, or a submit that drops the per-file options, fails here.
+  await page.setViewportSize({ width: 1440, height: 900 });
+  const writes = await mockApi(page);
+  await page.goto("/#/queue");
+  const dialog = page.getByRole("dialog", { name: "Add NZBs" });
+  await page
+    .getByRole("banner")
+    .getByRole("button", { name: "Add NZB" })
+    .click();
+  await expect(dialog).toBeVisible();
+  await page.keyboard.press("Escape");
+  await expect(dialog).toBeHidden();
+  await expect(page).toHaveURL(/#\/queue$/);
+  await page.getByRole("main").getByRole("button", { name: "Add NZB" }).click();
+  await expect(dialog).toBeVisible();
+  await page.keyboard.press("Escape");
+  await expect(dialog).toBeHidden();
+  await page.keyboard.press("Control+k");
+  await page
+    .getByRole("dialog", { name: "Command palette" })
+    .getByRole("textbox")
+    .fill("add");
+  await page.keyboard.press("Enter");
+  await expect(dialog).toBeVisible();
+
+  await page
+    .getByTestId("dropzone")
+    .getByLabel("NZB files")
+    .setInputFiles(addFiles);
+  await expect(page.getByText("1 duplicate", { exact: true })).toBeVisible();
+  await page
+    .getByLabel("Priority for Podcast.Archive.S01E01.nzb")
+    .selectOption("High");
+  await page.getByRole("button", { name: "Add paused" }).click();
+  await expect(
+    page.getByText("Added 2 NZBs to the queue, paused."),
+  ).toBeVisible();
+  await expect(dialog).toBeHidden();
+  const post = writes.find(
+    (w) => w.method === "POST" && w.path === "/api/v1/jobs",
+  );
+  expect(post?.body).toContain('name="start_paused"');
+  expect(post?.body).toContain(
+    '[{"category":"movies"},{"category":"tv","priority":1}]',
+  );
+});

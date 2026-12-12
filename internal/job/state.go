@@ -111,6 +111,9 @@ type NewJob struct {
 	PostProcess *int // nil = DefaultPostProcess
 	Source      string
 	NZBHash     string
+	// StartPaused records the job as paused instead of queued, in the same
+	// transaction, so it never starts before the user resumes it.
+	StartPaused bool
 }
 
 // Transition is one recorded state change.
