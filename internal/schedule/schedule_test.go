@@ -160,8 +160,8 @@ func TestSchedules(t *testing.T) {
 			field string
 		}{
 			{"zone", Config{Timezone: "Mars/Olympus"}, "timezone"},
-			{"time", Config{Rules: []Rule{rule("a", ActionPause, "25:00")}}, "rules[0].time"},
-			{"time format", Config{Rules: []Rule{rule("a", ActionPause, "7:00")}}, "rules[0].time"},
+			{"time", Config{Rules: []Rule{rule("a", ActionPause, "25:00")}}, "rules[0].from"},
+			{"time format", Config{Rules: []Rule{rule("a", ActionPause, "7:00")}}, "rules[0].from"},
 			{"days", Config{Rules: []Rule{{Days: nil, Time: "07:00", Action: ActionPause}}}, "rules[0].days"},
 			{"day name", Config{Rules: []Rule{{Days: []string{"someday"}, Time: "07:00", Action: ActionPause}}}, "rules[0].days"},
 			{"action", Config{Rules: []Rule{rule("a", ActionPause, "07:00"), rule("b", "explode", "07:00")}}, "rules[1].action"},

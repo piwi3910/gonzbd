@@ -143,7 +143,7 @@ With a cgroup v2 memory limit (Docker `--memory`, compose `deploy.resources.limi
 | Servers and credentials | Usenet providers: host, port, TLS, credentials, role, priority, connection ceiling, pipeline depth, retention, shared account limits, quota, tuning overrides |
 | Storage                 | Read-only view of the directories above with free space and floors                                                                                            |
 | Categories              | Name, destination folder inside `complete_dir`, default priority, post-processing level                                                                       |
-| Scheduling              | Bandwidth limit and timed rules (day, time, action, speed limit)                                                                                              |
+| Scheduling              | A link to the Scheduler page (below)                                                                                                                          |
 | Downloads               | History retention and what happens to files when a job is cancelled                                                                                           |
 | API keys                | Main key and NZB-only key: reveal, regenerate                                                                                                                 |
 | Import                  | SABnzbd configuration import ([sabnzbd-migration.md](sabnzbd-migration.md))                                                                                   |
@@ -157,3 +157,37 @@ doubles every 3 s while each step raises goodput roughly in proportion, so a
 download lasting seconds still gets its useful connection count. At the first
 step that gains less it stops doubling and continues with small steps judged
 over 10 s windows. Servers that were tuned before keep their saved value.
+
+### Scheduler
+
+The Scheduler page (`#/scheduler`) holds the rules that change speed and
+pausing by time of day. A rule has a name, days, `from` and `until`, an action
+(pause or resume downloads, limit the speed or run at full speed, pause or
+resume post-processing), optional categories, a "let Force-priority jobs ignore
+this rule" flag and an on/off switch. Times are read in the schedule's time
+zone, including daylight saving. An `until` at or before `from` runs overnight.
+A rule without `until` holds until the next rule for the same setting starts,
+which is how rules saved before windows existed behave. Where rules for one
+setting overlap, the one later in the list wins. "Pause schedule" switches every
+rule off without deleting them.
+
+What holds a setting, highest first:
+
+1. A manual change (top bar, queue page, API, SABnzbd API). It holds until the
+   next time a rule for that setting starts or ends.
+2. A timed pause or limit (`pause_until`, `limit_until` on `PUT /api/v1/status`).
+   Rule boundaries do not lift it. When it ends, the rule in force for that
+   setting takes over again.
+3. The rule in force.
+
+`GET /api/v1/schedules/effective` returns the resolved week, the rule in force
+now and the next change; `GET /api/v1/status` reports `limit_source: "rule"`
+while a rule set the limit. The `schedule` event topic reports rules starting
+and ending.
+
+Two fields have limits. Categories: per-category pausing or limiting does not
+exist, so a rule with categories is saved and shown but never changes the
+global state and is left out of the week. "Let Force-priority jobs ignore this
+rule" only matters for a pause rule: forced jobs run through a pause, and with
+the box cleared `POST /api/v1/jobs/{id}/force` answers 409 (`schedule_rule`)
+while that rule is in force.

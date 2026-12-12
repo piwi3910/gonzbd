@@ -45,7 +45,7 @@ func TestSchedulesAPIValidationNamesTheField(t *testing.T) {
 	e := schedEnv(t)
 	for body, field := range map[string]string{
 		`{"timezone":"Nowhere/City","rules":[]}`:                                            "timezone",
-		`{"timezone":"UTC","rules":[{"days":["mon"],"time":"7am","action":"pause"}]}`:       "rules[0].time",
+		`{"timezone":"UTC","rules":[{"days":["mon"],"time":"7am","action":"pause"}]}`:       "rules[0].from",
 		`{"timezone":"UTC","rules":[{"days":["mon"],"time":"07:00","action":"bandwidth"}]}`: "rules[0].value",
 	} {
 		var out struct{ Error, Detail, Field string }

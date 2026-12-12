@@ -4,7 +4,6 @@ import { BackupSection } from "./BackupSection.tsx";
 import { CategoriesSection } from "./CategoriesSection.tsx";
 import { DownloadsSection } from "./DownloadsSection.tsx";
 import { ImportSection } from "./ImportSection.tsx";
-import { SchedulingSection } from "./SchedulingSection.tsx";
 import { Section } from "./shared.tsx";
 import { StorageSection } from "./StorageSection.tsx";
 import "./settings.css";
@@ -46,7 +45,13 @@ export function Settings() {
       </nav>
       <StorageSection />
       <CategoriesSection />
-      <SchedulingSection />
+      <Section id="scheduling" title="Scheduling">
+        <p>
+          Rules that pause downloads, limit the speed or pause post-processing
+          by time of day are managed on the{" "}
+          <a href={hrefFor("scheduler")}>Scheduler</a> page.
+        </p>
+      </Section>
       <DownloadsSection />
       <Section id="servers" title="Servers and credentials">
         <p>

@@ -117,34 +117,12 @@ const importResult = {
   warnings: [],
 };
 
-const schedule = {
-  timezone: "Europe/Brussels",
-  rules: [
-    {
-      id: "r1",
-      days: ["mon", "tue", "wed", "thu", "fri"],
-      time: "23:00",
-      action: "pause",
-    },
-    {
-      id: "r2",
-      days: ["sat", "sun"],
-      time: "08:00",
-      action: "bandwidth",
-      value: 5242880,
-    },
-  ],
-  overrides: ["downloads"],
-  next: { at: "2026-07-01T21:00:00Z", rule_id: "r1", action: "pause" },
-};
-
 const ok = (body: unknown, status = 200) => ({ body, status });
 
 /** Answers the Settings view's endpoints; null for any other route. */
 export function settingsRoute(
   method: string,
   path: string,
-  body: string | null,
 ): { body: unknown; status: number } | null {
   switch (`${method} ${path}`) {
     case "GET /api/v1/storage":
@@ -193,20 +171,6 @@ export function settingsRoute(
           },
         ],
       });
-    case "GET /api/v1/schedules":
-      return ok(schedule);
-    case "PUT /api/v1/schedules":
-      // A time other than HH:MM gets the server's field error.
-      return (body ?? "").includes('"time":""')
-        ? ok(
-            {
-              error: "invalid schedule",
-              detail: 'use 24-hour HH:MM, for example "07:30"',
-              field: "rules[0].time",
-            },
-            400,
-          )
-        : ok(schedule);
     case "GET /api/v1/settings/downloads":
       return ok({ cancel_policy: "retain" });
     case "GET /api/v1/apikeys":

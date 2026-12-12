@@ -6,6 +6,7 @@ import (
 	"errors"
 	"net/http"
 	"slices"
+	"strconv"
 	"strings"
 
 	"github.com/piwi3910/gonzbd/internal/categories"
@@ -187,6 +188,15 @@ func (a *API) forceJob(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	id := r.PathValue("id")
+	if a.schedule != nil {
+		if rule, blocked := a.schedule.ForceBlocked(r.Context()); blocked {
+			writeJSON(w, http.StatusConflict, errorBody{
+				Error: "cannot force this job", Reason: "schedule_rule",
+				Detail: "the schedule rule " + strconv.Quote(rule.Name) + " pauses downloads and does not let forced jobs ignore it",
+			})
+			return
+		}
+	}
 	if err := f.Force(r.Context(), id); err != nil {
 		var ref *engine.ForceRefusal
 		if errors.As(err, &ref) {

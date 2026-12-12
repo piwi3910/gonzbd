@@ -1,0 +1,157 @@
+/* Scheduler parts that are page-local in the design's Scheduler artboard. */
+
+.gz-sc-week {
+  padding: 22px;
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+  min-width: 0;
+}
+.gz-sc-head {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 12px;
+  flex-wrap: wrap;
+}
+.gz-sc-title {
+  margin: 0;
+  font-size: 14px;
+  font-weight: 600;
+}
+.gz-sc-sub {
+  margin: 3px 0 0;
+  font-size: 11px;
+  color: var(--az-muted);
+}
+
+.gz-sc-grid {
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+  user-select: none;
+}
+.gz-sc-row {
+  display: grid;
+  grid-template-columns: 40px repeat(24, minmax(0, 1fr));
+  gap: 3px;
+  align-items: center;
+}
+.gz-sc-hour {
+  font-family: var(--az-font-mono);
+  font-size: 10px;
+  color: var(--az-muted);
+  text-align: center;
+}
+.gz-sc-day {
+  font-family: var(--az-font-mono);
+  font-size: 11px;
+  color: var(--az-muted);
+}
+.gz-sc-cell {
+  height: 34px;
+  border-radius: 4px;
+  outline-offset: 1px;
+  cursor: cell;
+}
+.gz-sc-cell--paint {
+  outline: 2px dashed var(--az-text);
+  outline-offset: -2px;
+}
+.gz-sc-cell--mixed {
+  box-shadow: inset 0 -4px 0 rgba(0, 0, 0, 0.28);
+}
+
+.gz-sc-split {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 18px;
+  align-items: flex-start;
+}
+.gz-sc-rules {
+  flex: 999 1 640px;
+  min-width: 0;
+  overflow: hidden;
+}
+.gz-sc-rules__head {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 12px;
+  flex-wrap: wrap;
+  padding: 16px 20px;
+  border-bottom: 1px solid var(--az-border);
+}
+.gz-sc-zone {
+  width: 190px;
+}
+.gz-sc-scroll {
+  position: relative;
+  overflow-x: auto;
+}
+.gz-sc-table {
+  width: 100%;
+}
+.gz-sc-table td {
+  vertical-align: middle;
+}
+.gz-sc-mono {
+  font-family: var(--az-font-mono);
+  font-size: 12px;
+}
+.gz-sc-cats {
+  display: block;
+  margin-top: 2px;
+  font-size: 11px;
+  color: var(--az-muted);
+}
+.gz-sc-off .az-table__primary,
+.gz-sc-off .gz-sc-mono {
+  color: var(--az-muted);
+}
+.gz-sc-open {
+  background: var(--az-hover);
+}
+.gz-sc-actions {
+  display: inline-flex;
+  gap: 2px;
+}
+.gz-sc-none {
+  margin: 0;
+  padding: 24px 20px;
+  font-size: 13px;
+  color: var(--az-muted);
+}
+
+.gz-sc-editor {
+  flex: 1 1 380px;
+  min-width: 0;
+}
+.gz-sc-form {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+}
+.gz-sc-field {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+.gz-sc-label {
+  font-size: 12px;
+  color: var(--az-text-2);
+}
+.gz-sc-days {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px 14px;
+}
+.gz-sc-two {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 12px;
+}
+.gz-sc-error {
+  font-size: 11px;
+  color: var(--az-bad-strong);
+}
