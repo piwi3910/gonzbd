@@ -1,0 +1,288 @@
+/* Activity log screen, notification bell and toasts: the design's Activity
+   artboard and the top bar of Main. Tokens come from ds/tokens.css. */
+
+.gz-actcols {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 18px;
+  align-items: flex-start;
+}
+.gz-actmain {
+  flex: 999 1 600px;
+  min-width: 0;
+}
+.gz-actside {
+  flex: 1 1 420px;
+  min-width: 0;
+}
+.gz-actcard {
+  min-width: 0;
+  overflow: hidden;
+}
+.gz-acthead {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 12px;
+  flex-wrap: wrap;
+  padding: 0 20px;
+}
+.gz-actfilters {
+  display: flex;
+  gap: 8px;
+  padding: 10px 0;
+  flex-wrap: wrap;
+}
+.gz-actsearch {
+  width: 200px;
+}
+.gz-actsource {
+  width: 150px;
+}
+.gz-actday {
+  padding: 8px 20px;
+  background: var(--az-raised);
+  border-bottom: 1px solid var(--az-border);
+}
+.gz-actlist {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+.gz-actrow {
+  display: grid;
+  grid-template-columns: 6px 32px minmax(0, 1fr) auto;
+  gap: 12px;
+  padding: 14px 20px;
+  border-bottom: 1px solid var(--az-border);
+  align-items: start;
+}
+.gz-actrow__nodot {
+  width: 6px;
+}
+.gz-actrow__dotbtn {
+  position: relative;
+  width: 6px;
+  height: 6px;
+  margin-top: 6px;
+  padding: 0;
+  border: 0;
+  background: none;
+  cursor: pointer;
+}
+/* A larger hit area than the 6 px dot the design draws. */
+.gz-actrow__dotbtn::after {
+  content: "";
+  position: absolute;
+  inset: -10px;
+}
+.gz-actrow__dotbtn:focus-visible {
+  outline: 2px solid var(--az-focus-ring);
+  outline-offset: 4px;
+  border-radius: 50%;
+}
+.gz-actrow__icon {
+  width: 32px;
+  height: 32px;
+  border-radius: 8px;
+  background: var(--az-raised);
+  display: grid;
+  place-items: center;
+}
+.gz-tone--good {
+  color: var(--az-good-strong);
+}
+.gz-tone--warn {
+  color: var(--az-warn-strong);
+}
+.gz-tone--bad {
+  color: var(--az-bad-strong);
+}
+.gz-tone--accent {
+  color: var(--az-accent-text);
+}
+.gz-tone--muted {
+  color: var(--az-muted);
+}
+.gz-actrow__text {
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+.gz-actrow__text b {
+  font-size: 13px;
+  font-weight: 500;
+  overflow-wrap: anywhere;
+}
+.gz-actrow--unread .gz-actrow__text b {
+  font-weight: 600;
+}
+.gz-actrow__text span {
+  font-size: 12px;
+  color: var(--az-muted);
+  overflow-wrap: anywhere;
+}
+.gz-actrow__meta {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+  gap: 6px;
+}
+.gz-actrow__meta time {
+  font-size: 11px;
+  color: var(--az-muted);
+}
+.gz-actmore {
+  padding: 12px 20px;
+  font-size: 12px;
+}
+.gz-actmore .gz-linkbtn {
+  text-decoration: none;
+}
+.gz-actcard .az-empty {
+  padding: 40px 20px;
+}
+.gz-actcard .gz-loading {
+  padding: 20px;
+}
+
+/* ---- raw logs ---- */
+.gz-rawlogs {
+  padding: 22px;
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+  min-width: 0;
+}
+.gz-rawlogs__head {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 12px;
+  flex-wrap: wrap;
+}
+.gz-rawlogs h2 {
+  margin: 0;
+  font-size: 14px;
+  font-weight: 600;
+}
+.gz-rawlogs__head p {
+  margin: 3px 0 0;
+  font-size: 11px;
+  color: var(--az-muted);
+}
+.gz-rawlogs__hint {
+  margin: 0;
+  font-size: 11px;
+  color: var(--az-muted);
+}
+.gz-rawlogs__actions {
+  display: flex;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+
+/* ---- bell and toasts ---- */
+.gz-bell {
+  position: relative;
+  display: inline-flex;
+}
+.gz-bell__count {
+  position: absolute;
+  top: 1px;
+  right: 0;
+  min-width: 16px;
+  height: 16px;
+  padding: 0 4px;
+  box-sizing: border-box;
+  border-radius: 8px;
+  background: var(--az-warn);
+  color: var(--az-warn-ink);
+  font-family: var(--az-font-mono);
+  font-size: 10px;
+  font-weight: 600;
+  line-height: 16px;
+  text-align: center;
+  pointer-events: none;
+}
+.gz-bellpanel {
+  position: absolute;
+  top: calc(100% + 8px);
+  right: 0;
+  z-index: 60;
+  width: 380px;
+  max-width: calc(100vw - 24px);
+  background: var(--az-raised);
+  border: 1px solid var(--az-border-strong);
+  border-radius: var(--az-radius-lg);
+  box-shadow: var(--az-shadow-overlay);
+  overflow: hidden;
+}
+.gz-bellpanel__head {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 8px;
+  padding: 12px 16px;
+  border-bottom: 1px solid var(--az-border);
+}
+.gz-bellpanel__head h2 {
+  margin: 0;
+  font-size: 13px;
+  font-weight: 600;
+}
+.gz-bellpanel__list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  max-height: 360px;
+  overflow-y: auto;
+}
+.gz-bellpanel__item {
+  display: grid;
+  grid-template-columns: 6px 24px minmax(0, 1fr) auto;
+  gap: 10px;
+  padding: 10px 16px;
+  border-bottom: 1px solid var(--az-border);
+  align-items: start;
+}
+.gz-bellpanel__item .gz-actrow__nodot,
+.gz-bellpanel__item .az-dot {
+  margin-top: 6px;
+}
+.gz-bellpanel__item b {
+  display: block;
+  font-size: 12px;
+  font-weight: 500;
+  overflow-wrap: anywhere;
+}
+.gz-bellpanel__item--unread b {
+  font-weight: 600;
+}
+.gz-bellpanel__item span.gz-bellpanel__detail {
+  display: block;
+  font-size: 11px;
+  color: var(--az-muted);
+  overflow-wrap: anywhere;
+}
+.gz-bellpanel__item time {
+  font-size: 11px;
+  color: var(--az-muted);
+}
+.gz-bellpanel__empty {
+  padding: 24px 16px;
+  text-align: center;
+  font-size: 12px;
+  color: var(--az-muted);
+}
+.gz-bellpanel__foot {
+  padding: 10px 16px;
+  font-size: 12px;
+}
+.gz-toasts .az-toast-stack {
+  pointer-events: none;
+}
+.gz-toasts .az-toast {
+  pointer-events: auto;
+}

@@ -3,6 +3,7 @@
 // refetch rules testable without a browser.
 
 import type { Job, QueueStage, QueueSummary, Status } from "../api/types.ts";
+import type { ActivityEvent, LogEntry } from "../activity/model.ts";
 import type { MetricsSummary } from "../diagnostics/types.ts";
 
 /** Live progress of one running job (engine.Progress, topic "job"). */
@@ -40,6 +41,14 @@ export interface StreamState {
   /** Rises on every "storage" or "schedule" event, so views can reload. */
   storageTick: number;
   scheduleTick: number;
+  /** New activity entries from the "activity" topic in the latest batch. */
+  activity: ActivityEvent[];
+  /** Rises with every batch that carried activity entries. */
+  activityTick: number;
+  /** New log lines from the "log" topic in the latest batch. */
+  logLines: LogEntry[];
+  /** Rises with every batch that carried log lines. */
+  logTick: number;
 }
 
 export type StreamEvent =
@@ -59,6 +68,10 @@ export const initialStream: StreamState = {
   summary: null,
   storageTick: 0,
   scheduleTick: 0,
+  activity: [],
+  activityTick: 0,
+  logLines: [],
+  logTick: 0,
 };
 
 /** Progress older than this no longer counts towards the speed total. */
@@ -130,7 +143,10 @@ export function reduceStream(
   now: number,
 ): { state: StreamState; refetch: boolean } {
   if (ev.type === "hello") {
-    return { state: { ...s, seq: ev.seq, jobUpdates: [] }, refetch: true };
+    return {
+      state: { ...s, seq: ev.seq, jobUpdates: [], activity: [], logLines: [] },
+      refetch: true,
+    };
   }
   const gap = s.seq !== null && ev.seq !== s.seq + 1;
   const progress = { ...s.progress };
@@ -140,6 +156,8 @@ export function reduceStream(
   let summary = s.summary;
   let storageTick = s.storageTick;
   let scheduleTick = s.scheduleTick;
+  const activity: ActivityEvent[] = [];
+  const logLines: LogEntry[] = [];
   for (const it of ev.items) {
     if (it.topic === "job") {
       const p = parseProgress(it.key, it.data, now);
@@ -168,6 +186,15 @@ export function reduceStream(
       storageTick++;
     } else if (it.topic === "schedule") {
       scheduleTick++;
+    } else if (
+      it.topic === "activity" &&
+      it.data &&
+      typeof it.data === "object"
+    ) {
+      activity.push(it.data as ActivityEvent);
+    } else if (it.topic === "log" && it.data && typeof it.data === "object") {
+      const lines = (it.data as { lines?: unknown }).lines;
+      if (Array.isArray(lines)) logLines.push(...(lines as LogEntry[]));
     }
   }
   return {
@@ -180,6 +207,10 @@ export function reduceStream(
       summary,
       storageTick,
       scheduleTick,
+      activity,
+      activityTick: s.activityTick + (activity.length > 0 ? 1 : 0),
+      logLines,
+      logTick: s.logTick + (logLines.length > 0 ? 1 : 0),
     },
     refetch: gap,
   };

@@ -37,6 +37,9 @@ type Handlers struct {
 	Repo   *Repo
 	Guard  func(w http.ResponseWriter, r *http.Request) bool
 	Logger *slog.Logger
+	// OnRegenerate, when set, is told after a key was replaced (the activity
+	// log records it); it never receives the key.
+	OnRegenerate func(r *http.Request, scope Scope)
 }
 
 // Routes registers:
@@ -92,6 +95,9 @@ func (h *Handlers) regenerate(w http.ResponseWriter, r *http.Request) {
 	if err := h.Repo.Set(r.Context(), sc, Generate()); err != nil {
 		h.fail(w, err)
 		return
+	}
+	if h.OnRegenerate != nil {
+		h.OnRegenerate(r, sc)
 	}
 	ki, err := h.info(r, sc)
 	if err != nil {

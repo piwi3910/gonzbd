@@ -28,6 +28,10 @@ type Entry struct {
 type Log struct {
 	st  *store.Store
 	now func() time.Time
+
+	// OnAppend, when set before use, receives every entry after it is
+	// committed (the activity log mirrors them). It must not block.
+	OnAppend func(Entry)
 }
 
 // New returns a Log on st.
@@ -44,6 +48,9 @@ func (l *Log) Append(ctx context.Context, e Entry) error {
 	})
 	if err != nil {
 		return fmt.Errorf("audit: append %s: %w", e.Action, err)
+	}
+	if l.OnAppend != nil {
+		l.OnAppend(e)
 	}
 	return nil
 }

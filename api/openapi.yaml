@@ -937,6 +937,242 @@ paths:
             application/json:
               schema: { $ref: "#/components/schemas/StorageForecast" }
         "400": { $ref: "#/components/responses/Error" }
+  /api/v1/activity:
+    get:
+      summary: The activity log with read state (GONZBD-135)
+      description: >
+        Everything gonzbd did and everything done to it, newest first: job
+        outcomes, servers going down and up, quotas running low, storage
+        pauses, schedule and settings changes, sign-ins and the audit entries.
+        Entries are written per event, never per article, and are kept for 90
+        days or 20000 entries, whichever is less. Text is scrubbed of secrets.
+        counts are over the whole log, not the filtered page, and drive the
+        tabs of the Activity screen. New entries also arrive on the "activity"
+        topic of /api/v1/events.
+      parameters:
+        - name: type
+          in: query
+          description: An exact type such as job.failed, or a prefix ending in a dot such as job.
+          schema: { type: string }
+        - name: source
+          in: query
+          schema:
+            type: string
+            enum:
+              [
+                job,
+                server,
+                storage,
+                scheduler,
+                settings,
+                audit,
+                auth,
+                notification,
+                queue,
+              ]
+        - name: level
+          in: query
+          schema: { type: string, enum: [info, success, warn, error] }
+        - name: unread
+          in: query
+          schema: { type: string, enum: ["0", "1"] }
+        - name: q
+          in: query
+          description: Text in the title or detail.
+          schema: { type: string }
+        - name: cursor
+          in: query
+          description: The next_cursor of the previous page.
+          schema: { type: string }
+        - name: limit
+          in: query
+          schema: { type: integer, minimum: 1, maximum: 200, default: 50 }
+      responses:
+        "200":
+          description: A page of entries.
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/ActivityPage" }
+        "400": { $ref: "#/components/responses/Error" }
+        "501": { $ref: "#/components/responses/Error" }
+  /api/v1/activity/read:
+    post:
+      summary: Mark activity entries as read
+      description: >
+        Send ids, up_to (an entry id or cursor; every entry up to and
+        including it), or all (everything up to the newest entry now).
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                ids: { type: array, items: { type: integer }, maxItems: 1000 }
+                up_to: { type: string }
+                all: { type: boolean }
+      responses:
+        "200":
+          description: How many entries changed, and the unread count after.
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  marked: { type: integer }
+                  unread: { type: integer }
+        "400": { $ref: "#/components/responses/Error" }
+        "501": { $ref: "#/components/responses/Error" }
+  /api/v1/logs:
+    get:
+      summary: Tail of the structured log
+      description: >
+        The newest lines of gonzbd's log from a bounded in-memory ring (5000
+        lines or 2 MiB), oldest first. Every line is redacted before it is
+        stored: credentials, API keys and URL secrets never appear. While the
+        view is open, new lines arrive on the "log" topic of /api/v1/events
+        (data {lines, skipped}) for as long as POST /api/v1/logs/subscribe is
+        renewed; the topic costs nothing while nobody subscribes.
+      parameters:
+        - name: level
+          in: query
+          description: Lines at this level or above.
+          schema: { type: string, enum: [debug, info, warn, error] }
+        - name: since
+          in: query
+          description: Only lines logged at or after this RFC 3339 time.
+          schema: { type: string, format: date-time }
+        - name: q
+          in: query
+          description: Case-insensitive text in the line.
+          schema: { type: string }
+        - name: limit
+          in: query
+          schema: { type: integer, minimum: 1, maximum: 1000, default: 200 }
+      responses:
+        "200":
+          description: Lines and the level in force.
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  entries:
+                    type: array
+                    items: { $ref: "#/components/schemas/LogEntry" }
+                  level: { $ref: "#/components/schemas/LogLevel" }
+        "400": { $ref: "#/components/responses/Error" }
+        "501": { $ref: "#/components/responses/Error" }
+  /api/v1/logs/subscribe:
+    post:
+      summary: Keep the "log" event topic on for another lease
+      description: >
+        The log view calls it when it opens and again before the lease ends.
+        A closed view stops the stream by itself.
+      responses:
+        "200":
+          description: The lease length.
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  lease_seconds: { type: integer }
+        "501": { $ref: "#/components/responses/Error" }
+  /api/v1/logs/level:
+    put:
+      summary: Raise the log level for a bounded time
+      description: >
+        Holds level until the given time and then reverts to the configured
+        level by itself. until is required, in the future and at most 24 hours
+        ahead; asking for the configured level ends a raise at once.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [level]
+              properties:
+                level: { type: string, enum: [debug, info, warn, error] }
+                until: { type: string, format: date-time }
+      responses:
+        "200":
+          description: The level now in force.
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/LogLevel" }
+        "400": { $ref: "#/components/responses/Error" }
+        "501": { $ref: "#/components/responses/Error" }
+  /api/v1/notifications/channels:
+    get:
+      summary: Notification channels
+      description: >
+        The channels (ntfy, webhook, email, Apprise) with the events each
+        receives and the result of the last delivery. Secrets (the ntfy token,
+        the webhook signing secret, the SMTP password) are never returned in
+        clear: a stored one shows as "********". events lists the event keys a
+        channel can subscribe to.
+      responses:
+        "200":
+          description: The channels.
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/NotificationChannels" }
+        "501": { $ref: "#/components/responses/Error" }
+    put:
+      summary: Replace the notification channels
+      description: >
+        Replaces the whole list. A channel without an id gets one. A secret
+        sent as "********" keeps the stored value; send a new value to change
+        it. Outbound URLs (ntfy server, webhook, Apprise endpoint) must be
+        http or https. A webhook body is signed with HMAC-SHA256 under its
+        secret, sent as X-Gonzbd-Signature "sha256=" plus the hex digest, and
+        is sent unsigned when the channel has no secret. Delivery is from the
+        main process through a bounded queue with up to four attempts and
+        backoff; a delivery that finally fails becomes an activity entry.
+        Webhooks with their own events and headers arrive with GONZBD-139.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [channels]
+              properties:
+                channels:
+                  type: array
+                  maxItems: 20
+                  items: { $ref: "#/components/schemas/NotificationChannel" }
+      responses:
+        "200":
+          description: The saved channels.
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/NotificationChannels" }
+        "400": { $ref: "#/components/responses/Error" }
+        "501": { $ref: "#/components/responses/Error" }
+  /api/v1/notifications/channels/{id}/test:
+    post:
+      summary: Send a test notification through a stored channel
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema: { type: string }
+      responses:
+        "200":
+          description: The channel accepted the message.
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  ok: { type: boolean }
+                  at: { type: string, format: date-time }
+        "404": { $ref: "#/components/responses/Error" }
+        "502": { $ref: "#/components/responses/Error" }
+        "501": { $ref: "#/components/responses/Error" }
   /api/v1/stats/summary:
     get:
       summary: Headline numbers of a range (GONZBD-133)
@@ -3505,6 +3741,107 @@ components:
               message: { type: string }
         rollback_available: { type: boolean }
         warnings: { type: array, items: { type: string } }
+    ActivityEvent:
+      type: object
+      properties:
+        id: { type: integer }
+        at: { type: string, format: date-time }
+        type: { type: string, example: job.failed }
+        source: { type: string }
+        level: { type: string, enum: [info, success, warn, error] }
+        title: { type: string }
+        detail: { type: string }
+        target_type: { type: string }
+        target_id: { type: string }
+        actor: { type: string }
+        read: { type: boolean }
+    ActivityPage:
+      type: object
+      properties:
+        events:
+          type: array
+          items: { $ref: "#/components/schemas/ActivityEvent" }
+        next_cursor: { type: string, description: "Empty on the last page." }
+        counts:
+          type: object
+          properties:
+            all: { type: integer }
+            unread: { type: integer }
+            warn: { type: integer }
+            error: { type: integer }
+            audit: { type: integer }
+    LogEntry:
+      type: object
+      properties:
+        seq: { type: integer }
+        time: { type: string, format: date-time }
+        level: { type: string, enum: [DEBUG, INFO, WARN, ERROR] }
+        msg: { type: string }
+        line:
+          {
+            type: string,
+            description: "The whole structured JSON record, redacted.",
+          }
+    LogLevel:
+      type: object
+      properties:
+        level: { type: string, description: The level in force now. }
+        base: { type: string, description: The configured level. }
+        until:
+          {
+            type: string,
+            format: date-time,
+            description: Set while a raised level is held.,
+          }
+    NotificationChannel:
+      type: object
+      required: [kind, name]
+      properties:
+        id: { type: string }
+        kind: { type: string, enum: [ntfy, webhook, email, apprise] }
+        name: { type: string }
+        enabled: { type: boolean }
+        events:
+          type: array
+          items:
+            type: string
+            enum:
+              [job.failed, job.completed, disk.low, server.down, queue.finished]
+        config:
+          type: object
+          description: >
+            Fields by kind. ntfy: url (default https://ntfy.sh), topic, token.
+            webhook: url, secret. email: host, port, security (none, starttls
+            or tls), username, password, from, to (comma separated). apprise:
+            url (an Apprise API endpoint), tag. token, secret and password are
+            masked in responses.
+          properties:
+            url: { type: string }
+            topic: { type: string }
+            token: { type: string }
+            secret: { type: string }
+            host: { type: string }
+            port: { type: integer }
+            security: { type: string, enum: [none, starttls, tls] }
+            username: { type: string }
+            password: { type: string }
+            from: { type: string }
+            to: { type: string }
+            tag: { type: string }
+        last:
+          type: object
+          description: The last delivery; absent before the first.
+          properties:
+            at: { type: string, format: date-time }
+            ok: { type: boolean }
+            error: { type: string }
+    NotificationChannels:
+      type: object
+      properties:
+        channels:
+          type: array
+          items: { $ref: "#/components/schemas/NotificationChannel" }
+        events: { type: array, items: { type: string } }
     SabAppliedItem:
       type: object
       properties:

@@ -4,6 +4,7 @@ import { BackupSection } from "./BackupSection.tsx";
 import { CategoriesSection } from "./CategoriesSection.tsx";
 import { DownloadsSection } from "./DownloadsSection.tsx";
 import { ImportSection } from "./ImportSection.tsx";
+import { NotificationsSection } from "./NotificationsSection.tsx";
 import { Section } from "./shared.tsx";
 import { StorageSection } from "./StorageSection.tsx";
 import "./settings.css";
@@ -15,6 +16,7 @@ const SECTIONS = [
   { id: "downloads", label: "Downloads" },
   { id: "servers", label: "Servers" },
   { id: "api-keys", label: "API keys" },
+  { id: "notifications", label: "Notifications" },
   { id: "import", label: "Import" },
   { id: "backup", label: "Backup" },
 ];
@@ -23,7 +25,7 @@ const SECTIONS = [
 function jump(id: string) {
   const el = document.getElementById(id);
   el?.scrollIntoView?.({ block: "start" });
-  el?.querySelector<HTMLElement>("h2")?.focus();
+  el?.querySelector<HTMLElement>("h2, h3")?.focus();
 }
 
 export function Settings() {
@@ -61,6 +63,7 @@ export function Settings() {
         </p>
       </Section>
       <ApiKeysSection />
+      <NotificationsSection />
       <ImportSection />
       <BackupSection />
     </>
