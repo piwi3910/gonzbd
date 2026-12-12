@@ -16,6 +16,14 @@ export {
   type RadioOption,
 } from "./controls.tsx";
 export {
+  Heatmap,
+  Histogram,
+  StackedBars,
+  type HeatmapProps,
+  type HistogramProps,
+  type StackedBarsProps,
+} from "./bars.tsx";
+export {
   ChartLegend,
   CodeBlock,
   LineChart,

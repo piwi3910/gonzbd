@@ -894,6 +894,361 @@ paths:
             application/json:
               schema: { $ref: "#/components/schemas/StorageForecast" }
         "400": { $ref: "#/components/responses/Error" }
+  /api/v1/stats/summary:
+    get:
+      summary: Headline numbers of a range (GONZBD-133)
+      description: >
+        Bytes the servers delivered (and over the equally long range before),
+        jobs finished, success rate, mean speed while downloading, jobs saved
+        by repair and the share of articles fallback servers delivered. Every
+        /stats endpoint reads the daily rollups, which are kept for 13 months;
+        days are local dates and from and to are both included. from and to
+        take a YYYY-MM-DD date or an RFC 3339 time (its local date); the
+        default range is the last 30 days. A job counts as finished when it
+        completes, fails or is cancelled; cancelled jobs count as failures.
+        On the first start after the statistics were introduced the rollups
+        are filled once from what the database holds: finished job rows
+        (category, outcome, bytes, duration, failure reason, repair) and the
+        per-day server byte counters. Speed samples and per-day article
+        results cannot be recovered, so the heatmap and the missing-articles
+        chart start empty. Job rows that history retention already removed are
+        not counted.
+      parameters:
+        - $ref: "#/components/parameters/StatsFrom"
+        - $ref: "#/components/parameters/StatsTo"
+      responses:
+        "200":
+          description: The numbers.
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  from: { type: string }
+                  to: { type: string }
+                  bytes: { type: integer, format: int64 }
+                  previous_bytes: { type: integer, format: int64 }
+                  jobs: { type: integer }
+                  succeeded: { type: integer }
+                  failed: { type: integer, description: Failed and cancelled. }
+                  success_rate:
+                    {
+                      type: number,
+                      nullable: true,
+                      description: Succeeded over jobs; null without jobs.,
+                    }
+                  avg_mbps:
+                    {
+                      type: number,
+                      nullable: true,
+                      description: Mean decoded speed in MB/s (10^6 bytes) over the samples taken while downloading.,
+                    }
+                  repaired:
+                    {
+                      type: integer,
+                      description: Completed jobs that went through repair.,
+                    }
+                  articles: { type: integer, format: int64 }
+                  fallback_articles: { type: integer, format: int64 }
+                  fallback_bytes: { type: integer, format: int64 }
+                  fallback_share:
+                    {
+                      type: number,
+                      nullable: true,
+                      description: fallback_articles over articles.,
+                    }
+        "400": { $ref: "#/components/responses/Error" }
+        "501": { $ref: "#/components/responses/Error" }
+  /api/v1/stats/volume:
+    get:
+      summary: Bytes per bucket by server or category (GONZBD-133)
+      description: >
+        Bytes per bucket, zero-filled, split into one series per server (what
+        it delivered; fallback servers last) or per category (the bytes of
+        completed jobs, largest first). Weeks start on Monday. Series by
+        server also carry missing_rate per bucket, the share of answered
+        article requests the server reported missing (null where it answered
+        none; article results are not available for days before statistics
+        were introduced). At most 500 buckets.
+      parameters:
+        - $ref: "#/components/parameters/StatsFrom"
+        - $ref: "#/components/parameters/StatsTo"
+        - name: bucket
+          in: query
+          schema: { type: string, enum: [day, week, month], default: day }
+        - name: by
+          in: query
+          schema: { type: string, enum: [server, category], default: server }
+      responses:
+        "200":
+          description: The volume.
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  from: { type: string }
+                  to: { type: string }
+                  bucket: { type: string }
+                  by: { type: string }
+                  buckets:
+                    {
+                      type: array,
+                      items:
+                        { type: string, description: First day of the bucket. },
+                    }
+                  totals:
+                    { type: array, items: { type: integer, format: int64 } }
+                  series:
+                    type: array
+                    items:
+                      type: object
+                      properties:
+                        key:
+                          {
+                            type: string,
+                            description: 'Server id, or the category ("" for none).',
+                          }
+                        label: { type: string }
+                        fallback: { type: boolean }
+                        values:
+                          {
+                            type: array,
+                            items: { type: integer, format: int64 },
+                          }
+                        missing_rate:
+                          {
+                            type: array,
+                            items: { type: number, nullable: true },
+                          }
+                        missing_rate_total:
+                          {
+                            type: number,
+                            nullable: true,
+                            description: The same over the whole range.,
+                          }
+                        total: { type: integer, format: int64 }
+        "400": { $ref: "#/components/responses/Error" }
+        "501": { $ref: "#/components/responses/Error" }
+  /api/v1/stats/heatmap:
+    get:
+      summary: Mean speed by weekday and hour (GONZBD-133)
+      description: >
+        cells[weekday][hour] is the mean decoded speed in MB/s (10^6 bytes)
+        over the speed samples taken while downloading, weekday 0 being
+        Monday; null where there are none. Samples are accumulated as sums and
+        counts per day and hour, so the history before statistics were
+        introduced is empty.
+      parameters:
+        - $ref: "#/components/parameters/StatsFrom"
+        - $ref: "#/components/parameters/StatsTo"
+      responses:
+        "200":
+          description: The heatmap.
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  from: { type: string }
+                  to: { type: string }
+                  cells:
+                    type: array
+                    items:
+                      { type: array, items: { type: number, nullable: true } }
+                  max_mbps: { type: number }
+                  mean_mbps: { type: number, nullable: true }
+                  samples: { type: integer, format: int64 }
+        "400": { $ref: "#/components/responses/Error" }
+        "501": { $ref: "#/components/responses/Error" }
+  /api/v1/stats/durations:
+    get:
+      summary: Queue-to-output duration histogram (GONZBD-133)
+      description: >
+        Completed jobs by the minutes from submission to published output, in
+        nine fixed buckets (under 2, 2-5, 5-10, 10-20, 20-40, 40-60, 60-120,
+        120-360 and over 360 minutes).
+      parameters:
+        - $ref: "#/components/parameters/StatsFrom"
+        - $ref: "#/components/parameters/StatsTo"
+      responses:
+        "200":
+          description: The histogram.
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  from: { type: string }
+                  to: { type: string }
+                  total: { type: integer, format: int64 }
+                  buckets:
+                    type: array
+                    items:
+                      type: object
+                      properties:
+                        min_minutes: { type: integer }
+                        max_minutes:
+                          {
+                            type: integer,
+                            nullable: true,
+                            description: Exclusive; null for the last bucket.,
+                          }
+                        jobs: { type: integer, format: int64 }
+        "400": { $ref: "#/components/responses/Error" }
+        "501": { $ref: "#/components/responses/Error" }
+  /api/v1/stats/failures:
+    get:
+      summary: Failed and cancelled jobs by reason code (GONZBD-133)
+      description: >
+        The reason code is derived from the job's explanation: missing_articles,
+        password, nzb_fetch, no_space, repair_failed, extract_failed,
+        interrupted, cancelled or other.
+      parameters:
+        - $ref: "#/components/parameters/StatsFrom"
+        - $ref: "#/components/parameters/StatsTo"
+      responses:
+        "200":
+          description: The failures, most frequent first.
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  from: { type: string }
+                  to: { type: string }
+                  total: { type: integer, format: int64 }
+                  reasons:
+                    type: array
+                    items:
+                      type: object
+                      properties:
+                        reason: { type: string }
+                        jobs: { type: integer, format: int64 }
+        "400": { $ref: "#/components/responses/Error" }
+        "501": { $ref: "#/components/responses/Error" }
+  /api/v1/stats/categories:
+    get:
+      summary: Bytes, jobs and success rate per category (GONZBD-133)
+      parameters:
+        - $ref: "#/components/parameters/StatsFrom"
+        - $ref: "#/components/parameters/StatsTo"
+      responses:
+        "200":
+          description: One row per category, largest first.
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  from: { type: string }
+                  to: { type: string }
+                  categories:
+                    type: array
+                    items:
+                      type: object
+                      properties:
+                        category:
+                          {
+                            type: string,
+                            description: '"" for jobs without one.',
+                          }
+                        label: { type: string }
+                        bytes:
+                          {
+                            type: integer,
+                            format: int64,
+                            description: Bytes of completed jobs.,
+                          }
+                        share:
+                          {
+                            type: number,
+                            description: Share of all bytes in the range,
+                            0 to 1.,
+                          }
+                        jobs:
+                          {
+                            type: integer,
+                            description: Completed,
+                            failed and cancelled.,
+                          }
+                        succeeded: { type: integer }
+                        failed: { type: integer }
+                        success_rate: { type: number, nullable: true }
+        "400": { $ref: "#/components/responses/Error" }
+        "501": { $ref: "#/components/responses/Error" }
+  /api/v1/stats/cost:
+    get:
+      summary: Fallback and block spend, and the quota forecast (GONZBD-133)
+      description: >
+        Spend is computed at read time from the stored bytes per server per
+        day and the server's price: per block, the bytes' share of a block
+        (the server's quota); per month, the monthly price prorated by day.
+        Until server prices exist (GONZBD-132) "available" is false, every
+        cost and total_cost is null and "note" says so. Spend per job is not
+        recorded, so top_job is always null. "quota" lists the servers with a
+        quota, with the daily rate of the last seven days, the days the
+        remaining quota lasts at that rate and the date it runs out (null at
+        a rate of zero).
+      parameters:
+        - $ref: "#/components/parameters/StatsFrom"
+        - $ref: "#/components/parameters/StatsTo"
+      responses:
+        "200":
+          description: The spend.
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  from: { type: string }
+                  to: { type: string }
+                  available: { type: boolean }
+                  note: { type: string }
+                  currency: { type: string, nullable: true }
+                  total_cost: { type: number, nullable: true }
+                  top_job: { nullable: true }
+                  servers:
+                    type: array
+                    items:
+                      type: object
+                      properties:
+                        server_id: { type: string }
+                        name: { type: string }
+                        fallback: { type: boolean }
+                        bytes: { type: integer, format: int64 }
+                        cost: { type: number, nullable: true }
+                        currency: { type: string }
+                        per: { type: string, enum: [block, month] }
+                  months:
+                    type: array
+                    items:
+                      type: object
+                      properties:
+                        month: { type: string, description: YYYY-MM }
+                        bytes: { type: integer, format: int64 }
+                        cost: { type: number, nullable: true }
+                  quota:
+                    type: array
+                    items:
+                      type: object
+                      properties:
+                        server_id: { type: string }
+                        name: { type: string }
+                        fallback: { type: boolean }
+                        quota_bytes: { type: integer, format: int64 }
+                        used_bytes: { type: integer, format: int64 }
+                        daily_rate_bytes: { type: integer, format: int64 }
+                        days_left: { type: number, nullable: true }
+                        runs_out:
+                          {
+                            type: string,
+                            nullable: true,
+                            description: Local date.,
+                          }
+                        next_reset: { type: string, format: date-time }
+        "400": { $ref: "#/components/responses/Error" }
+        "501": { $ref: "#/components/responses/Error" }
   /api/v1/storage/cleanup:
     post:
       summary: Find, or remove, files no job owns (GONZBD-127)
@@ -1571,6 +1926,16 @@ components:
       name: id
       in: path
       required: true
+      schema: { type: string }
+    StatsFrom:
+      name: from
+      in: query
+      description: First day, YYYY-MM-DD or an RFC 3339 time (default 29 days before to).
+      schema: { type: string }
+    StatsTo:
+      name: to
+      in: query
+      description: Last day, included; YYYY-MM-DD or an RFC 3339 time (default today).
       schema: { type: string }
     Limit:
       name: limit

@@ -5,11 +5,6 @@ import { PageHead } from "./PageHead.tsx";
 const COPY: Partial<
   Record<Route, { title: string; text: string; icon: string }>
 > = {
-  statistics: {
-    title: "Statistics",
-    icon: "chart-column",
-    text: "Long-term volume, speed and article health charts arrive with the statistics screen.",
-  },
   activity: {
     title: "Activity log",
     icon: "scroll-text",

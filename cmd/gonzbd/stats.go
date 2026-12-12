@@ -1,0 +1,46 @@
+package main
+
+import (
+	"context"
+	"fmt"
+	"log/slog"
+
+	"github.com/piwi3910/gonzbd/internal/job"
+	"github.com/piwi3910/gonzbd/internal/servers"
+	"github.com/piwi3910/gonzbd/internal/stats"
+	"github.com/piwi3910/gonzbd/internal/store"
+)
+
+// newStats builds the statistics service (GONZBD-133): it backfills the
+// rollups from existing history on the first start, then counts every job
+// that finishes and samples the servers' counters and the download speed.
+// Run it with Service.Run.
+func newStats(ctx context.Context, st *store.Store, jobs *job.Repo, mgr *servers.Manager, tele *telemetry, logger *slog.Logger) (*stats.Service, error) {
+	svc := stats.New(stats.Options{
+		Store: st, Logger: logger,
+		Servers: func() []stats.ServerInfo { return statsServers(mgr) },
+		Speed:   func() float64 { return tele.sampler.Latest().DecodedBytesPerSec },
+	})
+	// Backfill first: the observer below must not see a job twice.
+	if err := svc.Backfill(ctx); err != nil {
+		return nil, fmt.Errorf("statistics backfill: %w", err)
+	}
+	jobs.OnChange(svc.Observe)
+	return svc, nil
+}
+
+// statsServers reports the servers' cumulative counters and quotas. Server
+// prices (GONZBD-132) are not part of the server model yet, so Cost stays
+// nil; set it here when they are.
+func statsServers(mgr *servers.Manager) []stats.ServerInfo {
+	snaps := mgr.Snapshots()
+	out := make([]stats.ServerInfo, 0, len(snaps))
+	for _, s := range snaps {
+		in := stats.ServerInfo{ID: s.ID, Name: s.Name, Fallback: s.Fallback, Bytes: s.Bytes, OK: s.ArticlesOK, Missing: s.ArticlesMiss}
+		if q, ok := mgr.Stats(s.ID); ok {
+			in.QuotaBytes, in.QuotaUsed, in.NextReset = q.QuotaBytes, q.QuotaUsed, q.NextReset
+		}
+		out = append(out, in)
+	}
+	return out
+}
