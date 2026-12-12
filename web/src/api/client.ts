@@ -6,6 +6,15 @@ export interface SessionState {
   setupRequired: boolean;
   username: string;
   csrfToken: string;
+  role?: "admin" | "viewer" | "";
+  userId?: number;
+  totp?: boolean;
+  /** How many passkeys the signed-in user has registered. */
+  passkeys?: number;
+  /** False when the server has no public URL, so passkeys cannot be offered. */
+  passkeysAvailable?: boolean;
+  /** RFC 3339, or "" when the password was never changed. */
+  passwordChangedAt?: string;
 }
 
 export class ApiError extends Error {
@@ -16,6 +25,8 @@ export class ApiError extends Error {
   readonly detail: string;
   /** Machine-readable cause of a refusal (a 409 of /jobs/{id}/force), when given. */
   readonly reason: string;
+  /** True when a sign-in was refused only because a two-factor code is needed. */
+  totpRequired = false;
   constructor(
     status: number,
     message: string,
@@ -88,13 +99,15 @@ export async function api<T = unknown>(
       typeof obj.error === "string"
         ? obj.error
         : `request failed (${res.status})`;
-    throw new ApiError(
+    const err = new ApiError(
       res.status,
       msg,
       typeof obj.field === "string" ? obj.field : "",
       typeof obj.detail === "string" ? obj.detail : "",
       typeof obj.reason === "string" ? obj.reason : "",
     );
+    err.totpRequired = obj.totpRequired === true;
+    throw err;
   }
   return data as T;
 }
@@ -153,8 +166,30 @@ async function authenticate(
 
 export const setup = (u: string, p: string) =>
   authenticate("/api/v1/auth/setup", u, p);
-export const login = (u: string, p: string) =>
-  authenticate("/api/v1/auth/login", u, p);
+export interface LoginOptions {
+  totp?: string;
+  recoveryCode?: string;
+  remember?: boolean;
+}
+
+export async function login(
+  username: string,
+  password: string,
+  opts: LoginOptions = {},
+): Promise<SessionState> {
+  const s = await api<SessionState>("/api/v1/auth/login", {
+    method: "POST",
+    body: { username, password, ...opts },
+  });
+  setCsrfToken(s.csrfToken);
+  return s;
+}
+
+/** Records the session a passkey sign-in returned. */
+export function adoptSession(s: SessionState): SessionState {
+  setCsrfToken(s.csrfToken);
+  return s;
+}
 
 export async function logout(): Promise<void> {
   await api("/api/v1/auth/logout", { method: "POST" });

@@ -224,3 +224,94 @@
   max-width: 100%;
   overflow-wrap: anywhere;
 }
+
+/* Users and keys (GONZBD-138). */
+.gz-set-form {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+}
+.gz-set-who {
+  display: flex;
+  gap: 10px;
+  align-items: center;
+}
+.gz-set-who small {
+  display: block;
+}
+.gz-set-w--140 {
+  flex: 0 1 140px;
+  width: 140px;
+}
+.gz-set-chips {
+  display: inline-flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  align-items: center;
+}
+.gz-set-chips .gz-chip {
+  padding-right: 3px;
+}
+.gz-chip__x {
+  display: inline-flex;
+  align-items: center;
+  background: none;
+  border: 0;
+  padding: 2px;
+  color: var(--az-muted);
+  cursor: pointer;
+  border-radius: var(--az-radius-xs);
+}
+.gz-chip__x:hover {
+  color: var(--az-text);
+}
+.gz-set-sessions {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+.gz-set-sessions li {
+  padding: 12px 0;
+  border-bottom: 1px solid var(--az-border);
+}
+.gz-set-sessions li:last-child {
+  border-bottom: 0;
+}
+.gz-set-session {
+  display: flex;
+  gap: 12px;
+  align-items: center;
+}
+.gz-set-session b {
+  display: block;
+  font-size: 13px;
+  font-weight: 500;
+}
+.gz-set-session small {
+  display: block;
+  font-size: 12px;
+  color: var(--az-muted);
+  margin-top: 2px;
+}
+.gz-set-codes {
+  list-style: none;
+  margin: 0;
+  padding: 14px;
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 8px 16px;
+  background: var(--az-code-bg);
+  border: 1px solid var(--az-border);
+  border-radius: var(--az-radius-md);
+  font-size: 13px;
+}
+.gz-set-table--fixed {
+  table-layout: fixed;
+}
+.gz-set-table--fixed td {
+  overflow-wrap: anywhere;
+}
+.gz-set-chips .gz-chip {
+  margin-left: 0;
+  font-family: var(--az-font-sans);
+}

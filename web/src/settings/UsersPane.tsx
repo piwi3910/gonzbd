@@ -1,44 +1,43 @@
-import { Alert, SettingsSection } from "../ds/index.ts";
-import { KeyRow, useKeys } from "./keys.tsx";
+import { useCallback, useEffect, useState } from "react";
+import { api, type SessionState } from "../api/client.ts";
 import { useToasts } from "../ui/toasts.tsx";
+import { ClientKeysBox } from "./ClientKeysBox.tsx";
 import type { Push } from "./common.tsx";
+import { SignInBox } from "./SignInBox.tsx";
+import { UsersBox } from "./UsersBox.tsx";
 
 /**
- * Users and keys. Several users and sign-in options belong to a later story;
- * until then this pane holds the API keys.
+ * Users and keys: the users, an API key per app, and your own sign-in. A
+ * viewer sees only their own sign-in; the server refuses the lists to them.
+ * The SABnzbd main and NZB keys stay on the Sonarr and Radarr pane.
  */
 export function UsersPane({ push }: { push?: Push }) {
   const own = useToasts();
-  const state = useKeys(push ?? own.push);
+  const toast = push ?? own.push;
+  const [me, setMe] = useState<SessionState | null>(null);
+  const [loaded, setLoaded] = useState(false);
+
+  const reloadMe = useCallback(() => {
+    api<SessionState>("/api/v1/auth/session").then(
+      (s) => {
+        setMe(s);
+        setLoaded(true);
+      },
+      () => setLoaded(true),
+    );
+  }, []);
+  useEffect(reloadMe, [reloadMe]);
+
+  const viewer = me?.role === "viewer";
   return (
     <>
-      <SettingsSection
-        title="API keys"
-        description="Keys are hidden on screen so a glance does not leak them. That is masking, not encryption: anyone signed in here can reveal them, and they are stored as plain text in the database."
-      >
-        {state.error && (
-          <Alert tone="bad" title="Could not load the API keys">
-            {state.error}
-          </Alert>
-        )}
-        {state.unavailable && (
-          <p className="gz-set-note">
-            API key management is not available on this server.
-          </p>
-        )}
-        {!state.keys && !state.unavailable && !state.error && (
-          <p className="gz-set-note" role="status">
-            Loading API keys…
-          </p>
-        )}
-        {state.keys?.length === 0 && (
-          <p className="gz-set-note">No API keys yet.</p>
-        )}
-        {state.keys?.map((k) => (
-          <KeyRow key={k.scope} k={k} state={state} />
-        ))}
-      </SettingsSection>
-      {state.dialog}
+      {loaded && !viewer && (
+        <>
+          <UsersBox push={toast} me={me?.userId} />
+          <ClientKeysBox push={toast} />
+        </>
+      )}
+      {loaded && <SignInBox me={me} reloadMe={reloadMe} push={toast} />}
       {own.node}
     </>
   );

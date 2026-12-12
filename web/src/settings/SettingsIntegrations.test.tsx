@@ -276,11 +276,3 @@ describe("Reset", () => {
     ).toBeTruthy();
   });
 });
-
-describe("Users and keys", () => {
-  it("lists the keys and says masking is not encryption", async () => {
-    setup("users");
-    expect(await screen.findByLabelText("API key")).toBeTruthy();
-    expect(screen.getByText(/That is masking, not encryption/)).toBeTruthy();
-  });
-});
