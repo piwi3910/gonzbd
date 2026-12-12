@@ -233,7 +233,7 @@ func (s *Scheduler) apply(ctx context.Context, f Firing) bool {
 			v = *r.Value
 		}
 		if s.o.Settings != nil {
-			err = s.o.Settings.SetBandwidthLimit(ctx, v)
+			err = s.o.Settings.SetBandwidthLimitFrom(ctx, v, settings.LimitRule)
 		}
 		if err == nil {
 			s.o.Apply.SetBandwidthLimit(v)

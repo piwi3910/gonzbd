@@ -19,6 +19,12 @@ const (
 	KeyPostProcessingPaused = "postprocessing_paused"
 	KeyBandwidthLimit       = "bandwidth_limit"
 	KeyCancelPolicy         = "cancel_policy"
+	// KeyPauseUntil, KeyLimitUntil, KeyLimitBefore and KeyLimitSource back
+	// the timed pause and the timed limit (see timed.go).
+	KeyPauseUntil  = "pause_until"
+	KeyLimitUntil  = "limit_until"
+	KeyLimitBefore = "limit_before"
+	KeyLimitSource = "limit_source"
 	// KeyURLFetchAllowPrivate lets NZB URL fetches reach private, loopback
 	// and link-local addresses (default off, GONZBD-71).
 	KeyURLFetchAllowPrivate = "url_fetch_allow_private"
@@ -76,9 +82,10 @@ func (st *Store) DownloadsPaused(ctx context.Context) (bool, error) {
 	return st.getBool(ctx, KeyDownloadsPaused)
 }
 
-// SetDownloadsPaused persists the global download pause flag.
+// SetDownloadsPaused persists the global download pause flag. Any timed
+// pause ends: the new value stays until someone changes it.
 func (st *Store) SetDownloadsPaused(ctx context.Context, v bool) error {
-	return st.Set(ctx, KeyDownloadsPaused, strconv.FormatBool(v))
+	return st.setTx(ctx, map[string]string{KeyDownloadsPaused: strconv.FormatBool(v)}, KeyPauseUntil)
 }
 
 // PostProcessingPaused reports whether post-processing is globally paused.
@@ -104,12 +111,21 @@ func (st *Store) BandwidthLimit(ctx context.Context) (int64, error) {
 	return n, nil
 }
 
-// SetBandwidthLimit persists the limit in bytes per second (0 = unlimited).
+// SetBandwidthLimit persists a limit set by hand, in bytes per second (0 =
+// unlimited). Any timed limit ends.
 func (st *Store) SetBandwidthLimit(ctx context.Context, n int64) error {
+	return st.SetBandwidthLimitFrom(ctx, n, LimitManual)
+}
+
+// SetBandwidthLimitFrom is SetBandwidthLimit with the source of the change:
+// LimitManual or LimitRule (a schedule rule).
+func (st *Store) SetBandwidthLimitFrom(ctx context.Context, n int64, source string) error {
 	if n < 0 {
 		return fmt.Errorf("settings: negative bandwidth limit %d", n)
 	}
-	return st.Set(ctx, KeyBandwidthLimit, strconv.FormatInt(n, 10))
+	return st.setTx(ctx, map[string]string{
+		KeyBandwidthLimit: strconv.FormatInt(n, 10), KeyLimitSource: source,
+	}, KeyLimitUntil, KeyLimitBefore)
 }
 
 // CancelPolicy returns "retain" or "delete". The default is "retain": data is

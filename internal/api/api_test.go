@@ -76,7 +76,7 @@ type env struct {
 	path string
 }
 
-func newEnv(t *testing.T, maxUpload int64) *env {
+func newEnv(t testing.TB, maxUpload int64) *env {
 	t.Helper()
 	path := filepath.Join(t.TempDir(), "api.db")
 	st, err := store.Open(context.Background(), path)

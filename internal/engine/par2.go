@@ -124,6 +124,7 @@ func (r *jobRun) initPar2() {
 		return
 	}
 	p.namesBlocks = par2.RecoveryBlocksFromNames(names)
+	r.p2avail.Store(int64(p.available()))
 	r.p2 = p
 	// Recovery volumes stay held until needed, data segments until the set is
 	// known (queued segments are never skipped over, so order is kept).
@@ -416,6 +417,7 @@ func (p *par2Job) activate(paths []string, fromIndex bool) bool {
 	r.mu.Unlock()
 	if fromIndex {
 		p.indexBlocks = len(set.Recovery)
+		r.p2avail.Store(int64(p.available()))
 	}
 	p.ctx.Store(c)
 	p.gateOpen.Store(true)

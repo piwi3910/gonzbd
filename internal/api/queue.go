@@ -1,0 +1,229 @@
+package api
+
+import (
+	"cmp"
+	"net/http"
+	"net/url"
+	"slices"
+	"strings"
+
+	"github.com/piwi3910/gonzbd/internal/job"
+)
+
+// queueJobDTO is a queue entry: the job plus its live progress. The progress
+// fields carry the values of the "job" events on /api/v1/events, so a client
+// that reloads shows what the stream was showing.
+type queueJobDTO struct {
+	jobDTO
+	// Position is the zero-based place in the whole queue, the number
+	// PATCH /api/v1/jobs/{id} takes.
+	Position   int     `json:"position"`
+	BytesDone  int64   `json:"bytes_done"`
+	BytesTotal int64   `json:"bytes_total"`
+	Progress   float64 `json:"progress"`
+	Speed      int64   `json:"speed"`
+	// ETASeconds is null while the job is not downloading or has no speed.
+	ETASeconds    *int64  `json:"eta_seconds"`
+	Stage         string  `json:"stage"`
+	StageProgress float64 `json:"stage_progress"`
+	FilesTotal    int     `json:"files_total"`
+	FilesDone     int     `json:"files_done"`
+	Health        health  `json:"health"`
+	// NeedsSpaceBytes is how much must be freed before a job waiting for
+	// space resumes; 0 otherwise.
+	NeedsSpaceBytes int64            `json:"needs_space_bytes"`
+	ServerBytes     map[string]int64 `json:"server_bytes,omitempty"`
+	Source          source           `json:"source"`
+}
+
+type health struct {
+	OK          int `json:"ok"`
+	Missing     int `json:"missing"`
+	Recoverable int `json:"recoverable"`
+}
+
+type source struct {
+	// Kind is "url" for an NZB fetched from a URL and "upload" otherwise.
+	Kind string `json:"kind"`
+	// Client is the host the NZB was fetched from; empty for an upload.
+	Client string `json:"client"`
+}
+
+func toSource(j job.Job) source {
+	if j.Source == "" {
+		return source{Kind: "upload"}
+	}
+	s := source{Kind: "url"}
+	if u, err := url.Parse(j.Source); err == nil {
+		s.Client = u.Host
+	}
+	return s
+}
+
+func (a *API) toQueueDTO(j job.Job, pos int) queueJobDTO {
+	v := a.qs.View(j)
+	p := v.Progress
+	d := queueJobDTO{
+		jobDTO: toDTO(j), Position: pos,
+		BytesDone: p.BytesDone, BytesTotal: p.BytesTotal, Speed: p.Speed, ETASeconds: v.ETASeconds,
+		Stage: p.Stage, StageProgress: p.StageProgress, FilesTotal: p.FilesTotal, FilesDone: p.FilesDone,
+		Health:          health{OK: p.Health.OK, Missing: p.Health.Missing, Recoverable: p.Health.Recoverable},
+		NeedsSpaceBytes: p.NeedsSpaceBytes, ServerBytes: p.ServerBytes, Source: toSource(j),
+	}
+	if p.BytesTotal > 0 {
+		d.Progress = min(float64(p.BytesDone)/float64(p.BytesTotal), 1)
+	}
+	return d
+}
+
+type queueResponse struct {
+	Total  int           `json:"total"`
+	Limit  int           `json:"limit"`
+	Offset int           `json:"offset"`
+	Jobs   []queueJobDTO `json:"jobs"`
+}
+
+// queueStateFilter parses ?state=a,b (repeatable) into queue states.
+func queueStateFilter(r *http.Request) ([]job.State, string) {
+	var out []job.State
+	for _, v := range r.URL.Query()["state"] {
+		for _, s := range strings.Split(v, ",") {
+			if s = strings.TrimSpace(s); s == "" {
+				continue
+			}
+			st := job.State(s)
+			if !slices.Contains(job.QueueStates, st) {
+				return nil, s
+			}
+			if !slices.Contains(out, st) {
+				out = append(out, st)
+			}
+		}
+	}
+	return out, ""
+}
+
+// queueSorts are the values of ?sort; a leading "-" reverses the order.
+var queueSorts = []string{"position", "priority", "name", "size", "added", "progress", "eta"}
+
+func (a *API) queueList(w http.ResponseWriter, r *http.Request) {
+	q := r.URL.Query()
+	states, bad := queueStateFilter(r)
+	if bad != "" {
+		writeErr(w, http.StatusBadRequest, "invalid state", bad+" is not a queue state; use one of "+joinStates(job.QueueStates))
+		return
+	}
+	key, desc := strings.TrimPrefix(q.Get("sort"), "-"), strings.HasPrefix(q.Get("sort"), "-")
+	if key == "" {
+		key = "position"
+	}
+	if !slices.Contains(queueSorts, key) {
+		writeErr(w, http.StatusBadRequest, "invalid sort", "use one of "+strings.Join(queueSorts, ", ")+", optionally with a leading -")
+		return
+	}
+	limit, offset, ok := paging(w, r)
+	if !ok {
+		return
+	}
+	f := job.ListFilter{States: job.QueueStates, Search: q.Get("q"), Category: q.Get("category")}
+	if len(states) > 0 {
+		f.States = states
+	}
+	ctx := r.Context()
+	total, err := a.jobs.Count(ctx, f)
+	if err != nil {
+		a.fail(w, err)
+		return
+	}
+	plain := key == "position" && !desc
+	if plain {
+		f.Limit, f.Offset = limit, offset
+	}
+	js, err := a.jobs.List(ctx, f)
+	if err != nil {
+		a.fail(w, err)
+		return
+	}
+	// Positions are in the whole queue, so a filter needs the full order.
+	var order map[string]int
+	if len(states) > 0 || q.Get("q") != "" || q.Get("category") != "" || !plain {
+		ids, err := a.jobs.QueueOrder(ctx)
+		if err != nil {
+			a.fail(w, err)
+			return
+		}
+		order = make(map[string]int, len(ids))
+		for i, id := range ids {
+			order[id] = i
+		}
+	}
+	out := make([]queueJobDTO, len(js))
+	for i, j := range js {
+		pos := offset + i
+		if order != nil {
+			pos = order[j.ID]
+		}
+		out[i] = a.toQueueDTO(j, pos)
+	}
+	if !plain {
+		sortQueue(out, key, desc)
+		out = out[min(offset, len(out)):]
+		if len(out) > limit {
+			out = out[:limit]
+		}
+	}
+	writeJSON(w, http.StatusOK, queueResponse{Total: total, Limit: limit, Offset: offset, Jobs: out})
+}
+
+func joinStates(ss []job.State) string {
+	parts := make([]string, len(ss))
+	for i, s := range ss {
+		parts[i] = string(s)
+	}
+	return strings.Join(parts, ", ")
+}
+
+func sortQueue(js []queueJobDTO, key string, desc bool) {
+	etaOf := func(d queueJobDTO) int64 {
+		if d.ETASeconds == nil {
+			return 1<<62 - 1 // no ETA sorts last
+		}
+		return *d.ETASeconds
+	}
+	slices.SortStableFunc(js, func(a, b queueJobDTO) int {
+		c := 0
+		switch key {
+		case "position":
+			c = cmp.Compare(a.Position, b.Position)
+		case "priority":
+			c = cmp.Compare(a.Priority, b.Priority)
+		case "name":
+			c = strings.Compare(strings.ToLower(a.Name), strings.ToLower(b.Name))
+		case "size":
+			c = cmp.Compare(a.Bytes, b.Bytes)
+		case "added":
+			c = a.CreatedAt.Compare(b.CreatedAt)
+		case "progress":
+			c = cmp.Compare(a.Progress, b.Progress)
+		case "eta":
+			c = cmp.Compare(etaOf(a), etaOf(b))
+		}
+		if desc {
+			c = -c
+		}
+		if c == 0 {
+			c = cmp.Compare(a.Position, b.Position)
+		}
+		return c
+	})
+}
+
+// queueSummary serves GET /api/v1/queue/summary.
+func (a *API) queueSummary(w http.ResponseWriter, r *http.Request) {
+	s, err := a.qs.Summary(r.Context())
+	if err != nil {
+		a.fail(w, err)
+		return
+	}
+	writeJSON(w, http.StatusOK, s)
+}

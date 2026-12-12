@@ -1,0 +1,249 @@
+package job
+
+import (
+	"context"
+	"database/sql"
+	"errors"
+	"fmt"
+	"slices"
+	"strings"
+)
+
+// Bulk actions (POST /api/v1/jobs/bulk).
+const (
+	BulkPause      = "pause"
+	BulkResume     = "resume"
+	BulkCancel     = "cancel"
+	BulkPriority   = "priority"
+	BulkCategory   = "category"
+	BulkMoveTop    = "move_top"
+	BulkMoveBottom = "move_bottom"
+	BulkRetry      = "retry"
+)
+
+// BulkActions lists every bulk action.
+var BulkActions = []string{BulkPause, BulkResume, BulkCancel, BulkPriority, BulkCategory, BulkMoveTop, BulkMoveBottom, BulkRetry}
+
+// Reasons of a per-job bulk failure.
+const (
+	BulkNotFound     = "not_found"
+	BulkInvalidState = "invalid_state"
+)
+
+// BulkOp is one bulk action with its argument.
+type BulkOp struct {
+	Action   string
+	Priority int    // BulkPriority
+	Category string // BulkCategory: the stored label
+	// OutputDir is the destination of Category (BulkCategory).
+	OutputDir string
+}
+
+// BulkResult is the outcome for one job of a bulk action.
+type BulkResult struct {
+	ID     string
+	OK     bool
+	Reason string // BulkNotFound or BulkInvalidState when !OK
+	Detail string
+}
+
+// Bulk applies op to every id in one transaction: either every successful
+// per-job change is committed together or, when the database fails, none is.
+// A job the action does not apply to (unknown, or in a state that does not
+// allow it) is reported in its result and does not stop the others. Observers
+// are told about the changed jobs after the commit.
+func (r *Repo) Bulk(ctx context.Context, ids []string, op BulkOp) ([]BulkResult, error) {
+	res := make([]BulkResult, len(ids))
+	err := r.s.Tx(ctx, func(tx *sql.Tx) error {
+		for i, id := range ids {
+			res[i] = BulkResult{ID: id}
+			if err := r.bulkOne(ctx, tx, id, op, &res[i]); err != nil {
+				return err
+			}
+		}
+		if op.Action == BulkMoveTop || op.Action == BulkMoveBottom {
+			return r.bulkMove(ctx, tx, res, op.Action == BulkMoveTop)
+		}
+		return nil
+	})
+	if err != nil {
+		return nil, fmt.Errorf("job: bulk %s: %w", op.Action, err)
+	}
+	for _, x := range res {
+		if x.OK {
+			r.changed(ctx, x.ID)
+		}
+	}
+	return res, nil
+}
+
+// bulkOne applies op to one job; only database errors are returned.
+func (r *Repo) bulkOne(ctx context.Context, tx *sql.Tx, id string, op BulkOp, out *BulkResult) error {
+	var cur string
+	err := tx.QueryRowContext(ctx, `SELECT state FROM jobs WHERE id = ?`, id).Scan(&cur)
+	if errors.Is(err, sql.ErrNoRows) {
+		out.Reason, out.Detail = BulkNotFound, "job not found"
+		return nil
+	}
+	if err != nil {
+		return err
+	}
+	state := State(cur)
+	refuse := func(why string) {
+		out.Reason, out.Detail = BulkInvalidState, fmt.Sprintf("%s: %s", state, why)
+	}
+	var to State
+	switch op.Action {
+	case BulkPause:
+		to = Paused
+	case BulkResume:
+		if state != Paused {
+			refuse("only paused jobs resume")
+			return nil
+		}
+		to = Queued
+	case BulkCancel:
+		to = Cancelled
+	case BulkRetry:
+		if state != Failed {
+			refuse("only failed jobs can be retried")
+			return nil
+		}
+		to = Queued
+	case BulkPriority:
+		_, err = tx.ExecContext(ctx, `UPDATE jobs SET priority = ?, updated_at = ? WHERE id = ?`, op.Priority, ts(r.now()), id)
+	case BulkCategory:
+		_, err = tx.ExecContext(ctx, `UPDATE jobs SET category = ?, output_dir = ?, updated_at = ? WHERE id = ?`,
+			op.Category, op.OutputDir, ts(r.now()), id)
+	case BulkMoveTop, BulkMoveBottom:
+		if !slices.Contains(QueueStates, state) {
+			refuse("only jobs in the queue can be moved")
+			return nil
+		}
+	default:
+		return fmt.Errorf("unknown action %q", op.Action)
+	}
+	if err != nil {
+		return err
+	}
+	if to != "" {
+		if !CanTransition(state, to) {
+			refuse("cannot go to " + string(to))
+			return nil
+		}
+		if err := r.transitionTx(ctx, tx, id, to, ""); err != nil {
+			return err
+		}
+	}
+	out.OK = true
+	return nil
+}
+
+// bulkMove puts the jobs that succeeded at the top or bottom of the queue,
+// keeping their queue order, and renumbers positions 1..n.
+func (r *Repo) bulkMove(ctx context.Context, tx *sql.Tx, res []BulkResult, top bool) error {
+	args := make([]any, len(QueueStates))
+	for i, s := range QueueStates {
+		args[i] = string(s)
+	}
+	rows, err := tx.QueryContext(ctx, queueOrderSQL, args...)
+	if err != nil {
+		return err
+	}
+	type entry struct {
+		id  string
+		pos int64
+	}
+	var q []entry
+	for rows.Next() {
+		var e entry
+		if err := rows.Scan(&e.id, &e.pos); err != nil {
+			_ = rows.Close()
+			return err
+		}
+		q = append(q, e)
+	}
+	if err := errors.Join(rows.Err(), rows.Close()); err != nil {
+		return err
+	}
+	moved := map[string]bool{}
+	for _, x := range res {
+		if x.OK {
+			moved[x.ID] = true
+		}
+	}
+	var sel, rest []entry
+	for _, e := range q {
+		if moved[e.id] {
+			sel = append(sel, e)
+		} else {
+			rest = append(rest, e)
+		}
+	}
+	order := slices.Concat(sel, rest)
+	if !top {
+		order = slices.Concat(rest, sel)
+	}
+	for i, e := range order {
+		if want := int64(i + 1); e.pos != want {
+			if _, err := tx.ExecContext(ctx, `UPDATE jobs SET position = ? WHERE id = ?`, want, e.id); err != nil {
+				return err
+			}
+		}
+	}
+	return nil
+}
+
+// StateTotal is the number of jobs in a state and the sum of their bytes.
+type StateTotal struct {
+	Count int
+	Bytes int64
+}
+
+func queueStateArgs() []any {
+	args := make([]any, len(QueueStates))
+	for i, s := range QueueStates {
+		args[i] = string(s)
+	}
+	return args
+}
+
+// QueueTotals counts the queue's jobs per state with one grouped query.
+func (r *Repo) QueueTotals(ctx context.Context) (map[State]StateTotal, error) {
+	rows, err := r.s.Read().QueryContext(ctx,
+		`SELECT state, COUNT(*), COALESCE(SUM(bytes), 0) FROM jobs WHERE state IN (?`+
+			strings.Repeat(",?", len(QueueStates)-1)+`) GROUP BY state`, queueStateArgs()...)
+	if err != nil {
+		return nil, fmt.Errorf("job: queue totals: %w", err)
+	}
+	defer func() { _ = rows.Close() }()
+	out := map[State]StateTotal{}
+	for rows.Next() {
+		var st string
+		var t StateTotal
+		if err := rows.Scan(&st, &t.Count, &t.Bytes); err != nil {
+			return nil, fmt.Errorf("job: queue totals: %w", err)
+		}
+		out[State(st)] = t
+	}
+	return out, rows.Err()
+}
+
+// QueueOrder returns the ids of the queue in queue order.
+func (r *Repo) QueueOrder(ctx context.Context) ([]string, error) {
+	rows, err := r.s.Read().QueryContext(ctx, queueOrderSQL, queueStateArgs()...)
+	if err != nil {
+		return nil, fmt.Errorf("job: queue order: %w", err)
+	}
+	defer func() { _ = rows.Close() }()
+	var out []string
+	for rows.Next() {
+		var id string
+		var pos int64
+		if err := rows.Scan(&id, &pos); err != nil {
+			return nil, fmt.Errorf("job: queue order: %w", err)
+		}
+		out = append(out, id)
+	}
+	return out, rows.Err()
+}
