@@ -45,7 +45,17 @@ const screens: Screen[] = [
   { name: "add", hash: "#/add", ready: heading("Add NZBs") },
   { name: "history", hash: "#/history", ready: heading("History") },
   { name: "servers", hash: "#/servers", ready: heading("Servers") },
-  { name: "statistics", hash: "#/statistics", ready: heading("Statistics") },
+  {
+    name: "statistics",
+    hash: "#/statistics",
+    ready: async (p) => {
+      await heading("Statistics")(p);
+      await expect(
+        p.getByRole("heading", { name: "When downloads run" }),
+      ).toBeVisible();
+      await expect(p.getByText("Charlie block").first()).toBeVisible();
+    },
+  },
   { name: "scheduler", hash: "#/scheduler", ready: heading("Scheduler") },
   { name: "diagnostics", hash: "#/diagnostics", ready: heading("Diagnostics") },
   { name: "activity", hash: "#/activity", ready: heading("Activity log") },

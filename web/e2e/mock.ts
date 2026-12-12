@@ -1,5 +1,6 @@
 import type { Page, Route } from "@playwright/test";
 import { settingsRoute } from "./settings-mock.ts";
+import { statsRoute } from "./stats-mock.ts";
 
 // Fixtures and an API mock for the browser tests. Everything under /api/ is
 // answered here; an unexpected route fails loudly with 404.
@@ -663,6 +664,10 @@ export async function mockApi(
               ],
             })}\n\n`,
         });
+    }
+    if (method === "GET" && path.startsWith("/api/v1/stats/")) {
+      const body = statsRoute(url);
+      if (body) return json(route, body);
     }
     const settings = settingsRoute(method, path, req.postData());
     if (settings) return json(route, settings.body, settings.status);

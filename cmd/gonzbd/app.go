@@ -384,8 +384,15 @@ func start(ctx context.Context, cfg config.Config, st *store.Store, srv *httpser
 	// END sabimport
 	backupHandler := &backup.Handler{Store: st, AppVersion: buildinfo.Version, TempDir: cfg.TempDir, Logger: logger}
 	backupHandler.Routes(srv)
+	// BEGIN statistics (GONZBD-133)
+	statsSvc, err := newStats(ctx, st, jobs, mgr, tele, logger)
+	if err != nil {
+		return nil, err
+	}
+	// END statistics
 	nativeAPI := api.New(api.Options{
-		Jobs: jobs, Control: mctl, Bus: bus, Settings: sets, Logger: logger, Reprocess: a.reprocess, StageLogs: a.pipe.AttemptLogs, Intake: a.intake,
+		Stats: statsSvc,
+		Jobs:  jobs, Control: mctl, Bus: bus, Settings: sets, Logger: logger, Reprocess: a.reprocess, StageLogs: a.pipe.AttemptLogs, Intake: a.intake,
 		Schedule: sched, StorageDirs: storageDirs(cfg), Queue: qstate, Timer: timer,
 		StorageProgress: func(id string) (int64, int64, bool) {
 			p, ok := sabProgress.Progress(id)
@@ -446,6 +453,7 @@ func start(ctx context.Context, cfg config.Config, st *store.Store, srv *httpser
 	a.goRun(logger, "servers", func() error { return mgr.Start(ctx) })
 	a.goRun(logger, "events", func() error { bus.Run(ctx); return nil })
 	a.goRun(logger, "metrics", func() error { tele.sampler.Run(ctx); return nil })            // GONZBD-81
+	a.goRun(logger, "statistics", func() error { return statsSvc.Run(ctx) })                  // GONZBD-133
 	a.goRun(logger, "storage", func() error { nativeAPI.RunStorageMonitor(ctx); return nil }) // GONZBD-127
 	engCtx, engStop := context.WithCancel(ctx)
 	a.engStop = engStop
