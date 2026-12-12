@@ -74,27 +74,37 @@ const views: View[] = [
     },
   },
   {
-    name: "add with a rejected file",
+    name: "add dialog with a duplicate and a rejected file",
     session: "authenticated",
     hash: "#/add",
     ready: async (p) => {
-      await p.getByLabel("NZB files").setInputFiles([
-        {
-          name: "good.nzb",
-          mimeType: "application/x-nzb",
-          buffer: Buffer.from("<nzb/>"),
-        },
-        {
-          name: "bad.nzb",
-          mimeType: "application/x-nzb",
-          buffer: Buffer.from("nope"),
-        },
-      ]);
-      await p.getByRole("button", { name: "Add 2 files to queue" }).click();
+      await p
+        .getByTestId("dropzone")
+        .getByLabel("NZB files")
+        .setInputFiles(
+          ["good.nzb", "dup.nzb", "bad.nzb"].map((name) => ({
+            name,
+            mimeType: "application/x-nzb",
+            buffer: Buffer.from("<nzb/>"),
+          })),
+        );
+      await expect(p.getByText("1 duplicate", { exact: true })).toBeVisible();
       await expect(
         p.getByText("unsupported NZB: bad.nzb: not an NZB document"),
       ).toBeVisible();
-      await expect(p.getByText("Added to the queue")).toBeVisible();
+      await p.getByRole("button", { name: "Add anyway" }).click();
+      await expect(p.getByText("1 duplicate will be added")).toBeVisible();
+      // The dialog fades in; colours are only final once it has.
+      await p.evaluate(() =>
+        Promise.all(
+          document
+            .getAnimations()
+            .filter(
+              (x) => x.effect?.getComputedTiming().iterations !== Infinity,
+            )
+            .map((x) => x.finished.catch(() => undefined)),
+        ),
+      );
     },
   },
   {

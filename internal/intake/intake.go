@@ -49,6 +49,8 @@ type Submission struct {
 	PostProcess *int
 	// AllowDuplicate submits the job although the same download exists.
 	AllowDuplicate bool
+	// StartPaused records the job paused; the user resumes it.
+	StartPaused bool
 }
 
 // Errors.
@@ -352,7 +354,7 @@ func (s *Service) prepare(ctx context.Context, sub Submission) (job.NewJob, erro
 	return job.NewJob{
 		Name: name, Category: category, Password: pw, Priority: prio,
 		Bytes: docs[0].TotalBytes(), NZB: sub.NZB,
-		OutputDir: dir, PostProcess: &pp, NZBHash: HashNZB(docs[0]),
+		OutputDir: dir, PostProcess: &pp, NZBHash: HashNZB(docs[0]), StartPaused: sub.StartPaused,
 	}, nil
 }
 

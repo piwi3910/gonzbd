@@ -1,4 +1,3 @@
-import { Add } from "../add/Add.tsx";
 import { Dashboard } from "../dashboard/Dashboard.tsx";
 import { Diagnostics } from "../diagnostics/Diagnostics.tsx";
 import { History } from "../history/History.tsx";
@@ -31,7 +30,8 @@ export function Page({ route, param }: { route: Route; param: string }) {
     case "job":
       return <JobPage id={param} />;
     case "add":
-      return <Add />;
+      // The Add NZB dialog is opened by the shell over the page behind it.
+      return <Queue />;
     case "history":
       return <History />;
     case "servers":

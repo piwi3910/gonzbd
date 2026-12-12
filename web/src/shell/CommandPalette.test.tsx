@@ -211,7 +211,7 @@ describe("shortcuts", () => {
     }
   });
 
-  it("N goes to Add NZB and P toggles pause", async () => {
+  it("N opens the Add NZB dialog over the page and P toggles pause", async () => {
     const { calls } = setup();
     await screen.findByRole("button", { name: "Pause all" });
     await act(async () => {
@@ -219,6 +219,13 @@ describe("shortcuts", () => {
     });
     await userEvent.keyboard("n");
     expect(window.location.hash).toBe("#/add");
+    await screen.findByRole("dialog", { name: "Add NZBs" });
+    // Shortcuts wait while the dialog is open; Escape closes it and returns to the page behind.
+    await userEvent.keyboard("p");
+    expect(calls.some((c) => c.method === "PUT")).toBe(false);
+    await userEvent.keyboard("{Escape}");
+    expect(window.location.hash).toBe("#/dashboard");
+    expect(screen.queryByRole("dialog", { name: "Add NZBs" })).toBeNull();
     await userEvent.keyboard("p");
     await screen.findByRole("button", { name: "Resume all" });
     expect(calls.some((c) => c.method === "PUT")).toBe(true);

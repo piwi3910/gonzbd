@@ -7,6 +7,7 @@ import {
   type MouseEvent,
 } from "react";
 import { api, type SessionState } from "../api/client.ts";
+import { AddNzb } from "../add/AddNzb.tsx";
 import type { ServerEntry, Status } from "../api/types.ts";
 import {
   Alert,
@@ -37,6 +38,7 @@ import {
   navFor,
   navigate,
   useLocation,
+  type Route,
 } from "../router.ts";
 import { useServerStats } from "../servers/useServerStats.ts";
 import { OfflineBanner } from "../states/States.tsx";
@@ -70,6 +72,15 @@ export function Shell({ session, onLogout }: Props) {
   const [help, setHelp] = useState(false);
   const [custom, setCustom] = useState(false);
   const [lostAt, setLostAt] = useState<number | null>(null);
+  const [added, setAdded] = useState("");
+  // Add NZB is a dialog over the page the user came from; #/add opens it.
+  const adding = route === "add";
+  const behind = useRef<{ route: Route; param: string }>({
+    route: "queue",
+    param: "",
+  });
+  if (!adding) behind.current = { route, param };
+  const wasAdding = useRef(false);
 
   // Speed ages out when a job stops reporting; a 1 s tick re-evaluates it.
   useEffect(() => {
@@ -130,12 +141,22 @@ export function Shell({ session, onLogout }: Props) {
   useEffect(() => {
     document.title = `${info.label} · gonzbd`;
     setNavOpen(false);
+    // The dialog keeps focus while it is open and hands it back on close.
+    const dialog = adding || wasAdding.current;
+    wasAdding.current = adding;
     if (first.current) {
       first.current = false;
       return;
     }
-    main.current?.focus();
-  }, [info.label, route, param]);
+    if (!dialog) main.current?.focus();
+  }, [info.label, route, param, adding]);
+
+  // The confirmation after adding goes away by itself.
+  useEffect(() => {
+    if (!added) return;
+    const t = setTimeout(() => setAdded(""), 8000);
+    return () => clearTimeout(t);
+  }, [added]);
 
   const paused = status?.downloads_paused ?? false;
   const togglePause = useCallback(async () => {
@@ -169,7 +190,7 @@ export function Shell({ session, onLogout }: Props) {
     pauseFor: (m) => void pauseFor(m),
     toggleTheme: toggle,
     showShortcuts,
-    blocked: palette || help || custom,
+    blocked: palette || help || custom || adding,
   });
 
   function skip(e: MouseEvent) {
@@ -323,7 +344,11 @@ export function Shell({ session, onLogout }: Props) {
                 {statusError}
               </Alert>
             )}
-            <Page route={route} param={param} />
+            {added && <Alert tone="good" title={added} />}
+            <Page
+              route={adding ? behind.current.route : route}
+              param={adding ? behind.current.param : param}
+            />
           </main>
         </div>
       </div>
@@ -336,6 +361,17 @@ export function Shell({ session, onLogout }: Props) {
         toggleTheme={toggle}
         showShortcuts={showShortcuts}
       />
+      {adding && (
+        <AddNzb
+          open
+          onClose={() => navigate(behind.current.route, behind.current.param)}
+          onAdded={(n, paused) =>
+            setAdded(
+              `Added ${n} ${n === 1 ? "NZB" : "NZBs"} to the queue${paused ? ", paused" : ""}.`,
+            )
+          }
+        />
+      )}
       <ShortcutsDialog open={help} onClose={() => setHelp(false)} />
       <CustomPauseDialog
         open={custom}

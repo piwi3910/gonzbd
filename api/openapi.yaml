@@ -21,7 +21,15 @@ paths:
         file is rejected, none is submitted. An NZB that duplicates a queued,
         active or completed job (same content, or same name and size) is
         refused with 409 unless allow_duplicate is true; a URL that turns out
-        to be a duplicate fails its job with that reason.
+        to be a duplicate fails its job with that reason (also with
+        force_duplicate, an alias of allow_duplicate). A request takes at most
+        100 files and URLs. Options set in the optional items array override the
+        request-wide fields for the file or URL at the same position (files
+        first, then URLs), so every file can have its own category, priority,
+        name and password. Names and categories are validated (a name has at
+        most 200 characters and no control characters; a category name has no
+        slashes or control characters; priority is -1 to 2). With start_paused
+        the jobs are stored paused in the same transaction.
       requestBody:
         required: true
         content:
@@ -51,6 +59,22 @@ paths:
                   type: string
                   description: Job name; used only when a single file or URL is submitted.
                 allow_duplicate: { type: boolean, default: false }
+                force_duplicate:
+                  type: boolean
+                  default: false
+                  description: Alias of allow_duplicate; either one submits a duplicate anyway.
+                start_paused:
+                  type: boolean
+                  default: false
+                  description: Record the jobs as paused; resume them to start the download.
+                items:
+                  type: string
+                  description: >
+                    JSON array of per-file options, in the order of the files and
+                    then the URLs; may be shorter than the request. Each entry may
+                    hold name, category, priority, post_process, password and
+                    force_duplicate; unknown keys are refused.
+                  example: '[{"category":"tv","priority":1},{"force_duplicate":true}]'
       responses:
         "201":
           description: Jobs created and durably stored.
@@ -59,12 +83,54 @@ paths:
               schema: { $ref: "#/components/schemas/SubmitResponse" }
         "400": { $ref: "#/components/responses/Error" }
         "409":
-          description: The NZB duplicates an existing job; existing_id names it.
+          description: >
+            An NZB duplicates an existing job (reason is duplicate; existing_id
+            names the job). Nothing in the request is stored. Check first with
+            /jobs/check-duplicates, then resubmit the rest or set force_duplicate.
           content:
             application/json:
               schema: { $ref: "#/components/schemas/Error" }
         "413": { $ref: "#/components/responses/Error" }
         "500": { $ref: "#/components/responses/Error" }
+  /api/v1/jobs/check-duplicates:
+    post:
+      summary: Check files and URLs for duplicates and guess their categories
+      description: >
+        Takes the same nzb and url fields as POST /jobs and stores nothing.
+        Each item is answered with the jobs it duplicates, queued or finished
+        (failed and cancelled jobs do not count): by NZB content hash, or by
+        normalised name (lower case, dots, underscores, dashes and plus signs
+        read as spaces, file extensions and a {{password}} suffix removed). A URL
+        is matched by name only, because its NZB is not fetched. Only a match by
+        hash, or by the same name and size, makes POST /jobs answer 409; a match
+        by normalised name alone is a warning. category_guess is the configured
+        category that the NZB's indexer category (the category meta tag) or the
+        release name contains as a word, else the one a name heuristic points to
+        (season and episode markers mean tv, a resolution or source such as 1080p
+        or WEB-DL means movies, audio formats mean audio, installer words mean
+        software, each only if such a category exists); empty when none fits.
+        A file that is not an acceptable NZB gets an error on its own item.
+      requestBody:
+        required: true
+        content:
+          multipart/form-data:
+            schema:
+              type: object
+              properties:
+                nzb:
+                  type: array
+                  items: { type: string, format: binary }
+                url:
+                  type: array
+                  items: { type: string, format: uri }
+      responses:
+        "200":
+          description: One item per file, then per URL, in request order.
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/DuplicateCheck" }
+        "400": { $ref: "#/components/responses/Error" }
+        "413": { $ref: "#/components/responses/Error" }
   /api/v1/categories:
     get:
       summary: List categories, the default category ("*") first
@@ -1717,6 +1783,66 @@ components:
         jobs:
           type: array
           items: { $ref: "#/components/schemas/Job" }
+        items:
+          type: array
+          description: One entry per file, then per URL, in request order.
+          items:
+            type: object
+            properties:
+              id: { type: string }
+              name: { type: string }
+              category:
+                {
+                  type: string,
+                  description: The category the job was filed under.,
+                }
+              category_guess:
+                type: string
+                description: >
+                  The category the release name looks like (empty when none fits);
+                  advice only. /jobs/check-duplicates also uses the NZB's indexer
+                  category.
+    DuplicateCheck:
+      type: object
+      properties:
+        items:
+          type: array
+          items:
+            type: object
+            properties:
+              index: { type: integer }
+              filename: { type: string }
+              url: { type: string, description: The URL with secrets redacted. }
+              name:
+                { type: string, description: The job name the item would get. }
+              bytes: { type: integer, format: int64 }
+              hash:
+                {
+                  type: string,
+                  description: NZB content hash; empty for a URL.,
+                }
+              category_guess: { type: string }
+              duplicate_of:
+                type: integer
+                description: Index of an earlier item of the request with the same NZB content.
+              error:
+                { type: string, description: Why the NZB is not acceptable. }
+              matches:
+                type: array
+                items:
+                  type: object
+                  properties:
+                    by: { type: string, enum: [hash, name] }
+                    job:
+                      type: object
+                      properties:
+                        id: { type: string }
+                        name: { type: string }
+                        category: { type: string }
+                        state: { type: string }
+                        bytes: { type: integer, format: int64 }
+                        where: { type: string, enum: [queue, history] }
+                        finished_at: { type: string, format: date-time }
     StorageForecast:
       type: object
       properties:
