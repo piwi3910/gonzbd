@@ -164,8 +164,13 @@ func Repair(set *Set, dir string, report *Report, gf GF16, o RepairOptions) (err
 	// writes only its own part of rbuf and of the output files: no locks.
 	subSize := (cs/int64(threads) + 63) &^ 63
 	scratch := make([]workerBuf, threads)
+	batch := batchFor(subSize)
 	for w := range scratch {
-		scratch[w] = workerBuf{src: make([]byte, subSize), acc: make([]byte, subSize)}
+		wb := workerBuf{srcs: make([][]byte, batch), acc: make([]byte, subSize), coefs: make([]uint16, batch), views: make([][]byte, batch)}
+		for i := range wb.srcs {
+			wb.srcs[i] = make([]byte, subSize)
+		}
+		scratch[w] = wb
 	}
 	for off := int64(0); off < ss; off += cs {
 		n := min(cs, ss-off)
@@ -407,8 +412,31 @@ func copyFile(src, dst string) error {
 	return out.Close()
 }
 
-// workerBuf is one worker's private source and accumulator buffers.
-type workerBuf struct{ src, acc []byte }
+// workerBuf is one worker's private buffers: a batch of source ranges and the
+// accumulator.
+type workerBuf struct {
+	srcs  [][]byte // up to maxBatch source ranges, each subSize bytes
+	acc   []byte
+	coefs []uint16
+	views [][]byte // srcs cut to the current range
+}
+
+// MultiGF16 is the optional fast path of a GF16: one pass over dst for several
+// sources, so each recovery buffer is loaded and stored once per batch of
+// inputs instead of once per input.
+type MultiGF16 interface {
+	MulAddMulti(dst []byte, srcs [][]byte, coefs []uint16)
+}
+
+const (
+	maxBatch      = 16      // inputs multiplied into a recovery buffer per pass
+	batchBytesCap = 4 << 20 // source bytes buffered per worker
+)
+
+// batchFor returns how many source ranges of sub bytes a worker buffers.
+func batchFor(sub int64) int {
+	return int(max(1, min(maxBatch, batchBytesCap/max(sub, 1))))
+}
 
 // repairCtx is the state shared by the workers of one repair.
 type repairCtx struct {
@@ -460,12 +488,37 @@ func (rc *repairCtx) runRange(off, a, b int64, wb *workerBuf) error {
 			return err
 		}
 	}
-	src := wb.src[:l]
+	multi, _ := rc.gf.(MultiGF16)
+	batch := len(wb.srcs)
+	if multi == nil {
+		batch = 1
+	}
+	var pending []int // input indices whose range sits in wb.srcs[0:len(pending)]
+	flush := func() {
+		if len(pending) == 0 {
+			return
+		}
+		srcs := wb.views[:len(pending)]
+		coefs := wb.coefs[:len(pending)]
+		for j, e := range rc.chosen {
+			for i, idx := range pending {
+				coefs[i] = gfPow(rc.inputs[idx].c, e)
+			}
+			if multi != nil {
+				multi.MulAddMulti(rc.rbuf[j][a:b], srcs, coefs)
+			} else {
+				rc.gf.MulAdd(rc.rbuf[j][a:b], srcs[0], coefs[0])
+			}
+		}
+		pending = pending[:0]
+	}
 	for idx := range rc.inputs {
 		in := &rc.inputs[idx]
 		if in.bad || (rc.k == 0 && !rc.rebuild[in.fi]) {
 			continue
 		}
+		src := wb.srcs[len(pending)][:l]
+		wb.views[len(pending)] = src
 		have := max(0, min(l, in.real-pos))
 		if have > 0 {
 			if err := rc.rd.readAt(rc.report.Files[in.fi].Path, src[:have], in.start+pos); err != nil {
@@ -478,10 +531,15 @@ func (rc *repairCtx) runRange(off, a, b int64, wb *workerBuf) error {
 				return err
 			}
 		}
-		for j, e := range rc.chosen {
-			rc.gf.MulAdd(rc.rbuf[j][a:b], src, gfPow(in.c, e))
+		if len(rc.chosen) == 0 {
+			continue
+		}
+		pending = append(pending, idx)
+		if len(pending) == batch {
+			flush()
 		}
 	}
+	flush()
 	acc := wb.acc[:l]
 	for m, bi := range rc.bad {
 		in := &rc.inputs[bi]

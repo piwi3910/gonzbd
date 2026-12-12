@@ -75,7 +75,19 @@ func writeZeros(w io.Writer, n int64) {
 	}
 }
 
-// checkFile streams the file once and classifies every slice of f.
+// checkFile classifies every slice of f and decides whether the file is
+// intact. Every byte is MD5-hashed at most once:
+//
+//  1. One streaming pass computes the CRC32 of every slice (hardware speed).
+//     A slice whose CRC differs is damaged for certain, and a file with such a
+//     slice or the wrong length cannot match its whole-file MD5.
+//  2. If every CRC matches, the whole-file MD5 decides: a match proves every
+//     slice good at the cost of one MD5 pass.
+//  3. Otherwise the slices whose CRC matched are confirmed by their PAR2 MD5
+//     (a CRC alone is never taken as proof), re-reading only those slices.
+//
+// The result is the one a full per-slice-MD5-plus-whole-MD5 pass gives; the
+// whole-file MD5 stays the only way a file is reported intact.
 func checkFile(path string, f *File, ss int64) (states []SliceState, intact bool, actual int64, err error) {
 	fh, err := os.Open(path) //nolint:gosec // path built from the job directory
 	if err != nil {
@@ -89,19 +101,17 @@ func checkFile(path string, f *File, ss int64) (states []SliceState, intact bool
 	actual = st.Size()
 	n := f.NumSlices(ss)
 	states = make([]SliceState, n)
-	whole := md5.New() //nolint:gosec // see import
 	buf := make([]byte, min(ss, verifyChunk))
+	crcOK := make([]bool, n)
+	allCRC := actual == f.Length && (f.Slices != nil || n == 0)
 	for i := 0; i < n; i++ {
 		start := int64(i) * ss
 		want := min(ss, f.Length-start)
-		sm := md5.New() //nolint:gosec // see import
 		var crc uint32
 		var got int64
 		for got < want {
 			k, rerr := io.ReadFull(fh, buf[:min(int64(len(buf)), want-got)])
 			if k > 0 {
-				_, _ = sm.Write(buf[:k])
-				_, _ = whole.Write(buf[:k])
 				crc = crc32.Update(crc, crc32.IEEETable, buf[:k])
 				got += int64(k)
 			}
@@ -111,21 +121,62 @@ func checkFile(path string, f *File, ss int64) (states []SliceState, intact bool
 		}
 		if got == 0 {
 			states[i] = SliceMissing
+			allCRC = false
 			continue
 		}
-		pad := ss - got
-		writeZeros(sm, pad)
-		crc = crc32PadZeros(crc, pad)
-		var sum [16]byte
-		copy(sum[:], sm.Sum(nil))
-		if f.Slices != nil && sum == f.Slices[i].MD5 && crc == f.Slices[i].CRC32 {
-			states[i] = SliceGood
+		crc = crc32PadZeros(crc, ss-got)
+		if f.Slices != nil && crc == f.Slices[i].CRC32 {
+			crcOK[i] = true
 		} else {
+			states[i] = SliceDamaged
+			allCRC = false
+		}
+	}
+	if allCRC {
+		ok, err := fileMD5Matches(path, f)
+		if err != nil {
+			return nil, false, 0, err
+		}
+		if ok {
+			return states, true, actual, nil // zero value is SliceGood
+		}
+	}
+	for i := 0; i < n; i++ {
+		if !crcOK[i] {
+			continue
+		}
+		start := int64(i) * ss
+		good, err := sliceMD5Matches(fh, buf, start, min(ss, f.Length-start), ss, f.Slices[i].MD5)
+		if err != nil {
+			return nil, false, 0, err
+		}
+		if !good {
 			states[i] = SliceDamaged
 		}
 	}
-	intact = actual == f.Length && bytes.Equal(whole.Sum(nil), f.MD5[:])
-	return states, intact, actual, nil
+	return states, false, actual, nil
+}
+
+// sliceMD5Matches hashes the slice of want bytes at start, zero-padded to ss,
+// and compares it with sum. A file that ends early is padded further.
+func sliceMD5Matches(fh *os.File, buf []byte, start, want, ss int64, sum [16]byte) (bool, error) {
+	h := md5.New() //nolint:gosec // see import
+	var got int64
+	for got < want {
+		k, rerr := fh.ReadAt(buf[:min(int64(len(buf)), want-got)], start+got)
+		if k > 0 {
+			_, _ = h.Write(buf[:k])
+			got += int64(k)
+		}
+		if rerr != nil {
+			if errors.Is(rerr, io.EOF) {
+				break
+			}
+			return false, rerr
+		}
+	}
+	writeZeros(h, ss-got)
+	return bytes.Equal(h.Sum(nil), sum[:]), nil
 }
 
 func hash16k(path string) ([16]byte, int64, error) {
