@@ -54,6 +54,9 @@ type Options struct {
 	Schedule *schedule.Scheduler
 	// StorageDirs are the directories GET /api/v1/storage reports.
 	StorageDirs []StorageDir
+	// StorageProgress reports a running job's downloaded bytes and speed, for
+	// the storage forecast; nil means every job is taken as not started.
+	StorageProgress func(jobID string) (done, speed int64, ok bool)
 }
 
 // ErrNoRetainedData is returned by Options.Reprocess when the job's
@@ -72,6 +75,7 @@ type API struct {
 	intake      *intake.Service
 	schedule    *schedule.Scheduler
 	storageDirs []StorageDir
+	stor        *storageService
 	reprocess   func(context.Context, string) error
 	stageLogs   func(context.Context, string) ([]postproc.AttemptLog, error)
 }
@@ -96,6 +100,7 @@ func New(o Options) *API {
 		a.intake = intake.New(intake.Options{Jobs: o.Jobs, Logger: a.log})
 	}
 	a.schedule, a.storageDirs = o.Schedule, o.StorageDirs
+	a.stor = newStorageService(a, o.StorageProgress)
 	a.reprocess = o.Reprocess
 	a.stageLogs = o.StageLogs
 	if a.bus != nil {

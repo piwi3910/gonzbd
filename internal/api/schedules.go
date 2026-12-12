@@ -6,13 +6,13 @@ import (
 	"net/http"
 
 	"github.com/piwi3910/gonzbd/internal/schedule"
-	"github.com/piwi3910/gonzbd/internal/storage"
 )
 
 func (a *API) scheduleRoutes(h func(string, http.HandlerFunc)) {
 	h("GET /api/v1/schedules", a.getSchedules)
 	h("PUT /api/v1/schedules", a.putSchedules)
 	h("GET /api/v1/storage", a.getStorage)
+	a.storageRoutes(h)
 	a.downloadSettingsRoutes(h)
 }
 
@@ -65,26 +65,4 @@ type StorageDir struct {
 	Role    string `json:"role"` // state, temp, incomplete or complete
 	Path    string `json:"path"`
 	MinFree int64  `json:"min_free_bytes"` // 0 when no floor applies
-}
-
-type storageDirDTO struct {
-	StorageDir
-	FreeBytes *uint64 `json:"free_bytes,omitempty"`
-	Error     string  `json:"error,omitempty"`
-}
-
-func (a *API) getStorage(w http.ResponseWriter, _ *http.Request) {
-	dirs := make([]storageDirDTO, 0, len(a.storageDirs))
-	for _, d := range a.storageDirs {
-		dto := storageDirDTO{StorageDir: d}
-		if free, err := storage.FreeSpace(d.Path); err != nil {
-			dto.Error = "free space is unknown: the directory cannot be read"
-		} else {
-			dto.FreeBytes = &free
-		}
-		dirs = append(dirs, dto)
-	}
-	writeJSON(w, http.StatusOK, struct {
-		Dirs []storageDirDTO `json:"dirs"`
-	}{dirs})
 }
