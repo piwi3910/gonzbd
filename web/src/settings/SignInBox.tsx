@@ -18,10 +18,11 @@ import {
   ChangePassword,
   DisableTotp,
   EnrolTotp,
+  RemovePasskey,
 } from "./SignInDialogs.tsx";
 import { ago, changedLabel, type SessionRow } from "./users.ts";
 
-type Dialog = "passkey" | "password" | "enrol" | "disable" | null;
+type Dialog = "passkey" | "password" | "enrol" | "disable" | "remove" | null;
 
 const IDLE = ["1 hour", "1 day", "7 days", "30 days"];
 
@@ -40,27 +41,11 @@ export function SignInBox({
   const keys = useLoad<{ passkeys: PasskeyInfo[] }>("/api/v1/auth/passkeys");
   const sessions = useLoad<{ sessions: SessionRow[] }>("/api/v1/sessions");
   const [dialog, setDialog] = useState<Dialog>(null);
+  const [removing, setRemoving] = useState<PasskeyInfo | null>(null);
   const passkeys = keys.data?.passkeys ?? [];
   const available = me?.passkeysAvailable !== false;
 
   const close = () => setDialog(null);
-
-  async function removePasskey(p: PasskeyInfo) {
-    try {
-      await api(`/api/v1/auth/passkeys/${encodeURIComponent(p.id)}`, {
-        method: "DELETE",
-      });
-      push({ tone: "good", title: `The passkey ${p.name} was removed` });
-      keys.reload();
-      reloadMe();
-    } catch (e) {
-      push({
-        tone: "bad",
-        title: "Could not remove the passkey",
-        body: errorText(e),
-      });
-    }
-  }
 
   async function signOut(s: SessionRow) {
     try {
@@ -105,7 +90,10 @@ export function SignInBox({
                       className="gz-chip__x"
                       aria-label={`Remove passkey ${p.name}`}
                       title={`Remove passkey ${p.name}`}
-                      onClick={() => void removePasskey(p)}
+                      onClick={() => {
+                        setRemoving(p);
+                        setDialog("remove");
+                      }}
                     >
                       <Icon name="x" size={11} />
                     </button>
@@ -204,10 +192,27 @@ export function SignInBox({
 
       {dialog === "passkey" && (
         <AddPasskey
+          needCode={me?.totp === true}
           onClose={close}
           onDone={(name) => {
             close();
             push({ tone: "good", title: `The passkey ${name} was added` });
+            keys.reload();
+            reloadMe();
+          }}
+        />
+      )}
+      {dialog === "remove" && removing && (
+        <RemovePasskey
+          passkey={removing}
+          needCode={me?.totp === true}
+          onClose={close}
+          onDone={() => {
+            close();
+            push({
+              tone: "good",
+              title: `The passkey ${removing.name} was removed`,
+            });
             keys.reload();
             reloadMe();
           }}

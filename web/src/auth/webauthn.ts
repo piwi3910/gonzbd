@@ -89,7 +89,10 @@ export interface PasskeyInfo {
 }
 
 /** Registers a passkey for the signed-in user. */
-export async function passkeyRegister(name: string): Promise<PasskeyInfo> {
+export async function passkeyRegister(
+  name: string,
+  reauth: { password: string; totp?: string },
+): Promise<PasskeyInfo> {
   const begin = await api<{
     publicKey: {
       rp: PublicKeyCredentialRpEntity;
@@ -101,7 +104,10 @@ export async function passkeyRegister(name: string): Promise<PasskeyInfo> {
       authenticatorSelection?: AuthenticatorSelectionCriteria;
       excludeCredentials?: Descriptor[];
     };
-  }>("/api/v1/auth/passkeys/register/begin", { method: "POST", body: {} });
+  }>("/api/v1/auth/passkeys/register/begin", {
+    method: "POST",
+    body: reauth,
+  });
   const pk = begin.publicKey;
   const cred = (await navigator.credentials.create({
     publicKey: {
