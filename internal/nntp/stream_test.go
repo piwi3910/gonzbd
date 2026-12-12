@@ -12,6 +12,7 @@ import (
 	"testing/iotest"
 	"time"
 
+	"github.com/piwi3910/gonzbd/internal/dl"
 	"github.com/piwi3910/gonzbd/internal/nntptest"
 	"github.com/piwi3910/gonzbd/internal/yenc"
 )
@@ -204,5 +205,76 @@ func TestPoolBodyStreamCancel(t *testing.T) {
 	case <-done:
 	case <-time.After(30 * time.Second):
 		t.Fatal("requests still running after the cancel")
+	}
+}
+
+// ownedSink is an OwnedDecoder that keeps every buffer it is offered, as the
+// engine's writer does.
+type ownedSink struct {
+	*yenc.Stream
+	s    *sink
+	held *dl.Chunk
+	kept []*dl.Chunk
+}
+
+func (o *ownedSink) FeedOwned(raw []byte, c *dl.Chunk) (int, bool, bool) {
+	n, done := o.Feed(raw)
+	o.held = c
+	return n, done, true
+}
+
+// Handoff plays the writer that gets the buffer: it is free to reuse it at
+// once, so the reader must have copied what it needed already.
+func (o *ownedSink) Handoff() {
+	c := o.held
+	o.kept = append(o.kept, c)
+	for i := range c.B[:16<<10] { // wire data of the test sits in the first bytes
+		c.B[i] = 0xEE
+	}
+	dl.PutChunk(c)
+}
+
+// TestReadStreamOwnedBuffers: GONZBD-121. A decoder that keeps the buffer
+// gets it whole, the reader carries on in a fresh one with the bytes of the
+// next reply, and the kept buffers are not written to again.
+// Fails if: bytes read past the end of an article are lost when the buffer
+// changes hands, or the reader reuses a buffer it gave away.
+func TestReadStreamOwnedBuffers(t *testing.T) {
+	rel := nntptest.GenerateRelease(4, nntptest.ReleaseSpec{
+		Name: "o", ArticleSize: 7000, Files: []nntptest.FileSpec{{Name: "a.bin", Size: 35_000}},
+	})
+	ids := rel.IDs["a.bin"]
+	var wire bytes.Buffer
+	for _, id := range ids {
+		wire.WriteString("222 0 <" + id + ">\r\n")
+		wire.Write(rel.Articles[id])
+		wire.WriteString(".\r\n")
+	}
+	for name, src := range map[string]io.Reader{
+		"whole":    bytes.NewReader(wire.Bytes()),
+		"one byte": iotest.OneByteReader(bytes.NewReader(wire.Bytes())),
+		"half":     iotest.HalfReader(bytes.NewReader(wire.Bytes())),
+	} {
+		t.Run(name, func(t *testing.T) {
+			r := newReader(src)
+			var got []byte
+			for range ids {
+				if code, _, err := r.readStatus(); err != nil || code != 222 {
+					t.Fatalf("status %d, %v", code, err)
+				}
+				s := &sink{}
+				o := &ownedSink{Stream: yenc.NewStream(s), s: s}
+				if _, err := r.readStream(o); err != nil {
+					t.Fatal(err)
+				}
+				if _, err := o.Result(); err != nil {
+					t.Fatal(err)
+				}
+				got = append(got, s.out...)
+			}
+			if !bytes.Equal(got, rel.Files[0].Data) {
+				t.Fatalf("decoded %d bytes, want %d", len(got), len(rel.Files[0].Data))
+			}
+		})
 	}
 }

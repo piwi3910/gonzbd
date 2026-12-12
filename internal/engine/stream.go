@@ -2,11 +2,13 @@ package engine
 
 // Streaming articles (GONZBD-121).
 //
-// An article is not held whole. The connection's reader decodes the raw body
-// in place in its own read buffer (yenc.Stream, driven through
-// nntp's BodyStream) and every decoded chunk is written to the file at its
-// offset as it arrives, from the connection's goroutine: a slow disk holds
-// back that connection's socket and nothing else, which is the backpressure.
+// An article is not held whole. The connection's reader reads the raw body
+// into a pooled chunk buffer (dl.Chunk), yenc.Stream decodes it in place there,
+// and the buffer itself, not a copy, goes to one of the job's writers, which
+// writes the decoded bytes at their offset and returns it to the pool; the
+// reader carries on in a fresh buffer. A file's chunks always go to the same
+// writer, and the queues are short, so a slow disk stalls the connections
+// after a few chunks: that is the backpressure.
 //
 // Writing before the article is verified means the bytes of a bad article
 // are in the file until something overwrites them. What keeps that from
@@ -42,7 +44,7 @@ import (
 // streamHold is what an article in flight holds of the memory budget: the
 // connection's read buffer its chunks are decoded in (nntp's readerBufSize),
 // not the article, which is never in memory whole.
-const streamHold = 128 << 10
+const streamHold = dl.ChunkSize
 
 // claim is a byte range [b, e) of a file that segment seg writes.
 type claim struct {
@@ -115,6 +117,15 @@ type segWriter struct {
 	wantHead int
 	decodeNs int64
 
+	// During Feed: the raw bytes being decoded, and the one decoded chunk
+	// that lies in them, which FeedOwned hands to a writer without a copy.
+	raw  []byte
+	held chunk
+	cur  struct {
+		p   []byte
+		off int64
+	}
+
 	// Chunks are written by the job's writers, so the connection goes on
 	// reading while the disk works: pending counts chunks handed over and not
 	// yet written, werr is the first write failure.
@@ -122,17 +133,14 @@ type segWriter struct {
 	werr    atomic.Pointer[writeErr]
 }
 
-// chunk is a decoded piece of an article on its way to a writer: a copy, so
-// the connection's read buffer is free for the next read at once.
+// chunk is a decoded piece of an article on its way to a writer: data lies in
+// c, which the writer returns to the pool once it is written.
 type chunk struct {
-	w   *segWriter
-	buf *[]byte
-	off int64
+	w    *segWriter
+	c    *dl.Chunk
+	data []byte
+	off  int64
 }
-
-// chunkBufs holds the chunk copies. They are streamHold bytes, the size of a
-// read, so the pool holds a few dozen of them at most.
-var chunkBufs = sync.Pool{New: func() any { b := make([]byte, 0, streamHold); return &b }}
 
 // wait blocks until every chunk handed over so far is written.
 func (w *segWriter) wait() { w.pending.Wait() }
@@ -172,12 +180,65 @@ func (w *segWriter) keep() { w.claimed = false }
 
 // Feed implements dl.BodyDecoder.
 func (w *segWriter) Feed(raw []byte) (int, bool) {
+	n, done, _ := w.FeedOwned(raw, nil)
+	return n, done
+}
+
+// FeedOwned implements dl.OwnedDecoder. The decoded chunk of this call lies in
+// raw; with a buffer c it goes to a writer where it is, otherwise it is copied.
+func (w *segWriter) FeedOwned(raw []byte, c *dl.Chunk) (n int, done, kept bool) {
 	t0 := w.r.e.st.start()
-	n, done := w.stream.Feed(raw)
+	w.raw = raw
+	n, done = w.stream.Feed(raw)
+	w.raw = nil
 	if !t0.IsZero() {
 		w.decodeNs += int64(time.Since(t0))
 	}
-	return n, done
+	if p := w.cur.p; p != nil {
+		off := w.cur.off
+		w.cur.p = nil
+		if c != nil {
+			w.held = chunk{w: w, c: c, data: p, off: off}
+			return n, done, true
+		}
+		w.queueCopy(p, off)
+	}
+	return n, done, false
+}
+
+// inRaw reports whether p lies inside the bytes being fed.
+func (w *segWriter) inRaw(p []byte) bool {
+	r := w.raw
+	if len(r) == 0 || len(p) == 0 {
+		return false
+	}
+	// p = raw[k:k+n] of one array has cap(p) == cap(raw)-k, and starts at that element.
+	k := cap(r) - cap(p)
+	return k >= 0 && k+len(p) <= len(r) && &r[:cap(r)][k] == &p[0]
+}
+
+// Handoff implements dl.OwnedDecoder: the reader has copied what it needed out
+// of the buffer FeedOwned kept, which a writer may now own.
+func (w *segWriter) Handoff() {
+	c := w.held
+	w.held = chunk{}
+	w.queue(c)
+}
+
+func (w *segWriter) queue(c chunk) {
+	e := w.r.e
+	e.addBuffered(int64(len(c.data)))
+	if !e.st.off {
+		e.st.writeQueued.Add(1)
+	}
+	w.pending.Add(1)
+	w.r.chunkQ[c.w.s.file.idx%writers] <- c
+}
+
+func (w *segWriter) queueCopy(p []byte, off int64) {
+	c := dl.GetChunk()
+	n := copy(c.B, p)
+	w.queue(chunk{w: w, c: c, data: c.B[:n], off: off})
 }
 
 // Begin implements yenc.Handler: it checks where the part goes, opens the file
@@ -214,30 +275,25 @@ func (w *segWriter) Data(p []byte, crc uint32) error {
 	if err := w.werr.Load(); err != nil {
 		return err // an earlier chunk failed to write: stop delivering
 	}
-	r := w.r
-	e := r.e
 	n := int64(len(p))
-	bp := chunkBufs.Get().(*[]byte)
-	*bp = append((*bp)[:0], p...)
-	e.addBuffered(n)
-	if !e.st.off {
-		e.st.writeQueued.Add(1)
+	if w.cur.p == nil && w.inRaw(p) {
+		w.cur.p, w.cur.off = p, w.off // handed over when Feed returns
+	} else {
+		w.queueCopy(p, w.off)
 	}
-	w.pending.Add(1)
-	r.chunkQ <- chunk{w: w, buf: bp, off: w.off}
 	w.note(p, crc)
 	w.off += n
 	return nil
 }
 
 // writerLoop writes the job's chunks.
-func (r *jobRun) writerLoop() {
+func (r *jobRun) writerLoop(q <-chan chunk) {
 	e := r.e
-	for c := range r.chunkQ {
+	for c := range q {
 		w := c.w
 		// Another job's final fsync gets the disk first (GONZBD-112).
 		r.prioSkip.Store(e.prio.wait(r.prioSkip.Load(), e.o.CheckpointInterval))
-		p := *c.buf
+		p := c.data
 		var err error
 		if w.werr.Load() == nil { // a failed article's remaining chunks are dropped
 			t0 := e.st.start()
@@ -253,7 +309,7 @@ func (r *jobRun) writerLoop() {
 			e.st.writeQueued.Add(-1)
 		}
 		e.addBuffered(-int64(len(p)))
-		chunkBufs.Put(c.buf)
+		dl.PutChunk(c.c)
 		w.pending.Done()
 	}
 }
