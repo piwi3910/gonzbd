@@ -17,8 +17,10 @@ import (
 	"github.com/piwi3910/gonzbd/internal/intake"
 	"github.com/piwi3910/gonzbd/internal/job"
 	"github.com/piwi3910/gonzbd/internal/postproc"
+	"github.com/piwi3910/gonzbd/internal/queuestate"
 	"github.com/piwi3910/gonzbd/internal/schedule"
 	"github.com/piwi3910/gonzbd/internal/settings"
+	"github.com/piwi3910/gonzbd/internal/timedstatus"
 )
 
 // Controller is what the API needs from the download engine.
@@ -54,6 +56,12 @@ type Options struct {
 	Schedule *schedule.Scheduler
 	// StorageDirs are the directories GET /api/v1/storage reports.
 	StorageDirs []StorageDir
+	// Queue holds the live queue numbers (see package queuestate). Nil makes
+	// the API create one of its own, which has no engine progress to show.
+	Queue *queuestate.Tracker
+	// Timer ends timed pauses and limits; the API tells it when one is set.
+	// Nil leaves them without an effect.
+	Timer *timedstatus.Timer
 }
 
 // ErrNoRetainedData is returned by Options.Reprocess when the job's
@@ -72,6 +80,8 @@ type API struct {
 	intake      *intake.Service
 	schedule    *schedule.Scheduler
 	storageDirs []StorageDir
+	qs          *queuestate.Tracker
+	timer       *timedstatus.Timer
 	reprocess   func(context.Context, string) error
 	stageLogs   func(context.Context, string) ([]postproc.AttemptLog, error)
 }
@@ -98,6 +108,15 @@ func New(o Options) *API {
 	a.schedule, a.storageDirs = o.Schedule, o.StorageDirs
 	a.reprocess = o.Reprocess
 	a.stageLogs = o.StageLogs
+	a.timer = o.Timer
+	if a.qs = o.Queue; a.qs == nil {
+		qo := queuestate.Options{Jobs: o.Jobs, Settings: o.Settings}
+		if o.Bus != nil {
+			qo.Bus = o.Bus
+		}
+		a.qs = queuestate.New(qo)
+		a.qs.Watch(o.Jobs)
+	}
 	if a.bus != nil {
 		// Every committed job change, including the engine's transitions,
 		// reaches live clients on topic "jobs".
@@ -115,7 +134,10 @@ func (a *API) Routes(mux interface {
 	h("POST /api/v1/jobs", a.submitJobs)
 	a.categoryRoutes(h)
 	a.scheduleRoutes(h)
-	h("GET /api/v1/queue", a.queue)
+	h("GET /api/v1/queue", a.queueList)
+	h("GET /api/v1/queue/summary", a.queueSummary)
+	h("POST /api/v1/jobs/bulk", a.bulkJobs)
+	h("POST /api/v1/jobs/{id}/force", a.forceJob)
 	h("GET /api/v1/history", a.history)
 	h("GET /api/v1/history/retention", a.getRetention)
 	h("PUT /api/v1/history/retention", a.putRetention)
@@ -143,6 +165,8 @@ type errorBody struct {
 	// Field names the request field a validation error is about, so a form
 	// can show it next to that field.
 	Field string `json:"field,omitempty"`
+	// Reason is a stable machine code for a refusal (see /jobs/{id}/force).
+	Reason string `json:"reason,omitempty"`
 }
 
 func writeJSON(w http.ResponseWriter, code int, v any) {
@@ -234,29 +258,6 @@ func paging(w http.ResponseWriter, r *http.Request) (limit, offset int, ok bool)
 		offset = n
 	}
 	return limit, offset, true
-}
-
-func (a *API) list(w http.ResponseWriter, r *http.Request, f job.ListFilter) {
-	var ok bool
-	if f.Limit, f.Offset, ok = paging(w, r); !ok {
-		return
-	}
-	total, err := a.jobs.Count(r.Context(), f)
-	if err != nil {
-		a.fail(w, err)
-		return
-	}
-	js, err := a.jobs.List(r.Context(), f)
-	if err != nil {
-		a.fail(w, err)
-		return
-	}
-	writeJSON(w, http.StatusOK, listResponse{Total: total, Limit: f.Limit, Offset: f.Offset, Jobs: toDTOs(js)})
-}
-
-func (a *API) queue(w http.ResponseWriter, r *http.Request) {
-	q := r.URL.Query()
-	a.list(w, r, job.ListFilter{States: job.QueueStates, Search: q.Get("q"), Category: q.Get("category")})
 }
 
 type transitionDTO struct {
@@ -445,21 +446,53 @@ type statusDTO struct {
 	DownloadsPaused      bool  `json:"downloads_paused"`
 	PostProcessingPaused bool  `json:"postprocessing_paused"`
 	BandwidthLimit       int64 `json:"bandwidth_limit"`
+	// PauseUntil is when a timed pause ends by itself; absent otherwise.
+	PauseUntil *time.Time `json:"pause_until,omitempty"`
+	// LimitUntil is when a timed bandwidth limit lifts; absent otherwise.
+	LimitUntil *time.Time `json:"limit_until,omitempty"`
+	// LimitSource says who set the limit in force: "manual" or "rule" (a
+	// schedule rule). Absent while there is no limit.
+	LimitSource string `json:"limit_source,omitempty"`
 }
 
 func (a *API) readStatus(ctx context.Context) (statusDTO, error) {
+	return readStatus(ctx, a.settings)
+}
+
+// ReadStatus reads the global status from st; the scheduler and the timed
+// pause use it to publish what GET /api/v1/status would answer.
+func ReadStatus(ctx context.Context, st *settings.Store) (any, error) {
+	return readStatus(ctx, st)
+}
+
+func readStatus(ctx context.Context, st *settings.Store) (statusDTO, error) {
 	var s statusDTO
-	if a.settings == nil {
+	if st == nil {
 		return s, nil
 	}
 	var err error
-	if s.DownloadsPaused, err = a.settings.DownloadsPaused(ctx); err != nil {
+	if s.DownloadsPaused, err = st.DownloadsPaused(ctx); err != nil {
 		return s, err
 	}
-	if s.PostProcessingPaused, err = a.settings.PostProcessingPaused(ctx); err != nil {
+	if s.PostProcessingPaused, err = st.PostProcessingPaused(ctx); err != nil {
 		return s, err
 	}
-	s.BandwidthLimit, err = a.settings.BandwidthLimit(ctx)
+	if s.BandwidthLimit, err = st.BandwidthLimit(ctx); err != nil {
+		return s, err
+	}
+	if s.DownloadsPaused {
+		if t, ok, err := st.PausedUntil(ctx); err != nil {
+			return s, err
+		} else if ok {
+			s.PauseUntil = &t
+		}
+	}
+	if t, ok, err := st.LimitUntil(ctx); err != nil {
+		return s, err
+	} else if ok {
+		s.LimitUntil = &t
+	}
+	s.LimitSource, err = st.LimitSource(ctx)
 	return s, err
 }
 
@@ -472,13 +505,20 @@ func (a *API) getStatus(w http.ResponseWriter, r *http.Request) {
 	writeJSON(w, http.StatusOK, s)
 }
 
+// maxTimedStatus bounds how far ahead pause_until and limit_until may lie.
+const maxTimedStatus = 366 * 24 * time.Hour
+
 // putStatus applies only the fields present in the body, so each switch is
-// independent of the others.
+// independent of the others. pause_until pauses downloads until that time and
+// limit_until holds the bandwidth_limit of the same request until then; both
+// end by themselves and survive a restart.
 func (a *API) putStatus(w http.ResponseWriter, r *http.Request) {
 	var body struct {
-		DownloadsPaused      *bool  `json:"downloads_paused"`
-		PostProcessingPaused *bool  `json:"postprocessing_paused"`
-		BandwidthLimit       *int64 `json:"bandwidth_limit"`
+		DownloadsPaused      *bool      `json:"downloads_paused"`
+		PostProcessingPaused *bool      `json:"postprocessing_paused"`
+		BandwidthLimit       *int64     `json:"bandwidth_limit"`
+		PauseUntil           *time.Time `json:"pause_until"`
+		LimitUntil           *time.Time `json:"limit_until"`
 	}
 	dec := json.NewDecoder(http.MaxBytesReader(w, r.Body, 1<<16))
 	dec.DisallowUnknownFields()
@@ -490,18 +530,42 @@ func (a *API) putStatus(w http.ResponseWriter, r *http.Request) {
 		writeErr(w, http.StatusBadRequest, "invalid bandwidth_limit", "must be 0 (unlimited) or more bytes per second")
 		return
 	}
+	now := time.Now()
+	for field, t := range map[string]*time.Time{"pause_until": body.PauseUntil, "limit_until": body.LimitUntil} {
+		if t != nil && (!t.After(now) || t.After(now.Add(maxTimedStatus))) {
+			writeErr(w, http.StatusBadRequest, "invalid "+field, "must be a time in the future, at most a year ahead")
+			return
+		}
+	}
+	if body.PauseUntil != nil && body.DownloadsPaused != nil && !*body.DownloadsPaused {
+		writeErr(w, http.StatusBadRequest, "invalid pause_until", "a timed pause cannot come with downloads_paused false")
+		return
+	}
+	if body.LimitUntil != nil && (body.BandwidthLimit == nil || *body.BandwidthLimit == 0) {
+		writeErr(w, http.StatusBadRequest, "invalid limit_until", "send a bandwidth_limit above 0 to hold until then")
+		return
+	}
 	ctx := r.Context()
 	if a.settings == nil {
 		writeErr(w, http.StatusInternalServerError, "settings unavailable", "")
 		return
 	}
-	if v := body.DownloadsPaused; v != nil {
-		if err := a.settings.SetDownloadsPaused(ctx, *v); err != nil {
+	switch {
+	case body.PauseUntil != nil:
+		if err := a.settings.SetPausedUntil(ctx, *body.PauseUntil); err != nil {
 			a.fail(w, err)
 			return
 		}
 		if a.control != nil {
-			a.control.PauseDownloads(*v)
+			a.control.PauseDownloads(true)
+		}
+	case body.DownloadsPaused != nil:
+		if err := a.settings.SetDownloadsPaused(ctx, *body.DownloadsPaused); err != nil {
+			a.fail(w, err)
+			return
+		}
+		if a.control != nil {
+			a.control.PauseDownloads(*body.DownloadsPaused)
 		}
 	}
 	if v := body.PostProcessingPaused; v != nil {
@@ -513,20 +577,33 @@ func (a *API) putStatus(w http.ResponseWriter, r *http.Request) {
 			a.control.PausePostProcessing(*v)
 		}
 	}
-	if v := body.BandwidthLimit; v != nil {
-		if err := a.settings.SetBandwidthLimit(ctx, *v); err != nil {
+	switch {
+	case body.LimitUntil != nil:
+		if err := a.settings.SetLimitUntil(ctx, *body.BandwidthLimit, *body.LimitUntil); err != nil {
 			a.fail(w, err)
 			return
 		}
 		if a.control != nil {
-			a.control.SetBandwidthLimit(*v)
+			a.control.SetBandwidthLimit(*body.BandwidthLimit)
 		}
+	case body.BandwidthLimit != nil:
+		if err := a.settings.SetBandwidthLimit(ctx, *body.BandwidthLimit); err != nil {
+			a.fail(w, err)
+			return
+		}
+		if a.control != nil {
+			a.control.SetBandwidthLimit(*body.BandwidthLimit)
+		}
+	}
+	if a.timer != nil && (body.PauseUntil != nil || body.LimitUntil != nil || body.DownloadsPaused != nil || body.BandwidthLimit != nil) {
+		a.timer.Reschedule()
 	}
 	s, err := a.readStatus(ctx)
 	if err != nil {
 		a.fail(w, err)
 		return
 	}
+	a.qs.Invalidate()
 	if a.bus != nil {
 		a.bus.Publish("status", "global", s)
 	}

@@ -218,32 +218,37 @@ func (r *Repo) Transition(ctx context.Context, id string, to State, explanation 
 		return fmt.Errorf("%w: %s", ErrExplanationRequired, to)
 	}
 	err := r.s.Tx(ctx, func(tx *sql.Tx) error {
-		var cur string
-		err := tx.QueryRowContext(ctx, `SELECT state FROM jobs WHERE id = ?`, id).Scan(&cur)
-		if errors.Is(err, sql.ErrNoRows) {
-			return ErrNotFound
-		}
-		if err != nil {
-			return err
-		}
-		from := State(cur)
-		if !CanTransition(from, to) {
-			return fmt.Errorf("%w: %s -> %s", ErrInvalidTransition, from, to)
-		}
-		now := ts(r.now())
-		if _, err := tx.ExecContext(ctx,
-			`UPDATE jobs SET state = ?, explanation = ?, updated_at = ? WHERE id = ?`,
-			string(to), explanation, now, id); err != nil {
-			return err
-		}
-		_, err = tx.ExecContext(ctx,
-			`INSERT INTO job_history(job_id, from_state, to_state, explanation, at) VALUES (?, ?, ?, ?, ?)`,
-			id, string(from), string(to), explanation, now)
-		return err
+		return r.transitionTx(ctx, tx, id, to, explanation)
 	})
 	if err == nil {
 		r.changed(ctx, id)
 	}
+	return err
+}
+
+// transitionTx is Transition inside the caller's transaction.
+func (r *Repo) transitionTx(ctx context.Context, tx *sql.Tx, id string, to State, explanation string) error {
+	var cur string
+	err := tx.QueryRowContext(ctx, `SELECT state FROM jobs WHERE id = ?`, id).Scan(&cur)
+	if errors.Is(err, sql.ErrNoRows) {
+		return ErrNotFound
+	}
+	if err != nil {
+		return err
+	}
+	from := State(cur)
+	if !CanTransition(from, to) {
+		return fmt.Errorf("%w: %s -> %s", ErrInvalidTransition, from, to)
+	}
+	now := ts(r.now())
+	if _, err := tx.ExecContext(ctx,
+		`UPDATE jobs SET state = ?, explanation = ?, updated_at = ? WHERE id = ?`,
+		string(to), explanation, now, id); err != nil {
+		return err
+	}
+	_, err = tx.ExecContext(ctx,
+		`INSERT INTO job_history(job_id, from_state, to_state, explanation, at) VALUES (?, ?, ?, ?, ?)`,
+		id, string(from), string(to), explanation, now)
 	return err
 }
 

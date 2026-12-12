@@ -146,7 +146,11 @@ paths:
         "409": { $ref: "#/components/responses/Error" }
   /api/v1/queue:
     get:
-      summary: List non-terminal jobs in queue order
+      summary: List non-terminal jobs with their live progress
+      description: >
+        Jobs in queue order unless sorted otherwise. Every entry carries the
+        progress the event stream shows on topic "job" (the same numbers),
+        so a page reload paints what the stream was showing.
       parameters:
         - { $ref: "#/components/parameters/Limit" }
         - { $ref: "#/components/parameters/Offset" }
@@ -157,13 +161,47 @@ paths:
         - name: category
           in: query
           schema: { type: string }
+        - name: state
+          in: query
+          description: >
+            Only jobs in these queue states. Comma-separated or repeated.
+            A history state is a 400.
+          schema:
+            type: array
+            items: { $ref: "#/components/schemas/QueueState" }
+          style: form
+          explode: false
+        - name: sort
+          in: query
+          description: >
+            Sort key, with a leading "-" for descending. Ties keep queue
+            order. A job without an ETA sorts last by eta.
+          schema:
+            type: string
+            enum: [position, priority, name, size, added, progress, eta]
+            default: position
       responses:
         "200":
           description: A page of the queue.
           content:
             application/json:
-              schema: { $ref: "#/components/schemas/JobList" }
+              schema: { $ref: "#/components/schemas/QueueList" }
         "400": { $ref: "#/components/responses/Error" }
+  /api/v1/queue/summary:
+    get:
+      summary: Counts, bytes remaining, ETA and what blocks the queue
+      description: >
+        Cheap to poll. The counts come from a value cached for one second and
+        dropped on every job change; the speed and ETA are computed from the
+        engine's live progress. The same object is pushed on the event stream
+        as topic "queue.summary" when a count changes or the bytes remaining or
+        the ETA move by more than 5 percent.
+      responses:
+        "200":
+          description: The queue summary.
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/QueueSummary" }
   /api/v1/history:
     get:
       summary: List completed, failed and cancelled jobs, newest first
@@ -336,6 +374,58 @@ paths:
               schema: { $ref: "#/components/schemas/Job" }
         "404": { $ref: "#/components/responses/Error" }
         "409": { $ref: "#/components/responses/Error" }
+  /api/v1/jobs/bulk:
+    post:
+      summary: Apply one action to many jobs in one transaction
+      description: >
+        Every change is committed in one SQLite transaction, with a result per
+        id. A job the action does not apply to (unknown id, or a state that does
+        not allow it) is reported in its result and does not stop the others;
+        the response is 200 either way. Actions: pause, resume (paused jobs),
+        cancel, priority (value: integer), category (value: a category name;
+        the job's destination follows the category), move_top and move_bottom
+        (the moved jobs keep their relative order), retry (failed jobs go back
+        to queued and continue from the data that was kept). A cancel then
+        stops the jobs' work and removes their checkpoints, and their data when
+        delete_data is true or the cancel policy says so.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/BulkRequest" }
+      responses:
+        "200":
+          description: One result per distinct id, in request order.
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/BulkResponse" }
+        "400": { $ref: "#/components/responses/Error" }
+  /api/v1/jobs/{id}/force:
+    parameters:
+      - { $ref: "#/components/parameters/JobID" }
+    post:
+      summary: Start a job now despite waiting for space, a pause or its place in the queue
+      description: >
+        Lifts the global pause (a manual pause or a schedule), the limit on
+        active jobs and, for a job waiting for space, the free-space floor down
+        to the hard floor (a quarter of the configured floor). It answers 409
+        with a machine-readable reason when it cannot.
+      responses:
+        "200":
+          description: The job is forced; its queue entry.
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/QueueJob" }
+        "404": { $ref: "#/components/responses/Error" }
+        "409":
+          description: >
+            The job cannot be forced. The body is an error with a reason:
+            job_failed, job_finished, job_paused, not_ready, past_download or
+            disk_hard_floor.
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/Error" }
+        "501": { $ref: "#/components/responses/Error" }
   /api/v1/schedules:
     get:
       summary: The schedule, its overrides and its next boundary
@@ -428,7 +518,7 @@ paths:
                         error: { type: string }
   /api/v1/status:
     get:
-      summary: Global pause flags and bandwidth limit
+      summary: Global pause flags, bandwidth limit, timed pause and limit
       responses:
         "200":
           description: Current status.
@@ -437,6 +527,13 @@ paths:
               schema: { $ref: "#/components/schemas/Status" }
     put:
       summary: Change global flags; only the fields sent are changed
+      description: >
+        pause_until pauses downloads until that time and limit_until holds the
+        bandwidth_limit sent with it until then; both end by themselves (the
+        previous limit comes back) and survive a restart. A later manual change
+        of the same switch ends the timer. Times must lie in the future, at
+        most a year ahead; pause_until cannot come with downloads_paused false
+        and limit_until needs a bandwidth_limit above 0.
       requestBody:
         required: true
         content:
@@ -474,6 +571,13 @@ paths:
         "batch" (id n, data {"seq":n,"items":[{"topic","key","data"}]}) at most
         once per flush interval. seq rises by 1 per batch; a jump means the
         client should refetch state. Last-Event-ID is only used to flag a gap.
+        Topics: "jobs" (key job id, a Job), "job" (key job id, the progress
+        of a running job: bytes_done, bytes_total, speed, eta_seconds, stage,
+        stage_progress, files_total, files_done, server_bytes by server id,
+        health, needs_space_bytes; at most one per job per progress interval,
+        and one when a job enters a post-processing stage), "queue.summary"
+        (key "global", a QueueSummary), "status" (key "global", a Status) and
+        "schedule" (key "timed", {"event":"pause_expired"|"limit_expired"}).
       responses:
         "200":
           description: An event stream.
@@ -1129,6 +1233,9 @@ components:
         existing_id:
           type: string
           description: On a duplicate submission, the job it duplicates.
+        reason:
+          type: string
+          description: A stable machine code for a refusal, for example on 409 from /jobs/{id}/force.
     Category:
       type: object
       properties:
@@ -1253,6 +1360,196 @@ components:
         jobs:
           type: array
           items: { $ref: "#/components/schemas/Job" }
+    QueueState:
+      type: string
+      enum:
+        [
+          submitted,
+          fetching_nzb,
+          queued,
+          downloading,
+          verifying,
+          repairing,
+          extracting,
+          finalizing,
+          paused,
+          waiting_for_space,
+        ]
+    QueueJob:
+      description: A job with its live progress.
+      allOf:
+        - $ref: "#/components/schemas/Job"
+        - type: object
+          properties:
+            position:
+              type: integer
+              description: Zero-based place in the whole queue, as PATCH /jobs/{id} takes it.
+            bytes_done: { type: integer, format: int64 }
+            bytes_total:
+              type: integer
+              format: int64
+              description: >
+                What the download will fetch. It can be less than bytes, which
+                counts PAR2 recovery volumes that are only fetched when needed.
+            progress:
+              { type: number, description: "bytes_done / bytes_total, 0 to 1." }
+            speed:
+              type: integer
+              format: int64
+              description: Decoded bytes per second; 0 unless the job is downloading.
+            eta_seconds:
+              type: integer
+              format: int64
+              nullable: true
+              description: Null while the job is not downloading or has no speed.
+            stage:
+              type: string
+              enum: ["", download, verify, repair, extract, finalize]
+              description: Empty while the job is not past queued.
+            stage_progress:
+              type: number
+              description: >
+                0 to 1 within the stage. Only the download stage reports it
+                live; verify, repair, extract and finalize report 0 until they
+                end.
+            files_total: { type: integer }
+            files_done: { type: integer }
+            health:
+              type: object
+              description: Article health of the download.
+              properties:
+                ok: { type: integer, description: Articles written. }
+                missing: { type: integer, description: Articles no server has. }
+                recoverable:
+                  type: integer
+                  description: >
+                    Of the missing ones, how many the NZB's PAR2 recovery blocks
+                    can cover, counting one block per article (an estimate).
+            needs_space_bytes:
+              type: integer
+              format: int64
+              description: >
+                For a job waiting for space, how much must be freed on the
+                incomplete directory before it resumes; 0 otherwise.
+            server_bytes:
+              type: object
+              additionalProperties: { type: integer, format: int64 }
+              description: Decoded bytes fetched in this run, by server id.
+            source:
+              type: object
+              properties:
+                kind:
+                  type: string
+                  enum: [upload, url]
+                client:
+                  type: string
+                  description: The host an NZB was fetched from; empty for an upload.
+    QueueList:
+      type: object
+      properties:
+        total: { type: integer }
+        limit: { type: integer }
+        offset: { type: integer }
+        jobs:
+          type: array
+          items: { $ref: "#/components/schemas/QueueJob" }
+    QueueSummary:
+      type: object
+      properties:
+        counts:
+          type: object
+          description: Jobs per queue state; every state is present.
+          additionalProperties: { type: integer }
+        total: { type: integer }
+        bytes_total:
+          {
+            type: integer,
+            format: int64,
+            description: Size of every job in the queue.,
+          }
+        bytes_remaining:
+          type: integer
+          format: int64
+          description: >
+            Still to download for the jobs that are not paused or waiting for
+            space.
+        bytes_blocked:
+          type: integer
+          format: int64
+          description: Still to download for paused jobs and jobs waiting for space.
+        speed:
+          {
+            type: integer,
+            format: int64,
+            description: Bytes per second of the running downloads.,
+          }
+        eta_seconds: { type: integer, format: int64, nullable: true }
+        finish_at: { type: string, format: date-time, nullable: true }
+        active_downloads: { type: integer }
+        active_postprocessing:
+          type: integer
+          description: Jobs verifying, repairing, extracting or finalizing.
+        downloads_paused: { type: boolean }
+        next_blocked:
+          type: object
+          nullable: true
+          description: The first job the queue cannot advance, or the global pause, and why.
+          properties:
+            job_id: { type: string }
+            name: { type: string }
+            state: { type: string }
+            reason:
+              type: string
+              enum: [waiting_for_space, downloads_paused]
+            detail: { type: string }
+            until:
+              type: string
+              format: date-time
+              description: When a timed pause ends.
+    BulkRequest:
+      type: object
+      required: [ids, action]
+      properties:
+        ids:
+          type: array
+          minItems: 1
+          maxItems: 1000
+          items: { type: string }
+        action:
+          type: string
+          enum:
+            [
+              pause,
+              resume,
+              cancel,
+              priority,
+              category,
+              move_top,
+              move_bottom,
+              retry,
+            ]
+        value:
+          description: An integer for priority, a category name for category.
+        delete_data:
+          type: boolean
+          description: For cancel, overrides the cancel policy.
+    BulkResponse:
+      type: object
+      properties:
+        action: { type: string }
+        ok: { type: integer }
+        failed: { type: integer }
+        results:
+          type: array
+          items:
+            type: object
+            properties:
+              id: { type: string }
+              ok: { type: boolean }
+              error: { type: string }
+              reason:
+                type: string
+                enum: [not_found, invalid_state]
     JobDetail:
       type: object
       properties:
@@ -1322,12 +1619,28 @@ components:
           type: integer
           format: int64
           description: Bytes per second; 0 is unlimited.
+        pause_until:
+          type: string
+          format: date-time
+          description: When a timed pause ends. Absent when none runs.
+        limit_until:
+          type: string
+          format: date-time
+          description: When a timed bandwidth limit lifts. Absent when none runs.
+        limit_source:
+          type: string
+          enum: [manual, rule]
+          description: >
+            Who set the limit in force: a person or client (manual) or a
+            schedule rule. Absent while there is no limit.
     StatusUpdate:
       type: object
       properties:
         downloads_paused: { type: boolean }
         postprocessing_paused: { type: boolean }
         bandwidth_limit: { type: integer, format: int64, minimum: 0 }
+        pause_until: { type: string, format: date-time }
+        limit_until: { type: string, format: date-time }
     SabImportPreview:
       type: object
       properties:

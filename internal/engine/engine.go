@@ -130,6 +130,32 @@ type Progress struct {
 	ETASeconds      int64         `json:"eta_seconds"` // ETA rounded to seconds, for clients
 	Waiting         bool          `json:"waiting"`     // no server is eligible
 	Paused          bool          `json:"paused"`
+
+	// Stage is the pipeline stage the numbers belong to ("download"), and
+	// StageProgress how far it is, 0..1 (bytes done of bytes total).
+	Stage         string  `json:"stage"`
+	StageProgress float64 `json:"stage_progress"`
+	// FilesTotal and FilesDone count the NZB's files and those fully written.
+	FilesTotal int `json:"files_total"`
+	FilesDone  int `json:"files_done"`
+	// ServerBytes is the decoded bytes this run fetched, by server id.
+	ServerBytes map[string]int64 `json:"server_bytes,omitempty"`
+	// Health counts the articles written (OK), the ones no server has
+	// (Missing) and how many of those the NZB's PAR2 recovery blocks can
+	// cover (Recoverable, one block per article, an estimate).
+	Health ProgressHealth `json:"health"`
+	// NeedsSpaceBytes is how many bytes must be freed on the incomplete
+	// directory before a job waiting for space resumes; 0 otherwise.
+	NeedsSpaceBytes int64 `json:"needs_space_bytes"`
+	// Forced is set once the job was forced to start (Engine.Force).
+	Forced bool `json:"forced,omitempty"`
+}
+
+// ProgressHealth is the article health of a running job.
+type ProgressHealth struct {
+	OK          int `json:"ok"`
+	Missing     int `json:"missing"`
+	Recoverable int `json:"recoverable"`
 }
 
 // ReconcileReport describes what Reconcile found and did.
@@ -167,6 +193,7 @@ type Engine struct {
 
 	mu      sync.Mutex
 	running map[string]*runHandle
+	forced  map[string]bool      // jobs forced to start (see Force)
 	runs    map[*jobRun]struct{} // prepared runs, for Pressure
 	slots   map[string]*sem
 
@@ -250,6 +277,7 @@ func New(o Options) *Engine {
 		lim:     &limiter{},
 		mem:     newSem(o.MemoryBudget),
 		running: map[string]*runHandle{},
+		forced:  map[string]bool{},
 		runs:    map[*jobRun]struct{}{},
 		slots:   map[string]*sem{},
 		resume:  make(chan struct{}),
@@ -284,27 +312,17 @@ func (e *Engine) PauseDownloads(paused bool) {
 	}
 }
 
+func b2i(b bool) int {
+	if b {
+		return 1
+	}
+	return 0
+}
+
 func (e *Engine) isPaused() bool {
 	e.pauseMu.Lock()
 	defer e.pauseMu.Unlock()
 	return e.paused
-}
-
-func (e *Engine) waitResumed(ctx context.Context) error {
-	for {
-		e.pauseMu.Lock()
-		if !e.paused {
-			e.pauseMu.Unlock()
-			return ctx.Err()
-		}
-		ch := e.resume
-		e.pauseMu.Unlock()
-		select {
-		case <-ch:
-		case <-ctx.Done():
-			return ctx.Err()
-		}
-	}
 }
 
 // eligible returns the currently eligible servers ordered by rank, then ID.
@@ -413,8 +431,9 @@ func (e *Engine) startJobs(ctx context.Context, wg *sync.WaitGroup) error {
 			free--
 		}
 	}
+	forced := len(e.forced) > 0
 	e.mu.Unlock()
-	if free <= 0 {
+	if free <= 0 && !forced {
 		return nil
 	}
 	queued, err := e.o.Jobs.List(ctx, job.ListFilter{States: []job.State{job.Queued}})
@@ -422,9 +441,13 @@ func (e *Engine) startJobs(ctx context.Context, wg *sync.WaitGroup) error {
 		return err
 	}
 	slices.SortStableFunc(queued, func(a, b job.Job) int { return b.Priority - a.Priority })
+	// Forced jobs start first and do not wait for a free slot.
+	slices.SortStableFunc(queued, func(a, b job.Job) int {
+		return b2i(e.isForced(b.ID)) - b2i(e.isForced(a.ID))
+	})
 	for _, j := range queued {
-		if free <= 0 {
-			break
+		if free <= 0 && !e.isForced(j.ID) {
+			continue
 		}
 		if err := e.o.Jobs.Transition(ctx, j.ID, job.Downloading, ""); err != nil {
 			e.log.Warn("engine: cannot start job", "job", j.ID, "err", err)
@@ -486,6 +509,7 @@ func (e *Engine) Cancel(ctx context.Context, jobID string, deleteData bool) erro
 	}
 	e.mu.Lock()
 	h := e.running[jobID]
+	delete(e.forced, jobID)
 	e.mu.Unlock()
 	if h != nil {
 		h.cancel(errCancelled)
