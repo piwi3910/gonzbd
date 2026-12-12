@@ -185,6 +185,22 @@ func (s *Service) listPasskeys(w http.ResponseWriter, r *http.Request) {
 	writeJSON(w, http.StatusOK, map[string]any{"passkeys": items})
 }
 
+// reauthBody is what actions that add or remove a way to sign in carry: the
+// current password, and a two-factor code when the user has them on.
+type reauthBody struct {
+	Password string `json:"password"`
+	TOTP     string `json:"totp"`
+}
+
+// reauthRequest reads a reauthBody and checks it, writing the refusal itself.
+func (s *Service) reauthRequest(w http.ResponseWriter, r *http.Request, u User) bool {
+	var body reauthBody
+	if !decode(w, r, &body) {
+		return false
+	}
+	return s.reauth(w, r, u, body.Password, body.TOTP, true)
+}
+
 func (s *Service) deletePasskey(w http.ResponseWriter, r *http.Request) {
 	u, ok := s.sessionUser(w, r)
 	if !ok {
@@ -195,8 +211,13 @@ func (s *Service) deletePasskey(w http.ResponseWriter, r *http.Request) {
 		writeError(w, http.StatusNotFound, "no such passkey")
 		return
 	}
+	if !s.reauthRequest(w, r, u) {
+		return
+	}
 	var n int64
+	var name string
 	err = s.st.Tx(r.Context(), func(tx *sql.Tx) error {
+		_ = tx.QueryRowContext(r.Context(), `SELECT name FROM passkeys WHERE id = ? AND user_id = ?`, id, u.ID).Scan(&name)
 		res, err := tx.ExecContext(r.Context(), `DELETE FROM passkeys WHERE id = ? AND user_id = ?`, id, u.ID)
 		if err != nil {
 			return err
@@ -212,6 +233,7 @@ func (s *Service) deletePasskey(w http.ResponseWriter, r *http.Request) {
 		writeError(w, http.StatusNotFound, "no such passkey")
 		return
 	}
+	s.passkeyChanged(r, u.Username, name, false)
 	writeJSON(w, http.StatusOK, map[string]bool{"ok": true})
 }
 
@@ -222,9 +244,19 @@ func userHandle(id int64) []byte {
 	return b
 }
 
+// passkeyChanged tells the activity log a passkey was added or removed.
+func (s *Service) passkeyChanged(r *http.Request, user, name string, added bool) {
+	if s.onPasskey != nil {
+		s.onPasskey(PasskeyChange{User: user, Name: name, Added: added, IP: clientIP(r), Browser: BrowserLabel(r.UserAgent())})
+	}
+}
+
 func (s *Service) registerBegin(w http.ResponseWriter, r *http.Request) {
 	u, ok := s.sessionUser(w, r)
 	if !ok {
+		return
+	}
+	if !s.reauthRequest(w, r, u) {
 		return
 	}
 	rpID, _, ok := s.relyingParty(r)
@@ -327,6 +359,7 @@ func (s *Service) registerFinish(w http.ResponseWriter, r *http.Request) {
 		s.fail(w, errors.New("stored passkey not found"))
 		return
 	}
+	s.passkeyChanged(r, u.Username, items[0].Name, true)
 	writeJSON(w, http.StatusOK, map[string]any{"passkey": items[0]})
 }
 
@@ -407,6 +440,13 @@ func (s *Service) loginBegin(w http.ResponseWriter, r *http.Request) {
 		writeError(w, http.StatusConflict, "passkeys are unavailable: set the public URL (GONZBD_PUBLIC_URL) to an https address")
 		return
 	}
+	// Unauthenticated, so bounded per address: a flood must not push real
+	// users' challenges out of the store.
+	if !s.limiter.allowBegin(clientIP(r)) {
+		w.Header().Set("Retry-After", "60")
+		writeError(w, http.StatusTooManyRequests, "too many requests, try again later")
+		return
+	}
 	chal, err := s.chal.issue(kindLogin, 0)
 	if err != nil {
 		s.fail(w, err)
@@ -450,7 +490,6 @@ func (s *Service) loginFinish(w http.ResponseWriter, r *http.Request) {
 		writeError(w, http.StatusUnauthorized, "passkey sign-in failed")
 		return
 	}
-	s.limiter.reset(ip)
 	s.signedIn(r, u.Username, true)
 	s.startSession(w, r, u, body.Remember)
 }
@@ -505,17 +544,26 @@ func (s *Service) assertCredential(ctx context.Context, body credentialBody, rpI
 		return User{}, err
 	}
 	// A counter that does not move forward means a cloned authenticator
-	// (authenticators that do not count always send 0).
-	if (signCount != 0 || ad.signCount != 0) && int64(ad.signCount) <= signCount {
-		return User{}, waErr("signature counter went backwards")
-	}
+	// (authenticators that do not count always send 0). The check and the
+	// update are one statement, so two assertions with the same counter
+	// cannot both pass.
+	var moved bool
 	err = s.st.Tx(ctx, func(tx *sql.Tx) error {
-		_, err := tx.ExecContext(ctx, `UPDATE passkeys SET sign_count = ?, last_used_at = ? WHERE id = ?`,
-			int64(ad.signCount), s.now().UTC().Format(timeFormat), pkID)
-		return err
+		res, err := tx.ExecContext(ctx,
+			`UPDATE passkeys SET sign_count = ?, last_used_at = ? WHERE id = ? AND (sign_count < ? OR (? = 0 AND sign_count = 0))`,
+			int64(ad.signCount), s.now().UTC().Format(timeFormat), pkID, int64(ad.signCount), int64(ad.signCount))
+		if err != nil {
+			return err
+		}
+		n, _ := res.RowsAffected()
+		moved = n == 1
+		return nil
 	})
 	if err != nil {
 		return User{}, err
+	}
+	if !moved {
+		return User{}, waErr("signature counter went backwards")
 	}
 	return none, nil
 }

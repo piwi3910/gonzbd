@@ -69,6 +69,18 @@ type Options struct {
 	// log records it): who, from which address and browser, and whether it
 	// worked. It must not block and never receives the password.
 	OnSignIn func(SignIn)
+	// OnPasskey, when set, is told when a user adds or removes a passkey. It
+	// must not block.
+	OnPasskey func(PasskeyChange)
+}
+
+// PasskeyChange describes a passkey being added or removed.
+type PasskeyChange struct {
+	User    string
+	Name    string // the name the user gave the passkey
+	Added   bool   // false: removed
+	IP      string
+	Browser string
 }
 
 // SignIn describes one sign-in attempt.
@@ -92,6 +104,7 @@ type Service struct {
 	now       func() time.Time
 	log       *slog.Logger
 	onSignIn  func(SignIn)
+	onPasskey func(PasskeyChange)
 	limiter   *limiter
 	dummyOnce sync.Once
 	dummy     string // a valid hash verified when the username is wrong, to equalise timing
@@ -107,7 +120,7 @@ func (s *Service) dummyHash() string {
 // New builds a Service.
 func New(st *store.Store, o Options) *Service {
 	s := &Service{st: st, ttl: o.SessionTTL, secure: o.SecureCookie, now: o.Now, log: o.Logger,
-		onSignIn: o.OnSignIn, trusted: map[string]bool{}}
+		onSignIn: o.OnSignIn, onPasskey: o.OnPasskey, trusted: map[string]bool{}}
 	s.rememberT, s.publicURL = o.RememberTTL, strings.TrimRight(o.PublicURL, "/")
 	if s.ttl <= 0 {
 		s.ttl = defaultTTL
@@ -557,6 +570,48 @@ type loginRow struct {
 	recovery string
 }
 
+// accountBlocked answers 429 when sign-ins to the named account are blocked.
+func (s *Service) accountBlocked(w http.ResponseWriter, name string) bool {
+	wait := s.limiter.accountBlockedFor(name)
+	if wait <= 0 {
+		return false
+	}
+	w.Header().Set("Retry-After", fmt.Sprint(int(wait.Seconds())+1))
+	writeError(w, http.StatusTooManyRequests, "too many failed attempts, try again later")
+	return true
+}
+
+// reauth checks the signed-in user's current password, and the two-factor
+// code too when withCode is set and the user has two-factor codes on, before
+// an action that adds or removes a way to sign in. A wrong answer counts
+// against the account like a wrong sign-in does, so a stolen session cannot be
+// used to guess the password. It writes the refusal and returns false when the
+// user is not re-authenticated.
+func (s *Service) reauth(w http.ResponseWriter, r *http.Request, u User, password, code string, withCode bool) bool {
+	if s.accountBlocked(w, u.Username) {
+		return false
+	}
+	var hash, totp string
+	if err := s.st.Read().QueryRowContext(r.Context(), `SELECT password_hash, totp_secret FROM users WHERE id = ?`, u.ID).Scan(&hash, &totp); err != nil {
+		s.fail(w, err)
+		return false
+	}
+	ok, _ := verifyPassword(password, hash)
+	msg := "current password is incorrect"
+	if ok && withCode && totp != "" {
+		// Not recorded as used: only sign-in burns a step.
+		_, ok = verifyTOTP(totp, code, s.now(), 0)
+		msg = "two-factor code is incorrect"
+	}
+	if !ok {
+		s.limiter.failAccount(u.Username)
+		writeError(w, http.StatusForbidden, msg)
+		return false
+	}
+	s.limiter.resetAccount(u.Username)
+	return true
+}
+
 func (s *Service) handleLogin(w http.ResponseWriter, r *http.Request) {
 	if !s.sameOrigin(r) {
 		writeError(w, http.StatusForbidden, "cross-site request rejected")
@@ -570,6 +625,12 @@ func (s *Service) handleLogin(w http.ResponseWriter, r *http.Request) {
 	}
 	var c credentials
 	if !decode(w, r, &c) {
+		return
+	}
+	// The account has its own limit: guessing spread over addresses, or
+	// behind a proxy that shows one, still runs into it. It answers the same
+	// for names that do not exist.
+	if s.accountBlocked(w, c.Username) {
 		return
 	}
 	var u loginRow
@@ -591,6 +652,7 @@ func (s *Service) handleLogin(w http.ResponseWriter, r *http.Request) {
 	ok, _ := verifyPassword(c.Password, hash)
 	if !known || !ok {
 		s.limiter.fail(ip)
+		s.limiter.failAccount(c.Username)
 		s.signedIn(r, c.Username, false)
 		writeError(w, http.StatusUnauthorized, "invalid username or password")
 		return
@@ -603,13 +665,18 @@ func (s *Service) handleLogin(w http.ResponseWriter, r *http.Request) {
 			return
 		}
 		if !s.secondFactor(r.Context(), u, c) {
+			// A wrong code counts against the account even though the password was right.
 			s.limiter.fail(ip)
+			s.limiter.failAccount(u.Username)
 			s.signedIn(r, u.Username, false)
 			writeError(w, http.StatusUnauthorized, "invalid two-factor code")
 			return
 		}
 	}
-	s.limiter.reset(ip)
+	// A success clears only this account's failures: the address counter is
+	// not cleared, or signing in to one's own account would buy more guesses
+	// at another.
+	s.limiter.resetAccount(u.Username)
 	if needsRehash(u.hash) {
 		s.rehash(r.Context(), u.ID, c.Password)
 	}
@@ -728,13 +795,7 @@ func (s *Service) handlePassword(w http.ResponseWriter, r *http.Request) {
 		writeError(w, http.StatusBadRequest, msg)
 		return
 	}
-	var hash string
-	if err := s.st.Read().QueryRowContext(r.Context(), `SELECT password_hash FROM users WHERE id = ?`, sess.user.ID).Scan(&hash); err != nil {
-		writeError(w, http.StatusInternalServerError, "internal error")
-		return
-	}
-	if match, _ := verifyPassword(req.Current, hash); !match {
-		writeError(w, http.StatusForbidden, "current password is incorrect")
+	if !s.reauth(w, r, sess.user, req.Current, "", false) {
 		return
 	}
 	newHash, err := hashPassword(req.New)

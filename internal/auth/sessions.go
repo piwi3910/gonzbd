@@ -26,6 +26,15 @@ func (s *Service) sessionsRoutes(mux interface {
 	mux.Handle("DELETE /api/v1/sessions/{id}", http.HandlerFunc(s.revokeSession))
 }
 
+// SessionValid reports whether the request still carries a live session. Long
+// lived responses (the event stream) re-run it so that revoking a session, a
+// password reset or deleting the user ends them. Like any request it slides
+// the idle expiry.
+func (s *Service) SessionValid(r *http.Request) bool {
+	_, ok := s.lookupSession(r)
+	return ok
+}
+
 func (s *Service) listSessions(w http.ResponseWriter, r *http.Request) {
 	sess, ok := r.Context().Value(ctxKey{}).(sessionInfo)
 	if !ok {

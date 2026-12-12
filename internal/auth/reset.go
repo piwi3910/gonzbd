@@ -11,6 +11,7 @@ import (
 	"net"
 	"net/http"
 	"os"
+	"path/filepath"
 	"strings"
 	"time"
 
@@ -21,13 +22,23 @@ import (
 //
 // The command works two ways, both ending in ResetPassword: while no instance
 // runs it opens the database itself; while one runs it asks that instance,
-// over a unix socket in the state directory. The socket is created with mode
-// 0600, so only the user gonzbd runs as (and root) can reach it: the same
+// over a unix socket in the state directory. The socket sits in a 0700
+// directory and has mode 0600, so only the user gonzbd runs as (and root) can reach it: the same
 // authority that can read the database file. It serves nothing else and
 // there is no way to reach it over the network.
 
-// LocalSocket is the name of the recovery socket inside the state directory.
-const LocalSocket = "admin.sock"
+// LocalSocket is the name of the recovery socket, inside LocalSocketDir of the
+// state directory. The directory is created 0700 before the socket exists, so
+// the socket is never reachable between its creation and any chmod.
+const (
+	LocalSocket    = "admin.sock"
+	LocalSocketDir = "recovery"
+)
+
+// SocketPath is where the recovery socket of an instance with stateDir lives.
+func SocketPath(stateDir string) string {
+	return filepath.Join(stateDir, LocalSocketDir, LocalSocket)
+}
 
 // maxSocketPath is the longest path a unix socket address can have on the
 // platforms gonzbd runs on (macOS allows 104 bytes).
@@ -39,8 +50,10 @@ var ErrNoUser = errors.New("no such user")
 // ResetPassword sets a new password for a user and signs the user out
 // everywhere. With username "" it picks the only admin and refuses when there
 // are several. resetTOTP also turns the user's two-factor codes off, for an
-// admin who lost the device. It returns the name of the user it changed.
-func ResetPassword(ctx context.Context, st *store.Store, username, password string, resetTOTP bool) (string, error) {
+// admin who lost the device. Passkeys are removed too, unless keepPasskeys:
+// a passkey registered from a stolen session would otherwise outlive the
+// reset. It returns the name of the user it changed.
+func ResetPassword(ctx context.Context, st *store.Store, username, password string, resetTOTP, keepPasskeys bool) (string, error) {
 	if msg := checkPassword(password); msg != "" {
 		return "", errors.New(msg)
 	}
@@ -92,6 +105,11 @@ func ResetPassword(ctx context.Context, st *store.Store, username, password stri
 				return err
 			}
 		}
+		if !keepPasskeys {
+			if _, err := tx.ExecContext(ctx, `DELETE FROM passkeys WHERE user_id = ?`, id); err != nil {
+				return err
+			}
+		}
 		_, err := tx.ExecContext(ctx, `DELETE FROM auth_sessions WHERE user_id = ?`, id)
 		return err
 	})
@@ -102,19 +120,28 @@ type resetRequest struct {
 	Username  string `json:"username"`
 	Password  string `json:"password"`
 	ResetTOTP bool   `json:"resetTotp"`
+	// KeepPasskeys leaves the user's passkeys in place (the default removes them).
+	KeepPasskeys bool `json:"keepPasskeys"`
 }
 
 // ServeLocal answers password recovery requests on the unix socket
 // stateDir/admin.sock until ctx ends. A state directory whose path is too long
 // for a socket address gets no socket (the command then works offline only).
 func (s *Service) ServeLocal(ctx context.Context, stateDir string) error {
-	path := stateDir + "/" + LocalSocket
+	path := SocketPath(stateDir)
 	if len(path) > maxSocketPath {
 		s.log.Warn("auth: no recovery socket: the state directory path is too long for one", "path_length", len(path))
 		return nil
 	}
-	_ = os.Remove(path)                 // a stale socket of a crashed run
-	ln, err := net.Listen("unix", path) // the state directory is 0750; the chmod below closes the gap for the socket itself
+	dir := filepath.Dir(path)
+	if err := os.MkdirAll(dir, 0o700); err != nil {
+		return fmt.Errorf("recovery socket: %w", err)
+	}
+	if err := os.Chmod(dir, 0o700); err != nil { //nolint:gosec // a directory needs the x bit
+		return fmt.Errorf("recovery socket: %w", err)
+	}
+	_ = os.Remove(path) // a stale socket of a crashed run
+	ln, err := net.Listen("unix", path)
 	if err != nil {
 		return fmt.Errorf("recovery socket: %w", err)
 	}
@@ -126,7 +153,7 @@ func (s *Service) ServeLocal(ctx context.Context, stateDir string) error {
 			writeError(w, http.StatusBadRequest, "invalid request body")
 			return
 		}
-		name, err := ResetPassword(r.Context(), s.st, req.Username, req.Password, req.ResetTOTP)
+		name, err := ResetPassword(r.Context(), s.st, req.Username, req.Password, req.ResetTOTP, req.KeepPasskeys)
 		switch {
 		case errors.Is(err, ErrNoUser):
 			writeError(w, http.StatusNotFound, err.Error())
@@ -150,15 +177,15 @@ func (s *Service) ServeLocal(ctx context.Context, stateDir string) error {
 }
 
 // RequestLocalReset asks the running instance of stateDir to reset a password.
-func RequestLocalReset(ctx context.Context, stateDir, username, password string, resetTOTP bool) (string, error) {
-	path := stateDir + "/" + LocalSocket
+func RequestLocalReset(ctx context.Context, stateDir, username, password string, resetTOTP, keepPasskeys bool) (string, error) {
+	path := SocketPath(stateDir)
 	hc := &http.Client{Timeout: time.Minute, Transport: &http.Transport{
 		DialContext: func(ctx context.Context, _, _ string) (net.Conn, error) {
 			var d net.Dialer
 			return d.DialContext(ctx, "unix", path)
 		},
 	}}
-	body, _ := json.Marshal(resetRequest{username, password, resetTOTP}) //nolint:gosec // sent over the local socket to the running instance
+	body, _ := json.Marshal(resetRequest{username, password, resetTOTP, keepPasskeys}) //nolint:gosec // sent over the local socket to the running instance
 	req, err := http.NewRequestWithContext(ctx, http.MethodPost, "http://gonzbd/reset-password", bytes.NewReader(body))
 	if err != nil {
 		return "", err

@@ -255,7 +255,12 @@ func mustReq(t *testing.T, c *client, method, path string) *http.Request {
 // loginAs posts a login with forwarded headers and returns the response.
 func loginAs(t *testing.T, addr, xff, proto, password string) *http.Response {
 	t.Helper()
-	b, _ := json.Marshal(map[string]string{"username": "admin", "password": password})
+	return loginUser(t, addr, "admin", xff, proto, password)
+}
+
+func loginUser(t *testing.T, addr, user, xff, proto, password string) *http.Response {
+	t.Helper()
+	b, _ := json.Marshal(map[string]string{"username": user, "password": password})
 	req, err := http.NewRequest("POST", "http://"+addr+"/api/v1/auth/login", bytes.NewReader(b))
 	if err != nil {
 		t.Fatal(err)
@@ -342,7 +347,8 @@ func TestTrustedProxies(t *testing.T) {
 		// The limit is per forwarded client. A forged left-most entry is
 		// not believed: the proxy appended the real client on the right.
 		for i := 0; i < 5; i++ {
-			if code := loginAs(t, r.addr, "198.51.100.99, 203.0.113.1", "", "wrong password").StatusCode; code != http.StatusUnauthorized {
+			// Another name than the account tested below: the address limit alone is under test.
+			if code := loginUser(t, r.addr, "nobody", "198.51.100.99, 203.0.113.1", "", "wrong password").StatusCode; code != http.StatusUnauthorized {
 				t.Fatalf("failed login %d = %d, want 401", i, code)
 			}
 		}

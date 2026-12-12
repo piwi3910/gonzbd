@@ -88,6 +88,16 @@ func (p *activityParts) onSignIn(s auth.SignIn) {
 		Detail: strings.TrimSpace(strings.Join(nonEmpty(s.Browser, s.IP), " · "))})
 }
 
+// onPasskey records a passkey being added or removed (never its key material).
+func (p *activityParts) onPasskey(c auth.PasskeyChange) {
+	title, typ, level := "Passkey removed", "auth.passkey_removed", activity.LevelWarn
+	if c.Added {
+		title, typ, level = "Passkey added", "auth.passkey_added", activity.LevelInfo
+	}
+	p.svc.Emit(activity.Event{Type: typ, Source: activity.SourceAudit, Level: level, Title: title,
+		Detail: strings.TrimSpace(strings.Join(nonEmpty(c.User, c.Name, c.Browser, c.IP), " · ")), Actor: c.User})
+}
+
 func nonEmpty(in ...string) []string {
 	var out []string
 	for _, s := range in {

@@ -236,13 +236,18 @@ func TestLoginRateLimit(t *testing.T) {
 	if c := login(good); c != 429 {
 		t.Fatalf("blocked = %d", c)
 	}
-	// Another address is unaffected.
-	r := httptest.NewRequest("POST", "/api/v1/auth/login", strings.NewReader(good))
-	r.Host, r.RemoteAddr = "gonzbd.test", "192.0.2.99:1"
-	r.Header.Set("Origin", sameOrigin)
-	w := httptest.NewRecorder()
-	e.h.ServeHTTP(w, r)
-	want(t, w, 200)
+	// The account is blocked from every address; an address that only
+	// guessed at other accounts is not.
+	from := func(addr, body string) *httptest.ResponseRecorder {
+		r := httptest.NewRequest("POST", "/api/v1/auth/login", strings.NewReader(body))
+		r.Host, r.RemoteAddr = "gonzbd.test", addr
+		r.Header.Set("Origin", sameOrigin)
+		w := httptest.NewRecorder()
+		e.h.ServeHTTP(w, r)
+		return w
+	}
+	want(t, from("192.0.2.99:1", good), 429)
+	want(t, from("192.0.2.99:1", `{"username":"other","password":"x"}`), 401)
 	// The block must expire.
 	e.now = e.now.Add(5*time.Minute + time.Second)
 	if c := login(good); c != 200 {

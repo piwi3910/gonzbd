@@ -424,9 +424,11 @@ func start(ctx context.Context, cfg config.Config, st *store.Store, srv *httpser
 		BasePath: cfg.BaseURL, Logger: logger, SecureCookie: cfg.SecureCookie, TrustedOrigins: cfg.TrustedOrigins,
 		PublicURL: cfg.PublicURL, // GONZBD-138
 		OnSignIn:  actv.onSignIn, // GONZBD-135
+		OnPasskey: actv.onPasskey,
 	})
 	authSvc.Routes(srv)
-	a.diag.Routes(srv) // GONZBD-83
+	bus.SetGuard(authSvc.SessionValid, 0) // GONZBD-138: a revoked session ends its event stream
+	a.diag.Routes(srv)                    // GONZBD-83
 	mgr.Routes(srv)
 	// BEGIN settings panes (GONZBD-137)
 	watchCtl := intake.NewWatchController(ctx, a.intake, logger)

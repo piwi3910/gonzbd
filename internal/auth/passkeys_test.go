@@ -154,7 +154,7 @@ func (e *env) challenge(path string, a *actor) (string, map[string]any) {
 	var code int
 	var out string
 	if a != nil {
-		code, out = e.call(*a, "POST", path, "{}")
+		code, out = e.call(*a, "POST", path, `{"password":"`+testPW+`"}`)
 	} else {
 		r := e.do("POST", path, "{}", withOrigin(rpOrigin))
 		code, out = r.Code, r.Body.String()
@@ -299,7 +299,7 @@ func TestPasskeyCeremony(t *testing.T) {
 			var items struct{ Passkeys []passkeyItem }
 			_, out = e.call(admin, "GET", "/api/v1/auth/passkeys", "")
 			_ = json.Unmarshal([]byte(out), &items)
-			if c, _ := e.call(admin, "DELETE", "/api/v1/auth/passkeys/"+items.Passkeys[0].ID, ""); c != 200 {
+			if c, _ := e.call(admin, "DELETE", "/api/v1/auth/passkeys/"+items.Passkeys[0].ID, `{"password":"`+testPW+`"}`); c != 200 {
 				t.Fatalf("delete = %d", c)
 			}
 			e.now = e.now.Add(6 * time.Minute)
