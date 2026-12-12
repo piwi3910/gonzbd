@@ -106,7 +106,6 @@ export function createPrefsMock() {
     theme: "system",
     density: "comfortable",
     time_range: "1h",
-    quiet_hours: { enabled: false, start: "22:00", end: "07:00", timezone: "" },
     dashboard: { cards: defaultCards },
   };
   let done = ["account"];

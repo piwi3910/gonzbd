@@ -22,18 +22,10 @@ export interface CardPlacement {
   hidden: boolean;
 }
 
-export interface QuietHours {
-  enabled: boolean;
-  start: string;
-  end: string;
-  timezone: string;
-}
-
 export interface Preferences {
   theme: ThemePref;
   density: Density;
   time_range: string;
-  quiet_hours: QuietHours;
   dashboard: { cards: CardPlacement[] };
 }
 
@@ -58,7 +50,6 @@ export const DEFAULT_PREFS: Preferences = {
   theme: "system",
   density: "comfortable",
   time_range: "1h",
-  quiet_hours: { enabled: false, start: "22:00", end: "07:00", timezone: "" },
   dashboard: { cards: DEFAULT_CARDS },
 };
 
@@ -82,7 +73,6 @@ function merge(p: Preferences, d: PreferencesPatch): Preferences {
   return {
     ...p,
     ...d,
-    quiet_hours: d.quiet_hours ?? p.quiet_hours,
     dashboard: d.dashboard ?? p.dashboard,
   };
 }

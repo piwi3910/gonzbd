@@ -4116,19 +4116,7 @@ components:
         theme: { type: string, enum: [system, light, dark] }
         density: { type: string, enum: [comfortable, compact] }
         time_range: { type: string, enum: ["15m", "1h", "6h", "24h", "7d"] }
-        quiet_hours:
-          type: object
-          description: When web push stays silent. Start and end are local times in timezone.
-          properties:
-            enabled: { type: boolean }
-            start: { type: string, example: "22:00" }
-            end: { type: string, example: "07:00" }
-            timezone:
-              {
-                type: string,
-                example: Europe/Brussels,
-                description: "IANA name; empty is the server's.",
-              }
+
         dashboard:
           type: object
           properties:
@@ -4173,8 +4161,6 @@ components:
         theme: { type: string, enum: [system, light, dark] }
         density: { type: string, enum: [comfortable, compact] }
         time_range: { type: string, enum: ["15m", "1h", "6h", "24h", "7d"] }
-        quiet_hours:
-          { $ref: "#/components/schemas/Preferences/properties/quiet_hours" }
         dashboard:
           { $ref: "#/components/schemas/Preferences/properties/dashboard" }
     SetupState:
