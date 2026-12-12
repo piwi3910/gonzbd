@@ -1,0 +1,256 @@
+/* Servers screen: the design's Servers and LightServers artboards. */
+
+.gz-srvlayout {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 18px;
+  align-items: flex-start;
+}
+.gz-srvmain {
+  flex: 999 1 640px;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 18px;
+}
+.gz-srvside {
+  flex: 1 1 380px;
+  min-width: 0;
+}
+.gz-srvgrid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(440px, 100%), 1fr));
+  gap: 18px;
+}
+
+/* ---- one server ---- */
+.gz-srv {
+  padding: 22px;
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+  min-width: 0;
+}
+.gz-row.gz-srv__head {
+  align-items: flex-start;
+}
+.gz-srv__id {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  min-width: 0;
+}
+.gz-srv__name {
+  display: flex;
+  gap: 8px;
+  align-items: center;
+  flex-wrap: wrap;
+}
+.gz-srv__name b {
+  font-size: 15px;
+  font-weight: 600;
+}
+.gz-srv__host {
+  font-size: 12px;
+  color: var(--az-muted);
+  overflow-wrap: anywhere;
+}
+.gz-srv__state {
+  display: flex;
+  gap: 6px;
+  align-items: center;
+}
+.gz-srv__stats {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 12px;
+}
+.gz-stat {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  min-width: 0;
+}
+.gz-stat__v {
+  font-size: 16px;
+  color: var(--az-text);
+  overflow-wrap: anywhere;
+}
+.gz-srv__cost {
+  font-size: 12px;
+  flex-wrap: wrap;
+}
+.gz-srv__cost > span:first-child {
+  color: var(--az-muted);
+}
+.gz-srv__cost .gz-mono {
+  color: var(--az-text);
+}
+.gz-srv__fc {
+  margin: -8px 0 0;
+  font-size: 11px;
+  color: var(--az-muted);
+}
+.gz-srv__actions {
+  display: flex;
+  gap: 8px;
+  flex-wrap: wrap;
+  align-items: center;
+  border-top: 1px solid var(--az-border);
+  padding-top: 14px;
+}
+.gz-grow {
+  flex: 1 1 auto;
+}
+.gz-testing {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin: 0;
+  font-size: 12px;
+  color: var(--az-muted);
+}
+
+/* ---- cards with a heading row ---- */
+.gz-cardhead {
+  padding: 16px 20px;
+  border-bottom: 1px solid var(--az-border);
+}
+.gz-cardhead--bare {
+  padding: 0;
+  border-bottom: 0;
+}
+.gz-row--wrap {
+  flex-wrap: wrap;
+}
+.gz-h2 {
+  margin: 0;
+  font-size: 14px;
+  font-weight: 600;
+}
+.gz-h2sub {
+  margin: 3px 0 0;
+  font-size: 11px;
+  color: var(--az-muted);
+}
+.gz-empty {
+  margin: 0;
+  padding: 18px 20px;
+  font-size: 12px;
+  color: var(--az-muted);
+}
+.gz-empty--flush {
+  padding: 0;
+}
+.gz-tuner__ctl {
+  display: flex;
+  gap: 8px;
+  align-items: center;
+  flex-wrap: wrap;
+}
+.gz-t__sm {
+  font-size: 12px;
+}
+.gz-t__strong {
+  color: var(--az-text);
+}
+
+/* ---- shared accounts ---- */
+.gz-acct {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+.gz-acct__row {
+  display: flex;
+  align-items: flex-end;
+  gap: 10px;
+}
+.gz-acct__meter {
+  flex: 1 1 auto;
+  min-width: 0;
+}
+.gz-acct__editor {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  padding: 14px;
+  border: 1px solid var(--az-border);
+  border-radius: var(--az-radius-lg);
+  background: var(--az-raised);
+}
+.gz-acct__members {
+  border: 0;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  min-width: 0;
+}
+.gz-acct__actions {
+  display: flex;
+  gap: 8px;
+  align-items: center;
+  flex-wrap: wrap;
+}
+
+/* ---- the add / edit panel ---- */
+.gz-form {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+}
+.gz-form__2 {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 12px;
+}
+.gz-form__hostport {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 110px;
+  gap: 12px;
+}
+.gz-form__note {
+  margin: -4px 0 0;
+  font-size: 11px;
+  color: var(--az-muted);
+}
+.gz-form__err {
+  margin: 0;
+  font-size: 12px;
+  color: var(--az-bad-strong);
+}
+.gz-linkbtn {
+  background: none;
+  border: 0;
+  padding: 0;
+  font: inherit;
+  color: var(--az-accent-text);
+  cursor: pointer;
+  text-decoration: underline;
+}
+.gz-linkbtn:disabled {
+  color: var(--az-faint);
+  cursor: not-allowed;
+  text-decoration: none;
+}
+.gz-srvside .az-drawer--inline {
+  width: 100%;
+}
+
+@media (max-width: 560px) {
+  .gz-srv__stats {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  .gz-form__2,
+  .gz-form__hostport {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+.gz-srvt td {
+  vertical-align: middle;
+}
+.gz-form__note {
+  line-height: 1.5;
+}

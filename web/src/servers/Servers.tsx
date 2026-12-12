@@ -1,40 +1,49 @@
-import { useCallback, useEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { api } from "../api/client.ts";
-import type {
-  ServerDown,
-  ServerEntry,
-  ServerStats,
-  TestResult,
-} from "../api/types.ts";
+import type { Account, ServerEntry, TestResult } from "../api/types.ts";
+import { Alert, Button, EmptyState, Modal, Skeleton } from "../ds/index.ts";
+import { useLive } from "../events/useEventStream.ts";
+import { navigate } from "../router.ts";
+import { PageHead } from "../shell/PageHead.tsx";
+import { AccountsCard } from "./AccountsCard.tsx";
+import { ServerCard, type TestState } from "./ServerCard.tsx";
+import { allowedConnections } from "./model.ts";
+import { ServerForm } from "./ServerForm.tsx";
+import { TunerCard } from "./TunerCard.tsx";
 import {
-  formatBytes,
-  formatDate,
-  formatDuration,
-  formatSpeed,
-} from "../format.ts";
-import { ConfirmDialog } from "../ui/ConfirmDialog.tsx";
-import { ServerForm, TestOutcome } from "./ServerForm.tsx";
-import { Tuning } from "./Tuning.tsx";
+  useAccounts,
+  useForecasts,
+  useServerSeries,
+} from "./useServerExtras.ts";
 import { useServerStats } from "./useServerStats.ts";
 import { useServerTuning } from "./useServerTuning.ts";
+import "../queue/queue.css";
+import "./servers.css";
 
 const message = (e: unknown) =>
   e instanceof Error ? e.message : "Something went wrong";
 
+type Deleting =
+  | { kind: "server"; server: ServerEntry }
+  | { kind: "account"; account: Account };
+
 export function Servers() {
+  const live = useLive();
   const [servers, setServers] = useState<ServerEntry[]>([]);
   const [loaded, setLoaded] = useState(false);
   const [error, setError] = useState("");
-  const [editing, setEditing] = useState<ServerEntry | "new" | null>(null);
-  const [deleting, setDeleting] = useState<ServerEntry | null>(null);
-  const [tests, setTests] = useState<
-    Record<string, TestResult | "pending" | string>
-  >({});
-  const addButton = useRef<HTMLButtonElement>(null);
+  const [editing, setEditing] = useState<ServerEntry | null>(null);
+  const [formKey, setFormKey] = useState(0);
+  const [focusTick, setFocusTick] = useState(0);
+  const [deleting, setDeleting] = useState<Deleting | null>(null);
+  const [tests, setTests] = useState<Record<string, TestState>>({});
+  const [tunerId, setTunerId] = useState("");
+  const tuner = useRef<HTMLDivElement>(null);
 
   const load = useCallback(async () => {
     try {
-      setServers(await api<ServerEntry[]>("/api/v1/servers"));
+      const list = await api<ServerEntry[]>("/api/v1/servers");
+      setServers(Array.isArray(list) ? list : []);
       setError("");
     } catch (e) {
       setError(message(e));
@@ -45,11 +54,22 @@ export function Servers() {
 
   useEffect(() => {
     void load();
-  }, [load]);
+  }, [load, live.refetchTick]);
 
-  const ids = servers.map((s) => s.id ?? "").filter(Boolean);
+  const ids = useMemo(
+    () => servers.map((s) => s.id ?? "").filter(Boolean),
+    [servers],
+  );
   const stats = useServerStats(ids);
   const { tuning, apply } = useServerTuning(ids);
+  const series = useServerSeries(ids);
+  const forecasts = useForecasts(servers);
+  const { accounts, reload: reloadAccounts } = useAccounts();
+
+  const selected =
+    servers.find((s) => s.id === tunerId) ??
+    servers.find((s) => s.role === "primary" && s.enabled) ??
+    servers[0];
 
   async function remove(s: ServerEntry) {
     setDeleting(null);
@@ -58,9 +78,37 @@ export function Servers() {
         method: "DELETE",
       });
       await load();
+      reloadAccounts();
     } catch (e) {
-      setError(`Could not delete ${s.name}: ${message(e)}`);
+      setError(`Could not delete ${s.name || s.host}: ${message(e)}`);
     }
+  }
+
+  async function removeAccount(a: Account) {
+    setDeleting(null);
+    try {
+      await api(`/api/v1/accounts/${encodeURIComponent(a.id ?? "")}`, {
+        method: "DELETE",
+      });
+      await load();
+      reloadAccounts();
+    } catch (e) {
+      setError(`Could not delete the account ${a.name}: ${message(e)}`);
+    }
+  }
+
+  async function toggle(s: ServerEntry, enabled: boolean) {
+    // Optimistic: the switch moves at once and snaps back if the save fails.
+    setServers((l) => l.map((x) => (x.id === s.id ? { ...x, enabled } : x)));
+    try {
+      await api(`/api/v1/servers/${encodeURIComponent(s.id ?? "")}`, {
+        method: "PUT",
+        body: { ...s, enabled },
+      });
+    } catch (e) {
+      setError(`Could not change ${s.name || s.host}: ${message(e)}`);
+    }
+    await load();
   }
 
   async function test(s: ServerEntry) {
@@ -77,197 +125,213 @@ export function Servers() {
     }
   }
 
-  function closeForm() {
+  function startAdd() {
     setEditing(null);
-    setTimeout(() => addButton.current?.focus(), 0);
+    setFormKey((k) => k + 1);
+    setFocusTick((t) => t + 1);
   }
+
+  function startEdit(s: ServerEntry) {
+    setEditing(s);
+    setFocusTick((t) => t + 1);
+  }
+
+  function formDone() {
+    setEditing(null);
+    setFormKey((k) => k + 1);
+  }
+
+  function showTuning(s: ServerEntry) {
+    setTunerId(s.id ?? "");
+    setTimeout(
+      () =>
+        tuner.current?.scrollIntoView?.({
+          block: "nearest",
+          behavior: "smooth",
+        }),
+      0,
+    );
+  }
+
+  const tunerOn = ids.some((id) => tuning[id]);
+  const sub = loaded
+    ? `${servers.length} ${servers.length === 1 ? "server" : "servers"} · ${allowedConnections(servers, accounts)} connections allowed · tuner ${tunerOn ? "on" : "off"} · missing articles retry on fallback servers by priority`
+    : undefined;
 
   return (
     <>
-      <div className="page-head">
-        <h1>Servers</h1>
-        <button
-          ref={addButton}
-          type="button"
-          className="primary"
-          onClick={() => setEditing("new")}
-        >
-          Add server
-        </button>
-      </div>
+      <PageHead
+        eyebrow="Sources"
+        title="Servers"
+        sub={sub}
+        actions={
+          <>
+            <Button
+              variant="secondary"
+              size="sm"
+              icon="folder-input"
+              onClick={() => navigate("import")}
+            >
+              Import from SABnzbd
+            </Button>
+            <Button
+              variant="secondary"
+              size="sm"
+              icon="plug"
+              disabled={servers.length === 0}
+              onClick={() => servers.forEach((s) => void test(s))}
+            >
+              Test all
+            </Button>
+            <Button size="sm" icon="plus" onClick={startAdd}>
+              Add server
+            </Button>
+          </>
+        }
+      />
       {error && (
-        <p role="alert" className="error-banner">
+        <Alert tone="bad" title="Something went wrong">
           {error}
-        </p>
+        </Alert>
       )}
 
-      {editing && (
-        <ServerForm
-          key={editing === "new" ? "new" : editing.id}
-          server={editing === "new" ? null : editing}
-          onCancel={closeForm}
-          onSaved={() => {
-            closeForm();
-            void load();
-          }}
-        />
-      )}
+      <div className="gz-srvlayout">
+        <div className="gz-srvmain">
+          {!loaded ? (
+            <div
+              className="gz-srvgrid"
+              role="status"
+              aria-label="Loading servers"
+            >
+              {[0, 1].map((i) => (
+                <div key={i} className="az-card gz-srv">
+                  <Skeleton lines={5} />
+                </div>
+              ))}
+            </div>
+          ) : servers.length === 0 ? (
+            <section className="az-card gz-panel">
+              <EmptyState
+                icon="server"
+                title="No servers yet"
+                description="Add your Usenet provider to start downloading."
+                action={
+                  <Button size="sm" icon="plus" onClick={startAdd}>
+                    Add server
+                  </Button>
+                }
+              />
+            </section>
+          ) : (
+            <div className="gz-srvgrid">
+              {servers.map((s, i) => (
+                <ServerCard
+                  key={s.id}
+                  server={s}
+                  index={i}
+                  stats={stats[s.id ?? ""]}
+                  tuning={tuning[s.id ?? ""]}
+                  series={series[s.id ?? ""]}
+                  forecast={forecasts[s.id ?? ""]}
+                  test={tests[s.id ?? ""]}
+                  onTest={() => void test(s)}
+                  onEdit={() => startEdit(s)}
+                  onTuningLog={() => showTuning(s)}
+                  onToggle={(on) => void toggle(s, on)}
+                  onDelete={() => setDeleting({ kind: "server", server: s })}
+                />
+              ))}
+            </div>
+          )}
 
-      <section aria-labelledby="servers-h">
-        <h2 id="servers-h">
-          Configured servers{" "}
-          <span className="muted count">{servers.length}</span>
-        </h2>
-        {!loaded ? (
-          <p role="status">Loading servers...</p>
-        ) : servers.length === 0 ? (
-          <p className="empty">
-            No servers yet. Add your Usenet provider to start downloading.
-          </p>
-        ) : (
-          <ul className="rows">
-            {servers.map((s) => {
-              const st = stats[s.id ?? ""];
-              const t = tests[s.id ?? ""];
-              return (
-                <li key={s.id} className="server">
-                  <div className="job-main">
-                    <h3 className="job-name">{s.name || s.host}</h3>
-                    <span className="badge">{s.role}</span>
-                    {!s.enabled && <span className="badge bad">disabled</span>}
-                    {st?.down && <span className="badge bad">Down</span>}
-                    <span className="muted">
-                      {s.host}:{s.port} {s.tls ? "(TLS)" : "(no TLS)"}
-                    </span>
-                  </div>
-                  <p className="stats">
-                    Up to {s.max_conns} connections &middot; priority{" "}
-                    {s.priority}
-                    {s.account &&
-                      ` · account ${s.account} (shared limit ${s.account_max_conns})`}
-                  </p>
-                  {st?.down && <DownNotice down={st.down} />}
-                  <Counters st={st} />
-                  {tuning[s.id ?? ""] && (
-                    <Tuning
-                      id={s.id ?? ""}
-                      name={s.name || s.host}
-                      tuning={tuning[s.id ?? ""]!}
-                      onChange={apply}
-                    />
-                  )}
-                  <div className="job-actions">
-                    <button
-                      type="button"
-                      onClick={() => setEditing(s)}
-                      aria-label={`Edit ${s.name || s.host}`}
-                    >
-                      Edit
-                    </button>
-                    <button
-                      type="button"
-                      onClick={() => void test(s)}
-                      disabled={t === "pending"}
-                      aria-label={`Test connection to ${s.name || s.host}`}
-                    >
-                      Test connection
-                    </button>
-                    <button
-                      type="button"
-                      onClick={() => setDeleting(s)}
-                      aria-label={`Delete ${s.name || s.host}`}
-                    >
-                      Delete
-                    </button>
-                  </div>
-                  <div role="status" className="test-result">
-                    {t === "pending" && <p>Testing...</p>}
-                    {typeof t === "string" && t !== "pending" && (
-                      <p className="bad-text">{t}</p>
-                    )}
-                    {t && typeof t === "object" && <TestOutcome r={t} />}
-                  </div>
-                </li>
-              );
-            })}
-          </ul>
-        )}
-      </section>
+          {loaded && servers.length > 0 && (
+            <>
+              <AccountsCard
+                accounts={accounts}
+                servers={servers}
+                onChanged={() => {
+                  reloadAccounts();
+                  void load();
+                }}
+                onDelete={(a) => setDeleting({ kind: "account", account: a })}
+              />
+              <div ref={tuner}>
+                {selected && (
+                  <TunerCard
+                    key={selected.id}
+                    server={selected}
+                    tuning={tuning[selected.id ?? ""]}
+                    onChange={apply}
+                  />
+                )}
+              </div>
+            </>
+          )}
+        </div>
+        <div className="gz-srvside">
+          <ServerForm
+            key={editing?.id ?? `new-${formKey}`}
+            server={editing}
+            accounts={accounts}
+            focusTick={focusTick}
+            onCancel={formDone}
+            onSaved={() => {
+              formDone();
+              reloadAccounts();
+              void load();
+            }}
+          />
+        </div>
+      </div>
 
       {deleting && (
-        <ConfirmDialog
-          title="Delete this server?"
-          confirmLabel="Delete server"
-          onCancel={() => setDeleting(null)}
-          onConfirm={() => void remove(deleting)}
+        <Modal
+          title={
+            deleting.kind === "server"
+              ? "Delete this server?"
+              : "Delete this account?"
+          }
+          width={420}
+          onClose={() => setDeleting(null)}
+          actions={
+            <>
+              <Button
+                variant="secondary"
+                size="sm"
+                onClick={() => setDeleting(null)}
+              >
+                Cancel
+              </Button>
+              <Button
+                variant="danger"
+                size="sm"
+                icon="trash-2"
+                onClick={() =>
+                  void (deleting.kind === "server"
+                    ? remove(deleting.server)
+                    : removeAccount(deleting.account))
+                }
+              >
+                {deleting.kind === "server"
+                  ? "Delete server"
+                  : "Delete account"}
+              </Button>
+            </>
+          }
         >
-          <p>
-            <strong>{deleting.name || deleting.host}</strong> will be removed.
-            Jobs already downloaded are not affected.
-          </p>
-        </ConfirmDialog>
+          {deleting.kind === "server" ? (
+            <p>
+              <strong>{deleting.server.name || deleting.server.host}</strong>{" "}
+              will be removed. Jobs already downloaded are not affected.
+            </p>
+          ) : (
+            <p>
+              The account <strong>{deleting.account.name}</strong> is removed.
+              Its servers stay and each uses its own connection limit.
+            </p>
+          )}
+        </Modal>
       )}
     </>
-  );
-}
-
-function Counters({ st }: { st: ServerStats | undefined }) {
-  if (!st) return <p className="stats muted">Counters load in a moment...</p>;
-  return (
-    <dl className="counters">
-      <div>
-        <dt>Speed</dt>
-        <dd>{formatSpeed(st.throughput_bytes_per_sec)}</dd>
-      </div>
-      <div>
-        <dt>Downloaded</dt>
-        <dd>{formatBytes(st.bytes)}</dd>
-      </div>
-      <div>
-        <dt>Connections</dt>
-        <dd>{st.active_connections}</dd>
-      </div>
-      <div>
-        <dt>Articles ok</dt>
-        <dd>{st.articles_ok}</dd>
-      </div>
-      <div>
-        <dt>Missing</dt>
-        <dd>{st.articles_missing}</dd>
-      </div>
-      <div>
-        <dt>Failed</dt>
-        <dd>{st.articles_failed}</dd>
-      </div>
-      {st.quota_bytes > 0 && (
-        <div>
-          <dt>Quota</dt>
-          <dd>
-            {formatBytes(st.quota_used)} of {formatBytes(st.quota_bytes)}
-            <span className="muted">
-              {" "}
-              &middot; resets {formatDate(st.next_reset)}
-            </span>
-          </dd>
-        </div>
-      )}
-    </dl>
-  );
-}
-
-/** Why a server is down and when the engine tries it again. */
-function DownNotice({ down }: { down: ServerDown }) {
-  const secs = Math.ceil(
-    (new Date(down.next_retry).getTime() - Date.now()) / 1000,
-  );
-  const retry =
-    Number.isNaN(secs) || secs <= 0
-      ? "retrying now"
-      : `retrying in ${formatDuration(secs)} (at ${new Date(down.next_retry).toLocaleTimeString()})`;
-  return (
-    <p className="stats bad-text server-down">
-      Unreachable since {formatDate(down.since)}
-      {down.last_error && `: ${down.last_error}`} &middot; {retry}
-    </p>
   );
 }

@@ -58,11 +58,14 @@ export function Input({
             (size === "sm" ? " az-input--sm" : "")
           }
           aria-invalid={error ? "true" : undefined}
+          aria-describedby={error || hint ? `${iid}-hint` : undefined}
           {...rest}
         />
       </span>
       {(error || hint) && (
-        <span className="az-field__hint">{error || hint}</span>
+        <span id={`${iid}-hint`} className="az-field__hint">
+          {error || hint}
+        </span>
       )}
     </div>
   );
@@ -115,6 +118,8 @@ export function Select({
           className={
             "az-input az-select" + (size === "sm" ? " az-input--sm" : "")
           }
+          aria-invalid={error ? "true" : undefined}
+          aria-describedby={error || hint ? `${iid}-hint` : undefined}
           {...rest}
         >
           {opts.map((o) => (
@@ -126,7 +131,9 @@ export function Select({
         <Icon name="chevron-down" size={15} className="az-select__chev" />
       </span>
       {(error || hint) && (
-        <span className="az-field__hint">{error || hint}</span>
+        <span id={`${iid}-hint`} className="az-field__hint">
+          {error || hint}
+        </span>
       )}
     </div>
   );

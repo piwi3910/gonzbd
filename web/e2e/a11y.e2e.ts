@@ -149,10 +149,8 @@ const views: View[] = [
       await expect(p.getByText("50.0 MiB/s").first()).toBeVisible();
       await expect(p.getByText("Down", { exact: true })).toBeVisible();
       await expect(p.getByText(/connection refused/)).toBeVisible();
-      await p
-        .getByRole("button", { name: "Test connection to Primary provider" })
-        .click();
-      await expect(p.getByText(/Connected: Connected to news/)).toBeVisible();
+      await p.getByRole("button", { name: "Test Primary provider" }).click();
+      await expect(p.getByText("Connected in 212 ms")).toBeVisible();
     },
   },
   {
@@ -178,11 +176,10 @@ const views: View[] = [
       await expect(
         p.getByRole("heading", { name: "Edit Primary provider" }),
       ).toBeVisible();
-      await p
-        .getByRole("button", { name: "Test connection", exact: true })
-        .click();
+      await p.getByRole("button", { name: "Test", exact: true }).click();
+      await expect(p.getByText("Connected in 212 ms")).toBeVisible();
       await expect(
-        p.getByText(/Connected: Connected to news/).first(),
+        p.getByText(/TLS 1\.3, certificate valid until/),
       ).toBeVisible();
     },
   },

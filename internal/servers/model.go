@@ -5,6 +5,7 @@ package servers
 import (
 	"errors"
 	"fmt"
+	"math"
 	"strings"
 	"time"
 )
@@ -21,7 +22,22 @@ const (
 	PeriodDaily   = "daily"
 	PeriodWeekly  = "weekly"
 	PeriodMonthly = "monthly"
+	// PeriodBlock is a prepaid block of bytes that never resets.
+	PeriodBlock = "block"
 )
+
+// Cost bases.
+const (
+	CostPerBlock = "block" // the amount buys the whole quota once
+	CostPerMonth = "month" // the amount is paid every month
+)
+
+// Cost is what a server costs, so the UI can show a cost per GB.
+type Cost struct {
+	Amount   float64
+	Currency string // ISO 4217 code, upper case
+	Per      string // CostPerBlock or CostPerMonth
+}
 
 // Server is one configured Usenet server.
 type Server struct {
@@ -38,13 +54,18 @@ type Server struct {
 	Role          string // RolePrimary or RoleFallback
 	Enabled       bool
 	RetentionDays int
-	// Account groups entries on one provider account: entries with the same
-	// non-empty Account share AccountMaxConns.
+	// AccountID names the shared provider account this entry belongs to
+	// ("" = its own). Account and AccountMaxConns are the account's name and
+	// allowance as read from the database. On write, a server without an
+	// AccountID may still name an Account and state its AccountMaxConns,
+	// which finds or creates that account.
+	AccountID       string
 	Account         string
 	AccountMaxConns int
 	QuotaBytes      int64  // 0 = no quota
 	QuotaPeriod     string // PeriodNone, PeriodDaily, PeriodWeekly, PeriodMonthly
 	QuotaResetDay   int    // day of month (1-28) for monthly, weekday (0=Sunday) for weekly
+	Cost            *Cost  // nil = not set
 	CreatedAt       time.Time
 	UpdatedAt       time.Time
 }
@@ -96,13 +117,36 @@ func (s *Server) normalize() error {
 	if s.RetentionDays < 0 {
 		return bad("retention_days", "retention cannot be negative")
 	}
-	if s.Account == "" && s.AccountMaxConns != 0 {
-		return bad("account_max_conns", "set an account name to share a connection limit")
+	if s.AccountID == "" {
+		if s.Account == "" && s.AccountMaxConns != 0 {
+			return bad("account_max_conns", "set an account name to share a connection limit")
+		}
+		if s.Account != "" && s.AccountMaxConns < 1 {
+			return bad("account_max_conns", "an account needs a shared connection limit of at least 1")
+		}
 	}
-	if s.Account != "" && s.AccountMaxConns < 1 {
-		return bad("account_max_conns", "an account needs a shared connection limit of at least 1")
+	if err := s.normalizeCost(); err != nil {
+		return err
 	}
 	return s.normalizeQuota()
+}
+
+func (s *Server) normalizeCost() error {
+	c := s.Cost
+	if c == nil {
+		return nil
+	}
+	c.Currency = strings.ToUpper(strings.TrimSpace(c.Currency))
+	if c.Amount < 0 || math.IsNaN(c.Amount) || math.IsInf(c.Amount, 0) {
+		return bad("cost", "the cost amount cannot be negative")
+	}
+	if len(c.Currency) != 3 || strings.Trim(c.Currency, "ABCDEFGHIJKLMNOPQRSTUVWXYZ") != "" {
+		return bad("cost", "the currency must be a three letter code such as USD")
+	}
+	if c.Per != CostPerBlock && c.Per != CostPerMonth {
+		return bad("cost", "the cost must be per %q or %q", CostPerBlock, CostPerMonth)
+	}
+	return nil
 }
 
 func (s *Server) normalizeQuota() error {
@@ -118,7 +162,7 @@ func (s *Server) normalizeQuota() error {
 			return bad("quota_period", "choose daily, weekly or monthly for a quota")
 		}
 		s.QuotaResetDay = 0
-	case PeriodDaily:
+	case PeriodDaily, PeriodBlock:
 		s.QuotaResetDay = 0
 	case PeriodWeekly:
 		if s.QuotaResetDay < 0 || s.QuotaResetDay > 6 {
@@ -129,14 +173,14 @@ func (s *Server) normalizeQuota() error {
 			return bad("quota_reset_day", "the day of month must be between 1 and 28")
 		}
 	default:
-		return bad("quota_period", "the period must be none, daily, weekly or monthly")
+		return bad("quota_period", "the period must be none, daily, weekly, monthly or block")
 	}
 	return nil
 }
 
 // fetcherKey identifies the settings that require rebuilding the fetcher.
 func (s Server) fetcherKey() string {
-	return fmt.Sprintf("%s|%d|%t|%s|%s|%d|%d", s.Host, s.Port, s.TLS, s.Username, s.Password, s.MaxConns, s.PipelineDepth)
+	return fmt.Sprintf("%s|%d|%t|%s|%s|%d|%d|%s", s.Host, s.Port, s.TLS, s.Username, s.Password, s.MaxConns, s.PipelineDepth, s.AccountID)
 }
 
 // Normalized returns s with defaults filled in and validated by the same

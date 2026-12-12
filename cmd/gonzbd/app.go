@@ -188,18 +188,27 @@ type accountLimiters struct {
 	m  map[string]*nntp.AccountLimiter
 }
 
+// get returns the limiter of the server's account, creating it on first use,
+// or nil for a server without an account.
 func (a *accountLimiters) get(s servers.Server) *nntp.AccountLimiter {
-	if s.Account == "" || s.AccountMaxConns < 1 {
+	if s.AccountID == "" || s.AccountMaxConns < 1 {
 		return nil
 	}
+	return a.set(s.AccountID, s.AccountMaxConns)
+}
+
+// set makes the allowance of account id n connections for every pool that
+// already shares it, and returns its limiter.
+func (a *accountLimiters) set(id string, n int) *nntp.AccountLimiter {
 	a.mu.Lock()
 	defer a.mu.Unlock()
-	key := fmt.Sprintf("%s\x00%d", s.Account, s.AccountMaxConns)
-	if l, ok := a.m[key]; ok {
+	l, ok := a.m[id]
+	if !ok {
+		l = nntp.NewAccountLimiter(n)
+		a.m[id] = l
 		return l
 	}
-	l := nntp.NewAccountLimiter(s.AccountMaxConns)
-	a.m[key] = l
+	l.SetMax(n)
 	return l
 }
 
@@ -234,9 +243,11 @@ func start(ctx context.Context, cfg config.Config, st *store.Store, srv *httpser
 	// BEGIN metrics (GONZBD-81, -82, -84)
 	tele := newTelemetry(bus)
 	// END metrics
+	limiters := &accountLimiters{m: map[string]*nntp.AccountLimiter{}}
 	mgr := servers.NewManager(servers.NewRepo(st), servers.ManagerOptions{
-		NewFetcher: newFetcher(&accountLimiters{m: map[string]*nntp.AccountLimiter{}}, logger),
-		Logger:     logger,
+		NewFetcher:  newFetcher(limiters, logger),
+		SyncAccount: func(id string, n int) { limiters.set(id, n) },
+		Logger:      logger,
 	})
 	sabProgress := sabapi.NewProgressTracker() // SABnzbd queue speed/ETA (GONZBD-62)
 	// GONZBD-126: the same engine progress feeds the native queue API and the

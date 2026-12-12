@@ -83,7 +83,24 @@ const screens: Screen[] = [
     },
   },
   { name: "history", hash: "#/history", ready: heading("History") },
-  { name: "servers", hash: "#/servers", ready: heading("Servers") },
+  {
+    name: "servers",
+    hash: "#/servers",
+    ready: async (p) => {
+      await heading("Servers")(p);
+      await expect(
+        p.getByRole("heading", { name: "Shared accounts" }),
+      ).toBeVisible();
+      await expect(
+        p.getByRole("heading", { name: "Tuner decisions · Primary provider" }),
+      ).toBeVisible();
+      await expect(p.getByText("Healthy")).toBeVisible();
+      await expect(p.getByText("Block quota · no reset")).toBeVisible();
+      await expect(
+        p.getByRole("heading", { name: "Add server" }),
+      ).toBeVisible();
+    },
+  },
   { name: "statistics", hash: "#/statistics", ready: heading("Statistics") },
   { name: "scheduler", hash: "#/scheduler", ready: heading("Scheduler") },
   { name: "diagnostics", hash: "#/diagnostics", ready: heading("Diagnostics") },

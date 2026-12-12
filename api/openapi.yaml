@@ -1326,19 +1326,22 @@ paths:
               schema: { $ref: "#/components/schemas/ServerTuning" }
         "404": { $ref: "#/components/responses/Error" }
     put:
-      summary: Pin or release the connection count of a server
+      summary: Set a server's tuning mode, auto or pin
       description: >
-        A numeric override (1 up to the ceiling) pins the connection count and
-        the tuner leaves the server alone; null releases it and tuning resumes
-        from the current count.
+        mode "pin" holds the connection count at connections (1 up to the
+        ceiling), or at the count in use now when connections is omitted, and
+        the tuner leaves the server alone. mode "auto" releases the pin and
+        tuning resumes from the current count. Without mode the older form
+        still works: a numeric override pins, null releases.
       requestBody:
         required: true
         content:
           application/json:
             schema:
               type: object
-              required: [override]
               properties:
+                mode: { type: string, enum: [auto, pin] }
+                connections: { type: integer, minimum: 1 }
                 override: { type: integer, nullable: true, minimum: 1 }
       responses:
         "200":
@@ -1347,6 +1350,95 @@ paths:
             application/json:
               schema: { $ref: "#/components/schemas/ServerTuning" }
         "400": { $ref: "#/components/responses/Error" }
+        "404": { $ref: "#/components/responses/Error" }
+  /api/v1/servers/{id}/quota/forecast:
+    parameters:
+      - { $ref: "#/components/parameters/ServerID" }
+    get:
+      summary: How long a server's quota lasts at its current daily rate
+      description: >
+        The daily rate is the average bytes per day over the last seven local
+        days (or since the server was added, when that is shorter), today so far
+        included, from
+        the per-day bytes the server persists. days_left and run_out_date are
+        null when the server has no quota or has been idle for the whole window.
+      responses:
+        "200":
+          description: The forecast.
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/QuotaForecast" }
+        "404": { $ref: "#/components/responses/Error" }
+  /api/v1/accounts:
+    get:
+      summary: List the shared provider accounts
+      description: >
+        Server entries of one provider account share one connection allowance
+        across all members; the pools and the engine never use more connections
+        together than max_conns. in_use is the number of connections the members
+        hold open now.
+      responses:
+        "200":
+          description: Every account with its members.
+          content:
+            application/json:
+              schema:
+                type: array
+                items: { $ref: "#/components/schemas/Account" }
+    post:
+      summary: Create a shared provider account
+      description: Listed members join the account, leaving any other one.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/Account" }
+      responses:
+        "201":
+          description: The stored account.
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/Account" }
+        "400": { $ref: "#/components/responses/Error" }
+  /api/v1/accounts/{id}:
+    parameters:
+      - name: id
+        in: path
+        required: true
+        schema: { type: string }
+    get:
+      summary: One shared provider account
+      responses:
+        "200":
+          description: The account.
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/Account" }
+        "404": { $ref: "#/components/responses/Error" }
+    put:
+      summary: Replace an account's name, allowance and members
+      description: >
+        Servers not listed in members leave the account and run on their own. A
+        lowered allowance closes no connection; new ones wait until enough are
+        released.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/Account" }
+      responses:
+        "200":
+          description: The stored account.
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/Account" }
+        "400": { $ref: "#/components/responses/Error" }
+        "404": { $ref: "#/components/responses/Error" }
+    delete:
+      summary: Remove an account
+      description: Its members stay and run on their own.
+      responses:
+        "204": { description: Removed. }
         "404": { $ref: "#/components/responses/Error" }
   /api/v1/apikeys:
     get:
@@ -1783,13 +1875,86 @@ components:
         role: { type: string, enum: [primary, fallback] }
         enabled: { type: boolean }
         retention_days: { type: integer }
-        account: { type: string }
-        account_max_conns: { type: integer }
+        account_id:
+          type: string
+          description: The shared provider account the entry belongs to; empty when it has its own.
+        account:
+          type: string
+          description: Name of that account. On a write without account_id, naming an account finds or creates it.
+        account_max_conns:
+          type: integer
+          description: The account's connection allowance.
         quota_bytes: { type: integer, format: int64 }
-        quota_period: { type: string, enum: [none, daily, weekly, monthly] }
+        quota_period:
+          type: string
+          enum: [none, daily, weekly, monthly, block]
+          description: block is a prepaid quota that never resets.
         quota_reset_day: { type: integer }
+        cost:
+          type: object
+          nullable: true
+          description: What the server costs, to show a cost per GB. null clears it.
+          required: [amount, currency, per]
+          properties:
+            amount:
+              {
+                type: number,
+                minimum: 0,
+                description: In the currency's major unit.,
+              }
+            currency:
+              { type: string, description: Three letter code such as USD. }
+            per:
+              type: string
+              enum: [block, month]
+              description: block is paid once for the whole quota, month every month.
         created_at: { type: string, format: date-time }
         updated_at: { type: string, format: date-time }
+    Account:
+      type: object
+      required: [name, max_conns]
+      properties:
+        id: { type: string }
+        name: { type: string }
+        max_conns:
+          {
+            type: integer,
+            minimum: 1,
+            description: Connections the members may hold together.,
+          }
+        members:
+          { type: array, items: { type: string }, description: Server ids. }
+        in_use:
+          {
+            type: integer,
+            readOnly: true,
+            description: Connections the members hold open now.,
+          }
+    QuotaForecast:
+      type: object
+      properties:
+        server_id: { type: string }
+        quota_bytes:
+          {
+            type: integer,
+            format: int64,
+            description: 0 when the server has no quota.,
+          }
+        quota_period: { type: string }
+        used_bytes: { type: integer, format: int64 }
+        remaining_bytes: { type: integer, format: int64 }
+        daily_rate_bytes: { type: number }
+        days_left: { type: number, nullable: true }
+        run_out_date:
+          { type: string, nullable: true, description: Local date, YYYY-MM-DD. }
+        next_reset:
+          {
+            type: string,
+            format: date-time,
+            nullable: true,
+            description: null for a block quota.,
+          }
+        resets_before_run_out: { type: boolean }
     ServerTestResult:
       type: object
       properties:
@@ -1797,6 +1962,28 @@ components:
         stage: { type: string, enum: [dns, tcp, tls, auth, ok] }
         message: { type: string }
         detail: { type: string }
+        latency_ms:
+          {
+            type: integer,
+            format: int64,
+            description: How long connecting and signing in took.,
+          }
+        tls_version:
+          {
+            type: string,
+            example: TLS 1.3,
+            description: Set once the TLS handshake succeeded.,
+          }
+        cert_expires:
+          {
+            type: string,
+            format: date-time,
+            description: The server certificate's expiry.,
+          }
+        retention_days:
+          type: integer
+          nullable: true
+          description: Always null for now; NNTP servers do not report retention and probing it needs a known old article.
     ServerStats:
       type: object
       properties:
@@ -1870,6 +2057,7 @@ components:
             description: The pinned connection count,
             or null.,
           }
+        mode: { type: string, enum: [auto, pin] }
         state:
           {
             type: string,

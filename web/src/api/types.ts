@@ -410,7 +410,14 @@ export interface MetricsSeries {
 }
 
 export type Role = "primary" | "fallback";
-export type QuotaPeriod = "none" | "daily" | "weekly" | "monthly";
+export type QuotaPeriod = "none" | "daily" | "weekly" | "monthly" | "block";
+
+/** What a server costs: per quota block (paid once) or per month. */
+export interface ServerCost {
+  amount: number;
+  currency: string;
+  per: "block" | "month";
+}
 
 export interface ServerEntry {
   id?: string;
@@ -426,11 +433,37 @@ export interface ServerEntry {
   role: Role;
   enabled: boolean;
   retention_days: number;
+  /** The shared provider account the entry belongs to; empty when it has its own. */
+  account_id?: string;
   account: string;
   account_max_conns: number;
   quota_bytes: number;
   quota_period: QuotaPeriod;
   quota_reset_day: number;
+  cost?: ServerCost | null;
+}
+
+/** GET /api/v1/accounts: servers on one provider account share its allowance. */
+export interface Account {
+  id?: string;
+  name: string;
+  max_conns: number;
+  members: string[];
+  in_use?: number;
+}
+
+/** GET /api/v1/servers/{id}/quota/forecast */
+export interface QuotaForecast {
+  server_id: string;
+  quota_bytes: number;
+  quota_period: string;
+  used_bytes: number;
+  remaining_bytes: number;
+  daily_rate_bytes: number;
+  days_left: number | null;
+  run_out_date: string | null;
+  next_reset: string | null;
+  resets_before_run_out: boolean;
 }
 
 export interface ServerStats {
@@ -475,6 +508,7 @@ export interface ServerTuning {
   tuned: number;
   ceiling: number;
   override: number | null;
+  mode?: "auto" | "pin";
   state: string;
   goodput_bytes_per_sec: number;
   window_seconds: number;
@@ -486,4 +520,9 @@ export interface TestResult {
   stage: string;
   message: string;
   detail?: string;
+  latency_ms?: number;
+  tls_version?: string;
+  cert_expires?: string;
+  /** Always null for now: NNTP servers do not report their retention. */
+  retention_days?: number | null;
 }

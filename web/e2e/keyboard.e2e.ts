@@ -73,18 +73,15 @@ test("the shell, a queue action and the server form work with the keyboard only"
   ).toBeVisible();
   await expect(page.locator("main")).toBeFocused();
 
-  // Open the form, fill host and port, submit.
+  // The Add server button moves focus into the form; fill host, test it, submit.
   await tabTo(page, page.getByRole("button", { name: "Add server" }));
   await page.keyboard.press("Enter");
-  await expect(page.getByRole("heading", { name: "Add server" })).toBeFocused();
+  await expect(page.getByLabel("Display name")).toBeFocused();
   await tabTo(page, page.getByLabel("Host"));
   await page.keyboard.type("news.keyboard.example");
-  await tabTo(
-    page,
-    page.getByRole("button", { name: "Test connection", exact: true }),
-  );
+  await tabTo(page, page.getByRole("button", { name: "Test", exact: true }));
   await page.keyboard.press("Enter");
-  await expect(page.getByText(/Connected: Connected to news/)).toBeVisible();
+  await expect(page.getByText("Connected in 212 ms")).toBeVisible();
   await tabTo(page, page.getByRole("button", { name: "Save server" }));
   await page.keyboard.press("Enter");
   await expect
@@ -94,7 +91,6 @@ test("the shell, a queue action and the server form work with the keyboard only"
           ?.body ?? "",
     )
     .toContain("news.keyboard.example");
-  // The form closes and focus returns to the control that opened it.
-  await expect(page.getByRole("heading", { name: "Add server" })).toBeHidden();
-  await expect(page.getByRole("button", { name: "Add server" })).toBeFocused();
+  // The form starts over for the next server.
+  await expect(page.getByLabel("Host")).toHaveValue("");
 });
