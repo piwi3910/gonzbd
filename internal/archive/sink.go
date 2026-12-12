@@ -77,6 +77,10 @@ type sink struct {
 	rejected []Rejection
 	bytes    int64
 
+	// Progress, in packed bytes: total is the archive's size, base what the
+	// finished entries account for.
+	total, base int64
+
 	created []string        // absolute paths made by this call, in creation order
 	seen    map[string]bool // case-folded relative paths already claimed
 }
@@ -342,12 +346,29 @@ type pending struct {
 	perm  os.FileMode
 	mtime time.Time
 	n     int64
+	// pack and unp are the entry's packed and unpacked sizes, for progress.
+	pack, unp int64
 }
 
 func (p *pending) Write(b []byte) (int, error) {
 	n, err := p.f.Write(b)
 	p.n += int64(n)
+	if p.s.opts.OnProgress != nil {
+		p.s.progress(p.pack, p.n, p.unp)
+	}
 	return n, err
+}
+
+// progress reports the finished entries plus the part of the current entry
+// (pack bytes, of which n of unp unpacked bytes are written) that is done.
+func (s *sink) progress(pack, n, unp int64) {
+	done := s.base
+	if unp > 0 {
+		done += int64(float64(pack) * min(float64(n)/float64(unp), 1))
+	}
+	if s.total > 0 {
+		s.opts.OnProgress(min(done, s.total), s.total)
+	}
 }
 
 // commit closes the file, applies mode and mtime and publishes it under its
@@ -376,6 +397,7 @@ func (p *pending) commit() error {
 	p.s.created = append(p.s.created, p.final)
 	p.s.files = append(p.s.files, p.rel)
 	p.s.bytes += p.n
+	p.s.base += p.pack
 	p.s.emit(EntryEvent{Kind: EventExtracted, Name: p.name, Path: p.rel, Size: p.n})
 	return nil
 }

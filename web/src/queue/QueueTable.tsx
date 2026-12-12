@@ -1,5 +1,5 @@
 import { useRef, useState } from "react";
-import type { QueueJob } from "../api/types.ts";
+import type { JobState, QueueJob } from "../api/types.ts";
 import {
   Badge,
   Checkbox,
@@ -38,6 +38,13 @@ interface Props {
   sortable: boolean;
   caption: string;
 }
+
+const STAGE_LABEL: Partial<Record<JobState, string>> = {
+  verifying: "Verify",
+  repairing: "Repair",
+  extracting: "Extract",
+  finalizing: "Finalize",
+};
 
 /** What a row shows: the stream's numbers for a running job, else the API's. */
 function figures(j: QueueJob, p: Progress | undefined) {
@@ -325,8 +332,9 @@ export function QueueTable({
             const f = figures(j, p);
             const badge = stateBadge(j.state);
             const post = POST_STATES.includes(j.state);
+            const staged = post && j.state !== "finalizing";
             const pct = post
-              ? f.stageProgress > 0
+              ? staged
                 ? Math.round(f.stageProgress * 100)
                 : 100
               : f.total > 0
@@ -425,7 +433,9 @@ export function QueueTable({
                     value={pct}
                     tone={post ? "sky" : "mint"}
                     valueLabel={
-                      post && f.stageProgress <= 0 ? "downloaded" : `${pct}%`
+                      post
+                        ? `${STAGE_LABEL[j.state] ?? "Finalize"}${staged ? ` ${pct}%` : ""}`
+                        : `${pct}%`
                     }
                     className="gz-progress"
                   />

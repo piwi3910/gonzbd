@@ -2728,9 +2728,12 @@ components:
             stage_progress:
               type: number
               description: >
-                0 to 1 within the stage. Only the download stage reports it
-                live; verify, repair, extract and finalize report 0 until they
-                end.
+                0 to 1 within the stage. Download reports it live from the
+                engine; verify, repair and extract report it from the worker
+                running the stage (at most four updates a second per task, kept
+                in memory only), starting at 0
+                when the stage starts. A repair that has to verify first spends
+                the first half on it. Finalize reports 0.
             files_total: { type: integer }
             files_done: { type: integer }
             health:

@@ -35,6 +35,9 @@ const (
 	staleAfter = 5 * time.Second
 	// cacheTTL is how long the database part of the summary is reused.
 	cacheTTL = time.Second
+	// stageEvery is the shortest time between two "job" events a stage's
+	// progress publishes for one job.
+	stageEvery = 200 * time.Millisecond
 	// changeRatio is the relative change in bytes remaining or ETA that makes
 	// the summary event fire (the counts fire on any change).
 	changeRatio = 0.05
@@ -55,13 +58,23 @@ type entry struct {
 	jobBytes int64
 }
 
+// stageEntry is how far the running post-processing stage of a job is.
+type stageEntry struct {
+	state    job.State
+	stage    string
+	fraction float64
+	at       time.Time // when it was reported
+	pub      time.Time // when it was last published
+}
+
 // Tracker records progress and serves queue state.
 type Tracker struct {
 	o   Options
 	now func() time.Time
 
-	mu sync.Mutex
-	m  map[string]*entry
+	mu    sync.Mutex
+	m     map[string]*entry
+	stage map[string]*stageEntry
 
 	dirty atomic.Bool
 
@@ -78,7 +91,7 @@ type Tracker struct {
 
 // New returns a Tracker. Call Watch to follow job changes.
 func New(o Options) *Tracker {
-	t := &Tracker{o: o, now: o.Now, m: map[string]*entry{}}
+	t := &Tracker{o: o, now: o.Now, m: map[string]*entry{}, stage: map[string]*stageEntry{}}
 	if t.now == nil {
 		t.now = time.Now
 	}
@@ -123,11 +136,43 @@ func (t *Tracker) record(p engine.Progress) {
 	t.dirty.Store(true)
 }
 
+// StageProgress records how far the running verify, repair or extract stage of
+// j is (fraction 0..1, from the worker reporting it) and publishes it on topic
+// "job", at most a few times a second per job. It is memory only: nothing is
+// written to the database. A report for a stage the job is no longer in is
+// ignored.
+func (t *Tracker) StageProgress(j job.Job, stage string, fraction float64) {
+	if stageOf(j.State) != stage {
+		return
+	}
+	now := t.now()
+	fraction = max(0, min(fraction, 1))
+	t.mu.Lock()
+	e := t.stage[j.ID]
+	if e == nil || e.state != j.State {
+		e = &stageEntry{state: j.State, stage: stage}
+		t.stage[j.ID] = e
+	}
+	e.fraction, e.at = max(e.fraction, fraction), now
+	due := now.Sub(e.pub) >= stageEvery
+	if due {
+		e.pub = now
+	}
+	t.mu.Unlock()
+	if due && t.o.Bus != nil {
+		t.o.Bus.Publish("job", j.ID, t.View(j).Progress)
+	}
+}
+
 func (t *Tracker) onChange(j job.Job) {
 	t.mu.Lock()
+	if se := t.stage[j.ID]; se != nil && se.state != j.State {
+		delete(t.stage, j.ID) // a new stage, or a retry of one, starts at 0
+	}
 	switch j.State {
 	case job.Completed, job.Failed, job.Cancelled:
 		delete(t.m, j.ID)
+		delete(t.stage, j.ID)
 	default:
 		if e := t.m[j.ID]; e != nil {
 			e.state, e.jobBytes = j.State, j.Bytes
@@ -185,8 +230,16 @@ func (t *Tracker) View(j job.Job) JobView {
 	if e != nil {
 		p, at = e.p, e.at
 	}
+	var sp float64
+	if se := t.stage[j.ID]; se != nil && se.state == j.State {
+		sp = se.fraction
+	}
 	t.mu.Unlock()
-	return t.view(j, p, at, e != nil)
+	v := t.view(j, p, at, e != nil)
+	if v.Progress.Stage != "" && v.Progress.Stage != "download" {
+		v.Progress.StageProgress = sp
+	}
+	return v
 }
 
 func (t *Tracker) view(j job.Job, p engine.Progress, at time.Time, have bool) JobView {
@@ -194,8 +247,9 @@ func (t *Tracker) view(j job.Job, p engine.Progress, at time.Time, have bool) Jo
 	live := have && t.now().Sub(at) <= staleAfter
 	switch st := stageOf(j.State); {
 	case st != "" && st != "download":
-		// Past the download: everything is on disk. The workers do not report
-		// live progress, so the stage's own progress stays 0 until it ends.
+		// Past the download: everything is on disk. The stage's own progress
+		// (View fills it in) is what the workers reported, 0 before the first
+		// report.
 		v.Progress = engine.Progress{
 			JobID: j.ID, BytesDone: j.Bytes, BytesTotal: j.Bytes, Stage: st,
 			FilesTotal: p.FilesTotal, FilesDone: p.FilesTotal,
@@ -230,6 +284,7 @@ func (t *Tracker) view(j job.Job, p engine.Progress, at time.Time, have bool) Jo
 func (t *Tracker) Forget(id string) {
 	t.mu.Lock()
 	delete(t.m, id)
+	delete(t.stage, id)
 	t.mu.Unlock()
 }
 

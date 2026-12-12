@@ -88,7 +88,7 @@ func writeZeros(w io.Writer, n int64) {
 //
 // The result is the one a full per-slice-MD5-plus-whole-MD5 pass gives; the
 // whole-file MD5 stays the only way a file is reported intact.
-func checkFile(path string, f *File, ss int64) (states []SliceState, intact bool, actual int64, err error) {
+func checkFile(path string, f *File, ss int64, pr *tracker) (states []SliceState, intact bool, actual int64, err error) {
 	fh, err := os.Open(path) //nolint:gosec // path built from the job directory
 	if err != nil {
 		return nil, false, 0, err
@@ -124,6 +124,7 @@ func checkFile(path string, f *File, ss int64) (states []SliceState, intact bool
 			allCRC = false
 			continue
 		}
+		pr.add(got)
 		crc = crc32PadZeros(crc, ss-got)
 		if f.Slices != nil && crc == f.Slices[i].CRC32 {
 			crcOK[i] = true
@@ -203,7 +204,14 @@ func hash16k(path string) ([16]byte, int64, error) {
 // length (obfuscated names), and reported in Report.Renames. Per-slice MD5 and
 // CRC32 are computed with streaming reads (memory is O(1 MiB)). Slices are only
 // matched at their aligned offsets: shifted data counts as damaged.
-func Verify(set *Set, dir string) (*Report, error) {
+func Verify(set *Set, dir string) (*Report, error) { return VerifyProgress(set, dir, nil) }
+
+// VerifyProgress is Verify that reports how many bytes of the set's files it
+// has read (done) of the bytes it expects to read (total, which grows when
+// files with obfuscated names have to be read too). fn may be nil, is called
+// from several goroutines and once per slice, so it must be cheap: a worker
+// passes an emitter that coalesces. done never exceeds total.
+func VerifyProgress(set *Set, dir string, fn func(done, total int64)) (*Report, error) {
 	if err := set.Validate(); err != nil {
 		return nil, err
 	}
@@ -239,11 +247,15 @@ func Verify(set *Set, dir string) (*Report, error) {
 		}
 		present = append(present, i)
 	}
+	pr := newTracker(fn)
+	for _, i := range present {
+		pr.grow(files[i].Length)
+	}
 	// Hashing is the cost of verification and files are independent: check
 	// them concurrently, bounded by the CPU quota.
 	if err := parallelDo(len(present), runtime.GOMAXPROCS(0), func(n int) error {
 		i := present[n]
-		return fill(&rep.Files[i], filepath.Join(dir, files[i].Name), files[i], set.SliceSize)
+		return fill(&rep.Files[i], filepath.Join(dir, files[i].Name), files[i], set.SliceSize, pr)
 	}); err != nil {
 		return nil, err
 	}
@@ -275,7 +287,8 @@ func Verify(set *Set, dir string) (*Report, error) {
 					continue
 				}
 				fr := FileReport{ID: f.ID, Name: f.Name, Length: f.Length}
-				if err := fill(&fr, filepath.Join(dir, c.name), f, set.SliceSize); err != nil {
+				pr.grow(f.Length)
+				if err := fill(&fr, filepath.Join(dir, c.name), f, set.SliceSize, pr); err != nil {
 					continue
 				}
 				if best == nil || fr.Intact && !bestFR.Intact || !bestFR.Intact && fr.Good > bestFR.Good {
@@ -324,8 +337,8 @@ func Verify(set *Set, dir string) (*Report, error) {
 	return rep, nil
 }
 
-func fill(fr *FileReport, path string, f *File, ss int64) error {
-	states, intact, actual, err := checkFile(path, f, ss)
+func fill(fr *FileReport, path string, f *File, ss int64, pr *tracker) error {
+	states, intact, actual, err := checkFile(path, f, ss, pr)
 	if err != nil {
 		return err
 	}

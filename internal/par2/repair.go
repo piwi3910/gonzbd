@@ -25,6 +25,12 @@ type RepairOptions struct {
 	// computation. Zero means runtime.GOMAXPROCS(0), which follows the CPU
 	// quota of the container; 1 runs the computation on the calling goroutine.
 	Threads int
+	// Progress, when set, receives the bytes of source data processed so far
+	// of the bytes to process. It is called from several goroutines, once per
+	// input slice and chunk range, so it must be cheap (a worker's emitter
+	// coalesces); done never exceeds total. It does not cover the final
+	// check and publication of the rebuilt files.
+	Progress func(done, total int64)
 }
 
 const (
@@ -159,6 +165,14 @@ func Repair(set *Set, dir string, report *Report, gf GF16, o RepairOptions) (err
 	rc := &repairCtx{
 		set: set, report: report, gf: gf, rd: rd, inputs: inputs, bad: bad,
 		chosen: chosen, inv: inv, rebuild: rebuild, outs: outs, rbuf: rbuf, k: k,
+	}
+	if o.Progress != nil {
+		rc.prog = newTracker(o.Progress)
+		for idx := range inputs {
+			if in := &inputs[idx]; !in.bad && (k != 0 || rebuild[in.fi]) {
+				rc.prog.grow(ss)
+			}
+		}
 	}
 	// Every worker owns one byte range of each chunk, in all slices, and so
 	// writes only its own part of rbuf and of the output files: no locks.
@@ -452,6 +466,7 @@ type repairCtx struct {
 	outs    []*os.File
 	rbuf    [][]byte
 	k       int
+	prog    *tracker // nil: no progress reporting
 }
 
 // runChunk processes bytes [off, off+n) of every slice, split into one
@@ -526,6 +541,7 @@ func (rc *repairCtx) runRange(off, a, b int64, wb *workerBuf) error {
 			}
 		}
 		clear(src[have:])
+		rc.prog.add(l)
 		if rc.outs[in.fi] != nil && have > 0 {
 			if _, err := rc.outs[in.fi].WriteAt(src[:have], in.start+pos); err != nil {
 				return err

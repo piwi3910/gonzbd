@@ -113,6 +113,16 @@ func testHandler(ctx context.Context, raw json.RawMessage, emit worker.Emitter) 
 			got = append(got, p)
 		}
 		return map[string]any{"got": got}, nil
+	case "flood":
+		// A hot loop reporting progress as fast as it can for HoldMS.
+		end := time.Now().Add(time.Duration(t.HoldMS) * time.Millisecond)
+		var n int64
+		for time.Now().Before(end) {
+			n++
+			emit.Progress(n, 1<<40, "")
+		}
+		emit.Progress(n, n, "") // the end is always reported
+		return map[string]any{"calls": n}, nil
 	case "sleep":
 		emit.Progress(0, 0, "ready")
 		<-ctx.Done()
