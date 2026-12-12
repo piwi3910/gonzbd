@@ -14,8 +14,9 @@ import (
 // SchemaVersion is the version of the raw run JSON. Version 2 adds the
 // per-job completion times (Metrics.Jobs) and the disk counters of the client
 // cgroup (Metrics.DiskWriteBytes, Sample.WBytes and friends); version 1 files
-// stay readable and render as before.
-const SchemaVersion = 2
+// stay readable and render as before. Version 3 adds Limits.DataTmpfs (the
+// data directories were on a tmpfs of that size) and Metrics.PeakShmemMiB.
+const SchemaVersion = 3
 
 // MinSchemaVersion is the oldest raw run JSON that is still accepted.
 const MinSchemaVersion = 1
@@ -106,7 +107,15 @@ type Limits struct {
 	CPUs      float64 `json:"cpus"`
 	MemoryMiB int     `json:"memory_mib"`
 	Storage   string  `json:"storage"`
+	// DataTmpfs is the size (as given to GONZBD_COMPARE_DATA_TMPFS, e.g.
+	// "12g") of the tmpfs the client's data directories were on, or empty when
+	// they were on a Docker volume (schema 3). The container's memory limit
+	// was raised by this size, because tmpfs pages are charged to its cgroup.
+	DataTmpfs string `json:"data_tmpfs,omitempty"`
 }
+
+// OnTmpfs reports whether the run's data directories were on a tmpfs.
+func (r Run) OnTmpfs() bool { return r.Limits.DataTmpfs != "" }
 
 // Params are the scenario parameters the fixtures server reported.
 type Params struct {
@@ -156,11 +165,14 @@ type Metrics struct {
 	// usage minus inactive file cache, as `docker stats` shows it.
 	PeakMemMiB        float64 `json:"peak_mem_mib"`
 	PeakWorkingSetMiB float64 `json:"peak_working_set_mib"`
-	ThrottledSeconds  float64 `json:"throttled_seconds"`
-	APIP50Ms          float64 `json:"api_p50_ms"`
-	APIP95Ms          float64 `json:"api_p95_ms"`
-	APIMaxMs          float64 `json:"api_max_ms"`
-	APIRequests       int     `json:"api_requests"`
+	// PeakShmemMiB is the highest shmem (tmpfs pages) charged to the cgroup
+	// (schema 3). PeakWorkingSetMiB includes it; PeakMemMiB does not.
+	PeakShmemMiB     float64 `json:"peak_shmem_mib,omitempty"`
+	ThrottledSeconds float64 `json:"throttled_seconds"`
+	APIP50Ms         float64 `json:"api_p50_ms"`
+	APIP95Ms         float64 `json:"api_p95_ms"`
+	APIMaxMs         float64 `json:"api_max_ms"`
+	APIRequests      int     `json:"api_requests"`
 	// JobSeconds is when each job was reported completed, from the submit of
 	// the first job, in submit order (concurrent scenario).
 	JobSeconds []float64 `json:"job_seconds,omitempty"`
