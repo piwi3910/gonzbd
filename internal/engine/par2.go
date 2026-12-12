@@ -186,15 +186,16 @@ func (c *par2Ctx) matched(fs *fileState) string {
 }
 
 // nameFor ties an NZB file to a set file: by name, else by decoded size and
-// the MD5 of the first 16 KiB, seen on the file's first part.
-func (c *par2Ctx) nameFor(fs *fileState, it writeItem) string {
+// the MD5 of the first 16 KiB, seen on the file's first part (head holds the
+// start of the file when the part begins it).
+func (c *par2Ctx) nameFor(fs *fileState, begin int64, head []byte, fileSize int64) string {
 	c.mu.RLock()
 	n, ok := c.match[fs]
 	c.mu.RUnlock()
 	if ok {
 		return n
 	}
-	if it.off != 0 {
+	if begin != 0 {
 		return "" // the head has not been seen; undecided
 	}
 	c.mu.Lock()
@@ -202,11 +203,10 @@ func (c *par2Ctx) nameFor(fs *fileState, it writeItem) string {
 	if n, ok := c.match[fs]; ok {
 		return n
 	}
-	head := it.data[:min(len(it.data), md5PrefixLen)]
 	var found *par2.File
-	if int64(len(head)) >= min(it.fileSize, md5PrefixLen) {
-		sum := md5.Sum(head) //nolint:gosec // PAR2 identifies files by MD5
-		for _, f := range c.sizes[it.fileSize] {
+	if int64(len(head)) >= min(fileSize, md5PrefixLen) {
+		sum := md5.Sum(head[:min(len(head), md5PrefixLen)]) //nolint:gosec // PAR2 identifies files by MD5
+		for _, f := range c.sizes[fileSize] {
 			if c.claimed[f.Name] || f.MD5_16k != sum {
 				continue
 			}
@@ -226,13 +226,16 @@ func (c *par2Ctx) nameFor(fs *fileState, it writeItem) string {
 	return found.Name
 }
 
-// inlineFeed hands a written part to the inline verifier.
-func (r *jobRun) inlineFeed(it writeItem) {
+// inlineFeed hands a verified article to the inline verifier. Only the CRC32
+// of each piece is passed on, never the bytes: the article was written chunk
+// by chunk as it arrived, and its pieces count only now that the whole
+// article matched its size and CRC.
+func (r *jobRun) inlineFeed(s *segState, w *segWriter) {
 	p := r.p2
 	if p == nil {
 		return
 	}
-	fs := it.seg.file
+	fs := s.file
 	if fs.kind != kindData {
 		return
 	}
@@ -240,14 +243,17 @@ func (r *jobRun) inlineFeed(it writeItem) {
 	if c == nil {
 		return
 	}
-	if it.part > 0 && it.part < it.total {
-		fs.partSize.CompareAndSwap(0, int64(len(it.data)))
+	info := w.info
+	if info.Part > 0 && info.Part < info.Total {
+		fs.partSize.CompareAndSwap(0, w.stream.Offset())
 	}
-	name := c.nameFor(fs, it)
+	name := c.nameFor(fs, info.Begin-1, w.head, info.FileSize)
 	if name == "" {
 		return
 	}
-	_ = c.inl.FeedByName(name, it.off, it.data)
+	for _, pc := range w.pieces {
+		_ = c.inl.FeedCRCByName(name, pc.off, int64(pc.n), pc.crc)
+	}
 	if !p.dirty.Load() {
 		p.dirty.Store(true)
 	}

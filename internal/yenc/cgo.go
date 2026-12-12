@@ -38,3 +38,36 @@ func kernels() (decode, crc int) {
 	initRapidyenc()
 	return int(C.gonzbd_yenc_decode_kernel()), int(C.gonzbd_yenc_crc_kernel())
 }
+
+// incResult is what one incremental decode call reports.
+type incResult struct {
+	consumed, n int
+	chunkCRC    uint32 // CRC32 of the n decoded bytes
+	crc         uint32 // running CRC32
+	end         int    // endNone, endControl or endArticle
+	state       int    // decoder state for the next call
+}
+
+const (
+	endNone    = 0
+	endControl = 1 // \r\n=y found
+	endArticle = 2 // \r\n.\r\n found
+)
+
+// decodeInc decodes the raw NNTP bytes in buf (len >= 1) in place, one cgo
+// call. The decoded bytes are buf[:n].
+func decodeInc(buf []byte, state int, crc uint32) incResult {
+	initRapidyenc()
+	cgoCalls.Add(1)
+	r := C.gonzbd_yenc_decode_inc(unsafe.Pointer(unsafe.SliceData(buf)), C.size_t(len(buf)), C.int(state), C.uint32_t(crc))
+	return incResult{consumed: int(r.consumed), n: int(r.n), chunkCRC: uint32(r.chunk_crc), crc: uint32(r.crc), end: int(r.end), state: int(r.state)}
+}
+
+// CRC32 returns the IEEE CRC32 of p (the vendored hardware-assisted one).
+func CRC32(p []byte) uint32 {
+	if len(p) == 0 {
+		return 0
+	}
+	initRapidyenc()
+	return uint32(C.gonzbd_yenc_crc(unsafe.Pointer(unsafe.SliceData(p)), C.size_t(len(p))))
+}

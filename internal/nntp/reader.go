@@ -6,10 +6,12 @@ import (
 	"fmt"
 	"io"
 	"slices"
+
+	"github.com/piwi3910/gonzbd/internal/dl"
 )
 
 const (
-	readerBufSize = 64 << 10
+	readerBufSize = 128 << 10
 	// maxBodyBytes bounds one article body so a hostile server cannot make
 	// the client buffer without limit; real articles are well under 1 MiB.
 	maxBodyBytes = 64 << 20
@@ -217,6 +219,44 @@ func (r *reader) readBody(dst []byte) ([]byte, error) {
 		}
 		dst = append(dst, line...)
 		dst = append(dst, '\r', '\n')
+	}
+}
+
+// readStream hands the raw body that follows a status line to d as it
+// arrives, in the reader's own buffer: whatever the status line left behind
+// first, then one socket read at a time. d decodes in place and says where the
+// body ends (dl.BodyDecoder); bytes after that, the start of the next
+// pipelined reply, stay in buf. Nothing of the body is kept here, so a
+// connection holds readerBufSize bytes whatever the article size.
+//
+// d is expected to keep consuming after a content error (it only drops the
+// data), so a bad article does not leave the connection mid-body; an I/O
+// error, or a body past maxBodyBytes, is returned and the connection is not
+// reusable. The result counts the body bytes received.
+func (r *reader) readStream(d dl.BodyDecoder) (int64, error) {
+	var total int64
+	for {
+		if r.r == r.w {
+			if err := r.fill(); err != nil {
+				if errors.Is(err, io.EOF) {
+					err = io.ErrUnexpectedEOF
+				}
+				return total, err
+			}
+		}
+		n, done := d.Feed(r.buf[r.r:r.w])
+		r.r += n
+		total += int64(n)
+		if done {
+			if r.r == r.w && r.spare != nil {
+				r.buf, r.spare = r.spare, nil
+				r.r, r.w = 0, 0
+			}
+			return total, nil
+		}
+		if total > maxBodyBytes {
+			return total, fmt.Errorf("%w: body larger than %d bytes", ErrProtocol, maxBodyBytes)
+		}
 	}
 }
 
