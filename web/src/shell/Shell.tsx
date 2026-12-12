@@ -12,6 +12,7 @@ import {
   Alert,
   Badge,
   Button,
+  DropdownMenu,
   Icon,
   IconButton,
   Sidebar,
@@ -21,10 +22,11 @@ import {
 import logo from "../ds/assets/gonzbd-logo.png";
 import { LiveContext, useEventStream } from "../events/useEventStream.ts";
 import { totalSpeed } from "../events/stream.ts";
-import { formatSpeed } from "../format.ts";
+import { formatClock, formatSpeed } from "../format.ts";
 import {
   fetchQueue,
   fetchStatus,
+  pauseForMinutes,
   setDownloadsPaused,
 } from "../queue/actions.ts";
 import { hasProblem } from "../queue/model.ts";
@@ -41,8 +43,11 @@ import { OfflineBanner } from "../states/States.tsx";
 import { useTheme } from "../theme.ts";
 import { CommandMenu } from "./CommandMenu.tsx";
 import { Page } from "./Pages.tsx";
+import { CustomPauseDialog, pauseMenuItems } from "./pause.tsx";
 import { ShortcutsDialog, useShortcuts } from "./Shortcuts.tsx";
 import "./shell.css";
+
+const hhmm = formatClock;
 
 interface Props {
   session: SessionState;
@@ -63,6 +68,7 @@ export function Shell({ session, onLogout }: Props) {
   const [navOpen, setNavOpen] = useState(false);
   const [palette, setPalette] = useState(false);
   const [help, setHelp] = useState(false);
+  const [custom, setCustom] = useState(false);
   const [lostAt, setLostAt] = useState<number | null>(null);
 
   // Speed ages out when a job stops reporting; a 1 s tick re-evaluates it.
@@ -77,7 +83,12 @@ export function Shell({ session, onLogout }: Props) {
       () => undefined,
     );
   }, []);
-  useEffect(loadStatus, [loadStatus, live.refetchTick]);
+  // A timed pause or limit ending arrives on the "schedule" topic.
+  useEffect(loadStatus, [
+    loadStatus,
+    live.refetchTick,
+    live.stream.scheduleTick,
+  ]);
   // Another client changing the flags arrives on the "status" topic.
   const streamStatus = live.stream.status;
   useEffect(() => {
@@ -138,6 +149,16 @@ export function Shell({ session, onLogout }: Props) {
       );
     }
   }, [status]);
+  const pauseFor = useCallback(async (minutes: number) => {
+    setStatusError("");
+    try {
+      setStatus(await pauseForMinutes(minutes));
+    } catch (e) {
+      setStatusError(
+        e instanceof Error ? e.message : "Could not change the pause state",
+      );
+    }
+  }, []);
   const addNzb = useCallback(() => navigate("add"), []);
   const showShortcuts = useCallback(() => setHelp(true), []);
 
@@ -145,9 +166,10 @@ export function Shell({ session, onLogout }: Props) {
     openPalette: () => setPalette(true),
     addNzb,
     togglePause: () => void togglePause(),
+    pauseFor: (m) => void pauseFor(m),
     toggleTheme: toggle,
     showShortcuts,
-    blocked: palette || help,
+    blocked: palette || help || custom,
   });
 
   function skip(e: MouseEvent) {
@@ -219,7 +241,11 @@ export function Shell({ session, onLogout }: Props) {
             >
               <span className="gz-mono gz-speed">
                 <Icon name="arrow-down" size={14} />
-                {paused ? "Paused" : formatSpeed(speed)}
+                {paused
+                  ? status?.pause_until
+                    ? `Paused until ${hhmm(status.pause_until)}`
+                    : "Paused"
+                  : formatSpeed(speed)}
               </span>
               {status && (
                 <Badge tone="outline" icon="gauge">
@@ -249,17 +275,38 @@ export function Shell({ session, onLogout }: Props) {
               label="Switch theme"
               onClick={toggle}
             />
-            <Button
-              variant="secondary"
-              size="sm"
-              icon={paused ? "play" : "pause"}
-              disabled={!status}
-              aria-pressed={paused}
-              title="Pause or resume all downloads"
-              onClick={() => void togglePause()}
-            >
-              {paused ? "Resume all" : "Pause all"}
-            </Button>
+            {paused ? (
+              <Button
+                variant="secondary"
+                size="sm"
+                icon="play"
+                title="Resume all downloads"
+                onClick={() => void togglePause()}
+              >
+                Resume all
+              </Button>
+            ) : (
+              <DropdownMenu
+                align="end"
+                trigger={
+                  <Button
+                    variant="secondary"
+                    size="sm"
+                    icon="pause"
+                    iconRight="chevron-down"
+                    disabled={!status}
+                    aria-haspopup="menu"
+                    title="Pause all downloads"
+                  >
+                    Pause all
+                  </Button>
+                }
+                items={pauseMenuItems({
+                  pauseFor: (m) => void pauseFor(m),
+                  custom: () => setCustom(true),
+                })}
+              />
+            )}
             <Button size="sm" icon="plus" onClick={addNzb}>
               Add NZB
             </Button>
@@ -290,6 +337,11 @@ export function Shell({ session, onLogout }: Props) {
         showShortcuts={showShortcuts}
       />
       <ShortcutsDialog open={help} onClose={() => setHelp(false)} />
+      <CustomPauseDialog
+        open={custom}
+        onClose={() => setCustom(false)}
+        onPause={(m) => void pauseFor(m)}
+      />
     </LiveContext.Provider>
   );
 }

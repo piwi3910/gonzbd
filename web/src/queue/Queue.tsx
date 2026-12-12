@@ -1,231 +1,772 @@
 import {
   useCallback,
   useEffect,
+  useMemo,
   useRef,
   useState,
   type ChangeEvent,
 } from "react";
-import { ApiError } from "../api/client.ts";
-import type { Job, JobDetail } from "../api/types.ts";
-import { useLive } from "../events/useEventStream.ts";
-import type { Progress } from "../events/stream.ts";
-import { formatBytes, formatDate, formatEta, formatSpeed } from "../format.ts";
-import { ConfirmDialog } from "../ui/ConfirmDialog.tsx";
+import { api } from "../api/client.ts";
+import type { Category, Job, Status } from "../api/types.ts";
 import {
-  cancelJob,
+  Alert,
+  Button,
+  DropdownMenu,
+  EmptyState,
+  Input,
+  Pagination,
+  SegmentedControl,
+  Select,
+  Switch,
+  Tabs,
+  type MenuItem,
+} from "../ds/index.ts";
+import { useLive } from "../events/useEventStream.ts";
+import {
+  formatBytes,
+  formatClock,
+  formatDate,
+  formatSpeed,
+} from "../format.ts";
+import { navigate } from "../router.ts";
+import { PageHead } from "../shell/PageHead.tsx";
+import { PAUSE_PRESETS } from "../shell/pause.tsx";
+import { EmptyQueue, LoadingBlock } from "../states/States.tsx";
+import {
   fetchFailed,
-  fetchQueue,
-  getJobDetail,
+  fetchStatus,
   moveJob,
-  moveTarget,
-  pauseJob,
-  PRIORITIES,
-  resumeJob,
-  setPriority,
+  pauseForMinutes,
+  putStatus,
   uploadNzbs,
 } from "./actions.ts";
-import { applyJobUpdates, canPause, hasProblem, STATE_LABEL } from "./model.ts";
+import { Explanation } from "./Explanation.tsx";
+import { groupCount, statesOf, STATE_LABEL, type StateGroup } from "./model.ts";
+import { QueueTable } from "./QueueTable.tsx";
+import { useQueueActions } from "./useQueueActions.tsx";
+import { useQueueData } from "./useQueueData.ts";
+import "./queue.css";
 
 const PAGE = 50;
-/** Safety net: the engine does not publish state changes (finished jobs) on the stream. */
-const POLL_MS = 10000;
+const MIB = 1024 * 1024;
+
+const TABS: { id: string; label: string; groups: StateGroup[] }[] = [
+  { id: "all", label: "All", groups: [] },
+  { id: "downloading", label: "Downloading", groups: ["downloading"] },
+  {
+    id: "postprocessing",
+    label: "Post-processing",
+    groups: ["postprocessing"],
+  },
+  { id: "queued", label: "Queued", groups: ["queued"] },
+  { id: "paused", label: "Paused", groups: ["paused"] },
+  { id: "attention", label: "Needs attention", groups: ["attention"] },
+];
+
+const SORTS = [
+  { value: "position", label: "Queue order" },
+  { value: "-priority", label: "Priority, high first" },
+  { value: "name", label: "Name, A to Z" },
+  { value: "-size", label: "Size, largest first" },
+  { value: "size", label: "Size, smallest first" },
+  { value: "-added", label: "Newest first" },
+  { value: "added", label: "Oldest first" },
+  { value: "-progress", label: "Most complete first" },
+  { value: "eta", label: "ETA, soonest first" },
+];
+
+const LIMITS = [
+  { value: "off", label: "Off" },
+  { value: "25", label: "25" },
+  { value: "50", label: "50" },
+  { value: "100", label: "100 MiB/s" },
+  { value: "custom", label: "Custom" },
+];
+
+const hhmm = formatClock;
+
+/** The next 06:00 local time, for the pause menu's "Until 06:00". */
+function nextSix(now = new Date()): Date {
+  const d = new Date(now);
+  d.setHours(6, 0, 0, 0);
+  if (d.getTime() <= now.getTime()) d.setDate(d.getDate() + 1);
+  return d;
+}
+
+const typing = (t: EventTarget | null) => {
+  const el = t as HTMLElement | null;
+  return (
+    !!el?.tagName &&
+    (el.isContentEditable ||
+      ["INPUT", "TEXTAREA", "SELECT", "BUTTON", "A"].includes(el.tagName))
+  );
+};
 
 const message = (e: unknown) =>
   e instanceof Error ? e.message : "Something went wrong";
 
 export function Queue() {
   const live = useLive();
-  const [rows, setRows] = useState<Job[]>([]);
-  const [total, setTotal] = useState(0);
-  const [offset, setOffset] = useState(0);
+  const [tab, setTab] = useState("all");
+  const [search, setSearch] = useState("");
+  const [q, setQ] = useState("");
+  const [category, setCategory] = useState("");
+  const [sort, setSort] = useState("position");
+  const [compact, setCompact] = useState(false);
+  const [page, setPage] = useState(1);
+  const [selected, setSelected] = useState<Set<string>>(new Set());
+  const [cursor, setCursor] = useState<string | null>(null);
+  const [categories, setCategories] = useState<Category[]>([]);
+  const [status, setStatus] = useState<Status | null>(null);
+  const [statusError, setStatusError] = useState("");
+  const [customLimit, setCustomLimit] = useState("");
+  const [limitError, setLimitError] = useState("");
   const [failed, setFailed] = useState<Job[]>([]);
-  const [loaded, setLoaded] = useState(false);
-  const [error, setError] = useState("");
   const [notice, setNotice] = useState("");
-  const [cancelling, setCancelling] = useState<Job | null>(null);
-  const [deleteData, setDeleteData] = useState(false);
-  const [busyIds, setBusyIds] = useState<Set<string>>(new Set());
-  const rowsRef = useRef(rows);
-  useEffect(() => {
-    rowsRef.current = rows;
-  }, [rows]);
+  const [uploadError, setUploadError] = useState("");
   const fileInput = useRef<HTMLInputElement>(null);
 
-  const load = useCallback(async () => {
-    try {
-      const [q, f] = await Promise.all([
-        fetchQueue(PAGE, offset),
-        fetchFailed(10),
-      ]);
-      setRows(q.jobs ?? []);
-      setTotal(q.total);
-      setFailed(f.jobs ?? []);
-      setError("");
-    } catch (e) {
-      if (!(e instanceof ApiError && e.status === 401)) setError(message(e));
-    } finally {
-      setLoaded(true);
-    }
-  }, [offset]);
-
-  // Initial load, and again on hello / sequence gap.
+  // The search box feeds the query after a short pause in typing.
   useEffect(() => {
-    void load();
-  }, [load, live.refetchTick]);
+    const t = setTimeout(() => setQ(search.trim()), 250);
+    return () => clearTimeout(t);
+  }, [search]);
+  useEffect(() => setPage(1), [tab, q, category, sort]);
 
+  const groups = TABS.find((t) => t.id === tab)?.groups ?? [];
+  const query = useMemo(
+    () => ({
+      limit: PAGE,
+      offset: (page - 1) * PAGE,
+      q: q || undefined,
+      category: category || undefined,
+      states: groups.length ? statesOf(groups) : undefined,
+      sort,
+    }),
+    [page, q, category, sort, groups],
+  );
+  const { list, summary, error, loaded, reload } = useQueueData(query);
+  const actions = useQueueActions(reload, () => setSelected(new Set()));
+  const jobs = useMemo(() => list?.jobs ?? [], [list]);
+  const total = list?.total ?? 0;
+  const pageCount = Math.max(1, Math.ceil(total / PAGE));
+
+  // Drop selections of jobs that left the queue.
   useEffect(() => {
-    const t = setInterval(() => void load(), POLL_MS);
-    return () => clearInterval(t);
-  }, [load]);
-
-  // Job snapshots published by the API (other clients' pause, new uploads).
-  const updates = live.stream.jobUpdates;
-  useEffect(() => {
-    if (updates.length === 0) return;
-    const out = applyJobUpdates(rowsRef.current, updates);
-    setRows(out.rows);
-    if (out.refetch) void load();
-  }, [live.batchTick, updates, load]);
-
-  async function act(job: Job, fn: () => Promise<unknown>) {
-    setBusyIds((s) => new Set(s).add(job.id));
-    setError("");
-    try {
-      await fn();
-    } catch (e) {
-      setError(`${job.name}: ${message(e)}`);
-    }
-    await load();
-    setBusyIds((s) => {
-      const n = new Set(s);
-      n.delete(job.id);
-      return n;
+    if (!list) return;
+    setSelected((s) => {
+      const ids = new Set(jobs.map((j) => j.id));
+      const next = new Set([...s].filter((i) => ids.has(i)));
+      return next.size === s.size ? s : next;
     });
+  }, [list, jobs]);
+  useEffect(() => {
+    if (page > pageCount) setPage(pageCount);
+  }, [page, pageCount]);
+
+  useEffect(() => {
+    api<{ categories: Category[] }>("/api/v1/categories").then(
+      (c) => setCategories(c.categories ?? []),
+      () => undefined,
+    );
+  }, []);
+
+  const loadStatus = useCallback(() => {
+    fetchStatus().then(setStatus, () => undefined);
+  }, []);
+  useEffect(loadStatus, [
+    loadStatus,
+    live.refetchTick,
+    live.stream.scheduleTick,
+  ]);
+  const streamStatus = live.stream.status;
+  useEffect(() => {
+    if (streamStatus) setStatus(streamStatus);
+  }, [streamStatus]);
+
+  const loadFailed = useCallback(() => {
+    fetchFailed(10).then(
+      (f) => setFailed(f.jobs ?? []),
+      () => undefined,
+    );
+  }, []);
+  useEffect(loadFailed, [loadFailed, live.refetchTick, total]);
+
+  async function changeStatus(update: Partial<Status>) {
+    setStatusError("");
+    try {
+      setStatus(await putStatus(update));
+    } catch (e) {
+      setStatusError(message(e));
+    }
   }
 
-  async function confirmCancel() {
-    const job = cancelling;
-    if (!job) return;
-    setCancelling(null);
-    await act(job, () => cancelJob(job.id, deleteData));
+  const limit = status?.bandwidth_limit ?? 0;
+  const mib = limit / MIB;
+  const preset =
+    limit === 0 ? "off" : [25, 50, 100].includes(mib) ? String(mib) : "custom";
+  const [limitMode, setLimitMode] = useState<string | null>(null);
+  const limitValue = limitMode ?? preset;
+  useEffect(() => setLimitMode(null), [limit]);
+
+  function pickLimit(v: string) {
+    setLimitError("");
+    if (v === "custom") {
+      setLimitMode("custom");
+      return;
+    }
+    void changeStatus({ bandwidth_limit: v === "off" ? 0 : Number(v) * MIB });
+  }
+  function applyCustom() {
+    const m = /^\s*(\d+(?:\.\d+)?)\s*(?:m(?:i)?b\/?s?)?\s*$/i.exec(customLimit);
+    if (!m) {
+      setLimitError("Enter a speed in MiB/s, for example 75");
+      return;
+    }
+    setLimitError("");
+    void changeStatus({ bandwidth_limit: Math.round(Number(m[1]) * MIB) });
   }
 
-  async function onFiles(e: ChangeEvent<HTMLInputElement>) {
-    const files = [...(e.target.files ?? [])];
-    e.target.value = "";
+  const paused = status?.downloads_paused ?? false;
+  const pauseItems: MenuItem[] = [
+    { heading: "Pause" },
+    paused
+      ? {
+          label: "Resume downloads",
+          icon: "play",
+          onSelect: () => void changeStatus({ downloads_paused: false }),
+        }
+      : {
+          label: "Downloads only",
+          icon: "pause",
+          onSelect: () => void changeStatus({ downloads_paused: true }),
+        },
+    status?.postprocessing_paused
+      ? {
+          label: "Resume post-processing",
+          icon: "play",
+          onSelect: () => void changeStatus({ postprocessing_paused: false }),
+        }
+      : {
+          label: "Post-processing only",
+          icon: "wrench",
+          onSelect: () => void changeStatus({ postprocessing_paused: true }),
+        },
+    {
+      label: "Everything",
+      icon: "circle-pause",
+      onSelect: () =>
+        void changeStatus({
+          downloads_paused: true,
+          postprocessing_paused: true,
+        }),
+    },
+    { divider: true },
+    { heading: "For" },
+    ...PAUSE_PRESETS.map((p) => ({
+      label: p.label,
+      icon: "timer",
+      kbd: p.kbd,
+      onSelect: () =>
+        void pauseForMinutes(p.minutes).then(setStatus, (e: unknown) =>
+          setStatusError(message(e)),
+        ),
+    })),
+    {
+      label: `Until ${hhmm(nextSix())}`,
+      icon: "moon",
+      onSelect: () => {
+        const mins = Math.ceil((nextSix().getTime() - Date.now()) / 60000);
+        void pauseForMinutes(mins).then(setStatus, (e: unknown) =>
+          setStatusError(message(e)),
+        );
+      },
+    },
+  ];
+
+  async function onFiles(files: File[]) {
     if (files.length === 0) return;
-    setError("");
+    setUploadError("");
     try {
       const res = await uploadNzbs(files);
       setNotice(
         `Added ${res.ids?.length ?? files.length} NZB${files.length === 1 ? "" : "s"} to the queue.`,
       );
-      await load();
+      await reload();
     } catch (err) {
-      setError(`Upload failed: ${message(err)}`);
+      setUploadError(`Upload failed: ${message(err)}`);
     }
   }
+  function onPick(e: ChangeEvent<HTMLInputElement>) {
+    const files = [...(e.target.files ?? [])];
+    e.target.value = "";
+    void onFiles(files);
+  }
 
-  const last = offset + rows.length;
-  const pager = (label: string) => (
-    <nav className="pager" aria-label={label}>
-      <button
-        type="button"
-        disabled={offset === 0}
-        onClick={() => setOffset(Math.max(0, offset - PAGE))}
+  // NZB files dropped anywhere on the page go to the queue.
+  useEffect(() => {
+    const has = (e: DragEvent) =>
+      [...(e.dataTransfer?.types ?? [])].includes("Files");
+    const over = (e: DragEvent) => {
+      if (has(e)) e.preventDefault();
+    };
+    const drop = (e: DragEvent) => {
+      if (!has(e)) return;
+      e.preventDefault();
+      void onFiles(
+        [...(e.dataTransfer?.files ?? [])].filter((f) =>
+          /\.nzb$/i.test(f.name),
+        ),
+      );
+    };
+    window.addEventListener("dragover", over);
+    window.addEventListener("drop", drop);
+    return () => {
+      window.removeEventListener("dragover", over);
+      window.removeEventListener("drop", drop);
+    };
+  });
+
+  const picked = jobs.filter((j) => selected.has(j.id));
+  const ids = picked.map((j) => j.id);
+
+  // Keyboard: J/K move a cursor, X selects, Space pauses, Delete removes, Enter opens.
+  const keys = useRef<(e: KeyboardEvent) => void>(() => undefined);
+  keys.current = (e) => {
+    if (
+      typing(e.target) &&
+      !(e.target as HTMLElement).closest?.("tr[data-job]")
+    )
+      return;
+    if ((e.target as HTMLElement)?.closest?.('[role="dialog"], [role="menu"]'))
+      return;
+    const mod = e.metaKey || e.ctrlKey;
+    const k = e.key.length === 1 ? e.key.toLowerCase() : e.key;
+    const idx = jobs.findIndex((j) => j.id === cursor);
+    const cur = jobs[idx];
+    const onControl = typing(e.target);
+    if (mod && k === "a" && !onControl) {
+      e.preventDefault();
+      setSelected(new Set(jobs.map((j) => j.id)));
+    } else if (mod && k === "ArrowUp" && ids.length) {
+      e.preventDefault();
+      void actions.bulk(ids, "move_top");
+    } else if (
+      e.altKey &&
+      (k === "ArrowUp" || k === "ArrowDown") &&
+      picked.length &&
+      sort === "position"
+    ) {
+      e.preventDefault();
+      const up = k === "ArrowUp";
+      const ordered = [...picked].sort((a, b) =>
+        up ? a.position - b.position : b.position - a.position,
+      );
+      void (async () => {
+        for (const j of ordered) {
+          const to = up ? j.position - 1 : j.position + 1;
+          if (to >= 0 && to < total)
+            await moveJob(j.id, to).catch(() => undefined);
+        }
+        await reload();
+      })();
+    } else if (e.metaKey || e.ctrlKey || e.altKey) {
+      return;
+    } else if (k === "j" || k === "k") {
+      e.preventDefault();
+      const next = Math.min(
+        jobs.length - 1,
+        Math.max(0, idx + (k === "j" ? 1 : idx < 0 ? 0 : -1)),
+      );
+      const job = jobs[next];
+      if (job) {
+        setCursor(job.id);
+        document
+          .querySelector(`tr[data-job="${CSS.escape(job.id)}"]`)
+          ?.scrollIntoView?.({ block: "nearest" });
+      }
+    } else if (k === "x" && cur) {
+      const n = new Set(selected);
+      if (!n.delete(cur.id)) n.add(cur.id);
+      setSelected(n);
+    } else if (k === " " && !onControl && picked.length) {
+      e.preventDefault();
+      const allPaused = picked.every((j) => j.state === "paused");
+      void actions.bulk(ids, allPaused ? "resume" : "pause");
+    } else if (
+      (k === "Backspace" || k === "Delete") &&
+      !onControl &&
+      picked.length
+    ) {
+      e.preventDefault();
+      actions.askRemove(picked);
+    } else if (k === "Enter" && !onControl && cur) {
+      navigate("job", cur.id);
+    }
+  };
+  useEffect(() => {
+    const on = (e: KeyboardEvent) => keys.current(e);
+    window.addEventListener("keydown", on);
+    return () => window.removeEventListener("keydown", on);
+  }, []);
+
+  const counts = summary?.counts;
+  const tabs = TABS.map((t) => ({
+    id: t.id,
+    label: t.label,
+    count:
+      t.id === "all" ? (summary?.total ?? 0) : groupCount(counts, t.groups),
+  }));
+  const catOptions = [
+    { value: "", label: "All categories" },
+    ...categories.map((c) => ({ value: c.name, label: c.name })),
+  ];
+  const empty = loaded && !error && (summary?.total ?? total) === 0;
+  const finish = summary?.finish_at ? hhmm(summary.finish_at) : null;
+  const sub = summary
+    ? `${summary.total} ${summary.total === 1 ? "job" : "jobs"} · ${formatBytes(summary.bytes_remaining)} remaining · ${summary.active_downloads} active · drag to reorder, or select to act on several`
+    : "Loading the queue…";
+
+  const bulkBar = (
+    <div
+      className="gz-bulk"
+      role="toolbar"
+      aria-label="Actions for the selected jobs"
+    >
+      <b>{picked.length} selected</b>
+      <span style={{ flex: "1 1 auto" }} />
+      <Button
+        variant="secondary"
+        size="sm"
+        icon="pause"
+        onClick={() => void actions.bulk(ids, "pause")}
       >
-        Previous
-      </button>
-      <span>
-        {offset + 1}&ndash;{last} of {total}
-      </span>
-      <button
-        type="button"
-        disabled={last >= total}
-        onClick={() => setOffset(offset + PAGE)}
+        Pause
+      </Button>
+      <Button
+        variant="secondary"
+        size="sm"
+        icon="play"
+        onClick={() => void actions.bulk(ids, "resume")}
       >
-        Next
-      </button>
-    </nav>
+        Resume
+      </Button>
+      <DropdownMenu
+        trigger={
+          <Button
+            variant="secondary"
+            size="sm"
+            icon="arrow-up-down"
+            aria-haspopup="menu"
+          >
+            Priority
+          </Button>
+        }
+        items={[-1, 0, 1, 2].map((p) => ({
+          label: ["Low", "Normal", "High", "Force"][p + 1],
+          onSelect: () => void actions.bulk(ids, "priority", { value: p }),
+        }))}
+      />
+      <DropdownMenu
+        trigger={
+          <Button variant="secondary" size="sm" icon="tag" aria-haspopup="menu">
+            Category
+          </Button>
+        }
+        items={categories.map((c) => ({
+          label: c.name,
+          onSelect: () => void actions.bulk(ids, "category", { value: c.name }),
+        }))}
+      />
+      <Button
+        variant="secondary"
+        size="sm"
+        icon="chevrons-up"
+        onClick={() => void actions.bulk(ids, "move_top")}
+      >
+        Move to top
+      </Button>
+      <Button
+        variant="secondary"
+        size="sm"
+        icon="chevrons-down"
+        onClick={() => void actions.bulk(ids, "move_bottom")}
+      >
+        Move to bottom
+      </Button>
+      <Button
+        variant="danger"
+        size="sm"
+        icon="trash-2"
+        onClick={() => actions.askRemove(picked)}
+      >
+        Remove
+      </Button>
+    </div>
   );
 
   return (
     <>
-      <div className="page-head">
-        <h1>Queue</h1>
-        <div>
-          <input
-            ref={fileInput}
-            type="file"
-            accept=".nzb,application/x-nzb,text/xml"
-            multiple
-            hidden
-            onChange={(e) => void onFiles(e)}
-            aria-label="NZB files"
-          />
-          <button
-            type="button"
-            className="primary"
-            onClick={() => fileInput.current?.click()}
-          >
-            Upload NZB
-          </button>
-        </div>
-      </div>
-      {notice && (
-        <p role="status" className="notice">
-          {notice}
-        </p>
+      <PageHead
+        eyebrow="Download client"
+        title="Queue"
+        sub={sub}
+        actions={
+          <>
+            <input
+              ref={fileInput}
+              type="file"
+              accept=".nzb,application/x-nzb,text/xml"
+              multiple
+              hidden
+              onChange={onPick}
+              aria-label="NZB files"
+            />
+            <Button
+              variant="secondary"
+              size="sm"
+              icon="upload"
+              onClick={() => fileInput.current?.click()}
+            >
+              Upload NZB
+            </Button>
+            <DropdownMenu
+              align="end"
+              trigger={
+                <Button
+                  variant="secondary"
+                  size="sm"
+                  icon="pause"
+                  iconRight="chevron-down"
+                  aria-haspopup="menu"
+                >
+                  Pause
+                </Button>
+              }
+              items={pauseItems}
+            />
+            <Button size="sm" icon="plus" onClick={() => navigate("add")}>
+              Add NZB
+            </Button>
+          </>
+        }
+      />
+      {notice && <Alert tone="good" title={notice} />}
+      {uploadError && <Alert tone="bad" title={uploadError} />}
+      {statusError && (
+        <Alert tone="bad" title="Could not change the setting">
+          {statusError}
+        </Alert>
       )}
       {error && (
-        <p role="alert" className="error-banner">
+        <Alert tone="bad" title="Could not load the queue">
           {error}
-        </p>
+        </Alert>
       )}
 
-      <section aria-labelledby="downloads-h">
-        <h2 id="downloads-h">
-          Downloads <span className="muted count">{total}</span>
-        </h2>
-        {/* Also above the list: a keyboard user would otherwise Tab through
-            every action of 50 rows to reach it. */}
-        {total > PAGE && pager("Queue pages")}
-        {!loaded ? (
-          <p role="status">Loading queue...</p>
-        ) : rows.length === 0 ? (
-          <p className="empty">
-            The queue is empty. Upload an NZB or let Sonarr and Radarr add one.
-          </p>
-        ) : (
-          <ul className="rows">
-            {rows.map((j, i) => (
-              <JobRow
-                key={j.id}
-                job={j}
-                progress={live.stream.progress[j.id]}
-                busy={busyIds.has(j.id)}
-                isFirst={offset + i === 0}
-                isLast={offset + i === total - 1}
-                onPause={() =>
-                  void act(j, () =>
-                    j.state === "paused" ? resumeJob(j.id) : pauseJob(j.id),
-                  )
-                }
-                onCancel={() => {
-                  setDeleteData(false);
-                  setCancelling(j);
-                }}
-                onMove={(where) =>
-                  void act(j, () =>
-                    moveJob(j.id, moveTarget(where, offset + i, total)),
-                  )
-                }
-                onPriority={(p) => void act(j, () => setPriority(j.id, p))}
+      <div className="gz-cards3">
+        <section className="az-card gz-panel" aria-labelledby="q-downloading">
+          <div>
+            <h2 id="q-downloading" className="gz-panel__title">
+              Downloading
+            </h2>
+            <p className="gz-panel__sub">
+              {status?.pause_until
+                ? `Paused until ${hhmm(status.pause_until)}`
+                : "Switch the two stages on or off"}
+            </p>
+          </div>
+          <Switch
+            label="Download new articles"
+            hint="Paused jobs keep their place"
+            labelPosition="end"
+            checked={!paused}
+            disabled={!status}
+            onChange={(e) =>
+              void changeStatus({ downloads_paused: !e.target.checked })
+            }
+          />
+          <Switch
+            label="Post-processing"
+            hint="Verify, repair and extract"
+            labelPosition="end"
+            checked={!(status?.postprocessing_paused ?? false)}
+            disabled={!status}
+            onChange={(e) =>
+              void changeStatus({ postprocessing_paused: !e.target.checked })
+            }
+          />
+        </section>
+
+        <section className="az-card gz-panel" aria-labelledby="q-limit">
+          <div>
+            <h2 id="q-limit" className="gz-panel__title">
+              Speed limit
+            </h2>
+            <p className="gz-panel__sub">
+              {status?.limit_until
+                ? `Held until ${hhmm(status.limit_until)}, then the previous limit returns`
+                : status?.limit_source === "rule"
+                  ? "Set by a schedule rule; a change here overrides it until the next rule"
+                  : limit > 0
+                    ? `Applies now: ${formatSpeed(limit)}`
+                    : "Applies now; no limit is set"}
+            </p>
+          </div>
+          <SegmentedControl
+            options={LIMITS}
+            value={limitValue}
+            onChange={pickLimit}
+            mono
+            block
+            aria-label="Speed limit"
+          />
+          {limitValue === "custom" && (
+            <form
+              className="gz-limit-form"
+              onSubmit={(e) => {
+                e.preventDefault();
+                applyCustom();
+              }}
+            >
+              <Input
+                size="sm"
+                mono
+                label="Custom limit"
+                placeholder="e.g. 75 MiB/s"
+                hint="Any MiB/s value"
+                error={limitError || undefined}
+                value={customLimit}
+                onChange={(e) => setCustomLimit(e.target.value)}
               />
-            ))}
-          </ul>
-        )}
-        {total > PAGE && pager("Queue pages (end of list)")}
+              <Button size="sm" type="submit">
+                Set limit
+              </Button>
+            </form>
+          )}
+        </section>
+      </div>
+
+      {!loaded && (
+        <LoadingBlock label="Loading the queue…" cards={0} rows={5} />
+      )}
+      {loaded && empty && (
+        <section className="az-card gz-panel">
+          <EmptyQueue onAdd={() => navigate("add")} />
+        </section>
+      )}
+      {loaded && !empty && (
+        <section className="az-card gz-tablecard" aria-labelledby="downloads-h">
+          <h2 id="downloads-h" className="sr-only">
+            Downloads {summary?.total ?? total}
+          </h2>
+          <div className="gz-toolbar">
+            <Tabs items={tabs} value={tab} onChange={setTab} />
+            <div className="gz-filters">
+              <div style={{ width: 220 }}>
+                <Input
+                  size="sm"
+                  icon="search"
+                  type="search"
+                  placeholder="Name, category or job id"
+                  aria-label="Search queue"
+                  value={search}
+                  onChange={(e) => setSearch(e.target.value)}
+                />
+              </div>
+              <div style={{ width: 140 }}>
+                <Select
+                  size="sm"
+                  options={catOptions}
+                  aria-label="Category"
+                  value={category}
+                  onChange={(e) => setCategory(e.target.value)}
+                />
+              </div>
+              <div style={{ width: 170 }}>
+                <Select
+                  size="sm"
+                  options={SORTS}
+                  aria-label="Sort by"
+                  value={sort}
+                  onChange={(e) => setSort(e.target.value)}
+                />
+              </div>
+              <SegmentedControl
+                options={[
+                  { value: "comfy", icon: "rows-3", label: "Comfortable" },
+                  { value: "compact", icon: "list", label: "Compact" },
+                ]}
+                value={compact ? "compact" : "comfy"}
+                onChange={(v) => setCompact(v === "compact")}
+                aria-label="Row density"
+              />
+            </div>
+          </div>
+          {/* Also above the table: a keyboard user would otherwise Tab through
+              every action of 50 rows to reach the pager. */}
+          {total > PAGE && (
+            <div className="gz-pager-top">
+              <Pagination
+                page={page}
+                pageCount={pageCount}
+                total={total}
+                pageSize={PAGE}
+                onChange={setPage}
+              />
+            </div>
+          )}
+          {picked.length > 0 && bulkBar}
+          {jobs.length === 0 ? (
+            <p className="gz-none">No jobs match these filters.</p>
+          ) : (
+            <QueueTable
+              jobs={jobs}
+              variant="queue"
+              compact={compact}
+              selected={selected}
+              onSelectedChange={setSelected}
+              cursor={cursor}
+              progress={live.stream.progress}
+              actions={actions}
+              sortable={sort === "position"}
+              caption="Jobs in the queue"
+            />
+          )}
+          <div className="gz-foot">
+            <span>
+              Totals:{" "}
+              <b className="gz-mono">
+                {formatBytes(summary?.bytes_remaining ?? 0)}
+              </b>{" "}
+              left ·{" "}
+              <b className="gz-mono">{formatSpeed(summary?.speed ?? 0)}</b>
+              {finish && (
+                <>
+                  {" "}
+                  · all done around <b className="gz-mono">{finish}</b>
+                </>
+              )}
+            </span>
+            {total > PAGE && (
+              <Pagination
+                page={page}
+                pageCount={pageCount}
+                total={total}
+                pageSize={PAGE}
+                onChange={setPage}
+              />
+            )}
+          </div>
+        </section>
+      )}
+
+      <section className="az-card gz-dropzone" aria-label="Drop NZB files">
+        <EmptyState
+          icon="inbox"
+          title="Drop NZB files anywhere"
+          description="Files dropped on this page are added to the queue. Use Add NZB to paste a URL or choose a category."
+        />
       </section>
 
       {failed.length > 0 && (
@@ -245,214 +786,7 @@ export function Queue() {
           </ul>
         </section>
       )}
-
-      {cancelling && (
-        <ConfirmDialog
-          title="Cancel this download?"
-          confirmLabel="Cancel download"
-          onCancel={() => setCancelling(null)}
-          onConfirm={() => void confirmCancel()}
-        >
-          <p>
-            <strong>{cancelling.name}</strong> will be removed from the queue.
-          </p>
-          <label className="check">
-            <input
-              type="checkbox"
-              checked={deleteData}
-              onChange={(e) => setDeleteData(e.target.checked)}
-            />
-            Also delete the data downloaded so far
-          </label>
-        </ConfirmDialog>
-      )}
+      {actions.nodes}
     </>
-  );
-}
-
-interface RowProps {
-  job: Job;
-  progress: Progress | undefined;
-  busy: boolean;
-  isFirst: boolean;
-  isLast: boolean;
-  onPause: () => void;
-  onCancel: () => void;
-  onMove: (where: "top" | "up" | "down" | "bottom") => void;
-  onPriority: (p: number) => void;
-}
-
-function JobRow({
-  job,
-  progress,
-  busy,
-  isFirst,
-  isLast,
-  onPause,
-  onCancel,
-  onMove,
-  onPriority,
-}: RowProps) {
-  const p = job.state === "downloading" ? progress : undefined;
-  const pct =
-    p && p.bytesTotal > 0
-      ? Math.min(100, Math.round((p.bytesDone / p.bytesTotal) * 100))
-      : 0;
-  const priorities = PRIORITIES.some((x) => x.value === job.priority)
-    ? PRIORITIES
-    : [...PRIORITIES, { value: job.priority, label: String(job.priority) }];
-  const paused = job.state === "paused";
-
-  return (
-    <li
-      className={`job${hasProblem(job.state) ? " problem" : ""}`}
-      aria-busy={busy}
-    >
-      <div className="job-main">
-        <h3 className="job-name">{job.name}</h3>
-        <span className={`badge${hasProblem(job.state) ? " bad" : ""}`}>
-          {STATE_LABEL[job.state] ?? job.state}
-        </span>
-        {job.category && <span className="muted">{job.category}</span>}
-      </div>
-      <div className="job-progress">
-        {p ? (
-          <>
-            <div
-              className="bar"
-              role="progressbar"
-              aria-label={`Progress of ${job.name}`}
-              aria-valuemin={0}
-              aria-valuemax={100}
-              aria-valuenow={pct}
-            >
-              <span style={{ width: `${pct}%` }} />
-            </div>
-            <p className="stats">
-              {formatBytes(p.bytesDone)} of {formatBytes(p.bytesTotal)} ({pct}%)
-              {p.paused
-                ? " · paused"
-                : ` · ${formatSpeed(p.speed)} · ETA ${formatEta(p.etaSeconds)}`}
-              <br />
-              {p.articlesOk} articles ok
-              {p.articlesMissing > 0 && `, ${p.articlesMissing} missing`}
-              {p.articlesFailed > 0 && `, ${p.articlesFailed} failed`}
-              {p.waiting && " · waiting for a server"}
-            </p>
-          </>
-        ) : (
-          <p className="stats">
-            {job.bytes > 0 ? formatBytes(job.bytes) : "Size unknown"}
-          </p>
-        )}
-      </div>
-      <Explanation job={job} />
-      <div className="job-actions">
-        {(canPause(job.state) || paused) && (
-          <button
-            type="button"
-            onClick={onPause}
-            disabled={busy}
-            aria-label={`${paused ? "Resume" : "Pause"} ${job.name}`}
-          >
-            {paused ? "Resume" : "Pause"}
-          </button>
-        )}
-        <button
-          type="button"
-          onClick={onCancel}
-          disabled={busy}
-          aria-label={`Cancel ${job.name}`}
-        >
-          Cancel
-        </button>
-        <span className="group" role="group" aria-label={`Move ${job.name}`}>
-          <button
-            type="button"
-            onClick={() => onMove("top")}
-            disabled={busy || isFirst}
-            aria-label={`Move ${job.name} to top`}
-          >
-            Top
-          </button>
-          <button
-            type="button"
-            onClick={() => onMove("up")}
-            disabled={busy || isFirst}
-            aria-label={`Move ${job.name} up`}
-          >
-            Up
-          </button>
-          <button
-            type="button"
-            onClick={() => onMove("down")}
-            disabled={busy || isLast}
-            aria-label={`Move ${job.name} down`}
-          >
-            Down
-          </button>
-          <button
-            type="button"
-            onClick={() => onMove("bottom")}
-            disabled={busy || isLast}
-            aria-label={`Move ${job.name} to bottom`}
-          >
-            Bottom
-          </button>
-        </span>
-        <label className="inline">
-          <span>
-            Priority<span className="sr-only"> for {job.name}</span>
-          </span>
-          <select
-            value={job.priority}
-            disabled={busy}
-            onChange={(e) => onPriority(Number(e.target.value))}
-          >
-            {priorities.map((x) => (
-              <option key={x.value} value={x.value}>
-                {x.label}
-              </option>
-            ))}
-          </select>
-        </label>
-      </div>
-    </li>
-  );
-}
-
-/** Plain-language explanation for failed/blocked jobs, with transitions on demand. */
-function Explanation({ job }: { job: Job }) {
-  const [detail, setDetail] = useState<JobDetail | null>(null);
-  const [err, setErr] = useState("");
-  if (!hasProblem(job.state) && !job.explanation) return null;
-
-  function onToggle(e: React.SyntheticEvent<HTMLDetailsElement>) {
-    if (!e.currentTarget.open || detail) return;
-    getJobDetail(job.id).then(setDetail, (x: unknown) => setErr(message(x)));
-  }
-
-  return (
-    <div className="explanation">
-      <p>{job.explanation || "No explanation was recorded for this job."}</p>
-      <details onToggle={onToggle}>
-        <summary>Technical details</summary>
-        {err && <p role="alert">{err}</p>}
-        {!detail && !err && <p>Loading...</p>}
-        {detail && (
-          <ol className="transitions">
-            {detail.transitions.map((t, i) => (
-              <li key={i}>
-                <time dateTime={t.at}>{formatDate(t.at)}</time>{" "}
-                {t.from || "start"} &rarr; {t.to}
-                {t.explanation && (
-                  <span className="muted"> &mdash; {t.explanation}</span>
-                )}
-              </li>
-            ))}
-          </ol>
-        )}
-      </details>
-    </div>
   );
 }

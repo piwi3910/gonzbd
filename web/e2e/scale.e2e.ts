@@ -202,11 +202,11 @@ test.describe("TestUILiveAndScale", () => {
       page.getByRole("heading", { name: /^Downloads/ }),
     ).toContainText(/50\d\d/);
     await expect(
-      page.getByRole("heading", { name: "Lead.Download.2160p" }),
+      page.getByRole("link", { name: "Lead.Download.2160p" }),
     ).toBeVisible();
     const renderMs = Date.now() - t0;
     const rendered = await page.evaluate(() => ({
-      rows: document.querySelectorAll("li.job").length,
+      rows: document.querySelectorAll("tr[data-job]").length,
       nodes: document.getElementsByTagName("*").length,
     }));
     console.log(
@@ -221,20 +221,17 @@ test.describe("TestUILiveAndScale", () => {
 
     // Page through the queue with the keyboard while progress events stream in.
     await observeInput(page);
-    const next = page
-      .getByRole("navigation", { name: "Queue pages", exact: true })
-      .getByRole("button", { name: "Next" });
+    const pager = page.getByRole("navigation", { name: "Pagination" }).first();
+    const next = pager.getByRole("button", { name: "Next page" });
     await next.focus();
     let sent = 0;
     for (let i = 1; i <= 12; i++) {
       await page.keyboard.press("Enter");
       sent += 2; // keydown + keyup
-      await expect(
-        page.getByRole("navigation", { name: "Queue pages", exact: true }),
-      ).toContainText(`${i * 50 + 1}`);
+      await expect(pager).toContainText(`${i * 50 + 1}`);
       await expect(
         page
-          .getByRole("heading", {
+          .getByRole("link", {
             name: new RegExp(
               `S\\d+E${String(i * 50 - 1).padStart(4, "0")}|Queued.Show`,
             ),
@@ -287,11 +284,12 @@ test.describe("TestUILiveAndScale", () => {
     };
 
     // Queue: progress of the downloading job moves, and a submission appears.
-    const lead = page.getByRole("listitem").filter({
-      has: page.getByRole("heading", { name: "Lead.Download.2160p" }),
+    const lead = page.getByRole("row").filter({
+      has: page.getByRole("link", { name: "Lead.Download.2160p" }),
     });
-    const stats = lead.locator(".stats").first();
-    await expect(stats).toContainText(/ of /);
+    // The downloaded column reads "done / total" and grows while it downloads.
+    const stats = lead.locator('td[data-col="size"]');
+    await expect(stats).toContainText(" / ");
     const before = await stats.textContent();
     await expect
       .poll(async () => stats.textContent(), { timeout: 15_000 })
@@ -369,11 +367,11 @@ test.describe("TestUILiveAndScale", () => {
         .get("/__uiscale/info")
         .then((r) => r.json() as Promise<{ sse: number; drops: number }>);
     await expect.poll(async () => (await info()).sse).toBe(1);
-    const lead = page.getByRole("listitem").filter({
-      has: page.getByRole("heading", { name: "Lead.Download.2160p" }),
+    const lead = page.getByRole("row").filter({
+      has: page.getByRole("link", { name: "Lead.Download.2160p" }),
     });
-    const stats = lead.locator(".stats").first();
-    await expect(stats).toContainText(/ of /);
+    const stats = lead.locator('td[data-col="size"]');
+    await expect(stats).toContainText(" / ");
     const total = num(
       await page.getByRole("heading", { name: /^Downloads/ }).textContent(),
     );
@@ -450,17 +448,13 @@ test.describe("TestUILiveAndScale", () => {
         await expect(page.locator("main")).toBeFocused();
       };
       // Queue: Next page.
-      await tabTo(
-        page,
-        page
-          .getByRole("navigation", { name: "Queue pages", exact: true })
-          .getByRole("button", { name: "Next" }),
-      );
+      const pager = page
+        .getByRole("navigation", { name: "Pagination" })
+        .first();
+      await tabTo(page, pager.getByRole("button", { name: "Next page" }));
       await expectFocusRing(page);
       await page.keyboard.press("Space");
-      await expect(
-        page.getByRole("navigation", { name: "Queue pages", exact: true }),
-      ).toContainText(/51.100 of 50\d\d/);
+      await expect(pager).toContainText(/51.100 of 50\d\d/);
 
       // History: search for one release.
       await open("History", "History");

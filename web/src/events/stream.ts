@@ -2,7 +2,7 @@
 // hook in useEventStream.ts feeds it; keeping it pure makes the gap and
 // refetch rules testable without a browser.
 
-import type { Job, Status } from "../api/types.ts";
+import type { Job, QueueStage, QueueSummary, Status } from "../api/types.ts";
 import type { MetricsSummary } from "../diagnostics/types.ts";
 
 /** Live progress of one running job (engine.Progress, topic "job"). */
@@ -18,6 +18,10 @@ export interface Progress {
   articlesFailed: number;
   waiting: boolean;
   paused: boolean;
+  stage: QueueStage;
+  stageProgress: number;
+  filesTotal: number;
+  filesDone: number;
   /** Client clock (ms) when the update arrived, to expire stale entries. */
   at: number;
 }
@@ -31,6 +35,11 @@ export interface StreamState {
   status: Status | null;
   /** Latest telemetry digest from the "metrics" topic (about every 2 s). */
   metrics: MetricsSummary | null;
+  /** Latest "queue.summary": counts, bytes remaining, ETA. */
+  summary: QueueSummary | null;
+  /** Rises on every "storage" or "schedule" event, so views can reload. */
+  storageTick: number;
+  scheduleTick: number;
 }
 
 export type StreamEvent =
@@ -47,6 +56,9 @@ export const initialStream: StreamState = {
   jobUpdates: [],
   status: null,
   metrics: null,
+  summary: null,
+  storageTick: 0,
+  scheduleTick: 0,
 };
 
 /** Progress older than this no longer counts towards the speed total. */
@@ -99,6 +111,10 @@ export function parseProgress(
     articlesFailed: num(d, "ArticlesFailed", "articles_failed"),
     waiting: bool(d, "Waiting", "waiting"),
     paused: bool(d, "Paused", "paused"),
+    stage: (typeof d.stage === "string" ? d.stage : "") as QueueStage,
+    stageProgress: num(d, "stage_progress"),
+    filesTotal: num(d, "files_total"),
+    filesDone: num(d, "files_done"),
     at: now,
   };
 }
@@ -121,6 +137,9 @@ export function reduceStream(
   const jobUpdates: Job[] = [];
   let status = s.status;
   let metrics = s.metrics;
+  let summary = s.summary;
+  let storageTick = s.storageTick;
+  let scheduleTick = s.scheduleTick;
   for (const it of ev.items) {
     if (it.topic === "job") {
       const p = parseProgress(it.key, it.data, now);
@@ -139,10 +158,29 @@ export function reduceStream(
       typeof it.data === "object"
     ) {
       metrics = it.data as MetricsSummary;
+    } else if (
+      it.topic === "queue.summary" &&
+      it.data &&
+      typeof it.data === "object"
+    ) {
+      summary = it.data as QueueSummary;
+    } else if (it.topic === "storage") {
+      storageTick++;
+    } else if (it.topic === "schedule") {
+      scheduleTick++;
     }
   }
   return {
-    state: { seq: ev.seq, progress, jobUpdates, status, metrics },
+    state: {
+      seq: ev.seq,
+      progress,
+      jobUpdates,
+      status,
+      metrics,
+      summary,
+      storageTick,
+      scheduleTick,
+    },
     refetch: gap,
   };
 }

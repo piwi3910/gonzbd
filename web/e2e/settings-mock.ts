@@ -174,6 +174,23 @@ export function settingsRoute(
             min_free_bytes: 1073741824,
             free_bytes: 1099511627776,
           },
+        ].map((d) => ({
+          ...d,
+          // The dashboard's storage card reads the size and the volume too.
+          total_bytes: d.free_bytes * 2,
+          volume: d.role,
+          projected_need_bytes: 0,
+          pause_threshold_bytes: d.min_free_bytes,
+        })),
+        volumes: [
+          {
+            id: "incomplete",
+            roles: ["incomplete"],
+            free_bytes: 536870912,
+            pause_threshold_bytes: 1073741824,
+            projected_need_bytes: 0,
+            intake_paused: true,
+          },
         ],
       });
     case "GET /api/v1/schedules":

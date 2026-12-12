@@ -1,0 +1,165 @@
+/* Queue table and the cards around it: the design's Queue and Main artboards. */
+
+.gz-cards3 {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(300px, 1fr));
+  gap: 18px;
+}
+
+.gz-tablecard {
+  min-width: 0;
+  overflow: hidden;
+}
+.gz-scroll {
+  overflow-x: auto;
+}
+/* Row menus open downwards out of the card, so a wide card does not clip them. */
+@media (min-width: 1100px) {
+  .gz-tablecard {
+    overflow: visible;
+  }
+  .gz-scroll {
+    overflow: visible;
+  }
+}
+.gz-toolbar {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 14px;
+  flex-wrap: wrap;
+  padding: 0 20px;
+}
+.gz-filters {
+  display: flex;
+  gap: 8px;
+  align-items: center;
+  flex-wrap: wrap;
+  padding: 10px 0;
+}
+.gz-bulk {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  flex-wrap: wrap;
+  padding: 12px 20px;
+  background: var(--az-selected-bg);
+  border-bottom: 1px solid var(--az-border);
+}
+.gz-bulk b {
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--az-selected-text);
+}
+.gz-foot {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 12px;
+  padding: 12px 20px;
+  border-top: 1px solid var(--az-border);
+  font-size: 12px;
+  color: var(--az-muted);
+  flex-wrap: wrap;
+}
+.gz-foot b {
+  color: var(--az-text);
+  font-weight: 500;
+}
+.gz-none {
+  margin: 0;
+  padding: 28px 20px;
+  text-align: center;
+  font-size: 13px;
+  color: var(--az-muted);
+}
+
+.gz-t td,
+.gz-q td {
+  vertical-align: middle;
+}
+.gz-q td:nth-child(2),
+.gz-t td:nth-child(2) {
+  white-space: normal;
+  min-width: 220px;
+}
+.gz-content .gz-name {
+  color: var(--az-text);
+  text-decoration: none;
+  overflow-wrap: break-word;
+}
+.gz-content .gz-name:hover {
+  color: var(--az-text);
+  text-decoration: underline;
+}
+.gz-t th,
+.gz-t td {
+  padding-left: 12px;
+  padding-right: 12px;
+}
+.gz-t td:nth-child(2) {
+  min-width: 260px;
+}
+.gz-grip {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  color: var(--az-faint);
+}
+.gz-num {
+  text-align: right;
+  font-size: 12px;
+}
+.gz-strong {
+  color: var(--az-text);
+}
+.gz-warn {
+  color: var(--az-warn-strong);
+}
+.gz-actions-cell {
+  display: inline-flex;
+  gap: 2px;
+}
+.gz-t--compact td {
+  padding-top: 8px;
+  padding-bottom: 8px;
+}
+.gz-t--compact td small {
+  display: none;
+}
+.gz-selected {
+  background: var(--az-hover);
+  box-shadow: inset 2px 0 0 var(--az-selected-text);
+}
+.gz-cursor {
+  box-shadow: inset 2px 0 0 var(--az-indicator);
+}
+.gz-drop {
+  box-shadow: inset 0 2px 0 var(--az-indicator);
+}
+.gz-progress {
+  min-width: 90px;
+}
+.gz-limit-form {
+  display: flex;
+  gap: 10px;
+  align-items: flex-end;
+}
+.gz-limit-form .az-field {
+  flex: 1 1 auto;
+}
+.gz-dropzone {
+  padding: 22px;
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+  min-width: 0;
+  border-style: dashed;
+  align-items: center;
+}
+
+.gz-pager-top {
+  display: flex;
+  justify-content: flex-end;
+  padding: 0 20px 10px;
+}

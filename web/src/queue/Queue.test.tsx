@@ -2,6 +2,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import {
   act,
   cleanup,
+  fireEvent,
   render,
   screen,
   waitFor,
@@ -11,44 +12,62 @@ import userEvent from "@testing-library/user-event";
 import { setCsrfToken } from "../api/client.ts";
 import type { Job } from "../api/types.ts";
 import { Shell } from "../shell/Shell.tsx";
+import {
+  idleStatus,
+  queueJob,
+  queueList,
+  queueSummary,
+} from "../test/fixtures.ts";
 import { FakeEventSource, mockApi, session } from "../test/helpers.ts";
 
-const job = (id: string, over: Partial<Job> = {}): Job => ({
-  id,
-  name: `Show ${id}`,
-  category: "tv",
-  priority: 0,
-  state: "queued",
-  bytes: 1000,
-  created_at: "2026-01-01T00:00:00Z",
-  updated_at: "2026-01-01T00:00:00Z",
-  ...over,
-});
-
-const queue = {
-  total: 3,
-  limit: 50,
-  offset: 0,
-  jobs: [
-    job("a", { state: "downloading" }),
-    job("b"),
-    job("c", { state: "paused" }),
-  ],
-};
+const jobs = () =>
+  queueList([
+    queueJob("a", {
+      state: "downloading",
+      bytes: 2000,
+      bytes_total: 2000,
+      bytes_done: 500,
+      speed: 2048,
+      eta_seconds: 90,
+      files_total: 4,
+      files_done: 1,
+    }),
+    queueJob("b", { priority: 1 }),
+    queueJob("c", { state: "paused" }),
+    queueJob("d", {
+      state: "waiting_for_space",
+      needs_space_bytes: 31 * 1024 ** 3,
+    }),
+  ]);
 
 function setup(extra: Record<string, unknown> = {}) {
   const api = mockApi({
-    "GET /api/v1/queue": queue,
+    "GET /api/v1/queue": jobs(),
+    "GET /api/v1/queue/summary": queueSummary({
+      total: 4,
+      counts: {
+        ...queueSummary().counts,
+        waiting_for_space: 1,
+      },
+    }),
     "GET /api/v1/history": { total: 0, limit: 10, offset: 0, jobs: [] },
-    "GET /api/v1/status": {
-      downloads_paused: false,
-      postprocessing_paused: false,
-      bandwidth_limit: 0,
+    "GET /api/v1/status": idleStatus,
+    "GET /api/v1/categories": {
+      categories: [
+        { name: "tv", dir: "tv", priority: 0, post_process: 3 },
+        { name: "movies", dir: "movies", priority: 0, post_process: 3 },
+      ],
     },
-    "POST /api/v1/jobs/b/pause": job("b", { state: "paused" }),
-    "POST /api/v1/jobs/c/resume": job("c"),
-    "POST /api/v1/jobs/b/cancel": job("b", { state: "cancelled" }),
-    "PATCH /api/v1/jobs/b": job("b"),
+    "POST /api/v1/jobs/b/pause": queueJob("b", { state: "paused" }),
+    "POST /api/v1/jobs/c/resume": queueJob("c"),
+    "POST /api/v1/jobs/bulk": {
+      action: "pause",
+      ok: 2,
+      failed: 0,
+      results: [],
+    },
+    "PATCH /api/v1/jobs/b": queueJob("b"),
+    "PUT /api/v1/status": { ...idleStatus, downloads_paused: true },
     ...extra,
   });
   vi.stubGlobal("fetch", api.fetch);
@@ -56,13 +75,23 @@ function setup(extra: Record<string, unknown> = {}) {
   return api;
 }
 
-const queueGets = (calls: { method: string; path: string }[]) =>
-  calls.filter((c) => c.method === "GET" && c.path === "/api/v1/queue").length;
+const gets = (calls: { method: string; path: string; search: string }[]) =>
+  calls.filter((c) => c.method === "GET" && c.path === "/api/v1/queue");
+const bodies = (
+  calls: { method: string; path: string; body: unknown }[],
+  method: string,
+  path: string,
+) =>
+  calls
+    .filter((c) => c.method === method && c.path === path)
+    .map((c) => JSON.parse(c.body as string));
+const row = (name: string) =>
+  screen.getByRole("link", { name }).closest("tr")! as HTMLElement;
 
 beforeEach(() => {
   FakeEventSource.reset();
   vi.stubGlobal("EventSource", FakeEventSource);
-  window.location.hash = "#/queue"; // the default route is the dashboard
+  window.location.hash = "#/queue";
   setCsrfToken("tok");
 });
 afterEach(() => {
@@ -70,14 +99,59 @@ afterEach(() => {
   vi.unstubAllGlobals();
 });
 
-describe("Queue actions", () => {
+describe("Queue screen", () => {
+  // Tabs, counts, badges and the totals line come from the summary and the entries.
+  it("shows the state tabs with counts, a badge per row and the totals", async () => {
+    setup();
+    await screen.findByRole("link", { name: "Show b" });
+    const tabs = screen.getByRole("tablist");
+    expect(within(tabs).getByRole("tab", { name: /All\s*4/ })).toBeTruthy();
+    expect(within(tabs).getByRole("tab", { name: /Paused\s*1/ })).toBeTruthy();
+    expect(
+      within(tabs).getByRole("tab", { name: /Needs attention\s*1/ }),
+    ).toBeTruthy();
+    expect(within(row("Show a")).getByText("Downloading")).toBeTruthy();
+    expect(within(row("Show a")).getByText("1 of 4 files")).toBeTruthy();
+    expect(within(row("Show a")).getByText("2.0 KiB/s")).toBeTruthy();
+    expect(within(row("Show a")).getByText("1m 30s")).toBeTruthy();
+    expect(within(row("Show b")).getByText("High")).toBeTruthy();
+    expect(within(row("Show d")).getByText("Waiting for space")).toBeTruthy();
+    expect(within(row("Show d")).getByText(/needs 31.0 GiB free/)).toBeTruthy();
+    expect(screen.getByText(/all done around/)).toBeTruthy();
+  });
+
+  // A tab, the search box and the sort select must reach the API as state, q and sort.
+  it("filters by tab, search and sort through the queue query", async () => {
+    const { calls } = setup();
+    await screen.findByRole("link", { name: "Show b" });
+    await userEvent.click(screen.getByRole("tab", { name: /Paused/ }));
+    await waitFor(() =>
+      expect(gets(calls).some((c) => c.search.includes("state=paused"))).toBe(
+        true,
+      ),
+    );
+    await userEvent.type(screen.getByLabelText("Search queue"), "sonar");
+    await waitFor(() =>
+      expect(gets(calls).some((c) => c.search.includes("q=sonar"))).toBe(true),
+    );
+    await userEvent.selectOptions(
+      screen.getByLabelText("Sort by"),
+      "Name, A to Z",
+    );
+    await waitFor(() =>
+      expect(gets(calls).some((c) => c.search.includes("sort=name"))).toBe(
+        true,
+      ),
+    );
+  });
+
   // Pausing via the wrong verb or path, or not reloading afterwards, would break this.
   it("pause POSTs to /pause and refetches the queue", async () => {
     const { calls } = setup();
-    await screen.findByText("Show b");
-    const before = queueGets(calls);
+    await screen.findByRole("link", { name: "Show b" });
+    const before = gets(calls).length;
     await userEvent.click(screen.getByRole("button", { name: "Pause Show b" }));
-    await waitFor(() => expect(queueGets(calls)).toBeGreaterThan(before));
+    await waitFor(() => expect(gets(calls).length).toBeGreaterThan(before));
     const post = calls.find(
       (c) => c.method === "POST" && c.path === "/api/v1/jobs/b/pause",
     )!;
@@ -95,93 +169,407 @@ describe("Queue actions", () => {
     );
   });
 
-  // Cancelling without the in-page confirmation (or ignoring the delete option) would break this.
-  it("cancel asks in a dialog and sends delete_data from the checkbox", async () => {
+  // The API's 409 reason must reach the user, not a bare failure.
+  it("force start shows the 409 reason in a toast", async () => {
+    const { calls } = setup({
+      "POST /api/v1/jobs/d/force": new Response(
+        JSON.stringify({
+          error: "not enough free space",
+          reason: "disk_hard_floor",
+        }),
+        { status: 409 },
+      ),
+    });
+    await userEvent.click(
+      await screen.findByRole("button", { name: "Force start Show d" }),
+    );
+    expect(await screen.findByText("Show d cannot be forced")).toBeTruthy();
+    expect(screen.getByText(/too little free disk space/)).toBeTruthy();
+    expect(screen.getByText(/not enough free space/)).toBeTruthy();
+    expect(calls.some((c) => c.path === "/api/v1/jobs/d/force")).toBe(true);
+  });
+
+  // Row moves PATCH the zero-based position; the menu offers up, down and bottom.
+  it("move to top and the row menu PATCH the target position", async () => {
     const { calls } = setup();
     await userEvent.click(
-      await screen.findByRole("button", { name: "Cancel Show b" }),
-    );
-    const dialog = screen.getByRole("dialog", {
-      name: "Cancel this download?",
-    });
-    expect(calls.some((c) => c.path.endsWith("/cancel"))).toBe(false);
-    await userEvent.click(
-      within(dialog).getByLabelText("Also delete the data downloaded so far"),
-    );
-    await userEvent.click(
-      within(dialog).getByRole("button", { name: "Cancel download" }),
+      await screen.findByRole("button", { name: "Move Show c to top" }),
     );
     await waitFor(() =>
-      expect(
-        calls.some(
-          (c) =>
-            c.path === "/api/v1/jobs/b/cancel" &&
-            c.search === "?delete_data=true",
-        ),
-      ).toBe(true),
+      expect(bodies(calls, "PATCH", "/api/v1/jobs/c")).toHaveLength(1),
+    );
+    await userEvent.click(
+      screen.getByRole("button", { name: "More actions for Show b" }),
+    );
+    await userEvent.click(screen.getByRole("menuitem", { name: "Move down" }));
+    await waitFor(() =>
+      expect(bodies(calls, "PATCH", "/api/v1/jobs/b")).toHaveLength(1),
+    );
+    expect(bodies(calls, "PATCH", "/api/v1/jobs/c")).toEqual([{ position: 0 }]);
+    expect(bodies(calls, "PATCH", "/api/v1/jobs/b")).toEqual([{ position: 2 }]);
+  });
+
+  // The priority entry of the menu must send the number, not the label.
+  it("the row menu sets the priority", async () => {
+    const { calls } = setup();
+    await userEvent.click(
+      await screen.findByRole("button", { name: "More actions for Show b" }),
+    );
+    await userEvent.click(screen.getByRole("menuitem", { name: "Force" }));
+    await waitFor(() =>
+      expect(bodies(calls, "PATCH", "/api/v1/jobs/b")).toEqual([
+        { priority: 2 },
+      ]),
+    );
+  });
+
+  // Dropping a row on another moves it to that row's queue position.
+  it("dragging a row onto another PATCHes the position of the target", async () => {
+    const { calls } = setup();
+    await screen.findByRole("link", { name: "Show b" });
+    const dt = { setData: () => undefined, effectAllowed: "" };
+    fireEvent.dragStart(row("Show c"), { dataTransfer: dt });
+    fireEvent.dragOver(row("Show a"), { dataTransfer: dt });
+    fireEvent.drop(row("Show a"), { dataTransfer: dt });
+    await waitFor(() =>
+      expect(bodies(calls, "PATCH", "/api/v1/jobs/c")).toEqual([
+        { position: 0 },
+      ]),
+    );
+  });
+
+  // Rows are not draggable while sorted by anything but queue order: the positions would mislead.
+  it("rows are only draggable in queue order", async () => {
+    setup();
+    await screen.findByRole("link", { name: "Show b" });
+    expect(row("Show b").getAttribute("draggable")).toBe("true");
+    await userEvent.selectOptions(
+      screen.getByLabelText("Sort by"),
+      "Name, A to Z",
+    );
+    await waitFor(() =>
+      expect(row("Show b").getAttribute("draggable")).toBe("false"),
+    );
+  });
+});
+
+describe("Queue bulk actions", () => {
+  // The bar must send every selected id in one /jobs/bulk call, and only appear with a selection.
+  it("acts on the selected jobs through /jobs/bulk", async () => {
+    const { calls } = setup();
+    await screen.findByRole("link", { name: "Show b" });
+    expect(screen.queryByRole("toolbar")).toBeNull();
+    await userEvent.click(screen.getByLabelText("Select Show b"));
+    await userEvent.click(screen.getByLabelText("Select Show c"));
+    const bar = screen.getByRole("toolbar", {
+      name: "Actions for the selected jobs",
+    });
+    expect(within(bar).getByText("2 selected")).toBeTruthy();
+    await userEvent.click(within(bar).getByRole("button", { name: "Pause" }));
+    await waitFor(() =>
+      expect(bodies(calls, "POST", "/api/v1/jobs/bulk")).toHaveLength(1),
+    );
+    await userEvent.click(
+      within(bar).getByRole("button", { name: "Move to top" }),
+    );
+    await waitFor(() =>
+      expect(bodies(calls, "POST", "/api/v1/jobs/bulk")).toHaveLength(2),
+    );
+    expect(bodies(calls, "POST", "/api/v1/jobs/bulk")).toEqual([
+      { ids: ["b", "c"], action: "pause" },
+      { ids: ["b", "c"], action: "move_top" },
+    ]);
+  });
+
+  // Priority and category are chosen from menus and sent as value.
+  it("sends the priority and category chosen in the bar's menus", async () => {
+    const { calls } = setup();
+    await screen.findByRole("link", { name: "Show b" });
+    await userEvent.click(screen.getByLabelText("Select Show b"));
+    await userEvent.click(screen.getByRole("button", { name: "Priority" }));
+    await userEvent.click(screen.getByRole("menuitem", { name: "High" }));
+    await userEvent.click(screen.getByRole("button", { name: "Category" }));
+    await userEvent.click(screen.getByRole("menuitem", { name: "movies" }));
+    await waitFor(() =>
+      expect(bodies(calls, "POST", "/api/v1/jobs/bulk")).toHaveLength(2),
+    );
+    expect(bodies(calls, "POST", "/api/v1/jobs/bulk")).toEqual([
+      { ids: ["b"], action: "priority", value: 1 },
+      { ids: ["b"], action: "category", value: "movies" },
+    ]);
+  });
+
+  // Removing asks first, and sends delete_data from the checkbox; Keep sends nothing.
+  it("remove asks in a dialog and cancels with delete_data from the checkbox", async () => {
+    const { calls } = setup();
+    await screen.findByRole("link", { name: "Show b" });
+    await userEvent.click(screen.getByLabelText("Select Show b"));
+    await userEvent.click(screen.getByRole("button", { name: "Remove" }));
+    const dlg = screen.getByRole("dialog", { name: "Remove this download?" });
+    expect(bodies(calls, "POST", "/api/v1/jobs/bulk")).toHaveLength(0);
+    await userEvent.click(
+      within(dlg).getByLabelText("Also delete the data downloaded so far"),
+    );
+    await userEvent.click(
+      within(dlg).getByRole("button", { name: "Remove download" }),
+    );
+    await waitFor(() =>
+      expect(bodies(calls, "POST", "/api/v1/jobs/bulk")).toEqual([
+        { ids: ["b"], action: "cancel", delete_data: true },
+      ]),
     );
     expect(screen.queryByRole("dialog")).toBeNull();
   });
 
-  // Dismissing must not cancel anything.
-  it("closing the dialog with Escape sends nothing", async () => {
+  it("closing the remove dialog with Escape sends nothing", async () => {
     const { calls } = setup();
-    await userEvent.click(
-      await screen.findByRole("button", { name: "Cancel Show b" }),
-    );
+    await screen.findByRole("link", { name: "Show b" });
+    await userEvent.click(screen.getByLabelText("Select Show b"));
+    await userEvent.click(screen.getByRole("button", { name: "Remove" }));
     await userEvent.keyboard("{Escape}");
     expect(screen.queryByRole("dialog")).toBeNull();
-    expect(calls.some((c) => c.path.endsWith("/cancel"))).toBe(false);
+    expect(bodies(calls, "POST", "/api/v1/jobs/bulk")).toHaveLength(0);
   });
 
-  // Move buttons must PATCH the zero-based position: bottom is total-1, up is index-1.
-  it("move buttons PATCH the target position", async () => {
-    const { calls } = setup();
-    await userEvent.click(
-      await screen.findByRole("button", { name: "Move Show b to bottom" }),
-    );
-    await waitFor(() =>
-      expect(calls.filter((c) => c.method === "PATCH")).toHaveLength(1),
-    );
-    await userEvent.click(
-      screen.getByRole("button", { name: "Move Show b up" }),
-    );
-    await waitFor(() =>
-      expect(calls.filter((c) => c.method === "PATCH")).toHaveLength(2),
-    );
-    const bodies = calls
-      .filter((c) => c.method === "PATCH")
-      .map((c) => JSON.parse(c.body as string));
-    expect(bodies).toEqual([{ position: 2 }, { position: 0 }]);
+  // Jobs the action did not apply to must be reported, not swallowed.
+  it("reports the jobs a bulk action did not change", async () => {
+    setup({
+      "POST /api/v1/jobs/bulk": {
+        action: "resume",
+        ok: 0,
+        failed: 1,
+        results: [{ id: "b", ok: false, reason: "invalid_state" }],
+      },
+    });
+    await screen.findByRole("link", { name: "Show b" });
+    await userEvent.click(screen.getByLabelText("Select Show b"));
+    await userEvent.click(screen.getByRole("button", { name: "Resume" }));
+    expect(await screen.findByText("1 of 1 job was not changed")).toBeTruthy();
   });
 
-  // The priority select must send the chosen number, not the label.
-  it("priority select PATCHes the priority", async () => {
+  // Shift-click selects the range between two rows.
+  it("shift-click selects a range", async () => {
+    setup();
+    await screen.findByRole("link", { name: "Show b" });
+    await userEvent.click(screen.getByLabelText("Select Show a"));
+    fireEvent.click(screen.getByLabelText("Select Show c"), { shiftKey: true });
+    expect(screen.getByText("3 selected")).toBeTruthy();
+  });
+});
+
+describe("Queue keyboard shortcuts", () => {
+  // J moves the cursor, X selects the row under it, Space pauses the selection.
+  it("J and X select the row and Space pauses the selection", async () => {
     const { calls } = setup();
-    await userEvent.selectOptions(
-      await screen.findByLabelText("Priority for Show b"),
-      "High",
-    );
-    await waitFor(() =>
-      expect(calls.some((c) => c.method === "PATCH")).toBe(true),
-    );
+    await screen.findByRole("link", { name: "Show b" });
+    await userEvent.keyboard("jjx");
+    expect(screen.getByText("1 selected")).toBeTruthy();
     expect(
-      JSON.parse(calls.find((c) => c.method === "PATCH")!.body as string),
-    ).toEqual({ priority: 1 });
+      (screen.getByLabelText("Select Show b") as HTMLInputElement).checked,
+    ).toBe(true);
+    await userEvent.keyboard(" ");
+    await waitFor(() =>
+      expect(bodies(calls, "POST", "/api/v1/jobs/bulk")).toEqual([
+        { ids: ["b"], action: "pause" },
+      ]),
+    );
   });
 
+  // Delete asks first; Cmd+Up moves the selection to the top; Cmd+A selects all shown.
+  it("Delete opens the remove dialog and Ctrl+Up moves to the top", async () => {
+    const { calls } = setup();
+    await screen.findByRole("link", { name: "Show b" });
+    fireEvent.keyDown(window, { key: "a", ctrlKey: true });
+    expect(screen.getByText("4 selected")).toBeTruthy();
+    fireEvent.keyDown(window, { key: "ArrowUp", ctrlKey: true });
+    await waitFor(() =>
+      expect(bodies(calls, "POST", "/api/v1/jobs/bulk")).toEqual([
+        { ids: ["a", "b", "c", "d"], action: "move_top" },
+      ]),
+    );
+    fireEvent.keyDown(window, { key: "Delete" });
+    expect(
+      await screen.findByRole("dialog", { name: "Remove 4 downloads?" }),
+    ).toBeTruthy();
+  });
+
+  // Typing in the search box must not select or move anything.
+  it("ignores the keys while typing in the search box", async () => {
+    setup();
+    await screen.findByRole("link", { name: "Show b" });
+    await userEvent.type(screen.getByLabelText("Search queue"), "jx ");
+    expect(screen.queryByText(/selected/)).toBeNull();
+  });
+});
+
+describe("Timed pause", () => {
+  // The top bar menu must send a pause_until in the future with the flag.
+  it("Pause all > 15 minutes PUTs downloads_paused and pause_until", async () => {
+    const { calls } = setup();
+    const btn = await screen.findByRole("button", { name: "Pause all" });
+    await waitFor(() =>
+      expect((btn as HTMLButtonElement).disabled).toBe(false),
+    );
+    const before = Date.now();
+    await userEvent.click(btn);
+    await userEvent.click(screen.getByRole("menuitem", { name: /15 minutes/ }));
+    await waitFor(() =>
+      expect(bodies(calls, "PUT", "/api/v1/status")).toHaveLength(1),
+    );
+    const body = bodies(calls, "PUT", "/api/v1/status")[0];
+    expect(body.downloads_paused).toBe(true);
+    const until = new Date(body.pause_until).getTime();
+    expect(until).toBeGreaterThan(before + 14 * 60_000);
+    expect(until).toBeLessThan(Date.now() + 16 * 60_000);
+  });
+
+  // The custom entry asks for minutes and validates them.
+  it("Custom asks for minutes and refuses a bad number", async () => {
+    const { calls } = setup();
+    const btn = await screen.findByRole("button", { name: "Pause all" });
+    await waitFor(() =>
+      expect((btn as HTMLButtonElement).disabled).toBe(false),
+    );
+    await userEvent.click(btn);
+    await userEvent.click(screen.getByRole("menuitem", { name: /Custom/ }));
+    const dlg = screen.getByRole("dialog", {
+      name: "Pause for a custom time",
+    });
+    const input = within(dlg).getByLabelText("Minutes");
+    await userEvent.clear(input);
+    await userEvent.type(input, "0");
+    expect(
+      (within(dlg).getByRole("button", { name: "Pause" }) as HTMLButtonElement)
+        .disabled,
+    ).toBe(true);
+    await userEvent.clear(input);
+    await userEvent.type(input, "45");
+    await userEvent.click(within(dlg).getByRole("button", { name: "Pause" }));
+    await waitFor(() =>
+      expect(bodies(calls, "PUT", "/api/v1/status")).toHaveLength(1),
+    );
+    const body = bodies(calls, "PUT", "/api/v1/status")[0];
+    expect(new Date(body.pause_until).getTime()).toBeGreaterThan(
+      Date.now() + 44 * 60_000,
+    );
+  });
+
+  // P followed by 1, 2 or 3 pauses for 15 min, 1 h, 3 h; the sheet lists it.
+  it("P then 2 pauses for an hour and the shortcuts sheet lists it", async () => {
+    const { calls } = setup();
+    await screen.findByRole("button", { name: "Pause all" });
+    await act(async () => {
+      await Promise.resolve();
+    });
+    await userEvent.keyboard("p2");
+    await waitFor(() =>
+      expect(
+        bodies(calls, "PUT", "/api/v1/status").some((b) => b.pause_until),
+      ).toBe(true),
+    );
+    const timed = bodies(calls, "PUT", "/api/v1/status").find(
+      (b) => b.pause_until,
+    );
+    expect(new Date(timed.pause_until).getTime()).toBeGreaterThan(
+      Date.now() + 59 * 60_000,
+    );
+    await userEvent.keyboard("?");
+    const dlg = await screen.findByRole("dialog", {
+      name: "Keyboard shortcuts",
+    });
+    expect(within(dlg).getByText("Pause 15 min, 1 h, 3 h")).toBeTruthy();
+    expect(within(dlg).getByText("Next or previous row")).toBeTruthy();
+    expect(within(dlg).getByText("Select row")).toBeTruthy();
+  });
+
+  // The queue's own Pause menu: both stages at once, and the switches show the flags.
+  it("the Pause menu pauses everything and the switches follow the status", async () => {
+    const { calls } = setup();
+    const sw = await screen.findByRole("switch", {
+      name: /Download new articles/,
+    });
+    await waitFor(() => expect((sw as HTMLInputElement).checked).toBe(true));
+    await userEvent.click(screen.getAllByRole("button", { name: "Pause" })[0]!);
+    await userEvent.click(screen.getByRole("menuitem", { name: "Everything" }));
+    await waitFor(() =>
+      expect(bodies(calls, "PUT", "/api/v1/status")).toEqual([
+        { downloads_paused: true, postprocessing_paused: true },
+      ]),
+    );
+    await userEvent.click(
+      screen.getByRole("switch", { name: /Post-processing/ }),
+    );
+    await waitFor(() =>
+      expect(bodies(calls, "PUT", "/api/v1/status")).toHaveLength(2),
+    );
+  });
+});
+
+describe("Speed limit", () => {
+  // The preset sends bytes per second (MiB * 1048576); Off sends 0.
+  it("a preset PUTs the limit in bytes per second", async () => {
+    const { calls } = setup();
+    const seg = await screen.findByRole("radiogroup", { name: "Speed limit" });
+    await userEvent.click(within(seg).getByRole("radio", { name: "50" }));
+    await waitFor(() =>
+      expect(bodies(calls, "PUT", "/api/v1/status")).toEqual([
+        { bandwidth_limit: 50 * 1024 * 1024 },
+      ]),
+    );
+  });
+
+  it("Custom takes MiB/s and refuses text", async () => {
+    const { calls } = setup();
+    const seg = await screen.findByRole("radiogroup", { name: "Speed limit" });
+    await userEvent.click(within(seg).getByRole("radio", { name: "Custom" }));
+    const box = screen.getByLabelText("Custom limit");
+    await userEvent.type(box, "fast{Enter}");
+    expect(await screen.findByText(/Enter a speed in MiB\/s/)).toBeTruthy();
+    expect(bodies(calls, "PUT", "/api/v1/status")).toHaveLength(0);
+    await userEvent.clear(box);
+    await userEvent.type(box, "7.5 MiB/s{Enter}");
+    await waitFor(() =>
+      expect(bodies(calls, "PUT", "/api/v1/status")).toEqual([
+        { bandwidth_limit: 7.5 * 1024 * 1024 },
+      ]),
+    );
+  });
+
+  // A timed limit and a schedule rule must be visible so the number is not a surprise.
+  it("says when a timed limit lifts", async () => {
+    setup({
+      "GET /api/v1/status": {
+        ...idleStatus,
+        bandwidth_limit: 25 * 1024 * 1024,
+        limit_until: new Date(Date.now() + 3600_000).toISOString(),
+        limit_source: "manual",
+      },
+    });
+    expect(
+      await screen.findByText(/Held until .*, then the previous limit returns/),
+    ).toBeTruthy();
+    expect(
+      (
+        within(
+          screen.getByRole("radiogroup", { name: "Speed limit" }),
+        ).getByRole("radio", { name: "25" }) as HTMLElement
+      ).getAttribute("aria-checked"),
+    ).toBe("true");
+  });
+});
+
+describe("Queue upload and states", () => {
   // Uploading under any field name but "nzb" would be rejected by the API.
   it("uploads NZB files as multipart field nzb", async () => {
     const { calls } = setup({
       "POST /api/v1/jobs": { ids: ["x", "y"], jobs: [] },
     });
-    await screen.findByText("Show b");
+    await screen.findByRole("link", { name: "Show b" });
     const input = screen.getByLabelText("NZB files") as HTMLInputElement;
-    const files = [
+    await userEvent.upload(input, [
       new File(["<nzb/>"], "one.nzb"),
       new File(["<nzb/>"], "two.nzb"),
-    ];
-    await userEvent.upload(input, files);
+    ]);
     await waitFor(() =>
       expect(
         calls.some((c) => c.method === "POST" && c.path === "/api/v1/jobs"),
@@ -191,69 +579,125 @@ describe("Queue actions", () => {
     expect(body.getAll("nzb")).toHaveLength(2);
     expect(await screen.findByText("Added 2 NZBs to the queue.")).toBeTruthy();
   });
+
+  // An empty queue offers to add something instead of an empty table.
+  it("shows the empty state when the queue has nothing", async () => {
+    setup({
+      "GET /api/v1/queue": queueList([]),
+      "GET /api/v1/queue/summary": queueSummary({ total: 0, counts: {} }),
+    });
+    expect(await screen.findByText("Nothing in the queue")).toBeTruthy();
+    expect(screen.queryByRole("table")).toBeNull();
+  });
+
+  it("shows the loading state before the queue arrives", async () => {
+    const api = setup();
+    const real = api.fetch;
+    vi.stubGlobal("fetch", (u: string, i?: RequestInit) =>
+      String(u).includes("/queue") ? new Promise(() => undefined) : real(u, i),
+    );
+    cleanup();
+    render(<Shell session={session} onLogout={() => undefined} />);
+    expect(
+      (await screen.findAllByText("Loading the queue…")).length,
+    ).toBeGreaterThan(0);
+  });
+
+  it("shows an error when the queue cannot be loaded", async () => {
+    setup({
+      "GET /api/v1/queue": new Response(JSON.stringify({ error: "boom" }), {
+        status: 500,
+      }),
+    });
+    expect(await screen.findByText("Could not load the queue")).toBeTruthy();
+  });
 });
 
 describe("Queue live updates", () => {
   // Not refetching on hello would show a stale queue after a reconnect.
   it("refetches on hello and on a sequence gap but not on the next batch", async () => {
     const { calls } = setup();
-    await screen.findByText("Show b");
+    await screen.findByRole("link", { name: "Show b" });
     const es = FakeEventSource.last;
-    let n = queueGets(calls);
+    let n = gets(calls).length;
     act(() => es.emit("hello", { seq: 10, gap: false }));
-    await waitFor(() => expect(queueGets(calls)).toBeGreaterThan(n));
-    n = queueGets(calls);
+    await waitFor(() => expect(gets(calls).length).toBeGreaterThan(n));
+    n = gets(calls).length;
     act(() => es.emit("batch", { seq: 11, items: [] }));
     await new Promise((r) => setTimeout(r, 50));
-    expect(queueGets(calls)).toBe(n);
+    expect(gets(calls).length).toBe(n);
     act(() => es.emit("batch", { seq: 13, items: [] }));
-    await waitFor(() => expect(queueGets(calls)).toBeGreaterThan(n));
+    await waitFor(() => expect(gets(calls).length).toBeGreaterThan(n));
   });
 
-  // Progress batches must reach the row and the header speed, without a refetch.
+  // Progress batches must reach the row without a refetch.
   it("shows progress, speed and ETA from a batch", async () => {
     setup();
-    await screen.findByText("Show b");
-    const es = FakeEventSource.last;
+    await screen.findByRole("link", { name: "Show b" });
     act(() => {
-      es.emit("hello", { seq: 1, gap: false });
-      es.emit("batch", {
+      FakeEventSource.last.emit("hello", { seq: 1, gap: false });
+      FakeEventSource.last.emit("batch", {
         seq: 2,
         items: [
           {
             topic: "job",
             key: "a",
             data: {
-              JobID: "a",
-              BytesDone: 512,
-              BytesTotal: 1024,
-              Speed: 2048,
-              ETA: 90_000_000_000,
-              ArticlesOK: 5,
-              ArticlesMissing: 2,
+              job_id: "a",
+              bytes_done: 1500,
+              bytes_total: 2000,
+              speed: 4096,
+              eta_seconds: 3700,
+              files_total: 4,
+              files_done: 3,
+              stage: "download",
             },
           },
         ],
       });
     });
-    expect(await screen.findByText(/512 B of 1.0 KiB \(50%\)/)).toBeTruthy();
-    expect(screen.getByText(/ETA 1m 30s/)).toBeTruthy();
-    expect(screen.getByText(/5 articles ok, 2 missing/)).toBeTruthy();
-    expect(
-      screen
-        .getByRole("progressbar", { name: "Progress of Show a" })
-        .getAttribute("aria-valuenow"),
-    ).toBe("50");
-    expect(screen.getByText("2.0 KiB/s")).toBeTruthy();
+    const r = within(row("Show a"));
+    expect(await r.findByText("75%")).toBeTruthy();
+    expect(r.getByText("4.0 KiB/s")).toBeTruthy();
+    expect(r.getByText("1h 01m")).toBeTruthy();
+    expect(r.getByText("3 of 4 files")).toBeTruthy();
+  });
+
+  // The queue.summary topic updates the counts and totals without a request.
+  it("updates the tab counts from a queue.summary event", async () => {
+    const { calls } = setup();
+    await screen.findByRole("link", { name: "Show b" });
+    act(() => FakeEventSource.last.emit("hello", { seq: 1, gap: false }));
+    await new Promise((r) => setTimeout(r, 50));
+    const n = calls.filter((c) => c.path === "/api/v1/queue/summary").length;
+    act(() => {
+      FakeEventSource.last.emit("batch", {
+        seq: 2,
+        items: [
+          {
+            topic: "queue.summary",
+            key: "global",
+            data: queueSummary({
+              total: 9,
+              counts: { ...queueSummary().counts, paused: 5 },
+            }),
+          },
+        ],
+      });
+    });
+    expect(await screen.findByRole("tab", { name: /Paused\s*5/ })).toBeTruthy();
+    expect(screen.getByRole("tab", { name: /All\s*9/ })).toBeTruthy();
+    expect(calls.filter((c) => c.path === "/api/v1/queue/summary").length).toBe(
+      n, // no request: the event carries the numbers
+    );
   });
 
   // A dropped stream must say so, then reconnect on its own.
   it("shows a reconnecting indicator and reopens the stream", async () => {
     setup();
-    await screen.findByText("Show b");
+    await screen.findByRole("link", { name: "Show b" });
     expect(FakeEventSource.instances).toHaveLength(1);
     act(() => FakeEventSource.last.fail());
-    // The topbar indicator and the offline banner both announce it.
     const hits = await screen.findAllByText(/Reconnecting/);
     expect(hits.some((h) => h.getAttribute("role") === "status")).toBe(true);
     expect(hits.length).toBeGreaterThanOrEqual(2);
@@ -267,10 +711,12 @@ describe("Queue live updates", () => {
 describe("Failed jobs", () => {
   // The plain-language explanation must be visible; the transitions only on demand.
   it("shows the explanation and loads technical details when opened", async () => {
-    const failed = job("f", {
-      state: "failed",
-      explanation: "Too many articles are missing to repair this download.",
-    });
+    const failed: Job = {
+      ...queueJob("f", {
+        state: "failed",
+        explanation: "Too many articles are missing to repair this download.",
+      }),
+    };
     const { calls } = setup({
       "GET /api/v1/history": { total: 1, limit: 10, offset: 0, jobs: [failed] },
       "GET /api/v1/jobs/f": {

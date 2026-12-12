@@ -303,6 +303,11 @@
 .az-cmdk__group {
   color: var(--az-muted);
 }
+/* Menu headings and key hints do the same on the menu surface. */
+.az-menu__label,
+.az-menu__kbd {
+  color: var(--az-muted);
+}
 
 /* ---- shortcuts sheet ---- */
 .gz-shortcuts {

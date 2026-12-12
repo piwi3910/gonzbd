@@ -85,6 +85,155 @@ export interface Status {
   downloads_paused: boolean;
   postprocessing_paused: boolean;
   bandwidth_limit: number;
+  /** When a timed pause ends; absent when none runs. */
+  pause_until?: string;
+  /** When a timed bandwidth limit lifts; absent when none runs. */
+  limit_until?: string;
+  limit_source?: "manual" | "rule";
+}
+
+export type QueueStage =
+  "" | "download" | "verify" | "repair" | "extract" | "finalize";
+
+/** A job of GET /api/v1/queue: the job with its live progress. */
+export interface QueueJob extends Job {
+  position: number;
+  bytes_done: number;
+  bytes_total: number;
+  progress: number;
+  speed: number;
+  eta_seconds: number | null;
+  stage: QueueStage;
+  stage_progress: number;
+  files_total: number;
+  files_done: number;
+  health?: { ok: number; missing: number; recoverable: number };
+  needs_space_bytes: number;
+  server_bytes?: Record<string, number>;
+  source?: { kind: "upload" | "url"; client?: string };
+}
+
+export interface QueueList {
+  total: number;
+  limit: number;
+  offset: number;
+  jobs: QueueJob[];
+}
+
+export interface QueueSummary {
+  counts: Record<string, number>;
+  total: number;
+  bytes_total: number;
+  bytes_remaining: number;
+  bytes_blocked: number;
+  speed: number;
+  eta_seconds: number | null;
+  finish_at: string | null;
+  active_downloads: number;
+  active_postprocessing: number;
+  downloads_paused: boolean;
+  next_blocked: {
+    job_id: string;
+    name: string;
+    state: string;
+    reason: "waiting_for_space" | "downloads_paused";
+    detail: string;
+    until?: string;
+  } | null;
+}
+
+export type BulkAction =
+  | "pause"
+  | "resume"
+  | "cancel"
+  | "priority"
+  | "category"
+  | "move_top"
+  | "move_bottom"
+  | "retry";
+
+export interface BulkResponse {
+  action: string;
+  ok: number;
+  failed: number;
+  results: { id: string; ok: boolean; error?: string; reason?: string }[];
+}
+
+export interface StorageDir {
+  role: "state" | "temp" | "incomplete" | "complete";
+  path: string;
+  min_free_bytes: number;
+  free_bytes?: number;
+  total_bytes?: number;
+  error?: string;
+  volume: string;
+  projected_need_bytes: number;
+  pause_threshold_bytes: number;
+}
+
+export interface StorageVolume {
+  id: string;
+  roles: string[];
+  free_bytes?: number;
+  pause_threshold_bytes: number;
+  projected_need_bytes: number;
+  intake_paused: boolean;
+}
+
+export interface StorageInfo {
+  dirs: StorageDir[];
+  volumes: StorageVolume[];
+}
+
+export interface ForecastVolume {
+  id: string;
+  roles: string[];
+  free_bytes?: number;
+  pause_threshold_bytes: number;
+  projected_need_bytes: number;
+  free_series: number[];
+  intake_paused: boolean;
+  crosses_at: string | null;
+}
+
+export interface StorageForecast {
+  start: string;
+  step_seconds: number;
+  horizon_seconds: number;
+  speed_bytes_per_sec: number;
+  volumes: ForecastVolume[];
+}
+
+export interface StorageOrphan {
+  path: string;
+  role: string;
+  kind: "dir" | "file" | "symlink";
+  bytes: number;
+  reason: string;
+}
+
+export interface StorageCleanup {
+  dry_run: boolean;
+  orphans: StorageOrphan[];
+  total_bytes: number;
+  removed?: StorageOrphan[];
+  freed_bytes?: number;
+  skipped?: { path: string; reason: string }[];
+  errors?: string[];
+}
+
+/** GET /api/v1/metrics/series: parallel columns, null is a gap. */
+export interface MetricsSeries {
+  start: string;
+  window_seconds: number;
+  step_seconds: number;
+  points: number;
+  server?: string;
+  network_bytes_per_sec?: (number | null)[];
+  decoded_bytes_per_sec?: (number | null)[];
+  connections?: (number | null)[];
+  cpu_percent?: (number | null)[];
+  latency_ms?: (number | null)[];
 }
 
 export type Role = "primary" | "fallback";
@@ -122,6 +271,10 @@ export interface ServerStats {
   quota_used: number;
   quota_bytes: number;
   next_reset: string;
+  latency_p95_ms?: number;
+  bytes_today?: number;
+  missing_rate?: number;
+  recovered_articles?: number;
   /** Present while the server is down: routed around after consecutive connection failures. */
   down?: ServerDown;
 }

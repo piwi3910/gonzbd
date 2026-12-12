@@ -14,12 +14,21 @@ export class ApiError extends Error {
   readonly field: string;
   /** The response's longer explanation ("detail"), when it has one. */
   readonly detail: string;
-  constructor(status: number, message: string, field = "", detail = "") {
+  /** Machine-readable cause of a refusal (a 409 of /jobs/{id}/force), when given. */
+  readonly reason: string;
+  constructor(
+    status: number,
+    message: string,
+    field = "",
+    detail = "",
+    reason = "",
+  ) {
     super(message);
     this.name = "ApiError";
     this.status = status;
     this.field = field;
     this.detail = detail;
+    this.reason = reason;
   }
 }
 
@@ -84,6 +93,7 @@ export async function api<T = unknown>(
       msg,
       typeof obj.field === "string" ? obj.field : "",
       typeof obj.detail === "string" ? obj.detail : "",
+      typeof obj.reason === "string" ? obj.reason : "",
     );
   }
   return data as T;

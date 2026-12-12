@@ -1,0 +1,135 @@
+/* Dashboard parts that are page-local in the design's Main artboard. */
+
+.gz-grid3 {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(320px, 100%), 1fr));
+  gap: 18px;
+}
+.gz-grid3 > .gz-panel {
+  gap: 16px;
+}
+.gz-dashhead {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 14px;
+  flex-wrap: wrap;
+  padding: 16px 20px;
+  border-bottom: 1px solid var(--az-border);
+}
+.gz-dashhead__title {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  flex-wrap: wrap;
+}
+.gz-dashhead .gz-panel__title {
+  font-size: 14px;
+}
+.gz-panel__title {
+  font-size: 14px;
+}
+
+.gz-chartfoot {
+  display: flex;
+  gap: 22px;
+  flex-wrap: wrap;
+  font-size: 11px;
+  color: var(--az-muted);
+  border-top: 1px solid var(--az-border);
+  padding-top: 14px;
+}
+.gz-chartfoot b {
+  color: var(--az-text);
+  font-weight: 500;
+}
+
+.gz-servers {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+}
+.gz-server__name {
+  display: flex;
+  gap: 8px;
+  align-items: center;
+  font-size: 13px;
+  font-weight: 500;
+}
+
+.gz-post {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+.gz-content .gz-post__name {
+  font-size: 12px;
+  font-weight: 500;
+  color: var(--az-text);
+  text-decoration: none;
+  overflow-wrap: anywhere;
+}
+.gz-post__chips {
+  display: flex;
+  gap: 6px;
+  flex-wrap: wrap;
+}
+.gz-post__foot {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+.gz-topline {
+  border-top: 1px solid var(--az-border);
+  padding-top: 14px;
+}
+
+.gz-content .gz-ellipsis {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-size: 12px;
+  color: var(--az-text);
+  text-decoration: none;
+}
+.gz-recent {
+  font-size: 12px;
+}
+
+.gz-forecast {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  border-top: 1px solid var(--az-border);
+  padding-top: 14px;
+}
+
+.gz-orphans {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+.gz-orphans__list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  max-height: 320px;
+  overflow: auto;
+  border: 1px solid var(--az-border);
+  border-radius: var(--az-radius-md);
+}
+.gz-orphans__list li {
+  display: flex;
+  gap: 10px;
+  align-items: flex-start;
+  padding: 10px 12px;
+  border-bottom: 1px solid var(--az-border);
+}
+.gz-orphans__list li:last-child {
+  border-bottom: 0;
+}
+.gz-orphans__path {
+  font-size: 12px;
+  overflow-wrap: anywhere;
+}

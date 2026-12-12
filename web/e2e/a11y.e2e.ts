@@ -36,8 +36,9 @@ const views: View[] = [
     session: "authenticated",
     hash: "#/queue",
     ready: async (p) => {
+      await expect(p.getByRole("table")).toBeVisible();
       await expect(
-        p.getByRole("progressbar", { name: /Progress of/ }),
+        p.getByRole("link", { name: "Example.Show.S01E01.1080p.WEB-DL" }),
       ).toBeVisible();
       await expect(p.getByText("Too many articles are missing")).toBeVisible();
       await p
@@ -53,11 +54,23 @@ const views: View[] = [
     hash: "#/queue",
     ready: async (p) => {
       await p
-        .getByRole("button", { name: /^Cancel Example.Show.S01E02/ })
+        .getByRole("button", { name: /^More actions for Example.Show.S01E02/ })
         .click();
+      await p.getByRole("menuitem", { name: "Remove…" }).click();
       await expect(
-        p.getByRole("dialog", { name: "Cancel this download?" }),
+        p.getByRole("dialog", { name: "Remove this download?" }),
       ).toBeVisible();
+      // The dialog fades in; colours are only final once it has.
+      await p.evaluate(() =>
+        Promise.all(
+          document
+            .getAnimations()
+            .filter(
+              (x) => x.effect?.getComputedTiming().iterations !== Infinity,
+            )
+            .map((x) => x.finished.catch(() => undefined)),
+        ),
+      );
     },
   },
   {

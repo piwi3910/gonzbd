@@ -2,9 +2,9 @@ import { useEffect, useRef } from "react";
 import { Kbd, Modal } from "../ds/index.ts";
 import { navigate, type Route } from "../router.ts";
 
-// The shortcuts of Shortcuts.dc.html that the app implements. Rows for
-// shortcuts that are not wired up yet (timed pause, row selection in the queue
-// and history) are left out of the sheet rather than listed and dead.
+// The shortcuts of Shortcuts.dc.html that the app implements. The history
+// rows of the design's "Queue and history" group are left out until History
+// has them: a row on this sheet must work.
 
 export interface ShortcutRow {
   label: string;
@@ -18,8 +18,23 @@ export const SHORTCUT_GROUPS: { title: string; rows: ShortcutRow[] }[] = [
       { label: "Command palette", keys: ["⌘", "K"] },
       { label: "Add NZB", keys: ["N"] },
       { label: "Pause or resume all", keys: ["P"] },
+      { label: "Pause 15 min, 1 h, 3 h", keys: ["P", "1", "P", "2", "P", "3"] },
       { label: "This sheet", keys: ["?"] },
       { label: "Light or dark theme", keys: ["T"] },
+    ],
+  },
+  {
+    title: "Queue",
+    rows: [
+      { label: "Next or previous row", keys: ["J", "K"] },
+      { label: "Select row", keys: ["X"] },
+      { label: "Select a range", keys: ["Shift", "click"] },
+      { label: "Select all shown", keys: ["⌘", "A"] },
+      { label: "Pause or resume selected", keys: ["Space"] },
+      { label: "Move selected up or down", keys: ["⌥", "↑", "⌥", "↓"] },
+      { label: "Move selected to top", keys: ["⌘", "↑"] },
+      { label: "Remove selected, asks first", keys: ["⌫"] },
+      { label: "Open job", keys: ["Enter"] },
     ],
   },
   {
@@ -57,8 +72,8 @@ export function ShortcutsDialog({
               <div key={r.label} className="gz-row">
                 <span className="gz-shortcuts__label">{r.label}</span>
                 <span className="gz-shortcuts__keys">
-                  {r.keys.map((k) => (
-                    <Kbd key={k}>{k}</Kbd>
+                  {r.keys.map((k, i) => (
+                    <Kbd key={i}>{k}</Kbd>
                   ))}
                 </span>
               </div>
@@ -82,6 +97,8 @@ export interface ShortcutHandlers {
   openPalette: () => void;
   addNzb: () => void;
   togglePause: () => void;
+  /** Pause downloads for this many minutes. */
+  pauseFor: (minutes: number) => void;
   toggleTheme: () => void;
   showShortcuts: () => void;
   /** True while a dialog is open; plain shortcuts are then ignored. */
@@ -104,6 +121,7 @@ export function useShortcuts(h: ShortcutHandlers) {
   });
   useEffect(() => {
     let goAt = 0;
+    let pAt = 0;
     const on = (e: KeyboardEvent) => {
       const cur = ref.current;
       if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === "k") {
@@ -121,6 +139,15 @@ export function useShortcuts(h: ShortcutHandlers) {
         return;
       }
       goAt = 0;
+      // "P 1", "P 2", "P 3": pause for 15 min, 1 h, 3 h right after P.
+      const preset = ["1", "2", "3"].indexOf(key);
+      if (pAt && Date.now() - pAt < 1200 && preset >= 0) {
+        pAt = 0;
+        e.preventDefault();
+        cur.pauseFor([15, 60, 180][preset]!);
+        return;
+      }
+      pAt = 0;
       switch (key) {
         case "g":
           goAt = Date.now();
@@ -130,6 +157,7 @@ export function useShortcuts(h: ShortcutHandlers) {
           cur.addNzb();
           break;
         case "p":
+          pAt = Date.now();
           cur.togglePause();
           break;
         case "t":
