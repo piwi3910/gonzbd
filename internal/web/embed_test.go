@@ -3,7 +3,9 @@ package web
 import (
 	"net/http"
 	"net/http/httptest"
+	"strings"
 	"testing"
+	"testing/fstest"
 )
 
 // TestHandlerFallsBackToIndex fails if client-side routes 404 instead of
@@ -13,5 +15,26 @@ func TestHandlerFallsBackToIndex(t *testing.T) {
 	Handler().ServeHTTP(rec, httptest.NewRequest(http.MethodGet, "/queue/123", nil))
 	if rec.Code != http.StatusOK && rec.Code != http.StatusServiceUnavailable {
 		t.Fatalf("status = %d, want 200 (built) or 503 (not built)", rec.Code)
+	}
+}
+
+// TestServiceWorkerServedAtRoot fails if the push service worker is not
+// served as JavaScript from the root and uncached, or if a missing worker
+// falls back to index.html (a browser refuses to register HTML as a script).
+func TestServiceWorkerServedAtRoot(t *testing.T) {
+	h := handler(fstest.MapFS{
+		"index.html": {Data: []byte("<html></html>")},
+		"sw.js":      {Data: []byte("self.addEventListener('push', () => {});")},
+	})
+	rec := httptest.NewRecorder()
+	h.ServeHTTP(rec, httptest.NewRequest(http.MethodGet, "/sw.js", nil))
+	if rec.Code != http.StatusOK || !strings.HasPrefix(rec.Header().Get("Content-Type"), "text/javascript") {
+		t.Fatalf("sw.js: %d %q", rec.Code, rec.Header().Get("Content-Type"))
+	}
+	if rec.Header().Get("Cache-Control") != "no-cache" {
+		t.Errorf("Cache-Control = %q", rec.Header().Get("Cache-Control"))
+	}
+	if !strings.Contains(rec.Body.String(), "push") {
+		t.Errorf("body = %q", rec.Body)
 	}
 }

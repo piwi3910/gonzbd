@@ -18,11 +18,26 @@ func Handler() http.Handler {
 	if err != nil {
 		panic(err) // the embed path is a compile-time constant
 	}
+	return handler(sub)
+}
+
+// ServiceWorker is the file name of the push service worker. It is served
+// from the root of the UI, so its scope is the whole app (and the base path
+// the app is mounted under), and it is never cached: a browser checks it for
+// changes at least daily, and a stale worker would keep an old click handler.
+// The server sets no Content-Security-Policy, so nothing blocks it; a policy
+// added later needs worker-src 'self'.
+const ServiceWorker = "sw.js"
+
+func handler(sub fs.FS) http.Handler {
 	files := http.FileServerFS(sub)
 	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		path := strings.TrimPrefix(r.URL.Path, "/")
 		if path != "" {
 			if _, err := fs.Stat(sub, path); err == nil {
+				if path == ServiceWorker {
+					w.Header().Set("Cache-Control", "no-cache")
+				}
 				files.ServeHTTP(w, r)
 				return
 			}
