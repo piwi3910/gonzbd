@@ -389,7 +389,7 @@ test.describe("TestUILiveAndScale", () => {
     ).toBe(204);
     await expect.poll(async () => (await info()).drops).toBe(drops + 1);
     await expect(
-      page.getByRole("status").filter({ hasText: "Reconnecting" }),
+      page.getByRole("status").filter({ hasText: "Reconnecting" }).first(),
     ).toBeVisible({ timeout: 5000 });
     await api.submit("Missed.While.Disconnected");
 
@@ -397,7 +397,7 @@ test.describe("TestUILiveAndScale", () => {
     // fetched again (hello triggers a refetch) and progress moves again.
     await expect(
       page.getByRole("status").filter({ hasText: "Reconnecting" }),
-    ).toBeHidden({ timeout: 20_000 });
+    ).toHaveCount(0, { timeout: 20_000 });
     await expect(
       page.getByRole("heading", { name: /^Downloads/ }),
     ).toContainText(String(total + 1), { timeout: 15_000 });
