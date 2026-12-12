@@ -1,36 +1,83 @@
-import { api } from "../api/client.ts";
+import { api, apiUrl } from "../api/client.ts";
 import type {
+  BulkResponse,
   Category,
+  HistoryDeleteResult,
+  HistoryList,
+  HistorySummary,
   Job,
   JobDetail,
-  JobList,
   JobLogs,
   Retention,
 } from "../api/types.ts";
 
-export interface HistoryQuery {
+export type Outcome = "" | "completed" | "failed" | "cancelled";
+
+/** What the list, the summary and the export share. */
+export interface HistoryFilter {
   q: string;
-  state: "" | "completed" | "failed" | "cancelled";
+  outcome: Outcome;
   category: string;
-  from: string; // YYYY-MM-DD or ""
+  /** Instants (RFC 3339) bounding when jobs finished; "" is open. */
+  from: string;
   to: string;
+}
+
+export interface HistoryQuery extends HistoryFilter {
+  /** Sort key with a leading "-" for descending; "" is newest first. */
+  sort: string;
   limit: number;
   offset: number;
 }
 
-export function historyUrl(f: HistoryQuery): string {
+function params(f: HistoryFilter, withOutcome = true): URLSearchParams {
   const p = new URLSearchParams();
   if (f.q) p.set("q", f.q);
-  if (f.state) p.set("state", f.state);
+  if (withOutcome && f.outcome) p.set("outcome", f.outcome);
   if (f.category) p.set("category", f.category);
   if (f.from) p.set("from", f.from);
   if (f.to) p.set("to", f.to);
+  return p;
+}
+
+export function historyUrl(f: HistoryQuery): string {
+  const p = params(f);
+  if (f.sort) p.set("sort", f.sort);
   p.set("limit", String(f.limit));
   p.set("offset", String(f.offset));
   return `/api/v1/history?${p.toString()}`;
 }
 
-export const fetchHistory = (f: HistoryQuery) => api<JobList>(historyUrl(f));
+export const fetchHistory = (f: HistoryQuery) =>
+  api<HistoryList>(historyUrl(f));
+
+/** The summary ignores the outcome: the tabs show every outcome's count. */
+export const fetchHistorySummary = (f: HistoryFilter) =>
+  api<HistorySummary>(`/api/v1/history/summary?${params(f, false)}`);
+
+/** Where the CSV download of the same filters lives (the session cookie authorises it). */
+export function exportUrl(f: HistoryFilter & { sort: string }): string {
+  const p = params(f);
+  if (f.sort) p.set("sort", f.sort);
+  return apiUrl(`/api/v1/history/export.csv?${p}`);
+}
+
+/** Removes rows by id or by filter; files go too only when deleteFiles is true. */
+export const deleteHistory = (
+  target: { ids: string[] } | { filter: Partial<HistoryFilter> },
+  deleteFiles: boolean,
+) =>
+  api<HistoryDeleteResult>("/api/v1/history", {
+    method: "DELETE",
+    body: { ...target, delete_files: deleteFiles },
+  });
+
+/** Queues failed jobs again; files kept from the failed run are re-used. */
+export const retryJobs = (ids: string[]) =>
+  api<BulkResponse>("/api/v1/jobs/bulk", {
+    method: "POST",
+    body: { ids, action: "retry" },
+  });
 
 // The API answers {categories: [...]}.
 export const fetchCategories = () =>

@@ -100,6 +100,11 @@ type Options struct {
 	// any OnFileComplete for it, with the names of every file the NZB will
 	// write into the job's incomplete directory. It must not block.
 	OnJobStart func(j job.Job, files []string)
+	// OnMissing, when set, is called once when a job's download phase ends
+	// (not when it was interrupted) with how many of its total articles each
+	// server reported missing, keyed by server id. It is not called when no
+	// server did. It runs on the job's run goroutine and must not block long.
+	OnMissing func(ctx context.Context, jobID string, total int, byServer map[string]int)
 	// Par2State, when set together with OnDownloaded, receives what inline
 	// PAR2 verification learned about a job (see par2.go) before OnDownloaded
 	// is called, or when the job is stopped early.

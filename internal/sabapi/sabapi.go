@@ -86,6 +86,11 @@ type Options struct {
 	CompleteDir   string // reported to clients and the root del_files may delete under
 	IncompleteDir string // job directories removed by del_files live below it
 
+	// OnAdded, when set, is told which client added the jobs of an add
+	// request (its name from the User-Agent, "" when unknown), so the history
+	// can show who is waiting for the result. Errors are the callback's own.
+	OnAdded func(ctx context.Context, ids []string, client string)
+
 	// Retry re-queues a failed job (mode=retry). Default: failed -> queued.
 	Retry func(ctx context.Context, id string) error
 

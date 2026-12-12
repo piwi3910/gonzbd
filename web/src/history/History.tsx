@@ -1,594 +1,776 @@
+import { useEffect, useMemo, useState } from "react";
+import type { Category, HistoryJob } from "../api/types.ts";
 import {
-  useCallback,
-  useEffect,
-  useId,
-  useRef,
-  useState,
-  type ChangeEvent,
-} from "react";
-import { ApiError } from "../api/client.ts";
-import type {
-  Category,
-  Job,
-  JobDetail,
-  JobLogs,
-  Retention,
-} from "../api/types.ts";
-import { useLive } from "../events/useEventStream.ts";
-import { formatBytes, formatDate, formatDuration } from "../format.ts";
-import { STATE_LABEL } from "../queue/model.ts";
-import { Drawer } from "../ui/Drawer.tsx";
+  Alert,
+  Badge,
+  Button,
+  Checkbox,
+  DateRangePicker,
+  DropdownMenu,
+  EmptyState,
+  Icon,
+  IconButton,
+  Input,
+  Modal,
+  Pagination,
+  Select,
+  StatCard,
+  Tabs,
+  type DateRange,
+  type MenuItem,
+} from "../ds/index.ts";
+import { formatBytes } from "../format.ts";
+import { PageHead } from "../shell/PageHead.tsx";
+import { LoadingBlock } from "../states/States.tsx";
+import { useToasts } from "../ui/toasts.tsx";
 import {
+  deleteHistory,
+  exportUrl,
   fetchCategories,
-  fetchHistory,
-  fetchJobDetail,
-  fetchJobLogs,
-  fetchRetention,
-  reprocessJob,
-  saveRetention,
-  type HistoryQuery,
+  retryJobs,
+  type HistoryFilter,
+  type Outcome,
 } from "./actions.ts";
+import { Details } from "./Details.tsx";
+import {
+  bytesParts,
+  dayLabel,
+  durationParts,
+  finishedText,
+  lastDays,
+  OUTCOME_BADGE,
+  outputText,
+  rangeBounds,
+  shortDuration,
+  startOfDay,
+  tookOf,
+  tookText,
+} from "./model.ts";
+import { Retention } from "./Retention.tsx";
+import { useHistoryData } from "./useHistoryData.ts";
+import "../queue/queue.css";
+import "./history.css";
 
-const PAGE = 50;
+const PAGE = 10;
 const SEARCH_DEBOUNCE_MS = 250;
-/** Finished jobs arrive in bursts; one reload covers a burst. */
-const LIVE_RELOAD_MS = 500;
-const FINISHED = new Set(["completed", "failed", "cancelled"]);
+const DEFAULT_DAYS = 30;
+
+const TABS: { id: Outcome | "all"; label: string }[] = [
+  { id: "all", label: "All" },
+  { id: "completed", label: "Completed" },
+  { id: "failed", label: "Failed" },
+  { id: "cancelled", label: "Cancelled" },
+];
 
 const message = (e: unknown) =>
   e instanceof Error ? e.message : "Something went wrong";
 
-const initial: HistoryQuery = {
-  q: "",
-  state: "",
-  category: "",
-  from: "",
-  to: "",
-  limit: PAGE,
-  offset: 0,
-};
+const spanDays = (r: DateRange) =>
+  Math.round(
+    (startOfDay(r.to ?? r.from).getTime() - startOfDay(r.from).getTime()) /
+      864e5,
+  ) + 1;
+
+interface Removal {
+  /** The rows to remove: ids, or every match of a filter. */
+  target: { ids: string[] } | { filter: Partial<HistoryFilter> };
+  title: string;
+  text: string;
+  deleteFiles: boolean;
+}
+
+type SortKey = "name" | "outcome" | "size" | "finished";
+const HEADS: {
+  key: SortKey | null;
+  label: string;
+  align?: "right";
+  width?: string;
+}[] = [
+  { key: "name", label: "Name", width: "30%" },
+  { key: "outcome", label: "Outcome" },
+  { key: "size", label: "Size", align: "right" },
+  { key: "finished", label: "Finished" },
+  { key: null, label: "Took", align: "right" },
+  { key: null, label: "Output", width: "22%" },
+];
 
 export function History() {
-  const [filters, setFilters] = useState<HistoryQuery>(initial);
-  const [searchText, setSearchText] = useState("");
-  const [rows, setRows] = useState<Job[]>([]);
-  const [total, setTotal] = useState(0);
-  const [loaded, setLoaded] = useState(false);
-  const [error, setError] = useState("");
+  const { push, node: toasts } = useToasts();
+  const [tab, setTab] = useState<Outcome | "all">("all");
+  const [search, setSearch] = useState("");
+  const [q, setQ] = useState("");
+  const [category, setCategory] = useState("");
+  const [range, setRange] = useState<DateRange>(() => lastDays(DEFAULT_DAYS));
+  const [sort, setSort] = useState("");
+  const [page, setPage] = useState(1);
+  const [selected, setSelected] = useState<Set<string>>(new Set());
+  const [open, setOpen] = useState<HistoryJob | null>(null);
   const [categories, setCategories] = useState<Category[]>([]);
-  const [open, setOpen] = useState<Job | null>(null);
-  const latest = useRef(0);
-  const ids = {
-    q: useId(),
-    state: useId(),
-    cat: useId(),
-    from: useId(),
-    to: useId(),
-  };
+  const [removal, setRemoval] = useState<Removal | null>(null);
+  const [removing, setRemoving] = useState(false);
 
-  const load = useCallback(async (f: HistoryQuery) => {
-    const mine = ++latest.current;
-    try {
-      const page = await fetchHistory(f);
-      if (mine !== latest.current) return; // a newer query is in flight
-      setRows(page.jobs ?? []);
-      setTotal(page.total);
-      setError("");
-    } catch (e) {
-      if (
-        mine === latest.current &&
-        !(e instanceof ApiError && e.status === 401)
-      )
-        setError(message(e));
-    } finally {
-      if (mine === latest.current) setLoaded(true);
-    }
-  }, []);
-
+  // The search box feeds the query after a short pause in typing.
   useEffect(() => {
-    void load(filters);
-  }, [load, filters]);
-
-  // Live: a job that finishes while the page is open appears without a reload,
-  // and everything missed during a stream interruption is fetched again.
-  const live = useLive();
-  const filtersRef = useRef(filters);
-  useEffect(() => {
-    filtersRef.current = filters;
-  }, [filters]);
-  const seenTick = useRef(live.refetchTick);
-  const finishedKey = live.stream.jobUpdates.some((j) => FINISHED.has(j.state))
-    ? live.batchTick
-    : -1;
-  const reload = useRef<ReturnType<typeof setTimeout> | undefined>(undefined);
-  useEffect(() => {
-    const resumed = seenTick.current !== live.refetchTick;
-    seenTick.current = live.refetchTick;
-    if ((!resumed && finishedKey < 0) || reload.current) return;
-    // A burst of finished jobs is one reload. The timer must outlive the next
-    // batch (which no longer carries the finished job), so it is not cleared
-    // when this effect re-runs.
-    reload.current = setTimeout(() => {
-      reload.current = undefined;
-      void load(filtersRef.current);
-    }, LIVE_RELOAD_MS);
-  }, [live.refetchTick, finishedKey, load]);
-  useEffect(() => () => clearTimeout(reload.current), []);
-
-  useEffect(() => {
-    fetchCategories().then(
-      (c) => setCategories(c ?? []),
-      () => undefined,
-    );
-  }, []);
-
-  // Typing waits for a pause before it queries; every other filter applies at once.
-  useEffect(() => {
-    if (searchText === filters.q) return;
-    const t = setTimeout(
-      () => setFilters((f) => ({ ...f, q: searchText, offset: 0 })),
-      SEARCH_DEBOUNCE_MS,
-    );
+    if (search.trim() === q) return;
+    const t = setTimeout(() => setQ(search.trim()), SEARCH_DEBOUNCE_MS);
     return () => clearTimeout(t);
-  }, [searchText, filters.q]);
+  }, [search, q]);
+  useEffect(() => setPage(1), [tab, q, category, range, sort]);
 
-  const set =
-    (k: "state" | "category" | "from" | "to") =>
-    (e: ChangeEvent<HTMLInputElement | HTMLSelectElement>) =>
-      setFilters(
-        (f) => ({ ...f, [k]: e.target.value, offset: 0 }) as HistoryQuery,
-      );
+  // A range still being picked (one end chosen) waits for its second end.
+  const [applied, setApplied] = useState(range);
+  useEffect(() => {
+    if (range.to) setApplied(range);
+  }, [range]);
+  const bounds = useMemo(() => rangeBounds(applied), [applied]);
 
-  const filtered =
-    filters.q ||
-    filters.state ||
-    filters.category ||
-    filters.from ||
-    filters.to;
-  const last = filters.offset + rows.length;
-
-  function clear() {
-    setSearchText("");
-    setFilters(initial);
-  }
-
-  return (
-    <>
-      <div className="page-head">
-        <h1>History</h1>
-      </div>
-
-      <form
-        className="filters"
-        role="search"
-        aria-label="Filter history"
-        onSubmit={(e) => e.preventDefault()}
-      >
-        <div className="field">
-          <label htmlFor={ids.q}>Search by name</label>
-          <input
-            id={ids.q}
-            type="search"
-            value={searchText}
-            onChange={(e) => setSearchText(e.target.value)}
-          />
-        </div>
-        <div className="field">
-          <label htmlFor={ids.state}>Outcome</label>
-          <select id={ids.state} value={filters.state} onChange={set("state")}>
-            <option value="">All</option>
-            <option value="completed">Completed</option>
-            <option value="failed">Failed</option>
-            <option value="cancelled">Cancelled</option>
-          </select>
-        </div>
-        <div className="field">
-          <label htmlFor={ids.cat}>Category</label>
-          <select
-            id={ids.cat}
-            value={filters.category}
-            onChange={set("category")}
-          >
-            <option value="">All</option>
-            {categories.map((c) => (
-              <option key={c.name} value={c.name}>
-                {c.name}
-              </option>
-            ))}
-          </select>
-        </div>
-        <div className="field">
-          <label htmlFor={ids.from}>Finished from</label>
-          <input
-            id={ids.from}
-            type="date"
-            value={filters.from}
-            max={filters.to || undefined}
-            onChange={set("from")}
-          />
-        </div>
-        <div className="field">
-          <label htmlFor={ids.to}>Finished until</label>
-          <input
-            id={ids.to}
-            type="date"
-            value={filters.to}
-            min={filters.from || undefined}
-            onChange={set("to")}
-          />
-        </div>
-        {filtered && (
-          <div className="field">
-            <button type="button" onClick={clear}>
-              Clear filters
-            </button>
-          </div>
-        )}
-      </form>
-
-      {error && (
-        <p role="alert" className="error-banner">
-          {error}
-        </p>
-      )}
-
-      <section aria-labelledby="results-h">
-        <h2 id="results-h">
-          Finished jobs{" "}
-          <span className="muted count">{total.toLocaleString()}</span>
-        </h2>
-        {!loaded ? (
-          <p role="status">Loading history...</p>
-        ) : rows.length === 0 ? (
-          <p className="empty">
-            {filtered
-              ? "No finished jobs match these filters."
-              : "Nothing has finished yet."}
-          </p>
-        ) : (
-          <ul className="rows" aria-label="Finished jobs">
-            {rows.map((j) => (
-              <li
-                key={j.id}
-                className={`job${j.state === "failed" ? " problem" : ""}`}
-              >
-                <div className="job-main">
-                  <h3 className="job-name">{j.name}</h3>
-                  <span
-                    className={`badge${j.state === "failed" ? " bad" : ""}`}
-                  >
-                    {STATE_LABEL[j.state] ?? j.state}
-                  </span>
-                  {j.category && <span className="muted">{j.category}</span>}
-                </div>
-                <p className="stats">
-                  {j.bytes > 0 ? formatBytes(j.bytes) : "Size unknown"} &middot;
-                  finished{" "}
-                  <time dateTime={j.updated_at}>
-                    {formatDate(j.updated_at)}
-                  </time>
-                </p>
-                <div className="job-actions">
-                  <button
-                    type="button"
-                    onClick={() => setOpen(j)}
-                    aria-label={`Details for ${j.name}`}
-                  >
-                    Details
-                  </button>
-                </div>
-              </li>
-            ))}
-          </ul>
-        )}
-        {total > PAGE && (
-          <nav className="pager" aria-label="History pages">
-            <button
-              type="button"
-              disabled={filters.offset === 0}
-              onClick={() =>
-                setFilters((f) => ({
-                  ...f,
-                  offset: Math.max(0, f.offset - PAGE),
-                }))
-              }
-            >
-              Previous
-            </button>
-            <span>
-              {filters.offset + 1}&ndash;{last} of {total.toLocaleString()}
-            </span>
-            <button
-              type="button"
-              disabled={last >= total}
-              onClick={() =>
-                setFilters((f) => ({ ...f, offset: f.offset + PAGE }))
-              }
-            >
-              Next
-            </button>
-          </nav>
-        )}
-      </section>
-
-      <RetentionSettings />
-
-      {open && (
-        <Drawer title={open.name} onClose={() => setOpen(null)}>
-          <JobDetails
-            job={open}
-            onChanged={() => {
-              void load(filters);
-            }}
-          />
-        </Drawer>
-      )}
-    </>
+  const filter: HistoryFilter = useMemo(
+    () => ({
+      q,
+      outcome: tab === "all" ? "" : tab,
+      category,
+      ...bounds,
+    }),
+    [q, tab, category, bounds],
   );
-}
-
-/** Wording for the job's outcome when the server recorded none. */
-function outcomeText(job: Job): string {
-  if (job.explanation) return job.explanation;
-  if (job.state === "completed") return "Completed without problems.";
-  if (job.state === "cancelled") return "Cancelled.";
-  return "No explanation was recorded for this job.";
-}
-
-function JobDetails({ job, onChanged }: { job: Job; onChanged: () => void }) {
-  const [detail, setDetail] = useState<JobDetail | null>(null);
-  const [logs, setLogs] = useState<JobLogs | null>(null);
-  const [err, setErr] = useState("");
-  const [retry, setRetry] = useState<{
-    kind: "ok" | "refused" | "error";
-    text: string;
-  } | null>(null);
-  const [busy, setBusy] = useState(false);
+  const query = useMemo(
+    () => ({ ...filter, sort, limit: PAGE, offset: (page - 1) * PAGE }),
+    [filter, sort, page],
+  );
+  const { list, summary, error, loaded, reload } = useHistoryData(query);
+  const jobs = useMemo(() => list?.jobs ?? [], [list]);
+  const total = list?.total ?? 0;
+  const pageCount = Math.max(1, Math.ceil(total / PAGE));
+  useEffect(() => {
+    if (page > pageCount) setPage(pageCount);
+  }, [page, pageCount]);
 
   useEffect(() => {
-    let live = true;
-    Promise.all([fetchJobDetail(job.id), fetchJobLogs(job.id)]).then(
-      ([d, l]) => {
-        if (!live) return;
-        setDetail(d);
-        setLogs(l);
-      },
-      (e: unknown) => live && setErr(message(e)),
-    );
-    return () => {
-      live = false;
-    };
-  }, [job.id]);
-
-  async function rerun() {
-    setBusy(true);
-    setRetry(null);
-    try {
-      await reprocessJob(job.id);
-      setRetry({
-        kind: "ok",
-        text: "Post-processing started again from the downloaded files. Follow it in the queue.",
-      });
-      onChanged();
-    } catch (e) {
-      if (e instanceof ApiError && e.status === 409) {
-        setRetry({ kind: "refused", text: e.detail || e.message });
-      } else {
-        setRetry({ kind: "error", text: message(e) });
-      }
-    } finally {
-      setBusy(false);
-    }
-  }
-
-  const transitions = detail?.transitions ?? [];
-  return (
-    <>
-      <section aria-labelledby="outcome-h">
-        <h3 id="outcome-h">Outcome</h3>
-        <p>
-          <span className={`badge${job.state === "failed" ? " bad" : ""}`}>
-            {STATE_LABEL[job.state] ?? job.state}
-          </span>{" "}
-          {outcomeText(job)}
-        </p>
-        {job.state === "failed" && (
-          <>
-            <button
-              type="button"
-              className="primary"
-              disabled={busy}
-              onClick={() => void rerun()}
-            >
-              Run post-processing again
-            </button>
-            {retry?.kind === "ok" && (
-              <p role="status" className="notice">
-                {retry.text}
-              </p>
-            )}
-            {retry?.kind === "refused" && (
-              <div role="alert" className="error-banner">
-                <p>Cannot run post-processing again: {retry.text}</p>
-                <p>
-                  Downloading it again is not possible from history.{" "}
-                  <a href="#/add">Add the NZB again</a> to start a fresh
-                  download.
-                </p>
-              </div>
-            )}
-            {retry?.kind === "error" && (
-              <p role="alert" className="error-banner">
-                {retry.text}
-              </p>
-            )}
-          </>
-        )}
-      </section>
-
-      <section aria-labelledby="timing-h">
-        <h3 id="timing-h">Timings</h3>
-        <dl className="counters">
-          <dt>Added</dt>
-          <dd>{formatDate(job.created_at)}</dd>
-          <dt>Finished</dt>
-          <dd>{formatDate(job.updated_at)}</dd>
-          <dt>Total time</dt>
-          <dd>
-            {formatDuration(
-              (Date.parse(job.updated_at) - Date.parse(job.created_at)) / 1000,
-            )}
-          </dd>
-        </dl>
-        {transitions.length > 0 && (
-          <ol className="transitions" aria-label="State changes">
-            {transitions.map((t, i) => (
-              <li key={i}>
-                <time dateTime={t.at}>{formatDate(t.at)}</time>{" "}
-                {t.from || "start"} &rarr; {t.to}
-                {t.explanation && (
-                  <span className="muted"> &mdash; {t.explanation}</span>
-                )}
-              </li>
-            ))}
-          </ol>
-        )}
-      </section>
-
-      <section aria-labelledby="output-h">
-        <h3 id="output-h">Output</h3>
-        {logs ? (
-          logs.output_path ? (
-            <p>
-              <code className="path">{logs.output_path}</code>
-            </p>
-          ) : (
-            <p className="muted">No output was published for this job.</p>
-          )
-        ) : (
-          !err && <p role="status">Loading...</p>
-        )}
-      </section>
-
-      <section aria-labelledby="logs-h">
-        <h3 id="logs-h">Stage logs</h3>
-        {err && (
-          <p role="alert" className="error-banner">
-            {err}
-          </p>
-        )}
-        {logs && logs.stages.length === 0 && (
-          <p className="muted">No post-processing ran for this job.</p>
-        )}
-        {logs?.stages.map((s, i) => (
-          <details key={i} className="stage-log">
-            <summary>
-              {s.stage}, attempt {s.attempt}:{" "}
-              {s.ok ? "succeeded" : s.finished_at ? "failed" : "did not finish"}
-            </summary>
-            {s.error && <p className="bad-text">{s.error}</p>}
-            {s.outcome && <p className="muted">Outcome: {s.outcome}</p>}
-            <pre
-              tabIndex={0}
-              aria-label={`Log of ${s.stage}, attempt ${s.attempt}`}
-            >
-              {s.log || "(no output)"}
-            </pre>
-          </details>
-        ))}
-      </section>
-    </>
-  );
-}
-
-function RetentionSettings() {
-  const [value, setValue] = useState<{ days: string; count: string } | null>(
-    null,
-  );
-  const [note, setNote] = useState("");
-  const [err, setErr] = useState("");
-  const ids = { days: useId(), count: useId() };
-
-  useEffect(() => {
-    fetchRetention().then(
-      (r) =>
-        setValue({
-          days: String(r.history_retention_days),
-          count: String(r.history_retention_count),
-        }),
-      () => undefined, // an older server has no retention settings; hide the form
-    );
+    fetchCategories().then(setCategories, () => undefined);
   }, []);
-  if (!value) return null;
 
-  async function save() {
-    if (!value) return;
-    const body: Retention = {
-      history_retention_days: Number(value.days),
-      history_retention_count: Number(value.count),
-    };
-    setNote("");
-    setErr("");
-    if (
-      ![body.history_retention_days, body.history_retention_count].every(
-        (n) => Number.isInteger(n) && n >= 0,
-      )
-    ) {
-      setErr("Enter whole numbers, 0 or more.");
-      return;
-    }
+  // Keep the open drawer current, and drop selections that left the page.
+  useEffect(() => {
+    if (!list) return;
+    setOpen((o) => (o ? (list.jobs.find((j) => j.id === o.id) ?? o) : o));
+    setSelected((s) => {
+      const ids = new Set(list.jobs.map((j) => j.id));
+      const next = new Set([...s].filter((i) => ids.has(i)));
+      return next.size === s.size ? s : next;
+    });
+  }, [list]);
+
+  const picked = jobs.filter((j) => selected.has(j.id));
+  const pickedFailed = picked.filter((j) => j.state === "failed");
+  const allSelected = jobs.length > 0 && jobs.every((j) => selected.has(j.id));
+  const filtered = !!(q || category || tab !== "all");
+
+  async function retry(js: HistoryJob[]) {
+    const ids = js.filter((j) => j.state === "failed").map((j) => j.id);
+    if (ids.length === 0) return;
     try {
-      await saveRetention(body);
-      setNote("Retention saved.");
+      const res = await retryJobs(ids);
+      if (res.failed > 0) {
+        push({
+          tone: "warn",
+          title: `${res.failed} of ${ids.length} ${ids.length === 1 ? "job was" : "jobs were"} not retried`,
+          body: res.results.find((r) => !r.ok)?.error,
+        });
+      }
+      if (res.ok > 0)
+        push({
+          tone: "good",
+          title: `${res.ok} ${res.ok === 1 ? "job" : "jobs"} queued again`,
+          body: "Follow them in the queue.",
+        });
     } catch (e) {
-      setErr(message(e));
+      push({ tone: "bad", title: "Could not retry", body: message(e) });
     }
+    setSelected(new Set());
+    await reload();
+  }
+
+  async function confirmRemoval() {
+    if (!removal) return;
+    setRemoving(true);
+    try {
+      const res = await deleteHistory(removal.target, removal.deleteFiles);
+      push({
+        tone: res.failed.length > 0 ? "warn" : "good",
+        title: `Removed ${res.deleted} ${res.deleted === 1 ? "job" : "jobs"} from history`,
+        body:
+          res.failed.length > 0
+            ? `${res.failed.length} kept because their files could not be deleted: ${res.failed[0]?.error}`
+            : res.files_removed > 0
+              ? `Deleted files of ${res.files_removed} ${res.files_removed === 1 ? "job" : "jobs"}.`
+              : "Files on disk were left alone.",
+      });
+      setOpen((o) =>
+        o && "ids" in removal.target && removal.target.ids.includes(o.id)
+          ? null
+          : o,
+      );
+      setSelected(new Set());
+    } catch (e) {
+      push({ tone: "bad", title: "Could not remove", body: message(e) });
+    }
+    setRemoval(null);
+    setRemoving(false);
+    await reload();
+  }
+
+  function askRemove(js: HistoryJob[], deleteFiles: boolean) {
+    setRemoval({
+      target: { ids: js.map((j) => j.id) },
+      title:
+        js.length === 1
+          ? "Remove this job from history?"
+          : `Remove ${js.length} jobs from history?`,
+      text:
+        js.length === 1
+          ? js[0]!.name
+          : `${js.length} jobs will be removed from history.`,
+      deleteFiles,
+    });
+  }
+
+  function askClearFailed() {
+    const n = summary?.failed ?? 0;
+    setRemoval({
+      target: {
+        filter: { ...filter, outcome: "failed" },
+      },
+      title: `Remove ${n} failed ${n === 1 ? "job" : "jobs"} from history?`,
+      text: `Every failed job in ${rangeText(applied)}${q || category ? " matching the search and category" : ""} is removed from history.`,
+      deleteFiles: false,
+    });
+  }
+
+  function copyPath(j: HistoryJob) {
+    void navigator.clipboard?.writeText(j.output_path).then(
+      () =>
+        push({
+          tone: "good",
+          title: "Output path copied",
+          body: j.output_path,
+        }),
+      () =>
+        push({
+          tone: "warn",
+          title: "Could not copy the path",
+          body: j.output_path,
+        }),
+    );
+  }
+
+  function menu(j: HistoryJob): MenuItem[] {
+    const items: MenuItem[] = [
+      { label: "Open details", icon: "file-text", onSelect: () => setOpen(j) },
+    ];
+    if (j.state === "failed")
+      items.push({
+        label: "Retry download",
+        icon: "rotate-ccw",
+        onSelect: () => void retry([j]),
+      });
+    if (j.output_path)
+      items.push({
+        label: "Copy output path",
+        icon: "copy",
+        onSelect: () => copyPath(j),
+      });
+    items.push(
+      { divider: true },
+      {
+        label: "Remove from history…",
+        icon: "trash-2",
+        onSelect: () => askRemove([j], false),
+      },
+      {
+        label: "Delete files and remove…",
+        icon: "trash-2",
+        danger: true,
+        onSelect: () => askRemove([j], true),
+      },
+    );
+    return items;
+  }
+
+  const failed = summary?.failed ?? 0;
+  const prev = summary?.previous;
+  const days = spanDays(applied);
+  const median = durationParts(summary?.median_done_seconds ?? 0);
+  const delivered = bytesParts(summary?.bytes_delivered ?? 0);
+  const trend = (summary?.daily ?? []).map((d) => d.completed);
+  const catOptions = [
+    { value: "", label: "All categories" },
+    ...categories.map((c) => ({ value: c.name, label: c.name })),
+  ];
+  const tabs = TABS.map((t) => ({
+    ...t,
+    count:
+      t.id === "all"
+        ? (summary?.total ?? 0)
+        : (summary?.[t.id as "completed" | "failed" | "cancelled"] ?? 0),
+  }));
+  const empty =
+    loaded && !error && (summary?.total ?? total) === 0 && !q && !category;
+  // Newest first is the default order; the other columns start ascending.
+  const sortOrder = (key: SortKey) =>
+    key === "finished" ? ["", "finished"] : ["", key, `-${key}`];
+  const ariaSort = (key: SortKey | null) => {
+    if (!key) return undefined;
+    if (key === "finished" && sort === "") return "descending" as const;
+    if (sort.replace(/^-/, "") !== key) return undefined;
+    return sort.startsWith("-")
+      ? ("descending" as const)
+      : ("ascending" as const);
+  };
+  function sortBy(key: SortKey) {
+    const order = sortOrder(key);
+    const at = order.indexOf(sort);
+    setSort(order[(at + 1) % order.length] ?? "");
   }
 
   return (
-    <details className="retention">
-      <summary>History retention</summary>
-      <p className="hint">
-        Old entries are removed from this list automatically. Downloaded files
-        in your complete folder are never deleted. 0 keeps everything.
-      </p>
-      <div className="filters">
-        <div className="field">
-          <label htmlFor={ids.days}>Keep entries for (days)</label>
-          <input
-            id={ids.days}
-            type="text"
-            inputMode="numeric"
-            value={value.days}
-            onChange={(e) => setValue({ ...value, days: e.target.value })}
-          />
+    <>
+      <PageHead
+        eyebrow="Download client"
+        title="History"
+        sub={
+          summary
+            ? `${summary.total.toLocaleString()} ${summary.total === 1 ? "job" : "jobs"} in ${rangeText(applied)} · outputs stay on disk when history is removed`
+            : "Loading the history…"
+        }
+        actions={
+          <>
+            <DateRangePicker value={range} onChange={setRange} />
+            <a
+              className="az-btn az-btn--secondary az-btn--sm"
+              href={exportUrl({ ...filter, sort })}
+              download="gonzbd-history.csv"
+            >
+              <Icon name="file-down" size={13} />
+              Export CSV
+            </a>
+            <Button
+              variant="secondary"
+              size="sm"
+              icon="trash-2"
+              disabled={failed === 0}
+              onClick={askClearFailed}
+            >
+              Clear failed
+            </Button>
+          </>
+        }
+      />
+      {error && (
+        <Alert tone="bad" title="Could not load the history">
+          {error}
+        </Alert>
+      )}
+
+      <div className="gz-cards4">
+        <StatCard
+          label="Completed"
+          value={(summary?.completed ?? 0).toLocaleString()}
+          icon="circle-check"
+          sub={
+            summary && summary.completed + summary.failed > 0
+              ? `${summary.success_rate.toFixed(1)}% success`
+              : "no finished downloads yet"
+          }
+          trend={trend.length > 1 ? trend : undefined}
+        />
+        <StatCard
+          label="Failed"
+          value={failed.toLocaleString()}
+          icon="circle-x"
+          delta={
+            prev
+              ? {
+                  value: `${failed - prev.failed > 0 ? "+" : failed === prev.failed ? "±" : "−"}${Math.abs(failed - prev.failed)}`,
+                  direction: failed > prev.failed ? "down" : "up",
+                }
+              : undefined
+          }
+          sub={
+            prev
+              ? `vs. previous ${days} ${days === 1 ? "day" : "days"}`
+              : "in this range"
+          }
+        />
+        <StatCard
+          label="Median time to done"
+          value={median.value}
+          unit={median.unit}
+          icon="timer"
+          sub={
+            summary && summary.completed > 0
+              ? `download ${shortDuration(summary.median_download_seconds)} · post-process ${shortDuration(summary.median_postprocess_seconds)}`
+              : "no completed jobs"
+          }
+        />
+        <StatCard
+          label="Data delivered"
+          value={delivered.value}
+          unit={delivered.unit}
+          icon="hard-drive"
+          sub={
+            summary && summary.bytes_per_day > 0
+              ? `${formatBytes(summary.bytes_per_day)} a day`
+              : "completed jobs"
+          }
+        />
+      </div>
+
+      <div className="gz-histcols">
+        <div className="gz-histmain">
+          {!loaded && (
+            <LoadingBlock label="Loading the history…" cards={0} rows={5} />
+          )}
+          {empty && (
+            <section className="az-card gz-panel">
+              <EmptyState
+                icon="history"
+                title="Nothing has finished yet"
+                description="Finished downloads, failures and cancellations show up here."
+              />
+            </section>
+          )}
+          {loaded && !empty && (
+            <section
+              className="az-card gz-tablecard"
+              aria-labelledby="history-h"
+            >
+              <h2 id="history-h" className="sr-only">
+                Finished jobs {(summary?.total ?? total).toLocaleString()}
+              </h2>
+              <div className="gz-toolbar">
+                <Tabs
+                  items={tabs}
+                  value={tab}
+                  onChange={(id) => setTab(id as Outcome | "all")}
+                />
+                <div className="gz-filters">
+                  <div style={{ width: 220 }}>
+                    <Input
+                      size="sm"
+                      icon="search"
+                      type="search"
+                      placeholder="Search history"
+                      aria-label="Search history"
+                      value={search}
+                      onChange={(e) => setSearch(e.target.value)}
+                    />
+                  </div>
+                  <div style={{ width: 140 }}>
+                    <Select
+                      size="sm"
+                      options={catOptions}
+                      aria-label="Category"
+                      value={category}
+                      onChange={(e) => setCategory(e.target.value)}
+                    />
+                  </div>
+                </div>
+              </div>
+              {picked.length > 0 && (
+                <div
+                  className="gz-bulk"
+                  role="toolbar"
+                  aria-label="Actions for the selected jobs"
+                >
+                  <b>{picked.length} selected</b>
+                  <span style={{ flex: "1 1 auto" }} />
+                  <Button
+                    variant="secondary"
+                    size="sm"
+                    icon="rotate-ccw"
+                    disabled={pickedFailed.length === 0}
+                    title={
+                      pickedFailed.length === 0
+                        ? "Only failed jobs can be retried"
+                        : undefined
+                    }
+                    onClick={() => void retry(pickedFailed)}
+                  >
+                    Retry
+                    {pickedFailed.length > 0 ? ` ${pickedFailed.length}` : ""}
+                  </Button>
+                  <Button
+                    variant="secondary"
+                    size="sm"
+                    icon="trash-2"
+                    onClick={() => askRemove(picked, false)}
+                  >
+                    Remove from history
+                  </Button>
+                  <Button
+                    variant="danger"
+                    size="sm"
+                    icon="trash-2"
+                    onClick={() => askRemove(picked, true)}
+                  >
+                    Delete files
+                  </Button>
+                </div>
+              )}
+              {jobs.length === 0 ? (
+                <p className="gz-none">
+                  {filtered || summary?.total
+                    ? "No finished jobs match these filters."
+                    : "Nothing finished in this date range."}
+                </p>
+              ) : (
+                <div className="gz-scroll">
+                  <table
+                    className="az-table gz-t gz-histtable"
+                    style={{ width: "100%" }}
+                  >
+                    <caption className="sr-only">Finished jobs</caption>
+                    <thead>
+                      <tr>
+                        <th scope="col" style={{ width: "4%" }}>
+                          <Checkbox
+                            aria-label="Select all shown"
+                            checked={allSelected}
+                            indeterminate={!allSelected && picked.length > 0}
+                            onChange={() =>
+                              setSelected(
+                                allSelected
+                                  ? new Set()
+                                  : new Set(jobs.map((j) => j.id)),
+                              )
+                            }
+                          />
+                        </th>
+                        {HEADS.map((h) => (
+                          <th
+                            key={h.label}
+                            scope="col"
+                            style={{ textAlign: h.align, width: h.width }}
+                            aria-sort={ariaSort(h.key)}
+                          >
+                            {h.key ? (
+                              <button
+                                type="button"
+                                className="gz-sorthead"
+                                onClick={() => sortBy(h.key!)}
+                              >
+                                {h.label}
+                                {ariaSort(h.key) && (
+                                  <Icon
+                                    name={
+                                      ariaSort(h.key) === "descending"
+                                        ? "arrow-down"
+                                        : "arrow-up"
+                                    }
+                                    size={11}
+                                  />
+                                )}
+                              </button>
+                            ) : (
+                              h.label
+                            )}
+                          </th>
+                        ))}
+                        <th scope="col" style={{ textAlign: "right" }}>
+                          <span className="sr-only">Actions</span>
+                        </th>
+                      </tr>
+                    </thead>
+                    <tbody>
+                      {jobs.map((j) => {
+                        const b = OUTCOME_BADGE[j.outcome];
+                        return (
+                          <tr
+                            key={j.id}
+                            data-job={j.id}
+                            className={
+                              "az-table__row--click" +
+                              (selected.has(j.id) ? " gz-selected" : "") +
+                              (open?.id === j.id ? " gz-open" : "")
+                            }
+                            onClick={(e) => {
+                              if (
+                                (e.target as HTMLElement).closest(
+                                  "button, a, label, input, [role=menu]",
+                                )
+                              )
+                                return;
+                              setOpen(j);
+                            }}
+                          >
+                            <td>
+                              <Checkbox
+                                aria-label={`Select ${j.name}`}
+                                checked={selected.has(j.id)}
+                                onChange={() =>
+                                  setSelected((s) => {
+                                    const n = new Set(s);
+                                    if (!n.delete(j.id)) n.add(j.id);
+                                    return n;
+                                  })
+                                }
+                              />
+                            </td>
+                            <td>
+                              <button
+                                type="button"
+                                className="az-table__primary gz-namebtn"
+                                onClick={() => setOpen(j)}
+                              >
+                                {j.name}
+                              </button>
+                              <small>
+                                {j.category && (
+                                  <span className="gz-chip">{j.category}</span>
+                                )}
+                                {j.state === "failed" && j.reported_to && (
+                                  <>
+                                    {j.category ? " · " : ""}
+                                    {j.reported_to} notified
+                                  </>
+                                )}
+                              </small>
+                            </td>
+                            <td>
+                              <Badge tone={b.tone} icon={b.icon}>
+                                {b.label}
+                              </Badge>
+                            </td>
+                            <td className="gz-mono gz-num">
+                              {j.bytes > 0 ? formatBytes(j.bytes) : "—"}
+                            </td>
+                            <td className="gz-mono gz-num gz-left">
+                              {finishedText(j.updated_at)}
+                            </td>
+                            <td className="gz-mono gz-num">
+                              {j.state === "cancelled"
+                                ? "—"
+                                : tookText(tookOf(j))}
+                            </td>
+                            <td className="gz-mono gz-output">
+                              {outputText(j)}
+                            </td>
+                            <td style={{ textAlign: "right" }}>
+                              <span className="gz-actions-cell">
+                                {j.state === "failed" ? (
+                                  <IconButton
+                                    icon="rotate-ccw"
+                                    label={`Retry ${j.name}`}
+                                    onClick={() => void retry([j])}
+                                  />
+                                ) : (
+                                  j.output_path && (
+                                    <IconButton
+                                      icon="folder-open"
+                                      label={`Copy output path of ${j.name}`}
+                                      onClick={() => copyPath(j)}
+                                    />
+                                  )
+                                )}
+                                <DropdownMenu
+                                  align="end"
+                                  trigger={
+                                    <IconButton
+                                      icon="ellipsis"
+                                      label={`More actions for ${j.name}`}
+                                      aria-haspopup="menu"
+                                    />
+                                  }
+                                  items={menu(j)}
+                                />
+                              </span>
+                            </td>
+                          </tr>
+                        );
+                      })}
+                    </tbody>
+                  </table>
+                </div>
+              )}
+              {total > 0 && (
+                <div className="gz-histfoot">
+                  <Pagination
+                    page={page}
+                    pageCount={pageCount}
+                    total={total}
+                    pageSize={PAGE}
+                    onChange={setPage}
+                  />
+                </div>
+              )}
+            </section>
+          )}
         </div>
-        <div className="field">
-          <label htmlFor={ids.count}>Keep at most (entries)</label>
-          <input
-            id={ids.count}
-            type="text"
-            inputMode="numeric"
-            value={value.count}
-            onChange={(e) => setValue({ ...value, count: e.target.value })}
-          />
-        </div>
-        <div className="field">
-          <button type="button" onClick={() => void save()}>
-            Save retention
-          </button>
+        <div className="gz-histside">
+          {open && (
+            <Details
+              job={open}
+              onClose={() => setOpen(null)}
+              onRetry={(j) => void retry([j])}
+              onRemove={(j, files) => askRemove([j], files)}
+              onChanged={() => void reload()}
+            />
+          )}
+          <Retention />
         </div>
       </div>
-      {note && (
-        <p role="status" className="notice">
-          {note}
-        </p>
+
+      {removal && (
+        <Modal
+          title={removal.title}
+          onClose={() => setRemoval(null)}
+          width={460}
+          actions={
+            <>
+              <Button
+                variant="secondary"
+                size="sm"
+                onClick={() => setRemoval(null)}
+              >
+                Keep
+              </Button>
+              <Button
+                variant="danger"
+                size="sm"
+                icon="trash-2"
+                disabled={removing}
+                onClick={() => void confirmRemoval()}
+              >
+                {removal.deleteFiles
+                  ? "Delete files and remove"
+                  : "Remove from history"}
+              </Button>
+            </>
+          }
+        >
+          <p style={{ margin: "0 0 14px", fontSize: 13 }}>{removal.text}</p>
+          <Checkbox
+            label="Also delete the files on disk"
+            hint="The job's published output and its incomplete folder. Nothing else is touched."
+            checked={removal.deleteFiles}
+            onChange={(e) =>
+              setRemoval({ ...removal, deleteFiles: e.target.checked })
+            }
+          />
+        </Modal>
       )}
-      {err && (
-        <p role="alert" className="field-error">
-          {err}
-        </p>
-      )}
-    </details>
+      {toasts}
+    </>
   );
+}
+
+/** "the last 30 days" when the range ends today, else "12 Nov to 10 Dec". */
+function rangeText(r: DateRange): string {
+  const to = r.to ?? r.from;
+  const days = spanDays(r);
+  if (startOfDay(to).getTime() === startOfDay(new Date()).getTime())
+    return days === 1 ? "today" : `the last ${days} days`;
+  return days === 1
+    ? dayLabel(r.from)
+    : `${dayLabel(r.from)} to ${dayLabel(to)}`;
 }

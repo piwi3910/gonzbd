@@ -164,20 +164,29 @@ async function tabTo(page: Page, target: Locator, key = "Tab", max = 120) {
   throw new Error(`could not reach ${target} with the keyboard`);
 }
 
+/**
+ * Something that has focus shows it: an outline of 2 px or more, or (the design
+ * system's text inputs) a solid box-shadow ring of 2 px or more around it.
+ */
 async function expectFocusRing(page: Page) {
-  const ring = await page.evaluate(() => {
-    const el = document.activeElement;
-    if (!el || el === document.body) return null;
-    const s = getComputedStyle(el);
-    return {
-      style: s.outlineStyle,
-      width: parseFloat(s.outlineWidth),
-      color: s.outlineColor,
-    };
-  });
-  expect(ring, "something has focus").not.toBeNull();
-  expect(ring!.style).not.toBe("none");
-  expect(ring!.width).toBeGreaterThanOrEqual(2);
+  // Text inputs fade their ring in, so read it until it has settled.
+  await expect
+    .poll(
+      () =>
+        page.evaluate(() => {
+          const el = document.activeElement;
+          if (!el || el === document.body) return "nothing has focus";
+          const s = getComputedStyle(el);
+          const shadow = /\b0px 0px 0px (\d+(?:\.\d+)?)px\b/.exec(s.boxShadow);
+          const outlined =
+            s.outlineStyle !== "none" && parseFloat(s.outlineWidth) >= 2;
+          return outlined || (shadow && parseFloat(shadow[1]!) >= 2)
+            ? "ring"
+            : `no ring: outline ${s.outlineStyle} ${s.outlineWidth}, shadow ${s.boxShadow}`;
+        }),
+      { timeout: 2000 },
+    )
+    .toBe("ring");
 }
 
 const num = (s: string | null) => Number((s ?? "").replace(/[^\d]/g, ""));
@@ -256,7 +265,7 @@ test.describe("TestUILiveAndScale", () => {
     await page.keyboard.type(word, { delay: 30 });
     sent = word.length * 3; // keydown, keypress/input, keyup
     await expect(
-      page.getByRole("list", { name: "Finished jobs" }).getByRole("heading"),
+      page.getByRole("table", { name: "Finished jobs" }).locator("tbody tr"),
     ).toHaveCount(1);
     const typing = await inputStats(page, sent);
     console.log(`history search typing: ${JSON.stringify(typing)}`);
@@ -527,7 +536,7 @@ test.describe("TestUILiveAndScale", () => {
       await expectFocusRing(page);
       await page.keyboard.type("S10E0909", { delay: 20 });
       await expect(
-        page.getByRole("list", { name: "Finished jobs" }).getByRole("heading"),
+        page.getByRole("table", { name: "Finished jobs" }).locator("tbody tr"),
       ).toHaveCount(1);
 
       // Servers: open the form and leave it again.
