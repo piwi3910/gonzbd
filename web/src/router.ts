@@ -24,6 +24,7 @@ export type Route =
   | "import"
   | "api"
   | "customize"
+  | "setup"
   | "states";
 
 interface RouteInfo {
@@ -119,6 +120,7 @@ export const ROUTE_TABLE: RouteInfo[] = [
     label: "Customize",
     crumbs: ["Dashboard", "Customize"],
   },
+  { route: "setup", path: "setup", label: "Setup", crumbs: ["Setup"] },
   { route: "states", path: "states", label: "States", crumbs: ["States"] },
 ];
 
@@ -149,6 +151,7 @@ export function navFor(r: Route): Route {
     case "api":
       return "settings";
     case "customize":
+    case "setup":
     case "states":
       return "dashboard";
     default:

@@ -500,6 +500,8 @@ test.describe("TestUILiveAndScale", () => {
     test(`every view works with the keyboard alone in the ${theme} theme`, async ({
       page,
     }) => {
+      // The saved preference wins over the local copy, so save the theme too.
+      await api.put("/api/v1/me/preferences", { theme });
       await page.addInitScript(
         (t) => window.localStorage.setItem("gonzbd.theme", t),
         theme,

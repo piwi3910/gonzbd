@@ -76,6 +76,7 @@ func (a *API) checkStorage(w http.ResponseWriter, r *http.Request) {
 	}
 	dto.SameFilesystemAsIncomplete = same(a.incompleteDir)
 	dto.SameFilesystemAsComplete = same(a.completeDir)
+	a.noteStorageChecked(r.Context(), res.Resolved, res.Writable && res.Error == "") // GONZBD-140
 	writeJSON(w, http.StatusOK, dto)
 }
 

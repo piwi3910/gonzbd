@@ -2,10 +2,17 @@ import { useEffect, useMemo, useState } from "react";
 import type { Job } from "../api/types.ts";
 import { CommandPalette, type CommandItem } from "../ds/index.ts";
 import { formatBytes } from "../format.ts";
-import { fetchQueue } from "../queue/actions.ts";
+import { fetchQueue, pauseForMinutes } from "../queue/actions.ts";
 import { STATE_LABEL } from "../queue/model.ts";
 import { navigate, NAV, ROUTE_TABLE, type Route } from "../router.ts";
-import { rankItems } from "./rank.ts";
+import { api } from "../api/client.ts";
+import { matchScore, rankItems } from "./rank.ts";
+import {
+  GROUP,
+  mergeGroups,
+  useServerSearch,
+  type SearchResult,
+} from "./search.ts";
 
 export interface CommandActions {
   paused: boolean;
@@ -85,7 +92,8 @@ export function buildItems(actions: CommandActions, jobs: Job[]): Cmd[] {
     });
   }
   for (const r of ROUTE_TABLE) {
-    if (r.route === "job" || r.route === "states") continue;
+    if (r.route === "job" || r.route === "states" || r.route === "setup")
+      continue;
     items.push({
       id: `page:${r.route}`,
       group: "Pages",
@@ -105,6 +113,41 @@ export interface CommandMenuProps extends CommandActions {
   onClose: () => void;
 }
 
+/** What a server result does when chosen: open its route, or run the action it names. */
+function serverItem(r: SearchResult, actions: CommandActions): Cmd | null {
+  const base = {
+    id: r.id,
+    label: r.title,
+    group: GROUP[r.kind],
+    icon: r.icon,
+    hint: r.hint,
+  };
+  if (r.kind !== "action")
+    return {
+      ...base,
+      run: () => {
+        if (r.href) window.location.hash = r.href;
+      },
+    };
+  const id = r.id.replace(/^action:/, "");
+  const run: Record<string, (() => void) | undefined> = {
+    pause_all: actions.paused ? undefined : actions.togglePause,
+    resume_all: actions.paused ? actions.togglePause : undefined,
+    pause_postprocessing: () =>
+      void api("/api/v1/status", {
+        method: "PUT",
+        body: { postprocessing_paused: true },
+      }),
+    pause_1h: () => void pauseForMinutes(60),
+    add_nzb: actions.addNzb,
+    toggle_theme: actions.toggleTheme,
+    shortcuts: actions.showShortcuts,
+    customize: () => navigate("customize"),
+  };
+  const fn = run[id];
+  return fn ? { ...base, hint: r.hint || undefined, run: fn } : null;
+}
+
 export function CommandMenu({ open, onClose, ...actions }: CommandMenuProps) {
   const [jobs, setJobs] = useState<Job[]>([]);
   // Queue jobs are loaded when the palette opens, so the list is current.
@@ -121,6 +164,7 @@ export function CommandMenu({ open, onClose, ...actions }: CommandMenuProps) {
   }, [open]);
 
   const { paused, togglePause, addNzb, toggleTheme, showShortcuts } = actions;
+  const { query, answer } = useServerSearch(open);
   const items = useMemo(
     () =>
       buildItems(
@@ -134,7 +178,19 @@ export function CommandMenu({ open, onClose, ...actions }: CommandMenuProps) {
     <CommandPalette<Cmd>
       open={open}
       items={items}
-      filter={rankItems}
+      filter={(all, q) => {
+        const client = rankItems(all, q);
+        if (q.trim() === "") return client;
+        // The server's results for this query; while a newer answer is on its
+        // way the older ones stay as far as they still match what is typed.
+        const fresh = answer.q === q.trim();
+        const server = answer.results
+          .filter((r) => fresh || matchScore(r.title, q) !== null)
+          .map((r) => serverItem(r, actions))
+          .filter((x): x is Cmd => x !== null);
+        return mergeGroups(client, server);
+      }}
+      onQueryChange={query}
       onSelect={(it) => it.run()}
       onClose={onClose}
       placeholder="Search jobs, servers, settings, or type a command"

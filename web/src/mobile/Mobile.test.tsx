@@ -1,0 +1,176 @@
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import {
+  cleanup,
+  fireEvent,
+  render,
+  renderHook,
+  screen,
+  waitFor,
+  within,
+} from "@testing-library/react";
+import userEvent from "@testing-library/user-event";
+import { setCsrfToken } from "../api/client.ts";
+import {
+  idleStatus,
+  queueJob,
+  queueList,
+  queueSummary,
+} from "../test/fixtures.ts";
+import { mockApi } from "../test/helpers.ts";
+import { BottomNav } from "./BottomNav.tsx";
+import { MobileDashboard } from "./MobileDashboard.tsx";
+import { useIsMobile } from "./useIsMobile.ts";
+
+const GIB = 1024 ** 3;
+
+const jobs = queueList([
+  queueJob("a", {
+    name: "Blender.Open.Movie",
+    state: "downloading",
+    bytes: 4 * GIB,
+    bytes_total: 4 * GIB,
+    bytes_done: GIB,
+    progress: 0.25,
+    speed: 2 * 1024 * 1024,
+    eta_seconds: 90,
+    position: 0,
+  }),
+  queueJob("c", { name: "Podcast.Archive", state: "paused", position: 1 }),
+]);
+
+function setup() {
+  const api = mockApi({
+    "GET /api/v1/queue": jobs,
+    "GET /api/v1/queue/summary": queueSummary({ total: 3 }),
+    "GET /api/v1/status": idleStatus,
+    "GET /api/v1/metrics/series": { points: 0 },
+    "GET /api/v1/storage": { dirs: [], volumes: [] },
+    "GET /api/v1/storage/forecast": { volumes: [] },
+    "GET /api/v1/history": { total: 0, limit: 5, offset: 0, jobs: [] },
+    "GET /api/v1/servers": [{ id: "s1", name: "Alpha", enabled: true }],
+    "GET /api/v1/servers/s1/stats": { server_id: "s1" },
+    "PUT /api/v1/status": { ...idleStatus, downloads_paused: true },
+    "POST /api/v1/jobs/bulk": { action: "x", ok: 1, failed: 0, results: [] },
+  });
+  vi.stubGlobal("fetch", api.fetch);
+  return api;
+}
+
+beforeEach(() => {
+  window.location.hash = "#/dashboard";
+  setCsrfToken("tok");
+});
+afterEach(() => {
+  cleanup();
+  vi.unstubAllGlobals();
+});
+
+describe("MobileDashboard", () => {
+  it("shows the hero, the two figures and the queue with its tabs", async () => {
+    setup();
+    render(<MobileDashboard />);
+    expect(screen.getByText("Downloading")).toBeTruthy();
+    expect(screen.getByRole("button", { name: /Pause all/ })).toBeTruthy();
+    expect(screen.getByRole("button", { name: /Add NZB/ })).toBeTruthy();
+    expect(await screen.findByText("Blender.Open.Movie")).toBeTruthy();
+    expect(screen.getByText("Podcast.Archive")).toBeTruthy();
+    expect(screen.getByText("1 of 1 up")).toBeTruthy();
+    const tabs = screen.getByRole("radiogroup", { name: "Filter queue" });
+    expect(
+      within(tabs)
+        .getAllByRole("radio")
+        .map((b) => b.textContent),
+    ).toEqual(
+      expect.arrayContaining([
+        expect.stringMatching(/^Active/),
+        expect.stringMatching(/^Queued/),
+        "Done",
+      ]),
+    );
+    expect(
+      screen.getAllByRole("img", { name: "Drag to reorder" }),
+    ).toHaveLength(2);
+  });
+
+  it("pauses all downloads from the hero", async () => {
+    const api = setup();
+    render(<MobileDashboard />);
+    await screen.findByText("Blender.Open.Movie");
+    await userEvent.click(screen.getByRole("button", { name: /Pause all/ }));
+    await waitFor(() =>
+      expect(
+        api.calls.some(
+          (c) => c.method === "PUT" && c.path === "/api/v1/status",
+        ),
+      ).toBe(true),
+    );
+    expect(
+      await screen.findByRole("button", { name: /Resume all/ }),
+    ).toBeTruthy();
+  });
+
+  it("moves a job to the place of the row it is dropped on", async () => {
+    const api = setup();
+    render(<MobileDashboard />);
+    await screen.findByText("Podcast.Archive");
+    const row = screen.getByText("Blender.Open.Movie").closest("[data-jobid]")!;
+    document.elementFromPoint = () => row as Element;
+    const handles = screen.getAllByRole("img", { name: "Drag to reorder" });
+    Object.assign(handles[1]!, { setPointerCapture: () => undefined });
+    fireEvent.pointerDown(handles[1]!, { pointerId: 1 });
+    fireEvent.pointerUp(handles[1]!, { pointerId: 1, clientX: 5, clientY: 5 });
+    await waitFor(() =>
+      expect(
+        api.calls.some(
+          (c) => c.method === "PATCH" || c.path === "/api/v1/jobs/bulk",
+        ),
+      ).toBe(true),
+    );
+  });
+});
+
+describe("BottomNav", () => {
+  it("links the four main screens, marks the current one and opens More", async () => {
+    render(<BottomNav route="queue" />);
+    const nav = screen.getByRole("navigation", { name: "Main" });
+    expect(
+      within(nav)
+        .getByRole("link", { name: "Queue" })
+        .getAttribute("aria-current"),
+    ).toBe("page");
+    expect(
+      within(nav).getByRole("link", { name: "Home" }).getAttribute("href"),
+    ).toBe("#/dashboard");
+    expect(
+      within(nav).getByRole("link", { name: "History" }).getAttribute("href"),
+    ).toBe("#/history");
+    expect(
+      within(nav).getByRole("link", { name: "Servers" }).getAttribute("href"),
+    ).toBe("#/servers");
+    await userEvent.click(within(nav).getByRole("button", { name: "More" }));
+    const dlg = screen.getByRole("dialog", { name: "More" });
+    expect(
+      within(dlg).getByRole("link", { name: "Settings" }).getAttribute("href"),
+    ).toBe("#/settings");
+    expect(
+      within(dlg).getByRole("link", { name: "Customize dashboard" }),
+    ).toBeTruthy();
+  });
+});
+
+describe("useIsMobile", () => {
+  it("follows the 600 px query", () => {
+    let on: (() => void) | undefined;
+    const mq = {
+      matches: true,
+      addEventListener: (_: string, fn: () => void) => (on = fn),
+      removeEventListener: () => undefined,
+    };
+    vi.stubGlobal("matchMedia", () => mq);
+    const { result } = renderHook(() => useIsMobile());
+    expect(result.current).toBe(true);
+    mq.matches = false;
+    on?.();
+    return waitFor(() => expect(result.current).toBe(false));
+  });
+});

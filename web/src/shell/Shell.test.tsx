@@ -245,7 +245,9 @@ describe("Shell", () => {
 
   // Every screen of the design must render inside the shell, not a blank page.
   it.each(
-    ROUTE_TABLE.filter((r) => r.route !== "job").map((r) => [r.route, r.path]),
+    ROUTE_TABLE.filter((r) => r.route !== "job" && r.route !== "setup").map(
+      (r) => [r.route, r.path],
+    ),
   )("%s renders a heading inside the shell", async (_route, path) => {
     window.location.hash = `#/${path}`;
     setup();

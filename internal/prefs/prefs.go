@@ -1,0 +1,236 @@
+// Package prefs stores the interface preferences of a user: theme, density,
+// the default time range, quiet hours for web push and the dashboard cards
+// with their order, width and visibility. One JSON document per user is kept
+// in the user_prefs table; the empty user key is the single global row that
+// every user reads until they save their own (GONZBD-140).
+package prefs
+
+import (
+	"context"
+	"database/sql"
+	"encoding/json"
+	"errors"
+	"fmt"
+	"regexp"
+	"slices"
+	"time"
+
+	"github.com/piwi3910/gonzbd/internal/store"
+)
+
+// Allowed values.
+var (
+	Themes     = []string{"system", "light", "dark"}
+	Densities  = []string{"comfortable", "compact"}
+	TimeRanges = []string{"15m", "1h", "6h", "24h", "7d"}
+	Widths     = []string{"s", "m", "l"}
+)
+
+// CardIDs are the dashboard cards that exist, in the order of the default
+// layout; the ones after the first nine are the cards a user can add.
+var CardIDs = []string{
+	"speed", "remaining", "connections", "throughput", "servers", "queue",
+	"postprocessing", "recent", "storage",
+	"schedule", "categories", "activity", "bottleneck", "quota",
+	"running", "completed", "health",
+}
+
+// MaxBody bounds the stored document.
+const MaxBody = 8 << 10
+
+// Card places one dashboard card. A card missing from the list is not on the
+// dashboard (the customize screen offers it under "Add cards"); a hidden card
+// stays in the list, keeps its place and is not shown.
+type Card struct {
+	ID     string `json:"id"`
+	Width  string `json:"width"`
+	Hidden bool   `json:"hidden"`
+}
+
+// QuietHours is the window in which web push stays silent. Start and End are
+// local clock times (HH:MM) in Timezone (an IANA name; empty is the server's).
+type QuietHours struct {
+	Enabled  bool   `json:"enabled"`
+	Start    string `json:"start"`
+	End      string `json:"end"`
+	Timezone string `json:"timezone"`
+}
+
+// Dashboard holds the card layout.
+type Dashboard struct {
+	Cards []Card `json:"cards"`
+}
+
+// Prefs is one user's preferences.
+type Prefs struct {
+	Theme      string     `json:"theme"`
+	Density    string     `json:"density"`
+	TimeRange  string     `json:"time_range"`
+	QuietHours QuietHours `json:"quiet_hours"`
+	Dashboard  Dashboard  `json:"dashboard"`
+}
+
+// DefaultCards is the layout of the Customize artboard.
+func DefaultCards() []Card {
+	w := map[string]string{"throughput": "m", "queue": "l"}
+	out := make([]Card, 0, 9)
+	for _, id := range CardIDs[:9] {
+		width := w[id]
+		if width == "" {
+			width = "s"
+		}
+		out = append(out, Card{ID: id, Width: width})
+	}
+	return out
+}
+
+// Defaults are the preferences of a user who saved none.
+func Defaults() Prefs {
+	return Prefs{
+		Theme: "system", Density: "comfortable", TimeRange: "1h",
+		QuietHours: QuietHours{Start: "22:00", End: "07:00"},
+		Dashboard:  Dashboard{Cards: DefaultCards()},
+	}
+}
+
+// Patch is a change: a field left out keeps its stored value.
+type Patch struct {
+	Theme      *string     `json:"theme"`
+	Density    *string     `json:"density"`
+	TimeRange  *string     `json:"time_range"`
+	QuietHours *QuietHours `json:"quiet_hours"`
+	Dashboard  *struct {
+		Cards *[]Card `json:"cards"`
+	} `json:"dashboard"`
+}
+
+// ValidationError names the field a value is wrong in.
+type ValidationError struct{ Field, Msg string }
+
+func (e *ValidationError) Error() string { return e.Field + ": " + e.Msg }
+
+var hhmm = regexp.MustCompile(`^([01]\d|2[0-3]):[0-5]\d$`)
+
+func oneOf(field, v string, allowed []string) error {
+	if !slices.Contains(allowed, v) {
+		return &ValidationError{field, fmt.Sprintf("must be one of %v", allowed)}
+	}
+	return nil
+}
+
+// Apply returns p with the patch applied, or a *ValidationError.
+func (p Prefs) Apply(d Patch) (Prefs, error) {
+	if d.Theme != nil {
+		if err := oneOf("theme", *d.Theme, Themes); err != nil {
+			return p, err
+		}
+		p.Theme = *d.Theme
+	}
+	if d.Density != nil {
+		if err := oneOf("density", *d.Density, Densities); err != nil {
+			return p, err
+		}
+		p.Density = *d.Density
+	}
+	if d.TimeRange != nil {
+		if err := oneOf("time_range", *d.TimeRange, TimeRanges); err != nil {
+			return p, err
+		}
+		p.TimeRange = *d.TimeRange
+	}
+	if q := d.QuietHours; q != nil {
+		if !hhmm.MatchString(q.Start) {
+			return p, &ValidationError{"quiet_hours.start", "use a time such as 22:00"}
+		}
+		if !hhmm.MatchString(q.End) {
+			return p, &ValidationError{"quiet_hours.end", "use a time such as 07:00"}
+		}
+		if q.Timezone != "" {
+			if _, err := time.LoadLocation(q.Timezone); err != nil || len(q.Timezone) > 64 {
+				return p, &ValidationError{"quiet_hours.timezone", "not a known time zone"}
+			}
+		}
+		p.QuietHours = *q
+	}
+	if d.Dashboard != nil && d.Dashboard.Cards != nil {
+		cards := *d.Dashboard.Cards
+		seen := map[string]bool{}
+		for _, c := range cards {
+			switch {
+			case !slices.Contains(CardIDs, c.ID):
+				return p, &ValidationError{"dashboard.cards", "unknown card " + c.ID}
+			case seen[c.ID]:
+				return p, &ValidationError{"dashboard.cards", "card " + c.ID + " is listed twice"}
+			}
+			if err := oneOf("dashboard.cards.width", c.Width, Widths); err != nil {
+				return p, err
+			}
+			seen[c.ID] = true
+		}
+		p.Dashboard.Cards = slices.Clone(cards)
+	}
+	return p, nil
+}
+
+// Repo reads and writes the preference documents.
+type Repo struct{ st *store.Store }
+
+// New returns a Repo on st.
+func New(st *store.Store) *Repo { return &Repo{st: st} }
+
+func (r *Repo) row(ctx context.Context, key string) (string, bool, error) {
+	var body string
+	err := r.st.Read().QueryRowContext(ctx, `SELECT body FROM user_prefs WHERE user_key = ?`, key).Scan(&body)
+	if errors.Is(err, sql.ErrNoRows) {
+		return "", false, nil
+	}
+	return body, err == nil, err
+}
+
+// Get returns the preferences of user: their own row, else the global row,
+// else the defaults. Fields a stored document does not have take the default.
+func (r *Repo) Get(ctx context.Context, user string) (Prefs, error) {
+	p := Defaults()
+	for _, key := range []string{user, ""} {
+		body, ok, err := r.row(ctx, key)
+		if err != nil {
+			return p, err
+		}
+		if !ok {
+			continue
+		}
+		if err := json.Unmarshal([]byte(body), &p); err != nil {
+			return Defaults(), fmt.Errorf("prefs: stored document of %q: %w", key, err)
+		}
+		return p, nil
+	}
+	return p, nil
+}
+
+// Update applies the patch to what Get reads for user and stores the result
+// under user's own key.
+func (r *Repo) Update(ctx context.Context, user string, d Patch) (Prefs, error) {
+	cur, err := r.Get(ctx, user)
+	if err != nil {
+		return cur, err
+	}
+	next, err := cur.Apply(d)
+	if err != nil {
+		return cur, err
+	}
+	body, err := json.Marshal(next)
+	if err != nil {
+		return cur, err
+	}
+	if len(body) > MaxBody {
+		return cur, &ValidationError{"body", "too large"}
+	}
+	err = r.st.Tx(ctx, func(tx *sql.Tx) error {
+		_, err := tx.ExecContext(ctx,
+			`INSERT INTO user_prefs(user_key, body, updated_at) VALUES(?, ?, ?)
+			 ON CONFLICT(user_key) DO UPDATE SET body = excluded.body, updated_at = excluded.updated_at`,
+			user, string(body), time.Now().UTC().Format(time.RFC3339Nano))
+		return err
+	})
+	return next, err
+}
