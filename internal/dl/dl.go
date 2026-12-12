@@ -34,6 +34,26 @@ type Fetcher interface {
 	Body(ctx context.Context, messageID string, dst []byte) ([]byte, error)
 }
 
+// BodyDecoder consumes an article body as it arrives from the server, so no
+// fetcher has to hold a whole article (GONZBD-121).
+type BodyDecoder interface {
+	// Feed gets the next bytes of the raw body: dot-stuffed, CRLF lines,
+	// ending with the line ".\r\n". It may modify raw in place and must not
+	// keep it. It returns how many bytes it consumed; when done is true the
+	// terminating line was among them and the rest of raw (the next reply) must
+	// be left alone. Until then it consumes all of raw.
+	Feed(raw []byte) (consumed int, done bool)
+}
+
+// StreamFetcher is a Fetcher that can hand an article to a BodyDecoder in
+// pieces instead of returning it whole. BodyStream returns nil when the
+// decoder saw the end of the article (whether or not it liked the content),
+// and ErrArticleNotFound-style errors for replies that carry no body.
+type StreamFetcher interface {
+	Fetcher
+	BodyStream(ctx context.Context, messageID string, d BodyDecoder) error
+}
+
 // Server is one eligible Usenet server as the engine sees it.
 type Server struct {
 	ID       string

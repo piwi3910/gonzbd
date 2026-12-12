@@ -60,9 +60,19 @@ func waitBuffersReturned(t *testing.T, e *Engine) {
 	waitFor(t, 5*time.Second, "article buffers returned to the pool", func() bool { return e.bufsOut.Load() == 0 })
 }
 
-// TestArticleBufferPresizedFromDeclaredBytes: GONZBD-118. The reader gets a
-// buffer sized from the segment's NZB size, so a well-formed article never
-// makes it grow.
+// forceBuffered makes the engine fetch through Body (a fetcher without
+// BodyStream), which is the path that still uses pooled article buffers.
+func forceBuffered(v *env) {
+	srvs := v.servers.Eligible()
+	for i := range srvs {
+		srvs[i].Fetcher = bodyOnly{srvs[i].Fetcher}
+	}
+	v.servers.set(srvs...)
+}
+
+// TestArticleBufferPresizedFromDeclaredBytes: GONZBD-118. On the buffered
+// fallback (fetchers without BodyStream) the reader gets a buffer sized from
+// the segment's NZB size, so a well-formed article never makes it grow.
 // Fails if: the buffer is not presized (the reader appends its way up from
 // nothing), or the headroom no longer covers the yEnc header and trailer.
 func TestArticleBufferPresizedFromDeclaredBytes(t *testing.T) {
@@ -97,35 +107,47 @@ func TestArticleBufferPresizedFromDeclaredBytes(t *testing.T) {
 var segmentBytes = regexp.MustCompile(`(<segment[^>]*\bbytes=")\d+(")`)
 
 // TestUnderDeclaredSegmentsStillDownload: GONZBD-118. An NZB whose segment
-// sizes are far too small (or zero) makes the buffers start small; the reader
-// grows them and the output is still byte-identical.
+// sizes are far too small (or zero) makes no difference to the streaming path
+// and makes the buffers of the buffered fallback start small; the reader grows
+// them and the output is still byte-identical.
 // Fails if: the grow fallback loses or corrupts bytes, or the grown buffer is
 // not returned to the pool.
 func TestUnderDeclaredSegmentsStillDownload(t *testing.T) {
 	for _, declared := range []string{"1", "0", "5000"} {
 		t.Run("declared="+declared, func(t *testing.T) {
-			v := newEnv(t)
-			rel := smallRelease(32)
-			rel.NZB = segmentBytes.ReplaceAll(rel.NZB, []byte("${1}"+declared+"${2}"))
-			if !strings.Contains(string(rel.NZB), `bytes="`+declared+`"`) {
-				t.Fatal("NZB not rewritten")
-			}
-			oneServer(v, t, rel, nntptest.Options{}, 4)
-			j := v.submit("under", rel)
-			e := v.engine(nil)
-			v.start(e)
-			if d := v.waitState(j.ID, wait, job.Completed, job.Failed); d.State != job.Completed {
-				t.Fatalf("state %s: %s", d.State, d.Explanation)
-			}
-			checkOutput(t, outputPath(t, v, j.ID), rel)
-			waitBuffersReturned(t, e)
+			testUnderDeclared(t, declared, false)
+		})
+		t.Run("buffered declared="+declared, func(t *testing.T) {
+			testUnderDeclared(t, declared, true)
 		})
 	}
 }
 
-// TestArticleBuffersBalance: GONZBD-118. Every buffer taken for an article is
-// returned, whichever way the article ends: written, corrupt, or cut off by
-// a cancel.
+func testUnderDeclared(t *testing.T, declared string, buffered bool) {
+	t.Helper()
+	v := newEnv(t)
+	rel := smallRelease(32)
+	rel.NZB = segmentBytes.ReplaceAll(rel.NZB, []byte("${1}"+declared+"${2}"))
+	if !strings.Contains(string(rel.NZB), `bytes="`+declared+`"`) {
+		t.Fatal("NZB not rewritten")
+	}
+	oneServer(v, t, rel, nntptest.Options{}, 4)
+	if buffered {
+		forceBuffered(v)
+	}
+	j := v.submit("under", rel)
+	e := v.engine(nil)
+	v.start(e)
+	if d := v.waitState(j.ID, wait, job.Completed, job.Failed); d.State != job.Completed {
+		t.Fatalf("state %s: %s", d.State, d.Explanation)
+	}
+	checkOutput(t, outputPath(t, v, j.ID), rel)
+	waitBuffersReturned(t, e)
+}
+
+// TestArticleBuffersBalance: GONZBD-118. Every buffer the buffered fallback
+// takes for an article is returned, whichever way the article ends: written,
+// corrupt, or cut off by a cancel.
 // Fails if: an error, CRC-failure or ctx-cancel path forgets the pool Put (the
 // accounting stays above zero), or a corrupt article is written as good data.
 func TestArticleBuffersBalance(t *testing.T) {
@@ -133,6 +155,7 @@ func TestArticleBuffersBalance(t *testing.T) {
 		v := newEnv(t)
 		rel := smallRelease(33)
 		oneServer(v, t, rel, nntptest.Options{}, 4)
+		forceBuffered(v)
 		j := v.submit("ok", rel)
 		e := v.engine(nil)
 		v.start(e)
@@ -146,6 +169,7 @@ func TestArticleBuffersBalance(t *testing.T) {
 		rel := smallRelease(34)
 		nntptest.CorruptArticle(rel, "a.bin", 2)
 		oneServer(v, t, rel, nntptest.Options{}, 4)
+		forceBuffered(v)
 		j := v.submit("bad", rel)
 		e := v.engine(nil)
 		v.start(e)
@@ -158,6 +182,7 @@ func TestArticleBuffersBalance(t *testing.T) {
 		v := newEnv(t)
 		rel := slowRelease(35, 1, 200)
 		oneServer(v, t, rel, nntptest.Options{Latency: 5 * time.Millisecond}, 8)
+		forceBuffered(v)
 		j := v.submit("cancel", rel)
 		e, writes := countingEngine(v, nil)
 		v.start(e)

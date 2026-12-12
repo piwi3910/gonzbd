@@ -45,6 +45,12 @@ type fileState struct {
 	f  *os.File
 	w  io.WriterAt
 
+	// claims are the byte ranges that segments of this file write: a segment
+	// claims the range its =ypart header names before it writes, so an article
+	// with a damaged header cannot write over another segment's data.
+	cmu    sync.Mutex
+	claims []claim
+
 	// Guarded by jobRun.mu.
 	bitmap    []byte
 	ckptDirty bool

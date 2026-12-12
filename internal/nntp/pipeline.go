@@ -8,6 +8,8 @@ import (
 	"sync"
 	"syscall"
 	"time"
+
+	"github.com/piwi3910/gonzbd/internal/dl"
 )
 
 var (
@@ -29,8 +31,9 @@ const (
 type call struct {
 	id   string
 	dst  []byte
-	sent time.Time   // when it was queued; zero when stats are disabled
-	done chan result // receives exactly one result
+	dec  dl.BodyDecoder // set: stream the body to it instead of appending to dst
+	sent time.Time      // when it was queued; zero when stats are disabled
+	done chan result    // receives exactly one result
 
 	mu        sync.Mutex // guards state and abandoned
 	state     int
@@ -39,6 +42,7 @@ type call struct {
 
 type result struct {
 	body []byte
+	n    int64 // body bytes received by a streamed request
 	err  error
 	// retry means the request never ran: its idle connection was already
 	// dead. It may be re-issued on another connection.
@@ -260,7 +264,15 @@ func (pc *pconn) readLoop() {
 			pc.finish(c, result{})
 			continue
 		}
-		body, err := pc.rd.readBody(c.dst)
+		var body []byte
+		var n int64
+		if c.dec != nil {
+			// The decoder runs on this goroutine: a slow consumer holds this
+			// connection's socket and nothing else.
+			n, err = pc.rd.readStream(c.dec)
+		} else {
+			body, err = pc.rd.readBody(c.dst)
+		}
 		if err != nil {
 			pc.die(err, true)
 			pc.finish(c, result{err: err})
@@ -268,7 +280,7 @@ func (pc *pconn) readLoop() {
 		}
 		pc.pop(c)
 		pc.timed(c, first)
-		pc.finish(c, result{body: body})
+		pc.finish(c, result{body: body, n: n})
 	}
 }
 
@@ -293,8 +305,8 @@ func (pc *pconn) timed(c *call, first time.Time) {
 
 // do runs one request on pc and waits for its reply or for the caller to give
 // up.
-func (pc *pconn) do(ctxDone <-chan struct{}, ctxErr func() error, id string, dst []byte) result {
-	c := &call{id: id, dst: dst, done: make(chan result, 1)}
+func (pc *pconn) do(ctxDone <-chan struct{}, ctxErr func() error, id string, dst []byte, dec dl.BodyDecoder) result {
+	c := &call{id: id, dst: dst, dec: dec, done: make(chan result, 1)}
 	pc.submit(c)
 	select {
 	case r := <-c.done:
@@ -310,7 +322,8 @@ func (pc *pconn) do(ctxDone <-chan struct{}, ctxErr func() error, id string, dst
 		return result{err: ctxErr()}
 	case callReading:
 		c.mu.Unlock()
-		// dst is being filled; the only way to stop is to drop the connection.
+		// dst (or the decoder) is being fed; the only way to stop is to drop
+		// the connection.
 		pc.die(errConnKilled, false)
 		<-c.done
 		return result{err: ctxErr()}

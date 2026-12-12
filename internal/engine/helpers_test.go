@@ -169,12 +169,14 @@ func newConnFetcher(t testing.TB, addr string, n int) *connFetcher {
 	return f
 }
 
-func (f *connFetcher) Body(ctx context.Context, id string, dst []byte) ([]byte, error) {
+// take returns a connection, dialling one when the slot has none; put gives
+// it back, closing it after any error other than "not found".
+func (f *connFetcher) take(ctx context.Context) (*nntp.Conn, error) {
 	var c *nntp.Conn
 	select {
 	case c = <-f.slots:
 	case <-ctx.Done():
-		return dst, ctx.Err()
+		return nil, ctx.Err()
 	}
 	if c == nil {
 		host, port, _ := net.SplitHostPort(f.addr)
@@ -182,17 +184,45 @@ func (f *connFetcher) Body(ctx context.Context, id string, dst []byte) ([]byte, 
 		var err error
 		if c, err = nntp.Dial(ctx, nntp.Config{Host: host, Port: p, DialTimeout: 5 * time.Second, IOTimeout: 5 * time.Second}); err != nil {
 			f.slots <- nil
-			return dst, err
+			return nil, err
 		}
 	}
-	out, err := c.Body(ctx, id, dst)
+	return c, nil
+}
+
+func (f *connFetcher) put(c *nntp.Conn, err error) {
 	if err != nil && !errors.Is(err, nntp.ErrArticleNotFound) {
 		_ = c.Close()
 		c = nil
 	}
 	f.slots <- c
+}
+
+func (f *connFetcher) Body(ctx context.Context, id string, dst []byte) ([]byte, error) {
+	c, err := f.take(ctx)
+	if err != nil {
+		return dst, err
+	}
+	out, err := c.Body(ctx, id, dst)
+	f.put(c, err)
 	return out, err
 }
+
+// BodyStream makes connFetcher a dl.StreamFetcher, so the engine tests that
+// use it run the streaming path.
+func (f *connFetcher) BodyStream(ctx context.Context, id string, d dl.BodyDecoder) error {
+	c, err := f.take(ctx)
+	if err != nil {
+		return err
+	}
+	err = c.BodyStream(ctx, id, d)
+	f.put(c, err)
+	return err
+}
+
+// bodyOnly hides everything but Body of a fetcher, so the engine takes its
+// buffered fallback.
+type bodyOnly struct{ dl.Fetcher }
 
 // tracker proves no article is ever in flight on two servers at once.
 type tracker struct {
