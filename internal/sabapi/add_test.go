@@ -125,3 +125,21 @@ func TestSabAPIAdd(t *testing.T) {
 		}
 	})
 }
+
+func TestClientName(t *testing.T) {
+	// Fails if the history would show a garbage or unbounded client name
+	// instead of the product token of the User-Agent.
+	for ua, want := range map[string]string{
+		"Sonarr/4.0.9.2244 (ubuntu 22.04)": "Sonarr",
+		"Radarr/5.0":                       "Radarr",
+		"  Lidarr  ":                       "Lidarr",
+		"Mozilla/5.0 (X11)":                "Mozilla",
+		"":                                 "",
+		"<script>/1":                       "",
+		strings.Repeat("a", 60):            strings.Repeat("a", 40),
+	} {
+		if got := ClientName(ua); got != want {
+			t.Errorf("ClientName(%q) = %q, want %q", ua, got, want)
+		}
+	}
+}

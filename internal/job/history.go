@@ -11,12 +11,36 @@ import (
 
 // HistoryFilter selects terminal jobs for Repo.ListHistory. The embedded
 // ListFilter supplies States (default: all terminal states), Search,
-// Category, Limit and Offset; ordering is always newest first. From is an
+// Category, Limit and Offset; ordering is Sort (newest first by default). From is an
 // inclusive and To an exclusive bound on the job's last update, which is when
 // it reached its terminal state. Zero times mean unbounded.
 type HistoryFilter struct {
 	ListFilter
 	From, To time.Time
+	// Repaired keeps only completed jobs that went through PAR2 repair.
+	Repaired bool
+	// Sort orders the page: "-finished" (default, newest first), "finished",
+	// "name", "-name", "size", "-size", "outcome" or "-outcome". A leading
+	// "-" is descending. Ties break on id.
+	Sort string
+}
+
+// HistorySorts lists the accepted HistoryFilter.Sort values.
+var HistorySorts = []string{"finished", "-finished", "name", "-name", "size", "-size", "outcome", "-outcome"}
+
+func (f HistoryFilter) orderBy() string {
+	col := map[string]string{"finished": "updated_at", "name": "name COLLATE NOCASE", "size": "bytes", "outcome": "state"}
+	field, dir := strings.TrimPrefix(f.Sort, "-"), " DESC"
+	if f.Sort == "" {
+		field = "finished"
+	} else if field == f.Sort {
+		dir = " ASC"
+	}
+	c, ok := col[field]
+	if !ok {
+		c, dir = col["finished"], " DESC"
+	}
+	return ` ORDER BY ` + c + dir + `, id`
 }
 
 // boundFmt is fixed-width, so stored timestamps (RFC 3339 with a variable
@@ -38,6 +62,9 @@ func (f HistoryFilter) where() (string, []any) {
 		conds = append(conds, `updated_at < ?`)
 		args = append(args, f.To.UTC().Format(boundFmt))
 	}
+	if f.Repaired {
+		conds = append(conds, `state = 'completed' AND id IN (SELECT job_id FROM job_history WHERE to_state = 'repairing')`)
+	}
 	if len(conds) > 0 {
 		where += " AND " + strings.Join(conds, " AND ")
 	}
@@ -52,7 +79,7 @@ func (r *Repo) ListHistory(ctx context.Context, f HistoryFilter) ([]Job, int, er
 	if err := r.s.Read().QueryRowContext(ctx, `SELECT COUNT(*) FROM jobs`+where, args...).Scan(&total); err != nil {
 		return nil, 0, fmt.Errorf("job: history count: %w", err)
 	}
-	q := `SELECT ` + jobCols + ` FROM jobs` + where + ` ORDER BY updated_at DESC, id`
+	q := `SELECT ` + jobCols + ` FROM jobs` + where + f.orderBy()
 	if f.Limit > 0 {
 		q += ` LIMIT ? OFFSET ?`
 		args = append(args, f.Limit, max(f.Offset, 0))
