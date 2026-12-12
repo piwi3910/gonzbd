@@ -277,3 +277,47 @@ func (r *Repo) History(ctx context.Context, id string) ([]Transition, error) {
 	}
 	return out, nil
 }
+
+// batchSize bounds the bound parameters of one IN query.
+const batchSize = 500
+
+// HistoryBatch returns the transitions of every listed job, oldest first,
+// keyed by job id. Unknown ids are absent from the result. It replaces one
+// History call per job with one query per batchSize jobs.
+func (r *Repo) HistoryBatch(ctx context.Context, ids []string) (map[string][]Transition, error) {
+	out := make(map[string][]Transition, len(ids))
+	for start := 0; start < len(ids); start += batchSize {
+		chunk := ids[start:min(start+batchSize, len(ids))]
+		args := make([]any, len(chunk))
+		for i, id := range chunk {
+			args[i] = id
+		}
+		rows, err := r.s.Read().QueryContext(ctx,
+			`SELECT job_id, from_state, to_state, explanation, at FROM job_history WHERE job_id IN (?`+
+				strings.Repeat(",?", len(chunk)-1)+`) ORDER BY job_id, seq`, args...)
+		if err != nil {
+			return nil, fmt.Errorf("job: history batch: %w", err)
+		}
+		err = func() error {
+			defer func() { _ = rows.Close() }()
+			for rows.Next() {
+				var t Transition
+				var id, from, to, at string
+				if err := rows.Scan(&id, &from, &to, &t.Explanation, &at); err != nil {
+					return err
+				}
+				t.From, t.To = State(from), State(to)
+				var perr error
+				if t.At, perr = time.Parse(timeFmt, at); perr != nil {
+					return perr
+				}
+				out[id] = append(out[id], t)
+			}
+			return rows.Err()
+		}()
+		if err != nil {
+			return nil, fmt.Errorf("job: history batch: %w", err)
+		}
+	}
+	return out, nil
+}
