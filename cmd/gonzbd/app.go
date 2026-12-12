@@ -306,7 +306,12 @@ func start(ctx context.Context, cfg config.Config, st *store.Store, srv *httpser
 			du.StartJob(j.ID, files, pw)
 		},
 		OnFileComplete: du.FileComplete,
-		Par2State:      par2state.NewRepo(st),
+		OnMissing: func(ctx context.Context, id string, total int, by map[string]int) {
+			if err := jobs.RecordMissing(ctx, id, total, by); err != nil {
+				logger.Warn("recording missing articles", "job", id, "err", err)
+			}
+		},
+		Par2State: par2state.NewRepo(st),
 	}
 	if engineOptionsHook != nil {
 		engineOptionsHook(&engOpts)
@@ -386,6 +391,7 @@ func start(ctx context.Context, cfg config.Config, st *store.Store, srv *httpser
 	backupHandler.Routes(srv)
 	nativeAPI := api.New(api.Options{
 		Jobs: jobs, Control: mctl, Bus: bus, Settings: sets, Logger: logger, Reprocess: a.reprocess, StageLogs: a.pipe.AttemptLogs, Intake: a.intake,
+		CompleteDir: cfg.CompleteDir, IncompleteDir: cfg.IncompleteDir,
 		Schedule: sched, StorageDirs: storageDirs(cfg), Queue: qstate, Timer: timer,
 		StorageProgress: func(id string) (int64, int64, bool) {
 			p, ok := sabProgress.Progress(id)
@@ -415,7 +421,12 @@ func start(ctx context.Context, cfg config.Config, st *store.Store, srv *httpser
 		Keys: keys, Categories: catRepo, Jobs: jobs, Control: mctl, Settings: sets,
 		History:   sabapi.StoreHistory{St: st},
 		Submitter: sabSubmitter{a.intake},
-		Progress:  sabProgress, CompleteDir: cfg.CompleteDir, IncompleteDir: cfg.IncompleteDir,
+		OnAdded: func(ctx context.Context, ids []string, client string) {
+			if err := jobs.RecordClient(ctx, ids, client); err != nil {
+				logger.Warn("recording the client of added jobs", "err", err)
+			}
+		},
+		Progress: sabProgress, CompleteDir: cfg.CompleteDir, IncompleteDir: cfg.IncompleteDir,
 		Logger: logger,
 	}).Routes(srv)
 	// BEGIN metrics (GONZBD-81, -82, -84)

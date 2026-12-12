@@ -1,0 +1,147 @@
+/* History: summary strip, table and the details column of the design's History artboard. */
+
+.gz-cards4 {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+  gap: 16px;
+}
+
+.gz-histcols {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 18px;
+  align-items: flex-start;
+}
+.gz-histmain {
+  flex: 999 1 640px;
+  min-width: 0;
+}
+.gz-histside {
+  flex: 1 1 380px;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 18px;
+}
+.gz-histfoot {
+  display: flex;
+  justify-content: flex-end;
+  padding: 12px 20px;
+  border-top: 1px solid var(--az-border);
+}
+
+.gz-t td.gz-left {
+  text-align: left;
+  white-space: nowrap;
+}
+.gz-t td.gz-output {
+  font-size: var(--az-text-sm);
+  color: var(--az-muted);
+  overflow-wrap: anywhere;
+  min-width: 160px;
+}
+.gz-namebtn {
+  display: block;
+  padding: 0;
+  border: 0;
+  background: none;
+  font: inherit;
+  color: var(--az-text);
+  text-align: left;
+  cursor: pointer;
+  overflow-wrap: break-word;
+}
+.gz-namebtn:hover {
+  text-decoration: underline;
+}
+.gz-sorthead {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding: 0;
+  border: 0;
+  background: none;
+  font: inherit;
+  letter-spacing: inherit;
+  text-transform: inherit;
+  color: inherit;
+  cursor: pointer;
+}
+.gz-sorthead:hover {
+  color: var(--az-text);
+}
+tr.gz-open {
+  box-shadow: inset 2px 0 0 var(--az-indicator);
+}
+
+/* The details drawer sits in the column instead of over the page. */
+.gz-histside .az-drawer--inline {
+  max-width: none;
+}
+.gz-drawer-h {
+  margin: 4px 0 0;
+  font-size: 12px;
+  font-weight: 600;
+}
+.gz-drawer-note {
+  margin: 0;
+  font-size: 12px;
+  color: var(--az-muted);
+}
+.gz-stage-log {
+  border: 1px solid var(--az-border);
+  border-radius: var(--az-radius-md);
+  padding: 8px 12px;
+  font-size: 12px;
+}
+.gz-stage-log summary {
+  cursor: pointer;
+}
+.gz-stage-log pre {
+  margin: 8px 0 0;
+  max-height: 240px;
+  overflow: auto;
+  padding: 10px;
+  background: var(--az-code-bg);
+  border-radius: var(--az-radius-sm);
+  font-family: var(--az-font-mono);
+  font-size: 11px;
+  white-space: pre-wrap;
+}
+.gz-stage-log__err {
+  margin: 8px 0 0;
+  color: var(--az-bad-strong);
+}
+.gz-transitions {
+  margin: 8px 0 0;
+  padding-left: 18px;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+/* The table shares the row with the details column, so it wraps instead of overflowing. */
+.gz-histtable th,
+.gz-histtable td {
+  padding-left: 8px;
+  padding-right: 8px;
+}
+.gz-histtable td:nth-child(2) {
+  min-width: 0;
+}
+.gz-histtable td.gz-output {
+  white-space: normal;
+  min-width: 0;
+}
+.gz-histtable td.gz-left,
+.gz-histtable td.gz-num {
+  white-space: nowrap;
+}
+.gz-histside .az-drawer__foot {
+  flex-wrap: wrap;
+}
+/* The screen-reader-only header text is absolutely positioned; without a
+   positioned scroller it escapes the table's clipping and widens the page. */
+.gz-histmain .gz-scroll {
+  position: relative;
+}

@@ -233,6 +233,45 @@ for (const theme of ["dark", "light"] as Theme[]) {
     await audit(page);
   });
 
+  test(`history / ${theme} failure details, selection bar and the remove dialog are axe clean`, async ({
+    page,
+  }) => {
+    // A drawer, meter, bulk bar or dialog with a contrast or role bug fails here; so does a missing per-server breakdown.
+    await open(page, theme, "#/history");
+    await expect(
+      page.getByRole("table", { name: "Finished jobs" }),
+    ).toBeVisible();
+    await expect(page.getByText("1,261")).toBeVisible();
+    await page
+      .getByRole("button", { name: "Another.Show.S02E05.720p", exact: true })
+      .click();
+    const dlg = page.getByRole("dialog", { name: "Another.Show.S02E05.720p" });
+    await expect(dlg.getByText("Not enough repair data")).toBeVisible();
+    await expect(dlg.getByText("Missing by server")).toBeVisible();
+    await expect(dlg.getByText("3.4% missing")).toBeVisible();
+    await shot(page, "history-failure", theme);
+    await pick(page, "Another.Show.S02E05.720p");
+    await pick(page, "Finished.Movie.2025.2160p");
+    await expect(
+      page.getByRole("toolbar", { name: "Actions for the selected jobs" }),
+    ).toBeVisible();
+    await audit(page);
+    await page
+      .getByRole("button", { name: "Remove from history" })
+      .first()
+      .click();
+    const confirm = page.getByRole("dialog", {
+      name: "Remove 2 jobs from history?",
+    });
+    await expect(
+      confirm.getByLabel(/Also delete the files on disk/),
+    ).not.toBeChecked();
+    await audit(page);
+    await shot(page, "history-remove", theme);
+    await confirm.getByRole("button", { name: "Remove from history" }).click();
+    await expect(page.getByText(/Removed 2 jobs from history/)).toBeVisible();
+  });
+
   test(`dashboard / ${theme} cleanup dialog lists the orphans and is axe clean`, async ({
     page,
   }) => {

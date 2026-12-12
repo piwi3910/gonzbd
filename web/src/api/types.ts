@@ -76,6 +76,71 @@ export interface JobLogs {
   stages: StageLog[];
 }
 
+/** What a failed job's row adds: where it stopped and why. */
+export interface HistoryFailure {
+  stage: "fetch" | "download" | "verify" | "repair" | "extract" | "publish";
+  reason: string;
+  code:
+    | "articles_missing"
+    | "repair_insufficient"
+    | "password_required"
+    | "no_space"
+    | "fetch_failed"
+    | "extract_failed"
+    | "publish_failed"
+    | "interrupted"
+    | "failed";
+  /** PAR2 blocks still missing after every recovery block the NZB offers. */
+  short_blocks: number;
+  missing_by_server: {
+    server: string;
+    missing: number;
+    total: number;
+    percent: number;
+  }[];
+}
+
+/** A row of GET /api/v1/history. */
+export interface HistoryJob extends Job {
+  outcome: "completed" | "repaired" | "failed" | "cancelled";
+  download_seconds: number;
+  postprocess_seconds: number;
+  output_path: string;
+  failure: HistoryFailure | null;
+  /** The SABnzbd-API client that added the job; empty when unknown. */
+  reported_to: string;
+}
+
+export interface HistoryList {
+  total: number;
+  limit: number;
+  offset: number;
+  jobs: HistoryJob[];
+}
+
+/** GET /api/v1/history/summary. */
+export interface HistorySummary {
+  completed: number;
+  failed: number;
+  cancelled: number;
+  total: number;
+  repaired: number;
+  success_rate: number;
+  median_done_seconds: number;
+  median_download_seconds: number;
+  median_postprocess_seconds: number;
+  bytes_delivered: number;
+  bytes_per_day: number;
+  previous: { completed: number; failed: number; cancelled: number } | null;
+  daily: { day: string; completed: number; failed: number }[];
+}
+
+export interface HistoryDeleteResult {
+  deleted: number;
+  files_removed: number;
+  failed: { id: string; error: string }[];
+}
+
 export interface Retention {
   history_retention_days: number;
   history_retention_count: number;

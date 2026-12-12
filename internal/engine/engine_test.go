@@ -178,6 +178,47 @@ func TestMissingEverywhereFailsJob(t *testing.T) {
 	}
 }
 
+// TestOnMissingCountsPerServer: when a download ends the engine reports how
+// many articles each server said were missing, so the history can show which
+// provider lacked what.
+// Fails if: the counts are credited to the wrong server, or a server that
+// missed nothing is listed.
+func TestOnMissingCountsPerServer(t *testing.T) {
+	v := newEnv(t)
+	rel := smallRelease(4)
+	ids := sortedIDs(rel)
+	gone := map[string]bool{ids[0]: true, ids[5]: true}
+	// Server a also lacks one article that b has.
+	a := nntptest.NewServer(t, nntptest.Options{Articles: rel.Articles, Missing: map[string]bool{ids[0]: true, ids[5]: true, ids[3]: true}})
+	b := nntptest.NewServer(t, nntptest.Options{Articles: rel.Articles, Missing: gone})
+	v.servers.set(
+		dl.Server{ID: "a", Slots: 2, Fetcher: newConnFetcher(t, a.Addr(), 2)},
+		dl.Server{ID: "b", Slots: 2, Priority: 1, Fetcher: newConnFetcher(t, b.Addr(), 2)},
+	)
+	type report struct {
+		total int
+		by    map[string]int
+	}
+	got := make(chan report, 1)
+	j := v.submit("missing", rel)
+	v.start(v.engine(func(o *Options) {
+		o.OnMissing = func(_ context.Context, id string, total int, by map[string]int) {
+			if id == j.ID {
+				got <- report{total, by}
+			}
+		}
+	}))
+	v.waitState(j.ID, wait, job.Completed, job.Failed)
+	select {
+	case r := <-got:
+		if r.total != len(ids) || r.by["a"] != 3 || r.by["b"] != 2 || len(r.by) != 2 {
+			t.Fatalf("report %+v, want total %d, a:3 b:2", r, len(ids))
+		}
+	case <-time.After(wait):
+		t.Fatal("OnMissing was not called")
+	}
+}
+
 // flaky fails the first n calls for the listed ids with a transient error.
 type flaky struct {
 	inner dl.Fetcher

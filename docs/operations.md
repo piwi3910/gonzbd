@@ -316,6 +316,18 @@ database that was lost without a backup, and the incomplete files of a job
 whose directory was deleted (the job is downloaded again, or fails if its
 NZB is no longer stored).
 
+### Removing history
+
+The History screen removes finished jobs by selection or, with Clear failed,
+by filter (`DELETE /api/v1/history`). Only the rows go by default; published
+output stays on disk. With "Also delete the files on disk" (`delete_files`)
+gonzbd deletes the job's published output, but only when it lies inside the
+complete folder or a category folder, and the job's own folder in the
+incomplete directory. A job whose files cannot be deleted keeps its history
+row, so the request can be repeated. `GET /api/v1/history/export.csv` streams
+the same filters as CSV; cells that start with `=`, `+`, `-` or `@` get a
+leading quote so spreadsheets do not run them.
+
 ## 8. Graceful shutdown
 
 On SIGTERM (`docker stop`, `docker compose stop`, Kubernetes pod deletion)

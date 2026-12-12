@@ -216,6 +216,68 @@ export const completedJobs = [
   }),
 ];
 
+// History rows add the outcome, timings, output path and failure details of
+// GET /api/v1/history on top of the job fields.
+export const historyRows = [
+  {
+    ...completedJobs[0]!,
+    outcome: "completed",
+    download_seconds: 540,
+    postprocess_seconds: 122,
+    output_path: "/data/complete/movies/Finished.Movie.2025.2160p",
+    failure: null,
+    reported_to: "Radarr",
+  },
+  {
+    ...failedJobs[0]!,
+    outcome: "failed",
+    download_seconds: 375,
+    postprocess_seconds: 0,
+    output_path: "",
+    reported_to: "Sonarr",
+    failure: {
+      stage: "repair",
+      reason:
+        "Too many articles are missing on your servers, so the files cannot be repaired.",
+      code: "repair_insufficient",
+      short_blocks: 214,
+      missing_by_server: [
+        { server: "Primary provider", missing: 31, total: 1000, percent: 3.1 },
+        { server: "Backup block", missing: 34, total: 1000, percent: 3.4 },
+      ],
+    },
+  },
+  {
+    ...completedJobs[1]!,
+    outcome: "cancelled",
+    download_seconds: 0,
+    postprocess_seconds: 0,
+    output_path: "",
+    failure: null,
+    reported_to: "",
+  },
+];
+
+export const historySummary = {
+  completed: 1261,
+  failed: 23,
+  cancelled: 4,
+  total: 1288,
+  repaired: 12,
+  success_rate: 98.2,
+  median_done_seconds: 840,
+  median_download_seconds: 540,
+  median_postprocess_seconds: 300,
+  bytes_delivered: 10_774_000_000_000,
+  bytes_per_day: 350_000_000_000,
+  previous: { completed: 1200, failed: 32, cancelled: 3 },
+  daily: [38, 41, 44, 40, 46, 39, 42, 45, 48, 48].map((completed, i) => ({
+    day: `2026-12-0${i + 1 > 9 ? 9 : i + 1}`,
+    completed,
+    failed: i % 3,
+  })),
+};
+
 export const categories = [
   { name: "tv", dir: "tv", priority: 0, post_process: 3 },
   { name: "movies", dir: "movies", priority: 0, post_process: 3 },
@@ -548,10 +610,22 @@ export async function mockApi(
       case "GET /api/v1/metrics/series":
         return json(route, metricsSeries);
       case "GET /api/v1/history": {
-        const only = url.searchParams.get("state");
-        const jobs =
-          only === "failed" ? failedJobs : [...completedJobs, ...failedJobs];
+        const only =
+          url.searchParams.get("outcome") ?? url.searchParams.get("state");
+        const jobs = only
+          ? historyRows.filter((j) => j.state === only)
+          : historyRows;
         return json(route, { total: jobs.length, limit: 50, offset: 0, jobs });
+      }
+      case "GET /api/v1/history/summary":
+        return json(route, historySummary);
+      case "DELETE /api/v1/history": {
+        const body = JSON.parse(req.postData() ?? "{}") as { ids?: string[] };
+        return json(route, {
+          deleted: body.ids?.length ?? historySummary.failed,
+          files_removed: 0,
+          failed: [],
+        });
       }
       case "GET /api/v1/categories":
         return json(route, { categories });

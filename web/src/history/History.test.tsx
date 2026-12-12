@@ -8,86 +8,131 @@ import {
 } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { setCsrfToken } from "../api/client.ts";
-import type { Job } from "../api/types.ts";
+import type {
+  HistoryJob,
+  HistorySummary,
+  Job,
+  JobState,
+} from "../api/types.ts";
 import { LiveContext, type LiveView } from "../events/useEventStream.ts";
 import { initialStream } from "../events/stream.ts";
-import { mockApi } from "../test/helpers.ts";
+import { mockApi, type Call } from "../test/helpers.ts";
 import { History } from "./History.tsx";
+import { lastDays, rangeBounds } from "./model.ts";
 
-const job = (id: string, over: Partial<Job> = {}): Job => ({
+const iso = (minutesAgo: number) =>
+  new Date(Date.now() - minutesAgo * 60000).toISOString();
+
+const row = (id: string, over: Partial<HistoryJob> = {}): HistoryJob => ({
   id,
   name: `Release ${id}`,
   category: "tv",
   priority: 0,
   state: "completed",
-  bytes: 1_048_576,
-  created_at: "2026-03-01T10:00:00Z",
-  updated_at: "2026-03-01T10:30:00Z",
+  outcome: "completed",
+  bytes: 3 * 1024 ** 3,
+  created_at: iso(60),
+  updated_at: iso(10),
+  download_seconds: 540,
+  postprocess_seconds: 122,
+  output_path: `/downloads/complete/tv/Release.${id}`,
+  failure: null,
+  reported_to: "",
   ...over,
 });
 
-const TOTAL = 5000;
-const categories = [
-  { name: "tv", dir: "", priority: 0, post_process: 3 },
-  { name: "movies", dir: "", priority: 0, post_process: 3 },
-];
-
-/** Answers history queries from a 5,000-row set so paging and filters are exercised end to end. */
-function page({ url }: { url: URL }) {
-  const limit = Number(url.searchParams.get("limit"));
-  const offset = Number(url.searchParams.get("offset"));
-  const total = url.searchParams.has("q") ? 3 : TOTAL;
-  const n = Math.max(0, Math.min(limit, total - offset));
-  return {
-    total,
-    limit,
-    offset,
-    jobs: Array.from({ length: n }, (_, i) => job(String(offset + i + 1))),
-  };
-}
-
-const failed = job("f1", {
+const failed = row("f1", {
   state: "failed",
-  explanation:
-    "Too many articles are missing, so the files cannot be repaired.",
+  outcome: "failed",
+  output_path: "",
+  reported_to: "Sonarr",
+  explanation: "3.1% of articles were missing on all 3 servers",
+  failure: {
+    stage: "verify",
+    reason: "3.1% of articles were missing on all 3 servers",
+    code: "repair_insufficient",
+    short_blocks: 214,
+    missing_by_server: [
+      { server: "Alpha EU", missing: 31, total: 1000, percent: 3.1 },
+      { server: "Bravo US", missing: 34, total: 1000, percent: 3.4 },
+    ],
+  },
 });
-const detail = {
-  job: failed,
-  transitions: [
-    { from: "", to: "submitted", at: "2026-03-01T10:00:00Z" },
-    {
-      from: "repairing",
-      to: "failed",
-      explanation: "par2: not enough recovery blocks",
-      at: "2026-03-01T10:30:00Z",
-    },
+const repaired = row("r1", { outcome: "repaired" });
+const cancelled = row("c1", {
+  state: "cancelled",
+  outcome: "cancelled",
+  output_path: "",
+});
+const rows = [row("a"), repaired, failed, cancelled];
+
+const summary: HistorySummary = {
+  completed: 1261,
+  failed: 23,
+  cancelled: 4,
+  total: 1288,
+  repaired: 12,
+  success_rate: 98.2,
+  median_done_seconds: 840,
+  median_download_seconds: 540,
+  median_postprocess_seconds: 300,
+  bytes_delivered: 9.8 * 1024 ** 4,
+  bytes_per_day: 326 * 1024 ** 3,
+  previous: { completed: 1200, failed: 32, cancelled: 3 },
+  daily: [
+    { day: "2026-12-01", completed: 38, failed: 1 },
+    { day: "2026-12-02", completed: 41, failed: 0 },
+    { day: "2026-12-03", completed: 44, failed: 2 },
   ],
 };
+
 const logs = {
   job_id: "f1",
   output_path: "",
   stages: [
     {
-      stage: "repair",
+      stage: "verify",
       attempt: 1,
-      started_at: "2026-03-01T10:20:00Z",
-      finished_at: "2026-03-01T10:30:00Z",
+      started_at: iso(30),
+      finished_at: iso(29),
       ok: false,
       exit_code: 2,
       error: "exit 2",
-      log: "Repair is not possible.\nNeed 12 more blocks.",
+      log: "Repair is not possible.\nNeed 214 more blocks.",
     },
   ],
 };
 
+/** Answers a history query from the fixed rows, narrowed by the outcome tab. */
+function list({ url }: { url: URL }) {
+  const outcome = url.searchParams.get("outcome");
+  const jobs = outcome ? rows.filter((j) => j.state === outcome) : rows;
+  return { total: jobs.length, limit: 10, offset: 0, jobs };
+}
+
 function setup(extra: Record<string, unknown> = {}) {
   const api = mockApi({
-    "GET /api/v1/history": page,
-    "GET /api/v1/categories": { categories },
-    "GET /api/v1/history/retention": {
-      history_retention_days: 0,
-      history_retention_count: 0,
+    "GET /api/v1/history": list,
+    "GET /api/v1/history/summary": summary,
+    "GET /api/v1/categories": {
+      categories: [
+        { name: "tv", dir: "", priority: 0, post_process: 3 },
+        { name: "movies", dir: "", priority: 0, post_process: 3 },
+      ],
     },
+    "GET /api/v1/history/retention": {
+      history_retention_days: 90,
+      history_retention_count: 10000,
+    },
+    "GET /api/v1/jobs/f1": { job: failed, transitions: [] },
+    "GET /api/v1/jobs/f1/logs": logs,
+    "POST /api/v1/jobs/bulk": {
+      action: "retry",
+      ok: 1,
+      failed: 0,
+      results: [{ id: "f1", ok: true }],
+    },
+    "DELETE /api/v1/history": { deleted: 1, files_removed: 0, failed: [] },
     ...extra,
   });
   vi.stubGlobal("fetch", api.fetch);
@@ -95,12 +140,16 @@ function setup(extra: Record<string, unknown> = {}) {
   return api;
 }
 
-const historyCalls = (
-  calls: { method: string; path: string; search: string }[],
-) =>
+const listCalls = (calls: Call[], path = "/api/v1/history") =>
   calls
-    .filter((c) => c.path === "/api/v1/history")
+    .filter((c) => c.method === "GET" && c.path === path)
     .map((c) => new URLSearchParams(c.search));
+const tr = (name: string) =>
+  screen.getByRole("button", { name }).closest("tr") as HTMLElement;
+const body = (calls: Call[], method: string, path: string) =>
+  JSON.parse(
+    calls.find((c) => c.method === method && c.path === path)!.body as string,
+  );
 
 beforeEach(() => setCsrfToken("tok"));
 afterEach(() => {
@@ -108,171 +157,186 @@ afterEach(() => {
   vi.unstubAllGlobals();
 });
 
-describe("History list", () => {
-  // Page arithmetic: a wrong offset would repeat or skip rows of a 5,000-entry history.
-  it("pages with limit and offset and shows the range", async () => {
-    const { calls } = setup();
-    await screen.findByText("Release 1");
-    expect(screen.getByText(/1.50 of 5,000/)).toBeTruthy();
-    const prev = screen.getByRole("button", {
-      name: "Previous",
-    }) as HTMLButtonElement;
-    expect(prev.disabled).toBe(true);
+describe("History summary and table", () => {
+  // Each card reads its own field of the summary: swapped fields or units show up here.
+  it("shows the summary strip, the outcome tabs with counts and a row per job", async () => {
+    setup();
+    await screen.findByText("Release a");
+    expect(screen.getByText("1,261")).toBeTruthy();
+    expect(screen.getByText("98.2% success")).toBeTruthy();
+    expect(screen.getAllByText("23").length).toBe(2); // the card and the tab
+    expect(screen.getByText("−9")).toBeTruthy();
+    expect(screen.getByText(/vs. previous 30 days/)).toBeTruthy();
+    expect(screen.getByText("14")).toBeTruthy();
+    expect(screen.getByText("min")).toBeTruthy();
+    expect(
+      screen.getByText("download 9 min · post-process 5 min"),
+    ).toBeTruthy();
+    expect(screen.getByText("9.8")).toBeTruthy();
+    expect(screen.getByText("TiB")).toBeTruthy();
+    expect(screen.getByText("326 GiB a day")).toBeTruthy();
+    expect(screen.getByText(/1,288 jobs in the last 30 days/)).toBeTruthy();
+    const tabs = screen.getByRole("tablist");
+    expect(within(tabs).getByRole("tab", { name: /All\s*1288/ })).toBeTruthy();
+    expect(within(tabs).getByRole("tab", { name: /Failed\s*23/ })).toBeTruthy();
 
-    await userEvent.click(screen.getByRole("button", { name: "Next" }));
-    await screen.findByText("Release 51");
-    expect(screen.getByText(/51.100 of 5,000/)).toBeTruthy();
-    expect(historyCalls(calls).at(-1)!.get("offset")).toBe("50");
-
-    await userEvent.click(screen.getByRole("button", { name: "Previous" }));
-    await screen.findByText("Release 1");
-    expect(historyCalls(calls).at(-1)!.get("offset")).toBe("0");
+    const a = within(tr("Release a"));
+    expect(a.getByText("Completed")).toBeTruthy();
+    expect(a.getByText("3.0 GiB")).toBeTruthy();
+    expect(a.getByText("11 m 02 s")).toBeTruthy();
+    expect(a.getByText("/downloads/complete/tv/Release.a")).toBeTruthy();
+    expect(within(tr("Release r1")).getByText("Repaired")).toBeTruthy();
+    const f = within(tr("Release f1"));
+    expect(f.getByText("Failed")).toBeTruthy();
+    expect(f.getByText(/Sonarr notified/)).toBeTruthy();
+    const c = within(tr("Release c1"));
+    expect(c.getByText("Cancelled")).toBeTruthy();
+    expect(c.getByText("files kept in incomplete")).toBeTruthy();
   });
 
-  // A filter that did not reset to the first page would show an empty page 80 of a 3-row result.
-  it("sends search, state, category and dates and returns to the first page", async () => {
+  // The tab, the debounced search, the category, a date preset and the sort must reach both the list and the summary.
+  it("sends outcome, search, category, range and sort, and goes back to page one", async () => {
     const { calls } = setup();
-    await screen.findByText("Release 1");
-    await userEvent.click(screen.getByRole("button", { name: "Next" }));
-    await screen.findByText("Release 51");
-
-    await userEvent.type(screen.getByLabelText("Search by name"), "show");
+    await screen.findByText("Release a");
+    await userEvent.click(screen.getByRole("tab", { name: /Failed/ }));
     await waitFor(() =>
-      expect(historyCalls(calls).at(-1)!.get("q")).toBe("show"),
+      expect(listCalls(calls).some((p) => p.get("outcome") === "failed")).toBe(
+        true,
+      ),
     );
-    expect(historyCalls(calls).at(-1)!.get("offset")).toBe("0");
-
-    await userEvent.selectOptions(screen.getByLabelText("Outcome"), "failed");
-    await screen.findByRole("option", { name: "movies" });
+    await userEvent.type(screen.getByLabelText("Search history"), "elephant");
+    await waitFor(() =>
+      expect(listCalls(calls).some((p) => p.get("q") === "elephant")).toBe(
+        true,
+      ),
+    );
     await userEvent.selectOptions(screen.getByLabelText("Category"), "movies");
-    await userEvent.type(screen.getByLabelText("Finished from"), "2026-02-01");
-    await userEvent.type(screen.getByLabelText("Finished until"), "2026-02-28");
     await waitFor(() =>
-      expect(historyCalls(calls).at(-1)!.get("to")).toBe("2026-02-28"),
+      expect(listCalls(calls).some((p) => p.get("category") === "movies")).toBe(
+        true,
+      ),
     );
-    const q = historyCalls(calls).at(-1)!;
-    expect([
-      q.get("q"),
-      q.get("state"),
-      q.get("category"),
-      q.get("from"),
-      q.get("to"),
-      q.get("offset"),
-    ]).toEqual(["show", "failed", "movies", "2026-02-01", "2026-02-28", "0"]);
-    // The tiny result needs no pager.
-    expect(
-      screen.queryByRole("navigation", { name: "History pages" }),
-    ).toBeNull();
-
-    await userEvent.click(
-      screen.getByRole("button", { name: "Clear filters" }),
-    );
+    await userEvent.click(screen.getByRole("button", { name: /–/ }));
+    await userEvent.click(screen.getByRole("button", { name: "Last 7 days" }));
+    const want = rangeBounds(lastDays(7));
     await waitFor(() =>
-      expect(historyCalls(calls).at(-1)!.has("q")).toBe(false),
+      expect(
+        listCalls(calls).some(
+          (p) => p.get("from") === want.from && p.get("to") === want.to,
+        ),
+      ).toBe(true),
     );
-    expect(
-      (screen.getByLabelText("Search by name") as HTMLInputElement).value,
-    ).toBe("");
+    await userEvent.click(screen.getByRole("button", { name: "Size" }));
+    await waitFor(() =>
+      expect(listCalls(calls).some((p) => p.get("sort") === "size")).toBe(true),
+    );
+    const last = listCalls(calls).at(-1)!;
+    expect(last.get("offset")).toBe("0");
+    // The summary gets the same range and search, but not the outcome (the tabs show every count).
+    const s = listCalls(calls, "/api/v1/history/summary").at(-1)!;
+    expect(s.get("q")).toBe("elephant");
+    expect(s.get("from")).toBe(want.from);
+    expect(s.has("outcome")).toBe(false);
   });
 
-  // Typing must not fire one query per keystroke.
+  // Typing must not query on every keystroke.
   it("waits for a pause in typing before searching", async () => {
     const { calls } = setup();
-    await screen.findByText("Release 1");
-    const before = historyCalls(calls).length;
-    await userEvent.type(screen.getByLabelText("Search by name"), "abcd");
-    await waitFor(() =>
-      expect(historyCalls(calls).at(-1)!.get("q")).toBe("abcd"),
-    );
-    expect(historyCalls(calls).length - before).toBeLessThanOrEqual(2);
+    await screen.findByText("Release a");
+    const before = listCalls(calls).length;
+    await userEvent.type(screen.getByLabelText("Search history"), "abc", {
+      delay: 10,
+    });
+    expect(listCalls(calls).length).toBe(before);
+    await waitFor(() => expect(listCalls(calls).length).toBe(before + 1));
   });
 
-  it("says so when nothing matches", async () => {
+  it("says so when nothing matches the filters", async () => {
     setup({
-      "GET /api/v1/history": { total: 0, limit: 50, offset: 0, jobs: [] },
+      "GET /api/v1/history": { total: 0, limit: 10, offset: 0, jobs: [] },
     });
-    expect(await screen.findByText("Nothing has finished yet.")).toBeTruthy();
+    await userEvent.type(await screen.findByLabelText("Search history"), "zzz");
+    await screen.findByText("No finished jobs match these filters.");
+  });
+
+  // The export is a plain download of the same filters, authorised by the session cookie.
+  it("links the CSV export with the active filters", async () => {
+    setup();
+    await screen.findByText("Release a");
+    await userEvent.click(screen.getByRole("tab", { name: /Failed/ }));
+    const link = screen.getByRole("link", {
+      name: /Export CSV/,
+    }) as HTMLAnchorElement;
+    await waitFor(() =>
+      expect(link.getAttribute("href")).toContain("outcome=failed"),
+    );
+    expect(link.getAttribute("href")).toContain("/api/v1/history/export.csv?");
+    expect(link.getAttribute("href")).toContain("from=");
+    expect(link.hasAttribute("download")).toBe(true);
   });
 });
 
-describe("History detail drawer", () => {
-  function openFailed(extra: Record<string, unknown> = {}) {
-    const api = setup({
-      "GET /api/v1/history": { total: 1, limit: 50, offset: 0, jobs: [failed] },
-      "GET /api/v1/jobs/f1": detail,
-      "GET /api/v1/jobs/f1/logs": logs,
-      ...extra,
-    });
-    return api;
-  }
-
-  // The drawer is where outcome, timings, output path and stage logs must all appear.
-  it("shows outcome, timings, output path and stage logs", async () => {
-    openFailed();
+describe("History failure details", () => {
+  // The drawer is where a failed job explains itself: reason, per-server misses and the next step.
+  it("opens the failure with its reason, short blocks and missing by server", async () => {
+    setup();
     await userEvent.click(
-      await screen.findByRole("button", { name: "Details for Release f1" }),
+      await screen.findByRole("button", { name: "Release f1" }),
     );
     const dlg = await screen.findByRole("dialog", { name: "Release f1" });
-    expect(within(dlg).getByText(/Too many articles are missing/)).toBeTruthy();
+    expect(within(dlg).getByText("Not enough repair data")).toBeTruthy();
     expect(
-      within(dlg).getByText("Total time").nextElementSibling!.textContent,
-    ).toBe("30m 00s");
-    expect(
-      await within(dlg).findByText(/par2: not enough recovery blocks/),
+      within(dlg).getByText(/3.1% of articles were missing on all 3 servers/),
     ).toBeTruthy();
+    expect(within(dlg).getByText(/still short by 214 blocks/)).toBeTruthy();
+    expect(within(dlg).getByText(/Failed at verify/)).toBeTruthy();
+    expect(within(dlg).getByText("Alpha EU")).toBeTruthy();
+    expect(within(dlg).getByText("3.1% missing")).toBeTruthy();
+    expect(within(dlg).getByText("3.4% missing")).toBeTruthy();
+    expect(within(dlg).getByText("Sonarr · status Failed")).toBeTruthy();
+    expect(within(dlg).getByText("What happens next")).toBeTruthy();
     expect(
-      await within(dlg).findByText("No output was published for this job."),
+      await within(dlg).findByText(/verify, attempt 1: failed/),
     ).toBeTruthy();
-    const summary = within(dlg).getByText(/repair, attempt 1: failed/);
-    await userEvent.click(summary);
-    expect(
-      within(dlg).getByLabelText("Log of repair, attempt 1").textContent,
-    ).toContain("Need 12 more blocks.");
+    expect(within(dlg).getByText("Verify · attempt 1 of 1")).toBeTruthy();
   });
 
-  it("shows the published output path of a completed job", async () => {
-    setup({
-      "GET /api/v1/history": {
-        total: 1,
-        limit: 50,
-        offset: 0,
-        jobs: [job("c1")],
-      },
-      "GET /api/v1/jobs/c1": { job: job("c1"), transitions: [] },
-      "GET /api/v1/jobs/c1/logs": {
-        job_id: "c1",
-        output_path: "/data/complete/tv/Release c1",
-        stages: [],
-      },
-    });
+  // Retrying the download is the bulk retry action on that one job.
+  it("retries the download through the bulk retry action", async () => {
+    const { calls } = setup();
     await userEvent.click(
-      await screen.findByRole("button", { name: "Details for Release c1" }),
+      await screen.findByRole("button", { name: "Release f1" }),
     );
-    expect(
-      await screen.findByText("/data/complete/tv/Release c1"),
-    ).toBeTruthy();
-    expect(
-      screen.queryByRole("button", { name: "Run post-processing again" }),
-    ).toBeNull();
+    const dlg = await screen.findByRole("dialog", { name: "Release f1" });
+    await userEvent.click(
+      within(dlg).getByRole("button", { name: "Retry download" }),
+    );
+    await screen.findByText("1 job queued again");
+    expect(body(calls, "POST", "/api/v1/jobs/bulk")).toEqual({
+      ids: ["f1"],
+      action: "retry",
+    });
   });
 
-  // Retry must POST to /postprocess and report success; a missing call or silent failure would strand the job.
-  it("retries post-processing from retained files", async () => {
-    const { calls } = openFailed({
+  it("retries post-processing and explains a refusal", async () => {
+    const { calls } = setup({
       "POST /api/v1/jobs/f1/postprocess": new Response(
-        JSON.stringify({ ...failed, state: "verifying" }),
-        { status: 202 },
+        JSON.stringify({
+          error: "cannot retry",
+          detail: "the job's downloaded files are gone",
+        }),
+        { status: 409 },
       ),
     });
     await userEvent.click(
-      await screen.findByRole("button", { name: "Details for Release f1" }),
+      await screen.findByRole("button", { name: "Release f1" }),
     );
+    const dlg = await screen.findByRole("dialog", { name: "Release f1" });
     await userEvent.click(
-      await screen.findByRole("button", { name: "Run post-processing again" }),
+      within(dlg).getByRole("button", { name: "Retry post-processing" }),
     );
-    expect(
-      await screen.findByText(/Post-processing started again/),
-    ).toBeTruthy();
+    await within(dlg).findByText(/Cannot run post-processing again/);
+    expect(within(dlg).getByText(/downloaded files are gone/)).toBeTruthy();
     expect(
       calls.some(
         (c) => c.method === "POST" && c.path === "/api/v1/jobs/f1/postprocess",
@@ -280,64 +344,149 @@ describe("History detail drawer", () => {
     ).toBe(true);
   });
 
-  // With nothing retained the user must see why, and what they can do instead.
-  it("explains a 409 when the files are gone", async () => {
-    openFailed({
-      "POST /api/v1/jobs/f1/postprocess": new Response(
-        JSON.stringify({
-          error: "nothing to post-process",
-          detail: "the job's downloaded files are gone; submit it again",
-        }),
-        { status: 409 },
-      ),
+  it("closes with the close button", async () => {
+    setup();
+    await userEvent.click(
+      await screen.findByRole("button", { name: "Release f1" }),
+    );
+    await userEvent.click(
+      within(await screen.findByRole("dialog")).getByRole("button", {
+        name: "Close",
+      }),
+    );
+    expect(screen.queryByRole("dialog", { name: "Release f1" })).toBeNull();
+  });
+});
+
+describe("History bulk actions", () => {
+  async function select(...names: string[]) {
+    await screen.findByText("Release a");
+    for (const n of names)
+      await userEvent.click(
+        screen.getByRole("checkbox", { name: `Select ${n}` }),
+      );
+  }
+
+  // Only failed jobs can be retried; the others in the selection must not be sent.
+  it("retries only the failed jobs of a selection", async () => {
+    const { calls } = setup();
+    await select("Release a", "Release f1");
+    const bar = screen.getByRole("toolbar", {
+      name: "Actions for the selected jobs",
     });
-    await userEvent.click(
-      await screen.findByRole("button", { name: "Details for Release f1" }),
-    );
-    await userEvent.click(
-      await screen.findByRole("button", { name: "Run post-processing again" }),
-    );
-    const alert = await screen.findByText(/Cannot run post-processing again/);
-    expect(alert.textContent).toContain("the job's downloaded files are gone");
-    const add = screen.getByRole("link", {
-      name: "Add the NZB again",
-    }) as HTMLAnchorElement;
-    expect(add.getAttribute("href")).toBe("#/add");
+    expect(within(bar).getByText("2 selected")).toBeTruthy();
+    await userEvent.click(within(bar).getByRole("button", { name: /Retry 1/ }));
+    await screen.findByText("1 job queued again");
+    expect(body(calls, "POST", "/api/v1/jobs/bulk").ids).toEqual(["f1"]);
   });
 
-  it("closes with Escape", async () => {
-    openFailed();
+  // Removing from history must leave files alone unless the box is ticked.
+  it("removes rows from history without deleting files by default", async () => {
+    const { calls } = setup();
+    await select("Release a", "Release c1");
     await userEvent.click(
-      await screen.findByRole("button", { name: "Details for Release f1" }),
+      screen.getByRole("button", { name: "Remove from history" }),
     );
-    await screen.findByRole("dialog");
-    await userEvent.keyboard("{Escape}");
-    expect(screen.queryByRole("dialog")).toBeNull();
+    const dlg = await screen.findByRole("dialog", {
+      name: "Remove 2 jobs from history?",
+    });
+    await userEvent.click(
+      within(dlg).getByRole("button", { name: "Remove from history" }),
+    );
+    await screen.findByText("Removed 1 job from history");
+    expect(body(calls, "DELETE", "/api/v1/history")).toEqual({
+      ids: ["a", "c1"],
+      delete_files: false,
+    });
+    expect(screen.getByText("Files on disk were left alone.")).toBeTruthy();
+  });
+
+  it("deletes files only when asked and says which rows stayed", async () => {
+    const { calls } = setup({
+      "DELETE /api/v1/history": {
+        deleted: 0,
+        files_removed: 0,
+        failed: [{ id: "a", error: "refusing to delete outside the folders" }],
+      },
+    });
+    await select("Release a");
+    await userEvent.click(screen.getByRole("button", { name: "Delete files" }));
+    const dlg = await screen.findByRole("dialog");
+    expect(
+      (
+        within(dlg).getByLabelText(
+          /Also delete the files on disk/,
+        ) as HTMLInputElement
+      ).checked,
+    ).toBe(true);
+    await userEvent.click(
+      within(dlg).getByRole("button", { name: "Delete files and remove" }),
+    );
+    await screen.findByText(/kept because their files could not be deleted/);
+    expect(body(calls, "DELETE", "/api/v1/history")).toEqual({
+      ids: ["a"],
+      delete_files: true,
+    });
+  });
+
+  // Clear failed removes every failed job of the range by filter, not just the page.
+  it("clears failed jobs by filter", async () => {
+    const { calls } = setup();
+    await screen.findByText("Release a");
+    await userEvent.click(screen.getByRole("button", { name: "Clear failed" }));
+    const dlg = await screen.findByRole("dialog", {
+      name: "Remove 23 failed jobs from history?",
+    });
+    await userEvent.click(
+      within(dlg).getByRole("button", { name: "Remove from history" }),
+    );
+    await waitFor(() =>
+      expect(calls.some((c) => c.method === "DELETE")).toBe(true),
+    );
+    const sent = body(calls, "DELETE", "/api/v1/history");
+    expect(sent.filter.outcome).toBe("failed");
+    expect(sent.filter.from).toBeTruthy();
+    expect(sent.delete_files).toBe(false);
   });
 });
 
 describe("History retention", () => {
-  // Saving must PUT both limits, 0 meaning keep everything.
-  it("saves the limits", async () => {
+  // Both limits must be PUT together; 0 days is "Forever".
+  it("saves the limits as they are changed", async () => {
     const { calls } = setup({
       "PUT /api/v1/history/retention": {
-        history_retention_days: 30,
-        history_retention_count: 0,
+        history_retention_days: 365,
+        history_retention_count: 10000,
       },
     });
-    await userEvent.click(await screen.findByText("History retention"));
-    const days = screen.getByLabelText("Keep entries for (days)");
-    await userEvent.clear(days);
-    await userEvent.type(days, "30");
-    await userEvent.click(
-      screen.getByRole("button", { name: "Save retention" }),
+    await screen.findByText("Release a");
+    await userEvent.selectOptions(
+      await screen.findByLabelText("Keep history for"),
+      "1 year",
     );
     await screen.findByText("Retention saved.");
-    const put = calls.find((c) => c.method === "PUT")!;
-    expect(JSON.parse(put.body as string)).toEqual({
-      history_retention_days: 30,
-      history_retention_count: 0,
+    expect(body(calls, "PUT", "/api/v1/history/retention")).toEqual({
+      history_retention_days: 365,
+      history_retention_count: 10000,
     });
+    const max = screen.getByLabelText("Maximum rows");
+    await userEvent.clear(max);
+    await userEvent.type(max, "500{Enter}");
+    await waitFor(() =>
+      expect(calls.filter((c) => c.method === "PUT").length).toBe(2),
+    );
+    expect(
+      JSON.parse(calls.filter((c) => c.method === "PUT")[1]!.body as string),
+    ).toEqual({ history_retention_days: 365, history_retention_count: 500 });
+  });
+
+  it("rejects a count that is not a whole number", async () => {
+    const { calls } = setup();
+    const max = await screen.findByLabelText("Maximum rows");
+    await userEvent.clear(max);
+    await userEvent.type(max, "12x{Enter}");
+    await screen.findByText("Enter a whole number, 0 or more.");
+    expect(calls.some((c) => c.method === "PUT")).toBe(false);
   });
 });
 
@@ -349,11 +498,13 @@ describe("History live updates", () => {
     batchTick: 0,
     ...over,
   });
+  const done = (state: JobState): Job => ({ ...rows[0]!, id: "9", state });
 
   function liveApi() {
     const api = mockApi({
-      "GET /api/v1/history": page,
-      "GET /api/v1/categories": { categories },
+      "GET /api/v1/history": list,
+      "GET /api/v1/history/summary": summary,
+      "GET /api/v1/categories": { categories: [] },
       "GET /api/v1/history/retention": {
         history_retention_days: 0,
         history_retention_count: 0,
@@ -362,43 +513,37 @@ describe("History live updates", () => {
     vi.stubGlobal("fetch", api.fetch);
     return api;
   }
+  const ui = (v: LiveView) => (
+    <LiveContext.Provider value={v}>
+      <History />
+    </LiveContext.Provider>
+  );
 
   // The event stream replaces jobUpdates on every batch, so a finished job is
   // only visible for one batch. Dropping the reload when the next batch
   // arrives (a 250 ms progress event) would leave History stale.
   it("reloads after a job finished on the stream even when the next batch no longer carries it", async () => {
     const { calls } = liveApi();
-    const ui = (v: LiveView) => (
-      <LiveContext.Provider value={v}>
-        <History />
-      </LiveContext.Provider>
-    );
     const { rerender } = render(ui(view({})));
-    await screen.findByText("Release 1");
-    const before = historyCalls(calls).length;
-
-    rerender(ui(view({ batchTick: 1 }, [job("9", { state: "cancelled" })])));
+    await screen.findByText("Release a");
+    const before = listCalls(calls).length;
+    rerender(ui(view({ batchTick: 1 }, [done("cancelled")])));
     rerender(ui(view({ batchTick: 2 })));
-    await waitFor(() => expect(historyCalls(calls).length).toBe(before + 1), {
+    await waitFor(() => expect(listCalls(calls).length).toBe(before + 1), {
       timeout: 2000,
     });
+    expect(listCalls(calls, "/api/v1/history/summary").length).toBe(before + 1);
   });
 
   // After a stream interruption the client cannot know what finished.
   it("reloads when the stream reconnects", async () => {
-    const api = liveApi();
-    const ui = (v: LiveView) => (
-      <LiveContext.Provider value={v}>
-        <History />
-      </LiveContext.Provider>
-    );
+    const { calls } = liveApi();
     const { rerender } = render(ui(view({})));
-    await screen.findByText("Release 1");
-    const before = historyCalls(api.calls).length;
+    await screen.findByText("Release a");
+    const before = listCalls(calls).length;
     rerender(ui(view({ refetchTick: 1, batchTick: 1 })));
-    await waitFor(
-      () => expect(historyCalls(api.calls).length).toBe(before + 1),
-      { timeout: 2000 },
-    );
+    await waitFor(() => expect(listCalls(calls).length).toBe(before + 1), {
+      timeout: 2000,
+    });
   });
 });

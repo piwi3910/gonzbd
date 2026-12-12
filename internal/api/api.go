@@ -65,6 +65,10 @@ type Options struct {
 	// StorageProgress reports a running job's downloaded bytes and speed, for
 	// the storage forecast; nil means every job is taken as not started.
 	StorageProgress func(jobID string) (done, speed int64, ok bool)
+	// CompleteDir and IncompleteDir bound what DELETE /api/v1/history with
+	// delete_files may remove: published output below CompleteDir (or a
+	// category folder) and the job's own folder below IncompleteDir.
+	CompleteDir, IncompleteDir string
 }
 
 // ErrNoRetainedData is returned by Options.Reprocess when the job's
@@ -88,6 +92,9 @@ type API struct {
 	stor        *storageService
 	reprocess   func(context.Context, string) error
 	stageLogs   func(context.Context, string) ([]postproc.AttemptLog, error)
+
+	completeDir, incompleteDir string
+	hsum                       historySummaryCache
 }
 
 const (
@@ -112,6 +119,7 @@ func New(o Options) *API {
 	a.schedule, a.storageDirs = o.Schedule, o.StorageDirs
 	a.stor = newStorageService(a, o.StorageProgress)
 	a.reprocess = o.Reprocess
+	a.completeDir, a.incompleteDir = o.CompleteDir, o.IncompleteDir
 	a.stageLogs = o.StageLogs
 	a.timer = o.Timer
 	if a.qs = o.Queue; a.qs == nil {
@@ -146,6 +154,7 @@ func (a *API) Routes(mux interface {
 	h("GET /api/v1/history", a.history)
 	h("GET /api/v1/history/retention", a.getRetention)
 	h("PUT /api/v1/history/retention", a.putRetention)
+	a.historyRoutes(h)
 	h("GET /api/v1/jobs/{id}/logs", a.jobLogs)
 	h("GET /api/v1/jobs/{id}", a.getJob)
 	h("PATCH /api/v1/jobs/{id}", a.patchJob)
@@ -235,13 +244,6 @@ func (a *API) publish(ctx context.Context, id string) {
 }
 
 // ---- listing ----
-
-type listResponse struct {
-	Total  int      `json:"total"`
-	Limit  int      `json:"limit"`
-	Offset int      `json:"offset"`
-	Jobs   []jobDTO `json:"jobs"`
-}
 
 func paging(w http.ResponseWriter, r *http.Request) (limit, offset int, ok bool) {
 	limit, offset = defaultLimit, 0

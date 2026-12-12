@@ -867,6 +867,11 @@ func (e *Engine) runJob(ctx context.Context, j job.Job) {
 			e.log.Warn("engine: closing file", "job", j.ID, "file", fs.name, "err", err)
 		}
 	}
+	if res != outInterrupted && e.o.OnMissing != nil {
+		if by := r.missingByServer(); len(by) > 0 {
+			e.o.OnMissing(bg, j.ID, r.total, by)
+		}
+	}
 	switch res {
 	case outInterrupted:
 		e.interrupted(ctx, bg, j.ID)
@@ -912,6 +917,22 @@ func (e *Engine) finish(ctx, runCtx context.Context, r *jobRun) {
 		e.log.Error("engine: publish failed", "job", r.j.ID, "err", err)
 		e.failJob(ctx, r.j.ID, "publishing output failed: "+err.Error())
 	}
+}
+
+// missingByServer counts, per server id, the articles that server reported
+// missing.
+func (r *jobRun) missingByServer() map[string]int {
+	out := map[string]int{}
+	r.mu.Lock()
+	defer r.mu.Unlock()
+	for _, s := range r.segs {
+		for id, k := range s.tried {
+			if k == triedMissing {
+				out[id]++
+			}
+		}
+	}
+	return out
 }
 
 // failureWhy explains why a finished download phase cannot be published:

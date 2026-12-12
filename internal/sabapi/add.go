@@ -98,6 +98,9 @@ func (a *API) add(w http.ResponseWriter, r *http.Request, mode string) {
 		writeErr(w, "could not add NZB: "+err.Error())
 		return
 	}
+	if a.o.OnAdded != nil {
+		a.o.OnAdded(r.Context(), ids, ClientName(r.UserAgent()))
+	}
 	out := make([]string, len(ids))
 	for i, id := range ids {
 		out[i] = nzoID(id)
@@ -143,3 +146,17 @@ func uploaded(r *http.Request) ([]byte, string, error) {
 type RejectedError struct{ Msg string }
 
 func (e *RejectedError) Error() string { return e.Msg }
+
+// ClientName names the client behind a User-Agent: the product token
+// ("Sonarr/4.0.9.2244" is "Sonarr"), or "" when there is none worth showing.
+func ClientName(ua string) string {
+	tok, _, _ := strings.Cut(strings.TrimSpace(ua), " ")
+	tok, _, _ = strings.Cut(tok, "/")
+	tok = tok[:min(len(tok), 40)]
+	for _, c := range tok {
+		if (c < 'a' || c > 'z') && (c < 'A' || c > 'Z') && (c < '0' || c > '9') && c != '.' && c != '_' && c != '-' {
+			return ""
+		}
+	}
+	return tok
+}

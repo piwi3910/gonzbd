@@ -204,37 +204,117 @@ paths:
               schema: { $ref: "#/components/schemas/QueueSummary" }
   /api/v1/history:
     get:
-      summary: List completed, failed and cancelled jobs, newest first
+      summary: List completed, failed and cancelled jobs
+      description: >
+        Rows carry the durations, published output path, the failure details of
+        failed jobs and the client that added the job. The extra fields are
+        read for the page in a fixed number of queries.
       parameters:
         - { $ref: "#/components/parameters/Limit" }
         - { $ref: "#/components/parameters/Offset" }
-        - name: q
-          in: query
-          schema: { type: string }
-        - name: category
-          in: query
-          schema: { type: string }
+        - { $ref: "#/components/parameters/HistoryQ" }
+        - { $ref: "#/components/parameters/HistoryCategory" }
+        - { $ref: "#/components/parameters/HistoryOutcome" }
+        - { $ref: "#/components/parameters/HistoryFrom" }
+        - { $ref: "#/components/parameters/HistoryTo" }
+        - { $ref: "#/components/parameters/HistorySort" }
         - name: state
           in: query
+          description: The older name of outcome, accepting one state.
           schema: { type: string, enum: [completed, failed, cancelled] }
-        - name: from
-          in: query
-          description: >
-            Only jobs that finished at or after this time. An RFC 3339 time or
-            a UTC date (YYYY-MM-DD).
-          schema: { type: string }
-        - name: to
-          in: query
-          description: >
-            Only jobs that finished up to this time. An RFC 3339 time (its own
-            second included) or a UTC date (the whole day included).
-          schema: { type: string }
       responses:
         "200":
           description: A page of history; total counts every match, not just the page.
           content:
             application/json:
-              schema: { $ref: "#/components/schemas/JobList" }
+              schema: { $ref: "#/components/schemas/HistoryList" }
+        "400": { $ref: "#/components/responses/Error" }
+    delete:
+      summary: Remove history rows by ids or by filter
+      description: >
+        Send either ids or a filter (never both; an empty filter is refused).
+        Only completed, failed and cancelled jobs are removed. delete_files
+        defaults to false; when true each job's published output (inside the
+        complete folder or a category folder) and its own folder in the
+        incomplete directory are removed first, never anything else. A job
+        whose files cannot be removed keeps its row and is listed in failed.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                ids: { type: array, items: { type: string } }
+                filter:
+                  type: object
+                  properties:
+                    q: { type: string }
+                    outcome: { type: string }
+                    category: { type: string }
+                    from: { type: string }
+                    to: { type: string }
+                delete_files: { type: boolean, default: false }
+      responses:
+        "200":
+          description: What was removed.
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  deleted: { type: integer }
+                  files_removed: { type: integer }
+                  failed:
+                    type: array
+                    items:
+                      type: object
+                      properties:
+                        id: { type: string }
+                        error: { type: string }
+        "400": { $ref: "#/components/responses/Error" }
+  /api/v1/history/summary:
+    get:
+      summary: Counts, success rate, median time to done and bytes delivered
+      description: >
+        Over the jobs that finished between from and to. The answer is cached
+        until the job set changes. previous covers the equally long period
+        before from and is null unless from and to are both given.
+      parameters:
+        - { $ref: "#/components/parameters/HistoryQ" }
+        - { $ref: "#/components/parameters/HistoryCategory" }
+        - { $ref: "#/components/parameters/HistoryFrom" }
+        - { $ref: "#/components/parameters/HistoryTo" }
+      responses:
+        "200":
+          description: The summary.
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/HistorySummary" }
+        "400": { $ref: "#/components/responses/Error" }
+  /api/v1/history/export.csv:
+    get:
+      summary: Export history as CSV
+      description: >
+        The same filters as the list, every match, streamed a page at a time.
+        Cells that start with =, +, -, @, tab or CR get a leading quote so a
+        spreadsheet does not read them as a formula.
+      parameters:
+        - { $ref: "#/components/parameters/HistoryQ" }
+        - { $ref: "#/components/parameters/HistoryCategory" }
+        - { $ref: "#/components/parameters/HistoryOutcome" }
+        - { $ref: "#/components/parameters/HistoryFrom" }
+        - { $ref: "#/components/parameters/HistoryTo" }
+        - { $ref: "#/components/parameters/HistorySort" }
+      responses:
+        "200":
+          description: >
+            Columns id, name, category, outcome, size_bytes, finished_at,
+            download_seconds, postprocess_seconds, output_path, failure_stage,
+            failure_code, failure_reason, reported_to.
+          content:
+            text/csv:
+              schema: { type: string }
         "400": { $ref: "#/components/responses/Error" }
   /api/v1/history/retention:
     get:
@@ -1115,6 +1195,43 @@ paths:
           description: gonzbd is shutting down.
 components:
   parameters:
+    HistoryQ:
+      name: q
+      in: query
+      description: A case-insensitive part of the job name.
+      schema: { type: string }
+    HistoryCategory:
+      name: category
+      in: query
+      schema: { type: string }
+    HistoryOutcome:
+      name: outcome
+      in: query
+      description: >
+        Comma separated outcomes. repaired is the completed jobs that needed
+        PAR2 repair and cannot be combined with failed or cancelled.
+      schema: { type: string, example: "failed,cancelled" }
+    HistoryFrom:
+      name: from
+      in: query
+      description: >
+        Only jobs that finished at or after this time. An RFC 3339 time or a
+        UTC date (YYYY-MM-DD).
+      schema: { type: string }
+    HistoryTo:
+      name: to
+      in: query
+      description: >
+        Only jobs that finished up to this time. An RFC 3339 time (its own
+        second included) or a UTC date (the whole day included).
+      schema: { type: string }
+    HistorySort:
+      name: sort
+      in: query
+      description: A leading "-" is descending. The default is -finished.
+      schema:
+        type: string
+        enum: [finished, -finished, name, -name, size, -size, outcome, -outcome]
     JobID:
       name: id
       in: path
@@ -1388,6 +1505,103 @@ components:
         dir: { type: string }
         priority: { type: integer }
         post_process: { type: integer }
+    HistoryJob:
+      allOf:
+        - { $ref: "#/components/schemas/Job" }
+        - type: object
+          properties:
+            outcome:
+              type: string
+              enum: [completed, repaired, failed, cancelled]
+            download_seconds: { type: integer }
+            postprocess_seconds: { type: integer }
+            output_path:
+              {
+                type: string,
+                description: "Where the output was published; empty when it was not.",
+              }
+            reported_to:
+              type: string
+              description: The SABnzbd-API client that added the job (from its User-Agent); empty when unknown.
+            failure:
+              nullable: true
+              description: Set for failed jobs.
+              type: object
+              properties:
+                stage:
+                  {
+                    type: string,
+                    enum: [fetch, download, verify, repair, extract, publish],
+                  }
+                reason: { type: string }
+                code:
+                  type: string
+                  enum:
+                    [
+                      articles_missing,
+                      repair_insufficient,
+                      password_required,
+                      no_space,
+                      fetch_failed,
+                      extract_failed,
+                      publish_failed,
+                      interrupted,
+                      failed,
+                    ]
+                short_blocks:
+                  type: integer
+                  description: PAR2 blocks still missing after counting every recovery block the NZB offers.
+                missing_by_server:
+                  type: array
+                  items:
+                    type: object
+                    properties:
+                      server: { type: string }
+                      missing: { type: integer }
+                      total: { type: integer }
+                      percent: { type: number }
+    HistoryList:
+      type: object
+      properties:
+        total: { type: integer }
+        limit: { type: integer }
+        offset: { type: integer }
+        jobs:
+          type: array
+          items: { $ref: "#/components/schemas/HistoryJob" }
+    HistorySummary:
+      type: object
+      properties:
+        completed: { type: integer }
+        failed: { type: integer }
+        cancelled: { type: integer }
+        total: { type: integer }
+        repaired: { type: integer }
+        success_rate:
+          {
+            type: number,
+            description: "completed / (completed + failed), percent.",
+          }
+        median_done_seconds: { type: integer }
+        median_download_seconds: { type: integer }
+        median_postprocess_seconds: { type: integer }
+        bytes_delivered: { type: integer }
+        bytes_per_day: { type: integer }
+        previous:
+          nullable: true
+          type: object
+          properties:
+            completed: { type: integer }
+            failed: { type: integer }
+            cancelled: { type: integer }
+        daily:
+          type: array
+          items:
+            type: object
+            properties:
+              day: { type: string }
+              completed: { type: integer }
+              failed: { type: integer }
     Job:
       type: object
       properties:

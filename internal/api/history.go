@@ -5,8 +5,6 @@ import (
 	"net/http"
 	"strings"
 	"time"
-
-	"github.com/piwi3910/gonzbd/internal/job"
 )
 
 // parseBound reads a from/to query value: an RFC 3339 time, or a date
@@ -26,46 +24,6 @@ func parseBound(v string, upper bool) (time.Time, bool) {
 		return t, true
 	}
 	return time.Time{}, false
-}
-
-// history lists terminal jobs newest first. Query: q (name substring),
-// state (completed, failed or cancelled), category, from and to (the finish
-// time, RFC 3339 or YYYY-MM-DD), limit and offset.
-func (a *API) history(w http.ResponseWriter, r *http.Request) {
-	q := r.URL.Query()
-	f := job.HistoryFilter{ListFilter: job.ListFilter{Search: q.Get("q"), Category: q.Get("category")}}
-	if v := q.Get("state"); v != "" {
-		s := job.State(v)
-		if s != job.Completed && s != job.Failed && s != job.Cancelled {
-			writeErr(w, http.StatusBadRequest, "invalid state", "state must be completed, failed or cancelled")
-			return
-		}
-		f.States = []job.State{s}
-	}
-	for _, p := range []struct {
-		name  string
-		upper bool
-		dst   *time.Time
-	}{{"from", false, &f.From}, {"to", true, &f.To}} {
-		if v := q.Get(p.name); v != "" {
-			t, ok := parseBound(v, p.upper)
-			if !ok {
-				writeErr(w, http.StatusBadRequest, "invalid "+p.name, p.name+" must be an RFC 3339 time or a YYYY-MM-DD date")
-				return
-			}
-			*p.dst = t
-		}
-	}
-	var ok bool
-	if f.Limit, f.Offset, ok = paging(w, r); !ok {
-		return
-	}
-	js, total, err := a.jobs.ListHistory(r.Context(), f)
-	if err != nil {
-		a.fail(w, err)
-		return
-	}
-	writeJSON(w, http.StatusOK, listResponse{Total: total, Limit: f.Limit, Offset: f.Offset, Jobs: toDTOs(js)})
 }
 
 type stageLogDTO struct {

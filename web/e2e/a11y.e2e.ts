@@ -102,10 +102,14 @@ const views: View[] = [
     session: "authenticated",
     hash: "#/history",
     ready: async (p) => {
-      await expect(p.getByText("Finished.Movie.2025.2160p")).toBeVisible();
-      await p.getByLabel("Outcome").selectOption("completed");
-      await p.getByText("History retention").click();
-      await expect(p.getByLabel("Keep entries for (days)")).toBeVisible();
+      await expect(
+        p.getByRole("button", {
+          name: "Finished.Movie.2025.2160p",
+          exact: true,
+        }),
+      ).toBeVisible();
+      await p.getByRole("tab", { name: /Completed/ }).click();
+      await expect(p.getByLabel("Keep history for")).toBeVisible();
     },
   },
   {
@@ -114,7 +118,7 @@ const views: View[] = [
     hash: "#/history",
     ready: async (p) => {
       await p
-        .getByRole("button", { name: "Details for Another.Show.S02E05.720p" })
+        .getByRole("button", { name: "Another.Show.S02E05.720p", exact: true })
         .click();
       const dlg = p.getByRole("dialog", { name: "Another.Show.S02E05.720p" });
       await expect(dlg).toBeVisible();
@@ -122,9 +126,8 @@ const views: View[] = [
       await expect(
         dlg.getByText(/You need 12 more recovery blocks/),
       ).toBeVisible();
-      await dlg
-        .getByRole("button", { name: "Run post-processing again" })
-        .click();
+      await expect(dlg.getByText("Primary provider")).toBeVisible();
+      await dlg.getByRole("button", { name: "Retry post-processing" }).click();
       await expect(dlg.getByText(/downloaded files are gone/)).toBeVisible();
     },
   },
