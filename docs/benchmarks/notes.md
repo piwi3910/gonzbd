@@ -2,15 +2,32 @@
 
 These notes restate what the tables above show for this run on this host. They are not a ranking and not a claim about other hardware, real providers or other configurations.
 
-**Host.** Node `worker-24` of a k3s lab cluster: Rockchip RK3588 (4x Cortex-A76 + 4x Cortex-A55, 8 cores), 32 GiB RAM, eMMC storage (`/dev/mmcblk0`; the "Disk" and "Machine" rows above are what the harness could read from inside the pod). Docker 27 ran in a privileged Docker-in-Docker pod on that node; the provider, the three clients, the meter and the verifier all ran there, and nothing timed crossed another network. Other cluster pods kept running on the node: the 1-minute load average was 0.7-11.0 on 8 cores (see the host load table), highest in large-file, multi-provider and constrained. An earlier run on a loaded laptop (Apple M5 Max, Docker Desktop) is kept in `results/2026-12-11/` for reference; this report uses the cluster run.
+**Host.** Node `worker-24` of a k3s lab cluster: Rockchip RK3588 (4x Cortex-A76 + 4x Cortex-A55, 8 cores), 32 GiB RAM, eMMC storage (`/dev/mmcblk0`; the "Disk" and "Machine" rows above are what the harness could read from inside the pod). Docker 27 ran in a privileged Docker-in-Docker pod on that node; the provider, the three clients, the meter and the verifier all ran there, and nothing timed crossed another network. Other cluster pods kept running on the node: see the host load table for the load average during each scenario. An earlier run on a loaded laptop (Apple M5 Max, Docker Desktop) is kept in `results/2026-12-11/` for reference; this report uses the cluster run.
 
-- **This run (`results/2026-12-11-kw-worker24-sprint10/`)** measures main after Sprint 10 (latency-aware cold start, lower CPU per article, priority for a finishing job's final fsync, bounded unsynced data). The node's eMMC was much slower for sustained writes than in the Sprint 9 run for every client: one large file took 17-19 s for all three clients there and 71-86 s here; missing-fallback 5-6 s there and 12-17 s here. Compare gonzbd with the other clients within one run, not across runs.
-- **Where gonzbd took less time than both others (median wall time):** many-small (3.6 s against 5.3 s and 12.7 s), rar-extract (12.9 s against 14.7 s and 18.4 s) and queue-restarts (17.4 s against 20.2 s and 105.4 s). constrained and concurrent are within 5% of SABnzbd.
-- **Changes against the Sprint 9 run, relative to the other clients:**
-  - _high-latency (80 ms)_: gonzbd took 78% longer than SABnzbd (11.6 s against 6.5 s); it now takes 23% longer (7.9 s against 6.5 s), and less time than NZBGet (8.3 s). The tuner measured replies waiting longer than they transfer and opened the connections the wait called for after about one second instead of doubling every 3 s.
-  - _concurrent_: all three clients finished both jobs within 27-30 s (median); gonzbd's three runs took 27.5, 34.4 and 28.2 s. The harness records the whole scenario, not job A on its own, so this run does not show whether job A's spread narrowed.
-  - _disk-bound scenarios_ (large-file +22%, slow-storage +29%, missing-fallback +41% against SABnzbd) look worse than in the Sprint 9 run. A separate A/B run on the same node right after this one (gonzbd at 2961fe3, before Sprint 10, against main, with SABnzbd as the control, six runs each over two alternating rounds) found no regression: median large-file 83.8 s before against 77.9 s on main (SABnzbd 74.2 s in both), slow-storage 28.7 s against 25.1 s (SABnzbd 21.1 s and 23.0 s), missing-fallback 22.8 s against 17.1 s (SABnzbd 13.0 s and 11.0 s). gonzbd fsyncs a job's files before it publishes them, so when the disk is the bottleneck its time includes writing all data to the device; the slower the disk, the larger that share.
-- **Where gonzbd still took longer than at least one other client:** healthy (+14% vs SABnzbd), large-file (+22%), missing-fallback (+41%), par2-repair (+12%), obfuscated-rar (+15%), multi-provider (+7%), high-latency (+23%) and slow-storage (+29%).
+- **This run (`results/2026-12-12-kw-worker24-sprint12/`)** measures main at c2c02b1, after Sprint 12 (one pooled buffer per article from socket to disk with in-place yEnc decoding, socket reads straight into the article buffer, no password hash at start and a lighter argon2id profile, batched and cached SABnzbd history). The same pod also ran gonzbd at 706c319 (before the sprint) once before and once after main, three runs per scenario each time; those results are in `runs/2026-12-12-kw-worker24-sprint12/`.
+- **Memory.** gonzbd's peak anonymous memory roughly halved in every scenario (median of the six before runs against the three runs on main, MiB):
+
+  | Scenario         | gonzbd before | gonzbd now | SABnzbd | NZBGet |
+  | ---------------- | ------------- | ---------- | ------- | ------ |
+  | concurrent       | 76            | 33         | 653     | 10     |
+  | constrained      | 66            | 31         | 73      | 5      |
+  | healthy          | 64            | 36         | 587     | 5      |
+  | high-latency     | 62            | 33         | 93      | 5      |
+  | large-file       | 70            | 37         | 594     | 6      |
+  | many-small       | 44            | 15         | 274     | 6      |
+  | missing-fallback | 66            | 31         | 582     | 5      |
+  | multi-provider   | 82            | 46         | 586     | 5      |
+  | obfuscated-rar   | 63            | 32         | 595     | 9      |
+  | par2-repair      | 92            | 51         | 213     | 23     |
+  | queue-restarts   | 43            | 16         | 78      | 5      |
+  | rar-extract      | 65            | 33         | 675     | 9      |
+  | slow-storage     | 61            | 31         | 584     | 5      |
+
+  NZBGet still uses the least memory in every scenario. An idle gonzbd container (Docker Desktop, linux/arm64) holds 8 MiB of anonymous memory; the rest of gonzbd's peak is article buffers in flight and Go heap headroom.
+
+- **API response time.** gonzbd's median fell from 1.9-2.8 ms to 1.5-1.8 ms (queue-restarts 5.5 to 3.3 ms) and is lower than SABnzbd's in every scenario and NZBGet's in concurrent, many-small and queue-restarts; NZBGet's median is lower in the others (1.1-1.3 ms), with a much longer tail in several (p95 up to 1.4 s). A change merged after this run logs successful routine polls at debug instead of info, which cut a poll's median by about 30% in a local Docker measurement (`docs/spikes/api-latency.md`); it is not in these figures.
+- **CPU.** Unchanged within noise. gonzbd used less CPU than NZBGet in every scenario except par2-repair (20.1 s against 14.2 s) and less than SABnzbd in high-latency, many-small and queue-restarts; SABnzbd used less in the others (for example healthy 8.0 s against 10.9 s).
+- **Wall time is not comparable in this run.** The node's eMMC slowed several-fold during the main pass for every client: healthy took 9.8, 35.1 and 37.2 s for gonzbd, 8.7, 8.8 and 27.3 s for SABnzbd and 11.1, 24.7 and 34.9 s for NZBGet; large-file took 18 s for the same gonzbd commit in the first before pass and 47-84 s in the second. Compare wall times within one scenario's first runs only, or not at all; the memory, CPU and API figures do not depend on the disk this way.
 - **NZBGet** has a floor of roughly 1.5-2 s per job in this setup (its own scheduling of post-processing), which dominates the 60-job queue.
 - **Correctness:** all 117 runs published output byte-identical to the corpus. SABnzbd's default deobfuscation renames a single-file job's file after the job; the verifier accepts a file with the right size and SHA-256 under another name, so this is not counted as a failure.
 - **Resolution:** completion is detected by 100 ms polling, so differences under about 0.2 s are not meaningful. No figure here should be quoted as a speed claim outside this context.
