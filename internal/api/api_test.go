@@ -477,6 +477,8 @@ func TestOpenAPIDocumentsEveryRoute(t *testing.T) {
 	sabimport.New(sabimport.Options{}).Routes(rm)
 	// The diagnostics benchmark registers its own routes (GONZBD-83).
 	diagnose.New(diagnose.Options{}).Routes(rm)
+	// So do the verdict and the support bundle (GONZBD-134).
+	(&diagnose.Service{}).Routes(rm)
 	// Server management (and its tuning routes) is documented here as well.
 	servers.NewManager(servers.NewRepo(nil), servers.ManagerOptions{}).Routes(rm)
 	// The metrics snapshot (GONZBD-81) registers its own route.

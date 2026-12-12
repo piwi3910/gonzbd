@@ -31,6 +31,7 @@ export interface ProcessSummary {
   go_bytes: number;
   goroutines: number;
   cgroup: boolean;
+  uptime_seconds?: number;
   cgroup_cpu_percent: number;
   cgroup_cpu_limit: number;
   cgroup_throttled_sec: number;
@@ -117,5 +118,50 @@ export interface BenchmarkStatus {
   error?: string;
   verdict?: { cause: string; confidence: number | string; uncertainty: string };
   evidence?: Evidence[];
-  measurements?: Record<string, unknown>;
+  measurements?: Measurements;
+}
+
+interface Estimate {
+  bytes_per_sec: number;
+  samples: number;
+}
+
+/** What the benchmark measured (internal/diagnose Measurements), as far as the screen reads it. */
+export interface Measurements {
+  network?: {
+    raw?: Estimate;
+    servers?: {
+      id: string;
+      name: string;
+      connections: number;
+      bytes_per_sec: number;
+    }[];
+  };
+  decode?: { multi_core?: Estimate; cores?: number };
+  storage?: { write_sync?: Estimate; dir?: string };
+  seconds?: number;
+}
+
+/** GET /api/v1/diagnostics/verdict (internal/diagnose Bottleneck). */
+export type LimitCause = "provider" | "decode" | "disk" | "memory" | "unknown";
+
+export interface VerdictFact {
+  name: string;
+  label: string;
+  value: number;
+  unit: "percent" | "bytes_per_sec" | "bytes" | "ms" | "count";
+  note?: string;
+}
+
+export interface Verdict {
+  cause: LimitCause;
+  confidence: number;
+  confidence_label: "high" | "medium" | "low";
+  title: string;
+  summary: string;
+  idle: boolean;
+  window_seconds: number;
+  samples: number;
+  scores: Record<string, number>;
+  evidence: VerdictFact[];
 }

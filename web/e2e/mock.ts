@@ -175,6 +175,55 @@ export const metricsSeries = {
   network_bytes_per_sec: wave.map((v) => v * MIB),
   decoded_bytes_per_sec: wave.map((v) => Math.round(v * 0.968 * MIB)),
   connections: wave.map((v) => Math.round(v * 1.2)),
+  // Resource columns of the Diagnostics chart: percent of one core, resident bytes, write backlog.
+  cpu_percent: wave.map((v) => Math.round(v * 1.6)),
+  worker_cpu_percent: wave.map((v, i) => (i < 6 ? 8 : Math.round(v * 0.7))),
+  memory_bytes: wave.map((v) => Math.round((0.9 + v / 400) * 1024 * MIB)),
+  write_backlog_bytes: wave.map((v) => Math.round(v * 0.12 * MIB)),
+};
+
+/** GET /api/v1/diagnostics/verdict. */
+export const verdictBody = {
+  cause: "provider",
+  confidence: 0.62,
+  confidence_label: "medium",
+  title: "Likely limit: provider throughput",
+  summary:
+    "Connections are 92% used while decode CPU sits at 31% and the write backlog is 1% of the memory budget. Local decoding and storage have headroom, so the provider side limits the rate. Evidence is medium (5 min window).",
+  idle: false,
+  window_seconds: 300,
+  samples: 30,
+  scores: { provider: 0.62, decode: 0.1, disk: 0, memory: 0 },
+  evidence: [
+    {
+      name: "network",
+      label: "Network",
+      value: 91_000_000,
+      unit: "bytes_per_sec",
+      note: "mean over the window",
+    },
+    {
+      name: "connections_active",
+      label: "Active connections",
+      value: 103,
+      unit: "count",
+      note: "mean over the window",
+    },
+    {
+      name: "decode_cpu",
+      label: "Decode CPU",
+      value: 31,
+      unit: "percent",
+      note: "share of all cores, latest sample",
+    },
+    {
+      name: "write_latency",
+      label: "Write latency",
+      value: 3,
+      unit: "ms",
+      note: "mean, latest sample",
+    },
+  ],
 };
 
 export const orphans = [
@@ -472,6 +521,7 @@ export const metricsSummary = {
     cgroup_cpu_percent: 92,
     cgroup_cpu_limit: 4,
     cgroup_throttled_sec: 1.5,
+    uptime_seconds: 6 * 86400 + 4 * 3600,
     cgroup_memory_bytes: 400_000_000,
     cgroup_memory_max_bytes: 2_147_483_648,
   },
@@ -588,7 +638,27 @@ export const benchmarkReport = {
       note: "Sequential write speed of the incomplete folder.",
     },
   ],
-  measurements: {},
+  measurements: {
+    network: {
+      raw: { bytes_per_sec: 100 * MIB, samples: 24 },
+      servers: [
+        {
+          id: "s1",
+          name: "Alpha EU",
+          connections: 60,
+          bytes_per_sec: 100 * MIB,
+        },
+      ],
+    },
+    decode: {
+      multi_core: { bytes_per_sec: 1850 * MIB, samples: 24 },
+      cores: 4,
+    },
+    storage: {
+      write_sync: { bytes_per_sec: 612 * MIB, samples: 24 },
+      dir: "/downloads/incomplete",
+    },
+  },
 };
 
 export interface Recorded {
@@ -835,6 +905,8 @@ export async function mockApi(
         });
       case "GET /api/v1/metrics":
         return json(route, { summary: metricsSummary, families: [] });
+      case "GET /api/v1/diagnostics/verdict":
+        return json(route, verdictBody);
       case "GET /api/v1/diagnostics/benchmark":
         return json(route, benchmarkReport);
       case "POST /api/v1/diagnostics/benchmark":

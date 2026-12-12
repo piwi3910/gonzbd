@@ -408,13 +408,13 @@ test.describe("TestUILiveAndScale", () => {
 
     // Diagnostics: pushed metrics samples change the totals.
     await go("#/diagnostics");
-    const decoded = page
-      .getByText("Decoded total")
-      .locator("xpath=following-sibling::dd[1]");
-    await expect(decoded).toBeVisible();
-    const mBefore = await decoded.textContent();
+    const pipeline = page
+      .getByRole("heading", { name: "Pipeline" })
+      .locator("xpath=ancestor::section[1]");
+    await expect(pipeline).toBeVisible();
+    const mBefore = await pipeline.textContent();
     await expect
-      .poll(async () => decoded.textContent(), { timeout: 20_000 })
+      .poll(async () => pipeline.textContent(), { timeout: 20_000 })
       .not.toBe(mBefore);
 
     // Settings: a bandwidth limit set by another client replaces the shown value.
@@ -483,16 +483,16 @@ test.describe("TestUILiveAndScale", () => {
 
     // Diagnostics reads the same stream: it keeps updating after a second drop.
     await page.evaluate(() => (window.location.hash = "#/diagnostics"));
-    const decoded = page
-      .getByText("Decoded total")
-      .locator("xpath=following-sibling::dd[1]");
-    await expect(decoded).toBeVisible();
+    const pipeline = page
+      .getByRole("heading", { name: "Pipeline" })
+      .locator("xpath=ancestor::section[1]");
+    await expect(pipeline).toBeVisible();
     await request.post("/__uiscale/drop-sse", {
       headers: { Origin: baseURL! },
     });
-    const mBefore = await decoded.textContent();
+    const mBefore = await pipeline.textContent();
     await expect
-      .poll(async () => decoded.textContent(), { timeout: 20_000 })
+      .poll(async () => pipeline.textContent(), { timeout: 20_000 })
       .not.toBe(mBefore);
   });
 
@@ -556,7 +556,10 @@ test.describe("TestUILiveAndScale", () => {
 
       // Diagnostics: reach the benchmark button.
       await open("Diagnostics", "Diagnostics");
-      await tabTo(page, page.getByRole("button", { name: "Start benchmark" }));
+      await tabTo(
+        page,
+        page.getByRole("button", { name: "Run benchmark" }).first(),
+      );
       await expectFocusRing(page);
 
       // Settings: jump to a section from the section menu.

@@ -62,7 +62,7 @@ func runServe(ctx context.Context, configPath string, environ []string, stderr i
 		return err
 	}
 	// Structured, redacted logs (GONZBD-82): secrets never reach the output.
-	logger := slog.New(redact.NewHandler(stderr, cfg.LogFormat, logLevel(cfg.LogLevel)))
+	logger := slog.New(redact.NewHandler(io.MultiWriter(stderr, logTail), cfg.LogFormat, logLevel(cfg.LogLevel)))
 	// One instance per state directory; restore and offline backup rely on it.
 	lock, err := backup.LockState(cfg.StateDir)
 	if err != nil {

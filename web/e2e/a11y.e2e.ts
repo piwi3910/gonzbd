@@ -164,7 +164,10 @@ const views: View[] = [
       await expect(p.getByText("Primary provider").first()).toBeVisible();
       await expect(p.getByText("network limited")).toBeVisible();
       await expect(p.getByText(/Only one server was tested/)).toBeVisible();
-      await expect(p.getByText("Container memory")).toBeVisible();
+      await expect(p.getByText("Memory · container")).toBeVisible();
+      await expect(
+        p.getByText("Likely limit: provider throughput"),
+      ).toBeVisible();
     },
   },
   {

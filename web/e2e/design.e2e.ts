@@ -113,7 +113,19 @@ const screens: Screen[] = [
     },
   },
   { name: "scheduler", hash: "#/scheduler", ready: heading("Scheduler") },
-  { name: "diagnostics", hash: "#/diagnostics", ready: heading("Diagnostics") },
+  {
+    name: "diagnostics",
+    hash: "#/diagnostics",
+    ready: async (p) => {
+      await heading("Diagnostics")(p);
+      await expect(
+        p.getByText("Likely limit: provider throughput"),
+      ).toBeVisible();
+      await expect(p.getByRole("heading", { name: "Pipeline" })).toBeVisible();
+      await expect(p.getByRole("heading", { name: "Benchmark" })).toBeVisible();
+      await expect(p.getByText("Alpha EU").first()).toBeVisible();
+    },
+  },
   { name: "activity", hash: "#/activity", ready: heading("Activity log") },
   { name: "settings", hash: "#/settings", ready: heading("Settings") },
   {
@@ -386,6 +398,21 @@ for (const theme of ["dark", "light"] as Theme[]) {
     await page.getByRole("button", { name: "Pause all" }).click();
     await expect(page.getByRole("menuitem", { name: /Custom/ })).toBeVisible();
     await audit(page);
+  });
+
+  test(`diagnostics / ${theme} evidence panel, window and benchmark run are axe clean`, async ({
+    page,
+  }) => {
+    await open(page, theme, "#/diagnostics");
+    await page.getByRole("button", { name: "Show evidence" }).click();
+    const ev = page.getByRole("region", {
+      name: "Evidence behind the verdict",
+    });
+    await expect(ev.getByText("Decode CPU")).toBeVisible();
+    await page.getByRole("radio", { name: "1h" }).click();
+    await expect(page.getByText("Benchmark evidence (3)")).toBeVisible();
+    await audit(page);
+    await shot(page, "diagnostics-evidence", theme);
   });
 }
 

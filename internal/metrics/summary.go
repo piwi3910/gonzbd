@@ -64,6 +64,7 @@ type ProcessSummary struct {
 	GoBytes            float64 `json:"go_bytes"`             // memory the Go runtime holds
 	Goroutines         float64 `json:"goroutines"`           // goroutine count
 	Cgroup             bool    `json:"cgroup"`               // container figures are available
+	UptimeSeconds      float64 `json:"uptime_seconds"`       // since the process started, 0 when unknown
 	CgroupCPUPercent   float64 `json:"cgroup_cpu_percent"`   // whole container, percent of one CPU
 	CgroupCPULimit     float64 `json:"cgroup_cpu_limit"`     // quota in cores, 0 when unlimited
 	CgroupThrottledSec float64 `json:"cgroup_throttled_sec"` // total throttled time
@@ -164,6 +165,9 @@ func Summarize(fams, prev []Family, now, prevAt time.Time) Summary {
 		WorkerCPUPercent: rate(NameChildrenCPU) * 100,
 		CPUCores:         val(NameCPUCores), ResidentBytes: val(NameProcessRSS), GoBytes: val(NameGoMemory), Goroutines: val(NameGoroutines),
 		Cgroup: val(NameCgroupPresent) > 0,
+	}
+	if start := val(NameProcessStart); start > 0 {
+		p.UptimeSeconds = max(float64(now.UnixNano())/1e9-start, 0)
 	}
 	if p.Cgroup {
 		p.CgroupCPUPercent = rate(NameCgroupCPU) * 100

@@ -35,6 +35,7 @@ const (
 	chCPU
 	chMemory
 	chBacklog
+	chWorkerCPU
 	globalChannels
 )
 
@@ -150,7 +151,7 @@ func (s *Series) Observe(sum *Summary) {
 	}
 	g := [globalChannels]float64{
 		chNetwork: sum.NetworkBytesPerSec, chDecoded: sum.DecodedBytesPerSec, chConns: conns,
-		chCPU: sum.Process.CPUPercent, chMemory: sum.Process.ResidentBytes, chBacklog: sum.Local.WriteBacklogBytes,
+		chCPU: sum.Process.CPUPercent, chMemory: sum.Process.ResidentBytes, chBacklog: sum.Local.WriteBacklogBytes, chWorkerCPU: sum.Process.WorkerCPUPercent,
 	}
 	s.mu.Lock()
 	defer s.mu.Unlock()
@@ -212,6 +213,7 @@ type SeriesResult struct {
 	Connections        Floats `json:"connections"`
 
 	CPUPercent        Floats `json:"cpu_percent,omitempty"`
+	WorkerCPUPercent  Floats `json:"worker_cpu_percent,omitempty"`
 	MemoryBytes       Floats `json:"memory_bytes,omitempty"`
 	WriteBacklogBytes Floats `json:"write_backlog_bytes,omitempty"`
 
@@ -269,5 +271,6 @@ func (s *Series) Query(window, step time.Duration, server string) (SeriesResult,
 	}
 	res.NetworkBytesPerSec, res.DecodedBytesPerSec, res.Connections = col(chNetwork), col(chDecoded), col(chConns)
 	res.CPUPercent, res.MemoryBytes, res.WriteBacklogBytes = col(chCPU), col(chMemory), col(chBacklog)
+	res.WorkerCPUPercent = col(chWorkerCPU)
 	return res, nil
 }
