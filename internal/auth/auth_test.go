@@ -213,7 +213,7 @@ func TestSessionTokenStoredHashed(t *testing.T) {
 	if err := e.st.Read().QueryRow(`SELECT password_hash FROM auth_users`).Scan(&hash); err != nil {
 		t.Fatal(err)
 	}
-	if strings.Contains(hash, testPW) || !strings.HasPrefix(hash, "$argon2id$v=19$m=19456,t=2,p=1$") {
+	if strings.Contains(hash, testPW) || !strings.HasPrefix(hash, "$argon2id$v=19$m=7168,t=5,p=1$") {
 		t.Fatalf("hash = %q", hash)
 	}
 }
