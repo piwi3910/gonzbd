@@ -595,19 +595,58 @@ export async function mockApi(
           },
           409,
         );
+      case "POST /api/v1/jobs/check-duplicates": {
+        // Answers per file name: "bad" is not an NZB, "dup" was downloaded
+        // today, a name with S01E01 is guessed as tv, the rest as movies.
+        const body = req.postData() ?? "";
+        const names = [
+          ...[...body.matchAll(/filename="([^"]+)"/g)].map((m) => m[1]!),
+          ...[...body.matchAll(/name="url"\r\n\r\n([^\r]+)/g)].map(
+            (m) => m[1]!,
+          ),
+        ];
+        const finished = new Date();
+        finished.setHours(13, 57, 0, 0);
+        return json(route, {
+          items: names.map((n, i) => {
+            const name = n.replace(/\.nzb$/i, "");
+            const base = { index: i, filename: n, name, hash: "h" + i };
+            if (n.includes("bad"))
+              return {
+                ...base,
+                name: "",
+                bytes: 0,
+                hash: "",
+                category_guess: "",
+                matches: [],
+                error: "unsupported NZB: " + n + ": not an NZB document",
+              };
+            return {
+              ...base,
+              bytes: n.includes("dup") ? 388 * 1024 : 412 * 1024,
+              category_guess: /S\d\dE\d\d/.test(n) ? "tv" : "movies",
+              matches: n.includes("dup")
+                ? [
+                    {
+                      by: "hash",
+                      job: {
+                        id: "nzo_9",
+                        name,
+                        category: "movies",
+                        state: "completed",
+                        bytes: 388 * 1024,
+                        where: "history",
+                        finished_at: finished.toISOString(),
+                      },
+                    },
+                  ]
+                : [],
+            };
+          }),
+        });
+      }
       case "POST /api/v1/jobs":
-        // One file per request; the test names the rejected file "bad".
-        if ((req.postData() ?? "").includes("bad.nzb")) {
-          return json(
-            route,
-            {
-              error: "unsupported NZB: bad.nzb",
-              detail: "not an NZB document",
-            },
-            400,
-          );
-        }
-        return json(route, { ids: ["nzo_1"], jobs: [] }, 201);
+        return json(route, { ids: ["nzo_1"], jobs: [], items: [] }, 201);
       case "GET /api/v1/status":
         return json(route, {
           downloads_paused: false,

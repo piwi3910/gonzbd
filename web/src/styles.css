@@ -428,28 +428,12 @@ label.inline {
   margin-top: 1rem;
 }
 
-/* ---- add view ---- */
-.dropzone {
-  border: 2px dashed var(--border);
-  border-radius: var(--radius);
-  padding: 1.5rem 1rem;
-  text-align: center;
-  background: var(--surface);
-}
-.dropzone.over {
-  border-color: var(--accent);
-}
-.dropzone p {
-  margin-top: 0;
-}
-.add-options,
 .filters {
   display: flex;
   flex-wrap: wrap;
   gap: 0.75rem 1rem;
   align-items: flex-end;
 }
-.add-options .field,
 .filters .field {
   min-width: 11rem;
 }

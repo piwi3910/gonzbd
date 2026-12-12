@@ -198,7 +198,7 @@ func (s *Service) fetchAndQueue(j job.Job, raw string, sub Submission, namedByCa
 			return &ErrDuplicate{ExistingID: ex.ID, ExistingName: ex.Name}
 		}
 	}
-	return s.o.Jobs.CompleteFetch(context.WithoutCancel(ctx), j.ID, name, body, total, hash)
+	return s.o.Jobs.CompleteFetchTo(context.WithoutCancel(ctx), j.ID, name, body, total, hash, sub.StartPaused)
 }
 
 func firstNonEmpty(a, b string) string {

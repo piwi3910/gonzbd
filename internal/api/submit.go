@@ -1,17 +1,54 @@
 package api
 
 import (
+	"encoding/json"
 	"errors"
 	"io"
+	"mime/multipart"
 	"net/http"
 	"strconv"
+	"strings"
+	"unicode"
+	"unicode/utf8"
 
 	"github.com/piwi3910/gonzbd/internal/intake"
 )
 
+// maxSubmitItems bounds the files and URLs of one submit or duplicate check
+// (the Add NZB dialog takes up to 100 files at once).
+const maxSubmitItems = 100
+
+// maxNameLen bounds a job name given by the caller.
+const maxNameLen = 200
+
 type submitResponse struct {
 	IDs  []string `json:"ids"`
 	Jobs []jobDTO `json:"jobs"`
+	// Items has one entry per submitted file or URL, in request order (files
+	// first, then URLs).
+	Items []submitItem `json:"items"`
+}
+
+// submitItem is the outcome for one file or URL.
+type submitItem struct {
+	ID       string `json:"id"`
+	Name     string `json:"name"`
+	Category string `json:"category"`
+	// CategoryGuess is the category the release looks like (see
+	// intake.GuessCategory); empty when none fits. It is advice: the job got
+	// Category.
+	CategoryGuess string `json:"category_guess"`
+}
+
+// itemOptions is the per-file entry of the "items" field. Absent fields fall
+// back to the request-wide form fields.
+type itemOptions struct {
+	Name           *string `json:"name"`
+	Category       *string `json:"category"`
+	Priority       *int    `json:"priority"`
+	PostProcess    *int    `json:"post_process"`
+	Password       *string `json:"password"`
+	ForceDuplicate *bool   `json:"force_duplicate"`
 }
 
 // optInt parses an optional integer form field.
@@ -27,19 +64,102 @@ func optInt(r *http.Request, field string) (*int, error) {
 	return &n, nil
 }
 
-// submitJobs accepts NZB uploads (field "nzb") and NZB URLs (field "url").
-// Everything goes through intake.Service: the whole request is validated
-// before any job is stored, and the response is written only after the jobs
-// are durably recorded.
-func (a *API) submitJobs(w http.ResponseWriter, r *http.Request) {
+// optBool parses an optional boolean form field, accepting any of names.
+func optBool(r *http.Request, names ...string) (bool, string, error) {
+	for _, n := range names {
+		if v := r.FormValue(n); v != "" {
+			b, err := strconv.ParseBool(v)
+			return b, n, err
+		}
+	}
+	return false, "", nil
+}
+
+// validName rejects job names that are too long or hold control characters.
+func validName(n string) bool {
+	if len(n) > maxNameLen || !utf8.ValidString(n) {
+		return false
+	}
+	return !strings.ContainsFunc(n, unicode.IsControl)
+}
+
+// validCategory applies the rules a stored category name follows.
+func validCategory(c string) bool {
+	return len(c) <= 100 && utf8.ValidString(c) && !strings.ContainsAny(c, "/\\\x00") && !strings.ContainsFunc(c, unicode.IsControl)
+}
+
+// readUploads reads the "nzb" parts of a parsed form.
+func readUploads(headers []*multipart.FileHeader) (raws [][]byte, err error) {
+	for _, fh := range headers {
+		f, err := fh.Open()
+		if err != nil {
+			return nil, err
+		}
+		raw, err := io.ReadAll(f)
+		_ = f.Close()
+		if err != nil {
+			return nil, err
+		}
+		raws = append(raws, raw)
+	}
+	return raws, nil
+}
+
+// parseMultipart reads the request's multipart form, answering the standard
+// refusals itself; ok is false when it did.
+func (a *API) parseMultipart(w http.ResponseWriter, r *http.Request) bool {
 	r.Body = http.MaxBytesReader(w, r.Body, a.maxBody)
 	if err := r.ParseMultipartForm(8 << 20); err != nil { //nolint:gosec // body is capped by MaxBytesReader above
 		var tooBig *http.MaxBytesError
 		if errors.As(err, &tooBig) {
 			writeErr(w, http.StatusRequestEntityTooLarge, "upload too large", "limit is "+strconv.FormatInt(a.maxBody, 10)+" bytes")
-			return
+			return false
 		}
 		writeErr(w, http.StatusBadRequest, "expected a multipart/form-data upload", err.Error())
+		return false
+	}
+	return true
+}
+
+// parseItems decodes the optional "items" field: a JSON array with the
+// options of the i-th file, then URL. It may be shorter than the request.
+func parseItems(r *http.Request, total int) ([]itemOptions, string) {
+	raw := r.FormValue("items")
+	if raw == "" {
+		return nil, ""
+	}
+	var items []itemOptions
+	dec := json.NewDecoder(strings.NewReader(raw))
+	dec.DisallowUnknownFields()
+	if err := dec.Decode(&items); err != nil {
+		return nil, err.Error()
+	}
+	if len(items) > total {
+		return nil, "more entries than files and URLs"
+	}
+	return items, ""
+}
+
+// guessName is the release name to guess a category from: the uploaded file's
+// name when there is one, so a rename does not hide what the release is.
+func guessName(sub intake.Submission, jobName string) string {
+	if sub.Filename != "" {
+		return intake.NameFromFilename(sub.Filename)
+	}
+	return jobName
+}
+
+// submitJobs accepts NZB uploads (field "nzb") and NZB URLs (field "url").
+// Everything goes through intake.Service: the whole request is validated
+// before any job is stored, and the response is written only after the jobs
+// are durably recorded.
+//
+// Options come from request-wide form fields (category, priority,
+// post_process, password, name for a request of one item, allow_duplicate or
+// its alias force_duplicate, start_paused) and, per file, from the optional
+// "items" JSON array, which overrides them.
+func (a *API) submitJobs(w http.ResponseWriter, r *http.Request) {
+	if !a.parseMultipart(w, r) {
 		return
 	}
 	defer func() { _ = r.MultipartForm.RemoveAll() }()
@@ -49,53 +169,95 @@ func (a *API) submitJobs(w http.ResponseWriter, r *http.Request) {
 		writeErr(w, http.StatusBadRequest, "no NZB uploaded", `send one or more files in the "nzb" form field, or URLs in "url"`)
 		return
 	}
+	total := len(headers) + len(urls)
+	if total > maxSubmitItems {
+		writeErr(w, http.StatusBadRequest, "too many NZBs", "a request takes at most "+strconv.Itoa(maxSubmitItems)+" files and URLs")
+		return
+	}
 	priority, err := optInt(r, "priority")
 	if err != nil {
-		writeErr(w, http.StatusBadRequest, "invalid priority", "priority must be an integer")
+		writeFieldErr(w, "invalid priority", "priority must be an integer from -1 to 2", "priority")
 		return
 	}
 	pp, err := optInt(r, "post_process")
 	if err != nil {
-		writeErr(w, http.StatusBadRequest, "invalid post_process", "post_process must be an integer from 0 to 3")
+		writeFieldErr(w, "invalid post_process", "post_process must be an integer from 0 to 3", "post_process")
 		return
 	}
-	allowDup := false
-	if v := r.FormValue("allow_duplicate"); v != "" {
-		if allowDup, err = strconv.ParseBool(v); err != nil {
-			writeErr(w, http.StatusBadRequest, "invalid allow_duplicate", "use true or false")
-			return
-		}
+	allowDup, field, err := optBool(r, "allow_duplicate", "force_duplicate")
+	if err != nil {
+		writeFieldErr(w, "invalid "+field, "use true or false", field)
+		return
 	}
-	// An explicit name applies to a request of one item only.
+	startPaused, _, err := optBool(r, "start_paused")
+	if err != nil {
+		writeFieldErr(w, "invalid start_paused", "use true or false", "start_paused")
+		return
+	}
+	items, bad := parseItems(r, total)
+	if bad != "" {
+		writeFieldErr(w, "invalid items", bad, "items")
+		return
+	}
+	// An explicit request-wide name applies to a request of one item only.
 	name := ""
-	if len(headers)+len(urls) == 1 {
+	if total == 1 {
 		name = r.FormValue("name")
 	}
 	base := intake.Submission{
 		Name: name, Category: r.FormValue("category"), Password: r.FormValue("password"),
-		Priority: priority, PostProcess: pp, AllowDuplicate: allowDup,
+		Priority: priority, PostProcess: pp, AllowDuplicate: allowDup, StartPaused: startPaused,
 	}
-	var subs []intake.Submission
-	for _, fh := range headers {
-		f, err := fh.Open()
-		if err != nil {
-			writeErr(w, http.StatusBadRequest, "cannot read upload", err.Error())
-			return
-		}
-		raw, err := io.ReadAll(f)
-		_ = f.Close()
-		if err != nil {
-			writeErr(w, http.StatusBadRequest, "cannot read upload", err.Error())
-			return
-		}
+	subs := make([]intake.Submission, 0, total)
+	raws, err := readUploads(headers)
+	if err != nil {
+		writeErr(w, http.StatusBadRequest, "cannot read upload", err.Error())
+		return
+	}
+	for i, raw := range raws {
 		sub := base
-		sub.NZB, sub.Filename = raw, fh.Filename
+		sub.NZB, sub.Filename = raw, headers[i].Filename
 		subs = append(subs, sub)
 	}
 	for _, u := range urls {
 		sub := base
 		sub.URL = u
 		subs = append(subs, sub)
+	}
+	for i, it := range items {
+		sub := &subs[i]
+		if it.Name != nil {
+			sub.Name = *it.Name
+		}
+		if it.Category != nil {
+			sub.Category = *it.Category
+		}
+		if it.Priority != nil {
+			sub.Priority = it.Priority
+		}
+		if it.PostProcess != nil {
+			sub.PostProcess = it.PostProcess
+		}
+		if it.Password != nil {
+			sub.Password = *it.Password
+		}
+		if it.ForceDuplicate != nil {
+			sub.AllowDuplicate = *it.ForceDuplicate
+		}
+	}
+	for _, sub := range subs {
+		if !validName(sub.Name) {
+			writeFieldErr(w, "invalid name", "a name is at most "+strconv.Itoa(maxNameLen)+" characters and has no control characters", "name")
+			return
+		}
+		if c := strings.TrimSpace(sub.Category); !validCategory(c) {
+			writeFieldErr(w, "invalid category", "a category name is at most 100 characters and has no slashes or control characters", "category")
+			return
+		}
+		if sub.Priority != nil && (*sub.Priority < -1 || *sub.Priority > 2) {
+			writeFieldErr(w, "invalid priority", "priority must be an integer from -1 (low) to 2 (force)", "priority")
+			return
+		}
 	}
 
 	jobs, err := a.intake.SubmitBatch(r.Context(), subs)
@@ -107,7 +269,7 @@ func (a *API) submitJobs(w http.ResponseWriter, r *http.Request) {
 			w.Header().Set("Retry-After", "30")
 			writeErr(w, http.StatusServiceUnavailable, "shutting down", "gonzbd is stopping and accepts no new jobs")
 		case errors.As(err, &dup):
-			writeJSON(w, http.StatusConflict, errorBody{Error: "duplicate NZB", Detail: dup.Error(), ExistingID: dup.ExistingID})
+			writeJSON(w, http.StatusConflict, errorBody{Error: "duplicate NZB", Detail: dup.Error(), ExistingID: dup.ExistingID, Reason: "duplicate"})
 		case errors.As(err, &in):
 			writeErr(w, http.StatusBadRequest, in.Title, in.Detail)
 		default:
@@ -115,9 +277,10 @@ func (a *API) submitJobs(w http.ResponseWriter, r *http.Request) {
 		}
 		return
 	}
-	resp := submitResponse{IDs: make([]string, len(jobs)), Jobs: toDTOs(jobs)}
+	resp := submitResponse{IDs: make([]string, len(jobs)), Jobs: toDTOs(jobs), Items: make([]submitItem, len(jobs))}
 	for i, j := range jobs {
 		resp.IDs[i] = j.ID
+		resp.Items[i] = submitItem{ID: j.ID, Name: j.Name, Category: j.Category, CategoryGuess: a.intake.GuessFor(r.Context(), guessName(subs[i], j.Name), nil)}
 		if a.bus != nil {
 			a.bus.Publish("jobs", j.ID, toDTO(j))
 		}

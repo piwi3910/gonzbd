@@ -1,0 +1,158 @@
+/* Add NZB dialog, from the AddNzb artboard (its page-local gz-* rules). */
+
+.gz-add .az-modal__body {
+  gap: 18px;
+}
+
+.gz-add-drop {
+  border: 1px dashed var(--az-border-strong);
+  border-radius: 8px;
+  padding: 22px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 6px;
+  text-align: center;
+  background: var(--az-input-bg);
+}
+.gz-add-drop--over {
+  border-color: var(--az-indicator);
+  background: var(--az-hover);
+}
+.gz-add-drop b {
+  font-size: 13px;
+  font-weight: 600;
+}
+.gz-add-drop span {
+  font-size: 12px;
+  color: var(--az-muted);
+}
+.gz-add-link {
+  padding: 0;
+  border: 0;
+  background: none;
+  font: inherit;
+  color: var(--az-accent-text);
+  text-decoration: underline;
+  cursor: pointer;
+}
+.gz-add-link:hover {
+  color: var(--az-text);
+}
+
+.gz-add-pane {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 12px;
+}
+.gz-add-pane .az-field {
+  align-self: stretch;
+}
+
+.gz-add-list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  border: 1px solid var(--az-border);
+  border-radius: 8px;
+  overflow: hidden;
+}
+.gz-add-row {
+  display: grid;
+  grid-template-columns: 20px minmax(0, 1fr) auto auto;
+  gap: 10px;
+  align-items: center;
+  padding: 10px 12px;
+  border-bottom: 1px solid var(--az-border);
+}
+.gz-add-row:last-child {
+  border-bottom: 0;
+}
+.gz-add-main {
+  min-width: 0;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-items: center;
+  column-gap: 10px;
+  row-gap: 3px;
+}
+.gz-add-name {
+  grid-column: 1 / -1;
+  font-size: 12px;
+  color: var(--az-text);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.gz-add-sub {
+  min-width: 0;
+  font-size: 11px;
+  color: var(--az-muted);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.gz-add-bad {
+  color: var(--az-bad-strong);
+}
+/* Per-file overrides: compact selects on the second line of the row. */
+.gz-add-pick {
+  display: flex;
+  gap: 6px;
+}
+.gz-add-pick .az-field {
+  min-width: 0;
+}
+.gz-add-pick .az-input {
+  height: 24px;
+  padding: 0 24px 0 8px;
+  font-size: 11px;
+  width: auto;
+  max-width: 120px;
+}
+.gz-add-pick .az-select__chev {
+  right: 6px;
+  font-size: 12px !important;
+}
+
+.gz-add-dup {
+  display: block;
+}
+
+.gz-add-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 14px;
+  align-items: start;
+}
+.gz-add-prio {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+.gz-add-prio > span {
+  font-size: 12px;
+  color: var(--az-text-2);
+}
+.gz-add-adv {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+}
+
+@media (max-width: 560px) {
+  .gz-add-grid {
+    grid-template-columns: 1fr;
+  }
+  .gz-add-row {
+    grid-template-columns: 20px minmax(0, 1fr) auto;
+  }
+  .gz-add-row .az-badge {
+    grid-column: 2;
+    justify-self: start;
+  }
+}
+.gz-add-pick[hidden] {
+  display: none;
+}

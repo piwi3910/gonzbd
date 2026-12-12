@@ -6,6 +6,7 @@ import (
 	"errors"
 	"fmt"
 	"strings"
+	"time"
 )
 
 // CreateFetching durably records a job whose NZB is still to be fetched. It
@@ -49,6 +50,12 @@ func (r *Repo) CreateFetching(ctx context.Context, n NewJob) (Job, error) {
 // CompleteFetch stores the fetched NZB on a fetching_nzb job and queues it,
 // in one transaction. A non-empty name replaces the job's name.
 func (r *Repo) CompleteFetch(ctx context.Context, id, name string, nzb []byte, bytes int64, hash string) error {
+	return r.CompleteFetchTo(ctx, id, name, nzb, bytes, hash, false)
+}
+
+// CompleteFetchTo is CompleteFetch with the choice of recording the job as
+// paused instead of queued (startPaused), so it does not start by itself.
+func (r *Repo) CompleteFetchTo(ctx context.Context, id, name string, nzb []byte, bytes int64, hash string, startPaused bool) error {
 	blob, err := compress(nzb)
 	if err != nil {
 		return fmt.Errorf("job: compress nzb: %w", err)
@@ -66,16 +73,28 @@ func (r *Repo) CompleteFetch(ctx context.Context, id, name string, nzb []byte, b
 			return fmt.Errorf("%w: %s -> %s", ErrInvalidTransition, cur, Queued)
 		}
 		now := ts(r.now())
+		to := Queued
+		if startPaused {
+			to = Paused
+		}
 		if _, err := tx.ExecContext(ctx,
 			`UPDATE jobs SET nzb = ?, bytes = ?, nzb_hash = ?, name = CASE WHEN ? != '' THEN ? ELSE name END,
 			                 state = ?, explanation = '', updated_at = ? WHERE id = ?`,
-			blob, bytes, hash, name, name, string(Queued), now, id); err != nil {
+			blob, bytes, hash, name, name, string(to), now, id); err != nil {
 			return err
 		}
-		_, err = tx.ExecContext(ctx,
-			`INSERT INTO job_history(job_id, from_state, to_state, explanation, at) VALUES (?, ?, ?, '', ?)`,
-			id, cur, string(Queued), now)
-		return err
+		steps := [][2]string{{cur, string(Queued)}}
+		if startPaused {
+			steps = append(steps, [2]string{string(Queued), string(Paused)})
+		}
+		for _, h := range steps {
+			if _, err = tx.ExecContext(ctx,
+				`INSERT INTO job_history(job_id, from_state, to_state, explanation, at) VALUES (?, ?, ?, '', ?)`,
+				id, h[0], h[1], now); err != nil {
+				return err
+			}
+		}
+		return nil
 	})
 	if err == nil {
 		r.changed(ctx, id)
@@ -133,4 +152,39 @@ func (r *Repo) ReassignCategory(ctx context.Context, from, to, outputDir string,
 		return 0, fmt.Errorf("job: reassign category: %w", err)
 	}
 	return n, nil
+}
+
+// Candidate is the part of a job that duplicate detection compares.
+type Candidate struct {
+	ID, Name, Category, Hash string
+	State                    State
+	Bytes                    int64
+	UpdatedAt                time.Time
+}
+
+// DuplicateCandidates returns every job that counts for duplicate detection
+// (not failed or cancelled), newest first. It reads only the columns
+// detection needs, never the NZB blobs.
+func (r *Repo) DuplicateCandidates(ctx context.Context) ([]Candidate, error) {
+	rows, err := r.s.Read().QueryContext(ctx,
+		`SELECT id, name, category, state, bytes, nzb_hash, updated_at FROM jobs
+		 WHERE state NOT IN ('failed', 'cancelled') ORDER BY updated_at DESC, id`)
+	if err != nil {
+		return nil, fmt.Errorf("job: duplicate candidates: %w", err)
+	}
+	defer func() { _ = rows.Close() }()
+	var out []Candidate
+	for rows.Next() {
+		var c Candidate
+		var state, updated string
+		if err := rows.Scan(&c.ID, &c.Name, &c.Category, &state, &c.Bytes, &c.Hash, &updated); err != nil {
+			return nil, err
+		}
+		c.State = State(state)
+		if c.UpdatedAt, err = time.Parse(timeFmt, updated); err != nil {
+			return nil, err
+		}
+		out = append(out, c)
+	}
+	return out, rows.Err()
 }
