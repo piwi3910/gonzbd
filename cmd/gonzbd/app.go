@@ -258,7 +258,7 @@ func start(ctx context.Context, cfg config.Config, st *store.Store, srv *httpser
 	qstate := queuestate.New(queuestate.Options{Jobs: jobs, Settings: sets, Bus: bus})
 	qstate.Watch(jobs)
 	// BEGIN activity log and notifications (GONZBD-135)
-	actv := newActivity(st, jobs, bus, mgr, qstate, logger)
+	actv := newActivity(st, jobs, bus, mgr, qstate, logger, cfg.CompleteDir)
 	// END activity log
 	a := &app{bus: bus, servers: mgr, ctx: ctx, logger: logger, jobs: jobs, inc: cfg.IncompleteDir,
 		watchStop: func() {}, engStop: func() {}, engDone: make(chan struct{})}

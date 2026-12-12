@@ -15,16 +15,13 @@ import { PostProcessSection } from "./PostProcessSection.tsx";
 import { StoragePane } from "./StoragePane.tsx";
 import { UsersPane } from "./UsersPane.tsx";
 import { WatchSection } from "./WatchSection.tsx";
+import { WebhooksPane } from "./WebhooksPane.tsx";
 import "./panes.css";
 
 const PLANNED: Record<string, { icon: string; text: string }> = {
   general: {
     icon: "settings",
     text: "General options such as the instance name and language arrive with a later release.",
-  },
-  webhooks: {
-    icon: "webhook",
-    text: "Outgoing webhooks on job events and the mobile app arrive with the webhooks screen.",
   },
   network: {
     icon: "globe",
@@ -64,6 +61,8 @@ function Body({
       return <WatchSection push={push} />;
     case "users":
       return <UsersPane />;
+    case "webhooks":
+      return <WebhooksPane push={push} />;
     case "backup":
       return <BackupPane push={push} tick={tick} />;
   }

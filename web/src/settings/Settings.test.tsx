@@ -97,9 +97,9 @@ describe("Settings layout", () => {
       await screen.findByText("General is not available yet"),
     ).toBeTruthy();
     cleanup();
-    setup({ route: "settings", param: "webhooks" });
+    setup({ route: "settings", param: "network" });
     expect(
-      await screen.findByText("Webhooks and app is not available yet"),
+      await screen.findByText("Network and proxy is not available yet"),
     ).toBeTruthy();
   });
 

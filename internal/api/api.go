@@ -151,6 +151,8 @@ type API struct {
 	act                 *activity.Service
 	logs                *logring.Ring
 	notifRepo           *notify.Repo
+	hooks               *notify.WebhookRepo // GONZBD-139
+	push                *notify.PushRepo    // GONZBD-139
 	disp                *notify.Dispatcher
 	backups             *backup.Service
 	clients             *clients.Tracker
@@ -195,6 +197,7 @@ func New(o Options) *API {
 		a.detail = jobview.New(jobview.Options{Jobs: o.Jobs, Store: o.Store, Live: o.Live, Servers: o.ServerSource})
 		a.audit = audit.New(o.Store)
 		a.notifRepo = notify.NewRepo(o.Store)
+		a.hooks, a.push = notify.NewWebhookRepo(o.Store), notify.NewPushRepo(o.Store)
 	}
 	a.act, a.logs, a.disp = o.Activity, o.Logs, o.Notify
 	if a.audit != nil && a.act != nil {
@@ -230,6 +233,8 @@ func (a *API) Routes(mux interface {
 	a.scheduleRoutes(h)
 	a.statsRoutes(h)
 	a.activityRoutes(h)
+	a.webhookRoutes(h) // GONZBD-139
+	a.pushRoutes(h)
 	h("GET /api/v1/queue", a.queueList)
 	h("GET /api/v1/queue/summary", a.queueSummary)
 	h("POST /api/v1/jobs/bulk", a.bulkJobs)

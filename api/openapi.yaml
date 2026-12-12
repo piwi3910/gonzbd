@@ -1135,7 +1135,8 @@ paths:
         is sent unsigned when the channel has no secret. Delivery is from the
         main process through a bounded queue with up to four attempts and
         backoff; a delivery that finally fails becomes an activity entry.
-        Webhooks with their own events and headers arrive with GONZBD-139.
+        Webhooks with their own events, headers and delivery log are at
+        /api/v1/webhooks.
       requestBody:
         required: true
         content:
@@ -1176,6 +1177,381 @@ paths:
                   at: { type: string, format: date-time }
         "404": { $ref: "#/components/responses/Error" }
         "502": { $ref: "#/components/responses/Error" }
+        "501": { $ref: "#/components/responses/Error" }
+  /api/v1/webhooks:
+    get:
+      summary: Webhooks (GONZBD-139)
+      description: >
+        Outgoing HTTP calls on events, in place of SABnzbd's post-processing
+        scripts: gonzbd calls a URL, it never runs code. They share the
+        notification dispatcher's bounded queue. A signing secret is never
+        returned in clear: a stored one shows as "********". events lists the
+        event keys a webhook can subscribe to.
+      responses:
+        "200":
+          description: The webhooks in display order.
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [webhooks, events]
+                properties:
+                  webhooks:
+                    type: array
+                    items: { $ref: "#/components/schemas/Webhook" }
+                  events:
+                    type: array
+                    items: { type: string }
+        "501": { $ref: "#/components/responses/Error" }
+    post:
+      summary: Add a webhook
+      description: >
+        url must be an http or https URL; private (LAN) addresses are allowed
+        because gonzbd is self-hosted. A call follows at most 3 redirects, only
+        to http or https, times out after 15 seconds, and drops the custom
+        headers when a redirect leaves the host. Header values may refer to a
+        stored secret as {{secret:name}} (or {secret:name}); the secret is put
+        in when the call is made, is never returned and is removed from the
+        delivery log. A header may not be Host, Content-Length,
+        Transfer-Encoding, Connection or one of the X-Gonzbd-* headers. At most
+        50 webhooks.
+
+
+        Each call carries X-Gonzbd-Event (the event key), X-Gonzbd-Delivery (a
+        random id, the same over the retries of one call) and, when the webhook
+        has a signing secret, X-Gonzbd-Signature: "sha256=" plus the hex
+        HMAC-SHA256 of the exact request body.
+
+
+        The body is, by default, the fixed JSON schema WebhookPayload. With
+        payload_template set it is that text instead, with {{field}}
+        placeholders replaced: event, at, level, source, title, detail,
+        target_id, job.id, job.name, job.category, job.state, job.bytes,
+        job.output_path, job.took_seconds, job.repaired. Text values are
+        escaped for the inside of a JSON string literal, so
+        "title": "{{title}}" stays valid JSON; numbers and booleans are
+        written as they are. Nothing else is interpreted. categories limits
+        events about a job to jobs of those categories; events that are not
+        about a job (disk.low, server.down, queue.finished) are not limited.
+
+
+        Events: job.added, job.completed, job.failed, disk.low, server.down,
+        queue.finished. A call that fails with a network error, 5xx, 408 or 429
+        is retried up to 5 more times with growing waits (2 s, 10 s, 1 min,
+        5 min, 15 min); other answers are not retried. Retries wait in memory
+        and are lost at a restart. A call that finally fails becomes an
+        activity entry.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/WebhookInput" }
+      responses:
+        "201":
+          description: The stored webhook.
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/Webhook" }
+        "400": { $ref: "#/components/responses/Error" }
+        "409": { $ref: "#/components/responses/Error" }
+        "501": { $ref: "#/components/responses/Error" }
+  /api/v1/webhooks/{id}:
+    parameters:
+      - name: id
+        in: path
+        required: true
+        schema: { type: string }
+    get:
+      summary: One webhook
+      responses:
+        "200":
+          description: The webhook.
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/Webhook" }
+        "404": { $ref: "#/components/responses/Error" }
+        "501": { $ref: "#/components/responses/Error" }
+    put:
+      summary: Replace a webhook
+      description: >
+        The whole webhook is replaced. A signing_secret sent as "********"
+        keeps the stored value.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/WebhookInput" }
+      responses:
+        "200":
+          description: The stored webhook.
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/Webhook" }
+        "400": { $ref: "#/components/responses/Error" }
+        "404": { $ref: "#/components/responses/Error" }
+        "501": { $ref: "#/components/responses/Error" }
+    delete:
+      summary: Delete a webhook and its delivery log
+      responses:
+        "204": { description: Deleted. }
+        "404": { $ref: "#/components/responses/Error" }
+        "501": { $ref: "#/components/responses/Error" }
+  /api/v1/webhooks/{id}/test:
+    post:
+      summary: Call a webhook once with a sample event
+      description: >
+        Makes one call at once, without retries, with a sample "test" event,
+        and logs it like any other attempt. A failing endpoint is not an HTTP
+        error: the answer is the logged attempt with ok false.
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema: { type: string }
+      responses:
+        "200":
+          description: The attempt.
+          content:
+            application/json:
+              schema:
+                allOf:
+                  - $ref: "#/components/schemas/WebhookDelivery"
+                  - type: object
+                    properties:
+                      ok: { type: boolean }
+        "404": { $ref: "#/components/responses/Error" }
+        "501": { $ref: "#/components/responses/Error" }
+  /api/v1/webhooks/{id}/deliveries:
+    get:
+      summary: The delivery log of a webhook
+      description: >
+        One row per attempt, newest first, with status (ok, retrying or
+        failed), duration, attempt number, response code and the start of the
+        response body (at most 1024 bytes, with secrets and sensitive URL
+        parameters removed). The log keeps the newest 100 attempts of each
+        webhook.
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema: { type: string }
+        - name: limit
+          in: query
+          schema: { type: integer, minimum: 1, maximum: 100 }
+      responses:
+        "200":
+          description: The attempts.
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  deliveries:
+                    type: array
+                    items: { $ref: "#/components/schemas/WebhookDelivery" }
+        "400": { $ref: "#/components/responses/Error" }
+        "404": { $ref: "#/components/responses/Error" }
+        "501": { $ref: "#/components/responses/Error" }
+  /api/v1/webhooks/preview:
+    post:
+      summary: Render the body a webhook would send for a sample event
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                event: { type: string, description: "default job.completed" }
+                payload_template: { type: string }
+      responses:
+        "200":
+          description: The rendered body.
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  payload: { type: string }
+        "400": { $ref: "#/components/responses/Error" }
+  /api/v1/webhooks/secrets:
+    get:
+      summary: Stored webhook secrets (names only)
+      responses:
+        "200":
+          description: The secrets, without their values.
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  secrets:
+                    type: array
+                    items: { $ref: "#/components/schemas/WebhookSecret" }
+        "501": { $ref: "#/components/responses/Error" }
+  /api/v1/webhooks/secrets/{name}:
+    parameters:
+      - name: name
+        in: path
+        required: true
+        schema: { type: string, pattern: "^[A-Za-z0-9][A-Za-z0-9_.-]{0,39}$" }
+    put:
+      summary: Store or replace a webhook secret
+      description: >
+        The value is stored and never returned. At most 50 secrets.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [value]
+              properties:
+                value: { type: string, minLength: 1, maxLength: 4096 }
+      responses:
+        "200":
+          description: The secret, without its value.
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/WebhookSecret" }
+        "400": { $ref: "#/components/responses/Error" }
+        "409": { $ref: "#/components/responses/Error" }
+        "501": { $ref: "#/components/responses/Error" }
+    delete:
+      summary: Delete a webhook secret
+      description: A secret a webhook header refers to is not deleted (409).
+      responses:
+        "204": { description: Deleted. }
+        "404": { $ref: "#/components/responses/Error" }
+        "409": { $ref: "#/components/responses/Error" }
+        "501": { $ref: "#/components/responses/Error" }
+  /api/v1/push/vapid-key:
+    get:
+      summary: The VAPID public key a browser subscribes with (GONZBD-139)
+      description: >
+        The key pair is made on first use and kept in the database; the private
+        key is never returned. public_key is the uncompressed P-256 point,
+        base64url, as PushManager.subscribe wants it for applicationServerKey.
+      responses:
+        "200":
+          description: The key.
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  public_key: { type: string }
+        "501": { $ref: "#/components/responses/Error" }
+  /api/v1/push/subscriptions:
+    get:
+      summary: Devices subscribed to push
+      responses:
+        "200":
+          description: The devices.
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  subscriptions:
+                    type: array
+                    items: { $ref: "#/components/schemas/PushSubscription" }
+        "501": { $ref: "#/components/responses/Error" }
+    post:
+      summary: Subscribe a device
+      description: >
+        Takes what PushSubscription.toJSON gives plus a device name. The
+        endpoint must be https and the keys valid (p256dh a P-256 point, auth
+        16 bytes, base64url). Subscribing again with the same endpoint replaces
+        the keys and name. At most 20 devices. Pushes are sent from the main
+        process with RFC 8291 aes128gcm encryption and an RFC 8292 VAPID
+        token; a subscription the push service answers 404 or 410 for is
+        removed.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [endpoint, keys]
+              properties:
+                endpoint: { type: string }
+                keys:
+                  type: object
+                  required: [p256dh, auth]
+                  properties:
+                    p256dh: { type: string }
+                    auth: { type: string }
+                device: { type: string, maxLength: 60 }
+      responses:
+        "201":
+          description: The device.
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/PushSubscription" }
+        "400": { $ref: "#/components/responses/Error" }
+        "409": { $ref: "#/components/responses/Error" }
+        "501": { $ref: "#/components/responses/Error" }
+  /api/v1/push/subscriptions/{id}:
+    delete:
+      summary: Remove a device
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema: { type: string }
+      responses:
+        "204": { description: Removed. }
+        "404": { $ref: "#/components/responses/Error" }
+        "501": { $ref: "#/components/responses/Error" }
+  /api/v1/push/settings:
+    get:
+      summary: Push settings and quiet hours
+      description: >
+        Quiet hours are stored here until the user preferences exist
+        (GONZBD-140).
+      responses:
+        "200":
+          description: The settings.
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/PushSettings" }
+        "501": { $ref: "#/components/responses/Error" }
+    put:
+      summary: Change the push settings
+      description: >
+        Fields that are not sent keep their value. quiet_start and quiet_end
+        are 24-hour HH:MM, both or neither; the window may cross midnight and
+        is read in tz (an IANA zone; empty is the server's). During quiet hours
+        only job.failed is pushed.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/PushSettings" }
+      responses:
+        "200":
+          description: The settings now in force.
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/PushSettings" }
+        "400": { $ref: "#/components/responses/Error" }
+        "501": { $ref: "#/components/responses/Error" }
+  /api/v1/push/test:
+    post:
+      summary: Send a test push to every subscribed device
+      description: Ignores the switch and the quiet hours.
+      responses:
+        "200":
+          description: How many devices the push service accepted it for.
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  sent: { type: integer }
+                  failed: { type: integer }
+        "409": { $ref: "#/components/responses/Error" }
         "501": { $ref: "#/components/responses/Error" }
   /api/v1/stats/summary:
     get:
@@ -4377,3 +4753,131 @@ components:
         nightly_at: { type: string }
         keep_days: { type: integer }
         folder: { type: string, readOnly: true }
+    Webhook:
+      type: object
+      properties:
+        id: { type: string }
+        name: { type: string, maxLength: 80 }
+        url: { type: string }
+        method: { type: string, enum: [POST, PUT] }
+        headers:
+          type: object
+          additionalProperties: { type: string }
+          description: Values may refer to stored secrets as {{secret:name}}.
+        events:
+          type: array
+          items:
+            {
+              type: string,
+              enum:
+                [
+                  job.added,
+                  job.completed,
+                  job.failed,
+                  disk.low,
+                  server.down,
+                  queue.finished,
+                ],
+            }
+        categories: { type: array, items: { type: string } }
+        payload_template: { type: string, maxLength: 8192 }
+        signing_secret:
+          { type: string, description: 'Shown as "********" when set.' }
+        enabled: { type: boolean }
+        last:
+          type: object
+          description: The most recent attempt; absent before the first.
+          properties:
+            at: { type: string, format: date-time }
+            status: { type: string, enum: [ok, retrying, failed] }
+            ok: { type: boolean }
+            code: { type: integer }
+            error: { type: string }
+    WebhookInput:
+      type: object
+      required: [name, url]
+      properties:
+        name: { type: string, maxLength: 80 }
+        url: { type: string }
+        method: { type: string, enum: [POST, PUT], default: POST }
+        headers: { type: object, additionalProperties: { type: string } }
+        events: { type: array, items: { type: string } }
+        categories: { type: array, items: { type: string } }
+        payload_template: { type: string }
+        signing_secret: { type: string }
+        enabled: { type: boolean, default: true }
+    WebhookDelivery:
+      type: object
+      properties:
+        id: { type: integer, format: int64 }
+        at: { type: string, format: date-time }
+        event: { type: string }
+        attempt: { type: integer }
+        status: { type: string, enum: [ok, retrying, failed] }
+        duration_ms: { type: integer }
+        response_code: { type: integer }
+        response_body:
+          { type: string, description: At most 1024 bytes, secrets removed. }
+        error: { type: string }
+    WebhookSecret:
+      type: object
+      properties:
+        name: { type: string }
+        updated_at: { type: string, format: date-time }
+        used_by:
+          { type: integer, description: Webhooks whose headers refer to it. }
+    WebhookPayload:
+      type: object
+      description: >
+        The body of a webhook call without a payload template. The signature is
+        in the X-Gonzbd-Signature header, not in the body.
+      required: [event, at, level, source, title]
+      properties:
+        event: { type: string }
+        at: { type: string, format: date-time }
+        level: { type: string, enum: [info, success, warn, error] }
+        source: { type: string }
+        title: { type: string }
+        detail: { type: string }
+        job:
+          type: object
+          description: Present when the event is about a job.
+          properties:
+            id: { type: string }
+            name: { type: string }
+            category: { type: string }
+            state: { type: string }
+            bytes: { type: integer, format: int64 }
+            output_path: { type: string }
+            took_seconds: { type: integer }
+            repaired: { type: boolean }
+    PushSubscription:
+      type: object
+      properties:
+        id:
+          {
+            type: string,
+            description: First 16 hex characters of the SHA-256 of the endpoint.,
+          }
+        device: { type: string }
+        endpoint_host:
+          {
+            type: string,
+            description: The endpoint itself is a capability URL and is not returned.,
+          }
+        created_at: { type: string, format: date-time }
+        last_at: { type: string, format: date-time }
+        last_ok: { type: boolean }
+        last_error: { type: string }
+    PushSettings:
+      type: object
+      properties:
+        enabled: { type: boolean }
+        quiet_start: { type: string, example: "23:00" }
+        quiet_end: { type: string, example: "07:00" }
+        tz: { type: string, example: Europe/Berlin }
+        events: { type: array, items: { type: string } }
+        all_events:
+          type: array
+          readOnly: true
+          items: { type: string }
