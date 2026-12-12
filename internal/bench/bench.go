@@ -374,6 +374,14 @@ func (h *Harness) Run(ctx context.Context) (Result, error) {
 		}
 	}()
 
+	// Setup built the release and its NZB; collect that garbage before the
+	// engine exists, so the baseline is the corpus and harness alone and the
+	// heap peak below is the download's, not the harness's leftovers.
+	runtime.GC()
+	var m0 runtime.MemStats
+	runtime.ReadMemStats(&m0)
+	res.HeapBase = int64(m0.HeapInuse) //nolint:gosec // heap sizes fit int64
+
 	sink := &progressSink{}
 	incomplete, complete := filepath.Join(h.dir, "incomplete"), filepath.Join(h.dir, "complete")
 	eng := engine.New(engine.Options{
@@ -403,13 +411,6 @@ func (h *Harness) Run(ctx context.Context) (Result, error) {
 	sctx, stopSampler := context.WithCancel(rctx)
 	var peak sampled
 	wg.Go(func() { sampleHeap(sctx, &peak) })
-
-	// Setup built the release and its NZB; collect that garbage now so the
-	// heap peak below is the download's, not the harness's leftovers.
-	runtime.GC()
-	var m0 runtime.MemStats
-	runtime.ReadMemStats(&m0)
-	res.HeapBase = int64(m0.HeapInuse) //nolint:gosec // heap sizes fit int64
 	u0 := rusage()
 	t0 := time.Now()
 	var final job.State

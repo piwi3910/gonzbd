@@ -238,3 +238,132 @@ of the socket buffer. So the syscall count falls by a fifth in total and by
 0.82 s per GiB on macOS, 0.71 to 0.73 s in Docker). The gain should be larger on a
 real network, where reads return smaller pieces; that was not measured here.
 `gonzbd bench -depth 4` is unchanged (0.77 s/GB before and after).
+
+## GONZBD-121: stream articles instead of holding them
+
+After GONZBD-118 each connection still held one whole article (a presized
+buffer from the pool) from the socket to the disk. This change holds a read
+buffer per connection and a small bounded set of chunk copies instead.
+
+### Design
+
+- `yenc.Stream` (internal/yenc/stream.go) decodes the raw NNTP body in place
+  as chunks arrive, through `rapidyenc_decode_incremental` (raw mode: dot
+  unstuffing, stops at `\r\n=y` and at `\r\n.\r\n`; one cgo call per chunk,
+  which also returns the chunk CRC32 and the running CRC32). It finds
+  `=ybegin`/`=ypart` (also when a chunk ends inside the tag or line), hands
+  decoded chunks to a `Handler`, parses `=yend` and finally checks size and
+  CRC32 with the same rules as `DecodeArticle` (`Result`). After any error
+  (header, handler, more data than declared) it only drains to the article
+  end, so the connection stays in step.
+- `nntp`: `Pool.BodyStream` / `Conn.BodyStream` (`dl.StreamFetcher`). The
+  connection's reader goroutine feeds the socket bytes to the decoder
+  (`reader.readStream`); the decoder says where the article ends, bytes after
+  that stay in the read buffer for the next pipelined reply
+  (`TestReadStreamLeavesNextReply`, `TestPoolBodyStreamPipelined`). `Body`
+  stays for the diagnose and bench callers; the engine falls back to it for
+  fetchers without `BodyStream` (`Engine.feedBuffered`).
+- engine (internal/engine/stream.go): per chunk, `segWriter.Data` copies the
+  decoded bytes into a chunk buffer (the size of a read) and queues it for the
+  job's 4 writers (queue depth 16), which keep the GONZBD-112 flush priority
+  and write at `begin-1 + decoded so far`. The queue is the backpressure: a
+  slow disk stalls the connections after a few chunks, not after articles. A
+  write straight from the connection goroutine (no queue) was measured too
+  and is slower (below). The segment's memory budget share is one chunk
+  (`min(declared, streamHold)`), `addBuffered` counts chunks in flight.
+- Correctness. Bytes are written before the article is verified, so: a
+  segment is marked done, counted as `covered`, fed to the inline PAR2
+  verifier and checkpointed only after size and CRC32 matched
+  (`TestStreamedCRCMismatchRefetched`, `TestStreamedBadArticleNeverCounted`).
+  Inline PAR2 gets `(offset, length, crc)` pieces (`Inline.FeedCRCByName`,
+  chunks are cut at slice boundaries where the bytes are, a piece crossing a
+  slice or overlapping earlier bytes is ignored, which leaves the slice
+  incomplete for the full verify). A bad article's range holds garbage until a
+  refetch overwrites it; the bitmap, never the file, tells resume and publish
+  what is complete, and the post-processing verify (MD5) sees garbage as a
+  damaged block. A damaged `=ypart` header could now write over another
+  article's verified data, which the buffered path could not, so a segment
+  claims its byte range before writing and a range that overlaps another
+  segment's is rejected (`TestStreamedPartRangeCannotOverwriteAnotherPart`).
+  ENOSPC mid-article puts the segment back (`TestStreamedENOSPCMidArticle`).
+- Known behaviour change: bodies whose lines end in bare LF (not what NNTP
+  servers send) are no longer normalised; the raw decoder looks for CRLF
+  sequences, so such an article fails its CRC or runs into the 64 MiB body
+  limit instead of decoding. Segments restored from a checkpoint have no
+  recorded range, so they are not protected by the claim check.
+
+### Read buffer size (measured)
+
+The per-connection read buffer is also the read size, and on a fast loopback
+smaller reads cost system time and wall time. `gonzbd bench -scenario healthy
+-size 1GiB`, 20 connections, linux/arm64 in the Docker VM, three alternating
+runs each, with the direct-write variant (no writer queue):
+
+| read buffer                   | wall (median) | cpu user + sys |
+| ----------------------------- | ------------- | -------------- |
+| 32 KiB                        | 0.61 s        | 0.33 + 0.64 s  |
+| 64 KiB                        | 0.44 s        | 0.31 + 0.53 s  |
+| 128 KiB                       | 0.34 s        | 0.30 + 0.45 s  |
+| 256 KiB                       | 0.31 s        | 0.29 + 0.44 s  |
+| before (whole-article buffer) | 0.25 s        | 0.39 + 0.36 s  |
+
+On macOS a 16 KiB buffer needed 5.4 s of system time and 0.85 s wall. With the
+writer queue, 64 KiB gave about +30 percent wall, 128 KiB +9 to +19 percent,
+256 KiB +7 percent against the before binary. 128 KiB is the chosen size: it
+costs 2.5 MiB for 20 connections, 256 KiB would cost 5 MiB. This deviates from
+the 64 KiB in the story, which is measurably slow here.
+
+### Results
+
+Same harness change for before and after (`internal/bench`): the heap baseline
+is now taken before the engine starts and the heap sampler starts after that
+GC. Before, the baseline GC ran with the download already under way (it
+included about 10 MiB of article buffers, which made the "above corpus"
+figure of the old rows look 10 MiB better than it was) and the sampler could
+catch the setup garbage. "before" is c2c02b1 with the same harness patch.
+Median [min-max] of alternating runs, `-size 1GiB`, 20 connections.
+
+macOS arm64 (the host of the sections above), 8 runs each:
+
+| scenario                            |        | wall ms          | user + sys s | peak RSS MiB | heap in use peak MiB | heap above corpus MiB | allocated MiB |
+| ----------------------------------- | ------ | ---------------- | ------------ | ------------ | -------------------- | --------------------- | ------------- |
+| healthy                             | before | 363 [351-451]    | 0.39 + 0.45  | 50.9         | 29.9                 | 22.1                  | 24.9          |
+|                                     | after  | 370 [346-420]    | 0.36 + 0.61  | 44.0         | 21.1                 | 13.4                  | 17.0          |
+| healthy, `-depth 4`                 | before | 360 [336-371]    | 0.39 + 0.44  | 74.6         | 54.0                 | 46.4                  | 46.9          |
+|                                     | after  | 354 [330-366]    | 0.36 + 0.57  | 44.4         | 22.1                 | 14.4                  | 17.6          |
+| healthy, `-latency 80ms -depth 4`   | before | 2936 [2901-2951] | 0.68 + 0.65  | 76.6         | 55.6                 | 47.9                  | 49.0          |
+|                                     | after  | 2948 [2911-2971] | 0.62 + 0.84  | 45.2         | 23.4                 | 15.7                  | 18.9          |
+| missing, 2 servers, `-missing 0.05` | before | 373 [355-391]    | 0.39 + 0.45  | 53.7         | 33.2                 | 25.6                  | 28.4          |
+|                                     | after  | 384 [355-396]    | 0.36 + 0.63  | 46.5         | 25.3                 | 17.5                  | 19.7          |
+
+linux/arm64 in the Docker VM (4 to 8 runs each; noisy host, wall figures move
+10 percent between sessions):
+
+| scenario                     |        | wall ms       | user + sys s | peak RSS MiB | heap in use peak MiB | heap above corpus MiB |
+| ---------------------------- | ------ | ------------- | ------------ | ------------ | -------------------- | --------------------- |
+| healthy (8 runs)             | before | 246 [231-285] | 0.40 + 0.37  | 53.7         | 29.8                 | 22.2                  |
+|                              | after  | 291 [285-326] | 0.36 + 0.45  | 45.5         | 22.0                 | 14.3                  |
+| `-depth 4` (4)               | before | 251 [231-261] | 0.40 + 0.36  | 76.8         | 52.7                 | 45.1                  |
+|                              | after  | 291 [276-311] | 0.36 + 0.48  | 47.8         | 22.1                 | 14.5                  |
+| `-latency 80ms -depth 4` (3) | before | 2900          | 0.50 + 0.48  | 78.1         | 54.5                 | 46.9                  |
+|                              | after  | 2901          | 0.44 + 0.58  | 45.6         | 23.1                 | 15.5                  |
+| missing, 2 servers (4)       | before | 236 [230-256] | 0.41 + 0.34  | 56.0         | 33.1                 | 25.4                  |
+|                              | after  | 286 [281-295] | 0.36 + 0.44  | 49.9         | 25.3                 | 17.6                  |
+
+Reading: the heap in use peak falls by 8 to 32 MiB (healthy 29.9 to 21.1) and
+no longer depends on the pipeline depth (depth 4 held 54 MiB before, 22 now).
+Wall time is unchanged on macOS and within the 80 ms-latency runs, which are
+latency bound; on the linux/arm64 VM with an unthrottled loopback server it is
+about 18 percent longer (the connection now does read, decode and a queue
+handoff per 128 KiB instead of one handoff per article), and system CPU is
+higher. That is above the 5 percent that was asked for and is not claimed as
+a trade worth making; real providers deliver a few MB/s per connection,
+where the wait for the network, not this, sets the rate, but that was not
+measured here. The remaining 13 to 14 MiB above the corpus is not article
+data: it is garbage the collector has not yet freed (17 MiB allocated per
+GiB, mostly per-article bookkeeping and the NZB) plus the connection buffers
+(2.5 MiB), the chunk queue (2 MiB) and per-segment state. The idle container
+figure is unchanged.
+
+Not measured: the lab ARM node (kw worker-24), real article sizes, a slow
+disk with the chunk queue full.

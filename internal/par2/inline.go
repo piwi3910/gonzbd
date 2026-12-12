@@ -131,9 +131,52 @@ func (in *Inline) addPiece(f *inlineFile, si int, off int64, data []byte) {
 	if cur < end {
 		add = append(add, seg{cur, end, crc32Of(data[cur-off:])})
 	}
+	in.mergeSegs(f, si, add)
+}
+
+// FeedCRCByName is FeedByName for a range whose CRC32 the caller already has
+// (an article decoded in chunks): it records that [offset, offset+length) of
+// the file has CRC32 crc, without the bytes. The range must lie within one
+// slice, since a CRC cannot be split; a range that crosses a slice boundary,
+// or overlaps bytes already recorded, is ignored. Ignoring is safe: the slice
+// then stays incomplete and the full verify decides it.
+func (in *Inline) FeedCRCByName(name string, offset, length int64, crc uint32) error {
+	in.mu.Lock()
+	defer in.mu.Unlock()
+	f := in.byName[name]
+	if f == nil {
+		return fmt.Errorf("%w: %q", ErrUnknownFile, name)
+	}
+	if offset < 0 || length <= 0 || offset+length > f.f.Length {
+		return nil
+	}
+	si := offset / in.ss
+	if (offset+length-1)/in.ss != si || si >= int64(len(f.slices)) {
+		return nil
+	}
+	sl := &f.slices[si]
+	if sl.state != SliceIncomplete {
+		return nil
+	}
+	for _, s := range sl.segs {
+		if s.start < offset+length && s.end > offset {
+			return nil
+		}
+	}
+	in.mergeSegs(f, int(si), []seg{{offset, offset + length, crc}})
+	return nil
+}
+
+// SliceSize returns the slice size of the set.
+func (in *Inline) SliceSize() int64 { return in.ss }
+
+// mergeSegs adds disjoint new pieces to slice si of f, merges neighbours and
+// decides the slice once it is fully covered.
+func (in *Inline) mergeSegs(f *inlineFile, si int, add []seg) {
 	if len(add) == 0 {
 		return
 	}
+	sl := &f.slices[si]
 	all := append(sl.segs, add...)
 	sort.Slice(all, func(i, j int) bool { return all[i].start < all[j].start })
 	merged := all[:1]

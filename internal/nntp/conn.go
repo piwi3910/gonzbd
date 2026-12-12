@@ -13,6 +13,8 @@ import (
 	"strings"
 	"syscall"
 	"time"
+
+	"github.com/piwi3910/gonzbd/internal/dl"
 )
 
 // ErrArticleNotFound is returned (wrapped) for 430 and 423 replies.
@@ -256,6 +258,20 @@ func (c *Conn) Body(ctx context.Context, messageID string, dst []byte) ([]byte, 
 		return dst, c.fail(ctx, err)
 	}
 	return out, nil
+}
+
+// BodyStream is Body for a decoder: the raw body goes to d as it is received
+// and nothing is buffered here (see dl.StreamFetcher).
+func (c *Conn) BodyStream(ctx context.Context, messageID string, d dl.BodyDecoder) error {
+	stop, err := c.command(ctx, "BODY", messageID, 222)
+	if err != nil {
+		return err
+	}
+	defer stop()
+	if _, err := c.rd.readStream(d); err != nil {
+		return c.fail(ctx, err)
+	}
+	return nil
 }
 
 // Stat checks that an article exists without transferring it.

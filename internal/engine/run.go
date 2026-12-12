@@ -10,14 +10,11 @@ import (
 	"slices"
 	"sync"
 	"sync/atomic"
-	"syscall"
 	"time"
 
 	"github.com/piwi3910/gonzbd/internal/dl"
 	"github.com/piwi3910/gonzbd/internal/job"
-	"github.com/piwi3910/gonzbd/internal/nntp"
 	"github.com/piwi3910/gonzbd/internal/nzb"
-	"github.com/piwi3910/gonzbd/internal/yenc"
 )
 
 type segPhase uint8
@@ -38,14 +35,13 @@ const (
 	triedFailed                       // errors after retries, or a corrupt article
 )
 
-const writers = 2
-
-// writeQueueDepth bounds the decoded articles waiting for a writer. Workers
-// that find it full block holding their article buffers, so the buffers in
-// flight are at most the workers plus this plus the writers, and every
-// article buffer is a full article (GONZBD-118): a deep queue is memory, not
-// throughput, because the writers' speed sets the rate once it is full.
-const writeQueueDepth = 8
+// writers is how many goroutines write a job's chunks, and chunkQueueDepth
+// how many decoded chunks (each at most a read buffer) wait for them: the
+// bounded handoff between the connections and the disk (GONZBD-121).
+const (
+	writers         = 4
+	chunkQueueDepth = 16
+)
 
 type segState struct {
 	file  *fileState
@@ -80,18 +76,6 @@ func (q *queue) pop(accept func(*segState) bool) *segState {
 		return s
 	}
 	return nil
-}
-
-type writeItem struct {
-	seg  *segState
-	bp   *[]byte
-	data []byte
-	off  int64
-	held int64
-
-	// What the inline PAR2 verification needs to place the part.
-	fileSize    int64
-	part, total int
 }
 
 type jobRun struct {
@@ -131,7 +115,7 @@ type jobRun struct {
 	decoded         atomic.Int64
 	missing, failed atomic.Int64
 
-	writeQ   chan writeItem
+	chunkQ   chan chunk
 	kick     chan struct{}
 	ckptKick chan struct{}
 
@@ -337,15 +321,14 @@ func (r *jobRun) settle(s *segState, id string, kind triedKind) {
 	}
 }
 
-func (r *jobRun) markDone(it writeItem) {
-	s := it.seg
+func (r *jobRun) markDone(s *segState, n int64) {
 	r.mu.Lock()
 	r.setPhase(s, phDone)
 	setBit(s.file.bitmap, s.idx)
 	s.file.ckptDirty = true
 	r.bytesDone += s.seg.Bytes
 	r.unflushed++
-	r.unflushedBytes += int64(len(it.data))
+	r.unflushedBytes += n
 	s.file.nDone++
 	fileDone := s.file.nDone == len(s.file.segs)
 	kick := r.unflushed >= r.e.o.CheckpointBatch || r.unflushedBytes >= r.e.o.CheckpointBytes
@@ -354,9 +337,9 @@ func (r *jobRun) markDone(it writeItem) {
 	if fileDone && r.e.o.OnFileComplete != nil {
 		r.e.o.OnFileComplete(r.j.ID, s.file.name, filepath.Join(r.dir, s.file.name))
 	}
-	r.decoded.Add(int64(len(it.data)))
+	r.decoded.Add(n)
 	if !r.e.st.off {
-		r.e.st.decodedBytes.Add(int64(len(it.data)))
+		r.e.st.decodedBytes.Add(n)
 	}
 	if kick {
 		select {
@@ -415,43 +398,6 @@ func (r *jobRun) checkSpace(ctx context.Context) {
 	}
 }
 
-func (r *jobRun) writerLoop() {
-	e := r.e
-	for it := range r.writeQ {
-		// Another job's final fsync gets the disk first (GONZBD-112).
-		r.prioSkip.Store(e.prio.wait(r.prioSkip.Load(), e.o.CheckpointInterval))
-		t0 := e.st.start()
-		_, err := it.seg.file.w.WriteAt(it.data, it.off)
-		if !e.st.off {
-			e.st.writeHist.Observe(time.Since(t0))
-			e.st.writeQueued.Add(-1)
-		}
-		if err == nil {
-			r.inlineFeed(it)
-		}
-		e.addBuffered(-int64(len(it.data)))
-		e.putBuf(it.bp)
-		e.mem.release(it.held)
-		if errors.Is(err, syscall.ENOSPC) {
-			// The segment is not done: put it back, stop fetching and let
-			// the run loop move the job to waiting_for_space.
-			it.seg.file.covered.Add(-int64(len(it.data)))
-			r.enospc.Store(true)
-			r.enospcAt.Store(time.Now().UnixNano())
-			e.space.invalidate()
-			r.settle(it.seg, "", 0)
-			r.poke()
-			continue
-		}
-		if err != nil {
-			r.fail(fmt.Errorf("write %s: %w", it.seg.file.name, err))
-			continue
-		}
-		r.markDone(it)
-		r.throttleDirty()
-	}
-}
-
 // throttleDirty holds a writer while twice CheckpointBytes are written but
 // not fsynced, until the checkpoint loop takes them over. It keeps the
 // job's share of the disk's write backlog bounded, so another job's fsync
@@ -495,6 +441,7 @@ func (r *jobRun) ensureWorkers(ctx context.Context, wg *sync.WaitGroup) {
 }
 
 func (r *jobRun) worker(ctx context.Context, id string, slot int) {
+	w := newSegWriter(r)
 	for {
 		if r.e.waitResumed(ctx) != nil {
 			return
@@ -528,7 +475,7 @@ func (r *jobRun) worker(ctx context.Context, id string, slot int) {
 			}
 			continue
 		}
-		r.process(ctx, srv, s)
+		r.process(ctx, srv, s, w)
 		if ctx.Err() != nil {
 			return
 		}
@@ -561,127 +508,6 @@ func (r *jobRun) gated(id string) bool {
 func (e *Engine) backoff(attempt int) time.Duration {
 	d := e.o.Backoff << min(attempt-1, 6)
 	return min(d, 10*time.Second)
-}
-
-// process fetches, decodes and queues the write of one segment. One pooled
-// buffer, presized from the segment's declared size, carries the article from
-// the socket through the in-place yEnc decode to the disk write (GONZBD-118);
-// it goes back to the pool wherever the segment ends. The segment's memory is
-// held from before the fetch until its write completes.
-func (r *jobRun) process(ctx context.Context, srv dl.Server, s *segState) {
-	e := r.e
-	est := max(s.seg.Bytes, 1)
-	held, err := e.mem.acquire(ctx, est)
-	if err != nil {
-		r.settle(s, "", 0)
-		return
-	}
-	handedOff := false
-	var bp *[]byte // the article buffer; owned here until handed to the writer
-	defer func() {
-		if !handedOff {
-			e.mem.release(held)
-			if bp != nil {
-				e.putBuf(bp)
-			}
-		}
-	}()
-	if err := e.lim.take(ctx, est); err != nil {
-		r.settle(s, "", 0)
-		return
-	}
-
-	slot := e.slotSem(srv)
-	for attempt := 1; ; attempt++ {
-		if _, err := slot.acquire(ctx, 1); err != nil {
-			r.settle(s, "", 0)
-			return
-		}
-		if bp == nil {
-			bp = e.getBuf(s.seg.Bytes)
-		}
-		// On error Body returns its dst, so a buffer that grew keeps the
-		// capacity it had; after success *bp is the grown slice.
-		*bp, err = srv.Fetcher.Body(ctx, s.seg.MessageID, (*bp)[:0])
-		slot.release(1)
-		if err == nil {
-			e.health.ok(srv.ID, srv.Name)
-			break
-		}
-		if ctx.Err() != nil {
-			r.settle(s, "", 0)
-			return
-		}
-		if errors.Is(err, nntp.ErrArticleNotFound) {
-			e.health.ok(srv.ID, srv.Name)
-			r.record(srv.ID, 0, dl.Missing)
-			r.missing.Add(1)
-			r.settle(s, srv.ID, triedMissing)
-			return
-		}
-		r.record(srv.ID, 0, dl.Failed)
-		r.failed.Add(1)
-		if nntp.IsConnectionError(err) {
-			e.health.failed(srv.ID, srv.Name, err)
-			if r.gated(srv.ID) {
-				// The server is down and another one can serve: no retry
-				// here; the segment is routed to the others.
-				r.settle(s, "", 0)
-				return
-			}
-		}
-		if !nntp.IsTransient(err) || attempt >= e.o.MaxAttempts {
-			r.settle(s, srv.ID, triedFailed)
-			return
-		}
-		if !e.st.off {
-			e.st.retries.Add(1)
-		}
-		t := time.NewTimer(e.backoff(attempt))
-		select {
-		case <-t.C:
-		case <-ctx.Done():
-			t.Stop()
-			r.settle(s, "", 0)
-			return
-		}
-		if r.gated(srv.ID) { // it went down while this article was backing off
-			r.settle(s, "", 0)
-			return
-		}
-	}
-
-	td := e.st.start()
-	info, out, derr := yenc.DecodeArticleInPlace(*bp)
-	if !e.st.off {
-		e.st.decodeNs.Add(int64(time.Since(td)))
-	}
-	if derr == nil {
-		derr = r.place(s, info, len(out))
-	}
-	if derr != nil {
-		e.log.Debug("engine: bad article", "job", r.j.ID, "server", srv.ID, "id", s.seg.MessageID, "err", derr)
-		r.record(srv.ID, 0, dl.Failed)
-		r.failed.Add(1)
-		r.settle(s, srv.ID, triedFailed)
-		return
-	}
-	r.record(srv.ID, int64(len(out)), dl.OK)
-	e.lim.credit(est - int64(len(out)))
-	e.addBuffered(int64(len(out)))
-	it := writeItem{seg: s, bp: bp, data: out, off: info.Begin - 1, held: held,
-		fileSize: info.FileSize, part: info.Part, total: info.Total}
-	select {
-	case r.writeQ <- it:
-		if !e.st.off {
-			e.st.writeQueued.Add(1)
-		}
-		handedOff = true
-		s.file.covered.Add(int64(len(out)))
-	case <-ctx.Done():
-		e.addBuffered(-int64(len(out)))
-		r.settle(s, "", 0)
-	}
 }
 
 // absentSegments counts the segment numbers an NZB file skips between 1 and
@@ -737,14 +563,6 @@ func (fs *fileState) anyDead() bool {
 	return false
 }
 
-// place validates where a decoded part goes and makes sure its file exists.
-func (r *jobRun) place(s *segState, info yenc.PartInfo, n int) error {
-	if info.Begin < 1 || info.Begin-1+int64(n) > info.FileSize {
-		return fmt.Errorf("part range %d-%d outside file size %d", info.Begin, info.End, info.FileSize)
-	}
-	return s.file.open(r.dir, info.FileSize, r.e.wrapWriter)
-}
-
 // outcome of running a job's download phase.
 type outcome int
 
@@ -760,7 +578,7 @@ func (r *jobRun) run(ctx context.Context) outcome {
 	wctx, stopWorkers := context.WithCancel(ctx)
 	defer stopWorkers()
 
-	r.writeQ = make(chan writeItem, writeQueueDepth)
+	r.chunkQ = make(chan chunk, chunkQueueDepth)
 	var wg, wr, aux sync.WaitGroup
 	for range writers {
 		wr.Go(r.writerLoop)
@@ -802,7 +620,7 @@ func (r *jobRun) run(ctx context.Context) outcome {
 	}
 	stopWorkers()
 	wg.Wait()
-	close(r.writeQ)
+	close(r.chunkQ)
 	wr.Wait() // every fetched segment is written (or failed) before the final checkpoint
 	stopAux()
 	aux.Wait()

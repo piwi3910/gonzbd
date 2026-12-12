@@ -14,7 +14,7 @@ import (
 	"github.com/piwi3910/gonzbd/internal/metrics"
 )
 
-var _ dl.Fetcher = (*Pool)(nil)
+var _ dl.StreamFetcher = (*Pool)(nil)
 
 // ErrPoolClosed is returned by Body after Close.
 var ErrPoolClosed = errors.New("nntp: pool closed")
@@ -130,23 +130,41 @@ func (p *Pool) notifyLocked() {
 // returned for the caller to retry, except that a request that provably never
 // ran (its idle connection was already dead) is re-issued on a fresh one.
 func (p *Pool) Body(ctx context.Context, messageID string, dst []byte) ([]byte, error) {
-	if err := validID(messageID); err != nil {
+	res, err := p.fetch(ctx, messageID, dst, nil)
+	if err != nil {
 		return dst, err
+	}
+	return res.body, nil
+}
+
+// BodyStream fetches an article and hands its raw body to d as it arrives
+// (see dl.StreamFetcher). d runs on the connection's reader goroutine and
+// must not block for long. It returns nil once d has seen the end of the
+// article; what d made of the content is d's to report.
+func (p *Pool) BodyStream(ctx context.Context, messageID string, d dl.BodyDecoder) error {
+	_, err := p.fetch(ctx, messageID, nil, d)
+	return err
+}
+
+// fetch runs one request: into dst, or through dec when that is set.
+func (p *Pool) fetch(ctx context.Context, messageID string, dst []byte, dec dl.BodyDecoder) (result, error) {
+	if err := validID(messageID); err != nil {
+		return result{}, err
 	}
 	var res result
 	for range maxAttempts {
 		if err := ctx.Err(); err != nil {
-			return dst, err
+			return result{}, err
 		}
 		pc, err := p.acquire(ctx)
 		if err != nil {
-			return dst, err
+			return result{}, err
 		}
 		var t0 time.Time
 		if !p.o.DisableStats {
 			t0 = time.Now()
 		}
-		res = pc.do(ctx.Done(), ctx.Err, messageID, dst)
+		res = pc.do(ctx.Done(), ctx.Err, messageID, dst, dec)
 		if res.retry {
 			if !p.o.DisableStats {
 				p.reissues.Add(1)
@@ -158,17 +176,14 @@ func (p *Pool) Body(ctx context.Context, messageID string, dst []byte) ([]byte, 
 		}
 		break
 	}
-	if res.err != nil {
-		return dst, res.err
-	}
-	return res.body, nil
+	return res, res.err
 }
 
 // note records the telemetry of one finished request.
 func (p *Pool) note(t0 time.Time, res result) {
 	switch {
 	case res.err == nil:
-		p.netBytes.Add(int64(len(res.body)))
+		p.netBytes.Add(int64(len(res.body)) + res.n)
 	case errors.Is(res.err, ErrArticleNotFound):
 	default:
 		p.errs.Add(1)
