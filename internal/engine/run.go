@@ -51,6 +51,10 @@ type segState struct {
 	seg   nzb.Segment
 	phase segPhase
 	tried map[string]triedKind // servers that cannot supply it; guarded by jobRun.mu
+	// missedElsewhere is set (under jobRun.mu) when a server answered
+	// missing. Whoever claims the segment next reads it without the lock: the
+	// claim itself is made under the lock, which orders the write before it.
+	missedElsewhere bool
 }
 
 type queue struct {
@@ -309,6 +313,7 @@ func (r *jobRun) settle(s *segState, id string, kind triedKind) {
 			s.tried = map[string]triedKind{}
 		}
 		s.tried[id] = kind
+		s.missedElsewhere = s.missedElsewhere || kind == triedMissing
 	}
 	r.routeLocked(s)
 	r.wakeLocked()
@@ -481,6 +486,14 @@ func (r *jobRun) worker(ctx context.Context, id string, slot int) {
 		if ctx.Err() != nil {
 			return
 		}
+	}
+}
+
+// recovered tells the usage sink that serverID delivered an article another
+// server had reported missing.
+func (r *jobRun) recovered(serverID string) {
+	if rs, ok := r.e.o.Usage.(dl.RecoverySink); ok {
+		rs.Recovered(serverID)
 	}
 }
 

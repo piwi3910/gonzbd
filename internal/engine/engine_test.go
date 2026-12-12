@@ -119,6 +119,35 @@ func TestFallbackNoDuplicateFetch(t *testing.T) {
 	}
 }
 
+// TestRecoveredArticlesCounted: articles the primary reports missing and the
+// fallback then delivers are reported to the usage sink as recovered by the
+// fallback, and nothing else is.
+// Fails if: the recovered count is not exactly the missing articles, or it is credited to the wrong server.
+func TestRecoveredArticlesCounted(t *testing.T) {
+	v := newEnv(t)
+	rel := smallRelease(3)
+	ids := sortedIDs(rel)
+	missing := map[string]bool{}
+	for i := 0; i < len(ids); i += 4 {
+		missing[ids[i]] = true
+	}
+	primary := nntptest.NewServer(t, nntptest.Options{Articles: rel.Articles, Missing: missing})
+	fallback := nntptest.NewServer(t, nntptest.Options{Articles: rel.Articles})
+	v.servers.set(
+		dl.Server{ID: "primary", Slots: 4, Fetcher: newConnFetcher(t, primary.Addr(), 4)},
+		dl.Server{ID: "fallback", Fallback: true, Slots: 4, Fetcher: newConnFetcher(t, fallback.Addr(), 4)},
+	)
+	u := &usage{}
+	j := v.submit("rec", rel)
+	v.start(v.engine(func(o *Options) { o.Usage = u }))
+	if d := v.waitState(j.ID, wait, job.Completed, job.Failed); d.State != job.Completed {
+		t.Fatalf("state %s: %s", d.State, d.Explanation)
+	}
+	if got := u.recovered("fallback"); got != len(missing) || u.recovered("primary") != 0 {
+		t.Fatalf("recovered: fallback %d (want %d), primary %d (want 0)", got, len(missing), u.recovered("primary"))
+	}
+}
+
 // TestMissingEverywhereFailsJob: an article is missing only after every
 // eligible server said so; the job then fails with counts and still writes
 // the file with zeros in the gap.

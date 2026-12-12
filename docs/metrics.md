@@ -181,6 +181,30 @@ Percentile fields (`*_p95_*`) are bucket upper bounds, so they are
 estimates that never understate. The keys are listed in
 `web/src/diagnostics/types.ts`.
 
+## Series for charts
+
+`GET /api/v1/metrics/series?window=1h&step=60s` serves the last day of the
+snapshot's numbers for the charts of the Dashboard, Servers and Diagnostics
+views: network and decoded bytes per second, active connections, process CPU
+percent, resident memory and the write backlog. `?server=<id>` returns that
+server's network and decoded bytes per second, connections and mean request
+latency instead.
+
+The sampler's two-second samples are averaged into 10-second slots held in a
+ring of 8640 slots (24 hours). The ring is allocated once, so a sample
+allocates nothing (`BenchmarkSeriesSample`). It costs 207,360 bytes for the
+global ring and 138,240 bytes for each server (float32 per slot and channel);
+a server's ring is dropped a day after the server was removed. The ring lives
+in memory only: a restart starts it empty. `window` is at most 24h and `step`
+is rounded up to a multiple of 10 seconds (default about window/120). The
+columns are parallel arrays; a stretch without samples is `null`, not zero.
+
+The server stats (`GET /api/v1/servers/{id}/stats`) also carry
+`latency_p95_ms` (bucket upper bound of the pool's request latency),
+`bytes_today` (since local midnight, persisted), `missing_rate`
+(missing / (ok + missing)) and `recovered_articles` (articles another server
+reported missing that this one delivered).
+
 ## Diagnostic benchmark
 
 The Diagnostics view starts the diagnostic benchmark
