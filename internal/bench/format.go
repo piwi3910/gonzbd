@@ -47,9 +47,9 @@ func BenchLine(r Result) string {
 	if r.Direct {
 		return directBenchLines(r)
 	}
-	return fmt.Sprintf("%s\t%8d\t%12.0f ns/op\t%9.2f MB/s\t%9.2f net-MB/s\t%8.3f cpu-s/op\t%12d peak-RSS-B\t%12d heap-peak-B\t%10d mallocs/op",
+	return fmt.Sprintf("%s\t%8d\t%12.0f ns/op\t%9.2f MB/s\t%9.2f net-MB/s\t%8.3f cpu-s/op\t%12d peak-RSS-B\t%12d heap-peak-B\t%10d mallocs/op\t%12d heap-above-corpus-B",
 		BenchName(r.Cfg), 1, float64(r.Wall.Nanoseconds()), r.DecodedMBps, r.NetMBps, r.CPU().Seconds(),
-		r.PeakRSS, r.HeapInusePeak, r.Mallocs)
+		r.PeakRSS, r.HeapInusePeak, r.Mallocs, max(r.HeapInusePeak-r.HeapBase, 0))
 }
 
 // Human renders r as a readable report.
@@ -70,6 +70,8 @@ func Human(r Result) string {
 		r.CPUUser.Seconds(), r.CPUSys.Seconds(), r.CPU().Seconds(), perGB(r.CPU().Seconds(), r.DecodedBytes))
 	fmt.Fprintf(&b, "memory          peak RSS %.1f MiB, Go heap in use peak %.1f MiB, Go sys peak %.1f MiB\n",
 		mib(r.PeakRSS), mib(r.HeapInusePeak), mib(r.HeapSysPeak))
+	fmt.Fprintf(&b, "                heap above the corpus/harness baseline (%.1f MiB after GC, before the download): %.1f MiB\n",
+		mib(r.HeapBase), mib(max(r.HeapInusePeak-r.HeapBase, 0)))
 	fmt.Fprintf(&b, "allocations     %d mallocs, %.1f MiB allocated\n", r.Mallocs, mib(int64(r.AllocBytes))) //nolint:gosec // fits
 	if r.ServerPeakRSS > 0 {
 		fmt.Fprintf(&b, "server process  %.2fs cpu, peak RSS %.1f MiB (not part of the figures above)\n", r.ServerCPU, mib(r.ServerPeakRSS))

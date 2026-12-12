@@ -174,9 +174,10 @@ type Engine struct {
 	paused  bool
 	resume  chan struct{}
 
-	st    *stats
-	bufs  sync.Pool
-	space *spaceGuard
+	st      *stats
+	bufs    sync.Pool    // article buffers, see getBuf
+	bufsOut atomic.Int64 // buffers taken from the pool and not yet returned
+	space   *spaceGuard
 
 	// Observability for tests.
 	buffered, peakBuffered atomic.Int64 // decoded bytes held between decode and write
@@ -256,7 +257,7 @@ func New(o Options) *Engine {
 		st:      newStats(o.DisableStats),
 		health:  newHealth(log, o.DownAfter, o.DownBase, o.DownMax, o.DownGiveUp),
 	}
-	e.bufs.New = func() any { b := make([]byte, 0, 512<<10); return &b }
+	e.bufs.New = func() any { return new([]byte) }
 	e.wrapWriter = o.WrapWriter
 	return e
 }
@@ -511,3 +512,40 @@ func (e *Engine) Cancel(ctx context.Context, jobID string, deleteData bool) erro
 // ServerHealth reports the servers that recently failed to connect: down
 // ones are skipped while another server can serve (GONZBD-107).
 func (e *Engine) ServerHealth() []ServerHealth { return e.health.snapshot() }
+
+const (
+	// bufHeadroom covers what a segment's declared size can leave out: the
+	// yEnc header, part and trailer lines and a few stray lines. Dot-stuffing
+	// only ever adds bytes on the wire, which the reader removes.
+	bufHeadroom = 2 << 10
+	// bufPresizeMax bounds the up-front allocation for a size taken from an
+	// NZB: a larger article still works, the reader grows the buffer.
+	bufPresizeMax = 4 << 20
+	// bufKeepMax is the largest buffer worth pooling.
+	bufKeepMax = 8 << 20
+	bufRound   = 4 << 10
+)
+
+// getBuf returns an empty article buffer with room for an article the NZB
+// declares as declared bytes, so the reader fills it without growing it. A
+// pooled buffer that is too small is dropped for a right-sized one; with the
+// near-uniform article sizes of real posts the pool settles on one size.
+func (e *Engine) getBuf(declared int64) *[]byte {
+	e.bufsOut.Add(1)
+	want := int(min(max(declared, 0), bufPresizeMax)) + bufHeadroom
+	bp := e.bufs.Get().(*[]byte)
+	if cap(*bp) < want {
+		*bp = make([]byte, 0, (want+bufRound-1)/bufRound*bufRound)
+	}
+	*bp = (*bp)[:0]
+	return bp
+}
+
+// putBuf returns a buffer from getBuf, wherever its article ended.
+func (e *Engine) putBuf(bp *[]byte) {
+	e.bufsOut.Add(-1)
+	if cap(*bp) <= bufKeepMax {
+		*bp = (*bp)[:0]
+		e.bufs.Put(bp)
+	}
+}

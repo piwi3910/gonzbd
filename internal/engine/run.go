@@ -40,6 +40,13 @@ const (
 
 const writers = 2
 
+// writeQueueDepth bounds the decoded articles waiting for a writer. Workers
+// that find it full block holding their article buffers, so the buffers in
+// flight are at most the workers plus this plus the writers, and every
+// article buffer is a full article (GONZBD-118): a deep queue is memory, not
+// throughput, because the writers' speed sets the rate once it is full.
+const writeQueueDepth = 8
+
 type segState struct {
 	file  *fileState
 	idx   int
@@ -423,10 +430,7 @@ func (r *jobRun) writerLoop() {
 			r.inlineFeed(it)
 		}
 		e.addBuffered(-int64(len(it.data)))
-		*it.bp = it.data[:0]
-		if cap(*it.bp) <= 8<<20 {
-			e.bufs.Put(it.bp)
-		}
+		e.putBuf(it.bp)
 		e.mem.release(it.held)
 		if errors.Is(err, syscall.ENOSPC) {
 			// The segment is not done: put it back, stop fetching and let
@@ -491,7 +495,6 @@ func (r *jobRun) ensureWorkers(ctx context.Context, wg *sync.WaitGroup) {
 }
 
 func (r *jobRun) worker(ctx context.Context, id string, slot int) {
-	var raw []byte
 	for {
 		if r.e.waitResumed(ctx) != nil {
 			return
@@ -525,7 +528,7 @@ func (r *jobRun) worker(ctx context.Context, id string, slot int) {
 			}
 			continue
 		}
-		raw = r.process(ctx, srv, s, raw)
+		r.process(ctx, srv, s)
 		if ctx.Err() != nil {
 			return
 		}
@@ -560,35 +563,46 @@ func (e *Engine) backoff(attempt int) time.Duration {
 	return min(d, 10*time.Second)
 }
 
-// process fetches, decodes and queues the write of one segment. raw is the
-// worker's reusable network buffer. The segment's memory is held from before
-// the fetch until its write completes.
-func (r *jobRun) process(ctx context.Context, srv dl.Server, s *segState, raw []byte) []byte {
+// process fetches, decodes and queues the write of one segment. One pooled
+// buffer, presized from the segment's declared size, carries the article from
+// the socket through the in-place yEnc decode to the disk write (GONZBD-118);
+// it goes back to the pool wherever the segment ends. The segment's memory is
+// held from before the fetch until its write completes.
+func (r *jobRun) process(ctx context.Context, srv dl.Server, s *segState) {
 	e := r.e
 	est := max(s.seg.Bytes, 1)
 	held, err := e.mem.acquire(ctx, est)
 	if err != nil {
 		r.settle(s, "", 0)
-		return raw
+		return
 	}
 	handedOff := false
+	var bp *[]byte // the article buffer; owned here until handed to the writer
 	defer func() {
 		if !handedOff {
 			e.mem.release(held)
+			if bp != nil {
+				e.putBuf(bp)
+			}
 		}
 	}()
 	if err := e.lim.take(ctx, est); err != nil {
 		r.settle(s, "", 0)
-		return raw
+		return
 	}
 
 	slot := e.slotSem(srv)
 	for attempt := 1; ; attempt++ {
 		if _, err := slot.acquire(ctx, 1); err != nil {
 			r.settle(s, "", 0)
-			return raw
+			return
 		}
-		raw, err = srv.Fetcher.Body(ctx, s.seg.MessageID, raw[:0])
+		if bp == nil {
+			bp = e.getBuf(s.seg.Bytes)
+		}
+		// On error Body returns its dst, so a buffer that grew keeps the
+		// capacity it had; after success *bp is the grown slice.
+		*bp, err = srv.Fetcher.Body(ctx, s.seg.MessageID, (*bp)[:0])
 		slot.release(1)
 		if err == nil {
 			e.health.ok(srv.ID, srv.Name)
@@ -596,14 +610,14 @@ func (r *jobRun) process(ctx context.Context, srv dl.Server, s *segState, raw []
 		}
 		if ctx.Err() != nil {
 			r.settle(s, "", 0)
-			return raw
+			return
 		}
 		if errors.Is(err, nntp.ErrArticleNotFound) {
 			e.health.ok(srv.ID, srv.Name)
 			r.record(srv.ID, 0, dl.Missing)
 			r.missing.Add(1)
 			r.settle(s, srv.ID, triedMissing)
-			return raw
+			return
 		}
 		r.record(srv.ID, 0, dl.Failed)
 		r.failed.Add(1)
@@ -613,12 +627,12 @@ func (r *jobRun) process(ctx context.Context, srv dl.Server, s *segState, raw []
 				// The server is down and another one can serve: no retry
 				// here; the segment is routed to the others.
 				r.settle(s, "", 0)
-				return raw
+				return
 			}
 		}
 		if !nntp.IsTransient(err) || attempt >= e.o.MaxAttempts {
 			r.settle(s, srv.ID, triedFailed)
-			return raw
+			return
 		}
 		if !e.st.off {
 			e.st.retries.Add(1)
@@ -629,17 +643,16 @@ func (r *jobRun) process(ctx context.Context, srv dl.Server, s *segState, raw []
 		case <-ctx.Done():
 			t.Stop()
 			r.settle(s, "", 0)
-			return raw
+			return
 		}
 		if r.gated(srv.ID) { // it went down while this article was backing off
 			r.settle(s, "", 0)
-			return raw
+			return
 		}
 	}
 
-	bp := e.bufs.Get().(*[]byte)
 	td := e.st.start()
-	info, out, derr := yenc.DecodeArticle(raw, (*bp)[:0])
+	info, out, derr := yenc.DecodeArticleInPlace(*bp)
 	if !e.st.off {
 		e.st.decodeNs.Add(int64(time.Since(td)))
 	}
@@ -648,11 +661,10 @@ func (r *jobRun) process(ctx context.Context, srv dl.Server, s *segState, raw []
 	}
 	if derr != nil {
 		e.log.Debug("engine: bad article", "job", r.j.ID, "server", srv.ID, "id", s.seg.MessageID, "err", derr)
-		e.bufs.Put(bp)
 		r.record(srv.ID, 0, dl.Failed)
 		r.failed.Add(1)
 		r.settle(s, srv.ID, triedFailed)
-		return raw
+		return
 	}
 	r.record(srv.ID, int64(len(out)), dl.OK)
 	e.lim.credit(est - int64(len(out)))
@@ -668,11 +680,8 @@ func (r *jobRun) process(ctx context.Context, srv dl.Server, s *segState, raw []
 		s.file.covered.Add(int64(len(out)))
 	case <-ctx.Done():
 		e.addBuffered(-int64(len(out)))
-		*bp = out[:0]
-		e.bufs.Put(bp)
 		r.settle(s, "", 0)
 	}
-	return raw
 }
 
 // absentSegments counts the segment numbers an NZB file skips between 1 and
@@ -751,7 +760,7 @@ func (r *jobRun) run(ctx context.Context) outcome {
 	wctx, stopWorkers := context.WithCancel(ctx)
 	defer stopWorkers()
 
-	r.writeQ = make(chan writeItem, 32)
+	r.writeQ = make(chan writeItem, writeQueueDepth)
 	var wg, wr, aux sync.WaitGroup
 	for range writers {
 		wr.Go(r.writerLoop)
