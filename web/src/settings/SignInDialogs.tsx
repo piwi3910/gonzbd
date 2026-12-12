@@ -12,14 +12,61 @@ const Err = ({ text }: { text: string }) =>
     </p>
   ) : null;
 
+/** The current password, and the two-factor code when it is on: asked before anything that adds or removes a way to sign in. */
+function ReauthFields({
+  password,
+  setPassword,
+  code,
+  setCode,
+  needCode,
+}: {
+  password: string;
+  setPassword: (v: string) => void;
+  code: string;
+  setCode: (v: string) => void;
+  needCode: boolean;
+}) {
+  return (
+    <>
+      <Input
+        label="Current password"
+        type="password"
+        autoComplete="current-password"
+        value={password}
+        onChange={(e) => setPassword(e.target.value)}
+      />
+      {needCode && (
+        <Input
+          label="Two-factor code"
+          inputMode="numeric"
+          autoComplete="one-time-code"
+          maxLength={6}
+          mono
+          value={code}
+          onChange={(e) => setCode(e.target.value.replace(/\D/g, ""))}
+        />
+      )}
+    </>
+  );
+}
+
+const reauthBody = (password: string, code: string, needCode: boolean) => ({
+  password,
+  ...(needCode ? { totp: code.trim() } : {}),
+});
+
 export function AddPasskey({
+  needCode,
   onClose,
   onDone,
 }: {
+  needCode: boolean;
   onClose: () => void;
   onDone: (name: string) => void;
 }) {
   const [name, setName] = useState("");
+  const [password, setPassword] = useState("");
+  const [code, setCode] = useState("");
   const [error, setError] = useState("");
   const [busy, setBusy] = useState(false);
 
@@ -27,7 +74,10 @@ export function AddPasskey({
     setBusy(true);
     setError("");
     try {
-      onDone((await passkeyRegister(name)).name);
+      onDone(
+        (await passkeyRegister(name, reauthBody(password, code, needCode)))
+          .name,
+      );
     } catch (e) {
       if (!isCancelled(e)) setError(errorText(e));
       setBusy(false);
@@ -48,7 +98,7 @@ export function AddPasskey({
           <Button
             size="sm"
             icon="key-round"
-            disabled={busy}
+            disabled={busy || !password || (needCode && code.length < 6)}
             onClick={() => void create()}
           >
             Create passkey
@@ -64,6 +114,81 @@ export function AddPasskey({
           autoComplete="off"
           value={name}
           onChange={(e) => setName(e.target.value)}
+        />
+        <ReauthFields
+          password={password}
+          setPassword={setPassword}
+          code={code}
+          setCode={setCode}
+          needCode={needCode}
+        />
+        <Err text={error} />
+      </div>
+    </Modal>
+  );
+}
+
+/** Removes a passkey after the password (and two-factor code) is entered again. */
+export function RemovePasskey({
+  passkey,
+  needCode,
+  onClose,
+  onDone,
+}: {
+  passkey: { id: string; name: string };
+  needCode: boolean;
+  onClose: () => void;
+  onDone: () => void;
+}) {
+  const [password, setPassword] = useState("");
+  const [code, setCode] = useState("");
+  const [error, setError] = useState("");
+  const [busy, setBusy] = useState(false);
+
+  async function remove() {
+    setBusy(true);
+    setError("");
+    try {
+      await api(`/api/v1/auth/passkeys/${encodeURIComponent(passkey.id)}`, {
+        method: "DELETE",
+        body: reauthBody(password, code, needCode),
+      });
+      onDone();
+    } catch (e) {
+      setError(errorText(e));
+      setBusy(false);
+    }
+  }
+
+  return (
+    <Modal
+      title={`Remove the passkey ${passkey.name}?`}
+      description="Enter your password to confirm. You can no longer sign in with it."
+      onClose={onClose}
+      width={440}
+      actions={
+        <>
+          <Button variant="ghost" size="sm" onClick={onClose}>
+            Cancel
+          </Button>
+          <Button
+            variant="danger"
+            size="sm"
+            disabled={busy || !password || (needCode && code.length < 6)}
+            onClick={() => void remove()}
+          >
+            Remove passkey
+          </Button>
+        </>
+      }
+    >
+      <div className="gz-set-form">
+        <ReauthFields
+          password={password}
+          setPassword={setPassword}
+          code={code}
+          setCode={setCode}
+          needCode={needCode}
         />
         <Err text={error} />
       </div>
@@ -156,6 +281,7 @@ export function EnrolTotp({
   onClose: () => void;
   onDone: () => void;
 }) {
+  const [password, setPassword] = useState("");
   const [enrol, setEnrol] = useState<{
     secret: string;
     otpauthUrl: string;
@@ -169,7 +295,12 @@ export function EnrolTotp({
     setBusy(true);
     setError("");
     try {
-      setEnrol(await api("/api/v1/auth/totp/enrol", { method: "POST" }));
+      setEnrol(
+        await api("/api/v1/auth/totp/enrol", {
+          method: "POST",
+          body: { password },
+        }),
+      );
     } catch (e) {
       setError(errorText(e));
     } finally {
@@ -257,7 +388,11 @@ export function EnrolTotp({
               Confirm code
             </Button>
           ) : (
-            <Button size="sm" disabled={busy} onClick={() => void start()}>
+            <Button
+              size="sm"
+              disabled={busy || !password}
+              onClick={() => void start()}
+            >
               Start
             </Button>
           )}
@@ -298,7 +433,16 @@ export function EnrolTotp({
             After a password, sign-in asks for a 6-digit code. A passkey never
             does.
           </p>
-          <Err text={error} />
+          <div className="gz-set-form">
+            <ReauthFields
+              password={password}
+              setPassword={setPassword}
+              code=""
+              setCode={() => undefined}
+              needCode={false}
+            />
+            <Err text={error} />
+          </div>
         </>
       )}
     </Modal>

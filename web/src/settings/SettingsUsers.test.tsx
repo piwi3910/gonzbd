@@ -371,10 +371,50 @@ describe("Users and keys: your sign-in", () => {
     await userEvent.click(
       screen.getByRole("button", { name: "Remove passkey iPhone" }),
     );
+    // Removing a way to sign in asks for the password again.
+    const dlg = screen.getByRole("dialog", {
+      name: "Remove the passkey iPhone?",
+    });
+    expect(api.calls.some((c) => c.path.endsWith("/p2"))).toBe(false);
+    await userEvent.type(
+      within(dlg).getByLabelText("Current password"),
+      "my-password",
+    );
+    await userEvent.click(
+      within(dlg).getByRole("button", { name: "Remove passkey" }),
+    );
     await waitFor(() =>
-      expect(
-        api.calls.some((c) => c.method === "DELETE" && c.path.endsWith("/p2")),
-      ).toBe(true),
+      expect(sent(api, "DELETE", "/api/v1/auth/passkeys/p2")).toEqual({
+        password: "my-password",
+      }),
+    );
+  });
+
+  it("asks for the password before adding a passkey, and the code when two-factor is on", async () => {
+    const api = setup({
+      "GET /api/v1/auth/session": { ...adminSession, totp: true },
+      "POST /api/v1/auth/passkeys/register/begin": { error: "stop here" },
+    });
+    await userEvent.click(
+      await screen.findByRole("button", { name: "Add passkey" }),
+    );
+    const dlg = screen.getByRole("dialog", { name: "Add a passkey" });
+    const create = within(dlg).getByRole("button", { name: "Create passkey" });
+    expect((create as HTMLButtonElement).disabled).toBe(true);
+    await userEvent.type(
+      within(dlg).getByLabelText("Current password"),
+      "my-password",
+    );
+    expect((create as HTMLButtonElement).disabled).toBe(true);
+    await userEvent.type(
+      within(dlg).getByLabelText("Two-factor code"),
+      "123456",
+    );
+    await userEvent.click(create);
+    await waitFor(() =>
+      expect(sent(api, "POST", "/api/v1/auth/passkeys/register/begin")).toEqual(
+        { password: "my-password", totp: "123456" },
+      ),
     );
   });
 
@@ -421,6 +461,10 @@ describe("Users and keys: your sign-in", () => {
       await screen.findByRole("switch", { name: "Two-factor" }),
     );
     const dlg = screen.getByRole("dialog", { name: "Turn on two-factor" });
+    await userEvent.type(
+      within(dlg).getByLabelText("Current password"),
+      "my-password",
+    );
     await userEvent.click(within(dlg).getByRole("button", { name: "Start" }));
     expect(
       await within(dlg).findByDisplayValue("JBSWY3DPEHPK3PXP"),
@@ -436,6 +480,9 @@ describe("Users and keys: your sign-in", () => {
       name: "Save your recovery codes",
     });
     expect(within(saved).getAllByRole("listitem")).toHaveLength(10);
+    expect(sent(api, "POST", "/api/v1/auth/totp/enrol")).toEqual({
+      password: "my-password",
+    });
     expect(sent(api, "POST", "/api/v1/auth/totp/confirm")).toEqual({
       code: "123456",
     });
