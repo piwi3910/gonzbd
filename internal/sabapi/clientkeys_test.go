@@ -235,3 +235,61 @@ func TestPerClientKeyScopes(t *testing.T) {
 		t.Error("bad scope accepted")
 	}
 }
+
+// TestOwnKeyPausesByPrefixedID: an own_jobs_only key may pause and resume its
+// own job by the SABnzbd-prefixed id the API handed out, and still not another
+// key's. Fails if ownership is checked before the id is normalised.
+func TestOwnKeyPausesByPrefixedID(t *testing.T) {
+	h := newHarness(t)
+	ctx := context.Background()
+	repo := apikeys.NewRepo(h.st)
+	_, a, err := repo.CreateClient(ctx, "Lidarr", apikeys.ScopeOwnJobs)
+	if err != nil {
+		t.Fatal(err)
+	}
+	keyB, b, err := repo.CreateClient(ctx, "Readarr", apikeys.ScopeOwnJobs)
+	if err != nil {
+		t.Fatal(err)
+	}
+	add := func(key, tag string) string {
+		t.Helper()
+		var r struct {
+			IDs []string `json:"nzo_ids"`
+		}
+		if err := json.Unmarshal(h.upload("name", tag+".nzb", uniqueNZB(tag), vals("apikey", key, "cat", "tv")), &r); err != nil || len(r.IDs) != 1 {
+			t.Fatalf("add %s: %v %+v", tag, err, r)
+		}
+		return r.IDs[0]
+	}
+	idA, idB := add(a, "pa1"), add(b, "pb1")
+	if !strings.HasPrefix(idA, nzoPrefix) {
+		t.Fatalf("api id %q is not prefixed", idA)
+	}
+	state := func(id string) job.State {
+		t.Helper()
+		j, err := h.jobs.Get(ctx, jobID(id))
+		if err != nil {
+			t.Fatal(err)
+		}
+		return j.State
+	}
+	// Recording a job for another key must not take it over (RecordJobs keeps the first owner).
+	if err := repo.RecordJobs(ctx, keyB.ID, []string{jobID(idA)}); err != nil {
+		t.Fatal(err)
+	}
+	if own, _ := repo.Owned(ctx, keyB.ID); own[jobID(idA)] {
+		t.Fatal("RecordJobs let key B take over key A's job")
+	}
+	h.call(vals("apikey", a, "mode", "queue", "name", "pause", "value", idB))
+	if state(idB) == job.Paused {
+		t.Fatal("key A paused key B's job")
+	}
+	h.call(vals("apikey", a, "mode", "queue", "name", "pause", "value", idA))
+	if state(idA) != job.Paused {
+		t.Fatalf("key A could not pause its own job by its prefixed id: %s", state(idA))
+	}
+	h.call(vals("apikey", a, "mode", "queue", "name", "resume", "value", idA))
+	if state(idA) == job.Paused {
+		t.Fatal("key A could not resume its own job by its prefixed id")
+	}
+}
