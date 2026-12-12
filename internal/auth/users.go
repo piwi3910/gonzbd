@@ -241,13 +241,19 @@ func (s *Service) updateUser(w http.ResponseWriter, r *http.Request) {
 				return err
 			}
 		}
+		if req.ResetTOTP || req.Password != nil {
+			// A reset is how an account is taken back, so nothing that signed
+			// in before it survives: passkeys (one registered from a stolen
+			// session would outlive the reset) and every session.
+			for _, q := range []string{`DELETE FROM passkeys WHERE user_id = ?`, `DELETE FROM auth_sessions WHERE user_id = ?`} {
+				if _, err := tx.ExecContext(r.Context(), q, id); err != nil {
+					return err
+				}
+			}
+		}
 		if req.Password != nil {
 			if _, err := tx.ExecContext(r.Context(),
 				`UPDATE users SET password_hash = ?, updated_at = ?, password_changed_at = ? WHERE id = ?`, hash, now, now, id); err != nil {
-				return err
-			}
-			// An admin-set password signs the user out everywhere.
-			if _, err := tx.ExecContext(r.Context(), `DELETE FROM auth_sessions WHERE user_id = ?`, id); err != nil {
 				return err
 			}
 		}
@@ -320,6 +326,9 @@ func (s *Service) sessionUser(w http.ResponseWriter, r *http.Request) (User, boo
 func (s *Service) totpEnrol(w http.ResponseWriter, r *http.Request) {
 	u, ok := s.sessionUser(w, r)
 	if !ok {
+		return
+	}
+	if !s.reauthRequest(w, r, u) {
 		return
 	}
 	var active string
@@ -411,13 +420,9 @@ func (s *Service) totpDisable(w http.ResponseWriter, r *http.Request) {
 	if !decode(w, r, &req) {
 		return
 	}
-	var hash string
-	if err := s.st.Read().QueryRowContext(r.Context(), `SELECT password_hash FROM users WHERE id = ?`, u.ID).Scan(&hash); err != nil {
-		s.fail(w, err)
-		return
-	}
-	if match, _ := verifyPassword(req.Password, hash); !match {
-		writeError(w, http.StatusForbidden, "password is incorrect")
+	// Through the account limiter, like a sign-in: a stolen session cannot
+	// guess the password here.
+	if !s.reauth(w, r, u, req.Password, "", false) {
 		return
 	}
 	err := s.st.Tx(r.Context(), func(tx *sql.Tx) error {

@@ -120,7 +120,7 @@ func TestTOTPLogin(t *testing.T) {
 	admin := actor{ck, csrf}
 
 	// Enrol: the secret is shown once; confirming needs a valid code.
-	c, out := e.call(admin, "POST", "/api/v1/auth/totp/enrol", "")
+	c, out := e.call(admin, "POST", "/api/v1/auth/totp/enrol", `{"password":"`+testPW+`"}`)
 	if c != 200 {
 		t.Fatalf("enrol = %d %s", c, out)
 	}
@@ -154,7 +154,10 @@ func TestTOTPLogin(t *testing.T) {
 	if c, out := e.call(admin, "GET", "/api/v1/auth/session", ""); c != 200 || strings.Contains(out, enrol.Secret) || !strings.Contains(out, `"totp":true`) {
 		t.Fatalf("session = %d %s", c, out)
 	}
-	if c, _ := e.call(admin, "POST", "/api/v1/auth/totp/enrol", ""); c != 409 {
+	if c, _ := e.call(admin, "POST", "/api/v1/auth/totp/enrol", `{"password":"`+testPW+`"}`); c != 403 {
+		t.Fatalf("enrol without the current code = %d, want 403", c)
+	}
+	if c, _ := e.call(admin, "POST", "/api/v1/auth/totp/enrol", `{"password":"`+testPW+`","totp":"`+codeAt(e.now)+`"}`); c != 409 {
 		t.Fatalf("second enrol = %d", c)
 	}
 

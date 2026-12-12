@@ -60,6 +60,9 @@ type Bus struct {
 	seq     uint64
 	clients map[chan []byte]struct{}
 
+	guard      func(*http.Request) bool // re-checks that a stream may go on; nil: always
+	guardEvery time.Duration
+
 	// Telemetry: how long the oldest update of a batch waited before it was
 	// flushed (event freshness), and clients dropped for lagging.
 	firstPending time.Time
@@ -177,6 +180,22 @@ func (b *Bus) Seq() uint64 {
 	return b.seq
 }
 
+// DefaultGuardEvery is how often a guarded stream re-checks its caller.
+const DefaultGuardEvery = 5 * time.Second
+
+// SetGuard makes every stream re-run ok (with the request that opened it)
+// each every (DefaultGuardEvery when zero) and end when it returns false: a
+// session that was revoked, expired or whose user was deleted stops receiving
+// events instead of only being refused at the next connect.
+func (b *Bus) SetGuard(ok func(*http.Request) bool, every time.Duration) {
+	if every <= 0 {
+		every = DefaultGuardEvery
+	}
+	b.mu.Lock()
+	b.guard, b.guardEvery = ok, every
+	b.mu.Unlock()
+}
+
 // Handler serves the SSE stream.
 func (b *Bus) Handler() http.Handler {
 	return http.HandlerFunc(b.serve)
@@ -217,6 +236,15 @@ func (b *Bus) serve(w http.ResponseWriter, r *http.Request) {
 
 	hb := time.NewTicker(heartbeatEvery)
 	defer hb.Stop()
+	b.mu.Lock()
+	guard, every := b.guard, b.guardEvery
+	b.mu.Unlock()
+	var recheck <-chan time.Time
+	if guard != nil {
+		t := time.NewTicker(every)
+		defer t.Stop()
+		recheck = t.C
+	}
 	for {
 		select {
 		case <-r.Context().Done():
@@ -229,6 +257,10 @@ func (b *Bus) serve(w http.ResponseWriter, r *http.Request) {
 				return
 			}
 			fl.Flush()
+		case <-recheck:
+			if !guard(r) {
+				return
+			}
 		case <-hb.C:
 			if _, err := w.Write([]byte(": heartbeat\n\n")); err != nil {
 				return

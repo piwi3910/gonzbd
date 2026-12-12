@@ -19,7 +19,8 @@ import (
 
 // resetPasswordCmd is `gonzbd reset-password`: the way back in when every
 // admin is locked out, named on the sign-in page. It sets a new password for
-// an admin (the only one, or -user) and signs that user out everywhere.
+// an admin (the only one, or -user), signs that user out everywhere and removes
+// the user's passkeys (-keep-passkeys keeps them).
 //
 // With no instance running it works on the database directly; with one
 // running it asks that instance over the recovery socket in the state
@@ -32,11 +33,12 @@ func resetPasswordCmd(args []string, stdin *os.File, stdout, stderr io.Writer) i
 	configPath := fs.String("config", os.Getenv("GONZBD_CONFIG"), "path to the JSON config file")
 	user := fs.String("user", "", "user to reset (default: the only admin)")
 	resetTOTP := fs.Bool("reset-totp", false, "also turn the user's two-factor codes off (lost authenticator)")
+	keepPasskeys := fs.Bool("keep-passkeys", false, "keep the user's passkeys (by default they are removed with the sessions)")
 	if err := fs.Parse(args); err != nil {
 		return 2
 	}
 	if fs.NArg() != 0 {
-		fmt.Fprintln(stderr, "usage: gonzbd reset-password [-user name] [-reset-totp] [-config file]")
+		fmt.Fprintln(stderr, "usage: gonzbd reset-password [-user name] [-reset-totp] [-keep-passkeys] [-config file]")
 		return 2
 	}
 	cfg, err := config.Load(*configPath, os.Environ())
@@ -49,7 +51,7 @@ func resetPasswordCmd(args []string, stdin *os.File, stdout, stderr io.Writer) i
 		fmt.Fprintf(stderr, "gonzbd reset-password: %v\n", err)
 		return 1
 	}
-	name, err := resetPassword(context.Background(), cfg.StateDir, *user, pw, *resetTOTP)
+	name, err := resetPassword(context.Background(), cfg.StateDir, *user, pw, *resetTOTP, *keepPasskeys)
 	if err != nil {
 		fmt.Fprintf(stderr, "gonzbd reset-password: %v\n", err)
 		return 1
@@ -59,10 +61,10 @@ func resetPasswordCmd(args []string, stdin *os.File, stdout, stderr io.Writer) i
 }
 
 // resetPassword resets through the running instance when there is one, else offline.
-func resetPassword(ctx context.Context, stateDir, user, pw string, resetTOTP bool) (string, error) {
+func resetPassword(ctx context.Context, stateDir, user, pw string, resetTOTP, keepPasskeys bool) (string, error) {
 	lock, err := backup.LockState(stateDir)
 	if errors.Is(err, backup.ErrInUse) {
-		return auth.RequestLocalReset(ctx, stateDir, user, pw, resetTOTP)
+		return auth.RequestLocalReset(ctx, stateDir, user, pw, resetTOTP, keepPasskeys)
 	}
 	if err != nil {
 		return "", err
@@ -77,7 +79,7 @@ func resetPassword(ctx context.Context, stateDir, user, pw string, resetTOTP boo
 		return "", err
 	}
 	defer func() { _ = st.Close() }()
-	return auth.ResetPassword(ctx, st, user, pw, resetTOTP)
+	return auth.ResetPassword(ctx, st, user, pw, resetTOTP, keepPasskeys)
 }
 
 // askNewPassword reads the new password: twice from a terminal without echo,

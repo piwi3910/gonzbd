@@ -161,7 +161,11 @@ func parsePublicKey(cose []byte, alg int) (crypto.PublicKey, error) {
 		if len(n) < 256 || len(n) > 1024 || len(e) == 0 || len(e) > 4 {
 			return nil, waErr("RSA key")
 		}
-		return &rsa.PublicKey{N: new(big.Int).SetBytes(n), E: int(new(big.Int).SetBytes(e).Int64())}, nil
+		exp := new(big.Int).SetBytes(e)
+		if exp.Cmp(big.NewInt(3)) < 0 || exp.Bit(0) == 0 { // a tiny or even exponent makes forgery or verification quirks possible
+			return nil, waErr("RSA exponent")
+		}
+		return &rsa.PublicKey{N: new(big.Int).SetBytes(n), E: int(exp.Int64())}, nil
 	}
 	return nil, waErr("unsupported key (only ES256 and RS256)")
 }
