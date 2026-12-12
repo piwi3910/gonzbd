@@ -91,6 +91,11 @@ type Options struct {
 	// can show who is waiting for the result. Errors are the callback's own.
 	OnAdded func(ctx context.Context, ids []string, client string)
 
+	// OnCall, when set, is told about every authorized call: the client's
+	// name and version from its User-Agent ("" when unknown) and the scope of
+	// the key it used. It runs on the request goroutine and must be cheap.
+	OnCall func(client, version string, scope apikeys.Scope)
+
 	// Retry re-queues a failed job (mode=retry). Default: failed -> queued.
 	Retry func(ctx context.Context, id string) error
 
@@ -179,8 +184,13 @@ func (a *API) serve(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	mode := strings.ToLower(r.FormValue("mode"))
-	if !a.authorize(w, r, mode) {
+	scope, ok := a.authorize(w, r, mode)
+	if !ok {
 		return
+	}
+	if a.o.OnCall != nil && scope != apikeys.ScopeNone {
+		name, version := ClientInfo(r.UserAgent())
+		a.o.OnCall(name, version, scope)
 	}
 	ctx := r.Context()
 	switch mode {
@@ -214,31 +224,32 @@ func (a *API) serve(w http.ResponseWriter, r *http.Request) {
 }
 
 // authorize enforces the key rules; it writes the error and returns false
-// when the request must stop.
-func (a *API) authorize(w http.ResponseWriter, r *http.Request, mode string) bool {
+// when the request must stop. The scope is that of the key the request
+// carried (ScopeNone without one).
+func (a *API) authorize(w http.ResponseWriter, r *http.Request, mode string) (apikeys.Scope, bool) {
 	key := r.FormValue("apikey")
 	if key == "" {
 		key = r.FormValue("nzbkey")
 	}
 	if key == "" {
 		if openMode(mode) {
-			return true
+			return apikeys.ScopeNone, true
 		}
 		writeErr(w, msgKeyRequired)
-		return false
+		return apikeys.ScopeNone, false
 	}
 	scope, err := a.o.Keys.Check(r.Context(), key)
 	if err != nil {
 		a.log.Error("sabapi: key check", "err", err)
 		writeErr(w, "internal error")
-		return false
+		return apikeys.ScopeNone, false
 	}
 	switch {
 	case scope == apikeys.ScopeMain, scope == apikeys.ScopeNZB && addMode(mode):
-		return true
+		return scope, true
 	default:
 		writeErr(w, msgKeyIncorrect)
-		return false
+		return apikeys.ScopeNone, false
 	}
 }
 

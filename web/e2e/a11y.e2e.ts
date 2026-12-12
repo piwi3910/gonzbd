@@ -202,22 +202,35 @@ const views: View[] = [
     session: "authenticated",
     hash: "#/settings",
     ready: async (p) => {
-      await expect(p.getByText("/downloads/incomplete")).toBeVisible();
-      await expect(p.getByText(/Below the minimum/)).toBeVisible();
-      await expect(p.getByTestId("key-main")).toHaveText("************abcd");
-      await p.getByRole("button", { name: "Show key (main)" }).click();
-      await expect(p.getByTestId("key-main")).toHaveText(
-        "revealed-main-key-abcd",
+      await expect(p.getByText("Sonarr v4.0.11")).toBeVisible();
+      await expect(p.getByLabel("API key", { exact: true })).toHaveValue(
+        "************abcd",
       );
-      await p.getByRole("button", { name: "Add category" }).click();
-      await expect(p.getByLabel("Name")).toBeVisible();
+      await expect(p.getByLabel("Watched folder", { exact: true })).toHaveValue(
+        "/watch",
+      );
     },
   },
   {
-    name: "settings with validation errors",
+    name: "settings downloads with a schedule link",
     session: "authenticated",
-    hash: "#/settings",
+    hash: "#/settings/downloads",
     ready: async (p) => {
+      await expect(
+        p.getByRole("button", { name: "Open scheduler" }),
+      ).toBeVisible();
+      await expect(p.getByLabel("Limit", { exact: true })).toBeEnabled();
+    },
+  },
+  {
+    name: "settings storage with validation errors",
+    session: "authenticated",
+    hash: "#/settings/storage",
+    ready: async (p) => {
+      await p.getByRole("button", { name: "Edit category software" }).click();
+      await p.getByLabel("Speed cap for this category").fill("plenty");
+      await p.getByRole("button", { name: "Save category" }).click();
+      await expect(p.getByText(/Enter a speed such as/)).toBeVisible();
       await p.getByRole("button", { name: "Add category" }).click();
       await p.getByRole("button", { name: "Save category" }).click();
       await expect(p.getByText(/Enter a name for the category/)).toBeVisible();
@@ -239,16 +252,38 @@ const views: View[] = [
     session: "authenticated",
     hash: "#/settings",
     ready: async (p) => {
-      await p.getByRole("button", { name: "Regenerate (nzb)" }).click();
+      await p.getByRole("button", { name: "Regenerate NZB key" }).click();
       await expect(
-        p.getByRole("dialog", { name: "Regenerate the NZB API key?" }),
+        p.getByRole("dialog", { name: "Regenerate the NZB key?" }),
       ).toBeVisible();
     },
   },
   {
-    name: "settings import preview",
+    name: "settings delete category dialog",
     session: "authenticated",
-    hash: "#/settings",
+    hash: "#/settings/storage",
+    ready: async (p) => {
+      await p.getByRole("button", { name: "Delete category audio" }).click();
+      await expect(
+        p.getByRole("dialog", { name: "Delete category audio?" }),
+      ).toBeVisible();
+    },
+  },
+  {
+    name: "settings backup restore dialog",
+    session: "authenticated",
+    hash: "#/settings/backup",
+    ready: async (p) => {
+      await p
+        .getByRole("button", { name: "Restore pre-import-sabnzbd.tar.gz" })
+        .click();
+      await expect(p.getByText("Downloads pause during restore")).toBeVisible();
+    },
+  },
+  {
+    name: "import preview",
+    session: "authenticated",
+    hash: "#/import",
     ready: async (p) => {
       await p.getByLabel("SABnzbd config file (sabnzbd.ini)").setInputFiles({
         name: "sabnzbd.ini",
@@ -256,17 +291,15 @@ const views: View[] = [
         buffer: Buffer.from("[misc]\n"),
       });
       await p.getByRole("button", { name: "Preview import" }).click();
-      await expect(
-        p.getByText(/5 settings supported, 1 changed, 1 not imported/),
-      ).toBeVisible();
+      await expect(p.getByText("Matches Bravo US")).toBeVisible();
       await p.getByText(/All settings in the file/).click();
       await expect(p.getByText("scripts are never run")).toBeVisible();
     },
   },
   {
-    name: "settings import result",
+    name: "import result",
     session: "authenticated",
-    hash: "#/settings",
+    hash: "#/import",
     ready: async (p) => {
       await p.getByLabel("SABnzbd config file (sabnzbd.ini)").setInputFiles({
         name: "sabnzbd.ini",
@@ -274,21 +307,10 @@ const views: View[] = [
         buffer: Buffer.from("[misc]\n"),
       });
       await p.getByRole("button", { name: "Preview import" }).click();
-      await p.getByRole("button", { name: "Import selected" }).click();
+      await p.getByRole("button", { name: /^Apply \d+ settings?$/ }).click();
       await expect(p.getByText("Import finished.")).toBeVisible();
       await expect(
         p.getByRole("button", { name: "Roll back this import" }),
-      ).toBeVisible();
-    },
-  },
-  {
-    name: "settings backup unavailable",
-    session: "authenticated",
-    hash: "#/settings",
-    ready: async (p) => {
-      await p.getByRole("button", { name: "Download backup" }).click();
-      await expect(
-        p.getByText("Backups are not available on this server yet."),
       ).toBeVisible();
     },
   },

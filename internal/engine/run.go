@@ -85,12 +85,14 @@ func (q *queue) pop(accept func(*segState) bool) *segState {
 }
 
 type jobRun struct {
-	e     *Engine
-	j     job.Job
-	dir   string
-	files []*fileState
-	segs  []*segState
-	total int
+	e *Engine
+	j job.Job
+	// catLim is the speed cap of the job's category; nil without category settings.
+	catLim *limiter
+	dir    string
+	files  []*fileState
+	segs   []*segState
+	total  int
 
 	mu        sync.Mutex
 	snap      []dl.Server
@@ -771,6 +773,7 @@ func (e *Engine) prepare(ctx context.Context, j job.Job) (*jobRun, error) {
 	if e.isForced(j.ID) {
 		r.force()
 	}
+	r.catLim = e.categoryLimiter(ctx, j.Category)
 	for _, lf := range Layout(docs) {
 		f := lf.File
 		fs := newFileState(len(r.files), lf.Name, f)

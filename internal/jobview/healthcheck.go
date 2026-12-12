@@ -71,9 +71,24 @@ type Healthcheck struct {
 // ErrNoProbe is returned when the service cannot reach any server.
 var ErrNoProbe = errors.New("jobview: no server to probe")
 
-// sample picks n message ids evenly across the data articles of the NZB and
-// reports the recovery blocks and the count of data articles.
-func sample(docs []*nzb.NZB, n int) (ids []string, blocks, data int) {
+// SampleSpec says how many articles a health check samples. The zero value
+// is SampleSize articles; otherwise Rate of the data articles, at least Min.
+type SampleSpec struct {
+	Rate float64
+	Min  int
+}
+
+func (sp SampleSpec) size(data int) int {
+	if sp.Rate <= 0 {
+		return SampleSize
+	}
+	return max(int(sp.Rate*float64(data)+0.999), sp.Min, 1)
+}
+
+// sample picks message ids evenly across the data articles of the NZB, as
+// many as the spec asks for, and reports the recovery blocks and the count
+// of data articles.
+func sample(docs []*nzb.NZB, spec SampleSpec) (ids []string, blocks, data int) {
 	var all []string
 	for _, lf := range engine.Layout(docs) {
 		if lf.Index || lf.Volume {
@@ -85,6 +100,7 @@ func sample(docs []*nzb.NZB, n int) (ids []string, blocks, data int) {
 		}
 	}
 	data = len(all)
+	n := spec.size(data)
 	if data <= n {
 		return all, blocks, data
 	}
@@ -98,6 +114,12 @@ func sample(docs []*nzb.NZB, n int) (ids []string, blocks, data int) {
 // server (STAT) whether it has them, then predicts how complete the download
 // will be and whether PAR2 can cover the rest.
 func (s *Service) Healthcheck(ctx context.Context, j job.Job) (Healthcheck, error) {
+	return s.HealthcheckSample(ctx, j, SampleSpec{})
+}
+
+// HealthcheckSample is Healthcheck with a chosen sample size (the intake
+// check samples a share of the articles, see SampleSpec).
+func (s *Service) HealthcheckSample(ctx context.Context, j job.Job, spec SampleSpec) (Healthcheck, error) {
 	hc := Healthcheck{JobID: j.ID, Servers: []ServerProbe{}}
 	if s.o.Servers == nil {
 		return hc, ErrNoProbe
@@ -113,7 +135,7 @@ func (s *Service) Healthcheck(ctx context.Context, j job.Job) (Healthcheck, erro
 	if err != nil {
 		return hc, err
 	}
-	ids, blocks, data := sample(docs, SampleSize)
+	ids, blocks, data := sample(docs, spec)
 	hc.Sampled, hc.Par2Blocks = len(ids), blocks
 	names := s.serverNames()
 	ctx, cancel := context.WithTimeout(ctx, HealthDeadline)

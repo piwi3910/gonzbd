@@ -7,6 +7,7 @@ package categories
 import (
 	"context"
 	"database/sql"
+	"encoding/json"
 	"errors"
 	"fmt"
 	"strings"
@@ -33,6 +34,21 @@ type Category struct {
 	Dir         string `json:"dir"`          // destination; "" = the complete dir
 	Priority    int    `json:"priority"`     // default job priority
 	PostProcess int    `json:"post_process"` // PP* level
+	// Order is the position in the display and precedence order, from 1. It
+	// is set by Reorder; Put keeps it.
+	Order int `json:"order"`
+	// SpeedCap limits the category's running jobs together, in bytes per
+	// second; 0 is no cap. The global limit still applies.
+	SpeedCap int64 `json:"speed_cap"`
+	// DirectUnpack overrides the global direct unpack default for the
+	// category's jobs; nil follows it.
+	DirectUnpack *bool `json:"direct_unpack"`
+	// MatchPatterns are names (whole words; "*" matches any run of
+	// characters) that file a job without a category here.
+	MatchPatterns []string `json:"match_patterns"`
+	// StartBeforeLower starts the category's jobs before those of categories
+	// further down the order, within one job priority.
+	StartBeforeLower bool `json:"start_before_lower"`
 }
 
 var (
@@ -50,6 +66,9 @@ type Repo struct{ st *store.Store }
 // NewRepo returns a Repo on st.
 func NewRepo(st *store.Store) *Repo { return &Repo{st: st} }
 
+// maxPatterns bounds the match names of one category.
+const maxPatterns = 50
+
 func validate(c Category) error {
 	n := strings.TrimSpace(c.Name)
 	if n == "" || n != c.Name || len(n) > 100 || strings.ContainsAny(n, "/\\\x00") {
@@ -64,22 +83,94 @@ func validate(c Category) error {
 	if strings.Contains(c.Dir, "\x00") {
 		return fmt.Errorf("%w: dir", ErrInvalid)
 	}
+	if c.SpeedCap < 0 {
+		return fmt.Errorf("%w: speed_cap %d", ErrInvalid, c.SpeedCap)
+	}
+	if len(c.MatchPatterns) > maxPatterns {
+		return fmt.Errorf("%w: at most %d match names", ErrInvalid, maxPatterns)
+	}
+	for _, p := range c.MatchPatterns {
+		if t := strings.TrimSpace(p); t == "" || len(t) > 100 || strings.ContainsRune(t, 0) {
+			return fmt.Errorf("%w: match name %q", ErrInvalid, p)
+		}
+	}
 	return nil
+}
+
+// cleanPatterns trims the patterns and drops duplicates (case-insensitive).
+func cleanPatterns(in []string) []string {
+	out := []string{}
+	seen := map[string]bool{}
+	for _, p := range in {
+		p = strings.TrimSpace(p)
+		if k := strings.ToLower(p); p != "" && !seen[k] {
+			seen[k] = true
+			out = append(out, p)
+		}
+	}
+	return out
+}
+
+func encodePatterns(in []string) string {
+	b, _ := json.Marshal(cleanPatterns(in))
+	return string(b)
+}
+
+func decodePatterns(s string) []string {
+	var out []string
+	if json.Unmarshal([]byte(s), &out) != nil || out == nil {
+		return []string{}
+	}
+	return out
+}
+
+func directToInt(p *bool) int {
+	switch {
+	case p == nil:
+		return -1
+	case *p:
+		return 1
+	}
+	return 0
+}
+
+func directFromInt(n int) *bool {
+	if n < 0 {
+		return nil
+	}
+	b := n > 0
+	return &b
+}
+
+// selectCols are the columns scan reads.
+const selectCols = `name, dir, priority, post_process, position, speed_cap, direct_unpack, match_patterns, start_before_lower`
+
+type scanner interface{ Scan(...any) error }
+
+func scan(sc scanner) (Category, error) {
+	var c Category
+	var du int
+	var pat string
+	if err := sc.Scan(&c.Name, &c.Dir, &c.Priority, &c.PostProcess, &c.Order, &c.SpeedCap, &du, &pat, &c.StartBeforeLower); err != nil {
+		return Category{}, err
+	}
+	c.DirectUnpack, c.MatchPatterns = directFromInt(du), decodePatterns(pat)
+	return c, nil
 }
 
 func now() string { return time.Now().UTC().Format(time.RFC3339Nano) }
 
 // List returns every category in display order, the Default category first.
 func (r *Repo) List(ctx context.Context) ([]Category, error) {
-	rows, err := r.st.Read().QueryContext(ctx, `SELECT name, dir, priority, post_process FROM categories ORDER BY position, name COLLATE NOCASE`)
+	rows, err := r.st.Read().QueryContext(ctx, `SELECT `+selectCols+` FROM categories ORDER BY position, name COLLATE NOCASE`)
 	if err != nil {
 		return nil, err
 	}
 	defer func() { _ = rows.Close() }()
-	out := []Category{{Name: Default, PostProcess: PPUnpackDelete}}
+	out := []Category{{Name: Default, PostProcess: PPUnpackDelete, MatchPatterns: []string{}}}
 	for rows.Next() {
-		var c Category
-		if err := rows.Scan(&c.Name, &c.Dir, &c.Priority, &c.PostProcess); err != nil {
+		c, err := scan(rows)
+		if err != nil {
 			return nil, err
 		}
 		if c.Name == Default {
@@ -101,9 +192,7 @@ func (r *Repo) Get(ctx context.Context, name string) (Category, error) {
 		}
 		return cs[0], nil
 	}
-	var c Category
-	err := r.st.Read().QueryRowContext(ctx, `SELECT name, dir, priority, post_process FROM categories WHERE name = ? COLLATE NOCASE`, name).
-		Scan(&c.Name, &c.Dir, &c.Priority, &c.PostProcess)
+	c, err := scan(r.st.Read().QueryRowContext(ctx, `SELECT `+selectCols+` FROM categories WHERE name = ? COLLATE NOCASE`, name))
 	if errors.Is(err, sql.ErrNoRows) {
 		return Category{}, ErrNotFound
 	}
@@ -111,23 +200,83 @@ func (r *Repo) Get(ctx context.Context, name string) (Category, error) {
 }
 
 // Put creates or replaces a category (matched case-insensitively). Setting
-// Default changes the default options.
+// Default changes the default options. The order of an existing category is
+// kept (see Reorder); a new one goes last.
 func (r *Repo) Put(ctx context.Context, c Category) error {
 	if err := validate(c); err != nil {
 		return err
 	}
+	pat := encodePatterns(c.MatchPatterns)
 	return r.st.Tx(ctx, func(tx *sql.Tx) error {
-		res, err := tx.ExecContext(ctx, `UPDATE categories SET name = ?, dir = ?, priority = ?, post_process = ?, updated_at = ? WHERE name = ? COLLATE NOCASE`,
-			c.Name, c.Dir, c.Priority, c.PostProcess, now(), c.Name)
+		res, err := tx.ExecContext(ctx, `UPDATE categories SET name = ?, dir = ?, priority = ?, post_process = ?, speed_cap = ?, direct_unpack = ?,
+match_patterns = ?, start_before_lower = ?, updated_at = ? WHERE name = ? COLLATE NOCASE`,
+			c.Name, c.Dir, c.Priority, c.PostProcess, c.SpeedCap, directToInt(c.DirectUnpack), pat, c.StartBeforeLower, now(), c.Name)
 		if err != nil {
 			return err
 		}
 		if n, _ := res.RowsAffected(); n > 0 {
 			return nil
 		}
-		_, err = tx.ExecContext(ctx, `INSERT INTO categories(name, dir, priority, post_process, position, created_at, updated_at)
-VALUES (?, ?, ?, ?, (SELECT COALESCE(MAX(position), 0) + 1 FROM categories), ?, ?)`, c.Name, c.Dir, c.Priority, c.PostProcess, now(), now())
+		_, err = tx.ExecContext(ctx, `INSERT INTO categories(name, dir, priority, post_process, speed_cap, direct_unpack, match_patterns, start_before_lower, position, created_at, updated_at)
+VALUES (?, ?, ?, ?, ?, ?, ?, ?, (SELECT COALESCE(MAX(position), 0) + 1 FROM categories), ?, ?)`,
+			c.Name, c.Dir, c.Priority, c.PostProcess, c.SpeedCap, directToInt(c.DirectUnpack), pat, c.StartBeforeLower, now(), now())
 		return err
+	})
+}
+
+// Reorder sets the order of the categories to names, first to last. Every
+// name must exist and appear once; categories not named keep their relative
+// order after the named ones. The Default category has no place in the
+// order and is ignored when named.
+func (r *Repo) Reorder(ctx context.Context, names []string) error {
+	return r.st.Tx(ctx, func(tx *sql.Tx) error {
+		rows, err := tx.QueryContext(ctx, `SELECT name FROM categories ORDER BY position, name COLLATE NOCASE`)
+		if err != nil {
+			return err
+		}
+		var all []string
+		for rows.Next() {
+			var n string
+			if err := rows.Scan(&n); err != nil {
+				_ = rows.Close()
+				return err
+			}
+			all = append(all, n)
+		}
+		if err := rows.Close(); err != nil {
+			return err
+		}
+		canon := map[string]string{}
+		for _, n := range all {
+			canon[strings.ToLower(n)] = n
+		}
+		var final []string
+		seen := map[string]bool{}
+		for _, n := range names {
+			if n == Default {
+				continue
+			}
+			c, ok := canon[strings.ToLower(n)]
+			if !ok {
+				return fmt.Errorf("%w: unknown category %q", ErrNotFound, n)
+			}
+			if seen[c] {
+				return fmt.Errorf("%w: %q listed twice", ErrInvalid, n)
+			}
+			seen[c] = true
+			final = append(final, c)
+		}
+		for _, n := range all {
+			if !seen[n] {
+				final = append(final, n)
+			}
+		}
+		for i, n := range final {
+			if _, err := tx.ExecContext(ctx, `UPDATE categories SET position = ? WHERE name = ?`, i+1, n); err != nil {
+				return err
+			}
+		}
+		return nil
 	})
 }
 

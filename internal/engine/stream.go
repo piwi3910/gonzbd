@@ -410,6 +410,12 @@ func (r *jobRun) process(ctx context.Context, srv dl.Server, s *segState, w *seg
 		r.settle(s, "", 0)
 		return
 	}
+	if r.catLim != nil {
+		if err := r.catLim.take(ctx, est); err != nil {
+			r.settle(s, "", 0)
+			return
+		}
+	}
 
 	slot := e.slotSem(srv)
 	for attempt := 1; ; attempt++ {
@@ -487,6 +493,9 @@ func (r *jobRun) process(ctx context.Context, srv dl.Server, s *segState, w *seg
 		r.recovered(srv.ID)
 	}
 	e.lim.credit(est - n)
+	if r.catLim != nil {
+		r.catLim.credit(est - n)
+	}
 	s.file.covered.Add(n)
 	r.inlineFeed(s, w)
 	w.keep()

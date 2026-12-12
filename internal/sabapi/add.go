@@ -160,3 +160,26 @@ func ClientName(ua string) string {
 	}
 	return tok
 }
+
+// ClientInfo names the client behind a User-Agent and its version:
+// "Sonarr/4.0.9.2244 (ubuntu 22.04)" is ("Sonarr", "4.0.9.2244"). Both are
+// "" when the User-Agent holds nothing worth showing; the version is cut at
+// 40 characters and limited to the characters of a version number.
+func ClientInfo(ua string) (name, version string) {
+	name = ClientName(ua)
+	if name == "" {
+		return "", ""
+	}
+	tok, _, _ := strings.Cut(strings.TrimSpace(ua), " ")
+	_, v, found := strings.Cut(tok, "/")
+	if !found {
+		return name, ""
+	}
+	v = v[:min(len(v), 40)]
+	for _, c := range v {
+		if (c < 'a' || c > 'z') && (c < 'A' || c > 'Z') && (c < '0' || c > '9') && c != '.' && c != '_' && c != '-' && c != '+' {
+			return name, ""
+		}
+	}
+	return name, v
+}

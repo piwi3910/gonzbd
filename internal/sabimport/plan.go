@@ -82,6 +82,12 @@ type ServerPlan struct {
 	DuplicateOf string `json:"duplicate_of,omitempty"`
 	// Selected is the default choice: importable and not a duplicate.
 	Selected bool `json:"selected"`
+	// Status is ItemNew, ItemDuplicate (the same host, port and user is
+	// here already) or ItemChanges (it is, and importing would change it);
+	// ExistingName names the server here, Changes says what would differ.
+	Status       string   `json:"status"`
+	ExistingName string   `json:"existing_name,omitempty"`
+	Changes      []string `json:"changes"`
 
 	srv servers.Server // carries the real password; never serialized
 }
@@ -94,6 +100,11 @@ type CategoryPlan struct {
 	PostProcess int    `json:"post_process"`
 	Exists      bool   `json:"exists"` // would replace an existing category
 	Selected    bool   `json:"selected"`
+	// Status is ItemNew, ItemSame or ItemChanges; Changes says what would
+	// differ from the category here (ExistingName).
+	Status       string   `json:"status"`
+	ExistingName string   `json:"existing_name,omitempty"`
+	Changes      []string `json:"changes"`
 
 	order int
 }
@@ -105,6 +116,7 @@ type KeyPlan struct {
 	Present  bool   `json:"present"`
 	Conflict bool   `json:"conflict"` // differs from the key in use
 	Selected bool   `json:"selected"` // default: only when it does not conflict
+	Status   string `json:"status"`   // ItemNew, ItemSame or ItemChanges
 
 	key string
 }
@@ -156,6 +168,11 @@ type Preview struct {
 	Paths      []PathPlan     `json:"paths"`
 	Bandwidth  *BandwidthPlan `json:"bandwidth,omitempty"`
 
+	// UnsupportedGroups sums what is not imported, each kind with its
+	// reason; PathSuggestions proposes folder mappings (GONZBD-137).
+	UnsupportedGroups []UnsupportedGroup `json:"unsupported_groups"`
+	PathSuggestions   []PathSuggestion   `json:"path_suggestions"`
+
 	Items     []Item     `json:"items"`
 	Conflicts []Conflict `json:"conflicts"`
 	Warnings  []string   `json:"warnings"`
@@ -202,6 +219,7 @@ func Plan(_ context.Context, parsed *Parsed, cur State) Preview {
 	b := &builder{p: &Preview{
 		Servers: []ServerPlan{}, Categories: []CategoryPlan{}, APIKeys: []KeyPlan{}, Paths: []PathPlan{},
 		Items: []Item{}, Conflicts: []Conflict{}, Warnings: []string{},
+		UnsupportedGroups: []UnsupportedGroup{}, PathSuggestions: []PathSuggestion{},
 	}, cur: cur}
 	b.p.Warnings = append(b.p.Warnings, parsed.Warnings...)
 	if enc, ok := parsed.Root.Get("__encoding__"); ok && !strings.EqualFold(strings.ReplaceAll(enc, "-", ""), "utf8") {
@@ -216,6 +234,7 @@ func Plan(_ context.Context, parsed *Parsed, cur State) Preview {
 	b.unsupportedMisc(misc)
 	b.unsupportedSections(parsed.Root)
 	b.dirCollisions()
+	b.review(parsed)
 	return *b.p
 }
 

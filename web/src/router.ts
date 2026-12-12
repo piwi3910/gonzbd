@@ -1,4 +1,5 @@
 import { useEffect, useState } from "react";
+import { paneFor, paneLabel } from "./settings/panes.ts";
 
 // A hash router works under any base path without server support for deep
 // links. Every screen of the design has a route; the ones not rebuilt yet
@@ -104,7 +105,7 @@ export const ROUTE_TABLE: RouteInfo[] = [
     route: "import",
     path: "import",
     label: "Import",
-    crumbs: ["Settings", "Import SABnzbd config"],
+    crumbs: ["Settings", "Import from SABnzbd"],
   },
   {
     route: "api",
@@ -176,6 +177,13 @@ export function parseHash(hash: string): Location {
 
 export const infoFor = (r: Route): RouteInfo =>
   ROUTE_TABLE.find((x) => x.route === r) ?? ROUTE_TABLE[0]!;
+
+/** The breadcrumb of a screen; the settings screens end in the name of their pane. */
+export function crumbsFor(r: Route, param: string): string[] {
+  if (r === "settings" || r.startsWith("settings-"))
+    return ["Settings", paneLabel(paneFor(r, param))];
+  return infoFor(r).crumbs;
+}
 
 export const hrefFor = (r: Route, param = "") =>
   `#/${infoFor(r).path}${param ? "/" + encodeURIComponent(param) : ""}`;

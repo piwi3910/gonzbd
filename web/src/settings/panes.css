@@ -1,0 +1,226 @@
+/* Settings panes: the Settings, SettingsStorage, SettingsBackup and Import artboards. */
+
+.gz-set-body {
+  display: flex;
+  flex-direction: column;
+  gap: 18px;
+  min-width: 0;
+}
+.gz-settings .az-set-row__label {
+  font-size: var(--az-text-base);
+}
+.gz-settings .az-set-row__desc {
+  font-size: var(--az-text-md);
+}
+.gz-settings .az-set-row__text {
+  flex: 1 1 220px;
+}
+.gz-settings .az-set-row__control {
+  flex: 0 1 auto;
+  min-width: 0;
+  flex-wrap: wrap;
+  justify-content: flex-end;
+}
+.gz-set-box {
+  min-width: 0;
+  overflow: hidden;
+}
+.gz-set-box__head {
+  padding: 18px 22px;
+  border-bottom: 1px solid var(--az-border);
+}
+.gz-set-box__head--plain {
+  padding: 16px 20px;
+}
+.gz-set-box__title {
+  margin: 0;
+  font-size: 14px;
+  font-weight: 600;
+}
+.gz-set-box__sub {
+  margin: 3px 0 0;
+  font-size: 11px;
+  color: var(--az-muted);
+}
+.gz-set-box__scroll {
+  overflow-x: auto;
+  /* contains the absolutely placed sr-only labels of the table heads */
+  position: relative;
+}
+.gz-set-box__pad {
+  padding: 22px;
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+  min-width: 0;
+}
+.gz-set-w {
+  min-width: 96px;
+  max-width: 100%;
+}
+.gz-set-w--120 {
+  flex: 0 1 120px;
+  width: 120px;
+}
+.gz-set-w--240 {
+  flex: 0 1 240px;
+  width: 240px;
+}
+.gz-set-w--260 {
+  flex: 0 1 260px;
+  width: 260px;
+}
+.gz-set-w--path {
+  width: clamp(160px, 22vw, 320px);
+  min-width: 0;
+}
+.gz-set-keyrow {
+  display: flex;
+  gap: 4px;
+  align-items: center;
+  flex-wrap: nowrap;
+  justify-content: flex-end;
+  max-width: 100%;
+}
+.gz-set-keyrow > div {
+  flex: 0 1 200px;
+  min-width: 96px;
+}
+.gz-set-badges {
+  display: flex;
+  gap: 6px;
+  flex-wrap: wrap;
+  justify-content: flex-end;
+}
+.gz-set-inline {
+  display: flex;
+  gap: 8px;
+  align-items: center;
+  flex-wrap: wrap;
+  justify-content: flex-end;
+}
+.gz-set-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+  gap: 14px;
+}
+.gz-set-switches {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+}
+.gz-set-note {
+  font-size: 12px;
+  color: var(--az-muted);
+  margin: 0;
+}
+.gz-set-err {
+  font-size: 12px;
+  color: var(--az-bad-strong);
+  margin: 0;
+}
+.gz-set-foot {
+  display: flex;
+  justify-content: flex-end;
+  gap: 8px;
+}
+.gz-set-draghandle {
+  display: inline-flex;
+  gap: 2px;
+  align-items: center;
+  color: var(--az-faint);
+}
+.gz-set-draghandle .az-iconbtn {
+  color: inherit;
+}
+.gz-set-table td {
+  vertical-align: middle;
+}
+.gz-set-table tr[data-dragover="true"] td {
+  box-shadow: inset 0 2px 0 var(--az-indicator);
+}
+.gz-set-table tr[data-dragging="true"] {
+  opacity: 0.5;
+}
+.gz-set-table .gz-right {
+  text-align: right;
+}
+.gz-set-table td small {
+  display: block;
+}
+.gz-set-two {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(420px, 100%), 1fr));
+  gap: 18px;
+}
+.gz-set-stats {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+  gap: 16px;
+}
+.gz-set-endbar {
+  padding: 16px 20px;
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 12px;
+  flex-wrap: wrap;
+}
+.gz-set-kv {
+  display: flex;
+  justify-content: space-between;
+  gap: 12px;
+  font-size: 12px;
+  padding: 9px 0;
+  border-bottom: 1px solid var(--az-border);
+}
+.gz-set-kv:last-child {
+  border-bottom: 0;
+}
+.gz-set-kv > span:first-child {
+  color: var(--az-muted);
+}
+.gz-set-kv > span:last-child {
+  text-align: right;
+}
+.gz-set-file {
+  display: flex;
+  gap: 10px;
+  align-items: center;
+  flex-wrap: wrap;
+}
+.gz-set-file input[type="file"] {
+  color: var(--az-text-2);
+  font-size: 12px;
+  max-width: 100%;
+}
+.gz-set-restore {
+  padding: 4px 0;
+}
+.gz-set-restore .az-modal {
+  width: 100%;
+  max-width: none;
+}
+.gz-set-planned {
+  padding: 28px 12px;
+}
+.gz-set-btnrow {
+  display: inline-flex;
+}
+
+/* The nav group labels are 9 px text: the faint token is too weak for contrast. */
+.gz-settings .az-settings__group {
+  color: var(--az-muted);
+}
+
+/* The category table fits its box: fixed columns, long values wrap. */
+.gz-set-fixed {
+  table-layout: fixed;
+}
+.gz-set-fixed td {
+  overflow-wrap: anywhere;
+}
+.gz-set-fixed .gz-chip {
+  max-width: 100%;
+  overflow-wrap: anywhere;
+}

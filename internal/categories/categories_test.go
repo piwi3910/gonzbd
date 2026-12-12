@@ -35,7 +35,7 @@ func TestRepo(t *testing.T) {
 		t.Fatal(err)
 	}
 	got, err := r.Get(ctx, "tv")
-	if err != nil || got != tv {
+	if err != nil || got.Name != tv.Name || got.Dir != tv.Dir || got.Priority != tv.Priority || got.PostProcess != tv.PostProcess || got.Order != 1 {
 		t.Fatalf("get tv: %+v %v", got, err)
 	}
 	tv.Dir = "series"

@@ -109,6 +109,11 @@ type Options struct {
 	// AllowPrivate reports whether URL fetches may reach loopback, private
 	// and link-local addresses (url_fetch_allow_private). Nil means never.
 	AllowPrivate func(context.Context) bool
+	// OnStored, when set, is called for every job that is recorded with its
+	// NZB (a submitted NZB, or a fetched one once it is stored), after the
+	// submission is durable. It runs on the submitting goroutine: it must
+	// hand work off quickly.
+	OnStored func(job.Job)
 	// TLSConfig customises certificate verification of fetches (tests add a
 	// root CA); nil uses the system roots. Verification is always on.
 	TLSConfig *tls.Config
@@ -235,6 +240,9 @@ func (s *Service) SubmitBatch(ctx context.Context, subs []Submission) ([]job.Job
 		}
 		for i, sl := range nzbs {
 			out[sl.idx] = jobs[i]
+			if s.o.OnStored != nil {
+				s.o.OnStored(jobs[i])
+			}
 		}
 	}
 	for _, i := range urls {
@@ -279,6 +287,13 @@ func (s *Service) storeChecked(ctx context.Context, news []job.NewJob, skip []bo
 func (s *Service) options(ctx context.Context, sub Submission) (category, outputDir string, priority, pp int, err error) {
 	cat := categories.Category{PostProcess: categories.PPUnpackDelete}
 	category = strings.TrimSpace(sub.Category)
+	if category == "" && s.o.Categories != nil {
+		// A job without a category goes where a category's match names say.
+		if list, lerr := s.o.Categories.List(ctx); lerr == nil {
+			name, _ := jobName(sub)
+			category = MatchCategory(name, nil, list)
+		}
+	}
 	if s.o.Categories != nil {
 		c, gerr := s.o.Categories.Get(ctx, category)
 		switch {
