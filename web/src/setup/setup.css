@@ -1,0 +1,163 @@
+/* The first-run wizard (Setup artboard): a side panel with the steps and a
+   form column, on the page background without the shell. */
+.gz-setup {
+  display: flex;
+  flex-wrap: wrap;
+  min-height: 100vh;
+  background: var(--az-bg);
+  color: var(--az-text);
+}
+.gz-setup__side {
+  flex: 0 0 520px;
+  max-width: 100%;
+  box-sizing: border-box;
+  background: var(--az-surface);
+  border-right: 1px solid var(--az-border);
+  padding: 48px;
+  display: flex;
+  flex-direction: column;
+  gap: 28px;
+}
+.gz-setup__intro {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  margin-top: 40px;
+}
+.gz-setup__eyebrow {
+  color: var(--az-accent-text);
+}
+.gz-setup__intro h1 {
+  margin: 0;
+  font-size: 30px;
+  font-weight: 600;
+  letter-spacing: -0.03em;
+  line-height: 1.25;
+}
+.gz-setup__intro p {
+  margin: 0;
+  font-size: 13px;
+  line-height: 1.6;
+  color: var(--az-text-2);
+}
+.gz-setup__about {
+  margin-top: auto;
+  font-size: 11px;
+  color: var(--az-muted);
+}
+.gz-setup__main {
+  flex: 1 1 560px;
+  min-width: 0;
+  max-width: 820px;
+  margin: 0;
+  box-sizing: border-box;
+  padding: 48px 64px;
+  display: flex;
+  flex-direction: column;
+  gap: 20px;
+}
+.gz-setup__main h2 {
+  margin: 0;
+  font-size: 22px;
+  font-weight: 600;
+  letter-spacing: -0.02em;
+}
+.gz-setup__top {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 12px;
+}
+.gz-setup__row {
+  display: flex;
+  gap: 10px;
+}
+.gz-setup__grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 14px;
+  align-items: start;
+}
+.gz-setup__grid--host {
+  grid-template-columns: minmax(0, 1fr) 120px;
+}
+.gz-setup__grid--add {
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr) auto;
+  align-items: end;
+}
+.gz-setup__lead {
+  margin: 0;
+  font-size: 13px;
+  line-height: 1.6;
+  color: var(--az-text-2);
+}
+.gz-setup__sub {
+  margin: 8px 0 0;
+  font-size: 14px;
+  font-weight: 600;
+}
+.gz-setup__hint {
+  margin: 0;
+  font-size: 12px;
+  color: var(--az-muted);
+}
+.gz-setup__list {
+  display: flex;
+  flex-direction: column;
+  border: 1px solid var(--az-border);
+  border-radius: var(--az-radius-md);
+}
+.gz-setup__list > .gz-setup__hint {
+  padding: 12px 14px;
+}
+.gz-setup__item {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 12px;
+  padding: 12px 14px;
+  font-size: 13px;
+  border-bottom: 1px solid var(--az-border);
+}
+.gz-setup__item:last-child {
+  border-bottom: 0;
+}
+.gz-setup__path {
+  font-size: 12px;
+  color: var(--az-muted);
+  overflow-wrap: anywhere;
+}
+.gz-setup__foot {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 10px;
+  border-top: 1px solid var(--az-border);
+  padding-top: 20px;
+  margin-top: 8px;
+}
+.gz-setup__btns {
+  display: flex;
+  gap: 10px;
+}
+@media (max-width: 1000px) {
+  .gz-setup__side {
+    flex-basis: 100%;
+    padding: 28px 24px;
+    border-right: 0;
+    border-bottom: 1px solid var(--az-border);
+  }
+  .gz-setup__intro {
+    margin-top: 12px;
+  }
+  .gz-setup__main {
+    padding: 28px 24px;
+  }
+}
+@media (max-width: 560px) {
+  .gz-setup__grid,
+  .gz-setup__grid--host,
+  .gz-setup__grid--add {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}

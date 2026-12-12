@@ -26,8 +26,10 @@ import (
 	"github.com/piwi3910/gonzbd/internal/logring"
 	"github.com/piwi3910/gonzbd/internal/notify"
 	"github.com/piwi3910/gonzbd/internal/postproc"
+	"github.com/piwi3910/gonzbd/internal/prefs"
 	"github.com/piwi3910/gonzbd/internal/queuestate"
 	"github.com/piwi3910/gonzbd/internal/schedule"
+	"github.com/piwi3910/gonzbd/internal/search"
 	"github.com/piwi3910/gonzbd/internal/settings"
 	"github.com/piwi3910/gonzbd/internal/stats"
 	"github.com/piwi3910/gonzbd/internal/store"
@@ -117,6 +119,14 @@ type Options struct {
 	// DirectUnpackDefault is the direct unpack default of the configuration,
 	// used until one is stored in the settings.
 	DirectUnpackDefault bool
+
+	// GONZBD-140: preferences, search and the setup state.
+	//
+	// PrefsUser names the user whose preferences a request reads and writes:
+	// the session's user id or name. Nil, or an empty answer, uses the single
+	// global row; a user without a row of their own reads that row until they
+	// save.
+	PrefsUser func(*http.Request) string
 }
 
 // ErrNoRetainedData is returned by Options.Reprocess when the job's
@@ -157,6 +167,10 @@ type API struct {
 	watch               *intake.WatchController
 	configWatchDir      string
 	directUnpackDefault bool
+	prefs               *prefs.Repo
+	prefsKey            func(*http.Request) string
+	srch                *search.Service
+	store               *store.Store
 	checkSlots          chan struct{} // health checks on intake running (bounded)
 	checkWaiting        atomic.Int32  // ... running or waiting
 }
@@ -195,6 +209,8 @@ func New(o Options) *API {
 		a.detail = jobview.New(jobview.Options{Jobs: o.Jobs, Store: o.Store, Live: o.Live, Servers: o.ServerSource})
 		a.audit = audit.New(o.Store)
 		a.notifRepo = notify.NewRepo(o.Store)
+		a.store, a.prefs, a.prefsKey = o.Store, prefs.New(o.Store), o.PrefsUser
+		a.srch = &search.Service{DB: o.Store.Read(), Servers: serverRefs(o.ServerSource)}
 	}
 	a.act, a.logs, a.disp = o.Activity, o.Logs, o.Notify
 	if a.audit != nil && a.act != nil {
@@ -227,6 +243,7 @@ func (a *API) Routes(mux interface {
 	a.categoryRoutes(h)
 	a.categoryOrderRoutes(h)
 	a.settingsPaneRoutes(h) // GONZBD-137
+	a.prefsRoutes(h)        // GONZBD-140
 	a.scheduleRoutes(h)
 	a.statsRoutes(h)
 	a.activityRoutes(h)

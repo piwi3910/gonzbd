@@ -1,6 +1,7 @@
 import type { Page, Route } from "@playwright/test";
 import { activityRoute } from "./activity-mock.ts";
 import { jobProgress, jobRoute, jobSettings } from "./job-mock.ts";
+import { createPrefsMock } from "./prefs-mock.ts";
 import { scheduleRoute } from "./schedule-mock.ts";
 import { settingsRoute } from "./settings-mock.ts";
 import { settings137Route } from "./settings137-mock.ts";
@@ -684,6 +685,7 @@ export async function mockApi(
   kind: SessionKind = "authenticated",
 ): Promise<Recorded[]> {
   const writes: Recorded[] = [];
+  const prefsRoute = createPrefsMock(); // GONZBD-140
   await page.route("**/api/**", async (route) => {
     const req = route.request();
     const url = new URL(req.url());
@@ -694,6 +696,8 @@ export async function mockApi(
     }
     const panes = settings137Route(method, path, req.postData());
     if (panes) return json(route, panes.body, panes.status);
+    const prefsReply = prefsRoute(method, path, url, req.postData());
+    if (prefsReply) return json(route, prefsReply.body, prefsReply.status);
     switch (`${method} ${path}`) {
       case "GET /api/v1/auth/session":
         return json(route, {

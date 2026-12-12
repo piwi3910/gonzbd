@@ -1,5 +1,7 @@
 import { Activity } from "../activity/Activity.tsx";
 import { Dashboard } from "../dashboard/Dashboard.tsx";
+import { MobileDashboard } from "../mobile/MobileDashboard.tsx";
+import { useIsMobile } from "../mobile/useIsMobile.ts";
 import { Diagnostics } from "../diagnostics/Diagnostics.tsx";
 import { History } from "../history/History.tsx";
 import { JobDetail } from "../job/JobDetail.tsx";
@@ -14,7 +16,7 @@ import "../settings/settings.css";
 import { StatesPage } from "../states/StatesPage.tsx";
 import { PageHead } from "./PageHead.tsx";
 import { Statistics } from "../statistics/Statistics.tsx";
-import { Planned } from "./Planned.tsx";
+import { Customize } from "../customize/Customize.tsx";
 
 /**
  * The screen for a route. Screens the design shows but that have no rebuilt
@@ -22,9 +24,10 @@ import { Planned } from "./Planned.tsx";
  * inside the shell.
  */
 export function Page({ route, param }: { route: Route; param: string }) {
+  const mobile = useIsMobile();
   switch (route) {
     case "dashboard":
-      return <Dashboard />;
+      return mobile ? <MobileDashboard /> : <Dashboard />;
     case "queue":
       return <Queue />;
     case "job":
@@ -62,6 +65,8 @@ export function Page({ route, param }: { route: Route; param: string }) {
     case "activity":
       return <Activity />;
     case "customize":
-      return <Planned route={route} />;
+      return <Customize />;
+    case "setup":
+      return null; // the shell shows the wizard on its own, without its chrome
   }
 }

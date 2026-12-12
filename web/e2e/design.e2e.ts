@@ -607,3 +607,167 @@ test("add NZB / the top bar, the queue page and the palette open the dialog, and
     '[{"category":"movies"},{"category":"tv","priority":1}]',
   );
 });
+
+// ---- GONZBD-140: the phone layout at 390 px (MobileDashboard, MobileJob) ----
+
+async function openMobile(page: Page, theme: Theme, hash: string) {
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.addInitScript(
+    (t) => window.localStorage.setItem("gonzbd.theme", t),
+    theme,
+  );
+  await mockApi(page);
+  await page.goto("/" + hash);
+}
+
+for (const theme of ["dark", "light"] as Theme[]) {
+  test(`mobile dashboard / ${theme} / 390px shows the hero, the queue and the bottom nav, with no overflow or serious axe violations`, async ({
+    page,
+  }) => {
+    // The desktop dashboard squeezed into a phone, a missing bottom nav, or a horizontal scrollbar fails here.
+    await openMobile(page, theme, "#/dashboard");
+    await expect(
+      page.getByRole("region", { name: "Downloading now" }),
+    ).toBeVisible();
+    await expect(page.getByRole("button", { name: "Pause all" })).toBeVisible();
+    await expect(
+      page.getByText("Example.Show.S01E01.1080p.WEB-DL"),
+    ).toBeVisible();
+    const nav = page.getByRole("navigation", { name: "Main" });
+    await expect(nav.getByRole("link", { name: "Home" })).toBeVisible();
+    await expect(
+      page.getByRole("navigation", { name: "Primary" }),
+    ).toBeHidden();
+    await audit(page);
+    await shot(page, "mobile-dashboard", theme);
+  });
+
+  test(`mobile job / ${theme} / 390px shows the progress card, the stages and the actions, with no overflow or serious axe violations`, async ({
+    page,
+  }) => {
+    await openMobile(page, theme, "#/job/1");
+    await expect(page.getByRole("heading", { level: 1 })).toBeVisible();
+    await expect(page.getByText("Stages", { exact: true })).toBeVisible();
+    await expect(page.getByRole("button", { name: "Priority" })).toBeVisible();
+    await expect(
+      page
+        .getByRole("navigation", { name: "Main" })
+        .getByRole("link", { name: "Queue" }),
+    ).toBeVisible();
+    await audit(page);
+    await shot(page, "mobile-job", theme);
+  });
+}
+
+test("mobile / the bottom nav moves between screens and More lists the rest", async ({
+  page,
+}) => {
+  await openMobile(page, "dark", "#/dashboard");
+  const nav = page.getByRole("navigation", { name: "Main" });
+  await nav.getByRole("link", { name: "History" }).click();
+  await expect(page).toHaveURL(/#\/history$/);
+  await expect(
+    page.getByRole("heading", { name: "History", level: 1 }),
+  ).toBeVisible();
+  await audit(page);
+  await nav.getByRole("button", { name: "More" }).click();
+  const more = page.getByRole("dialog", { name: "More" });
+  await more.getByRole("link", { name: "Settings" }).click();
+  await expect(page).toHaveURL(/#\/settings$/);
+});
+
+for (const hash of ["#/queue", "#/history", "#/servers", "#/settings"]) {
+  test(`mobile / ${hash} fits 390px without horizontal scrolling`, async ({
+    page,
+  }) => {
+    await openMobile(page, "dark", hash);
+    await expect(page.getByRole("navigation", { name: "Main" })).toBeVisible();
+    await page.waitForTimeout(800);
+    const w = await page.evaluate(() => ({
+      scroll: document.documentElement.scrollWidth,
+      inner: window.innerWidth,
+    }));
+    expect(w.scroll).toBeLessThanOrEqual(w.inner);
+  });
+}
+
+// ---- GONZBD-140: setup wizard, customize and search ----
+
+for (const theme of ["dark", "light"] as Theme[]) {
+  test(`setup / ${theme} / 1440px shows the wizard without the shell and is axe clean`, async ({
+    page,
+  }) => {
+    // The first-run wizard of the Setup artboard: steps on the left, the server form at step 2.
+    await open(page, theme, "#/setup");
+    await expect(
+      page.getByRole("heading", { name: "Add your first Usenet server" }),
+    ).toBeVisible();
+    await expect(page.getByText("Step 2 of 5")).toBeVisible();
+    await expect(
+      page.getByRole("heading", {
+        name: "Set up gonzbd in about two minutes",
+        level: 1,
+      }),
+    ).toBeVisible();
+    await expect(page.getByRole("navigation", { name: "Primary" })).toHaveCount(
+      0,
+    );
+    await page.getByLabel("Host").fill("news.alpha.example");
+    await page.getByLabel("Username").fill("pascal");
+    await page.getByLabel("Password").fill("secretpass");
+    await page.getByRole("button", { name: "Test and continue" }).click();
+    await expect(page.getByText("Connected in 212 ms")).toBeVisible();
+    await audit(page);
+    await shot(page, "setup", theme);
+  });
+
+  test(`customize / ${theme} saves the layout with Done and the dashboard follows it`, async ({
+    page,
+  }) => {
+    await page.setViewportSize({ width: 1440, height: 900 });
+    await page.addInitScript(
+      (t) => window.localStorage.setItem("gonzbd.theme", t),
+      theme,
+    );
+    const writes = await mockApi(page);
+    await page.goto("/#/customize");
+    await expect(page.getByText(/Customizing the dashboard/)).toBeVisible();
+    await page.getByRole("button", { name: "Hide Servers" }).click();
+    await page.getByRole("button", { name: "Add Bottleneck" }).click();
+    await audit(page);
+    await page.getByRole("button", { name: "Done" }).click();
+    await expect(page).toHaveURL(/#\/dashboard$/);
+    await expect(
+      page.getByRole("heading", { name: "Throughput" }),
+    ).toBeVisible();
+    // Servers is hidden, Bottleneck is added.
+    await expect(page.getByRole("heading", { name: "Servers" })).toHaveCount(0);
+    await expect(
+      page.getByRole("heading", { name: "Bottleneck" }),
+    ).toBeVisible();
+    const put = writes.find(
+      (w) =>
+        w.method === "PUT" &&
+        w.path === "/api/v1/me/preferences" &&
+        w.body?.includes("dashboard"),
+    );
+    expect(JSON.parse(put!.body!).dashboard.cards).toHaveLength(10);
+  });
+
+  test(`command palette / ${theme} lists server results by group and is axe clean`, async ({
+    page,
+  }) => {
+    await open(page, theme, "#/dashboard");
+    await expect(
+      page.getByRole("heading", { name: "Dashboard", level: 1 }),
+    ).toBeVisible();
+    await page.keyboard.press("Control+k");
+    const dlg = page.getByRole("dialog", { name: "Command palette" });
+    await dlg.getByRole("textbox").fill("pa");
+    await expect(dlg.getByText("Pause.Menu.Sounds.Pack")).toBeVisible();
+    await expect(dlg.getByText("Path mapping")).toBeVisible();
+    await expect(dlg.getByText("Password and sign-in")).toBeVisible();
+    await audit(page);
+    await shot(page, "command-palette-search", theme);
+  });
+}

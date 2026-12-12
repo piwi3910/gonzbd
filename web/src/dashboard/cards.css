@@ -1,0 +1,50 @@
+/* The dashboard cards of the user's layout (GONZBD-140): six columns, a small
+   card spans two, a medium four and a large all six. */
+.gz-cards {
+  display: grid;
+  grid-template-columns: repeat(6, minmax(0, 1fr));
+  gap: 18px;
+  align-items: stretch;
+}
+.gz-card {
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+}
+.gz-card > * {
+  flex: 1 1 auto;
+  min-width: 0;
+}
+.gz-card--s {
+  grid-column: span 2;
+}
+.gz-card--m {
+  grid-column: span 4;
+}
+.gz-card--l {
+  grid-column: span 6;
+}
+@media (max-width: 1100px) {
+  .gz-card--s {
+    grid-column: span 3;
+  }
+  .gz-card--m {
+    grid-column: span 6;
+  }
+}
+@media (max-width: 680px) {
+  .gz-card--s {
+    grid-column: span 6;
+  }
+}
+.gz-plain {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  font-size: 12px;
+}
+.gz-bigtext {
+  margin: 0;
+  font-size: 20px;
+  font-weight: 600;
+}

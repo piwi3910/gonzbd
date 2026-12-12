@@ -2526,6 +2526,133 @@ paths:
             application/json:
               schema: { $ref: "#/components/schemas/BackupSettings" }
         "400": { $ref: "#/components/responses/Error" }
+  /api/v1/me/preferences:
+    get:
+      summary: Interface preferences of the signed-in user
+      description: >
+        Theme, density, default time range, quiet hours for web push and the
+        dashboard cards. The user's own document; a user who never saved reads
+        the single global document, and before that the defaults. Preferences
+        are kept per user once the API is given a way to name the session's
+        user (until then every request uses the global document).
+      responses:
+        "200":
+          description: The preferences.
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/Preferences" }
+    put:
+      summary: Save interface preferences
+      description: >
+        A field left out keeps its stored value; dashboard.cards replaces the
+        whole list. A card missing from the list is not on the dashboard (the
+        customize screen offers it under Add cards); hidden keeps it in its
+        place without showing it. Answers with the whole document.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/PreferencesPatch" }
+      responses:
+        "200":
+          description: The preferences now in force.
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/Preferences" }
+        "400": { $ref: "#/components/responses/Error" }
+  /api/v1/search:
+    get:
+      summary: Search for the command palette
+      description: >
+        Queue jobs, history, servers, settings panes and actions in one list,
+        best match first. Names that start with the query are found in all of
+        the jobs through an index; names that merely contain it are looked for
+        in the queue and the 700 most recent jobs of each finished state. At
+        most 8 results of a kind and limit in all. An empty query answers an
+        empty list.
+      parameters:
+        - { name: q, in: query, schema: { type: string, maxLength: 80 } }
+        - {
+            name: limit,
+            in: query,
+            schema: { type: integer, minimum: 1, maximum: 50, default: 20 },
+          }
+      responses:
+        "200":
+          description: The ranked results.
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  q: { type: string }
+                  results:
+                    type: array
+                    items:
+                      type: object
+                      properties:
+                        kind:
+                          {
+                            type: string,
+                            enum: [action, job, history, server, setting],
+                          }
+                        id: { type: string, example: "job:01JF8QK7W3H2" }
+                        title: { type: string }
+                        hint: { type: string }
+                        icon: { type: string }
+                        href:
+                          {
+                            type: string,
+                            description: "Hash route to open; empty for an action, which the client runs by id.",
+                          }
+                        score:
+                          {
+                            type: number,
+                            description: "Lower is better: 0 exact, 1 prefix, 2 word prefix, 3 substring, 4 every word a prefix, 5 in-order letters; keyword matches add 10.",
+                          }
+        "400": { $ref: "#/components/responses/Error" }
+  /api/v1/setup/state:
+    get:
+      summary: First-run setup state
+      description: >
+        Which steps of the first-run wizard are done, so it resumes at the
+        first one not done. account is an admin user; server a server that was
+        added and passed a connection test; storage both configured folders
+        passed POST /api/v1/storage/check; categories at least one category;
+        apps a client seen on the SABnzbd API with the main key. show says the
+        wizard belongs on screen: not dismissed, not complete and no job exists
+        yet.
+      responses:
+        "200":
+          description: The state.
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/SetupState" }
+    put:
+      summary: Dismiss the setup wizard or skip steps
+      description: A field left out is unchanged. skipped replaces the list of skipped steps.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                dismissed: { type: boolean }
+                skipped:
+                  type: array
+                  items:
+                    {
+                      type: string,
+                      enum: [account, server, storage, categories, apps],
+                    }
+      responses:
+        "200":
+          description: The state now.
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/SetupState" }
+        "400": { $ref: "#/components/responses/Error" }
 components:
   parameters:
     HistoryQ:
@@ -3090,6 +3217,98 @@ components:
         description: { type: string }
         masked: { type: string, example: "****1234" }
         updated_at: { type: string, format: date-time }
+    Preferences:
+      type: object
+      properties:
+        theme: { type: string, enum: [system, light, dark] }
+        density: { type: string, enum: [comfortable, compact] }
+        time_range: { type: string, enum: ["15m", "1h", "6h", "24h", "7d"] }
+        quiet_hours:
+          type: object
+          description: When web push stays silent. Start and end are local times in timezone.
+          properties:
+            enabled: { type: boolean }
+            start: { type: string, example: "22:00" }
+            end: { type: string, example: "07:00" }
+            timezone:
+              {
+                type: string,
+                example: Europe/Brussels,
+                description: "IANA name; empty is the server's.",
+              }
+        dashboard:
+          type: object
+          properties:
+            cards:
+              type: array
+              items:
+                type: object
+                properties:
+                  id:
+                    type: string
+                    enum:
+                      [
+                        speed,
+                        remaining,
+                        connections,
+                        throughput,
+                        servers,
+                        queue,
+                        postprocessing,
+                        recent,
+                        storage,
+                        schedule,
+                        categories,
+                        activity,
+                        bottleneck,
+                        quota,
+                        running,
+                        completed,
+                        health,
+                      ]
+                  width:
+                    {
+                      type: string,
+                      enum: [s, m, l],
+                      description: "A third, two thirds or the whole row.",
+                    }
+                  hidden: { type: boolean }
+    PreferencesPatch:
+      type: object
+      description: Any subset of Preferences.
+      properties:
+        theme: { type: string, enum: [system, light, dark] }
+        density: { type: string, enum: [comfortable, compact] }
+        time_range: { type: string, enum: ["15m", "1h", "6h", "24h", "7d"] }
+        quiet_hours:
+          { $ref: "#/components/schemas/Preferences/properties/quiet_hours" }
+        dashboard:
+          { $ref: "#/components/schemas/Preferences/properties/dashboard" }
+    SetupState:
+      type: object
+      properties:
+        steps:
+          type: array
+          items:
+            type: object
+            properties:
+              id:
+                {
+                  type: string,
+                  enum: [account, server, storage, categories, apps],
+                }
+              label: { type: string }
+              done: { type: boolean }
+              skipped: { type: boolean }
+              detail: { type: string }
+        current:
+          {
+            type: string,
+            description: "The first step neither done nor skipped; empty when none.",
+          }
+        complete: { type: boolean }
+        dismissed: { type: boolean }
+        show: { type: boolean }
     Error:
       type: object
       required: [error]
