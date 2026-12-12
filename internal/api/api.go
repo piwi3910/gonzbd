@@ -62,6 +62,9 @@ type Options struct {
 	// Timer ends timed pauses and limits; the API tells it when one is set.
 	// Nil leaves them without an effect.
 	Timer *timedstatus.Timer
+	// StorageProgress reports a running job's downloaded bytes and speed, for
+	// the storage forecast; nil means every job is taken as not started.
+	StorageProgress func(jobID string) (done, speed int64, ok bool)
 }
 
 // ErrNoRetainedData is returned by Options.Reprocess when the job's
@@ -82,6 +85,7 @@ type API struct {
 	storageDirs []StorageDir
 	qs          *queuestate.Tracker
 	timer       *timedstatus.Timer
+	stor        *storageService
 	reprocess   func(context.Context, string) error
 	stageLogs   func(context.Context, string) ([]postproc.AttemptLog, error)
 }
@@ -106,6 +110,7 @@ func New(o Options) *API {
 		a.intake = intake.New(intake.Options{Jobs: o.Jobs, Logger: a.log})
 	}
 	a.schedule, a.storageDirs = o.Schedule, o.StorageDirs
+	a.stor = newStorageService(a, o.StorageProgress)
 	a.reprocess = o.Reprocess
 	a.stageLogs = o.StageLogs
 	a.timer = o.Timer

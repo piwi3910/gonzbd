@@ -493,10 +493,20 @@ paths:
         "400": { $ref: "#/components/responses/Error" }
   /api/v1/storage:
     get:
-      summary: Configured directories with their free space
+      summary: Configured directories with their free space and projected need
+      description: >
+        "dirs" lists the configured directories; free_bytes is absent when a
+        directory cannot be read. Directories on one filesystem share a
+        "volume" (its id is its roles joined with "+") and its free space.
+        "projected_need_bytes" is the most space the queue will take on the
+        volume at one time (see /storage/forecast for the model) and
+        "pause_threshold_bytes" the free space below which gonzbd holds work
+        on it (the larger of the floors of its directories; 0 when none).
+        "volumes" repeats both per volume with intake_paused, true while free
+        space is below the threshold.
       responses:
         "200":
-          description: The directories. free_bytes is absent when the directory cannot be read.
+          description: The directories and volumes.
           content:
             application/json:
               schema:
@@ -516,6 +526,82 @@ paths:
                         min_free_bytes: { type: integer, format: int64 }
                         free_bytes: { type: integer, format: int64 }
                         error: { type: string }
+                        volume: { type: string }
+                        projected_need_bytes: { type: integer, format: int64 }
+                        pause_threshold_bytes: { type: integer, format: int64 }
+                  volumes:
+                    type: array
+                    items:
+                      type: object
+                      properties:
+                        id: { type: string }
+                        roles: { type: array, items: { type: string } }
+                        free_bytes: { type: integer, format: int64 }
+                        pause_threshold_bytes: { type: integer, format: int64 }
+                        projected_need_bytes: { type: integer, format: int64 }
+                        intake_paused: { type: boolean }
+  /api/v1/storage/forecast:
+    get:
+      summary: Projected free space per volume over the next hours (GONZBD-127)
+      description: >
+        Projects free bytes per volume from the queue order, the current
+        download speed and the extraction reserve. Downloads run one after
+        another at the current speed and add their bytes to the incomplete
+        directory; a finished download is extracted, which needs 1.1x the NZB
+        size next to the downloaded files (assumed to take as long as the
+        download of the same bytes); the output then lands on the complete
+        directory and the job's downloaded files are removed from the
+        incomplete directory. With no download running the line is flat.
+        free_series[i] is the projected free space at start + i * step and can
+        go negative (the queue would not fit). crosses_at is the first time
+        the projection is below pause_threshold_bytes within the horizon (the
+        start time when it already is), null when it is not.
+      parameters:
+        - name: horizon
+          in: query
+          description: Go duration between 1m and 24h.
+          schema: { type: string, default: 90m }
+        - name: step
+          in: query
+          description: Go duration, at least 1s; default about horizon/90. Raised so the series has at most 721 points.
+          schema: { type: string }
+      responses:
+        "200":
+          description: The forecast.
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/StorageForecast" }
+        "400": { $ref: "#/components/responses/Error" }
+  /api/v1/storage/cleanup:
+    post:
+      summary: Find, or remove, files no job owns (GONZBD-127)
+      description: >
+        A dry run (the default) lists the orphans: entries of the incomplete
+        directory whose name is no job id (a job owns its directory in every
+        state, failed and cancelled included), leftovers gonzbd made itself in
+        the temp directory (names starting "gonzbd-" or ".gonzbd-"), and
+        interrupted publish staging directories in the complete directory and
+        its subdirectories; the last two only when older than an hour. Nothing
+        else is ever listed, and symlinks are listed as themselves and never
+        followed. To apply, send dry_run=false and the paths to remove from a
+        dry run's list: the server rescans, and removes exactly the listed
+        paths that are still orphans; anything else in "paths" is skipped with
+        a reason. Applying without paths is a 400.
+      requestBody:
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                dry_run: { type: boolean, default: true }
+                paths: { type: array, items: { type: string } }
+      responses:
+        "200":
+          description: The orphans (those left after an apply) and, when applied, what was removed.
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/StorageCleanup" }
+        "400": { $ref: "#/components/responses/Error" }
   /api/v1/status:
     get:
       summary: Global pause flags, bandwidth limit, timed pause and limit
@@ -613,6 +699,12 @@ paths:
         and one when a job enters a post-processing stage), "queue.summary"
         (key "global", a QueueSummary), "status" (key "global", a Status) and
         "schedule" (key "timed", {"event":"pause_expired"|"limit_expired"}).
+        Topic "storage" (key: volume id) announces threshold crossings: data
+        {kind, volume, roles, free_bytes, pause_threshold_bytes, crosses_at,
+        at} with kind intake_paused or intake_resumed (free space crossed the
+        floor) and forecast_crossing or forecast_cleared (the storage forecast
+        starts or stops crossing it within 90 minutes). It is checked every 10
+        seconds and coalesced by the batching, never sent per write.
       responses:
         "200":
           description: An event stream.
@@ -1621,6 +1713,53 @@ components:
         jobs:
           type: array
           items: { $ref: "#/components/schemas/Job" }
+    StorageForecast:
+      type: object
+      properties:
+        start: { type: string, format: date-time }
+        step_seconds: { type: integer }
+        horizon_seconds: { type: integer }
+        speed_bytes_per_sec: { type: integer, format: int64 }
+        volumes:
+          type: array
+          items:
+            type: object
+            properties:
+              id: { type: string }
+              roles: { type: array, items: { type: string } }
+              free_bytes: { type: integer, format: int64 }
+              pause_threshold_bytes: { type: integer, format: int64 }
+              projected_need_bytes: { type: integer, format: int64 }
+              free_series:
+                { type: array, items: { type: integer, format: int64 } }
+              intake_paused: { type: boolean }
+              crosses_at: { type: string, format: date-time, nullable: true }
+    StorageOrphan:
+      type: object
+      properties:
+        path: { type: string }
+        role: { type: string, enum: [incomplete, temp, complete] }
+        kind: { type: string, enum: [dir, file, symlink] }
+        bytes: { type: integer, format: int64 }
+        reason: { type: string }
+    StorageCleanup:
+      type: object
+      properties:
+        dry_run: { type: boolean }
+        orphans:
+          { type: array, items: { $ref: "#/components/schemas/StorageOrphan" } }
+        total_bytes: { type: integer, format: int64 }
+        removed:
+          { type: array, items: { $ref: "#/components/schemas/StorageOrphan" } }
+        freed_bytes: { type: integer, format: int64 }
+        skipped:
+          type: array
+          items:
+            type: object
+            properties:
+              path: { type: string }
+              reason: { type: string }
+        errors: { type: array, items: { type: string } }
     MetricsSeries:
       type: object
       description: Parallel arrays, one value per step; null is a gap.
