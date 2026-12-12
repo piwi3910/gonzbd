@@ -48,6 +48,10 @@ type Options struct {
 	// OnChange runs after an apply or rollback changed the servers, so the
 	// live fetchers can be reloaded.
 	OnChange func(ctx context.Context) error
+	// BackupFirst, when set, makes a backup of the current state before an
+	// apply changes anything and returns its name. When it fails the apply is
+	// refused: nothing is imported without a way back to the file.
+	BackupFirst func(ctx context.Context) (string, error)
 	// TestServer checks a server's connection; nil means servers.Test.
 	TestServer func(ctx context.Context, s servers.Server) servers.TestResult
 	Logger     *slog.Logger
@@ -230,7 +234,23 @@ type Choices struct {
 	ReplaceAPIKeys bool `json:"replace_api_keys"`
 	// Bandwidth overrides whether the bandwidth limit is applied.
 	Bandwidth *bool `json:"bandwidth"`
+	// Actions chooses per item what happens to it, keyed "server:<key>" or
+	// "category:<name>": ActionSkip leaves it out, ActionReplace imports it
+	// over the one here with the same host, port and user (server) or name
+	// (category), ActionAddSecond imports it as an extra entry next to that
+	// one. An action wins over the Servers and Categories lists.
+	Actions map[string]string `json:"actions"`
+	// PathMap maps folder prefixes of the old installation to folders here;
+	// the category folders it matches are rewritten before they are stored.
+	PathMap []PathMapping `json:"path_map"`
 }
+
+// What to do with an item the file shares with the current configuration.
+const (
+	ActionSkip      = "skip"
+	ActionReplace   = "replace"
+	ActionAddSecond = "add_second"
+)
 
 // AppliedItem is one entry of the apply report.
 type AppliedItem struct {
@@ -270,6 +290,8 @@ type ApplyResult struct {
 	PathChecks        []PathCheck   `json:"path_checks"`
 	RollbackAvailable bool          `json:"rollback_available"`
 	Warnings          []string      `json:"warnings"`
+	// Backup names the backup made before the import (see Options.BackupFirst).
+	Backup string `json:"backup,omitempty"`
 }
 
 func pick(sel []string, all []string, def func(string) bool, what string) (map[string]bool, error) {
@@ -325,18 +347,33 @@ func (im *Importer) Apply(ctx context.Context, token string, ch Choices) (ApplyR
 	if err != nil {
 		return ApplyResult{}, err
 	}
-	for k := range selServers {
-		if !byKey[k].Importable {
-			return ApplyResult{}, fmt.Errorf("%w: server %q cannot be imported: %s", ErrBadChoice, k, byKey[k].Problem)
-		}
-	}
 	selCats, err := pick(ch.Categories, ckeys, func(string) bool { return true }, "category")
 	if err != nil {
 		return ApplyResult{}, err
 	}
 
+	second, err := applyActions(ch, pv, selServers, selCats)
+	if err != nil {
+		return ApplyResult{}, err
+	}
+	for k := range selServers {
+		if !byKey[k].Importable {
+			return ApplyResult{}, fmt.Errorf("%w: server %q cannot be imported: %s", ErrBadChoice, k, byKey[k].Problem)
+		}
+	}
+	if err := checkPathMap(ch.PathMap); err != nil {
+		return ApplyResult{}, err
+	}
+
 	res := ApplyResult{ImportID: newID(), Servers: []AppliedItem{}, Categories: []AppliedItem{}, APIKeys: []AppliedItem{},
 		ServerChecks: []ServerCheck{}, PathChecks: []PathCheck{}, Warnings: []string{}}
+	if im.o.BackupFirst != nil {
+		name, berr := im.o.BackupFirst(ctx)
+		if berr != nil {
+			return ApplyResult{}, fmt.Errorf("sabimport: the backup before the import failed, nothing was imported: %w", berr)
+		}
+		res.Backup = name
+	}
 	var applied []servers.Server
 	var appliedDirs []string
 	err = im.o.Store.Tx(ctx, func(tx *sql.Tx) error {
@@ -344,10 +381,10 @@ func (im *Importer) Apply(ctx context.Context, token string, ch Choices) (ApplyR
 		if err != nil {
 			return err
 		}
-		if applied, err = im.applyServers(ctx, tx, pv.Servers, selServers, &res); err != nil {
+		if applied, err = im.applyServers(ctx, tx, pv.Servers, selServers, second, &res); err != nil {
 			return err
 		}
-		if appliedDirs, err = applyCategories(ctx, tx, pv.Categories, selCats, &res); err != nil {
+		if appliedDirs, err = im.applyCategories(ctx, tx, pv.Categories, selCats, second, ch.PathMap, &res); err != nil {
 			return err
 		}
 		if err := applyKeys(ctx, tx, pv.APIKeys, ch.ReplaceAPIKeys, &res); err != nil {
@@ -408,7 +445,7 @@ const serverCols = `id, name, host, port, tls, username, password, max_conns, pi
 	role, enabled, retention_days, account, account_max_conns, quota_bytes, quota_period,
 	quota_reset_day, created_at, updated_at`
 
-func (im *Importer) applyServers(ctx context.Context, tx *sql.Tx, plans []ServerPlan, sel map[string]bool, res *ApplyResult) ([]servers.Server, error) {
+func (im *Importer) applyServers(ctx context.Context, tx *sql.Tx, plans []ServerPlan, sel, second map[string]bool, res *ApplyResult) ([]servers.Server, error) {
 	var existing []snapServer
 	rows, err := tx.QueryContext(ctx, serverSelect)
 	if err != nil {
@@ -438,8 +475,9 @@ func (im *Importer) applyServers(ctx context.Context, tx *sql.Tx, plans []Server
 		}
 		id := dupKey(s.Host, s.Port, s.Username)
 		var cur *snapServer
+		extra := second["server:"+sp.Key]
 		for i := range existing {
-			if dupKey(existing[i].Host, existing[i].Port, existing[i].Username) == id {
+			if !extra && dupKey(existing[i].Host, existing[i].Port, existing[i].Username) == id {
 				cur = &existing[i]
 				break
 			}
@@ -448,7 +486,10 @@ func (im *Importer) applyServers(ctx context.Context, tx *sql.Tx, plans []Server
 			MaxConns: s.MaxConns, PipelineDepth: s.PipelineDepth, Priority: s.Priority, Role: s.Role, Enabled: s.Enabled,
 			RetentionDays: s.RetentionDays, Account: s.Account, AccountMaxConns: s.AccountMaxConns, QuotaBytes: s.QuotaBytes,
 			QuotaPeriod: s.QuotaPeriod, QuotaResetDay: s.QuotaResetDay, UpdatedAt: now}
-		action := "created"
+		action, why := "created", ""
+		if extra {
+			row.Name, why = uniqueServerName(existing, row.Name), "added next to the server with the same host and user"
+		}
 		if cur != nil {
 			row.ID, row.CreatedAt = cur.ID, cur.CreatedAt
 			action = "updated"
@@ -465,7 +506,7 @@ func (im *Importer) applyServers(ctx context.Context, tx *sql.Tx, plans []Server
 		}
 		s.ID = row.ID
 		applied = append(applied, s)
-		res.Servers = append(res.Servers, AppliedItem{Name: sp.Name, Action: action})
+		res.Servers = append(res.Servers, AppliedItem{Name: row.Name, Action: action, Reason: why})
 	}
 	return applied, nil
 }
@@ -524,7 +565,7 @@ func linkAccount(ctx context.Context, tx *sql.Tx, s snapServer) error {
 	return err
 }
 
-func applyCategories(ctx context.Context, tx *sql.Tx, plans []CategoryPlan, sel map[string]bool, res *ApplyResult) ([]string, error) {
+func (im *Importer) applyCategories(ctx context.Context, tx *sql.Tx, plans []CategoryPlan, sel, second map[string]bool, pathMap []PathMapping, res *ApplyResult) ([]string, error) {
 	var picked []CategoryPlan
 	for _, c := range plans {
 		if sel[c.Name] {
@@ -542,25 +583,151 @@ func applyCategories(ctx context.Context, tx *sql.Tx, plans []CategoryPlan, sel 
 	var dirs []string
 	now := nowStr()
 	for _, c := range picked {
-		r, err := tx.ExecContext(ctx, `UPDATE categories SET name = ?, dir = ?, priority = ?, post_process = ?, updated_at = ? WHERE name = ? COLLATE NOCASE`,
-			c.Name, c.Dir, c.Priority, c.PostProcess, now, c.Name)
-		if err != nil {
-			return nil, err
-		}
-		action := "updated"
-		if n, _ := r.RowsAffected(); n == 0 {
-			action = "created"
-			if _, err := tx.ExecContext(ctx, `INSERT INTO categories(name, dir, priority, post_process, position, created_at, updated_at)
-VALUES (?, ?, ?, ?, (SELECT COALESCE(MAX(position), 0) + 1 FROM categories), ?, ?)`, c.Name, c.Dir, c.Priority, c.PostProcess, now, now); err != nil {
+		dir := im.mapCategoryDir(c.Dir, pathMap)
+		name, extra := c.Name, second["category:"+c.Name]
+		if extra {
+			var err error
+			if name, err = uniqueCategoryName(ctx, tx, c.Name); err != nil {
 				return nil, err
 			}
 		}
-		res.Categories = append(res.Categories, AppliedItem{Name: c.Name, Action: action})
-		if isAbs(c.Dir) {
-			dirs = append(dirs, c.Dir)
+		action, why := "updated", ""
+		n := int64(0)
+		if !extra {
+			r, err := tx.ExecContext(ctx, `UPDATE categories SET name = ?, dir = ?, priority = ?, post_process = ?, updated_at = ? WHERE name = ? COLLATE NOCASE`,
+				name, dir, c.Priority, c.PostProcess, now, name)
+			if err != nil {
+				return nil, err
+			}
+			n, _ = r.RowsAffected()
+		} else {
+			why = "added next to the category with the same name"
+		}
+		if n == 0 {
+			action = "created"
+			if _, err := tx.ExecContext(ctx, `INSERT INTO categories(name, dir, priority, post_process, position, created_at, updated_at)
+VALUES (?, ?, ?, ?, (SELECT COALESCE(MAX(position), 0) + 1 FROM categories), ?, ?)`, name, dir, c.Priority, c.PostProcess, now, now); err != nil {
+				return nil, err
+			}
+		}
+		res.Categories = append(res.Categories, AppliedItem{Name: name, Action: action, Reason: why})
+		if isAbs(dir) {
+			dirs = append(dirs, dir)
 		}
 	}
 	return dirs, nil
+}
+
+// mapCategoryDir rewrites an absolute category folder with the path map; a
+// result inside the complete folder is stored relative to it.
+func (im *Importer) mapCategoryDir(dir string, m []PathMapping) string {
+	if !isAbs(dir) || len(m) == 0 {
+		return dir
+	}
+	mapped, ok := mapDir(dir, m)
+	if !ok {
+		return dir
+	}
+	if base := strings.TrimRight(im.o.CompleteDir, "/"); base != "" {
+		if mapped == base {
+			return ""
+		}
+		if rel, under := strings.CutPrefix(mapped, base+"/"); under {
+			return rel
+		}
+	}
+	return mapped
+}
+
+// uniqueCategoryName returns name, or name (2), name (3) ... when taken.
+func uniqueCategoryName(ctx context.Context, tx *sql.Tx, name string) (string, error) {
+	cand := name
+	for i := 2; ; i++ {
+		var n int
+		if err := tx.QueryRowContext(ctx, `SELECT COUNT(*) FROM categories WHERE name = ? COLLATE NOCASE`, cand).Scan(&n); err != nil {
+			return "", err
+		}
+		if n == 0 {
+			return cand, nil
+		}
+		cand = fmt.Sprintf("%s (%d)", name, i)
+	}
+}
+
+func uniqueServerName(existing []snapServer, name string) string {
+	taken := func(n string) bool {
+		for _, e := range existing {
+			if strings.EqualFold(e.Name, n) {
+				return true
+			}
+		}
+		return false
+	}
+	base := name
+	for i := 2; taken(name); i++ {
+		name = fmt.Sprintf("%s (%d)", base, i)
+	}
+	return name
+}
+
+// applyActions applies the per-item actions of the choices to the selected
+// sets and returns the items to add as a second entry ("server:<key>" and
+// "category:<name>").
+func applyActions(ch Choices, pv Preview, selServers, selCats map[string]bool) (map[string]bool, error) {
+	second := map[string]bool{}
+	servers, cats := map[string]bool{}, map[string]bool{}
+	for _, s := range pv.Servers {
+		servers[s.Key] = true
+	}
+	for _, c := range pv.Categories {
+		cats[c.Name] = true
+	}
+	for key, act := range ch.Actions {
+		kind, id, _ := strings.Cut(key, ":")
+		var sel map[string]bool
+		switch {
+		case kind == "server" && servers[id]:
+			sel = selServers
+		case kind == "category" && cats[id]:
+			sel = selCats
+		default:
+			return nil, fmt.Errorf("%w: unknown item %q", ErrBadChoice, key)
+		}
+		switch act {
+		case ActionSkip:
+			delete(sel, id)
+		case ActionReplace:
+			sel[id] = true
+		case ActionAddSecond:
+			sel[id] = true
+			second[key] = true
+		default:
+			return nil, fmt.Errorf("%w: unknown action %q for %s (use skip, replace or add_second)", ErrBadChoice, act, key)
+		}
+	}
+	return second, nil
+}
+
+// checkPathMap refuses mappings that are not absolute folders or climb out
+// of their folder.
+func checkPathMap(m []PathMapping) error {
+	for _, pm := range m {
+		if strings.TrimSpace(pm.From) == "" {
+			return fmt.Errorf("%w: a path mapping has no source folder", ErrBadChoice)
+		}
+		if pm.To == "" {
+			continue // unmapped
+		}
+		if !strings.HasPrefix(pm.To, "/") || strings.ContainsRune(pm.To, 0) {
+			return fmt.Errorf("%w: %q is not an absolute folder", ErrBadChoice, pm.To)
+		}
+		for _, seg := range strings.Split(pm.To, "/") {
+			if seg == ".." {
+				return fmt.Errorf("%w: %q must not climb out of its folder", ErrBadChoice, pm.To)
+			}
+		}
+	}
+	return nil
 }
 
 func isAbs(p string) bool { return strings.HasPrefix(p, "/") || winDrive.MatchString(p) }
@@ -707,6 +874,11 @@ type snapCategory struct {
 	Position    int    `json:"position"`
 	CreatedAt   string `json:"created_at"`
 	UpdatedAt   string `json:"updated_at"`
+	// GONZBD-137 columns.
+	SpeedCap         int64  `json:"speed_cap"`
+	DirectUnpack     int    `json:"direct_unpack"`
+	MatchPatterns    string `json:"match_patterns"`
+	StartBeforeLower bool   `json:"start_before_lower"`
 }
 
 type snapKey struct {
@@ -753,13 +925,13 @@ func takeSnapshot(ctx context.Context, tx *sql.Tx) (snapshot, error) {
 	if err := rows.Close(); err != nil {
 		return snap, err
 	}
-	crows, err := tx.QueryContext(ctx, `SELECT name, dir, priority, post_process, position, created_at, updated_at FROM categories ORDER BY name`)
+	crows, err := tx.QueryContext(ctx, `SELECT name, dir, priority, post_process, position, created_at, updated_at, speed_cap, direct_unpack, match_patterns, start_before_lower FROM categories ORDER BY name`)
 	if err != nil {
 		return snap, err
 	}
 	for crows.Next() {
 		var c snapCategory
-		if err := crows.Scan(&c.Name, &c.Dir, &c.Priority, &c.PostProcess, &c.Position, &c.CreatedAt, &c.UpdatedAt); err != nil {
+		if err := crows.Scan(&c.Name, &c.Dir, &c.Priority, &c.PostProcess, &c.Position, &c.CreatedAt, &c.UpdatedAt, &c.SpeedCap, &c.DirectUnpack, &c.MatchPatterns, &c.StartBeforeLower); err != nil {
 			_ = crows.Close()
 			return snap, err
 		}
@@ -916,8 +1088,12 @@ func restore(ctx context.Context, tx *sql.Tx, snap snapshot) error {
 		return err
 	}
 	for _, c := range snap.Categories {
-		if _, err := tx.ExecContext(ctx, `INSERT INTO categories(name, dir, priority, post_process, position, created_at, updated_at) VALUES (?,?,?,?,?,?,?)`,
-			c.Name, c.Dir, c.Priority, c.PostProcess, c.Position, c.CreatedAt, c.UpdatedAt); err != nil {
+		pat := c.MatchPatterns
+		if pat == "" {
+			pat = "[]"
+		}
+		if _, err := tx.ExecContext(ctx, `INSERT INTO categories(name, dir, priority, post_process, position, created_at, updated_at, speed_cap, direct_unpack, match_patterns, start_before_lower) VALUES (?,?,?,?,?,?,?,?,?,?,?)`,
+			c.Name, c.Dir, c.Priority, c.PostProcess, c.Position, c.CreatedAt, c.UpdatedAt, c.SpeedCap, c.DirectUnpack, pat, c.StartBeforeLower); err != nil {
 			return err
 		}
 	}

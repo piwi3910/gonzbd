@@ -39,7 +39,7 @@ func TestCategoriesAPI(t *testing.T) {
 	e.json(t, "PUT", "/api/v1/categories/tv", `{"dir":"TV","priority":1,"post_process":2}`, 200, nil)
 	var list struct{ Categories []categories.Category }
 	e.json(t, "GET", "/api/v1/categories", "", 200, &list)
-	if len(list.Categories) != 2 || list.Categories[0].Name != categories.Default || list.Categories[1] != (categories.Category{Name: "tv", Dir: "TV", Priority: 1, PostProcess: 2}) {
+	if len(list.Categories) != 2 || list.Categories[0].Name != categories.Default || list.Categories[1].Name != "tv" || list.Categories[1].Dir != "TV" || list.Categories[1].Priority != 1 || list.Categories[1].PostProcess != 2 {
 		t.Fatalf("%+v", list.Categories)
 	}
 	var one categories.Category

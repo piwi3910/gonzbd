@@ -11,9 +11,12 @@ import (
 	"log/slog"
 	"net/http"
 	"strconv"
+	"sync/atomic"
 	"time"
 
 	"github.com/piwi3910/gonzbd/internal/audit"
+	"github.com/piwi3910/gonzbd/internal/backup"
+	"github.com/piwi3910/gonzbd/internal/clients"
 	"github.com/piwi3910/gonzbd/internal/engine"
 	"github.com/piwi3910/gonzbd/internal/events"
 	"github.com/piwi3910/gonzbd/internal/intake"
@@ -88,6 +91,21 @@ type Options struct {
 	CompleteDir, IncompleteDir string
 	// Stats serves GET /api/v1/stats/*; nil answers 501.
 	Stats *stats.Service
+
+	// GONZBD-137: the Settings panes.
+	//
+	// Backups serves /api/v1/backups; nil answers 501.
+	Backups *backup.Service
+	// Clients lists the clients seen on the SABnzbd API; nil lists none.
+	Clients *clients.Tracker
+	// Watch applies and scans the watched folder; nil answers 501 for a scan.
+	Watch *intake.WatchController
+	// ConfigWatchDir is the watched folder of the configuration, used until
+	// one is stored in the settings.
+	ConfigWatchDir string
+	// DirectUnpackDefault is the direct unpack default of the configuration,
+	// used until one is stored in the settings.
+	DirectUnpackDefault bool
 }
 
 // ErrNoRetainedData is returned by Options.Reprocess when the job's
@@ -118,6 +136,14 @@ type API struct {
 
 	completeDir, incompleteDir string
 	hsum                       historySummaryCache
+
+	backups             *backup.Service
+	clients             *clients.Tracker
+	watch               *intake.WatchController
+	configWatchDir      string
+	directUnpackDefault bool
+	checkSlots          chan struct{} // health checks on intake running (bounded)
+	checkWaiting        atomic.Int32  // ... running or waiting
 }
 
 const (
@@ -144,6 +170,9 @@ func New(o Options) *API {
 	a.stats = o.Stats
 	a.reprocess = o.Reprocess
 	a.completeDir, a.incompleteDir = o.CompleteDir, o.IncompleteDir
+	a.backups, a.clients, a.watch = o.Backups, o.Clients, o.Watch
+	a.configWatchDir, a.directUnpackDefault = o.ConfigWatchDir, o.DirectUnpackDefault
+	a.checkSlots = make(chan struct{}, intakeChecksAtOnce)
 	a.stageLogs = o.StageLogs
 	a.timer = o.Timer
 	a.engineStats = o.EngineStats
@@ -176,6 +205,8 @@ func (a *API) Routes(mux interface {
 	h("POST /api/v1/jobs", a.submitJobs)
 	h("POST /api/v1/jobs/check-duplicates", a.checkDuplicates)
 	a.categoryRoutes(h)
+	a.categoryOrderRoutes(h)
+	a.settingsPaneRoutes(h) // GONZBD-137
 	a.scheduleRoutes(h)
 	a.statsRoutes(h)
 	h("GET /api/v1/queue", a.queueList)

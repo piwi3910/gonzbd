@@ -110,6 +110,11 @@ type Options struct {
 	// is called, or when the job is stopped early.
 	Par2State Par2Recorder
 
+	// CategoryPolicies, when set, returns the engine-relevant settings of the
+	// categories keyed by PolicyKey (lower-case name, "" for the default
+	// category). The engine reads it about once a second while it works.
+	CategoryPolicies func(ctx context.Context) map[string]CategoryPolicy
+
 	// SyncFile, when set, replaces fsync of a download file at checkpoints
 	// (test seam: a slow disk).
 	SyncFile func(f *os.File) error
@@ -192,6 +197,7 @@ type Engine struct {
 	log *slog.Logger
 
 	lim    *limiter
+	caps   categoryCaps // per-category speed caps (GONZBD-137)
 	mem    *sem
 	health *health   // per-server connection health (GONZBD-107)
 	prio   flushPrio // final flushes in progress (GONZBD-112)
@@ -201,6 +207,8 @@ type Engine struct {
 	forced  map[string]bool      // jobs forced to start (see Force)
 	runs    map[*jobRun]struct{} // prepared runs, for Pressure
 	slots   map[string]*sem
+
+	quiesced atomic.Bool // no job starts (see Quiesce)
 
 	pauseMu sync.Mutex
 	paused  bool
@@ -429,6 +437,12 @@ func (e *Engine) requeueWaiting(ctx context.Context) {
 }
 
 func (e *Engine) startJobs(ctx context.Context, wg *sync.WaitGroup) error {
+	// Read the category settings on every tick (cached for a second), so a
+	// changed speed cap reaches jobs that are already running.
+	pol := e.refreshCategories(ctx, false)
+	if e.quiesced.Load() {
+		return nil
+	}
 	e.mu.Lock()
 	free := e.o.MaxActiveJobs
 	for _, h := range e.running {
@@ -445,7 +459,7 @@ func (e *Engine) startJobs(ctx context.Context, wg *sync.WaitGroup) error {
 	if err != nil {
 		return err
 	}
-	slices.SortStableFunc(queued, func(a, b job.Job) int { return b.Priority - a.Priority })
+	startOrder(queued, pol)
 	// Forced jobs start first and do not wait for a free slot.
 	slices.SortStableFunc(queued, func(a, b job.Job) int {
 		return b2i(e.isForced(b.ID)) - b2i(e.isForced(a.ID))

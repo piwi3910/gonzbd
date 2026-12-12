@@ -81,9 +81,13 @@ func (a *API) putCategory(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	var body struct {
-		Dir         string `json:"dir"`
-		Priority    int    `json:"priority"`
-		PostProcess *int   `json:"post_process"`
+		Dir              string       `json:"dir"`
+		Priority         int          `json:"priority"`
+		PostProcess      *int         `json:"post_process"`
+		SpeedCap         *int64       `json:"speed_cap"`
+		DirectUnpack     nullableBool `json:"direct_unpack"`
+		MatchPatterns    *[]string    `json:"match_patterns"`
+		StartBeforeLower *bool        `json:"start_before_lower"`
 	}
 	dec := json.NewDecoder(http.MaxBytesReader(w, r.Body, 1<<16))
 	dec.DisallowUnknownFields()
@@ -91,9 +95,26 @@ func (a *API) putCategory(w http.ResponseWriter, r *http.Request) {
 		writeErr(w, http.StatusBadRequest, "invalid JSON body", err.Error())
 		return
 	}
+	// A field the body leaves out keeps the stored value of an existing
+	// category (the new fields) or takes the default (a new one).
 	c := categories.Category{Name: r.PathValue("name"), Dir: body.Dir, Priority: body.Priority, PostProcess: categories.PPUnpackDelete}
+	if old, err := repo.Get(r.Context(), c.Name); err == nil {
+		c.SpeedCap, c.DirectUnpack, c.MatchPatterns, c.StartBeforeLower = old.SpeedCap, old.DirectUnpack, old.MatchPatterns, old.StartBeforeLower
+	}
 	if body.PostProcess != nil {
 		c.PostProcess = *body.PostProcess
+	}
+	if body.SpeedCap != nil {
+		c.SpeedCap = *body.SpeedCap
+	}
+	if body.DirectUnpack.set {
+		c.DirectUnpack = body.DirectUnpack.v
+	}
+	if body.MatchPatterns != nil {
+		c.MatchPatterns = *body.MatchPatterns
+	}
+	if body.StartBeforeLower != nil {
+		c.StartBeforeLower = *body.StartBeforeLower
 	}
 	if err := a.intake.ValidateCategory(c); err != nil {
 		a.categoryFail(w, err)

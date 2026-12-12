@@ -1,0 +1,541 @@
+import { useEffect, useState } from "react";
+import { api, apiDownload } from "../api/client.ts";
+import {
+  Alert,
+  Badge,
+  Button,
+  IconButton,
+  Input,
+  Modal,
+  PropertyList,
+  SettingsRow,
+  SettingsSection,
+  Stepper,
+} from "../ds/index.ts";
+import { formatDate } from "../format.ts";
+import { hrefFor } from "../router.ts";
+import {
+  comparisonRows,
+  KIND,
+  madeLabel,
+  saveFile,
+  sizeLabel,
+  type BackupItem,
+  type RestorePreview,
+  type RestoreResult,
+} from "./backup.ts";
+import { Box, LoadState, type Push } from "./common.tsx";
+import { errorField, errorText } from "./helpers.ts";
+import { useLoad } from "./hooks.ts";
+
+const STEPS = ["Check file", "Compare", "Restore", "Re-check queue"];
+
+type Restoring =
+  | { name: string; phase: "loading" }
+  | { name: string; phase: "ready"; preview: RestorePreview }
+  | { name: string; phase: "running"; preview: RestorePreview }
+  | {
+      name: string;
+      phase: "done";
+      preview: RestorePreview;
+      result: RestoreResult;
+    }
+  | { name: string; phase: "error"; message: string };
+
+interface AutoSettings {
+  nightly_at: string;
+  keep_days: number;
+  folder: string;
+}
+
+function BackupsCard({
+  push,
+  tick,
+  onRestored,
+}: {
+  push: Push;
+  tick: number;
+  onRestored: () => void;
+}) {
+  const list = useLoad<{ backups: BackupItem[] }>("/api/v1/backups");
+  const [busy, setBusy] = useState(false);
+  const [restoring, setRestoring] = useState<Restoring | null>(null);
+  const [deleting, setDeleting] = useState<BackupItem | null>(null);
+  const reload = list.reload;
+  useEffect(() => {
+    if (tick > 0) reload();
+  }, [tick, reload]);
+
+  const path = (name: string) => `/api/v1/backups/${encodeURIComponent(name)}`;
+
+  async function backUp() {
+    setBusy(true);
+    try {
+      const b = await api<BackupItem>("/api/v1/backups", { method: "POST" });
+      push({ tone: "good", title: "Backup made", body: b.name });
+      reload();
+    } catch (e) {
+      push({ tone: "bad", title: "The backup failed", body: errorText(e) });
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  async function download(b: BackupItem) {
+    try {
+      const { blob } = await apiDownload(path(b.name), "GET");
+      saveFile(blob, b.name);
+    } catch (e) {
+      push({ tone: "bad", title: "Could not download", body: errorText(e) });
+    }
+  }
+
+  async function remove() {
+    const b = deleting;
+    if (!b) return;
+    try {
+      await api(path(b.name), { method: "DELETE" });
+      push({ tone: "good", title: "Backup deleted", body: b.name });
+      reload();
+    } catch (e) {
+      push({ tone: "bad", title: "Could not delete", body: errorText(e) });
+    } finally {
+      setDeleting(null);
+    }
+  }
+
+  async function startRestore(b: BackupItem) {
+    setRestoring({ name: b.name, phase: "loading" });
+    try {
+      const preview = await api<RestorePreview>(`${path(b.name)}/restore`, {
+        method: "POST",
+        body: { dry_run: true },
+      });
+      setRestoring({ name: b.name, phase: "ready", preview });
+    } catch (e) {
+      setRestoring({ name: b.name, phase: "error", message: errorText(e) });
+    }
+  }
+
+  async function restore() {
+    if (restoring?.phase !== "ready") return;
+    const { name, preview } = restoring;
+    setRestoring({ name, phase: "running", preview });
+    try {
+      const result = await api<RestoreResult>(`${path(name)}/restore`, {
+        method: "POST",
+        body: { dry_run: false },
+      });
+      setRestoring({ name, phase: "done", preview, result });
+      push({ tone: "good", title: "Backup restored", body: name });
+      reload();
+      onRestored();
+    } catch (e) {
+      setRestoring({ name, phase: "error", message: errorText(e) });
+    }
+  }
+
+  const current = restoring
+    ? { loading: 0, ready: 1, running: 2, done: 4, error: 1 }[restoring.phase]
+    : 0;
+  const preview =
+    restoring && "preview" in restoring ? restoring.preview : null;
+  const closable = restoring?.phase !== "running";
+
+  return (
+    <>
+      <Box
+        title="Backups"
+        sub="Settings, servers, keys, categories, schedules and history. Never the downloads themselves."
+        actions={
+          <Button
+            size="sm"
+            icon="archive"
+            disabled={busy}
+            onClick={() => void backUp()}
+          >
+            Back up now
+          </Button>
+        }
+      >
+        {!list.data ? (
+          <div style={{ padding: 18 }}>
+            <LoadState
+              loading={list.loading}
+              error={list.error}
+              onRetry={list.reload}
+              what="the backups"
+            />
+          </div>
+        ) : list.data.backups.length === 0 ? (
+          <p className="gz-set-note" style={{ padding: "18px 22px" }}>
+            No backups yet. Back up now makes the first one.
+          </p>
+        ) : (
+          <div
+            className="gz-set-box__scroll"
+            tabIndex={0}
+            role="region"
+            aria-label="Backups, newest first"
+          >
+            <table
+              className="az-table gz-t gz-set-table"
+              style={{ width: "100%" }}
+            >
+              <caption className="sr-only">Backups, newest first</caption>
+              <thead>
+                <tr>
+                  <th scope="col" style={{ width: "38%" }}>
+                    File
+                  </th>
+                  <th scope="col" style={{ width: "20%" }}>
+                    Made
+                  </th>
+                  <th scope="col" className="gz-right" style={{ width: "10%" }}>
+                    Size
+                  </th>
+                  <th scope="col" style={{ width: "16%" }}>
+                    Kind
+                  </th>
+                  <th scope="col" className="gz-right" style={{ width: "16%" }}>
+                    <span className="sr-only">Actions</span>
+                  </th>
+                </tr>
+              </thead>
+              <tbody>
+                {list.data.backups.map((b) => {
+                  const k = KIND[b.kind] ?? { label: b.kind, tone: "neutral" };
+                  return (
+                    <tr key={b.name} className="az-table__row--click">
+                      <td>
+                        <span
+                          className="gz-mono"
+                          style={{ fontSize: 12, color: "var(--az-text)" }}
+                        >
+                          {b.name}
+                        </span>
+                      </td>
+                      <td>
+                        <span className="gz-mono" style={{ fontSize: 12 }}>
+                          {madeLabel(b.created_at)}
+                        </span>
+                      </td>
+                      <td className="gz-right">
+                        <span className="gz-mono" style={{ fontSize: 12 }}>
+                          {sizeLabel(b.size)}
+                        </span>
+                      </td>
+                      <td>
+                        <Badge tone={k.tone}>{k.label}</Badge>
+                      </td>
+                      <td className="gz-right">
+                        <span className="gz-set-btnrow">
+                          <IconButton
+                            icon="file-down"
+                            label={`Download ${b.name}`}
+                            onClick={() => void download(b)}
+                          />
+                          <IconButton
+                            icon="rotate-ccw"
+                            label={`Restore ${b.name}`}
+                            onClick={() => void startRestore(b)}
+                          />
+                          <IconButton
+                            icon="trash-2"
+                            label={`Delete ${b.name}`}
+                            onClick={() => setDeleting(b)}
+                          />
+                        </span>
+                      </td>
+                    </tr>
+                  );
+                })}
+              </tbody>
+            </table>
+          </div>
+        )}
+      </Box>
+
+      {restoring && (
+        <div className="gz-set-restore">
+          <Modal
+            inline
+            width="100%"
+            title={`Restore ${restoring.name}?`}
+            description={
+              preview
+                ? `Made ${madeLabel(preview.created_at)} · gonzbd v${preview.app_version.replace(/^v/, "")}`
+                : undefined
+            }
+            actions={
+              restoring.phase === "done" ? (
+                <Button variant="secondary" onClick={() => setRestoring(null)}>
+                  Close
+                </Button>
+              ) : (
+                <>
+                  <Button
+                    variant="ghost"
+                    disabled={!closable}
+                    onClick={() => setRestoring(null)}
+                  >
+                    Cancel
+                  </Button>
+                  <Button
+                    variant="danger"
+                    icon="rotate-ccw"
+                    disabled={restoring.phase !== "ready"}
+                    onClick={() => void restore()}
+                  >
+                    Restore
+                  </Button>
+                </>
+              )
+            }
+          >
+            <Stepper steps={STEPS} current={current} />
+            {restoring.phase === "loading" && (
+              <p className="gz-set-note" role="status">
+                Checking the file…
+              </p>
+            )}
+            {restoring.phase === "error" && (
+              <Alert tone="bad" title="This backup cannot be restored">
+                {restoring.message}
+              </Alert>
+            )}
+            {preview && <PropertyList items={comparisonRows(preview)} />}
+            {restoring.phase === "ready" && (
+              <>
+                <Alert tone="warn" title="Downloads pause during restore">
+                  About {restoring.preview.pause_seconds_estimate} seconds. Jobs
+                  in the queue now are kept and re-checked afterwards; files on
+                  disk are not touched. A backup of the current state is made
+                  first.
+                </Alert>
+                <Alert tone="info" title="This backup holds secrets">
+                  Server passwords, API keys and the admin password hash are in
+                  the file as plain text, not encrypted. Restoring replaces the
+                  ones in use now.
+                </Alert>
+                {restoring.preview.warnings.map((w) => (
+                  <Alert key={w} tone="warn">
+                    {w}
+                  </Alert>
+                ))}
+              </>
+            )}
+            {restoring.phase === "running" && (
+              <p className="gz-set-note" role="status">
+                Restoring. Downloads are paused until it finishes.
+              </p>
+            )}
+            {restoring.phase === "done" && (
+              <Alert tone="good" title="Restored">
+                A backup of the previous state is{" "}
+                <span className="gz-mono">
+                  {restoring.result.previous_backup || "kept"}
+                </span>
+                . {restoring.result.requeued} queued{" "}
+                {restoring.result.requeued === 1 ? "job was" : "jobs were"}{" "}
+                re-checked
+                {restoring.result.was_paused
+                  ? "; downloads stay paused as they were."
+                  : restoring.result.resumed
+                    ? "; downloads resumed."
+                    : "."}
+              </Alert>
+            )}
+          </Modal>
+        </div>
+      )}
+
+      {deleting && (
+        <Modal
+          title={`Delete ${deleting.name}?`}
+          onClose={() => setDeleting(null)}
+          actions={
+            <>
+              <Button variant="ghost" onClick={() => setDeleting(null)}>
+                Cancel
+              </Button>
+              <Button
+                variant="danger"
+                icon="trash-2"
+                onClick={() => void remove()}
+              >
+                Delete backup
+              </Button>
+            </>
+          }
+        >
+          The archive is removed from this server. Downloaded files are not
+          affected.
+        </Modal>
+      )}
+    </>
+  );
+}
+
+function AutomaticCard({ push }: { push: Push }) {
+  const auto = useLoad<AutoSettings>("/api/v1/settings/backup");
+  const [at, setAt] = useState("");
+  const [days, setDays] = useState("14");
+  const [errors, setErrors] = useState<Record<string, string>>({});
+  const data = auto.data;
+  useEffect(() => {
+    if (!data) return;
+    setAt(data.nightly_at);
+    setDays(String(data.keep_days));
+  }, [data]);
+
+  if (!data)
+    return (
+      <LoadState
+        loading={auto.loading}
+        error={auto.error}
+        onRetry={auto.reload}
+        what="the automatic backup settings"
+      />
+    );
+
+  async function save() {
+    const errs: Record<string, string> = {};
+    if (at.trim() !== "" && !/^([01]\d|2[0-3]):[0-5]\d$/.test(at.trim()))
+      errs.nightly_at = "Use 24-hour HH:MM, for example 12:00.";
+    if (!/^\d+$/.test(days.trim()) || Number(days) < 1)
+      errs.keep_days = "Enter a whole number of days, 1 or more.";
+    setErrors(errs);
+    if (Object.keys(errs).length > 0) return;
+    try {
+      const next = await api<AutoSettings>("/api/v1/settings/backup", {
+        method: "PUT",
+        body: { nightly_at: at.trim(), keep_days: Number(days) },
+      });
+      auto.set(next);
+      push({ tone: "good", title: "Automatic backups saved" });
+    } catch (e) {
+      const f = errorField(e);
+      if (f) setErrors({ [f]: errorText(e) });
+      else push({ tone: "bad", title: "Could not save", body: errorText(e) });
+    }
+  }
+
+  return (
+    <SettingsSection
+      title="Automatic backups"
+      footer={
+        <Button
+          size="sm"
+          icon="check"
+          aria-label="Save automatic backups"
+          onClick={() => void save()}
+        >
+          Save
+        </Button>
+      }
+    >
+      <SettingsRow
+        label="Nightly at"
+        description="Leave empty for no nightly backup. Also made before every import and restore"
+      >
+        <div className="gz-set-w gz-set-w--120">
+          <Input
+            size="sm"
+            mono
+            value={at}
+            placeholder="12:00"
+            error={errors.nightly_at}
+            aria-label="Backup time"
+            onChange={(e) => setAt(e.target.value)}
+          />
+        </div>
+      </SettingsRow>
+      <SettingsRow
+        label="Keep for"
+        description="Days a nightly backup is kept; manual backups stay until you delete them"
+      >
+        <div className="gz-set-w gz-set-w--120">
+          <Input
+            size="sm"
+            mono
+            inputMode="numeric"
+            value={days}
+            error={errors.keep_days}
+            aria-label="Days to keep"
+            onChange={(e) => setDays(e.target.value)}
+          />
+        </div>
+      </SettingsRow>
+      <SettingsRow label="Folder" description="On the state volume">
+        <div className="gz-set-w gz-set-w--260">
+          <Input
+            size="sm"
+            mono
+            readOnly
+            value={data.folder}
+            aria-label="Backup folder"
+          />
+        </div>
+      </SettingsRow>
+    </SettingsSection>
+  );
+}
+
+interface LastImport {
+  id: string;
+  applied_at: string;
+  rolled_back_at?: string;
+  rollback_available: boolean;
+  summary?: {
+    servers?: { action: string }[] | null;
+    categories?: { action: string }[] | null;
+    api_keys?: { action: string }[] | null;
+  };
+}
+
+const applied = (l?: { action: string }[] | null) =>
+  (l ?? []).filter((x) => x.action !== "skipped").length;
+
+function ImportCard() {
+  const last = useLoad<{ last: LastImport | null }>("/api/v1/import/sabnzbd");
+  const l = last.data?.last;
+  let text = "No import yet.";
+  if (l) {
+    const s = l.summary;
+    text = `Last import ${formatDate(l.applied_at)} · ${applied(s?.servers)} servers, ${applied(s?.api_keys)} keys, ${applied(s?.categories)} categories · ${
+      l.rolled_back_at
+        ? "rolled back"
+        : l.rollback_available
+          ? "rollback copy kept"
+          : "can no longer be rolled back"
+    }`;
+  }
+  if (last.error) text = "The last import could not be loaded.";
+  return (
+    <Box
+      pad
+      title="Import from SABnzbd"
+      sub="Servers, keys, categories and paths; never the queue or history"
+      actions={<a href={hrefFor("import")}>Open import</a>}
+    >
+      <p className="gz-set-note">{text}</p>
+    </Box>
+  );
+}
+
+/** Backup and import: the backups, the restore dialog, the automatic backups. */
+export function BackupPane({ push, tick }: { push: Push; tick: number }) {
+  const [epoch, setEpoch] = useState(0);
+  return (
+    <>
+      <BackupsCard
+        push={push}
+        tick={tick}
+        onRestored={() => setEpoch((e) => e + 1)}
+      />
+      <AutomaticCard key={`a${epoch}`} push={push} />
+      <ImportCard key={`i${epoch}`} />
+    </>
+  );
+}

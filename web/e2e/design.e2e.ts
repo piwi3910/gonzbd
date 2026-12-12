@@ -115,24 +115,110 @@ const screens: Screen[] = [
   { name: "scheduler", hash: "#/scheduler", ready: heading("Scheduler") },
   { name: "diagnostics", hash: "#/diagnostics", ready: heading("Diagnostics") },
   { name: "activity", hash: "#/activity", ready: heading("Activity log") },
-  { name: "settings", hash: "#/settings", ready: heading("Settings") },
+  {
+    name: "settings",
+    hash: "#/settings",
+    ready: async (p) => {
+      await heading("Settings")(p);
+      await expect(
+        p.getByRole("heading", { name: "Sonarr and Radarr" }),
+      ).toBeVisible();
+      await expect(p.getByText("Sonarr v4.0.11")).toBeVisible();
+      await expect(p.getByRole("heading", { name: "Reset" })).toBeVisible();
+    },
+  },
   {
     name: "settings storage",
     hash: "#/settings/storage",
-    ready: heading("Storage"),
+    ready: async (p) => {
+      await heading("Settings")(p);
+      await expect(
+        p.getByRole("heading", { name: "Edit category · movies" }),
+      ).toBeVisible();
+      await p.getByRole("button", { name: "Edit category software" }).click();
+      await expect(
+        p.getByRole("heading", { name: "Edit category · software" }),
+      ).toBeVisible();
+      await expect(p.getByText("amd64")).toBeVisible();
+      await expect(p.getByText("50 MB/s").first()).toBeVisible();
+      await expect(p.getByText("Writable").first()).toBeVisible();
+      await expect(
+        p.getByRole("heading", { name: "Health check before download" }),
+      ).toBeVisible();
+    },
   },
   {
     name: "settings backup",
     hash: "#/settings/backup",
-    ready: heading("Backup"),
+    ready: async (p) => {
+      await heading("Settings")(p);
+      await expect(p.getByText("pre-upgrade-v0.9.0.tar.gz")).toBeVisible();
+      await p
+        .getByRole("button", { name: "Restore pre-import-sabnzbd.tar.gz" })
+        .click();
+      await expect(
+        p.getByText("3 in backup · 4 now · Delta would be removed"),
+      ).toBeVisible();
+      await expect(
+        p.getByRole("heading", { name: "Automatic backups" }),
+      ).toBeVisible();
+    },
   },
-  { name: "settings users", hash: "#/settings/users", ready: heading("Users") },
+  {
+    name: "settings downloads",
+    hash: "#/settings/downloads",
+    ready: async (p) => {
+      await heading("Settings")(p);
+      await expect(
+        p.getByRole("heading", { name: "History retention" }),
+      ).toBeVisible();
+    },
+  },
+  {
+    name: "settings watched folder",
+    hash: "#/settings/watch",
+    ready: async (p) => {
+      await heading("Settings")(p);
+      await expect(p.getByLabel("Watched folder", { exact: true })).toHaveValue(
+        "/watch",
+      );
+    },
+  },
+  {
+    name: "settings users",
+    hash: "#/settings/users",
+    ready: async (p) => {
+      await heading("Settings")(p);
+      await expect(p.getByLabel("API key", { exact: true })).toBeVisible();
+    },
+  },
   {
     name: "settings webhooks",
     hash: "#/settings/webhooks",
-    ready: heading("Webhooks"),
+    ready: async (p) => {
+      await heading("Settings")(p);
+      await expect(
+        p.getByText("Webhooks and app is not available yet"),
+      ).toBeVisible();
+    },
   },
-  { name: "import", hash: "#/import", ready: heading("Import SABnzbd config") },
+  {
+    name: "import",
+    hash: "#/import",
+    ready: async (p) => {
+      await heading("Import from SABnzbd")(p);
+      await p.getByLabel("SABnzbd config file (sabnzbd.ini)").setInputFiles({
+        name: "sabnzbd.ini",
+        mimeType: "text/plain",
+        buffer: Buffer.from("[misc]\n"),
+      });
+      await p.getByRole("button", { name: "Preview import" }).click();
+      await expect(p.getByText("news.alpha.example:563")).toBeVisible();
+      await expect(p.getByText("Matches Bravo US")).toBeVisible();
+      await expect(p.getByText("Not mapped")).toBeVisible();
+      await expect(p.getByText("Post-processing scripts (3)")).toBeVisible();
+    },
+  },
   { name: "api", hash: "#/api", ready: heading("API and keys") },
   {
     name: "customize",

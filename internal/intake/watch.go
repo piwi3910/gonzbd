@@ -10,6 +10,7 @@ import (
 	"path/filepath"
 	"strconv"
 	"strings"
+	"sync"
 	"time"
 )
 
@@ -36,6 +37,12 @@ type WatchOptions struct {
 	// MaxBytes caps one file; larger files are moved to .failed. Default 64 MiB.
 	MaxBytes int64
 	Logger   *slog.Logger
+	// NoSubfolderCategory submits the files of sub-folders without a
+	// category too (the folder name is then not read as one).
+	NoSubfolderCategory bool
+	// OnScan, when set, is called after every scan of Run with how many
+	// files it submitted and how many it rejected.
+	OnScan func(added, failed int)
 }
 
 // Watcher turns files dropped into a folder into jobs.
@@ -55,6 +62,11 @@ type Watcher struct {
 
 	seen map[string]fileSig // candidates waiting to become stable
 	done map[string]fileSig // handled files that could not be moved aside
+
+	// scanMu serialises scans (the timer's and a manual one); added and
+	// failed count what the running scan submitted and rejected.
+	scanMu        sync.Mutex
+	added, failed int
 }
 
 type fileSig struct {
@@ -82,8 +94,10 @@ func (w *Watcher) Run(ctx context.Context) error {
 	t := time.NewTicker(w.o.Interval)
 	defer t.Stop()
 	for {
-		if err := w.Scan(ctx); err != nil && ctx.Err() == nil {
+		if added, failed, err := w.ScanCounted(ctx); err != nil && ctx.Err() == nil {
 			w.log.Warn("scanning the watched folder", "dir", w.o.Dir, "err", err)
+		} else if w.o.OnScan != nil && err == nil {
+			w.o.OnScan(added, failed)
 		}
 		select {
 		case <-ctx.Done():
@@ -108,6 +122,16 @@ func isNZBName(name string) bool {
 
 type candidate struct{ path, category string }
 
+// ScanCounted is Scan that also reports how many files it submitted and how
+// many it rejected. Scans of one Watcher run one at a time.
+func (w *Watcher) ScanCounted(ctx context.Context) (added, failed int, err error) {
+	w.scanMu.Lock()
+	defer w.scanMu.Unlock()
+	w.added, w.failed = 0, 0
+	err = w.Scan(ctx)
+	return w.added, w.failed, err
+}
+
 func (w *Watcher) list() ([]candidate, error) {
 	var out []candidate
 	entries, err := os.ReadDir(w.o.Dir)
@@ -126,7 +150,11 @@ func (w *Watcher) list() ([]candidate, error) {
 			}
 			for _, f := range sub {
 				if f.Type().IsRegular() && isNZBName(f.Name()) {
-					out = append(out, candidate{filepath.Join(w.o.Dir, e.Name(), f.Name()), e.Name()})
+					cat := e.Name()
+					if w.o.NoSubfolderCategory {
+						cat = ""
+					}
+					out = append(out, candidate{filepath.Join(w.o.Dir, e.Name(), f.Name()), cat})
 				}
 			}
 		}
@@ -187,6 +215,7 @@ func (w *Watcher) handle(ctx context.Context, c candidate, sig fileSig) {
 		var ids []string
 		ids, err = w.o.Submit.Submit(ctx, Submission{NZB: raw, Filename: name, Category: c.category})
 		if err == nil {
+			w.added++
 			w.log.Info("watched file submitted", "file", name, "category", c.category, "jobs", ids)
 			if merr := moveAside(w.o.Dir, ProcessedDir, c.path, ""); merr != nil {
 				// Remember it, or the next scan would submit it again.
@@ -204,6 +233,7 @@ func (w *Watcher) handle(ctx context.Context, c candidate, sig fileSig) {
 	if errors.As(err, &dup) {
 		reason = "duplicate of job " + dup.ExistingID + " (" + dup.ExistingName + ")"
 	}
+	w.failed++
 	w.log.Warn("watched file rejected", "file", name, "reason", reason)
 	if merr := moveAside(w.o.Dir, FailedDir, c.path, reason); merr != nil {
 		w.done[c.path] = sig

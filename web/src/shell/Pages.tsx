@@ -5,12 +5,10 @@ import { JobDetail } from "../job/JobDetail.tsx";
 import { Queue } from "../queue/Queue.tsx";
 import type { Route } from "../router.ts";
 import { Servers } from "../servers/Servers.tsx";
-import { ApiKeysSection } from "../settings/ApiKeysSection.tsx";
-import { BackupSection } from "../settings/BackupSection.tsx";
-import { ImportSection } from "../settings/ImportSection.tsx";
+import { ImportPage } from "../settings/ImportPage.tsx";
 import { SchedulingSection } from "../settings/SchedulingSection.tsx";
 import { Settings } from "../settings/Settings.tsx";
-import { StorageSection } from "../settings/StorageSection.tsx";
+import { UsersPane } from "../settings/UsersPane.tsx";
 import "../settings/settings.css";
 import { StatesPage } from "../states/StatesPage.tsx";
 import { PageHead } from "./PageHead.tsx";
@@ -40,7 +38,11 @@ export function Page({ route, param }: { route: Route; param: string }) {
     case "diagnostics":
       return <Diagnostics />;
     case "settings":
-      return <Settings />;
+    case "settings-storage":
+    case "settings-backup":
+    case "settings-users":
+    case "settings-webhooks":
+      return <Settings route={route} param={param} />;
     case "scheduler":
       return (
         <>
@@ -48,32 +50,13 @@ export function Page({ route, param }: { route: Route; param: string }) {
           <SchedulingSection />
         </>
       );
-    case "settings-storage":
-      return (
-        <>
-          <PageHead eyebrow="Settings" title="Storage" />
-          <StorageSection />
-        </>
-      );
-    case "settings-backup":
-      return (
-        <>
-          <PageHead eyebrow="Settings" title="Backup" />
-          <BackupSection />
-        </>
-      );
     case "import":
-      return (
-        <>
-          <PageHead eyebrow="Settings" title="Import SABnzbd config" />
-          <ImportSection />
-        </>
-      );
+      return <ImportPage />;
     case "api":
       return (
         <>
           <PageHead eyebrow="Settings" title="API and keys" />
-          <ApiKeysSection />
+          <UsersPane />
         </>
       );
     case "states":
@@ -81,8 +64,6 @@ export function Page({ route, param }: { route: Route; param: string }) {
     case "statistics":
       return <Statistics />;
     case "activity":
-    case "settings-users":
-    case "settings-webhooks":
     case "customize":
       return <Planned route={route} />;
   }

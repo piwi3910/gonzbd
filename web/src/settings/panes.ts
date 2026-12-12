@@ -1,0 +1,57 @@
+import type { Route } from "../router.ts";
+
+export interface PaneDef {
+  id: string;
+  label: string;
+  icon: string;
+  group?: string;
+}
+
+/** The settings navigation of the SettingsStorage and SettingsBackup artboards. */
+export const PANES: PaneDef[] = [
+  { id: "general", label: "General", icon: "settings", group: "Core" },
+  { id: "downloads", label: "Downloads", icon: "download" },
+  { id: "scheduling", label: "Scheduling", icon: "calendar-clock" },
+  { id: "storage", label: "Storage and categories", icon: "hard-drive" },
+  { id: "pp", label: "Post-processing", icon: "wrench" },
+  {
+    id: "integrations",
+    label: "Sonarr and Radarr",
+    icon: "plug",
+    group: "Connect",
+  },
+  { id: "notifications", label: "Notifications", icon: "bell" },
+  { id: "webhooks", label: "Webhooks and app", icon: "webhook" },
+  { id: "watch", label: "Watched folder", icon: "folder-input" },
+  { id: "users", label: "Users and keys", icon: "users", group: "Security" },
+  { id: "network", label: "Network and proxy", icon: "globe" },
+  {
+    id: "backup",
+    label: "Backup and import",
+    icon: "archive",
+    group: "System",
+  },
+  { id: "appearance", label: "Appearance", icon: "palette" },
+  { id: "about", label: "About and updates", icon: "info" },
+];
+
+export const DEFAULT_PANE = "integrations";
+
+/** The pane a settings route shows. */
+export function paneFor(route: Route, param: string): string {
+  switch (route) {
+    case "settings-storage":
+      return "storage";
+    case "settings-backup":
+      return "backup";
+    case "settings-users":
+    case "api":
+      return "users";
+    case "settings-webhooks":
+      return "webhooks";
+  }
+  return PANES.some((p) => p.id === param) ? param : DEFAULT_PANE;
+}
+
+export const paneLabel = (id: string): string =>
+  PANES.find((p) => p.id === id)?.label ?? "Settings";

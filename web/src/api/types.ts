@@ -164,6 +164,14 @@ export interface Category {
   dir: string;
   priority: number;
   post_process: number;
+  /** Position in the list; earlier categories win when a name matches several. */
+  order?: number;
+  /** Bytes per second this category may use together; 0 is no cap. */
+  speed_cap?: number;
+  /** Null follows the post-processing default. */
+  direct_unpack?: boolean | null;
+  match_patterns?: string[];
+  start_before_lower?: boolean;
 }
 
 export interface StageLog {

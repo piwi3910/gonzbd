@@ -418,7 +418,7 @@ test.describe("TestUILiveAndScale", () => {
       .not.toBe(mBefore);
 
     // Settings: a bandwidth limit set by another client replaces the shown value.
-    await go("#/settings");
+    await go("#/settings/downloads");
     const limit = page
       .getByRole("form", { name: "Bandwidth limit" })
       .getByLabel("Limit");
@@ -559,19 +559,19 @@ test.describe("TestUILiveAndScale", () => {
       await tabTo(page, page.getByRole("button", { name: "Start benchmark" }));
       await expectFocusRing(page);
 
-      // Settings: jump to a section from the section menu.
+      // Settings: reach a pane from the settings menu.
       await open("Settings", "Settings");
       await tabTo(
         page,
         page
-          .getByRole("navigation", { name: "Settings sections" })
-          .getByRole("button", { name: "Backup" }),
+          .getByRole("navigation", { name: "Settings" })
+          .getByRole("button", { name: "Backup and import" }),
       );
       await expectFocusRing(page);
       await page.keyboard.press("Enter");
       await expect(
-        page.getByRole("heading", { name: "Backup", level: 2 }),
-      ).toBeFocused();
+        page.getByRole("heading", { name: "Backups", exact: true }),
+      ).toBeVisible();
     });
   }
 });

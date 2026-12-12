@@ -1,0 +1,124 @@
+package main
+
+// Wiring of the Settings panes (GONZBD-137): per-category engine policies,
+// the stored backups with live restore, the watched folder that can be
+// changed at run time and the clients seen on the SABnzbd API.
+
+import (
+	"context"
+	"log/slog"
+	"sync"
+
+	"github.com/piwi3910/gonzbd/internal/api"
+	"github.com/piwi3910/gonzbd/internal/backup"
+	"github.com/piwi3910/gonzbd/internal/categories"
+	"github.com/piwi3910/gonzbd/internal/engine"
+	"github.com/piwi3910/gonzbd/internal/intake"
+	"github.com/piwi3910/gonzbd/internal/job"
+	"github.com/piwi3910/gonzbd/internal/settings"
+)
+
+// categoryPolicies gives the engine the speed cap, start order flag and
+// position of every category. A failed read keeps the last good answer: a
+// busy database must not lift every cap.
+func categoryPolicies(repo *categories.Repo) func(context.Context) map[string]engine.CategoryPolicy {
+	var mu sync.Mutex
+	var last map[string]engine.CategoryPolicy
+	return func(ctx context.Context) map[string]engine.CategoryPolicy {
+		list, err := repo.List(ctx)
+		mu.Lock()
+		defer mu.Unlock()
+		if err != nil {
+			return last
+		}
+		m := make(map[string]engine.CategoryPolicy, len(list))
+		for _, c := range list {
+			m[engine.PolicyKey(c.Name)] = engine.CategoryPolicy{SpeedCap: c.SpeedCap, StartBeforeLower: c.StartBeforeLower, Order: c.Order}
+		}
+		last = m
+		return m
+	}
+}
+
+// directUnpackFor says whether a job starts direct unpack: the category's
+// own setting, else the post-processing default (the configuration's value
+// until one is stored in the settings).
+func directUnpackFor(ctx context.Context, repo *categories.Repo, sets *settings.Store, configDefault bool, category string) bool {
+	if c, err := repo.Get(ctx, category); err == nil && c.DirectUnpack != nil {
+		return *c.DirectUnpack
+	}
+	p, err := sets.PostProcess(ctx, configDefault)
+	if err != nil {
+		return configDefault
+	}
+	return p.DirectUnpack
+}
+
+// restoreHook returns backup.ServiceOptions.BeforeRestore. It pauses
+// downloads and post-processing and stops running work, and the function it
+// returns, called after the database was replaced, re-reads what the app
+// keeps of the database, re-checks the queue as at start-up (reconciliation)
+// and brings downloads back to what they were before.
+func (a *app) restoreHook(ctl *controller, sets *settings.Store, watch *intake.WatchController, configWatchDir string, logger *slog.Logger) func(context.Context) (func(context.Context) (backup.RestoreOutcome, error), error) {
+	return func(ctx context.Context) (func(context.Context) (backup.RestoreOutcome, error), error) {
+		wasDL, err := sets.DownloadsPaused(ctx)
+		if err != nil {
+			return nil, err
+		}
+		wasPP, err := sets.PostProcessingPaused(ctx)
+		if err != nil {
+			return nil, err
+		}
+		ctl.PauseDownloads(true)
+		ctl.PausePostProcessing(true)
+		if err := a.engine.Quiesce(ctx); err != nil {
+			a.engine.Unquiesce()
+			ctl.PauseDownloads(wasDL)
+			ctl.PausePostProcessing(wasPP)
+			return nil, err
+		}
+		// Work in the post-processing stages reads and writes job rows too.
+		if busy, lerr := a.jobs.List(ctx, job.ListFilter{States: []job.State{job.Verifying, job.Repairing, job.Extracting, job.Finalizing}}); lerr == nil {
+			for _, j := range busy {
+				a.pipe.Cancel(j.ID)
+			}
+		}
+		return func(ctx context.Context) (backup.RestoreOutcome, error) {
+			out := backup.RestoreOutcome{WasPaused: wasDL}
+			// The pause flags are the operator's, not the backup's: they go
+			// back to what they were. The limit comes from the backup.
+			var first error
+			keep := func(err error) {
+				if err != nil && first == nil {
+					first = err
+				}
+			}
+			keep(sets.SetPostProcessingPaused(ctx, wasPP))
+			keep(sets.SetDownloadsPaused(ctx, wasDL))
+			keep(a.servers.Reload(ctx))
+			keep(a.tuner.Load(ctx))
+			if limit, err := sets.BandwidthLimit(ctx); err == nil {
+				ctl.SetBandwidthLimit(limit)
+			} else {
+				keep(err)
+			}
+			if ws, _, err := api.EffectiveWatch(ctx, sets, configWatchDir); err == nil {
+				watch.Apply(ws)
+			} else {
+				keep(err)
+			}
+			rep, err := a.engine.Reconcile(ctx)
+			keep(err)
+			out.Requeued = len(rep.Requeued)
+			if _, err := a.pipe.Reconcile(ctx); err != nil {
+				keep(err)
+			}
+			logger.Info("restore: queue re-checked", "requeued", len(rep.Requeued), "failed", len(rep.Failed), "recovered", len(rep.Recovered))
+			ctl.PausePostProcessing(wasPP)
+			ctl.PauseDownloads(wasDL)
+			a.engine.Unquiesce()
+			out.Resumed = !wasDL
+			return out, first
+		}, nil
+	}
+}

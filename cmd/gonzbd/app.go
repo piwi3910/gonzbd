@@ -8,6 +8,7 @@ import (
 	"log/slog"
 	"net/http"
 	"os"
+	"path/filepath"
 	"sync"
 	"time"
 
@@ -17,6 +18,7 @@ import (
 	"github.com/piwi3910/gonzbd/internal/backup"
 	"github.com/piwi3910/gonzbd/internal/buildinfo"
 	"github.com/piwi3910/gonzbd/internal/categories"
+	"github.com/piwi3910/gonzbd/internal/clients"
 	"github.com/piwi3910/gonzbd/internal/config"
 	"github.com/piwi3910/gonzbd/internal/diagnose"
 	"github.com/piwi3910/gonzbd/internal/directunpack"
@@ -239,6 +241,7 @@ func start(ctx context.Context, cfg config.Config, st *store.Store, srv *httpser
 	}
 	jobs := job.NewRepo(st)
 	sets := settings.New(st)
+	catRepo := categories.NewRepo(st) // GONZBD-137: shared by intake, the engine and direct unpack
 	bus := events.NewBus(500 * time.Millisecond)
 	// BEGIN metrics (GONZBD-81, -82, -84)
 	tele := newTelemetry(bus)
@@ -272,7 +275,9 @@ func start(ctx context.Context, cfg config.Config, st *store.Store, srv *httpser
 		stageOptionsHook(&so)
 	}
 	du := directunpack.New(directunpack.Options{
-		Supervisor: so.Supervisor, IncompleteDir: cfg.IncompleteDir, Logger: logger, Enabled: cfg.DirectUnpack,
+		// Whether a job unpacks early is decided per job (category, else the
+		// post-processing default), see OnJobStart.
+		Supervisor: so.Supervisor, IncompleteDir: cfg.IncompleteDir, Logger: logger, Enabled: true,
 	})
 	a.du = du
 	a.sup = so.Supervisor
@@ -310,6 +315,9 @@ func start(ctx context.Context, cfg config.Config, st *store.Store, srv *httpser
 			if j.PostProcess < categories.PPUnpack {
 				return // the job's category does not extract, so nothing unpacks early
 			}
+			if !directUnpackFor(ctx, catRepo, sets, cfg.DirectUnpack, j.Category) {
+				return
+			}
 			pw := j.Password
 			if pw == "" {
 				_, pw = job.SplitNamePassword(j.Name)
@@ -322,7 +330,8 @@ func start(ctx context.Context, cfg config.Config, st *store.Store, srv *httpser
 				logger.Warn("recording missing articles", "job", id, "err", err)
 			}
 		},
-		Par2State: par2state.NewRepo(st),
+		Par2State:        par2state.NewRepo(st),
+		CategoryPolicies: categoryPolicies(catRepo), // GONZBD-137
 	}
 	if engineOptionsHook != nil {
 		engineOptionsHook(&engOpts)
@@ -375,8 +384,14 @@ func start(ctx context.Context, cfg config.Config, st *store.Store, srv *httpser
 	// END schedules
 
 	// ---- intake: categories, URL fetching, watched folder, duplicates ----
+	var checkOnIntake func(job.Job) // set once the native API exists (GONZBD-137)
 	a.intake = intake.New(intake.Options{
-		Jobs: jobs, Categories: categories.NewRepo(st), CompleteDir: cfg.CompleteDir, Logger: logger, Context: ctx,
+		Jobs: jobs, Categories: catRepo, CompleteDir: cfg.CompleteDir, Logger: logger, Context: ctx,
+		OnStored: func(j job.Job) {
+			if checkOnIntake != nil {
+				checkOnIntake(j)
+			}
+		},
 		AllowPrivate: func(ctx context.Context) bool {
 			if v, ok, err := sets.URLFetchAllowPrivate(ctx); err == nil && ok {
 				return v
@@ -392,10 +407,26 @@ func start(ctx context.Context, cfg config.Config, st *store.Store, srv *httpser
 	authSvc.Routes(srv)
 	a.diag.Routes(srv) // GONZBD-83
 	mgr.Routes(srv)
+	// BEGIN settings panes (GONZBD-137)
+	watchCtl := intake.NewWatchController(ctx, a.intake, logger)
+	a.watchStop = watchCtl.Stop
+	backups, err := backup.NewService(backup.ServiceOptions{
+		Store: st, Dir: filepath.Join(cfg.StateDir, "backups"), AppVersion: buildinfo.Version, TempDir: cfg.TempDir, Logger: logger,
+		BeforeRestore: a.restoreHook(ctl, sets, watchCtl, cfg.WatchDir, logger),
+	})
+	if err != nil {
+		return nil, err
+	}
+	clientSeen := clients.New(st)
+	// END settings panes
 	// BEGIN sabimport (GONZBD-66, -67, -68)
 	sabimport.New(sabimport.Options{
 		Store: st, CompleteDir: cfg.CompleteDir, IncompleteDir: cfg.IncompleteDir, Logger: logger,
 		OnChange: mgr.Reload,
+		BackupFirst: func(ctx context.Context) (string, error) {
+			it, err := backups.Create(ctx, backup.KindBeforeImport)
+			return it.Name, err
+		},
 	}).Routes(srv)
 	// END sabimport
 	backupHandler := &backup.Handler{Store: st, AppVersion: buildinfo.Version, TempDir: cfg.TempDir, Logger: logger}
@@ -407,6 +438,7 @@ func start(ctx context.Context, cfg config.Config, st *store.Store, srv *httpser
 	}
 	// END statistics
 	nativeAPI := api.New(api.Options{
+		Backups: backups, Clients: clientSeen, Watch: watchCtl, ConfigWatchDir: cfg.WatchDir, DirectUnpackDefault: cfg.DirectUnpack,
 		Stats: statsSvc,
 		Jobs:  jobs, Control: mctl, Bus: bus, Settings: sets, Logger: logger, Reprocess: a.reprocess, StageLogs: a.pipe.AttemptLogs, Intake: a.intake,
 		CompleteDir: cfg.CompleteDir, IncompleteDir: cfg.IncompleteDir,
@@ -418,10 +450,10 @@ func start(ctx context.Context, cfg config.Config, st *store.Store, srv *httpser
 		},
 	})
 	nativeAPI.Routes(srv)
+	checkOnIntake = nativeAPI.CheckOnIntake
 	// SABnzbd-compatible API (GONZBD-60..63). It authenticates by API key and
 	// is outside the session middleware; submissions go through intake, so
 	// categories, duplicate detection and the URL fetch policy apply.
-	catRepo := a.intake.Categories()
 	keys := apikeys.NewRepo(st)
 	for scope, k := range map[apikeys.Scope]string{apikeys.ScopeMain: cfg.APIKey, apikeys.ScopeNZB: cfg.NZBKey} {
 		if k == "" {
@@ -440,6 +472,7 @@ func start(ctx context.Context, cfg config.Config, st *store.Store, srv *httpser
 		Keys: keys, Categories: catRepo, Jobs: jobs, Control: mctl, Settings: sets,
 		History:   sabapi.StoreHistory{St: st},
 		Submitter: sabSubmitter{a.intake},
+		OnCall:    func(client, version string, scope apikeys.Scope) { clientSeen.Seen(client, version, string(scope)) },
 		OnAdded: func(ctx context.Context, ids []string, client string) {
 			if err := jobs.RecordClient(ctx, ids, client); err != nil {
 				logger.Warn("recording the client of added jobs", "err", err)
@@ -490,13 +523,24 @@ func start(ctx context.Context, cfg config.Config, st *store.Store, srv *httpser
 	pruner := &retention.Pruner{Jobs: jobs, Settings: sets, Logger: logger}
 	a.goRun(logger, "retention", func() error { return pruner.Run(ctx) })
 	// END history retention
-	if cfg.WatchDir != "" {
-		w := intake.NewWatcher(intake.WatchOptions{Dir: cfg.WatchDir, Submit: a.intake, Logger: logger})
-		logger.Info("watching folder for NZB files", "dir", cfg.WatchDir)
-		watchCtx, watchStop := context.WithCancel(ctx)
-		a.watchStop = watchStop
-		a.goRun(logger, "watcher", func() error { return w.Run(watchCtx) })
+	// BEGIN settings panes (GONZBD-137)
+	ws, _, err := api.EffectiveWatch(ctx, sets, cfg.WatchDir)
+	if err != nil {
+		return nil, fmt.Errorf("watched folder settings: %w", err)
 	}
+	watchCtl.Apply(ws)
+	a.goRun(logger, "clients", func() error {
+		clientSeen.Run(ctx, func(err error) { logger.Warn("recording clients of the SABnzbd API", "err", err) })
+		return nil
+	})
+	a.goRun(logger, "nightly-backup", func() error {
+		backups.RunNightly(ctx, func(ctx context.Context) (string, int, error) {
+			b, err := sets.BackupSchedule(ctx)
+			return b.NightlyAt, b.KeepDays, err
+		})
+		return nil
+	})
+	// END settings panes
 	if startedHook != nil {
 		startedHook(a)
 	}

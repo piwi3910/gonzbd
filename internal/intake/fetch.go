@@ -198,7 +198,15 @@ func (s *Service) fetchAndQueue(j job.Job, raw string, sub Submission, namedByCa
 			return &ErrDuplicate{ExistingID: ex.ID, ExistingName: ex.Name}
 		}
 	}
-	return s.o.Jobs.CompleteFetchTo(context.WithoutCancel(ctx), j.ID, name, body, total, hash, sub.StartPaused)
+	if err := s.o.Jobs.CompleteFetchTo(context.WithoutCancel(ctx), j.ID, name, body, total, hash, sub.StartPaused); err != nil {
+		return err
+	}
+	if s.o.OnStored != nil {
+		if stored, gerr := s.o.Jobs.Get(context.WithoutCancel(ctx), j.ID); gerr == nil {
+			s.o.OnStored(stored)
+		}
+	}
+	return nil
 }
 
 func firstNonEmpty(a, b string) string {
