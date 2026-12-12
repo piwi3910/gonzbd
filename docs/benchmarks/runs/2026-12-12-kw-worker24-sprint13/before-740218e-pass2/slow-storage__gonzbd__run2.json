@@ -1,0 +1,286 @@
+{
+  "schema": 3,
+  "scenario": "slow-storage",
+  "client": "gonzbd",
+  "run": 2,
+  "position": 0,
+  "status": "ok",
+  "method": {
+    "name": "test/compare",
+    "version": "740218e",
+    "document": "docs/benchmarks/README.md#method",
+    "poll_ms": 100,
+    "sample_ms": 250
+  },
+  "hardware": {
+    "host": "unknown",
+    "cpu_model": "unknown",
+    "cores": 8,
+    "ram_bytes": 33162338304,
+    "disk": "VIRTUAL-DISK",
+    "os": "Debian GNU/Linux 12 (bookworm)",
+    "arch": "arm64",
+    "docker_vm": false,
+    "docker_cpus": 8,
+    "docker_mem_bytes": 33162338304,
+    "docker_kernel": "6.12.58-current-rockchip64"
+  },
+  "software": {
+    "docker": "27.5.1 (Alpine Linux v3.21 (containerized))",
+    "go": "1.27.5",
+    "fixtures_image": "gonzbd-compare-fixtures:740218e",
+    "meter_image": "alpine@sha256:69447917796609cfd4bc55d0e4989e311549510ca3c5ee4eb768e25dce5f78bc",
+    "gonzbd_commit": "740218e",
+    "container_net": "user-defined bridge network, plain TCP (no TLS)"
+  },
+  "client_info": {
+    "version": "compare-740218e",
+    "image": "gonzbd-compare:740218e",
+    "digest": "sha256:8f24aae58962b6c42a81f03fa4580b017ea6cd180396bfc327c5923fd8d76b15",
+    "settings": {
+      "adaptive_tuning": "default (on)",
+      "cleanup": "on (archives and PAR2 removed after a successful extraction)",
+      "connections": "fixtures=20",
+      "direct_unpack": "on",
+      "extract_workers": "default (2)",
+      "memory_budget": "default",
+      "other": "product defaults",
+      "par2_repair": "on (built in, worker process)",
+      "pipeline_depth": "2 (the default the product proposes for new servers)",
+      "repair_workers": "default (1)",
+      "server_priority": "fixtures=0",
+      "tls": "off",
+      "unpack": "on",
+      "user": "1000:1000"
+    }
+  },
+  "limits": {
+    "cpus": 4,
+    "memory_mib": 2048,
+    "storage": "Docker volume on the Docker VM disk, writes throttled to /dev/mmcblk0:50mb (docker run --device-write-bps)"
+  },
+  "params": {
+    "seed": 1,
+    "scale": 1,
+    "fingerprint": "da1f3d7d64f9b7e1990bed166c5bf0c26f627dcdf36cab2621d4c71eeb0b58fc",
+    "jobs": 1,
+    "files": 10,
+    "output_bytes": 1073741820,
+    "posted_bytes": 1073741820,
+    "providers": [
+      {
+        "name": "fixtures",
+        "port": 1119,
+        "max_conns": 20,
+        "latency_ms": 0,
+        "level": 0
+      }
+    ]
+  },
+  "load": {
+    "start": [4.71, 2.65, 2.15],
+    "end": [4.23, 2.75, 2.2],
+    "max_1m": 4.79
+  },
+  "started_at": "2026-12-12T10:25:40.54280795Z",
+  "finished_at": "2026-12-12T10:26:11.1402875Z",
+  "metrics": {
+    "wall_seconds": 21.074155167,
+    "output_mbps": 50.95064601599647,
+    "avg_net_mbps": 52.68257442360133,
+    "peak_net_mbps": 255.7055747663551,
+    "net_rx_bytes": 1110240748,
+    "cpu_seconds": 5.573779,
+    "peak_mem_mib": 30.33984375,
+    "peak_working_set_mib": 61.91796875,
+    "throttled_seconds": 0,
+    "api_p50_ms": 1.478,
+    "api_p95_ms": 2.689,
+    "api_max_ms": 34.333,
+    "api_requests": 229,
+    "jobs": [
+      {
+        "name": "bench.slow-storage",
+        "seconds": 21.074155167
+      }
+    ],
+    "disk_write_bytes": 1074253824,
+    "disk_write_ios": 2242
+  },
+  "correctness": {
+    "checked": 10,
+    "matched": 10,
+    "missing": 0,
+    "mismatch": 0,
+    "extra": 0,
+    "identical": true
+  },
+  "samples": [
+    {
+      "t": 0,
+      "rx": 0,
+      "cpu": 0,
+      "mem": 5.0859375
+    },
+    {
+      "t": 1.06,
+      "rx": 215202391,
+      "cpu": 1.102272,
+      "mem": 17.078125,
+      "wbytes": 38916096,
+      "wios": 78
+    },
+    {
+      "t": 2.12,
+      "rx": 359401865,
+      "cpu": 1.699389,
+      "mem": 22.94140625,
+      "wbytes": 93478912,
+      "wios": 189
+    },
+    {
+      "t": 3.19,
+      "rx": 359405315,
+      "cpu": 1.758893,
+      "mem": 23.07421875,
+      "wbytes": 149475328,
+      "wios": 299
+    },
+    {
+      "t": 4.25,
+      "rx": 359409008,
+      "cpu": 1.777625,
+      "mem": 23.1171875,
+      "wbytes": 205049856,
+      "wios": 405
+    },
+    {
+      "t": 5.33,
+      "rx": 498592983,
+      "cpu": 2.492473,
+      "mem": 23.87890625,
+      "wbytes": 261054464,
+      "wios": 524
+    },
+    {
+      "t": 6.39,
+      "rx": 498596367,
+      "cpu": 2.507398,
+      "mem": 24.15234375,
+      "wbytes": 315604992,
+      "wios": 635
+    },
+    {
+      "t": 7.45,
+      "rx": 498600060,
+      "cpu": 2.537817,
+      "mem": 24.3359375,
+      "wbytes": 370491392,
+      "wios": 751
+    },
+    {
+      "t": 8.52,
+      "rx": 498603444,
+      "cpu": 2.554453,
+      "mem": 24.4609375,
+      "wbytes": 427012096,
+      "wios": 866
+    },
+    {
+      "t": 9.59,
+      "rx": 772208409,
+      "cpu": 3.788122,
+      "mem": 26.2421875,
+      "wbytes": 482451456,
+      "wios": 993
+    },
+    {
+      "t": 10.65,
+      "rx": 772211793,
+      "cpu": 3.817787,
+      "mem": 26.5234375,
+      "wbytes": 537120768,
+      "wios": 1109
+    },
+    {
+      "t": 11.72,
+      "rx": 772215486,
+      "cpu": 3.835274,
+      "mem": 26.66015625,
+      "wbytes": 590999552,
+      "wios": 1220
+    },
+    {
+      "t": 12.78,
+      "rx": 828466712,
+      "cpu": 4.110355,
+      "mem": 27.13671875,
+      "wbytes": 648470528,
+      "wios": 1339
+    },
+    {
+      "t": 13.85,
+      "rx": 911644601,
+      "cpu": 4.423663,
+      "mem": 27.78515625,
+      "wbytes": 703229952,
+      "wios": 1452
+    },
+    {
+      "t": 14.92,
+      "rx": 1050825932,
+      "cpu": 5.090759,
+      "mem": 28.7890625,
+      "wbytes": 759889920,
+      "wios": 1569
+    },
+    {
+      "t": 15.98,
+      "rx": 1050829316,
+      "cpu": 5.106063,
+      "mem": 28.92578125,
+      "wbytes": 814505984,
+      "wios": 1686
+    },
+    {
+      "t": 17.05,
+      "rx": 1050833009,
+      "cpu": 5.16406,
+      "mem": 29.12109375,
+      "wbytes": 867676160,
+      "wios": 1796
+    },
+    {
+      "t": 18.11,
+      "rx": 1050836393,
+      "cpu": 5.180722,
+      "mem": 29.26171875,
+      "wbytes": 922025984,
+      "wios": 1910
+    },
+    {
+      "t": 19.18,
+      "rx": 1110234289,
+      "cpu": 5.532203,
+      "mem": 29.81640625,
+      "wbytes": 975065088,
+      "wios": 2020
+    },
+    {
+      "t": 20.24,
+      "rx": 1110237673,
+      "cpu": 5.555234,
+      "mem": 29.9765625,
+      "wbytes": 1033785344,
+      "wios": 2144
+    },
+    {
+      "t": 21.31,
+      "rx": 1110240748,
+      "cpu": 5.573779,
+      "mem": 30.33984375,
+      "wbytes": 1074253824,
+      "wios": 2242
+    }
+  ]
+}
