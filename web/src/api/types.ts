@@ -406,6 +406,9 @@ export interface MetricsSeries {
   decoded_bytes_per_sec?: (number | null)[];
   connections?: (number | null)[];
   cpu_percent?: (number | null)[];
+  worker_cpu_percent?: (number | null)[];
+  memory_bytes?: (number | null)[];
+  write_backlog_bytes?: (number | null)[];
   latency_ms?: (number | null)[];
 }
 

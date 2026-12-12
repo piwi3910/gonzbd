@@ -1566,6 +1566,43 @@ paths:
             application/json:
               schema: { $ref: "#/components/schemas/Error" }
         "413": { $ref: "#/components/responses/Error" }
+  /api/v1/diagnostics/verdict:
+    get:
+      summary: The stage that most likely limits the download rate now
+      description: >
+        Applies simple documented rules (internal/diagnose/verdict.go) to the
+        metrics series of the window, the latest sampler digest and the
+        engine's buffer counters, and names the likely limit: provider,
+        decode, disk, memory, or unknown, with a confidence and the evidence
+        numbers behind it. It runs no load of its own; the benchmark does.
+      parameters:
+        - name: window
+          in: query
+          required: false
+          description: Window of the evidence as a duration, 10s to 24h. Default 5m.
+          schema: { type: string, example: 5m }
+      responses:
+        "200":
+          description: The verdict.
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/DiagnosticsVerdict" }
+        "400": { $ref: "#/components/responses/Error" }
+  /api/v1/diagnostics/bundle:
+    get:
+      summary: Download the support bundle
+      description: >
+        Streams a zip with the configuration without secrets, the recent log
+        lines (bounded), the metrics series and digest, version and build
+        information, the server list without credentials, the benchmark
+        report and the database schema version. Credentials, API keys and
+        secret URL parameters are removed from every file.
+      responses:
+        "200":
+          description: The zip archive.
+          content:
+            application/zip:
+              schema: { type: string, format: binary }
   /api/v1/servers:
     get:
       summary: List the configured Usenet servers
@@ -3002,6 +3039,50 @@ components:
               path: { type: string }
               reason: { type: string }
         errors: { type: array, items: { type: string } }
+    DiagnosticsVerdict:
+      type: object
+      required:
+        [
+          cause,
+          confidence,
+          confidence_label,
+          title,
+          summary,
+          idle,
+          window_seconds,
+          samples,
+          scores,
+          evidence,
+        ]
+      properties:
+        cause: { type: string, enum: [provider, decode, disk, memory, unknown] }
+        confidence: { type: number, description: "0 to 1." }
+        confidence_label: { type: string, enum: [high, medium, low] }
+        title: { type: string }
+        summary: { type: string }
+        idle:
+          { type: boolean, description: Nothing was downloading in the window. }
+        window_seconds: { type: integer }
+        samples: { type: integer, description: Series samples the window held. }
+        scores:
+          type: object
+          description: Score of each stage, 0 (headroom) to 1 (at its ceiling).
+          additionalProperties: { type: number }
+        evidence:
+          type: array
+          items:
+            type: object
+            required: [name, label, value, unit]
+            properties:
+              name: { type: string }
+              label: { type: string }
+              value: { type: number }
+              unit:
+                {
+                  type: string,
+                  enum: [percent, bytes_per_sec, bytes, ms, count],
+                }
+              note: { type: string }
     MetricsSeries:
       type: object
       description: Parallel arrays, one value per step; null is a gap.
@@ -3016,6 +3097,7 @@ components:
         decoded_bytes_per_sec: { $ref: "#/components/schemas/SeriesColumn" }
         connections: { $ref: "#/components/schemas/SeriesColumn" }
         cpu_percent: { $ref: "#/components/schemas/SeriesColumn" }
+        worker_cpu_percent: { $ref: "#/components/schemas/SeriesColumn" }
         memory_bytes: { $ref: "#/components/schemas/SeriesColumn" }
         write_backlog_bytes: { $ref: "#/components/schemas/SeriesColumn" }
         latency_ms: { $ref: "#/components/schemas/SeriesColumn" }

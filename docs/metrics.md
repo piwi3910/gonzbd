@@ -186,13 +186,14 @@ estimates that never understate. The keys are listed in
 `GET /api/v1/metrics/series?window=1h&step=60s` serves the last day of the
 snapshot's numbers for the charts of the Dashboard, Servers and Diagnostics
 views: network and decoded bytes per second, active connections, process CPU
-percent, resident memory and the write backlog. `?server=<id>` returns that
+percent, the CPU percent of the repair and extract workers, resident memory
+and the write backlog. `?server=<id>` returns that
 server's network and decoded bytes per second, connections and mean request
 latency instead.
 
 The sampler's two-second samples are averaged into 10-second slots held in a
 ring of 8640 slots (24 hours). The ring is allocated once, so a sample
-allocates nothing (`BenchmarkSeriesSample`). It costs 207,360 bytes for the
+allocates nothing (`BenchmarkSeriesSample`). It costs 241,920 bytes for the
 global ring and 138,240 bytes for each server (float32 per slot and channel);
 a server's ring is dropped a day after the server was removed. The ring lives
 in memory only: a restart starts it empty. `window` is at most 24h and `step`
@@ -204,6 +205,26 @@ The server stats (`GET /api/v1/servers/{id}/stats`) also carry
 `bytes_today` (since local midnight, persisted), `missing_rate`
 (missing / (ok + missing)) and `recovered_articles` (articles another server
 reported missing that this one delivered).
+
+## Likely limit and support bundle
+
+`GET /api/v1/diagnostics/verdict?window=5m` names the stage that most likely
+limits the download rate now: `provider`, `decode`, `disk`, `memory` or
+`unknown`. It reads the series of the window, the latest digest and the
+engine's buffer counters, and applies the rules documented at the top of
+`internal/diagnose/verdict.go` (a score from 0 to 1 per stage from linear
+ramps; the top score names the cause when it is at least 0.4; the confidence
+drops when the runner-up is close or the window is short). The response lists
+the evidence numbers the rules read. It generates no load; the benchmark does.
+
+`GET /api/v1/diagnostics/bundle` streams a zip for a bug report: the
+configuration without secrets, the recent log lines (the last 500, each cut at
+2 KiB), the metrics digest and the series (the last hour and the last day), the
+verdict, the last benchmark report, build information, the database schema
+version and the server list without credentials. Credentials, API keys and
+secret URL parameters are removed from every file: by `internal/redact`, by
+field name in the JSON files and by searching for the configured secret values
+themselves.
 
 ## Diagnostic benchmark
 

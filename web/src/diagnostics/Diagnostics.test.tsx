@@ -1,6 +1,5 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import {
-  act,
   cleanup,
   render,
   screen,
@@ -13,7 +12,8 @@ import { LiveContext, type LiveView } from "../events/useEventStream.ts";
 import { initialStream } from "../events/stream.ts";
 import { mockApi } from "../test/helpers.ts";
 import { Diagnostics } from "./Diagnostics.tsx";
-import type { BenchmarkStatus, MetricsSummary } from "./types.ts";
+import type { MetricsSeries } from "../api/types.ts";
+import type { BenchmarkStatus, MetricsSummary, Verdict } from "./types.ts";
 
 const summary: MetricsSummary = {
   time: "2026-05-01T12:00:00Z",
@@ -126,6 +126,45 @@ const report: BenchmarkStatus = {
   ],
 };
 
+const verdictBody: Verdict = {
+  cause: "provider",
+  confidence: 0.62,
+  confidence_label: "medium",
+  title: "Likely limit: provider throughput",
+  summary:
+    "Connections are 92% used while decode CPU sits at 31%. Local decoding and storage have headroom, so the provider side limits the rate.",
+  idle: false,
+  window_seconds: 300,
+  samples: 30,
+  scores: { provider: 0.62, decode: 0.1, disk: 0, memory: 0 },
+  evidence: [
+    {
+      name: "network",
+      label: "Network",
+      value: 90_000_000,
+      unit: "bytes_per_sec",
+      note: "mean over the window",
+    },
+    {
+      name: "decode_cpu",
+      label: "Decode CPU",
+      value: 31,
+      unit: "percent",
+      note: "share of all cores, latest sample",
+    },
+  ],
+};
+
+const series: MetricsSeries = {
+  start: "2026-05-01T11:55:00Z",
+  window_seconds: 300,
+  step_seconds: 10,
+  points: 4,
+  cpu_percent: [100, 120, null, 160],
+  worker_cpu_percent: [0, 0, 40, 80],
+  memory_bytes: [1_073_741_824, 1_073_741_824, 1_073_741_824, 1_073_741_824],
+};
+
 beforeEach(() => setCsrfToken("tok"));
 afterEach(() => {
   cleanup();
@@ -139,6 +178,8 @@ function setup(
 ) {
   const api = mockApi({
     "GET /api/v1/metrics": { summary, families: [] },
+    "GET /api/v1/diagnostics/verdict": verdictBody,
+    "GET /api/v1/metrics/series": series,
     ...routes,
   });
   vi.stubGlobal("fetch", api.fetch);
@@ -154,81 +195,215 @@ function setup(
   };
 }
 
+const idle = { "GET /api/v1/diagnostics/benchmark": { state: "idle" } };
+
+describe("Diagnostics verdict", () => {
+  // The headline must name the limit and fold the evidence behind a button, so a number is never shown without its source.
+  it("shows the likely limit and reveals the evidence numbers on demand", async () => {
+    const { api } = setup(idle);
+    expect(
+      await screen.findByText("Likely limit: provider throughput"),
+    ).toBeTruthy();
+    expect(
+      screen.getByText(/Local decoding and storage have headroom/),
+    ).toBeTruthy();
+    expect(
+      api.calls.some(
+        (c) =>
+          c.path === "/api/v1/diagnostics/verdict" &&
+          c.search.includes("window=300s"),
+      ),
+    ).toBe(true);
+    expect(
+      screen.queryByRole("region", { name: "Evidence behind the verdict" }),
+    ).toBeNull();
+    const user = userEvent.setup();
+    await user.click(screen.getByRole("button", { name: "Show evidence" }));
+    const ev = screen.getByRole("region", {
+      name: "Evidence behind the verdict",
+    });
+    expect(within(ev).getByText("Decode CPU")).toBeTruthy();
+    expect(within(ev).getByText("31%")).toBeTruthy();
+    expect(within(ev).getByText("85.8 MiB/s")).toBeTruthy();
+    expect(within(ev).getByText(/confidence medium \(62%\)/)).toBeTruthy();
+    expect(screen.getByRole("button", { name: "Hide evidence" })).toBeTruthy();
+  });
+
+  // Changing the window must ask for that window, not keep the old verdict.
+  it("asks for the chosen window", async () => {
+    const { api } = setup(idle);
+    await screen.findByText("Likely limit: provider throughput");
+    await userEvent.click(screen.getByRole("radio", { name: "1h" }));
+    await waitFor(() =>
+      expect(
+        api.calls.some(
+          (c) =>
+            c.path === "/api/v1/diagnostics/verdict" &&
+            c.search.includes("window=3600s"),
+        ),
+      ).toBe(true),
+    );
+  });
+
+  // Without a named cause the alert must not pretend to know one.
+  it("says so when nothing is downloading", async () => {
+    setup({
+      ...idle,
+      "GET /api/v1/diagnostics/verdict": {
+        ...verdictBody,
+        cause: "unknown",
+        idle: true,
+        title: "No limit to name: nothing is downloading",
+        summary: "The network moved almost nothing in this window.",
+      },
+    });
+    expect(
+      await screen.findByText("No limit to name: nothing is downloading"),
+    ).toBeTruthy();
+  });
+
+  it("links the support bundle as a download", async () => {
+    setup(idle);
+    const link = (await screen.findByRole("link", {
+      name: /Download support bundle/,
+    })) as HTMLAnchorElement;
+    expect(link.getAttribute("href")).toContain("/api/v1/diagnostics/bundle");
+    expect(link.hasAttribute("download")).toBe(true);
+  });
+});
+
 describe("Diagnostics live figures", () => {
   // Decoded and network rates shown as the same number would hide a wrong field mapping.
-  it("shows decoded versus network throughput, per-server rows, CPU, memory and write backlog", async () => {
-    setup({ "GET /api/v1/diagnostics/benchmark": { state: "idle" } });
+  it("shows the pipeline stages with their own rates and meters", async () => {
+    setup(idle);
+    const pipe = (
+      await screen.findByRole("heading", { name: "Pipeline" })
+    ).closest("section")!;
+    expect(within(pipe).getByText("42.0 MiB/s")).toBeTruthy(); // network
+    expect(within(pipe).getAllByText("40.0 MiB/s").length).toBe(2); // decode and write
     expect(
-      await screen.findByRole("heading", { name: "Throughput" }),
+      within(pipe).getByText("12 conns · 4 deep · 40 in flight"),
     ).toBeTruthy();
     expect(
-      screen.getByText("Decoded (useful data)").nextSibling?.textContent,
-    ).toBe("40.0 MiB/s");
+      within(pipe).getByText(/of 256 MiB budget · backlog peak 9.0 MiB/),
+    ).toBeTruthy();
     expect(
-      screen.getByText("Network (received)").nextSibling?.textContent,
-    ).toBe("42.0 MiB/s");
-    expect(screen.getByText("Write backlog").nextSibling?.textContent).toBe(
-      "2.0 MiB",
-    );
-    expect(screen.getByText("gonzbd CPU").nextSibling?.textContent).toBe(
-      "85.0% of one core",
-    );
-    expect(screen.getByText("Container memory").nextSibling?.textContent).toBe(
-      "400 MiB of 2.0 GiB",
-    );
-    const table = screen.getByRole("region", {
-      name: "Per-server measurements",
+      within(pipe).getByText(/queue 3 · write 0.4 ms · backlog 2.0 MiB/),
+    ).toBeTruthy();
+    // Decode CPU: 38.5% of one core over eight cores is 5% of all cores.
+    expect(
+      within(pipe)
+        .getByRole("meter", { name: "Decode CPU" })
+        .getAttribute("aria-valuenow"),
+    ).toBe("4.8125");
+    expect(
+      within(pipe)
+        .getByRole("meter", { name: "Provider capacity used" })
+        .getAttribute("aria-valuenow"),
+    ).toBe("60");
+  });
+
+  it("shows process meters against the CPU quota and the container memory limit", async () => {
+    setup(idle, {
+      ...summary,
+      process: {
+        ...summary.process,
+        cgroup_cpu_limit: 4,
+        uptime_seconds: 6 * 86400 + 4 * 3600,
+        cgroup_throttled_sec: 0,
+      },
     });
-    const row = within(table).getByRole("row", { name: /Main/ });
-    expect(row.textContent).toContain("12 active, 3 idle of 20");
-    expect(row.textContent).toContain("40 of depth 4");
-    expect(row.textContent).toContain("38 ms");
+    const proc = (
+      await screen.findByRole("heading", { name: "Process" })
+    ).closest("section")!;
+    expect(within(proc).getByText("0.9 of 4 cores")).toBeTruthy();
     expect(
-      within(screen.getByRole("region", { name: "Stage timings" })).getByText(
-        "verify",
+      within(proc).getByText(
+        "400 / 2048 MiB".replace("400 / 2048 MiB", "0.39 / 2.00 GiB"),
       ),
     ).toBeTruthy();
+    expect(within(proc).getByText("0 s in window")).toBeTruthy();
+    expect(within(proc).getByText("6 d 4 h")).toBeTruthy();
+    expect(within(proc).getByText("90")).toBeTruthy(); // goroutines
   });
 
   // The page must say so when container limits are unavailable instead of printing zeros.
   it("says container figures are unavailable without cgroup v2", async () => {
-    setup(
-      { "GET /api/v1/diagnostics/benchmark": { state: "idle" } },
-      {
-        ...summary,
-        process: { ...summary.process, cgroup: false },
-      },
-    );
+    setup(idle, { ...summary, process: { ...summary.process, cgroup: false } });
     expect(
       await screen.findByText("not available (no cgroup v2)"),
     ).toBeTruthy();
-    expect(screen.queryByText("Container memory")).toBeNull();
+    expect(screen.queryByText("Memory · container")).toBeNull();
+    expect(screen.getByText("Memory · process")).toBeTruthy();
   });
 
-  // Charts must have a text alternative with the current values.
-  it("labels the charts with the current values and grows them as samples arrive", async () => {
-    const { rerender } = setup({
-      "GET /api/v1/diagnostics/benchmark": { state: "idle" },
+  it("lists connections by server with errors and the missing share", async () => {
+    setup(idle);
+    const table = await screen.findByRole("region", {
+      name: "Per-server connection measurements",
     });
+    const row = within(table).getByRole("row", { name: /Main/ });
+    expect(row.textContent).toContain("12 / 3 / 20");
+    expect(row.textContent).toContain("38 ms");
+    expect(row.textContent).toContain("100 ms"); // p95
+    expect(row.textContent).toContain("6.54%"); // 7 missing of 107 articles
+    expect(
+      within(row).getByRole("link", { name: "Main" }).getAttribute("href"),
+    ).toContain("servers");
+  });
+
+  it("shows API classes, the event stream freshness and the stage timings", async () => {
+    setup(idle);
+    const api = await screen.findByRole("region", {
+      name: "API response times",
+    });
+    expect(within(api).getByText("Native API")).toBeTruthy();
+    expect(within(api).getByText("1.5 ms")).toBeTruthy();
+    expect(within(api).getByText("live")).toBeTruthy();
+    const stages = screen
+      .getByRole("heading", { name: "Post-processing stages" })
+      .closest("section")!;
+    expect(within(stages).getByText("Verify · 4 runs, 1 failed")).toBeTruthy();
+    expect(within(stages).getByText("mean 3 s")).toBeTruthy();
+  });
+
+  // Charts must have a text alternative.
+  it("draws the resources in percent of their limit with a legend of the latest values", async () => {
+    setup(idle);
     const chart = await screen.findByRole("img", {
-      name: /Decoded 40.0 MiB\/s and network 42.0 MiB\/s/,
+      name: /Resource use as a percent of its limit, last 5 min/,
     });
-    expect(chart.querySelectorAll("polyline").length).toBe(0); // one sample draws no line yet
-    act(() =>
-      rerender({
-        ...summary,
-        time: "2026-05-01T12:00:02Z",
-        decoded_bytes_per_sec: 1_048_576,
-      }),
-    );
-    const next = await screen.findByRole("img", { name: /Decoded 1.0 MiB\/s/ });
-    expect(next.querySelectorAll("polyline").length).toBe(2);
+    expect(chart.querySelectorAll("polyline").length).toBe(3);
+    const card = chart.closest("section")!;
+    // 160% of one core with a 4 core quota = 40%; workers 80% = 20%; memory 1 GiB of 2 GiB = 50%.
+    expect(
+      within(card).getByText("gonzbd CPU").parentElement!.textContent,
+    ).toContain("40%");
+    expect(
+      within(card).getByText("Workers CPU").parentElement!.textContent,
+    ).toContain("20%");
+    expect(
+      within(card).getByText("Memory").parentElement!.textContent,
+    ).toContain("50%");
+  });
+
+  // Without a container memory limit a percent of limit cannot be drawn honestly.
+  it("leaves memory out of the chart without a container limit", async () => {
+    setup(idle, {
+      ...summary,
+      process: { ...summary.process, cgroup_memory_max_bytes: 0 },
+    });
+    const chart = await screen.findByRole("img", { name: /Resource use/ });
+    expect(chart.querySelectorAll("polyline").length).toBe(2);
+    expect(screen.getByText(/Memory is not drawn/)).toBeTruthy();
   });
 
   // Without any pushed sample the page must still fill itself from the snapshot route.
   it("loads the snapshot when the stream has delivered nothing yet", async () => {
-    setup({ "GET /api/v1/diagnostics/benchmark": { state: "idle" } }, null);
-    expect(await screen.findByText("Decoded (useful data)")).toBeTruthy();
+    setup(idle, null);
+    expect(
+      await screen.findByRole("heading", { name: "Pipeline" }),
+    ).toBeTruthy();
   });
 });
 
@@ -239,18 +414,47 @@ describe("Diagnostic benchmark panel", () => {
     expect(
       await screen.findByText(/benchmark is not available in this build/),
     ).toBeTruthy();
-    expect(screen.queryByRole("alert")).toBeNull();
+    expect(screen.queryByText(/Benchmark running/)).toBeNull();
     expect(
-      screen.queryByRole("button", { name: /Start benchmark/ }),
-    ).toBeNull();
+      (
+        screen.getAllByRole("button", {
+          name: "Run benchmark",
+        })[0] as HTMLButtonElement
+      ).disabled,
+    ).toBe(true);
   });
 
   // Showing the verdict without its uncertainty and evidence would claim more than was measured.
-  it("shows the verdict with its uncertainty and evidence table", async () => {
-    setup({ "GET /api/v1/diagnostics/benchmark": report });
+  it("shows the measured rates, the verdict with its uncertainty and the evidence", async () => {
+    setup({
+      "GET /api/v1/diagnostics/benchmark": {
+        ...report,
+        measurements: {
+          network: {
+            raw: { bytes_per_sec: 100 * 1048576, samples: 9 },
+            servers: [
+              { id: "s1", name: "Alpha", connections: 60, bytes_per_sec: 1 },
+            ],
+          },
+          decode: {
+            multi_core: { bytes_per_sec: 1840 * 1048576, samples: 9 },
+            cores: 4,
+          },
+          storage: {
+            write_sync: { bytes_per_sec: 612 * 1048576, samples: 9 },
+            dir: "/downloads/incomplete",
+          },
+        },
+      },
+    });
     expect(await screen.findByText("network limited")).toBeTruthy();
     expect(screen.getByText(/confidence 70%/)).toBeTruthy();
     expect(screen.getByText(/One server only/)).toBeTruthy();
+    expect(screen.getByText("Provider (Alpha, 60 conns)")).toBeTruthy();
+    expect(screen.getByText("100 MiB/s")).toBeTruthy();
+    expect(screen.getByText("Decode, 4 cores")).toBeTruthy();
+    expect(screen.getByText("Disk write, /downloads/incomplete")).toBeTruthy();
+    expect(screen.getByText(/Last run/)).toBeTruthy();
     const ev = screen.getByRole("region", { name: "Benchmark evidence" });
     expect(within(ev).getByText("network throughput")).toBeTruthy();
     expect(within(ev).getByText("41.90 MB/s")).toBeTruthy();
@@ -268,9 +472,10 @@ describe("Diagnostic benchmark panel", () => {
       },
     });
     const user = userEvent.setup();
-    await user.click(
-      await screen.findByRole("button", { name: "Start benchmark" }),
-    );
+    const buttons = await screen.findAllByRole("button", {
+      name: "Run benchmark",
+    });
+    await user.click(buttons[buttons.length - 1]!);
     await waitFor(() =>
       expect(api.calls.filter((c) => c.method === "POST").length).toBe(1),
     );
@@ -288,9 +493,9 @@ describe("Diagnostic benchmark panel", () => {
     ).toBeTruthy();
     expect(
       (
-        screen.getByRole("button", {
-          name: "Start benchmark",
-        }) as HTMLButtonElement
+        screen.getAllByRole("button", {
+          name: "Run benchmark",
+        })[0] as HTMLButtonElement
       ).disabled,
     ).toBe(false);
   }, 10000);

@@ -27,7 +27,7 @@ func TestSeriesRingBounded(t *testing.T) {
 	// than 24 hours, or if a removed server's series is never released.
 	s := NewSeries()
 	g, per := s.Bytes()
-	if g != 6*SeriesSlots*4 || per != 4*SeriesSlots*4 {
+	if g != 7*SeriesSlots*4 || per != 4*SeriesSlots*4 {
 		t.Fatalf("memory per ring: %d, %d", g, per)
 	}
 	t0 := time.Unix(1_700_000_000, 0)
@@ -35,7 +35,7 @@ func TestSeriesRingBounded(t *testing.T) {
 	for i := 0; i < 3*24*3600/2; i++ {
 		s.Observe(seriesSummary(t0.Add(time.Duration(i)*2*time.Second), 1000))
 	}
-	if len(s.global.data) != 6*SeriesSlots || len(s.servers) != 2 || len(s.servers["a"].data) != 4*SeriesSlots {
+	if len(s.global.data) != 7*SeriesSlots || len(s.servers) != 2 || len(s.servers["a"].data) != 4*SeriesSlots {
 		t.Fatalf("ring sizes changed: global %d, servers %d", len(s.global.data), len(s.servers))
 	}
 	res, err := s.Query(24*time.Hour, time.Hour, "")

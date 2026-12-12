@@ -133,3 +133,10 @@
   font-size: 12px;
   overflow-wrap: anywhere;
 }
+.gz-bottleneck {
+  color: inherit;
+  text-decoration: none;
+}
+.gz-bottleneck:hover {
+  text-decoration: underline;
+}

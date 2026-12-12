@@ -11,9 +11,15 @@ import {
   SegmentedControl,
   StatCard,
 } from "../ds/index.ts";
+import { Bottleneck } from "./Bottleneck.tsx";
 import { useLive } from "../events/useEventStream.ts";
 import { formatBytes, formatClock, formatEta, formatSpeed } from "../format.ts";
-import { STATE_LABEL, groupCount, statesOf, type StateGroup } from "../queue/model.ts";
+import {
+  STATE_LABEL,
+  groupCount,
+  statesOf,
+  type StateGroup,
+} from "../queue/model.ts";
 import { QueueTable } from "../queue/QueueTable.tsx";
 import { useQueueActions } from "../queue/useQueueActions.tsx";
 import { useQueueData } from "../queue/useQueueData.ts";
@@ -56,7 +62,11 @@ function split(text: string): [string, string] {
 }
 
 const stepLabel = (s: number) =>
-  s < 60 ? `${s} s` : s < 3600 ? `${Math.round(s / 60)} min` : `${Math.round(s / 3600)} h`;
+  s < 60
+    ? `${s} s`
+    : s < 3600
+      ? `${Math.round(s / 60)} min`
+      : `${Math.round(s / 3600)} h`;
 
 const fill = (col: (number | null)[] | undefined, n: number): number[] => {
   const out: number[] = [];
@@ -124,11 +134,15 @@ export function Dashboard() {
   const network = metrics?.network_bytes_per_sec ?? 0;
   const servers = metrics?.servers ?? [];
   const conns = servers.reduce((a, s) => a + s.active_connections, 0);
-  const ceiling = servers.reduce((a, s) => a + (s.enabled ? s.connection_ceiling : 0), 0);
+  const ceiling = servers.reduce(
+    (a, s) => a + (s.enabled ? s.connection_ceiling : 0),
+    0,
+  );
   const counts = summary?.counts;
   const articles = metrics?.articles;
   const total = articles ? articles.ok + articles.missing + articles.failed : 0;
-  const missingPct = articles && total > 0 ? (articles.missing / total) * 100 : null;
+  const missingPct =
+    articles && total > 0 ? (articles.missing / total) * 100 : null;
   const [speedNum, speedUnit] = split(formatSpeed(decoded));
   const [remNum, remUnit] = split(formatBytes(summary?.bytes_remaining ?? 0));
 
@@ -138,23 +152,35 @@ export function Dashboard() {
   const dec = fill(series?.decoded_bytes_per_sec, n).map((v) => v / MIB);
   const conSeries = fill(series?.connections, n);
   const limit = status?.bandwidth_limit ?? 0;
-  const sampled = (series?.network_bytes_per_sec ?? []).filter((v) => typeof v === "number") as number[];
+  const sampled = (series?.network_bytes_per_sec ?? []).filter(
+    (v) => typeof v === "number",
+  ) as number[];
   const peak = sampled.length ? Math.max(...sampled) : 0;
-  const avg = sampled.length ? sampled.reduce((a, b) => a + b, 0) / sampled.length : 0;
-  const downloaded = ((series?.decoded_bytes_per_sec ?? []).filter((v) => typeof v === "number") as number[]).reduce(
-    (a, b) => a + b * (series?.step_seconds ?? 0),
-    0,
-  );
+  const avg = sampled.length
+    ? sampled.reduce((a, b) => a + b, 0) / sampled.length
+    : 0;
+  const downloaded = (
+    (series?.decoded_bytes_per_sec ?? []).filter(
+      (v) => typeof v === "number",
+    ) as number[]
+  ).reduce((a, b) => a + b * (series?.step_seconds ?? 0), 0);
   const win = series?.window_seconds ?? rangeSeconds(range);
   const labels = series
     ? [0, 1, 2, 3, 4].map((i) =>
-        hhmm(new Date(new Date(series.start).getTime() + (series.window_seconds * 1000 * i) / 4)),
+        hhmm(
+          new Date(
+            new Date(series.start).getTime() +
+              (series.window_seconds * 1000 * i) / 4,
+          ),
+        ),
       )
     : [];
   const clamped = range === "7d";
   const rangeText = clamped
     ? "last 24 h (the telemetry ring keeps 24 h, so 7 d shows its full length)"
-    : `last ${RANGES.find((r) => r.value === range)?.value.replace("m", " min").replace("h", " h")}`;
+    : `last ${RANGES.find((r) => r.value === range)
+        ?.value.replace("m", " min")
+        .replace("h", " h")}`;
 
   // ---- storage alert ----
   const sv = info?.volumes.find((v) => v.roles.includes("incomplete"));
@@ -170,15 +196,22 @@ export function Dashboard() {
             : "The incomplete volume is projected to run low"
         }
         action={
-          <Button variant="secondary" size="sm" onClick={() => navigate("settings-storage")}>
+          <Button
+            variant="secondary"
+            size="sm"
+            onClick={() => navigate("settings-storage")}
+          >
             Review storage
           </Button>
         }
       >
-        {dir?.path ?? "The incomplete directory"} has {formatBytes(sv.free_bytes ?? 0)} free. Intake pauses below{" "}
-        {formatBytes(sv.pause_threshold_bytes)}; the queue needs up to {formatBytes(sv.projected_need_bytes)} on this
-        volume at one time.
-        {!sv.intake_paused && fv?.crosses_at ? ` At the current speed it crosses that line around ${hhmm(fv.crosses_at)}.` : ""}
+        {dir?.path ?? "The incomplete directory"} has{" "}
+        {formatBytes(sv.free_bytes ?? 0)} free. Intake pauses below{" "}
+        {formatBytes(sv.pause_threshold_bytes)}; the queue needs up to{" "}
+        {formatBytes(sv.projected_need_bytes)} on this volume at one time.
+        {!sv.intake_paused && fv?.crosses_at
+          ? ` At the current speed it crosses that line around ${hhmm(fv.crosses_at)}.`
+          : ""}
       </Alert>
     ) : null;
 
@@ -216,7 +249,12 @@ export function Dashboard() {
               mono
               aria-label="Time range"
             />
-            <Button variant="secondary" size="sm" icon="layers" onClick={() => navigate("customize")}>
+            <Button
+              variant="secondary"
+              size="sm"
+              icon="layers"
+              onClick={() => navigate("customize")}
+            >
               Customize
             </Button>
           </>
@@ -228,7 +266,9 @@ export function Dashboard() {
         </Alert>
       )}
       {alert}
-      {!loaded && !error && <LoadingBlock label="Loading the dashboard…" cards={6} rows={0} />}
+      {!loaded && !error && (
+        <LoadingBlock label="Loading the dashboard…" cards={6} rows={0} />
+      )}
       {loaded && (
         <>
           <div className="gz-stats">
@@ -237,7 +277,11 @@ export function Dashboard() {
               value={speedNum}
               unit={speedUnit}
               icon="arrow-down"
-              sub={network > 0 ? `decoded · ${formatSpeed(network)} on the wire` : "decoded"}
+              sub={
+                network > 0
+                  ? `decoded · ${formatSpeed(network)} on the wire`
+                  : "decoded"
+              }
               trend={n > 1 ? dec.slice(-30) : undefined}
             />
             <StatCard
@@ -312,7 +356,10 @@ export function Dashboard() {
           </div>
 
           <div className="gz-grid2">
-            <section className="az-card gz-panel" aria-labelledby="dash-throughput">
+            <section
+              className="az-card gz-panel"
+              aria-labelledby="dash-throughput"
+            >
               <div className="gz-panel__head">
                 <div>
                   <h2 id="dash-throughput" className="gz-panel__title">
@@ -320,14 +367,24 @@ export function Dashboard() {
                   </h2>
                   <p className="gz-panel__sub">
                     MiB/s, {rangeText}
-                    {series ? `, ${stepLabel(series.step_seconds)} buckets` : ""}
+                    {series
+                      ? `, ${stepLabel(series.step_seconds)} buckets`
+                      : ""}
                   </p>
                 </div>
                 <ChartLegend
                   items={[
                     { label: "Network", value: (network / MIB).toFixed(1) },
                     { label: "Decoded", value: (decoded / MIB).toFixed(1) },
-                    ...(limit > 0 ? [{ label: "Limit", color: "var(--az-faint)", value: String(Math.round(limit / MIB)) }] : []),
+                    ...(limit > 0
+                      ? [
+                          {
+                            label: "Limit",
+                            color: "var(--az-faint)",
+                            value: String(Math.round(limit / MIB)),
+                          },
+                        ]
+                      : []),
                   ]}
                 />
               </div>
@@ -337,13 +394,22 @@ export function Dashboard() {
                   series={[
                     { data: net },
                     { data: dec },
-                    ...(limit > 0 ? [{ data: net.map(() => limit / MIB), color: "var(--az-faint)" }] : []),
+                    ...(limit > 0
+                      ? [
+                          {
+                            data: net.map(() => limit / MIB),
+                            color: "var(--az-faint)",
+                          },
+                        ]
+                      : []),
                   ]}
                   labels={labels}
                   height={200}
                 />
               ) : (
-                <p className="gz-none">{series ? "No samples yet." : "Loading the chart…"}</p>
+                <p className="gz-none">
+                  {series ? "No samples yet." : "Loading the chart…"}
+                </p>
               )}
               <div className="gz-chartfoot">
                 <span>
@@ -353,22 +419,33 @@ export function Dashboard() {
                   Average <b className="gz-mono">{formatSpeed(avg)}</b>
                 </span>
                 <span>
-                  Downloaded <b className="gz-mono">{formatBytes(downloaded)}</b>
+                  Downloaded{" "}
+                  <b className="gz-mono">{formatBytes(downloaded)}</b>
                 </span>
-                {/* TODO(GONZBD-134): show the bottleneck verdict (provider, decode CPU, disk) once the verdict endpoint exists. */}
-                {clamped && win >= RING_SECONDS && <span>History is kept for 24 h</span>}
+                <Bottleneck />
+                {clamped && win >= RING_SECONDS && (
+                  <span>History is kept for 24 h</span>
+                )}
               </div>
             </section>
             <ServersCard />
           </div>
 
-          <section className="az-card gz-tablecard" aria-labelledby="dash-queue">
+          <section
+            className="az-card gz-tablecard"
+            aria-labelledby="dash-queue"
+          >
             <div className="gz-dashhead">
               <div className="gz-dashhead__title">
                 <h2 id="dash-queue" className="gz-panel__title">
                   Queue
                 </h2>
-                <SegmentedControl options={tabs} value={tab} onChange={setTab} aria-label="Filter queue" />
+                <SegmentedControl
+                  options={tabs}
+                  value={tab}
+                  onChange={setTab}
+                  aria-label="Filter queue"
+                />
               </div>
               <div className="gz-filters" style={{ padding: 0 }}>
                 <div style={{ width: 220 }}>
@@ -382,7 +459,13 @@ export function Dashboard() {
                     onChange={(e) => setSearch(e.target.value)}
                   />
                 </div>
-                <Button variant="secondary" size="sm" icon="pause" disabled={ids.length === 0} onClick={() => void actions.bulk(ids, "pause")}>
+                <Button
+                  variant="secondary"
+                  size="sm"
+                  icon="pause"
+                  disabled={ids.length === 0}
+                  onClick={() => void actions.bulk(ids, "pause")}
+                >
                   Pause
                 </Button>
                 <Button
@@ -396,12 +479,32 @@ export function Dashboard() {
                 </Button>
                 <DropdownMenu
                   align="end"
-                  trigger={<IconButton icon="ellipsis" label="More bulk actions" aria-haspopup="menu" disabled={ids.length === 0} />}
+                  trigger={
+                    <IconButton
+                      icon="ellipsis"
+                      label="More bulk actions"
+                      aria-haspopup="menu"
+                      disabled={ids.length === 0}
+                    />
+                  }
                   items={[
-                    { label: "Resume", icon: "play", onSelect: () => void actions.bulk(ids, "resume") },
-                    { label: "Move to bottom", icon: "chevrons-down", onSelect: () => void actions.bulk(ids, "move_bottom") },
+                    {
+                      label: "Resume",
+                      icon: "play",
+                      onSelect: () => void actions.bulk(ids, "resume"),
+                    },
+                    {
+                      label: "Move to bottom",
+                      icon: "chevrons-down",
+                      onSelect: () => void actions.bulk(ids, "move_bottom"),
+                    },
                     { divider: true },
-                    { label: "Remove…", icon: "trash-2", danger: true, onSelect: () => actions.askRemove(picked) },
+                    {
+                      label: "Remove…",
+                      icon: "trash-2",
+                      danger: true,
+                      onSelect: () => actions.askRemove(picked),
+                    },
                   ]}
                 />
               </div>
@@ -429,7 +532,9 @@ export function Dashboard() {
                 {picked.length > 0 ? `${picked.length} selected · ` : ""}
                 drag rows to reorder
               </span>
-              <a href={hrefFor("queue")}>Open full queue ({summary?.total ?? 0})</a>
+              <a href={hrefFor("queue")}>
+                Open full queue ({summary?.total ?? 0})
+              </a>
             </div>
           </section>
 
@@ -442,14 +547,25 @@ export function Dashboard() {
                 </h2>
                 <a href={hrefFor("history")}>History</a>
               </div>
-              {recent.length === 0 && <p className="gz-panel__sub">Nothing has finished yet.</p>}
+              {recent.length === 0 && (
+                <p className="gz-panel__sub">Nothing has finished yet.</p>
+              )}
               <div>
                 {recent.map((j) => (
                   <div key={j.id} className="gz-row gz-recent">
                     <a href={hrefFor("job", j.id)} className="gz-ellipsis">
                       {j.name}
                     </a>
-                    <Badge tone={TONE[j.state] ?? "neutral"} icon={j.state === "completed" ? "circle-check" : j.state === "failed" ? "circle-x" : undefined}>
+                    <Badge
+                      tone={TONE[j.state] ?? "neutral"}
+                      icon={
+                        j.state === "completed"
+                          ? "circle-check"
+                          : j.state === "failed"
+                            ? "circle-x"
+                            : undefined
+                      }
+                    >
                       {STATE_LABEL[j.state]}
                     </Badge>
                   </div>
@@ -461,7 +577,11 @@ export function Dashboard() {
                 </p>
               )}
             </section>
-            <StorageCard info={info} forecast={forecast} onChanged={reloadStorage} />
+            <StorageCard
+              info={info}
+              forecast={forecast}
+              onChanged={reloadStorage}
+            />
           </div>
         </>
       )}
