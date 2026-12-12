@@ -23,7 +23,7 @@ These notes restate what the tables above show for this run on this host. They a
   | rar-extract      | 65            | 33         | 675     | 9      |
   | slow-storage     | 61            | 31         | 584     | 5      |
 
-  NZBGet still uses the least memory in every scenario. An idle gonzbd container (Docker Desktop, linux/arm64) holds 8 MiB of anonymous memory; the rest of gonzbd's peak is article buffers in flight and Go heap headroom.
+  NZBGet still uses the least memory in every scenario. An idle gonzbd container built from c493636 holds 5.2 MiB of anonymous memory on this node (cgroup `anon` 5394432 bytes, RSS 18 MiB of which 12.6 MiB is the mapped binary, 20 s after start; 8 MiB on Docker Desktop linux/arm64); the rest of gonzbd's peak is article buffers in flight and Go heap headroom.
 
 - **API response time.** gonzbd's median fell from 1.9-2.8 ms to 1.5-1.8 ms (queue-restarts 5.5 to 3.3 ms) and is lower than SABnzbd's in every scenario and NZBGet's in concurrent, many-small and queue-restarts; NZBGet's median is lower in the others (1.1-1.3 ms), with a much longer tail in several (p95 up to 1.4 s). A change merged after this run logs successful routine polls at debug instead of info, which cut a poll's median by about 30% in a local Docker measurement (`docs/spikes/api-latency.md`); it is not in these figures.
 - **CPU.** Unchanged within noise. gonzbd used less CPU than NZBGet in every scenario except par2-repair (20.1 s against 14.2 s) and less than SABnzbd in high-latency, many-small and queue-restarts; SABnzbd used less in the others (for example healthy 8.0 s against 10.9 s).
