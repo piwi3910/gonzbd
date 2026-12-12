@@ -62,6 +62,7 @@ variables. Where the bare binary differs it is stated.
 | `metrics_enabled`  | `GONZBD_METRICS`          | `false`       | Serve Prometheus text at `/metrics` (main API key required). See [metrics.md](metrics.md).                                                                                          |
 | `shutdown_timeout` | `GONZBD_SHUTDOWN_TIMEOUT` | `30s`         | Bound on a graceful shutdown (final checkpoints, stopping workers). `30s` style or seconds; 1s to 30m. Set the container stop grace period above it.                                |
 | `trusted_origins`  | `GONZBD_TRUSTED_ORIGINS`  | none          | Extra `Origin` values (`scheme://host[:port]`) accepted on state-changing browser requests, for a proxy that rewrites `Host`. Env: comma-separated. Same-origin is always accepted. |
+| `public_url`       | `GONZBD_PUBLIC_URL`       | none          | The address users reach gonzbd at (`scheme://host[:port]`). Passkeys use its host as the relying party id; behind a reverse proxy they need it. See [users.md](users.md).           |
 | `secure_cookie`    | `GONZBD_SECURE_COOKIE`    | `false`       | Always set `Secure` on the session cookie. When false it still follows TLS or a trusted proxy's `X-Forwarded-Proto: https`.                                                         |
 | `memory_budget`    | `GONZBD_MEMORY_BUDGET`    | `0` (256 MiB) | Bytes of decoded article data in flight or buffered; 16 MiB to 64 GiB. Also sizes the tuner's slot budget.                                                                          |
 

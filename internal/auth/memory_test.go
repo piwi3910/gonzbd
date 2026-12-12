@@ -63,7 +63,7 @@ func TestLegacyHashStillVerifies(t *testing.T) {
 	setHash := func(h string) {
 		t.Helper()
 		err := e.st.Tx(t.Context(), func(tx *sql.Tx) error {
-			_, err := tx.Exec(`UPDATE auth_users SET password_hash = ?`, h)
+			_, err := tx.Exec(`UPDATE users SET password_hash = ?`, h)
 			return err
 		})
 		if err != nil {
@@ -73,7 +73,7 @@ func TestLegacyHashStillVerifies(t *testing.T) {
 	stored := func() string {
 		t.Helper()
 		var h string
-		if err := e.st.Read().QueryRow(`SELECT password_hash FROM auth_users`).Scan(&h); err != nil {
+		if err := e.st.Read().QueryRow(`SELECT password_hash FROM users`).Scan(&h); err != nil {
 			t.Fatal(err)
 		}
 		return h

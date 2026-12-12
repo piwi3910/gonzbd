@@ -391,7 +391,7 @@ func checkRestored(t *testing.T, st *store.Store, jobID string) {
 	if q(`SELECT COUNT(*) FROM api_keys WHERE key = ?`, testMainKey) != 1 {
 		t.Error("the API key is missing from the backup")
 	}
-	if q(`SELECT COUNT(*) FROM auth_users`) != 1 {
+	if q(`SELECT COUNT(*) FROM users`) != 1 {
 		t.Error("the admin user is missing from the backup")
 	}
 	if q(`SELECT COUNT(*) FROM auth_sessions`) != 0 {

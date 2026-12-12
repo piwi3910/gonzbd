@@ -36,25 +36,30 @@ const (
 	// CSRFHeader carries the per-session CSRF token on state-changing requests.
 	CSRFHeader = "X-CSRF-Token"
 
-	apiPrefix       = "/api/v1/"
-	minPasswordLen  = 8
-	maxPasswordLen  = 1024
-	defaultTTL      = 30 * 24 * time.Hour
-	touchInterval   = time.Minute
-	maxBodyBytes    = 16 << 10
-	timeFormat      = time.RFC3339Nano
-	pathSession     = "/api/v1/auth/session"
-	pathSetup       = "/api/v1/auth/setup"
-	pathLogin       = "/api/v1/auth/login"
-	pathLogout      = "/api/v1/auth/logout"
-	pathPassword    = "/api/v1/auth/password" //nolint:gosec // URL path, not a credential
-	dummyHashPW     = "gonzbd-dummy-password" //nolint:gosec // fixed input for a throwaway timing-equalisation hash
-	sessionTokenLen = 32
+	apiPrefix              = "/api/v1/"
+	minPasswordLen         = 8
+	maxPasswordLen         = 1024
+	defaultTTL             = 24 * time.Hour // idle timeout of a session without "keep me signed in"
+	rememberTTL            = 30 * 24 * time.Hour
+	touchInterval          = time.Minute
+	maxBodyBytes           = 16 << 10
+	timeFormat             = time.RFC3339Nano
+	pathSession            = "/api/v1/auth/session"
+	pathSetup              = "/api/v1/auth/setup"
+	pathLogin              = "/api/v1/auth/login"
+	pathLogout             = "/api/v1/auth/logout"
+	pathPasskeyLoginBegin  = "/api/v1/auth/passkeys/login/begin"  //nolint:gosec // URL path, not a credential
+	pathPasskeyLoginFinish = "/api/v1/auth/passkeys/login/finish" //nolint:gosec // URL path, not a credential
+	pathPassword           = "/api/v1/auth/password"              //nolint:gosec // URL path, not a credential
+	dummyHashPW            = "gonzbd-dummy-password"              //nolint:gosec // fixed input for a throwaway timing-equalisation hash
+	sessionTokenLen        = 32
 )
 
 // Options configure a Service.
 type Options struct {
-	SessionTTL     time.Duration // default 30 days, sliding
+	SessionTTL     time.Duration // idle timeout, default 24 hours, sliding
+	RememberTTL    time.Duration // idle timeout with "keep me signed in", default 30 days
+	PublicURL      string        // scheme://host[:port] users reach gonzbd at; the WebAuthn relying party
 	SecureCookie   bool          // set Secure on cookies (true behind TLS)
 	TrustedOrigins []string      // extra allowed Origin values (reverse proxies); same-origin is always allowed
 	BasePath       string        // optional URL prefix the app is served under, e.g. "/gonzbd"
@@ -78,6 +83,9 @@ type SignIn struct {
 type Service struct {
 	st        *store.Store
 	ttl       time.Duration
+	rememberT time.Duration
+	publicURL string
+	chal      *challenges
 	secure    bool
 	trusted   map[string]bool
 	base      string
@@ -100,8 +108,12 @@ func (s *Service) dummyHash() string {
 func New(st *store.Store, o Options) *Service {
 	s := &Service{st: st, ttl: o.SessionTTL, secure: o.SecureCookie, now: o.Now, log: o.Logger,
 		onSignIn: o.OnSignIn, trusted: map[string]bool{}}
+	s.rememberT, s.publicURL = o.RememberTTL, strings.TrimRight(o.PublicURL, "/")
 	if s.ttl <= 0 {
 		s.ttl = defaultTTL
+	}
+	if s.rememberT <= 0 {
+		s.rememberT = rememberTTL
 	}
 	if s.now == nil {
 		s.now = time.Now
@@ -116,15 +128,42 @@ func New(st *store.Store, o Options) *Service {
 		s.base = "/" + b
 	}
 	s.limiter = newLimiter(s.now)
+	s.chal = newChallenges(s.now)
 	return s
+}
+
+// Role is what a user may do: admins change anything, viewers read.
+type Role string
+
+// Roles.
+const (
+	RoleAdmin  Role = "admin"
+	RoleViewer Role = "viewer"
+)
+
+// User is the signed-in user of a request.
+type User struct {
+	ID       int64
+	Username string
+	Role     Role
 }
 
 type sessionInfo struct {
 	tokenHash string
 	csrf      string
+	sessionID string
+	remember  bool
+	touched   bool // the expiry was slid by this request
+	user      User
 }
 
 type ctxKey struct{}
+
+// FromContext returns the user the auth middleware signed in for the request.
+func FromContext(ctx context.Context) (User, bool) {
+	sess, ok := ctx.Value(ctxKey{}).(sessionInfo)
+	return sess.user, ok
+}
 
 // Routes registers the auth endpoints.
 func (s *Service) Routes(mux interface {
@@ -135,9 +174,13 @@ func (s *Service) Routes(mux interface {
 	mux.Handle("POST "+pathLogin, http.HandlerFunc(s.handleLogin))
 	mux.Handle("POST "+pathLogout, http.HandlerFunc(s.handleLogout))
 	mux.Handle("POST "+pathPassword, http.HandlerFunc(s.handlePassword))
+	s.usersRoutes(mux)
+	s.sessionsRoutes(mux)
+	s.totpRoutes(mux)
+	s.passkeyRoutes(mux)
 }
 
-// Middleware enforces authentication and CSRF protection.
+// Middleware enforces authentication, CSRF protection and roles.
 func (s *Service) Middleware(next http.Handler) http.Handler {
 	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		path := strings.TrimPrefix(r.URL.Path, s.base)
@@ -145,7 +188,8 @@ func (s *Service) Middleware(next http.Handler) http.Handler {
 			next.ServeHTTP(w, r)
 			return
 		}
-		exempt := path == pathSession || path == pathSetup || path == pathLogin
+		exempt := path == pathSession || path == pathSetup || path == pathLogin ||
+			path == pathPasskeyLoginBegin || path == pathPasskeyLoginFinish
 		hasUser, err := s.hasUser(r.Context())
 		if err != nil {
 			s.log.Error("auth: user lookup", "err", err)
@@ -176,8 +220,42 @@ func (s *Service) Middleware(next http.Handler) http.Handler {
 				return
 			}
 		}
+		// The one place roles are enforced: no handler checks them itself.
+		if sess.user.Role != RoleAdmin && !viewerMay(r.Method, path) {
+			writeError(w, http.StatusForbidden, "this account is read-only: viewers cannot change anything")
+			return
+		}
+		if sess.touched && sess.remember {
+			if c, err := r.Cookie(CookieName); err == nil {
+				http.SetCookie(w, s.cookie(r, c.Value, int(s.rememberT.Seconds())))
+			}
+		}
 		next.ServeHTTP(w, r.WithContext(context.WithValue(r.Context(), ctxKey{}, sess)))
 	})
+}
+
+// viewerMay reports whether a viewer may make this request. Reads are open
+// except the ones that expose or manage secrets (the user list, API keys,
+// backups, a job's password, config imports); the only writes are a viewer's own sign-in settings.
+func viewerMay(method, path string) bool {
+	if !stateChanging(method) {
+		switch {
+		case path == "/api/v1/users", strings.HasPrefix(path, "/api/v1/users/"),
+			path == "/api/v1/apikeys", strings.HasPrefix(path, "/api/v1/apikeys/"),
+			strings.HasPrefix(path, "/api/v1/backup"), strings.HasPrefix(path, "/api/v1/import/"),
+			strings.HasSuffix(path, "/password/reveal"):
+			return false
+		}
+		return true
+	}
+	switch {
+	case method == http.MethodPost && (path == pathLogout || path == pathPassword || strings.HasPrefix(path, "/api/v1/auth/totp/") ||
+		path == "/api/v1/auth/passkeys/register/begin" || path == "/api/v1/auth/passkeys/register/finish"):
+		return true
+	case method == http.MethodDelete && (strings.HasPrefix(path, "/api/v1/auth/passkeys/") || strings.HasPrefix(path, "/api/v1/sessions/")):
+		return true
+	}
+	return false
 }
 
 func stateChanging(method string) bool {
@@ -212,7 +290,7 @@ func (s *Service) sameOrigin(r *http.Request) bool {
 
 func (s *Service) hasUser(ctx context.Context) (bool, error) {
 	var n int
-	if err := s.st.Read().QueryRowContext(ctx, `SELECT COUNT(*) FROM auth_users`).Scan(&n); err != nil {
+	if err := s.st.Read().QueryRowContext(ctx, `SELECT COUNT(*) FROM users`).Scan(&n); err != nil {
 		return false, err
 	}
 	return n > 0, nil
@@ -238,38 +316,50 @@ func (s *Service) lookupSession(r *http.Request) (sessionInfo, bool) {
 		return sessionInfo{}, false
 	}
 	th := hashToken(c.Value)
-	var csrf, lastSeen, expires string
+	sess := sessionInfo{tokenHash: th}
+	var lastSeen, expires, role string
+	var remember int
 	err = s.st.Read().QueryRowContext(r.Context(),
-		`SELECT csrf_token, last_seen, expires_at FROM auth_sessions WHERE token_hash = ?`, th).
-		Scan(&csrf, &lastSeen, &expires)
+		`SELECT s.csrf_token, s.last_seen, s.expires_at, s.remember, s.session_id, u.id, u.username, u.role
+		 FROM auth_sessions s JOIN users u ON u.id = s.user_id WHERE s.token_hash = ?`, th).
+		Scan(&sess.csrf, &lastSeen, &expires, &remember, &sess.sessionID, &sess.user.ID, &sess.user.Username, &role)
 	if err != nil {
 		if !errors.Is(err, sql.ErrNoRows) {
 			s.log.Error("auth: session lookup", "err", err)
 		}
 		return sessionInfo{}, false
 	}
+	sess.user.Role, sess.remember = Role(role), remember == 1
 	now := s.now()
 	exp, err := time.Parse(timeFormat, expires)
 	if err != nil || !now.Before(exp) {
 		return sessionInfo{}, false
 	}
 	if seen, err := time.Parse(timeFormat, lastSeen); err != nil || now.Sub(seen) >= touchInterval {
-		newExp := now.Add(s.ttl).UTC().Format(timeFormat)
+		ttl := s.ttl
+		if sess.remember {
+			ttl = s.rememberT
+		}
+		stamp := now.UTC().Format(timeFormat)
 		err := s.st.Tx(r.Context(), func(tx *sql.Tx) error {
-			_, err := tx.ExecContext(r.Context(),
+			if _, err := tx.ExecContext(r.Context(),
 				`UPDATE auth_sessions SET last_seen = ?, expires_at = ? WHERE token_hash = ?`,
-				now.UTC().Format(timeFormat), newExp, th)
+				stamp, now.Add(ttl).UTC().Format(timeFormat), th); err != nil {
+				return err
+			}
+			_, err := tx.ExecContext(r.Context(), `UPDATE users SET last_seen_at = ? WHERE id = ?`, stamp, sess.user.ID)
 			return err
 		})
 		if err != nil {
 			s.log.Warn("auth: slide session", "err", err)
 		}
+		sess.touched = true
 	}
-	return sessionInfo{tokenHash: th, csrf: csrf}, true
+	return sess, true
 }
 
-// createSession stores a new session and sets the cookie.
-func (s *Service) createSession(ctx context.Context, w http.ResponseWriter, r *http.Request) (sessionInfo, error) {
+// createSession stores a new session for the user and sets the cookie.
+func (s *Service) createSession(ctx context.Context, w http.ResponseWriter, r *http.Request, u User, remember bool) (sessionInfo, error) {
 	tok, err := randomToken()
 	if err != nil {
 		return sessionInfo{}, err
@@ -278,22 +368,43 @@ func (s *Service) createSession(ctx context.Context, w http.ResponseWriter, r *h
 	if err != nil {
 		return sessionInfo{}, err
 	}
+	idb := make([]byte, 9)
+	if _, err := rand.Read(idb); err != nil {
+		return sessionInfo{}, err
+	}
+	ttl := s.ttl
+	if remember {
+		ttl = s.rememberT
+	}
+	rem := 0
+	if remember {
+		rem = 1
+	}
 	now := s.now().UTC()
-	sess := sessionInfo{tokenHash: hashToken(tok), csrf: csrf}
+	sess := sessionInfo{tokenHash: hashToken(tok), csrf: csrf, sessionID: hex.EncodeToString(idb), remember: remember, user: u}
+	device := BrowserLabel(r.UserAgent())
+	if device == "" {
+		device = "Unknown browser"
+	}
 	err = s.st.Tx(ctx, func(tx *sql.Tx) error {
 		// Opportunistic cleanup of expired sessions.
 		if _, err := tx.ExecContext(ctx, `DELETE FROM auth_sessions WHERE expires_at <= ?`, now.Format(timeFormat)); err != nil {
 			return err
 		}
-		_, err := tx.ExecContext(ctx,
-			`INSERT INTO auth_sessions(token_hash, csrf_token, created_at, last_seen, expires_at) VALUES(?,?,?,?,?)`,
-			sess.tokenHash, csrf, now.Format(timeFormat), now.Format(timeFormat), now.Add(s.ttl).Format(timeFormat))
+		if _, err := tx.ExecContext(ctx,
+			`INSERT INTO auth_sessions(token_hash, csrf_token, created_at, last_seen, expires_at, session_id, user_id, device, ip, remember)
+			 VALUES(?,?,?,?,?,?,?,?,?,?)`,
+			sess.tokenHash, csrf, now.Format(timeFormat), now.Format(timeFormat), now.Add(ttl).Format(timeFormat),
+			sess.sessionID, u.ID, device, clientIP(r), rem); err != nil {
+			return err
+		}
+		_, err := tx.ExecContext(ctx, `UPDATE users SET last_seen_at = ? WHERE id = ?`, now.Format(timeFormat), u.ID)
 		return err
 	})
 	if err != nil {
 		return sessionInfo{}, err
 	}
-	http.SetCookie(w, s.cookie(r, tok, int(s.ttl.Seconds())))
+	http.SetCookie(w, s.cookie(r, tok, int(ttl.Seconds())))
 	return sess, nil
 }
 
@@ -308,41 +419,59 @@ func (s *Service) cookie(r *http.Request, value string, maxAge int) *http.Cookie
 }
 
 type sessionResponse struct {
-	Authenticated bool   `json:"authenticated"`
-	SetupRequired bool   `json:"setupRequired"`
-	Username      string `json:"username"`
-	CSRFToken     string `json:"csrfToken"`
+	Authenticated     bool   `json:"authenticated"`
+	SetupRequired     bool   `json:"setupRequired"`
+	Username          string `json:"username"`
+	CSRFToken         string `json:"csrfToken"`
+	Role              Role   `json:"role"`
+	UserID            int64  `json:"userId"`
+	TOTP              bool   `json:"totp"`
+	Passkeys          int    `json:"passkeys"`
+	PasskeysAvailable bool   `json:"passkeysAvailable"`
+	PasswordChangedAt string `json:"passwordChangedAt"`
 }
 
-func (s *Service) username(ctx context.Context) (string, error) {
-	var u string
-	err := s.st.Read().QueryRowContext(ctx, `SELECT username FROM auth_users WHERE id = 1`).Scan(&u)
-	if errors.Is(err, sql.ErrNoRows) {
-		return "", nil
+// response describes the signed-in user of sess.
+func (s *Service) response(r *http.Request, sess sessionInfo) sessionResponse {
+	resp := sessionResponse{Authenticated: true, Username: sess.user.Username, CSRFToken: sess.csrf,
+		Role: sess.user.Role, UserID: sess.user.ID}
+	var totp string
+	err := s.st.Read().QueryRowContext(r.Context(),
+		`SELECT totp_secret, password_changed_at, (SELECT COUNT(*) FROM passkeys WHERE user_id = users.id) FROM users WHERE id = ?`,
+		sess.user.ID).Scan(&totp, &resp.PasswordChangedAt, &resp.Passkeys)
+	if err != nil {
+		s.log.Error("auth: user details", "err", err)
 	}
-	return u, err
+	resp.TOTP = totp != ""
+	_, _, resp.PasskeysAvailable = s.relyingParty(r)
+	return resp
 }
 
 func (s *Service) handleSession(w http.ResponseWriter, r *http.Request) {
 	w.Header().Set("Cache-Control", "no-store")
-	user, err := s.username(r.Context())
+	has, err := s.hasUser(r.Context())
 	if err != nil {
 		s.log.Error("auth: user lookup", "err", err)
 		writeError(w, http.StatusInternalServerError, "internal error")
 		return
 	}
-	resp := sessionResponse{SetupRequired: user == ""}
-	if user != "" {
+	resp := sessionResponse{SetupRequired: !has}
+	if has {
 		if sess, ok := s.lookupSession(r); ok {
-			resp.Authenticated, resp.Username, resp.CSRFToken = true, user, sess.csrf
+			resp = s.response(r, sess)
+		} else {
+			_, _, resp.PasskeysAvailable = s.relyingParty(r)
 		}
 	}
 	writeJSON(w, http.StatusOK, resp)
 }
 
 type credentials struct {
-	Username string `json:"username"`
-	Password string `json:"password"`
+	Username     string `json:"username"`
+	Password     string `json:"password"`
+	TOTP         string `json:"totp"`
+	RecoveryCode string `json:"recoveryCode"`
+	Remember     bool   `json:"remember"`
 }
 
 func (s *Service) handleSetup(w http.ResponseWriter, r *http.Request) {
@@ -355,8 +484,8 @@ func (s *Service) handleSetup(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	c.Username = strings.TrimSpace(c.Username)
-	if c.Username == "" || len(c.Username) > 128 {
-		writeError(w, http.StatusBadRequest, "username is required")
+	if msg := checkUsername(c.Username); msg != "" {
+		writeError(w, http.StatusBadRequest, msg)
 		return
 	}
 	if msg := checkPassword(c.Password); msg != "" {
@@ -378,17 +507,22 @@ func (s *Service) handleSetup(w http.ResponseWriter, r *http.Request) {
 	}
 	now := s.now().UTC().Format(timeFormat)
 	errExists := errors.New("exists")
+	var id int64
 	err = s.st.Tx(r.Context(), func(tx *sql.Tx) error {
 		var n int
-		if err := tx.QueryRowContext(r.Context(), `SELECT COUNT(*) FROM auth_users`).Scan(&n); err != nil {
+		if err := tx.QueryRowContext(r.Context(), `SELECT COUNT(*) FROM users`).Scan(&n); err != nil {
 			return err
 		}
 		if n > 0 {
 			return errExists
 		}
-		_, err := tx.ExecContext(r.Context(),
-			`INSERT INTO auth_users(id, username, password_hash, created_at, updated_at) VALUES(1,?,?,?,?)`,
-			c.Username, hash, now, now)
+		res, err := tx.ExecContext(r.Context(),
+			`INSERT INTO users(username, password_hash, role, created_at, updated_at, password_changed_at) VALUES(?,?,?,?,?,?)`,
+			c.Username, hash, RoleAdmin, now, now, now)
+		if err != nil {
+			return err
+		}
+		id, err = res.LastInsertId()
 		return err
 	})
 	if errors.Is(err, errExists) {
@@ -400,18 +534,27 @@ func (s *Service) handleSetup(w http.ResponseWriter, r *http.Request) {
 		writeError(w, http.StatusInternalServerError, "internal error")
 		return
 	}
-	s.startSession(w, r, c.Username)
+	s.startSession(w, r, User{ID: id, Username: c.Username, Role: RoleAdmin}, c.Remember)
 }
 
-func (s *Service) startSession(w http.ResponseWriter, r *http.Request, user string) {
-	sess, err := s.createSession(r.Context(), w, r)
+func (s *Service) startSession(w http.ResponseWriter, r *http.Request, u User, remember bool) {
+	sess, err := s.createSession(r.Context(), w, r, u, remember)
 	if err != nil {
 		s.log.Error("auth: create session", "err", err)
 		writeError(w, http.StatusInternalServerError, "internal error")
 		return
 	}
 	w.Header().Set("Cache-Control", "no-store")
-	writeJSON(w, http.StatusOK, sessionResponse{Authenticated: true, Username: user, CSRFToken: sess.csrf})
+	writeJSON(w, http.StatusOK, s.response(r, sess))
+}
+
+// loginRow is a user as the sign-in checks need it.
+type loginRow struct {
+	User
+	hash     string
+	totp     string
+	lastStep int64
+	recovery string
 }
 
 func (s *Service) handleLogin(w http.ResponseWriter, r *http.Request) {
@@ -429,31 +572,76 @@ func (s *Service) handleLogin(w http.ResponseWriter, r *http.Request) {
 	if !decode(w, r, &c) {
 		return
 	}
-	var user, hash string
-	err := s.st.Read().QueryRowContext(r.Context(), `SELECT username, password_hash FROM auth_users WHERE id = 1`).Scan(&user, &hash)
+	var u loginRow
+	var role string
+	err := s.st.Read().QueryRowContext(r.Context(),
+		`SELECT id, username, password_hash, role, totp_secret, totp_last_step, recovery_codes FROM users WHERE username = ? COLLATE NOCASE`,
+		strings.TrimSpace(c.Username)).Scan(&u.ID, &u.Username, &u.hash, &role, &u.totp, &u.lastStep, &u.recovery)
 	known := err == nil
 	if err != nil && !errors.Is(err, sql.ErrNoRows) {
 		s.log.Error("auth: login lookup", "err", err)
 		writeError(w, http.StatusInternalServerError, "internal error")
 		return
 	}
+	u.Role = Role(role)
+	hash := u.hash
 	if !known {
 		hash = s.dummyHash()
 	}
 	ok, _ := verifyPassword(c.Password, hash)
-	userOK := subtle.ConstantTimeCompare([]byte(c.Username), []byte(user)) == 1
-	if !known || !ok || !userOK {
+	if !known || !ok {
 		s.limiter.fail(ip)
 		s.signedIn(r, c.Username, false)
 		writeError(w, http.StatusUnauthorized, "invalid username or password")
 		return
 	}
-	s.limiter.reset(ip)
-	if needsRehash(hash) {
-		s.rehash(r.Context(), c.Password)
+	if u.totp != "" {
+		if c.TOTP == "" && c.RecoveryCode == "" {
+			// The password was right: ask for the second factor. This is not
+			// a failure, so it neither counts against nor clears the limiter.
+			writeJSON(w, http.StatusUnauthorized, map[string]any{"error": "two-factor code required", "totpRequired": true})
+			return
+		}
+		if !s.secondFactor(r.Context(), u, c) {
+			s.limiter.fail(ip)
+			s.signedIn(r, u.Username, false)
+			writeError(w, http.StatusUnauthorized, "invalid two-factor code")
+			return
+		}
 	}
-	s.signedIn(r, user, true)
-	s.startSession(w, r, user)
+	s.limiter.reset(ip)
+	if needsRehash(u.hash) {
+		s.rehash(r.Context(), u.ID, c.Password)
+	}
+	s.signedIn(r, u.Username, true)
+	s.startSession(w, r, u.User, c.Remember)
+}
+
+// secondFactor checks a TOTP code or a recovery code and records its use, so
+// neither can be replayed.
+func (s *Service) secondFactor(ctx context.Context, u loginRow, c credentials) bool {
+	if c.TOTP != "" {
+		step, ok := verifyTOTP(u.totp, c.TOTP, s.now(), u.lastStep)
+		if !ok {
+			return false
+		}
+		// Only one request may win a step: the update succeeds if it is still unused.
+		var won bool
+		err := s.st.Tx(ctx, func(tx *sql.Tx) error {
+			res, err := tx.ExecContext(ctx, `UPDATE users SET totp_last_step = ? WHERE id = ? AND totp_last_step < ?`, step, u.ID, step)
+			if err != nil {
+				return err
+			}
+			n, _ := res.RowsAffected()
+			won = n == 1
+			return nil
+		})
+		if err != nil {
+			s.log.Error("auth: record totp step", "err", err)
+		}
+		return err == nil && won
+	}
+	return s.useRecoveryCode(ctx, u, c.RecoveryCode)
 }
 
 func (s *Service) signedIn(r *http.Request, user string, ok bool) {
@@ -496,12 +684,11 @@ func BrowserLabel(ua string) string {
 
 // rehash stores pw under the current argon2 parameters. A failure is logged
 // and ignored: the old hash still verifies.
-func (s *Service) rehash(ctx context.Context, pw string) {
+func (s *Service) rehash(ctx context.Context, userID int64, pw string) {
 	newHash, err := hashPassword(pw)
 	if err == nil {
 		err = s.st.Tx(ctx, func(tx *sql.Tx) error {
-			_, err := tx.ExecContext(ctx, `UPDATE auth_users SET password_hash = ?, updated_at = ? WHERE id = 1`,
-				newHash, s.now().UTC().Format(timeFormat))
+			_, err := tx.ExecContext(ctx, `UPDATE users SET password_hash = ? WHERE id = ?`, newHash, userID)
 			return err
 		})
 	}
@@ -542,7 +729,7 @@ func (s *Service) handlePassword(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	var hash string
-	if err := s.st.Read().QueryRowContext(r.Context(), `SELECT password_hash FROM auth_users WHERE id = 1`).Scan(&hash); err != nil {
+	if err := s.st.Read().QueryRowContext(r.Context(), `SELECT password_hash FROM users WHERE id = ?`, sess.user.ID).Scan(&hash); err != nil {
 		writeError(w, http.StatusInternalServerError, "internal error")
 		return
 	}
@@ -555,13 +742,14 @@ func (s *Service) handlePassword(w http.ResponseWriter, r *http.Request) {
 		writeError(w, http.StatusInternalServerError, "internal error")
 		return
 	}
+	now := s.now().UTC().Format(timeFormat)
 	err = s.st.Tx(r.Context(), func(tx *sql.Tx) error {
-		if _, err := tx.ExecContext(r.Context(), `UPDATE auth_users SET password_hash = ?, updated_at = ? WHERE id = 1`,
-			newHash, s.now().UTC().Format(timeFormat)); err != nil {
+		if _, err := tx.ExecContext(r.Context(), `UPDATE users SET password_hash = ?, updated_at = ?, password_changed_at = ? WHERE id = ?`,
+			newHash, now, now, sess.user.ID); err != nil {
 			return err
 		}
-		// A password change signs out every other session.
-		_, err := tx.ExecContext(r.Context(), `DELETE FROM auth_sessions WHERE token_hash <> ?`, sess.tokenHash)
+		// A password change signs out every other session of the user.
+		_, err := tx.ExecContext(r.Context(), `DELETE FROM auth_sessions WHERE user_id = ? AND token_hash <> ?`, sess.user.ID, sess.tokenHash)
 		return err
 	})
 	if err != nil {
@@ -570,6 +758,18 @@ func (s *Service) handlePassword(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	writeJSON(w, http.StatusOK, map[string]bool{"ok": true})
+}
+
+func checkUsername(u string) string {
+	if u == "" || len(u) > 128 {
+		return "username is required"
+	}
+	for _, c := range u {
+		if c < ' ' || c == 0x7f {
+			return "username must not contain control characters"
+		}
+	}
+	return ""
 }
 
 func checkPassword(pw string) string {

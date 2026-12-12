@@ -52,6 +52,7 @@ synthetic loopback runs of gonzbd's own engine
 | [docs/reverse-proxy.md](docs/reverse-proxy.md)         | HTTPS proxy, base path, trusted proxies                                                         |
 | [docs/sonarr-radarr.md](docs/sonarr-radarr.md)         | Download client settings, categories, path mapping                                              |
 | [docs/sabnzbd-migration.md](docs/sabnzbd-migration.md) | Importing a SABnzbd configuration                                                               |
+| [docs/users.md](docs/users.md)                         | Users and roles, sign-in with TOTP and passkeys, API keys per client, reset-password            |
 | [docs/backup.md](docs/backup.md)                       | Backup format, restore, secrets                                                                 |
 | [docs/metrics.md](docs/metrics.md)                     | Prometheus metrics, logs, diagnostics                                                           |
 | [docs/container.md](docs/container.md)                 | Image details: user, PUID/PGID, read-only root                                                  |

@@ -20,6 +20,7 @@ import (
 	"gopkg.in/yaml.v3"
 
 	"github.com/piwi3910/gonzbd/internal/apikeys"
+	"github.com/piwi3910/gonzbd/internal/auth"
 	"github.com/piwi3910/gonzbd/internal/backup"
 	"github.com/piwi3910/gonzbd/internal/diagnose"
 	"github.com/piwi3910/gonzbd/internal/events"
@@ -486,6 +487,8 @@ func TestOpenAPIDocumentsEveryRoute(t *testing.T) {
 	// So do the key management and backup routes.
 	(&apikeys.Handlers{}).Routes(rm)
 	(&backup.Handler{}).Routes(rm)
+	// Users, sessions, passkeys and sign-in (GONZBD-138).
+	auth.New(nil, auth.Options{}).Routes(rm)
 	registered := map[string]bool{}
 	for _, p := range rm.patterns {
 		registered[p] = true

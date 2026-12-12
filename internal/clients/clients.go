@@ -61,7 +61,7 @@ func New(st *store.Store) *Tracker {
 
 // Seen records one call. It takes a lock and updates a map: no I/O.
 func (t *Tracker) Seen(name, version, scope string) {
-	if name == "" || len(name) > maxNameLength || (scope != "main" && scope != "nzb") {
+	if name == "" || len(name) > maxNameLength || !knownScope(scope) {
 		return
 	}
 	now := t.now().UTC()
@@ -224,4 +224,14 @@ func sortClients(cs []Client) {
 		}
 		return strings.Compare(a.Name, b.Name)
 	})
+}
+
+// knownScope reports whether scope is one a key can carry: the two SABnzbd
+// keys (main, nzb) or the scope of a per-client key (GONZBD-138).
+func knownScope(scope string) bool {
+	switch scope {
+	case "main", "nzb", "full", "add_only", "read_only", "own_jobs_only":
+		return true
+	}
+	return false
 }

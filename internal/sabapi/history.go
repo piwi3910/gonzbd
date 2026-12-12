@@ -99,7 +99,8 @@ const maxCachedPages = 16
 
 func (a *API) historyPage(ctx context.Context, r *http.Request) (historyPage, error) {
 	v, ok := a.o.History.(versioned)
-	if !ok {
+	if _, limited := ownOnly(ctx); !ok || limited {
+		// A key limited to its own jobs gets its own page; the cache is shared.
 		return a.buildHistoryPage(ctx, r)
 	}
 	ver, err := v.Version(ctx) // read before the page, so a racing change only makes the entry stale-early
@@ -283,6 +284,11 @@ func (a *API) historyDelete(w http.ResponseWriter, r *http.Request) {
 		for _, id := range splitIDs(value) {
 			ids = append(ids, jobID(id))
 		}
+	}
+	ids, err := a.ownedIDs(ctx, ids)
+	if err != nil {
+		a.fail(w, err)
+		return
 	}
 	for _, id := range ids {
 		if err := a.deleteFromHistory(ctx, id, delFiles); err != nil {

@@ -101,6 +101,11 @@ func (a *API) add(w http.ResponseWriter, r *http.Request, mode string) {
 	if a.o.OnAdded != nil {
 		a.o.OnAdded(r.Context(), ids, ClientName(r.UserAgent()))
 	}
+	if keyID := principalOf(r.Context()).KeyID; keyID != "" {
+		if err := a.o.Keys.RecordJobs(r.Context(), keyID, ids); err != nil {
+			a.log.Warn("sabapi: recording the key of added jobs", "err", err)
+		}
+	}
 	out := make([]string, len(ids))
 	for i, id := range ids {
 		out[i] = nzoID(id)
