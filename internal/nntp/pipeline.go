@@ -211,7 +211,7 @@ func (pc *pconn) head() *call {
 func (pc *pconn) readLoop() {
 	for {
 		// Blocks while idle, so a server-side close is noticed at once.
-		if _, err := pc.rd.br.Peek(1); err != nil {
+		if err := pc.rd.await(); err != nil {
 			pc.die(err, true)
 			return
 		}
