@@ -53,6 +53,37 @@ func DecodeArticle(body []byte, dst []byte) (PartInfo, []byte, error) {
 	return hdr.info, dst, nil
 }
 
+// DecodeArticleInPlace is DecodeArticle for a body that is not needed
+// afterwards: the decoded bytes are written over the start of body itself, so
+// one buffer carries an article from the socket to the disk write. It returns
+// the decoded bytes as body[:n].
+//
+// The decoded form is never longer than the encoded one and the data starts
+// after the =ybegin line (at least 20 bytes in), so the write position stays
+// behind the read position by at least that gap. The rapidyenc kernels load a
+// block before they store its compacted bytes, store at most the block's
+// length starting at or before its start, and look ahead only into input they
+// have not stored over (audit: docs/spikes/download-memory.md), so overlapping
+// source and destination is safe. TestDecodeInPlaceMatchesCopy holds it to
+// that.
+//
+// On error the contents of body are undefined and the returned slice is
+// empty: callers drop a bad article, they never write it.
+func DecodeArticleInPlace(body []byte) (PartInfo, []byte, error) {
+	hdr, data, err := locate(body)
+	if err != nil {
+		return hdr.info, body[:0], err
+	}
+	// The data starts at off >= 1 in body and n <= len(data), so the output
+	// begins before the input and never passes it.
+	off := cap(body) - cap(data)
+	n, crc := decodeData(data, body[:off+len(data)])
+	if err := hdr.check(n, crc); err != nil {
+		return hdr.info, body[:0], err
+	}
+	return hdr.info, body[:n], nil
+}
+
 // header is what the =ybegin, =ypart and =yend lines declare.
 type header struct {
 	info      PartInfo

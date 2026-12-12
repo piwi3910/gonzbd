@@ -74,6 +74,15 @@ func NewStreamedRelease(seed int64, s ReleaseSpec, templates int) *StreamedRelea
 	return r
 }
 
+// DropCache forgets the encoded articles built so far (building the NZB
+// encodes every distinct article size once). They are rebuilt on demand, so
+// a process that does not serve the release can give the memory back.
+func (r *StreamedRelease) DropCache() {
+	r.mu.Lock()
+	r.cache = map[tkey]*encoded{}
+	r.mu.Unlock()
+}
+
 // Files returns the file specs of the release.
 func (r *StreamedRelease) Files() []FileSpec { return r.spec.Files }
 

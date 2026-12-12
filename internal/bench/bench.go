@@ -121,6 +121,7 @@ type Result struct {
 	CPUUser, CPUSys time.Duration // this process, download phase
 	PeakRSS         int64         // bytes, process lifetime peak (includes setup and, in-process, the corpus)
 	HeapInusePeak   int64         // bytes, sampled during the download phase
+	HeapBase        int64         // bytes in use after a GC just before the download: the corpus and harness
 	HeapSysPeak     int64
 	Mallocs         uint64 // heap allocations during the download phase
 	AllocBytes      uint64 // bytes allocated during the download phase
@@ -229,6 +230,10 @@ func Prepare(ctx context.Context, cfg Config) (*Harness, error) {
 		return nil, err
 	}
 	h.child, h.addrs = c, addrs
+	// The child serves the articles; this process only needs the NZB and
+	// the payload templates, so the encoded copies made while building the
+	// NZB would only inflate its heap figure.
+	h.rel.DropCache()
 	return h, nil
 }
 
@@ -399,8 +404,12 @@ func (h *Harness) Run(ctx context.Context) (Result, error) {
 	var peak sampled
 	wg.Go(func() { sampleHeap(sctx, &peak) })
 
+	// Setup built the release and its NZB; collect that garbage now so the
+	// heap peak below is the download's, not the harness's leftovers.
+	runtime.GC()
 	var m0 runtime.MemStats
 	runtime.ReadMemStats(&m0)
+	res.HeapBase = int64(m0.HeapInuse) //nolint:gosec // heap sizes fit int64
 	u0 := rusage()
 	t0 := time.Now()
 	var final job.State
