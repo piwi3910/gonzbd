@@ -116,6 +116,13 @@ type UsageSink interface {
 	Record(serverID string, bytes int64, o Outcome)
 }
 
+// RecoverySink is an optional extension of UsageSink: Recovered is called
+// when serverID delivered an article that at least one other server had
+// reported missing. Like Record it must be cheap and non-blocking.
+type RecoverySink interface {
+	Recovered(serverID string)
+}
+
 // Publisher accepts state for live UI updates. Implementations coalesce by
 // (topic, key) and flush at a fixed interval, so callers may publish often.
 type Publisher interface {

@@ -56,6 +56,18 @@ type Stats struct {
 	QuotaUsed      int64     `json:"quota_used"`
 	QuotaBytes     int64     `json:"quota_bytes"`
 	NextReset      time.Time `json:"next_reset"`
+	// LatencyP95Ms is the 95th percentile of the time from sending a BODY
+	// command to having its reply, over the life of the connection pool, as
+	// the upper bound of its histogram bucket; 0 until a request was timed.
+	LatencyP95Ms float64 `json:"latency_p95_ms"`
+	// BytesToday is what the server delivered since local midnight.
+	BytesToday int64 `json:"bytes_today"`
+	// MissingRate is the share of answered article requests the server
+	// reported missing (missing / (ok + missing)), 0 when it answered none.
+	MissingRate float64 `json:"missing_rate"`
+	// RecoveredArticles counts articles another server reported missing that
+	// this one delivered.
+	RecoveredArticles int64 `json:"recovered_articles"`
 	// Down is set while the engine routes articles around the server after
 	// consecutive connection failures (GONZBD-113); nil when it is up.
 	Down *DownState `json:"down,omitempty"`
@@ -95,10 +107,14 @@ type entry struct {
 	tuned   atomic.Int32 // connections the tuner allows; 0 = no tuning, use the ceiling
 
 	bytes, ok, missing, failed atomic.Int64
+	recovered                  atomic.Int64 // delivered after another server said missing
+	today                      atomic.Int64 // bytes delivered on the local day dayKey
+	dayEnd                     atomic.Int64 // UnixNano of the next local midnight; Record rolls the day past it
 	usage                      atomic.Int64 // bytes in the current quota period
 
 	mu         sync.Mutex // guards the fields below
 	periodFrom time.Time  // start of the period usage belongs to
+	dayKey     string     // local date today counts
 	prevBytes  int64      // throughput sample
 	prevAt     time.Time
 	rate       float64
@@ -114,8 +130,16 @@ func (e *entry) roll(now time.Time) (start, next time.Time) {
 		e.periodFrom = start
 		e.usage.Store(0)
 	}
+	if day := dayOf(now); e.dayKey != day {
+		e.dayKey = day
+		e.today.Store(0)
+	}
+	e.dayEnd.Store(time.Date(now.Year(), now.Month(), now.Day()+1, 0, 0, 0, 0, now.Location()).UnixNano())
 	return start, next
 }
+
+// dayOf is the local date t falls on.
+func dayOf(t time.Time) string { return t.Format("2006-01-02") }
 
 // Manager owns the live servers: fetchers, statistics and quota state.
 type Manager struct {
@@ -134,6 +158,7 @@ type Manager struct {
 var (
 	_ dl.ServerSource = (*Manager)(nil)
 	_ dl.UsageSink    = (*Manager)(nil)
+	_ dl.RecoverySink = (*Manager)(nil)
 )
 
 // NewManager returns a manager reading servers from repo.
@@ -219,9 +244,12 @@ func (m *Manager) Reload(ctx context.Context) error {
 			e.ok.Store(old.ok.Load())
 			e.missing.Store(old.missing.Load())
 			e.failed.Store(old.failed.Load())
+			e.recovered.Store(old.recovered.Load())
 			old.mu.Lock()
 			e.periodFrom = old.periodFrom
+			e.dayKey = old.dayKey
 			old.mu.Unlock()
+			e.today.Store(old.today.Load())
 			e.usage.Store(old.usage.Load())
 			if old.closer != nil {
 				_ = old.closer.Close()
@@ -248,9 +276,9 @@ func (m *Manager) Reload(ctx context.Context) error {
 // load restores persisted counters and the current period's usage.
 func (m *Manager) load(ctx context.Context, e *entry, now time.Time) error {
 	db := m.st.Read()
-	var b, ok, miss, fail int64
-	err := db.QueryRowContext(ctx, `SELECT bytes, ok, missing, failed FROM server_stats WHERE server_id = ?`, e.srv.ID).
-		Scan(&b, &ok, &miss, &fail)
+	var b, ok, miss, fail, rec int64
+	err := db.QueryRowContext(ctx, `SELECT bytes, ok, missing, failed, recovered FROM server_stats WHERE server_id = ?`, e.srv.ID).
+		Scan(&b, &ok, &miss, &fail, &rec)
 	if err != nil && !errors.Is(err, sql.ErrNoRows) {
 		return fmt.Errorf("servers: load stats: %w", err)
 	}
@@ -258,6 +286,14 @@ func (m *Manager) load(ctx context.Context, e *entry, now time.Time) error {
 	e.ok.Store(ok)
 	e.missing.Store(miss)
 	e.failed.Store(fail)
+	e.recovered.Store(rec)
+	e.dayKey = dayOf(now)
+	var today int64
+	err = db.QueryRowContext(ctx, `SELECT bytes FROM server_daily WHERE server_id = ? AND day = ?`, e.srv.ID, e.dayKey).Scan(&today)
+	if err != nil && !errors.Is(err, sql.ErrNoRows) {
+		return fmt.Errorf("servers: load daily bytes: %w", err)
+	}
+	e.today.Store(today)
 	start, _ := periodBounds(e.srv.QuotaPeriod, e.srv.QuotaResetDay, now)
 	var used int64
 	err = db.QueryRowContext(ctx, `SELECT bytes FROM server_usage WHERE server_id = ? AND period_start = ?`,
@@ -283,15 +319,19 @@ func (m *Manager) flush(ctx context.Context) error {
 	type row struct {
 		id                         string
 		bytes, ok, missing, failed int64
+		recovered                  int64
 		period                     string
 		usage                      int64
+		day                        string
+		today                      int64
 	}
 	now := m.o.Now()
 	m.mu.RLock()
 	rows := make([]row, 0, len(m.entries))
 	for _, e := range m.entries {
 		start, _ := e.roll(now)
-		rows = append(rows, row{e.srv.ID, e.bytes.Load(), e.ok.Load(), e.missing.Load(), e.failed.Load(), periodKey(start), e.usage.Load()})
+		rows = append(rows, row{id: e.srv.ID, bytes: e.bytes.Load(), ok: e.ok.Load(), missing: e.missing.Load(), failed: e.failed.Load(),
+			recovered: e.recovered.Load(), period: periodKey(start), usage: e.usage.Load(), day: dayOf(now), today: e.today.Load()})
 	}
 	m.mu.RUnlock()
 	if len(rows) == 0 {
@@ -301,10 +341,16 @@ func (m *Manager) flush(ctx context.Context) error {
 		for _, r := range rows {
 			// Servers deleted since the snapshot are skipped by the foreign key
 			// check, so insert only while the server row exists.
-			if _, err := tx.ExecContext(ctx, `INSERT INTO server_stats (server_id, bytes, ok, missing, failed)
-				SELECT ?,?,?,?,? WHERE EXISTS (SELECT 1 FROM servers WHERE id = ?)
-				ON CONFLICT(server_id) DO UPDATE SET bytes=excluded.bytes, ok=excluded.ok, missing=excluded.missing, failed=excluded.failed`,
-				r.id, r.bytes, r.ok, r.missing, r.failed, r.id); err != nil {
+			if _, err := tx.ExecContext(ctx, `INSERT INTO server_stats (server_id, bytes, ok, missing, failed, recovered)
+				SELECT ?,?,?,?,?,? WHERE EXISTS (SELECT 1 FROM servers WHERE id = ?)
+				ON CONFLICT(server_id) DO UPDATE SET bytes=excluded.bytes, ok=excluded.ok, missing=excluded.missing, failed=excluded.failed, recovered=excluded.recovered`,
+				r.id, r.bytes, r.ok, r.missing, r.failed, r.recovered, r.id); err != nil {
+				return err
+			}
+			if _, err := tx.ExecContext(ctx, `INSERT INTO server_daily (server_id, day, bytes)
+				SELECT ?,?,? WHERE EXISTS (SELECT 1 FROM servers WHERE id = ?)
+				ON CONFLICT(server_id, day) DO UPDATE SET bytes=excluded.bytes`,
+				r.id, r.day, r.today, r.id); err != nil {
 				return err
 			}
 			if _, err := tx.ExecContext(ctx, `INSERT INTO server_usage (server_id, period_start, bytes)
@@ -340,8 +386,23 @@ func (m *Manager) Record(serverID string, bytes int64, o dl.Outcome) {
 		e.failed.Add(1)
 	}
 	if bytes > 0 {
+		if now := m.o.Now(); now.UnixNano() >= e.dayEnd.Load() {
+			e.roll(now) // a new local day: today starts from zero before this article counts
+		}
 		e.bytes.Add(bytes)
 		e.usage.Add(bytes)
+		e.today.Add(bytes)
+	}
+}
+
+// Recovered counts an article this server delivered after another server
+// reported it missing (dl.RecoverySink). Like Record it does no I/O.
+func (m *Manager) Recovered(serverID string) {
+	m.mu.RLock()
+	e := m.entries[serverID]
+	m.mu.RUnlock()
+	if e != nil {
+		e.recovered.Add(1)
 	}
 }
 
@@ -418,6 +479,17 @@ func (m *Manager) Stats(serverID string) (Stats, bool) {
 		QuotaUsed:      e.usage.Load(),
 		QuotaBytes:     e.srv.QuotaBytes,
 		NextReset:      next,
+
+		BytesToday:        e.today.Load(),
+		RecoveredArticles: e.recovered.Load(),
+	}
+	if answered := st.ArticlesOK + st.ArticlesMiss; answered > 0 {
+		st.MissingRate = float64(st.ArticlesMiss) / float64(answered)
+	}
+	if ps, ok := e.fetcher.(poolStatser); ok {
+		if l := ps.Stats().Latency; l.Count > 0 {
+			st.LatencyP95Ms = l.Quantile(0.95) * 1000
+		}
 	}
 	if ac, ok := e.fetcher.(activeConner); ok {
 		st.ActiveConns = ac.ActiveConns()

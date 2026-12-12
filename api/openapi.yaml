@@ -563,6 +563,41 @@ paths:
           content:
             application/json:
               schema: { $ref: "#/components/schemas/MetricsSnapshot" }
+  /api/v1/metrics/series:
+    get:
+      summary: Short history of the telemetry for charts (GONZBD-127)
+      description: >
+        The last window of the metrics, averaged into steps. The sampler's
+        samples are kept in memory in 10-second slots for 24 hours (a restart
+        starts the history empty); this endpoint downsamples them to step,
+        which is rounded up to a multiple of 10 seconds. The columns are
+        parallel arrays of "points" values, one per step starting at "start";
+        a stretch without samples is null. Without server the global columns
+        are returned (network and decoded bytes per second, connections, CPU
+        percent, resident memory, write backlog); with server=<id> that
+        server's network and decoded bytes per second, connections and mean
+        request latency.
+      parameters:
+        - name: window
+          in: query
+          description: Go duration, at most 24h.
+          schema: { type: string, default: 1h, example: 1h }
+        - name: step
+          in: query
+          description: Go duration, at least 10s; default is about window/120.
+          schema: { type: string, example: 60s }
+        - name: server
+          in: query
+          description: Server id; 404 when the server has no series.
+          schema: { type: string }
+      responses:
+        "200":
+          description: The series.
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/MetricsSeries" }
+        "400": { $ref: "#/components/responses/Error" }
+        "404": { $ref: "#/components/responses/Error" }
   /api/v1/events:
     get:
       summary: Server-sent event stream of batched updates
@@ -1156,6 +1191,20 @@ components:
         quota_used: { type: integer, format: int64 }
         quota_bytes: { type: integer, format: int64 }
         next_reset: { type: string, format: date-time }
+        latency_p95_ms:
+          type: number
+          description: 95th percentile of the BODY request latency (upper bound of the histogram bucket); 0 until a request was timed.
+        bytes_today:
+          type: integer
+          format: int64
+          description: Bytes delivered since local midnight; persisted.
+        missing_rate:
+          type: number
+          description: missing / (ok + missing) article answers; 0 when none.
+        recovered_articles:
+          type: integer
+          format: int64
+          description: Articles another server reported missing that this one delivered.
     TuningDecision:
       type: object
       description: One recorded change of a server's connection count.
@@ -1572,6 +1621,26 @@ components:
         jobs:
           type: array
           items: { $ref: "#/components/schemas/Job" }
+    MetricsSeries:
+      type: object
+      description: Parallel arrays, one value per step; null is a gap.
+      properties:
+        start: { type: string, format: date-time }
+        window_seconds: { type: integer }
+        step_seconds: { type: integer }
+        sample_interval_seconds: { type: integer }
+        points: { type: integer }
+        server: { type: string, description: Set for a per-server series. }
+        network_bytes_per_sec: { $ref: "#/components/schemas/SeriesColumn" }
+        decoded_bytes_per_sec: { $ref: "#/components/schemas/SeriesColumn" }
+        connections: { $ref: "#/components/schemas/SeriesColumn" }
+        cpu_percent: { $ref: "#/components/schemas/SeriesColumn" }
+        memory_bytes: { $ref: "#/components/schemas/SeriesColumn" }
+        write_backlog_bytes: { $ref: "#/components/schemas/SeriesColumn" }
+        latency_ms: { $ref: "#/components/schemas/SeriesColumn" }
+    SeriesColumn:
+      type: array
+      items: { type: number, nullable: true }
     MetricsSnapshot:
       type: object
       properties:

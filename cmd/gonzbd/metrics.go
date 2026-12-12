@@ -36,7 +36,7 @@ func newTelemetry(bus *events.Bus) *telemetry {
 	rec := metrics.NewRecorder()
 	reg.Register(rec)
 	reg.Register(metrics.NewProcessCollector(""))
-	return &telemetry{reg: reg, rec: rec, sampler: &metrics.Sampler{Reg: reg, Interval: metricsInterval, Bus: bus}}
+	return &telemetry{reg: reg, rec: rec, sampler: &metrics.Sampler{Reg: reg, Interval: metricsInterval, Bus: bus, Series: metrics.NewSeries()}}
 }
 
 // onStage is postproc.Options.OnStage.

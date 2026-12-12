@@ -3,8 +3,10 @@ package metrics
 import (
 	"context"
 	"encoding/json"
+	"errors"
 	"net/http"
 	"strings"
+	"time"
 )
 
 // Snapshot is the body of GET /api/v1/metrics: the digest the Diagnostics
@@ -34,6 +36,50 @@ func (s *Sampler) Routes(mux interface {
 		w.Header().Set("Cache-Control", "no-store")
 		_ = json.NewEncoder(w).Encode(s.Snapshot())
 	}))
+	mux.Handle("GET /api/v1/metrics/series", http.HandlerFunc(s.serveSeries))
+}
+
+// serveSeries answers GET /api/v1/metrics/series?window=1h&step=60s&server=.
+func (s *Sampler) serveSeries(w http.ResponseWriter, r *http.Request) {
+	if s.Series == nil {
+		seriesError(w, http.StatusServiceUnavailable, "the metrics series is not enabled")
+		return
+	}
+	q := r.URL.Query()
+	window, step := time.Hour, time.Duration(0)
+	var err error
+	if v := q.Get("window"); v != "" {
+		if window, err = time.ParseDuration(v); err != nil {
+			seriesError(w, http.StatusBadRequest, "window is not a duration like 1h or 30m")
+			return
+		}
+	}
+	if v := q.Get("step"); v != "" {
+		if step, err = time.ParseDuration(v); err != nil {
+			seriesError(w, http.StatusBadRequest, "step is not a duration like 60s")
+			return
+		}
+	} else {
+		step = max(SeriesInterval, window/120) // about 120 points
+	}
+	res, err := s.Series.Query(window, step, q.Get("server"))
+	switch {
+	case errors.Is(err, ErrUnknownServer):
+		seriesError(w, http.StatusNotFound, err.Error())
+		return
+	case err != nil:
+		seriesError(w, http.StatusBadRequest, err.Error())
+		return
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.Header().Set("Cache-Control", "no-store")
+	_ = json.NewEncoder(w).Encode(res)
+}
+
+func seriesError(w http.ResponseWriter, code int, msg string) {
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(code)
+	_ = json.NewEncoder(w).Encode(map[string]string{"error": msg})
 }
 
 // PromHandler serves the registry in the Prometheus text format. authorize

@@ -483,6 +483,9 @@ func (r *jobRun) process(ctx context.Context, srv dl.Server, s *segState, w *seg
 	}
 	n := w.stream.Offset()
 	r.record(srv.ID, n, dl.OK)
+	if s.missedElsewhere {
+		r.recovered(srv.ID)
+	}
 	e.lim.credit(est - n)
 	s.file.covered.Add(n)
 	r.inlineFeed(s, w)
