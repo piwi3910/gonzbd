@@ -35,7 +35,7 @@ const (
 	DayFmt = time.DateOnly
 )
 
-// Cost is a server's price (GONZBD-132): Amount per block (a full quota) or
+// Cost is a server's price: Amount per block (a full quota) or
 // per month.
 type Cost struct {
 	Amount   float64

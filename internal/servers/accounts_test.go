@@ -375,3 +375,22 @@ func TestServerTestTLSInfo(t *testing.T) {
 		t.Fatalf("retention_days must be present and null: %s", body)
 	}
 }
+
+// TestSnapshotCarriesCost checks that the price set on a server reaches the
+// snapshots the statistics compute spend from.
+func TestSnapshotCarriesCost(t *testing.T) {
+	e := newEnv(t)
+	j := e.create(t, map[string]any{"name": "blk", "host": "b.example", "port": 563, "max_conns": 20, "pipeline_depth": 1,
+		"enabled": true, "quota_bytes": 500 << 30, "quota_period": "block",
+		"cost": map[string]any{"amount": 15.5, "currency": "EUR", "per": "block"}})
+	for _, s := range e.m.Snapshots() {
+		if s.ID != j.ID {
+			continue
+		}
+		if s.Cost == nil || s.Cost.Amount != 15.5 || s.Cost.Currency != "EUR" || s.Cost.Per != "block" {
+			t.Fatalf("snapshot cost = %+v", s.Cost)
+		}
+		return
+	}
+	t.Fatal("server missing from snapshots")
+}
