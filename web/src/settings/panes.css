@@ -314,6 +314,8 @@
 .gz-set-chips .gz-chip {
   margin-left: 0;
   font-family: var(--az-font-sans);
+}
+
 /* Webhooks and app (GONZBD-139): the Webhooks and app artboard. */
 .gz-set-box__empty {
   margin: 0;

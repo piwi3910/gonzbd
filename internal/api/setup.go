@@ -104,7 +104,7 @@ func (a *API) setupState(ctx context.Context) (setupStateDTO, error) {
 	skipped := strings.Split(get(setupSkipped), ",")
 	done := map[string]bool{}
 	detail := map[string]string{}
-	done["account"] = a.count(ctx, `SELECT COUNT(*) FROM auth_users`) > 0
+	done["account"] = a.count(ctx, `SELECT COUNT(*) FROM users WHERE role = 'admin'`) > 0
 	nServers := a.count(ctx, `SELECT COUNT(*) FROM servers`)
 	tested := get(setupServerTested) == "1"
 	done["server"] = nServers > 0 && tested

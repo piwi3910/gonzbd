@@ -133,7 +133,7 @@ func TestSetupStateResumes(t *testing.T) {
 	if len(s.Steps) != 5 || s.Steps[0].ID != "account" || s.Current != "account" || !s.Show || doneIDs(s) != "" {
 		t.Fatalf("fresh install: %+v", s)
 	}
-	e.exec(t, `INSERT INTO auth_users(id, username, password_hash, created_at, updated_at) VALUES (1, 'admin', 'x', 'now', 'now')`)
+	e.exec(t, `INSERT INTO users(id, username, password_hash, role, created_at, updated_at) VALUES (1, 'admin', 'x', 'admin', 'now', 'now')`)
 	if s = get(); s.Current != "server" || doneIDs(s) != "account" {
 		t.Fatalf("after the admin: %+v", s)
 	}
