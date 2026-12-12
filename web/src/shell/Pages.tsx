@@ -14,6 +14,7 @@ import { StorageSection } from "../settings/StorageSection.tsx";
 import "../settings/settings.css";
 import { StatesPage } from "../states/StatesPage.tsx";
 import { PageHead } from "./PageHead.tsx";
+import { Statistics } from "../statistics/Statistics.tsx";
 import { Planned } from "./Planned.tsx";
 
 /**
@@ -78,6 +79,7 @@ export function Page({ route, param }: { route: Route; param: string }) {
     case "states":
       return <StatesPage />;
     case "statistics":
+      return <Statistics />;
     case "activity":
     case "settings-users":
     case "settings-webhooks":

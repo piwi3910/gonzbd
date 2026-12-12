@@ -23,6 +23,7 @@ import (
 	"github.com/piwi3910/gonzbd/internal/queuestate"
 	"github.com/piwi3910/gonzbd/internal/schedule"
 	"github.com/piwi3910/gonzbd/internal/settings"
+	"github.com/piwi3910/gonzbd/internal/stats"
 	"github.com/piwi3910/gonzbd/internal/store"
 	"github.com/piwi3910/gonzbd/internal/timedstatus"
 )
@@ -85,6 +86,8 @@ type Options struct {
 	// delete_files may remove: published output below CompleteDir (or a
 	// category folder) and the job's own folder below IncompleteDir.
 	CompleteDir, IncompleteDir string
+	// Stats serves GET /api/v1/stats/*; nil answers 501.
+	Stats *stats.Service
 }
 
 // ErrNoRetainedData is returned by Options.Reprocess when the job's
@@ -106,6 +109,7 @@ type API struct {
 	qs          *queuestate.Tracker
 	timer       *timedstatus.Timer
 	stor        *storageService
+	stats       *stats.Service
 	reprocess   func(context.Context, string) error
 	stageLogs   func(context.Context, string) ([]postproc.AttemptLog, error)
 	detail      *jobview.Service
@@ -137,6 +141,7 @@ func New(o Options) *API {
 	}
 	a.schedule, a.storageDirs = o.Schedule, o.StorageDirs
 	a.stor = newStorageService(a, o.StorageProgress)
+	a.stats = o.Stats
 	a.reprocess = o.Reprocess
 	a.completeDir, a.incompleteDir = o.CompleteDir, o.IncompleteDir
 	a.stageLogs = o.StageLogs
@@ -172,6 +177,7 @@ func (a *API) Routes(mux interface {
 	h("POST /api/v1/jobs/check-duplicates", a.checkDuplicates)
 	a.categoryRoutes(h)
 	a.scheduleRoutes(h)
+	a.statsRoutes(h)
 	h("GET /api/v1/queue", a.queueList)
 	h("GET /api/v1/queue/summary", a.queueSummary)
 	h("POST /api/v1/jobs/bulk", a.bulkJobs)

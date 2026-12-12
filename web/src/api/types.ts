@@ -526,3 +526,106 @@ export interface TestResult {
   /** Always null for now: NNTP servers do not report their retention. */
   retention_days?: number | null;
 }
+
+// ---- GET /api/v1/stats/* (GONZBD-133) ----
+
+export interface StatsSummary {
+  from: string;
+  to: string;
+  bytes: number;
+  previous_bytes: number;
+  jobs: number;
+  succeeded: number;
+  failed: number;
+  success_rate: number | null;
+  avg_mbps: number | null;
+  repaired: number;
+  articles: number;
+  fallback_articles: number;
+  fallback_bytes: number;
+  fallback_share: number | null;
+}
+
+export interface StatsSeries {
+  key: string;
+  label: string;
+  fallback?: boolean;
+  values: number[];
+  /** Share of answered article requests reported missing, per bucket; by server only. */
+  missing_rate?: (number | null)[];
+  missing_rate_total?: number | null;
+  total: number;
+}
+
+export interface StatsVolume {
+  from: string;
+  to: string;
+  bucket: "day" | "week" | "month";
+  by: "server" | "category";
+  buckets: string[];
+  totals: number[];
+  series: StatsSeries[];
+}
+
+export interface StatsHeatmap {
+  from: string;
+  to: string;
+  /** MB/s, Monday first, 24 hours each; null where nothing was downloading. */
+  cells: (number | null)[][];
+  max_mbps: number;
+  mean_mbps: number | null;
+  samples: number;
+}
+
+export interface StatsDurations {
+  total: number;
+  buckets: { min_minutes: number; max_minutes: number | null; jobs: number }[];
+}
+
+export interface StatsFailures {
+  total: number;
+  reasons: { reason: string; jobs: number }[];
+}
+
+export interface StatsCategory {
+  category: string;
+  label: string;
+  bytes: number;
+  share: number;
+  jobs: number;
+  succeeded: number;
+  failed: number;
+  success_rate: number | null;
+}
+
+export interface StatsCategories {
+  categories: StatsCategory[];
+}
+
+export interface StatsCost {
+  available: boolean;
+  note?: string;
+  currency: string | null;
+  total_cost: number | null;
+  servers: {
+    server_id: string;
+    name: string;
+    fallback: boolean;
+    bytes: number;
+    cost: number | null;
+    currency?: string;
+    per?: "block" | "month";
+  }[];
+  months: { month: string; bytes: number; cost: number | null }[];
+  quota: {
+    server_id: string;
+    name: string;
+    fallback: boolean;
+    quota_bytes: number;
+    used_bytes: number;
+    daily_rate_bytes: number;
+    days_left: number | null;
+    runs_out: string | null;
+    next_reset?: string;
+  }[];
+}
