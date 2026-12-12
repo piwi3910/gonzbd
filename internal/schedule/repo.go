@@ -5,9 +5,11 @@ import (
 	"crypto/rand"
 	"database/sql"
 	"encoding/hex"
+	"encoding/json"
 	"errors"
 	"fmt"
 	"os"
+	"strconv"
 	"strings"
 	"time"
 
@@ -17,11 +19,36 @@ import (
 // KeyTimezone is the setting holding the schedule's IANA time zone.
 const KeyTimezone = "timezone"
 
+// KeyPaused is the setting that switches the whole schedule off.
+const KeyPaused = "schedule_paused"
+
+// KeyApplied is the setting remembering, per dimension, the rule the
+// scheduler last applied, so a restart knows which rule ended while it was
+// down.
+const KeyApplied = "schedule_applied"
+
 // Config is the stored schedule.
 type Config struct {
 	// Timezone is the IANA zone the rules' times are read in.
 	Timezone string `json:"timezone"`
-	Rules    []Rule `json:"rules"`
+	// Paused switches the whole schedule off: no rule applies, the rules stay.
+	Paused bool   `json:"paused"`
+	Rules  []Rule `json:"rules"`
+}
+
+// inForce returns the rules that can apply: none while the schedule is paused.
+// The result has the same length and order, so indexes stay valid.
+func (c Config) inForce() []Rule {
+	if !c.Paused {
+		return c.Rules
+	}
+	off := false
+	out := make([]Rule, len(c.Rules))
+	for i, r := range c.Rules {
+		r.Enabled = &off
+		out[i] = r
+	}
+	return out
 }
 
 // DefaultZone is the zone used until one is chosen: the container's TZ
@@ -58,24 +85,35 @@ func (r *Repo) Get(ctx context.Context) (Config, error) {
 	if tz != "" {
 		c.Timezone = tz
 	}
-	rows, err := r.st.Read().QueryContext(ctx, `SELECT id, days, time, action, value FROM schedules ORDER BY position`)
+	var paused string
+	if err := r.st.Read().QueryRowContext(ctx, `SELECT value FROM settings WHERE key = ?`, KeyPaused).Scan(&paused); err != nil && !errors.Is(err, sql.ErrNoRows) {
+		return c, fmt.Errorf("schedule: read paused: %w", err)
+	}
+	c.Paused = paused == "true"
+	rows, err := r.st.Read().QueryContext(ctx, `SELECT id, name, days, time, until_time, action, value, categories, ignore_force, enabled
+		 FROM schedules ORDER BY position`)
 	if err != nil {
 		return c, fmt.Errorf("schedule: list: %w", err)
 	}
 	defer func() { _ = rows.Close() }()
 	for rows.Next() {
 		var (
-			ru   Rule
-			days string
-			v    sql.NullInt64
+			ru         Rule
+			days, cats string
+			v          sql.NullInt64
+			ig, on     bool
 		)
-		if err := rows.Scan(&ru.ID, &days, &ru.Time, &ru.Action, &v); err != nil {
+		if err := rows.Scan(&ru.ID, &ru.Name, &days, &ru.Time, &ru.Until, &ru.Action, &v, &cats, &ig, &on); err != nil {
 			return c, fmt.Errorf("schedule: scan: %w", err)
 		}
 		ru.Days = strings.Split(days, ",")
 		if v.Valid {
 			ru.Value = &v.Int64
 		}
+		if err := json.Unmarshal([]byte(cats), &ru.Categories); err != nil {
+			return c, fmt.Errorf("schedule: rule %s categories: %w", ru.ID, err)
+		}
+		ru.IgnoreForce, ru.Enabled = &ig, &on
 		c.Rules = append(c.Rules, ru)
 	}
 	return c, rows.Err()
@@ -124,6 +162,12 @@ func (r *Repo) Save(ctx context.Context, c Config) (Config, error) {
 			KeyTimezone, c.Timezone, time.Now().UTC().Format(time.RFC3339Nano)); err != nil {
 			return err
 		}
+		if _, err := tx.ExecContext(ctx,
+			`INSERT INTO settings(key, value, updated_at) VALUES (?, ?, ?)
+			 ON CONFLICT(key) DO UPDATE SET value = excluded.value, updated_at = excluded.updated_at`,
+			KeyPaused, strconv.FormatBool(c.Paused), time.Now().UTC().Format(time.RFC3339Nano)); err != nil {
+			return err
+		}
 		if _, err := tx.ExecContext(ctx, `DELETE FROM schedules`); err != nil {
 			return err
 		}
@@ -132,9 +176,12 @@ func (r *Repo) Save(ctx context.Context, c Config) (Config, error) {
 			if ru.Value != nil {
 				v = *ru.Value
 			}
+			cats, _ := json.Marshal(append([]string{}, ru.Categories...))
 			if _, err := tx.ExecContext(ctx,
-				`INSERT INTO schedules(id, position, days, time, action, value) VALUES (?, ?, ?, ?, ?, ?)`,
-				ru.ID, i, strings.Join(ru.Days, ","), ru.Time, ru.Action, v); err != nil {
+				`INSERT INTO schedules(id, position, name, days, time, until_time, action, value, categories, ignore_force, enabled)
+				 VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+				ru.ID, i, ru.Name, strings.Join(ru.Days, ","), ru.Time, ru.Until, ru.Action, v,
+				string(cats), ru.ForcedIgnore(), ru.IsEnabled()); err != nil {
 				return err
 			}
 		}
@@ -144,4 +191,37 @@ func (r *Repo) Save(ctx context.Context, c Config) (Config, error) {
 		return c, fmt.Errorf("schedule: save: %w", err)
 	}
 	return c, nil
+}
+
+// Applied returns, per dimension, the ID of the rule the scheduler last applied.
+func (r *Repo) Applied(ctx context.Context) (map[string]string, error) {
+	out := map[string]string{}
+	var v string
+	err := r.st.Read().QueryRowContext(ctx, `SELECT value FROM settings WHERE key = ?`, KeyApplied).Scan(&v)
+	if errors.Is(err, sql.ErrNoRows) {
+		return out, nil
+	}
+	if err != nil {
+		return out, fmt.Errorf("schedule: read applied rules: %w", err)
+	}
+	if err := json.Unmarshal([]byte(v), &out); err != nil {
+		return map[string]string{}, nil // unreadable: treat as nothing applied
+	}
+	return out, nil
+}
+
+// SetApplied remembers the rule applied per dimension.
+func (r *Repo) SetApplied(ctx context.Context, m map[string]string) error {
+	b, _ := json.Marshal(m)
+	err := r.st.Tx(ctx, func(tx *sql.Tx) error {
+		_, err := tx.ExecContext(ctx,
+			`INSERT INTO settings(key, value, updated_at) VALUES (?, ?, ?)
+			 ON CONFLICT(key) DO UPDATE SET value = excluded.value, updated_at = excluded.updated_at`,
+			KeyApplied, string(b), time.Now().UTC().Format(time.RFC3339Nano))
+		return err
+	})
+	if err != nil {
+		return fmt.Errorf("schedule: save applied rules: %w", err)
+	}
+	return nil
 }

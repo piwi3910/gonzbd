@@ -8,12 +8,12 @@ import { Servers } from "../servers/Servers.tsx";
 import { ApiKeysSection } from "../settings/ApiKeysSection.tsx";
 import { BackupSection } from "../settings/BackupSection.tsx";
 import { ImportSection } from "../settings/ImportSection.tsx";
-import { SchedulingSection } from "../settings/SchedulingSection.tsx";
 import { Settings } from "../settings/Settings.tsx";
 import { StorageSection } from "../settings/StorageSection.tsx";
 import "../settings/settings.css";
 import { StatesPage } from "../states/StatesPage.tsx";
 import { PageHead } from "./PageHead.tsx";
+import { Scheduler } from "../scheduler/Scheduler.tsx";
 import { Statistics } from "../statistics/Statistics.tsx";
 import { Planned } from "./Planned.tsx";
 
@@ -42,12 +42,7 @@ export function Page({ route, param }: { route: Route; param: string }) {
     case "settings":
       return <Settings />;
     case "scheduler":
-      return (
-        <>
-          <PageHead eyebrow="Automation" title="Scheduler" />
-          <SchedulingSection />
-        </>
-      );
+      return <Scheduler />;
     case "settings-storage":
       return (
         <>

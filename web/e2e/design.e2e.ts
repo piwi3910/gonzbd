@@ -112,7 +112,20 @@ const screens: Screen[] = [
       await expect(p.getByText("Charlie block").first()).toBeVisible();
     },
   },
-  { name: "scheduler", hash: "#/scheduler", ready: heading("Scheduler") },
+  {
+    name: "scheduler",
+    hash: "#/scheduler",
+    ready: async (p) => {
+      await heading("Scheduler")(p);
+      await expect(
+        p.getByRole("grid", { name: "Effective week" }),
+      ).toBeVisible();
+      await expect(p.getByText(/^Now: /)).toBeVisible();
+      await p.getByRole("button", { name: "Edit Evenings" }).click();
+      await expect(p.getByRole("dialog", { name: "Edit rule" })).toBeVisible();
+      await expect(p.getByLabel("Speed limit")).toHaveValue("40 MiB/s");
+    },
+  },
   { name: "diagnostics", hash: "#/diagnostics", ready: heading("Diagnostics") },
   { name: "activity", hash: "#/activity", ready: heading("Activity log") },
   { name: "settings", hash: "#/settings", ready: heading("Settings") },
