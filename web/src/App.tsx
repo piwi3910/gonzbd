@@ -5,7 +5,8 @@ import {
   onUnauthorized,
   type SessionState,
 } from "./api/client.ts";
-import { LoginPage, SetupPage } from "./auth/Forms.tsx";
+import { SetupPage } from "./auth/Forms.tsx";
+import { LoginPage } from "./auth/Login.tsx";
 import { Shell } from "./shell/Shell.tsx";
 
 type Gate =
@@ -61,7 +62,8 @@ export default function App() {
   const { session } = gate;
   const done = (s: SessionState) => setGate({ kind: "ready", session: s });
   if (session.setupRequired) return <SetupPage onDone={done} />;
-  if (!session.authenticated) return <LoginPage onDone={done} />;
+  if (!session.authenticated)
+    return <LoginPage onDone={done} session={session} />;
   return (
     <Shell
       session={session}

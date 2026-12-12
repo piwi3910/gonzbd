@@ -1,5 +1,5 @@
 import { useId, useState, type SyntheticEvent } from "react";
-import { login, setup, type SessionState } from "../api/client.ts";
+import { setup, type SessionState } from "../api/client.ts";
 
 interface Props {
   onDone: (s: SessionState) => void;
@@ -67,56 +67,6 @@ export function SetupPage({ onDone }: Props) {
         {error && <p role="alert">{error}</p>}
         <button type="submit" disabled={busy}>
           Create account
-        </button>
-      </form>
-    </main>
-  );
-}
-
-export function LoginPage({ onDone }: Props) {
-  const id = useId();
-  const [username, setUsername] = useState("");
-  const [password, setPassword] = useState("");
-  const [error, setError] = useState("");
-  const [busy, setBusy] = useState(false);
-
-  async function submit(e: SyntheticEvent) {
-    e.preventDefault();
-    setError("");
-    setBusy(true);
-    try {
-      onDone(await login(username.trim(), password));
-    } catch (err) {
-      setError(errorMessage(err));
-    } finally {
-      setBusy(false);
-    }
-  }
-
-  return (
-    <main className="auth">
-      <h1>Sign in to gonzbd</h1>
-      <form onSubmit={submit}>
-        <label htmlFor={`${id}-user`}>Username</label>
-        <input
-          id={`${id}-user`}
-          autoComplete="username"
-          required
-          value={username}
-          onChange={(e) => setUsername(e.target.value)}
-        />
-        <label htmlFor={`${id}-pw`}>Password</label>
-        <input
-          id={`${id}-pw`}
-          type="password"
-          autoComplete="current-password"
-          required
-          value={password}
-          onChange={(e) => setPassword(e.target.value)}
-        />
-        {error && <p role="alert">{error}</p>}
-        <button type="submit" disabled={busy}>
-          Sign in
         </button>
       </form>
     </main>
