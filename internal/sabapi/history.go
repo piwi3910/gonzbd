@@ -2,12 +2,14 @@ package sabapi
 
 import (
 	"context"
+	"encoding/json"
 	"errors"
 	"fmt"
 	"net/http"
 	"os"
 	"path/filepath"
 	"strings"
+	"sync"
 
 	"github.com/piwi3910/gonzbd/internal/job"
 	"github.com/piwi3910/gonzbd/internal/storage"
@@ -50,6 +52,86 @@ func (a *API) history(w http.ResponseWriter, r *http.Request) {
 
 func (a *API) historyList(w http.ResponseWriter, r *http.Request) {
 	ctx := r.Context()
+	paused, err := a.globalPaused(ctx)
+	if err != nil {
+		a.fail(w, err)
+		return
+	}
+	pg, err := a.historyPage(ctx, r)
+	if err != nil {
+		a.fail(w, err)
+		return
+	}
+	writeJSON(w, reply{"history": reply{
+		"paused": paused, "noofslots": pg.total, "ppslots": 0,
+		"day_size": pg.size, "week_size": pg.size,
+		"month_size": pg.size, "total_size": pg.size,
+		"last_history_update": 0, "version": a.o.Version,
+		"slots": pg.slots,
+	}})
+}
+
+// historyPage is the part of a history answer that only changes when a job
+// does: the slots, already encoded, and the totals.
+type historyPage struct {
+	total int
+	size  string
+	slots json.RawMessage
+}
+
+// versioned is implemented by a History that can name a fingerprint of the
+// finished jobs: it changes whenever a job is added, removed or moves to
+// another state. StoreHistory does; without it nothing is cached.
+type versioned interface {
+	Version(ctx context.Context) (string, error)
+}
+
+// pageCache keeps the encoded history pages built for one fingerprint. A
+// poller asking the same question every 100 ms then costs one cheap
+// fingerprint query instead of a scan of every finished job.
+type pageCache struct {
+	mu      sync.Mutex
+	version string
+	pages   map[string]historyPage
+}
+
+const maxCachedPages = 16
+
+func (a *API) historyPage(ctx context.Context, r *http.Request) (historyPage, error) {
+	v, ok := a.o.History.(versioned)
+	if !ok {
+		return a.buildHistoryPage(ctx, r)
+	}
+	ver, err := v.Version(ctx) // read before the page, so a racing change only makes the entry stale-early
+	if err != nil {
+		return historyPage{}, err
+	}
+	key := strings.Join([]string{
+		r.FormValue("start"), r.FormValue("limit"), r.FormValue("failed_only"),
+		r.FormValue("category"), r.FormValue("search"),
+	}, "\x00")
+	a.pages.mu.Lock()
+	if a.pages.version == ver {
+		if pg, hit := a.pages.pages[key]; hit {
+			a.pages.mu.Unlock()
+			return pg, nil
+		}
+	}
+	a.pages.mu.Unlock()
+	pg, err := a.buildHistoryPage(ctx, r)
+	if err != nil {
+		return pg, err
+	}
+	a.pages.mu.Lock()
+	if a.pages.version != ver || a.pages.pages == nil || len(a.pages.pages) >= maxCachedPages {
+		a.pages.version, a.pages.pages = ver, map[string]historyPage{}
+	}
+	a.pages.pages[key] = pg
+	a.pages.mu.Unlock()
+	return pg, nil
+}
+
+func (a *API) buildHistoryPage(ctx context.Context, r *http.Request) (historyPage, error) {
 	start, limit := atoi(r.FormValue("start"), 0), atoi(r.FormValue("limit"), 0)
 	states := historyStates
 	if v := r.FormValue("failed_only"); v == "1" || strings.EqualFold(v, "true") {
@@ -57,13 +139,15 @@ func (a *API) historyList(w http.ResponseWriter, r *http.Request) {
 	}
 	js, total, err := a.listJobs(ctx, states, r.FormValue("category"), r.FormValue("search"), true, start, limit)
 	if err != nil {
-		a.fail(w, err)
-		return
+		return historyPage{}, err
 	}
-	paused, err := a.globalPaused(ctx)
+	ids := make([]string, len(js))
+	for i, j := range js {
+		ids[i] = j.ID
+	}
+	look, err := a.historyLookup(ctx, ids)
 	if err != nil {
-		a.fail(w, err)
-		return
+		return historyPage{}, err
 	}
 	slots := make([]historySlot, 0, len(js))
 	var totalBytes int64
@@ -81,32 +165,81 @@ func (a *API) historyList(w http.ResponseWriter, r *http.Request) {
 		}
 		if j.State == job.Completed {
 			// storage is the published output; empty until a job has one.
-			out, err := a.o.History.OutputPath(ctx, j.ID)
+			out, err := look.output(ctx, j.ID)
 			if err != nil {
-				a.fail(w, err)
-				return
+				return historyPage{}, err
 			}
 			s.Storage, s.Path = out, out
 		}
-		s.DownloadTime, s.PostprocTime = a.durations(ctx, j.ID)
+		s.DownloadTime, s.PostprocTime = look.durations(ctx, j.ID)
 		slots = append(slots, s)
 	}
-	writeJSON(w, reply{"history": reply{
-		"paused": paused, "noofslots": total, "ppslots": 0,
-		"day_size": humanSize(totalBytes), "week_size": humanSize(totalBytes),
-		"month_size": humanSize(totalBytes), "total_size": humanSize(totalBytes),
-		"last_history_update": 0, "version": a.o.Version,
-		"slots": slots,
-	}})
+	enc, err := json.Marshal(slots)
+	if err != nil {
+		return historyPage{}, err
+	}
+	return historyPage{total: total, size: humanSize(totalBytes), slots: enc}, nil
 }
 
-// durations returns the seconds a job spent downloading and in the stages
-// after it, from its recorded transitions.
-func (a *API) durations(ctx context.Context, id string) (download, post int64) {
-	hs, err := a.o.Jobs.History(ctx, id)
+// batchHistory and batchOutputs are what Jobs and History implement when
+// they can answer for many jobs in one query (job.Repo and StoreHistory do).
+// Without them the listing falls back to one query per job.
+type (
+	batchHistory interface {
+		HistoryBatch(ctx context.Context, ids []string) (map[string][]job.Transition, error)
+	}
+	batchOutputs interface {
+		OutputPaths(ctx context.Context, ids []string) (map[string]string, error)
+	}
+)
+
+// lookup holds the per-job details of one history page, fetched in bulk.
+type lookup struct {
+	a     *API
+	trans map[string][]job.Transition // nil: per-job queries
+	paths map[string]string           // nil: per-job queries
+}
+
+func (a *API) historyLookup(ctx context.Context, ids []string) (lookup, error) {
+	l := lookup{a: a}
+	if b, ok := a.o.Jobs.(batchHistory); ok {
+		t, err := b.HistoryBatch(ctx, ids)
+		if err != nil {
+			return l, err
+		}
+		l.trans = t
+	}
+	if b, ok := a.o.History.(batchOutputs); ok {
+		p, err := b.OutputPaths(ctx, ids)
+		if err != nil {
+			return l, err
+		}
+		l.paths = p
+	}
+	return l, nil
+}
+
+func (l lookup) output(ctx context.Context, id string) (string, error) {
+	if l.paths != nil {
+		return l.paths[id], nil
+	}
+	return l.a.o.History.OutputPath(ctx, id)
+}
+
+func (l lookup) durations(ctx context.Context, id string) (download, post int64) {
+	if l.trans != nil {
+		return sumDurations(l.trans[id])
+	}
+	hs, err := l.a.o.Jobs.History(ctx, id)
 	if err != nil {
 		return 0, 0
 	}
+	return sumDurations(hs)
+}
+
+// sumDurations returns the seconds a job spent downloading and in the stages
+// after it, from its recorded transitions.
+func sumDurations(hs []job.Transition) (download, post int64) {
 	for i, h := range hs {
 		if i+1 >= len(hs) {
 			break

@@ -5,6 +5,7 @@ import (
 	"database/sql"
 	"errors"
 	"fmt"
+	"strings"
 
 	"github.com/piwi3910/gonzbd/internal/job"
 	"github.com/piwi3910/gonzbd/internal/store"
@@ -25,6 +26,52 @@ func (h StoreHistory) OutputPath(ctx context.Context, id string) (string, error)
 		return "", fmt.Errorf("sabapi: output path of %s: %w", id, err)
 	}
 	return p, nil
+}
+
+// Version fingerprints the job set: every transition (and so every new job)
+// appends a job_history row, and deleting a job lowers the job count, so the
+// pair changes whenever a history listing could.
+func (h StoreHistory) Version(ctx context.Context) (string, error) {
+	var seq, n int64
+	err := h.St.Read().QueryRowContext(ctx,
+		`SELECT COALESCE((SELECT MAX(seq) FROM job_history), 0), (SELECT COUNT(*) FROM jobs)`).Scan(&seq, &n)
+	if err != nil {
+		return "", fmt.Errorf("sabapi: history version: %w", err)
+	}
+	return fmt.Sprintf("%d/%d", seq, n), nil
+}
+
+// OutputPaths returns the published output of each listed job ("" before
+// there is one), keyed by job id, in one query per batch of ids.
+func (h StoreHistory) OutputPaths(ctx context.Context, ids []string) (map[string]string, error) {
+	const batch = 500
+	out := make(map[string]string, len(ids))
+	for start := 0; start < len(ids); start += batch {
+		chunk := ids[start:min(start+batch, len(ids))]
+		args := make([]any, len(chunk))
+		for i, id := range chunk {
+			args[i] = id
+		}
+		rows, err := h.St.Read().QueryContext(ctx,
+			`SELECT id, output_path FROM jobs WHERE id IN (?`+strings.Repeat(",?", len(chunk)-1)+`)`, args...)
+		if err != nil {
+			return nil, fmt.Errorf("sabapi: output paths: %w", err)
+		}
+		for rows.Next() {
+			var id, p string
+			if err := rows.Scan(&id, &p); err != nil {
+				_ = rows.Close()
+				return nil, fmt.Errorf("sabapi: output paths: %w", err)
+			}
+			out[id] = p
+		}
+		err = rows.Err()
+		_ = rows.Close()
+		if err != nil {
+			return nil, fmt.Errorf("sabapi: output paths: %w", err)
+		}
+	}
+	return out, nil
 }
 
 // Delete implements History: it removes the job and, by cascade, its
