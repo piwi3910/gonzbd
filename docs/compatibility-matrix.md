@@ -11,7 +11,7 @@ Run: 2026-12-11T00:07:43Z. gonzbd: int/arr stack on top of PRs #43–#45, local 
 
 ## Modes
 
-A mode counts as used when the application sent it to gonzbd during the run (taken from gonzbd's request log). `queue:delete` and `history:delete` are `mode=queue` / `mode=history` with `name=delete`.
+A mode counts as used when the application sent it to gonzbd during the run (taken from gonzbd's request log, run at `debug` level so routine polls are included). `queue:delete` and `history:delete` are `mode=queue` / `mode=history` with `name=delete`.
 
 | Mode             | Used by Sonarr v4 | Used by Radarr v5 | Result                               |
 | ---------------- | ----------------- | ----------------- | ------------------------------------ |

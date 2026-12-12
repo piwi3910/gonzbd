@@ -137,6 +137,8 @@ func (f *flow) startGonzbd() error {
 		"--user", f.e.uid+":"+f.e.gid,
 		"-v", cfg+":/config", "-v", f.hostDL+":/downloads",
 		"-e", "GONZBD_API_KEY="+f.mainKey, "-e", "GONZBD_NZB_KEY="+randomKey(),
+		// Routine polls are logged at debug; the mode counts need them.
+		"-e", "GONZBD_LOG_LEVEL=debug",
 		f.e.gonzbdImage)
 	f.gonzbdURL = "http://" + f.gonzbd.ports["8080"]
 
