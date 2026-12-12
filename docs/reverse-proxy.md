@@ -13,17 +13,20 @@ page covers what the proxy must do and what gonzbd must be told.
    rewrites `Host` to the upstream name makes these requests fail with
    `403`, unless the public origin is listed in `GONZBD_TRUSTED_ORIGINS`
    (for example `https://dl.example.com`).
-3. Send `X-Forwarded-For` and `X-Forwarded-Proto`, and list the proxy in
+3. Set `GONZBD_PUBLIC_URL` (for example `https://dl.example.com`) if you use
+   passkeys: without it a proxied request has no usable origin and passkey
+   sign-in is reported unavailable ([users.md](users.md)).
+4. Send `X-Forwarded-For` and `X-Forwarded-Proto`, and list the proxy in
    `GONZBD_TRUSTED_PROXIES` (below).
-4. If you serve gonzbd under a path, set `GONZBD_BASE_URL` (below) and do
+5. If you serve gonzbd under a path, set `GONZBD_BASE_URL` (below) and do
    **not** strip the prefix in the proxy.
-5. Do not buffer, and do not time out, the live-update stream
+6. Do not buffer, and do not time out, the live-update stream
    `GET /api/v1/events` (Server-Sent Events). A buffering proxy makes the UI
    look frozen until the stream is closed.
-6. Allow request bodies large enough for NZB uploads and for a SABnzbd
+7. Allow request bodies large enough for NZB uploads and for a SABnzbd
    config import (a few MiB is plenty; nginx's default 1 MiB can be too
    small for large NZBs).
-7. Keep `/healthz/*` reachable for your monitoring if it goes through the
+8. Keep `/healthz/*` reachable for your monitoring if it goes through the
    proxy; the probes need no authentication. `/metrics` needs the main API
    key (see [metrics.md](metrics.md)).
 

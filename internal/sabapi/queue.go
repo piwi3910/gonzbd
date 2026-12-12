@@ -17,6 +17,32 @@ import (
 // repo filter cannot express, so that case filters here.
 func (a *API) listJobs(ctx context.Context, states []job.State, category, search string, newestFirst bool, start, limit int) ([]job.Job, int, error) {
 	f := job.ListFilter{States: states, Search: search, NewestFirst: newestFirst}
+	if keyID, limited := ownOnly(ctx); limited {
+		// A key limited to its own jobs sees only those: filter before paging.
+		own, err := a.o.Keys.Owned(ctx, keyID)
+		if err != nil {
+			return nil, 0, err
+		}
+		if category != "*" {
+			f.Category = category
+		}
+		all, err := a.o.Jobs.List(ctx, f)
+		if err != nil {
+			return nil, 0, err
+		}
+		var js []job.Job
+		for _, j := range all {
+			if own[j.ID] && (category != "*" || j.Category == "" || j.Category == "*") {
+				js = append(js, j)
+			}
+		}
+		total := len(js)
+		js = js[min(max(start, 0), total):]
+		if limit > 0 && len(js) > limit {
+			js = js[:limit]
+		}
+		return js, total, nil
+	}
 	if category != "*" {
 		f.Category = category
 		total, err := a.o.Jobs.Count(ctx, f)
@@ -60,6 +86,10 @@ func (a *API) queue(w http.ResponseWriter, r *http.Request) {
 		a.queuePauseResume(w, r, strings.EqualFold(r.FormValue("name"), "pause"))
 	case "priority":
 		id, p := jobID(r.FormValue("value")), atoi(r.FormValue("value2"), 0)
+		if mine, err := a.ownedIDs(ctx, []string{id}); err != nil || len(mine) == 0 {
+			a.fail(w, errors.Join(job.ErrNotFound, err))
+			return
+		}
 		if err := a.setJobPriority(ctx, id, p); err != nil {
 			a.fail(w, err)
 			return
@@ -182,7 +212,12 @@ func (a *API) setJobPriority(ctx context.Context, id string, p int) error {
 
 func (a *API) queuePauseResume(w http.ResponseWriter, r *http.Request, pause bool) {
 	ctx := r.Context()
-	for _, id := range splitIDs(r.FormValue("value")) {
+	ids, err := a.ownedIDs(ctx, splitIDs(r.FormValue("value")))
+	if err != nil {
+		a.fail(w, err)
+		return
+	}
+	for _, id := range ids {
 		var err error
 		if pause {
 			err = a.o.Jobs.Pause(ctx, jobID(id))
@@ -218,6 +253,11 @@ func (a *API) removeFromQueue(w http.ResponseWriter, r *http.Request, value stri
 		for _, id := range splitIDs(value) {
 			ids = append(ids, jobID(id))
 		}
+	}
+	ids, err := a.ownedIDs(ctx, ids)
+	if err != nil {
+		a.fail(w, err)
+		return
 	}
 	removed := []string{}
 	for _, id := range ids {
@@ -267,6 +307,10 @@ func (a *API) setPaused(ctx context.Context, w http.ResponseWriter, paused bool)
 
 // switchPos serves mode=switch: move value to the zero-based position value2.
 func (a *API) switchPos(w http.ResponseWriter, r *http.Request) {
+	if mine, err := a.ownedIDs(r.Context(), []string{jobID(r.FormValue("value"))}); err != nil || len(mine) == 0 {
+		a.fail(w, errors.Join(job.ErrNotFound, err))
+		return
+	}
 	if err := a.o.Jobs.Move(r.Context(), jobID(r.FormValue("value")), atoi(r.FormValue("value2"), 0)); err != nil {
 		a.fail(w, err)
 		return
@@ -279,6 +323,10 @@ func (a *API) retry(w http.ResponseWriter, r *http.Request) {
 	ctx := r.Context()
 	id := jobID(r.FormValue("value"))
 	var err error
+	if mine, oerr := a.ownedIDs(ctx, []string{id}); oerr != nil || len(mine) == 0 {
+		a.fail(w, errors.Join(job.ErrNotFound, oerr))
+		return
+	}
 	if a.o.Retry != nil {
 		err = a.o.Retry(ctx, id)
 	} else {

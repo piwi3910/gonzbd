@@ -420,7 +420,8 @@ func start(ctx context.Context, cfg config.Config, st *store.Store, srv *httpser
 
 	authSvc := auth.New(st, auth.Options{
 		BasePath: cfg.BaseURL, Logger: logger, SecureCookie: cfg.SecureCookie, TrustedOrigins: cfg.TrustedOrigins,
-		OnSignIn: actv.onSignIn, // GONZBD-135
+		PublicURL: cfg.PublicURL, // GONZBD-138
+		OnSignIn:  actv.onSignIn, // GONZBD-135
 	})
 	authSvc.Routes(srv)
 	a.diag.Routes(srv) // GONZBD-83
@@ -487,6 +488,7 @@ func start(ctx context.Context, cfg config.Config, st *store.Store, srv *httpser
 		Guard:        func(w http.ResponseWriter, r *http.Request) bool { return authSvc.RequireFresh(w, r, auth.FreshWindow) },
 		Logger:       logger,
 		OnRegenerate: actv.onKeyRegenerated, // GONZBD-135
+		OnClient:     actv.onClientKey,      // GONZBD-138
 	}).Routes(srv)
 	sabapi.New(sabapi.Options{
 		Keys: keys, Categories: catRepo, Jobs: jobs, Control: mctl, Settings: sets,
@@ -536,6 +538,7 @@ func start(ctx context.Context, cfg config.Config, st *store.Store, srv *httpser
 		a.goRun(logger, "log-stream", func() error { logRing.Stream(ctx, bus); return nil })
 	}
 	// END activity log
+	a.goRun(logger, "recovery-socket", func() error { return authSvc.ServeLocal(ctx, cfg.StateDir) }) // GONZBD-138
 	a.goRun(logger, "events", func() error { bus.Run(ctx); return nil })
 	a.goRun(logger, "metrics", func() error { tele.sampler.Run(ctx); return nil })            // GONZBD-81
 	a.goRun(logger, "statistics", func() error { return statsSvc.Run(ctx) })                  // GONZBD-133

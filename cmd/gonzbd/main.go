@@ -19,6 +19,7 @@ commands:
   backup    write a backup archive (online via -url, or offline)
   restore   restore a backup archive into the state directory (offline)
   healthcheck  probe the local instance (exit 0 when ready); used by the image HEALTHCHECK
+  reset-password  set a new password for an admin (the way back in when locked out)
   bench     benchmark the download engine against synthetic servers
   version   print the version
 `
@@ -42,6 +43,8 @@ func run(args []string, stdout, stderr io.Writer) int {
 		return backupCmd(args[1:], stdout, stderr)
 	case "restore":
 		return restoreCmd(args[1:], stdout, stderr)
+	case "reset-password":
+		return resetPasswordCmd(args[1:], os.Stdin, stdout, stderr)
 	case "healthcheck":
 		return healthcheckCmd(args[1:], stdout, stderr)
 	case "bench":
