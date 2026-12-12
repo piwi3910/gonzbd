@@ -15,6 +15,7 @@ import (
 	"github.com/piwi3910/gonzbd/internal/backup"
 	"github.com/piwi3910/gonzbd/internal/config"
 	"github.com/piwi3910/gonzbd/internal/httpserver"
+	"github.com/piwi3910/gonzbd/internal/logring"
 	"github.com/piwi3910/gonzbd/internal/privdrop"
 	"github.com/piwi3910/gonzbd/internal/redact"
 	"github.com/piwi3910/gonzbd/internal/store"
@@ -62,7 +63,10 @@ func runServe(ctx context.Context, configPath string, environ []string, stderr i
 		return err
 	}
 	// Structured, redacted logs (GONZBD-82): secrets never reach the output.
-	logger := slog.New(redact.NewHandler(stderr, cfg.LogFormat, logLevel(cfg.LogLevel)))
+	// The ring behind GET /api/v1/logs sees the same redacted records and owns
+	// the level, which PUT /api/v1/logs/level can raise for a while.
+	logRing = logring.New(logLevel(cfg.LogLevel))
+	logger := slog.New(logRing.Handler(redact.NewHandler(stderr, cfg.LogFormat, logRing.Level())))
 	// One instance per state directory; restore and offline backup rely on it.
 	lock, err := backup.LockState(cfg.StateDir)
 	if err != nil {

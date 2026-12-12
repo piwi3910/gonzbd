@@ -1,0 +1,104 @@
+package main
+
+import (
+	"context"
+	"log/slog"
+	"net/http"
+	"strings"
+
+	"github.com/piwi3910/gonzbd/internal/activity"
+	"github.com/piwi3910/gonzbd/internal/apikeys"
+	"github.com/piwi3910/gonzbd/internal/auth"
+	"github.com/piwi3910/gonzbd/internal/events"
+	"github.com/piwi3910/gonzbd/internal/job"
+	"github.com/piwi3910/gonzbd/internal/logring"
+	"github.com/piwi3910/gonzbd/internal/notify"
+	"github.com/piwi3910/gonzbd/internal/queuestate"
+	"github.com/piwi3910/gonzbd/internal/servers"
+	"github.com/piwi3910/gonzbd/internal/store"
+)
+
+// logRing is the in-memory log tail (GONZBD-135). runServe sets it before
+// the components start; it stays nil in tests that build the app directly,
+// which leaves the log endpoints answering 501.
+var logRing *logring.Ring
+
+// activityParts are the activity log, the notification dispatcher and the
+// watcher that turns polled state changes into entries.
+type activityParts struct {
+	svc     *activity.Service
+	disp    *notify.Dispatcher
+	watcher *activity.Watcher
+}
+
+// newActivity builds the activity log (GONZBD-135): job outcomes come from
+// the job repo, server and queue changes from a poller, everything else from
+// the API and the auth service. Entries reach live clients on topic
+// "activity" and the notification channels that subscribe to them.
+func newActivity(st *store.Store, jobs *job.Repo, bus *events.Bus, mgr *servers.Manager, qs *queuestate.Tracker, logger *slog.Logger) *activityParts {
+	svc := activity.New(st)
+	svc.SetPublisher(bus)
+	disp := notify.NewDispatcher(notify.Options{Repo: notify.NewRepo(st), Recorder: svc, Logger: logger})
+	svc.OnRecord(disp.Notify)
+	jobs.OnChange(svc.ObserveJob)
+	w := activity.NewWatcher(activity.WatchOptions{
+		Service: svc, Logger: logger,
+		Servers: func() []activity.ServerState { return watchedServers(mgr) },
+		QueueTotal: func(ctx context.Context) (int, error) {
+			s, err := qs.Summary(ctx)
+			return s.Total, err
+		},
+	})
+	return &activityParts{svc: svc, disp: disp, watcher: w}
+}
+
+// watchedServers reads what the watcher needs from the server manager.
+func watchedServers(mgr *servers.Manager) []activity.ServerState {
+	snaps := mgr.Snapshots()
+	out := make([]activity.ServerState, 0, len(snaps))
+	for _, s := range snaps {
+		if !s.Enabled {
+			continue
+		}
+		in := activity.ServerState{ID: s.ID, Name: s.Name}
+		if st, ok := mgr.Stats(s.ID); ok {
+			in.QuotaUsed, in.QuotaBytes = st.QuotaUsed, st.QuotaBytes
+			if d := st.Down; d != nil {
+				in.Down, in.Failures, in.LastError, in.NextRetry = true, d.ConsecutiveFailures, d.LastError, d.NextRetry
+			}
+		}
+		out = append(out, in)
+	}
+	return out
+}
+
+// onSignIn records a sign-in attempt.
+func (p *activityParts) onSignIn(s auth.SignIn) {
+	who := strings.TrimSpace(strings.Join(nonEmpty(s.User, s.Browser, s.IP), " · "))
+	if s.OK {
+		p.svc.Emit(activity.Event{Type: "auth.signin", Source: activity.SourceAudit, Level: activity.LevelInfo, Title: "Signed in", Detail: who, Actor: s.User})
+		return
+	}
+	p.svc.Emit(activity.Event{Type: "auth.signin_failed", Source: activity.SourceAudit, Level: activity.LevelWarn, Title: "Sign-in failed",
+		Detail: strings.TrimSpace(strings.Join(nonEmpty(s.Browser, s.IP), " · "))})
+}
+
+func nonEmpty(in ...string) []string {
+	var out []string
+	for _, s := range in {
+		if s != "" {
+			out = append(out, s)
+		}
+	}
+	return out
+}
+
+// onKeyRegenerated records that an API key was replaced; the key itself is
+// never recorded.
+func (p *activityParts) onKeyRegenerated(r *http.Request, scope apikeys.Scope) {
+	p.svc.Note(r.Context(), activity.Event{
+		Type: "audit.apikey.regenerate", Source: activity.SourceAudit, Level: activity.LevelWarn,
+		Title:  "API key regenerated",
+		Detail: "The " + string(scope) + " key was replaced; the old key stopped working at once.", TargetType: "apikey", TargetID: string(scope),
+	})
+}

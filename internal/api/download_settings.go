@@ -51,5 +51,6 @@ func (a *API) putDownloadSettings(w http.ResponseWriter, r *http.Request) {
 		a.fail(w, err)
 		return
 	}
+	a.note(r, "settings.downloads", "settings", "info", "Download settings changed", "Cancelling a job: "+body.CancelPolicy+" its files")
 	writeJSON(w, http.StatusOK, body)
 }

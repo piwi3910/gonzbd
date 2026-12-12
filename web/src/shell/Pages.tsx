@@ -1,3 +1,4 @@
+import { Activity } from "../activity/Activity.tsx";
 import { Dashboard } from "../dashboard/Dashboard.tsx";
 import { Diagnostics } from "../diagnostics/Diagnostics.tsx";
 import { History } from "../history/History.tsx";
@@ -81,6 +82,7 @@ export function Page({ route, param }: { route: Route; param: string }) {
     case "statistics":
       return <Statistics />;
     case "activity":
+      return <Activity />;
     case "settings-users":
     case "settings-webhooks":
     case "customize":

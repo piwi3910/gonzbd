@@ -114,8 +114,27 @@ const screens: Screen[] = [
   },
   { name: "scheduler", hash: "#/scheduler", ready: heading("Scheduler") },
   { name: "diagnostics", hash: "#/diagnostics", ready: heading("Diagnostics") },
-  { name: "activity", hash: "#/activity", ready: heading("Activity log") },
-  { name: "settings", hash: "#/settings", ready: heading("Settings") },
+  {
+    name: "activity",
+    hash: "#/activity",
+    ready: async (p) => {
+      await heading("Activity log")(p);
+      await expect(p.getByText("Incomplete volume at 88%")).toBeVisible();
+      await expect(p.getByRole("heading", { name: "Raw logs" })).toBeVisible();
+      await expect(p.getByText(/"msg":"server down"/)).toBeVisible();
+    },
+  },
+  {
+    name: "settings",
+    hash: "#/settings",
+    ready: async (p) => {
+      await heading("Settings")(p);
+      await expect(
+        p.getByRole("heading", { name: "Notifications", level: 3 }),
+      ).toBeVisible();
+      await expect(p.getByText("Topic gonzbd-pascal on ntfy.sh")).toBeVisible();
+    },
+  },
   {
     name: "settings storage",
     hash: "#/settings/storage",
@@ -362,6 +381,40 @@ for (const theme of ["dark", "light"] as Theme[]) {
     await shot(page, "history-remove", theme);
     await confirm.getByRole("button", { name: "Remove from history" }).click();
     await expect(page.getByText(/Removed 2 jobs from history/)).toBeVisible();
+  });
+
+  test(`bell / ${theme} panel lists the latest entries and is axe clean`, async ({
+    page,
+  }) => {
+    // A panel with a contrast or role bug, or a bell that lost its unread count, fails here.
+    await open(page, theme, "#/dashboard");
+    const bell = page.getByRole("button", { name: "Notifications, 2 unread" });
+    await expect(bell).toBeVisible();
+    await bell.click();
+    const panel = page.getByRole("region", { name: "Latest activity" });
+    await expect(
+      panel.getByText("Elephants.Dream.Restored.1080p failed"),
+    ).toBeVisible();
+    await audit(page);
+    await shot(page, "bell", theme);
+  });
+
+  test(`settings / ${theme} notification channel editor is axe clean and sends the secret masked`, async ({
+    page,
+  }) => {
+    // An editor that drops its labels, or sends a stored secret back in clear, fails here.
+    await open(page, theme, "#/settings");
+    await page.getByRole("button", { name: "Configure Webhook" }).click();
+    const dlg = page.getByRole("dialog", { name: "Edit Webhook channel" });
+    await expect(dlg.getByLabel("URL")).toHaveValue("https://hooks.lan/gonzbd");
+    await expect(dlg.getByLabel("Signing secret (HMAC-SHA256)")).toHaveValue(
+      "********",
+    );
+    await expect(
+      dlg.getByRole("checkbox", { name: "Job failed" }),
+    ).toBeChecked();
+    await audit(page);
+    await shot(page, "notification-editor", theme);
   });
 
   test(`dashboard / ${theme} cleanup dialog lists the orphans and is axe clean`, async ({

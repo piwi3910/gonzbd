@@ -279,6 +279,7 @@ func (s *storageService) check(ctx context.Context) {
 				ev.FreeBytes = *v.FreeBytes
 			}
 			s.pub.Publish("storage", v.ID, ev)
+			s.a.noteStorage(ev)
 		}
 		switch {
 		case cur.paused && !old.paused:

@@ -5,11 +5,6 @@ import { PageHead } from "./PageHead.tsx";
 const COPY: Partial<
   Record<Route, { title: string; text: string; icon: string }>
 > = {
-  activity: {
-    title: "Activity log",
-    icon: "scroll-text",
-    text: "A chronological log of what gonzbd did and why arrives with the activity screen.",
-  },
   "settings-users": {
     title: "Users",
     icon: "users",

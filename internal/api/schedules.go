@@ -4,6 +4,7 @@ import (
 	"encoding/json"
 	"errors"
 	"net/http"
+	"strconv"
 
 	"github.com/piwi3910/gonzbd/internal/schedule"
 )
@@ -57,6 +58,7 @@ func (a *API) putSchedules(w http.ResponseWriter, r *http.Request) {
 		a.fail(w, err)
 		return
 	}
+	a.note(r, "schedule.changed", "scheduler", "info", "Schedule changed", strconv.Itoa(len(body.Rules))+" rules")
 	writeJSON(w, http.StatusOK, st)
 }
 

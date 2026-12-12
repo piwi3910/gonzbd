@@ -6,6 +6,8 @@ import {
   useState,
   type MouseEvent,
 } from "react";
+import { Bell, Toasts, useActivityFeed } from "../activity/Bell.tsx";
+import { FeedContext } from "../activity/hooks.ts";
 import { api, type SessionState } from "../api/client.ts";
 import { AddNzb } from "../add/AddNzb.tsx";
 import type { ServerEntry, Status } from "../api/types.ts";
@@ -58,6 +60,7 @@ interface Props {
 
 export function Shell({ session, onLogout }: Props) {
   const live = useEventStream();
+  const feed = useActivityFeed(live);
   const { route, param } = useLocation();
   const { theme, toggle } = useTheme();
   const main = useRef<HTMLElement>(null);
@@ -205,179 +208,183 @@ export function Shell({ session, onLogout }: Props) {
     label: n.label,
     icon: n.icon,
     href: hrefFor(n.route),
-    badge: n.route === "activity" && problems > 0 ? problems : undefined,
+    badge:
+      n.route === "activity"
+        ? (feed.unread ?? problems) > 0
+          ? (feed.unread ?? problems)
+          : undefined
+        : undefined,
   }));
   const lost =
     lostAt == null ? undefined : Math.max(0, Math.round((now - lostAt) / 1000));
 
   return (
     <LiveContext.Provider value={live}>
-      <a className="skip-link" href="#main" onClick={skip}>
-        Skip to main content
-      </a>
-      <div className="gz-app">
-        <div className={"gz-side" + (navOpen ? " gz-side--open" : "")}>
-          <Sidebar
-            brand={
-              <a className="gz-brand" href={hrefFor("dashboard")}>
-                <img src={logo} alt="" />
-                <span>gonzbd</span>
-              </a>
-            }
-            items={items}
-            active={active}
-            onSelect={() => setNavOpen(false)}
-            status={
-              servers.length === 0
-                ? "No servers configured"
-                : `${up} of ${servers.length} servers up`
-            }
-            user={{ name: session.username, role: "Admin" }}
-            onSignOut={onLogout}
-          />
+      <FeedContext.Provider value={feed}>
+        <a className="skip-link" href="#main" onClick={skip}>
+          Skip to main content
+        </a>
+        <div className="gz-app">
+          <div className={"gz-side" + (navOpen ? " gz-side--open" : "")}>
+            <Sidebar
+              brand={
+                <a className="gz-brand" href={hrefFor("dashboard")}>
+                  <img src={logo} alt="" />
+                  <span>gonzbd</span>
+                </a>
+              }
+              items={items}
+              active={active}
+              onSelect={() => setNavOpen(false)}
+              status={
+                servers.length === 0
+                  ? "No servers configured"
+                  : `${up} of ${servers.length} servers up`
+              }
+              user={{ name: session.username, role: "Admin" }}
+              onSignOut={onLogout}
+            />
+          </div>
+          {navOpen && (
+            <div
+              className="gz-scrim"
+              aria-hidden="true"
+              onClick={() => setNavOpen(false)}
+            />
+          )}
+          <div className="gz-main">
+            <Topbar
+              crumbs={["gonzbd", ...info.crumbs]}
+              live={live.connection === "open"}
+            >
+              <IconButton
+                className="gz-menu-btn"
+                icon="menu"
+                label="Open navigation"
+                aria-expanded={navOpen}
+                onClick={() => setNavOpen((o) => !o)}
+              />
+              <div
+                className="gz-status"
+                role="group"
+                aria-label="Download status"
+              >
+                <span className="gz-mono gz-speed">
+                  <Icon name="arrow-down" size={14} />
+                  {paused
+                    ? status?.pause_until
+                      ? `Paused until ${hhmm(status.pause_until)}`
+                      : "Paused"
+                    : formatSpeed(speed)}
+                </span>
+                {status && (
+                  <Badge tone="outline" icon="gauge">
+                    {status.bandwidth_limit > 0
+                      ? `Limit ${formatSpeed(status.bandwidth_limit)}`
+                      : "No limit"}
+                  </Badge>
+                )}
+                {reconnecting && (
+                  <span role="status" className="gz-mono gz-reconnecting">
+                    Reconnecting&hellip;
+                  </span>
+                )}
+              </div>
+              <IconButton
+                icon="search"
+                label={"Search (⌘K)"}
+                onClick={() => setPalette(true)}
+              />
+              <Bell feed={feed} />
+              <IconButton
+                icon={theme === "dark" ? "sun" : "moon"}
+                label="Switch theme"
+                onClick={toggle}
+              />
+              {paused ? (
+                <Button
+                  variant="secondary"
+                  size="sm"
+                  icon="play"
+                  title="Resume all downloads"
+                  onClick={() => void togglePause()}
+                >
+                  Resume all
+                </Button>
+              ) : (
+                <DropdownMenu
+                  align="end"
+                  trigger={
+                    <Button
+                      variant="secondary"
+                      size="sm"
+                      icon="pause"
+                      iconRight="chevron-down"
+                      disabled={!status}
+                      aria-haspopup="menu"
+                      title="Pause all downloads"
+                    >
+                      Pause all
+                    </Button>
+                  }
+                  items={pauseMenuItems({
+                    pauseFor: (m) => void pauseFor(m),
+                    custom: () => setCustom(true),
+                  })}
+                />
+              )}
+              <Button size="sm" icon="plus" onClick={addNzb}>
+                Add NZB
+              </Button>
+            </Topbar>
+            <main id="main" ref={main} tabIndex={-1} className="gz-content">
+              {reconnecting && (
+                <OfflineBanner
+                  seconds={lost}
+                  onRetry={() => window.location.reload()}
+                />
+              )}
+              {statusError && (
+                <Alert tone="bad" title="Could not change the pause state">
+                  {statusError}
+                </Alert>
+              )}
+              {added && <Alert tone="good" title={added} />}
+              <Page
+                route={adding ? behind.current.route : route}
+                param={adding ? behind.current.param : param}
+              />
+            </main>
+          </div>
         </div>
-        {navOpen && (
-          <div
-            className="gz-scrim"
-            aria-hidden="true"
-            onClick={() => setNavOpen(false)}
+        <CommandMenu
+          open={palette}
+          onClose={() => setPalette(false)}
+          paused={paused}
+          togglePause={() => void togglePause()}
+          addNzb={addNzb}
+          toggleTheme={toggle}
+          showShortcuts={showShortcuts}
+        />
+        {adding && (
+          <AddNzb
+            open
+            onClose={() => navigate(behind.current.route, behind.current.param)}
+            onAdded={(n, paused) =>
+              setAdded(
+                `Added ${n} ${n === 1 ? "NZB" : "NZBs"} to the queue${paused ? ", paused" : ""}.`,
+              )
+            }
           />
         )}
-        <div className="gz-main">
-          <Topbar
-            crumbs={["gonzbd", ...info.crumbs]}
-            live={live.connection === "open"}
-          >
-            <IconButton
-              className="gz-menu-btn"
-              icon="menu"
-              label="Open navigation"
-              aria-expanded={navOpen}
-              onClick={() => setNavOpen((o) => !o)}
-            />
-            <div
-              className="gz-status"
-              role="group"
-              aria-label="Download status"
-            >
-              <span className="gz-mono gz-speed">
-                <Icon name="arrow-down" size={14} />
-                {paused
-                  ? status?.pause_until
-                    ? `Paused until ${hhmm(status.pause_until)}`
-                    : "Paused"
-                  : formatSpeed(speed)}
-              </span>
-              {status && (
-                <Badge tone="outline" icon="gauge">
-                  {status.bandwidth_limit > 0
-                    ? `Limit ${formatSpeed(status.bandwidth_limit)}`
-                    : "No limit"}
-                </Badge>
-              )}
-              {reconnecting && (
-                <span role="status" className="gz-mono gz-reconnecting">
-                  Reconnecting&hellip;
-                </span>
-              )}
-            </div>
-            <IconButton
-              icon="search"
-              label={"Search (⌘K)"}
-              onClick={() => setPalette(true)}
-            />
-            <IconButton
-              icon="bell"
-              label="Notifications"
-              onClick={() => navigate("activity")}
-            />
-            <IconButton
-              icon={theme === "dark" ? "sun" : "moon"}
-              label="Switch theme"
-              onClick={toggle}
-            />
-            {paused ? (
-              <Button
-                variant="secondary"
-                size="sm"
-                icon="play"
-                title="Resume all downloads"
-                onClick={() => void togglePause()}
-              >
-                Resume all
-              </Button>
-            ) : (
-              <DropdownMenu
-                align="end"
-                trigger={
-                  <Button
-                    variant="secondary"
-                    size="sm"
-                    icon="pause"
-                    iconRight="chevron-down"
-                    disabled={!status}
-                    aria-haspopup="menu"
-                    title="Pause all downloads"
-                  >
-                    Pause all
-                  </Button>
-                }
-                items={pauseMenuItems({
-                  pauseFor: (m) => void pauseFor(m),
-                  custom: () => setCustom(true),
-                })}
-              />
-            )}
-            <Button size="sm" icon="plus" onClick={addNzb}>
-              Add NZB
-            </Button>
-          </Topbar>
-          <main id="main" ref={main} tabIndex={-1} className="gz-content">
-            {reconnecting && (
-              <OfflineBanner
-                seconds={lost}
-                onRetry={() => window.location.reload()}
-              />
-            )}
-            {statusError && (
-              <Alert tone="bad" title="Could not change the pause state">
-                {statusError}
-              </Alert>
-            )}
-            {added && <Alert tone="good" title={added} />}
-            <Page
-              route={adding ? behind.current.route : route}
-              param={adding ? behind.current.param : param}
-            />
-          </main>
-        </div>
-      </div>
-      <CommandMenu
-        open={palette}
-        onClose={() => setPalette(false)}
-        paused={paused}
-        togglePause={() => void togglePause()}
-        addNzb={addNzb}
-        toggleTheme={toggle}
-        showShortcuts={showShortcuts}
-      />
-      {adding && (
-        <AddNzb
-          open
-          onClose={() => navigate(behind.current.route, behind.current.param)}
-          onAdded={(n, paused) =>
-            setAdded(
-              `Added ${n} ${n === 1 ? "NZB" : "NZBs"} to the queue${paused ? ", paused" : ""}.`,
-            )
-          }
+        <ShortcutsDialog open={help} onClose={() => setHelp(false)} />
+        <CustomPauseDialog
+          open={custom}
+          onClose={() => setCustom(false)}
+          onPause={(m) => void pauseFor(m)}
         />
-      )}
-      <ShortcutsDialog open={help} onClose={() => setHelp(false)} />
-      <CustomPauseDialog
-        open={custom}
-        onClose={() => setCustom(false)}
-        onPause={(m) => void pauseFor(m)}
-      />
+        <Toasts feed={feed} />
+      </FeedContext.Provider>
     </LiveContext.Provider>
   );
 }

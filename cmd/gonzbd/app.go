@@ -254,6 +254,9 @@ func start(ctx context.Context, cfg config.Config, st *store.Store, srv *httpser
 	// queue.summary event.
 	qstate := queuestate.New(queuestate.Options{Jobs: jobs, Settings: sets, Bus: bus})
 	qstate.Watch(jobs)
+	// BEGIN activity log and notifications (GONZBD-135)
+	actv := newActivity(st, jobs, bus, mgr, qstate, logger)
+	// END activity log
 	a := &app{bus: bus, servers: mgr, ctx: ctx, logger: logger, jobs: jobs, inc: cfg.IncompleteDir,
 		watchStop: func() {}, engStop: func() {}, engDone: make(chan struct{})}
 	wo := worker.Options{
@@ -388,6 +391,7 @@ func start(ctx context.Context, cfg config.Config, st *store.Store, srv *httpser
 
 	authSvc := auth.New(st, auth.Options{
 		BasePath: cfg.BaseURL, Logger: logger, SecureCookie: cfg.SecureCookie, TrustedOrigins: cfg.TrustedOrigins,
+		OnSignIn: actv.onSignIn, // GONZBD-135
 	})
 	authSvc.Routes(srv)
 	a.diag.Routes(srv) // GONZBD-83
@@ -407,6 +411,7 @@ func start(ctx context.Context, cfg config.Config, st *store.Store, srv *httpser
 	}
 	// END statistics
 	nativeAPI := api.New(api.Options{
+		Activity: actv.svc, Logs: logRing, Notify: actv.disp, // GONZBD-135
 		Stats: statsSvc,
 		Jobs:  jobs, Control: mctl, Bus: bus, Settings: sets, Logger: logger, Reprocess: a.reprocess, StageLogs: a.pipe.AttemptLogs, Intake: a.intake,
 		CompleteDir: cfg.CompleteDir, IncompleteDir: cfg.IncompleteDir,
@@ -432,9 +437,10 @@ func start(ctx context.Context, cfg config.Config, st *store.Store, srv *httpser
 		}
 	}
 	(&apikeys.Handlers{
-		Repo:   keys,
-		Guard:  func(w http.ResponseWriter, r *http.Request) bool { return authSvc.RequireFresh(w, r, auth.FreshWindow) },
-		Logger: logger,
+		Repo:         keys,
+		Guard:        func(w http.ResponseWriter, r *http.Request) bool { return authSvc.RequireFresh(w, r, auth.FreshWindow) },
+		Logger:       logger,
+		OnRegenerate: actv.onKeyRegenerated, // GONZBD-135
 	}).Routes(srv)
 	sabapi.New(sabapi.Options{
 		Keys: keys, Categories: catRepo, Jobs: jobs, Control: mctl, Settings: sets,
@@ -474,6 +480,14 @@ func start(ctx context.Context, cfg config.Config, st *store.Store, srv *httpser
 	}
 
 	a.goRun(logger, "servers", func() error { return mgr.Start(ctx) })
+	// BEGIN activity log and notifications (GONZBD-135)
+	a.goRun(logger, "activity", func() error { return actv.svc.Run(ctx) })
+	a.goRun(logger, "activity-watch", func() error { return actv.watcher.Run(ctx) })
+	a.goRun(logger, "notifications", func() error { return actv.disp.Run(ctx) })
+	if logRing != nil {
+		a.goRun(logger, "log-stream", func() error { logRing.Stream(ctx, bus); return nil })
+	}
+	// END activity log
 	a.goRun(logger, "events", func() error { bus.Run(ctx); return nil })
 	a.goRun(logger, "metrics", func() error { tele.sampler.Run(ctx); return nil })            // GONZBD-81
 	a.goRun(logger, "statistics", func() error { return statsSvc.Run(ctx) })                  // GONZBD-133
