@@ -335,6 +335,15 @@ for (const view of views) {
         await page.goto("/" + view.hash);
         await view.ready(page);
         await expect(page.locator("html")).toHaveAttribute("data-theme", theme);
+        // A dialog fades in; contrast measured mid-animation is not what users see.
+        await page.evaluate(() =>
+          Promise.all(
+            document
+              .getAnimations()
+              .filter((a) => a.effect?.getTiming().iterations !== Infinity)
+              .map((a) => a.finished.catch(() => undefined)),
+          ),
+        );
 
         const results = await new AxeBuilder({ page }).analyze();
         const bad = results.violations.filter(

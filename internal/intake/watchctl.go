@@ -138,23 +138,11 @@ func (c *WatchController) Scan(ctx context.Context) (ScanResult, error) {
 	if w == nil {
 		return ScanResult{}, ErrNotWatching
 	}
-	var res ScanResult
-	for i := range 2 {
-		if i > 0 {
-			select {
-			case <-time.After(scanGap):
-			case <-ctx.Done():
-				return ScanResult{}, ctx.Err()
-			}
-		}
-		added, failed, err := w.ScanCounted(ctx)
-		if err != nil {
-			return ScanResult{}, err
-		}
-		res.Added += added
-		res.Failed += failed
+	added, failed, err := w.ScanStable(ctx, scanGap)
+	if err != nil {
+		return ScanResult{}, err
 	}
-	res.At = time.Now()
+	res := ScanResult{Added: added, Failed: failed, At: time.Now()}
 	c.record(res.Added, res.Failed)
 	return res, nil
 }
