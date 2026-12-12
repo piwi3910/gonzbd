@@ -35,10 +35,24 @@ const screens: Screen[] = [
   { name: "queue", hash: "#/queue", ready: heading("Queue") },
   {
     name: "job",
-    hash: "#/job/9",
+    hash: "#/job/1",
     ready: async (p) => {
       await expect(
-        p.getByRole("heading", { name: "Properties" }),
+        p.getByRole("heading", { name: "Article map" }),
+      ).toBeVisible();
+      await expect(p.getByRole("heading", { name: "Files" })).toBeVisible();
+      await expect(
+        p.getByText("sprite.fright.2160p.r00", { exact: true }),
+      ).toBeVisible();
+    },
+  },
+  {
+    name: "job failed",
+    hash: "#/job/9",
+    ready: async (p) => {
+      await expect(p.getByRole("heading", { name: "Details" })).toBeVisible();
+      await expect(
+        p.getByRole("button", { name: "Retry download" }),
       ).toBeVisible();
     },
   },
@@ -155,6 +169,32 @@ for (const s of screens) {
 }
 
 for (const theme of ["dark", "light"] as Theme[]) {
+  test(`job / ${theme} / 390px shows the phone layout and is axe clean`, async ({
+    page,
+  }) => {
+    // The compact job screen of the MobileJob artboard: no desktop cards, the same actions.
+    await page.setViewportSize({ width: 390, height: 1100 });
+    await page.addInitScript(
+      (t) => window.localStorage.setItem("gonzbd.theme", t),
+      theme,
+    );
+    await mockApi(page);
+    await page.goto("/#/job/1");
+    await expect(
+      page.getByRole("heading", {
+        name: "Example.Show.S01E01.1080p.WEB-DL",
+        level: 1,
+      }),
+    ).toBeVisible();
+    await expect(
+      page.getByRole("heading", { name: "Article map" }),
+    ).toHaveCount(0);
+    await expect(page.getByRole("button", { name: "Priority" })).toBeVisible();
+    await expect(page.getByText("Bytes by server")).toBeVisible();
+    await audit(page);
+    await shot(page, "job-mobile", theme);
+  });
+
   test(`command palette / ${theme} opens with Ctrl+K and is axe clean`, async ({
     page,
   }) => {

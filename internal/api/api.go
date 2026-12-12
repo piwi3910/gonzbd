@@ -13,13 +13,17 @@ import (
 	"strconv"
 	"time"
 
+	"github.com/piwi3910/gonzbd/internal/audit"
+	"github.com/piwi3910/gonzbd/internal/engine"
 	"github.com/piwi3910/gonzbd/internal/events"
 	"github.com/piwi3910/gonzbd/internal/intake"
 	"github.com/piwi3910/gonzbd/internal/job"
+	"github.com/piwi3910/gonzbd/internal/jobview"
 	"github.com/piwi3910/gonzbd/internal/postproc"
 	"github.com/piwi3910/gonzbd/internal/queuestate"
 	"github.com/piwi3910/gonzbd/internal/schedule"
 	"github.com/piwi3910/gonzbd/internal/settings"
+	"github.com/piwi3910/gonzbd/internal/store"
 	"github.com/piwi3910/gonzbd/internal/timedstatus"
 )
 
@@ -65,6 +69,18 @@ type Options struct {
 	// StorageProgress reports a running job's downloaded bytes and speed, for
 	// the storage forecast; nil means every job is taken as not started.
 	StorageProgress func(jobID string) (done, speed int64, ok bool)
+	// Store lets the job views read checkpoints and server totals and the
+	// audit log write; nil disables the views and the audit entries.
+	Store *store.Store
+	// Live reads a running job's articles (the engine); nil serves every job
+	// from its checkpoints.
+	Live jobview.Live
+	// ServerSource gives the job views server names, connection figures and
+	// the connections to health-check with (the server manager).
+	ServerSource jobview.Servers
+	// EngineStats reads the engine's buffer pressure for the speed
+	// explanation; nil leaves that evidence out.
+	EngineStats func() engine.Stats
 }
 
 // ErrNoRetainedData is returned by Options.Reprocess when the job's
@@ -88,6 +104,9 @@ type API struct {
 	stor        *storageService
 	reprocess   func(context.Context, string) error
 	stageLogs   func(context.Context, string) ([]postproc.AttemptLog, error)
+	detail      *jobview.Service
+	audit       *audit.Log
+	engineStats func() engine.Stats
 }
 
 const (
@@ -114,6 +133,11 @@ func New(o Options) *API {
 	a.reprocess = o.Reprocess
 	a.stageLogs = o.StageLogs
 	a.timer = o.Timer
+	a.engineStats = o.EngineStats
+	if o.Store != nil {
+		a.detail = jobview.New(jobview.Options{Jobs: o.Jobs, Store: o.Store, Live: o.Live, Servers: o.ServerSource})
+		a.audit = audit.New(o.Store)
+	}
 	if a.qs = o.Queue; a.qs == nil {
 		qo := queuestate.Options{Jobs: o.Jobs, Settings: o.Settings}
 		if o.Bus != nil {
@@ -146,6 +170,7 @@ func (a *API) Routes(mux interface {
 	h("GET /api/v1/history", a.history)
 	h("GET /api/v1/history/retention", a.getRetention)
 	h("PUT /api/v1/history/retention", a.putRetention)
+	a.detailRoutes(h)
 	h("GET /api/v1/jobs/{id}/logs", a.jobLogs)
 	h("GET /api/v1/jobs/{id}", a.getJob)
 	h("PATCH /api/v1/jobs/{id}", a.patchJob)
@@ -291,29 +316,30 @@ func (a *API) getJob(w http.ResponseWriter, r *http.Request) {
 	writeJSON(w, http.StatusOK, struct {
 		Job         jobDTO          `json:"job"`
 		Transitions []transitionDTO `json:"transitions"`
-	}{toDTO(j), ts})
+		Detail      jobDetailDTO    `json:"detail"`
+	}{toDTO(j), ts, a.detailOf(r.Context(), j, h)})
 }
 
 // ---- queue operations ----
 
 func (a *API) patchJob(w http.ResponseWriter, r *http.Request) {
 	id := r.PathValue("id")
-	var body struct {
-		Priority *int `json:"priority"`
-		Position *int `json:"position"`
-	}
+	var body patchBody
 	dec := json.NewDecoder(http.MaxBytesReader(w, r.Body, 1<<16))
 	dec.DisallowUnknownFields()
 	if err := dec.Decode(&body); err != nil {
 		writeErr(w, http.StatusBadRequest, "invalid JSON body", err.Error())
 		return
 	}
-	if body.Priority == nil && body.Position == nil {
-		writeErr(w, http.StatusBadRequest, "nothing to change", `send "priority" and/or "position"`)
+	if body.Priority == nil && body.Position == nil && !body.hasFields() {
+		writeErr(w, http.StatusBadRequest, "nothing to change", `send "priority", "position", "category", "name", "password", "post_process", "output_dir" and/or "paused_until"`)
 		return
 	}
 	if body.Position != nil && *body.Position < 0 {
 		writeErr(w, http.StatusBadRequest, "invalid position", "position is zero-based and must not be negative")
+		return
+	}
+	if body.hasFields() && !a.patchFields(w, r, id, body) {
 		return
 	}
 	if _, err := a.jobs.Get(r.Context(), id); err != nil {

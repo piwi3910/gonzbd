@@ -129,6 +129,10 @@ type jobRun struct {
 	// srvBytes counts decoded bytes by server id (*atomic.Int64), for the
 	// per-job server split in progress events.
 	srvBytes sync.Map
+	// srvCnt counts what each server did for this run (*srvCounter), and
+	// series samples the bytes over time, for the job detail view.
+	srvCnt sync.Map
+	series seriesRec
 	// p2avail is the recovery blocks the NZB's PAR2 files offer, as far as
 	// known; progress reads it from another goroutine than par2 writes it.
 	p2avail atomic.Int64
@@ -520,6 +524,14 @@ func (r *jobRun) record(serverID string, n int64, o dl.Outcome) {
 			st.articlesFailed.Add(1)
 		}
 	}
+	switch o {
+	case dl.OK:
+		c := r.counter(serverID)
+		c.articles.Add(1)
+		c.bytes.Add(max(n, 0))
+	case dl.Missing:
+		r.counter(serverID).missing.Add(1)
+	}
 	if o == dl.OK && n > 0 {
 		c, ok := r.srvBytes.Load(serverID)
 		if !ok {
@@ -725,6 +737,7 @@ func (r *jobRun) progressLoop(ctx context.Context) {
 				speed = 0.7*speed + 0.3*inst
 			}
 			lastT, lastB = now, b
+			r.sampleSeries(now)
 			p := r.progress()
 			p.Speed = int64(speed)
 			if speed >= 1 {
@@ -758,34 +771,19 @@ func (e *Engine) prepare(ctx context.Context, j job.Job) (*jobRun, error) {
 	if e.isForced(j.ID) {
 		r.force()
 	}
-	seen := map[string]int{}
-	for _, d := range docs {
-		for _, f := range d.Files {
-			if len(f.Segments) == 0 {
-				continue
-			}
-			name := f.Filename
-			if name == "" {
-				name = "unnamed"
-			}
-			if n := seen[name]; n > 0 {
-				seen[name]++
-				name = fmt.Sprintf("%d.%s", n+1, name)
-			} else {
-				seen[name] = 1
-			}
-			fs := newFileState(len(r.files), name, f)
-			fs.absent = absentSegments(f.Segments)
-			fs.kind, fs.blocks = classify(name)
-			for i, sg := range f.Segments {
-				fs.bytes += sg.Bytes
-				s := &segState{file: fs, idx: i, seg: sg}
-				fs.segs = append(fs.segs, s)
-				r.segs = append(r.segs, s)
-				r.bytesAll += sg.Bytes
-			}
-			r.files = append(r.files, fs)
+	for _, lf := range Layout(docs) {
+		f := lf.File
+		fs := newFileState(len(r.files), lf.Name, f)
+		fs.absent = absentSegments(f.Segments)
+		fs.kind, fs.blocks = classify(lf.Name)
+		for i, sg := range f.Segments {
+			fs.bytes += sg.Bytes
+			s := &segState{file: fs, idx: i, seg: sg}
+			fs.segs = append(fs.segs, s)
+			r.segs = append(r.segs, s)
+			r.bytesAll += sg.Bytes
 		}
+		r.files = append(r.files, fs)
 	}
 	r.total = len(r.segs)
 	if r.total == 0 {
@@ -804,6 +802,7 @@ func (e *Engine) prepare(ctx context.Context, j job.Job) (*jobRun, error) {
 	if err := r.loadCheckpoints(ctx); err != nil {
 		return nil, err
 	}
+	r.loadServerTotals(ctx)
 	r.initPar2()
 	return r, nil
 }

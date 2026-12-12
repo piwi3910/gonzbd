@@ -267,6 +267,71 @@ test.describe("TestUILiveAndScale", () => {
     });
   });
 
+  test("the job screen reads the files, articles and servers of a job that really downloads", async ({
+    page,
+  }) => {
+    // GONZBD-129: the engine's per-article state, not a mock, feeds the views.
+    const q = await api.get<{ jobs: { id: string; name: string }[] }>(
+      "/api/v1/queue?state=downloading&limit=5",
+    );
+    const lead = q.jobs.find((j) => j.name === "Lead.Download.2160p");
+    expect(lead, "the seeded job that downloads").toBeTruthy();
+    const id = lead!.id;
+    const files = await api.get<{
+      total: number;
+      files: { name: string; segments: number }[];
+    }>(`/api/v1/jobs/${id}/files`);
+    expect(files.total).toBeGreaterThan(0);
+    expect(files.files[0]!.segments).toBeGreaterThan(0);
+    const map = await api.get<{
+      total_articles: number;
+      buckets: number;
+      cells: {
+        done: number;
+        in_flight: number;
+        missing: number;
+        missing_recoverable: number;
+        pending: number;
+      }[];
+    }>(`/api/v1/jobs/${id}/articles?buckets=100`);
+    expect(map.buckets).toBeLessThanOrEqual(100);
+    const sum = map.cells.reduce(
+      (a, c) =>
+        a +
+        c.done +
+        c.in_flight +
+        c.missing +
+        c.missing_recoverable +
+        c.pending,
+      0,
+    );
+    expect(sum).toBe(map.total_articles);
+    await expect
+      .poll(
+        async () =>
+          (
+            await api.get<{ servers: { bytes: number }[] }>(
+              `/api/v1/jobs/${id}/servers`,
+            )
+          ).servers.reduce((a, s) => a + s.bytes, 0),
+        { timeout: 20_000 },
+      )
+      .toBeGreaterThan(0);
+    const why = await api.get<{ title: string }>(`/api/v1/jobs/${id}/explain`);
+    expect(why.title.length).toBeGreaterThan(0);
+
+    await page.goto(`/#/job/${id}`);
+    await expect(
+      page.getByRole("heading", { name: "Lead.Download.2160p", level: 1 }),
+    ).toBeVisible();
+    await expect(
+      page.getByRole("img", { name: /^Article map: / }),
+    ).toBeVisible();
+    await expect(
+      page.getByRole("heading", { name: "Where the bytes came from" }),
+    ).toBeVisible();
+  });
+
   test("all five views update live without a reload", async ({ page }) => {
     await page.goto("/#/queue");
     await page.evaluate(

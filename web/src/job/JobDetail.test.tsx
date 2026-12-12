@@ -1,0 +1,650 @@
+import {
+  act,
+  cleanup,
+  render,
+  screen,
+  waitFor,
+  within,
+} from "@testing-library/react";
+import userEvent from "@testing-library/user-event";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { setCsrfToken } from "../api/client.ts";
+import type { ArticleCell, JobFile, JobState, QueueJob } from "../api/types.ts";
+import { Shell } from "../shell/Shell.tsx";
+import {
+  idleStatus,
+  queueJob,
+  queueList,
+  queueSummary,
+} from "../test/fixtures.ts";
+import { FakeEventSource, mockApi, session } from "../test/helpers.ts";
+import { ppAfter, ppOn, stageIndex } from "./model.ts";
+
+const GIB = 1024 ** 3;
+
+const cell = (over: Partial<ArticleCell> = {}): ArticleCell => ({
+  done: 0,
+  in_flight: 0,
+  missing_recoverable: 0,
+  missing: 0,
+  pending: 0,
+  ...over,
+});
+
+const file = (name: string, over: Partial<JobFile> = {}): JobFile => ({
+  name,
+  size: 400 * 1024 ** 2,
+  bytes_done: 0,
+  segments: 100,
+  segments_done: 0,
+  missing_articles: 0,
+  status: "queued",
+  is_par2: false,
+  held_back: false,
+  ...over,
+});
+
+function running(state: JobState = "downloading"): QueueJob {
+  return queueJob("a", {
+    name: "Blender.Open.Movie",
+    category: "movies",
+    priority: 1,
+    state,
+    bytes: 38 * GIB,
+    bytes_total: 38 * GIB,
+    bytes_done: 27 * GIB,
+    progress: 0.72,
+    speed: 51 * 1024 ** 2,
+    eta_seconds: 190,
+    stage: "download",
+    files_total: 4,
+    position: 2,
+  });
+}
+
+const settings = (over: Record<string, unknown> = {}) => ({
+  output_dir: "movies",
+  post_process: 3,
+  has_password: true,
+  source: { kind: "url", client: "radarr" },
+  nzb_hash: "9f3c1d2e4b5a69788796a5b4c3d2e1f0a41e",
+  incomplete_dir: "/downloads/incomplete/a",
+  output_path: "/downloads/complete/movies/Blender.Open.Movie",
+  space_needed_bytes: 76 * GIB,
+  retries: 0,
+  ...over,
+});
+
+const files = [
+  file("movie.par2", {
+    status: "done",
+    is_par2: true,
+    segments_done: 100,
+    bytes_done: 400,
+  }),
+  file("movie.r00", { status: "done", segments_done: 100 }),
+  file("movie.r01", {
+    status: "missing",
+    segments_done: 70,
+    missing_articles: 30,
+  }),
+  file("movie.r02", { status: "downloading", segments_done: 40 }),
+  file("movie.r03"),
+  file("movie.vol000+10.par2", {
+    status: "held_back",
+    is_par2: true,
+    held_back: true,
+  }),
+  file("movie.r04"),
+  file("movie.r05"),
+  file("movie.r06"),
+  file("movie.r07"),
+];
+
+function setup(
+  state: JobState = "downloading",
+  extra: Record<string, unknown> = {},
+  over: Record<string, unknown> = {},
+) {
+  const qj = running(state);
+  const { progress: _drop, ...job } = qj;
+  void _drop;
+  const api = mockApi({
+    "GET /api/v1/queue": queueList([qj]),
+    "GET /api/v1/queue/summary": queueSummary({ total: 1 }),
+    "GET /api/v1/history": { total: 0, limit: 5, offset: 0, jobs: [] },
+    "GET /api/v1/status": idleStatus,
+    "GET /api/v1/categories": {
+      categories: [
+        { name: "*", dir: "", priority: 0, post_process: 3 },
+        { name: "tv", dir: "tv", priority: 0, post_process: 3 },
+        { name: "movies", dir: "movies", priority: 1, post_process: 3 },
+      ],
+    },
+    "GET /api/v1/jobs/a": {
+      job,
+      transitions: [
+        { from: "", to: "submitted", at: "2026-01-01T10:00:01Z" },
+        {
+          from: "queued",
+          to: "downloading",
+          explanation: "3 servers, 112 connections",
+          at: "2026-01-01T10:00:14Z",
+        },
+      ],
+      detail: { ...settings(over), progress: qj },
+    },
+    "GET /api/v1/jobs/a/files": ({ url }: { url: URL }) => {
+      const limit = Number(url.searchParams.get("limit"));
+      return {
+        job_id: "a",
+        live: true,
+        total: files.length,
+        offset: 0,
+        limit,
+        files: files.slice(0, limit),
+      };
+    },
+    "GET /api/v1/jobs/a/articles": {
+      job_id: "a",
+      live: true,
+      total_articles: 1000,
+      buckets: 6,
+      per_bucket: 167,
+      totals: cell({
+        done: 600,
+        in_flight: 20,
+        missing_recoverable: 10,
+        missing: 5,
+        pending: 365,
+      }),
+      cells: [
+        cell({ done: 167 }),
+        cell({ done: 150, missing_recoverable: 10 }),
+        cell({ done: 160, missing: 5 }),
+        cell({ done: 123, in_flight: 20 }),
+        cell({ pending: 167 }),
+        cell({ pending: 167 }),
+      ],
+      recovery_blocks: 1240,
+      worst_files: [{ name: "movie.r01", missing: 15 }],
+    },
+    "GET /api/v1/jobs/a/servers": {
+      job_id: "a",
+      live: true,
+      total_bytes: 27 * GIB,
+      servers: [
+        {
+          id: "s1",
+          name: "Alpha EU",
+          bytes: 19 * GIB,
+          articles: 100,
+          missing: 3,
+          share: 0.71,
+          series: [
+            { t: 1000, bps: 20 * 1024 ** 2 },
+            { t: 1060, bps: 30 * 1024 ** 2 },
+            { t: 1120, bps: 36 * 1024 ** 2 },
+          ],
+        },
+        {
+          id: "s2",
+          name: "Bravo US",
+          bytes: 8 * GIB,
+          articles: 40,
+          missing: 0,
+          share: 0.29,
+          series: [{ t: 1060, bps: 8 * 1024 ** 2 }],
+        },
+      ],
+    },
+    "GET /api/v1/jobs/a/explain": {
+      job_id: "a",
+      state,
+      speed: 51 * 1024 ** 2,
+      share_of_bandwidth: 0.61,
+      limit: "providers",
+      title: "Why 51.0 MB/s",
+      summary:
+        "This job gets 61% of the bandwidth. The limit is the providers.",
+      evidence: [],
+    },
+    "GET /api/v1/jobs/a/logs": {
+      job_id: "a",
+      output_path: "",
+      stages: [
+        {
+          stage: "verify",
+          attempt: 1,
+          started_at: "2026-01-01T10:20:00Z",
+          ok: true,
+          exit_code: 0,
+          log: "all files verified",
+        },
+      ],
+    },
+    "GET /api/v1/jobs/a/password/reveal": { job_id: "a", password: "hunter2" },
+    "POST /api/v1/jobs/a/pause": { ...job, state: "paused" },
+    "POST /api/v1/jobs/a/resume": job,
+    "PATCH /api/v1/jobs/a": job,
+    "POST /api/v1/jobs/a/retry": { ...job, state: "queued" },
+    "POST /api/v1/jobs/a/healthcheck": {
+      job_id: "a",
+      sampled: 40,
+      servers: [
+        { id: "s1", name: "Alpha EU", sampled: 40, present: 39, missing: 1 },
+      ],
+      predicted_completeness: 0.975,
+      predicted_missing: 874,
+      par2_blocks: 1240,
+      par2_coverage: 1.42,
+      verdict: "repairable",
+      detail: "Some articles are missing everywhere.",
+    },
+    "POST /api/v1/jobs/bulk": {
+      action: "cancel",
+      ok: 1,
+      failed: 0,
+      results: [{ id: "a", ok: true }],
+    },
+    ...extra,
+  });
+  vi.stubGlobal("fetch", api.fetch);
+  render(<Shell session={session} onLogout={() => undefined} />);
+  return api;
+}
+
+type Calls = { method: string; path: string; body: unknown }[];
+const sent = (calls: Calls, method: string, path: string) =>
+  calls
+    .filter((c) => c.method === method && c.path === path)
+    .map((c) => (c.body ? JSON.parse(c.body as string) : null));
+
+beforeEach(() => {
+  FakeEventSource.reset();
+  vi.stubGlobal("EventSource", FakeEventSource);
+  window.location.hash = "#/job/a";
+  setCsrfToken("tok");
+});
+afterEach(() => {
+  cleanup();
+  vi.unstubAllGlobals();
+});
+
+describe("Job detail screen", () => {
+  // The numbers of every card come from the job API.
+  it("shows the stages, the explanation, the stat cards and the details", async () => {
+    setup();
+    expect(
+      await screen.findByRole("heading", {
+        name: "Blender.Open.Movie",
+        level: 1,
+      }),
+    ).toBeTruthy();
+    // Stepper: queued and fetched are done, downloading is the current stage.
+    const stages = screen.getByRole("list");
+    expect(
+      within(stages)
+        .getByText("Downloading")
+        .closest("li")
+        ?.getAttribute("aria-current"),
+    ).toBe("step");
+    expect(screen.getByText("Why 51.0 MB/s")).toBeTruthy();
+    expect(screen.getByText(/The limit is the providers/)).toBeTruthy();
+    expect(
+      screen.getByText("71", { selector: ".az-stat__value" }),
+    ).toBeTruthy(); // progress card
+    expect(screen.getByText(/27.0 GiB of 38.0 GiB/)).toBeTruthy();
+    expect(screen.getByText("61% of total bandwidth")).toBeTruthy();
+    expect(
+      screen.getByText(/^97\.56/, { selector: ".az-stat__value" }),
+    ).toBeTruthy(); // 600 / (600 + 15) done of answered
+    expect(screen.getByText(/15 missing · 1,240 par2 blocks/)).toBeTruthy();
+    // Details card.
+    expect(screen.getByText("/downloads/incomplete/a")).toBeTruthy();
+    expect(screen.getByText("76.0 GiB incl. extraction")).toBeTruthy();
+    expect(screen.getByText("radarr · nzb url")).toBeTruthy();
+    expect(screen.getByText("High")).toBeTruthy();
+    expect(screen.getByText("Submitted")).toBeTruthy();
+    expect(screen.getByText("3 servers, 112 connections")).toBeTruthy();
+    expect(screen.getByText("verify.log")).toBeTruthy();
+  });
+
+  // The map draws one cell per bucket; the worst thing in a cell sets its colour.
+  it("draws the article map and says where articles are missing", async () => {
+    setup();
+    const map = await screen.findByRole("img", {
+      name: /Article map: 600 of 1000/,
+    });
+    const cells = [...map.querySelectorAll(".gz-job-cell")].map((c) =>
+      c.className.replace("gz-job-cell gz-job-cell--", ""),
+    );
+    expect(cells).toEqual(["good", "warn", "bad", "info", "none", "none"]);
+    expect(screen.getByText(/Each cell is 167 articles of 1,000/)).toBeTruthy();
+    expect(
+      screen.getByText(
+        /cluster in movie.r01. 15 missing; 10 are recoverable from par2 \(1,240 blocks available\)/,
+      ),
+    ).toBeTruthy();
+    expect(screen.getByText("Alpha EU 71% · Bravo US 29%")).toBeTruthy();
+  });
+
+  // Only eight files show until asked; the filter and "Show all files" load more from the API.
+  it("lists eight files, shows all on request and filters by name", async () => {
+    const { calls } = setup();
+    await screen.findByText("movie.par2");
+    expect(screen.getAllByRole("row")).toHaveLength(1 + 8);
+    expect(screen.getByText("30 missing")).toBeTruthy();
+    expect(screen.getByText("Held back")).toBeTruthy();
+    expect(screen.getByText(/Showing 8 of 10/)).toBeTruthy();
+    await userEvent.click(
+      screen.getByRole("button", { name: "Show all files" }),
+    );
+    await screen.findByText("movie.r07");
+    expect(screen.getByText(/Showing 10 of 10/)).toBeTruthy();
+    expect(
+      calls.some(
+        (c) =>
+          c.path === "/api/v1/jobs/a/files" && c.search.includes("limit=500"),
+      ),
+    ).toBe(true);
+    await userEvent.type(screen.getByLabelText("Filter files"), "r01");
+    await waitFor(() => expect(screen.getAllByRole("row")).toHaveLength(2));
+    expect(screen.getByText("movie.r01")).toBeTruthy();
+    await userEvent.clear(screen.getByLabelText("Filter files"));
+    await userEvent.type(screen.getByLabelText("Filter files"), "zzz");
+    expect(await screen.findByText("No file matches the filter.")).toBeTruthy();
+  });
+
+  // Every control of the header goes to the API.
+  it("pauses, moves to top, edits and removes through the API", async () => {
+    const { calls } = setup();
+    await screen.findByRole("heading", {
+      name: "Blender.Open.Movie",
+      level: 1,
+    });
+    await userEvent.click(screen.getByRole("button", { name: "Pause" }));
+    await waitFor(() =>
+      expect(sent(calls, "POST", "/api/v1/jobs/a/pause")).toHaveLength(1),
+    );
+    await userEvent.click(screen.getByRole("button", { name: "Move to top" }));
+    await waitFor(() =>
+      expect(sent(calls, "PATCH", "/api/v1/jobs/a")).toContainEqual({
+        position: 0,
+      }),
+    );
+
+    await userEvent.click(screen.getByRole("button", { name: "Edit" }));
+    const dlg = await screen.findByRole("dialog", { name: "Edit job" });
+    const name = within(dlg).getByLabelText("Name");
+    await userEvent.clear(name);
+    await userEvent.type(name, "Renamed");
+    await userEvent.selectOptions(within(dlg).getByLabelText("Category"), "tv");
+    const dir = within(dlg).getByLabelText("Output directory");
+    await userEvent.clear(dir);
+    await userEvent.type(dir, "Films/4K");
+    await userEvent.selectOptions(within(dlg).getByLabelText("Priority"), "2");
+    await userEvent.selectOptions(
+      within(dlg).getByLabelText("Pause this job for"),
+      "60",
+    );
+    await userEvent.click(
+      within(dlg).getByRole("button", { name: "Save changes" }),
+    );
+    await waitFor(() =>
+      expect(screen.queryByRole("dialog", { name: "Edit job" })).toBeNull(),
+    );
+    const edit = sent(calls, "PATCH", "/api/v1/jobs/a").find((b) => b?.name);
+    expect(edit).toMatchObject({
+      name: "Renamed",
+      category: "tv",
+      output_dir: "Films/4K",
+      priority: 2,
+    });
+    expect(Date.parse(edit.paused_until) - Date.now()).toBeGreaterThan(
+      59 * 60_000,
+    );
+
+    await userEvent.click(screen.getByRole("button", { name: "Remove" }));
+    await userEvent.click(
+      await screen.findByRole("button", { name: "Remove download" }),
+    );
+    await waitFor(() =>
+      expect(sent(calls, "POST", "/api/v1/jobs/bulk")).toContainEqual({
+        ids: ["a"],
+        action: "cancel",
+        delete_data: false,
+      }),
+    );
+  });
+
+  // A refused field shows next to the field and keeps the dialog open.
+  it("shows the server's field error in the edit dialog", async () => {
+    setup("queued", {
+      "PATCH /api/v1/jobs/a": new Response(
+        JSON.stringify({
+          error: "invalid output_dir",
+          field: "output_dir",
+          detail: "outside the complete directory",
+        }),
+        { status: 400 },
+      ),
+    });
+    await screen.findByRole("heading", {
+      name: "Blender.Open.Movie",
+      level: 1,
+    });
+    await userEvent.click(screen.getByRole("button", { name: "Edit" }));
+    const dlg = await screen.findByRole("dialog", { name: "Edit job" });
+    await userEvent.type(
+      within(dlg).getByLabelText("Output directory"),
+      "/../x",
+    );
+    await userEvent.click(
+      within(dlg).getByRole("button", { name: "Save changes" }),
+    );
+    expect(
+      await within(dlg).findByText(/outside the complete directory/),
+    ).toBeTruthy();
+    expect(screen.getByRole("dialog", { name: "Edit job" })).toBeTruthy();
+  });
+
+  // The password stays masked until Reveal asks the API, and Save writes it back.
+  it("reveals the password through the API and saves a new one", async () => {
+    const { calls } = setup();
+    const box = await screen.findByLabelText("Archive password", {
+      selector: "input",
+    });
+    expect((box as HTMLInputElement).type).toBe("password");
+    expect(sent(calls, "GET", "/api/v1/jobs/a/password/reveal")).toHaveLength(
+      0,
+    );
+    await userEvent.click(screen.getByRole("button", { name: "Reveal" }));
+    await waitFor(() =>
+      expect(
+        (
+          screen.getByLabelText("Archive password", {
+            selector: "input",
+          }) as HTMLInputElement
+        ).value,
+      ).toBe("hunter2"),
+    );
+    expect(
+      (
+        screen.getByLabelText("Archive password", {
+          selector: "input",
+        }) as HTMLInputElement
+      ).type,
+    ).toBe("text");
+    expect(sent(calls, "GET", "/api/v1/jobs/a/password/reveal")).toHaveLength(
+      1,
+    );
+    await userEvent.clear(
+      screen.getByLabelText("Archive password", { selector: "input" }),
+    );
+    await userEvent.type(
+      screen.getByLabelText("Archive password", { selector: "input" }),
+      "new-secret",
+    );
+    await userEvent.click(screen.getByRole("button", { name: "Save" }));
+    await waitFor(() =>
+      expect(sent(calls, "PATCH", "/api/v1/jobs/a")).toContainEqual({
+        password: "new-secret",
+      }),
+    );
+  });
+
+  // The switches set the post-processing level of the job.
+  it("turns post-processing steps on and off through PATCH post_process", async () => {
+    const { calls } = setup();
+    const extract = await screen.findByRole("switch", {
+      name: "Extract archives",
+    });
+    expect((extract as HTMLInputElement).checked).toBe(true);
+    await userEvent.click(extract);
+    await waitFor(() =>
+      expect(sent(calls, "PATCH", "/api/v1/jobs/a")).toContainEqual({
+        post_process: 1,
+      }),
+    );
+    await userEvent.click(
+      screen.getByRole("switch", { name: "Verify and repair" }),
+    );
+    await waitFor(() =>
+      expect(sent(calls, "PATCH", "/api/v1/jobs/a")).toContainEqual({
+        post_process: 0,
+      }),
+    );
+  });
+
+  // Failed jobs get the two retries; each is one call with its mode.
+  it("retries a failed job in either mode", async () => {
+    const { calls } = setup("failed");
+    await userEvent.click(
+      await screen.findByRole("button", { name: "Retry download" }),
+    );
+    await waitFor(() =>
+      expect(sent(calls, "POST", "/api/v1/jobs/a/retry")).toContainEqual({
+        mode: "download",
+      }),
+    );
+    await userEvent.click(
+      screen.getByRole("button", { name: "Retry post-processing" }),
+    );
+    await waitFor(() =>
+      expect(sent(calls, "POST", "/api/v1/jobs/a/retry")).toContainEqual({
+        mode: "postprocess",
+      }),
+    );
+    expect(screen.queryByRole("button", { name: "Remove" })).toBeNull();
+    expect(screen.queryByRole("button", { name: "Pause" })).toBeNull();
+  });
+
+  // A finished job is fixed: no pause, edit or switches.
+  it("locks a completed job", async () => {
+    setup("completed");
+    await screen.findByRole("heading", {
+      name: "Blender.Open.Movie",
+      level: 1,
+    });
+    expect(screen.queryByRole("button", { name: "Edit" })).toBeNull();
+    expect(
+      (
+        screen.getByRole("switch", {
+          name: "Extract archives",
+        }) as HTMLInputElement
+      ).disabled,
+    ).toBe(true);
+    expect(
+      (
+        screen.getByLabelText("Archive password", {
+          selector: "input",
+        }) as HTMLInputElement
+      ).disabled,
+    ).toBe(true);
+  });
+
+  // The health check is one POST; its verdict and numbers show under the map.
+  it("runs the health check and shows the verdict", async () => {
+    const { calls } = setup();
+    await userEvent.click(
+      await screen.findByRole("button", { name: "Check health" }),
+    );
+    expect(
+      await screen.findByText("Health check: repairable with PAR2"),
+    ).toBeTruthy();
+    expect(sent(calls, "POST", "/api/v1/jobs/a/healthcheck")).toHaveLength(1);
+    expect(
+      screen.getByText(/Predicted completeness 97.5%, PAR2 coverage 142%/),
+    ).toBeTruthy();
+    expect(screen.getByText(/Alpha EU has 39 of 40/)).toBeTruthy();
+  });
+
+  // A server without the job views still shows the job: the cards without data say so.
+  it("still renders when the extra views are missing", async () => {
+    setup("downloading", {
+      "GET /api/v1/jobs/a/files": new Response("{}", { status: 501 }),
+      "GET /api/v1/jobs/a/articles": new Response("{}", { status: 501 }),
+      "GET /api/v1/jobs/a/servers": new Response("{}", { status: 501 }),
+      "GET /api/v1/jobs/a/explain": new Response("{}", { status: 501 }),
+    });
+    expect(
+      await screen.findByRole("heading", {
+        name: "Blender.Open.Movie",
+        level: 1,
+      }),
+    ).toBeTruthy();
+    expect(await screen.findByText("Loading the article map…")).toBeTruthy();
+  });
+
+  // Job events from the stream refresh the screen without waiting for the poll.
+  it("reloads when the stream reports a change of the job", async () => {
+    const { calls } = setup();
+    await screen.findByRole("heading", {
+      name: "Blender.Open.Movie",
+      level: 1,
+    });
+    const before = sent(calls, "GET", "/api/v1/jobs/a/files").length;
+    act(() => {
+      FakeEventSource.last.emit("hello", { seq: 0, gap: false });
+      FakeEventSource.last.emit("batch", {
+        seq: 1,
+        items: [{ topic: "jobs", key: "a", data: running("paused") }],
+      });
+    });
+    await waitFor(() =>
+      expect(sent(calls, "GET", "/api/v1/jobs/a/files").length).toBeGreaterThan(
+        before,
+      ),
+    );
+  });
+
+  it("explains an unknown job", async () => {
+    setup("downloading", {
+      "GET /api/v1/jobs/a": new Response(
+        JSON.stringify({ error: "job not found" }),
+        { status: 404 },
+      ),
+    });
+    expect(await screen.findByText("Could not load the job")).toBeTruthy();
+    expect(screen.getByText(/job not found/)).toBeTruthy();
+  });
+});
+
+describe("job model", () => {
+  it("maps states to stepper stages", () => {
+    expect(stageIndex("queued")).toBe(2);
+    expect(stageIndex("repairing")).toBe(4);
+    expect(stageIndex("completed")).toBe(7);
+    expect(
+      stageIndex("failed", [{ from: "extracting", to: "failed", at: "" }]),
+    ).toBe(5);
+  });
+  it("sets the post-processing level from the switches", () => {
+    expect(ppOn(2, "extract")).toBe(true);
+    expect(ppOn(2, "delete")).toBe(false);
+    expect(ppAfter("extract", false)).toBe(1);
+    expect(ppAfter("delete", true)).toBe(3);
+    expect(ppAfter("repair", false)).toBe(0);
+  });
+});
