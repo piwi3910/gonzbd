@@ -11,6 +11,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { setCsrfToken } from "../api/client.ts";
 import type { Job } from "../api/types.ts";
 import { NAV, parseHash, ROUTE_TABLE } from "../router.ts";
+import { queueJob, queueList, queueSummary } from "../test/fixtures.ts";
 import { FakeEventSource, mockApi, session } from "../test/helpers.ts";
 import { Shell } from "./Shell.tsx";
 
@@ -26,15 +27,10 @@ const job = (id: string, over: Partial<Job> = {}): Job => ({
   ...over,
 });
 
-const queue = {
-  total: 2,
-  limit: 50,
-  offset: 0,
-  jobs: [
-    job("a", { state: "downloading" }),
-    job("b", { state: "waiting_for_space" }),
-  ],
-};
+const queue = queueList([
+  queueJob("a", { state: "downloading" }),
+  queueJob("b", { state: "waiting_for_space", needs_space_bytes: 2048 }),
+]);
 
 const status = {
   downloads_paused: false,
@@ -48,6 +44,10 @@ function setup(
 ) {
   const api = mockApi({
     "GET /api/v1/queue": queue,
+    "GET /api/v1/queue/summary": queueSummary({
+      total: 2,
+      counts: { ...queueSummary().counts, waiting_for_space: 1 },
+    }),
     "GET /api/v1/history": { total: 0, limit: 5, offset: 0, jobs: [] },
     "GET /api/v1/status": status,
     "GET /api/v1/servers": [
@@ -220,6 +220,9 @@ describe("Shell", () => {
       expect((btn as HTMLButtonElement).disabled).toBe(false),
     );
     await userEvent.click(btn);
+    await userEvent.click(
+      screen.getByRole("menuitem", { name: "Until resumed" }),
+    );
     await screen.findByRole("button", { name: "Resume all" });
     const put = calls.find(
       (c) => c.method === "PUT" && c.path === "/api/v1/status",
@@ -269,15 +272,17 @@ describe("Shell", () => {
     expect(screen.getByText(/queued → downloading/)).toBeTruthy();
   });
 
-  // Dashboard numbers come from the stream and API, and a waiting job raises the disk alert.
-  it("the dashboard shows the queue, servers and a disk-space alert", async () => {
+  // The queue table and the full-queue link come from the API; the waiting job shows what it needs.
+  it("the dashboard shows the queue table and the job that waits for space", async () => {
     setup();
     expect(
-      await screen.findByText("1 job is waiting for disk space"),
-    ).toBeTruthy();
-    expect(
-      screen.getByRole("link", { name: "Show a" }).getAttribute("href"),
+      (
+        await within(await screen.findByRole("table")).findByRole("link", {
+          name: "Show a",
+        })
+      ).getAttribute("href"),
     ).toBe("#/job/a");
+    expect(screen.getByText(/needs 2.0 KiB free/)).toBeTruthy();
     expect(
       screen.getByRole("link", { name: "Open full queue (2)" }),
     ).toBeTruthy();

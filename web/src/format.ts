@@ -43,3 +43,11 @@ export function formatDuration(seconds: number): string {
   if (m > 0) return `${m}m ${String(s % 60).padStart(2, "0")}s`;
   return `${s}s`;
 }
+
+/** A clock time as "15:42", whatever the browser's locale prefers. */
+export const formatClock = (d: Date | string): string =>
+  new Date(d).toLocaleTimeString([], {
+    hour: "2-digit",
+    minute: "2-digit",
+    hourCycle: "h23",
+  });

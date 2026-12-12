@@ -19,15 +19,177 @@ const job = (id: string, over: Record<string, unknown>) => ({
   ...over,
 });
 
+// The queue entries carry the live progress fields of GET /api/v1/queue.
+const withProgress = (
+  j: ReturnType<typeof job>,
+  position: number,
+  over: Record<string, unknown> = {},
+) => ({
+  ...j,
+  position,
+  bytes_done: 0,
+  bytes_total: j.bytes,
+  progress: 0,
+  speed: 0,
+  eta_seconds: null,
+  stage: "",
+  stage_progress: 0,
+  files_total: 0,
+  files_done: 0,
+  needs_space_bytes: 0,
+  ...over,
+});
+
 export const queueJobs = [
-  job("1", { state: "downloading" }),
-  job("2", { state: "paused", priority: 1 }),
-  job("3", { state: "queued" }),
-  job("4", {
-    state: "waiting_for_space",
-    explanation:
-      "There is not enough free disk space in the incomplete folder. Free some space and the download continues.",
+  withProgress(job("1", { state: "downloading" }), 0, {
+    bytes_done: 1_800_000_000,
+    progress: 0.4,
+    speed: 41_943_040,
+    eta_seconds: 64,
+    stage: "download",
+    files_total: 96,
+    files_done: 38,
+    health: { ok: 2560, missing: 14, recoverable: 14 },
   }),
+  withProgress(job("2", { state: "paused", priority: 1 }), 1, {
+    bytes_done: 900_000_000,
+    progress: 0.2,
+  }),
+  withProgress(job("3", { state: "queued", category: "movies" }), 2),
+  withProgress(
+    job("4", {
+      state: "waiting_for_space",
+      explanation:
+        "There is not enough free disk space in the incomplete folder. Free some space and the download continues.",
+    }),
+    3,
+    { needs_space_bytes: 31_000_000_000 },
+  ),
+  withProgress(job("5", { state: "repairing" }), 4, {
+    bytes_done: 4_500_000_000,
+    progress: 1,
+    stage: "repair",
+    stage_progress: 0.64,
+  }),
+];
+
+export const queueSummary = {
+  counts: {
+    submitted: 0,
+    fetching_nzb: 0,
+    queued: 1,
+    downloading: 1,
+    verifying: 0,
+    repairing: 1,
+    extracting: 0,
+    finalizing: 0,
+    paused: 1,
+    waiting_for_space: 1,
+  },
+  total: 5,
+  bytes_total: 22_500_000_000,
+  bytes_remaining: 15_000_000_000,
+  bytes_blocked: 5_400_000_000,
+  speed: 41_943_040,
+  eta_seconds: 357,
+  finish_at: "2026-05-01T12:06:00Z",
+  active_downloads: 1,
+  active_postprocessing: 1,
+  downloads_paused: false,
+  next_blocked: null,
+};
+
+const GIB = 1024 ** 3;
+
+export const storageInfo = {
+  dirs: [
+    {
+      role: "incomplete",
+      path: "/downloads/incomplete",
+      min_free_bytes: 41 * GIB,
+      free_bytes: 61 * GIB,
+      total_bytes: 512 * GIB,
+      volume: "incomplete",
+      projected_need_bytes: 186 * GIB,
+      pause_threshold_bytes: 41 * GIB,
+    },
+    {
+      role: "complete",
+      path: "/downloads/complete",
+      min_free_bytes: 0,
+      free_bytes: 3000 * GIB,
+      total_bytes: 8192 * GIB,
+      volume: "complete",
+      projected_need_bytes: 0,
+      pause_threshold_bytes: 0,
+    },
+    {
+      role: "state",
+      path: "/config",
+      min_free_bytes: 0,
+      free_bytes: 17 * GIB,
+      total_bytes: 20 * GIB,
+      volume: "state",
+      projected_need_bytes: 0,
+      pause_threshold_bytes: 0,
+    },
+  ],
+  volumes: [
+    {
+      id: "incomplete",
+      roles: ["incomplete"],
+      free_bytes: 61 * GIB,
+      pause_threshold_bytes: 41 * GIB,
+      projected_need_bytes: 186 * GIB,
+      intake_paused: false,
+    },
+  ],
+};
+
+export const storageForecast = {
+  start: "2026-05-01T12:00:00Z",
+  step_seconds: 60,
+  horizon_seconds: 5400,
+  speed_bytes_per_sec: 41_943_040,
+  volumes: [
+    {
+      ...storageInfo.volumes[0],
+      free_series: [61, 55, 49, 44, 47, 58, 66, 72, 80, 88].map((g) => g * GIB),
+      crosses_at: "2026-05-01T12:30:00Z",
+    },
+  ],
+};
+
+const MIB = 1024 * 1024;
+const wave = [
+  62, 70, 74, 81, 79, 86, 90, 88, 92, 97, 94, 89, 85, 87, 91, 88, 86, 84, 86,
+  87,
+];
+export const metricsSeries = {
+  start: "2026-05-01T11:00:00Z",
+  window_seconds: 3600,
+  step_seconds: 180,
+  points: wave.length,
+  network_bytes_per_sec: wave.map((v) => v * MIB),
+  decoded_bytes_per_sec: wave.map((v) => Math.round(v * 0.968 * MIB)),
+  connections: wave.map((v) => Math.round(v * 1.2)),
+};
+
+export const orphans = [
+  {
+    path: "/downloads/incomplete/old-job",
+    role: "incomplete",
+    kind: "dir",
+    bytes: 2 * GIB,
+    reason: "no job owns this directory",
+  },
+  {
+    path: "/tmp/.gonzbd-stage-3",
+    role: "temp",
+    kind: "dir",
+    bytes: 512 * 1024 ** 2,
+    reason: "left behind by an interrupted publish",
+  },
 ];
 
 export const failedJobs = [
@@ -117,6 +279,10 @@ const stats = (id: string) => ({
   quota_used: id === "s1" ? 300_000_000_000 : 0,
   quota_bytes: id === "s1" ? 1_099_511_627_776 : 0,
   next_reset: "2026-06-01T00:00:00Z",
+  latency_p95_ms: id === "s1" ? 38 : 0,
+  bytes_today: id === "s1" ? 12_345_678_901 : 0,
+  missing_rate: id === "s1" ? 0.0004 : 0,
+  recovered_articles: id === "s1" ? 8 : 0,
   ...(id === "s2"
     ? {
         down: {
@@ -336,13 +502,51 @@ export async function mockApi(
           username: kind === "authenticated" ? "admin" : "",
           csrfToken: kind === "authenticated" ? "csrf-token" : "",
         });
-      case "GET /api/v1/queue":
+      case "GET /api/v1/queue": {
+        const wanted = url.searchParams.get("state")?.split(",");
+        const text = (url.searchParams.get("q") ?? "").toLowerCase();
+        const jobs = queueJobs
+          .filter((j) => !wanted || wanted.includes(j.state))
+          .filter((j) => !text || j.name.toLowerCase().includes(text));
+        return json(route, { total: jobs.length, limit: 50, offset: 0, jobs });
+      }
+      case "GET /api/v1/queue/summary":
+        return json(route, queueSummary);
+      case "POST /api/v1/jobs/bulk": {
+        const body = JSON.parse(req.postData() ?? "{}") as {
+          ids: string[];
+          action: string;
+        };
         return json(route, {
-          total: queueJobs.length,
-          limit: 50,
-          offset: 0,
-          jobs: queueJobs,
+          action: body.action,
+          ok: body.ids.length,
+          failed: 0,
+          results: body.ids.map((id) => ({ id, ok: true })),
         });
+      }
+      case "GET /api/v1/storage/forecast":
+        return json(route, storageForecast);
+      case "POST /api/v1/storage/cleanup": {
+        const body = JSON.parse(req.postData() ?? "{}") as {
+          dry_run?: boolean;
+          paths?: string[];
+        };
+        return body.dry_run === false
+          ? json(route, {
+              dry_run: false,
+              orphans: [],
+              total_bytes: 0,
+              removed: orphans.filter((o) => body.paths?.includes(o.path)),
+              freed_bytes: 2 * GIB,
+            })
+          : json(route, {
+              dry_run: true,
+              orphans,
+              total_bytes: 2 * GIB + 512 * 1024 ** 2,
+            });
+      }
+      case "GET /api/v1/metrics/series":
+        return json(route, metricsSeries);
       case "GET /api/v1/history": {
         const only = url.searchParams.get("state");
         const jobs =
@@ -471,6 +675,17 @@ export async function mockApi(
     }
     if (method === "GET" && /^\/api\/v1\/servers\/[^/]+\/stats$/.test(path)) {
       return json(route, stats(path.split("/")[4]!));
+    }
+    if (method === "POST" && /^\/api\/v1\/jobs\/[^/]+\/force$/.test(path)) {
+      // A job that waits for space cannot be forced past the hard floor.
+      return json(
+        route,
+        {
+          error: "free space is below the hard floor",
+          reason: "disk_hard_floor",
+        },
+        409,
+      );
     }
     if (
       method === "POST" &&

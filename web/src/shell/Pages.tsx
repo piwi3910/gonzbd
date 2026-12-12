@@ -1,4 +1,5 @@
 import { Add } from "../add/Add.tsx";
+import { Dashboard } from "../dashboard/Dashboard.tsx";
 import { Diagnostics } from "../diagnostics/Diagnostics.tsx";
 import { History } from "../history/History.tsx";
 import { Queue } from "../queue/Queue.tsx";
@@ -12,7 +13,6 @@ import { Settings } from "../settings/Settings.tsx";
 import { StorageSection } from "../settings/StorageSection.tsx";
 import "../settings/settings.css";
 import { StatesPage } from "../states/StatesPage.tsx";
-import { Dashboard } from "./Dashboard.tsx";
 import { JobPage } from "./JobPage.tsx";
 import { PageHead } from "./PageHead.tsx";
 import { Planned } from "./Planned.tsx";

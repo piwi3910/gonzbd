@@ -113,6 +113,14 @@ async function shot(page: Page, name: string, theme: Theme) {
     });
 }
 
+/** Ticks a row's checkbox through its label: the input itself is visually hidden. */
+async function pick(page: Page, name: string) {
+  await page
+    .locator("label.az-check")
+    .filter({ has: page.getByLabel(`Select ${name}`) })
+    .click();
+}
+
 async function open(page: Page, theme: Theme, hash: string) {
   await page.setViewportSize({ width: 1440, height: 900 });
   await page.addInitScript(
@@ -178,5 +186,74 @@ for (const theme of ["dark", "light"] as Theme[]) {
     ).toBeVisible();
     await audit(page);
     await shot(page, "shortcuts", theme);
+  });
+}
+
+for (const theme of ["dark", "light"] as Theme[]) {
+  test(`queue / ${theme} selection bar, pause menu and the force-start refusal are axe clean`, async ({
+    page,
+  }) => {
+    // A bulk bar, menu or toast with a contrast or role bug fails here; so does a 409 reason that never shows.
+    await open(page, theme, "#/queue");
+    await expect(page.getByRole("table")).toBeVisible();
+    await pick(page, "Example.Show.S01E01.1080p.WEB-DL");
+    await pick(page, "Example.Show.S01E03.1080p.WEB-DL");
+    await expect(
+      page.getByRole("toolbar", { name: "Actions for the selected jobs" }),
+    ).toBeVisible();
+    await page
+      .getByRole("button", {
+        name: "Force start Example.Show.S01E04.1080p.WEB-DL",
+      })
+      .click();
+    await expect(
+      page.getByText("Example.Show.S01E04.1080p.WEB-DL cannot be forced"),
+    ).toBeVisible();
+    await expect(page.getByText(/too little free disk space/)).toBeVisible();
+    await page
+      .getByRole("button", { name: "Pause", exact: true })
+      .first()
+      .click();
+    await expect(
+      page.getByRole("menuitem", { name: /15 minutes/ }),
+    ).toBeVisible();
+    await audit(page);
+    await shot(page, "queue-selection", theme);
+  });
+
+  test(`queue / ${theme} compact density and an empty filter are axe clean`, async ({
+    page,
+  }) => {
+    await open(page, theme, "#/queue");
+    await expect(page.getByRole("table")).toBeVisible();
+    await page.getByRole("radio", { name: "Compact" }).click();
+    await page.getByRole("tab", { name: /Paused/ }).click();
+    await page.getByLabel("Search queue").fill("no such job");
+    await expect(page.getByText("No jobs match these filters.")).toBeVisible();
+    await audit(page);
+  });
+
+  test(`dashboard / ${theme} cleanup dialog lists the orphans and is axe clean`, async ({
+    page,
+  }) => {
+    await open(page, theme, "#/dashboard");
+    await page.getByRole("button", { name: "Clean orphaned files" }).click();
+    const dlg = page.getByRole("dialog", { name: "Clean orphaned files" });
+    await expect(dlg.getByText("/downloads/incomplete/old-job")).toBeVisible();
+    await audit(page);
+    await shot(page, "dashboard-cleanup", theme);
+    await dlg.getByRole("button", { name: /^Remove 2 items/ }).click();
+    await expect(dlg.getByText(/Removed 2 items, freed 2.0 GiB/)).toBeVisible();
+  });
+
+  test(`dashboard / ${theme} 7d range says it shows 24 h and the pause menu is axe clean`, async ({
+    page,
+  }) => {
+    await open(page, theme, "#/dashboard");
+    await page.getByRole("radio", { name: "7d" }).click();
+    await expect(page.getByText(/the telemetry ring keeps 24 h/)).toBeVisible();
+    await page.getByRole("button", { name: "Pause all" }).click();
+    await expect(page.getByRole("menuitem", { name: /Custom/ })).toBeVisible();
+    await audit(page);
   });
 }
