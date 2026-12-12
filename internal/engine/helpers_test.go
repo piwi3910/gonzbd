@@ -257,6 +257,7 @@ func (f trackedFetcher) Body(ctx context.Context, id string, dst []byte) ([]byte
 type usage struct {
 	mu  sync.Mutex
 	got map[string]map[dl.Outcome]int
+	rec map[string]int
 }
 
 func (u *usage) Record(server string, _ int64, o dl.Outcome) {
@@ -269,6 +270,22 @@ func (u *usage) Record(server string, _ int64, o dl.Outcome) {
 		u.got[server] = map[dl.Outcome]int{}
 	}
 	u.got[server][o]++
+}
+
+// Recovered implements dl.RecoverySink.
+func (u *usage) Recovered(server string) {
+	u.mu.Lock()
+	defer u.mu.Unlock()
+	if u.rec == nil {
+		u.rec = map[string]int{}
+	}
+	u.rec[server]++
+}
+
+func (u *usage) recovered(server string) int {
+	u.mu.Lock()
+	defer u.mu.Unlock()
+	return u.rec[server]
 }
 
 func (u *usage) count(o dl.Outcome) int {

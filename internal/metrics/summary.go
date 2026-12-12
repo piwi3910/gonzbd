@@ -333,6 +333,8 @@ type Sampler struct {
 	Interval time.Duration // default 2s
 	Bus      Publisher     // optional
 	Now      func() time.Time
+	// Series, when set, receives every sample (GET /api/v1/metrics/series).
+	Series *Series
 
 	mu     sync.Mutex
 	prev   []Family
@@ -353,6 +355,9 @@ func (s *Sampler) Sample() Summary {
 	sum := Summarize(fams, s.prev, t, s.prevAt)
 	s.prev, s.prevAt, s.last, s.have = fams, t, sum, true
 	s.mu.Unlock()
+	if s.Series != nil {
+		s.Series.Observe(&sum)
+	}
 	if s.Bus != nil {
 		s.Bus.Publish("metrics", "summary", sum)
 	}
