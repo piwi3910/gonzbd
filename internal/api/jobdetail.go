@@ -1,0 +1,492 @@
+package api
+
+import (
+	"context"
+	"encoding/json"
+	"errors"
+	"net"
+	"net/http"
+	"path/filepath"
+	"strconv"
+	"strings"
+	"time"
+	"unicode"
+
+	"github.com/piwi3910/gonzbd/internal/audit"
+	"github.com/piwi3910/gonzbd/internal/job"
+	"github.com/piwi3910/gonzbd/internal/jobview"
+	"github.com/piwi3910/gonzbd/internal/storage"
+)
+
+// maxJobNameLen bounds a renamed job.
+const maxJobNameLen = 255
+
+// Files view paging.
+const (
+	defaultFilesLimit = 500
+	maxFilesLimit     = 5000
+)
+
+func (a *API) detailRoutes(h func(string, http.HandlerFunc)) {
+	h("GET /api/v1/jobs/{id}/files", a.jobFiles)
+	h("GET /api/v1/jobs/{id}/articles", a.jobArticles)
+	h("GET /api/v1/jobs/{id}/servers", a.jobServers)
+	h("GET /api/v1/jobs/{id}/explain", a.jobExplain)
+	h("GET /api/v1/jobs/{id}/password/reveal", a.revealPassword)
+	h("POST /api/v1/jobs/{id}/retry", a.retryJob)
+	h("POST /api/v1/jobs/{id}/healthcheck", a.healthcheck)
+}
+
+// viewJob loads the job of a detail request, writing the error response when
+// it is not found or the views are unavailable.
+func (a *API) viewJob(w http.ResponseWriter, r *http.Request) (job.Job, bool) {
+	if a.detail == nil {
+		writeErr(w, http.StatusNotImplemented, "job views are not available", "")
+		return job.Job{}, false
+	}
+	j, err := a.jobs.Get(r.Context(), r.PathValue("id"))
+	if err != nil {
+		a.fail(w, err)
+		return job.Job{}, false
+	}
+	return j, true
+}
+
+func intParam(w http.ResponseWriter, r *http.Request, name string, def, lo, hi int) (int, bool) {
+	v := r.URL.Query().Get(name)
+	if v == "" {
+		return def, true
+	}
+	n, err := strconv.Atoi(v)
+	if err != nil || n < lo || n > hi {
+		writeErr(w, http.StatusBadRequest, "invalid "+name, name+" must be "+strconv.Itoa(lo)+".."+strconv.Itoa(hi))
+		return 0, false
+	}
+	return n, true
+}
+
+// jobFiles serves GET /api/v1/jobs/{id}/files.
+func (a *API) jobFiles(w http.ResponseWriter, r *http.Request) {
+	j, ok := a.viewJob(w, r)
+	if !ok {
+		return
+	}
+	limit, ok := intParam(w, r, "limit", defaultFilesLimit, 1, maxFilesLimit)
+	if !ok {
+		return
+	}
+	offset, ok := intParam(w, r, "offset", 0, 0, 1<<30)
+	if !ok {
+		return
+	}
+	f, err := a.detail.Files(r.Context(), j, offset, limit)
+	if err != nil {
+		a.fail(w, err)
+		return
+	}
+	writeJSON(w, http.StatusOK, f)
+}
+
+// jobArticles serves GET /api/v1/jobs/{id}/articles?buckets=N.
+func (a *API) jobArticles(w http.ResponseWriter, r *http.Request) {
+	j, ok := a.viewJob(w, r)
+	if !ok {
+		return
+	}
+	n, ok := intParam(w, r, "buckets", jobview.DefaultBuckets, 1, jobview.MaxBuckets)
+	if !ok {
+		return
+	}
+	m, err := a.detail.Articles(r.Context(), j, n)
+	if err != nil {
+		a.fail(w, err)
+		return
+	}
+	writeJSON(w, http.StatusOK, m)
+}
+
+// jobServers serves GET /api/v1/jobs/{id}/servers.
+func (a *API) jobServers(w http.ResponseWriter, r *http.Request) {
+	j, ok := a.viewJob(w, r)
+	if !ok {
+		return
+	}
+	s, err := a.detail.Servers(r.Context(), j)
+	if err != nil {
+		a.fail(w, err)
+		return
+	}
+	writeJSON(w, http.StatusOK, s)
+}
+
+// jobExplain serves GET /api/v1/jobs/{id}/explain.
+func (a *API) jobExplain(w http.ResponseWriter, r *http.Request) {
+	j, ok := a.viewJob(w, r)
+	if !ok {
+		return
+	}
+	ctx := r.Context()
+	v := a.qs.View(j)
+	env := jobview.Env{
+		BytesDone: v.Progress.BytesDone, BytesTotal: v.Progress.BytesTotal, Waiting: v.Progress.Waiting,
+		Speed: v.Progress.Speed, DownloadsPaused: v.Progress.Paused,
+	}
+	if sum, err := a.qs.Summary(ctx); err == nil {
+		env.TotalSpeed, env.ActiveDownloads, env.DownloadsPaused = sum.Speed, sum.ActiveDownloads, sum.DownloadsPaused
+	}
+	if a.settings != nil {
+		if lim, err := a.settings.BandwidthLimit(ctx); err == nil {
+			env.BandwidthLimit = lim
+		}
+	}
+	if j.State == job.Queued || j.State == job.Submitted || j.State == job.FetchingNZB {
+		env.JobsAhead = a.positionOf(ctx, j.ID)
+	}
+	if a.engineStats != nil {
+		st := a.engineStats()
+		env.MemoryInUse, env.MemoryBudget = st.MemoryInUse, st.MemoryBudget
+	}
+	ex, err := a.detail.Explain(ctx, j, env)
+	if err != nil {
+		a.fail(w, err)
+		return
+	}
+	writeJSON(w, http.StatusOK, ex)
+}
+
+// actor names who did something for the audit log: the API has one
+// authenticated user, so the record keeps the client's address.
+func actor(r *http.Request) (name, detail string) {
+	host, _, err := net.SplitHostPort(r.RemoteAddr)
+	if err != nil {
+		host = r.RemoteAddr
+	}
+	return "user", "from " + host
+}
+
+// revealPassword serves GET /api/v1/jobs/{id}/password/reveal. It records the
+// reveal in the audit log first and refuses to answer when that fails; the
+// record holds the job id and the client address, never the password.
+func (a *API) revealPassword(w http.ResponseWriter, r *http.Request) {
+	j, err := a.jobs.Get(r.Context(), r.PathValue("id"))
+	if err != nil {
+		a.fail(w, err)
+		return
+	}
+	who, detail := actor(r)
+	if a.audit != nil {
+		if err := a.audit.Append(r.Context(), audit.Entry{
+			Actor: who, Action: "job.password.reveal", TargetType: "job", TargetID: j.ID, Detail: detail,
+		}); err != nil {
+			a.fail(w, err)
+			return
+		}
+	}
+	a.log.Info("job password revealed", "job", j.ID, "actor", who, "detail", detail, "has_password", j.Password != "")
+	w.Header().Set("Cache-Control", "no-store")
+	writeJSON(w, http.StatusOK, struct {
+		JobID    string `json:"job_id"`
+		Password string `json:"password"`
+	}{j.ID, j.Password})
+}
+
+// retryJob serves POST /api/v1/jobs/{id}/retry. Mode "download" queues a
+// failed job again: the articles already written are kept (its checkpoints
+// are reused) and the missing ones are asked of every server again. Mode
+// "postprocess" runs post-processing again from the retained files.
+func (a *API) retryJob(w http.ResponseWriter, r *http.Request) {
+	var body struct {
+		Mode string `json:"mode"`
+	}
+	dec := json.NewDecoder(http.MaxBytesReader(w, r.Body, 1<<10))
+	dec.DisallowUnknownFields()
+	if err := dec.Decode(&body); err != nil {
+		writeErr(w, http.StatusBadRequest, "invalid JSON body", err.Error())
+		return
+	}
+	switch body.Mode {
+	case "postprocess":
+		a.postprocess(w, r)
+	case "download":
+		id := r.PathValue("id")
+		ctx := r.Context()
+		j, err := a.jobs.Get(ctx, id)
+		if err != nil {
+			a.fail(w, err)
+			return
+		}
+		if j.State != job.Failed {
+			writeErr(w, http.StatusConflict, "invalid state transition", "only failed jobs can be downloaded again, this one is "+string(j.State))
+			return
+		}
+		if err := a.jobs.Transition(ctx, id, job.Queued, ""); err != nil {
+			a.fail(w, err)
+			return
+		}
+		a.qs.Invalidate()
+		a.publish(ctx, id)
+		cur, err := a.jobs.Get(ctx, id)
+		if err != nil {
+			a.fail(w, err)
+			return
+		}
+		writeJSON(w, http.StatusAccepted, toDTO(cur))
+	default:
+		writeErr(w, http.StatusBadRequest, "invalid mode", `mode must be "download" or "postprocess"`)
+	}
+}
+
+// healthcheck serves POST /api/v1/jobs/{id}/healthcheck.
+func (a *API) healthcheck(w http.ResponseWriter, r *http.Request) {
+	j, ok := a.viewJob(w, r)
+	if !ok {
+		return
+	}
+	hc, err := a.detail.Healthcheck(r.Context(), j)
+	if errors.Is(err, jobview.ErrNoProbe) {
+		writeErr(w, http.StatusNotImplemented, "health checks are not available", "")
+		return
+	}
+	if err != nil {
+		writeErr(w, http.StatusConflict, "cannot check this job", err.Error())
+		return
+	}
+	writeJSON(w, http.StatusOK, hc)
+}
+
+// ---- PATCH fields ----
+
+// patchBody is the body of PATCH /api/v1/jobs/{id}.
+type patchBody struct {
+	Priority    *int    `json:"priority"`
+	Position    *int    `json:"position"`
+	Category    *string `json:"category"`
+	Name        *string `json:"name"`
+	Password    *string `json:"password"`
+	PostProcess *int    `json:"post_process"`
+	OutputDir   *string `json:"output_dir"`
+	// PausedUntil is a time to pause the job until, or null to clear the timer.
+	PausedUntil json.RawMessage `json:"paused_until"`
+}
+
+func (b patchBody) hasFields() bool {
+	return b.Category != nil || b.Name != nil || b.Password != nil || b.PostProcess != nil || b.OutputDir != nil || b.PausedUntil != nil
+}
+
+// editable reports whether a job's settings can change: not once it is
+// finished or while post-processing works on its files.
+func editable(s job.State) bool {
+	switch s {
+	case job.Completed, job.Cancelled, job.Verifying, job.Repairing, job.Extracting, job.Finalizing:
+		return false
+	}
+	return true
+}
+
+func fieldErr(w http.ResponseWriter, field, msg, detail string) {
+	writeJSON(w, http.StatusBadRequest, errorBody{Error: msg, Detail: detail, Field: field})
+}
+
+// patchFields validates and applies the settings fields of a PATCH. It
+// writes the response and returns false when the request is refused; nothing
+// is changed unless every field is valid.
+func (a *API) patchFields(w http.ResponseWriter, r *http.Request, id string, b patchBody) bool {
+	ctx := r.Context()
+	j, err := a.jobs.Get(ctx, id)
+	if err != nil {
+		a.fail(w, err)
+		return false
+	}
+	if !editable(j.State) {
+		writeErr(w, http.StatusConflict, "job cannot be edited", "a "+string(j.State)+" job's settings are fixed")
+		return false
+	}
+	var u job.Update
+	if b.Name != nil {
+		name := strings.TrimSpace(*b.Name)
+		if name == "" || len(name) > maxJobNameLen || strings.IndexFunc(name, unicode.IsControl) >= 0 {
+			fieldErr(w, "name", "invalid name", "a name is 1 to 255 characters without control characters")
+			return false
+		}
+		u.Name = &name
+	}
+	if b.Category != nil {
+		label, dir, ok := a.resolveCategory(w, ctx, *b.Category)
+		if !ok {
+			return false
+		}
+		u.Category = &label
+		if b.OutputDir == nil {
+			u.OutputDir = &dir
+		}
+	}
+	if b.OutputDir != nil {
+		dir, err := a.intake.CategoryDir(*b.OutputDir)
+		if err != nil {
+			fieldErr(w, "output_dir", "invalid output_dir", err.Error())
+			return false
+		}
+		u.OutputDir = &dir
+	}
+	if b.PostProcess != nil {
+		if *b.PostProcess < 0 || *b.PostProcess > 3 {
+			fieldErr(w, "post_process", "invalid post_process", "use 0 (none), 1 (repair), 2 (unpack) or 3 (unpack and delete)")
+			return false
+		}
+		u.PostProcess = b.PostProcess
+	}
+	if b.Password != nil {
+		if len(*b.Password) > 1024 {
+			fieldErr(w, "password", "invalid password", "at most 1024 bytes")
+			return false
+		}
+		u.Password = b.Password
+	}
+	var until time.Time
+	clearUntil := false
+	if b.PausedUntil != nil {
+		if string(b.PausedUntil) == "null" {
+			clearUntil = true
+		} else if err := json.Unmarshal(b.PausedUntil, &until); err != nil {
+			fieldErr(w, "paused_until", "invalid paused_until", "send an RFC 3339 time or null")
+			return false
+		} else if now := time.Now(); !until.After(now) || until.After(now.Add(maxTimedStatus)) {
+			fieldErr(w, "paused_until", "invalid paused_until", "must be a time in the future, at most a year ahead")
+			return false
+		}
+		if !clearUntil && !job.CanTransition(j.State, job.Paused) && j.State != job.Paused {
+			writeErr(w, http.StatusConflict, "invalid state transition", string(j.State)+" jobs cannot be paused")
+			return false
+		}
+	}
+	if !u.Empty() {
+		if err := a.jobs.Update(ctx, id, u); err != nil {
+			a.fail(w, err)
+			return false
+		}
+		if a.detail != nil && u.Name != nil {
+			a.detail.Forget(id)
+		}
+	}
+	if b.Password != nil {
+		who, detail := actor(r)
+		a.log.Info("job password changed", "job", id, "actor", who, "detail", detail, "cleared", *b.Password == "")
+		if a.audit != nil {
+			if err := a.audit.Append(ctx, audit.Entry{Actor: who, Action: "job.password.set", TargetType: "job", TargetID: id, Detail: detail}); err != nil {
+				a.log.Error("api: audit entry failed", "err", err)
+			}
+		}
+	}
+	switch {
+	case clearUntil:
+		if j.State == job.Paused {
+			if err := a.jobs.SetPausedUntil(ctx, id, time.Time{}); err != nil {
+				a.fail(w, err)
+				return false
+			}
+		}
+	case !until.IsZero():
+		if err := a.jobs.SetPausedUntil(ctx, id, until); err != nil {
+			a.fail(w, err)
+			return false
+		}
+	}
+	return true
+}
+
+// RunJobTimers resumes jobs paused for a limited time when it ends, until
+// ctx is done.
+func (a *API) RunJobTimers(ctx context.Context) error {
+	t := time.NewTicker(time.Second)
+	defer t.Stop()
+	for {
+		select {
+		case <-ctx.Done():
+			return nil
+		case <-t.C:
+		}
+		ids, err := a.jobs.ResumeDue(ctx, time.Now())
+		if err != nil && ctx.Err() == nil {
+			a.log.Warn("api: resuming timed pauses failed", "err", err)
+		}
+		if len(ids) > 0 {
+			a.qs.Invalidate()
+		}
+	}
+}
+
+// ---- job detail block ----
+
+type jobDetailDTO struct {
+	OutputDir   string `json:"output_dir"`
+	PostProcess int    `json:"post_process"`
+	HasPassword bool   `json:"has_password"`
+	// PausedUntil is when a timed pause ends; absent without one.
+	PausedUntil *time.Time `json:"paused_until,omitempty"`
+	Source      source     `json:"source"`
+	NZBHash     string     `json:"nzb_hash"`
+	// IncompleteDir is where the job's files are while it downloads and
+	// OutputPath where they are (or will be) published.
+	IncompleteDir string `json:"incomplete_dir"`
+	OutputPath    string `json:"output_path"`
+	// SpaceNeeded is the free space the job needs including extraction (the
+	// estimate of package storage); equal to its size when it only downloads.
+	SpaceNeededBytes int64 `json:"space_needed_bytes"`
+	// Retries counts how often the job was queued again after failing.
+	Retries  int         `json:"retries"`
+	Progress queueJobDTO `json:"progress"`
+}
+
+func (a *API) storageDir(role string) string {
+	for _, d := range a.storageDirs {
+		if d.Role == role {
+			return d.Path
+		}
+	}
+	return ""
+}
+
+func (a *API) detailOf(ctx context.Context, j job.Job, ts []job.Transition) jobDetailDTO {
+	d := jobDetailDTO{
+		OutputDir: j.OutputDir, PostProcess: j.PostProcess, HasPassword: j.Password != "",
+		Source: toSource(j), NZBHash: j.NZBHash, Progress: a.toQueueDTO(j, a.positionOf(ctx, j.ID)),
+	}
+	if t, ok, err := a.jobs.PausedUntil(ctx, j.ID); err == nil && ok && j.State == job.Paused {
+		d.PausedUntil = &t
+	}
+	if inc := a.storageDir("incomplete"); inc != "" {
+		d.IncompleteDir = filepath.Join(inc, j.ID)
+	}
+	if out, err := a.jobs.OutputPath(ctx, j.ID); err == nil && out != "" {
+		d.OutputPath = out
+	} else if comp := a.storageDir("complete"); comp != "" {
+		d.OutputPath = filepath.Join(comp, j.OutputDir, storage.SafeName(j.Name, j.ID))
+	}
+	d.SpaceNeededBytes = j.Bytes
+	if j.PostProcess >= 2 {
+		d.SpaceNeededBytes += storage.EstimateExtraction(j.Bytes, -1).Bytes
+	}
+	for i, t := range ts {
+		if i > 0 && t.From == job.Failed && t.To == job.Queued {
+			d.Retries++
+		}
+	}
+	return d
+}
+
+// tailLines returns the last n lines of s (all of it when n <= 0).
+func tailLines(s string, n int) string {
+	if n <= 0 || s == "" {
+		return s
+	}
+	s = strings.TrimRight(s, "\n")
+	idx := len(s)
+	for k := 0; k < n; k++ {
+		i := strings.LastIndexByte(s[:idx], '\n')
+		if i < 0 {
+			return s
+		}
+		idx = i
+	}
+	return s[idx+1:]
+}

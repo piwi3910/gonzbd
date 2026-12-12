@@ -3,6 +3,7 @@ package api
 import (
 	"encoding/json"
 	"net/http"
+	"strconv"
 	"strings"
 	"time"
 
@@ -80,6 +81,9 @@ type stageLogDTO struct {
 	Log        string     `json:"log"`
 }
 
+// maxLogTail bounds ?tail on the job logs.
+const maxLogTail = 10000
+
 type jobLogsResponse struct {
 	JobID      string        `json:"job_id"`
 	OutputPath string        `json:"output_path"`
@@ -95,6 +99,15 @@ func (a *API) jobLogs(w http.ResponseWriter, r *http.Request) {
 		a.fail(w, err)
 		return
 	}
+	tail := 0
+	if v := r.URL.Query().Get("tail"); v != "" {
+		n, err := strconv.Atoi(v)
+		if err != nil || n < 1 || n > maxLogTail {
+			writeErr(w, http.StatusBadRequest, "invalid tail", "tail must be 1.."+strconv.Itoa(maxLogTail))
+			return
+		}
+		tail = n
+	}
 	resp := jobLogsResponse{JobID: id, OutputPath: out, Stages: []stageLogDTO{}}
 	if a.stageLogs != nil {
 		attempts, err := a.stageLogs(r.Context(), id)
@@ -106,7 +119,7 @@ func (a *API) jobLogs(w http.ResponseWriter, r *http.Request) {
 			d := stageLogDTO{
 				Stage: at.Stage, Attempt: at.Number, StartedAt: at.StartedAt, OK: at.OK,
 				ExitCode: at.ExitCode, Outcome: at.Outcome, Error: at.Error,
-				Log: strings.ToValidUTF8(string(at.Log), "�"),
+				Log: tailLines(strings.ToValidUTF8(string(at.Log), "�"), tail),
 			}
 			if at.Finished {
 				fin := at.FinishedAt

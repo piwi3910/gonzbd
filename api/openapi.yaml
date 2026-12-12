@@ -263,11 +263,167 @@ paths:
             application/json:
               schema: { $ref: "#/components/schemas/Retention" }
         "400": { $ref: "#/components/responses/Error" }
+  /api/v1/jobs/{id}/files:
+    parameters:
+      - { $ref: "#/components/parameters/JobID" }
+    get:
+      summary: The files of a job with their progress and status
+      description: >
+        In NZB order. A running download is read from the engine, any other job
+        from its NZB layout and download checkpoints. Recovery volumes the
+        engine does not fetch unless needed are held back.
+      parameters:
+        - {
+            name: limit,
+            in: query,
+            schema: { type: integer, minimum: 1, maximum: 5000, default: 500 },
+          }
+        - {
+            name: offset,
+            in: query,
+            schema: { type: integer, minimum: 0, default: 0 },
+          }
+      responses:
+        "200":
+          description: A window of the job's files.
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/JobFiles" }
+        "400": { $ref: "#/components/responses/Error" }
+        "404": { $ref: "#/components/responses/Error" }
+  /api/v1/jobs/{id}/articles:
+    parameters:
+      - { $ref: "#/components/parameters/JobID" }
+    get:
+      summary: The article map of a job
+      description: >
+        The job's articles in file order, split into at most `buckets` fixed
+        buckets that each count the articles done, in flight, missing,
+        recoverable and pending. Held-back recovery articles are not counted.
+        Articles missing on every server are recoverable up to the number of
+        PAR2 recovery blocks the NZB offers (an estimate of one block per
+        article).
+      parameters:
+        - {
+            name: buckets,
+            in: query,
+            schema: { type: integer, minimum: 1, maximum: 2000, default: 480 },
+          }
+      responses:
+        "200":
+          description: The buckets.
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/ArticleMap" }
+        "400": { $ref: "#/components/responses/Error" }
+        "404": { $ref: "#/components/responses/Error" }
+  /api/v1/jobs/{id}/servers:
+    parameters:
+      - { $ref: "#/components/parameters/JobID" }
+    get:
+      summary: What each server delivered for a job
+      description: >
+        Bytes, articles and missing answers per server, with a speed series per
+        server of at most 240 points; the sampling step doubles as a run gets
+        long. Totals are kept across restarts and retries; the series covers
+        the latest run.
+      responses:
+        "200":
+          description: The servers that delivered or missed articles of the job.
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/JobServers" }
+        "404": { $ref: "#/components/responses/Error" }
+  /api/v1/jobs/{id}/explain:
+    parameters:
+      - { $ref: "#/components/parameters/JobID" }
+    get:
+      summary: Why a job runs at its speed or waits
+      responses:
+        "200":
+          description: The limiting stage with the numbers behind it.
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/JobExplanation" }
+        "404": { $ref: "#/components/responses/Error" }
+  /api/v1/jobs/{id}/password/reveal:
+    parameters:
+      - { $ref: "#/components/parameters/JobID" }
+    get:
+      summary: Reveal the archive password of a job
+      description: >
+        Returns the password and appends an entry to the audit log (job id and
+        client address, never the password). When the entry cannot be written
+        the password is not returned. The password is masked everywhere else.
+      responses:
+        "200":
+          description: The password; empty when the job has none.
+          headers:
+            Cache-Control: { schema: { type: string, enum: [no-store] } }
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  job_id: { type: string }
+                  password: { type: string }
+        "404": { $ref: "#/components/responses/Error" }
+  /api/v1/jobs/{id}/retry:
+    parameters:
+      - { $ref: "#/components/parameters/JobID" }
+    post:
+      summary: Retry a failed job
+      description: >
+        Mode download queues the job again: the articles already written are
+        kept and the missing ones are asked of every server again. Mode
+        postprocess is POST /jobs/{id}/postprocess.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [mode]
+              properties:
+                mode: { type: string, enum: [download, postprocess] }
+      responses:
+        "202":
+          description: The job is queued again (download) or post-processing restarted.
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/Job" }
+        "400": { $ref: "#/components/responses/Error" }
+        "404": { $ref: "#/components/responses/Error" }
+        "409": { $ref: "#/components/responses/Error" }
+  /api/v1/jobs/{id}/healthcheck:
+    parameters:
+      - { $ref: "#/components/parameters/JobID" }
+    post:
+      summary: Check how complete a job is on the servers
+      description: >
+        Samples up to 40 articles across the job's data files and asks each
+        eligible server with STAT, on a connection of its own, whether it has
+        them. A server whose connections are all busy is reported with an error
+        and left out. The check ends after 25 seconds.
+      responses:
+        "200":
+          description: Predicted completeness, PAR2 coverage and a verdict.
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/Healthcheck" }
+        "404": { $ref: "#/components/responses/Error" }
+        "409": { $ref: "#/components/responses/Error" }
+        "501": { $ref: "#/components/responses/Error" }
   /api/v1/jobs/{id}/logs:
     parameters:
       - { $ref: "#/components/parameters/JobID" }
     get:
       summary: Output path and post-processing stage logs of a job
+      parameters:
+        - name: tail
+          in: query
+          description: Return only the last n lines of every stage log.
+          schema: { type: integer, minimum: 1, maximum: 10000 }
       responses:
         "200":
           description: Every recorded stage attempt with its captured log, oldest first.
@@ -288,7 +444,16 @@ paths:
               schema: { $ref: "#/components/schemas/JobDetail" }
         "404": { $ref: "#/components/responses/Error" }
     patch:
-      summary: Change priority and/or queue position
+      summary: Change a job's priority, position or settings
+      description: >
+        Every field is optional; the settings fields are validated together and
+        applied in one transaction. A finished job, or one being verified,
+        repaired, extracted or finalized, cannot be edited (409). A category
+        also sets the destination of the category unless output_dir is sent.
+        output_dir is checked like any user destination (relative, inside the
+        complete directory). Changing the password is recorded in the audit log
+        without the value. paused_until pauses the job until that time, when it
+        resumes by itself; null clears the timer.
       requestBody:
         required: true
         content:
@@ -301,6 +466,13 @@ paths:
                   type: integer
                   minimum: 0
                   description: Zero-based place in the queue.
+                category: { type: string }
+                name: { type: string, minLength: 1, maxLength: 255 }
+                password: { type: string, maxLength: 1024 }
+                post_process: { type: integer, minimum: 0, maximum: 3 }
+                output_dir: { type: string }
+                paused_until:
+                  { type: string, format: date-time, nullable: true }
       responses:
         "200":
           description: The updated job.
@@ -1140,6 +1312,174 @@ components:
         application/json:
           schema: { $ref: "#/components/schemas/Error" }
   schemas:
+    JobFiles:
+      type: object
+      properties:
+        job_id: { type: string }
+        live:
+          {
+            type: boolean,
+            description: True when the numbers come from a running download.,
+          }
+        total: { type: integer }
+        offset: { type: integer }
+        limit: { type: integer }
+        files:
+          type: array
+          items:
+            type: object
+            properties:
+              name: { type: string }
+              size:
+                {
+                  type: integer,
+                  format: int64,
+                  description: NZB-declared bytes of the file's articles.,
+                }
+              bytes_done: { type: integer, format: int64 }
+              segments: { type: integer }
+              segments_done: { type: integer }
+              missing_articles: { type: integer }
+              status:
+                {
+                  type: string,
+                  enum: [done, downloading, queued, held_back, missing],
+                }
+              is_par2: { type: boolean }
+              held_back: { type: boolean }
+    ArticleCell:
+      type: object
+      properties:
+        done: { type: integer }
+        in_flight: { type: integer }
+        missing_recoverable: { type: integer }
+        missing: { type: integer }
+        pending: { type: integer }
+    ArticleMap:
+      type: object
+      properties:
+        job_id: { type: string }
+        live: { type: boolean }
+        total_articles: { type: integer }
+        buckets: { type: integer }
+        per_bucket: { type: integer }
+        totals: { $ref: "#/components/schemas/ArticleCell" }
+        cells:
+          type: array
+          items: { $ref: "#/components/schemas/ArticleCell" }
+        recovery_blocks: { type: integer }
+        worst_files:
+          type: array
+          items:
+            type: object
+            properties:
+              name: { type: string }
+              missing: { type: integer }
+    JobServers:
+      type: object
+      properties:
+        job_id: { type: string }
+        live: { type: boolean }
+        total_bytes: { type: integer, format: int64 }
+        servers:
+          type: array
+          items:
+            type: object
+            properties:
+              id: { type: string }
+              name: { type: string }
+              bytes: { type: integer, format: int64 }
+              articles: { type: integer, format: int64 }
+              missing: { type: integer, format: int64 }
+              share: { type: number }
+              series:
+                type: array
+                items:
+                  type: object
+                  properties:
+                    t:
+                      {
+                        type: integer,
+                        format: int64,
+                        description: Unix seconds.,
+                      }
+                    bps: { type: integer, format: int64 }
+    JobExplanation:
+      type: object
+      properties:
+        job_id: { type: string }
+        state: { type: string }
+        speed: { type: integer, format: int64 }
+        share_of_bandwidth: { type: number, nullable: true }
+        limit:
+          type: string
+          enum:
+            [
+              providers,
+              bandwidth_limit,
+              disk,
+              global_pause,
+              paused,
+              waiting_for_space,
+              queued,
+              no_server,
+              post_processing,
+              finished,
+              unknown,
+            ]
+        title: { type: string }
+        summary: { type: string }
+        evidence:
+          type: array
+          items:
+            type: object
+            properties:
+              key: { type: string }
+              label: { type: string }
+              value: { type: number }
+              unit: { type: string }
+    Healthcheck:
+      type: object
+      properties:
+        job_id: { type: string }
+        sampled: { type: integer }
+        servers:
+          type: array
+          items:
+            type: object
+            properties:
+              id: { type: string }
+              name: { type: string }
+              sampled: { type: integer }
+              present: { type: integer }
+              missing: { type: integer }
+              error: { type: string }
+        predicted_completeness: { type: number, nullable: true }
+        predicted_missing: { type: integer }
+        par2_blocks: { type: integer }
+        par2_coverage: { type: number }
+        verdict:
+          { type: string, enum: [healthy, repairable, likely_to_fail, unknown] }
+        detail: { type: string }
+    JobSettings:
+      type: object
+      description: The settings and live numbers the job detail screen shows next to the job.
+      properties:
+        output_dir: { type: string }
+        post_process: { type: integer, minimum: 0, maximum: 3 }
+        has_password: { type: boolean }
+        paused_until: { type: string, format: date-time }
+        source:
+          {
+            type: object,
+            properties: { kind: { type: string }, client: { type: string } },
+          }
+        nzb_hash: { type: string }
+        incomplete_dir: { type: string }
+        output_path: { type: string }
+        space_needed_bytes: { type: integer, format: int64 }
+        retries: { type: integer }
+        progress: { $ref: "#/components/schemas/QueueJob" }
     DiagnosticsEstimate:
       type: object
       description: A mean with a 95% bootstrap interval over per-window samples.
@@ -1699,6 +2039,7 @@ components:
       type: object
       properties:
         job: { $ref: "#/components/schemas/Job" }
+        detail: { $ref: "#/components/schemas/JobSettings" }
         transitions:
           type: array
           items:
