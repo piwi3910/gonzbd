@@ -89,6 +89,12 @@ running jobs wait (state `waiting_for_space`, shown as paused to
 Sonarr/Radarr) instead of failing; they continue when space returns. The
 Settings view, **Storage**, shows free space and the floors.
 
+`POST /api/v1/jobs/{id}/force` starts a job despite the global pause, the
+active-job limit or the floor. A forced job still stops when free space falls
+below the hard floor, a quarter of `min_free_incomplete`, and the request is
+refused with `409` and the reason `disk_hard_floor` when the job's remaining
+bytes would not fit above that floor.
+
 ### Ownership
 
 gonzbd never runs as root and never chowns anything. Whatever UID/GID it

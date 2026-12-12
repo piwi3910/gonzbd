@@ -29,6 +29,7 @@ import (
 	"github.com/piwi3910/gonzbd/internal/nntp"
 	"github.com/piwi3910/gonzbd/internal/par2state"
 	"github.com/piwi3910/gonzbd/internal/postproc"
+	"github.com/piwi3910/gonzbd/internal/queuestate"
 	"github.com/piwi3910/gonzbd/internal/retention"
 	"github.com/piwi3910/gonzbd/internal/sabapi"
 	"github.com/piwi3910/gonzbd/internal/sabimport"
@@ -38,6 +39,7 @@ import (
 	"github.com/piwi3910/gonzbd/internal/stages"
 	"github.com/piwi3910/gonzbd/internal/storage"
 	"github.com/piwi3910/gonzbd/internal/store"
+	"github.com/piwi3910/gonzbd/internal/timedstatus"
 	"github.com/piwi3910/gonzbd/internal/tuning"
 	"github.com/piwi3910/gonzbd/internal/worker"
 )
@@ -169,6 +171,16 @@ func (c *controller) Cancel(ctx context.Context, jobID string, deleteData bool) 
 	return c.Engine.Cancel(ctx, jobID, deleteData)
 }
 
+// Discard is Cancel for a job a bulk cancel already moved to cancelled: it
+// stops the post-processing workers, then removes what the job left.
+func (c *controller) Discard(ctx context.Context, jobID string, deleteData bool) error {
+	c.pipe.Cancel(jobID)
+	if c.du != nil {
+		c.du.Cancel(jobID)
+	}
+	return c.Engine.Discard(ctx, jobID, deleteData)
+}
+
 // accountLimiters hands out one nntp.AccountLimiter per provider account so
 // server entries on the same account share its connection allowance.
 type accountLimiters struct {
@@ -227,6 +239,10 @@ func start(ctx context.Context, cfg config.Config, st *store.Store, srv *httpser
 		Logger:     logger,
 	})
 	sabProgress := sabapi.NewProgressTracker() // SABnzbd queue speed/ETA (GONZBD-62)
+	// GONZBD-126: the same engine progress feeds the native queue API and the
+	// queue.summary event.
+	qstate := queuestate.New(queuestate.Options{Jobs: jobs, Settings: sets, Bus: bus})
+	qstate.Watch(jobs)
 	a := &app{bus: bus, servers: mgr, ctx: ctx, logger: logger, jobs: jobs, inc: cfg.IncompleteDir,
 		watchStop: func() {}, engStop: func() {}, engDone: make(chan struct{})}
 	wo := worker.Options{
@@ -269,7 +285,7 @@ func start(ctx context.Context, cfg config.Config, st *store.Store, srv *httpser
 	})
 	// END diagnostics benchmark
 	engOpts := engine.Options{
-		Jobs: jobs, Store: st, Servers: mgr, Usage: mgr, Events: diagObs.Tee(sabProgress.Tee(bus)), Logger: logger,
+		Jobs: jobs, Store: st, Servers: mgr, Usage: mgr, Events: diagObs.Tee(sabProgress.Tee(qstate.Tee(bus))), Logger: logger,
 		IncompleteDir: cfg.IncompleteDir, CompleteDir: cfg.CompleteDir,
 		MinFreeIncomplete: cfg.MinFreeIncomplete, MinFreeComplete: cfg.MinFreeComplete,
 		MemoryBudget:          cfg.MemoryBudget,
@@ -331,6 +347,15 @@ func start(ctx context.Context, cfg config.Config, st *store.Store, srv *httpser
 		OnApplied: func(ctx context.Context) { publishStatus(ctx, sets, bus) },
 	})
 	mctl := &manualController{controller: ctl, sched: sched}
+	// A timed pause or limit (GONZBD-126) ends through the raw controller: it
+	// is not a manual change the schedule has to hold off for.
+	timer := timedstatus.New(timedstatus.Options{
+		Settings: sets, Apply: ctl, Logger: logger,
+		OnExpired: func(ctx context.Context, kind string) {
+			publishStatus(ctx, sets, bus)
+			bus.Publish("schedule", "timed", map[string]string{"event": kind + "_expired"})
+		},
+	})
 	// END schedules
 
 	// ---- intake: categories, URL fetching, watched folder, duplicates ----
@@ -361,7 +386,7 @@ func start(ctx context.Context, cfg config.Config, st *store.Store, srv *httpser
 	backupHandler.Routes(srv)
 	api.New(api.Options{
 		Jobs: jobs, Control: mctl, Bus: bus, Settings: sets, Logger: logger, Reprocess: a.reprocess, StageLogs: a.pipe.AttemptLogs, Intake: a.intake,
-		Schedule: sched, StorageDirs: storageDirs(cfg),
+		Schedule: sched, StorageDirs: storageDirs(cfg), Queue: qstate, Timer: timer,
 	}).Routes(srv)
 	// SABnzbd-compatible API (GONZBD-60..63). It authenticates by API key and
 	// is outside the session middleware; submissions go through intake, so
@@ -420,7 +445,9 @@ func start(ctx context.Context, cfg config.Config, st *store.Store, srv *httpser
 	a.engStop = engStop
 	a.goRun(logger, "engine", func() error { defer close(a.engDone); return eng.Run(engCtx) })
 	a.goRun(logger, "schedule", func() error { return sched.Run(ctx) })
-	a.goRun(logger, "tuning", func() error { return a.tuner.Run(ctx) }) // GONZBD-77
+	a.goRun(logger, "timed-status", func() error { return timer.Run(ctx) })   // GONZBD-126
+	a.goRun(logger, "queue-summary", func() error { return qstate.Run(ctx) }) // GONZBD-126
+	a.goRun(logger, "tuning", func() error { return a.tuner.Run(ctx) })       // GONZBD-77
 	// BEGIN history retention (GONZBD-75)
 	pruner := &retention.Pruner{Jobs: jobs, Settings: sets, Logger: logger}
 	a.goRun(logger, "retention", func() error { return pruner.Run(ctx) })
@@ -525,15 +552,11 @@ func (c *manualController) SetBandwidthLimit(n int64) {
 
 // publishStatus tells live clients about a status change the scheduler made.
 func publishStatus(ctx context.Context, sets *settings.Store, bus *events.Bus) {
-	d, err1 := sets.DownloadsPaused(ctx)
-	p, err2 := sets.PostProcessingPaused(ctx)
-	b, err3 := sets.BandwidthLimit(ctx)
-	if err1 != nil || err2 != nil || err3 != nil {
+	s, err := api.ReadStatus(ctx, sets)
+	if err != nil {
 		return
 	}
-	bus.Publish("status", "global", map[string]any{
-		"downloads_paused": d, "postprocessing_paused": p, "bandwidth_limit": b,
-	})
+	bus.Publish("status", "global", s)
 }
 
 // storageDirs lists the directories Settings shows with their free space.

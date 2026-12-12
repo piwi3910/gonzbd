@@ -117,6 +117,18 @@ type jobRun struct {
 	decoded         atomic.Int64
 	missing, failed atomic.Int64
 
+	// forced is set by Engine.Force: the run ignores the global pause and
+	// only honours the hard free-space floor. forceCh is closed with it.
+	forced    atomic.Bool
+	forceCh   chan struct{}
+	forceOnce sync.Once
+	// srvBytes counts decoded bytes by server id (*atomic.Int64), for the
+	// per-job server split in progress events.
+	srvBytes sync.Map
+	// p2avail is the recovery blocks the NZB's PAR2 files offer, as far as
+	// known; progress reads it from another goroutine than par2 writes it.
+	p2avail atomic.Int64
+
 	chunkQ   [writers]chan chunk
 	kick     chan struct{}
 	ckptKick chan struct{}
@@ -360,7 +372,7 @@ func (r *jobRun) spaceHeld() bool {
 	if r.spaceLow.Load() || r.enospc.Load() {
 		return true
 	}
-	low, _ := r.e.lowSpace(r.e.o.IncompleteDir, r.e.o.MinFreeIncomplete)
+	low, _ := r.e.lowSpace(r.e.o.IncompleteDir, r.floor())
 	return low
 }
 
@@ -369,7 +381,7 @@ func (r *jobRun) spaceHeld() bool {
 // returns. Nothing is deleted either way.
 func (r *jobRun) checkSpace(ctx context.Context) {
 	e := r.e
-	low, why := e.lowSpace(e.o.IncompleteDir, e.o.MinFreeIncomplete)
+	low, why := e.lowSpace(e.o.IncompleteDir, r.floor())
 	if r.enospc.Load() {
 		if since := time.Since(time.Unix(0, r.enospcAt.Load())); !low && since >= e.spaceInterval() {
 			r.enospc.Store(false) // try again; a new ENOSPC re-arms it
@@ -445,7 +457,7 @@ func (r *jobRun) ensureWorkers(ctx context.Context, wg *sync.WaitGroup) {
 func (r *jobRun) worker(ctx context.Context, id string, slot int) {
 	w := newSegWriter(r)
 	for {
-		if r.e.waitResumed(ctx) != nil {
+		if r.e.waitResumedFor(ctx, r) != nil {
 			return
 		}
 		if r.spaceHeld() {
@@ -494,6 +506,13 @@ func (r *jobRun) record(serverID string, n int64, o dl.Outcome) {
 		default:
 			st.articlesFailed.Add(1)
 		}
+	}
+	if o == dl.OK && n > 0 {
+		c, ok := r.srvBytes.Load(serverID)
+		if !ok {
+			c, _ = r.srvBytes.LoadOrStore(serverID, new(atomic.Int64))
+		}
+		c.(*atomic.Int64).Add(n)
 	}
 	if u := r.e.o.Usage; u != nil {
 		u.Record(serverID, n, o)
@@ -636,12 +655,36 @@ func (r *jobRun) progress() Progress {
 	p := Progress{
 		JobID: r.j.ID, BytesDone: r.bytesDone, BytesTotal: r.bytesAll,
 		ArticlesTotal: r.total - r.nHeld, ArticlesOK: r.nDone, Waiting: len(r.snap) == 0,
+		Stage: "download", FilesTotal: len(r.files),
+		Health: ProgressHealth{OK: r.nDone, Missing: r.nDead},
+	}
+	for _, fs := range r.files {
+		if fs.nDone == len(fs.segs) {
+			p.FilesDone++
+		}
 	}
 	r.mu.Unlock()
+	if p.BytesTotal > 0 {
+		p.StageProgress = min(float64(p.BytesDone)/float64(p.BytesTotal), 1)
+	}
+	if p.Health.Missing > 0 {
+		p.Health.Recoverable = int(min(int64(p.Health.Missing), r.p2avail.Load()))
+	}
 	p.ArticlesMissing = int(r.missing.Load())
 	p.ArticlesFailed = int(r.failed.Load())
 	p.DecodedBytes = r.decoded.Load()
-	p.Paused = r.e.isPaused()
+	p.Forced = r.forced.Load()
+	p.Paused = r.e.isPaused() && !p.Forced
+	r.srvBytes.Range(func(k, v any) bool {
+		if p.ServerBytes == nil {
+			p.ServerBytes = map[string]int64{}
+		}
+		p.ServerBytes[k.(string)] = v.(*atomic.Int64).Load()
+		return true
+	})
+	if r.spaceLow.Load() || r.enospc.Load() {
+		p.NeedsSpaceBytes = r.needsSpace(p.BytesTotal - p.BytesDone)
+	}
 	return p
 }
 
@@ -696,7 +739,11 @@ func (e *Engine) prepare(ctx context.Context, j job.Job) (*jobRun, error) {
 	r := &jobRun{
 		e: e, j: j, dir: filepath.Join(e.o.IncompleteDir, j.ID),
 		queues: map[int64]*queue{}, wake: make(chan struct{}), active: map[string]bool{},
-		kick: make(chan struct{}, 1), ckptKick: make(chan struct{}, 1), drained: make(chan struct{}),
+		forceCh: make(chan struct{}),
+		kick:    make(chan struct{}, 1), ckptKick: make(chan struct{}, 1), drained: make(chan struct{}),
+	}
+	if e.isForced(j.ID) {
+		r.force()
 	}
 	seen := map[string]int{}
 	for _, d := range docs {
@@ -758,6 +805,11 @@ func (e *Engine) failJob(ctx context.Context, id, why string) {
 // queue on shutdown). Cancel handles the cancelled transition itself.
 func (e *Engine) runJob(ctx context.Context, j job.Job) {
 	bg := context.WithoutCancel(ctx)
+	defer func() {
+		e.mu.Lock()
+		delete(e.forced, j.ID)
+		e.mu.Unlock()
+	}()
 	r, err := e.prepare(ctx, j)
 	if err != nil {
 		if ctx.Err() == nil {
