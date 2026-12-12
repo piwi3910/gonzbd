@@ -324,12 +324,11 @@ test("follows prefers-color-scheme until the user toggles, and remembers the cho
   await expect(page.getByRole("heading", { name: "Queue" })).toBeVisible();
   const bg = () =>
     page.evaluate(() => getComputedStyle(document.body).backgroundColor);
-  expect(await bg()).toBe("rgb(15, 18, 23)");
-  const toggle = page.getByRole("button", { name: "Dark mode" });
-  await expect(toggle).toHaveAttribute("aria-pressed", "true");
-  await toggle.click();
+  expect(await bg()).toBe("rgb(9, 13, 20)");
+  await expect(page.locator("html")).toHaveAttribute("data-theme", "dark");
+  await page.getByRole("button", { name: "Switch theme" }).click();
   await expect(page.locator("html")).toHaveAttribute("data-theme", "light");
-  expect(await bg()).toBe("rgb(244, 245, 247)");
+  expect(await bg()).toBe("rgb(245, 247, 249)");
   await page.reload();
   await expect(page.locator("html")).toHaveAttribute("data-theme", "light");
   expect(await page.evaluate(() => localStorage.getItem("gonzbd.theme"))).toBe(
