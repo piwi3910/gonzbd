@@ -84,11 +84,11 @@ persisted per slice (only counts), so verify cannot reuse them.
    by its whole-file MD5. Cost: a damaged file is read twice (CRC pass, then MD5
    pass); on a cold cache that is extra I/O, on a warm one it is a memcpy.
 2. **Repair multiplies in batches** (`internal/par2/repair.go`). Inputs are read
-   into up to 16 per-worker buffers (at most 4 MiB per worker) and applied with
-   `MulAddMulti`, one pass over each recovery buffer per batch (the NEON kernel
-   does about 40 GB/s with 16 sources against 23 GB/s with one). A `GF16`
-   without `MulAddMulti` (the table reference) still works one input at a time.
-   Peak heap grows by about 10 to 16 MiB at 8 threads.
+   into up to 4 per-worker buffers (at most 1 MiB per worker; the first is
+   the buffer a single input always used, so batching adds three small ones)
+   and applied with `MulAddMulti`, one pass over each recovery buffer per batch.
+   A `GF16` without `MulAddMulti` (the table reference) still works one input
+   at a time. The batch size is memory-bound, see the sweep below.
 
 The final whole-file MD5 of every rebuilt file before the rename is unchanged:
 it stays the authority for publication. Skipping it in favour of per-slice
@@ -105,29 +105,50 @@ intact only through its whole-file MD5.
 Docker `golang:1.27-bookworm`, linux/arm64 on the M5 Max, `--cpus 8
 GOMAXPROCS=8`. CPU is process user+system.
 
-`go test -run xxx -bench 'BenchmarkRepair$/size=256MiB' -benchtime 8x -count 3
-./internal/par2` (parse + verify + repair of 4 files, 256 KiB slices; three
-runs each, all within 3 %):
+`go test -run xxx -bench 'BenchmarkRepair$/size=256MiB' -benchtime 8x -count 2
+./internal/par2` (parse + verify + repair of 4 files, 256 KiB slices):
 
-| Case                 | before: CPU / wall          | after: CPU / wall           |
-| -------------------- | --------------------------- | --------------------------- |
-| 256 MiB, 5 % damage  | 1.98 to 2.05 s / 452-482 ms | 1.36 to 1.39 s / 354-358 ms |
-| 256 MiB, 10 % damage | 2.90 to 2.93 s / 577-647 ms | 1.95 to 1.99 s / 422-459 ms |
+| Case                 | before: CPU / wall          | after: CPU / wall           | peak heap before / after |
+| -------------------- | --------------------------- | --------------------------- | ------------------------ |
+| 256 MiB, 5 % damage  | 1.98 to 2.05 s / 452-482 ms | 1.54 to 1.56 s / 401-420 ms | 19.3 / 20.2 MB           |
+| 256 MiB, 10 % damage | 2.90 to 2.93 s / 577-647 ms | 2.22 to 2.26 s / 466-485 ms | 32.8 / 33.7 MB           |
 
 `gonzbd bench -scenario par2-repair` with the scenario's parameters above (the
 repair process alone; three runs each; "verify + repair" is what the pipeline
-runs, "total" adds the diagnostic re-verify of the bench):
+runs, "total" adds the diagnostic re-verify of the bench). Final setting
+(batch 4):
 
 | Phase           | before CPU     | after CPU      |
 | --------------- | -------------- | -------------- |
-| verify          | 1.53 to 1.58 s | 0.90 to 1.00 s |
-| repair          | 3.13 to 3.25 s | 2.31 to 2.46 s |
-| verify + repair | 4.7 s          | 3.4 s (-29 %)  |
-| total (bench)   | 6.06 to 6.19 s | 4.15 to 4.21 s |
-| verify wall     | 187-199 ms     | 109-122 ms     |
-| repair wall     | 641-715 ms     | 492-565 ms     |
+| verify          | 1.53 to 1.58 s | 0.89 to 0.92 s |
+| repair          | 3.13 to 3.25 s | 2.61 to 2.64 s |
+| verify + repair | 4.7 s          | 3.5 s (-26 %)  |
+| total (bench)   | 6.06 to 6.19 s | 4.36 to 4.40 s |
+| verify wall     | 187-199 ms     | 103-116 ms     |
+| repair wall     | 641-715 ms     | 552-583 ms     |
 
-Repair peak RSS rose from 42-48 MiB to 56-63 MiB.
+Peak RSS of the repair process: 42-48 MiB before, 44-47 MiB after.
+
+### Batch size sweep (memory against CPU)
+
+The first version used 16 inputs per batch (4 MiB per worker) and raised the
+repair process's peak RSS by 10 to 16 MiB. Same scenario, 3 runs each, repair
+step CPU (verify excluded, it does not change) and peak RSS of the process:
+
+| Batch | repair CPU     | repair wall | peak RSS         |
+| ----: | -------------- | ----------- | ---------------- |
+|     1 | 3.15 to 3.24 s | 620-652 ms  | 44.5 to 46.4 MiB |
+|     2 | 2.97 to 3.15 s | 600-612 ms  | 44.2 to 48.1 MiB |
+|     4 | 2.46 to 2.74 s | 532-705 ms  | 43.9 to 48.6 MiB |
+|     8 | 2.53 to 3.07 s | 499-751 ms  | 46.2 to 50.7 MiB |
+|    16 | 2.36 to 2.45 s | 521-527 ms  | 63.2 to 64.8 MiB |
+
+Batch 4 keeps most of the CPU win (batch 16 gains about 0.2 s more) at the same
+RSS as batch 1 within noise (+0 to +2 MiB); 8 starts to cost memory and 16
+costs about 18 MiB. The batch buffers cannot reuse the existing input buffers:
+the inputs are exactly those buffers (a batch of one was the old single source
+buffer), and the recovery buffers are the accumulators. The sweep used an
+experiment-only environment switch that is not in the code.
 
 ## What is left
 
