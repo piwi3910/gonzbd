@@ -102,3 +102,13 @@ func (p *activityParts) onKeyRegenerated(r *http.Request, scope apikeys.Scope) {
 		Detail: "The " + string(scope) + " key was replaced; the old key stopped working at once.", TargetType: "apikey", TargetID: string(scope),
 	})
 }
+
+// onClientKey records that a client API key was created, rotated, revoked or
+// changed; the key itself is never recorded.
+func (p *activityParts) onClientKey(r *http.Request, action string, k apikeys.ClientKey) {
+	p.svc.Note(r.Context(), activity.Event{
+		Type: "audit.apikey." + action, Source: activity.SourceAudit, Level: activity.LevelWarn,
+		Title:  "API key " + action,
+		Detail: k.Name + " (" + string(k.Scope) + ")", TargetType: "apikey", TargetID: k.ID,
+	})
+}

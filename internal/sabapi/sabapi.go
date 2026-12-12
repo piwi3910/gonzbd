@@ -27,6 +27,14 @@ const (
 // Keys checks API keys. *apikeys.Repo implements it.
 type Keys interface {
 	Check(ctx context.Context, key string) (apikeys.Scope, error)
+	// Identify resolves a key to its scope and, for a client key, its id.
+	Identify(ctx context.Context, key string) (apikeys.Principal, error)
+	// Touch notes a use of a client key by the named client.
+	Touch(ctx context.Context, keyID, client string)
+	// RecordJobs notes which client key added the jobs.
+	RecordJobs(ctx context.Context, keyID string, jobIDs []string) error
+	// Owned lists the jobs a client key added.
+	Owned(ctx context.Context, keyID string) (map[string]bool, error)
 }
 
 // Categories lists categories. *categories.Repo implements it.
@@ -155,13 +163,102 @@ func writeErr(w http.ResponseWriter, msg string) {
 
 func ok(w http.ResponseWriter) { writeJSON(w, reply{"status": true}) }
 
-// modes the NZB key may use.
-func addMode(mode string) bool {
+// class is what a request does: read, add jobs, or change jobs.
+type class int
+
+const (
+	classRead class = iota
+	classAdd
+	classWrite
+)
+
+// classify sorts a request by what it does. name is the sub-command of the
+// queue and history modes; the global pause and resume count as writes, and so
+// does any mode this API does not know.
+func classify(mode, name string) class {
 	switch mode {
+	case "version", "auth", "get_config", "get_cats", "fullstatus":
+		return classRead
 	case "addfile", "addurl", "addid":
+		return classAdd
+	case "queue", "history":
+		if strings.TrimSpace(name) == "" {
+			return classRead
+		}
+	}
+	return classWrite
+}
+
+// permitted applies the scope matrix (GONZBD-ADR-13):
+//
+//	main, full     everything
+//	nzb            adding NZBs only (as before)
+//	add_only       adding and reading
+//	read_only      reading
+//	own_jobs_only  adding, reading and changing, each limited to the jobs the key added
+//
+// For own_jobs_only the per-job limits are applied where the jobs are listed
+// and changed; here it may only not switch the whole downloader.
+func permitted(scope apikeys.Scope, mode, name string) bool {
+	c := classify(strings.ToLower(mode), strings.ToLower(name))
+	switch scope {
+	case apikeys.ScopeMain, apikeys.ScopeFull:
+		return true
+	case apikeys.ScopeNZB:
+		return c == classAdd
+	case apikeys.ScopeAddOnly:
+		return c != classWrite
+	case apikeys.ScopeReadOnly:
+		return c == classRead
+	case apikeys.ScopeOwnJobs:
+		return c != classWrite || perJobMode(strings.ToLower(mode))
+	}
+	return false
+}
+
+// perJobMode is true for the modes that act on named jobs, which an
+// own_jobs_only key may use on its own jobs. The global pause and resume are
+// not among them.
+func perJobMode(mode string) bool {
+	switch mode {
+	case "queue", "history", "switch", "retry":
 		return true
 	}
 	return false
+}
+
+type principalKey struct{}
+
+// principalOf is the key the request was made with.
+func principalOf(ctx context.Context) apikeys.Principal {
+	p, _ := ctx.Value(principalKey{}).(apikeys.Principal)
+	return p
+}
+
+// ownOnly reports whether the request is limited to the jobs its key added.
+func ownOnly(ctx context.Context) (keyID string, limited bool) {
+	p := principalOf(ctx)
+	return p.KeyID, p.Scope == apikeys.ScopeOwnJobs
+}
+
+// ownedIDs keeps, of ids, those the request may change: all of them unless its
+// key is limited to its own jobs.
+func (a *API) ownedIDs(ctx context.Context, ids []string) ([]string, error) {
+	keyID, limited := ownOnly(ctx)
+	if !limited {
+		return ids, nil
+	}
+	own, err := a.o.Keys.Owned(ctx, keyID)
+	if err != nil {
+		return nil, err
+	}
+	out := ids[:0:0]
+	for _, id := range ids {
+		if own[id] {
+			out = append(out, id)
+		}
+	}
+	return out, nil
 }
 
 // openMode is true for the modes that answer without a key.
@@ -184,13 +281,19 @@ func (a *API) serve(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	mode := strings.ToLower(r.FormValue("mode"))
-	scope, ok := a.authorize(w, r, mode)
+	p, ok := a.authorize(w, r, mode)
 	if !ok {
 		return
 	}
-	if a.o.OnCall != nil && scope != apikeys.ScopeNone {
+	if p.Scope != apikeys.ScopeNone {
 		name, version := ClientInfo(r.UserAgent())
-		a.o.OnCall(name, version, scope)
+		if a.o.OnCall != nil {
+			a.o.OnCall(name, version, p.Scope)
+		}
+		if p.KeyID != "" {
+			a.o.Keys.Touch(r.Context(), p.KeyID, strings.TrimSpace(name+" "+version))
+		}
+		r = r.WithContext(context.WithValue(r.Context(), principalKey{}, p))
 	}
 	ctx := r.Context()
 	switch mode {
@@ -226,31 +329,29 @@ func (a *API) serve(w http.ResponseWriter, r *http.Request) {
 // authorize enforces the key rules; it writes the error and returns false
 // when the request must stop. The scope is that of the key the request
 // carried (ScopeNone without one).
-func (a *API) authorize(w http.ResponseWriter, r *http.Request, mode string) (apikeys.Scope, bool) {
+func (a *API) authorize(w http.ResponseWriter, r *http.Request, mode string) (apikeys.Principal, bool) {
 	key := r.FormValue("apikey")
 	if key == "" {
 		key = r.FormValue("nzbkey")
 	}
 	if key == "" {
 		if openMode(mode) {
-			return apikeys.ScopeNone, true
+			return apikeys.Principal{}, true
 		}
 		writeErr(w, msgKeyRequired)
-		return apikeys.ScopeNone, false
+		return apikeys.Principal{}, false
 	}
-	scope, err := a.o.Keys.Check(r.Context(), key)
+	p, err := a.o.Keys.Identify(r.Context(), key)
 	if err != nil {
 		a.log.Error("sabapi: key check", "err", err)
 		writeErr(w, "internal error")
-		return apikeys.ScopeNone, false
+		return apikeys.Principal{}, false
 	}
-	switch {
-	case scope == apikeys.ScopeMain, scope == apikeys.ScopeNZB && addMode(mode):
-		return scope, true
-	default:
+	if !permitted(p.Scope, mode, r.FormValue("name")) {
 		writeErr(w, msgKeyIncorrect)
-		return apikeys.ScopeNone, false
+		return apikeys.Principal{}, false
 	}
+	return p, true
 }
 
 // fail answers an operation error and logs the unexpected ones.

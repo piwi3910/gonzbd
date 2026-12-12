@@ -92,6 +92,11 @@ type Config struct {
 	// on state-changing requests, for a reverse proxy that rewrites Host.
 	// Same-origin requests are always accepted. Env: comma-separated.
 	TrustedOrigins []string `json:"trusted_origins"`
+	// PublicURL is the address users reach gonzbd at (scheme://host[:port],
+	// e.g. https://dl.example.com). Passkeys need it behind a reverse proxy:
+	// the relying party id is its host. Without it, passkeys are offered only
+	// when the request itself shows a usable origin. Env: GONZBD_PUBLIC_URL.
+	PublicURL string `json:"public_url"`
 	// SecureCookie always sets the Secure flag on the session cookie. When
 	// false the flag still follows the request's scheme (TLS, or
 	// X-Forwarded-Proto from a trusted proxy).
@@ -227,6 +232,7 @@ func Load(path string, environ []string) (Config, error) {
 		"GONZBD_COMPLETE_DIR":   &c.CompleteDir,
 		"GONZBD_LOG_LEVEL":      &c.LogLevel,
 		"GONZBD_BASE_URL":       &c.BaseURL,
+		"GONZBD_PUBLIC_URL":     &c.PublicURL,
 		"GONZBD_WATCH_DIR":      &c.WatchDir,
 		"GONZBD_API_KEY":        &c.APIKey,
 		"GONZBD_NZB_KEY":        &c.NZBKey,
@@ -372,6 +378,12 @@ func (c Config) Validate() error {
 		u, err := url.Parse(o)
 		if err != nil || (u.Scheme != "http" && u.Scheme != "https") || u.Host == "" || u.Path != "" || u.RawQuery != "" {
 			errs = append(errs, fmt.Errorf("trusted_origins %q: must be scheme://host[:port], e.g. https://downloads.example.com", o))
+		}
+	}
+	if c.PublicURL != "" {
+		u, err := url.Parse(c.PublicURL)
+		if err != nil || (u.Scheme != "http" && u.Scheme != "https") || u.Hostname() == "" || u.Path != "" || u.RawQuery != "" {
+			errs = append(errs, fmt.Errorf("public_url %q: must be scheme://host[:port], e.g. https://downloads.example.com", c.PublicURL))
 		}
 	}
 	if c.WatchDir != "" {

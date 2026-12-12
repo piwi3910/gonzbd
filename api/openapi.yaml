@@ -2157,6 +2157,44 @@ paths:
                   keys:
                     type: array
                     items: { $ref: "#/components/schemas/APIKeyInfo" }
+                  clients:
+                    type: array
+                    description: >
+                      The per-client keys that are not revoked (name, scope and a
+                      display prefix; never the key).
+                    items: { $ref: "#/components/schemas/ClientKey" }
+        "403": { $ref: "#/components/responses/Error" }
+    post:
+      summary: Create a client key
+      description: >
+        One key per app, with a scope: full (everything the SABnzbd API
+        offers), add_only (add and read), read_only, or own_jobs_only (add,
+        read and manage only the jobs this key added). The key is in the
+        reply and is not shown again; only its hash is stored. Client keys
+        authenticate on the SABnzbd-compatible /api (apikey=...). The main
+        SABnzbd key counts as full and the NZB key as add-only.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [name, scope]
+              properties:
+                name: { type: string, maxLength: 64 }
+                scope:
+                  {
+                    type: string,
+                    enum: [full, add_only, read_only, own_jobs_only],
+                  }
+      responses:
+        "201":
+          description: The key and its secret.
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/ClientKeySecret" }
+        "400": { $ref: "#/components/responses/Error" }
+        "409": { $ref: "#/components/responses/Error" }
   /api/v1/apikeys/{scope}/regenerate:
     post:
       summary: Replace a key with a new random one
@@ -2204,6 +2242,403 @@ paths:
                   key: { type: string }
         "403": { $ref: "#/components/responses/Error" }
         "404": { $ref: "#/components/responses/Error" }
+  /api/v1/auth/session:
+    get:
+      summary: Who is signed in
+      description: >
+        Open to everyone. Reports whether setup is needed, whether the request
+        has a session and, if so, the user, role and CSRF token. passkeysAvailable
+        says whether passkey sign-in can work for this request (a public URL is
+        configured, or the request itself shows a usable origin).
+      responses:
+        "200":
+          description: The session state.
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/SessionState" }
+  /api/v1/auth/setup:
+    post:
+      summary: Create the first admin
+      description: Only works while no user exists (409 after).
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [username, password]
+              properties:
+                username: { type: string }
+                password: { type: string, minLength: 8 }
+      responses:
+        "200":
+          description: The new session.
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/SessionState" }
+        "400": { $ref: "#/components/responses/Error" }
+        "409": { $ref: "#/components/responses/Error" }
+  /api/v1/auth/login:
+    post:
+      summary: Sign in with a password and an optional two-factor code
+      description: >
+        Wrong user and wrong password give the same 401. When the password is
+        right and the user has two-factor codes on, a request without totp or
+        recoveryCode answers 401 with totpRequired true and no session. Failed
+        attempts are rate limited per address (429 with Retry-After). remember
+        extends the idle timeout of the session to 30 days (24 hours without).
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [username, password]
+              properties:
+                username: { type: string }
+                password: { type: string }
+                totp: { type: string, example: "123456" }
+                recoveryCode: { type: string, example: "k3p9x-2mq7d" }
+                remember: { type: boolean }
+      responses:
+        "200":
+          description: Signed in; the session cookie is set.
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/SessionState" }
+        "401":
+          description: Refused.
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  error: { type: string }
+                  totpRequired: { type: boolean }
+        "429": { $ref: "#/components/responses/Error" }
+  /api/v1/auth/logout:
+    post:
+      summary: End this session
+      responses:
+        "200": { description: Signed out. }
+  /api/v1/auth/password:
+    post:
+      summary: Change the password of the signed-in user
+      description: Signs out the user's other sessions.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [currentPassword, newPassword]
+              properties:
+                currentPassword: { type: string }
+                newPassword: { type: string, minLength: 8 }
+      responses:
+        "200": { description: Changed. }
+        "400": { $ref: "#/components/responses/Error" }
+        "403": { $ref: "#/components/responses/Error" }
+  /api/v1/auth/totp/enrol:
+    post:
+      summary: Start two-factor enrolment
+      description: >
+        Makes a pending secret (RFC 6238, SHA-1, 6 digits, 30 s) and returns it
+        once. Two-factor codes are not on until confirm succeeds. 409 when they
+        are already on.
+      responses:
+        "200":
+          description: The secret and the provisioning URI for an authenticator app.
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  secret: { type: string }
+                  otpauthUrl: { type: string }
+        "409": { $ref: "#/components/responses/Error" }
+  /api/v1/auth/totp/confirm:
+    post:
+      summary: Finish two-factor enrolment
+      description: >
+        Checks a code from the app, turns two-factor codes on and returns ten
+        one-time recovery codes, once. They are stored hashed.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [code]
+              properties:
+                code: { type: string, example: "123456" }
+      responses:
+        "200":
+          description: The recovery codes.
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  recoveryCodes:
+                    type: array
+                    items: { type: string }
+        "400": { $ref: "#/components/responses/Error" }
+        "409": { $ref: "#/components/responses/Error" }
+  /api/v1/auth/totp/disable:
+    post:
+      summary: Turn two-factor codes off
+      description: Needs the current password.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [password]
+              properties:
+                password: { type: string }
+      responses:
+        "200": { description: Off. }
+        "403": { $ref: "#/components/responses/Error" }
+  /api/v1/auth/passkeys:
+    get:
+      summary: The signed-in user's passkeys
+      responses:
+        "200":
+          description: The passkeys.
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  passkeys:
+                    type: array
+                    items: { $ref: "#/components/schemas/Passkey" }
+  /api/v1/auth/passkeys/{id}:
+    delete:
+      summary: Remove a passkey
+      parameters:
+        - { name: id, in: path, required: true, schema: { type: string } }
+      responses:
+        "200": { description: Removed. }
+        "404": { $ref: "#/components/responses/Error" }
+  /api/v1/auth/passkeys/register/begin:
+    post:
+      summary: Start registering a passkey
+      description: >
+        Returns WebAuthn creation options with base64url binary fields
+        (discoverable credential, user verification required, attestation
+        none, ES256 and RS256). 409 when passkeys are unavailable (no usable
+        origin: set GONZBD_PUBLIC_URL).
+      responses:
+        "200":
+          description: The options for navigator.credentials.create.
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  publicKey: { type: object }
+        "409": { $ref: "#/components/responses/Error" }
+  /api/v1/auth/passkeys/register/finish:
+    post:
+      summary: Finish registering a passkey
+      description: >
+        The credential navigator.credentials.create returned, every binary
+        field base64url encoded, plus an optional name. The challenge works
+        once and expires after five minutes.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/PasskeyCredential" }
+      responses:
+        "200":
+          description: The stored passkey.
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  passkey: { $ref: "#/components/schemas/Passkey" }
+        "400": { $ref: "#/components/responses/Error" }
+        "409": { $ref: "#/components/responses/Error" }
+  /api/v1/auth/passkeys/login/begin:
+    post:
+      summary: Start a passkey sign-in
+      description: Open to everyone; returns the options for navigator.credentials.get (no username needed).
+      responses:
+        "200":
+          description: The options.
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  publicKey: { type: object }
+        "409": { $ref: "#/components/responses/Error" }
+  /api/v1/auth/passkeys/login/finish:
+    post:
+      summary: Finish a passkey sign-in
+      description: >
+        The assertion navigator.credentials.get returned. A passkey replaces
+        the password and the two-factor code. Failures count against the same
+        rate limit as password sign-in.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/PasskeyCredential" }
+      responses:
+        "200":
+          description: Signed in; the session cookie is set.
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/SessionState" }
+        "401": { $ref: "#/components/responses/Error" }
+        "429": { $ref: "#/components/responses/Error" }
+  /api/v1/sessions:
+    get:
+      summary: The signed-in user's active sessions
+      responses:
+        "200":
+          description: The sessions, most recently used first.
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  sessions:
+                    type: array
+                    items: { $ref: "#/components/schemas/SessionItem" }
+  /api/v1/sessions/{id}:
+    delete:
+      summary: Sign a session out
+      description: That browser is refused at its next request. Only the user's own sessions (404 otherwise).
+      parameters:
+        - { name: id, in: path, required: true, schema: { type: string } }
+      responses:
+        "200": { description: Signed out. }
+        "404": { $ref: "#/components/responses/Error" }
+  /api/v1/users:
+    get:
+      summary: The users (admin only)
+      responses:
+        "200":
+          description: The users.
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  users:
+                    type: array
+                    items: { $ref: "#/components/schemas/User" }
+        "403": { $ref: "#/components/responses/Error" }
+    post:
+      summary: Create a user (admin only)
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [username, password, role]
+              properties:
+                username: { type: string }
+                email: { type: string }
+                password: { type: string, minLength: 8 }
+                role: { type: string, enum: [admin, viewer] }
+      responses:
+        "201":
+          description: The user.
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/User" }
+        "400": { $ref: "#/components/responses/Error" }
+        "409": { $ref: "#/components/responses/Error" }
+  /api/v1/users/{id}:
+    patch:
+      summary: Change a user (admin only)
+      description: >
+        Role, email, a new password (signs the user out everywhere) or a reset
+        of the two-factor codes. The last admin cannot be demoted (409).
+      parameters:
+        - { name: id, in: path, required: true, schema: { type: integer } }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                role: { type: string, enum: [admin, viewer] }
+                email: { type: string }
+                password: { type: string, minLength: 8 }
+                resetTotp: { type: boolean }
+      responses:
+        "200":
+          description: The user.
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/User" }
+        "400": { $ref: "#/components/responses/Error" }
+        "404": { $ref: "#/components/responses/Error" }
+        "409": { $ref: "#/components/responses/Error" }
+    delete:
+      summary: Delete a user (admin only)
+      description: Ends their sessions and removes their passkeys. The last admin cannot be deleted (409).
+      parameters:
+        - { name: id, in: path, required: true, schema: { type: integer } }
+      responses:
+        "200": { description: Deleted. }
+        "404": { $ref: "#/components/responses/Error" }
+        "409": { $ref: "#/components/responses/Error" }
+  /api/v1/apikeys/{id}/rotate:
+    post:
+      summary: Replace a client key's secret
+      description: The old key stops working at once. The new key is in the reply and is not shown again.
+      parameters:
+        - { name: id, in: path, required: true, schema: { type: string } }
+      responses:
+        "200":
+          description: The key with its new secret.
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/ClientKeySecret" }
+        "404": { $ref: "#/components/responses/Error" }
+  /api/v1/apikeys/{id}/revoke:
+    post:
+      summary: Revoke a client key
+      description: Ends the key for good; the jobs it added stay.
+      parameters:
+        - { name: id, in: path, required: true, schema: { type: string } }
+      responses:
+        "200": { description: Revoked. }
+        "404": { $ref: "#/components/responses/Error" }
+  /api/v1/apikeys/{id}:
+    patch:
+      summary: Rename a client key or switch it on or off
+      parameters:
+        - { name: id, in: path, required: true, schema: { type: string } }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                name: { type: string }
+                enabled: { type: boolean }
+      responses:
+        "200":
+          description: The key.
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/ClientKey" }
+        "404": { $ref: "#/components/responses/Error" }
+        "409": { $ref: "#/components/responses/Error" }
   /api/v1/backup:
     post:
       summary: Download a backup archive
@@ -3090,6 +3525,88 @@ components:
         description: { type: string }
         masked: { type: string, example: "****1234" }
         updated_at: { type: string, format: date-time }
+    SessionState:
+      type: object
+      properties:
+        authenticated: { type: boolean }
+        setupRequired: { type: boolean }
+        username: { type: string }
+        csrfToken: { type: string }
+        role: { type: string, enum: [admin, viewer, ""] }
+        userId: { type: integer }
+        totp:
+          { type: boolean, description: Two-factor codes are on for the user. }
+        passkeys:
+          { type: integer, description: How many passkeys the user has. }
+        passkeysAvailable:
+          type: boolean
+          description: Passkey sign-in can work for this request.
+        passwordChangedAt: { type: string, format: date-time }
+    Passkey:
+      type: object
+      properties:
+        id: { type: string }
+        name: { type: string }
+        createdAt: { type: string, format: date-time }
+        lastUsedAt: { type: string, format: date-time, nullable: true }
+    PasskeyCredential:
+      type: object
+      description: What navigator.credentials returns; every binary field is base64url.
+      properties:
+        name: { type: string }
+        id: { type: string }
+        rawId: { type: string }
+        type: { type: string, example: public-key }
+        remember: { type: boolean }
+        response:
+          type: object
+          properties:
+            clientDataJSON: { type: string }
+            attestationObject: { type: string, description: On registration. }
+            authenticatorData: { type: string, description: On sign-in. }
+            signature: { type: string, description: On sign-in. }
+            userHandle: { type: string, description: On sign-in. }
+    SessionItem:
+      type: object
+      properties:
+        id: { type: string }
+        device: { type: string, example: Firefox on macOS }
+        ip: { type: string }
+        createdAt: { type: string, format: date-time }
+        lastSeenAt: { type: string, format: date-time }
+        current: { type: boolean }
+        remember: { type: boolean }
+    User:
+      type: object
+      properties:
+        id: { type: integer }
+        username: { type: string }
+        email: { type: string }
+        role: { type: string, enum: [admin, viewer] }
+        totp: { type: boolean }
+        passkeys: { type: integer }
+        createdAt: { type: string, format: date-time }
+        lastSeenAt: { type: string, format: date-time, nullable: true }
+    ClientKey:
+      type: object
+      properties:
+        id: { type: string }
+        name: { type: string }
+        scope:
+          { type: string, enum: [full, add_only, read_only, own_jobs_only] }
+        prefix: { type: string, example: sonarr-4f1c }
+        createdAt: { type: string, format: date-time }
+        lastUsedAt: { type: string, format: date-time, nullable: true }
+        lastClient: { type: string, example: Sonarr 4.0.11 }
+        enabled: { type: boolean }
+    ClientKeySecret:
+      allOf:
+        - $ref: "#/components/schemas/ClientKey"
+        - type: object
+          properties:
+            key:
+              type: string
+              description: The key. Shown once, here; only its hash is stored.
     Error:
       type: object
       required: [error]
