@@ -429,8 +429,8 @@ type MultiGF16 interface {
 }
 
 const (
-	maxBatch      = 16      // inputs multiplied into a recovery buffer per pass
-	batchBytesCap = 4 << 20 // source bytes buffered per worker
+	maxBatch      = 4       // inputs multiplied into a recovery buffer per pass
+	batchBytesCap = 1 << 20 // source bytes buffered per worker
 )
 
 // batchFor returns how many source ranges of sub bytes a worker buffers.
