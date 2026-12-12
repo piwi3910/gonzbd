@@ -33,6 +33,7 @@ type storageService struct {
 	a        *API
 	progress func(jobID string) (done, speed int64, ok bool)
 	free     func(path string) (uint64, error)
+	total    func(path string) (uint64, error)
 	now      func() time.Time
 	pub      interface {
 		Publish(topic, key string, data any)
@@ -45,7 +46,7 @@ type storageService struct {
 type volState struct{ paused, crossing bool }
 
 func newStorageService(a *API, progress func(string) (int64, int64, bool)) *storageService {
-	s := &storageService{a: a, progress: progress, free: storage.FreeSpace, now: time.Now, state: map[string]volState{}}
+	s := &storageService{a: a, progress: progress, free: storage.FreeSpace, total: storage.TotalSpace, now: time.Now, state: map[string]volState{}}
 	if a.bus != nil {
 		s.pub = a.bus
 	}
@@ -133,7 +134,9 @@ func (s *storageService) forecast(ctx context.Context, horizon, step time.Durati
 type storageDirDTO struct {
 	StorageDir
 	FreeBytes *uint64 `json:"free_bytes,omitempty"`
-	Error     string  `json:"error,omitempty"`
+	// TotalBytes is the size of the filesystem; absent when it cannot be read.
+	TotalBytes *uint64 `json:"total_bytes,omitempty"`
+	Error      string  `json:"error,omitempty"`
 	// Volume is the id of the filesystem the directory is on; directories
 	// with the same volume share their free space.
 	Volume string `json:"volume"`
@@ -177,6 +180,9 @@ func (a *API) getStorage(w http.ResponseWriter, r *http.Request) {
 			dto.Error = "free space is unknown: the directory cannot be read"
 		} else {
 			dto.FreeBytes = &free
+			if total, err := s.total(d.Path); err == nil {
+				dto.TotalBytes = &total
+			}
 		}
 		dirs = append(dirs, dto)
 	}

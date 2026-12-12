@@ -47,6 +47,16 @@ func FreeSpace(path string) (uint64, error) {
 	return uint64(st.Bavail) * uint64(st.Bsize), nil //nolint:gosec,unconvert // both are non-negative
 }
 
+// TotalSpace returns the size in bytes of the filesystem holding path, as an
+// unprivileged process sees it (free space plus what is in use).
+func TotalSpace(path string) (uint64, error) {
+	var st syscall.Statfs_t
+	if err := syscall.Statfs(path, &st); err != nil {
+		return 0, fmt.Errorf("storage: statfs %s: %w", path, err)
+	}
+	return uint64(st.Blocks) * uint64(st.Bsize), nil //nolint:gosec,unconvert // both are non-negative
+}
+
 // FormatBytes renders n with a binary unit, for explanations shown to users.
 func FormatBytes(n uint64) string {
 	const unit = 1024

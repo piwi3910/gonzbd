@@ -82,6 +82,7 @@ func TestStorageForecast(t *testing.T) {
 	se := newStorageEnv(t, 7500)
 	const free = 10000
 	se.api.stor.free = func(string) (uint64, error) { return free, nil }
+	se.api.stor.total = func(string) (uint64, error) { return 50000, nil }
 	a := se.queued(t, "first", 2000)
 	se.queued(t, "second", 4000)
 	// "first" is half downloaded at 1000 B/s; "second" has not started.
@@ -143,6 +144,7 @@ func TestStorageForecast(t *testing.T) {
 			Need   int64  `json:"projected_need_bytes"`
 			Pause  int64  `json:"pause_threshold_bytes"`
 			Free   *int64 `json:"free_bytes"`
+			Total  *int64 `json:"total_bytes"`
 		} `json:"dirs"`
 		Volumes []struct {
 			ID    string `json:"id"`
@@ -155,7 +157,7 @@ func TestStorageForecast(t *testing.T) {
 		t.Fatalf("storage %+v", st)
 	}
 	for _, d := range st.Dirs {
-		if d.Need != v.Need || d.Pause != 7500 || d.Volume != "temp+incomplete+complete" || d.Free == nil {
+		if d.Need != v.Need || d.Pause != 7500 || d.Volume != "temp+incomplete+complete" || d.Free == nil || d.Total == nil || *d.Total != 50000 {
 			t.Fatalf("dir %+v", d)
 		}
 	}

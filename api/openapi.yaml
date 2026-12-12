@@ -525,6 +525,10 @@ paths:
                         path: { type: string }
                         min_free_bytes: { type: integer, format: int64 }
                         free_bytes: { type: integer, format: int64 }
+                        total_bytes:
+                          type: integer
+                          format: int64
+                          description: Size of the filesystem; absent when it cannot be read.
                         error: { type: string }
                         volume: { type: string }
                         projected_need_bytes: { type: integer, format: int64 }
