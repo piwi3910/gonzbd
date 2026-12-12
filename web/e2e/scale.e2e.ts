@@ -465,23 +465,20 @@ test.describe("TestUILiveAndScale", () => {
         page.getByRole("list", { name: "Finished jobs" }).getByRole("heading"),
       ).toHaveCount(1);
 
-      // Servers: open the form and leave it again.
+      // Servers: the Add server button focuses the form; Cancel clears it.
       await open("Servers", "Servers");
       await tabTo(page, page.getByRole("button", { name: "Add server" }));
       await expectFocusRing(page);
       await page.keyboard.press("Enter");
-      await expect(
-        page.getByRole("heading", { name: "Add server" }),
-      ).toBeFocused();
+      await expect(page.getByLabel("Display name")).toBeFocused();
+      await page.keyboard.type("Draft");
       await tabTo(
         page,
         page.getByRole("button", { name: "Cancel", exact: true }),
       );
       await expectFocusRing(page);
       await page.keyboard.press("Enter");
-      await expect(
-        page.getByRole("heading", { name: "Add server" }),
-      ).toBeHidden();
+      await expect(page.getByLabel("Display name")).toHaveValue("");
 
       // Diagnostics: reach the benchmark button.
       await open("Diagnostics", "Diagnostics");
