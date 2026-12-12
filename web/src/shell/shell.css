@@ -1,0 +1,373 @@
+/* App shell and page layout, from the design's Main, States and Shortcuts
+   artboards (their page-local gz-* rules). Tokens come from ds/tokens.css. */
+
+.gz-app {
+  display: flex;
+  min-height: 100vh;
+  background: var(--az-bg);
+  color: var(--az-text);
+  font-family: var(--az-font-sans);
+}
+
+.gz-side {
+  flex: 0 0 auto;
+  position: sticky;
+  top: 0;
+  height: 100vh;
+  z-index: 40;
+}
+.gz-side .az-sidebar {
+  overflow-y: auto;
+}
+
+.gz-brand {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  height: 36px;
+  text-decoration: none;
+  color: var(--az-text);
+}
+.gz-brand:hover {
+  color: var(--az-text);
+}
+.gz-brand img {
+  height: 30px;
+  width: auto;
+  display: block;
+}
+.gz-brand span {
+  font-family: var(--az-font-display);
+  font-size: 21px;
+  font-weight: 700;
+  letter-spacing: -0.02em;
+}
+
+.az-nav a.az-nav__item {
+  text-decoration: none;
+}
+
+.gz-main {
+  flex: 1 1 0;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+}
+
+/* The topbar wraps instead of overflowing on narrow screens. */
+.az-topbar {
+  height: auto;
+  min-height: var(--az-topbar-h);
+  flex-wrap: wrap;
+  row-gap: 10px;
+  padding-top: 12px;
+  padding-bottom: 12px;
+}
+.az-crumbs {
+  flex: 0 0 auto;
+  white-space: nowrap;
+}
+.az-topbar__right {
+  flex-wrap: wrap;
+  justify-content: flex-end;
+  margin-left: auto;
+  gap: 14px;
+}
+
+.gz-status {
+  display: inline-flex;
+  align-items: center;
+  gap: 14px;
+}
+.gz-mono {
+  font-family: var(--az-font-mono);
+}
+.gz-speed {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  color: var(--az-text);
+  font-size: 12px;
+  white-space: nowrap;
+}
+.gz-reconnecting {
+  font-size: 11px;
+  color: var(--az-warn-strong);
+}
+
+.gz-menu-btn {
+  display: none;
+  order: -1;
+}
+.gz-scrim {
+  display: none;
+}
+
+.gz-content {
+  padding: var(--az-content-pad);
+  display: flex;
+  flex-direction: column;
+  gap: 18px;
+  max-width: var(--az-content-max);
+  width: 100%;
+  margin: 0;
+}
+.gz-content:focus {
+  outline: none;
+}
+/* Existing pages keep their own spacing between blocks. */
+.gz-content > * {
+  min-width: 0;
+}
+.gz-content a {
+  color: var(--az-accent-text);
+}
+.gz-content a:hover {
+  color: var(--az-text);
+}
+
+/* ---- page parts ---- */
+.gz-pagehead {
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-end;
+  gap: 20px;
+  flex-wrap: wrap;
+  margin-bottom: 6px;
+}
+.gz-eyebrow {
+  color: var(--az-accent-text);
+}
+.gz-title {
+  margin: 6px 0 0;
+  font-size: 30px;
+  font-weight: 600;
+  letter-spacing: -0.03em;
+  line-height: 1.3;
+}
+.gz-sub {
+  margin: 4px 0 0;
+  font-size: 12px;
+  color: var(--az-muted);
+}
+.gz-pagehead__actions {
+  display: flex;
+  gap: 10px;
+  align-items: center;
+  flex-wrap: wrap;
+}
+
+.gz-stats {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(170px, 1fr));
+  gap: 16px;
+}
+.gz-grid2 {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(420px, 100%), 1fr));
+  gap: 18px;
+}
+.gz-panel {
+  padding: 22px;
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+  min-width: 0;
+}
+.gz-panel__head {
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-start;
+  gap: 12px;
+  flex-wrap: wrap;
+}
+.gz-panel__title {
+  margin: 0;
+  font-size: 15px;
+  font-weight: 600;
+}
+.gz-panel__sub {
+  margin: 4px 0 0;
+  font-size: 12px;
+  color: var(--az-muted);
+}
+.gz-row {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 10px;
+}
+.gz-recent {
+  padding: 9px 0;
+  border-bottom: 1px solid var(--az-border);
+  font-size: 13px;
+}
+.gz-recent:last-child {
+  border-bottom: 0;
+}
+.gz-server {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  font-size: 13px;
+}
+.gz-q td {
+  vertical-align: middle;
+}
+.gz-q td:first-child {
+  white-space: normal;
+  overflow-wrap: anywhere;
+}
+.gz-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  margin-left: 8px;
+  font-family: var(--az-font-mono);
+  font-size: var(--az-text-xs);
+  color: var(--az-muted);
+  background: var(--az-raised);
+  border: 1px solid var(--az-border);
+  border-radius: var(--az-radius-sm);
+  padding: 2px 6px;
+}
+
+/* ---- states ---- */
+.gz-empty-frame {
+  padding: 22px;
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+  min-width: 0;
+  background: var(--az-surface);
+  border: 1px solid var(--az-border);
+  border-radius: var(--az-radius-lg);
+}
+.gz-state {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  min-width: 0;
+}
+.gz-state__card {
+  padding: 22px;
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+  min-width: 0;
+}
+.gz-dimmed {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+.gz-dimmed .az-meter__bar {
+  opacity: 0.5;
+}
+/* Links inside running text need more than colour to be told apart. */
+.gz-content p a,
+.gz-content .az-alert__body a,
+.gz-content .az-callout a {
+  text-decoration: underline;
+  text-underline-offset: 2px;
+}
+.gz-actions {
+  display: flex;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+.gz-loading {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+}
+.gz-loading__cards {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(160px, 1fr));
+  gap: 14px;
+}
+.gz-loading__card {
+  padding: 18px;
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+.gz-toasts {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  align-items: flex-start;
+}
+
+/* The palette's group labels use the faint colour, which fails AA on its surface. */
+.az-cmdk__group {
+  color: var(--az-muted);
+}
+
+/* ---- shortcuts sheet ---- */
+.gz-shortcuts {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(240px, 1fr));
+  gap: 28px;
+}
+.gz-shortcuts__col {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+}
+.gz-shortcuts__col .az-eyebrow {
+  margin-bottom: 6px;
+}
+.gz-shortcuts__col .gz-row {
+  padding: 8px 0;
+  border-bottom: 1px solid var(--az-border);
+}
+.gz-shortcuts__label {
+  font-size: 13px;
+  color: var(--az-text-2);
+}
+.gz-shortcuts__keys {
+  display: flex;
+  gap: 4px;
+}
+
+/* ---- narrow screens: the sidebar becomes an off-canvas panel ---- */
+@media (max-width: 900px) {
+  :root {
+    --az-content-pad: 16px;
+  }
+  .gz-side {
+    position: fixed;
+    inset: 0 auto 0 0;
+    transform: translateX(-100%);
+    visibility: hidden;
+    transition:
+      transform var(--az-dur-fast, 0.15s) ease-out,
+      visibility 0s linear 0.15s;
+  }
+  .gz-side--open {
+    transform: none;
+    visibility: visible;
+    transition-delay: 0s;
+  }
+  .gz-scrim {
+    display: block;
+    position: fixed;
+    inset: 0;
+    z-index: 30;
+    background: var(--az-backdrop);
+  }
+  .gz-menu-btn {
+    display: inline-flex;
+  }
+  .gz-status {
+    flex-wrap: wrap;
+  }
+  .az-topbar {
+    padding-left: 16px;
+    padding-right: 16px;
+  }
+  .gz-title {
+    font-size: 24px;
+  }
+}

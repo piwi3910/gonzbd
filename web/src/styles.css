@@ -1,66 +1,33 @@
-/* gonzbd UI. Theming is custom properties on :root: light by default, dark
-   when the OS prefers it, and either one when the user picked it (data-theme).
-   Text/background pairs below are chosen for >= 4.5:1 contrast in both themes. */
+/* gonzbd UI. The design tokens (ds/tokens.css) own the theme: they key off
+   data-theme on <html>, which theme.ts always sets. The variables below are
+   the names the existing pages use, mapped onto the tokens so those pages
+   follow the theme too. */
 
 :root {
-  color-scheme: light;
-  --bg: #f4f5f7;
-  --surface: #ffffff;
-  --text: #1a1d23;
-  --muted: #474f5c;
-  --border: #c4cad3;
-  --accent: #1a4fc4;
-  --accent-text: #ffffff;
-  --danger: #a31515;
-  --danger-text: #ffffff;
-  --ok: #14602e;
-  --bad: #a31515;
-  --bar-bg: #dde1e7;
-  --focus: #0b3fb0;
-  --chart-1: #1a4fc4;
-  --chart-2: #14602e;
+  color-scheme: dark;
+  --bg: var(--az-bg);
+  --surface: var(--az-surface);
+  --text: var(--az-text);
+  --muted: var(--az-muted);
+  --border: var(--az-border-strong);
+  --accent: var(--az-primary-bg);
+  --accent-text: var(--az-primary-fg);
+  --link: var(--az-accent-text);
+  --danger: var(--az-bad-strong);
+  --danger-text: var(--az-bad-ink);
+  --ok: var(--az-good-strong);
+  --bad: var(--az-bad-strong);
+  --bar-bg: var(--az-track);
+  --focus: var(--az-focus-ring);
+  --chart-1: var(--az-accent-text);
+  --chart-2: var(--az-good-strong);
   --radius: 8px;
   --gap: 1rem;
 }
 
-@media (prefers-color-scheme: dark) {
-  :root:not([data-theme="light"]) {
-    color-scheme: dark;
-    --bg: #0f1217;
-    --surface: #171b22;
-    --text: #e6e9ee;
-    --muted: #a8b1be;
-    --border: #353d4a;
-    --accent: #8cb0ff;
-    --accent-text: #0a1226;
-    --danger: #ff9d9d;
-    --danger-text: #2a0505;
-    --ok: #6fd58f;
-    --bad: #ff9d9d;
-    --bar-bg: #2a313c;
-    --focus: #b3ccff;
-    --chart-1: #8cb0ff;
-    --chart-2: #6fd58f;
-  }
-}
-
-:root[data-theme="dark"] {
-  color-scheme: dark;
-  --bg: #0f1217;
-  --surface: #171b22;
-  --text: #e6e9ee;
-  --muted: #a8b1be;
-  --border: #353d4a;
-  --accent: #8cb0ff;
-  --accent-text: #0a1226;
-  --danger: #ff9d9d;
-  --danger-text: #2a0505;
-  --ok: #6fd58f;
-  --bad: #ff9d9d;
-  --bar-bg: #2a313c;
-  --focus: #b3ccff;
-  --chart-1: #8cb0ff;
-  --chart-2: #6fd58f;
+:root[data-theme="light"] {
+  color-scheme: light;
+  --danger-text: #ffffff;
 }
 
 *,
@@ -74,15 +41,6 @@ html {
 }
 
 body {
-  margin: 0;
-  background: var(--bg);
-  color: var(--text);
-  font:
-    16px/1.5 system-ui,
-    -apple-system,
-    "Segoe UI",
-    Roboto,
-    sans-serif;
   overflow-wrap: anywhere;
 }
 
@@ -100,13 +58,9 @@ h3 {
 }
 
 a {
-  color: var(--accent);
+  color: var(--link);
 }
 
-:focus-visible {
-  outline: 3px solid var(--focus);
-  outline-offset: 2px;
-}
 main:focus {
   outline: none;
 }
@@ -138,13 +92,13 @@ main:focus {
 }
 
 /* ---- controls ---- */
-button,
-input,
-select {
+button:where(:not([class*="az-"])),
+input:where(:not([class*="az-"])),
+select:where(:not([class*="az-"])) {
   font: inherit;
   color: var(--text);
 }
-button {
+button:where(:not([class*="az-"])) {
   background: var(--surface);
   border: 1px solid var(--border);
   border-radius: 6px;
@@ -152,14 +106,14 @@ button {
   min-height: 2.25rem;
   cursor: pointer;
 }
-button:hover:not(:disabled) {
+button:where(:not([class*="az-"])):hover:not(:disabled) {
   border-color: var(--accent);
 }
-button:disabled {
+button:where(:not([class*="az-"])):disabled {
   opacity: 0.55;
   cursor: not-allowed;
 }
-button[aria-pressed="true"] {
+button:where(:not([class*="az-"]))[aria-pressed="true"] {
   border-color: var(--accent);
   box-shadow: inset 0 0 0 1px var(--accent);
 }
@@ -175,10 +129,10 @@ button.danger {
   color: var(--danger-text);
   font-weight: 600;
 }
-input[type="text"],
-input:not([type]),
-input[type="password"],
-select {
+input[type="text"]:where(:not([class*="az-"])),
+input:not([type]):where(:not([class*="az-"])),
+input[type="password"]:where(:not([class*="az-"])),
+select:where(:not([class*="az-"])) {
   background: var(--surface);
   border: 1px solid var(--border);
   border-radius: 6px;
@@ -186,7 +140,7 @@ select {
   min-height: 2.25rem;
   max-width: 100%;
 }
-input[type="checkbox"] {
+input[type="checkbox"]:where(:not([class*="az-"])) {
   width: 1.1rem;
   height: 1.1rem;
   accent-color: var(--accent);
@@ -194,62 +148,6 @@ input[type="checkbox"] {
 input[aria-invalid="true"] {
   border-color: var(--bad);
   border-width: 2px;
-}
-
-/* ---- shell ---- */
-.app-header {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: 0.5rem 1.25rem;
-  padding: 0.6rem var(--gap);
-  background: var(--surface);
-  border-bottom: 1px solid var(--border);
-}
-.brand {
-  font-weight: 700;
-  font-size: 1.2rem;
-}
-.app-header nav ul {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 0.25rem;
-  list-style: none;
-  margin: 0;
-  padding: 0;
-}
-.app-header nav a {
-  display: inline-block;
-  padding: 0.35rem 0.7rem;
-  border-radius: 6px;
-  color: var(--text);
-  text-decoration: none;
-}
-.app-header nav a:hover {
-  background: var(--bar-bg);
-}
-.app-header nav a[aria-current="page"] {
-  background: var(--accent);
-  color: var(--accent-text);
-  font-weight: 600;
-}
-.status-area,
-.user-area {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: 0.5rem 0.75rem;
-}
-.status-area {
-  margin-left: auto;
-}
-.speed {
-  font-variant-numeric: tabular-nums;
-  font-weight: 600;
-}
-.reconnecting {
-  color: var(--muted);
-  font-style: italic;
 }
 
 main {
@@ -378,7 +276,7 @@ label.inline {
 }
 .explanation summary {
   cursor: pointer;
-  color: var(--accent);
+  color: var(--link);
 }
 .transitions {
   margin: 0.4rem 0 0;

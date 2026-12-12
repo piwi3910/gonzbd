@@ -1,48 +1,69 @@
 import {
   useCallback,
   useEffect,
+  useMemo,
   useRef,
   useState,
   type MouseEvent,
 } from "react";
-import type { SessionState } from "../api/client.ts";
-import type { Status } from "../api/types.ts";
+import { api, type SessionState } from "../api/client.ts";
+import type { ServerEntry, Status } from "../api/types.ts";
+import {
+  Alert,
+  Badge,
+  Button,
+  Icon,
+  IconButton,
+  Sidebar,
+  Topbar,
+  type NavItem,
+} from "../ds/index.ts";
+import logo from "../ds/assets/gonzbd-logo.png";
 import { LiveContext, useEventStream } from "../events/useEventStream.ts";
 import { totalSpeed } from "../events/stream.ts";
 import { formatSpeed } from "../format.ts";
-import { fetchStatus, setDownloadsPaused } from "../queue/actions.ts";
-import { Add } from "../add/Add.tsx";
-import { Diagnostics } from "../diagnostics/Diagnostics.tsx";
-import { History } from "../history/History.tsx";
-import { Queue } from "../queue/Queue.tsx";
-import { hrefFor, ROUTES, useRoute, type Route } from "../router.ts";
-import { Servers } from "../servers/Servers.tsx";
-import { Settings } from "../settings/Settings.tsx";
+import {
+  fetchQueue,
+  fetchStatus,
+  setDownloadsPaused,
+} from "../queue/actions.ts";
+import { hasProblem } from "../queue/model.ts";
+import {
+  hrefFor,
+  infoFor,
+  NAV,
+  navFor,
+  navigate,
+  useLocation,
+} from "../router.ts";
+import { useServerStats } from "../servers/useServerStats.ts";
+import { OfflineBanner } from "../states/States.tsx";
 import { useTheme } from "../theme.ts";
+import { CommandMenu } from "./CommandMenu.tsx";
+import { Page } from "./Pages.tsx";
+import { ShortcutsDialog, useShortcuts } from "./Shortcuts.tsx";
+import "./shell.css";
 
 interface Props {
   session: SessionState;
   onLogout: () => void;
 }
 
-const TITLES: Record<Route, string> = {
-  queue: "Queue",
-  add: "Add NZBs",
-  history: "History",
-  servers: "Servers",
-  diagnostics: "Diagnostics",
-  settings: "Settings",
-};
-
 export function Shell({ session, onLogout }: Props) {
   const live = useEventStream();
-  const route = useRoute();
+  const { route, param } = useLocation();
   const { theme, toggle } = useTheme();
   const main = useRef<HTMLElement>(null);
   const first = useRef(true);
   const [status, setStatus] = useState<Status | null>(null);
   const [statusError, setStatusError] = useState("");
   const [now, setNow] = useState(() => Date.now());
+  const [servers, setServers] = useState<ServerEntry[]>([]);
+  const [problems, setProblems] = useState(0);
+  const [navOpen, setNavOpen] = useState(false);
+  const [palette, setPalette] = useState(false);
+  const [help, setHelp] = useState(false);
+  const [lostAt, setLostAt] = useState<number | null>(null);
 
   // Speed ages out when a job stops reporting; a 1 s tick re-evaluates it.
   useEffect(() => {
@@ -63,17 +84,50 @@ export function Shell({ session, onLogout }: Props) {
     if (streamStatus) setStatus(streamStatus);
   }, [streamStatus]);
 
-  // Keep the document title in step and hand focus to the new view on navigation.
+  // Servers for the sidebar footer, and queue problems for the activity badge.
   useEffect(() => {
-    document.title = `${TITLES[route]} · gonzbd`;
+    let alive = true;
+    api<ServerEntry[]>("/api/v1/servers").then(
+      (s) => alive && setServers(Array.isArray(s) ? s : []),
+      () => undefined,
+    );
+    fetchQueue(200, 0).then(
+      (q) =>
+        alive &&
+        setProblems((q.jobs ?? []).filter((j) => hasProblem(j.state)).length),
+      () => undefined,
+    );
+    return () => {
+      alive = false;
+    };
+  }, [live.refetchTick, route]);
+  const ids = useMemo(
+    () => servers.filter((s) => s.enabled && s.id).map((s) => s.id as string),
+    [servers],
+  );
+  const stats = useServerStats(ids);
+  const up = ids.filter((id) => !stats[id]?.down).length;
+
+  // How long the stream has been down, for the offline banner.
+  const reconnecting = live.connection === "reconnecting";
+  useEffect(() => {
+    setLostAt(reconnecting ? Date.now() : null);
+  }, [reconnecting]);
+
+  // Keep the document title in step and hand focus to the new view on navigation.
+  const info = infoFor(route);
+  useEffect(() => {
+    document.title = `${info.label} · gonzbd`;
+    setNavOpen(false);
     if (first.current) {
       first.current = false;
       return;
     }
     main.current?.focus();
-  }, [route]);
+  }, [info.label, route, param]);
 
-  async function togglePause() {
+  const paused = status?.downloads_paused ?? false;
+  const togglePause = useCallback(async () => {
     if (!status) return;
     setStatusError("");
     try {
@@ -83,89 +137,159 @@ export function Shell({ session, onLogout }: Props) {
         e instanceof Error ? e.message : "Could not change the pause state",
       );
     }
-  }
+  }, [status]);
+  const addNzb = useCallback(() => navigate("add"), []);
+  const showShortcuts = useCallback(() => setHelp(true), []);
+
+  useShortcuts({
+    openPalette: () => setPalette(true),
+    addNzb,
+    togglePause: () => void togglePause(),
+    toggleTheme: toggle,
+    showShortcuts,
+    blocked: palette || help,
+  });
 
   function skip(e: MouseEvent) {
     e.preventDefault(); // "#main" must not become a route
     main.current?.focus();
   }
 
-  const paused = status?.downloads_paused ?? false;
   const speed = totalSpeed(live.stream, now);
+  const active = navFor(route);
+  const items: NavItem[] = NAV.map((n) => ({
+    id: n.route,
+    label: n.label,
+    icon: n.icon,
+    href: hrefFor(n.route),
+    badge: n.route === "activity" && problems > 0 ? problems : undefined,
+  }));
+  const lost =
+    lostAt == null ? undefined : Math.max(0, Math.round((now - lostAt) / 1000));
 
   return (
     <LiveContext.Provider value={live}>
       <a className="skip-link" href="#main" onClick={skip}>
         Skip to main content
       </a>
-      <header className="app-header">
-        <div className="brand">gonzbd</div>
-        <nav aria-label="Primary">
-          <ul>
-            {ROUTES.map((r) => (
-              <li key={r.route}>
-                <a
-                  href={hrefFor(r.route)}
-                  aria-current={r.route === route ? "page" : undefined}
-                >
-                  {r.label}
-                </a>
-              </li>
-            ))}
-          </ul>
-        </nav>
-        <div className="status-area" role="group" aria-label="Download status">
-          <button
-            type="button"
-            aria-pressed={paused}
-            disabled={!status}
-            onClick={() => void togglePause()}
-            title="Pause or resume all downloads"
-          >
-            Pause all downloads
-          </button>
-          <span className="speed">
-            {paused ? "Paused" : formatSpeed(speed)}
-          </span>
-          {status && (
-            <span className="muted">
-              {status.bandwidth_limit > 0
-                ? `Limit ${formatSpeed(status.bandwidth_limit)}`
-                : "No limit"}
-            </span>
-          )}
-          {live.connection === "reconnecting" && (
-            <span role="status" className="reconnecting">
-              Reconnecting&hellip;
-            </span>
-          )}
+      <div className="gz-app">
+        <div className={"gz-side" + (navOpen ? " gz-side--open" : "")}>
+          <Sidebar
+            brand={
+              <a className="gz-brand" href={hrefFor("dashboard")}>
+                <img src={logo} alt="" />
+                <span>gonzbd</span>
+              </a>
+            }
+            items={items}
+            active={active}
+            onSelect={() => setNavOpen(false)}
+            status={
+              servers.length === 0
+                ? "No servers configured"
+                : `${up} of ${servers.length} servers up`
+            }
+            user={{ name: session.username, role: "Admin" }}
+            onSignOut={onLogout}
+          />
         </div>
-        <div className="user-area">
-          <button
-            type="button"
-            aria-pressed={theme === "dark"}
-            onClick={toggle}
+        {navOpen && (
+          <div
+            className="gz-scrim"
+            aria-hidden="true"
+            onClick={() => setNavOpen(false)}
+          />
+        )}
+        <div className="gz-main">
+          <Topbar
+            crumbs={["gonzbd", ...info.crumbs]}
+            live={live.connection === "open"}
           >
-            Dark mode
-          </button>
-          <button type="button" onClick={onLogout}>
-            Sign out ({session.username})
-          </button>
+            <IconButton
+              className="gz-menu-btn"
+              icon="menu"
+              label="Open navigation"
+              aria-expanded={navOpen}
+              onClick={() => setNavOpen((o) => !o)}
+            />
+            <div
+              className="gz-status"
+              role="group"
+              aria-label="Download status"
+            >
+              <span className="gz-mono gz-speed">
+                <Icon name="arrow-down" size={14} />
+                {paused ? "Paused" : formatSpeed(speed)}
+              </span>
+              {status && (
+                <Badge tone="outline" icon="gauge">
+                  {status.bandwidth_limit > 0
+                    ? `Limit ${formatSpeed(status.bandwidth_limit)}`
+                    : "No limit"}
+                </Badge>
+              )}
+              {reconnecting && (
+                <span role="status" className="gz-mono gz-reconnecting">
+                  Reconnecting&hellip;
+                </span>
+              )}
+            </div>
+            <IconButton
+              icon="search"
+              label={"Search (⌘K)"}
+              onClick={() => setPalette(true)}
+            />
+            <IconButton
+              icon="bell"
+              label="Notifications"
+              onClick={() => navigate("activity")}
+            />
+            <IconButton
+              icon={theme === "dark" ? "sun" : "moon"}
+              label="Switch theme"
+              onClick={toggle}
+            />
+            <Button
+              variant="secondary"
+              size="sm"
+              icon={paused ? "play" : "pause"}
+              disabled={!status}
+              aria-pressed={paused}
+              title="Pause or resume all downloads"
+              onClick={() => void togglePause()}
+            >
+              {paused ? "Resume all" : "Pause all"}
+            </Button>
+            <Button size="sm" icon="plus" onClick={addNzb}>
+              Add NZB
+            </Button>
+          </Topbar>
+          <main id="main" ref={main} tabIndex={-1} className="gz-content">
+            {reconnecting && (
+              <OfflineBanner
+                seconds={lost}
+                onRetry={() => window.location.reload()}
+              />
+            )}
+            {statusError && (
+              <Alert tone="bad" title="Could not change the pause state">
+                {statusError}
+              </Alert>
+            )}
+            <Page route={route} param={param} />
+          </main>
         </div>
-      </header>
-      {statusError && (
-        <p role="alert" className="error-banner">
-          {statusError}
-        </p>
-      )}
-      <main id="main" ref={main} tabIndex={-1}>
-        {route === "queue" && <Queue />}
-        {route === "add" && <Add />}
-        {route === "history" && <History />}
-        {route === "servers" && <Servers />}
-        {route === "diagnostics" && <Diagnostics />}
-        {route === "settings" && <Settings />}
-      </main>
+      </div>
+      <CommandMenu
+        open={palette}
+        onClose={() => setPalette(false)}
+        paused={paused}
+        togglePause={() => void togglePause()}
+        addNzb={addNzb}
+        toggleTheme={toggle}
+        showShortcuts={showShortcuts}
+      />
+      <ShortcutsDialog open={help} onClose={() => setHelp(false)} />
     </LiveContext.Provider>
   );
 }

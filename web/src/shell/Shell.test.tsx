@@ -1,0 +1,293 @@
+import {
+  act,
+  cleanup,
+  render,
+  screen,
+  waitFor,
+  within,
+} from "@testing-library/react";
+import userEvent from "@testing-library/user-event";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { setCsrfToken } from "../api/client.ts";
+import type { Job } from "../api/types.ts";
+import { NAV, parseHash, ROUTE_TABLE } from "../router.ts";
+import { FakeEventSource, mockApi, session } from "../test/helpers.ts";
+import { Shell } from "./Shell.tsx";
+
+const job = (id: string, over: Partial<Job> = {}): Job => ({
+  id,
+  name: `Show ${id}`,
+  category: "tv",
+  priority: 0,
+  state: "queued",
+  bytes: 1000,
+  created_at: "2026-01-01T00:00:00Z",
+  updated_at: "2026-01-01T00:00:00Z",
+  ...over,
+});
+
+const queue = {
+  total: 2,
+  limit: 50,
+  offset: 0,
+  jobs: [
+    job("a", { state: "downloading" }),
+    job("b", { state: "waiting_for_space" }),
+  ],
+};
+
+const status = {
+  downloads_paused: false,
+  postprocessing_paused: false,
+  bandwidth_limit: 5 * 1024 * 1024,
+};
+
+function setup(
+  extra: Record<string, unknown> = {},
+  onLogout = () => undefined,
+) {
+  const api = mockApi({
+    "GET /api/v1/queue": queue,
+    "GET /api/v1/history": { total: 0, limit: 5, offset: 0, jobs: [] },
+    "GET /api/v1/status": status,
+    "GET /api/v1/servers": [
+      { id: "s1", name: "One", enabled: true },
+      { id: "s2", name: "Two", enabled: true },
+      { id: "s3", name: "Three", enabled: false },
+    ],
+    "GET /api/v1/servers/s1/stats": { server_id: "s1" },
+    "GET /api/v1/servers/s2/stats": {
+      server_id: "s2",
+      down: {
+        since: "x",
+        next_retry: "y",
+        last_error: "refused",
+        consecutive_failures: 3,
+      },
+    },
+    "PUT /api/v1/status": { ...status, downloads_paused: true },
+    ...extra,
+  });
+  vi.stubGlobal("fetch", api.fetch);
+  render(<Shell session={session} onLogout={onLogout} />);
+  return api;
+}
+
+/** An in-memory Storage: the test runtime has no usable localStorage. */
+function fakeStorage(): Storage {
+  const m = new Map<string, string>();
+  return {
+    get length() {
+      return m.size;
+    },
+    clear: () => m.clear(),
+    getItem: (k) => m.get(k) ?? null,
+    key: (i) => [...m.keys()][i] ?? null,
+    removeItem: (k) => void m.delete(k),
+    setItem: (k, v) => void m.set(k, String(v)),
+  };
+}
+
+beforeEach(() => {
+  Object.defineProperty(window, "localStorage", {
+    value: fakeStorage(),
+    configurable: true,
+  });
+  FakeEventSource.reset();
+  vi.stubGlobal("EventSource", FakeEventSource);
+  window.location.hash = "#/dashboard";
+  window.localStorage.clear();
+  delete document.documentElement.dataset.theme;
+  setCsrfToken("tok");
+});
+afterEach(() => {
+  cleanup();
+  vi.unstubAllGlobals();
+});
+
+describe("routes", () => {
+  // A design screen without a route would be unreachable.
+  it("gives every design screen a route that round-trips through the hash", () => {
+    for (const r of ROUTE_TABLE) {
+      expect(parseHash(`#/${r.path}`).route).toBe(r.route);
+    }
+    expect(parseHash("#/job/abc%20d")).toEqual({
+      route: "job",
+      param: "abc d",
+    });
+    expect(parseHash("#/settings/storage").route).toBe("settings-storage");
+    expect(parseHash("#/nonsense").route).toBe("dashboard");
+    expect(NAV.map((n) => n.label)).toEqual([
+      "Dashboard",
+      "Queue",
+      "History",
+      "Servers",
+      "Statistics",
+      "Scheduler",
+      "Diagnostics",
+      "Activity log",
+      "Settings",
+    ]);
+  });
+});
+
+describe("Shell", () => {
+  // The sidebar of Main.dc.html: logo, nav, activity badge, server footer, user block.
+  it("renders the sidebar with the logo, nav, badge, servers up and the user", async () => {
+    const onLogout = vi.fn();
+    setup({}, onLogout);
+    const nav = screen.getByRole("navigation", { name: "Primary" });
+    // One queue job is waiting for disk space: the activity badge counts it.
+    await within(nav).findByText("1");
+    expect(
+      within(nav)
+        .getAllByRole("link")
+        .map((a) => a.textContent),
+    ).toEqual([
+      "Dashboard",
+      "Queue",
+      "History",
+      "Servers",
+      "Statistics",
+      "Scheduler",
+      "Diagnostics",
+      "Activity log1",
+      "Settings",
+    ]);
+    expect(
+      within(nav)
+        .getByRole("link", { name: "Dashboard" })
+        .getAttribute("aria-current"),
+    ).toBe("page");
+    // s1 is up, s2 is down, s3 is disabled: 1 of 3 configured servers.
+    expect(await screen.findByText("1 of 3 servers up")).toBeTruthy();
+    expect(screen.getByText("admin")).toBeTruthy();
+    expect(document.querySelector(".az-sidebar__brand img")).toBeTruthy();
+    await userEvent.click(screen.getByRole("button", { name: "Sign out" }));
+    expect(onLogout).toHaveBeenCalledOnce();
+  });
+
+  // The top bar of Main.dc.html: crumbs, LIVE, speed, limit, search, bell, theme, pause, add.
+  it("renders the top bar with crumbs, live speed, the limit and the actions", async () => {
+    setup();
+    const bar = screen.getByRole("banner");
+    expect(
+      within(bar).getByRole("navigation", { name: "Breadcrumb" }).textContent,
+    ).toBe("gonzbdDashboard");
+    expect(await within(bar).findByText("Limit 5.0 MiB/s")).toBeTruthy();
+    for (const name of [
+      "Search (⌘K)",
+      "Notifications",
+      "Switch theme",
+      "Pause all",
+      "Add NZB",
+    ]) {
+      expect(within(bar).getByRole("button", { name })).toBeTruthy();
+    }
+    // LIVE shows once the stream has said hello.
+    expect(within(bar).queryByText("LIVE")).toBeNull();
+    act(() => FakeEventSource.last.emit("hello", { seq: 1 }));
+    expect(await within(bar).findByText("LIVE")).toBeTruthy();
+    act(() =>
+      FakeEventSource.last.emit("batch", {
+        seq: 2,
+        items: [
+          {
+            topic: "job",
+            key: "a",
+            data: {
+              JobID: "a",
+              BytesDone: 1,
+              BytesTotal: 2,
+              Speed: 2 * 1024 * 1024,
+            },
+          },
+        ],
+      }),
+    );
+    expect(
+      within(screen.getByRole("group", { name: "Download status" })).getByText(
+        "2.0 MiB/s",
+      ),
+    ).toBeTruthy();
+  });
+
+  // Pause all must call the API and flip to Resume all.
+  it("Pause all PUTs the flag and the button becomes Resume all", async () => {
+    const { calls } = setup();
+    const btn = await screen.findByRole("button", { name: "Pause all" });
+    await waitFor(() =>
+      expect((btn as HTMLButtonElement).disabled).toBe(false),
+    );
+    await userEvent.click(btn);
+    await screen.findByRole("button", { name: "Resume all" });
+    const put = calls.find(
+      (c) => c.method === "PUT" && c.path === "/api/v1/status",
+    )!;
+    expect(JSON.parse(put.body as string)).toEqual({ downloads_paused: true });
+  });
+
+  // The theme toggle must switch <html data-theme> and survive a reload via localStorage.
+  it("the theme toggle switches data-theme and remembers the choice", async () => {
+    window.localStorage.setItem("gonzbd.theme", "dark");
+    document.documentElement.dataset.theme = "dark";
+    setup();
+    await userEvent.click(screen.getByRole("button", { name: "Switch theme" }));
+    expect(document.documentElement.dataset.theme).toBe("light");
+    expect(window.localStorage.getItem("gonzbd.theme")).toBe("light");
+    await userEvent.click(screen.getByRole("button", { name: "Switch theme" }));
+    expect(document.documentElement.dataset.theme).toBe("dark");
+    expect(window.localStorage.getItem("gonzbd.theme")).toBe("dark");
+  });
+
+  // Every screen of the design must render inside the shell, not a blank page.
+  it.each(
+    ROUTE_TABLE.filter((r) => r.route !== "job").map((r) => [r.route, r.path]),
+  )("%s renders a heading inside the shell", async (_route, path) => {
+    window.location.hash = `#/${path}`;
+    setup();
+    expect(screen.getByRole("navigation", { name: "Primary" })).toBeTruthy();
+    expect(
+      (await screen.findAllByRole("heading", { level: 1 })).length,
+    ).toBeGreaterThan(0);
+    expect(screen.getByRole("main")).toBeTruthy();
+  });
+
+  it("shows the job screen for #/job/<id>", async () => {
+    window.location.hash = "#/job/a";
+    setup({
+      "GET /api/v1/jobs/a": {
+        job: job("a"),
+        transitions: [
+          { from: "queued", to: "downloading", at: "2026-01-01T00:00:00Z" },
+        ],
+      },
+    });
+    expect(
+      await screen.findByRole("heading", { name: "Show a", level: 1 }),
+    ).toBeTruthy();
+    expect(screen.getByText(/queued → downloading/)).toBeTruthy();
+  });
+
+  // Dashboard numbers come from the stream and API, and a waiting job raises the disk alert.
+  it("the dashboard shows the queue, servers and a disk-space alert", async () => {
+    setup();
+    expect(
+      await screen.findByText("1 job is waiting for disk space"),
+    ).toBeTruthy();
+    expect(
+      screen.getByRole("link", { name: "Show a" }).getAttribute("href"),
+    ).toBe("#/job/a");
+    expect(
+      screen.getByRole("link", { name: "Open full queue (2)" }),
+    ).toBeTruthy();
+  });
+
+  it("shows the offline banner while the stream reconnects", async () => {
+    setup();
+    act(() => FakeEventSource.last.fail());
+    expect(
+      (await screen.findAllByText(/Reconnecting/)).length,
+    ).toBeGreaterThanOrEqual(2);
+  });
+});

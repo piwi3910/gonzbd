@@ -61,7 +61,7 @@ describe("App gate", () => {
   });
 
   // Showing login for an authenticated session would break this.
-  it("authenticated renders the shell with navigation and the queue", async () => {
+  it("authenticated renders the shell with navigation and the dashboard", async () => {
     vi.stubGlobal(
       "fetch",
       vi.fn(async (url: string) => {
@@ -82,10 +82,12 @@ describe("App gate", () => {
       }),
     );
     render(<App />);
-    expect(await screen.findByRole("heading", { name: "Queue" })).toBeTruthy();
+    expect(
+      await screen.findByRole("heading", { name: "Dashboard", level: 1 }),
+    ).toBeTruthy();
     const nav = screen.getByRole("navigation", { name: "Primary" });
     expect(
-      ["Queue", "History", "Servers", "Settings"].every((n) =>
+      ["Dashboard", "Queue", "History", "Servers", "Settings"].every((n) =>
         within(nav).getByRole("link", { name: n }),
       ),
     ).toBe(true);
