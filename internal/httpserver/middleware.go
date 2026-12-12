@@ -58,11 +58,9 @@ func (s *Server) logRequests(next http.Handler) http.Handler {
 		if o := s.observe.Load(); o != nil {
 			(*o)(r, sw.status, time.Since(start))
 		}
-		// Successful health probes (every few seconds from Docker or an
-		// orchestrator) would drown the log: they go to debug.
-		level := slog.LevelInfo
-		if sw.status == http.StatusOK && strings.Contains(r.URL.Path, "/healthz/") {
-			level = slog.LevelDebug
+		level := requestLevel(r, sw.status, time.Since(start))
+		if !s.log.Enabled(r.Context(), level) {
+			return
 		}
 		s.log.LogAttrs(r.Context(), level, "request",
 			slog.String("method", r.Method),
@@ -74,6 +72,42 @@ func (s *Server) logRequests(next http.Handler) http.Handler {
 			slog.Int64("bytes", sw.bytes),
 		)
 	})
+}
+
+// slowRequest is the duration above which a routine poll is still logged at
+// info.
+const slowRequest = time.Second
+
+// pollModes are the read-only SABnzbd API modes that Sonarr, Radarr and
+// dashboards poll every few seconds.
+var pollModes = map[string]bool{
+	"queue": true, "history": true, "version": true, "fullstatus": true, "status": true,
+	"get_config": true, "get_cats": true, "get_scripts": true, "warnings": true, "server_stats": true,
+}
+
+// requestLevel is the log level of a finished request. Successful routine
+// polls (health probes, read-only SABnzbd API calls without a name action,
+// GETs of the JSON API) go to debug: at one line per poll they would drown
+// the log, and writing them costs a measurable share of a poll's time behind
+// a container's log pipe (docs/spikes/api-latency.md). Changes, errors,
+// slow requests and page loads stay at info.
+func requestLevel(r *http.Request, status int, took time.Duration) slog.Level {
+	if r.Method != http.MethodGet || status >= http.StatusBadRequest || took >= slowRequest {
+		return slog.LevelInfo
+	}
+	p := r.URL.Path
+	switch {
+	case strings.Contains(p, "/healthz/"):
+		return slog.LevelDebug
+	case strings.HasSuffix(p, "/api") || strings.HasSuffix(p, "/api/"):
+		q := r.URL.Query()
+		if pollModes[q.Get("mode")] && q.Get("name") == "" {
+			return slog.LevelDebug
+		}
+	case strings.Contains(p, "/api/v1/") && !strings.HasSuffix(p, "/events"):
+		return slog.LevelDebug
+	}
+	return slog.LevelInfo
 }
 
 func (s *Server) recoverPanics(next http.Handler) http.Handler {

@@ -354,7 +354,11 @@ credentials, API keys and sensitive URL parameters redacted. For a terminal
 set `GONZBD_LOG_FORMAT=text`. `GONZBD_LOG_LEVEL` is `debug`, `info`
 (default), `warn` or `error`. The startup line logs the effective
 configuration with secrets masked. Per-request lines record method, path
-(never the query's secrets), status and duration. See
+(never the query's secrets), status and duration. Successful routine polls
+(health probes, read-only SABnzbd API calls such as `mode=queue` and
+`mode=history` without a `name` action, and GETs of the JSON API) are logged
+at `debug`; changes, errors and requests slower than one second are logged at
+`info`. Set `GONZBD_LOG_LEVEL=debug` to see every request. See
 [metrics.md](metrics.md#logs) for the format and what is redacted. Use
 Docker's log driver options (`max-size`, `max-file`) to cap their size.
 

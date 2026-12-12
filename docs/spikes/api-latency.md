@@ -57,10 +57,27 @@ consistent with a 1-3 ms median and a long tail once history has grown.
 **Request logging.** The access log line costs about 10.7 us per request with
 the production redacting handler (text or JSON, discarded writer; 11.9 us with
 logging against 1.2 us with INFO disabled, 120 allocations against 40). The
-write syscall to stderr is extra and not measured here. That is about 1% of the
-lab median, not the cause of the gap. Left unchanged: the line stays at INFO
-with the redacted query, which is what operators use to see what Sonarr and
-Radarr call.
+write to stderr is extra and not measured there.
+
+Measured after the history change, in Docker (Docker Desktop, Apple M5 Max,
+the image built from main at c2c02b1, an idle instance, 2800 keep-alive GETs
+after 200 warm-up), the line written to the container's log pipe is a large
+share of a poll:
+
+| call           | log level `info` p50 / p95 | `warn` p50 / p95 |
+| -------------- | -------------------------- | ---------------- |
+| `mode=queue`   | 281 / 433 us               | 187 / 287 us     |
+| `mode=history` | 241 / 306 us               | 178 / 312 us     |
+
+So successful routine polls (health probes, read-only SABnzbd modes without a
+`name` action, GETs of the JSON API) are now logged at debug; changes, errors
+and requests slower than one second stay at info
+(`httpserver.requestLevel`, `TestRoutinePollsLogAtDebug`). The same Docker
+measurement with the change, at the default level, alternating two runs per
+image: `mode=queue` p50 256-257 us before and 184-185 us after, `mode=history`
+245-249 us before and 169 us after. The arr
+integration suite runs gonzbd at debug, since its mode counts come from the
+request log.
 
 ## Changes
 
