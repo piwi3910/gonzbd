@@ -531,6 +531,8 @@ type Snapshot struct {
 	ArticlesMiss   int64
 	ArticlesFailed int64
 
+	Cost *Cost // nil when the server has no price
+
 	Pool *nntp.PoolStats // nil when the fetcher exposes none
 }
 
@@ -544,6 +546,10 @@ func (m *Manager) Snapshots() []Snapshot {
 		s := Snapshot{
 			ID: e.srv.ID, Name: e.srv.Name, Priority: e.srv.Priority, Fallback: e.srv.Role == RoleFallback, Enabled: e.srv.Enabled,
 			Bytes: e.bytes.Load(), ArticlesOK: e.ok.Load(), ArticlesMiss: e.missing.Load(), ArticlesFailed: e.failed.Load(),
+		}
+		if c := e.srv.Cost; c != nil {
+			cc := *c
+			s.Cost = &cc
 		}
 		if ps, ok := e.fetcher.(poolStatser); ok {
 			st := ps.Stats()

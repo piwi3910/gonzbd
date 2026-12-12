@@ -29,14 +29,15 @@ func newStats(ctx context.Context, st *store.Store, jobs *job.Repo, mgr *servers
 	return svc, nil
 }
 
-// statsServers reports the servers' cumulative counters and quotas. Server
-// prices (GONZBD-132) are not part of the server model yet, so Cost stays
-// nil; set it here when they are.
+// statsServers reports the servers' cumulative counters, quotas and prices.
 func statsServers(mgr *servers.Manager) []stats.ServerInfo {
 	snaps := mgr.Snapshots()
 	out := make([]stats.ServerInfo, 0, len(snaps))
 	for _, s := range snaps {
 		in := stats.ServerInfo{ID: s.ID, Name: s.Name, Fallback: s.Fallback, Bytes: s.Bytes, OK: s.ArticlesOK, Missing: s.ArticlesMiss}
+		if c := s.Cost; c != nil {
+			in.Cost = &stats.Cost{Amount: c.Amount, Currency: c.Currency, Per: c.Per}
+		}
 		if q, ok := mgr.Stats(s.ID); ok {
 			in.QuotaBytes, in.QuotaUsed, in.NextReset = q.QuotaBytes, q.QuotaUsed, q.NextReset
 		}

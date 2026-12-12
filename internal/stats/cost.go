@@ -8,7 +8,7 @@ import (
 )
 
 // CostNote explains why cost is null.
-const CostNote = "No server has a price yet (server cost arrives with GONZBD-132); bytes per server are recorded so cost can be computed once it does."
+const CostNote = "No server has a price yet; set one on the Servers page. Bytes per server are recorded, so cost is computed for the whole range once a price is set."
 
 // CostServer is one server's bytes and spend in the range.
 type CostServer struct {

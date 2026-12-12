@@ -1184,8 +1184,9 @@ paths:
         Spend is computed at read time from the stored bytes per server per
         day and the server's price: per block, the bytes' share of a block
         (the server's quota); per month, the monthly price prorated by day.
-        Until server prices exist (GONZBD-132) "available" is false, every
-        cost and total_cost is null and "note" says so. Spend per job is not
+        When no server has a price (cost on PUT /api/v1/servers/{id})
+        "available" is false, every cost and total_cost is null and "note"
+        says so. Spend per job is not
         recorded, so top_job is always null. "quota" lists the servers with a
         quota, with the daily rate of the last seven days, the days the
         remaining quota lasts at that rate and the date it runs out (null at
