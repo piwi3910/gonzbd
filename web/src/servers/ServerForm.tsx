@@ -1,9 +1,23 @@
-import { useEffect, useId, useRef, useState, type ReactNode, type SyntheticEvent } from "react";
+import { useEffect, useId, useRef, useState } from "react";
 import { api, ApiError } from "../api/client.ts";
-import type { QuotaPeriod, ServerEntry, TestResult } from "../api/types.ts";
+import type {
+  Account,
+  QuotaPeriod,
+  ServerEntry,
+  TestResult,
+} from "../api/types.ts";
+import {
+  Button,
+  Drawer,
+  Input,
+  RadioGroup,
+  Select,
+  Switch,
+} from "../ds/index.ts";
 import {
   emptyValues,
   FIELD_IDS,
+  NEW_ACCOUNT,
   nextPasswordInput,
   QUOTA_UNITS,
   toRequest,
@@ -13,427 +27,518 @@ import {
   type FormValues,
   type QuotaUnit,
 } from "./form.ts";
+import { TestAlert } from "./TestAlert.tsx";
 
-const WEEKDAYS = ["Sunday", "Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday"];
-
-const STAGE_LABEL: Record<string, string> = {
-  dns: "Finding the server",
-  tcp: "Connecting",
-  tls: "Secure connection (TLS)",
-  auth: "Signing in",
-  ok: "Connected",
-};
+const WEEKDAYS = [
+  "Sunday",
+  "Monday",
+  "Tuesday",
+  "Wednesday",
+  "Thursday",
+  "Friday",
+  "Saturday",
+];
 
 interface Props {
   /** The server being edited; null adds a new one. */
   server: ServerEntry | null;
+  accounts: Account[];
+  /** Rises when the page wants the form's first field focused. */
+  focusTick: number;
   onSaved: () => void;
   onCancel: () => void;
 }
 
-interface FieldProps {
-  id: string;
-  label: string;
-  error?: string;
-  hint?: string;
-  render: (p: { id: string; "aria-invalid": boolean; "aria-describedby": string | undefined }) => ReactNode;
-}
+/** Settings whose change makes the saved server need a new connection test. */
+const connectionKey = (v: FormValues) =>
+  [
+    v.host.trim(),
+    v.port,
+    v.tls,
+    v.username,
+    v.passwordTouched ? v.password : "",
+  ].join("|");
 
-function Field({ id, label, error, hint, render }: FieldProps) {
-  const errId = `${id}-err`;
-  const hintId = `${id}-hint`;
-  const describedBy = [error ? errId : "", hint ? hintId : ""].filter(Boolean).join(" ") || undefined;
-  return (
-    <div className="field">
-      <label htmlFor={id}>{label}</label>
-      {render({ id, "aria-invalid": !!error, "aria-describedby": describedBy })}
-      {hint && (
-        <p id={hintId} className="hint">
-          {hint}
-        </p>
-      )}
-      {error && (
-        <p id={errId} className="field-error">
-          {error}
-        </p>
-      )}
-    </div>
-  );
-}
-
-export function ServerForm({ server, onSaved, onCancel }: Props) {
+/**
+ * Adds or edits a server in the design's inline panel. A new or re-pointed
+ * server is saved only after a passing test, unless the user saves anyway.
+ */
+export function ServerForm({
+  server,
+  accounts,
+  focusTick,
+  onSaved,
+  onCancel,
+}: Props) {
   const uid = useId();
-  const [v, setV] = useState<FormValues>(() => (server ? valuesFrom(server) : emptyValues));
+  const [v, setV] = useState<FormValues>(() =>
+    server ? valuesFrom(server) : emptyValues,
+  );
   const [errors, setErrors] = useState<FieldErrors>({});
   const [formError, setFormError] = useState("");
   const [busy, setBusy] = useState(false);
   const [showPassword, setShowPassword] = useState(false);
-  const [test, setTest] = useState<{ pending: boolean; result?: TestResult; error?: string } | null>(null);
-  const heading = useRef<HTMLHeadingElement>(null);
-  const formRef = useRef<HTMLFormElement>(null);
-
-  useEffect(() => heading.current?.focus(), []);
+  const [test, setTest] = useState<{
+    pending: boolean;
+    result?: TestResult;
+    error?: string;
+    /** The failed test came from a save attempt: offer to save anyway. */
+    blocked?: boolean;
+  } | null>(null);
+  const root = useRef<HTMLDivElement>(null);
+  const baseline = useRef(server ? connectionKey(valuesFrom(server)) : "");
 
   const id = (k: string) => `${uid}-${FIELD_IDS[k] ?? k}`;
-  const set = <K extends keyof FormValues>(k: K, val: FormValues[K]) => setV((p) => ({ ...p, [k]: val }));
+  const set = <K extends keyof FormValues>(k: K, val: FormValues[K]) =>
+    setV((p) => ({ ...p, [k]: val }));
+  const err = (k: string) => errors[k];
 
-  function focusFirstError(errs: FieldErrors) {
-    for (const name of Object.keys(FIELD_IDS)) {
-      if (errs[name]) {
-        document.getElementById(id(name))?.focus();
-        return;
-      }
-    }
-  }
+  useEffect(() => {
+    if (focusTick > 0)
+      root.current?.querySelector<HTMLInputElement>("input")?.focus();
+  }, [focusTick]);
 
   function showErrors(errs: FieldErrors) {
     setErrors(errs);
     // Wait for aria-invalid to render before moving focus.
-    setTimeout(() => focusFirstError(errs), 0);
+    setTimeout(() => {
+      for (const name of Object.keys(FIELD_IDS)) {
+        if (errs[name]) {
+          document.getElementById(id(name))?.focus();
+          return;
+        }
+      }
+    }, 0);
   }
 
-  async function submit(e: SyntheticEvent) {
-    e.preventDefault();
+  async function runTest(): Promise<TestResult | null> {
+    setTest({ pending: true });
+    try {
+      // With an id and no password the API tests with the stored one.
+      const result = await api<TestResult>("/api/v1/servers/test", {
+        method: "POST",
+        body: { ...toRequest(v), id: server?.id },
+      });
+      setTest({ pending: false, result });
+      return result;
+    } catch (e) {
+      if (e instanceof ApiError && e.field && FIELD_IDS[e.field]) {
+        setTest(null);
+        showErrors({ [e.field]: e.message });
+      } else {
+        setTest({
+          pending: false,
+          error: e instanceof Error ? e.message : "The test could not run",
+        });
+      }
+      return null;
+    }
+  }
+
+  async function testOnly() {
+    const errs = validate(v);
+    const blocking: FieldErrors = {};
+    for (const k of ["host", "port"]) if (errs[k]) blocking[k] = errs[k];
+    if (Object.keys(blocking).length > 0) return showErrors(blocking);
+    setErrors({});
+    await runTest();
+  }
+
+  async function save(anyway: boolean) {
     const errs = validate(v);
     setFormError("");
     if (Object.keys(errs).length > 0) return showErrors(errs);
     setErrors({});
     setBusy(true);
     try {
+      if (!anyway && connectionKey(v) !== baseline.current) {
+        const r = await runTest();
+        if (!r || !r.ok) {
+          setTest((t) => (t ? { ...t, blocked: true } : t));
+          return;
+        }
+      }
       const body = toRequest(v);
-      if (server?.id) await api(`/api/v1/servers/${encodeURIComponent(server.id)}`, { method: "PUT", body });
-      else await api("/api/v1/servers", { method: "POST", body });
+      const saved = server?.id
+        ? await api<ServerEntry>(
+            `/api/v1/servers/${encodeURIComponent(server.id)}`,
+            { method: "PUT", body },
+          )
+        : await api<ServerEntry>("/api/v1/servers", { method: "POST", body });
+      if (v.accountId === NEW_ACCOUNT && saved.id) {
+        await api<Account>("/api/v1/accounts", {
+          method: "POST",
+          body: {
+            name: v.newAccountName.trim(),
+            max_conns: Number(v.newAccountMax),
+            members: [saved.id],
+          },
+        });
+      }
       onSaved();
-    } catch (err) {
-      if (err instanceof ApiError && err.field && FIELD_IDS[err.field]) {
-        showErrors({ [err.field]: err.message });
+    } catch (e) {
+      if (e instanceof ApiError && e.field && FIELD_IDS[e.field]) {
+        showErrors({ [e.field]: e.message });
       } else {
-        setFormError(err instanceof Error ? err.message : "Could not save the server");
+        setFormError(
+          e instanceof Error ? e.message : "Could not save the server",
+        );
       }
     } finally {
       setBusy(false);
     }
   }
 
-  async function runTest() {
-    const errs = validate(v);
-    const blocking: FieldErrors = {};
-    for (const k of ["host", "port"]) if (errs[k]) blocking[k] = errs[k];
-    if (Object.keys(blocking).length > 0) return showErrors(blocking);
-    setErrors({});
-    setTest({ pending: true });
-    try {
-      // With an id and no password the API tests with the stored one.
-      const body = { ...toRequest(v), id: server?.id };
-      const result = await api<TestResult>("/api/v1/servers/test", { method: "POST", body });
-      setTest({ pending: false, result });
-    } catch (err) {
-      if (err instanceof ApiError && err.field && FIELD_IDS[err.field]) {
-        setTest(null);
-        showErrors({ [err.field]: err.message });
-      } else {
-        setTest({ pending: false, error: err instanceof Error ? err.message : "The test could not run" });
-      }
-    }
-  }
-
-  const passwordHint = v.passwordStored
-    ? "A password is saved. It cannot be shown again. Type a new one to replace it; leave this unchanged to keep it."
-    : "Stored on this server and masked in the UI; masking is not encryption.";
+  const passwordHint = v.passwordStored ? (
+    <>
+      A password is saved. It cannot be shown again. Type a new one to replace
+      it; leave this unchanged to keep it.{" "}
+    </>
+  ) : (
+    <>Stored on this server and masked in the UI; masking is not encryption. </>
+  );
+  const quotaSet = v.quotaAmount.trim() !== "" || v.quotaPeriod !== "none";
+  const title = server ? `Edit ${server.name || server.host}` : "Add server";
 
   return (
-    <section aria-labelledby={`${uid}-title`} className="panel">
-      <h2 id={`${uid}-title`} tabIndex={-1} ref={heading}>
-        {server ? `Edit ${server.name || server.host}` : "Add server"}
-      </h2>
-      <form ref={formRef} onSubmit={(e) => void submit(e)} noValidate className="server-form">
-        {formError && (
-          <p role="alert" className="error-banner">
-            {formError}
-          </p>
-        )}
-
-        <fieldset>
-          <legend>Connection</legend>
-          <Field
+    <div ref={root}>
+      <Drawer
+        inline
+        title={title}
+        description="Saved only after a passing test, unless you save anyway"
+        width="100%"
+        footer={
+          <>
+            <Button variant="ghost" size="sm" onClick={onCancel}>
+              Cancel
+            </Button>
+            <Button
+              variant="secondary"
+              size="sm"
+              icon="plug"
+              onClick={() => void testOnly()}
+              disabled={test?.pending}
+            >
+              Test
+            </Button>
+            <Button
+              size="sm"
+              icon="check"
+              onClick={() => void save(false)}
+              disabled={busy}
+            >
+              {server ? "Save changes" : "Save server"}
+            </Button>
+          </>
+        }
+      >
+        <form
+          className="gz-form"
+          noValidate
+          onSubmit={(e) => {
+            e.preventDefault();
+            void save(false);
+          }}
+        >
+          {formError && (
+            <p role="alert" className="gz-form__err">
+              {formError}
+            </p>
+          )}
+          <Input
             id={id("name")}
-            label="Name"
-            error={errors.name}
-            hint="Optional. Defaults to the host name."
-            render={(p) => <input {...p} value={v.name} onChange={(e) => set("name", e.target.value)} />}
+            label="Display name"
+            value={v.name}
+            error={err("name")}
+            onChange={(e) => set("name", e.target.value)}
           />
-          <Field
-            id={id("host")}
-            label="Host"
-            error={errors.host}
-            render={(p) => (
-              <input
-                {...p}
-                required
-                autoComplete="off"
-                value={v.host}
-                onChange={(e) => set("host", e.target.value)}
-              />
-            )}
-          />
-          <Field
-            id={id("port")}
-            label="Port"
-            error={errors.port}
-            render={(p) => (
-              <input {...p} inputMode="numeric" value={v.port} onChange={(e) => set("port", e.target.value)} />
-            )}
-          />
-          <div className="field">
-            <label className="check">
-              <input type="checkbox" checked={v.tls} onChange={(e) => set("tls", e.target.checked)} />
-              Use TLS
-            </label>
+          <div className="gz-form__hostport">
+            <Input
+              id={id("host")}
+              label="Host"
+              mono
+              required
+              autoComplete="off"
+              value={v.host}
+              error={err("host")}
+              onChange={(e) => set("host", e.target.value)}
+            />
+            <Input
+              id={id("port")}
+              label="Port"
+              mono
+              inputMode="numeric"
+              value={v.port}
+              error={err("port")}
+              onChange={(e) => set("port", e.target.value)}
+            />
           </div>
-          <Field
-            id={id("username")}
-            label="Username"
-            error={errors.username}
-            render={(p) => (
-              <input
-                {...p}
-                autoComplete="off"
-                value={v.username}
-                onChange={(e) => set("username", e.target.value)}
-              />
-            )}
+          <Switch
+            label="TLS with certificate validation"
+            checked={v.tls}
+            onChange={(e) => set("tls", e.target.checked)}
           />
-          <Field
-            id={id("password")}
-            label="Password"
-            error={errors.password}
-            hint={passwordHint}
-            render={(p) => (
-              <span className="with-button">
-                <input
-                  {...p}
-                  type={showPassword && v.passwordTouched ? "text" : "password"}
-                  autoComplete="new-password"
-                  value={v.password}
-                  onFocus={(e) => {
-                    if (!v.passwordTouched && v.passwordStored) e.target.select();
-                  }}
-                  onChange={(e) => setV((prev) => ({ ...prev, ...nextPasswordInput(prev, e.target.value) }))}
-                />
-                <button
-                  type="button"
-                  aria-pressed={showPassword && v.passwordTouched}
-                  disabled={!v.passwordTouched}
-                  onClick={() => setShowPassword((s) => !s)}
-                >
-                  {showPassword && v.passwordTouched ? "Hide" : "Show"}
-                </button>
-              </span>
-            )}
-          />
-        </fieldset>
-
-        <fieldset>
-          <legend>Usage</legend>
-          <Field
-            id={id("role")}
+          <div className="gz-form__2">
+            <Input
+              id={id("username")}
+              label="Username"
+              autoComplete="off"
+              value={v.username}
+              error={err("username")}
+              onChange={(e) => set("username", e.target.value)}
+            />
+            <Input
+              id={id("password")}
+              label="Password"
+              type={showPassword && v.passwordTouched ? "text" : "password"}
+              autoComplete="new-password"
+              aria-describedby={
+                err("password")
+                  ? `${id("password")}-hint ${uid}-pwnote`
+                  : `${uid}-pwnote`
+              }
+              value={v.password}
+              error={err("password")}
+              onFocus={(e) => {
+                if (!v.passwordTouched && v.passwordStored) e.target.select();
+              }}
+              onChange={(e) =>
+                setV((prev) => ({
+                  ...prev,
+                  ...nextPasswordInput(prev, e.target.value),
+                }))
+              }
+            />
+          </div>
+          <p id={`${uid}-pwnote`} className="gz-form__note">
+            {passwordHint}
+            <button
+              type="button"
+              className="gz-linkbtn"
+              aria-pressed={showPassword && v.passwordTouched}
+              disabled={!v.passwordTouched}
+              onClick={() => setShowPassword((s) => !s)}
+            >
+              {showPassword && v.passwordTouched ? "Hide" : "Show"}
+            </button>
+          </p>
+          <div className="gz-form__2">
+            <Input
+              id={id("max_conns")}
+              label="Max connections"
+              mono
+              inputMode="numeric"
+              value={v.maxConns}
+              error={err("max_conns")}
+              hint="A ceiling; the tuner finds the best count"
+              onChange={(e) => set("maxConns", e.target.value)}
+            />
+            <Input
+              id={id("pipeline_depth")}
+              label="Pipeline depth"
+              mono
+              inputMode="numeric"
+              value={v.pipelineDepth}
+              error={err("pipeline_depth")}
+              onChange={(e) => set("pipelineDepth", e.target.value)}
+            />
+          </div>
+          <RadioGroup
             label="Role"
-            error={errors.role}
-            hint="Fallback servers are only asked for articles the primary ones are missing."
-            render={(p) => (
-              <select {...p} value={v.role} onChange={(e) => set("role", e.target.value as FormValues["role"])}>
-                <option value="primary">Primary</option>
-                <option value="fallback">Fallback</option>
-              </select>
-            )}
+            name={`${uid}-role`}
+            row
+            value={v.role}
+            options={[
+              { value: "primary", label: "Primary" },
+              { value: "fallback", label: "Fallback" },
+            ]}
+            onChange={(r) => set("role", r as FormValues["role"])}
           />
-          <Field
-            id={id("priority")}
-            label="Priority"
-            error={errors.priority}
-            hint="Lower numbers are tried first."
-            render={(p) => (
-              <input {...p} inputMode="numeric" value={v.priority} onChange={(e) => set("priority", e.target.value)} />
-            )}
+          <Select
+            id={id("account_id")}
+            label="Provider account"
+            value={v.accountId}
+            error={err("account_id")}
+            hint="Share an allowance with other entries of the same account"
+            options={[
+              { value: "", label: "Its own account" },
+              ...accounts.map((a) => ({ value: a.id ?? "", label: a.name })),
+              { value: NEW_ACCOUNT, label: "New shared account…" },
+            ]}
+            onChange={(e) => set("accountId", e.target.value)}
           />
-          <Field
-            id={id("max_conns")}
-            label="Max connections"
-            error={errors.max_conns}
-            hint="A ceiling. gonzbd decides how many to actually use."
-            render={(p) => (
-              <input {...p} inputMode="numeric" value={v.maxConns} onChange={(e) => set("maxConns", e.target.value)} />
-            )}
-          />
-          <Field
-            id={id("pipeline_depth")}
-            label="Pipeline depth"
-            error={errors.pipeline_depth}
-            render={(p) => (
-              <input
-                {...p}
-                inputMode="numeric"
-                value={v.pipelineDepth}
-                onChange={(e) => set("pipelineDepth", e.target.value)}
+          {v.accountId === NEW_ACCOUNT && (
+            <div className="gz-form__2">
+              <Input
+                id={id("account_name")}
+                label="Account name"
+                value={v.newAccountName}
+                error={err("account_name")}
+                onChange={(e) => set("newAccountName", e.target.value)}
               />
-            )}
-          />
-          <Field
-            id={id("retention_days")}
-            label="Retention (days)"
-            error={errors.retention_days}
-            hint="0 means unknown or unlimited."
-            render={(p) => (
-              <input
-                {...p}
+              <Input
+                id={id("account_max")}
+                label="Shared connections"
+                mono
                 inputMode="numeric"
-                value={v.retentionDays}
-                onChange={(e) => set("retentionDays", e.target.value)}
+                value={v.newAccountMax}
+                error={err("account_max")}
+                hint="All its entries together"
+                onChange={(e) => set("newAccountMax", e.target.value)}
               />
-            )}
-          />
-          <div className="field">
-            <label className="check">
-              <input type="checkbox" checked={v.enabled} onChange={(e) => set("enabled", e.target.checked)} />
-              Enabled
-            </label>
+            </div>
+          )}
+          <div className="gz-form__2">
+            <Input
+              id={id("quota_bytes")}
+              label="Quota"
+              mono
+              inputMode="decimal"
+              placeholder="No quota"
+              value={v.quotaAmount}
+              error={err("quota_bytes")}
+              onChange={(e) =>
+                setV((p) => ({
+                  ...p,
+                  quotaAmount: e.target.value,
+                  quotaPeriod:
+                    p.quotaPeriod === "none" && e.target.value.trim() !== ""
+                      ? "block"
+                      : p.quotaPeriod,
+                }))
+              }
+            />
+            <Input
+              id={id("retention_days")}
+              label="Retention (days)"
+              mono
+              inputMode="numeric"
+              value={v.retentionDays}
+              error={err("retention_days")}
+              hint="0 means unknown or unlimited"
+              onChange={(e) => set("retentionDays", e.target.value)}
+            />
           </div>
-        </fieldset>
-
-        <fieldset>
-          <legend>Shared account</legend>
-          <Field
-            id={id("account")}
-            label="Account name"
-            error={errors.account}
-            hint="Servers with the same account name share one connection limit."
-            render={(p) => <input {...p} value={v.account} onChange={(e) => set("account", e.target.value)} />}
-          />
-          <Field
-            id={id("account_max_conns")}
-            label="Account max connections"
-            error={errors.account_max_conns}
-            render={(p) => (
-              <input
-                {...p}
-                inputMode="numeric"
-                value={v.accountMaxConns}
-                onChange={(e) => set("accountMaxConns", e.target.value)}
+          {quotaSet && (
+            <div className="gz-form__2">
+              <Select
+                label="Quota unit"
+                value={v.quotaUnit}
+                options={QUOTA_UNITS.map((u) => u.unit)}
+                onChange={(e) => set("quotaUnit", e.target.value as QuotaUnit)}
               />
-            )}
-          />
-        </fieldset>
-
-        <fieldset>
-          <legend>Quota</legend>
-          <Field
-            id={id("quota_period")}
-            label="Quota period"
-            error={errors.quota_period}
-            render={(p) => (
-              <select
-                {...p}
+              <Select
+                id={id("quota_period")}
+                label="Quota period"
                 value={v.quotaPeriod}
+                error={err("quota_period")}
+                options={[
+                  { value: "none", label: "No quota" },
+                  { value: "block", label: "Block (no reset)" },
+                  { value: "daily", label: "Daily" },
+                  { value: "weekly", label: "Weekly" },
+                  { value: "monthly", label: "Monthly" },
+                ]}
                 onChange={(e) => {
                   const period = e.target.value as QuotaPeriod;
-                  setV((prev) => ({
-                    ...prev,
+                  setV((p) => ({
+                    ...p,
                     quotaPeriod: period,
                     quotaResetDay: period === "monthly" ? "1" : "0",
                   }));
                 }}
-              >
-                <option value="none">No quota</option>
-                <option value="daily">Daily</option>
-                <option value="weekly">Weekly</option>
-                <option value="monthly">Monthly</option>
-              </select>
-            )}
-          />
-          <Field
-            id={id("quota_bytes")}
-            label="Quota amount"
-            error={errors.quota_bytes}
-            hint="The server stops using this entry once the quota is used up."
-            render={(p) => (
-              <span className="with-button">
-                <input
-                  {...p}
-                  inputMode="decimal"
-                  value={v.quotaAmount}
-                  onChange={(e) => set("quotaAmount", e.target.value)}
-                />
-                <select
-                  aria-label="Quota unit"
-                  value={v.quotaUnit}
-                  onChange={(e) => set("quotaUnit", e.target.value as QuotaUnit)}
-                >
-                  {QUOTA_UNITS.map((u) => (
-                    <option key={u.unit}>{u.unit}</option>
-                  ))}
-                </select>
-              </span>
-            )}
-          />
+              />
+            </div>
+          )}
           {v.quotaPeriod === "weekly" && (
-            <Field
+            <Select
               id={id("quota_reset_day")}
               label="Resets on"
-              error={errors.quota_reset_day}
-              render={(p) => (
-                <select {...p} value={v.quotaResetDay} onChange={(e) => set("quotaResetDay", e.target.value)}>
-                  {WEEKDAYS.map((d, i) => (
-                    <option key={d} value={i}>
-                      {d}
-                    </option>
-                  ))}
-                </select>
-              )}
+              value={v.quotaResetDay}
+              error={err("quota_reset_day")}
+              options={WEEKDAYS.map((d, i) => ({ value: String(i), label: d }))}
+              onChange={(e) => set("quotaResetDay", e.target.value)}
             />
           )}
           {v.quotaPeriod === "monthly" && (
-            <Field
+            <Input
               id={id("quota_reset_day")}
               label="Resets on day of month"
-              error={errors.quota_reset_day}
-              hint="1 to 28."
-              render={(p) => (
-                <input
-                  {...p}
-                  inputMode="numeric"
-                  value={v.quotaResetDay}
-                  onChange={(e) => set("quotaResetDay", e.target.value)}
-                />
-              )}
+              mono
+              inputMode="numeric"
+              value={v.quotaResetDay}
+              error={err("quota_reset_day")}
+              hint="1 to 28"
+              onChange={(e) => set("quotaResetDay", e.target.value)}
             />
           )}
-        </fieldset>
-
-        <div className="form-actions">
-          <button type="submit" className="primary" disabled={busy}>
-            {server ? "Save changes" : "Save server"}
-          </button>
-          <button type="button" onClick={() => void runTest()} disabled={test?.pending}>
-            Test connection
-          </button>
-          <button type="button" onClick={onCancel}>
-            Cancel
-          </button>
-        </div>
-        <div role="status" className="test-result">
-          {test?.pending && <p>Testing...</p>}
-          {test?.error && <p className="bad-text">{test.error}</p>}
-          {test?.result && <TestOutcome r={test.result} />}
-        </div>
-      </form>
-    </section>
-  );
-}
-
-export function TestOutcome({ r }: { r: TestResult }) {
-  return (
-    <p className={r.ok ? "ok-text" : "bad-text"}>
-      <strong>{r.ok ? "Success" : "Failed"}</strong> &middot; {STAGE_LABEL[r.stage] ?? r.stage}: {r.message}
-    </p>
+          <div className="gz-form__2">
+            <Input
+              id={id("priority")}
+              label="Priority"
+              mono
+              inputMode="numeric"
+              value={v.priority}
+              error={err("priority")}
+              hint="Lower numbers are tried first"
+              onChange={(e) => set("priority", e.target.value)}
+            />
+            <Input
+              id={id("cost_amount")}
+              label="Cost"
+              mono
+              inputMode="decimal"
+              placeholder="No cost"
+              value={v.costAmount}
+              error={err("cost")}
+              onChange={(e) => set("costAmount", e.target.value)}
+            />
+          </div>
+          {v.costAmount.trim() !== "" && (
+            <div className="gz-form__2">
+              <Input
+                label="Currency"
+                mono
+                maxLength={3}
+                value={v.costCurrency}
+                onChange={(e) => set("costCurrency", e.target.value)}
+              />
+              <Select
+                label="Cost is"
+                value={v.costPer}
+                options={[
+                  { value: "block", label: "Paid once for the quota" },
+                  { value: "month", label: "Paid every month" },
+                ]}
+                onChange={(e) =>
+                  set("costPer", e.target.value as FormValues["costPer"])
+                }
+              />
+            </div>
+          )}
+          {test && (
+            <>
+              <TestAlert
+                pending={test.pending}
+                result={test.result}
+                error={test.error}
+              />
+              {test.blocked && (
+                <div>
+                  <Button
+                    variant="secondary"
+                    size="sm"
+                    onClick={() => void save(true)}
+                    disabled={busy}
+                  >
+                    Save anyway
+                  </Button>
+                </div>
+              )}
+            </>
+          )}
+        </form>
+      </Drawer>
+    </div>
   );
 }

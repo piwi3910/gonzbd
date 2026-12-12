@@ -322,9 +322,9 @@ test.describe("TestUILiveAndScale", () => {
     // Servers: the per-server counters move while the lead job downloads.
     await go("#/servers");
     const downloaded = page
-      .getByRole("term")
-      .filter({ hasText: "Downloaded" })
-      .locator("xpath=following-sibling::dd[1]")
+      .locator(".gz-stat")
+      .filter({ hasText: "Today" })
+      .locator(".gz-stat__v")
       .first();
     await expect(downloaded).toBeVisible();
     const dBefore = await downloaded.textContent();

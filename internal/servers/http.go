@@ -11,25 +11,38 @@ import (
 // maskedPassword is what the API shows for a stored password.
 const maskedPassword = "********"
 
+// costJSON is the API form of Cost: the amount is in the currency's major
+// unit, per is "block" (once for the whole quota) or "month".
+type costJSON struct {
+	Amount   float64 `json:"amount"`
+	Currency string  `json:"currency"`
+	Per      string  `json:"per"`
+}
+
 type serverJSON struct {
-	ID              string    `json:"id,omitempty"`
-	Name            string    `json:"name"`
-	Host            string    `json:"host"`
-	Port            int       `json:"port"`
-	TLS             bool      `json:"tls"`
-	Username        string    `json:"username"`
-	Password        string    `json:"password"`
-	MaxConns        int       `json:"max_conns"`
-	PipelineDepth   int       `json:"pipeline_depth"`
-	Priority        int       `json:"priority"`
-	Role            string    `json:"role"`
-	Enabled         bool      `json:"enabled"`
-	RetentionDays   int       `json:"retention_days"`
+	ID            string `json:"id,omitempty"`
+	Name          string `json:"name"`
+	Host          string `json:"host"`
+	Port          int    `json:"port"`
+	TLS           bool   `json:"tls"`
+	Username      string `json:"username"`
+	Password      string `json:"password"`
+	MaxConns      int    `json:"max_conns"`
+	PipelineDepth int    `json:"pipeline_depth"`
+	Priority      int    `json:"priority"`
+	Role          string `json:"role"`
+	Enabled       bool   `json:"enabled"`
+	RetentionDays int    `json:"retention_days"`
+	// AccountID is the shared provider account the entry belongs to; Account
+	// and AccountMaxConns echo that account's name and allowance. A write
+	// without account_id that names an account finds or creates it.
+	AccountID       string    `json:"account_id"`
 	Account         string    `json:"account"`
 	AccountMaxConns int       `json:"account_max_conns"`
 	QuotaBytes      int64     `json:"quota_bytes"`
 	QuotaPeriod     string    `json:"quota_period"`
 	QuotaResetDay   int       `json:"quota_reset_day"`
+	Cost            *costJSON `json:"cost"`
 	CreatedAt       time.Time `json:"created_at"`
 	UpdatedAt       time.Time `json:"updated_at"`
 }
@@ -40,9 +53,17 @@ func toJSON(s Server) serverJSON {
 	if s.Password != "" {
 		pw = maskedPassword
 	}
-	return serverJSON{s.ID, s.Name, s.Host, s.Port, s.TLS, s.Username, pw, s.MaxConns, s.PipelineDepth,
-		s.Priority, s.Role, s.Enabled, s.RetentionDays, s.Account, s.AccountMaxConns, s.QuotaBytes,
-		s.QuotaPeriod, s.QuotaResetDay, s.CreatedAt, s.UpdatedAt}
+	j := serverJSON{
+		ID: s.ID, Name: s.Name, Host: s.Host, Port: s.Port, TLS: s.TLS, Username: s.Username, Password: pw,
+		MaxConns: s.MaxConns, PipelineDepth: s.PipelineDepth, Priority: s.Priority, Role: s.Role, Enabled: s.Enabled,
+		RetentionDays: s.RetentionDays, AccountID: s.AccountID, Account: s.Account, AccountMaxConns: s.AccountMaxConns,
+		QuotaBytes: s.QuotaBytes, QuotaPeriod: s.QuotaPeriod, QuotaResetDay: s.QuotaResetDay,
+		CreatedAt: s.CreatedAt, UpdatedAt: s.UpdatedAt,
+	}
+	if s.Cost != nil {
+		j.Cost = &costJSON{Amount: s.Cost.Amount, Currency: s.Cost.Currency, Per: s.Cost.Per}
+	}
+	return j
 }
 
 // fromJSON treats the mask as "keep the stored password".
@@ -51,11 +72,15 @@ func (j serverJSON) server() Server {
 	if pw == maskedPassword {
 		pw = ""
 	}
-	return Server{ID: j.ID, Name: j.Name, Host: j.Host, Port: j.Port, TLS: j.TLS, Username: j.Username,
+	s := Server{ID: j.ID, Name: j.Name, Host: j.Host, Port: j.Port, TLS: j.TLS, Username: j.Username,
 		Password: pw, MaxConns: j.MaxConns, PipelineDepth: j.PipelineDepth, Priority: j.Priority,
-		Role: j.Role, Enabled: j.Enabled, RetentionDays: j.RetentionDays, Account: j.Account,
+		Role: j.Role, Enabled: j.Enabled, RetentionDays: j.RetentionDays, AccountID: j.AccountID, Account: j.Account,
 		AccountMaxConns: j.AccountMaxConns, QuotaBytes: j.QuotaBytes, QuotaPeriod: j.QuotaPeriod,
 		QuotaResetDay: j.QuotaResetDay}
+	if j.Cost != nil {
+		s.Cost = &Cost{Amount: j.Cost.Amount, Currency: j.Cost.Currency, Per: j.Cost.Per}
+	}
+	return s
 }
 
 func writeJSON(w http.ResponseWriter, code int, v any) {
@@ -100,6 +125,12 @@ func (m *Manager) Routes(mux interface {
 	h("GET /api/v1/servers/{id}/stats", m.handleStats)
 	h("GET /api/v1/servers/{id}/tuning", m.handleTuning)
 	h("PUT /api/v1/servers/{id}/tuning", m.handleSetTuning)
+	h("GET /api/v1/servers/{id}/quota/forecast", m.handleForecast)
+	h("GET /api/v1/accounts", m.handleAccounts)
+	h("POST /api/v1/accounts", m.handleAccountCreate)
+	h("GET /api/v1/accounts/{id}", m.handleAccountGet)
+	h("PUT /api/v1/accounts/{id}", m.handleAccountUpdate)
+	h("DELETE /api/v1/accounts/{id}", m.handleAccountDelete)
 }
 
 func (m *Manager) handleList(w http.ResponseWriter, r *http.Request) {

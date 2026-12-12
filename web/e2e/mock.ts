@@ -236,11 +236,13 @@ export const servers = [
     role: "primary",
     enabled: true,
     retention_days: 4000,
+    account_id: "a1",
     account: "acme",
     account_max_conns: 40,
     quota_bytes: 1_099_511_627_776,
     quota_period: "monthly",
     quota_reset_day: 1,
+    cost: { amount: 9, currency: "USD", per: "month" },
     created_at: "2026-01-01T00:00:00Z",
     updated_at: "2026-01-01T00:00:00Z",
   },
@@ -256,17 +258,76 @@ export const servers = [
     pipeline_depth: 1,
     priority: 5,
     role: "fallback",
-    enabled: false,
+    enabled: true,
     retention_days: 0,
+    account_id: "",
     account: "",
     account_max_conns: 0,
-    quota_bytes: 0,
-    quota_period: "none",
+    quota_bytes: 500 * GIB,
+    quota_period: "block",
     quota_reset_day: 0,
+    cost: { amount: 15.5, currency: "USD", per: "block" },
     created_at: "2026-01-01T00:00:00Z",
     updated_at: "2026-01-01T00:00:00Z",
   },
 ];
+
+export const accounts = [
+  { id: "a1", name: "acme", max_conns: 40, members: ["s1"], in_use: 28 },
+];
+
+const tuning = (id: string) => ({
+  server_id: id,
+  tuned: 24,
+  ceiling: 30,
+  override: null,
+  mode: "auto",
+  state: "holding",
+  goodput_bytes_per_sec: 52_428_800,
+  window_seconds: 60,
+  decisions: [
+    {
+      at: "2026-05-01T12:04:10Z",
+      from: 24,
+      to: 24,
+      kind: "probe",
+      reason: "Goodput flat within 2% over 60 s",
+      goodput_bytes_per_sec: 52_428_800,
+      error_rate: 0,
+    },
+    {
+      at: "2026-05-01T12:03:10Z",
+      from: 20,
+      to: 24,
+      kind: "ramp",
+      reason: "+4 conns raised goodput 6.8%",
+      goodput_bytes_per_sec: 50_331_648,
+      error_rate: 0,
+    },
+    {
+      at: "2026-05-01T12:01:10Z",
+      from: 28,
+      to: 20,
+      kind: "backoff",
+      reason: "Error rate 2.1% above 1% limit",
+      goodput_bytes_per_sec: 41_943_040,
+      error_rate: 0.021,
+    },
+  ],
+});
+
+const forecast = (id: string) => ({
+  server_id: id,
+  quota_bytes: id === "s1" ? 1_099_511_627_776 : 500 * GIB,
+  quota_period: id === "s1" ? "monthly" : "block",
+  used_bytes: id === "s1" ? 300_000_000_000 : 412 * GIB,
+  remaining_bytes: id === "s1" ? 799_511_627_776 : 88 * GIB,
+  daily_rate_bytes: 10 * GIB,
+  days_left: id === "s1" ? 74.5 : 8.8,
+  run_out_date: id === "s1" ? "2026-07-20" : "2026-05-10",
+  next_reset: id === "s1" ? "2026-06-01T00:00:00Z" : null,
+  resets_before_run_out: id === "s1",
+});
 
 const stats = (id: string) => ({
   server_id: id,
@@ -276,8 +337,8 @@ const stats = (id: string) => ({
   articles_failed: 12,
   active_connections: id === "s1" ? 28 : 0,
   throughput_bytes_per_sec: id === "s1" ? 52_428_800 : 0,
-  quota_used: id === "s1" ? 300_000_000_000 : 0,
-  quota_bytes: id === "s1" ? 1_099_511_627_776 : 0,
+  quota_used: id === "s1" ? 300_000_000_000 : 412 * GIB,
+  quota_bytes: id === "s1" ? 1_099_511_627_776 : 500 * GIB,
   next_reset: "2026-06-01T00:00:00Z",
   latency_p95_ms: id === "s1" ? 38 : 0,
   bytes_today: id === "s1" ? 12_345_678_901 : 0,
@@ -623,7 +684,13 @@ export async function mockApi(
           stage: "ok",
           message:
             "Connected to news.provider.example on port 563 and signed in",
+          latency_ms: 212,
+          tls_version: "TLS 1.3",
+          cert_expires: "2099-08-01T00:00:00Z",
+          retention_days: null,
         });
+      case "GET /api/v1/accounts":
+        return json(route, accounts);
       case "GET /api/v1/jobs/9":
         return json(route, {
           job: failedJobs[0],
@@ -671,7 +738,23 @@ export async function mockApi(
         ok: true,
         stage: "ok",
         message: "Connected to news.provider.example on port 563 and signed in",
+        latency_ms: 212,
+        tls_version: "TLS 1.3",
+        cert_expires: "2099-08-01T00:00:00Z",
+        retention_days: null,
       });
+    }
+    if (method === "GET" && /^\/api\/v1\/servers\/[^/]+\/tuning$/.test(path)) {
+      const id = path.split("/")[4]!;
+      return id === "s1"
+        ? json(route, tuning(id))
+        : json(route, { error: "this server is not being tuned" }, 404);
+    }
+    if (
+      method === "GET" &&
+      /^\/api\/v1\/servers\/[^/]+\/quota\/forecast$/.test(path)
+    ) {
+      return json(route, forecast(path.split("/")[4]!));
     }
     if (method === "GET" && /^\/api\/v1\/servers\/[^/]+\/stats$/.test(path)) {
       return json(route, stats(path.split("/")[4]!));

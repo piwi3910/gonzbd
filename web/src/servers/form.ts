@@ -30,13 +30,22 @@ export interface FormValues {
   role: Role;
   enabled: boolean;
   retentionDays: string;
-  account: string;
-  accountMaxConns: string;
+  /** The shared provider account: "" is its own, NEW_ACCOUNT creates one from the two fields below. */
+  accountId: string;
+  newAccountName: string;
+  newAccountMax: string;
   quotaAmount: string;
   quotaUnit: QuotaUnit;
   quotaPeriod: QuotaPeriod;
   quotaResetDay: string;
+  /** Cost: the amount empty means no cost. */
+  costAmount: string;
+  costCurrency: string;
+  costPer: "block" | "month";
 }
+
+/** The account select's value that asks for a new shared account. */
+export const NEW_ACCOUNT = "__new__";
 
 export const emptyValues: FormValues = {
   name: "",
@@ -53,19 +62,24 @@ export const emptyValues: FormValues = {
   role: "primary",
   enabled: true,
   retentionDays: "0",
-  account: "",
-  accountMaxConns: "0",
+  accountId: "",
+  newAccountName: "",
+  newAccountMax: "",
   quotaAmount: "",
   quotaUnit: "GiB",
   quotaPeriod: "none",
   quotaResetDay: "0",
+  costAmount: "",
+  costCurrency: "USD",
+  costPer: "block",
 };
 
 /** Largest unit that divides the byte count exactly, so editing never rounds. */
 export function splitBytes(bytes: number): { amount: string; unit: QuotaUnit } {
   if (bytes <= 0) return { amount: "", unit: "GiB" };
   for (const u of [...QUOTA_UNITS].reverse()) {
-    if (bytes % u.factor === 0) return { amount: String(bytes / u.factor), unit: u.unit };
+    if (bytes % u.factor === 0)
+      return { amount: String(bytes / u.factor), unit: u.unit };
   }
   return { amount: String(bytes), unit: "bytes" };
 }
@@ -92,12 +106,16 @@ export function valuesFrom(s: ServerEntry): FormValues {
     role: s.role,
     enabled: s.enabled,
     retentionDays: String(s.retention_days),
-    account: s.account,
-    accountMaxConns: String(s.account_max_conns),
+    accountId: s.account_id ?? "",
+    newAccountName: "",
+    newAccountMax: "",
     quotaAmount: q.amount,
     quotaUnit: q.unit,
     quotaPeriod: s.quota_period,
     quotaResetDay: String(s.quota_reset_day),
+    costAmount: s.cost ? String(s.cost.amount) : "",
+    costCurrency: s.cost?.currency ?? "USD",
+    costPer: s.cost?.per ?? (s.quota_period === "block" ? "block" : "month"),
   };
 }
 
@@ -106,10 +124,16 @@ export function valuesFrom(s: ServerEntry): FormValues {
  * untouched field holds MASK; a change that still contains it was typed at the
  * mask's edge, one that deleted part of it clears the field.
  */
-export function nextPasswordInput(current: FormValues, raw: string): Pick<FormValues, "password" | "passwordTouched"> {
-  if (current.passwordTouched || !current.passwordStored) return { password: raw, passwordTouched: raw !== "" };
-  if (raw.includes(MASK)) return { password: raw.replace(MASK, ""), passwordTouched: raw !== MASK };
-  if (/^\*+$/.test(raw) && raw.length < MASK.length) return { password: "", passwordTouched: true };
+export function nextPasswordInput(
+  current: FormValues,
+  raw: string,
+): Pick<FormValues, "password" | "passwordTouched"> {
+  if (current.passwordTouched || !current.passwordStored)
+    return { password: raw, passwordTouched: raw !== "" };
+  if (raw.includes(MASK))
+    return { password: raw.replace(MASK, ""), passwordTouched: raw !== MASK };
+  if (/^\*+$/.test(raw) && raw.length < MASK.length)
+    return { password: "", passwordTouched: true };
   return { password: raw, passwordTouched: true };
 }
 
@@ -121,7 +145,8 @@ export function passwordToSend(v: FormValues): string {
   return v.passwordTouched ? v.password : "";
 }
 
-const intOf = (s: string): number | null => (/^-?\d+$/.test(s.trim()) ? Number(s.trim()) : null);
+const intOf = (s: string): number | null =>
+  /^-?\d+$/.test(s.trim()) ? Number(s.trim()) : null;
 
 export type FieldErrors = Partial<Record<string, string>>;
 
@@ -133,24 +158,40 @@ export function validate(v: FormValues): FieldErrors {
   const e: FieldErrors = {};
   if (v.host.trim() === "") e.host = "The host name is required";
   const port = intOf(v.port);
-  if (port === null || port < 1 || port > 65535) e.port = "The port must be between 1 and 65535";
+  if (port === null || port < 1 || port > 65535)
+    e.port = "The port must be between 1 and 65535";
   const conns = intOf(v.maxConns);
-  if (conns === null || conns < 1) e.max_conns = "At least one connection is required";
+  if (conns === null || conns < 1)
+    e.max_conns = "At least one connection is required";
   const depth = v.pipelineDepth.trim() === "" ? 0 : intOf(v.pipelineDepth);
-  if (depth === null || depth < 0) e.pipeline_depth = "The pipeline depth must be at least 1";
-  if (intOf(v.priority) === null) e.priority = "The priority must be a whole number";
+  if (depth === null || depth < 0)
+    e.pipeline_depth = "The pipeline depth must be at least 1";
+  if (intOf(v.priority) === null)
+    e.priority = "The priority must be a whole number";
   const ret = intOf(v.retentionDays || "0");
-  if (ret === null || ret < 0) e.retention_days = "Retention cannot be negative";
+  if (ret === null || ret < 0)
+    e.retention_days = "Retention cannot be negative";
 
-  const accMax = intOf(v.accountMaxConns || "0");
-  if (accMax === null) e.account_max_conns = "Enter a whole number";
-  else if (v.account.trim() === "" && accMax !== 0)
-    e.account_max_conns = "Set an account name to share a connection limit";
-  else if (v.account.trim() !== "" && accMax < 1)
-    e.account_max_conns = "An account needs a shared connection limit of at least 1";
+  if (v.accountId === NEW_ACCOUNT) {
+    if (v.newAccountName.trim() === "")
+      e.account_name = "The account name is required";
+    const max = intOf(v.newAccountMax);
+    if (max === null || max < 1)
+      e.account_max =
+        "An account needs a shared connection limit of at least 1";
+  }
+
+  if (v.costAmount.trim() !== "") {
+    const cost = Number(v.costAmount);
+    if (!Number.isFinite(cost) || cost < 0)
+      e.cost = "The cost cannot be negative";
+    else if (!/^[A-Za-z]{3}$/.test(v.costCurrency.trim()))
+      e.cost = "The currency must be a three letter code such as USD";
+  }
 
   const amount = v.quotaAmount.trim() === "" ? 0 : Number(v.quotaAmount);
-  if (!Number.isFinite(amount) || amount < 0) e.quota_bytes = "The quota cannot be negative";
+  if (!Number.isFinite(amount) || amount < 0)
+    e.quota_bytes = "The quota cannot be negative";
   else if (v.quotaPeriod === "none" && amount !== 0)
     e.quota_period = "Choose daily, weekly or monthly for a quota";
   const day = intOf(v.quotaResetDay || "0");
@@ -177,11 +218,21 @@ export function toRequest(v: FormValues): ServerEntry {
     role: v.role,
     enabled: v.enabled,
     retention_days: Number(v.retentionDays || "0"),
-    account: v.account.trim(),
-    account_max_conns: v.account.trim() === "" ? 0 : Number(v.accountMaxConns || "0"),
-    quota_bytes: v.quotaPeriod === "none" ? 0 : toBytes(v.quotaAmount, v.quotaUnit),
+    account_id: v.accountId === NEW_ACCOUNT ? "" : v.accountId,
+    account: "",
+    account_max_conns: 0,
+    quota_bytes:
+      v.quotaPeriod === "none" ? 0 : toBytes(v.quotaAmount, v.quotaUnit),
     quota_period: v.quotaPeriod,
     quota_reset_day: usesDay ? Number(v.quotaResetDay || "0") : 0,
+    cost:
+      v.costAmount.trim() === ""
+        ? null
+        : {
+            amount: Number(v.costAmount),
+            currency: v.costCurrency.trim().toUpperCase(),
+            per: v.costPer,
+          },
   };
 }
 
@@ -197,8 +248,10 @@ export const FIELD_IDS: Record<string, string> = {
   priority: "priority",
   role: "role",
   retention_days: "retention_days",
-  account: "account",
-  account_max_conns: "account_max_conns",
+  account_id: "account",
+  account_name: "account_name",
+  account_max: "account_max",
+  cost: "cost_amount",
   quota_bytes: "quota_amount",
   quota_period: "quota_period",
   quota_reset_day: "quota_reset_day",

@@ -19,7 +19,9 @@ export function useServerStats(ids: string[]): Record<string, ServerStats> {
     const poll = async () => {
       if (document.visibilityState === "hidden") return;
       const results = await Promise.allSettled(
-        list.map((id) => api<ServerStats>(`/api/v1/servers/${encodeURIComponent(id)}/stats`)),
+        list.map((id) =>
+          api<ServerStats>(`/api/v1/servers/${encodeURIComponent(id)}/stats`),
+        ),
       );
       if (cancelled) return;
       setStats((prev) => {
@@ -43,4 +45,3 @@ export function useServerStats(ids: string[]): Record<string, ServerStats> {
 
   return stats;
 }
-

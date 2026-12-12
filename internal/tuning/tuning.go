@@ -1002,6 +1002,7 @@ type Status struct {
 	Tuned     int        `json:"tuned"`
 	Ceiling   int        `json:"ceiling"`
 	Override  *int       `json:"override"`
+	Mode      string     `json:"mode"` // "auto", or "pin" while Override holds the count
 	State     string     `json:"state"`
 	Goodput   float64    `json:"goodput_bytes_per_sec"`
 	Window    float64    `json:"window_seconds"`
@@ -1009,10 +1010,10 @@ type Status struct {
 }
 
 func (t *Tuner) statusLocked(id string, s *srv) Status {
-	st := Status{ServerID: id, Tuned: s.limit, Ceiling: s.info.Ceiling, State: s.state, Goodput: s.lastG, Window: t.cfg.Window.Seconds()}
+	st := Status{ServerID: id, Tuned: s.limit, Ceiling: s.info.Ceiling, Mode: "auto", State: s.state, Goodput: s.lastG, Window: t.cfg.Window.Seconds()}
 	if s.override > 0 {
 		o := s.override
-		st.Override, st.State = &o, "pinned"
+		st.Override, st.State, st.Mode = &o, "pinned", "pin"
 	}
 	if st.State == "" {
 		st.State = "starting"
