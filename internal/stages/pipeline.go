@@ -42,6 +42,11 @@ type Options struct {
 	// <job dir>/_unpacked (paths relative to it). When ok, the first
 	// extraction level is skipped. Nil means no direct unpack.
 	DirectUnpacked func(jobID string) (files []string, ok bool)
+	// OnProgress receives how far the running stage of job j is, 0..1, while
+	// a verify, repair or extract worker runs. It is called at most a few
+	// times a second per task, from the goroutine reading the worker, and
+	// must be cheap. Nil reports nothing.
+	OnProgress func(j job.Job, stage string, fraction float64)
 	// Publish carries the test seams of storage.Publish.
 	Publish storage.PublishOptions
 	Logger  *slog.Logger
@@ -100,6 +105,20 @@ func runWorker[T any](ctx context.Context, sup *worker.Supervisor, t worker.Task
 	return res, out, nil
 }
 
+// progressFn returns the OnProgress hook of a worker task of stage for job j,
+// mapping the worker's done/total to a fraction; share and base place it in
+// the stage's range (base + share*fraction). Nil when nothing listens.
+func (s *Set) progressFn(j job.Job, stage string, base, share float64) func(worker.Progress) {
+	if s.o.OnProgress == nil {
+		return nil
+	}
+	return func(p worker.Progress) {
+		if p.Total > 0 {
+			s.o.OnProgress(j, stage, base+share*min(float64(p.Done)/float64(p.Total), 1))
+		}
+	}
+}
+
 // ---- verify ----
 
 type verifyStage struct{ s *Set }
@@ -142,6 +161,7 @@ func (v verifyStage) Run(ctx context.Context, j job.Job) (postproc.StageResult, 
 	}
 	res, out, err := runWorker[RepairOutcome](ctx, s.o.Supervisor, worker.Task{
 		Kind: "repair", Dir: dir, Payload: RepairTask{Dir: dir, VerifyOnly: true},
+		OnProgress: s.progressFn(j, "verify", 0, 1),
 	})
 	sr := postproc.StageResult{Outcome: res.Outcome, ExitCode: res.ExitCode, Log: res.Log}
 	if sr.Outcome != nil {
@@ -201,6 +221,7 @@ func (r repairStage) Run(ctx context.Context, j job.Job) (postproc.StageResult, 
 	}
 	res, out, err := runWorker[RepairOutcome](ctx, s.o.Supervisor, worker.Task{
 		Kind: "repair", Dir: dir, Payload: RepairTask{Dir: dir, Report: s.takeReport(j.ID, false)},
+		OnProgress: s.progressFn(j, "repair", 0, 1),
 	})
 	sr := postproc.StageResult{Outcome: res.Outcome, ExitCode: res.ExitCode, Log: res.Log}
 	if err != nil {
@@ -272,6 +293,10 @@ func (e extractStage) Run(ctx context.Context, j job.Job) (postproc.StageResult,
 	}
 
 	extracted := 0
+	// The first level of archives is the bulk of the work: it spans the
+	// progress up to 100%, weighted by the volumes' sizes. Archives inside
+	// archives hold at what has been reached.
+	var prog extractProgress
 	for depth := 0; depth <= s.o.MaxExtractDepth; depth++ {
 		root, skip := dir, true
 		if depth > 0 {
@@ -293,8 +318,14 @@ func (e extractStage) Run(ctx context.Context, j job.Job) (postproc.StageResult,
 		if len(found.First) == 0 {
 			break
 		}
+		if depth == 0 {
+			prog.total = 0
+			for _, first := range found.First {
+				prog.total += volumesSize(first)
+			}
+		}
 		for _, first := range found.First {
-			n, err := s.extractOne(ctx, dir, first, unpacked, password, &log, &sr)
+			n, err := s.extractOne(ctx, j, &prog, depth == 0, dir, first, unpacked, password, &log, &sr)
 			if err != nil {
 				return finish(err)
 			}
@@ -317,19 +348,18 @@ func (e extractStage) Run(ctx context.Context, j job.Job) (postproc.StageResult,
 // extractOne extracts one archive set into unpacked and returns the number of
 // files. Failures are explained in plain words and, apart from a worker that
 // died, are permanent: the same archive fails the same way again.
-func (s *Set) extractOne(ctx context.Context, jobDir, first, unpacked, password string, log *bytes.Buffer, sr *postproc.StageResult) (int, error) {
+func (s *Set) extractOne(ctx context.Context, j job.Job, prog *extractProgress, top bool, jobDir, first, unpacked, password string, log *bytes.Buffer, sr *postproc.StageResult) (int, error) {
 	name := filepath.Base(first)
-	var size int64
-	for _, v := range Volumes(first) {
-		if fi, err := os.Stat(v); err == nil {
-			size += fi.Size()
-		}
-	}
+	size := volumesSize(first)
 	est := storage.EstimateExtraction(size, -1)
 	res, out, err := runWorker[ExtractOutcome](ctx, s.o.Supervisor, worker.Task{
 		Kind: "extract", Dir: jobDir, EstimatedBytes: est.Bytes,
-		Payload: ExtractTask{Archive: first, Dest: unpacked, Password: password},
+		Payload:    ExtractTask{Archive: first, Dest: unpacked, Password: password, Size: size},
+		OnProgress: prog.hook(s, j, top, size),
 	})
+	if err == nil && res.OK && top {
+		prog.done += size
+	}
 	fmt.Fprintf(log, "== extract %s\n", name)
 	log.Write(redact(res.Log, password))
 	sr.Outcome, sr.ExitCode = res.Outcome, res.ExitCode

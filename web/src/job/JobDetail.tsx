@@ -136,6 +136,9 @@ export function JobDetail({ id }: { id: string }) {
       merged.files_done = prog.filesDone;
       merged.files_total = prog.filesTotal || merged.files_total;
     }
+    // Verify, repair and extract report how far they are on the stream.
+    if (prog?.stage && prog.stage === merged.stage)
+      merged.stage_progress = prog.stageProgress;
     if (merged.bytes_total > 0)
       merged.progress = Math.min(merged.bytes_done / merged.bytes_total, 1);
     return merged;
@@ -203,6 +206,9 @@ export function JobDetail({ id }: { id: string }) {
     if (i === 2 && state !== "submitted" && state !== "fetching_nzb")
       description =
         state === "paused" ? `paused ${pct}%` : stage > 2 ? "100%" : `${pct}%`;
+    // The running verify, repair or extract shows how far it is.
+    if (i === stage && i >= 3 && i <= 5 && qj.stage_progress > 0)
+      description = `${Math.round(qj.stage_progress * 100)}%`;
     return { label, description };
   });
 
@@ -449,7 +455,11 @@ export function JobDetail({ id }: { id: string }) {
                   icon={i < stage ? "check" : undefined}
                   dot={i === stage && state === "downloading"}
                 >
-                  {i === 2 && i === stage ? `Download ${pct}%` : label}
+                  {i === 2 && i === stage
+                    ? `Download ${pct}%`
+                    : i === stage && i >= 3 && qj.stage_progress > 0
+                      ? `${label} ${Math.round(qj.stage_progress * 100)}%`
+                      : label}
                 </Badge>
               );
             })}

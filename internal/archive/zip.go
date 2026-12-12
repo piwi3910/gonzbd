@@ -41,6 +41,9 @@ func extractZIP(ctx context.Context, path string, s *sink) error {
 		}
 	}
 
+	for _, f := range zr.File {
+		s.total += int64(f.CompressedSize64) //nolint:gosec // a size beyond int64 fails the entry's own checks
+	}
 	buf := make([]byte, zipCopyBuf)
 	for _, f := range zr.File {
 		if err := ctx.Err(); err != nil {
@@ -65,6 +68,7 @@ func extractZIP(ctx context.Context, path string, s *sink) error {
 		if p == nil {
 			continue
 		}
+		p.pack, p.unp = int64(f.CompressedSize64), int64(f.UncompressedSize64) //nolint:gosec // see above
 		if err := copyZIPEntry(ctx, p, f, buf); err != nil {
 			p.abort()
 			return err

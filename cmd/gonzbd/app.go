@@ -279,6 +279,7 @@ func start(ctx context.Context, cfg config.Config, st *store.Store, srv *httpser
 	if so.DirectUnpacked == nil {
 		so.DirectUnpacked = du.DirectUnpacked
 	}
+	so.OnProgress = qstate.StageProgress // GONZBD-141: live verify, repair and extract progress
 	set := stages.New(so)
 	po := postproc.Options{
 		Jobs: jobs, Store: st, Supervisor: so.Supervisor, Stages: set.Stages(), Finalize: set.Finalize, Logger: logger,

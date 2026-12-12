@@ -8,11 +8,20 @@ import (
 	"fmt"
 	"io"
 	"sync"
+	"sync/atomic"
+	"time"
 )
 
+// ProgressInterval is the shortest time between two progress lines a worker
+// sends: at most four per second per task.
+const ProgressInterval = 250 * time.Millisecond
+
 // Emitter lets a handler report progress and log lines to the supervisor.
-// Both are safe for concurrent use. Callers must aggregate: emit progress at
-// bounded intervals, never per buffer or per block.
+// Both are safe for concurrent use. Progress is coalesced by the emitter: it
+// sends at most one line per ProgressInterval and drops the ones in between,
+// so a handler may call it from a hot loop (a call that is dropped costs one
+// atomic load). A call with a message, or one that reaches its total, is
+// always sent.
 type Emitter interface {
 	Progress(done, total int64, msg string)
 	Log(line string)
@@ -58,6 +67,8 @@ type Needer interface {
 type emitter struct {
 	mu  sync.Mutex
 	out io.Writer
+
+	lastProgress atomic.Int64 // unix nanoseconds of the last progress line sent
 
 	in       *bufio.Reader // stdin after the task line
 	needMu   sync.Mutex    // one request at a time
@@ -138,6 +149,15 @@ func (e *emitter) send(m Message) {
 }
 
 func (e *emitter) Progress(done, total int64, msg string) {
+	now := time.Now().UnixNano()
+	if msg == "" && (total <= 0 || done < total) {
+		last := e.lastProgress.Load()
+		if now-last < int64(ProgressInterval) || !e.lastProgress.CompareAndSwap(last, now) {
+			return
+		}
+	} else {
+		e.lastProgress.Store(now)
+	}
 	e.send(Message{Type: TypeProgress, Done: done, Total: total, Msg: msg})
 }
 

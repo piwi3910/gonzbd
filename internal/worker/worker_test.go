@@ -390,3 +390,41 @@ func TestAdmissionWaitsForSpace(t *testing.T) {
 		t.Fatalf("waiting task: res=%+v err=%v", res, err)
 	}
 }
+
+// TestWorkerProgressReported (GONZBD-141): a handler that reports progress from
+// a hot loop reaches the supervisor at no more than four updates a second,
+// the values only go up, and the last one (the end) always arrives.
+// Fails if: Emitter.Progress sends every call, drops the final report, or
+// reports out of order.
+func TestWorkerProgressReported(t *testing.T) {
+	s := newSup(t, worker.Options{})
+	var mu sync.Mutex
+	var events []worker.Progress
+	start := time.Now()
+	res, err := s.Run(context.Background(), worker.Task{
+		Kind: "repair", Payload: testTask{Mode: "flood", HoldMS: 1100},
+		OnProgress: func(p worker.Progress) { mu.Lock(); events = append(events, p); mu.Unlock() },
+	})
+	if err != nil || !res.OK {
+		t.Fatalf("res=%+v err=%v", res, err)
+	}
+	var out struct{ Calls int64 }
+	if err := json.Unmarshal(res.Outcome, &out); err != nil || out.Calls < 1000 {
+		t.Fatalf("outcome %s (%v): the loop barely ran", res.Outcome, err)
+	}
+	mu.Lock()
+	defer mu.Unlock()
+	elapsed := time.Since(start)
+	// One line per 250 ms plus the first and the final one.
+	if limit := int(elapsed/worker.ProgressInterval) + 2; len(events) > limit || len(events) < 3 {
+		t.Fatalf("%d calls in %s produced %d events, want 3..%d", out.Calls, elapsed, len(events), limit)
+	}
+	for i := 1; i < len(events); i++ {
+		if events[i].Done < events[i-1].Done {
+			t.Fatalf("event %d went back: %+v after %+v", i, events[i], events[i-1])
+		}
+	}
+	if last := events[len(events)-1]; last.Done != out.Calls || last.Total != out.Calls {
+		t.Fatalf("last event %+v, want the end (%d of %d)", last, out.Calls, out.Calls)
+	}
+}
