@@ -73,8 +73,9 @@ type fakeProgress map[string]ProgressInfo
 func (f fakeProgress) Progress(id string) (ProgressInfo, bool) { p, ok := f[id]; return p, ok }
 
 type harness struct {
-	t          *testing.T
+	t          testing.TB
 	srv        *httptest.Server
+	handler    http.Handler
 	st         *store.Store
 	jobs       *job.Repo
 	cats       *categories.Repo
@@ -87,7 +88,7 @@ type harness struct {
 	fetched    map[string][]byte // addurl bodies by URL
 }
 
-func newHarness(t *testing.T) *harness {
+func newHarness(t testing.TB) *harness {
 	t.Helper()
 	ctx := context.Background()
 	st, err := store.Open(ctx, filepath.Join(t.TempDir(), "t.db"))
@@ -129,6 +130,7 @@ func newHarness(t *testing.T) *harness {
 	})
 	mux := http.NewServeMux()
 	api.Routes(muxAdapter{mux})
+	h.handler = mux
 	h.srv = httptest.NewServer(mux)
 	t.Cleanup(h.srv.Close)
 	return h

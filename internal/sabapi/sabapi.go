@@ -96,8 +96,9 @@ type Options struct {
 
 // API serves the SABnzbd-compatible endpoint.
 type API struct {
-	o   Options
-	log *slog.Logger
+	o     Options
+	log   *slog.Logger
+	pages pageCache
 }
 
 const defaultMaxUpload = 128 << 20
