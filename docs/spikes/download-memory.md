@@ -367,3 +367,76 @@ figure is unchanged.
 
 Not measured: the lab ARM node (kw worker-24), real article sizes, a slow
 disk with the chunk queue full.
+
+### GONZBD-121 follow-up: zero-copy handoff, wall time recovered
+
+The first version copied each decoded chunk into a second buffer for a pool of
+4 writers sharing one queue, and was 18 percent slower on linux/arm64. Changes,
+each measured in the Docker VM (linux/arm64) with 8 to 16 alternating runs
+against c2c02b1 (same harness patch):
+
+1. Zero copy. A connection reads into a pooled `dl.Chunk`; `yenc.Stream`
+   decodes in place; the writer queue takes that buffer (`OwnedDecoder`:
+   `FeedOwned` keeps it, the reader copies the bytes that follow the article
+   out into a fresh chunk, then `Handoff` queues it) and the writer returns it
+   to the pool. The bytes after the article must be copied before the hand-off,
+   since the writer may reuse the buffer at once; `TestReadStreamOwnedBuffers`
+   scribbles over the buffer at hand-off to check that.
+2. Writers. Four writers on one queue were slower than one: they contend for
+   the file lock. Chunks are now sharded by file (file index modulo writers),
+   so a file has one writer and two writers never share a file; 2 writers and
+   2 queued chunks each. The handoff count did not turn out to be the cost:
+   `strace -c -f` for 256 MiB gives futex 5613 (c2c02b1) and 5645 (now),
+   read 3750 and 4384, pwrite64 1055 and 2461, epoll_pwait 982 and 1899, all
+   syscalls 20.7k and 23.1k. So batching hand-offs per article would change
+   little (the futex calls per article are the same); the extra pwrite64s are
+   the smaller writes (about 192 KiB instead of one per article), which a
+   `pwritev` of adjacent chunks could merge. That was not done.
+3. Chunk size, with the sharded writers (2 writers, queue 2), 8 runs each:
+
+| chunk (read buffer) | wall median ms | vs before | heap in use peak MiB | heap above corpus MiB | alloc MiB |
+| ------------------- | -------------- | --------- | -------------------- | --------------------- | --------- |
+| before (c2c02b1)    | 246            |           | 29.1                 | 21.5                  | 23.5      |
+| 64 KiB              | 268            | +9%       | 16.8                 | 9.2                   | 10.6      |
+| 96 KiB              | 261            | +6%       | 18.6                 | 10.9                  | 11.5      |
+| 128 KiB             | 266            | +8%       | 19.5                 | 11.9                  | 12.4      |
+| 192 KiB             | 249            | +1%       | 20.0                 | 12.3                  | 14.1      |
+| 256 KiB             | 246            | 0%        | 20.8                 | 13.1                  | 16.0      |
+
+The same session's other layouts (all 256 KiB unless noted, 8 runs):
+4 writers on one queue of 8: 261 ms (+12%) and 24.1 MiB; 4 writers on one
+queue of 4: 254 ms (+9%) and 21.6 MiB; one writer, queue 4: +2% and +5% in two
+sessions and 20.8 MiB; copies (the first version) at 128 KiB: 283 ms (+21%) and
+21.4 MiB.
+
+The session-to-session spread of the "before" binary in this VM is 226 to 246 ms
+median, so a single table is good for about plus or minus 4 percent. Final
+choice: 192 KiB chunks, 2 sharded writers, 2 queued chunks each. Final
+comparison, linux/arm64 VM, medians [min-max]:
+
+| scenario (runs)                         |        | wall ms         | user + sys s | peak RSS MiB | heap in use peak MiB | heap above corpus MiB |
+| --------------------------------------- | ------ | --------------- | ------------ | ------------ | -------------------- | --------------------- |
+| healthy (16)                            | before | 230.5 [220-271] | 0.39 + 0.35  | 53.6         | 29.7                 | 22.0                  |
+|                                         | after  | 243 [236-690]   | 0.31 + 0.32  | 45.2         | 21.3                 | 13.6                  |
+| healthy, 12 runs in another session     | before | 238.5           | 0.39 + 0.35  | 53.6         | 30.2                 | 22.5                  |
+|                                         | after  | 256             | 0.32 + 0.34  | 45.1         | 21.5                 | 13.9                  |
+| `-depth 4` (8)                          | before | 246 [231-305]   | 0.40 + 0.35  | 76.9         | 52.9                 | 45.3                  |
+|                                         | after  | 253 [245-376]   | 0.30 + 0.37  | 46.7         | 22.3                 | 14.7                  |
+| `-latency 80ms -depth 4` (3)            | before | 2891            | 0.53 + 0.47  | 78.1         | 53.9                 | 46.1                  |
+|                                         | after  | 2900            | 0.43 + 0.49  | 47.1         | 22.6                 | 15.0                  |
+| missing, 2 servers, `-missing 0.05` (8) | before | 233 [225-266]   | 0.40 + 0.37  | 56.6         | 33.7                 | 26.1                  |
+|                                         | after  | 244 [241-261]   | 0.33 + 0.34  | 50.0         | 26.5                 | 18.8                  |
+
+Where the remaining 3 to 7 percent of wall goes: user CPU fell 20 percent and
+system CPU is equal or lower (0.32 against 0.35 s), so the time is not CPU. A
+healthy download here is 4 GB/s through loopback, and the old path read up to
+400 KB at a time into one buffer; a connection now reads at most one chunk,
+so it makes about 17 percent more reads, 2.3 times as many writes and about 1.9
+times as many epoll wake-ups per GiB (strace above), each a scheduling round
+trip with the server process. Larger chunks trade that against heap: the
+curve above is the whole trade (about 1 MiB of heap per 50 KiB of chunk for 20
+connections, 0 to 9 percent of wall). The latency-bound runs are unchanged.
+The heap above the corpus is still 13 to 15 MiB, of which about 5 MiB are
+chunk buffers (20 connections, queues, writers) and the rest garbage waiting
+for the next collection (17.6 MiB allocated per GiB, mostly per-article
+bookkeeping and the NZB) and per-segment state.

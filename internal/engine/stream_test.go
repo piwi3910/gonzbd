@@ -109,7 +109,7 @@ func TestStreamedHoldsNoArticleBuffer(t *testing.T) {
 	}
 	checkOutput(t, outputPath(t, v, j.ID), rel)
 	// Chunks in flight: one per connection, the writers' queue and the writers.
-	bound := int64(6+chunkQueueDepth+writers) * streamHold
+	bound := int64(6+writers*chunkQueueDepth+writers) * streamHold
 	if peak := e.peakBuffered.Load(); peak == 0 || peak > bound {
 		t.Fatalf("peak %d bytes held between decode and write, want 0 < peak <= %d", peak, bound)
 	}

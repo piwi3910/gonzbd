@@ -11,7 +11,7 @@ import (
 )
 
 const (
-	readerBufSize = 128 << 10
+	readerBufSize = dl.ChunkSize
 	// maxBodyBytes bounds one article body so a hostile server cannot make
 	// the client buffer without limit; real articles are well under 1 MiB.
 	maxBodyBytes = 64 << 20
@@ -37,10 +37,11 @@ var ErrProtocol = errors.New("nntp: protocol error")
 // copying of the payload is the dot-unstuffing that shifts it over a removed
 // dot (GONZBD-120).
 type reader struct {
-	src  io.Reader
-	buf  []byte // buf[r:w] has been received and not parsed
-	r, w int
-	err  error // read error held back until buf[r:w] is parsed
+	src   io.Reader
+	chunk *dl.Chunk // owns buf while a decoder may take it (readStream)
+	buf   []byte    // buf[r:w] has been received and not parsed
+	r, w  int
+	err   error // read error held back until buf[r:w] is parsed
 
 	// spare is the readerBufSize buffer while buf is a larger one holding
 	// bytes that did not fit it: input read past the end of a body when
@@ -235,6 +236,7 @@ func (r *reader) readBody(dst []byte) ([]byte, error) {
 // reusable. The result counts the body bytes received.
 func (r *reader) readStream(d dl.BodyDecoder) (int64, error) {
 	var total int64
+	od, owned := d.(dl.OwnedDecoder)
 	for {
 		if r.r == r.w {
 			if err := r.fill(); err != nil {
@@ -244,7 +246,28 @@ func (r *reader) readStream(d dl.BodyDecoder) (int64, error) {
 				return total, err
 			}
 		}
-		n, done := d.Feed(r.buf[r.r:r.w])
+		var n int
+		var done bool
+		if owned && r.spare == nil && len(r.buf) == dl.ChunkSize {
+			if r.chunk == nil {
+				r.chunk = &dl.Chunk{B: r.buf}
+			}
+			var kept bool
+			if n, done, kept = od.FeedOwned(r.buf[r.r:r.w], r.chunk); kept {
+				// The decoder owns the buffer now: carry on in a fresh one,
+				// with whatever was received past what it consumed.
+				total += int64(n)
+				rest := r.buf[r.r+n : r.w]
+				nc := dl.GetChunk()
+				w := copy(nc.B, rest)
+				r.chunk, r.buf = nc, nc.B
+				r.r, r.w = 0, w
+				n = 0
+				od.Handoff()
+			}
+		} else {
+			n, done = d.Feed(r.buf[r.r:r.w])
+		}
 		r.r += n
 		total += int64(n)
 		if done {
