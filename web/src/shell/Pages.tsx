@@ -2,6 +2,7 @@ import { Add } from "../add/Add.tsx";
 import { Dashboard } from "../dashboard/Dashboard.tsx";
 import { Diagnostics } from "../diagnostics/Diagnostics.tsx";
 import { History } from "../history/History.tsx";
+import { JobDetail } from "../job/JobDetail.tsx";
 import { Queue } from "../queue/Queue.tsx";
 import type { Route } from "../router.ts";
 import { Servers } from "../servers/Servers.tsx";
@@ -13,7 +14,6 @@ import { Settings } from "../settings/Settings.tsx";
 import { StorageSection } from "../settings/StorageSection.tsx";
 import "../settings/settings.css";
 import { StatesPage } from "../states/StatesPage.tsx";
-import { JobPage } from "./JobPage.tsx";
 import { PageHead } from "./PageHead.tsx";
 import { Planned } from "./Planned.tsx";
 
@@ -29,7 +29,7 @@ export function Page({ route, param }: { route: Route; param: string }) {
     case "queue":
       return <Queue />;
     case "job":
-      return <JobPage id={param} />;
+      return <JobDetail id={param} />;
     case "add":
       return <Add />;
     case "history":

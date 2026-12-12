@@ -1,0 +1,207 @@
+package jobview
+
+import (
+	"bytes"
+	"context"
+	"errors"
+	"sort"
+	"sync"
+	"time"
+
+	"github.com/piwi3910/gonzbd/internal/engine"
+	"github.com/piwi3910/gonzbd/internal/job"
+	"github.com/piwi3910/gonzbd/internal/nntp"
+	"github.com/piwi3910/gonzbd/internal/nzb"
+)
+
+// Prober checks which articles a server has without downloading them
+// (*nntp.Pool implements it with STAT). found[i] answers ids[i]; on an error
+// found is the answered prefix.
+type Prober interface {
+	Probe(ctx context.Context, ids []string) (found []bool, err error)
+}
+
+// Health check bounds: articles sampled per server and the time the whole
+// check may take.
+const (
+	SampleSize     = 40
+	HealthDeadline = 25 * time.Second
+)
+
+// Verdicts of a health check.
+const (
+	VerdictHealthy    = "healthy"
+	VerdictRepairable = "repairable"
+	VerdictLikelyFail = "likely_to_fail"
+	VerdictUnknown    = "unknown"
+)
+
+// ServerProbe is the outcome of probing one server.
+type ServerProbe struct {
+	ID      string `json:"id"`
+	Name    string `json:"name"`
+	Sampled int    `json:"sampled"`
+	Present int    `json:"present"`
+	Missing int    `json:"missing"`
+	// Error says why the server could not be probed (empty when it could).
+	Error string `json:"error,omitempty"`
+}
+
+// Healthcheck is the response of POST /jobs/{id}/healthcheck.
+type Healthcheck struct {
+	JobID string `json:"job_id"`
+	// Sampled is how many articles were picked, evenly across the job's data
+	// files, and each eligible server was asked about all of them.
+	Sampled int           `json:"sampled"`
+	Servers []ServerProbe `json:"servers"`
+	// PredictedCompleteness is the share of sampled articles at least one
+	// server has, 0..1; null when no server could be probed.
+	PredictedCompleteness *float64 `json:"predicted_completeness"`
+	// PredictedMissing scales the sample's missing share to the job's data articles.
+	PredictedMissing int `json:"predicted_missing"`
+	// Par2Blocks counts the recovery blocks the NZB offers, and Par2Coverage
+	// is those blocks divided by the predicted missing articles (one block per
+	// article), 1 when nothing is predicted missing.
+	Par2Blocks   int     `json:"par2_blocks"`
+	Par2Coverage float64 `json:"par2_coverage"`
+	Verdict      string  `json:"verdict"`
+	Detail       string  `json:"detail"`
+}
+
+// ErrNoProbe is returned when the service cannot reach any server.
+var ErrNoProbe = errors.New("jobview: no server to probe")
+
+// sample picks n message ids evenly across the data articles of the NZB and
+// reports the recovery blocks and the count of data articles.
+func sample(docs []*nzb.NZB, n int) (ids []string, blocks, data int) {
+	var all []string
+	for _, lf := range engine.Layout(docs) {
+		if lf.Index || lf.Volume {
+			blocks += lf.Blocks
+			continue
+		}
+		for _, sg := range lf.File.Segments {
+			all = append(all, sg.MessageID)
+		}
+	}
+	data = len(all)
+	if data <= n {
+		return all, blocks, data
+	}
+	for i := range n {
+		ids = append(ids, all[i*data/n])
+	}
+	return ids, blocks, data
+}
+
+// Healthcheck samples articles of the job's data files and asks each eligible
+// server (STAT) whether it has them, then predicts how complete the download
+// will be and whether PAR2 can cover the rest.
+func (s *Service) Healthcheck(ctx context.Context, j job.Job) (Healthcheck, error) {
+	hc := Healthcheck{JobID: j.ID, Servers: []ServerProbe{}}
+	if s.o.Servers == nil {
+		return hc, ErrNoProbe
+	}
+	raw, err := s.o.Jobs.NZB(ctx, j.ID)
+	if err != nil {
+		return hc, err
+	}
+	if len(raw) == 0 {
+		return hc, errors.New("the job has no NZB yet")
+	}
+	docs, err := nzb.Open(j.ID+".nzb", bytes.NewReader(raw))
+	if err != nil {
+		return hc, err
+	}
+	ids, blocks, data := sample(docs, SampleSize)
+	hc.Sampled, hc.Par2Blocks = len(ids), blocks
+	names := s.serverNames()
+	ctx, cancel := context.WithTimeout(ctx, HealthDeadline)
+	defer cancel()
+	type result struct {
+		probe ServerProbe
+		found []bool
+	}
+	var wg sync.WaitGroup
+	var results []result
+	var mu sync.Mutex
+	for _, sv := range s.o.Servers.Eligible() {
+		p, ok := sv.Fetcher.(Prober)
+		if !ok || len(ids) == 0 {
+			continue
+		}
+		wg.Add(1)
+		go func() {
+			defer wg.Done()
+			found, err := p.Probe(ctx, ids)
+			r := result{probe: ServerProbe{ID: sv.ID, Name: names[sv.ID], Sampled: len(found)}, found: found}
+			if r.probe.Name == "" {
+				r.probe.Name = sv.Name
+			}
+			for _, f := range found {
+				if f {
+					r.probe.Present++
+				} else {
+					r.probe.Missing++
+				}
+			}
+			switch {
+			case err == nil:
+			case errors.Is(err, nntp.ErrNoSpareConnection):
+				r.probe.Error = "no spare connection while downloading"
+			case errors.Is(err, context.DeadlineExceeded):
+				r.probe.Error = "timed out"
+			default:
+				r.probe.Error = "could not be checked"
+			}
+			mu.Lock()
+			results = append(results, r)
+			mu.Unlock()
+		}()
+	}
+	wg.Wait()
+	have := make([]bool, len(ids))
+	asked := make([]bool, len(ids))
+	for _, r := range results {
+		hc.Servers = append(hc.Servers, r.probe)
+		for i, f := range r.found {
+			asked[i] = true
+			have[i] = have[i] || f
+		}
+	}
+	sortProbes(hc.Servers)
+	n, ok := 0, 0
+	for i := range ids {
+		if asked[i] {
+			n++
+			if have[i] {
+				ok++
+			}
+		}
+	}
+	if n == 0 {
+		hc.Verdict, hc.Par2Coverage = VerdictUnknown, 0
+		hc.Detail = "No server could be checked right now."
+		return hc, nil
+	}
+	c := float64(ok) / float64(n)
+	hc.PredictedCompleteness = &c
+	hc.PredictedMissing = int(float64(data)*(1-c) + 0.5)
+	hc.Par2Coverage = 1
+	if hc.PredictedMissing > 0 {
+		hc.Par2Coverage = float64(blocks) / float64(hc.PredictedMissing)
+	}
+	switch {
+	case ok == n:
+		hc.Verdict, hc.Detail = VerdictHealthy, "Every sampled article is on at least one server."
+	case hc.Par2Coverage >= 1:
+		hc.Verdict, hc.Detail = VerdictRepairable, "Some articles are missing everywhere, but the PAR2 blocks should cover them."
+	default:
+		hc.Verdict, hc.Detail = VerdictLikelyFail, "More articles look missing than the PAR2 blocks can rebuild."
+	}
+	return hc, nil
+}
+
+func sortProbes(ps []ServerProbe) {
+	sort.Slice(ps, func(a, b int) bool { return ps[a].Name < ps[b].Name })
+}

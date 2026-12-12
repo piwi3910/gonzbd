@@ -71,7 +71,10 @@ export function CodeBlock({
           )}
         </div>
       )}
-      <pre style={{ maxHeight }}>{code}</pre>
+      {/* A scrolling block must take focus, so the keyboard can scroll it. */}
+      <pre style={{ maxHeight }} tabIndex={maxHeight ? 0 : undefined}>
+        {code}
+      </pre>
     </div>
   );
 }

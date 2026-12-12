@@ -242,8 +242,9 @@ func (r *Repo) transitionTx(ctx context.Context, tx *sql.Tx, id string, to State
 	}
 	now := ts(r.now())
 	if _, err := tx.ExecContext(ctx,
-		`UPDATE jobs SET state = ?, explanation = ?, updated_at = ? WHERE id = ?`,
-		string(to), explanation, now, id); err != nil {
+		`UPDATE jobs SET state = ?, explanation = ?, updated_at = ?,
+		   paused_until = CASE WHEN ? = 'paused' THEN paused_until ELSE '' END WHERE id = ?`,
+		string(to), explanation, now, string(to), id); err != nil {
 		return err
 	}
 	_, err = tx.ExecContext(ctx,

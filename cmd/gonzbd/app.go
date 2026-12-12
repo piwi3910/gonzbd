@@ -387,6 +387,7 @@ func start(ctx context.Context, cfg config.Config, st *store.Store, srv *httpser
 	nativeAPI := api.New(api.Options{
 		Jobs: jobs, Control: mctl, Bus: bus, Settings: sets, Logger: logger, Reprocess: a.reprocess, StageLogs: a.pipe.AttemptLogs, Intake: a.intake,
 		Schedule: sched, StorageDirs: storageDirs(cfg), Queue: qstate, Timer: timer,
+		Store: st, Live: eng, ServerSource: mgr, EngineStats: eng.Stats, // GONZBD-129
 		StorageProgress: func(id string) (int64, int64, bool) {
 			p, ok := sabProgress.Progress(id)
 			return p.BytesDone, p.Speed, ok
@@ -451,9 +452,10 @@ func start(ctx context.Context, cfg config.Config, st *store.Store, srv *httpser
 	a.engStop = engStop
 	a.goRun(logger, "engine", func() error { defer close(a.engDone); return eng.Run(engCtx) })
 	a.goRun(logger, "schedule", func() error { return sched.Run(ctx) })
-	a.goRun(logger, "timed-status", func() error { return timer.Run(ctx) })   // GONZBD-126
-	a.goRun(logger, "queue-summary", func() error { return qstate.Run(ctx) }) // GONZBD-126
-	a.goRun(logger, "tuning", func() error { return a.tuner.Run(ctx) })       // GONZBD-77
+	a.goRun(logger, "job-timers", func() error { return nativeAPI.RunJobTimers(ctx) }) // GONZBD-129
+	a.goRun(logger, "timed-status", func() error { return timer.Run(ctx) })            // GONZBD-126
+	a.goRun(logger, "queue-summary", func() error { return qstate.Run(ctx) })          // GONZBD-126
+	a.goRun(logger, "tuning", func() error { return a.tuner.Run(ctx) })                // GONZBD-77
 	// BEGIN history retention (GONZBD-75)
 	pruner := &retention.Pruner{Jobs: jobs, Settings: sets, Logger: logger}
 	a.goRun(logger, "retention", func() error { return pruner.Run(ctx) })

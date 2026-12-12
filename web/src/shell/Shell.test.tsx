@@ -269,7 +269,8 @@ describe("Shell", () => {
     expect(
       await screen.findByRole("heading", { name: "Show a", level: 1 }),
     ).toBeTruthy();
-    expect(screen.getByText(/queued → downloading/)).toBeTruthy();
+    expect(screen.getByRole("heading", { name: "Timeline" })).toBeTruthy();
+    expect(screen.getByText("Downloading", { selector: "b" })).toBeTruthy();
   });
 
   // The queue table and the full-queue link come from the API; the waiting job shows what it needs.

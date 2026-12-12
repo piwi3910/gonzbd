@@ -1,4 +1,5 @@
 import type { Page, Route } from "@playwright/test";
+import { jobProgress, jobRoute, jobSettings } from "./job-mock.ts";
 import { settingsRoute } from "./settings-mock.ts";
 
 // Fixtures and an API mock for the browser tests. Everything under /api/ is
@@ -640,6 +641,16 @@ export async function mockApi(
               at: "2026-05-01T09:00:00Z",
             },
           ],
+          detail: {
+            ...jobSettings("9", { has_password: false, retries: 1 }),
+            progress: jobProgress("9", {
+              state: "failed",
+              name: failedJobs[0]!.name,
+              speed: 0,
+              eta_seconds: null,
+              explanation: failedJobs[0]!.explanation,
+            }),
+          },
         });
       case "GET /api/v1/metrics":
         return json(route, { summary: metricsSummary, families: [] });
@@ -666,6 +677,8 @@ export async function mockApi(
     }
     const settings = settingsRoute(method, path, req.postData());
     if (settings) return json(route, settings.body, settings.status);
+    const jobView = jobRoute(method, path, req.postData());
+    if (jobView) return json(route, jobView.body, jobView.status);
     if (method === "POST" && /^\/api\/v1\/servers\/[^/]+\/test$/.test(path)) {
       return json(route, {
         ok: true,

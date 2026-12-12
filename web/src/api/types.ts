@@ -49,6 +49,114 @@ export interface Transition {
 export interface JobDetail {
   job: Job;
   transitions: Transition[];
+  /** Settings and live numbers of the job detail screen; absent on older servers. */
+  detail?: JobSettings;
+}
+
+/** The "detail" block of GET /api/v1/jobs/{id}. */
+export interface JobSettings {
+  output_dir: string;
+  post_process: number;
+  has_password: boolean;
+  paused_until?: string;
+  source: { kind: "upload" | "url"; client?: string };
+  nzb_hash: string;
+  incomplete_dir: string;
+  output_path: string;
+  space_needed_bytes: number;
+  retries: number;
+  progress: QueueJob;
+}
+
+export type FileStatus =
+  "done" | "downloading" | "queued" | "held_back" | "missing";
+
+export interface JobFile {
+  name: string;
+  size: number;
+  bytes_done: number;
+  segments: number;
+  segments_done: number;
+  missing_articles: number;
+  status: FileStatus;
+  is_par2: boolean;
+  held_back: boolean;
+}
+
+export interface JobFiles {
+  job_id: string;
+  live: boolean;
+  total: number;
+  offset: number;
+  limit: number;
+  files: JobFile[];
+}
+
+export interface ArticleCell {
+  done: number;
+  in_flight: number;
+  missing_recoverable: number;
+  missing: number;
+  pending: number;
+}
+
+export interface ArticleMap {
+  job_id: string;
+  live: boolean;
+  total_articles: number;
+  buckets: number;
+  per_bucket: number;
+  totals: ArticleCell;
+  cells: ArticleCell[];
+  recovery_blocks: number;
+  worst_files: { name: string; missing: number }[];
+}
+
+export interface JobServer {
+  id: string;
+  name: string;
+  bytes: number;
+  articles: number;
+  missing: number;
+  share: number;
+  series: { t: number; bps: number }[];
+}
+
+export interface JobServers {
+  job_id: string;
+  live: boolean;
+  total_bytes: number;
+  servers: JobServer[];
+}
+
+export interface JobExplanation {
+  job_id: string;
+  state: JobState;
+  speed: number;
+  share_of_bandwidth: number | null;
+  limit: string;
+  title: string;
+  summary: string;
+  evidence: { key: string; label: string; value: number; unit: string }[];
+}
+
+export interface Healthcheck {
+  job_id: string;
+  sampled: number;
+  servers: {
+    id: string;
+    name: string;
+    sampled: number;
+    present: number;
+    missing: number;
+    error?: string;
+  }[];
+  predicted_completeness: number | null;
+  predicted_missing: number;
+  par2_blocks: number;
+  par2_coverage: number;
+  verdict: "healthy" | "repairable" | "likely_to_fail" | "unknown";
+  detail: string;
 }
 
 export interface Category {

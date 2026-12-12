@@ -269,6 +269,9 @@ func (r *jobRun) flush(ctx context.Context) error {
 	close(r.drained)
 	r.drained = make(chan struct{})
 	r.mu.Unlock()
+	if err := r.persistServers(ctx); err != nil {
+		r.e.log.Warn("engine: saving server totals failed", "job", r.j.ID, "err", err)
+	}
 	if len(rows) == 0 {
 		return nil
 	}
