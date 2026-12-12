@@ -18,11 +18,12 @@ const systemTheme = (): Theme =>
     ? "dark"
     : "light";
 
-/** Applies the saved choice, if any, to <html>; without one CSS follows the OS. */
+/**
+ * Puts the theme on <html> before the first paint: the saved choice, else the
+ * OS preference. The design tokens key off data-theme, so it is always set.
+ */
 export function applyStoredTheme(): void {
-  const t = stored();
-  if (t) document.documentElement.dataset.theme = t;
-  else delete document.documentElement.dataset.theme;
+  document.documentElement.dataset.theme = stored() ?? systemTheme();
 }
 
 export function useTheme(): { theme: Theme; toggle: () => void } {
@@ -33,7 +34,11 @@ export function useTheme(): { theme: Theme; toggle: () => void } {
     const mq = window.matchMedia?.("(prefers-color-scheme: dark)");
     if (!mq) return;
     const on = () => {
-      if (!stored()) setTheme(systemTheme());
+      if (!stored()) {
+        const t = systemTheme();
+        document.documentElement.dataset.theme = t;
+        setTheme(t);
+      }
     };
     mq.addEventListener("change", on);
     return () => mq.removeEventListener("change", on);
