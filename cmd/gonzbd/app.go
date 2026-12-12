@@ -452,6 +452,7 @@ func start(ctx context.Context, cfg config.Config, st *store.Store, srv *httpser
 	// BEGIN metrics (GONZBD-81, -82, -84)
 	tele.mount(srv, cfg.BaseURL, cfg.MetricsEnabled, eng, mgr, so.Supervisor, bus, keys)
 	// END metrics
+	mountDiagnostics(srv, cfg, st, tele, eng, keys, a.diag) // GONZBD-134
 	srv.SetMiddleware(authSvc.Middleware)
 
 	rep, err := eng.Reconcile(ctx)

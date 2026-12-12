@@ -342,6 +342,30 @@ describe("Dashboard throughput", () => {
     ).toBeTruthy();
   });
 
+  // GONZBD-134: the line under the chart names the verdict endpoint's limit and links to Diagnostics.
+  it("names the bottleneck from the verdict endpoint under the chart", async () => {
+    setup({
+      "GET /api/v1/diagnostics/verdict": {
+        cause: "decode",
+        confidence: 0.8,
+        confidence_label: "high",
+        title: "Likely limit: decode CPU",
+        summary: "Decode CPU is at 96% of all cores.",
+        idle: false,
+        window_seconds: 300,
+        samples: 30,
+        scores: {},
+        evidence: [],
+      },
+    });
+    await ready();
+    const link = await screen.findByRole("link", { name: "Decode CPU" });
+    expect(link.getAttribute("href")).toContain("diagnostics");
+    expect(link.parentElement!.textContent).toBe(
+      "Bottleneck Decode CPU (high)",
+    );
+  });
+
   // A limit set on the server must be drawn and named.
   it("draws the limit line when a limit is set", async () => {
     setup();
