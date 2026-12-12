@@ -33,7 +33,7 @@ func (e *entry) info() tuning.ServerInfo {
 	}
 	return tuning.ServerInfo{
 		ID: e.srv.ID, Name: e.srv.Name, Fallback: e.srv.Role == RoleFallback,
-		Ceiling: max(ceiling, 1), Depth: e.depth, Account: e.srv.Account, AccountMax: e.srv.AccountMaxConns,
+		Ceiling: max(ceiling, 1), Depth: e.depth, Account: e.srv.AccountID, AccountMax: e.srv.AccountMaxConns,
 	}
 }
 
@@ -107,8 +107,14 @@ func (s tuningSource) Apply(id string, limit int) {
 	}
 }
 
+// tuningRequest sets the tuning mode. "auto" lets the tuner decide again;
+// "pin" holds the connection count at Connections, or at the count in use now
+// when Connections is omitted. Without a mode, Override keeps working as it
+// did: a number pins, null releases.
 type tuningRequest struct {
-	Override *int `json:"override"`
+	Mode        string `json:"mode"`
+	Connections *int   `json:"connections"`
+	Override    *int   `json:"override"`
 }
 
 func (m *Manager) handleTuning(w http.ResponseWriter, r *http.Request) {
@@ -134,7 +140,31 @@ func (m *Manager) handleSetTuning(w http.ResponseWriter, r *http.Request) {
 		writeJSON(w, http.StatusBadRequest, map[string]string{"error": "the request body is not valid JSON", "field": "body"})
 		return
 	}
-	st, err := m.tuner.SetOverride(context.WithoutCancel(r.Context()), r.PathValue("id"), req.Override)
+	id := r.PathValue("id")
+	override := req.Override
+	switch req.Mode {
+	case "":
+	case "auto":
+		override = nil
+	case "pin":
+		override = req.Connections
+		if override == nil {
+			override = req.Override
+		}
+		if override == nil {
+			cur, ok := m.tuner.Status(id)
+			if !ok {
+				writeJSON(w, http.StatusNotFound, map[string]string{"error": "this server is not being tuned (it may be disabled)"})
+				return
+			}
+			n := cur.Tuned
+			override = &n
+		}
+	default:
+		writeJSON(w, http.StatusBadRequest, map[string]string{"error": "the mode must be auto or pin", "field": "mode"})
+		return
+	}
+	st, err := m.tuner.SetOverride(context.WithoutCancel(r.Context()), id, override)
 	switch {
 	case errors.Is(err, tuning.ErrInvalid):
 		writeJSON(w, http.StatusBadRequest, map[string]string{"error": err.Error(), "field": "override"})

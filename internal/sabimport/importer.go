@@ -397,13 +397,20 @@ func (im *Importer) Apply(ctx context.Context, token string, ch Choices) (ApplyR
 	return res, nil
 }
 
+// serverSelect reads servers with the name and allowance of their shared
+// account (the legacy servers.account columns are no longer the truth).
+const serverSelect = `SELECT s.id, s.name, s.host, s.port, s.tls, s.username, s.password, s.max_conns, s.pipeline_depth,
+	s.priority, s.role, s.enabled, s.retention_days, COALESCE(a.name, ''), COALESCE(a.max_conns, 0), s.quota_bytes,
+	s.quota_period, s.quota_reset_day, s.created_at, s.updated_at
+	FROM servers s LEFT JOIN accounts a ON a.id = s.account_id`
+
 const serverCols = `id, name, host, port, tls, username, password, max_conns, pipeline_depth, priority,
 	role, enabled, retention_days, account, account_max_conns, quota_bytes, quota_period,
 	quota_reset_day, created_at, updated_at`
 
 func (im *Importer) applyServers(ctx context.Context, tx *sql.Tx, plans []ServerPlan, sel map[string]bool, res *ApplyResult) ([]servers.Server, error) {
 	var existing []snapServer
-	rows, err := tx.QueryContext(ctx, `SELECT `+serverCols+` FROM servers`)
+	rows, err := tx.QueryContext(ctx, serverSelect)
 	if err != nil {
 		return nil, err
 	}
@@ -487,6 +494,33 @@ func writeServer(ctx context.Context, tx *sql.Tx, s snapServer, update bool) err
 	_, err := tx.ExecContext(ctx, q, s.ID, s.Name, s.Host, s.Port, s.TLS, s.Username, s.Password, s.MaxConns, s.PipelineDepth,
 		s.Priority, s.Role, s.Enabled, s.RetentionDays, s.Account, s.AccountMaxConns, s.QuotaBytes, s.QuotaPeriod,
 		s.QuotaResetDay, s.CreatedAt, s.UpdatedAt)
+	if err != nil {
+		return err
+	}
+	return linkAccount(ctx, tx, s)
+}
+
+// linkAccount joins the server to the shared account its snapshot names,
+// creating the account or updating its allowance, or detaches it.
+func linkAccount(ctx context.Context, tx *sql.Tx, s snapServer) error {
+	id := ""
+	if s.Account != "" {
+		err := tx.QueryRowContext(ctx, `SELECT id FROM accounts WHERE name = ?`, s.Account).Scan(&id)
+		switch {
+		case errors.Is(err, sql.ErrNoRows):
+			id = newID()
+			if _, err := tx.ExecContext(ctx, `INSERT INTO accounts (id, name, max_conns) VALUES (?,?,?)`, id, s.Account, max(s.AccountMaxConns, 1)); err != nil {
+				return err
+			}
+		case err != nil:
+			return err
+		default:
+			if _, err := tx.ExecContext(ctx, `UPDATE accounts SET max_conns = ? WHERE id = ?`, max(s.AccountMaxConns, 1), id); err != nil {
+				return err
+			}
+		}
+	}
+	_, err := tx.ExecContext(ctx, `UPDATE servers SET account_id = ? WHERE id = ?`, id, s.ID)
 	return err
 }
 
@@ -704,7 +738,7 @@ func scanServer(sc interface{ Scan(...any) error }) (snapServer, error) {
 
 func takeSnapshot(ctx context.Context, tx *sql.Tx) (snapshot, error) {
 	snap := snapshot{Servers: []snapServer{}, Categories: []snapCategory{}, APIKeys: []snapKey{}}
-	rows, err := tx.QueryContext(ctx, `SELECT `+serverCols+` FROM servers ORDER BY id`)
+	rows, err := tx.QueryContext(ctx, serverSelect+` ORDER BY s.id`)
 	if err != nil {
 		return snap, err
 	}

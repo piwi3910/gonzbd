@@ -25,6 +25,10 @@ type ManagerOptions struct {
 	// something to close when the server is removed or changed. Production
 	// wires an nntp.Pool; tests pass fakes. The closer may be nil.
 	NewFetcher func(s Server) (f dl.Fetcher, slots int, closer io.Closer)
+	// SyncAccount, when set, is told the connection allowance of every shared
+	// account whenever servers are reloaded, so pools already sharing an
+	// account see an allowance changed through the API. Optional.
+	SyncAccount func(accountID string, maxConns int)
 	// FlushInterval is how often statistics and usage are persisted
 	// (default 10s).
 	FlushInterval time.Duration
@@ -228,6 +232,9 @@ func (m *Manager) Reload(ctx context.Context) error {
 	seen := make(map[string]bool, len(list))
 	for _, s := range list {
 		seen[s.ID] = true
+		if m.o.SyncAccount != nil && s.AccountID != "" && s.AccountMaxConns > 0 {
+			m.o.SyncAccount(s.AccountID, s.AccountMaxConns)
+		}
 		old := m.entries[s.ID]
 		if old != nil && old.srv.fetcherKey() == s.fetcherKey() {
 			old.srv = s
@@ -439,14 +446,14 @@ func (m *Manager) Eligible() []dl.Server {
 	})
 	total := map[string]int{}
 	for _, e := range es {
-		if e.srv.Account != "" {
-			total[e.srv.Account] += e.slots
+		if e.srv.AccountID != "" {
+			total[e.srv.AccountID] += e.slots
 		}
 	}
 	out := make([]dl.Server, 0, len(es))
 	for _, e := range es {
 		slots := e.slots
-		if a := e.srv.Account; a != "" && e.srv.AccountMaxConns > 0 && total[a] > e.srv.AccountMaxConns {
+		if a := e.srv.AccountID; a != "" && e.srv.AccountMaxConns > 0 && total[a] > e.srv.AccountMaxConns {
 			slots = max(1, slots*e.srv.AccountMaxConns/total[a])
 		}
 		if n := int(e.tuned.Load()); n > 0 {

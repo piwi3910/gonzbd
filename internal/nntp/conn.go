@@ -34,6 +34,9 @@ type Config struct {
 	// authentication. IOTimeout bounds each command round trip. Zero means
 	// no limit beyond the context.
 	DialTimeout, IOTimeout time.Duration
+	// OnTLS, when set, receives the connection state once the TLS handshake
+	// succeeded (version and peer certificates), for connection tests.
+	OnTLS func(tls.ConnectionState)
 }
 
 // Error is a negative or unexpected reply from the server.
@@ -124,6 +127,9 @@ func Dial(ctx context.Context, c Config) (*Conn, error) {
 			return nil, err
 		}
 		nc = tc
+		if c.OnTLS != nil {
+			c.OnTLS(tc.ConnectionState())
+		}
 	}
 	conn := &Conn{nc: nc, rd: newReader(nc), cfg: c, cmd: make([]byte, 0, 256)}
 	if err := conn.handshake(ctx); err != nil {

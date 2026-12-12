@@ -19,6 +19,15 @@ func NewAccountLimiter(n int) *AccountLimiter {
 	return &AccountLimiter{max: max(n, 1), wake: make(chan struct{})}
 }
 
+// SetMax changes the allowance (at least 1). Lowering it below the connections
+// in use does not close any; new connections wait until enough are released.
+func (l *AccountLimiter) SetMax(n int) {
+	l.mu.Lock()
+	l.max = max(n, 1)
+	l.pokeLocked()
+	l.mu.Unlock()
+}
+
 // tryAcquire takes one connection slot if any is free.
 func (l *AccountLimiter) tryAcquire() bool {
 	l.mu.Lock()
