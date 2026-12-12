@@ -132,6 +132,30 @@ func (w *Watcher) ScanCounted(ctx context.Context) (added, failed int, err error
 	return w.added, w.failed, err
 }
 
+// ScanStable runs two scans gap apart while holding the scan lock, so a file
+// that was stable across them is submitted by this call and not by the
+// periodic loop in between; it reports what both passes submitted.
+func (w *Watcher) ScanStable(ctx context.Context, gap time.Duration) (added, failed int, err error) {
+	w.scanMu.Lock()
+	defer w.scanMu.Unlock()
+	for i := range 2 {
+		if i > 0 {
+			select {
+			case <-time.After(gap):
+			case <-ctx.Done():
+				return added, failed, ctx.Err()
+			}
+		}
+		w.added, w.failed = 0, 0
+		if err := w.Scan(ctx); err != nil {
+			return added, failed, err
+		}
+		added += w.added
+		failed += w.failed
+	}
+	return added, failed, nil
+}
+
 func (w *Watcher) list() ([]candidate, error) {
 	var out []candidate
 	entries, err := os.ReadDir(w.o.Dir)
