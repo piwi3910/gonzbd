@@ -23,7 +23,8 @@ const sampleEvery = 250 * time.Millisecond
 // usage and throttled time (us), anonymous and inactive file memory, and
 // current memory (bytes), then the io.stat sums over devices: bytes read,
 // bytes written, read and write operations (0 0 0 0 where the io controller is
-// not enabled). The time is the VM's uptime in centiseconds (busybox
+// not enabled), then the shmem bytes of memory.stat (tmpfs pages are shmem,
+// not anon). The time is the VM's uptime in centiseconds (busybox
 // date has no sub-second output). The meter runs as its own container with the host
 // PID namespace and the cgroup hierarchy mounted read-only, so it adds nothing
 // to the client's cgroup. While the client container is stopped (a restart)
@@ -41,7 +42,8 @@ while :; do
     m=$(awk '/^anon /{a=$2} /^inactive_file /{i=$2} END{print a, i}' $CG/memory.stat 2>/dev/null)
     cur=$(cat $CG/memory.current 2>/dev/null)
     io=$(awk '` + ioStatAwk + `' $CG/io.stat 2>/dev/null)
-    echo "$t $n $c $m $cur ${io:-0 0 0 0}"
+    sh=$(awk '/^shmem /{print $2}' $CG/memory.stat 2>/dev/null)
+    echo "$t $n $c $m $cur ${io:-0 0 0 0} ${sh:-0}"
   fi
   sleep 0.25
 done`
@@ -52,6 +54,7 @@ type rawSample struct {
 	anon, inactive, current int64
 	rbytes, wbytes          int64 // cgroup io.stat, cumulative, summed over devices
 	rios, wios              int64
+	shmem                   int64 // tmpfs and other shared-memory pages charged to the cgroup
 }
 
 type meterProc struct{ name string }
@@ -86,10 +89,10 @@ func parseMeterLines(out string) []rawSample {
 	var ss []rawSample
 	for _, l := range strings.Split(out, "\n") {
 		f := strings.Fields(l)
-		if len(f) != 12 {
+		if len(f) != 13 {
 			continue
 		}
-		var v [12]int64
+		var v [13]int64
 		ok := true
 		for i := range v {
 			n, err := strconv.ParseInt(f[i], 10, 64)
@@ -100,7 +103,7 @@ func parseMeterLines(out string) []rawSample {
 			v[i] = n
 		}
 		if ok {
-			ss = append(ss, rawSample{v[0] * 1e7, v[1], v[2], v[3], v[4], v[5], v[6], v[7], v[8], v[9], v[10], v[11]})
+			ss = append(ss, rawSample{v[0] * 1e7, v[1], v[2], v[3], v[4], v[5], v[6], v[7], v[8], v[9], v[10], v[11], v[12]})
 		}
 	}
 	return ss
@@ -167,6 +170,7 @@ func reduce(ss []rawSample, t0, tEnd int64, wall float64) (m results.Metrics, se
 	for i, s := range win {
 		m.PeakMemMiB = math.Max(m.PeakMemMiB, float64(s.anon)/(1<<20))
 		m.PeakWorkingSetMiB = math.Max(m.PeakWorkingSetMiB, float64(s.current-s.inactive)/(1<<20))
+		m.PeakShmemMiB = math.Max(m.PeakShmemMiB, float64(s.shmem)/(1<<20))
 		if i > 0 {
 			d := s.rx - win[i-1].rx
 			if d < 0 {

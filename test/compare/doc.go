@@ -31,5 +31,6 @@
 //	GONZBD_COMPARE_SABNZBD_IMAGE       SABnzbd image (default: the pinned linuxserver image)
 //	GONZBD_COMPARE_NZBGET_IMAGE        NZBGet image (default: the pinned linuxserver image)
 //	GONZBD_COMPARE_SLOW_DEVICE         optional dev:bytes-per-second throttle added to the slow-storage mount
+//	GONZBD_COMPARE_DATA_TMPFS          optional size (e.g. 12g): data directories on a tmpfs of that size, every scenario except slow-storage
 //	GONZBD_COMPARE_KEEP=1              leave the last run's containers running
 package compare

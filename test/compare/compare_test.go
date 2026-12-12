@@ -9,6 +9,7 @@ import (
 	"net/http"
 	"os"
 	"path/filepath"
+	"regexp"
 	"strconv"
 	"strings"
 	"testing"
@@ -70,6 +71,7 @@ type harness struct {
 	digest               map[string]string
 	image                map[string]string
 	slowDevice           string
+	tmpfs                string // GONZBD_COMPARE_DATA_TMPFS: size of the data tmpfs, empty for Docker volumes
 }
 
 func TestCompare(t *testing.T) {
@@ -113,6 +115,12 @@ func newHarness(t *testing.T) *harness {
 	h := &harness{t: t, root: root, sha: sha, id: fmt.Sprintf("cmp%d", time.Now().Unix()),
 		out:    envOr("GONZBD_COMPARE_OUT", filepath.Join(root, "docs", "benchmarks", "results", date)),
 		digest: map[string]string{}, image: map[string]string{}, slowDevice: os.Getenv("GONZBD_COMPARE_SLOW_DEVICE")}
+	h.tmpfs = strings.TrimSpace(os.Getenv("GONZBD_COMPARE_DATA_TMPFS"))
+	if h.tmpfs != "" {
+		if _, err := tmpfsMiB(h.tmpfs); err != nil {
+			t.Fatalf("GONZBD_COMPARE_DATA_TMPFS: %v", err)
+		}
+	}
 	if h.slowDevice == "" {
 		h.slowDevice = defaultSlowDevice
 	}
@@ -276,21 +284,66 @@ func (h *harness) newDriver(client string) driver {
 	return nil
 }
 
+// tmpfsMiB converts a GONZBD_COMPARE_DATA_TMPFS size such as 12g, 512m or
+// 1048576k to MiB. Only a plain integer and a k, m or g suffix are accepted.
+func tmpfsMiB(size string) (int, error) {
+	m := tmpfsSizeRE.FindStringSubmatch(strings.ToLower(size))
+	if m == nil {
+		return 0, fmt.Errorf("size %q: want an integer and k, m or g (e.g. 12g)", size)
+	}
+	n, err := strconv.Atoi(m[1])
+	if err != nil || n <= 0 {
+		return 0, fmt.Errorf("size %q is out of range", size)
+	}
+	switch m[2] {
+	case "g":
+		return n * 1024, nil
+	case "k":
+		return max(1, n/1024), nil
+	}
+	return n, nil
+}
+
+var tmpfsSizeRE = regexp.MustCompile(`^([0-9]+)([kmg])$`)
+
+// dataOnTmpfs reports whether the scenario's data volume is a tmpfs: with the
+// setting on, every scenario but slow-storage, which keeps its block-device
+// throttle and so needs a real device.
+func (h *harness) dataOnTmpfs(sc results.Scenario) bool { return h.tmpfs != "" && !sc.SlowStorage }
+
 // prepVolumes creates the config volume (seeded with files) and the data
-// volume, both Docker volumes on the Docker VM's disk.
-func (h *harness) prepVolumes(ctx context.Context, run string, files map[string][]byte) (cfg, data string, cleanup func(), err error) {
+// volume. Both are Docker volumes on the Docker VM's disk, except that the
+// data volume is a size-bounded tmpfs when tmpfs is set. The local driver
+// unmounts a tmpfs volume (and loses its content) when its last container
+// exits, so a holder container keeps it mounted until cleanup; that is also
+// what lets the verifier read the output after the client container stopped.
+func (h *harness) prepVolumes(ctx context.Context, run string, files map[string][]byte, tmpfs string) (cfg, data string, cleanup func(), err error) {
 	cfg = run + "-cfg"
 	data = run + "-data"
+	hold := run + "-hold"
 	cleanup = func() {
 		bg := context.Background()
+		_, _ = dk(bg, "rm", "-f", hold)
 		_, _ = dk(bg, "volume", "rm", "-f", cfg)
 		_, _ = dk(bg, "volume", "rm", "-f", data)
 	}
 	if _, err = dk(ctx, "volume", "create", cfg); err != nil {
 		return
 	}
-	if _, err = dk(ctx, "volume", "create", data); err != nil {
+	if tmpfs == "" {
+		_, err = dk(ctx, "volume", "create", data)
+	} else {
+		// Mode 1777 so the clients' uid 1000 can write; the size is a hard cap.
+		_, err = dk(ctx, "volume", "create", "--driver", "local", "--opt", "type=tmpfs", "--opt", "device=tmpfs",
+			"--opt", "o=size="+tmpfs+",mode=1777", data)
+	}
+	if err != nil {
 		return
+	}
+	if tmpfs != "" {
+		if _, err = dk(ctx, "run", "-d", "--name", hold, "-v", data+":/data", meterImage, "sleep", "86400"); err != nil {
+			return
+		}
 	}
 	mounts := []string{"-v", cfg + ":/config", "-v", data + ":/data"}
 	// One container makes the directories and writes the configuration file
@@ -337,6 +390,11 @@ func (h *harness) runOne(ctx context.Context, sc results.Scenario, l *corpus.Loa
 		rec.Params.OutputBytes += j.OutputBytes
 		rec.Params.PostedBytes += j.PostedBytes
 	}
+	if h.dataOnTmpfs(sc) {
+		rec.Limits.Storage = "tmpfs of " + h.tmpfs + " for the data directories (download, incomplete, complete, temp), Docker volume on the Docker VM disk for the configuration"
+		rec.Limits.DataTmpfs = h.tmpfs
+		rec.Notes = append(rec.Notes, "data directories on tmpfs: block-device counters see only the configuration volume")
+	}
 	rec.Load.Start = loadAvg()
 	rec.Load.Max1 = rec.Load.Start[0]
 
@@ -372,7 +430,17 @@ func (h *harness) measure(ctx context.Context, sc results.Scenario, l *corpus.Lo
 	if d.name() == "gonzbd" {
 		rec.ClientInfo.Version = "compare-" + h.sha
 	}
-	cfg, data, cleanup, err := h.prepVolumes(ctx, run, files)
+	tmpfs := ""
+	dockerMem := memMiB
+	if h.dataOnTmpfs(sc) {
+		tmpfs = h.tmpfs
+		// tmpfs pages are charged to the container's cgroup as shmem and count
+		// against its memory limit, so the limit grows by the size of the tmpfs;
+		// the nominal limit stays in the record.
+		mib, _ := tmpfsMiB(tmpfs)
+		dockerMem += mib
+	}
+	cfg, data, cleanup, err := h.prepVolumes(ctx, run, files, tmpfs)
 	if cleanup != nil && os.Getenv("GONZBD_COMPARE_KEEP") != "1" {
 		defer cleanup()
 	}
@@ -385,7 +453,7 @@ func (h *harness) measure(ctx context.Context, sc results.Scenario, l *corpus.Lo
 		return err
 	}
 	args := []string{"run", "-d", "--name", run, "--network", h.net,
-		"--cpus", strconv.FormatFloat(cpus, 'f', -1, 64), "--memory", fmt.Sprintf("%dm", memMiB), "--memory-swap", fmt.Sprintf("%dm", memMiB),
+		"--cpus", strconv.FormatFloat(cpus, 'f', -1, 64), "--memory", fmt.Sprintf("%dm", dockerMem), "--memory-swap", fmt.Sprintf("%dm", dockerMem),
 		"-p", fmt.Sprintf("127.0.0.1:%d:%s", port, d.port()), "-v", cfg + ":/config", "-v", data + ":/data"}
 	if sc.SlowStorage {
 		args = append(args, "--device-write-bps", h.slowDevice)

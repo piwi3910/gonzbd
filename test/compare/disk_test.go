@@ -42,14 +42,14 @@ func TestDiskCountersSampled(t *testing.T) {
 		t.Fatalf("empty io.stat = %q", got)
 	}
 
-	// time, rx tx, cpu throttled, anon inactive current, rbytes wbytes rios wios.
+	// time, rx tx, cpu throttled, anon inactive current, rbytes wbytes rios wios, shmem.
 	lines := []string{
-		"100 0 0 0 0 100 0 200 0 0 0 0",
-		"125 10 0 1000 0 100 0 200 0 1000 0 10",
-		"150 20 0 2000 0 100 0 200 0 3000 0 25",
-		"175 30 0 3000 0 100 0 200 0 3000 0 25",
-		"200 40 0 4000 0 100 0 200 0 100 0 2", // the container restarted: counters start again
-		"225 50 0 5000 0 100 0 200 0 600 0 7",
+		"100 0 0 0 0 100 0 200 0 0 0 0 0",
+		"125 10 0 1000 0 100 0 200 0 1000 0 10 0",
+		"150 20 0 2000 0 100 0 200 0 3000 0 25 0",
+		"175 30 0 3000 0 100 0 200 0 3000 0 25 0",
+		"200 40 0 4000 0 100 0 200 0 100 0 2 0", // the container restarted: counters start again
+		"225 50 0 5000 0 100 0 200 0 600 0 7 0",
 		"not a sample",
 		"250 60 0", // partial line
 	}

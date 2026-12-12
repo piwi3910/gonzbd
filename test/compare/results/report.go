@@ -108,6 +108,9 @@ func Render(runs []Run, dir, notes string) string {
 		fmt.Fprintf(&b, "| Harness | test/compare at commit `%s`, Go %s |\n", first.Method.Version, sw.Go)
 		fmt.Fprintf(&b, "| Fixtures | `%s` (seed %d, corpus fingerprints in the raw files) |\n", sw.FixturesImage, first.Params.Seed)
 		fmt.Fprintf(&b, "| Meter | `%s` |\n", sw.MeterImage)
+		if size := tmpfsSize(runs); size != "" {
+			fmt.Fprintf(&b, "| Data storage | tmpfs of %s for the data directories (every scenario except slow-storage, which keeps its throttled block device) |\n", size)
+		}
 		fmt.Fprintf(&b, "| Completion polling | every %d ms through the client's own API; resource sampling every %d ms |\n", first.Method.PollMs, first.Method.SampleMs)
 	}
 	b.WriteString("\n")
@@ -226,6 +229,9 @@ func Render(runs []Run, dir, notes string) string {
 		if disk := diskTable(gs, sc.ID); disk != "" {
 			b.WriteString(disk)
 		}
+		if tm := tmpfsTable(gs, sc.ID); tm != "" {
+			b.WriteString(tm)
+		}
 		if sc.ID == "queue-restarts" {
 			b.WriteString("Restarts performed and the time they took (from `docker restart` until the API answered again, summed):\n\n| Client | Restarts | Restart time s |\n| --- | ---: | ---: |\n")
 			for _, c := range Clients {
@@ -302,6 +308,9 @@ func Render(runs []Run, dir, notes string) string {
 
 	if hasDisk(runs) {
 		b.WriteString("\n" + diskMethodText)
+	}
+	if size := tmpfsSize(runs); size != "" {
+		b.WriteString("\n" + tmpfsMethodText(size))
 	}
 	b.WriteString("\n## Raw data\n\nOne JSON file per run in [`results/" + date + "/`](results/" + date + "/), named `<scenario>__<client>__run<N>.json`. Each holds the method version, hardware, Docker and client versions and digests, the settings given to the client, container limits, scenario parameters and corpus fingerprint, the load average at start and end, the metrics, the correctness result and a 1 Hz series of cumulative network bytes, CPU seconds and anonymous memory. `TestBenchmarkReportComplete` fails when a section 17 scenario lacks a result for any client or a result lacks that metadata, or when this file no longer matches the raw data.\n")
 	return b.String()
@@ -380,8 +389,46 @@ func jobTable(gs map[string]*group, scenario string) string {
 	return b.String()
 }
 
+// tmpfsSize is the size of the data tmpfs of the first run that had one, or
+// "" when no run in runs kept its data on a tmpfs.
+func tmpfsSize(runs []Run) string {
+	for _, r := range runs {
+		if r.OnTmpfs() {
+			return r.Limits.DataTmpfs
+		}
+	}
+	return ""
+}
+
+// tmpfsTable renders, for a scenario whose runs kept their data on a tmpfs,
+// why the block-device table is absent and the memory figures that include
+// the tmpfs pages.
+func tmpfsTable(gs map[string]*group, scenario string) string {
+	var rows []string
+	for _, c := range Clients {
+		g := gs[scenario+"/"+c]
+		if g == nil || tmpfsSize(g.runs) == "" {
+			continue
+		}
+		rows = append(rows, fmt.Sprintf("| %s | %s | %s |\n", c,
+			g.stat(func(r Run) float64 { return r.Metrics.PeakShmemMiB }).cell("%.0f"),
+			g.stat(func(r Run) float64 { return r.Metrics.PeakWorkingSetMiB }).cell("%.0f")))
+	}
+	if len(rows) == 0 {
+		return ""
+	}
+	return "Data directories on tmpfs: block-device counters do not apply and are left out, and the container's memory limit was raised by the tmpfs size. Peak tmpfs is the highest shmem (the tmpfs pages) charged to the container's cgroup; peak working set is current memory minus inactive file cache and **includes** those pages, unlike `Peak mem MiB` above, which is anonymous memory only:\n\n| Client | Peak tmpfs MiB | Peak working set MiB (incl. tmpfs) |\n| --- | ---: | ---: |\n" + strings.Join(rows, "") + "\n"
+}
+
+func tmpfsMethodText(size string) string {
+	return "**Data on tmpfs.** In this run the data directories of the clients (download, incomplete, complete and temp, everything the client containers mount at `/data`) were on a tmpfs of " + size + " in every scenario except slow-storage, which keeps its block-device volume and its write throttle; the configuration directory (queue database, settings) stayed on a Docker volume on the VM's disk. The point is to take the disk out of the comparison where its speed varies from pass to pass. Consequences: fsync is free on tmpfs, so the durability cost of a client that syncs its files before it publishes them (gonzbd does) does not show in these wall times, and the figures say nothing about how the clients behave when the disk is the bottleneck. tmpfs pages are charged to the container's cgroup as shmem and count against its memory limit, so the container's limit was raised by the size of the tmpfs (the nominal limit is the one listed per scenario); peak memory in the tables is anonymous memory and does not include them, while the working set recorded in the raw files does, and the tmpfs tables give both. The block-device counters of the cgroup only see the configuration volume and are not reported for these runs. The verifier reads the published output from the same tmpfs, kept mounted by a holder container until the run ends.\n"
+}
+
 func hasDisk(runs []Run) bool {
 	for _, r := range runs {
+		if r.OnTmpfs() {
+			continue
+		}
 		if r.Metrics.DiskWriteBytes > 0 || r.Metrics.DiskWriteIOs > 0 {
 			return true
 		}
