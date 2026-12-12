@@ -37,16 +37,13 @@ func TestPreferencesRoundTrip(t *testing.T) {
 
 	// Global row (no resolver answer yet).
 	e.json(t, "PUT", "/api/v1/me/preferences",
-		`{"theme":"light","density":"compact","time_range":"6h","quiet_hours":{"enabled":true,"start":"23:00","end":"06:30","timezone":"Europe/Brussels"},
+		`{"theme":"light","density":"compact","time_range":"6h",
 		  "dashboard":{"cards":[{"id":"queue","width":"l","hidden":false},{"id":"speed","width":"m","hidden":true},{"id":"bottleneck","width":"s","hidden":false}]}}`, 200, &p)
 	e.json(t, "PUT", "/api/v1/me/preferences", `{"theme":"dark"}`, 200, &p)
 	var got prefs.Prefs
 	e.json(t, "GET", "/api/v1/me/preferences", "", 200, &got)
 	if got.Theme != "dark" || got.Density != "compact" || got.TimeRange != "6h" {
 		t.Fatalf("a partial PUT must keep the other fields: %+v", got)
-	}
-	if got.QuietHours != (prefs.QuietHours{Enabled: true, Start: "23:00", End: "06:30", Timezone: "Europe/Brussels"}) {
-		t.Fatalf("quiet hours = %+v", got.QuietHours)
 	}
 	want := []prefs.Card{{ID: "queue", Width: "l"}, {ID: "speed", Width: "m", Hidden: true}, {ID: "bottleneck", Width: "s"}}
 	if fmt.Sprint(got.Dashboard.Cards) != fmt.Sprint(want) {
@@ -55,8 +52,7 @@ func TestPreferencesRoundTrip(t *testing.T) {
 
 	for _, body := range []string{
 		`{"theme":"purple"}`, `{"density":"huge"}`, `{"time_range":"2d"}`,
-		`{"quiet_hours":{"enabled":true,"start":"25:00","end":"06:00"}}`,
-		`{"quiet_hours":{"enabled":true,"start":"22:00","end":"06:00","timezone":"Mars/Base"}}`,
+		`{"quiet_hours":{"enabled":true,"start":"22:00","end":"06:00"}}`,
 		`{"dashboard":{"cards":[{"id":"nope","width":"s"}]}}`,
 		`{"dashboard":{"cards":[{"id":"queue","width":"xl"}]}}`,
 		`{"dashboard":{"cards":[{"id":"queue","width":"s"},{"id":"queue","width":"m"}]}}`,

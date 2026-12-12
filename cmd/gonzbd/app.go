@@ -9,6 +9,7 @@ import (
 	"net/http"
 	"os"
 	"path/filepath"
+	"strconv"
 	"sync"
 	"time"
 
@@ -458,6 +459,14 @@ func start(ctx context.Context, cfg config.Config, st *store.Store, srv *httpser
 	}
 	// END statistics
 	nativeAPI := api.New(api.Options{
+		// Preferences are per signed-in user (GONZBD-140, GONZBD-138); a request
+		// without a session (an API key) reads and writes the global row.
+		PrefsUser: func(r *http.Request) string {
+			if u, ok := auth.FromContext(r.Context()); ok {
+				return "user:" + strconv.FormatInt(u.ID, 10)
+			}
+			return ""
+		},
 		Activity: actv.svc, Logs: logRing, Notify: actv.disp, // GONZBD-135
 		Backups: backups, Clients: clientSeen, Watch: watchCtl, ConfigWatchDir: cfg.WatchDir, DirectUnpackDefault: cfg.DirectUnpack,
 		Stats: statsSvc,

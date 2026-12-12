@@ -11,7 +11,6 @@ import (
 	"encoding/json"
 	"errors"
 	"fmt"
-	"regexp"
 	"slices"
 	"time"
 
@@ -47,15 +46,6 @@ type Card struct {
 	Hidden bool   `json:"hidden"`
 }
 
-// QuietHours is the window in which web push stays silent. Start and End are
-// local clock times (HH:MM) in Timezone (an IANA name; empty is the server's).
-type QuietHours struct {
-	Enabled  bool   `json:"enabled"`
-	Start    string `json:"start"`
-	End      string `json:"end"`
-	Timezone string `json:"timezone"`
-}
-
 // Dashboard holds the card layout.
 type Dashboard struct {
 	Cards []Card `json:"cards"`
@@ -63,11 +53,10 @@ type Dashboard struct {
 
 // Prefs is one user's preferences.
 type Prefs struct {
-	Theme      string     `json:"theme"`
-	Density    string     `json:"density"`
-	TimeRange  string     `json:"time_range"`
-	QuietHours QuietHours `json:"quiet_hours"`
-	Dashboard  Dashboard  `json:"dashboard"`
+	Theme     string    `json:"theme"`
+	Density   string    `json:"density"`
+	TimeRange string    `json:"time_range"`
+	Dashboard Dashboard `json:"dashboard"`
 }
 
 // DefaultCards is the layout of the Customize artboard.
@@ -88,18 +77,16 @@ func DefaultCards() []Card {
 func Defaults() Prefs {
 	return Prefs{
 		Theme: "system", Density: "comfortable", TimeRange: "1h",
-		QuietHours: QuietHours{Start: "22:00", End: "07:00"},
-		Dashboard:  Dashboard{Cards: DefaultCards()},
+		Dashboard: Dashboard{Cards: DefaultCards()},
 	}
 }
 
 // Patch is a change: a field left out keeps its stored value.
 type Patch struct {
-	Theme      *string     `json:"theme"`
-	Density    *string     `json:"density"`
-	TimeRange  *string     `json:"time_range"`
-	QuietHours *QuietHours `json:"quiet_hours"`
-	Dashboard  *struct {
+	Theme     *string `json:"theme"`
+	Density   *string `json:"density"`
+	TimeRange *string `json:"time_range"`
+	Dashboard *struct {
 		Cards *[]Card `json:"cards"`
 	} `json:"dashboard"`
 }
@@ -108,8 +95,6 @@ type Patch struct {
 type ValidationError struct{ Field, Msg string }
 
 func (e *ValidationError) Error() string { return e.Field + ": " + e.Msg }
-
-var hhmm = regexp.MustCompile(`^([01]\d|2[0-3]):[0-5]\d$`)
 
 func oneOf(field, v string, allowed []string) error {
 	if !slices.Contains(allowed, v) {
@@ -137,20 +122,6 @@ func (p Prefs) Apply(d Patch) (Prefs, error) {
 			return p, err
 		}
 		p.TimeRange = *d.TimeRange
-	}
-	if q := d.QuietHours; q != nil {
-		if !hhmm.MatchString(q.Start) {
-			return p, &ValidationError{"quiet_hours.start", "use a time such as 22:00"}
-		}
-		if !hhmm.MatchString(q.End) {
-			return p, &ValidationError{"quiet_hours.end", "use a time such as 07:00"}
-		}
-		if q.Timezone != "" {
-			if _, err := time.LoadLocation(q.Timezone); err != nil || len(q.Timezone) > 64 {
-				return p, &ValidationError{"quiet_hours.timezone", "not a known time zone"}
-			}
-		}
-		p.QuietHours = *q
 	}
 	if d.Dashboard != nil && d.Dashboard.Cards != nil {
 		cards := *d.Dashboard.Cards
