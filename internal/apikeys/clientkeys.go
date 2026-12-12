@@ -352,7 +352,8 @@ func (r *Repo) Touch(ctx context.Context, id, client string) {
 	})
 }
 
-// RecordJobs notes that the client key added the jobs.
+// RecordJobs notes that the client key added the jobs. A job that already has
+// an owner keeps it: a key cannot take over another key's job.
 func (r *Repo) RecordJobs(ctx context.Context, keyID string, jobIDs []string) error {
 	if keyID == "" || len(jobIDs) == 0 {
 		return nil
@@ -361,7 +362,7 @@ func (r *Repo) RecordJobs(ctx context.Context, keyID string, jobIDs []string) er
 		for _, id := range jobIDs {
 			if _, err := tx.ExecContext(ctx,
 				`INSERT INTO job_key(job_id, key_id) SELECT ?, ? WHERE EXISTS (SELECT 1 FROM jobs WHERE id = ?)
-				 ON CONFLICT(job_id) DO UPDATE SET key_id = excluded.key_id`, id, keyID, id); err != nil {
+				 ON CONFLICT(job_id) DO NOTHING`, id, keyID, id); err != nil {
 				return err
 			}
 		}

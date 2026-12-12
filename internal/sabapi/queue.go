@@ -212,7 +212,11 @@ func (a *API) setJobPriority(ctx context.Context, id string, p int) error {
 
 func (a *API) queuePauseResume(w http.ResponseWriter, r *http.Request, pause bool) {
 	ctx := r.Context()
-	ids, err := a.ownedIDs(ctx, splitIDs(r.FormValue("value")))
+	var want []string
+	for _, id := range splitIDs(r.FormValue("value")) {
+		want = append(want, jobID(id)) // normalise first: ownership is recorded by bare job id
+	}
+	ids, err := a.ownedIDs(ctx, want)
 	if err != nil {
 		a.fail(w, err)
 		return
@@ -220,9 +224,9 @@ func (a *API) queuePauseResume(w http.ResponseWriter, r *http.Request, pause boo
 	for _, id := range ids {
 		var err error
 		if pause {
-			err = a.o.Jobs.Pause(ctx, jobID(id))
+			err = a.o.Jobs.Pause(ctx, id)
 		} else {
-			err = a.o.Jobs.Resume(ctx, jobID(id))
+			err = a.o.Jobs.Resume(ctx, id)
 		}
 		if err != nil {
 			a.fail(w, err)
