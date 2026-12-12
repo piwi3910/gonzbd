@@ -5,11 +5,12 @@ import { scheduleRoute } from "./schedule-mock.ts";
 import { settingsRoute } from "./settings-mock.ts";
 import { settings137Route } from "./settings137-mock.ts";
 import { statsRoute } from "./stats-mock.ts";
+import { sessionUser, usersRoute } from "./users-mock.ts";
 
 // Fixtures and an API mock for the browser tests. Everything under /api/ is
 // answered here; an unexpected route fails loudly with 404.
 
-export type SessionKind = "authenticated" | "signedOut" | "setup";
+export type SessionKind = "authenticated" | "signedOut" | "setup" | "viewer";
 
 const job = (id: string, over: Record<string, unknown>) => ({
   id,
@@ -692,15 +693,28 @@ export async function mockApi(
     if (method !== "GET") {
       writes.push({ method, path, search: url.search, body: req.postData() });
     }
+    const people = usersRoute(method, path);
+    if (people) return json(route, people.body, people.status);
     const panes = settings137Route(method, path, req.postData());
     if (panes) return json(route, panes.body, panes.status);
     switch (`${method} ${path}`) {
       case "GET /api/v1/auth/session":
         return json(route, {
-          authenticated: kind === "authenticated",
+          authenticated: kind === "authenticated" || kind === "viewer",
           setupRequired: kind === "setup",
-          username: kind === "authenticated" ? "admin" : "",
-          csrfToken: kind === "authenticated" ? "csrf-token" : "",
+          username:
+            kind === "authenticated"
+              ? "Pascal"
+              : kind === "viewer"
+                ? "Lhams"
+                : "",
+          csrfToken:
+            kind === "authenticated" || kind === "viewer" ? "csrf-token" : "",
+          ...sessionUser,
+          ...(kind === "viewer" ? { role: "viewer", userId: 2 } : {}),
+          ...(kind === "signedOut" || kind === "setup"
+            ? { role: "", userId: 0 }
+            : {}),
         });
       case "GET /api/v1/queue": {
         const wanted = url.searchParams.get("state")?.split(",");

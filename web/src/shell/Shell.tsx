@@ -242,7 +242,10 @@ export function Shell({ session, onLogout }: Props) {
                   ? "No servers configured"
                   : `${up} of ${servers.length} servers up`
               }
-              user={{ name: session.username, role: "Admin" }}
+              user={{
+                name: session.username,
+                role: session.role === "viewer" ? "Viewer" : "Admin",
+              }}
               onSignOut={onLogout}
             />
           </div>

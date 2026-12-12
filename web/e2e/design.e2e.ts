@@ -1,6 +1,6 @@
 import AxeBuilder from "@axe-core/playwright";
 import { expect, test, type Page } from "@playwright/test";
-import { mockApi } from "./mock.ts";
+import { mockApi, type SessionKind } from "./mock.ts";
 
 // The design shell and every design screen at the design's 1440 x 900 viewport,
 // in both themes, with the same axe audit as a11y.e2e.ts. Set DESIGN_SHOTS to a
@@ -223,7 +223,13 @@ const screens: Screen[] = [
     hash: "#/settings/users",
     ready: async (p) => {
       await heading("Settings")(p);
-      await expect(p.getByLabel("API key", { exact: true })).toBeVisible();
+      await expect(
+        p.getByRole("heading", { name: "API keys per app" }),
+      ).toBeVisible();
+      await expect(
+        p.getByRole("heading", { name: "Your sign-in" }),
+      ).toBeVisible();
+      await expect(p.getByText("Claude desktop browser")).toBeVisible();
     },
   },
   {
@@ -307,13 +313,18 @@ async function pick(page: Page, name: string) {
     .click();
 }
 
-async function open(page: Page, theme: Theme, hash: string) {
+async function open(
+  page: Page,
+  theme: Theme,
+  hash: string,
+  kind: SessionKind = "authenticated",
+) {
   await page.setViewportSize({ width: 1440, height: 900 });
   await page.addInitScript(
     (t) => window.localStorage.setItem("gonzbd.theme", t),
     theme,
   );
-  await mockApi(page);
+  await mockApi(page, kind);
   await page.goto("/" + hash);
 }
 
@@ -498,6 +509,77 @@ for (const theme of ["dark", "light"] as Theme[]) {
     ).toBeVisible();
     await audit(page);
     await shot(page, "bell", theme);
+  });
+
+  test(`login / ${theme} offers the passkey, asks for the two-factor code and is axe clean`, async ({
+    page,
+  }) => {
+    // A card that lost its passkey button, or a code step with a contrast bug, fails here.
+    await open(page, theme, "", "signedOut");
+    await expect(
+      page.getByRole("heading", { name: "Sign in to gonzbd" }),
+    ).toBeVisible();
+    await expect(
+      page.getByRole("button", { name: "Sign in with a passkey" }),
+    ).toBeVisible();
+    await expect(page.getByText("gonzbd reset-password")).toBeVisible();
+    await audit(page);
+    await shot(page, "login", theme);
+  });
+
+  test(`settings users / ${theme} dialogs, the one-time key and the viewer view are axe clean`, async ({
+    page,
+  }) => {
+    // A dialog with a missing label, or a key that is not shown at creation, fails here.
+    await open(page, theme, "#/settings/users");
+    await page.getByRole("button", { name: "Invite user" }).click();
+    const invite = page.getByRole("dialog", { name: "Invite user" });
+    await expect(invite.getByLabel("Initial password")).toBeVisible();
+    await audit(page);
+    await shot(page, "users-invite", theme);
+    await page.keyboard.press("Escape");
+    await page.getByRole("button", { name: "Edit Lhams" }).click();
+    await expect(
+      page
+        .getByRole("dialog", { name: "Edit Lhams" })
+        .getByLabel(/Reset two-factor/),
+    ).toBeVisible();
+    await audit(page);
+    await page.keyboard.press("Escape");
+    await page.getByRole("button", { name: "New key" }).click();
+    const make = page.getByRole("dialog", { name: "New key" });
+    await make.getByLabel("App").fill("Sonarr");
+    await make.getByRole("button", { name: "Create key" }).click();
+    const shown = page.getByRole("dialog", { name: "Key for Sonarr" });
+    await expect(shown.getByLabel("API key")).toHaveValue(
+      "mock-new-key-shown-once",
+    );
+    await audit(page);
+    await shot(page, "users-key-shown", theme);
+    await shown.getByRole("button", { name: "Done" }).click();
+    await page
+      .locator("label.az-check")
+      .filter({ has: page.getByRole("switch", { name: "Two-factor" }) })
+      .click();
+    await expect(
+      page.getByRole("dialog", { name: "Turn off two-factor?" }),
+    ).toBeVisible();
+    await audit(page);
+    await page.keyboard.press("Escape");
+  });
+
+  test(`settings users / ${theme} a viewer sees only their own sign-in`, async ({
+    page,
+  }) => {
+    await open(page, theme, "#/settings/users", "viewer");
+    await expect(
+      page.getByRole("heading", { name: "Your sign-in" }),
+    ).toBeVisible();
+    await expect(
+      page.getByRole("heading", { name: "API keys per app" }),
+    ).toHaveCount(0);
+    await expect(page.getByText("Viewer", { exact: true })).toBeVisible();
+    await audit(page);
   });
 
   test(`settings / ${theme} notification channel editor is axe clean and sends the secret masked`, async ({
