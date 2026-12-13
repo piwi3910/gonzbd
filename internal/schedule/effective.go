@@ -253,6 +253,17 @@ type Cell struct {
 	// back applies to the jobs of their categories only, so State above stays
 	// the global state.
 	Scoped []ScopedCell `json:"scoped,omitempty"`
+	// DisabledServers lists the disable_server rules in force in this hour
+	// and the servers each turns off; State above is not affected.
+	DisabledServers []ServerCell `json:"disabled_servers,omitempty"`
+}
+
+// ServerCell is a disable_server rule in force for an hour: the server IDs it
+// turns off.
+type ServerCell struct {
+	RuleID   string   `json:"rule_id"`
+	RuleName string   `json:"rule_name"`
+	Servers  []string `json:"servers"`
 }
 
 // ScopedCell is the state a rule scoped to categories puts in force for the
@@ -433,7 +444,8 @@ func Resolve(c Config, now, anchor time.Time) Effective {
 				at := laterOf(s, hs)
 				c := cellOf(rules, tl.resolve(at))
 				c.Scoped = scopedCells(rules, tl.scopedRules(at))
-				k := key{c.State, c.RuleID, c.Limit, scopedID(c.Scoped)}
+				c.DisabledServers = serverCells(rules, tl.serversAt(at))
+				k := key{c.State, c.RuleID, c.Limit, scopedID(c.Scoped) + "|" + serverCellsID(c.DisabledServers)}
 				cells[k] = c
 				if _, ok := held[k]; !ok {
 					order = append(order, k)
@@ -580,6 +592,31 @@ func scopedCells(rules []Rule, sps []span) []ScopedCell {
 		out = append(out, c)
 	}
 	return out
+}
+
+// serverCells groups the servers held off by the rule that wins for each.
+func serverCells(rules []Rule, held map[string]int) []ServerCell {
+	byRule := map[int][]string{}
+	for _, id := range slices.Sorted(maps.Keys(held)) {
+		byRule[held[id]] = append(byRule[held[id]], id)
+	}
+	var out []ServerCell
+	for _, idx := range slices.Sorted(maps.Keys(byRule)) {
+		out = append(out, ServerCell{RuleID: rules[idx].ID, RuleName: ruleName(rules, idx), Servers: byRule[idx]})
+	}
+	return out
+}
+
+// serverCellsID identifies a set of server cells, to tell hours apart.
+func serverCellsID(cs []ServerCell) string {
+	var b strings.Builder
+	for _, c := range cs {
+		b.WriteString(c.RuleID)
+		b.WriteByte(':')
+		b.WriteString(strings.Join(c.Servers, "+"))
+		b.WriteByte(',')
+	}
+	return b.String()
 }
 
 // scopedID identifies a set of scoped cells, to tell hours apart.

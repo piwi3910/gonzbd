@@ -5172,9 +5172,11 @@ components:
               type: integer
               format: int64
               description: >
-                For a failed job, how much of its data had arrived when it
-                stopped (each file's size scaled by the share of its segments
-                recorded as written), at most bytes; 0 for other jobs.
+                How much of the job's data had arrived, at most bytes. For a
+                failed job, when it stopped (each file's size scaled by the
+                share of its segments recorded as written); for any other job,
+                what its servers delivered in total. 0 when that was not
+                recorded.
             kept:
               nullable: true
               description: >
@@ -5448,6 +5450,20 @@ components:
               rule_name: { type: string }
               categories:
                 type: array
+                items: { type: string }
+        disabled_servers:
+          type: array
+          description: >
+            The disable_server rules in force in this hour and the servers each
+            turns off. The hour's own state is not affected.
+          items:
+            type: object
+            properties:
+              rule_id: { type: string }
+              rule_name: { type: string }
+              servers:
+                type: array
+                description: The IDs of the servers the rule turns off.
                 items: { type: string }
     EffectiveSchedule:
       type: object

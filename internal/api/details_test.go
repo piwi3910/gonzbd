@@ -333,3 +333,39 @@ func TestKeepFailedUntilHandled(t *testing.T) {
 		t.Fatal("a failed job survived with the switch off")
 	}
 }
+
+// TestHistoryDownloadedBytes: GONZBD-163. Every history row carries how much
+// of the job arrived: a completed job what its servers delivered (never more
+// than its size), a job with no recorded delivery 0.
+// Fails if a completed row reports 0 despite recorded deliveries, the sum over
+// servers is not used, the figure exceeds the job's size, or a job without
+// deliveries gets a made-up figure.
+func TestHistoryDownloadedBytes(t *testing.T) {
+	d := newDetailEnv(t)
+	mk := func(name string) job.Job {
+		t.Helper()
+		j := d.create(t, name, nzbOf(nzbSpec{"a.r00", 10}))
+		d.to(t, j.ID, job.Downloading, job.Verifying, job.Finalizing, job.Completed)
+		return j
+	}
+	two, over, none := mk("two"), mk("over"), mk("none")
+	d.exec(t, `UPDATE jobs SET bytes = 10000 WHERE id IN ('`+two.ID+`','`+over.ID+`','`+none.ID+`')`)
+	ins := func(id, srv string, n int) {
+		d.exec(t, fmt.Sprintf(`INSERT INTO job_servers(job_id, server_id, bytes, updated_at) VALUES ('%s','%s',%d,'2026-01-01T00:00:00Z')`, id, srv, n))
+	}
+	ins(two.ID, "s1", 6000)
+	ins(two.ID, "s2", 3000)
+	ins(over.ID, "s1", 10400) // wire bytes carry the yEnc overhead
+	var page historyListResponse
+	d.json(t, "GET", "/api/v1/history", "", 200, &page)
+	got := map[string]int64{}
+	for _, j := range page.Jobs {
+		got[j.Name] = j.DownloadedBytes
+		if j.Bytes != 10000 {
+			t.Fatalf("%s: bytes %d", j.Name, j.Bytes)
+		}
+	}
+	if got["two"] != 9000 || got["over"] != 10000 || got["none"] != 0 {
+		t.Fatalf("downloaded bytes %v, want two 9000, over 10000, none 0", got)
+	}
+}

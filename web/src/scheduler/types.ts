@@ -47,6 +47,15 @@ export interface ScheduleCell {
   mixed?: boolean;
   /** Rules scoped to categories in force in this hour; `state` stays the global one. */
   scoped?: ScopedCell[];
+  /** The disable_server rules in force in this hour; `state` is not affected. */
+  disabled_servers?: ServerCell[];
+}
+
+export interface ServerCell {
+  rule_id: string;
+  rule_name: string;
+  /** The IDs of the servers the rule turns off. */
+  servers: string[];
 }
 
 export interface ScopedCell {

@@ -14,6 +14,7 @@ import type { Job } from "../api/types.ts";
 import { NAV, parseHash, ROUTE_TABLE } from "../router.ts";
 import { queueJob, queueList, queueSummary } from "../test/fixtures.ts";
 import { FakeEventSource, mockApi, session } from "../test/helpers.ts";
+import { setInstanceName } from "../instanceName.ts";
 import { Shell } from "./Shell.tsx";
 
 const job = (id: string, over: Partial<Job> = {}): Job => ({
@@ -494,5 +495,43 @@ describe("drop and paste", () => {
     field.remove();
     await new Promise((r) => setTimeout(r, 20));
     expect(screen.queryByRole("dialog", { name: "Add NZBs" })).toBeNull();
+  });
+});
+
+describe("Shell header instance name", () => {
+  afterEach(() => act(() => setInstanceName("")));
+
+  it("shows the instance name of Settings > General in the header and follows a save without a reload", async () => {
+    // Fails if the breadcrumb root keeps the fixed product name, the name is not read from
+    // the settings, or a save in Settings > General needs a reload to reach the header.
+    const general = {
+      instance_name: "Basement",
+      time_zone: "UTC",
+      base_url: "",
+      base_url_running: "",
+      base_url_provisioned: false,
+      restart_required: false,
+    };
+    window.location.hash = "#/settings/general";
+    setup({
+      "GET /api/v1/settings/general": general,
+      "PUT /api/v1/settings/general": { ...general, instance_name: "Garage" },
+    });
+    const crumbs = () =>
+      within(screen.getByRole("banner")).getByRole("navigation", {
+        name: "Breadcrumb",
+      });
+    await waitFor(() => expect(crumbs().textContent).toMatch(/^Basement/));
+    const field = await screen.findByLabelText("Instance name");
+    await waitFor(() =>
+      expect((field as HTMLInputElement).value).toBe("Basement"),
+    );
+    await userEvent.clear(field);
+    await userEvent.type(field, "Garage");
+    await userEvent.click(
+      screen.getByRole("button", { name: "Save general settings" }),
+    );
+    await waitFor(() => expect(crumbs().textContent).toMatch(/^Garage/));
+    expect(document.title).toContain("Garage");
   });
 });

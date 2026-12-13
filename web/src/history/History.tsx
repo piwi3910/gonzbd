@@ -36,6 +36,7 @@ import { Details } from "./Details.tsx";
 import {
   bytesParts,
   dayLabel,
+  downloadedText,
   durationParts,
   FAILURE_CODES,
   FAILURE_TITLE,
@@ -685,7 +686,11 @@ export function History() {
                               </Badge>
                             </td>
                             <td className="gz-mono gz-num">
-                              {j.bytes > 0 ? formatBytes(j.bytes) : "—"}
+                              {j.bytes <= 0
+                                ? "—"
+                                : j.downloaded_bytes > 0
+                                  ? downloadedText(j.downloaded_bytes, j.bytes)
+                                  : formatBytes(j.bytes)}
                             </td>
                             <td className="gz-mono gz-num gz-left">
                               {finishedText(j.updated_at)}
