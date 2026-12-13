@@ -23,7 +23,14 @@ export function useLoad<T>(path: string): Loaded<T> {
     api<T>(path).then(
       (d) => {
         if (off) return;
-        setData(d);
+        // A refetch that returns the same data keeps the same object, so a
+        // form seeded from it (useEffect on data) keeps the user's edits when
+        // the event stream reconnects and everything reloads.
+        setData((prev) =>
+          prev !== null && JSON.stringify(prev) === JSON.stringify(d)
+            ? prev
+            : d,
+        );
         setError("");
         setLoading(false);
       },

@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { api } from "../api/client.ts";
 import { setInstanceName } from "../instanceName.ts";
 import {
@@ -24,8 +24,11 @@ export function GeneralPane({ push }: { push: Push }) {
   const [busy, setBusy] = useState(false);
 
   const data = g.data;
+  // Unsaved edits survive a reload of the data (an event stream reconnect
+  // refetches it); the fields follow the server again after a save.
+  const edited = useRef(false);
   useEffect(() => {
-    if (!data) return;
+    if (!data || edited.current) return;
     setName(data.instance_name);
     setZone(data.time_zone);
     setBase(data.base_url);
@@ -55,6 +58,7 @@ export function GeneralPane({ push }: { push: Push }) {
           ...(data!.base_url_provisioned ? {} : { base_url: base.trim() }),
         },
       });
+      edited.current = false;
       g.set(next);
       setInstanceName(next.instance_name);
       push({
@@ -107,7 +111,10 @@ export function GeneralPane({ push }: { push: Push }) {
               value={name}
               maxLength={60}
               error={errors.instance_name}
-              onChange={(e) => setName(e.target.value)}
+              onChange={(e) => {
+                edited.current = true;
+                setName(e.target.value);
+              }}
             />
           </div>
         </SettingsRow>
@@ -122,7 +129,10 @@ export function GeneralPane({ push }: { push: Push }) {
               value={zone}
               options={zones}
               error={errors.time_zone}
-              onChange={(e) => setZone(e.target.value)}
+              onChange={(e) => {
+                edited.current = true;
+                setZone(e.target.value);
+              }}
             />
           </div>
         </SettingsRow>
@@ -143,7 +153,10 @@ export function GeneralPane({ push }: { push: Push }) {
               placeholder="/"
               disabled={data.base_url_provisioned}
               error={errors.base_url}
-              onChange={(e) => setBase(e.target.value)}
+              onChange={(e) => {
+                edited.current = true;
+                setBase(e.target.value);
+              }}
             />
           </div>
         </SettingsRow>

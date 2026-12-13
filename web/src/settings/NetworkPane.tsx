@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { api } from "../api/client.ts";
 import {
   Alert,
@@ -30,8 +30,11 @@ export function NetworkPane({ push }: { push: Push }) {
   const [busy, setBusy] = useState(false);
 
   const data = n.data;
+  // Unsaved edits survive a reload of the data (an event stream reconnect
+  // refetches it); the fields follow the server again after a save.
+  const edited = useRef(false);
   useEffect(() => {
-    if (!data) return;
+    if (!data || edited.current) return;
     setProxies(data.trusted_proxies.join("\n"));
     setPub(data.public_url);
     setOut(data.outbound_proxy);
@@ -58,6 +61,7 @@ export function NetworkPane({ push }: { push: Push }) {
         method: "PUT",
         body,
       });
+      edited.current = false;
       n.set(next);
       push({ tone: "good", title });
     } catch (e) {
@@ -119,7 +123,10 @@ export function NetworkPane({ push }: { push: Push }) {
               value={proxies}
               disabled={locked("trusted_proxies")}
               error={errors.trusted_proxies}
-              onChange={(e) => setProxies(e.target.value)}
+              onChange={(e) => {
+                edited.current = true;
+                setProxies(e.target.value);
+              }}
             />
           </div>
         </SettingsRow>
@@ -140,7 +147,10 @@ export function NetworkPane({ push }: { push: Push }) {
               value={pub}
               disabled={locked("public_url")}
               error={errors.public_url}
-              onChange={(e) => setPub(e.target.value)}
+              onChange={(e) => {
+                edited.current = true;
+                setPub(e.target.value);
+              }}
             />
           </div>
         </SettingsRow>
@@ -183,7 +193,10 @@ export function NetworkPane({ push }: { push: Push }) {
               placeholder="http://proxy.lan:3128"
               value={out}
               error={errors.outbound_proxy}
-              onChange={(e) => setOut(e.target.value)}
+              onChange={(e) => {
+                edited.current = true;
+                setOut(e.target.value);
+              }}
             />
           </div>
         </SettingsRow>
