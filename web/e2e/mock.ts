@@ -332,7 +332,8 @@ export const historyRows = [
     failure: null,
     reported_to: "Radarr",
     cost: null,
-    downloaded_bytes: 0,
+    // What its servers delivered: a little less than the size.
+    downloaded_bytes: 4_410_000_000,
   },
   {
     ...failedJobs[0]!,

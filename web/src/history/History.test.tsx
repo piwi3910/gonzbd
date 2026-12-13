@@ -741,3 +741,31 @@ describe("History live updates", () => {
     });
   });
 });
+
+// GONZBD-163: every row shows how much of the job arrived out of its size.
+describe("History downloaded of total", () => {
+  const GIB = 1024 ** 3;
+  it("shows downloaded of total in each row's Size cell and the plain size without a record", async () => {
+    // Fails if a row with a recorded delivery shows only the total, a row without one shows a made-up figure,
+    // or a job of unknown size shows anything but the dash.
+    setup({
+      "GET /api/v1/history": () => ({
+        total: 3,
+        limit: 10,
+        offset: 0,
+        jobs: [
+          row("d1", { bytes: 8.8 * GIB, downloaded_bytes: 8.6 * GIB }),
+          row("d2", { bytes: 2 * GIB, downloaded_bytes: 0 }),
+          row("d3", { bytes: 0, downloaded_bytes: 0 }),
+        ],
+      }),
+    });
+    const sizeOf = async (name: string) =>
+      (await screen.findByRole("button", { name }))
+        .closest("tr")!
+        .querySelector("td.gz-num")!.textContent;
+    expect(await sizeOf("Release d1")).toBe("8.6 of 8.8 GiB");
+    expect(await sizeOf("Release d2")).toBe("2.0 GiB");
+    expect(await sizeOf("Release d3")).toBe("—");
+  });
+});

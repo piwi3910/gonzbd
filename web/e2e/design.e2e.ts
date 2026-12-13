@@ -1486,3 +1486,77 @@ for (const theme of ["dark", "light"] as Theme[]) {
     ).toBeVisible();
   });
 }
+
+// ---- GONZBD-163: disable-server rules in the week grid, the instance name in the header, downloaded of total ----
+for (const theme of ["dark", "light"] as Theme[]) {
+  for (const [label, size] of [
+    ["1440", { width: 1440, height: 900 }],
+    ["390", { width: 390, height: 844 }],
+  ] as const) {
+    test(`scheduler / ${theme} / ${label} px a disable-server rule is drawn in the week grid with the server name, opens its editor, and stays axe clean`, async ({
+      page,
+    }) => {
+      await page.setViewportSize(size);
+      await page.addInitScript(
+        (t) => window.localStorage.setItem("gonzbd.theme", t),
+        theme,
+      );
+      await mockApi(page);
+      await page.goto("/#/scheduler");
+      // Turn the Evenings rule into a server rule through the editor.
+      await page.getByRole("button", { name: "Edit Evenings" }).click();
+      const editor = page.getByRole("dialog", { name: "Edit rule" });
+      await editor.getByLabel("Action").selectOption("disable");
+      await editor
+        .getByRole("checkbox", { name: "Primary provider" })
+        .check({ force: true });
+      await editor.getByRole("button", { name: "Save rule" }).click();
+      const grid = page.getByRole("grid", { name: "Effective week" });
+      const band = grid
+        .getByRole("button", {
+          name: /Evenings: Primary provider off, Mon 19:00/,
+        })
+        .first();
+      await expect(band).toBeAttached();
+      await expect(grid.locator(".gz-sc-srv__name").first()).toHaveText(
+        "Primary provider",
+      );
+      await shot(page, `scheduler-server-off-${label}`, theme);
+      await audit(page);
+      await band.dispatchEvent("click");
+      await expect(page.getByLabel("Name").first()).toHaveValue("Evenings");
+      await expect(
+        page.getByRole("dialog", { name: "Edit rule" }).getByLabel("Action"),
+      ).toHaveValue("disable");
+      // Nothing scrolls sideways.
+      expect(
+        await page.evaluate(
+          () =>
+            document.documentElement.scrollWidth <=
+            document.documentElement.clientWidth,
+        ),
+      ).toBe(true);
+    });
+  }
+
+  test(`history / ${theme} / each row shows downloaded of total and the header carries the instance name`, async ({
+    page,
+  }) => {
+    await page.setViewportSize({ width: 1440, height: 900 });
+    await page.addInitScript(
+      (t) => window.localStorage.setItem("gonzbd.theme", t),
+      theme,
+    );
+    await mockApi(page);
+    await page.goto("/#/history");
+    await expect(
+      page.getByRole("heading", { name: "History", level: 1 }),
+    ).toBeVisible();
+    await expect(page.getByText("4.1 of 4.2 GiB")).toBeVisible();
+    await expect(
+      page.getByRole("navigation", { name: "Breadcrumb" }),
+    ).toContainText("gonzbd");
+    await shot(page, "history-downloaded", theme);
+    await audit(page);
+  });
+}

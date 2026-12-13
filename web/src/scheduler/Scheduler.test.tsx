@@ -871,3 +871,64 @@ describe("category rules in the model", () => {
     expect(h.title).not.toContain("paused by Kids evening");
   });
 });
+
+describe("Scheduler disable-server rules in the week grid", () => {
+  const backup = rule({
+    id: "bk",
+    name: "Backup window",
+    from: "02:00",
+    until: "05:00",
+    action: "disable_server",
+    servers: ["s1"],
+  });
+  const withBackup = () => {
+    const sched = baseSchedule();
+    sched.rules = [...sched.rules, backup];
+    const eff = effective();
+    eff.grid.forEach((row) =>
+      [2, 3, 4].forEach((h) => {
+        row.hours[h] = {
+          ...row.hours[h]!,
+          disabled_servers: [
+            { rule_id: "bk", rule_name: "Backup window", servers: ["s1"] },
+          ],
+        };
+      }),
+    );
+    return {
+      "GET /api/v1/schedules": sched,
+      "GET /api/v1/schedules/effective": eff,
+      "GET /api/v1/servers": [{ id: "s1", name: "Newshosting", enabled: true }],
+    };
+  };
+
+  it("draws the rule on its hours with the server's name and opens its editor on click", async () => {
+    // Fails if the hours of a disable_server rule are not marked on the grid, the server is not named in the
+    // cell label and on the band, the legend lacks its colour, or a click does not open that rule's editor.
+    setup(withBackup());
+    const grid = await screen.findByRole("grid", { name: "Effective week" });
+    const cell = within(grid).getByLabelText(
+      /^Mon 03:00, .*Backup window: Newshosting off/,
+    );
+    expect(cell.querySelector(".gz-sc-srv")).toBeTruthy();
+    expect(within(grid).getByLabelText(/^Mon 06:00, Full speed$/)).toBeTruthy();
+    // One name per run of hours, not one per cell.
+    const names = [...grid.querySelectorAll(".gz-sc-srv__name")];
+    expect(names).toHaveLength(7);
+    expect(names[0]!.textContent).toBe("Newshosting");
+    expect(screen.getByText("Server off")).toBeTruthy();
+
+    await userEvent.click(
+      within(cell).getByRole("button", {
+        name: /Backup window: Newshosting off, Mon 03:00/,
+      }),
+    );
+    const drawer = await screen.findByRole("dialog", { name: "Edit rule" });
+    expect(
+      (within(drawer).getByLabelText("Name") as HTMLInputElement).value,
+    ).toBe("Backup window");
+    expect(
+      (within(drawer).getByLabelText("Action") as HTMLSelectElement).value,
+    ).toBe("disable");
+  });
+});

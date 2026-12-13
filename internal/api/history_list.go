@@ -61,9 +61,10 @@ type historyJobDTO struct {
 	// when none it used has one (GONZBD-152).
 	Cost     *float64 `json:"cost"`
 	Currency string   `json:"currency,omitempty"`
-	// DownloadedBytes is how much of a failed job's data had arrived when it
-	// stopped (from the segments recorded as written, scaled by file size),
-	// never more than Bytes; 0 for jobs that did not fail. Kept lists the
+	// DownloadedBytes is how much of the job's data had arrived, never more
+	// than Bytes: for a failed job when it stopped (from the segments recorded
+	// as written, scaled by file size), for any other what its servers
+	// delivered; 0 when that was not recorded. Kept lists the
 	// files the failed job left in its incomplete folder, absent when there
 	// are none (GONZBD-158).
 	DownloadedBytes int64    `json:"downloaded_bytes"`

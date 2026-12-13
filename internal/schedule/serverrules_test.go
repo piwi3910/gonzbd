@@ -4,6 +4,7 @@ import (
 	"context"
 	"errors"
 	"path/filepath"
+	"slices"
 	"sync"
 	"testing"
 	"time"
@@ -196,5 +197,30 @@ func TestSchedulePercentLimit(t *testing.T) {
 	time.Sleep(50 * time.Millisecond)
 	if _, limit, _ := r.rec.snapshot(); limit != 40_000_000 {
 		t.Fatalf("limit %d, want 40 MB/s (40%% of 100 MB/s)", limit)
+	}
+}
+
+// Fails if the week grid does not list a disable_server rule, with its
+// servers, in every hour of its window (the overnight part included), or
+// changes the hour's own state because of it.
+func TestEffectiveWeekDisabledServers(t *testing.T) {
+	cfg := Config{Timezone: "UTC", Rules: []Rule{disableRule("w", "23:00", "02:00", "s1", "s2")}}
+	now := utc("2026-12-09T12:00:00Z") // Wednesday
+	eff := Resolve(cfg, now, now)
+	wed, thu := eff.Grid[2], eff.Grid[3]
+	for _, h := range []int{23} {
+		ds := wed.Hours[h].DisabledServers
+		if len(ds) != 1 || ds[0].RuleID != "w" || !slices.Equal(ds[0].Servers, []string{"s1", "s2"}) {
+			t.Fatalf("wed %d:00 disabled = %+v", h, ds)
+		}
+	}
+	if len(thu.Hours[1].DisabledServers) != 1 {
+		t.Fatalf("thu 01:00 disabled = %+v, want the overnight part", thu.Hours[1].DisabledServers)
+	}
+	if len(wed.Hours[12].DisabledServers) != 0 || len(thu.Hours[2].DisabledServers) != 0 {
+		t.Fatal("hours outside the window list the rule")
+	}
+	if wed.Hours[23].State != StateFull {
+		t.Fatalf("state = %s, a server rule must not change it", wed.Hours[23].State)
 	}
 }

@@ -219,7 +219,10 @@ export const ruleName = (r: ScheduleRule, i: number) =>
 
 // ---- the week grid ----
 
-export function cellText(c: ScheduleCell): string {
+export function cellText(
+  c: ScheduleCell,
+  serverNames?: (id: string) => string,
+): string {
   const base =
     c.state === "limited"
       ? `Limit ${limitText(c.limit, c.percent)}`
@@ -232,7 +235,18 @@ export function cellText(c: ScheduleCell): string {
   const scoped = (c.scoped ?? []).map(
     (s) => ` · ${s.rule_name}: ${scopedText(s)} for ${s.categories.join(", ")}`,
   );
-  return `${base}${by}${scoped.join("")}${c.mixed ? " · changes within this hour" : ""}`;
+  const off = (c.disabled_servers ?? []).map(
+    (s) => ` · ${s.rule_name}: ${serverList(s.servers, serverNames)} off`,
+  );
+  return `${base}${by}${scoped.join("")}${off.join("")}${c.mixed ? " · changes within this hour" : ""}`;
+}
+
+/** The names of the servers a rule turns off: "Newshosting, Eweka". */
+export function serverList(
+  ids: string[],
+  name: (id: string) => string = (id) => id,
+): string {
+  return ids.map(name).join(", ");
 }
 
 /** What a rule scoped to categories does in an hour, for the cell's label. */

@@ -108,7 +108,7 @@ export function Details({ job, onClose, onRetry, onRemove, onChanged }: Props) {
   const props: { label: string; value: ReactNode; mono?: boolean }[] = [
     { label: "Job id", value: job.id, mono: true },
     ...(f ? [{ label: "Stage", value: stage }] : []),
-    ...(f && job.downloaded_bytes > 0 && job.bytes > 0
+    ...(job.downloaded_bytes > 0 && job.bytes > 0
       ? [
           {
             label: "Downloaded",
