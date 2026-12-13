@@ -685,6 +685,21 @@ export function JobDetail({ id }: { id: string }) {
             onChange={(level) =>
               void savePatch({ post_process: level }, "Post-processing updated")
             }
+            directUnpack={settings?.direct_unpack}
+            onDirectUnpack={(on) =>
+              void savePatch({ direct_unpack: on }, "Direct unpack updated")
+            }
+            notify={settings?.notify_on_completion}
+            canNotify={!!settings}
+            onNotify={(on) =>
+              void savePatch(
+                { notify_on_completion: on },
+                on
+                  ? "Clients are told when it completes"
+                  : "Clients are not told",
+              )
+            }
+            client={settings?.source.client}
           />
           <TimelineCard transitions={detail?.transitions ?? []} />
           <StageLogCard logs={logs} />

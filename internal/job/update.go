@@ -16,11 +16,17 @@ type Update struct {
 	OutputDir   *string
 	PostProcess *int
 	Password    *string
+	// DirectUnpack and NotifyOnCompletion are the per-job flags. Clearing
+	// DirectUnpack back to "follow the category" is ClearDirectUnpack.
+	DirectUnpack       *bool
+	ClearDirectUnpack  bool
+	NotifyOnCompletion *bool
 }
 
 // Empty reports whether u changes nothing.
 func (u Update) Empty() bool {
-	return u.Name == nil && u.Category == nil && u.OutputDir == nil && u.PostProcess == nil && u.Password == nil
+	return u.Name == nil && u.Category == nil && u.OutputDir == nil && u.PostProcess == nil && u.Password == nil &&
+		u.DirectUnpack == nil && !u.ClearDirectUnpack && u.NotifyOnCompletion == nil
 }
 
 // Update applies u to the job in one transaction and notifies observers.
@@ -28,10 +34,19 @@ func (u Update) Empty() bool {
 func (r *Repo) Update(ctx context.Context, id string, u Update) (err error) {
 	defer r.notifyOK(ctx, id, &err)
 	return r.s.Tx(ctx, func(tx *sql.Tx) error {
-		sets, args := "updated_at = ?", []any{ts(r.now())}
+		// The flags alone leave updated_at alone: for a finished job it is
+		// the finish time that history shows and sorts by.
+		var sets string
+		var args []any
 		add := func(col string, v any) {
-			sets += ", " + col + " = ?"
+			if sets != "" {
+				sets += ", "
+			}
+			sets += col + " = ?"
 			args = append(args, v)
+		}
+		if u.Name != nil || u.Category != nil || u.OutputDir != nil || u.PostProcess != nil || u.Password != nil {
+			add("updated_at", ts(r.now()))
 		}
 		if u.Name != nil {
 			add("name", *u.Name)
@@ -47,6 +62,18 @@ func (r *Repo) Update(ctx context.Context, id string, u Update) (err error) {
 		}
 		if u.Password != nil {
 			add("password", *u.Password)
+		}
+		switch {
+		case u.DirectUnpack != nil:
+			add("direct_unpack", boolInt(*u.DirectUnpack))
+		case u.ClearDirectUnpack:
+			add("direct_unpack", -1)
+		}
+		if u.NotifyOnCompletion != nil {
+			add("notify_on_completion", boolInt(*u.NotifyOnCompletion))
+		}
+		if sets == "" {
+			add("updated_at", ts(r.now()))
 		}
 		//nolint:gosec // sets is built from fixed column names with ? placeholders; values are bound
 		res, err := tx.ExecContext(ctx, `UPDATE jobs SET `+sets+` WHERE id = ?`, append(args, id)...)
@@ -139,4 +166,11 @@ func (r *Repo) ResumeDue(ctx context.Context, now time.Time) ([]string, error) {
 		done = append(done, id)
 	}
 	return done, nil
+}
+
+func boolInt(b bool) int {
+	if b {
+		return 1
+	}
+	return 0
 }

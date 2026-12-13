@@ -35,6 +35,7 @@ func (a *API) detailRoutes(h func(string, http.HandlerFunc)) {
 	h("GET /api/v1/jobs/{id}/password/reveal", a.revealPassword)
 	h("POST /api/v1/jobs/{id}/retry", a.retryJob)
 	h("POST /api/v1/jobs/{id}/healthcheck", a.healthcheck)
+	h("POST /api/v1/jobs/check-health", a.checkHealth) // GONZBD-158
 }
 
 // viewJob loads the job of a detail request, writing the error response when
@@ -267,10 +268,25 @@ type patchBody struct {
 	OutputDir   *string `json:"output_dir"`
 	// PausedUntil is a time to pause the job until, or null to clear the timer.
 	PausedUntil json.RawMessage `json:"paused_until"`
+	// DirectUnpack is true or false to override whether the job extracts
+	// finished volumes while it downloads, or null to follow the category and
+	// the post-processing default again (GONZBD-158).
+	DirectUnpack json.RawMessage `json:"direct_unpack"`
+	// NotifyOnCompletion says whether the job is listed as completed in the
+	// SABnzbd history that clients poll. It can change in any state.
+	NotifyOnCompletion *bool `json:"notify_on_completion"`
 }
 
 func (b patchBody) hasFields() bool {
-	return b.Category != nil || b.Name != nil || b.Password != nil || b.PostProcess != nil || b.OutputDir != nil || b.PausedUntil != nil
+	return b.Category != nil || b.Name != nil || b.Password != nil || b.PostProcess != nil || b.OutputDir != nil || b.PausedUntil != nil ||
+		b.DirectUnpack != nil || b.NotifyOnCompletion != nil
+}
+
+// onlyNotify reports whether the notify flag is the only setting in b: it is
+// the one setting that stays editable after a job finished.
+func (b patchBody) onlyNotify() bool {
+	return b.NotifyOnCompletion != nil && b.Category == nil && b.Name == nil && b.Password == nil && b.PostProcess == nil &&
+		b.OutputDir == nil && b.PausedUntil == nil && b.DirectUnpack == nil
 }
 
 // editable reports whether a job's settings can change: not once it is
@@ -297,7 +313,7 @@ func (a *API) patchFields(w http.ResponseWriter, r *http.Request, id string, b p
 		a.fail(w, err)
 		return false
 	}
-	if !editable(j.State) {
+	if !editable(j.State) && !b.onlyNotify() {
 		writeErr(w, http.StatusConflict, "job cannot be edited", "a "+string(j.State)+" job's settings are fixed")
 		return false
 	}
@@ -342,6 +358,19 @@ func (a *API) patchFields(w http.ResponseWriter, r *http.Request, id string, b p
 		}
 		u.Password = b.Password
 	}
+	if b.DirectUnpack != nil {
+		if string(b.DirectUnpack) == "null" {
+			u.ClearDirectUnpack = true
+		} else {
+			var v bool
+			if err := json.Unmarshal(b.DirectUnpack, &v); err != nil {
+				fieldErr(w, "direct_unpack", "invalid direct_unpack", "send true, false or null")
+				return false
+			}
+			u.DirectUnpack = &v
+		}
+	}
+	u.NotifyOnCompletion = b.NotifyOnCompletion
 	var until time.Time
 	clearUntil := false
 	if b.PausedUntil != nil {
@@ -432,6 +461,14 @@ type jobDetailDTO struct {
 	// SpaceNeeded is the free space the job needs including extraction (the
 	// estimate of package storage); equal to its size when it only downloads.
 	SpaceNeededBytes int64 `json:"space_needed_bytes"`
+	// DirectUnpack is whether the job extracts while it downloads: the
+	// override when DirectUnpackOverride is set, else what the category and
+	// the post-processing default say. NotifyOnCompletion says the job is
+	// listed as completed in the SABnzbd history the clients poll
+	// (GONZBD-158).
+	DirectUnpack         bool  `json:"direct_unpack"`
+	DirectUnpackOverride *bool `json:"direct_unpack_override"`
+	NotifyOnCompletion   bool  `json:"notify_on_completion"`
 	// Retries counts how often the job was queued again after failing.
 	Retries  int         `json:"retries"`
 	Progress queueJobDTO `json:"progress"`
@@ -467,6 +504,8 @@ func (a *API) detailOf(ctx context.Context, j job.Job, ts []job.Transition) jobD
 	} else if comp := a.storageDir("complete"); comp != "" {
 		d.OutputPath = filepath.Join(comp, j.OutputDir, storage.SafeName(j.Name, j.ID))
 	}
+	d.DirectUnpackOverride, d.NotifyOnCompletion = j.DirectUnpack, j.NotifyOnCompletion
+	d.DirectUnpack = a.directUnpackOf(ctx, j)
 	d.SpaceNeededBytes = j.Bytes
 	if j.PostProcess >= 2 {
 		d.SpaceNeededBytes += storage.EstimateExtractionFactor(j.Bytes, -1, a.reserveFactor()).Bytes
@@ -494,4 +533,27 @@ func tailLines(s string, n int) string {
 		idx = i
 	}
 	return s[idx+1:]
+}
+
+// directUnpackOf is whether j extracts while it downloads: its own setting,
+// else its category's, else the post-processing default (the same order as
+// the engine's start hook).
+func (a *API) directUnpackOf(ctx context.Context, j job.Job) bool {
+	if j.DirectUnpack != nil {
+		return *j.DirectUnpack
+	}
+	if a.intake == nil {
+		return a.directUnpackDefault
+	}
+	if cats := a.intake.Categories(); cats != nil {
+		if c, err := cats.Get(ctx, j.Category); err == nil && c.DirectUnpack != nil {
+			return *c.DirectUnpack
+		}
+	}
+	if a.settings != nil {
+		if p, err := a.settings.PostProcess(ctx, a.directUnpackDefault); err == nil {
+			return p.DirectUnpack
+		}
+	}
+	return a.directUnpackDefault
 }

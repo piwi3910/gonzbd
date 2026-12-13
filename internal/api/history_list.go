@@ -61,12 +61,20 @@ type historyJobDTO struct {
 	// when none it used has one (GONZBD-152).
 	Cost     *float64 `json:"cost"`
 	Currency string   `json:"currency,omitempty"`
+	// DownloadedBytes is how much of a failed job's data had arrived when it
+	// stopped (from the segments recorded as written, scaled by file size),
+	// never more than Bytes; 0 for jobs that did not fail. Kept lists the
+	// files the failed job left in its incomplete folder, absent when there
+	// are none (GONZBD-158).
+	DownloadedBytes int64    `json:"downloaded_bytes"`
+	Kept            *keptDTO `json:"kept,omitempty"`
 }
 
 func toHistoryDTO(j job.Job, d job.HistoryDetail) historyJobDTO {
 	out := historyJobDTO{
 		jobDTO: toDTO(j), Outcome: string(j.State), DownloadSeconds: d.DownloadSeconds,
 		PostprocessSeconds: d.PostprocessSeconds, OutputPath: d.OutputPath, ReportedTo: d.ReportedTo,
+		DownloadedBytes: min(d.DownloadedBytes, max(j.Bytes, 0)),
 	}
 	if d.Repaired {
 		out.Outcome = "repaired"
@@ -222,6 +230,7 @@ func (a *API) historyRows(ctx context.Context, js []job.Job) ([]historyJobDTO, e
 			rows[i].Cost, rows[i].Currency = c.Cost, c.Currency
 		}
 	}
+	a.fillKept(ctx, js, rows)
 	return rows, nil
 }
 

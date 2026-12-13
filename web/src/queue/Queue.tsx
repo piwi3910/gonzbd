@@ -398,6 +398,10 @@ export function Queue() {
       e.preventDefault();
       const allPaused = picked.every((j) => j.state === "paused");
       void actions.bulk(ids, allPaused ? "resume" : "pause");
+    } else if (k === " " && !onControl && cur) {
+      // Nothing selected: Space opens the row under the cursor, as in history.
+      e.preventDefault();
+      navigate("job", cur.id);
     } else if (
       (k === "Backspace" || k === "Delete") &&
       !onControl &&

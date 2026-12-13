@@ -39,6 +39,7 @@ const row = (id: string, over: Partial<HistoryJob> = {}): HistoryJob => ({
   failure: null,
   reported_to: "",
   cost: null,
+  downloaded_bytes: 0,
   ...over,
 });
 
@@ -542,6 +543,144 @@ describe("History retention", () => {
     await userEvent.type(max, "12x{Enter}");
     await screen.findByText("Enter a whole number, 0 or more.");
     expect(calls.some((c) => c.method === "PUT")).toBe(false);
+  });
+});
+
+// GONZBD-158: what a failed job downloaded and kept, keeping failed jobs, and the row keys.
+describe("History failed rows, retention switch and keys", () => {
+  const GIB = 1024 ** 3;
+  const partial = row("f1", {
+    ...failed,
+    bytes: 8.8 * GIB,
+    downloaded_bytes: 8.6 * GIB,
+    kept: {
+      dir: "/downloads/incomplete/job_01JF8PN2B9QX",
+      files: 41,
+      bytes: 8.6 * GIB,
+    },
+  });
+
+  it("shows downloaded of total and the kept files of a failed job", async () => {
+    setup({
+      "GET /api/v1/history": () => ({
+        total: 1,
+        limit: 10,
+        offset: 0,
+        jobs: [partial],
+      }),
+    });
+    await userEvent.click(
+      await screen.findByRole("button", { name: "Release f1" }),
+    );
+    const dlg = await screen.findByRole("dialog", { name: "Release f1" });
+    expect(within(dlg).getByText("Downloaded")).toBeTruthy();
+    expect(within(dlg).getByText("8.6 of 8.8 GiB")).toBeTruthy();
+    expect(within(dlg).getByText("Kept files")).toBeTruthy();
+    expect(
+      within(dlg).getByText(/\/downloads\/incomplete\/job_01JF8PN2B9QX/),
+    ).toBeTruthy();
+    expect(within(dlg).getByText(/41 files · 8\.6 GiB/)).toBeTruthy();
+    expect(
+      within(dlg).getByText(/re-uses the 8\.6 GiB already downloaded/),
+    ).toBeTruthy();
+  });
+
+  it("shows neither line for a failed job that kept nothing", async () => {
+    setup();
+    await userEvent.click(
+      await screen.findByRole("button", { name: "Release f1" }),
+    );
+    const dlg = await screen.findByRole("dialog", { name: "Release f1" });
+    expect(within(dlg).queryByText("Downloaded")).toBeNull();
+    expect(within(dlg).queryByText("Kept files")).toBeNull();
+  });
+
+  it("switches keeping failed jobs on and off through the retention PUT", async () => {
+    const { calls } = setup({
+      "GET /api/v1/history/retention": {
+        history_retention_days: 90,
+        history_retention_count: 10000,
+        history_keep_failed: false,
+      },
+      "PUT /api/v1/history/retention": {
+        history_retention_days: 90,
+        history_retention_count: 10000,
+        history_keep_failed: true,
+      },
+    });
+    const sw = await screen.findByRole("switch", {
+      name: "Keep failed jobs until handled",
+    });
+    expect((sw as HTMLInputElement).checked).toBe(false);
+    await userEvent.click(sw);
+    await waitFor(() =>
+      expect(body(calls, "PUT", "/api/v1/history/retention")).toEqual({
+        history_retention_days: 90,
+        history_retention_count: 10000,
+        history_keep_failed: true,
+      }),
+    );
+    await waitFor(() =>
+      expect(
+        (
+          screen.getByRole("switch", {
+            name: "Keep failed jobs until handled",
+          }) as HTMLInputElement
+        ).checked,
+      ).toBe(true),
+    );
+  });
+
+  // J and K move a cursor, X selects the row under it, Space opens its details.
+  it("moves with J and K, selects with X and opens the details with Space", async () => {
+    setup();
+    await screen.findByText("Release a");
+    const cursorRows = () =>
+      [...document.querySelectorAll("tr.gz-cursor")].map((r) =>
+        r.getAttribute("data-job"),
+      );
+    expect(cursorRows()).toEqual([]);
+    await userEvent.keyboard("j");
+    expect(cursorRows()).toEqual(["a"]);
+    await userEvent.keyboard("jj");
+    expect(cursorRows()).toEqual(["f1"]);
+    await userEvent.keyboard("k");
+    expect(cursorRows()).toEqual(["r1"]);
+    // Stops at the ends.
+    await userEvent.keyboard("kkkk");
+    expect(cursorRows()).toEqual(["a"]);
+    await userEvent.keyboard("jjjjjj");
+    expect(cursorRows()).toEqual(["c1"]);
+
+    // X selects and unselects the row under the cursor.
+    await userEvent.keyboard("x");
+    expect(screen.getByText("1 selected")).toBeTruthy();
+    expect(
+      (
+        screen.getByRole("checkbox", {
+          name: "Select Release c1",
+        }) as HTMLInputElement
+      ).checked,
+    ).toBe(true);
+    await userEvent.keyboard("x");
+    expect(screen.queryByText("1 selected")).toBeNull();
+
+    // Space opens the details of the row under the cursor.
+    await userEvent.keyboard("k");
+    expect(screen.queryByRole("dialog", { name: "Release f1" })).toBeNull();
+    await userEvent.keyboard(" ");
+    expect(
+      await screen.findByRole("dialog", { name: "Release f1" }),
+    ).toBeTruthy();
+  });
+
+  it("ignores the keys while typing in a field", async () => {
+    setup();
+    await screen.findByText("Release a");
+    await userEvent.type(screen.getByLabelText("Search history"), "jjx k ");
+    expect(document.querySelectorAll("tr.gz-cursor")).toHaveLength(0);
+    expect(screen.queryByText(/selected/)).toBeNull();
+    expect(screen.queryByRole("dialog")).toBeNull();
   });
 });
 

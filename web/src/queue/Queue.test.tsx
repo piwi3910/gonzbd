@@ -375,6 +375,17 @@ describe("Queue keyboard shortcuts", () => {
     );
   });
 
+  // GONZBD-158: with nothing selected Space opens the row under the cursor, as it does in history.
+  it("Space opens the job under the cursor when nothing is selected", async () => {
+    const { calls } = setup();
+    await screen.findByRole("link", { name: "Show b" });
+    await userEvent.keyboard(" "); // no cursor yet: nothing to open
+    expect(window.location.hash).not.toContain("job");
+    await userEvent.keyboard("jj ");
+    expect(window.location.hash).toBe("#/job/b");
+    expect(bodies(calls, "POST", "/api/v1/jobs/bulk")).toEqual([]);
+  });
+
   // Delete asks first; Cmd+Up moves the selection to the top; Cmd+A selects all shown.
   it("Delete opens the remove dialog and Ctrl+Up moves to the top", async () => {
     const { calls } = setup();

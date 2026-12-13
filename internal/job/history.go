@@ -131,6 +131,9 @@ func (r *Repo) OutputPath(ctx context.Context, id string) (string, error) {
 type PruneOptions struct {
 	Before     time.Time // terminal jobs last updated before this
 	KeepNewest int       // terminal jobs beyond this many, newest kept
+	// KeepFailed exempts failed jobs from both limits: they stay until the
+	// user retries them (the job leaves the failed state) or removes them.
+	KeepFailed bool
 }
 
 // Prune deletes terminal job rows (completed, failed, cancelled) selected by
@@ -158,9 +161,13 @@ func (r *Repo) Prune(ctx context.Context, o PruneOptions) (int, error) {
 		args = append(args, o.KeepNewest)
 	}
 	var n int
+	keep := ""
+	if o.KeepFailed {
+		keep = ` AND state != 'failed'`
+	}
 	err := r.s.Tx(ctx, func(tx *sql.Tx) error {
 		//nolint:gosec // only fixed fragments with ? placeholders are concatenated; values are bound
-		res, err := tx.ExecContext(ctx, `DELETE FROM jobs WHERE `+in+` AND (`+strings.Join(rules, " OR ")+`)`, args...)
+		res, err := tx.ExecContext(ctx, `DELETE FROM jobs WHERE `+in+keep+` AND (`+strings.Join(rules, " OR ")+`)`, args...)
 		if err != nil {
 			return err
 		}

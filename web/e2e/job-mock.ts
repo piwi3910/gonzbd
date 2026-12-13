@@ -13,6 +13,9 @@ const settings = (id: string, over: Record<string, unknown> = {}) => ({
   output_path: "/downloads/complete/movies/Example.Show.S01E01.1080p.WEB-DL",
   space_needed_bytes: 76 * GB,
   retries: 0,
+  direct_unpack: true,
+  direct_unpack_override: null,
+  notify_on_completion: true,
   ...over,
 });
 

@@ -76,9 +76,15 @@ var ErrNoProbe = errors.New("jobview: no server to probe")
 type SampleSpec struct {
 	Rate float64
 	Min  int
+	// Count, when set, is the number of articles to sample (the check before
+	// a job exists uses a few); Rate and Min are then ignored.
+	Count int
 }
 
 func (sp SampleSpec) size(data int) int {
+	if sp.Count > 0 {
+		return sp.Count
+	}
 	if sp.Rate <= 0 {
 		return SampleSize
 	}
@@ -135,10 +141,40 @@ func (s *Service) HealthcheckSample(ctx context.Context, j job.Job, spec SampleS
 	if err != nil {
 		return hc, err
 	}
+	return s.probeDocs(ctx, hc, docs, spec, HealthDeadline)
+}
+
+// Bounds of the check run on an NZB before it is a job (GONZBD-158): a few
+// articles per NZB and a short deadline, so the Add NZB dialog answers fast
+// and a hundred files do not hold the servers.
+const (
+	PreSubmitSample   = 12
+	PreSubmitDeadline = 8 * time.Second
+)
+
+// HealthcheckNZB is the health check for an NZB that is not a job yet: the
+// same sampling and verdicts as Healthcheck, over the NZB as uploaded
+// (name only picks the container format), with PreSubmitSample articles and
+// PreSubmitDeadline. It stops when ctx ends. Nothing is stored.
+func (s *Service) HealthcheckNZB(ctx context.Context, name string, raw []byte) (Healthcheck, error) {
+	hc := Healthcheck{Servers: []ServerProbe{}}
+	if s.o.Servers == nil {
+		return hc, ErrNoProbe
+	}
+	docs, err := nzb.Open(name, bytes.NewReader(raw))
+	if err != nil {
+		return hc, err
+	}
+	return s.probeDocs(ctx, hc, docs, SampleSpec{Count: PreSubmitSample}, PreSubmitDeadline)
+}
+
+// probeDocs samples docs, asks every eligible server about the sample (STAT)
+// within deadline and fills in hc.
+func (s *Service) probeDocs(ctx context.Context, hc Healthcheck, docs []*nzb.NZB, spec SampleSpec, deadline time.Duration) (Healthcheck, error) {
 	ids, blocks, data := sample(docs, spec)
 	hc.Sampled, hc.Par2Blocks = len(ids), blocks
 	names := s.serverNames()
-	ctx, cancel := context.WithTimeout(ctx, HealthDeadline)
+	ctx, cancel := context.WithTimeout(ctx, deadline)
 	defer cancel()
 	type result struct {
 		probe ServerProbe

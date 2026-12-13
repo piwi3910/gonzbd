@@ -102,6 +102,20 @@ space floor appears as `Paused`; the reason is visible in the gonzbd UI.
 Status mapping details are in
 [compatibility.md](compatibility.md#63-status-mapping).
 
+### Notify on completion (per job)
+
+Sonarr and Radarr only poll gonzbd's history; nothing is pushed to them. Each
+job has a "Notify on completion" switch (job detail, Post-processing; on by
+default, also `notify_on_completion` on `PATCH /api/v1/jobs/{id}`). Its only
+effect is on that poll: with the switch off, the job is left out of the history
+list as soon as it is `Completed`, so the application never sees it finish and
+does not import it. The job still downloads, repairs and publishes, and it
+stays in gonzbd's own History; failed and cancelled jobs are always listed, so
+failure handling is not affected. Switching it on again (also for a finished
+job) lists the job at the next poll. An application that sees a download vanish
+from its queue without a history entry may report it as removed; that is why
+the default is on.
+
 ## 5. Troubleshooting
 
 | Symptom                                                           | Likely cause                                                                                            |

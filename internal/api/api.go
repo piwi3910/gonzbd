@@ -205,6 +205,7 @@ type API struct {
 	store               *store.Store
 	checkSlots          chan struct{} // health checks on intake running (bounded)
 	checkWaiting        atomic.Int32  // ... running or waiting
+	preSlots            chan struct{} // pre-submit health checks running (GONZBD-158, bounded)
 }
 
 const (
@@ -235,6 +236,7 @@ func New(o Options) *API {
 	a.backups, a.clients, a.watch = o.Backups, o.Clients, o.Watch
 	a.configWatchDir, a.directUnpackDefault = o.ConfigWatchDir, o.DirectUnpackDefault
 	a.checkSlots = make(chan struct{}, intakeChecksAtOnce)
+	a.preSlots = make(chan struct{}, preChecksAtOnce)
 	a.stageLogs = o.StageLogs
 	a.timer = o.Timer
 	a.engineStats = o.EngineStats
@@ -452,7 +454,7 @@ func (a *API) patchJob(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	if body.Priority == nil && body.Position == nil && !body.hasFields() {
-		writeErr(w, http.StatusBadRequest, "nothing to change", `send "priority", "position", "category", "name", "password", "post_process", "output_dir" and/or "paused_until"`)
+		writeErr(w, http.StatusBadRequest, "nothing to change", `send "priority", "position", "category", "name", "password", "post_process", "output_dir", "paused_until", "direct_unpack" and/or "notify_on_completion"`)
 		return
 	}
 	if body.Position != nil && *body.Position < 0 {

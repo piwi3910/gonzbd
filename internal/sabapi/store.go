@@ -32,13 +32,16 @@ func (h StoreHistory) OutputPath(ctx context.Context, id string) (string, error)
 // appends a job_history row, and deleting a job lowers the job count, so the
 // pair changes whenever a history listing could.
 func (h StoreHistory) Version(ctx context.Context) (string, error) {
-	var seq, n int64
+	var seq, n, silent, silentSum int64
+	// The jobs kept out of the listing by their notify flag (GONZBD-158) are
+	// part of the fingerprint: switching the flag changes what a page holds.
 	err := h.St.Read().QueryRowContext(ctx,
-		`SELECT COALESCE((SELECT MAX(seq) FROM job_history), 0), (SELECT COUNT(*) FROM jobs)`).Scan(&seq, &n)
+		`SELECT COALESCE((SELECT MAX(seq) FROM job_history), 0), (SELECT COUNT(*) FROM jobs),
+		        (SELECT COUNT(*) FROM jobs WHERE notify_on_completion = 0), (SELECT COALESCE(SUM(rowid), 0) FROM jobs WHERE notify_on_completion = 0)`).Scan(&seq, &n, &silent, &silentSum)
 	if err != nil {
 		return "", fmt.Errorf("sabapi: history version: %w", err)
 	}
-	return fmt.Sprintf("%d/%d", seq, n), nil
+	return fmt.Sprintf("%d/%d/%d/%d", seq, n, silent, silentSum), nil
 }
 
 // OutputPaths returns the published output of each listed job ("" before

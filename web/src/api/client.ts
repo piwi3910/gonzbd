@@ -71,7 +71,7 @@ const SAFE_METHODS = new Set(["GET", "HEAD", "OPTIONS"]);
 
 export async function api<T = unknown>(
   path: string,
-  init: { method?: string; body?: unknown } = {},
+  init: { method?: string; body?: unknown; signal?: AbortSignal } = {},
 ): Promise<T> {
   const method = (init.method ?? "GET").toUpperCase();
   const headers: Record<string, string> = { Accept: "application/json" };
@@ -89,6 +89,7 @@ export async function api<T = unknown>(
     headers,
     credentials: "include",
     body,
+    signal: init.signal,
   });
   const data: unknown = await res.json().catch(() => null);
   if (!res.ok) {

@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react";
+import { useEffect, useState, type ReactNode } from "react";
 import { ApiError } from "../api/client.ts";
 import type { HistoryJob, JobDetail, JobLogs } from "../api/types.ts";
 import {
@@ -12,6 +12,7 @@ import {
 import { formatBytes, formatDate, formatMoney } from "../format.ts";
 import { fetchJobDetail, fetchJobLogs, reprocessJob } from "./actions.ts";
 import {
+  downloadedText,
   FAILURE_TITLE,
   finishedText,
   OUTCOME_BADGE,
@@ -104,9 +105,37 @@ export function Details({ job, onClose, onRetry, onRemove, onChanged }: Props) {
   ]
     .filter(Boolean)
     .join(" · ");
-  const props: { label: string; value: string; mono?: boolean }[] = [
+  const props: { label: string; value: ReactNode; mono?: boolean }[] = [
     { label: "Job id", value: job.id, mono: true },
     ...(f ? [{ label: "Stage", value: stage }] : []),
+    ...(f && job.downloaded_bytes > 0 && job.bytes > 0
+      ? [
+          {
+            label: "Downloaded",
+            value: downloadedText(job.downloaded_bytes, job.bytes),
+          },
+        ]
+      : []),
+    ...(f && job.kept
+      ? [
+          {
+            label: "Kept files",
+            mono: true,
+            value: (
+              <>
+                {job.kept.dir}
+                <br />
+                <small>
+                  {job.kept.files.toLocaleString()}{" "}
+                  {job.kept.files === 1 ? "file" : "files"} ·{" "}
+                  {formatBytes(job.kept.bytes)}
+                  {job.kept.truncated ? " or more" : ""}
+                </small>
+              </>
+            ),
+          },
+        ]
+      : []),
     { label: "Size", value: job.bytes > 0 ? formatBytes(job.bytes) : "—" },
     ...(took ? [{ label: "Took", value: took }] : []),
     ...(job.cost != null
@@ -229,8 +258,9 @@ export function Details({ job, onClose, onRetry, onRemove, onChanged }: Props) {
           {job.reported_to
             ? `${job.reported_to} sees the failure on its next poll and can look for another release. `
             : ""}
-          Retrying here queues the job again; files kept from the failed run are
-          re-used.
+          {job.downloaded_bytes > 0 && job.kept
+            ? `Retrying here re-uses the ${formatBytes(job.downloaded_bytes)} already downloaded.`
+            : "Retrying here queues the job again; files kept from the failed run are re-used."}
         </Callout>
       )}
 

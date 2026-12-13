@@ -40,11 +40,14 @@ func categoryPolicies(repo *categories.Repo) func(context.Context) map[string]en
 	}
 }
 
-// directUnpackFor says whether a job starts direct unpack: the category's
-// own setting, else the post-processing default (the configuration's value
-// until one is stored in the settings).
-func directUnpackFor(ctx context.Context, repo *categories.Repo, sets *settings.Store, configDefault bool, category string) bool {
-	if c, err := repo.Get(ctx, category); err == nil && c.DirectUnpack != nil {
+// directUnpackFor says whether a job starts direct unpack: the job's own
+// setting (GONZBD-158), else the category's, else the post-processing default
+// (the configuration's value until one is stored in the settings).
+func directUnpackFor(ctx context.Context, repo *categories.Repo, sets *settings.Store, configDefault bool, j job.Job) bool {
+	if j.DirectUnpack != nil {
+		return *j.DirectUnpack
+	}
+	if c, err := repo.Get(ctx, j.Category); err == nil && c.DirectUnpack != nil {
 		return *c.DirectUnpack
 	}
 	p, err := sets.PostProcess(ctx, configDefault)
