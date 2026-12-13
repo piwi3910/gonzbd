@@ -12,28 +12,32 @@ import (
 )
 
 type backupSettingsJSON struct {
-	NightlyAt      string `json:"nightly_at"`
-	KeepDays       int    `json:"keep_days"`
-	Folder         string `json:"folder"`
-	DefaultFolder  string `json:"default_folder"`
-	IncludeSecrets bool   `json:"include_secrets"`
+	NightlyAt     string `json:"nightly_at"`
+	KeepDays      int    `json:"keep_days"`
+	Folder        string `json:"folder"`
+	DefaultFolder string `json:"default_folder"`
+	KeyID         string `json:"key_id"`
 }
 
-// TestBackupFolderSetting: the backup folder and the include-secrets switch
-// are stored settings. The folder is validated (absolute, writable, not
+// TestBackupFolderSetting: the backup folder is a stored setting. The folder is validated (absolute, writable, not
 // inside the incomplete or complete folder) before it is stored, a refused
 // folder changes nothing, an empty value goes back to the default, and a new
-// backup lands in the chosen folder. Secrets are off by default and a backup
-// with them needs a passphrase that is not stored anywhere.
+// backup lands in the chosen folder. Every backup holds its secrets,
+// sealed with the backup key, and a passphrase that seals them instead is not
+// stored anywhere.
 // Fails if a folder inside the downloads is accepted, a refused folder is
 // stored or switched to, the default cannot be restored, secrets are on by
-// default, or a secrets backup is made without a passphrase.
+// default, a backup lacks secrets, or a passphrase is stored.
 func TestBackupFolderSetting(t *testing.T) {
 	ctx := context.Background()
 	e, inc, comp := newPanesEnv(t, nil)
 	def := filepath.Join(t.TempDir(), "backups")
+	key, err := backup.LoadOrCreateKey(t.TempDir())
+	if err != nil {
+		t.Fatal(err)
+	}
 	svc, err := backup.NewService(backup.ServiceOptions{
-		Store: e.st, Dir: def, DefaultDir: def, TempDir: t.TempDir(),
+		Store: e.st, Dir: def, DefaultDir: def, TempDir: t.TempDir(), Key: key,
 		Protected: func() []string { return []string{inc, comp} },
 	})
 	if err != nil {
@@ -43,8 +47,8 @@ func TestBackupFolderSetting(t *testing.T) {
 
 	var b backupSettingsJSON
 	e.json(t, "GET", "/api/v1/settings/backup", "", 200, &b)
-	if b.Folder != def || b.DefaultFolder != def || b.IncludeSecrets {
-		t.Fatalf("defaults: %+v (secrets must be off)", b)
+	if b.Folder != def || b.DefaultFolder != def || b.KeyID != backup.KeyID(key) {
+		t.Fatalf("defaults: %+v", b)
 	}
 
 	// Refused folders: field error on "folder", nothing stored, nothing moved.
@@ -81,8 +85,8 @@ func TestBackupFolderSetting(t *testing.T) {
 	}
 	var made struct{ Name, Secrets string }
 	e.json(t, "POST", "/api/v1/backups", "", 201, &made)
-	if _, err := os.Stat(filepath.Join(chosen, made.Name)); err != nil || made.Secrets != "none" {
-		t.Fatalf("the backup is not in the chosen folder, or holds secrets: %v %+v", err, made)
+	if _, err := os.Stat(filepath.Join(chosen, made.Name)); err != nil || made.Secrets != "encrypted" {
+		t.Fatalf("the backup is not in the chosen folder, or holds no secrets: %v %+v", err, made)
 	}
 	// Other fields of the same PUT leave the folder alone.
 	e.json(t, "PUT", "/api/v1/settings/backup", `{"keep_days":7}`, 200, &b)
@@ -90,28 +94,23 @@ func TestBackupFolderSetting(t *testing.T) {
 		t.Fatalf("an unrelated PUT changed the folder: %+v", b)
 	}
 
-	// Include secrets: needs a passphrase, which is used and not kept.
-	e.json(t, "PUT", "/api/v1/settings/backup", `{"include_secrets":true}`, 200, &b)
-	if !b.IncludeSecrets {
-		t.Fatalf("include_secrets not stored: %+v", b)
-	}
+	// The removed switch is accepted and ignored; the passphrase seals one backup.
+	e.json(t, "PUT", "/api/v1/settings/backup", `{"include_secrets":false}`, 200, &b)
 	var eb struct{ Field string }
-	e.json(t, "POST", "/api/v1/backups", "", 400, &eb)
+	e.json(t, "POST", "/api/v1/backups", `{"passphrase":"short"}`, 400, &eb)
 	if eb.Field != "passphrase" {
-		t.Fatalf("a secrets backup without a passphrase: %+v", eb)
+		t.Fatalf("a short passphrase: %+v", eb)
 	}
-	e.json(t, "POST", "/api/v1/backups", `{"passphrase":"short"}`, 400, nil)
 	if _, err := servers.NewRepo(e.st).Create(ctx, servers.Server{Name: "Alpha", Host: "news.example.invalid", Port: 563, Username: "u", Password: "FAKE-SERVER-PASSWORD-0001", MaxConns: 5, Enabled: true}); err != nil {
 		t.Fatal(err)
 	}
 	e.json(t, "POST", "/api/v1/backups", `{"passphrase":"fake api passphrase"}`, 201, &made)
 	if made.Secrets != "encrypted" {
-		t.Fatalf("secrets backup: %+v", made)
+		t.Fatalf("passphrase backup: %+v", made)
 	}
-	// An explicit false overrides the stored switch.
 	e.json(t, "POST", "/api/v1/backups", `{"include_secrets":false}`, 201, &made)
-	if made.Secrets != "none" {
-		t.Fatalf("include_secrets=false: %+v", made)
+	if made.Secrets != "encrypted" {
+		t.Fatalf("include_secrets=false must not drop the secrets: %+v", made)
 	}
 	// The passphrase is in no setting.
 	var n int
@@ -124,7 +123,7 @@ func TestBackupFolderSetting(t *testing.T) {
 	var enc string
 	for _, it := range list.Backups {
 		if strings.HasPrefix(it.Name, "backup-") {
-			if m, err := backup.ReadManifest(filepath.Join(chosen, it.Name)); err == nil && m.Secrets != nil {
+			if m, err := backup.ReadManifest(filepath.Join(chosen, it.Name)); err == nil && m.Secrets != nil && !m.Secrets.ByKey() {
 				enc = it.Name
 			}
 		}

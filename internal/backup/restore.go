@@ -69,12 +69,28 @@ func Restore(ctx context.Context, lock *Lock, stateDir, path string) (Manifest, 
 	return RestoreWith(ctx, lock, stateDir, path, "")
 }
 
+// RestoreUnlock is RestoreWith with a pasted backup key as well. The backup
+// key kept in stateDir is tried too, so a backup made by this instance opens
+// without asking.
+func RestoreUnlock(ctx context.Context, lock *Lock, stateDir, path string, u Unlock) (Manifest, error) {
+	if u.Instance == nil {
+		if b, err := os.ReadFile(filepath.Join(stateDir, KeyFile)); err == nil && len(b) == KeyBytes { //nolint:gosec // fixed name in the state dir
+			u.Instance = b
+		}
+	}
+	return restoreUnlock(ctx, lock, stateDir, path, u)
+}
+
 // RestoreWith is Restore with the passphrase of a backup's encrypted
 // secrets. With a passphrase the secrets are decrypted and restored; a wrong
 // one fails before anything is changed. Without one everything else is
 // restored and the secrets of the database being replaced stay for the rows
 // both hold (the rest get blank secrets). The passphrase is not kept.
 func RestoreWith(ctx context.Context, lock *Lock, stateDir, path, passphrase string) (Manifest, error) {
+	return RestoreUnlock(ctx, lock, stateDir, path, Unlock{Passphrase: passphrase})
+}
+
+func restoreUnlock(ctx context.Context, lock *Lock, stateDir, path string, u Unlock) (Manifest, error) {
 	if lock == nil || lock.f == nil {
 		return Manifest{}, errors.New("backup: restore needs the state directory lock")
 	}
@@ -93,7 +109,7 @@ func RestoreWith(ctx context.Context, lock *Lock, stateDir, path, passphrase str
 		return Manifest{}, fmt.Errorf("backup: manifest says schema version %d, the database has %d", m.SchemaVersion, v)
 	}
 	live := filepath.Join(stateDir, DBFile)
-	if _, err := prepareSecrets(ctx, tmp, m, sealed, passphrase, func(ctx context.Context) ([]secretItem, error) {
+	if _, err := prepareSecrets(ctx, tmp, m, sealed, u, func(ctx context.Context) ([]secretItem, error) {
 		if _, err := os.Stat(live); err != nil {
 			return nil, nil
 		}

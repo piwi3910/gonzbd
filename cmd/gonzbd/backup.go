@@ -43,8 +43,8 @@ func backupCmd(args []string, stdout, stderr io.Writer) int {
 		return 2
 	}
 	ctx := context.Background()
-	// The passphrase that encrypts the secrets comes from the environment,
-	// never a flag; without it the backup holds no secrets.
+	// The secrets are sealed with the instance backup key. A passphrase from
+	// the environment, never a flag, seals them instead.
 	passphrase := os.Getenv("GONZBD_BACKUP_PASSPHRASE")
 	var err error
 	if *baseURL != "" {
@@ -58,7 +58,7 @@ func backupCmd(args []string, stdout, stderr io.Writer) int {
 	}
 	fmt.Fprintf(stdout, "backup written to %s\n", *out)
 	if passphrase == "" {
-		fmt.Fprintln(stderr, "note: this backup holds no secrets (server passwords, API keys); set GONZBD_BACKUP_PASSPHRASE to include them, encrypted")
+		fmt.Fprintln(stderr, "note: the secrets in this backup are encrypted with the instance backup key (backup.key in the state directory); keep a copy of that key somewhere else, or set GONZBD_BACKUP_PASSPHRASE to seal them with a passphrase")
 	} else {
 		fmt.Fprintln(stderr, "note: the secrets in this backup are encrypted with your passphrase; without it they cannot be recovered")
 	}
@@ -87,7 +87,11 @@ func backupOffline(ctx context.Context, configPath string, environ []string, pas
 		return err
 	}
 	defer func() { _ = st.Close() }()
-	_, err = backup.WriteFile(ctx, st, out, backup.Options{AppVersion: buildinfo.Version, TempDir: cfg.StateDir, IncludeSecrets: passphrase != "", Passphrase: passphrase})
+	key, err := backup.LoadOrCreateKey(cfg.StateDir)
+	if err != nil {
+		return err
+	}
+	_, err = backup.WriteFile(ctx, st, out, backup.Options{AppVersion: buildinfo.Version, TempDir: cfg.StateDir, Key: key, Passphrase: passphrase})
 	return err
 }
 
@@ -196,6 +200,16 @@ func restoreCmd(args []string, stdout, stderr io.Writer) int {
 		fmt.Fprintf(stderr, "gonzbd restore: %v\n", err)
 		return 1
 	}
+	// A backup made by this instance opens with the key in the state
+	// directory. Another instance's backup needs its key (64 hexadecimal
+	// characters) in GONZBD_BACKUP_KEY, or the passphrase it was sealed with.
+	u := backup.Unlock{Passphrase: os.Getenv("GONZBD_BACKUP_PASSPHRASE")}
+	if k := os.Getenv("GONZBD_BACKUP_KEY"); k != "" {
+		if u.Key, err = backup.ParseKey(k); err != nil {
+			fmt.Fprintf(stderr, "gonzbd restore: GONZBD_BACKUP_KEY: %v\n", err)
+			return 1
+		}
+	}
 	lock, err := backup.LockState(cfg.StateDir)
 	if err != nil {
 		if errors.Is(err, backup.ErrInUse) {
@@ -205,7 +219,7 @@ func restoreCmd(args []string, stdout, stderr io.Writer) int {
 		return 1
 	}
 	defer func() { _ = lock.Unlock() }()
-	m, err := backup.RestoreWith(context.Background(), lock, cfg.StateDir, fs.Arg(0), os.Getenv("GONZBD_BACKUP_PASSPHRASE"))
+	m, err := backup.RestoreUnlock(context.Background(), lock, cfg.StateDir, fs.Arg(0), u)
 	if err != nil {
 		fmt.Fprintf(stderr, "gonzbd restore: %v\n", err)
 		return 1
@@ -214,8 +228,8 @@ func restoreCmd(args []string, stdout, stderr io.Writer) int {
 	case backup.SecretsPlain:
 		fmt.Fprintf(stderr, "warning: %s\n", backup.SecretsWarning)
 	case backup.SecretsEncrypted:
-		if os.Getenv("GONZBD_BACKUP_PASSPHRASE") == "" {
-			fmt.Fprintln(stderr, "note: the backup's secrets are encrypted and no passphrase was given (GONZBD_BACKUP_PASSPHRASE): server passwords and API keys were not restored; the ones already in place were kept")
+		if !restoredSecrets(m, u, cfg.StateDir) {
+			fmt.Fprintln(stderr, "note: the backup's secrets are encrypted and neither its backup key (GONZBD_BACKUP_KEY) nor its passphrase (GONZBD_BACKUP_PASSPHRASE) was given: server passwords and API keys were not restored; the ones already in place were kept")
 		}
 	}
 	fmt.Fprintf(stdout, "restored the backup of %s (gonzbd %s, schema %d) into %s\n",
@@ -223,4 +237,17 @@ func restoreCmd(args []string, stdout, stderr io.Writer) int {
 	fmt.Fprintf(stdout, "the previous database is kept as %s\n", filepath.Join(cfg.StateDir, backup.DBFile+".pre-restore"))
 	fmt.Fprintln(stdout, "start gonzbd: it reconciles jobs against the files on disk at startup")
 	return 0
+}
+
+// restoredSecrets reports whether a restore of a backup with encrypted
+// secrets opened them: with what was given, or with the key kept in stateDir.
+func restoredSecrets(m backup.Manifest, u backup.Unlock, stateDir string) bool {
+	if m.Secrets == nil {
+		return false
+	}
+	if u.Passphrase != "" || len(u.Key) > 0 {
+		return true
+	}
+	b, err := os.ReadFile(filepath.Join(stateDir, backup.KeyFile)) //nolint:gosec // fixed name in the state dir
+	return err == nil && m.Secrets.ByKey() && backup.KeyID(b) == m.Secrets.KeyID
 }

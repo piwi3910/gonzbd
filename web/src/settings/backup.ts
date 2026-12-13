@@ -14,6 +14,10 @@ export interface BackupItem {
   app_version: string;
   schema_version: number;
   secrets?: SecretsState;
+  /** What encrypted secrets are sealed with. */
+  sealing?: "key" | "passphrase";
+  /** The backup key a key-sealed backup was made with. */
+  key_id?: string;
 }
 
 interface Count {
@@ -29,8 +33,12 @@ export interface RestorePreview {
   app_version: string;
   schema_version: number;
   contains_secrets: boolean;
-  /** none: nothing to ask; encrypted: ask for the passphrase; plain: an old archive. */
+  /** none: nothing to ask; encrypted: see secrets_open; plain: an old archive. */
   secrets?: SecretsState;
+  sealing?: "key" | "passphrase";
+  key_id?: string;
+  /** The restore opens the secrets with what it has (this instance's backup key): nothing is asked. */
+  secrets_open?: boolean;
   comparison: {
     servers: Count & { only_now: string[]; only_backup: string[] };
     categories: Count & { changed: number };

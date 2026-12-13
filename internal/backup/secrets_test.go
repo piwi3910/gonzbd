@@ -97,11 +97,11 @@ func TestBackupSecretsEncrypted(t *testing.T) {
 	}
 
 	a, b := filepath.Join(t.TempDir(), "a.tar.gz"), filepath.Join(t.TempDir(), "b.tar.gz")
-	ma, err := WriteFile(ctx, src, a, Options{IncludeSecrets: true, Passphrase: fakePhrase})
+	ma, err := WriteFile(ctx, src, a, Options{Passphrase: fakePhrase})
 	if err != nil {
 		t.Fatal(err)
 	}
-	mb, err := WriteFile(ctx, src, b, Options{IncludeSecrets: true, Passphrase: fakePhrase})
+	mb, err := WriteFile(ctx, src, b, Options{Passphrase: fakePhrase})
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -115,7 +115,7 @@ func TestBackupSecretsEncrypted(t *testing.T) {
 		}
 	}
 	if ma.Secrets == nil || ma.Secrets.KDF != "argon2id" || ma.Secrets.Cipher != "aes-256-gcm" || ma.Secrets.Format != SecretsFormat ||
-		ma.Secrets.MemoryKiB < 19*1024 || ma.FormatVersion != 2 || ma.SecretsState() != SecretsEncrypted {
+		ma.Secrets.MemoryKiB < 19*1024 || ma.FormatVersion != 3 || ma.SecretsState() != SecretsEncrypted {
 		t.Fatalf("manifest = %+v", ma)
 	}
 	if ma.Secrets.Salt == mb.Secrets.Salt || ma.Secrets.Nonce == mb.Secrets.Nonce {
@@ -128,7 +128,7 @@ func TestBackupSecretsEncrypted(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	items, err := openSecrets(sealed, *m.Secrets, fakePhrase, m.DBSHA256)
+	items, err := openSecrets(sealed, *m.Secrets, Unlock{Passphrase: fakePhrase}, m.DBSHA256)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -148,22 +148,22 @@ func TestBackupSecretsEncrypted(t *testing.T) {
 	// A flipped bit, or secrets moved to another database, do not open.
 	bad := append([]byte(nil), sealed...)
 	bad[len(bad)/2] ^= 1
-	if _, err := openSecrets(bad, *m.Secrets, fakePhrase, m.DBSHA256); !errors.Is(err, ErrWrongPassphrase) {
+	if _, err := openSecrets(bad, *m.Secrets, Unlock{Passphrase: fakePhrase}, m.DBSHA256); !errors.Is(err, ErrWrongPassphrase) {
 		t.Errorf("a flipped bit in the secrets entry: %v", err)
 	}
-	if _, err := openSecrets(sealed, *m.Secrets, fakePhrase, strings.Repeat("0", 64)); !errors.Is(err, ErrWrongPassphrase) {
+	if _, err := openSecrets(sealed, *m.Secrets, Unlock{Passphrase: fakePhrase}, strings.Repeat("0", 64)); !errors.Is(err, ErrWrongPassphrase) {
 		t.Errorf("secrets bound to another database: %v", err)
 	}
 	// Hostile derivation parameters are refused, not run.
 	hostile := *m.Secrets
 	hostile.MemoryKiB = 1 << 30
-	if _, err := openSecrets(sealed, hostile, fakePhrase, m.DBSHA256); err == nil || errors.Is(err, ErrWrongPassphrase) {
+	if _, err := openSecrets(sealed, hostile, Unlock{Passphrase: fakePhrase}, m.DBSHA256); err == nil || errors.Is(err, ErrWrongPassphrase) {
 		t.Errorf("hostile kdf parameters: %v", err)
 	}
 
 	// No usable passphrase, no secrets backup.
-	for _, ph := range []string{"", "short"} {
-		if _, err := WriteFile(ctx, src, filepath.Join(t.TempDir(), "x.tar.gz"), Options{IncludeSecrets: true, Passphrase: ph}); !errors.Is(err, ErrPassphraseRequired) {
+	for _, ph := range []string{"short"} {
+		if _, err := WriteFile(ctx, src, filepath.Join(t.TempDir(), "x.tar.gz"), Options{Passphrase: ph}); !errors.Is(err, ErrPassphraseRequired) {
 			t.Errorf("include-secrets with passphrase %q: %v", ph, err)
 		}
 	}
@@ -196,7 +196,7 @@ func TestRestoreWithoutPassphrase(t *testing.T) {
 		t.Fatal(err)
 	}
 	svc := newTestService(t, st, nil, nil)
-	it, err := svc.CreateWith(ctx, KindManual, CreateOptions{IncludeSecrets: true, Passphrase: fakePhrase})
+	it, err := svc.CreateWith(ctx, KindManual, CreateOptions{Passphrase: fakePhrase})
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -286,7 +286,7 @@ func TestWrongPassphrase(t *testing.T) {
 		paused = true
 		return func(context.Context) (RestoreOutcome, error) { return RestoreOutcome{}, nil }, nil
 	})
-	it, err := svc.CreateWith(ctx, KindManual, CreateOptions{IncludeSecrets: true, Passphrase: fakePhrase})
+	it, err := svc.CreateWith(ctx, KindManual, CreateOptions{Passphrase: fakePhrase})
 	if err != nil {
 		t.Fatal(err)
 	}

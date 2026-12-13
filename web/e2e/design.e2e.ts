@@ -244,13 +244,37 @@ const screens: Screen[] = [
       await expect(
         p.getByRole("heading", { name: "Automatic backups" }),
       ).toBeVisible();
-      await expect(p.getByLabel("Passphrase for secrets")).toBeVisible();
+      await expect(p.getByLabel("Backup key for secrets")).toBeVisible();
       await expect(p.getByLabel("Backup folder")).toHaveValue(
         "/config/backups",
       );
+      // GONZBD-161: every backup holds the secrets; there is no switch.
       await expect(
         p.getByRole("switch", { name: "Include secrets" }),
-      ).toBeChecked();
+      ).toHaveCount(0);
+      await expect(
+        p.getByRole("button", { name: "Seal with a passphrase instead" }),
+      ).toBeVisible();
+      await expect(
+        p.getByRole("heading", { name: "Backup key" }),
+      ).toBeVisible();
+    },
+  },
+  {
+    name: "settings backup key",
+    hash: "#/settings/backup",
+    ready: async (p) => {
+      await heading("Settings")(p);
+      await p.getByRole("button", { name: "Show backup key" }).click();
+      const dlg = p.getByRole("dialog", { name: "Show the backup key" });
+      await dlg.getByLabel("Current password").fill("fake-password-0001");
+      // The e2e user has two-factor codes on, so the code is asked for too.
+      await dlg.getByLabel("Two-factor code").fill("123456");
+      await dlg.getByRole("button", { name: "Show key" }).click();
+      await expect(p.getByRole("textbox", { name: "Backup key" })).toHaveValue(
+        "ab".repeat(32),
+      );
+      await expect(p.getByText("Keep a copy somewhere else")).toBeVisible();
     },
   },
   {

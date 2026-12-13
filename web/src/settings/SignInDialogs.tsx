@@ -13,7 +13,7 @@ const Err = ({ text }: { text: string }) =>
   ) : null;
 
 /** The current password, and the two-factor code when it is on: asked before anything that adds or removes a way to sign in. */
-function ReauthFields({
+export function ReauthFields({
   password,
   setPassword,
   code,
@@ -50,7 +50,11 @@ function ReauthFields({
   );
 }
 
-const reauthBody = (password: string, code: string, needCode: boolean) => ({
+export const reauthBody = (
+  password: string,
+  code: string,
+  needCode: boolean,
+) => ({
   password,
   ...(needCode ? { totp: code.trim() } : {}),
 });

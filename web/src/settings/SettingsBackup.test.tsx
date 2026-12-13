@@ -324,7 +324,7 @@ describe("Automatic backups and import", () => {
     await waitFor(() =>
       expect(
         JSON.parse(String(api.calls.find((c) => c.method === "PUT")?.body)),
-      ).toEqual({ nightly_at: "03:30", keep_days: 7, include_secrets: false }),
+      ).toEqual({ nightly_at: "03:30", keep_days: 7 }),
     );
   });
 

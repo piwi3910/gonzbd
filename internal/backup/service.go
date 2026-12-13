@@ -59,6 +59,18 @@ type Item struct {
 	SchemaVersion int       `json:"schema_version"`
 	// Secrets says whether the backup holds secrets: none, encrypted or plain.
 	Secrets SecretsState `json:"secrets"`
+	// Sealing is "key" or "passphrase" for an encrypted backup. KeyID names
+	// the backup key a key-sealed backup was made with.
+	Sealing string `json:"sealing,omitempty"`
+	KeyID   string `json:"key_id,omitempty"`
+}
+
+func itemOf(name string, size int64, m Manifest) Item {
+	it := Item{Name: name, Kind: kindOf(name), Size: size, CreatedAt: m.CreatedAt, AppVersion: m.AppVersion, SchemaVersion: m.SchemaVersion, Secrets: m.SecretsState()}
+	if m.Secrets != nil {
+		it.Sealing, it.KeyID = m.Secrets.sealing(), m.Secrets.KeyID
+	}
+	return it
 }
 
 // RestoreOutcome is what the app reports after it re-checked the queue.
@@ -81,6 +93,10 @@ type ServiceOptions struct {
 	TempDir    string
 	Logger     *slog.Logger
 	Now        func() time.Time
+	// Key is the instance backup key (LoadOrCreateKey): every backup the
+	// service makes seals its secrets with it, and a restore opens a backup
+	// made with it without asking. Nil makes backups without secrets.
+	Key []byte
 	// BeforeRestore runs when a restore is about to replace the database. It
 	// pauses downloads and stops running work, and returns the function that
 	// re-checks the queue and resumes once the database is replaced. When it
@@ -146,19 +162,35 @@ func kindOf(name string) Kind {
 	return ""
 }
 
-// Create writes a backup of the live database and returns it.
-// It holds no secrets: a backup made without a passphrase never does. This is
-// what the nightly, before-upgrade, before-import and before-restore backups use.
+// Create writes a backup of the live database and returns it. Its secrets
+// are sealed with the instance backup key. This is what the nightly,
+// before-upgrade, before-import and before-restore backups use.
 func (s *Service) Create(ctx context.Context, kind Kind) (Item, error) {
 	return s.CreateWith(ctx, kind, CreateOptions{})
 }
 
-// CreateOptions say what a new backup holds beyond the database.
+// CreateOptions say how a new backup seals its secrets.
 type CreateOptions struct {
-	// IncludeSecrets adds the secrets, encrypted with Passphrase. The
-	// passphrase is used for this call only.
-	IncludeSecrets bool
-	Passphrase     string
+	// Passphrase seals the secrets with it instead of the instance backup
+	// key. It is used for this call only and never stored or logged.
+	Passphrase string
+}
+
+// KeyID names the instance backup key; empty when the service has none.
+func (s *Service) KeyID() string {
+	if len(s.o.Key) == 0 {
+		return ""
+	}
+	return KeyID(s.o.Key)
+}
+
+// RevealKey returns the instance backup key as the admin keeps it. The
+// caller must have checked who asks; the key is never logged.
+func (s *Service) RevealKey() (id, key string, ok bool) {
+	if len(s.o.Key) == 0 {
+		return "", "", false
+	}
+	return KeyID(s.o.Key), FormatKey(s.o.Key), true
 }
 
 // CreateWith is Create with options.
@@ -182,7 +214,7 @@ func (s *Service) createLocked(ctx context.Context, kind Kind, co CreateOptions)
 		}
 		name = prefix + "-" + stamp + "-" + strconv.Itoa(i) + ".tar.gz"
 	}
-	m, err := WriteFile(ctx, s.o.Store, filepath.Join(s.Dir(), name), Options{AppVersion: s.o.AppVersion, TempDir: s.o.TempDir, Now: func() time.Time { return now }, IncludeSecrets: co.IncludeSecrets, Passphrase: co.Passphrase})
+	m, err := WriteFile(ctx, s.o.Store, filepath.Join(s.Dir(), name), Options{AppVersion: s.o.AppVersion, TempDir: s.o.TempDir, Now: func() time.Time { return now }, Key: s.o.Key, Passphrase: co.Passphrase})
 	if err != nil {
 		return Item{}, err
 	}
@@ -191,7 +223,7 @@ func (s *Service) createLocked(ctx context.Context, kind Kind, co CreateOptions)
 		return Item{}, err
 	}
 	s.o.Logger.Info("backup created", "name", name, "kind", kind, "schema_version", m.SchemaVersion, "db_bytes", m.DBBytes, "secrets", m.SecretsState())
-	return Item{Name: name, Kind: kind, Size: fi.Size(), CreatedAt: m.CreatedAt, AppVersion: m.AppVersion, SchemaVersion: m.SchemaVersion, Secrets: m.SecretsState()}, nil
+	return itemOf(name, fi.Size(), m), nil
 }
 
 // ReadManifest reads the manifest of the archive at path without extracting
@@ -245,7 +277,7 @@ func (s *Service) List() ([]Item, error) {
 			s.o.Logger.Warn("backup: skipping an unreadable file", "name", e.Name(), "err", err)
 			continue
 		}
-		out = append(out, Item{Name: e.Name(), Kind: kindOf(e.Name()), Size: fi.Size(), CreatedAt: m.CreatedAt, AppVersion: m.AppVersion, SchemaVersion: m.SchemaVersion, Secrets: m.SecretsState()})
+		out = append(out, itemOf(e.Name(), fi.Size(), m))
 	}
 	slices.SortFunc(out, func(a, b Item) int {
 		if c := b.CreatedAt.Compare(a.CreatedAt); c != 0 {
@@ -339,9 +371,15 @@ type Preview struct {
 	AppVersion      string    `json:"app_version"`
 	SchemaVersion   int       `json:"schema_version"`
 	ContainsSecrets bool      `json:"contains_secrets"`
-	// Secrets is none, encrypted (a passphrase is asked for) or plain.
-	Secrets    SecretsState `json:"secrets"`
-	Comparison Comparison   `json:"comparison"`
+	// Secrets is none, encrypted or plain. Sealing and KeyID say what an
+	// encrypted backup was sealed with; SecretsOpen says the restore can
+	// open it with what it has (the instance key, or what was just given),
+	// so nothing is asked.
+	Secrets     SecretsState `json:"secrets"`
+	Sealing     string       `json:"sealing,omitempty"`
+	KeyID       string       `json:"key_id,omitempty"`
+	SecretsOpen bool         `json:"secrets_open"`
+	Comparison  Comparison   `json:"comparison"`
 	// PauseSecondsEstimate is how long downloads are expected to pause.
 	PauseSecondsEstimate int      `json:"pause_seconds_estimate"`
 	Warnings             []string `json:"warnings"`
@@ -379,18 +417,19 @@ type SecretsOutcome struct {
 }
 
 // prepareSecrets finishes the extracted database db before it replaces the
-// live one. With the passphrase the backup's secrets are decrypted and
-// applied; a wrong passphrase is ErrWrongPassphrase and nothing is changed.
-// Without it everything else is restored and the secrets of the running
-// instance stay for the rows that exist in both; rows that only the backup
-// has get blank secrets. A format 1 archive already holds its secrets.
-func prepareSecrets(ctx context.Context, db string, m Manifest, sealed []byte, passphrase string, live func(context.Context) ([]secretItem, error)) (SecretsOutcome, error) {
+// live one. When u opens the backup's secrets (the instance key for a backup
+// made with it, a pasted key or a passphrase) they are decrypted and applied;
+// a wrong passphrase or key is ErrWrongPassphrase or ErrWrongKey and nothing
+// is changed. Otherwise everything else is restored and the secrets of the
+// running instance stay for the rows that exist in both; rows that only the
+// backup has get blank secrets. A format 1 archive already holds its secrets.
+func prepareSecrets(ctx context.Context, db string, m Manifest, sealed []byte, u Unlock, live func(context.Context) ([]secretItem, error)) (SecretsOutcome, error) {
 	var out SecretsOutcome
 	if m.SecretsState() == SecretsPlain {
 		return out, nil
 	}
-	if m.Secrets != nil && passphrase != "" {
-		items, err := openSecrets(sealed, *m.Secrets, passphrase, m.DBSHA256)
+	if m.Secrets != nil && m.Secrets.opens(u) {
+		items, err := openSecrets(sealed, *m.Secrets, u, m.DBSHA256)
 		if err != nil {
 			return out, err
 		}
@@ -423,6 +462,14 @@ func (s *Service) DryRun(ctx context.Context, name string) (Preview, error) {
 // backup when one is given: a wrong one is ErrWrongPassphrase, so the dialog
 // can say so before anything pauses.
 func (s *Service) DryRunWith(ctx context.Context, name, passphrase string) (Preview, error) {
+	return s.DryRunUnlock(ctx, name, Unlock{Passphrase: passphrase})
+}
+
+// DryRunUnlock is DryRun that also tries what u holds on the secrets of the
+// backup (a pasted key or a passphrase; the instance key is added): a wrong
+// one is ErrWrongKey or ErrWrongPassphrase.
+func (s *Service) DryRunUnlock(ctx context.Context, name string, u Unlock) (Preview, error) {
+	u.Instance = s.o.Key
 	s.mu.Lock()
 	defer s.mu.Unlock()
 	dir, err := os.MkdirTemp(s.o.TempDir, "gonzbd-restore-check-")
@@ -434,10 +481,12 @@ func (s *Service) DryRunWith(ctx context.Context, name, passphrase string) (Prev
 	if err != nil {
 		return Preview{}, err
 	}
-	if m.Secrets != nil && passphrase != "" {
-		if _, err := openSecrets(sealed, *m.Secrets, passphrase, m.DBSHA256); err != nil {
+	open := false
+	if m.Secrets != nil && m.Secrets.opens(u) {
+		if _, err := openSecrets(sealed, *m.Secrets, u, m.DBSHA256); err != nil {
 			return Preview{}, err
 		}
+		open = true
 	}
 	then, err := store.SummarizeFile(ctx, db)
 	if err != nil {
@@ -450,14 +499,17 @@ func (s *Service) DryRunWith(ctx context.Context, name, passphrase string) (Prev
 	p := Preview{
 		Name: name, Kind: kindOf(name), CreatedAt: m.CreatedAt, AppVersion: m.AppVersion, SchemaVersion: m.SchemaVersion,
 		ContainsSecrets: m.ContainsSecrets, Secrets: m.SecretsState(), Comparison: compare(then, now),
-		PauseSecondsEstimate: 20, Warnings: []string{},
+		PauseSecondsEstimate: 20, Warnings: []string{}, SecretsOpen: open,
+	}
+	if m.Secrets != nil {
+		p.Sealing, p.KeyID = m.Secrets.sealing(), m.Secrets.KeyID
 	}
 	switch m.SecretsState() {
 	case SecretsPlain:
 		p.Warnings = append(p.Warnings, SecretsWarning)
 	case SecretsEncrypted:
-		if passphrase == "" {
-			p.Warnings = append(p.Warnings, "this backup holds encrypted secrets; without its passphrase everything else is restored and the secrets this instance has now are kept.")
+		if !open {
+			p.Warnings = append(p.Warnings, "this backup holds encrypted secrets; without its backup key or passphrase everything else is restored and the secrets this instance has now are kept.")
 		}
 	}
 	return p, nil
@@ -520,6 +572,15 @@ func (s *Service) Restore(ctx context.Context, name string) (RestoreResult, erro
 // when passphrase is given (see prepareSecrets). A wrong passphrase fails the
 // restore before anything is paused or changed.
 func (s *Service) RestoreWith(ctx context.Context, name, passphrase string) (RestoreResult, error) {
+	return s.RestoreUnlock(ctx, name, Unlock{Passphrase: passphrase})
+}
+
+// RestoreUnlock is Restore that also restores the backup's encrypted secrets
+// when u opens them. A backup made with this instance's backup key opens
+// without u holding anything. A wrong key or passphrase fails the restore
+// before anything is paused or changed.
+func (s *Service) RestoreUnlock(ctx context.Context, name string, u Unlock) (RestoreResult, error) {
+	u.Instance = s.o.Key
 	s.mu.Lock()
 	defer s.mu.Unlock()
 	dir, err := os.MkdirTemp(s.o.TempDir, "gonzbd-restore-")
@@ -531,7 +592,7 @@ func (s *Service) RestoreWith(ctx context.Context, name, passphrase string) (Res
 	if err != nil {
 		return RestoreResult{}, err
 	}
-	so, err := prepareSecrets(ctx, db, m, sealed, passphrase, func(ctx context.Context) ([]secretItem, error) {
+	so, err := prepareSecrets(ctx, db, m, sealed, u, func(ctx context.Context) ([]secretItem, error) {
 		return readSecrets(ctx, s.o.Store.Read())
 	})
 	if err != nil {
