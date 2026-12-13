@@ -27,6 +27,7 @@ import type {
   Schedule,
   ScheduleCell,
   ScheduleDay,
+  ScheduleOverrides,
   ScheduleRule,
 } from "./types.ts";
 
@@ -92,6 +93,24 @@ const baseSchedule = (): Schedule => ({
   ],
 });
 
+const baseOverrides = (): ScheduleOverrides => ({
+  vacation: { enabled: false, until: "" },
+  low_disk: { min_free_bytes: 50 * 1024 ** 3 },
+  worker_priority: {
+    enabled: true,
+    nice: 15,
+    from: "08:00",
+    until: "23:00",
+  },
+});
+
+const overridePuts = (api: ReturnType<typeof mockApi>) =>
+  api.calls
+    .filter(
+      (c) => c.method === "PUT" && c.path === "/api/v1/schedule/overrides",
+    )
+    .map((c) => JSON.parse(String(c.body)) as ScheduleOverrides);
+
 const full: ScheduleCell = { state: "full" };
 const limited = (limit: number, name: string): ScheduleCell => ({
   state: "limited",
@@ -150,6 +169,9 @@ function routes(extra: Record<string, unknown> = {}) {
     "GET /api/v1/schedules": baseSchedule(),
     "GET /api/v1/schedules/effective": effective(),
     "PUT /api/v1/schedules": ({ init }: { init?: RequestInit }) =>
+      JSON.parse(String(init?.body)),
+    "GET /api/v1/schedule/overrides": baseOverrides(),
+    "PUT /api/v1/schedule/overrides": ({ init }: { init?: RequestInit }) =>
       JSON.parse(String(init?.body)),
     ...extra,
   };
@@ -280,8 +302,9 @@ describe("Scheduler screen", () => {
     );
     expect(within(drawer).getByText("tv")).toBeTruthy();
     expect(
-      within(drawer).getByText(/Not enforced yet: a rule with categories/),
+      within(drawer).getByText(/Applies to jobs of these categories only/),
     ).toBeTruthy();
+    expect(screen.queryByText(/Not enforced yet/)).toBeNull();
 
     await userEvent.clear(within(drawer).getByLabelText("Speed limit"));
     await userEvent.type(within(drawer).getByLabelText("Speed limit"), "30");
@@ -550,5 +573,207 @@ describe("scheduler model", () => {
     expect(headline(idleStatus, eff, { ...sched, paused: true }).title).toBe(
       "The schedule is paused",
     );
+  });
+});
+
+describe("Overrides section", () => {
+  it("shows vacation mode, the free-space threshold and the worker priority as the design has them", async () => {
+    // Fails if a row, its copy or its control is missing, or the stored threshold and window are not shown.
+    setup();
+    const card = (
+      await screen.findByRole("heading", { name: "Overrides" })
+    ).closest("section")!;
+    expect(within(card).getByText("Vacation mode")).toBeTruthy();
+    expect(
+      within(card).getByText("Full speed day and night until a date"),
+    ).toBeTruthy();
+    expect(
+      (
+        within(card).getByRole("switch", {
+          name: "Vacation mode",
+        }) as HTMLInputElement
+      ).checked,
+    ).toBe(false);
+    expect(within(card).getByText("Pause when disk is below")).toBeTruthy();
+    expect(
+      within(card).getByText("Checked before each job starts"),
+    ).toBeTruthy();
+    expect(
+      (within(card).getByLabelText("Free space threshold") as HTMLInputElement)
+        .value,
+    ).toBe("50 GB");
+    expect(
+      within(card).getByText("Lower worker priority while you use the NAS"),
+    ).toBeTruthy();
+    expect(
+      within(card).getByText("nice 15 for par2 and extraction, 08:00–23:00"),
+    ).toBeTruthy();
+    expect(
+      (
+        within(card).getByRole("switch", {
+          name: "Lower worker priority",
+        }) as HTMLInputElement
+      ).checked,
+    ).toBe(true);
+  });
+
+  it("switches vacation mode on for a week with a date, and off again", async () => {
+    // Fails if switching it on sends no end date, the date cannot be changed, or switching off keeps a date.
+    const api = setup();
+    await userEvent.click(
+      await screen.findByRole("switch", { name: "Vacation mode" }),
+    );
+    await waitFor(() => expect(overridePuts(api)).toHaveLength(1));
+    const on = overridePuts(api)[0]!;
+    expect(on.vacation.enabled).toBe(true);
+    expect(on.vacation.until).toMatch(/^\d{4}-\d{2}-\d{2}$/);
+    expect(on.low_disk.min_free_bytes).toBe(50 * 1024 ** 3);
+    expect(on.worker_priority.enabled).toBe(true);
+  });
+
+  it("lets a stored vacation change its last day and switch off", async () => {
+    const api = setup({
+      "GET /api/v1/schedule/overrides": {
+        ...baseOverrides(),
+        vacation: { enabled: true, until: "2026-12-20", active: true },
+      },
+    });
+    expect(
+      await screen.findByText(
+        "Full speed day and night until the end of Sun 20 Dec",
+      ),
+    ).toBeTruthy();
+    const date = screen.getByLabelText("Vacation ends after");
+    fireEvent.change(date, { target: { value: "2026-12-24" } });
+    await waitFor(() => expect(overridePuts(api)).toHaveLength(1));
+    expect(overridePuts(api)[0]!.vacation).toMatchObject({
+      enabled: true,
+      until: "2026-12-24",
+    });
+    await userEvent.click(
+      screen.getByRole("switch", { name: "Vacation mode" }),
+    );
+    await waitFor(() => expect(overridePuts(api)).toHaveLength(2));
+    expect(overridePuts(api)[1]!.vacation).toEqual({
+      enabled: false,
+      until: "",
+    });
+  });
+
+  it("stores a typed threshold and refuses one that is not a size", async () => {
+    // Fails if "200 GB" is not stored as bytes, an empty box does not switch the check off, or nonsense is sent.
+    const api = setup();
+    const box = await screen.findByLabelText("Free space threshold");
+    await userEvent.clear(box);
+    await userEvent.type(box, "200 GB{Enter}");
+    await waitFor(() => expect(overridePuts(api)).toHaveLength(1));
+    expect(overridePuts(api)[0]!.low_disk.min_free_bytes).toBe(200 * 1024 ** 3);
+
+    await userEvent.clear(box);
+    await userEvent.type(box, "plenty{Enter}");
+    expect(await screen.findByRole("alert")).toBeTruthy();
+    expect(overridePuts(api)).toHaveLength(1);
+
+    await userEvent.clear(box);
+    await userEvent.type(box, "{Enter}");
+    await waitFor(() => expect(overridePuts(api)).toHaveLength(2));
+    expect(overridePuts(api)[1]!.low_disk.min_free_bytes).toBe(0);
+  });
+
+  it("switches the worker priority and says when jobs wait for space", async () => {
+    const api = setup({
+      "GET /api/v1/schedule/overrides": {
+        ...baseOverrides(),
+        low_disk: {
+          min_free_bytes: 50 * 1024 ** 3,
+          held: true,
+          reason: "only 3 GiB free on /incomplete, below the 50 GiB threshold",
+        },
+      },
+    });
+    expect(
+      await screen.findByText(/only 3 GiB free on \/incomplete/),
+    ).toBeTruthy();
+    await userEvent.click(
+      screen.getByRole("switch", { name: "Lower worker priority" }),
+    );
+    await waitFor(() => expect(overridePuts(api)).toHaveLength(1));
+    expect(overridePuts(api)[0]!.worker_priority).toMatchObject({
+      enabled: false,
+      nice: 15,
+      from: "08:00",
+      until: "23:00",
+    });
+  });
+
+  it("marks hours a category rule holds in and says so in the banner when vacation is on", async () => {
+    // Fails if a scoped rule is invisible in the week, paints the global colour, or vacation mode is not announced.
+    const eff = effective({
+      vacation: { until: "2026-12-20", ends_at: "2026-12-21T00:00:00Z" },
+    });
+    eff.grid[5]!.hours[19] = {
+      state: "full",
+      scoped: [
+        {
+          state: "paused",
+          rule_id: "kids",
+          rule_name: "Kids evening",
+          categories: ["tv", "anime"],
+        },
+      ],
+    };
+    setup({ "GET /api/v1/schedules/effective": eff });
+    const grid = await screen.findByRole("grid", { name: "Effective week" });
+    const cell = within(grid).getByLabelText(
+      "Sat 19:00, Full speed · Kids evening: paused for tv, anime",
+    );
+    expect(cell.className).toContain("gz-sc-cell--scoped");
+    expect(cell.getAttribute("data-state")).toBe("full");
+    expect(
+      await screen.findByText("Vacation mode until the end of Sun 20 Dec"),
+    ).toBeTruthy();
+  });
+});
+
+describe("category rules in the model", () => {
+  it("words the next change and the rule in force with their categories", () => {
+    // Fails if a category rule reads like a global one in the sentences, or sets the headline's global rule.
+    const next = {
+      at: "2026-12-12T18:00:00Z",
+      kind: "start" as const,
+      dimension: "downloads" as const,
+      rule_id: "kids",
+      rule_name: "Kids evening",
+      action: "pause" as const,
+      ends_at: "2026-12-12T21:00:00Z",
+      categories: ["tv", "anime"],
+    };
+    const now = new Date("2026-12-12T17:00:00Z").getTime();
+    expect(nextSentence(next, now, "UTC")).toBe(
+      "Kids evening starts at 18:00, in 1 h, and pauses downloads for tv, anime until 21:00.",
+    );
+    expect(nextRuleParts(next, "UTC")).toEqual({
+      name: "Kids evening",
+      rest: "pause downloads for tv, anime, 18:00 to 21:00",
+    });
+    const eff = effective({
+      in_force: [
+        {
+          dimension: "downloads",
+          rule_id: "kids",
+          rule_name: "Kids evening",
+          action: "pause",
+          since: "2026-12-12T12:00:00Z",
+          categories: ["tv"],
+        },
+      ],
+      overrides: [],
+    });
+    const h = headline(
+      { ...idleStatus, downloads_paused: false },
+      eff,
+      baseSchedule(),
+    );
+    expect(h.title).not.toContain("paused by Kids evening");
   });
 });

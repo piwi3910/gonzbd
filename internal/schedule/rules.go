@@ -60,10 +60,10 @@ type Rule struct {
 	// Value is the bandwidth limit in bytes per second (0 = unlimited) for
 	// the bandwidth action, and nil for every other action.
 	Value *int64
-	// Categories scopes the rule to jobs of these categories. Per-category
-	// enforcement does not exist: a rule with categories is stored and shown,
-	// but it never changes the global pause, limit or post-processing, so the
-	// effective week leaves it out.
+	// Categories scopes the rule to jobs of these categories (GONZBD-144): it
+	// pauses or caps those jobs only and never changes the global pause, limit
+	// or post-processing. The scheduler hands the rules in force to the engine
+	// as Scopes; the effective week lists them apart from the global state.
 	Categories []string
 	// IgnoreForce lets a Force-priority job run through the rule's pause
 	// (nil reads as true, which is how forced jobs always behaved).

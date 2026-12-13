@@ -13,6 +13,7 @@ import (
 	"sync"
 	"time"
 
+	"github.com/piwi3910/gonzbd/internal/activity"
 	"github.com/piwi3910/gonzbd/internal/api"
 	"github.com/piwi3910/gonzbd/internal/apikeys"
 	"github.com/piwi3910/gonzbd/internal/auth"
@@ -264,9 +265,18 @@ func start(ctx context.Context, cfg config.Config, st *store.Store, srv *httpser
 	// END activity log
 	a := &app{bus: bus, servers: mgr, ctx: ctx, logger: logger, jobs: jobs, inc: cfg.IncompleteDir,
 		watchStop: func() {}, engStop: func() {}, engDone: make(chan struct{})}
+	var sched *schedule.Scheduler // created below; the closures read it once the app runs
 	wo := worker.Options{
 		Limits: map[string]int{"repair": cfg.RepairWorkers, "extract": cfg.ExtractWorkers},
 		Nice:   cfg.WorkerNice, Logger: logger,
+		// GONZBD-145: children started inside the worker-priority window run at
+		// its nice value, unless the configured one is already lower priority.
+		NiceFunc: func() int {
+			if n, ok := sched.WorkerNice(); ok {
+				return max(n, cfg.WorkerNice)
+			}
+			return cfg.WorkerNice
+		},
 	}
 	if workerOptionsHook != nil {
 		workerOptionsHook(&wo)
@@ -338,6 +348,22 @@ func start(ctx context.Context, cfg config.Config, st *store.Store, srv *httpser
 		},
 		Par2State:        par2state.NewRepo(st),
 		CategoryPolicies: categoryPolicies(catRepo), // GONZBD-137
+		// GONZBD-145: no new job starts while the incomplete or the complete
+		// folder is below the scheduler's free-space threshold.
+		StartFloor: func() int64 { return sched.DiskFloor() },
+		OnStartHold: func(held bool, reason string) {
+			if held {
+				actv.svc.Emit(activity.Event{
+					Type: "storage.low_disk", Source: activity.SourceStorage, Level: activity.LevelWarn,
+					Title: "Low disk space: new downloads wait", Detail: reason,
+				})
+				return
+			}
+			actv.svc.Emit(activity.Event{
+				Type: "storage.low_disk_over", Source: activity.SourceStorage, Level: activity.LevelInfo,
+				Title: "Free space is back: new downloads start",
+			})
+		},
 	}
 	if engineOptionsHook != nil {
 		engineOptionsHook(&engOpts)
@@ -373,8 +399,21 @@ func start(ctx context.Context, cfg config.Config, st *store.Store, srv *httpser
 	// The scheduler drives the raw controller; manual changes from the API,
 	// the UI and the SABnzbd API go through the wrapper, which tells the
 	// scheduler to hold off until the next boundary.
-	sched := schedule.New(schedule.Options{
+	sched = schedule.New(schedule.Options{
 		Repo: schedule.NewRepo(st), Apply: ctl, Settings: sets, Logger: logger,
+		Scopes: scopeAdapter{eng: eng, pipe: a.pipe}, // GONZBD-144
+		OnScopes: func(schedule.Scopes) {
+			// What holds a queued job changed: clients look at the queue again.
+			bus.Publish("schedule", "scopes", map[string]string{"event": "scopes_changed"})
+		},
+		OnVacationEnded: func(ctx context.Context, until string) { // GONZBD-145
+			actv.svc.Note(ctx, activity.Event{
+				Type: "schedule.vacation_ended", Source: activity.SourceScheduler, Level: activity.LevelInfo,
+				Title: "Vacation mode ended", Detail: "it ran through " + until + "; the schedule is back in charge",
+			})
+			publishStatus(ctx, sets, bus)
+			bus.Publish("schedule", "vacation", map[string]string{"event": "vacation_ended"})
+		},
 		OnApplied: func(ctx context.Context) { publishStatus(ctx, sets, bus) },
 		OnEvent: func(e schedule.Event) {
 			bus.Publish("schedule", e.Rule.ID, map[string]any{
@@ -383,6 +422,9 @@ func start(ctx context.Context, cfg config.Config, st *store.Store, srv *httpser
 			})
 		},
 	})
+	if err := sched.LoadOverrides(ctx); err != nil {
+		return nil, fmt.Errorf("load scheduler overrides: %w", err)
+	}
 	mctl := &manualController{controller: ctl, sched: sched}
 	// A timed pause or limit (GONZBD-126) ends through the raw controller: it
 	// is not a manual change the schedule has to hold off for.

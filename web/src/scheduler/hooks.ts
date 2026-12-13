@@ -3,7 +3,12 @@ import { api, ApiError } from "../api/client.ts";
 import type { Status } from "../api/types.ts";
 import { useLive } from "../events/useEventStream.ts";
 import { fetchStatus } from "../queue/actions.ts";
-import type { EffectiveSchedule, NextChange, Schedule } from "./types.ts";
+import type {
+  EffectiveSchedule,
+  NextChange,
+  Schedule,
+  ScheduleOverrides,
+} from "./types.ts";
 
 /** Rules start and end on the minute; the week and the countdown refresh about once a minute. */
 const POLL_MS = 60000;
@@ -15,8 +20,17 @@ export const putSchedule = (
   body: Pick<Schedule, "timezone" | "paused" | "rules">,
 ) => api<Schedule>("/api/v1/schedules", { method: "PUT", body });
 
+export const fetchOverrides = () =>
+  api<ScheduleOverrides>("/api/v1/schedule/overrides");
+export const putOverrides = (body: ScheduleOverrides) =>
+  api<ScheduleOverrides>("/api/v1/schedule/overrides", {
+    method: "PUT",
+    body,
+  });
+
 export interface SchedulerData {
   schedule: Schedule | null;
+  overrides: ScheduleOverrides | null;
   effective: EffectiveSchedule | null;
   status: Status | null;
   loaded: boolean;
@@ -24,6 +38,8 @@ export interface SchedulerData {
   unavailable: boolean;
   error: string;
   reload: () => Promise<void>;
+  /** Stores the overrides; the server answers with what is now in force. */
+  saveOverrides: (next: ScheduleOverrides) => Promise<ScheduleOverrides>;
   /** Stores a new schedule; the server answers with the one now in force. */
   save: (
     next: Pick<Schedule, "timezone" | "paused" | "rules">,
@@ -39,6 +55,7 @@ export function useScheduler(): SchedulerData {
   const live = useLive();
   const [schedule, setSchedule] = useState<Schedule | null>(null);
   const [effective, setEffective] = useState<EffectiveSchedule | null>(null);
+  const [overrides, setOverrides] = useState<ScheduleOverrides | null>(null);
   const [status, setStatus] = useState<Status | null>(null);
   const [loaded, setLoaded] = useState(false);
   const [unavailable, setUnavailable] = useState(false);
@@ -53,14 +70,16 @@ export function useScheduler(): SchedulerData {
 
   const reload = useCallback(async () => {
     try {
-      const [s, e, st] = await Promise.all([
+      const [s, e, st, ov] = await Promise.all([
         fetchSchedule(),
         fetchEffective(),
         fetchStatus().catch(() => null),
+        fetchOverrides().catch(() => null),
       ]);
       if (!alive.current) return;
       setSchedule(s);
       setEffective(e);
+      setOverrides(ov);
       setStatus(st);
       setError("");
     } catch (e) {
@@ -100,8 +119,20 @@ export function useScheduler(): SchedulerData {
     [reload],
   );
 
+  const saveOverrides = useCallback(
+    async (next: ScheduleOverrides) => {
+      const o = await putOverrides(next);
+      if (alive.current) setOverrides(o);
+      await reload();
+      return o;
+    },
+    [reload],
+  );
+
   return {
     schedule,
+    overrides,
+    saveOverrides,
     effective,
     status,
     loaded,

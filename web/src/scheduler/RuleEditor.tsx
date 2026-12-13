@@ -236,7 +236,7 @@ export function RuleEditor({
           onChange={(categories) => set({ categories })}
           hint={
             d.categories.length > 0
-              ? "Not enforced yet: a rule with categories is saved but does not change the global speed or pausing"
+              ? "Applies to jobs of these categories only; other jobs are not held or limited by it"
               : "Empty applies to every job"
           }
         />

@@ -16,6 +16,7 @@ import (
 	"testing"
 	"time"
 
+	"github.com/piwi3910/gonzbd/internal/schedule"
 	"github.com/piwi3910/gonzbd/internal/worker"
 )
 
@@ -427,4 +428,44 @@ func TestWorkerProgressReported(t *testing.T) {
 	if last := events[len(events)-1]; last.Done != out.Calls || last.Total != out.Calls {
 		t.Fatalf("last event %+v, want the end (%d of %d)", last, out.Calls, out.Calls)
 	}
+}
+
+// TestWorkerPriorityWindow: GONZBD-145. A repair or extraction child started
+// inside the worker-priority window gets its nice value, one started outside
+// it keeps the inherited priority, and the window is read when each child
+// starts, not once when the supervisor is built.
+// Fails if: the supervisor reads the nice value once at construction, applies
+// the window's value outside it, or skips it for one of the worker kinds.
+func TestWorkerPriorityWindow(t *testing.T) {
+	loc := time.UTC
+	win := schedule.WorkerPriority{Enabled: true, Nice: 12, From: "08:00", Until: "23:00"}
+	var clock atomic.Int64
+	at := func(h int) { clock.Store(time.Date(2026, 12, 9, h, 0, 0, 0, loc).Unix()) }
+	s := newSup(t, worker.Options{NiceFunc: func() int {
+		n, _ := win.NiceAt(time.Unix(clock.Load(), 0), loc)
+		return n
+	}})
+	niceOf := func(kind string, want int) {
+		t.Helper()
+		res, err := s.Run(context.Background(), worker.Task{Kind: kind, Payload: testTask{Mode: "prio", WantNice: want}})
+		if err != nil || !res.OK {
+			t.Fatalf("%s: res=%+v err=%v", kind, res, err)
+		}
+		var out struct{ Nice int }
+		if err := json.Unmarshal(res.Outcome, &out); err != nil || out.Nice != want {
+			t.Fatalf("%s started at %s: nice %s (%v), want %d", kind, time.Unix(clock.Load(), 0).UTC().Format("15:04"), res.Outcome, err, want)
+		}
+	}
+	base, err := worker.Priority(0)
+	if err != nil {
+		t.Skip("cannot read the process priority:", err)
+	}
+	at(12) // inside 08:00-23:00
+	niceOf("repair", 12)
+	niceOf("extract", 12)
+	at(3) // outside: the inherited priority
+	niceOf("repair", base)
+	niceOf("extract", base)
+	at(9) // the window is read again for every child
+	niceOf("extract", 12)
 }

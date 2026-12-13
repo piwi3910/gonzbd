@@ -189,11 +189,17 @@ func (a *API) forceJob(w http.ResponseWriter, r *http.Request) {
 	}
 	id := r.PathValue("id")
 	if a.schedule != nil {
-		if rule, blocked := a.schedule.ForceBlocked(r.Context()); blocked {
-			writeJSON(w, http.StatusConflict, errorBody{
-				Error: "cannot force this job", Reason: "schedule_rule",
-				Detail: "the schedule rule " + strconv.Quote(rule.Name) + " pauses downloads and does not let forced jobs ignore it",
-			})
+		jb, err := a.jobs.Get(r.Context(), id)
+		if err != nil {
+			a.fail(w, err)
+			return
+		}
+		if rule, blocked := a.schedule.ForceBlocked(r.Context(), jb.Category); blocked {
+			detail := "the schedule rule " + strconv.Quote(rule.Name) + " pauses downloads and does not let forced jobs ignore it"
+			if len(rule.Categories) > 0 {
+				detail = "the schedule rule " + strconv.Quote(rule.Name) + " pauses the categories " + strings.Join(rule.Categories, ", ") + " and does not let forced jobs ignore it"
+			}
+			writeJSON(w, http.StatusConflict, errorBody{Error: "cannot force this job", Reason: "schedule_rule", Detail: detail})
 			return
 		}
 	}

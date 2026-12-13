@@ -7,6 +7,7 @@ import type {
   ScheduleCell,
   ScheduleDay,
   ScheduleRule,
+  ScopedCell,
 } from "./types.ts";
 
 export const MIB = 1024 * 1024;
@@ -203,7 +204,80 @@ export function cellText(c: ScheduleCell): string {
           ? "Post-processing paused"
           : "Full speed";
   const by = c.rule_name ? ` · ${c.rule_name}` : "";
-  return `${base}${by}${c.mixed ? " · changes within this hour" : ""}`;
+  const scoped = (c.scoped ?? []).map(
+    (s) => ` · ${s.rule_name}: ${scopedText(s)} for ${s.categories.join(", ")}`,
+  );
+  return `${base}${by}${scoped.join("")}${c.mixed ? " · changes within this hour" : ""}`;
+}
+
+/** What a rule scoped to categories does in an hour, for the cell's label. */
+export function scopedText(s: ScopedCell): string {
+  return s.state === "limited"
+    ? `limit ${speedText(s.limit ?? 0)}`
+    : s.state === "paused"
+      ? "paused"
+      : s.state === "postprocessing_paused"
+        ? "post-processing paused"
+        : "full speed";
+}
+
+const catsOf = (c?: string[]) => (c && c.length > 0 ? c.join(", ") : "");
+
+/** The free-space threshold as typed: "50 GB". Empty for 0 (the check is off). Binary units, like every size in the app. */
+export function sizeText(bytes: number): string {
+  if (bytes <= 0) return "";
+  const GB = 1024 ** 3;
+  for (const [f, u] of [
+    [1024 * GB, "TB"],
+    [GB, "GB"],
+    [1024 ** 2, "MB"],
+  ] as const) {
+    if (bytes % f === 0) return `${bytes / f} ${u}`;
+  }
+  return `${Math.round((bytes / GB) * 100) / 100} GB`;
+}
+
+/** Bytes from "50 GB", "500 MB", "1.5 TB" or a bare number of GB; empty or "off" is 0. Null when unreadable. */
+export function parseSize(text: string): number | null {
+  const t = text.trim();
+  if (t === "" || /^(off|none|0)$/i.test(t)) return 0;
+  const m = /^(\d+(?:\.\d+)?)\s*([mgt])?i?b?$/i.exec(t);
+  if (!m) return null;
+  const unit = (m[2] ?? "g").toLowerCase();
+  const f = unit === "m" ? 1024 ** 2 : unit === "t" ? 1024 ** 4 : 1024 ** 3;
+  return Math.round(Number(m[1]) * f);
+}
+
+/** The first and last day of vacation mode as the page words it: "Sun 20 Dec". */
+export function dayText(date: string): string {
+  const d = new Date(`${date}T12:00:00Z`);
+  if (Number.isNaN(d.getTime())) return date;
+  return d.toLocaleDateString("en-GB", {
+    weekday: "short",
+    day: "numeric",
+    month: "short",
+    timeZone: "UTC",
+  });
+}
+
+/** Today in a time zone as YYYY-MM-DD, plus `days` days. */
+export function dateIn(tz: string, days = 0, from = new Date()): string {
+  const base = new Date(from.getTime() + days * 86400000);
+  return new Intl.DateTimeFormat("en-CA", {
+    timeZone: tz || undefined,
+    year: "numeric",
+    month: "2-digit",
+    day: "2-digit",
+  }).format(base);
+}
+
+/** "nice 15 for par2 and extraction, 08:00–23:00": the line under the worker-priority switch. */
+export function workerPriorityText(w: {
+  nice: number;
+  from: string;
+  until: string;
+}): string {
+  return `nice ${w.nice} for par2 and extraction, ${w.from}–${w.until}`;
 }
 
 /** Lighter blue for a lower limit, as in the design: 100 MB/s dark, 40 MB/s lighter. */
@@ -263,9 +337,11 @@ export function inText(ms: number): string {
 export function nextSentence(n: NextChange, now: number, tz: string): string {
   const a = actionText(n.action, n.value);
   const at = `${hhmm(n.at, tz)}, in ${inText(new Date(n.at).getTime() - now)}`;
+  const cats = catsOf(n.categories);
+  const only = cats ? ` for ${cats}` : "";
   if (n.kind === "end") return `${n.rule_name} ends at ${at}.`;
   const until = n.ends_at ? ` until ${hhmm(n.ends_at, tz)}` : "";
-  return `${n.rule_name} starts at ${at}, and ${a.verb}${until}.`;
+  return `${n.rule_name} starts at ${at}, and ${a.verb}${only}${until}.`;
 }
 
 /** The queue card's line: "Evenings" + "limit 40 MiB/s, 18:00 to 23:00". */
@@ -284,7 +360,11 @@ export function nextRuleParts(
   const span = n.ends_at
     ? `${hhmm(n.at, tz)} to ${hhmm(n.ends_at, tz)}`
     : `from ${hhmm(n.at, tz)}`;
-  return { name: n.rule_name, rest: `${what}, ${span}` };
+  const cats = catsOf(n.categories);
+  return {
+    name: n.rule_name,
+    rest: `${what}${cats ? ` for ${cats}` : ""}, ${span}`,
+  };
 }
 
 /** The date (YYYY-MM-DD) and hour of an instant on the wall clock of a time zone. */
@@ -327,8 +407,18 @@ export function headline(
       body: "No rule applies until you resume it. Speed and pausing stay as they are set by hand.",
     };
   const held = (d: string) => eff.overrides.includes(d as never);
-  const rule = (d: string) => eff.in_force.find((f) => f.dimension === d);
+  // Rules scoped to categories never put the global state in force.
+  const rule = (d: string) =>
+    eff.in_force.find((f) => f.dimension === d && !f.categories?.length);
   const join = (...s: string[]) => s.filter(Boolean).join(" ");
+
+  // Vacation mode outranks every rule and timed change; a pause made by hand still wins.
+  if (eff.vacation && !(status?.downloads_paused && held("downloads")))
+    return {
+      tone: "info",
+      title: `Vacation mode until the end of ${dayText(eff.vacation.until)}`,
+      body: "Full speed day and night; rules and timed changes are set aside. It switches itself off then and the schedule takes over again.",
+    };
 
   if (status?.downloads_paused) {
     if (status.pause_until)

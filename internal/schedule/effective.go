@@ -2,7 +2,9 @@ package schedule
 
 import (
 	"fmt"
+	"maps"
 	"slices"
+	"strings"
 	"time"
 )
 
@@ -20,10 +22,13 @@ type span struct {
 	idx        int // index into the rules
 }
 
-// timeline holds the spans of every global rule per dimension.
+// timeline holds the spans of every global rule per dimension, and the spans
+// of the rules scoped to categories apart from them: a category rule never
+// changes the global state, it holds for the jobs of its categories only.
 type timeline struct {
-	rules []Rule
-	dims  map[string][]span
+	rules  []Rule
+	dims   map[string][]span
+	scoped []span
 }
 
 // buildTimeline expands the rules into spans overlapping [from-lookback, to+1d].
@@ -35,7 +40,7 @@ func buildTimeline(rules []Rule, loc *time.Location, from, to time.Time) *timeli
 	for ; !day.After(last); day = day.AddDate(0, 0, 1) {
 		name := dayNames[(int(day.Weekday())+6)%7]
 		for i, r := range rules {
-			if !r.Global() || !slices.Contains(r.Days, name) {
+			if !r.IsEnabled() || !slices.Contains(r.Days, name) {
 				continue
 			}
 			fm, err := ParseClock(r.Time)
@@ -54,8 +59,27 @@ func buildTimeline(rules []Rule, loc *time.Location, from, to time.Time) *timeli
 				}
 				sp.end = instant(end.Year(), end.Month(), end.Day(), um, loc)
 			}
+			if !r.Global() {
+				tl.scoped = append(tl.scoped, sp)
+				continue
+			}
 			dim := r.Dimension()
 			tl.dims[dim] = append(tl.dims[dim], sp)
+		}
+	}
+	// An open-ended category rule holds until a later rule of the same switch
+	// starts for one of its categories.
+	slices.SortStableFunc(tl.scoped, func(a, b span) int { return a.start.Compare(b.start) })
+	for i := range tl.scoped {
+		sp := &tl.scoped[i]
+		if !sp.end.IsZero() {
+			continue
+		}
+		for _, o := range tl.scoped[i+1:] {
+			if o.start.After(sp.start) && tl.sharesScope(sp.idx, o.idx) {
+				sp.end = o.start
+				break
+			}
 		}
 	}
 	for dim, sps := range tl.dims {
@@ -75,6 +99,60 @@ func buildTimeline(rules []Rule, loc *time.Location, from, to time.Time) *timeli
 		tl.dims[dim] = sps
 	}
 	return tl
+}
+
+// sharesScope reports whether two category rules drive the same switch for a
+// common category.
+func (tl *timeline) sharesScope(a, b int) bool {
+	ra, rb := tl.rules[a], tl.rules[b]
+	if ra.Dimension() != rb.Dimension() {
+		return false
+	}
+	for _, c := range ra.Categories {
+		if slices.ContainsFunc(rb.Categories, func(x string) bool { return CategoryKey(x) == CategoryKey(c) }) {
+			return true
+		}
+	}
+	return false
+}
+
+// scopeKey is one switch of one category.
+type scopeKey struct{ category, dim string }
+
+// scopedAt returns, per category and switch, the span of the category rule in
+// force at t: among the rules holding at t the one latest in the list wins,
+// like it does for global rules.
+func (tl *timeline) scopedAt(t time.Time) map[scopeKey]span {
+	var out map[scopeKey]span
+	for _, sp := range tl.scoped {
+		if sp.start.After(t) || (!sp.end.IsZero() && !t.Before(sp.end)) {
+			continue
+		}
+		r := tl.rules[sp.idx]
+		for _, c := range r.Categories {
+			k := scopeKey{CategoryKey(c), r.Dimension()}
+			if b, ok := out[k]; !ok || sp.idx > b.idx || (sp.idx == b.idx && sp.start.After(b.start)) {
+				if out == nil {
+					out = map[scopeKey]span{}
+				}
+				out[k] = sp
+			}
+		}
+	}
+	return out
+}
+
+// scopedRules lists the category rules in force at t that win for at least
+// one category, in list order, each with the span in force.
+func (tl *timeline) scopedRules(t time.Time) []span {
+	var out []span
+	for _, sp := range tl.scopedAt(t) {
+		if !slices.ContainsFunc(out, func(o span) bool { return o.idx == sp.idx }) {
+			out = append(out, sp)
+		}
+	}
+	slices.SortFunc(out, func(a, b span) int { return a.idx - b.idx })
+	return out
 }
 
 // at returns the span in force for dim at t: among the spans holding at t
@@ -125,7 +203,7 @@ func (res resolved) same(o resolved) bool {
 // breakpoints returns every instant a span starts or ends within (from, to), sorted.
 func (tl *timeline) breakpoints(from, to time.Time) []time.Time {
 	var bp []time.Time
-	for _, sps := range tl.dims {
+	add := func(sps []span) {
 		for _, sp := range sps {
 			for _, t := range []time.Time{sp.start, sp.end} {
 				if t.After(from) && t.Before(to) {
@@ -134,6 +212,10 @@ func (tl *timeline) breakpoints(from, to time.Time) []time.Time {
 			}
 		}
 	}
+	for _, sps := range tl.dims {
+		add(sps)
+	}
+	add(tl.scoped)
 	slices.SortFunc(bp, func(a, b time.Time) int { return a.Compare(b) })
 	return slices.CompactFunc(bp, func(a, b time.Time) bool { return a.Equal(b) })
 }
@@ -158,6 +240,20 @@ type Cell struct {
 	// Mixed marks an hour in which the state changes; the cell shows the
 	// state that holds for most of it.
 	Mixed bool `json:"mixed,omitempty"`
+	// Scoped lists the category rules in force in this hour: what they hold
+	// back applies to the jobs of their categories only, so State above stays
+	// the global state.
+	Scoped []ScopedCell `json:"scoped,omitempty"`
+}
+
+// ScopedCell is the state a rule scoped to categories puts in force for the
+// jobs of those categories.
+type ScopedCell struct {
+	State      string   `json:"state"`
+	Limit      int64    `json:"limit,omitempty"`
+	RuleID     string   `json:"rule_id"`
+	RuleName   string   `json:"rule_name"`
+	Categories []string `json:"categories"`
 }
 
 // Day is one row of the week grid.
@@ -176,6 +272,9 @@ type InForce struct {
 	Value     *int64     `json:"value,omitempty"`
 	Since     time.Time  `json:"since"`
 	Until     *time.Time `json:"until,omitempty"` // when it stops holding; absent without an end
+	// Categories is set for a rule scoped to categories: it holds for the
+	// jobs of those categories only.
+	Categories []string `json:"categories,omitempty"`
 }
 
 // Change is the next time the state in force changes.
@@ -190,6 +289,8 @@ type Change struct {
 	Action    string     `json:"action"`
 	Value     *int64     `json:"value,omitempty"`
 	EndsAt    *time.Time `json:"ends_at,omitempty"` // for a start: when the rule stops holding
+	// Categories is set when the rule is scoped to categories.
+	Categories []string `json:"categories,omitempty"`
 }
 
 // Timed is a timed pause or limit from PUT /api/v1/status; it outranks rules.
@@ -215,6 +316,15 @@ type Effective struct {
 	// boundary; Timed carries the timed pause and limit that hold too.
 	Overrides []string `json:"overrides"`
 	Timed     Timed    `json:"timed"`
+	// Vacation is set while vacation mode is in force: it outranks the rules
+	// and timed changes above, while a manual change still wins.
+	Vacation *VacationInfo `json:"vacation,omitempty"`
+}
+
+// VacationInfo describes vacation mode in force.
+type VacationInfo struct {
+	Until  string    `json:"until"` // the last day, YYYY-MM-DD
+	EndsAt time.Time `json:"ends_at"`
 }
 
 func ruleName(rules []Rule, i int) string {
@@ -280,6 +390,7 @@ func Resolve(c Config, now, anchor time.Time) Effective {
 	type key struct {
 		state, rule string
 		limit       int64
+		scoped      string
 	}
 	bp := tl.breakpoints(ws, we)
 	starts := append([]time.Time{ws}, bp...)
@@ -304,8 +415,10 @@ func Resolve(c Config, now, anchor time.Time) Effective {
 				if !e.After(hs) || !s.Before(he) {
 					continue
 				}
-				c := cellOf(rules, tl.resolve(laterOf(s, hs)))
-				k := key{c.State, c.RuleID, c.Limit}
+				at := laterOf(s, hs)
+				c := cellOf(rules, tl.resolve(at))
+				c.Scoped = scopedCells(rules, tl.scopedRules(at))
+				k := key{c.State, c.RuleID, c.Limit, scopedID(c.Scoped)}
 				cells[k] = c
 				if _, ok := held[k]; !ok {
 					order = append(order, k)
@@ -328,6 +441,8 @@ func Resolve(c Config, now, anchor time.Time) Effective {
 	// Now and next.
 	cur := tl.resolve(now)
 	eff.Current = cellOf(rules, cur)
+	curScoped := tl.scopedRules(now)
+	eff.Current.Scoped = scopedCells(rules, curScoped)
 	for _, d := range dimensions {
 		sp := cur[d]
 		if sp == nil {
@@ -343,9 +458,26 @@ func Resolve(c Config, now, anchor time.Time) Effective {
 		}
 		eff.InForce = append(eff.InForce, in)
 	}
+	for _, sp := range curScoped {
+		r := rules[sp.idx]
+		in := InForce{
+			Dimension: r.Dimension(), RuleID: r.ID, RuleName: ruleName(rules, sp.idx),
+			Action: r.Action, Value: r.Value, Since: sp.start.UTC(), Categories: slices.Clone(r.Categories),
+		}
+		if !sp.end.IsZero() {
+			u := sp.end.UTC()
+			in.Until = &u
+		}
+		eff.InForce = append(eff.InForce, in)
+	}
 	for _, t := range tl.breakpoints(now, now.Add(lookback)) {
 		nxt := tl.resolve(t)
+		nxtScoped := tl.scopedRules(t)
 		if nxt.same(cur) {
+			if ch, ok := scopedChange(rules, curScoped, nxtScoped, t); ok {
+				eff.Next = &ch
+				break
+			}
 			continue
 		}
 		for _, d := range dimensions {
@@ -401,7 +533,7 @@ func nextBoundary(c Config, now time.Time) *NextFiring {
 		return nil
 	}
 	best := -1
-	for _, sps := range tl.dims {
+	for _, sps := range append([][]span{tl.scoped}, slices.Collect(maps.Values(tl.dims))...) {
 		for _, sp := range sps {
 			if sp.start.Equal(bp[0]) || sp.end.Equal(bp[0]) {
 				best = max(best, sp.idx)
@@ -412,4 +544,67 @@ func nextBoundary(c Config, now time.Time) *NextFiring {
 		return nil
 	}
 	return &NextFiring{At: bp[0].UTC(), RuleID: c.Rules[best].ID, Action: c.Rules[best].Action}
+}
+
+// scopedCells describes the category rules in force.
+func scopedCells(rules []Rule, sps []span) []ScopedCell {
+	var out []ScopedCell
+	for _, sp := range sps {
+		r := rules[sp.idx]
+		c := ScopedCell{State: StateFull, RuleID: r.ID, RuleName: ruleName(rules, sp.idx), Categories: slices.Clone(r.Categories)}
+		switch {
+		case r.Action == ActionPause:
+			c.State = StatePaused
+		case r.Action == ActionPausePostProcess:
+			c.State = StatePausePP
+		case r.Action == ActionBandwidth && r.Value != nil && *r.Value > 0:
+			c.State, c.Limit = StateLimited, *r.Value
+		}
+		out = append(out, c)
+	}
+	return out
+}
+
+// scopedID identifies a set of scoped cells, to tell hours apart.
+func scopedID(cs []ScopedCell) string {
+	var b strings.Builder
+	for _, c := range cs {
+		b.WriteString(c.RuleID)
+		b.WriteByte(',')
+	}
+	return b.String()
+}
+
+// scopedChange describes the first category rule that starts or ends
+// between two moments, when there is one.
+func scopedChange(rules []Rule, cur, nxt []span, at time.Time) (Change, bool) {
+	has := func(sps []span, idx int) bool {
+		return slices.ContainsFunc(sps, func(s span) bool { return s.idx == idx })
+	}
+	for _, sp := range nxt {
+		if has(cur, sp.idx) {
+			continue
+		}
+		r := rules[sp.idx]
+		ch := Change{
+			At: at.UTC(), Kind: "start", Dimension: r.Dimension(), RuleID: r.ID, RuleName: ruleName(rules, sp.idx),
+			Action: r.Action, Value: r.Value, Categories: slices.Clone(r.Categories),
+		}
+		if !sp.end.IsZero() {
+			e := sp.end.UTC()
+			ch.EndsAt = &e
+		}
+		return ch, true
+	}
+	for _, sp := range cur {
+		if has(nxt, sp.idx) {
+			continue
+		}
+		r := rules[sp.idx]
+		return Change{
+			At: at.UTC(), Kind: "end", Dimension: r.Dimension(), RuleID: r.ID, RuleName: ruleName(rules, sp.idx),
+			Action: r.Action, Value: r.Value, Categories: slices.Clone(r.Categories),
+		}, true
+	}
+	return Change{}, false
 }

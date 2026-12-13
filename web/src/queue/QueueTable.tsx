@@ -66,11 +66,21 @@ function figures(j: QueueJob, p: Progress | undefined) {
 
 /** Second line under the name: what the design puts after the category chip. */
 function notes(j: QueueJob, variant: Variant, f: ReturnType<typeof figures>) {
-  const out: { text: string; warn?: boolean }[] = [];
+  const out: { text: string; warn?: boolean; title?: string }[] = [];
   if (j.state === "waiting_for_space" && j.needs_space_bytes > 0) {
     out.push({
       text: `needs ${formatBytes(j.needs_space_bytes)} free`,
       warn: true,
+    });
+  }
+  if (j.held_by) {
+    out.push({
+      text:
+        j.held_by.kind === "low_disk"
+          ? "waiting for disk space"
+          : `held by ${j.held_by.rule_name ?? "a schedule rule"}`,
+      warn: true,
+      title: j.held_by.message,
     });
   }
   const h = j.health;
@@ -409,7 +419,10 @@ export function QueueTable({
                     {n.map((x, i) => (
                       <span key={i}>
                         {i > 0 || j.category ? " · " : ""}
-                        <span className={x.warn ? "gz-warn" : undefined}>
+                        <span
+                          className={x.warn ? "gz-warn" : undefined}
+                          title={x.title}
+                        >
                           {x.text}
                         </span>
                       </span>

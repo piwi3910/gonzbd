@@ -89,10 +89,14 @@ type jobRun struct {
 	j job.Job
 	// catLim is the speed cap of the job's category; nil without category settings.
 	catLim *limiter
-	dir    string
-	files  []*fileState
-	segs   []*segState
-	total  int
+	// catKey is the PolicyKey of the job's category; scopeCache is the cap a
+	// schedule rule scoped to it puts on the run (see scope.go).
+	catKey     string
+	scopeCache atomic.Pointer[scopeCache]
+	dir        string
+	files      []*fileState
+	segs       []*segState
+	total      int
 
 	mu        sync.Mutex
 	snap      []dl.Server
@@ -701,7 +705,7 @@ func (r *jobRun) progress() Progress {
 	p.ArticlesFailed = int(r.failed.Load())
 	p.DecodedBytes = r.decoded.Load()
 	p.Forced = r.forced.Load()
-	p.Paused = r.e.isPaused() && !p.Forced
+	p.Paused = (r.e.isPaused() && !p.Forced) || r.e.heldByCategory(r.catKey, p.Forced)
 	r.srvBytes.Range(func(k, v any) bool {
 		if p.ServerBytes == nil {
 			p.ServerBytes = map[string]int64{}
@@ -767,8 +771,8 @@ func (e *Engine) prepare(ctx context.Context, j job.Job) (*jobRun, error) {
 	r := &jobRun{
 		e: e, j: j, dir: filepath.Join(e.o.IncompleteDir, j.ID),
 		queues: map[int64]*queue{}, wake: make(chan struct{}), active: map[string]bool{},
-		forceCh: make(chan struct{}),
-		kick:    make(chan struct{}, 1), ckptKick: make(chan struct{}, 1), drained: make(chan struct{}),
+		forceCh: make(chan struct{}), catKey: policyKey(j.Category),
+		kick: make(chan struct{}, 1), ckptKick: make(chan struct{}, 1), drained: make(chan struct{}),
 	}
 	if e.isForced(j.ID) {
 		r.force()

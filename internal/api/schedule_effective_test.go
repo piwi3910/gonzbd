@@ -99,7 +99,7 @@ func TestForceRefusedByScheduleRule(t *testing.T) {
 	defer func() { cancel(); <-done }()
 	deadline := time.Now().Add(5 * time.Second)
 	for {
-		if _, blocked := sched.ForceBlocked(ctx); blocked {
+		if _, blocked := sched.ForceBlocked(ctx, ""); blocked {
 			break
 		}
 		if time.Now().After(deadline) {

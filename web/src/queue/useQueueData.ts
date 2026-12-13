@@ -49,9 +49,10 @@ export function useQueueData(query: QueueQuery): QueueData {
     }
   }, []);
 
+  // A schedule rule scoped to categories starting or ending changes what holds a job.
   useEffect(() => {
     void reload();
-  }, [reload, key, live.refetchTick]);
+  }, [reload, key, live.refetchTick, live.stream.scheduleTick]);
 
   useEffect(() => {
     const t = setInterval(() => void reload(), POLL_MS);

@@ -264,14 +264,37 @@ func (r *recorder) snapshot() (paused bool, limit int64, n int) {
 	return r.paused, r.limit, len(r.log)
 }
 
+// scopeRecorder remembers the scopes the scheduler handed on.
+type scopeRecorder struct {
+	mu sync.Mutex
+	sc Scopes
+	n  int
+}
+
+func (r *scopeRecorder) SetScopes(sc Scopes) {
+	r.mu.Lock()
+	defer r.mu.Unlock()
+	r.sc = sc
+	r.n++
+}
+
+func (r *scopeRecorder) get() Scopes {
+	r.mu.Lock()
+	defer r.mu.Unlock()
+	return r.sc
+}
+
 type harness struct {
-	t     *testing.T
-	clock *fakeClock
-	rec   *recorder
-	sched *Scheduler
-	sets  *settings.Store
-	stop  context.CancelFunc
-	done  chan struct{}
+	t      *testing.T
+	clock  *fakeClock
+	rec    *recorder
+	scopes *scopeRecorder
+	ended  chan string
+	repo   *Repo
+	sched  *Scheduler
+	sets   *settings.Store
+	stop   context.CancelFunc
+	done   chan struct{}
 }
 
 func newHarness(t *testing.T, now time.Time, cfg Config) *harness {
@@ -286,8 +309,12 @@ func newHarness(t *testing.T, now time.Time, cfg Config) *harness {
 	if _, err := repo.Save(ctx, cfg); err != nil {
 		t.Fatal(err)
 	}
-	h := &harness{t: t, clock: &fakeClock{now: now}, rec: &recorder{}, sets: settings.New(st), done: make(chan struct{})}
-	h.sched = New(Options{Repo: repo, Apply: h.rec, Settings: h.sets, Clock: h.clock})
+	h := &harness{t: t, clock: &fakeClock{now: now}, rec: &recorder{}, sets: settings.New(st), done: make(chan struct{}),
+		scopes: &scopeRecorder{}, ended: make(chan string, 4), repo: repo}
+	h.sched = New(Options{
+		Repo: repo, Apply: h.rec, Settings: h.sets, Clock: h.clock, Scopes: h.scopes,
+		OnVacationEnded: func(_ context.Context, until string) { h.ended <- until },
+	})
 	rctx, cancel := context.WithCancel(ctx)
 	h.stop = cancel
 	go func() { defer close(h.done); _ = h.sched.Run(rctx) }()

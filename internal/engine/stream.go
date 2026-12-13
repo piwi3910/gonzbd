@@ -416,6 +416,14 @@ func (r *jobRun) process(ctx context.Context, srv dl.Server, s *segState, w *seg
 			return
 		}
 	}
+	// A schedule rule scoped to the job's category caps its jobs together.
+	scopeLim := r.scopeLimiter()
+	if scopeLim != nil {
+		if err := scopeLim.take(ctx, est); err != nil {
+			r.settle(s, "", 0)
+			return
+		}
+	}
 
 	slot := e.slotSem(srv)
 	for attempt := 1; ; attempt++ {
@@ -495,6 +503,9 @@ func (r *jobRun) process(ctx context.Context, srv dl.Server, s *segState, w *seg
 	e.lim.credit(est - n)
 	if r.catLim != nil {
 		r.catLim.credit(est - n)
+	}
+	if scopeLim != nil {
+		scopeLim.credit(est - n)
 	}
 	s.file.covered.Add(n)
 	r.inlineFeed(s, w)

@@ -181,14 +181,66 @@ What holds a setting, highest first:
    setting takes over again.
 3. The rule in force.
 
+Vacation mode (below) sits between the manual change and the rest: it outranks
+timed changes and rules, a manual pause made while it runs still wins.
+
 `GET /api/v1/schedules/effective` returns the resolved week, the rule in force
 now and the next change; `GET /api/v1/status` reports `limit_source: "rule"`
 while a rule set the limit. The `schedule` event topic reports rules starting
 and ending.
 
-Two fields have limits. Categories: per-category pausing or limiting does not
-exist, so a rule with categories is saved and shown but never changes the
-global state and is left out of the week. "Let Force-priority jobs ignore this
-rule" only matters for a pause rule: forced jobs run through a pause, and with
-the box cleared `POST /api/v1/jobs/{id}/force` answers 409 (`schedule_rule`)
-while that rule is in force.
+#### Rules for categories
+
+A rule with categories holds for the jobs of those categories only (names are
+matched without regard to case; `*` is the default category):
+
+- A pause rule holds back the queued and running jobs of those categories.
+  Other categories keep downloading. A running job that is held gives up its
+  download slot, so the jobs of other categories are not starved; it takes a
+  slot again when the pause ends. The queue names the rule that holds a job.
+- A bandwidth rule caps the combined speed of the jobs of its categories. The
+  global limit still applies to everything, and jobs of other categories share
+  what is left of it.
+- A post-processing pause holds back repair and extraction for those categories.
+
+For one category and one setting the rule later in the list wins, so a resume
+rule for the category ends a pause rule for it. A rule without `until` holds
+until a later rule for the same setting starts for one of its categories. A
+manual change of the setting, a timed change and vacation mode outrank category
+rules like they outrank global ones. The week grid keeps showing the global
+state; an hour in which a category rule holds carries a dot, and the rule in
+force and the next change name the categories.
+
+"Let Force-priority jobs ignore this rule" only matters for a pause rule:
+forced jobs run through a pause, and with the box cleared
+`POST /api/v1/jobs/{id}/force` answers 409 (`schedule_rule`) while that rule is
+in force, for a rule with categories for jobs of those categories.
+
+#### Overrides
+
+The Overrides card of the Scheduler page holds three switches, read and
+written with `GET` and `PUT /api/v1/schedule/overrides` (writes need an
+administrator):
+
+- **Vacation mode** runs everything at full speed, day and night, until the end
+  of a chosen day in the schedule's time zone (at most 366 days ahead). It
+  overrides every timed and rule-based pause and limit, rules for categories
+  included. A manual pause made during vacation mode still wins. When the day
+  has passed it switches itself off, records an entry in the activity log and
+  the rules take over again.
+- **Pause when disk is below** is a free-space threshold (0 or an empty box is
+  off). Before each job starts, the incomplete and the complete folder are
+  checked; while either has less free space than the threshold no new job
+  starts. The waiting jobs show the reason in the queue and the activity log
+  records when the hold starts and ends. Jobs that are already running are not
+  stopped by it, they keep to the free-space floor of the incomplete folder
+  (`min_free_incomplete`). A forced job does not start either.
+- **Lower worker priority while you use the NAS** gives repair and extraction
+  children that start inside a window of the day a nice value (default 15, from
+  08:00 to 23:00, off until switched on). The window is read in the schedule's
+  time zone, and a child keeps the value it started with. The nice value is
+  never lower than `worker_nice`. Nice value and hours can be changed through
+  the API (`worker_priority` in the overrides).
+
+Both the vacation date and the threshold are checked when saved: a 400 names
+the field, for example `vacation.until`.
