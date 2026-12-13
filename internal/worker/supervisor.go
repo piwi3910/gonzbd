@@ -33,6 +33,11 @@ type Options struct {
 	// for the moment between fork and the setpriority call; its descendants
 	// inherit the new value.
 	Nice int
+	// NiceFunc, when set, is asked for the nice value of each child as it
+	// starts, in place of Nice. It lets a window of the day (GONZBD-145)
+	// lower the priority of the children that start inside it; a child that
+	// started earlier keeps the value it got.
+	NiceFunc func() int
 	// IOClass and IOPrio are the Linux I/O scheduling class (1 realtime,
 	// 2 best-effort, 3 idle; 0 disables) and level (0-7). No-ops elsewhere.
 	IOClass, IOPrio int
@@ -401,8 +406,12 @@ func (s *Supervisor) exec(ctx context.Context, t Task) (Result, error) {
 		return Result{}, fmt.Errorf("worker: starting %s: %w", t.Kind, err)
 	}
 	pid := cmd.Process.Pid
-	if s.o.Nice != 0 {
-		if err := setNice(pid, s.o.Nice); err != nil {
+	nice := s.o.Nice
+	if s.o.NiceFunc != nil {
+		nice = s.o.NiceFunc()
+	}
+	if nice != 0 {
+		if err := setNice(pid, nice); err != nil {
 			s.log.Warn("worker: setting nice failed", "kind", t.Kind, "err", err)
 		}
 	}

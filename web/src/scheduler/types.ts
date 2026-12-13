@@ -39,6 +39,16 @@ export interface ScheduleCell {
   rule_id?: string;
   rule_name?: string;
   mixed?: boolean;
+  /** Rules scoped to categories in force in this hour; `state` stays the global one. */
+  scoped?: ScopedCell[];
+}
+
+export interface ScopedCell {
+  state: ScheduleCell["state"];
+  limit?: number;
+  rule_id: string;
+  rule_name: string;
+  categories: string[];
 }
 
 export interface InForce {
@@ -49,6 +59,8 @@ export interface InForce {
   value?: number;
   since: string;
   until?: string;
+  /** Set for a rule scoped to categories: it holds for their jobs only. */
+  categories?: string[];
 }
 
 export interface NextChange {
@@ -60,6 +72,7 @@ export interface NextChange {
   action: ScheduleAction;
   value?: number;
   ends_at?: string;
+  categories?: string[];
 }
 
 export interface EffectiveSchedule {
@@ -72,4 +85,25 @@ export interface EffectiveSchedule {
   next: NextChange | null;
   overrides: ScheduleDimension[];
   timed: { pause_until?: string; limit_until?: string };
+  /** Present while vacation mode is in force. */
+  vacation?: { until: string; ends_at: string };
+}
+
+/** GET/PUT /api/v1/schedule/overrides. */
+export interface ScheduleOverrides {
+  vacation: {
+    enabled: boolean;
+    /** The last day, YYYY-MM-DD in the schedule's time zone. */
+    until: string;
+    ends_at?: string;
+    active?: boolean;
+  };
+  low_disk: { min_free_bytes: number; held?: boolean; reason?: string };
+  worker_priority: {
+    enabled: boolean;
+    nice: number;
+    from: string;
+    until: string;
+    active?: boolean;
+  };
 }

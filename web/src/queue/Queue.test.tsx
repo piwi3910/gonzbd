@@ -787,3 +787,67 @@ describe("Failed jobs", () => {
     ).toBeTruthy();
   });
 });
+
+describe("Queue held jobs", () => {
+  // GONZBD-144 and GONZBD-145: the row says which rule, or the lack of space, holds a job back.
+  it("shows the schedule rule that holds a job back and the disk reason", async () => {
+    // Fails if held_by is not read, names the wrong rule, or marks jobs nothing holds.
+    setup({
+      "GET /api/v1/queue": queueList([
+        queueJob("a", {
+          category: "tv",
+          held_by: {
+            kind: "schedule_rule",
+            rule_id: "kids",
+            rule_name: "Kids evening",
+            categories: ["tv"],
+            message: "Held by the rule Kids evening for tv",
+          },
+        }),
+        queueJob("b", {
+          category: "movies",
+          held_by: {
+            kind: "low_disk",
+            message:
+              "only 3 GiB free on /incomplete, below the 50 GiB threshold",
+          },
+        }),
+        queueJob("c", { held_by: null }),
+      ]),
+    });
+    await screen.findByRole("link", { name: "Show a" });
+    const held = within(row("Show a")).getByText("held by Kids evening");
+    expect(held.getAttribute("title")).toBe(
+      "Held by the rule Kids evening for tv",
+    );
+    expect(held.className).toContain("gz-warn");
+    const disk = within(row("Show b")).getByText("waiting for disk space");
+    expect(disk.getAttribute("title")).toContain("only 3 GiB free");
+    expect(
+      within(row("Show c")).queryByText(/held by|waiting for disk/),
+    ).toBeNull();
+  });
+
+  it("reloads the queue when a schedule rule starts or ends", async () => {
+    // Fails if the list is not read again on a schedule event, so a hold would show up only at the next poll.
+    const api = setup();
+    await screen.findByRole("link", { name: "Show b" });
+    const es = FakeEventSource.last;
+    act(() => es.emit("hello", { seq: 1, gap: false }));
+    await waitFor(() => expect(gets(api.calls).length).toBeGreaterThan(1));
+    const before = gets(api.calls).length;
+    act(() =>
+      es.emit("batch", {
+        seq: 2,
+        items: [
+          {
+            topic: "schedule",
+            key: "scopes",
+            data: { event: "scopes_changed" },
+          },
+        ],
+      }),
+    );
+    await waitFor(() => expect(gets(api.calls).length).toBeGreaterThan(before));
+  });
+});

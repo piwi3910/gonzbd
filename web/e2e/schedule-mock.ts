@@ -63,6 +63,19 @@ let saved: { timezone: string; paused: boolean; rules: unknown[] } = {
   ],
 };
 
+// The Overrides section of the artboard: vacation off, 50 GB threshold, worker priority on.
+let overrides: Record<string, unknown> = {
+  vacation: { enabled: false, until: "", active: false },
+  low_disk: { min_free_bytes: 50 * 1024 ** 3, held: false },
+  worker_priority: {
+    enabled: true,
+    nice: 15,
+    from: "08:00",
+    until: "23:00",
+    active: false,
+  },
+};
+
 const ok = (body: unknown, status = 200) => ({ body, status });
 
 function effective() {
@@ -135,6 +148,11 @@ export function scheduleRoute(
     case "PUT /api/v1/schedules":
       saved = JSON.parse(body ?? "{}");
       return ok(saved);
+    case "GET /api/v1/schedule/overrides":
+      return ok(overrides);
+    case "PUT /api/v1/schedule/overrides":
+      overrides = JSON.parse(body ?? "{}");
+      return ok(overrides);
   }
   return null;
 }

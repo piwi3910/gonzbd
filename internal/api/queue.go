@@ -34,6 +34,9 @@ type queueJobDTO struct {
 	NeedsSpaceBytes int64            `json:"needs_space_bytes"`
 	ServerBytes     map[string]int64 `json:"server_bytes,omitempty"`
 	Source          source           `json:"source"`
+	// HeldBy says what keeps the job from downloading (a schedule rule
+	// scoped to its category, or too little free space); null when nothing.
+	HeldBy *heldBy `json:"held_by"`
 }
 
 type health struct {
@@ -69,6 +72,7 @@ func (a *API) toQueueDTO(j job.Job, pos int) queueJobDTO {
 		Stage: p.Stage, StageProgress: p.StageProgress, FilesTotal: p.FilesTotal, FilesDone: p.FilesDone,
 		Health:          health{OK: p.Health.OK, Missing: p.Health.Missing, Recoverable: p.Health.Recoverable},
 		NeedsSpaceBytes: p.NeedsSpaceBytes, ServerBytes: p.ServerBytes, Source: toSource(j),
+		HeldBy: a.heldByFor(j),
 	}
 	if p.BytesTotal > 0 {
 		d.Progress = min(float64(p.BytesDone)/float64(p.BytesTotal), 1)

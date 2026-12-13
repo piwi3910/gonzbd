@@ -27,8 +27,14 @@ import {
   ruleName,
   whenLabel,
 } from "./model.ts";
+import { Overrides } from "./Overrides.tsx";
 import { RuleEditor, type FieldErrors } from "./RuleEditor.tsx";
-import type { Schedule, ScheduleDay, ScheduleRule } from "./types.ts";
+import type {
+  Schedule,
+  ScheduleDay,
+  ScheduleOverrides,
+  ScheduleRule,
+} from "./types.ts";
 import "./scheduler.css";
 
 const HOURS = Array.from({ length: 24 }, (_, h) => h);
@@ -61,8 +67,16 @@ function message(e: unknown): string {
 /** The Scheduler screen: the week the rules resolve to, the rules, and the rule editor. */
 export function Scheduler() {
   const data = useScheduler();
-  const { schedule, effective, status, loaded, unavailable, error, save } =
-    data;
+  const {
+    schedule,
+    overrides,
+    effective,
+    status,
+    loaded,
+    unavailable,
+    error,
+    save,
+  } = data;
   const toasts = useToasts();
   const [editing, setEditing] = useState<Editing | null>(null);
   const [fieldErrors, setFieldErrors] = useState<FieldErrors>({});
@@ -107,6 +121,21 @@ export function Scheduler() {
         else setFailure(`${e.message}${e.detail ? `: ${e.detail}` : ""}`);
       } else setFailure(message(e));
       return false;
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  /** Stores the overrides; returns the server's complaint, or "" when they were stored. */
+  async function storeOverrides(next: ScheduleOverrides): Promise<string> {
+    setBusy(true);
+    try {
+      await data.saveOverrides(next);
+      return "";
+    } catch (e) {
+      return e instanceof ApiError && e.detail
+        ? `${e.message}: ${e.detail}`
+        : message(e);
     } finally {
       setBusy(false);
     }
@@ -320,7 +349,8 @@ export function Scheduler() {
                       className={
                         "gz-sc-cell" +
                         (inPaint(d, h) ? " gz-sc-cell--paint" : "") +
-                        (c.mixed ? " gz-sc-cell--mixed" : "")
+                        (c.mixed ? " gz-sc-cell--mixed" : "") +
+                        (c.scoped?.length ? " gz-sc-cell--scoped" : "")
                       }
                       data-day={row.day}
                       data-hour={h}
@@ -350,140 +380,150 @@ export function Scheduler() {
 
       {schedule && (
         <div className="gz-sc-split">
-          <section className="az-card gz-sc-rules" aria-labelledby="sc-rules">
-            <div className="gz-sc-rules__head">
-              <div>
-                <h2 id="sc-rules" className="gz-sc-title">
-                  Rules
-                </h2>
-                <p className="gz-sc-sub">
-                  {rules.length} {rules.length === 1 ? "rule" : "rules"} ·
-                  evaluated every minute in {schedule.timezone}
+          <div className="gz-sc-main">
+            <section className="az-card gz-sc-rules" aria-labelledby="sc-rules">
+              <div className="gz-sc-rules__head">
+                <div>
+                  <h2 id="sc-rules" className="gz-sc-title">
+                    Rules
+                  </h2>
+                  <p className="gz-sc-sub">
+                    {rules.length} {rules.length === 1 ? "rule" : "rules"} ·
+                    evaluated every minute in {schedule.timezone}
+                  </p>
+                </div>
+                <div className="gz-sc-zone">
+                  <Input
+                    size="sm"
+                    mono
+                    aria-label="Time zone"
+                    list="sc-zones"
+                    value={zone ?? schedule.timezone}
+                    onChange={(e) => setZone(e.target.value)}
+                    onBlur={(e) => void changeZone(e.target.value)}
+                    onKeyDown={(e) => {
+                      if (e.key === "Enter")
+                        void changeZone(e.currentTarget.value);
+                    }}
+                  />
+                  <datalist id="sc-zones">
+                    {timeZones().map((z) => (
+                      <option key={z} value={z} />
+                    ))}
+                  </datalist>
+                </div>
+              </div>
+              {rules.length === 0 ? (
+                <p className="gz-sc-none">
+                  No rules yet. Without rules nothing is paused or limited on a
+                  schedule. Add a rule, or drag over the week to paint one.
                 </p>
-              </div>
-              <div className="gz-sc-zone">
-                <Input
-                  size="sm"
-                  mono
-                  aria-label="Time zone"
-                  list="sc-zones"
-                  value={zone ?? schedule.timezone}
-                  onChange={(e) => setZone(e.target.value)}
-                  onBlur={(e) => void changeZone(e.target.value)}
-                  onKeyDown={(e) => {
-                    if (e.key === "Enter")
-                      void changeZone(e.currentTarget.value);
-                  }}
-                />
-                <datalist id="sc-zones">
-                  {timeZones().map((z) => (
-                    <option key={z} value={z} />
-                  ))}
-                </datalist>
-              </div>
-            </div>
-            {rules.length === 0 ? (
-              <p className="gz-sc-none">
-                No rules yet. Without rules nothing is paused or limited on a
-                schedule. Add a rule, or drag over the week to paint one.
-              </p>
-            ) : (
-              <div className="gz-sc-scroll">
-                <table className="az-table gz-sc-table">
-                  <caption className="sr-only">Schedule rules</caption>
-                  <thead>
-                    <tr>
-                      <th scope="col" style={{ width: "22%" }}>
-                        Rule
-                      </th>
-                      <th scope="col" style={{ width: "30%" }}>
-                        When
-                      </th>
-                      <th scope="col" style={{ width: "24%" }}>
-                        Action
-                      </th>
-                      <th scope="col" style={{ width: "8%" }}>
-                        On
-                      </th>
-                      <th
-                        scope="col"
-                        style={{ width: "16%", textAlign: "right" }}
-                      >
-                        <span className="sr-only">Actions</span>
-                      </th>
-                    </tr>
-                  </thead>
-                  <tbody>
-                    {rules.map((r, i) => {
-                      const a = actionText(r.action, r.value);
-                      const name = ruleName(r, i);
-                      return (
-                        <tr
-                          key={r.id ?? i}
-                          className={
-                            "az-table__row--click" +
-                            (r.enabled ? "" : " gz-sc-off") +
-                            (editing?.index === i ? " gz-sc-open" : "")
-                          }
-                          onClick={(e) => {
-                            if (
-                              (e.target as HTMLElement).closest(
-                                "button, a, label, input",
-                              )
-                            )
-                              return;
-                            open(i, r);
-                          }}
+              ) : (
+                <div className="gz-sc-scroll">
+                  <table className="az-table gz-sc-table">
+                    <caption className="sr-only">Schedule rules</caption>
+                    <thead>
+                      <tr>
+                        <th scope="col" style={{ width: "22%" }}>
+                          Rule
+                        </th>
+                        <th scope="col" style={{ width: "30%" }}>
+                          When
+                        </th>
+                        <th scope="col" style={{ width: "24%" }}>
+                          Action
+                        </th>
+                        <th scope="col" style={{ width: "8%" }}>
+                          On
+                        </th>
+                        <th
+                          scope="col"
+                          style={{ width: "16%", textAlign: "right" }}
                         >
-                          <td>
-                            <span className="az-table__primary">{name}</span>
-                            {r.categories.length > 0 && (
-                              <small className="gz-sc-cats">
-                                {r.categories.join(", ")}
-                              </small>
-                            )}
-                          </td>
-                          <td>
-                            <span className="gz-sc-mono">{whenLabel(r)}</span>
-                          </td>
-                          <td>
-                            <Badge tone={a.tone}>{a.label}</Badge>
-                          </td>
-                          <td>
-                            <Switch
-                              aria-label={`Enable ${name}`}
-                              checked={r.enabled}
-                              disabled={busy}
-                              onChange={(e) => toggle(i, e.target.checked)}
-                            />
-                          </td>
-                          <td style={{ textAlign: "right" }}>
-                            <span className="gz-sc-actions">
-                              <IconButton
-                                icon="sliders-horizontal"
-                                label={`Edit ${name}`}
-                                onClick={() => open(i, r)}
+                          <span className="sr-only">Actions</span>
+                        </th>
+                      </tr>
+                    </thead>
+                    <tbody>
+                      {rules.map((r, i) => {
+                        const a = actionText(r.action, r.value);
+                        const name = ruleName(r, i);
+                        return (
+                          <tr
+                            key={r.id ?? i}
+                            className={
+                              "az-table__row--click" +
+                              (r.enabled ? "" : " gz-sc-off") +
+                              (editing?.index === i ? " gz-sc-open" : "")
+                            }
+                            onClick={(e) => {
+                              if (
+                                (e.target as HTMLElement).closest(
+                                  "button, a, label, input",
+                                )
+                              )
+                                return;
+                              open(i, r);
+                            }}
+                          >
+                            <td>
+                              <span className="az-table__primary">{name}</span>
+                              {r.categories.length > 0 && (
+                                <small className="gz-sc-cats">
+                                  {r.categories.join(", ")}
+                                </small>
+                              )}
+                            </td>
+                            <td>
+                              <span className="gz-sc-mono">{whenLabel(r)}</span>
+                            </td>
+                            <td>
+                              <Badge tone={a.tone}>{a.label}</Badge>
+                            </td>
+                            <td>
+                              <Switch
+                                aria-label={`Enable ${name}`}
+                                checked={r.enabled}
+                                disabled={busy}
+                                onChange={(e) => toggle(i, e.target.checked)}
                               />
-                              <IconButton
-                                icon="copy"
-                                label={`Duplicate ${name}`}
-                                onClick={() => void duplicate(i)}
-                              />
-                              <IconButton
-                                icon="trash-2"
-                                label={`Delete ${name}`}
-                                onClick={() => setDeleting(i)}
-                              />
-                            </span>
-                          </td>
-                        </tr>
-                      );
-                    })}
-                  </tbody>
-                </table>
-              </div>
+                            </td>
+                            <td style={{ textAlign: "right" }}>
+                              <span className="gz-sc-actions">
+                                <IconButton
+                                  icon="sliders-horizontal"
+                                  label={`Edit ${name}`}
+                                  onClick={() => open(i, r)}
+                                />
+                                <IconButton
+                                  icon="copy"
+                                  label={`Duplicate ${name}`}
+                                  onClick={() => void duplicate(i)}
+                                />
+                                <IconButton
+                                  icon="trash-2"
+                                  label={`Delete ${name}`}
+                                  onClick={() => setDeleting(i)}
+                                />
+                              </span>
+                            </td>
+                          </tr>
+                        );
+                      })}
+                    </tbody>
+                  </table>
+                </div>
+              )}
+            </section>
+            {overrides && (
+              <Overrides
+                overrides={overrides}
+                timezone={schedule.timezone}
+                busy={busy}
+                onSave={storeOverrides}
+              />
             )}
-          </section>
+          </div>
           {editing && (
             <div className="gz-sc-editor">
               <RuleEditor
