@@ -291,7 +291,7 @@ export function Shell({ session, onLogout }: Props) {
                 <div className="gz-mtop">
                   <a className="gz-mtop__brand" href={hrefFor("dashboard")}>
                     <img src={logo} alt="" />
-                    gonzbd
+                    <span className="gz-mtop__name">{instance}</span>
                   </a>
                   <div className="gz-mtop__right">
                     <IconButton
@@ -305,7 +305,7 @@ export function Shell({ session, onLogout }: Props) {
               )}
               {!mobile && (
                 <Topbar
-                  crumbs={["gonzbd", ...crumbsFor(route, param)]}
+                  crumbs={[instance, ...crumbsFor(route, param)]}
                   live={live.connection === "open"}
                 >
                   <IconButton

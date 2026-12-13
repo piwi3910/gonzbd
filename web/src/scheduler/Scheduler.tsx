@@ -25,6 +25,7 @@ import {
   limitShades,
   localParts,
   ruleName,
+  serverList,
   whenLabel,
 } from "./model.ts";
 import { Overrides } from "./Overrides.tsx";
@@ -43,6 +44,7 @@ const LEGEND = [
   { label: "Limited", color: "var(--az-brand-sky)" },
   { label: "Post-processing paused", color: "var(--az-warn)" },
   { label: "Paused", color: "var(--az-track)" },
+  { label: "Server off", color: "oklch(0.46 0.15 300)" },
 ];
 
 const pad = (n: number) => String(n).padStart(2, "0");
@@ -109,6 +111,10 @@ export function Scheduler() {
   }, []);
 
   const rules = useMemo(() => schedule?.rules ?? [], [schedule]);
+  const serverName = useCallback(
+    (id: string) => servers.find((s) => s.id === id)?.name ?? "a server",
+    [servers],
+  );
   const body = useCallback(
     (over: Partial<Schedule>) => ({
       timezone: schedule?.timezone ?? "",
@@ -354,6 +360,21 @@ export function Scheduler() {
                 </span>
                 {row.hours.map((c, h) => {
                   const isNow = now?.date === row.date && now.hour === h;
+                  const off = c.disabled_servers ?? [];
+                  const offKey = (x: typeof off) =>
+                    x.map((s) => `${s.rule_id}:${s.servers.join("+")}`).join();
+                  const runStart =
+                    off.length > 0 &&
+                    offKey(off) !==
+                      offKey(row.hours[h - 1]?.disabled_servers ?? []);
+                  let run = 1;
+                  while (
+                    runStart &&
+                    h + run < 24 &&
+                    offKey(row.hours[h + run]?.disabled_servers ?? []) ===
+                      offKey(off)
+                  )
+                    run++;
                   return (
                     <div
                       key={h}
@@ -368,8 +389,8 @@ export function Scheduler() {
                       data-hour={h}
                       data-state={c.state}
                       aria-current={isNow ? "time" : undefined}
-                      aria-label={`${DAYS[d]!.label} ${pad(h)}:00, ${cellText(c)}`}
-                      title={cellText(c)}
+                      aria-label={`${DAYS[d]!.label} ${pad(h)}:00, ${cellText(c, serverName)}`}
+                      title={cellText(c, serverName)}
                       style={{
                         background: cellColor(c, shades),
                         outline: isNow ? "2px solid var(--az-text)" : undefined,
@@ -381,7 +402,43 @@ export function Scheduler() {
                       onMouseEnter={() =>
                         setPaint((p) => (p ? { ...p, d1: d, h1: h } : p))
                       }
-                    />
+                    >
+                      {off.length > 0 && (
+                        <button
+                          type="button"
+                          className="gz-sc-srv"
+                          tabIndex={runStart ? 0 : -1}
+                          aria-label={`${off[0]!.rule_name}: ${serverList(
+                            off.flatMap((s) => s.servers),
+                            serverName,
+                          )} off, ${DAYS[d]!.label} ${pad(h)}:00. Edit the rule`}
+                          onMouseDown={(e) => {
+                            e.preventDefault();
+                            e.stopPropagation();
+                          }}
+                          onClick={() => {
+                            const i = rules.findIndex(
+                              (r) => r.id === off[0]!.rule_id,
+                            );
+                            if (i >= 0) open(i, rules[i]!);
+                          }}
+                        />
+                      )}
+                      {runStart && (
+                        <span
+                          className="gz-sc-srv__name"
+                          aria-hidden="true"
+                          style={{
+                            width: `calc(${run} * 100% + ${(run - 1) * 3}px - 6px)`,
+                          }}
+                        >
+                          {serverList(
+                            off.flatMap((s) => s.servers),
+                            serverName,
+                          )}
+                        </span>
+                      )}
+                    </div>
                   );
                 })}
               </div>

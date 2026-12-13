@@ -91,26 +91,69 @@ function effective() {
       day,
       date: date.toISOString().slice(0, 10),
       hours: Array.from({ length: 24 }, (_, h) => {
-        if (d === 6 && h >= 2 && h < 4)
-          return { state: "postprocessing_paused", rule_name: "Backups run" };
-        if (d < 5 && h >= 7 && h < 18)
-          return {
-            state: "limited",
-            limit: 100 * MIB,
-            rule_id: "work",
-            rule_name: "Workday",
-          };
-        if (h >= 18 && h < 23)
-          return {
-            state: "limited",
-            limit: 40 * MIB,
-            rule_id: "eve",
-            rule_name: "Evenings",
-          };
-        return { state: "full", rule_id: "night", rule_name: "Night window" };
+        const cell = baseCell(d, h);
+        const off = disabledAt(d, h);
+        return off.length > 0 ? { ...cell, disabled_servers: off } : cell;
       }),
     };
   });
+  return finish(now, grid);
+}
+
+/** The hours the disable_server rules of the saved schedule hold, as the grid lists them. */
+function disabledAt(d: number, h: number) {
+  const rules = saved.rules as {
+    id?: string;
+    name: string;
+    days: string[];
+    from: string;
+    until: string;
+    action: string;
+    servers?: string[];
+    enabled: boolean;
+  }[];
+  const hour = (t: string) => Number(t.slice(0, 2));
+  return rules
+    .filter((r) => r.enabled && r.action === "disable_server" && r.until)
+    .filter((r) => {
+      const from = hour(r.from);
+      const until = hour(r.until);
+      if (from < until)
+        return r.days.includes(DAYS[d]!) && h >= from && h < until;
+      // Overnight: the evening of the rule's day and the morning after it.
+      return (
+        (r.days.includes(DAYS[d]!) && h >= from) ||
+        (r.days.includes(DAYS[(d + 6) % 7]!) && h < until)
+      );
+    })
+    .map((r) => ({
+      rule_id: r.id ?? "",
+      rule_name: r.name,
+      servers: r.servers ?? [],
+    }));
+}
+
+function baseCell(d: number, h: number) {
+  if (d === 6 && h >= 2 && h < 4)
+    return { state: "postprocessing_paused", rule_name: "Backups run" };
+  if (d < 5 && h >= 7 && h < 18)
+    return {
+      state: "limited",
+      limit: 100 * MIB,
+      rule_id: "work",
+      rule_name: "Workday",
+    };
+  if (h >= 18 && h < 23)
+    return {
+      state: "limited",
+      limit: 40 * MIB,
+      rule_id: "eve",
+      rule_name: "Evenings",
+    };
+  return { state: "full", rule_id: "night", rule_name: "Night window" };
+}
+
+function finish(now: Date, grid: { date: string }[]) {
   const at = new Date(now.getTime() + (4 * 60 + 50) * 60000);
   at.setUTCSeconds(0, 0);
   return {

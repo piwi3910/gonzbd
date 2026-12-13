@@ -38,9 +38,10 @@ type HistoryDetail struct {
 	Failure            *Failure // failed jobs only
 	// ReportedTo is the SABnzbd-API client that added the job ("" = unknown).
 	ReportedTo string
-	// DownloadedBytes is, for a failed job, the data that had arrived when it
-	// stopped: each file's size scaled by the share of its segments recorded
-	// as written. 0 for other jobs.
+	// DownloadedBytes is how much of the job's data had arrived. For a failed
+	// job: each file's size scaled by the share of its segments recorded as
+	// written when it stopped. For any other job: what its servers delivered
+	// in total (job_servers), 0 when that was never recorded.
 	DownloadedBytes int64
 }
 
@@ -125,15 +126,18 @@ func inChunks(ids []string, f func(marks string, args []any) error) error {
 // each id to its state (failure details only apply to failed jobs).
 func (r *Repo) HistoryDetails(ctx context.Context, states map[string]State) (map[string]HistoryDetail, error) {
 	ids := make([]string, 0, len(states))
-	var failed []string
+	var failed, others []string
 	for id, s := range states {
 		ids = append(ids, id)
 		if s == Failed {
 			failed = append(failed, id)
+		} else {
+			others = append(others, id)
 		}
 	}
 	slices.Sort(ids)
 	slices.Sort(failed)
+	slices.Sort(others)
 	trans, err := r.HistoryBatch(ctx, ids)
 	if err != nil {
 		return nil, err
@@ -222,6 +226,19 @@ func (r *Repo) HistoryDetails(ctx context.Context, states map[string]State) (map
 			}
 			d := out[id]
 			d.DownloadedBytes += size * int64(min(set, total)) / int64(total)
+			out[id] = d
+			return nil
+		})
+	}
+	if err == nil && len(others) > 0 {
+		err = run(others, `SELECT job_id, SUM(bytes) FROM job_servers WHERE job_id IN (?#) GROUP BY job_id`, func(rows *sql.Rows) error {
+			var id string
+			var n int64
+			if err := rows.Scan(&id, &n); err != nil {
+				return err
+			}
+			d := out[id]
+			d.DownloadedBytes = n
 			out[id] = d
 			return nil
 		})

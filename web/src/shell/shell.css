@@ -64,7 +64,11 @@
   padding-bottom: 12px;
 }
 .az-crumbs {
-  flex: 0 0 auto;
+  flex: 0 1 auto;
+  min-width: 0;
+  max-width: 28ch;
+  overflow: hidden;
+  text-overflow: ellipsis;
   white-space: nowrap;
 }
 .az-topbar__right {

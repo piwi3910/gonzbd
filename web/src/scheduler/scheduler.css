@@ -49,6 +49,7 @@
   color: var(--az-muted);
 }
 .gz-sc-cell {
+  position: relative;
   height: 34px;
   border-radius: 4px;
   outline-offset: 1px;
@@ -75,6 +76,43 @@
   border-radius: 50%;
   background: rgba(0, 0, 0, 0.55);
   box-shadow: 0 0 0 1px rgba(255, 255, 255, 0.55);
+}
+
+/* A disable_server rule holds in this hour: a band of its own colour along the cell's foot, named at the start of a run. */
+.gz-sc-srv {
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  height: 14px;
+  z-index: 1;
+  padding: 0;
+  border: 0;
+  border-radius: 0 0 4px 4px;
+  background: var(--gz-sc-server);
+  cursor: pointer;
+}
+.gz-sc-srv:focus-visible {
+  outline: 2px solid var(--az-text);
+  outline-offset: -2px;
+}
+.gz-sc-srv__name {
+  position: absolute;
+  left: 3px;
+  bottom: 0;
+  height: 14px;
+  line-height: 14px;
+  z-index: 2;
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+  font-family: var(--az-font-mono);
+  font-size: 9px;
+  color: #fff;
+  pointer-events: none;
+}
+.gz-sc-grid {
+  --gz-sc-server: oklch(0.46 0.15 300);
 }
 
 /* The Overrides card: the same padding and rhythm as the week card. */
