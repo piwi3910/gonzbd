@@ -72,6 +72,9 @@ type Options struct {
 	// OnPasskey, when set, is told when a user adds or removes a passkey. It
 	// must not block.
 	OnPasskey func(PasskeyChange)
+	// OnIdleTimeout, when set, is told when an admin changes the idle
+	// timeout. It must not block.
+	OnIdleTimeout func(IdleTimeoutChange)
 }
 
 // PasskeyChange describes a passkey being added or removed.
@@ -105,6 +108,8 @@ type Service struct {
 	log       *slog.Logger
 	onSignIn  func(SignIn)
 	onPasskey func(PasskeyChange)
+	onIdle    func(IdleTimeoutChange)
+	idle      idleState
 	limiter   *limiter
 	dummyOnce sync.Once
 	dummy     string // a valid hash verified when the username is wrong, to equalise timing
@@ -120,7 +125,7 @@ func (s *Service) dummyHash() string {
 // New builds a Service.
 func New(st *store.Store, o Options) *Service {
 	s := &Service{st: st, ttl: o.SessionTTL, secure: o.SecureCookie, now: o.Now, log: o.Logger,
-		onSignIn: o.OnSignIn, onPasskey: o.OnPasskey, trusted: map[string]bool{}}
+		onSignIn: o.OnSignIn, onPasskey: o.OnPasskey, onIdle: o.OnIdleTimeout, trusted: map[string]bool{}}
 	s.rememberT, s.publicURL = o.RememberTTL, strings.TrimRight(o.PublicURL, "/")
 	if s.ttl <= 0 {
 		s.ttl = defaultTTL
@@ -131,6 +136,7 @@ func New(st *store.Store, o Options) *Service {
 	if s.now == nil {
 		s.now = time.Now
 	}
+	s.loadIdle()
 	if s.log == nil {
 		s.log = slog.Default()
 	}
@@ -189,6 +195,7 @@ func (s *Service) Routes(mux interface {
 	mux.Handle("POST "+pathPassword, http.HandlerFunc(s.handlePassword))
 	s.usersRoutes(mux)
 	s.sessionsRoutes(mux)
+	s.idleRoutes(mux)
 	s.totpRoutes(mux)
 	s.passkeyRoutes(mux)
 }
@@ -238,9 +245,9 @@ func (s *Service) Middleware(next http.Handler) http.Handler {
 			writeError(w, http.StatusForbidden, "this account is read-only: viewers cannot change anything")
 			return
 		}
-		if sess.touched && sess.remember {
+		if sess.touched {
 			if c, err := r.Cookie(CookieName); err == nil {
-				http.SetCookie(w, s.cookie(r, c.Value, int(s.rememberT.Seconds())))
+				http.SetCookie(w, s.cookie(r, c.Value, s.cookieAge(sess.remember)))
 			}
 		}
 		next.ServeHTTP(w, r.WithContext(context.WithValue(r.Context(), ctxKey{}, sess)))
@@ -344,20 +351,22 @@ func (s *Service) lookupSession(r *http.Request) (sessionInfo, bool) {
 	}
 	sess.user.Role, sess.remember = Role(role), remember == 1
 	now := s.now()
-	exp, err := time.Parse(timeFormat, expires)
-	if err != nil || !now.Before(exp) {
+	// The limit is last use plus the current idle timeout, so changing the
+	// setting reaches sessions that already exist; expires_at is only kept in
+	// step for listing and cleanup.
+	seen, perr := time.Parse(timeFormat, lastSeen)
+	if _, err := time.Parse(timeFormat, expires); err != nil || perr != nil {
 		return sessionInfo{}, false
 	}
-	if seen, err := time.Parse(timeFormat, lastSeen); err != nil || now.Sub(seen) >= touchInterval {
-		ttl := s.ttl
-		if sess.remember {
-			ttl = s.rememberT
-		}
+	if d := s.idleFor(sess.remember); d > 0 && !now.Before(seen.Add(d)) {
+		return sessionInfo{}, false
+	}
+	if now.Sub(seen) >= touchInterval {
 		stamp := now.UTC().Format(timeFormat)
 		err := s.st.Tx(r.Context(), func(tx *sql.Tx) error {
 			if _, err := tx.ExecContext(r.Context(),
 				`UPDATE auth_sessions SET last_seen = ?, expires_at = ? WHERE token_hash = ?`,
-				stamp, now.Add(ttl).UTC().Format(timeFormat), th); err != nil {
+				stamp, s.expiryAfter(now, sess.remember).UTC().Format(timeFormat), th); err != nil {
 				return err
 			}
 			_, err := tx.ExecContext(r.Context(), `UPDATE users SET last_seen_at = ? WHERE id = ?`, stamp, sess.user.ID)
@@ -385,10 +394,6 @@ func (s *Service) createSession(ctx context.Context, w http.ResponseWriter, r *h
 	if _, err := rand.Read(idb); err != nil {
 		return sessionInfo{}, err
 	}
-	ttl := s.ttl
-	if remember {
-		ttl = s.rememberT
-	}
 	rem := 0
 	if remember {
 		rem = 1
@@ -407,7 +412,7 @@ func (s *Service) createSession(ctx context.Context, w http.ResponseWriter, r *h
 		if _, err := tx.ExecContext(ctx,
 			`INSERT INTO auth_sessions(token_hash, csrf_token, created_at, last_seen, expires_at, session_id, user_id, device, ip, remember)
 			 VALUES(?,?,?,?,?,?,?,?,?,?)`,
-			sess.tokenHash, csrf, now.Format(timeFormat), now.Format(timeFormat), now.Add(ttl).Format(timeFormat),
+			sess.tokenHash, csrf, now.Format(timeFormat), now.Format(timeFormat), s.expiryAfter(now, remember).Format(timeFormat),
 			sess.sessionID, u.ID, device, clientIP(r), rem); err != nil {
 			return err
 		}
@@ -417,7 +422,7 @@ func (s *Service) createSession(ctx context.Context, w http.ResponseWriter, r *h
 	if err != nil {
 		return sessionInfo{}, err
 	}
-	http.SetCookie(w, s.cookie(r, tok, int(ttl.Seconds())))
+	http.SetCookie(w, s.cookie(r, tok, s.cookieAge(remember)))
 	return sess, nil
 }
 
