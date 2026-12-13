@@ -106,13 +106,12 @@ export const checkDuplicates = (sources: Source[]) =>
   }).then((r) => r.items ?? []);
 
 /**
- * Samples the NZB files on the servers before they are jobs (a few STAT per
- * file). Answers in file order; sources that are URLs are not sent. Pass a
- * signal to stop the check when the dialog closes.
+ * Samples the NZBs on the servers before they are jobs (a few STAT per NZB).
+ * The server fetches a URL itself. Answers in server order (files, then
+ * URLs). Pass a signal to stop the check when the dialog closes.
  */
-export const checkHealth = (files: File[], signal?: AbortSignal) => {
-  const form = new FormData();
-  for (const f of files) form.append("nzb", f, f.name);
+export const checkHealth = (sources: Source[], signal?: AbortSignal) => {
+  const form = sourceForm(sources);
   return api<{ items: HealthItem[] }>("/api/v1/jobs/check-health", {
     method: "POST",
     body: form,

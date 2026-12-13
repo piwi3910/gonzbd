@@ -191,6 +191,31 @@ func (s *Service) submitURL(ctx context.Context, sub Submission) (job.Job, error
 	return j, nil
 }
 
+// FetchNZB downloads the NZB at raw for a check before it is added (GONZBD-162):
+// the same scheme, address policy, outbound proxy, redirect and size limits as
+// a URL submission, but nothing is stored. It returns the body and the file
+// name the server suggested. Errors carry no credentials of the URL.
+func (s *Service) FetchNZB(ctx context.Context, raw string) (body []byte, filename string, err error) {
+	raw = strings.TrimSpace(raw)
+	clean := func(err error) error {
+		return errors.New(RedactText(strings.ReplaceAll(err.Error(), raw, RedactURL(raw))))
+	}
+	u, err := url.Parse(raw)
+	if err != nil {
+		return nil, "", errors.New("the URL cannot be parsed")
+	}
+	if err := checkScheme(u); err != nil {
+		return nil, "", err
+	}
+	ctx, cancel := context.WithTimeout(ctx, s.o.FetchTimeout)
+	defer cancel()
+	body, filename, err = s.download(ctx, u)
+	if err != nil {
+		return nil, "", clean(err)
+	}
+	return body, filename, nil
+}
+
 func (s *Service) runFetch(j job.Job, raw string, sub Submission, namedByCaller bool) {
 	select {
 	case s.sem <- struct{}{}:
