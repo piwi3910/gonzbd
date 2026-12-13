@@ -15,6 +15,8 @@ export interface SessionState {
   passkeysAvailable?: boolean;
   /** RFC 3339, or "" when the password was never changed. */
   passwordChangedAt?: string;
+  /** The user is a token-only kiosk: no password, passkeys or two-factor codes. */
+  tokenOnly?: boolean;
 }
 
 export class ApiError extends Error {
@@ -180,6 +182,16 @@ export async function login(
   const s = await api<SessionState>("/api/v1/auth/login", {
     method: "POST",
     body: { username, password, ...opts },
+  });
+  setCsrfToken(s.csrfToken);
+  return s;
+}
+
+/** Exchanges a kiosk sign-in token for a session. */
+export async function tokenLogin(token: string): Promise<SessionState> {
+  const s = await api<SessionState>("/api/v1/auth/token", {
+    method: "POST",
+    body: { token },
   });
   setCsrfToken(s.csrfToken);
   return s;
