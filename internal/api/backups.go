@@ -17,6 +17,7 @@ func (a *API) backupRoutes(h func(string, http.HandlerFunc)) {
 	h("POST /api/v1/backups", a.createBackup)
 	h("GET /api/v1/backups/{name}", a.downloadBackup)
 	h("DELETE /api/v1/backups/{name}", a.deleteBackup)
+	h("POST /api/v1/backups/key", a.revealBackupKey)
 	h("POST /api/v1/backups/{name}/restore", a.restoreBackup)
 	h("GET /api/v1/settings/backup", a.getBackupSettings)
 	h("PUT /api/v1/settings/backup", a.putBackupSettings)
@@ -62,9 +63,10 @@ func (a *API) createBackup(w http.ResponseWriter, r *http.Request) {
 	if svc == nil {
 		return
 	}
-	// include_secrets defaults to the stored setting (off unless turned on in
-	// Settings). Secrets need a passphrase, given here and used for this
-	// request only: it is never stored or logged.
+	// Every backup holds the secrets, sealed with the instance backup key. A
+	// passphrase, given here and used for this request only (never stored or
+	// logged), seals them instead. include_secrets is the field of the
+	// switch GONZBD-161 removed: it is accepted and ignored.
 	var body struct {
 		IncludeSecrets *bool  `json:"include_secrets"`
 		Passphrase     string `json:"passphrase"`
@@ -72,19 +74,11 @@ func (a *API) createBackup(w http.ResponseWriter, r *http.Request) {
 	if r.ContentLength != 0 && !decodeBody(w, r, &body) {
 		return
 	}
-	include := false
-	if body.IncludeSecrets != nil {
-		include = *body.IncludeSecrets
-	} else if a.settings != nil {
-		if cur, err := a.settings.BackupSchedule(r.Context()); err == nil {
-			include = cur.IncludeSecrets
-		}
-	}
-	if include && len(body.Passphrase) < backup.MinPassphrase {
-		writeFieldErr(w, "a passphrase is needed", "secrets are encrypted with a passphrase of at least 8 characters that you give now; gonzbd does not store it, so keep it safe", "passphrase")
+	if body.Passphrase != "" && len(body.Passphrase) < backup.MinPassphrase {
+		writeFieldErr(w, "the passphrase is too short", "use at least 8 characters; gonzbd does not store it, so keep it safe", "passphrase")
 		return
 	}
-	it, err := svc.CreateWith(r.Context(), backup.KindManual, backup.CreateOptions{IncludeSecrets: include, Passphrase: body.Passphrase})
+	it, err := svc.CreateWith(r.Context(), backup.KindManual, backup.CreateOptions{Passphrase: body.Passphrase})
 	if err != nil {
 		a.backupFail(w, err)
 		return
@@ -158,16 +152,28 @@ func (a *API) restoreBackup(w http.ResponseWriter, r *http.Request) {
 	}
 	var body struct {
 		DryRun bool `json:"dry_run"`
-		// Passphrase opens the backup's encrypted secrets. Used for this
-		// request only; never stored or logged.
+		// Passphrase opens the backup's encrypted secrets when it was sealed
+		// with one; Key (64 hexadecimal characters) when it was sealed with
+		// another instance's backup key. A backup made by this instance opens
+		// without either. Used for this request only; never stored or logged.
 		Passphrase string `json:"passphrase"`
+		Key        string `json:"key"`
 	}
 	if r.ContentLength != 0 && !decodeBody(w, r, &body) {
 		return
 	}
+	u := backup.Unlock{Passphrase: body.Passphrase}
+	if strings.TrimSpace(body.Key) != "" {
+		k, err := backup.ParseKey(body.Key)
+		if err != nil {
+			writeFieldErr(w, "invalid backup key", err.Error(), "key")
+			return
+		}
+		u.Key = k
+	}
 	name := r.PathValue("name")
 	if body.DryRun {
-		p, err := svc.DryRunWith(r.Context(), name, body.Passphrase)
+		p, err := svc.DryRunUnlock(r.Context(), name, u)
 		if err != nil {
 			a.restoreFail(w, err)
 			return
@@ -175,7 +181,7 @@ func (a *API) restoreBackup(w http.ResponseWriter, r *http.Request) {
 		writeJSON(w, http.StatusOK, p)
 		return
 	}
-	res, err := svc.RestoreWith(r.Context(), name, body.Passphrase)
+	res, err := svc.RestoreUnlock(r.Context(), name, u)
 	if err != nil {
 		a.restoreFail(w, err)
 		return
@@ -195,6 +201,10 @@ func (a *API) restoreFail(w http.ResponseWriter, err error) {
 	if errors.Is(err, backup.ErrWrongPassphrase) {
 		// Nothing was changed: the restore stops before it pauses anything.
 		writeFieldErr(w, "wrong passphrase", err.Error(), "passphrase")
+		return
+	}
+	if errors.Is(err, backup.ErrWrongKey) {
+		writeFieldErr(w, "wrong backup key", err.Error(), "key")
 		return
 	}
 	a.log.Warn("api: restore failed", "err", err)
@@ -218,16 +228,15 @@ type backupSettingsDTO struct {
 	// when none is chosen (<state dir>/backups).
 	Folder        string `json:"folder"`
 	DefaultFolder string `json:"default_folder"`
-	// IncludeSecrets: a backup made on request includes the secrets,
-	// encrypted with a passphrase asked for each time. Off by default.
-	// Automatic backups never include them.
-	IncludeSecrets bool `json:"include_secrets"`
+	// KeyID names this instance's backup key (never the key itself): every
+	// backup holds the secrets sealed with it unless a passphrase was given.
+	KeyID string `json:"key_id"`
 }
 
 func (a *API) backupSettings(cur settings.BackupSchedule) backupSettingsDTO {
 	return backupSettingsDTO{
 		NightlyAt: cur.NightlyAt, KeepDays: cur.KeepDays, Folder: a.backups.Dir(),
-		DefaultFolder: a.backups.DefaultDir(), IncludeSecrets: cur.IncludeSecrets,
+		DefaultFolder: a.backups.DefaultDir(), KeyID: a.backups.KeyID(),
 	}
 }
 
@@ -258,8 +267,9 @@ func (a *API) putBackupSettings(w http.ResponseWriter, r *http.Request) {
 		NightlyAt *string `json:"nightly_at"`
 		KeepDays  *int    `json:"keep_days"`
 		// Folder is an absolute path; "" goes back to the default.
-		Folder         *string `json:"folder"`
-		IncludeSecrets *bool   `json:"include_secrets"`
+		Folder *string `json:"folder"`
+		// IncludeSecrets is the removed switch: accepted and ignored.
+		IncludeSecrets *bool `json:"include_secrets"`
 	}
 	if !decodeBody(w, r, &body) {
 		return
@@ -269,9 +279,6 @@ func (a *API) putBackupSettings(w http.ResponseWriter, r *http.Request) {
 	}
 	if body.KeepDays != nil {
 		cur.KeepDays = *body.KeepDays
-	}
-	if body.IncludeSecrets != nil {
-		cur.IncludeSecrets = *body.IncludeSecrets
 	}
 	if cur.NightlyAt != "" {
 		if _, err := backup.ParseClock(cur.NightlyAt); err != nil {
@@ -314,4 +321,40 @@ func (a *API) putBackupSettings(w http.ResponseWriter, r *http.Request) {
 		a.auditBackup(r, "backup.folder", newDir)
 	}
 	writeJSON(w, http.StatusOK, a.backupSettings(cur))
+}
+
+// revealBackupKey shows the instance backup key to an admin who signs in
+// again: the current password, and the two-factor code when they have one on
+// (GONZBD-161). The key is in the answer only; it is never logged, and the
+// audit entry names the key id, not the key.
+func (a *API) revealBackupKey(w http.ResponseWriter, r *http.Request) {
+	svc := a.backupService(w)
+	if svc == nil {
+		return
+	}
+	var body struct {
+		Password string `json:"password"`
+		TOTP     string `json:"totp"`
+	}
+	if !decodeBody(w, r, &body) {
+		return
+	}
+	if a.reauth == nil {
+		writeErr(w, http.StatusForbidden, "sign in again to see the backup key", "")
+		return
+	}
+	if !a.reauth(w, r, body.Password, body.TOTP) {
+		return
+	}
+	id, key, ok := svc.RevealKey()
+	if !ok {
+		writeErr(w, http.StatusNotFound, "this instance has no backup key", "")
+		return
+	}
+	a.auditBackup(r, "backup.key.reveal", id)
+	w.Header().Set("Cache-Control", "no-store")
+	writeJSON(w, http.StatusOK, struct {
+		KeyID string `json:"key_id"`
+		Key   string `json:"key"`
+	}{id, key})
 }

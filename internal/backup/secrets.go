@@ -15,7 +15,7 @@ import (
 	"golang.org/x/crypto/argon2"
 )
 
-// Secrets in a backup (GONZBD-156).
+// Secrets in a backup (GONZBD-156, GONZBD-161).
 //
 // The database snapshot never holds a secret. The values of the columns in
 // secretSpecs are blanked in the snapshot; when the backup includes secrets
@@ -23,6 +23,11 @@ import (
 // derived from a passphrase with argon2id (random salt, parameters stored in
 // the manifest) and the entry is sealed with AES-256-GCM. The passphrase is
 // used for that one call and is never stored or logged.
+//
+// Since GONZBD-161 every backup holds secrets.enc. By default it is sealed
+// with the instance backup key (key.go) directly, with no derivation, and
+// the manifest names the key id. A backup on request may be sealed with a
+// passphrase instead.
 
 const (
 	secretsName = "secrets.enc"
@@ -32,6 +37,11 @@ const (
 
 	kdfName    = "argon2id"
 	cipherName = "aes-256-gcm"
+
+	// SealKey and SealPassphrase say what a secrets entry is sealed with. An
+	// entry whose manifest names neither (format 2 archives) is a passphrase.
+	SealKey        = "key"
+	SealPassphrase = "passphrase"
 
 	// MinPassphrase is the shortest passphrase accepted for a new backup.
 	MinPassphrase = 8
@@ -57,15 +67,39 @@ var ErrPassphraseRequired = fmt.Errorf("a passphrase of at least %d characters i
 // SecretsInfo describes the encrypted secrets entry; it is stored in the
 // manifest and holds nothing secret.
 type SecretsInfo struct {
-	Format     int    `json:"format"`
-	KDF        string `json:"kdf"`
-	Time       uint32 `json:"time"`
-	MemoryKiB  uint32 `json:"memory_kib"`
-	Threads    uint8  `json:"threads"`
-	Salt       string `json:"salt"`
+	Format int `json:"format"`
+	// Sealing is "key" (the instance backup key, named by KeyID) or
+	// "passphrase" (the KDF fields apply). Empty means a passphrase.
+	Sealing    string `json:"sealing,omitempty"`
+	KeyID      string `json:"key_id,omitempty"`
+	KDF        string `json:"kdf,omitempty"`
+	Time       uint32 `json:"time,omitempty"`
+	MemoryKiB  uint32 `json:"memory_kib,omitempty"`
+	Threads    uint8  `json:"threads,omitempty"`
+	Salt       string `json:"salt,omitempty"`
 	Cipher     string `json:"cipher"`
 	Nonce      string `json:"nonce"`
 	EntryBytes int64  `json:"entry_bytes"`
+}
+
+// ByKey reports whether the entry is sealed with the instance backup key.
+func (i SecretsInfo) ByKey() bool { return i.Sealing == SealKey }
+
+// sealing names what the entry is sealed with; entries from before the field
+// existed are passphrases.
+func (i SecretsInfo) sealing() string {
+	if i.ByKey() {
+		return SealKey
+	}
+	return SealPassphrase
+}
+
+// opens reports whether u holds anything to try on the entry.
+func (i SecretsInfo) opens(u Unlock) bool {
+	if i.ByKey() {
+		return len(u.Key) > 0 || u.Passphrase != "" || (len(u.Instance) > 0 && KeyID(u.Instance) == i.KeyID)
+	}
+	return u.Passphrase != "" || len(u.Key) > 0
 }
 
 // secretSpec names one column that holds a secret. Rows are found by pk
@@ -277,24 +311,73 @@ func newGCM(key []byte) (cipher.AEAD, error) {
 // secretsAAD binds the secrets entry to the database it belongs to.
 func secretsAAD(dbSHA string) []byte { return []byte("gonzbd-backup-secrets/1/" + dbSHA) }
 
-// sealSecrets encrypts items under passphrase.
-func sealSecrets(items []secretItem, passphrase, dbSHA string) ([]byte, SecretsInfo, error) {
-	if len(passphrase) < MinPassphrase {
-		return nil, SecretsInfo{}, ErrPassphraseRequired
+// Unlock is what a restore may use to open a backup's secrets. Both are used
+// for that one call only. Instance is the backup key of the running instance,
+// tried when the backup names its id and no Key was given.
+type Unlock struct {
+	Passphrase string
+	Key        []byte
+	Instance   []byte
+}
+
+// cipherKey picks the AES key for an entry from u. ok is false when u holds
+// nothing that applies, so the entry cannot be opened without asking; an error
+// means something was given and it does not fit this entry.
+func (u Unlock) cipherKey(info SecretsInfo) (key []byte, ok bool, err error) {
+	if info.ByKey() {
+		if info.Cipher != cipherName || info.Format != SecretsFormat {
+			return nil, false, fmt.Errorf("backup: the secrets entry uses %s format %d, which this binary does not read", info.Cipher, info.Format)
+		}
+		switch {
+		case len(u.Key) > 0:
+			if KeyID(u.Key) != info.KeyID {
+				return nil, false, ErrWrongKey
+			}
+			return u.Key, true, nil
+		case len(u.Instance) > 0 && KeyID(u.Instance) == info.KeyID:
+			return u.Instance, true, nil
+		case u.Passphrase != "":
+			return nil, false, ErrWrongKey
+		}
+		return nil, false, nil
 	}
-	salt := make([]byte, 16)
-	if _, err := rand.Read(salt); err != nil {
-		return nil, SecretsInfo{}, err
+	switch {
+	case u.Passphrase != "":
+		k, err := deriveKey(u.Passphrase, info)
+		return k, err == nil, err
+	case len(u.Key) > 0:
+		return nil, false, ErrWrongPassphrase
 	}
-	info := SecretsInfo{
-		Format: SecretsFormat, KDF: kdfName, Time: kdfTime, MemoryKiB: kdfMemory, Threads: kdfThreads,
-		Salt: base64.StdEncoding.EncodeToString(salt), Cipher: cipherName,
+	return nil, false, nil
+}
+
+// sealSecrets encrypts items under passphrase when one is given, else under
+// key (the instance backup key).
+func sealSecrets(items []secretItem, passphrase string, key []byte, dbSHA string) ([]byte, SecretsInfo, error) {
+	info := SecretsInfo{Format: SecretsFormat, Cipher: cipherName}
+	var aesKey []byte
+	if passphrase != "" {
+		if len(passphrase) < MinPassphrase {
+			return nil, SecretsInfo{}, ErrPassphraseRequired
+		}
+		salt := make([]byte, 16)
+		if _, err := rand.Read(salt); err != nil {
+			return nil, SecretsInfo{}, err
+		}
+		info.Sealing, info.KDF, info.Time, info.MemoryKiB, info.Threads = SealPassphrase, kdfName, kdfTime, kdfMemory, kdfThreads
+		info.Salt = base64.StdEncoding.EncodeToString(salt)
+		var err error
+		if aesKey, err = deriveKey(passphrase, info); err != nil {
+			return nil, SecretsInfo{}, err
+		}
+	} else {
+		if len(key) != KeyBytes {
+			return nil, SecretsInfo{}, errors.New("backup: there is no backup key to seal the secrets with")
+		}
+		info.Sealing, info.KeyID = SealKey, KeyID(key)
+		aesKey = key
 	}
-	key, err := deriveKey(passphrase, info)
-	if err != nil {
-		return nil, SecretsInfo{}, err
-	}
-	gcm, err := newGCM(key)
+	gcm, err := newGCM(aesKey)
 	if err != nil {
 		return nil, SecretsInfo{}, err
 	}
@@ -312,11 +395,15 @@ func sealSecrets(items []secretItem, passphrase, dbSHA string) ([]byte, SecretsI
 	return ct, info, nil
 }
 
-// openSecrets decrypts the secrets entry; ErrWrongPassphrase when it does not open.
-func openSecrets(ct []byte, info SecretsInfo, passphrase, dbSHA string) ([]secretItem, error) {
-	key, err := deriveKey(passphrase, info)
+// openSecrets decrypts the secrets entry with u: ErrWrongPassphrase or
+// ErrWrongKey when it does not open.
+func openSecrets(ct []byte, info SecretsInfo, u Unlock, dbSHA string) ([]secretItem, error) {
+	key, ok, err := u.cipherKey(info)
 	if err != nil {
 		return nil, err
+	}
+	if !ok {
+		return nil, ErrWrongPassphrase
 	}
 	gcm, err := newGCM(key)
 	if err != nil {
@@ -328,6 +415,9 @@ func openSecrets(ct []byte, info SecretsInfo, passphrase, dbSHA string) ([]secre
 	}
 	plain, err := gcm.Open(nil, nonce, ct, secretsAAD(dbSHA))
 	if err != nil {
+		if info.ByKey() {
+			return nil, ErrWrongKey
+		}
 		return nil, ErrWrongPassphrase
 	}
 	var p secretPayload
@@ -343,6 +433,6 @@ type SecretsState string
 // The secrets states of a backup.
 const (
 	SecretsNone      SecretsState = "none"      // the archive holds no secrets
-	SecretsEncrypted SecretsState = "encrypted" // sealed with a passphrase
+	SecretsEncrypted SecretsState = "encrypted" // sealed with the backup key or a passphrase
 	SecretsPlain     SecretsState = "plain"     // a format 1 archive: in the clear
 )

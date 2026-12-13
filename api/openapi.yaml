@@ -3667,12 +3667,12 @@ paths:
       description: >
         Streams a .tar.gz with manifest.json and an online snapshot of the
         database (settings, servers, API keys, categories, jobs, history).
-        Downloads continue while it is taken. The archive holds no secrets
-        (server passwords, API keys and the like are blanked in the snapshot)
-        unless the optional body carries a passphrase: the secrets are then
-        included as a separate entry encrypted with it (argon2id, AES-256-GCM).
-        The passphrase is used for this request only. Header
-        X-Gonzbd-Backup-Secrets says none or encrypted. One backup runs at a
+        Downloads continue while it is taken. Server passwords, API keys and
+        the like are blanked in the snapshot and held in a separate entry,
+        encrypted (AES-256-GCM) with the instance backup key, or with the
+        optional body's passphrase when it carries one (argon2id). The
+        passphrase is used for this request only. Header
+        X-Gonzbd-Backup-Secrets says encrypted. One backup runs at a
         time (409 otherwise).
       requestBody:
         content:
@@ -3683,7 +3683,7 @@ paths:
                 passphrase:
                   type: string
                   minLength: 8
-                  description: Include the secrets, encrypted with this.
+                  description: Seal the secrets with this instead of the backup key.
       responses:
         "200":
           description: The archive.
@@ -3965,19 +3965,23 @@ paths:
       description: >
         Stores a backup of the settings, servers, keys, categories, schedules
         and history (never the downloads) in the state directory, as kind
-        manual. Without secrets unless include_secrets is true (it defaults
-        to the stored include_secrets setting, off by default): the secrets
-        are then written as a separate entry encrypted with passphrase
-        (argon2id key derivation, AES-256-GCM, at least 8 characters). The
-        passphrase is used for this request only and is never stored or
-        logged; without it the secrets cannot be recovered.
+        manual. Every backup holds the secrets as a separate entry encrypted
+        with AES-256-GCM: with the instance backup key by default, or with
+        passphrase (argon2id key derivation, at least 8 characters) when one
+        is given. The passphrase is used for this request only and is never
+        stored or logged; without it the secrets of that backup cannot be
+        recovered. include_secrets belongs to the removed switch and is
+        ignored.
       requestBody:
         content:
           application/json:
             schema:
               type: object
               properties:
-                include_secrets: { type: boolean }
+                include_secrets:
+                  type: boolean
+                  deprecated: true
+                  description: Ignored.
                 passphrase: { type: string, minLength: 8 }
       responses:
         "400": { $ref: "#/components/responses/Error" }
@@ -3986,6 +3990,47 @@ paths:
           content:
             application/json:
               schema: { $ref: "#/components/schemas/BackupItem" }
+        "501": { $ref: "#/components/responses/Error" }
+  /api/v1/backups/key:
+    post:
+      summary: Show the instance backup key
+      description: >
+        Returns the key every backup's secrets are sealed with (unless a
+        passphrase was given), as 64 hexadecimal characters. Only after the
+        admin signs in again: the body carries the current password and, when
+        the user has two-factor codes on, a code. A wrong or missing answer
+        is a 403 that holds no key (and counts against the account like a
+        wrong sign-in; 429 when it is blocked). The key is never logged; the
+        audit entry names the key id. The admin is told to keep a copy of the
+        key somewhere else: losing it together with the state directory
+        loses the secrets of every backup not sealed with a passphrase.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                password: { type: string }
+                totp: { type: string }
+      responses:
+        "200":
+          description: The key.
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  key_id:
+                    {
+                      type: string,
+                      description: First 8 bytes of SHA-256 over the key,
+                      hex.,
+                    }
+                  key: { type: string, description: 64 hexadecimal characters. }
+        "400": { $ref: "#/components/responses/Error" }
+        "403": { $ref: "#/components/responses/Error" }
+        "429": { $ref: "#/components/responses/Error" }
         "501": { $ref: "#/components/responses/Error" }
   /api/v1/backups/{name}:
     parameters:
@@ -3999,8 +4044,9 @@ paths:
     get:
       summary: Download a stored backup
       description: >
-        Header X-Gonzbd-Backup-Secrets says none, encrypted or plain (an
-        archive from before GONZBD-156, which holds secrets in the clear;
+        Header X-Gonzbd-Backup-Secrets says none (a format 1 or 2 archive
+        made without), encrypted or plain (an archive from before
+        GONZBD-156, which holds secrets in the clear;
         X-Gonzbd-Backup-Contains-Secrets is then true).
       responses:
         "200":
@@ -4043,12 +4089,16 @@ paths:
         before the replacement leaves everything as it was.
 
 
-        Secrets: with passphrase the backup's encrypted secrets are decrypted
-        and restored; a wrong passphrase is a 400 with field passphrase,
-        before anything pauses. Without a passphrase everything else is
-        restored and the secrets in place are kept for the servers, keys and
-        channels both have (the others get blank secrets). The passphrase is
-        used for this request only.
+        Secrets: a backup made with this instance's backup key restores its
+        secrets without being given anything. One made with another
+        instance's key restores them when key is given (64 hexadecimal
+        characters; a wrong one is a 400 with field key). One sealed with a
+        passphrase restores them when passphrase is given (a wrong one is a
+        400 with field passphrase). Both checks run before anything pauses.
+        Without what it needs everything else is restored and the secrets in
+        place are kept for the servers, keys and channels both have (the
+        others get blank secrets). The key and passphrase are used for this
+        request only and never logged.
       requestBody:
         content:
           application/json:
@@ -4058,7 +4108,12 @@ paths:
                 dry_run: { type: boolean, default: false }
                 passphrase:
                   type: string
-                  description: Opens the backup's encrypted secrets.
+                  description: Opens secrets sealed with a passphrase.
+                key:
+                  type: string
+                  description: >
+                    Opens secrets sealed with another instance's backup key
+                    (64 hexadecimal characters).
       responses:
         "200":
           description: The comparison (dry run) or the result.
@@ -4086,13 +4141,12 @@ paths:
         One backup (kind nightly) a day at nightly_at local time, kept for
         keep_days days; an empty time turns them off. A day missed while gonzbd
         was off is made up at the next check. Automatic backups (nightly, before an
-        upgrade, import or restore) never include secrets: no passphrase is
-        available to them. folder is an absolute path that must be writable
+        upgrade, import or restore) hold the secrets, sealed with the
+        instance backup key. folder is an absolute path that must be writable
         and not inside the incomplete or complete folder (400 with field
         folder otherwise); "" goes back to the default under the state
         directory. Backups already made stay in the old folder.
-        include_secrets makes a backup made on request include the secrets,
-        encrypted with a passphrase given then; off by default.
+        include_secrets belongs to the removed switch and is ignored.
       requestBody:
         required: true
         content:
@@ -4103,7 +4157,7 @@ paths:
                 nightly_at: { type: string, example: "02:30" }
                 keep_days: { type: integer, minimum: 1, maximum: 3650 }
                 folder: { type: string, example: /backups }
-                include_secrets: { type: boolean }
+                include_secrets: { type: boolean, deprecated: true }
       responses:
         "200":
           description: The settings now in force.
@@ -6745,8 +6799,15 @@ components:
           type: string
           enum: [none, encrypted, plain]
           description: >
-            What the archive holds: none, secrets encrypted with a passphrase,
-            or (old archives) in the clear.
+            What the archive holds: none (older archives), secrets encrypted
+            with the backup key or a passphrase, or (old archives) in the clear.
+        sealing:
+          type: string
+          enum: [key, passphrase]
+          description: What encrypted secrets are sealed with.
+        key_id:
+          type: string
+          description: The backup key a key-sealed backup was made with.
     BackupRestorePreview:
       type: object
       properties:
@@ -6759,6 +6820,14 @@ components:
           type: boolean
           description: True only for an old archive with secrets in the clear.
         secrets: { type: string, enum: [none, encrypted, plain] }
+        sealing: { type: string, enum: [key, passphrase] }
+        key_id: { type: string }
+        secrets_open:
+          type: boolean
+          description: >
+            The restore can open the secrets with what it has (this
+            instance's backup key, or the key or passphrase just given), so
+            nothing is asked.
         comparison:
           type: object
           properties:
@@ -6806,7 +6875,7 @@ components:
           type: boolean
           description: >
             The secrets in place were kept (no secrets in the backup, or no
-            passphrase given).
+            key or passphrase that opens them was given).
     BackupSettings:
       type: object
       properties:
@@ -6816,7 +6885,11 @@ components:
         default_folder:
           type: string
           description: Where they go when no folder is chosen.
-        include_secrets: { type: boolean, default: false }
+        key_id:
+          type: string
+          description: >
+            Names this instance's backup key (never the key itself); see
+            POST /api/v1/backups/key.
     Webhook:
       type: object
       properties:

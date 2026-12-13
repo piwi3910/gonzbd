@@ -18,7 +18,9 @@ import (
 // version counts as an upgrade, so the first start of the version that
 // introduced the record is covered too.
 //
-// It holds no secrets: nobody is there to give a passphrase.
+// Its secrets are sealed with the instance backup key (o.Key), which lives in
+// the state directory outside the database, so it is there before any
+// migration runs.
 //
 // A failed backup is logged and does not stop the start: an upgrade that
 // cannot be backed up still has to come up. The backup is kept until an

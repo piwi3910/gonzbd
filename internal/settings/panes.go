@@ -23,8 +23,9 @@ const (
 	KeyBackupLastNight = "backup_last_nightly"
 	// KeyBackupDir is the folder backups are kept in ("" = <state dir>/backups).
 	KeyBackupDir = "backup_dir"
-	// KeyBackupSecrets: "true" when Back up now includes secrets, encrypted
-	// with a passphrase asked for each time. The passphrase is never stored.
+	// KeyBackupSecrets is the removed Include secrets switch of GONZBD-156.
+	// Since GONZBD-161 every backup holds the secrets; nothing reads or writes
+	// the row, and one left in a database is harmless.
 	KeyBackupSecrets    = "backup_include_secrets"
 	defaultSampleRate   = 0.02
 	defaultFailEarly    = 0.9
@@ -185,10 +186,6 @@ type BackupSchedule struct {
 	KeepDays int `json:"keep_days"`
 	// Folder is where backups are kept; "" means <state dir>/backups.
 	Folder string `json:"folder"`
-	// IncludeSecrets makes a backup made on request include the secrets,
-	// encrypted with a passphrase given at that time. Off by default.
-	// Automatic backups never include them: no passphrase is available.
-	IncludeSecrets bool `json:"include_secrets"`
 }
 
 // BackupSchedule reads the automatic backup setting.
@@ -200,9 +197,6 @@ func (st *Store) BackupSchedule(ctx context.Context) (BackupSchedule, error) {
 	}
 	b.NightlyAt = v
 	if b.Folder, _, err = st.Get(ctx, KeyBackupDir); err != nil {
-		return b, err
-	}
-	if b.IncludeSecrets, err = st.getBool(ctx, KeyBackupSecrets); err != nil {
 		return b, err
 	}
 	if b.KeepDays, err = st.getInt(ctx, KeyBackupKeepDays, defaultKeepDays); err != nil {
@@ -217,6 +211,5 @@ func (st *Store) SetBackupSchedule(ctx context.Context, b BackupSchedule) error 
 		KeyBackupNightlyAt: b.NightlyAt,
 		KeyBackupKeepDays:  strconv.Itoa(b.KeepDays),
 		KeyBackupDir:       b.Folder,
-		KeyBackupSecrets:   strconv.FormatBool(b.IncludeSecrets),
 	})
 }

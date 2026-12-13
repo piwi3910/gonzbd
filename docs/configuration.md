@@ -116,12 +116,13 @@ Supported archive formats and what is refused are in
 
 ### Variables that are not config keys
 
-| Variable                   | Used by                      | Meaning                                                                                                          |
-| -------------------------- | ---------------------------- | ---------------------------------------------------------------------------------------------------------------- |
-| `GONZBD_CONFIG`            | `serve`, `backup`, `restore` | Path of the JSON config file (same as `-config`).                                                                |
-| `GONZBD_BACKUP_PASSWORD`   | `backup -url ...`            | Admin password for an online backup. Environment only, never a flag.                                             |
-| `GONZBD_BACKUP_PASSPHRASE` | `backup`, `restore`          | Passphrase that encrypts the secrets of a backup (set: include them) or opens them on restore. Environment only. |
-| `PUID`, `PGID`             | `serve`                      | Start as root and drop to these numeric, non-zero ids. Both required. See [container.md](container.md).          |
+| Variable                   | Used by                      | Meaning                                                                                                                         |
+| -------------------------- | ---------------------------- | ------------------------------------------------------------------------------------------------------------------------------- |
+| `GONZBD_CONFIG`            | `serve`, `backup`, `restore` | Path of the JSON config file (same as `-config`).                                                                               |
+| `GONZBD_BACKUP_PASSWORD`   | `backup -url ...`            | Admin password for an online backup. Environment only, never a flag.                                                            |
+| `GONZBD_BACKUP_PASSPHRASE` | `backup`, `restore`          | Passphrase that seals the secrets of a backup instead of the backup key, or opens them on restore. Environment only.            |
+| `GONZBD_BACKUP_KEY`        | `restore`                    | The backup key (64 hexadecimal characters) of the instance that made the backup, to restore its secrets here. Environment only. |
+| `PUID`, `PGID`             | `serve`                      | Start as root and drop to these numeric, non-zero ids. Both required. See [container.md](container.md).                         |
 
 Environment variable values for booleans accept `true`/`false` (and the
 other forms Go's `strconv.ParseBool` reads, such as `1` and `0`).

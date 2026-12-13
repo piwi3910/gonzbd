@@ -120,6 +120,10 @@ type Options struct {
 	//
 	// Backups serves /api/v1/backups; nil answers 501.
 	Backups *backup.Service
+	// Reauth checks the signed-in user's password (and two-factor code, when
+	// they have one on) before the backup key is shown (GONZBD-161). It
+	// writes the refusal itself. Nil refuses to show the key.
+	Reauth func(w http.ResponseWriter, r *http.Request, password, code string) bool
 	// Clients lists the clients seen on the SABnzbd API; nil lists none.
 	Clients *clients.Tracker
 	// Watch applies and scans the watched folder; nil answers 501 for a scan.
@@ -200,6 +204,7 @@ type API struct {
 	push                *notify.PushRepo    // GONZBD-139
 	disp                *notify.Dispatcher
 	backups             *backup.Service
+	reauth              func(w http.ResponseWriter, r *http.Request, password, code string) bool
 	clients             *clients.Tracker
 	watch               *intake.WatchController
 	configWatchDir      string
@@ -245,6 +250,7 @@ func New(o Options) *API {
 	a.completeDir, a.incompleteDir = o.CompleteDir, o.IncompleteDir
 	a.folders, a.storageSvc = o.Folders, o.Storage
 	a.backups, a.clients, a.watch = o.Backups, o.Clients, o.Watch
+	a.reauth = o.Reauth
 	a.configWatchDir, a.directUnpackDefault = o.ConfigWatchDir, o.DirectUnpackDefault
 	a.checkSlots = make(chan struct{}, intakeChecksAtOnce)
 	a.preSlots = make(chan struct{}, preChecksAtOnce)

@@ -557,8 +557,12 @@ func start(ctx context.Context, cfg config.Config, st *store.Store, srv *httpser
 	watchCtl := intake.NewWatchController(ctx, a.intake, logger)
 	a.watchStop = watchCtl.Stop
 	defaultBackupDir := filepath.Join(cfg.StateDir, "backups")
+	backupKey, err := backup.LoadOrCreateKey(cfg.StateDir) // GONZBD-161
+	if err != nil {
+		return nil, err
+	}
 	backups, err := backup.NewService(backup.ServiceOptions{
-		Store: st, Dir: defaultBackupDir, DefaultDir: defaultBackupDir, AppVersion: buildinfo.Version, TempDir: cfg.TempDir, Logger: logger,
+		Store: st, Dir: defaultBackupDir, DefaultDir: defaultBackupDir, AppVersion: buildinfo.Version, TempDir: cfg.TempDir, Logger: logger, Key: backupKey,
 		BeforeRestore: a.restoreHook(ctl, sets, watchCtl, cfg.WatchDir, logger),
 		// A backup folder inside these would be taken for downloaded data.
 		Protected: func() []string { return []string{folders.Incomplete(), folders.Complete()} },
@@ -586,7 +590,7 @@ func start(ctx context.Context, cfg config.Config, st *store.Store, srv *httpser
 		},
 	}).Routes(srv)
 	// END sabimport
-	backupHandler := &backup.Handler{Store: st, AppVersion: buildinfo.Version, TempDir: cfg.TempDir, Logger: logger}
+	backupHandler := &backup.Handler{Store: st, AppVersion: buildinfo.Version, TempDir: cfg.TempDir, Logger: logger, Key: backupKey}
 	backupHandler.Routes(srv)
 	// BEGIN statistics (GONZBD-133)
 	statsSvc, err := newStats(ctx, st, jobs, mgr, tele, logger)
@@ -604,7 +608,7 @@ func start(ctx context.Context, cfg config.Config, st *store.Store, srv *httpser
 			return ""
 		},
 		Activity: actv.svc, Logs: logRing, Notify: actv.disp, // GONZBD-135
-		Backups: backups, Clients: clientSeen, Watch: watchCtl, ConfigWatchDir: cfg.WatchDir, DirectUnpackDefault: cfg.DirectUnpack,
+		Backups: backups, Reauth: authSvc.Reauthenticate, Clients: clientSeen, Watch: watchCtl, ConfigWatchDir: cfg.WatchDir, DirectUnpackDefault: cfg.DirectUnpack,
 		Stats: statsSvc,
 		// GONZBD-155: "Forget server statistics" also clears the servers' counters and what the tuner learned.
 		StatsResetters: []api.StatsResetter{api.ResetFunc(mgr.ResetCounters), api.ResetFunc(a.tuner.ResetLearning)},
