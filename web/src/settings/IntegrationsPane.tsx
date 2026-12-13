@@ -302,6 +302,8 @@ function ResetSection({ push }: { push: Push }) {
   const [busy, setBusy] = useState(false);
   const [forget, setForget] = useState(false);
   const viewer = useReadOnly();
+  const summary = useLoad<HistorySummary>("/api/v1/history/summary");
+  const rows = summary.data?.total;
 
   async function resetStats() {
     setBusy(true);
@@ -353,6 +355,7 @@ function ResetSection({ push }: { push: Push }) {
         title: `Removed ${r.deleted} ${r.deleted === 1 ? "row" : "rows"} from history`,
         body: "Files on disk were left alone.",
       });
+      summary.reload();
     } catch (e) {
       push({
         tone: "bad",
@@ -374,7 +377,11 @@ function ResetSection({ push }: { push: Push }) {
       >
         <SettingsRow
           label="Clear history"
-          description="Removes every finished job from History; downloaded files stay on disk"
+          description={
+            rows === undefined
+              ? "Removes every finished job from History; downloaded files stay on disk"
+              : `Removes ${rows.toLocaleString("en-US")} ${rows === 1 ? "row" : "rows"}; files stay on disk`
+          }
         >
           <Button
             variant="danger"

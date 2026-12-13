@@ -183,6 +183,20 @@ describe("Report failures and path mapping", () => {
 
 describe("Forget server statistics", () => {
   // Resetting cannot be undone: nothing is sent before the confirmation, and it says so in the request.
+  it("says how many history rows Clear history removes", async () => {
+    setup({
+      "GET /api/v1/history/summary": {
+        total: 1284,
+        completed: 1200,
+        failed: 80,
+        cancelled: 4,
+      },
+    });
+    expect(
+      await screen.findByText("Removes 1,284 rows; files stay on disk"),
+    ).toBeTruthy();
+  });
+
   it("resets only after confirming", async () => {
     const api = setup({ "POST /api/v1/stats/reset": { reset: true } });
     await userEvent.click(
