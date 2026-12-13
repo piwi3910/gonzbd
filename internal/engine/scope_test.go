@@ -10,6 +10,7 @@ import (
 
 	"github.com/piwi3910/gonzbd/internal/job"
 	"github.com/piwi3910/gonzbd/internal/nntptest"
+	"github.com/piwi3910/gonzbd/internal/storage"
 )
 
 // submitIn stores a queued job of the release in a category.
@@ -221,4 +222,78 @@ func TestLowDiskPauseBlocksStarts(t *testing.T) {
 	if _, held := e.StartHold(); held || releases.Load() != 1 {
 		t.Fatalf("hold not released: releases %d", releases.Load())
 	}
+}
+
+// TestResumeAnywayAndLiveThreshold: GONZBD-153. The pause-intake threshold is
+// read from the live storage settings, so changing it releases the hold
+// without a restart; "resume anyway" lets jobs start down to the hard floor (a
+// quarter of the threshold) and ends by itself once space is above the
+// threshold again.
+// Fails if a changed threshold needs a restart, if "resume anyway" does not
+// release the hold, lets jobs start below the hard floor, or outlives the low
+// space it was given for.
+func TestResumeAnywayAndLiveThreshold(t *testing.T) {
+	var mu sync.Mutex
+	free := map[string]uint64{}
+	setFree := func(n uint64) {
+		mu.Lock()
+		defer mu.Unlock()
+		for _, d := range []string{"inc", "comp"} {
+			free[d] = n
+		}
+	}
+	v := newEnv(t)
+	freeOf := func(dir string) (uint64, error) {
+		mu.Lock()
+		defer mu.Unlock()
+		if dir == v.inc {
+			return free["inc"], nil
+		}
+		return free["comp"], nil
+	}
+	folders := storage.NewFolders(storage.Settings{IncompleteDir: v.inc, CompleteDir: v.comp, MinFreeBytes: 100 << 20})
+	rel := smallRelease(45)
+	oneServer(v, t, rel, nntptest.Options{}, 4)
+
+	// 1: a changed threshold takes effect at once.
+	setFree(60 << 20)
+	a := v.submit("a", rel)
+	e := v.engine(func(o *Options) {
+		o.Folders = folders
+		o.SpaceCheckInterval = 20 * time.Millisecond
+		o.FreeSpace = freeOf
+	})
+	v.start(e)
+	waitFor(t, wait, "the hold", func() bool { _, held := e.StartHold(); return held })
+	if got := v.state(a.ID).State; got != job.Queued {
+		t.Fatalf("job is %s below the threshold, want queued", got)
+	}
+	s := folders.Get()
+	s.MinFreeBytes = 50 << 20 // 60 MiB free is enough now
+	folders.Set(s)
+	v.waitState(a.ID, wait, job.Completed)
+
+	// 2: resume anyway lets the next job start below the threshold ...
+	setFree(30 << 20) // below 50 MiB, above the hard floor of 12.5 MiB
+	b := v.submit("b", rel)
+	waitFor(t, wait, "the hold again", func() bool { _, held := e.StartHold(); return held })
+	e.ResumeAnyway()
+	v.waitState(b.ID, wait, job.Completed)
+	if !e.IntakeWaived() {
+		t.Fatal("the waiver ended while space was still low")
+	}
+
+	// 3: below the hard floor nothing starts, waived or not.
+	setFree(5 << 20)
+	c := v.submit("c", rel)
+	waitFor(t, wait, "the hold below the hard floor", func() bool { _, held := e.StartHold(); return held })
+	time.Sleep(300 * time.Millisecond)
+	if got := v.state(c.ID).State; got != job.Queued {
+		t.Fatalf("job is %s below the hard floor, want queued", got)
+	}
+
+	// 4: with space back above the threshold the waiver ends and the job runs.
+	setFree(200 << 20)
+	v.waitState(c.ID, wait, job.Completed)
+	waitFor(t, wait, "the waiver to end", func() bool { return !e.IntakeWaived() })
 }

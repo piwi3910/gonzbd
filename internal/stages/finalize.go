@@ -64,7 +64,7 @@ func (s *Set) Finalize(ctx context.Context, j job.Job) error {
 	}
 	// The category's destination, below the complete dir. It was validated at
 	// submission; it is checked again because it comes out of the database.
-	destParent, err := categoryDest(s.o.CompleteDir, j.OutputDir)
+	destParent, err := categoryDest(s.o.Folders.Complete(), j.OutputDir)
 	if err != nil {
 		return err
 	}
@@ -97,8 +97,10 @@ func (s *Set) Finalize(ctx context.Context, j job.Job) error {
 	if err := s.deleteCheckpoints(ctx, j.ID); err != nil {
 		s.log.Warn("deleting checkpoints", "job", j.ID, "err", err)
 	}
-	if err := storage.RemoveJobDir(s.o.IncompleteDir, j.ID); err != nil {
-		s.log.Warn("removing published job data", "job", j.ID, "err", err)
+	for _, root := range s.o.Folders.IncompleteRoots() {
+		if err := storage.RemoveJobDir(root, j.ID); err != nil {
+			s.log.Warn("removing published job data", "job", j.ID, "err", err)
+		}
 	}
 	return nil
 }

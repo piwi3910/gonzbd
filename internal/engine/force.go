@@ -77,14 +77,14 @@ func (e *Engine) Force(ctx context.Context, id string) error {
 		}
 	}
 	e.mu.Unlock()
-	if floor := hardFloor(e.o.MinFreeIncomplete); floor > 0 {
+	if floor := hardFloor(e.softFloor()); floor > 0 {
 		remaining := j.Bytes
 		for _, r := range live {
 			r.mu.Lock()
 			remaining = max(r.bytesAll-r.bytesDone, 0)
 			r.mu.Unlock()
 		}
-		dir := e.o.IncompleteDir
+		dir := e.o.Folders.Incomplete()
 		if free, err := e.space.free(dir); err == nil && free < uint64(floor)+uint64(max(remaining, 0)) {
 			return refuse(ForceHardFloor,
 				"only %s free on %s; the job needs %s more and %s must stay free",
@@ -116,9 +116,9 @@ func (r *jobRun) force() {
 // floor is the free-space floor of IncompleteDir this run honours.
 func (r *jobRun) floor() int64 {
 	if r.forced.Load() {
-		return hardFloor(r.e.o.MinFreeIncomplete)
+		return hardFloor(r.e.softFloor())
 	}
-	return r.e.o.MinFreeIncomplete
+	return r.e.floor()
 }
 
 // needsSpace is how many bytes must be freed on the incomplete directory for
@@ -126,7 +126,7 @@ func (r *jobRun) floor() int64 {
 // space or the free space is unknown, what the run still has to download.
 func (r *jobRun) needsSpace(remaining int64) int64 {
 	floor := r.floor()
-	free, err := r.e.space.free(r.e.o.IncompleteDir)
+	free, err := r.e.space.free(r.e.o.Folders.Incomplete())
 	if err == nil && floor > 0 && free < uint64(floor) {
 		return floor - int64(free) //nolint:gosec // free < floor, which is an int64
 	}
@@ -189,7 +189,7 @@ func (e *Engine) Discard(ctx context.Context, jobID string, deleteData bool) err
 		return err
 	}
 	if deleteData {
-		if err := storage.RemoveJobDir(e.o.IncompleteDir, jobID); err != nil {
+		if err := e.removeJobDir(jobID); err != nil {
 			return fmt.Errorf("engine: delete data of %s: %w", jobID, err)
 		}
 	}

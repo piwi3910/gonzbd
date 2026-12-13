@@ -16,6 +16,8 @@ type spaceGuard struct {
 
 	mu sync.Mutex
 	m  map[string]spaceReading
+	// tm caches the size of a volume, which only a percentage threshold needs.
+	tm map[string]spaceReading
 }
 
 type spaceReading struct {
@@ -25,7 +27,7 @@ type spaceReading struct {
 }
 
 func newSpaceGuard(fn func(string) (uint64, error), ttl time.Duration) *spaceGuard {
-	return &spaceGuard{fn: fn, ttl: ttl, m: map[string]spaceReading{}}
+	return &spaceGuard{fn: fn, ttl: ttl, m: map[string]spaceReading{}, tm: map[string]spaceReading{}}
 }
 
 func (g *spaceGuard) free(dir string) (uint64, error) {
@@ -39,10 +41,23 @@ func (g *spaceGuard) free(dir string) (uint64, error) {
 	return free, err
 }
 
+// total returns the size of the volume holding dir, cached like free.
+func (g *spaceGuard) total(dir string) (uint64, error) {
+	g.mu.Lock()
+	defer g.mu.Unlock()
+	if r, ok := g.tm[dir]; ok && time.Since(r.at) < g.ttl {
+		return r.free, r.err
+	}
+	n, err := storage.TotalSpace(dir)
+	g.tm[dir] = spaceReading{at: time.Now(), free: n, err: err}
+	return n, err
+}
+
 // invalidate drops cached readings, for example after a write hit ENOSPC.
 func (g *spaceGuard) invalidate() {
 	g.mu.Lock()
 	clear(g.m)
+	clear(g.tm)
 	g.mu.Unlock()
 }
 

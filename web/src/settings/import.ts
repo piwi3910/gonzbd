@@ -109,6 +109,8 @@ export interface Result {
   categories: Applied[];
   api_keys: Applied[];
   bandwidth?: Applied;
+  /** The incomplete and complete folder: updated, unchanged or skipped with the reason. */
+  folders?: Applied[];
   server_checks: {
     name: string;
     host: string;
@@ -162,6 +164,7 @@ export function cleanResult(r: Result): Result {
     servers: arr(r.servers),
     categories: arr(r.categories),
     api_keys: arr(r.api_keys),
+    folders: arr(r.folders),
     server_checks: arr(r.server_checks),
     path_checks: arr(r.path_checks),
     warnings: arr(r.warnings),

@@ -174,3 +174,24 @@
   color: var(--az-text);
   font-weight: 500;
 }
+
+.gz-orphans {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  max-height: 240px;
+  overflow: auto;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+.gz-orphans li {
+  display: flex;
+  justify-content: space-between;
+  gap: 12px;
+  font-size: 12px;
+}
+.gz-orphans code {
+  font-family: var(--az-font-mono);
+  overflow-wrap: anywhere;
+}

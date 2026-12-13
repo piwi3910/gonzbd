@@ -12,7 +12,7 @@ it never runs or copies SABnzbd's scripts.
 | Main and NZB API keys                                                           | The two key scopes, kept separate: the main key gets full API access, the NZB key can only add NZBs. A key that differs from the one in use is replaced only if you ask.                                                                                                                                             |
 | Categories (name, priority, post-processing level, folder)                      | Categories. A folder becomes a destination inside gonzbd's complete directory; one that climbs out of it (`..`) is refused and the category is imported without a folder.                                                                                                                                            |
 | Bandwidth limit                                                                 | The bandwidth limit (you choose whether to apply it)                                                                                                                                                                                                                                                                 |
-| Complete and incomplete folders                                                 | Shown as path warnings only (see below); gonzbd's directories come from its own configuration                                                                                                                                                                                                                        |
+| Complete and incomplete folders                                                 | Applied through Map paths when the mapped folder exists and is writable (see below); otherwise shown as a path warning only, and gonzbd's own folders stay                                                                                                                                                           |
 
 Everything else is listed in the preview as **not imported** with the reason:
 scripts, sorting rules, RSS feeds, indexer tag matching, server `optional` /
@@ -43,9 +43,17 @@ imported, so nothing is silently dropped.
 4. **Check the paths.** A folder from the old installation (for example
    `/downloads/complete`) is only meaningful if the same location is mounted
    into gonzbd, and into Sonarr/Radarr at the same path. gonzbd always warns
-   about this and does not change its own directories from the import: set
-   them with `GONZBD_COMPLETE_DIR` and friends
-   ([configuration.md](configuration.md)) and your volume mounts.
+   about this. Under **Map paths** you map SABnzbd's incomplete (`download_dir`)
+   and complete (`complete_dir`) folders, and its category folders, to folders
+   gonzbd can write: a mapped folder that exists and is writable becomes
+   gonzbd's incomplete or complete folder, stored like any change in Settings,
+   Storage (new jobs use it, running jobs keep theirs, see
+   [Storage settings](configuration.md#storage-settings)). A folder that is not
+   mapped, does not exist, is not writable or would nest in the other one is
+   skipped with the reason in the result and the rest of the import goes on.
+   Mount the locations into the container first
+   ([configuration.md](configuration.md)). Rolling the import back puts the
+   previous folders back.
 5. **Keep the API keys or update the clients.** If you chose to import the
    main API key, Sonarr/Radarr's existing SABnzbd client keeps working after
    you point its host and port at gonzbd. Otherwise copy the new key from

@@ -1,6 +1,6 @@
 import AxeBuilder from "@axe-core/playwright";
 import { expect, test, type Page } from "@playwright/test";
-import { mockApi, type SessionKind } from "./mock.ts";
+import { intakePaused, mockApi, type SessionKind } from "./mock.ts";
 
 // The design shell and every design screen at the design's 1440 x 900 viewport,
 // in both themes, with the same axe audit as a11y.e2e.ts. Set DESIGN_SHOTS to a
@@ -191,6 +191,10 @@ const screens: Screen[] = [
       await expect(p.getByText("amd64")).toBeVisible();
       await expect(p.getByText("50 MB/s").first()).toBeVisible();
       await expect(p.getByText("Writable").first()).toBeVisible();
+      await expect(p.getByLabel("Pause threshold")).toHaveValue("8%");
+      await expect(
+        p.getByRole("button", { name: "Save storage" }),
+      ).toBeVisible();
       await expect(
         p.getByRole("heading", { name: "Health check before download" }),
       ).toBeVisible();
@@ -1109,5 +1113,83 @@ for (const theme of ["dark", "light"] as Theme[]) {
     expect(body.low_disk.min_free_bytes).toBe(50 * 1024 ** 3);
     await audit(page);
     await shot(page, "scheduler-overrides-vacation", theme);
+  });
+}
+
+for (const theme of ["dark", "light"] as Theme[]) {
+  test(`queue / ${theme} disk full panel shows the paused intake and resumes anyway`, async ({
+    page,
+  }) => {
+    // GONZBD-153: the States artboard's panel, live on the queue. A missing panel, a button that
+    // sends nothing, or a contrast bug in it fails here.
+    await page.setViewportSize({ width: 1440, height: 900 });
+    await page.addInitScript(
+      (t) => window.localStorage.setItem("gonzbd.theme", t),
+      theme,
+    );
+    const writes = await mockApi(page);
+    await page.route("**/api/v1/storage", (route) =>
+      route.fulfill({
+        status: 200,
+        contentType: "application/json",
+        body: JSON.stringify({ dirs: [], volumes: [], intake: intakePaused }),
+      }),
+    );
+    await page.goto("/#/queue");
+    await expect(
+      page.getByText("Downloads paused: /downloads/incomplete is 92% full"),
+    ).toBeVisible();
+    await expect(
+      page.getByText(/40.0 GiB free, 41.0 GiB needed by jobs in progress/),
+    ).toBeVisible();
+    await expect(
+      page.getByRole("button", { name: "Clean 18.0 GiB of orphans" }),
+    ).toBeVisible();
+    await expect(
+      page.getByRole("button", { name: "Change threshold" }),
+    ).toBeVisible();
+    await audit(page);
+    await shot(page, "queue-disk-full", theme);
+    await page.getByRole("button", { name: "Resume anyway" }).click();
+    await expect
+      .poll(() =>
+        writes.some(
+          (w) =>
+            w.method === "POST" && w.path === "/api/v1/storage/intake/resume",
+        ),
+      )
+      .toBe(true);
+  });
+
+  test(`settings storage / ${theme} saves the folders, threshold, reserve and ownership`, async ({
+    page,
+  }) => {
+    // GONZBD-153: the SettingsStorage artboard's rows with a working Save.
+    await page.setViewportSize({ width: 1440, height: 900 });
+    await page.addInitScript(
+      (t) => window.localStorage.setItem("gonzbd.theme", t),
+      theme,
+    );
+    const writes = await mockApi(page);
+    await page.goto("/#/settings/storage");
+    await expect(page.getByLabel("Incomplete folder")).toHaveValue(
+      "/downloads/incomplete",
+    );
+    await expect(page.getByLabel("Pause threshold")).toHaveValue("8%");
+    await expect(page.getByLabel("Extraction reserve")).toHaveValue("1.1 ×");
+    await expect(page.getByLabel("File owner")).toHaveValue("1000:1000");
+    await expect(page.getByLabel("File mode")).toHaveValue("0664");
+    await expect(page.getByText("Writable").first()).toBeVisible();
+    await shot(page, "settings-storage-pane", theme);
+    await page.getByLabel("Pause threshold").fill("12%");
+    await page.getByRole("button", { name: "Save storage" }).click();
+    await expect(page.getByText("Storage settings saved")).toBeVisible();
+    const put = writes.find(
+      (w) => w.method === "PUT" && w.path === "/api/v1/storage/settings",
+    );
+    const body = JSON.parse(put?.body ?? "{}");
+    expect(body.min_free_percent).toBe(12);
+    expect(body.incomplete_dir).toBe("/downloads/incomplete");
+    await audit(page);
   });
 }

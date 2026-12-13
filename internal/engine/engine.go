@@ -44,6 +44,11 @@ type Options struct {
 	Logger  *slog.Logger // optional
 
 	IncompleteDir, CompleteDir string
+	// Folders, when set, is the live storage settings (GONZBD-153) and wins
+	// over IncompleteDir, CompleteDir and the MinFree options: new jobs use
+	// the folders as they are when the job starts, running jobs keep the
+	// folder their files are in. Nil builds a fixed one from the options.
+	Folders *storage.Folders
 
 	// PostProcessReconciles says a post-processing pipeline re-runs jobs found
 	// in verifying, repairing or extracting at startup, so Reconcile leaves
@@ -220,7 +225,8 @@ type Engine struct {
 
 	quiesced atomic.Bool // no job starts (see Quiesce)
 	startMu  sync.Mutex
-	startWhy string // why starting is held for lack of space; "" when it is not
+	startWhy string      // why starting is held for lack of space; "" when it is not
+	waived   atomic.Bool // "resume anyway": only the hard floor holds intake until space returns
 
 	pauseMu sync.Mutex
 	paused  bool
@@ -293,6 +299,12 @@ func New(o Options) *Engine {
 	}
 	if o.FreeSpace == nil {
 		o.FreeSpace = storage.FreeSpace
+	}
+	if o.Folders == nil {
+		o.Folders = storage.NewFolders(storage.Settings{
+			IncompleteDir: o.IncompleteDir, CompleteDir: o.CompleteDir,
+			MinFreeBytes: o.MinFreeIncomplete, MinFreeCompleteBytes: o.MinFreeComplete,
+		})
 	}
 	log := o.Logger
 	if log == nil {
@@ -419,7 +431,7 @@ func (e *Engine) Run(ctx context.Context) error {
 	// Nothing runs yet, so jobs still waiting for space were interrupted by
 	// a restart: queue them again, their checkpoints resume the download.
 	e.requeueWaiting(ctx)
-	if err := storage.CleanStaging(e.o.CompleteDir); err != nil {
+	if err := storage.CleanStaging(e.o.Folders.Complete()); err != nil {
 		e.log.Warn("engine: removing stale staging directories", "err", err)
 	}
 	t := time.NewTicker(pollInterval)
@@ -456,9 +468,11 @@ func (e *Engine) startJobs(ctx context.Context, wg *sync.WaitGroup) error {
 	if e.quiesced.Load() {
 		return nil
 	}
-	if e.checkStartHold() {
-		return nil
-	}
+	// A hold for lack of space keeps back new jobs. Forced jobs pass it (they
+	// run down to the hard floor, see Force), and so do jobs that already
+	// have data: they are in progress, not new, and wait for space in
+	// waiting_for_space with their files kept.
+	held := e.checkStartHold()
 	e.mu.Lock()
 	free := e.o.MaxActiveJobs
 	for id, h := range e.running {
@@ -470,7 +484,7 @@ func (e *Engine) startJobs(ctx context.Context, wg *sync.WaitGroup) error {
 	}
 	forced := len(e.forced) > 0
 	e.mu.Unlock()
-	if free <= 0 && !forced {
+	if free <= 0 && !forced && !held {
 		return nil
 	}
 	queued, err := e.o.Jobs.List(ctx, job.ListFilter{States: []job.State{job.Queued}})
@@ -484,6 +498,9 @@ func (e *Engine) startJobs(ctx context.Context, wg *sync.WaitGroup) error {
 	})
 	for _, j := range queued {
 		if free <= 0 && !e.isForced(j.ID) {
+			continue
+		}
+		if held && !e.isForced(j.ID) && !exists(e.jobDir(j.ID)) {
 			continue
 		}
 		if e.heldByCategory(policyKey(j.Category), e.isForced(j.ID)) {
@@ -566,7 +583,7 @@ func (e *Engine) Cancel(ctx context.Context, jobID string, deleteData bool) erro
 		return err
 	}
 	if deleteData {
-		if err := storage.RemoveJobDir(e.o.IncompleteDir, jobID); err != nil {
+		if err := e.removeJobDir(jobID); err != nil {
 			return fmt.Errorf("engine: delete data of %s: %w", jobID, err)
 		}
 	}

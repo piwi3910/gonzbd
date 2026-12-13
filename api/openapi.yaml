@@ -851,7 +851,9 @@ paths:
         is off) is checked on the incomplete and the complete folder before
         each job starts: while either is below it no new job starts, the queue
         names the reason on the waiting jobs (held_by) and an activity entry
-        records it; running jobs are left alone. The worker-priority window
+        records it; running jobs are left alone. This threshold and the Storage
+        pane's "Pause intake below" (min_free_bytes of /storage/settings) are
+        one setting: a change in either shows in the other. The worker-priority window
         gives repair and extraction children that start inside it the nice
         value (default 15, from 08:00 to 23:00 in the schedule's time zone;
         off by default); children that started earlier keep theirs. The fields
@@ -1087,6 +1089,7 @@ paths:
                         pause_threshold_bytes: { type: integer, format: int64 }
                         projected_need_bytes: { type: integer, format: int64 }
                         intake_paused: { type: boolean }
+                  intake: { $ref: "#/components/schemas/StorageIntake" }
   /api/v1/storage/forecast:
     get:
       summary: Projected free space per volume over the next hours (GONZBD-127)
@@ -2155,6 +2158,63 @@ paths:
             application/json:
               schema: { $ref: "#/components/schemas/StorageCleanup" }
         "400": { $ref: "#/components/responses/Error" }
+  /api/v1/storage/settings:
+    get:
+      summary: Storage settings that change at runtime (GONZBD-153)
+      description: >
+        The incomplete and complete folders, the free-space threshold below
+        which intake pauses, the extraction reserve, the weekly orphan scan and
+        the owner and mode of published files. The environment
+        (GONZBD_INCOMPLETE_DIR, GONZBD_COMPLETE_DIR, GONZBD_MIN_FREE_*) gives
+        the initial values ("defaults"); once saved, the stored values win.
+        "ownership" says whether gonzbd may change the owner of files (root or
+        CAP_CHOWN) and why not.
+      responses:
+        "200":
+          description: The settings.
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/StorageSettingsReply" }
+        "501": { $ref: "#/components/responses/Error" }
+    put:
+      summary: Change storage settings; fields left out keep their value
+      description: >
+        Administrators only. A folder that changes must be an absolute path
+        without "..", must exist and be writable, and the incomplete and
+        complete folders must be separate. The change applies at once: new jobs
+        use the new folders, jobs that are running keep the folder their files
+        are in (the earlier incomplete folder is remembered, scanned for
+        orphans and never moved or emptied). "min_free_bytes" is the same
+        setting as low_disk.min_free_bytes of /schedule/overrides: a change in
+        either shows in the other; a share of the volume (min_free_percent)
+        applies together with it, the larger of the two. An owner that cannot
+        be applied without the privilege is stored and reported in "warnings".
+      requestBody:
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/StorageSettings" }
+      responses:
+        "200":
+          description: The stored settings.
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/StorageSettingsReply" }
+        "400": { $ref: "#/components/responses/Error" }
+        "501": { $ref: "#/components/responses/Error" }
+  /api/v1/storage/intake/resume:
+    post:
+      summary: Resume anyway, below the free-space threshold (GONZBD-153)
+      description: >
+        Lets intake go on although free space is below the threshold; only the
+        hard floor, a quarter of the threshold, still holds jobs. It lasts
+        until free space is above the threshold again. Nothing is deleted.
+      responses:
+        "200":
+          description: The intake state after the change.
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/StorageIntake" }
+        "501": { $ref: "#/components/responses/Error" }
   /api/v1/status:
     get:
       summary: Global pause flags, bandwidth limit, timed pause and limit
@@ -5080,7 +5140,7 @@ components:
               type: integer
               format: int64
               minimum: 0
-              description: Free space below which no new job starts; 0 is off.
+              description: Free space below which no new job starts; 0 is off. The same value as min_free_bytes of /storage/settings.
             held:
               type: boolean
               description: Read-only. No job starts right now for lack of space.
@@ -5535,6 +5595,79 @@ components:
                 { type: array, items: { type: integer, format: int64 } }
               intake_paused: { type: boolean }
               crosses_at: { type: string, format: date-time, nullable: true }
+    StorageSettings:
+      type: object
+      properties:
+        incomplete_dir: { type: string }
+        complete_dir: { type: string }
+        min_free_bytes:
+          type: integer
+          format: int64
+          description: Pause intake below this much free space on the incomplete folder; 0 is off.
+        min_free_percent:
+          type: integer
+          description: The same as a share of the volume, 0 to 50; 0 is off.
+        min_free_complete_bytes: { type: integer, format: int64 }
+        reserve_factor:
+          type: number
+          description: Multiplier for extraction of unknown size, 1.0 to 10; 1.1 by default.
+        orphan_scan:
+          { type: boolean, description: Scan weekly for files no job owns. }
+        orphan_cleanup:
+          { type: boolean, description: Remove what the weekly scan finds. }
+        file_owner:
+          {
+            type: string,
+            description: "uid:gid applied to published files; empty leaves them.",
+          }
+        file_mode:
+          {
+            type: string,
+            description: "Octal mode such as 0664; empty leaves them.",
+          }
+    StorageSettingsReply:
+      type: object
+      properties:
+        settings: { $ref: "#/components/schemas/StorageSettings" }
+        defaults: { $ref: "#/components/schemas/StorageSettings" }
+        previous_incomplete:
+          type: array
+          items: { type: string }
+          description: Earlier incomplete folders that may still hold running jobs' files.
+        ownership:
+          type: object
+          properties:
+            can_change_owner: { type: boolean }
+            note: { type: string }
+            runs_as: { type: string }
+        orphans:
+          type: object
+          properties:
+            last_scan_at: { type: string, format: date-time }
+            next_scan_at: { type: string, format: date-time }
+            found: { type: integer }
+            bytes: { type: integer, format: int64 }
+        warnings: { type: array, items: { type: string } }
+    StorageIntake:
+      type: object
+      description: Whether intake is held for lack of space, and the folder that is short.
+      properties:
+        paused: { type: boolean }
+        waived:
+          {
+            type: boolean,
+            description: '"Resume anyway" is in force until space returns.',
+          }
+        reason: { type: string }
+        path: { type: string }
+        role: { type: string, enum: [incomplete, complete] }
+        free_bytes: { type: integer, format: int64 }
+        total_bytes: { type: integer, format: int64 }
+        used_percent: { type: integer }
+        threshold_bytes: { type: integer, format: int64 }
+        needed_bytes: { type: integer, format: int64 }
+        orphan_bytes: { type: integer, format: int64 }
+        orphan_count: { type: integer }
     StorageOrphan:
       type: object
       properties:

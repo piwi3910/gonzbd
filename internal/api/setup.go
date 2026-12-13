@@ -51,7 +51,7 @@ func (a *API) noteStorageChecked(ctx context.Context, resolved string, writable 
 	if a.settings == nil || !writable || resolved == "" {
 		return
 	}
-	for role, dir := range map[string]string{"incomplete": a.incompleteDir, "complete": a.completeDir} {
+	for role, dir := range map[string]string{"incomplete": a.incomplete(), "complete": a.complete()} {
 		if dir == "" {
 			continue
 		}

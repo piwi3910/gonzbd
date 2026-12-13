@@ -155,6 +155,52 @@ export const storageInfo = {
   ],
 };
 
+/** GET /api/v1/storage/settings (GONZBD-153): the values of the SettingsStorage artboard. */
+export const storageSettings = {
+  settings: {
+    incomplete_dir: "/downloads/incomplete",
+    complete_dir: "/downloads/complete",
+    min_free_bytes: 0,
+    min_free_percent: 8,
+    min_free_complete_bytes: GIB,
+    reserve_factor: 1.1,
+    orphan_scan: true,
+    orphan_cleanup: false,
+    file_owner: "1000:1000",
+    file_mode: "0664",
+  },
+  defaults: {
+    incomplete_dir: "/downloads/incomplete",
+    complete_dir: "/downloads/complete",
+    min_free_bytes: GIB,
+    min_free_percent: 0,
+    min_free_complete_bytes: GIB,
+    reserve_factor: 1.1,
+    orphan_scan: false,
+    orphan_cleanup: false,
+    file_owner: "",
+    file_mode: "",
+  },
+  previous_incomplete: [],
+  ownership: { can_change_owner: true, runs_as: "1000:1000" },
+  orphans: { found: 0, bytes: 0 },
+};
+
+/** The intake state of GET /api/v1/storage while a folder is nearly full (States artboard). */
+export const intakePaused = {
+  paused: true,
+  waived: false,
+  path: "/downloads/incomplete",
+  role: "incomplete",
+  free_bytes: 40 * GIB,
+  total_bytes: 512 * GIB,
+  used_percent: 92,
+  threshold_bytes: 61 * GIB,
+  needed_bytes: 41 * GIB,
+  orphan_bytes: 18 * GIB,
+  orphan_count: 2,
+};
+
 export const storageForecast = {
   start: "2026-05-01T12:00:00Z",
   step_seconds: 60,
@@ -753,6 +799,11 @@ export async function mockApi(
       }
       case "GET /api/v1/storage/forecast":
         return json(route, storageForecast);
+      case "GET /api/v1/storage/settings":
+      case "PUT /api/v1/storage/settings":
+        return json(route, storageSettings);
+      case "POST /api/v1/storage/intake/resume":
+        return json(route, { ...intakePaused, paused: false, waived: true });
       case "POST /api/v1/storage/cleanup": {
         const body = JSON.parse(req.postData() ?? "{}") as {
           dry_run?: boolean;

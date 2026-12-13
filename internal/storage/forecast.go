@@ -39,9 +39,12 @@ type ForecastInput struct {
 	Step    time.Duration
 	// Speed is the current decoded download speed in bytes per second; 0 when
 	// nothing downloads, which makes the projection flat.
-	Speed   int64
-	Jobs    []ForecastJob
-	Volumes []ForecastVolume
+	Speed int64
+	// ReserveFactor is the extraction reserve of the storage settings; 0
+	// reads as DefaultReserveFactor.
+	ReserveFactor float64
+	Jobs          []ForecastJob
+	Volumes       []ForecastVolume
 }
 
 // VolumeForecast is the projection for one volume.
@@ -80,8 +83,8 @@ const MaxForecastPoints = 721
 // The model is deliberately simple and conservative. Downloads run one after
 // another in queue order at the current speed; a download adds its bytes to
 // the incomplete directory as it goes. When a download is done its output is
-// extracted, which writes the extraction estimate (EstimateExtraction, 1.1x
-// the NZB size) next to the downloaded files; extraction is assumed to take
+// extracted, which writes the extraction estimate (EstimateExtractionFactor, the
+// reserve factor times the NZB size, 1.1 by default) next to the downloaded files; extraction is assumed to take
 // as long as the download of the same bytes at the current speed. The
 // published output then lands on the complete directory and the job's
 // downloaded files are cleaned from the incomplete directory, so on one
@@ -101,7 +104,7 @@ func Project(in ForecastInput) Forecast {
 	}
 	flat := in.Speed <= 0
 	sp := float64(max(in.Speed, 1))
-	sched := schedule(in.Jobs, sp)
+	sched := schedule(in.Jobs, sp, in.ReserveFactor)
 	for _, v := range in.Volumes {
 		vf := VolumeForecast{ID: v.ID, Roles: v.Roles, PauseThresholdBytes: v.PauseAt}
 		var free int64
@@ -140,14 +143,14 @@ type entry struct {
 	dlStart, dlEnd, exEnd float64
 }
 
-func schedule(jobs []ForecastJob, speed float64) []entry {
+func schedule(jobs []ForecastJob, speed, factor float64) []entry {
 	var cursor float64
 	out := make([]entry, 0, len(jobs))
 	for _, j := range jobs {
 		rem := float64(max(j.Remaining, 0))
 		e := entry{
 			held: math.Max(float64(j.Total)-rem, 0), remaining: rem,
-			out: float64(EstimateExtraction(j.Total, -1).Bytes),
+			out: float64(EstimateExtractionFactor(j.Total, -1, factor).Bytes),
 		}
 		if rem > 0 {
 			e.dlStart = cursor

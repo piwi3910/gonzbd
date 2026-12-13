@@ -27,8 +27,8 @@ func (a *API) getConfig(w http.ResponseWriter, r *http.Request) {
 	}
 	writeJSON(w, reply{"config": reply{
 		"misc": reply{
-			"complete_dir":  a.o.CompleteDir,
-			"download_dir":  a.o.IncompleteDir,
+			"complete_dir":  a.complete(),
+			"download_dir":  a.incomplete(),
 			"pre_check":     false,
 			"tv_categories": []string{}, "enable_tv_sorting": false,
 			"movie_categories": []string{}, "enable_movie_sorting": false,
@@ -64,7 +64,7 @@ func (a *API) fullStatus(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	writeJSON(w, reply{"status": reply{
-		"completedir": a.o.CompleteDir, "downloaddir": a.o.IncompleteDir,
+		"completedir": a.complete(), "downloaddir": a.incomplete(),
 		"paused": paused, "version": a.o.Version,
 	}})
 }
