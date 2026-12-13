@@ -9,6 +9,8 @@ interface Props {
   onDone: (s: SessionState) => void;
   /** The signed-out session; it says whether passkeys can be offered. */
   session?: Pick<SessionState, "passkeysAvailable">;
+  /** Why a sign-in link did not work, shown before anything is typed. */
+  notice?: string;
 }
 
 type Step = "password" | "totp" | "recovery";
@@ -18,13 +20,13 @@ function errorMessage(e: unknown): string {
 }
 
 /** The sign-in page of the Login artboard, with the two-factor step after a right password. */
-export function LoginPage({ onDone, session }: Props) {
+export function LoginPage({ onDone, session, notice }: Props) {
   const [username, setUsername] = useState("");
   const [password, setPassword] = useState("");
   const [remember, setRemember] = useState(false);
   const [code, setCode] = useState("");
   const [step, setStep] = useState<Step>("password");
-  const [error, setError] = useState("");
+  const [error, setError] = useState(notice ?? "");
   const [busy, setBusy] = useState(false);
 
   async function attempt(second?: { totp?: string; recoveryCode?: string }) {

@@ -162,9 +162,10 @@ const (
 
 // User is the signed-in user of a request.
 type User struct {
-	ID       int64
-	Username string
-	Role     Role
+	ID        int64
+	Username  string
+	Role      Role
+	TokenOnly bool // a kiosk account: signs in with a token, has no password, passkey or two-factor codes
 }
 
 type sessionInfo struct {
@@ -209,7 +210,7 @@ func (s *Service) Middleware(next http.Handler) http.Handler {
 			return
 		}
 		exempt := path == pathSession || path == pathSetup || path == pathLogin ||
-			path == pathPasskeyLoginBegin || path == pathPasskeyLoginFinish
+			path == pathPasskeyLoginBegin || path == pathPasskeyLoginFinish || path == pathTokenLogin
 		hasUser, err := s.hasUser(r.Context())
 		if err != nil {
 			s.log.Error("auth: user lookup", "err", err)
@@ -239,6 +240,12 @@ func (s *Service) Middleware(next http.Handler) http.Handler {
 				writeError(w, http.StatusForbidden, "invalid CSRF token")
 				return
 			}
+		}
+		// A kiosk has no sign-in of its own to manage: no password, two-factor
+		// codes or passkeys, whatever a handler would allow.
+		if sess.user.TokenOnly && manageOwnSignIn(r.Method, path) {
+			writeError(w, http.StatusForbidden, "a token-only account has no password, two-factor codes or passkeys")
+			return
 		}
 		// The one place roles are enforced: no handler checks them itself.
 		if sess.user.Role != RoleAdmin && !viewerMay(r.Method, path) {
@@ -276,6 +283,13 @@ func viewerMay(method, path string) bool {
 		return true
 	}
 	return false
+}
+
+// manageOwnSignIn reports whether the request sets up a password, two-factor
+// codes or a passkey for the signed-in user.
+func manageOwnSignIn(method, path string) bool {
+	return method == http.MethodPost && (path == pathPassword || strings.HasPrefix(path, "/api/v1/auth/totp/") ||
+		strings.HasPrefix(path, "/api/v1/auth/passkeys/register/"))
 }
 
 func stateChanging(method string) bool {
@@ -340,9 +354,9 @@ func (s *Service) lookupSession(r *http.Request) (sessionInfo, bool) {
 	var lastSeen, expires, role string
 	var remember int
 	err = s.st.Read().QueryRowContext(r.Context(),
-		`SELECT s.csrf_token, s.last_seen, s.expires_at, s.remember, s.session_id, u.id, u.username, u.role
+		`SELECT s.csrf_token, s.last_seen, s.expires_at, s.remember, s.session_id, u.id, u.username, u.role, u.token_only = 1
 		 FROM auth_sessions s JOIN users u ON u.id = s.user_id WHERE s.token_hash = ?`, th).
-		Scan(&sess.csrf, &lastSeen, &expires, &remember, &sess.sessionID, &sess.user.ID, &sess.user.Username, &role)
+		Scan(&sess.csrf, &lastSeen, &expires, &remember, &sess.sessionID, &sess.user.ID, &sess.user.Username, &role, &sess.user.TokenOnly)
 	if err != nil {
 		if !errors.Is(err, sql.ErrNoRows) {
 			s.log.Error("auth: session lookup", "err", err)
@@ -416,7 +430,7 @@ func (s *Service) createSession(ctx context.Context, w http.ResponseWriter, r *h
 			sess.sessionID, u.ID, device, clientIP(r), rem); err != nil {
 			return err
 		}
-		_, err := tx.ExecContext(ctx, `UPDATE users SET last_seen_at = ? WHERE id = ?`, now.Format(timeFormat), u.ID)
+		_, err := tx.ExecContext(ctx, `UPDATE users SET last_seen_at = ?, last_signin_at = ? WHERE id = ?`, now.Format(timeFormat), now.Format(timeFormat), u.ID)
 		return err
 	})
 	if err != nil {
@@ -447,12 +461,13 @@ type sessionResponse struct {
 	Passkeys          int    `json:"passkeys"`
 	PasskeysAvailable bool   `json:"passkeysAvailable"`
 	PasswordChangedAt string `json:"passwordChangedAt"`
+	TokenOnly         bool   `json:"tokenOnly"`
 }
 
 // response describes the signed-in user of sess.
 func (s *Service) response(r *http.Request, sess sessionInfo) sessionResponse {
 	resp := sessionResponse{Authenticated: true, Username: sess.user.Username, CSRFToken: sess.csrf,
-		Role: sess.user.Role, UserID: sess.user.ID}
+		Role: sess.user.Role, UserID: sess.user.ID, TokenOnly: sess.user.TokenOnly}
 	var totp string
 	err := s.st.Read().QueryRowContext(r.Context(),
 		`SELECT totp_secret, password_changed_at, (SELECT COUNT(*) FROM passkeys WHERE user_id = users.id) FROM users WHERE id = ?`,
@@ -641,9 +656,10 @@ func (s *Service) handleLogin(w http.ResponseWriter, r *http.Request) {
 	var u loginRow
 	var role string
 	err := s.st.Read().QueryRowContext(r.Context(),
-		`SELECT id, username, password_hash, role, totp_secret, totp_last_step, recovery_codes FROM users WHERE username = ? COLLATE NOCASE`,
-		strings.TrimSpace(c.Username)).Scan(&u.ID, &u.Username, &u.hash, &role, &u.totp, &u.lastStep, &u.recovery)
-	known := err == nil
+		`SELECT id, username, password_hash, role, totp_secret, totp_last_step, recovery_codes, token_only = 1 FROM users WHERE username = ? COLLATE NOCASE`,
+		strings.TrimSpace(c.Username)).Scan(&u.ID, &u.Username, &u.hash, &role, &u.totp, &u.lastStep, &u.recovery, &u.TokenOnly)
+	// A token-only account has no password: it answers like an unknown name.
+	known := err == nil && !u.TokenOnly
 	if err != nil && !errors.Is(err, sql.ErrNoRows) {
 		s.log.Error("auth: login lookup", "err", err)
 		writeError(w, http.StatusInternalServerError, "internal error")

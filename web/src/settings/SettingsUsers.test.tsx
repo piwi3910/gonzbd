@@ -611,3 +611,165 @@ describe("Users and keys: wording", () => {
     expect(changedLabel("", now)).toBe("Never changed");
   });
 });
+
+const kiosk = {
+  id: 3,
+  username: "Kiosk",
+  email: "",
+  role: "viewer",
+  totp: false,
+  passkeys: 0,
+  createdAt: iso(30 * DAY),
+  lastSeenAt: iso(3 * 3_600_000),
+  tokenOnly: true,
+  hasToken: true,
+  lastSignInAt: iso(3 * 3_600_000),
+};
+
+describe("Users and keys: token-only kiosk", () => {
+  const withKiosk = { "GET /api/v1/users": { users: [...users, kiosk] } };
+
+  it("lists a kiosk as Token only with its last sign-in time", async () => {
+    setup(withKiosk);
+    const row = (await screen.findByText("Kiosk")).closest("tr")!;
+    expect(within(row).getByText("Viewer")).toBeTruthy();
+    expect(within(row).getByText("Token only")).toBeTruthy();
+    expect(
+      within(row).getByText(/^\d\d:\d\d$|^\d+ min ago$|^yesterday$/),
+    ).toBeTruthy();
+    expect(signInLabel({ passkeys: 0, totp: false, tokenOnly: true })).toBe(
+      "Token only",
+    );
+  });
+
+  // The token cannot be shown again, so it must be on screen once, as a link.
+  it("creates a kiosk without a password and shows its link once", async () => {
+    const write = vi.fn(async () => undefined);
+    Object.defineProperty(navigator, "clipboard", {
+      value: { writeText: write },
+      configurable: true,
+    });
+    const api = setup({
+      ...withKiosk,
+      "POST /api/v1/users": () =>
+        new Response(
+          JSON.stringify({
+            ...kiosk,
+            id: 4,
+            username: "Lobby",
+            token: "4.secret",
+            signInPath: "/login?token=4.secret",
+          }),
+          { status: 201 },
+        ),
+    });
+    await userEvent.click(
+      await screen.findByRole("button", { name: "Invite user" }),
+    );
+    const dlg = screen.getByRole("dialog", { name: "Invite user" });
+    await userEvent.type(within(dlg).getByLabelText("Username"), "Lobby");
+    await userEvent.selectOptions(
+      within(dlg).getByLabelText("Sign-in"),
+      "token",
+    );
+    // No password field, and the role is fixed to viewer.
+    expect(within(dlg).queryByLabelText("Initial password")).toBeNull();
+    expect(
+      (within(dlg).getByLabelText("Role") as HTMLSelectElement).disabled,
+    ).toBe(true);
+    await userEvent.click(
+      within(dlg).getByRole("button", { name: "Create kiosk" }),
+    );
+    await waitFor(() =>
+      expect(sent(api, "POST", "/api/v1/users")).toEqual({
+        username: "Lobby",
+        role: "viewer",
+        signIn: "token",
+      }),
+    );
+    const shown = await screen.findByRole("dialog", {
+      name: "Sign-in link for Lobby",
+    });
+    const link = within(shown).getByLabelText(
+      "Sign-in link",
+    ) as HTMLInputElement;
+    expect(link.value).toMatch(/\/login\?token=4\.secret$/);
+    await userEvent.click(
+      within(shown).getByRole("button", { name: "Copy link" }),
+    );
+    expect(write).toHaveBeenCalledWith(link.value);
+    await userEvent.click(within(shown).getByRole("button", { name: "Done" }));
+    expect(screen.queryByDisplayValue(/4\.secret/)).toBeNull();
+  });
+
+  it("rotates a token after confirming and shows the new link once", async () => {
+    const api = setup({
+      ...withKiosk,
+      "POST /api/v1/users/3/token": {
+        ...kiosk,
+        token: "3.fresh",
+        signInPath: "/login?token=3.fresh",
+      },
+    });
+    await userEvent.click(
+      await screen.findByRole("button", { name: "More for Kiosk" }),
+    );
+    await userEvent.click(
+      screen.getByRole("menuitem", { name: "Rotate token" }),
+    );
+    const dlg = screen.getByRole("dialog", {
+      name: "Rotate the token of Kiosk?",
+    });
+    expect(api.calls.some((c) => c.path === "/api/v1/users/3/token")).toBe(
+      false,
+    );
+    await userEvent.click(
+      within(dlg).getByRole("button", { name: "Rotate token" }),
+    );
+    const shown = await screen.findByRole("dialog", {
+      name: "New sign-in link for Kiosk",
+    });
+    expect(
+      (within(shown).getByLabelText("Sign-in link") as HTMLInputElement).value,
+    ).toMatch(/token=3\.fresh$/);
+  });
+
+  it("revokes a token after confirming", async () => {
+    const api = setup({
+      ...withKiosk,
+      "DELETE /api/v1/users/3/token": { ...kiosk, hasToken: false },
+    });
+    await userEvent.click(
+      await screen.findByRole("button", { name: "More for Kiosk" }),
+    );
+    await userEvent.click(
+      screen.getByRole("menuitem", { name: "Revoke token" }),
+    );
+    const dlg = screen.getByRole("dialog", {
+      name: "Revoke the token of Kiosk?",
+    });
+    await userEvent.click(
+      within(dlg).getByRole("button", { name: "Revoke token" }),
+    );
+    await waitFor(() =>
+      expect(
+        api.calls.some(
+          (c) => c.method === "DELETE" && c.path === "/api/v1/users/3/token",
+        ),
+      ).toBe(true),
+    );
+  });
+
+  // A kiosk never becomes an admin and has no password to reset.
+  it("keeps a kiosk a viewer and offers no password", async () => {
+    setup(withKiosk);
+    await userEvent.click(
+      await screen.findByRole("button", { name: "Edit Kiosk" }),
+    );
+    const dlg = screen.getByRole("dialog", { name: "Edit Kiosk" });
+    expect(
+      (within(dlg).getByLabelText("Role") as HTMLSelectElement).disabled,
+    ).toBe(true);
+    expect(within(dlg).queryByLabelText("Reset password")).toBeNull();
+  });
+});

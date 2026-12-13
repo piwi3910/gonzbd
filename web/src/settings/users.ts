@@ -11,6 +11,17 @@ export interface UserRow {
   passkeys: number;
   createdAt: string;
   lastSeenAt: string | null;
+  /** A kiosk: a viewer that signs in with a token link and has no password. */
+  tokenOnly?: boolean;
+  /** False once the token of a kiosk was revoked. */
+  hasToken?: boolean;
+  lastSignInAt?: string | null;
+}
+
+/** What creating or rotating a kiosk's token returns; the token is shown once. */
+export interface KioskToken extends UserRow {
+  token: string;
+  signInPath: string;
 }
 
 export type ClientScope = "full" | "add_only" | "read_only" | "own_jobs_only";
@@ -81,7 +92,10 @@ export function ago(
 }
 
 /** "Passkey · 2 devices", "Password + TOTP" or "Password". */
-export function signInLabel(u: Pick<UserRow, "passkeys" | "totp">): string {
+export function signInLabel(
+  u: Pick<UserRow, "passkeys" | "totp"> & { tokenOnly?: boolean },
+): string {
+  if (u.tokenOnly) return "Token only";
   if (u.passkeys > 0)
     return `Passkey · ${u.passkeys} ${u.passkeys === 1 ? "device" : "devices"}`;
   return u.totp ? "Password + TOTP" : "Password";

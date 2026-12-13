@@ -2748,6 +2748,34 @@ paths:
                   error: { type: string }
                   totpRequired: { type: boolean }
         "429": { $ref: "#/components/responses/Error" }
+  /api/v1/auth/token:
+    post:
+      summary: Sign in a kiosk with its sign-in token
+      description: >
+        Exchanges the token of a token-only kiosk account (a viewer) for a
+        session. The sign-in link /login?token=... only carries the token to
+        the page, which sends it here and removes it from the address; the
+        server masks the token parameter in its request log. A wrong token
+        answers 401 and counts against the address and, when it names a kiosk,
+        against that account (429 with Retry-After once blocked). The session
+        is remembered (30 days idle) like a Keep me signed in session.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [token]
+              properties:
+                token: { type: string }
+      responses:
+        "200":
+          description: Signed in as the kiosk; the session cookie is set.
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/SessionState" }
+        "401": { $ref: "#/components/responses/Error" }
+        "429": { $ref: "#/components/responses/Error" }
   /api/v1/auth/logout:
     post:
       summary: End this session
@@ -3006,18 +3034,28 @@ paths:
           application/json:
             schema:
               type: object
-              required: [username, password, role]
+              required: [username, role]
               properties:
                 username: { type: string }
                 email: { type: string }
                 password: { type: string, minLength: 8 }
                 role: { type: string, enum: [admin, viewer] }
+                signIn:
+                  type: string
+                  enum: [password, token]
+                  description: >
+                    token creates a kiosk: a viewer with no password, which
+                    signs in with a token link. Then password is omitted and
+                    role must be viewer (400 otherwise).
       responses:
         "201":
-          description: The user.
+          description: The user; a kiosk comes with its token, shown once.
           content:
             application/json:
-              schema: { $ref: "#/components/schemas/User" }
+              schema:
+                oneOf:
+                  - $ref: "#/components/schemas/User"
+                  - $ref: "#/components/schemas/KioskToken"
         "400": { $ref: "#/components/responses/Error" }
         "409": { $ref: "#/components/responses/Error" }
   /api/v1/users/{id}:
@@ -3025,7 +3063,9 @@ paths:
       summary: Change a user (admin only)
       description: >
         Role, email, a new password (signs the user out everywhere) or a reset
-        of the two-factor codes. The last admin cannot be demoted (409).
+        of the two-factor codes. The last admin cannot be demoted (409). A
+        token-only account stays a viewer and takes no password or two-factor
+        reset (409).
       parameters:
         - { name: id, in: path, required: true, schema: { type: integer } }
       requestBody:
@@ -3055,6 +3095,38 @@ paths:
         - { name: id, in: path, required: true, schema: { type: integer } }
       responses:
         "200": { description: Deleted. }
+        "404": { $ref: "#/components/responses/Error" }
+        "409": { $ref: "#/components/responses/Error" }
+  /api/v1/users/{id}/token:
+    post:
+      summary: Rotate a kiosk's sign-in token (admin only)
+      description: >
+        The old token stops working and every session of the kiosk ends. The
+        new token is in the reply and is not shown again. 409 for an account
+        that is not token only.
+      parameters:
+        - { name: id, in: path, required: true, schema: { type: integer } }
+      responses:
+        "200":
+          description: The kiosk with its new token.
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/KioskToken" }
+        "404": { $ref: "#/components/responses/Error" }
+        "409": { $ref: "#/components/responses/Error" }
+    delete:
+      summary: Revoke a kiosk's sign-in token (admin only)
+      description: >
+        Ends every session of the kiosk; it cannot sign in until the token is
+        rotated. The account stays. 409 for an account that is not token only.
+      parameters:
+        - { name: id, in: path, required: true, schema: { type: integer } }
+      responses:
+        "200":
+          description: The kiosk, now with hasToken false.
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/User" }
         "404": { $ref: "#/components/responses/Error" }
         "409": { $ref: "#/components/responses/Error" }
   /api/v1/apikeys/{id}/rotate:
@@ -4153,6 +4225,8 @@ components:
           type: boolean
           description: Passkey sign-in can work for this request.
         passwordChangedAt: { type: string, format: date-time }
+        tokenOnly:
+          { type: boolean, description: The user is a token-only kiosk. }
     Passkey:
       type: object
       properties:
@@ -4203,6 +4277,24 @@ components:
         passkeys: { type: integer }
         createdAt: { type: string, format: date-time }
         lastSeenAt: { type: string, format: date-time, nullable: true }
+        tokenOnly:
+          type: boolean
+          description: A kiosk account, which signs in with a token link and has no password, passkey or two-factor codes.
+        hasToken:
+          { type: boolean, description: False once the token was revoked. }
+        lastSignInAt: { type: string, format: date-time, nullable: true }
+    KioskToken:
+      allOf:
+        - $ref: "#/components/schemas/User"
+        - type: object
+          properties:
+            token:
+              type: string
+              description: The sign-in token. Shown once, here; only its hash is stored.
+            signInPath:
+              type: string
+              example: /login?token=3.Qx7
+              description: The path of the sign-in link; prefix it with the address users reach gonzbd at.
     ClientKey:
       type: object
       properties:

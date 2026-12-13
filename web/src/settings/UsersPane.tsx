@@ -37,7 +37,10 @@ export function UsersPane({ push }: { push?: Push }) {
           <ClientKeysBox push={toast} />
         </>
       )}
-      {loaded && <SignInBox me={me} reloadMe={reloadMe} push={toast} />}
+      {/* A kiosk has no password, passkey or two-factor codes to manage. */}
+      {loaded && !me?.tokenOnly && (
+        <SignInBox me={me} reloadMe={reloadMe} push={toast} />
+      )}
       {own.node}
     </>
   );

@@ -57,6 +57,33 @@ forwarding headers, the host is a name (not an IP address) and the scheme is
 HTTPS (plain HTTP only on `localhost`). Otherwise passkey sign-in is reported
 unavailable (`passkeysAvailable: false`) and the UI hides it.
 
+## Kiosk users: token only
+
+For a wall display nobody types a password into, an admin invites a user with
+sign-in **Token only** (Settings, Users and keys, Invite user). The account is
+a viewer, always: GONZBD-ADR-13 allows only the admin and viewer roles, and a
+token-only account can never be given the admin role (the API answers `409`,
+and the database refuses it as well). It has no password, passkey or
+two-factor codes, cannot add any, and the password reset command leaves it
+alone. The users list shows it as "Token only" with its last sign-in time.
+
+- **The link.** Creating the account shows a sign-in link such as
+  `https://dl.example.com/login?token=...` once. gonzbd keeps only a SHA-256 of
+  the token (192 bits of randomness), so the link cannot be shown again;
+  rotate the token to make a new one. Opening the link signs the display in as
+  a viewer, with a session that stays signed in as long as it is used.
+- **Not in history or logs.** The page takes the token from the address,
+  replaces the address at once and sends the token to `POST /api/v1/auth/token`
+  in the request body. The request log masks the `token` parameter, and a link
+  with the token after `#` (`/login#token=...`) is never sent to the server at
+  all.
+- **Rotate and revoke.** Rotating replaces the token and signs the kiosk out;
+  revoking removes the token and signs it out, and the account stays listed
+  until deleted. Both are in the row's menu and ask first.
+- **Bad tokens.** A wrong token counts against the sender's address, and
+  against the kiosk account when it names one: the same limits as a wrong
+  password (five failures, then `429` with `Retry-After`).
+
 ## API keys per client
 
 **Settings, Users and keys, API keys per app** makes one key per client. A key

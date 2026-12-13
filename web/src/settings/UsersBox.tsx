@@ -14,7 +14,19 @@ import {
 import { Box, LoadState, type Push } from "./common.tsx";
 import { errorText } from "./helpers.ts";
 import { useLoad } from "./hooks.ts";
-import { ago, signInLabel, type Role, type UserRow } from "./users.ts";
+import { ShownLink, TokenAction } from "./KioskDialogs.tsx";
+import {
+  ago,
+  signInLabel,
+  type KioskToken,
+  type Role,
+  type UserRow,
+} from "./users.ts";
+
+const SIGN_INS = [
+  { value: "password", label: "Password" },
+  { value: "token", label: "Token only: a link for a wall display" },
+];
 
 const ROLES = [
   { value: "admin", label: "Admin: changes everything" },
@@ -26,10 +38,12 @@ function Invite({
   onDone,
 }: {
   onClose: () => void;
-  onDone: (name: string) => void;
+  onDone: (name: string, kiosk?: KioskToken) => void;
 }) {
   const [username, setUsername] = useState("");
   const [email, setEmail] = useState("");
+  const [signIn, setSignIn] = useState("password");
+  const tokenOnly = signIn === "token";
   const [role, setRole] = useState<Role>("viewer");
   const [password, setPassword] = useState("");
   const [error, setError] = useState("");
@@ -37,11 +51,23 @@ function Invite({
 
   async function save() {
     if (!username.trim()) return setError("Enter a username");
-    if (password.length < 8)
+    if (!tokenOnly && password.length < 8)
       return setError("The password must be at least 8 characters");
     setBusy(true);
     setError("");
     try {
+      if (tokenOnly) {
+        const made = await api<KioskToken>("/api/v1/users", {
+          method: "POST",
+          body: {
+            username: username.trim(),
+            email: email.trim() || undefined,
+            role: "viewer",
+            signIn: "token",
+          },
+        });
+        return onDone(username.trim(), made);
+      }
       await api("/api/v1/users", {
         method: "POST",
         body: {
@@ -61,7 +87,11 @@ function Invite({
   return (
     <Modal
       title="Invite user"
-      description="They sign in with this password, then can add a passkey of their own."
+      description={
+        tokenOnly
+          ? "A viewer that signs in with a link, not a password: for a wall display. You get the link once, after you create it."
+          : "They sign in with this password, then can add a passkey of their own."
+      }
       onClose={onClose}
       width={460}
       actions={
@@ -70,7 +100,7 @@ function Invite({
             Cancel
           </Button>
           <Button size="sm" disabled={busy} onClick={() => void save()}>
-            Create user
+            {tokenOnly ? "Create kiosk" : "Create user"}
           </Button>
         </>
       }
@@ -91,18 +121,30 @@ function Invite({
           onChange={(e) => setEmail(e.target.value)}
         />
         <Select
+          label="Sign-in"
+          options={SIGN_INS}
+          value={signIn}
+          onChange={(e) => setSignIn(e.target.value)}
+        />
+        <Select
           label="Role"
           options={ROLES}
-          value={role}
+          value={tokenOnly ? "viewer" : role}
+          disabled={tokenOnly}
+          hint={
+            tokenOnly ? "A token-only account is always a viewer" : undefined
+          }
           onChange={(e) => setRole(e.target.value as Role)}
         />
-        <Input
-          label="Initial password"
-          type="password"
-          autoComplete="new-password"
-          value={password}
-          onChange={(e) => setPassword(e.target.value)}
-        />
+        {!tokenOnly && (
+          <Input
+            label="Initial password"
+            type="password"
+            autoComplete="new-password"
+            value={password}
+            onChange={(e) => setPassword(e.target.value)}
+          />
+        )}
         {error && (
           <p className="gz-set-err" role="alert">
             {error}
@@ -133,7 +175,7 @@ function Edit({
     const body: Record<string, unknown> = {};
     if (role !== user.role) body.role = role;
     if (email.trim() !== user.email) body.email = email.trim();
-    if (password) {
+    if (password && !user.tokenOnly) {
       if (password.length < 8)
         return setError("The password must be at least 8 characters");
       body.password = password;
@@ -173,6 +215,12 @@ function Edit({
           label="Role"
           options={ROLES}
           value={role}
+          disabled={user.tokenOnly}
+          hint={
+            user.tokenOnly
+              ? "A token-only account is always a viewer"
+              : undefined
+          }
           onChange={(e) => setRole(e.target.value as Role)}
         />
         <Input
@@ -182,14 +230,16 @@ function Edit({
           value={email}
           onChange={(e) => setEmail(e.target.value)}
         />
-        <Input
-          label="Reset password"
-          type="password"
-          autoComplete="new-password"
-          hint="Leave empty to keep the current password. All of their sessions end."
-          value={password}
-          onChange={(e) => setPassword(e.target.value)}
-        />
+        {!user.tokenOnly && (
+          <Input
+            label="Reset password"
+            type="password"
+            autoComplete="new-password"
+            hint="Leave empty to keep the current password. All of their sessions end."
+            value={password}
+            onChange={(e) => setPassword(e.target.value)}
+          />
+        )}
         {user.totp && (
           <Checkbox
             label="Reset two-factor"
@@ -214,6 +264,14 @@ export function UsersBox({ push, me }: { push: Push; me?: number }) {
   const [inviting, setInviting] = useState(false);
   const [editing, setEditing] = useState<UserRow | null>(null);
   const [deleting, setDeleting] = useState<UserRow | null>(null);
+  const [tokenAction, setTokenAction] = useState<{
+    kind: "rotate" | "revoke";
+    user: UserRow;
+  } | null>(null);
+  const [shown, setShown] = useState<{
+    link: KioskToken;
+    rotated: boolean;
+  } | null>(null);
   const [error, setError] = useState("");
   const [busy, setBusy] = useState(false);
   const users = list.data?.users ?? [];
@@ -310,11 +368,18 @@ export function UsersBox({ push, me }: { push: Push; me?: number }) {
                       </Badge>
                     </td>
                     <td>
-                      <span style={{ fontSize: 12 }}>{signInLabel(u)}</span>
+                      <span style={{ fontSize: 12 }}>
+                        {signInLabel(u)}
+                        {u.tokenOnly && !u.hasToken && (
+                          <small> · revoked</small>
+                        )}
+                      </span>
                     </td>
                     <td>
                       <span className="gz-mono" style={{ fontSize: 12 }}>
-                        {u.id === me ? "now" : ago(u.lastSeenAt)}
+                        {u.id === me
+                          ? "now"
+                          : ago(u.lastSeenAt ?? u.lastSignInAt)}
                       </span>
                     </td>
                     <td className="gz-right">
@@ -333,6 +398,33 @@ export function UsersBox({ push, me }: { push: Push; me?: number }) {
                             />
                           }
                           items={[
+                            ...(u.tokenOnly
+                              ? [
+                                  {
+                                    label: "Rotate token",
+                                    icon: "refresh-cw" as const,
+                                    onSelect: () =>
+                                      setTokenAction({
+                                        kind: "rotate",
+                                        user: u,
+                                      }),
+                                  },
+                                  ...(u.hasToken
+                                    ? [
+                                        {
+                                          label: "Revoke token",
+                                          icon: "ban" as const,
+                                          danger: true,
+                                          onSelect: () =>
+                                            setTokenAction({
+                                              kind: "revoke",
+                                              user: u,
+                                            }),
+                                        },
+                                      ]
+                                    : []),
+                                ]
+                              : []),
                             {
                               label: "Delete user",
                               icon: "trash-2",
@@ -357,11 +449,37 @@ export function UsersBox({ push, me }: { push: Push; me?: number }) {
       {inviting && (
         <Invite
           onClose={() => setInviting(false)}
-          onDone={(name) => {
+          onDone={(name, kiosk) => {
             setInviting(false);
-            push({ tone: "good", title: `${name} was invited` });
+            if (kiosk) setShown({ link: kiosk, rotated: false });
+            else push({ tone: "good", title: `${name} was invited` });
             list.reload();
           }}
+        />
+      )}
+      {tokenAction && (
+        <TokenAction
+          kind={tokenAction.kind}
+          user={tokenAction.user}
+          push={push}
+          onClose={() => setTokenAction(null)}
+          onRotated={(t) => {
+            setTokenAction(null);
+            setShown({ link: t, rotated: true });
+            list.reload();
+          }}
+          onRevoked={() => {
+            setTokenAction(null);
+            list.reload();
+          }}
+        />
+      )}
+      {shown && (
+        <ShownLink
+          shown={shown.link}
+          rotated={shown.rotated}
+          push={push}
+          onClose={() => setShown(null)}
         />
       )}
       {editing && (

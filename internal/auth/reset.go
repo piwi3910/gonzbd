@@ -96,6 +96,13 @@ func ResetPassword(ctx context.Context, st *store.Store, username, password stri
 			}
 			return err
 		}
+		var tokenOnly bool
+		if err := tx.QueryRowContext(ctx, `SELECT token_only = 1 FROM users WHERE id = ?`, id).Scan(&tokenOnly); err != nil {
+			return err
+		}
+		if tokenOnly {
+			return errTokenOnly
+		}
 		if _, err := tx.ExecContext(ctx, `UPDATE users SET password_hash = ?, updated_at = ?, password_changed_at = ? WHERE id = ?`, hash, now, now, id); err != nil {
 			return err
 		}
