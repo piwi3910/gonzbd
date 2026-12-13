@@ -118,6 +118,10 @@ const restorePreview = {
   schema_version: 137,
   contains_secrets: false,
   secrets: "encrypted",
+  // Made by another instance's backup key: the restore dialog asks for it.
+  sealing: "key",
+  key_id: "f00dfacecafe0001",
+  secrets_open: false,
   comparison: {
     servers: { backup: 3, now: 4, only_now: ["Delta"], only_backup: [] },
     categories: { backup: 6, now: 6, changed: 2 },
@@ -386,8 +390,13 @@ export function settings137Route(
         keep_days: 14,
         folder: "/config/backups",
         default_folder: "/config/backups",
-        include_secrets: true,
+        key_id: "a1b2c3d4e5f60718",
       });
+    case "POST /api/v1/backups/key":
+      // The password of the e2e user is "fake-password-0001".
+      return JSON.parse(body ?? "{}").password === "fake-password-0001"
+        ? ok({ key_id: "a1b2c3d4e5f60718", key: "ab".repeat(32) })
+        : ok({ error: "current password is incorrect" }, 403);
     case "POST /api/v1/import/sabnzbd/preview":
       return ok(importPreview);
     case "POST /api/v1/import/sabnzbd/apply":

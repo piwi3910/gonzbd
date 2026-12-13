@@ -2,11 +2,12 @@
 //
 // A backup is a .tar.gz with manifest.json, gonzbd.db (an online SQLite
 // snapshot, the sqlite backup API and not a file copy, taken while the
-// application keeps running) and, only when the backup was made with a
-// passphrase, secrets.enc. The snapshot holds everything gonzbd persists
-// except its secrets (server passwords, API keys and the like): those are
-// blanked in it, and written encrypted in secrets.enc when asked for
-// (secrets.go). Backups never include downloaded data, incomplete files or logs.
+// application keeps running) and secrets.enc. The snapshot holds everything
+// gonzbd persists except its secrets (server passwords, API keys and the
+// like): those are blanked in it and written encrypted in secrets.enc,
+// sealed with the instance backup key or, for a backup on request, a
+// passphrase (secrets.go, key.go). Backups never include downloaded data,
+// incomplete files or logs.
 //
 // Restore is offline: it refuses while an instance holds the state
 // directory lock, verifies the manifest, checksum and schema, and replaces
@@ -34,9 +35,11 @@ import (
 const (
 	// Format identifies the archive; FormatVersion changes when its layout does.
 	Format = "gonzbd-backup"
-	// FormatVersion 2 keeps secrets out of the snapshot (GONZBD-156). Version 1
-	// archives, which hold them in the clear, are still read.
-	FormatVersion = 2
+	// FormatVersion 3 names in the manifest what the secrets are sealed with,
+	// the instance backup key or a passphrase (GONZBD-161). Version 2 keeps
+	// secrets out of the snapshot (GONZBD-156), sealed with a passphrase.
+	// Version 1 archives hold them in the clear. All are still read.
+	FormatVersion = 3
 
 	manifestName = "manifest.json"
 	dbName       = "gonzbd.db"
@@ -53,7 +56,7 @@ const SecretsWarning = "this backup contains secrets: usenet server passwords an
 	"Anyone who can read the file can use them. Keep it private; rotate the keys and passwords if it was exposed."
 
 // EncryptedSecretsNote is shown for a backup whose secrets are encrypted.
-const EncryptedSecretsNote = "this backup's secrets are encrypted with the passphrase it was made with; without that passphrase they cannot be recovered. " +
+const EncryptedSecretsNote = "this backup's secrets are encrypted with the instance backup key or the passphrase it was made with; without one of them they cannot be recovered. " +
 	"The rest of the backup is not encrypted: it holds server names, hosts, categories, history and password hashes."
 
 // Manifest describes a backup.
@@ -81,11 +84,13 @@ type Options struct {
 	TempDir string
 	// Now is the clock; default time.Now.
 	Now func() time.Time
-	// IncludeSecrets writes the secrets, encrypted with Passphrase, as
-	// secrets.enc. Without it the archive holds none. The passphrase is used
-	// for this call only; it is never stored or logged.
-	IncludeSecrets bool
-	Passphrase     string
+	// Key is the instance backup key. Every archive holds secrets.enc sealed
+	// with it, unless Passphrase is set; without either the archive holds no
+	// secrets (an offline tool with no state directory).
+	Key []byte
+	// Passphrase seals the secrets with a passphrase instead of Key. It is
+	// used for this call only; it is never stored or logged.
+	Passphrase string
 }
 
 // SecretsState reports what the archive holds in the way of secrets.
@@ -106,7 +111,7 @@ func Write(ctx context.Context, st *store.Store, w io.Writer, o Options) (Manife
 	if o.Now == nil {
 		o.Now = time.Now
 	}
-	if o.IncludeSecrets && len(o.Passphrase) < MinPassphrase {
+	if o.Passphrase != "" && len(o.Passphrase) < MinPassphrase {
 		return Manifest{}, ErrPassphraseRequired
 	}
 	dir, err := os.MkdirTemp(o.TempDir, "gonzbd-backup-")
@@ -135,8 +140,8 @@ func Write(ctx context.Context, st *store.Store, w io.Writer, o Options) (Manife
 		CreatedAt: o.Now().UTC(), DBFile: dbName, DBBytes: size, DBSHA256: sum,
 	}
 	var sealed []byte
-	if o.IncludeSecrets {
-		ct, info, err := sealSecrets(items, o.Passphrase, sum)
+	if o.Passphrase != "" || len(o.Key) > 0 {
+		ct, info, err := sealSecrets(items, o.Passphrase, o.Key, sum)
 		if err != nil {
 			return Manifest{}, err
 		}

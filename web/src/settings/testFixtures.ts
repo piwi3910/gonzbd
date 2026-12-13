@@ -368,8 +368,9 @@ export function baseRoutes(): Record<string, unknown> {
       keep_days: 14,
       folder: "/config/backups",
       default_folder: "/config/backups",
-      include_secrets: false,
+      key_id: "a1b2c3d4e5f60718",
     },
+    "GET /api/v1/auth/session": { authenticated: true, totp: false },
     "GET /api/v1/backups": { backups },
     "GET /api/v1/integrations/clients": clients,
     "GET /api/v1/settings/integrations": {

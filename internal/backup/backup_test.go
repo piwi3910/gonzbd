@@ -99,7 +99,7 @@ func TestRestoreReplacesDatabase(t *testing.T) {
 		t.Fatal(err)
 	}
 	archive := filepath.Join(t.TempDir(), "b.tar.gz")
-	if _, err := WriteFile(ctx, src, archive, Options{IncludeSecrets: true, Passphrase: "fake passphrase 1"}); err != nil {
+	if _, err := WriteFile(ctx, src, archive, Options{Passphrase: "fake passphrase 1"}); err != nil {
 		t.Fatal(err)
 	}
 	if fi, err := os.Stat(archive); err != nil || fi.Mode().Perm() != 0o600 {
@@ -173,7 +173,7 @@ func TestRestoreReplacesDatabase(t *testing.T) {
 	foreign := filepath.Join(t.TempDir(), "foreign.tar.gz")
 	rewrite(t, archive, foreign, func(name string, b []byte) []byte {
 		if name == manifestName {
-			return bytes.Replace(b, []byte(`"format_version": 2`), []byte(`"format_version": 99`), 1)
+			return bytes.Replace(b, []byte(`"format_version": 3`), []byte(`"format_version": 99`), 1)
 		}
 		return b
 	})

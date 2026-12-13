@@ -21,6 +21,8 @@ type Handler struct {
 	AppVersion string
 	TempDir    string
 	Logger     *slog.Logger
+	// Key is the instance backup key the secrets are sealed with.
+	Key []byte
 
 	mu sync.Mutex
 }
@@ -33,9 +35,9 @@ func (h *Handler) Routes(mux interface {
 	mux.Handle("POST /api/v1/backup", http.HandlerFunc(h.serve))
 }
 
-// serve answers the download. The body may be {"passphrase": "..."}: the
-// archive then includes the secrets, encrypted with it. Without a body it
-// holds none. The passphrase is used for this request only.
+// serve answers the download. The archive holds the secrets sealed with the
+// instance backup key; the body may be {"passphrase": "..."} to seal them with
+// that passphrase instead. The passphrase is used for this request only.
 func (h *Handler) serve(w http.ResponseWriter, r *http.Request) {
 	var body struct {
 		Passphrase string `json:"passphrase"`
@@ -65,7 +67,7 @@ func (h *Handler) serve(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	defer tmp.cleanup()
-	m, err := Write(r.Context(), h.Store, tmp.f, Options{AppVersion: h.AppVersion, TempDir: h.TempDir, Now: func() time.Time { return now }, IncludeSecrets: body.Passphrase != "", Passphrase: body.Passphrase})
+	m, err := Write(r.Context(), h.Store, tmp.f, Options{AppVersion: h.AppVersion, TempDir: h.TempDir, Now: func() time.Time { return now }, Key: h.Key, Passphrase: body.Passphrase})
 	if err != nil {
 		h.fail(w, err)
 		return

@@ -273,10 +273,13 @@ single instance with one state volume; do not run replicas.
 State is one SQLite database, so a backup is a consistent snapshot of it
 (SQLite's online backup API, while downloads run). Downloaded files are not
 part of a backup. The full format and guarantees are in
-[backup.md](backup.md). A backup holds **no secrets** unless you give it a
-passphrase, which encrypts them (provider passwords, API keys): without that
-passphrase they cannot be recovered. The rest of a backup is not encrypted;
-keep it private.
+[backup.md](backup.md). Every backup holds the secrets (provider passwords,
+API keys), encrypted with the instance backup key, `backup.key` in the state
+directory; Settings, Backup and import shows it after you sign in again. Keep
+a copy of the key somewhere other than the host: with the state directory
+lost, the secrets of a backup cannot be recovered without it. A backup on
+request may be sealed with a passphrase instead. The rest of a backup is not
+encrypted; keep it private.
 
 Online, from the container (this is what the smoke test runs):
 
@@ -472,7 +475,9 @@ metric reference and a scrape configuration are in [metrics.md](metrics.md).
   `GONZBD_URL_FETCH_ALLOW_PRIVATE=true` (needed if your indexer is on your
   LAN).
 - Masking in the UI is not encryption. Secrets are stored in the database
-  and in backups in the clear, protected only by file permissions and the
-  state volume. TLS to providers and NZB URLs is validated.
+  in the clear, protected only by file permissions and the state volume;
+  in backups they are encrypted with the backup key (`backup.key`, beside
+  the database), so the key protects a backup copied away, not the instance's
+  own disk. TLS to providers and NZB URLs is validated.
 - Behind a proxy, set `GONZBD_TRUSTED_PROXIES` correctly; see
   [reverse-proxy.md](reverse-proxy.md).

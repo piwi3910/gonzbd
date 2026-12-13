@@ -102,11 +102,18 @@ func runServe(ctx context.Context, configPath string, environ []string, stderr i
 	errc := make(chan error, 1)
 	go func() { errc <- srv.ListenAndServe(httpCtx) }()
 
+	// GONZBD-161: the backup key lives beside the database, not in it, so it
+	// is there before any migration runs; every backup seals its secrets with it.
+	backupKey, err := backup.LoadOrCreateKey(cfg.StateDir)
+	if err != nil {
+		stopHTTP()
+		return errors.Join(err, <-errc)
+	}
 	// GONZBD-154: the first start of a new version writes a "before upgrade"
 	// backup of the database before any migration runs.
 	st, err := store.OpenWith(appCtx, filepath.Join(cfg.StateDir, backup.DBFile), store.Options{
 		BeforeMigrate: backup.BeforeUpgrade(backup.ServiceOptions{
-			Dir: filepath.Join(cfg.StateDir, "backups"), TempDir: cfg.TempDir, Logger: logger,
+			Dir: filepath.Join(cfg.StateDir, "backups"), TempDir: cfg.TempDir, Logger: logger, Key: backupKey,
 		}, buildinfo.Version),
 	})
 	if err != nil {
