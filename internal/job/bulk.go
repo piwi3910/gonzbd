@@ -131,7 +131,7 @@ func (r *Repo) bulkOne(ctx context.Context, tx *sql.Tx, id string, op BulkOp, ou
 			refuse("cannot go to " + string(to))
 			return nil
 		}
-		if err := r.transitionTx(ctx, tx, id, to, ""); err != nil {
+		if err := r.transitionTx(ctx, tx, id, to, "", ""); err != nil {
 			return err
 		}
 	}

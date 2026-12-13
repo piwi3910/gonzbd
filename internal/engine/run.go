@@ -147,8 +147,9 @@ type jobRun struct {
 	kick     chan struct{}
 	ckptKick chan struct{}
 
-	p2      *par2Job // inline PAR2 verification; nil when the job has none
-	failWhy string   // why the job failed, when the engine decided that itself
+	p2       *par2Job        // inline PAR2 verification; nil when the job has none
+	failCode job.FailureCode // the code that goes with failWhy
+	failWhy  string          // why the job failed, when the engine decided that itself
 }
 
 func (r *jobRun) setPhase(s *segState, p segPhase) {
@@ -814,8 +815,8 @@ func (e *Engine) prepare(ctx context.Context, j job.Job) (*jobRun, error) {
 	return r, nil
 }
 
-func (e *Engine) failJob(ctx context.Context, id, why string) {
-	if err := e.o.Jobs.Transition(ctx, id, job.Failed, why); err != nil {
+func (e *Engine) failJob(ctx context.Context, id string, code job.FailureCode, why string) {
+	if err := e.o.Jobs.Fail(ctx, id, code, why); err != nil {
 		e.log.Error("engine: cannot fail job", "job", id, "err", err)
 	}
 }
@@ -833,7 +834,7 @@ func (e *Engine) runJob(ctx context.Context, j job.Job) {
 	if err != nil {
 		if ctx.Err() == nil {
 			e.log.Error("engine: cannot prepare job", "job", j.ID, "err", err)
-			e.failJob(bg, j.ID, "cannot start download: "+err.Error())
+			e.failJob(bg, j.ID, job.CodeOf(err, job.CodeFailed), "cannot start download: "+err.Error())
 			return
 		}
 		e.interrupted(ctx, bg, j.ID)
@@ -845,7 +846,7 @@ func (e *Engine) runJob(ctx context.Context, j job.Job) {
 	for res == outDone && r.p2 != nil {
 		again, why := r.par2Next(bg)
 		if why != "" {
-			r.failWhy, res = why, outFail
+			r.failWhy, r.failCode, res = why, job.CodeRepairInsufficient, outFail
 			break
 		}
 		if !again {
@@ -882,14 +883,14 @@ func (e *Engine) runJob(ctx context.Context, j job.Job) {
 	case outInterrupted:
 		e.interrupted(ctx, bg, j.ID)
 	case outFail:
-		e.failJob(bg, j.ID, r.failWhy)
+		e.failJob(bg, j.ID, r.failCode, r.failWhy)
 	case outError:
 		if r.failWhy != "" {
 			r.p2.saveEarly(bg)
-			e.failJob(bg, j.ID, r.failWhy)
+			e.failJob(bg, j.ID, r.failCode, r.failWhy)
 			break
 		}
-		e.failJob(bg, j.ID, "download stopped: "+r.err.Error())
+		e.failJob(bg, j.ID, job.CodeOf(r.err, job.CodeFailed), "download stopped: "+r.err.Error())
 	default:
 		e.finish(bg, ctx, r)
 	}
@@ -909,7 +910,7 @@ func (e *Engine) interrupted(ctx, bg context.Context, id string) {
 // are missing everywhere and PAR2 cannot rebuild them, otherwise hand off or publish.
 func (e *Engine) finish(ctx, runCtx context.Context, r *jobRun) {
 	if why := r.failureWhy(); why != "" {
-		e.failJob(ctx, r.j.ID, why)
+		e.failJob(ctx, r.j.ID, job.CodeArticlesMissing, why)
 		return
 	}
 	if e.o.OnDownloaded != nil {
@@ -921,7 +922,7 @@ func (e *Engine) finish(ctx, runCtx context.Context, r *jobRun) {
 			return // stays waiting_for_space; the next start requeues it
 		}
 		e.log.Error("engine: publish failed", "job", r.j.ID, "err", err)
-		e.failJob(ctx, r.j.ID, "publishing output failed: "+err.Error())
+		e.failJob(ctx, r.j.ID, job.CodeOf(err, job.CodePublishFailed), "publishing output failed: "+err.Error())
 	}
 }
 

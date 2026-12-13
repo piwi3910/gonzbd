@@ -73,7 +73,7 @@ func (e *Engine) Reconcile(ctx context.Context) (ReconcileReport, error) {
 				err = e.o.Jobs.Transition(ctx, r.id, job.Queued, "")
 				rep.Requeued = append(rep.Requeued, r.id)
 			} else {
-				err = e.o.Jobs.Transition(ctx, r.id, job.Failed, "interrupted while fetching the NZB and no NZB was stored")
+				err = e.o.Jobs.Fail(ctx, r.id, job.CodeInterrupted, "interrupted while fetching the NZB and no NZB was stored")
 				rep.Failed = append(rep.Failed, r.id)
 			}
 		case job.Verifying, job.Repairing, job.Extracting:
@@ -138,9 +138,9 @@ func (e *Engine) cleanPublished(ctx context.Context, rep *ReconcileReport, id st
 func (e *Engine) requeueOrFail(ctx context.Context, rep *ReconcileReport, id string, hasData bool, why string) error {
 	if !hasData {
 		rep.Failed = append(rep.Failed, id)
-		return e.o.Jobs.Transition(ctx, id, job.Failed, why+" and its downloaded data is gone")
+		return e.o.Jobs.Fail(ctx, id, job.CodeInterrupted, why+" and its downloaded data is gone")
 	}
-	if err := e.o.Jobs.Transition(ctx, id, job.Failed, why+"; requeued to resume from its data"); err != nil {
+	if err := e.o.Jobs.Fail(ctx, id, job.CodeInterrupted, why+"; requeued to resume from its data"); err != nil {
 		return err
 	}
 	rep.Requeued = append(rep.Requeued, id)

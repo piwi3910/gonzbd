@@ -150,14 +150,16 @@ func (s *Service) runFetch(j job.Job, raw string, sub Submission, namedByCaller 
 		return
 	}
 	reason := RedactText(strings.ReplaceAll(err.Error(), raw, j.Source))
+	failCode := job.CodeFetchFailed
 	if s.ctx.Err() != nil {
 		reason = "gonzbd stopped while fetching the NZB; submit it again"
+		failCode = job.CodeInterrupted
 	}
 	s.log.Warn("fetching NZB failed", "job", j.ID, "url", j.Source, "reason", reason)
 	// Record the failure even when shutting down.
 	ctx, cancel := context.WithTimeout(context.WithoutCancel(s.ctx), 10*time.Second)
 	defer cancel()
-	if terr := s.o.Jobs.Transition(ctx, j.ID, job.Failed, "fetching NZB: "+reason); terr != nil {
+	if terr := s.o.Jobs.Fail(ctx, j.ID, failCode, "fetching NZB: "+reason); terr != nil {
 		s.log.Error("recording NZB fetch failure", "job", j.ID, "err", terr)
 	}
 }

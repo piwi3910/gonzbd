@@ -239,6 +239,33 @@ describe("History summary and table", () => {
     expect(s.has("outcome")).toBe(false);
   });
 
+  // Picking a failure reason must reach the list as code=, return to page one,
+  // and leave the summary alone so the tabs keep counting every outcome.
+  it("filters by failure reason", async () => {
+    const { calls } = setup();
+    await screen.findByText("Release a");
+    const select = screen.getByLabelText("Failure reason");
+    expect(
+      within(select)
+        .getAllByRole("option")
+        .map((o) => o.textContent),
+    ).toContain("Not enough repair data");
+    await userEvent.selectOptions(select, "repair_insufficient");
+    await waitFor(() =>
+      expect(
+        listCalls(calls).some((p) => p.get("code") === "repair_insufficient"),
+      ).toBe(true),
+    );
+    const last = listCalls(calls).at(-1)!;
+    expect(last.get("offset")).toBe("0");
+    const s = listCalls(calls, "/api/v1/history/summary").at(-1)!;
+    expect(s.has("code")).toBe(false);
+    await userEvent.selectOptions(select, "");
+    await waitFor(() =>
+      expect(listCalls(calls).at(-1)!.has("code")).toBe(false),
+    );
+  });
+
   // Typing must not query on every keystroke.
   it("waits for a pause in typing before searching", async () => {
     const { calls } = setup();

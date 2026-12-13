@@ -29,6 +29,7 @@ import {
   fetchCategories,
   retryJobs,
   type HistoryFilter,
+  type FailureCode,
   type Outcome,
 } from "./actions.ts";
 import { Details } from "./Details.tsx";
@@ -36,6 +37,8 @@ import {
   bytesParts,
   dayLabel,
   durationParts,
+  FAILURE_CODES,
+  FAILURE_TITLE,
   finishedText,
   lastDays,
   OUTCOME_BADGE,
@@ -100,6 +103,7 @@ export function History() {
   const [search, setSearch] = useState("");
   const [q, setQ] = useState("");
   const [category, setCategory] = useState("");
+  const [code, setCode] = useState<FailureCode>("");
   const [range, setRange] = useState<DateRange>(() => lastDays(DEFAULT_DAYS));
   const [sort, setSort] = useState("");
   const [page, setPage] = useState(1);
@@ -115,7 +119,7 @@ export function History() {
     const t = setTimeout(() => setQ(search.trim()), SEARCH_DEBOUNCE_MS);
     return () => clearTimeout(t);
   }, [search, q]);
-  useEffect(() => setPage(1), [tab, q, category, range, sort]);
+  useEffect(() => setPage(1), [tab, q, category, code, range, sort]);
 
   // A range still being picked (one end chosen) waits for its second end.
   const [applied, setApplied] = useState(range);
@@ -129,9 +133,10 @@ export function History() {
       q,
       outcome: tab === "all" ? "" : tab,
       category,
+      code,
       ...bounds,
     }),
-    [q, tab, category, bounds],
+    [q, tab, category, code, bounds],
   );
   const query = useMemo(
     () => ({ ...filter, sort, limit: PAGE, offset: (page - 1) * PAGE }),
@@ -163,7 +168,7 @@ export function History() {
   const picked = jobs.filter((j) => selected.has(j.id));
   const pickedFailed = picked.filter((j) => j.state === "failed");
   const allSelected = jobs.length > 0 && jobs.every((j) => selected.has(j.id));
-  const filtered = !!(q || category || tab !== "all");
+  const filtered = !!(q || category || code || tab !== "all");
 
   async function retry(js: HistoryJob[]) {
     const ids = js.filter((j) => j.state === "failed").map((j) => j.id);
@@ -238,7 +243,7 @@ export function History() {
     const n = summary?.failed ?? 0;
     setRemoval({
       target: {
-        filter: { ...filter, outcome: "failed" },
+        filter: { ...filter, code: "", outcome: "failed" },
       },
       title: `Remove ${n} failed ${n === 1 ? "job" : "jobs"} from history?`,
       text: `Every failed job in ${rangeText(applied)}${q || category ? " matching the search and category" : ""} is removed from history.`,
@@ -305,6 +310,10 @@ export function History() {
   const catOptions = [
     { value: "", label: "All categories" },
     ...categories.map((c) => ({ value: c.name, label: c.name })),
+  ];
+  const codeOptions = [
+    { value: "", label: "Any failure reason" },
+    ...FAILURE_CODES.map((c) => ({ value: c, label: FAILURE_TITLE[c] })),
   ];
   const tabs = TABS.map((t) => ({
     ...t,
@@ -472,6 +481,15 @@ export function History() {
                       aria-label="Category"
                       value={category}
                       onChange={(e) => setCategory(e.target.value)}
+                    />
+                  </div>
+                  <div style={{ width: 190 }}>
+                    <Select
+                      size="sm"
+                      options={codeOptions}
+                      aria-label="Failure reason"
+                      value={code}
+                      onChange={(e) => setCode(e.target.value as FailureCode)}
                     />
                   </div>
                 </div>

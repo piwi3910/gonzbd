@@ -3,6 +3,7 @@ import type {
   BulkResponse,
   Category,
   HistoryDeleteResult,
+  HistoryJob,
   HistoryList,
   HistorySummary,
   Job,
@@ -13,11 +14,16 @@ import type {
 
 export type Outcome = "" | "completed" | "failed" | "cancelled";
 
+/** A failure reason code a failed job can be filtered by; "" is any. */
+export type FailureCode = "" | NonNullable<HistoryJob["failure"]>["code"];
+
 /** What the list, the summary and the export share. */
 export interface HistoryFilter {
   q: string;
   outcome: Outcome;
   category: string;
+  /** Only failed jobs recorded with this reason code; "" is any. */
+  code: FailureCode;
   /** Instants (RFC 3339) bounding when jobs finished; "" is open. */
   from: string;
   to: string;
@@ -34,6 +40,7 @@ function params(f: HistoryFilter, withOutcome = true): URLSearchParams {
   const p = new URLSearchParams();
   if (f.q) p.set("q", f.q);
   if (withOutcome && f.outcome) p.set("outcome", f.outcome);
+  if (withOutcome && f.code) p.set("code", f.code);
   if (f.category) p.set("category", f.category);
   if (f.from) p.set("from", f.from);
   if (f.to) p.set("to", f.to);
@@ -51,7 +58,7 @@ export function historyUrl(f: HistoryQuery): string {
 export const fetchHistory = (f: HistoryQuery) =>
   api<HistoryList>(historyUrl(f));
 
-/** The summary ignores the outcome: the tabs show every outcome's count. */
+/** The summary ignores the outcome and the failure reason: the tabs show every outcome's count. */
 export const fetchHistorySummary = (f: HistoryFilter) =>
   api<HistorySummary>(`/api/v1/history/summary?${params(f, false)}`);
 
