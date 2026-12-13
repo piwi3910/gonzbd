@@ -85,6 +85,7 @@ export function Scheduler() {
   const [deleting, setDeleting] = useState<number | null>(null);
   const [zone, setZone] = useState<string | null>(null);
   const [categories, setCategories] = useState<string[]>([]);
+  const [servers, setServers] = useState<{ id: string; name: string }[]>([]);
   const [paint, setPaint] = useState<Paint | null>(null);
   const paintRef = useRef<Paint | null>(null);
   paintRef.current = paint;
@@ -92,6 +93,17 @@ export function Scheduler() {
   useEffect(() => {
     api<{ categories: Category[] }>("/api/v1/categories").then(
       (c) => setCategories((c.categories ?? []).map((x) => x.name)),
+      () => undefined,
+    );
+  }, []);
+  useEffect(() => {
+    api<{ id?: string; name: string }[]>("/api/v1/servers").then(
+      (s) =>
+        setServers(
+          (Array.isArray(s) ? s : []).flatMap((x) =>
+            x.id ? [{ id: x.id, name: x.name }] : [],
+          ),
+        ),
       () => undefined,
     );
   }, []);
@@ -446,7 +458,7 @@ export function Scheduler() {
                     </thead>
                     <tbody>
                       {rules.map((r, i) => {
-                        const a = actionText(r.action, r.value);
+                        const a = actionText(r.action, r.value, r.percent);
                         const name = ruleName(r, i);
                         return (
                           <tr
@@ -531,6 +543,7 @@ export function Scheduler() {
                 rule={editing.rule}
                 isNew={editing.index === null}
                 categories={categories}
+                servers={servers}
                 serverErrors={fieldErrors}
                 busy={busy}
                 onSave={(r) => void saveRule(r)}

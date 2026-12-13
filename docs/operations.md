@@ -288,6 +288,32 @@ and history you can afford to lose. For a disaster-recovery copy of the
 whole state directory, stop gonzbd first; copying a live `gonzbd.db` alone
 is not a backup (WAL).
 
+### Queue order, line speed and folder import
+
+- **Queue order** (Queue page, `GET/PUT /api/v1/queue/order`): new jobs go
+  by priority then oldest (the default), to the bottom, to the top, or by size
+  with the smallest first. "Start small jobs first" lets a job that finishes
+  within the set time at the measured line speed start ahead of the larger jobs
+  of its priority.
+- **Measured line speed** (`GET /api/v1/line-speed`): gonzbd takes the 90th
+  percentile of the average rate of recent sustained 10 second windows of
+  downloading, leaves out idle windows and windows held back by the bandwidth
+  limit, and blends it into a stored figure that survives a restart. The first
+  figure needs three sustained windows. Until then a limit given as a percent
+  of the line speed (Queue speed limit, or a schedule rule) does nothing, and
+  the page says so; it takes effect when the figure arrives and follows it as
+  it moves.
+- **Import NZB folder** (`POST /api/v1/queue/import-folder`): reads a folder
+  on the server through the same intake as the watched folder (stable files,
+  size cap, duplicate and NZB checks). The path must be absolute, without `..`
+  and readable by the gonzbd process. The files stay where they are; only the
+  watched folder itself moves what it took into `.processed`.
+- **Schedule rule "Disable a server"**: turns the chosen servers off for the
+  rule's window (the rule needs an end time) and puts each back as it was when
+  the window ends. A server that was off before the window stays off, and one
+  you switch on during the window stays on. The state to restore is stored, so
+  a restart inside the window does not lose it.
+
 ## 7. Recovery behaviour
 
 Spec section 14: the application owns all database writes, state changes are

@@ -23,11 +23,13 @@ import (
 	"github.com/piwi3910/gonzbd/internal/intake"
 	"github.com/piwi3910/gonzbd/internal/job"
 	"github.com/piwi3910/gonzbd/internal/jobview"
+	"github.com/piwi3910/gonzbd/internal/linespeed"
 	"github.com/piwi3910/gonzbd/internal/logring"
 	"github.com/piwi3910/gonzbd/internal/notify"
 	"github.com/piwi3910/gonzbd/internal/outbound"
 	"github.com/piwi3910/gonzbd/internal/postproc"
 	"github.com/piwi3910/gonzbd/internal/prefs"
+	"github.com/piwi3910/gonzbd/internal/queuepolicy"
 	"github.com/piwi3910/gonzbd/internal/queuestate"
 	"github.com/piwi3910/gonzbd/internal/schedule"
 	"github.com/piwi3910/gonzbd/internal/search"
@@ -146,6 +148,14 @@ type Options struct {
 	// Updates is the release check About reports on and wakes when it is
 	// turned on; nil reports it as off.
 	Updates *update.Checker
+
+	// GONZBD-157: the Queue order card and speed limits as a share of the line.
+	//
+	// QueuePolicy stores where new jobs go; nil answers 501. LineSpeed is the
+	// measured line speed percent limits resolve against; nil reads as none
+	// measured.
+	QueuePolicy *queuepolicy.Repo
+	LineSpeed   *linespeed.Tracker
 }
 
 // ErrNoRetainedData is returned by Options.Reprocess when the job's
@@ -197,6 +207,8 @@ type API struct {
 	runtime             Runtime
 	proxy               *outbound.Proxy
 	updates             *update.Checker
+	queuePolicy         *queuepolicy.Repo
+	lineSpeed           *linespeed.Tracker
 	store               *store.Store
 	checkSlots          chan struct{} // health checks on intake running (bounded)
 	checkWaiting        atomic.Int32  // ... running or waiting
@@ -243,6 +255,7 @@ func New(o Options) *API {
 	}
 	a.act, a.logs, a.disp = o.Activity, o.Logs, o.Notify
 	a.runtime, a.proxy, a.updates = o.Runtime, o.OutboundProxy, o.Updates
+	a.queuePolicy, a.lineSpeed = o.QueuePolicy, o.LineSpeed
 	if a.audit != nil && a.act != nil {
 		a.audit.OnAppend = a.act.FromAudit // the Audit tab of the activity log
 	}
@@ -282,6 +295,7 @@ func (a *API) Routes(mux interface {
 	a.activityRoutes(h)
 	a.webhookRoutes(h) // GONZBD-139
 	a.pushRoutes(h)
+	a.queueOrderRoutes(h) // GONZBD-157
 	h("GET /api/v1/queue", a.queueList)
 	h("GET /api/v1/queue/summary", a.queueSummary)
 	h("POST /api/v1/jobs/bulk", a.bulkJobs)
@@ -590,6 +604,10 @@ type statusDTO struct {
 	DownloadsPaused      bool  `json:"downloads_paused"`
 	PostProcessingPaused bool  `json:"postprocessing_paused"`
 	BandwidthLimit       int64 `json:"bandwidth_limit"`
+	// BandwidthPercent is the limit as a share of the measured line speed when it
+	// was given as one (GONZBD-157), 0 when the limit is in bytes or off. While
+	// no line speed is measured, bandwidth_limit is 0 and the percent does nothing.
+	BandwidthPercent int `json:"bandwidth_percent"`
 	// PauseUntil is when a timed pause ends by itself; absent otherwise.
 	PauseUntil *time.Time `json:"pause_until,omitempty"`
 	// LimitUntil is when a timed bandwidth limit lifts; absent otherwise.
@@ -622,6 +640,9 @@ func readStatus(ctx context.Context, st *settings.Store) (statusDTO, error) {
 		return s, err
 	}
 	if s.BandwidthLimit, err = st.BandwidthLimit(ctx); err != nil {
+		return s, err
+	}
+	if s.BandwidthPercent, err = st.BandwidthPercent(ctx); err != nil {
 		return s, err
 	}
 	if s.DownloadsPaused {
@@ -661,6 +682,7 @@ func (a *API) putStatus(w http.ResponseWriter, r *http.Request) {
 		DownloadsPaused      *bool      `json:"downloads_paused"`
 		PostProcessingPaused *bool      `json:"postprocessing_paused"`
 		BandwidthLimit       *int64     `json:"bandwidth_limit"`
+		BandwidthPercent     *int       `json:"bandwidth_percent"`
 		PauseUntil           *time.Time `json:"pause_until"`
 		LimitUntil           *time.Time `json:"limit_until"`
 	}
@@ -673,6 +695,19 @@ func (a *API) putStatus(w http.ResponseWriter, r *http.Request) {
 	if body.BandwidthLimit != nil && *body.BandwidthLimit < 0 {
 		writeErr(w, http.StatusBadRequest, "invalid bandwidth_limit", "must be 0 (unlimited) or more bytes per second")
 		return
+	}
+	if body.BandwidthPercent != nil {
+		switch {
+		case *body.BandwidthPercent < 1 || *body.BandwidthPercent > settings.MaxBandwidthPercent:
+			writeErr(w, http.StatusBadRequest, "invalid bandwidth_percent", "use 1 to 100 percent of the measured line speed")
+			return
+		case body.BandwidthLimit != nil:
+			writeErr(w, http.StatusBadRequest, "invalid bandwidth_percent", "send bandwidth_limit or bandwidth_percent, not both")
+			return
+		case body.LimitUntil != nil:
+			writeErr(w, http.StatusBadRequest, "invalid bandwidth_percent", "a timed limit takes a bandwidth_limit in bytes per second")
+			return
+		}
 	}
 	now := time.Now()
 	for field, t := range map[string]*time.Time{"pause_until": body.PauseUntil, "limit_until": body.LimitUntil} {
@@ -730,6 +765,11 @@ func (a *API) putStatus(w http.ResponseWriter, r *http.Request) {
 		if a.control != nil {
 			a.control.SetBandwidthLimit(*body.BandwidthLimit)
 		}
+	case body.BandwidthPercent != nil:
+		if err := a.setPercentLimit(r, *body.BandwidthPercent); err != nil {
+			a.fail(w, err)
+			return
+		}
 	case body.BandwidthLimit != nil:
 		if err := a.settings.SetBandwidthLimit(ctx, *body.BandwidthLimit); err != nil {
 			a.fail(w, err)
@@ -739,10 +779,14 @@ func (a *API) putStatus(w http.ResponseWriter, r *http.Request) {
 			a.control.SetBandwidthLimit(*body.BandwidthLimit)
 		}
 	}
-	if a.timer != nil && (body.PauseUntil != nil || body.LimitUntil != nil || body.DownloadsPaused != nil || body.BandwidthLimit != nil) {
+	if a.timer != nil && (body.PauseUntil != nil || body.LimitUntil != nil || body.DownloadsPaused != nil || body.BandwidthLimit != nil || body.BandwidthPercent != nil) {
 		a.timer.Reschedule()
 	}
 	a.noteStatus(r, body.DownloadsPaused, body.PostProcessingPaused, body.BandwidthLimit, body.PauseUntil, body.LimitUntil)
+	if body.BandwidthPercent != nil {
+		a.note(r, "status.limit", activity.SourceScheduler, activity.LevelInfo,
+			"Manual speed limit "+strconv.Itoa(*body.BandwidthPercent)+"% of the line speed", "Set manually")
+	}
 	s, err := a.readStatus(ctx)
 	if err != nil {
 		a.fail(w, err)

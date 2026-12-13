@@ -43,7 +43,25 @@ const screens: Screen[] = [
       ).toBeVisible();
     },
   },
-  { name: "queue", hash: "#/queue", ready: heading("Queue") },
+  {
+    name: "queue",
+    hash: "#/queue",
+    ready: async (p) => {
+      await heading("Queue")(p);
+      // GONZBD-157: the Queue order card, the folder import and the drop zone of the artboard.
+      await expect(
+        p.getByRole("heading", { name: "Queue order" }),
+      ).toBeVisible();
+      await expect(p.getByLabel("New jobs go")).toHaveValue("priority");
+      await expect(
+        p.getByRole("checkbox", { name: /Start small jobs first/ }),
+      ).toBeChecked();
+      await expect(
+        p.getByRole("button", { name: "Import NZB folder" }),
+      ).toBeVisible();
+      await expect(p.getByText("Drop NZB files anywhere")).toBeVisible();
+    },
+  },
   {
     name: "job",
     hash: "#/job/1",
@@ -1191,5 +1209,152 @@ for (const theme of ["dark", "light"] as Theme[]) {
     expect(body.min_free_percent).toBe(12);
     expect(body.incomplete_dir).toBe("/downloads/incomplete");
     await audit(page);
+  });
+}
+
+// ---- GONZBD-157: queue order, speed as a share of the line, folder import, drop and paste, server rule ----
+
+for (const theme of ["dark", "light"] as Theme[]) {
+  test(`queue / ${theme} the Queue order card saves a change and Custom takes a percentage`, async ({
+    page,
+  }) => {
+    // A card that does not send its change, or a % limit that goes out as bytes, fails here.
+    await page.setViewportSize({ width: 1440, height: 900 });
+    await page.addInitScript(
+      (t) => window.localStorage.setItem("gonzbd.theme", t),
+      theme,
+    );
+    const writes = await mockApi(page);
+    await page.goto("/#/queue");
+    await page.getByLabel("New jobs go").selectOption("size");
+    await expect
+      .poll(
+        () =>
+          writes.find(
+            (w) => w.method === "PUT" && w.path === "/api/v1/queue/order",
+          )?.body,
+      )
+      .toBe('{"placement":"size"}');
+    await page.getByRole("radio", { name: "Custom" }).click();
+    await page.getByLabel("Custom limit").fill("60%");
+    await page.getByRole("button", { name: "Set limit" }).click();
+    await expect
+      .poll(
+        () =>
+          writes.find((w) => w.method === "PUT" && w.path === "/api/v1/status")
+            ?.body,
+      )
+      .toBe('{"bandwidth_percent":60}');
+    await shot(page, "queue-order", theme);
+    await audit(page);
+  });
+
+  test(`queue / ${theme} Import NZB folder sends the path and reports what was added`, async ({
+    page,
+  }) => {
+    await page.setViewportSize({ width: 1440, height: 900 });
+    await page.addInitScript(
+      (t) => window.localStorage.setItem("gonzbd.theme", t),
+      theme,
+    );
+    const writes = await mockApi(page);
+    await page.goto("/#/queue");
+    await page.getByRole("button", { name: "Import NZB folder" }).click();
+    const dialog = page.getByRole("dialog", { name: "Import NZB folder" });
+    await dialog.getByLabel("Folder on the server").fill("nzbs");
+    await dialog.getByRole("button", { name: "Import" }).click();
+    await expect(
+      dialog.getByText("use an absolute path, such as /data/nzbs"),
+    ).toBeVisible();
+    await dialog.getByLabel("Folder on the server").fill("/data/nzbs");
+    await dialog.getByRole("button", { name: "Import" }).click();
+    await expect(dialog.getByText("Added 3 NZBs, 1 not added")).toBeVisible();
+    await expect(dialog.getByText("broken.nzb")).toBeVisible();
+    expect(
+      writes.filter((w) => w.path === "/api/v1/queue/import-folder").pop()
+        ?.body,
+    ).toBe('{"path":"/data/nzbs"}');
+    await shot(page, "queue-import-folder", theme);
+    await audit(page);
+  });
+
+  test(`${theme} an NZB dropped on the dashboard and a URL pasted on the history page open Add NZB`, async ({
+    page,
+  }) => {
+    // Files dropped or URLs pasted on a page other than the queue must reach Add NZB.
+    await page.setViewportSize({ width: 1440, height: 900 });
+    await page.addInitScript(
+      (t) => window.localStorage.setItem("gonzbd.theme", t),
+      theme,
+    );
+    await mockApi(page);
+    await page.goto("/#/dashboard");
+    await expect(
+      page.getByRole("heading", { name: "Dashboard", level: 1 }),
+    ).toBeVisible();
+    await page.evaluate(() => {
+      const dt = new DataTransfer();
+      dt.items.add(new File(["<nzb/>"], "Dropped.Show.S01E01.nzb"));
+      window.dispatchEvent(
+        new DragEvent("drop", {
+          dataTransfer: dt,
+          bubbles: true,
+          cancelable: true,
+        }),
+      );
+    });
+    const dialog = page.getByRole("dialog", { name: "Add NZBs" });
+    await expect(dialog).toBeVisible();
+    await expect(dialog.getByText("Dropped.Show.S01E01.nzb")).toBeVisible();
+    await page.keyboard.press("Escape");
+    await expect(dialog).toBeHidden();
+    await page.goto("/#/history");
+    await expect(
+      page.getByRole("heading", { name: "History", level: 1 }),
+    ).toBeVisible();
+    await page.evaluate(() => {
+      const dt = new DataTransfer();
+      dt.setData("text/plain", "https://indexer.example/get/abc.nzb");
+      document.body.dispatchEvent(
+        new ClipboardEvent("paste", {
+          clipboardData: dt,
+          bubbles: true,
+          cancelable: true,
+        }),
+      );
+    });
+    await expect(dialog).toBeVisible();
+    await expect(
+      dialog.getByRole("button", { name: /Remove file indexer.example/ }),
+    ).toBeVisible();
+    await audit(page);
+  });
+
+  test(`scheduler / ${theme} the rule editor offers Disable a server with the servers to pick`, async ({
+    page,
+  }) => {
+    await page.setViewportSize({ width: 1440, height: 900 });
+    await page.addInitScript(
+      (t) => window.localStorage.setItem("gonzbd.theme", t),
+      theme,
+    );
+    await mockApi(page);
+    await page.goto("/#/scheduler");
+    await page.getByRole("button", { name: "Edit Evenings" }).click();
+    const editor = page.getByRole("dialog", { name: "Edit rule" });
+    await editor.getByLabel("Action").selectOption("disable");
+    await expect(
+      editor.getByRole("group", { name: "Servers to disable" }),
+    ).toBeVisible();
+    await expect(
+      editor.getByRole("checkbox", { name: "Primary provider" }),
+    ).toBeVisible();
+    await shot(page, "scheduler-disable-server", theme);
+    await audit(page);
+    await editor.getByLabel("Action").selectOption("limit");
+    await editor.getByLabel("Speed limit").fill("40%");
+    await expect(
+      editor.getByText("Or a % of the measured line speed, e.g. 40%"),
+    ).toBeVisible();
   });
 }

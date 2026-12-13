@@ -74,6 +74,15 @@ type Options struct {
 	OnScopes func(Scopes)
 	// OnVacationEnded runs when vacation mode switched itself off at its end
 	// date; until is the last day it covered (GONZBD-145).
+	// LineSpeed returns the measured line speed in bytes per second (0 = not
+	// measured); a bandwidth rule given as a percent is a share of it
+	// (GONZBD-157).
+	LineSpeed func() int64
+	// Servers turns servers on and off for the disable_server rules; nil leaves
+	// those rules unenforced (GONZBD-157).
+	Servers ServerSwitch
+	// OnServer runs after a rule turned a server off or on again.
+	OnServer        func(serverID, ruleID string, enabled bool)
 	OnVacationEnded func(ctx context.Context, until string)
 	// Floor, when set, is where the low-disk threshold lives: the Storage
 	// settings' "Pause intake below" (GONZBD-153). The override reads and
@@ -414,6 +423,7 @@ func (s *Scheduler) evaluate(ctx context.Context, now time.Time) {
 			s.o.Logger.Error("schedule: could not remember the applied rules", "err", err)
 		}
 	}
+	s.syncServers(ctx, now)
 	s.syncScopes(ctx, now)
 	if changed && s.o.OnApplied != nil {
 		s.o.OnApplied(ctx)
@@ -502,6 +512,19 @@ func (s *Scheduler) apply(ctx context.Context, r Rule) bool {
 			s.o.Apply.PausePostProcessing(p)
 		}
 	case ActionBandwidth:
+		if r.Percent != nil {
+			var bps int64
+			if sp := s.lineSpeed(); sp > 0 {
+				bps = max(sp*int64(*r.Percent)/100, 1)
+			}
+			if s.o.Settings != nil {
+				err = s.o.Settings.SetBandwidthPercentFrom(ctx, *r.Percent, bps, settings.LimitRule)
+			}
+			if err == nil {
+				s.o.Apply.SetBandwidthLimit(bps)
+			}
+			break
+		}
 		var v int64
 		if r.Value != nil {
 			v = *r.Value

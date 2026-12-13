@@ -86,20 +86,34 @@ export function parseSpeed(text: string): number | null {
   return Math.round(Number(m[1]) * unit);
 }
 
+/** "60%" as a share of the measured line speed; null when it is not a percentage from 1 to 100. */
+export function parsePercent(text: string): number | null {
+  const m = /^\s*(\d{1,3})\s*%\s*$/.exec(text);
+  if (!m) return null;
+  const n = Number(m[1]);
+  return n >= 1 && n <= 100 ? n : null;
+}
+
+/** "40 MiB/s" for a limit in bytes, "40%" for a share of the line speed. */
+export function limitText(value?: number, percent?: number): string {
+  return percent ? `${percent}%` : speedText(value ?? 0);
+}
+
 export type Tone = "good" | "info" | "warn" | "bad";
 
 /** What an action does, as the rule list and the "next" sentences word it. */
 export function actionText(
   action: ScheduleAction,
   value?: number,
+  percent?: number,
 ): { label: string; tone: Tone; verb: string } {
   switch (action) {
     case "bandwidth":
-      return value
+      return value || percent
         ? {
-            label: `Limit ${speedText(value)}`,
+            label: `Limit ${limitText(value, percent)}`,
             tone: "info",
-            verb: `limits to ${speedText(value)}`,
+            verb: `limits to ${limitText(value, percent)}`,
           }
         : {
             label: "Full speed, no limit",
@@ -124,6 +138,12 @@ export function actionText(
         tone: "warn",
         verb: "pauses post-processing",
       };
+    case "disable_server":
+      return {
+        label: "Disable a server",
+        tone: "warn",
+        verb: "turns a server off",
+      };
     default:
       return {
         label: "Resume post-processing",
@@ -135,7 +155,7 @@ export function actionText(
 
 /** The editor's action choices. Resume actions undo a broader pause where rules overlap. */
 export type ActionChoice =
-  "limit" | "full" | "pause" | "resume" | "pausepp" | "resumepp";
+  "limit" | "full" | "pause" | "resume" | "pausepp" | "resumepp" | "disable";
 
 export const ACTION_CHOICES: { value: ActionChoice; label: string }[] = [
   { value: "limit", label: "Limit speed" },
@@ -144,14 +164,17 @@ export const ACTION_CHOICES: { value: ActionChoice; label: string }[] = [
   { value: "resume", label: "Resume downloads" },
   { value: "pausepp", label: "Pause post-processing" },
   { value: "resumepp", label: "Resume post-processing" },
+  { value: "disable", label: "Disable a server" },
 ];
 
 export function choiceOf(
-  r: Pick<ScheduleRule, "action" | "value">,
+  r: Pick<ScheduleRule, "action" | "value" | "percent">,
 ): ActionChoice {
   switch (r.action) {
     case "bandwidth":
-      return r.value ? "limit" : "full";
+      return r.value || r.percent ? "limit" : "full";
+    case "disable_server":
+      return "disable";
     case "pause":
       return "pause";
     case "resume":
@@ -170,7 +193,9 @@ export function actionOf(c: ActionChoice): ScheduleAction {
       ? "pause_postprocessing"
       : c === "resumepp"
         ? "resume_postprocessing"
-        : c;
+        : c === "disable"
+          ? "disable_server"
+          : c;
 }
 
 export function emptyRule(over: Partial<ScheduleRule> = {}): ScheduleRule {
@@ -197,7 +222,7 @@ export const ruleName = (r: ScheduleRule, i: number) =>
 export function cellText(c: ScheduleCell): string {
   const base =
     c.state === "limited"
-      ? `Limit ${speedText(c.limit ?? 0)}`
+      ? `Limit ${limitText(c.limit, c.percent)}`
       : c.state === "paused"
         ? "Paused"
         : c.state === "postprocessing_paused"
@@ -213,7 +238,7 @@ export function cellText(c: ScheduleCell): string {
 /** What a rule scoped to categories does in an hour, for the cell's label. */
 export function scopedText(s: ScopedCell): string {
   return s.state === "limited"
-    ? `limit ${speedText(s.limit ?? 0)}`
+    ? `limit ${limitText(s.limit, s.percent)}`
     : s.state === "paused"
       ? "paused"
       : s.state === "postprocessing_paused"
@@ -335,7 +360,7 @@ export function inText(ms: number): string {
 
 /** "Evenings starts at 18:00, in 4 h 50 min, and limits to 40 MiB/s until 23:00." */
 export function nextSentence(n: NextChange, now: number, tz: string): string {
-  const a = actionText(n.action, n.value);
+  const a = actionText(n.action, n.value, n.percent);
   const at = `${hhmm(n.at, tz)}, in ${inText(new Date(n.at).getTime() - now)}`;
   const cats = catsOf(n.categories);
   const only = cats ? ` for ${cats}` : "";
@@ -353,8 +378,8 @@ export function nextRuleParts(
     return { name: n.rule_name, rest: `ends at ${hhmm(n.at, tz)}` };
   const what =
     n.action === "bandwidth"
-      ? n.value
-        ? `limit ${speedText(n.value)}`
+      ? n.value || n.percent
+        ? `limit ${limitText(n.value, n.percent)}`
         : "full speed"
       : actionText(n.action, n.value).label.toLowerCase();
   const span = n.ends_at

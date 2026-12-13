@@ -29,6 +29,8 @@ type timeline struct {
 	rules  []Rule
 	dims   map[string][]span
 	scoped []span
+	// servers are the windows of the disable_server rules (GONZBD-157).
+	servers []span
 }
 
 // buildTimeline expands the rules into spans overlapping [from-lookback, to+1d].
@@ -58,6 +60,10 @@ func buildTimeline(rules []Rule, loc *time.Location, from, to time.Time) *timeli
 					end = day.AddDate(0, 0, 1)
 				}
 				sp.end = instant(end.Year(), end.Month(), end.Day(), um, loc)
+			}
+			if r.Action == ActionDisableServer {
+				tl.servers = append(tl.servers, sp)
+				continue
 			}
 			if !r.Global() {
 				tl.scoped = append(tl.scoped, sp)
@@ -216,6 +222,7 @@ func (tl *timeline) breakpoints(from, to time.Time) []time.Time {
 		add(sps)
 	}
 	add(tl.scoped)
+	add(tl.servers)
 	slices.SortFunc(bp, func(a, b time.Time) int { return a.Compare(b) })
 	return slices.CompactFunc(bp, func(a, b time.Time) bool { return a.Equal(b) })
 }
@@ -234,7 +241,9 @@ const (
 type Cell struct {
 	State string `json:"state"`
 	// Limit is the bandwidth limit in bytes per second for StateLimited.
-	Limit    int64  `json:"limit,omitempty"`
+	Limit int64 `json:"limit,omitempty"`
+	// Percent is the limit as a share of the measured line speed (StateLimited).
+	Percent  int    `json:"percent,omitempty"`
 	RuleID   string `json:"rule_id,omitempty"`
 	RuleName string `json:"rule_name,omitempty"`
 	// Mixed marks an hour in which the state changes; the cell shows the
@@ -251,6 +260,7 @@ type Cell struct {
 type ScopedCell struct {
 	State      string   `json:"state"`
 	Limit      int64    `json:"limit,omitempty"`
+	Percent    int      `json:"percent,omitempty"`
 	RuleID     string   `json:"rule_id"`
 	RuleName   string   `json:"rule_name"`
 	Categories []string `json:"categories"`
@@ -270,6 +280,7 @@ type InForce struct {
 	RuleName  string     `json:"rule_name"`
 	Action    string     `json:"action"`
 	Value     *int64     `json:"value,omitempty"`
+	Percent   *int       `json:"percent,omitempty"`
 	Since     time.Time  `json:"since"`
 	Until     *time.Time `json:"until,omitempty"` // when it stops holding; absent without an end
 	// Categories is set for a rule scoped to categories: it holds for the
@@ -288,6 +299,7 @@ type Change struct {
 	RuleName  string     `json:"rule_name"`
 	Action    string     `json:"action"`
 	Value     *int64     `json:"value,omitempty"`
+	Percent   *int       `json:"percent,omitempty"`
 	EndsAt    *time.Time `json:"ends_at,omitempty"` // for a start: when the rule stops holding
 	// Categories is set when the rule is scoped to categories.
 	Categories []string `json:"categories,omitempty"`
@@ -339,6 +351,9 @@ func ruleName(rules []Rule, i int) string {
 func cellOf(rules []Rule, res resolved) Cell {
 	if i := res.ruleIdx(DimDownloads); i >= 0 && rules[i].Action == ActionPause {
 		return Cell{State: StatePaused, RuleID: rules[i].ID, RuleName: ruleName(rules, i)}
+	}
+	if i := res.ruleIdx(DimBandwidth); i >= 0 && rules[i].Percent != nil {
+		return Cell{State: StateLimited, Percent: *rules[i].Percent, RuleID: rules[i].ID, RuleName: ruleName(rules, i)}
 	}
 	if i := res.ruleIdx(DimBandwidth); i >= 0 && rules[i].Value != nil && *rules[i].Value > 0 {
 		return Cell{State: StateLimited, Limit: *rules[i].Value, RuleID: rules[i].ID, RuleName: ruleName(rules, i)}
@@ -450,7 +465,7 @@ func Resolve(c Config, now, anchor time.Time) Effective {
 		}
 		in := InForce{
 			Dimension: d, RuleID: rules[sp.idx].ID, RuleName: ruleName(rules, sp.idx),
-			Action: rules[sp.idx].Action, Value: rules[sp.idx].Value, Since: sp.start.UTC(),
+			Action: rules[sp.idx].Action, Value: rules[sp.idx].Value, Percent: rules[sp.idx].Percent, Since: sp.start.UTC(),
 		}
 		if !sp.end.IsZero() {
 			u := sp.end.UTC()
@@ -462,7 +477,7 @@ func Resolve(c Config, now, anchor time.Time) Effective {
 		r := rules[sp.idx]
 		in := InForce{
 			Dimension: r.Dimension(), RuleID: r.ID, RuleName: ruleName(rules, sp.idx),
-			Action: r.Action, Value: r.Value, Since: sp.start.UTC(), Categories: slices.Clone(r.Categories),
+			Action: r.Action, Value: r.Value, Percent: r.Percent, Since: sp.start.UTC(), Categories: slices.Clone(r.Categories),
 		}
 		if !sp.end.IsZero() {
 			u := sp.end.UTC()
@@ -487,7 +502,7 @@ func Resolve(c Config, now, anchor time.Time) Effective {
 			ch := Change{At: t.UTC(), Dimension: d}
 			if sp := nxt[d]; sp != nil {
 				ch.Kind, ch.RuleID, ch.RuleName = "start", rules[sp.idx].ID, ruleName(rules, sp.idx)
-				ch.Action, ch.Value = rules[sp.idx].Action, rules[sp.idx].Value
+				ch.Action, ch.Value, ch.Percent = rules[sp.idx].Action, rules[sp.idx].Value, rules[sp.idx].Percent
 				if !sp.end.IsZero() {
 					e := sp.end.UTC()
 					ch.EndsAt = &e
@@ -495,7 +510,7 @@ func Resolve(c Config, now, anchor time.Time) Effective {
 			} else {
 				i := cur[d].idx
 				ch.Kind, ch.RuleID, ch.RuleName = "end", rules[i].ID, ruleName(rules, i)
-				ch.Action, ch.Value = rules[i].Action, rules[i].Value
+				ch.Action, ch.Value, ch.Percent = rules[i].Action, rules[i].Value, rules[i].Percent
 			}
 			eff.Next = &ch
 			break
@@ -557,6 +572,8 @@ func scopedCells(rules []Rule, sps []span) []ScopedCell {
 			c.State = StatePaused
 		case r.Action == ActionPausePostProcess:
 			c.State = StatePausePP
+		case r.Action == ActionBandwidth && r.Percent != nil:
+			c.State, c.Percent = StateLimited, *r.Percent
 		case r.Action == ActionBandwidth && r.Value != nil && *r.Value > 0:
 			c.State, c.Limit = StateLimited, *r.Value
 		}
@@ -588,7 +605,7 @@ func scopedChange(rules []Rule, cur, nxt []span, at time.Time) (Change, bool) {
 		r := rules[sp.idx]
 		ch := Change{
 			At: at.UTC(), Kind: "start", Dimension: r.Dimension(), RuleID: r.ID, RuleName: ruleName(rules, sp.idx),
-			Action: r.Action, Value: r.Value, Categories: slices.Clone(r.Categories),
+			Action: r.Action, Value: r.Value, Percent: r.Percent, Categories: slices.Clone(r.Categories),
 		}
 		if !sp.end.IsZero() {
 			e := sp.end.UTC()
@@ -603,7 +620,7 @@ func scopedChange(rules []Rule, cur, nxt []span, at time.Time) (Change, bool) {
 		r := rules[sp.idx]
 		return Change{
 			At: at.UTC(), Kind: "end", Dimension: r.Dimension(), RuleID: r.ID, RuleName: ruleName(rules, sp.idx),
-			Action: r.Action, Value: r.Value, Categories: slices.Clone(r.Categories),
+			Action: r.Action, Value: r.Value, Percent: r.Percent, Categories: slices.Clone(r.Categories),
 		}, true
 	}
 	return Change{}, false

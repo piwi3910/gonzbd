@@ -276,6 +276,8 @@ export interface Status {
   downloads_paused: boolean;
   postprocessing_paused: boolean;
   bandwidth_limit: number;
+  /** The limit as a percent of the measured line speed, when it was given as one; 0 or absent otherwise. */
+  bandwidth_percent?: number;
   /** When a timed pause ends; absent when none runs. */
   pause_until?: string;
   /** When a timed bandwidth limit lifts; absent when none runs. */

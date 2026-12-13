@@ -53,6 +53,7 @@ import { applyDensity, useTheme } from "../theme.ts";
 import { BottomNav } from "../mobile/BottomNav.tsx";
 import { useIsMobile } from "../mobile/useIsMobile.ts";
 import { CommandMenu } from "./CommandMenu.tsx";
+import { useIncoming, type Incoming } from "./incoming.ts";
 import { Page } from "./Pages.tsx";
 import { CustomPauseDialog, pauseMenuItems } from "./pause.tsx";
 import { ShortcutsDialog, useShortcuts } from "./Shortcuts.tsx";
@@ -101,6 +102,12 @@ export function Shell({ session, onLogout }: Props) {
   });
   if (!adding) behind.current = { route, param };
   const wasAdding = useRef(false);
+  // NZB files dropped and URLs pasted anywhere open Add NZB with them (GONZBD-157).
+  const [incoming, setIncoming] = useState<Incoming | null>(null);
+  useIncoming((i) => {
+    setIncoming(i);
+    if (!adding) navigate("add");
+  }, !adding);
 
   // Speed ages out when a job stops reporting; a 1 s tick re-evaluates it.
   useEffect(() => {
@@ -413,6 +420,8 @@ export function Shell({ session, onLogout }: Props) {
           {adding && (
             <AddNzb
               open
+              incoming={incoming}
+              onIncomingUsed={() => setIncoming(null)}
               onClose={() =>
                 navigate(behind.current.route, behind.current.param)
               }

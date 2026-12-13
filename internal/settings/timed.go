@@ -85,7 +85,7 @@ func (st *Store) SetLimitUntil(ctx context.Context, n int64, t time.Time) error 
 		}
 		sets[KeyLimitBefore] = strconv.FormatInt(before, 10)
 	}
-	return st.setTx(ctx, sets)
+	return st.setTx(ctx, sets, KeyBandwidthPercent)
 }
 
 // LimitUntil returns the end of a timed limit; ok is false when none runs.
@@ -105,15 +105,18 @@ func (st *Store) EndTimedLimit(ctx context.Context) (restored int64, err error) 
 	}
 	return restored, st.setTx(ctx, map[string]string{
 		KeyBandwidthLimit: strconv.FormatInt(restored, 10), KeyLimitSource: LimitManual,
-	}, KeyLimitUntil, KeyLimitBefore)
+	}, KeyLimitUntil, KeyLimitBefore, KeyBandwidthPercent)
 }
 
 // LimitSource says who set the bandwidth limit in force: LimitManual or
 // LimitRule. It is "" while there is no limit.
 func (st *Store) LimitSource(ctx context.Context) (string, error) {
 	n, err := st.BandwidthLimit(ctx)
-	if err != nil || n == 0 {
+	if err != nil {
 		return "", err
+	}
+	if p, perr := st.BandwidthPercent(ctx); n == 0 && (perr != nil || p == 0) {
+		return "", nil
 	}
 	v, ok, err := st.Get(ctx, KeyLimitSource)
 	if err != nil {

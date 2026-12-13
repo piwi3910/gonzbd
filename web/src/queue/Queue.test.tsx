@@ -51,6 +51,17 @@ function setup(extra: Record<string, unknown> = {}) {
       },
     }),
     "GET /api/v1/history": { total: 0, limit: 10, offset: 0, jobs: [] },
+    "GET /api/v1/queue/order": {
+      placement: "priority",
+      small_first: true,
+      small_seconds: 60,
+    },
+    "GET /api/v1/line-speed": {
+      bytes_per_sec: 0,
+      measured: false,
+      samples: 0,
+      small_bytes: 0,
+    },
     "GET /api/v1/status": idleStatus,
     "GET /api/v1/categories": {
       categories: [
@@ -558,28 +569,193 @@ describe("Speed limit", () => {
   });
 });
 
-describe("Queue upload and states", () => {
-  // Uploading under any field name but "nzb" would be rejected by the API.
-  it("uploads NZB files as multipart field nzb", async () => {
+describe("Queue order card", () => {
+  // Fails if the card does not show the stored policy, or a change is not sent as the policy fields.
+  it("shows where new jobs go and saves a change", async () => {
     const { calls } = setup({
-      "POST /api/v1/jobs": { ids: ["x", "y"], jobs: [] },
+      "PUT /api/v1/queue/order": {
+        placement: "size",
+        small_first: true,
+        small_seconds: 60,
+      },
     });
-    await screen.findByRole("link", { name: "Show b" });
-    const input = screen.getByLabelText("NZB files") as HTMLInputElement;
-    await userEvent.upload(input, [
-      new File(["<nzb/>"], "one.nzb"),
-      new File(["<nzb/>"], "two.nzb"),
-    ]);
+    const card = (
+      await screen.findByRole("heading", { name: "Queue order" })
+    ).closest("section")! as HTMLElement;
+    const pick = within(card).getByLabelText(
+      "New jobs go",
+    ) as HTMLSelectElement;
+    await waitFor(() => expect(pick.value).toBe("priority"));
+    expect(within(card).getByText("How new jobs are placed")).toBeTruthy();
+    expect(
+      (
+        within(card).getByRole("checkbox", {
+          name: /Start small jobs first when they finish in under 1 min/,
+        }) as HTMLInputElement
+      ).checked,
+    ).toBe(true);
+    await userEvent.selectOptions(pick, "size");
     await waitFor(() =>
-      expect(
-        calls.some((c) => c.method === "POST" && c.path === "/api/v1/jobs"),
-      ).toBe(true),
+      expect(bodies(calls, "PUT", "/api/v1/queue/order")).toEqual([
+        { placement: "size" },
+      ]),
     );
-    const body = calls.find((c) => c.path === "/api/v1/jobs")!.body as FormData;
-    expect(body.getAll("nzb")).toHaveLength(2);
-    expect(await screen.findByText("Added 2 NZBs to the queue.")).toBeTruthy();
+    await userEvent.click(
+      within(card).getByRole("checkbox", { name: /Start small jobs first/ }),
+    );
+    await waitFor(() =>
+      expect(bodies(calls, "PUT", "/api/v1/queue/order")).toHaveLength(2),
+    );
+    expect(bodies(calls, "PUT", "/api/v1/queue/order")[1]).toEqual({
+      small_first: false,
+    });
   });
 
+  it("says small jobs first waits for a measured line speed", async () => {
+    setup();
+    expect(
+      await screen.findByText("Waits for a measured line speed; none yet"),
+    ).toBeTruthy();
+  });
+});
+
+describe("Speed limit as a share of the line speed", () => {
+  // Fails if "60%" is sent as bytes, or text that is neither a speed nor a percentage is accepted.
+  it("Custom takes a percentage and sends bandwidth_percent", async () => {
+    const { calls } = setup();
+    const seg = await screen.findByRole("radiogroup", { name: "Speed limit" });
+    await userEvent.click(within(seg).getByRole("radio", { name: "Custom" }));
+    const box = screen.getByLabelText("Custom limit");
+    expect(
+      screen.getByText("Any MiB/s value, or a % of the measured line speed"),
+    ).toBeTruthy();
+    await userEvent.type(box, "150%{Enter}");
+    expect(
+      await screen.findByText(/or a percentage of the line speed/),
+    ).toBeTruthy();
+    expect(bodies(calls, "PUT", "/api/v1/status")).toHaveLength(0);
+    await userEvent.clear(box);
+    await userEvent.type(box, "60%{Enter}");
+    await waitFor(() =>
+      expect(bodies(calls, "PUT", "/api/v1/status")).toEqual([
+        { bandwidth_percent: 60 },
+      ]),
+    );
+  });
+
+  // Fails if a percent limit without a measured line speed claims to limit anything.
+  it("says a percent limit does nothing until the line speed is measured", async () => {
+    setup({
+      "GET /api/v1/status": {
+        ...idleStatus,
+        bandwidth_limit: 0,
+        bandwidth_percent: 60,
+        limit_source: "manual",
+      },
+    });
+    expect(
+      await screen.findByText(
+        "60% of the line speed; none is measured yet, so this does nothing for now",
+      ),
+    ).toBeTruthy();
+    expect(
+      within(screen.getByRole("radiogroup", { name: "Speed limit" }))
+        .getByRole("radio", { name: "Custom" })
+        .getAttribute("aria-checked"),
+    ).toBe("true");
+  });
+
+  it("shows what a percent limit comes to once the line speed is known", async () => {
+    setup({
+      "GET /api/v1/status": {
+        ...idleStatus,
+        bandwidth_limit: 60 * 1024 * 1024,
+        bandwidth_percent: 60,
+        limit_source: "manual",
+      },
+      "GET /api/v1/line-speed": {
+        bytes_per_sec: 100 * 1024 * 1024,
+        measured: true,
+        samples: 5,
+        small_bytes: 0,
+      },
+    });
+    expect(
+      await screen.findByText(
+        /Applies now: 60% of the line speed, 60\.0 MiB\/s/,
+      ),
+    ).toBeTruthy();
+  });
+});
+
+describe("Import NZB folder", () => {
+  it("imports a server folder and reports what it added", async () => {
+    // Fails if the path is not sent, the result is not shown, or the files that were refused are not named.
+    const { calls } = setup({
+      "POST /api/v1/queue/import-folder": {
+        path: "/data/nzbs",
+        added: 2,
+        failed: 1,
+        moved: false,
+        failures: [{ file: "bad.nzb", reason: "unsupported NZB" }],
+      },
+    });
+    await screen.findByRole("link", { name: "Show b" });
+    expect(screen.queryByRole("button", { name: "Upload NZB" })).toBeNull();
+    await userEvent.click(
+      screen.getByRole("button", { name: "Import NZB folder" }),
+    );
+    const dialog = await screen.findByRole("dialog");
+    await userEvent.type(
+      within(dialog).getByLabelText("Folder on the server"),
+      "/data/nzbs",
+    );
+    await userEvent.click(
+      within(dialog).getByRole("button", { name: "Import" }),
+    );
+    await waitFor(() =>
+      expect(bodies(calls, "POST", "/api/v1/queue/import-folder")).toEqual([
+        { path: "/data/nzbs" },
+      ]),
+    );
+    expect(
+      await within(dialog).findByText(/Added 2 NZBs, 1 not added/),
+    ).toBeTruthy();
+    expect(within(dialog).getByText("bad.nzb")).toBeTruthy();
+  });
+
+  it("shows why a folder was refused", async () => {
+    setup({
+      "POST /api/v1/queue/import-folder": new Response(
+        JSON.stringify({
+          error: "cannot import this folder",
+          detail: "use an absolute path, such as /data/nzbs",
+          field: "path",
+        }),
+        { status: 400 },
+      ),
+    });
+    await screen.findByRole("link", { name: "Show b" });
+    await userEvent.click(
+      screen.getByRole("button", { name: "Import NZB folder" }),
+    );
+    const dialog = await screen.findByRole("dialog");
+    await userEvent.type(
+      within(dialog).getByLabelText("Folder on the server"),
+      "nzbs",
+    );
+    await userEvent.click(
+      within(dialog).getByRole("button", { name: "Import" }),
+    );
+    expect(
+      await within(dialog).findByText(
+        "use an absolute path, such as /data/nzbs",
+      ),
+    ).toBeTruthy();
+  });
+});
+
+describe("Queue empty and loading states", () => {
   // An empty queue offers to add something instead of an empty table.
   it("shows the empty state when the queue has nothing", async () => {
     setup({

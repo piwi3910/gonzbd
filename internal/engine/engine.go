@@ -124,6 +124,10 @@ type Options struct {
 	// job starts: both IncompleteDir and CompleteDir are checked before each
 	// start, and running jobs are left alone (GONZBD-145). 0 disables it.
 	StartFloor func() int64
+	// SmallFirst, when set, returns the size in bytes up to which a queued job
+	// starts ahead of the larger jobs of its priority: the measured line speed
+	// times the "finishes in under N seconds" setting (GONZBD-157). 0 is off.
+	SmallFirst func() int64
 	// OnStartHold, when set, is called when starting jobs is held for lack of
 	// free space (held) and when it is released again, with the reason. It
 	// runs on the scheduling goroutine and must not block.
@@ -492,6 +496,9 @@ func (e *Engine) startJobs(ctx context.Context, wg *sync.WaitGroup) error {
 		return err
 	}
 	startOrder(queued, pol)
+	if e.o.SmallFirst != nil {
+		smallFirst(queued, e.o.SmallFirst())
+	}
 	// Forced jobs start first and do not wait for a free slot.
 	slices.SortStableFunc(queued, func(a, b job.Job) int {
 		return b2i(e.isForced(b.ID)) - b2i(e.isForced(a.ID))

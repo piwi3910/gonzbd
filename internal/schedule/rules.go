@@ -25,6 +25,9 @@ const (
 	ActionBandwidth         = "bandwidth"
 	ActionPausePostProcess  = "pause_postprocessing"
 	ActionResumePostProcess = "resume_postprocessing"
+	// ActionDisableServer turns the servers of a rule off for its window and
+	// puts each back as it was when the window ends (GONZBD-157).
+	ActionDisableServer = "disable_server"
 )
 
 // Dimensions are the independent switches a rule drives. A manual change of
@@ -33,6 +36,9 @@ const (
 	DimDownloads      = "downloads"
 	DimBandwidth      = "bandwidth"
 	DimPostProcessing = "postprocessing"
+	// DimServers is the switch of the disable_server rules. It is not one of the
+	// dimensions the schedule grid shows: any number of servers can be held at once.
+	DimServers = "servers"
 )
 
 // dayNames are the weekdays in rule order, Monday first.
@@ -60,6 +66,11 @@ type Rule struct {
 	// Value is the bandwidth limit in bytes per second (0 = unlimited) for
 	// the bandwidth action, and nil for every other action.
 	Value *int64
+	// Percent is the bandwidth limit as a share (1 to 100) of the measured line
+	// speed, instead of Value. It does nothing until a line speed is measured.
+	Percent *int
+	// Servers are the server IDs the disable_server action turns off.
+	Servers []string
 	// Categories scopes the rule to jobs of these categories (GONZBD-144): it
 	// pauses or caps those jobs only and never changes the global pause, limit
 	// or post-processing. The scheduler hands the rules in force to the engine
@@ -80,7 +91,9 @@ func (r Rule) ForcedIgnore() bool { return r.IgnoreForce == nil || *r.IgnoreForc
 
 // Global reports whether the rule changes the global state: it is enabled and
 // not scoped to categories.
-func (r Rule) Global() bool { return r.IsEnabled() && len(r.Categories) == 0 }
+func (r Rule) Global() bool {
+	return r.IsEnabled() && len(r.Categories) == 0 && r.Action != ActionDisableServer
+}
 
 type ruleJSON struct {
 	ID          string   `json:"id"`
@@ -91,6 +104,8 @@ type ruleJSON struct {
 	Until       string   `json:"until"`
 	Action      string   `json:"action"`
 	Value       *int64   `json:"value,omitempty"`
+	Percent     *int     `json:"percent,omitempty"`
+	Servers     []string `json:"servers"`
 	Categories  []string `json:"categories"`
 	IgnoreForce *bool    `json:"ignore_force"`
 	Enabled     *bool    `json:"enabled"`
@@ -103,9 +118,13 @@ func (r Rule) MarshalJSON() ([]byte, error) {
 	if cats == nil {
 		cats = []string{}
 	}
+	servers := r.Servers
+	if servers == nil {
+		servers = []string{}
+	}
 	return json.Marshal(ruleJSON{
 		ID: r.ID, Name: r.Name, Days: r.Days, From: r.Time, Time: r.Time, Until: r.Until,
-		Action: r.Action, Value: r.Value, Categories: cats, IgnoreForce: &ig, Enabled: &on,
+		Action: r.Action, Value: r.Value, Percent: r.Percent, Servers: servers, Categories: cats, IgnoreForce: &ig, Enabled: &on,
 	})
 }
 
@@ -120,7 +139,7 @@ func (r *Rule) UnmarshalJSON(b []byte) error {
 	}
 	*r = Rule{
 		ID: j.ID, Name: j.Name, Days: j.Days, Time: j.From, Until: j.Until, Action: j.Action,
-		Value: j.Value, Categories: j.Categories, IgnoreForce: j.IgnoreForce, Enabled: j.Enabled,
+		Value: j.Value, Percent: j.Percent, Servers: j.Servers, Categories: j.Categories, IgnoreForce: j.IgnoreForce, Enabled: j.Enabled,
 	}
 	return nil
 }
@@ -132,6 +151,8 @@ func (r Rule) Dimension() string {
 		return DimDownloads
 	case ActionBandwidth:
 		return DimBandwidth
+	case ActionDisableServer:
+		return DimServers
 	default:
 		return DimPostProcessing
 	}
@@ -218,17 +239,44 @@ func Normalize(r Rule, field string) (Rule, error) {
 	if r.Categories, err = normalizeCategories(r.Categories, field+".categories"); err != nil {
 		return r, err
 	}
+	if r.Action != ActionDisableServer {
+		if len(r.Servers) > 0 {
+			return r, bad(field+".servers", "only the disable_server action takes servers")
+		}
+		r.Servers = nil
+	}
 	switch r.Action {
 	case ActionBandwidth:
-		if r.Value == nil || *r.Value < 0 {
-			return r, bad(field+".value", "a bandwidth rule needs a limit in bytes per second (0 means unlimited)")
+		switch {
+		case r.Percent != nil && r.Value != nil && *r.Value > 0:
+			return r, bad(field+".percent", "give the limit in bytes per second or as a percent of the line speed, not both")
+		case r.Percent != nil:
+			if *r.Percent < 1 || *r.Percent > 100 {
+				return r, bad(field+".percent", "use 1 to 100 percent of the measured line speed")
+			}
+			r.Value = nil
+		case r.Value == nil || *r.Value < 0:
+			return r, bad(field+".value", "a bandwidth rule needs a limit in bytes per second (0 means unlimited) or a percent of the line speed")
 		}
 	case ActionPause, ActionResume, ActionPausePostProcess, ActionResumePostProcess:
-		if r.Value != nil {
+		if r.Value != nil || r.Percent != nil {
 			return r, bad(field+".value", "only the bandwidth action takes a value")
 		}
+	case ActionDisableServer:
+		if r.Value != nil || r.Percent != nil {
+			return r, bad(field+".value", "only the bandwidth action takes a value")
+		}
+		if len(r.Categories) > 0 {
+			return r, bad(field+".categories", "a disable_server rule holds for servers, not categories")
+		}
+		if r.Until == "" {
+			return r, bad(field+".until", "a disable_server rule needs an end, so the server can be put back")
+		}
+		if r.Servers, err = normalizeServers(r.Servers, field+".servers"); err != nil {
+			return r, err
+		}
 	default:
-		return r, bad(field+".action", "%q is not an action; use pause, resume, bandwidth, pause_postprocessing or resume_postprocessing", r.Action)
+		return r, bad(field+".action", "%q is not an action; use pause, resume, bandwidth, pause_postprocessing, resume_postprocessing or disable_server", r.Action)
 	}
 	return r, nil
 }
@@ -253,6 +301,32 @@ func normalizeCategories(in []string, field string) ([]string, error) {
 	}
 	if len(out) > maxCategories {
 		return nil, bad(field, "at most %d categories", maxCategories)
+	}
+	return out, nil
+}
+
+// maxRuleServers bounds the servers one rule disables.
+const maxRuleServers = 50
+
+// normalizeServers trims IDs and drops empty ones and duplicates; a rule
+// needs at least one.
+func normalizeServers(in []string, field string) ([]string, error) {
+	var out []string
+	for _, s := range in {
+		s = strings.TrimSpace(s)
+		if s == "" || slices.Contains(out, s) {
+			continue
+		}
+		if len(s) > 64 {
+			return nil, bad(field, "a server ID has at most 64 characters")
+		}
+		out = append(out, s)
+	}
+	if len(out) == 0 {
+		return nil, bad(field, "pick at least one server to disable")
+	}
+	if len(out) > maxRuleServers {
+		return nil, bad(field, "at most %d servers", maxRuleServers)
 	}
 	return out, nil
 }

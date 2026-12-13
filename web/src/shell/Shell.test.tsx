@@ -1,6 +1,7 @@
 import {
   act,
   cleanup,
+  fireEvent,
   render,
   screen,
   waitFor,
@@ -297,5 +298,101 @@ describe("Shell", () => {
     expect(
       (await screen.findAllByText(/Reconnecting/)).length,
     ).toBeGreaterThanOrEqual(2);
+  });
+});
+
+describe("drop and paste", () => {
+  const dupes = {
+    "POST /api/v1/jobs/check-duplicates": ({
+      init,
+    }: {
+      init: RequestInit | undefined;
+    }) => {
+      const f = init?.body as FormData;
+      const n = f.getAll("nzb").length + f.getAll("url").length;
+      return {
+        items: Array.from({ length: n }, (_, i) => ({
+          index: i,
+          name: "x",
+          matches: [],
+        })),
+      };
+    },
+    "GET /api/v1/categories": { categories: [] },
+  };
+
+  // Fails if a dropped NZB on a page other than the queue is ignored (or sent without asking), or a file that is not an NZB opens the dialog.
+  it("NZB files dropped on any page open Add NZB with them listed", async () => {
+    setup(dupes);
+    await screen.findByRole("heading", { name: "Dashboard" });
+    fireEvent.drop(window, {
+      dataTransfer: {
+        types: ["Files"],
+        files: [
+          new File(["<nzb/>"], "Show.S01E01.nzb"),
+          new File(["x"], "notes.txt"),
+        ],
+      },
+    });
+    const dialog = await screen.findByRole("dialog", { name: "Add NZBs" });
+    expect(window.location.hash).toBe("#/add");
+    const list = await within(dialog).findByRole("list", {
+      name: "Files to add",
+    });
+    expect(within(list).getByText("Show.S01E01.nzb")).toBeTruthy();
+    expect(within(list).queryByText("notes.txt")).toBeNull();
+  });
+
+  it("a drop without an NZB does not open the dialog", async () => {
+    setup(dupes);
+    await screen.findByRole("heading", { name: "Dashboard" });
+    fireEvent.drop(window, {
+      dataTransfer: { types: ["Files"], files: [new File(["x"], "notes.txt")] },
+    });
+    await new Promise((r) => setTimeout(r, 20));
+    expect(screen.queryByRole("dialog", { name: "Add NZBs" })).toBeNull();
+  });
+
+  // Fails if Cmd+V / Ctrl+V of an NZB URL on a page outside a text field is ignored, or the URL is sent without the dialog.
+  it("an NZB URL pasted with Cmd+V or Ctrl+V opens Add NZB with it listed", async () => {
+    const { calls } = setup(dupes);
+    await screen.findByRole("heading", { name: "Dashboard" });
+    fireEvent.paste(document.body, {
+      clipboardData: {
+        files: [],
+        getData: () => "https://indexer.example/get/abc.nzb?apikey=secret",
+      },
+    });
+    const dialog = await screen.findByRole("dialog", { name: "Add NZBs" });
+    const list = await within(dialog).findByRole("list", {
+      name: "Files to add",
+    });
+    // The list shows the URL without its query, which may hold the indexer key.
+    expect(
+      within(list).getByRole("button", {
+        name: "Remove file indexer.example/get/abc.nzb",
+      }),
+    ).toBeTruthy();
+    expect(within(list).queryByText(/secret/)).toBeNull();
+    expect(
+      calls.some((c) => c.method === "POST" && c.path === "/api/v1/jobs"),
+    ).toBe(false);
+  });
+
+  // Fails if pasting text into a field (typing) is taken over, or text that is not a URL opens the dialog.
+  it("leaves a paste into a text field and a paste of plain text alone", async () => {
+    setup(dupes);
+    await screen.findByRole("heading", { name: "Dashboard" });
+    fireEvent.paste(document.body, {
+      clipboardData: { files: [], getData: () => "just some words" },
+    });
+    const field = document.createElement("input");
+    document.body.appendChild(field);
+    fireEvent.paste(field, {
+      clipboardData: { files: [], getData: () => "https://example.com/a.nzb" },
+    });
+    field.remove();
+    await new Promise((r) => setTimeout(r, 20));
+    expect(screen.queryByRole("dialog", { name: "Add NZBs" })).toBeNull();
   });
 });
