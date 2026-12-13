@@ -3523,9 +3523,23 @@ paths:
       description: >
         Streams a .tar.gz with manifest.json and an online snapshot of the
         database (settings, servers, API keys, categories, jobs, history).
-        Downloads continue while it is taken. The archive contains secrets
-        (header X-Gonzbd-Backup-Contains-Secrets: true) and must be kept
-        private. One backup runs at a time (409 otherwise).
+        Downloads continue while it is taken. The archive holds no secrets
+        (server passwords, API keys and the like are blanked in the snapshot)
+        unless the optional body carries a passphrase: the secrets are then
+        included as a separate entry encrypted with it (argon2id, AES-256-GCM).
+        The passphrase is used for this request only. Header
+        X-Gonzbd-Backup-Secrets says none or encrypted. One backup runs at a
+        time (409 otherwise).
+      requestBody:
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                passphrase:
+                  type: string
+                  minLength: 8
+                  description: Include the secrets, encrypted with this.
       responses:
         "200":
           description: The archive.
@@ -3729,8 +3743,22 @@ paths:
       description: >
         Stores a backup of the settings, servers, keys, categories, schedules
         and history (never the downloads) in the state directory, as kind
-        manual. It contains secrets.
+        manual. Without secrets unless include_secrets is true (it defaults
+        to the stored include_secrets setting, off by default): the secrets
+        are then written as a separate entry encrypted with passphrase
+        (argon2id key derivation, AES-256-GCM, at least 8 characters). The
+        passphrase is used for this request only and is never stored or
+        logged; without it the secrets cannot be recovered.
+      requestBody:
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                include_secrets: { type: boolean }
+                passphrase: { type: string, minLength: 8 }
       responses:
+        "400": { $ref: "#/components/responses/Error" }
         "201":
           description: The new backup.
           content:
@@ -3749,7 +3777,9 @@ paths:
     get:
       summary: Download a stored backup
       description: >
-        The archive holds secrets (header X-Gonzbd-Backup-Contains-Secrets).
+        Header X-Gonzbd-Backup-Secrets says none, encrypted or plain (an
+        archive from before GONZBD-156, which holds secrets in the clear;
+        X-Gonzbd-Backup-Contains-Secrets is then true).
       responses:
         "200":
           description: The archive.
@@ -3789,6 +3819,14 @@ paths:
         the backup holds apply, and downloads resume if they were running. The
         pause flags stay what they were. Login sessions survive. A failure
         before the replacement leaves everything as it was.
+
+
+        Secrets: with passphrase the backup's encrypted secrets are decrypted
+        and restored; a wrong passphrase is a 400 with field passphrase,
+        before anything pauses. Without a passphrase everything else is
+        restored and the secrets in place are kept for the servers, keys and
+        channels both have (the others get blank secrets). The passphrase is
+        used for this request only.
       requestBody:
         content:
           application/json:
@@ -3796,6 +3834,9 @@ paths:
               type: object
               properties:
                 dry_run: { type: boolean, default: false }
+                passphrase:
+                  type: string
+                  description: Opens the backup's encrypted secrets.
       responses:
         "200":
           description: The comparison (dry run) or the result.
@@ -3822,7 +3863,14 @@ paths:
       description: >
         One backup (kind nightly) a day at nightly_at local time, kept for
         keep_days days; an empty time turns them off. A day missed while gonzbd
-        was off is made up at the next check. folder is read-only.
+        was off is made up at the next check. Automatic backups (nightly, before an
+        upgrade, import or restore) never include secrets: no passphrase is
+        available to them. folder is an absolute path that must be writable
+        and not inside the incomplete or complete folder (400 with field
+        folder otherwise); "" goes back to the default under the state
+        directory. Backups already made stay in the old folder.
+        include_secrets makes a backup made on request include the secrets,
+        encrypted with a passphrase given then; off by default.
       requestBody:
         required: true
         content:
@@ -3832,6 +3880,8 @@ paths:
               properties:
                 nightly_at: { type: string, example: "02:30" }
                 keep_days: { type: integer, minimum: 1, maximum: 3650 }
+                folder: { type: string, example: /backups }
+                include_secrets: { type: boolean }
       responses:
         "200":
           description: The settings now in force.
@@ -6292,6 +6342,12 @@ components:
         created_at: { type: string, format: date-time }
         app_version: { type: string }
         schema_version: { type: integer }
+        secrets:
+          type: string
+          enum: [none, encrypted, plain]
+          description: >
+            What the archive holds: none, secrets encrypted with a passphrase,
+            or (old archives) in the clear.
     BackupRestorePreview:
       type: object
       properties:
@@ -6300,7 +6356,10 @@ components:
         created_at: { type: string, format: date-time }
         app_version: { type: string }
         schema_version: { type: integer }
-        contains_secrets: { type: boolean }
+        contains_secrets:
+          type: boolean
+          description: True only for an old archive with secrets in the clear.
+        secrets: { type: string, enum: [none, encrypted, plain] }
         comparison:
           type: object
           properties:
@@ -6341,12 +6400,24 @@ components:
         was_paused: { type: boolean }
         resumed: { type: boolean }
         requeued: { type: integer }
+        secrets_restored:
+          type: boolean
+          description: The backup's encrypted secrets were decrypted and applied.
+        secrets_kept:
+          type: boolean
+          description: >
+            The secrets in place were kept (no secrets in the backup, or no
+            passphrase given).
     BackupSettings:
       type: object
       properties:
         nightly_at: { type: string }
         keep_days: { type: integer }
-        folder: { type: string, readOnly: true }
+        folder: { type: string, description: Where backups are kept now. }
+        default_folder:
+          type: string
+          description: Where they go when no folder is chosen.
+        include_secrets: { type: boolean, default: false }
     Webhook:
       type: object
       properties:

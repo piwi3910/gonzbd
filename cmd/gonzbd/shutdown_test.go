@@ -304,6 +304,7 @@ func TestGracefulShutdownAndBackup(t *testing.T) {
 		state := filepath.Join(r.dir, "state")
 		t.Setenv("GONZBD_STATE_DIR", state)
 		t.Setenv("GONZBD_BACKUP_PASSWORD", "correct horse")
+		t.Setenv("GONZBD_BACKUP_PASSPHRASE", "fake backup passphrase")
 		archive := filepath.Join(t.TempDir(), "gonzbd-backup.tar.gz")
 		var out, errb bytes.Buffer
 		// Offline mode refuses while the instance runs.
@@ -315,8 +316,8 @@ func TestGracefulShutdownAndBackup(t *testing.T) {
 		if code := run([]string{"backup", "-url", "http://" + r.addr, "-o", archive}, &out, &errb); code != 0 {
 			t.Fatalf("online backup = %d: %s", code, errb.String())
 		}
-		if !strings.Contains(errb.String(), "secrets") {
-			t.Errorf("backup did not warn about secrets: %q", errb.String())
+		if !strings.Contains(errb.String(), "encrypted") {
+			t.Errorf("backup did not say its secrets are encrypted: %q", errb.String())
 		}
 		if fi, err := os.Stat(archive); err != nil || fi.Mode().Perm() != 0o600 {
 			t.Errorf("archive mode: %v %v, want 0600", fi, err)
@@ -334,9 +335,6 @@ func TestGracefulShutdownAndBackup(t *testing.T) {
 		errb.Reset()
 		if code := run([]string{"restore", archive}, &out, &errb); code != 0 {
 			t.Fatalf("restore = %d: %s", code, errb.String())
-		}
-		if !strings.Contains(errb.String(), "secrets") {
-			t.Errorf("restore did not warn about secrets: %q", errb.String())
 		}
 		st, err := store.Open(context.Background(), filepath.Join(fresh, "gonzbd.db"))
 		if err != nil {

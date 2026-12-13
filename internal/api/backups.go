@@ -5,6 +5,7 @@ import (
 	"net/http"
 	"os"
 	"strconv"
+	"strings"
 
 	"github.com/piwi3910/gonzbd/internal/audit"
 	"github.com/piwi3910/gonzbd/internal/backup"
@@ -61,7 +62,29 @@ func (a *API) createBackup(w http.ResponseWriter, r *http.Request) {
 	if svc == nil {
 		return
 	}
-	it, err := svc.Create(r.Context(), backup.KindManual)
+	// include_secrets defaults to the stored setting (off unless turned on in
+	// Settings). Secrets need a passphrase, given here and used for this
+	// request only: it is never stored or logged.
+	var body struct {
+		IncludeSecrets *bool  `json:"include_secrets"`
+		Passphrase     string `json:"passphrase"`
+	}
+	if r.ContentLength != 0 && !decodeBody(w, r, &body) {
+		return
+	}
+	include := false
+	if body.IncludeSecrets != nil {
+		include = *body.IncludeSecrets
+	} else if a.settings != nil {
+		if cur, err := a.settings.BackupSchedule(r.Context()); err == nil {
+			include = cur.IncludeSecrets
+		}
+	}
+	if include && len(body.Passphrase) < backup.MinPassphrase {
+		writeFieldErr(w, "a passphrase is needed", "secrets are encrypted with a passphrase of at least 8 characters that you give now; gonzbd does not store it, so keep it safe", "passphrase")
+		return
+	}
+	it, err := svc.CreateWith(r.Context(), backup.KindManual, backup.CreateOptions{IncludeSecrets: include, Passphrase: body.Passphrase})
 	if err != nil {
 		a.backupFail(w, err)
 		return
@@ -94,11 +117,17 @@ func (a *API) downloadBackup(w http.ResponseWriter, r *http.Request) {
 		a.backupFail(w, err)
 		return
 	}
+	secrets := string(backup.SecretsNone)
+	if m, err := backup.ReadManifest(p); err == nil {
+		secrets = string(m.SecretsState())
+	}
 	a.auditBackup(r, "backup.download", name)
 	w.Header().Set("Content-Type", "application/gzip")
 	w.Header().Set("Content-Disposition", `attachment; filename=`+strconv.Quote(name))
 	w.Header().Set("Cache-Control", "no-store")
-	w.Header().Set("X-Gonzbd-Backup-Contains-Secrets", "true")
+	// "true" only for an old archive that holds secrets in the clear.
+	w.Header().Set("X-Gonzbd-Backup-Contains-Secrets", strconv.FormatBool(secrets == string(backup.SecretsPlain)))
+	w.Header().Set("X-Gonzbd-Backup-Secrets", secrets)
 	http.ServeContent(w, r, name, fi.ModTime(), f)
 }
 
@@ -129,13 +158,16 @@ func (a *API) restoreBackup(w http.ResponseWriter, r *http.Request) {
 	}
 	var body struct {
 		DryRun bool `json:"dry_run"`
+		// Passphrase opens the backup's encrypted secrets. Used for this
+		// request only; never stored or logged.
+		Passphrase string `json:"passphrase"`
 	}
 	if r.ContentLength != 0 && !decodeBody(w, r, &body) {
 		return
 	}
 	name := r.PathValue("name")
 	if body.DryRun {
-		p, err := svc.DryRun(r.Context(), name)
+		p, err := svc.DryRunWith(r.Context(), name, body.Passphrase)
 		if err != nil {
 			a.restoreFail(w, err)
 			return
@@ -143,7 +175,7 @@ func (a *API) restoreBackup(w http.ResponseWriter, r *http.Request) {
 		writeJSON(w, http.StatusOK, p)
 		return
 	}
-	res, err := svc.Restore(r.Context(), name)
+	res, err := svc.RestoreWith(r.Context(), name, body.Passphrase)
 	if err != nil {
 		a.restoreFail(w, err)
 		return
@@ -158,6 +190,11 @@ func (a *API) restoreBackup(w http.ResponseWriter, r *http.Request) {
 func (a *API) restoreFail(w http.ResponseWriter, err error) {
 	if errors.Is(err, backup.ErrBadName) || errors.Is(err, backup.ErrNotFound) {
 		a.backupFail(w, err)
+		return
+	}
+	if errors.Is(err, backup.ErrWrongPassphrase) {
+		// Nothing was changed: the restore stops before it pauses anything.
+		writeFieldErr(w, "wrong passphrase", err.Error(), "passphrase")
 		return
 	}
 	a.log.Warn("api: restore failed", "err", err)
@@ -175,9 +212,23 @@ func (a *API) auditBackup(r *http.Request, action, name string) {
 }
 
 type backupSettingsDTO struct {
-	settings.BackupSchedule
-	// Folder is where backups are kept (read-only here).
-	Folder string `json:"folder"`
+	NightlyAt string `json:"nightly_at"`
+	KeepDays  int    `json:"keep_days"`
+	// Folder is where backups are kept now. DefaultFolder is where they go
+	// when none is chosen (<state dir>/backups).
+	Folder        string `json:"folder"`
+	DefaultFolder string `json:"default_folder"`
+	// IncludeSecrets: a backup made on request includes the secrets,
+	// encrypted with a passphrase asked for each time. Off by default.
+	// Automatic backups never include them.
+	IncludeSecrets bool `json:"include_secrets"`
+}
+
+func (a *API) backupSettings(cur settings.BackupSchedule) backupSettingsDTO {
+	return backupSettingsDTO{
+		NightlyAt: cur.NightlyAt, KeepDays: cur.KeepDays, Folder: a.backups.Dir(),
+		DefaultFolder: a.backups.DefaultDir(), IncludeSecrets: cur.IncludeSecrets,
+	}
 }
 
 func (a *API) getBackupSettings(w http.ResponseWriter, r *http.Request) {
@@ -190,7 +241,7 @@ func (a *API) getBackupSettings(w http.ResponseWriter, r *http.Request) {
 		a.fail(w, err)
 		return
 	}
-	writeJSON(w, http.StatusOK, backupSettingsDTO{b, a.backups.Dir()})
+	writeJSON(w, http.StatusOK, a.backupSettings(b))
 }
 
 func (a *API) putBackupSettings(w http.ResponseWriter, r *http.Request) {
@@ -206,7 +257,9 @@ func (a *API) putBackupSettings(w http.ResponseWriter, r *http.Request) {
 	var body struct {
 		NightlyAt *string `json:"nightly_at"`
 		KeepDays  *int    `json:"keep_days"`
-		Folder    *string `json:"folder"` // read-only: accepted and ignored
+		// Folder is an absolute path; "" goes back to the default.
+		Folder         *string `json:"folder"`
+		IncludeSecrets *bool   `json:"include_secrets"`
 	}
 	if !decodeBody(w, r, &body) {
 		return
@@ -216,6 +269,9 @@ func (a *API) putBackupSettings(w http.ResponseWriter, r *http.Request) {
 	}
 	if body.KeepDays != nil {
 		cur.KeepDays = *body.KeepDays
+	}
+	if body.IncludeSecrets != nil {
+		cur.IncludeSecrets = *body.IncludeSecrets
 	}
 	if cur.NightlyAt != "" {
 		if _, err := backup.ParseClock(cur.NightlyAt); err != nil {
@@ -227,9 +283,35 @@ func (a *API) putBackupSettings(w http.ResponseWriter, r *http.Request) {
 		writeFieldErr(w, "invalid retention", "keep automatic backups for 1 to 3650 days", "keep_days")
 		return
 	}
+	newDir := ""
+	if body.Folder != nil {
+		cur.Folder = strings.TrimSpace(*body.Folder)
+		newDir = cur.Folder
+		if newDir == "" {
+			newDir = a.backups.DefaultDir()
+		}
+		if newDir != a.backups.Dir() {
+			if _, err := a.backups.CheckFolder(newDir); err != nil {
+				var fe *backup.FolderError
+				if errors.As(err, &fe) {
+					writeFieldErr(w, "invalid backup folder", fe.Reason, "folder")
+					return
+				}
+				a.fail(w, err)
+				return
+			}
+		}
+	}
 	if err := a.settings.SetBackupSchedule(r.Context(), cur); err != nil {
 		a.fail(w, err)
 		return
 	}
-	writeJSON(w, http.StatusOK, backupSettingsDTO{cur, a.backups.Dir()})
+	if newDir != "" && newDir != a.backups.Dir() {
+		if err := a.backups.SetDir(newDir); err != nil {
+			a.fail(w, err)
+			return
+		}
+		a.auditBackup(r, "backup.folder", newDir)
+	}
+	writeJSON(w, http.StatusOK, a.backupSettings(cur))
 }

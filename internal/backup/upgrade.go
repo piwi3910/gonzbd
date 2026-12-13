@@ -18,6 +18,8 @@ import (
 // version counts as an upgrade, so the first start of the version that
 // introduced the record is covered too.
 //
+// It holds no secrets: nobody is there to give a passphrase.
+//
 // A failed backup is logged and does not stop the start: an upgrade that
 // cannot be backed up still has to come up. The backup is kept until an
 // admin deletes it; pruning only removes nightly backups.
@@ -36,6 +38,17 @@ func BeforeUpgrade(o ServiceOptions, current string) func(context.Context, *stor
 			return nil
 		}
 		o.Store = st
+		// The folder chosen in Settings, when there is one and it works; a
+		// folder that no longer does (an unmounted volume) must not stop the
+		// backup, so the default is the fallback.
+		var chosen string
+		if err := st.Read().QueryRowContext(ctx, `SELECT value FROM settings WHERE key = ?`, settings.KeyBackupDir).Scan(&chosen); err == nil && chosen != "" {
+			if dir, err := ValidateFolder(chosen, nil); err == nil {
+				o.Dir = dir
+			} else {
+				log.Warn("before-upgrade backup: the backup folder in Settings is not usable, using the default", "err", err)
+			}
+		}
 		o.AppVersion = previous
 		if o.AppVersion == "" {
 			o.AppVersion = "unknown"

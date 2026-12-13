@@ -130,7 +130,8 @@ export const restorePreview = {
   created_at: "2026-12-09T20:40:00Z",
   app_version: "0.8.4",
   schema_version: 137,
-  contains_secrets: true,
+  contains_secrets: false,
+  secrets: "none",
   comparison: {
     servers: { backup: 3, now: 4, only_now: ["Delta"], only_backup: [] },
     categories: { backup: 6, now: 6, changed: 2 },
@@ -366,6 +367,8 @@ export function baseRoutes(): Record<string, unknown> {
       nightly_at: "12:00",
       keep_days: 14,
       folder: "/config/backups",
+      default_folder: "/config/backups",
+      include_secrets: false,
     },
     "GET /api/v1/backups": { backups },
     "GET /api/v1/integrations/clients": clients,

@@ -248,8 +248,10 @@ single instance with one state volume; do not run replicas.
 State is one SQLite database, so a backup is a consistent snapshot of it
 (SQLite's online backup API, while downloads run). Downloaded files are not
 part of a backup. The full format and guarantees are in
-[backup.md](backup.md). A backup **contains secrets in the clear** (provider
-passwords, API keys): keep it private.
+[backup.md](backup.md). A backup holds **no secrets** unless you give it a
+passphrase, which encrypts them (provider passwords, API keys): without that
+passphrase they cannot be recovered. The rest of a backup is not encrypted;
+keep it private.
 
 Online, from the container (this is what the smoke test runs):
 

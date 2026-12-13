@@ -1,0 +1,348 @@
+package backup
+
+import (
+	"context"
+	"crypto/aes"
+	"crypto/cipher"
+	"crypto/rand"
+	"database/sql"
+	"encoding/base64"
+	"encoding/json"
+	"errors"
+	"fmt"
+	"net/url"
+
+	"golang.org/x/crypto/argon2"
+)
+
+// Secrets in a backup (GONZBD-156).
+//
+// The database snapshot never holds a secret. The values of the columns in
+// secretSpecs are blanked in the snapshot; when the backup includes secrets
+// they are written, encrypted, as the separate entry secrets.enc. The key is
+// derived from a passphrase with argon2id (random salt, parameters stored in
+// the manifest) and the entry is sealed with AES-256-GCM. The passphrase is
+// used for that one call and is never stored or logged.
+
+const (
+	secretsName = "secrets.enc"
+
+	// SecretsFormat versions the encrypted payload and its key derivation.
+	SecretsFormat = 1
+
+	kdfName    = "argon2id"
+	cipherName = "aes-256-gcm"
+
+	// MinPassphrase is the shortest passphrase accepted for a new backup.
+	MinPassphrase = 8
+
+	maxSecretsBytes = 16 << 20
+)
+
+// Argon2id parameters for new backups; restore honours the stored ones
+// within the bounds in deriveKey.
+const (
+	kdfTime    = 3
+	kdfMemory  = 64 * 1024 // KiB
+	kdfThreads = 4
+)
+
+// ErrWrongPassphrase means the passphrase does not open the secrets entry
+// (or the entry was altered: authenticated encryption cannot tell them apart).
+var ErrWrongPassphrase = errors.New("the passphrase does not decrypt the secrets in this backup (wrong passphrase, or the secrets entry was damaged)")
+
+// ErrPassphraseRequired means secrets were asked for without a usable passphrase.
+var ErrPassphraseRequired = fmt.Errorf("a passphrase of at least %d characters is needed to include secrets", MinPassphrase)
+
+// SecretsInfo describes the encrypted secrets entry; it is stored in the
+// manifest and holds nothing secret.
+type SecretsInfo struct {
+	Format     int    `json:"format"`
+	KDF        string `json:"kdf"`
+	Time       uint32 `json:"time"`
+	MemoryKiB  uint32 `json:"memory_kib"`
+	Threads    uint8  `json:"threads"`
+	Salt       string `json:"salt"`
+	Cipher     string `json:"cipher"`
+	Nonce      string `json:"nonce"`
+	EntryBytes int64  `json:"entry_bytes"`
+}
+
+// secretSpec names one column that holds a secret. Rows are found by pk
+// (and where, when set); blank is what the snapshot holds instead.
+type secretSpec struct {
+	table, pk, col, blank, where string
+}
+
+// secretSpecs is the complete list of what gonzbd treats as a secret. A
+// column is a secret when its value lets someone act as gonzbd or as the
+// user: Usenet passwords, API keys, signing keys, notification channel
+// configuration, an archive password, a proxy URL with credentials.
+// Password hashes are one-way and stay in the database.
+var secretSpecs = []secretSpec{
+	{table: "servers", pk: "id", col: "password"},
+	{table: "jobs", pk: "id", col: "password"},
+	{table: "api_keys", pk: "scope", col: "key"},
+	{table: "webhooks", pk: "id", col: "signing_secret"},
+	{table: "webhook_secrets", pk: "name", col: "value"},
+	{table: "users", pk: "id", col: "totp_secret"},
+	{table: "push_settings", pk: "id", col: "vapid_private"},
+	{table: "notification_channels", pk: "id", col: "config", blank: "{}"},
+	{table: "settings", pk: "key", col: "value", where: "key = 'outbound_proxy'"},
+}
+
+type secretItem struct {
+	Table  string `json:"t"`
+	Key    string `json:"k"`
+	Column string `json:"c"`
+	Value  string `json:"v"`
+}
+
+type secretPayload struct {
+	Version int          `json:"version"`
+	Items   []secretItem `json:"items"`
+}
+
+func openFile(path string, rw bool) (*sql.DB, error) {
+	q := url.Values{"_busy_timeout": {"5000"}}
+	if rw {
+		q.Set("_journal_mode", "DELETE")
+	} else {
+		q.Set("mode", "ro")
+	}
+	u := url.URL{Scheme: "file", Path: path, RawQuery: q.Encode()}
+	db, err := sql.Open("sqlite3", u.String())
+	if err != nil {
+		return nil, fmt.Errorf("backup: %w", err)
+	}
+	db.SetMaxOpenConns(1)
+	return db, nil
+}
+
+type queryer interface {
+	QueryContext(ctx context.Context, query string, args ...any) (*sql.Rows, error)
+	QueryRowContext(ctx context.Context, query string, args ...any) *sql.Row
+}
+
+// present reports whether the table and column exist (an older schema may lack them).
+func (s secretSpec) present(ctx context.Context, q queryer) (bool, error) {
+	var n int
+	err := q.QueryRowContext(ctx, `SELECT COUNT(*) FROM pragma_table_info(?) WHERE name IN (?, ?)`, s.table, s.pk, s.col).Scan(&n)
+	return n == 2, err
+}
+
+func (s secretSpec) whereClause() string {
+	if s.where == "" {
+		return ""
+	}
+	return " AND " + s.where
+}
+
+// readSecrets lists every non-blank secret in the database.
+func readSecrets(ctx context.Context, q queryer) ([]secretItem, error) {
+	var out []secretItem
+	for _, s := range secretSpecs {
+		ok, err := s.present(ctx, q)
+		if err != nil {
+			return nil, fmt.Errorf("backup: reading secrets: %w", err)
+		}
+		if !ok {
+			continue
+		}
+		//nolint:gosec // identifiers come from the static secretSpecs list
+		rows, err := q.QueryContext(ctx, `SELECT CAST(`+s.pk+` AS TEXT), `+s.col+` FROM `+s.table+` WHERE `+s.col+` <> ? `+s.whereClause(), s.blank)
+		if err != nil {
+			return nil, fmt.Errorf("backup: reading secrets of %s: %w", s.table, err)
+		}
+		for rows.Next() {
+			var k, v string
+			if err := rows.Scan(&k, &v); err != nil {
+				_ = rows.Close()
+				return nil, err
+			}
+			out = append(out, secretItem{Table: s.table, Key: k, Column: s.col, Value: v})
+		}
+		if err := rows.Err(); err != nil {
+			_ = rows.Close()
+			return nil, err
+		}
+		_ = rows.Close()
+	}
+	return out, nil
+}
+
+// scrubFile blanks every secret in the database file at path and compacts
+// it, so the old values are not left in free pages. It returns what it removed.
+func scrubFile(ctx context.Context, path string) ([]secretItem, error) {
+	db, err := openFile(path, true)
+	if err != nil {
+		return nil, err
+	}
+	defer func() { _ = db.Close() }()
+	items, err := readSecrets(ctx, db)
+	if err != nil {
+		return nil, err
+	}
+	if _, err := db.ExecContext(ctx, `PRAGMA secure_delete = ON`); err != nil {
+		return nil, fmt.Errorf("backup: %w", err)
+	}
+	for _, s := range secretSpecs {
+		ok, err := s.present(ctx, db)
+		if err != nil {
+			return nil, err
+		}
+		if !ok {
+			continue
+		}
+		//nolint:gosec // identifiers come from the static secretSpecs list
+		if _, err := db.ExecContext(ctx, `UPDATE `+s.table+` SET `+s.col+` = ? WHERE `+s.col+` <> ? `+s.whereClause(), s.blank, s.blank); err != nil {
+			return nil, fmt.Errorf("backup: removing secrets of %s: %w", s.table, err)
+		}
+	}
+	if _, err := db.ExecContext(ctx, `VACUUM`); err != nil {
+		return nil, fmt.Errorf("backup: compacting the snapshot: %w", err)
+	}
+	return items, nil
+}
+
+// applySecrets writes items into the database file at path. An item whose
+// table is not in this schema is skipped.
+func applySecrets(ctx context.Context, path string, items []secretItem) error {
+	db, err := openFile(path, true)
+	if err != nil {
+		return err
+	}
+	defer func() { _ = db.Close() }()
+	specs := map[string]secretSpec{}
+	for _, s := range secretSpecs {
+		specs[s.table+"."+s.col] = s
+	}
+	for _, it := range items {
+		s, ok := specs[it.Table+"."+it.Column]
+		if !ok {
+			return fmt.Errorf("backup: the secrets entry names an unknown column %s.%s", it.Table, it.Column)
+		}
+		if present, err := s.present(ctx, db); err != nil {
+			return err
+		} else if !present {
+			continue
+		}
+		//nolint:gosec // identifiers come from the static secretSpecs list
+		if _, err := db.ExecContext(ctx, `UPDATE `+s.table+` SET `+s.col+` = ? WHERE CAST(`+s.pk+` AS TEXT) = ? `+s.whereClause(), it.Value, it.Key); err != nil {
+			return fmt.Errorf("backup: restoring secrets of %s: %w", s.table, err)
+		}
+	}
+	return nil
+}
+
+// dropBlankKeys removes API key rows left blank: the key is generated again
+// when it is next read, instead of an empty key being kept.
+func dropBlankKeys(ctx context.Context, path string) error {
+	db, err := openFile(path, true)
+	if err != nil {
+		return err
+	}
+	defer func() { _ = db.Close() }()
+	ok, err := secretSpec{table: "api_keys", pk: "scope", col: "key"}.present(ctx, db)
+	if err != nil || !ok {
+		return err
+	}
+	_, err = db.ExecContext(ctx, `DELETE FROM api_keys WHERE key = ''`)
+	return err
+}
+
+func deriveKey(passphrase string, info SecretsInfo) ([]byte, error) {
+	salt, err := base64.StdEncoding.DecodeString(info.Salt)
+	if err != nil || len(salt) < 16 {
+		return nil, errors.New("backup: the secrets entry has a malformed salt")
+	}
+	if info.KDF != kdfName || info.Cipher != cipherName || info.Format != SecretsFormat {
+		return nil, fmt.Errorf("backup: the secrets entry uses %s/%s format %d, which this binary does not read", info.KDF, info.Cipher, info.Format)
+	}
+	// Bounds keep a hostile manifest from asking for unbounded memory or time.
+	if info.Time < 1 || info.Time > 10 || info.MemoryKiB < 8 || info.MemoryKiB > 1<<20 || info.Threads < 1 || info.Threads > 32 {
+		return nil, errors.New("backup: the secrets entry has key derivation parameters out of range")
+	}
+	return argon2.IDKey([]byte(passphrase), salt, info.Time, info.MemoryKiB, info.Threads, 32), nil
+}
+
+func newGCM(key []byte) (cipher.AEAD, error) {
+	b, err := aes.NewCipher(key)
+	if err != nil {
+		return nil, err
+	}
+	return cipher.NewGCM(b)
+}
+
+// secretsAAD binds the secrets entry to the database it belongs to.
+func secretsAAD(dbSHA string) []byte { return []byte("gonzbd-backup-secrets/1/" + dbSHA) }
+
+// sealSecrets encrypts items under passphrase.
+func sealSecrets(items []secretItem, passphrase, dbSHA string) ([]byte, SecretsInfo, error) {
+	if len(passphrase) < MinPassphrase {
+		return nil, SecretsInfo{}, ErrPassphraseRequired
+	}
+	salt := make([]byte, 16)
+	if _, err := rand.Read(salt); err != nil {
+		return nil, SecretsInfo{}, err
+	}
+	info := SecretsInfo{
+		Format: SecretsFormat, KDF: kdfName, Time: kdfTime, MemoryKiB: kdfMemory, Threads: kdfThreads,
+		Salt: base64.StdEncoding.EncodeToString(salt), Cipher: cipherName,
+	}
+	key, err := deriveKey(passphrase, info)
+	if err != nil {
+		return nil, SecretsInfo{}, err
+	}
+	gcm, err := newGCM(key)
+	if err != nil {
+		return nil, SecretsInfo{}, err
+	}
+	nonce := make([]byte, gcm.NonceSize())
+	if _, err := rand.Read(nonce); err != nil {
+		return nil, SecretsInfo{}, err
+	}
+	info.Nonce = base64.StdEncoding.EncodeToString(nonce)
+	plain, err := json.Marshal(secretPayload{Version: 1, Items: items})
+	if err != nil {
+		return nil, SecretsInfo{}, err
+	}
+	ct := gcm.Seal(nil, nonce, plain, secretsAAD(dbSHA))
+	info.EntryBytes = int64(len(ct))
+	return ct, info, nil
+}
+
+// openSecrets decrypts the secrets entry; ErrWrongPassphrase when it does not open.
+func openSecrets(ct []byte, info SecretsInfo, passphrase, dbSHA string) ([]secretItem, error) {
+	key, err := deriveKey(passphrase, info)
+	if err != nil {
+		return nil, err
+	}
+	gcm, err := newGCM(key)
+	if err != nil {
+		return nil, err
+	}
+	nonce, err := base64.StdEncoding.DecodeString(info.Nonce)
+	if err != nil || len(nonce) != gcm.NonceSize() {
+		return nil, errors.New("backup: the secrets entry has a malformed nonce")
+	}
+	plain, err := gcm.Open(nil, nonce, ct, secretsAAD(dbSHA))
+	if err != nil {
+		return nil, ErrWrongPassphrase
+	}
+	var p secretPayload
+	if err := json.Unmarshal(plain, &p); err != nil || p.Version != 1 {
+		return nil, errors.New("backup: the decrypted secrets are not in a format this binary reads")
+	}
+	return p.Items, nil
+}
+
+// SecretsState says what a backup holds in the way of secrets.
+type SecretsState string
+
+// The secrets states of a backup.
+const (
+	SecretsNone      SecretsState = "none"      // the archive holds no secrets
+	SecretsEncrypted SecretsState = "encrypted" // sealed with a passphrase
+	SecretsPlain     SecretsState = "plain"     // a format 1 archive: in the clear
+)

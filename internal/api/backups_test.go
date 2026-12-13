@@ -72,7 +72,7 @@ func TestRestoreDryRunAndApply(t *testing.T) {
 	}
 
 	var made backupItem
-	e.json(t, "POST", "/api/v1/backups", "", 201, &made)
+	e.json(t, "POST", "/api/v1/backups", `{"include_secrets":true,"passphrase":"fake passphrase 1"}`, 201, &made)
 	if made.Kind != "manual" || made.Size <= 0 || made.SchemaVersion == 0 || !backup.ValidName(made.Name) {
 		t.Fatalf("created %+v", made)
 	}
@@ -115,6 +115,7 @@ func TestRestoreDryRunAndApply(t *testing.T) {
 		Kind            string
 		AppVersion      string `json:"app_version"`
 		ContainsSecrets bool   `json:"contains_secrets"`
+		Secrets         string `json:"secrets"`
 		Comparison      struct {
 			Servers struct {
 				Backup, Now int
@@ -130,7 +131,7 @@ func TestRestoreDryRunAndApply(t *testing.T) {
 	}
 	e.json(t, "POST", "/api/v1/backups/"+made.Name+"/restore", `{"dry_run":true}`, 200, &pv)
 	c := pv.Comparison
-	if pv.Name != made.Name || pv.Kind != "manual" || pv.AppVersion != "v0.8.4" || !pv.ContainsSecrets || pv.PauseSecondsEstimate <= 0 || len(pv.Warnings) == 0 ||
+	if pv.Name != made.Name || pv.Kind != "manual" || pv.AppVersion != "v0.8.4" || pv.ContainsSecrets || pv.Secrets != "encrypted" || pv.PauseSecondsEstimate <= 0 || len(pv.Warnings) == 0 ||
 		c.Servers.Backup != 1 || c.Servers.Now != 2 || strings.Join(c.Servers.OnlyNow, ",") != "Delta" || len(c.Servers.OnlyBackup) != 0 ||
 		c.Categories.Backup != 1 || c.Categories.Now != 2 || c.Categories.Changed != 1 ||
 		c.APIKeys.Backup != 1 || c.APIKeys.Now != 1 || c.APIKeys.Changed != 1 ||
@@ -182,7 +183,7 @@ func TestRestoreDryRunAndApply(t *testing.T) {
 
 	// ---- the download ----
 	rec := e.do("GET", "/api/v1/backups/"+made.Name, nil, "")
-	if rec.Code != 200 || rec.Header().Get("X-Gonzbd-Backup-Contains-Secrets") != "true" || rec.Header().Get("Cache-Control") != "no-store" ||
+	if rec.Code != 200 || rec.Header().Get("X-Gonzbd-Backup-Contains-Secrets") != "false" || rec.Header().Get("X-Gonzbd-Backup-Secrets") != "encrypted" || rec.Header().Get("Cache-Control") != "no-store" ||
 		!strings.Contains(rec.Header().Get("Content-Disposition"), made.Name) || rec.Body.Len() != int(made.Size) {
 		t.Fatalf("download: %d %v (%d bytes, want %d)", rec.Code, rec.Header(), rec.Body.Len(), made.Size)
 	}
@@ -196,7 +197,7 @@ func TestRestoreDryRunAndApply(t *testing.T) {
 		Resumed        bool
 		Requeued       int
 	}
-	e.json(t, "POST", "/api/v1/backups/"+made.Name+"/restore", `{"dry_run":false}`, 200, &res)
+	e.json(t, "POST", "/api/v1/backups/"+made.Name+"/restore", `{"dry_run":false,"passphrase":"fake passphrase 1"}`, 200, &res)
 	if !res.Restored || res.Name != made.Name || !res.Resumed || res.WasPaused || res.Requeued != 2 || !backup.ValidName(res.PreviousBackup) {
 		t.Fatalf("restore = %+v", res)
 	}

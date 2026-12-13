@@ -198,7 +198,7 @@ func TestSecretRedactionAndAuth(t *testing.T) {
 		t.Errorf("the replaced NZB key still works: %v", got)
 	}
 
-	// Backups are the explicit exception: they carry secrets and say so.
+	// A backup made without a passphrase carries no secrets and says so.
 	var m struct {
 		ContainsSecrets bool `json:"contains_secrets"`
 	}
@@ -206,7 +206,7 @@ func TestSecretRedactionAndAuth(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	if resp.StatusCode != http.StatusOK || resp.Header.Get("X-Gonzbd-Backup-Contains-Secrets") != "true" {
+	if resp.StatusCode != http.StatusOK || resp.Header.Get("X-Gonzbd-Backup-Contains-Secrets") != "false" || resp.Header.Get("X-Gonzbd-Backup-Secrets") != "none" {
 		t.Errorf("backup = %d, secrets header %q", resp.StatusCode, resp.Header.Get("X-Gonzbd-Backup-Contains-Secrets"))
 	}
 	_ = resp.Body.Close()
