@@ -150,6 +150,18 @@ With a cgroup v2 memory limit (Docker `--memory`, compose `deploy.resources.limi
 | Import                  | SABnzbd configuration import ([sabnzbd-migration.md](sabnzbd-migration.md))                                                                                   |
 | Backup                  | Download a backup archive                                                                                                                                     |
 
+A server's retention (days, 0 = unknown or unlimited) is enforced: gonzbd does
+not ask a server for an article whose NZB file is dated before that, and goes
+to the next server instead. An NZB file without a date is always asked for. If
+no server's retention reaches an article, it counts as missing.
+
+Each job records the bytes every server delivered for it, saved at the
+download checkpoints. A job's cost is those bytes over the server's quota
+times its block price; a monthly price is not attributed to a job. The
+Statistics quota card names the most expensive job of the month and, when
+fallback servers were asked for many articles a primary had failed (timeouts
+or errors, not "missing"), suggests how to lower block use.
+
 Connection counts configured per server are ceilings, not targets: adaptive
 tuning decides the connections actually used and shows its decisions in the
 Servers view.

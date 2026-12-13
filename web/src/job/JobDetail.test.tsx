@@ -371,6 +371,55 @@ describe("Job detail screen", () => {
     expect(screen.getByText("Alpha EU 71% · Bravo US 29%")).toBeTruthy();
   });
 
+  // GONZBD-152: the job's cost comes from the bytes each server delivered and its block price.
+  it("shows what the job cost on the servers with a block price", async () => {
+    // Fails if the cost is left out, shown for a server without a price, or shown as zero for a job with none.
+    setup("downloading", {
+      "GET /api/v1/jobs/a/servers": {
+        job_id: "a",
+        live: false,
+        total_bytes: 27 * GIB,
+        cost: 0.93,
+        currency: "USD",
+        servers: [
+          {
+            id: "s1",
+            name: "Alpha EU",
+            bytes: 19 * GIB,
+            articles: 100,
+            missing: 3,
+            share: 0.71,
+            cost: null,
+            series: [],
+          },
+          {
+            id: "s3",
+            name: "Charlie block",
+            bytes: 8 * GIB,
+            articles: 40,
+            missing: 0,
+            share: 0.29,
+            cost: 0.93,
+            currency: "USD",
+            series: [],
+          },
+        ],
+      },
+    });
+    const total = await screen.findByTestId("job-cost");
+    expect(total.textContent).toContain("$0.93");
+    const card = total.closest("section")!;
+    expect(card.textContent).toMatch(/Charlie block.*\$0\.93/);
+    expect(card.textContent).toContain("Alpha EU19.0 GiBCharlie block");
+  });
+
+  it("shows no cost for a job that used no priced server", async () => {
+    // Fails if a null cost is rendered as a price.
+    setup();
+    await screen.findByText("Alpha EU 71% · Bravo US 29%");
+    expect(screen.queryByTestId("job-cost")).toBeNull();
+  });
+
   // Only eight files show until asked; the filter and "Show all files" load more from the API.
   it("lists eight files, shows all on request and filters by name", async () => {
     const { calls } = setup();

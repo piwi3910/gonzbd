@@ -38,6 +38,7 @@ const row = (id: string, over: Partial<HistoryJob> = {}): HistoryJob => ({
   output_path: `/downloads/complete/tv/Release.${id}`,
   failure: null,
   reported_to: "",
+  cost: null,
   ...over,
 });
 
@@ -326,6 +327,33 @@ describe("History failure details", () => {
       await within(dlg).findByText(/verify, attempt 1: failed/),
     ).toBeTruthy();
     expect(within(dlg).getByText("Verify · attempt 1 of 1")).toBeTruthy();
+  });
+
+  // GONZBD-152: the drawer shows what the job cost on servers with a block price, and nothing when none.
+  it("shows the job's cost, and no cost line for a job without one", async () => {
+    // Fails if a null cost is shown as a price or a recorded cost is not shown.
+    setup({
+      "GET /api/v1/history": () => ({
+        total: 2,
+        limit: 10,
+        offset: 0,
+        jobs: [row("a", { cost: 0.93, currency: "USD" }), row("b")],
+      }),
+      "GET /api/v1/jobs/a": { job: row("a"), transitions: [] },
+      "GET /api/v1/jobs/b": { job: row("b"), transitions: [] },
+    });
+    await userEvent.click(
+      await screen.findByRole("button", { name: "Release a" }),
+    );
+    const dlg = await screen.findByRole("dialog", { name: "Release a" });
+    expect(within(dlg).getByText("Cost")).toBeTruthy();
+    expect(within(dlg).getByText("$0.93")).toBeTruthy();
+    await userEvent.click(within(dlg).getByRole("button", { name: /close/i }));
+    await userEvent.click(
+      await screen.findByRole("button", { name: "Release b" }),
+    );
+    const dlg2 = await screen.findByRole("dialog", { name: "Release b" });
+    expect(within(dlg2).queryByText("Cost")).toBeNull();
   });
 
   // Retrying the download is the bulk retry action on that one job.

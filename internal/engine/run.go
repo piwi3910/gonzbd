@@ -57,6 +57,17 @@ type segState struct {
 	missedElsewhere bool
 }
 
+// beyondRetention reports whether srv keeps articles for fewer days than s
+// has existed, so asking it for s is pointless. It reads a few integers and
+// allocates nothing; a server without retention or a file without a date
+// never skips (GONZBD-152).
+func (s *segState) beyondRetention(srv *dl.Server) bool {
+	if srv.RetentionDays <= 0 || s.file.date <= 0 {
+		return false
+	}
+	return time.Now().Unix()-s.file.date > int64(srv.RetentionDays)*86400
+}
+
 type queue struct {
 	items []*segState
 	head  int
@@ -205,9 +216,13 @@ func (r *jobRun) fail(err error) {
 // down server anyway and waits there for its probe.
 func (r *jobRun) routeLocked(s *segState) {
 	for pass := range 2 {
-		for _, srv := range r.snap {
+		for i := range r.snap {
+			srv := r.snap[i]
 			if _, tried := s.tried[srv.ID]; tried {
 				continue
+			}
+			if s.beyondRetention(&r.snap[i]) {
+				continue // the server no longer has it: fall through to the next
 			}
 			if pass == 0 && r.e.health.isDown(srv.ID) {
 				continue
@@ -298,7 +313,10 @@ func (r *jobRun) claim(id string, slot int) (srv dl.Server, s *segState, wake <-
 		}
 		probe = true
 	}
-	accept := func(s *segState) bool { _, t := s.tried[id]; return !t && r.claimOKLocked(s) }
+	accept := func(s *segState) bool {
+		_, t := s.tried[id]
+		return !t && !s.beyondRetention(&srv) && r.claimOKLocked(s)
+	}
 	if q := r.queues[rankOf(srv)]; q != nil {
 		s = q.pop(accept)
 	}
@@ -517,6 +535,22 @@ func (r *jobRun) worker(ctx context.Context, id string, slot int) {
 func (r *jobRun) recovered(serverID string) {
 	if rs, ok := r.e.o.Usage.(dl.RecoverySink); ok {
 		rs.Recovered(serverID)
+	}
+}
+
+// pushed counts, for the servers that could not supply s, that a fallback
+// server did: the lookups a primary's failure or gap sent to the block. It
+// runs only when a fallback server delivered, takes the lock once and does not
+// allocate (GONZBD-152).
+func (r *jobRun) pushed(s *segState) {
+	r.mu.Lock()
+	defer r.mu.Unlock()
+	for id, k := range s.tried {
+		if k == triedFailed {
+			r.counter(id).pushedFailed.Add(1)
+		} else {
+			r.counter(id).pushedMissing.Add(1)
+		}
 	}
 }
 

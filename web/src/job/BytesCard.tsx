@@ -1,6 +1,6 @@
 import type { JobServers } from "../api/types.ts";
 import { ChartLegend, LineChart, Meter } from "../ds/index.ts";
-import { formatBytes } from "../format.ts";
+import { formatBytes, formatMoney } from "../format.ts";
 import { chartSeries, SERVER_COLORS, SERVER_TONES } from "./model.ts";
 
 /** Where the bytes came from: the split by server and each server's speed over time. */
@@ -39,9 +39,21 @@ export function BytesCard({ data }: { data: JobServers | null }) {
             items={servers.map((s, i) => ({
               label: s.name,
               color: SERVER_COLORS[i % SERVER_COLORS.length],
-              value: formatBytes(s.bytes),
+              value:
+                s.cost != null
+                  ? `${formatBytes(s.bytes)} · ${formatMoney(s.cost, s.currency)}`
+                  : formatBytes(s.bytes),
             }))}
           />
+          {data?.cost != null && (
+            <p className="gz-panel__sub" data-testid="job-cost">
+              Cost of this job:{" "}
+              <span className="gz-mono">
+                {formatMoney(data.cost, data.currency)}
+              </span>{" "}
+              on servers with a block price
+            </p>
+          )}
           {series.length > 0 && (
             <LineChart
               height={120}

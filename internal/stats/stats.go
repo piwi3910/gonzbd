@@ -54,8 +54,11 @@ type ServerInfo struct {
 	Missing    int64
 	QuotaBytes int64
 	QuotaUsed  int64
-	NextReset  time.Time
-	Cost       *Cost
+	// MaxConns is the connections configured for the server and
+	// AccountMaxConns the allowance of the account it shares (0 = none).
+	MaxConns, AccountMaxConns int
+	NextReset                 time.Time
+	Cost                      *Cost
 }
 
 // Options configure a Service.

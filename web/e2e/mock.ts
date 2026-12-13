@@ -284,6 +284,7 @@ export const historyRows = [
     output_path: "/data/complete/movies/Finished.Movie.2025.2160p",
     failure: null,
     reported_to: "Radarr",
+    cost: null,
   },
   {
     ...failedJobs[0]!,
@@ -292,6 +293,7 @@ export const historyRows = [
     postprocess_seconds: 0,
     output_path: "",
     reported_to: "Sonarr",
+    cost: null,
     failure: {
       stage: "repair",
       reason:

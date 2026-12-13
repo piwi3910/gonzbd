@@ -20,6 +20,9 @@ type fileState struct {
 	idx  int
 	name string
 	segs []*segState
+	// date is when the file was posted, unix seconds, from the NZB's date
+	// attribute; 0 when it has none. Server retention compares against it.
+	date int64
 
 	// size is the preallocated size from the yEnc headers, 0 until the first
 	// part (or a validated checkpoint) tells it.
@@ -59,7 +62,7 @@ type fileState struct {
 
 func newFileState(idx int, name string, f nzb.File) *fileState {
 	return &fileState{
-		idx: idx, name: name,
+		idx: idx, name: name, date: f.Date,
 		bitmap: make([]byte, (len(f.Segments)+7)/8),
 	}
 }
