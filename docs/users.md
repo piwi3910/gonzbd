@@ -17,8 +17,8 @@ handler. The last admin cannot be deleted or demoted.
 
 - **Password.** Failed attempts are rate limited per address (five failures,
   five minutes). The error does not say whether the user or the password was
-  wrong. A session without "Keep me signed in" ends after 24 hours idle; with
-  it, after 30 days idle.
+  wrong. A session without "Keep me signed in" ends after the idle timeout
+  (24 hours until an admin changes it); with it, after 30 days idle.
 - **Two-factor codes (TOTP).** RFC 6238: SHA-1, six digits, thirty seconds,
   one step of clock drift either way. A code works once. Turning it on shows
   ten one-time recovery codes, once; they are stored hashed. A passkey sign-in
@@ -29,6 +29,24 @@ handler. The last admin cannot be deleted or demoted.
 - **Sessions.** The list under "Your sign-in" shows device, address and last
   use of each session; signing one out refuses that browser at its next
   request.
+
+### Idle timeout
+
+An admin sets how long a session may sit idle under **Settings, Users and
+keys, Your sign-in, Sign out idle sessions after**: 1 day (the default), 7
+days, 30 days or never. It is one setting for the instance
+(`GET`/`PUT /api/v1/auth/idle-timeout`; viewers can read it, only admins can
+change it, and the change is recorded in the activity log). A session's limit
+is its last use plus the current setting, so a change reaches sessions that
+already exist at their next request: shortening it signs out sessions that
+have been idle longer than the new limit, lengthening it keeps them.
+
+"Keep me signed in" keeps its own limit of 30 days idle. The longest finite
+setting is also 30 days, so a remembered session only outlasts the setting
+for the shorter values. With **never**, remembered sessions do not time out
+either. Never does not mean forever: signing out, a password reset, an admin
+revoking a session and deleting the user still end sessions at once. The
+browser cookie is renewed as the session slides (capped at 400 days).
 
 ### Passkeys need a stable origin
 

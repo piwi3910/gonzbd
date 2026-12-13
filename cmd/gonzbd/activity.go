@@ -98,6 +98,14 @@ func (p *activityParts) onPasskey(c auth.PasskeyChange) {
 		Detail: strings.TrimSpace(strings.Join(nonEmpty(c.User, c.Name, c.Browser, c.IP), " · ")), Actor: c.User})
 }
 
+// onIdleTimeout records an admin changing the idle session timeout.
+func (p *activityParts) onIdleTimeout(c auth.IdleTimeoutChange) {
+	p.svc.Emit(activity.Event{Type: "audit.settings.idle_timeout", Source: activity.SourceAudit, Level: activity.LevelWarn,
+		Title:  "Idle session timeout changed",
+		Detail: strings.TrimSpace(strings.Join(nonEmpty(c.From+" to "+c.To, c.User, c.Browser, c.IP), " · ")), Actor: c.User,
+		TargetType: "setting", TargetID: "auth.idle_timeout"})
+}
+
 func nonEmpty(in ...string) []string {
 	var out []string
 	for _, s := range in {

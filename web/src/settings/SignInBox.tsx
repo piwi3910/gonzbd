@@ -24,7 +24,12 @@ import { ago, changedLabel, type SessionRow } from "./users.ts";
 
 type Dialog = "passkey" | "password" | "enrol" | "disable" | "remove" | null;
 
-const IDLE = ["1 hour", "1 day", "7 days", "30 days"];
+const IDLE = [
+  { value: "1d", label: "1 day" },
+  { value: "7d", label: "7 days" },
+  { value: "30d", label: "30 days" },
+  { value: "never", label: "Never" },
+];
 
 const isPhone = (device: string) => /iphone|ipad|android|mobile/i.test(device);
 
@@ -40,12 +45,30 @@ export function SignInBox({
 }) {
   const keys = useLoad<{ passkeys: PasskeyInfo[] }>("/api/v1/auth/passkeys");
   const sessions = useLoad<{ sessions: SessionRow[] }>("/api/v1/sessions");
+  const idle = useLoad<{ idleTimeout: string }>("/api/v1/auth/idle-timeout");
   const [dialog, setDialog] = useState<Dialog>(null);
   const [removing, setRemoving] = useState<PasskeyInfo | null>(null);
   const passkeys = keys.data?.passkeys ?? [];
   const available = me?.passkeysAvailable !== false;
 
   const close = () => setDialog(null);
+
+  async function setIdle(value: string) {
+    try {
+      await api("/api/v1/auth/idle-timeout", {
+        method: "PUT",
+        body: { idleTimeout: value },
+      });
+      push({ tone: "good", title: "Idle timeout saved" });
+    } catch (e) {
+      push({
+        tone: "bad",
+        title: "Could not save the idle timeout",
+        body: errorText(e),
+      });
+    }
+    idle.reload();
+  }
 
   async function signOut(s: SessionRow) {
     try {
@@ -135,18 +158,15 @@ export function SignInBox({
             onChange={(e) => setDialog(e.target.checked ? "enrol" : "disable")}
           />
         </SettingsRow>
-        <SettingsRow
-          label="Sign out idle sessions after"
-          description="Fixed for now: the server does not have a setting for it."
-        >
+        <SettingsRow label="Sign out idle sessions after">
           <div className="gz-set-w gz-set-w--140">
             <Select
               size="sm"
               aria-label="Idle timeout"
               options={IDLE}
-              value="1 day"
-              disabled
-              onChange={() => undefined}
+              value={idle.data?.idleTimeout ?? "1d"}
+              disabled={me?.role === "viewer" || idle.data === null}
+              onChange={(e) => void setIdle(e.target.value)}
             />
           </div>
         </SettingsRow>

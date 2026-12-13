@@ -422,9 +422,10 @@ func start(ctx context.Context, cfg config.Config, st *store.Store, srv *httpser
 
 	authSvc := auth.New(st, auth.Options{
 		BasePath: cfg.BaseURL, Logger: logger, SecureCookie: cfg.SecureCookie, TrustedOrigins: cfg.TrustedOrigins,
-		PublicURL: cfg.PublicURL, // GONZBD-138
-		OnSignIn:  actv.onSignIn, // GONZBD-135
-		OnPasskey: actv.onPasskey,
+		PublicURL:     cfg.PublicURL, // GONZBD-138
+		OnSignIn:      actv.onSignIn, // GONZBD-135
+		OnPasskey:     actv.onPasskey,
+		OnIdleTimeout: actv.onIdleTimeout, // GONZBD-147
 	})
 	authSvc.Routes(srv)
 	bus.SetGuard(authSvc.SessionValid, 0) // GONZBD-138: a revoked session ends its event stream

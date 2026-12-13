@@ -2888,6 +2888,36 @@ paths:
                   sessions:
                     type: array
                     items: { $ref: "#/components/schemas/SessionItem" }
+  /api/v1/auth/idle-timeout:
+    get:
+      summary: How long a session may sit idle before it is signed out
+      description: |
+        One setting for the whole instance, readable by every signed-in user. It applies to existing and new
+        sessions at their next request. "Keep me signed in" sessions keep their own 30 day limit; with
+        `never` they do not time out either. Signing out, a password reset and revoking a session end
+        sessions whatever the value.
+      responses:
+        "200":
+          description: The current value (`1d` until an admin changes it).
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/IdleTimeout" }
+    put:
+      summary: Set the idle session timeout (admin only)
+      description: The change is recorded in the activity log. Viewers get 403.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/IdleTimeout" }
+      responses:
+        "200":
+          description: Stored.
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/IdleTimeout" }
+        "400": { $ref: "#/components/responses/Error" }
+        "403": { $ref: "#/components/responses/Error" }
   /api/v1/sessions/{id}:
     delete:
       summary: Sign a session out
@@ -4069,6 +4099,11 @@ components:
             authenticatorData: { type: string, description: On sign-in. }
             signature: { type: string, description: On sign-in. }
             userHandle: { type: string, description: On sign-in. }
+    IdleTimeout:
+      type: object
+      required: [idleTimeout]
+      properties:
+        idleTimeout: { type: string, enum: ["1d", "7d", "30d", never] }
     SessionItem:
       type: object
       properties:
