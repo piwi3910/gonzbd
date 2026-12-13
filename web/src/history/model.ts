@@ -119,11 +119,26 @@ export const FAILURE_TITLE: Record<HistoryFailure["code"], string> = {
   password_required: "Password needed",
   no_space: "Out of disk space",
   fetch_failed: "The NZB could not be fetched",
+  verify_failed: "Verification failed",
   extract_failed: "Extraction failed",
   publish_failed: "The output could not be published",
   interrupted: "Interrupted",
   failed: "Failed",
 };
+
+/** The codes the failure reason filter offers, most common first. */
+export const FAILURE_CODES = [
+  "articles_missing",
+  "repair_insufficient",
+  "password_required",
+  "no_space",
+  "fetch_failed",
+  "verify_failed",
+  "extract_failed",
+  "publish_failed",
+  "interrupted",
+  "failed",
+] as const satisfies readonly HistoryFailure["code"][];
 
 export const OUTCOME_BADGE: Record<
   HistoryJob["outcome"],

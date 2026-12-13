@@ -202,6 +202,7 @@ export interface HistoryFailure {
     | "password_required"
     | "no_space"
     | "fetch_failed"
+    | "verify_failed"
     | "extract_failed"
     | "publish_failed"
     | "interrupted"

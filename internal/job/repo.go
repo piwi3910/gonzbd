@@ -214,11 +214,24 @@ func (r *Repo) List(ctx context.Context, f ListFilter) ([]Job, error) {
 // Transition moves a job to state to in one transaction: it validates the
 // move, updates the job and appends a timestamped history row.
 func (r *Repo) Transition(ctx context.Context, id string, to State, explanation string) error {
+	return r.transition(ctx, id, to, explanation, "")
+}
+
+// Fail moves a job to failed and records the code of the failure with it. Use
+// it instead of Transition(Failed) wherever the cause is known.
+func (r *Repo) Fail(ctx context.Context, id string, code FailureCode, explanation string) error {
+	if !code.Valid() {
+		code = CodeFailed
+	}
+	return r.transition(ctx, id, Failed, explanation, code)
+}
+
+func (r *Repo) transition(ctx context.Context, id string, to State, explanation string, code FailureCode) error {
 	if RequiresExplanation(to) && strings.TrimSpace(explanation) == "" {
 		return fmt.Errorf("%w: %s", ErrExplanationRequired, to)
 	}
 	err := r.s.Tx(ctx, func(tx *sql.Tx) error {
-		return r.transitionTx(ctx, tx, id, to, explanation)
+		return r.transitionTx(ctx, tx, id, to, explanation, code)
 	})
 	if err == nil {
 		r.changed(ctx, id)
@@ -227,7 +240,7 @@ func (r *Repo) Transition(ctx context.Context, id string, to State, explanation 
 }
 
 // transitionTx is Transition inside the caller's transaction.
-func (r *Repo) transitionTx(ctx context.Context, tx *sql.Tx, id string, to State, explanation string) error {
+func (r *Repo) transitionTx(ctx context.Context, tx *sql.Tx, id string, to State, explanation string, code FailureCode) error {
 	var cur string
 	err := tx.QueryRowContext(ctx, `SELECT state FROM jobs WHERE id = ?`, id).Scan(&cur)
 	if errors.Is(err, sql.ErrNoRows) {
@@ -240,11 +253,16 @@ func (r *Repo) transitionTx(ctx context.Context, tx *sql.Tx, id string, to State
 	if !CanTransition(from, to) {
 		return fmt.Errorf("%w: %s -> %s", ErrInvalidTransition, from, to)
 	}
+	if to == Failed && code == "" {
+		// A caller that names no code still gets one, so a failed job can
+		// always be filtered; the stages pass theirs through Fail.
+		code = FailureCode(classifyFailure(stageOf(from), explanation))
+	}
 	now := ts(r.now())
 	if _, err := tx.ExecContext(ctx,
-		`UPDATE jobs SET state = ?, explanation = ?, updated_at = ?,
+		`UPDATE jobs SET state = ?, explanation = ?, updated_at = ?, failure_code = ?,
 		   paused_until = CASE WHEN ? = 'paused' THEN paused_until ELSE '' END WHERE id = ?`,
-		string(to), explanation, now, string(to), id); err != nil {
+		string(to), explanation, now, string(code), string(to), id); err != nil {
 		return err
 	}
 	_, err = tx.ExecContext(ctx,

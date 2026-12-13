@@ -41,7 +41,7 @@ type failureDTO struct {
 	Stage  string `json:"stage"`
 	Reason string `json:"reason"`
 	// Code is a stable machine code: articles_missing, repair_insufficient,
-	// password_required, no_space, fetch_failed, extract_failed,
+	// password_required, no_space, fetch_failed, verify_failed, extract_failed,
 	// publish_failed, interrupted or failed.
 	Code            string       `json:"code"`
 	ShortBlocks     int          `json:"short_blocks"`
@@ -88,7 +88,7 @@ type historyListResponse struct {
 }
 
 // parseHistoryFilter reads the filter shared by the list, summary and export:
-// q, category, outcome (or its older name state), from and to. It writes the
+// q, category, outcome (or its older name state), code, from and to. It writes the
 // 400 itself and returns false on a bad value.
 func parseHistoryFilter(w http.ResponseWriter, q url.Values) (job.HistoryFilter, bool) {
 	f := job.HistoryFilter{ListFilter: job.ListFilter{Search: q.Get("q"), Category: q.Get("category")}}
@@ -98,6 +98,17 @@ func parseHistoryFilter(w http.ResponseWriter, q url.Values) (job.HistoryFilter,
 	}
 	if !applyOutcomes(w, &f, strings.Split(v, ",")) {
 		return f, false
+	}
+	if c := job.FailureCode(strings.TrimSpace(q.Get("code"))); c != "" {
+		if !c.Valid() {
+			codes := make([]string, len(job.FailureCodes))
+			for i, k := range job.FailureCodes {
+				codes[i] = string(k)
+			}
+			writeErr(w, http.StatusBadRequest, "invalid code", "code must be one of "+strings.Join(codes, ", "))
+			return f, false
+		}
+		f.Code = c
 	}
 	for _, p := range []struct {
 		name  string

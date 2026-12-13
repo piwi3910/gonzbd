@@ -41,6 +41,7 @@ import (
 	"sync/atomic"
 	"time"
 
+	"github.com/piwi3910/gonzbd/internal/job"
 	"github.com/piwi3910/gonzbd/internal/par2"
 	"github.com/piwi3910/gonzbd/internal/par2state"
 )
@@ -280,7 +281,7 @@ func (r *jobRun) par2Step() {
 	if avail := p.available(); bad > avail {
 		p.earlyBad, p.earlyN = bad, avail
 		why := fmt.Sprintf("%d blocks are damaged or missing but only %d recovery blocks exist in this NZB; stopping early to save bandwidth", bad, avail)
-		r.failWhy = why
+		r.failWhy, r.failCode = why, job.CodeRepairInsufficient
 		r.fail(fmt.Errorf("%s", why))
 	}
 }

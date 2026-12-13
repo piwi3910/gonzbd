@@ -19,6 +19,8 @@ type HistoryFilter struct {
 	From, To time.Time
 	// Repaired keeps only completed jobs that went through PAR2 repair.
 	Repaired bool
+	// Code keeps only failed jobs recorded with this failure code.
+	Code FailureCode
 	// Sort orders the page: "-finished" (default, newest first), "finished",
 	// "name", "-name", "size", "-size", "outcome" or "-outcome". A leading
 	// "-" is descending. Ties break on id.
@@ -64,6 +66,10 @@ func (f HistoryFilter) where() (string, []any) {
 	}
 	if f.Repaired {
 		conds = append(conds, `state = 'completed' AND id IN (SELECT job_id FROM job_history WHERE to_state = 'repairing')`)
+	}
+	if f.Code != "" {
+		conds = append(conds, `state = 'failed' AND failure_code = ?`)
+		args = append(args, string(f.Code))
 	}
 	if len(conds) > 0 {
 		where += " AND " + strings.Join(conds, " AND ")

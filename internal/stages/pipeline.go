@@ -378,9 +378,9 @@ func (s *Set) extractOne(ctx context.Context, j job.Job, prog *extractProgress, 
 func extractFailure(name, reason, detail string) error {
 	switch reason {
 	case "password_required":
-		return postproc.Permanent(fmt.Errorf("the archive needs a password (%s)", name))
+		return postproc.Permanent(job.WithCode(job.CodePasswordRequired, fmt.Errorf("the archive needs a password (%s)", name)))
 	case "wrong_password":
-		return postproc.Permanent(fmt.Errorf("the archive password is wrong (%s)", name))
+		return postproc.Permanent(job.WithCode(job.CodePasswordRequired, fmt.Errorf("the archive password is wrong (%s)", name)))
 	case "missing_volume":
 		return postproc.Permanent(fmt.Errorf("a volume of the archive is missing (%s): %s", name, detail))
 	case "corrupt":

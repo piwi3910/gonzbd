@@ -485,6 +485,24 @@ for (const theme of ["dark", "light"] as Theme[]) {
     await expect(dlg.getByText("Missing by server")).toBeVisible();
     await expect(dlg.getByText("3.4% missing")).toBeVisible();
     await shot(page, "history-failure", theme);
+    await page.keyboard.press("Escape");
+    // The failure reason filter narrows the list to the jobs recorded with it.
+    await page.getByLabel("Failure reason").selectOption("repair_insufficient");
+    await expect(
+      page.getByRole("button", {
+        name: "Finished.Movie.2025.2160p",
+        exact: true,
+      }),
+    ).toHaveCount(0);
+    await shot(page, "history-filter-code", theme);
+    await audit(page);
+    await page.getByLabel("Failure reason").selectOption("");
+    await expect(
+      page.getByRole("button", {
+        name: "Finished.Movie.2025.2160p",
+        exact: true,
+      }),
+    ).toBeVisible();
     await pick(page, "Another.Show.S02E05.720p");
     await pick(page, "Finished.Movie.2025.2160p");
     await expect(
