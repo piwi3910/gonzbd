@@ -1734,6 +1734,71 @@ paths:
                   failed: { type: integer }
         "409": { $ref: "#/components/responses/Error" }
         "501": { $ref: "#/components/responses/Error" }
+  /api/v1/settings/integrations:
+    get:
+      summary: Sonarr and Radarr settings (report failures, path mappings)
+      responses:
+        "200":
+          description: The settings.
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/IntegrationSettings" }
+    put:
+      summary: Set report failures and the path mappings (administrators)
+      description: >
+        A field left out keeps its value. With report_failures on (the
+        default) failed jobs are listed as Failed in the history the SABnzbd
+        API returns, so Sonarr and Radarr search for another release; off,
+        they are left out of it. Each path mapping rewrites the storage and
+        path fields of SABnzbd API responses (history storage and path,
+        get_config complete_dir, download_dir and category dir, fullstatus
+        completedir and downloaddir) from gonzbd's prefix (from, absolute) to
+        the client's (to: /path, C:\path or \\host\share); the longest
+        matching prefix wins, on a path boundary. At most 32 mappings, each
+        "from" once.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/IntegrationSettingsUpdate" }
+      responses:
+        "200":
+          description: The settings now in force.
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/IntegrationSettings" }
+        "400": { $ref: "#/components/responses/Error" }
+        "403": { $ref: "#/components/responses/Error" }
+  /api/v1/stats/reset:
+    post:
+      summary: Forget server statistics (administrators)
+      description: >
+        Empties the statistics rollups, sets every server's article counters
+        to zero and makes the tuner forget what it learned (its manual
+        connection overrides stay). Jobs, history, quota usage and the server
+        list are not touched. It cannot be undone, so the body must say
+        {"confirm": true}; an activity entry is recorded.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [confirm]
+              properties:
+                confirm: { type: boolean }
+      responses:
+        "200":
+          description: Reset.
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  reset: { type: boolean }
+        "400": { $ref: "#/components/responses/Error" }
+        "403": { $ref: "#/components/responses/Error" }
+        "501": { $ref: "#/components/responses/Error" }
   /api/v1/stats/summary:
     get:
       summary: Headline numbers of a range (GONZBD-133)
@@ -5243,6 +5308,25 @@ components:
       type: object
       properties:
         cancel_policy: { type: string, enum: [retain, delete] }
+    IntegrationSettings:
+      type: object
+      properties:
+        report_failures: { type: boolean }
+        path_mappings:
+          type: array
+          items: { $ref: "#/components/schemas/PathMapping" }
+    IntegrationSettingsUpdate:
+      type: object
+      properties:
+        report_failures: { type: boolean }
+        path_mappings:
+          type: array
+          items: { $ref: "#/components/schemas/PathMapping" }
+    PathMapping:
+      type: object
+      properties:
+        from: { type: string, description: "gonzbd's absolute path prefix" }
+        to: { type: string, description: "the client's absolute path prefix" }
     Retention:
       type: object
       properties:

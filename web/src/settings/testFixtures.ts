@@ -369,6 +369,10 @@ export function baseRoutes(): Record<string, unknown> {
     },
     "GET /api/v1/backups": { backups },
     "GET /api/v1/integrations/clients": clients,
+    "GET /api/v1/settings/integrations": {
+      report_failures: true,
+      path_mappings: [],
+    },
     "GET /api/v1/apikeys": keys,
     "GET /api/v1/status": { bandwidth_limit: 0 },
     "GET /api/v1/settings/downloads": { cancel_policy: "retain" },

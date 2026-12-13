@@ -154,6 +154,12 @@ type Store interface {
 	SaveDecision(ctx context.Context, d Decision) error
 }
 
+// Resetter is what a Store may also implement to forget what was tuned: the
+// decisions and tuned values, not the manual overrides (*Repo does).
+type Resetter interface {
+	ResetLearning(ctx context.Context) error
+}
+
 // Config holds the policy parameters. Zero values select the defaults.
 type Config struct {
 	Window        time.Duration // decision window (default 10 s)

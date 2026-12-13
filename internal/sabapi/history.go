@@ -12,6 +12,7 @@ import (
 	"sync"
 
 	"github.com/piwi3910/gonzbd/internal/job"
+	"github.com/piwi3910/gonzbd/internal/settings"
 	"github.com/piwi3910/gonzbd/internal/storage"
 )
 
@@ -57,7 +58,12 @@ func (a *API) historyList(w http.ResponseWriter, r *http.Request) {
 		a.fail(w, err)
 		return
 	}
-	pg, err := a.historyPage(ctx, r)
+	in, err := a.integration(ctx)
+	if err != nil {
+		a.fail(w, err)
+		return
+	}
+	pg, err := a.historyPage(ctx, r, in)
 	if err != nil {
 		a.fail(w, err)
 		return
@@ -97,11 +103,11 @@ type pageCache struct {
 
 const maxCachedPages = 16
 
-func (a *API) historyPage(ctx context.Context, r *http.Request) (historyPage, error) {
+func (a *API) historyPage(ctx context.Context, r *http.Request, in settings.Integration) (historyPage, error) {
 	v, ok := a.o.History.(versioned)
 	if _, limited := ownOnly(ctx); !ok || limited {
 		// A key limited to its own jobs gets its own page; the cache is shared.
-		return a.buildHistoryPage(ctx, r)
+		return a.buildHistoryPage(ctx, r, in)
 	}
 	ver, err := v.Version(ctx) // read before the page, so a racing change only makes the entry stale-early
 	if err != nil {
@@ -109,7 +115,7 @@ func (a *API) historyPage(ctx context.Context, r *http.Request) (historyPage, er
 	}
 	key := strings.Join([]string{
 		r.FormValue("start"), r.FormValue("limit"), r.FormValue("failed_only"),
-		r.FormValue("category"), r.FormValue("search"),
+		r.FormValue("category"), r.FormValue("search"), fingerprint(in),
 	}, "\x00")
 	a.pages.mu.Lock()
 	if a.pages.version == ver {
@@ -119,7 +125,7 @@ func (a *API) historyPage(ctx context.Context, r *http.Request) (historyPage, er
 		}
 	}
 	a.pages.mu.Unlock()
-	pg, err := a.buildHistoryPage(ctx, r)
+	pg, err := a.buildHistoryPage(ctx, r, in)
 	if err != nil {
 		return pg, err
 	}
@@ -132,11 +138,19 @@ func (a *API) historyPage(ctx context.Context, r *http.Request) (historyPage, er
 	return pg, nil
 }
 
-func (a *API) buildHistoryPage(ctx context.Context, r *http.Request) (historyPage, error) {
+func (a *API) buildHistoryPage(ctx context.Context, r *http.Request, in settings.Integration) (historyPage, error) {
 	start, limit := atoi(r.FormValue("start"), 0), atoi(r.FormValue("limit"), 0)
 	states := historyStates
 	if v := r.FormValue("failed_only"); v == "1" || strings.EqualFold(v, "true") {
 		states = []job.State{job.Failed}
+	}
+	if !in.ReportFailures {
+		// Failed jobs stay out of what the clients see, so they do not search
+		// for another release (GONZBD-155).
+		states = withoutFailed(states)
+	}
+	if len(states) == 0 {
+		return historyPage{size: humanSize(0), slots: json.RawMessage("[]")}, nil
 	}
 	js, total, err := a.listJobs(ctx, states, r.FormValue("category"), r.FormValue("search"), true, start, limit)
 	if err != nil {
@@ -170,6 +184,7 @@ func (a *API) buildHistoryPage(ctx context.Context, r *http.Request) (historyPag
 			if err != nil {
 				return historyPage{}, err
 			}
+			out = settings.MapPath(in.Mappings, out)
 			s.Storage, s.Path = out, out
 		}
 		s.DownloadTime, s.PostprocTime = look.durations(ctx, j.ID)
@@ -402,4 +417,15 @@ func (a *API) removeOutput(ctx context.Context, out string) error {
 		return os.Remove(target)
 	}
 	return os.RemoveAll(target)
+}
+
+// withoutFailed returns states without job.Failed.
+func withoutFailed(states []job.State) []job.State {
+	out := make([]job.State, 0, len(states))
+	for _, s := range states {
+		if s != job.Failed {
+			out = append(out, s)
+		}
+	}
+	return out
 }

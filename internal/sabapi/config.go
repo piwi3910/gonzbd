@@ -3,12 +3,20 @@ package sabapi
 import (
 	"net/http"
 	"strconv"
+
+	"github.com/piwi3910/gonzbd/internal/settings"
 )
 
 // getConfig answers mode=get_config with the fields Sonarr and Radarr read
 // (SabnzbdConfig): misc for the completed folder, sorting switches and
 // history retention, and the categories.
 func (a *API) getConfig(w http.ResponseWriter, r *http.Request) {
+	in, err := a.integration(r.Context())
+	if err != nil {
+		a.fail(w, err)
+		return
+	}
+	mapped := func(p string) string { return settings.MapPath(in.Mappings, p) }
 	cats, err := a.o.Categories.List(r.Context())
 	if err != nil {
 		a.fail(w, err)
@@ -22,13 +30,13 @@ func (a *API) getConfig(w http.ResponseWriter, r *http.Request) {
 		}
 		out = append(out, reply{
 			"name": c.Name, "order": i, "pp": strconv.Itoa(c.PostProcess),
-			"script": "None", "dir": c.Dir, "newzbin": "", "priority": prio,
+			"script": "None", "dir": mapped(c.Dir), "newzbin": "", "priority": prio,
 		})
 	}
 	writeJSON(w, reply{"config": reply{
 		"misc": reply{
-			"complete_dir":  a.complete(),
-			"download_dir":  a.incomplete(),
+			"complete_dir":  mapped(a.complete()),
+			"download_dir":  mapped(a.incomplete()),
 			"pre_check":     false,
 			"tv_categories": []string{}, "enable_tv_sorting": false,
 			"movie_categories": []string{}, "enable_movie_sorting": false,
@@ -63,8 +71,13 @@ func (a *API) fullStatus(w http.ResponseWriter, r *http.Request) {
 		a.fail(w, err)
 		return
 	}
+	in, err := a.integration(r.Context())
+	if err != nil {
+		a.fail(w, err)
+		return
+	}
 	writeJSON(w, reply{"status": reply{
-		"completedir": a.complete(), "downloaddir": a.incomplete(),
+		"completedir": settings.MapPath(in.Mappings, a.complete()), "downloaddir": settings.MapPath(in.Mappings, a.incomplete()),
 		"paused": paused, "version": a.o.Version,
 	}})
 }

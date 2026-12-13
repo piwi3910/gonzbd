@@ -160,6 +160,7 @@ type Manager struct {
 	tuner   *tuning.Tuner // adaptive connection tuning; nil = connections at the ceiling
 
 	flushes atomic.Int64 // number of database flushes, for tests
+	fmu     sync.Mutex   // serialises flush and ResetCounters
 }
 
 var (
@@ -326,6 +327,8 @@ func periodKey(start time.Time) string {
 // flush persists all counters and usage in one transaction, skipping the
 // transaction when nothing is new since the last flush.
 func (m *Manager) flush(ctx context.Context) error {
+	m.fmu.Lock()
+	defer m.fmu.Unlock()
 	type row struct {
 		id                         string
 		bytes, ok, missing, failed int64

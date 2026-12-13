@@ -146,6 +146,10 @@ type Options struct {
 	// Updates is the release check About reports on and wakes when it is
 	// turned on; nil reports it as off.
 	Updates *update.Checker
+
+	// GONZBD-155: StatsResetters forget the statistics held outside Stats on
+	// POST /api/v1/stats/reset (server counters, tuner learning), in order.
+	StatsResetters []StatsResetter
 }
 
 // ErrNoRetainedData is returned by Options.Reprocess when the job's
@@ -197,6 +201,7 @@ type API struct {
 	runtime             Runtime
 	proxy               *outbound.Proxy
 	updates             *update.Checker
+	resetters           []StatsResetter
 	store               *store.Store
 	checkSlots          chan struct{} // health checks on intake running (bounded)
 	checkWaiting        atomic.Int32  // ... running or waiting
@@ -243,6 +248,7 @@ func New(o Options) *API {
 	}
 	a.act, a.logs, a.disp = o.Activity, o.Logs, o.Notify
 	a.runtime, a.proxy, a.updates = o.Runtime, o.OutboundProxy, o.Updates
+	a.resetters = o.StatsResetters
 	if a.audit != nil && a.act != nil {
 		a.audit.OnAppend = a.act.FromAudit // the Audit tab of the activity log
 	}
@@ -279,6 +285,7 @@ func (a *API) Routes(mux interface {
 	a.scheduleOverrideRoutes(h) // GONZBD-145
 	a.storageSettingsRoutes(h)  // GONZBD-153
 	a.statsRoutes(h)
+	a.integrationRoutes(h) // GONZBD-155
 	a.activityRoutes(h)
 	a.webhookRoutes(h) // GONZBD-139
 	a.pushRoutes(h)

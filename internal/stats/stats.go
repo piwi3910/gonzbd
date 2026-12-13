@@ -82,6 +82,8 @@ type Options struct {
 type Service struct {
 	o Options
 
+	fmu sync.Mutex // serialises Flush and Reset, so a flush cannot write back what a reset cleared
+
 	mu       sync.Mutex
 	pend     pending
 	seen     map[string]job.State // last state observed per job, for the duplicate guard
@@ -220,6 +222,8 @@ func delta(cur, prev int64) int64 {
 // Flush writes everything counted so far. On failure the counts are kept for
 // the next flush.
 func (s *Service) Flush(ctx context.Context) error {
+	s.fmu.Lock()
+	defer s.fmu.Unlock()
 	s.mu.Lock()
 	p := s.pend
 	s.pend = newPending()

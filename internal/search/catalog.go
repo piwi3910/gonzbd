@@ -34,6 +34,10 @@ type setting struct {
 	title, pane, paneLabel, icon, keywords string
 }
 
+// settingRows names the row of its pane that a setting opens, by title:
+// #/settings/<pane>/<row>.
+var settingRows = map[string]string{"Path mapping": "path-mapping"}
+
 var settingsCatalog = []setting{
 	{"General", "general", "General", "settings", "language time zone base url"},
 	{"Downloads", "downloads", "Downloads", "download", "speed limit bandwidth connections pause cancel"},
@@ -63,9 +67,13 @@ func searchSettings(q string) []Result {
 	var out []Result
 	for _, s := range settingsCatalog {
 		if sc, ok := best(s.title, s.keywords, q); ok {
+			href := "#/settings/" + s.pane
+			if row := settingRows[s.title]; row != "" {
+				href += "/" + row
+			}
 			out = append(out, Result{
 				Kind: KindSetting, ID: "setting:" + s.pane + ":" + s.title, Title: s.title, Hint: s.paneLabel, Icon: s.icon,
-				Href: "#/settings/" + s.pane, Score: sc,
+				Href: href, Score: sc,
 			})
 		}
 	}
