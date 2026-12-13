@@ -193,6 +193,31 @@ What gonzbd does under limits:
   explanation. The job can be retried from History; source files are kept.
 - Connection counts are ceilings, not targets; the tuner decides actual use
   and can be overridden per server (Servers view).
+- When the tuner lowers a server's connections because of errors, a toast
+  says so ("Bravo US slowed down") with **Undo**. Undo restores the count the
+  server had before and pins it there (`POST
+/api/v1/servers/{id}/tuning/undo`), so the tuner leaves the server alone.
+  The pin lasts until you clear it (the toast's **Clear pin**, or Auto in the
+  Servers view) or edit the server, which releases a pin that Undo set; a pin
+  you set by hand is not released by an edit. A restart keeps the pin as an
+  ordinary pin. Pinning a count the provider cannot serve brings the errors
+  back, so clear the pin once the cause is gone.
+- Diagnostics offers four benchmark modes, and what each costs a running
+  download is stated beside the choice. Full: the network probe, the decode
+  probe (every core briefly) and up to 64 MiB written, and it names the
+  limit. Provider only: the network probe alone, the same bandwidth and
+  connections. Disk only: up to 64 MiB written and synced in the incomplete
+  folder, no network. par2 repair, 1 GB: no network; it writes about 2.5 GB
+  into a temporary folder under the incomplete folder, damages 1 percent of a
+  synthetic set and repairs it with half of the cores, then removes it; it
+  does not run when that much space is not free. Only the full run names a
+  bottleneck; the others report their own figures. The Write stage of the
+  pipeline shows the bytes per second the writer put into files
+  (`gonzbd_written_bytes_total`), not the decoded rate.
+- Post-processing stage counts (runs, failures, mean time) and cross-device
+  copies (publishes that copied because the complete folder is on another
+  filesystem) of the last 30 days are kept in the database, one row per day
+  and stage, and survive restarts; rows older than 35 days are removed.
 - A server that fails to connect three times in a row is marked down: while
   another server can serve, articles are routed around it and it is probed
   once per cool-off (2 s, doubling to 60 s). The Servers view shows a Down

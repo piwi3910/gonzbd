@@ -556,6 +556,7 @@ export const metricsSummary = {
   },
   local: {
     decode_cpu_percent: 38.5,
+    write_bytes_per_sec: 36 * MIB,
     write_queue_depth: 3,
     write_backlog_bytes: 1_800_000,
     write_backlog_peak_bytes: 9_000_000,
@@ -994,6 +995,40 @@ export async function mockApi(
         return json(route, verdictBody);
       case "GET /api/v1/diagnostics/benchmark":
         return json(route, benchmarkReport);
+      case "GET /api/v1/diagnostics/stages":
+        return json(route, {
+          days: 30,
+          stages: [
+            {
+              stage: "verify",
+              runs: 1284,
+              failed: 0,
+              mean_seconds: 38,
+              cross_device_copies: 0,
+            },
+            {
+              stage: "repair",
+              runs: 131,
+              failed: 4,
+              mean_seconds: 130,
+              cross_device_copies: 0,
+            },
+            {
+              stage: "extract",
+              runs: 1102,
+              failed: 7,
+              mean_seconds: 62,
+              cross_device_copies: 0,
+            },
+            {
+              stage: "finalize",
+              runs: 1090,
+              failed: 0,
+              mean_seconds: 4,
+              cross_device_copies: 12,
+            },
+          ],
+        });
       case "POST /api/v1/diagnostics/benchmark":
         return json(route, { ...benchmarkReport, state: "running" }, 202);
       case "GET /api/v1/events":

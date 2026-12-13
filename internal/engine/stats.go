@@ -15,6 +15,7 @@ type stats struct {
 	off bool
 
 	decodedBytes             atomic.Int64
+	writtenBytes             atomic.Int64 // bytes the writer put into files, counted per write
 	articlesOK               atomic.Int64
 	articlesMissing          atomic.Int64
 	articlesFailed           atomic.Int64
@@ -40,6 +41,7 @@ func (s *stats) start() time.Time {
 // Stats is a snapshot of the engine's counters.
 type Stats struct {
 	DecodedBytes    int64 // decoded bytes written to files, all jobs, since start
+	WrittenBytes    int64 // bytes the writer wrote into files, counted per write
 	ArticlesOK      int64
 	ArticlesMissing int64 // missing responses, including ones a fallback then served
 	ArticlesFailed  int64 // failed fetch attempts and corrupt articles
@@ -63,7 +65,7 @@ func (e *Engine) Stats() Stats {
 	used, capacity := e.mem.usage()
 	s := e.st
 	return Stats{
-		DecodedBytes: s.decodedBytes.Load(), ArticlesOK: s.articlesOK.Load(),
+		DecodedBytes: s.decodedBytes.Load(), WrittenBytes: s.writtenBytes.Load(), ArticlesOK: s.articlesOK.Load(),
 		ArticlesMissing: s.articlesMissing.Load(), ArticlesFailed: s.articlesFailed.Load(),
 		Retries: s.retries.Load(), DecodeSeconds: float64(s.decodeNs.Load()) / 1e9,
 		WriteQueueDepth: s.writeQueued.Load(), WriteBacklogBytes: e.buffered.Load(), WriteBacklogPeak: e.peakBuffered.Load(),

@@ -13,6 +13,8 @@ export interface ArticleSummary {
 
 export interface LocalSummary {
   decode_cpu_percent: number;
+  /** What the writer put into files per second, counted per write. */
+  write_bytes_per_sec: number;
   write_queue_depth: number;
   write_backlog_bytes: number;
   write_backlog_peak_bytes: number;
@@ -111,8 +113,22 @@ export interface Evidence {
   note?: string;
 }
 
+/** The benchmark modes (internal/diagnose). Only full names a bottleneck. */
+export type BenchMode = "full" | "provider" | "disk" | "repair";
+
+/** One post-processing stage over the last days (GET /api/v1/diagnostics/stages). */
+export interface StageTotal {
+  stage: string;
+  runs: number;
+  failed: number;
+  mean_seconds: number;
+  /** Publishes that copied across filesystems; set on finalize only. */
+  cross_device_copies: number;
+}
+
 export interface BenchmarkStatus {
   state: string; // idle, running, done, failed (others are shown as they come)
+  mode?: BenchMode;
   started_at?: string;
   finished_at?: string;
   error?: string;
@@ -139,6 +155,15 @@ export interface Measurements {
   };
   decode?: { multi_core?: Estimate; cores?: number };
   storage?: { write_sync?: Estimate; dir?: string };
+  repair?: {
+    data_bytes: number;
+    bad_slices: number;
+    threads: number;
+    kernel: string;
+    verify_sec: number;
+    repair_sec: number;
+    bytes_per_sec: number;
+  };
   seconds?: number;
 }
 

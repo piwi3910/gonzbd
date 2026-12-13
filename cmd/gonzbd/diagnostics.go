@@ -10,6 +10,7 @@ import (
 	"github.com/piwi3910/gonzbd/internal/engine"
 	"github.com/piwi3910/gonzbd/internal/httpserver"
 	"github.com/piwi3910/gonzbd/internal/servers"
+	"github.com/piwi3910/gonzbd/internal/stats"
 	"github.com/piwi3910/gonzbd/internal/store"
 )
 
@@ -31,12 +32,13 @@ func (ringLines) Lines() []string {
 
 // mountDiagnostics registers the live verdict and the support bundle
 // (GONZBD-134): GET /api/v1/diagnostics/verdict and /bundle.
-func mountDiagnostics(srv *httpserver.Server, cfg config.Config, st *store.Store, t *telemetry, eng *engine.Engine, keys *apikeys.Repo, diag *diagnose.Runner) {
+func mountDiagnostics(srv *httpserver.Server, cfg config.Config, st *store.Store, t *telemetry, eng *engine.Engine, keys *apikeys.Repo, diag *diagnose.Runner, stages *stats.StageCounts) {
 	repo := servers.NewRepo(st)
 	svc := &diagnose.Service{
 		Series:  t.sampler.Series,
 		Summary: t.sampler.Latest,
 		Engine:  eng.Stats,
+		Stages:  func(ctx context.Context, days int) (any, error) { return stages.Totals(ctx, days) },
 		Bundle: diagnose.BundleSources{
 			Version: buildinfo.Version,
 			Config:  cfg,

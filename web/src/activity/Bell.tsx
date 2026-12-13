@@ -1,4 +1,10 @@
-import { useCallback, useEffect, useRef, useState } from "react";
+import {
+  useCallback,
+  useEffect,
+  useRef,
+  useState,
+  type ReactNode,
+} from "react";
 import { api } from "../api/client.ts";
 import { Button, Icon, IconButton, Toast, ToastStack } from "../ds/index.ts";
 import type { LiveView } from "../events/useEventStream.ts";
@@ -225,8 +231,15 @@ export function Bell({ feed }: { feed: Feed }) {
 }
 
 /** Toasts for warnings and errors as they happen. */
-export function Toasts({ feed }: { feed: Feed }) {
-  if (feed.toasts.length === 0) return null;
+export function Toasts({
+  feed,
+  extra,
+}: {
+  feed: Feed;
+  /** More toasts for the same stack, such as the tuner notices. */
+  extra?: ReactNode;
+}) {
+  if (feed.toasts.length === 0 && !extra) return null;
   return (
     <div className="gz-toasts">
       <ToastStack>
@@ -245,6 +258,7 @@ export function Toasts({ feed }: { feed: Feed }) {
             {e.detail}
           </Toast>
         ))}
+        {extra}
       </ToastStack>
     </div>
   );

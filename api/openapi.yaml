@@ -2562,8 +2562,28 @@ paths:
         fetched plus written). The request body may be an NZB (plain, gzip or
         zip) whose articles are fetched; empty, the articles of an active or
         recent job are used. Poll GET for the result. Nothing is written to
-        disk except a temporary file in the incomplete directory, removed at
+        disk except temporary files in the incomplete directory, removed at
         the end.
+
+
+        The mode picks what is measured, and each mode reports only its own
+        figures. What each costs a running download: full uses the connections
+        for the network probe, every core for the multi-core decode window and
+        writes up to 64 MiB; provider is the network probe alone (the same
+        bandwidth, no extra CPU or disk); disk writes and syncs up to 64 MiB in
+        the incomplete directory and uses no network; repair uses no network,
+        writes a synthetic set of 1 GiB plus recovery data into a temporary
+        directory under the incomplete directory (it needs about 2.5 GiB free),
+        damages 1 percent of its slices and repairs it with half of the cores.
+        Only full names a bottleneck.
+      parameters:
+        - name: mode
+          in: query
+          required: false
+          schema:
+            type: string
+            enum: [full, provider, disk, repair]
+            default: full
       requestBody:
         required: false
         content:
@@ -2582,6 +2602,43 @@ paths:
             application/json:
               schema: { $ref: "#/components/schemas/Error" }
         "413": { $ref: "#/components/responses/Error" }
+  /api/v1/diagnostics/stages:
+    get:
+      summary: Post-processing stage counts of the last days
+      description: >
+        Runs, failures, mean duration and cross-device copies per
+        post-processing stage over the last days local days (default and at most
+        30, today included). The counts are kept in the database in one row per
+        day and stage, so they survive restarts; rows older than 35 days are
+        removed. cross_device_copies counts publishes that had to copy because
+        the output folder is on another filesystem than the download folder; it
+        is set on the finalize stage only.
+      parameters:
+        - name: days
+          in: query
+          required: false
+          schema: { type: integer, minimum: 1, maximum: 30, default: 30 }
+      responses:
+        "200":
+          description: The stages, in job order.
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [days, stages]
+                properties:
+                  days: { type: integer }
+                  stages:
+                    type: array
+                    items:
+                      type: object
+                      properties:
+                        stage: { type: string }
+                        runs: { type: integer, format: int64 }
+                        failed: { type: integer, format: int64 }
+                        mean_seconds: { type: number }
+                        cross_device_copies: { type: integer, format: int64 }
+        "400": { $ref: "#/components/responses/Error" }
   /api/v1/diagnostics/verdict:
     get:
       summary: The stage that most likely limits the download rate now
@@ -2760,6 +2817,34 @@ paths:
               schema: { $ref: "#/components/schemas/ServerTuning" }
         "400": { $ref: "#/components/responses/Error" }
         "404": { $ref: "#/components/responses/Error" }
+  /api/v1/servers/{id}/tuning/undo:
+    parameters:
+      - { $ref: "#/components/parameters/ServerID" }
+    post:
+      summary: Undo the tuner's last lowering of a server's connections
+      description: >
+        The tuner announces a lowering after errors on the event stream (topic
+        "tuner", key the server id, data server_id, name, from, to, kind,
+        reason and at; at most one per server and decision window, never per
+        article). Undo restores the count the server had before (from, never
+        above the ceiling) and pins it there like PUT with mode "pin". The pin
+        lasts until the user clears it (PUT with mode "auto") or edits the
+        server (PUT /api/v1/servers/{id}), which releases it; a pin the user
+        set by hand is not released by an edit. After a restart the pin is an
+        ordinary pin. 409 when the server's latest decision was not a lowering,
+        the count has changed since, or the server is pinned already.
+      responses:
+        "200":
+          description: The tuning state now in force.
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/ServerTuning" }
+        "404": { $ref: "#/components/responses/Error" }
+        "409":
+          description: There is nothing to undo.
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/Error" }
   /api/v1/servers/{id}/quota/forecast:
     parameters:
       - { $ref: "#/components/parameters/ServerID" }
@@ -4190,6 +4275,10 @@ components:
       required: [state]
       properties:
         state: { type: string, enum: [idle, running, done, failed] }
+        mode:
+          type: string
+          enum: [full, provider, disk, repair]
+          description: The mode of the last run. Only full has a verdict and evidence.
         started_at: { type: string, format: date-time }
         finished_at: { type: string, format: date-time }
         error: { type: string, description: Set when state is failed. }
@@ -4277,6 +4366,24 @@ components:
             observed:
               allOf: [{ $ref: "#/components/schemas/DiagnosticsEstimate" }]
               description: End-to-end rate of an active download, when there was one.
+            repair:
+              type: object
+              description: Present after a repair run.
+              properties:
+                data_bytes: { type: integer, format: int64 }
+                bad_slices: { type: integer }
+                threads: { type: integer }
+                kernel: { type: string }
+                verify_sec: { type: number }
+                repair_sec: { type: number }
+                bytes_per_sec:
+                  type: number
+                  description: Protected data per second of verify plus repair.
+                setup_sec:
+                  {
+                    type: number,
+                    description: Building the set; not part of the figure.,
+                  }
     Server:
       type: object
       properties:

@@ -110,6 +110,7 @@ from the database); histograms are in seconds. Labels are bounded: `server` /
 | Metric                              | Type    | Meaning                                                                                    |
 | ----------------------------------- | ------- | ------------------------------------------------------------------------------------------ |
 | `gonzbd_decoded_bytes_total`        | counter | Decoded bytes written to files (useful data).                                              |
+| `gonzbd_written_bytes_total`        | counter | Bytes the writer put into files, counted per write (the Write stage of Diagnostics).       |
 | `gonzbd_network_bytes_total`        | counter | Article body bytes received from all servers (before decoding; protocol framing excluded). |
 | `gonzbd_server_network_bytes_total` | counter | As above, per server.                                                                      |
 | `gonzbd_server_decoded_bytes_total` | counter | Decoded bytes a server delivered (persisted across restarts).                              |
