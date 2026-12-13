@@ -14,7 +14,7 @@ import { errorText } from "./helpers.ts";
 import { IntegrationsPane } from "./IntegrationsPane.tsx";
 import { NetworkPane } from "./NetworkPane.tsx";
 import { NotificationsSlot } from "./NotificationsSlot.tsx";
-import { PANES, paneFor, paneLabel } from "./panes.ts";
+import { PANES, paneFor, paneLabel, rowFor } from "./panes.ts";
 import { PostProcessSection } from "./PostProcessSection.tsx";
 import { StoragePane } from "./StoragePane.tsx";
 import { UsersPane } from "./UsersPane.tsx";
@@ -24,10 +24,12 @@ import "./panes.css";
 
 function Body({
   pane,
+  row,
   push,
   tick,
 }: {
   pane: string;
+  row: string;
   push: Push;
   tick: number;
 }) {
@@ -39,7 +41,7 @@ function Body({
     case "pp":
       return <PostProcessSection push={push} />;
     case "integrations":
-      return <IntegrationsPane push={push} />;
+      return <IntegrationsPane push={push} row={row} />;
     case "notifications":
       return <NotificationsSlot />;
     case "watch":
@@ -137,7 +139,7 @@ export function Settings({
         }}
       >
         <div className="gz-set-body" key={pane}>
-          <Body pane={pane} push={push} tick={tick} />
+          <Body pane={pane} row={rowFor(param)} push={push} tick={tick} />
         </div>
       </SettingsLayout>
       {node}

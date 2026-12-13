@@ -50,8 +50,12 @@ export function paneFor(route: Route, param: string): string {
     case "settings-webhooks":
       return "webhooks";
   }
-  return PANES.some((p) => p.id === param) ? param : DEFAULT_PANE;
+  const id = param.split("/")[0] ?? "";
+  return PANES.some((p) => p.id === id) ? id : DEFAULT_PANE;
 }
+
+/** The row of a pane a route points at ("#/settings/integrations/path-mapping"), or "". */
+export const rowFor = (param: string): string => param.split("/")[1] ?? "";
 
 export const paneLabel = (id: string): string =>
   PANES.find((p) => p.id === id)?.label ?? "Settings";

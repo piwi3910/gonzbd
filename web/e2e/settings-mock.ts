@@ -125,6 +125,17 @@ export function settingsRoute(
   path: string,
 ): { body: unknown; status: number } | null {
   switch (`${method} ${path}`) {
+    case "GET /api/v1/settings/integrations":
+    case "PUT /api/v1/settings/integrations":
+      // GONZBD-155: the Sonarr and Radarr pane of the Settings artboard.
+      return ok({
+        report_failures: true,
+        path_mappings: [
+          { from: "/downloads/complete", to: "/data/usenet/complete" },
+        ],
+      });
+    case "POST /api/v1/stats/reset":
+      return ok({ reset: true });
     case "GET /api/v1/storage":
       return ok({
         dirs: [
