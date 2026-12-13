@@ -76,6 +76,12 @@ variables. Where the bare binary differs it is stated.
 | `temp_dir`       | `GONZBD_TEMP_DIR`       | `/downloads/tmp`        | Scratch space. The bare binary's default is `/tmp/gonzbd`.                                                        |
 | `watch_dir`      | `GONZBD_WATCH_DIR`      | empty (off)             | Folder polled for `.nzb` files; sub-folder name is the category. Handled files go to `.processed/` or `.failed/`. |
 
+`incomplete_dir`, `complete_dir` and the two free-space floors below are the
+initial values of the storage settings: once they are saved in Settings,
+Storage (or set through a SABnzbd import's Map paths) the stored values win and
+these variables are no longer read for them. See
+[Storage settings](#storage-settings).
+
 The state directory also holds `gonzbd.lock`: one instance per state
 directory.
 
@@ -139,16 +145,16 @@ With a cgroup v2 memory limit (Docker `--memory`, compose `deploy.resources.limi
 
 ## Runtime settings in the UI
 
-| Settings section        | What it controls                                                                                                                                              |
-| ----------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Servers and credentials | Usenet providers: host, port, TLS, credentials, role, priority, connection ceiling, pipeline depth, retention, shared account limits, quota, tuning overrides |
-| Storage                 | Read-only view of the directories above with free space and floors                                                                                            |
-| Categories              | Name, destination folder inside `complete_dir`, default priority, post-processing level                                                                       |
-| Scheduling              | A link to the Scheduler page (below)                                                                                                                          |
-| Downloads               | History retention and what happens to files when a job is cancelled                                                                                           |
-| API keys                | Main key and NZB-only key: reveal, regenerate                                                                                                                 |
-| Import                  | SABnzbd configuration import ([sabnzbd-migration.md](sabnzbd-migration.md))                                                                                   |
-| Backup                  | Download a backup archive                                                                                                                                     |
+| Settings section        | What it controls                                                                                                                                                                       |
+| ----------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Servers and credentials | Usenet providers: host, port, TLS, credentials, role, priority, connection ceiling, pipeline depth, retention, shared account limits, quota, tuning overrides                          |
+| Storage                 | The incomplete and complete folders, the pause-intake threshold, the extraction reserve, the weekly orphan scan and the owner and mode of published files ([below](#storage-settings)) |
+| Categories              | Name, destination folder inside `complete_dir`, default priority, post-processing level                                                                                                |
+| Scheduling              | A link to the Scheduler page (below)                                                                                                                                                   |
+| Downloads               | History retention and what happens to files when a job is cancelled                                                                                                                    |
+| API keys                | Main key and NZB-only key: reveal, regenerate                                                                                                                                          |
+| Import                  | SABnzbd configuration import ([sabnzbd-migration.md](sabnzbd-migration.md))                                                                                                            |
+| Backup                  | Download a backup archive                                                                                                                                                              |
 
 Connection counts configured per server are ceilings, not targets: adaptive
 tuning decides the connections actually used and shows its decisions in the
@@ -229,12 +235,16 @@ administrator):
   has passed it switches itself off, records an entry in the activity log and
   the rules take over again.
 - **Pause when disk is below** is a free-space threshold (0 or an empty box is
-  off). Before each job starts, the incomplete and the complete folder are
-  checked; while either has less free space than the threshold no new job
-  starts. The waiting jobs show the reason in the queue and the activity log
-  records when the hold starts and ends. Jobs that are already running are not
-  stopped by it, they keep to the free-space floor of the incomplete folder
-  (`min_free_incomplete`). A forced job does not start either.
+  off). It is the same setting as **Pause intake below** in Settings, Storage:
+  a change in either shows in the other, there is no second value
+  ([Storage settings](#storage-settings)). Before each job starts, the
+  incomplete and the complete folder are checked; while either has less free
+  space than the threshold no new job starts. The waiting jobs show the reason
+  in the queue and the activity log records when the hold starts and ends. Jobs
+  that are already running are not stopped by it, they wait in
+  `waiting_for_space` when the incomplete folder is below the threshold and go
+  on when space returns. A forced job runs down to the hard floor, a quarter of
+  the threshold.
 - **Lower worker priority while you use the NAS** gives repair and extraction
   children that start inside a window of the day a nice value (default 15, from
   08:00 to 23:00, off until switched on). The window is read in the schedule's
@@ -244,3 +254,54 @@ administrator):
 
 Both the vacation date and the threshold are checked when saved: a 400 names
 the field, for example `vacation.until`.
+
+### Storage settings
+
+Settings, Storage holds the settings below, read and written with `GET` and
+`PUT /api/v1/storage/settings` (writes need an administrator). The environment
+(`GONZBD_INCOMPLETE_DIR`, `GONZBD_COMPLETE_DIR`, `GONZBD_MIN_FREE_INCOMPLETE`,
+`GONZBD_MIN_FREE_COMPLETE`) gives the initial values; the first save stores them
+all and from then on the stored values win. Each folder is checked when saved.
+
+- **Incomplete folder and complete folder.** A folder that changes must be an
+  absolute path without `..`, must exist and be writable (a probe file proves
+  it, which also catches a read-only mount), and the two must be separate
+  folders, neither inside the other. With a read-only root filesystem both
+  folders must be on mounted volumes. The change applies at once: **new jobs
+  use the new folders, jobs that are running keep the folder their files are
+  in.** gonzbd never moves or deletes a running job's files because the setting
+  changed: the earlier incomplete folder is remembered (up to eight), a job
+  whose directory is in it keeps using it until it is published, and the
+  orphan scan looks in it too without counting a job's directory as an orphan.
+  Output is published into the complete folder as it is when publishing
+  starts; categories keep their folders relative to it.
+- **Pause intake below.** The free space, as a size (`20 GB`) or a share of the
+  volume (`8%`), under which intake pauses on the incomplete folder: new jobs
+  wait, jobs that run go to `waiting_for_space` and nothing fails or is deleted.
+  When both a size and a share are stored, the larger applies. This is the same
+  value as the scheduler's "Pause when disk is below" (`low_disk.min_free_bytes`
+  of `/api/v1/schedule/overrides`): writing either writes the one stored
+  threshold, a size written by the scheduler clears the share. An install that
+  had two different values before takes the larger.
+  While intake is paused the queue shows the disk-full panel with **Resume
+  anyway** (intake goes on down to the hard floor, a quarter of the threshold,
+  until free space is above the threshold again), **Clean N GB of orphans**
+  (lists the files no job owns, removes them only after you confirm) and
+  **Change threshold**.
+- **Reserve for extraction.** The factor (1 to 10, default 1.1) multiplied by
+  the archive size when the unpacked size is not known, for the space an
+  extraction is admitted against and for the forecast.
+- **Clean up orphaned files.** A scan, once a week, for files no job owns (see
+  `POST /api/v1/storage/cleanup`). It records what it found and writes an
+  activity entry. With "Remove what the scan finds without asking"
+  (`orphan_cleanup`) it also removes them; only entries no job owns are ever
+  removed, a job's directory is never touched, failed jobs included.
+- **File ownership.** Owner (`uid:gid`) and mode (`0664`) for published files,
+  applied to the output before it is published, so it never appears with the
+  wrong ones. Directories get the mode plus execute wherever read is set;
+  symbolic links are never followed. The mode always applies. The owner
+  applies only when gonzbd may change owners: running as root or holding
+  `CAP_CHOWN` (`docker run --cap-add CHOWN`). gonzbd drops root at start, so
+  without the capability the owner is stored, not applied, and says so: the
+  pane and the `PUT` reply (`warnings`) name it and the log notes it. Use
+  `--user` with the owner you want, or the capability.

@@ -341,8 +341,8 @@ func (a *API) removeFiles(ctx context.Context, id string) error {
 			return err
 		}
 	}
-	if a.o.IncompleteDir != "" {
-		if err := storage.RemoveJobDir(a.o.IncompleteDir, id); err != nil {
+	for _, root := range a.incompleteRoots() {
+		if err := storage.RemoveJobDir(root, id); err != nil {
 			return fmt.Errorf("remove incomplete files: %w", err)
 		}
 	}
@@ -350,15 +350,15 @@ func (a *API) removeFiles(ctx context.Context, id string) error {
 }
 
 func (a *API) removeOutput(ctx context.Context, out string) error {
-	roots := []string{a.o.CompleteDir}
+	roots := []string{a.complete()}
 	if cats, err := a.o.Categories.List(ctx); err == nil {
 		for _, c := range cats {
 			switch {
 			case c.Dir == "":
 			case filepath.IsAbs(c.Dir):
 				roots = append(roots, c.Dir)
-			case a.o.CompleteDir != "":
-				roots = append(roots, filepath.Join(a.o.CompleteDir, c.Dir))
+			case a.complete() != "":
+				roots = append(roots, filepath.Join(a.complete(), c.Dir))
 			}
 		}
 	}

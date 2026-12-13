@@ -388,7 +388,7 @@ func (r *jobRun) spaceHeld() bool {
 	if r.spaceLow.Load() || r.enospc.Load() {
 		return true
 	}
-	low, _ := r.e.lowSpace(r.e.o.IncompleteDir, r.floor())
+	low, _ := r.e.lowSpace(r.e.o.Folders.Incomplete(), r.floor())
 	return low
 }
 
@@ -397,14 +397,14 @@ func (r *jobRun) spaceHeld() bool {
 // returns. Nothing is deleted either way.
 func (r *jobRun) checkSpace(ctx context.Context) {
 	e := r.e
-	low, why := e.lowSpace(e.o.IncompleteDir, r.floor())
+	low, why := e.lowSpace(e.o.Folders.Incomplete(), r.floor())
 	if r.enospc.Load() {
 		if since := time.Since(time.Unix(0, r.enospcAt.Load())); !low && since >= e.spaceInterval() {
 			r.enospc.Store(false) // try again; a new ENOSPC re-arms it
 		} else {
 			low = true
 			if why == "" {
-				why = fmt.Sprintf("no space left on %s (a write failed); waiting", e.o.IncompleteDir)
+				why = fmt.Sprintf("no space left on %s (a write failed); waiting", e.o.Folders.Incomplete())
 			}
 		}
 	}
@@ -770,7 +770,7 @@ func (e *Engine) prepare(ctx context.Context, j job.Job) (*jobRun, error) {
 		return nil, fmt.Errorf("parse NZB: %w", err)
 	}
 	r := &jobRun{
-		e: e, j: j, dir: filepath.Join(e.o.IncompleteDir, j.ID),
+		e: e, j: j, dir: e.jobDir(j.ID),
 		queues: map[int64]*queue{}, wake: make(chan struct{}), active: map[string]bool{},
 		forceCh: make(chan struct{}), catKey: policyKey(j.Category),
 		kick: make(chan struct{}, 1), ckptKick: make(chan struct{}, 1), drained: make(chan struct{}),

@@ -43,6 +43,10 @@ type Options struct {
 	// conflict detection and the storage checks.
 	CompleteDir   string
 	IncompleteDir string
+	// Folders, when set, is the live storage settings (GONZBD-153): the
+	// running directories are read from it, and "Map paths" changes its
+	// incomplete and complete folders (stored, with a rollback copy).
+	Folders *storage.Folders
 	// TTL is how long a preview token lives; zero means DefaultTTL.
 	TTL time.Duration
 	// OnChange runs after an apply or rollback changed the servers, so the
@@ -105,7 +109,8 @@ func (im *Importer) Pending() int {
 // without generating API keys that do not exist yet.
 func (im *Importer) LoadState(ctx context.Context) (State, error) {
 	db := im.o.Store.Read()
-	st := State{CompleteDir: im.o.CompleteDir, IncompleteDir: im.o.IncompleteDir}
+	complete, incomplete := im.dirs()
+	st := State{CompleteDir: complete, IncompleteDir: incomplete}
 	var err error
 	if st.Servers, err = servers.NewRepo(im.o.Store).List(ctx); err != nil {
 		return State{}, err
@@ -281,11 +286,14 @@ type PathCheck struct {
 
 // ApplyResult reports an apply.
 type ApplyResult struct {
-	ImportID          string        `json:"import_id"`
-	Servers           []AppliedItem `json:"servers"`
-	Categories        []AppliedItem `json:"categories"`
-	APIKeys           []AppliedItem `json:"api_keys"`
-	Bandwidth         *AppliedItem  `json:"bandwidth,omitempty"`
+	ImportID   string        `json:"import_id"`
+	Servers    []AppliedItem `json:"servers"`
+	Categories []AppliedItem `json:"categories"`
+	APIKeys    []AppliedItem `json:"api_keys"`
+	Bandwidth  *AppliedItem  `json:"bandwidth,omitempty"`
+	// Folders reports the incomplete and complete folder: updated when a
+	// mapping applied to them, skipped with the reason when it did not.
+	Folders           []AppliedItem `json:"folders"`
 	ServerChecks      []ServerCheck `json:"server_checks"`
 	PathChecks        []PathCheck   `json:"path_checks"`
 	RollbackAvailable bool          `json:"rollback_available"`
@@ -365,7 +373,8 @@ func (im *Importer) Apply(ctx context.Context, token string, ch Choices) (ApplyR
 		return ApplyResult{}, err
 	}
 
-	res := ApplyResult{ImportID: newID(), Servers: []AppliedItem{}, Categories: []AppliedItem{}, APIKeys: []AppliedItem{},
+	newDirs, folderItems := im.planFolders(pv, ch.PathMap)
+	res := ApplyResult{ImportID: newID(), Servers: []AppliedItem{}, Categories: []AppliedItem{}, APIKeys: []AppliedItem{}, Folders: folderItems,
 		ServerChecks: []ServerCheck{}, PathChecks: []PathCheck{}, Warnings: []string{}}
 	if im.o.BackupFirst != nil {
 		name, berr := im.o.BackupFirst(ctx)
@@ -386,6 +395,14 @@ func (im *Importer) Apply(ctx context.Context, token string, ch Choices) (ApplyR
 		}
 		if appliedDirs, err = im.applyCategories(ctx, tx, pv.Categories, selCats, second, ch.PathMap, &res); err != nil {
 			return err
+		}
+		if newDirs != nil {
+			if snap.Storage, err = snapStorageOf(ctx, tx); err != nil {
+				return err
+			}
+			if err := storage.SaveTx(ctx, tx, *newDirs); err != nil {
+				return err
+			}
 		}
 		if err := applyKeys(ctx, tx, pv.APIKeys, ch.ReplaceAPIKeys, &res); err != nil {
 			return err
@@ -412,6 +429,9 @@ func (im *Importer) Apply(ctx context.Context, token string, ch Choices) (ApplyR
 		return ApplyResult{}, fmt.Errorf("sabimport: apply: %w", err)
 	}
 	im.drop(token)
+	if newDirs != nil {
+		im.o.Folders.Set(*newDirs) // new jobs use the folders; running jobs keep theirs
+	}
 	res.RollbackAvailable = true
 	if im.o.OnChange != nil {
 		if err := im.o.OnChange(ctx); err != nil {
@@ -628,7 +648,8 @@ func (im *Importer) mapCategoryDir(dir string, m []PathMapping) string {
 	if !ok {
 		return dir
 	}
-	if base := strings.TrimRight(im.o.CompleteDir, "/"); base != "" {
+	if complete, _ := im.dirs(); strings.TrimRight(complete, "/") != "" {
+		base := strings.TrimRight(complete, "/")
 		if mapped == base {
 			return ""
 		}
@@ -827,8 +848,9 @@ func (im *Importer) checkPaths(pv Preview, categoryDirs []string) []PathCheck {
 		}
 		out = append(out, pc)
 	}
-	add("complete directory (running)", im.o.CompleteDir, true)
-	add("incomplete directory (running)", im.o.IncompleteDir, true)
+	complete, incomplete := im.dirs()
+	add("complete directory (running)", complete, true)
+	add("incomplete directory (running)", incomplete, true)
 	for _, p := range pv.Paths {
 		add("imported "+p.Setting, p.Value, true)
 	}
@@ -893,7 +915,28 @@ type snapSetting struct {
 	UpdatedAt string `json:"updated_at"`
 }
 
+// snapStorage is the stored storage-settings row before an import changed the
+// folders (GONZBD-153); Present is false when there was none.
+type snapStorage struct {
+	Present  bool             `json:"present"`
+	Settings storage.Settings `json:"settings"`
+	Prev     []string         `json:"prev"`
+	Scanned  time.Time        `json:"scanned"`
+	Found    int              `json:"found"`
+	Bytes    int64            `json:"bytes"`
+}
+
+func snapStorageOf(ctx context.Context, tx *sql.Tx) (*snapStorage, error) {
+	s, ok, err := storage.Load(ctx, tx)
+	if err != nil {
+		return nil, err
+	}
+	return &snapStorage{Present: ok, Settings: s, Prev: s.PrevIncomplete, Scanned: s.OrphanScannedAt, Found: s.OrphanFound, Bytes: s.OrphanBytes}, nil
+}
+
 type snapshot struct {
+	// Storage is set only when the import changed the folders.
+	Storage    *snapStorage   `json:"storage,omitempty"`
 	Servers    []snapServer   `json:"servers"`
 	Categories []snapCategory `json:"categories"`
 	APIKeys    []snapKey      `json:"api_keys"`
@@ -1042,6 +1085,7 @@ func (im *Importer) Rollback(ctx context.Context, id string) (RollbackResult, er
 		}
 		return RollbackResult{}, fmt.Errorf("sabimport: rollback: %w", err)
 	}
+	im.reloadFolders(ctx)
 	if im.o.OnChange != nil {
 		if err := im.o.OnChange(ctx); err != nil {
 			im.o.Logger.Warn("reload after sabnzbd rollback failed", "err", err)
@@ -1052,6 +1096,17 @@ func (im *Importer) Rollback(ctx context.Context, id string) (RollbackResult, er
 }
 
 func restore(ctx context.Context, tx *sql.Tx, snap snapshot) error {
+	if ss := snap.Storage; ss != nil {
+		if ss.Present {
+			s := ss.Settings
+			s.PrevIncomplete, s.OrphanScannedAt, s.OrphanFound, s.OrphanBytes = ss.Prev, ss.Scanned, ss.Found, ss.Bytes
+			if err := storage.SaveTx(ctx, tx, s); err != nil {
+				return err
+			}
+		} else if err := storage.DeleteTx(ctx, tx); err != nil {
+			return err
+		}
+	}
 	// Servers that existed before keep their rows (and so their statistics);
 	// only servers the import created are deleted.
 	keep := map[string]bool{}

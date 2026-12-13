@@ -10,7 +10,9 @@ import userEvent from "@testing-library/user-event";
 import { setCsrfToken } from "../api/client.ts";
 import { mockApi } from "../test/helpers.ts";
 import { Settings } from "./Settings.tsx";
-import { baseRoutes, categories } from "./testFixtures.ts";
+import { baseRoutes, categories, storageSettings } from "./testFixtures.ts";
+
+const GIB = 1024 ** 3;
 
 beforeEach(() => setCsrfToken("tok"));
 afterEach(() => {
@@ -328,27 +330,185 @@ describe("Categories", () => {
 });
 
 describe("Storage", () => {
+  const saveStorage = () =>
+    userEvent.click(screen.getByRole("button", { name: "Save storage" }));
+
+  // The pane shows the rows of the artboard with the stored values.
+  it("shows the folders, threshold, reserve, cleanup and ownership", async () => {
+    setup();
+    expect(
+      ((await screen.findByLabelText("Incomplete folder")) as HTMLInputElement)
+        .value,
+    ).toBe("/downloads/incomplete");
+    expect(
+      (screen.getByLabelText("Complete folder") as HTMLInputElement).value,
+    ).toBe("/downloads/complete");
+    expect(
+      (screen.getByLabelText("Pause threshold") as HTMLInputElement).value,
+    ).toBe("8%");
+    expect(
+      (screen.getByLabelText("Extraction reserve") as HTMLInputElement).value,
+    ).toBe("1.1 ×");
+    expect(
+      (
+        screen.getByRole("switch", {
+          name: "Clean up orphaned files",
+        }) as HTMLInputElement
+      ).checked,
+    ).toBe(true);
+    expect(
+      (screen.getByLabelText("File owner") as HTMLInputElement).value,
+    ).toBe("1000:1000");
+    expect((screen.getByLabelText("File mode") as HTMLInputElement).value).toBe(
+      "0664",
+    );
+    expect(screen.getByText(/unknown sizes count as 1.1×/)).toBeTruthy();
+    expect(
+      screen.getByText(
+        "Each folder is checked for permissions and free space when you save",
+      ),
+    ).toBeTruthy();
+  });
+
   // Each folder gets a verdict from the server's check, not from a guess in the browser.
-  it("checks each folder and shows its verdict, space and disk", async () => {
+  it("checks each folder and shows its verdict and disk", async () => {
     const api = setup();
     const label = await screen.findByText("Complete folder");
     const complete = label.closest(".az-set-row") as HTMLElement;
     expect(await within(complete).findByText("Writable")).toBeTruthy();
-    expect(within(complete).getByText(/different disk|same disk/)).toBeTruthy();
     expect(
-      (within(complete).getByLabelText("Complete folder") as HTMLInputElement)
-        .value,
-    ).toBe("/downloads/complete");
-    expect(
-      api.calls.filter((c) => c.path === "/api/v1/storage/check").length,
-    ).toBeGreaterThanOrEqual(4);
+      within(complete).getByText(/different disk|same disk/i),
+    ).toBeTruthy();
+    await waitFor(() =>
+      expect(
+        api.calls.filter((c) => c.path === "/api/v1/storage/check").length,
+      ).toBeGreaterThanOrEqual(2),
+    );
     const incomplete = screen
       .getByText("Incomplete folder")
       .closest(".az-set-row")!;
     expect(
       within(incomplete as HTMLElement).getByText(/Below the minimum/),
     ).toBeTruthy();
-    expect(screen.getByLabelText("Pause threshold")).toBeTruthy();
+  });
+
+  // Fails if a changed folder, threshold, reserve, cleanup choice or ownership does not reach
+  // the server in the shape it reads.
+  it("saves the folders, threshold, reserve, cleanup and ownership", async () => {
+    const api = setup({
+      "PUT /api/v1/storage/settings": () => storageSettings,
+    });
+    const inc = await screen.findByLabelText("Incomplete folder");
+    await userEvent.clear(inc);
+    await userEvent.type(inc, "/mnt/fast/incomplete");
+    const th = screen.getByLabelText("Pause threshold");
+    await userEvent.clear(th);
+    await userEvent.type(th, "20 GB");
+    const re = screen.getByLabelText("Extraction reserve");
+    await userEvent.clear(re);
+    await userEvent.type(re, "1.5 ×");
+    await userEvent.click(
+      screen.getByRole("checkbox", { name: /Remove what the scan finds/ }),
+    );
+    const mode = screen.getByLabelText("File mode");
+    await userEvent.clear(mode);
+    await userEvent.type(mode, "0640");
+    await saveStorage();
+    await waitFor(() => {
+      const b = sent(api, "PUT", "/api/v1/storage/settings");
+      expect(b).toMatchObject({
+        incomplete_dir: "/mnt/fast/incomplete",
+        complete_dir: "/downloads/complete",
+        min_free_bytes: 20 * GIB,
+        min_free_percent: 0,
+        reserve_factor: 1.5,
+        orphan_scan: true,
+        orphan_cleanup: true,
+        file_owner: "1000:1000",
+        file_mode: "0640",
+      });
+    });
+    expect(await screen.findByText("Storage settings saved")).toBeTruthy();
+  });
+
+  // The scheduler's low-disk override is the same setting and may hold a size the field shows rounded.
+  it("leaves the threshold out of the request while it is not edited", async () => {
+    const api = setup({
+      "PUT /api/v1/storage/settings": () => storageSettings,
+    });
+    await screen.findByLabelText("Pause threshold");
+    await saveStorage();
+    await waitFor(() => {
+      const b = sent(api, "PUT", "/api/v1/storage/settings");
+      expect(b).toBeTruthy();
+      expect("min_free_bytes" in b).toBe(false);
+      expect("min_free_percent" in b).toBe(false);
+    });
+  });
+
+  it("refuses a threshold and a reserve it cannot read, without asking the server", async () => {
+    const api = setup();
+    const th = await screen.findByLabelText("Pause threshold");
+    await userEvent.clear(th);
+    await userEvent.type(th, "lots");
+    const re = screen.getByLabelText("Extraction reserve");
+    await userEvent.clear(re);
+    await userEvent.type(re, "0.5");
+    await saveStorage();
+    expect(await screen.findByText(/Enter a share such as 8%/)).toBeTruthy();
+    expect(screen.getByText(/Enter a factor from 1 to 10/)).toBeTruthy();
+    expect(sent(api, "PUT", "/api/v1/storage/settings")).toBeUndefined();
+  });
+
+  // The server decides whether a folder exists and can be written; its words go next to the field.
+  it("shows the server's complaint about a folder next to the field", async () => {
+    setup({
+      "PUT /api/v1/storage/settings": () =>
+        new Response(
+          JSON.stringify({
+            error: "/mnt/nope does not exist",
+            field: "complete_dir",
+          }),
+          { status: 400 },
+        ),
+    });
+    const complete = await screen.findByLabelText("Complete folder");
+    await userEvent.clear(complete);
+    await userEvent.type(complete, "/mnt/nope");
+    await saveStorage();
+    const row = complete.closest(".az-set-row") as HTMLElement;
+    expect(
+      await within(row).findByText("/mnt/nope does not exist"),
+    ).toBeTruthy();
+  });
+
+  // An owner cannot be applied without the privilege; the pane says so instead of pretending.
+  it("says an owner is not applied when the process cannot change owners", async () => {
+    setup({
+      "GET /api/v1/storage/settings": {
+        ...storageSettings,
+        ownership: {
+          can_change_owner: false,
+          runs_as: "1000:1000",
+          note: "gonzbd runs as 1000:1000 without the privilege to change owners (root or CAP_CHOWN), so the owner is not applied; the mode is",
+        },
+      },
+    });
+    expect(
+      await screen.findByText(/without the privilege to change owners/),
+    ).toBeTruthy();
+  });
+
+  it("names the folder running jobs keep after the incomplete folder changed", async () => {
+    setup({
+      "GET /api/v1/storage/settings": {
+        ...storageSettings,
+        previous_incomplete: ["/old/incomplete"],
+      },
+    });
+    expect(
+      await screen.findByText(/Running jobs keep \/old\/incomplete/),
+    ).toBeTruthy();
   });
 
   it("shows a folder that is not writable as a failure", async () => {

@@ -45,6 +45,13 @@ type Event struct {
 	At        time.Time
 }
 
+// FloorStore is the one stored free-space threshold shared with the Storage
+// settings.
+type FloorStore interface {
+	MinFreeBytes() int64
+	SetMinFreeBytes(ctx context.Context, n int64) error
+}
+
 // Options configure a Scheduler.
 type Options struct {
 	Repo *Repo
@@ -68,8 +75,13 @@ type Options struct {
 	// OnVacationEnded runs when vacation mode switched itself off at its end
 	// date; until is the last day it covered (GONZBD-145).
 	OnVacationEnded func(ctx context.Context, until string)
-	Clock           Clock
-	Logger          *slog.Logger
+	// Floor, when set, is where the low-disk threshold lives: the Storage
+	// settings' "Pause intake below" (GONZBD-153). The override reads and
+	// writes that one value instead of a copy of its own, so the two panes
+	// can never disagree. Nil keeps the value in the overrides row.
+	Floor  FloorStore
+	Clock  Clock
+	Logger *slog.Logger
 }
 
 // Scheduler applies the schedule's rules at their boundaries.

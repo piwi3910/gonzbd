@@ -11,6 +11,7 @@ import (
 	"github.com/piwi3910/gonzbd/internal/apikeys"
 	"github.com/piwi3910/gonzbd/internal/categories"
 	"github.com/piwi3910/gonzbd/internal/job"
+	"github.com/piwi3910/gonzbd/internal/storage"
 )
 
 // DefaultVersion is the SABnzbd version string reported by mode=version.
@@ -93,6 +94,9 @@ type Options struct {
 
 	CompleteDir   string // reported to clients and the root del_files may delete under
 	IncompleteDir string // job directories removed by del_files live below it
+	// Folders, when set, supplies both directories as they are now
+	// (GONZBD-153) instead of the two fields above.
+	Folders *storage.Folders
 
 	// OnAdded, when set, is told which client added the jobs of an add
 	// request (its name from the User-Agent, "" when unknown), so the history
@@ -368,4 +372,31 @@ func (a *API) fail(w http.ResponseWriter, err error) {
 		a.log.Error("sabapi: request failed", "err", err)
 		writeErr(w, "internal error")
 	}
+}
+
+// complete and incomplete are the directories as they are now.
+func (a *API) complete() string {
+	if a.o.Folders != nil {
+		return a.o.Folders.Complete()
+	}
+	return a.o.CompleteDir
+}
+
+func (a *API) incomplete() string {
+	if a.o.Folders != nil {
+		return a.o.Folders.Incomplete()
+	}
+	return a.o.IncompleteDir
+}
+
+// incompleteRoots are the incomplete folder and the earlier ones that may
+// still hold the files of jobs that started in them.
+func (a *API) incompleteRoots() []string {
+	if a.o.Folders != nil {
+		return a.o.Folders.IncompleteRoots()
+	}
+	if a.o.IncompleteDir == "" {
+		return nil
+	}
+	return []string{a.o.IncompleteDir}
 }

@@ -8,7 +8,7 @@ export function StoragePane({ push }: { push: Push }) {
   return (
     <>
       <CategoriesCard push={push} />
-      <StorageSection />
+      <StorageSection push={push} />
       <PostProcessSection push={push} only="health" />
     </>
   );

@@ -33,6 +33,7 @@ import (
 	"github.com/piwi3910/gonzbd/internal/categories"
 	"github.com/piwi3910/gonzbd/internal/job"
 	"github.com/piwi3910/gonzbd/internal/nzb"
+	"github.com/piwi3910/gonzbd/internal/storage"
 )
 
 // Submission is one request to add a download. Exactly one of NZB (the NZB
@@ -97,7 +98,10 @@ type Options struct {
 	Categories *categories.Repo
 	// CompleteDir bounds category destinations: they must stay inside it.
 	CompleteDir string
-	Logger      *slog.Logger
+	// Folders, when set, supplies the complete directory as it is now
+	// (GONZBD-153) instead of CompleteDir.
+	Folders *storage.Folders
+	Logger  *slog.Logger
 	// Context bounds background fetches; default context.Background().
 	Context context.Context
 	// MaxNZBBytes caps one NZB, uploaded or fetched; default 64 MiB.
@@ -382,10 +386,14 @@ func (s *Service) CategoryDir(dir string) (string, error) {
 		return "", nil
 	}
 	if filepath.IsAbs(dir) {
-		if s.o.CompleteDir == "" {
+		complete := s.o.CompleteDir
+		if s.o.Folders != nil {
+			complete = s.o.Folders.Complete()
+		}
+		if complete == "" {
 			return "", errors.New("an absolute destination needs a configured complete directory")
 		}
-		rel, err := filepath.Rel(filepath.Clean(s.o.CompleteDir), filepath.Clean(dir))
+		rel, err := filepath.Rel(filepath.Clean(complete), filepath.Clean(dir))
 		if err != nil || !filepath.IsLocal(rel) && rel != "." {
 			return "", fmt.Errorf("destination %q is outside the complete directory", dir)
 		}

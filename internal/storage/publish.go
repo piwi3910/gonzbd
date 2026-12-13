@@ -34,6 +34,33 @@ type PublishOptions struct {
 	// and just before the atomic rename that publishes it, so the caller can
 	// record where the output is going to appear.
 	BeforeCommit func(dest string) error
+	// Ownership, when set and returning non-nil, gives the owner and mode to
+	// the output before it is published, so it never appears with the wrong
+	// ones (GONZBD-153). It is called once per publish, so a changed setting
+	// reaches the next job.
+	Ownership func() *Ownership
+	// OnOwnership receives what applying the ownership did, including why an
+	// owner could not be set.
+	OnOwnership func(OwnershipResult)
+}
+
+// applyOwnership gives root the configured owner and mode.
+func (o PublishOptions) applyOwnership(root string) error {
+	if o.Ownership == nil {
+		return nil
+	}
+	own := o.Ownership()
+	if own == nil {
+		return nil
+	}
+	res, err := ApplyOwnership(root, *own)
+	if err != nil {
+		return err
+	}
+	if o.OnOwnership != nil {
+		o.OnOwnership(res)
+	}
+	return nil
 }
 
 // Publish makes the directory src appear as destParent/<name> (or
@@ -69,6 +96,9 @@ func Publish(ctx context.Context, src, destParent, name string, o PublishOptions
 		return "", err
 	}
 	if same {
+		if err := o.applyOwnership(src); err != nil {
+			return "", err
+		}
 		if o.BeforeCommit != nil {
 			if err := o.BeforeCommit(dest); err != nil {
 				return "", err
@@ -102,6 +132,9 @@ func crossFS(ctx context.Context, src, destParent, dest string, o PublishOptions
 		return err
 	}
 	if err := verifyTree(ctx, src, staging); err != nil {
+		return err
+	}
+	if err := o.applyOwnership(staging); err != nil {
 		return err
 	}
 	if err := syncTree(staging); err != nil {

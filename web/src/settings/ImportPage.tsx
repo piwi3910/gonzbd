@@ -103,6 +103,7 @@ function ResultView({
     ...result.servers.map((a) => ({ kind: "Server", ...a })),
     ...result.categories.map((a) => ({ kind: "Category", ...a })),
     ...result.api_keys.map((a) => ({ kind: "API key", ...a })),
+    ...(result.folders ?? []).map((a) => ({ kind: "Folder", ...a })),
     ...(result.bandwidth ? [{ kind: "Speed limit", ...result.bandwidth }] : []),
   ];
   return (

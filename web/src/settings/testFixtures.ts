@@ -321,11 +321,43 @@ export const importResult = {
   warnings: [],
 };
 
+/** GET /api/v1/storage/settings. */
+export const storageSettings = {
+  settings: {
+    incomplete_dir: "/downloads/incomplete",
+    complete_dir: "/downloads/complete",
+    min_free_bytes: 0,
+    min_free_percent: 8,
+    min_free_complete_bytes: GIB,
+    reserve_factor: 1.1,
+    orphan_scan: true,
+    orphan_cleanup: false,
+    file_owner: "1000:1000",
+    file_mode: "0664",
+  },
+  defaults: {
+    incomplete_dir: "/downloads/incomplete",
+    complete_dir: "/downloads/complete",
+    min_free_bytes: GIB,
+    min_free_percent: 0,
+    min_free_complete_bytes: GIB,
+    reserve_factor: 1.1,
+    orphan_scan: false,
+    orphan_cleanup: false,
+    file_owner: "",
+    file_mode: "",
+  },
+  previous_incomplete: [],
+  ownership: { can_change_owner: true, runs_as: "1000:1000" },
+  orphans: { found: 0, bytes: 0 },
+};
+
 /** The endpoints every pane may touch, for tests that do not care about them. */
 export function baseRoutes(): Record<string, unknown> {
   return {
     "GET /api/v1/categories": { categories },
     "GET /api/v1/storage": storage,
+    "GET /api/v1/storage/settings": storageSettings,
     "POST /api/v1/storage/check": ({ init }: { init?: RequestInit }) =>
       check(String(JSON.parse(String(init?.body)).path)),
     "GET /api/v1/settings/postprocess": postprocess,

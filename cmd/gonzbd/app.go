@@ -33,6 +33,7 @@ import (
 	"github.com/piwi3910/gonzbd/internal/nntp"
 	"github.com/piwi3910/gonzbd/internal/par2state"
 	"github.com/piwi3910/gonzbd/internal/postproc"
+	"github.com/piwi3910/gonzbd/internal/privdrop"
 	"github.com/piwi3910/gonzbd/internal/queuestate"
 	"github.com/piwi3910/gonzbd/internal/retention"
 	"github.com/piwi3910/gonzbd/internal/sabapi"
@@ -84,6 +85,7 @@ type app struct {
 	tuner   *tuning.Tuner    // adaptive connection tuning (GONZBD-77..79)
 	wg      sync.WaitGroup
 	sup     *worker.Supervisor
+	folders *storage.Folders // live storage settings (GONZBD-153)
 
 	// Shutdown handles (see shutdown): the watcher and the engine stop
 	// before the rest of the app, so intake closes first and the engine's
@@ -140,7 +142,7 @@ func (a *app) process(id string) {
 
 // reprocess re-runs post-processing of a failed job from the files it kept.
 func (a *app) reprocess(ctx context.Context, id string) error {
-	dir, err := storage.JobDir(a.inc, id)
+	dir, err := a.folders.JobDir(id) // the folder the job's files are in
 	if err != nil {
 		return err
 	}
@@ -236,7 +238,30 @@ func newFetcher(acc *accountLimiters, logger *slog.Logger) func(servers.Server) 
 // auth middleware on srv, reconciles interrupted work and starts the
 // background loops. It returns once the app may report ready.
 func start(ctx context.Context, cfg config.Config, st *store.Store, srv *httpserver.Server, logger *slog.Logger) (*app, error) {
-	for _, d := range []string{cfg.IncompleteDir, cfg.CompleteDir} {
+	// BEGIN storage settings (GONZBD-153): the environment gives the initial
+	// folders and thresholds, what was saved in Settings wins over it.
+	folders := storage.NewFolders(storage.Settings{
+		IncompleteDir: cfg.IncompleteDir, CompleteDir: cfg.CompleteDir,
+		MinFreeBytes: cfg.MinFreeIncomplete, MinFreeCompleteBytes: cfg.MinFreeComplete,
+	})
+	storageSvc := storage.NewService(st, folders)
+	legacyFloor := int64(0) // the scheduler's low-disk threshold from before the two were one setting
+	if ov, err := schedule.NewRepo(st).Overrides(ctx); err == nil {
+		legacyFloor = ov.LowDisk.MinFreeBytes
+	}
+	if err := storageSvc.Load(ctx, legacyFloor); err != nil {
+		return nil, err
+	}
+	publishOwnership := storage.PublishOptions{
+		Ownership: func() *storage.Ownership { return folders.Ownership(privdrop.CanChown()) },
+		OnOwnership: func(r storage.OwnershipResult) {
+			if r.OwnerSkipped != "" {
+				logger.Warn("published files keep their owner", "reason", r.OwnerSkipped)
+			}
+		},
+	}
+	// END storage settings
+	for _, d := range []string{folders.Incomplete(), folders.Complete()} {
 		if err := os.MkdirAll(d, 0o750); err != nil {
 			return nil, fmt.Errorf("create %s: %w", d, err)
 		}
@@ -263,7 +288,7 @@ func start(ctx context.Context, cfg config.Config, st *store.Store, srv *httpser
 	// BEGIN activity log and notifications (GONZBD-135)
 	actv := newActivity(st, jobs, bus, mgr, qstate, logger, cfg.CompleteDir)
 	// END activity log
-	a := &app{bus: bus, servers: mgr, ctx: ctx, logger: logger, jobs: jobs, inc: cfg.IncompleteDir,
+	a := &app{bus: bus, servers: mgr, ctx: ctx, logger: logger, jobs: jobs, inc: cfg.IncompleteDir, folders: folders,
 		watchStop: func() {}, engStop: func() {}, engDone: make(chan struct{})}
 	var sched *schedule.Scheduler // created below; the closures read it once the app runs
 	wo := worker.Options{
@@ -283,7 +308,7 @@ func start(ctx context.Context, cfg config.Config, st *store.Store, srv *httpser
 	}
 	so := stages.Options{
 		Jobs: jobs, Store: st, Par2: par2state.NewRepo(st), Supervisor: worker.NewSupervisor(wo),
-		IncompleteDir: cfg.IncompleteDir, CompleteDir: cfg.CompleteDir,
+		IncompleteDir: cfg.IncompleteDir, CompleteDir: cfg.CompleteDir, Folders: folders, Publish: publishOwnership,
 		MaxExtractDepth: cfg.MaxExtractDepth, CleanupArchives: cfg.CleanupArchives, Logger: logger,
 	}
 	if stageOptionsHook != nil {
@@ -318,7 +343,7 @@ func start(ctx context.Context, cfg config.Config, st *store.Store, srv *httpser
 	// END diagnostics benchmark
 	engOpts := engine.Options{
 		Jobs: jobs, Store: st, Servers: mgr, Usage: mgr, Events: diagObs.Tee(sabProgress.Tee(qstate.Tee(bus))), Logger: logger,
-		IncompleteDir: cfg.IncompleteDir, CompleteDir: cfg.CompleteDir,
+		IncompleteDir: cfg.IncompleteDir, CompleteDir: cfg.CompleteDir, Folders: folders, Publish: publishOwnership,
 		MinFreeIncomplete: cfg.MinFreeIncomplete, MinFreeComplete: cfg.MinFreeComplete,
 		MemoryBudget:          cfg.MemoryBudget,
 		PostProcessReconciles: true,
@@ -401,6 +426,7 @@ func start(ctx context.Context, cfg config.Config, st *store.Store, srv *httpser
 	// scheduler to hold off until the next boundary.
 	sched = schedule.New(schedule.Options{
 		Repo: schedule.NewRepo(st), Apply: ctl, Settings: sets, Logger: logger,
+		Floor:  storageSvc,                           // GONZBD-153: the low-disk threshold is the Storage pane's "Pause intake below"
 		Scopes: scopeAdapter{eng: eng, pipe: a.pipe}, // GONZBD-144
 		OnScopes: func(schedule.Scopes) {
 			// What holds a queued job changed: clients look at the queue again.
@@ -447,7 +473,7 @@ func start(ctx context.Context, cfg config.Config, st *store.Store, srv *httpser
 	// ---- intake: categories, URL fetching, watched folder, duplicates ----
 	var checkOnIntake func(job.Job) // set once the native API exists (GONZBD-137)
 	a.intake = intake.New(intake.Options{
-		Jobs: jobs, Categories: catRepo, CompleteDir: cfg.CompleteDir, Logger: logger, Context: ctx,
+		Jobs: jobs, Categories: catRepo, CompleteDir: cfg.CompleteDir, Folders: folders, Logger: logger, Context: ctx,
 		OnStored: func(j job.Job) {
 			if checkOnIntake != nil {
 				checkOnIntake(j)
@@ -487,7 +513,7 @@ func start(ctx context.Context, cfg config.Config, st *store.Store, srv *httpser
 	// END settings panes
 	// BEGIN sabimport (GONZBD-66, -67, -68)
 	sabimport.New(sabimport.Options{
-		Store: st, CompleteDir: cfg.CompleteDir, IncompleteDir: cfg.IncompleteDir, Logger: logger,
+		Store: st, CompleteDir: cfg.CompleteDir, IncompleteDir: cfg.IncompleteDir, Folders: folders, Logger: logger,
 		OnChange: mgr.Reload,
 		BackupFirst: func(ctx context.Context) (string, error) {
 			it, err := backups.Create(ctx, backup.KindBeforeImport)
@@ -516,7 +542,7 @@ func start(ctx context.Context, cfg config.Config, st *store.Store, srv *httpser
 		Backups: backups, Clients: clientSeen, Watch: watchCtl, ConfigWatchDir: cfg.WatchDir, DirectUnpackDefault: cfg.DirectUnpack,
 		Stats: statsSvc,
 		Jobs:  jobs, Control: mctl, Bus: bus, Settings: sets, Logger: logger, Reprocess: a.reprocess, StageLogs: a.pipe.AttemptLogs, Intake: a.intake,
-		CompleteDir: cfg.CompleteDir, IncompleteDir: cfg.IncompleteDir,
+		CompleteDir: cfg.CompleteDir, IncompleteDir: cfg.IncompleteDir, Folders: folders, Storage: storageSvc,
 		Schedule: sched, StorageDirs: storageDirs(cfg), Queue: qstate, Timer: timer,
 		Store: st, Live: eng, ServerSource: mgr, EngineStats: eng.Stats, // GONZBD-129
 		StorageProgress: func(id string) (int64, int64, bool) {
@@ -555,7 +581,7 @@ func start(ctx context.Context, cfg config.Config, st *store.Store, srv *httpser
 				logger.Warn("recording the client of added jobs", "err", err)
 			}
 		},
-		Progress: sabProgress, CompleteDir: cfg.CompleteDir, IncompleteDir: cfg.IncompleteDir,
+		Progress: sabProgress, CompleteDir: cfg.CompleteDir, IncompleteDir: cfg.IncompleteDir, Folders: folders,
 		Logger: logger,
 	}).Routes(srv)
 	// BEGIN metrics (GONZBD-81, -82, -84)

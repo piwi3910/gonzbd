@@ -8,7 +8,6 @@ import (
 	"path/filepath"
 
 	"github.com/piwi3910/gonzbd/internal/job"
-	"github.com/piwi3910/gonzbd/internal/storage"
 )
 
 // Reconcile repairs the state a crash or shutdown left behind. Call it once
@@ -61,7 +60,7 @@ func (e *Engine) Reconcile(ctx context.Context) (ReconcileReport, error) {
 	known := make(map[string]bool, len(all))
 	for _, r := range all {
 		known[r.id] = true
-		dir := filepath.Join(e.o.IncompleteDir, r.id)
+		dir := e.jobDir(r.id)
 		hasDir := exists(dir)
 		var err error
 		switch job.State(r.state) {
@@ -103,13 +102,17 @@ func (e *Engine) Reconcile(ctx context.Context) (ReconcileReport, error) {
 		}
 	}
 
-	entries, err := os.ReadDir(e.o.IncompleteDir)
-	if err != nil && !os.IsNotExist(err) {
-		return rep, fmt.Errorf("engine: reconcile: %w", err)
-	}
-	for _, en := range entries {
-		if !known[en.Name()] {
-			rep.Orphans = append(rep.Orphans, filepath.Join(e.o.IncompleteDir, en.Name()))
+	// Earlier incomplete folders (the setting changed while jobs ran) are
+	// looked at too: what is in them and belongs to a job is not an orphan.
+	for _, root := range e.o.Folders.IncompleteRoots() {
+		entries, err := os.ReadDir(root)
+		if err != nil && !os.IsNotExist(err) {
+			return rep, fmt.Errorf("engine: reconcile: %w", err)
+		}
+		for _, en := range entries {
+			if !known[en.Name()] {
+				rep.Orphans = append(rep.Orphans, filepath.Join(root, en.Name()))
+			}
 		}
 	}
 	return rep, nil
@@ -126,7 +129,7 @@ func (e *Engine) cleanPublished(ctx context.Context, rep *ReconcileReport, id st
 	}); err != nil {
 		return err
 	}
-	if err := storage.RemoveJobDir(e.o.IncompleteDir, id); err != nil {
+	if err := e.removeJobDir(id); err != nil {
 		return err
 	}
 	rep.Cleaned = append(rep.Cleaned, id)

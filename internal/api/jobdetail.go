@@ -438,7 +438,7 @@ type jobDetailDTO struct {
 }
 
 func (a *API) storageDir(role string) string {
-	for _, d := range a.storageDirs {
+	for _, d := range a.dirs() {
 		if d.Role == role {
 			return d.Path
 		}
@@ -456,6 +456,11 @@ func (a *API) detailOf(ctx context.Context, j job.Job, ts []job.Transition) jobD
 	}
 	if inc := a.storageDir("incomplete"); inc != "" {
 		d.IncompleteDir = filepath.Join(inc, j.ID)
+		if a.folders != nil {
+			if p, err := a.folders.JobDir(j.ID); err == nil {
+				d.IncompleteDir = p // the folder it started in, if the setting changed since
+			}
+		}
 	}
 	if out, err := a.jobs.OutputPath(ctx, j.ID); err == nil && out != "" {
 		d.OutputPath = out
@@ -464,7 +469,7 @@ func (a *API) detailOf(ctx context.Context, j job.Job, ts []job.Transition) jobD
 	}
 	d.SpaceNeededBytes = j.Bytes
 	if j.PostProcess >= 2 {
-		d.SpaceNeededBytes += storage.EstimateExtraction(j.Bytes, -1).Bytes
+		d.SpaceNeededBytes += storage.EstimateExtractionFactor(j.Bytes, -1, a.reserveFactor()).Bytes
 	}
 	for i, t := range ts {
 		if i > 0 && t.From == job.Failed && t.To == job.Queued {

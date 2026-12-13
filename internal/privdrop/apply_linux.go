@@ -6,6 +6,8 @@ import (
 	"errors"
 	"fmt"
 	"os"
+	"strconv"
+	"strings"
 	"syscall"
 )
 
@@ -44,4 +46,36 @@ func drop(uid, gid int) error {
 		return errors.New("drop privileges: root can be regained")
 	}
 	return nil
+}
+
+// capChown is the bit of CAP_CHOWN in the capability sets.
+const capChown = 1 << 0
+
+// CanChown reports whether the process may change the owner of a file to an
+// arbitrary user: it runs as root or holds CAP_CHOWN (docker run --cap-add
+// CHOWN). The process never keeps root once Apply has run, so in a container
+// this is true only with the capability.
+func CanChown() bool {
+	if os.Geteuid() == 0 {
+		return true
+	}
+	b, err := os.ReadFile("/proc/self/status")
+	if err != nil {
+		return false
+	}
+	return effectiveCaps(string(b))&capChown != 0
+}
+
+// effectiveCaps reads the CapEff mask out of the text of /proc/<pid>/status.
+func effectiveCaps(status string) uint64 {
+	for _, line := range strings.Split(status, "\n") {
+		if v, ok := strings.CutPrefix(line, "CapEff:"); ok {
+			n, err := strconv.ParseUint(strings.TrimSpace(v), 16, 64)
+			if err != nil {
+				return 0
+			}
+			return n
+		}
+	}
+	return 0
 }

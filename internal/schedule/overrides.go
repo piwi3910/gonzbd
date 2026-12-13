@@ -242,6 +242,9 @@ func (s *Scheduler) Overrides(ctx context.Context) (Overrides, error) {
 		}
 	}
 	_, o.WorkerPriority.Active = o.WorkerPriority.NiceAt(now, loc)
+	if s.o.Floor != nil {
+		o.LowDisk.MinFreeBytes = s.o.Floor.MinFreeBytes()
+	}
 	return o, nil
 }
 
@@ -251,6 +254,11 @@ func (s *Scheduler) SetOverrides(ctx context.Context, o Overrides) (Overrides, e
 	o, err := o.Validate(s.o.Clock.Now(), s.zone(ctx))
 	if err != nil {
 		return o, err
+	}
+	if s.o.Floor != nil {
+		if err := s.o.Floor.SetMinFreeBytes(ctx, o.LowDisk.MinFreeBytes); err != nil {
+			return o, err
+		}
 	}
 	if err := s.o.Repo.SaveOverrides(ctx, o); err != nil {
 		return o, err
@@ -268,6 +276,9 @@ func (s *Scheduler) SetOverrides(ctx context.Context, o Overrides) (Overrides, e
 // DiskFloor is the free space in bytes below which no new job starts; 0 when
 // the check is off. It reads a cached copy and costs no I/O.
 func (s *Scheduler) DiskFloor() int64 {
+	if s.o.Floor != nil {
+		return s.o.Floor.MinFreeBytes()
+	}
 	s.mu.Lock()
 	defer s.mu.Unlock()
 	return s.ov.LowDisk.MinFreeBytes

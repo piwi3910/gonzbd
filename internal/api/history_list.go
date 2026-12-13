@@ -427,7 +427,7 @@ func (a *API) historyDelete(w http.ResponseWriter, r *http.Request) {
 // outputRoots are the directories published output may be removed from: the
 // completed folder and every category folder.
 func (a *API) outputRoots(ctx context.Context) []string {
-	roots := []string{a.completeDir}
+	roots := []string{a.complete()}
 	if cats := a.intake.Categories(); cats != nil {
 		if list, err := cats.List(ctx); err == nil {
 			for _, c := range list {
@@ -435,8 +435,8 @@ func (a *API) outputRoots(ctx context.Context) []string {
 				case c.Dir == "":
 				case filepath.IsAbs(c.Dir):
 					roots = append(roots, c.Dir)
-				case a.completeDir != "":
-					roots = append(roots, filepath.Join(a.completeDir, c.Dir))
+				case a.complete() != "":
+					roots = append(roots, filepath.Join(a.complete(), c.Dir))
 				}
 			}
 		}
@@ -450,7 +450,7 @@ func (a *API) outputRoots(ctx context.Context) []string {
 func (a *API) removeJobFiles(roots []string, t job.HistoryTarget) (int, error) {
 	n := 0
 	if t.OutputPath != "" {
-		if a.completeDir == "" {
+		if a.complete() == "" {
 			return 0, errors.New("no completed folder is configured, so published output is not removed")
 		}
 		if _, err := os.Lstat(t.OutputPath); err == nil {
@@ -460,13 +460,13 @@ func (a *API) removeJobFiles(roots []string, t job.HistoryTarget) (int, error) {
 			return 0, err
 		}
 	}
-	if a.incompleteDir != "" {
-		if p, err := storage.JobDir(a.incompleteDir, t.ID); err == nil {
+	for _, root := range a.incompleteRoots() {
+		if p, err := storage.JobDir(root, t.ID); err == nil {
 			if _, err := os.Lstat(p); err == nil {
 				n++
 			}
 		}
-		if err := storage.RemoveJobDir(a.incompleteDir, t.ID); err != nil {
+		if err := storage.RemoveJobDir(root, t.ID); err != nil {
 			return 0, err
 		}
 	}
