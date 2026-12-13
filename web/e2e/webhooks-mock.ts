@@ -80,6 +80,13 @@ const completedPayload = JSON.stringify({
   },
 });
 
+const initialMetrics = structuredClone(metrics);
+
+/** Puts the metrics settings back to their fixture, per test (see resetScheduleMock). */
+export function resetWebhooksMock(): void {
+  metrics = structuredClone(initialMetrics);
+}
+
 export function webhooksRoute(
   method: string,
   path: string,
