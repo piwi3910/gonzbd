@@ -90,7 +90,7 @@ func (r *Repo) Get(ctx context.Context) (Config, error) {
 		return c, fmt.Errorf("schedule: read paused: %w", err)
 	}
 	c.Paused = paused == "true"
-	rows, err := r.st.Read().QueryContext(ctx, `SELECT id, name, days, time, until_time, action, value, categories, ignore_force, enabled
+	rows, err := r.st.Read().QueryContext(ctx, `SELECT id, name, days, time, until_time, action, value, categories, ignore_force, enabled, servers, percent
 		 FROM schedules ORDER BY position`)
 	if err != nil {
 		return c, fmt.Errorf("schedule: list: %w", err)
@@ -98,12 +98,12 @@ func (r *Repo) Get(ctx context.Context) (Config, error) {
 	defer func() { _ = rows.Close() }()
 	for rows.Next() {
 		var (
-			ru         Rule
-			days, cats string
-			v          sql.NullInt64
-			ig, on     bool
+			ru              Rule
+			days, cats, srv string
+			v, pc           sql.NullInt64
+			ig, on          bool
 		)
-		if err := rows.Scan(&ru.ID, &ru.Name, &days, &ru.Time, &ru.Until, &ru.Action, &v, &cats, &ig, &on); err != nil {
+		if err := rows.Scan(&ru.ID, &ru.Name, &days, &ru.Time, &ru.Until, &ru.Action, &v, &cats, &ig, &on, &srv, &pc); err != nil {
 			return c, fmt.Errorf("schedule: scan: %w", err)
 		}
 		ru.Days = strings.Split(days, ",")
@@ -112,6 +112,13 @@ func (r *Repo) Get(ctx context.Context) (Config, error) {
 		}
 		if err := json.Unmarshal([]byte(cats), &ru.Categories); err != nil {
 			return c, fmt.Errorf("schedule: rule %s categories: %w", ru.ID, err)
+		}
+		if err := json.Unmarshal([]byte(srv), &ru.Servers); err != nil {
+			return c, fmt.Errorf("schedule: rule %s servers: %w", ru.ID, err)
+		}
+		if pc.Valid {
+			p := int(pc.Int64)
+			ru.Percent = &p
 		}
 		ru.IgnoreForce, ru.Enabled = &ig, &on
 		c.Rules = append(c.Rules, ru)
@@ -177,11 +184,16 @@ func (r *Repo) Save(ctx context.Context, c Config) (Config, error) {
 				v = *ru.Value
 			}
 			cats, _ := json.Marshal(append([]string{}, ru.Categories...))
+			srv, _ := json.Marshal(append([]string{}, ru.Servers...))
+			var pc any
+			if ru.Percent != nil {
+				pc = *ru.Percent
+			}
 			if _, err := tx.ExecContext(ctx,
-				`INSERT INTO schedules(id, position, name, days, time, until_time, action, value, categories, ignore_force, enabled)
-				 VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+				`INSERT INTO schedules(id, position, name, days, time, until_time, action, value, categories, ignore_force, enabled, servers, percent)
+				 VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
 				ru.ID, i, ru.Name, strings.Join(ru.Days, ","), ru.Time, ru.Until, ru.Action, v,
-				string(cats), ru.ForcedIgnore(), ru.IsEnabled()); err != nil {
+				string(cats), ru.ForcedIgnore(), ru.IsEnabled(), string(srv), pc); err != nil {
 				return err
 			}
 		}

@@ -23,9 +23,10 @@ func (r *Repo) CreateFetching(ctx context.Context, n NewJob) (Job, error) {
 		State: FetchingNZB, Password: n.Password, CreatedAt: now, UpdatedAt: now,
 	}
 	j.applyIntake(n)
+	mode := r.placementMode(ctx)
 	err = r.s.Tx(ctx, func(tx *sql.Tx) error {
-		var pos int64
-		if err := tx.QueryRowContext(ctx, `SELECT COALESCE(MAX(position), 0) + 1 FROM jobs`).Scan(&pos); err != nil {
+		pos, err := placeTx(ctx, tx, mode, j.Priority, 0, "")
+		if err != nil {
 			return err
 		}
 		if err := insertJob(ctx, tx, j, pos, nil); err != nil {
@@ -60,9 +61,11 @@ func (r *Repo) CompleteFetchTo(ctx context.Context, id, name string, nzb []byte,
 	if err != nil {
 		return fmt.Errorf("job: compress nzb: %w", err)
 	}
+	mode := r.placementMode(ctx)
 	err = r.s.Tx(ctx, func(tx *sql.Tx) error {
 		var cur string
-		err := tx.QueryRowContext(ctx, `SELECT state FROM jobs WHERE id = ?`, id).Scan(&cur)
+		var prio int
+		err := tx.QueryRowContext(ctx, `SELECT state, priority FROM jobs WHERE id = ?`, id).Scan(&cur, &prio)
 		if errors.Is(err, sql.ErrNoRows) {
 			return ErrNotFound
 		}
@@ -82,6 +85,16 @@ func (r *Repo) CompleteFetchTo(ctx context.Context, id, name string, nzb []byte,
 			                 state = ?, explanation = '', updated_at = ? WHERE id = ?`,
 			blob, bytes, hash, name, name, string(to), now, id); err != nil {
 			return err
+		}
+		if mode == PlaceSize {
+			// The size was unknown when the job was recorded: place it by size now.
+			pos, err := placeTx(ctx, tx, mode, prio, bytes, id)
+			if err != nil {
+				return err
+			}
+			if _, err := tx.ExecContext(ctx, `UPDATE jobs SET position = ? WHERE id = ?`, pos, id); err != nil {
+				return err
+			}
 		}
 		steps := [][2]string{{cur, string(Queued)}}
 		if startPaused {

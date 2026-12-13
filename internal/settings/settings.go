@@ -125,7 +125,7 @@ func (st *Store) SetBandwidthLimitFrom(ctx context.Context, n int64, source stri
 	}
 	return st.setTx(ctx, map[string]string{
 		KeyBandwidthLimit: strconv.FormatInt(n, 10), KeyLimitSource: source,
-	}, KeyLimitUntil, KeyLimitBefore)
+	}, KeyLimitUntil, KeyLimitBefore, KeyBandwidthPercent)
 }
 
 // CancelPolicy returns "retain" or "delete". The default is "retain": data is

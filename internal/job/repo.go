@@ -21,6 +21,8 @@ type Repo struct {
 	s   *store.Store
 	now func() time.Time
 
+	placement func(context.Context) string // where new jobs go (GONZBD-157); nil = the bottom
+
 	beforeCommit func() error // test hook: runs inside SubmitBatch's transaction, before commit
 
 	obsMu     sync.RWMutex
@@ -104,15 +106,16 @@ func (r *Repo) Create(ctx context.Context, n NewJob) (Job, error) {
 		CreatedAt: now, UpdatedAt: now,
 	}
 	j.applyIntake(n)
+	mode := r.placementMode(ctx)
 	err = r.s.Tx(ctx, func(tx *sql.Tx) error {
-		var pos int64
-		if err := tx.QueryRowContext(ctx, `SELECT COALESCE(MAX(position), 0) + 1 FROM jobs`).Scan(&pos); err != nil {
+		pos, err := placeTx(ctx, tx, mode, j.Priority, j.Bytes, "")
+		if err != nil {
 			return err
 		}
 		if err := insertJob(ctx, tx, j, pos, nzb); err != nil {
 			return err
 		}
-		_, err := tx.ExecContext(ctx,
+		_, err = tx.ExecContext(ctx,
 			`INSERT INTO job_history(job_id, from_state, to_state, explanation, at) VALUES (?, '', ?, '', ?)`,
 			j.ID, string(j.State), ts(now))
 		return err

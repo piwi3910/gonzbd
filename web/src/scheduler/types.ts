@@ -7,7 +7,8 @@ export type ScheduleAction =
   | "resume"
   | "bandwidth"
   | "pause_postprocessing"
-  | "resume_postprocessing";
+  | "resume_postprocessing"
+  | "disable_server";
 
 export interface ScheduleRule {
   id?: string;
@@ -19,6 +20,10 @@ export interface ScheduleRule {
   action: ScheduleAction;
   /** Bytes per second for the bandwidth action; 0 is full speed. */
   value?: number;
+  /** A bandwidth rule as a share (1 to 100) of the measured line speed, instead of value. */
+  percent?: number;
+  /** The server IDs a disable_server rule turns off for its window. */
+  servers?: string[];
   categories: string[];
   ignore_force: boolean;
   enabled: boolean;
@@ -36,6 +41,7 @@ export interface Schedule {
 export interface ScheduleCell {
   state: "full" | "limited" | "postprocessing_paused" | "paused";
   limit?: number;
+  percent?: number;
   rule_id?: string;
   rule_name?: string;
   mixed?: boolean;
@@ -46,6 +52,7 @@ export interface ScheduleCell {
 export interface ScopedCell {
   state: ScheduleCell["state"];
   limit?: number;
+  percent?: number;
   rule_id: string;
   rule_name: string;
   categories: string[];
@@ -57,6 +64,7 @@ export interface InForce {
   rule_name: string;
   action: ScheduleAction;
   value?: number;
+  percent?: number;
   since: string;
   until?: string;
   /** Set for a rule scoped to categories: it holds for their jobs only. */
@@ -71,6 +79,7 @@ export interface NextChange {
   rule_name: string;
   action: ScheduleAction;
   value?: number;
+  percent?: number;
   ends_at?: string;
   categories?: string[];
 }
