@@ -24,7 +24,8 @@ export interface KioskToken extends UserRow {
   signInPath: string;
 }
 
-export type ClientScope = "full" | "add_only" | "read_only" | "own_jobs_only";
+export type ClientScope =
+  "full" | "add_only" | "read_only" | "own_jobs_only" | "metrics";
 
 export interface ClientKey {
   id: string;
@@ -60,6 +61,11 @@ export const SCOPES: { value: ClientScope; label: string; can: string }[] = [
     value: "own_jobs_only",
     label: "Add and read its own jobs",
     can: "Add and read only",
+  },
+  {
+    value: "metrics",
+    label: "Metrics only (Prometheus)",
+    can: "Reads /metrics only",
   },
 ];
 

@@ -2,12 +2,12 @@
 
 gonzbd measures what spec section 17 asks for and shows it in three places:
 
-| Where                              | What                                                        | When                        |
-| ---------------------------------- | ----------------------------------------------------------- | --------------------------- |
-| `GET /api/v1/metrics`              | JSON: a digest (`summary`) and every family (`families`)    | always, session auth        |
-| event topic `metrics`              | the same digest, about every 2 seconds, on `/api/v1/events` | always                      |
-| `GET /metrics`                     | Prometheus text format, the same families                   | only when `metrics_enabled` |
-| Diagnostics view (`#/diagnostics`) | live charts, per-server table, benchmark                    | always                      |
+| Where                              | What                                                        | When                 |
+| ---------------------------------- | ----------------------------------------------------------- | -------------------- |
+| `GET /api/v1/metrics`              | JSON: a digest (`summary`) and every family (`families`)    | always, session auth |
+| event topic `metrics`              | the same digest, about every 2 seconds, on `/api/v1/events` | always               |
+| `GET /metrics`                     | Prometheus text format, the same families                   | only when enabled    |
+| Diagnostics view (`#/diagnostics`) | live charts, per-server table, benchmark                    | always               |
 
 Collection is pull-based: the engine and the NNTP pools only add to atomic
 counters they own, and collectors read those counters when somebody asks (a
@@ -17,20 +17,42 @@ scrape, the 2-second sampler). Nothing is emitted per article or per buffer
 
 ## Enabling `/metrics`
 
-| Setting                              | Default | Meaning                             |
-| ------------------------------------ | ------- | ----------------------------------- |
-| `metrics_enabled` / `GONZBD_METRICS` | `false` | serve Prometheus text at `/metrics` |
+**Settings, Webhooks and app, Metrics** turns the endpoint on and off while
+gonzbd runs; nothing needs a restart. It is off by default, and then
+`/metrics` answers `404` (it is deliberately not left to the UI's catch-all
+route). The switch is stored; `metrics_enabled` / `GONZBD_METRICS` only gives
+the starting value until it is first changed in Settings. `GET /api/v1/metrics`
+and the Diagnostics view work in both cases.
 
-When disabled, `/metrics` answers `404` (it is deliberately not left to the
-UI's catch-all route). `GET /api/v1/metrics` and the Diagnostics view work in
-both cases.
+| Setting                | API field         | Default | Meaning                                                    |
+| ---------------------- | ----------------- | ------- | ---------------------------------------------------------- |
+| Expose /metrics        | `enabled`         | `false` | serve Prometheus text at `/metrics`                        |
+| Trusted network        | `trusted_network` | `false` | the local network reads `/metrics` without a key           |
+| Grafana dashboard link | `grafana_url`     | empty   | what **Open in Grafana** in Diagnostics opens (http/https) |
+
+They are read and changed with `GET` and `PUT /api/v1/settings/metrics`
+(changing needs an admin).
 
 ### Authentication
 
 `/metrics` is outside the session-cookie API (a scraper has no browser
-session), so it has its own rule: **it requires the main API key** (the one
-the SABnzbd-compatible API uses; the NZB-only key is refused). Send it as any
-of:
+session), so it has its own rule. It accepts, with the endpoint on:
+
+- the **metrics key**: a client key with the `metrics` scope, made in
+  **Settings, Users and keys, API keys per app** (GONZBD-ADR-13). It reads
+  `/metrics` and nothing else; the SABnzbd-compatible API refuses it, so a
+  scraper's key leaks nothing that can add or change jobs.
+- the **main API key** (the one the SABnzbd-compatible API uses). The NZB-only
+  key and client keys of any other scope are refused.
+- no key at all, from the **trusted network**, when that switch is on. The
+  trusted network is loopback, private (RFC 1918, unique local) and
+  link-local addresses, taken from the address gonzbd resolves for the client:
+  behind a reverse proxy, list the proxy in `trusted_proxies`
+  ([reverse-proxy.md](reverse-proxy.md)) so the real client address counts. A
+  request with forwarding headers from a proxy that is not listed is never
+  treated as local, because every client would look local then.
+
+Send a key as any of:
 
 - `Authorization: Bearer <key>` (preferred; it stays out of access logs)
 - `X-Api-Key: <key>`
@@ -43,9 +65,20 @@ A missing or wrong key answers `401`. Prometheus example:
 scrape_configs:
   - job_name: gonzbd
     metrics_path: /metrics
-    authorization: { type: Bearer, credentials: "<main API key>" }
+    authorization: { type: Bearer, credentials: "<metrics key>" }
     static_configs: [{ targets: ["gonzbd:8080"] }]
 ```
+
+### Grafana dashboard
+
+`deploy/grafana/gonzbd.json` is a Grafana dashboard for these metrics:
+download throughput, connections and pipeline depth per server, articles by
+outcome, request latency, write backlog, storage latency, stage durations,
+CPU, memory and API response times. **Get dashboard JSON** in Settings (or
+`GET /api/v1/metrics/dashboard`) downloads it; import it in Grafana and pick
+the Prometheus data source that scrapes gonzbd. A test checks every metric
+name in it against the names gonzbd defines, so a renamed metric fails the
+build instead of leaving an empty panel.
 
 Under a base URL the path is `<base_url>/metrics`.
 

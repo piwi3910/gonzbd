@@ -545,4 +545,92 @@ describe("Webhooks and app", () => {
     expect(screen.queryByRole("heading", { name: "Webhooks" })).toBeNull();
     expect(screen.queryByText("Push notifications")).toBeNull();
   });
+
+  // GONZBD-150: a webhook can be a GET; the editor offers it and saves it.
+  it("offers GET as a method and saves it", async () => {
+    const api = setup({ "PUT /api/v1/webhooks/jf": {} });
+    await userEvent.click(
+      await screen.findByRole("button", { name: "Edit Jellyfin library scan" }),
+    );
+    const method = (await screen.findByLabelText(
+      "Method",
+    )) as HTMLSelectElement;
+    expect([...method.options].map((o) => o.value)).toEqual([
+      "POST",
+      "GET",
+      "PUT",
+    ]);
+    fireEvent.change(method, { target: { value: "GET" } });
+    expect(
+      screen.getByText("Sends the payload fields as query parameters"),
+    ).toBeTruthy();
+    await userEvent.click(screen.getByRole("button", { name: "Save" }));
+    await waitFor(() =>
+      expect(sent(api, "PUT", "/api/v1/webhooks/jf")).toBeTruthy(),
+    );
+    expect(sent(api, "PUT", "/api/v1/webhooks/jf").method).toBe("GET");
+  });
+
+  // GONZBD-150: the Metrics section shows what is stored and saves each change.
+  it("turns /metrics on, sets the trusted network and the Grafana address", async () => {
+    let state = { enabled: false, trusted_network: false, grafana_url: "" };
+    const api = setup({
+      "GET /api/v1/settings/metrics": () => state,
+      "PUT /api/v1/settings/metrics": ({ init }: { init?: RequestInit }) => {
+        const body = JSON.parse(String(init?.body));
+        if (body.grafana_url === "javascript:x")
+          return new Response(
+            JSON.stringify({
+              error: "invalid Grafana address",
+              detail: "must be an http or https URL",
+              field: "grafana_url",
+            }),
+            { status: 400 },
+          );
+        state = { ...state, ...body };
+        return state;
+      },
+    });
+    const sw = (await screen.findByRole("switch", {
+      name: "Expose /metrics",
+    })) as HTMLInputElement;
+    expect(sw.checked).toBe(false);
+    expect(
+      screen.queryByRole("switch", { name: /Trusted network/ }),
+    ).toBeNull();
+    expect(
+      screen
+        .getByRole("link", { name: /Get dashboard JSON/ })
+        .getAttribute("href"),
+    ).toContain("/api/v1/metrics/dashboard");
+
+    await userEvent.click(sw);
+    await waitFor(() =>
+      expect(sent(api, "PUT", "/api/v1/settings/metrics")).toEqual({
+        enabled: true,
+      }),
+    );
+    const trusted = await screen.findByRole("switch", {
+      name: /Trusted network/,
+    });
+    await userEvent.click(trusted);
+    await waitFor(() =>
+      expect(sent(api, "PUT", "/api/v1/settings/metrics")).toEqual({
+        trusted_network: true,
+      }),
+    );
+
+    const input = screen.getByLabelText("Grafana address");
+    await userEvent.type(input, "javascript:x{Enter}");
+    expect(
+      await screen.findByText(/must be an http or https URL/),
+    ).toBeTruthy();
+    await userEvent.clear(input);
+    await userEvent.type(input, "https://grafana.lan/d/gonzbd{Enter}");
+    await waitFor(() =>
+      expect(sent(api, "PUT", "/api/v1/settings/metrics")).toEqual({
+        grafana_url: "https://grafana.lan/d/gonzbd",
+      }),
+    );
+  });
 });

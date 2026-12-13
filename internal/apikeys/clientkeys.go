@@ -25,12 +25,15 @@ const (
 	ScopeAddOnly  Scope = "add_only"      // add jobs and read
 	ScopeReadOnly Scope = "read_only"     // read
 	ScopeOwnJobs  Scope = "own_jobs_only" // add jobs, read and manage the jobs this key added
+	// ScopeMetrics reads /metrics and nothing else (GONZBD-150): a key for a
+	// Prometheus scraper that must not be able to use the SABnzbd API.
+	ScopeMetrics Scope = "metrics"
 )
 
 // ValidClientScope reports whether sc can be given to a client key.
 func ValidClientScope(sc Scope) bool {
 	switch sc {
-	case ScopeFull, ScopeAddOnly, ScopeReadOnly, ScopeOwnJobs:
+	case ScopeFull, ScopeAddOnly, ScopeReadOnly, ScopeOwnJobs, ScopeMetrics:
 		return true
 	}
 	return false
@@ -60,7 +63,7 @@ var (
 	ErrNoKey      = errors.New("apikeys: no such key")
 	ErrNameInUse  = errors.New("apikeys: another key already has that name")
 	ErrBadName    = errors.New("apikeys: a key needs a name of 1 to 64 characters")
-	ErrBadScope   = errors.New("apikeys: scope must be full, add_only, read_only or own_jobs_only")
+	ErrBadScope   = errors.New("apikeys: scope must be full, add_only, read_only, own_jobs_only or metrics")
 	errKeyEntropy = errors.New("apikeys: no randomness")
 )
 

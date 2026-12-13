@@ -89,12 +89,13 @@ alone. The users list shows it as "Token only" with its last sign-in time.
 **Settings, Users and keys, API keys per app** makes one key per client. A key
 has a name and a scope:
 
-| Scope           | What it may do with the SABnzbd-compatible API (`/api`)                       |
-| --------------- | ----------------------------------------------------------------------------- |
-| `full`          | Everything the API offers.                                                    |
-| `add_only`      | Add NZBs and read the queue and history.                                      |
-| `read_only`     | Read the queue and history.                                                   |
-| `own_jobs_only` | Add NZBs; see and change only the jobs this key added (not the global pause). |
+| Scope           | What it may do with the SABnzbd-compatible API (`/api`)                         |
+| --------------- | ------------------------------------------------------------------------------- |
+| `full`          | Everything the API offers.                                                      |
+| `add_only`      | Add NZBs and read the queue and history.                                        |
+| `read_only`     | Read the queue and history.                                                     |
+| `own_jobs_only` | Add NZBs; see and change only the jobs this key added (not the global pause).   |
+| `metrics`       | Nothing on the SABnzbd API. It reads `/metrics` (see [metrics.md](metrics.md)). |
 
 A key is shown once, when it is created or rotated. Only its SHA-256 is
 stored, so it cannot be shown again; rotate it to get a new one. Revoking ends

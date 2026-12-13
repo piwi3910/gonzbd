@@ -6,6 +6,7 @@ import (
 	"strings"
 	"time"
 
+	"github.com/piwi3910/gonzbd/deploy/grafana"
 	"github.com/piwi3910/gonzbd/internal/apikeys"
 	"github.com/piwi3910/gonzbd/internal/engine"
 	"github.com/piwi3910/gonzbd/internal/events"
@@ -29,6 +30,7 @@ type telemetry struct {
 	reg     *metrics.Registry
 	rec     *metrics.Recorder
 	sampler *metrics.Sampler
+	access  *metrics.Access // the runtime switch behind /metrics (GONZBD-150)
 }
 
 func newTelemetry(bus *events.Bus) *telemetry {
@@ -48,9 +50,10 @@ func (t *telemetry) onStage(j job.Job, stage string, took time.Duration, err err
 }
 
 // mount registers the collectors of the running components, the request
-// timing observer and the routes: the JSON snapshot always, Prometheus text
-// at /metrics only when enabled (then behind the main API key).
-func (t *telemetry) mount(srv *httpserver.Server, baseURL string, enabled bool, eng *engine.Engine, mgr *servers.Manager, sup *worker.Supervisor, bus *events.Bus, keys *apikeys.Repo) {
+// timing observer and the routes: the JSON snapshot always, Prometheus text at
+// /metrics under the runtime setting (off by default; then it answers 404),
+// and the metrics settings and the Grafana dashboard download.
+func (t *telemetry) mount(srv *httpserver.Server, baseURL string, eng *engine.Engine, mgr *servers.Manager, sup *worker.Supervisor, bus *events.Bus, keys *apikeys.Repo) {
 	t.reg.Register(collect.Engine(eng))
 	t.reg.Register(collect.Servers(mgr.Snapshots))
 	t.reg.Register(collect.Workers(sup))
@@ -61,12 +64,24 @@ func (t *telemetry) mount(srv *httpserver.Server, baseURL string, enabled bool, 
 		}
 	})
 	t.sampler.Routes(srv)
-	if !enabled {
-		srv.Handle("/metrics", metrics.DisabledHandler())
-		return
-	}
-	srv.Handle("GET /metrics", metrics.PromHandler(t.reg, metrics.APIKeyAuth(func(ctx context.Context, key string) bool {
-		scope, err := keys.Check(ctx, key)
-		return err == nil && scope == apikeys.ScopeMain
-	})))
+	t.access.Routes(srv, grafana.Dashboard)
+	srv.Handle("GET /metrics", t.access.Handler(t.reg, httpserver.ClientIP, metricsKeyValid(keys)))
+	srv.Handle("/metrics", metrics.DisabledHandler()) // any other method
+}
+
+// metricsKeyValid accepts the main key and a key with the metrics scope (a
+// client key made for a scraper, GONZBD-150). The NZB key and the other client
+// scopes are refused.
+func metricsKeyValid(keys *apikeys.Repo) func(*http.Request) bool {
+	check := metrics.APIKeyAuth(func(ctx context.Context, key string) bool {
+		p, err := keys.Identify(ctx, key)
+		if err != nil || (p.Scope != apikeys.ScopeMain && p.Scope != apikeys.ScopeMetrics) {
+			return false
+		}
+		if p.KeyID != "" {
+			keys.Touch(ctx, p.KeyID, "Prometheus")
+		}
+		return true
+	})
+	return check
 }

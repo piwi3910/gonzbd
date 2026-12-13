@@ -55,6 +55,12 @@ const webhooks = [
   },
 ];
 
+let metrics = {
+  enabled: true,
+  trusted_network: false,
+  grafana_url: "https://grafana.lan/d/gonzbd",
+};
+
 const completedPayload = JSON.stringify({
   event: "job.completed",
   at: "2026-12-12T14:58:02Z",
@@ -80,6 +86,11 @@ export function webhooksRoute(
   body: string | null,
 ): Reply | undefined {
   switch (`${method} ${path}`) {
+    case "GET /api/v1/settings/metrics": // GONZBD-150
+      return ok(metrics);
+    case "PUT /api/v1/settings/metrics":
+      metrics = { ...metrics, ...JSON.parse(body ?? "{}") };
+      return ok(metrics);
     case "GET /api/v1/webhooks":
       return ok({
         webhooks,

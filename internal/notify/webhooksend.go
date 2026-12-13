@@ -89,11 +89,22 @@ func (s *Sender) SendWebhook(ctx context.Context, w Webhook, secrets map[string]
 	fail := func(err error, retry bool) WebhookResult {
 		return WebhookResult{Err: cleanText(err.Error(), scrub), Duration: time.Since(start), Retry: retry}
 	}
-	req, err := http.NewRequestWithContext(ctx, method, w.URL, bytes.NewReader(payload))
+	target, body := w.URL, io.Reader(bytes.NewReader(payload))
+	if method == http.MethodGet {
+		// A GET has no body: the payload's fields travel as query parameters.
+		var err error
+		if target, err = withQuery(w.URL, payload); err != nil {
+			return fail(errors.New("the URL is not valid"), false)
+		}
+		body = nil
+	}
+	req, err := http.NewRequestWithContext(ctx, method, target, body)
 	if err != nil {
 		return fail(errors.New("the URL is not valid"), false)
 	}
-	req.Header.Set("Content-Type", "application/json")
+	if method != http.MethodGet {
+		req.Header.Set("Content-Type", "application/json")
+	}
 	req.Header.Set("User-Agent", "gonzbd")
 	for name, v := range headers {
 		req.Header.Set(name, v)

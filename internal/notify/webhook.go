@@ -171,8 +171,8 @@ func (w *Webhook) Validate() *ValidationError {
 	if w.Method == "" {
 		w.Method = http.MethodPost
 	}
-	if w.Method != http.MethodPost && w.Method != http.MethodPut {
-		return bad("method", "must be POST or PUT")
+	if w.Method != http.MethodPost && w.Method != http.MethodPut && w.Method != http.MethodGet {
+		return bad("method", "must be POST, PUT or GET")
 	}
 	if len(w.Headers) > maxHeaders {
 		return bad("headers", "at most "+strconv.Itoa(maxHeaders)+" headers")
