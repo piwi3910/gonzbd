@@ -31,17 +31,7 @@ func NewWebhookClient() *http.Client { return NewWebhookClientVia(nil) }
 // (GONZBD-154): proxy, when it returns a URL, is used for the call, else the
 // proxy of the environment applies as before.
 func NewWebhookClientVia(proxy func(*http.Request) (*url.URL, error)) *http.Client {
-	var rt http.RoundTripper
-	if proxy != nil {
-		tr := http.DefaultTransport.(*http.Transport).Clone()
-		tr.Proxy = func(r *http.Request) (*url.URL, error) {
-			if u, err := proxy(r); err != nil || u != nil {
-				return u, err
-			}
-			return http.ProxyFromEnvironment(r)
-		}
-		rt = tr
-	}
+	rt := viaTransport(proxy)
 	return &http.Client{
 		Transport: rt,
 		Timeout:   15 * time.Second,
@@ -192,4 +182,22 @@ func newDeliveryID() string {
 	b := make([]byte, 8)
 	_, _ = rand.Read(b)
 	return hex.EncodeToString(b)
+}
+
+// viaTransport is the transport of a call that goes through the outbound
+// proxy when it returns a URL, else through the proxy of the environment. The
+// proxy is asked per request, so a change in Settings applies at once. A nil
+// proxy gives a nil transport: the default one.
+func viaTransport(proxy func(*http.Request) (*url.URL, error)) http.RoundTripper {
+	if proxy == nil {
+		return nil
+	}
+	tr := http.DefaultTransport.(*http.Transport).Clone()
+	tr.Proxy = func(r *http.Request) (*url.URL, error) {
+		if u, err := proxy(r); err != nil || u != nil {
+			return u, err
+		}
+		return http.ProxyFromEnvironment(r)
+	}
+	return tr
 }

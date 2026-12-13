@@ -143,7 +143,7 @@ paths:
     post:
       summary: Check how complete NZB files are on the servers before they are added
       description: >
-        Takes the nzb files of POST /jobs and stores nothing. Each NZB is
+        Takes the nzb files and urls of POST /jobs and stores nothing. Each NZB is
         sampled like POST /jobs/{id}/healthcheck does, but with 12 articles
         spread over its data files, and asked about (STAT) on every eligible
         server on a connection of its own; a server whose connections are all
@@ -152,8 +152,12 @@ paths:
         seconds, after which the remaining files are answered as not checked.
         At most two such requests run at once. The check stops when the client
         disconnects. A file that is not an acceptable NZB gets an error on its
-        own item. URLs are not accepted: their NZB is not fetched until the job
-        is added. The figure is a prediction from a small sample.
+        own item. A URL is fetched here, through the outbound proxy and with the
+        scheme, address, redirect and size rules of a URL submission, and
+        checked like a file; a URL that cannot be fetched is answered with the
+        reason in error and detail, checked false and the verdict unknown, and
+        the request still succeeds. Items come in the order files, then URLs.
+        The figure is a prediction from a small sample.
       requestBody:
         required: true
         content:
@@ -164,9 +168,12 @@ paths:
                 nzb:
                   type: array
                   items: { type: string, format: binary }
+                url:
+                  type: array
+                  items: { type: string, format: uri }
       responses:
         "200":
-          description: One item per file, in request order.
+          description: One item per file, then one per URL, in request order.
           content:
             application/json:
               schema: { $ref: "#/components/schemas/HealthCheckBatch" }

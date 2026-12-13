@@ -910,24 +910,39 @@ export async function mockApi(
           history_keep_failed: true,
         });
       case "POST /api/v1/jobs/check-health": {
-        // One answer per uploaded file: "bad" is no NZB, "dup" has no figure,
-        // the first file is the artboard's 99.8%, the rest 99.1%.
+        // One answer per file, then per URL: "bad" is no NZB, "dup" has no
+        // figure, the first file is the artboard's 99.8%, the rest 99.1%. A URL
+        // with "unreachable" cannot be fetched.
         const body = req.postData() ?? "";
         const names = [...body.matchAll(/filename="([^"]+)"/g)].map(
           (m) => m[1]!,
         );
+        const urls = [...body.matchAll(/name="url"\r?\n\r?\n([^\r\n]+)/g)].map(
+          (m) => m[1]!,
+        );
         return json(route, {
-          items: names.map((n, i) => ({
-            index: i,
-            filename: n,
-            checked: !n.includes("bad"),
-            health: n.includes("bad") ? null : i === 0 ? 99.8 : 99.1,
-            verdict: n.includes("bad") ? "unknown" : "healthy",
-            sampled: 12,
-            par2_blocks: 100,
-            servers: [],
-            ...(n.includes("bad") ? { error: "not an NZB document" } : {}),
-          })),
+          items: [...names, ...urls].map((n, i) => {
+            const down = i >= names.length && n.includes("unreachable");
+            const bad = n.includes("bad") || down;
+            return {
+              index: i,
+              filename: i < names.length ? n : undefined,
+              checked: !bad,
+              health: bad ? null : i === 0 ? 99.8 : 99.1,
+              verdict: bad ? "unknown" : "healthy",
+              sampled: 12,
+              par2_blocks: 100,
+              servers: [],
+              ...(down
+                ? {
+                    error:
+                      "Could not fetch the NZB: the server answered 404 Not Found",
+                  }
+                : n.includes("bad")
+                  ? { error: "not an NZB document" }
+                  : {}),
+            };
+          }),
         });
       }
       case "GET /api/v1/jobs/9/logs":
