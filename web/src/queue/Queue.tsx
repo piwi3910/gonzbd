@@ -1,19 +1,14 @@
-import {
-  useCallback,
-  useEffect,
-  useMemo,
-  useRef,
-  useState,
-  type ChangeEvent,
-} from "react";
-import { api } from "../api/client.ts";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { api, ApiError } from "../api/client.ts";
 import type { Category, Job, Status } from "../api/types.ts";
 import {
   Alert,
   Button,
+  Checkbox,
   DropdownMenu,
   EmptyState,
   Input,
+  Modal,
   Pagination,
   SegmentedControl,
   Select,
@@ -29,6 +24,7 @@ import {
   formatSpeed,
 } from "../format.ts";
 import { navigate } from "../router.ts";
+import { pasteKey } from "../shell/incoming.ts";
 import { useNextChange } from "../scheduler/hooks.ts";
 import { nextRuleParts } from "../scheduler/model.ts";
 import { PageHead } from "../shell/PageHead.tsx";
@@ -40,11 +36,22 @@ import {
   moveJob,
   pauseForMinutes,
   putStatus,
-  uploadNzbs,
 } from "./actions.ts";
 import { Explanation } from "./Explanation.tsx";
 import { QueueDiskFull } from "./QueueDiskFull.tsx";
 import { groupCount, statesOf, STATE_LABEL, type StateGroup } from "./model.ts";
+import {
+  fetchLineSpeed,
+  fetchQueueOrder,
+  importFolder,
+  parseLimit,
+  PLACEMENTS,
+  putQueueOrder,
+  smallText,
+  type ImportFolderResult,
+  type LineSpeed,
+  type QueueOrder,
+} from "./order.ts";
 import { QueueTable } from "./QueueTable.tsx";
 import { useQueueActions } from "./useQueueActions.tsx";
 import { useQueueData } from "./useQueueData.ts";
@@ -126,8 +133,10 @@ export function Queue() {
   const [limitError, setLimitError] = useState("");
   const [failed, setFailed] = useState<Job[]>([]);
   const [notice, setNotice] = useState("");
-  const [uploadError, setUploadError] = useState("");
-  const fileInput = useRef<HTMLInputElement>(null);
+  const [order, setOrder] = useState<QueueOrder | null>(null);
+  const [orderError, setOrderError] = useState("");
+  const [line, setLine] = useState<LineSpeed | null>(null);
+  const [importing, setImporting] = useState(false);
 
   // The search box feeds the query after a short pause in typing.
   useEffect(() => {
@@ -187,6 +196,24 @@ export function Queue() {
     if (streamStatus) setStatus(streamStatus);
   }, [streamStatus]);
 
+  useEffect(() => {
+    fetchQueueOrder().then(setOrder, () => undefined);
+  }, []);
+  // The measured line speed moves slowly; a status change is the moment to look again.
+  const statusTick = status?.bandwidth_percent ?? -1;
+  useEffect(() => {
+    fetchLineSpeed().then(setLine, () => undefined);
+  }, [statusTick, live.refetchTick, live.stream.scheduleTick]);
+
+  async function changeOrder(update: Partial<QueueOrder>) {
+    setOrderError("");
+    try {
+      setOrder(await putQueueOrder(update));
+    } catch (e) {
+      setOrderError(message(e));
+    }
+  }
+
   const loadFailed = useCallback(() => {
     fetchFailed(10).then(
       (f) => setFailed(f.jobs ?? []),
@@ -207,12 +234,19 @@ export function Queue() {
   const { next: nextRule, timezone: ruleZone } = useNextChange();
   const nextRuleText = nextRule ? nextRuleParts(nextRule, ruleZone) : null;
   const limit = status?.bandwidth_limit ?? 0;
+  const limitPct = status?.bandwidth_percent ?? 0;
   const mib = limit / MIB;
   const preset =
-    limit === 0 ? "off" : [25, 50, 100].includes(mib) ? String(mib) : "custom";
+    limitPct > 0
+      ? "custom"
+      : limit === 0
+        ? "off"
+        : [25, 50, 100].includes(mib)
+          ? String(mib)
+          : "custom";
   const [limitMode, setLimitMode] = useState<string | null>(null);
   const limitValue = limitMode ?? preset;
-  useEffect(() => setLimitMode(null), [limit]);
+  useEffect(() => setLimitMode(null), [limit, limitPct]);
 
   function pickLimit(v: string) {
     setLimitError("");
@@ -223,13 +257,19 @@ export function Queue() {
     void changeStatus({ bandwidth_limit: v === "off" ? 0 : Number(v) * MIB });
   }
   function applyCustom() {
-    const m = /^\s*(\d+(?:\.\d+)?)\s*(?:m(?:i)?b\/?s?)?\s*$/i.exec(customLimit);
-    if (!m) {
-      setLimitError("Enter a speed in MiB/s, for example 75");
+    const v = parseLimit(customLimit);
+    if (!v) {
+      setLimitError(
+        "Enter a speed in MiB/s, for example 75, or a percentage of the line speed, for example 60%",
+      );
       return;
     }
     setLimitError("");
-    void changeStatus({ bandwidth_limit: Math.round(Number(m[1]) * MIB) });
+    void changeStatus(
+      "percent" in v
+        ? { bandwidth_percent: v.percent }
+        : { bandwidth_limit: v.bytes },
+    );
   }
 
   const paused = status?.downloads_paused ?? false;
@@ -288,49 +328,6 @@ export function Queue() {
       },
     },
   ];
-
-  async function onFiles(files: File[]) {
-    if (files.length === 0) return;
-    setUploadError("");
-    try {
-      const res = await uploadNzbs(files);
-      setNotice(
-        `Added ${res.ids?.length ?? files.length} NZB${files.length === 1 ? "" : "s"} to the queue.`,
-      );
-      await reload();
-    } catch (err) {
-      setUploadError(`Upload failed: ${message(err)}`);
-    }
-  }
-  function onPick(e: ChangeEvent<HTMLInputElement>) {
-    const files = [...(e.target.files ?? [])];
-    e.target.value = "";
-    void onFiles(files);
-  }
-
-  // NZB files dropped anywhere on the page go to the queue.
-  useEffect(() => {
-    const has = (e: DragEvent) =>
-      [...(e.dataTransfer?.types ?? [])].includes("Files");
-    const over = (e: DragEvent) => {
-      if (has(e)) e.preventDefault();
-    };
-    const drop = (e: DragEvent) => {
-      if (!has(e)) return;
-      e.preventDefault();
-      void onFiles(
-        [...(e.dataTransfer?.files ?? [])].filter((f) =>
-          /\.nzb$/i.test(f.name),
-        ),
-      );
-    };
-    window.addEventListener("dragover", over);
-    window.addEventListener("drop", drop);
-    return () => {
-      window.removeEventListener("dragover", over);
-      window.removeEventListener("drop", drop);
-    };
-  });
 
   const picked = jobs.filter((j) => selected.has(j.id));
   const ids = picked.map((j) => j.id);
@@ -522,22 +519,13 @@ export function Queue() {
         sub={sub}
         actions={
           <>
-            <input
-              ref={fileInput}
-              type="file"
-              accept=".nzb,application/x-nzb,text/xml"
-              multiple
-              hidden
-              onChange={onPick}
-              aria-label="NZB files"
-            />
             <Button
               variant="secondary"
               size="sm"
               icon="upload"
-              onClick={() => fileInput.current?.click()}
+              onClick={() => setImporting(true)}
             >
-              Upload NZB
+              Import NZB folder
             </Button>
             <DropdownMenu
               align="end"
@@ -561,7 +549,11 @@ export function Queue() {
         }
       />
       {notice && <Alert tone="good" title={notice} />}
-      {uploadError && <Alert tone="bad" title={uploadError} />}
+      {orderError && (
+        <Alert tone="bad" title="Could not change the queue order">
+          {orderError}
+        </Alert>
+      )}
       {statusError && (
         <Alert tone="bad" title="Could not change the setting">
           {statusError}
@@ -616,11 +608,15 @@ export function Queue() {
             <p className="gz-panel__sub">
               {status?.limit_until
                 ? `Held until ${hhmm(status.limit_until)}, then the previous limit returns`
-                : status?.limit_source === "rule"
-                  ? "Set by a schedule rule; a change here overrides it until the next rule"
-                  : limit > 0
-                    ? `Applies now: ${formatSpeed(limit)}`
-                    : "Applies now; no limit is set"}
+                : limitPct > 0
+                  ? line?.measured
+                    ? `Applies now: ${limitPct}% of the line speed, ${formatSpeed(limit)}`
+                    : `${limitPct}% of the line speed; none is measured yet, so this does nothing for now`
+                  : status?.limit_source === "rule"
+                    ? "Set by a schedule rule; a change here overrides it until the next rule"
+                    : limit > 0
+                      ? `Applies now: ${formatSpeed(limit)}`
+                      : "Applies now; no limit is set"}
             </p>
           </div>
           <SegmentedControl
@@ -643,8 +639,8 @@ export function Queue() {
                 size="sm"
                 mono
                 label="Custom limit"
-                placeholder="e.g. 75 MiB/s"
-                hint="Any MiB/s value"
+                placeholder="e.g. 75 MiB/s or 60%"
+                hint="Any MiB/s value, or a % of the measured line speed"
                 error={limitError || undefined}
                 value={customLimit}
                 onChange={(e) => setCustomLimit(e.target.value)}
@@ -660,6 +656,39 @@ export function Queue() {
               <b>{nextRuleText.name}</b> {nextRuleText.rest}
             </p>
           )}
+        </section>
+
+        <section className="az-card gz-panel" aria-labelledby="q-order">
+          <div>
+            <h2 id="q-order" className="gz-panel__title">
+              Queue order
+            </h2>
+            <p className="gz-panel__sub">How new jobs are placed</p>
+          </div>
+          <Select
+            label="New jobs go"
+            options={PLACEMENTS}
+            value={order?.placement ?? "priority"}
+            disabled={!order}
+            onChange={(e) =>
+              void changeOrder({
+                placement: e.target.value as QueueOrder["placement"],
+              })
+            }
+          />
+          <Checkbox
+            label={`Start small jobs first when they finish in under ${smallText(order?.small_seconds ?? 60)}`}
+            checked={order?.small_first ?? false}
+            disabled={!order}
+            hint={
+              order?.small_first && line && !line.measured
+                ? "Waits for a measured line speed; none yet"
+                : undefined
+            }
+            onChange={(e) =>
+              void changeOrder({ small_first: e.target.checked })
+            }
+          />
         </section>
       </div>
 
@@ -781,7 +810,7 @@ export function Queue() {
         <EmptyState
           icon="inbox"
           title="Drop NZB files anywhere"
-          description="Files dropped on this page are added to the queue. Use Add NZB to paste a URL or choose a category."
+          description={`Files dropped on any page go to this queue with their category guessed from the name. URLs pasted with ${pasteKey()} are fetched too.`}
         />
       </section>
 
@@ -802,7 +831,110 @@ export function Queue() {
           </ul>
         </section>
       )}
+      <ImportFolderDialog
+        open={importing}
+        onClose={() => setImporting(false)}
+        onDone={(r) => {
+          setNotice(
+            `Added ${r.added} ${r.added === 1 ? "NZB" : "NZBs"} from ${r.path}${r.failed > 0 ? `; ${r.failed} not added` : ""}.`,
+          );
+          void reload();
+        }}
+      />
       {actions.nodes}
     </>
+  );
+}
+
+/** "Import NZB folder": adds every NZB of a folder on the server. */
+function ImportFolderDialog({
+  open,
+  onClose,
+  onDone,
+}: {
+  open: boolean;
+  onClose: () => void;
+  onDone: (r: ImportFolderResult) => void;
+}) {
+  const [path, setPath] = useState("");
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState("");
+  const [result, setResult] = useState<ImportFolderResult | null>(null);
+
+  async function run() {
+    setBusy(true);
+    setError("");
+    setResult(null);
+    try {
+      const r = await importFolder(path.trim());
+      setResult(r);
+      onDone(r);
+    } catch (e) {
+      setError(e instanceof ApiError && e.detail ? e.detail : message(e));
+    } finally {
+      setBusy(false);
+    }
+  }
+  function close() {
+    setResult(null);
+    setError("");
+    onClose();
+  }
+
+  return (
+    <Modal
+      open={open}
+      title="Import NZB folder"
+      description="Adds every NZB in a folder on the server. The files stay where they are, unless it is the watched folder."
+      onClose={close}
+      actions={
+        <>
+          <Button variant="ghost" size="sm" onClick={close}>
+            {result ? "Close" : "Cancel"}
+          </Button>
+          <Button
+            size="sm"
+            icon="upload"
+            disabled={busy || path.trim() === ""}
+            onClick={() => void run()}
+          >
+            Import
+          </Button>
+        </>
+      }
+    >
+      <form
+        onSubmit={(e) => {
+          e.preventDefault();
+          if (!busy && path.trim()) void run();
+        }}
+      >
+        <Input
+          label="Folder on the server"
+          mono
+          placeholder="/data/nzbs"
+          value={path}
+          error={error || undefined}
+          hint="An absolute path the gonzbd process can read"
+          onChange={(e) => setPath(e.target.value)}
+        />
+      </form>
+      {result && (
+        <Alert
+          tone={result.failed > 0 ? "warn" : "good"}
+          title={`Added ${result.added} ${result.added === 1 ? "NZB" : "NZBs"}${result.failed > 0 ? `, ${result.failed} not added` : ""}`}
+        >
+          {result.failures.length > 0 && (
+            <ul className="gz-import-fails">
+              {result.failures.map((f) => (
+                <li key={f.file}>
+                  <span className="gz-mono">{f.file}</span>: {f.reason}
+                </li>
+              ))}
+            </ul>
+          )}
+        </Alert>
+      )}
+    </Modal>
   );
 }

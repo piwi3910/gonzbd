@@ -30,7 +30,9 @@ type Limit struct {
 	RuleID      string
 	RuleName    string
 	BytesPerSec int64
-	Categories  []string
+	// Percent is the share of the line speed the limit was given as, 0 for bytes.
+	Percent    int
+	Categories []string
 }
 
 // Scopes is what the rules scoped to categories put in force now, keyed by
@@ -70,7 +72,7 @@ func scopeSigs(rules []Rule, win map[scopeKey]span) map[string]string {
 
 // buildScopes resolves the winning category rules into Scopes, leaving out
 // the switches in suppress.
-func buildScopes(rules []Rule, win map[scopeKey]span, suppress map[string]bool) Scopes {
+func buildScopes(rules []Rule, win map[scopeKey]span, suppress map[string]bool, lineSpeed int64) Scopes {
 	sc := Scopes{Holds: map[string]Hold{}, Limits: map[string]Limit{}, PostProcessing: map[string]Hold{}}
 	for k, sp := range win {
 		if suppress[k.dim] {
@@ -83,6 +85,12 @@ func buildScopes(rules []Rule, win map[scopeKey]span, suppress map[string]bool) 
 			sc.Holds[k.category] = h
 		case r.Action == ActionPausePostProcess:
 			sc.PostProcessing[k.category] = h
+		case r.Action == ActionBandwidth && r.Percent != nil:
+			// A share of the line speed does nothing until one is measured.
+			if lineSpeed > 0 {
+				bps := max(lineSpeed*int64(*r.Percent)/100, 1)
+				sc.Limits[k.category] = Limit{RuleID: r.ID, RuleName: h.RuleName, BytesPerSec: bps, Percent: *r.Percent, Categories: h.Categories}
+			}
 		case r.Action == ActionBandwidth && r.Value != nil && *r.Value > 0:
 			sc.Limits[k.category] = Limit{RuleID: r.ID, RuleName: h.RuleName, BytesPerSec: *r.Value, Categories: h.Categories}
 		}
@@ -118,7 +126,7 @@ func (s *Scheduler) syncScopes(ctx context.Context, now time.Time) {
 		s.mu.Unlock()
 		suppress[d] = vac || manual || s.timedHold(ctx, d)
 	}
-	next := buildScopes(rules, win, suppress)
+	next := buildScopes(rules, win, suppress, s.lineSpeed())
 
 	s.mu.Lock()
 	same := reflect.DeepEqual(s.scopes, next)
@@ -135,6 +143,18 @@ func (s *Scheduler) syncScopes(ctx context.Context, now time.Time) {
 		s.o.OnScopes(next)
 	}
 }
+
+// lineSpeed returns the measured line speed, 0 when there is none.
+func (s *Scheduler) lineSpeed() int64 {
+	if s.o.LineSpeed == nil {
+		return 0
+	}
+	return s.o.LineSpeed()
+}
+
+// LineSpeedChanged tells the scheduler the measured line speed moved: the
+// limits of category rules given as a share of it are worked out again.
+func (s *Scheduler) LineSpeedChanged() { s.pushScopes() }
 
 // pushScopes is syncScopes for a caller without a context: a manual change.
 func (s *Scheduler) pushScopes() {

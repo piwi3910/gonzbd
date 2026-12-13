@@ -24,6 +24,7 @@ import {
   Textarea,
 } from "../ds/index.ts";
 import { formatBytes } from "../format.ts";
+import type { Incoming } from "../shell/incoming.ts";
 import {
   checkDuplicates,
   checkHealth,
@@ -110,6 +111,9 @@ export interface AddNzbProps {
   onClose: () => void;
   /** Called after the server accepted the jobs. */
   onAdded: (count: number, paused: boolean) => void;
+  /** Files dropped or URLs pasted outside the dialog; they are added to its list once. */
+  incoming?: Incoming | null;
+  onIncomingUsed?: () => void;
 }
 
 /**
@@ -117,7 +121,13 @@ export interface AddNzbProps {
  * for duplicates as they come in, then sent in one request with per-file
  * category and priority.
  */
-export function AddNzb({ open, onClose, onAdded }: AddNzbProps) {
+export function AddNzb({
+  open,
+  onClose,
+  onAdded,
+  incoming,
+  onIncomingUsed,
+}: AddNzbProps) {
   const [tab, setTab] = useState<Tab>("upload");
   const [entries, setEntries] = useState<Entry[]>([]);
   const [categories, setCategories] = useState<Category[]>([]);
@@ -243,6 +253,21 @@ export function AddNzb({ open, onClose, onAdded }: AddNzbProps) {
       addSources(files.map((file): Source => ({ kind: "file", file }))),
     [addSources],
   );
+
+  // Files dropped and URLs pasted while another page was open arrive here.
+  const addSourcesRef = useRef(addSources);
+  addSourcesRef.current = addSources;
+  const usedRef = useRef(onIncomingUsed);
+  usedRef.current = onIncomingUsed;
+  useEffect(() => {
+    if (!open || !incoming) return;
+    setTab(incoming.files.length > 0 ? "upload" : "url");
+    addSourcesRef.current([
+      ...incoming.files.map((file): Source => ({ kind: "file", file })),
+      ...incoming.urls.map((url): Source => ({ kind: "url", url })),
+    ]);
+    usedRef.current?.();
+  }, [open, incoming]);
 
   // While the dialog is open, files dropped anywhere on the page land here
   // (the queue behind it would otherwise upload them without asking).

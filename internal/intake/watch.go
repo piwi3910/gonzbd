@@ -40,6 +40,10 @@ type WatchOptions struct {
 	// NoSubfolderCategory submits the files of sub-folders without a
 	// category too (the folder name is then not read as one).
 	NoSubfolderCategory bool
+	// KeepFiles leaves every file where it is: nothing is moved to .processed or
+	// .failed, and a rejected file is reported in Failures instead. It is how
+	// "Import NZB folder" reads a folder that is not the watched one.
+	KeepFiles bool
 	// OnScan, when set, is called after every scan of Run with how many
 	// files it submitted and how many it rejected.
 	OnScan func(added, failed int)
@@ -67,6 +71,8 @@ type Watcher struct {
 	// failed count what the running scan submitted and rejected.
 	scanMu        sync.Mutex
 	added, failed int
+
+	failures []ImportFailure // rejected files of a KeepFiles watcher
 }
 
 type fileSig struct {
@@ -241,6 +247,10 @@ func (w *Watcher) handle(ctx context.Context, c candidate, sig fileSig) {
 		if err == nil {
 			w.added++
 			w.log.Info("watched file submitted", "file", name, "category", c.category, "jobs", ids)
+			if w.o.KeepFiles {
+				w.done[c.path] = sig
+				return
+			}
 			if merr := moveAside(w.o.Dir, ProcessedDir, c.path, ""); merr != nil {
 				// Remember it, or the next scan would submit it again.
 				w.done[c.path] = sig
@@ -259,6 +269,13 @@ func (w *Watcher) handle(ctx context.Context, c candidate, sig fileSig) {
 	}
 	w.failed++
 	w.log.Warn("watched file rejected", "file", name, "reason", reason)
+	if w.o.KeepFiles {
+		w.done[c.path] = sig
+		if len(w.failures) < maxImportFailures {
+			w.failures = append(w.failures, ImportFailure{File: name, Reason: reason})
+		}
+		return
+	}
 	if merr := moveAside(w.o.Dir, FailedDir, c.path, reason); merr != nil {
 		w.done[c.path] = sig
 		w.log.Error("moving a rejected file aside", "file", c.path, "err", merr)

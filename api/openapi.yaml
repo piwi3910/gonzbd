@@ -3810,6 +3810,84 @@ paths:
             application/json:
               schema: { $ref: "#/components/schemas/WatchSettings" }
         "400": { $ref: "#/components/responses/Error" }
+  /api/v1/queue/order:
+    get:
+      summary: Queue order - where new jobs go
+      description: >
+        The Queue order card (GONZBD-157). placement is where a new job is put:
+        priority (behind the jobs of its priority or higher, oldest first; the
+        default), bottom, top, or size (smallest first; a job whose size is not
+        known yet goes to the bottom until its NZB is read). small_first starts
+        jobs that finish within small_seconds at the measured line speed ahead
+        of the larger jobs of their priority; it does nothing until a line
+        speed is measured.
+      responses:
+        "200":
+          description: The policy.
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/QueueOrder" }
+        "501": { $ref: "#/components/responses/Error" }
+    put:
+      summary: Change the queue order
+      description: Fields left out keep their value.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/QueueOrderUpdate" }
+      responses:
+        "200":
+          description: The policy now in force.
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/QueueOrder" }
+        "400": { $ref: "#/components/responses/Error" }
+        "501": { $ref: "#/components/responses/Error" }
+  /api/v1/line-speed:
+    get:
+      summary: The measured line speed
+      description: >
+        A high percentile (P90) of the average rate of recent sustained
+        10-second windows of downloading, blended into the stored figure; idle
+        windows and windows held back by the bandwidth limit are not samples.
+        measured is false until three sustained windows were seen; a limit given
+        as a percent of the line speed then does nothing.
+      responses:
+        "200":
+          description: The figure.
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/LineSpeed" }
+  /api/v1/queue/import-folder:
+    post:
+      summary: Import every NZB of a server-side folder
+      description: >
+        Adds the NZB files in a folder on the server through the watched-folder
+        path (stable files only, the same size cap, categories, duplicate and
+        validation checks). path must be absolute, without "..", an existing
+        readable folder; at most 2000 NZB files. The files stay where they are,
+        except when the folder is the watched folder, which moves what it took
+        aside as it always does (moved is then true). Files of one level of
+        sub-folders are read; with category_from_subfolder the sub-folder name
+        is the category (the watched folder's setting when omitted).
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [path]
+              properties:
+                path: { type: string, example: /data/nzbs }
+                category_from_subfolder: { type: boolean }
+      responses:
+        "200":
+          description: What the import did.
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/ImportFolderResult" }
+        "400": { $ref: "#/components/responses/Error" }
   /api/v1/watch/scan:
     post:
       summary: Scan the watched folder now
@@ -5253,12 +5331,29 @@ components:
               bandwidth,
               pause_postprocessing,
               resume_postprocessing,
+              disable_server,
             ]
         value:
           type: integer
           format: int64
           minimum: 0
           description: Bandwidth limit in bytes per second (0 = unlimited, full speed); required for the bandwidth action only.
+        percent:
+          type: integer
+          minimum: 1
+          maximum: 100
+          description: >
+            Bandwidth rule only, instead of value: limit to this percent of the
+            measured line speed. It does nothing until a line speed is measured.
+        servers:
+          type: array
+          maxItems: 50
+          items: { type: string }
+          description: >
+            disable_server only: the IDs of the servers the rule turns off for
+            its window. The rule needs until. Each server goes back to the state
+            it had when the window ends: one that was off before stays off, one
+            the user switched on during the window stays on.
         categories:
           type: array
           maxItems: 20
@@ -6164,6 +6259,15 @@ components:
           type: integer
           format: int64
           description: Bytes per second; 0 is unlimited.
+        bandwidth_percent:
+          type: integer
+          minimum: 0
+          maximum: 100
+          description: >
+            The limit as a percent of the measured line speed when it was given
+            as one; 0 when it is in bytes or off. bandwidth_limit is what that
+            came to (0 while no line speed is measured: the limit then does
+            nothing), and is worked out again when the line speed moves.
         pause_until:
           type: string
           format: date-time
@@ -6178,12 +6282,60 @@ components:
           description: >
             Who set the limit in force: a person or client (manual) or a
             schedule rule. Absent while there is no limit.
+    QueueOrder:
+      type: object
+      properties:
+        placement: { type: string, enum: [priority, bottom, top, size] }
+        small_first: { type: boolean }
+        small_seconds: { type: integer, minimum: 5, maximum: 3600 }
+    QueueOrderUpdate:
+      type: object
+      properties:
+        placement: { type: string, enum: [priority, bottom, top, size] }
+        small_first: { type: boolean }
+        small_seconds: { type: integer, minimum: 5, maximum: 3600 }
+    LineSpeed:
+      type: object
+      properties:
+        bytes_per_sec:
+          { type: integer, format: int64, description: 0 until measured. }
+        measured: { type: boolean }
+        samples: { type: integer }
+        measured_at: { type: string, format: date-time }
+        small_bytes:
+          type: integer
+          format: int64
+          description: >
+            The size up to which small_first moves a job ahead; 0 while it is
+            off or no line speed is measured.
+    ImportFolderResult:
+      type: object
+      properties:
+        path: { type: string }
+        added: { type: integer }
+        failed: { type: integer }
+        moved: { type: boolean }
+        failures:
+          type: array
+          description: Up to 50 rejected files with the reason (not for the watched folder).
+          items:
+            type: object
+            properties:
+              file: { type: string }
+              reason: { type: string }
     StatusUpdate:
       type: object
       properties:
         downloads_paused: { type: boolean }
         postprocessing_paused: { type: boolean }
         bandwidth_limit: { type: integer, format: int64, minimum: 0 }
+        bandwidth_percent:
+          type: integer
+          minimum: 1
+          maximum: 100
+          description: >
+            Limit to this percent of the measured line speed instead of
+            bandwidth_limit; not together with it or with limit_until.
         pause_until: { type: string, format: date-time }
         limit_until: { type: string, format: date-time }
     SabImportPreview:

@@ -796,6 +796,48 @@ export async function mockApi(
       }
       case "GET /api/v1/queue/summary":
         return json(route, queueSummary);
+      // GONZBD-157: the Queue order card, the measured line speed and the folder import.
+      case "GET /api/v1/queue/order":
+        return json(route, {
+          placement: "priority",
+          small_first: true,
+          small_seconds: 60,
+        });
+      case "PUT /api/v1/queue/order":
+        return json(route, {
+          ...(JSON.parse(req.postData() ?? "{}") as object),
+          small_first: true,
+          small_seconds: 60,
+        });
+      case "GET /api/v1/line-speed":
+        return json(route, {
+          bytes_per_sec: 100 * 1024 * 1024,
+          measured: true,
+          samples: 12,
+          small_bytes: 6 * 1024 * 1024 * 1024,
+        });
+      case "POST /api/v1/queue/import-folder": {
+        const { path: folder } = JSON.parse(req.postData() ?? "{}") as {
+          path: string;
+        };
+        if (!folder.startsWith("/"))
+          return json(
+            route,
+            {
+              error: "cannot import this folder",
+              detail: "use an absolute path, such as /data/nzbs",
+              field: "path",
+            },
+            400,
+          );
+        return json(route, {
+          path: folder,
+          added: 3,
+          failed: 1,
+          moved: false,
+          failures: [{ file: "broken.nzb", reason: "unsupported NZB" }],
+        });
+      }
       case "POST /api/v1/jobs/bulk": {
         const body = JSON.parse(req.postData() ?? "{}") as {
           ids: string[];

@@ -69,12 +69,9 @@ func (r *Repo) Count(ctx context.Context, f ListFilter) (int, error) {
 // Transition. The commit happens before it returns.
 func (r *Repo) SubmitBatch(ctx context.Context, jobs []NewJob) ([]Job, error) {
 	out := make([]Job, 0, len(jobs))
+	mode := r.placementMode(ctx)
 	err := r.s.Tx(ctx, func(tx *sql.Tx) error {
 		out = out[:0]
-		var pos int64
-		if err := tx.QueryRowContext(ctx, `SELECT COALESCE(MAX(position), 0) FROM jobs`).Scan(&pos); err != nil {
-			return err
-		}
 		for _, n := range jobs {
 			id, err := newID()
 			if err != nil {
@@ -84,7 +81,6 @@ func (r *Repo) SubmitBatch(ctx context.Context, jobs []NewJob) ([]Job, error) {
 			if err != nil {
 				return fmt.Errorf("compress nzb: %w", err)
 			}
-			pos++
 			now := r.now().UTC()
 			j := Job{
 				ID: id, Name: n.Name, Category: n.Category, Priority: n.Priority,
@@ -96,6 +92,10 @@ func (r *Repo) SubmitBatch(ctx context.Context, jobs []NewJob) ([]Job, error) {
 			if n.StartPaused {
 				j.State = Paused
 				hist = append(hist, [2]string{string(Queued), string(Paused)})
+			}
+			pos, err := placeTx(ctx, tx, mode, n.Priority, n.Bytes, "")
+			if err != nil {
+				return err
 			}
 			if err := insertJob(ctx, tx, j, pos, blob); err != nil {
 				return err

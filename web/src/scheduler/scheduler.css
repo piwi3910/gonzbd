@@ -193,3 +193,7 @@
   font-size: 11px;
   color: var(--az-bad-strong);
 }
+.gz-sc-hint {
+  font-size: 11px;
+  color: var(--az-muted);
+}

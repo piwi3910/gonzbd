@@ -79,8 +79,8 @@ export function ScheduleCard() {
               {eff.in_force.map((f) => (
                 <div key={f.rule_id + f.dimension} className="gz-row">
                   <b>{f.rule_name}</b>
-                  <Badge tone={actionText(f.action, f.value).tone}>
-                    {actionText(f.action, f.value).label}
+                  <Badge tone={actionText(f.action, f.value, f.percent).tone}>
+                    {actionText(f.action, f.value, f.percent).label}
                   </Badge>
                 </div>
               ))}

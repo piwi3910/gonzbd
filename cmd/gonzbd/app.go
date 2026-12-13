@@ -30,12 +30,14 @@ import (
 	"github.com/piwi3910/gonzbd/internal/httpserver"
 	"github.com/piwi3910/gonzbd/internal/intake"
 	"github.com/piwi3910/gonzbd/internal/job"
+	"github.com/piwi3910/gonzbd/internal/linespeed"
 	"github.com/piwi3910/gonzbd/internal/metrics"
 	"github.com/piwi3910/gonzbd/internal/nntp"
 	"github.com/piwi3910/gonzbd/internal/outbound"
 	"github.com/piwi3910/gonzbd/internal/par2state"
 	"github.com/piwi3910/gonzbd/internal/postproc"
 	"github.com/piwi3910/gonzbd/internal/privdrop"
+	"github.com/piwi3910/gonzbd/internal/queuepolicy"
 	"github.com/piwi3910/gonzbd/internal/queuestate"
 	"github.com/piwi3910/gonzbd/internal/retention"
 	"github.com/piwi3910/gonzbd/internal/sabapi"
@@ -273,6 +275,19 @@ func start(ctx context.Context, cfg config.Config, st *store.Store, srv *httpser
 		}
 	}
 	jobs := job.NewRepo(st)
+	// BEGIN queue order (GONZBD-157)
+	lineSpeedMoved := func(linespeed.Figure) {} // set once the scheduler exists
+	lineSpeed, lerr := linespeed.New(ctx, linespeed.Options{
+		Repo:     linespeed.NewRepo(st),
+		OnChange: func(f linespeed.Figure) { lineSpeedMoved(f) },
+	})
+	if lerr != nil {
+		return nil, fmt.Errorf("load the line speed: %w", lerr)
+	}
+	qPolicy := queuepolicy.NewRepo(st)
+	qOrder := newQueueOrder(qPolicy, lineSpeed)
+	jobs.SetPlacement(qOrder.placement)
+	// END queue order
 	sets := settings.New(st)
 	catRepo := categories.NewRepo(st) // GONZBD-137: shared by intake, the engine and direct unpack
 	bus := events.NewBus(500 * time.Millisecond)
@@ -371,6 +386,7 @@ func start(ctx context.Context, cfg config.Config, st *store.Store, srv *httpser
 		Jobs: jobs, Store: st, Servers: mgr, Usage: mgr, Events: diagObs.Tee(sabProgress.Tee(qstate.Tee(bus))), Logger: logger,
 		IncompleteDir: cfg.IncompleteDir, CompleteDir: cfg.CompleteDir, Folders: folders, Publish: publishOwnership,
 		MinFreeIncomplete: cfg.MinFreeIncomplete, MinFreeComplete: cfg.MinFreeComplete,
+		SmallFirst:            qOrder.smallBytes, // GONZBD-157
 		MemoryBudget:          cfg.MemoryBudget,
 		PostProcessReconciles: true,
 		// The pipeline publishes; the engine only hands the job over.
@@ -454,7 +470,12 @@ func start(ctx context.Context, cfg config.Config, st *store.Store, srv *httpser
 	// scheduler to hold off until the next boundary.
 	sched = schedule.New(schedule.Options{
 		Repo: schedule.NewRepo(st), Apply: ctl, Settings: sets, Logger: logger,
-		Floor:  storageSvc,                           // GONZBD-153: the low-disk threshold is the Storage pane's "Pause intake below"
+		Floor:     storageSvc,            // GONZBD-153: the low-disk threshold is the Storage pane's "Pause intake below"
+		LineSpeed: lineSpeed.BytesPerSec, // GONZBD-157: a percent limit is a share of it
+		Servers:   servers.Toggle{Repo: servers.NewRepo(st), Manager: mgr},
+		OnServer: func(id, ruleID string, enabled bool) {
+			bus.Publish("servers", id, map[string]any{"event": "server_toggled", "server_id": id, "rule_id": ruleID, "enabled": enabled})
+		},
 		Scopes: scopeAdapter{eng: eng, pipe: a.pipe}, // GONZBD-144
 		OnScopes: func(schedule.Scopes) {
 			// What holds a queued job changed: clients look at the queue again.
@@ -476,6 +497,10 @@ func start(ctx context.Context, cfg config.Config, st *store.Store, srv *httpser
 			})
 		},
 	})
+	lineSpeedMoved = func(f linespeed.Figure) {
+		publishLineSpeed(ctx, sets, lineSpeed, ctl, bus, f)
+		sched.LineSpeedChanged()
+	}
 	if err := sched.LoadOverrides(ctx); err != nil {
 		return nil, fmt.Errorf("load scheduler overrides: %w", err)
 	}
@@ -587,6 +612,7 @@ func start(ctx context.Context, cfg config.Config, st *store.Store, srv *httpser
 		Runtime: api.Runtime{Listen: cfg.Listen, BaseURL: cfg.BaseURL, PublicURL: cfg.PublicURL,
 			TrustedProxies: cfg.TrustedProxies, Provisioned: cfg.Provisioned},
 		OutboundProxy: outProxy, Updates: updates,
+		QueuePolicy: qPolicy, LineSpeed: lineSpeed, // GONZBD-157
 		Jobs: jobs, Control: mctl, Bus: bus, Settings: sets, Logger: logger, Reprocess: a.reprocess, StageLogs: a.pipe.AttemptLogs, Intake: a.intake,
 		CompleteDir: cfg.CompleteDir, IncompleteDir: cfg.IncompleteDir, Folders: folders, Storage: storageSvc,
 		Schedule: sched, StorageDirs: storageDirs(cfg), Queue: qstate, Timer: timer,
@@ -676,6 +702,13 @@ func start(ctx context.Context, cfg config.Config, st *store.Store, srv *httpser
 	a.engStop = engStop
 	a.goRun(logger, "engine", func() error { defer close(a.engDone); return eng.Run(engCtx) })
 	a.goRun(logger, "schedule", func() error { return sched.Run(ctx) })
+	a.goRun(logger, "line-speed", func() error { // GONZBD-157
+		lineSpeed.Run(ctx, func() int64 { return eng.Stats().DecodedBytes }, func() int64 {
+			n, _ := sets.BandwidthLimit(ctx)
+			return n
+		})
+		return nil
+	})
 	a.goRun(logger, "job-timers", func() error { return nativeAPI.RunJobTimers(ctx) }) // GONZBD-129
 	a.goRun(logger, "timed-status", func() error { return timer.Run(ctx) })            // GONZBD-126
 	a.goRun(logger, "queue-summary", func() error { return qstate.Run(ctx) })          // GONZBD-126

@@ -374,7 +374,9 @@ test("follows prefers-color-scheme until the user toggles, and remembers the cho
   await page.emulateMedia({ colorScheme: "dark" });
   await mockApi(page);
   await page.goto("/#/queue");
-  await expect(page.getByRole("heading", { name: "Queue" })).toBeVisible();
+  await expect(
+    page.getByRole("heading", { name: "Queue", exact: true }),
+  ).toBeVisible();
   const bg = () =>
     page.evaluate(() => getComputedStyle(document.body).backgroundColor);
   expect(await bg()).toBe("rgb(9, 13, 20)");
