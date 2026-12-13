@@ -151,6 +151,9 @@ export function usersRoute(
       return ok({ passkeys });
     case "DELETE /api/v1/auth/passkeys/p2":
       return ok({ ok: true });
+    case "GET /api/v1/auth/idle-timeout":
+    case "PUT /api/v1/auth/idle-timeout":
+      return ok({ idleTimeout: "1d" });
     case "GET /api/v1/sessions":
       return ok({ sessions });
     case "DELETE /api/v1/sessions/s2":

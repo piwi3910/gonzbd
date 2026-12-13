@@ -117,6 +117,7 @@ function routes(over: Record<string, unknown> = {}) {
       ],
     },
     "GET /api/v1/sessions": { sessions },
+    "GET /api/v1/auth/idle-timeout": { idleTimeout: "1d" },
     ...over,
   };
 }
@@ -351,8 +352,44 @@ describe("Users and keys: your sign-in", () => {
     expect(within(current).getByText("Current")).toBeTruthy();
     expect(within(current).queryByRole("button")).toBeNull();
     const idle = screen.getByLabelText("Idle timeout") as HTMLSelectElement;
+    await waitFor(() => expect(idle.disabled).toBe(false));
+    expect(idle.value).toBe("1d");
+    expect(Array.from(idle.options).map((o) => o.textContent)).toEqual([
+      "1 day",
+      "7 days",
+      "30 days",
+      "Never",
+    ]);
+  });
+
+  it("saves the idle timeout an admin picks and shows the stored one", async () => {
+    const api = setup({
+      "GET /api/v1/auth/idle-timeout": { idleTimeout: "7d" },
+      "PUT /api/v1/auth/idle-timeout": { idleTimeout: "never" },
+    });
+    const idle = (await screen.findByLabelText(
+      "Idle timeout",
+    )) as HTMLSelectElement;
+    await waitFor(() => expect(idle.value).toBe("7d"));
+    await userEvent.selectOptions(idle, "never");
+    await waitFor(() =>
+      expect(sent(api, "PUT", "/api/v1/auth/idle-timeout")).toEqual({
+        idleTimeout: "never",
+      }),
+    );
+    expect(await screen.findByText("Idle timeout saved")).toBeTruthy();
+  });
+
+  it("shows the idle timeout read-only to a viewer", async () => {
+    setup({
+      "GET /api/v1/auth/session": { ...adminSession, role: "viewer" },
+      "GET /api/v1/auth/idle-timeout": { idleTimeout: "30d" },
+    });
+    const idle = (await screen.findByLabelText(
+      "Idle timeout",
+    )) as HTMLSelectElement;
+    await waitFor(() => expect(idle.value).toBe("30d"));
     expect(idle.disabled).toBe(true);
-    expect(idle.value).toBe("1 day");
   });
 
   it("signs another session out and removes a passkey", async () => {

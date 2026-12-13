@@ -571,6 +571,9 @@ for (const theme of ["dark", "light"] as Theme[]) {
   }) => {
     // A dialog with a missing label, or a key that is not shown at creation, fails here.
     await open(page, theme, "#/settings/users");
+    await expect(page.getByLabel("Idle timeout")).toBeEnabled();
+    await page.getByLabel("Idle timeout").selectOption("never");
+    await expect(page.getByText("Idle timeout saved")).toBeVisible();
     await page.getByRole("button", { name: "Invite user" }).click();
     const invite = page.getByRole("dialog", { name: "Invite user" });
     await expect(invite.getByLabel("Initial password")).toBeVisible();
@@ -618,6 +621,7 @@ for (const theme of ["dark", "light"] as Theme[]) {
       page.getByRole("heading", { name: "API keys per app" }),
     ).toHaveCount(0);
     await expect(page.getByText("Viewer", { exact: true })).toBeVisible();
+    await expect(page.getByLabel("Idle timeout")).toBeDisabled();
     await audit(page);
   });
 
