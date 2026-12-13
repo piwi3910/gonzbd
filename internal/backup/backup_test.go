@@ -31,7 +31,7 @@ func openStore(t *testing.T, dir string) *store.Store {
 // TestBackupIsConsistentUnderWrites takes backups while a writer commits
 // pairs of rows in single transactions. Fails if a backup is a file copy
 // that can tear a transaction (the two tables then disagree), or if the
-// archive lacks a manifest that flags secrets and the schema version.
+// archive lacks a manifest that says it holds no secrets and the schema version.
 func TestBackupIsConsistentUnderWrites(t *testing.T) {
 	ctx := context.Background()
 	st := openStore(t, t.TempDir())
@@ -70,7 +70,7 @@ func TestBackupIsConsistentUnderWrites(t *testing.T) {
 		if err != nil {
 			t.Fatal(err)
 		}
-		if !m.ContainsSecrets || m.SchemaVersion != store.LatestSchemaVersion() || m.Format != Format {
+		if m.ContainsSecrets || m.Secrets != nil || m.SchemaVersion != store.LatestSchemaVersion() || m.Format != Format {
 			t.Errorf("manifest = %+v", m)
 		}
 		db := filepath.Join(t.TempDir(), DBFile)
@@ -91,7 +91,7 @@ func TestBackupIsConsistentUnderWrites(t *testing.T) {
 // TestRestoreReplacesDatabase fails if restore runs while the state
 // directory is locked, loses the previous database, leaves a stale WAL that
 // would be replayed onto the restored file, accepts a tampered or foreign
-// archive, or does not return the secrets flag the CLI warns with.
+// archive, or loses the encrypted secrets on the way back.
 func TestRestoreReplacesDatabase(t *testing.T) {
 	ctx := context.Background()
 	src := openStore(t, t.TempDir())
@@ -99,7 +99,7 @@ func TestRestoreReplacesDatabase(t *testing.T) {
 		t.Fatal(err)
 	}
 	archive := filepath.Join(t.TempDir(), "b.tar.gz")
-	if _, err := WriteFile(ctx, src, archive, Options{}); err != nil {
+	if _, err := WriteFile(ctx, src, archive, Options{IncludeSecrets: true, Passphrase: "fake passphrase 1"}); err != nil {
 		t.Fatal(err)
 	}
 	if fi, err := os.Stat(archive); err != nil || fi.Mode().Perm() != 0o600 {
@@ -123,12 +123,12 @@ func TestRestoreReplacesDatabase(t *testing.T) {
 	if _, err := LockState(state); !errors.Is(err, ErrInUse) {
 		t.Fatalf("second lock = %v, want ErrInUse", err)
 	}
-	m, err := Restore(ctx, held, state, archive)
+	m, err := RestoreWith(ctx, held, state, archive, "fake passphrase 1")
 	if err != nil {
 		t.Fatal(err)
 	}
-	if !m.ContainsSecrets {
-		t.Error("restore did not report secrets")
+	if m.SecretsState() != SecretsEncrypted {
+		t.Errorf("restore reported secrets as %q", m.SecretsState())
 	}
 	_ = held.Unlock()
 
@@ -173,7 +173,7 @@ func TestRestoreReplacesDatabase(t *testing.T) {
 	foreign := filepath.Join(t.TempDir(), "foreign.tar.gz")
 	rewrite(t, archive, foreign, func(name string, b []byte) []byte {
 		if name == manifestName {
-			return bytes.Replace(b, []byte(`"format_version": 1`), []byte(`"format_version": 99`), 1)
+			return bytes.Replace(b, []byte(`"format_version": 2`), []byte(`"format_version": 99`), 1)
 		}
 		return b
 	})

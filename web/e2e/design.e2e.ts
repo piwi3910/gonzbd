@@ -215,6 +215,13 @@ const screens: Screen[] = [
       await expect(
         p.getByRole("heading", { name: "Automatic backups" }),
       ).toBeVisible();
+      await expect(p.getByLabel("Passphrase for secrets")).toBeVisible();
+      await expect(p.getByLabel("Backup folder")).toHaveValue(
+        "/config/backups",
+      );
+      await expect(
+        p.getByRole("switch", { name: "Include secrets" }),
+      ).toBeChecked();
     },
   },
   {

@@ -1,7 +1,10 @@
 package backup
 
 import (
+	"encoding/json"
+	"errors"
 	"fmt"
+	"io"
 	"log/slog"
 	"net/http"
 	"sync"
@@ -30,7 +33,23 @@ func (h *Handler) Routes(mux interface {
 	mux.Handle("POST /api/v1/backup", http.HandlerFunc(h.serve))
 }
 
+// serve answers the download. The body may be {"passphrase": "..."}: the
+// archive then includes the secrets, encrypted with it. Without a body it
+// holds none. The passphrase is used for this request only.
 func (h *Handler) serve(w http.ResponseWriter, r *http.Request) {
+	var body struct {
+		Passphrase string `json:"passphrase"`
+	}
+	if r.ContentLength != 0 {
+		if err := json.NewDecoder(io.LimitReader(r.Body, 1<<16)).Decode(&body); err != nil && !errors.Is(err, io.EOF) {
+			http.Error(w, `{"error":"invalid request body"}`, http.StatusBadRequest)
+			return
+		}
+	}
+	if body.Passphrase != "" && len(body.Passphrase) < MinPassphrase {
+		http.Error(w, `{"error":"the passphrase is too short"}`, http.StatusBadRequest)
+		return
+	}
 	if !h.mu.TryLock() {
 		http.Error(w, `{"error":"a backup is already running"}`, http.StatusConflict)
 		return
@@ -46,7 +65,7 @@ func (h *Handler) serve(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	defer tmp.cleanup()
-	m, err := Write(r.Context(), h.Store, tmp.f, Options{AppVersion: h.AppVersion, TempDir: h.TempDir, Now: func() time.Time { return now }})
+	m, err := Write(r.Context(), h.Store, tmp.f, Options{AppVersion: h.AppVersion, TempDir: h.TempDir, Now: func() time.Time { return now }, IncludeSecrets: body.Passphrase != "", Passphrase: body.Passphrase})
 	if err != nil {
 		h.fail(w, err)
 		return
@@ -61,7 +80,8 @@ func (h *Handler) serve(w http.ResponseWriter, r *http.Request) {
 	w.Header().Set("Content-Type", "application/gzip")
 	w.Header().Set("Content-Disposition", fmt.Sprintf(`attachment; filename=%q`, name))
 	w.Header().Set("Cache-Control", "no-store")
-	w.Header().Set("X-Gonzbd-Backup-Contains-Secrets", "true")
+	w.Header().Set("X-Gonzbd-Backup-Contains-Secrets", "false")
+	w.Header().Set("X-Gonzbd-Backup-Secrets", string(m.SecretsState()))
 	http.ServeContent(w, r, name, now, tmp.f)
 }
 

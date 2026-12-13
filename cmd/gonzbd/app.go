@@ -525,12 +525,23 @@ func start(ctx context.Context, cfg config.Config, st *store.Store, srv *httpser
 	// BEGIN settings panes (GONZBD-137)
 	watchCtl := intake.NewWatchController(ctx, a.intake, logger)
 	a.watchStop = watchCtl.Stop
+	defaultBackupDir := filepath.Join(cfg.StateDir, "backups")
 	backups, err := backup.NewService(backup.ServiceOptions{
-		Store: st, Dir: filepath.Join(cfg.StateDir, "backups"), AppVersion: buildinfo.Version, TempDir: cfg.TempDir, Logger: logger,
+		Store: st, Dir: defaultBackupDir, DefaultDir: defaultBackupDir, AppVersion: buildinfo.Version, TempDir: cfg.TempDir, Logger: logger,
 		BeforeRestore: a.restoreHook(ctl, sets, watchCtl, cfg.WatchDir, logger),
+		// A backup folder inside these would be taken for downloaded data.
+		Protected: func() []string { return []string{folders.Incomplete(), folders.Complete()} },
 	})
 	if err != nil {
 		return nil, err
+	}
+	// The folder chosen in Settings (GONZBD-156). One that no longer works,
+	// an unmounted volume say, must not stop gonzbd: the default is used and
+	// the setting is left for the admin to fix.
+	if sched, err := sets.BackupSchedule(ctx); err == nil && sched.Folder != "" {
+		if err := backups.SetDir(sched.Folder); err != nil {
+			logger.Warn("the backup folder in Settings is not usable, using the default", "folder", sched.Folder, "err", err)
+		}
 	}
 	clientSeen := clients.New(st)
 	// END settings panes

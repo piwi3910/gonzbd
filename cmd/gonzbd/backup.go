@@ -43,22 +43,29 @@ func backupCmd(args []string, stdout, stderr io.Writer) int {
 		return 2
 	}
 	ctx := context.Background()
+	// The passphrase that encrypts the secrets comes from the environment,
+	// never a flag; without it the backup holds no secrets.
+	passphrase := os.Getenv("GONZBD_BACKUP_PASSPHRASE")
 	var err error
 	if *baseURL != "" {
-		err = backupOnline(ctx, *baseURL, *user, os.Getenv("GONZBD_BACKUP_PASSWORD"), *out)
+		err = backupOnline(ctx, *baseURL, *user, os.Getenv("GONZBD_BACKUP_PASSWORD"), passphrase, *out)
 	} else {
-		err = backupOffline(ctx, *configPath, os.Environ(), *out)
+		err = backupOffline(ctx, *configPath, os.Environ(), passphrase, *out)
 	}
 	if err != nil {
 		fmt.Fprintf(stderr, "gonzbd backup: %v\n", err)
 		return 1
 	}
 	fmt.Fprintf(stdout, "backup written to %s\n", *out)
-	fmt.Fprintf(stderr, "warning: %s\n", backup.SecretsWarning)
+	if passphrase == "" {
+		fmt.Fprintln(stderr, "note: this backup holds no secrets (server passwords, API keys); set GONZBD_BACKUP_PASSPHRASE to include them, encrypted")
+	} else {
+		fmt.Fprintln(stderr, "note: the secrets in this backup are encrypted with your passphrase; without it they cannot be recovered")
+	}
 	return 0
 }
 
-func backupOffline(ctx context.Context, configPath string, environ []string, out string) error {
+func backupOffline(ctx context.Context, configPath string, environ []string, passphrase, out string) error {
 	cfg, err := config.Load(configPath, environ)
 	if err != nil {
 		return err
@@ -80,11 +87,11 @@ func backupOffline(ctx context.Context, configPath string, environ []string, out
 		return err
 	}
 	defer func() { _ = st.Close() }()
-	_, err = backup.WriteFile(ctx, st, out, backup.Options{AppVersion: buildinfo.Version, TempDir: cfg.StateDir})
+	_, err = backup.WriteFile(ctx, st, out, backup.Options{AppVersion: buildinfo.Version, TempDir: cfg.StateDir, IncludeSecrets: passphrase != "", Passphrase: passphrase})
 	return err
 }
 
-func backupOnline(ctx context.Context, base, user, password, out string) error {
+func backupOnline(ctx context.Context, base, user, password, passphrase, out string) error {
 	if password == "" {
 		return errors.New("set GONZBD_BACKUP_PASSWORD to the admin password")
 	}
@@ -118,7 +125,11 @@ func backupOnline(ctx context.Context, base, user, password, out string) error {
 	if err != nil {
 		return err
 	}
-	resp, err = post("/api/v1/backup", sess.CSRFToken, nil)
+	var reqBody []byte
+	if passphrase != "" {
+		reqBody, _ = json.Marshal(map[string]string{"passphrase": passphrase})
+	}
+	resp, err = post("/api/v1/backup", sess.CSRFToken, reqBody)
 	if err != nil {
 		return err
 	}
@@ -194,13 +205,18 @@ func restoreCmd(args []string, stdout, stderr io.Writer) int {
 		return 1
 	}
 	defer func() { _ = lock.Unlock() }()
-	m, err := backup.Restore(context.Background(), lock, cfg.StateDir, fs.Arg(0))
+	m, err := backup.RestoreWith(context.Background(), lock, cfg.StateDir, fs.Arg(0), os.Getenv("GONZBD_BACKUP_PASSPHRASE"))
 	if err != nil {
 		fmt.Fprintf(stderr, "gonzbd restore: %v\n", err)
 		return 1
 	}
-	if m.ContainsSecrets {
+	switch m.SecretsState() {
+	case backup.SecretsPlain:
 		fmt.Fprintf(stderr, "warning: %s\n", backup.SecretsWarning)
+	case backup.SecretsEncrypted:
+		if os.Getenv("GONZBD_BACKUP_PASSPHRASE") == "" {
+			fmt.Fprintln(stderr, "note: the backup's secrets are encrypted and no passphrase was given (GONZBD_BACKUP_PASSPHRASE): server passwords and API keys were not restored; the ones already in place were kept")
+		}
 	}
 	fmt.Fprintf(stdout, "restored the backup of %s (gonzbd %s, schema %d) into %s\n",
 		m.CreatedAt.Format(time.RFC3339), m.AppVersion, m.SchemaVersion, cfg.StateDir)

@@ -11,6 +11,7 @@ import {
   SettingsRow,
   SettingsSection,
   Stepper,
+  Switch,
 } from "../ds/index.ts";
 import { formatDate } from "../format.ts";
 import { hrefFor } from "../router.ts";
@@ -18,6 +19,7 @@ import {
   comparisonRows,
   KIND,
   madeLabel,
+  MIN_PASSPHRASE,
   saveFile,
   sizeLabel,
   type BackupItem,
@@ -45,7 +47,72 @@ type Restoring =
 interface AutoSettings {
   nightly_at: string;
   keep_days: number;
+  /** Where backups are kept now. */
   folder: string;
+  /** Where they go when no folder is chosen. */
+  default_folder?: string;
+  include_secrets?: boolean;
+}
+
+/** Asks for the passphrase that encrypts the secrets of one backup. */
+function PassphraseDialog({
+  onCancel,
+  onConfirm,
+}: {
+  onCancel: () => void;
+  onConfirm: (passphrase: string) => void;
+}) {
+  const [one, setOne] = useState("");
+  const [two, setTwo] = useState("");
+  const [error, setError] = useState("");
+  function confirm() {
+    if (one.length < MIN_PASSPHRASE)
+      setError(`Use at least ${MIN_PASSPHRASE} characters.`);
+    else if (one !== two) setError("The two passphrases are not the same.");
+    else onConfirm(one);
+  }
+  return (
+    <Modal
+      title="Passphrase for secrets"
+      onClose={onCancel}
+      actions={
+        <>
+          <Button variant="ghost" onClick={onCancel}>
+            Cancel
+          </Button>
+          <Button icon="archive" onClick={confirm}>
+            Back up with secrets
+          </Button>
+        </>
+      }
+    >
+      <p className="gz-set-note">
+        Server passwords and API keys in this backup are encrypted with a key
+        made from this passphrase. gonzbd does not store it: without it those
+        secrets cannot be recovered. Everything else in the backup is not
+        encrypted.
+      </p>
+      <div className="gz-set-stack">
+        <Input
+          type="password"
+          autoComplete="new-password"
+          aria-label="Passphrase"
+          placeholder="Passphrase"
+          value={one}
+          onChange={(e) => setOne(e.target.value)}
+        />
+        <Input
+          type="password"
+          autoComplete="new-password"
+          aria-label="Repeat passphrase"
+          placeholder="Repeat passphrase"
+          value={two}
+          error={error || undefined}
+          onChange={(e) => setTwo(e.target.value)}
+        />
+      </div>
+    </Modal>
+  );
 }
 
 function BackupsCard({
@@ -61,6 +128,9 @@ function BackupsCard({
   const [busy, setBusy] = useState(false);
   const [restoring, setRestoring] = useState<Restoring | null>(null);
   const [deleting, setDeleting] = useState<BackupItem | null>(null);
+  const [asking, setAsking] = useState(false);
+  const [passphrase, setPassphrase] = useState("");
+  const [passError, setPassError] = useState("");
   const reload = list.reload;
   useEffect(() => {
     if (tick > 0) reload();
@@ -68,11 +138,36 @@ function BackupsCard({
 
   const path = (name: string) => `/api/v1/backups/${encodeURIComponent(name)}`;
 
-  async function backUp() {
+  /** Back up now: when Include secrets is on, a passphrase is asked for first. */
+  async function startBackUp() {
     setBusy(true);
     try {
-      const b = await api<BackupItem>("/api/v1/backups", { method: "POST" });
-      push({ tone: "good", title: "Backup made", body: b.name });
+      const s = await api<AutoSettings>("/api/v1/settings/backup");
+      if (s.include_secrets) {
+        setAsking(true);
+        setBusy(false);
+        return;
+      }
+    } catch {
+      // The settings could not be read: make the backup without secrets.
+    }
+    await backUp();
+  }
+
+  async function backUp(secretsPassphrase?: string) {
+    setBusy(true);
+    try {
+      const b = await api<BackupItem>("/api/v1/backups", {
+        method: "POST",
+        body: secretsPassphrase
+          ? { include_secrets: true, passphrase: secretsPassphrase }
+          : { include_secrets: false },
+      });
+      push({
+        tone: "good",
+        title: "Backup made",
+        body: secretsPassphrase ? `${b.name} (secrets encrypted)` : b.name,
+      });
       reload();
     } catch (e) {
       push({ tone: "bad", title: "The backup failed", body: errorText(e) });
@@ -105,6 +200,8 @@ function BackupsCard({
   }
 
   async function startRestore(b: BackupItem) {
+    setPassphrase("");
+    setPassError("");
     setRestoring({ name: b.name, phase: "loading" });
     try {
       const preview = await api<RestorePreview>(`${path(b.name)}/restore`, {
@@ -124,13 +221,20 @@ function BackupsCard({
     try {
       const result = await api<RestoreResult>(`${path(name)}/restore`, {
         method: "POST",
-        body: { dry_run: false },
+        body: passphrase ? { dry_run: false, passphrase } : { dry_run: false },
       });
+      setPassphrase("");
       setRestoring({ name, phase: "done", preview, result });
       push({ tone: "good", title: "Backup restored", body: name });
       reload();
       onRestored();
     } catch (e) {
+      if (errorField(e) === "passphrase") {
+        // Nothing was changed: let the passphrase be typed again.
+        setPassError(errorText(e));
+        setRestoring({ name, phase: "ready", preview });
+        return;
+      }
       setRestoring({ name, phase: "error", message: errorText(e) });
     }
   }
@@ -152,7 +256,7 @@ function BackupsCard({
             size="sm"
             icon="archive"
             disabled={busy}
-            onClick={() => void backUp()}
+            onClick={() => void startBackUp()}
           >
             Back up now
           </Button>
@@ -313,11 +417,34 @@ function BackupsCard({
                   disk are not touched. A backup of the current state is made
                   first.
                 </Alert>
-                <Alert tone="info" title="This backup holds secrets">
-                  Server passwords, API keys and the admin password hash are in
-                  the file as plain text, not encrypted. Restoring replaces the
-                  ones in use now.
-                </Alert>
+                {restoring.preview.secrets === "plain" && (
+                  <Alert tone="info" title="This backup holds secrets">
+                    Server passwords and API keys are in the file as plain text,
+                    not encrypted. It was made by an older gonzbd. Restoring
+                    replaces the ones in use now.
+                  </Alert>
+                )}
+                {restoring.preview.secrets === "encrypted" && (
+                  <>
+                    <label className="gz-set-passphrase">
+                      <span className="gz-set-passphrase__label">
+                        Passphrase for secrets
+                      </span>
+                      <Input
+                        type="password"
+                        autoComplete="off"
+                        aria-label="Passphrase for secrets"
+                        placeholder="Leave empty to restore everything but the secrets"
+                        value={passphrase}
+                        error={passError || undefined}
+                        onChange={(e) => {
+                          setPassphrase(e.target.value);
+                          setPassError("");
+                        }}
+                      />
+                    </label>
+                  </>
+                )}
                 {restoring.preview.warnings.map((w) => (
                   <Alert key={w} tone="warn">
                     {w}
@@ -344,10 +471,25 @@ function BackupsCard({
                   : restoring.result.resumed
                     ? "; downloads resumed."
                     : "."}
+                {restoring.result.secrets_restored
+                  ? " The server passwords and API keys were restored from the backup."
+                  : restoring.result.secrets_kept
+                    ? " The server passwords and API keys in use before were kept."
+                    : ""}
               </Alert>
             )}
           </Modal>
         </div>
+      )}
+
+      {asking && (
+        <PassphraseDialog
+          onCancel={() => setAsking(false)}
+          onConfirm={(p) => {
+            setAsking(false);
+            void backUp(p);
+          }}
+        />
       )}
 
       {deleting && (
@@ -381,12 +523,16 @@ function AutomaticCard({ push }: { push: Push }) {
   const auto = useLoad<AutoSettings>("/api/v1/settings/backup");
   const [at, setAt] = useState("");
   const [days, setDays] = useState("14");
+  const [folder, setFolder] = useState("");
+  const [secrets, setSecrets] = useState(false);
   const [errors, setErrors] = useState<Record<string, string>>({});
   const data = auto.data;
   useEffect(() => {
     if (!data) return;
     setAt(data.nightly_at);
     setDays(String(data.keep_days));
+    setFolder(data.folder);
+    setSecrets(data.include_secrets === true);
   }, [data]);
 
   if (!data)
@@ -399,18 +545,27 @@ function AutomaticCard({ push }: { push: Push }) {
       />
     );
 
+  const loadedFolder = data.folder;
   async function save() {
     const errs: Record<string, string> = {};
     if (at.trim() !== "" && !/^([01]\d|2[0-3]):[0-5]\d$/.test(at.trim()))
       errs.nightly_at = "Use 24-hour HH:MM, for example 12:00.";
     if (!/^\d+$/.test(days.trim()) || Number(days) < 1)
       errs.keep_days = "Enter a whole number of days, 1 or more.";
+    if (folder.trim() !== "" && !folder.trim().startsWith("/"))
+      errs.folder = "Use an absolute path, one that starts with /.";
     setErrors(errs);
     if (Object.keys(errs).length > 0) return;
     try {
       const next = await api<AutoSettings>("/api/v1/settings/backup", {
         method: "PUT",
-        body: { nightly_at: at.trim(), keep_days: Number(days) },
+        body: {
+          nightly_at: at.trim(),
+          keep_days: Number(days),
+          // Only a folder that was changed is sent; empty goes back to the default.
+          ...(folder.trim() !== loadedFolder ? { folder: folder.trim() } : {}),
+          include_secrets: secrets,
+        },
       });
       auto.set(next);
       push({ tone: "good", title: "Automatic backups saved" });
@@ -467,16 +622,31 @@ function AutomaticCard({ push }: { push: Push }) {
           />
         </div>
       </SettingsRow>
-      <SettingsRow label="Folder" description="On the state volume">
+      <SettingsRow
+        label="Folder"
+        description="On the state volume unless you choose another"
+      >
         <div className="gz-set-w gz-set-w--260">
           <Input
             size="sm"
             mono
-            readOnly
-            value={data.folder}
+            value={folder}
+            placeholder={data.default_folder ?? data.folder}
+            error={errors.folder}
             aria-label="Backup folder"
+            onChange={(e) => setFolder(e.target.value)}
           />
         </div>
+      </SettingsRow>
+      <SettingsRow
+        label="Include secrets"
+        description="Server passwords and API keys, encrypted with a passphrase you set. Automatic backups leave them out"
+      >
+        <Switch
+          aria-label="Include secrets"
+          checked={secrets}
+          onChange={(e) => setSecrets(e.target.checked)}
+        />
       </SettingsRow>
     </SettingsSection>
   );
