@@ -2042,6 +2042,64 @@ paths:
           content:
             application/json:
               schema: { $ref: "#/components/schemas/MetricsSnapshot" }
+  /api/v1/settings/metrics:
+    get:
+      summary: Prometheus endpoint settings (GONZBD-150)
+      responses:
+        "200":
+          description: The stored settings; everything is off until set.
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/MetricsAccess" }
+    put:
+      summary: Change the Prometheus endpoint settings
+      description: >
+        Applies at once, without a restart. A field the body leaves out keeps
+        its value. enabled turns /metrics on and off (404 while off).
+        trusted_network lets requests from the local network (loopback,
+        private and link-local addresses as resolved by the trusted-proxy
+        rule) read /metrics without a key; a request that carries forwarding
+        headers from a proxy that is not a configured trusted proxy is never
+        treated as local. grafana_url is the address Diagnostics opens; an
+        empty string clears it. Admins only.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                enabled: { type: boolean }
+                trusted_network: { type: boolean }
+                grafana_url:
+                  {
+                    type: string,
+                    maxLength: 2048,
+                    example: "https://grafana.lan/d/gonzbd",
+                  }
+      responses:
+        "200":
+          description: The settings now in force.
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/MetricsAccess" }
+        "400": { $ref: "#/components/responses/Error" }
+  /api/v1/metrics/dashboard:
+    get:
+      summary: Grafana dashboard for gonzbd's metrics (GONZBD-150)
+      description: >
+        The dashboard JSON that ships with gonzbd (deploy/grafana/gonzbd.json),
+        as a download. Import it in Grafana with a Prometheus data source that
+        scrapes /metrics.
+      responses:
+        "200":
+          description: The dashboard.
+          headers:
+            Content-Disposition:
+              schema: { type: string }
+          content:
+            application/json:
+              schema: { type: object }
   /api/v1/metrics/series:
     get:
       summary: Short history of the telemetry for charts (GONZBD-127)
@@ -2600,8 +2658,9 @@ paths:
       summary: Create a client key
       description: >
         One key per app, with a scope: full (everything the SABnzbd API
-        offers), add_only (add and read), read_only, or own_jobs_only (add,
-        read and manage only the jobs this key added). The key is in the
+        offers), add_only (add and read), read_only, own_jobs_only (add,
+        read and manage only the jobs this key added), or metrics (reads
+        /metrics and nothing else; the SABnzbd API refuses it). The key is in the
         reply and is not shown again; only its hash is stored. Client keys
         authenticate on the SABnzbd-compatible /api (apikey=...). The main
         SABnzbd key counts as full and the NZB key as add-only.
@@ -2617,7 +2676,7 @@ paths:
                 scope:
                   {
                     type: string,
-                    enum: [full, add_only, read_only, own_jobs_only],
+                    enum: [full, add_only, read_only, own_jobs_only, metrics],
                   }
       responses:
         "201":
@@ -4295,13 +4354,31 @@ components:
               type: string
               example: /login?token=3.Qx7
               description: The path of the sign-in link; prefix it with the address users reach gonzbd at.
+    MetricsAccess:
+      type: object
+      properties:
+        enabled:
+          { type: boolean, description: "/metrics answers; off by default." }
+        trusted_network:
+          {
+            type: boolean,
+            description: The local network reads /metrics without a key.,
+          }
+        grafana_url:
+          {
+            type: string,
+            description: "Opened by Open in Grafana in Diagnostics; empty when not set.",
+          }
     ClientKey:
       type: object
       properties:
         id: { type: string }
         name: { type: string }
         scope:
-          { type: string, enum: [full, add_only, read_only, own_jobs_only] }
+          {
+            type: string,
+            enum: [full, add_only, read_only, own_jobs_only, metrics],
+          }
         prefix: { type: string, example: sonarr-4f1c }
         createdAt: { type: string, format: date-time }
         lastUsedAt: { type: string, format: date-time, nullable: true }
@@ -5797,7 +5874,7 @@ components:
         id: { type: string }
         name: { type: string, maxLength: 80 }
         url: { type: string }
-        method: { type: string, enum: [POST, PUT] }
+        method: { type: string, enum: [POST, PUT, GET] }
         headers:
           type: object
           additionalProperties: { type: string }
@@ -5837,7 +5914,7 @@ components:
       properties:
         name: { type: string, maxLength: 80 }
         url: { type: string }
-        method: { type: string, enum: [POST, PUT], default: POST }
+        method: { type: string, enum: [POST, PUT, GET], default: POST }
         headers: { type: object, additionalProperties: { type: string } }
         events: { type: array, items: { type: string } }
         categories: { type: array, items: { type: string } }

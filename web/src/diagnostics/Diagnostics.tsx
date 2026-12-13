@@ -17,6 +17,7 @@ import { ErrorAlert, LoadingBlock } from "../states/States.tsx";
 import { Benchmark } from "./Benchmark.tsx";
 import {
   useBenchmark,
+  useGrafanaUrl,
   useResources,
   useVerdict,
   WINDOWS,
@@ -61,6 +62,7 @@ export function Diagnostics() {
   const verdict = useVerdict(range);
   const resources = useResources(range);
   const bench = useBenchmark();
+  const grafana = useGrafanaUrl();
 
   return (
     <>
@@ -77,15 +79,27 @@ export function Diagnostics() {
               mono
               aria-label="Window"
             />
-            <Button
-              variant="ghost"
-              size="sm"
-              icon="external-link"
-              disabled
-              title="No Grafana address is configured. Prometheus metrics are served at /metrics when enabled."
-            >
-              Open in Grafana
-            </Button>
+            {grafana ? (
+              <a
+                className="az-btn az-btn--ghost az-btn--sm"
+                href={grafana}
+                target="_blank"
+                rel="noopener noreferrer"
+              >
+                <Icon name="external-link" size={13} />
+                Open in Grafana
+              </a>
+            ) : (
+              <Button
+                variant="ghost"
+                size="sm"
+                icon="external-link"
+                disabled
+                title="No Grafana address is set. Add one under Settings, Webhooks and app, Metrics."
+              >
+                Open in Grafana
+              </Button>
+            )}
             <a
               className="az-btn az-btn--secondary az-btn--sm"
               href={apiUrl("/api/v1/diagnostics/bundle")}

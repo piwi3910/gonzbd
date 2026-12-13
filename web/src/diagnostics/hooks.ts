@@ -150,3 +150,23 @@ export function useBenchmark(): BenchmarkControl {
 
   return { status, available, running, starting, error, start };
 }
+
+/**
+ * The Grafana address an admin set in Settings, or "" while there is none (or
+ * the setting cannot be read). It is read once: it changes rarely and is not
+ * worth a poll.
+ */
+export function useGrafanaUrl(): string {
+  const [url, setUrl] = useState("");
+  useEffect(() => {
+    let alive = true;
+    api<{ grafana_url?: string }>("/api/v1/settings/metrics").then(
+      (s) => alive && setUrl(s.grafana_url ?? ""),
+      () => undefined,
+    );
+    return () => {
+      alive = false;
+    };
+  }, []);
+  return url;
+}

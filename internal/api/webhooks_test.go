@@ -141,7 +141,7 @@ func TestWebhookCRUDAndSecrets(t *testing.T) {
 	// Validation.
 	for _, b := range []string{
 		`{"name":"x","url":"ftp://h/x"}`,
-		`{"name":"x","url":"http://h/x","method":"GET"}`,
+		`{"name":"x","url":"http://h/x","method":"DELETE"}`,
 		`{"name":"x","url":"http://h/x","events":["nope"]}`,
 		`{"name":"x","url":"http://h/x","headers":{"Host":"evil"}}`,
 		`{"name":"x","url":"http://h/x","signing_secret":"********"}`,
