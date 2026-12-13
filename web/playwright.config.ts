@@ -2,7 +2,8 @@ import { defineConfig, devices } from "@playwright/test";
 
 // Accessibility and keyboard tests run against the production build served by
 // `vite preview`; the API is mocked per test with page.route (e2e/mock.ts).
-const port = 4173;
+// PW_PORT lets parallel checkouts each serve their own build.
+const port = Number(process.env.PW_PORT ?? 4173);
 
 export default defineConfig({
   testDir: "e2e",
