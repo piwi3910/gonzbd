@@ -16,6 +16,7 @@ import (
 	"github.com/piwi3910/gonzbd/internal/metrics/collect"
 	"github.com/piwi3910/gonzbd/internal/postproc"
 	"github.com/piwi3910/gonzbd/internal/servers"
+	"github.com/piwi3910/gonzbd/internal/stats"
 	"github.com/piwi3910/gonzbd/internal/worker"
 )
 
@@ -30,7 +31,8 @@ type telemetry struct {
 	reg     *metrics.Registry
 	rec     *metrics.Recorder
 	sampler *metrics.Sampler
-	access  *metrics.Access // the runtime switch behind /metrics (GONZBD-150)
+	access  *metrics.Access    // the runtime switch behind /metrics (GONZBD-150)
+	stages  *stats.StageCounts // lasting stage counts (GONZBD-159)
 }
 
 func newTelemetry(bus *events.Bus) *telemetry {
@@ -44,6 +46,9 @@ func newTelemetry(bus *events.Bus) *telemetry {
 // onStage is postproc.Options.OnStage.
 func (t *telemetry) onStage(j job.Job, stage string, took time.Duration, err error) {
 	t.rec.Stage(stage, took, err)
+	if t.stages != nil {
+		t.stages.Stage(stage, took, err)
+	}
 	if stage == postproc.FinalizeStage && err == nil {
 		t.rec.JobCompleted(time.Since(j.CreatedAt))
 	}

@@ -1,5 +1,5 @@
 import { useState } from "react";
-import { Input, SettingsRow, Switch } from "../ds/index.ts";
+import { Button, Input, SettingsRow, Switch } from "../ds/index.ts";
 import {
   dateIn,
   dayText,
@@ -8,6 +8,7 @@ import {
   workerPriorityText,
 } from "./model.ts";
 import type { ScheduleOverrides } from "./types.ts";
+import { WorkerPriorityDialog } from "./WorkerPriorityDialog.tsx";
 
 /** Days a freshly switched-on vacation lasts until the date is changed. */
 const DEFAULT_DAYS = 7;
@@ -29,6 +30,7 @@ interface Props {
 export function Overrides({ overrides, timezone, busy, onSave }: Props) {
   const [size, setSize] = useState<string | null>(null);
   const [problem, setProblem] = useState("");
+  const [editing, setEditing] = useState(false);
   const { vacation, low_disk: disk, worker_priority: worker } = overrides;
   const today = dateIn(timezone);
 
@@ -136,18 +138,44 @@ export function Overrides({ overrides, timezone, busy, onSave }: Props) {
         label="Lower worker priority while you use the NAS"
         description={workerPriorityText(worker)}
       >
-        <Switch
-          aria-label="Lower worker priority"
-          checked={worker.enabled}
-          disabled={busy}
-          onChange={(e) =>
-            void save({
-              ...overrides,
-              worker_priority: { ...worker, enabled: e.target.checked },
-            })
-          }
-        />
+        <span className="gz-sc-ctl">
+          <Button
+            variant="ghost"
+            size="sm"
+            aria-label="Edit rule for worker priority"
+            disabled={busy}
+            onClick={() => setEditing(true)}
+          >
+            Edit rule
+          </Button>
+          <Switch
+            aria-label="Lower worker priority"
+            checked={worker.enabled}
+            disabled={busy}
+            onChange={(e) =>
+              void save({
+                ...overrides,
+                worker_priority: { ...worker, enabled: e.target.checked },
+              })
+            }
+          />
+        </span>
       </SettingsRow>
+      {editing && (
+        <WorkerPriorityDialog
+          worker={worker}
+          busy={busy}
+          onClose={() => setEditing(false)}
+          onSave={async (next) => {
+            const said = await onSave({
+              ...overrides,
+              worker_priority: { ...worker, ...next },
+            });
+            if (!said) setProblem("");
+            return said;
+          }}
+        />
+      )}
       {problem && (
         <span className="gz-sc-error" role="alert">
           {problem}

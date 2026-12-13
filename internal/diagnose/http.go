@@ -61,6 +61,14 @@ func (r *Runner) handleGet(w http.ResponseWriter, _ *http.Request) {
 // handleStart starts a run. An optional request body is an NZB (plain, gzip
 // or zip) whose articles are fetched instead of those of a recent job.
 func (r *Runner) handleStart(w http.ResponseWriter, req *http.Request) {
+	mode := req.URL.Query().Get("mode")
+	if mode == "" {
+		mode = ModeFull
+	}
+	if !ValidMode(mode) {
+		writeJSON(w, http.StatusBadRequest, map[string]string{"error": "mode is one of full, provider, disk, repair"})
+		return
+	}
 	var ids []string
 	from := ""
 	body, err := io.ReadAll(http.MaxBytesReader(w, req.Body, maxNZBUpload))
@@ -80,7 +88,7 @@ func (r *Runner) handleStart(w http.ResponseWriter, req *http.Request) {
 		}
 		from = "uploaded NZB"
 	}
-	if err := r.Start(ids, from); err != nil {
+	if err := r.StartMode(mode, ids, from); err != nil {
 		if errors.Is(err, ErrRunning) {
 			writeJSON(w, http.StatusConflict, map[string]string{"error": err.Error()})
 			return

@@ -39,6 +39,9 @@ type PublishOptions struct {
 	// ones (GONZBD-153). It is called once per publish, so a changed setting
 	// reaches the next job.
 	Ownership func() *Ownership
+	// OnCrossDevice is called once per publish that copied because the
+	// output folder is on another filesystem (GONZBD-159). It must not block.
+	OnCrossDevice func()
 	// OnOwnership receives what applying the ownership did, including why an
 	// owner could not be set.
 	OnOwnership func(OwnershipResult)
@@ -111,6 +114,9 @@ func Publish(ctx context.Context, src, destParent, name string, o PublishOptions
 	}
 	if err := crossFS(ctx, src, destParent, dest, o); err != nil {
 		return "", err
+	}
+	if o.OnCrossDevice != nil {
+		o.OnCrossDevice()
 	}
 	return dest, nil
 }

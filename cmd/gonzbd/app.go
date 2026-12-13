@@ -44,6 +44,7 @@ import (
 	"github.com/piwi3910/gonzbd/internal/servers"
 	"github.com/piwi3910/gonzbd/internal/settings"
 	"github.com/piwi3910/gonzbd/internal/stages"
+	"github.com/piwi3910/gonzbd/internal/stats"
 	"github.com/piwi3910/gonzbd/internal/storage"
 	"github.com/piwi3910/gonzbd/internal/store"
 	"github.com/piwi3910/gonzbd/internal/timedstatus"
@@ -241,6 +242,7 @@ func newFetcher(acc *accountLimiters, logger *slog.Logger) func(servers.Server) 
 // auth middleware on srv, reconciles interrupted work and starts the
 // background loops. It returns once the app may report ready.
 func start(ctx context.Context, cfg config.Config, st *store.Store, srv *httpserver.Server, logger *slog.Logger) (*app, error) {
+	stageCounts := stats.NewStageCounts(st, nil, logger) // GONZBD-159
 	// BEGIN storage settings (GONZBD-153): the environment gives the initial
 	// folders and thresholds, what was saved in Settings wins over it.
 	folders := storage.NewFolders(storage.Settings{
@@ -256,7 +258,8 @@ func start(ctx context.Context, cfg config.Config, st *store.Store, srv *httpser
 		return nil, err
 	}
 	publishOwnership := storage.PublishOptions{
-		Ownership: func() *storage.Ownership { return folders.Ownership(privdrop.CanChown()) },
+		OnCrossDevice: stageCounts.CrossDevice,
+		Ownership:     func() *storage.Ownership { return folders.Ownership(privdrop.CanChown()) },
 		OnOwnership: func(r storage.OwnershipResult) {
 			if r.OwnerSkipped != "" {
 				logger.Warn("published files keep their owner", "reason", r.OwnerSkipped)
@@ -275,6 +278,7 @@ func start(ctx context.Context, cfg config.Config, st *store.Store, srv *httpser
 	bus := events.NewBus(500 * time.Millisecond)
 	// BEGIN metrics (GONZBD-81, -82, -84)
 	tele := newTelemetry(bus)
+	tele.stages = stageCounts
 	var err error
 	if tele.access, err = metrics.NewAccess(ctx, sets, cfg.MetricsEnabled); err != nil { // GONZBD-150
 		return nil, fmt.Errorf("load the metrics settings: %w", err)
@@ -432,7 +436,9 @@ func start(ctx context.Context, cfg config.Config, st *store.Store, srv *httpser
 		p := eng.Pressure()
 		return tuning.Pressure{Paused: p.Paused, Queued: p.Queued, BandwidthLimit: p.BandwidthLimit,
 			MemoryBudget: p.MemoryBudget, WriteBacklog: p.WriteBacklog}
-	}, tuning.NewRepo(st), tuning.Config{MaxSlots: int(eng.Pressure().MemoryBudget >> 20), Logger: logger})
+	}, tuning.NewRepo(st), tuning.Config{MaxSlots: int(eng.Pressure().MemoryBudget >> 20), Logger: logger,
+		// One event per lowered server and window, never per article (GONZBD-159).
+		OnLowered: func(l tuning.Lowered) { bus.Publish("tuner", l.ServerID, l) }})
 	if err := a.tuner.Load(ctx); err != nil {
 		return nil, fmt.Errorf("load tuning state: %w", err)
 	}
@@ -627,7 +633,7 @@ func start(ctx context.Context, cfg config.Config, st *store.Store, srv *httpser
 	// BEGIN metrics (GONZBD-81, -82, -84)
 	tele.mount(srv, cfg.BaseURL, eng, mgr, so.Supervisor, bus, keys)
 	// END metrics
-	mountDiagnostics(srv, cfg, st, tele, eng, keys, a.diag) // GONZBD-134
+	mountDiagnostics(srv, cfg, st, tele, eng, keys, a.diag, stageCounts) // GONZBD-134
 	srv.SetMiddleware(authSvc.Middleware)
 
 	rep, err := eng.Reconcile(ctx)
@@ -664,6 +670,7 @@ func start(ctx context.Context, cfg config.Config, st *store.Store, srv *httpser
 	a.goRun(logger, "events", func() error { bus.Run(ctx); return nil })
 	a.goRun(logger, "metrics", func() error { tele.sampler.Run(ctx); return nil })            // GONZBD-81
 	a.goRun(logger, "statistics", func() error { return statsSvc.Run(ctx) })                  // GONZBD-133
+	a.goRun(logger, "stage-counts", func() error { return stageCounts.Run(ctx) })             // GONZBD-159
 	a.goRun(logger, "storage", func() error { nativeAPI.RunStorageMonitor(ctx); return nil }) // GONZBD-127
 	engCtx, engStop := context.WithCancel(ctx)
 	a.engStop = engStop

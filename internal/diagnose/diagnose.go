@@ -94,6 +94,10 @@ type Options struct {
 	// Headroom is that factor (default 1.25).
 	Headroom float64
 
+	// RepairBytes is the size of the synthetic set of the repair mode
+	// (default 1 GiB).
+	RepairBytes int64
+
 	// Decode and Storage are injection points for tests.
 	Decode  Decoder
 	Storage Storage
@@ -239,6 +243,7 @@ type Measurements struct {
 	Decode   *DecodeMeasurement  `json:"decode,omitempty"`
 	Storage  *StorageMeasurement `json:"storage,omitempty"`
 	Observed *Estimate           `json:"observed,omitempty"` // end-to-end rate of an active download
+	Repair   *RepairMeasurement  `json:"repair,omitempty"`   // par2 repair of a synthetic set (mode repair)
 	// Seconds is how long the run took.
 	Seconds float64 `json:"seconds"`
 }
@@ -252,7 +257,9 @@ type Result struct {
 
 // Report is the API view of the benchmark.
 type Report struct {
-	State      string     `json:"state"`
+	State string `json:"state"`
+	// Mode is the mode of the last run: full, provider, disk or repair.
+	Mode       string     `json:"mode,omitempty"`
 	StartedAt  *time.Time `json:"started_at,omitempty"`
 	FinishedAt *time.Time `json:"finished_at,omitempty"`
 	Error      string     `json:"error,omitempty"`
@@ -268,6 +275,7 @@ type Runner struct {
 
 	mu       sync.Mutex
 	state    string
+	mode     string
 	started  time.Time
 	finished time.Time
 	res      *Result
@@ -284,17 +292,25 @@ func New(o Options) *Runner {
 // Start begins a run in the background using ids, or the Articles source when
 // ids is empty. It returns ErrRunning while a run is in progress.
 func (r *Runner) Start(ids []string, from string) error {
+	return r.StartMode(ModeFull, ids, from)
+}
+
+// StartMode is Start for one benchmark mode.
+func (r *Runner) StartMode(mode string, ids []string, from string) error {
+	if !ValidMode(mode) {
+		return ErrBadMode
+	}
 	r.mu.Lock()
 	if r.state == StateRunning {
 		r.mu.Unlock()
 		return ErrRunning
 	}
-	r.state, r.started, r.finished, r.res, r.errText = StateRunning, time.Now(), time.Time{}, nil, ""
+	r.state, r.mode, r.started, r.finished, r.res, r.errText = StateRunning, mode, time.Now(), time.Time{}, nil, ""
 	r.mu.Unlock()
 	r.wg.Add(1)
 	go func() {
 		defer r.wg.Done()
-		res, err := r.Run(r.o.Context, ids, from)
+		res, err := r.RunMode(r.o.Context, mode, ids, from)
 		r.mu.Lock()
 		defer r.mu.Unlock()
 		r.finished = time.Now()
@@ -314,7 +330,7 @@ func (r *Runner) Wait() { r.wg.Wait() }
 func (r *Runner) Snapshot() Report {
 	r.mu.Lock()
 	defer r.mu.Unlock()
-	rep := Report{State: r.state, Error: r.errText}
+	rep := Report{State: r.state, Mode: r.mode, Error: r.errText}
 	if !r.started.IsZero() {
 		t := r.started
 		rep.StartedAt = &t
@@ -325,7 +341,10 @@ func (r *Runner) Snapshot() Report {
 	}
 	if r.res != nil {
 		v, m := r.res.Verdict, r.res.Measurements
-		rep.Verdict, rep.Evidence, rep.Measurements = &v, r.res.Evidence, &m
+		if r.mode == ModeFull {
+			rep.Verdict, rep.Evidence = &v, r.res.Evidence
+		}
+		rep.Measurements = &m
 	}
 	return rep
 }
@@ -334,6 +353,20 @@ func (r *Runner) Snapshot() Report {
 // result (cause insufficient_data), not an error; an error means the run
 // itself could not be carried out (cancelled).
 func (r *Runner) Run(ctx context.Context, ids []string, from string) (Result, error) {
+	return r.RunMode(ctx, ModeFull, ids, from)
+}
+
+// RunMode is Run for one benchmark mode. Only the full mode attributes a
+// bottleneck; the others report their own figures and no verdict.
+func (r *Runner) RunMode(ctx context.Context, mode string, ids []string, from string) (Result, error) {
+	switch mode {
+	case ModeDisk:
+		return r.runDisk(ctx)
+	case ModeRepair:
+		return r.runRepair(ctx)
+	case ModeProvider:
+		return r.runProvider(ctx, ids, from)
+	}
 	o := r.o
 	began := time.Now()
 	var m Measurements

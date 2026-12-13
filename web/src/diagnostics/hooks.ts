@@ -2,7 +2,12 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import { api, ApiError } from "../api/client.ts";
 import type { MetricsSeries } from "../api/types.ts";
 import { useLive } from "../events/useEventStream.ts";
-import type { BenchmarkStatus, Verdict } from "./types.ts";
+import type {
+  BenchMode,
+  BenchmarkStatus,
+  StageTotal,
+  Verdict,
+} from "./types.ts";
 
 /** Windows of the screen; the series ring keeps 24 h. */
 export const WINDOWS = [
@@ -66,6 +71,16 @@ export function useVerdict(range: string) {
   );
 }
 
+/**
+ * The post-processing stage counts of the last 30 days (kept in the database,
+ * so they survive restarts). `data` stays null when the route is absent.
+ */
+export function useStageCounts() {
+  return usePolled<{ days: number; stages: StageTotal[] }>(
+    "/api/v1/diagnostics/stages?days=30",
+  );
+}
+
 /** The resource series of the window. */
 export function useResources(range: string) {
   const win = windowSeconds(range);
@@ -87,7 +102,7 @@ export interface BenchmarkControl {
   running: boolean;
   starting: boolean;
   error: string;
-  start: () => Promise<void>;
+  start: (mode?: BenchMode) => Promise<void>;
 }
 
 /**
@@ -134,19 +149,22 @@ export function useBenchmark(): BenchmarkControl {
     return () => clearInterval(t);
   }, [running, load]);
 
-  const start = useCallback(async () => {
-    setStarting(true);
-    setError("");
-    try {
-      await api(PATH, { method: "POST" });
-      await load();
-    } catch (e) {
-      if (e instanceof ApiError && e.status === 404) setAvailable(false);
-      else setError(message(e));
-    } finally {
-      setStarting(false);
-    }
-  }, [load]);
+  const start = useCallback(
+    async (mode: BenchMode = "full") => {
+      setStarting(true);
+      setError("");
+      try {
+        await api(`${PATH}?mode=${mode}`, { method: "POST" });
+        await load();
+      } catch (e) {
+        if (e instanceof ApiError && e.status === 404) setAvailable(false);
+        else setError(message(e));
+      } finally {
+        setStarting(false);
+      }
+    },
+    [load],
+  );
 
   return { status, available, running, starting, error, start };
 }

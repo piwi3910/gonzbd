@@ -43,7 +43,10 @@ type ArticleSummary struct {
 type LocalSummary struct {
 	// DecodeCPUPercent is decode time per wall-clock second over the interval
 	// as a percentage of one CPU (it can exceed 100 with several workers).
-	DecodeCPUPercent  float64 `json:"decode_cpu_percent"`
+	DecodeCPUPercent float64 `json:"decode_cpu_percent"`
+	// WriteBytesPerSec is what the writer put into files per second over the
+	// interval, counted per write; it is not the decoded rate.
+	WriteBytesPerSec  float64 `json:"write_bytes_per_sec"`
 	WriteQueueDepth   float64 `json:"write_queue_depth"`
 	WriteBacklogBytes float64 `json:"write_backlog_bytes"`
 	WriteBacklogPeak  float64 `json:"write_backlog_peak_bytes"`
@@ -153,8 +156,8 @@ func Summarize(fams, prev []Family, now, prevAt time.Time) Summary {
 	}
 
 	s.Local = LocalSummary{
-		DecodeCPUPercent: rate(NameDecodeSeconds) * 100,
-		WriteQueueDepth:  val(NameWriteQueue), WriteBacklogBytes: val(NameWriteBacklog), WriteBacklogPeak: val(NameWriteBacklogPeak),
+		DecodeCPUPercent: rate(NameDecodeSeconds) * 100, WriteBytesPerSec: rate(NameWrittenBytes),
+		WriteQueueDepth: val(NameWriteQueue), WriteBacklogBytes: val(NameWriteBacklog), WriteBacklogPeak: val(NameWriteBacklogPeak),
 		MemoryBudget: val(NameMemoryBudget), MemoryInUse: val(NameMemoryInUse), ActiveDownloads: val(NameActiveJobs),
 		WriteLatencyMs: histRecentMean(fams, prev, NameStorageWrite, nil) * 1000,
 		CheckpointMs:   histRecentMean(fams, prev, NameCheckpoint, nil) * 1000,

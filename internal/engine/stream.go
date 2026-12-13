@@ -300,6 +300,9 @@ func (r *jobRun) writerLoop(q <-chan chunk) {
 			_, err = w.s.file.w.WriteAt(p, c.off)
 			if !e.st.off {
 				e.st.writeHist.Observe(time.Since(t0))
+				if err == nil {
+					e.st.writtenBytes.Add(int64(len(p)))
+				}
 			}
 		}
 		if err != nil {

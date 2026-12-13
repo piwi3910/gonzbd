@@ -74,6 +74,25 @@ func TestPublishAddsSuffixWhenOutputExists(t *testing.T) {
 	checkOutput(t, filepath.Join(v.comp, "Same Name (2)"), rel)
 }
 
+// TestWriteThroughputMetric: the writer counts the bytes it puts into files.
+// Fails if: the counter stays zero, or counts something other than the bytes
+// of the finished files.
+func TestWriteThroughputMetric(t *testing.T) {
+	v := newEnv(t)
+	rel := smallRelease(61)
+	oneServer(v, t, rel, nntptest.Options{}, 4)
+	j := v.submit("wt", rel)
+	eng := v.engine(nil)
+	v.start(eng)
+	if d := v.waitState(j.ID, wait, job.Completed, job.Failed); d.State != job.Completed {
+		t.Fatalf("state %s: %s", d.State, d.Explanation)
+	}
+	const total = 700_000 + 300_000 + 1_050_000
+	if got := eng.Stats().WrittenBytes; got != total {
+		t.Fatalf("WrittenBytes = %d, want %d", got, total)
+	}
+}
+
 // TestFallbackNoDuplicateFetch: GONZBD-18. Articles the primary lacks come
 // from the fallback, and no article is ever in flight on two servers.
 // Fails if: a missing article is also sent to the fallback while still in flight on the primary, or fallbacks get articles the primary has.

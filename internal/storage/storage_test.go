@@ -264,6 +264,31 @@ func TestSameFSPublishRenames(t *testing.T) {
 	}
 }
 
+// Fails if the cross-device hook fires for a rename, does not fire for a copy,
+// or fires for a copy that failed.
+func TestPublishCrossDeviceHook(t *testing.T) {
+	run := func(o PublishOptions) int {
+		base := t.TempDir()
+		src := filepath.Join(base, "job")
+		tree(t, src)
+		n := 0
+		o.OnCrossDevice = func() { n++ }
+		_, _ = Publish(context.Background(), src, filepath.Join(base, "done"), "out", o)
+		return n
+	}
+	if n := run(PublishOptions{}); n != 0 {
+		t.Errorf("same filesystem: hook called %d times", n)
+	}
+	if n := run(crossOpts()); n != 1 {
+		t.Errorf("cross filesystem: hook called %d times, want 1", n)
+	}
+	failing := crossOpts()
+	failing.CopyFile = func(context.Context, string, string) error { return os.ErrPermission }
+	if n := run(failing); n != 0 {
+		t.Errorf("failed copy: hook called %d times", n)
+	}
+}
+
 // Fails if RemoveJobDir follows symlinks or accepts ids that escape root.
 func TestCleanupScope(t *testing.T) {
 	base := t.TempDir()

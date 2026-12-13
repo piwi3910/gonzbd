@@ -18,6 +18,7 @@ import { Benchmark } from "./Benchmark.tsx";
 import {
   useBenchmark,
   useGrafanaUrl,
+  useStageCounts,
   useResources,
   useVerdict,
   WINDOWS,
@@ -39,7 +40,7 @@ import {
   stageLabel,
   uptime,
 } from "./model.ts";
-import type { MetricsSummary, Verdict } from "./types.ts";
+import type { MetricsSummary, StageTotal, Verdict } from "./types.ts";
 import { useMetrics } from "./useMetrics.ts";
 import "./diagnostics.css";
 
@@ -365,7 +366,7 @@ function PipelineCard({ s }: { s: MetricsSummary }) {
         <Stage
           icon="hard-drive"
           name="Write"
-          value={formatSpeed(s.decoded_bytes_per_sec)}
+          value={formatSpeed(l.write_bytes_per_sec ?? 0)}
           sub={`queue ${count(l.write_queue_depth)} · write ${ms(l.write_latency_ms)} · backlog ${formatBytes(l.write_backlog_bytes)}`}
           meter={backlogShare}
           meterValue={pct(backlogShare)}
@@ -682,7 +683,45 @@ function ApiCard({ s }: { s: MetricsSummary }) {
   );
 }
 
+/** The row text of a stage over the last 30 days; finalize shows its cross-device copies instead of a run count. */
+function stageRow(st: StageTotal): string {
+  const name = stageLabel(st.stage);
+  if (st.stage === "finalize")
+    return `${name} · cross-device copies ${count(st.cross_device_copies)}`;
+  return `${name} · ${count(st.runs)} runs${st.failed > 0 ? `, ${count(st.failed)} failed` : ""}`;
+}
+
 function StagesCard({ s }: { s: MetricsSummary }) {
+  // The counts of the last 30 days are stored; the digest counts since the
+  // start and is what shows when the route is not there.
+  const lasting = useStageCounts().data;
+  if (lasting) {
+    return (
+      <section className="az-card gz-dg-panel" aria-labelledby="dg-stages">
+        <div className="gz-dg-head">
+          <div>
+            <h2 id="dg-stages" className="gz-dg-title">
+              Post-processing stages
+            </h2>
+            <p className="gz-dg-sub">Last {lasting.days} days</p>
+          </div>
+        </div>
+        {lasting.stages.length === 0 ? (
+          <p className="gz-dg-note">
+            No post-processing has run in the last {lasting.days} days.
+          </p>
+        ) : (
+          <div>
+            {lasting.stages.map((st) => (
+              <Kv key={st.stage} label={stageRow(st)}>
+                mean {secs(st.mean_seconds)}
+              </Kv>
+            ))}
+          </div>
+        )}
+      </section>
+    );
+  }
   const stages = s.stages ?? [];
   return (
     <section className="az-card gz-dg-panel" aria-labelledby="dg-stages">

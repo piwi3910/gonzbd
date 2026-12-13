@@ -424,8 +424,9 @@ async function open(
     (t) => window.localStorage.setItem("gonzbd.theme", t),
     theme,
   );
-  await mockApi(page, kind);
+  const writes = await mockApi(page, kind);
   await page.goto("/" + hash);
+  return writes;
 }
 
 for (const s of screens) {
@@ -918,6 +919,44 @@ for (const theme of ["dark", "light"] as Theme[]) {
     await audit(page);
     await shot(page, "diagnostics-evidence", theme);
   });
+
+  test(`diagnostics / ${theme} benchmark modes, the write rate and the 30-day stage counts are axe clean`, async ({
+    page,
+  }) => {
+    const writes = await open(page, theme, "#/diagnostics");
+    const pipe = page
+      .getByRole("heading", { name: "Pipeline" })
+      .locator("xpath=ancestor::section[1]");
+    await expect(pipe.getByText("36.0 MiB/s")).toBeVisible();
+    const stages = page
+      .getByRole("heading", { name: "Post-processing stages" })
+      .locator("xpath=ancestor::section[1]");
+    await expect(stages.getByText("Last 30 days")).toBeVisible();
+    await expect(
+      stages.getByText("Finalize · cross-device copies 12"),
+    ).toBeVisible();
+    const mode = page.getByLabel("Next run");
+    await expect(mode.locator("option")).toHaveText([
+      "Full: provider, decode, disk",
+      "Provider only",
+      "Disk only",
+      "par2 repair, 1 GB",
+    ]);
+    await mode.selectOption("repair");
+    await page.getByRole("button", { name: "Run benchmark" }).last().click();
+    await expect
+      .poll(() =>
+        writes.some(
+          (w) =>
+            w.method === "POST" &&
+            w.path === "/api/v1/diagnostics/benchmark" &&
+            w.search === "?mode=repair",
+        ),
+      )
+      .toBe(true);
+    await audit(page);
+    await shot(page, "diagnostics-modes", theme);
+  });
 }
 
 test("add NZB / the top bar, the queue page and the palette open the dialog, and submitting sends one request with per-file options", async ({
@@ -1169,6 +1208,39 @@ for (const theme of ["dark", "light"] as Theme[]) {
     expect(body.low_disk.min_free_bytes).toBe(50 * 1024 ** 3);
     await audit(page);
     await shot(page, "scheduler-overrides-vacation", theme);
+  });
+
+  test(`scheduler overrides / ${theme} / the worker priority has an Edit dialog for the nice value and the hours`, async ({
+    page,
+  }) => {
+    await page.setViewportSize({ width: 1440, height: 900 });
+    await page.addInitScript(
+      (t) => window.localStorage.setItem("gonzbd.theme", t),
+      theme,
+    );
+    const writes = await mockApi(page);
+    await page.goto("/#/scheduler");
+    await page
+      .getByRole("button", { name: "Edit rule for worker priority" })
+      .click();
+    const dialog = page.getByRole("dialog", { name: "Edit worker priority" });
+    await expect(dialog.getByLabel("Nice value")).toHaveValue("15");
+    await audit(page);
+    await shot(page, "scheduler-worker-priority", theme);
+    await dialog.getByLabel("Nice value").fill("10");
+    await dialog.getByLabel("From").fill("22:00");
+    await dialog.getByLabel("Until").fill("06:00");
+    await dialog.getByRole("button", { name: "Save" }).click();
+    await expect(dialog).toBeHidden();
+    const put = writes.find(
+      (w) => w.method === "PUT" && w.path === "/api/v1/schedule/overrides",
+    );
+    expect(JSON.parse(put?.body ?? "{}").worker_priority).toMatchObject({
+      enabled: true,
+      nice: 10,
+      from: "22:00",
+      until: "06:00",
+    });
   });
 }
 

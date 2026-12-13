@@ -130,6 +130,26 @@ func (m *Manager) handleTuning(w http.ResponseWriter, r *http.Request) {
 	writeJSON(w, http.StatusOK, st)
 }
 
+// handleUndoTuning restores the connection count the tuner lowered and pins
+// it (GONZBD-159). 409 means there is nothing to undo any more.
+func (m *Manager) handleUndoTuning(w http.ResponseWriter, r *http.Request) {
+	if m.tuner == nil {
+		writeJSON(w, http.StatusNotFound, map[string]string{"error": "adaptive tuning is not enabled"})
+		return
+	}
+	st, err := m.tuner.Undo(context.WithoutCancel(r.Context()), r.PathValue("id"))
+	switch {
+	case errors.Is(err, tuning.ErrUnknown):
+		writeJSON(w, http.StatusNotFound, map[string]string{"error": "this server is not being tuned (it may be disabled)"})
+	case errors.Is(err, tuning.ErrNothingToUndo):
+		writeJSON(w, http.StatusConflict, map[string]string{"error": "the tuner has not lowered this server's connections, or has changed them since, so there is nothing to undo"})
+	case err != nil:
+		writeErr(w, err)
+	default:
+		writeJSON(w, http.StatusOK, st)
+	}
+}
+
 func (m *Manager) handleSetTuning(w http.ResponseWriter, r *http.Request) {
 	if m.tuner == nil {
 		writeJSON(w, http.StatusNotFound, map[string]string{"error": "adaptive tuning is not enabled"})

@@ -6,6 +6,7 @@ const (
 	// Throughput.
 	NameDecodedBytes = "gonzbd_decoded_bytes_total"
 	NameNetworkBytes = "gonzbd_network_bytes_total"
+	NameWrittenBytes = "gonzbd_written_bytes_total" // bytes the writer put into files
 
 	// Articles and retries (engine view, all servers).
 	NameArticles = "gonzbd_articles_total" // label outcome: ok, missing, failed
