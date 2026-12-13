@@ -771,9 +771,11 @@ export async function mockApi(
       case "GET /api/v1/history": {
         const only =
           url.searchParams.get("outcome") ?? url.searchParams.get("state");
-        const jobs = only
-          ? historyRows.filter((j) => j.state === only)
-          : historyRows;
+        const code = url.searchParams.get("code");
+        const jobs = historyRows.filter(
+          (j) =>
+            (!only || j.state === only) && (!code || j.failure?.code === code),
+        );
         return json(route, { total: jobs.length, limit: 50, offset: 0, jobs });
       }
       case "GET /api/v1/history/summary":

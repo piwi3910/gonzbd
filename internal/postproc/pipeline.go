@@ -384,7 +384,7 @@ func (p *Pipeline) attempts(ctx context.Context, j job.Job, stage string, fn fun
 	}
 	var lastErr error
 	if failures > 0 {
-		lastErr = errors.New("interrupted by a restart")
+		lastErr = job.WithCode(job.CodeInterrupted, errors.New("interrupted by a restart"))
 	}
 	for {
 		if failures >= p.o.MaxAttempts {
@@ -433,6 +433,22 @@ func (p *Pipeline) attempts(ctx context.Context, j job.Job, stage string, fn fun
 	}
 }
 
+// stageCode is the code of a failure of stage that no more specific code was
+// recorded for.
+func stageCode(stage string) job.FailureCode {
+	switch stage {
+	case "verify":
+		return job.CodeVerifyFailed
+	case "repair":
+		return job.CodeRepairInsufficient
+	case "extract":
+		return job.CodeExtractFailed
+	case FinalizeStage:
+		return job.CodePublishFailed
+	}
+	return job.CodeFailed
+}
+
 // fail moves the job to failed with an explanation naming the stage, the
 // error and where the log is.
 func (p *Pipeline) fail(ctx context.Context, j job.Job, stage string, cause error, attempts int) error {
@@ -444,7 +460,7 @@ func (p *Pipeline) fail(ctx context.Context, j job.Job, stage string, cause erro
 		why += fmt.Sprintf(" after %d attempts", attempts)
 	}
 	why += fmt.Sprintf(": %v; see the stage log", cause)
-	if err := p.o.Jobs.Transition(ctx, j.ID, job.Failed, why); err != nil {
+	if err := p.o.Jobs.Fail(ctx, j.ID, job.CodeOf(cause, stageCode(stage)), why); err != nil {
 		return err
 	}
 	p.log.Error("post-processing failed", "job", j.ID, "stage", stage, "reason", why)

@@ -285,6 +285,7 @@ paths:
         - { $ref: "#/components/parameters/HistoryQ" }
         - { $ref: "#/components/parameters/HistoryCategory" }
         - { $ref: "#/components/parameters/HistoryOutcome" }
+        - { $ref: "#/components/parameters/HistoryCode" }
         - { $ref: "#/components/parameters/HistoryFrom" }
         - { $ref: "#/components/parameters/HistoryTo" }
         - { $ref: "#/components/parameters/HistorySort" }
@@ -373,6 +374,7 @@ paths:
         - { $ref: "#/components/parameters/HistoryQ" }
         - { $ref: "#/components/parameters/HistoryCategory" }
         - { $ref: "#/components/parameters/HistoryOutcome" }
+        - { $ref: "#/components/parameters/HistoryCode" }
         - { $ref: "#/components/parameters/HistoryFrom" }
         - { $ref: "#/components/parameters/HistoryTo" }
         - { $ref: "#/components/parameters/HistorySort" }
@@ -3536,6 +3538,28 @@ components:
         Comma separated outcomes. repaired is the completed jobs that needed
         PAR2 repair and cannot be combined with failed or cancelled.
       schema: { type: string, example: "failed,cancelled" }
+    HistoryCode:
+      name: code
+      in: query
+      description: >
+        Only failed jobs recorded with this failure code (the code of the
+        failure object of a row). A stage records its code when it fails; jobs
+        that failed earlier keep the code derived from their message.
+      schema:
+        type: string
+        enum:
+          [
+            articles_missing,
+            repair_insufficient,
+            password_required,
+            no_space,
+            fetch_failed,
+            verify_failed,
+            extract_failed,
+            publish_failed,
+            interrupted,
+            failed,
+          ]
     HistoryFrom:
       name: from
       in: query
@@ -4330,6 +4354,7 @@ components:
                       password_required,
                       no_space,
                       fetch_failed,
+                      verify_failed,
                       extract_failed,
                       publish_failed,
                       interrupted,

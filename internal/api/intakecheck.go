@@ -90,7 +90,12 @@ func (a *API) moveJob(ctx context.Context, id string, to job.State, why string) 
 	if err != nil || (cur.State != job.Queued && cur.State != job.Downloading) {
 		return
 	}
-	if err := a.jobs.Transition(ctx, id, to, why); err != nil {
+	if to == job.Failed {
+		err = a.jobs.Fail(ctx, id, job.CodeArticlesMissing, why)
+	} else {
+		err = a.jobs.Transition(ctx, id, to, why)
+	}
+	if err != nil {
 		a.log.Warn("api: acting on the health check of a job", "job", id, "to", to, "err", err)
 		return
 	}

@@ -20,7 +20,7 @@ type ServerMissing struct {
 type Failure struct {
 	Stage  string // fetch, download, verify, repair, extract or publish
 	Reason string // the explanation recorded with the failure
-	Code   string // a stable machine code, see classifyFailure
+	Code   string // a stable machine code: the one the failing stage recorded, else a guess from the message (classifyFailure)
 	// ShortBlocks is how many PAR2 blocks are still missing after counting
 	// every recovery block the NZB offers; 0 when repair could cover it.
 	ShortBlocks     int
@@ -172,13 +172,18 @@ func (r *Repo) HistoryDetails(ctx context.Context, states map[string]State) (map
 			return rows.Err()
 		})
 	}
-	err = run(ids, `SELECT id, output_path FROM jobs WHERE id IN (?#)`, func(rows *sql.Rows) error {
-		var id, p string
-		if err := rows.Scan(&id, &p); err != nil {
+	err = run(ids, `SELECT id, output_path, failure_code FROM jobs WHERE id IN (?#)`, func(rows *sql.Rows) error {
+		var id, p, code string
+		if err := rows.Scan(&id, &p, &code); err != nil {
 			return err
 		}
 		d := out[id]
 		d.OutputPath = p
+		if d.Failure != nil && code != "" {
+			// Recorded by the stage; jobs without one keep the guess made
+			// from their message.
+			d.Failure.Code = code
+		}
 		out[id] = d
 		return nil
 	})
