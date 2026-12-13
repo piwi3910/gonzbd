@@ -27,6 +27,17 @@ export interface Progress {
   at: number;
 }
 
+/** A server whose connections the tuner lowered (topic "tuner", internal/tuning Lowered). */
+export interface TunerNotice {
+  server_id: string;
+  name: string;
+  from: number;
+  to: number;
+  kind: string;
+  reason: string;
+  at: string;
+}
+
 export interface StreamState {
   /** Sequence of the last hello/batch seen; null before the first hello. */
   seq: number | null;
@@ -49,6 +60,10 @@ export interface StreamState {
   logLines: LogEntry[];
   /** Rises with every batch that carried log lines. */
   logTick: number;
+  /** Servers the tuner slowed down, from the "tuner" topic in the latest batch. */
+  tuner: TunerNotice[];
+  /** Rises with every batch that carried a tuner notice. */
+  tunerTick: number;
 }
 
 export type StreamEvent =
@@ -72,6 +87,8 @@ export const initialStream: StreamState = {
   activityTick: 0,
   logLines: [],
   logTick: 0,
+  tuner: [],
+  tunerTick: 0,
 };
 
 /** Progress older than this no longer counts towards the speed total. */
@@ -144,7 +161,14 @@ export function reduceStream(
 ): { state: StreamState; refetch: boolean } {
   if (ev.type === "hello") {
     return {
-      state: { ...s, seq: ev.seq, jobUpdates: [], activity: [], logLines: [] },
+      state: {
+        ...s,
+        seq: ev.seq,
+        jobUpdates: [],
+        activity: [],
+        logLines: [],
+        tuner: [],
+      },
       refetch: true,
     };
   }
@@ -158,6 +182,7 @@ export function reduceStream(
   let scheduleTick = s.scheduleTick;
   const activity: ActivityEvent[] = [];
   const logLines: LogEntry[] = [];
+  const tuner: TunerNotice[] = [];
   for (const it of ev.items) {
     if (it.topic === "job") {
       const p = parseProgress(it.key, it.data, now);
@@ -192,6 +217,22 @@ export function reduceStream(
       typeof it.data === "object"
     ) {
       activity.push(it.data as ActivityEvent);
+    } else if (
+      it.topic === "tuner" &&
+      it.data &&
+      typeof it.data === "object" &&
+      typeof (it.data as Rec).server_id === "string"
+    ) {
+      const d = it.data as Rec;
+      tuner.push({
+        server_id: d.server_id as string,
+        name: typeof d.name === "string" ? d.name : (d.server_id as string),
+        from: num(d, "from"),
+        to: num(d, "to"),
+        kind: typeof d.kind === "string" ? d.kind : "",
+        reason: typeof d.reason === "string" ? d.reason : "",
+        at: typeof d.at === "string" ? d.at : "",
+      });
     } else if (it.topic === "log" && it.data && typeof it.data === "object") {
       const lines = (it.data as { lines?: unknown }).lines;
       if (Array.isArray(lines)) logLines.push(...(lines as LogEntry[]));
@@ -211,6 +252,8 @@ export function reduceStream(
       activityTick: s.activityTick + (activity.length > 0 ? 1 : 0),
       logLines,
       logTick: s.logTick + (logLines.length > 0 ? 1 : 0),
+      tuner,
+      tunerTick: s.tunerTick + (tuner.length > 0 ? 1 : 0),
     },
     refetch: gap,
   };

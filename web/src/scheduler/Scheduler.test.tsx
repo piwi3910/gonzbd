@@ -706,6 +706,100 @@ describe("Overrides section", () => {
     });
   });
 
+  // The override had a switch but no way to change the nice value or the hours.
+  it("edits the nice value and the hours of the worker priority in a dialog", async () => {
+    // Fails if "Edit rule" opens nothing, saves other fields than the three, or loses the switch state.
+    const api = setup();
+    const user = userEvent.setup();
+    await user.click(
+      await screen.findByRole("button", {
+        name: "Edit rule for worker priority",
+      }),
+    );
+    const dialog = screen.getByRole("dialog", { name: "Edit worker priority" });
+    expect(
+      (within(dialog).getByLabelText("Nice value") as HTMLInputElement).value,
+    ).toBe("15");
+    expect(
+      (within(dialog).getByLabelText("From") as HTMLInputElement).value,
+    ).toBe("08:00");
+    expect(
+      (within(dialog).getByLabelText("Until") as HTMLInputElement).value,
+    ).toBe("23:00");
+    await user.clear(within(dialog).getByLabelText("Nice value"));
+    await user.type(within(dialog).getByLabelText("Nice value"), "10");
+    await user.clear(within(dialog).getByLabelText("From"));
+    await user.type(within(dialog).getByLabelText("From"), "22:00");
+    await user.clear(within(dialog).getByLabelText("Until"));
+    await user.type(within(dialog).getByLabelText("Until"), "06:30");
+    await user.click(within(dialog).getByRole("button", { name: "Save" }));
+    await waitFor(() => expect(overridePuts(api)).toHaveLength(1));
+    expect(overridePuts(api)[0]!.worker_priority).toMatchObject({
+      enabled: true,
+      nice: 10,
+      from: "22:00",
+      until: "06:30",
+    });
+    expect(overridePuts(api)[0]!.low_disk.min_free_bytes).toBe(50 * 1024 ** 3);
+    await waitFor(() =>
+      expect(
+        screen.queryByRole("dialog", { name: "Edit worker priority" }),
+      ).toBeNull(),
+    );
+  });
+
+  it("refuses a nice value or hours the server would refuse, without calling it", async () => {
+    // Fails if a bad value is sent, or the dialog closes without saying why.
+    const api = setup();
+    const user = userEvent.setup();
+    await user.click(
+      await screen.findByRole("button", {
+        name: "Edit rule for worker priority",
+      }),
+    );
+    const dialog = screen.getByRole("dialog", { name: "Edit worker priority" });
+    await user.clear(within(dialog).getByLabelText("Nice value"));
+    await user.type(within(dialog).getByLabelText("Nice value"), "25");
+    await user.clear(within(dialog).getByLabelText("Until"));
+    await user.type(within(dialog).getByLabelText("Until"), "08:00");
+    await user.click(within(dialog).getByRole("button", { name: "Save" }));
+    expect(
+      within(dialog).getByText("Use a whole number from 1 to 19."),
+    ).toBeTruthy();
+    expect(
+      within(dialog).getByText("Until must differ from From."),
+    ).toBeTruthy();
+    expect(overridePuts(api)).toHaveLength(0);
+    await user.click(within(dialog).getByRole("button", { name: "Cancel" }));
+    expect(
+      screen.queryByRole("dialog", { name: "Edit worker priority" }),
+    ).toBeNull();
+    expect(overridePuts(api)).toHaveLength(0);
+  });
+
+  it("keeps the dialog open and shows the server's complaint", async () => {
+    // Fails if a refused save closes the dialog and the user thinks it was stored.
+    setup({
+      "PUT /api/v1/schedule/overrides": () =>
+        new Response(
+          JSON.stringify({ error: "use a nice value from 1 to 19" }),
+          { status: 400 },
+        ),
+    });
+    const user = userEvent.setup();
+    await user.click(
+      await screen.findByRole("button", {
+        name: "Edit rule for worker priority",
+      }),
+    );
+    const dialog = screen.getByRole("dialog", { name: "Edit worker priority" });
+    await user.click(within(dialog).getByRole("button", { name: "Save" }));
+    expect(await within(dialog).findByRole("alert")).toBeTruthy();
+    expect(
+      screen.getByRole("dialog", { name: "Edit worker priority" }),
+    ).toBeTruthy();
+  });
+
   it("marks hours a category rule holds in and says so in the banner when vacation is on", async () => {
     // Fails if a scoped rule is invisible in the week, paints the global colour, or vacation mode is not announced.
     const eff = effective({

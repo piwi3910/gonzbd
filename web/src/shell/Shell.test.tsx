@@ -291,6 +291,106 @@ describe("Shell", () => {
     ).toBeTruthy();
   });
 
+  // The tuner's lowering arrives on the "tuner" topic; Undo must call the undo
+  // route of that server and say it is pinned.
+  it("shows a toast when the tuner slows a server down, and Undo pins the previous count", async () => {
+    const api = setup({
+      "POST /api/v1/servers/s1/tuning/undo": {
+        server_id: "s1",
+        tuned: 60,
+        override: 60,
+        mode: "pin",
+      },
+      "PUT /api/v1/servers/s1/tuning": {
+        server_id: "s1",
+        tuned: 60,
+        override: null,
+        mode: "auto",
+      },
+    });
+    act(() => FakeEventSource.last.emit("hello", { seq: 1 }));
+    act(() =>
+      FakeEventSource.last.emit("batch", {
+        seq: 2,
+        items: [
+          {
+            topic: "tuner",
+            key: "s1",
+            data: {
+              server_id: "s1",
+              name: "Bravo US",
+              from: 60,
+              to: 40,
+              kind: "backoff",
+              reason: "errors",
+              at: "2026-12-13T10:00:00Z",
+            },
+          },
+        ],
+      }),
+    );
+    expect(await screen.findByText("Bravo US slowed down")).toBeTruthy();
+    expect(
+      screen.getByText("Tuner reduced it to 40 connections after errors"),
+    ).toBeTruthy();
+    await userEvent.click(screen.getByRole("button", { name: "Undo" }));
+    expect(
+      await screen.findByText("Bravo US pinned at 60 connections"),
+    ).toBeTruthy();
+    expect(
+      api.calls.filter(
+        (c) =>
+          c.method === "POST" && c.path === "/api/v1/servers/s1/tuning/undo",
+      ),
+    ).toHaveLength(1);
+    expect(screen.queryByText("Bravo US slowed down")).toBeNull();
+
+    await userEvent.click(screen.getByRole("button", { name: "Clear pin" }));
+    await waitFor(() =>
+      expect(
+        screen.queryByText("Bravo US pinned at 60 connections"),
+      ).toBeNull(),
+    );
+    const put = api.calls.find(
+      (c) => c.method === "PUT" && c.path === "/api/v1/servers/s1/tuning",
+    );
+    expect(JSON.parse(String(put?.body))).toEqual({ mode: "auto" });
+  });
+
+  it("says so when there is nothing left to undo", async () => {
+    setup({
+      "POST /api/v1/servers/s1/tuning/undo": new Response(
+        JSON.stringify({ error: "nothing to undo" }),
+        { status: 409 },
+      ),
+    });
+    act(() => FakeEventSource.last.emit("hello", { seq: 1 }));
+    act(() =>
+      FakeEventSource.last.emit("batch", {
+        seq: 2,
+        items: [
+          {
+            topic: "tuner",
+            key: "s1",
+            data: {
+              server_id: "s1",
+              name: "Bravo US",
+              from: 60,
+              to: 40,
+              kind: "backoff",
+              reason: "",
+              at: "",
+            },
+          },
+        ],
+      }),
+    );
+    await userEvent.click(await screen.findByRole("button", { name: "Undo" }));
+    expect(
+      await screen.findByText(/the tuner has changed it since/i),
+    ).toBeTruthy();
+  });
+
   it("shows the offline banner while the stream reconnects", async () => {
     setup();
     act(() => FakeEventSource.last.fail());

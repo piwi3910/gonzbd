@@ -1,8 +1,9 @@
+import { useState } from "react";
 import { Badge, Button, Select } from "../ds/index.ts";
 import { formatSpeed } from "../format.ts";
 import type { BenchmarkControl } from "./hooks.ts";
-import { ago } from "./model.ts";
-import type { BenchmarkStatus, Evidence } from "./types.ts";
+import { ago, secs } from "./model.ts";
+import type { BenchMode, BenchmarkStatus, Evidence } from "./types.ts";
 
 /** "network_limited" becomes "network limited". */
 const words = (s: string) => s.replace(/[_-]+/g, " ");
@@ -23,7 +24,39 @@ function evidenceValue(e: Evidence): string {
   return e.unit ? `${v} ${e.unit}` : v;
 }
 
-const MODES = ["Full: provider, decode, disk", "Provider only", "Disk only"];
+/**
+ * The modes, with what each costs a running download. The full run measures
+ * three parts one after the other; the others measure one part and name no
+ * bottleneck. The 1 GB repair is a mode of its own because it writes about
+ * 2.5 GB and keeps half of the cores busy for as long as it takes.
+ */
+const MODES: { value: BenchMode; label: string; cost: string }[] = [
+  {
+    value: "full",
+    label: "Full: provider, decode, disk",
+    cost: "Uses your connections, every core briefly and writes up to 64 MB. Names the limit.",
+  },
+  {
+    value: "provider",
+    label: "Provider only",
+    cost: "The network part of the full run: the same bandwidth and connections, no extra CPU or disk.",
+  },
+  {
+    value: "disk",
+    label: "Disk only",
+    cost: "Writes and syncs up to 64 MB in the incomplete folder. No network.",
+  },
+  {
+    value: "repair",
+    label: "par2 repair, 1 GB",
+    cost: "No network. Writes about 2.5 GB in the incomplete folder and uses half of the cores until it is done.",
+  },
+];
+
+/** Seconds as "9.4 s" below a minute, otherwise as minutes. */
+function took(n: number): string {
+  return n < 60 ? `${n.toFixed(1)} s` : secs(n);
+}
 
 function Kv({ label, value }: { label: string; value: string }) {
   return (
@@ -61,6 +94,12 @@ function Measured({ status }: { status: BenchmarkStatus }) {
           value={formatSpeed(m.storage.write_sync.bytes_per_sec)}
         />
       )}
+      {m.repair && (
+        <Kv
+          label={`par2 repair, ${Math.round((m.repair.data_bytes / 2 ** 30) * 10) / 10} GB`}
+          value={took(m.repair.verify_sec + m.repair.repair_sec)}
+        />
+      )}
     </div>
   );
 }
@@ -68,6 +107,8 @@ function Measured({ status }: { status: BenchmarkStatus }) {
 /** The benchmark card: last measurements, the verdict with its uncertainty and evidence, and the run button. */
 export function Benchmark({ bench }: { bench: BenchmarkControl }) {
   const { status, available, running, starting, error } = bench;
+  const [mode, setMode] = useState<BenchMode>("full");
+  const picked = MODES.find((m) => m.value === mode) ?? MODES[0]!;
   const done =
     !!status && status.state !== "idle" && status.state !== "running";
   const when = status?.finished_at ?? status?.started_at;
@@ -162,18 +203,18 @@ export function Benchmark({ bench }: { bench: BenchmarkControl }) {
           )}
           <Select
             label="Next run"
-            options={MODES}
-            value={MODES[0]}
-            disabled
-            hint="Only the full run is available; it measures all three."
-            onChange={() => undefined}
+            options={MODES.map((m) => ({ value: m.value, label: m.label }))}
+            value={mode}
+            disabled={running}
+            hint={picked.cost}
+            onChange={(e) => setMode(e.target.value as BenchMode)}
           />
           <Button
             variant="secondary"
             size="sm"
             icon="gauge"
             disabled={starting || running}
-            onClick={() => void bench.start()}
+            onClick={() => void bench.start(mode)}
           >
             {running ? "Benchmark running…" : "Run benchmark"}
           </Button>

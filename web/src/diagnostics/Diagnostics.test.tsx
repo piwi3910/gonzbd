@@ -32,6 +32,7 @@ const summary: MetricsSummary = {
   },
   local: {
     decode_cpu_percent: 38.5,
+    write_bytes_per_sec: 37_748_736,
     write_queue_depth: 3,
     write_backlog_bytes: 2_097_152,
     write_backlog_peak_bytes: 9_437_184,
@@ -317,7 +318,9 @@ describe("Diagnostics live figures", () => {
       await screen.findByRole("heading", { name: "Pipeline" })
     ).closest("section")!;
     expect(within(pipe).getByText("42.0 MiB/s")).toBeTruthy(); // network
-    expect(within(pipe).getAllByText("40.0 MiB/s").length).toBe(2); // decode and write
+    expect(within(pipe).getAllByText("40.0 MiB/s").length).toBe(1); // decode
+    // The writer's own count, not the decoded rate again.
+    expect(within(pipe).getByText("36.0 MiB/s")).toBeTruthy();
     expect(
       within(pipe).getByText("12 conns · 4 deep · 40 in flight"),
     ).toBeTruthy();
@@ -402,6 +405,57 @@ describe("Diagnostics live figures", () => {
       .closest("section")!;
     expect(within(stages).getByText("Verify · 4 runs, 1 failed")).toBeTruthy();
     expect(within(stages).getByText("mean 3 s")).toBeTruthy();
+  });
+
+  // The stage counts of 30 days come from the database, so a restart does not empty them.
+  it("shows the stage counts of the last 30 days with the cross-device copies", async () => {
+    const { api } = setup({
+      ...idle,
+      "GET /api/v1/diagnostics/stages": {
+        days: 30,
+        stages: [
+          {
+            stage: "verify",
+            runs: 1284,
+            failed: 0,
+            mean_seconds: 38,
+            cross_device_copies: 0,
+          },
+          {
+            stage: "repair",
+            runs: 131,
+            failed: 4,
+            mean_seconds: 130,
+            cross_device_copies: 0,
+          },
+          {
+            stage: "finalize",
+            runs: 900,
+            failed: 0,
+            mean_seconds: 4,
+            cross_device_copies: 12,
+          },
+        ],
+      },
+    });
+    const card = (
+      await screen.findByRole("heading", { name: "Post-processing stages" })
+    ).closest("section")!;
+    expect(await within(card).findByText("Last 30 days")).toBeTruthy();
+    expect(within(card).getByText("Verify · 1,284 runs")).toBeTruthy();
+    expect(within(card).getByText("mean 38 s")).toBeTruthy();
+    expect(within(card).getByText("Repair · 131 runs, 4 failed")).toBeTruthy();
+    expect(within(card).getByText("mean 2 m 10 s")).toBeTruthy();
+    expect(
+      within(card).getByText("Finalize · cross-device copies 12"),
+    ).toBeTruthy();
+    expect(within(card).queryByText("Since gonzbd started")).toBeNull();
+    expect(
+      api.calls.some(
+        (c) =>
+          c.path === "/api/v1/diagnostics/stages" && c.search === "?days=30",
+      ),
+    ).toBe(true);
   });
 
   // Charts must have a text alternative.

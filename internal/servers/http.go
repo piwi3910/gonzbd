@@ -125,6 +125,7 @@ func (m *Manager) Routes(mux interface {
 	h("GET /api/v1/servers/{id}/stats", m.handleStats)
 	h("GET /api/v1/servers/{id}/tuning", m.handleTuning)
 	h("PUT /api/v1/servers/{id}/tuning", m.handleSetTuning)
+	h("POST /api/v1/servers/{id}/tuning/undo", m.handleUndoTuning)
 	h("GET /api/v1/servers/{id}/quota/forecast", m.handleForecast)
 	h("GET /api/v1/accounts", m.handleAccounts)
 	h("POST /api/v1/accounts", m.handleAccountCreate)
@@ -182,6 +183,9 @@ func (m *Manager) handleUpdate(w http.ResponseWriter, r *http.Request) {
 	s, err = m.repo.Update(r.Context(), s)
 	if err == nil {
 		err = m.Reload(r.Context())
+	}
+	if err == nil && m.tuner != nil {
+		m.tuner.ServerEdited(context.WithoutCancel(r.Context()), s.ID) // ends a pin that Undo set
 	}
 	if err != nil {
 		writeErr(w, err)

@@ -216,6 +216,23 @@ func TestSummarizeRates(t *testing.T) {
 	}
 }
 
+// TestWriteThroughputMetric fails if the write rate is derived from the
+// decoded counter instead of the writer's own, or is not the counter delta
+// over the interval.
+func TestWriteThroughputMetric(t *testing.T) {
+	t0 := time.Unix(1000, 0)
+	mk := func(decoded, written float64) []Family {
+		return []Family{Counter(NameDecodedBytes, "", decoded), Counter(NameWrittenBytes, "", written)}
+	}
+	s := Summarize(mk(50_000, 30_000), mk(0, 10_000), t0.Add(4*time.Second), t0)
+	if s.Local.WriteBytesPerSec != 5000 {
+		t.Errorf("write rate = %v, want 5000 (20000 bytes in 4 s)", s.Local.WriteBytesPerSec)
+	}
+	if s.DecodedBytesPerSec != 12500 {
+		t.Errorf("decoded rate = %v, want 12500", s.DecodedBytesPerSec)
+	}
+}
+
 type recordingBus struct {
 	mu    sync.Mutex
 	items []string

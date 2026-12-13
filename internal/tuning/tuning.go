@@ -84,6 +84,13 @@ var ErrInvalid = errors.New("tuning: invalid override")
 // ErrUnknown is returned for a server the tuner does not know.
 var ErrUnknown = errors.New("tuning: unknown server")
 
+// Lowered is a decision that lowered a server's connections, with the
+// server's name for display.
+type Lowered struct {
+	Decision
+	Name string `json:"name"`
+}
+
 // Decision is one recorded change of a server's connection count.
 type Decision struct {
 	ServerID  string    `json:"server_id,omitempty"`
@@ -183,6 +190,13 @@ type Config struct {
 	MaxSlots      int           // total connections x depth allowed (0 = unlimited)
 	History       int           // decisions kept per server (default 50)
 
+	// OnLowered, when set, is called after a sample for every decision that
+	// slowed a server down because of its errors (KindBackoff), so the UI can
+	// tell the user and offer Undo (GONZBD-159). A window makes at most one
+	// change, so this is at most one call per window, never per article.
+	// It must not block.
+	OnLowered func(Lowered)
+
 	Now    func() time.Time
 	Logger *slog.Logger
 }
@@ -241,6 +255,7 @@ type srv struct {
 	present  bool
 	limit    int
 	override int
+	undoPin  bool // the override was set by Undo and ends when the server is edited
 
 	// Window measurement.
 	base    Counters
@@ -545,11 +560,26 @@ func (t *Tuner) sample(ctx context.Context, now time.Time) {
 	}
 	t.mu.Lock()
 	acts, decs, states := t.sampleLocked(now, infos, cs, pr)
+	var lowered []Lowered
+	if t.cfg.OnLowered != nil {
+		for _, d := range decs {
+			if d.Kind == KindBackoff && d.To < d.From {
+				name := d.ServerID
+				if s := t.servers[d.ServerID]; s != nil && s.info.Name != "" {
+					name = s.info.Name
+				}
+				lowered = append(lowered, Lowered{Decision: d, Name: name})
+			}
+		}
+	}
 	t.mu.Unlock()
 	for _, a := range acts {
 		t.src.Apply(a.id, a.limit)
 	}
 	t.persist(ctx, decs, states)
+	for _, l := range lowered {
+		t.cfg.OnLowered(l)
+	}
 }
 
 func (t *Tuner) persist(ctx context.Context, decs []Decision, states []stateRow) {
@@ -1090,6 +1120,62 @@ func (t *Tuner) Snapshot() Snapshot {
 // SetOverride pins a server at n connections (1..ceiling), or releases it
 // with n == nil so tuning resumes from the current count.
 func (t *Tuner) SetOverride(ctx context.Context, id string, n *int) (Status, error) {
+	return t.setOverride(ctx, id, n, "", false)
+}
+
+// ErrNothingToUndo is returned by Undo when the server's latest tuner
+// decision did not lower its connections, or the count has changed since.
+var ErrNothingToUndo = errors.New("tuning: nothing to undo")
+
+// Undo restores the connection count a server had before the tuner lowered
+// it, and pins it there (GONZBD-159). The pin lasts until the user clears it
+// (SetOverride with nil, "auto" in the API) or edits the server
+// (ServerEdited); until then the tuner leaves the server alone, which is the
+// point: it lowered the count because of errors, and the user chose to keep
+// the higher one. It fails with ErrNothingToUndo when the latest decision is
+// not a lowering, the server has since been changed by the user or by the
+// tuner, or the server is already pinned.
+func (t *Tuner) Undo(ctx context.Context, id string) (Status, error) {
+	t.mu.Lock()
+	s := t.servers[id]
+	if s == nil || s.info.ID == "" {
+		t.mu.Unlock()
+		return Status{}, ErrUnknown
+	}
+	if s.override > 0 || len(s.decisions) == 0 {
+		t.mu.Unlock()
+		return Status{}, ErrNothingToUndo
+	}
+	d := s.decisions[len(s.decisions)-1]
+	switch d.Kind {
+	case KindBackoff, KindTrim, KindBack:
+	default:
+		t.mu.Unlock()
+		return Status{}, ErrNothingToUndo
+	}
+	if d.To >= d.From || s.limit != d.To {
+		t.mu.Unlock()
+		return Status{}, ErrNothingToUndo
+	}
+	n := min(d.From, s.info.Ceiling)
+	t.mu.Unlock()
+	return t.setOverride(ctx, id, &n, fmt.Sprintf("undo: restored %d connections (the tuner had lowered them to %d); pinned until you clear the pin or edit the server", n, d.To), true)
+}
+
+// ServerEdited releases the pin that Undo set on a server the user has just
+// edited, so tuning resumes. A pin the user set by hand stays: editing a
+// server does not take away a choice made on purpose.
+func (t *Tuner) ServerEdited(ctx context.Context, id string) {
+	t.mu.Lock()
+	s := t.servers[id]
+	release := s != nil && s.override > 0 && s.undoPin
+	t.mu.Unlock()
+	if release {
+		_, _ = t.setOverride(ctx, id, nil, "", false)
+	}
+}
+
+func (t *Tuner) setOverride(ctx context.Context, id string, n *int, reason string, undo bool) (Status, error) {
 	now := t.cfg.Now()
 	t.mu.Lock()
 	s := t.servers[id]
@@ -1105,7 +1191,7 @@ func (t *Tuner) SetOverride(ctx context.Context, id string, n *int) (Status, err
 			t.mu.Unlock()
 			return st, nil
 		}
-		s.override = 0
+		s.override, s.undoPin = 0, false
 		s.pending, s.holdLeft, s.fails, s.dir, s.slow, s.ref, s.heldRef, s.trimKept = false, 0, 0, 1, false, 0, 0, false
 		s.winOK = false
 		d = t.record(s, now, from, from, KindClear, fmt.Sprintf("override removed; tuning resumes from %d connections", from), 0, 0)
@@ -1114,8 +1200,11 @@ func (t *Tuner) SetOverride(ctx context.Context, id string, n *int) (Status, err
 			t.mu.Unlock()
 			return Status{}, fmt.Errorf("%w: the override must be between 1 and %d", ErrInvalid, s.info.Ceiling)
 		}
-		s.override, s.limit, s.pending = *n, *n, false
-		d = t.record(s, now, from, *n, KindOverride, fmt.Sprintf("override: pinned at %d connections by the user", *n), 0, 0)
+		s.override, s.limit, s.pending, s.undoPin = *n, *n, false, undo
+		if reason == "" {
+			reason = fmt.Sprintf("override: pinned at %d connections by the user", *n)
+		}
+		d = t.record(s, now, from, *n, KindOverride, reason, 0, 0)
 	}
 	st := t.statusLocked(id, s)
 	limit, ov := s.limit, s.override

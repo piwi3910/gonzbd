@@ -19,6 +19,7 @@ func Engine(e *engine.Engine) metrics.Collector {
 		s := e.Stats()
 		fams := []metrics.Family{
 			metrics.Counter(metrics.NameDecodedBytes, "Decoded bytes written to files, all jobs.", float64(s.DecodedBytes)),
+			metrics.Counter(metrics.NameWrittenBytes, "Bytes the writer put into files, counted per write, all jobs.", float64(s.WrittenBytes)),
 			{Name: metrics.NameArticles, Help: "Article fetch results by outcome (missing counts every 'no such article', including ones a fallback server then served; failed counts failed attempts).", Kind: metrics.KindCounter, Samples: []metrics.Sample{
 				{Labels: metrics.Labels("outcome", "ok"), Value: float64(s.ArticlesOK)},
 				{Labels: metrics.Labels("outcome", "missing"), Value: float64(s.ArticlesMissing)},
