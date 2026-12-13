@@ -19,7 +19,7 @@ import {
   StackedBars,
   StatCard,
 } from "../ds/index.ts";
-import { formatBytes } from "../format.ts";
+import { formatBytes, formatMoney } from "../format.ts";
 import { PageHead } from "../shell/PageHead.tsx";
 import { ErrorAlert, LoadingBlock } from "../states/States.tsx";
 import { useCategoryVolume, useStatistics } from "./hooks.ts";
@@ -52,16 +52,7 @@ const rateTick = (v: number) => {
   return `${p >= 1 ? p.toFixed(1) : p.toFixed(2)}%`;
 };
 
-function money(amount: number, currency: string | null): string {
-  try {
-    return new Intl.NumberFormat("en-US", {
-      style: "currency",
-      currency: currency ?? "USD",
-    }).format(amount);
-  } catch {
-    return `${amount.toFixed(2)} ${currency ?? ""}`.trim();
-  }
-}
+const money = formatMoney;
 
 /** Long-term statistics from the daily rollups. */
 export function Statistics() {
@@ -569,11 +560,30 @@ function QuotaCard({ cost }: { cost: StatsCost }) {
                 <span className="gz-mono">
                   {money(fallbackCost, cost.currency)}
                 </span>
+                {cost.top_job ? (
+                  <>
+                    ;{" "}
+                    <a
+                      href={`#/job/${cost.top_job.id}`}
+                      title={cost.top_job.name}
+                    >
+                      most expensive job
+                    </a>{" "}
+                    <span className="gz-mono">
+                      {money(cost.top_job.cost, cost.top_job.currency)}
+                    </span>
+                  </>
+                ) : null}
                 .
               </>
             )}
           </p>
         </>
+      )}
+      {cost.block_advice && (
+        <Callout kind="tip" title="Lower block use">
+          {cost.block_advice.message}
+        </Callout>
       )}
       {cost.note && !cost.available && (
         <Callout kind="note" title="No cost yet">

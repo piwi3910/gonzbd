@@ -391,6 +391,82 @@ describe("Statistics screen", () => {
     expect(within(q).queryByText("No cost yet")).toBeNull();
   });
 
+  it("names the most expensive job and says how to lower block use", async () => {
+    // Fails if the quota card leaves out the most expensive job, drops the
+    // measured recommendation, or shows a recommendation when there is none.
+    const priced = (advice: unknown) => ({
+      "GET /api/v1/stats/cost": {
+        available: true,
+        currency: "USD",
+        total_cost: 1.24,
+        top_job: {
+          id: "job-9",
+          name: "Sprite.Fright.2160p",
+          cost: 0.28,
+          currency: "USD",
+          bytes: 8 * GIB,
+        },
+        block_advice: advice,
+        servers: [
+          {
+            server_id: "s3",
+            name: "Charlie block",
+            fallback: true,
+            bytes: 38 * GIB,
+            cost: 1.24,
+            currency: "USD",
+            per: "block",
+          },
+        ],
+        months: [],
+        quota: [
+          {
+            server_id: "s3",
+            name: "Charlie block",
+            fallback: true,
+            quota_bytes: 500 * GIB,
+            used_bytes: 412 * GIB,
+            daily_rate_bytes: 1.3 * GIB,
+            days_left: 67.7,
+            runs_out: "2027-02-18",
+          },
+        ],
+      },
+    });
+    setup(
+      priced({
+        kind: "raise_connections",
+        server_id: "s2",
+        name: "Bravo US",
+        share: 0.61,
+        lookups: 400,
+        pushed: 244,
+        connections: 40,
+        suggested_connections: 60,
+        message:
+          "Raise Bravo US to 60 connections: 61% of block lookups were for articles Bravo US had but timed out on.",
+      }),
+    );
+    const q = await waitFor(() => section("Quota forecast"));
+    await within(q).findByText("$0.28");
+    const link = within(q).getByRole("link", { name: "most expensive job" });
+    expect(link.getAttribute("href")).toBe("#/job/job-9");
+    expect(link.getAttribute("title")).toBe("Sprite.Fright.2160p");
+    const tip = within(q).getByText("Lower block use").closest("[role=note]")!;
+    expect(tip.textContent).toContain(
+      "Raise Bravo US to 60 connections: 61% of block lookups were for articles Bravo US had but timed out on.",
+    );
+  });
+
+  it("shows no block advice when none was measured", async () => {
+    // Fails if the card invents a recommendation or a most expensive job.
+    setup();
+    const q = await waitFor(() => section("Quota forecast"));
+    await within(q).findByText("No cost yet");
+    expect(within(q).queryByText("Lower block use")).toBeNull();
+    expect(within(q).queryByText("most expensive job")).toBeNull();
+  });
+
   it("explains empty panels instead of drawing nothing", async () => {
     // Fails if a fresh install shows blank charts with no hint why.
     setup({

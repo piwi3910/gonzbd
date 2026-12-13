@@ -500,6 +500,9 @@ func (r *jobRun) process(ctx context.Context, srv dl.Server, s *segState, w *seg
 	if s.missedElsewhere {
 		r.recovered(srv.ID)
 	}
+	if srv.Fallback && len(s.tried) > 0 {
+		r.pushed(s)
+	}
 	e.lim.credit(est - n)
 	if r.catLim != nil {
 		r.catLim.credit(est - n)

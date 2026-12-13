@@ -7,6 +7,8 @@ import (
 
 	"github.com/piwi3910/gonzbd/internal/engine"
 	"github.com/piwi3910/gonzbd/internal/job"
+	"github.com/piwi3910/gonzbd/internal/servers"
+	"github.com/piwi3910/gonzbd/internal/stats"
 )
 
 // RatePoint is the speed a server delivered at time T (unix seconds), the
@@ -24,6 +26,10 @@ type ServerShare struct {
 	Articles int64   `json:"articles"`
 	Missing  int64   `json:"missing"`
 	Share    float64 `json:"share"`
+	// Cost is what the bytes cost on this server's block price; null without
+	// one (a monthly price is not attributable to a job).
+	Cost     *float64 `json:"cost"`
+	Currency string   `json:"currency,omitempty"`
 	// Series is the server's speed over the job's run, at most 240 points;
 	// the sampling step doubles as a run gets long (see engine.seriesRec).
 	Series []RatePoint `json:"series"`
@@ -31,10 +37,14 @@ type ServerShare struct {
 
 // ServerStats is the response of the servers view.
 type ServerStats struct {
-	JobID      string        `json:"job_id"`
-	Live       bool          `json:"live"`
-	TotalBytes int64         `json:"total_bytes"`
-	Servers    []ServerShare `json:"servers"`
+	JobID      string `json:"job_id"`
+	Live       bool   `json:"live"`
+	TotalBytes int64  `json:"total_bytes"`
+	// Cost is the job's cost over the servers with a block price; null when
+	// none the job used has one, or their currencies differ.
+	Cost     *float64      `json:"cost"`
+	Currency string        `json:"currency,omitempty"`
+	Servers  []ServerShare `json:"servers"`
 }
 
 // maxSeriesJSON bounds a stored series that is parsed.
@@ -92,13 +102,25 @@ func (s *Service) Servers(ctx context.Context, j job.Job) (ServerStats, error) {
 			return out, err
 		}
 	}
-	names := s.serverNames()
+	snaps := s.serverSnaps()
+	var total jobCost
 	for i := range out.Servers {
 		sv := &out.Servers[i]
-		if sv.Name = names[sv.ID]; sv.Name == "" {
+		sn, known := snaps[sv.ID]
+		if sv.Name = sn.Name; sv.Name == "" {
 			sv.Name = sv.ID
 		}
 		out.TotalBytes += sv.Bytes
+		if known && sn.Cost != nil {
+			c := &stats.Cost{Amount: sn.Cost.Amount, Currency: sn.Cost.Currency, Per: sn.Cost.Per}
+			if v := stats.BlockCost(c, sn.QuotaBytes, sv.Bytes); v != nil {
+				sv.Cost, sv.Currency = v, c.Currency
+				total.add(*v, c.Currency)
+			}
+		}
+	}
+	if !total.mixed {
+		out.Cost, out.Currency = total.sum, total.cur
 	}
 	for i := range out.Servers {
 		if out.TotalBytes > 0 {
@@ -109,12 +131,38 @@ func (s *Service) Servers(ctx context.Context, j job.Job) (ServerStats, error) {
 	return out, nil
 }
 
-func (s *Service) serverNames() map[string]string {
-	m := map[string]string{}
+// jobCost adds up costs that share one currency.
+type jobCost struct {
+	sum   *float64
+	cur   string
+	mixed bool
+}
+
+func (c *jobCost) add(v float64, currency string) {
+	if c.cur != "" && c.cur != currency {
+		c.mixed = true
+	}
+	c.cur = currency
+	if c.sum == nil {
+		c.sum = new(float64)
+	}
+	*c.sum += v
+}
+
+func (s *Service) serverSnaps() map[string]servers.Snapshot {
+	m := map[string]servers.Snapshot{}
 	if s.o.Servers != nil {
 		for _, sn := range s.o.Servers.Snapshots() {
-			m[sn.ID] = sn.Name
+			m[sn.ID] = sn
 		}
+	}
+	return m
+}
+
+func (s *Service) serverNames() map[string]string {
+	m := map[string]string{}
+	for id, sn := range s.serverSnaps() {
+		m[id] = sn.Name
 	}
 	return m
 }

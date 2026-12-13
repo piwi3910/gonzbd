@@ -124,8 +124,12 @@ func (r *jobRun) inspect() Inspection {
 // srvCounter counts what one server did for one job's run.
 type srvCounter struct {
 	bytes, articles, missing atomic.Int64
+	// pushedFailed and pushedMissing count articles this server failed or
+	// answered missing that a fallback server then delivered (GONZBD-152).
+	pushedFailed, pushedMissing atomic.Int64
 	// saved is what the last persistServers call wrote; guarded by flushMu.
 	savedBytes, savedArticles, savedMissing int64
+	savedPushedFailed, savedPushedMissing   int64
 }
 
 func (r *jobRun) counter(serverID string) *srvCounter {
@@ -210,19 +214,24 @@ func (r *jobRun) persistServers(ctx context.Context) error {
 	type row struct {
 		id                 string
 		bytes, art, miss   int64
+		pf, pm             int64
 		series             string
 		counter            *srvCounter
 		nbytes, nart, nmis int64
+		npf, npm           int64
 	}
 	var rows []row
 	r.srvCnt.Range(func(k, v any) bool {
 		c := v.(*srvCounter)
 		b, a, m := c.bytes.Load(), c.articles.Load(), c.missing.Load()
-		if b == c.savedBytes && a == c.savedArticles && m == c.savedMissing {
+		pf, pm := c.pushedFailed.Load(), c.pushedMissing.Load()
+		if b == c.savedBytes && a == c.savedArticles && m == c.savedMissing && pf == c.savedPushedFailed && pm == c.savedPushedMissing {
 			return true
 		}
 		id := k.(string)
-		rw := row{id: id, bytes: b - c.savedBytes, art: a - c.savedArticles, miss: m - c.savedMissing, counter: c, nbytes: b, nart: a, nmis: m}
+		rw := row{id: id, bytes: b - c.savedBytes, art: a - c.savedArticles, miss: m - c.savedMissing,
+			pf: pf - c.savedPushedFailed, pm: pm - c.savedPushedMissing,
+			counter: c, nbytes: b, nart: a, nmis: m, npf: pf, npm: pm}
 		if pts := r.series.points(id); len(pts) > 0 {
 			if j, err := json.Marshal(pts); err == nil {
 				rw.series = string(j)
@@ -238,14 +247,16 @@ func (r *jobRun) persistServers(ctx context.Context) error {
 	err := r.e.o.Store.Tx(ctx, func(tx *sql.Tx) error {
 		for _, w := range rows {
 			if _, err := tx.ExecContext(ctx,
-				`INSERT INTO job_servers(job_id, server_id, bytes, articles, missing, series, updated_at)
-				 VALUES (?, ?, ?, ?, ?, ?, ?)
+				`INSERT INTO job_servers(job_id, server_id, bytes, articles, missing, pushed_failed, pushed_missing, series, updated_at)
+				 VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)
 				 ON CONFLICT(job_id, server_id) DO UPDATE SET
 				   bytes = bytes + excluded.bytes, articles = articles + excluded.articles,
 				   missing = missing + excluded.missing,
+				   pushed_failed = pushed_failed + excluded.pushed_failed,
+				   pushed_missing = pushed_missing + excluded.pushed_missing,
 				   series = CASE WHEN excluded.series = '' THEN series ELSE excluded.series END,
 				   updated_at = excluded.updated_at`,
-				r.j.ID, w.id, w.bytes, w.art, w.miss, w.series, now); err != nil {
+				r.j.ID, w.id, w.bytes, w.art, w.miss, w.pf, w.pm, w.series, now); err != nil {
 				return err
 			}
 		}
@@ -256,6 +267,7 @@ func (r *jobRun) persistServers(ctx context.Context) error {
 	}
 	for _, w := range rows {
 		w.counter.savedBytes, w.counter.savedArticles, w.counter.savedMissing = w.nbytes, w.nart, w.nmis
+		w.counter.savedPushedFailed, w.counter.savedPushedMissing = w.npf, w.npm
 	}
 	return nil
 }

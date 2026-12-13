@@ -1901,8 +1901,17 @@ paths:
         (the server's quota); per month, the monthly price prorated by day.
         When no server has a price (cost on PUT /api/v1/servers/{id})
         "available" is false, every cost and total_cost is null and "note"
-        says so. Spend per job is not
-        recorded, so top_job is always null. "quota" lists the servers with a
+        says so. "top_job" is the most expensive job whose per-server bytes
+        were last saved within the range (cost as on GET
+        /api/v1/jobs/{id}/servers), null when no job used a server with a
+        block price. "block_advice" says how to lower block use, measured
+        from the lookups on fallback servers in the range: when one primary
+        failed (timeouts, errors after retries, corrupt articles, not
+        "missing" answers) the articles that fallback servers then had to
+        supply, for at least a quarter of at least 100 lookups, kind
+        "raise_connections" suggests more connections within the account's
+        allowance and "check_server" says the server is already at it; null
+        otherwise. "quota" lists the servers with a
         quota, with the daily rate of the last seven days, the days the
         remaining quota lasts at that rate and the date it runs out (null at
         a rate of zero).
@@ -1923,7 +1932,36 @@ paths:
                   note: { type: string }
                   currency: { type: string, nullable: true }
                   total_cost: { type: number, nullable: true }
-                  top_job: { nullable: true }
+                  top_job:
+                    nullable: true
+                    type: object
+                    properties:
+                      id: { type: string }
+                      name: { type: string }
+                      cost: { type: number }
+                      currency: { type: string }
+                      bytes: { type: integer, format: int64 }
+                  block_advice:
+                    nullable: true
+                    type: object
+                    properties:
+                      kind:
+                        {
+                          type: string,
+                          enum: [raise_connections, check_server],
+                        }
+                      server_id: { type: string }
+                      name: { type: string }
+                      share:
+                        {
+                          type: number,
+                          description: Fraction (0..1) of lookups on fallback servers for articles this server failed to deliver.,
+                        }
+                      lookups: { type: integer, format: int64 }
+                      pushed: { type: integer, format: int64 }
+                      connections: { type: integer }
+                      suggested_connections: { type: integer }
+                      message: { type: string }
                   servers:
                     type: array
                     items:
@@ -3715,6 +3753,16 @@ components:
         job_id: { type: string }
         live: { type: boolean }
         total_bytes: { type: integer, format: int64 }
+        cost:
+          type: number
+          nullable: true
+          description: >
+            What the job's bytes cost on the servers with a block price (bytes
+            over the quota the block buys, times its price), from the per-server
+            bytes saved at the engine's checkpoints and the prices now. Null
+            when none the job used has one (a monthly price is not attributable
+            to a job) or their currencies differ.
+        currency: { type: string }
         servers:
           type: array
           items:
@@ -3726,6 +3774,8 @@ components:
               articles: { type: integer, format: int64 }
               missing: { type: integer, format: int64 }
               share: { type: number }
+              cost: { type: number, nullable: true }
+              currency: { type: string }
               series:
                 type: array
                 items:
@@ -4369,6 +4419,11 @@ components:
             reported_to:
               type: string
               description: The SABnzbd-API client that added the job (from its User-Agent); empty when unknown.
+            cost:
+              type: number
+              nullable: true
+              description: The job's cost on servers with a block price, as on GET /api/v1/jobs/{id}/servers; null when none it used has one.
+            currency: { type: string }
             failure:
               nullable: true
               description: Set for failed jobs.

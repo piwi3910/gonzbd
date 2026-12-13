@@ -16,6 +16,7 @@ import (
 	"time"
 
 	"github.com/piwi3910/gonzbd/internal/job"
+	"github.com/piwi3910/gonzbd/internal/stats"
 	"github.com/piwi3910/gonzbd/internal/storage"
 )
 
@@ -56,6 +57,10 @@ type historyJobDTO struct {
 	OutputPath         string      `json:"output_path"`
 	Failure            *failureDTO `json:"failure"`
 	ReportedTo         string      `json:"reported_to"`
+	// Cost is what the job's bytes cost on servers with a block price; null
+	// when none it used has one (GONZBD-152).
+	Cost     *float64 `json:"cost"`
+	Currency string   `json:"currency,omitempty"`
 }
 
 func toHistoryDTO(j job.Job, d job.HistoryDetail) historyJobDTO {
@@ -200,9 +205,22 @@ func (a *API) historyRows(ctx context.Context, js []job.Job) ([]historyJobDTO, e
 	if err != nil {
 		return nil, err
 	}
+	var costs map[string]stats.JobCost
+	if a.stats != nil && len(js) > 0 {
+		ids := make([]string, len(js))
+		for i, j := range js {
+			ids[i] = j.ID
+		}
+		if costs, err = a.stats.JobCosts(ctx, ids); err != nil {
+			return nil, err
+		}
+	}
 	rows := make([]historyJobDTO, len(js))
 	for i, j := range js {
 		rows[i] = toHistoryDTO(j, det[j.ID])
+		if c, ok := costs[j.ID]; ok {
+			rows[i].Cost, rows[i].Currency = c.Cost, c.Currency
+		}
 	}
 	return rows, nil
 }

@@ -123,6 +123,8 @@ const serversView = (id: string) => ({
   job_id: id,
   live: true,
   total_bytes: 27.5 * GB,
+  cost: 0.02,
+  currency: "USD",
   servers: [
     {
       id: "s1",
@@ -131,6 +133,7 @@ const serversView = (id: string) => ({
       articles: 24000,
       missing: 300,
       share: 0.71,
+      cost: null,
       series: series([20, 31, 36, 38, 35, 39, 37, 36, 38, 36], T0),
     },
     {
@@ -140,6 +143,7 @@ const serversView = (id: string) => ({
       articles: 8800,
       missing: 120,
       share: 0.26,
+      cost: null,
       series: series([8, 10, 12, 14, 13, 13, 14, 13, 13, 14], T0),
     },
     {
@@ -149,6 +153,8 @@ const serversView = (id: string) => ({
       articles: 742,
       missing: 0,
       share: 0.03,
+      cost: 0.02,
+      currency: "USD",
       series: series([0, 0, 0, 0, 1, 3, 2, 1, 1, 1], T0),
     },
   ],

@@ -58,9 +58,12 @@ type CostResult struct {
 	Servers   []CostServer `json:"servers"`
 	Months    []CostMonth  `json:"months"`
 	Quota     []QuotaRow   `json:"quota"`
-	// TopJob is the most expensive job; per-job cost is not recorded, so it is
-	// always null.
-	TopJob any `json:"top_job"`
+	// TopJob is the most expensive job of the range, from the bytes each
+	// server delivered for it; null when no job used a priced block server.
+	TopJob *TopJob `json:"top_job"`
+	// BlockAdvice says how to lower block use, from the measured lookups on
+	// fallback servers; null when there is nothing to advise.
+	BlockAdvice *BlockAdvice `json:"block_advice"`
 }
 
 // costFor is the spend of c over the days from..to (both included) in which
@@ -216,6 +219,12 @@ func (s *Service) Cost(ctx context.Context, r Range) (CostResult, error) {
 		res.Months = append(res.Months, *cm)
 	}
 	sort.Slice(res.Months, func(i, j int) bool { return res.Months[i].Month < res.Months[j].Month })
+
+	top, advice, err := s.jobInsights(ctx, r, same)
+	if err != nil {
+		return res, err
+	}
+	res.TopJob, res.BlockAdvice = top, advice
 
 	// Quota forecast at the rate of the last seven days.
 	rate := map[string]int64{}
