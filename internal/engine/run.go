@@ -58,9 +58,9 @@ type segState struct {
 }
 
 // beyondRetention reports whether srv keeps articles for fewer days than s
-// has existed, so asking it for s is pointless. It reads a few integers and
-// allocates nothing; a server without retention or a file without a date
-// never skips (GONZBD-152).
+// has existed, so it is asked after the servers that reach s. It reads a few
+// integers and allocates nothing; a server without retention or a file
+// without a date is never put behind another (GONZBD-152).
 func (s *segState) beyondRetention(srv *dl.Server) bool {
 	if srv.RetentionDays <= 0 || s.file.date <= 0 {
 		return false
@@ -214,17 +214,22 @@ func (r *jobRun) fail(err error) {
 // A server marked down (health.go) is passed over while another server that
 // has not failed the segment is up. When none is, the segment queues for the
 // down server anyway and waits there for its probe.
+//
+// Retention orders servers, it never forbids one: a server whose retention is
+// shorter than the article's age is tried after the servers that reach it, but
+// still tried when none does, since providers often keep articles longer than
+// they advertise.
 func (r *jobRun) routeLocked(s *segState) {
-	for pass := range 2 {
+	for pass := range 3 {
 		for i := range r.snap {
 			srv := r.snap[i]
 			if _, tried := s.tried[srv.ID]; tried {
 				continue
 			}
-			if s.beyondRetention(&r.snap[i]) {
-				continue // the server no longer has it: fall through to the next
+			if pass == 0 && s.beyondRetention(&r.snap[i]) {
+				continue // ask the servers that reach it first
 			}
-			if pass == 0 && r.e.health.isDown(srv.ID) {
+			if pass < 2 && r.e.health.isDown(srv.ID) {
 				continue
 			}
 			r.setPhase(s, phQueued)
@@ -315,7 +320,7 @@ func (r *jobRun) claim(id string, slot int) (srv dl.Server, s *segState, wake <-
 	}
 	accept := func(s *segState) bool {
 		_, t := s.tried[id]
-		return !t && !s.beyondRetention(&srv) && r.claimOKLocked(s)
+		return !t && r.claimOKLocked(s)
 	}
 	if q := r.queues[rankOf(srv)]; q != nil {
 		s = q.pop(accept)

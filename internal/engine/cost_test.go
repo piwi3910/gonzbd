@@ -165,14 +165,16 @@ func dated(rel nntptest.Release, at int64) nntptest.Release {
 	return rel
 }
 
-// TestRetentionSkipsOldArticles: a server with retention is not asked for
-// articles posted before it, they go to the next server; one the NZB gives no
-// date for, or that is within retention, is still asked; and the check does
-// not allocate.
-// Fails if: the short-retention server is asked for old articles, an article
-// within retention or without a date is skipped, an old article with no other
-// server to take it is fetched anyway (it must fail as missing), or the check
-// allocates per article.
+// TestRetentionSkipsOldArticles: a server with retention is asked after the
+// servers that reach an article posted before it, so old articles go to the
+// next server; one the NZB gives no date for, or that is within retention, is
+// still asked; when every server is out of retention they are asked in their
+// normal order (retention orders, it never forbids); and the check does not
+// allocate.
+// Fails if: the short-retention server is asked for old articles while another
+// reaches them, an article within retention or without a date is deprioritised,
+// an article older than every server's retention is treated as missing or
+// goes to a later server, or the check allocates per article.
 func TestRetentionSkipsOldArticles(t *testing.T) {
 	old := time.Now().AddDate(0, 0, -400).Unix()
 	cases := []struct {
@@ -221,19 +223,27 @@ func TestRetentionSkipsOldArticles(t *testing.T) {
 		})
 	}
 
-	t.Run("no other server takes the old article", func(t *testing.T) {
+	t.Run("all servers out of retention are asked in their normal order", func(t *testing.T) {
 		v := newEnv(t)
 		rel := dated(smallRelease(55), old)
-		only := nntptest.NewServer(t, nntptest.Options{Articles: rel.Articles})
-		v.servers.set(dl.Server{ID: "s1", Name: "Short", Slots: 2, RetentionDays: 100, Fetcher: newConnFetcher(t, only.Addr(), 2)})
+		first := nntptest.NewServer(t, nntptest.Options{Articles: rel.Articles})
+		second := nntptest.NewServer(t, nntptest.Options{Articles: rel.Articles})
+		v.servers.set(
+			dl.Server{ID: "s1", Name: "First", Slots: 2, RetentionDays: 100, Fetcher: newConnFetcher(t, first.Addr(), 2)},
+			dl.Server{ID: "s2", Name: "Second", Slots: 2, Fallback: true, RetentionDays: 50, Fetcher: newConnFetcher(t, second.Addr(), 2)},
+		)
 		j := v.submit("Too old", rel)
 		v.start(v.engine(nil))
-		if d := v.waitState(j.ID, wait, job.Completed, job.Failed); d.State != job.Failed {
-			t.Fatalf("state %s, want failed: every article is beyond the only server's retention", d.State)
+		if d := v.waitState(j.ID, wait, job.Completed, job.Failed); d.State != job.Completed {
+			t.Fatalf("state %s: %s; retention orders servers, it must not make articles missing", d.State, d.Explanation)
 		}
-		if n := len(only.Stats().BodyRequests); n != 0 {
-			t.Fatalf("the only server was asked for %d articles beyond its retention", n)
+		if n := len(first.Stats().BodyRequests); n != 7+3+11 {
+			t.Fatalf("the first server was asked for %d articles, want all %d", n, 7+3+11)
 		}
+		if n := len(second.Stats().BodyRequests); n != 0 {
+			t.Fatalf("the fallback was asked for %d articles the first server had", n)
+		}
+		checkOutput(t, outputPath(t, v, j.ID), rel)
 	})
 
 	t.Run("no allocation", func(t *testing.T) {
