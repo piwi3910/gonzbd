@@ -172,15 +172,40 @@ export function PasswordCard({
   );
 }
 
-/** The post-processing steps this job runs; each switch sets the level. */
+/** The client of a job named in the words of the notify switch: "Radarr", or "clients" when unknown. */
+export function clientLabel(client: string | undefined): string {
+  const m = /sonarr|radarr|lidarr|readarr|whisparr/i.exec(client ?? "");
+  return m ? m[0][0]!.toUpperCase() + m[0].slice(1).toLowerCase() : "clients";
+}
+
+/**
+ * The post-processing steps this job runs; the three level switches set the
+ * level, direct unpack and notify are the job's own flags (GONZBD-158).
+ */
 export function PostProcessCard({
   level,
   editable,
   onChange,
+  directUnpack,
+  onDirectUnpack,
+  notify,
+  onNotify,
+  client,
+  canNotify,
 }: {
   level: number;
   editable: boolean;
   onChange: (level: number) => void;
+  /** Effective direct unpack of the job; absent on an older server. */
+  directUnpack?: boolean;
+  onDirectUnpack?: (on: boolean) => void;
+  /** Whether SABnzbd clients are told the job completed (they poll for it). */
+  notify?: boolean;
+  /** Notify stays editable after the job finished. */
+  canNotify?: boolean;
+  onNotify?: (on: boolean) => void;
+  /** The SABnzbd-API client that added the job, when known. */
+  client?: string;
 }) {
   const row = (sw: PostSwitch, label: string) => (
     <Switch
@@ -200,7 +225,27 @@ export function PostProcessCard({
       </div>
       {row("repair", "Verify and repair")}
       {row("extract", "Extract archives")}
+      {directUnpack !== undefined && (
+        <Switch
+          label="Direct unpack"
+          hint="Extract finished volumes while the rest downloads"
+          labelPosition="end"
+          disabled={!editable || level < 2}
+          checked={directUnpack && level >= 2}
+          onChange={(e) => onDirectUnpack?.(e.target.checked)}
+        />
+      )}
       {row("delete", "Delete archives after extraction")}
+      {notify !== undefined && (
+        <Switch
+          label={`Notify ${clientLabel(client)} on completion`}
+          hint="Via its history poll; no push needed"
+          labelPosition="end"
+          disabled={!canNotify}
+          checked={notify}
+          onChange={(e) => onNotify?.(e.target.checked)}
+        />
+      )}
     </section>
   );
 }

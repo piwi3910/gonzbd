@@ -1,6 +1,12 @@
 import { useEffect, useState } from "react";
 import type { Retention as RetentionLimits } from "../api/types.ts";
-import { Input, Select, SettingsRow, SettingsSection } from "../ds/index.ts";
+import {
+  Input,
+  Select,
+  SettingsRow,
+  SettingsSection,
+  Switch,
+} from "../ds/index.ts";
 import { fetchRetention, saveRetention } from "./actions.ts";
 
 const DAYS = [
@@ -101,6 +107,15 @@ export function Retention() {
             }}
           />
         </div>
+      </SettingsRow>
+      <SettingsRow label="Keep failed jobs until handled">
+        <Switch
+          aria-label="Keep failed jobs until handled"
+          checked={limits.history_keep_failed ?? false}
+          onChange={(e) =>
+            void save({ ...limits, history_keep_failed: e.target.checked })
+          }
+        />
       </SettingsRow>
       {note && (
         <p

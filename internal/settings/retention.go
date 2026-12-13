@@ -12,7 +12,25 @@ import (
 const (
 	KeyHistoryRetentionDays  = "history_retention_days"  // 0 keeps history forever
 	KeyHistoryRetentionCount = "history_retention_count" // 0 means no cap
+	// KeyHistoryKeepFailed keeps failed jobs out of both limits until they
+	// are retried or removed (GONZBD-158).
+	KeyHistoryKeepFailed = "history_keep_failed"
 )
+
+// HistoryKeepFailed reports whether failed jobs are exempt from the history
+// retention limits until the user handles them. It is off until set.
+func (st *Store) HistoryKeepFailed(ctx context.Context) (bool, error) {
+	v, ok, err := st.Get(ctx, KeyHistoryKeepFailed)
+	if err != nil || !ok {
+		return false, err
+	}
+	return v == "true", nil
+}
+
+// SetHistoryKeepFailed stores the keep-failed-jobs switch.
+func (st *Store) SetHistoryKeepFailed(ctx context.Context, on bool) error {
+	return st.Set(ctx, KeyHistoryKeepFailed, strconv.FormatBool(on))
+}
 
 func (st *Store) getNonNegative(ctx context.Context, key string) (int, error) {
 	v, ok, err := st.Get(ctx, key)

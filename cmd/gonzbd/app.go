@@ -378,7 +378,7 @@ func start(ctx context.Context, cfg config.Config, st *store.Store, srv *httpser
 			if j.PostProcess < categories.PPUnpack {
 				return // the job's category does not extract, so nothing unpacks early
 			}
-			if !directUnpackFor(ctx, catRepo, sets, cfg.DirectUnpack, j.Category) {
+			if !directUnpackFor(ctx, catRepo, sets, cfg.DirectUnpack, j) {
 				return
 			}
 			pw := j.Password

@@ -49,6 +49,9 @@ type itemOptions struct {
 	PostProcess    *int    `json:"post_process"`
 	Password       *string `json:"password"`
 	ForceDuplicate *bool   `json:"force_duplicate"`
+	// OutputDir is a folder under the complete folder for this file, the same
+	// value PATCH /jobs/{id} takes; it replaces the category's folder.
+	OutputDir *string `json:"output_dir"`
 }
 
 // optInt parses an optional integer form field.
@@ -208,6 +211,9 @@ func (a *API) submitJobs(w http.ResponseWriter, r *http.Request) {
 		Name: name, Category: r.FormValue("category"), Password: r.FormValue("password"),
 		Priority: priority, PostProcess: pp, AllowDuplicate: allowDup, StartPaused: startPaused,
 	}
+	if v := r.FormValue("output_dir"); v != "" {
+		base.OutputDir = &v
+	}
 	subs := make([]intake.Submission, 0, total)
 	raws, err := readUploads(headers)
 	if err != nil {
@@ -244,6 +250,9 @@ func (a *API) submitJobs(w http.ResponseWriter, r *http.Request) {
 		if it.ForceDuplicate != nil {
 			sub.AllowDuplicate = *it.ForceDuplicate
 		}
+		if it.OutputDir != nil {
+			sub.OutputDir = it.OutputDir
+		}
 	}
 	for _, sub := range subs {
 		if !validName(sub.Name) {
@@ -253,6 +262,16 @@ func (a *API) submitJobs(w http.ResponseWriter, r *http.Request) {
 		if c := strings.TrimSpace(sub.Category); !validCategory(c) {
 			writeFieldErr(w, "invalid category", "a category name is at most 100 characters and has no slashes or control characters", "category")
 			return
+		}
+		if sub.OutputDir != nil {
+			// The same check as PATCH /jobs/{id}; the resolved value is what
+			// the job stores (intake resolves it again, to the same result).
+			dir, err := a.intake.CategoryDir(*sub.OutputDir)
+			if err != nil {
+				fieldErr(w, "output_dir", "invalid output_dir", err.Error())
+				return
+			}
+			sub.OutputDir = &dir
 		}
 		if sub.Priority != nil && (*sub.Priority < -1 || *sub.Priority > 2) {
 			writeFieldErr(w, "invalid priority", "priority must be an integer from -1 (low) to 2 (force)", "priority")

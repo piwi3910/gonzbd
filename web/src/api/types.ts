@@ -65,6 +65,12 @@ export interface JobSettings {
   output_path: string;
   space_needed_bytes: number;
   retries: number;
+  /** Whether the job extracts while it downloads (its own setting, the category's or the default). */
+  direct_unpack?: boolean;
+  /** The job's own setting; null follows the category and the default. */
+  direct_unpack_override?: boolean | null;
+  /** Whether the SABnzbd history the clients poll lists the job once it is completed. */
+  notify_on_completion?: boolean;
   progress: QueueJob;
 }
 
@@ -235,6 +241,15 @@ export interface HistoryJob extends Job {
   /** What the job's bytes cost on servers with a block price; null without one. */
   cost: number | null;
   currency?: string;
+  /** For a failed job: how much of its data had arrived; 0 for other jobs. */
+  downloaded_bytes: number;
+  /** For a failed job: the files it left in its incomplete folder. */
+  kept?: {
+    dir: string;
+    files: number;
+    bytes: number;
+    truncated?: boolean;
+  } | null;
 }
 
 export interface HistoryList {
@@ -270,6 +285,8 @@ export interface HistoryDeleteResult {
 export interface Retention {
   history_retention_days: number;
   history_retention_count: number;
+  /** Keep failed jobs until they are retried or removed. */
+  history_keep_failed?: boolean;
 }
 
 export interface Status {

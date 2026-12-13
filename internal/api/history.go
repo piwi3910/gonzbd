@@ -92,6 +92,10 @@ func (a *API) jobLogs(w http.ResponseWriter, r *http.Request) {
 type retentionDTO struct {
 	Days  int `json:"history_retention_days"`
 	Count int `json:"history_retention_count"`
+	// KeepFailed keeps failed jobs until they are retried or removed, however
+	// old they are or however many newer jobs there are (GONZBD-158). On PUT
+	// an absent value leaves the switch as it is.
+	KeepFailed *bool `json:"history_keep_failed,omitempty"`
 }
 
 func (a *API) getRetention(w http.ResponseWriter, r *http.Request) {
@@ -104,7 +108,12 @@ func (a *API) getRetention(w http.ResponseWriter, r *http.Request) {
 		a.fail(w, err)
 		return
 	}
-	writeJSON(w, http.StatusOK, retentionDTO{Days: days, Count: count})
+	keep, err := a.settings.HistoryKeepFailed(r.Context())
+	if err != nil {
+		a.fail(w, err)
+		return
+	}
+	writeJSON(w, http.StatusOK, retentionDTO{Days: days, Count: count, KeepFailed: &keep})
 }
 
 // putRetention sets the history retention limits (0 disables a limit). Only
@@ -128,6 +137,19 @@ func (a *API) putRetention(w http.ResponseWriter, r *http.Request) {
 	if err := a.settings.SetHistoryRetention(r.Context(), body.Days, body.Count); err != nil {
 		a.fail(w, err)
 		return
+	}
+	if body.KeepFailed != nil {
+		if err := a.settings.SetHistoryKeepFailed(r.Context(), *body.KeepFailed); err != nil {
+			a.fail(w, err)
+			return
+		}
+	} else {
+		keep, err := a.settings.HistoryKeepFailed(r.Context())
+		if err != nil {
+			a.fail(w, err)
+			return
+		}
+		body.KeepFailed = &keep
 	}
 	a.note(r, "settings.retention", "settings", "info", "History retention changed",
 		strconv.Itoa(body.Days)+" days, "+strconv.Itoa(body.Count)+" jobs (0 keeps everything)")

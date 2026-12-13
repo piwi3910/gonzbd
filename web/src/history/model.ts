@@ -76,6 +76,16 @@ export function tookText(seconds: number): string {
   return `${s} s`;
 }
 
+/** "8.6 of 8.8 GiB": both figures in the unit of the total. */
+export function downloadedText(done: number, total: number): string {
+  const whole = formatBytes(total);
+  const unit = whole.split(" ")[1] ?? "B";
+  const at = ["B", "KiB", "MiB", "GiB", "TiB"].indexOf(unit);
+  if (at <= 0) return `${Math.round(done)} of ${whole}`;
+  const v = done / 1024 ** at;
+  return `${v.toFixed(v >= 100 ? 0 : 1)} of ${whole}`;
+}
+
 export const tookOf = (j: HistoryJob) =>
   j.download_seconds + j.postprocess_seconds;
 

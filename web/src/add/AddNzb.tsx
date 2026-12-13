@@ -6,8 +6,8 @@ import {
   useState,
   type ChangeEvent,
 } from "react";
-import { ApiError } from "../api/client.ts";
-import type { Category } from "../api/types.ts";
+import { api, ApiError } from "../api/client.ts";
+import type { Category, StorageDir } from "../api/types.ts";
 import {
   Accordion,
   Alert,
@@ -26,9 +26,11 @@ import {
 import { formatBytes } from "../format.ts";
 import {
   checkDuplicates,
+  checkHealth,
   dupBadge,
   dupSentence,
   fetchCategories,
+  healthText,
   MAX_ITEMS,
   POST_PROCESS,
   ppWords,
@@ -36,6 +38,7 @@ import {
   serverOrder,
   submitAll,
   type CheckItem,
+  type HealthItem,
   type ItemOptions,
   type Source,
 } from "./actions.ts";
@@ -53,6 +56,8 @@ interface Entry {
   checking: boolean;
   /** Why the duplicate check itself failed; the entry can still be sent. */
   checkError: string;
+  /** The sampled availability of the NZB on the servers; null until it is known. */
+  health: HealthItem | null;
   /** Own category; "" follows the dialog's. */
   cat: string;
   /** Own priority; "" follows the dialog's. */
@@ -81,6 +86,14 @@ function urlLabel(u: string): string {
     return u;
   }
 }
+
+/** Badge tone of a health verdict: repairable is a warning, likely to fail a problem. */
+const HEALTH_TONE: Record<HealthItem["verdict"], "good" | "warn" | "bad"> = {
+  healthy: "good",
+  repairable: "warn",
+  likely_to_fail: "bad",
+  unknown: "good",
+};
 
 const isHttp = (u: string) => /^https?:\/\/\S+$/i.test(u);
 
@@ -113,6 +126,8 @@ export function AddNzb({ open, onClose, onAdded }: AddNzbProps) {
   const [pp, setPp] = useState("");
   const [password, setPassword] = useState("");
   const [rename, setRename] = useState("");
+  const [outputDir, setOutputDir] = useState("");
+  const [completeDir, setCompleteDir] = useState("");
   const [paused, setPaused] = useState(false);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
@@ -122,6 +137,23 @@ export function AddNzb({ open, onClose, onAdded }: AddNzbProps) {
   const [pasteName, setPasteName] = useState("");
   const [pasteText, setPasteText] = useState("");
   const input = useRef<HTMLInputElement>(null);
+  // Health checks of the files still running; they stop with the dialog.
+  const healthAbort = useRef<AbortController | null>(null);
+  useEffect(() => {
+    if (open) return;
+    healthAbort.current?.abort();
+    healthAbort.current = null;
+  }, [open]);
+  useEffect(() => () => healthAbort.current?.abort(), []);
+
+  useEffect(() => {
+    // Where the custom output folder lives; without it the hint is generic.
+    api<{ dirs: StorageDir[] }>("/api/v1/storage").then(
+      (r) =>
+        setCompleteDir(r.dirs?.find((d) => d.role === "complete")?.path ?? ""),
+      () => undefined,
+    );
+  }, []);
 
   useEffect(() => {
     // Without the categories endpoint the form still works with the default.
@@ -157,6 +189,7 @@ export function AddNzb({ open, onClose, onAdded }: AddNzbProps) {
         check: null,
         checking: true,
         checkError: "",
+        health: null,
         cat: "",
         prio: "",
         force: false,
@@ -164,6 +197,25 @@ export function AddNzb({ open, onClose, onAdded }: AddNzbProps) {
       setEntries((es) => [...es, ...fresh]);
       // The server answers in its own order: files, then URLs.
       const ordered = serverOrder(fresh);
+      // The availability check runs next to the duplicate check; it never
+      // holds back the buttons, and a failed one just leaves no health figure.
+      const files = ordered.filter((e) => e.source.kind === "file");
+      if (files.length > 0) {
+        const ctl = (healthAbort.current ??= new AbortController());
+        checkHealth(
+          files.map((e) => (e.source as { file: File }).file),
+          ctl.signal,
+        ).then(
+          (items) =>
+            setEntries((es) =>
+              es.map((e) => {
+                const at = files.findIndex((o) => o.id === e.id);
+                return at < 0 ? e : { ...e, health: items[at] ?? null };
+              }),
+            ),
+          () => undefined,
+        );
+      }
       checkDuplicates(ordered.map((e) => e.source)).then(
         (items) =>
           setEntries((es) =>
@@ -312,6 +364,7 @@ export function AddNzb({ open, onClose, onAdded }: AddNzbProps) {
         ordered.map((e) => e.source),
         items,
         {
+          output_dir: outputDir.trim(),
           post_process: pp === "" ? undefined : Number(pp),
           password,
           start_paused: startPaused || paused,
@@ -325,7 +378,7 @@ export function AddNzb({ open, onClose, onAdded }: AddNzbProps) {
     }
   }
 
-  const advancedCount = 2;
+  const advancedCount = 3;
   const sources = (
     <>
       <Tabs
@@ -489,7 +542,14 @@ export function AddNzb({ open, onClose, onAdded }: AddNzbProps) {
                               : guessOf(e)
                                 ? `category guess: ${guessOf(e)}`
                                 : "no category guess",
-                          ].join(" · ")}
+                            // A healthy file needs no comment; any other verdict says why.
+                            e.health?.health != null &&
+                            e.health.verdict !== "healthy"
+                              ? e.health.detail
+                              : "",
+                          ]
+                            .filter(Boolean)
+                            .join(" · ")}
                   </span>
                 </span>
                 <span className="gz-add-pick" hidden={!!e.check?.error}>
@@ -529,6 +589,10 @@ export function AddNzb({ open, onClose, onAdded }: AddNzbProps) {
                   {e.check?.matches[0]
                     ? dupBadge(e.check.matches[0])
                     : "Repeated in this list"}
+                </Badge>
+              ) : e.health?.health != null ? (
+                <Badge tone={HEALTH_TONE[e.health.verdict]} icon="shield-check">
+                  Health {healthText(e.health.health)}
                 </Badge>
               ) : (
                 <Badge tone="good" icon="shield-check">
@@ -674,6 +738,17 @@ export function AddNzb({ open, onClose, onAdded }: AddNzbProps) {
                       : "Leave empty to use the file name"
                   }
                   onChange={(e) => setRename(e.target.value)}
+                />
+                <Input
+                  label="Custom output folder"
+                  value={outputDir}
+                  placeholder="The category's folder"
+                  hint={
+                    completeDir
+                      ? `Under ${completeDir}; applies to every file`
+                      : "Under the complete folder; applies to every file"
+                  }
+                  onChange={(e) => setOutputDir(e.target.value)}
                 />
                 <Switch
                   label="Start paused"

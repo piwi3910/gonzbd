@@ -92,6 +92,14 @@ type Job struct {
 	// NZBHash identifies the NZB content (see intake.HashNZB); "" when not
 	// known yet.
 	NZBHash string
+	// DirectUnpack overrides, for this job, whether it extracts finished
+	// volumes while the rest downloads; nil follows the category and the
+	// post-processing default.
+	DirectUnpack *bool
+	// NotifyOnCompletion says the job is listed as completed in the SABnzbd
+	// history that Sonarr, Radarr and other clients poll. When false the job
+	// stays out of that list (see Repo.SetNotify); jobs default to true.
+	NotifyOnCompletion bool
 }
 
 // DefaultPostProcess is the post-processing level of a job that was given
@@ -134,4 +142,7 @@ type ListFilter struct {
 	NewestFirst bool
 	Limit       int
 	Offset      int
+	// HideSilent leaves out completed jobs whose notify-on-completion flag is
+	// off: the SABnzbd history lists jobs this way (GONZBD-158).
+	HideSilent bool
 }

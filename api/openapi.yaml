@@ -67,13 +67,21 @@ paths:
                   type: boolean
                   default: false
                   description: Record the jobs as paused; resume them to start the download.
+                output_dir:
+                  type: string
+                  description: >
+                    A folder for the job's output instead of its category's, the
+                    value PATCH /jobs/{id} takes: relative to the complete folder
+                    and inside it (an absolute path must already be inside it).
+                    Empty is "not given". A bad value is refused with field
+                    output_dir and nothing is stored.
                 items:
                   type: string
                   description: >
                     JSON array of per-file options, in the order of the files and
                     then the URLs; may be shorter than the request. Each entry may
-                    hold name, category, priority, post_process, password and
-                    force_duplicate; unknown keys are refused.
+                    hold name, category, priority, post_process, password,
+                    output_dir and force_duplicate; unknown keys are refused.
                   example: '[{"category":"tv","priority":1},{"force_duplicate":true}]'
       responses:
         "201":
@@ -131,6 +139,41 @@ paths:
               schema: { $ref: "#/components/schemas/DuplicateCheck" }
         "400": { $ref: "#/components/responses/Error" }
         "413": { $ref: "#/components/responses/Error" }
+  /api/v1/jobs/check-health:
+    post:
+      summary: Check how complete NZB files are on the servers before they are added
+      description: >
+        Takes the nzb files of POST /jobs and stores nothing. Each NZB is
+        sampled like POST /jobs/{id}/healthcheck does, but with 12 articles
+        spread over its data files, and asked about (STAT) on every eligible
+        server on a connection of its own; a server whose connections are all
+        busy is reported with an error and left out. NZBs are checked one after
+        the other: each for at most 8 seconds, the request for at most 20
+        seconds, after which the remaining files are answered as not checked.
+        At most two such requests run at once. The check stops when the client
+        disconnects. A file that is not an acceptable NZB gets an error on its
+        own item. URLs are not accepted: their NZB is not fetched until the job
+        is added. The figure is a prediction from a small sample.
+      requestBody:
+        required: true
+        content:
+          multipart/form-data:
+            schema:
+              type: object
+              properties:
+                nzb:
+                  type: array
+                  items: { type: string, format: binary }
+      responses:
+        "200":
+          description: One item per file, in request order.
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/HealthCheckBatch" }
+        "400": { $ref: "#/components/responses/Error" }
+        "413": { $ref: "#/components/responses/Error" }
+        "501": { $ref: "#/components/responses/Error" }
+        "503": { $ref: "#/components/responses/Error" }
   /api/v1/categories:
     get:
       summary: List categories, the default category ("*") first
@@ -605,7 +648,14 @@ paths:
         output_dir is checked like any user destination (relative, inside the
         complete directory). Changing the password is recorded in the audit log
         without the value. paused_until pauses the job until that time, when it
-        resumes by itself; null clears the timer.
+        resumes by itself; null clears the timer. direct_unpack overrides
+        for this job whether finished volumes are extracted while the rest
+        downloads (null follows the category and the post-processing default
+        again); it takes effect when the job next starts downloading, and only
+        for jobs whose post-processing level extracts. notify_on_completion can
+        change in any state, a finished job's included, and does not move its
+        finish time: when false, the job is left out of the SABnzbd history the
+        clients poll once it is completed (see JobSettings).
       requestBody:
         required: true
         content:
@@ -625,6 +675,8 @@ paths:
                 output_dir: { type: string }
                 paused_until:
                   { type: string, format: date-time, nullable: true }
+                direct_unpack: { type: boolean, nullable: true }
+                notify_on_completion: { type: boolean }
       responses:
         "200":
           description: The updated job.
@@ -4273,6 +4325,28 @@ components:
         verdict:
           { type: string, enum: [healthy, repairable, likely_to_fail, unknown] }
         detail: { type: string }
+    HealthCheckBatch:
+      type: object
+      properties:
+        items:
+          type: array
+          items:
+            allOf:
+              - { $ref: "#/components/schemas/Healthcheck" }
+              - type: object
+                properties:
+                  index: { type: integer }
+                  filename: { type: string }
+                  checked:
+                    type: boolean
+                    description: False when no server could be asked or the file was not reached.
+                  health:
+                    type: number
+                    nullable: true
+                    description: Predicted share of the NZB's articles the servers have, in percent.
+                  error:
+                    type: string
+                    description: Set when the file is not an acceptable NZB.
     JobSettings:
       type: object
       description: The settings and live numbers the job detail screen shows next to the job.
@@ -4291,6 +4365,25 @@ components:
         output_path: { type: string }
         space_needed_bytes: { type: integer, format: int64 }
         retries: { type: integer }
+        direct_unpack:
+          type: boolean
+          description: >
+            Whether the job extracts while it downloads: its own setting, else
+            its category's, else the post-processing default.
+        direct_unpack_override:
+          type: boolean
+          nullable: true
+          description: The job's own setting; null follows the category and the default.
+        notify_on_completion:
+          type: boolean
+          description: >
+            Whether the job is listed as completed in the SABnzbd-compatible
+            history (GET /sabnzbd/api?mode=history) that Sonarr, Radarr and
+            other clients poll. Those clients only ever poll; nothing is
+            pushed to them. When false the job still runs and still shows in
+            gonzbd's own history, but the poll never sees it complete, so the
+            client does not import it. Failed and cancelled jobs, and jobs
+            still in the queue, are listed whatever the flag says. Default true.
         progress: { $ref: "#/components/schemas/QueueJob" }
     DiagnosticsEstimate:
       type: object
@@ -4890,6 +4983,24 @@ components:
               nullable: true
               description: The job's cost on servers with a block price, as on GET /api/v1/jobs/{id}/servers; null when none it used has one.
             currency: { type: string }
+            downloaded_bytes:
+              type: integer
+              format: int64
+              description: >
+                For a failed job, how much of its data had arrived when it
+                stopped (each file's size scaled by the share of its segments
+                recorded as written), at most bytes; 0 for other jobs.
+            kept:
+              nullable: true
+              description: >
+                For a failed job, the files it left in its incomplete folder,
+                which a retry reuses; absent when there are none.
+              type: object
+              properties:
+                dir: { type: string }
+                files: { type: integer }
+                bytes: { type: integer, format: int64 }
+                truncated: { type: boolean }
             failure:
               nullable: true
               description: Set for failed jobs.
@@ -5382,6 +5493,12 @@ components:
       properties:
         history_retention_days: { type: integer, minimum: 0 }
         history_retention_count: { type: integer, minimum: 0 }
+        history_keep_failed:
+          type: boolean
+          description: >
+            Keep failed jobs out of both limits until they are retried (they
+            leave the failed state) or removed. Default false. An absent value
+            on PUT leaves the switch as it is.
     JobLogs:
       type: object
       properties:

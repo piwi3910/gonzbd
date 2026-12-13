@@ -4,6 +4,7 @@ import (
 	"context"
 	"database/sql"
 	"fmt"
+	"math/bits"
 	"slices"
 	"strings"
 	"time"
@@ -37,6 +38,10 @@ type HistoryDetail struct {
 	Failure            *Failure // failed jobs only
 	// ReportedTo is the SABnzbd-API client that added the job ("" = unknown).
 	ReportedTo string
+	// DownloadedBytes is, for a failed job, the data that had arrived when it
+	// stopped: each file's size scaled by the share of its segments recorded
+	// as written. 0 for other jobs.
+	DownloadedBytes int64
 }
 
 // Durations returns the seconds a job spent downloading and in the stages
@@ -200,6 +205,28 @@ func (r *Repo) HistoryDetails(ctx context.Context, states map[string]State) (map
 		})
 	}
 	if err == nil && len(failed) > 0 {
+		err = run(failed, `SELECT job_id, size, total_segments, bitmap FROM download_files WHERE job_id IN (?#)`, func(rows *sql.Rows) error {
+			var id string
+			var size int64
+			var total int
+			var bitmap []byte
+			if err := rows.Scan(&id, &size, &total, &bitmap); err != nil {
+				return err
+			}
+			if total <= 0 {
+				return nil
+			}
+			set := 0
+			for _, b := range bitmap {
+				set += bits.OnesCount8(b)
+			}
+			d := out[id]
+			d.DownloadedBytes += size * int64(min(set, total)) / int64(total)
+			out[id] = d
+			return nil
+		})
+	}
+	if err == nil && len(failed) > 0 {
 		err = run(failed, `SELECT job_id, bad_blocks, recovery_available FROM job_par2 WHERE job_id IN (?#)`, func(rows *sql.Rows) error {
 			var id string
 			var bad, rec int
@@ -275,13 +302,14 @@ func (r *Repo) RecordClient(ctx context.Context, jobIDs []string, client string)
 // changes whenever a history listing or summary could. It is the same
 // fingerprint as sabapi.StoreHistory.Version.
 func (r *Repo) HistoryVersion(ctx context.Context) (string, error) {
-	var seq, n int64
+	var seq, n, silent, silentSum int64
 	err := r.s.Read().QueryRowContext(ctx,
-		`SELECT COALESCE((SELECT MAX(seq) FROM job_history), 0), (SELECT COUNT(*) FROM jobs)`).Scan(&seq, &n)
+		`SELECT COALESCE((SELECT MAX(seq) FROM job_history), 0), (SELECT COUNT(*) FROM jobs),
+		        (SELECT COUNT(*) FROM jobs WHERE notify_on_completion = 0), (SELECT COALESCE(SUM(rowid), 0) FROM jobs WHERE notify_on_completion = 0)`).Scan(&seq, &n, &silent, &silentSum)
 	if err != nil {
 		return "", fmt.Errorf("job: history version: %w", err)
 	}
-	return fmt.Sprintf("%d/%d", seq, n), nil
+	return fmt.Sprintf("%d/%d/%d/%d", seq, n, silent, silentSum), nil
 }
 
 // HistoryTarget is one history row a bulk delete would remove.
