@@ -4,6 +4,7 @@ import (
 	"context"
 	"errors"
 	"net/http"
+	"path"
 	"strconv"
 	"time"
 
@@ -35,7 +36,7 @@ type healthResponse struct {
 	Items []healthItem `json:"items"`
 }
 
-// checkHealth serves POST /api/v1/jobs/check-health: the "nzb" files of the
+// checkHealth serves POST /api/v1/jobs/check-health: the "nzb" files and "url"s of the
 // submit, each sampled like POST /jobs/{id}/healthcheck does but before a job
 // exists. A few articles per file are asked about with STAT on every eligible
 // server; nothing is stored or downloaded. The request ends when the client
@@ -50,12 +51,13 @@ func (a *API) checkHealth(w http.ResponseWriter, r *http.Request) {
 	}
 	defer func() { _ = r.MultipartForm.RemoveAll() }()
 	headers := r.MultipartForm.File["nzb"]
-	if len(headers) == 0 {
-		writeErr(w, http.StatusBadRequest, "nothing to check", `send files in the "nzb" form field`)
+	urls := r.MultipartForm.Value["url"]
+	if len(headers)+len(urls) == 0 {
+		writeErr(w, http.StatusBadRequest, "nothing to check", `send files in the "nzb" form field, or URLs in "url"`)
 		return
 	}
-	if len(headers) > maxSubmitItems {
-		writeErr(w, http.StatusBadRequest, "too many NZBs", "a request takes at most "+strconv.Itoa(maxSubmitItems)+" files")
+	if len(headers)+len(urls) > maxSubmitItems {
+		writeErr(w, http.StatusBadRequest, "too many NZBs", "a request takes at most "+strconv.Itoa(maxSubmitItems)+" files and URLs")
 		return
 	}
 	raws, err := readUploads(headers)
@@ -72,9 +74,18 @@ func (a *API) checkHealth(w http.ResponseWriter, r *http.Request) {
 		writeErr(w, http.StatusServiceUnavailable, "health checks are busy", "try again in a moment")
 		return
 	}
-	resp := healthResponse{Items: make([]healthItem, 0, len(raws))}
-	for i, raw := range raws {
-		it := healthItem{Index: i, Filename: headers[i].Filename}
+	resp := healthResponse{Items: make([]healthItem, 0, len(raws)+len(urls))}
+	// Files first, then URLs, as POST /jobs/check-duplicates numbers them.
+	for i := 0; i < len(raws)+len(urls); i++ {
+		var raw []byte
+		var name string
+		it := healthItem{Index: i}
+		if i < len(raws) {
+			raw, name = raws[i], headers[i].Filename
+			it.Filename = name
+		} else {
+			raw, name = nil, ""
+		}
 		if ctx.Err() != nil {
 			if r.Context().Err() != nil {
 				return // the client left
@@ -83,7 +94,25 @@ func (a *API) checkHealth(w http.ResponseWriter, r *http.Request) {
 			resp.Items = append(resp.Items, it)
 			continue
 		}
-		hc, err := a.detail.HealthcheckNZB(ctx, headers[i].Filename, raw)
+		if i >= len(raws) {
+			// Fetched here, through the outbound proxy and under the limits of a
+			// URL submission; a URL that cannot be fetched is reported on its
+			// item and never stops the user from adding it.
+			var ferr error
+			raw, name, ferr = a.intake.FetchNZB(ctx, urls[i-len(raws)])
+			if b := path.Base(name); b != "." && b != "/" {
+				it.Filename = b
+			}
+			if ferr != nil {
+				msg := "Could not fetch the NZB: " + ferr.Error()
+				it.Filename = ""
+				it.Healthcheck = jobview.Healthcheck{Servers: []jobview.ServerProbe{}, Verdict: jobview.VerdictUnknown, Detail: msg}
+				it.Error = msg
+				resp.Items = append(resp.Items, it)
+				continue
+			}
+		}
+		hc, err := a.detail.HealthcheckNZB(ctx, name, raw)
 		it.Healthcheck = hc
 		switch {
 		case errors.Is(err, jobview.ErrNoProbe):

@@ -209,17 +209,16 @@ export function AddNzb({
       const ordered = serverOrder(fresh);
       // The availability check runs next to the duplicate check; it never
       // holds back the buttons, and a failed one just leaves no health figure.
-      const files = ordered.filter((e) => e.source.kind === "file");
-      if (files.length > 0) {
+      if (ordered.length > 0) {
         const ctl = (healthAbort.current ??= new AbortController());
         checkHealth(
-          files.map((e) => (e.source as { file: File }).file),
+          ordered.map((e) => e.source),
           ctl.signal,
         ).then(
           (items) =>
             setEntries((es) =>
               es.map((e) => {
-                const at = files.findIndex((o) => o.id === e.id);
+                const at = ordered.findIndex((o) => o.id === e.id);
                 return at < 0 ? e : { ...e, health: items[at] ?? null };
               }),
             ),
@@ -560,7 +559,9 @@ export function AddNzb({
                         ? `Could not check: ${e.checkError}`
                         : [
                             e.source.kind === "url"
-                              ? "fetched when added"
+                              ? e.health?.error
+                                ? `${e.health.error}. You can still add it.`
+                                : "fetched when added"
                               : formatBytes(e.check?.bytes || e.size),
                             e.checking
                               ? "checking…"

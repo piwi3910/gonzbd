@@ -406,6 +406,54 @@ describe("Add NZB health and output folder", () => {
     expect(calls.filter((c) => c.path === "/api/v1/jobs")).toHaveLength(0);
   });
 
+  // GONZBD-162: a URL is checked like a file; the server fetches it.
+  it("checks a URL as it does a file and never blocks the add", async () => {
+    const { calls } = setupHealth([health({ health: 98.4 })]);
+    await userEvent.click(screen.getByRole("tab", { name: "From URL" }));
+    await userEvent.type(
+      screen.getByLabelText("NZB URLs"),
+      "https://idx.example/getnzb/Show.nzb?apikey=SECRET",
+    );
+    await userEvent.click(screen.getByRole("button", { name: "Add URLs" }));
+    expect(await screen.findByText("Health 98.4%")).toBeTruthy();
+    const sent = calls.filter((c) => c.path === "/api/v1/jobs/check-health");
+    expect(sent).toHaveLength(1);
+    expect((sent[0]!.body as Form).getAll("url")).toEqual([
+      "https://idx.example/getnzb/Show.nzb?apikey=SECRET",
+    ]);
+    expect(document.body.textContent).not.toContain("SECRET");
+    expect(
+      (screen.getByRole("button", { name: "Add 1 NZB" }) as HTMLButtonElement)
+        .disabled,
+    ).toBe(false);
+  });
+
+  it("says why a URL could not be checked and still lets it be added", async () => {
+    setupHealth([
+      health({
+        health: null,
+        checked: false,
+        verdict: "unknown",
+        error: "Could not fetch the NZB: the server answered 404 Not Found",
+      }),
+    ]);
+    await userEvent.click(screen.getByRole("tab", { name: "From URL" }));
+    await userEvent.type(
+      screen.getByLabelText("NZB URLs"),
+      "https://idx.example/getnzb/Show.nzb",
+    );
+    await userEvent.click(screen.getByRole("button", { name: "Add URLs" }));
+    expect(
+      await screen.findByText(
+        /Could not fetch the NZB: the server answered 404/,
+      ),
+    ).toBeTruthy();
+    expect(
+      (screen.getByRole("button", { name: "Add 1 NZB" }) as HTMLButtonElement)
+        .disabled,
+    ).toBe(false);
+  });
+
   it("keeps Valid NZB when no health is known and never blocks the add", async () => {
     setupHealth([health({ health: null, checked: false, verdict: "unknown" })]);
     await drop([nzb("a.nzb")]);
