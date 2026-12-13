@@ -1,5 +1,72 @@
 // Package buildinfo carries version information stamped in at link time.
 package buildinfo
 
+import (
+	"runtime"
+	"runtime/debug"
+)
+
 // Version is set with -ldflags "-X github.com/piwi3910/gonzbd/internal/buildinfo.Version=...".
 var Version = "dev"
+
+// Commit and Date are set the same way (the Makefile and the Dockerfile do);
+// when they are not, Get falls back to what the Go toolchain recorded.
+var (
+	Commit = ""
+	Date   = ""
+)
+
+// Info is what the About pane shows.
+type Info struct {
+	Version   string `json:"version"`
+	Commit    string `json:"commit"`
+	BuildDate string `json:"build_date"`
+	GoVersion string `json:"go_version"`
+	OS        string `json:"os"`
+	Arch      string `json:"arch"`
+}
+
+// Get returns the build information. A commit or date that was not stamped in
+// is read from the VCS data of the Go build when there is any, else it is empty.
+func Get() Info {
+	i := Info{Version: Version, Commit: Commit, BuildDate: Date, GoVersion: runtime.Version(), OS: runtime.GOOS, Arch: runtime.GOARCH}
+	if i.Commit == "" || i.BuildDate == "" {
+		if bi, ok := debug.ReadBuildInfo(); ok {
+			for _, s := range bi.Settings {
+				switch s.Key {
+				case "vcs.revision":
+					if i.Commit == "" {
+						i.Commit = s.Value
+					}
+				case "vcs.time":
+					if i.BuildDate == "" {
+						i.BuildDate = s.Value
+					}
+				}
+			}
+		}
+	}
+	return i
+}
+
+// Licence names a component that ships in the binary and its licence.
+type Licence struct {
+	Name    string `json:"name"`
+	Licence string `json:"licence"`
+	Note    string `json:"note,omitempty"`
+}
+
+// Licences lists the third-party components compiled into gonzbd. It is kept
+// by hand next to go.mod and third_party/.
+func Licences() []Licence {
+	return []Licence{
+		{Name: "SQLite (through go-sqlite3)", Licence: "Public domain; go-sqlite3 is MIT"},
+		{Name: "golang.org/x/crypto", Licence: "BSD-3-Clause"},
+		{Name: "golang.org/x/sys", Licence: "BSD-3-Clause"},
+		{Name: "gopkg.in/yaml.v3", Licence: "MIT and Apache-2.0"},
+		{Name: "rapidyenc", Licence: "Public domain (CC0)", Note: "yEnc decoding"},
+		{Name: "ParPar GF(2^16) kernels", Licence: "Public domain (CC0)", Note: "PAR2 repair"},
+		{Name: "UnRAR", Licence: "UnRAR licence (freeware)", Note: "RAR extraction; may not be used to create RAR archives"},
+		{Name: "React and React DOM", Licence: "MIT", Note: "the web interface"},
+	}
+}

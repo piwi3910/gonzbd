@@ -9,6 +9,7 @@ import (
 	"fmt"
 	"io"
 	"net/http"
+	"net/url"
 	"strings"
 	"time"
 	"unicode/utf8"
@@ -24,9 +25,26 @@ const DeliveryIDHeader = "X-Gonzbd-Delivery"
 // allowed. What is limited: at most MaxRedirects redirects, only to http or
 // https, a timeout, and no custom headers (which may hold secrets) forwarded
 // to another host.
-func NewWebhookClient() *http.Client {
+func NewWebhookClient() *http.Client { return NewWebhookClientVia(nil) }
+
+// NewWebhookClientVia is NewWebhookClient with an outbound proxy
+// (GONZBD-154): proxy, when it returns a URL, is used for the call, else the
+// proxy of the environment applies as before.
+func NewWebhookClientVia(proxy func(*http.Request) (*url.URL, error)) *http.Client {
+	var rt http.RoundTripper
+	if proxy != nil {
+		tr := http.DefaultTransport.(*http.Transport).Clone()
+		tr.Proxy = func(r *http.Request) (*url.URL, error) {
+			if u, err := proxy(r); err != nil || u != nil {
+				return u, err
+			}
+			return http.ProxyFromEnvironment(r)
+		}
+		rt = tr
+	}
 	return &http.Client{
-		Timeout: 15 * time.Second,
+		Transport: rt,
+		Timeout:   15 * time.Second,
 		CheckRedirect: func(req *http.Request, via []*http.Request) error {
 			if len(via) > MaxRedirects {
 				return fmt.Errorf("stopped after %d redirects", MaxRedirects)

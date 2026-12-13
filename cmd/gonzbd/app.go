@@ -31,6 +31,7 @@ import (
 	"github.com/piwi3910/gonzbd/internal/intake"
 	"github.com/piwi3910/gonzbd/internal/job"
 	"github.com/piwi3910/gonzbd/internal/nntp"
+	"github.com/piwi3910/gonzbd/internal/outbound"
 	"github.com/piwi3910/gonzbd/internal/par2state"
 	"github.com/piwi3910/gonzbd/internal/postproc"
 	"github.com/piwi3910/gonzbd/internal/queuestate"
@@ -45,6 +46,7 @@ import (
 	"github.com/piwi3910/gonzbd/internal/store"
 	"github.com/piwi3910/gonzbd/internal/timedstatus"
 	"github.com/piwi3910/gonzbd/internal/tuning"
+	"github.com/piwi3910/gonzbd/internal/update"
 	"github.com/piwi3910/gonzbd/internal/worker"
 )
 
@@ -261,7 +263,22 @@ func start(ctx context.Context, cfg config.Config, st *store.Store, srv *httpser
 	qstate := queuestate.New(queuestate.Options{Jobs: jobs, Settings: sets, Bus: bus})
 	qstate.Watch(jobs)
 	// BEGIN activity log and notifications (GONZBD-135)
-	actv := newActivity(st, jobs, bus, mgr, qstate, logger, cfg.CompleteDir)
+	// GONZBD-154: the outbound proxy of URL fetches, webhooks and the update check.
+	outProxy := &outbound.Proxy{}
+	if v, _, err := sets.Get(ctx, settings.KeyOutboundProxy); err == nil && v != "" {
+		if err := outProxy.Set(v); err != nil {
+			logger.Warn("ignoring the stored outbound proxy", "err", err)
+		}
+	}
+	actv := newActivity(st, jobs, bus, mgr, qstate, logger, cfg.CompleteDir, outProxy.Func(nil))
+	updates := update.New(update.Options{
+		Settings: sets, Version: buildinfo.Version, Logger: logger,
+		Client: &http.Client{Timeout: 15 * time.Second, Transport: &http.Transport{Proxy: outProxy.Func(http.ProxyFromEnvironment)}},
+		Notify: func(ctx context.Context, r update.Release) {
+			actv.svc.Note(ctx, activity.Event{Type: "update.available", Source: activity.SourceSettings, Level: activity.LevelInfo,
+				Title: "gonzbd " + r.Version + " is available", Detail: r.URL})
+		},
+	})
 	// END activity log
 	a := &app{bus: bus, servers: mgr, ctx: ctx, logger: logger, jobs: jobs, inc: cfg.IncompleteDir,
 		watchStop: func() {}, engStop: func() {}, engDone: make(chan struct{})}
@@ -453,6 +470,7 @@ func start(ctx context.Context, cfg config.Config, st *store.Store, srv *httpser
 				checkOnIntake(j)
 			}
 		},
+		Proxy: outProxy.Func(nil), // GONZBD-154
 		AllowPrivate: func(ctx context.Context) bool {
 			if v, ok, err := sets.URLFetchAllowPrivate(ctx); err == nil && ok {
 				return v
@@ -515,7 +533,11 @@ func start(ctx context.Context, cfg config.Config, st *store.Store, srv *httpser
 		Activity: actv.svc, Logs: logRing, Notify: actv.disp, // GONZBD-135
 		Backups: backups, Clients: clientSeen, Watch: watchCtl, ConfigWatchDir: cfg.WatchDir, DirectUnpackDefault: cfg.DirectUnpack,
 		Stats: statsSvc,
-		Jobs:  jobs, Control: mctl, Bus: bus, Settings: sets, Logger: logger, Reprocess: a.reprocess, StageLogs: a.pipe.AttemptLogs, Intake: a.intake,
+		// GONZBD-154: the General, Network and About panes.
+		Runtime: api.Runtime{Listen: cfg.Listen, BaseURL: cfg.BaseURL, PublicURL: cfg.PublicURL,
+			TrustedProxies: cfg.TrustedProxies, Provisioned: cfg.Provisioned},
+		OutboundProxy: outProxy, Updates: updates,
+		Jobs: jobs, Control: mctl, Bus: bus, Settings: sets, Logger: logger, Reprocess: a.reprocess, StageLogs: a.pipe.AttemptLogs, Intake: a.intake,
 		CompleteDir: cfg.CompleteDir, IncompleteDir: cfg.IncompleteDir,
 		Schedule: sched, StorageDirs: storageDirs(cfg), Queue: qstate, Timer: timer,
 		Store: st, Live: eng, ServerSource: mgr, EngineStats: eng.Stats, // GONZBD-129
@@ -589,6 +611,7 @@ func start(ctx context.Context, cfg config.Config, st *store.Store, srv *httpser
 	a.goRun(logger, "activity", func() error { return actv.svc.Run(ctx) })
 	a.goRun(logger, "activity-watch", func() error { return actv.watcher.Run(ctx) })
 	a.goRun(logger, "notifications", func() error { return actv.disp.Run(ctx) })
+	a.goRun(logger, "update-check", func() error { return updates.Run(ctx) }) // GONZBD-154
 	if logRing != nil {
 		a.goRun(logger, "log-stream", func() error { logRing.Stream(ctx, bus); return nil })
 	}

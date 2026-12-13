@@ -1,0 +1,38 @@
+package settings
+
+import "context"
+
+// Keys of the General, Network and About panes (GONZBD-154). The time zone is
+// the scheduler's own setting (schedule.KeyTimezone), not a second one.
+const (
+	KeyInstanceName = "instance_name"
+	// KeyBaseURL, KeyPublicURL and KeyTrustedProxies are read when the process
+	// starts, unless the environment or the config file sets them.
+	KeyBaseURL        = "base_url"
+	KeyPublicURL      = "public_url"
+	KeyTrustedProxies = "trusted_proxies" // a JSON array of CIDRs and IPs
+	// KeyOutboundProxy is the proxy NZB URL fetches, webhooks and the update
+	// check go through; empty means none.
+	KeyOutboundProxy = "outbound_proxy"
+	// KeyUpdateCheck is "true" once an admin turned the release check on.
+	KeyUpdateCheck = "update_check_enabled"
+	// KeyLastVersion is the version that last ran against this database.
+	KeyLastVersion = "last_started_version"
+)
+
+// DefaultInstanceName is shown until one is set.
+const DefaultInstanceName = "gonzbd"
+
+// String returns the value stored under key, or def when none is stored.
+func (st *Store) String(ctx context.Context, key, def string) (string, error) {
+	v, ok, err := st.Get(ctx, key)
+	if err != nil || !ok {
+		return def, err
+	}
+	return v, nil
+}
+
+// UpdateCheckEnabled reports whether the release check is on (default off).
+func (st *Store) UpdateCheckEnabled(ctx context.Context) (bool, error) {
+	return st.getBool(ctx, KeyUpdateCheck)
+}

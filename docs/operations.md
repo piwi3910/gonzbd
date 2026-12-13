@@ -349,8 +349,10 @@ Docker's default of 10 seconds is shorter than the default shutdown timeout.
 
 ## 9. Upgrades
 
-1. **Back up** (section 6). Migrations are forward-only and there is no
-   automatic pre-upgrade copy.
+1. **Back up** (section 6). Migrations are forward-only. gonzbd also writes a
+   "Before upgrade" backup by itself on the first start of a new version,
+   before migrations run (see [backup.md](backup.md#before-an-upgrade)), but
+   a copy you took and stored elsewhere is the one that survives a lost volume.
 2. Read the release notes for the new version.
 3. Pull or build the new image, then `docker compose up -d --wait`. Compose
    stops the old container gracefully (section 8) and starts the new one.

@@ -90,6 +90,7 @@ export function lookOf(e: Pick<ActivityEvent, "type" | "level">): Look {
     return { icon: "circle-check", tone: "good" };
   if (t.startsWith("storage.")) return { icon: "triangle-alert", tone: "warn" };
   if (t === "queue.finished") return { icon: "circle-check", tone: "good" };
+  if (t === "update.available") return { icon: "download", tone: "good" };
   if (t === "notify.failed") return { icon: "bell", tone: "warn" };
   if (t === "auth.signin_failed") return { icon: "shield-alert", tone: "warn" };
   if (t === "auth.signin") return { icon: "plug", tone: "muted" };
@@ -287,6 +288,7 @@ export const EVENT_LABELS: Record<string, string> = {
   "disk.low": "Disk below threshold",
   "server.down": "Server down or quota low",
   "queue.finished": "Queue finished",
+  "update.available": "Update available",
 };
 
 export const KIND_LABELS: Record<ChannelKind, string> = {

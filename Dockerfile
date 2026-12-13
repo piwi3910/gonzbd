@@ -20,8 +20,10 @@ RUN go mod download
 COPY . .
 COPY --from=web /src/internal/web/dist ./internal/web/dist
 ARG VERSION=dev
+ARG COMMIT=
+ARG BUILD_DATE=
 RUN CGO_ENABLED=1 go build -trimpath \
-    -ldflags "-s -w -X github.com/piwi3910/gonzbd/internal/buildinfo.Version=${VERSION}" \
+    -ldflags "-s -w -X github.com/piwi3910/gonzbd/internal/buildinfo.Version=${VERSION} -X github.com/piwi3910/gonzbd/internal/buildinfo.Commit=${COMMIT} -X github.com/piwi3910/gonzbd/internal/buildinfo.Date=${BUILD_DATE}" \
     -o /out/gonzbd ./cmd/gonzbd
 
 # Mount points, created here so Docker seeds new named volumes owned by the

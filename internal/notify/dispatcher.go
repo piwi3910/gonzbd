@@ -6,6 +6,7 @@ import (
 	"errors"
 	"log/slog"
 	"net/http"
+	"net/url"
 	"slices"
 	"sync"
 	"sync/atomic"
@@ -51,6 +52,9 @@ type Options struct {
 	// Job looks up the job an event is about, for webhook payloads and the
 	// category filter; nil sends events without job details.
 	Job func(ctx context.Context, id string) (JobInfo, bool)
+	// Proxy is the outbound proxy of webhook calls (GONZBD-154); nil uses
+	// none. Ignored when Sender is set.
+	Proxy func(*http.Request) (*url.URL, error)
 }
 
 // What a delivery goes to.
@@ -84,7 +88,7 @@ type Dispatcher struct {
 // NewDispatcher returns a Dispatcher; start it with Run.
 func NewDispatcher(o Options) *Dispatcher {
 	if o.Sender == nil {
-		o.Sender = NewSender()
+		o.Sender = NewSenderVia(o.Proxy)
 	}
 	if o.Logger == nil {
 		o.Logger = slog.Default()

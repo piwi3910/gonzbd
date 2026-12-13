@@ -24,6 +24,11 @@ function cache(t: Theme | null): void {
   }
 }
 
+/** Forgets the choice cached on this device, so "system" follows the OS again. */
+export function clearStoredTheme(): void {
+  cache(null);
+}
+
 const systemTheme = (): Theme =>
   window.matchMedia?.("(prefers-color-scheme: dark)").matches
     ? "dark"

@@ -106,6 +106,11 @@ type Config struct {
 	// runtime's soft memory limit is set from the container's cgroup memory
 	// limit separately (see GOMEMLIMIT in docs/configuration.md).
 	MemoryBudget int64 `json:"memory_budget"`
+
+	// Provisioned names the settings (base_url, public_url, trusted_proxies)
+	// the environment or the config file set, which the stored value of the
+	// Settings pages then does not replace. Filled by ApplyStored.
+	Provisioned map[string]bool `json:"-"`
 }
 
 // Duration is a time.Duration that reads from JSON as "30s" or as seconds.
