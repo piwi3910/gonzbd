@@ -188,7 +188,7 @@ describe("shortcuts", () => {
     ).toBeTruthy();
     expect(
       [...dlg.querySelectorAll(".az-eyebrow")].map((e) => e.textContent),
-    ).toEqual(["Anywhere", "Queue", "Go to"]);
+    ).toEqual(["Anywhere", "Queue and history", "Go to"]);
     expect(within(dlg).getByText("Command palette")).toBeTruthy();
     await userEvent.keyboard("{Escape}");
     expect(screen.queryByRole("dialog")).toBeNull();

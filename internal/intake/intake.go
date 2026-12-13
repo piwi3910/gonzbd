@@ -53,6 +53,10 @@ type Submission struct {
 	AllowDuplicate bool
 	// StartPaused records the job paused; the user resumes it.
 	StartPaused bool
+	// OutputDir, when non-nil, replaces the category's destination for this
+	// job. It is checked like a category's destination (see CategoryDir):
+	// relative to the complete folder and inside it ("" is the folder itself).
+	OutputDir *string
 }
 
 // Errors.
@@ -326,6 +330,11 @@ func (s *Service) options(ctx context.Context, sub Submission) (category, output
 	}
 	if outputDir, err = s.CategoryDir(cat.Dir); err != nil {
 		return "", "", 0, 0, &InputError{Title: "category " + strconv.Quote(cat.Name) + " has an unusable destination", Detail: err.Error()}
+	}
+	if sub.OutputDir != nil {
+		if outputDir, err = s.CategoryDir(*sub.OutputDir); err != nil {
+			return "", "", 0, 0, &InputError{Title: "invalid output_dir", Detail: err.Error()}
+		}
 	}
 	priority, pp = cat.Priority, cat.PostProcess
 	if sub.Priority != nil {

@@ -1,6 +1,7 @@
 // Package retention prunes old history. It removes terminal job rows from the
 // database and nothing else: output in the complete directory is never
-// touched (GONZBD-75).
+// touched (GONZBD-75). Failed jobs can be kept until they are handled:
+// retried (they leave the failed state) or removed (GONZBD-158).
 package retention
 
 import (
@@ -33,7 +34,11 @@ func (p *Pruner) PruneOnce(ctx context.Context) (int, error) {
 	if p.Now != nil {
 		now = p.Now
 	}
-	o := job.PruneOptions{KeepNewest: count}
+	keep, err := p.Settings.HistoryKeepFailed(ctx)
+	if err != nil {
+		return 0, err
+	}
+	o := job.PruneOptions{KeepNewest: count, KeepFailed: keep}
 	if days > 0 {
 		o.Before = now().AddDate(0, 0, -days)
 	}

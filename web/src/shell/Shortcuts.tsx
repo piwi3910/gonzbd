@@ -2,9 +2,9 @@ import { useEffect, useRef } from "react";
 import { Kbd, Modal } from "../ds/index.ts";
 import { navigate, type Route } from "../router.ts";
 
-// The shortcuts of Shortcuts.dc.html that the app implements. The history
-// rows of the design's "Queue and history" group are left out until History
-// has them: a row on this sheet must work.
+// The shortcuts of Shortcuts.dc.html that the app implements; a row on this
+// sheet must work. The rows of the "Queue and history" group that only the
+// queue has (pause, move, remove) say so.
 
 export interface ShortcutRow {
   label: string;
@@ -24,13 +24,14 @@ export const SHORTCUT_GROUPS: { title: string; rows: ShortcutRow[] }[] = [
     ],
   },
   {
-    title: "Queue",
+    title: "Queue and history",
     rows: [
       { label: "Next or previous row", keys: ["J", "K"] },
       { label: "Select row", keys: ["X"] },
+      { label: "Open details of the row", keys: ["Space"] },
       { label: "Select a range", keys: ["Shift", "click"] },
       { label: "Select all shown", keys: ["⌘", "A"] },
-      { label: "Pause or resume selected", keys: ["Space"] },
+      { label: "Queue: pause or resume selected", keys: ["Space"] },
       { label: "Move selected up or down", keys: ["⌥", "↑", "⌥", "↓"] },
       { label: "Move selected to top", keys: ["⌘", "↑"] },
       { label: "Remove selected, asks first", keys: ["⌫"] },

@@ -332,15 +332,24 @@ export const historyRows = [
     failure: null,
     reported_to: "Radarr",
     cost: null,
+    downloaded_bytes: 0,
   },
   {
     ...failedJobs[0]!,
+    bytes: 9_448_928_051,
     outcome: "failed",
     download_seconds: 375,
     postprocess_seconds: 0,
     output_path: "",
     reported_to: "Sonarr",
     cost: null,
+    // 8.6 of 8.8 GiB had arrived and the files are still in the incomplete folder.
+    downloaded_bytes: 9_234_179_072,
+    kept: {
+      dir: "/downloads/incomplete/job_01JF8PN2B9QX",
+      files: 41,
+      bytes: 9_234_179_072,
+    },
     failure: {
       stage: "repair",
       reason:
@@ -361,6 +370,7 @@ export const historyRows = [
     output_path: "",
     failure: null,
     reported_to: "",
+    downloaded_bytes: 0,
   },
 ];
 
@@ -851,7 +861,29 @@ export async function mockApi(
         return json(route, {
           history_retention_days: 0,
           history_retention_count: 0,
+          history_keep_failed: true,
         });
+      case "POST /api/v1/jobs/check-health": {
+        // One answer per uploaded file: "bad" is no NZB, "dup" has no figure,
+        // the first file is the artboard's 99.8%, the rest 99.1%.
+        const body = req.postData() ?? "";
+        const names = [...body.matchAll(/filename="([^"]+)"/g)].map(
+          (m) => m[1]!,
+        );
+        return json(route, {
+          items: names.map((n, i) => ({
+            index: i,
+            filename: n,
+            checked: !n.includes("bad"),
+            health: n.includes("bad") ? null : i === 0 ? 99.8 : 99.1,
+            verdict: n.includes("bad") ? "unknown" : "healthy",
+            sampled: 12,
+            par2_blocks: 100,
+            servers: [],
+            ...(n.includes("bad") ? { error: "not an NZB document" } : {}),
+          })),
+        });
+      }
       case "GET /api/v1/jobs/9/logs":
         return json(route, {
           job_id: "9",

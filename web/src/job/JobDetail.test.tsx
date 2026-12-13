@@ -85,6 +85,9 @@ const settings = (over: Record<string, unknown> = {}) => ({
   output_path: "/downloads/complete/movies/Blender.Open.Movie",
   space_needed_bytes: 76 * GIB,
   retries: 0,
+  direct_unpack: true,
+  direct_unpack_override: null,
+  notify_on_completion: true,
   ...over,
 });
 
@@ -606,6 +609,78 @@ describe("Job detail screen", () => {
         post_process: 0,
       }),
     );
+  });
+
+  // GONZBD-158: direct unpack and notify are the job's own flags.
+  it("shows the direct unpack and notify switches with the artboard's hints and names the client", async () => {
+    setup(
+      "downloading",
+      {},
+      { direct_unpack: true, notify_on_completion: true },
+    );
+    const direct = await screen.findByRole("switch", { name: /Direct unpack/ });
+    expect((direct as HTMLInputElement).checked).toBe(true);
+    expect(
+      screen.getByText("Extract finished volumes while the rest downloads"),
+    ).toBeTruthy();
+    const notify = screen.getByRole("switch", {
+      name: /Notify Radarr on completion/,
+    });
+    expect((notify as HTMLInputElement).checked).toBe(true);
+    expect(
+      screen.getByText("Via its history poll; no push needed"),
+    ).toBeTruthy();
+  });
+
+  it("sets direct_unpack and notify_on_completion through PATCH", async () => {
+    const { calls } = setup(
+      "downloading",
+      {},
+      { direct_unpack: true, notify_on_completion: true },
+    );
+    await userEvent.click(
+      await screen.findByRole("switch", { name: /Direct unpack/ }),
+    );
+    await waitFor(() =>
+      expect(sent(calls, "PATCH", "/api/v1/jobs/a")).toContainEqual({
+        direct_unpack: false,
+      }),
+    );
+    await userEvent.click(
+      screen.getByRole("switch", { name: /Notify Radarr on completion/ }),
+    );
+    await waitFor(() =>
+      expect(sent(calls, "PATCH", "/api/v1/jobs/a")).toContainEqual({
+        notify_on_completion: false,
+      }),
+    );
+  });
+
+  it("keeps notify editable on a finished job and disables direct unpack without extraction", async () => {
+    const { calls } = setup(
+      "completed",
+      {},
+      { direct_unpack: true, notify_on_completion: true },
+    );
+    const direct = await screen.findByRole("switch", { name: /Direct unpack/ });
+    expect((direct as HTMLInputElement).disabled).toBe(true);
+    const notify = screen.getByRole("switch", {
+      name: /Notify Radarr on completion/,
+    });
+    expect((notify as HTMLInputElement).disabled).toBe(false);
+    await userEvent.click(notify);
+    await waitFor(() =>
+      expect(sent(calls, "PATCH", "/api/v1/jobs/a")).toContainEqual({
+        notify_on_completion: false,
+      }),
+    );
+  });
+
+  it("turns direct unpack off and disables it when the job does not extract", async () => {
+    setup("downloading", {}, { post_process: 1, direct_unpack: true });
+    const none = await screen.findByRole("switch", { name: /Direct unpack/ });
+    expect((none as HTMLInputElement).disabled).toBe(true);
+    expect((none as HTMLInputElement).checked).toBe(false);
   });
 
   // Failed jobs get the two retries; each is one call with its mode.

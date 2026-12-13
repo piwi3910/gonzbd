@@ -44,6 +44,9 @@ func (f ListFilter) where() (string, []any) {
 		conds = append(conds, `category = ?`)
 		args = append(args, f.Category)
 	}
+	if f.HideSilent {
+		conds = append(conds, `NOT (state = 'completed' AND notify_on_completion = 0)`)
+	}
 	if len(conds) == 0 {
 		return "", nil
 	}

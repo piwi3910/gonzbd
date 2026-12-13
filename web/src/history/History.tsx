@@ -50,6 +50,7 @@ import {
   tookText,
 } from "./model.ts";
 import { Retention } from "./Retention.tsx";
+import { useRowKeys } from "../shell/useRowKeys.ts";
 import { useHistoryData } from "./useHistoryData.ts";
 import "../queue/queue.css";
 import "./history.css";
@@ -109,6 +110,7 @@ export function History() {
   const [page, setPage] = useState(1);
   const [selected, setSelected] = useState<Set<string>>(new Set());
   const [open, setOpen] = useState<HistoryJob | null>(null);
+  const [cursor, setCursor] = useState<string | null>(null);
   const [categories, setCategories] = useState<Category[]>([]);
   const [removal, setRemoval] = useState<Removal | null>(null);
   const [removing, setRemoving] = useState(false);
@@ -164,6 +166,27 @@ export function History() {
       return next.size === s.size ? s : next;
     });
   }, [list]);
+
+  // J and K move the cursor, X selects its row, Space (or Enter) opens it.
+  const ids = useMemo(() => jobs.map((j) => j.id), [jobs]);
+  useRowKeys({
+    ids,
+    cursor,
+    setCursor,
+    toggle: (id) =>
+      setSelected((s) => {
+        const n = new Set(s);
+        if (!n.delete(id)) n.add(id);
+        return n;
+      }),
+    open: (id) => {
+      const j = jobs.find((x) => x.id === id);
+      if (j) setOpen(j);
+    },
+  });
+  useEffect(() => {
+    if (cursor !== null && !ids.includes(cursor)) setCursor(null);
+  }, [ids, cursor]);
 
   const picked = jobs.filter((j) => selected.has(j.id));
   const pickedFailed = picked.filter((j) => j.state === "failed");
@@ -609,6 +632,7 @@ export function History() {
                             className={
                               "az-table__row--click" +
                               (selected.has(j.id) ? " gz-selected" : "") +
+                              (cursor === j.id ? " gz-cursor" : "") +
                               (open?.id === j.id ? " gz-open" : "")
                             }
                             onClick={(e) => {
@@ -618,6 +642,7 @@ export function History() {
                                 )
                               )
                                 return;
+                              setCursor(j.id);
                               setOpen(j);
                             }}
                           >

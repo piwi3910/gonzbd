@@ -80,6 +80,8 @@ const screens: Screen[] = [
       await expect(p.getByText("1 duplicate", { exact: true })).toBeVisible();
       await expect(p.getByText("Not an NZB", { exact: true })).toBeVisible();
       await expect(p.getByText(/Already downloaded 13:57/)).toBeVisible();
+      // The sampled availability of the files that are real NZBs (GONZBD-158).
+      await expect(p.getByText("Health 99.8%")).toBeVisible();
     },
   },
   { name: "history", hash: "#/history", ready: heading("History") },
@@ -554,6 +556,11 @@ for (const theme of ["dark", "light"] as Theme[]) {
     await expect(dlg.getByText("Not enough repair data")).toBeVisible();
     await expect(dlg.getByText("Missing by server")).toBeVisible();
     await expect(dlg.getByText("3.4% missing")).toBeVisible();
+    // What the failed job downloaded and left behind (GONZBD-158).
+    await expect(dlg.getByText("8.6 of 8.8 GiB")).toBeVisible();
+    await expect(
+      dlg.getByText("/downloads/incomplete/job_01JF8PN2B9QX"),
+    ).toBeVisible();
     await shot(page, "history-failure", theme);
     await page.keyboard.press("Escape");
     // The failure reason filter narrows the list to the jobs recorded with it.
@@ -593,6 +600,39 @@ for (const theme of ["dark", "light"] as Theme[]) {
     await shot(page, "history-remove", theme);
     await confirm.getByRole("button", { name: "Remove from history" }).click();
     await expect(page.getByText(/Removed 2 jobs from history/)).toBeVisible();
+  });
+
+  test(`history / ${theme} J and K move, X selects and Space opens the details, and the retention card keeps failed jobs`, async ({
+    page,
+  }) => {
+    // The row keys of GONZBD-158 and the keep-failed switch of the Retention card.
+    await open(page, theme, "#/history");
+    await expect(
+      page.getByRole("table", { name: "Finished jobs" }),
+    ).toBeVisible();
+    await page.keyboard.press("j");
+    await page.keyboard.press("j");
+    await expect(page.locator("tr.gz-cursor")).toContainText(
+      "Another.Show.S02E05.720p",
+    );
+    await page.keyboard.press("x");
+    await expect(
+      page.getByRole("toolbar", { name: "Actions for the selected jobs" }),
+    ).toBeVisible();
+    await page.keyboard.press("k");
+    await expect(page.locator("tr.gz-cursor")).toContainText(
+      "Finished.Movie.2025.2160p",
+    );
+    await page.keyboard.press("j");
+    await page.keyboard.press(" ");
+    await expect(
+      page.getByRole("dialog", { name: "Another.Show.S02E05.720p" }),
+    ).toBeVisible();
+    await expect(
+      page.getByRole("switch", { name: "Keep failed jobs until handled" }),
+    ).toBeChecked();
+    await shot(page, "history-keys", theme);
+    await audit(page);
   });
 
   test(`bell / ${theme} panel lists the latest entries and is axe clean`, async ({

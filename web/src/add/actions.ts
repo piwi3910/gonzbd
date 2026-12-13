@@ -58,6 +58,21 @@ export interface CheckItem {
   error?: string;
 }
 
+/** One answer of POST /api/v1/jobs/check-health: the sampled health of one NZB. */
+export interface HealthItem {
+  index: number;
+  filename?: string;
+  /** False when no server could be asked or the file was not reached. */
+  checked: boolean;
+  /** Predicted share of the NZB's articles the servers have, in percent. */
+  health: number | null;
+  verdict: "healthy" | "repairable" | "likely_to_fail" | "unknown";
+  detail?: string;
+  error?: string;
+  sampled: number;
+  par2_blocks: number;
+}
+
 /** What the user put into the dialog: a file or a URL, to be checked and sent. */
 export type Source =
   { kind: "file"; file: File } | { kind: "url"; url: string };
@@ -90,6 +105,25 @@ export const checkDuplicates = (sources: Source[]) =>
     body: sourceForm(sources),
   }).then((r) => r.items ?? []);
 
+/**
+ * Samples the NZB files on the servers before they are jobs (a few STAT per
+ * file). Answers in file order; sources that are URLs are not sent. Pass a
+ * signal to stop the check when the dialog closes.
+ */
+export const checkHealth = (files: File[], signal?: AbortSignal) => {
+  const form = new FormData();
+  for (const f of files) form.append("nzb", f, f.name);
+  return api<{ items: HealthItem[] }>("/api/v1/jobs/check-health", {
+    method: "POST",
+    body: form,
+    signal,
+  }).then((r) => r.items ?? []);
+};
+
+/** "99.8%" for a predicted health; whole numbers stay whole. */
+export const healthText = (pct: number) =>
+  `${pct >= 100 ? "100" : pct.toFixed(1).replace(/\.0$/, "")}%`;
+
 /** Options of one item, as the API's "items" array takes them. */
 export interface ItemOptions {
   name?: string;
@@ -99,6 +133,8 @@ export interface ItemOptions {
 }
 
 export interface SubmitOptions {
+  /** A folder under the complete folder for every file; "" uses the category's. */
+  output_dir?: string;
   post_process?: number;
   password?: string;
   start_paused?: boolean;
@@ -114,6 +150,7 @@ export function submitAll(
   if (o.post_process !== undefined)
     form.append("post_process", String(o.post_process));
   if (o.password) form.append("password", o.password);
+  if (o.output_dir) form.append("output_dir", o.output_dir);
   if (o.start_paused) form.append("start_paused", "true");
   form.append("items", JSON.stringify(items));
   return api<SubmitResult>("/api/v1/jobs", { method: "POST", body: form });

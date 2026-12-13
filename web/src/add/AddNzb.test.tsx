@@ -11,7 +11,7 @@ import userEvent from "@testing-library/user-event";
 import { setCsrfToken } from "../api/client.ts";
 import { mockApi } from "../test/helpers.ts";
 import { AddNzb } from "./AddNzb.tsx";
-import type { CheckItem } from "./actions.ts";
+import type { CheckItem, HealthItem } from "./actions.ts";
 
 const nzb = (name: string, body = "<nzb/>") =>
   new File([body], name, { type: "application/x-nzb" });
@@ -324,5 +324,164 @@ describe("Add NZB dialog", () => {
     expect(within(dup).getByText(/b.nzb is in this list twice/)).toBeTruthy();
     expect(screen.getByRole("button", { name: "Add 1 NZB" })).toBeTruthy();
     expect(calls.filter((c) => c.path === "/api/v1/jobs")).toHaveLength(0);
+  });
+});
+
+// GONZBD-158: the sampled availability of each NZB is shown before it is added.
+describe("Add NZB health and output folder", () => {
+  const health = (over: Partial<HealthItem> = {}): HealthItem => ({
+    index: 0,
+    checked: true,
+    health: 99.8,
+    verdict: "healthy",
+    sampled: 12,
+    par2_blocks: 100,
+    ...over,
+  });
+
+  function setupHealth(
+    answers: HealthItem[] | "fail",
+    submit: (form: Form) => Response = () =>
+      new Response(JSON.stringify({ ids: ["a"], jobs: [], items: [] }), {
+        status: 201,
+      }),
+  ) {
+    const onClose = vi.fn();
+    const onAdded = vi.fn();
+    const api = mockApi({
+      "GET /api/v1/categories": { categories },
+      "GET /api/v1/storage": {
+        dirs: [{ role: "complete", path: "/downloads/complete" }],
+      },
+      "POST /api/v1/jobs/check-duplicates": ({
+        init,
+      }: {
+        init: RequestInit | undefined;
+      }) => {
+        const form = init!.body as Form;
+        const names = form.getAll("nzb").map((x) => (x as File).name);
+        return {
+          items: names.map((n, i) => ({ ...item(n), index: i })),
+        };
+      },
+      "POST /api/v1/jobs/check-health": () =>
+        answers === "fail"
+          ? new Response(JSON.stringify({ error: "no" }), { status: 501 })
+          : { items: answers },
+      "POST /api/v1/jobs": ({ init }: { init: RequestInit | undefined }) =>
+        submit(init?.body as Form),
+    });
+    vi.stubGlobal("fetch", api.fetch);
+    const view = render(<AddNzb open onClose={onClose} onAdded={onAdded} />);
+    return { ...api, onAdded, onClose, view };
+  }
+
+  it("replaces Valid NZB with the sampled health of each file, toned by the verdict", async () => {
+    const { calls } = setupHealth([
+      health({ health: 99.8 }),
+      health({
+        index: 1,
+        health: 62.5,
+        verdict: "likely_to_fail",
+        detail: "More articles look missing than the PAR2 blocks can rebuild.",
+      }),
+      health({ index: 2, health: 100 }),
+    ]);
+    await drop([nzb("a.nzb"), nzb("b.nzb"), nzb("c.nzb")]);
+    expect(await screen.findByText("Health 99.8%")).toBeTruthy();
+    expect(screen.getByText("Health 62.5%").className).toContain("bad");
+    expect(screen.getByText("Health 99.8%").className).toContain("good");
+    expect(screen.getByText("Health 100%")).toBeTruthy();
+    expect(screen.queryByText("Valid NZB")).toBeNull();
+    // The reason of a bad verdict is on the row; a healthy file says nothing more.
+    expect(
+      screen.getByText(/More articles look missing than the PAR2 blocks/),
+    ).toBeTruthy();
+    // One call for the three files, in file order, and nothing was added.
+    const sent = calls.filter((c) => c.path === "/api/v1/jobs/check-health");
+    expect(sent).toHaveLength(1);
+    expect(
+      (sent[0]!.body as Form).getAll("nzb").map((f) => (f as File).name),
+    ).toEqual(["a.nzb", "b.nzb", "c.nzb"]);
+    expect(calls.filter((c) => c.path === "/api/v1/jobs")).toHaveLength(0);
+  });
+
+  it("keeps Valid NZB when no health is known and never blocks the add", async () => {
+    setupHealth([health({ health: null, checked: false, verdict: "unknown" })]);
+    await drop([nzb("a.nzb")]);
+    expect(await screen.findByText("Valid NZB")).toBeTruthy();
+    expect(
+      (screen.getByRole("button", { name: "Add 1 NZB" }) as HTMLButtonElement)
+        .disabled,
+    ).toBe(false);
+    cleanup();
+    vi.unstubAllGlobals();
+    setupHealth("fail");
+    await drop([nzb("a.nzb")]);
+    expect(await screen.findByText("Valid NZB")).toBeTruthy();
+    expect(screen.queryByText(/Health \d/)).toBeNull();
+  });
+
+  it("stops the checks that are still running when the dialog goes away", async () => {
+    let signal: AbortSignal | undefined;
+    const api = mockApi({
+      "GET /api/v1/categories": { categories },
+      "POST /api/v1/jobs/check-duplicates": { items: [item("a.nzb")] },
+    });
+    vi.stubGlobal("fetch", (url: string, init?: RequestInit) => {
+      if (String(url).endsWith("/jobs/check-health")) {
+        signal = init?.signal ?? undefined;
+        return new Promise(() => undefined); // never answers
+      }
+      return api.fetch(url, init);
+    });
+    const { unmount } = render(
+      <AddNzb open onClose={vi.fn()} onAdded={vi.fn()} />,
+    );
+    await drop([nzb("a.nzb")]);
+    await waitFor(() => expect(signal).toBeDefined());
+    expect(signal!.aborted).toBe(false);
+    unmount();
+    expect(signal!.aborted).toBe(true);
+  });
+
+  it("sends the custom output folder with the submit and counts three advanced options", async () => {
+    const { calls, onAdded } = setupHealth([health()]);
+    await drop([nzb("a.nzb")]);
+    await screen.findByText("Health 99.8%");
+    expect(screen.getByText("3 options")).toBeTruthy();
+    await userEvent.click(screen.getByRole("button", { name: /Advanced/ }));
+    const folder = screen.getByLabelText("Custom output folder");
+    expect(screen.getByText(/Under \/downloads\/complete/)).toBeTruthy();
+    await userEvent.type(folder, " films/4k ");
+    await userEvent.click(screen.getByRole("button", { name: "Add 1 NZB" }));
+    await waitFor(() => expect(onAdded).toHaveBeenCalled());
+    const [form] = submits(calls);
+    expect(form!.get("output_dir")).toBe("films/4k");
+  });
+
+  it("shows the refusal of a bad output folder and keeps the dialog", async () => {
+    const { onAdded } = setupHealth(
+      [health()],
+      () =>
+        new Response(
+          JSON.stringify({
+            error: "invalid output_dir",
+            detail: 'destination "../x" is outside the complete directory',
+            field: "output_dir",
+          }),
+          { status: 400 },
+        ),
+    );
+    await drop([nzb("a.nzb")]);
+    await screen.findByText("Health 99.8%");
+    await userEvent.click(screen.getByRole("button", { name: /Advanced/ }));
+    await userEvent.type(screen.getByLabelText("Custom output folder"), "../x");
+    await userEvent.click(screen.getByRole("button", { name: "Add 1 NZB" }));
+    const alert = await screen.findByText("Could not add the NZBs");
+    expect(alert.closest(".az-alert")!.textContent).toContain(
+      "invalid output_dir: destination",
+    );
+    expect(onAdded).not.toHaveBeenCalled();
   });
 });

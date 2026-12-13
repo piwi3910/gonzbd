@@ -5,6 +5,7 @@ import (
 	"errors"
 	"fmt"
 	"net/http"
+	"slices"
 	"strconv"
 	"strings"
 	"time"
@@ -17,6 +18,9 @@ import (
 // repo filter cannot express, so that case filters here.
 func (a *API) listJobs(ctx context.Context, states []job.State, category, search string, newestFirst bool, start, limit int) ([]job.Job, int, error) {
 	f := job.ListFilter{States: states, Search: search, NewestFirst: newestFirst}
+	// A completed job whose notify flag is off is not listed for the client
+	// (GONZBD-158); it stays in gonzbd's own history.
+	f.HideSilent = slices.Contains(states, job.Completed)
 	if keyID, limited := ownOnly(ctx); limited {
 		// A key limited to its own jobs sees only those: filter before paging.
 		own, err := a.o.Keys.Owned(ctx, keyID)

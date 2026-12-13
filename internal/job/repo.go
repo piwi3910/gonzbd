@@ -126,6 +126,7 @@ func (r *Repo) Create(ctx context.Context, n NewJob) (Job, error) {
 // applyIntake copies the intake fields of n onto j.
 func (j *Job) applyIntake(n NewJob) {
 	j.OutputDir, j.Source, j.NZBHash = n.OutputDir, n.Source, n.NZBHash
+	j.NotifyOnCompletion = true
 	j.PostProcess = DefaultPostProcess
 	if n.PostProcess != nil {
 		j.PostProcess = *n.PostProcess
@@ -143,15 +144,21 @@ func insertJob(ctx context.Context, tx *sql.Tx, j Job, pos int64, nzb []byte) er
 	return err
 }
 
-const jobCols = `id, name, category, priority, state, explanation, password, bytes, output_dir, post_process, source, nzb_hash, created_at, updated_at`
+const jobCols = `id, name, category, priority, state, explanation, password, bytes, output_dir, post_process, source, nzb_hash, created_at, updated_at, direct_unpack, notify_on_completion`
 
 type scanner interface{ Scan(...any) error }
 
 func scanJob(sc scanner) (Job, error) {
 	var j Job
 	var state, created, updated string
-	if err := sc.Scan(&j.ID, &j.Name, &j.Category, &j.Priority, &state, &j.Explanation, &j.Password, &j.Bytes, &j.OutputDir, &j.PostProcess, &j.Source, &j.NZBHash, &created, &updated); err != nil {
+	var du, notify int
+	if err := sc.Scan(&j.ID, &j.Name, &j.Category, &j.Priority, &state, &j.Explanation, &j.Password, &j.Bytes, &j.OutputDir, &j.PostProcess, &j.Source, &j.NZBHash, &created, &updated, &du, &notify); err != nil {
 		return Job{}, err
+	}
+	j.NotifyOnCompletion = notify != 0
+	if du >= 0 {
+		b := du != 0
+		j.DirectUnpack = &b
 	}
 	j.State = State(state)
 	var err error

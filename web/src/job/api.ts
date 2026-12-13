@@ -38,6 +38,10 @@ export interface JobEdit {
   priority?: number;
   /** An ISO time to pause until, or null to clear the timer. */
   paused_until?: string | null;
+  /** Extract while downloading for this job; null follows the category and the default. */
+  direct_unpack?: boolean | null;
+  /** List the job as completed in the history the SABnzbd clients poll. */
+  notify_on_completion?: boolean;
 }
 
 export const patchJob = (id: string, edit: JobEdit) =>
