@@ -115,6 +115,15 @@ type Options struct {
 	// category). The engine reads it about once a second while it works.
 	CategoryPolicies func(ctx context.Context) map[string]CategoryPolicy
 
+	// StartFloor, when set, returns the free space in bytes below which no new
+	// job starts: both IncompleteDir and CompleteDir are checked before each
+	// start, and running jobs are left alone (GONZBD-145). 0 disables it.
+	StartFloor func() int64
+	// OnStartHold, when set, is called when starting jobs is held for lack of
+	// free space (held) and when it is released again, with the reason. It
+	// runs on the scheduling goroutine and must not block.
+	OnStartHold func(held bool, reason string)
+
 	// SyncFile, when set, replaces fsync of a download file at checkpoints
 	// (test seam: a slow disk).
 	SyncFile func(f *os.File) error
@@ -198,6 +207,7 @@ type Engine struct {
 
 	lim    *limiter
 	caps   categoryCaps // per-category speed caps (GONZBD-137)
+	scopes scopeState   // schedule rules scoped to categories (GONZBD-144)
 	mem    *sem
 	health *health   // per-server connection health (GONZBD-107)
 	prio   flushPrio // final flushes in progress (GONZBD-112)
@@ -209,6 +219,8 @@ type Engine struct {
 	slots   map[string]*sem
 
 	quiesced atomic.Bool // no job starts (see Quiesce)
+	startMu  sync.Mutex
+	startWhy string // why starting is held for lack of space; "" when it is not
 
 	pauseMu sync.Mutex
 	paused  bool
@@ -231,6 +243,7 @@ type Engine struct {
 }
 
 type runHandle struct {
+	catKey string // PolicyKey of the job's category
 	cancel context.CancelCauseFunc
 	done   chan struct{}
 	// released is set once the job's fetching is over: the job no longer
@@ -443,10 +456,15 @@ func (e *Engine) startJobs(ctx context.Context, wg *sync.WaitGroup) error {
 	if e.quiesced.Load() {
 		return nil
 	}
+	if e.checkStartHold() {
+		return nil
+	}
 	e.mu.Lock()
 	free := e.o.MaxActiveJobs
-	for _, h := range e.running {
-		if !h.released.Load() {
+	for id, h := range e.running {
+		// A run a category rule holds back does not occupy a slot: it would
+		// keep the other categories from downloading.
+		if !h.released.Load() && !e.heldByCategory(h.catKey, e.forced[id]) {
 			free--
 		}
 	}
@@ -468,13 +486,16 @@ func (e *Engine) startJobs(ctx context.Context, wg *sync.WaitGroup) error {
 		if free <= 0 && !e.isForced(j.ID) {
 			continue
 		}
+		if e.heldByCategory(policyKey(j.Category), e.isForced(j.ID)) {
+			continue // a schedule rule holds this category back; the job stays queued
+		}
 		if err := e.o.Jobs.Transition(ctx, j.ID, job.Downloading, ""); err != nil {
 			e.log.Warn("engine: cannot start job", "job", j.ID, "err", err)
 			continue
 		}
 		free--
 		jc, cancel := context.WithCancelCause(ctx)
-		h := &runHandle{cancel: cancel, done: make(chan struct{})}
+		h := &runHandle{catKey: policyKey(j.Category), cancel: cancel, done: make(chan struct{})}
 		e.mu.Lock()
 		e.running[j.ID] = h
 		e.mu.Unlock()

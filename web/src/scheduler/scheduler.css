@@ -61,6 +61,38 @@
 .gz-sc-cell--mixed {
   box-shadow: inset 0 -4px 0 rgba(0, 0, 0, 0.28);
 }
+/* A rule scoped to categories holds in this hour: a dot, as the global state stays the cell's colour. */
+.gz-sc-cell--scoped {
+  position: relative;
+}
+.gz-sc-cell--scoped::after {
+  content: "";
+  position: absolute;
+  top: 5px;
+  right: 5px;
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background: rgba(0, 0, 0, 0.55);
+  box-shadow: 0 0 0 1px rgba(255, 255, 255, 0.55);
+}
+
+/* The Overrides card: the same padding and rhythm as the week card. */
+.gz-sc-overrides {
+  padding: 22px;
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+  min-width: 0;
+}
+.gz-sc-ctl {
+  display: inline-flex;
+  align-items: center;
+  gap: 12px;
+}
+.gz-sc-size {
+  width: 120px;
+}
 
 .gz-sc-split {
   display: flex;
@@ -68,8 +100,14 @@
   gap: 18px;
   align-items: flex-start;
 }
-.gz-sc-rules {
+.gz-sc-main {
   flex: 999 1 640px;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 18px;
+}
+.gz-sc-rules {
   min-width: 0;
   overflow: hidden;
 }

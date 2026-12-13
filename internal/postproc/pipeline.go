@@ -14,6 +14,7 @@ import (
 	"fmt"
 	"io"
 	"log/slog"
+	"strings"
 	"sync"
 	"time"
 
@@ -103,6 +104,11 @@ type Pipeline struct {
 	running map[string]context.CancelFunc
 	paused  bool
 	resume  chan struct{} // closed when unpaused; replaced on pause
+	// heldCats are the categories a schedule rule scoped to them keeps from
+	// starting stages (lower-case names); changed is closed and replaced
+	// whenever they change. See SetCategoriesPaused.
+	heldCats map[string]bool
+	changed  chan struct{}
 
 	bg sync.WaitGroup
 }
@@ -119,7 +125,7 @@ func New(o Options) *Pipeline {
 	if l == nil {
 		l = slog.New(slog.NewTextHandler(io.Discard, nil))
 	}
-	return &Pipeline{o: o, log: l, running: map[string]context.CancelFunc{}}
+	return &Pipeline{o: o, log: l, running: map[string]context.CancelFunc{}, changed: make(chan struct{})}
 }
 
 // Supervisor returns the supervisor the pipeline was configured with, for
@@ -157,17 +163,44 @@ func (p *Pipeline) SetPaused(paused bool) {
 	}
 }
 
-func (p *Pipeline) waitUnpaused(ctx context.Context) error {
+// categoryKey is how a job's category is matched: lower case, "" for the
+// default category ("*"), the key the engine's PolicyKey gives.
+func categoryKey(c string) string {
+	if c == "*" {
+		return ""
+	}
+	return strings.ToLower(c)
+}
+
+// SetCategoriesPaused makes post-processing wait for the jobs of the given
+// categories (keys as categoryKey makes them) even while the global pause is off: a
+// schedule rule scoped to categories pauses it for them only (GONZBD-144).
+// Stages already running finish. A nil map lifts every such hold.
+func (p *Pipeline) SetCategoriesPaused(cats map[string]bool) {
+	p.mu.Lock()
+	defer p.mu.Unlock()
+	p.heldCats = cats
+	close(p.changed)
+	p.changed = make(chan struct{})
+}
+
+func (p *Pipeline) waitUnpaused(ctx context.Context, category string) error {
 	for {
 		p.mu.Lock()
-		if !p.paused {
+		paused := p.paused
+		if !paused && !p.heldCats[categoryKey(category)] {
 			p.mu.Unlock()
 			return ctx.Err()
 		}
-		ch := p.resume
+		var ch chan struct{}
+		if paused {
+			ch = p.resume
+		}
+		changed := p.changed
 		p.mu.Unlock()
 		select {
 		case <-ch:
+		case <-changed:
 		case <-ctx.Done():
 			return ctx.Err()
 		}
@@ -260,7 +293,7 @@ func (p *Pipeline) Process(ctx context.Context, jobID string) error {
 		}
 	}
 	for _, s := range p.o.Stages[start:] {
-		if err := p.waitUnpaused(ctx); err != nil {
+		if err := p.waitUnpaused(ctx, j.Category); err != nil {
 			return err
 		}
 		if j, err = p.o.Jobs.Get(ctx, jobID); err != nil {
@@ -288,7 +321,7 @@ func (p *Pipeline) Process(ctx context.Context, jobID string) error {
 		}
 	}
 
-	if err := p.waitUnpaused(ctx); err != nil {
+	if err := p.waitUnpaused(ctx, j.Category); err != nil {
 		return err
 	}
 	if j, err = p.o.Jobs.Get(ctx, jobID); err != nil {
@@ -357,7 +390,7 @@ func (p *Pipeline) attempts(ctx context.Context, j job.Job, stage string, fn fun
 		if failures >= p.o.MaxAttempts {
 			return false, p.fail(ctx, j, stage, lastErr, failures)
 		}
-		if err := p.waitUnpaused(ctx); err != nil {
+		if err := p.waitUnpaused(ctx, j.Category); err != nil {
 			return false, err
 		}
 		id, n, err := p.beginAttempt(ctx, j.ID, stage)

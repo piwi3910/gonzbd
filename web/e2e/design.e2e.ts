@@ -121,6 +121,15 @@ const screens: Screen[] = [
         p.getByRole("grid", { name: "Effective week" }),
       ).toBeVisible();
       await expect(p.getByText(/^Now: /)).toBeVisible();
+      // The Overrides card of the artboard: vacation mode off, a 50 GB threshold, worker priority on.
+      await expect(p.getByRole("heading", { name: "Overrides" })).toBeVisible();
+      await expect(
+        p.getByRole("switch", { name: "Vacation mode" }),
+      ).not.toBeChecked();
+      await expect(p.getByLabel("Free space threshold")).toHaveValue("50 GB");
+      await expect(
+        p.getByRole("switch", { name: "Lower worker priority" }),
+      ).toBeChecked();
       await p.getByRole("button", { name: "Edit Evenings" }).click();
       await expect(p.getByRole("dialog", { name: "Edit rule" })).toBeVisible();
       await expect(p.getByLabel("Speed limit")).toHaveValue("40 MiB/s");
@@ -892,5 +901,43 @@ for (const theme of ["dark", "light"] as Theme[]) {
     await expect(dlg.getByText("Password and sign-in")).toBeVisible();
     await audit(page);
     await shot(page, "command-palette-search", theme);
+  });
+}
+
+// ---- GONZBD-145: the Overrides card of the Scheduler artboard ----
+
+for (const theme of ["dark", "light"] as Theme[]) {
+  test(`scheduler overrides / ${theme} / vacation mode asks for its last day, saves it and stays axe clean`, async ({
+    page,
+  }) => {
+    // The Overrides card: vacation mode off, "50 GB" threshold, worker priority on; switching vacation on adds a date.
+    await page.setViewportSize({ width: 1440, height: 900 });
+    await page.addInitScript(
+      (t) => window.localStorage.setItem("gonzbd.theme", t),
+      theme,
+    );
+    const writes = await mockApi(page);
+    await page.goto("/#/scheduler");
+    await expect(
+      page.getByRole("heading", { name: "Overrides" }),
+    ).toBeVisible();
+    await expect(
+      page.getByText("nice 15 for par2 and extraction, 08:00–23:00"),
+    ).toBeVisible();
+    await shot(page, "scheduler-overrides", theme);
+    await page
+      .locator("label.az-check")
+      .filter({ has: page.getByRole("switch", { name: "Vacation mode" }) })
+      .click();
+    await expect(page.getByLabel("Vacation ends after")).toBeVisible();
+    const put = writes.find(
+      (w) => w.method === "PUT" && w.path === "/api/v1/schedule/overrides",
+    );
+    const body = JSON.parse(put?.body ?? "{}");
+    expect(body.vacation.enabled).toBe(true);
+    expect(body.vacation.until).toMatch(/^\d{4}-\d{2}-\d{2}$/);
+    expect(body.low_disk.min_free_bytes).toBe(50 * 1024 ** 3);
+    await audit(page);
+    await shot(page, "scheduler-overrides-vacation", theme);
   });
 }

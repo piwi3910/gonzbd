@@ -59,8 +59,17 @@ type Options struct {
 	OnApplied func(ctx context.Context)
 	// OnEvent runs when a rule starts or ends holding.
 	OnEvent func(Event)
-	Clock   Clock
-	Logger  *slog.Logger
+	// Scopes receives what the rules scoped to categories hold back, whenever
+	// it changes (GONZBD-144); nil leaves category rules unenforced.
+	Scopes ScopeApplier
+	// OnScopes runs after the scopes changed, so clients can look again at
+	// what holds their jobs.
+	OnScopes func(Scopes)
+	// OnVacationEnded runs when vacation mode switched itself off at its end
+	// date; until is the last day it covered (GONZBD-145).
+	OnVacationEnded func(ctx context.Context, until string)
+	Clock           Clock
+	Logger          *slog.Logger
 }
 
 // Scheduler applies the schedule's rules at their boundaries.
@@ -84,6 +93,12 @@ type Scheduler struct {
 	inForce   map[string]string // dimension -> span (rule ID and start) last applied
 	reapply   map[string]bool   // dimensions to apply again at the next evaluation
 	overrides map[string]bool
+
+	ov       Overrides         // the stored overrides (GONZBD-145)
+	vacOn    bool              // vacation mode was in force at the last evaluation
+	scopes   Scopes            // the category rules in force (GONZBD-144)
+	scopeSig map[string]string // per dimension, which category rules were in force
+	scopeMu  sync.Mutex        // one scope computation at a time
 }
 
 // New returns a Scheduler.
@@ -96,7 +111,7 @@ func New(o Options) *Scheduler {
 	}
 	return &Scheduler{
 		o: o, wake: make(chan struct{}, 1), overrides: map[string]bool{}, loc: time.UTC,
-		inForce: map[string]string{}, reapply: map[string]bool{},
+		inForce: map[string]string{}, reapply: map[string]bool{}, ov: DefaultOverrides(), scopeSig: map[string]string{},
 	}
 }
 
@@ -131,7 +146,12 @@ func (s *Scheduler) load(ctx context.Context) error {
 		s.o.Logger.Warn("schedule: bad stored time zone, using UTC", "zone", c.Timezone, "err", err)
 		loc = time.UTC
 	}
+	ov, err := s.o.Repo.Overrides(ctx)
+	if err != nil {
+		return err
+	}
 	s.mu.Lock()
+	s.ov = ov
 	c.Rules = c.inForce() // a paused schedule applies nothing
 	s.cfg, s.loc = c, loc
 	if len(s.inForce) == 0 {
@@ -183,6 +203,8 @@ func (s *Scheduler) Manual(dim string) {
 	s.mu.Lock()
 	s.overrides[dim] = true
 	s.mu.Unlock()
+	// A manual change outranks the category rules of its switch too.
+	s.pushScopes()
 }
 
 // Reapply makes the rules in force for the given dimensions take over again
@@ -206,7 +228,15 @@ func (s *Scheduler) Effective(ctx context.Context, anchor time.Time) (Effective,
 	if err != nil {
 		return Effective{}, err
 	}
-	eff := Resolve(c, s.o.Clock.Now(), anchor)
+	now := s.o.Clock.Now()
+	eff := Resolve(c, now, anchor)
+	s.mu.Lock()
+	ov, loc := s.ov, s.loc
+	s.mu.Unlock()
+	if on, end := ov.Vacation.ActiveAt(now, loc); on {
+		e := end.UTC()
+		eff.Vacation = &VacationInfo{Until: ov.Vacation.Until, EndsAt: e}
+	}
 	s.mu.Lock()
 	for d := range s.overrides {
 		eff.Overrides = append(eff.Overrides, d)
@@ -216,22 +246,30 @@ func (s *Scheduler) Effective(ctx context.Context, anchor time.Time) (Effective,
 	return eff, nil
 }
 
-// ForceBlocked returns the rule that keeps Force-priority jobs from running
-// right now: a pause-downloads rule in force that does not let them ignore
-// it, unless something outranks the rule (a manual resume, a timed change).
-func (s *Scheduler) ForceBlocked(ctx context.Context) (Rule, bool) {
+// ForceBlocked returns the rule that keeps a Force-priority job of the given
+// category from running right now: a pause-downloads rule in force, global or
+// scoped to the category, that does not let forced jobs ignore it, unless
+// something outranks the rule (a manual resume, a timed change, vacation mode).
+func (s *Scheduler) ForceBlocked(ctx context.Context, category string) (Rule, bool) {
 	s.mu.Lock()
-	rules, loc, held := s.cfg.Rules, s.loc, s.overrides[DimDownloads]
+	rules, loc, held, ov := s.cfg.Rules, s.loc, s.overrides[DimDownloads], s.ov
 	s.mu.Unlock()
+	now := s.o.Clock.Now()
+	if vac, _ := ov.Vacation.ActiveAt(now, loc); vac {
+		return Rule{}, false
+	}
 	if held || s.timedHold(ctx, DimDownloads) {
 		return Rule{}, false
 	}
-	now := s.o.Clock.Now()
-	sp, ok := buildTimeline(rules, loc, now, now).at(DimDownloads, now)
-	if !ok || rules[sp.idx].Action != ActionPause || rules[sp.idx].ForcedIgnore() {
-		return Rule{}, false
+	tl := buildTimeline(rules, loc, now, now)
+	if sp, ok := tl.at(DimDownloads, now); ok && rules[sp.idx].Action == ActionPause && !rules[sp.idx].ForcedIgnore() {
+		return rules[sp.idx], true
 	}
-	return rules[sp.idx], true
+	if sp, ok := tl.scopedAt(now)[scopeKey{CategoryKey(category), DimDownloads}]; ok &&
+		rules[sp.idx].Action == ActionPause && !rules[sp.idx].ForcedIgnore() {
+		return rules[sp.idx], true
+	}
+	return Rule{}, false
 }
 
 // timedHold reports whether a timed pause or limit holds the dimension.
@@ -265,8 +303,18 @@ func (s *Scheduler) Run(ctx context.Context) error {
 		s.mu.Unlock()
 		var timer <-chan time.Time
 		tl := buildTimeline(rules, loc, now, now.Add(lookback))
+		next := time.Time{}
 		if bp := tl.breakpoints(now, now.Add(lookback)); len(bp) > 0 {
-			timer = s.o.Clock.After(bp[0].Sub(now))
+			next = bp[0]
+		}
+		s.mu.Lock()
+		ov := s.ov
+		s.mu.Unlock()
+		if on, end := ov.Vacation.ActiveAt(now, loc); on && (next.IsZero() || end.Before(next)) {
+			next = end // vacation mode switches itself off then
+		}
+		if !next.IsZero() {
+			timer = s.o.Clock.After(next.Sub(now))
 		}
 		select {
 		case <-ctx.Done():
@@ -286,6 +334,23 @@ func (s *Scheduler) evaluate(ctx context.Context, now time.Time) {
 	reapply := s.reapply
 	s.reapply = map[string]bool{}
 	prev := maps.Clone(s.inForce)
+	ov, wasVac := s.ov, s.vacOn
+	s.mu.Unlock()
+
+	// Vacation mode: full speed until its last day has passed, then it
+	// switches itself off and the rules take over again.
+	vac, _ := ov.Vacation.ActiveAt(now, loc)
+	if ov.Vacation.Enabled && !vac {
+		s.endVacation(ctx, ov)
+	}
+	if wasVac && !vac {
+		for _, d := range dimensions {
+			reapply[d] = true
+		}
+	}
+	activating := vac && !wasVac
+	s.mu.Lock()
+	s.vacOn = vac
 	s.mu.Unlock()
 
 	tl := buildTimeline(rules, loc, now, now)
@@ -300,12 +365,20 @@ func (s *Scheduler) evaluate(ctx context.Context, now time.Time) {
 			next[dim] = rule.ID + "@" + sp.start.UTC().Format(time.RFC3339)
 		}
 		before, after := prev[dim], next[dim]
-		if before == after && !reapply[dim] {
+		force := reapply[dim] || activating
+		if before == after && !force {
 			continue
 		}
 		if before != after {
 			s.emit(rules, before, dim, EventRuleEnded, now)
 			s.emit(rules, after, dim, EventRuleStarted, now)
+		}
+		if vac {
+			// Vacation outranks every rule and timed change; a manual change wins.
+			if force && s.applyVacation(ctx, dim) {
+				changed = true
+			}
+			continue
 		}
 		if s.timedHold(ctx, dim) {
 			continue // a timed pause or limit outranks the rule until it ends
@@ -329,8 +402,43 @@ func (s *Scheduler) evaluate(ctx context.Context, now time.Time) {
 			s.o.Logger.Error("schedule: could not remember the applied rules", "err", err)
 		}
 	}
+	s.syncScopes(ctx, now)
 	if changed && s.o.OnApplied != nil {
 		s.o.OnApplied(ctx)
+	}
+}
+
+// applyVacation puts a switch at full speed for vacation mode, unless it was
+// changed by hand, which still wins. A timed pause or limit is not such a
+// change: vacation overrides it.
+func (s *Scheduler) applyVacation(ctx context.Context, dim string) bool {
+	s.mu.Lock()
+	manual := s.overrides[dim]
+	s.mu.Unlock()
+	if manual && !s.timedHold(ctx, dim) {
+		return false
+	}
+	return s.applyDefault(ctx, dim)
+}
+
+// endVacation switches vacation mode off once its last day has passed and
+// says so.
+func (s *Scheduler) endVacation(ctx context.Context, ov Overrides) {
+	until := ov.Vacation.Until
+	if cur, err := s.o.Repo.Overrides(ctx); err == nil {
+		ov = cur // a concurrent change of the other overrides is kept
+	}
+	ov.Vacation = Vacation{}
+	if err := s.o.Repo.SaveOverrides(ctx, ov); err != nil {
+		s.o.Logger.Error("schedule: could not switch vacation mode off", "err", err)
+		return
+	}
+	s.mu.Lock()
+	s.ov.Vacation = Vacation{}
+	s.mu.Unlock()
+	s.o.Logger.Info("schedule: vacation mode ended", "until", until)
+	if s.o.OnVacationEnded != nil {
+		s.o.OnVacationEnded(ctx, until)
 	}
 }
 

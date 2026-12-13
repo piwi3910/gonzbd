@@ -33,6 +33,9 @@ func (e *ForceRefusal) Error() string { return e.Message }
 // is disabled.
 func hardFloor(soft int64) int64 { return soft / 4 }
 
+// IsForced reports whether the job was forced to start and has not finished.
+func (e *Engine) IsForced(id string) bool { return e.isForced(id) }
+
 func (e *Engine) isForced(id string) bool {
 	e.mu.Lock()
 	defer e.mu.Unlock()
@@ -133,22 +136,29 @@ func (r *jobRun) needsSpace(remaining int64) int64 {
 	return 0
 }
 
-// waitResumedFor is waitResumed that a forced run does not wait in.
+// waitResumedFor is waitResumed that a forced run does not wait in. It also
+// waits while a schedule rule scoped to the run's category holds it; a forced
+// run passes that only when the rule lets Force-priority jobs ignore it.
 func (e *Engine) waitResumedFor(ctx context.Context, r *jobRun) error {
 	for {
-		if r.forced.Load() {
-			return ctx.Err()
-		}
+		forced := r.forced.Load()
 		e.pauseMu.Lock()
-		if !e.paused {
-			e.pauseMu.Unlock()
-			return ctx.Err()
-		}
+		held := e.paused && !forced
 		ch := e.resume
 		e.pauseMu.Unlock()
+		if !held {
+			held = e.heldByCategory(r.catKey, forced)
+		}
+		if !held {
+			return ctx.Err()
+		}
+		fc := r.forceCh
+		if forced {
+			fc = nil // already forced: only the category rule holds it
+		}
 		select {
 		case <-ch:
-		case <-r.forceCh:
+		case <-fc:
 		case <-ctx.Done():
 			return ctx.Err()
 		}

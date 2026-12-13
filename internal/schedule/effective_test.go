@@ -157,14 +157,19 @@ func TestLegacyRulesKeepTheirMeaning(t *testing.T) {
 }
 
 func TestCategoryRulesDoNotChangeTheGlobalState(t *testing.T) {
-	// Fails if a rule scoped to categories pauses or limits everything: per-category enforcement does not exist.
+	// Fails if a rule scoped to categories pauses or limits everything: it holds for the jobs of its categories only.
 	r := window("c", "Movies only", "00:00", "23:00", ActionPause, 0)
 	r.Categories = []string{"movies"}
 	cfg := Config{Timezone: "UTC", Rules: []Rule{r}}
 	now := time.Date(2026, 12, 9, 12, 0, 0, 0, time.UTC)
 	eff := Resolve(cfg, now, now)
-	if eff.Current.State != StateFull || len(eff.InForce) != 0 || eff.Next != nil {
+	if eff.Current.State != StateFull || eff.Next == nil || eff.Next.Categories[0] != "movies" {
 		t.Fatalf("category rule leaked into the global state: %+v", eff)
+	}
+	for _, in := range eff.InForce {
+		if len(in.Categories) == 0 {
+			t.Fatalf("a global rule is in force: %+v", in)
+		}
 	}
 }
 
@@ -376,17 +381,17 @@ func TestForceBlockedOnlyByRulesThatDoNotIgnoreForce(t *testing.T) {
 	off := false
 	strict.IgnoreForce = &off
 	r := newRig(t, utc("2026-12-09T12:00:00Z"), Config{Timezone: "UTC", Rules: []Rule{strict}})
-	if rule, blocked := r.sched.ForceBlocked(ctx); !blocked || rule.ID != "p" {
+	if rule, blocked := r.sched.ForceBlocked(ctx, ""); !blocked || rule.ID != "p" {
 		t.Fatalf("ForceBlocked = %q %v, want rule p", rule.ID, blocked)
 	}
 	r.sched.Manual(DimDownloads) // a manual resume outranks the rule
-	if _, blocked := r.sched.ForceBlocked(ctx); blocked {
+	if _, blocked := r.sched.ForceBlocked(ctx, ""); blocked {
 		t.Fatal("blocked although the rule is overridden by hand")
 	}
 
 	lenient := window("q", "Lenient", "08:00", "20:00", ActionPause, 0)
 	r2 := newRig(t, utc("2026-12-09T12:00:00Z"), Config{Timezone: "UTC", Rules: []Rule{lenient}})
-	if _, blocked := r2.sched.ForceBlocked(ctx); blocked {
+	if _, blocked := r2.sched.ForceBlocked(ctx, ""); blocked {
 		t.Fatal("a rule that lets forced jobs through blocked one")
 	}
 }

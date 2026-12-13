@@ -292,6 +292,17 @@ export interface QueueJob extends Job {
   needs_space_bytes: number;
   server_bytes?: Record<string, number>;
   source?: { kind: "upload" | "url"; client?: string };
+  /** What keeps the job from downloading; null when nothing does. */
+  held_by?: JobHold | null;
+}
+
+/** A schedule rule scoped to the job's category, or too little free space. */
+export interface JobHold {
+  kind: "schedule_rule" | "low_disk";
+  rule_id?: string;
+  rule_name?: string;
+  categories?: string[];
+  message: string;
 }
 
 export interface QueueList {

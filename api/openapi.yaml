@@ -760,8 +760,9 @@ paths:
         overnight, and the days name the day the rule starts. A rule without
         "until" is open-ended: it holds until the next rule for the same
         switch starts (how rules worked before windows). Where rules for one
-        switch overlap, the one later in the list wins. A disabled rule, and a
-        rule with categories, never changes the global state (see
+        switch overlap, the one later in the list wins. A disabled rule does
+        nothing, and a rule with categories never changes the global state: it
+        holds for the jobs of its categories only (see
         ScheduleRule.categories). Times follow daylight saving: a time inside
         the spring gap starts when the clocks jump, a time that occurs twice
         starts at its first occurrence.
@@ -804,8 +805,8 @@ paths:
     get:
       summary: The schedule resolved into a week, with the rule in force now and the next change
       description: >
-        Resolves the rules (enabled, without categories) against the clock for
-        one week: a 7 x 24 grid in the schedule's time zone, Monday first,
+        Resolves the rules (the enabled ones, those scoped to categories
+        included) against the clock for one week: a 7 x 24 grid in the schedule's time zone, Monday first,
         with per hour the state in force and the rule behind it. An hour in
         which the state changes shows the state that holds longest and is
         marked mixed. Per switch (downloads, bandwidth, postprocessing) the
@@ -813,9 +814,15 @@ paths:
         state in force changes. The grid shows what the rules say; a manual
         change or a timed pause or limit outranks them (see GET
         /api/v1/schedules), so "overrides" and "timed" tell what currently
-        holds against the rules. The "schedule" event topic carries
-        rule_started and rule_ended (key: the rule id) and the timed pause or
-        limit expiry (key "timed").
+        holds against the rules, and "vacation" is present while vacation
+        mode is in force (see /api/v1/schedule/overrides), above the rules and
+        timed changes but below a manual change. A rule scoped to categories
+        is listed in "in_force" and "next" with its "categories", and in the
+        "scoped" list of every grid hour it holds in; the hour's own state is
+        always the global one. The "schedule" event topic carries rule_started
+        and rule_ended (key: the rule id), the timed pause or limit expiry
+        (key "timed"), "scopes_changed" (key "scopes") when a category rule
+        starts or ends, and "vacation_ended" (key "vacation").
       parameters:
         - name: week
           in: query
@@ -828,6 +835,53 @@ paths:
             application/json:
               schema: { $ref: "#/components/schemas/EffectiveSchedule" }
         "400": { $ref: "#/components/responses/Error" }
+        "501": { $ref: "#/components/responses/Error" }
+  /api/v1/schedule/overrides:
+    get:
+      summary: Vacation mode, the free-space threshold and the worker-priority window
+      description: >
+        The Overrides section of the Scheduler page. Vacation mode runs
+        everything at full speed, day and night, until the end of its last day
+        in the schedule's time zone: it overrides every timed and rule-based
+        pause and limit, category rules included, while a manual pause still
+        wins; when the day has passed it switches itself off and records an
+        activity entry. The free-space threshold (low_disk.min_free_bytes, 0
+        is off) is checked on the incomplete and the complete folder before
+        each job starts: while either is below it no new job starts, the queue
+        names the reason on the waiting jobs (held_by) and an activity entry
+        records it; running jobs are left alone. The worker-priority window
+        gives repair and extraction children that start inside it the nice
+        value (default 15, from 08:00 to 23:00 in the schedule's time zone;
+        off by default); children that started earlier keep theirs. The fields
+        active, ends_at, held and reason are read-only.
+      responses:
+        "200":
+          description: The overrides.
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/ScheduleOverrides" }
+        "501": { $ref: "#/components/responses/Error" }
+    put:
+      summary: Replace the overrides
+      description: >
+        Admin only: a viewer's session gets 403 like on every other write.
+        Replaces all three overrides at once; the read-only fields of a GET
+        body are accepted and ignored. A 400 names the field, such as
+        vacation.until (not a date, in the past, or more than 366 days away)
+        or worker_priority.nice (1 to 19).
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/ScheduleOverrides" }
+      responses:
+        "200":
+          description: The overrides now in force.
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/ScheduleOverrides" }
+        "400": { $ref: "#/components/responses/Error" }
+        "403": { $ref: "#/components/responses/Error" }
         "501": { $ref: "#/components/responses/Error" }
   /api/v1/settings/downloads:
     get:
@@ -4411,16 +4465,25 @@ components:
           maxItems: 20
           items: { type: string }
           description: >
-            Scopes the rule to jobs of these categories. Per-category
-            enforcement does not exist yet: a rule with categories is stored
-            and shown but never changes the global pause, limit or
-            post-processing, and is left out of the effective week.
+            Scopes the rule to jobs of these categories (case-insensitive; "*"
+            is the default category). A pause rule holds back the queued and
+            running jobs of those categories only, a bandwidth rule caps their
+            combined speed (the global limit still applies to everything, the
+            others share what is left of it), and a post-processing pause
+            holds back their repair and extraction. For one category and
+            switch the rule later in the list wins; an open-ended rule holds
+            until a later rule of the same switch starts for one of its
+            categories. A manual change of the switch, a timed change and
+            vacation mode outrank it, like they outrank global rules.
+            Running jobs held by a pause give up their download slot, so the
+            other categories are not starved. Empty applies to every job.
         ignore_force:
           type: boolean
           default: true
           description: >
             Force-priority jobs ignore the rule. Only matters for a pause rule:
-            while a pause-downloads rule with ignore_force false is in force,
+            while a pause-downloads rule with ignore_force false is in force
+            (for a rule with categories: for a job of one of them),
             POST /api/v1/jobs/{id}/force answers 409 with reason schedule_rule.
         enabled: { type: boolean, default: true }
     Schedule:
@@ -4472,6 +4535,26 @@ components:
         rule_name: { type: string }
         mixed:
           { type: boolean, description: The state changes inside this hour. }
+        scoped:
+          type: array
+          description: >
+            The rules scoped to categories in force in this hour. What they
+            hold back applies to the jobs of their categories only; state above
+            stays the global state.
+          items:
+            type: object
+            properties:
+              state:
+                {
+                  type: string,
+                  enum: [full, limited, postprocessing_paused, paused],
+                }
+              limit: { type: integer, format: int64 }
+              rule_id: { type: string }
+              rule_name: { type: string }
+              categories:
+                type: array
+                items: { type: string }
     EffectiveSchedule:
       type: object
       properties:
@@ -4513,6 +4596,10 @@ components:
                   format: date-time,
                   description: Absent for a rule without an end.,
                 }
+              categories:
+                type: array
+                items: { type: string }
+                description: Set for a rule scoped to categories; it holds for their jobs only.
         next:
           type: object
           nullable: true
@@ -4538,6 +4625,10 @@ components:
                 description: For a start,
                 when the rule stops holding.,
               }
+            categories:
+              type: array
+              items: { type: string }
+              description: Set when the rule is scoped to categories.
         overrides:
           type: array
           description: Switches a manual change holds until their next boundary.
@@ -4548,6 +4639,62 @@ components:
           properties:
             pause_until: { type: string, format: date-time }
             limit_until: { type: string, format: date-time }
+        vacation:
+          type: object
+          description: Present while vacation mode is in force.
+          properties:
+            until:
+              {
+                type: string,
+                example: "2026-12-20",
+                description: The last day.,
+              }
+            ends_at: { type: string, format: date-time }
+    ScheduleOverrides:
+      type: object
+      properties:
+        vacation:
+          type: object
+          properties:
+            enabled: { type: boolean }
+            until:
+              type: string
+              example: "2026-12-20"
+              description: >
+                The last day of vacation mode, YYYY-MM-DD in the schedule's
+                time zone; it ends at the end of that day. Required when
+                enabled; today or a later day, at most 366 days away.
+            ends_at:
+              { type: string, format: date-time, description: Read-only. }
+            active: { type: boolean, description: Read-only. }
+        low_disk:
+          type: object
+          properties:
+            min_free_bytes:
+              type: integer
+              format: int64
+              minimum: 0
+              description: Free space below which no new job starts; 0 is off.
+            held:
+              type: boolean
+              description: Read-only. No job starts right now for lack of space.
+            reason: { type: string, description: Read-only. }
+        worker_priority:
+          type: object
+          properties:
+            enabled: { type: boolean, default: false }
+            nice: { type: integer, minimum: 1, maximum: 19, default: 15 }
+            from: { type: string, example: "08:00", default: "08:00" }
+            until:
+              type: string
+              example: "23:00"
+              default: "23:00"
+              description: At or before from the window runs overnight.
+            active:
+              {
+                type: boolean,
+                description: "Read-only. The window is open now.",
+              }
     DownloadSettings:
       type: object
       properties:
@@ -4677,6 +4824,23 @@ components:
                 client:
                   type: string
                   description: The host an NZB was fetched from; empty for an upload.
+            held_by:
+              type: object
+              nullable: true
+              description: >
+                What keeps a queued or downloading job from downloading: a
+                schedule rule scoped to its category (a forced job the rule
+                lets through is not held), or, for a queued job, too little
+                free space (see /api/v1/schedule/overrides). Null when
+                nothing does.
+              properties:
+                kind: { type: string, enum: [schedule_rule, low_disk] }
+                rule_id: { type: string }
+                rule_name: { type: string }
+                categories:
+                  type: array
+                  items: { type: string }
+                message: { type: string }
     QueueList:
       type: object
       properties:
