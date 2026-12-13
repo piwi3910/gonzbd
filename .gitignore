@@ -13,3 +13,6 @@
 !/internal/web/dist/.gitkeep
 /web/node_modules/
 /gonzbd
+
+# Go test binaries (go test -c)
+*.test
