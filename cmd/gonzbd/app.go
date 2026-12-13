@@ -30,6 +30,7 @@ import (
 	"github.com/piwi3910/gonzbd/internal/httpserver"
 	"github.com/piwi3910/gonzbd/internal/intake"
 	"github.com/piwi3910/gonzbd/internal/job"
+	"github.com/piwi3910/gonzbd/internal/metrics"
 	"github.com/piwi3910/gonzbd/internal/nntp"
 	"github.com/piwi3910/gonzbd/internal/par2state"
 	"github.com/piwi3910/gonzbd/internal/postproc"
@@ -247,6 +248,10 @@ func start(ctx context.Context, cfg config.Config, st *store.Store, srv *httpser
 	bus := events.NewBus(500 * time.Millisecond)
 	// BEGIN metrics (GONZBD-81, -82, -84)
 	tele := newTelemetry(bus)
+	var err error
+	if tele.access, err = metrics.NewAccess(ctx, sets, cfg.MetricsEnabled); err != nil { // GONZBD-150
+		return nil, fmt.Errorf("load the metrics settings: %w", err)
+	}
 	// END metrics
 	limiters := &accountLimiters{m: map[string]*nntp.AccountLimiter{}}
 	mgr := servers.NewManager(servers.NewRepo(st), servers.ManagerOptions{
@@ -559,7 +564,7 @@ func start(ctx context.Context, cfg config.Config, st *store.Store, srv *httpser
 		Logger: logger,
 	}).Routes(srv)
 	// BEGIN metrics (GONZBD-81, -82, -84)
-	tele.mount(srv, cfg.BaseURL, cfg.MetricsEnabled, eng, mgr, so.Supervisor, bus, keys)
+	tele.mount(srv, cfg.BaseURL, eng, mgr, so.Supervisor, bus, keys)
 	// END metrics
 	mountDiagnostics(srv, cfg, st, tele, eng, keys, a.diag) // GONZBD-134
 	srv.SetMiddleware(authSvc.Middleware)

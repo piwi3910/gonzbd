@@ -37,7 +37,8 @@ type Config struct {
 	// "text" (key=value lines for a terminal). Both redact secrets.
 	LogFormat string `json:"log_format"`
 	// MetricsEnabled serves Prometheus metrics at /metrics (GONZBD_METRICS).
-	// Off by default; when on, /metrics needs the main API key. The native
+	// The starting value: a switch stored from Settings wins (GONZBD-150).
+	// When on, /metrics needs a key or the trusted network. The native
 	// JSON snapshot GET /api/v1/metrics and the Diagnostics view work either
 	// way.
 	MetricsEnabled bool `json:"metrics_enabled"`

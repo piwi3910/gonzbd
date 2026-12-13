@@ -22,7 +22,8 @@ import {
   type WebhookSecret,
 } from "./webhooks.ts";
 
-const METHODS = ["POST", "PUT"];
+// The artboard order; GET sends the payload fields as query parameters.
+const METHODS = ["POST", "GET", "PUT"];
 
 /** Stored secrets a header can refer to, with a place to store one. */
 function Secrets({
@@ -314,6 +315,11 @@ export function WebhookEditor({
           value={w.method}
           options={METHODS}
           error={err("method")}
+          hint={
+            w.method === "GET"
+              ? "Sends the payload fields as query parameters"
+              : undefined
+          }
           onChange={(e) => set({ method: e.target.value as Webhook["method"] })}
         />
         <TagInput

@@ -261,6 +261,16 @@ const screens: Screen[] = [
       await expect(
         p.getByRole("heading", { name: "Phone and desktop app" }),
       ).toBeVisible();
+      // GONZBD-150: the Metrics section.
+      await expect(
+        p.getByRole("heading", { name: "Metrics", exact: true }),
+      ).toBeVisible();
+      await expect(p.getByLabel("Grafana address")).toHaveValue(
+        "https://grafana.lan/d/gonzbd",
+      );
+      await expect(
+        p.getByRole("link", { name: /Get dashboard JSON/ }),
+      ).toBeVisible();
     },
   },
   {

@@ -484,6 +484,7 @@ func TestOpenAPIDocumentsEveryRoute(t *testing.T) {
 	servers.NewManager(servers.NewRepo(nil), servers.ManagerOptions{}).Routes(rm)
 	// The metrics snapshot (GONZBD-81) registers its own route.
 	(&metrics.Sampler{}).Routes(rm)
+	(&metrics.Access{}).Routes(rm, nil) // GONZBD-150
 	// So do the key management and backup routes.
 	(&apikeys.Handlers{}).Routes(rm)
 	(&backup.Handler{}).Routes(rm)

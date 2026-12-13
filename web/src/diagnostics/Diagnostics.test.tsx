@@ -262,6 +262,43 @@ describe("Diagnostics verdict", () => {
     ).toBeTruthy();
   });
 
+  // GONZBD-150: the button is a dead end until an admin sets an address.
+  it("opens Grafana at the address from Settings, and is disabled without one", async () => {
+    const { api } = setup({
+      ...idle,
+      "GET /api/v1/settings/metrics": {
+        enabled: true,
+        trusted_network: false,
+        grafana_url: "https://grafana.lan/d/gonzbd",
+      },
+    });
+    const link = (await screen.findByRole("link", {
+      name: /Open in Grafana/,
+    })) as HTMLAnchorElement;
+    expect(link.getAttribute("href")).toBe("https://grafana.lan/d/gonzbd");
+    expect(link.getAttribute("target")).toBe("_blank");
+    expect(link.getAttribute("rel")).toContain("noopener");
+    expect(api.calls.some((c) => c.path === "/api/v1/settings/metrics")).toBe(
+      true,
+    );
+    cleanup();
+
+    setup({
+      ...idle,
+      "GET /api/v1/settings/metrics": {
+        enabled: false,
+        trusted_network: false,
+        grafana_url: "",
+      },
+    });
+    await screen.findByText("Likely limit: provider throughput");
+    const btn = screen.getByRole("button", {
+      name: /Open in Grafana/,
+    }) as HTMLButtonElement;
+    expect(btn.disabled).toBe(true);
+    expect(screen.queryByRole("link", { name: /Open in Grafana/ })).toBeNull();
+  });
+
   it("links the support bundle as a download", async () => {
     setup(idle);
     const link = (await screen.findByRole("link", {

@@ -12,7 +12,7 @@ export interface Webhook {
   id?: string;
   name: string;
   url: string;
-  method: "POST" | "PUT";
+  method: "POST" | "GET" | "PUT";
   headers: Record<string, string>;
   events: string[];
   categories: string[];
