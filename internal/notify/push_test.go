@@ -100,6 +100,9 @@ func TestPushDispatch(t *testing.T) {
 	d.Notify(activity.Event{Type: "job.failed", Source: "job", Level: "error", Title: "Elephants.Dream failed", Detail: "Verify: 1.7% short", TargetType: "job", TargetID: "j1", At: time.Now()})
 	waitFor(t, "the live device to get the push", func() bool { mu.Lock(); defer mu.Unlock(); return len(bodies) == 1 })
 	waitFor(t, "the expired device to be removed", func() bool { s, _ := push.Subs(ctx); return len(s) == 1 })
+	// The live device's success is recorded after its push server answers,
+	// so the body can arrive first.
+	waitFor(t, "the live device's delivery to be recorded", func() bool { s, _ := push.Subs(ctx); return len(s) == 1 && s[0].LastOK })
 
 	mu.Lock()
 	plain, err := webpush.Decrypt(bodies[0], devPriv, auth)
