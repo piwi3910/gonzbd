@@ -15,12 +15,17 @@ const (
 	KeyIncompleteAction   = "incomplete_action"
 	KeyDirectUnpack       = "direct_unpack_default"
 
-	KeyWatchPath        = "watch_path"
-	KeyWatchInterval    = "watch_interval_seconds"
-	KeyWatchSubfolder   = "watch_category_from_subfolder"
-	KeyBackupNightlyAt  = "backup_nightly_at"
-	KeyBackupKeepDays   = "backup_keep_days"
-	KeyBackupLastNight  = "backup_last_nightly"
+	KeyWatchPath       = "watch_path"
+	KeyWatchInterval   = "watch_interval_seconds"
+	KeyWatchSubfolder  = "watch_category_from_subfolder"
+	KeyBackupNightlyAt = "backup_nightly_at"
+	KeyBackupKeepDays  = "backup_keep_days"
+	KeyBackupLastNight = "backup_last_nightly"
+	// KeyBackupDir is the folder backups are kept in ("" = <state dir>/backups).
+	KeyBackupDir = "backup_dir"
+	// KeyBackupSecrets: "true" when Back up now includes secrets, encrypted
+	// with a passphrase asked for each time. The passphrase is never stored.
+	KeyBackupSecrets    = "backup_include_secrets"
 	defaultSampleRate   = 0.02
 	defaultFailEarly    = 0.9
 	defaultWatchSeconds = 10
@@ -178,6 +183,12 @@ type BackupSchedule struct {
 	NightlyAt string `json:"nightly_at"`
 	// KeepDays is how long automatic backups are kept.
 	KeepDays int `json:"keep_days"`
+	// Folder is where backups are kept; "" means <state dir>/backups.
+	Folder string `json:"folder"`
+	// IncludeSecrets makes a backup made on request include the secrets,
+	// encrypted with a passphrase given at that time. Off by default.
+	// Automatic backups never include them: no passphrase is available.
+	IncludeSecrets bool `json:"include_secrets"`
 }
 
 // BackupSchedule reads the automatic backup setting.
@@ -188,6 +199,12 @@ func (st *Store) BackupSchedule(ctx context.Context) (BackupSchedule, error) {
 		return b, err
 	}
 	b.NightlyAt = v
+	if b.Folder, _, err = st.Get(ctx, KeyBackupDir); err != nil {
+		return b, err
+	}
+	if b.IncludeSecrets, err = st.getBool(ctx, KeyBackupSecrets); err != nil {
+		return b, err
+	}
 	if b.KeepDays, err = st.getInt(ctx, KeyBackupKeepDays, defaultKeepDays); err != nil {
 		return b, err
 	}
@@ -199,5 +216,7 @@ func (st *Store) SetBackupSchedule(ctx context.Context, b BackupSchedule) error 
 	return st.setTx(ctx, map[string]string{
 		KeyBackupNightlyAt: b.NightlyAt,
 		KeyBackupKeepDays:  strconv.Itoa(b.KeepDays),
+		KeyBackupDir:       b.Folder,
+		KeyBackupSecrets:   strconv.FormatBool(b.IncludeSecrets),
 	})
 }

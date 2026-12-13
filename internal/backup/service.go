@@ -57,6 +57,8 @@ type Item struct {
 	CreatedAt     time.Time `json:"created_at"`
 	AppVersion    string    `json:"app_version"`
 	SchemaVersion int       `json:"schema_version"`
+	// Secrets says whether the backup holds secrets: none, encrypted or plain.
+	Secrets SecretsState `json:"secrets"`
 }
 
 // RestoreOutcome is what the app reports after it re-checked the queue.
@@ -71,8 +73,10 @@ type RestoreOutcome struct {
 
 // ServiceOptions configure a Service.
 type ServiceOptions struct {
-	Store      *store.Store
-	Dir        string // where the backups live; created 0700
+	Store *store.Store
+	Dir   string // where the backups live; created 0700
+	// DefaultDir is where backups go when no folder is chosen; empty means Dir.
+	DefaultDir string
 	AppVersion string
 	TempDir    string
 	Logger     *slog.Logger
@@ -82,14 +86,19 @@ type ServiceOptions struct {
 	// re-checks the queue and resumes once the database is replaced. When it
 	// returns an error nothing is restored.
 	BeforeRestore func(ctx context.Context) (after func(ctx context.Context) (RestoreOutcome, error), err error)
+	// Protected lists folders a backup folder must not be inside of (the
+	// incomplete and complete folders). Nil means none.
+	Protected func() []string
 }
 
 // Service keeps backups in a directory: creating, listing, serving and
 // deleting them, comparing one with the live state, restoring one while the
 // application runs, and pruning the nightly ones.
 type Service struct {
-	o  ServiceOptions
-	mu sync.Mutex // one operation on the directory at a time
+	o     ServiceOptions
+	mu    sync.Mutex // one operation on the directory at a time
+	dirMu sync.RWMutex
+	dir   string
 }
 
 // NewService returns a Service and creates its directory.
@@ -103,11 +112,23 @@ func NewService(o ServiceOptions) (*Service, error) {
 	if err := os.MkdirAll(o.Dir, 0o700); err != nil {
 		return nil, fmt.Errorf("backup: %w", err)
 	}
-	return &Service{o: o}, nil
+	return &Service{o: o, dir: o.Dir}, nil
+}
+
+// DefaultDir is where backups are kept unless a folder is chosen.
+func (s *Service) DefaultDir() string {
+	if s.o.DefaultDir != "" {
+		return s.o.DefaultDir
+	}
+	return s.o.Dir
 }
 
 // Dir is the directory the backups are kept in.
-func (s *Service) Dir() string { return s.o.Dir }
+func (s *Service) Dir() string {
+	s.dirMu.RLock()
+	defer s.dirMu.RUnlock()
+	return s.dir
+}
 
 // ValidName reports whether name is a well-formed backup name.
 func ValidName(name string) bool { return nameRE.MatchString(name) }
@@ -126,13 +147,28 @@ func kindOf(name string) Kind {
 }
 
 // Create writes a backup of the live database and returns it.
+// It holds no secrets: a backup made without a passphrase never does. This is
+// what the nightly, before-upgrade, before-import and before-restore backups use.
 func (s *Service) Create(ctx context.Context, kind Kind) (Item, error) {
-	s.mu.Lock()
-	defer s.mu.Unlock()
-	return s.createLocked(ctx, kind)
+	return s.CreateWith(ctx, kind, CreateOptions{})
 }
 
-func (s *Service) createLocked(ctx context.Context, kind Kind) (Item, error) {
+// CreateOptions say what a new backup holds beyond the database.
+type CreateOptions struct {
+	// IncludeSecrets adds the secrets, encrypted with Passphrase. The
+	// passphrase is used for this call only.
+	IncludeSecrets bool
+	Passphrase     string
+}
+
+// CreateWith is Create with options.
+func (s *Service) CreateWith(ctx context.Context, kind Kind, co CreateOptions) (Item, error) {
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	return s.createLocked(ctx, kind, co)
+}
+
+func (s *Service) createLocked(ctx context.Context, kind Kind, co CreateOptions) (Item, error) {
 	prefix, ok := prefixes[kind]
 	if !ok {
 		return Item{}, fmt.Errorf("backup: unknown kind %q", kind)
@@ -141,21 +177,21 @@ func (s *Service) createLocked(ctx context.Context, kind Kind) (Item, error) {
 	stamp := now.Format("20060102T150405Z")
 	name := prefix + "-" + stamp + ".tar.gz"
 	for i := 2; ; i++ {
-		if _, err := os.Lstat(filepath.Join(s.o.Dir, name)); errors.Is(err, os.ErrNotExist) {
+		if _, err := os.Lstat(filepath.Join(s.Dir(), name)); errors.Is(err, os.ErrNotExist) {
 			break
 		}
 		name = prefix + "-" + stamp + "-" + strconv.Itoa(i) + ".tar.gz"
 	}
-	m, err := WriteFile(ctx, s.o.Store, filepath.Join(s.o.Dir, name), Options{AppVersion: s.o.AppVersion, TempDir: s.o.TempDir, Now: func() time.Time { return now }})
+	m, err := WriteFile(ctx, s.o.Store, filepath.Join(s.Dir(), name), Options{AppVersion: s.o.AppVersion, TempDir: s.o.TempDir, Now: func() time.Time { return now }, IncludeSecrets: co.IncludeSecrets, Passphrase: co.Passphrase})
 	if err != nil {
 		return Item{}, err
 	}
-	fi, err := os.Stat(filepath.Join(s.o.Dir, name))
+	fi, err := os.Stat(filepath.Join(s.Dir(), name))
 	if err != nil {
 		return Item{}, err
 	}
-	s.o.Logger.Info("backup created", "name", name, "kind", kind, "schema_version", m.SchemaVersion, "db_bytes", m.DBBytes)
-	return Item{Name: name, Kind: kind, Size: fi.Size(), CreatedAt: m.CreatedAt, AppVersion: m.AppVersion, SchemaVersion: m.SchemaVersion}, nil
+	s.o.Logger.Info("backup created", "name", name, "kind", kind, "schema_version", m.SchemaVersion, "db_bytes", m.DBBytes, "secrets", m.SecretsState())
+	return Item{Name: name, Kind: kind, Size: fi.Size(), CreatedAt: m.CreatedAt, AppVersion: m.AppVersion, SchemaVersion: m.SchemaVersion, Secrets: m.SecretsState()}, nil
 }
 
 // ReadManifest reads the manifest of the archive at path without extracting
@@ -191,7 +227,7 @@ func ReadManifest(path string) (Manifest, error) {
 func (s *Service) List() ([]Item, error) {
 	s.mu.Lock()
 	defer s.mu.Unlock()
-	entries, err := os.ReadDir(s.o.Dir)
+	entries, err := os.ReadDir(s.Dir())
 	if err != nil {
 		return nil, fmt.Errorf("backup: %w", err)
 	}
@@ -204,12 +240,12 @@ func (s *Service) List() ([]Item, error) {
 		if err != nil {
 			continue
 		}
-		m, err := ReadManifest(filepath.Join(s.o.Dir, e.Name()))
+		m, err := ReadManifest(filepath.Join(s.Dir(), e.Name()))
 		if err != nil {
 			s.o.Logger.Warn("backup: skipping an unreadable file", "name", e.Name(), "err", err)
 			continue
 		}
-		out = append(out, Item{Name: e.Name(), Kind: kindOf(e.Name()), Size: fi.Size(), CreatedAt: m.CreatedAt, AppVersion: m.AppVersion, SchemaVersion: m.SchemaVersion})
+		out = append(out, Item{Name: e.Name(), Kind: kindOf(e.Name()), Size: fi.Size(), CreatedAt: m.CreatedAt, AppVersion: m.AppVersion, SchemaVersion: m.SchemaVersion, Secrets: m.SecretsState()})
 	}
 	slices.SortFunc(out, func(a, b Item) int {
 		if c := b.CreatedAt.Compare(a.CreatedAt); c != 0 {
@@ -226,7 +262,7 @@ func (s *Service) Path(name string) (string, error) {
 	if !ValidName(name) {
 		return "", ErrBadName
 	}
-	p := filepath.Join(s.o.Dir, name)
+	p := filepath.Join(s.Dir(), name)
 	fi, err := os.Lstat(p)
 	if err != nil || !fi.Mode().IsRegular() {
 		return "", ErrNotFound
@@ -297,42 +333,96 @@ type Comparison struct {
 
 // Preview is the answer of a restore dry run.
 type Preview struct {
-	Name            string     `json:"name"`
-	Kind            Kind       `json:"kind"`
-	CreatedAt       time.Time  `json:"created_at"`
-	AppVersion      string     `json:"app_version"`
-	SchemaVersion   int        `json:"schema_version"`
-	ContainsSecrets bool       `json:"contains_secrets"`
-	Comparison      Comparison `json:"comparison"`
+	Name            string    `json:"name"`
+	Kind            Kind      `json:"kind"`
+	CreatedAt       time.Time `json:"created_at"`
+	AppVersion      string    `json:"app_version"`
+	SchemaVersion   int       `json:"schema_version"`
+	ContainsSecrets bool      `json:"contains_secrets"`
+	// Secrets is none, encrypted (a passphrase is asked for) or plain.
+	Secrets    SecretsState `json:"secrets"`
+	Comparison Comparison   `json:"comparison"`
 	// PauseSecondsEstimate is how long downloads are expected to pause.
 	PauseSecondsEstimate int      `json:"pause_seconds_estimate"`
 	Warnings             []string `json:"warnings"`
 }
 
 // verified extracts the database of the stored backup into dir and checks it.
-func (s *Service) verified(ctx context.Context, name, dir string) (Manifest, string, error) {
+func (s *Service) verified(ctx context.Context, name, dir string) (Manifest, []byte, string, error) {
 	p, err := s.Path(name)
 	if err != nil {
-		return Manifest{}, "", err
+		return Manifest{}, nil, "", err
 	}
 	db := filepath.Join(dir, DBFile)
-	m, err := Extract(p, db)
+	m, sealed, err := ExtractAll(p, db)
 	if err != nil {
-		return Manifest{}, "", err
+		return Manifest{}, nil, "", err
 	}
 	v, err := store.VerifyFile(ctx, db)
 	if err != nil {
-		return Manifest{}, "", fmt.Errorf("backup: the archive's database is not usable: %w", err)
+		return Manifest{}, nil, "", fmt.Errorf("backup: the archive's database is not usable: %w", err)
 	}
 	if v != m.SchemaVersion {
-		return Manifest{}, "", fmt.Errorf("backup: manifest says schema version %d, the database has %d", m.SchemaVersion, v)
+		return Manifest{}, nil, "", fmt.Errorf("backup: manifest says schema version %d, the database has %d", m.SchemaVersion, v)
 	}
-	return m, db, nil
+	return m, sealed, db, nil
+}
+
+// SecretsOutcome says what a restore did about secrets.
+type SecretsOutcome struct {
+	// Restored: the secrets in the backup were decrypted and applied.
+	Restored bool `json:"secrets_restored"`
+	// Kept: the backup's secrets were not applied (none in it, or no
+	// passphrase given) and the secrets this instance already had were kept
+	// for the rows that exist in both.
+	Kept bool `json:"secrets_kept"`
+}
+
+// prepareSecrets finishes the extracted database db before it replaces the
+// live one. With the passphrase the backup's secrets are decrypted and
+// applied; a wrong passphrase is ErrWrongPassphrase and nothing is changed.
+// Without it everything else is restored and the secrets of the running
+// instance stay for the rows that exist in both; rows that only the backup
+// has get blank secrets. A format 1 archive already holds its secrets.
+func prepareSecrets(ctx context.Context, db string, m Manifest, sealed []byte, passphrase string, live func(context.Context) ([]secretItem, error)) (SecretsOutcome, error) {
+	var out SecretsOutcome
+	if m.SecretsState() == SecretsPlain {
+		return out, nil
+	}
+	if m.Secrets != nil && passphrase != "" {
+		items, err := openSecrets(sealed, *m.Secrets, passphrase, m.DBSHA256)
+		if err != nil {
+			return out, err
+		}
+		if err := applySecrets(ctx, db, items); err != nil {
+			return out, err
+		}
+		out.Restored = true
+		return out, dropBlankKeys(ctx, db)
+	}
+	if live != nil {
+		items, err := live(ctx)
+		if err != nil {
+			return out, err
+		}
+		if err := applySecrets(ctx, db, items); err != nil {
+			return out, err
+		}
+		out.Kept = len(items) > 0
+	}
+	return out, dropBlankKeys(ctx, db)
 }
 
 // DryRun checks the stored backup name and compares it with the live state.
 // Nothing is changed.
 func (s *Service) DryRun(ctx context.Context, name string) (Preview, error) {
+	return s.DryRunWith(ctx, name, "")
+}
+
+// DryRunWith is DryRun that also tries passphrase on the secrets of the
+// backup when one is given: a wrong one is ErrWrongPassphrase, so the dialog
+// can say so before anything pauses.
+func (s *Service) DryRunWith(ctx context.Context, name, passphrase string) (Preview, error) {
 	s.mu.Lock()
 	defer s.mu.Unlock()
 	dir, err := os.MkdirTemp(s.o.TempDir, "gonzbd-restore-check-")
@@ -340,9 +430,14 @@ func (s *Service) DryRun(ctx context.Context, name string) (Preview, error) {
 		return Preview{}, fmt.Errorf("backup: %w", err)
 	}
 	defer func() { _ = os.RemoveAll(dir) }()
-	m, db, err := s.verified(ctx, name, dir)
+	m, sealed, db, err := s.verified(ctx, name, dir)
 	if err != nil {
 		return Preview{}, err
+	}
+	if m.Secrets != nil && passphrase != "" {
+		if _, err := openSecrets(sealed, *m.Secrets, passphrase, m.DBSHA256); err != nil {
+			return Preview{}, err
+		}
 	}
 	then, err := store.SummarizeFile(ctx, db)
 	if err != nil {
@@ -354,11 +449,16 @@ func (s *Service) DryRun(ctx context.Context, name string) (Preview, error) {
 	}
 	p := Preview{
 		Name: name, Kind: kindOf(name), CreatedAt: m.CreatedAt, AppVersion: m.AppVersion, SchemaVersion: m.SchemaVersion,
-		ContainsSecrets: m.ContainsSecrets, Comparison: compare(then, now),
+		ContainsSecrets: m.ContainsSecrets, Secrets: m.SecretsState(), Comparison: compare(then, now),
 		PauseSecondsEstimate: 20, Warnings: []string{},
 	}
-	if m.ContainsSecrets {
+	switch m.SecretsState() {
+	case SecretsPlain:
 		p.Warnings = append(p.Warnings, SecretsWarning)
+	case SecretsEncrypted:
+		if passphrase == "" {
+			p.Warnings = append(p.Warnings, "this backup holds encrypted secrets; without its passphrase everything else is restored and the secrets this instance has now are kept.")
+		}
 	}
 	return p, nil
 }
@@ -404,6 +504,7 @@ type RestoreResult struct {
 	Name           string `json:"name"`
 	PreviousBackup string `json:"previous_backup"`
 	RestoreOutcome
+	SecretsOutcome
 }
 
 // Restore replaces the live state with the stored backup name: the archive
@@ -412,6 +513,13 @@ type RestoreResult struct {
 // replaced, and the queue is re-checked and downloads resumed if they were
 // running. A failure before the replacement leaves the state untouched.
 func (s *Service) Restore(ctx context.Context, name string) (RestoreResult, error) {
+	return s.RestoreWith(ctx, name, "")
+}
+
+// RestoreWith is Restore that also restores the backup's encrypted secrets
+// when passphrase is given (see prepareSecrets). A wrong passphrase fails the
+// restore before anything is paused or changed.
+func (s *Service) RestoreWith(ctx context.Context, name, passphrase string) (RestoreResult, error) {
 	s.mu.Lock()
 	defer s.mu.Unlock()
 	dir, err := os.MkdirTemp(s.o.TempDir, "gonzbd-restore-")
@@ -419,7 +527,13 @@ func (s *Service) Restore(ctx context.Context, name string) (RestoreResult, erro
 		return RestoreResult{}, fmt.Errorf("backup: %w", err)
 	}
 	defer func() { _ = os.RemoveAll(dir) }()
-	_, db, err := s.verified(ctx, name, dir)
+	m, sealed, db, err := s.verified(ctx, name, dir)
+	if err != nil {
+		return RestoreResult{}, err
+	}
+	so, err := prepareSecrets(ctx, db, m, sealed, passphrase, func(ctx context.Context) ([]secretItem, error) {
+		return readSecrets(ctx, s.o.Store.Read())
+	})
 	if err != nil {
 		return RestoreResult{}, err
 	}
@@ -429,7 +543,7 @@ func (s *Service) Restore(ctx context.Context, name string) (RestoreResult, erro
 			return RestoreResult{}, fmt.Errorf("backup: preparing the restore: %w", err)
 		}
 	}
-	res := RestoreResult{Name: name}
+	res := RestoreResult{Name: name, SecretsOutcome: so}
 	finish := func(restoreErr error) (RestoreResult, error) {
 		if after != nil {
 			// The queue is re-checked and downloads resume also when the
@@ -446,7 +560,7 @@ func (s *Service) Restore(ctx context.Context, name string) (RestoreResult, erro
 		res.Restored = true
 		return res, nil
 	}
-	prev, err := s.createLocked(ctx, KindBeforeRestore)
+	prev, err := s.createLocked(ctx, KindBeforeRestore, CreateOptions{})
 	if err != nil {
 		return finish(fmt.Errorf("backing up the current state first: %w", err))
 	}

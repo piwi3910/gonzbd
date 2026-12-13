@@ -1,11 +1,12 @@
 // Package backup creates and restores gonzbd backups.
 //
-// A backup is a .tar.gz with two entries: manifest.json and gonzbd.db, an
-// online SQLite snapshot (the sqlite backup API, not a file copy) taken
-// while the application keeps running. The snapshot holds everything gonzbd
-// persists: settings, servers and their passwords, API keys, categories,
-// jobs and history. It therefore contains secrets, and the manifest says so.
-// Backups never include downloaded data, incomplete files or logs.
+// A backup is a .tar.gz with manifest.json, gonzbd.db (an online SQLite
+// snapshot, the sqlite backup API and not a file copy, taken while the
+// application keeps running) and, only when the backup was made with a
+// passphrase, secrets.enc. The snapshot holds everything gonzbd persists
+// except its secrets (server passwords, API keys and the like): those are
+// blanked in it, and written encrypted in secrets.enc when asked for
+// (secrets.go). Backups never include downloaded data, incomplete files or logs.
 //
 // Restore is offline: it refuses while an instance holds the state
 // directory lock, verifies the manifest, checksum and schema, and replaces
@@ -32,8 +33,10 @@ import (
 
 const (
 	// Format identifies the archive; FormatVersion changes when its layout does.
-	Format        = "gonzbd-backup"
-	FormatVersion = 1
+	Format = "gonzbd-backup"
+	// FormatVersion 2 keeps secrets out of the snapshot (GONZBD-156). Version 1
+	// archives, which hold them in the clear, are still read.
+	FormatVersion = 2
 
 	manifestName = "manifest.json"
 	dbName       = "gonzbd.db"
@@ -44,21 +47,29 @@ const (
 	maxDBBytes = 16 << 30
 )
 
-// SecretsWarning is shown whenever a backup is restored.
-const SecretsWarning = "this backup contains secrets: usenet server passwords, API keys and the admin password hash, in the clear. " +
+// SecretsWarning is shown whenever a backup that holds secrets in the clear
+// (a format 1 archive) is restored.
+const SecretsWarning = "this backup contains secrets: usenet server passwords and API keys, in the clear. " +
 	"Anyone who can read the file can use them. Keep it private; rotate the keys and passwords if it was exposed."
+
+// EncryptedSecretsNote is shown for a backup whose secrets are encrypted.
+const EncryptedSecretsNote = "this backup's secrets are encrypted with the passphrase it was made with; without that passphrase they cannot be recovered. " +
+	"The rest of the backup is not encrypted: it holds server names, hosts, categories, history and password hashes."
 
 // Manifest describes a backup.
 type Manifest struct {
-	Format          string    `json:"format"`
-	FormatVersion   int       `json:"format_version"`
-	AppVersion      string    `json:"app_version"`
-	SchemaVersion   int       `json:"schema_version"`
-	CreatedAt       time.Time `json:"created_at"`
-	ContainsSecrets bool      `json:"contains_secrets"`
-	DBFile          string    `json:"db_file"`
-	DBBytes         int64     `json:"db_bytes"`
-	DBSHA256        string    `json:"db_sha256"`
+	Format        string    `json:"format"`
+	FormatVersion int       `json:"format_version"`
+	AppVersion    string    `json:"app_version"`
+	SchemaVersion int       `json:"schema_version"`
+	CreatedAt     time.Time `json:"created_at"`
+	// ContainsSecrets means secrets in the clear: only format 1 archives.
+	ContainsSecrets bool `json:"contains_secrets"`
+	// Secrets describes secrets.enc; nil when the archive holds no secrets.
+	Secrets  *SecretsInfo `json:"secrets,omitempty"`
+	DBFile   string       `json:"db_file"`
+	DBBytes  int64        `json:"db_bytes"`
+	DBSHA256 string       `json:"db_sha256"`
 }
 
 // Options configure Write.
@@ -70,6 +81,22 @@ type Options struct {
 	TempDir string
 	// Now is the clock; default time.Now.
 	Now func() time.Time
+	// IncludeSecrets writes the secrets, encrypted with Passphrase, as
+	// secrets.enc. Without it the archive holds none. The passphrase is used
+	// for this call only; it is never stored or logged.
+	IncludeSecrets bool
+	Passphrase     string
+}
+
+// SecretsState reports what the archive holds in the way of secrets.
+func (m Manifest) SecretsState() SecretsState {
+	switch {
+	case m.Secrets != nil:
+		return SecretsEncrypted
+	case m.ContainsSecrets:
+		return SecretsPlain
+	}
+	return SecretsNone
 }
 
 // Write takes an online snapshot of st and streams the archive to w. The
@@ -79,6 +106,9 @@ func Write(ctx context.Context, st *store.Store, w io.Writer, o Options) (Manife
 	if o.Now == nil {
 		o.Now = time.Now
 	}
+	if o.IncludeSecrets && len(o.Passphrase) < MinPassphrase {
+		return Manifest{}, ErrPassphraseRequired
+	}
 	dir, err := os.MkdirTemp(o.TempDir, "gonzbd-backup-")
 	if err != nil {
 		return Manifest{}, fmt.Errorf("backup: %w", err)
@@ -86,6 +116,10 @@ func Write(ctx context.Context, st *store.Store, w io.Writer, o Options) (Manife
 	defer func() { _ = os.RemoveAll(dir) }()
 	snap := filepath.Join(dir, dbName)
 	if err := st.Snapshot(ctx, snap); err != nil {
+		return Manifest{}, err
+	}
+	items, err := scrubFile(ctx, snap)
+	if err != nil {
 		return Manifest{}, err
 	}
 	version, err := store.VerifyFile(ctx, snap)
@@ -98,7 +132,15 @@ func Write(ctx context.Context, st *store.Store, w io.Writer, o Options) (Manife
 	}
 	m := Manifest{
 		Format: Format, FormatVersion: FormatVersion, AppVersion: o.AppVersion, SchemaVersion: version,
-		CreatedAt: o.Now().UTC(), ContainsSecrets: true, DBFile: dbName, DBBytes: size, DBSHA256: sum,
+		CreatedAt: o.Now().UTC(), DBFile: dbName, DBBytes: size, DBSHA256: sum,
+	}
+	var sealed []byte
+	if o.IncludeSecrets {
+		ct, info, err := sealSecrets(items, o.Passphrase, sum)
+		if err != nil {
+			return Manifest{}, err
+		}
+		sealed, m.Secrets = ct, &info
 	}
 	gz := gzip.NewWriter(w)
 	tw := tar.NewWriter(gz)
@@ -117,6 +159,11 @@ func Write(ctx context.Context, st *store.Store, w io.Writer, o Options) (Manife
 	if err := writeEntry(tw, dbName, size, m.CreatedAt, f); err != nil {
 		return Manifest{}, err
 	}
+	if sealed != nil {
+		if err := writeEntry(tw, secretsName, int64(len(sealed)), m.CreatedAt, bytes.NewReader(sealed)); err != nil {
+			return Manifest{}, err
+		}
+	}
 	if err := tw.Close(); err != nil {
 		return Manifest{}, err
 	}
@@ -126,8 +173,8 @@ func Write(ctx context.Context, st *store.Store, w io.Writer, o Options) (Manife
 	return m, nil
 }
 
-// WriteFile is Write into path, created with mode 0600 (the archive holds
-// secrets) and renamed into place only when complete.
+// WriteFile is Write into path, created with mode 0600 (it may hold encrypted
+// secrets, and always names servers and hosts) and renamed into place only when complete.
 func WriteFile(ctx context.Context, st *store.Store, path string, o Options) (Manifest, error) {
 	tmp := path + ".part"
 	f, err := os.OpenFile(tmp, os.O_WRONLY|os.O_CREATE|os.O_EXCL, 0o600) //nolint:gosec // user-chosen output path
@@ -181,69 +228,89 @@ func hashFile(path string) (string, int64, error) {
 }
 
 // Extract reads the archive at path, checks it and writes its database to
-// destDB. Only the two known entries are accepted, whatever the archive
-// claims; nothing else is ever written.
+// destDB. Only the known entries are accepted, whatever the archive claims;
+// nothing else is ever written. The secrets entry, if any, is not returned:
+// see ExtractAll.
 func Extract(path, destDB string) (Manifest, error) {
+	m, _, err := ExtractAll(path, destDB)
+	return m, err
+}
+
+// ExtractAll is Extract that also returns the encrypted secrets entry (nil
+// when the archive has none).
+func ExtractAll(path, destDB string) (Manifest, []byte, error) {
 	f, err := os.Open(path) //nolint:gosec // user-chosen archive
 	if err != nil {
-		return Manifest{}, fmt.Errorf("backup: %w", err)
+		return Manifest{}, nil, fmt.Errorf("backup: %w", err)
 	}
 	defer func() { _ = f.Close() }()
 	gz, err := gzip.NewReader(f)
 	if err != nil {
-		return Manifest{}, fmt.Errorf("backup: %s is not a gzip archive: %w", path, err)
+		return Manifest{}, nil, fmt.Errorf("backup: %s is not a gzip archive: %w", path, err)
 	}
 	defer func() { _ = gz.Close() }()
 	tr := tar.NewReader(gz)
 	var m Manifest
-	var haveManifest, haveDB bool
+	var sealed []byte
+	var haveManifest, haveDB, haveSecrets bool
 	for {
 		h, err := tr.Next()
 		if errors.Is(err, io.EOF) {
 			break
 		}
 		if err != nil {
-			return Manifest{}, fmt.Errorf("backup: reading %s: %w", path, err)
+			return Manifest{}, nil, fmt.Errorf("backup: reading %s: %w", path, err)
 		}
 		switch {
 		case h.Name == manifestName && h.Typeflag == tar.TypeReg && !haveManifest:
 			if h.Size > 1<<20 {
-				return Manifest{}, errors.New("backup: manifest is implausibly large")
+				return Manifest{}, nil, errors.New("backup: manifest is implausibly large")
 			}
 			if err := json.NewDecoder(io.LimitReader(tr, h.Size)).Decode(&m); err != nil {
-				return Manifest{}, fmt.Errorf("backup: manifest: %w", err)
+				return Manifest{}, nil, fmt.Errorf("backup: manifest: %w", err)
 			}
 			haveManifest = true
 		case h.Name == dbName && h.Typeflag == tar.TypeReg && !haveDB:
 			if !haveManifest {
-				return Manifest{}, errors.New("backup: archive has no manifest before the database")
+				return Manifest{}, nil, errors.New("backup: archive has no manifest before the database")
 			}
 			if err := m.check(); err != nil {
-				return Manifest{}, err
+				return Manifest{}, nil, err
 			}
 			if h.Size != m.DBBytes || h.Size > maxDBBytes {
-				return Manifest{}, fmt.Errorf("backup: database is %d bytes, the manifest says %d", h.Size, m.DBBytes)
+				return Manifest{}, nil, fmt.Errorf("backup: database is %d bytes, the manifest says %d", h.Size, m.DBBytes)
 			}
 			if err := copyVerified(destDB, tr, m); err != nil {
-				return Manifest{}, err
+				return Manifest{}, nil, err
 			}
 			haveDB = true
+		case h.Name == secretsName && h.Typeflag == tar.TypeReg && !haveSecrets && haveDB && m.Secrets != nil:
+			if h.Size != m.Secrets.EntryBytes || h.Size > maxSecretsBytes {
+				return Manifest{}, nil, fmt.Errorf("backup: secrets entry is %d bytes, the manifest says %d", h.Size, m.Secrets.EntryBytes)
+			}
+			if sealed, err = io.ReadAll(io.LimitReader(tr, h.Size)); err != nil || int64(len(sealed)) != h.Size {
+				return Manifest{}, nil, errors.New("backup: the secrets entry is truncated")
+			}
+			haveSecrets = true
 		default:
-			return Manifest{}, fmt.Errorf("backup: unexpected archive entry %q", h.Name)
+			return Manifest{}, nil, fmt.Errorf("backup: unexpected archive entry %q", h.Name)
 		}
 	}
 	if !haveManifest || !haveDB {
-		return Manifest{}, errors.New("backup: archive lacks manifest.json or gonzbd.db")
+		return Manifest{}, nil, errors.New("backup: archive lacks manifest.json or gonzbd.db")
 	}
-	return m, nil
+	if m.Secrets != nil && !haveSecrets {
+		return Manifest{}, nil, errors.New("backup: the manifest announces secrets but the archive has no secrets entry")
+	}
+	return m, sealed, nil
 }
 
 func (m Manifest) check() error {
 	if m.Format != Format {
 		return fmt.Errorf("backup: not a gonzbd backup (format %q)", m.Format)
 	}
-	if m.FormatVersion != FormatVersion {
-		return fmt.Errorf("backup: archive format version %d is not supported (this binary reads %d)", m.FormatVersion, FormatVersion)
+	if m.FormatVersion < 1 || m.FormatVersion > FormatVersion {
+		return fmt.Errorf("backup: archive format version %d is not supported (this binary reads 1 to %d)", m.FormatVersion, FormatVersion)
 	}
 	if m.DBFile != dbName {
 		return fmt.Errorf("backup: unexpected database file %q", m.DBFile)

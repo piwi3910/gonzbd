@@ -184,7 +184,9 @@ describe("Restore", () => {
       within(dlg).getByText("Downloads pause during restore"),
     ).toBeTruthy();
     expect(within(dlg).getByText(/About 20 seconds/)).toBeTruthy();
-    expect(within(dlg).getByText(/not encrypted/)).toBeTruthy();
+    // This backup holds no secrets: no warning and no passphrase field.
+    expect(within(dlg).queryByText(/not encrypted/)).toBeNull();
+    expect(within(dlg).queryByLabelText("Passphrase for secrets")).toBeNull();
     // Step 2 of 4 is current while the comparison is shown.
     expect(
       within(dlg)
@@ -301,8 +303,8 @@ describe("Automatic backups and import", () => {
     )) as HTMLInputElement;
     await waitFor(() => expect(at.value).toBe("12:00"));
     expect(
-      (screen.getByLabelText("Backup folder") as HTMLInputElement).readOnly,
-    ).toBe(true);
+      (screen.getByLabelText("Backup folder") as HTMLInputElement).value,
+    ).toBe("/config/backups");
     await userEvent.clear(at);
     await userEvent.type(at, "25:00");
     await userEvent.click(
@@ -322,7 +324,7 @@ describe("Automatic backups and import", () => {
     await waitFor(() =>
       expect(
         JSON.parse(String(api.calls.find((c) => c.method === "PUT")?.body)),
-      ).toEqual({ nightly_at: "03:30", keep_days: 7 }),
+      ).toEqual({ nightly_at: "03:30", keep_days: 7, include_secrets: false }),
     );
   });
 

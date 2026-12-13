@@ -66,12 +66,21 @@ func (l *Lock) Unlock() error {
 // The returned manifest tells the caller to warn about secrets
 // (Manifest.ContainsSecrets).
 func Restore(ctx context.Context, lock *Lock, stateDir, path string) (Manifest, error) {
+	return RestoreWith(ctx, lock, stateDir, path, "")
+}
+
+// RestoreWith is Restore with the passphrase of a backup's encrypted
+// secrets. With a passphrase the secrets are decrypted and restored; a wrong
+// one fails before anything is changed. Without one everything else is
+// restored and the secrets of the database being replaced stay for the rows
+// both hold (the rest get blank secrets). The passphrase is not kept.
+func RestoreWith(ctx context.Context, lock *Lock, stateDir, path, passphrase string) (Manifest, error) {
 	if lock == nil || lock.f == nil {
 		return Manifest{}, errors.New("backup: restore needs the state directory lock")
 	}
 	tmp := filepath.Join(stateDir, DBFile+".restoring")
 	_ = os.Remove(tmp)
-	m, err := Extract(path, tmp)
+	m, sealed, err := ExtractAll(path, tmp)
 	if err != nil {
 		return Manifest{}, err
 	}
@@ -84,6 +93,25 @@ func Restore(ctx context.Context, lock *Lock, stateDir, path string) (Manifest, 
 		return Manifest{}, fmt.Errorf("backup: manifest says schema version %d, the database has %d", m.SchemaVersion, v)
 	}
 	live := filepath.Join(stateDir, DBFile)
+	if _, err := prepareSecrets(ctx, tmp, m, sealed, passphrase, func(ctx context.Context) ([]secretItem, error) {
+		if _, err := os.Stat(live); err != nil {
+			return nil, nil
+		}
+		// A database that cannot be read (damaged, or a crash left a WAL
+		// behind) has no secrets to keep; the restore replaces it anyway.
+		db, err := openFile(live, false)
+		if err != nil {
+			return nil, nil
+		}
+		defer func() { _ = db.Close() }()
+		items, err := readSecrets(ctx, db)
+		if err != nil {
+			return nil, nil
+		}
+		return items, nil
+	}); err != nil {
+		return Manifest{}, err
+	}
 	if _, err := os.Stat(live); err == nil {
 		if err := keepPrevious(live); err != nil {
 			return Manifest{}, err

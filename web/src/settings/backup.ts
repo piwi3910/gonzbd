@@ -3,6 +3,9 @@ import { formatBytes } from "../format.ts";
 export type BackupKind =
   "manual" | "nightly" | "before_upgrade" | "before_import" | "before_restore";
 
+/** What an archive holds in the way of secrets. */
+export type SecretsState = "none" | "encrypted" | "plain";
+
 export interface BackupItem {
   name: string;
   kind: BackupKind;
@@ -10,6 +13,7 @@ export interface BackupItem {
   created_at: string;
   app_version: string;
   schema_version: number;
+  secrets?: SecretsState;
 }
 
 interface Count {
@@ -25,6 +29,8 @@ export interface RestorePreview {
   app_version: string;
   schema_version: number;
   contains_secrets: boolean;
+  /** none: nothing to ask; encrypted: ask for the passphrase; plain: an old archive. */
+  secrets?: SecretsState;
   comparison: {
     servers: Count & { only_now: string[]; only_backup: string[] };
     categories: Count & { changed: number };
@@ -42,7 +48,12 @@ export interface RestoreResult {
   was_paused: boolean;
   resumed: boolean;
   requeued: number;
+  secrets_restored?: boolean;
+  secrets_kept?: boolean;
 }
+
+/** The shortest passphrase the server accepts for a backup with secrets. */
+export const MIN_PASSPHRASE = 8;
 
 export const KIND: Record<BackupKind, { label: string; tone: string }> = {
   manual: { label: "Manual", tone: "neutral" },
