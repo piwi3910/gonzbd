@@ -3,12 +3,12 @@ import { activityRoute } from "./activity-mock.ts";
 import { createInstanceMock } from "./instance-mock.ts";
 import { jobProgress, jobRoute, jobSettings } from "./job-mock.ts";
 import { createPrefsMock } from "./prefs-mock.ts";
-import { scheduleRoute } from "./schedule-mock.ts";
+import { resetScheduleMock, scheduleRoute } from "./schedule-mock.ts";
 import { settingsRoute } from "./settings-mock.ts";
 import { settings137Route } from "./settings137-mock.ts";
 import { statsRoute } from "./stats-mock.ts";
 import { sessionUser, usersRoute } from "./users-mock.ts";
-import { webhooksRoute } from "./webhooks-mock.ts";
+import { resetWebhooksMock, webhooksRoute } from "./webhooks-mock.ts";
 
 // Fixtures and an API mock for the browser tests. Everything under /api/ is
 // answered here; an unexpected route fails loudly with 404.
@@ -747,6 +747,8 @@ export async function mockApi(
   kind: SessionKind = "authenticated",
 ): Promise<Recorded[]> {
   const writes: Recorded[] = [];
+  resetScheduleMock();
+  resetWebhooksMock();
   const prefsRoute = createPrefsMock(); // GONZBD-140
   const instanceRoute = createInstanceMock(); // GONZBD-154
   await page.route("**/api/**", async (route) => {

@@ -135,6 +135,15 @@ function effective() {
   };
 }
 
+const initialSaved = structuredClone(saved);
+const initialOverrides = structuredClone(overrides);
+
+/** Puts the schedule and overrides back as the artboard shows them, so a PUT in one test never leaks into the next one in the same worker. */
+export function resetScheduleMock(): void {
+  saved = structuredClone(initialSaved);
+  overrides = structuredClone(initialOverrides);
+}
+
 export function scheduleRoute(
   method: string,
   path: string,
