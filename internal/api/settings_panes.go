@@ -62,7 +62,7 @@ func (a *API) checkStorage(w http.ResponseWriter, r *http.Request) {
 		writeFieldErr(w, "invalid path", err.Error(), "path")
 		return
 	}
-	res := storage.Check(strings.TrimSpace(body.Path), a.completeDir)
+	res := storage.Check(strings.TrimSpace(body.Path), a.complete())
 	dto := storageCheckDTO{CheckResult: res}
 	same := func(other string) *bool {
 		if res.Anchor == "" || other == "" {
@@ -74,8 +74,8 @@ func (a *API) checkStorage(w http.ResponseWriter, r *http.Request) {
 		}
 		return &ok
 	}
-	dto.SameFilesystemAsIncomplete = same(a.incompleteDir)
-	dto.SameFilesystemAsComplete = same(a.completeDir)
+	dto.SameFilesystemAsIncomplete = same(a.incomplete())
+	dto.SameFilesystemAsComplete = same(a.complete())
 	a.noteStorageChecked(r.Context(), res.Resolved, res.Writable && res.Error == "") // GONZBD-140
 	writeJSON(w, http.StatusOK, dto)
 }

@@ -851,3 +851,149 @@ describe("Queue held jobs", () => {
     await waitFor(() => expect(gets(api.calls).length).toBeGreaterThan(before));
   });
 });
+
+describe("Disk full panel", () => {
+  const GIB = 1024 ** 3;
+  const intake = {
+    paused: true,
+    waived: false,
+    path: "/downloads/incomplete",
+    role: "incomplete",
+    free_bytes: 40 * GIB,
+    total_bytes: 512 * GIB,
+    used_percent: 92,
+    threshold_bytes: 61 * GIB,
+    needed_bytes: 41 * GIB,
+    orphan_bytes: 18 * GIB,
+    orphan_count: 1,
+  };
+  const storage = (i: Record<string, unknown>) => ({
+    dirs: [],
+    volumes: [],
+    intake: i,
+  });
+
+  // Fails if the queue does not show why intake is held (the folder, how full it is, what jobs
+  // need, when it resumes) or hides the panel while space is fine.
+  it("shows the panel while intake is paused for space, and not otherwise", async () => {
+    setup({ "GET /api/v1/storage": storage(intake) });
+    expect(
+      await screen.findByText(
+        "Downloads paused: /downloads/incomplete is 92% full",
+      ),
+    ).toBeTruthy();
+    expect(
+      screen.getByText(/40.0 GiB free, 41.0 GiB needed by jobs in progress/),
+    ).toBeTruthy();
+    expect(
+      screen.getByText(/Downloads resume on their own above 12% free/),
+    ).toBeTruthy();
+    expect(screen.getByText("472 GiB / 512 GiB")).toBeTruthy();
+    cleanup();
+    setup({ "GET /api/v1/storage": storage({ ...intake, paused: false }) });
+    await screen.findByRole("link", { name: "Show b" });
+    expect(screen.queryByText(/Downloads paused:/)).toBeNull();
+  });
+
+  // Fails if "Resume anyway" does not reach the server or leaves the panel up afterwards.
+  it("resumes anyway through the API and takes the panel down", async () => {
+    let waived = false;
+    const api = setup({
+      "GET /api/v1/storage": () =>
+        storage(waived ? { ...intake, paused: false, waived: true } : intake),
+      "POST /api/v1/storage/intake/resume": () => {
+        waived = true;
+        return { ...intake, paused: false, waived: true };
+      },
+    });
+    await userEvent.click(
+      await screen.findByRole("button", { name: "Resume anyway" }),
+    );
+    await waitFor(() =>
+      expect(
+        api.calls.some(
+          (c) =>
+            c.method === "POST" && c.path === "/api/v1/storage/intake/resume",
+        ),
+      ).toBe(true),
+    );
+    await waitFor(() =>
+      expect(screen.queryByText(/Downloads paused:/)).toBeNull(),
+    );
+  });
+
+  // Fails if cleaning does not list what goes before removing it, or removes anything but the
+  // listed paths.
+  it("lists the orphans, then removes exactly those", async () => {
+    const api = setup({
+      "GET /api/v1/storage": storage(intake),
+      "POST /api/v1/storage/cleanup": ({ init }: { init?: RequestInit }) => {
+        const b = JSON.parse(String(init?.body)) as { dry_run?: boolean };
+        return b.dry_run === false
+          ? {
+              dry_run: false,
+              orphans: [],
+              total_bytes: 0,
+              freed_bytes: 18 * GIB,
+            }
+          : {
+              dry_run: true,
+              orphans: [
+                {
+                  path: "/downloads/incomplete/stray",
+                  role: "incomplete",
+                  kind: "dir",
+                  bytes: 18 * GIB,
+                },
+              ],
+              total_bytes: 18 * GIB,
+            };
+      },
+    });
+    await userEvent.click(
+      await screen.findByRole("button", { name: "Clean 18.0 GiB of orphans" }),
+    );
+    const dialog = await screen.findByRole("dialog");
+    expect(
+      within(dialog).getByText("/downloads/incomplete/stray"),
+    ).toBeTruthy();
+    expect(
+      bodies(api.calls, "POST", "/api/v1/storage/cleanup").some(
+        (b) => b.dry_run === false,
+      ),
+    ).toBe(false);
+    await userEvent.click(
+      within(dialog).getByRole("button", { name: /Remove 1 item/ }),
+    );
+    await waitFor(() => {
+      const applied = bodies(api.calls, "POST", "/api/v1/storage/cleanup").find(
+        (b) => b.dry_run === false,
+      );
+      expect(applied.paths).toEqual(["/downloads/incomplete/stray"]);
+    });
+    expect(
+      await screen.findByText("Removed 18.0 GiB of orphans."),
+    ).toBeTruthy();
+  });
+
+  it("opens the storage settings from Change threshold, and pauses post-processing", async () => {
+    const api = setup({
+      "GET /api/v1/storage": storage(intake),
+      "PUT /api/v1/status": { ...idleStatus, postprocessing_paused: true },
+    });
+    await userEvent.click(
+      await screen.findByRole("button", { name: "Pause post-processing" }),
+    );
+    await waitFor(() =>
+      expect(
+        bodies(api.calls, "PUT", "/api/v1/status").some(
+          (b) => b.postprocessing_paused === true,
+        ),
+      ).toBe(true),
+    );
+    await userEvent.click(
+      screen.getByRole("button", { name: "Change threshold" }),
+    );
+    expect(window.location.hash).toBe("#/settings/storage");
+  });
+});

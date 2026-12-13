@@ -30,6 +30,10 @@ type Options struct {
 	Supervisor *worker.Supervisor
 
 	IncompleteDir, CompleteDir string
+	// Folders, when set, is the live storage settings (GONZBD-153) and wins
+	// over IncompleteDir and CompleteDir: a job keeps the folder its files are
+	// in, output is published into the folder as it is when publishing starts.
+	Folders *storage.Folders
 
 	// MaxExtractDepth is how many levels of archives inside extracted
 	// archives are extracted as well.
@@ -67,6 +71,9 @@ func New(o Options) *Set {
 	if l == nil {
 		l = slog.New(slog.NewTextHandler(io.Discard, nil))
 	}
+	if o.Folders == nil {
+		o.Folders = storage.NewFolders(storage.Settings{IncompleteDir: o.IncompleteDir, CompleteDir: o.CompleteDir})
+	}
 	return &Set{o: o, log: l, reports: map[string]*par2.Report{}}
 }
 
@@ -75,7 +82,7 @@ func (s *Set) Stages() []postproc.Stage {
 	return []postproc.Stage{verifyStage{s}, repairStage{s}, extractStage{s}}
 }
 
-func (s *Set) jobDir(id string) (string, error) { return storage.JobDir(s.o.IncompleteDir, id) }
+func (s *Set) jobDir(id string) (string, error) { return s.o.Folders.JobDir(id) }
 
 func (s *Set) takeReport(id string, drop bool) *par2.Report {
 	s.mu.Lock()
@@ -351,7 +358,7 @@ func (e extractStage) Run(ctx context.Context, j job.Job) (postproc.StageResult,
 func (s *Set) extractOne(ctx context.Context, j job.Job, prog *extractProgress, top bool, jobDir, first, unpacked, password string, log *bytes.Buffer, sr *postproc.StageResult) (int, error) {
 	name := filepath.Base(first)
 	size := volumesSize(first)
-	est := storage.EstimateExtraction(size, -1)
+	est := storage.EstimateExtractionFactor(size, -1, s.o.Folders.ReserveFactor())
 	res, out, err := runWorker[ExtractOutcome](ctx, s.o.Supervisor, worker.Task{
 		Kind: "extract", Dir: jobDir, EstimatedBytes: est.Bytes,
 		Payload:    ExtractTask{Archive: first, Dest: unpacked, Password: password, Size: size},

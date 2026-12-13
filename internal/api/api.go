@@ -33,6 +33,7 @@ import (
 	"github.com/piwi3910/gonzbd/internal/search"
 	"github.com/piwi3910/gonzbd/internal/settings"
 	"github.com/piwi3910/gonzbd/internal/stats"
+	"github.com/piwi3910/gonzbd/internal/storage"
 	"github.com/piwi3910/gonzbd/internal/store"
 	"github.com/piwi3910/gonzbd/internal/timedstatus"
 	"github.com/piwi3910/gonzbd/internal/update"
@@ -96,6 +97,12 @@ type Options struct {
 	// delete_files may remove: published output below CompleteDir (or a
 	// category folder) and the job's own folder below IncompleteDir.
 	CompleteDir, IncompleteDir string
+	// Folders and Storage are the live storage settings and the service that
+	// changes them (GONZBD-153). With Folders set, the directories above and
+	// StorageDirs give only their roles; the paths and thresholds are the
+	// live ones. Storage nil answers 501 on PUT /api/v1/storage/settings.
+	Folders *storage.Folders
+	Storage *storage.Service
 	// Stats serves GET /api/v1/stats/*; nil answers 501.
 	Stats *stats.Service
 	// Activity serves GET /api/v1/activity and records what the API does
@@ -168,6 +175,9 @@ type API struct {
 	engineStats func() engine.Stats
 
 	completeDir, incompleteDir string
+	folders                    *storage.Folders // live storage settings (GONZBD-153); nil: the fixed directories above
+	storageSvc                 *storage.Service
+	chownCheck                 func() bool // test seam of privdrop.CanChown
 	hsum                       historySummaryCache
 
 	act                 *activity.Service
@@ -216,6 +226,7 @@ func New(o Options) *API {
 	a.stats = o.Stats
 	a.reprocess = o.Reprocess
 	a.completeDir, a.incompleteDir = o.CompleteDir, o.IncompleteDir
+	a.folders, a.storageSvc = o.Folders, o.Storage
 	a.backups, a.clients, a.watch = o.Backups, o.Clients, o.Watch
 	a.configWatchDir, a.directUnpackDefault = o.ConfigWatchDir, o.DirectUnpackDefault
 	a.checkSlots = make(chan struct{}, intakeChecksAtOnce)
@@ -266,6 +277,7 @@ func (a *API) Routes(mux interface {
 	a.instanceRoutes(h)     // GONZBD-154
 	a.scheduleRoutes(h)
 	a.scheduleOverrideRoutes(h) // GONZBD-145
+	a.storageSettingsRoutes(h)  // GONZBD-153
 	a.statsRoutes(h)
 	a.activityRoutes(h)
 	a.webhookRoutes(h) // GONZBD-139

@@ -32,19 +32,19 @@ func (e *Engine) publish(ctx, runCtx context.Context, j job.Job) error {
 	if err := e.o.Jobs.Transition(ctx, j.ID, job.Finalizing, ""); err != nil {
 		return err
 	}
-	src, err := storage.JobDir(e.o.IncompleteDir, j.ID)
+	src, err := e.o.Folders.JobDir(j.ID)
 	if err != nil {
 		return err
 	}
 	opts := e.o.Publish
-	if err := ensureDir(e.o.CompleteDir); err != nil {
+	if err := ensureDir(e.o.Folders.Complete()); err != nil {
 		return err
 	}
 	sameFS := opts.SameFS
 	if sameFS == nil {
 		sameFS = storage.SameFilesystem
 	}
-	same, err := sameFS(src, e.o.CompleteDir)
+	same, err := sameFS(src, e.o.Folders.Complete())
 	if err != nil {
 		return err
 	}
@@ -59,13 +59,13 @@ func (e *Engine) publish(ctx, runCtx context.Context, j job.Job) error {
 			return err
 		})
 	}
-	if _, err := storage.Publish(ctx, src, e.o.CompleteDir, storage.SafeName(j.Name, j.ID), opts); err != nil {
+	if _, err := storage.Publish(ctx, src, e.o.Folders.Complete(), storage.SafeName(j.Name, j.ID), opts); err != nil {
 		return err
 	}
 	if !same {
 		// Only now, with the output validated and renamed into place, is the
 		// source no longer needed.
-		if err := storage.RemoveJobDir(e.o.IncompleteDir, j.ID); err != nil {
+		if err := e.removeJobDir(j.ID); err != nil {
 			e.log.Warn("engine: removing published job data", "job", j.ID, "err", err)
 		}
 	}
@@ -83,16 +83,16 @@ func (e *Engine) waitCompleteSpace(ctx, runCtx context.Context, j job.Job, src s
 	if err != nil {
 		return err
 	}
-	need += max(e.o.MinFreeComplete, 0)
+	need += max(e.o.Folders.Get().MinFreeCompleteBytes, 0)
 	waiting := false
 	for {
-		free, ferr := e.space.free(e.o.CompleteDir)
+		free, ferr := e.space.free(e.o.Folders.Complete())
 		if ferr != nil || int64(min(free, 1<<62)) >= need { //nolint:gosec // clamped
 			break // enough room, or unmeasurable: let the copy try
 		}
 		if !waiting {
 			why := fmt.Sprintf("only %s free on %s, need %s to copy the output; waiting",
-				storage.FormatBytes(free), e.o.CompleteDir, storage.FormatBytes(uint64(need))) //nolint:gosec // non-negative
+				storage.FormatBytes(free), e.o.Folders.Complete(), storage.FormatBytes(uint64(need))) //nolint:gosec // non-negative
 			if err := e.o.Jobs.Transition(ctx, j.ID, job.WaitingForSpace, why); err != nil {
 				return err
 			}

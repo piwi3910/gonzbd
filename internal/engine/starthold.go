@@ -22,21 +22,31 @@ func (e *Engine) StartHold() (reason string, held bool) {
 // path reports real errors.
 func (e *Engine) checkStartHold() bool {
 	var why string
-	if e.o.StartFloor != nil {
-		if floor := e.o.StartFloor(); floor > 0 {
-			for _, dir := range []string{e.o.IncompleteDir, e.o.CompleteDir} {
-				if dir == "" {
-					continue
-				}
-				free, err := e.space.free(dir)
-				if err != nil || free >= uint64(floor) {
-					continue
-				}
-				why = fmt.Sprintf("only %s free on %s, below the %s threshold; no new job starts until space returns",
-					storage.FormatBytes(free), dir, storage.FormatBytes(uint64(floor)))
-				break
-			}
+	waived, belowSoft := e.waived.Load(), false
+	for _, dir := range []string{e.o.Folders.Incomplete(), e.o.Folders.Complete()} {
+		if dir == "" {
+			continue
 		}
+		soft := e.softFloorFor(dir)
+		if soft <= 0 {
+			continue
+		}
+		free, err := e.space.free(dir)
+		if err != nil || free >= uint64(soft) {
+			continue
+		}
+		belowSoft = true
+		floor := soft
+		if waived {
+			floor = hardFloor(soft) // "resume anyway": only the hard floor holds
+		}
+		if why == "" && free < uint64(floor) {
+			why = fmt.Sprintf("only %s free on %s, below the %s threshold; no new job starts until space returns",
+				storage.FormatBytes(free), dir, storage.FormatBytes(uint64(floor)))
+		}
+	}
+	if waived && !belowSoft && e.waived.CompareAndSwap(true, false) {
+		e.log.Info("engine: free space is above the threshold again, the threshold applies as before")
 	}
 	e.startMu.Lock()
 	changed := (why == "") != (e.startWhy == "")

@@ -43,6 +43,7 @@ import {
   uploadNzbs,
 } from "./actions.ts";
 import { Explanation } from "./Explanation.tsx";
+import { QueueDiskFull } from "./QueueDiskFull.tsx";
 import { groupCount, statesOf, STATE_LABEL, type StateGroup } from "./model.ts";
 import { QueueTable } from "./QueueTable.tsx";
 import { useQueueActions } from "./useQueueActions.tsx";
@@ -567,6 +568,7 @@ export function Queue() {
           {error}
         </Alert>
       )}
+      <QueueDiskFull onStatus={setStatus} />
 
       <div className="gz-cards3">
         <section className="az-card gz-panel" aria-labelledby="q-downloading">

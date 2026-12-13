@@ -121,8 +121,10 @@ type KeyPlan struct {
 	key string
 }
 
-// PathPlan is one imported path setting. Paths are not applied: the running
-// directories come from the environment or config file.
+// PathPlan is one imported path setting. It is applied only through the path
+// mapping of the apply step: a SABnzbd folder is never used as it is, it
+// becomes gonzbd's incomplete or complete folder once it is mapped to a
+// folder that exists and is writable here (GONZBD-153).
 type PathPlan struct {
 	Setting  string `json:"setting"`
 	Value    string `json:"value"`
@@ -636,7 +638,7 @@ func (b *builder) paths(misc *Section) {
 			b.conflict("path", p.setting, fmt.Sprintf("SABnzbd used %q but gonzbd runs with %q", v, p.cur))
 		}
 		b.item(AreaPath, "", p.setting, StatusChanged, v, p.target,
-			"not applied: directories are fixed at start-up, set "+p.target+" (and mount the location) to use this path. "+PathMappingWarning)
+			"applied only when mapped: under Map paths choose the folder here that replaces it; it becomes the "+folderRole(p.setting)+" folder (new jobs use it, running jobs keep theirs). Without a mapping "+p.target+" stays as it is. "+PathMappingWarning)
 		b.p.Paths = append(b.p.Paths, pp)
 	}
 	if v, ok := misc.Get("direct_unpack"); ok {
@@ -832,4 +834,12 @@ func maskKey(k string) string {
 		return "********"
 	}
 	return "…" + k[len(k)-4:]
+}
+
+// folderRole names the folder a SABnzbd directory setting maps to.
+func folderRole(setting string) string {
+	if setting == "download_dir" {
+		return RoleIncomplete
+	}
+	return RoleComplete
 }

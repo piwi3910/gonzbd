@@ -25,6 +25,10 @@ const (
 	cleanupMinAge = time.Hour
 	// storageEvery is how often the monitor looks at free space.
 	storageEvery = 10 * time.Second
+	// orphanScanEvery is how often the weekly scan looks at the clock; the
+	// scan itself runs when the last one is a week old.
+	orphanScanEvery  = time.Hour
+	orphanScanPeriod = 7 * 24 * time.Hour
 )
 
 // storageService is the storage half of the API: volumes, the forecast, the
@@ -61,6 +65,7 @@ func (a *API) storageRoutes(h func(string, http.HandlerFunc)) {
 // RunStorageMonitor checks free space every few seconds until ctx is done and
 // publishes threshold crossings on the "storage" event topic.
 func (a *API) RunStorageMonitor(ctx context.Context) {
+	go a.stor.runWeeklyScan(ctx, orphanScanEvery)
 	a.stor.run(ctx, storageEvery)
 }
 
@@ -68,7 +73,7 @@ func (a *API) RunStorageMonitor(ctx context.Context) {
 func (s *storageService) volumes() []storage.ForecastVolume {
 	var out []storage.ForecastVolume
 	byDev := map[uint64]int{}
-	for _, d := range s.a.storageDirs {
+	for _, d := range s.a.dirs() {
 		dev, derr := storage.DeviceID(d.Path)
 		i, seen := byDev[dev]
 		if derr != nil || !seen {
@@ -125,7 +130,7 @@ func (s *storageService) forecast(ctx context.Context, horizon, step time.Durati
 		return storage.Forecast{}, err
 	}
 	return storage.Project(storage.ForecastInput{
-		Now: s.now(), Horizon: horizon, Step: step, Speed: speed, Jobs: jobs, Volumes: s.volumes(),
+		Now: s.now(), Horizon: horizon, Step: step, Speed: speed, Jobs: jobs, Volumes: s.volumes(), ReserveFactor: s.a.reserveFactor(),
 	}), nil
 }
 
@@ -172,8 +177,9 @@ func (a *API) getStorage(w http.ResponseWriter, r *http.Request) {
 			byRole[role] = v
 		}
 	}
-	dirs := make([]storageDirDTO, 0, len(a.storageDirs))
-	for _, d := range a.storageDirs {
+	all := a.dirs()
+	dirs := make([]storageDirDTO, 0, len(all))
+	for _, d := range all {
 		v := byRole[d.Role]
 		dto := storageDirDTO{StorageDir: d, Volume: v.ID, ProjectedNeedBytes: v.ProjectedNeedBytes, PauseThresholdBytes: v.PauseThresholdBytes}
 		if free, err := s.free(d.Path); err != nil {
@@ -189,7 +195,8 @@ func (a *API) getStorage(w http.ResponseWriter, r *http.Request) {
 	writeJSON(w, http.StatusOK, struct {
 		Dirs    []storageDirDTO    `json:"dirs"`
 		Volumes []storageVolumeDTO `json:"volumes"`
-	}{dirs, vols})
+		Intake  intakeDTO          `json:"intake"`
+	}{dirs, vols, s.intake(r.Context(), fc)})
 }
 
 // ---- GET /api/v1/storage/forecast ----
@@ -324,8 +331,19 @@ type cleanupResponse struct {
 // state, including failed and cancelled: their files are kept for a retry.
 func (s *storageService) find(ctx context.Context) ([]storage.Orphan, error) {
 	var roots []storage.OrphanRoot
-	for _, d := range s.a.storageDirs {
-		if d.Role == "incomplete" || d.Role == "temp" || d.Role == "complete" {
+	for _, d := range s.a.dirs() {
+		switch d.Role {
+		case "incomplete":
+			// The folders jobs started in before the setting changed are
+			// scanned too: what a job owns there is not an orphan.
+			paths := []string{d.Path}
+			if s.a.folders != nil {
+				paths = s.a.incompleteRoots()
+			}
+			for _, p := range paths {
+				roots = append(roots, storage.OrphanRoot{Role: d.Role, Path: p})
+			}
+		case "temp", "complete":
 			roots = append(roots, storage.OrphanRoot{Role: d.Role, Path: d.Path})
 		}
 	}
