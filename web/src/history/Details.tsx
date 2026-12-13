@@ -9,7 +9,7 @@ import {
   Meter,
   PropertyList,
 } from "../ds/index.ts";
-import { formatBytes, formatDate } from "../format.ts";
+import { formatBytes, formatDate, formatMoney } from "../format.ts";
 import { fetchJobDetail, fetchJobLogs, reprocessJob } from "./actions.ts";
 import {
   FAILURE_TITLE,
@@ -109,6 +109,9 @@ export function Details({ job, onClose, onRetry, onRemove, onChanged }: Props) {
     ...(f ? [{ label: "Stage", value: stage }] : []),
     { label: "Size", value: job.bytes > 0 ? formatBytes(job.bytes) : "—" },
     ...(took ? [{ label: "Took", value: took }] : []),
+    ...(job.cost != null
+      ? [{ label: "Cost", value: formatMoney(job.cost, job.currency) }]
+      : []),
     { label: "Added", value: formatDate(job.created_at) },
     { label: "Finished", value: formatDate(job.updated_at) },
     ...(job.output_path

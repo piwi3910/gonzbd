@@ -464,7 +464,7 @@ func (m *Manager) Eligible() []dl.Server {
 		}
 		out = append(out, dl.Server{
 			ID: e.srv.ID, Name: e.srv.Name, Priority: e.srv.Priority,
-			Fallback: e.srv.Role == RoleFallback, Slots: slots, Fetcher: e.fetcher,
+			Fallback: e.srv.Role == RoleFallback, Slots: slots, RetentionDays: e.srv.RetentionDays, Fetcher: e.fetcher,
 		})
 	}
 	return out
@@ -535,6 +535,12 @@ type Snapshot struct {
 	ArticlesFailed int64
 
 	Cost *Cost // nil when the server has no price
+	// QuotaBytes is the quota a block price buys (0 = none); MaxConns the
+	// connections configured and AccountMaxConns the shared allowance of the
+	// account behind them (0 = no account).
+	QuotaBytes      int64
+	MaxConns        int
+	AccountMaxConns int
 
 	Pool *nntp.PoolStats // nil when the fetcher exposes none
 }
@@ -549,6 +555,7 @@ func (m *Manager) Snapshots() []Snapshot {
 		s := Snapshot{
 			ID: e.srv.ID, Name: e.srv.Name, Priority: e.srv.Priority, Fallback: e.srv.Role == RoleFallback, Enabled: e.srv.Enabled,
 			Bytes: e.bytes.Load(), ArticlesOK: e.ok.Load(), ArticlesMiss: e.missing.Load(), ArticlesFailed: e.failed.Load(),
+			QuotaBytes: e.srv.QuotaBytes, MaxConns: e.srv.MaxConns, AccountMaxConns: e.srv.AccountMaxConns,
 		}
 		if c := e.srv.Cost; c != nil {
 			cc := *c

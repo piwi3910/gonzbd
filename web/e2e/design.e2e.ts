@@ -110,6 +110,12 @@ const screens: Screen[] = [
         p.getByRole("heading", { name: "When downloads run" }),
       ).toBeVisible();
       await expect(p.getByText("Charlie block").first()).toBeVisible();
+      // The quota card of the artboard: the most expensive job and the block-use advice.
+      await expect(p.getByText("most expensive job")).toBeVisible();
+      await expect(p.getByText("Lower block use")).toBeVisible();
+      await expect(
+        p.getByText(/Raise Bravo US to 60 connections: 61%/),
+      ).toBeVisible();
     },
   },
   {

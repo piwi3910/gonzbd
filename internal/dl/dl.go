@@ -99,7 +99,11 @@ type Server struct {
 	Priority int  // lower is tried first
 	Fallback bool // fallback servers only get articles the primaries could not supply
 	Slots    int  // concurrent requests worth issuing (connections × pipeline depth)
-	Fetcher  Fetcher
+	// RetentionDays is how many days back the server keeps articles; 0 means
+	// unknown or unlimited. The engine does not ask a server for an article
+	// posted before that (GONZBD-152).
+	RetentionDays int
+	Fetcher       Fetcher
 }
 
 // ServerSource returns the servers currently eligible for work — enabled and

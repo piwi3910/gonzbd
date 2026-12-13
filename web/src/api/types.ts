@@ -119,6 +119,9 @@ export interface JobServer {
   articles: number;
   missing: number;
   share: number;
+  /** The bytes' cost on this server's block price; null without one. */
+  cost: number | null;
+  currency?: string;
   series: { t: number; bps: number }[];
 }
 
@@ -126,6 +129,9 @@ export interface JobServers {
   job_id: string;
   live: boolean;
   total_bytes: number;
+  /** The job's cost over the servers with a block price; null when none. */
+  cost: number | null;
+  currency?: string;
   servers: JobServer[];
 }
 
@@ -226,6 +232,9 @@ export interface HistoryJob extends Job {
   failure: HistoryFailure | null;
   /** The SABnzbd-API client that added the job; empty when unknown. */
   reported_to: string;
+  /** What the job's bytes cost on servers with a block price; null without one. */
+  cost: number | null;
+  currency?: string;
 }
 
 export interface HistoryList {
@@ -630,6 +639,26 @@ export interface StatsCost {
   note?: string;
   currency: string | null;
   total_cost: number | null;
+  /** The most expensive job of the range; null when no job used a block-priced server. */
+  top_job: {
+    id: string;
+    name: string;
+    cost: number;
+    currency: string;
+    bytes: number;
+  } | null;
+  /** How to lower block use, from the measured lookups on fallback servers. */
+  block_advice: {
+    kind: "raise_connections" | "check_server";
+    server_id: string;
+    name: string;
+    share: number;
+    lookups: number;
+    pushed: number;
+    connections: number;
+    suggested_connections: number;
+    message: string;
+  } | null;
   servers: {
     server_id: string;
     name: string;

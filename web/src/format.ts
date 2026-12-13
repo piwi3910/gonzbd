@@ -51,3 +51,15 @@ export const formatClock = (d: Date | string): string =>
     minute: "2-digit",
     hourCycle: "h23",
   });
+
+/** An amount in a currency (ISO 4217), as "$1.24"; falls back to "1.24 XYZ" for a code the browser lacks. */
+export function formatMoney(amount: number, currency?: string | null): string {
+  try {
+    return new Intl.NumberFormat("en-US", {
+      style: "currency",
+      currency: currency || "USD",
+    }).format(amount);
+  } catch {
+    return `${amount.toFixed(2)} ${currency ?? ""}`.trim();
+  }
+}
