@@ -150,10 +150,12 @@ With a cgroup v2 memory limit (Docker `--memory`, compose `deploy.resources.limi
 | Import                  | SABnzbd configuration import ([sabnzbd-migration.md](sabnzbd-migration.md))                                                                                   |
 | Backup                  | Download a backup archive                                                                                                                                     |
 
-A server's retention (days, 0 = unknown or unlimited) is enforced: gonzbd does
-not ask a server for an article whose NZB file is dated before that, and goes
-to the next server instead. An NZB file without a date is always asked for. If
-no server's retention reaches an article, it counts as missing.
+A server's retention (days, 0 = unknown or unlimited) decides order, it never
+forbids a server: for an article whose NZB file is dated before a server's
+retention, gonzbd asks the servers that reach it first and this one after
+them. If no server's retention reaches the article, the servers are asked in
+their normal order, because providers often keep articles longer than they
+advertise. An NZB file without a date is never reordered.
 
 Each job records the bytes every server delivered for it, saved at the
 download checkpoints. A job's cost is those bytes over the server's quota

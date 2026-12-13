@@ -415,7 +415,7 @@ export function ServerForm({
               inputMode="numeric"
               value={v.retentionDays}
               error={err("retention_days")}
-              hint="Older articles are not requested from this server; 0 means unknown or unlimited"
+              hint="Older articles are asked of this server after the others; 0 means unknown or unlimited"
               onChange={(e) => set("retentionDays", e.target.value)}
             />
           </div>
