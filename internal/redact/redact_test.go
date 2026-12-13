@@ -85,3 +85,11 @@ func TestHandlerMasksJSONAndText(t *testing.T) {
 		}
 	}
 }
+
+func TestQueryMasksKioskSignInToken(t *testing.T) {
+	// The kiosk sign-in link is /login?token=...; its request log line must not keep the token.
+	got := Query("token=3.AbCdEf&x=1")
+	if strings.Contains(got, "AbCdEf") || !strings.Contains(got, "x=1") {
+		t.Fatalf("Query = %q", got)
+	}
+}

@@ -41,6 +41,7 @@ var viewerSelfService = map[string]bool{
 var beforeSession = map[string]bool{
 	"POST /api/v1/auth/setup":                 true,
 	"POST /api/v1/auth/login":                 true,
+	"POST /api/v1/auth/token":                 true,
 	"POST /api/v1/auth/passkeys/login/begin":  true,
 	"POST /api/v1/auth/passkeys/login/finish": true,
 }

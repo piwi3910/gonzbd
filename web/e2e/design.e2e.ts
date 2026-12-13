@@ -625,6 +625,39 @@ for (const theme of ["dark", "light"] as Theme[]) {
     await audit(page);
   });
 
+  test(`settings users / ${theme} the kiosk row, its one-time link and rotate are axe clean`, async ({
+    page,
+  }) => {
+    // A kiosk that is not listed as Token only, or a link that is not shown at creation, fails here.
+    await open(page, theme, "#/settings/users");
+    const row = page.getByRole("row", { name: /Kiosk/ });
+    await expect(row.getByText("Token only")).toBeVisible();
+    await expect(row.getByText("Viewer", { exact: true })).toBeVisible();
+    await page.getByRole("button", { name: "Invite user" }).click();
+    const invite = page.getByRole("dialog", { name: "Invite user" });
+    await invite.getByLabel("Username").fill("Lobby");
+    await invite.getByLabel("Sign-in").selectOption("token");
+    await expect(invite.getByLabel("Initial password")).toHaveCount(0);
+    await expect(invite.getByLabel("Role")).toBeDisabled();
+    await audit(page);
+    await shot(page, "users-kiosk-create", theme);
+    await invite.getByRole("button", { name: "Create kiosk" }).click();
+    const shown = page.getByRole("dialog", { name: "Sign-in link for Kiosk" });
+    await expect(shown.getByLabel("Sign-in link")).toHaveValue(
+      /\/login\?token=3\.mock-kiosk-token-shown-once$/,
+    );
+    await audit(page);
+    await shot(page, "users-kiosk-link", theme);
+    await shown.getByRole("button", { name: "Done" }).click();
+    await page.getByRole("button", { name: "More for Kiosk" }).click();
+    await page.getByRole("menuitem", { name: "Rotate token" }).click();
+    await expect(
+      page.getByRole("dialog", { name: "Rotate the token of Kiosk?" }),
+    ).toBeVisible();
+    await audit(page);
+    await shot(page, "users-kiosk-rotate", theme);
+  });
+
   test(`settings / ${theme} notification channel editor is axe clean and sends the secret masked`, async ({
     page,
   }) => {

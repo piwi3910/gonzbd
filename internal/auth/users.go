@@ -24,6 +24,12 @@ type UserInfo struct {
 	Passkeys   int     `json:"passkeys"`
 	CreatedAt  string  `json:"createdAt"`
 	LastSeenAt *string `json:"lastSeenAt"`
+	// TokenOnly marks a kiosk account: a viewer that signs in with a token
+	// link and has no password, passkey or two-factor codes. HasToken is
+	// false once its token was revoked. LastSignInAt is the last sign-in.
+	TokenOnly    bool    `json:"tokenOnly"`
+	HasToken     bool    `json:"hasToken"`
+	LastSignInAt *string `json:"lastSignInAt"`
 }
 
 var (
@@ -33,15 +39,19 @@ var (
 )
 
 const userSelect = `SELECT id, username, email, role, totp_secret <> '', (SELECT COUNT(*) FROM passkeys WHERE user_id = users.id),
-	created_at, last_seen_at FROM users`
+	created_at, last_seen_at, token_only = 1, token_hash <> '', last_signin_at FROM users`
 
 type rowScanner interface{ Scan(dest ...any) error }
 
 func scanUser(row rowScanner) (UserInfo, error) {
 	var u UserInfo
-	var role, seen string
-	if err := row.Scan(&u.ID, &u.Username, &u.Email, &role, &u.TOTP, &u.Passkeys, &u.CreatedAt, &seen); err != nil {
+	var role, seen, signedIn string
+	if err := row.Scan(&u.ID, &u.Username, &u.Email, &role, &u.TOTP, &u.Passkeys, &u.CreatedAt, &seen,
+		&u.TokenOnly, &u.HasToken, &signedIn); err != nil {
 		return u, err
+	}
+	if signedIn != "" {
+		u.LastSignInAt = &signedIn
 	}
 	u.Role = Role(role)
 	if seen != "" {
@@ -57,6 +67,7 @@ func (s *Service) usersRoutes(mux interface {
 	mux.Handle("POST /api/v1/users", http.HandlerFunc(s.createUser))
 	mux.Handle("PATCH /api/v1/users/{id}", http.HandlerFunc(s.updateUser))
 	mux.Handle("DELETE /api/v1/users/{id}", http.HandlerFunc(s.deleteUser))
+	s.kioskRoutes(mux)
 }
 
 func (s *Service) listUsers(w http.ResponseWriter, r *http.Request) {
@@ -84,7 +95,7 @@ func (s *Service) listUsers(w http.ResponseWriter, r *http.Request) {
 
 func (s *Service) fail(w http.ResponseWriter, err error) {
 	switch {
-	case errors.Is(err, errLastAdmin), errors.Is(err, errNameTaken):
+	case errors.Is(err, errLastAdmin), errors.Is(err, errNameTaken), errors.Is(err, errTokenOnly), errors.Is(err, errNotTokenOnly):
 		writeError(w, http.StatusConflict, err.Error())
 	case errors.Is(err, errNoUser), errors.Is(err, sql.ErrNoRows):
 		writeError(w, http.StatusNotFound, "no such user")
@@ -109,11 +120,22 @@ func (s *Service) createUser(w http.ResponseWriter, r *http.Request) {
 		Email    string `json:"email"`
 		Password string `json:"password"`
 		Role     Role   `json:"role"`
+		// SignIn is "password" (the default) or "token": a kiosk account that
+		// signs in with a token link instead of a password.
+		SignIn string `json:"signIn"`
 	}
 	if !decode(w, r, &req) {
 		return
 	}
 	req.Username, req.Email = strings.TrimSpace(req.Username), strings.TrimSpace(req.Email)
+	if req.SignIn == signInToken {
+		s.createKiosk(w, r, req.Username, req.Email, req.Role, req.Password)
+		return
+	}
+	if req.SignIn != "" && req.SignIn != signInPassword {
+		writeError(w, http.StatusBadRequest, "signIn must be password or token")
+		return
+	}
 	for _, msg := range []string{checkUsername(req.Username), checkPassword(req.Password), checkEmail(req.Email)} {
 		if msg != "" {
 			writeError(w, http.StatusBadRequest, msg)
@@ -215,8 +237,14 @@ func (s *Service) updateUser(w http.ResponseWriter, r *http.Request) {
 	now := s.now().UTC().Format(timeFormat)
 	err := s.st.Tx(r.Context(), func(tx *sql.Tx) error {
 		var role string
-		if err := tx.QueryRowContext(r.Context(), `SELECT role FROM users WHERE id = ?`, id).Scan(&role); err != nil {
+		var tokenOnly bool
+		if err := tx.QueryRowContext(r.Context(), `SELECT role, token_only = 1 FROM users WHERE id = ?`, id).Scan(&role, &tokenOnly); err != nil {
 			return err
+		}
+		// A token-only account is a viewer for good and has no password or
+		// two-factor codes to set or reset.
+		if tokenOnly && ((req.Role != nil && *req.Role != RoleViewer) || req.Password != nil || req.ResetTOTP) {
+			return errTokenOnly
 		}
 		if req.Role != nil && Role(role) == RoleAdmin && *req.Role != RoleAdmin {
 			if n, err := adminCount(r.Context(), tx, id); err != nil {

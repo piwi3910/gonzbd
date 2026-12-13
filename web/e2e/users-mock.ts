@@ -38,8 +38,16 @@ const users = [
     passkeys: 0,
     createdAt: ago(30 * DAY),
     lastSeenAt: ago(3 * HOUR),
+    tokenOnly: true,
+    hasToken: true,
+    lastSignInAt: ago(3 * HOUR),
   },
 ];
+
+const kioskToken = {
+  token: "3.mock-kiosk-token-shown-once",
+  signInPath: "/login?token=3.mock-kiosk-token-shown-once",
+};
 
 const client = (
   id: string,
@@ -121,7 +129,11 @@ export function usersRoute(
     case "GET /api/v1/users":
       return ok({ users });
     case "POST /api/v1/users":
-      return ok(users[2], 201);
+      return ok({ ...users[2], ...kioskToken }, 201);
+    case "POST /api/v1/users/3/token":
+      return ok({ ...users[2], ...kioskToken });
+    case "DELETE /api/v1/users/3/token":
+      return ok({ ...users[2], hasToken: false });
     case "PATCH /api/v1/users/1":
       return ok({ error: "the last admin cannot be demoted" }, 409);
     case "PATCH /api/v1/users/2":
