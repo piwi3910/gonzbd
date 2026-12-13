@@ -1,7 +1,8 @@
 # gonzbd build entry points. CGO is required (GONZBD-ADR-8).
 export CGO_ENABLED := 1
 VERSION ?= $(shell git describe --tags --always --dirty 2>/dev/null || echo dev)
-LDFLAGS := -X github.com/piwi3910/gonzbd/internal/buildinfo.Version=$(VERSION)
+BI := github.com/piwi3910/gonzbd/internal/buildinfo
+LDFLAGS := -X $(BI).Version=$(VERSION) -X $(BI).Commit=$(shell git rev-parse HEAD 2>/dev/null) -X $(BI).Date=$(shell date -u +%Y-%m-%dT%H:%M:%SZ)
 
 .PHONY: all web build test test-go test-web lint lint-go lint-web clean
 

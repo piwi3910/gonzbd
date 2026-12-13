@@ -9,6 +9,7 @@ import {
 import userEvent from "@testing-library/user-event";
 import { setCsrfToken } from "../api/client.ts";
 import { mockApi } from "../test/helpers.ts";
+import { DEFAULT_PREFS, PrefsContext } from "../prefs/prefs.tsx";
 import { Settings } from "./Settings.tsx";
 import { baseRoutes } from "./testFixtures.ts";
 
@@ -90,19 +91,6 @@ describe("Settings layout", () => {
     expect(window.location.hash).toBe("#/scheduler");
   });
 
-  // Panes whose backend does not exist yet say so instead of showing dead controls.
-  it("marks the panes that are not built yet", async () => {
-    setup({ route: "settings", param: "general" });
-    expect(
-      await screen.findByText("General is not available yet"),
-    ).toBeTruthy();
-    cleanup();
-    setup({ route: "settings", param: "network" });
-    expect(
-      await screen.findByText("Network and proxy is not available yet"),
-    ).toBeTruthy();
-  });
-
   it("has the notification channels on their own pane", async () => {
     setup({ route: "settings", param: "notifications" });
     expect(
@@ -151,6 +139,335 @@ describe("Settings layout", () => {
     await userEvent.click(screen.getByRole("button", { name: "Back up now" }));
     expect(await screen.findByText("The backup failed")).toBeTruthy();
     expect(screen.getByText("disk full")).toBeTruthy();
+  });
+});
+
+const general = {
+  instance_name: "gonzbd",
+  time_zone: "Europe/Brussels",
+  base_url: "",
+  base_url_running: "",
+  base_url_provisioned: false,
+  restart_required: false,
+};
+const network = {
+  trusted_proxies: ["10.0.0.0/8"],
+  public_url: "",
+  outbound_proxy: "",
+  listen: ":8080",
+  running: { trusted_proxies: ["10.0.0.0/8"], public_url: "" },
+  provisioned: [],
+  restart_required: false,
+};
+const about = {
+  version: "1.2.0",
+  commit: "abc1234",
+  build_date: "2026-12-01T10:00:00Z",
+  go_version: "go1.27.2",
+  os: "linux",
+  arch: "amd64",
+  licences: [
+    {
+      name: "UnRAR",
+      licence: "UnRAR licence (freeware)",
+      note: "RAR extraction",
+    },
+    { name: "React and React DOM", licence: "MIT" },
+  ],
+  updates: { enabled: false, newer: false, ok: false },
+};
+const body = (api: ReturnType<typeof mockApi>, method: string, path: string) =>
+  JSON.parse(
+    String(
+      api.calls.find((c) => c.method === method && c.path === path)?.body ??
+        "null",
+    ),
+  );
+const refusal = (field: string, detail: string) => () =>
+  new Response(JSON.stringify({ error: "invalid value", detail, field }), {
+    status: 400,
+  });
+
+describe("General pane", () => {
+  // The time zone is the scheduler's own; the General endpoint owns it for the pane.
+  it("saves the instance name, time zone and base URL", async () => {
+    const api = setup(
+      { route: "settings", param: "general" },
+      {
+        "GET /api/v1/settings/general": general,
+        "PUT /api/v1/settings/general": {
+          ...general,
+          instance_name: "Basement",
+          base_url: "/gonzbd",
+          restart_required: true,
+        },
+      },
+    );
+    const name = await screen.findByLabelText("Instance name");
+    await waitFor(() =>
+      expect((name as HTMLInputElement).value).toBe("gonzbd"),
+    );
+    expect(
+      (screen.getByLabelText("Time zone") as HTMLSelectElement).value,
+    ).toBe("Europe/Brussels");
+    await userEvent.clear(name);
+    await userEvent.type(name, "Basement");
+    await userEvent.selectOptions(
+      screen.getByLabelText("Time zone"),
+      "Asia/Tokyo",
+    );
+    await userEvent.type(screen.getByLabelText("Base URL"), "/gonzbd");
+    await userEvent.click(
+      screen.getByRole("button", { name: "Save general settings" }),
+    );
+    await waitFor(() =>
+      expect(body(api, "PUT", "/api/v1/settings/general")).toEqual({
+        instance_name: "Basement",
+        time_zone: "Asia/Tokyo",
+        base_url: "/gonzbd",
+      }),
+    );
+    // A setting that only applies at the next start says so.
+    expect(
+      await screen.findByText("Restart gonzbd to apply the base URL"),
+    ).toBeTruthy();
+  });
+
+  it("shows what the server refuses next to the field", async () => {
+    setup(
+      { route: "settings", param: "general" },
+      {
+        "GET /api/v1/settings/general": general,
+        "PUT /api/v1/settings/general": refusal(
+          "base_url",
+          "must start with /",
+        ),
+      },
+    );
+    await screen.findByLabelText("Instance name");
+    await userEvent.click(
+      screen.getByRole("button", { name: "Save general settings" }),
+    );
+    expect(await screen.findByText(/must start with \//)).toBeTruthy();
+  });
+
+  it("does not offer a base URL that the environment sets", async () => {
+    setup(
+      { route: "settings", param: "general" },
+      {
+        "GET /api/v1/settings/general": {
+          ...general,
+          base_url: "/env",
+          base_url_running: "/env",
+          base_url_provisioned: true,
+        },
+      },
+    );
+    const base = await screen.findByLabelText("Base URL");
+    await waitFor(() => expect((base as HTMLInputElement).value).toBe("/env"));
+    expect((base as HTMLInputElement).disabled).toBe(true);
+  });
+});
+
+describe("Network and proxy pane", () => {
+  it("saves the trusted proxies and public URL, and says they need a restart", async () => {
+    const api = setup(
+      { route: "settings", param: "network" },
+      {
+        "GET /api/v1/settings/network": network,
+        "PUT /api/v1/settings/network": {
+          ...network,
+          trusted_proxies: ["10.0.0.0/8", "192.168.1.5"],
+          public_url: "https://dl.example.com",
+          restart_required: true,
+        },
+      },
+    );
+    const proxies = await screen.findByLabelText("Trusted proxies");
+    await waitFor(() =>
+      expect((proxies as HTMLTextAreaElement).value).toBe("10.0.0.0/8"),
+    );
+    expect(screen.getByText("Applies after gonzbd restarts")).toBeTruthy();
+    await userEvent.type(proxies, "{Enter}192.168.1.5");
+    await userEvent.type(
+      screen.getByLabelText("Public URL"),
+      "https://dl.example.com",
+    );
+    await userEvent.click(
+      screen.getByRole("button", { name: "Save reverse proxy settings" }),
+    );
+    await waitFor(() =>
+      expect(body(api, "PUT", "/api/v1/settings/network")).toEqual({
+        trusted_proxies: ["10.0.0.0/8", "192.168.1.5"],
+        public_url: "https://dl.example.com",
+      }),
+    );
+    expect(
+      await screen.findByText("Restart gonzbd to apply these settings"),
+    ).toBeTruthy();
+  });
+
+  it("saves the outbound proxy on its own and names a refused address", async () => {
+    let refuse = true;
+    const api = setup(
+      { route: "settings", param: "network" },
+      {
+        "GET /api/v1/settings/network": network,
+        "PUT /api/v1/settings/network": () => {
+          if (!refuse)
+            return { ...network, outbound_proxy: "http://p.lan:3128" };
+          refuse = false;
+          return refusal("outbound_proxy", "use a proxy address")();
+        },
+      },
+    );
+    const input = await screen.findByLabelText("Outbound proxy");
+    await userEvent.type(input, "p.lan:3128");
+    await userEvent.click(
+      screen.getByRole("button", { name: "Save outbound proxy" }),
+    );
+    expect(await screen.findByText(/use a proxy address/)).toBeTruthy();
+    await userEvent.clear(input);
+    await userEvent.type(input, "http://p.lan:3128");
+    await userEvent.click(
+      screen.getByRole("button", { name: "Save outbound proxy" }),
+    );
+    expect(await screen.findByText("Outbound proxy saved")).toBeTruthy();
+    const puts = api.calls.filter(
+      (c) => c.method === "PUT" && c.path === "/api/v1/settings/network",
+    );
+    expect(puts.length).toBe(2);
+    expect(JSON.parse(String(puts[1]?.body))).toEqual({
+      outbound_proxy: "http://p.lan:3128",
+    });
+  });
+
+  it("locks the values the environment sets", async () => {
+    setup(
+      { route: "settings", param: "network" },
+      {
+        "GET /api/v1/settings/network": {
+          ...network,
+          public_url: "https://env.example.com",
+          provisioned: ["public_url"],
+        },
+      },
+    );
+    const url = await screen.findByLabelText("Public URL");
+    await waitFor(() =>
+      expect((url as HTMLInputElement).value).toBe("https://env.example.com"),
+    );
+    expect((url as HTMLInputElement).disabled).toBe(true);
+    expect(
+      (screen.getByLabelText("Trusted proxies") as HTMLTextAreaElement)
+        .disabled,
+    ).toBe(false);
+  });
+});
+
+describe("Appearance pane", () => {
+  // The pane edits the signed-in user's own preferences, not a global setting.
+  it("saves theme and density to the user's preferences", async () => {
+    const save = vi.fn(() => Promise.resolve());
+    vi.stubGlobal("fetch", mockApi(baseRoutes()).fetch);
+    render(
+      <PrefsContext.Provider
+        value={{ prefs: DEFAULT_PREFS, loaded: true, save }}
+      >
+        <Settings route="settings" param="appearance" />
+      </PrefsContext.Provider>,
+    );
+    const theme = await screen.findByRole("radiogroup", { name: "Theme" });
+    expect(
+      within(theme)
+        .getByRole("radio", { name: "System" })
+        .getAttribute("aria-checked"),
+    ).toBe("true");
+    await userEvent.click(within(theme).getByRole("radio", { name: "Dark" }));
+    await userEvent.click(
+      within(screen.getByRole("radiogroup", { name: "Density" })).getByRole(
+        "radio",
+        { name: "Compact" },
+      ),
+    );
+    await userEvent.click(
+      screen.getByRole("button", { name: "Save appearance" }),
+    );
+    await waitFor(() =>
+      expect(save).toHaveBeenCalledWith({ theme: "dark", density: "compact" }),
+    );
+    expect(await screen.findByText("Appearance saved")).toBeTruthy();
+  });
+});
+
+describe("About pane", () => {
+  it("shows the build details and licences", async () => {
+    setup(
+      { route: "settings", param: "about" },
+      { "GET /api/v1/about": about },
+    );
+    expect(await screen.findByText("1.2.0")).toBeTruthy();
+    expect(screen.getByText("abc1234")).toBeTruthy();
+    expect(screen.getByText("go1.27.2")).toBeTruthy();
+    expect(screen.getByText("linux/amd64")).toBeTruthy();
+    expect(screen.getByText("UnRAR")).toBeTruthy();
+    expect(screen.getByText("MIT")).toBeTruthy();
+  });
+
+  // Off by default; turning it on is the admin's decision and the pane says what is sent.
+  it("keeps the update check off until the admin turns it on", async () => {
+    const api = setup(
+      { route: "settings", param: "about" },
+      {
+        "GET /api/v1/about": about,
+        "PUT /api/v1/settings/updates": {
+          enabled: true,
+          newer: true,
+          latest: "1.4.0",
+          url: "https://example.test/releases/tag/v1.4.0",
+          checked_at: "2026-12-13T08:00:00Z",
+          ok: true,
+        },
+      },
+    );
+    const sw = await screen.findByRole("switch", {
+      name: "Check for new releases",
+    });
+    expect((sw as HTMLInputElement).checked).toBe(false);
+    expect(screen.getByText("The check is off")).toBeTruthy();
+    expect(api.calls.some((c) => c.path === "/api/v1/settings/updates")).toBe(
+      false,
+    );
+    await userEvent.click(sw);
+    await waitFor(() =>
+      expect(body(api, "PUT", "/api/v1/settings/updates")).toEqual({
+        enabled: true,
+      }),
+    );
+    expect(await screen.findByText("Version 1.4.0 is available")).toBeTruthy();
+    expect(
+      screen.getByRole("link", { name: "Release notes" }).getAttribute("href"),
+    ).toBe("https://example.test/releases/tag/v1.4.0");
+  });
+
+  it("says a failed check could not reach the server without raising an error", async () => {
+    setup(
+      { route: "settings", param: "about" },
+      {
+        "GET /api/v1/about": {
+          ...about,
+          updates: {
+            enabled: true,
+            newer: false,
+            latest: "1.2.0",
+            checked_at: "2026-12-13T08:00:00Z",
+            ok: false,
+          },
+        },
+      },
+    );
+    expect(await screen.findByText(/could not be reached/)).toBeTruthy();
+    expect(screen.queryByRole("alert")).toBeNull();
   });
 });
 

@@ -66,6 +66,23 @@ commands, tested against the image, are in
 limits, which depend on a backup, are in
 [operations.md](operations.md#9-upgrades).
 
+## Before an upgrade
+
+On the first start of a version that differs from the one that last ran
+against the database, gonzbd writes a backup of the database as the old
+version left it, **before any migration runs**. It is listed as "Before
+upgrade" under Settings, Backup and import, is named `pre-upgrade-<UTC time
+stamp>.tar.gz` in `<state_dir>/backups`, and its manifest names the version
+that made the data. A database from before gonzbd recorded its version counts
+as an upgrade (the manifest then says `unknown`). A new database, and a restart
+of the same version, write nothing.
+
+If this backup cannot be written (a full disk, say), gonzbd logs the error and
+carries on starting: an upgrade that cannot be backed up still has to come up.
+Pruning removes only nightly backups, so the "Before upgrade" ones stay until
+you delete them. To go back, stop gonzbd, start the old image and restore that
+backup (see Restoring).
+
 ## Restoring
 
 Restore is offline. Stop gonzbd, then:

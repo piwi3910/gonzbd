@@ -912,6 +912,128 @@ paths:
             application/json:
               schema: { $ref: "#/components/schemas/DownloadSettings" }
         "400": { $ref: "#/components/responses/Error" }
+  /api/v1/settings/general:
+    get:
+      summary: General settings (instance name, time zone, base URL)
+      description: >
+        time_zone is the scheduler's own time zone (the same value as
+        timezone on /schedules), not a second setting. base_url is the path
+        prefix gonzbd is served under; it applies at the next start, and
+        restart_required is true while the stored value differs from
+        base_url_running. When GONZBD_BASE_URL or the config file sets it,
+        base_url_provisioned is true and it cannot be changed here.
+      responses:
+        "200":
+          description: The settings.
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/GeneralSettings" }
+    put:
+      summary: Change the general settings
+      description: >
+        Every field is optional; a field left out keeps its value. A blank
+        instance_name restores the default. The answer is the GET document.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                instance_name: { type: string, maxLength: 60 }
+                time_zone: { type: string, description: "An IANA zone name." }
+                base_url:
+                  {
+                    type: string,
+                    description: "Empty, or /path without a trailing /.",
+                  }
+      responses:
+        "200":
+          description: The settings now stored.
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/GeneralSettings" }
+        "400": { $ref: "#/components/responses/Error" }
+        "501": { $ref: "#/components/responses/Error" }
+  /api/v1/settings/network:
+    get:
+      summary: Trusted proxies, public URL and the outbound proxy
+      description: >
+        trusted_proxies and public_url are read when gonzbd starts, so a saved
+        change applies at the next start (restart_required). The ones named in
+        provisioned are set by the environment or the config file and cannot
+        be changed here. outbound_proxy applies at once to NZB URL fetches,
+        webhooks and the update check; its password is shown as "********".
+        listen is read-only (GONZBD_LISTEN).
+      responses:
+        "200":
+          description: The settings.
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/NetworkSettings" }
+    put:
+      summary: Change the network settings
+      description: >
+        Every field is optional. trusted_proxies are CIDRs or IP addresses;
+        public_url is scheme://host[:port]; outbound_proxy is an http, https
+        or socks5 address, or empty for none. Sending the masked password
+        back keeps the stored one.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                trusted_proxies: { type: array, items: { type: string } }
+                public_url: { type: string }
+                outbound_proxy: { type: string }
+      responses:
+        "200":
+          description: The settings now stored.
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/NetworkSettings" }
+        "400": { $ref: "#/components/responses/Error" }
+        "501": { $ref: "#/components/responses/Error" }
+  /api/v1/about:
+    get:
+      summary: Version, build, licences and the update check
+      description: >
+        commit and build_date are empty for a build that was not stamped.
+        updates.newer is true only while the check is on and the latest
+        release is newer than the running version.
+      responses:
+        "200":
+          description: The build information.
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/About" }
+  /api/v1/settings/updates:
+    put:
+      summary: Turn the check for new releases on or off
+      description: >
+        Off by default. When on, gonzbd asks the releases API of the project
+        at most once a day, through the outbound proxy, with the user agent
+        gonzbd/<version> and nothing that identifies the installation. A newer
+        release is announced once as the notification event update.available.
+        A failed check is quiet.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [enabled]
+              properties:
+                enabled: { type: boolean }
+      responses:
+        "200":
+          description: The check's state.
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/UpdateStatus" }
+        "400": { $ref: "#/components/responses/Error" }
   /api/v1/storage:
     get:
       summary: Configured directories with their free space and projected need
@@ -1292,7 +1414,7 @@ paths:
 
 
         Events: job.added, job.completed, job.failed, disk.low, server.down,
-        queue.finished. A call that fails with a network error, 5xx, 408 or 429
+        queue.finished, update.available. A call that fails with a network error, 5xx, 408 or 429
         is retried up to 5 more times with growing waits (2 s, 10 s, 1 min,
         5 min, 15 min); other answers are not retried. Retries wait in memory
         and are lost at a restart. A call that finally fails becomes an
@@ -4979,6 +5101,84 @@ components:
                 type: boolean,
                 description: "Read-only. The window is open now.",
               }
+    GeneralSettings:
+      type: object
+      required:
+        - instance_name
+        - time_zone
+        - base_url
+        - base_url_running
+        - base_url_provisioned
+        - restart_required
+      properties:
+        instance_name: { type: string }
+        time_zone: { type: string }
+        base_url: { type: string }
+        base_url_running: { type: string }
+        base_url_provisioned: { type: boolean }
+        restart_required: { type: boolean }
+    NetworkSettings:
+      type: object
+      required:
+        - trusted_proxies
+        - public_url
+        - outbound_proxy
+        - listen
+        - running
+        - provisioned
+        - restart_required
+      properties:
+        trusted_proxies: { type: array, items: { type: string } }
+        public_url: { type: string }
+        outbound_proxy: { type: string }
+        listen: { type: string }
+        running:
+          type: object
+          properties:
+            trusted_proxies: { type: array, items: { type: string } }
+            public_url: { type: string }
+        provisioned:
+          type: array
+          items: { type: string, enum: [trusted_proxies, public_url] }
+        restart_required: { type: boolean }
+    UpdateStatus:
+      type: object
+      required: [enabled, newer, ok]
+      properties:
+        enabled: { type: boolean }
+        latest: { type: string }
+        url: { type: string }
+        newer: { type: boolean }
+        checked_at: { type: string, format: date-time }
+        ok: { type: boolean }
+    About:
+      type: object
+      required:
+        - version
+        - commit
+        - build_date
+        - go_version
+        - os
+        - arch
+        - licences
+        - updates
+      properties:
+        version: { type: string }
+        commit: { type: string }
+        build_date: { type: string }
+        go_version: { type: string }
+        os: { type: string }
+        arch: { type: string }
+        licences:
+          type: array
+          items:
+            type: object
+            required: [name, licence]
+            properties:
+              name: { type: string }
+              licence: { type: string }
+              note: { type: string }
+        updates: { $ref: "#/components/schemas/UpdateStatus" }
     DownloadSettings:
       type: object
       properties:
@@ -5750,7 +5950,14 @@ components:
           items:
             type: string
             enum:
-              [job.failed, job.completed, disk.low, server.down, queue.finished]
+              [
+                job.failed,
+                job.completed,
+                disk.low,
+                server.down,
+                queue.finished,
+                update.available,
+              ]
         config:
           type: object
           description: >
@@ -5947,6 +6154,7 @@ components:
                   disk.low,
                   server.down,
                   queue.finished,
+                  update.available,
                 ],
             }
         categories: { type: array, items: { type: string } }

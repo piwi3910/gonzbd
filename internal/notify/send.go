@@ -15,6 +15,7 @@ import (
 	"net"
 	"net/http"
 	"net/smtp"
+	"net/url"
 	"strconv"
 	"strings"
 	"time"
@@ -53,8 +54,12 @@ type Sender struct {
 }
 
 // NewSender returns a Sender with sane timeouts.
-func NewSender() *Sender {
-	return &Sender{HTTP: &http.Client{Timeout: 15 * time.Second}, Webhooks: NewWebhookClient(), Timeout: 30 * time.Second}
+func NewSender() *Sender { return NewSenderVia(nil) }
+
+// NewSenderVia is NewSender whose webhook calls go through the outbound
+// proxy (GONZBD-154); see NewWebhookClientVia.
+func NewSenderVia(proxy func(*http.Request) (*url.URL, error)) *Sender {
+	return &Sender{HTTP: &http.Client{Timeout: 15 * time.Second}, Webhooks: NewWebhookClientVia(proxy), Timeout: 30 * time.Second}
 }
 
 // Send delivers m on c once. Errors are safe to log and show: they carry no

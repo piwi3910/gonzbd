@@ -13,11 +13,13 @@ import (
 	"syscall"
 
 	"github.com/piwi3910/gonzbd/internal/backup"
+	"github.com/piwi3910/gonzbd/internal/buildinfo"
 	"github.com/piwi3910/gonzbd/internal/config"
 	"github.com/piwi3910/gonzbd/internal/httpserver"
 	"github.com/piwi3910/gonzbd/internal/logring"
 	"github.com/piwi3910/gonzbd/internal/privdrop"
 	"github.com/piwi3910/gonzbd/internal/redact"
+	"github.com/piwi3910/gonzbd/internal/settings"
 	"github.com/piwi3910/gonzbd/internal/store"
 	"github.com/piwi3910/gonzbd/internal/web"
 )
@@ -73,6 +75,10 @@ func runServe(ctx context.Context, configPath string, environ []string, stderr i
 		return err
 	}
 	defer func() { _ = lock.Unlock() }()
+	// GONZBD-154: the base URL, public URL and trusted proxies an admin stored
+	// in Settings apply here, unless the environment or the config file set
+	// them. Read before the store opens: the listener starts first.
+	cfg.ApplyStored(store.PeekSettings(ctx, filepath.Join(cfg.StateDir, backup.DBFile), "base_url", "public_url", "trusted_proxies"), logger.Warn)
 	trusted, err := cfg.TrustedProxyPrefixes()
 	if err != nil {
 		return err
@@ -96,12 +102,21 @@ func runServe(ctx context.Context, configPath string, environ []string, stderr i
 	errc := make(chan error, 1)
 	go func() { errc <- srv.ListenAndServe(httpCtx) }()
 
-	st, err := store.Open(appCtx, filepath.Join(cfg.StateDir, backup.DBFile))
+	// GONZBD-154: the first start of a new version writes a "before upgrade"
+	// backup of the database before any migration runs.
+	st, err := store.OpenWith(appCtx, filepath.Join(cfg.StateDir, backup.DBFile), store.Options{
+		BeforeMigrate: backup.BeforeUpgrade(backup.ServiceOptions{
+			Dir: filepath.Join(cfg.StateDir, "backups"), TempDir: cfg.TempDir, Logger: logger,
+		}, buildinfo.Version),
+	})
 	if err != nil {
 		stopHTTP()
 		return errors.Join(fmt.Errorf("open store: %w", err), <-errc)
 	}
 	defer func() { _ = st.Close() }()
+	if err := settings.New(st).Set(appCtx, settings.KeyLastVersion, buildinfo.Version); err != nil {
+		logger.Warn("could not record the running version", "err", err)
+	}
 	a, err := start(appCtx, cfg, st, srv, logger)
 	if err != nil {
 		cancelApp()

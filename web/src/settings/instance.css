@@ -1,0 +1,22 @@
+/* General, Network and proxy, Appearance and About panes (GONZBD-154). */
+
+.gz-set-mono {
+  font-family: var(--font-mono);
+  font-size: var(--az-text-md);
+  overflow-wrap: anywhere;
+  text-align: right;
+}
+.gz-set-update {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  font-size: var(--az-text-md);
+  text-align: right;
+}
+.gz-set-update a {
+  color: var(--az-accent);
+}
+.gz-set-update small {
+  color: var(--az-muted);
+  font-size: 11px;
+}

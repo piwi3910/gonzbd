@@ -4,6 +4,7 @@ import (
 	"context"
 	"log/slog"
 	"net/http"
+	"net/url"
 	"strings"
 
 	"github.com/piwi3910/gonzbd/internal/activity"
@@ -35,13 +36,13 @@ type activityParts struct {
 // the job repo, server and queue changes from a poller, everything else from
 // the API and the auth service. Entries reach live clients on topic
 // "activity" and the notification channels that subscribe to them.
-func newActivity(st *store.Store, jobs *job.Repo, bus *events.Bus, mgr *servers.Manager, qs *queuestate.Tracker, logger *slog.Logger, completeDir string) *activityParts {
+func newActivity(st *store.Store, jobs *job.Repo, bus *events.Bus, mgr *servers.Manager, qs *queuestate.Tracker, logger *slog.Logger, completeDir string, proxy func(*http.Request) (*url.URL, error)) *activityParts {
 	svc := activity.New(st)
 	svc.SetPublisher(bus)
 	// GONZBD-139: webhooks and Web Push ride on the same dispatcher.
 	disp := notify.NewDispatcher(notify.Options{
 		Repo: notify.NewRepo(st), Recorder: svc, Logger: logger,
-		Webhooks: notify.NewWebhookRepo(st), Push: notify.NewPushRepo(st), Job: jobLookup(jobs, completeDir),
+		Webhooks: notify.NewWebhookRepo(st), Push: notify.NewPushRepo(st), Job: jobLookup(jobs, completeDir), Proxy: proxy, // GONZBD-154
 	})
 	jobs.OnChange(jobAddedObserver(disp))
 	svc.OnRecord(disp.Notify)

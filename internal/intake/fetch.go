@@ -57,6 +57,9 @@ func newHTTPClient(s *Service) *httpClient {
 			if err != nil {
 				return err
 			}
+			if s.viaProxy() {
+				return nil // the dial goes to the proxy the admin chose; the target was checked in checkProxyTarget
+			}
 			if blockedAddr(ip) && !s.allowPrivate() {
 				return fmt.Errorf("connections to private, loopback and link-local addresses are blocked (%s); enable url_fetch_allow_private to allow them", ip.Unmap())
 			}
@@ -64,7 +67,9 @@ func newHTTPClient(s *Service) *httpClient {
 		},
 	}
 	tr := &http.Transport{
-		Proxy:                 nil, // a proxy would connect on our behalf and skip the address policy
+		// Without a configured proxy nothing connects on our behalf, so the
+		// dialer sees every address. With one, the target is checked in proxyFor.
+		Proxy:                 s.proxyFor,
 		DialContext:           d.DialContext,
 		TLSClientConfig:       s.o.TLSConfig,
 		TLSHandshakeTimeout:   15 * time.Second,
@@ -84,6 +89,53 @@ func newHTTPClient(s *Service) *httpClient {
 			return nil
 		},
 	}}
+}
+
+// proxyFor is the transport's Proxy function: the outbound proxy for a
+// request whose target passes the address policy, nil without a proxy.
+func (s *Service) proxyFor(req *http.Request) (*url.URL, error) {
+	if s.o.Proxy == nil {
+		return nil, nil
+	}
+	pu, err := s.o.Proxy(req)
+	if err != nil || pu == nil {
+		return nil, err
+	}
+	if err := s.checkProxyTarget(req); err != nil {
+		return nil, err
+	}
+	return pu, nil
+}
+
+// viaProxy reports whether fetches currently go through a proxy.
+func (s *Service) viaProxy() bool {
+	if s.o.Proxy == nil {
+		return false
+	}
+	u, err := s.o.Proxy(&http.Request{URL: &url.URL{Scheme: "http", Host: "target.invalid"}})
+	return err == nil && u != nil
+}
+
+// checkProxyTarget applies the address policy to the host a proxied request
+// asks for: a literal address, or every address its name resolves to here.
+// A name this host cannot resolve is left to the proxy.
+func (s *Service) checkProxyTarget(req *http.Request) error {
+	if s.allowPrivate() {
+		return nil
+	}
+	host := req.URL.Hostname()
+	var ips []netip.Addr
+	if ip, err := netip.ParseAddr(host); err == nil {
+		ips = []netip.Addr{ip}
+	} else if found, err := net.DefaultResolver.LookupNetIP(req.Context(), "ip", host); err == nil {
+		ips = found
+	}
+	for _, ip := range ips {
+		if blockedAddr(ip) {
+			return fmt.Errorf("connections to private, loopback and link-local addresses are blocked (%s); enable url_fetch_allow_private to allow them", ip.Unmap())
+		}
+	}
+	return nil
 }
 
 func (s *Service) allowPrivate() bool {

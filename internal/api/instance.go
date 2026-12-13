@@ -1,0 +1,395 @@
+package api
+
+// The General, Network and proxy and About panes (GONZBD-154).
+
+import (
+	"context"
+	"encoding/json"
+	"net/http"
+	"slices"
+	"strings"
+	"unicode"
+	"unicode/utf8"
+
+	"github.com/piwi3910/gonzbd/internal/activity"
+	"github.com/piwi3910/gonzbd/internal/buildinfo"
+	"github.com/piwi3910/gonzbd/internal/config"
+	"github.com/piwi3910/gonzbd/internal/outbound"
+	"github.com/piwi3910/gonzbd/internal/schedule"
+	"github.com/piwi3910/gonzbd/internal/settings"
+	"github.com/piwi3910/gonzbd/internal/update"
+)
+
+// Runtime is what the process was started with. The Settings pages store new
+// values for it, which apply at the next start; the pages compare the two to
+// say so.
+type Runtime struct {
+	Listen         string
+	BaseURL        string
+	PublicURL      string
+	TrustedProxies []string
+	// Provisioned names the settings the environment or the config file
+	// set (base_url, public_url, trusted_proxies); a stored value does not
+	// replace those.
+	Provisioned map[string]bool
+}
+
+func (a *API) instanceRoutes(h func(string, http.HandlerFunc)) {
+	h("GET /api/v1/settings/general", a.getGeneral)
+	h("PUT /api/v1/settings/general", a.putGeneral)
+	h("GET /api/v1/settings/network", a.getNetwork)
+	h("PUT /api/v1/settings/network", a.putNetwork)
+	h("GET /api/v1/about", a.getAbout)
+	h("PUT /api/v1/settings/updates", a.putUpdates)
+}
+
+const maxInstanceName = 60
+
+type generalDTO struct {
+	// InstanceName labels this installation in the browser title.
+	InstanceName string `json:"instance_name"`
+	// TimeZone is the scheduler's IANA zone; there is no second one.
+	TimeZone string `json:"time_zone"`
+	// BaseURL is the path prefix gonzbd is served under; it applies at the
+	// next start.
+	BaseURL string `json:"base_url"`
+	// BaseURLRunning is the prefix this process serves under now.
+	BaseURLRunning string `json:"base_url_running"`
+	// BaseURLProvisioned says GONZBD_BASE_URL or the config file sets it, so
+	// it cannot be changed here.
+	BaseURLProvisioned bool `json:"base_url_provisioned"`
+	RestartRequired    bool `json:"restart_required"`
+}
+
+func (a *API) general(ctx context.Context) (generalDTO, error) {
+	var d generalDTO
+	var err error
+	if a.settings == nil {
+		return d, nil
+	}
+	if d.InstanceName, err = a.settings.String(ctx, settings.KeyInstanceName, settings.DefaultInstanceName); err != nil {
+		return d, err
+	}
+	if d.BaseURL, err = a.settings.String(ctx, settings.KeyBaseURL, ""); err != nil {
+		return d, err
+	}
+	d.BaseURLRunning, d.BaseURLProvisioned = a.runtime.BaseURL, a.runtime.Provisioned["base_url"]
+	if d.BaseURLProvisioned {
+		d.BaseURL = d.BaseURLRunning
+	}
+	d.RestartRequired = d.BaseURL != d.BaseURLRunning
+	d.TimeZone = schedule.DefaultZone()
+	if a.schedule != nil {
+		st, err := a.schedule.State(ctx)
+		if err != nil {
+			return d, err
+		}
+		d.TimeZone = st.Timezone
+	}
+	return d, nil
+}
+
+func (a *API) getGeneral(w http.ResponseWriter, r *http.Request) {
+	d, err := a.general(r.Context())
+	if err != nil {
+		a.fail(w, err)
+		return
+	}
+	writeJSON(w, http.StatusOK, d)
+}
+
+func validInstanceName(s string) bool {
+	if utf8.RuneCountInString(s) > maxInstanceName {
+		return false
+	}
+	return !strings.ContainsFunc(s, unicode.IsControl)
+}
+
+func (a *API) putGeneral(w http.ResponseWriter, r *http.Request) {
+	if a.settings == nil {
+		writeErr(w, http.StatusNotImplemented, "settings are not available", "")
+		return
+	}
+	var body struct {
+		InstanceName *string `json:"instance_name"`
+		TimeZone     *string `json:"time_zone"`
+		BaseURL      *string `json:"base_url"`
+	}
+	if !decodeBody(w, r, &body) {
+		return
+	}
+	ctx := r.Context()
+	var name, base string
+	if body.InstanceName != nil {
+		name = strings.TrimSpace(*body.InstanceName)
+		if !validInstanceName(name) {
+			writeFieldErr(w, "invalid instance name", "use up to 60 characters without control characters", "instance_name")
+			return
+		}
+	}
+	if body.BaseURL != nil {
+		base = strings.TrimSpace(*body.BaseURL)
+		if a.runtime.Provisioned["base_url"] {
+			writeFieldErr(w, "the base URL is set outside the app", "GONZBD_BASE_URL or the config file sets it; change it there", "base_url")
+			return
+		}
+		if err := config.ValidateBaseURL(base); err != nil {
+			writeFieldErr(w, "invalid base URL", err.Error(), "base_url")
+			return
+		}
+	}
+	var cfg schedule.Config
+	if body.TimeZone != nil {
+		if a.schedule == nil {
+			writeErr(w, http.StatusNotImplemented, "the time zone belongs to the scheduler, which is not available", "")
+			return
+		}
+		tz := strings.TrimSpace(*body.TimeZone)
+		if _, err := schedule.LoadLocation(tz); err != nil || tz == "" {
+			writeFieldErr(w, "invalid time zone", "use an IANA zone name such as Europe/Brussels", "time_zone")
+			return
+		}
+		st, err := a.schedule.State(ctx)
+		if err != nil {
+			a.fail(w, err)
+			return
+		}
+		cfg = st.Config
+		cfg.Timezone = tz
+	}
+	if body.InstanceName != nil {
+		if name == "" {
+			name = settings.DefaultInstanceName
+		}
+		if err := a.settings.Set(ctx, settings.KeyInstanceName, name); err != nil {
+			a.fail(w, err)
+			return
+		}
+	}
+	if body.BaseURL != nil {
+		if err := a.settings.Set(ctx, settings.KeyBaseURL, base); err != nil {
+			a.fail(w, err)
+			return
+		}
+	}
+	if body.TimeZone != nil {
+		if _, err := a.schedule.Set(ctx, cfg); err != nil {
+			a.fail(w, err)
+			return
+		}
+	}
+	a.note(r, "settings.general", activity.SourceSettings, activity.LevelInfo, "General settings changed", "")
+	a.getGeneral(w, r)
+}
+
+type networkDTO struct {
+	// TrustedProxies are the proxies whose forwarded headers are believed.
+	TrustedProxies []string `json:"trusted_proxies"`
+	// PublicURL is the address users reach gonzbd at.
+	PublicURL string `json:"public_url"`
+	// OutboundProxy is the proxy NZB URL fetches, webhooks and the update
+	// check go through, with any password masked; empty means none.
+	OutboundProxy string `json:"outbound_proxy"`
+	// Listen is the address the server listens on; it is set with
+	// GONZBD_LISTEN and cannot be changed here.
+	Listen string `json:"listen"`
+	// Running holds the trusted proxies and public URL this process uses.
+	Running struct {
+		TrustedProxies []string `json:"trusted_proxies"`
+		PublicURL      string   `json:"public_url"`
+	} `json:"running"`
+	// Provisioned names the settings the environment or the config file set
+	// (trusted_proxies, public_url); they cannot be changed here.
+	Provisioned     []string `json:"provisioned"`
+	RestartRequired bool     `json:"restart_required"`
+}
+
+func (a *API) network(ctx context.Context) (networkDTO, error) {
+	d := networkDTO{TrustedProxies: []string{}, Provisioned: []string{}, Listen: a.runtime.Listen}
+	d.Running.TrustedProxies = append([]string{}, a.runtime.TrustedProxies...)
+	d.Running.PublicURL = a.runtime.PublicURL
+	if a.settings == nil {
+		return d, nil
+	}
+	var err error
+	if d.PublicURL, err = a.settings.String(ctx, settings.KeyPublicURL, ""); err != nil {
+		return d, err
+	}
+	raw, err := a.settings.String(ctx, settings.KeyTrustedProxies, "")
+	if err != nil {
+		return d, err
+	}
+	if raw != "" {
+		_ = json.Unmarshal([]byte(raw), &d.TrustedProxies)
+	}
+	p, err := a.settings.String(ctx, settings.KeyOutboundProxy, "")
+	if err != nil {
+		return d, err
+	}
+	d.OutboundProxy = outbound.Masked(p)
+	for _, k := range []string{"trusted_proxies", "public_url"} {
+		if a.runtime.Provisioned[k] {
+			d.Provisioned = append(d.Provisioned, k)
+		}
+	}
+	if a.runtime.Provisioned["public_url"] {
+		d.PublicURL = d.Running.PublicURL
+	}
+	if a.runtime.Provisioned["trusted_proxies"] {
+		d.TrustedProxies = d.Running.TrustedProxies
+	}
+	d.RestartRequired = d.PublicURL != d.Running.PublicURL || !slices.Equal(d.TrustedProxies, d.Running.TrustedProxies)
+	return d, nil
+}
+
+func (a *API) getNetwork(w http.ResponseWriter, r *http.Request) {
+	d, err := a.network(r.Context())
+	if err != nil {
+		a.fail(w, err)
+		return
+	}
+	writeJSON(w, http.StatusOK, d)
+}
+
+func (a *API) putNetwork(w http.ResponseWriter, r *http.Request) {
+	if a.settings == nil {
+		writeErr(w, http.StatusNotImplemented, "settings are not available", "")
+		return
+	}
+	var body struct {
+		TrustedProxies *[]string `json:"trusted_proxies"`
+		PublicURL      *string   `json:"public_url"`
+		OutboundProxy  *string   `json:"outbound_proxy"`
+	}
+	if !decodeBody(w, r, &body) {
+		return
+	}
+	ctx := r.Context()
+	var proxies []string
+	var public, out string
+	if body.TrustedProxies != nil {
+		if a.runtime.Provisioned["trusted_proxies"] {
+			writeFieldErr(w, "the trusted proxies are set outside the app", "GONZBD_TRUSTED_PROXIES or the config file sets them; change them there", "trusted_proxies")
+			return
+		}
+		var err error
+		if proxies, err = config.NormalizeProxies(*body.TrustedProxies); err != nil {
+			writeFieldErr(w, "invalid trusted proxy", err.Error(), "trusted_proxies")
+			return
+		}
+	}
+	if body.PublicURL != nil {
+		if a.runtime.Provisioned["public_url"] {
+			writeFieldErr(w, "the public URL is set outside the app", "GONZBD_PUBLIC_URL or the config file sets it; change it there", "public_url")
+			return
+		}
+		public = strings.TrimSpace(*body.PublicURL)
+		if err := config.ValidatePublicURL(public); err != nil {
+			writeFieldErr(w, "invalid public URL", err.Error(), "public_url")
+			return
+		}
+	}
+	if body.OutboundProxy != nil {
+		stored, err := a.settings.String(ctx, settings.KeyOutboundProxy, "")
+		if err != nil {
+			a.fail(w, err)
+			return
+		}
+		out = outbound.KeepPassword(strings.TrimSpace(*body.OutboundProxy), stored)
+		if _, err := outbound.Parse(out); err != nil {
+			writeFieldErr(w, "invalid proxy", err.Error(), "outbound_proxy")
+			return
+		}
+	}
+	if body.TrustedProxies != nil {
+		b, _ := json.Marshal(proxies)
+		if err := a.settings.Set(ctx, settings.KeyTrustedProxies, string(b)); err != nil {
+			a.fail(w, err)
+			return
+		}
+	}
+	if body.PublicURL != nil {
+		if err := a.settings.Set(ctx, settings.KeyPublicURL, public); err != nil {
+			a.fail(w, err)
+			return
+		}
+	}
+	if body.OutboundProxy != nil {
+		if err := a.settings.Set(ctx, settings.KeyOutboundProxy, out); err != nil {
+			a.fail(w, err)
+			return
+		}
+		if a.proxy != nil {
+			_ = a.proxy.Set(out)
+		}
+	}
+	a.note(r, "settings.network", activity.SourceSettings, activity.LevelInfo, "Network settings changed", "")
+	a.getNetwork(w, r)
+}
+
+type aboutDTO struct {
+	buildinfo.Info
+	Licences []buildinfo.Licence `json:"licences"`
+	Updates  update.Status       `json:"updates"`
+}
+
+func (a *API) updateStatus(ctx context.Context) (update.Status, error) {
+	if a.updates != nil {
+		return a.updates.Status(ctx)
+	}
+	var st update.Status
+	if a.settings != nil {
+		on, err := a.settings.UpdateCheckEnabled(ctx)
+		st.Enabled = on
+		return st, err
+	}
+	return st, nil
+}
+
+func (a *API) getAbout(w http.ResponseWriter, r *http.Request) {
+	st, err := a.updateStatus(r.Context())
+	if err != nil {
+		a.fail(w, err)
+		return
+	}
+	writeJSON(w, http.StatusOK, aboutDTO{Info: buildinfo.Get(), Licences: buildinfo.Licences(), Updates: st})
+}
+
+func (a *API) putUpdates(w http.ResponseWriter, r *http.Request) {
+	if a.settings == nil {
+		writeErr(w, http.StatusNotImplemented, "settings are not available", "")
+		return
+	}
+	var body struct {
+		Enabled *bool `json:"enabled"`
+	}
+	if !decodeBody(w, r, &body) {
+		return
+	}
+	if body.Enabled == nil {
+		writeFieldErr(w, "missing field", "enabled is required", "enabled")
+		return
+	}
+	v := "false"
+	if *body.Enabled {
+		v = "true"
+	}
+	if err := a.settings.Set(r.Context(), settings.KeyUpdateCheck, v); err != nil {
+		a.fail(w, err)
+		return
+	}
+	if *body.Enabled && a.updates != nil {
+		a.updates.Kick()
+	}
+	title := "Update check turned off"
+	if *body.Enabled {
+		title = "Update check turned on"
+	}
+	a.note(r, "settings.updates", activity.SourceSettings, activity.LevelInfo, title, "")
+	st, err := a.updateStatus(r.Context())
+	if err != nil {
+		a.fail(w, err)
+		return
+	}
+	writeJSON(w, http.StatusOK, st)
+}

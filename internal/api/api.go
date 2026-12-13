@@ -25,6 +25,7 @@ import (
 	"github.com/piwi3910/gonzbd/internal/jobview"
 	"github.com/piwi3910/gonzbd/internal/logring"
 	"github.com/piwi3910/gonzbd/internal/notify"
+	"github.com/piwi3910/gonzbd/internal/outbound"
 	"github.com/piwi3910/gonzbd/internal/postproc"
 	"github.com/piwi3910/gonzbd/internal/prefs"
 	"github.com/piwi3910/gonzbd/internal/queuestate"
@@ -34,6 +35,7 @@ import (
 	"github.com/piwi3910/gonzbd/internal/stats"
 	"github.com/piwi3910/gonzbd/internal/store"
 	"github.com/piwi3910/gonzbd/internal/timedstatus"
+	"github.com/piwi3910/gonzbd/internal/update"
 )
 
 // Controller is what the API needs from the download engine.
@@ -127,6 +129,16 @@ type Options struct {
 	// global row; a user without a row of their own reads that row until they
 	// save.
 	PrefsUser func(*http.Request) string
+
+	// GONZBD-154: the General, Network and About panes.
+	//
+	// Runtime holds what the process was started with.
+	Runtime Runtime
+	// OutboundProxy is told the proxy when it is saved; nil keeps it stored only.
+	OutboundProxy *outbound.Proxy
+	// Updates is the release check About reports on and wakes when it is
+	// turned on; nil reports it as off.
+	Updates *update.Checker
 }
 
 // ErrNoRetainedData is returned by Options.Reprocess when the job's
@@ -172,6 +184,9 @@ type API struct {
 	prefs               *prefs.Repo
 	prefsKey            func(*http.Request) string
 	srch                *search.Service
+	runtime             Runtime
+	proxy               *outbound.Proxy
+	updates             *update.Checker
 	store               *store.Store
 	checkSlots          chan struct{} // health checks on intake running (bounded)
 	checkWaiting        atomic.Int32  // ... running or waiting
@@ -216,6 +231,7 @@ func New(o Options) *API {
 		a.srch = &search.Service{DB: o.Store.Read(), Servers: serverRefs(o.ServerSource)}
 	}
 	a.act, a.logs, a.disp = o.Activity, o.Logs, o.Notify
+	a.runtime, a.proxy, a.updates = o.Runtime, o.OutboundProxy, o.Updates
 	if a.audit != nil && a.act != nil {
 		a.audit.OnAppend = a.act.FromAudit // the Audit tab of the activity log
 	}
@@ -247,6 +263,7 @@ func (a *API) Routes(mux interface {
 	a.categoryOrderRoutes(h)
 	a.settingsPaneRoutes(h) // GONZBD-137
 	a.prefsRoutes(h)        // GONZBD-140
+	a.instanceRoutes(h)     // GONZBD-154
 	a.scheduleRoutes(h)
 	a.scheduleOverrideRoutes(h) // GONZBD-145
 	a.statsRoutes(h)

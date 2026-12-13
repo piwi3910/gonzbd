@@ -45,6 +45,7 @@ import {
 } from "../router.ts";
 import { useServerStats } from "../servers/useServerStats.ts";
 import { OfflineBanner } from "../states/States.tsx";
+import { loadInstanceName, useInstanceName } from "../instanceName.ts";
 import { PrefsContext, usePrefsState } from "../prefs/prefs.tsx";
 import { Setup } from "../setup/Setup.tsx";
 import { useSetupRedirect } from "../setup/useSetup.ts";
@@ -157,8 +158,10 @@ export function Shell({ session, onLogout }: Props) {
 
   // Keep the document title in step and hand focus to the new view on navigation.
   const info = infoFor(route);
+  const instance = useInstanceName();
+  useEffect(() => loadInstanceName(), []);
   useEffect(() => {
-    document.title = `${info.label} · gonzbd`;
+    document.title = `${info.label} · ${instance}`;
     setNavOpen(false);
     // The dialog keeps focus while it is open and hands it back on close.
     const dialog = adding || wasAdding.current;
@@ -168,7 +171,7 @@ export function Shell({ session, onLogout }: Props) {
       return;
     }
     if (!dialog) main.current?.focus();
-  }, [info.label, route, param, adding]);
+  }, [info.label, route, param, adding, instance]);
 
   // The confirmation after adding goes away by itself.
   useEffect(() => {

@@ -43,6 +43,11 @@ type Options struct {
 	// matters on macOS, where plain fsync(2) does not flush the drive cache and
 	// SQLite then uses F_FULLFSYNC. Production is Linux, where it is a no-op.
 	FullFsync bool
+	// BeforeMigrate, when set, runs on a database that already has applied
+	// migrations, before any pending one is applied. The Store it gets can
+	// read and snapshot the database as the previous version left it. An
+	// error stops the open.
+	BeforeMigrate func(ctx context.Context, st *Store) error
 }
 
 // OpenWith is Open with explicit options. It exists for the durability spike
@@ -52,7 +57,7 @@ func OpenWith(ctx context.Context, path string, o Options) (*Store, error) {
 	if err != nil {
 		return nil, err
 	}
-	s, err := open(ctx, path, builtinMigrations, mode)
+	s, err := openHook(ctx, path, builtinMigrations, mode, o.BeforeMigrate)
 	if err != nil {
 		return nil, err
 	}
@@ -78,6 +83,38 @@ func (o Options) synchronous() (string, error) {
 }
 
 func open(ctx context.Context, path string, migs []migration, mode string) (*Store, error) {
+	return openHook(ctx, path, migs, mode, nil)
+}
+
+func openRead(ctx context.Context, path string) (*sql.DB, error) {
+	rq := url.Values{}
+	rq.Set("mode", "ro")
+	rq.Set("_foreign_keys", "on")
+	rq.Set("_busy_timeout", "5000")
+	r, err := sql.Open("sqlite3", dsn(path, rq))
+	if err != nil {
+		return nil, fmt.Errorf("store: open %q read-only: %w", path, err)
+	}
+	if err := r.PingContext(ctx); err != nil {
+		_ = r.Close()
+		return nil, fmt.Errorf("store: open %q read-only: %w", path, err)
+	}
+	return r, nil
+}
+
+// hasMigrations reports whether db already carries applied migrations, that
+// is whether it is a database an earlier run created.
+func hasMigrations(ctx context.Context, db *sql.DB) bool {
+	var n int
+	err := db.QueryRowContext(ctx, `SELECT COUNT(*) FROM sqlite_master WHERE type = 'table' AND name = 'schema_migrations'`).Scan(&n)
+	if err != nil || n == 0 {
+		return false
+	}
+	v, err := schemaVersion(ctx, db)
+	return err == nil && v > 0
+}
+
+func openHook(ctx context.Context, path string, migs []migration, mode string, before func(context.Context, *Store) error) (*Store, error) {
 	wq := url.Values{}
 	wq.Set("_foreign_keys", "on")
 	wq.Set("_busy_timeout", "5000")
@@ -93,23 +130,32 @@ func open(ctx context.Context, path string, migs []migration, mode string) (*Sto
 		_ = w.Close()
 		return nil, fmt.Errorf("store: open %q: %w", path, err)
 	}
+	var r *sql.DB
+	if before != nil && hasMigrations(ctx, w) {
+		var err error
+		if r, err = openRead(ctx, path); err != nil {
+			_ = w.Close()
+			return nil, err
+		}
+		if err := before(ctx, &Store{write: w, read: r}); err != nil {
+			_ = r.Close()
+			_ = w.Close()
+			return nil, fmt.Errorf("store: before migrate %q: %w", path, err)
+		}
+	}
 	if err := migrate(ctx, w, migs); err != nil {
+		if r != nil {
+			_ = r.Close()
+		}
 		_ = w.Close()
 		return nil, fmt.Errorf("store: migrate %q: %w", path, err)
 	}
-	rq := url.Values{}
-	rq.Set("mode", "ro")
-	rq.Set("_foreign_keys", "on")
-	rq.Set("_busy_timeout", "5000")
-	r, err := sql.Open("sqlite3", dsn(path, rq))
-	if err != nil {
-		_ = w.Close()
-		return nil, fmt.Errorf("store: open %q read-only: %w", path, err)
-	}
-	if err := r.PingContext(ctx); err != nil {
-		_ = r.Close()
-		_ = w.Close()
-		return nil, fmt.Errorf("store: open %q read-only: %w", path, err)
+	if r == nil {
+		var err error
+		if r, err = openRead(ctx, path); err != nil {
+			_ = w.Close()
+			return nil, err
+		}
 	}
 	return &Store{write: w, read: r}, nil
 }
