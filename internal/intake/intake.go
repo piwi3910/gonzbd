@@ -22,6 +22,7 @@ import (
 	"fmt"
 	"io"
 	"log/slog"
+	"net/http"
 	"net/url"
 	"path/filepath"
 	"strconv"
@@ -109,6 +110,11 @@ type Options struct {
 	// AllowPrivate reports whether URL fetches may reach loopback, private
 	// and link-local addresses (url_fetch_allow_private). Nil means never.
 	AllowPrivate func(context.Context) bool
+	// Proxy, when set, is the outbound proxy of URL fetches (GONZBD-154):
+	// the URL it returns is used for the request, nil connects directly.
+	// The address policy then applies to the target the proxy would reach,
+	// checked before the request, instead of the connection.
+	Proxy func(*http.Request) (*url.URL, error)
 	// OnStored, when set, is called for every job that is recorded with its
 	// NZB (a submitted NZB, or a fetched one once it is stored), after the
 	// submission is durable. It runs on the submitting goroutine: it must

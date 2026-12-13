@@ -214,6 +214,47 @@ const screens: Screen[] = [
     },
   },
   {
+    name: "settings general",
+    hash: "#/settings/general",
+    ready: async (p) => {
+      await heading("Settings")(p);
+      await expect(p.getByLabel("Time zone")).toHaveValue("Europe/Brussels");
+    },
+  },
+  {
+    name: "settings network",
+    hash: "#/settings/network",
+    ready: async (p) => {
+      await heading("Settings")(p);
+      await expect(
+        p.getByRole("heading", { name: "Outbound proxy" }),
+      ).toBeVisible();
+      await expect(p.getByLabel("Outbound proxy")).toHaveValue(
+        "http://bob:********@proxy.lan:3128",
+      );
+    },
+  },
+  {
+    name: "settings appearance",
+    hash: "#/settings/appearance",
+    ready: async (p) => {
+      await heading("Settings")(p);
+      await expect(p.getByRole("radiogroup", { name: "Theme" })).toBeVisible();
+      await expect(
+        p.getByRole("radiogroup", { name: "Density" }),
+      ).toBeVisible();
+    },
+  },
+  {
+    name: "settings about",
+    hash: "#/settings/about",
+    ready: async (p) => {
+      await heading("Settings")(p);
+      await expect(p.getByText("go1.27.2")).toBeVisible();
+      await expect(p.getByText("UnRAR", { exact: true })).toBeVisible();
+    },
+  },
+  {
     name: "settings downloads",
     hash: "#/settings/downloads",
     ready: async (p) => {
@@ -690,6 +731,64 @@ for (const theme of ["dark", "light"] as Theme[]) {
     ).toBeChecked();
     await audit(page);
     await shot(page, "notification-editor", theme);
+  });
+
+  test(`settings about / ${theme} the update check is off until turned on, then shows the newer release and is axe clean`, async ({
+    page,
+  }) => {
+    // A switch that is on by default, or an update banner with a contrast bug, fails here.
+    await open(page, theme, "#/settings/about");
+    const sw = page.getByRole("switch", { name: "Check for new releases" });
+    await expect(sw).not.toBeChecked();
+    await expect(page.getByText("The check is off")).toBeVisible();
+    await audit(page);
+    await sw.click({ force: true });
+    await expect(sw).toBeChecked();
+    await expect(page.getByText("Version 1.4.0 is available")).toBeVisible();
+    await expect(
+      page.getByRole("link", { name: "Release notes" }),
+    ).toBeVisible();
+    await audit(page);
+    await shot(page, "settings-about-update", theme);
+  });
+
+  test(`settings general and network / ${theme} say what needs a restart and are axe clean`, async ({
+    page,
+  }) => {
+    // A base URL or proxy change that does not warn about the restart, or a warning with a contrast bug, fails here.
+    await open(page, theme, "#/settings/general");
+    await page.getByLabel("Base URL").fill("/gonzbd");
+    await page.getByRole("button", { name: "Save general settings" }).click();
+    await expect(
+      page.getByText("Restart gonzbd to apply the base URL"),
+    ).toBeVisible();
+    await audit(page);
+    await shot(page, "settings-general-restart", theme);
+    await page.goto("/#/settings/network");
+    await page.getByLabel("Public URL").fill("https://other.example.com");
+    await page
+      .getByRole("button", { name: "Save reverse proxy settings" })
+      .click();
+    await expect(
+      page.getByText("Restart gonzbd to apply these settings"),
+    ).toBeVisible();
+    await audit(page);
+    await shot(page, "settings-network-restart", theme);
+  });
+
+  test(`settings appearance / ${theme} saves the theme and density to the user's preferences`, async ({
+    page,
+  }) => {
+    // A choice that is not sent to the preferences, or a segmented control that fails axe, fails here.
+    await open(page, theme, "#/settings/appearance");
+    await page.getByRole("radio", { name: "Compact" }).click();
+    await page.getByRole("button", { name: "Save appearance" }).click();
+    await expect(page.getByText("Appearance saved")).toBeVisible();
+    await expect(page.locator("html")).toHaveAttribute(
+      "data-density",
+      "compact",
+    );
+    await audit(page);
   });
 
   test(`settings / ${theme} webhook delivery log, QR dialog and the secret form are axe clean`, async ({

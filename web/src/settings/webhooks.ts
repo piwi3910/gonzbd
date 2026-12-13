@@ -55,6 +55,7 @@ export const EVENT_LABELS: Record<string, string> = {
   "disk.low": "Disk low",
   "server.down": "Server down",
   "queue.finished": "Queue finished",
+  "update.available": "Update available",
 };
 
 const sentence = (key: string): string =>

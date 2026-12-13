@@ -4,11 +4,15 @@ import { Button, SettingsLayout } from "../ds/index.ts";
 import { navigate } from "../router.ts";
 import { PageHead } from "../shell/PageHead.tsx";
 import { useToasts } from "../ui/toasts.tsx";
+import { AboutPane } from "./AboutPane.tsx";
+import { AppearancePane } from "./AppearancePane.tsx";
 import { BackupPane } from "./BackupPane.tsx";
 import { PlannedPane, type Push } from "./common.tsx";
 import { DownloadsPane } from "./DownloadsPane.tsx";
+import { GeneralPane } from "./GeneralPane.tsx";
 import { errorText } from "./helpers.ts";
 import { IntegrationsPane } from "./IntegrationsPane.tsx";
+import { NetworkPane } from "./NetworkPane.tsx";
 import { NotificationsSlot } from "./NotificationsSlot.tsx";
 import { PANES, paneFor, paneLabel } from "./panes.ts";
 import { PostProcessSection } from "./PostProcessSection.tsx";
@@ -17,25 +21,6 @@ import { UsersPane } from "./UsersPane.tsx";
 import { WatchSection } from "./WatchSection.tsx";
 import { WebhooksPane } from "./WebhooksPane.tsx";
 import "./panes.css";
-
-const PLANNED: Record<string, { icon: string; text: string }> = {
-  general: {
-    icon: "settings",
-    text: "General options such as the instance name and language arrive with a later release.",
-  },
-  network: {
-    icon: "globe",
-    text: "Proxy and listen settings are set in the container configuration for now.",
-  },
-  appearance: {
-    icon: "palette",
-    text: "The theme follows the toggle in the top bar; more options arrive later.",
-  },
-  about: {
-    icon: "info",
-    text: "Version details and update checks arrive with a later release.",
-  },
-};
 
 function Body({
   pane,
@@ -65,13 +50,20 @@ function Body({
       return <WebhooksPane push={push} />;
     case "backup":
       return <BackupPane push={push} tick={tick} />;
+    case "general":
+      return <GeneralPane push={push} />;
+    case "network":
+      return <NetworkPane push={push} />;
+    case "appearance":
+      return <AppearancePane push={push} />;
+    case "about":
+      return <AboutPane push={push} />;
   }
-  const p = PLANNED[pane];
   return (
     <PlannedPane
       title={paneLabel(pane)}
-      icon={p?.icon ?? "construction"}
-      text={p?.text ?? "This pane is not built yet."}
+      icon="construction"
+      text="This pane is not built yet."
     />
   );
 }

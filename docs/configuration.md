@@ -119,6 +119,54 @@ Supported archive formats and what is refused are in
 Environment variable values for booleans accept `true`/`false` (and the
 other forms Go's `strconv.ParseBool` reads, such as `1` and `0`).
 
+## General, Network and proxy, Appearance, About
+
+These Settings panes store their values in the database. A value the
+environment or the config file sets (the table above) wins over a stored one
+and is shown read-only in the pane.
+
+| Pane              | Setting                                                                                | Applies                                                                                           |
+| ----------------- | -------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------- |
+| General           | Instance name (the end of the browser tab title)                                       | At once                                                                                           |
+| General           | Time zone: the **same** setting as the Scheduler's time zone, not a second one         | At once                                                                                           |
+| General           | Base URL (`base_url`)                                                                  | After a restart; the pane says so until the running and the saved value agree                     |
+| Network and proxy | Trusted proxies (`trusted_proxies`) and public URL (`public_url`)                      | After a restart, with the same notice. A value set by the environment is read-only in the pane    |
+| Network and proxy | Listen address (`listen`)                                                              | Shown, not editable: set `GONZBD_LISTEN`; needs a restart                                         |
+| Network and proxy | Outbound proxy (`http://`, `https://` or `socks5://`, optionally `user:password@host`) | At once, for NZB URL fetches, webhooks and the update check. Usenet connections do not use it     |
+| Appearance        | Theme and density of the signed-in user                                                | At once; saved in that user's preferences, other users keep their own                             |
+| About and updates | Version, commit, build date, Go version and the licences of built-in components        | Read-only. `commit` and the build date are empty for a build that was not stamped by the Makefile |
+| About and updates | Check for new releases                                                                 | Off by default                                                                                    |
+
+The stored base URL, public URL and trusted proxies are read before the
+listener starts. A stored value that no longer validates is ignored with a
+warning in the log.
+
+### Outbound proxy
+
+NZB URL fetches normally connect straight to the target and refuse private,
+loopback and link-local addresses unless `url_fetch_allow_private` is on. With
+an outbound proxy set the connection goes to the proxy, so the check is made
+on the target the fetch asks for before the request: a literal address, or
+every address its name resolves to on this host. A name this host cannot
+resolve is left to the proxy. The proxy address itself may be on a private
+network. Webhook calls use the proxy when one is set, else the proxy of the
+environment (`HTTPS_PROXY`) as before. The password in the proxy address is
+shown as `********` and is kept when the pane saves the masked form back.
+
+### Update check
+
+Off until an admin turns it on under About and updates. When on, gonzbd asks
+`https://api.github.com/repos/piwi3910/gonzbd/releases/latest` at most once a
+day (the attempt counts even when it fails, so a failure is retried a day
+later), through the outbound proxy. The request carries the user agent
+`gonzbd/<version>` and nothing else that identifies the installation or the
+user. A failed check is quiet: no error is shown, only "could not be reached"
+next to the time of the last check. A release newer than the running version
+is shown in the pane and recorded once as an activity entry of type
+`update.available`, which notification channels, webhooks and push devices can
+subscribe to as the event "Update available". Pre-releases and drafts are
+ignored.
+
 ## Go runtime memory limit
 
 With a cgroup v2 memory limit (Docker `--memory`, compose `deploy.resources.limits.memory`), `serve` sets the Go soft memory limit (`GOMEMLIMIT`) to nine tenths of that limit. Set `GOMEMLIMIT` yourself to override.
