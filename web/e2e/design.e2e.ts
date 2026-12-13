@@ -173,7 +173,16 @@ const screens: Screen[] = [
         p.getByRole("heading", { name: "Sonarr and Radarr" }),
       ).toBeVisible();
       await expect(p.getByText("Sonarr v4.0.11")).toBeVisible();
+      await expect(
+        p.getByRole("switch", { name: "Report failures" }),
+      ).toBeChecked();
+      await expect(p.getByLabel("Path seen by Sonarr")).toHaveValue(
+        "/data/usenet/complete",
+      );
       await expect(p.getByRole("heading", { name: "Reset" })).toBeVisible();
+      await expect(
+        p.getByRole("button", { name: "Reset statistics" }),
+      ).toBeVisible();
     },
   },
   {

@@ -564,6 +564,8 @@ func start(ctx context.Context, cfg config.Config, st *store.Store, srv *httpser
 		Activity: actv.svc, Logs: logRing, Notify: actv.disp, // GONZBD-135
 		Backups: backups, Clients: clientSeen, Watch: watchCtl, ConfigWatchDir: cfg.WatchDir, DirectUnpackDefault: cfg.DirectUnpack,
 		Stats: statsSvc,
+		// GONZBD-155: "Forget server statistics" also clears the servers' counters and what the tuner learned.
+		StatsResetters: []api.StatsResetter{api.ResetFunc(mgr.ResetCounters), api.ResetFunc(a.tuner.ResetLearning)},
 		// GONZBD-154: the General, Network and About panes.
 		Runtime: api.Runtime{Listen: cfg.Listen, BaseURL: cfg.BaseURL, PublicURL: cfg.PublicURL,
 			TrustedProxies: cfg.TrustedProxies, Provisioned: cfg.Provisioned},
