@@ -14,6 +14,7 @@ import {
 } from "../ds/index.ts";
 import logo from "../ds/assets/gonzbd-logo.png";
 import { formatBytes } from "../format.ts";
+import { t } from "../i18n/index.ts";
 import { navigate } from "../router.ts";
 import {
   emptyValues,
@@ -42,7 +43,7 @@ import "./setup.css";
 import { PathInput } from "../ui/PathInput.tsx";
 
 const errorText = (e: unknown) =>
-  e instanceof Error ? e.message : "Something went wrong";
+  e instanceof Error ? e.message : t("common.somethingWentWrong");
 
 interface StepProps {
   state: SetupState;
@@ -105,9 +106,8 @@ function ServerStep({ state, reload, next, back }: StepProps) {
     <>
       {!before && (
         <>
-          <Callout kind="tip" title="Coming from SABnzbd?">
-            Upload sabnzbd.ini to import every server with its credentials. You
-            will see a preview before anything is saved.
+          <Callout kind="tip" title={t("setup.server.import.title")}>
+            {t("setup.server.import.body")}
           </Callout>
           <div className="gz-setup__row">
             <Button
@@ -115,12 +115,12 @@ function ServerStep({ state, reload, next, back }: StepProps) {
               icon="folder-input"
               onClick={() => navigate("import")}
             >
-              Upload sabnzbd.ini
+              {t("setup.server.import.upload")}
             </Button>
           </div>
           <div className="gz-setup__grid gz-setup__grid--host">
             <Input
-              label="Host"
+              label={t("setup.server.host")}
               mono
               value={v.host}
               placeholder="news.example.com"
@@ -130,7 +130,7 @@ function ServerStep({ state, reload, next, back }: StepProps) {
               onChange={(e) => set({ host: e.target.value })}
             />
             <Input
-              label="Port"
+              label={t("setup.server.port")}
               mono
               value={v.port}
               error={errors.port}
@@ -140,13 +140,13 @@ function ServerStep({ state, reload, next, back }: StepProps) {
           </div>
           <div className="gz-setup__grid">
             <Input
-              label="Username"
+              label={t("setup.server.username")}
               value={v.username}
               autoComplete="off"
               onChange={(e) => set({ username: e.target.value })}
             />
             <Input
-              label="Password"
+              label={t("setup.server.password")}
               type="password"
               value={v.password}
               autoComplete="new-password"
@@ -157,17 +157,17 @@ function ServerStep({ state, reload, next, back }: StepProps) {
           </div>
           <div className="gz-setup__grid">
             <Input
-              label="Max connections"
+              label={t("setup.server.maxConns")}
               mono
               value={v.maxConns}
               error={errors.max_conns}
               inputMode="numeric"
-              hint="Your plan's limit; the tuner finds the best count"
+              hint={t("setup.server.maxConns.hint")}
               onChange={(e) => set({ maxConns: e.target.value })}
             />
             <Switch
-              label="TLS"
-              hint="Validate the certificate"
+              label={t("setup.server.tls")}
+              hint={t("setup.server.tls.hint")}
               checked={v.tls}
               onChange={(e) =>
                 set({
@@ -186,15 +186,21 @@ function ServerStep({ state, reload, next, back }: StepProps) {
         </>
       )}
       {added && !result && (
-        <Alert tone="good" title="A server is added and tested">
+        <Alert tone="good" title={t("setup.server.added")}>
           {state.steps.find((s) => s.id === "server")?.detail ||
-            "You can add more servers, fallbacks and block accounts on the Servers screen."}
+            t("setup.server.addedHint")}
         </Alert>
       )}
       <TestAlert result={result} error={error} pending={busy} />
       <Footer
         id={uid}
-        primary={added ? "Continue" : busy ? "Testing…" : "Test and continue"}
+        primary={
+          added
+            ? t("setup.continue")
+            : busy
+              ? t("setup.server.testing")
+              : t("setup.server.testContinue")
+        }
         busy={busy}
         onPrimary={() => void submit()}
         skip="server"
@@ -259,7 +265,7 @@ function StorageStep({ state, reload, next, back }: StepProps) {
 
   async function addCategory() {
     const n = name.trim();
-    if (!n) return setCatError("Give the category a name.");
+    if (!n) return setCatError(t("setup.storage.categoryNameRequired"));
     setCatError("");
     try {
       await api(`/api/v1/categories/${encodeURIComponent(n)}`, {
@@ -276,17 +282,14 @@ function StorageStep({ state, reload, next, back }: StepProps) {
   }
 
   const label: Record<string, string> = {
-    incomplete: "Incomplete folder",
-    complete: "Complete folder",
+    incomplete: t("setup.storage.incomplete"),
+    complete: t("setup.storage.complete"),
   };
   return (
     <>
-      <p className="gz-setup__lead">
-        gonzbd checks that it can write to both folders and how much room they
-        have. Nothing is created or written by the check.
-      </p>
+      <p className="gz-setup__lead">{t("setup.storage.lead")}</p>
       {error && (
-        <Alert tone="bad" title="Could not check the folders">
+        <Alert tone="bad" title={t("setup.storage.checkFailed")}>
           {error}
         </Alert>
       )}
@@ -317,15 +320,11 @@ function StorageStep({ state, reload, next, back }: StepProps) {
             );
           })}
       </div>
-      <h3 className="gz-setup__sub">Categories</h3>
-      <p className="gz-setup__lead">
-        A category files finished downloads in its own folder. Your media
-        manager sends its own, so add the ones you use, for example tv and
-        movies.
-      </p>
+      <h3 className="gz-setup__sub">{t("setup.storage.categories")}</h3>
+      <p className="gz-setup__lead">{t("setup.storage.categoriesLead")}</p>
       <div className="gz-setup__list">
         {cats.length === 0 && (
-          <p className="gz-setup__hint">No category yet.</p>
+          <p className="gz-setup__hint">{t("setup.storage.noCategory")}</p>
         )}
         {cats.map((c) => (
           <div key={c.name} className="gz-setup__item">
@@ -336,17 +335,17 @@ function StorageStep({ state, reload, next, back }: StepProps) {
       </div>
       <div className="gz-setup__grid gz-setup__grid--add">
         <Input
-          label="Category"
+          label={t("setup.storage.category")}
           value={name}
-          placeholder="tv"
+          placeholder={t("setup.storage.category.placeholder")}
           error={catError}
           onChange={(e) => setName(e.target.value)}
         />
         <PathInput
-          label="Folder"
+          label={t("setup.storage.folder")}
           mono
           value={dir}
-          placeholder={name || "tv"}
+          placeholder={name || t("setup.storage.category.placeholder")}
           onChange={(e) => setDir(e.target.value)}
         />
         <Button
@@ -354,11 +353,11 @@ function StorageStep({ state, reload, next, back }: StepProps) {
           icon="plus"
           onClick={() => void addCategory()}
         >
-          Add
+          {t("common.add")}
         </Button>
       </div>
       <Footer
-        primary="Continue"
+        primary={t("setup.continue")}
         onPrimary={next}
         skip="storage"
         skipAlso="categories"
@@ -377,35 +376,30 @@ function AppsStep({ state, reload, next, back }: StepProps) {
   const origin = window.location.origin;
   return (
     <>
-      <p className="gz-setup__lead">
-        Other tools reach gonzbd through its API. In the tool, add a download
-        client with this address and your Full API key (it is on the API access
-        pane of Settings). Choose SABnzbd as the download client type in the
-        other tool.
-      </p>
+      <p className="gz-setup__lead">{t("setup.apps.lead")}</p>
       <div className="gz-setup__list">
         <div className="gz-setup__item">
-          <span>Host and port</span>
+          <span>{t("setup.apps.hostPort")}</span>
           <span className="gz-mono">{origin}</span>
         </div>
         <div className="gz-setup__item">
-          <span>API key</span>
-          <a href="#/settings/integrations">Show the API key</a>
+          <span>{t("setup.apps.apiKey")}</span>
+          <a href="#/settings/integrations">{t("setup.apps.showKey")}</a>
         </div>
       </div>
       {connected ? (
-        <Alert tone="good" title="A client is connected">
-          {state.steps.find((s) => s.id === "apps")?.detail} called the API with
-          the Full API key.
+        <Alert tone="good" title={t("setup.apps.connected")}>
+          {t("setup.apps.connectedBody", {
+            client: state.steps.find((s) => s.id === "apps")?.detail ?? "",
+          })}
         </Alert>
       ) : (
         <p role="status" className="gz-setup__hint">
-          <Icon name="loader" size={13} /> Waiting for the first call to the
-          API. This page notices it by itself.
+          <Icon name="loader" size={13} /> {t("setup.apps.waiting")}
         </p>
       )}
       <Footer
-        primary="Continue"
+        primary={t("setup.continue")}
         onPrimary={next}
         skip="apps"
         state={state}
@@ -430,8 +424,9 @@ function DoneStep({ state, username }: StepProps) {
   return (
     <>
       <p className="gz-setup__lead">
-        {username ? `${username}, you` : "You"} are ready to download.
-        Everything here can be changed later in Settings.
+        {username
+          ? t("setup.done.readyNamed", { username })
+          : t("setup.done.ready")}
       </p>
       <div className="gz-setup__list">
         {state.steps.map((s) => (
@@ -441,7 +436,11 @@ function DoneStep({ state, username }: StepProps) {
               tone={s.done ? "good" : "outline"}
               icon={s.done ? "check" : undefined}
             >
-              {s.done ? "Done" : s.skipped ? "Skipped" : "Not done"}
+              {s.done
+                ? t("setup.done.stepDone")
+                : s.skipped
+                  ? t("setup.done.stepSkipped")
+                  : t("setup.done.stepNotDone")}
             </Badge>
           </div>
         ))}
@@ -453,7 +452,7 @@ function DoneStep({ state, username }: StepProps) {
           disabled={busy}
           onClick={() => void finish()}
         >
-          Open the dashboard
+          {t("setup.done.open")}
         </Button>
       </div>
     </>
@@ -463,14 +462,15 @@ function DoneStep({ state, username }: StepProps) {
 function AccountStep({ state, next, username }: StepProps) {
   return (
     <>
-      <Alert tone="good" title="The administrator account exists">
-        {username ? `You are signed in as ${username}. ` : ""} keys are managed
-        under Settings, Users.
+      <Alert tone="good" title={t("setup.account.exists")}>
+        {t("setup.account.body", {
+          signedIn: username ? t("setup.account.signedInAs", { username }) : "",
+        })}
       </Alert>
       <div className="gz-setup__foot">
         <span />
         <Button icon="arrow-right" onClick={next}>
-          Continue
+          {t("setup.continue")}
         </Button>
       </div>
       {state.dismissed && null}
@@ -515,7 +515,7 @@ function Footer({
   return (
     <div className="gz-setup__foot" id={id}>
       <Button variant="ghost" icon="arrow-left" onClick={back}>
-        Back
+        {t("common.back")}
       </Button>
       <span className="gz-setup__btns">
         <Button
@@ -523,7 +523,7 @@ function Footer({
           disabled={busy}
           onClick={() => void skipStep()}
         >
-          Skip for now
+          {t("setup.skipForNow")}
         </Button>
         <Button icon="arrow-right" disabled={busy} onClick={onPrimary}>
           {primary}
@@ -534,12 +534,12 @@ function Footer({
 }
 
 const TITLES = [
-  "Your administrator account",
-  "Add your first Usenet server",
-  "Check the folders and add categories",
-  "Connect an app",
-  "You are all set",
-];
+  "setup.title.account",
+  "setup.title.server",
+  "setup.title.storage",
+  "setup.title.apps",
+  "setup.title.done",
+] as const;
 
 /** The first-run wizard of the Setup artboard. It resumes at the first step not done. */
 export function Setup({ username = "" }: { username?: string }) {
@@ -553,8 +553,8 @@ export function Setup({ username = "" }: { username?: string }) {
   const apps = index === 3;
   useEffect(() => {
     if (!apps) return;
-    const t = setInterval(() => void reload(), 3000);
-    return () => clearInterval(t);
+    const timer = setInterval(() => void reload(), 3000);
+    return () => clearInterval(timer);
   }, [apps, reload]);
   useEffect(() => {
     api<{ dirs: StorageDir[] }>("/api/v1/storage").then(
@@ -562,7 +562,7 @@ export function Setup({ username = "" }: { username?: string }) {
         const st = r.dirs.find((d) => d.role === "state");
         setInfo(
           st
-            ? `${st.path}${st.free_bytes != null ? ` · ${formatBytes(st.free_bytes)} free` : ""}`
+            ? `${st.path}${st.free_bytes != null ? ` · ${t("setup.main.free", { size: formatBytes(st.free_bytes) })}` : ""}`
             : "",
         );
       },
@@ -596,18 +596,18 @@ export function Setup({ username = "" }: { username?: string }) {
           size={44}
         />
         <div className="gz-setup__intro">
-          <span className="az-eyebrow gz-setup__eyebrow">First run</span>
-          <h1>Set up gonzbd in about two minutes</h1>
-          <p>
-            Bring a SABnzbd config and most of this fills itself in: servers,
-            keys, categories and paths. Queues and history are not imported.
-          </p>
+          <span className="az-eyebrow gz-setup__eyebrow">
+            {t("setup.main.firstRun")}
+          </span>
+          <h1>{t("setup.main.heading")}</h1>
+          <p>{t("setup.main.intro")}</p>
         </div>
-        <Stepper steps={PILLS.map((p) => p.label)} current={at} />
+        <Stepper steps={PILLS.map((p) => t(p.label))} current={at} />
         <div className="gz-setup__about">
           {info && (
             <span>
-              State folder <span className="gz-mono">{info}</span>
+              {t("setup.main.stateFolder")}{" "}
+              <span className="gz-mono">{info}</span>
             </span>
           )}
         </div>
@@ -615,22 +615,22 @@ export function Setup({ username = "" }: { username?: string }) {
       <main className="gz-setup__main">
         <div className="gz-setup__top">
           <span className="az-eyebrow">
-            Step {at + 1} of {PILLS.length}
+            {t("setup.main.step", { step: at + 1, total: PILLS.length })}
           </span>
           <Button variant="ghost" size="sm" onClick={() => void dismiss()}>
-            Skip setup
+            {t("setup.main.skipSetup")}
           </Button>
         </div>
-        <h2>{TITLES[at]}</h2>
+        <h2>{t(TITLES[at]!)}</h2>
         {error && (
-          <Alert tone="bad" title="Could not load the setup">
+          <Alert tone="bad" title={t("setup.loadFailed")}>
             {error}
           </Alert>
         )}
         {props ? (
           <Body {...props} />
         ) : (
-          !error && <p role="status">Loading the setup…</p>
+          !error && <p role="status">{t("setup.main.loading")}</p>
         )}
       </main>
     </div>

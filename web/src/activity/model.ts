@@ -1,3 +1,6 @@
+import { t } from "../i18n/index.ts";
+import { locale } from "../format.ts";
+
 // Types and helpers of the activity log, the live log tail and the
 // notification channels (GONZBD-135).
 
@@ -53,25 +56,27 @@ export interface LogsResponse {
 export type TabId = "all" | "unread" | "warn" | "err" | "audit";
 
 /** The sources the screen filters by, with the label the design shows. */
-export const SOURCES: { value: string; label: string }[] = [
-  { value: "", label: "All sources" },
-  { value: "job", label: "Job" },
-  { value: "server", label: "Server" },
-  { value: "storage", label: "Storage" },
-  { value: "scheduler", label: "Scheduler" },
-  { value: "settings", label: "Settings" },
-  { value: "audit", label: "Audit" },
-  { value: "notification", label: "Notification" },
-  { value: "queue", label: "Queue" },
-  { value: "rss", label: "RSS" },
-  { value: "backup", label: "Backup" },
-];
+const SOURCE_KEYS = [
+  ["", "activity.source.all"],
+  ["job", "activity.source.job"],
+  ["server", "activity.source.server"],
+  ["storage", "activity.source.storage"],
+  ["scheduler", "activity.source.scheduler"],
+  ["settings", "activity.source.settings"],
+  ["audit", "activity.source.audit"],
+  ["notification", "activity.source.notification"],
+  ["queue", "activity.source.queue"],
+  ["rss", "activity.source.rss"],
+  ["backup", "activity.source.backup"],
+] as const;
+
+/** The sources the screen filters by, labelled in the language in force. */
+export const sources = (): { value: string; label: string }[] =>
+  SOURCE_KEYS.map(([value, key]) => ({ value, label: t(key) }));
 
 export function sourceLabel(source: string): string {
-  return (
-    SOURCES.find((s) => s.value === source)?.label ??
-    source.charAt(0).toUpperCase() + source.slice(1)
-  );
+  const hit = SOURCE_KEYS.find(([value]) => value === source);
+  return hit ? t(hit[1]) : source.charAt(0).toUpperCase() + source.slice(1);
 }
 
 export interface Look {
@@ -82,29 +87,31 @@ export interface Look {
 
 /** The icon and colour of an entry, from its type and level. */
 export function lookOf(e: Pick<ActivityEvent, "type" | "level">): Look {
-  const t = e.type;
-  if (t === "job.completed") return { icon: "circle-check", tone: "good" };
-  if (t === "job.failed") return { icon: "circle-x", tone: "bad" };
-  if (t === "server.down") return { icon: "server", tone: "bad" };
-  if (t === "server.up") return { icon: "server", tone: "good" };
-  if (t === "quota.low") return { icon: "gauge", tone: "warn" };
-  if (t === "storage.intake_resumed")
+  const ty = e.type;
+  if (ty === "job.completed") return { icon: "circle-check", tone: "good" };
+  if (ty === "job.failed") return { icon: "circle-x", tone: "bad" };
+  if (ty === "server.down") return { icon: "server", tone: "bad" };
+  if (ty === "server.up") return { icon: "server", tone: "good" };
+  if (ty === "quota.low") return { icon: "gauge", tone: "warn" };
+  if (ty === "storage.intake_resumed")
     return { icon: "circle-check", tone: "good" };
-  if (t.startsWith("storage.")) return { icon: "triangle-alert", tone: "warn" };
-  if (t === "queue.finished") return { icon: "circle-check", tone: "good" };
-  if (t === "queue.paused") return { icon: "pause", tone: "muted" };
-  if (t === "queue.resumed") return { icon: "play", tone: "good" };
-  if (t === "update.available") return { icon: "download", tone: "good" };
-  if (t === "backup.uploaded") return { icon: "cloud-upload", tone: "good" };
-  if (t === "backup.upload_failed") return { icon: "cloud-off", tone: "bad" };
-  if (t === "notify.failed") return { icon: "bell", tone: "warn" };
-  if (t === "auth.signin_failed") return { icon: "shield-alert", tone: "warn" };
-  if (t === "auth.signin") return { icon: "plug", tone: "muted" };
-  if (t.startsWith("audit.")) return { icon: "key-round", tone: "muted" };
-  if (t.startsWith("status.")) return { icon: "gauge", tone: "muted" };
-  if (t.startsWith("schedule."))
+  if (ty.startsWith("storage."))
+    return { icon: "triangle-alert", tone: "warn" };
+  if (ty === "queue.finished") return { icon: "circle-check", tone: "good" };
+  if (ty === "queue.paused") return { icon: "pause", tone: "muted" };
+  if (ty === "queue.resumed") return { icon: "play", tone: "good" };
+  if (ty === "update.available") return { icon: "download", tone: "good" };
+  if (ty === "backup.uploaded") return { icon: "cloud-upload", tone: "good" };
+  if (ty === "backup.upload_failed") return { icon: "cloud-off", tone: "bad" };
+  if (ty === "notify.failed") return { icon: "bell", tone: "warn" };
+  if (ty === "auth.signin_failed")
+    return { icon: "shield-alert", tone: "warn" };
+  if (ty === "auth.signin") return { icon: "plug", tone: "muted" };
+  if (ty.startsWith("audit.")) return { icon: "key-round", tone: "muted" };
+  if (ty.startsWith("status.")) return { icon: "gauge", tone: "muted" };
+  if (ty.startsWith("schedule."))
     return { icon: "calendar-clock", tone: "muted" };
-  if (t.startsWith("settings.")) return { icon: "settings", tone: "muted" };
+  if (ty.startsWith("settings.")) return { icon: "settings", tone: "muted" };
   switch (e.level) {
     case "error":
       return { icon: "circle-x", tone: "bad" };
@@ -143,14 +150,15 @@ const startOfDay = (d: Date) =>
 /** "Today · Saturday 12 December", "Yesterday · …" or "Friday 11 December". */
 export function dayHeading(iso: string, now: Date = new Date()): string {
   const d = new Date(iso);
-  const date = d.toLocaleDateString("en-GB", {
+  // English keeps the day-month order of the design (en-GB); other languages use their own.
+  const date = d.toLocaleDateString(locale() === "en" ? "en-GB" : locale(), {
     weekday: "long",
     day: "numeric",
     month: "long",
   });
   const diff = Math.round((startOfDay(now) - startOfDay(d)) / DAY);
-  if (diff === 0) return `Today · ${date}`;
-  if (diff === 1) return `Yesterday · ${date}`;
+  if (diff === 0) return t("activity.day.today", { date });
+  if (diff === 1) return t("activity.day.yesterday", { date });
   return date;
 }
 
@@ -317,28 +325,62 @@ export interface ChannelList {
 
 export const MASK = "********";
 
-export const EVENT_LABELS: Record<string, string> = {
-  "job.added": "Job added",
-  "job.failed": "Job failed",
-  "job.completed": "Job completed",
-  "disk.low": "Disk below threshold",
-  "server.down": "Server down",
-  "quota.low": "Server quota",
-  "queue.finished": "Queue finished",
-  "queue.paused": "Queue paused",
-  "queue.resumed": "Queue resumed",
-  "update.available": "Update available",
-  "backup.upload_failed": "Backup upload failed",
-};
+const EVENT_KEYS = {
+  "job.added": "activity.event.jobAdded",
+  "job.failed": "activity.event.jobFailed",
+  "job.completed": "activity.event.jobCompleted",
+  "disk.low": "activity.event.diskLow",
+  "server.down": "activity.event.serverDown",
+  "quota.low": "activity.event.quotaLow",
+  "queue.finished": "activity.event.queueFinished",
+  "queue.paused": "activity.event.queuePaused",
+  "queue.resumed": "activity.event.queueResumed",
+  "update.available": "activity.event.updateAvailable",
+  "backup.upload_failed": "activity.event.backupUploadFailed",
+} as const;
+
+/**
+ * The names of the notification events. Each value is read through a getter,
+ * so it is written in the language in force whenever it is looked up, and
+ * `EVENT_LABELS[key]` and `Object.keys(EVENT_LABELS)` work as on a plain table.
+ */
+export const EVENT_LABELS: Record<string, string> = Object.defineProperties(
+  {},
+  Object.fromEntries(
+    Object.entries(EVENT_KEYS).map(([event, key]) => [
+      event,
+      { enumerable: true, get: () => t(key) },
+    ]),
+  ),
+) as Record<string, string>;
 
 /** The groups of the Add channel menu, in order. */
 export const GROUPS = ["Chat", "Push", "Email", "Home and media", "Other"];
+
+const GROUP_KEYS = {
+  Chat: "activity.group.chat",
+  Push: "activity.group.push",
+  Email: "activity.group.email",
+  "Home and media": "activity.group.homeMedia",
+  Other: "activity.group.other",
+} as const;
+
+/** The heading of a menu group in the language in force; GROUPS stay the names the server uses. */
+export const groupLabel = (group: string): string =>
+  group in GROUP_KEYS ? t(GROUP_KEYS[group as keyof typeof GROUP_KEYS]) : group;
 
 /** The kinds a server that predates the schema still offers. */
 export const BUILTIN_TYPES: ChannelType[] = [
   { kind: "ntfy", label: "ntfy", group: "Push", builtin: true },
   { kind: "webhook", label: "Webhook", group: "Other", builtin: true },
-  { kind: "email", label: "Email (SMTP)", group: "Email", builtin: true },
+  {
+    kind: "email",
+    get label() {
+      return t("activity.channel.email");
+    },
+    group: "Email",
+    builtin: true,
+  },
   { kind: "apprise", label: "Apprise", group: "Other", builtin: true },
 ];
 
@@ -353,16 +395,22 @@ export function channelSummary(c: Channel, type?: ChannelType): string {
       } catch {
         /* keep the raw text */
       }
-      return `Topic ${g.topic ?? ""} on ${host || "ntfy.sh"}`;
+      return t("activity.channel.ntfy", {
+        topic: g.topic ?? "",
+        host: host || "ntfy.sh",
+      });
     }
     case "webhook":
       return g.secret
-        ? "POST JSON to any URL, signed with HMAC-SHA256"
-        : "POST JSON to any URL";
+        ? t("activity.channel.webhookSigned")
+        : t("activity.channel.webhook");
     case "email":
-      return `SMTP via ${g.host ?? ""}, to ${g.to ?? ""}`;
+      return t("activity.channel.email.summary", {
+        host: g.host ?? "",
+        to: g.to ?? "",
+      });
     case "apprise":
-      return "POST to an Apprise API endpoint";
+      return t("activity.channel.apprise");
   }
   return type?.summary ?? type?.label ?? c.kind;
 }

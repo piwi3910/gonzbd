@@ -7,6 +7,7 @@ import {
 } from "react";
 import { api } from "../api/client.ts";
 import { Button, Icon, IconButton, Toast, ToastStack } from "../ds/index.ts";
+import { t } from "../i18n/index.ts";
 import type { LiveView } from "../events/useEventStream.ts";
 import { hrefFor } from "../router.ts";
 import type { FeedView } from "./hooks.ts";
@@ -85,8 +86,8 @@ export function useActivityFeed(live: LiveView): Feed {
   // A toast goes away by itself.
   useEffect(() => {
     if (toasts.length === 0) return;
-    const t = setTimeout(() => setToasts((old) => old.slice(1)), TOAST_MS);
-    return () => clearTimeout(t);
+    const timer = setTimeout(() => setToasts((old) => old.slice(1)), TOAST_MS);
+    return () => clearTimeout(timer);
   }, [toasts]);
 
   const dismiss = useCallback(
@@ -150,7 +151,11 @@ export function Bell({ feed }: { feed: Feed }) {
     <div className="gz-bell" ref={wrap}>
       <IconButton
         icon="bell"
-        label={n > 0 ? `Notifications, ${n} unread` : "Notifications"}
+        label={
+          n > 0
+            ? t("activity.bell.labelUnread", { count: n })
+            : t("activity.bell.label")
+        }
         aria-expanded={open}
         aria-controls="gz-bellpanel"
         onClick={() => setOpen((o) => !o)}
@@ -165,10 +170,10 @@ export function Bell({ feed }: { feed: Feed }) {
           id="gz-bellpanel"
           className="gz-bellpanel"
           role="region"
-          aria-label="Latest activity"
+          aria-label={t("activity.bell.panel.aria")}
         >
           <div className="gz-bellpanel__head">
-            <h2>Notifications</h2>
+            <h2>{t("activity.bell.label")}</h2>
             <Button
               variant="ghost"
               size="sm"
@@ -176,16 +181,16 @@ export function Bell({ feed }: { feed: Feed }) {
               disabled={n === 0}
               onClick={() => void feed.markAllRead()}
             >
-              Mark all read
+              {t("activity.page.markAllRead")}
             </Button>
           </div>
           {feed.recent.length === 0 ? (
-            <p className="gz-bellpanel__empty">Nothing yet.</p>
+            <p className="gz-bellpanel__empty">{t("activity.bell.empty")}</p>
           ) : (
             <ul
               className="gz-bellpanel__list"
               tabIndex={0}
-              aria-label="Latest entries"
+              aria-label={t("activity.bell.list.aria")}
             >
               {feed.recent.map((e) => {
                 const look = lookOf(e);
@@ -221,7 +226,7 @@ export function Bell({ feed }: { feed: Feed }) {
           )}
           <div className="gz-bellpanel__foot">
             <a href={hrefFor("activity")} onClick={() => setOpen(false)}>
-              Open the activity log
+              {t("activity.bell.open")}
             </a>
           </div>
         </div>
@@ -251,7 +256,7 @@ export function Toasts({
             onClose={() => feed.dismiss(e.id)}
             action={
               <a href={hrefFor("activity")} onClick={() => feed.dismiss(e.id)}>
-                View activity
+                {t("activity.bell.view")}
               </a>
             }
           >

@@ -1,33 +1,35 @@
 import { api } from "../api/client.ts";
 import type { Category, SubmitResult } from "../api/types.ts";
-import { formatBytes, formatClock } from "../format.ts";
+import { formatBytes, formatClock, formatNumber, locale } from "../format.ts";
+import { t } from "../i18n/index.ts";
 
 /** Most files and URLs one request takes (the server refuses more). */
 export const MAX_ITEMS = 100;
 
 /** Priorities as the API numbers them. */
-export const PRIORITY_OPTIONS = [
-  { value: "2", label: "Force" },
-  { value: "1", label: "High" },
-  { value: "0", label: "Normal" },
-  { value: "-1", label: "Low" },
+export const priorityOptions = () => [
+  { value: "2", label: t("add.priority.force") },
+  { value: "1", label: t("add.priority.high") },
+  { value: "0", label: t("add.priority.normal") },
+  { value: "-1", label: t("add.priority.low") },
 ];
 
 /** Post-processing levels, SABnzbd's numbering (categories use the same). */
-export const POST_PROCESS = [
-  { value: "0", label: "Download only" },
-  { value: "1", label: "Repair only" },
-  { value: "2", label: "Repair and extract" },
-  { value: "3", label: "Repair, extract and delete archives" },
+export const postProcessOptions = () => [
+  { value: "0", label: t("add.pp.downloadOnly") },
+  { value: "1", label: t("add.pp.repairOnly") },
+  { value: "2", label: t("add.pp.repairExtract") },
+  { value: "3", label: t("add.pp.repairExtractDelete") },
 ];
 
 const PP_WORDS = [
-  "download only",
-  "repair",
-  "repair, extract",
-  "repair, extract, delete",
-];
-export const ppWords = (level: number) => PP_WORDS[level] ?? "";
+  "add.ppWords.downloadOnly",
+  "add.ppWords.repair",
+  "add.ppWords.repairExtract",
+  "add.ppWords.repairExtractDelete",
+] as const;
+export const ppWords = (level: number) =>
+  PP_WORDS[level] ? t(PP_WORDS[level]!) : "";
 
 export interface DupJob {
   id: string;
@@ -146,7 +148,7 @@ export const checkHealth = (sources: Source[], signal?: AbortSignal) => {
 
 /** "99.8%" for a predicted health; whole numbers stay whole. */
 export const healthText = (pct: number) =>
-  `${pct >= 100 ? "100" : pct.toFixed(1).replace(/\.0$/, "")}%`;
+  `${pct >= 100 ? "100" : formatNumber(pct, { maximumFractionDigits: 1 })}%`;
 
 /** Options of one item, as the API's "items" array takes them. */
 export interface ItemOptions {
@@ -188,7 +190,7 @@ export function whenText(iso: string, now = new Date()): string {
   const d = new Date(iso);
   return d.toDateString() === now.toDateString()
     ? formatClock(d)
-    : d.toLocaleDateString([], { day: "numeric", month: "short" });
+    : d.toLocaleDateString(locale(), { day: "numeric", month: "short" });
 }
 
 /** What an existing job is, in the words of the duplicate badge. */
@@ -198,18 +200,20 @@ export function dupBadge(m: DupMatch): string {
     m.job.state === "completed" &&
     m.job.finished_at
   )
-    return `Already downloaded ${whenText(m.job.finished_at)}`;
-  return "Already in the queue";
+    return t("add.dup.alreadyDownloaded", {
+      when: whenText(m.job.finished_at),
+    });
+  return t("add.dup.alreadyQueued");
 }
 
 /** What happens to a similar release, in the words of the row under its name. */
-const SMART_ACTION: Record<DupAction, string> = {
-  refuse: "added as usual, because only exact copies are refused",
-  allow: "added, with a note naming the original",
-  pause: "added paused until you decide",
-  fail: "not downloaded: added as failed",
-  backup: "added paused; it starts if the original fails",
-};
+const SMART_ACTION = {
+  refuse: "add.smart.action.refuse",
+  allow: "add.smart.action.allow",
+  pause: "add.smart.action.pause",
+  fail: "add.smart.action.fail",
+  backup: "add.smart.action.backup",
+} as const satisfies Record<DupAction, string>;
 
 /**
  * The note for a smart match: what matched, which job it is and what will
@@ -221,11 +225,14 @@ export function smartNote(
   action: DupAction | undefined,
 ): { lead: string; original: string; rest: string; action: DupAction } {
   const act = action ?? "refuse";
-  const where = s.job.where === "history" ? "in the history" : "in the queue";
+  const where =
+    s.job.where === "history"
+      ? t("add.smart.inHistory")
+      : t("add.smart.inQueue");
   return {
-    lead: `Same release (${s.detail}) as`,
+    lead: t("add.smart.lead", { detail: s.detail }),
     original: s.job.name,
-    rest: `(${where}). It will be ${SMART_ACTION[act]}.`,
+    rest: t("add.smart.rest", { where, action: t(SMART_ACTION[act]) }),
     action: act,
   };
 }
@@ -236,14 +243,14 @@ export function dupSentence(
   m: DupMatch,
   now = new Date(),
 ): string {
-  const how = m.by === "hash" ? "by NZB hash" : "by name";
+  const how = m.by === "hash" ? t("add.dup.byHash") : t("add.dup.byName");
   if (m.job.where === "history" && m.job.finished_at) {
     const d = new Date(m.job.finished_at);
     const when =
       d.toDateString() === now.toDateString()
-        ? `today at ${formatClock(d)}`
-        : `on ${whenText(m.job.finished_at)}`;
-    return `${name} matches a job completed ${when} ${how}.`;
+        ? t("add.dup.whenToday", { time: formatClock(d) })
+        : t("add.dup.whenOn", { date: whenText(m.job.finished_at) });
+    return t("add.dup.matchesHistory", { name, when, how });
   }
-  return `${name} matches ${m.job.name}, which is in the queue (${how}).`;
+  return t("add.dup.matchesQueue", { name, job: m.job.name, how });
 }
