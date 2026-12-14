@@ -34,15 +34,18 @@ const (
 	EventJobFailed    = "job.failed"
 	EventJobCompleted = "job.completed"
 	EventDiskLow      = "disk.low"
-	EventServerDown   = "server.down" // a server down or a quota running low
-	EventQueueDone    = "queue.finished"
+	EventServerDown   = "server.down"
+	// EventQuota is sent once per quota period for each threshold of a
+	// server's quota that usage reaches (GONZBD-184).
+	EventQuota     = "quota.low"
+	EventQueueDone = "queue.finished"
 	// EventUpdateAvailable is sent once for each newer release the update
 	// check finds (GONZBD-154).
 	EventUpdateAvailable = "update.available"
 )
 
 // Events lists every event key, in the order Settings shows them.
-var Events = []string{EventJobFailed, EventJobCompleted, EventDiskLow, EventServerDown, EventQueueDone, EventUpdateAvailable}
+var Events = []string{EventJobFailed, EventJobCompleted, EventDiskLow, EventServerDown, EventQuota, EventQueueDone, EventUpdateAvailable}
 
 // EventKey maps an activity type to the event key that decides which
 // channels hear about it; "" means the entry is not notified.
@@ -54,8 +57,10 @@ func EventKey(activityType string) string {
 		return EventJobCompleted
 	case "storage.intake_paused", "storage.forecast_crossing":
 		return EventDiskLow
-	case "server.down", "quota.low":
+	case "server.down":
 		return EventServerDown
+	case "quota.low":
+		return EventQuota
 	case "queue.finished":
 		return EventQueueDone
 	case "update.available":

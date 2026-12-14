@@ -218,10 +218,10 @@ func TestObserveJobRecordsTransitionsOnce(t *testing.T) {
 
 func TestWatcher(t *testing.T) {
 	ctx := context.Background()
-	s, _ := newService(t)
-	states := []ServerState{{ID: "s1", Name: "Alpha", QuotaBytes: 100, QuotaUsed: 50}}
+	s, st := newService(t)
+	states := []ServerState{{ID: "s1", Name: "Alpha", QuotaBytes: 100, QuotaUsed: 50, QuotaPeriod: "p1"}}
 	total := 3
-	w := NewWatcher(WatchOptions{Service: s,
+	w := NewWatcher(WatchOptions{Service: s, Quota: NewQuotaAlerts(st),
 		Servers:    func() []ServerState { return states },
 		QueueTotal: func(context.Context) (int, error) { return total, nil }})
 	w.Check(ctx)
@@ -230,7 +230,7 @@ func TestWatcher(t *testing.T) {
 	w.Check(ctx)
 	w.Check(ctx) // nothing changed: nothing recorded
 	states[0].Down = false
-	states[0].QuotaUsed = 10 // a new period
+	states[0].QuotaUsed, states[0].QuotaPeriod = 10, "p2" // a new period
 	total = 0
 	w.Check(ctx)
 	states[0].QuotaUsed = 95

@@ -83,6 +83,7 @@ const events = [
   "job.completed",
   "disk.low",
   "server.down",
+  "quota.low",
   "queue.finished",
   "update.available",
 ];
@@ -471,5 +472,87 @@ describe("Notification log", () => {
         "Nothing has fired yet. Events show up here as they happen.",
       ),
     ).toBeTruthy();
+  });
+});
+
+describe("Quota alerts", () => {
+  it("offers the Server quota event to a channel", async () => {
+    setup();
+    await userEvent.click(
+      await screen.findByRole("button", { name: "Configure Discord main" }),
+    );
+    const dlg = await screen.findByRole("dialog", {
+      name: "Edit Discord channel",
+    });
+    expect(
+      within(dlg).getByRole("checkbox", { name: "Server quota" }),
+    ).toBeTruthy();
+  });
+
+  it("shows the thresholds and changes them", async () => {
+    const api = setup({
+      "PUT /api/v1/notifications/quota-alerts": ({
+        init,
+      }: {
+        init?: RequestInit;
+      }) => JSON.parse(String(init?.body)),
+    });
+    const field = (await screen.findByLabelText(
+      "Alert percentages",
+    )) as HTMLInputElement;
+    expect(field.value).toBe("75, 90, 100");
+    const save = screen.getByRole("button", { name: "Save" });
+    expect((save as HTMLButtonElement).disabled).toBe(true);
+    await userEvent.clear(field);
+    await userEvent.type(field, "100, 50 ,80");
+    await userEvent.click(save);
+    await waitFor(() =>
+      expect(body(api, "PUT", "/api/v1/notifications/quota-alerts")).toEqual({
+        enabled: true,
+        thresholds: [50, 80, 100],
+      }),
+    );
+    expect(field.value).toBe("50, 80, 100");
+    expect(
+      await screen.findByText("Quota alert percentages saved."),
+    ).toBeTruthy();
+  });
+
+  it("refuses a percentage outside 1 to 100", async () => {
+    setup();
+    const field = await screen.findByLabelText("Alert percentages");
+    await userEvent.clear(field);
+    await userEvent.type(field, "75, 120");
+    expect(
+      await screen.findByText("Enter whole percentages from 1 to 100"),
+    ).toBeTruthy();
+    expect(
+      (screen.getByRole("button", { name: "Save" }) as HTMLButtonElement)
+        .disabled,
+    ).toBe(true);
+  });
+
+  it("turns the alerts off and on again", async () => {
+    const api = setup({
+      "PUT /api/v1/notifications/quota-alerts": ({
+        init,
+      }: {
+        init?: RequestInit;
+      }) => JSON.parse(String(init?.body)),
+    });
+    const sw = await screen.findByRole("switch", {
+      name: "Quota alerts enabled",
+    });
+    await userEvent.click(sw);
+    await waitFor(() =>
+      expect(body(api, "PUT", "/api/v1/notifications/quota-alerts")).toEqual({
+        enabled: false,
+        thresholds: [75, 90, 100],
+      }),
+    );
+    expect(await screen.findByText("Quota alerts are off.")).toBeTruthy();
+    expect(
+      (screen.getByLabelText("Alert percentages") as HTMLInputElement).disabled,
+    ).toBe(true);
   });
 });

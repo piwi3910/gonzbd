@@ -220,3 +220,28 @@ func TestNotificationLogEndpoints(t *testing.T) {
 		t.Fatalf("history = %+v", h)
 	}
 }
+
+// TestQuotaAlertEndpoint covers GONZBD-184: the defaults, a change, turning
+// the alerts off and a refused list.
+func TestQuotaAlertEndpoint(t *testing.T) {
+	e := newActEnv(t)
+	var got struct {
+		Enabled    bool  `json:"enabled"`
+		Thresholds []int `json:"thresholds"`
+	}
+	e.json(t, "GET", "/api/v1/notifications/quota-alerts", "", 200, &got)
+	if !got.Enabled || len(got.Thresholds) != 3 || got.Thresholds[0] != 75 {
+		t.Fatalf("defaults = %+v", got)
+	}
+	e.json(t, "PUT", "/api/v1/notifications/quota-alerts", `{"enabled":true,"thresholds":[95,50]}`, 200, &got)
+	if len(got.Thresholds) != 2 || got.Thresholds[0] != 50 {
+		t.Fatalf("stored = %+v", got)
+	}
+	e.json(t, "PUT", "/api/v1/notifications/quota-alerts", `{"enabled":false,"thresholds":[50]}`, 200, &got)
+	e.json(t, "GET", "/api/v1/notifications/quota-alerts", "", 200, &got)
+	if got.Enabled || len(got.Thresholds) != 1 {
+		t.Fatalf("off = %+v", got)
+	}
+	e.json(t, "PUT", "/api/v1/notifications/quota-alerts", `{"enabled":true,"thresholds":[0]}`, 400, nil)
+	e.json(t, "PUT", "/api/v1/notifications/quota-alerts", `{"enabled":true,"thresholds":[]}`, 400, nil)
+}

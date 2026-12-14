@@ -976,6 +976,26 @@ for (const theme of ["dark", "light"] as Theme[]) {
     await shot(page, "notification-editor", theme);
   });
 
+  test(`settings notifications / ${theme} the quota alert percentages can be changed and turned off and stay axe clean`, async ({
+    page,
+  }) => {
+    await open(page, theme, "#/settings/notifications");
+    const field = page.getByLabel("Alert percentages");
+    await expect(field).toHaveValue("75, 90, 100");
+    await field.fill("50, 100");
+    await page.getByRole("button", { name: "Save" }).first().click();
+    await expect(
+      page.getByText("Quota alert percentages saved."),
+    ).toBeVisible();
+    await audit(page);
+    await shot(page, "settings-quota-alerts", theme);
+    const sw = page.getByRole("switch", { name: "Quota alerts enabled" });
+    await sw.click({ force: true });
+    await expect(page.getByText("Quota alerts are off.")).toBeVisible();
+    await expect(field).toBeDisabled();
+    await audit(page);
+  });
+
   test(`settings about / ${theme} the update check is off until turned on, then shows the newer release and is axe clean`, async ({
     page,
   }) => {

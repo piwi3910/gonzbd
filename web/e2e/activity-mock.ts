@@ -249,6 +249,7 @@ const channelList = () => ({
     "job.completed",
     "disk.low",
     "server.down",
+    "quota.low",
     "queue.finished",
   ],
   channels: [
@@ -396,6 +397,7 @@ const notificationLog = () => ({
     "job.completed",
     "disk.low",
     "server.down",
+    "quota.low",
     "queue.finished",
     "update.available",
     "test",
@@ -462,6 +464,14 @@ export function activityRoute(
   }
   if (path === "/api/v1/notifications/log" && method === "GET")
     return { status: 200, body: notificationLog() };
+  if (path === "/api/v1/notifications/quota-alerts") {
+    if (method === "PUT")
+      return { status: 200, body: JSON.parse(postData ?? "{}") };
+    return {
+      status: 200,
+      body: { enabled: true, thresholds: [75, 90, 100] },
+    };
+  }
   if (path === "/api/v1/notifications/log/retention")
     return { status: 200, body: { days: 30, max_events: 5000 } };
   if (

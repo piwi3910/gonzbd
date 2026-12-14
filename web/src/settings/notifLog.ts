@@ -86,6 +86,7 @@ export const LOG_EVENT_LABELS: Record<string, string> = {
   "job.completed": "Job completed",
   "disk.low": "Disk low",
   "server.down": "Server down",
+  "quota.low": "Server quota",
   "queue.finished": "Queue finished",
   "update.available": "Update available",
   test: "Test",
