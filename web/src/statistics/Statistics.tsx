@@ -21,10 +21,16 @@ import {
 } from "../ds/index.ts";
 import {
   formatBytes,
+  formatFixed,
   formatMoney,
+  formatNumber,
+  formatPercent,
   formatSpeed,
+  locale,
   useSpeedMode,
 } from "../format.ts";
+import { t } from "../i18n/index.ts";
+import { rich } from "../dashboard/rich.tsx";
 
 /** avg_mbps and mean_mbps are decimal megabytes per second. */
 const MBPS = 1e6;
@@ -39,25 +45,31 @@ import {
   limitSeries,
   longDate,
   RANGES,
-  REASONS,
+  rangeSpan,
+  reasonInfo,
   splitUnit,
   volumeCsv,
   type RangeValue,
 } from "./model.ts";
 import "./statistics.css";
 
-const WEEKDAYS = ["Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun"];
+/** Monday to Sunday, short, in the language in force (2024-01-01 was a Monday). */
+const weekdays = () =>
+  Array.from({ length: 7 }, (_, i) =>
+    new Date(2024, 0, 1 + i).toLocaleDateString(locale(), {
+      weekday: "short",
+    }),
+  );
 const HOUR_LABELS = ["00", "06", "12", "18", "23"];
-const PER = { day: "day", week: "week", month: "month" };
 
-const pct = (v: number, digits = 1) => `${(v * 100).toFixed(digits)}%`;
-const count = (n: number) => n.toLocaleString("en-US");
+const pct = (v: number, digits = 1) => formatPercent(v, digits);
+const count = (n: number) => formatNumber(n);
 
 /** The missing-rate chart reads fractions as hundredths of a thousandth so tick labels keep their decimals. */
 const RATE_SCALE = 1e5;
 const rateTick = (v: number) => {
   const p = v / 1000;
-  return `${p >= 1 ? p.toFixed(1) : p.toFixed(2)}%`;
+  return `${p >= 1 ? formatFixed(p, 1) : formatFixed(p, 2)}%`;
 };
 
 const money = formatMoney;
@@ -87,17 +99,21 @@ export function Statistics() {
   return (
     <>
       <PageHead
-        eyebrow="Insights"
-        title="Statistics"
-        sub="What gonzbd has done for you, measured from job records and server counters"
+        eyebrow={t("statistics.page.eyebrow")}
+        title={t("statistics.page.title")}
+        sub={t("statistics.page.sub")}
         actions={
           <>
             <SegmentedControl
-              options={RANGES.map((r) => r.value)}
+              options={RANGES.map((r) => ({
+                value: r.value,
+                label:
+                  r.value === "All" ? t("statistics.page.range.all") : r.value,
+              }))}
               value={range}
               onChange={(v) => setRange(v as RangeValue)}
               mono
-              aria-label="Range"
+              aria-label={t("statistics.page.range.aria")}
             />
             <Button
               variant="secondary"
@@ -106,17 +122,17 @@ export function Statistics() {
               onClick={csv}
               disabled={!data}
             >
-              Export
+              {t("statistics.page.export")}
             </Button>
           </>
         }
       />
       {error && !data && (
         <ErrorAlert
-          title="Could not load the statistics"
+          title={t("statistics.page.loadError")}
           action={
             <Button size="sm" variant="secondary" onClick={reload}>
-              Retry
+              {t("common.retry")}
             </Button>
           }
         >
@@ -124,7 +140,7 @@ export function Statistics() {
         </ErrorAlert>
       )}
       {!data && !error && (
-        <LoadingBlock label="Loading statistics…" cards={5} rows={4} />
+        <LoadingBlock label={t("statistics.page.loading")} cards={5} rows={4} />
       )}
       {data && (
         <>
@@ -172,7 +188,7 @@ function Cards({
     s.avg_mbps == null
       ? ["—", undefined]
       : splitUnit(formatSpeed(s.avg_mbps * MBPS));
-  const span = RANGES.find((r) => r.value === range)?.label;
+  const span = rangeSpan(range);
   const change =
     s.previous_bytes > 0
       ? (s.bytes - s.previous_bytes) / s.previous_bytes
@@ -181,7 +197,7 @@ function Cards({
   return (
     <div className="gz-st-cards">
       <StatCard
-        label="Downloaded"
+        label={t("statistics.cards.downloaded")}
         value={bytes}
         unit={bytesUnit}
         icon="cloud-download"
@@ -189,49 +205,55 @@ function Cards({
           change == null
             ? undefined
             : {
-                value: `${change >= 0 ? "+" : "−"}${Math.abs(change * 100).toFixed(0)}%`,
+                value: `${change >= 0 ? "+" : "−"}${formatFixed(Math.abs(change * 100), 0)}%`,
                 direction: change >= 0 ? "up" : "down",
               }
         }
         sub={
-          change == null ? "from the servers' counters" : `vs. previous ${span}`
+          change == null
+            ? t("statistics.cards.fromCounters")
+            : t("statistics.cards.vsPrevious", { span })
         }
       />
       <StatCard
-        label="Jobs finished"
+        label={t("statistics.cards.jobsFinished")}
         value={count(s.jobs)}
         icon="circle-check"
         sub={
           s.success_rate == null
-            ? "none in this range"
-            : `${pct(s.success_rate)} succeeded`
+            ? t("statistics.cards.noneInRange")
+            : t("statistics.cards.succeeded", { rate: pct(s.success_rate) })
         }
       />
       <StatCard
-        label="Average speed"
+        label={t("statistics.cards.avgSpeed")}
         value={avgNum}
         unit={avgUnit}
         icon="gauge"
         sub={
-          s.avg_mbps == null ? "no downloads sampled yet" : "while downloading"
+          s.avg_mbps == null
+            ? t("statistics.cards.noSamples")
+            : t("statistics.cards.whileDownloading")
         }
       />
       <StatCard
-        label="Saved by repair"
+        label={t("statistics.cards.savedByRepair")}
         value={count(s.repaired)}
-        unit="jobs"
+        unit={t("statistics.cards.jobsUnit")}
         icon="wrench"
-        sub="would have failed without par2"
+        sub={t("statistics.cards.wouldHaveFailed")}
       />
       <StatCard
-        label="Fallback used"
-        value={share == null ? "—" : (share * 100).toFixed(2)}
+        label={t("statistics.cards.fallbackUsed")}
+        value={share == null ? "—" : formatFixed(share * 100, 2)}
         unit={share == null ? undefined : "%"}
         icon="layers"
         sub={
           share == null
-            ? "no articles counted yet"
-            : `of articles, ${formatBytes(s.fallback_bytes)} from fallback servers`
+            ? t("statistics.cards.noArticles")
+            : t("statistics.cards.fallbackShare", {
+                size: formatBytes(s.fallback_bytes),
+              })
         }
       />
     </div>
@@ -284,25 +306,33 @@ function VolumeCard({
 }) {
   const series = useMemo(() => limitSeries(volume.series), [volume.series]);
   const bars = volume.buckets.map((b, i) => ({
-    tip: `${bucketLabel(b, volume.bucket)}${volume.bucket === "week" ? " (week)" : ""}: ${formatBytes(volume.totals[i] ?? 0)}`,
+    tip: t(
+      volume.bucket === "week"
+        ? "statistics.volume.tipWeek"
+        : "statistics.volume.tip",
+      {
+        label: bucketLabel(b, volume.bucket),
+        size: formatBytes(volume.totals[i] ?? 0),
+      },
+    ),
     values: series.map((s) => s.values[i] ?? 0),
   }));
   const empty = volume.totals.every((t) => t === 0);
   return (
     <Panel
       id="stats-volume"
-      title="Daily volume"
-      sub={`Volume per ${PER[volume.bucket]}, by ${by}`}
+      title={t("statistics.volume.title")}
+      sub={t("statistics.volume.sub", { per: volume.bucket, by })}
       actions={
         <>
           <SegmentedControl
             options={[
-              { value: "server", label: "Server" },
-              { value: "category", label: "Category" },
+              { value: "server", label: t("statistics.volume.server") },
+              { value: "category", label: t("statistics.volume.category") },
             ]}
             value={by}
             onChange={(v) => onBy(v as "server" | "category")}
-            aria-label="Split volume by"
+            aria-label={t("statistics.volume.splitAria")}
           />
           <ChartLegend
             items={series.map((s, i) => ({
@@ -314,14 +344,20 @@ function VolumeCard({
       }
     >
       {loading ? (
-        <Empty>Loading the split…</Empty>
+        <Empty>{t("statistics.volume.loadingSplit")}</Empty>
       ) : empty ? (
-        <Empty>Nothing was downloaded in this range.</Empty>
+        <Empty>{t("statistics.volume.empty")}</Empty>
       ) : (
         <StackedBars
           bars={bars}
           labels={axisLabels(volume.buckets, volume.bucket)}
-          label={`Volume per ${PER[volume.bucket]} by ${by}, ${series.map((s) => `${s.label} ${formatBytes(s.total)}`).join(", ")}`}
+          label={t("statistics.volume.aria", {
+            per: volume.bucket,
+            by,
+            series: series
+              .map((s) => `${s.label} ${formatBytes(s.total)}`)
+              .join(", "),
+          })}
         />
       )}
     </Panel>
@@ -338,8 +374,8 @@ function MissingCard({ volume }: { volume: StatsVolume }) {
   return (
     <Panel
       id="stats-missing"
-      title="Missing articles by server"
-      sub="% of requested articles, daily"
+      title={t("statistics.missing.title")}
+      sub={t("statistics.missing.sub")}
     >
       {any ? (
         <>
@@ -349,7 +385,7 @@ function MissingCard({ volume }: { volume: StatsVolume }) {
             height={160}
             area={false}
             format={rateTick}
-            label="Share of requested articles reported missing, by server"
+            label={t("statistics.missing.aria")}
           />
           <ChartLegend
             items={servers.map((s, i) => ({
@@ -357,13 +393,13 @@ function MissingCard({ volume }: { volume: StatsVolume }) {
               value:
                 s.missing_rate_total == null
                   ? "—"
-                  : `${(s.missing_rate_total * 100).toFixed(2)}%`,
+                  : `${formatFixed(s.missing_rate_total * 100, 2)}%`,
               color: `var(--az-chart-${(i % 6) + 1})`,
             }))}
           />
         </>
       ) : (
-        <Empty>No article results have been counted in this range yet.</Empty>
+        <Empty>{t("statistics.missing.empty")}</Empty>
       )}
     </Panel>
   );
@@ -374,7 +410,7 @@ function CategoryCard({ rows }: { rows: StatsCategory[] }) {
     <section className="az-card gz-st-table" aria-labelledby="stats-categories">
       <div className="gz-st-tablehead">
         <h2 id="stats-categories" className="gz-st-title">
-          By category
+          {t("statistics.category.title")}
         </h2>
       </div>
       <div style={{ overflowX: "auto" }}>
@@ -382,19 +418,19 @@ function CategoryCard({ rows }: { rows: StatsCategory[] }) {
           <thead>
             <tr>
               <th scope="col" style={{ width: "20%" }}>
-                Category
+                {t("statistics.category.col.category")}
               </th>
               <th scope="col" style={{ width: "38%" }}>
-                Share of bytes
+                {t("statistics.category.col.share")}
               </th>
               <th scope="col" style={{ width: "14%", textAlign: "right" }}>
-                Volume
+                {t("statistics.category.col.volume")}
               </th>
               <th scope="col" style={{ width: "12%", textAlign: "right" }}>
-                Jobs
+                {t("statistics.category.col.jobs")}
               </th>
               <th scope="col" style={{ width: "16%", textAlign: "right" }}>
-                Success
+                {t("statistics.category.col.success")}
               </th>
             </tr>
           </thead>
@@ -402,7 +438,7 @@ function CategoryCard({ rows }: { rows: StatsCategory[] }) {
             {rows.length === 0 && (
               <tr>
                 <td colSpan={5}>
-                  <Empty>No jobs finished in this range.</Empty>
+                  <Empty>{t("statistics.category.empty")}</Empty>
                 </td>
               </tr>
             )}
@@ -435,26 +471,35 @@ function CategoryCard({ rows }: { rows: StatsCategory[] }) {
 
 function HeatCard({ heat: h }: { heat: StatsHeatmap }) {
   useSpeedMode();
+  const days = weekdays();
   return (
     <Panel
       id="stats-heat"
-      title="When downloads run"
-      sub="Average speed by hour of day and weekday"
+      title={t("statistics.heat.title")}
+      sub={t("statistics.heat.sub")}
     >
       {h.samples === 0 ? (
-        <Empty>
-          No speed samples in this range. They are collected while downloads
-          run.
-        </Empty>
+        <Empty>{t("statistics.heat.empty")}</Empty>
       ) : (
         <Heatmap
-          rows={WEEKDAYS}
+          rows={days}
           cells={h.cells}
           labels={HOUR_LABELS}
           tip={(r, c, v) =>
-            `${WEEKDAYS[r]} ${String(c).padStart(2, "0")}:00 · ${v == null ? "idle" : formatSpeed(v * MBPS)}`
+            t("statistics.heat.tip", {
+              day: days[r] ?? "",
+              hour: String(c).padStart(2, "0"),
+              value:
+                v == null ? t("statistics.heat.idle") : formatSpeed(v * MBPS),
+            })
           }
-          label={`Average speed by weekday and hour${h.mean_mbps == null ? "" : `, ${formatSpeed(h.mean_mbps * MBPS)} overall`}`}
+          label={
+            h.mean_mbps == null
+              ? t("statistics.heat.aria")
+              : t("statistics.heat.ariaOverall", {
+                  speed: formatSpeed(h.mean_mbps * MBPS),
+                })
+          }
         />
       )}
     </Panel>
@@ -471,18 +516,18 @@ function DurationCard({
   return (
     <Panel
       id="stats-duration"
-      title="Time to done"
-      sub="Jobs by total minutes from queue to output"
+      title={t("statistics.duration.title")}
+      sub={t("statistics.duration.sub")}
     >
       {total === 0 ? (
-        <Empty>No jobs completed in this range.</Empty>
+        <Empty>{t("statistics.duration.empty")}</Empty>
       ) : (
         <Histogram
           bars={buckets.map((b) => ({
             label: durationLabel(b.min_minutes, b.max_minutes),
             value: b.jobs,
           }))}
-          label="Completed jobs by minutes from queue to output"
+          label={t("statistics.duration.aria")}
         />
       )}
     </Panel>
@@ -499,17 +544,12 @@ function FailureCard({
   return (
     <Panel
       id="stats-failures"
-      title="Why jobs failed"
-      sub={`${count(total)} ${total === 1 ? "failure" : "failures"} in range`}
+      title={t("statistics.failure.title")}
+      sub={t("statistics.failure.sub", { count: total })}
     >
-      {total === 0 && (
-        <Empty>No job failed or was cancelled in this range.</Empty>
-      )}
+      {total === 0 && <Empty>{t("statistics.failure.empty")}</Empty>}
       {reasons.map((r) => {
-        const info = REASONS[r.reason] ?? {
-          label: r.reason,
-          tone: "warn" as const,
-        };
+        const info = reasonInfo(r.reason);
         return (
           <Meter
             key={r.reason}
@@ -534,75 +574,85 @@ function QuotaCard({ cost }: { cost: StatsCost }) {
   return (
     <Panel
       id="stats-quota"
-      title="Quota forecast"
+      title={t("statistics.quota.title")}
       sub={
-        q ? `${q.name} at its rate of the last 7 days` : "Servers with a quota"
+        q
+          ? t("statistics.quota.sub", { name: q.name })
+          : t("statistics.quota.subNone")
       }
     >
       {!q ? (
-        <Empty>
-          No server has a quota. Set one on a server to see when it runs out.
-        </Empty>
+        <Empty>{t("statistics.quota.empty")}</Empty>
       ) : (
         <>
           <Meter
             value={(q.used_bytes / q.quota_bytes) * 100}
             tone="auto"
             size="lg"
-            label={`${formatBytes(q.used_bytes)} of ${formatBytes(q.quota_bytes)} used`}
+            label={t("statistics.quota.used", {
+              used: formatBytes(q.used_bytes),
+              total: formatBytes(q.quota_bytes),
+            })}
             valueLabel={`${Math.round((q.used_bytes / q.quota_bytes) * 100)}%`}
           />
           <p className="gz-st-text">
-            {q.days_left == null || q.runs_out == null ? (
-              <>
-                No traffic in the last 7 days, so there is nothing to forecast.
-              </>
-            ) : (
-              <>
-                At{" "}
-                <span className="gz-mono">
-                  {formatBytes(q.daily_rate_bytes)}
-                </span>{" "}
-                a day the quota lasts about{" "}
-                <b>{Math.round(q.days_left)} days</b>, until around{" "}
-                <span className="gz-mono">{longDate(q.runs_out)}</span>.
-              </>
-            )}{" "}
-            {priced && (
-              <>
-                Fallback cost this month:{" "}
-                <span className="gz-mono">
-                  {money(fallbackCost, cost.currency)}
-                </span>
-                {cost.top_job ? (
-                  <>
-                    ;{" "}
-                    <a
-                      href={`#/job/${cost.top_job.id}`}
-                      title={cost.top_job.name}
-                    >
-                      most expensive job
-                    </a>{" "}
+            {q.days_left == null || q.runs_out == null
+              ? t("statistics.quota.noTraffic")
+              : rich((p) => t("statistics.quota.lasts", p), {
+                  rate: (
                     <span className="gz-mono">
-                      {money(cost.top_job.cost, cost.top_job.currency)}
+                      {formatBytes(q.daily_rate_bytes)}
                     </span>
-                  </>
-                ) : null}
-                .
-              </>
-            )}
+                  ),
+                  days: (
+                    <b>
+                      {t("statistics.quota.days", {
+                        count: Math.round(q.days_left),
+                      })}
+                    </b>
+                  ),
+                  date: <span className="gz-mono">{longDate(q.runs_out)}</span>,
+                })}{" "}
+            {priced &&
+              (cost.top_job
+                ? rich((p) => t("statistics.quota.pricedTop", p), {
+                    amount: (
+                      <span className="gz-mono">
+                        {money(fallbackCost, cost.currency)}
+                      </span>
+                    ),
+                    job: (
+                      <a
+                        href={`#/job/${cost.top_job.id}`}
+                        title={cost.top_job.name}
+                      >
+                        {t("statistics.quota.topJob")}
+                      </a>
+                    ),
+                    jobCost: (
+                      <span className="gz-mono">
+                        {money(cost.top_job.cost, cost.top_job.currency)}
+                      </span>
+                    ),
+                  })
+                : rich((p) => t("statistics.quota.priced", p), {
+                    amount: (
+                      <span className="gz-mono">
+                        {money(fallbackCost, cost.currency)}
+                      </span>
+                    ),
+                  }))}
           </p>
         </>
       )}
       {cost.block_advice && (
-        <Callout kind="tip" title="Lower block use">
+        <Callout kind="tip" title={t("statistics.quota.blockTip")}>
           {cost.block_advice.message}
         </Callout>
       )}
       {cost.note && !cost.available && (
-        <Callout kind="note" title="No cost yet">
-          Gonzbd records the bytes each server delivers every day, so the cost
-          appears here as soon as a server has a price.
+        <Callout kind="note" title={t("statistics.quota.noCost")}>
+          {t("statistics.quota.noCostBody")}
         </Callout>
       )}
     </Panel>

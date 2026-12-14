@@ -1,13 +1,22 @@
 import type { StatsSeries, StatsVolume } from "../api/types.ts";
+import { locale } from "../format.ts";
+import { en } from "../i18n/en/index.ts";
+import { t, type MessageKey } from "../i18n/index.ts";
 
 /** Ranges of the picker: the days they span and the bucket that suits them. */
 export const RANGES = [
-  { value: "7d", days: 7, bucket: "day", label: "7 days" },
-  { value: "30d", days: 30, bucket: "day", label: "30 days" },
-  { value: "90d", days: 90, bucket: "week", label: "90 days" },
-  { value: "1y", days: 365, bucket: "week", label: "365 days" },
-  { value: "All", days: 0, bucket: "month", label: "" },
+  { value: "7d", days: 7, bucket: "day" },
+  { value: "30d", days: 30, bucket: "day" },
+  { value: "90d", days: 90, bucket: "week" },
+  { value: "1y", days: 365, bucket: "week" },
+  { value: "All", days: 0, bucket: "month" },
 ] as const;
+
+/** "7 days", "365 days"; nothing for "All". */
+export function rangeSpan(range: RangeValue): string {
+  const days = RANGES.find((r) => r.value === range)?.days ?? 0;
+  return days === 0 ? "" : t("statistics.model.days", { count: days });
+}
 
 export type RangeValue = (typeof RANGES)[number]["value"];
 
@@ -26,20 +35,9 @@ export function rangeBounds(range: RangeValue, now = new Date()) {
   return { from: dayString(from), to: dayString(now), bucket: r.bucket };
 }
 
-const MONTHS = [
-  "Jan",
-  "Feb",
-  "Mar",
-  "Apr",
-  "May",
-  "Jun",
-  "Jul",
-  "Aug",
-  "Sep",
-  "Oct",
-  "Nov",
-  "Dec",
-];
+/** The short name of a month (0 to 11) in the language in force: "Nov". */
+const monthName = (m: number) =>
+  new Date(2000, m, 1).toLocaleDateString(locale(), { month: "short" });
 
 const parts = (day: string) => {
   const [y = 0, m = 1, d = 1] = day.split("-").map(Number);
@@ -52,13 +50,13 @@ export function bucketLabel(
   bucket: StatsVolume["bucket"],
 ): string {
   const { y, m, d } = parts(day);
-  return bucket === "month" ? `${MONTHS[m]} ${y}` : `${d} ${MONTHS[m]}`;
+  return bucket === "month" ? `${monthName(m)} ${y}` : `${d} ${monthName(m)}`;
 }
 
 /** A date such as "18 Feb 2027". */
 export function longDate(day: string): string {
   const { y, m, d } = parts(day);
-  return `${d} ${MONTHS[m]} ${y}`;
+  return `${d} ${monthName(m)} ${y}`;
 }
 
 /** Up to five labels spread over the buckets, first to last. */
@@ -77,28 +75,46 @@ export function axisLabels(
   );
 }
 
-/** Failure reason codes (internal/stats) as the sentence the screen shows, and the meter tone. */
-export const REASONS: Record<
-  string,
-  { label: string; tone: "bad" | "warn" | "sky" }
-> = {
-  missing_articles: { label: "Too many missing articles", tone: "bad" },
-  password: { label: "Archive password wrong or missing", tone: "bad" },
-  nzb_fetch: { label: "NZB fetch failed", tone: "warn" },
-  no_space: { label: "Out of disk space", tone: "warn" },
-  repair_failed: { label: "Repair failed", tone: "bad" },
-  extract_failed: { label: "Extraction failed", tone: "bad" },
-  interrupted: { label: "Interrupted by a restart", tone: "warn" },
-  cancelled: { label: "Cancelled", tone: "sky" },
-  other: { label: "Other reasons", tone: "warn" },
+type ReasonKey = Extract<MessageKey, `statistics.reason.${string}`>;
+
+const REASON_TONE: Record<string, "bad" | "warn" | "sky"> = {
+  missing_articles: "bad",
+  password: "bad",
+  nzb_fetch: "warn",
+  no_space: "warn",
+  repair_failed: "bad",
+  extract_failed: "bad",
+  interrupted: "warn",
+  cancelled: "sky",
+  other: "warn",
 };
+
+/** A failure reason code (internal/stats) as the sentence the screen shows, and the meter tone. */
+export function reasonInfo(reason: string): {
+  label: string;
+  tone: "bad" | "warn" | "sky";
+} {
+  // i18n: statistics.reason.*
+  const key = `statistics.reason.${reason}`;
+  return {
+    label: key in en ? t(key as ReasonKey) : reason,
+    tone: REASON_TONE[reason] ?? "warn",
+  };
+}
 
 /** The label of a duration bucket: "<2", "2–5", "1–2 h", ">6 h". */
 export function durationLabel(min: number, max: number | null): string {
   const hours = (m: number) => `${m / 60}`;
-  if (max == null) return min >= 60 ? `>${hours(min)} h` : `>${min}`;
+  if (max == null)
+    return min >= 60
+      ? t("statistics.model.overHours", { n: hours(min) })
+      : `>${min}`;
   if (min === 0) return `<${max}`;
-  if (min >= 60) return `${hours(min)}–${hours(max)} h`;
+  if (min >= 60)
+    return t("statistics.model.hoursRange", {
+      from: hours(min),
+      to: hours(max),
+    });
   return `${min}–${max}`;
 }
 
@@ -113,7 +129,7 @@ export function limitSeries(series: StatsSeries[], keep = 5): StatsSeries[] {
     ...series.slice(0, keep),
     {
       key: "\u0000other",
-      label: "Other",
+      label: t("statistics.model.other"),
       values,
       total: values.reduce((a, v) => a + v, 0),
     },

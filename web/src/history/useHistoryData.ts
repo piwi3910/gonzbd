@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import { ApiError } from "../api/client.ts";
 import type { HistoryList, HistorySummary } from "../api/types.ts";
+import { t } from "../i18n/index.ts";
 import { useLive } from "../events/useEventStream.ts";
 import {
   fetchHistory,
@@ -54,7 +55,7 @@ export function useHistoryData(query: HistoryQuery): HistoryData {
         mine === latest.current &&
         !(e instanceof ApiError && e.status === 401)
       )
-        setError(e instanceof Error ? e.message : "Could not load the history");
+        setError(e instanceof Error ? e.message : t("history.data.loadError"));
     } finally {
       if (mine === latest.current) setLoaded(true);
     }

@@ -9,6 +9,7 @@ import type {
   StatsSummary,
   StatsVolume,
 } from "../api/types.ts";
+import { t } from "../i18n/index.ts";
 import { dayString, rangeBounds, type RangeValue } from "./model.ts";
 
 /** Rollups change slowly; the screen refreshes them about once a minute. */
@@ -76,15 +77,15 @@ export function useStatistics(range: RangeValue): {
       } catch (e) {
         if (alive)
           setError(
-            e instanceof Error ? e.message : "Could not load the statistics",
+            e instanceof Error ? e.message : t("statistics.hooks.loadError"),
           );
       }
     };
     void load();
-    const t = setInterval(() => void load(), POLL_MS);
+    const timer = setInterval(() => void load(), POLL_MS);
     return () => {
       alive = false;
-      clearInterval(t);
+      clearInterval(timer);
     };
   }, [range, tick]);
   return { data, error, reload };
