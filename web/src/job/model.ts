@@ -1,3 +1,4 @@
+import { t } from "../i18n/index.ts";
 import type {
   ArticleCell,
   JobFile,
@@ -5,18 +6,18 @@ import type {
   JobState,
   Transition,
 } from "../api/types.ts";
-import { formatClock, speedChartUnit } from "../format.ts";
+import { formatClock, locale, speedChartUnit } from "../format.ts";
 import { STATE_LABEL } from "../queue/model.ts";
 
 /** The seven stages of the stepper, in order. */
-export const STAGES = [
-  "Queued",
-  "Fetched",
-  "Downloading",
-  "Verify",
-  "Repair",
-  "Extract",
-  "Finalize",
+export const stages = (): string[] => [
+  t("job.model.stage.queued"),
+  t("job.model.stage.fetched"),
+  t("job.model.stage.downloading"),
+  t("job.model.stage.verify"),
+  t("job.model.stage.repair"),
+  t("job.model.stage.extract"),
+  t("job.model.stage.finalize"),
 ];
 
 /** Index of the stepper's current stage for a state; 7 means every stage is done. */
@@ -41,7 +42,7 @@ export function stageIndex(
       return 7;
     case "failed": {
       // The stage the job was in when it failed.
-      const from = [...transitions].reverse().find((t) => t.to === "failed");
+      const from = [...transitions].reverse().find((x) => x.to === "failed");
       return from ? stageIndex(from.from as JobState) : 2;
     }
     default:
@@ -62,20 +63,21 @@ export function cellTone(c: ArticleCell): CellTone {
 
 export const cellTitle = (c: ArticleCell): string =>
   [
-    c.done && `${c.done} done`,
-    c.in_flight && `${c.in_flight} in flight`,
-    c.missing_recoverable && `${c.missing_recoverable} missing, recoverable`,
-    c.missing && `${c.missing} missing`,
-    c.pending && `${c.pending} pending`,
+    c.done && t("job.model.cell.done", { n: c.done }),
+    c.in_flight && t("job.model.cell.inFlight", { n: c.in_flight }),
+    c.missing_recoverable &&
+      t("job.model.cell.missingRecoverable", { n: c.missing_recoverable }),
+    c.missing && t("job.model.cell.missing", { n: c.missing }),
+    c.pending && t("job.model.cell.pending", { n: c.pending }),
   ]
     .filter(Boolean)
     .join(", ");
 
 /** Article health: the share of articles that are not missing, null before any answer. */
-export function health(t: ArticleCell | undefined): number | null {
-  if (!t) return null;
-  const known = t.done + t.missing + t.missing_recoverable;
-  return known === 0 ? null : (t.done / known) * 100;
+export function health(cell: ArticleCell | undefined): number | null {
+  if (!cell) return null;
+  const known = cell.done + cell.missing + cell.missing_recoverable;
+  return known === 0 ? null : (cell.done / known) * 100;
 }
 
 /** Percent of a file that is settled: written, or missing everywhere. */
@@ -112,7 +114,7 @@ export function chartSeries(servers: JobServer[]): {
   if (times.length < 2) return { data: [], labels: [] };
   const data = servers.map((s) => {
     const by = new Map(s.series.map((p) => [p.t, p.bps]));
-    return times.map((t) => (by.get(t) ?? 0) / scale);
+    return times.map((at) => (by.get(at) ?? 0) / scale);
   });
   const n = Math.min(5, times.length);
   const labels = Array.from({ length: n }, (_, i) =>
@@ -133,6 +135,38 @@ export function totalTrend(servers: JobServer[]): number[] {
   return data[0]!.map((_, i) => data.reduce((a, s) => a + (s[i] ?? 0), 0));
 }
 
+/** The sentence of a health check: from the verdict, with the server's own text when the verdict is not one we know. */
+export function healthDetail(c: { verdict: string; detail: string }): string {
+  switch (c.verdict) {
+    case "healthy":
+      return t("job.health.detail.healthy");
+    case "repairable":
+      return t("job.health.detail.repairable");
+    case "likely_to_fail":
+      return t("job.health.detail.likely_to_fail");
+    case "unknown":
+      return t("job.health.detail.unknown");
+    default:
+      return c.detail;
+  }
+}
+
+/** The headline of a health check verdict; the verdict itself when it is not one we know. */
+export function healthTitle(verdict: string): string {
+  switch (verdict) {
+    case "healthy":
+      return t("job.health.verdict.healthy");
+    case "repairable":
+      return t("job.health.verdict.repairable");
+    case "likely_to_fail":
+      return t("job.health.verdict.likely_to_fail");
+    case "unknown":
+      return t("job.health.verdict.unknown");
+    default:
+      return verdict;
+  }
+}
+
 /** The post-processing level behind the three switches (0 none ... 3 unpack and delete). */
 export type PostSwitch = "repair" | "extract" | "delete";
 
@@ -146,11 +180,18 @@ export function ppAfter(sw: PostSwitch, on: boolean): number {
 }
 
 /** Title and detail line of a timeline entry. */
-export function timelineEntry(t: Transition): { title: string; sub: string } {
-  const title = STATE_LABEL[t.to as JobState] ?? t.to;
+export function timelineEntry(tr: Transition): {
+  title: string;
+  sub: string;
+} {
+  const title = STATE_LABEL[tr.to as JobState] ?? tr.to;
   const sub =
-    t.explanation ||
-    (t.from ? `from ${STATE_LABEL[t.from as JobState] ?? t.from}` : "");
+    tr.explanation ||
+    (tr.from
+      ? t("job.model.timeline.from", {
+          state: STATE_LABEL[tr.from as JobState] ?? tr.from,
+        })
+      : "");
   return { title, sub };
 }
 
@@ -158,7 +199,7 @@ export const clock = (iso: string): string => {
   const d = new Date(iso);
   return Number.isNaN(d.getTime())
     ? ""
-    : d.toLocaleTimeString([], {
+    : d.toLocaleTimeString(locale(), {
         hour: "2-digit",
         minute: "2-digit",
         second: "2-digit",

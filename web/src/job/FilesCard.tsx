@@ -1,3 +1,4 @@
+import { t } from "../i18n/index.ts";
 import { useMemo } from "react";
 import type { JobFile, JobFiles } from "../api/types.ts";
 import { Badge, Input, Meter } from "../ds/index.ts";
@@ -8,21 +9,23 @@ import { filePercent } from "./model.ts";
 function statusBadge(f: JobFile) {
   switch (f.status) {
     case "done":
-      return <Badge tone="good">Done</Badge>;
+      return <Badge tone="good">{t("job.files.done")}</Badge>;
     case "missing":
       return (
-        <Badge tone="warn">{f.missing_articles.toLocaleString()} missing</Badge>
+        <Badge tone="warn">
+          {t("job.files.missing", { n: f.missing_articles })}
+        </Badge>
       );
     case "downloading":
       return (
         <Badge tone="info" dot>
-          Downloading
+          {t("queue.state.downloading")}
         </Badge>
       );
     case "held_back":
-      return <Badge tone="outline">Held back</Badge>;
+      return <Badge tone="outline">{t("job.files.heldBack")}</Badge>;
     default:
-      return <Badge tone="neutral">Queued</Badge>;
+      return <Badge tone="neutral">{t("queue.state.queued")}</Badge>;
   }
 }
 
@@ -53,18 +56,17 @@ export function FilesCard({
       <div className="gz-filescard__head">
         <div>
           <h2 id="job-files" className="gz-panel__title">
-            Files
+            {t("job.files.title")}
           </h2>
           <p className="gz-panel__sub">
-            {total} file{total === 1 ? "" : "s"} · par2 recovery files are held
-            back until verification asks for them
+            {t("job.files.sub", { count: total })}
           </p>
         </div>
         <Input
           size="sm"
           icon="search"
-          placeholder="Filter files"
-          aria-label="Filter files"
+          placeholder={t("job.files.filter")}
+          aria-label={t("job.files.filter")}
           value={filter}
           onChange={(e) => onFilter(e.target.value)}
         />
@@ -73,12 +75,12 @@ export function FilesCard({
         <table className="az-table gz-ft">
           <thead>
             <tr>
-              <th scope="col">File</th>
+              <th scope="col">{t("job.files.file")}</th>
               <th scope="col" className="gz-ft__size">
-                Size
+                {t("queue.queueTable.size")}
               </th>
-              <th scope="col">Progress</th>
-              <th scope="col">Status</th>
+              <th scope="col">{t("queue.queueTable.progress")}</th>
+              <th scope="col">{t("common.status")}</th>
             </tr>
           </thead>
           <tbody>
@@ -104,8 +106,8 @@ export function FilesCard({
               <tr>
                 <td colSpan={4} className="gz-ft__empty">
                   {files.total === 0
-                    ? "The files are not known yet."
-                    : "No file matches the filter."}
+                    ? t("job.files.unknown")
+                    : t("job.files.noMatch")}
                 </td>
               </tr>
             )}
@@ -113,16 +115,18 @@ export function FilesCard({
         </table>
       </div>
       <div className="gz-filescard__foot">
-        Showing {rows.length} of {total}
+        {t("job.files.showing", { shown: rows.length, total })}
         {!expanded && !filter.trim() && total > FILES_PREVIEW && (
           <>
             {" · "}
             <button type="button" className="gz-linkbtn" onClick={onExpand}>
-              Show all files
+              {t("job.files.showAll")}
             </button>
           </>
         )}
-        {expanded && loaded < total && ` (the first ${loaded} are loaded)`}
+        {expanded &&
+          loaded < total &&
+          ` (${t("job.files.firstLoaded", { count: loaded })})`}
       </div>
     </section>
   );

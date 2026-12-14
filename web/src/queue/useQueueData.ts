@@ -1,3 +1,4 @@
+import { t } from "../i18n/index.ts";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { ApiError } from "../api/client.ts";
 import type { QueueList, QueueSummary } from "../api/types.ts";
@@ -43,7 +44,7 @@ export function useQueueData(query: QueueQuery): QueueData {
       setError("");
     } catch (e) {
       if (!(e instanceof ApiError && e.status === 401))
-        setError(e instanceof Error ? e.message : "Could not load the queue");
+        setError(e instanceof Error ? e.message : t("queue.data.loadFailed"));
     } finally {
       setLoaded(true);
     }
