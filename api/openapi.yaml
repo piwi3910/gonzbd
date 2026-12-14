@@ -118,6 +118,8 @@ paths:
         or WEB-DL means movies, audio formats mean audio, installer words mean
         software, each only if such a category exists); empty when none fits.
         A file that is not an acceptable NZB gets an error on its own item.
+        An item with no exact match may carry a smart match: the same movie or
+        episode under another name or quality.
       requestBody:
         required: true
         content:
@@ -588,6 +590,11 @@ paths:
         kept and only the missing ones are asked of every server again. The
         job's explanation then says how many articles are kept; when the
         partial files were removed it says that all articles download again.
+        The answer says the same before the job starts: the job, and in retry
+        how many articles are kept and how many will download (mode resume), or
+        that the whole job downloads again (mode full). retry is left out when
+        it could not be read; the job is queued all the same. The SABnzbd API's
+        mode=retry answers with the same retry object next to status and nzo_id.
         Mode
         postprocess is POST /jobs/{id}/postprocess.
       requestBody:
@@ -604,7 +611,12 @@ paths:
           description: The job is queued again (download) or post-processing restarted.
           content:
             application/json:
-              schema: { $ref: "#/components/schemas/Job" }
+              schema:
+                allOf:
+                  - { $ref: "#/components/schemas/Job" }
+                  - type: object
+                    properties:
+                      retry: { $ref: "#/components/schemas/RetryPlan" }
         "400": { $ref: "#/components/responses/Error" }
         "404": { $ref: "#/components/responses/Error" }
         "409": { $ref: "#/components/responses/Error" }
@@ -2028,7 +2040,7 @@ paths:
 
 
         Events: job.added, job.completed, job.failed, disk.low, server.down,
-        queue.finished, update.available. A call that fails with a network error, 5xx, 408 or 429
+        queue.finished, queue.paused, queue.resumed, update.available. A call that fails with a network error, 5xx, 408 or 429
         is retried up to 5 more times with growing waits (2 s, 10 s, 1 min,
         5 min, 15 min); other answers are not retried. Retries wait in memory
         and are lost at a restart. A call that finally fails becomes an
@@ -7167,6 +7179,21 @@ components:
                   The category the release name looks like (empty when none fits);
                   advice only. /jobs/check-duplicates also uses the NZB's indexer
                   category.
+    RetryPlan:
+      type: object
+      description: What a download retry does, read before the job is queued.
+      properties:
+        mode:
+          type: string
+          enum: [resume, full]
+          description: >
+            resume keeps the articles the earlier run's files back and fetches
+            the others; full downloads the whole job (the earlier files are gone
+            or do not match their checkpoints).
+        articles_total: { type: integer }
+        articles_kept: { type: integer }
+        articles_download: { type: integer }
+        text: { type: string, description: The plan in one sentence. }
     DuplicateCheck:
       type: object
       properties:
@@ -7208,6 +7235,42 @@ components:
                         bytes: { type: integer, format: int64 }
                         where: { type: string, enum: [queue, history] }
                         finished_at: { type: string, format: date-time }
+              smart:
+                type: object
+                description: >
+                  The job that is the same movie or episode (or air date) under
+                  another release name or quality, when no exact match is listed in
+                  matches. The first PROPER or REPACK of a release is not matched.
+                  What happens to the new job is the duplicate action of its
+                  category (see duplicate_actions): refuse adds it (it only refuses
+                  exact copies), the other actions apply.
+                properties:
+                  reason: { type: string, enum: [smart] }
+                  detail:
+                    {
+                      type: string,
+                      description: "What matched, for example Some Show S02E05.",
+                    }
+                  job:
+                    type: object
+                    description: The original; same fields as a match's job.
+                    properties:
+                      id: { type: string }
+                      name: { type: string }
+                      category: { type: string }
+                      state: { type: string }
+                      bytes: { type: integer, format: int64 }
+                      where: { type: string, enum: [queue, history] }
+                      finished_at: { type: string, format: date-time }
+        duplicate_actions:
+          type: object
+          additionalProperties:
+            { type: string, enum: [refuse, allow, pause, fail, backup] }
+          description: >
+            The duplicate action that applies to a job of each category, keyed by
+            category name; the key "" is the global default, for a job without a
+            category of its own. The Add NZB preview shows the one of the chosen
+            category next to a smart match.
     StorageForecast:
       type: object
       properties:
@@ -7825,6 +7888,8 @@ components:
                 server.down,
                 quota.low,
                 queue.finished,
+                queue.paused,
+                queue.resumed,
                 update.available,
               ]
         config:
@@ -8438,7 +8503,7 @@ components:
         kind:
           {
             type: string,
-            description: "sonarr, radarr, lidarr, readarr, plex, jellyfin, emby, kodi, homeassistant or custom",
+            description: "sonarr, radarr, lidarr, readarr, plex, jellyfin, emby, kodi, audiobookshelf, komga, kavita, navidrome, autoscan, homeassistant or custom",
           }
         name: { type: string, maxLength: 80 }
         enabled: { type: boolean }
@@ -8489,6 +8554,8 @@ components:
               job.completed,
               job.failed,
               queue.finished,
+              queue.paused,
+              queue.resumed,
               disk.low,
               server.down,
               quota.low,
@@ -8622,6 +8689,8 @@ components:
                   disk.low,
                   server.down,
                   queue.finished,
+                  queue.paused,
+                  queue.resumed,
                   update.available,
                 ],
             }

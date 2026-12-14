@@ -119,6 +119,22 @@
 .gz-add-dup {
   display: block;
 }
+/* A similar release (the same episode or movie): what it matches and what happens to it. */
+.gz-add-smart {
+  grid-column: 1 / -1;
+  font-size: 11px;
+  line-height: 1.4;
+  color: var(--az-muted);
+}
+.gz-add-smart[data-action="pause"],
+.gz-add-smart[data-action="fail"],
+.gz-add-smart[data-action="backup"] {
+  color: var(--az-warn-strong);
+}
+.gz-add-smart a {
+  color: inherit;
+  text-decoration: underline;
+}
 
 .gz-add-grid {
   display: grid;

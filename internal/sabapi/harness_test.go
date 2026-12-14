@@ -5,6 +5,7 @@ import (
 	"context"
 	"database/sql"
 	"encoding/json"
+	"errors"
 	"io"
 	"mime/multipart"
 	"net/http"
@@ -86,6 +87,8 @@ type harness struct {
 	complete   string
 	incomplete string
 	fetched    map[string][]byte // addurl bodies by URL
+	// plan is what the retry plan answers; nil leaves the plan out of the answer.
+	plan func(job.Job) (job.RetryPlan, error)
 }
 
 func newHarness(t testing.TB) *harness {
@@ -127,6 +130,12 @@ func newHarness(t testing.TB) *harness {
 			return b, "from-url.nzb", nil
 		}},
 		CompleteDir: h.complete, IncompleteDir: h.incomplete,
+		RetryPlan: func(_ context.Context, j job.Job) (job.RetryPlan, error) {
+			if h.plan == nil {
+				return job.RetryPlan{}, errors.New("no plan")
+			}
+			return h.plan(j)
+		},
 	})
 	mux := http.NewServeMux()
 	api.Routes(muxAdapter{mux})

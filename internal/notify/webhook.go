@@ -325,6 +325,10 @@ func SampleMessage(event string, now time.Time) (Message, *JobInfo) {
 		m.Source, m.Level, m.Title, m.Detail, m.TargetType, m.TargetID, job = "server", "warn", "Eweka quota at 90%", "902.0 GB of 1000.0 GB used this period.", "server", "srv_sample", nil
 	case EventQueueDone:
 		m.Source, m.Level, m.Title, m.Detail, m.TargetType, m.TargetID, job = "queue", "success", "Queue finished", "", "", "", nil
+	case EventQueuePaused:
+		m.Source, m.Level, m.Title, m.Detail, m.TargetType, m.TargetID, job = "queue", "info", "Queue paused", "Timed pause until 22:00", "", "", nil
+	case EventQueueResumed:
+		m.Source, m.Level, m.Title, m.Detail, m.TargetType, m.TargetID, job = "queue", "success", "Queue resumed", "The timed pause ended", "", "", nil
 	case "test":
 		m.Title, m.Detail, m.Type = "gonzbd test webhook", "If you can read this, the webhook works.", "test"
 		m.Source, m.Level, m.TargetType, m.TargetID, job = "notification", "info", "", "", nil

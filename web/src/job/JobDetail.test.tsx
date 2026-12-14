@@ -708,6 +708,56 @@ describe("Job detail screen", () => {
     expect(screen.queryByRole("button", { name: "Pause" })).toBeNull();
   });
 
+  // GONZBD-212: the toast of a download retry says how many articles are kept and fetched.
+  it("shows the retry plan in the toast after a download retry", async () => {
+    const { qj } = { qj: running("failed") };
+    const { progress: _drop, ...job } = qj;
+    void _drop;
+    setup("failed", {
+      "POST /api/v1/jobs/a/retry": {
+        ...job,
+        state: "queued",
+        retry: {
+          mode: "resume",
+          articles_total: 4200,
+          articles_kept: 4120,
+          articles_download: 80,
+          text: "4120 of 4200 articles are kept; 80 will download.",
+        },
+      },
+    });
+    await userEvent.click(
+      await screen.findByRole("button", { name: "Retry download" }),
+    );
+    await screen.findByText("Queued for another download");
+    expect(
+      screen.getByText("4120 of 4200 articles are kept; 80 will download."),
+    ).toBeTruthy();
+  });
+
+  it("says in the toast that a retry downloads everything again", async () => {
+    const { qj } = { qj: running("failed") };
+    const { progress: _drop, ...job } = qj;
+    void _drop;
+    setup("failed", {
+      "POST /api/v1/jobs/a/retry": {
+        ...job,
+        state: "queued",
+        retry: {
+          mode: "full",
+          articles_total: 4200,
+          articles_kept: 0,
+          articles_download: 4200,
+          text: "The earlier files are gone or unusable, so all 4200 articles download again.",
+        },
+      },
+    });
+    await userEvent.click(
+      await screen.findByRole("button", { name: "Retry download" }),
+    );
+    await screen.findByText(/so all 4200 articles download again/);
+  });
+
   // A finished job is fixed: no pause, edit or switches.
   it("locks a completed job", async () => {
     setup("completed");

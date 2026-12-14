@@ -1,8 +1,13 @@
 package engine
 
 import (
+	"bytes"
 	"context"
+	"errors"
 	"fmt"
+
+	"github.com/piwi3910/gonzbd/internal/job"
+	"github.com/piwi3910/gonzbd/internal/nzb"
 )
 
 // noteRetry says on the job how a retry starts (GONZBD-182): with the articles
@@ -28,4 +33,53 @@ func (r *jobRun) noteRetry(ctx context.Context) {
 	if err := r.e.o.Jobs.Note(ctx, r.j.ID, text); err != nil {
 		r.e.log.Warn("engine: cannot note the retry", "job", r.j.ID, "err", err)
 	}
+}
+
+// RetryPlan says what a retry of the failed job j would do right now, before
+// it is queued (GONZBD-212): how many of the NZB's articles the earlier run's
+// partial files still back, which are kept, and how many would be fetched
+// again. Kept is 0 when the files are gone or no longer match their
+// checkpoints: the retry then downloads the whole job. It reads the
+// checkpoints and the files the way loadCheckpoints will and changes nothing.
+func (e *Engine) RetryPlan(ctx context.Context, j job.Job) (job.RetryPlan, error) {
+	data, err := e.o.Jobs.NZB(ctx, j.ID)
+	if err != nil {
+		return job.RetryPlan{}, err
+	}
+	if len(data) == 0 {
+		return job.RetryPlan{}, errors.New("job has no NZB")
+	}
+	docs, err := nzb.Open(j.Name+".nzb", bytes.NewReader(data))
+	if err != nil {
+		return job.RetryPlan{}, fmt.Errorf("parse NZB: %w", err)
+	}
+	r := &jobRun{e: e, j: j, dir: e.jobDir(j.ID)}
+	plan := job.RetryPlan{}
+	for _, lf := range Layout(docs) {
+		fs := newFileState(len(r.files), lf.Name, lf.File)
+		fs.segs = make([]*segState, len(lf.File.Segments)) // only their number is read
+		r.files = append(r.files, fs)
+		plan.Total += len(fs.segs)
+	}
+	rows, err := e.o.Store.Read().QueryContext(ctx,
+		`SELECT idx, name, size, total_segments, bitmap FROM download_files WHERE job_id = ?`, j.ID)
+	if err != nil {
+		return plan, fmt.Errorf("load checkpoints: %w", err)
+	}
+	defer func() { _ = rows.Close() }()
+	for rows.Next() {
+		var c ckptRow
+		if err := rows.Scan(&c.idx, &c.name, &c.size, &c.total, &c.bitmap); err != nil {
+			return plan, fmt.Errorf("load checkpoints: %w", err)
+		}
+		if r.validate(c) != "" {
+			continue
+		}
+		for i := range r.files[c.idx].segs {
+			if bitSet(c.bitmap, i) {
+				plan.Kept++
+			}
+		}
+	}
+	return plan, rows.Err()
 }

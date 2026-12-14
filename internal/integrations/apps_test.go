@@ -2,7 +2,7 @@ package integrations
 
 import (
 	"context"
-	"crypto/md5"
+	"crypto/md5" //nolint:gosec // Subsonic token authentication is defined with MD5
 	"encoding/base64"
 	"encoding/hex"
 	"encoding/json"
@@ -329,10 +329,10 @@ func TestPlexIntegration(t *testing.T) {
 // Without a section Plex's documented "Refresh all sections" call is made.
 func TestPlexIntegrationAllSections(t *testing.T) {
 	runCase(t, appCase{
-		kind: "plex", fields: map[string]string{"url": "{srv}", "token": "plex-token-5678"}, secrets: []string{"plex-token-5678"},
+		kind: "plex", fields: map[string]string{"url": "{srv}", "token": "plex-token-5678"}, secrets: []string{"plex-token-5678"}, //nolint:gosec // test fixture
 		rule: Rule{JobCompleted, "refresh"}, job: "j-movie",
 		method: "POST", path: "/library/sections/refresh",
-		header:       map[string]string{"X-Plex-Token": "plex-token-5678"},
+		header:       map[string]string{"X-Plex-Token": "plex-token-5678"}, //nolint:gosec // test fixture
 		statusMethod: "GET", statusPath: "/library/sections", statusBodyJSON: `{"MediaContainer":{"size":1}}`, wantInfo: "Plex, 1 libraries",
 	})
 }
@@ -372,7 +372,7 @@ func TestNavidromeIntegration(t *testing.T) {
 	old := newSalt
 	newSalt = func() string { return "c19f3a" }
 	t.Cleanup(func() { newSalt = old })
-	sum := md5.Sum([]byte("navi-pass-1234c19f3a"))
+	sum := md5.Sum([]byte("navi-pass-1234c19f3a")) //nolint:gosec // the same token the Subsonic API defines
 	runCase(t, appCase{
 		kind: "navidrome", fields: map[string]string{"url": "{srv}", "username": "admin", "password": "navi-pass-1234"}, secrets: []string{"navi-pass-1234"},
 		rule: Rule{JobCompleted, "scan"}, job: "j-movie",
@@ -395,7 +395,7 @@ func TestNavidromeRefusedPassword(t *testing.T) {
 
 func TestAutoscanIntegration(t *testing.T) {
 	runCase(t, appCase{
-		kind: "autoscan", fields: map[string]string{"url": "{srv}", "username": "scan", "password": "autoscan-pw-1234", "path_from": "/downloads", "path_to": "/mnt/media"}, secrets: []string{"autoscan-pw-1234"},
+		kind: "autoscan", fields: map[string]string{"url": "{srv}", "username": "scan", "password": "autoscan-pw-1234", "path_from": "/downloads", "path_to": "/mnt/media"}, secrets: []string{"autoscan-pw-1234"}, //nolint:gosec // test fixture
 		rule: Rule{JobCompleted, "scan"}, job: "j-movie",
 		method: "POST", path: "/triggers/manual", query: "dir=%2Fmnt%2Fmedia%2Fcomplete%2Fmovies%2FCosmos.Laundromat",
 		header:       map[string]string{"Authorization": "Basic " + base64.StdEncoding.EncodeToString([]byte("scan:autoscan-pw-1234"))},

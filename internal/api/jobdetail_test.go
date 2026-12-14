@@ -3,6 +3,7 @@ package api
 import (
 	"context"
 	"database/sql"
+	"errors"
 	"fmt"
 	"log/slog"
 	"net/http"
@@ -92,6 +93,8 @@ type detailEnv struct {
 	au     *audit.Log
 	reproc []string
 	stats  engine.Stats
+	// plan is what the retry plan answers; nil leaves the plan out of the answer.
+	plan func(job.Job) (job.RetryPlan, error)
 }
 
 func newDetailEnv(t *testing.T) *detailEnv {
@@ -107,6 +110,12 @@ func newDetailEnv(t *testing.T) *detailEnv {
 	e.api = New(Options{
 		Jobs: e.jobs, Control: e.ctl, Settings: e.set, Intake: svc, Queue: d.qs, Store: e.st,
 		Live: d.live, ServerSource: d.srv, EngineStats: func() engine.Stats { return d.stats },
+		RetryPlan: func(_ context.Context, j job.Job) (job.RetryPlan, error) {
+			if d.plan == nil {
+				return job.RetryPlan{}, errors.New("no plan")
+			}
+			return d.plan(j)
+		},
 		Logger: slog.New(slog.NewTextHandler(discard{}, nil)),
 		Reprocess: func(ctx context.Context, id string) error {
 			d.reproc = append(d.reproc, id)

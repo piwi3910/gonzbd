@@ -491,6 +491,12 @@ func start(ctx context.Context, cfg config.Config, st *store.Store, srv *httpser
 	// The scheduler drives the raw controller; manual changes from the API,
 	// the UI and the SABnzbd API go through the wrapper, which tells the
 	// scheduler to hold off until the next boundary.
+	// Whatever changes the pause switch records the queue's pause or resume
+	// with its reason (GONZBD-212); a change is recorded once.
+	queueChanged := func(ctx context.Context) {
+		publishStatus(ctx, sets, bus)
+		actv.svc.ObserveQueue(ctx)
+	}
 	sched = schedule.New(schedule.Options{
 		Repo: schedule.NewRepo(st), Apply: ctl, Settings: sets, Logger: logger,
 		Floor:     storageSvc,            // GONZBD-153: the low-disk threshold is the Storage pane's "Pause intake below"
@@ -509,10 +515,10 @@ func start(ctx context.Context, cfg config.Config, st *store.Store, srv *httpser
 				Type: "schedule.vacation_ended", Source: activity.SourceScheduler, Level: activity.LevelInfo,
 				Title: "Vacation mode ended", Detail: "it ran through " + until + "; the schedule is back in charge",
 			})
-			publishStatus(ctx, sets, bus)
+			queueChanged(ctx)
 			bus.Publish("schedule", "vacation", map[string]string{"event": "vacation_ended"})
 		},
-		OnApplied: func(ctx context.Context) { publishStatus(ctx, sets, bus) },
+		OnApplied: queueChanged,
 		OnEvent: func(e schedule.Event) {
 			bus.Publish("schedule", e.Rule.ID, map[string]any{
 				"event": e.Kind, "rule_id": e.Rule.ID, "name": e.Rule.Name,
@@ -527,7 +533,8 @@ func start(ctx context.Context, cfg config.Config, st *store.Store, srv *httpser
 	if err := sched.LoadOverrides(ctx); err != nil {
 		return nil, fmt.Errorf("load scheduler overrides: %w", err)
 	}
-	mctl := &manualController{controller: ctl, sched: sched}
+	actv.svc.SetQueueState(queueStateOf(sets, sched))
+	mctl := &manualController{controller: ctl, sched: sched, changed: actv.svc.ObserveQueue}
 	// A timed pause or limit (GONZBD-126) ends through the raw controller: it
 	// is not a manual change the schedule has to hold off for.
 	timer := timedstatus.New(timedstatus.Options{
@@ -540,7 +547,7 @@ func start(ctx context.Context, cfg config.Config, st *store.Store, srv *httpser
 			} else {
 				sched.Reapply(schedule.DimBandwidth)
 			}
-			publishStatus(ctx, sets, bus)
+			queueChanged(ctx)
 			bus.Publish("schedule", "timed", map[string]string{"event": kind + "_expired"})
 		},
 	})
@@ -664,7 +671,7 @@ func start(ctx context.Context, cfg config.Config, st *store.Store, srv *httpser
 		NewsProxy: newsProxy, OnNewsProxy: mgr.Reload, // GONZBD-183
 		QueuePolicy: qPolicy, LineSpeed: lineSpeed, // GONZBD-157
 		RSS:  rssSvc, // GONZBD-190
-		Jobs: jobs, Control: mctl, Bus: bus, Settings: sets, Logger: logger, Reprocess: a.reprocess, StageLogs: a.pipe.AttemptLogs, Intake: a.intake,
+		Jobs: jobs, Control: mctl, Bus: bus, Settings: sets, Logger: logger, Reprocess: a.reprocess, RetryPlan: eng.RetryPlan, StageLogs: a.pipe.AttemptLogs, Intake: a.intake,
 		CompleteDir: cfg.CompleteDir, IncompleteDir: cfg.IncompleteDir, Folders: folders, Storage: storageSvc,
 		Schedule: sched, StorageDirs: storageDirs(cfg), Queue: qstate, Timer: timer,
 		Store: st, Live: eng, ServerSource: mgr, EngineStats: eng.Stats, // GONZBD-129
@@ -704,8 +711,9 @@ func start(ctx context.Context, cfg config.Config, st *store.Store, srv *httpser
 				logger.Warn("recording the client of added jobs", "err", err)
 			}
 		},
-		RSSNow:   rssSvc.FetchAll, // GONZBD-190
-		Progress: sabProgress, CompleteDir: cfg.CompleteDir, IncompleteDir: cfg.IncompleteDir, Folders: folders,
+		RSSNow:    rssSvc.FetchAll, // GONZBD-190
+		RetryPlan: eng.RetryPlan,   // GONZBD-212
+		Progress:  sabProgress, CompleteDir: cfg.CompleteDir, IncompleteDir: cfg.IncompleteDir, Folders: folders,
 		Logger: logger,
 	}).Routes(srv)
 	// BEGIN metrics (GONZBD-81, -82, -84)
@@ -863,11 +871,16 @@ func (x sabSubmitter) Submit(ctx context.Context, sub sabapi.Submission) ([]stri
 type manualController struct {
 	*controller
 	sched *schedule.Scheduler
+	// changed runs after a manual pause or resume, to record it.
+	changed func(context.Context)
 }
 
 func (c *manualController) PauseDownloads(paused bool) {
 	c.sched.Manual(schedule.DimDownloads)
 	c.controller.PauseDownloads(paused)
+	if c.changed != nil {
+		c.changed(context.Background())
+	}
 }
 
 func (c *manualController) PausePostProcessing(paused bool) {

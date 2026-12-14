@@ -63,13 +63,27 @@ func (s *Service) findDuplicate(ctx context.Context, hash, name string, bytes in
 	if !smart {
 		return nil, nil
 	}
-	rel := ParseRelease(name)
-	if rel.Key == "" {
+	if ParseRelease(name).Key == "" {
 		return nil, nil
 	}
 	cands, err := s.o.Jobs.DuplicateCandidates(ctx)
 	if err != nil {
 		return nil, err
+	}
+	if c, detail, ok := SmartMatch(cands, name, selfID); ok {
+		return &job.Dup{OriginalID: c.ID, OriginalName: c.Name, Reason: job.DupBySmart, Detail: detail}, nil
+	}
+	return nil, nil
+}
+
+// SmartMatch returns the most recently updated candidate that is the same
+// release as name (the same movie, episode or air date; see ParseRelease) and
+// what matched ("Some Show S02E05"). selfID is left out. The first PROPER or
+// REPACK of a release passes: it only matches another PROPER or REPACK.
+func SmartMatch(cands []job.Candidate, name, selfID string) (c job.Candidate, detail string, ok bool) {
+	rel := ParseRelease(name)
+	if rel.Key == "" {
+		return c, "", false
 	}
 	for _, c := range cands { // most recently updated first
 		if c.ID == selfID {
@@ -80,11 +94,31 @@ func (s *Service) findDuplicate(ctx context.Context, hash, name string, bytes in
 			continue
 		}
 		if rel.Proper && !other.Proper {
-			continue // the first PROPER or REPACK of a release passes
+			continue
 		}
-		return &job.Dup{OriginalID: c.ID, OriginalName: c.Name, Reason: job.DupBySmart, Detail: rel.Detail}, nil
+		return c, rel.Detail, true
 	}
-	return nil, nil
+	return c, "", false
+}
+
+// DuplicateActions returns the duplicate action that applies to a job of each
+// category (see duplicateAction), keyed by category name; the key "" is the
+// global default, which a job without a category of its own gets.
+func (s *Service) DuplicateActions(ctx context.Context) map[string]string {
+	out := map[string]string{"": s.duplicateAction(ctx, "")}
+	if s.o.Categories == nil {
+		return out
+	}
+	list, err := s.o.Categories.List(ctx)
+	if err != nil {
+		return out
+	}
+	for _, c := range list {
+		if c.Name != categories.Default {
+			out[c.Name] = s.duplicateAction(ctx, c.Name)
+		}
+	}
+	return out
 }
 
 // decideDuplicate looks for the original of a download and applies the

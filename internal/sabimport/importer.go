@@ -498,12 +498,12 @@ func (im *Importer) Apply(ctx context.Context, token string, ch Choices) (ApplyR
 // account (the legacy servers.account columns are no longer the truth).
 const serverSelect = `SELECT s.id, s.name, s.host, s.port, s.tls, s.username, s.password, s.max_conns, s.pipeline_depth,
 	s.priority, s.role, s.enabled, s.retention_days, s.required, s.optional, s.provider_group, COALESCE(a.name, ''), COALESCE(a.max_conns, 0), s.quota_bytes,
-	s.quota_period, s.quota_reset_day, s.created_at, s.updated_at
+	s.quota_period, s.quota_reset_day, s.created_at, s.updated_at, s.ip_version
 	FROM servers s LEFT JOIN accounts a ON a.id = s.account_id`
 
 const serverCols = `id, name, host, port, tls, username, password, max_conns, pipeline_depth, priority,
 	role, enabled, retention_days, required, optional, provider_group, account, account_max_conns, quota_bytes, quota_period,
-	quota_reset_day, created_at, updated_at`
+	quota_reset_day, created_at, updated_at, ip_version`
 
 func (im *Importer) applyServers(ctx context.Context, tx *sql.Tx, plans []ServerPlan, sel, second map[string]bool, res *ApplyResult) ([]servers.Server, error) {
 	var existing []snapServer
@@ -545,7 +545,7 @@ func (im *Importer) applyServers(ctx context.Context, tx *sql.Tx, plans []Server
 		row := snapServer{Name: s.Name, Host: s.Host, Port: s.Port, TLS: s.TLS, Username: s.Username, Password: s.Password,
 			MaxConns: s.MaxConns, PipelineDepth: s.PipelineDepth, Priority: s.Priority, Role: s.Role, Enabled: s.Enabled,
 			RetentionDays: s.RetentionDays, Required: s.Required, Optional: s.Optional, ProviderGroup: s.ProviderGroup, Account: s.Account, AccountMaxConns: s.AccountMaxConns, QuotaBytes: s.QuotaBytes,
-			QuotaPeriod: s.QuotaPeriod, QuotaResetDay: s.QuotaResetDay, UpdatedAt: now}
+			QuotaPeriod: s.QuotaPeriod, QuotaResetDay: s.QuotaResetDay, UpdatedAt: now, IPVersion: s.IPVersion}
 		action, why := "created", ""
 		if extra {
 			row.Name, why = uniqueServerName(existing, row.Name), "added next to the server with the same host and user"
@@ -553,6 +553,10 @@ func (im *Importer) applyServers(ctx context.Context, tx *sql.Tx, plans []Server
 		if cur != nil {
 			row.ID, row.CreatedAt = cur.ID, cur.CreatedAt
 			row.ProviderGroup = cur.ProviderGroup // SABnzbd has no such setting: keep the user's
+			if row.IPVersion == servers.IPAuto || row.IPVersion == "" {
+				// The switch only restricts: leave the family the user chose on the existing server.
+				row.IPVersion = cur.IPVersion
+			}
 			action = "updated"
 			if err := writeServer(ctx, tx, row, true); err != nil {
 				return nil, err
@@ -583,7 +587,7 @@ func skipReason(sp ServerPlan) string {
 }
 
 func writeServer(ctx context.Context, tx *sql.Tx, s snapServer, update bool) error {
-	q := `INSERT INTO servers (` + serverCols + `) VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)`
+	q := `INSERT INTO servers (` + serverCols + `) VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)`
 	if update {
 		q += ` ON CONFLICT(id) DO UPDATE SET name=excluded.name, host=excluded.host, port=excluded.port, tls=excluded.tls,
 			username=excluded.username, password=excluded.password, max_conns=excluded.max_conns,
@@ -592,11 +596,11 @@ func writeServer(ctx context.Context, tx *sql.Tx, s snapServer, update bool) err
 			optional=excluded.optional, provider_group=excluded.provider_group, account=excluded.account,
 			account_max_conns=excluded.account_max_conns, quota_bytes=excluded.quota_bytes,
 			quota_period=excluded.quota_period, quota_reset_day=excluded.quota_reset_day,
-			created_at=excluded.created_at, updated_at=excluded.updated_at`
+			created_at=excluded.created_at, updated_at=excluded.updated_at, ip_version=excluded.ip_version`
 	}
 	_, err := tx.ExecContext(ctx, q, s.ID, s.Name, s.Host, s.Port, s.TLS, s.Username, s.Password, s.MaxConns, s.PipelineDepth,
 		s.Priority, s.Role, s.Enabled, s.RetentionDays, s.Required, s.Optional, s.ProviderGroup, s.Account, s.AccountMaxConns, s.QuotaBytes, s.QuotaPeriod,
-		s.QuotaResetDay, s.CreatedAt, s.UpdatedAt)
+		s.QuotaResetDay, s.CreatedAt, s.UpdatedAt, firstNonEmpty(s.IPVersion, servers.IPAuto))
 	if err != nil {
 		return err
 	}
@@ -931,6 +935,16 @@ type snapServer struct {
 	QuotaResetDay   int    `json:"quota_reset_day"`
 	CreatedAt       string `json:"created_at"`
 	UpdatedAt       string `json:"updated_at"`
+	// IPVersion is the address family; empty in a snapshot taken before the
+	// field existed, which restores as automatic.
+	IPVersion string `json:"ip_version,omitempty"`
+}
+
+func firstNonEmpty(a, b string) string {
+	if a != "" {
+		return a
+	}
+	return b
 }
 
 type snapCategory struct {
@@ -1005,7 +1019,7 @@ func scanServer(sc interface{ Scan(...any) error }) (snapServer, error) {
 	var s snapServer
 	err := sc.Scan(&s.ID, &s.Name, &s.Host, &s.Port, &s.TLS, &s.Username, &s.Password, &s.MaxConns, &s.PipelineDepth,
 		&s.Priority, &s.Role, &s.Enabled, &s.RetentionDays, &s.Required, &s.Optional, &s.ProviderGroup, &s.Account, &s.AccountMaxConns, &s.QuotaBytes,
-		&s.QuotaPeriod, &s.QuotaResetDay, &s.CreatedAt, &s.UpdatedAt)
+		&s.QuotaPeriod, &s.QuotaResetDay, &s.CreatedAt, &s.UpdatedAt, &s.IPVersion)
 	return s, err
 }
 

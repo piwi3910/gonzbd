@@ -220,6 +220,8 @@ func (a *API) retryJob(w http.ResponseWriter, r *http.Request) {
 			writeErr(w, http.StatusConflict, "invalid state transition", "only failed jobs can be downloaded again, this one is "+string(j.State))
 			return
 		}
+		// Read the plan first: once queued, the engine may start at once.
+		plan := a.planRetry(ctx, j)
 		if err := a.jobs.Transition(ctx, id, job.Queued, ""); err != nil {
 			a.fail(w, err)
 			return
@@ -231,7 +233,7 @@ func (a *API) retryJob(w http.ResponseWriter, r *http.Request) {
 			a.fail(w, err)
 			return
 		}
-		writeJSON(w, http.StatusAccepted, toDTO(cur))
+		writeJSON(w, http.StatusAccepted, retryResponse{jobDTO: toDTO(cur), Retry: plan})
 	default:
 		writeErr(w, http.StatusBadRequest, "invalid mode", `mode must be "download" or "postprocess"`)
 	}

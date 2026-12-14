@@ -129,6 +129,10 @@ type Options struct {
 
 	// Retry re-queues a failed job (mode=retry). Default: failed -> queued.
 	Retry func(ctx context.Context, id string) error
+	// RetryPlan says what a retry of a failed job would do (articles kept and
+	// fetched); mode=retry carries it in the "retry" field of its answer.
+	// Nil leaves the field out (GONZBD-212).
+	RetryPlan func(ctx context.Context, j job.Job) (job.RetryPlan, error)
 
 	Version        string // default DefaultVersion
 	MaxUploadBytes int64  // request body cap, default 128 MiB

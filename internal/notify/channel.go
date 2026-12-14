@@ -39,13 +39,18 @@ const (
 	// server's quota that usage reaches (GONZBD-184).
 	EventQuota     = "quota.low"
 	EventQueueDone = "queue.finished"
+	// EventQueuePaused and EventQueueResumed are sent when the queue stops or
+	// starts issuing downloads, with the reason (manual, timed, a schedule
+	// rule, vacation mode) in the detail (GONZBD-212).
+	EventQueuePaused  = "queue.paused"
+	EventQueueResumed = "queue.resumed"
 	// EventUpdateAvailable is sent once for each newer release the update
 	// check finds (GONZBD-154).
 	EventUpdateAvailable = "update.available"
 )
 
 // Events lists every event key, in the order Settings shows them.
-var Events = []string{EventJobFailed, EventJobCompleted, EventDiskLow, EventServerDown, EventQuota, EventQueueDone, EventUpdateAvailable}
+var Events = []string{EventJobFailed, EventJobCompleted, EventDiskLow, EventServerDown, EventQuota, EventQueueDone, EventQueuePaused, EventQueueResumed, EventUpdateAvailable}
 
 // EventKey maps an activity type to the event key that decides which
 // channels hear about it; "" means the entry is not notified.
@@ -63,6 +68,10 @@ func EventKey(activityType string) string {
 		return EventQuota
 	case "queue.finished":
 		return EventQueueDone
+	case "queue.paused":
+		return EventQueuePaused
+	case "queue.resumed":
+		return EventQueueResumed
 	case "update.available":
 		return EventUpdateAvailable
 	}

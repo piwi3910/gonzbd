@@ -157,8 +157,11 @@ export function JobDetail({ id }: { id: string }) {
     fail: string,
   ): Promise<void> {
     try {
-      await run();
-      notify({ tone: "good", title: ok });
+      const res = await run();
+      // A download retry says what it will do: articles kept and fetched, or a full download.
+      const plan = (res as { retry?: { text?: string } } | undefined)?.retry
+        ?.text;
+      notify({ tone: "good", title: ok, body: plan });
     } catch (e) {
       notify({ tone: "bad", title: fail, body: message(e) });
     }

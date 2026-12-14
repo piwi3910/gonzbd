@@ -350,6 +350,16 @@ func (a *API) retry(w http.ResponseWriter, r *http.Request) {
 		a.fail(w, errors.Join(job.ErrNotFound, oerr))
 		return
 	}
+	var plan reply
+	if a.o.RetryPlan != nil {
+		// Read before the job is queued: the engine may start it at once.
+		if j, gerr := a.o.Jobs.Get(ctx, id); gerr == nil && j.State == job.Failed {
+			if p, perr := a.o.RetryPlan(ctx, j); perr == nil {
+				plan = reply{"mode": map[bool]string{true: "full", false: "resume"}[p.Full()], "articles_total": p.Total,
+					"articles_kept": p.Kept, "articles_download": p.Download(), "text": p.Text()}
+			}
+		}
+	}
 	if a.o.Retry != nil {
 		err = a.o.Retry(ctx, id)
 	} else {
@@ -366,7 +376,11 @@ func (a *API) retry(w http.ResponseWriter, r *http.Request) {
 		a.fail(w, err)
 		return
 	}
-	writeJSON(w, reply{"status": true, "nzo_id": nzoID(id)})
+	out := reply{"status": true, "nzo_id": nzoID(id)}
+	if plan != nil {
+		out["retry"] = plan
+	}
+	writeJSON(w, out)
 }
 
 func splitIDs(v string) []string {

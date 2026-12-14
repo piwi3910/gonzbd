@@ -82,6 +82,12 @@ type Service struct {
 
 	pending  chan Event // Emit's queue, drained by Run
 	seenJobs map[string]job.State
+
+	// The queue's pause state (see ObserveQueue); queueMu is held while it is read.
+	queueState func(ctx context.Context) (QueueState, error)
+	queueMu    sync.Mutex
+	queueKnown bool
+	queueLast  QueueState
 }
 
 // EmitQueue bounds the events Emit holds before Run stores them.
