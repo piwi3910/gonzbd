@@ -114,13 +114,13 @@ func (w *Watcher) Run(ctx context.Context) error {
 }
 
 // isNZBName reports whether name looks like an NZB file: .nzb, optionally
-// compressed, or a bare .gz, .bz2 or .zip.
+// compressed, or a bare .gz, .bz2, .zip, .7z or .rar.
 func isNZBName(name string) bool {
 	if strings.HasPrefix(name, ".") || strings.HasSuffix(name, "~") {
 		return false
 	}
 	switch strings.ToLower(filepath.Ext(name)) {
-	case ".nzb", ".gz", ".bz2", ".zip":
+	case ".nzb", ".gz", ".bz2", ".zip", ".7z", ".rar":
 		return true
 	}
 	return false

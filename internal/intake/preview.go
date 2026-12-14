@@ -3,6 +3,7 @@ package intake
 import (
 	"bytes"
 	"context"
+	"errors"
 	"net/url"
 	"regexp"
 	"strings"
@@ -26,6 +27,12 @@ type Preview struct {
 	// release name or quality (GONZBD-181); nil when there is none or when an
 	// exact match already speaks for it.
 	Smart *SmartHit
+	// Entries lists the NZBs of an uploaded archive of several NZBs, one
+	// preview each (GONZBD-186); Name is then the archive's name and Bytes the
+	// sum of its NZBs. Entry holds the reason an entry cannot be accepted.
+	Entries []Preview
+	// Err is why an entry of Entries is not acceptable.
+	Err string
 }
 
 // SmartHit is a smart duplicate: Detail names what matched ("Some Show S02E05").
@@ -49,6 +56,25 @@ func (s *Service) Inspect(ctx context.Context, sub Submission, cands []job.Candi
 	var indexer []string
 	switch {
 	case len(sub.NZB) > 0:
+		if exp, err := s.expandArchive(ctx, sub); err != nil {
+			return p, err
+		} else if len(exp) > 1 || exp[0].ArchiveKey != "" && sub.ArchiveKey == "" {
+			p.Name = NameFromFilename(sub.Filename)
+			for _, e := range exp {
+				ep, err := s.Inspect(ctx, e, cands)
+				if err != nil {
+					var in *InputError
+					if !errors.As(err, &in) {
+						return p, err
+					}
+					ep = Preview{Name: NameFromFilename(e.Filename), Err: in.Error()}
+				}
+				p.Bytes += ep.Bytes
+				p.Entries = append(p.Entries, ep)
+			}
+			p.CategoryGuess = s.GuessFor(ctx, p.Name, nil)
+			return p, nil
+		}
 		n, err := s.prepare(ctx, Submission{NZB: sub.NZB, Filename: sub.Filename, Name: sub.Name})
 		if err != nil {
 			return p, err

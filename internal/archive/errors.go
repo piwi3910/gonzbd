@@ -26,6 +26,9 @@ var (
 	// ErrUnsupported means the input uses a format feature gonzbd does not
 	// implement; the message gives the reason. See docs/archive-formats.md.
 	ErrUnsupported = errors.New("archive: unsupported")
+	// ErrLimit means the archive holds more files or bytes than
+	// Options.MaxFiles or Options.MaxBytes allow.
+	ErrLimit = errors.New("archive: over the size or file limit")
 )
 
 func unsupported(format string, args ...any) error {

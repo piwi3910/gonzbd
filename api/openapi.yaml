@@ -68,7 +68,14 @@ paths:
         name and password. Names and categories are validated (a name has at
         most 200 characters and no control characters; a category name has no
         slashes or control characters; priority is -1 to 2). With start_paused
-        the jobs are stored paused in the same transaction.
+        the jobs are stored paused in the same transaction. A file may be a
+        zip, 7z or rar that holds several NZBs: each NZB becomes its own job,
+        named after its file, with the request's category and options (the
+        items array and name apply to a file that is one NZB only), and the
+        response lists one item per job. The archive is refused as a whole when
+        it is encrypted, holds a nested archive, an entry that is a link or
+        leaves its folder, more than 100 files, more than 256 MiB uncompressed,
+        or an NZB over the size limit.
       requestBody:
         required: true
         content:
@@ -8023,6 +8030,17 @@ components:
                 description: Index of an earlier item of the request with the same NZB content.
               error:
                 { type: string, description: Why the NZB is not acceptable. }
+              entries:
+                type: array
+                description: >
+                  Set when the file is a zip, 7z or rar that holds several NZBs
+                  (the app adds one job per NZB): one item per NZB, with the
+                  fields name, bytes, hash, category_guess, matches, smart and
+                  error. name and bytes of the file itself are the archive's
+                  name and the sum of its NZBs. An archive that cannot be
+                  accepted (encrypted, nested, unsafe entries, over the limits)
+                  has error instead.
+                items: { type: object }
               matches:
                 type: array
                 items:

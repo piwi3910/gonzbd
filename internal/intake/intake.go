@@ -57,6 +57,11 @@ type Submission struct {
 	// job. It is checked like a category's destination (see CategoryDir):
 	// relative to the complete folder and inside it ("" is the folder itself).
 	OutputDir *string
+	// ArchiveKey is set on a submission that ExpandArchives made from an entry
+	// of an uploaded archive: the archive's hash and the entry's path. The job
+	// records it, so submitting the same archive again (after a crash between
+	// recording the jobs and moving the file aside) adds nothing twice.
+	ArchiveKey string
 }
 
 // Errors.
@@ -131,6 +136,16 @@ type Options struct {
 	// submission is durable. It runs on the submitting goroutine: it must
 	// hand work off quickly.
 	OnStored func(job.Job)
+	// ArchiveExtract extracts an uploaded archive of NZBs (see archive.go); nil
+	// reads zip and 7z in process and refuses RAR.
+	ArchiveExtract ArchiveExtractor
+	// MaxArchiveEntries caps the files of an NZB archive (default 100) and
+	// MaxArchiveBytes the uncompressed bytes of them (default 256 MiB).
+	MaxArchiveEntries int
+	MaxArchiveBytes   int64
+	// TempDir holds the temporary folder an archive is extracted into; default
+	// the system temporary folder.
+	TempDir string
 	// TLSConfig customises certificate verification of fetches (tests add a
 	// root CA); nil uses the system roots. Verification is always on.
 	TLSConfig *tls.Config
@@ -170,6 +185,15 @@ func New(o Options) *Service {
 	}
 	if o.MaxNZBBytes <= 0 {
 		o.MaxNZBBytes = defaultMaxNZB
+	}
+	if o.ArchiveExtract == nil {
+		o.ArchiveExtract = extractInProcess
+	}
+	if o.MaxArchiveEntries <= 0 {
+		o.MaxArchiveEntries = defaultMaxArchiveEntries
+	}
+	if o.MaxArchiveBytes <= 0 {
+		o.MaxArchiveBytes = defaultMaxArchiveBytes
 	}
 	if o.FetchTimeout <= 0 {
 		o.FetchTimeout = defaultFetchTimeout
@@ -222,6 +246,10 @@ func (s *Service) SubmitBatch(ctx context.Context, subs []Submission) ([]job.Job
 	if s.stopped.Load() {
 		return nil, ErrShuttingDown
 	}
+	subs, err := s.ExpandArchives(ctx, subs)
+	if err != nil {
+		return nil, err
+	}
 	type slot struct {
 		idx int
 		new job.NewJob
@@ -229,9 +257,20 @@ func (s *Service) SubmitBatch(ctx context.Context, subs []Submission) ([]job.Job
 	}
 	var nzbs []slot
 	var urls []int
+	taken := map[int]job.Job{} // entries of an archive that were recorded before
 	for i, sub := range subs {
 		switch {
 		case len(sub.NZB) > 0:
+			if sub.ArchiveKey != "" {
+				j, ok, err := s.o.Jobs.ByArchiveKey(ctx, sub.ArchiveKey)
+				if err != nil {
+					return nil, err
+				}
+				if ok {
+					taken[i] = j
+					continue
+				}
+			}
 			n, err := s.prepare(ctx, sub)
 			if err != nil {
 				return nil, err
@@ -244,6 +283,9 @@ func (s *Service) SubmitBatch(ctx context.Context, subs []Submission) ([]job.Job
 		}
 	}
 	out := make([]job.Job, len(subs))
+	for i, j := range taken {
+		out[i] = j
+	}
 
 	if len(nzbs) > 0 {
 		news := make([]job.NewJob, len(nzbs))
@@ -397,6 +439,7 @@ func (s *Service) prepare(ctx context.Context, sub Submission) (job.NewJob, erro
 		Name: name, Category: category, Password: pw, Priority: prio,
 		Bytes: docs[0].TotalBytes(), NZB: sub.NZB,
 		OutputDir: dir, PostProcess: &pp, NZBHash: HashNZB(docs[0]), StartPaused: sub.StartPaused,
+		ArchiveKey: sub.ArchiveKey,
 	}, nil
 }
 
