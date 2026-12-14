@@ -6,8 +6,6 @@ All notable changes to gonzbd are recorded here. The format follows
 
 ## [Unreleased]
 
-## [0.4.0] - 2026-12-14
-
 ### Added
 
 - Newznab indexers and search inside gonzbd (GONZBD-201, GONZBD-202,
@@ -28,6 +26,28 @@ All notable changes to gonzbd are recorded here. The format follows
   `/import`, `GET /api/v1/indexers/search` and `POST
 /api/v1/indexers/results/{id}/health` and `/add`. The release search is not
   `/api/v1/search`, which is the command palette's.
+- Plugins (GONZBD-197, GONZBD-ADR-16): JavaScript plugins that run inside gonzbd in a
+  pure-Go engine (no Node.js, no build step), WebAssembly plugins (a Go program built
+  with `GOOS=wasip1 GOARCH=wasm` runs in a pure-Go runtime) and remote HTTP plugins in
+  any language, with one manifest (`gonzbd-plugin.json`), one set of capabilities
+  (`events`, `job.read`, `job.write`, `http`, `kv`, `log`) and one host API. A plugin
+  is told about jobs at fixed hooks and, at `job.added` (before the download starts)
+  and `postprocess.before_publish`, can rename a job, change its category or priority,
+  hold it back or fail it; those calls have a time limit and default to no change.
+  HTTP goes only to declared hosts, never to a private address unless the host is named,
+  and storage is bounded per plugin. A plugin that errors, crashes or times out is
+  skipped and logged, and one that fails five times in a row is switched off with a
+  reason. A remote plugin gets events signed like a custom webhook and a key (`gzp_`)
+  for the native API that reaches only the jobs, queue and history, read-only unless it
+  declared `job.write`. Native API, additive: `GET /api/v1/plugins`,
+  `POST /api/v1/plugins/rescan`, `GET /api/v1/plugins/{id}`, `POST .../enable`,
+  `POST .../disable`, `GET .../log`, `POST` and `DELETE .../key`. The SDK in `sdk/` has an
+  example of each kind; see docs/plugins.md.
+
+## [0.4.0] - 2026-12-14
+
+### Added
+
 - gonzbd installs as an app (GONZBD-193): a web app manifest (name, icons
   including a maskable one, theme colours, Queue, History and Add NZB
   shortcuts, addresses relative so it works below a base URL), a service

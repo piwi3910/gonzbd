@@ -1,4 +1,3 @@
-openapi: 3.0.3
 info:
   title: gonzbd native API
   version: 1.0.0
@@ -1744,6 +1743,185 @@ paths:
       x-required-scope: admin
       summary: Delete a sorter
       description: Files already sorted stay where they are.
+      responses:
+        "204": { description: Deleted. }
+        "404": { $ref: "#/components/responses/Error" }
+        "501": { $ref: "#/components/responses/Error" }
+  /api/v1/plugins:
+    get:
+      x-required-scope: read
+      summary: Plugins (GONZBD-197)
+      description: >
+        The plugins found in the plugins folder of the state directory
+        (`<state dir>/plugins/<id>/gonzbd-plugin.json`), whether they run or not.
+        A plugin never runs until an admin enables it. A directory whose
+        manifest is invalid, or that needs a newer gonzbd, is listed with state
+        `unusable` and the reason in `error`. A plugin that failed too often in a
+        row is switched off and says why in `disabled_reason`.
+      responses:
+        "200":
+          description: The plugins, by id.
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [plugins]
+                properties:
+                  plugins:
+                    type: array
+                    items: { $ref: "#/components/schemas/Plugin" }
+        "501": { $ref: "#/components/responses/Error" }
+  /api/v1/plugins/rescan:
+    post:
+      x-required-scope: admin
+      summary: Read the plugins folder again
+      description: >
+        Adds the plugin directories that are new, replaces a plugin whose
+        manifest changed (it is stopped, and starts again when it was enabled)
+        and drops what was removed. Nothing is enabled by it.
+      responses:
+        "200":
+          description: The plugins, by id.
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [plugins]
+                properties:
+                  plugins:
+                    type: array
+                    items: { $ref: "#/components/schemas/Plugin" }
+        "501": { $ref: "#/components/responses/Error" }
+  /api/v1/plugins/{id}:
+    parameters:
+      - name: id
+        in: path
+        required: true
+        schema: { type: string }
+    get:
+      x-required-scope: read
+      summary: One plugin
+      responses:
+        "200":
+          description: The plugin.
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/Plugin" }
+        "404": { $ref: "#/components/responses/Error" }
+        "501": { $ref: "#/components/responses/Error" }
+  /api/v1/plugins/{id}/enable:
+    parameters:
+      - name: id
+        in: path
+        required: true
+        schema: { type: string }
+    post:
+      x-required-scope: admin
+      summary: Enable a plugin
+      description: >
+        Loads the plugin and starts delivering the events it subscribed to. The
+        first time a remote plugin is enabled its credentials are made and
+        returned in `credentials`; they are shown once (rotate them with
+        `POST /plugins/{id}/key`). A plugin that cannot load answers 422 with the
+        reason.
+      responses:
+        "200":
+          description: The plugin, as it is now.
+          content:
+            application/json:
+              schema:
+                allOf:
+                  - $ref: "#/components/schemas/Plugin"
+                  - type: object
+                    properties:
+                      credentials:
+                        { $ref: "#/components/schemas/PluginCredentials" }
+        "404": { $ref: "#/components/responses/Error" }
+        "422": { $ref: "#/components/responses/Error" }
+        "501": { $ref: "#/components/responses/Error" }
+  /api/v1/plugins/{id}/disable:
+    parameters:
+      - name: id
+        in: path
+        required: true
+        schema: { type: string }
+    post:
+      x-required-scope: admin
+      summary: Disable a plugin
+      description: Stops the plugin and clears the reason it was switched off for.
+      responses:
+        "200":
+          description: The plugin, as it is now.
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/Plugin" }
+        "404": { $ref: "#/components/responses/Error" }
+        "501": { $ref: "#/components/responses/Error" }
+  /api/v1/plugins/{id}/log:
+    parameters:
+      - name: id
+        in: path
+        required: true
+        schema: { type: string }
+    get:
+      x-required-scope: read
+      summary: The plugin's log
+      description: >
+        The last 200 lines, oldest first: what the plugin wrote (`source`
+        plugin, rate limited to 10 lines a second) and what gonzbd recorded about
+        it (`source` host: failures, refused calls, switching off). Warnings and
+        errors also reach the activity log, at most one entry in 30 seconds for
+        each plugin.
+      responses:
+        "200":
+          description: The log.
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [entries]
+                properties:
+                  entries:
+                    type: array
+                    items:
+                      type: object
+                      required: [at, level, msg, source]
+                      properties:
+                        at: { type: string, format: date-time }
+                        level:
+                          { type: string, enum: [debug, info, warn, error] }
+                        msg: { type: string }
+                        source: { type: string, enum: [plugin, host] }
+        "404": { $ref: "#/components/responses/Error" }
+        "501": { $ref: "#/components/responses/Error" }
+  /api/v1/plugins/{id}/key:
+    parameters:
+      - name: id
+        in: path
+        required: true
+        schema: { type: string }
+    post:
+      x-required-scope: admin
+      summary: Make new credentials for a remote plugin
+      description: >
+        Replaces the plugin's API key and the secret events are signed with, and
+        returns both once. The key (`gzp_...`) is sent as `Authorization: Bearer
+        <key>` and reaches the jobs, queue and history only: reading with the
+        `job.read` capability, also managing with `job.write`. Never anything
+        else of the API.
+      responses:
+        "201":
+          description: The new credentials.
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/PluginCredentials" }
+        "404": { $ref: "#/components/responses/Error" }
+        "422": { $ref: "#/components/responses/Error" }
+        "501": { $ref: "#/components/responses/Error" }
+    delete:
+      x-required-scope: admin
+      summary: Delete a remote plugin's credentials
+      description: The key stops working and events are no longer signed until new credentials are made.
       responses:
         "204": { description: Deleted. }
         "404": { $ref: "#/components/responses/Error" }
@@ -6605,7 +6783,9 @@ components:
       description: >
         A personal API token (`gzt_...`, made under Settings > API access or with
         `POST /api/v1/me/tokens`), or a per-app API key, as
-        `Authorization: Bearer <secret>`. Never in the query string.
+        `Authorization: Bearer <secret>`. Never in the query string. A plugin's
+        key (`gzp_...`, GONZBD-197) is sent the same way and reaches the jobs,
+        queue and history only.
     apiKeyHeader:
       type: apiKey
       in: header
@@ -10153,6 +10333,87 @@ components:
           description: >
             Names this instance's backup key (never the key itself); see
             POST /api/v1/backups/key.
+    Plugin:
+      type: object
+      required:
+        [
+          id,
+          name,
+          version,
+          kind,
+          capabilities,
+          hooks,
+          hosts,
+          limits,
+          state,
+          enabled,
+          failures,
+        ]
+      properties:
+        id: { type: string }
+        name: { type: string }
+        version: { type: string }
+        description: { type: string }
+        kind: { type: string, enum: [js, wasm, remote] }
+        entry:
+          {
+            type: string,
+            description: "The file that runs (js, wasm) or the URL events are posted to (remote).",
+          }
+        capabilities:
+          type: array
+          items:
+            { type: string, enum: [events, job.read, job.write, http, kv, log] }
+        hooks:
+          type: array
+          items:
+            type: string
+            description: "job.added and postprocess.before_publish can change the job; the others only tell."
+        hosts: { type: array, items: { type: string } }
+        min_gonzbd: { type: string }
+        limits:
+          type: object
+          properties:
+            timeout_ms: { type: integer }
+            memory_mb: { type: integer }
+        settings:
+          {
+            type: object,
+            description: "The settings schema of the manifest; carried for the plugin manager (GONZBD-198).",
+          }
+        state: { type: string, enum: [enabled, disabled, unusable] }
+        enabled: { type: boolean }
+        disabled_reason:
+          {
+            type: string,
+            description: "Why a plugin that was running is off: it failed too often in a row.",
+          }
+        error: { type: string, description: "Why the plugin is unusable." }
+        failures: { type: integer, description: "Failures in a row." }
+        last_error: { type: string }
+        last_call_at: { type: string, format: date-time }
+        key:
+          type: object
+          description: The credentials of a remote plugin, without their secrets.
+          properties:
+            prefix: { type: string }
+            created_at: { type: string, format: date-time }
+            last_used_at: { type: string, format: date-time }
+    PluginCredentials:
+      type: object
+      required: [api_key, signing_secret, key_prefix]
+      properties:
+        api_key:
+          {
+            type: string,
+            description: "Shown once. Sent as Authorization: Bearer <key>.",
+          }
+        signing_secret:
+          {
+            type: string,
+            description: "Shown once. Events carry X-Gonzbd-Signature: sha256=<hex HMAC-SHA256 of the body>.",
+          }
+        key_prefix: { type: string }
     Sorter:
       type: object
       required:

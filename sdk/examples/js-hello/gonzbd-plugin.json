@@ -1,0 +1,13 @@
+{
+  "id": "js-hello",
+  "name": "Proper and repack first (JavaScript)",
+  "version": "1.0.0",
+  "description": "Starts jobs named PROPER or REPACK with high priority, and posts finished jobs to a chat webhook.",
+  "kind": "js",
+  "entry": "index.js",
+  "capabilities": ["events", "job.write", "kv", "log", "http"],
+  "hooks": ["job.added", "job.completed"],
+  "hosts": ["hooks.example.org"],
+  "min_gonzbd": "0.1.0",
+  "limits": { "timeout_ms": 2000, "memory_mb": 32 }
+}

@@ -38,6 +38,9 @@ jobs:
           version: v2.15.0
       - name: Build
         run: go build ./...
+      - name: Build the WebAssembly example plugin
+        # TestPluginWasmRuntime builds it again and runs it in the plugin host.
+        run: GOOS=wasip1 GOARCH=wasm go build -o /tmp/wasm-hello.wasm ./sdk/examples/wasm-hello
       - name: Test
         run: go test -race ./...
       - name: Benchmarks
