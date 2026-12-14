@@ -39,7 +39,7 @@ func TestIntegrationsAPI(t *testing.T) {
 		Triggers     []struct{ Key, Label string }
 	}
 	e.json(t, "GET", "/api/v1/integrations", "", 200, &list)
-	if len(list.Integrations) != 0 || len(list.Apps) < 10 || len(list.Triggers) != 6 || list.Apps[0].Group != integrations.GroupMedia || list.Apps[len(list.Apps)-1].Kind != "custom" {
+	if len(list.Integrations) != 0 || len(list.Apps) < 10 || len(list.Triggers) != 7 || list.Apps[0].Group != integrations.GroupMedia || list.Apps[len(list.Apps)-1].Kind != "custom" {
 		t.Fatalf("empty list = %d integrations, %d apps, %d triggers", len(list.Integrations), len(list.Apps), len(list.Triggers))
 	}
 

@@ -8191,6 +8191,7 @@ components:
               queue.finished,
               disk.low,
               server.down,
+              quota.low,
             ]
         action: { type: string, description: A key from the app's actions. }
     IntegrationInput:
