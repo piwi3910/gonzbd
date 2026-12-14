@@ -13,7 +13,6 @@ import { AddNzb } from "../add/AddNzb.tsx";
 import type { ServerEntry, Status } from "../api/types.ts";
 import {
   Alert,
-  Badge,
   Button,
   DropdownMenu,
   Icon,
@@ -31,6 +30,7 @@ import {
   fetchQueue,
   fetchStatus,
   pauseForMinutes,
+  putStatus,
   setDownloadsPaused,
 } from "../queue/actions.ts";
 import { hasProblem } from "../queue/model.ts";
@@ -57,6 +57,12 @@ import { CommandMenu } from "./CommandMenu.tsx";
 import { useIncoming, type Incoming } from "./incoming.ts";
 import { Page } from "./Pages.tsx";
 import { CustomPauseDialog, pauseMenuItems } from "./pause.tsx";
+import {
+  CustomLimitDialog,
+  limitLabel,
+  limitMenuItems,
+  type LimitUpdate,
+} from "./limit.tsx";
 import { ShortcutsDialog, useShortcuts } from "./Shortcuts.tsx";
 import "./shell.css";
 
@@ -93,6 +99,7 @@ export function Shell({ session, onLogout }: Props) {
   const [palette, setPalette] = useState(false);
   const [help, setHelp] = useState(false);
   const [custom, setCustom] = useState(false);
+  const [customLimit, setCustomLimit] = useState(false);
   const [lostAt, setLostAt] = useState<number | null>(null);
   const [added, setAdded] = useState("");
   // Add NZB is a dialog over the page the user came from; #/add opens it.
@@ -210,6 +217,16 @@ export function Shell({ session, onLogout }: Props) {
       );
     }
   }, []);
+  const setLimit = useCallback(async (u: LimitUpdate) => {
+    setStatusError("");
+    try {
+      setStatus(await putStatus(u));
+    } catch (e) {
+      setStatusError(
+        e instanceof Error ? e.message : "Could not change the download limit",
+      );
+    }
+  }, []);
   const addNzb = useCallback(() => navigate("add"), []);
   const showShortcuts = useCallback(() => setHelp(true), []);
 
@@ -221,7 +238,7 @@ export function Shell({ session, onLogout }: Props) {
     pauseFor: (m) => void pauseFor(m),
     toggleTheme: toggle,
     showShortcuts,
-    blocked: palette || help || custom || adding,
+    blocked: palette || help || custom || customLimit || adding,
   });
 
   function skip(e: MouseEvent) {
@@ -304,10 +321,7 @@ export function Shell({ session, onLogout }: Props) {
                 </div>
               )}
               {!mobile && (
-                <Topbar
-                  crumbs={[instance, ...crumbsFor(route, param)]}
-                  live={live.connection === "open"}
-                >
+                <Topbar crumbs={[instance, ...crumbsFor(route, param)]}>
                   <IconButton
                     className="gz-menu-btn"
                     icon="menu"
@@ -329,11 +343,25 @@ export function Shell({ session, onLogout }: Props) {
                         : formatSpeed(speed)}
                     </span>
                     {status && (
-                      <Badge tone="outline" icon="gauge">
-                        {status.bandwidth_limit > 0
-                          ? `Limit ${formatSpeed(status.bandwidth_limit)}`
-                          : "No limit"}
-                      </Badge>
+                      <DropdownMenu
+                        align="end"
+                        trigger={
+                          <Button
+                            variant="secondary"
+                            size="sm"
+                            icon="gauge"
+                            iconRight="chevron-down"
+                            aria-haspopup="menu"
+                            title="Change the download limit"
+                          >
+                            {limitLabel(status)}
+                          </Button>
+                        }
+                        items={limitMenuItems(status, {
+                          set: (u) => void setLimit(u),
+                          custom: () => setCustomLimit(true),
+                        })}
+                      />
                     )}
                     {reconnecting && (
                       <span role="status" className="gz-mono gz-reconnecting">
@@ -397,7 +425,10 @@ export function Shell({ session, onLogout }: Props) {
                   />
                 )}
                 {statusError && (
-                  <Alert tone="bad" title="Could not change the pause state">
+                  <Alert
+                    tone="bad"
+                    title="Could not change the download status"
+                  >
                     {statusError}
                   </Alert>
                 )}
@@ -439,6 +470,11 @@ export function Shell({ session, onLogout }: Props) {
             open={custom}
             onClose={() => setCustom(false)}
             onPause={(m) => void pauseFor(m)}
+          />
+          <CustomLimitDialog
+            open={customLimit}
+            onClose={() => setCustomLimit(false)}
+            onSet={(u) => void setLimit(u)}
           />
           <Toasts feed={feed} extra={tunerToasts} />
         </FeedContext.Provider>

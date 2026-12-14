@@ -219,13 +219,11 @@ describe("markup identical to the Azrty bundle", () => {
     expect(t.className).toBe("az-input az-textarea az-input--mono");
   });
 
-  it("Topbar renders crumbs with the current page in <b>, and the LIVE marker", () => {
-    const { container, rerender } = render(
+  it("Topbar renders crumbs with the current page in <b>, and no LIVE marker", () => {
+    const { container } = render(
       <Topbar crumbs={["gonzbd", "Queue"]}>x</Topbar>,
     );
     expect(container.querySelector(".az-crumbs b")!.textContent).toBe("Queue");
-    expect(container.querySelector(".az-live")!.textContent).toBe("LIVE");
-    rerender(<Topbar crumbs={["a"]} live={false} />);
     expect(container.querySelector(".az-live")).toBeNull();
   });
 
