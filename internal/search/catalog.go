@@ -40,6 +40,7 @@ var settingRows = map[string]string{"Path mapping": "path-mapping"}
 
 var settingsCatalog = []setting{
 	{"General", "general", "General", "settings", "language time zone base url"},
+	{"Speed units", "general", "General", "gauge", "bits bytes mbit mbps kib mib per second"},
 	{"Downloads", "downloads", "Downloads", "download", "speed limit bandwidth connections pause cancel"},
 	{"Speed limit", "downloads", "Downloads", "gauge", "bandwidth throttle cap"},
 	{"Storage and categories", "storage", "Storage and categories", "hard-drive", "folders directories incomplete complete disk space"},
@@ -60,7 +61,7 @@ var settingsCatalog = []setting{
 	{"Network and proxy", "network", "Network and proxy", "globe", "proxy tls ipv6 interface"},
 	{"Backup and import", "backup", "Backup and import", "archive", "backup restore export database"},
 	{"Import from SABnzbd", "backup", "Backup and import", "file-up", "sabnzbd ini migrate"},
-	{"Appearance", "appearance", "Appearance", "palette", "theme density dark light compact speed units bits bytes mbit mbps"},
+	{"Appearance", "appearance", "Appearance", "palette", "theme density dark light compact"},
 	{"About and updates", "about", "About and updates", "info", "version build update license"},
 }
 

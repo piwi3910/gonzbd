@@ -441,10 +441,43 @@ describe("Appearance pane", () => {
       expect(save).toHaveBeenCalledWith({
         theme: "dark",
         density: "compact",
-        speed_units: "bytes",
       }),
     );
     expect(await screen.findByText("Appearance saved")).toBeTruthy();
+    // The speed units moved to General.
+    expect(
+      screen.queryByRole("radiogroup", { name: "Speed units" }),
+    ).toBeNull();
+  });
+});
+
+describe("General pane speed units", () => {
+  // A per-user preference on a pane of server settings: saved on change, through
+  // the user's preferences and not through the General endpoint.
+  it("saves the speed units to the user's preferences at once, with a toast", async () => {
+    const save = vi.fn(() => Promise.resolve());
+    const api = mockApi({
+      ...baseRoutes(),
+      "GET /api/v1/settings/general": general,
+    });
+    vi.stubGlobal("fetch", api.fetch);
+    render(
+      <PrefsContext.Provider
+        value={{ prefs: DEFAULT_PREFS, loaded: true, save }}
+      >
+        <Settings route="settings" param="general" />
+      </PrefsContext.Provider>,
+    );
+    const group = await screen.findByRole("radiogroup", {
+      name: "Speed units",
+    });
+    await userEvent.click(
+      within(group).getByRole("radio", { name: "Bits (Mbit/s)" }),
+    );
+    await waitFor(() =>
+      expect(save).toHaveBeenCalledWith({ speed_units: "bits" }),
+    );
+    expect(await screen.findByText("Speed units saved")).toBeTruthy();
   });
 });
 

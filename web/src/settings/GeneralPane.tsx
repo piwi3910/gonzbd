@@ -5,16 +5,24 @@ import {
   Alert,
   Button,
   Input,
+  SegmentedControl,
   SettingsRow,
   SettingsSection,
   Switch,
 } from "../ds/index.ts";
+import { usePrefs } from "../prefs/prefs.tsx";
 import { LoadState, type Push } from "./common.tsx";
 import { errorField, errorText } from "./helpers.ts";
 import { useLoad } from "./hooks.ts";
 import { timeZones, type GeneralSettings } from "./instance.ts";
 import { TimeZonePicker, ZoneClock } from "./TimeZoneField.tsx";
 import { ResetSection } from "./ResetSection.tsx";
+import type { SpeedMode } from "./units.ts";
+
+const SPEED_MODES: { value: SpeedMode; label: string }[] = [
+  { value: "bytes", label: "Bytes (MiB/s)" },
+  { value: "bits", label: "Bits (Mbit/s)" },
+];
 
 /** The instance name, the time zone (the Scheduler's own) and the base URL. */
 export function GeneralPane({ push }: { push: Push }) {
@@ -25,6 +33,18 @@ export function GeneralPane({ push }: { push: Push }) {
   const [base, setBase] = useState("");
   const [errors, setErrors] = useState<Record<string, string>>({});
   const [busy, setBusy] = useState(false);
+  const { prefs, save: savePrefs } = usePrefs();
+
+  // The speed units are the signed-in user's own preference, not a server
+  // setting: they are saved as soon as they change, whatever the role.
+  async function setSpeedUnits(speed_units: SpeedMode) {
+    try {
+      await savePrefs({ speed_units });
+      push({ tone: "good", title: "Speed units saved" });
+    } catch (e) {
+      push({ tone: "bad", title: "Could not save", body: errorText(e) });
+    }
+  }
 
   const data = g.data;
   // Unsaved edits survive a reload of the data (an event stream reconnect
@@ -183,6 +203,17 @@ export function GeneralPane({ push }: { push: Push }) {
               }}
             />
           </div>
+        </SettingsRow>
+        <SettingsRow
+          label="Speed units"
+          description="Every speed is shown and typed in bytes (KiB/s, MiB/s, GiB/s) or in bits (Kbit/s, Mbit/s, Gbit/s), whichever your line is sold in. 1 Mbit/s is 1,000,000 bits per second. Your own choice, saved as soon as you pick it"
+        >
+          <SegmentedControl
+            aria-label="Speed units"
+            options={SPEED_MODES}
+            value={prefs.speed_units}
+            onChange={(v) => void setSpeedUnits(v as SpeedMode)}
+          />
         </SettingsRow>
       </SettingsSection>
       <ResetSection push={push} />
