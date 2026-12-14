@@ -22,7 +22,7 @@ All notable changes to gonzbd are recorded here. The format follows
   sealed in backups, a path mapping, a category filter, rules that pair a
   trigger (job added, completed or failed, queue finished, disk low, server
   down) with an action, a read-only connection test and a delivery history with
-  re-run. See [3rd-party integrations](docs/integrations.md).
+  re-run. See [3rd-party integrations](https://github.com/piwi3910/gonzbd/blob/main/docs/integrations.md).
 
 ### Changed
 
