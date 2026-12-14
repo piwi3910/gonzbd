@@ -1,0 +1,13 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<warnings><warning><type>WARNING</type>
+<text>API key incorrect, Use the API key from Config-&gt;General in your 3rd party program: ::ffff:172.17.0.1 [curl/8.7.1]</text>
+<time>1797263685</time>
+<origin>interface.py444</origin>
+</warning>
+<warning><type>WARNING</type>
+<text>API key incorrect, Use the API key from Config-&gt;General in your 3rd party program: ::ffff:172.17.0.1 [curl/8.7.1]</text>
+<time>1797263702</time>
+<origin>interface.py444</origin>
+</warning>
+</warnings>
+

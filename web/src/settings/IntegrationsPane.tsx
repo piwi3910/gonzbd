@@ -104,7 +104,9 @@ export function SonarrSection({
   const [report, setReport] = useState(true);
   const [primary, setPrimary] = useState("");
   const [extras, setExtras] = useState<PathMapping[]>([]);
+  const [folders, setFolders] = useState<string[]>([]);
   const [error, setError] = useState("");
+  const [folderError, setFolderError] = useState("");
   const [busy, setBusy] = useState(false);
   const pathRef = useRef<HTMLDivElement>(null);
 
@@ -115,6 +117,7 @@ export function SonarrSection({
     setReport(loaded.report_failures);
     setPrimary(s.primary);
     setExtras(s.extras);
+    setFolders(loaded.local_folders ?? []);
   }, [loaded, completeDir]);
 
   // The palette's "Path mapping" opens this row.
@@ -129,6 +132,7 @@ export function SonarrSection({
   async function save() {
     setBusy(true);
     setError("");
+    setFolderError("");
     try {
       const next = await api<IntegrationSettings>(
         "/api/v1/settings/integrations",
@@ -137,6 +141,7 @@ export function SonarrSection({
           body: {
             report_failures: report,
             path_mappings: joinMappings(primary, extras, completeDir),
+            local_folders: folders.map((f) => f.trim()).filter(Boolean),
           },
         },
       );
@@ -144,6 +149,7 @@ export function SonarrSection({
       push({ tone: "good", title: "API access settings saved" });
     } catch (e) {
       if (errorField(e) === "path_mappings") setError(errorText(e));
+      else if (errorField(e) === "local_folders") setFolderError(errorText(e));
       else push({ tone: "bad", title: "Could not save", body: errorText(e) });
     } finally {
       setBusy(false);
@@ -284,6 +290,49 @@ export function SonarrSection({
             </div>
           </SettingsRow>
         ))}
+        <SettingsRow
+          label="Extra folders the API may add files from"
+          description="Besides the watched, incomplete and complete folders; for tools that add NZB files by path"
+        >
+          <IconButton
+            icon="plus"
+            label="Add an extra folder"
+            disabled={viewer}
+            onClick={() => setFolders((fs) => [...fs, ""])}
+          />
+        </SettingsRow>
+        {folders.map((f, i) => (
+          <SettingsRow key={i} label="Extra folder">
+            <div className="gz-set-inline gz-set-inline--nowrap">
+              <div className="gz-set-w--path">
+                <PathInput
+                  size="sm"
+                  mono
+                  value={f}
+                  placeholder="/data/nzbs"
+                  disabled={viewer}
+                  aria-label={`Extra folder ${i + 1}`}
+                  onChange={(e) =>
+                    setFolders((fs) =>
+                      fs.map((x, j) => (j === i ? e.target.value : x)),
+                    )
+                  }
+                />
+              </div>
+              <IconButton
+                icon="x"
+                label={`Remove extra folder ${i + 1}`}
+                disabled={viewer}
+                onClick={() => setFolders((fs) => fs.filter((_, j) => j !== i))}
+              />
+            </div>
+          </SettingsRow>
+        ))}
+        {folderError && (
+          <p className="gz-set-err" role="alert">
+            {folderError}
+          </p>
+        )}
         {error && extras.length > 0 && (
           <p className="gz-set-err" role="alert">
             {error}

@@ -3,7 +3,6 @@ package sabapi
 import (
 	"bytes"
 	"encoding/json"
-	"encoding/xml"
 	"errors"
 	"io"
 	"net/http"
@@ -13,28 +12,52 @@ import (
 
 // output=xml (GONZBD-185). Every mode builds its answer as JSON; when the
 // request asks for XML the answer is rendered from that JSON, so the two
-// carry the same data. The rules, which follow SABnzbd's XML output:
+// carry the same data. The rendering follows SABnzbd 5.1's XmlOutputFactory
+// (sabnzbd/api.py) and was checked against the answers of a SABnzbd 5.1.3
+// container (testdata/sab5-xml):
 //
-//   - The document starts with an XML declaration. Its root is the answer's
-//     only key when that holds an object or a list (<queue>, <history>,
-//     <warnings>, ...), and <result> otherwise.
-//   - An object is a list of elements named by its keys, in the JSON order.
-//   - A list is repeated child elements named in the singular
-//     (<slots><slot>..</slot></slots>, <nzo_ids><nzo_id>..</nzo_id></nzo_ids>).
-//   - Booleans read True and False, as SABnzbd prints them; null is empty.
-//   - A key that is not an XML name (a date such as 2017-01-28) becomes
-//     <item name="2017-01-28">.
+//   - The document is the declaration <?xml version="1.0" encoding="UTF-8" ?>,
+//     the root element and a blank line. An element's text is escaped for & < >
+//     only (xml.sax.saxutils.escape). An object is the element with its
+//     children inside, no line break after the opening tag and one after every
+//     closing tag, so <queue><version>5.1.3</version>.
+//   - The root is <result> unless the mode names its own: an answer whose
+//     only key holds an object or list uses that key (<queue>, <history>,
+//     <warnings>, <categories>, <config>, <status>), and version, auth and
+//     change_cat name their plain value (<version>5.1.3</version>) through
+//     xmlRoot.
+//   - List items are named in the singular for categories (category), servers
+//     (server), rss (feed), indexers (indexer), scripts (script), warnings
+//     (warning), files (file) and jobs (job); any other list holds <slot> for
+//     objects, <list> for lists and <item> for values (<nzo_ids><item>..).
+//   - Booleans read True and False; null is empty.
+//
+// One deliberate difference: SABnzbd prints a key that is not an XML name (the
+// dates in server_stats) as an element of that name, which no parser accepts;
+// here it is <item name="2017-01-28">.
 
 // xmlWriter holds the JSON a handler writes and renders it as XML.
 type xmlWriter struct {
 	http.ResponseWriter
 	buf    bytes.Buffer
 	status int
+	root   string
+}
+
+// xmlRoot says the mode's XML root is the named key of its answer even when
+// that holds a plain value, as SABnzbd's version, auth and change_cat do. It
+// does nothing for JSON.
+func xmlRoot(w http.ResponseWriter, key string) {
+	if x, ok := w.(*xmlWriter); ok {
+		x.root = key
+	}
 }
 
 func (x *xmlWriter) WriteHeader(code int) { x.status = code }
 
 func (x *xmlWriter) Write(b []byte) (int, error) { return x.buf.Write(b) }
+
+const xmlDecl = `<?xml version="1.0" encoding="UTF-8" ?>` + "\n"
 
 // finish writes the buffered answer as XML.
 func (x *xmlWriter) finish() {
@@ -45,9 +68,9 @@ func (x *xmlWriter) finish() {
 	if x.buf.Len() == 0 {
 		return
 	}
-	out, err := jsonToXML(x.buf.Bytes())
+	out, err := jsonToXML(x.buf.Bytes(), x.root)
 	if err != nil {
-		out = []byte(xml.Header + "<result><status>False</status><error>internal error</error></result>\n")
+		out = []byte(xmlDecl + "<result><status>False</status>\n<error>internal error</error>\n</result>\n\n")
 	}
 	_, _ = x.ResponseWriter.Write(out)
 }
@@ -105,17 +128,22 @@ func parseNode(dec *json.Decoder, key string) (*xnode, error) {
 	return n, nil
 }
 
-var singulars = map[string]string{"categories": "category", "warnings": "warning", "servers": "server", "sorters": "sorter"}
+var singulars = map[string]string{
+	"categories": "category", "servers": "server", "rss": "feed", "indexers": "indexer",
+	"scripts": "script", "warnings": "warning", "files": "file", "jobs": "job",
+}
 
-func singular(name string) string {
-	if s, ok := singulars[name]; ok {
+// itemName names a list item: the singular of the list's name when SABnzbd
+// has one, else slot, list or item by what the item is.
+func itemName(list string, n *xnode) string {
+	if s, ok := singulars[list]; ok {
 		return s
 	}
 	switch {
-	case strings.HasSuffix(name, "ies") && len(name) > 3:
-		return name[:len(name)-3] + "y"
-	case strings.HasSuffix(name, "s") && len(name) > 1:
-		return name[:len(name)-1]
+	case n.isObject:
+		return "slot"
+	case n.isList:
+		return "list"
 	}
 	return "item"
 }
@@ -135,33 +163,25 @@ func validName(s string) bool {
 	return true
 }
 
-func writeText(b *bytes.Buffer, s string) { _ = xml.EscapeText(b, []byte(s)) }
+var xmlEscaper = strings.NewReplacer("&", "&amp;", "<", "&lt;", ">", "&gt;")
 
-// render writes n as an element called name. keyed is the original JSON key
+// render writes n as an element called name; keyed is the original JSON key
 // when it was not a valid element name.
 func render(b *bytes.Buffer, n *xnode, name, keyed string) {
 	b.WriteByte('<')
 	b.WriteString(name)
 	if keyed != "" {
 		b.WriteString(` name="`)
-		writeText(b, keyed)
+		b.WriteString(xmlEscaper.Replace(strings.ReplaceAll(keyed, `"`, "&quot;")))
 		b.WriteByte('"')
 	}
 	b.WriteByte('>')
-	renderBody(b, n, name)
-	b.WriteString("</" + name + ">\n")
-}
-
-func renderBody(b *bytes.Buffer, n *xnode, name string) {
 	switch {
 	case n.isList:
-		b.WriteByte('\n')
-		item := singular(name)
 		for _, c := range n.kids {
-			render(b, c, item, "")
+			render(b, c, itemName(name, c), "")
 		}
 	case n.isObject:
-		b.WriteByte('\n')
 		for _, c := range n.kids {
 			if validName(c.key) {
 				render(b, c, c.key, "")
@@ -170,27 +190,32 @@ func renderBody(b *bytes.Buffer, n *xnode, name string) {
 			}
 		}
 	default:
-		writeText(b, n.scalar)
+		b.WriteString(xmlEscaper.Replace(n.scalar))
 	}
+	b.WriteString("</" + name + ">\n")
 }
 
-// jsonToXML renders a JSON answer as the XML document described above.
-func jsonToXML(js []byte) ([]byte, error) {
+// jsonToXML renders a JSON answer as the XML document described above. root,
+// when set, names the key whose plain value is the document's root element.
+func jsonToXML(js []byte, root string) ([]byte, error) {
 	dec := json.NewDecoder(bytes.NewReader(js))
 	dec.UseNumber()
-	root, err := parseNode(dec, "")
+	n, err := parseNode(dec, "")
 	if err != nil && !errors.Is(err, io.EOF) {
 		return nil, err
 	}
-	if root == nil {
+	if n == nil {
 		return nil, errors.New("empty answer")
 	}
-	var b bytes.Buffer
-	b.WriteString(xml.Header)
 	name := "result"
-	if root.isObject && len(root.kids) == 1 && (root.kids[0].isObject || root.kids[0].isList) && validName(root.kids[0].key) {
-		name, root = root.kids[0].key, root.kids[0]
+	if n.isObject && len(n.kids) == 1 && validName(n.kids[0].key) {
+		if k := n.kids[0]; k.isObject || k.isList || k.key == root {
+			name, n = k.key, k
+		}
 	}
-	render(&b, root, name, "")
+	var b bytes.Buffer
+	b.WriteString(xmlDecl)
+	render(&b, n, name, "")
+	b.WriteByte('\n')
 	return b.Bytes(), nil
 }
