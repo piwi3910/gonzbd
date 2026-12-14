@@ -112,6 +112,11 @@ type Channel struct {
 	LastError string    `json:"last_error,omitempty"`
 }
 
+// urlIsSecret reports whether the URL of a channel of this kind is a secret:
+// a webhook or Apprise endpoint carries its token in the path or the query.
+// The ntfy server URL is not one.
+func urlIsSecret(kind string) bool { return kind == KindWebhook || kind == KindApprise }
+
 // Masked returns c with every set secret replaced by MaskedSecret.
 func (c Channel) Masked() Channel {
 	m := func(s string) string {
@@ -121,6 +126,9 @@ func (c Channel) Masked() Channel {
 		return MaskedSecret
 	}
 	c.Config.Token, c.Config.Secret, c.Config.Password = m(c.Config.Token), m(c.Config.Secret), m(c.Config.Password)
+	if urlIsSecret(c.Kind) {
+		c.Config.URL = m(c.Config.URL)
+	}
 	if p, ok := providerOf(c.Kind); ok && len(c.Config.Fields) > 0 {
 		f := make(map[string]string, len(c.Config.Fields))
 		for k, v := range c.Config.Fields {
@@ -137,8 +145,11 @@ func (c Channel) Masked() Channel {
 // secretValues lists every secret the channel holds, to scrub from errors.
 func (c Channel) secretValues() []string {
 	out := []string{c.Config.Token, c.Config.Secret, c.Config.Password}
-	if c.Config.URL != "" { // a webhook or Apprise URL may carry a token
-		out = append(out, urlParts(c.Config.URL, true)...)
+	if c.Config.URL != "" && c.Config.URL != MaskedSecret {
+		// A webhook or Apprise URL is a secret: every path segment and query
+		// value of it is scrubbed. The ntfy server URL only when it looks like
+		// it carries a token.
+		out = append(out, urlParts(c.Config.URL, !urlIsSecret(c.Kind))...)
 	}
 	if p, ok := providerOf(c.Kind); ok {
 		for k, v := range c.Config.Fields {
@@ -152,7 +163,7 @@ func (c Channel) secretValues() []string {
 
 // HasMaskedSecret reports whether any secret is the mask.
 func (c Channel) HasMaskedSecret() bool {
-	return slices.Contains(c.secretValues(), MaskedSecret)
+	return slices.Contains(c.secretValues(), MaskedSecret) || (urlIsSecret(c.Kind) && c.Config.URL == MaskedSecret)
 }
 
 // KeepSecrets fills secrets a client sent masked from stored, the channel it
@@ -172,6 +183,9 @@ func (c *Channel) KeepSecrets(stored Channel) {
 	keep(&c.Config.Token, stored.Config.Token)
 	keep(&c.Config.Secret, stored.Config.Secret)
 	keep(&c.Config.Password, stored.Config.Password)
+	if urlIsSecret(c.Kind) {
+		keep(&c.Config.URL, stored.Config.URL)
+	}
 	if p, ok := providerOf(c.Kind); ok {
 		for k, v := range c.Config.Fields {
 			if fd, _ := p.field(k); fd.Secret && v == MaskedSecret {

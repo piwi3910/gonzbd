@@ -4,6 +4,7 @@ import (
 	"archive/zip"
 	"bytes"
 	"context"
+	"encoding/json"
 	"io"
 	"log/slog"
 	"net/http"
@@ -57,13 +58,13 @@ func TestChannelSecretsRedacted(t *testing.T) {
 	e.api = New(Options{Jobs: e.jobs, Control: e.ctl, Settings: e.set, Store: e.st, Activity: act, Logs: ring, Notify: disp})
 	e.api.Routes(e.mux)
 
-	secrets := []string{"DiscordWebhookTokenSecret", "GotifyAppTokenSecret", "MatrixAccessTokenSecret", "SignalPasswordSecret", "LegacyWebhookSigningSecret"}
+	secrets := []string{"DiscordWebhookTokenSecret", "GotifyAppTokenSecret", "MatrixAccessTokenSecret", "SignalPasswordSecret", "LegacyWebhookSigningSecret", "LegacyWebhookURLTokenSecret"}
 	body := `{"channels":[
 	 {"id":"d","kind":"discord","name":"Discord","enabled":true,"events":["job.failed"],"config":{"fields":{"webhook_url":"` + srv.URL + `/api/webhooks/1000000000000000/DiscordWebhookTokenSecret"}}},
 	 {"id":"g","kind":"gotify","name":"Gotify","enabled":true,"events":["job.failed"],"config":{"fields":{"url":"` + srv.URL + `","app_token":"GotifyAppTokenSecret"}}},
 	 {"id":"m","kind":"matrix","name":"Matrix","enabled":true,"events":["job.failed"],"config":{"fields":{"homeserver":"` + srv.URL + `","room_id":"!room:example.org","access_token":"MatrixAccessTokenSecret"}}},
 	 {"id":"s","kind":"signal","name":"Signal","enabled":true,"events":["job.failed"],"config":{"fields":{"url":"` + srv.URL + `","number":"+31600000000","recipients":"+31611111111","username":"u","password":"SignalPasswordSecret"}}},
-	 {"id":"w","kind":"webhook","name":"Hook","enabled":true,"events":["job.failed"],"config":{"url":"` + srv.URL + `/in","secret":"LegacyWebhookSigningSecret"}}]}`
+	 {"id":"w","kind":"webhook","name":"Hook","enabled":true,"events":["job.failed"],"config":{"url":"` + srv.URL + `/in/LegacyWebhookURLTokenSecret","secret":"LegacyWebhookSigningSecret"}}]}`
 	var all []string
 	collect := func(rec *httptest.ResponseRecorder) { all = append(all, rec.Body.String()) }
 
@@ -79,6 +80,31 @@ func TestChannelSecretsRedacted(t *testing.T) {
 					t.Errorf("%s.%s = %q, want the mask", c.Kind, k, v)
 				}
 			}
+		}
+	}
+	// The legacy webhook URL carries a token: it is masked like the secrets.
+	for _, c := range got.Channels {
+		if c.Kind == "webhook" {
+			if c.Config.URL != notify.MaskedSecret || c.Config.Secret != notify.MaskedSecret {
+				t.Errorf("webhook url = %q, secret = %q, want the mask for both", c.Config.URL, c.Config.Secret)
+			}
+		}
+	}
+	// A form that sends the masks back keeps the stored URL and secret.
+	resave, merr := json.Marshal(struct {
+		Channels []channelDTO `json:"channels"`
+	}{got.Channels})
+	if merr != nil {
+		t.Fatal(merr)
+	}
+	e.json(t, "PUT", "/api/v1/notifications/channels", string(resave), 200, nil)
+	stored, lerr := notify.NewRepo(e.st).List(t.Context())
+	if lerr != nil {
+		t.Fatal(lerr)
+	}
+	for _, c := range stored {
+		if c.Kind == "webhook" && (c.Config.URL != srv.URL+"/in/LegacyWebhookURLTokenSecret" || c.Config.Secret != "LegacyWebhookSigningSecret") {
+			t.Errorf("a masked webhook url or secret replaced the stored value: url %q secret %q", c.Config.URL, c.Config.Secret)
 		}
 	}
 	for _, id := range []string{"d", "g", "m", "s", "w"} {
