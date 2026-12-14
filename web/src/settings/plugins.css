@@ -1,0 +1,183 @@
+/* Plugin manager (GONZBD-199). */
+.gz-plug-form {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+.gz-plug-install {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+}
+.gz-plug-field {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+.gz-plug-field label {
+  font-size: var(--az-text-sm);
+  font-weight: 600;
+  color: var(--az-text);
+}
+.gz-plug-field input[type="file"] {
+  color: var(--az-text-2);
+  font-size: 12px;
+  max-width: 100%;
+}
+.gz-plug-row {
+  display: flex;
+  gap: 10px;
+  align-items: flex-end;
+  flex-wrap: wrap;
+}
+.gz-plug-row > :first-child {
+  flex: 1 1 260px;
+}
+.gz-plug-actions {
+  display: flex;
+  gap: 8px;
+  justify-content: flex-end;
+}
+.gz-plug-h {
+  margin: 8px 0 0;
+  font-size: var(--az-text-sm);
+  font-weight: 600;
+  color: var(--az-text);
+}
+.gz-plug-approve {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+.gz-plug-asks {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+.gz-plug-caps {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+.gz-plug-caps li {
+  font-size: var(--az-text-sm);
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 4px 8px;
+}
+.gz-plug-caps small {
+  flex-basis: 100%;
+  color: var(--az-muted);
+  font-size: var(--az-text-xs);
+}
+.gz-plug-line {
+  margin: 0;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px 8px;
+  font-size: var(--az-text-sm);
+}
+.gz-plug-chip {
+  display: inline-flex;
+  gap: 6px;
+  align-items: center;
+}
+.gz-plug-cat,
+.gz-plug-keys {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+.gz-plug-cat li,
+.gz-plug-keys li {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 12px;
+  padding: 8px 0;
+  border-bottom: 1px solid var(--az-border);
+}
+.gz-plug-cat li > div,
+.gz-plug-keys li > div {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 0;
+}
+.gz-plug-cat small,
+.gz-plug-keys small {
+  color: var(--az-muted);
+  font-size: var(--az-text-xs);
+}
+.gz-plug-detail {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+.gz-plug-dl {
+  display: grid;
+  grid-template-columns: minmax(120px, max-content) 1fr;
+  gap: 6px 16px;
+  margin: 0;
+  font-size: var(--az-text-sm);
+}
+.gz-plug-dl dt {
+  color: var(--az-muted);
+}
+.gz-plug-dl dd {
+  margin: 0;
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+.gz-plug-dl dd small {
+  display: block;
+  color: var(--az-muted);
+  font-size: var(--az-text-xs);
+}
+.gz-plug-hash {
+  font-size: var(--az-text-xs);
+}
+.gz-plug-logbar {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 8px;
+}
+.gz-plug-loglines {
+  list-style: none;
+  margin: 8px 0 0;
+  padding: 0;
+  max-height: 260px;
+  overflow: auto;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  font-size: var(--az-text-xs);
+}
+.gz-plug-loglines li {
+  overflow-wrap: anywhere;
+}
+
+/* A dialog that can be taller than the window keeps its buttons in view and scrolls its body. */
+.az-modal.gz-plug-modal {
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+}
+.gz-plug-modal .az-modal__head,
+.gz-plug-modal .az-modal__actions {
+  flex: none;
+}
+.gz-plug-modal .az-modal__body {
+  flex: 1 1 auto;
+  min-height: 0;
+  overflow: auto;
+}

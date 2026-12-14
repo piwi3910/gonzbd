@@ -35,22 +35,234 @@ The folder's name is the plugin's id. gonzbd reads the folders at start and on
 `POST /api/v1/plugins/rescan`. A folder with an invalid manifest is listed with
 the reason and is never run.
 
-## Enabling and disabling
+## The plugin manager
 
-The native API has a minimal plugin interface (the manager screens come later);
-see the [API reference](api-reference.md) for the shapes.
+Settings > Plugins lists every plugin with its state (running, off, switched off
+after failures, unusable), its kind, where it came from and how its signature
+fared. Select a plugin to see its description, what it may do (capabilities,
+hosts, hooks), where it came from, its resource use and its log; from there you
+enable or disable it, update it, make new credentials for a remote plugin or
+remove it. Everything that changes what code runs needs an admin; a viewer sees
+the list, the use and the log.
 
-| Call                                | Needs | What it does                                      |
-| ----------------------------------- | ----- | ------------------------------------------------- |
-| `GET /api/v1/plugins`               | read  | Lists the plugins, running or not                 |
-| `POST /api/v1/plugins/rescan`       | admin | Reads the plugins folder again                    |
-| `POST /api/v1/plugins/{id}/enable`  | admin | Loads the plugin and starts delivering its events |
-| `POST /api/v1/plugins/{id}/disable` | admin | Stops it                                          |
-| `GET /api/v1/plugins/{id}/log`      | read  | The last 200 lines of its log                     |
-| `POST /api/v1/plugins/{id}/key`     | admin | New credentials for a remote plugin, shown once   |
-| `DELETE /api/v1/plugins/{id}/key`   | admin | Deletes them                                      |
+**Enabling** shows what the plugin asks for first when you did not approve it
+already: a plugin that was put in the plugins folder by hand is shown for approval
+the first time, and a plugin installed through the manager whose files now ask for
+more than you approved is refused until you approve the difference.
 
-Enabling, disabling and key changes are written to the audit log.
+**Resource use** is kept for the life of the plugin, also across a restart:
+
+| Figure          | Meaning                                                                                                                                                                                                                                         |
+| --------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Calls, failed   | Invocations, and the ones that failed (an error, a time-limit stop or an invalid reply).                                                                                                                                                        |
+| Time spent      | The sum of the time of all calls, and the longest call.                                                                                                                                                                                         |
+| Memory, highest | The highest memory sampled in a call. JavaScript: the growth of the heap while the call ran (an estimate, see Failures and limits). WebAssembly: the module's memory when it called the host. A remote plugin is its own process: not measured. |
+| Storage         | The key-value store (keys and bytes) plus the plugin's files.                                                                                                                                                                                   |
+
+The log is the one in [The host API](#the-host-api): the last 200 lines, what the
+plugin wrote and what gonzbd recorded about it.
+
+## Installing a plugin
+
+Install from the dialog under Settings > Plugins > Install plugin. It never installs
+on its first step: the package is downloaded or read, checked and parked for 15
+minutes, and you are shown **what it asks for** (capabilities, hosts, hooks and the
+interface slots it adds) and **how its signature fared**. You approve that, and for a
+package that is not verified you confirm that, and only then are the files put in
+place. There are three ways in:
+
+- **From a file.** A `.zip` or `.tar.gz` of at most 32 MiB, with an optional
+  signature file. The package holds the files of the plugin folder, either at its
+  top or in one folder.
+- **From a catalogue.** The address of a [catalogue](#catalogues): you see its
+  plugins, pick one and gonzbd downloads it, checks the SHA-256 the catalogue lists
+  and its signature.
+- **A remote plugin, from its manifest address.** A remote plugin runs on another
+  machine, so there is nothing to download but its `gonzbd-plugin.json`. It cannot be
+  signed; you always confirm that.
+
+Downloads go through the outbound proxy setting. They follow at most 5 redirects and
+never from https to http. The address of a catalogue or manifest is an admin's
+choice, so it may be on your own network; it is kept for updates, without a query or
+credentials in what the API shows, and sealed in backups.
+
+**Archives are read as carefully as the archives gonzbd unpacks for jobs.** A package
+with an absolute path, a path that leaves its folder (`..`), a backslash or control
+character in a name, a link of any kind or a device file is refused whole; so is one
+with more than 256 files, more than 8 levels of folders, more than 64 MiB once
+unpacked (counted as written, so a compressed bomb stops) or a file listed twice.
+Nothing is written outside the staging folder. A plugin that does not load (a script
+that does not compile, a module that is not WebAssembly) is refused at this step too.
+
+### Approving what it asks for
+
+The approval lists, in words:
+
+| Item            | Shown as                                                                            |
+| --------------- | ----------------------------------------------------------------------------------- |
+| Capabilities    | The name of each and what it lets the plugin do, see [Capabilities](#capabilities). |
+| Hosts           | The allow-list of its HTTP calls (a remote plugin's entry host included).           |
+| Hooks           | The events it is told about.                                                        |
+| Interface slots | The menu entries, pages and panels it adds, from the manifest's `ui` section.       |
+
+gonzbd stores what you approved with the plugin. **An update that asks for more**
+(a new capability, host, hook or slot) shows the difference marked New and needs you
+to approve it again; confirming without it is refused. An update that asks for the
+same or less needs no new approval. The same applies when you enable a plugin whose
+files were replaced by hand.
+
+### Updating, and going back
+
+**Update** on a plugin installed from a catalogue or a manifest address downloads the
+latest version from the same source and stages it like an installation; a plugin
+installed from a file is updated by installing a new file with the same id. The
+plugin **keeps its data**: key-value storage, state, credentials and settings stay
+as they are, only its files change. A running plugin is stopped, its files are
+replaced and it is started again; **if the new version does not start, the previous
+files are put back and the plugin runs as before**, and the log says so.
+
+### Removing a plugin
+
+Remove stops the plugin, deletes its folder and **deletes its data for good**:
+key-value storage, state, credentials, install record and counters. The screen asks
+for a confirmation that says so; the API needs `?confirm=true`. Jobs and their
+history are not touched.
+
+## Signatures and trust
+
+Plugin packages can be signed with **ed25519**. The signature is over the package's
+SHA-256, so it covers every byte of the file; the manifest, with its capabilities, is
+inside it.
+
+- The **digest** is the SHA-256 of the package file (the `.zip` or `.tar.gz`), in
+  lower-case hexadecimal.
+- The **message** that is signed is the ASCII text `gonzbd-plugin-sha256:` followed
+  by the digest. The prefix keeps a signature made for another purpose from passing
+  as a package signature.
+- The **key id** is the first 16 hexadecimal characters of the SHA-256 of the raw
+  32-byte public key.
+- The **signature document** is JSON, next to the package as `<package>.sig` (and
+  the same fields in a catalogue entry):
+
+```json
+{
+  "format": "gonzbd-plugin-signature",
+  "version": 1,
+  "algorithm": "ed25519",
+  "key_id": "15cc10cfaf0fcba5",
+  "sha256": "<digest of the package>",
+  "signature": "<base64 of the 64-byte signature>"
+}
+```
+
+gonzbd checks a signature against its **trusted keys**: the first-party key, which is
+built into gonzbd and cannot be removed, and the keys you add under Settings >
+Plugins > Trusted keys (or `POST /api/v1/plugin-trust-keys`). The outcome is one of:
+
+| Outcome     | What it means                                                                                       | What you are asked                            |
+| ----------- | --------------------------------------------------------------------------------------------------- | --------------------------------------------- |
+| Valid       | The package is what the key's owner signed.                                                         | Only the capability approval                  |
+| Unsigned    | There is no signature. gonzbd cannot tell who made it or whether it was changed.                    | A warning, and an explicit confirmation       |
+| Unknown key | It is signed with a key you do not trust, so gonzbd cannot check it.                                | The same as unsigned, and it names the key id |
+| Invalid     | The signature does not match the package: it was changed after signing, or the signature is forged. | Nothing: it is refused, there is no override  |
+
+A catalogue's checksum is checked first: a download that is not the file the
+catalogue lists is refused as a checksum mismatch.
+
+### Signing your own plugins
+
+The `gonzbd plugin` tool is for authors; it does not touch a running gonzbd:
+
+```sh
+gonzbd plugin keygen -out my.key             # private key (mode 0600) and the public key to share
+gonzbd plugin pack   -o proper-first.zip proper-first/
+gonzbd plugin sign   -key my.key proper-first.zip      # writes proper-first.zip.sig
+gonzbd plugin verify -pub <public key> proper-first.zip
+```
+
+`sign` reads the key from `-key` or, for a CI job, from `GONZBD_PLUGIN_SIGNING_KEY`
+(the content of the key file). Users add your public key under Trusted keys, then
+install `proper-first.zip` with its `.sig` file, or list both in a catalogue.
+
+## Catalogues
+
+A catalogue is a JSON document served over HTTP(S) that lists plugins, each with its
+versions, where to download them, their checksum and signature. It needs no server
+beyond static files:
+
+```json
+{
+  "format": "gonzbd-plugin-catalogue",
+  "version": 1,
+  "name": "My plugins",
+  "plugins": [
+    {
+      "id": "proper-first",
+      "name": "Proper and repack first",
+      "description": "Starts jobs named PROPER or REPACK with high priority.",
+      "kind": "js",
+      "versions": [
+        {
+          "version": "1.2.0",
+          "url": "packages/proper-first-1.2.0.zip",
+          "sha256": "<digest of the package>",
+          "signature": "<base64, as in the signature document>",
+          "key_id": "<key id>",
+          "min_gonzbd": "0.1.0",
+          "capabilities": ["events", "job.write", "log"]
+        }
+      ]
+    }
+  ]
+}
+```
+
+`url` may be relative to the catalogue. `sha256` is required; `signature` and
+`key_id` are optional (an entry without them is listed as unsigned). The
+`capabilities` and `hosts` of an entry are only a preview for the list: the manifest
+inside the package is what is shown for approval and what counts. The highest version
+is the latest. A catalogue is at most 2 MiB and lists at most 500 plugins.
+
+## Plugins in backups
+
+A backup holds the **files of every plugin** (`plugins/<id>/...`, plain files only: no
+links, no staging folder) and, in its database snapshot, their **data**: key-value
+storage, state, install records and the trusted keys. A **remote plugin's signing
+secret** and the address a plugin was installed from are secrets: like server
+passwords they are left out of the snapshot and travel sealed in `secrets.enc`, and a
+restore with the backup key or passphrase brings them back (see [Backup and
+restore](backup.md)). Restoring replaces the plugin folder with the backup's, keeps
+the previous one as `plugins.pre-restore` next to it, and starts the plugins that
+were enabled in the restored state. A backup made before plugins were included
+carries no plugin files, and restoring it leaves the plugin folder alone.
+
+## Native API for the manager
+
+| Call                                           | Needs | What it does                                                                             |
+| ---------------------------------------------- | ----- | ---------------------------------------------------------------------------------------- |
+| `GET /api/v1/plugins`                          | read  | Lists the plugins, running or not                                                        |
+| `GET /api/v1/plugins/{id}`                     | read  | One plugin, with its resource use                                                        |
+| `POST /api/v1/plugins/rescan`                  | admin | Reads the plugins folder again                                                           |
+| `POST /api/v1/plugins/{id}/enable`             | admin | Loads the plugin and starts its events; the body may carry `approve`                     |
+| `POST /api/v1/plugins/{id}/disable`            | admin | Stops it                                                                                 |
+| `GET /api/v1/plugins/{id}/log`                 | read  | The last 200 lines of its log                                                            |
+| `POST /api/v1/plugins/{id}/key`                | admin | New credentials for a remote plugin, shown once                                          |
+| `DELETE /api/v1/plugins/{id}/key`              | admin | Deletes them                                                                             |
+| `POST /api/v1/plugin-installs`                 | admin | Stages a package: multipart `file` (+ `signature`), or JSON `{source, url, id, version}` |
+| `POST /api/v1/plugin-installs/{token}/confirm` | admin | Installs the staged package: `{approve, accept_unsigned, enable}`                        |
+| `DELETE /api/v1/plugin-installs/{token}`       | admin | Discards it                                                                              |
+| `POST /api/v1/plugins/{id}/update`             | admin | Stages the update from the plugin's source                                               |
+| `DELETE /api/v1/plugins/{id}?confirm=true`     | admin | Removes the plugin and its data                                                          |
+| `POST /api/v1/plugin-catalogue`                | admin | Reads a catalogue `{url}`                                                                |
+| `GET /api/v1/plugin-trust-keys`                | read  | The first-party key and the keys you added                                               |
+| `POST /api/v1/plugin-trust-keys`               | admin | Trusts a public key `{public_key, label}`                                                |
+| `DELETE /api/v1/plugin-trust-keys/{id}`        | admin | Stops trusting a key (not the first-party key)                                           |
+
+The shapes are in [`api/openapi.yaml`](https://github.com/piwi3910/gonzbd/blob/main/api/openapi.yaml).
+Errors carry a stable `reason`: `approval_required`, `unsigned_confirm_required`,
+`bad_signature`, `checksum_mismatch`, `invalid_package`, `update_failed`. Staging,
+installing, updating, removing, enabling, disabling, key changes and trusted key
+changes are written to the audit log.
 
 ## The manifest
 

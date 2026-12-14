@@ -8,6 +8,7 @@ import (
 	"fmt"
 	"runtime"
 	"runtime/metrics"
+	"sync/atomic"
 	"time"
 )
 
@@ -71,7 +72,10 @@ type memMeter struct {
 	live, objects *[1]metrics.Sample
 	startLive     uint64
 	base          uint64
+	initial       uint64
 	lastGC        time.Time
+	// peak is the largest growth of the heap objects seen during the call.
+	peak atomic.Uint64
 }
 
 const memCheckEvery = 20 * time.Millisecond
@@ -87,6 +91,7 @@ func readMetric(s *[1]metrics.Sample) uint64 {
 func newMemMeter() *memMeter {
 	m := &memMeter{live: &[1]metrics.Sample{{Name: "/gc/heap/live:bytes"}}, objects: &[1]metrics.Sample{{Name: "/memory/classes/heap/objects:bytes"}}}
 	m.startLive, m.base = readMetric(m.live), readMetric(m.objects)
+	m.initial = m.base
 	return m
 }
 
@@ -96,6 +101,12 @@ func (m *memMeter) exceeded(limit uint64) bool {
 	var growth uint64
 	if objs > m.base {
 		growth = objs - m.base
+	}
+	for {
+		old := m.peak.Load()
+		if growth <= old || m.peak.CompareAndSwap(old, growth) {
+			break
+		}
 	}
 	if growth < limit/2 {
 		return false
@@ -108,4 +119,15 @@ func (m *memMeter) exceeded(limit uint64) bool {
 	live := readMetric(m.live)
 	m.base = readMetric(m.objects)
 	return live > m.startLive+limit
+}
+
+// peakBytes is the highest growth of the heap objects the call was seen at,
+// including right now. It is read after the call, from the calling goroutine.
+func (m *memMeter) peakBytes() uint64 {
+	s := [1]metrics.Sample{{Name: "/memory/classes/heap/objects:bytes"}}
+	var now uint64
+	if objs := readMetric(&s); objs > m.initial {
+		now = objs - m.initial
+	}
+	return max(m.peak.Load(), now)
 }

@@ -10,6 +10,7 @@ import { nlHealth } from "./health.ts";
 import { nlHistory } from "./history.ts";
 import { nlIndexers } from "./indexers.ts";
 import { nlJob } from "./job.ts";
+import { nlPluginManager } from "./pluginManager.ts";
 import { nlQueue } from "./queue.ts";
 import { nlScheduler } from "./scheduler.ts";
 import { nlServers } from "./servers.ts";
@@ -34,6 +35,7 @@ const nl = {
   ...nlHistory,
   ...nlIndexers,
   ...nlJob,
+  ...nlPluginManager,
   ...nlQueue,
   ...nlScheduler,
   ...nlServers,

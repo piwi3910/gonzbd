@@ -85,6 +85,7 @@ func loadWasm(ctx context.Context, _ *Manager, p *plugin) (Instance, error) {
 			return 0
 		}
 		mem := m.Memory()
+		c.h.noteMemory(uint64(mem.Size()))
 		op, ok1 := mem.Read(opPtr, opLen)
 		args, ok2 := mem.Read(argPtr, argLen)
 		var env []byte

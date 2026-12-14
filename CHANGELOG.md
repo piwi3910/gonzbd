@@ -16,6 +16,23 @@ All notable changes to gonzbd are recorded here. The format follows
 
 ### Added
 
+- The plugin manager (GONZBD-199, GONZBD-ADR-16). Settings > Plugins lists the
+  plugins with their state, source and signature, shows each one's capabilities, log
+  and resource use (calls, failures, time spent, memory high-water, storage), and
+  installs plugins from a `.zip` or `.tar.gz` file, a catalogue (a JSON index with
+  versions, checksums and signatures) or a remote plugin's manifest address. Nothing is
+  installed before you approve what the plugin asks for; ed25519 signatures over the
+  package's SHA-256 are verified against the built-in first-party key and the keys
+  you add, an unsigned package needs an explicit confirmation and one whose signature
+  does not match is refused. An update that asks for more needs approval again, keeps
+  the plugin's data and is rolled back when the new version does not start; removing
+  a plugin deletes its files and data after a confirmation. `gonzbd plugin keygen`,
+  `pack`, `sign` and `verify` are for plugin authors. Backups carry the plugin files
+  and data, and a remote plugin's signing secret is sealed like other secrets. New
+  `/api/v1` calls are additive: `plugin-installs`, `plugin-catalogue`,
+  `plugin-trust-keys`, `plugins/{id}/update`, `DELETE plugins/{id}`; `GET
+plugins/{id}` and the list gain `install`, `ui`, `approval_needed` and `stats`, and
+  `enable` accepts an optional `approve` body.
 - Newznab indexers and search inside gonzbd (GONZBD-201, GONZBD-202,
   GONZBD-ADR-17). Settings > Indexers stores indexers with an API key that is
   sealed in backups and masked everywhere, the categories to search, limits of

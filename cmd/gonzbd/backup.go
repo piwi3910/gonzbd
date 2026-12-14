@@ -91,7 +91,7 @@ func backupOffline(ctx context.Context, configPath string, environ []string, pas
 	if err != nil {
 		return err
 	}
-	_, err = backup.WriteFile(ctx, st, out, backup.Options{AppVersion: buildinfo.Version, TempDir: cfg.StateDir, Key: key, Passphrase: passphrase})
+	_, err = backup.WriteFile(ctx, st, out, backup.Options{AppVersion: buildinfo.Version, TempDir: cfg.StateDir, Key: key, Passphrase: passphrase, PluginsDir: filepath.Join(cfg.StateDir, backup.PluginsDir)})
 	return err
 }
 

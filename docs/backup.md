@@ -16,6 +16,10 @@ are not part of a backup.
   of the remote destinations are among them.
 - The remote destinations themselves (where, how often, retention), without
   their credentials in the snapshot.
+- The plugins (GONZBD-199): the files of each plugin folder as the entries
+  `plugins/<id>/...` (plain files only, no links), and in the snapshot their key-value
+  storage, state, install records and trusted keys. See [Plugins in
+  backups](plugins.md#plugins-in-backups).
 
 Signed-in sessions are removed from the copy: restoring a backup signs every
 browser out.
@@ -32,7 +36,7 @@ compacted, so no old value is left in free pages) and written to
   named secrets for custom webhook headers, the credentials of the backup destinations (SFTP, FTP, SMB and WebDAV passwords, an SSH private key, an S3 secret key), notification channel configuration (it can hold a
   token or SMTP password), the archive password of a job, the TOTP secret of a
   user, the web push private key, the outbound and news server proxy URLs, and each server's own proxy
-  URL (they can carry credentials).
+  URL (they can carry credentials), the signing secret of a remote plugin and the address a plugin was installed from.
 
 Password hashes are one-way and stay in the database. Masking in the UI is not
 encryption, and the database itself is not encrypted: everything that is not

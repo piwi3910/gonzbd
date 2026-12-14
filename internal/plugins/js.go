@@ -106,6 +106,9 @@ func (i *jsInstance) Handle(ctx context.Context, h *Host, ev Event) (reply *Repl
 	meter := newMemMeter()
 	done := make(chan struct{})
 	defer close(done)
+	defer func() {
+		h.noteMemory(meter.peakBytes()) // a short call may never have been sampled by the watchdog
+	}()
 	go func() {
 		t := time.NewTicker(jsSampleEvery)
 		defer t.Stop()
