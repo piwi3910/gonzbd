@@ -1,0 +1,43 @@
+import type { Catalogue } from "../index.ts";
+import { nlActivity } from "./activity.ts";
+import { nlAdd } from "./add.ts";
+import { nlAuth } from "./auth.ts";
+import { nlCommon } from "./common.ts";
+import { nlDashboard } from "./dashboard.ts";
+import { nlDiagnostics } from "./diagnostics.ts";
+import { nlFormat } from "./format.ts";
+import { nlHistory } from "./history.ts";
+import { nlJob } from "./job.ts";
+import { nlQueue } from "./queue.ts";
+import { nlScheduler } from "./scheduler.ts";
+import { nlServers } from "./servers.ts";
+import { nlSettingsA } from "./settingsA.ts";
+import { nlSettingsB } from "./settingsB.ts";
+import { nlSettingsC } from "./settingsC.ts";
+import { nlSetup } from "./setup.ts";
+import { nlShell } from "./shell.ts";
+import { nlStatistics } from "./statistics.ts";
+
+// The Dutch catalogue, loaded when Dutch is chosen.
+const nl = {
+  ...nlActivity,
+  ...nlAdd,
+  ...nlAuth,
+  ...nlCommon,
+  ...nlDashboard,
+  ...nlDiagnostics,
+  ...nlFormat,
+  ...nlHistory,
+  ...nlJob,
+  ...nlQueue,
+  ...nlScheduler,
+  ...nlServers,
+  ...nlSettingsA,
+  ...nlSettingsB,
+  ...nlSettingsC,
+  ...nlSetup,
+  ...nlShell,
+  ...nlStatistics,
+} satisfies Catalogue;
+
+export default nl;

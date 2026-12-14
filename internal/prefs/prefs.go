@@ -11,6 +11,7 @@ import (
 	"encoding/json"
 	"errors"
 	"fmt"
+	"regexp"
 	"slices"
 	"time"
 
@@ -25,6 +26,14 @@ var (
 	TimeRanges = []string{"15m", "1h", "6h", "24h", "7d"}
 	Widths     = []string{"s", "m", "l"}
 )
+
+// LanguageAuto follows the browser. Any other language is a BCP 47 tag such
+// as "nl" or "pt-BR"; the interface falls back to English for one it has no
+// catalogue for, so the list of languages lives in the frontend only
+// (GONZBD-192).
+const LanguageAuto = "auto"
+
+var languageTag = regexp.MustCompile(`^[a-z]{2,3}(-[A-Za-z0-9]{2,8})*$`)
 
 // CardIDs are the dashboard cards that exist, in the order of the default
 // layout; the ones after the first nine are the cards a user can add.
@@ -58,9 +67,12 @@ type Prefs struct {
 	Density string `json:"density"`
 	// SpeedUnits only changes how the interface shows and reads speeds; every
 	// API value stays bytes per second.
-	SpeedUnits string    `json:"speed_units"`
-	TimeRange  string    `json:"time_range"`
-	Dashboard  Dashboard `json:"dashboard"`
+	SpeedUnits string `json:"speed_units"`
+	// Language is the language of the interface: "auto" (the browser's) or a
+	// language tag. Display only; text the server writes stays English.
+	Language  string    `json:"language"`
+	TimeRange string    `json:"time_range"`
+	Dashboard Dashboard `json:"dashboard"`
 }
 
 // DefaultCards is the layout of the Customize artboard.
@@ -80,7 +92,7 @@ func DefaultCards() []Card {
 // Defaults are the preferences of a user who saved none.
 func Defaults() Prefs {
 	return Prefs{
-		Theme: "system", Density: "comfortable", SpeedUnits: "bytes", TimeRange: "1h",
+		Theme: "system", Density: "comfortable", SpeedUnits: "bytes", Language: LanguageAuto, TimeRange: "1h",
 		Dashboard: Dashboard{Cards: DefaultCards()},
 	}
 }
@@ -90,6 +102,7 @@ type Patch struct {
 	Theme      *string `json:"theme"`
 	Density    *string `json:"density"`
 	SpeedUnits *string `json:"speed_units"`
+	Language   *string `json:"language"`
 	TimeRange  *string `json:"time_range"`
 	Dashboard  *struct {
 		Cards *[]Card `json:"cards"`
@@ -127,6 +140,12 @@ func (p Prefs) Apply(d Patch) (Prefs, error) {
 			return p, err
 		}
 		p.SpeedUnits = *d.SpeedUnits
+	}
+	if d.Language != nil {
+		if *d.Language != LanguageAuto && !languageTag.MatchString(*d.Language) {
+			return p, &ValidationError{"language", `must be "auto" or a language tag such as "nl"`}
+		}
+		p.Language = *d.Language
 	}
 	if d.TimeRange != nil {
 		if err := oneOf("time_range", *d.TimeRange, TimeRanges); err != nil {

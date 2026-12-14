@@ -9,6 +9,7 @@ import {
 } from "react";
 import { api } from "../api/client.ts";
 import { setSpeedMode } from "../format.ts";
+import { AUTO, setLanguagePref } from "../i18n/index.ts";
 import type { SpeedMode } from "../settings/units.ts";
 
 // Interface preferences (GET/PUT /api/v1/me/preferences): theme, density,
@@ -29,6 +30,8 @@ export interface Preferences {
   density: Density;
   /** How speeds are shown and typed; the API itself stays bytes per second. */
   speed_units: SpeedMode;
+  /** "auto" follows the browser; else a language code the interface has ("en", "nl"). */
+  language: string;
   time_range: string;
   dashboard: { cards: CardPlacement[] };
 }
@@ -54,6 +57,7 @@ export const DEFAULT_PREFS: Preferences = {
   theme: "system",
   density: "comfortable",
   speed_units: "bytes",
+  language: AUTO,
   time_range: "1h",
   dashboard: { cards: DEFAULT_CARDS },
 };
@@ -90,6 +94,11 @@ export function usePrefsState(): PrefsValue {
   current.current = prefs;
   // Every speed on screen follows the preference, at once and without a reload.
   useEffect(() => setSpeedMode(prefs.speed_units), [prefs.speed_units]);
+  // The interface language follows the preference once the server has given
+  // the user's own; until then the language cached on this device stands.
+  useEffect(() => {
+    if (loaded) void setLanguagePref(prefs.language);
+  }, [loaded, prefs.language]);
 
   useEffect(() => {
     let alive = true;
