@@ -8,8 +8,18 @@ import (
 	"strings"
 	"time"
 
+	"github.com/dlclark/regexp2/v2"
 	"github.com/dop251/goja"
 )
+
+// jsRegexTimeout bounds one regular expression match. goja matches with regexp2,
+// which backtracks, and a match cannot be interrupted from outside; regexp2 has a
+// match timeout instead, set here for every expression of the process (goja gives
+// no per-expression hook, and gonzbd uses regexp2 nowhere else). The bound is
+// short: a script that needs more than this for one match is a runaway.
+const jsRegexTimeout = 250 * time.Millisecond
+
+func init() { regexp2.DefaultMatchTimeout = jsRegexTimeout }
 
 // JavaScript plugins run in goja, a pure-Go ECMAScript engine: no cgo, no Node.js,
 // no build step. A call gets a fresh engine, so nothing leaks from one call to
@@ -19,9 +29,11 @@ import (
 // What is enforced, and how:
 //
 //   - Time: the call's context deadline interrupts the engine between
-//     instructions. A single built-in that does not return (a pathological
-//     regular expression) cannot be interrupted; the caller is let go at the
-//     deadline plus a short grace (ErrAbandoned) and the plugin counts a failure.
+//     instructions. A regular expression match cannot be interrupted, so each
+//     match is bounded by jsRegexTimeout and fails the call as a time limit. A
+//     single other built-in that does not return cannot be interrupted; the
+//     caller is let go at the deadline plus a short grace (ErrAbandoned) and the
+//     plugin counts a failure.
 //   - Memory: goja has no heap cap. A sampler looks at the process heap every
 //     2 ms (runtime/metrics); when the heap objects have grown by half the limit
 //     it forces a collection and, if the live heap is more than the limit above
@@ -164,6 +176,9 @@ func jsError(err error) error {
 	var ex *goja.Exception
 	if errors.As(err, &ex) {
 		msg := ex.Value().String()
+		if strings.Contains(msg, "match timeout after") {
+			return &LimitError{What: "time", Detail: "a regular expression match ran past " + jsRegexTimeout.String()}
+		}
 		if o, ok := ex.Value().(*goja.Object); ok {
 			if code := o.Get("code"); code != nil && !goja.IsUndefined(code) {
 				msg = code.String() + ": " + o.Get("message").String()
