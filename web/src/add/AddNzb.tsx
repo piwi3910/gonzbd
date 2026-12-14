@@ -394,7 +394,7 @@ export function AddNzb({
       return it;
     });
     try {
-      await submitAll(
+      const result = await submitAll(
         ordered.map((e) => e.source),
         items,
         {
@@ -404,7 +404,14 @@ export function AddNzb({
           start_paused: startPaused || paused,
         },
       );
-      onAdded(ordered.length, startPaused || paused);
+      // An NZB of an archive that copies a job is skipped by the server.
+      const got = result?.items ?? [];
+      const skipped = got.filter((i) => i.refused).length;
+      const archived = got.length > ordered.length;
+      onAdded(
+        archived ? got.length - skipped : ordered.length,
+        startPaused || paused,
+      );
       onClose();
     } catch (e) {
       setError(describe(e));

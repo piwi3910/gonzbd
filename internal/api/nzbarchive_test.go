@@ -34,6 +34,38 @@ func zipUpload(t *testing.T, fields map[string]string, name string, entries map[
 	return &buf, mw.FormDataContentType()
 }
 
+// TestUploadArchiveDuplicateEntryDialog: an NZB of an archive that copies a
+// job is refused on its own item and the others are added.
+// Fails if the copy rejects the upload (409), is added, or its item lacks
+// refused and the reason.
+func TestUploadArchiveDuplicateEntryDialog(t *testing.T) {
+	e := addEnv(t)
+	body, ct := form(t, nil, nil, [2]string{"Old.nzb", nzbWith("dupapi-a@x")})
+	if rec := e.do(http.MethodPost, "/api/v1/jobs", body, ct); rec.Code != http.StatusCreated {
+		t.Fatalf("%d %s", rec.Code, rec.Body)
+	}
+	body, ct = zipUpload(t, nil, "Pack.zip", map[string]string{"Same.nzb": nzbWith("dupapi-a@x"), "New.nzb": nzbWith("dupapi-b@x")})
+	rec := e.do(http.MethodPost, "/api/v1/jobs", body, ct)
+	if rec.Code != http.StatusCreated {
+		t.Fatalf("%d %s; want the new NZB added", rec.Code, rec.Body)
+	}
+	var resp struct {
+		IDs   []string
+		Items []struct {
+			ID, Name, Reason string
+			Refused          bool
+		}
+	}
+	if err := json.Unmarshal(rec.Body.Bytes(), &resp); err != nil || len(resp.IDs) != 1 || len(resp.Items) != 2 {
+		t.Fatalf("%s, %v", rec.Body, err)
+	}
+	for _, it := range resp.Items {
+		if it.Name == "Same" && (!it.Refused || it.ID != "" || it.Reason == "") || it.Name == "New" && (it.Refused || it.ID == "") {
+			t.Fatalf("item %+v", it)
+		}
+	}
+}
+
 // TestUploadArchiveOfNZBsDialog covers GONZBD-186.2 for the Add NZB dialog:
 // the preview lists one row per NZB of an archive and the upload makes one
 // job per NZB, in the request's category, answered with one item per job.

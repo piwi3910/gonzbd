@@ -421,14 +421,6 @@ func toDTO(j job.Job) jobDTO {
 	}
 }
 
-func toDTOs(js []job.Job) []jobDTO {
-	out := make([]jobDTO, len(js))
-	for i, j := range js {
-		out[i] = toDTO(j)
-	}
-	return out
-}
-
 // publish pushes the job's current state to live clients.
 func (a *API) publish(ctx context.Context, id string) {
 	if a.bus == nil {

@@ -37,6 +37,8 @@ export interface JobList {
 export interface SubmitResult {
   ids: string[];
   jobs: Job[];
+  /** One per file and URL, and per NZB of an archive. */
+  items?: { id: string; name: string; refused?: boolean; reason?: string }[];
 }
 
 export interface Transition {

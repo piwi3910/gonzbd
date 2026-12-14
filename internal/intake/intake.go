@@ -25,6 +25,7 @@ import (
 	"net/http"
 	"net/url"
 	"path/filepath"
+	"sort"
 	"strconv"
 	"strings"
 	"sync"
@@ -242,13 +243,57 @@ func (s *Service) Submit(ctx context.Context, sub Submission) ([]string, error) 
 // SubmitBatch adds several downloads. Every NZB is validated before anything
 // is stored, so a bad or duplicate NZB rejects the whole batch; URL
 // submissions are recorded after the NZB ones. Jobs come back in input order.
+// An NZB of an uploaded archive that is refused as a duplicate does not reject
+// the batch (see SubmitReport); it has no job in the result.
 func (s *Service) SubmitBatch(ctx context.Context, subs []Submission) ([]job.Job, error) {
+	res, err := s.SubmitReport(ctx, subs)
+	if err != nil {
+		return nil, err
+	}
+	if len(res.Refused) == 0 {
+		return res.Jobs, nil
+	}
+	out := make([]job.Job, 0, len(res.Jobs))
+	for _, j := range res.Jobs {
+		if j.ID != "" {
+			out = append(out, j)
+		}
+	}
+	return out, nil
+}
+
+// Refusal is an NZB of an uploaded archive that was not added because it is a
+// duplicate (GONZBD-186): the duplicate action of its category is refuse, and
+// it is an exact copy of a job or of another NZB of the request.
+type Refusal struct {
+	Index      int    // the place in BatchResult.Subs
+	Filename   string // the NZB's file name in the archive
+	Name       string // the job name it would have had
+	Reason     string
+	ExistingID string // the job it duplicates; empty for another NZB of the archive
+}
+
+// BatchResult is what SubmitReport did. Subs are the submissions after
+// archives were expanded (one per NZB), Jobs the job of each, in the same
+// order; a refused NZB has a zero Job.
+type BatchResult struct {
+	Subs    []Submission
+	Jobs    []job.Job
+	Refused []Refusal
+}
+
+// SubmitReport is SubmitBatch that also tells which NZBs of an archive were
+// refused. Only the structural problems of an archive (encrypted, nested,
+// unsafe entries, limits, an unreadable NZB) reject the whole request; a
+// duplicate NZB inside an archive is skipped and listed, and the others
+// become jobs, in one transaction with the record of what was refused.
+func (s *Service) SubmitReport(ctx context.Context, subs []Submission) (BatchResult, error) {
 	if s.stopped.Load() {
-		return nil, ErrShuttingDown
+		return BatchResult{}, ErrShuttingDown
 	}
 	subs, err := s.ExpandArchives(ctx, subs)
 	if err != nil {
-		return nil, err
+		return BatchResult{}, err
 	}
 	type slot struct {
 		idx int
@@ -257,6 +302,7 @@ func (s *Service) SubmitBatch(ctx context.Context, subs []Submission) ([]job.Job
 	}
 	var nzbs []slot
 	var urls []int
+	var refused []Refusal
 	taken := map[int]job.Job{} // entries of an archive that were recorded before
 	for i, sub := range subs {
 		switch {
@@ -264,22 +310,31 @@ func (s *Service) SubmitBatch(ctx context.Context, subs []Submission) ([]job.Job
 			if sub.ArchiveKey != "" {
 				j, ok, err := s.o.Jobs.ByArchiveKey(ctx, sub.ArchiveKey)
 				if err != nil {
-					return nil, err
+					return BatchResult{}, err
 				}
 				if ok {
 					taken[i] = j
 					continue
 				}
+				reason, ok, err := s.o.Jobs.ArchiveRefusal(ctx, sub.ArchiveKey)
+				if err != nil {
+					return BatchResult{}, err
+				}
+				if ok {
+					name, _ := jobName(sub)
+					refused = append(refused, Refusal{Index: i, Filename: sub.Filename, Name: name, Reason: reason})
+					continue
+				}
 			}
 			n, err := s.prepare(ctx, sub)
 			if err != nil {
-				return nil, err
+				return BatchResult{}, err
 			}
 			nzbs = append(nzbs, slot{idx: i, new: n, dup: sub.AllowDuplicate})
 		case sub.URL != "":
 			urls = append(urls, i)
 		default:
-			return nil, ErrNothingToSubmit
+			return BatchResult{}, ErrNothingToSubmit
 		}
 	}
 	out := make([]job.Job, len(subs))
@@ -293,11 +348,18 @@ func (s *Service) SubmitBatch(ctx context.Context, subs []Submission) ([]job.Job
 		for i, sl := range nzbs {
 			news[i], skip[i] = sl.new, sl.dup
 		}
-		jobs, err := s.storeChecked(ctx, news, skip)
+		jobs, refs, err := s.storeChecked(ctx, news, skip)
 		if err != nil {
-			return nil, err
+			return BatchResult{}, err
+		}
+		for _, r := range refs { // r.Index is the place in nzbs
+			r.Index, r.Filename = nzbs[r.Index].idx, subs[nzbs[r.Index].idx].Filename
+			refused = append(refused, r)
 		}
 		for i, sl := range nzbs {
+			if jobs[i].ID == "" {
+				continue
+			}
 			out[sl.idx] = jobs[i]
 			if s.o.OnStored != nil {
 				s.o.OnStored(jobs[i])
@@ -307,37 +369,80 @@ func (s *Service) SubmitBatch(ctx context.Context, subs []Submission) ([]job.Job
 	for _, i := range urls {
 		j, err := s.submitURL(ctx, subs[i])
 		if err != nil {
-			return nil, err
+			return BatchResult{}, err
 		}
 		out[i] = j
 	}
-	return out, nil
+	sort.Slice(refused, func(a, b int) bool { return refused[a].Index < refused[b].Index })
+	return BatchResult{Subs: subs, Jobs: out, Refused: refused}, nil
 }
 
 // storeChecked refuses duplicates among news (except where skip is set) and
-// stores them, as one step under the service lock.
-func (s *Service) storeChecked(ctx context.Context, news []job.NewJob, skip []bool) ([]job.Job, error) {
+// stores them, as one step under the service lock. The result is aligned with
+// news; an NZB of an archive (ArchiveKey set) that is a refused duplicate is
+// left out, with a zero Job, and returned as a Refusal (Index into news)
+// instead of failing the call. The refusals are recorded in the transaction
+// that stores the others.
+func (s *Service) storeChecked(ctx context.Context, news []job.NewJob, skip []bool) ([]job.Job, []Refusal, error) {
 	s.mu.Lock()
 	defer s.mu.Unlock()
 	if s.stopped.Load() {
-		return nil, ErrShuttingDown
+		return nil, nil, ErrShuttingDown
 	}
 	seen := map[string]bool{}
+	var refs []Refusal
+	var keep []int
 	for i, n := range news {
 		if skip[i] {
+			keep = append(keep, i)
 			continue
 		}
+		var dup *job.Dup
+		var err error
 		if seen[n.NZBHash] {
-			return nil, &ErrDuplicate{ExistingName: n.Name}
+			err = &ErrDuplicate{ExistingName: n.Name}
+		} else {
+			seen[n.NZBHash] = true
+			dup, err = s.decideDuplicate(ctx, n.Category, n.NZBHash, n.Name, n.Bytes, "")
 		}
-		seen[n.NZBHash] = true
-		dup, err := s.decideDuplicate(ctx, n.Category, n.NZBHash, n.Name, n.Bytes, "")
 		if err != nil {
-			return nil, err
+			var d *ErrDuplicate
+			if n.ArchiveKey != "" && errors.As(err, &d) {
+				refs = append(refs, Refusal{Index: i, Name: n.Name, Reason: d.Error(), ExistingID: d.ExistingID})
+				continue
+			}
+			return nil, nil, err
 		}
 		news[i].Dup = dup
+		keep = append(keep, i)
 	}
-	return s.store(ctx, news)
+	out := make([]job.Job, len(news))
+	accepted := make([]job.NewJob, len(keep))
+	for k, i := range keep {
+		accepted[k] = news[i]
+	}
+	if len(refs) > 0 {
+		recs := make([]job.ArchiveRefusal, len(refs))
+		for k, r := range refs {
+			recs[k] = job.ArchiveRefusal{Key: news[r.Index].ArchiveKey, Reason: r.Reason}
+		}
+		if len(accepted) > 0 {
+			accepted[0].ArchiveRefusals = recs
+		} else if err := s.o.Jobs.RecordArchiveRefusals(ctx, recs); err != nil {
+			return nil, nil, err
+		}
+	}
+	if len(accepted) == 0 {
+		return out, refs, nil
+	}
+	stored, err := s.store(ctx, accepted)
+	if err != nil {
+		return nil, nil, err
+	}
+	for k, i := range keep {
+		out[i] = stored[k]
+	}
+	return out, refs, nil
 }
 
 // options resolves the category-derived fields of a new job.
