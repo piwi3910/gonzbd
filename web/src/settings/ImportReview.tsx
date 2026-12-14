@@ -5,7 +5,6 @@ import {
   Badge,
   Button,
   Checkbox,
-  Input,
   Select,
   StatCard,
 } from "../ds/index.ts";
@@ -29,6 +28,7 @@ import {
 } from "./import.ts";
 import { checkBadge, checkPath, type StorageCheck } from "./StorageSection.tsx";
 import { formatBytes } from "../format.ts";
+import { PathInput } from "../ui/PathInput.tsx";
 
 const DUP_OPTIONS = [
   { value: "skip", label: "Skip, keep current" },
@@ -106,7 +106,7 @@ function PathRow({
       </td>
       <td>
         <div style={{ width: 280, maxWidth: "100%" }}>
-          <Input
+          <PathInput
             size="sm"
             mono
             value={value}

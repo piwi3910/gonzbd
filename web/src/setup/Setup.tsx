@@ -39,6 +39,7 @@ import {
   type SetupStepId,
 } from "./useSetup.ts";
 import "./setup.css";
+import { PathInput } from "../ui/PathInput.tsx";
 
 const errorText = (e: unknown) =>
   e instanceof Error ? e.message : "Something went wrong";
@@ -340,7 +341,7 @@ function StorageStep({ state, reload, next, back }: StepProps) {
           error={catError}
           onChange={(e) => setName(e.target.value)}
         />
-        <Input
+        <PathInput
           label="Folder"
           mono
           value={dir}

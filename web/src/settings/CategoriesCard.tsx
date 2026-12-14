@@ -35,6 +35,7 @@ import {
   type StorageDir,
 } from "./StorageSection.tsx";
 import type { PostProcessSettings } from "./PostProcessSection.tsx";
+import { PathInput } from "../ui/PathInput.tsx";
 
 interface Draft {
   isNew: boolean;
@@ -468,8 +469,9 @@ export function CategoriesCard({ push }: { push: Push }) {
               error={errors.name}
               onChange={(e) => set({ name: e.target.value })}
             />
-            <Input
+            <PathInput
               label="Output folder"
+              base={completeDir || undefined}
               mono
               value={draft.dir}
               placeholder={completeDir}

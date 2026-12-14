@@ -752,6 +752,20 @@ export async function mockApi(
   resetWebhooksMock();
   const prefsRoute = createPrefsMock(); // GONZBD-140
   const instanceRoute = createInstanceMock(); // GONZBD-154
+  // The folders of the folder browser (GET and POST /api/v1/fs/dirs), per test.
+  const fsTree: Record<string, string[]> = {
+    "/": ["backups", "data", "downloads", "lost+found", "var"],
+    "/downloads": ["incomplete"],
+    "/downloads/incomplete": [],
+    "/data": ["media", "usenet"],
+    "/data/media": ["movies", "tv"],
+    "/data/usenet": ["complete", "incomplete"],
+    "/data/usenet/complete": ["movies", "software", "tv"],
+    "/data/usenet/incomplete": [],
+    "/data/usenet/complete/movies": [],
+    "/data/usenet/complete/software": [],
+    "/data/usenet/complete/tv": [],
+  };
   await page.route("**/api/**", async (route) => {
     const req = route.request();
     const url = new URL(req.url());
@@ -852,6 +866,44 @@ export async function mockApi(
           failed: 0,
           results: body.ids.map((id) => ({ id, ok: true })),
         });
+      }
+      case "GET /api/v1/fs/dirs": {
+        // The folder browser: a small fixed tree, the nearest known folder
+        // for a path that is not in it.
+        let at = new URL(req.url()).searchParams.get("path") ?? "";
+        while (at && at !== "/" && !(at in fsTree)) {
+          at = at.slice(0, at.lastIndexOf("/")) || "/";
+        }
+        if (!(at in fsTree)) at = "/data/usenet/complete";
+        const asked = new URL(req.url()).searchParams.get("path") ?? "";
+        return json(route, {
+          path: at,
+          parent: at === "/" ? "" : at.slice(0, at.lastIndexOf("/")) || "/",
+          fallback: asked !== at,
+          dirs: fsTree[at]!.map((name) => ({
+            name,
+            readable: name !== "lost+found",
+            writable: name !== "lost+found" && name !== "backups",
+          })),
+          truncated: false,
+          writable: true,
+          free_bytes: 3.1e12,
+          roots: [
+            { label: "Complete", path: "/data/usenet/complete" },
+            { label: "Incomplete", path: "/data/usenet/incomplete" },
+            { label: "Root", path: "/" },
+          ],
+        });
+      }
+      case "POST /api/v1/fs/dirs": {
+        const body = JSON.parse(req.postData() ?? "{}") as {
+          path: string;
+          name: string;
+        };
+        const made = `${body.path === "/" ? "" : body.path}/${body.name}`;
+        fsTree[made] = [];
+        (fsTree[body.path] ??= []).push(body.name);
+        return json(route, { path: made }, 201);
       }
       case "GET /api/v1/storage/forecast":
         return json(route, storageForecast);

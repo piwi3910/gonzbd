@@ -44,6 +44,7 @@ import {
   type Source,
 } from "./actions.ts";
 import "./add.css";
+import { PathInput } from "../ui/PathInput.tsx";
 
 type Tab = "upload" | "url" | "paste";
 
@@ -765,8 +766,9 @@ export function AddNzb({
                   }
                   onChange={(e) => setRename(e.target.value)}
                 />
-                <Input
+                <PathInput
                   label="Custom output folder"
+                  base={completeDir || undefined}
                   value={outputDir}
                   placeholder="The category's folder"
                   hint={

@@ -26,6 +26,7 @@ import type { StorageSettingsReply } from "./storageSettings.ts";
 import { KeyRow, useKeys } from "./keys.tsx";
 import { NotificationsSlot } from "./NotificationsSlot.tsx";
 import { WatchSection } from "./WatchSection.tsx";
+import { PathInput } from "../ui/PathInput.tsx";
 
 export interface SeenClient {
   name: string;
@@ -255,7 +256,7 @@ export function SonarrSection({
           >
             <div className="gz-set-inline gz-set-inline--nowrap">
               <div className="gz-set-w--path">
-                <Input
+                <PathInput
                   size="sm"
                   mono
                   value={m.from}

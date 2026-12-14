@@ -1,0 +1,120 @@
+/* The folder browser and the Browse button inside path fields. */
+.az-input-wrap--trail .az-input {
+  padding-right: 40px;
+}
+.gz-pathin__btn {
+  position: absolute;
+  right: 3px;
+  top: 50%;
+  transform: translateY(-50%);
+}
+.gz-fp {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  min-width: 0;
+}
+.gz-fp__bar {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+.gz-fp__crumbs {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 2px;
+  font-family: var(--az-font-mono);
+  font-size: var(--az-text-sm);
+}
+.gz-fp__crumb {
+  display: inline-flex;
+  align-items: center;
+  gap: 2px;
+  color: var(--az-muted);
+}
+.gz-fp__crumbbtn {
+  background: none;
+  border: 0;
+  border-radius: var(--az-radius-sm);
+  color: var(--az-text);
+  cursor: pointer;
+  font: inherit;
+  padding: 4px 6px;
+}
+.gz-fp__crumbbtn:hover {
+  background: var(--az-hover);
+}
+.gz-fp__crumbbtn[aria-current="location"] {
+  font-weight: 600;
+}
+.gz-fp__crumbbtn:focus-visible,
+.gz-fp__item:focus-visible {
+  outline: 2px solid var(--az-focus, var(--az-primary-bg));
+  outline-offset: 1px;
+}
+.gz-fp__new {
+  display: flex;
+  gap: 8px;
+  align-items: flex-start;
+}
+.gz-fp__new .az-field {
+  flex: 1;
+}
+.gz-fp__list {
+  list-style: none;
+  margin: 0;
+  padding: 4px;
+  border: 1px solid var(--az-border-strong);
+  border-radius: var(--az-radius-md);
+  background: var(--az-input-bg);
+  height: 260px;
+  overflow-y: auto;
+}
+.gz-fp__item {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  width: 100%;
+  background: none;
+  border: 0;
+  border-radius: var(--az-radius-sm);
+  color: var(--az-text);
+  cursor: pointer;
+  font-family: var(--az-font-mono);
+  font-size: var(--az-text-sm);
+  padding: 8px 10px;
+  text-align: left;
+}
+.gz-fp__item:hover:not(:disabled) {
+  background: var(--az-hover);
+}
+.gz-fp__item:disabled {
+  color: var(--az-muted);
+  cursor: not-allowed;
+}
+.gz-fp__name {
+  flex: 1;
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+.gz-fp__item small {
+  color: var(--az-muted);
+  font-family: var(--az-font-sans);
+}
+.gz-fp__note {
+  color: var(--az-muted);
+  font-size: var(--az-text-sm);
+  padding: 12px 10px;
+}
+.gz-fp__meta {
+  margin: 0;
+  color: var(--az-muted);
+  font-size: var(--az-text-sm);
+  overflow-wrap: anywhere;
+}
+@media (max-width: 480px) {
+  .gz-fp__list {
+    height: 200px;
+  }
+}

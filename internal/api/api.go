@@ -304,6 +304,7 @@ func (a *API) Routes(mux interface {
 	a.scheduleRoutes(h)
 	a.scheduleOverrideRoutes(h) // GONZBD-145
 	a.storageSettingsRoutes(h)  // GONZBD-153
+	a.fsRoutes(h)
 	a.statsRoutes(h)
 	a.integrationRoutes(h) // GONZBD-155
 	a.activityRoutes(h)
