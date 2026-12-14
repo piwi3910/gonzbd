@@ -30,6 +30,7 @@ import (
 	"github.com/piwi3910/gonzbd/internal/dl"
 	"github.com/piwi3910/gonzbd/internal/engine"
 	"github.com/piwi3910/gonzbd/internal/events"
+	"github.com/piwi3910/gonzbd/internal/hardlink"
 	"github.com/piwi3910/gonzbd/internal/httpserver"
 	"github.com/piwi3910/gonzbd/internal/intake"
 	"github.com/piwi3910/gonzbd/internal/job"
@@ -90,6 +91,7 @@ type app struct {
 	bus     *events.Bus
 	pipe    *postproc.Pipeline
 	du      *directunpack.Manager
+	links   *hardlink.Manager
 	intake  *intake.Service
 	diag    *diagnose.Runner // GONZBD-83
 	tuner   *tuning.Tuner    // adaptive connection tuning (GONZBD-77..79)
@@ -174,6 +176,8 @@ type controller struct {
 	*engine.Engine
 	pipe *postproc.Pipeline
 	du   *directunpack.Manager
+	// links removes the early output links of a job that is cancelled.
+	links *hardlink.Manager
 }
 
 func (c *controller) PausePostProcessing(paused bool) { c.pipe.SetPaused(paused) }
@@ -182,6 +186,7 @@ func (c *controller) PausePostProcessing(paused bool) { c.pipe.SetPaused(paused)
 // files when the engine deletes them.
 func (c *controller) Cancel(ctx context.Context, jobID string, deleteData bool) error {
 	c.pipe.Cancel(jobID)
+	c.links.Discard(jobID)
 	if c.du != nil {
 		c.du.Cancel(jobID)
 	}
@@ -192,6 +197,7 @@ func (c *controller) Cancel(ctx context.Context, jobID string, deleteData bool) 
 // stops the post-processing workers, then removes what the job left.
 func (c *controller) Discard(ctx context.Context, jobID string, deleteData bool) error {
 	c.pipe.Cancel(jobID)
+	c.links.Discard(jobID)
 	if c.du != nil {
 		c.du.Cancel(jobID)
 	}
@@ -370,6 +376,15 @@ func start(ctx context.Context, cfg config.Config, st *store.Store, srv *httpser
 		},
 	}
 	so.Policy = stagePolicy(catRepo, sets, logger) // GONZBD-174, GONZBD-176
+	// GONZBD-188: verified non-archive files are hard-linked into the output
+	// folder while a job downloads, when its category (else the default) says so.
+	links := hardlink.New(hardlink.Options{
+		Store: st, Folders: folders, Logger: logger,
+		Enabled: func(ctx context.Context, j job.Job) bool { return hardLinkFor(ctx, catRepo, sets, j) },
+	})
+	a.links = links
+	so.Early = links
+	jobs.OnChange(links.ObserveJob)
 	if stageOptionsHook != nil {
 		stageOptionsHook(&so)
 	}
@@ -434,6 +449,7 @@ func start(ctx context.Context, cfg config.Config, st *store.Store, srv *httpser
 			du.StartJob(j.ID, files, pw)
 		},
 		OnFileComplete: du.FileComplete,
+		OnFileVerified: func(j job.Job, path, name string) { links.Link(j, path, name) },
 		OnMissing: func(ctx context.Context, id string, total int, by map[string]int) {
 			if err := jobs.RecordMissing(ctx, id, total, by); err != nil {
 				logger.Warn("recording missing articles", "job", id, "err", err)
@@ -487,7 +503,7 @@ func start(ctx context.Context, cfg config.Config, st *store.Store, srv *httpser
 	}
 	mgr.SetTuner(a.tuner)
 	// END adaptive tuning
-	ctl := &controller{Engine: eng, pipe: a.pipe, du: du}
+	ctl := &controller{Engine: eng, pipe: a.pipe, du: du, links: links}
 	if err := applySettings(ctx, sets, ctl); err != nil {
 		return nil, err
 	}
@@ -762,6 +778,10 @@ func start(ctx context.Context, cfg config.Config, st *store.Store, srv *httpser
 	if len(resumed) > 0 {
 		logger.Info("post-processing resumed", "jobs", len(resumed))
 	}
+	// A stop between a job's failure and the removal of its early links.
+	if err := links.Reconcile(ctx); err != nil {
+		logger.Warn("reconciling early output links", "err", err)
+	}
 	if reconcileHook != nil {
 		reconcileHook(ctx)
 	}
@@ -868,6 +888,9 @@ func (a *app) wait() {
 	a.diag.Wait() // GONZBD-83
 	a.intake.Wait()
 	a.pipe.Wait()
+	if a.links != nil {
+		a.links.Close() // GONZBD-188
+	}
 }
 
 func ctxErr(err error) error {

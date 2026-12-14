@@ -49,6 +49,10 @@ type Category struct {
 	// RemoveSamples overrides the global switch for removing sample and
 	// proof files (GONZBD-177) for the category's jobs; nil follows it.
 	RemoveSamples *bool `json:"remove_samples"`
+	// HardLink overrides the global switch for hard-linking verified files
+	// into the complete folder while the job downloads (GONZBD-188) for the
+	// category's jobs; nil follows it.
+	HardLink *bool `json:"hardlink"`
 	// MatchPatterns are names (whole words; "*" matches any run of
 	// characters) that file a job without a category here.
 	MatchPatterns []string `json:"match_patterns"`
@@ -196,20 +200,21 @@ func directFromInt(n int) *bool {
 
 // selectCols are the columns scan reads.
 const selectCols = `name, dir, priority, post_process, position, speed_cap, direct_unpack, match_patterns, start_before_lower, deobfuscate, remove_samples` +
-	`, encrypted_action, duplicate_action, aliases`
+	`, encrypted_action, duplicate_action, aliases, hardlink`
 
 type scanner interface{ Scan(...any) error }
 
 func scan(sc scanner) (Category, error) {
 	var c Category
-	var du, deob, samples int
+	var du, deob, samples, hl int
 	var pat, aliases string
 	if err := sc.Scan(&c.Name, &c.Dir, &c.Priority, &c.PostProcess, &c.Order, &c.SpeedCap, &du, &pat, &c.StartBeforeLower, &deob, &samples,
-		&c.EncryptedAction, &c.DuplicateAction, &aliases); err != nil {
+		&c.EncryptedAction, &c.DuplicateAction, &aliases, &hl); err != nil {
 		return Category{}, err
 	}
 	c.DirectUnpack, c.MatchPatterns, c.Aliases = directFromInt(du), decodePatterns(pat), decodePatterns(aliases)
 	c.Deobfuscate, c.RemoveSamples = directFromInt(deob), directFromInt(samples)
+	c.HardLink = directFromInt(hl)
 	return c, nil
 }
 
@@ -285,8 +290,8 @@ VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, (SELECT COALESCE(MAX(position), 0) + 1 FRO
 }
 
 func setPolicyColumns(ctx context.Context, tx *sql.Tx, c Category) error {
-	_, err := tx.ExecContext(ctx, `UPDATE categories SET encrypted_action = ?, duplicate_action = ?, aliases = ? WHERE name = ? COLLATE NOCASE`,
-		c.EncryptedAction, c.DuplicateAction, encodeAliases(c.Aliases), c.Name)
+	_, err := tx.ExecContext(ctx, `UPDATE categories SET encrypted_action = ?, duplicate_action = ?, aliases = ?, hardlink = ? WHERE name = ? COLLATE NOCASE`,
+		c.EncryptedAction, c.DuplicateAction, encodeAliases(c.Aliases), directToInt(c.HardLink), c.Name)
 	return err
 }
 

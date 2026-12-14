@@ -105,6 +105,14 @@ type Options struct {
 	// path is the file inside the job's incomplete directory. It must not
 	// block.
 	OnFileComplete func(jobID, name, path string)
+	// OnFileVerified, when set, is called once per data file that is complete
+	// and verified: every slice matched its PAR2 checksum while downloading,
+	// or, for a job without usable PAR2 data, every article matched its yEnc
+	// size and CRC and the decoded bytes add up to the file's size. path is
+	// the file inside the job's incomplete directory and name the name it
+	// should have in the output (the PAR2 name when the set knows the file).
+	// PAR2 files are never reported. It must not block (GONZBD-188).
+	OnFileVerified func(j job.Job, path, name string)
 	// OnJobStart, when set, is called when a job's download run starts, before
 	// any OnFileComplete for it, with the names of every file the NZB will
 	// write into the job's incomplete directory. It must not block.

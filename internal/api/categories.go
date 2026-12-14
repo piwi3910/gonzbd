@@ -88,6 +88,7 @@ func (a *API) putCategory(w http.ResponseWriter, r *http.Request) {
 		DirectUnpack     nullableBool `json:"direct_unpack"`
 		Deobfuscate      nullableBool `json:"deobfuscate"`
 		RemoveSamples    nullableBool `json:"remove_samples"`
+		HardLink         nullableBool `json:"hardlink"`
 		MatchPatterns    *[]string    `json:"match_patterns"`
 		Aliases          *[]string    `json:"aliases"`
 		StartBeforeLower *bool        `json:"start_before_lower"`
@@ -105,7 +106,7 @@ func (a *API) putCategory(w http.ResponseWriter, r *http.Request) {
 	c := categories.Category{Name: r.PathValue("name"), Dir: body.Dir, Priority: body.Priority, PostProcess: categories.PPUnpackDelete}
 	if old, err := repo.Get(r.Context(), c.Name); err == nil {
 		c.SpeedCap, c.DirectUnpack, c.MatchPatterns, c.StartBeforeLower = old.SpeedCap, old.DirectUnpack, old.MatchPatterns, old.StartBeforeLower
-		c.Deobfuscate, c.RemoveSamples = old.Deobfuscate, old.RemoveSamples
+		c.Deobfuscate, c.RemoveSamples, c.HardLink = old.Deobfuscate, old.RemoveSamples, old.HardLink
 		c.EncryptedAction, c.DuplicateAction = old.EncryptedAction, old.DuplicateAction
 		c.Aliases = old.Aliases
 	}
@@ -123,6 +124,9 @@ func (a *API) putCategory(w http.ResponseWriter, r *http.Request) {
 	}
 	if body.RemoveSamples.set {
 		c.RemoveSamples = body.RemoveSamples.v
+	}
+	if body.HardLink.set {
+		c.HardLink = body.HardLink.v
 	}
 	if body.MatchPatterns != nil {
 		c.MatchPatterns = *body.MatchPatterns
@@ -142,6 +146,12 @@ func (a *API) putCategory(w http.ResponseWriter, r *http.Request) {
 	if err := a.intake.ValidateCategory(c); err != nil {
 		a.categoryFail(w, err)
 		return
+	}
+	if body.HardLink.set && c.HardLink != nil && *c.HardLink {
+		if err := a.hardLinkRefusal(c.Dir); err != nil {
+			writeFieldErr(w, "hard links are not possible", err.Error(), "hardlink")
+			return
+		}
 	}
 	if err := repo.Put(r.Context(), c); err != nil {
 		a.categoryFail(w, err)

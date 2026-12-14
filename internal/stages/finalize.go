@@ -87,10 +87,26 @@ func (s *Set) Finalize(ctx context.Context, j job.Job) error {
 		}
 		return nil
 	}
-	clean, _ := job.SplitNamePassword(j.Name)
-	dest, err := storage.Publish(ctx, stage, destParent, storage.SafeName(clean, j.ID), opts)
-	if err != nil {
-		return err
+	dest := ""
+	if s.o.Early != nil {
+		// A job that linked finished files into its output folder while it
+		// downloaded (GONZBD-188) keeps that folder: it is completed in place,
+		// so the links stay and nothing is renamed over them.
+		d, ok, err := s.o.Early.Complete(ctx, j, stage, opts)
+		if err != nil {
+			return err
+		}
+		if ok {
+			dest = d
+		}
+	}
+	if dest == "" {
+		clean, _ := job.SplitNamePassword(j.Name)
+		d, err := storage.Publish(ctx, stage, destParent, storage.SafeName(clean, j.ID), opts)
+		if err != nil {
+			return err
+		}
+		dest = d
 	}
 	s.log.Info("output published", "job", j.ID, "output", dest, "files", n)
 

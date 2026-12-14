@@ -6,7 +6,6 @@ import (
 	"errors"
 	"fmt"
 	"os"
-	"path/filepath"
 	"slices"
 	"sync"
 	"sync/atomic"
@@ -441,8 +440,8 @@ func (r *jobRun) markDone(s *segState, n int64) {
 	kick := r.unflushed >= r.e.o.CheckpointBatch || r.unflushedBytes >= r.e.o.CheckpointBytes
 	fin := r.finishedLocked()
 	r.mu.Unlock()
-	if fileDone && r.e.o.OnFileComplete != nil {
-		r.e.o.OnFileComplete(r.j.ID, s.file.name, filepath.Join(r.dir, s.file.name))
+	if fileDone {
+		r.fileComplete(s.file)
 	}
 	r.decoded.Add(n)
 	if !r.e.st.off {
