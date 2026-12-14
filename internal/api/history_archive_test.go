@@ -188,6 +188,18 @@ func TestHistoryArchive(t *testing.T) {
 	if rd.ArchiveDays == nil || *rd.ArchiveDays != 0 {
 		t.Fatalf("archiving must be off by default: %+v", rd)
 	}
+	if rd.KeepDeleted == nil || !*rd.KeepDeleted {
+		t.Fatalf("keeping deleted jobs in the archive must be on by default: %+v", rd)
+	}
+	a.json(t, "PUT", "/api/v1/history/retention", `{"history_retention_days":0,"history_retention_count":0,"history_keep_deleted":false}`, 200, &rd)
+	if rd.KeepDeleted == nil || *rd.KeepDeleted {
+		t.Fatalf("switch off = %+v", rd)
+	}
+	a.json(t, "PUT", "/api/v1/history/retention", `{"history_retention_days":0,"history_retention_count":0}`, 200, &rd)
+	if rd.KeepDeleted == nil || *rd.KeepDeleted {
+		t.Fatalf("an absent value changed the switch: %+v", rd)
+	}
+	a.json(t, "PUT", "/api/v1/history/retention", `{"history_retention_days":0,"history_retention_count":0,"history_keep_deleted":true}`, 200, &rd)
 	if a.prune(t); a.archivedCount(t) != 0 {
 		t.Fatal("jobs were archived with the age unset")
 	}

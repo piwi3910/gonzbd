@@ -306,6 +306,8 @@ export interface Retention {
   history_keep_failed?: boolean;
   /** Finished jobs older than this many days move to the archive; 0 never. */
   history_archive_days?: number;
+  /** A delete through the SABnzbd API archives the job instead of removing it; on when absent. */
+  history_keep_deleted?: boolean;
 }
 
 export interface Status {

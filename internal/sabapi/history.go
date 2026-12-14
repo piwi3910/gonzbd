@@ -284,6 +284,19 @@ func sumDurations(hs []job.Transition) (download, post int64) {
 	return download, post
 }
 
+// keepDeleted reports whether a delete archives (SABnzbd's disable_archive
+// off, the default); without the setting it does.
+func (a *API) keepDeleted(ctx context.Context) bool {
+	s, ok := a.o.Settings.(interface {
+		HistoryKeepDeleted(ctx context.Context) (bool, error)
+	})
+	if !ok {
+		return true
+	}
+	v, err := s.HistoryKeepDeleted(ctx)
+	return err != nil || v
+}
+
 // jobFolder is the job's folder in the incomplete directory, "" when it has
 // none on disk.
 func (a *API) jobFolder(id string) string {
@@ -342,7 +355,8 @@ func (a *API) historyDelete(w http.ResponseWriter, r *http.Request) {
 	ctx := r.Context()
 	delFiles := r.FormValue("del_files") == "1"
 	// SABnzbd archives on delete unless archive=0 asks for a permanent delete.
-	archive := r.FormValue("archive") != "0"
+	// cfg.disable_archive() makes every delete permanent (api.py:547).
+	archive := r.FormValue("archive") != "0" && a.keepDeleted(ctx)
 	value := strings.TrimSpace(r.FormValue("value"))
 	var ids []string
 	switch strings.ToLower(value) {

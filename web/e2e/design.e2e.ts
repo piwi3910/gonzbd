@@ -844,6 +844,9 @@ for (const theme of ["dark", "light"] as Theme[]) {
     await expect(
       page.getByRole("combobox", { name: "Archive after" }),
     ).toHaveValue("30");
+    await expect(
+      page.getByRole("switch", { name: "Keep deleted jobs in the archive" }),
+    ).toBeChecked();
     await audit(page);
   });
 

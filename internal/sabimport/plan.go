@@ -149,6 +149,15 @@ type BandwidthPlan struct {
 	Selected       bool   `json:"selected"`
 }
 
+// HistoryArchivePlan is SABnzbd's disable_archive switch: with it set a
+// delete removes history rows for good, which gonzbd's history_keep_deleted
+// off does the same.
+type HistoryArchivePlan struct {
+	Raw         string `json:"raw"`
+	KeepDeleted bool   `json:"keep_deleted"`
+	Current     bool   `json:"current"`
+}
+
 // Conflict is something the user should look at before applying.
 type Conflict struct {
 	Kind    string `json:"kind"` // server_duplicate, api_key, path, category_dir, category_name, bandwidth
@@ -175,6 +184,8 @@ type Preview struct {
 	Feeds      []FeedPlan     `json:"feeds"`
 	Paths      []PathPlan     `json:"paths"`
 	Bandwidth  *BandwidthPlan `json:"bandwidth,omitempty"`
+	// HistoryArchive is set when the file carries disable_archive.
+	HistoryArchive *HistoryArchivePlan `json:"history_archive,omitempty"`
 
 	// UnsupportedGroups sums what is not imported, each kind with its
 	// reason; PathSuggestions proposes folder mappings (GONZBD-137).
@@ -195,6 +206,8 @@ type State struct {
 	MainKey        string // "" = none stored yet
 	NZBKey         string
 	BandwidthLimit int64
+	// KeepDeleted is gonzbd's history_keep_deleted now.
+	KeepDeleted bool
 	// FeedURLs maps the address of every RSS feed here to its name.
 	FeedURLs      map[string]string
 	CompleteDir   string
@@ -248,6 +261,7 @@ func Plan(_ context.Context, parsed *Parsed, cur State) Preview {
 	b.keys(misc)
 	b.paths(misc)
 	b.bandwidth(misc)
+	b.historyArchive(misc)
 	b.feeds(parsed.Root.Child("rss"), misc)
 	b.unsupportedMisc(misc)
 	b.unsupportedSections(parsed.Root)
@@ -725,6 +739,23 @@ func (b *builder) bandwidth(misc *Section) {
 	}
 	b.item(AreaBandwidth, "", "bandwidth_max", st, raw, "bandwidth_limit", reason)
 	b.p.Bandwidth = bp
+}
+
+// historyArchive maps SABnzbd's disable_archive (misc, boolean, off by
+// default) to history_keep_deleted, its inverse.
+func (b *builder) historyArchive(misc *Section) {
+	raw, ok := misc.Get("disable_archive")
+	raw = strings.TrimSpace(raw)
+	if !ok || raw == "" {
+		return
+	}
+	keep := !boolOr(raw, false)
+	b.p.HistoryArchive = &HistoryArchivePlan{Raw: raw, KeepDeleted: keep, Current: b.cur.KeepDeleted}
+	st, reason := StatusChanged, "SABnzbd's switch is the opposite of this one: disable_archive on means deleted jobs are removed for good"
+	if keep == b.cur.KeepDeleted {
+		st, reason = StatusSupported, "already the same here"
+	}
+	b.item(AreaOther, "", "disable_archive", st, raw, "history_keep_deleted", reason)
 }
 
 // ---- unsupported settings (listed, never read) ----

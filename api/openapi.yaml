@@ -6923,6 +6923,13 @@ components:
             Keep failed jobs out of both limits until they are retried (they
             leave the failed state) or removed. Default false. An absent value
             on PUT leaves the switch as it is.
+        history_keep_deleted:
+          type: boolean
+          description: >
+            A delete through the SABnzbd API moves finished jobs to the archive
+            instead of removing them. Default true, as in SABnzbd; false is
+            SABnzbd's disable_archive and makes every delete permanent, even
+            without archive=0. An absent value on PUT leaves it as it is.
         history_archive_days:
           type: integer
           minimum: 0
@@ -7758,6 +7765,17 @@ components:
             current: { type: integer, format: int64 }
             conflict: { type: boolean }
             selected: { type: boolean }
+        history_archive:
+          type: object
+          nullable: true
+          description: >
+            SABnzbd's disable_archive switch, when the file sets it. It maps to
+            history_keep_deleted, its inverse, and is applied with the import and
+            restored by a rollback.
+          properties:
+            raw: { type: string }
+            keep_deleted: { type: boolean }
+            current: { type: boolean }
         unsupported_groups:
           type: array
           description: What is not imported, by kind, with the reason.
