@@ -41,6 +41,13 @@ jobs:
       - name: Build the WebAssembly example plugin
         # TestPluginWasmRuntime builds it again and runs it in the plugin host.
         run: GOOS=wasip1 GOARCH=wasm go build -o /tmp/wasm-hello.wasm ./sdk/examples/wasm-hello
+      - name: First-party plugin packages are up to date
+        # The packages in plugins/dist and plugins/catalogue.json are what is signed and shipped:
+        # building them again from the sources gives the same bytes, or this step fails.
+        if: matrix.runner == 'ubuntu-24.04'
+        run: |
+          make plugins
+          test -z "$(git status --porcelain plugins)" || { git status --short plugins; echo "run 'make plugins' and commit plugins/ (the signatures must be made again)"; exit 1; }
       - name: Test
         run: go test -race ./...
       - name: Benchmarks

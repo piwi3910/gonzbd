@@ -415,6 +415,39 @@ describe("the bridge", () => {
     expect(window.location.hash).toBe("#/queue");
   });
 
+  it("opens a web address for open, in a tab with no opener, and nothing else", async () => {
+    const open = vi.spyOn(window, "open").mockReturnValue(null);
+    const { win, replies } = await ready();
+    send(
+      win,
+      call("o1", "open", { url: "https://indexer.example/search?q=a" }),
+    );
+    await waitFor(() => expect(replies).toHaveLength(1));
+    expect(open).toHaveBeenCalledWith(
+      "https://indexer.example/search?q=a",
+      "_blank",
+      "noopener,noreferrer",
+    );
+    for (const [i, bad] of [
+      "javascript:alert(1)",
+      "data:text/html,x",
+      "//evil.example",
+      "https://user:pw@evil.example/",
+      "/api/v1/queue",
+      "x".repeat(2001),
+      "",
+    ].entries()) {
+      send(win, call(`o${i + 2}`, "open", { url: bad }));
+    }
+    await waitFor(() => expect(replies).toHaveLength(8));
+    const errs = (replies as { id: string; error?: { code: string } }[]).filter(
+      (r) => r.id !== "o1",
+    );
+    expect(errs.every((r) => r.error?.code === "bad_request")).toBe(true);
+    expect(open).toHaveBeenCalledTimes(1);
+    open.mockRestore();
+  });
+
   it("limits the calls that wait for an answer", async () => {
     let release: () => void = () => {};
     const gate = new Promise<void>((r) => {

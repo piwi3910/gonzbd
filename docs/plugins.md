@@ -20,6 +20,23 @@ runs until an admin enables it. A plugin can also add to the interface: menu ent
 pages, panels and a settings form, see [the interface of a plugin](#the-interface-of-a-plugin). The [SDK](https://github.com/piwi3910/gonzbd/tree/main/sdk)
 has one example of each kind with a README.
 
+## First-party plugins
+
+gonzbd ships three plugins of its own. Each is useful on its own and shows something a built-in setting
+cannot do. They are in the first-party [catalogue](#catalogues) (`plugins/catalogue.json` in the
+repository, packages in `plugins/dist/`), signed with the first-party key, so the manager shows them as
+verified. The catalogue's address, for Settings > Plugins > Install plugin > From a catalogue, is
+`https://raw.githubusercontent.com/piwi3910/gonzbd/main/plugins/catalogue.json`.
+
+| Plugin                                                  | Kind     | What it does                                                                                      |
+| ------------------------------------------------------- | -------- | ------------------------------------------------------------------------------------------------- |
+| [Indexer link for failed jobs](plugins/failure-link.md) | `js`     | A button in the details of a failed job that opens the page of the indexer the release came from. |
+| [Clean up the output](plugins/cleanup.md)               | `wasm`   | Removes the files your rules name from a job's output before it is published.                     |
+| [Job tags](plugins/tagging.md)                          | `remote` | A service you run tags each new job from rules on its name, category and size.                    |
+
+Their sources are in `plugins/<id>/` and `make plugins` builds the packages (reproducibly: the same
+sources and Go version give the same bytes, so the checksum and the signature stay valid).
+
 ## Where plugins live
 
 Each plugin is a folder in `plugins/` under the state directory (`/config` in the
@@ -321,6 +338,7 @@ plugin's log.
 | `http`      | HTTP requests to the hosts in `hosts` (`http.fetch`).                                                                      |
 | `kv`        | A small key-value store of its own, and its settings form (`settings.get`).                                                |
 | `log`       | Writing to its log.                                                                                                        |
+| `files`     | Listing and removing files in the job's staged output at `postprocess.before_publish`, see [Files](#files). `js`, `wasm`.  |
 | `ui`        | Adding menu entries, pages and panels (`ui`), shown in a sandboxed frame; see [the interface](#the-interface-of-a-plugin). |
 
 ## Hooks
@@ -337,8 +355,9 @@ plugin's log.
 a plugin that takes its whole time limit delays only that job's start. gonzbd
 records that the hook ran, so it never runs again for the same job, not even
 after a restart. `postprocess.before_publish` runs
-inside the finalize step; the output is published from the job as the plugins
-left it.
+inside the finalize step, once the output is staged: the plugins see the job and, with the `files`
+capability, the staged files; the output is published from the job and the staged tree as the plugins
+left them.
 
 The two hooks that can change the job are **synchronous**: gonzbd waits for the
 reply, at most the plugin's time limit, and at most 10 seconds for all plugins of
@@ -377,6 +396,18 @@ A reply needs `job.write`. An unknown field, a field the hook does not allow, or
 a category that does not exist makes the reply invalid: nothing is applied and
 the plugin counts a failure.
 
+A reply of a synchronous hook may also write to the plugin's storage, for a plugin that has no
+host API of its own, which is what a remote plugin is:
+
+```json
+{ "store": { "tags.5f0c": "[\"4K\",\"Big\"]" } }
+```
+
+`store` needs the `kv` capability. It takes at most 16 keys, each with a prefix (`tags.<id>`: text,
+a dot, text) and not starting with `settings.`, and values as for `kv.set`. A write that finds the
+prefix full keeps the 200 most recent keys of it and drops the oldest, so a plugin that records
+something for every job never fills its storage. A refused `store` counts as a failure of the call.
+
 ## The host API
 
 The same operations exist for every kind. Arguments and results are JSON.
@@ -393,6 +424,13 @@ The same operations exist for every kind. Arguments and results are JSON.
 | `kv.list`      | `kv`        | `prefix`                                          | `{keys}`                                       |
 | `settings.get` | `kv`        | `key` (optional)                                  | `{found, value}`, or `{values}` without a key  |
 | `plugin.info`  | none        |                                                   | `{id, version, hook}`                          |
+| `files.list`   | `files`     |                                                   | `{files: [{path, size, kind}], truncated}`     |
+| `files.remove` | `files`     | `paths`                                           | `{removed, missing, kept}`                     |
+
+`job.get` also takes `detail: true` (JavaScript: `gonzbd.job.get(id, true)`), which adds where the
+job came from: `source_host`, the host the NZB was fetched from (never the address, which can hold
+an indexer's key), and `meta`, the meta tags of the NZB's head by lower-case name (at most 20 names
+with a few short values each; a name that says it holds a password, key or token is left out).
 
 A refused or failed call carries a stable `code`: `capability_denied`,
 `bad_request`, `not_found`, `limit`, `host_denied` or `failed`.
@@ -466,7 +504,29 @@ its own key instead.
 ```
 
 `reply` says whether the answer can change the job. The job is never sent with
-its NZB, its archive password or its source address.
+its NZB, its archive password or its source address. An event sent to a **remote** plugin that has
+a settings form also carries `settings`: the saved values of the form, secrets left out, because a
+remote plugin has no `settings.get`.
+
+### Files
+
+The `files` capability (`js` and `wasm` plugins, hook `postprocess.before_publish`, which a manifest
+that asks for it has to subscribe to) lists and removes files of the job's **staged output**: the tree
+gonzbd has built and is about to publish. It is made of hard links to the job's downloaded files, so
+removing a file from it never removes a downloaded file and a retry keeps everything.
+
+`files.list` returns the files and links of the tree (not folders, at most 5000, `truncated` says the
+list was cut). `files.remove` takes 1 to 1000 `paths` as `files.list` gave them and removes files,
+links and empty folders; it answers how many were `removed`, `missing` and `kept` (a folder that still
+holds files). The folder is enforced by gonzbd, with the guards of archive extraction: a path that is
+absolute, has `..`, a backslash or a control character, is not in its plain form (`./a`, `a//b`, `a/`)
+or goes through a link is refused with `bad_request`, and one such path refuses the whole call before
+anything is removed. A link as the last element is removed itself and never followed, and the removal
+goes through a handle on the folder, so a link that appears between the check and the removal cannot
+lead out of it. At any other hook the operations answer `not_found`; without the capability,
+`capability_denied`. If the plugins leave no file at all, the job fails with that reason instead of
+publishing an empty output. [Clean up the output](plugins/cleanup.md) is the first-party plugin that
+uses it.
 
 ### HTTP
 
@@ -617,17 +677,18 @@ sets the frame's address again for another page. At most 8 calls of a frame wait
 [`gonzbd-ui.js`](https://github.com/piwi3910/gonzbd/tree/main/sdk/examples/js-hello/ui/gonzbd-ui.js)
 is the page's side: `gonzbdUI.ready()`, `gonzbdUI.call(method, params)` and `gonzbdUI.on(event, fn)`.
 
-| Method                                        | Needs       | Does                                                                                                                                                                                            |
-| --------------------------------------------- | ----------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `hello`, `info`                               | nothing     | The plugin, its capabilities, the methods it may call, `kind` (`page` or `panel`), `page` (the id), `context` (a panel of a job page gets `{ "job": "<id>" }`), `locale`, `theme` and `tokens`. |
-| `theme.get`, `locale.get`                     | nothing     | `{ theme, tokens }` and `{ locale }`.                                                                                                                                                           |
-| `resize` `{ height }`                         | nothing     | A panel's height in pixels (40 to 1200). A page fills the space and ignores it.                                                                                                                 |
-| `navigate` `{ path }`                         | nothing     | Opens a screen of the interface, for example `queue` or `job/<id>`. Never an address outside it.                                                                                                |
-| `jobs.get` `{ id }`                           | `job.read`  | `{ id, name, category, state, priority, bytes }`.                                                                                                                                               |
-| `jobs.change` `{ id, change }`                | `job.write` | The `change` of a hook's reply: name, category, priority, pause, fail.                                                                                                                          |
-| `storage.get`, `.set`, `.delete`, `.list`     | `kv`        | The plugin's own storage, as `kv.*` of the host API.                                                                                                                                            |
-| `http.fetch` `{ url, method, headers, body }` | `http`      | A request made by gonzbd to a host in `hosts`, with the limits of [HTTP](#http); the page has no network.                                                                                       |
-| `log` `{ level, msg }`                        | `log`       | A line in the plugin's log.                                                                                                                                                                     |
+| Method                                        | Needs       | Does                                                                                                                                                                                                |
+| --------------------------------------------- | ----------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `hello`, `info`                               | nothing     | The plugin, its capabilities, the methods it may call, `kind` (`page` or `panel`), `page` (the id), `context` (a panel of a job page gets `{ "job": "<id>" }`), `locale`, `theme` and `tokens`.     |
+| `theme.get`, `locale.get`                     | nothing     | `{ theme, tokens }` and `{ locale }`.                                                                                                                                                               |
+| `resize` `{ height }`                         | nothing     | A panel's height in pixels (40 to 1200). A page fills the space and ignores it.                                                                                                                     |
+| `navigate` `{ path }`                         | nothing     | Opens a screen of the interface, for example `queue` or `job/<id>`. Never an address outside it.                                                                                                    |
+| `open` `{ url }`                              | nothing     | Asks the browser to open an `http://` or `https://` address (no credentials, at most 2000 characters) in a new tab with no opener. The browser allows it only as the result of a click in the page. |
+| `jobs.get` `{ id }`                           | `job.read`  | `{ id, name, category, state, priority, bytes }`.                                                                                                                                                   |
+| `jobs.change` `{ id, change }`                | `job.write` | The `change` of a hook's reply: name, category, priority, pause, fail.                                                                                                                              |
+| `storage.get`, `.set`, `.delete`, `.list`     | `kv`        | The plugin's own storage, as `kv.*` of the host API.                                                                                                                                                |
+| `http.fetch` `{ url, method, headers, body }` | `http`      | A request made by gonzbd to a host in `hosts`, with the limits of [HTTP](#http); the page has no network.                                                                                           |
+| `log` `{ level, msg }`                        | `log`       | A line in the plugin's log.                                                                                                                                                                         |
 
 A method that is not in the table answers `unknown_method`; a method whose capability the plugin did
 not declare answers `capability_denied`. The interface checks that first and does not send the call;
@@ -762,15 +823,18 @@ give it nothing by default and to make everything it gets visible.
   and changing jobs, a small store of its own, a log, HTTP to the hosts it listed.
 - Change a job only at `job.added` and `postprocess.before_publish`, only the
   name, category, priority, pause and failure, and only with `job.write`.
-- See jobs as `{id, name, category, state, priority, bytes}`.
+- See jobs as `{id, name, category, state, priority, bytes}`, and, when it asks for detail, the host
+  its NZB was fetched from and the NZB's meta tags without any that hold a password, key or token.
+- With `files`: list and remove files of the job's staged output at `postprocess.before_publish`, and
+  nothing else on disk; the folder is enforced by gonzbd, see [Files](#files).
 - With `ui`: show a page, a panel and a settings form in the interface, in a frame with no origin
   that can do only what the bridge offers for its other capabilities.
 
 **What it cannot do**
 
-- Read the NZB, the archive password, the source address, settings, credentials,
-  API keys, users, other plugins or their storage.
-- Touch files: JavaScript has no file API and a WebAssembly module has no
+- Read the NZB, the archive password, the address the NZB was fetched from (its host only, when it
+  asks for detail), settings, credentials, API keys, users, other plugins or their storage.
+- Touch files other than through `files`: JavaScript has no file API and a WebAssembly module has no
   pre-opened directory. It cannot start processes or open sockets of its own.
 - Reach a host it did not list, or the local network, loopback or the metadata
   address unless it named that host or address; a redirect cannot add hosts.

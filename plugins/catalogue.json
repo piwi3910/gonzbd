@@ -1,0 +1,59 @@
+{
+  "format": "gonzbd-plugin-catalogue",
+  "version": 1,
+  "name": "gonzbd first-party plugins",
+  "plugins": [
+    {
+      "id": "cleanup",
+      "name": "Clean up the output",
+      "description": "Removes the files your rules name from a job's output just before it is published: by name pattern, extension and size. It works on the staged output only, so the downloaded files stay.",
+      "kind": "wasm",
+      "homepage": "https://piwi3910.github.io/gonzbd/plugins/cleanup/",
+      "versions": [
+        {
+          "version": "1.0.0",
+          "url": "dist/cleanup-1.0.0.zip",
+          "sha256": "d3b1db52ad51e3f098a4ebd7405e2e70d0a46bc25865c4fc9162bc0726649a66",
+          "size": 1327120,
+          "min_gonzbd": "0.1.0",
+          "capabilities": ["events", "files", "kv", "log"]
+        }
+      ]
+    },
+    {
+      "id": "failure-link",
+      "name": "Indexer link for failed jobs",
+      "description": "Adds a link to the details of a failed job that opens the page of the indexer the release came from, so you can report it or look for another copy.",
+      "kind": "js",
+      "homepage": "https://piwi3910.github.io/gonzbd/plugins/failure-link/",
+      "versions": [
+        {
+          "version": "1.0.0",
+          "url": "dist/failure-link-1.0.0.zip",
+          "sha256": "9c67c98498f86defeca7410520f87f51d3226082f298be711b97ca2d8abf5759",
+          "size": 6664,
+          "min_gonzbd": "0.1.0",
+          "capabilities": ["events", "job.read", "kv", "log", "ui"]
+        }
+      ]
+    },
+    {
+      "id": "tagging",
+      "name": "Job tags",
+      "description": "Tags each job when it is added, from rules on its name, category and size, and shows the tags in the job's details. The rules run in a small service you start yourself.",
+      "kind": "remote",
+      "homepage": "https://piwi3910.github.io/gonzbd/plugins/tagging/",
+      "versions": [
+        {
+          "version": "1.0.0",
+          "url": "dist/tagging-1.0.0.zip",
+          "sha256": "e4ab5b57f668e5d3f3f17e209c7b2cdfadc6793b561cafb8315113122d9d8c48",
+          "size": 4126,
+          "min_gonzbd": "0.1.0",
+          "capabilities": ["events", "kv", "ui"],
+          "hosts": ["127.0.0.1:8098"]
+        }
+      ]
+    }
+  ]
+}

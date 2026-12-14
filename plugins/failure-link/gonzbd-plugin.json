@@ -1,0 +1,71 @@
+{
+  "id": "failure-link",
+  "name": "Indexer link for failed jobs",
+  "version": "1.0.0",
+  "description": "Adds a link to the details of a failed job that opens the page of the indexer the release came from, so you can report it or look for another copy.",
+  "kind": "js",
+  "entry": "index.js",
+  "capabilities": ["events", "job.read", "kv", "log", "ui"],
+  "hooks": ["job.failed"],
+  "min_gonzbd": "0.1.0",
+  "limits": { "timeout_ms": 3000, "memory_mb": 32 },
+  "settings": {
+    "fields": [
+      {
+        "key": "templates",
+        "type": "list",
+        "label": { "en": "Indexer pages", "nl": "Pagina's van indexers" },
+        "help": {
+          "en": "One entry per indexer, as: host = address. The address may hold {name} (the release name), {host} and {meta.key} (a meta tag of the NZB). Example: indexer.example = https://indexer.example/search?q={name}",
+          "nl": "Eén regel per indexer, in de vorm: host = adres. In het adres mogen {name} (de naam van de release), {host} en {meta.key} (een meta-tag van de NZB) staan. Voorbeeld: indexer.example = https://indexer.example/search?q={name}"
+        },
+        "max_items": 100
+      },
+      {
+        "key": "meta_keys",
+        "type": "list",
+        "label": {
+          "en": "NZB tags that name the indexer",
+          "nl": "NZB-tags die de indexer noemen"
+        },
+        "help": {
+          "en": "Meta tags in the NZB's head that hold the indexer's name or host, tried in this order. Without any, only the host the NZB was fetched from is used.",
+          "nl": "Meta-tags in de kop van de NZB met de naam of host van de indexer, in deze volgorde geprobeerd. Zonder tags wordt alleen de host gebruikt waar de NZB vandaan kwam."
+        },
+        "max_items": 10,
+        "default": ["indexer"]
+      },
+      {
+        "key": "fallback_home",
+        "type": "boolean",
+        "label": {
+          "en": "Link to the indexer's home page",
+          "nl": "Naar de startpagina van de indexer linken"
+        },
+        "help": {
+          "en": "When no address is listed for an indexer whose host is known, link to its home page.",
+          "nl": "Als er geen adres is opgegeven voor een indexer waarvan de host bekend is, naar zijn startpagina linken."
+        },
+        "default": true
+      }
+    ]
+  },
+  "ui": {
+    "panels": [
+      {
+        "id": "history",
+        "slot": "history-detail",
+        "title": { "en": "Indexer", "nl": "Indexer" },
+        "entry": "panel.html",
+        "height": 110
+      },
+      {
+        "id": "job",
+        "slot": "job-detail",
+        "title": { "en": "Indexer", "nl": "Indexer" },
+        "entry": "panel.html",
+        "height": 110
+      }
+    ]
+  }
+}

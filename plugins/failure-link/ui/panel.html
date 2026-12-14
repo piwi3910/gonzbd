@@ -1,0 +1,51 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <title>Indexer</title>
+    <style>
+      html,
+      body {
+        margin: 0;
+        background: transparent;
+        color: var(--gz-text, #111);
+        font:
+          14px/1.5 system-ui,
+          sans-serif;
+      }
+      main {
+        padding: 4px 0;
+      }
+      .muted {
+        color: var(--gz-muted, #555);
+        margin: 0;
+      }
+      .url {
+        color: var(--gz-text-2, #333);
+        font:
+          12px/1.4 ui-monospace,
+          monospace;
+        margin: 6px 0 0;
+        overflow-wrap: anywhere;
+      }
+      button {
+        font: inherit;
+        padding: 6px 12px;
+        border-radius: 6px;
+        border: 1px solid var(--gz-primary, #2563eb);
+        background: var(--gz-primary, #2563eb);
+        color: var(--gz-primary-text, #fff);
+        cursor: pointer;
+      }
+      button:focus-visible {
+        outline: 2px solid var(--gz-focus, #2563eb);
+        outline-offset: 2px;
+      }
+    </style>
+  </head>
+  <body>
+    <main id="root"></main>
+    <script src="gonzbd-ui.js"></script>
+    <script src="panel.js"></script>
+  </body>
+</html>

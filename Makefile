@@ -4,7 +4,7 @@ VERSION ?= $(shell git describe --tags --always --dirty 2>/dev/null || echo dev)
 BI := github.com/piwi3910/gonzbd/internal/buildinfo
 LDFLAGS := -X $(BI).Version=$(VERSION) -X $(BI).Commit=$(shell git rev-parse HEAD 2>/dev/null) -X $(BI).Date=$(shell date -u +%Y-%m-%dT%H:%M:%SZ)
 
-.PHONY: all web build test test-go test-web lint lint-go lint-web clean
+.PHONY: all web build plugins tagging test test-go test-web lint lint-go lint-web clean
 
 all: web build
 
@@ -13,6 +13,12 @@ web:
 
 build:
 	go build -ldflags "$(LDFLAGS)" -o bin/gonzbd ./cmd/gonzbd
+
+plugins:
+	go run ./scripts/firstparty build
+
+tagging:
+	go build -o bin/gonzbd-tagging ./plugins/tagging
 
 test: test-go test-web
 

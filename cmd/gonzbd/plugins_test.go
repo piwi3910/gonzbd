@@ -87,7 +87,14 @@ function onEvent(e) {
 	}
 
 	var published string
-	fin := h.finalize(func(_ context.Context, j job.Job) error { published = j.Name; return nil }, jobs)
+	bp := h.beforePublish(jobs)
+	fin := func(ctx context.Context, j job.Job) error {
+		j, err := bp(ctx, j, t.TempDir())
+		if err == nil {
+			published = j.Name
+		}
+		return err
+	}
 	if err := fin(ctx, cur); err != nil || published != "Final" {
 		t.Fatalf("finalize: %v, published %q", err, published)
 	}

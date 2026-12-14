@@ -58,6 +58,13 @@ func loadRemote(_ context.Context, m *Manager, p *plugin) (Instance, error) {
 func (*remoteInstance) Close() error { return nil }
 
 func (r *remoteInstance) Handle(ctx context.Context, _ *Host, ev Event) (*Reply, error) {
+	// A remote plugin has no settings.get: its form's values travel with the event, secrets
+	// left out (the plugin is its own process; a secret is for gonzbd's own calls).
+	if len(r.p.manifest.Schema().Fields) > 0 {
+		if v, err := r.m.settingsView(ctx, r.p, false); err == nil && len(v.Values) > 0 {
+			ev.Settings = v.Values
+		}
+	}
 	secret, ok, err := r.m.repo.signingSecret(ctx, r.p.manifest.ID)
 	if err != nil {
 		return nil, err

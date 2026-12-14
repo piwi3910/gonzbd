@@ -14,7 +14,8 @@
 //   gonzbdUI.on("theme", function (theme) { ... })   the theme or the language changed
 //
 // Methods: jobs.get, jobs.change, storage.get|set|delete|list, http.fetch, log (each needs its capability),
-// and info, theme.get, locale.get, resize ({height}, panels only) and navigate ({path}) for everyone.
+// and info, theme.get, locale.get, resize ({height}, panels only), navigate ({path}) and open ({url}, an
+// http or https address in a new tab, from a click) for everyone.
 (function () {
   "use strict";
   var next = 0;

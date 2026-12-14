@@ -59,10 +59,13 @@ const (
 	// CapUI lets it add menu entries, pages and panels to the interface (the "ui"
 	// section of the manifest), shown in a sandboxed frame.
 	CapUI Capability = "ui"
+	// CapFiles lets a js or wasm plugin list and remove files in the job's own
+	// staging folder at postprocess.before_publish, and nowhere else.
+	CapFiles Capability = "files"
 )
 
 // Capabilities lists every capability.
-var Capabilities = []Capability{CapEvents, CapJobRead, CapJobWrite, CapHTTP, CapKV, CapLog, CapUI}
+var Capabilities = []Capability{CapEvents, CapJobRead, CapJobWrite, CapHTTP, CapKV, CapLog, CapUI, CapFiles}
 
 // Hook names. The first two run in the job's own path and may change the job;
 // the others are told after the fact and their reply is ignored.
@@ -226,6 +229,14 @@ func (m *Manifest) Validate() error {
 		}
 		if slices.Contains(m.Hooks[:i], h) {
 			return fmt.Errorf("manifest: hook %q is listed twice", h)
+		}
+	}
+	if m.Has(CapFiles) {
+		if m.Kind == KindRemote {
+			return errors.New(`manifest: the "files" capability is for js and wasm plugins: a remote plugin runs elsewhere and cannot reach the job's files`)
+		}
+		if !m.Subscribed(HookBeforePublish) {
+			return fmt.Errorf(`manifest: the "files" capability works at %s only: subscribe to that hook`, HookBeforePublish)
 		}
 	}
 	if len(m.Hooks) > 0 && !m.Has(CapEvents) {

@@ -26,6 +26,10 @@ type Event struct {
 	Detail string   `json:"detail,omitempty"`
 	// Reply says whether the plugin's reply can change the job (a synchronous hook).
 	Reply bool `json:"reply"`
+	// Settings is the plugin's settings form as saved, secrets left out. Only a remote
+	// plugin is sent it (it has no settings.get of its own); a js or wasm plugin reads
+	// its settings with the host API.
+	Settings map[string]any `json:"settings,omitempty"`
 }
 
 // JobInfo is a job as plugins see it. It never carries the NZB, the archive
@@ -59,7 +63,15 @@ func (c *JobChange) Empty() bool {
 // no change.
 type Reply struct {
 	Change *JobChange `json:"change,omitempty"`
+	// Store writes values to the plugin's key-value storage, for a plugin that has no
+	// host API of its own (a remote one). It needs the "kv" capability and a synchronous
+	// hook, takes at most MaxReplyStore keys, each with a prefix ("tags.<job id>"), and
+	// keeps at most MaxRecentKeys keys of one prefix: the oldest go first.
+	Store map[string]string `json:"store,omitempty"`
 }
+
+// MaxReplyStore bounds the keys of one reply's Store.
+const MaxReplyStore = 16
 
 // Jobs is what the host needs of the job queue.
 type Jobs interface {
@@ -111,9 +123,11 @@ const (
 // WebAssembly plugin through the "gonzbd" import module, a remote plugin
 // through the native API with its key (which carries the same capabilities).
 type Host struct {
-	m       *Manager
-	p       *plugin
-	hook    string
+	m    *Manager
+	p    *plugin
+	hook string
+	// files is the staging folder of the job at postprocess.before_publish; "" elsewhere.
+	files   string
 	calls   int
 	fetches int
 	// mem is the highest memory use seen in this invocation, in bytes.
@@ -141,6 +155,8 @@ var ops = map[string]Capability{
 	"kv.delete":    CapKV,
 	"kv.list":      CapKV,
 	"settings.get": CapKV,
+	"files.list":   CapFiles,
+	"files.remove": CapFiles,
 	"plugin.info":  "",
 }
 
@@ -178,6 +194,10 @@ func (h *Host) Call(ctx context.Context, op string, args []byte) (result []byte,
 		out, err = h.opKV(ctx, op, args)
 	case "settings.get":
 		out, err = h.opSettings(ctx, args)
+	case "files.list":
+		out, err = h.opFilesList(ctx, args)
+	case "files.remove":
+		out, err = h.opFilesRemove(ctx, args)
 	case "plugin.info":
 		out = map[string]any{"id": h.p.manifest.ID, "version": h.p.manifest.Version, "hook": h.hook}
 	}
@@ -226,6 +246,8 @@ func (h *Host) opLog(args []byte) (any, error) {
 func (h *Host) opJobGet(ctx context.Context, args []byte) (any, error) {
 	var a struct {
 		ID string `json:"id"`
+		// Detail adds where the job came from (JobDetail); it costs a read of the NZB's head.
+		Detail bool `json:"detail"`
 	}
 	if err := decodeArgs(args, &a); err != nil {
 		return nil, err
@@ -233,11 +255,39 @@ func (h *Host) opJobGet(ctx context.Context, args []byte) (any, error) {
 	if a.ID == "" || len(a.ID) > 64 {
 		return nil, herr(CodeBadRequest, "id is required")
 	}
+	if dj, ok := h.m.o.Jobs.(DetailJobs); ok && a.Detail {
+		d, err := dj.Detail(ctx, a.ID)
+		if err != nil {
+			return nil, herr(CodeNotFound, "no such job")
+		}
+		return d, nil
+	}
 	j, err := h.m.o.Jobs.Get(ctx, a.ID)
 	if err != nil {
 		return nil, herr(CodeNotFound, "no such job")
 	}
 	return j, nil
+}
+
+// JobDetail is a job with where it came from: what job.get returns when asked for
+// detail. It never carries the address of the NZB, which can hold an indexer's key,
+// only the host it was fetched from, and never the NZB's password.
+type JobDetail struct {
+	JobInfo
+	// SourceHost is the host the NZB was fetched from; empty for an upload.
+	SourceHost string `json:"source_host,omitempty"`
+	// Meta is the NZB's head: its meta tags by lower-case name, at most MaxDetailMeta
+	// names of a few short values each, without the password.
+	Meta map[string][]string `json:"meta,omitempty"`
+}
+
+// MaxDetailMeta bounds the names of a JobDetail's Meta.
+const MaxDetailMeta = 20
+
+// DetailJobs is a Jobs that can also say where a job came from.
+type DetailJobs interface {
+	Jobs
+	Detail(ctx context.Context, id string) (JobDetail, error)
 }
 
 func (h *Host) opJobChange(ctx context.Context, args []byte) (any, error) {

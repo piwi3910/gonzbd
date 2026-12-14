@@ -43,7 +43,30 @@ const LOCAL = new Set([
   "locale.get",
   "resize",
   "navigate",
+  "open",
 ]);
+
+/**
+ * A web address a page may ask the interface to open: http or https, no credentials, no more than 2000
+ * characters. The tab it opens in has no opener, so the page it leads to cannot reach back.
+ */
+export function safeWebAddress(url: unknown): string | null {
+  if (typeof url !== "string" || url.length > 2000) return null;
+  let u: URL;
+  try {
+    u = new URL(url);
+  } catch {
+    return null;
+  }
+  if (
+    (u.protocol !== "http:" && u.protocol !== "https:") ||
+    u.username ||
+    u.password ||
+    !u.hostname
+  )
+    return null;
+  return u.toString();
+}
 
 /** The methods a plugin may call, for the documentation and the tests. */
 export const METHODS = [...LOCAL, ...Object.keys(OPERATIONS)];
@@ -111,6 +134,8 @@ export interface BridgeEnv {
   navigate: (path: string) => boolean;
   /** Sets the height of a panel in pixels. */
   resize: (height: number) => void;
+  /** Asks the browser to open a web address in a new tab with no way back to the interface. */
+  open: (url: string) => boolean;
   /** The page it shows: its id. */
   page: string;
   /** What the panel is about, for example { job: "<id>" }. */
@@ -215,6 +240,16 @@ export function createBridge(
         if (!to || !env.navigate(to))
           return fail("bad_request", "path must be a screen of the interface");
         return { result: { navigated: true } };
+      }
+      case "open": {
+        // Only the person's own click lets a tab open: the browser refuses it without one.
+        const to = safeWebAddress(params.url);
+        if (!to)
+          return fail(
+            "bad_request",
+            "url must be an http:// or https:// address",
+          );
+        return { result: { opened: env.open(to) } };
       }
     }
     const spec = Object.hasOwn(OPERATIONS, method)
