@@ -38,6 +38,12 @@ type submitItem struct {
 	// intake.GuessCategory); empty when none fits. It is advice: the job got
 	// Category.
 	CategoryGuess string `json:"category_guess"`
+	// Refused is set for an NZB of an uploaded archive that was not added
+	// because it duplicates a job (or another NZB of the archive) and the
+	// duplicate action is refuse; the item then has no id and Reason says why.
+	Refused    bool   `json:"refused,omitempty"`
+	Reason     string `json:"reason,omitempty"`
+	ExistingID string `json:"existing_id,omitempty"`
 }
 
 // itemOptions is the per-file entry of the "items" field. Absent fields fall
@@ -300,14 +306,25 @@ func (a *API) submitJobs(w http.ResponseWriter, r *http.Request) {
 		failSubmit(err)
 		return
 	}
-	jobs, err := a.intake.SubmitBatch(r.Context(), subs)
+	res, err := a.intake.SubmitReport(r.Context(), subs)
 	if err != nil {
 		failSubmit(err)
 		return
 	}
-	resp := submitResponse{IDs: make([]string, len(jobs)), Jobs: toDTOs(jobs), Items: make([]submitItem, len(jobs))}
-	for i, j := range jobs {
-		resp.IDs[i] = j.ID
+	subs = res.Subs
+	refused := map[int]intake.Refusal{}
+	for _, f := range res.Refused {
+		refused[f.Index] = f
+	}
+	resp := submitResponse{IDs: []string{}, Jobs: []jobDTO{}, Items: make([]submitItem, len(res.Jobs))}
+	for i, j := range res.Jobs {
+		if f, ok := refused[i]; ok {
+			// An NZB of an archive that duplicates a job is skipped; the others are added.
+			resp.Items[i] = submitItem{Name: f.Name, Refused: true, Reason: f.Reason, ExistingID: f.ExistingID}
+			continue
+		}
+		resp.IDs = append(resp.IDs, j.ID)
+		resp.Jobs = append(resp.Jobs, toDTO(j))
 		resp.Items[i] = submitItem{ID: j.ID, Name: j.Name, Category: j.Category, CategoryGuess: a.intake.GuessFor(r.Context(), guessName(subs[i], j.Name), nil)}
 		if a.bus != nil {
 			a.bus.Publish("jobs", j.ID, toDTO(j))

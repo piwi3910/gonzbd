@@ -75,7 +75,9 @@ paths:
         response lists one item per job. The archive is refused as a whole when
         it is encrypted, holds a nested archive, an entry that is a link or
         leaves its folder, more than 100 files, more than 256 MiB uncompressed,
-        or an NZB over the size limit.
+        or an NZB over the size limit. A duplicate NZB inside an archive does not
+        reject the request: it is skipped and reported as refused in its item
+        (see the duplicate action of its category), and the others are added.
       requestBody:
         required: true
         content:
@@ -7990,6 +7992,21 @@ components:
                   The category the release name looks like (empty when none fits);
                   advice only. /jobs/check-duplicates also uses the NZB's indexer
                   category.
+              refused:
+                type: boolean
+                description: >
+                  Set on an NZB of an uploaded archive that was not added because
+                  it duplicates a job or another NZB of the archive and the
+                  duplicate action is refuse. The item has no id; ids and jobs
+                  list the other NZBs. The other duplicate actions (allow, pause,
+                  fail, backup) and smart matching apply to each NZB on its own.
+              reason:
+                { type: string, description: Why a refused item was skipped. }
+              existing_id:
+                {
+                  type: string,
+                  description: The job a refused item duplicates.,
+                }
     RetryPlan:
       type: object
       description: What a download retry does, read before the job is queued.

@@ -132,6 +132,10 @@ type NewJob struct {
 	// ArchiveKey, when set, records which entry of which uploaded archive the
 	// job is (see ByArchiveKey) in the same transaction.
 	ArchiveKey string
+	// ArchiveRefusals are NZBs of the same archive that were refused as
+	// duplicates; they are recorded in the same transaction (see
+	// ArchiveRefusal).
+	ArchiveRefusals []ArchiveRefusal
 }
 
 // Transition is one recorded state change.
