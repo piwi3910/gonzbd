@@ -1,3 +1,6 @@
+import { t, type MessageKey } from "../i18n/index.ts";
+
+type CardKey = Extract<MessageKey, `prefs.cards.${string}`>;
 import type { CardPlacement, CardWidth } from "./prefs.tsx";
 
 /** The dashboard cards that exist: how the customize screen names them and where they go by default. */
@@ -10,126 +13,147 @@ export interface CardDef {
   width: CardWidth;
 }
 
+/** A card definition whose label and sub line are looked up when read, so they follow the language. */
+function card(
+  id: string,
+  label: CardKey,
+  sub: CardKey,
+  icon: string,
+  width: CardWidth,
+): CardDef {
+  return {
+    id,
+    icon,
+    width,
+    get label() {
+      return t(label);
+    },
+    get sub() {
+      return t(sub);
+    },
+  };
+}
+
 export const CARD_DEFS: CardDef[] = [
-  {
-    id: "speed",
-    label: "Download speed",
-    sub: "Decoded speed and trend",
-    icon: "arrow-down",
-    width: "s",
-  },
-  {
-    id: "remaining",
-    label: "Remaining and ETA",
-    sub: "Bytes left and the ETA",
-    icon: "hourglass",
-    width: "s",
-  },
-  {
-    id: "connections",
-    label: "Connections",
-    sub: "In use against the ceiling",
-    icon: "network",
-    width: "s",
-  },
-  {
-    id: "throughput",
-    label: "Throughput chart",
-    sub: "Network and decoded speed",
-    icon: "chart-line",
-    width: "m",
-  },
-  {
-    id: "servers",
-    label: "Servers",
-    sub: "Speed, connections and quota",
-    icon: "server",
-    width: "s",
-  },
-  {
-    id: "queue",
-    label: "Queue",
-    sub: "Jobs in the queue",
-    icon: "download",
-    width: "l",
-  },
-  {
-    id: "postprocessing",
-    label: "Post-processing",
-    sub: "Verify, repair and extract",
-    icon: "wrench",
-    width: "s",
-  },
-  {
-    id: "recent",
-    label: "Recently finished",
-    sub: "The last five jobs",
-    icon: "history",
-    width: "s",
-  },
-  {
-    id: "storage",
-    label: "Storage forecast",
-    sub: "Free space on the volumes",
-    icon: "hard-drive",
-    width: "s",
-  },
-  {
-    id: "schedule",
-    label: "Schedule now",
-    sub: "Active rule and next change",
-    icon: "calendar-clock",
-    width: "s",
-  },
-  {
-    id: "categories",
-    label: "Today by category",
-    sub: "Bytes and jobs",
-    icon: "chart-column",
-    width: "s",
-  },
-  {
-    id: "activity",
-    label: "Activity",
-    sub: "Last 5 events",
-    icon: "scroll-text",
-    width: "s",
-  },
-  {
-    id: "bottleneck",
-    label: "Bottleneck",
-    sub: "Diagnostics verdict",
-    icon: "gauge",
-    width: "s",
-  },
-  {
-    id: "quota",
-    label: "Block quota",
-    sub: "Days left and cost",
-    icon: "layers",
-    width: "s",
-  },
-  {
-    id: "running",
-    label: "Post-processing running",
-    sub: "Jobs in verify, repair, extract",
-    icon: "wrench",
-    width: "s",
-  },
-  {
-    id: "completed",
-    label: "Completed today",
-    sub: "Jobs and bytes against yesterday",
-    icon: "circle-check",
-    width: "s",
-  },
-  {
-    id: "health",
-    label: "Article health",
-    sub: "Share of articles found",
-    icon: "shield-check",
-    width: "s",
-  },
+  card(
+    "speed",
+    "prefs.cards.speed.label",
+    "prefs.cards.speed.sub",
+    "arrow-down",
+    "s",
+  ),
+  card(
+    "remaining",
+    "prefs.cards.remaining.label",
+    "prefs.cards.remaining.sub",
+    "hourglass",
+    "s",
+  ),
+  card(
+    "connections",
+    "prefs.cards.connections.label",
+    "prefs.cards.connections.sub",
+    "network",
+    "s",
+  ),
+  card(
+    "throughput",
+    "prefs.cards.throughput.label",
+    "prefs.cards.throughput.sub",
+    "chart-line",
+    "m",
+  ),
+  card(
+    "servers",
+    "prefs.cards.servers.label",
+    "prefs.cards.servers.sub",
+    "server",
+    "s",
+  ),
+  card(
+    "queue",
+    "prefs.cards.queue.label",
+    "prefs.cards.queue.sub",
+    "download",
+    "l",
+  ),
+  card(
+    "postprocessing",
+    "prefs.cards.postprocessing.label",
+    "prefs.cards.postprocessing.sub",
+    "wrench",
+    "s",
+  ),
+  card(
+    "recent",
+    "prefs.cards.recent.label",
+    "prefs.cards.recent.sub",
+    "history",
+    "s",
+  ),
+  card(
+    "storage",
+    "prefs.cards.storage.label",
+    "prefs.cards.storage.sub",
+    "hard-drive",
+    "s",
+  ),
+  card(
+    "schedule",
+    "prefs.cards.schedule.label",
+    "prefs.cards.schedule.sub",
+    "calendar-clock",
+    "s",
+  ),
+  card(
+    "categories",
+    "prefs.cards.categories.label",
+    "prefs.cards.categories.sub",
+    "chart-column",
+    "s",
+  ),
+  card(
+    "activity",
+    "prefs.cards.activity.label",
+    "prefs.cards.activity.sub",
+    "scroll-text",
+    "s",
+  ),
+  card(
+    "bottleneck",
+    "prefs.cards.bottleneck.label",
+    "prefs.cards.bottleneck.sub",
+    "gauge",
+    "s",
+  ),
+  card(
+    "quota",
+    "prefs.cards.quota.label",
+    "prefs.cards.quota.sub",
+    "layers",
+    "s",
+  ),
+  card(
+    "running",
+    "prefs.cards.running.label",
+    "prefs.cards.running.sub",
+    "wrench",
+    "s",
+  ),
+  card(
+    "completed",
+    "prefs.cards.completed.label",
+    "prefs.cards.completed.sub",
+    "circle-check",
+    "s",
+  ),
+  card(
+    "health",
+    "prefs.cards.health.label",
+    "prefs.cards.health.sub",
+    "shield-check",
+    "s",
+  ),
 ];
 
 export const cardDef = (id: string): CardDef | undefined =>

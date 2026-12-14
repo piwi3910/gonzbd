@@ -1,11 +1,24 @@
 import { useState } from "react";
 import { Button, Input, Modal, type MenuItem } from "../ds/index.ts";
+import { t, type MessageKey } from "../i18n/index.ts";
 
 /** The timed pauses of the design's menu: label, minutes and the P-chord. */
+const preset = (
+  key: Extract<MessageKey, `shell.pause.${string}`>,
+  minutes: number,
+  kbd: string,
+) => ({
+  get label() {
+    return t(key);
+  },
+  minutes,
+  kbd,
+});
+
 export const PAUSE_PRESETS = [
-  { label: "15 minutes", minutes: 15, kbd: "P 1" },
-  { label: "1 hour", minutes: 60, kbd: "P 2" },
-  { label: "3 hours", minutes: 180, kbd: "P 3" },
+  preset("shell.pause.minutes15", 15, "P 1"),
+  preset("shell.pause.hour1", 60, "P 2"),
+  preset("shell.pause.hours3", 180, "P 3"),
 ];
 
 /** A year: the longest pause the API accepts. */
@@ -17,17 +30,21 @@ export function pauseMenuItems(h: {
   custom: () => void;
 }): MenuItem[] {
   return [
-    { heading: "Pause" },
-    { label: "Until resumed", icon: "pause", onSelect: () => h.pauseFor(0) },
+    { heading: t("shell.pause.heading") },
+    {
+      label: t("shell.pause.untilResumed"),
+      icon: "pause",
+      onSelect: () => h.pauseFor(0),
+    },
     { divider: true },
-    { heading: "For" },
+    { heading: t("shell.pause.for") },
     ...PAUSE_PRESETS.map((p) => ({
       label: p.label,
       icon: "timer",
       kbd: p.kbd,
       onSelect: () => h.pauseFor(p.minutes),
     })),
-    { label: "Custom…", icon: "clock", onSelect: h.custom },
+    { label: t("shell.pause.custom"), icon: "clock", onSelect: h.custom },
   ];
 }
 
@@ -53,17 +70,17 @@ export function CustomPauseDialog({
   return (
     <Modal
       open={open}
-      title="Pause for a custom time"
-      description="Downloads resume by themselves when the time is up"
+      title={t("shell.pause.dialogTitle")}
+      description={t("shell.pause.dialogDescription")}
       onClose={onClose}
       width={420}
       actions={
         <>
           <Button variant="secondary" size="sm" onClick={onClose}>
-            Cancel
+            {t("common.cancel")}
           </Button>
           <Button size="sm" icon="pause" disabled={!valid} onClick={submit}>
-            Pause
+            {t("common.pause")}
           </Button>
         </>
       }
@@ -75,12 +92,12 @@ export function CustomPauseDialog({
         }}
       >
         <Input
-          label="Minutes"
+          label={t("shell.pause.minutes")}
           type="number"
           min={1}
           max={MAX_PAUSE_MINUTES}
           value={text}
-          error={valid ? undefined : "Enter a whole number of minutes"}
+          error={valid ? undefined : t("shell.pause.invalid")}
           onChange={(e) => setText(e.target.value)}
         />
       </form>

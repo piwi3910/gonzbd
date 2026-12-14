@@ -7,6 +7,7 @@ import {
 } from "react";
 import { api, ApiError } from "../api/client.ts";
 import { Button, Toast } from "../ds/index.ts";
+import { t } from "../i18n/index.ts";
 import type { LiveView } from "../events/useEventStream.ts";
 import type { TunerNotice } from "../events/stream.ts";
 
@@ -89,10 +90,10 @@ export function useTunerToasts(live: LiveView): ReactNode {
           busy: false,
           problem:
             e instanceof ApiError && e.status === 409
-              ? "The tuner has changed it since, so there is nothing to undo."
+              ? t("shell.tunerToasts.nothingToUndo")
               : e instanceof Error
                 ? e.message
-                : "Could not undo",
+                : t("shell.tunerToasts.undoFailed"),
         });
       }
     },
@@ -111,7 +112,8 @@ export function useTunerToasts(live: LiveView): ReactNode {
         patch(n.server_id, {
           phase: "failed",
           busy: false,
-          problem: e instanceof Error ? e.message : "Could not clear the pin",
+          problem:
+            e instanceof Error ? e.message : t("shell.tunerToasts.unpinFailed"),
         });
       }
     },
@@ -127,7 +129,10 @@ export function useTunerToasts(live: LiveView): ReactNode {
         <Toast
           key={n.server_id}
           tone="good"
-          title={`${n.name} pinned at ${i.pinned ?? n.from} connections`}
+          title={t("shell.tunerToasts.pinned", {
+            name: n.name,
+            count: i.pinned ?? n.from,
+          })}
           onClose={close}
           action={
             <Button
@@ -136,11 +141,11 @@ export function useTunerToasts(live: LiveView): ReactNode {
               disabled={i.busy}
               onClick={() => void unpin(n)}
             >
-              Clear pin
+              {t("shell.tunerToasts.clearPin")}
             </Button>
           }
         >
-          The tuner leaves it alone until you clear the pin or edit the server
+          {t("shell.tunerToasts.pinnedBody")}
         </Toast>
       );
     }
@@ -149,7 +154,7 @@ export function useTunerToasts(live: LiveView): ReactNode {
         <Toast
           key={n.server_id}
           tone="warn"
-          title="Undo did not work"
+          title={t("shell.tunerToasts.undoNotWorked")}
           onClose={close}
         >
           {i.problem}
@@ -160,7 +165,7 @@ export function useTunerToasts(live: LiveView): ReactNode {
       <Toast
         key={n.server_id}
         tone="warn"
-        title={`${n.name} slowed down`}
+        title={t("shell.tunerToasts.slowed", { name: n.name })}
         onClose={close}
         action={
           <Button
@@ -169,11 +174,11 @@ export function useTunerToasts(live: LiveView): ReactNode {
             disabled={i.busy}
             onClick={() => void undo(n)}
           >
-            Undo
+            {t("shell.tunerToasts.undo")}
           </Button>
         }
       >
-        Tuner reduced it to {n.to} connections after errors
+        {t("shell.tunerToasts.slowedBody", { count: n.to })}
       </Toast>
     );
   });

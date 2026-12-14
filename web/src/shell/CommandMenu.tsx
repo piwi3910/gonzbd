@@ -2,13 +2,14 @@ import { useEffect, useMemo, useState } from "react";
 import type { Job } from "../api/types.ts";
 import { CommandPalette, type CommandItem } from "../ds/index.ts";
 import { formatBytes } from "../format.ts";
+import { t } from "../i18n/index.ts";
 import { fetchQueue, pauseForMinutes } from "../queue/actions.ts";
 import { STATE_LABEL } from "../queue/model.ts";
 import { navigate, NAV, ROUTE_TABLE, type Route } from "../router.ts";
 import { api } from "../api/client.ts";
 import { matchScore, rankItems } from "./rank.ts";
 import {
-  GROUP,
+  groupLabel,
   mergeGroups,
   useServerSearch,
   type SearchResult,
@@ -48,42 +49,44 @@ const GO_HINTS: Partial<Record<Route, string>> = {
 export function buildItems(actions: CommandActions, jobs: Job[]): Cmd[] {
   const items: Cmd[] = [
     {
-      group: "Actions",
-      label: actions.paused ? "Resume all downloads" : "Pause all downloads",
+      group: t("shell.search.groupActions"),
+      label: actions.paused
+        ? t("shell.commandMenu.resumeAll")
+        : t("shell.commandMenu.pauseAll"),
       icon: actions.paused ? "play" : "pause",
       hint: "P",
-      keywords: "pause resume stop start downloads",
+      keywords: t("shell.commandMenu.pauseKeywords"),
       run: actions.togglePause,
     },
     {
-      group: "Actions",
-      label: "Add NZB",
+      group: t("shell.search.groupActions"),
+      label: t("shell.commandMenu.addNzb"),
       icon: "plus",
       hint: "N",
-      keywords: "upload nzb file url new",
+      keywords: t("shell.commandMenu.addKeywords"),
       run: actions.addNzb,
     },
     {
-      group: "Actions",
-      label: "Switch light or dark theme",
+      group: t("shell.search.groupActions"),
+      label: t("shell.commandMenu.switchTheme"),
       icon: "sun",
       hint: "T",
-      keywords: "theme dark light appearance",
+      keywords: t("shell.commandMenu.themeKeywords"),
       run: actions.toggleTheme,
     },
     {
-      group: "Actions",
-      label: "Keyboard shortcuts",
+      group: t("shell.search.groupActions"),
+      label: t("shell.commandMenu.shortcuts"),
       icon: "keyboard",
       hint: "?",
-      keywords: "help keys",
+      keywords: t("shell.commandMenu.shortcutsKeywords"),
       run: actions.showShortcuts,
     },
   ];
   for (const j of jobs) {
     items.push({
       id: `job:${j.id}`,
-      group: "Jobs",
+      group: t("shell.search.groupJobs"),
       label: j.name,
       icon: "download",
       hint: `${STATE_LABEL[j.state]} · ${formatBytes(j.bytes)}`,
@@ -96,12 +99,12 @@ export function buildItems(actions: CommandActions, jobs: Job[]): Cmd[] {
       continue;
     items.push({
       id: `page:${r.route}`,
-      group: "Pages",
+      group: t("shell.commandMenu.groupPages"),
       label: r.crumbs[r.crumbs.length - 1] ?? r.label,
       icon: PAGE_ICONS[r.route] ?? "file-text",
       hint:
         GO_HINTS[r.route] ?? (r.crumbs.length > 1 ? r.crumbs[0] : undefined),
-      keywords: `go to ${r.path}`,
+      keywords: t("shell.commandMenu.goTo", { path: r.path }),
       run: () => navigate(r.route),
     });
   }
@@ -118,7 +121,7 @@ function serverItem(r: SearchResult, actions: CommandActions): Cmd | null {
   const base = {
     id: r.id,
     label: r.title,
-    group: GROUP[r.kind],
+    group: groupLabel(r.kind),
     icon: r.icon,
     hint: r.hint,
   };
@@ -193,7 +196,7 @@ export function CommandMenu({ open, onClose, ...actions }: CommandMenuProps) {
       onQueryChange={query}
       onSelect={(it) => it.run()}
       onClose={onClose}
-      placeholder="Search jobs, servers, settings, or type a command"
+      placeholder={t("shell.commandMenu.placeholder")}
     />
   );
 }

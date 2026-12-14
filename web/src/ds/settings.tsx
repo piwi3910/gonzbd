@@ -1,4 +1,5 @@
 import { Fragment, useState, type ReactNode } from "react";
+import { t } from "../i18n/index.ts";
 import { Icon } from "./Icon.tsx";
 import { Tabs } from "./navigation.tsx";
 import { cx, type Styled } from "./util.ts";
@@ -50,7 +51,7 @@ export function SettingsLayout({
   let lastGroup: string | undefined;
   return (
     <div className={`az-settings ${className}`.trim()} style={style}>
-      <nav className="az-settings__nav" aria-label="Settings">
+      <nav className="az-settings__nav" aria-label={t("ds.settings.nav")}>
         {items.map((it) => {
           const head =
             it.group && it.group !== lastGroup ? (

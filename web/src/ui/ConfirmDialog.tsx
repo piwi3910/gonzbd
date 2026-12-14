@@ -1,4 +1,11 @@
-import { useEffect, useId, useRef, type KeyboardEvent, type ReactNode } from "react";
+import {
+  useEffect,
+  useId,
+  useRef,
+  type KeyboardEvent,
+  type ReactNode,
+} from "react";
+import { t } from "../i18n/index.ts";
 
 interface Props {
   title: string;
@@ -9,13 +16,21 @@ interface Props {
   children: ReactNode;
 }
 
-const FOCUSABLE = "button:not([disabled]), input:not([disabled]), select:not([disabled])";
+const FOCUSABLE =
+  "button:not([disabled]), input:not([disabled]), select:not([disabled])";
 
 /**
  * In-page modal confirmation. Focus moves into it, Tab stays inside, Escape
  * cancels, and focus returns to the control that opened it.
  */
-export function ConfirmDialog({ title, confirmLabel, onConfirm, onCancel, busy, children }: Props) {
+export function ConfirmDialog({
+  title,
+  confirmLabel,
+  onConfirm,
+  onCancel,
+  busy,
+  children,
+}: Props) {
   const titleId = useId();
   const ref = useRef<HTMLDivElement>(null);
 
@@ -48,14 +63,25 @@ export function ConfirmDialog({ title, confirmLabel, onConfirm, onCancel, busy, 
 
   return (
     <div className="backdrop" onKeyDown={onKeyDown}>
-      <div ref={ref} className="dialog" role="dialog" aria-modal="true" aria-labelledby={titleId}>
+      <div
+        ref={ref}
+        className="dialog"
+        role="dialog"
+        aria-modal="true"
+        aria-labelledby={titleId}
+      >
         <h2 id={titleId}>{title}</h2>
         <div className="dialog-body">{children}</div>
         <div className="dialog-actions">
           <button type="button" data-initial onClick={onCancel}>
-            Cancel
+            {t("common.cancel")}
           </button>
-          <button type="button" className="danger" onClick={onConfirm} disabled={busy}>
+          <button
+            type="button"
+            className="danger"
+            onClick={onConfirm}
+            disabled={busy}
+          >
             {confirmLabel}
           </button>
         </div>

@@ -1,5 +1,6 @@
 import { useRef, useState } from "react";
 import { IconButton, Input, type InputProps } from "../ds/index.ts";
+import { t } from "../i18n/index.ts";
 import { FolderPicker, relativeTo } from "./FolderPicker.tsx";
 import "./pathpicker.css";
 
@@ -33,7 +34,7 @@ export function PathInput({ base, ...props }: PathInputProps) {
   const locked = !!props.disabled || !!props.readOnly;
   const name =
     props["aria-label"] ??
-    (typeof props.label === "string" ? props.label : "path");
+    (typeof props.label === "string" ? props.label : t("ui.pathInput.path"));
   const pick = (abs: string) => {
     setOpen(false);
     const input = root.current?.querySelector("input");
@@ -50,7 +51,7 @@ export function PathInput({ base, ...props }: PathInputProps) {
         trailing={
           <IconButton
             icon="folder-open"
-            label={`Browse folders for ${name}`}
+            label={t("ui.pathInput.browse", { name })}
             className="gz-pathin__btn"
             disabled={locked}
             onClick={() => setOpen(true)}

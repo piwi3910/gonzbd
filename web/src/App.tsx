@@ -9,6 +9,7 @@ import {
 import { SetupPage } from "./auth/Forms.tsx";
 import { takeSignInToken } from "./auth/kioskLink.ts";
 import { LoginPage } from "./auth/Login.tsx";
+import { t } from "./i18n/index.ts";
 import { Shell } from "./shell/Shell.tsx";
 
 type Gate =
@@ -39,7 +40,7 @@ export default function App() {
         (e: unknown) =>
           e instanceof Error && e.message
             ? e.message
-            : "That sign-in link is not valid",
+            : t("app.app.badSignInLink"),
       );
     }
     const exchange = kiosk.current ?? Promise.resolve("");
@@ -59,7 +60,7 @@ export default function App() {
         (e: unknown) =>
           setGate({
             kind: "error",
-            message: e instanceof Error ? e.message : "Cannot reach the server",
+            message: e instanceof Error ? e.message : t("app.app.cannotReach"),
           }),
       );
   }, []);
@@ -74,7 +75,7 @@ export default function App() {
   if (gate.kind === "loading") {
     return (
       <main>
-        <p role="status">Loading...</p>
+        <p role="status">{t("app.app.loading")}</p>
       </main>
     );
   }
@@ -83,7 +84,7 @@ export default function App() {
       <main>
         <p role="alert">{gate.message}</p>
         <button type="button" onClick={load}>
-          Retry
+          {t("common.retry")}
         </button>
       </main>
     );

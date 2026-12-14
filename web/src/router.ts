@@ -1,4 +1,8 @@
 import { useEffect, useState } from "react";
+import { t, type MessageKey } from "./i18n/index.ts";
+
+/** The keys of the route and page names: texts without arguments. */
+export type RouteKey = Extract<MessageKey, `app.route.${string}`>;
 import { paneFor, paneLabel } from "./settings/panes.ts";
 
 // A hash router works under any base path without server support for deep
@@ -36,105 +40,105 @@ interface RouteInfo {
   crumbs: string[];
 }
 
+/**
+ * A route table entry whose label and breadcrumbs are looked up when read, so
+ * they follow the language in force.
+ */
+function entry(
+  route: Route,
+  path: string,
+  label: RouteKey,
+  crumbs: RouteKey[],
+): RouteInfo {
+  return {
+    route,
+    path,
+    get label() {
+      return t(label);
+    },
+    get crumbs() {
+      return crumbs.map((k) => t(k));
+    },
+  };
+}
+
 export const ROUTE_TABLE: RouteInfo[] = [
-  {
-    route: "dashboard",
-    path: "dashboard",
-    label: "Dashboard",
-    crumbs: ["Dashboard"],
-  },
-  { route: "queue", path: "queue", label: "Queue", crumbs: ["Queue"] },
-  { route: "job", path: "job", label: "Job", crumbs: ["Queue", "Job"] },
-  { route: "add", path: "add", label: "Add NZB", crumbs: ["Queue", "Add NZB"] },
-  { route: "history", path: "history", label: "History", crumbs: ["History"] },
-  { route: "servers", path: "servers", label: "Servers", crumbs: ["Servers"] },
-  {
-    route: "statistics",
-    path: "statistics",
-    label: "Statistics",
-    crumbs: ["Statistics"],
-  },
-  {
-    route: "scheduler",
-    path: "scheduler",
-    label: "Scheduler",
-    crumbs: ["Scheduler"],
-  },
-  {
-    route: "diagnostics",
-    path: "diagnostics",
-    label: "Diagnostics",
-    crumbs: ["Diagnostics"],
-  },
-  {
-    route: "activity",
-    path: "activity",
-    label: "Activity log",
-    crumbs: ["Activity log"],
-  },
-  {
-    route: "settings",
-    path: "settings",
-    label: "Settings",
-    crumbs: ["Settings"],
-  },
-  {
-    route: "settings-storage",
-    path: "settings/storage",
-    label: "Storage",
-    crumbs: ["Settings", "Storage"],
-  },
-  {
-    route: "settings-backup",
-    path: "settings/backup",
-    label: "Backup",
-    crumbs: ["Settings", "Backup"],
-  },
-  {
-    route: "settings-users",
-    path: "settings/users",
-    label: "Users",
-    crumbs: ["Settings", "Users"],
-  },
-  {
-    route: "settings-webhooks",
-    path: "settings/webhooks",
-    label: "3rd-party integrations",
-    crumbs: ["Settings", "3rd-party integrations"],
-  },
-  {
-    route: "import",
-    path: "import",
-    label: "Import",
-    crumbs: ["Settings", "Import from SABnzbd"],
-  },
-  {
-    route: "api",
-    path: "api",
-    label: "API",
-    crumbs: ["Settings", "API and keys"],
-  },
-  {
-    route: "customize",
-    path: "customize",
-    label: "Customize",
-    crumbs: ["Dashboard", "Customize"],
-  },
-  { route: "setup", path: "setup", label: "Setup", crumbs: ["Setup"] },
-  { route: "states", path: "states", label: "States", crumbs: ["States"] },
+  entry("dashboard", "dashboard", "app.route.dashboard", [
+    "app.route.dashboard",
+  ]),
+  entry("queue", "queue", "app.route.queue", ["app.route.queue"]),
+  entry("job", "job", "app.route.job", ["app.route.queue", "app.route.job"]),
+  entry("add", "add", "app.route.addNzb", [
+    "app.route.queue",
+    "app.route.addNzb",
+  ]),
+  entry("history", "history", "app.route.history", ["app.route.history"]),
+  entry("servers", "servers", "app.route.servers", ["app.route.servers"]),
+  entry("statistics", "statistics", "app.route.statistics", [
+    "app.route.statistics",
+  ]),
+  entry("scheduler", "scheduler", "app.route.scheduler", [
+    "app.route.scheduler",
+  ]),
+  entry("diagnostics", "diagnostics", "app.route.diagnostics", [
+    "app.route.diagnostics",
+  ]),
+  entry("activity", "activity", "app.route.activityLog", [
+    "app.route.activityLog",
+  ]),
+  entry("settings", "settings", "app.route.settings", ["app.route.settings"]),
+  entry("settings-storage", "settings/storage", "app.route.storage", [
+    "app.route.settings",
+    "app.route.storage",
+  ]),
+  entry("settings-backup", "settings/backup", "app.route.backup", [
+    "app.route.settings",
+    "app.route.backup",
+  ]),
+  entry("settings-users", "settings/users", "app.route.users", [
+    "app.route.settings",
+    "app.route.users",
+  ]),
+  entry("settings-webhooks", "settings/webhooks", "app.route.thirdParty", [
+    "app.route.settings",
+    "app.route.thirdParty",
+  ]),
+  entry("import", "import", "app.route.import", [
+    "app.route.settings",
+    "app.route.importFromSabnzbd",
+  ]),
+  entry("api", "api", "app.route.api", [
+    "app.route.settings",
+    "app.route.apiAndKeys",
+  ]),
+  entry("customize", "customize", "app.route.customize", [
+    "app.route.dashboard",
+    "app.route.customize",
+  ]),
+  entry("setup", "setup", "app.route.setup", ["app.route.setup"]),
+  entry("states", "states", "app.route.states", ["app.route.states"]),
 ];
+
+/** An entry of the sidebar: the label is looked up when read. */
+const navEntry = (route: Route, label: RouteKey, icon: string) => ({
+  route,
+  icon,
+  get label() {
+    return t(label);
+  },
+});
 
 /** Entries of the sidebar, in order, with the route that highlights each. */
 export const NAV: { route: Route; label: string; icon: string }[] = [
-  { route: "dashboard", label: "Dashboard", icon: "layout-dashboard" },
-  { route: "queue", label: "Queue", icon: "download" },
-  { route: "history", label: "History", icon: "history" },
-  { route: "servers", label: "Servers", icon: "server" },
-  { route: "statistics", label: "Statistics", icon: "chart-column" },
-  { route: "scheduler", label: "Scheduler", icon: "calendar-clock" },
-  { route: "diagnostics", label: "Diagnostics", icon: "activity" },
-  { route: "activity", label: "Activity log", icon: "scroll-text" },
-  { route: "settings", label: "Settings", icon: "settings" },
+  navEntry("dashboard", "app.route.dashboard", "layout-dashboard"),
+  navEntry("queue", "app.route.queue", "download"),
+  navEntry("history", "app.route.history", "history"),
+  navEntry("servers", "app.route.servers", "server"),
+  navEntry("statistics", "app.route.statistics", "chart-column"),
+  navEntry("scheduler", "app.route.scheduler", "calendar-clock"),
+  navEntry("diagnostics", "app.route.diagnostics", "activity"),
+  navEntry("activity", "app.route.activityLog", "scroll-text"),
+  navEntry("settings", "app.route.settings", "settings"),
 ];
 
 /** The sidebar entry that stays highlighted while a sub-screen is open. */
@@ -184,7 +188,7 @@ export const infoFor = (r: Route): RouteInfo =>
 /** The breadcrumb of a screen; the settings screens end in the name of their pane. */
 export function crumbsFor(r: Route, param: string): string[] {
   if (r === "settings" || r.startsWith("settings-"))
-    return ["Settings", paneLabel(paneFor(r, param))];
+    return [t("app.route.settings"), paneLabel(paneFor(r, param))];
   return infoFor(r).crumbs;
 }
 
