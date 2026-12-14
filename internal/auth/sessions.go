@@ -31,6 +31,9 @@ func (s *Service) sessionsRoutes(mux interface {
 // password reset or deleting the user ends them. Like any request it slides
 // the idle expiry.
 func (s *Service) SessionValid(r *http.Request) bool {
+	if secret, inHeader := bearer(r); secret != "" && s.credentialValid(r, secret, inHeader) {
+		return true // a token or key stream (GONZBD-214)
+	}
 	_, ok := s.lookupSession(r)
 	return ok
 }

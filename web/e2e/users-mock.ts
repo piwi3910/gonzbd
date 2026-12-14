@@ -111,6 +111,52 @@ const passkeys = [
   { id: "p2", name: "iPhone", createdAt: ago(20 * DAY), lastUsedAt: null },
 ];
 
+// Personal API tokens (GONZBD-214).
+const tokens = [
+  {
+    id: "t1",
+    name: "backup script",
+    prefix: "gzt_Ab3d",
+    scope: "write",
+    effective: "write",
+    userId: 1,
+    username: "Pascal",
+    createdAt: ago(30 * DAY),
+    expiresAt: null,
+    lastUsedAt: ago(2 * HOUR),
+    lastIp: "10.0.4.9",
+    expired: false,
+  },
+  {
+    id: "t2",
+    name: "status board",
+    prefix: "gzt_Qw9z",
+    scope: "read",
+    effective: "read",
+    userId: 1,
+    username: "Pascal",
+    createdAt: ago(10 * DAY),
+    expiresAt: new Date(Date.now() + 60 * DAY).toISOString(),
+    lastUsedAt: null,
+    lastIp: "",
+    expired: false,
+  },
+  {
+    id: "t3",
+    name: "old import job",
+    prefix: "gzt_Lm2k",
+    scope: "admin",
+    effective: "admin",
+    userId: 1,
+    username: "Pascal",
+    createdAt: ago(200 * DAY),
+    expiresAt: ago(20 * DAY),
+    lastUsedAt: ago(40 * DAY),
+    lastIp: "10.0.4.31",
+    expired: true,
+  },
+];
+
 /** The signed-in user the session endpoint describes. */
 export const sessionUser = {
   role: "admin",
@@ -159,6 +205,29 @@ export function usersRoute(
       return ok({ ok: true });
     case "PATCH /api/v1/apikeys/k3":
       return ok({ ...clients[2], enabled: true });
+    case "GET /api/v1/me/tokens":
+      return ok({ tokens });
+    case "GET /api/v1/tokens":
+      return ok({
+        tokens: [
+          ...tokens,
+          { ...tokens[1], id: "t4", name: "wall display", username: "Lhams" },
+        ],
+      });
+    case "POST /api/v1/me/tokens":
+      return ok(
+        {
+          ...tokens[1],
+          id: "t9",
+          name: "new script",
+          prefix: "gzt_Zx7c",
+          token: "gzt_mock-token-shown-once-0123456789abcdefghij",
+        },
+        201,
+      );
+    case "DELETE /api/v1/me/tokens/t1":
+    case "DELETE /api/v1/tokens/t4":
+      return ok({ ok: true });
     case "GET /api/v1/auth/passkeys":
       return ok({ passkeys });
     case "DELETE /api/v1/auth/passkeys/p2":

@@ -5,6 +5,7 @@ import (
 	"log/slog"
 	"net/http"
 	"net/url"
+	"strconv"
 	"strings"
 	"time"
 
@@ -153,5 +154,42 @@ func (p *activityParts) onClientKey(r *http.Request, action string, k apikeys.Cl
 		Type: "audit.apikey." + action, Source: activity.SourceAudit, Level: activity.LevelWarn,
 		Title:  "API key " + action,
 		Detail: k.Name + " (" + string(k.Scope) + ")", TargetType: "apikey", TargetID: k.ID,
+	})
+}
+
+// onAPICall records a state-changing call made with a personal token or a per-app key on the
+// native API (GONZBD-214): who, which credential (name and prefix, never the secret), and what.
+func (p *activityParts) onAPICall(c auth.APICall) {
+	title, level := "API call", activity.LevelInfo
+	if c.Denied {
+		title, level = "API call refused", activity.LevelWarn
+	}
+	actor, user := c.User, ""
+	if actor == "" {
+		actor = c.Credential.Name
+	} else {
+		user = "user " + c.User
+	}
+	detail := strings.Join(nonEmpty(c.Method+" "+c.Path+" "+strconv.Itoa(c.Status), c.Credential.Describe(), user, c.IP), " · ")
+	p.svc.Note(context.Background(), activity.Event{
+		Type: "audit.api.call", Source: activity.SourceAudit, Level: level, Title: title, Detail: detail, Actor: actor,
+		TargetType: "api_" + c.Credential.Kind, TargetID: c.Credential.ID,
+	})
+}
+
+// onToken records a personal API token being made or revoked; never the token itself.
+func (p *activityParts) onToken(c auth.TokenChange) {
+	title, typ, level := "API token revoked", "audit.token.revoked", activity.LevelWarn
+	if c.Created {
+		title, typ, level = "API token created", "audit.token.created", activity.LevelInfo
+	}
+	owner := ""
+	if c.Owner != c.By {
+		owner = "owner " + c.Owner
+	}
+	p.svc.Note(context.Background(), activity.Event{
+		Type: typ, Source: activity.SourceAudit, Level: level, Title: title,
+		Detail: strings.Join(nonEmpty(`"`+c.Name+`" (`+c.Prefix+`, `+c.Scope+`)`, owner, c.IP), " · "), Actor: c.By,
+		TargetType: "api_token",
 	})
 }

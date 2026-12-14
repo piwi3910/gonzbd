@@ -38,6 +38,16 @@ that can use SABnzbd as a download client can use gonzbd: add a **SABnzbd**
 download client, enter gonzbd's host and port and its API key, and pick the
 category. No plugin is needed.
 
+## Two public APIs
+
+Both APIs are public and supported. The SABnzbd-compatible API stays a
+compatibility layer, shaped by SABnzbd and the apps that use it. gonzbd's own
+native API (`/api/v1`, described in [api/openapi.yaml](api/openapi.yaml))
+covers everything the web interface does, including features SABnzbd does not
+have. Scripts and tools call it with a personal API token or a per-app key, with
+a documented versioning and deprecation policy and a per-credential rate limit.
+See [the API docs](docs/api.md) and the [API reference](docs/api-reference.md).
+
 - **Supported modes:** `version`, `auth`, `get_config`, `get_cats`,
   `fullstatus`, `addfile`, `addurl`, `addid`, `queue` (list, delete, pause,
   resume, priority, purge), `history` (list, delete), `pause`, `resume`,

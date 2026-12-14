@@ -26,6 +26,7 @@ import (
 	"sync"
 	"time"
 
+	"github.com/piwi3910/gonzbd/internal/apikeys"
 	"github.com/piwi3910/gonzbd/internal/httpserver"
 	"github.com/piwi3910/gonzbd/internal/store"
 )
@@ -75,6 +76,20 @@ type Options struct {
 	// OnIdleTimeout, when set, is told when an admin changes the idle
 	// timeout. It must not block.
 	OnIdleTimeout func(IdleTimeoutChange)
+
+	// Keys, when set, lets the per-app API keys (the SABnzbd keys and the client keys) call
+	// /api/v1 within their scope (GONZBD-214).
+	Keys *apikeys.Repo
+	// RatePerSecond and RateBurst limit each token or key on /api/v1 with a token bucket:
+	// DefaultRate and DefaultBurst when zero.
+	RatePerSecond float64
+	RateBurst     int
+	// OnAPICall, when set, is told about every state-changing call made with a token or key,
+	// and about refused ones (the activity log records them with the credential). It must not
+	// block and never receives the secret.
+	OnAPICall func(APICall)
+	// OnToken, when set, is told when a personal token is made or revoked. It must not block.
+	OnToken func(TokenChange)
 }
 
 // PasskeyChange describes a passkey being added or removed.
@@ -111,6 +126,13 @@ type Service struct {
 	onIdle    func(IdleTimeoutChange)
 	idle      idleState
 	limiter   *limiter
+	keys      *apikeys.Repo
+	limits    *buckets // per token or key (GONZBD-214)
+	failures  *buckets // per address, for credentials nobody holds
+	onAPICall func(APICall)
+	onToken   func(TokenChange)
+	touchMu   sync.Mutex
+	touched   map[string]time.Time // last use of each token written to the database
 	dummyOnce sync.Once
 	dummy     string // a valid hash verified when the username is wrong, to equalise timing
 }
@@ -148,6 +170,16 @@ func New(st *store.Store, o Options) *Service {
 	}
 	s.limiter = newLimiter(s.now)
 	s.chal = newChallenges(s.now)
+	s.keys, s.onAPICall, s.onToken, s.touched = o.Keys, o.OnAPICall, o.OnToken, map[string]time.Time{}
+	rate, burst := o.RatePerSecond, float64(o.RateBurst)
+	if rate <= 0 {
+		rate = DefaultRate
+	}
+	if burst < 1 {
+		burst = DefaultBurst
+	}
+	s.limits = newBuckets(s.now, rate, burst)
+	s.failures = newBuckets(s.now, failRate, failBurst)
 	return s
 }
 
@@ -181,8 +213,14 @@ type ctxKey struct{}
 
 // FromContext returns the user the auth middleware signed in for the request.
 func FromContext(ctx context.Context) (User, bool) {
-	sess, ok := ctx.Value(ctxKey{}).(sessionInfo)
-	return sess.user, ok
+	if sess, ok := ctx.Value(ctxKey{}).(sessionInfo); ok {
+		return sess.user, true
+	}
+	// A personal token acts as its user; a per-app key has no user.
+	if p, ok := ctx.Value(principalKey{}).(principal); ok && p.hasUser {
+		return p.user, true
+	}
+	return User{}, false
 }
 
 // Routes registers the auth endpoints.
@@ -199,6 +237,7 @@ func (s *Service) Routes(mux interface {
 	s.idleRoutes(mux)
 	s.totpRoutes(mux)
 	s.passkeyRoutes(mux)
+	s.tokensRoutes(mux)
 }
 
 // Middleware enforces authentication, CSRF protection and roles.
@@ -209,8 +248,7 @@ func (s *Service) Middleware(next http.Handler) http.Handler {
 			next.ServeHTTP(w, r)
 			return
 		}
-		exempt := path == pathSession || path == pathSetup || path == pathLogin ||
-			path == pathPasskeyLoginBegin || path == pathPasskeyLoginFinish || path == pathTokenLogin
+		exempt := exemptPath(path)
 		hasUser, err := s.hasUser(r.Context())
 		if err != nil {
 			s.log.Error("auth: user lookup", "err", err)
@@ -224,6 +262,12 @@ func (s *Service) Middleware(next http.Handler) http.Handler {
 		if exempt {
 			next.ServeHTTP(w, r)
 			return
+		}
+		// A token or key (GONZBD-214) is checked instead of a session: no cookie, so no CSRF.
+		if secret, inHeader := bearer(r); secret != "" {
+			if s.serveCredential(w, r, next, path, secret, inHeader) {
+				return
+			}
 		}
 		sess, ok := s.lookupSession(r)
 		if !ok {
@@ -268,7 +312,7 @@ func viewerMay(method, path string) bool {
 	if !stateChanging(method) {
 		switch {
 		case path == "/api/v1/users", strings.HasPrefix(path, "/api/v1/users/"),
-			path == "/api/v1/apikeys", strings.HasPrefix(path, "/api/v1/apikeys/"),
+			path == "/api/v1/apikeys", strings.HasPrefix(path, "/api/v1/apikeys/"), path == "/api/v1/tokens",
 			strings.HasPrefix(path, "/api/v1/backup"), strings.HasPrefix(path, "/api/v1/import/"),
 			path == "/api/v1/fs/dirs", path == "/api/v1/settings/postprocess/passwords",
 			strings.HasSuffix(path, "/password/reveal"), strings.HasSuffix(path, "/url/reveal"):
@@ -281,6 +325,10 @@ func viewerMay(method, path string) bool {
 		path == "/api/v1/auth/passkeys/register/begin" || path == "/api/v1/auth/passkeys/register/finish"):
 		return true
 	case method == http.MethodDelete && (strings.HasPrefix(path, "/api/v1/auth/passkeys/") || strings.HasPrefix(path, "/api/v1/sessions/")):
+		return true
+	// A viewer's own tokens: the handler allows only read tokens for a viewer.
+	case method == http.MethodPost && path == "/api/v1/me/tokens",
+		method == http.MethodDelete && strings.HasPrefix(path, "/api/v1/me/tokens/"):
 		return true
 	}
 	return false

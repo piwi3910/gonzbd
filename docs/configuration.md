@@ -65,6 +65,8 @@ variables. Where the bare binary differs it is stated.
 | `public_url`       | `GONZBD_PUBLIC_URL`       | none          | The address users reach gonzbd at (`scheme://host[:port]`). Passkeys use its host as the relying party id; behind a reverse proxy they need it. See [users.md](users.md).           |
 | `secure_cookie`    | `GONZBD_SECURE_COOKIE`    | `false`       | Always set `Secure` on the session cookie. When false it still follows TLS or a trusted proxy's `X-Forwarded-Proto: https`.                                                         |
 | `memory_budget`    | `GONZBD_MEMORY_BUDGET`    | `0` (256 MiB) | Bytes of decoded article data in flight or buffered; 16 MiB to 64 GiB. Also sizes the tuner's slot budget.                                                                          |
+| `api_rate`         | `GONZBD_API_RATE`         | `0` (20)      | Requests a second each API token or per-app key may make on `/api/v1`; over it the answer is `429` with `Retry-After`. Browser sessions are not limited. See [API](api.md).         |
+| `api_burst`        | `GONZBD_API_BURST`        | `0` (60)      | How many requests one token or key may make at once before `api_rate` applies.                                                                                                      |
 
 ### Directories
 

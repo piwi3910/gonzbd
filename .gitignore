@@ -17,3 +17,4 @@
 
 # Go test binaries (go test -c)
 *.test
+__pycache__/

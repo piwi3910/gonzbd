@@ -35,6 +35,9 @@ var viewerSelfService = map[string]bool{
 	"POST /api/v1/auth/passkeys/register/finish": true,
 	"DELETE /api/v1/auth/passkeys/{id}":          true,
 	"DELETE /api/v1/sessions/{id}":               true,
+	// A viewer's own API tokens (read tokens only; the handler enforces that).
+	"POST /api/v1/me/tokens":        true,
+	"DELETE /api/v1/me/tokens/{id}": true,
 }
 
 // beforeSession are the routes that run before anyone is signed in.
@@ -44,6 +47,12 @@ var beforeSession = map[string]bool{
 	"POST /api/v1/auth/token":                 true,
 	"POST /api/v1/auth/passkeys/login/begin":  true,
 	"POST /api/v1/auth/passkeys/login/finish": true,
+}
+
+// realRoute is a route of the auth service, which runs for real in the test below.
+func realRoute(p string) bool {
+	return strings.Contains(p, "/api/v1/auth/") || strings.Contains(p, "/api/v1/users") || strings.Contains(p, "/api/v1/sessions") ||
+		strings.Contains(p, "/api/v1/me/tokens") || strings.Contains(p, "/api/v1/tokens")
 }
 
 var wildcard = regexp.MustCompile(`\{[^}]*\}`)
@@ -86,7 +95,7 @@ func TestViewerReadOnly(t *testing.T) {
 		} else {
 			reads = append(reads, p)
 		}
-		if !strings.Contains(p, "/api/v1/auth/") && !strings.Contains(p, "/api/v1/users") && !strings.Contains(p, "/api/v1/sessions") {
+		if !realRoute(p) {
 			mux.Handle(p, ok)
 		}
 	}
@@ -151,7 +160,7 @@ func TestViewerReadOnly(t *testing.T) {
 			t.Errorf("viewer on %s = %d %s, want 403 read-only", p, w.Code, w.Body)
 		}
 		// An admin is not stopped by the role check.
-		if !strings.Contains(p, "/api/v1/auth/") && !strings.Contains(p, "/api/v1/users") && !strings.Contains(p, "/api/v1/sessions") {
+		if !realRoute(p) {
 			if w := do(method, path, `{}`, adminCk, adminCSRF); w.Code != http.StatusOK {
 				t.Errorf("admin on %s = %d %s", p, w.Code, w.Body)
 			}
@@ -161,7 +170,7 @@ func TestViewerReadOnly(t *testing.T) {
 	for _, p := range reads {
 		_, pattern, _ := strings.Cut(p, " ")
 		path := wildcard.ReplaceAllString(pattern, "x")
-		secret := strings.HasPrefix(path, "/api/v1/users") || strings.HasPrefix(path, "/api/v1/apikeys") ||
+		secret := strings.HasPrefix(path, "/api/v1/users") || path == "/api/v1/tokens" || strings.HasPrefix(path, "/api/v1/apikeys") ||
 			strings.HasPrefix(path, "/api/v1/backups") || strings.HasPrefix(path, "/api/v1/import/") ||
 			path == "/api/v1/fs/dirs" || path == "/api/v1/settings/postprocess/passwords" ||
 			strings.HasSuffix(path, "/password/reveal") || strings.HasSuffix(path, "/url/reveal")

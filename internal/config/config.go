@@ -107,6 +107,11 @@ type Config struct {
 	// runtime's soft memory limit is set from the container's cgroup memory
 	// limit separately (see GOMEMLIMIT in docs/configuration.md).
 	MemoryBudget int64 `json:"memory_budget"`
+	// APIRate and APIBurst limit each API token or per-app key on /api/v1 with a token
+	// bucket: APIRate requests a second (default 20), up to APIBurst at once (default 60).
+	// Browser sessions are not limited. Env: GONZBD_API_RATE, GONZBD_API_BURST.
+	APIRate  int `json:"api_rate"`
+	APIBurst int `json:"api_burst"`
 
 	// Provisioned names the settings (base_url, public_url, trusted_proxies)
 	// the environment or the config file set, which the stored value of the
@@ -313,6 +318,8 @@ func Load(path string, environ []string) (Config, error) {
 		"GONZBD_REPAIR_WORKERS":    &c.RepairWorkers,
 		"GONZBD_EXTRACT_WORKERS":   &c.ExtractWorkers,
 		"GONZBD_WORKER_NICE":       &c.WorkerNice,
+		"GONZBD_API_RATE":          &c.APIRate,
+		"GONZBD_API_BURST":         &c.APIBurst,
 	} {
 		if v, ok := env[name]; ok {
 			n, err := strconv.Atoi(strings.TrimSpace(v))
@@ -414,6 +421,9 @@ func (c Config) Validate() error {
 	if _, err := c.TrustedProxyPrefixes(); err != nil {
 		errs = append(errs, err)
 	}
+	if c.APIRate < 0 || c.APIRate > 100000 || c.APIBurst < 0 || c.APIBurst > 1000000 {
+		errs = append(errs, fmt.Errorf("api_rate %d, api_burst %d: must be 0 (default 20 and 60) or positive and at most 100000 and 1000000", c.APIRate, c.APIBurst))
+	}
 	if c.ShutdownTimeout.Std() < time.Second || c.ShutdownTimeout.Std() > 30*time.Minute {
 		errs = append(errs, fmt.Errorf("shutdown_timeout %s: must be between 1s and 30m", c.ShutdownTimeout.Std()))
 	}
@@ -478,6 +488,8 @@ func (c Config) LogValue() slog.Value {
 		slog.Bool("url_fetch_allow_private", c.URLFetchAllowPrivate),
 		slog.String("trusted_proxies", strings.Join(c.TrustedProxies, ",")),
 		slog.Duration("shutdown_timeout", c.ShutdownTimeout.Std()),
+		slog.Int("api_rate", c.APIRate),
+		slog.Int("api_burst", c.APIBurst),
 		slog.String("api_key", c.APIKey),
 		slog.String("nzb_key", c.NZBKey),
 	}

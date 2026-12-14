@@ -104,6 +104,24 @@ keys (the Full API key and the NZB key) stay as they were: the Full API key coun
 add-only key (it adds NZBs and nothing else), with their reveal flow on the
 Sonarr and Radarr page, so existing Sonarr and Radarr setups keep working.
 
+### Keys on the native API
+
+A per-app key also works on the native API (`/api/v1`), sent as
+`Authorization: Bearer <key>` or `X-Api-Key: <key>`, within its scope: `read_only`
+reads, `add_only` reads and adds jobs, `own_jobs_only` and the NZB key add jobs
+only, `full` and the main key do everything except manage users, keys and
+tokens. A `metrics` key does not reach it. Keys never go in the query string
+there. See [API](api.md).
+
+## Personal API tokens
+
+**Settings, API access, Personal API tokens** makes tokens for your own scripts
+(`Authorization: Bearer gzt_...`). Each has a name, a scope (read, write or
+admin) and an optional expiry, is shown once, and can be revoked. A token acts
+as you and never does more than your role allows; a viewer can make read tokens
+only. Admins can list and revoke everyone's tokens with the switch above the
+list. Details and examples are on the [API page](api.md).
+
 ## Locked out: `gonzbd reset-password`
 
 Run it in the container (`docker exec -it gonzbd gonzbd reset-password`):
