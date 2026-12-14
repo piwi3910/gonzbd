@@ -228,12 +228,27 @@ const views: View[] = [
     hash: "#/settings/storage",
     ready: async (p) => {
       await p.getByRole("button", { name: "Edit category software" }).click();
-      await p.getByLabel("Speed cap for this category").fill("plenty");
+      await p.getByLabel("Speed cap for this category").selectOption("custom");
+      await p.getByLabel("Custom speed cap (MiB/s)").fill("plenty");
       await p.getByRole("button", { name: "Save category" }).click();
-      await expect(p.getByText(/Enter a speed such as/)).toBeVisible();
+      await expect(p.getByText(/Enter a speed in MiB\/s/)).toBeVisible();
       await p.getByRole("button", { name: "Add category" }).click();
       await p.getByRole("button", { name: "Save category" }).click();
       await expect(p.getByText(/Enter a name for the category/)).toBeVisible();
+    },
+  },
+  {
+    name: "settings default category editor",
+    session: "authenticated",
+    hash: "#/settings/storage",
+    ready: async (p) => {
+      await p.getByRole("button", { name: "Edit category *" }).click();
+      await expect(
+        p.getByRole("heading", { name: "Edit category · default" }),
+      ).toBeInViewport();
+      await expect(p.getByLabel("Output folder")).toBeFocused();
+      await expect(p.getByLabel("Name", { exact: true })).toBeDisabled();
+      await expect(p.getByText(/cannot be renamed or deleted/)).toBeVisible();
     },
   },
   {

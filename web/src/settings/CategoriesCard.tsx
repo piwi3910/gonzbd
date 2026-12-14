@@ -36,12 +36,33 @@ import {
 } from "./StorageSection.tsx";
 import type { PostProcessSettings } from "./PostProcessSection.tsx";
 
+// The preset caps in MiB/s, the same fixed limits as the header's limit menu
+// (a category cap is bytes per second only, with no percent of line speed).
+const CAP_PRESETS = [25, 50, 100];
+const MIB = 1024 * 1024;
+
+const capChoices = [
+  { value: "none", label: "No cap" },
+  ...CAP_PRESETS.map((m) => ({ value: String(m), label: `${m} MiB/s` })),
+  { value: "custom", label: "Custom…" },
+];
+
+/** The select value and custom text a stored cap in bytes per second shows as. */
+function capFields(bytes: number): { capMode: string; cap: string } {
+  if (!bytes) return { capMode: "none", cap: "" };
+  const m = bytes / MIB;
+  if (Number.isInteger(m) && CAP_PRESETS.includes(m))
+    return { capMode: String(m), cap: "" };
+  return { capMode: "custom", cap: String(Math.round(m * 100) / 100) };
+}
+
 interface Draft {
   isNew: boolean;
   name: string;
   dir: string;
   priority: string;
   post_process: string;
+  capMode: string;
   cap: string;
   patterns: string[];
   direct: boolean | null;
@@ -54,6 +75,7 @@ const emptyDraft: Draft = {
   dir: "",
   priority: "0",
   post_process: "3",
+  capMode: "none",
   cap: "",
   patterns: [],
   direct: null,
@@ -68,7 +90,7 @@ const toDraft = (c: Category): Draft => {
     dir: f.dir,
     priority: String(f.priority),
     post_process: String(f.post_process),
-    cap: f.speed_cap ? formatCap(f.speed_cap) : "",
+    ...capFields(f.speed_cap),
     patterns: f.match_patterns,
     direct: f.direct_unpack,
     sbl: f.start_before_lower,
@@ -92,6 +114,26 @@ export function CategoriesCard({ push }: { push: Push }) {
   const [over, setOver] = useState<number | null>(null);
   const [folder, setFolder] = useState("");
   const opened = useRef(false);
+  const editor = useRef<HTMLDivElement>(null);
+  const [reveal, setReveal] = useState(0);
+
+  // Opening an editor from the list moves the view to it and its first field,
+  // since it sits below a long table and would otherwise go unnoticed.
+  useEffect(() => {
+    if (reveal === 0) return;
+    const el = editor.current;
+    if (!el) return;
+    el.scrollIntoView?.({ block: "start" });
+    el.querySelector<HTMLElement>("input:not(:disabled)")?.focus({
+      preventScroll: true,
+    });
+  }, [reveal]);
+
+  const open = (d: Draft) => {
+    setDraft(d);
+    setErrors({});
+    setReveal((n) => n + 1);
+  };
 
   const fetched = cats.data;
   useEffect(() => {
@@ -172,9 +214,14 @@ export function CategoriesCard({ push }: { push: Push }) {
       list.some((c) => c.name.toLowerCase() === name.toLowerCase())
     )
       errs.name = "A category with this name exists. Edit it from the list.";
-    const cap = parseCap(draft.cap);
-    if (cap === null)
-      errs.speed_cap = 'Enter a speed such as "50 MB/s", or leave it empty.';
+    let cap: number | null = 0;
+    if (draft.capMode === "custom") {
+      cap = draft.cap.trim() === "" ? null : parseCap(draft.cap);
+      if (cap === null || cap <= 0) {
+        cap = null;
+        errs.speed_cap = "Enter a speed in MiB/s, such as 80.";
+      }
+    } else if (draft.capMode !== "none") cap = Number(draft.capMode) * MIB;
     setErrors(errs);
     if (Object.keys(errs).length > 0 || cap === null) return;
     setBusy(true);
@@ -258,10 +305,7 @@ export function CategoriesCard({ push }: { push: Push }) {
             variant="secondary"
             size="sm"
             icon="plus"
-            onClick={() => {
-              setDraft(emptyDraft);
-              setErrors({});
-            }}
+            onClick={() => open(emptyDraft)}
           >
             Add category
           </Button>
@@ -389,10 +433,7 @@ export function CategoriesCard({ push }: { push: Push }) {
                         <IconButton
                           icon="sliders-horizontal"
                           label={`Edit category ${c.name}`}
-                          onClick={() => {
-                            setDraft(toDraft(raw));
-                            setErrors({});
-                          }}
+                          onClick={() => open(toDraft(raw))}
                         />
                         {!isDef && (
                           <IconButton
@@ -415,119 +456,146 @@ export function CategoriesCard({ push }: { push: Push }) {
       </Box>
 
       {draft && (
-        <SettingsSection
-          title={
-            draft.isNew
-              ? "New category"
-              : `Edit category · ${draft.name === DEFAULT_CATEGORY ? "default" : draft.name}`
-          }
-          description="Applies to new jobs; running jobs keep their settings"
-          form
-          footer={
-            <>
-              {editIndex >= 0 && (
-                <>
-                  <Button
-                    variant="secondary"
-                    size="sm"
-                    icon="arrow-up"
-                    disabled={editIndex === 0}
-                    onClick={() => void move(editIndex, editIndex - 1)}
-                  >
-                    Move up
-                  </Button>
-                  <Button
-                    variant="secondary"
-                    size="sm"
-                    icon="arrow-down"
-                    disabled={editIndex === ordered.length - 1}
-                    onClick={() => void move(editIndex, editIndex + 1)}
-                  >
-                    Move down
-                  </Button>
-                </>
-              )}
-              <Button
-                size="sm"
-                icon="check"
-                aria-label="Save category"
-                disabled={busy}
-                onClick={() => void save()}
-              >
-                Save
-              </Button>
-            </>
-          }
-        >
-          <div className="gz-set-grid">
-            <Input
-              label="Name"
-              mono
-              value={draft.name}
-              disabled={!draft.isNew}
-              error={errors.name}
-              onChange={(e) => set({ name: e.target.value })}
-            />
-            <Input
-              label="Output folder"
-              mono
-              value={draft.dir}
-              placeholder={completeDir}
-              error={errors.dir}
-              hint={
-                errors.dir ? undefined : folder || "Inside the complete folder"
-              }
-              onChange={(e) => set({ dir: e.target.value })}
-            />
-            <Select
-              label="Default priority"
-              options={PRIORITIES}
-              value={draft.priority}
-              onChange={(e) => set({ priority: e.target.value })}
-            />
-            <Input
-              label="Speed cap for this category"
-              mono
-              value={draft.cap}
-              placeholder="No limit"
-              error={errors.speed_cap}
-              hint={
-                errors.speed_cap
-                  ? undefined
-                  : "Empty for no cap; the global limit still applies"
-              }
-              onChange={(e) => set({ cap: e.target.value })}
-            />
-            <Select
-              label="Post-processing"
-              options={PP_CHOICES}
-              value={draft.post_process}
-              onChange={(e) => set({ post_process: e.target.value })}
-            />
-            <TagInput
-              label="Match names"
-              mono
-              value={draft.patterns}
-              hint="Used when a job arrives without a category"
-              onChange={(p) => set({ patterns: p })}
-            />
-          </div>
-          <Switch
-            label="Direct unpack"
-            hint={
-              draft.direct === null
-                ? "Follows the default on the Post-processing pane. Extract archives while the rest downloads; finishes sooner on large jobs, uses more disk I/O"
-                : "Extract archives while the rest downloads; finishes sooner on large jobs, uses more disk I/O"
+        <div ref={editor} style={{ scrollMarginTop: 16 }}>
+          <SettingsSection
+            title={
+              draft.isNew
+                ? "New category"
+                : `Edit category · ${draft.name === DEFAULT_CATEGORY ? "default" : draft.name}`
             }
-            checked={draft.direct ?? directDefault}
-            onChange={(e) => set({ direct: e.target.checked })}
-          />
-          <Switch
-            label="Always start before lower-priority categories"
-            checked={draft.sbl}
-            onChange={(e) => set({ sbl: e.target.checked })}
-          />
-        </SettingsSection>
+            description="Applies to new jobs; running jobs keep their settings"
+            form
+            footer={
+              <>
+                {editIndex >= 0 && (
+                  <>
+                    <Button
+                      variant="secondary"
+                      size="sm"
+                      icon="arrow-up"
+                      disabled={editIndex === 0}
+                      onClick={() => void move(editIndex, editIndex - 1)}
+                    >
+                      Move up
+                    </Button>
+                    <Button
+                      variant="secondary"
+                      size="sm"
+                      icon="arrow-down"
+                      disabled={editIndex === ordered.length - 1}
+                      onClick={() => void move(editIndex, editIndex + 1)}
+                    >
+                      Move down
+                    </Button>
+                  </>
+                )}
+                <Button
+                  size="sm"
+                  icon="check"
+                  aria-label="Save category"
+                  disabled={busy}
+                  onClick={() => void save()}
+                >
+                  Save
+                </Button>
+              </>
+            }
+          >
+            <div className="gz-set-grid">
+              <Input
+                label="Name"
+                mono
+                value={draft.name}
+                disabled={!draft.isNew}
+                hint={
+                  draft.isNew
+                    ? undefined
+                    : draft.name === DEFAULT_CATEGORY
+                      ? "The default category cannot be renamed or deleted"
+                      : "A category cannot be renamed; delete it and add a new one"
+                }
+                error={errors.name}
+                onChange={(e) => set({ name: e.target.value })}
+              />
+              <Input
+                label="Output folder"
+                mono
+                value={draft.dir}
+                placeholder={completeDir}
+                error={errors.dir}
+                hint={
+                  errors.dir
+                    ? undefined
+                    : folder || "Inside the complete folder"
+                }
+                onChange={(e) => set({ dir: e.target.value })}
+              />
+              <Select
+                label="Default priority"
+                options={PRIORITIES}
+                value={draft.priority}
+                onChange={(e) => set({ priority: e.target.value })}
+              />
+              <div>
+                <Select
+                  label="Speed cap for this category"
+                  options={capChoices}
+                  value={draft.capMode}
+                  hint={
+                    draft.capMode === "custom"
+                      ? undefined
+                      : "The global limit still applies"
+                  }
+                  onChange={(e) => set({ capMode: e.target.value })}
+                />
+                {draft.capMode === "custom" && (
+                  <Input
+                    label="Custom speed cap (MiB/s)"
+                    mono
+                    inputMode="decimal"
+                    value={draft.cap}
+                    placeholder="80"
+                    error={errors.speed_cap}
+                    hint={
+                      errors.speed_cap
+                        ? undefined
+                        : "The global limit still applies"
+                    }
+                    onChange={(e) => set({ cap: e.target.value })}
+                  />
+                )}
+              </div>
+              <Select
+                label="Post-processing"
+                options={PP_CHOICES}
+                value={draft.post_process}
+                onChange={(e) => set({ post_process: e.target.value })}
+              />
+              <TagInput
+                label="Match names"
+                mono
+                value={draft.patterns}
+                hint="Used when a job arrives without a category"
+                onChange={(p) => set({ patterns: p })}
+              />
+            </div>
+            <Switch
+              label="Direct unpack"
+              hint={
+                draft.direct === null
+                  ? "Follows the default on the Post-processing pane. Extract archives while the rest downloads; finishes sooner on large jobs, uses more disk I/O"
+                  : "Extract archives while the rest downloads; finishes sooner on large jobs, uses more disk I/O"
+              }
+              checked={draft.direct ?? directDefault}
+              onChange={(e) => set({ direct: e.target.checked })}
+            />
+            <Switch
+              label="Always start before lower-priority categories"
+              checked={draft.sbl}
+              onChange={(e) => set({ sbl: e.target.checked })}
+            />
+          </SettingsSection>
+        </div>
       )}
 
       {deleting && (
