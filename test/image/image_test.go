@@ -71,6 +71,12 @@ func startServer(t *testing.T, image string, runArgs ...string) string {
 			logs, _ := docker(t, "logs", cid)
 			t.Logf("container logs:\n%s", logs)
 		}
+		// Stop the app the way an operator does before removing the container:
+		// it then removes its recovery socket, so the 0700 directory it made in
+		// the state directory is empty and the host user's TempDir cleanup can
+		// delete it. A killed container leaves the socket behind and that
+		// cleanup fails with "permission denied".
+		_, _ = docker(t, "stop", "-t", "30", cid)
 		_, _ = docker(t, "rm", "-f", cid)
 	})
 	hostPort := strings.TrimSpace(mustDocker(t, "port", cid, "8080/tcp"))
