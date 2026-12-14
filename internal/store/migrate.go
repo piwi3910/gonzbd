@@ -60,25 +60,56 @@ func schemaVersion(ctx context.Context, db *sql.DB) (int, error) {
 	return int(v.Int64), nil
 }
 
-// migrate applies every migration newer than the database, each in its own
-// transaction. It refuses a database newer than the binary.
+// appliedVersions returns the migration numbers recorded in schema_migrations.
+// Every migration ever applied has its own row (applyOne inserts one in the
+// same transaction), so databases created by earlier versions already carry
+// the full set and need no backfill.
+func appliedVersions(ctx context.Context, db *sql.DB) (map[int]bool, error) {
+	rows, err := db.QueryContext(ctx, `SELECT version FROM schema_migrations`)
+	if err != nil {
+		return nil, fmt.Errorf("store: applied migrations: %w", err)
+	}
+	defer func() { _ = rows.Close() }()
+	out := map[int]bool{}
+	for rows.Next() {
+		var v int
+		if err := rows.Scan(&v); err != nil {
+			return nil, err
+		}
+		out[v] = true
+	}
+	return out, rows.Err()
+}
+
+// migrate applies every migration the database has not recorded, in ascending
+// order and each in its own transaction, whatever its number: a migration
+// added later with a number below the database's newest is applied too. It
+// refuses a database that records a migration this binary does not have,
+// which is a database a newer gonzbd wrote.
 func migrate(ctx context.Context, db *sql.DB, migs []migration) error {
 	if _, err := db.ExecContext(ctx, createMigrationsTable); err != nil {
 		return fmt.Errorf("create schema_migrations: %w", err)
 	}
-	current, err := schemaVersion(ctx, db)
+	applied, err := appliedVersions(ctx, db)
 	if err != nil {
 		return err
 	}
-	known := 0
+	known := make(map[int]bool, len(migs))
 	for _, m := range migs {
-		known = max(known, m.version)
+		known[m.version] = true
 	}
-	if current > known {
-		return fmt.Errorf("database schema version %d is newer than this binary supports (%d); upgrade gonzbd", current, known)
+	var unknown []int
+	for v := range applied {
+		if !known[v] {
+			unknown = append(unknown, v)
+		}
+	}
+	if len(unknown) > 0 {
+		sort.Ints(unknown)
+		return fmt.Errorf("database records migration %04d, which this binary does not have: it is newer than this binary supports; upgrade gonzbd", unknown[len(unknown)-1])
 	}
 	for _, m := range migs {
-		if m.version <= current {
+		if applied[m.version] {
 			continue
 		}
 		if err := applyOne(ctx, db, m); err != nil {
