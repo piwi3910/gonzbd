@@ -136,7 +136,7 @@ and is shown read-only in the pane.
 | Pane              | Setting                                                                                | Applies                                                                                           |
 | ----------------- | -------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------- |
 | General           | Instance name (the end of the browser tab title)                                       | At once                                                                                           |
-| General           | Time zone: the **same** setting as the Scheduler's time zone, not a second one         | At once                                                                                           |
+| General           | Time zone (the Scheduler's, not a second one) or the host's (`TZ`, `/etc/localtime`)   | At once                                                                                           |
 | General           | Base URL (`base_url`)                                                                  | After a restart; the pane says so until the running and the saved value agree                     |
 | Network and proxy | Trusted proxies (`trusted_proxies`) and public URL (`public_url`)                      | After a restart, with the same notice. A value set by the environment is read-only in the pane    |
 | Network and proxy | Listen address (`listen`)                                                              | Shown, not editable: set `GONZBD_LISTEN`; needs a restart                                         |

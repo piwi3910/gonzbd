@@ -282,7 +282,9 @@ const screens: Screen[] = [
     hash: "#/settings/general",
     ready: async (p) => {
       await heading("Settings")(p);
-      await expect(p.getByLabel("Time zone")).toHaveValue("Europe/Brussels");
+      await expect(p.getByLabel("Time zone", { exact: true })).toHaveValue(
+        "Europe/Brussels",
+      );
     },
   },
   {
@@ -768,6 +770,40 @@ for (const theme of ["dark", "light"] as Theme[]) {
     ).toBeVisible();
     await audit(page);
     await page.keyboard.press("Escape");
+  });
+
+  test(`settings general / ${theme} the time zone picker, its clock and the host switch are axe clean`, async ({
+    page,
+  }) => {
+    // A picker without a label, an unreadable list or clock, or a host switch that leaves the picker editable fails here.
+    await open(page, theme, "#/settings/general");
+    const zone = page.getByLabel("Time zone", { exact: true });
+    await expect(zone).toHaveValue("Europe/Brussels");
+    await expect(page.getByRole("timer")).toContainText(/\d\d:\d\d:\d\d/);
+    await zone.click();
+    await zone.fill("tokyo");
+    await expect(page.getByRole("option")).toHaveCount(1);
+    await page.getByRole("option", { name: "Asia/Tokyo" }).click();
+    await expect(zone).toHaveValue("Asia/Tokyo");
+    await zone.click();
+    await expect(page.getByRole("listbox")).toBeVisible();
+    await audit(page);
+    await shot(page, "settings-general-picker", theme);
+    await page.keyboard.press("Escape");
+    await page
+      .locator("label.az-check")
+      .filter({
+        has: page.getByRole("switch", {
+          name: "Use the container's host time zone",
+        }),
+      })
+      .click();
+    await expect(zone).toBeDisabled();
+    await expect(zone).toHaveValue("America/New_York");
+    await audit(page);
+    await shot(page, "settings-general-host", theme);
+    await page.getByRole("button", { name: "Save general settings" }).click();
+    await expect(page.getByText("General settings saved")).toBeVisible();
   });
 
   test(`settings users / ${theme} a viewer sees only their own sign-in`, async ({

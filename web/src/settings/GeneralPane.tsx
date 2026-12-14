@@ -5,20 +5,22 @@ import {
   Alert,
   Button,
   Input,
-  Select,
   SettingsRow,
   SettingsSection,
+  Switch,
 } from "../ds/index.ts";
 import { LoadState, type Push } from "./common.tsx";
 import { errorField, errorText } from "./helpers.ts";
 import { useLoad } from "./hooks.ts";
 import { timeZones, type GeneralSettings } from "./instance.ts";
+import { TimeZonePicker, ZoneClock } from "./TimeZoneField.tsx";
 
 /** The instance name, the time zone (the Scheduler's own) and the base URL. */
 export function GeneralPane({ push }: { push: Push }) {
   const g = useLoad<GeneralSettings>("/api/v1/settings/general");
   const [name, setName] = useState("");
   const [zone, setZone] = useState("");
+  const [useHost, setUseHost] = useState(false);
   const [base, setBase] = useState("");
   const [errors, setErrors] = useState<Record<string, string>>({});
   const [busy, setBusy] = useState(false);
@@ -30,10 +32,14 @@ export function GeneralPane({ push }: { push: Push }) {
   useEffect(() => {
     if (!data || edited.current) return;
     setName(data.instance_name);
-    setZone(data.time_zone);
+    setZone(data.chosen_time_zone ?? data.time_zone);
+    setUseHost(data.use_host ?? false);
     setBase(data.base_url);
   }, [data]);
-  const zones = useMemo(() => timeZones(data?.time_zone ?? ""), [data]);
+  const zones = useMemo(
+    () => timeZones(data?.chosen_time_zone ?? data?.time_zone ?? ""),
+    [data],
+  );
 
   if (!data) {
     return (
@@ -55,6 +61,7 @@ export function GeneralPane({ push }: { push: Push }) {
         body: {
           instance_name: name,
           time_zone: zone,
+          use_host: useHost,
           ...(data!.base_url_provisioned ? {} : { base_url: base.trim() }),
         },
       });
@@ -120,21 +127,37 @@ export function GeneralPane({ push }: { push: Push }) {
         </SettingsRow>
         <SettingsRow
           label="Time zone"
-          description="The Scheduler's time zone: schedule rules and vacations use it too"
+          description="The Scheduler's time zone: schedule rules, vacations and the nightly backup use it too. Applies at once"
         >
-          <div className="gz-set-w--path">
-            <Select
-              size="sm"
-              aria-label="Time zone"
-              value={zone}
-              options={zones}
+          <div className="gz-tz-row">
+            <TimeZonePicker
+              value={useHost ? data.host_time_zone : zone}
+              zones={zones}
+              disabled={useHost}
               error={errors.time_zone}
-              onChange={(e) => {
+              onChange={(z) => {
                 edited.current = true;
-                setZone(e.target.value);
+                setZone(z);
               }}
             />
+            <ZoneClock
+              zone={useHost ? data.host_time_zone : zone}
+              label="Current time in the time zone"
+            />
           </div>
+        </SettingsRow>
+        <SettingsRow
+          label="Use the container's host time zone"
+          description={`Follow the zone of the host or container (the TZ variable, else /etc/localtime) instead of choosing one. It is ${data.host_time_zone} now`}
+        >
+          <Switch
+            aria-label="Use the container's host time zone"
+            checked={useHost}
+            onChange={(e) => {
+              edited.current = true;
+              setUseHost(e.target.checked);
+            }}
+          />
         </SettingsRow>
         <SettingsRow
           label="Base URL"

@@ -12,6 +12,9 @@ export function createInstanceMock() {
   const general = {
     instance_name: "gonzbd",
     time_zone: "Europe/Brussels",
+    chosen_time_zone: "Europe/Brussels",
+    use_host: false,
+    host_time_zone: "America/New_York",
     base_url: "",
     base_url_running: "",
     base_url_provisioned: false,
@@ -87,6 +90,11 @@ export function createInstanceMock() {
         return ok(general);
       case "PUT /api/v1/settings/general": {
         Object.assign(general, body);
+        if (typeof body.time_zone === "string")
+          general.chosen_time_zone = body.time_zone;
+        general.time_zone = general.use_host
+          ? general.host_time_zone
+          : general.chosen_time_zone;
         general.restart_required =
           general.base_url !== general.base_url_running;
         return ok(general);

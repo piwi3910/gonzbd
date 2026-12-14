@@ -31,6 +31,10 @@ const KeyApplied = "schedule_applied"
 type Config struct {
 	// Timezone is the IANA zone the rules' times are read in.
 	Timezone string `json:"timezone"`
+	// UseHost says the host's zone is in force: Timezone then holds it, not
+	// the zone chosen by hand. It is read-only here; Save ignores it and
+	// Repo.SetUseHost changes it.
+	UseHost bool `json:"use_host"`
 	// Paused switches the whole schedule off: no rule applies, the rules stay.
 	Paused bool   `json:"paused"`
 	Rules  []Rule `json:"rules"`
@@ -90,6 +94,12 @@ func (r *Repo) Get(ctx context.Context) (Config, error) {
 		return c, fmt.Errorf("schedule: read paused: %w", err)
 	}
 	c.Paused = paused == "true"
+	if c.UseHost, err = r.UseHost(ctx); err != nil {
+		return c, err
+	}
+	if c.UseHost {
+		c.Timezone = HostZone()
+	}
 	rows, err := r.st.Read().QueryContext(ctx, `SELECT id, name, days, time, until_time, action, value, categories, ignore_force, enabled, servers, percent
 		 FROM schedules ORDER BY position`)
 	if err != nil {
@@ -162,12 +172,20 @@ func (r *Repo) Save(ctx context.Context, c Config) (Config, error) {
 	if err != nil {
 		return c, err
 	}
+	useHost, err := r.UseHost(ctx)
+	if err != nil {
+		return c, err
+	}
 	err = r.st.Tx(ctx, func(tx *sql.Tx) error {
-		if _, err := tx.ExecContext(ctx,
-			`INSERT INTO settings(key, value, updated_at) VALUES (?, ?, ?)
-			 ON CONFLICT(key) DO UPDATE SET value = excluded.value, updated_at = excluded.updated_at`,
-			KeyTimezone, c.Timezone, time.Now().UTC().Format(time.RFC3339Nano)); err != nil {
-			return err
+		// While the host's zone is in force, a client handing the resolved
+		// zone back must not overwrite the zone chosen by hand.
+		if !useHost || c.Timezone != HostZone() {
+			if _, err := tx.ExecContext(ctx,
+				`INSERT INTO settings(key, value, updated_at) VALUES (?, ?, ?)
+				 ON CONFLICT(key) DO UPDATE SET value = excluded.value, updated_at = excluded.updated_at`,
+				KeyTimezone, c.Timezone, time.Now().UTC().Format(time.RFC3339Nano)); err != nil {
+				return err
+			}
 		}
 		if _, err := tx.ExecContext(ctx,
 			`INSERT INTO settings(key, value, updated_at) VALUES (?, ?, ?)
