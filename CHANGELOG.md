@@ -67,6 +67,10 @@ All notable changes to gonzbd are recorded here. The format follows
   `marked_completed` row fields, `history_archive_days` on the retention
   settings and the bulk actions `mark_completed`, `archive` and `unarchive`.
   A delete without `archive=0` therefore archives instead of removing the row.
+  The switch Keep deleted jobs in the archive (Settings, History, on by
+  default, `history_keep_deleted`) is SABnzbd's `disable_archive` inverted: off
+  makes every delete permanent, and the SABnzbd import maps `disable_archive`
+  to it.
   Unlike SABnzbd, Mark as completed never removes the job's incomplete folder.
 
 ## [0.2.0] - 2026-12-14

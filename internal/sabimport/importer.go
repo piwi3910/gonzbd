@@ -153,6 +153,9 @@ func (im *Importer) LoadState(ctx context.Context) (State, error) {
 	if st.BandwidthLimit, err = settings.New(im.o.Store).BandwidthLimit(ctx); err != nil {
 		st.BandwidthLimit = 0
 	}
+	if st.KeepDeleted, err = settings.New(im.o.Store).HistoryKeepDeleted(ctx); err != nil {
+		st.KeepDeleted = true
+	}
 	st.FeedURLs = map[string]string{}
 	frows, err := db.QueryContext(ctx, `SELECT name, url FROM rss_feeds`)
 	if err != nil {
@@ -318,6 +321,8 @@ type ApplyResult struct {
 	APIKeys    []AppliedItem `json:"api_keys"`
 	Feeds      []AppliedItem `json:"feeds"`
 	Bandwidth  *AppliedItem  `json:"bandwidth,omitempty"`
+	// HistoryArchive reports the disable_archive switch when the file had one.
+	HistoryArchive *AppliedItem `json:"history_archive,omitempty"`
 	// Folders reports the incomplete and complete folder: updated when a
 	// mapping applied to them, skipped with the reason when it did not.
 	Folders           []AppliedItem `json:"folders"`
@@ -445,6 +450,9 @@ func (im *Importer) Apply(ctx context.Context, token string, ch Choices) (ApplyR
 			return err
 		}
 		if err := applyBandwidth(ctx, tx, pv.Bandwidth, ch.Bandwidth, &res); err != nil {
+			return err
+		}
+		if err := applyHistoryArchive(ctx, tx, pv.HistoryArchive, &res); err != nil {
 			return err
 		}
 		if snap.Feeds, err = applyFeeds(ctx, tx, pv.Feeds, selFeeds, &res); err != nil {
@@ -835,6 +843,22 @@ ON CONFLICT(scope) DO UPDATE SET key = excluded.key, updated_at = excluded.updat
 	return nil
 }
 
+// applyHistoryArchive stores history_keep_deleted from SABnzbd's
+// disable_archive. It is a switch with no conflict to choose, so it is applied
+// whenever the file carries it.
+func applyHistoryArchive(ctx context.Context, tx *sql.Tx, hp *HistoryArchivePlan, res *ApplyResult) error {
+	if hp == nil {
+		return nil
+	}
+	if _, err := tx.ExecContext(ctx, `INSERT INTO settings(key, value, updated_at) VALUES (?, ?, ?)
+ON CONFLICT(key) DO UPDATE SET value = excluded.value, updated_at = excluded.updated_at`,
+		settings.KeyHistoryKeepDeleted, strconv.FormatBool(hp.KeepDeleted), nowStr()); err != nil {
+		return err
+	}
+	res.HistoryArchive = &AppliedItem{Name: "keep deleted jobs in the archive", Action: "updated"}
+	return nil
+}
+
 func applyBandwidth(ctx context.Context, tx *sql.Tx, bp *BandwidthPlan, choice *bool, res *ApplyResult) error {
 	if bp == nil {
 		return nil
@@ -1035,6 +1059,8 @@ type snapshot struct {
 	CategoryRows []rawRow    `json:"category_rows,omitempty"`
 	APIKeys      []snapKey   `json:"api_keys"`
 	Bandwidth    snapSetting `json:"bandwidth"`
+	// KeepDeleted is history_keep_deleted before the import.
+	KeepDeleted snapSetting `json:"keep_deleted"`
 	// Feeds are the RSS feeds the import created; a rollback removes them.
 	Feeds []string `json:"feeds,omitempty"`
 }
@@ -1107,6 +1133,14 @@ func takeSnapshot(ctx context.Context, tx *sql.Tx) (snapshot, error) {
 	switch {
 	case err == nil:
 		snap.Bandwidth.Present = true
+	case !errors.Is(err, sql.ErrNoRows):
+		return snap, err
+	}
+	err = tx.QueryRowContext(ctx, `SELECT value, updated_at FROM settings WHERE key = ?`, settings.KeyHistoryKeepDeleted).
+		Scan(&snap.KeepDeleted.Value, &snap.KeepDeleted.UpdatedAt)
+	switch {
+	case err == nil:
+		snap.KeepDeleted.Present = true
 	case !errors.Is(err, sql.ErrNoRows):
 		return snap, err
 	}
@@ -1305,6 +1339,16 @@ ON CONFLICT(key) DO UPDATE SET value = excluded.value, updated_at = excluded.upd
 			settings.KeyBandwidthLimit, snap.Bandwidth.Value, snap.Bandwidth.UpdatedAt)
 	} else {
 		_, err = tx.ExecContext(ctx, `DELETE FROM settings WHERE key = ?`, settings.KeyBandwidthLimit)
+	}
+	if err != nil {
+		return err
+	}
+	if snap.KeepDeleted.Present {
+		_, err = tx.ExecContext(ctx, `INSERT INTO settings(key, value, updated_at) VALUES (?,?,?)
+ON CONFLICT(key) DO UPDATE SET value = excluded.value, updated_at = excluded.updated_at`,
+			settings.KeyHistoryKeepDeleted, snap.KeepDeleted.Value, snap.KeepDeleted.UpdatedAt)
+	} else {
+		_, err = tx.ExecContext(ctx, `DELETE FROM settings WHERE key = ?`, settings.KeyHistoryKeepDeleted)
 	}
 	return err
 }

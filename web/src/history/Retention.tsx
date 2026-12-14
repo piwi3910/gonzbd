@@ -27,7 +27,12 @@ const message = (e: unknown) =>
   e instanceof Error ? e.message : "Something went wrong";
 
 /** How long and how many finished jobs history keeps. Changes apply as they are made. */
-export function Retention() {
+export function Retention({
+  onChange,
+}: {
+  /** Tells the page the limits as loaded and as saved. */
+  onChange?: (r: RetentionLimits) => void;
+}) {
   const [limits, setLimits] = useState<RetentionLimits | null>(null);
   const [count, setCount] = useState("");
   const [note, setNote] = useState("");
@@ -37,6 +42,7 @@ export function Retention() {
     fetchRetention().then(
       (r) => {
         setLimits(r);
+        onChange?.(r);
         setCount(String(r.history_retention_count));
       },
       () => undefined, // an older server has no retention settings; hide the card
@@ -48,7 +54,9 @@ export function Retention() {
     setNote("");
     setErr("");
     try {
-      setLimits(await saveRetention(next));
+      const saved = await saveRetention(next);
+      setLimits(saved);
+      onChange?.(saved);
       setNote("Retention saved.");
     } catch (e) {
       setErr(message(e));
@@ -137,6 +145,18 @@ export function Retention() {
             }
           />
         </div>
+      </SettingsRow>
+      <SettingsRow
+        label="Keep deleted jobs in the archive"
+        description="On: a delete through the SABnzbd API moves finished jobs to the archive. Off: it removes them for good"
+      >
+        <Switch
+          aria-label="Keep deleted jobs in the archive"
+          checked={limits.history_keep_deleted ?? true}
+          onChange={(e) =>
+            void save({ ...limits, history_keep_deleted: e.target.checked })
+          }
+        />
       </SettingsRow>
       <SettingsRow label="Keep failed jobs until handled">
         <Switch

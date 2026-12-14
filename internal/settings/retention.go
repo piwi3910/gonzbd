@@ -18,7 +18,26 @@ const (
 	// KeyHistoryArchiveDays moves finished jobs older than this many days to
 	// the history archive; 0 (the default) never does (GONZBD-189).
 	KeyHistoryArchiveDays = "history_archive_days"
+	// KeyHistoryKeepDeleted says a delete through the SABnzbd API moves finished
+	// jobs to the archive instead of removing them; on by default, the inverse of
+	// SABnzbd's disable_archive (GONZBD-189).
+	KeyHistoryKeepDeleted = "history_keep_deleted"
 )
+
+// HistoryKeepDeleted reports whether a delete archives the job (the default)
+// instead of removing it for good.
+func (st *Store) HistoryKeepDeleted(ctx context.Context) (bool, error) {
+	v, ok, err := st.Get(ctx, KeyHistoryKeepDeleted)
+	if err != nil || !ok {
+		return true, err
+	}
+	return v != "false", nil
+}
+
+// SetHistoryKeepDeleted stores the keep-deleted-jobs-in-the-archive switch.
+func (st *Store) SetHistoryKeepDeleted(ctx context.Context, on bool) error {
+	return st.Set(ctx, KeyHistoryKeepDeleted, strconv.FormatBool(on))
+}
 
 // HistoryArchiveDays returns after how many days a finished job moves to the
 // history archive; 0 means never.
