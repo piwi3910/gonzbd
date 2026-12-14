@@ -53,6 +53,16 @@ level of post-processing is set per category or job.
 - **Remove sample files.** Files named sample or proof that are below 5% of
   the largest video file are deleted, with the folders that leaves empty. The
   only video file is never removed. A category can override the switch.
+- **Hard links while downloading.** A file that is complete and verified is
+  hard-linked into the job's output folder while the rest still downloads, as
+  NZBGet 26 does, so a media app can start on it. Only files that are not
+  archive volumes, PAR2 files or obfuscated names are linked, and only after
+  every PAR2 slice of the file matched (or, without PAR2 data, every article
+  matched its size and CRC). The final publish keeps the links. If the job
+  fails or is cancelled, the links gonzbd made are removed and the job's own
+  copy stays for a retry. The incomplete and the complete folder must be on
+  one filesystem; the switch is refused with the reason otherwise. A category
+  can override the switch.
 - **Password list.** Passwords tried in order on an encrypted archive after
   the job's own password sources (the submission, the job name, the NZB meta
   tag). The number tried per archive is bounded (10 by default) and the list

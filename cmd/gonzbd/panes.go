@@ -58,6 +58,17 @@ func directUnpackFor(ctx context.Context, repo *categories.Repo, sets *settings.
 	return p.DirectUnpack
 }
 
+// hardLinkFor says whether a job links its verified files into the output
+// folder while it downloads: the category's switch, else the post-processing
+// default (GONZBD-188). A failure to read the settings means no.
+func hardLinkFor(ctx context.Context, repo *categories.Repo, sets *settings.Store, j job.Job) bool {
+	if c, err := repo.Get(ctx, j.Category); err == nil && c.HardLink != nil {
+		return *c.HardLink
+	}
+	p, err := sets.PostProcess(ctx, false)
+	return err == nil && p.HardLink
+}
+
 // cleanPrefs says which optional clean-up steps run for a job's output: the
 // category's switch, else the post-processing default (GONZBD-175, GONZBD-177).
 // A failure to read the settings switches renaming and removal off: both are

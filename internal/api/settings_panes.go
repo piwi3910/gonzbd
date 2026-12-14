@@ -94,7 +94,7 @@ func (a *API) getPostProcess(w http.ResponseWriter, r *http.Request) {
 		a.fail(w, err)
 		return
 	}
-	writeJSON(w, http.StatusOK, p)
+	writeJSON(w, http.StatusOK, a.postProcessView(p))
 }
 
 func (a *API) putPostProcess(w http.ResponseWriter, r *http.Request) {
@@ -117,6 +117,7 @@ func (a *API) putPostProcess(w http.ResponseWriter, r *http.Request) {
 		Deobfuscate         *bool     `json:"deobfuscate"`
 		DeobfuscateSkipExt  *string   `json:"deobfuscate_skip_ext"`
 		RemoveSamples       *bool     `json:"remove_samples"`
+		HardLink            *bool     `json:"hardlink"`
 		SampleMin           *int      `json:"sample_min"`     // read-only: accepted and ignored
 		PasswordCount       *int      `json:"password_count"` // read-only: accepted and ignored
 		PasswordAttempts    *int      `json:"password_attempts"`
@@ -181,9 +182,19 @@ func (a *API) putPostProcess(w http.ResponseWriter, r *http.Request) {
 	if body.RemoveSamples != nil {
 		p.RemoveSamples = *body.RemoveSamples
 	}
+	if body.HardLink != nil {
+		p.HardLink = *body.HardLink
+	}
 	if field, msg := p.Validate(); field != "" {
 		writeFieldErr(w, "invalid "+strings.ReplaceAll(field, "_", " "), msg, field)
 		return
+	}
+	if body.HardLink != nil && *body.HardLink {
+		// Refused with the reason, as saving the switch could never take effect.
+		if err := a.hardLinkRefusal(""); err != nil {
+			writeFieldErr(w, "hard links are not possible", err.Error(), "hardlink")
+			return
+		}
 	}
 	p.UnwantedExtensions = unwanted.Clean(p.UnwantedExtensions)
 	if err := a.settings.SetPostProcess(r.Context(), p); err != nil {
@@ -198,7 +209,7 @@ func (a *API) putPostProcess(w http.ResponseWriter, r *http.Request) {
 		a.log.Info("password list replaced", "passwords", len(list), "actor", "user")
 		p.PasswordCount = len(list)
 	}
-	writeJSON(w, http.StatusOK, p)
+	writeJSON(w, http.StatusOK, a.postProcessView(p))
 }
 
 // ---- watched folder ----

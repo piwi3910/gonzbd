@@ -186,6 +186,8 @@ export interface Category {
   deobfuscate?: boolean | null;
   /** Null follows the post-processing default. */
   remove_samples?: boolean | null;
+  /** Null follows the post-processing default. */
+  hardlink?: boolean | null;
   match_patterns?: string[];
   /** Other names, with * and ?, that an indexer or an app may submit for this category. */
   aliases?: string[];

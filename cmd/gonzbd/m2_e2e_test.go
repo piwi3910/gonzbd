@@ -28,6 +28,14 @@ func serveWith(t *testing.T, rel nntptest.Release, missing map[string]bool, extr
 	}
 	t.Cleanup(func() { workerOptionsHook = nil })
 	news := nntptest.NewServer(t, nntptest.Options{Articles: rel.Articles, Missing: missing, Username: "u", Password: "p"})
+	r, c := serveOn(t, news, extraEnv...)
+	return r, c, news
+}
+
+// serveOn starts serve with the given news server as its only server and
+// returns an authenticated API client.
+func serveOn(t *testing.T, news *nntptest.Server, extraEnv ...string) (*running, *client) {
+	t.Helper()
 	host, portStr, _ := net.SplitHostPort(news.Addr())
 	port, _ := strconv.Atoi(portStr)
 	r := startServe(t, extraEnv...)
@@ -47,7 +55,7 @@ func serveWith(t *testing.T, rel nntptest.Release, missing map[string]bool, extr
 	if code := c.json("POST", "/api/v1/servers", body, nil); code != http.StatusCreated && code != http.StatusOK {
 		t.Fatalf("create server = %d", code)
 	}
-	return r, c, news
+	return r, c
 }
 
 func submitNZB(c *client, name string, nzb []byte) string {

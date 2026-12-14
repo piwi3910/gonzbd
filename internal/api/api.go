@@ -146,6 +146,9 @@ type Options struct {
 	// DirectUnpackDefault is the direct unpack default of the configuration,
 	// used until one is stored in the settings.
 	DirectUnpackDefault bool
+	// HardLinkDev replaces the device lookup of the hard link check
+	// (GONZBD-188); nil is storage.DeviceID. It is a test seam.
+	HardLinkDev storage.DevFunc
 
 	// GONZBD-140: preferences, search and the setup state.
 	//
@@ -234,6 +237,7 @@ type API struct {
 	watch               *intake.WatchController
 	configWatchDir      string
 	directUnpackDefault bool
+	hardLinkDev         storage.DevFunc
 	prefs               *prefs.Repo
 	prefsKey            func(*http.Request) string
 	srch                *search.Service
@@ -282,6 +286,7 @@ func New(o Options) *API {
 	a.destinations, a.uploader = o.BackupDestinations, o.BackupUploader
 	a.reauth = o.Reauth
 	a.configWatchDir, a.directUnpackDefault = o.ConfigWatchDir, o.DirectUnpackDefault
+	a.hardLinkDev = o.HardLinkDev
 	a.checkSlots = make(chan struct{}, intakeChecksAtOnce)
 	a.preSlots = make(chan struct{}, preChecksAtOnce)
 	a.stageLogs = o.StageLogs

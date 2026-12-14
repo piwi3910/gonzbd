@@ -29,6 +29,17 @@ All notable changes to gonzbd are recorded here. The format follows
   `addlocalfile`, and `output=xml` for every mode. `addlocalfile` reads only from
   the watched, incomplete and complete folders and the new extra folders
   setting `local_folders` of `/api/v1/settings/integrations`.
+- Hard links into the complete folder while a job downloads (Settings,
+  Post-processing, and per category), as NZBGet 26 does. A file that is
+  complete and verified (every PAR2 slice matched, or, without PAR2 data, every
+  article matched its size and CRC) and is not an archive volume, a PAR2 file
+  or an obfuscated name is linked into the job's output folder as soon as it is
+  done. The final publish keeps the links and adds the rest. A job that fails
+  or is cancelled has only the links gonzbd made removed, and its own copy
+  stays for a retry. The switch needs the incomplete and the complete folder on
+  one filesystem and is refused, with the reason, otherwise. The settings and
+  category objects gain `hardlink`, the settings also `hardlink_possible` and
+  `hardlink_reason`.
 
 ## [0.2.0] - 2026-12-14
 

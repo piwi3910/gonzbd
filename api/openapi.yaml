@@ -279,6 +279,7 @@ paths:
                 direct_unpack: { type: boolean, nullable: true }
                 deobfuscate: { type: boolean, nullable: true }
                 remove_samples: { type: boolean, nullable: true }
+                hardlink: { type: boolean, nullable: true }
                 match_patterns: { type: array, items: { type: string } }
                 aliases: { type: array, items: { type: string }, maxItems: 50 }
                 start_before_lower: { type: boolean }
@@ -6996,6 +6997,15 @@ components:
           description: >
             Overrides the remove_samples default of /settings/postprocess for
             the category's jobs; null follows it.
+        hardlink:
+          type: boolean
+          nullable: true
+          description: >
+            Overrides the hardlink default of /settings/postprocess for the
+            category's jobs; null follows it. Saving true is refused with 400
+            (field hardlink) and the reason when the incomplete folder, the
+            complete folder and the category's destination are not on one
+            filesystem.
         match_patterns:
           type: array
           items: { type: string }
@@ -8915,6 +8925,32 @@ components:
             that are below 5% of the largest video file. The only video file
             is never removed, and folders left empty are removed. Default for
             categories that do not set remove_samples.
+        hardlink:
+          type: boolean
+          default: false
+          description: >
+            Hard-link files into the job's output folder while the job still
+            downloads, as NZBGet 26 does. A file is linked only once it is
+            complete and verified (every slice matched the PAR2 set, or,
+            without PAR2 data, every article matched its yEnc size and CRC)
+            and is not an archive volume, a PAR2 file or an obfuscated name.
+            The final publish keeps the links; a job that fails or is
+            cancelled has the links it made removed, and its own copy stays.
+            Saving true is refused with 400 (field hardlink) and the reason
+            when the incomplete and the complete folder are on different
+            filesystems; a job whose folders end up on different filesystems
+            later links nothing and logs why. Default for categories that do
+            not set hardlink.
+        hardlink_possible:
+          type: boolean
+          readOnly: true
+          description: >
+            Whether the incomplete and the complete folder are on one
+            filesystem, so that hard links can work.
+        hardlink_reason:
+          type: string
+          readOnly: true
+          description: Why hardlink_possible is false; empty otherwise.
         password_count:
           type: integer
           readOnly: true
