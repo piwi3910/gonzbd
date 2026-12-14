@@ -7,12 +7,11 @@ not need to. The manifests in
 deploy one replica with a `Recreate` strategy and two ReadWriteOnce volumes.
 
 > **Image.**
-> The manifests reference `ghcr.io/piwi3910/gonzbd`, the name the release
-> workflow pushes to when a version tag is created. No tag has been pushed
-> yet, so there is no published image at the time of writing: build and
-> push the image to your own registry (`docker build`, then `docker push`)
-> and change `image:` in `deployment.yaml`. Pin a version rather than
-> `latest` once images exist.
+> The manifests reference `ghcr.io/piwi3910/gonzbd:latest`, which the release
+> workflow pushes (linux/amd64 and linux/arm64) when a version tag is
+> created. Pin a version tag such as `v0.1.0` in `deployment.yaml` rather than
+> `latest` for a cluster you do not want to change by itself. To use your own
+> build, push it to your registry and change `image:`.
 
 ## What is in the directory
 

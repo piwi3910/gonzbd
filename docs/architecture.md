@@ -22,7 +22,7 @@ flowchart LR
     end
     subgraph workers [Supervised subprocesses]
         REP[repair worker<br/>PAR2]
-        EXT[extract worker<br/>RAR, ZIP]
+        EXT[extract worker<br/>RAR, ZIP, 7z, tar]
     end
     NNTP[(Usenet providers)]
     FS[(incomplete and complete folders)]

@@ -5,6 +5,7 @@
 [![ci](https://github.com/piwi3910/gonzbd/actions/workflows/ci.yml/badge.svg)](https://github.com/piwi3910/gonzbd/actions/workflows/ci.yml)
 [![docs](https://github.com/piwi3910/gonzbd/actions/workflows/docs.yml/badge.svg)](https://piwi3910.github.io/gonzbd/)
 [![Go version](https://img.shields.io/github/go-mod/go-version/piwi3910/gonzbd)](go.mod)
+[![Licence: Apache-2.0](https://img.shields.io/badge/licence-Apache--2.0-blue.svg)](LICENSE)
 
 **gonzbd is a self-hosted Usenet downloader** with a web interface and a
 SABnzbd-compatible API. It downloads NZBs from your Usenet providers, verifies
@@ -21,9 +22,9 @@ modern replacement for that role, built around a few constraints:
 - **One container, one process.** A single Go binary serves the React web
   interface and the APIs. State is one SQLite database. There is no external
   database, no message bus and no Node.js at runtime.
-- **Everything built in.** PAR2 repair and RAR and ZIP extraction are part of
-  the binary and run in supervised worker processes: no external `par2`,
-  `unrar` or `unzip` to install or keep in sync.
+- **Everything built in.** PAR2 repair and RAR, ZIP, 7z and tar extraction are
+  part of the binary and run in supervised worker processes: no external
+  `par2`, `unrar`, `7z` or `unzip` to install or keep in sync.
 - **Safe by construction.** It survives crashes and restarts, publishes output
   only after validation, runs as non-root with a read-only root filesystem and
   keeps credentials out of logs.
@@ -44,7 +45,8 @@ category. No plugin is needed.
 - **Validated** against real Sonarr v4 and Radarr v5 in CI (see the
   [compatibility matrix](docs/compatibility-matrix.md) for the versions and
   the modes they used). It is a compatibility layer, not full parity: other
-  modes (RSS, scripts, sorting, `change_cat`, ...) answer `not implemented`.
+  modes (scripts, sorting, `change_cat`, ...) answer `not implemented`;
+  `rss_now` fetches every RSS feed.
   The full inventory is in [docs/compatibility.md](docs/compatibility.md#6-sabnzbd-api-internalsabapi).
 - **Two keys**, as in SABnzbd: a main key and an NZB-only key that can only add
   jobs. Per-app keys with scopes are available too.
@@ -63,15 +65,27 @@ category. No plugin is needed.
 - Adaptive tuning of connections and pipelining per provider, with an undo.
 - Speed limit presets, a scheduler (pause, limit, per category) with
   overrides, and per-server quota forecasts.
-- Add jobs by upload, URL, paste, a watched folder or the API; duplicate
-  detection and a pre-download health check.
+- Add jobs by upload, URL, paste, a watched folder, RSS feeds or the API;
+  duplicate detection and a pre-download health check.
+- A propagation delay that holds back very new posts until every server has
+  them, and a per-server option to skip articles past the server's retention.
+- RSS feeds with ordered accept, reject and require rules, a preview of what
+  every rule does and an import of the feeds and filters of a SABnzbd
+  configuration ([RSS feeds](docs/rss.md)).
+- Speeds shown and typed in bytes or bits, as you choose per user.
 
 **Post-processing**
 
-- PAR2 verify and repair, RAR and ZIP extraction (multi-volume, nested,
-  password-protected), direct unpack while downloading, deobfuscation and
-  cleanup, in supervised worker processes. Archive paths are guarded against
-  traversal and symlink writes.
+- PAR2 verify and repair, and extraction of RAR, ZIP, 7z (multi-volume,
+  AES-encrypted) and tar, tar.gz and tar.xz archives (multi-volume, nested,
+  password-protected), direct unpack while downloading and cleanup, in
+  supervised worker processes. Archive paths are guarded against traversal and
+  symlink writes ([formats](docs/archive-formats.md)).
+- Renaming of obfuscated files without PAR2 data, from the archive headers, the
+  NZB subject and the file type, and removal of sample and proof files.
+- A password list tried on encrypted archives, unwanted extensions (block or
+  allow, checked before and after extraction) and a choice of what happens
+  when no password opens an archive: continue, pause or fail.
 - Per-category destination, priority and post-processing level.
 - Free-space floors: work waits instead of failing; output is published
   atomically.
@@ -90,7 +104,12 @@ category. No plugin is needed.
 - Backup and restore (CLI and UI) with an encrypted secrets part.
 - Prometheus metrics, a Grafana dashboard, structured redacted logs, a
   diagnostics view with a support bundle and a built-in benchmark.
-- Outbound notifications: ntfy, email, Apprise, signed webhooks and web push.
+- Outbound notifications through 29 kinds of channel (chat, push, email, home
+  and media servers, Apprise and signed webhooks) and web push, with a
+  notification log of every event and delivery, a resend for failed ones and a
+  webhook history ([Notifications](docs/notifications.md)).
+- Settings panes for API access (keys, per-app keys, path mapping), Webhooks,
+  Phone and desktop app and Metrics.
 
 **Security**
 
@@ -104,12 +123,19 @@ category. No plugin is needed.
 
 ## Quick start
 
-No release image has been published yet (the release workflow pushes
-`ghcr.io/piwi3910/gonzbd` when a version tag is created), so build it:
+The release image is `ghcr.io/piwi3910/gonzbd` for linux/amd64 and
+linux/arm64. `latest` follows the newest release; pin a version tag such as
+`v0.1.0` to keep a setup from changing by itself.
+
+```sh
+docker compose -f deploy/docker-compose.yml up -d --wait
+```
+
+To build the image yourself instead:
 
 ```sh
 docker build -t gonzbd:local .
-docker compose -f deploy/docker-compose.yml up -d --wait
+GONZBD_IMAGE=gonzbd:local docker compose -f deploy/docker-compose.yml up -d --wait
 ```
 
 Open `http://localhost:8080`, create the admin account, add a Usenet server,
@@ -185,8 +211,7 @@ make lint
 
 ## Licence and third-party notices
 
-The repository does not contain a licence file yet, so no licence is granted
-beyond what GitHub's terms give to viewing and forking. The licences of every
-bundled third-party component are in
+gonzbd is licensed under the [Apache License 2.0](LICENSE); see
+[NOTICE](NOTICE). The licences of every bundled third-party component are in
 [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md), which the container image
 also carries at `/usr/share/doc/gonzbd/THIRD_PARTY_NOTICES.md`.

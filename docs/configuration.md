@@ -195,16 +195,29 @@ With a cgroup v2 memory limit (Docker `--memory`, compose `deploy.resources.limi
 
 ## Runtime settings in the UI
 
-| Settings section        | What it controls                                                                                                                                                                       |
-| ----------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Servers and credentials | Usenet providers: host, port, TLS, credentials, role, priority, connection ceiling, pipeline depth, retention, shared account limits, quota, tuning overrides                          |
-| Storage                 | The incomplete and complete folders, the pause-intake threshold, the extraction reserve, the weekly orphan scan and the owner and mode of published files ([below](#storage-settings)) |
-| Categories              | Name, destination folder inside `complete_dir`, default priority, post-processing level                                                                                                |
-| Scheduling              | A link to the Scheduler page (below)                                                                                                                                                   |
-| Downloads               | History retention, what happens to files when a job is cancelled and the propagation delay that holds back very new posts                                                              |
-| API keys                | Main key and NZB-only key: reveal, regenerate                                                                                                                                          |
-| Import                  | SABnzbd configuration import ([sabnzbd-migration.md](sabnzbd-migration.md))                                                                                                            |
-| Backup                  | Download a backup archive                                                                                                                                                              |
+| Settings pane          | What it controls                                                                                                                                                                                                         |
+| ---------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| General                | Instance name, time zone (also the Scheduler's), base URL, your speed units (bytes or bits, saved as soon as you pick one) and the reset of the server statistics                                                        |
+| Downloads              | History retention, what happens to files when a job is cancelled, the speed limit and the propagation delay that holds back very new posts                                                                               |
+| Storage and categories | The incomplete and complete folders, the pause-intake threshold, the extraction reserve, the weekly orphan scan, the owner and mode of published files ([below](#storage-settings)), the health check and the categories |
+| Post-processing        | Direct unpack, renaming of obfuscated files, sample removal, the password list, unwanted extensions and the encrypted archive action ([Using gonzbd](usage.md#post-processing))                                          |
+| API access             | The main and NZB-only keys, per-app keys with scopes and the path mapping for the apps that use the SABnzbd API                                                                                                          |
+| Notifications          | The 29 kinds of channel and the notification log ([Notifications](notifications.md))                                                                                                                                     |
+| Webhooks               | Signed outbound webhooks and their delivery history                                                                                                                                                                      |
+| Phone and desktop app  | Web push devices, the install code and quiet hours                                                                                                                                                                       |
+| Metrics                | The Prometheus `/metrics` endpoint ([Metrics and logs](metrics.md))                                                                                                                                                      |
+| Watched folder         | The folder whose NZB files are added as jobs                                                                                                                                                                             |
+| RSS feeds              | Feeds, their ordered rules and the preview ([RSS feeds](rss.md))                                                                                                                                                         |
+| Users                  | Accounts, roles, sign-in methods and kiosk users                                                                                                                                                                         |
+| Network and proxy      | The outbound proxy, trusted proxies and TLS                                                                                                                                                                              |
+| Backup and import      | Backup download and restore, and the SABnzbd configuration import ([sabnzbd-migration.md](sabnzbd-migration.md))                                                                                                         |
+| Appearance             | Theme and density, per user                                                                                                                                                                                              |
+| About and updates      | Version, build, the opt-in update check and the licences of bundled components                                                                                                                                           |
+
+Usenet providers have their own **Servers** screen: host, port, TLS,
+credentials, role, priority, connection ceiling, pipeline depth, retention,
+shared account limits, quota and tuning overrides. The Scheduler has its own
+page, described below.
 
 A server's retention (days, 0 = unknown or unlimited) decides order, it never
 forbids a server: for an article whose NZB file is dated before a server's

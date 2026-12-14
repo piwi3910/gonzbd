@@ -20,7 +20,6 @@ Related guides:
 ## 1. Quick start with Docker Compose
 
 ```sh
-docker build -t gonzbd:local .                       # until an image is published
 docker compose -f deploy/docker-compose.yml up -d --wait
 ```
 
@@ -32,12 +31,14 @@ a Usenet server under **Servers** and, for Sonarr/Radarr, follow
 The compose file runs gonzbd as `65532:65532` with a read-only root
 filesystem, all capabilities dropped, two named volumes and a graceful
 shutdown window of 45 seconds. Variables: `GONZBD_IMAGE` (default
-`gonzbd:local`), `GONZBD_PORT` (default `8080`), `GONZBD_USER` (default
+`ghcr.io/piwi3910/gonzbd:latest`; pin a version tag such as `v0.1.0`, or set
+your own build), `GONZBD_PORT` (default `8080`), `GONZBD_USER` (default
 `65532:65532`). Settings go under `environment:` (see
 [configuration.md](configuration.md)).
 
 `deploy/compose-smoke.sh` is the proof that this works as written. It builds
-nothing itself; run it after `docker build -t gonzbd:local .`. It brings the
+nothing itself; run it after `docker build -t gonzbd:local .` (it uses
+`gonzbd:local` unless `GONZBD_IMAGE` says otherwise). It brings the
 stack up, waits for readiness, fetches the UI, creates the admin account,
 takes an online backup the way section 6 describes, restarts, stops (exit
 code 0 on SIGTERM) and removes everything. CI runs it for changes under

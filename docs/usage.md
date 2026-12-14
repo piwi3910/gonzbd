@@ -32,13 +32,37 @@ A submission is acknowledged only after it is stored durably.
 
 ## Post-processing
 
-After the download gonzbd verifies and repairs with PAR2, extracts RAR and
-ZIP archives (including multi-volume and nested sets, within the safety
-rules in [Archive formats](archive-formats.md)), can extract RAR sets while
-the download runs (direct unpack), deobfuscates file names, cleans up archives
-and PAR2 files, and publishes the result into the complete folder. Repair and
-extraction run in supervised worker processes. Output is published only after
-validation. The level of post-processing is set per category or job.
+After the download gonzbd verifies and repairs with PAR2, extracts RAR, ZIP,
+7z (multi-volume and AES-encrypted) and tar, tar.gz and tar.xz archives
+(including multi-volume and nested sets, within the safety rules in
+[Archive formats](archive-formats.md)), can extract RAR sets while the
+download runs (direct unpack), cleans up archives and PAR2 files, and
+publishes the result into the complete folder. Repair and extraction run in
+supervised worker processes. Output is published only after validation. The
+level of post-processing is set per category or job.
+
+**Settings, Post-processing** also holds:
+
+- **Rename obfuscated files.** A file with a hash-like name, also in a release
+  without PAR2 data, gets its real name from the archive headers, the NZB
+  subject or the file type, and the largest media file is named after the job.
+  Extensions can be left alone. Every rename is listed in the job's log and
+  stays inside the job's own folder. A category can override the switch.
+- **Remove sample files.** Files named sample or proof that are below 5% of
+  the largest video file are deleted, with the folders that leaves empty. The
+  only video file is never removed. A category can override the switch.
+- **Password list.** Passwords tried in order on an encrypted archive after
+  the job's own password sources (the submission, the job name, the NZB meta
+  tag). The number tried per archive is bounded (10 by default) and the list
+  is a secret that only admins can read.
+- **Unwanted extensions.** A block or allow list of extensions (with `*` and
+  `?` wildcards), checked against the file names of a new job's NZB and again
+  against everything extracted from its archives. A job with an unwanted file
+  is paused with the reason on it, or failed with the code
+  `unwanted_extension`.
+- **When no password opens an archive.** Continue (publish the archive as it
+  is), pause until you add a password, or fail with the code
+  `encrypted_no_password` (the default). A category can choose its own.
 
 ## Categories
 
@@ -62,6 +86,18 @@ rules by day and time: pause, limit speed, or restrict categories, with
 temporary overrides. Quotas per server can be forecast. See
 [Configuration](configuration.md#scheduler).
 
+**Settings, General, Speed units** shows and accepts every speed in bytes
+(KiB/s, MiB/s, GiB/s) or in bits (Kbit/s, Mbit/s, Gbit/s), whichever your line
+is sold in. It is your own preference, saved as soon as you change it, and
+does not change anyone else's view.
+
+## RSS feeds
+
+**Settings, RSS feeds** polls RSS and Atom feeds of NZB links and adds the
+items that ordered accept, reject and require rules take, with a preview of
+what each rule does to each item. A SABnzbd configuration's feeds and filters
+can be imported. See [RSS feeds](rss.md).
+
 ## Servers and tuning
 
 **Servers** holds your providers with priorities, connection ceilings, TLS
@@ -71,14 +107,21 @@ changed and can undo it. Missing articles fall back to the next server.
 
 ## Notifications
 
-Under **Settings, Notifications**: channels (ntfy, email, webhook
-and Apprise), signed outbound **webhooks** with delivery log and test, and **web
-push** notifications to browsers. The activity log records what happened.
+Under **Settings, Notifications** there are 29 kinds of channel (chat,
+push, email, home and media servers, webhooks and Apprise) and a notification
+log that shows every event with each delivery attempt and its result, with a
+resend for a failed one. **Settings, Webhooks** holds signed outbound webhooks
+with a delivery history and a test; **Settings, Phone and desktop app** holds
+web push, the install code and quiet hours; **Settings, Metrics** turns the
+Prometheus endpoint on. See [Notifications](notifications.md). The activity
+log records what happened.
 
 ## Users, sign-in and API access
 
-Admins and viewers, passwords, TOTP, passkeys, kiosk users with a token only,
-and per-app API keys with scopes: see [Users and API keys](users.md) and
+**Settings, API access** holds the main and NZB-only keys, the per-app keys
+with scopes and the path mapping for the apps that use the SABnzbd API.
+**Settings, Users** holds admins and viewers, passwords, TOTP, passkeys and
+kiosk users with a token only: see [Users and API keys](users.md) and
 [Security](security.md).
 
 ## Backup and restore

@@ -2,7 +2,7 @@
 
 gonzbd is one Go binary with the web interface embedded. It needs no
 database server, no Node.js, and no external `par2`, `unrar` or `7z`: PAR2
-repair and RAR and ZIP extraction are built in. It starts its own repair
+repair and RAR, ZIP, 7z and tar extraction are built in. It starts its own repair
 and extract worker processes from the same binary.
 
 > **No release binaries.**
