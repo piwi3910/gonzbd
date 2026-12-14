@@ -23,7 +23,7 @@ import { RssPane } from "./RssPane.tsx";
 import { StoragePane } from "./StoragePane.tsx";
 import { UsersPane } from "./UsersPane.tsx";
 import { WatchSection } from "./WatchSection.tsx";
-import { WebhooksPane } from "./WebhooksPane.tsx";
+import { ThirdPartyPane } from "./ThirdPartyPane.tsx";
 import "./panes.css";
 
 function Body({
@@ -60,7 +60,7 @@ function Body({
     case "users":
       return <UsersPane />;
     case "webhooks":
-      return <WebhooksPane push={push} />;
+      return <ThirdPartyPane push={push} />;
     case "app":
       return <AppSection push={push} />;
     case "metrics":

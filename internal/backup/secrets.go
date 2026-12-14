@@ -119,7 +119,8 @@ var secretSpecs = []secretSpec{
 	{table: "settings", pk: "key", col: "value", where: "key = 'news_proxy'"},
 	{table: "jobs", pk: "id", col: "password"},
 	{table: "api_keys", pk: "scope", col: "key"},
-	{table: "webhooks", pk: "id", col: "signing_secret"},
+	{table: "webhooks", pk: "id", col: "signing_secret"},           // before GONZBD-211; an older backup restores into that schema first
+	{table: "integrations", pk: "id", col: "secrets", blank: "{}"}, // GONZBD-211: tokens, API keys and signing secrets of the integrations
 	{table: "webhook_secrets", pk: "name", col: "value"},
 	{table: "users", pk: "id", col: "totp_secret"},
 	{table: "rss_feeds", pk: "id", col: "url"}, // GONZBD-190: a feed address carries the indexer key

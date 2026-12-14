@@ -66,6 +66,8 @@ export interface StreamState {
   tunerTick: number;
   /** Rises with every batch that carried a "notifications" event (GONZBD-207). */
   notifyTick: number;
+  /** Rises with every batch that carried an "integrations" event (GONZBD-211). */
+  integrationsTick: number;
 }
 
 export type StreamEvent =
@@ -92,6 +94,7 @@ export const initialStream: StreamState = {
   tuner: [],
   tunerTick: 0,
   notifyTick: 0,
+  integrationsTick: 0,
 };
 
 /** Progress older than this no longer counts towards the speed total. */
@@ -187,6 +190,7 @@ export function reduceStream(
   const logLines: LogEntry[] = [];
   const tuner: TunerNotice[] = [];
   let notified = false;
+  let integrated = false;
   for (const it of ev.items) {
     if (it.topic === "job") {
       const p = parseProgress(it.key, it.data, now);
@@ -239,6 +243,8 @@ export function reduceStream(
       });
     } else if (it.topic === "notifications") {
       notified = true;
+    } else if (it.topic === "integrations") {
+      integrated = true;
     } else if (it.topic === "log" && it.data && typeof it.data === "object") {
       const lines = (it.data as { lines?: unknown }).lines;
       if (Array.isArray(lines)) logLines.push(...(lines as LogEntry[]));
@@ -261,6 +267,7 @@ export function reduceStream(
       tuner,
       tunerTick: s.tunerTick + (tuner.length > 0 ? 1 : 0),
       notifyTick: s.notifyTick + (notified ? 1 : 0),
+      integrationsTick: s.integrationsTick + (integrated ? 1 : 0),
     },
     refetch: gap,
   };

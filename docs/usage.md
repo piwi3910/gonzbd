@@ -107,11 +107,13 @@ changed and can undo it. Missing articles fall back to the next server.
 
 ## Notifications
 
-Under **Settings, Notifications** there are 29 kinds of channel (chat,
-push, email, home and media servers, webhooks and Apprise) and a notification
+Under **Settings, Notifications** there are 26 kinds of channel (chat,
+push, email, Home Assistant and Kodi messages, and Apprise) and a notification
 log that shows every event with each delivery attempt and its result, with a
-resend for a failed one. **Settings, Webhooks** holds signed outbound webhooks
-with a delivery history and a test; **Settings, Phone and desktop app** holds
+resend for a failed one. **Settings, 3rd-party integrations** connects Sonarr, Radarr,
+Lidarr, Readarr, Plex, Jellyfin, Emby, Kodi, Home Assistant and custom webhooks,
+with the action each runs on which trigger, a test and a delivery history (see
+[3rd-party integrations](integrations.md)); **Settings, Phone and desktop app** holds
 web push, the install code and quiet hours; **Settings, Metrics** turns the
 Prometheus endpoint on. See [Notifications](notifications.md). The activity
 log records what happened.

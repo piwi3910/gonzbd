@@ -6,6 +6,7 @@ import (
 	"sync"
 	"time"
 
+	"github.com/piwi3910/gonzbd/internal/integrations"
 	"github.com/piwi3910/gonzbd/internal/job"
 	"github.com/piwi3910/gonzbd/internal/notify"
 	"github.com/piwi3910/gonzbd/internal/storage"
@@ -46,9 +47,9 @@ const newJobAge = 30 * time.Second
 // seenCap bounds the ids remembered for job.added.
 const seenCap = 4096
 
-// jobAddedObserver is a job.Repo.OnChange listener that tells the webhooks
-// about each new job once. It does no I/O of its own.
-func jobAddedObserver(d *notify.Dispatcher) func(job.Job) {
+// jobAddedObserver is a job.Repo.OnChange listener that tells the channels and
+// the integrations about each new job once. It does no I/O of its own.
+func jobAddedObserver(d *notify.Dispatcher, ints *integrations.Runner) func(job.Job) {
 	var mu sync.Mutex
 	seen := map[string]struct{}{}
 	return func(j job.Job) {
@@ -62,6 +63,8 @@ func jobAddedObserver(d *notify.Dispatcher) func(job.Job) {
 		if dup || time.Since(j.CreatedAt) > newJobAge {
 			return
 		}
-		d.JobAdded(notify.JobInfo{ID: j.ID, Name: j.Name, Category: j.Category, State: string(j.State), Bytes: j.Bytes})
+		info := notify.JobInfo{ID: j.ID, Name: j.Name, Category: j.Category, State: string(j.State), Bytes: j.Bytes}
+		d.JobAdded(info)
+		ints.JobAdded(info)
 	}
 }

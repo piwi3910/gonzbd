@@ -390,31 +390,6 @@ func TestKodiChannel(t *testing.T) {
 	}
 }
 
-// The media servers refresh their library when a job completes, and ignore
-// other events.
-func TestPlexChannel(t *testing.T) {
-	done := msg
-	done.Type, done.Level = "job.completed", "success"
-	f := map[string]string{"url": "{srv}", "token": "PlexTokenSecret", "section": "3"}
-	runProvider(t, provCase{kind: "plex", fields: f, secrets: []string{"PlexTokenSecret"}, msg: &done,
-		want: wantReq{method: "GET", path: "/library/sections/3/refresh", header: hdr("X-Plex-Token", "PlexTokenSecret", "Accept", "application/json")}})
-	runProvider(t, provCase{kind: "plex", fields: f, secrets: []string{"PlexTokenSecret"}, want: wantReq{none: true}})
-}
-
-func TestEmbyChannel(t *testing.T) {
-	done := msg
-	done.Type = "job.completed"
-	runProvider(t, provCase{kind: "emby", fields: map[string]string{"url": "{srv}", "api_key": "EmbyKeySecret"}, secrets: []string{"EmbyKeySecret"}, msg: &done,
-		want: wantReq{method: "POST", path: "/Library/Refresh", header: hdr("X-Emby-Token", "EmbyKeySecret")}})
-}
-
-func TestJellyfinChannel(t *testing.T) {
-	done := msg
-	done.Type = "job.completed"
-	runProvider(t, provCase{kind: "jellyfin", fields: map[string]string{"url": "{srv}", "api_key": "JellyfinKeySecret"}, secrets: []string{"JellyfinKeySecret"}, msg: &done,
-		want: wantReq{method: "POST", path: "/Library/Refresh", header: hdr("Authorization", `MediaBrowser Token="JellyfinKeySecret"`)}})
-}
-
 // TestProviderSchemas covers the schema the frontend builds its forms from.
 // Fails if: a provider has no group, label, docs link, an unknown field type,
 // a secret that is not a text or URL field, a select without choices, or
@@ -456,7 +431,7 @@ func TestProviderSchemas(t *testing.T) {
 		}
 	}
 	for _, k := range []string{"discord", "slack", "telegram", "pushover", "pushbullet", "gotify", "join", "prowl", "simplepush", "signal", "matrix",
-		"mailgun", "sendgrid", "notifiarr", "pushcut", "homeassistant", "teams", "googlechat", "mattermost", "rocketchat", "kodi", "plex", "emby", "jellyfin", "pushsafer"} {
+		"mailgun", "sendgrid", "notifiarr", "pushcut", "homeassistant", "teams", "googlechat", "mattermost", "rocketchat", "kodi", "pushsafer"} {
 		if !seen[k] {
 			t.Errorf("provider %s is missing", k)
 		}

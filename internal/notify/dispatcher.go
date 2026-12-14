@@ -43,16 +43,16 @@ type Options struct {
 	Sender   *Sender
 	Recorder Recorder
 	Logger   *slog.Logger
-	// Backoff overrides DefaultBackoff and WebhookBackoff (tests).
+	// Backoff overrides DefaultBackoff (tests).
 	Backoff []time.Duration
 
-	// GONZBD-139: webhooks and Web Push. A nil repo leaves that part off.
-	Webhooks *WebhookRepo
-	Push     *PushRepo
+	// GONZBD-139: Web Push. A nil repo leaves that part off. (Webhooks are
+	// integrations since GONZBD-211.)
+	Push *PushRepo
 	// PushHTTP performs the push requests; nil makes the default client.
 	PushHTTP *http.Client
-	// Job looks up the job an event is about, for webhook payloads and the
-	// category filter; nil sends events without job details.
+	// Job looks up the job an event is about, for the notification log; nil
+	// logs the event title.
 	Job func(ctx context.Context, id string) (JobInfo, bool)
 	// Proxy is the outbound proxy of webhook calls (GONZBD-154); nil uses
 	// none. Ignored when Sender is set.
@@ -70,30 +70,26 @@ type Options struct {
 // What a delivery goes to.
 const (
 	toChannel = iota
-	toWebhook
 	toPush
 )
 
 type delivery struct {
 	kind    int
-	id      string // channel, webhook or push subscription id
+	id      string // channel or push subscription id
 	msg     Message
-	job     *JobInfo
 	push    []byte // the JSON a push carries
 	attempt int
-	callID  string // webhook call id, kept over retries
-	eventID int64  // the notification log entry of the event; 0 when not logged
+	eventID int64 // the notification log entry of the event; 0 when not logged
 }
 
-// Dispatcher sends activity to the channels, webhooks and devices that
+// Dispatcher sends activity to the channels and devices that
 // subscribe to it, from one bounded queue.
 type Dispatcher struct {
-	o           Options
-	hookBackoff []time.Duration
-	queue       chan delivery
-	dropped     atomic.Int64
-	wg          sync.WaitGroup
-	done        chan struct{}
+	o       Options
+	queue   chan delivery
+	dropped atomic.Int64
+	wg      sync.WaitGroup
+	done    chan struct{}
 }
 
 // NewDispatcher returns a Dispatcher; start it with Run.
@@ -108,13 +104,10 @@ func NewDispatcher(o Options) *Dispatcher {
 	if o.Logger == nil {
 		o.Logger = slog.Default()
 	}
-	hb := WebhookBackoff
 	if o.Backoff == nil {
 		o.Backoff = DefaultBackoff
-	} else {
-		hb = o.Backoff
 	}
-	return &Dispatcher{o: o, hookBackoff: hb, queue: make(chan delivery, QueueSize), done: make(chan struct{})}
+	return &Dispatcher{o: o, queue: make(chan delivery, QueueSize), done: make(chan struct{})}
 }
 
 // Dropped counts deliveries dropped because the queue was full.
@@ -132,7 +125,7 @@ func (d *Dispatcher) Notify(e activity.Event) {
 	d.fanOut(key, Message{Type: e.Type, At: e.At, Level: e.Level, Source: e.Source, Title: e.Title, Detail: e.Detail, TargetType: e.TargetType, TargetID: e.TargetID})
 }
 
-// JobAdded tells the webhooks that subscribe to job.added about a new job.
+// JobAdded tells the channels that subscribe to job.added about a new job.
 func (d *Dispatcher) JobAdded(j JobInfo) {
 	d.fanOut(EventJobAdded, Message{
 		Type: EventJobAdded, At: time.Now(), Level: "info", Source: "job", Title: j.Name + " added",
@@ -159,9 +152,6 @@ func (d *Dispatcher) fanOut(key string, m Message) {
 				d.enqueue(delivery{kind: toChannel, id: c.ID, msg: m, attempt: 1, eventID: eid})
 			}
 		}
-	}
-	if d.o.Webhooks != nil {
-		d.fanOutWebhooks(ctx, key, m, eid)
 	}
 	if d.o.Push != nil {
 		d.fanOutPush(ctx, key, m, eid)
@@ -226,32 +216,6 @@ func (d *Dispatcher) logDelivery(ctx context.Context, x delivery, row Delivery) 
 func (d *Dispatcher) logSkip(ctx context.Context, eventID int64, m Message, row Delivery, reason string) {
 	row.Status, row.Reason = StatusSkipped, reason
 	d.logDelivery(ctx, delivery{eventID: eventID, msg: m, attempt: 1}, row)
-}
-
-func (d *Dispatcher) fanOutWebhooks(ctx context.Context, key string, m Message, eid int64) {
-	hooks, err := d.o.Webhooks.List(ctx)
-	if err != nil {
-		d.o.Logger.Warn("webhooks: listing", "err", err)
-		return
-	}
-	var job *JobInfo
-	looked := false
-	for _, h := range hooks {
-		if !h.Enabled || !slices.Contains(h.Events, key) {
-			continue
-		}
-		if !looked && m.TargetType == "job" && m.TargetID != "" && d.o.Job != nil {
-			looked = true
-			if j, ok := d.o.Job(ctx, m.TargetID); ok {
-				job = &j
-			}
-		}
-		if !h.Matches(key, job) {
-			d.logSkip(ctx, eid, m, Delivery{Kind: TargetWebhook, TargetID: h.ID, TargetName: h.Name, Method: "webhook"}, "the job's category is not one this webhook is limited to")
-			continue
-		}
-		d.enqueue(delivery{kind: toWebhook, id: h.ID, msg: m, job: job, attempt: 1, callID: newDeliveryID(), eventID: eid})
-	}
 }
 
 func (d *Dispatcher) fanOutPush(ctx context.Context, key string, m Message, eid int64) {
@@ -334,8 +298,6 @@ func (d *Dispatcher) Idle() bool { return len(d.queue) == 0 }
 
 func (d *Dispatcher) deliver(ctx context.Context, x delivery) {
 	switch x.kind {
-	case toWebhook:
-		d.deliverWebhook(ctx, x)
 	case toPush:
 		d.deliverPush(ctx, x)
 	default:
@@ -386,77 +348,6 @@ func (d *Dispatcher) deliverChannel(ctx context.Context, x delivery) {
 			Detail: err.Error() + ". Event: " + x.msg.Title, TargetType: "channel", TargetID: c.ID,
 		})
 	}
-}
-
-func webhookRow(res WebhookResult, x delivery) Delivery {
-	return Delivery{At: time.Now(), EventID: x.eventID, Event: logKey(x.msg.Type), Attempt: x.attempt, Status: StatusOK,
-		DurationMS: res.Duration.Milliseconds(), ResponseCode: res.Code, ResponseBody: res.Body, Error: res.Err,
-		HTTPMethod: res.Method, Target: res.Target, Signed: res.Signed, Request: res.Request}
-}
-
-func (d *Dispatcher) deliverWebhook(ctx context.Context, x delivery) {
-	w, ok, err := d.o.Webhooks.Get(ctx, x.id)
-	if err != nil || !ok || !w.Enabled {
-		return
-	}
-	res := d.callWebhook(ctx, w, x.msg, x.job, x.callID)
-	if ctx.Err() != nil {
-		return
-	}
-	row := webhookRow(res, x)
-	retry := !res.OK() && res.Retry && x.attempt < WebhookAttempts
-	switch {
-	case retry:
-		row.Status = StatusRetrying
-	case !res.OK():
-		row.Status = StatusFailed
-	}
-	_ = d.o.Webhooks.Log(context.WithoutCancel(ctx), w.ID, row)
-	d.publishLog(x.eventID)
-	if retry {
-		d.retryLater(x, d.hookBackoff)
-		return
-	}
-	if res.OK() {
-		return
-	}
-	d.o.Logger.Warn("webhook delivery failed", "webhook", w.Name, "event", x.msg.Type, "attempts", x.attempt, "err", res.Err)
-	if d.o.Recorder != nil {
-		d.o.Recorder.Note(ctx, activity.Event{
-			Type: "notify.failed", Source: activity.SourceNotification, Level: activity.LevelWarn,
-			Title:  "Webhook " + w.Name + " failed",
-			Detail: res.Err + ". Event: " + x.msg.Title, TargetType: "webhook", TargetID: w.ID,
-		})
-	}
-}
-
-// callWebhook resolves w's secrets and calls it once.
-func (d *Dispatcher) callWebhook(ctx context.Context, w Webhook, m Message, job *JobInfo, callID string) WebhookResult {
-	secrets, err := d.o.Webhooks.secretValues(ctx, w)
-	if err != nil {
-		return WebhookResult{Err: err.Error()}
-	}
-	return d.o.Sender.SendWebhook(ctx, w, secrets, m, job, callID)
-}
-
-// TestWebhook calls w at once with a sample event, without retries, and logs
-// the attempt like any other.
-func (d *Dispatcher) TestWebhook(ctx context.Context, w Webhook) (Delivery, error) {
-	if d.o.Webhooks == nil {
-		return Delivery{}, errors.New("webhooks are not available")
-	}
-	m, job := SampleMessage("test", time.Now())
-	x := delivery{msg: m, attempt: 1, eventID: d.logEvent(ctx, m)}
-	res := d.callWebhook(ctx, w, m, job, newDeliveryID())
-	row := webhookRow(res, x)
-	if !res.OK() {
-		row.Status = StatusFailed
-	}
-	if err := d.o.Webhooks.Log(context.WithoutCancel(ctx), w.ID, row); err != nil {
-		return row, err
-	}
-	d.publishLog(x.eventID)
-	return row, nil
 }
 
 func (d *Dispatcher) pushClient(ctx context.Context) (*webpush.Client, error) {
@@ -614,19 +505,6 @@ func (d *Dispatcher) Resend(ctx context.Context, deliveryID int64) (ok bool, err
 			return false, err
 		}
 		x.kind = toChannel
-	case TargetWebhook:
-		if d.o.Webhooks == nil {
-			return false, nil
-		}
-		if _, found, err = d.o.Webhooks.Get(ctx, row.TargetID); err != nil || !found {
-			return false, err
-		}
-		x.kind, x.callID = toWebhook, newDeliveryID()
-		if m.TargetType == "job" && m.TargetID != "" && d.o.Job != nil {
-			if j, ok := d.o.Job(ctx, m.TargetID); ok {
-				x.job = &j
-			}
-		}
 	case TargetPush:
 		if d.o.Push == nil {
 			return false, nil

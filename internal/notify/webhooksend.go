@@ -213,3 +213,17 @@ func viaTransport(proxy func(*http.Request) (*url.URL, error)) http.RoundTripper
 	}
 	return tr
 }
+
+// CleanText scrubs an error text for a log: secret values and URLs are removed.
+func CleanText(text string, secrets []string) string { return cleanText(text, secrets) }
+
+// CleanBody makes a response body fit for a log: valid UTF-8, secret values
+// removed, sensitive parameters redacted, at most MaxResponseBody bytes.
+func CleanBody(body string, secrets []string) string { return cleanBody(body, secrets) }
+
+// URLSecrets lists the parts of a URL that may be a secret (path segments and
+// query values), to scrub from logs.
+func URLSecrets(raw string) []string { return urlParts(raw, true) }
+
+// NewDeliveryID returns a random id for one call, the same for its retries.
+func NewDeliveryID() string { return newDeliveryID() }

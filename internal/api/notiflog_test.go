@@ -130,7 +130,7 @@ func TestChannelSecretsRedacted(t *testing.T) {
 	collect(e.get("/api/v1/notifications/channels"))
 	collect(e.get("/api/v1/notifications/log?limit=200"))
 	collect(e.get("/api/v1/notifications/log?result=failed"))
-	collect(e.get("/api/v1/webhooks/history"))
+	collect(e.get("/api/v1/integrations/runs"))
 	collect(e.get("/api/v1/activity?limit=200"))
 	collect(e.get("/api/v1/logs?level=debug"))
 
@@ -212,11 +212,10 @@ func TestNotificationLogEndpoints(t *testing.T) {
 		t.Fatalf("retention = %+v", out.Retention)
 	}
 	var h struct {
-		Deliveries []notify.Delivery `json:"deliveries"`
-		Webhooks   []logTarget       `json:"webhooks"`
+		Runs []struct{ ID int64 } `json:"runs"`
 	}
-	e.json(t, "GET", "/api/v1/webhooks/history?result=failed", "", 200, &h)
-	if len(h.Deliveries) != 0 {
+	e.json(t, "GET", "/api/v1/integrations/runs?result=failed", "", 200, &h)
+	if len(h.Runs) != 0 {
 		t.Fatalf("history = %+v", h)
 	}
 }
