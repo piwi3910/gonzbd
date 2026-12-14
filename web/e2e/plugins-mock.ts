@@ -154,23 +154,40 @@ const page = (script: string, extra = "") => `<!doctype html>
 
 const bridgeJs = `
 (function () {
-  var next = 0, waiting = {};
+  var next = 0, waiting = {}, port = null, queued = [];
   window.gonzbd = {
     call: function (method, params) {
       return new Promise(function (resolve, reject) {
         var id = "c" + ++next;
         waiting[id] = { resolve: resolve, reject: reject };
-        parent.postMessage({ gonzbd: 1, id: id, method: method, params: params || {} }, "*");
+        var m = { gonzbd: 1, id: id, method: method, params: params || {} };
+        if (port) port.postMessage(m); else queued.push(m);
       });
     },
-    onEvent: function () {}
+    onEvent: function () {},
+    // Requests posted to the window, not the port: the interface ignores them.
+    windowCall: function (method) {
+      parent.postMessage({ gonzbd: 1, id: "w" + ++next, method: method, params: {} }, "*");
+    }
   };
   window.addEventListener("message", function (ev) {
     var m = ev.data;
-    if (ev.source !== parent || !m || m.gonzbd !== 1) return;
-    if (m.event) { window.gonzbd.onEvent(m.event, m.data); return; }
-    var w = waiting[m.id]; if (!w) return; delete waiting[m.id];
-    if (m.error) w.reject(m.error); else w.resolve(m.result);
+    if (ev.source !== parent || !m) return;
+    if (m.gonzbd === "gonzbd:init" && ev.ports && ev.ports[0] && !port) {
+      port = ev.ports[0];
+      document.body.setAttribute("data-port", "1");
+      port.onmessage = function (pe) {
+        var d = pe.data;
+        if (!d || d.gonzbd !== 1) return;
+        if (d.event) { window.gonzbd.onEvent(d.event, d.data); return; }
+        var w = waiting[d.id]; if (!w) return; delete waiting[d.id];
+        if (d.error) w.reject(d.error); else w.resolve(d.result);
+      };
+      queued.splice(0).forEach(function (q) { port.postMessage(q); });
+      return;
+    }
+    // Anything the interface sent to the window itself, besides the init, is a reply to a window-level request.
+    if (m.gonzbd === 1) document.body.setAttribute("data-window-answer", "1");
   });
   window.gonzbd.apply = function (theme) {
     document.documentElement.dataset.theme = theme.theme;
@@ -216,6 +233,11 @@ const probeJs = `
     ]);
   }).then(function () { return gonzbd.call("storage.get", { key: "k" }); }).then(function (r) {
     note("storageGet", { ok: true, value: r });
+    // The same requests on the window instead of the port: ignored, nothing comes back.
+    ["hello", "locale.get", "storage.get", "jobs.get"].forEach(function (m) { gonzbd.windowCall(m); });
+    return new Promise(function (res) { setTimeout(res, 600); });
+  }).then(function () {
+    note("windowLevel", { answered: document.body.hasAttribute("data-window-answer") });
     document.body.setAttribute("data-done", "1");
   });
 })();
@@ -238,23 +260,28 @@ export const OTHER_PLUGIN_PAGE = "/plugin-ui/other/evil.html";
 
 // What a page that is not the plugin's own does once it sits in the plugin's frame: it speaks the
 // bridge protocol, as a hostile page would, and reports in its own document whether anything came back.
-// It waits a moment after its load, so the interface has seen the load before the first call.
+// It sends at once, while it is still loading, to the window and to a port if it ever gets one.
 const evilJs = `
 (function () {
-  var answered = 0;
+  var answered = 0, port = null;
+  function answer() { answered++; document.body.setAttribute("data-answered", String(answered)); }
   window.addEventListener("message", function (ev) {
-    if (ev.source === parent && ev.data && ev.data.gonzbd === 1) {
-      answered++;
-      document.body.setAttribute("data-answered", String(answered));
+    var m = ev.data;
+    if (ev.source !== parent || !m) return;
+    if (m.gonzbd === "gonzbd:init" && ev.ports && ev.ports[0]) {
+      port = ev.ports[0];
+      document.body.setAttribute("data-port", "1");
+      port.onmessage = answer;
+      port.postMessage({ gonzbd: 1, id: "p0", method: "hello", params: {} });
+      return;
     }
+    if (m.gonzbd === 1) answer();
+  });
+  ["hello", "locale.get", "jobs.get", "storage.get", "log"].forEach(function (m, i) {
+    parent.postMessage({ gonzbd: 1, id: "e" + i, method: m, params: { id: "1", key: "k", level: "info", message: "x" } }, "*");
   });
   window.addEventListener("load", function () {
-    setTimeout(function () {
-      ["hello", "locale.get", "jobs.get", "storage.get", "log"].forEach(function (m, i) {
-        parent.postMessage({ gonzbd: 1, id: "e" + i, method: m, params: { id: "1", key: "k", level: "info", message: "x" } }, "*");
-      });
-      setTimeout(function () { document.body.setAttribute("data-done", "1"); }, 800);
-    }, 300);
+    setTimeout(function () { document.body.setAttribute("data-done", "1"); }, 800);
   });
 })();
 `;

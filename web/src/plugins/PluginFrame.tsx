@@ -1,7 +1,13 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import { api, ApiError } from "../api/client.ts";
 import { getLanguage, t, useLanguage } from "../i18n/index.ts";
-import { createBridge, readTheme } from "./bridge.ts";
+import {
+  createBridge,
+  INIT,
+  newSession,
+  PROTOCOL,
+  readTheme,
+} from "./bridge.ts";
 import { pluginFileUrl, type PluginInfo } from "./model.ts";
 import "./plugins.css";
 
@@ -42,54 +48,60 @@ export function PluginFrame({
   const [h, setH] = useState(height ?? 200);
   const [failed, setFailed] = useState(false);
   const src = pluginFileUrl(plugin, entry);
-  // The bridge trusts the frame for the one document the interface asked it to load. A page that
-  // navigates its own frame (to another plugin's page, a link, a redirect) gets a load event the
-  // interface did not start; from then on the frame is not trusted, until the interface sets its
+  // The bridge talks to the one document the interface asked the frame to load, on a MessageChannel
+  // made after that document's load event; the window is never listened to. A page that navigates
+  // its own frame (to another plugin's page, a link, a redirect) causes a load the interface did not
+  // start: its port is closed and the new document gets none, until the interface sets the frame's
   // address again (a different page).
   const loads = useRef(0);
-  const revoked = useRef(false);
+  const portRef = useRef<MessagePort | null>(null);
+  const session = useMemo(() => newSession(), [src]); // eslint-disable-line react-hooks/exhaustive-deps
   useEffect(() => {
     loads.current = 0;
-    revoked.current = false;
+    return () => {
+      portRef.current?.close();
+      portRef.current = null;
+    };
   }, [src]);
 
   const bridge = useMemo(
     () =>
-      createBridge({
-        plugin,
-        kind,
-        page,
-        context: ctx ?? undefined,
-        frame: () =>
-          revoked.current ? null : (ref.current?.contentWindow ?? null),
-        theme: () => readTheme(),
-        locale: () => getLanguage(),
-        navigate: (path) => {
-          window.location.hash = "#/" + path;
-          return true;
+      createBridge(
+        {
+          plugin,
+          kind,
+          page,
+          context: ctx ?? undefined,
+          theme: () => readTheme(),
+          locale: () => getLanguage(),
+          navigate: (path) => {
+            window.location.hash = "#/" + path;
+            return true;
+          },
+          resize: setH,
+          call: async (op, args) => {
+            try {
+              const r = await api<{ result: unknown }>(
+                `/api/v1/plugins/${encodeURIComponent(plugin.id)}/bridge`,
+                { method: "POST", body: { op, args } },
+              );
+              return r.result;
+            } catch (e) {
+              if (e instanceof ApiError)
+                throw { reason: e.reason, message: e.detail || e.message };
+              throw e;
+            }
+          },
         },
-        resize: setH,
-        call: async (op, args) => {
-          try {
-            const r = await api<{ result: unknown }>(
-              `/api/v1/plugins/${encodeURIComponent(plugin.id)}/bridge`,
-              { method: "POST", body: { op, args } },
-            );
-            return r.result;
-          } catch (e) {
-            if (e instanceof ApiError)
-              throw { reason: e.reason, message: e.detail || e.message };
-            throw e;
-          }
-        },
-      }),
-    [plugin, kind, page, ctx],
+        session,
+      ),
+    [plugin, kind, page, ctx, session],
   );
 
+  // A new bridge (the plugin's data was refreshed) takes over the port of the loaded document.
   useEffect(() => {
-    const on = (ev: MessageEvent) => void bridge.onMessage(ev);
-    window.addEventListener("message", on);
-    return () => window.removeEventListener("message", on);
+    if (portRef.current) bridge.attach(portRef.current);
+    return () => bridge.detach();
   }, [bridge]);
 
   useEffect(() => bridge.push("locale"), [bridge, lang]);
@@ -117,7 +129,20 @@ export function PluginFrame({
         style={kind === "panel" ? { height: h } : undefined}
         onLoad={() => {
           loads.current += 1;
-          if (loads.current > 1) revoked.current = true;
+          if (loads.current > 1) {
+            // Not a load the interface asked for: no port for this document, and none for the old one.
+            bridge.detach();
+            portRef.current?.close();
+            portRef.current = null;
+            return;
+          }
+          const win = ref.current?.contentWindow;
+          if (!win) return;
+          const ch = new MessageChannel();
+          portRef.current = ch.port1;
+          bridge.attach(ch.port1);
+          // The page has no origin to name as the target.
+          win.postMessage({ gonzbd: INIT, version: PROTOCOL }, "*", [ch.port2]);
         }}
         onError={() => setFailed(true)}
       />

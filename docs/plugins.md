@@ -573,10 +573,10 @@ img-src 'self' data:; connect-src 'none'; frame-ancestors 'self'; sandbox allow-
 - **Stays in its frame.** gonzbd's own pages carry `Content-Security-Policy: frame-src 'self';
 child-src 'self'`, so a frame can load only gonzbd's own addresses: a page that sends its frame
   to another site gets an error page and no request goes out. A page can still send it to a page of
-  another plugin or to one of its own; the interface counts the loads of a frame, and after any
-  load it did not start itself it answers nothing from that frame (no reply, no call to the server,
-  no theme or language event) until it sets the frame's address again, which it does only to show
-  another page.
+  another plugin or to one of its own, so the bridge does not trust the frame but the document: it
+  talks over a channel (a `MessageChannel`) that gonzbd opens after the load it asked for, and a
+  document the frame reached on its own, by any later load, never gets the port and has the old one
+  closed. Requests posted to the window are not read at all.
 - **No cookies.** The path is outside `/api`: gonzbd does not read the `Cookie` header there and
   sets no cookie, so what a page gets does not depend on who asks. The files of a plugin are not
   secret, and `/plugin-ui/<id>/` answers only while the plugin is enabled and has the `ui`
@@ -588,7 +588,17 @@ child-src 'self'`, so a frame can load only gonzbd's own addresses: a page that 
 
 ### The bridge
 
-A page reaches gonzbd only by `postMessage` to its parent. A message is one JSON object:
+A page reaches gonzbd only over a **port** that gonzbd gives it. When the page that gonzbd asked the
+frame to load has loaded, gonzbd creates a `MessageChannel` and posts one message to the page's
+window, with the channel's second port transferred:
+
+```text
+gonzbd -> window   { "gonzbd": "gonzbd:init", "version": 1 }   + the port in event.ports[0]
+```
+
+Everything else is one JSON object on that port. A page waits for the init message (a call made
+before it arrives waits too, in the SDK) and takes the port only from the window that framed it
+(`event.source === parent`):
 
 ```text
 page -> gonzbd   { "gonzbd": 1, "id": "7", "method": "storage.get", "params": { "key": "seen" } }
@@ -597,10 +607,13 @@ gonzbd -> page   { "gonzbd": 1, "id": "7", "result": { "found": true, "value": "
 gonzbd -> page   { "gonzbd": 1, "event": "theme" | "locale", "data": { ... } }   after the page said hello
 ```
 
-gonzbd answers a message only when it comes from the window of the frame it made (`event.source`),
-from an opaque origin (`event.origin` is `"null"`), with `"gonzbd": 1`, an `id` that is a text or a
-number, a `method` of the list below and `params` that are an object. Anything else is ignored
-without a reply. At most 8 calls of a frame wait for an answer at once (`limit`). The SDK file
+gonzbd answers a request only on the port, with `"gonzbd": 1`, an `id` that is a text or a number, a
+`method` of the list below and `params` that are an object. Anything else is ignored without a reply,
+and so is everything posted to the window by anyone, a page of the frame or not: the port is the
+proof that the document is the one gonzbd loaded. A load the interface did not start (the page set
+`location`, followed a link, or was redirected) closes the port and no new one is made until gonzbd
+sets the frame's address again for another page. At most 8 calls of a frame wait for an answer at once
+(`limit`). The SDK file
 [`gonzbd-ui.js`](https://github.com/piwi3910/gonzbd/tree/main/sdk/examples/js-hello/ui/gonzbd-ui.js)
 is the page's side: `gonzbdUI.ready()`, `gonzbdUI.call(method, params)` and `gonzbdUI.on(event, fn)`.
 
@@ -676,6 +689,8 @@ plugin's storage. A **secret** is kept apart, in its own table: the API returns 
 set (`secrets_set`), the pane shows that one is saved and never its value, and backups seal it with the
 other secrets. The plugin reads its settings, secrets included, with `settings.get` (`gonzbd.settings.get("key")`
 in JavaScript, no argument for all of them).
+Plain `text` settings and everything a plugin writes to its storage (`kv`) are stored unsealed, in the
+clear in the database and in backups, so anything secret, such as a token or a URL that carries one, belongs in a `secret` field.
 
 ## Remote plugins and the native API
 

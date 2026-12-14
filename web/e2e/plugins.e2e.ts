@@ -55,6 +55,7 @@ async function audit(page: Page) {
 }
 
 interface Result {
+  answered?: boolean;
   ok?: boolean;
   blocked?: string;
   error?: string;
@@ -144,6 +145,8 @@ for (const theme of themes) {
     expect(r.settingsGet).toMatchObject({ error: "unknown_method" });
     expect(r.navigateEvil).toMatchObject({ error: "bad_request" });
     // The ones its capabilities cover work.
+    // Requests posted to the window instead of the port get no answer, and reach no API call.
+    expect(r.windowLevel).toMatchObject({ answered: false });
     expect(r.storageSet).toMatchObject({ ok: true, value: { stored: true } });
     expect(r.storageGet).toMatchObject({
       ok: true,
@@ -386,6 +389,8 @@ test("plugin page / a page that navigates its frame to another plugin or to anot
     timeout: 15_000,
   });
   await expect(frame.locator("p")).toHaveText("other");
+  // It never got a port, so nothing it sent, to the window or on a port, was answered.
+  await expect(frame.locator("body[data-port]")).toHaveCount(0);
   await expect(frame.locator("body[data-answered]")).toHaveCount(0);
   expect(seen.bridge).toEqual([]);
 
@@ -397,6 +402,7 @@ test("plugin page / a page that navigates its frame to another plugin or to anot
   });
   await page.waitForTimeout(1500);
   expect(siteHits).toBe(0);
+  await expect(site.locator("body[data-port]")).toHaveCount(0);
   await expect(site.locator("body[data-answered]")).toHaveCount(0);
   expect(seen.bridge).toEqual([]);
 });
