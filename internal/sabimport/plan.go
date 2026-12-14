@@ -743,7 +743,7 @@ func (b *builder) unsupportedMisc(misc *Section) {
 
 func (b *builder) unsupportedSections(root *Section) {
 	why := map[string]string{
-		"rss":        "RSS feeds are not supported (feed URLs can contain API keys and are not read)",
+		"rss":        "RSS feeds are not imported (feed URLs can contain API keys and are not read); add them in Settings, RSS feeds",
 		"sorters":    "sorting rules are not supported",
 		"indexers":   "indexer definitions are not supported",
 		"apprise":    "notification services are not supported",

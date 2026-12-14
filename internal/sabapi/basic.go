@@ -153,3 +153,15 @@ func fetchHTTP(ctx context.Context, rawURL string) ([]byte, string, error) {
 	}
 	return b, name, nil
 }
+
+// rssNow serves mode=rss_now: it starts a fetch of every RSS feed and answers
+// at once, as SABnzbd does. Like every mode this API classes as a change, it is
+// for the main and full keys.
+func (a *API) rssNow(w http.ResponseWriter) {
+	if a.o.RSSNow == nil {
+		writeErr(w, "not implemented")
+		return
+	}
+	a.o.RSSNow()
+	ok(w)
+}

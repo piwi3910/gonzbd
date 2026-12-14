@@ -24,6 +24,7 @@ export const PANES: PaneDef[] = [
   { id: "app", label: "Phone and desktop app", icon: "smartphone" },
   { id: "metrics", label: "Metrics", icon: "activity" },
   { id: "watch", label: "Watched folder", icon: "folder-input" },
+  { id: "rss", label: "RSS feeds", icon: "rss" },
   { id: "users", label: "Users", icon: "users", group: "Security" },
   { id: "network", label: "Network and proxy", icon: "globe" },
   {
