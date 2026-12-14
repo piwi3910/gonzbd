@@ -1,5 +1,6 @@
 import { useState } from "react";
 import { Button, Input, SettingsRow, Switch } from "../ds/index.ts";
+import { t } from "../i18n/index.ts";
 import {
   dateIn,
   dayText,
@@ -42,9 +43,7 @@ export function Overrides({ overrides, timezone, busy, onSave }: Props) {
     const bytes = parseSize(text);
     setSize(null);
     if (bytes === null) {
-      setProblem(
-        `"${text.trim()}" is not a size; use a number with MB, GB or TB, for example 50 GB`,
-      );
+      setProblem(t("scheduler.overrides.error.size", { text: text.trim() }));
       return;
     }
     if (bytes === disk.min_free_bytes) {
@@ -58,15 +57,17 @@ export function Overrides({ overrides, timezone, busy, onSave }: Props) {
     <section className="az-card gz-sc-overrides" aria-labelledby="sc-overrides">
       <div className="gz-sc-head">
         <h2 id="sc-overrides" className="gz-sc-title">
-          Overrides
+          {t("scheduler.overrides.title")}
         </h2>
       </div>
       <SettingsRow
-        label="Vacation mode"
+        label={t("scheduler.overrides.vacation")}
         description={
           vacation.enabled && vacation.until
-            ? `Full speed day and night until the end of ${dayText(vacation.until)}`
-            : "Full speed day and night until a date"
+            ? t("scheduler.overrides.vacation.until", {
+                day: dayText(vacation.until),
+              })
+            : t("scheduler.overrides.vacation.hint")
         }
       >
         <span className="gz-sc-ctl">
@@ -75,7 +76,7 @@ export function Overrides({ overrides, timezone, busy, onSave }: Props) {
               size="sm"
               mono
               type="date"
-              aria-label="Vacation ends after"
+              aria-label={t("scheduler.overrides.vacation.ends")}
               min={today}
               value={vacation.until}
               disabled={busy}
@@ -89,7 +90,7 @@ export function Overrides({ overrides, timezone, busy, onSave }: Props) {
             />
           )}
           <Switch
-            aria-label="Vacation mode"
+            aria-label={t("scheduler.overrides.vacation")}
             checked={vacation.enabled}
             disabled={busy}
             onChange={(e) =>
@@ -107,12 +108,12 @@ export function Overrides({ overrides, timezone, busy, onSave }: Props) {
         </span>
       </SettingsRow>
       <SettingsRow
-        label="Pause when disk is below"
+        label={t("scheduler.overrides.disk")}
         description={
           disk.held && disk.reason ? (
             <span className="gz-warn">{disk.reason}</span>
           ) : (
-            "Checked before each job starts"
+            t("scheduler.overrides.disk.hint")
           )
         }
       >
@@ -120,8 +121,8 @@ export function Overrides({ overrides, timezone, busy, onSave }: Props) {
           <Input
             size="sm"
             mono
-            aria-label="Free space threshold"
-            placeholder="Off"
+            aria-label={t("scheduler.overrides.disk.aria")}
+            placeholder={t("common.off")}
             value={size ?? sizeText(disk.min_free_bytes)}
             disabled={busy}
             onChange={(e) => setSize(e.target.value)}
@@ -135,21 +136,21 @@ export function Overrides({ overrides, timezone, busy, onSave }: Props) {
         </div>
       </SettingsRow>
       <SettingsRow
-        label="Lower worker priority while you use the NAS"
+        label={t("scheduler.overrides.worker")}
         description={workerPriorityText(worker)}
       >
         <span className="gz-sc-ctl">
           <Button
             variant="ghost"
             size="sm"
-            aria-label="Edit rule for worker priority"
+            aria-label={t("scheduler.overrides.worker.edit.aria")}
             disabled={busy}
             onClick={() => setEditing(true)}
           >
-            Edit rule
+            {t("scheduler.overrides.worker.edit")}
           </Button>
           <Switch
-            aria-label="Lower worker priority"
+            aria-label={t("scheduler.overrides.worker.switch")}
             checked={worker.enabled}
             disabled={busy}
             onChange={(e) =>

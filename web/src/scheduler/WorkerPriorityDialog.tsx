@@ -1,5 +1,6 @@
 import { useState } from "react";
 import { Button, Input, Modal } from "../ds/index.ts";
+import { t } from "../i18n/index.ts";
 import type { ScheduleOverrides } from "./types.ts";
 
 type Worker = ScheduleOverrides["worker_priority"];
@@ -19,10 +20,10 @@ function checkWorker(nice: string, from: string, until: string): Fields {
   const e: Fields = {};
   const n = Number(nice);
   if (!/^\d+$/.test(nice.trim()) || n < 1 || n > MAX_NICE)
-    e.nice = `Use a whole number from 1 to ${MAX_NICE}.`;
-  if (!CLOCK.test(from)) e.from = "Enter a time as HH:MM, for example 08:00.";
-  if (!CLOCK.test(until)) e.until = "Enter a time as HH:MM, for example 23:00.";
-  else if (until === from) e.until = "Until must differ from From.";
+    e.nice = t("scheduler.worker.error.nice", { max: MAX_NICE });
+  if (!CLOCK.test(from)) e.from = t("scheduler.worker.error.from");
+  if (!CLOCK.test(until)) e.until = t("scheduler.worker.error.until");
+  else if (until === from) e.until = t("scheduler.editor.error.untilSame");
   return e;
 }
 
@@ -69,14 +70,14 @@ export function WorkerPriorityDialog({
 
   return (
     <Modal
-      title="Edit worker priority"
-      description="par2 repair and extraction run at this nice value during these hours, so the NAS stays responsive."
+      title={t("scheduler.worker.title")}
+      description={t("scheduler.worker.description")}
       onClose={onClose}
       width={440}
       actions={
         <>
           <Button variant="ghost" size="sm" onClick={onClose}>
-            Cancel
+            {t("common.cancel")}
           </Button>
           <Button
             size="sm"
@@ -84,7 +85,7 @@ export function WorkerPriorityDialog({
             disabled={busy || saving}
             onClick={() => void submit()}
           >
-            Save
+            {t("common.save")}
           </Button>
         </>
       }
@@ -98,7 +99,7 @@ export function WorkerPriorityDialog({
         }}
       >
         <Input
-          label="Nice value"
+          label={t("scheduler.worker.nice")}
           mono
           inputMode="numeric"
           value={nice}
@@ -106,24 +107,24 @@ export function WorkerPriorityDialog({
           hint={
             errors.nice
               ? undefined
-              : `1 is barely lower than normal, ${MAX_NICE} is the lowest priority`
+              : t("scheduler.worker.nice.hint", { max: MAX_NICE })
           }
           onChange={(e) => setNice(e.target.value)}
         />
         <div className="gz-sc-two">
           <Input
-            label="From"
+            label={t("scheduler.editor.from")}
             mono
             value={from}
             error={errors.from}
             onChange={(e) => setFrom(e.target.value)}
           />
           <Input
-            label="Until"
+            label={t("scheduler.editor.until")}
             mono
             value={until}
             error={errors.until}
-            hint={errors.until ? undefined : "A window may cross midnight"}
+            hint={errors.until ? undefined : t("scheduler.worker.until.hint")}
             onChange={(e) => setUntil(e.target.value)}
           />
         </div>

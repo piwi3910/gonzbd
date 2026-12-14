@@ -1,5 +1,6 @@
 import { useState } from "react";
 import { getSpeedMode, useSpeedMode } from "../format.ts";
+import { t } from "../i18n/index.ts";
 import { DEFAULT_UNIT } from "../settings/units.ts";
 import {
   Button,
@@ -11,11 +12,11 @@ import {
   TagInput,
 } from "../ds/index.ts";
 import {
-  ACTION_CHOICES,
+  actionChoices,
   actionOf,
   choiceOf,
-  DAY_PRESETS,
-  DAYS,
+  dayPresets,
+  days,
   daysOf,
   limitText,
   parsePercent,
@@ -81,13 +82,12 @@ function ruleOf(
   base: ScheduleRule,
 ): { rule: ScheduleRule } | { errors: FieldErrors } {
   const errors: FieldErrors = {};
-  if (d.days.length === 0) errors.days = "Pick at least one day.";
-  if (!CLOCK.test(d.from))
-    errors.from = "Enter a time as HH:MM, for example 18:00.";
+  if (d.days.length === 0) errors.days = t("scheduler.editor.error.days");
+  if (!CLOCK.test(d.from)) errors.from = t("scheduler.editor.error.from");
   if (d.until && !CLOCK.test(d.until))
-    errors.until = "Enter a time as HH:MM, or leave it empty.";
+    errors.until = t("scheduler.editor.error.until");
   else if (d.until && d.until === d.from)
-    errors.until = "Until must differ from From.";
+    errors.until = t("scheduler.editor.error.untilSame");
   let value = 0;
   let percent = 0;
   if (d.choice === "limit") {
@@ -95,14 +95,16 @@ function ruleOf(
     const v = p === null ? parseSpeed(d.limit) : null;
     if (p !== null) percent = p;
     else if (v === null || v <= 0)
-      errors.value = `Enter a speed above 0 in ${DEFAULT_UNIT[getSpeedMode()]}, for example ${getSpeedMode() === "bits" ? 300 : 40}, or a percentage of the line speed, for example 40%.`;
+      errors.value = t("scheduler.editor.error.limit", {
+        unit: DEFAULT_UNIT[getSpeedMode()],
+        example: getSpeedMode() === "bits" ? 300 : 40,
+      });
     else value = v;
   }
   if (d.choice === "disable") {
-    if (d.servers.length === 0) errors.servers = "Pick at least one server.";
-    if (!d.until)
-      errors.until =
-        "A disabled server needs an end time, so it can be switched back on.";
+    if (d.servers.length === 0)
+      errors.servers = t("scheduler.editor.error.servers");
+    if (!d.until) errors.until = t("scheduler.editor.error.disableUntil");
   }
   if (Object.keys(errors).length > 0) return { errors };
   const action = actionOf(d.choice);
@@ -185,16 +187,16 @@ export function RuleEditor({
   return (
     <Drawer
       inline
-      title={isNew ? "New rule" : "Edit rule"}
+      title={isNew ? t("scheduler.editor.new") : t("scheduler.editor.edit")}
       description={d.name || rule.name || undefined}
       width="100%"
       footer={
         <>
           <Button variant="ghost" size="sm" onClick={onCancel}>
-            Cancel
+            {t("common.cancel")}
           </Button>
           <Button size="sm" icon="check" onClick={submit} disabled={busy}>
-            Save rule
+            {t("scheduler.editor.save")}
           </Button>
         </>
       }
@@ -208,23 +210,29 @@ export function RuleEditor({
         }}
       >
         <Input
-          label="Name"
+          label={t("common.name")}
           value={d.name}
           error={err("name")}
           onChange={(e) => set({ name: e.target.value })}
         />
         <div className="gz-sc-field">
-          <span className="az-field__label gz-sc-label">Days</span>
+          <span className="az-field__label gz-sc-label">
+            {t("scheduler.editor.days")}
+          </span>
           <SegmentedControl
-            options={DAY_PRESETS}
+            options={dayPresets()}
             value={d.preset}
             onChange={pickPreset}
             block
-            aria-label="Days"
+            aria-label={t("scheduler.editor.days")}
           />
           {d.preset === "custom" && (
-            <div className="gz-sc-days" role="group" aria-label="Pick days">
-              {DAYS.map((day) => (
+            <div
+              className="gz-sc-days"
+              role="group"
+              aria-label={t("scheduler.editor.pickDays")}
+            >
+              {days().map((day) => (
                 <Checkbox
                   key={day.key}
                   label={day.label}
@@ -238,53 +246,53 @@ export function RuleEditor({
         </div>
         <div className="gz-sc-two">
           <Input
-            label="From"
+            label={t("scheduler.editor.from")}
             mono
             value={d.from}
             error={err("from")}
             onChange={(e) => set({ from: e.target.value })}
           />
           <Input
-            label="Until"
+            label={t("scheduler.editor.until")}
             mono
             value={d.until}
-            placeholder="next rule"
+            placeholder={t("scheduler.editor.until.placeholder")}
             error={err("until")}
             hint={
               err("until")
                 ? undefined
                 : d.choice === "disable"
-                  ? "The server is switched back on then"
-                  : "Empty holds until the next rule"
+                  ? t("scheduler.editor.until.hintServer")
+                  : t("scheduler.editor.until.hint")
             }
             onChange={(e) => set({ until: e.target.value })}
           />
         </div>
         <Select
-          label="Action"
-          options={ACTION_CHOICES}
+          label={t("scheduler.editor.action")}
+          options={actionChoices()}
           value={d.choice}
           onChange={(e) => set({ choice: e.target.value as ActionChoice })}
         />
         {d.choice === "limit" && (
           <Input
-            label="Speed limit"
+            label={t("scheduler.editor.limit")}
             mono
             value={d.limit}
             error={err("value")}
-            hint="Or a % of the measured line speed, e.g. 40%"
+            hint={t("scheduler.editor.limit.hint")}
             onChange={(e) => set({ limit: e.target.value })}
           />
         )}
         {d.choice === "disable" && (
           <div className="gz-sc-field">
             <span className="az-field__label gz-sc-label">
-              Servers to disable
+              {t("scheduler.editor.servers")}
             </span>
             <div
               className="gz-sc-days"
               role="group"
-              aria-label="Servers to disable"
+              aria-label={t("scheduler.editor.servers")}
             >
               {servers.map((sv) => (
                 <Checkbox
@@ -302,27 +310,29 @@ export function RuleEditor({
               ))}
             </div>
             {servers.length === 0 && (
-              <span className="gz-sc-hint">No servers are set up yet.</span>
+              <span className="gz-sc-hint">
+                {t("scheduler.editor.servers.none")}
+              </span>
             )}
             {err("servers") && (
               <span className="gz-sc-error">{err("servers")}</span>
             )}
             <span className="gz-sc-hint">
-              Each goes back to how it was when the window ends.
+              {t("scheduler.editor.servers.hint")}
             </span>
           </div>
         )}
         {d.choice !== "disable" && (
           <TagInput
-            label="Only for categories"
+            label={t("scheduler.editor.categories")}
             mono
             value={d.categories}
             suggestions={categories}
             onChange={(categories) => set({ categories })}
             hint={
               d.categories.length > 0
-                ? "Applies to jobs of these categories only; other jobs are not held or limited by it"
-                : "Empty applies to every job"
+                ? t("scheduler.editor.categories.hintSome")
+                : t("scheduler.editor.categories.hintAll")
             }
           />
         )}
@@ -331,7 +341,7 @@ export function RuleEditor({
         )}
         {d.choice !== "disable" && (
           <Checkbox
-            label="Let Force-priority jobs ignore this rule"
+            label={t("scheduler.editor.ignoreForce")}
             checked={d.ignoreForce}
             onChange={(e) => set({ ignoreForce: e.target.checked })}
           />

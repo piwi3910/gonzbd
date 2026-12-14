@@ -2,9 +2,11 @@ import { useState } from "react";
 import { api, ApiError } from "../api/client.ts";
 import type { Account, ServerEntry } from "../api/types.ts";
 import { Button, Checkbox, IconButton, Input, Meter } from "../ds/index.ts";
+import { formatNumber } from "../format.ts";
+import { t } from "../i18n/index.ts";
 
 const message = (e: unknown) =>
-  e instanceof Error ? e.message : "Something went wrong";
+  e instanceof Error ? e.message : t("common.somethingWentWrong");
 
 /**
  * Entries that share one provider account split its connection allowance:
@@ -32,12 +34,9 @@ export function AccountsCard({
       <div className="gz-cardhead gz-cardhead--bare gz-row gz-row--wrap">
         <div>
           <h2 id="accts-h" className="gz-h2">
-            Shared accounts
+            {t("servers.accountsCard.title")}
           </h2>
-          <p className="gz-h2sub">
-            Entries that share one provider account split its connection
-            allowance
-          </p>
+          <p className="gz-h2sub">{t("servers.accountsCard.sub")}</p>
         </div>
         <Button
           variant="secondary"
@@ -45,13 +44,12 @@ export function AccountsCard({
           icon="plus"
           onClick={() => setEditing("new")}
         >
-          New account
+          {t("servers.accountsCard.new")}
         </Button>
       </div>
       {accounts.length === 0 && editing !== "new" && (
         <p className="gz-empty gz-empty--flush">
-          No shared accounts. Give two entries of one provider account the same
-          allowance by adding them to an account.
+          {t("servers.accountsCard.none")}
         </p>
       )}
       {accounts.map((a) => (
@@ -62,16 +60,21 @@ export function AccountsCard({
               value={a.in_use ?? 0}
               max={Math.max(1, a.max_conns)}
               tone="auto"
-              label={`${a.name} · ${
-                a.members.length > 0
-                  ? a.members.map(nameOf).join(" + ")
-                  : "no servers yet"
-              }`}
-              valueLabel={`${a.in_use ?? 0} / ${a.max_conns} connections`}
+              label={t("servers.accountsCard.meter", {
+                name: a.name,
+                members:
+                  a.members.length > 0
+                    ? a.members.map(nameOf).join(" + ")
+                    : t("servers.accountsCard.noServers"),
+              })}
+              valueLabel={t("servers.accountsCard.connections", {
+                used: formatNumber(a.in_use ?? 0),
+                max: formatNumber(a.max_conns),
+              })}
             />
             <IconButton
               icon="sliders-horizontal"
-              label={`Edit account ${a.name}`}
+              label={t("servers.accountsCard.edit", { name: a.name })}
               onClick={() => setEditing(a)}
             />
           </div>
@@ -124,11 +127,10 @@ function AccountEditor({
 
   async function save() {
     const errs: Record<string, string> = {};
-    if (name.trim() === "") errs.name = "The account name is required";
+    if (name.trim() === "") errs.name = t("servers.accountsCard.error.name");
     const n = Number(max);
     if (!Number.isInteger(n) || n < 1)
-      errs.max_conns =
-        "An account needs a shared connection limit of at least 1";
+      errs.max_conns = t("servers.accountsCard.error.max");
     setErrors(errs);
     if (Object.keys(errs).length > 0) return;
     setBusy(true);
@@ -160,7 +162,11 @@ function AccountEditor({
     <div
       className="gz-acct__editor"
       role="group"
-      aria-label={account ? `Edit account ${account.name}` : "New account"}
+      aria-label={
+        account
+          ? t("servers.accountsCard.edit", { name: account.name })
+          : t("servers.accountsCard.new")
+      }
     >
       {error && (
         <p role="alert" className="gz-form__err">
@@ -169,23 +175,25 @@ function AccountEditor({
       )}
       <div className="gz-form__2">
         <Input
-          label="Account name"
+          label={t("servers.accountsCard.name")}
           value={name}
           error={errors.name}
           onChange={(e) => setName(e.target.value)}
         />
         <Input
-          label="Shared connections"
+          label={t("servers.accountsCard.shared")}
           mono
           inputMode="numeric"
           value={max}
           error={errors.max_conns}
-          hint="All its entries together"
+          hint={t("servers.accountsCard.shared.hint")}
           onChange={(e) => setMax(e.target.value)}
         />
       </div>
       <fieldset className="gz-acct__members">
-        <legend className="az-field__label">Servers on this account</legend>
+        <legend className="az-field__label">
+          {t("servers.accountsCard.members")}
+        </legend>
         {servers.map((s) => (
           <Checkbox
             key={s.id}
@@ -202,18 +210,18 @@ function AccountEditor({
           />
         ))}
         {servers.length === 0 && (
-          <span className="gz-h2sub">Add a server first.</span>
+          <span className="gz-h2sub">{t("servers.accountsCard.addFirst")}</span>
         )}
       </fieldset>
       <div className="gz-acct__actions">
         {onDelete && (
           <Button variant="danger" size="sm" icon="trash-2" onClick={onDelete}>
-            Delete account
+            {t("servers.page.delete.account.confirm")}
           </Button>
         )}
         <span className="gz-grow" />
         <Button variant="ghost" size="sm" onClick={() => onDone(false)}>
-          Cancel
+          {t("common.cancel")}
         </Button>
         <Button
           size="sm"
@@ -221,7 +229,7 @@ function AccountEditor({
           onClick={() => void save()}
           disabled={busy}
         >
-          Save account
+          {t("servers.accountsCard.save")}
         </Button>
       </div>
     </div>

@@ -1,5 +1,6 @@
 import type { Status } from "../api/types.ts";
-import { getSpeedMode } from "../format.ts";
+import { getSpeedMode, locale } from "../format.ts";
+import { t } from "../i18n/index.ts";
 import {
   parseSpeed as parseSpeedText,
   splitSpeed,
@@ -18,27 +19,38 @@ import type {
 
 export const MIB = 1024 * 1024;
 
-export const DAYS: { key: ScheduleDay; label: string }[] = [
-  { key: "mon", label: "Mon" },
-  { key: "tue", label: "Tue" },
-  { key: "wed", label: "Wed" },
-  { key: "thu", label: "Thu" },
-  { key: "fri", label: "Fri" },
-  { key: "sat", label: "Sat" },
-  { key: "sun", label: "Sun" },
+/** Monday to Sunday, the order of the week the schedule uses. */
+export const DAY_KEYS: ScheduleDay[] = [
+  "mon",
+  "tue",
+  "wed",
+  "thu",
+  "fri",
+  "sat",
+  "sun",
 ];
 
-const ALL: ScheduleDay[] = DAYS.map((d) => d.key);
+/** The days with their short names ("Mon", "ma") from Intl for the language in force. */
+export const days = (): { key: ScheduleDay; label: string }[] =>
+  DAY_KEYS.map((key, i) => ({
+    key,
+    // 1 January 2024 was a Monday.
+    label: new Date(2024, 0, 1 + i).toLocaleDateString(locale(), {
+      weekday: "short",
+    }),
+  }));
+
+const ALL: ScheduleDay[] = DAY_KEYS;
 const WEEKDAYS: ScheduleDay[] = ["mon", "tue", "wed", "thu", "fri"];
 const WEEKEND: ScheduleDay[] = ["sat", "sun"];
 
 export type DayPreset = "all" | "wd" | "we" | "custom";
 
-export const DAY_PRESETS: { value: DayPreset; label: string }[] = [
-  { value: "all", label: "Every day" },
-  { value: "wd", label: "Mon–Fri" },
-  { value: "we", label: "Sat–Sun" },
-  { value: "custom", label: "Pick" },
+export const dayPresets = (): { value: DayPreset; label: string }[] => [
+  { value: "all", label: t("scheduler.model.days.every") },
+  { value: "wd", label: daysLabel(WEEKDAYS) },
+  { value: "we", label: daysLabel(WEEKEND) },
+  { value: "custom", label: t("scheduler.model.days.pick") },
 ];
 
 const same = (a: ScheduleDay[], b: ScheduleDay[]) =>
@@ -55,13 +67,13 @@ export function daysOf(preset: Exclude<DayPreset, "custom">): ScheduleDay[] {
   return preset === "all" ? ALL : preset === "wd" ? WEEKDAYS : WEEKEND;
 }
 
-const label = (d: ScheduleDay) => DAYS.find((x) => x.key === d)!.label;
+const label = (d: ScheduleDay) => days().find((x) => x.key === d)!.label;
 
 /** "Every day", "Mon–Fri", "Sat–Sun", "Mon–Wed", or a list such as "Mon, Wed, Fri". */
 export function daysLabel(days: ScheduleDay[]): string {
   const sorted = ALL.filter((d) => days.includes(d));
-  if (sorted.length === 7) return "Every day";
-  if (sorted.length === 0) return "No day";
+  if (sorted.length === 7) return t("scheduler.model.days.every");
+  if (sorted.length === 0) return t("scheduler.model.days.none");
   const idx = sorted.map((d) => ALL.indexOf(d));
   const run = idx.every((v, i) => i === 0 || v === idx[i - 1]! + 1);
   if (run && sorted.length >= 2)
@@ -71,8 +83,10 @@ export function daysLabel(days: ScheduleDay[]): string {
 
 /** "Every day · 23:00–07:00", or "Sat · from 08:00" for a rule without an end. */
 export function whenLabel(r: ScheduleRule): string {
-  const t = r.until ? `${r.from}–${r.until}` : `from ${r.from}`;
-  return `${daysLabel(r.days)} · ${t}`;
+  const time = r.until
+    ? `${r.from}–${r.until}`
+    : t("scheduler.model.from", { time: r.from });
+  return t("scheduler.model.when", { days: daysLabel(r.days), time });
 }
 
 /** A speed in the chosen unit: "40 MiB/s", "512 KiB/s" or "335.54 Mbit/s". */
@@ -117,44 +131,48 @@ export function actionText(
     case "bandwidth":
       return value || percent
         ? {
-            label: `Limit ${limitText(value, percent)}`,
+            label: t("scheduler.model.action.limit", {
+              limit: limitText(value, percent),
+            }),
             tone: "info",
-            verb: `limits to ${limitText(value, percent)}`,
+            verb: t("scheduler.model.action.limit.verb", {
+              limit: limitText(value, percent),
+            }),
           }
         : {
-            label: "Full speed, no limit",
+            label: t("scheduler.model.action.full"),
             tone: "good",
-            verb: "runs at full speed",
+            verb: t("scheduler.model.action.full.verb"),
           };
     case "pause":
       return {
-        label: "Pause downloads",
+        label: t("scheduler.model.action.pause"),
         tone: "bad",
-        verb: "pauses downloads",
+        verb: t("scheduler.model.action.pause.verb"),
       };
     case "resume":
       return {
-        label: "Resume downloads",
+        label: t("scheduler.model.action.resume"),
         tone: "good",
-        verb: "resumes downloads",
+        verb: t("scheduler.model.action.resume.verb"),
       };
     case "pause_postprocessing":
       return {
-        label: "Pause post-processing",
+        label: t("scheduler.model.action.pausepp"),
         tone: "warn",
-        verb: "pauses post-processing",
+        verb: t("scheduler.model.action.pausepp.verb"),
       };
     case "disable_server":
       return {
-        label: "Disable a server",
+        label: t("scheduler.model.action.disable"),
         tone: "warn",
-        verb: "turns a server off",
+        verb: t("scheduler.model.action.disable.verb"),
       };
     default:
       return {
-        label: "Resume post-processing",
+        label: t("scheduler.model.action.resumepp"),
         tone: "good",
-        verb: "resumes post-processing",
+        verb: t("scheduler.model.action.resumepp.verb"),
       };
   }
 }
@@ -163,14 +181,14 @@ export function actionText(
 export type ActionChoice =
   "limit" | "full" | "pause" | "resume" | "pausepp" | "resumepp" | "disable";
 
-export const ACTION_CHOICES: { value: ActionChoice; label: string }[] = [
-  { value: "limit", label: "Limit speed" },
-  { value: "full", label: "Full speed" },
-  { value: "pause", label: "Pause downloads" },
-  { value: "resume", label: "Resume downloads" },
-  { value: "pausepp", label: "Pause post-processing" },
-  { value: "resumepp", label: "Resume post-processing" },
-  { value: "disable", label: "Disable a server" },
+export const actionChoices = (): { value: ActionChoice; label: string }[] => [
+  { value: "limit", label: t("scheduler.model.choice.limit") },
+  { value: "full", label: t("scheduler.model.choice.full") },
+  { value: "pause", label: t("scheduler.model.action.pause") },
+  { value: "resume", label: t("scheduler.model.action.resume") },
+  { value: "pausepp", label: t("scheduler.model.action.pausepp") },
+  { value: "resumepp", label: t("scheduler.model.action.resumepp") },
+  { value: "disable", label: t("scheduler.model.action.disable") },
 ];
 
 export function choiceOf(
@@ -221,7 +239,7 @@ export function emptyRule(over: Partial<ScheduleRule> = {}): ScheduleRule {
 
 /** The name shown for a rule; unnamed rules read as "Rule 3". */
 export const ruleName = (r: ScheduleRule, i: number) =>
-  r.name || `Rule ${i + 1}`;
+  r.name || t("scheduler.model.ruleName", { n: i + 1 });
 
 // ---- the week grid ----
 
@@ -231,20 +249,33 @@ export function cellText(
 ): string {
   const base =
     c.state === "limited"
-      ? `Limit ${limitText(c.limit, c.percent)}`
+      ? t("scheduler.model.action.limit", {
+          limit: limitText(c.limit, c.percent),
+        })
       : c.state === "paused"
-        ? "Paused"
+        ? t("scheduler.model.cell.paused")
         : c.state === "postprocessing_paused"
-          ? "Post-processing paused"
-          : "Full speed";
-  const by = c.rule_name ? ` · ${c.rule_name}` : "";
-  const scoped = (c.scoped ?? []).map(
-    (s) => ` · ${s.rule_name}: ${scopedText(s)} for ${s.categories.join(", ")}`,
-  );
-  const off = (c.disabled_servers ?? []).map(
-    (s) => ` · ${s.rule_name}: ${serverList(s.servers, serverNames)} off`,
-  );
-  return `${base}${by}${scoped.join("")}${off.join("")}${c.mixed ? " · changes within this hour" : ""}`;
+          ? t("scheduler.model.cell.ppPaused")
+          : t("scheduler.model.cell.full");
+  const parts = [base];
+  if (c.rule_name) parts.push(c.rule_name);
+  for (const s of c.scoped ?? [])
+    parts.push(
+      t("scheduler.model.cell.scoped", {
+        rule: s.rule_name,
+        what: scopedText(s),
+        categories: s.categories.join(", "),
+      }),
+    );
+  for (const s of c.disabled_servers ?? [])
+    parts.push(
+      t("scheduler.model.cell.serversOff", {
+        rule: s.rule_name,
+        servers: serverList(s.servers, serverNames),
+      }),
+    );
+  if (c.mixed) parts.push(t("scheduler.model.cell.mixed"));
+  return parts.join(" · ");
 }
 
 /** The names of the servers a rule turns off: "Newshosting, Eweka". */
@@ -258,12 +289,14 @@ export function serverList(
 /** What a rule scoped to categories does in an hour, for the cell's label. */
 export function scopedText(s: ScopedCell): string {
   return s.state === "limited"
-    ? `limit ${limitText(s.limit, s.percent)}`
+    ? t("scheduler.model.scoped.limit", {
+        limit: limitText(s.limit, s.percent),
+      })
     : s.state === "paused"
-      ? "paused"
+      ? t("scheduler.model.scoped.paused")
       : s.state === "postprocessing_paused"
-        ? "post-processing paused"
-        : "full speed";
+        ? t("scheduler.model.scoped.ppPaused")
+        : t("scheduler.model.scoped.full");
 }
 
 const catsOf = (c?: string[]) => (c && c.length > 0 ? c.join(", ") : "");
@@ -284,9 +317,9 @@ export function sizeText(bytes: number): string {
 
 /** Bytes from "50 GB", "500 MB", "1.5 TB" or a bare number of GB; empty or "off" is 0. Null when unreadable. */
 export function parseSize(text: string): number | null {
-  const t = text.trim();
-  if (t === "" || /^(off|none|0)$/i.test(t)) return 0;
-  const m = /^(\d+(?:\.\d+)?)\s*([mgt])?i?b?$/i.exec(t);
+  const typed = text.trim();
+  if (typed === "" || /^(off|none|0)$/i.test(typed)) return 0;
+  const m = /^(\d+(?:\.\d+)?)\s*([mgt])?i?b?$/i.exec(typed);
   if (!m) return null;
   const unit = (m[2] ?? "g").toLowerCase();
   const f = unit === "m" ? 1024 ** 2 : unit === "t" ? 1024 ** 4 : 1024 ** 3;
@@ -297,7 +330,8 @@ export function parseSize(text: string): number | null {
 export function dayText(date: string): string {
   const d = new Date(`${date}T12:00:00Z`);
   if (Number.isNaN(d.getTime())) return date;
-  return d.toLocaleDateString("en-GB", {
+  // English keeps its day-first form ("Sun 20 Dec"); other languages use their own.
+  return d.toLocaleDateString(locale() === "en" ? "en-GB" : locale(), {
     weekday: "short",
     day: "numeric",
     month: "short",
@@ -322,7 +356,7 @@ export function workerPriorityText(w: {
   from: string;
   until: string;
 }): string {
-  return `nice ${w.nice} for par2 and extraction, ${w.from}–${w.until}`;
+  return t("scheduler.model.workerPriority", w);
 }
 
 /** Lighter blue for a lower limit, as in the design: 100 MB/s dark, 40 MB/s lighter. */
@@ -359,7 +393,7 @@ export function cellColor(
 // ---- clock arithmetic for the headline ----
 
 export const hhmm = (iso: string, tz?: string): string =>
-  new Date(iso).toLocaleTimeString("en-GB", {
+  new Date(iso).toLocaleTimeString(locale() === "en" ? "en-GB" : locale(), {
     hour: "2-digit",
     minute: "2-digit",
     hourCycle: "h23",
@@ -369,24 +403,43 @@ export const hhmm = (iso: string, tz?: string): string =>
 /** "4 h 50 min", "12 min", "2 d 3 h". */
 export function inText(ms: number): string {
   const min = Math.max(0, Math.round(ms / 60000));
-  if (min < 1) return "under a minute";
+  if (min < 1) return t("scheduler.model.in.under");
   const d = Math.floor(min / 1440);
   const h = Math.floor((min % 1440) / 60);
   const m = min % 60;
-  if (d > 0) return h > 0 ? `${d} d ${h} h` : `${d} d`;
-  if (h > 0) return m > 0 ? `${h} h ${m} min` : `${h} h`;
-  return `${m} min`;
+  if (d > 0)
+    return h > 0
+      ? t("scheduler.model.in.dh", { d, h })
+      : t("scheduler.model.in.d", { d });
+  if (h > 0)
+    return m > 0
+      ? t("scheduler.model.in.hm", { h, m })
+      : t("scheduler.model.in.h", { h });
+  return t("scheduler.model.in.m", { m });
 }
 
 /** "Evenings starts at 18:00, in 4 h 50 min, and limits to 40 MiB/s until 23:00." */
 export function nextSentence(n: NextChange, now: number, tz: string): string {
   const a = actionText(n.action, n.value, n.percent);
-  const at = `${hhmm(n.at, tz)}, in ${inText(new Date(n.at).getTime() - now)}`;
+  const at = t("scheduler.model.next.at", {
+    time: hhmm(n.at, tz),
+    in: inText(new Date(n.at).getTime() - now),
+  });
   const cats = catsOf(n.categories);
-  const only = cats ? ` for ${cats}` : "";
-  if (n.kind === "end") return `${n.rule_name} ends at ${at}.`;
-  const until = n.ends_at ? ` until ${hhmm(n.ends_at, tz)}` : "";
-  return `${n.rule_name} starts at ${at}, and ${a.verb}${only}${until}.`;
+  if (n.kind === "end")
+    return t("scheduler.model.next.end", { rule: n.rule_name, at });
+  const p = { rule: n.rule_name, at, verb: a.verb };
+  const end = n.ends_at ? hhmm(n.ends_at, tz) : "";
+  if (cats && end)
+    return t("scheduler.model.next.startForUntil", {
+      ...p,
+      categories: cats,
+      end,
+    });
+  if (cats)
+    return t("scheduler.model.next.startFor", { ...p, categories: cats });
+  if (end) return t("scheduler.model.next.startUntil", { ...p, end });
+  return t("scheduler.model.next.start", p);
 }
 
 /** The queue card's line: "Evenings" + "limit 40 MiB/s, 18:00 to 23:00". */
@@ -395,20 +448,30 @@ export function nextRuleParts(
   tz: string,
 ): { name: string; rest: string } {
   if (n.kind === "end")
-    return { name: n.rule_name, rest: `ends at ${hhmm(n.at, tz)}` };
+    return {
+      name: n.rule_name,
+      rest: t("scheduler.model.parts.ends", { time: hhmm(n.at, tz) }),
+    };
   const what =
     n.action === "bandwidth"
       ? n.value || n.percent
-        ? `limit ${limitText(n.value, n.percent)}`
-        : "full speed"
-      : actionText(n.action, n.value).label.toLowerCase();
+        ? t("scheduler.model.scoped.limit", {
+            limit: limitText(n.value, n.percent),
+          })
+        : t("scheduler.model.scoped.full")
+      : actionText(n.action, n.value).label.toLocaleLowerCase(locale());
   const span = n.ends_at
-    ? `${hhmm(n.at, tz)} to ${hhmm(n.ends_at, tz)}`
-    : `from ${hhmm(n.at, tz)}`;
+    ? t("scheduler.model.parts.span", {
+        from: hhmm(n.at, tz),
+        to: hhmm(n.ends_at, tz),
+      })
+    : t("scheduler.model.from", { time: hhmm(n.at, tz) });
   const cats = catsOf(n.categories);
   return {
     name: n.rule_name,
-    rest: `${what}${cats ? ` for ${cats}` : ""}, ${span}`,
+    rest: cats
+      ? t("scheduler.model.parts.restFor", { what, categories: cats, span })
+      : t("scheduler.model.parts.rest", { what, span }),
   };
 }
 
@@ -425,7 +488,7 @@ export function localParts(
     hour: "2-digit",
     hourCycle: "h23",
   }).formatToParts(new Date(iso));
-  const get = (t: string) => parts.find((p) => p.type === t)?.value ?? "";
+  const get = (type: string) => parts.find((p) => p.type === type)?.value ?? "";
   return {
     date: `${get("year")}-${get("month")}-${get("day")}`,
     hour: Number(get("hour")) % 24,
@@ -448,8 +511,8 @@ export function headline(
   if (schedule.paused)
     return {
       tone: "warn",
-      title: "The schedule is paused",
-      body: "No rule applies until you resume it. Speed and pausing stay as they are set by hand.",
+      title: t("scheduler.model.head.paused.title"),
+      body: t("scheduler.model.head.paused.body"),
     };
   const held = (d: string) => eff.overrides.includes(d as never);
   // Rules scoped to categories never put the global state in force.
@@ -461,36 +524,37 @@ export function headline(
   if (eff.vacation && !(status?.downloads_paused && held("downloads")))
     return {
       tone: "info",
-      title: `Vacation mode until the end of ${dayText(eff.vacation.until)}`,
-      body: "Full speed day and night; rules and timed changes are set aside. It switches itself off then and the schedule takes over again.",
+      title: t("scheduler.model.head.vacation.title", {
+        day: dayText(eff.vacation.until),
+      }),
+      body: t("scheduler.model.head.vacation.body"),
     };
 
   if (status?.downloads_paused) {
     if (status.pause_until)
       return {
         tone: "info",
-        title: `Now: paused until ${hhmm(status.pause_until, tz)}`,
-        body: join(
-          "A timed pause; the schedule takes over again after it.",
-          next,
-        ),
+        title: t("scheduler.model.head.timedPause.title", {
+          time: hhmm(status.pause_until, tz),
+        }),
+        body: join(t("scheduler.model.head.timedPause.body"), next),
       };
     const r = rule("downloads");
     if (r?.action === "pause" && !held("downloads"))
       return {
         tone: "info",
-        title: `Now: paused by ${r.rule_name}`,
+        title: t("scheduler.model.head.ruleTitle", { rule: r.rule_name }),
         body: join(
           r.until
-            ? `It ends at ${hhmm(r.until, tz)}.`
-            : "It holds until the next rule.",
+            ? t("scheduler.model.head.endsAt", { time: hhmm(r.until, tz) })
+            : t("scheduler.model.head.holds"),
           next,
         ),
       };
     return {
       tone: "info",
-      title: "Now: paused by hand",
-      body: join("Set by hand; it holds until the next rule.", next),
+      title: t("scheduler.model.head.byHand.title"),
+      body: join(t("scheduler.model.head.byHand.body"), next),
     };
   }
   const limit = status?.bandwidth_limit ?? 0;
@@ -498,9 +562,13 @@ export function headline(
     if (status?.limit_until)
       return {
         tone: "info",
-        title: `Now: timed limit ${speedText(limit)}`,
+        title: t("scheduler.model.head.timedLimit.title", {
+          limit: speedText(limit),
+        }),
         body: join(
-          `Held until ${hhmm(status.limit_until, tz)}; the schedule takes over again after it.`,
+          t("scheduler.model.head.timedLimit.body", {
+            time: hhmm(status.limit_until, tz),
+          }),
           next,
         ),
       };
@@ -509,15 +577,22 @@ export function headline(
       return {
         tone: "info",
         title: r
-          ? `Now: ${r.rule_name} limits to ${speedText(limit)}`
-          : `Now: limit ${speedText(limit)} set by a rule`,
+          ? t("scheduler.model.head.ruleLimit.title", {
+              rule: r.rule_name,
+              limit: speedText(limit),
+            })
+          : t("scheduler.model.head.ruleLimit.anon", {
+              limit: speedText(limit),
+            }),
         body: next,
       };
     }
     return {
       tone: "info",
-      title: `Now: manual limit ${speedText(limit)}`,
-      body: join("Set by hand; it holds until the next rule.", next),
+      title: t("scheduler.model.head.manualLimit.title", {
+        limit: speedText(limit),
+      }),
+      body: join(t("scheduler.model.head.byHand.body"), next),
     };
   }
   const r = rule("bandwidth");
@@ -525,8 +600,8 @@ export function headline(
     tone: "info",
     title:
       r && !held("bandwidth")
-        ? `Now: full speed by ${r.rule_name}`
-        : "Now: full speed, no limit",
-    body: next || "No rule is coming up.",
+        ? t("scheduler.model.head.full.rule", { rule: r.rule_name })
+        : t("scheduler.model.head.full.none"),
+    body: next || t("scheduler.model.head.noRule"),
   };
 }

@@ -15,7 +15,15 @@ import {
   Sparkline,
   Switch,
 } from "../ds/index.ts";
-import { formatBytes, formatSpeed, useSpeedMode } from "../format.ts";
+import {
+  formatBytes,
+  formatFixed,
+  formatNumber,
+  formatPercent,
+  formatSpeed,
+  useSpeedMode,
+} from "../format.ts";
+import { t } from "../i18n/index.ts";
 import { costLine, downNotice, quotaLabel, tunerWord } from "./model.ts";
 import { TestAlert } from "./TestAlert.tsx";
 
@@ -95,16 +103,26 @@ export function ServerCard({
           <span className="gz-srv__name">
             <b>{name}</b>
             <Badge tone={primary ? "good" : "neutral"}>
-              {primary ? "Primary" : "Fallback"}
+              {primary
+                ? t("servers.serverCard.primary")
+                : t("servers.serverCard.fallback")}
             </Badge>
             <Badge tone="outline" icon={s.tls ? "lock" : undefined}>
-              {s.tls ? "TLS" : "No TLS"}
+              {s.tls ? "TLS" : t("servers.serverCard.noTls")}
             </Badge>
-            <Badge tone="outline">Priority {s.priority}</Badge>
-            {s.required && <Badge tone="info">Required</Badge>}
-            {s.optional && <Badge tone="outline">Optional</Badge>}
+            <Badge tone="outline">
+              {t("servers.serverCard.priority", { n: s.priority })}
+            </Badge>
+            {s.required && (
+              <Badge tone="info">{t("servers.serverCard.required")}</Badge>
+            )}
+            {s.optional && (
+              <Badge tone="outline">{t("servers.serverCard.optional")}</Badge>
+            )}
             {s.provider_group && (
-              <Badge tone="outline">Group {s.provider_group}</Badge>
+              <Badge tone="outline">
+                {t("servers.serverCard.group", { name: s.provider_group })}
+              </Badge>
             )}
           </span>
           <span className="gz-mono gz-srv__host">
@@ -113,18 +131,18 @@ export function ServerCard({
         </div>
         <div className="gz-srv__state">
           {!s.enabled ? (
-            <Badge>Disabled</Badge>
+            <Badge>{t("common.disabled")}</Badge>
           ) : down?.skipped ? (
-            <Badge tone="warn">Skipped</Badge>
+            <Badge tone="warn">{t("servers.serverCard.skipped")}</Badge>
           ) : down ? (
-            <Badge tone="bad">Down</Badge>
+            <Badge tone="bad">{t("servers.serverCard.down")}</Badge>
           ) : st ? (
             <Badge tone="good" dot>
-              Healthy
+              {t("servers.serverCard.healthy")}
             </Badge>
           ) : null}
           <Switch
-            aria-label={`Enable ${name}`}
+            aria-label={t("servers.serverCard.enable", { name })}
             checked={s.enabled}
             onChange={(e) => onToggle(e.target.checked)}
           />
@@ -133,33 +151,36 @@ export function ServerCard({
 
       <div className="gz-srv__stats">
         <Stat
-          label="Speed"
+          label={t("servers.serverCard.speed")}
           value={st && !idle ? formatSpeed(st.throughput_bytes_per_sec) : dash}
         />
         <Stat
-          label="Latency p95"
+          label={t("servers.serverCard.latency")}
           value={
             st?.latency_p95_ms && !idle
-              ? `${Math.round(st.latency_p95_ms)} ms`
+              ? t("servers.serverCard.ms", { n: Math.round(st.latency_p95_ms) })
               : dash
           }
         />
         {primary ? (
           <Stat
-            label="Missing"
-            value={answered !== null ? `${(answered * 100).toFixed(2)}%` : dash}
+            label={t("servers.serverCard.missing")}
+            value={answered !== null ? formatPercent(answered, 2) : dash}
           />
         ) : (
           <Stat
-            label="Recovered"
+            label={t("servers.serverCard.recovered")}
             value={
               st?.recovered_articles !== undefined && !down
-                ? `${st.recovered_articles} art.`
+                ? t("servers.serverCard.articles", { n: st.recovered_articles })
                 : dash
             }
           />
         )}
-        <Stat label="Today" value={formatBytes(st?.bytes_today ?? 0)} />
+        <Stat
+          label={t("servers.serverCard.today")}
+          value={formatBytes(st?.bytes_today ?? 0)}
+        />
       </div>
 
       {down ? (
@@ -177,12 +198,14 @@ export function ServerCard({
             tone={primary ? "mint" : "sky"}
             label={
               tuned
-                ? `Connections · tuner: ${tunerWord(tuning)}`
+                ? t("servers.serverCard.connections.tuner", {
+                    word: tunerWord(tuning),
+                  })
                 : primary
-                  ? "Connections"
-                  : "Connections · used only for missing articles"
+                  ? t("servers.serverCard.connections")
+                  : t("servers.serverCard.connections.fallback")
             }
-            valueLabel={`${tuned ? tuning.tuned : active} / ${ceiling}`}
+            valueLabel={`${formatNumber(tuned ? tuning.tuned : active)} / ${formatNumber(ceiling)}`}
           />
         </>
       )}
@@ -199,8 +222,19 @@ export function ServerCard({
           {forecast && days != null && (
             <p className="gz-srv__fc">
               {days <= 0
-                ? "The quota is used up."
-                : `${forecast.resets_before_run_out ? "Renews before it runs out" : `Runs out ${forecast.run_out_date ?? ""}`} · ${days < 10 ? days.toFixed(1) : Math.round(days)} days left at ${formatBytes(forecast.daily_rate_bytes)} a day`}
+                ? t("servers.serverCard.quotaUsed")
+                : t("servers.serverCard.forecast", {
+                    when: forecast.resets_before_run_out
+                      ? t("servers.serverCard.forecast.renews")
+                      : t("servers.serverCard.forecast.runsOut", {
+                          date: forecast.run_out_date ?? "",
+                        }),
+                    days:
+                      days < 10
+                        ? formatFixed(days, 1)
+                        : formatNumber(Math.round(days)),
+                    rate: formatBytes(forecast.daily_rate_bytes),
+                  })}
             </p>
           )}
         </>
@@ -229,35 +263,40 @@ export function ServerCard({
           icon="plug"
           onClick={onTest}
           disabled={test === "pending"}
-          aria-label={`Test ${name}`}
+          aria-label={t("servers.serverCard.test.aria", { name })}
         >
-          Test
+          {t("common.test")}
         </Button>
         <Button
           variant="secondary"
           size="sm"
           icon="sliders-horizontal"
           onClick={onEdit}
-          aria-label={`Edit ${name}`}
+          aria-label={t("servers.serverCard.edit.aria", { name })}
         >
-          Edit
+          {t("common.edit")}
         </Button>
         <Button
           variant="ghost"
           size="sm"
           icon="chart-line"
           onClick={onTuningLog}
-          aria-label={`Tuning log of ${name}`}
+          aria-label={t("servers.serverCard.tuningLog.aria", { name })}
         >
-          Tuning log
+          {t("servers.serverCard.tuningLog")}
         </Button>
         <span className="gz-grow" />
         <DropdownMenu
           align="end"
-          trigger={<IconButton icon="ellipsis" label={`More for ${name}`} />}
+          trigger={
+            <IconButton
+              icon="ellipsis"
+              label={t("servers.serverCard.more", { name })}
+            />
+          }
           items={[
             {
-              label: "Delete server",
+              label: t("servers.page.delete.server.confirm"),
               icon: "trash-2",
               danger: true,
               onSelect: onDelete,
@@ -280,7 +319,7 @@ function DownAlert({
   return (
     <Alert tone={down.skipped ? "warn" : "bad"} title={n.title}>
       {n.body}
-      {required && " It is required: downloads are paused until it answers."}
+      {required && ` ${t("servers.serverCard.requiredNote")}`}
     </Alert>
   );
 }
