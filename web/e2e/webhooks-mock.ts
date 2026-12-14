@@ -1,5 +1,6 @@
-// Fixtures for the Webhooks and app pane (GONZBD-139), used by mock.ts: the
-// webhooks, delivery log and push devices of the SettingsWebhooks artboard.
+// Fixtures for the 3rd-party integrations (GONZBD-211) and the app pane
+// (GONZBD-139), used by mock.ts: the integrations, their schema, the run history
+// and push devices.
 
 interface Reply {
   body: unknown;
@@ -15,43 +16,351 @@ const today = (hm: string): string => {
   return d.toISOString();
 };
 
-const webhooks = [
+const url = (label: string, placeholder: string) => ({
+  name: "url",
+  label,
+  type: "url",
+  required: true,
+  placeholder,
+});
+const secret = (name: string, label: string, required = true) => ({
+  name,
+  label,
+  type: "secret",
+  secret: true,
+  required,
+});
+const pathFields = [
   {
-    id: "ha",
-    name: "Home Assistant",
-    url: "https://ha.lan/api/webhook/gonzbd",
-    method: "POST",
-    headers: {},
-    events: ["job.failed", "disk.low", "queue.finished"],
-    categories: [],
-    payload_template: "",
-    signing_secret: "********",
-    enabled: true,
-    last: { at: today("14:44"), status: "ok", ok: true, code: 200 },
+    name: "path_from",
+    label: "gonzbd's path",
+    type: "path",
+    placeholder: "/downloads/complete",
+    help: "Only when the app sees the download folder under another path: the start of the path as gonzbd knows it.",
   },
   {
-    id: "discord",
-    name: "Discord #downloads",
-    url: "https://discord.com/api/webhooks/1234567890/abcdefghijklmnop",
-    method: "POST",
-    headers: {},
-    events: ["job.completed", "job.failed"],
-    categories: [],
-    payload_template: '{"content": "{{title}}"}',
+    name: "path_to",
+    label: "The app's path",
+    type: "text",
+    placeholder: "/data/complete",
+  },
+];
+const arr = (
+  kind: string,
+  label: string,
+  summary: string,
+  api: string,
+  cmd: string,
+) => ({
+  kind,
+  label,
+  group: "*arr apps",
+  summary,
+  docs: `https://${kind}.example/docs/api/`,
+  status_call: `GET ${api}/system/status`,
+  fields: [
+    url(`${label} address`, `http://${kind}.local`),
+    secret("api_key", "API key"),
+    ...pathFields,
+  ],
+  actions: [
+    {
+      key: "rescan",
+      label: "Scan the finished download",
+      help: `Hands the finished job's folder to ${label} to import.`,
+      triggers: ["job.completed"],
+      call: `POST ${api}/command {name: ${cmd}, path}`,
+    },
+    {
+      key: "refresh",
+      label: "Refresh monitored downloads",
+      help: `Makes ${label} ask gonzbd about its downloads now.`,
+      triggers: ["job.completed", "job.failed", "queue.finished"],
+      call: `POST ${api}/command {name: RefreshMonitoredDownloads}`,
+    },
+  ],
+});
+const media = (kind: string, label: string, prefix: string) => ({
+  kind,
+  label,
+  group: "Media servers",
+  summary: `Adds new files to the ${label} library`,
+  status_call: `GET /${prefix}System/Info`,
+  fields: [
+    url(`${label} address`, `http://${kind}.local:8096`),
+    secret("api_key", "API key"),
+    ...pathFields,
+  ],
+  actions: [
+    {
+      key: "updated",
+      label: "Add the new files",
+      triggers: ["job.completed"],
+      call: `POST /${prefix}Library/Media/Updated {Updates: [{Path, UpdateType: Created}]}`,
+    },
+    {
+      key: "refresh",
+      label: "Scan every library",
+      triggers: ["job.completed"],
+      call: `POST /${prefix}Library/Refresh`,
+    },
+  ],
+});
+const allTriggers = [
+  "job.added",
+  "job.completed",
+  "job.failed",
+  "queue.finished",
+  "disk.low",
+  "server.down",
+];
+const apps = [
+  media("emby", "Emby", "emby/"),
+  media("jellyfin", "Jellyfin", ""),
+  {
+    kind: "kodi",
+    label: "Kodi",
+    group: "Media servers",
+    summary: "Updates the Kodi video library",
+    status_call: "POST /jsonrpc JSONRPC.Ping",
+    fields: [
+      url("Kodi web server address", "http://kodi.local:8080"),
+      { name: "username", label: "Username", type: "text" },
+      secret("password", "Password", false),
+      ...pathFields,
+    ],
+    actions: [
+      {
+        key: "scan",
+        label: "Update the video library",
+        triggers: ["job.completed"],
+        call: "POST /jsonrpc VideoLibrary.Scan {directory, showdialogs: false}",
+      },
+    ],
+  },
+  {
+    kind: "plex",
+    label: "Plex",
+    group: "Media servers",
+    summary: "Scans the Plex library for new files",
+    status_call: "GET /library/sections",
+    fields: [
+      url("Plex address", "http://plex.local:32400"),
+      secret("token", "Plex token"),
+      { name: "section", label: "Library section ID", type: "text" },
+      ...pathFields,
+    ],
+    actions: [
+      {
+        key: "refresh",
+        label: "Scan the library",
+        triggers: ["job.completed"],
+        call: "GET /library/sections/{section|all}/refresh[?path=]",
+      },
+    ],
+  },
+  arr(
+    "lidarr",
+    "Lidarr",
+    "Imports finished downloads of music",
+    "/api/v1",
+    "DownloadedAlbumsScan",
+  ),
+  arr(
+    "radarr",
+    "Radarr",
+    "Imports finished downloads of movies",
+    "/api/v3",
+    "DownloadedMoviesScan",
+  ),
+  arr(
+    "readarr",
+    "Readarr",
+    "Imports finished downloads of books",
+    "/api/v1",
+    "DownloadedBooksScan",
+  ),
+  arr(
+    "sonarr",
+    "Sonarr",
+    "Imports finished downloads of shows",
+    "/api/v3",
+    "DownloadedEpisodesScan",
+  ),
+  {
+    kind: "homeassistant",
+    label: "Home Assistant",
+    group: "Home automation",
+    summary: "Triggers an automation with the job's details",
+    status_call: "GET /api/ (with a token)",
+    fields: [
+      url("Home Assistant address", "http://homeassistant.local:8123"),
+      secret("webhook_id", "Webhook ID", false),
+      secret("token", "Long-lived access token", false),
+    ],
+    actions: [
+      {
+        key: "webhook",
+        label: "Trigger a webhook",
+        triggers: allTriggers,
+        needs: ["webhook_id"],
+        call: "POST /api/webhook/{webhook_id}",
+      },
+      {
+        key: "event",
+        label: "Fire an event",
+        triggers: allTriggers,
+        needs: ["token"],
+        call: "POST /api/events/gonzbd_{trigger}",
+      },
+    ],
+  },
+  {
+    kind: "custom",
+    label: "Custom webhook",
+    group: "Custom",
+    summary: "Calls any URL: Node-RED, n8n, Zapier, your own service",
+    fields: [],
+    actions: [
+      {
+        key: "request",
+        label: "Send the request",
+        triggers: allTriggers,
+        call: "the URL, method, headers and body you set",
+      },
+    ],
+  },
+];
+
+const triggerList = [
+  { key: "job.added", label: "Job added" },
+  { key: "job.completed", label: "Job completed" },
+  { key: "job.failed", label: "Job failed" },
+  { key: "queue.finished", label: "Queue finished" },
+  { key: "disk.low", label: "Disk low" },
+  { key: "server.down", label: "Server down" },
+];
+
+const integrations = [
+  {
+    id: "sonarr",
+    kind: "sonarr",
+    name: "Sonarr shows",
     enabled: true,
-    last: { at: today("14:58"), status: "ok", ok: true, code: 204 },
+    fields: {
+      url: "http://sonarr.lan:8989",
+      api_key: "********",
+      path_from: "/downloads/complete",
+      path_to: "/data/complete",
+    },
+    categories: ["tv"],
+    rules: [
+      { trigger: "job.completed", action: "rescan" },
+      { trigger: "job.failed", action: "refresh" },
+    ],
+    last: { at: today("14:44"), status: "ok", ok: true, code: 201 },
   },
   {
     id: "jellyfin",
+    kind: "jellyfin",
     name: "Jellyfin library scan",
-    url: "https://jellyfin.lan/Library/Refresh",
-    method: "POST",
-    headers: { "X-Emby-Token": "{secret:jellyfin}" },
-    events: ["job.completed"],
-    categories: ["movies", "tv"],
-    payload_template: "",
     enabled: true,
+    fields: { url: "https://jellyfin.lan", api_key: "********" },
+    categories: ["movies", "tv"],
+    rules: [{ trigger: "job.completed", action: "updated" }],
     last: { at: today("15:06"), status: "retrying", ok: false, code: 500 },
+  },
+  {
+    id: "ha",
+    kind: "homeassistant",
+    name: "Home Assistant",
+    enabled: true,
+    fields: { url: "https://ha.lan", webhook_id: "********" },
+    categories: [],
+    rules: [
+      { trigger: "job.failed", action: "webhook" },
+      { trigger: "queue.finished", action: "webhook" },
+    ],
+    last: { at: today("12:41"), status: "ok", ok: true, code: 200 },
+  },
+  {
+    id: "discord",
+    kind: "custom",
+    name: "Discord #downloads",
+    enabled: true,
+    fields: {},
+    custom: {
+      url: "https://discord.com/api/webhooks/1234567890/abcdefghijklmnop",
+      method: "POST",
+      headers: { "X-Token": "{secret:jellyfin}" },
+      payload_template: '{"content": "{{title}}"}',
+      signing_secret: "********",
+    },
+    categories: [],
+    rules: [
+      { trigger: "job.completed", action: "request" },
+      { trigger: "job.failed", action: "request" },
+    ],
+    last: { at: today("14:58"), status: "ok", ok: true, code: 204 },
+  },
+];
+
+const runs = [
+  {
+    id: 3,
+    integration_id: "jellyfin",
+    integration_name: "Jellyfin library scan",
+    kind: "jellyfin",
+    trigger: "job.completed",
+    action: "updated",
+    at: today("15:06"),
+    attempt: 2,
+    status: "failed",
+    duration_ms: 1214,
+    http_method: "POST",
+    target: "jellyfin.lan/Library/Media/Updated",
+    request:
+      '{"Updates":[{"Path":"/downloads/complete/movies/Cosmos.Laundromat.2160p","UpdateType":"Created"}]}',
+    response_code: 500,
+    response_body: "Internal Server Error",
+    error: "the app answered 500 Internal Server Error",
+    job_name: "Cosmos.Laundromat.2160p",
+  },
+  {
+    id: 2,
+    integration_id: "jellyfin",
+    integration_name: "Jellyfin library scan",
+    kind: "jellyfin",
+    trigger: "job.completed",
+    action: "updated",
+    at: today("15:05"),
+    attempt: 1,
+    status: "retrying",
+    duration_ms: 187,
+    http_method: "POST",
+    target: "jellyfin.lan/Library/Media/Updated",
+    response_code: 500,
+    response_body: "Internal Server Error",
+    error: "the app answered 500 Internal Server Error",
+    job_name: "Cosmos.Laundromat.2160p",
+  },
+  {
+    id: 1,
+    integration_id: "sonarr",
+    integration_name: "Sonarr shows",
+    kind: "sonarr",
+    trigger: "job.completed",
+    action: "rescan",
+    at: today("14:44"),
+    attempt: 1,
+    status: "ok",
+    duration_ms: 96,
+    http_method: "POST",
+    target: "sonarr.lan/api/v3/command",
+    request:
+      '{"name":"DownloadedEpisodesScan","path":"/data/complete/tv/Show.S01E01"}',
+    response_code: 201,
+    job_name: "Show.S01E01",
   },
 ];
 
@@ -98,147 +407,31 @@ export function webhooksRoute(
     case "PUT /api/v1/settings/metrics":
       metrics = { ...metrics, ...JSON.parse(body ?? "{}") };
       return ok(metrics);
-    case "GET /api/v1/webhooks":
-      return ok({
-        webhooks,
-        events: [
-          "job.added",
-          "job.completed",
-          "job.failed",
-          "disk.low",
-          "server.down",
-          "queue.finished",
-        ],
-      });
-    case "POST /api/v1/webhooks":
+    case "GET /api/v1/integrations": // GONZBD-211
+      return ok({ integrations, apps, triggers: triggerList });
+    case "POST /api/v1/integrations":
       return ok({ ...JSON.parse(body ?? "{}"), id: "new" }, 201);
-    case "GET /api/v1/webhooks/secrets":
+    case "POST /api/v1/integrations/test":
+      return ok({
+        ok: true,
+        read: true,
+        info: "Sonarr 4.0.9",
+        run: { ...runs[2], trigger: "test", action: "status" },
+      });
+    case "GET /api/v1/integrations/secrets":
       return ok({
         secrets: [{ name: "jellyfin", updated_at: today("09:00"), used_by: 1 }],
       });
-    case "POST /api/v1/webhooks/preview":
+    case "POST /api/v1/integrations/preview":
       return ok({ payload: completedPayload });
-    case "GET /api/v1/webhooks/history": // GONZBD-207
+    case "GET /api/v1/integrations/runs":
       return ok({
-        deliveries: [
-          {
-            id: 3,
-            event_id: 7,
-            kind: "webhook",
-            target_id: "jellyfin",
-            target_name: "Jellyfin library scan",
-            method: "webhook",
-            at: today("15:06"),
-            event: "job.completed",
-            attempt: 2,
-            status: "failed",
-            duration_ms: 1214,
-            http_method: "POST",
-            target: "jellyfin.lan/Library/Refresh",
-            signed: false,
-            request:
-              '{"event":"job.completed","title":"Cosmos.Laundromat.2160p completed"}',
-            response_code: 500,
-            response_body: "Internal Server Error",
-            error: "the endpoint answered 500 Internal Server Error",
-          },
-          {
-            id: 2,
-            event_id: 7,
-            kind: "webhook",
-            target_id: "jellyfin",
-            target_name: "Jellyfin library scan",
-            method: "webhook",
-            at: today("15:05"),
-            event: "job.completed",
-            attempt: 1,
-            status: "retrying",
-            duration_ms: 187,
-            http_method: "POST",
-            target: "jellyfin.lan/Library/Refresh",
-            signed: false,
-            request:
-              '{"event":"job.completed","title":"Cosmos.Laundromat.2160p completed"}',
-            response_code: 500,
-            response_body: "Internal Server Error",
-            error: "the endpoint answered 500 Internal Server Error",
-          },
-          {
-            id: 1,
-            event_id: 5,
-            kind: "webhook",
-            target_id: "ha",
-            target_name: "Home Assistant",
-            method: "webhook",
-            at: today("12:41"),
-            event: "job.failed",
-            attempt: 1,
-            status: "ok",
-            duration_ms: 96,
-            http_method: "POST",
-            target: "ha.lan/api/webhook/…",
-            signed: true,
-            request: '{"event":"job.failed","title":"Elephants.Dream failed"}',
-            response_code: 200,
-          },
-        ],
-        event_keys: [
-          "job.added",
-          "job.completed",
-          "job.failed",
-          "disk.low",
-          "server.down",
-          "queue.finished",
-          "test",
-        ],
-        webhooks: [
-          {
-            kind: "webhook",
-            id: "jellyfin",
-            name: "Jellyfin library scan",
-            method: "webhook",
-          },
-          {
-            kind: "webhook",
-            id: "ha",
-            name: "Home Assistant",
-            method: "webhook",
-          },
-        ],
-      });
-    case "GET /api/v1/webhooks/jellyfin/deliveries":
-      return ok({
-        deliveries: [
-          {
-            id: 3,
-            at: today("15:06"),
-            event: "job.completed",
-            attempt: 2,
-            status: "retrying",
-            duration_ms: 214,
-            response_code: 500,
-            response_body: "Internal Server Error",
-          },
-          {
-            id: 2,
-            at: today("15:05"),
-            event: "job.completed",
-            attempt: 1,
-            status: "retrying",
-            duration_ms: 187,
-            response_code: 500,
-            response_body: "Internal Server Error",
-          },
-          {
-            id: 1,
-            at: today("12:41"),
-            event: "job.completed",
-            attempt: 1,
-            status: "ok",
-            duration_ms: 96,
-            response_code: 204,
-          },
-        ],
+        runs,
+        integrations: integrations.map((i) => ({
+          id: i.id,
+          name: i.name,
+          kind: i.kind,
+        })),
       });
     case "GET /api/v1/push/subscriptions":
       return ok({
@@ -280,15 +473,19 @@ export function webhooksRoute(
     case "POST /api/v1/push/test":
       return ok({ sent: 2, failed: 0 });
   }
-  if (method === "PUT" && /^\/api\/v1\/webhooks\/[^/]+$/.test(path))
+  if (method === "PUT" && /^\/api\/v1\/integrations\/[^/]+$/.test(path))
     return ok({ ...JSON.parse(body ?? "{}"), id: path.split("/")[4] });
-  if (method === "POST" && /^\/api\/v1\/webhooks\/[^/]+\/test$/.test(path))
+  if (method === "POST" && /^\/api\/v1\/integrations\/[^/]+\/test$/.test(path))
     return ok({
       ok: true,
-      status: "ok",
-      response_code: 204,
-      duration_ms: 96,
-      event: "test",
+      read: true,
+      info: "Connected",
+      run: { ...runs[2], trigger: "test", action: "status" },
     });
+  if (
+    method === "POST" &&
+    /^\/api\/v1\/integrations\/runs\/\d+\/rerun$/.test(path)
+  )
+    return ok({ ok: true }, 202);
   return undefined;
 }

@@ -60,6 +60,7 @@ nav:
       - Moving from SABnzbd: sabnzbd-migration.md
       - RSS feeds: rss.md
       - Notifications: notifications.md
+      - 3rd-party integrations: integrations.md
       - Users and API keys: users.md
   - Reference:
       - Configuration: configuration.md

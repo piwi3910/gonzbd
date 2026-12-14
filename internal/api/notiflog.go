@@ -9,13 +9,12 @@ import (
 )
 
 // notifLogRoutes registers the notification log (GONZBD-207): every event that
-// fired and every delivery of it, for channels, webhooks and web push.
+// fired and every delivery of it, for channels and web push.
 func (a *API) notifLogRoutes(h func(string, http.HandlerFunc)) {
 	h("GET /api/v1/notifications/log", a.getNotifLog)
 	h("GET /api/v1/notifications/log/retention", a.getNotifRetention)
 	h("PUT /api/v1/notifications/log/retention", a.putNotifRetention)
 	h("POST /api/v1/notifications/log/deliveries/{id}/resend", a.resendDelivery)
-	h("GET /api/v1/webhooks/history", a.webhookHistory)
 }
 
 func (a *API) logUnavailable(w http.ResponseWriter) bool {
@@ -31,9 +30,9 @@ func logFilter(w http.ResponseWriter, r *http.Request) (notify.LogFilter, bool) 
 	q := r.URL.Query()
 	f := notify.LogFilter{Event: q.Get("event"), Target: q.Get("target"), Kind: q.Get("kind"), Result: q.Get("result")}
 	switch f.Kind {
-	case "", notify.TargetChannel, notify.TargetWebhook, notify.TargetPush:
+	case "", notify.TargetChannel, notify.TargetPush:
 	default:
-		writeErr(w, http.StatusBadRequest, "invalid kind", "kind must be channel, webhook or push")
+		writeErr(w, http.StatusBadRequest, "invalid kind", "kind must be channel or push")
 		return f, false
 	}
 	switch f.Result {
@@ -85,13 +84,6 @@ func (a *API) logTargets(r *http.Request, kinds ...string) []logTarget {
 					out = append(out, logTarget{notify.TargetChannel, c.ID, c.Name, c.Kind})
 				}
 			}
-		case notify.TargetWebhook:
-			if a.hooks != nil {
-				ws, _ := a.hooks.List(r.Context())
-				for _, w := range ws {
-					out = append(out, logTarget{notify.TargetWebhook, w.ID, w.Name, "webhook"})
-				}
-			}
 		case notify.TargetPush:
 			out = append(out, logTarget{notify.TargetPush, "", "Web push", "push"})
 		}
@@ -119,30 +111,7 @@ func (a *API) getNotifLog(w http.ResponseWriter, r *http.Request) {
 		Targets   []logTarget       `json:"targets"`
 		Retention notify.Retention  `json:"retention"`
 	}{evs, next, append(append([]string{}, notify.WebhookEvents...), "test"),
-		a.logTargets(r, notify.TargetChannel, notify.TargetWebhook, notify.TargetPush), a.nlog.Retention(r.Context())})
-}
-
-func (a *API) webhookHistory(w http.ResponseWriter, r *http.Request) {
-	if a.logUnavailable(w) {
-		return
-	}
-	f, ok := logFilter(w, r)
-	if !ok {
-		return
-	}
-	f.Kind = notify.TargetWebhook
-	f.Target = r.URL.Query().Get("webhook")
-	ds, next, err := a.nlog.Deliveries(r.Context(), f)
-	if err != nil {
-		a.fail(w, err)
-		return
-	}
-	writeJSON(w, http.StatusOK, struct {
-		Deliveries []notify.Delivery `json:"deliveries"`
-		Next       int64             `json:"next,omitempty"`
-		EventKeys  []string          `json:"event_keys"`
-		Webhooks   []logTarget       `json:"webhooks"`
-	}{ds, next, append(append([]string{}, notify.WebhookEvents...), "test"), a.logTargets(r, notify.TargetWebhook)})
+		a.logTargets(r, notify.TargetChannel, notify.TargetPush), a.nlog.Retention(r.Context())})
 }
 
 func (a *API) getNotifRetention(w http.ResponseWriter, r *http.Request) {

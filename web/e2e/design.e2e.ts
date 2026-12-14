@@ -413,14 +413,14 @@ const screens: Screen[] = [
     ready: async (p) => {
       await heading("Settings")(p);
       await expect(
-        p.getByRole("heading", { name: "Webhooks", exact: true }),
+        p.getByRole("heading", { name: "3rd-party integrations", exact: true }),
       ).toBeVisible();
       await expect(
-        p.locator(".az-table__primary", { hasText: "Home Assistant" }),
+        p.locator(".az-table__primary", { hasText: "Sonarr shows" }),
       ).toBeVisible();
-      // GONZBD-207: the history of every fire; the app and metrics have their own panes.
+      // GONZBD-211: the delivery history of every run; the app and metrics have their own panes.
       await expect(
-        p.getByRole("table", { name: "Webhook fires" }),
+        p.getByRole("table", { name: "Integration runs" }),
       ).toBeVisible();
       await expect(
         p.getByRole("heading", { name: "Phone and desktop app" }),
@@ -430,7 +430,7 @@ const screens: Screen[] = [
         .click();
       await expect(
         p.getByRole("heading", {
-          name: "Edit webhook · Jellyfin library scan",
+          name: "Edit Jellyfin · Jellyfin library scan",
         }),
       ).toBeVisible();
     },
@@ -1102,28 +1102,46 @@ for (const theme of ["dark", "light"] as Theme[]) {
     await expect(page.getByText("Rule added")).toBeVisible();
   });
 
-  test(`settings / ${theme} webhook delivery log, QR dialog and the secret form are axe clean`, async ({
+  test(`settings / ${theme} integrations, the add dialog, the custom webhook and the QR dialog are axe clean`, async ({
     page,
   }) => {
-    // The delivery log, the install dialog and the headers/secrets area of the editor.
     await open(page, theme, "#/settings/webhooks");
-    await page
-      .getByRole("button", { name: "Edit Jellyfin library scan" })
-      .click();
+    await expect(
+      page.getByRole("table", { name: "Integrations" }),
+    ).toBeVisible();
+    await shot(page, "integrations", theme);
+    await audit(page);
+    // The history shows the app name, and a failed run can be run again.
+    await expect(
+      page
+        .getByRole("table", { name: "Integration runs" })
+        .getByText("Jellyfin")
+        .first(),
+    ).toBeVisible();
+    await audit(page);
+    // The add dialog, grouped.
+    await page.getByRole("button", { name: "Add integration" }).click();
+    const add = page.getByRole("dialog", { name: "Add an integration" });
+    for (const g of ["Media servers", "*arr apps", "Home automation", "Custom"])
+      await expect(add.getByRole("region", { name: g })).toBeVisible();
+    await shot(page, "integrations-add", theme);
+    await audit(page);
+    await add.getByRole("button", { name: /Sonarr/ }).click();
+    await expect(page.getByLabel("Sonarr address")).toBeVisible();
+    await shot(page, "integration-editor", theme);
+    await audit(page);
+    await page.getByRole("button", { name: "Test connection" }).click();
+    await expect(page.getByText("Connected · Sonarr 4.0.9")).toBeVisible();
+    await page.getByRole("button", { name: "Cancel" }).click();
+    // A custom webhook keeps its headers and secrets area.
+    await page.getByRole("button", { name: "Edit Discord #downloads" }).click();
     await expect(page.getByLabel("Headers")).toHaveValue(
-      "X-Emby-Token: {secret:jellyfin}",
+      "X-Token: {secret:jellyfin}",
     );
     await expect(page.getByText("used by this webhook")).toBeVisible();
     await audit(page);
     await shot(page, "webhook-editor", theme);
-    await page.getByRole("button", { name: "Delivery log" }).click();
-    const log = page.getByRole("dialog", {
-      name: "Delivery log · Jellyfin library scan",
-    });
-    await expect(log.getByText("Internal Server Error").first()).toBeVisible();
-    await audit(page);
-    await shot(page, "webhook-delivery-log", theme);
-    await log.getByRole("button", { name: "Close" }).last().click();
+    await page.getByRole("button", { name: "Cancel" }).click();
     // The app has its own pane since GONZBD-207.
     await page.getByRole("button", { name: "Phone and desktop app" }).click();
     await page.getByRole("button", { name: "Show QR code" }).click();

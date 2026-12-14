@@ -6,6 +6,23 @@ All notable changes to gonzbd are recorded here. The format follows
 
 ## [Unreleased]
 
+### Added
+
+- 3rd-party integrations (Settings, 3rd-party integrations, replacing
+  Webhooks): ready-made connections for Sonarr, Radarr, Lidarr, Readarr, Plex,
+  Jellyfin, Emby, Kodi and Home Assistant, each with typed fields, secrets
+  sealed in backups, a path mapping, a category filter, rules that pair a
+  trigger (job added, completed or failed, queue finished, disk low, server
+  down) with an action, a read-only connection test and a delivery history with
+  re-run. See [3rd-party integrations](docs/integrations.md).
+
+### Changed
+
+- Webhooks are now the integration kind Custom webhook; existing ones were
+  converted with everything they had. The Plex, Emby and Jellyfin library
+  refresh notification channels were converted to integrations. The endpoints
+  under `/api/v1/webhooks` moved to `/api/v1/integrations`.
+
 ## [0.1.0] - 2026-12-14
 
 First release.

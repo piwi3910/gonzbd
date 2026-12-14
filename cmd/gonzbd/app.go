@@ -638,7 +638,7 @@ func start(ctx context.Context, cfg config.Config, st *store.Store, srv *httpser
 			}
 			return ""
 		},
-		Activity: actv.svc, Logs: logRing, Notify: actv.disp, // GONZBD-135
+		Activity: actv.svc, Logs: logRing, Notify: actv.disp, Integrations: actv.ints, // GONZBD-135, GONZBD-211
 		Backups: backups, Reauth: authSvc.Reauthenticate, Clients: clientSeen, Watch: watchCtl, ConfigWatchDir: cfg.WatchDir, DirectUnpackDefault: cfg.DirectUnpack,
 		Stats: statsSvc,
 		// GONZBD-155: "Forget server statistics" also clears the servers' counters and what the tuner learned.
@@ -724,6 +724,7 @@ func start(ctx context.Context, cfg config.Config, st *store.Store, srv *httpser
 	a.goRun(logger, "activity", func() error { return actv.svc.Run(ctx) })
 	a.goRun(logger, "activity-watch", func() error { return actv.watcher.Run(ctx) })
 	a.goRun(logger, "notifications", func() error { return actv.disp.Run(ctx) })
+	a.goRun(logger, "integrations", func() error { return actv.ints.Run(ctx) })
 	a.goRun(logger, "update-check", func() error { return updates.Run(ctx) }) // GONZBD-154
 	if logRing != nil {
 		a.goRun(logger, "log-stream", func() error { logRing.Stream(ctx, bus); return nil })

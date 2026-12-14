@@ -1398,8 +1398,7 @@ paths:
         is sent unsigned when the channel has no secret. Delivery is from the
         main process through a bounded queue with up to four attempts and
         backoff; a delivery that finally fails becomes an activity entry.
-        Webhooks with their own events, headers and delivery log are at
-        /api/v1/webhooks.
+        Webhooks are integrations of the kind custom, at /api/v1/integrations.
       requestBody:
         required: true
         content:
@@ -1788,7 +1787,7 @@ paths:
         - {
             name: kind,
             in: query,
-            schema: { type: string, enum: [channel, webhook, push] },
+            schema: { type: string, enum: [channel, push] },
           }
         - {
             name: target,
@@ -1883,17 +1882,154 @@ paths:
         "404": { $ref: "#/components/responses/Error" }
         "409": { $ref: "#/components/responses/Error" }
         "501": { $ref: "#/components/responses/Error" }
-  /api/v1/webhooks/history:
+  /api/v1/integrations:
     get:
-      summary: Webhook history (GONZBD-207)
+      summary: 3rd-party integrations (GONZBD-211)
       description: >
-        Every webhook fire, one row per attempt, newest first: what (event,
-        webhook), when (time, duration), how (method, whether it was signed,
-        a scrubbed body preview, the response status and start of the body,
-        the attempt number). The same store as the notification log.
+        The configured integrations in display order, the schema of every kind
+        of app (fields, the actions it can run with the exact call each makes,
+        the read-only call its Test button makes) and the triggers. An
+        integration is a connection to an app plus rules; a rule runs an action
+        when a trigger fires. Secrets (API keys, tokens, signing secrets) are
+        never returned: they show as "********". The kind custom is the
+        original webhook.
+      responses:
+        "200":
+          description: Integrations and schema.
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [integrations, apps, triggers]
+                properties:
+                  integrations:
+                    type: array
+                    items: { $ref: "#/components/schemas/Integration" }
+                  apps:
+                    type: array
+                    items: { $ref: "#/components/schemas/IntegrationApp" }
+                  triggers:
+                    type: array
+                    items:
+                      type: object
+                      properties:
+                        key: { type: string }
+                        label: { type: string }
+        "501": { $ref: "#/components/responses/Error" }
+    post:
+      summary: Add an integration
+      description: >
+        The fields are validated against the schema of the kind; a rule must
+        name an action of that kind that can run on its trigger, and the fields
+        the action needs must be set. At most 50 integrations. Calls go through
+        the outbound proxy, are retried up to 6 attempts for network errors and
+        5xx, 408 and 429 answers, and are recorded in the run history.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/IntegrationInput" }
+      responses:
+        "201":
+          description: The stored integration.
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/Integration" }
+        "400": { $ref: "#/components/responses/Error" }
+        "409": { $ref: "#/components/responses/Error" }
+        "501": { $ref: "#/components/responses/Error" }
+  /api/v1/integrations/{id}:
+    parameters:
+      - { name: id, in: path, required: true, schema: { type: string } }
+    get:
+      summary: One integration
+      responses:
+        "200":
+          description: The integration.
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/Integration" }
+        "404": { $ref: "#/components/responses/Error" }
+        "501": { $ref: "#/components/responses/Error" }
+    put:
+      summary: Replace an integration
+      description: A secret sent as "********" keeps its stored value.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/IntegrationInput" }
+      responses:
+        "200":
+          description: The stored integration.
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/Integration" }
+        "400": { $ref: "#/components/responses/Error" }
+        "404": { $ref: "#/components/responses/Error" }
+        "501": { $ref: "#/components/responses/Error" }
+    delete:
+      summary: Delete an integration and its run history
+      responses:
+        "204": { description: Deleted. }
+        "404": { $ref: "#/components/responses/Error" }
+        "501": { $ref: "#/components/responses/Error" }
+  /api/v1/integrations/{id}/test:
+    post:
+      summary: Check a stored integration
+      description: >
+        Makes the read-only call of the app (for Sonarr: GET
+        /api/v3/system/status) and reports whether the address and credentials
+        work, with what the app says about itself. Where the setup has no
+        read-only call (a Home Assistant webhook, a custom webhook) a sample
+        event is sent instead and read is false. The attempt is recorded in the
+        run history with the trigger "test". A failing app is not an HTTP error.
       parameters:
-        - { name: webhook, in: query, schema: { type: string } }
-        - { name: event, in: query, schema: { type: string } }
+        - { name: id, in: path, required: true, schema: { type: string } }
+      responses:
+        "200":
+          description: The outcome.
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/IntegrationTest" }
+        "404": { $ref: "#/components/responses/Error" }
+        "501": { $ref: "#/components/responses/Error" }
+  /api/v1/integrations/test:
+    post:
+      summary: Check the settings of the form before they are saved
+      description: >
+        Like the test of a stored integration, for settings not stored yet. A
+        secret sent as "********" is read from the stored integration named by
+        id.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              allOf:
+                - { $ref: "#/components/schemas/IntegrationInput" }
+                - type: object
+                  properties:
+                    id: { type: string }
+      responses:
+        "200":
+          description: The outcome.
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/IntegrationTest" }
+        "400": { $ref: "#/components/responses/Error" }
+        "501": { $ref: "#/components/responses/Error" }
+  /api/v1/integrations/runs:
+    get:
+      summary: Integration runs, newest first
+      description: >
+        One row per attempt of an action: which integration, trigger and action,
+        when, the HTTP method, a target without secrets, a scrubbed request
+        preview, the response status and start of the answer, the attempt
+        number. The newest 200 runs of each integration are kept.
+      parameters:
+        - { name: integration, in: query, schema: { type: string } }
+        - { name: trigger, in: query, schema: { type: string } }
         - {
             name: result,
             in: query,
@@ -1913,194 +2049,42 @@ paths:
               schema:
                 type: object
                 properties:
-                  deliveries:
+                  runs:
                     type: array
-                    items: { $ref: "#/components/schemas/NotificationDelivery" }
+                    items: { $ref: "#/components/schemas/IntegrationRun" }
                   next: { type: integer }
-                  event_keys: { type: array, items: { type: string } }
-                  webhooks:
+                  integrations:
                     type: array
                     items:
-                      { $ref: "#/components/schemas/NotificationLogTarget" }
+                      type: object
+                      properties:
+                        id: { type: string }
+                        name: { type: string }
+                        kind: { type: string }
         "400": { $ref: "#/components/responses/Error" }
         "501": { $ref: "#/components/responses/Error" }
-  /api/v1/webhooks:
-    get:
-      summary: Webhooks (GONZBD-139)
-      description: >
-        Outgoing HTTP calls on events, in place of SABnzbd's post-processing
-        scripts: gonzbd calls a URL, it never runs code. They share the
-        notification dispatcher's bounded queue. A signing secret is never
-        returned in clear: a stored one shows as "********". events lists the
-        event keys a webhook can subscribe to.
+  /api/v1/integrations/runs/{id}/rerun:
+    post:
+      summary: Run a failed or skipped run again
+      description: Queues the same action as a new attempt; test runs and runs that worked cannot be run again (409).
+      parameters:
+        - { name: id, in: path, required: true, schema: { type: integer } }
       responses:
-        "200":
-          description: The webhooks in display order.
+        "202":
+          description: Queued.
           content:
             application/json:
               schema:
                 type: object
-                required: [webhooks, events]
                 properties:
-                  webhooks:
-                    type: array
-                    items: { $ref: "#/components/schemas/Webhook" }
-                  events:
-                    type: array
-                    items: { type: string }
-        "501": { $ref: "#/components/responses/Error" }
-    post:
-      summary: Add a webhook
-      description: >
-        url must be an http or https URL; private (LAN) addresses are allowed
-        because gonzbd is self-hosted. A call follows at most 3 redirects, only
-        to http or https, times out after 15 seconds, and drops the custom
-        headers when a redirect leaves the host. Header values may refer to a
-        stored secret as {{secret:name}} (or {secret:name}); the secret is put
-        in when the call is made, is never returned and is removed from the
-        delivery log. A header may not be Host, Content-Length,
-        Transfer-Encoding, Connection or one of the X-Gonzbd-* headers. At most
-        50 webhooks.
-
-
-        Each call carries X-Gonzbd-Event (the event key), X-Gonzbd-Delivery (a
-        random id, the same over the retries of one call) and, when the webhook
-        has a signing secret, X-Gonzbd-Signature: "sha256=" plus the hex
-        HMAC-SHA256 of the exact request body.
-
-
-        The body is, by default, the fixed JSON schema WebhookPayload. With
-        payload_template set it is that text instead, with {{field}}
-        placeholders replaced: event, at, level, source, title, detail,
-        target_id, job.id, job.name, job.category, job.state, job.bytes,
-        job.output_path, job.took_seconds, job.repaired. Text values are
-        escaped for the inside of a JSON string literal, so
-        "title": "{{title}}" stays valid JSON; numbers and booleans are
-        written as they are. Nothing else is interpreted. categories limits
-        events about a job to jobs of those categories; events that are not
-        about a job (disk.low, server.down, queue.finished) are not limited.
-
-
-        Events: job.added, job.completed, job.failed, disk.low, server.down,
-        queue.finished, update.available. A call that fails with a network error, 5xx, 408 or 429
-        is retried up to 5 more times with growing waits (2 s, 10 s, 1 min,
-        5 min, 15 min); other answers are not retried. Retries wait in memory
-        and are lost at a restart. A call that finally fails becomes an
-        activity entry.
-      requestBody:
-        required: true
-        content:
-          application/json:
-            schema: { $ref: "#/components/schemas/WebhookInput" }
-      responses:
-        "201":
-          description: The stored webhook.
-          content:
-            application/json:
-              schema: { $ref: "#/components/schemas/Webhook" }
+                  ok: { type: boolean }
         "400": { $ref: "#/components/responses/Error" }
+        "404": { $ref: "#/components/responses/Error" }
         "409": { $ref: "#/components/responses/Error" }
         "501": { $ref: "#/components/responses/Error" }
-  /api/v1/webhooks/{id}:
-    parameters:
-      - name: id
-        in: path
-        required: true
-        schema: { type: string }
-    get:
-      summary: One webhook
-      responses:
-        "200":
-          description: The webhook.
-          content:
-            application/json:
-              schema: { $ref: "#/components/schemas/Webhook" }
-        "404": { $ref: "#/components/responses/Error" }
-        "501": { $ref: "#/components/responses/Error" }
-    put:
-      summary: Replace a webhook
-      description: >
-        The whole webhook is replaced. A signing_secret sent as "********"
-        keeps the stored value.
-      requestBody:
-        required: true
-        content:
-          application/json:
-            schema: { $ref: "#/components/schemas/WebhookInput" }
-      responses:
-        "200":
-          description: The stored webhook.
-          content:
-            application/json:
-              schema: { $ref: "#/components/schemas/Webhook" }
-        "400": { $ref: "#/components/responses/Error" }
-        "404": { $ref: "#/components/responses/Error" }
-        "501": { $ref: "#/components/responses/Error" }
-    delete:
-      summary: Delete a webhook and its delivery log
-      responses:
-        "204": { description: Deleted. }
-        "404": { $ref: "#/components/responses/Error" }
-        "501": { $ref: "#/components/responses/Error" }
-  /api/v1/webhooks/{id}/test:
+  /api/v1/integrations/preview:
     post:
-      summary: Call a webhook once with a sample event
-      description: >
-        Makes one call at once, without retries, with a sample "test" event,
-        and logs it like any other attempt. A failing endpoint is not an HTTP
-        error: the answer is the logged attempt with ok false.
-      parameters:
-        - name: id
-          in: path
-          required: true
-          schema: { type: string }
-      responses:
-        "200":
-          description: The attempt.
-          content:
-            application/json:
-              schema:
-                allOf:
-                  - $ref: "#/components/schemas/WebhookDelivery"
-                  - type: object
-                    properties:
-                      ok: { type: boolean }
-        "404": { $ref: "#/components/responses/Error" }
-        "501": { $ref: "#/components/responses/Error" }
-  /api/v1/webhooks/{id}/deliveries:
-    get:
-      summary: The delivery log of a webhook
-      description: >
-        One row per attempt, newest first, with status (ok, retrying or
-        failed), duration, attempt number, response code and the start of the
-        response body (at most 1024 bytes, with secrets and sensitive URL
-        parameters removed). The log keeps the newest 100 attempts of each
-        webhook.
-      parameters:
-        - name: id
-          in: path
-          required: true
-          schema: { type: string }
-        - name: limit
-          in: query
-          schema: { type: integer, minimum: 1, maximum: 100 }
-      responses:
-        "200":
-          description: The attempts.
-          content:
-            application/json:
-              schema:
-                type: object
-                properties:
-                  deliveries:
-                    type: array
-                    items: { $ref: "#/components/schemas/WebhookDelivery" }
-        "400": { $ref: "#/components/responses/Error" }
-        "404": { $ref: "#/components/responses/Error" }
-        "501": { $ref: "#/components/responses/Error" }
-  /api/v1/webhooks/preview:
-    post:
-      summary: Render the body a webhook would send for a sample event
+      summary: Render the body a custom webhook would send for a sample event
       requestBody:
         required: true
         content:
@@ -2120,12 +2104,12 @@ paths:
                 properties:
                   payload: { type: string }
         "400": { $ref: "#/components/responses/Error" }
-  /api/v1/webhooks/secrets:
+  /api/v1/integrations/secrets:
     get:
-      summary: Stored webhook secrets (names only)
+      summary: Stored secrets custom webhook headers refer to (names only)
       responses:
         "200":
-          description: The secrets, without their values.
+          description: The names, with how many integrations use each.
           content:
             application/json:
               schema:
@@ -2135,14 +2119,14 @@ paths:
                     type: array
                     items: { $ref: "#/components/schemas/WebhookSecret" }
         "501": { $ref: "#/components/responses/Error" }
-  /api/v1/webhooks/secrets/{name}:
+  /api/v1/integrations/secrets/{name}:
     parameters:
       - name: name
         in: path
         required: true
         schema: { type: string, pattern: "^[A-Za-z0-9][A-Za-z0-9_.-]{0,39}$" }
     put:
-      summary: Store or replace a webhook secret
+      summary: Store or replace a secret
       description: >
         The value is stored and never returned. At most 50 secrets.
       requestBody:
@@ -2164,8 +2148,8 @@ paths:
         "409": { $ref: "#/components/responses/Error" }
         "501": { $ref: "#/components/responses/Error" }
     delete:
-      summary: Delete a webhook secret
-      description: A secret a webhook header refers to is not deleted (409).
+      summary: Delete a secret
+      description: A secret an integration refers to is not deleted (409).
       responses:
         "204": { description: Deleted. }
         "404": { $ref: "#/components/responses/Error" }
@@ -7478,7 +7462,7 @@ components:
       properties:
         id: { type: integer }
         event_id: { type: integer }
-        kind: { type: string, enum: [channel, webhook, push] }
+        kind: { type: string, enum: [channel, push] }
         target_id: { type: string }
         target_name: { type: string }
         method:
@@ -7515,7 +7499,7 @@ components:
     NotificationLogTarget:
       type: object
       properties:
-        kind: { type: string, enum: [channel, webhook, push] }
+        kind: { type: string, enum: [channel, push] }
         id: { type: string }
         name: { type: string }
         method: { type: string }
@@ -7961,73 +7945,172 @@ components:
                 enum: ["", seen, taken, failed]
                 description: Set for an item the feed already handled.
               would: { type: boolean }
-    Webhook:
+    Integration:
       type: object
+      description: One connection to an app.
       properties:
         id: { type: string }
+        kind:
+          {
+            type: string,
+            description: "sonarr, radarr, lidarr, readarr, plex, jellyfin, emby, kodi, homeassistant or custom",
+          }
         name: { type: string, maxLength: 80 }
-        url: { type: string }
-        method: { type: string, enum: [POST, PUT, GET] }
-        headers:
+        enabled: { type: boolean }
+        fields:
           type: object
           additionalProperties: { type: string }
-          description: Values may refer to stored secrets as {{secret:name}}.
-        events:
+          description: >
+            The app's settings, named as its schema in GET /api/v1/integrations
+            names them. Secrets show as "********".
+        custom:
+          type: object
+          description: The request of a custom webhook (kind custom only).
+          properties:
+            url: { type: string }
+            method: { type: string, enum: [POST, PUT, GET] }
+            headers:
+              type: object
+              additionalProperties: { type: string }
+              description: Values may refer to stored secrets as {{secret:name}}.
+            payload_template: { type: string, maxLength: 8192 }
+            signing_secret:
+              { type: string, description: 'Shown as "********" when set.' }
+        categories:
           type: array
-          items:
-            {
-              type: string,
-              enum:
-                [
-                  job.added,
-                  job.completed,
-                  job.failed,
-                  disk.low,
-                  server.down,
-                  queue.finished,
-                  update.available,
-                ],
-            }
-        categories: { type: array, items: { type: string } }
-        payload_template: { type: string, maxLength: 8192 }
-        signing_secret:
-          { type: string, description: 'Shown as "********" when set.' }
-        enabled: { type: boolean }
+          items: { type: string }
+          description: When not empty, job triggers run for jobs of these categories only.
+        rules:
+          type: array
+          items: { $ref: "#/components/schemas/IntegrationRule" }
         last:
           type: object
-          description: The most recent attempt; absent before the first.
+          description: The most recent run; absent before the first.
           properties:
             at: { type: string, format: date-time }
             status: { type: string, enum: [ok, retrying, failed] }
             ok: { type: boolean }
             code: { type: integer }
             error: { type: string }
-    WebhookInput:
+    IntegrationRule:
       type: object
-      required: [name, url]
+      required: [trigger, action]
       properties:
+        trigger:
+          type: string
+          enum:
+            [
+              job.added,
+              job.completed,
+              job.failed,
+              queue.finished,
+              disk.low,
+              server.down,
+            ]
+        action: { type: string, description: A key from the app's actions. }
+    IntegrationInput:
+      type: object
+      required: [kind, name]
+      properties:
+        kind: { type: string }
         name: { type: string, maxLength: 80 }
-        url: { type: string }
-        method: { type: string, enum: [POST, PUT, GET], default: POST }
-        headers: { type: object, additionalProperties: { type: string } }
-        events: { type: array, items: { type: string } }
-        categories: { type: array, items: { type: string } }
-        payload_template: { type: string }
-        signing_secret: { type: string }
         enabled: { type: boolean, default: true }
-    WebhookDelivery:
+        fields: { type: object, additionalProperties: { type: string } }
+        custom: { type: object }
+        categories: { type: array, items: { type: string } }
+        rules:
+          type: array
+          items: { $ref: "#/components/schemas/IntegrationRule" }
+    IntegrationApp:
+      type: object
+      description: The schema of one kind of integration; forms are built from it.
+      properties:
+        kind: { type: string }
+        label: { type: string }
+        group:
+          {
+            type: string,
+            enum: [Media servers, "*arr apps", Home automation, Custom],
+          }
+        summary: { type: string }
+        docs: { type: string }
+        status_call:
+          {
+            type: string,
+            description: The read-only call the Test button makes.,
+          }
+        fields:
+          type: array
+          items:
+            type: object
+            properties:
+              name: { type: string }
+              label: { type: string }
+              type: { type: string, enum: [text, url, secret, select, path] }
+              required: { type: boolean }
+              secret: { type: boolean }
+              help: { type: string }
+              placeholder: { type: string }
+              default: { type: string }
+              options:
+                type: array
+                items:
+                  type: object
+                  properties:
+                    value: { type: string }
+                    label: { type: string }
+        actions:
+          type: array
+          items:
+            type: object
+            properties:
+              key: { type: string }
+              label: { type: string }
+              help: { type: string }
+              triggers: { type: array, items: { type: string } }
+              needs: { type: array, items: { type: string } }
+              call: { type: string, description: The request the action makes. }
+    IntegrationTest:
+      type: object
+      properties:
+        ok: { type: boolean }
+        info:
+          {
+            type: string,
+            description: What the app said about itself,
+            for example "Sonarr 4.0.9".,
+          }
+        read:
+          {
+            type: boolean,
+            description: False when a sample event was sent because no read-only call exists.,
+          }
+        run: { $ref: "#/components/schemas/IntegrationRun" }
+    IntegrationRun:
       type: object
       properties:
         id: { type: integer, format: int64 }
+        integration_id: { type: string }
+        integration_name: { type: string }
+        kind: { type: string }
+        trigger: { type: string, description: A trigger, or "test". }
+        action:
+          { type: string, description: An action key, or "status" for a test. }
         at: { type: string, format: date-time }
-        event: { type: string }
         attempt: { type: integer }
-        status: { type: string, enum: [ok, retrying, failed] }
+        status: { type: string, enum: [ok, retrying, failed, skipped] }
+        reason: { type: string, description: Why a run was skipped. }
         duration_ms: { type: integer }
+        http_method: { type: string }
+        target: { type: string, description: Host and path, without secrets. }
+        signed: { type: boolean }
+        request: { type: string, description: A scrubbed body preview. }
         response_code: { type: integer }
         response_body:
           { type: string, description: At most 1024 bytes, secrets removed. }
         error: { type: string }
+        job_id: { type: string }
+        job_name: { type: string }
     WebhookSecret:
       type: object
       properties:

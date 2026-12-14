@@ -171,7 +171,7 @@ later), through the outbound proxy. The request carries the user agent
 user. A failed check is quiet: no error is shown, only "could not be reached"
 next to the time of the last check. A release newer than the running version
 is shown in the pane and recorded once as an activity entry of type
-`update.available`, which notification channels, webhooks and push devices can
+`update.available`, which notification channels, integrations and push devices can
 subscribe to as the event "Update available". Pre-releases and drafts are
 ignored.
 
@@ -202,8 +202,8 @@ With a cgroup v2 memory limit (Docker `--memory`, compose `deploy.resources.limi
 | Storage and categories | The incomplete and complete folders, the pause-intake threshold, the extraction reserve, the weekly orphan scan, the owner and mode of published files ([below](#storage-settings)), the health check and the categories |
 | Post-processing        | Direct unpack, renaming of obfuscated files, sample removal, the password list, unwanted extensions and the encrypted archive action ([Using gonzbd](usage.md#post-processing))                                          |
 | API access             | The main and NZB-only keys, per-app keys with scopes and the path mapping for the apps that use the SABnzbd API                                                                                                          |
-| Notifications          | The 29 kinds of channel and the notification log ([Notifications](notifications.md))                                                                                                                                     |
-| Webhooks               | Signed outbound webhooks and their delivery history                                                                                                                                                                      |
+| Notifications          | The 26 kinds of channel and the notification log ([Notifications](notifications.md))                                                                                                                                     |
+| 3rd-party integrations | Apps gonzbd calls on triggers (Sonarr, Plex, Home Assistant, custom webhooks) and their delivery history                                                                                                                 |
 | Phone and desktop app  | Web push devices, the install code and quiet hours                                                                                                                                                                       |
 | Metrics                | The Prometheus `/metrics` endpoint ([Metrics and logs](metrics.md))                                                                                                                                                      |
 | Watched folder         | The folder whose NZB files are added as jobs                                                                                                                                                                             |

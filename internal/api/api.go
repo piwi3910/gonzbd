@@ -21,6 +21,7 @@ import (
 	"github.com/piwi3910/gonzbd/internal/engine"
 	"github.com/piwi3910/gonzbd/internal/events"
 	"github.com/piwi3910/gonzbd/internal/intake"
+	"github.com/piwi3910/gonzbd/internal/integrations"
 	"github.com/piwi3910/gonzbd/internal/job"
 	"github.com/piwi3910/gonzbd/internal/jobview"
 	"github.com/piwi3910/gonzbd/internal/linespeed"
@@ -116,6 +117,9 @@ type Options struct {
 	// Notify delivers the test notification of a channel; with Store it
 	// enables /api/v1/notifications/channels.
 	Notify *notify.Dispatcher
+	// Integrations runs the actions of the 3rd-party integrations and their
+	// tests (GONZBD-211); nil answers 501 for those calls.
+	Integrations *integrations.Runner
 
 	// GONZBD-137: the Settings panes.
 	//
@@ -204,9 +208,10 @@ type API struct {
 	act                 *activity.Service
 	logs                *logring.Ring
 	notifRepo           *notify.Repo
-	hooks               *notify.WebhookRepo // GONZBD-139
-	nlog                *notify.Log         // GONZBD-207
-	push                *notify.PushRepo    // GONZBD-139
+	integ               *integrations.Repo   // GONZBD-211
+	runner              *integrations.Runner // GONZBD-211
+	nlog                *notify.Log          // GONZBD-207
+	push                *notify.PushRepo     // GONZBD-139
 	disp                *notify.Dispatcher
 	backups             *backup.Service
 	reauth              func(w http.ResponseWriter, r *http.Request, password, code string) bool
@@ -267,11 +272,12 @@ func New(o Options) *API {
 		a.detail = jobview.New(jobview.Options{Jobs: o.Jobs, Store: o.Store, Live: o.Live, Servers: o.ServerSource})
 		a.audit = audit.New(o.Store)
 		a.notifRepo, a.nlog = notify.NewRepo(o.Store), notify.NewLog(o.Store)
-		a.hooks, a.push = notify.NewWebhookRepo(o.Store), notify.NewPushRepo(o.Store)
+		a.integ, a.push = integrations.NewRepo(o.Store), notify.NewPushRepo(o.Store)
 		a.store, a.prefs, a.prefsKey = o.Store, prefs.New(o.Store), o.PrefsUser
 		a.srch = &search.Service{DB: o.Store.Read(), Servers: serverRefs(o.ServerSource)}
 	}
 	a.act, a.logs, a.disp = o.Activity, o.Logs, o.Notify
+	a.runner = o.Integrations
 	a.runtime, a.proxy, a.updates = o.Runtime, o.OutboundProxy, o.Updates
 	a.resetters = o.StatsResetters
 	a.queuePolicy, a.lineSpeed = o.QueuePolicy, o.LineSpeed
@@ -315,8 +321,8 @@ func (a *API) Routes(mux interface {
 	a.statsRoutes(h)
 	a.integrationRoutes(h) // GONZBD-155
 	a.activityRoutes(h)
-	a.webhookRoutes(h)  // GONZBD-139
-	a.notifLogRoutes(h) // GONZBD-207
+	a.integrationAppRoutes(h) // GONZBD-211
+	a.notifLogRoutes(h)       // GONZBD-207
 	a.pushRoutes(h)
 	a.queueOrderRoutes(h) // GONZBD-157
 	a.rssRoutes(h)        // GONZBD-190

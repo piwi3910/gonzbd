@@ -35,9 +35,8 @@ func TestNotificationLogRecordsDeliveries(t *testing.T) {
 	broken = true
 
 	repo, st := newRepo(t)
-	hooks := NewWebhookRepo(st)
 	published := make(chan string, 16)
-	d := NewDispatcher(Options{Repo: repo, Webhooks: hooks, Recorder: &noteRec{}, Backoff: []time.Duration{5 * time.Millisecond},
+	d := NewDispatcher(Options{Repo: repo, Recorder: &noteRec{}, Backoff: []time.Duration{5 * time.Millisecond},
 		Job: func(_ context.Context, id string) (JobInfo, bool) {
 			return JobInfo{ID: id, Name: "Elephants.Dream", Category: "tv"}, true
 		},
@@ -53,7 +52,6 @@ func TestNotificationLogRecordsDeliveries(t *testing.T) {
 	}); err != nil {
 		t.Fatal(err)
 	}
-	saveHook(t, hooks, Webhook{ID: "wh", Name: "Movies only", URL: good.URL + "/hook", Method: "POST", Events: []string{"job.failed"}, Categories: []string{"movies"}})
 
 	d.Notify(activity.Event{Type: "job.failed", At: time.Now(), Level: "error", Source: "job", Title: "Elephants.Dream failed", Detail: "Verify: 1.7% short", TargetType: "job", TargetID: "j1"})
 	select {
@@ -92,13 +90,10 @@ func TestNotificationLogRecordsDeliveries(t *testing.T) {
 		g[0].ResponseCode != 500 || !strings.Contains(g[0].Error, "500") || g[0].Method != "gotify" {
 		t.Errorf("gotify = %+v", g)
 	}
-	if w := by["Movies only"]; len(w) != 1 || w[0].Status != StatusSkipped || w[0].Reason == "" || w[0].Method != "webhook" || w[0].Kind != TargetWebhook {
-		t.Errorf("webhook = %+v", w)
-	}
 
 	// Filters: channel, result, event.
 	for name, f := range map[string]LogFilter{
-		"target": {Target: "bad"}, "result": {Result: StatusSkipped}, "event": {Event: "job.failed"}, "kind": {Kind: TargetWebhook},
+		"target": {Target: "bad"}, "result": {Result: StatusFailed}, "event": {Event: "job.failed"}, "kind": {Kind: TargetChannel},
 	} {
 		if got, _, _ := lg.Events(ctx, f); len(got) != 1 {
 			t.Errorf("filter %s: %d events", name, len(got))
@@ -156,8 +151,7 @@ func TestNotificationLogRedacted(t *testing.T) {
 	}))
 	defer srv.Close()
 	repo, st := newRepo(t)
-	hooks := NewWebhookRepo(st)
-	d := NewDispatcher(Options{Repo: repo, Webhooks: hooks, Recorder: &noteRec{}})
+	d := NewDispatcher(Options{Repo: repo, Recorder: &noteRec{}})
 	ctx := t.Context()
 	secrets := []string{"DiscordSecretToken", "gotifysecretvalue", "hooksecretvalue", "queryTokenValue", "hookqueryvalue123"}
 	chs := []Channel{
@@ -168,15 +162,10 @@ func TestNotificationLogRedacted(t *testing.T) {
 	for _, c := range chs {
 		_ = d.Test(ctx, c) // fails: the endpoint refuses
 	}
-	saveHook(t, hooks, Webhook{ID: "h", Name: "H", URL: srv.URL + "/x/Segment0Segment0Segment0?ref=hookqueryvalue123", Method: "POST", Events: []string{"job.failed"}, SigningSecret: "hooksecretvalue"})
-	w, _, _ := hooks.Get(ctx, "h")
-	if _, err := d.TestWebhook(ctx, w); err != nil {
-		t.Fatal(err)
-	}
 	lg := NewLog(st)
 	evs, _, _ := lg.Events(ctx, LogFilter{})
 	raw, _ := json.Marshal(evs)
-	if len(evs) != 4 {
+	if len(evs) != 3 {
 		t.Fatalf("%d events: %s", len(evs), raw)
 	}
 	for _, s := range append(secrets, "Segment0Segment0Segment0", "1000000000000000") {
@@ -259,80 +248,5 @@ func TestNotificationLogPruned(t *testing.T) {
 		if lg.SetRetention(ctx, bad) == nil {
 			t.Errorf("retention %+v accepted", bad)
 		}
-	}
-}
-
-// TestWebhookHistory covers GONZBD-207.
-// Fails if a webhook fire does not record the method, the status, the
-// duration, the attempt number with its retries, the signature flag, or if the
-// target or the body preview shows a secret, or the filters or paging of the
-// history do not select what they name.
-func TestWebhookHistory(t *testing.T) {
-	var fail bool
-	srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
-		if fail {
-			w.WriteHeader(503)
-			_, _ = io.WriteString(w, "down for "+r.Header.Get("X-Api-Key")) //nolint:gosec // a test server echoing a header into a plain-text answer
-			return
-		}
-		w.WriteHeader(200)
-		_, _ = io.WriteString(w, `{"ok":true}`)
-	}))
-	defer srv.Close()
-	hooks, d, _, ctx := newHooks(t)
-	a := saveHook(t, hooks, Webhook{Name: "Signed", URL: srv.URL + "/in/Zx9Zx9Zx9Zx9Zx9Zx9Zx9?token=querysecretvalue", Method: "POST",
-		Events: []string{"job.completed", "job.failed"}, SigningSecret: "signsecretvalue", Headers: map[string]string{"X-Api-Key": "headersecretvalue"}})
-	b := saveHook(t, hooks, Webhook{Name: "Other", URL: srv.URL + "/other", Method: "GET", Events: []string{"job.completed"}})
-	st := hooks.st
-	lg := NewLog(st)
-
-	d.Notify(activity.Event{Type: "job.completed", At: time.Now(), Level: "success", Source: "job", Title: "A completed", TargetType: "job", TargetID: "j-movie"})
-	waitFor(t, "two deliveries", func() bool {
-		ds, _, _ := lg.Deliveries(ctx, LogFilter{Kind: TargetWebhook})
-		return len(ds) == 2
-	})
-	fail = true
-	d.Notify(activity.Event{Type: "job.failed", At: time.Now(), Level: "error", Source: "job", Title: "B failed", TargetType: "job", TargetID: "j-tv"})
-	waitFor(t, "the retries to end", func() bool {
-		ds, _, _ := lg.Deliveries(ctx, LogFilter{Kind: TargetWebhook, Result: StatusFailed})
-		return len(ds) > 0
-	})
-
-	ds, _, err := lg.Deliveries(ctx, LogFilter{Target: a.ID, Event: "job.completed"})
-	if err != nil || len(ds) != 1 {
-		t.Fatalf("deliveries = %+v, %v", ds, err)
-	}
-	g := ds[0]
-	if g.HTTPMethod != "POST" || g.Status != StatusOK || g.ResponseCode != 200 || g.Attempt != 1 || !g.Signed || g.TargetName != "Signed" || g.Kind != TargetWebhook ||
-		g.Event != "job.completed" || g.EventID == 0 || g.ResponseBody != `{"ok":true}` || g.DurationMS < 0 {
-		t.Errorf("a fire = %+v", g)
-	}
-	if !strings.HasSuffix(g.Target, "/in/…") || strings.Contains(g.Target, "?") || !strings.Contains(g.Request, `"event":"job.completed"`) {
-		t.Errorf("target %q request %q", g.Target, g.Request)
-	}
-	gets, _, _ := lg.Deliveries(ctx, LogFilter{Target: b.ID})
-	if len(gets) != 1 || gets[0].HTTPMethod != "GET" || gets[0].Signed {
-		t.Errorf("get webhook = %+v", gets)
-	}
-	failed, _, _ := lg.Deliveries(ctx, LogFilter{Target: a.ID, Event: "job.failed"})
-	if len(failed) < 3 || failed[0].Status == StatusOK || failed[len(failed)-1].Attempt != 1 || failed[0].Attempt != len(failed) ||
-		failed[len(failed)-1].Status != StatusRetrying || failed[0].ResponseCode != 503 {
-		t.Errorf("retries = %+v", failed)
-	}
-	if r, _, _ := lg.Deliveries(ctx, LogFilter{Kind: TargetWebhook, Result: StatusRetrying}); len(r) == 0 {
-		t.Error("the result filter finds no retrying attempt")
-	}
-	raw, _ := json.Marshal([]any{ds, gets, failed})
-	for _, s := range []string{"signsecretvalue", "querysecretvalue", "headersecretvalue", "Zx9Zx9Zx9Zx9Zx9Zx9Zx9"} {
-		if strings.Contains(string(raw), s) {
-			t.Errorf("the history carries %q", s)
-		}
-	}
-	// Paging: newest first, a cursor to the next page.
-	all, _, _ := lg.Deliveries(ctx, LogFilter{Kind: TargetWebhook})
-	p1, next, _ := lg.Deliveries(ctx, LogFilter{Kind: TargetWebhook, Limit: 2})
-	p2, _, _ := lg.Deliveries(ctx, LogFilter{Kind: TargetWebhook, Limit: 2, Before: next})
-	if len(p1) != 2 || next != p1[1].ID || len(p2) == 0 || p2[0].ID != all[2].ID || all[0].ID <= all[1].ID {
-		t.Errorf("paging: %d %d next=%d", len(p1), len(p2), next)
 	}
 }

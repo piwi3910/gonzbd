@@ -25,8 +25,8 @@ their values are blanked in the database snapshot (and the snapshot is
 compacted, so no old value is left in free pages) and written to
 `secrets.enc`:
 
-- server passwords, API keys (main and NZB-only), webhook signing secrets and
-  named webhook secrets, notification channel configuration (it can hold a
+- server passwords, API keys (main and NZB-only), the tokens, API keys and signing secrets of integrations,
+  named secrets for custom webhook headers, notification channel configuration (it can hold a
   token or SMTP password), the archive password of a job, the TOTP secret of a
   user, the web push private key, and the outbound proxy URL (it can carry
   credentials).

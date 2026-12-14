@@ -232,11 +232,8 @@ const channelTypes = [
   T("email", "Email (SMTP)", "Email", true),
   T("mailgun", "Mailgun", "Email"),
   T("sendgrid", "SendGrid", "Email"),
-  T("emby", "Emby library refresh", "Home and media"),
   T("homeassistant", "Home Assistant", "Home and media"),
-  T("jellyfin", "Jellyfin library refresh", "Home and media"),
   T("kodi", "Kodi", "Home and media"),
-  T("plex", "Plex library refresh", "Home and media"),
   T("apprise", "Apprise", "Other", true),
   T("webhook", "Webhook", "Other", true),
 ];
