@@ -2,8 +2,8 @@ package api
 
 // Deprecated aliases of the webhook endpoints of v0.1.0 (/api/v1/webhooks*),
 // kept over the integrations of kind custom so callers of the released API
-// keep working. They answer with the v0.1.0 shapes and a Deprecation header,
-// and will be removed in a later release; use /api/v1/integrations.
+// keep working. They answer with the v0.1.0 shapes and a Deprecation header
+// (from api/openapi.yaml), and will be removed in a later release; use /api/v1/integrations.
 
 import (
 	"errors"
@@ -17,13 +17,9 @@ import (
 )
 
 func (a *API) webhookAliasRoutes(h func(string, http.HandlerFunc)) {
-	dep := func(f http.HandlerFunc) http.HandlerFunc {
-		return func(w http.ResponseWriter, r *http.Request) {
-			w.Header().Set("Deprecation", "true")
-			w.Header().Set("Link", `</api/v1/integrations>; rel="successor-version"`)
-			f(w, r)
-		}
-	}
+	// The Deprecation and Link headers come from the document, which marks these operations
+	// deprecated (apispec.Middleware, GONZBD-214).
+	dep := func(f http.HandlerFunc) http.HandlerFunc { return f }
 	h("GET /api/v1/webhooks/history", dep(a.webhookAliasHistory))
 	h("GET /api/v1/webhooks", dep(a.webhookAliasList))
 	h("POST /api/v1/webhooks", dep(a.webhookAliasCreate))

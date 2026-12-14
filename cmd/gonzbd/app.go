@@ -13,9 +13,11 @@ import (
 	"sync"
 	"time"
 
+	openapi "github.com/piwi3910/gonzbd/api"
 	"github.com/piwi3910/gonzbd/internal/activity"
 	"github.com/piwi3910/gonzbd/internal/api"
 	"github.com/piwi3910/gonzbd/internal/apikeys"
+	"github.com/piwi3910/gonzbd/internal/apispec"
 	"github.com/piwi3910/gonzbd/internal/auth"
 	"github.com/piwi3910/gonzbd/internal/backup"
 	"github.com/piwi3910/gonzbd/internal/buildinfo"
@@ -92,7 +94,8 @@ type app struct {
 	tuner   *tuning.Tuner    // adaptive connection tuning (GONZBD-77..79)
 	wg      sync.WaitGroup
 	sup     *worker.Supervisor
-	folders *storage.Folders // live storage settings (GONZBD-153)
+	folders *storage.Folders   // live storage settings (GONZBD-153)
+	srv     *httpserver.Server // for tests that list the registered routes (GONZBD-214)
 
 	// Shutdown handles (see shutdown): the watcher and the engine stop
 	// before the rest of the app, so intake closes first and the engine's
@@ -340,7 +343,7 @@ func start(ctx context.Context, cfg config.Config, st *store.Store, srv *httpser
 	})
 	// END activity log
 	a := &app{bus: bus, servers: mgr, ctx: ctx, logger: logger, jobs: jobs, inc: cfg.IncompleteDir, folders: folders,
-		watchStop: func() {}, engStop: func() {}, engDone: make(chan struct{})}
+		watchStop: func() {}, engStop: func() {}, engDone: make(chan struct{}), srv: srv}
 	var sched *schedule.Scheduler // created below; the closures read it once the app runs
 	wo := worker.Options{
 		Limits: map[string]int{"repair": cfg.RepairWorkers, "extract": cfg.ExtractWorkers},
@@ -585,12 +588,16 @@ func start(ctx context.Context, cfg config.Config, st *store.Store, srv *httpser
 	})
 	// END rss
 
+	keys := apikeys.NewRepo(st)
 	authSvc := auth.New(st, auth.Options{
 		BasePath: cfg.BaseURL, Logger: logger, SecureCookie: cfg.SecureCookie, TrustedOrigins: cfg.TrustedOrigins,
 		PublicURL:     cfg.PublicURL, // GONZBD-138
 		OnSignIn:      actv.onSignIn, // GONZBD-135
 		OnPasskey:     actv.onPasskey,
 		OnIdleTimeout: actv.onIdleTimeout, // GONZBD-147
+		// GONZBD-214: personal tokens and per-app keys on /api/v1, limited per credential and audited.
+		Keys: keys, RatePerSecond: float64(cfg.APIRate), RateBurst: cfg.APIBurst,
+		OnAPICall: actv.onAPICall, OnToken: actv.onToken,
 	})
 	authSvc.Routes(srv)
 	bus.SetGuard(authSvc.SessionValid, 0) // GONZBD-138: a revoked session ends its event stream
@@ -685,7 +692,6 @@ func start(ctx context.Context, cfg config.Config, st *store.Store, srv *httpser
 	// SABnzbd-compatible API (GONZBD-60..63). It authenticates by API key and
 	// is outside the session middleware; submissions go through intake, so
 	// categories, duplicate detection and the URL fetch policy apply.
-	keys := apikeys.NewRepo(st)
 	for scope, k := range map[apikeys.Scope]string{apikeys.ScopeMain: cfg.APIKey, apikeys.ScopeNZB: cfg.NZBKey} {
 		if k == "" {
 			continue
@@ -720,7 +726,12 @@ func start(ctx context.Context, cfg config.Config, st *store.Store, srv *httpser
 	tele.mount(srv, cfg.BaseURL, eng, mgr, so.Supervisor, bus, keys)
 	// END metrics
 	mountDiagnostics(srv, cfg, st, tele, eng, keys, a.diag, stageCounts) // GONZBD-134
-	srv.SetMiddleware(authSvc.Middleware)
+	// GONZBD-214: operations the document marks deprecated answer with a Deprecation header.
+	deprecation, err := apispec.Middleware(openapi.Spec, cfg.BaseURL)
+	if err != nil {
+		return nil, err
+	}
+	srv.SetMiddleware(func(h http.Handler) http.Handler { return deprecation(authSvc.Middleware(h)) })
 
 	rep, err := eng.Reconcile(ctx)
 	if err != nil {

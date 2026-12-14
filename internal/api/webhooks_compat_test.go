@@ -25,8 +25,9 @@ func TestWebhooksAPIAliases(t *testing.T) {
 	defer srv.Close()
 
 	rec := e.do("GET", "/api/v1/webhooks", nil, "")
-	if rec.Code != 200 || rec.Header().Get("Deprecation") != "true" {
-		t.Fatalf("list: %d, Deprecation %q", rec.Code, rec.Header().Get("Deprecation"))
+	// The Deprecation header comes from api/openapi.yaml (TestDeprecationHeader), not the handler.
+	if rec.Code != 200 {
+		t.Fatalf("list: %d", rec.Code)
 	}
 
 	var created struct {

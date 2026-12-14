@@ -205,6 +205,11 @@ const screens: Screen[] = [
       await expect(
         p.getByRole("heading", { name: "API keys per app" }),
       ).toBeVisible();
+      // GONZBD-214: personal tokens under the per-app keys.
+      await expect(
+        p.getByRole("heading", { name: "Personal API tokens" }),
+      ).toBeVisible();
+      await expect(p.getByText("gzt_Ab3d…")).toBeVisible();
     },
   },
   {
@@ -874,6 +879,76 @@ for (const theme of ["dark", "light"] as Theme[]) {
     ).toBeVisible();
     await audit(page);
     await page.keyboard.press("Escape");
+  });
+
+  test(`settings integrations / ${theme} personal API tokens: the list, the new dialog, the shown-once token and everyone's list are axe clean`, async ({
+    page,
+  }) => {
+    // A token list without its prefix and last use, a secret that is not shown at creation (or shown again), or a dialog that fails axe fails here.
+    const writes = await open(page, theme, "#/settings/integrations");
+    const box = page.locator("section").filter({
+      has: page.getByRole("heading", { name: "Personal API tokens" }),
+    });
+    await expect(box.getByText("gzt_Ab3d…")).toBeVisible();
+    await expect(box.getByText("10.0.4.9", { exact: false })).toBeVisible();
+    await expect(box.getByText("expired")).toBeVisible();
+    await audit(page);
+    await shot(page, "api-tokens", theme);
+    await box.getByRole("button", { name: "New token" }).click();
+    const make = page.getByRole("dialog", { name: "New token" });
+    await make.getByLabel("Name").fill("new script");
+    await make.getByLabel("Can").selectOption("write");
+    await audit(page);
+    await shot(page, "api-tokens-new", theme);
+    await make.getByRole("button", { name: "Create token" }).click();
+    const shown = page.getByRole("dialog", { name: "Token new script" });
+    await expect(shown.getByLabel("API token")).toHaveValue(
+      "gzt_mock-token-shown-once-0123456789abcdefghij",
+    );
+    await expect(shown.getByLabel("Try it")).toHaveValue(
+      /Authorization: Bearer gzt_mock-token-shown-once/,
+    );
+    await audit(page);
+    await shot(page, "api-tokens-shown", theme);
+    await shown.getByRole("button", { name: "Done" }).click();
+    await expect(page.getByLabel("API token", { exact: true })).toHaveCount(0);
+    expect(
+      writes.some(
+        (w) =>
+          w.method === "POST" &&
+          w.path === "/api/v1/me/tokens" &&
+          /"scope":"write"/.test(w.body ?? ""),
+      ),
+    ).toBe(true);
+    await box
+      .locator("label.az-check")
+      .filter({ has: page.getByRole("switch", { name: "Everyone's tokens" }) })
+      .click();
+    await expect(box.getByRole("cell", { name: "Lhams" })).toBeVisible();
+    await audit(page);
+    await shot(page, "api-tokens-everyone", theme);
+    await box.getByRole("button", { name: "Revoke wall display" }).click();
+    await expect(
+      page.getByRole("dialog", { name: "Revoke wall display?" }),
+    ).toBeVisible();
+    await audit(page);
+    await shot(page, "api-tokens-revoke", theme);
+  });
+
+  test(`settings integrations / ${theme} a viewer makes read tokens only`, async ({
+    page,
+  }) => {
+    await open(page, theme, "#/settings/integrations", "viewer");
+    const box = page.locator("section").filter({
+      has: page.getByRole("heading", { name: "Personal API tokens" }),
+    });
+    await expect(
+      box.getByRole("switch", { name: "Everyone's tokens" }),
+    ).toHaveCount(0);
+    await box.getByRole("button", { name: "New token" }).click();
+    const make = page.getByRole("dialog", { name: "New token" });
+    await expect(make.getByLabel("Can").locator("option")).toHaveCount(1);
+    await audit(page);
   });
 
   test(`settings general / ${theme} the time zone picker, its clock and the host switch are axe clean`, async ({

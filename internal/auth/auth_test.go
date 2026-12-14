@@ -36,7 +36,8 @@ func newEnv(t *testing.T, o Options) *env {
 	mux := http.NewServeMux()
 	e.svc.Routes(mux)
 	ok := http.HandlerFunc(func(w http.ResponseWriter, _ *http.Request) { w.WriteHeader(http.StatusOK) })
-	for _, p := range []string{"/api/v1/queue", "/api/v1/events", "/healthz/live", "/api", "/"} {
+	for _, p := range []string{"/api/v1/queue", "/api/v1/events", "/healthz/live", "/api", "/",
+		"/api/v1/jobs", "/api/v1/status", "/api/v1/history", "/api/v1/settings/general", "/api/v1/jobs/check-duplicates"} {
 		mux.Handle(p, ok)
 	}
 	mux.Handle("POST /api/v1/queue", ok)
