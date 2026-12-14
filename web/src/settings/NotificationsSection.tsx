@@ -217,6 +217,11 @@ function Editor({
     }
   }
 
+  // The URL of a webhook or an Apprise endpoint carries a token: the server
+  // returns it masked and keeps the stored one while the mask is sent back.
+  const urlHint = (v: string | undefined) =>
+    v === MASK ? "Stored. Type a new URL to replace it." : undefined;
+
   const secret = (key: "token" | "secret" | "password", label: string) => (
     <Input
       label={label}
@@ -321,6 +326,7 @@ function Editor({
               mono
               placeholder="https://hooks.example.com/gonzbd"
               value={cfg.url ?? ""}
+              hint={urlHint(cfg.url)}
               error={err("config.url")}
               onChange={(e) => set({ url: e.target.value })}
             />
@@ -334,6 +340,7 @@ function Editor({
               mono
               placeholder="https://apprise.example.com/notify/gonzbd"
               value={cfg.url ?? ""}
+              hint={urlHint(cfg.url)}
               error={err("config.url")}
               onChange={(e) => set({ url: e.target.value })}
             />
