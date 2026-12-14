@@ -46,6 +46,15 @@ All notable changes to gonzbd are recorded here. The format follows
   parser, and absolute formats. The native API gets `/sorters` (list, add,
   change, delete, order) and `/sorters/preview`; deleting a job that was sorted
   removes only the files it placed.
+- The interface is translated (GONZBD-192): every text comes from message
+  catalogues, English is the source and Dutch ships complete. The language
+  follows the browser, or the person's own choice in Settings > General (next
+  to the speed units), kept in the preferences as the additive `language`
+  field of `GET/PUT /api/v1/me/preferences` (`auto` or a language tag). Dates,
+  numbers, sizes and speeds follow the language through `Intl`. Failure titles
+  and health-check verdicts are translated from the codes the server already
+  sends; other text the server writes stays English. See the translations
+  guide for adding a language.
 - Backups are copied to remote destinations after they are written: a folder
   or mounted NFS or SMB share, SFTP (host key pinned), FTP and FTPS, SMB 2/3,
   S3-compatible storage and WebDAV, each with a connection test, retry with

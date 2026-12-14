@@ -142,3 +142,15 @@ TypeScript, so the check lives with them; it plays the role of
 `web/src/i18n/i18n.test.ts` covers the formatter, language choice, the English
 fallback and the compile-time argument checks; `web/src/format.test.ts` covers
 the `Intl` formats in English and Dutch.
+
+## Dutch glossary
+
+The terms the Dutch catalogue keeps the same everywhere: download (noun)
+"download", to download "downloaden", job "taak", queue "wachtrij", history
+"geschiedenis", connection "verbinding", category "categorie", repair
+"herstellen", verify "controleren", extract "uitpakken", retention
+"bewaartermijn", schedule "schema", scheduler "planner", post-processing
+"nabewerking", settings "instellingen", notification "melding", backup
+"back-up", destination "bestemming", folder "map", API key "API-sleutel",
+sign in "inloggen". The tone is informal ("je"), sentence case like the
+English, without a full stop unless the English has one.

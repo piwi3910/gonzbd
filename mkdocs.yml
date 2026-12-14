@@ -82,6 +82,7 @@ nav:
   - Project:
       - Architecture: architecture.md
       - Contributing: contributing.md
+      - Translations: translations.md
   - Benchmarks:
       - Summary: performance.md
       - Full report: benchmarks/README.md
