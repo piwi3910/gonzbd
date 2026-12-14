@@ -118,3 +118,23 @@ func BenchmarkSearch(b *testing.B) {
 		})
 	}
 }
+
+// TestSettingsCatalogNamesNoMediaManager: the settings catalog, its keywords
+// included, never names the apps that use the SABnzbd API, so a search for
+// them finds nothing and no hidden keyword reintroduces the names.
+func TestSettingsCatalogNamesNoMediaManager(t *testing.T) {
+	for _, s := range settingsCatalog {
+		all := strings.ToLower(s.title + " " + s.paneLabel + " " + s.keywords)
+		for _, w := range strings.Fields(all) {
+			switch w {
+			case "sonarr", "radarr", "lidarr", "readarr", "whisparr", "arr":
+				t.Errorf("setting %q carries the keyword %q", s.title, w)
+			}
+		}
+	}
+	for _, q := range []string{"sonarr", "radarr"} {
+		if got := searchSettings(q); len(got) != 0 {
+			t.Errorf("searchSettings(%q) = %d results, want none", q, len(got))
+		}
+	}
+}
