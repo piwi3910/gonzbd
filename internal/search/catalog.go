@@ -47,7 +47,7 @@ var settingsCatalog = []setting{
 	{"Download folders", "storage", "Storage and categories", "folder-open", "incomplete complete directory path"},
 	{"Categories", "storage", "Storage and categories", "tags", "category policies priority"},
 	{"Post-processing", "pp", "Post-processing", "wrench", "verify repair extract par2 unpack direct unpack sample"},
-	{"API access", "integrations", "API access", "plug", "sabnzbd api clients connect"},
+	{"API access", "integrations", "API access", "plug", "api clients connect full key nzb key"},
 	{"Path mapping", "integrations", "API access", "folder-open", "remote path"},
 	{"Notifications", "notifications", "Notifications", "bell", "alerts email channels telegram discord"},
 	{"3rd-party integrations", "webhooks", "3rd-party integrations", "plug-zap", "webhooks plex jellyfin emby kodi audiobookshelf komga kavita navidrome autoscan home assistant custom webhook queue paused resumed http calls triggers actions history delivery log secrets"},

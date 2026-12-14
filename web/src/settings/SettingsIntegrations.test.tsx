@@ -115,7 +115,7 @@ describe("Sonarr and Radarr", () => {
       screen.getByRole("button", { name: "Regenerate API key" }),
     );
     const dlg = screen.getByRole("dialog", {
-      name: "Regenerate the SABnzbd API key?",
+      name: "Regenerate the Full API key?",
     });
     await userEvent.click(
       within(dlg).getByRole("button", { name: "Regenerate key" }),

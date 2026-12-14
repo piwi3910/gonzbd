@@ -378,9 +378,10 @@ function AppsStep({ state, reload, next, back }: StepProps) {
   return (
     <>
       <p className="gz-setup__lead">
-        Other tools reach gonzbd through its SABnzbd-compatible API. In the
-        tool, add a SABnzbd download client with this address and your API key
-        (it is on the API access pane of Settings).
+        Other tools reach gonzbd through its API. In the tool, add a download
+        client with this address and your Full API key (it is on the API access
+        pane of Settings). Choose SABnzbd as the download client type in the
+        other tool.
       </p>
       <div className="gz-setup__list">
         <div className="gz-setup__item">
@@ -395,7 +396,7 @@ function AppsStep({ state, reload, next, back }: StepProps) {
       {connected ? (
         <Alert tone="good" title="A client is connected">
           {state.steps.find((s) => s.id === "apps")?.detail} called the API with
-          the main key.
+          the Full API key.
         </Alert>
       ) : (
         <p role="status" className="gz-setup__hint">

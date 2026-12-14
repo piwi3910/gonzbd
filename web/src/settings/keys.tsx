@@ -15,7 +15,7 @@ export const KEY_SCOPES: Record<
   { label: string; what: string; aria: string }
 > = {
   main: {
-    label: "SABnzbd API key",
+    label: "Full API key",
     what: "Full access: queue, history, add, remove",
     aria: "API key",
   },
