@@ -64,6 +64,7 @@ export const SOURCES: { value: string; label: string }[] = [
   { value: "notification", label: "Notification" },
   { value: "queue", label: "Queue" },
   { value: "rss", label: "RSS" },
+  { value: "backup", label: "Backup" },
 ];
 
 export function sourceLabel(source: string): string {
@@ -92,6 +93,8 @@ export function lookOf(e: Pick<ActivityEvent, "type" | "level">): Look {
   if (t.startsWith("storage.")) return { icon: "triangle-alert", tone: "warn" };
   if (t === "queue.finished") return { icon: "circle-check", tone: "good" };
   if (t === "update.available") return { icon: "download", tone: "good" };
+  if (t === "backup.uploaded") return { icon: "cloud-upload", tone: "good" };
+  if (t === "backup.upload_failed") return { icon: "cloud-off", tone: "bad" };
   if (t === "notify.failed") return { icon: "bell", tone: "warn" };
   if (t === "auth.signin_failed") return { icon: "shield-alert", tone: "warn" };
   if (t === "auth.signin") return { icon: "plug", tone: "muted" };
@@ -320,6 +323,7 @@ export const EVENT_LABELS: Record<string, string> = {
   "server.down": "Server down or quota low",
   "queue.finished": "Queue finished",
   "update.available": "Update available",
+  "backup.upload_failed": "Backup upload failed",
 };
 
 /** The groups of the Add channel menu, in order. */

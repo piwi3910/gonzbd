@@ -42,6 +42,7 @@ const (
 	SourceNotification = "notification"
 	SourceQueue        = "queue"
 	SourceRSS          = "rss"
+	SourceBackup       = "backup"
 )
 
 // Retention bounds: entries older than MaxAge, and the oldest beyond MaxRows,

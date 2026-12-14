@@ -133,6 +133,94 @@ export const backups = [
   },
 ];
 
+/** Remote backup destinations (GONZBD-213); a credential reads as the mask. */
+export const destinations = {
+  kinds: ["folder", "sftp", "ftp", "smb", "s3", "webdav"],
+  destinations: [
+    {
+      id: "dst_a1",
+      name: "Offsite bucket",
+      kind: "s3",
+      enabled: true,
+      before_upgrade: true,
+      keep_count: 14,
+      keep_days: 0,
+      config: {
+        endpoint: "s3.us-west-004.backblazeb2.com",
+        region: "us-west-004",
+        bucket: "gonzbd-backups",
+        path: "kw",
+        path_style: true,
+        access_key: "004abc",
+      },
+      secrets: {
+        password: "",
+        private_key: "",
+        key_passphrase: "",
+        secret_key: "********",
+      },
+      location: "s3://gonzbd-backups/kw",
+      created_at: "2026-12-01T10:00:00Z",
+      uses_proxy: true,
+      last: {
+        status: "ok",
+        at: "2026-12-12T11:00:40Z",
+        file: "nightly-20261212T110000Z.tar.gz",
+        bytes: 2202009,
+        millis: 3100,
+      },
+    },
+    {
+      id: "dst_b2",
+      name: "NAS",
+      kind: "sftp",
+      enabled: true,
+      before_upgrade: false,
+      keep_count: 0,
+      keep_days: 30,
+      config: {
+        host: "nas.lan",
+        username: "gonzbd",
+        path: "/volume1/backups",
+        host_key: "SHA256:nThbg6kXUpJWGl7E1IGOCspRomTxdCARLviKw6E5SY8",
+      },
+      secrets: {
+        password: "********",
+        private_key: "",
+        key_passphrase: "",
+        secret_key: "",
+      },
+      location: "sftp://nas.lan:22/volume1/backups",
+      created_at: "2026-12-02T10:00:00Z",
+      last: {
+        status: "failed",
+        at: "2026-12-12T11:00:12Z",
+        file: "nightly-20261212T110000Z.tar.gz",
+        error: "dial tcp 192.168.1.20:22: connect: no route to host",
+      },
+    },
+  ],
+};
+
+export const remoteBackups = {
+  backups: [
+    {
+      name: "nightly-20261212T110000Z.tar.gz",
+      kind: "nightly",
+      size: 2202009,
+      created_at: "2026-12-12T11:00:00Z",
+      local: true,
+    },
+    {
+      name: "nightly-20261201T110000Z.tar.gz",
+      kind: "nightly",
+      size: 2097152,
+      created_at: "2026-12-01T11:00:00Z",
+      local: false,
+    },
+  ],
+};
+
 export const restorePreview = {
   name: "pre-import-sabnzbd.tar.gz",
   kind: "before_import",
@@ -426,6 +514,10 @@ export function baseRoutes(): Record<string, unknown> {
     },
     "GET /api/v1/auth/session": { authenticated: true, totp: false },
     "GET /api/v1/backups": { backups },
+    "GET /api/v1/backup-destinations": {
+      kinds: destinations.kinds,
+      destinations: [],
+    },
     "GET /api/v1/integrations/clients": clients,
     "GET /api/v1/settings/integrations": {
       report_failures: true,

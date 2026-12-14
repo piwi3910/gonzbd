@@ -29,6 +29,7 @@ import { Box, LoadState, type Push } from "./common.tsx";
 import { errorField, errorText } from "./helpers.ts";
 import { useLoad } from "./hooks.ts";
 import { BackupKeyCard } from "./BackupKeyCard.tsx";
+import { DestinationsCard } from "./DestinationsCard.tsx";
 import { PathInput } from "../ui/PathInput.tsx";
 
 const STEPS = ["Check file", "Compare", "Restore", "Re-check queue"];
@@ -122,10 +123,13 @@ function BackupsCard({
   push,
   tick,
   onRestored,
+  fetched,
 }: {
   push: Push;
   tick: number;
   onRestored: () => void;
+  /** A backup just downloaded from a remote destination: open its restore dialog. */
+  fetched: { name: string; n: number } | null;
 }) {
   const list = useLoad<{ backups: BackupItem[] }>("/api/v1/backups");
   const [busy, setBusy] = useState(false);
@@ -190,7 +194,7 @@ function BackupsCard({
     }
   }
 
-  async function startRestore(b: BackupItem) {
+  async function startRestore(b: Pick<BackupItem, "name">) {
     setPassphrase("");
     setPastedKey("");
     setPassError("");
@@ -205,6 +209,12 @@ function BackupsCard({
       setRestoring({ name: b.name, phase: "error", message: errorText(e) });
     }
   }
+
+  const fetchedN = fetched?.n ?? 0;
+  const fetchedName = fetched?.name;
+  useEffect(() => {
+    if (fetchedN > 0 && fetchedName) void startRestore({ name: fetchedName });
+  }, [fetchedN, fetchedName]);
 
   async function restore() {
     if (restoring?.phase !== "ready") return;
@@ -721,14 +731,28 @@ function ImportCard() {
 /** Backup and import: the backups, the restore dialog, the automatic backups. */
 export function BackupPane({ push, tick }: { push: Push; tick: number }) {
   const [epoch, setEpoch] = useState(0);
+  const [fetched, setFetched] = useState<{ name: string; n: number } | null>(
+    null,
+  );
+  const [listTick, setListTick] = useState(0);
   return (
     <>
       <BackupsCard
         push={push}
-        tick={tick}
+        tick={tick + listTick}
+        fetched={fetched}
         onRestored={() => setEpoch((e) => e + 1)}
       />
       <AutomaticCard key={`a${epoch}`} push={push} />
+      <DestinationsCard
+        key={`d${epoch}`}
+        push={push}
+        tick={tick}
+        onFetched={(b) => {
+          setListTick((n) => n + 1);
+          setFetched((f) => ({ name: b.name, n: (f?.n ?? 0) + 1 }));
+        }}
+      />
       <BackupKeyCard key={`k${epoch}`} push={push} />
       <ImportCard key={`i${epoch}`} />
     </>

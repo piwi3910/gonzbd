@@ -121,7 +121,9 @@ output folder is a library folder itself.
 
 A channel receives the events you tick: **Job added**, **Job failed**, **Job
 completed**, **Disk below threshold**, **Server down or quota low**, **Queue
-finished** and **Update available**.
+finished**, **Update available** and **Backup upload failed** (a backup could
+not be copied to a remote destination, see
+[Remote destinations](backup.md#remote-destinations); sent once for each backup).
 
 ## Messages
 

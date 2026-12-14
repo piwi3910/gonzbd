@@ -162,7 +162,7 @@ func TestViewerReadOnly(t *testing.T) {
 		_, pattern, _ := strings.Cut(p, " ")
 		path := wildcard.ReplaceAllString(pattern, "x")
 		secret := strings.HasPrefix(path, "/api/v1/users") || strings.HasPrefix(path, "/api/v1/apikeys") ||
-			strings.HasPrefix(path, "/api/v1/backups") || strings.HasPrefix(path, "/api/v1/import/") ||
+			strings.HasPrefix(path, "/api/v1/backup") || strings.HasPrefix(path, "/api/v1/import/") ||
 			path == "/api/v1/fs/dirs" || path == "/api/v1/settings/postprocess/passwords" ||
 			strings.HasSuffix(path, "/password/reveal") || strings.HasSuffix(path, "/url/reveal")
 		w := do("GET", path, "", viewerCk, viewerCSRF)

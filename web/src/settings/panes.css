@@ -442,3 +442,57 @@
   border-radius: var(--az-radius-sm);
   padding: 2px 6px;
 }
+
+/* Remote backup destinations (GONZBD-213). */
+.gz-dest-loc {
+  display: block;
+  font-size: 11px;
+  color: var(--az-muted);
+  overflow-wrap: anywhere;
+}
+.gz-dest-pin {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 10px;
+}
+.gz-dest-pin code {
+  font-size: 12px;
+  color: var(--az-text);
+  overflow-wrap: anywhere;
+}
+.gz-dest-test {
+  display: grid;
+  gap: 10px;
+}
+.gz-dest-test ul {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  gap: 6px;
+}
+.gz-dest-test li {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+  font-size: 13px;
+  color: var(--az-text-2);
+}
+.gz-dest-test li.ok .az-icon {
+  color: var(--az-good-strong);
+}
+.gz-dest-test li.bad .az-icon {
+  color: var(--az-bad-strong);
+}
+.gz-dest-test li.skipped {
+  color: var(--az-muted);
+}
+.gz-dest-test li small {
+  flex-basis: 100%;
+  padding-left: 24px;
+  font-size: 12px;
+  color: var(--az-bad-strong);
+  overflow-wrap: anywhere;
+}

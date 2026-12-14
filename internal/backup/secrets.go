@@ -123,6 +123,7 @@ var secretSpecs = []secretSpec{
 	{table: "rss_feeds", pk: "id", col: "url"}, // GONZBD-190: a feed address carries the indexer key
 	{table: "push_settings", pk: "id", col: "vapid_private"},
 	{table: "notification_channels", pk: "id", col: "config", blank: "{}"},
+	{table: "backup_destinations", pk: "id", col: "secret"}, // GONZBD-213: SFTP/FTP/SMB/WebDAV passwords, SSH key, S3 secret key
 	{table: "settings", pk: "key", col: "value", where: "key = 'outbound_proxy'"},
 	{table: "settings", pk: "key", col: "value", where: "key = 'postprocess_passwords'"}, // the password list (GONZBD-174)
 }

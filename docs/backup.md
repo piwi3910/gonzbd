@@ -12,7 +12,10 @@ are not part of a backup.
 - The admin account and other users (the password hash, not the password).
 - Jobs, download checkpoints and history.
 - The secrets, in one separately encrypted entry (`secrets.enc`): server
-  passwords, API key values and the like. Every backup has it.
+  passwords, API key values and the like. Every backup has it. The credentials
+  of the remote destinations are among them.
+- The remote destinations themselves (where, how often, retention), without
+  their credentials in the snapshot.
 
 Signed-in sessions are removed from the copy: restoring a backup signs every
 browser out.
@@ -27,7 +30,8 @@ compacted, so no old value is left in free pages) and written to
 
 - server passwords, API keys (main and NZB-only), webhook signing secrets and
   named webhook secrets, notification channel configuration (it can hold a
-  token or SMTP password), the archive password of a job, the TOTP secret of a
+  token or SMTP password), the credentials of the backup destinations (SFTP,
+  FTP, SMB and WebDAV passwords, an SSH private key, an S3 secret key), the archive password of a job, the TOTP secret of a
   user, the web push private key, and the outbound proxy URL (it can carry
   credentials).
 
@@ -126,6 +130,168 @@ before the web UI exists; it uses the stored folder if it works and the
 default otherwise. If the stored folder does not work at start-up (an
 unmounted volume), gonzbd logs it and uses the default; the setting is left
 for you to fix.
+
+## Remote destinations
+
+A backup on the disk that holds the database is lost together with it. Settings,
+Backup and import, Remote destinations copies every backup to places elsewhere
+after it is written (GONZBD-213). Add as many as you like; each has its own
+settings, retention and result.
+
+What is uploaded:
+
+- Every backup gonzbd writes: the nightly one, Back up now, the ones before an
+  import and before a restore, and the backup before an upgrade when "Also
+  upload the backup made before an upgrade" is on for that destination (off by
+  default). A backup written before the destination was added is not sent on
+  its own; use the upload button on the row to send the newest one, or a named
+  one through the API.
+- In the main process, in the background, after the backup exists locally and
+  with a bounded number of destinations at a time. A slow or unreachable
+  destination never delays the backup, start-up or the download pipeline. The
+  first round after start-up waits 30 seconds.
+- Under a temporary name that is renamed once the file is complete, where the
+  protocol allows (folder, SFTP, FTP, SMB, WebDAV); S3 stores an object in one
+  request, which is atomic by itself. The size is checked in the destination's
+  listing afterwards.
+- With retries: three more tries after 5 seconds, 30 seconds and 2 minutes. A
+  backup that still failed is tried again at the next round (every 15 minutes,
+  with a growing wait of up to 6 hours), and a restart makes up for what was
+  missed: what was uploaded is recorded in the database.
+
+The result of the last upload is on the row (uploaded or failed, when, which
+file, and the reason when it failed), is an entry in the activity log (source
+Backup, types `backup.uploaded` and `backup.upload_failed`), and a failure is
+the notification event **Backup upload failed** (`backup.upload_failed`) that
+channels, webhooks and push devices can subscribe to. It is sent once for each
+backup that fails, not at every retry.
+
+### Retention
+
+Per destination: "Keep the newest" N backups and/or "Keep for" D days (empty is
+no limit). With both set a backup is kept when either rule keeps it. After a
+successful upload gonzbd lists the destination and deletes what falls outside.
+
+Only gonzbd's own backup files are ever deleted: names of the form
+`backup-`, `nightly-`, `pre-import-` or `pre-restore-` followed by the UTC time
+stamp and `.tar.gz`, exactly as gonzbd names them. Anything else in the place (a
+file that looks similar, another tool's file, a folder) is left alone, the
+newest backup is always kept, and the backup made before an upgrade
+(`pre-upgrade-...`) is never deleted by retention, as it is not locally. The
+age is read from the time stamp in the name, not from the file's date, which
+copying can change.
+
+### The destinations
+
+| Kind            | Needs                                                                                                                            | Notes                                                                                                                                                                                                |
+| --------------- | -------------------------------------------------------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Folder or mount | An absolute path.                                                                                                                | A local disk, or an NFS or SMB share mounted into the container (below). Not the local backup folder or inside it, and not inside the incomplete or complete folder.                                 |
+| SFTP            | Host, port (22), user, a password or a private key (PEM, with its passphrase if encrypted), directory.                           | The host key is pinned (below). Directory is created when missing.                                                                                                                                   |
+| FTP and FTPS    | Host, port (21; 990 for implicit TLS), user (empty is anonymous), password, directory, security: none, explicit or implicit TLS. | Certificates are verified against the system roots by default. For a self-signed one, pin its SHA-256 fingerprint; "Do not verify the certificate" exists for a lab and is off by default.           |
+| SMB             | Host, port (445), share, domain (optional), user, password, directory.                                                           | SMB 2 and 3 with NTLM, in the process, so no mount is needed. Kerberos is not supported.                                                                                                             |
+| S3-compatible   | Endpoint (empty for AWS), region, bucket, prefix, path-style, access key, secret key.                                            | AWS, MinIO, Backblaze B2, Wasabi, Cloudflare R2 and others. Path-style addressing is what MinIO and most self-hosted stores want; B2 and R2 use it with their endpoint. One object is at most 5 GiB. |
+| WebDAV          | The collection's address (http or https), user, password.                                                                        | Created, with its parents, when missing. A server without MOVE is written to directly.                                                                                                               |
+
+Credentials and the pins:
+
+- **Credentials are secrets.** The password, private key, key passphrase and S3
+  secret key are in their own column, blanked in the database snapshot of every
+  backup and sealed into `secrets.enc` with the backup key like the Usenet
+  passwords (see Secrets above). The API shows a set one as `********` and
+  keeps it when `********` is sent back; the page masks it; logs, the activity
+  log, notification text and the result of a test have the credentials scrubbed
+  from them, also when a server echoes them back in an error.
+  Restoring a backup onto an instance without its key brings the destinations
+  back without their credentials; enter them again.
+- **SFTP host key.** The first "Test connection" shows the key the server
+  presented as its SHA-256 fingerprint and pins it. From then on a server
+  that presents a different key is refused with an explanation, until you test
+  again and choose "Pin the new key". A destination cannot be saved before its
+  host key is pinned.
+- **Test connection** connects, writes a small probe file, reads it back,
+  compares it and deletes it, and shows which of the four steps failed and why.
+  The probe's name never matches a backup name, so it can never be mistaken for
+  one by retention.
+
+### Proxies
+
+S3 and WebDAV are HTTP and go through the outbound proxy (Settings, Network and
+proxy) when one is set, and otherwise honour the `HTTP_PROXY` and `HTTPS_PROXY`
+environment variables. SFTP, FTP, SMB and a mounted folder connect directly:
+their protocols are not carried by an HTTP proxy, so the container needs a
+route to them.
+
+### NFS and SMB as a mounted folder
+
+gonzbd runs as an unprivileged user in a container with a read-only root file
+system. It cannot mount a file system, so there is no NFS destination of its own
+(no maintained pure Go NFS client exists: the only one found,
+`vmware/go-nfs-client`, was last changed in 2019), and mounting is left to the
+container runtime. Mount the export or share where the container sees it and
+choose that folder as a Folder destination.
+
+Docker Compose, NFS through a volume (the host needs no mount):
+
+```yaml
+services:
+  gonzbd:
+    volumes:
+      - gonzbd-backups:/mnt/backups
+volumes:
+  gonzbd-backups:
+    driver: local
+    driver_opts:
+      type: nfs
+      o: addr=nas.lan,nfsvers=4,rw
+      device: ":/volume1/gonzbd-backups"
+```
+
+The same for a share with `type: cifs`, `o: addr=nas.lan,username=...,password=...,uid=1000,gid=1000`
+and `device: "//nas.lan/backups"` (the CIFS password is then in the compose file; prefer
+the SMB destination, which keeps it as a secret). Or mount on the host and
+bind-mount the path. The user gonzbd runs as must be able to write there; see
+Ownership in the Docker guide.
+
+Kubernetes: a PersistentVolume of the NFS or CSI kind and a claim, mounted in the
+pod as an extra volume:
+
+```yaml
+apiVersion: v1
+kind: PersistentVolume
+metadata: { name: gonzbd-backups }
+spec:
+  capacity: { storage: 20Gi }
+  accessModes: [ReadWriteMany]
+  nfs: { server: nas.lan, path: /volume1/gonzbd-backups }
+---
+apiVersion: v1
+kind: PersistentVolumeClaim
+metadata: { name: gonzbd-backups }
+spec:
+  accessModes: [ReadWriteMany]
+  storageClassName: ""
+  volumeName: gonzbd-backups
+  resources: { requests: { storage: 20Gi } }
+```
+
+then add the claim to the pod's `volumes` and mount it at `/mnt/backups`. Keep `/config`
+(the database) off NFS: only the backup copies belong there.
+
+### Restoring from a destination
+
+The history icon on a destination's row lists the backups on it (only those named
+like gonzbd's backups). Download copies one into the local backup folder, where
+it is checked (a gzip archive that begins with a valid manifest) and renamed into
+place, and opens the usual restore dialog on it: the comparison with what runs now,
+and the backup key or passphrase for its secrets (a backup made by this instance
+opens with its own key; one from another instance needs the key pasted, see
+Restoring secrets). Restore after a disk loss is the same, on a fresh instance:
+add the destination again, download, restore.
+
+The API is `GET /api/v1/backup-destinations`, `POST` and `PUT` to add and change
+one, `POST /api/v1/backup-destinations/test`, `POST .../{id}/upload`,
+`GET .../{id}/backups` and `POST .../{id}/backups/{name}/fetch`; see
+`api/openapi.yaml`.
 
 ## Format
 

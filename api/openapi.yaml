@@ -4747,6 +4747,263 @@ paths:
             application/json:
               schema: { $ref: "#/components/schemas/BackupSettings" }
         "400": { $ref: "#/components/responses/Error" }
+  /api/v1/backup-destinations:
+    get:
+      summary: Backup destinations
+      description: >
+        The places backups are copied to after they are written locally
+        (GONZBD-213). Credentials are never returned: a set one reads as
+        "********". kinds lists the supported kinds.
+      responses:
+        "200":
+          description: The destinations in the order they were added.
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  destinations:
+                    type: array
+                    items: { $ref: "#/components/schemas/BackupDestination" }
+                  kinds:
+                    type: array
+                    items:
+                      {
+                        type: string,
+                        enum: [folder, sftp, ftp, smb, s3, webdav],
+                      }
+        "501": { $ref: "#/components/responses/Error" }
+    post:
+      summary: Add a backup destination
+      description: >
+        Every backup written afterwards (nightly, manual, before an import or
+        restore, and before an upgrade when before_upgrade is set) is uploaded
+        to it in the background, under a temporary name that is renamed where
+        the protocol allows, with retries. Retention (keep_count, keep_days;
+        0 is no limit) deletes only gonzbd's own backup files on the
+        destination, never the newest one and never a before-upgrade backup.
+        A folder destination may not be, or lie inside, the local backup
+        folder or a folder that holds downloads. SFTP needs config.host_key,
+        the fingerprint a connection test reported. 400 with field names the
+        setting that is wrong.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/BackupDestinationInput" }
+      responses:
+        "201":
+          description: The destination.
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/BackupDestination" }
+        "400": { $ref: "#/components/responses/Error" }
+        "501": { $ref: "#/components/responses/Error" }
+  /api/v1/backup-destinations/test:
+    post:
+      summary: Test a backup destination
+      description: >
+        Connects to the destination described by the body (nothing is stored),
+        writes a probe file, reads it back, compares it and deletes it. Pass id
+        to test a stored destination: a credential sent as "********" is taken
+        from it. For SFTP the host key the server presented is returned as
+        host_key (SHA256 fingerprint) and is what to keep in config.host_key;
+        for FTPS and WebDAV over https the certificate's SHA-256 is returned as
+        certificate (what config.cert_pin pins). The probe's file name never
+        matches a backup name. HTTP based destinations (S3, WebDAV) use the
+        outbound proxy; SFTP, FTP and SMB connect directly.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              allOf:
+                - { $ref: "#/components/schemas/BackupDestinationInput" }
+                - type: object
+                  properties:
+                    id: { type: string }
+      responses:
+        "200":
+          description: >
+            The result. steps lists connect, write, read and delete with the
+            reason where one failed (credentials scrubbed from it).
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  ok: { type: boolean }
+                  steps:
+                    type: array
+                    items:
+                      type: object
+                      properties:
+                        name:
+                          { type: string, enum: [connect, write, read, delete] }
+                        ok: { type: boolean }
+                        error: { type: string }
+                  host_key:
+                    {
+                      type: string,
+                      example: "SHA256:nThbg6kXUpJWGl7E1IGOCspRomTxdCARLviKw6E5SY8",
+                    }
+                  certificate: { type: string }
+                  host_key_matches_pin: { type: boolean }
+        "400": { $ref: "#/components/responses/Error" }
+        "404": { $ref: "#/components/responses/Error" }
+        "501": { $ref: "#/components/responses/Error" }
+  /api/v1/backup-destinations/{id}:
+    parameters:
+      - name: id
+        in: path
+        required: true
+        schema: { type: string }
+    put:
+      summary: Change a backup destination
+      description: >
+        Replaces the settings. A credential sent as "********" keeps the
+        stored one; an empty one clears it. The result of the latest upload is
+        kept.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/BackupDestinationInput" }
+      responses:
+        "200":
+          description: The destination.
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/BackupDestination" }
+        "400": { $ref: "#/components/responses/Error" }
+        "404": { $ref: "#/components/responses/Error" }
+        "501": { $ref: "#/components/responses/Error" }
+    delete:
+      summary: Remove a backup destination
+      description: >
+        Forgets the destination and what was uploaded to it. Files already
+        stored there are left alone.
+      responses:
+        "200":
+          description: Removed.
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  deleted: { type: string }
+        "404": { $ref: "#/components/responses/Error" }
+        "501": { $ref: "#/components/responses/Error" }
+  /api/v1/backup-destinations/{id}/upload:
+    parameters:
+      - name: id
+        in: path
+        required: true
+        schema: { type: string }
+    post:
+      summary: Upload a backup to a destination now
+      description: >
+        Queues the upload of one local backup (name, or the newest when none
+        is given) whether or not it was sent before, also to a disabled
+        destination. The upload runs in the background; its outcome is the
+        destination's last result and an activity entry.
+      requestBody:
+        required: false
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                name: { type: string }
+      responses:
+        "202":
+          description: Queued.
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  queued: { type: boolean }
+        "400": { $ref: "#/components/responses/Error" }
+        "404": { $ref: "#/components/responses/Error" }
+        "409": { $ref: "#/components/responses/Error" }
+        "501": { $ref: "#/components/responses/Error" }
+  /api/v1/backup-destinations/{id}/backups:
+    parameters:
+      - name: id
+        in: path
+        required: true
+        schema: { type: string }
+    get:
+      summary: List the backups on a destination
+      description: >
+        Connects and lists the files that are named like gonzbd's backups,
+        newest first; anything else in the place is left out. 502 when the
+        destination cannot be reached (the reason is in detail).
+      responses:
+        "200":
+          description: The backups.
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  backups:
+                    type: array
+                    items:
+                      type: object
+                      properties:
+                        name: { type: string }
+                        kind:
+                          {
+                            type: string,
+                            enum:
+                              [
+                                manual,
+                                nightly,
+                                before_upgrade,
+                                before_import,
+                                before_restore,
+                              ],
+                          }
+                        size: { type: integer, format: int64 }
+                        created_at: { type: string, format: date-time }
+                        local:
+                          {
+                            type: boolean,
+                            description: The backup is in the local folder too.,
+                          }
+        "404": { $ref: "#/components/responses/Error" }
+        "501": { $ref: "#/components/responses/Error" }
+        "502": { $ref: "#/components/responses/Error" }
+  /api/v1/backup-destinations/{id}/backups/{name}/fetch:
+    parameters:
+      - name: id
+        in: path
+        required: true
+        schema: { type: string }
+      - name: name
+        in: path
+        required: true
+        schema: { type: string }
+    post:
+      summary: Download a backup from a destination
+      description: >
+        Copies the backup into the local backup folder (checked, then renamed
+        into place; one that is there already is left as it is) and returns it
+        as a backup item. Restoring it is the normal restore, which handles
+        the sealed secrets with the instance key, a pasted key or a
+        passphrase.
+      responses:
+        "200":
+          description: The local backup.
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/BackupItem" }
+        "400": { $ref: "#/components/responses/Error" }
+        "404": { $ref: "#/components/responses/Error" }
+        "501": { $ref: "#/components/responses/Error" }
+        "502": { $ref: "#/components/responses/Error" }
   /api/v1/me/preferences:
     get:
       summary: Interface preferences of the signed-in user
@@ -7381,6 +7638,7 @@ components:
                 server.down,
                 queue.finished,
                 update.available,
+                backup.upload_failed,
               ]
         config:
           type: object
@@ -7770,6 +8028,102 @@ components:
           description: >
             The secrets in place were kept (no secrets in the backup, or no
             key or passphrase that opens them was given).
+    BackupDestinationConfig:
+      type: object
+      description: >
+        The settings of a destination that are not secret; which ones apply
+        depends on the kind. folder: path (absolute; an NFS or SMB share the
+        container has mounted is a folder). sftp: host, port (22), username,
+        path, host_key (SHA256 fingerprint, pinned). ftp: host, port (21, or
+        990 with implicit TLS), username, path, tls (none, explicit,
+        implicit), cert_pin (SHA-256 of the one certificate to trust),
+        skip_verify. smb: host, port (445), share, domain, username, path.
+        s3: endpoint (empty for AWS), region, bucket, path (key prefix),
+        path_style, access_key, cert_pin and skip_verify for a self-signed
+        endpoint. webdav: url (the collection), username, cert_pin,
+        skip_verify.
+      properties:
+        path: { type: string }
+        host: { type: string }
+        port: { type: integer }
+        username: { type: string }
+        host_key: { type: string }
+        tls: { type: string, enum: [none, explicit, implicit] }
+        cert_pin: { type: string }
+        skip_verify: { type: boolean }
+        share: { type: string }
+        domain: { type: string }
+        endpoint: { type: string }
+        region: { type: string }
+        bucket: { type: string }
+        path_style: { type: boolean }
+        access_key: { type: string }
+        url: { type: string }
+    BackupDestinationSecrets:
+      type: object
+      description: >
+        Credentials. In a request an empty string clears a value and
+        "********" keeps the stored one; in a response a set value is
+        "********" and an unset one "". password: SFTP, FTP, SMB and WebDAV.
+        private_key (PEM) and key_passphrase: SFTP. secret_key: S3.
+      properties:
+        password: { type: string }
+        private_key: { type: string }
+        key_passphrase: { type: string }
+        secret_key: { type: string }
+    BackupDestinationInput:
+      type: object
+      required: [name, kind, config]
+      properties:
+        name: { type: string, maxLength: 80 }
+        kind: { type: string, enum: [folder, sftp, ftp, smb, s3, webdav] }
+        enabled: { type: boolean, default: true }
+        before_upgrade:
+          type: boolean
+          description: Also upload the backup made before an upgrade.
+        keep_count:
+          type: integer
+          minimum: 0
+          description: Keep the newest N backups there; 0 is no limit.
+        keep_days:
+          type: integer
+          minimum: 0
+          description: >
+            Keep backups newer than D days; 0 is no limit. With both set, a
+            backup is kept when either rule keeps it.
+        config: { $ref: "#/components/schemas/BackupDestinationConfig" }
+        secrets: { $ref: "#/components/schemas/BackupDestinationSecrets" }
+    BackupDestination:
+      type: object
+      properties:
+        id: { type: string }
+        name: { type: string }
+        kind: { type: string, enum: [folder, sftp, ftp, smb, s3, webdav] }
+        enabled: { type: boolean }
+        before_upgrade: { type: boolean }
+        keep_count: { type: integer }
+        keep_days: { type: integer }
+        config: { $ref: "#/components/schemas/BackupDestinationConfig" }
+        secrets: { $ref: "#/components/schemas/BackupDestinationSecrets" }
+        location:
+          type: string
+          description: Where it writes, without credentials.
+        created_at: { type: string, format: date-time }
+        uses_proxy:
+          type: boolean
+          description: >
+            True for S3 and WebDAV, which go through the outbound proxy; the
+            others connect directly.
+        last:
+          type: object
+          description: The latest upload; empty before the first.
+          properties:
+            status: { type: string, enum: [ok, failed] }
+            at: { type: string, format: date-time }
+            file: { type: string }
+            bytes: { type: integer, format: int64 }
+            millis: { type: integer, format: int64 }
+            error: { type: string }
     BackupSettings:
       type: object
       properties:
@@ -7986,6 +8340,7 @@ components:
                   server.down,
                   queue.finished,
                   update.available,
+                  backup.upload_failed,
                 ],
             }
         categories: { type: array, items: { type: string } }

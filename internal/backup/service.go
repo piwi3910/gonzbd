@@ -105,6 +105,9 @@ type ServiceOptions struct {
 	// Protected lists folders a backup folder must not be inside of (the
 	// incomplete and complete folders). Nil means none.
 	Protected func() []string
+	// OnCreated runs after a backup was written to the backup folder (the
+	// uploader to remote destinations, GONZBD-213). It must not block.
+	OnCreated func(Item)
 }
 
 // Service keeps backups in a directory: creating, listing, serving and
@@ -130,6 +133,10 @@ func NewService(o ServiceOptions) (*Service, error) {
 	}
 	return &Service{o: o, dir: o.Dir}, nil
 }
+
+// SetOnCreated sets the function that runs after a backup is written (see
+// ServiceOptions.OnCreated). Call it before the service is used.
+func (s *Service) SetOnCreated(f func(Item)) { s.o.OnCreated = f }
 
 // DefaultDir is where backups are kept unless a folder is chosen.
 func (s *Service) DefaultDir() string {
@@ -223,7 +230,11 @@ func (s *Service) createLocked(ctx context.Context, kind Kind, co CreateOptions)
 		return Item{}, err
 	}
 	s.o.Logger.Info("backup created", "name", name, "kind", kind, "schema_version", m.SchemaVersion, "db_bytes", m.DBBytes, "secrets", m.SecretsState())
-	return itemOf(name, fi.Size(), m), nil
+	it := itemOf(name, fi.Size(), m)
+	if s.o.OnCreated != nil {
+		s.o.OnCreated(it)
+	}
+	return it, nil
 }
 
 // ReadManifest reads the manifest of the archive at path without extracting

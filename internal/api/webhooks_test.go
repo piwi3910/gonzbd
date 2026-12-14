@@ -52,7 +52,7 @@ func TestWebhookCRUDAndSecrets(t *testing.T) {
 		Events   []string
 	}
 	e.json(t, "GET", "/api/v1/webhooks", "", 200, &list)
-	if len(list.Webhooks) != 0 || len(list.Events) != 7 || list.Events[0] != "job.added" {
+	if len(list.Webhooks) != 0 || len(list.Events) != 8 || list.Events[0] != "job.added" {
 		t.Fatalf("empty list = %+v", list)
 	}
 
@@ -225,7 +225,7 @@ func TestPushEndpoints(t *testing.T) {
 		AllEvents  []string `json:"all_events"`
 	}
 	e.json(t, "GET", "/api/v1/push/settings", "", 200, &st)
-	if !st.Enabled || len(st.Events) != 5 || len(st.AllEvents) != 6 {
+	if !st.Enabled || len(st.Events) != 5 || len(st.AllEvents) != 7 {
 		t.Fatalf("defaults = %+v", st)
 	}
 	e.json(t, "PUT", "/api/v1/push/settings", `{"quiet_start":"23:00","quiet_end":"07:00","tz":"Europe/Berlin"}`, 200, &st)

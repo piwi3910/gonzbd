@@ -88,6 +88,7 @@ export const LOG_EVENT_LABELS: Record<string, string> = {
   "server.down": "Server down",
   "queue.finished": "Queue finished",
   "update.available": "Update available",
+  "backup.upload_failed": "Backup upload failed",
   test: "Test",
 };
 
