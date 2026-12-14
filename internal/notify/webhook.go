@@ -34,7 +34,8 @@ const (
 	MaxWebhooks = 50
 	// MaxSecrets bounds the stored webhook secrets.
 	MaxSecrets = 50
-	// DeliveryLogSize is how many attempts the log keeps per webhook.
+	// DeliveryLogSize is how many attempts the per-webhook delivery list returns
+	// at most; the log itself is bounded by its retention.
 	DeliveryLogSize = 100
 	// WebhookAttempts is the first try plus five retries.
 	WebhookAttempts = 6
@@ -112,14 +113,25 @@ func (w Webhook) Masked() Webhook {
 	return w
 }
 
-// Delivery is one attempt, as the delivery log shows it.
+// Delivery is one attempt, as the delivery log shows it. Webhooks, channels
+// and web push share it (see Log).
 type Delivery struct {
 	ID           int64     `json:"id"`
+	EventID      int64     `json:"event_id,omitempty"`
+	Kind         string    `json:"kind,omitempty"`        // channel, webhook or push
+	TargetID     string    `json:"target_id,omitempty"`   // the channel, webhook or "push"
+	TargetName   string    `json:"target_name,omitempty"` // as the user named it
+	Method       string    `json:"method,omitempty"`      // the channel type: discord, email, webhook, push, ...
 	At           time.Time `json:"at"`
 	Event        string    `json:"event"`
 	Attempt      int       `json:"attempt"`
-	Status       string    `json:"status"`
+	Status       string    `json:"status"` // ok, retrying, failed or skipped
+	Reason       string    `json:"reason,omitempty"`
 	DurationMS   int64     `json:"duration_ms"`
+	HTTPMethod   string    `json:"http_method,omitempty"`
+	Target       string    `json:"target,omitempty"` // host and path, without secrets
+	Signed       bool      `json:"signed,omitempty"`
+	Request      string    `json:"request,omitempty"` // body preview, scrubbed
 	ResponseCode int       `json:"response_code,omitempty"`
 	ResponseBody string    `json:"response_body,omitempty"`
 	Error        string    `json:"error,omitempty"`
@@ -475,7 +487,7 @@ func (r *WebhookRepo) SetEnabled(ctx context.Context, id string, on bool) error 
 func (r *WebhookRepo) Delete(ctx context.Context, id string) (bool, error) {
 	found := false
 	err := r.st.Tx(ctx, func(tx *sql.Tx) error {
-		if _, err := tx.ExecContext(ctx, `DELETE FROM webhook_deliveries WHERE webhook_id = ?`, id); err != nil {
+		if _, err := tx.ExecContext(ctx, `DELETE FROM notification_deliveries WHERE kind = 'webhook' AND target_id = ?`, id); err != nil {
 			return err
 		}
 		res, err := tx.ExecContext(ctx, `DELETE FROM webhooks WHERE id = ?`, id)
@@ -629,25 +641,18 @@ func (r *WebhookRepo) secretValues(ctx context.Context, w Webhook) (map[string]s
 	return out, nil
 }
 
-// Log records one attempt, trims the log to DeliveryLogSize rows for the
-// webhook and updates the webhook's last result.
+// Log records one attempt in the notification log and updates the webhook's
+// last result. The attempt belongs to the event d.EventID, when set.
 func (r *WebhookRepo) Log(ctx context.Context, webhookID string, d Delivery) error {
+	var name string
+	_ = r.st.Read().QueryRowContext(ctx, `SELECT name FROM webhooks WHERE id = ?`, webhookID).Scan(&name)
+	d.Kind, d.TargetID, d.TargetName, d.Method = TargetWebhook, webhookID, name, "webhook"
+	if _, err := NewLog(r.st).AddDelivery(ctx, d); err != nil {
+		return err
+	}
 	return r.st.Tx(ctx, func(tx *sql.Tx) error {
-		at := d.At.UTC().Format(time.RFC3339Nano)
-		if _, err := tx.ExecContext(ctx,
-			`INSERT INTO webhook_deliveries(webhook_id, at, event, attempt, status, duration_ms, response_code, response_body, error)
-			 VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)`,
-			webhookID, at, d.Event, d.Attempt, d.Status, d.DurationMS, d.ResponseCode, d.ResponseBody, d.Error); err != nil {
-			return err
-		}
-		if _, err := tx.ExecContext(ctx,
-			`DELETE FROM webhook_deliveries WHERE webhook_id = ? AND id NOT IN
-			   (SELECT id FROM webhook_deliveries WHERE webhook_id = ? ORDER BY id DESC LIMIT ?)`,
-			webhookID, webhookID, DeliveryLogSize); err != nil {
-			return err
-		}
 		_, err := tx.ExecContext(ctx, `UPDATE webhooks SET last_at = ?, last_status = ?, last_code = ?, last_error = ? WHERE id = ?`,
-			at, d.Status, d.ResponseCode, d.Error, webhookID)
+			d.At.UTC().Format(time.RFC3339Nano), d.Status, d.ResponseCode, d.Error, webhookID)
 		return err
 	})
 }
@@ -657,22 +662,13 @@ func (r *WebhookRepo) Deliveries(ctx context.Context, webhookID string, limit in
 	if limit <= 0 || limit > DeliveryLogSize {
 		limit = DeliveryLogSize
 	}
-	rows, err := r.st.Read().QueryContext(ctx,
-		`SELECT id, at, event, attempt, status, duration_ms, response_code, response_body, error
-		   FROM webhook_deliveries WHERE webhook_id = ? ORDER BY id DESC LIMIT ?`, webhookID, limit)
-	if err != nil {
-		return nil, err
-	}
-	defer func() { _ = rows.Close() }()
-	out := []Delivery{}
-	for rows.Next() {
-		var d Delivery
-		var at string
-		if err := rows.Scan(&d.ID, &at, &d.Event, &d.Attempt, &d.Status, &d.DurationMS, &d.ResponseCode, &d.ResponseBody, &d.Error); err != nil {
-			return nil, err
+	// Attempts only: a skipped delivery is in the notification log, not here.
+	all, _, err := NewLog(r.st).Deliveries(ctx, LogFilter{Kind: TargetWebhook, Target: webhookID, Limit: DeliveryLogSize})
+	out := make([]Delivery, 0, len(all))
+	for _, d := range all {
+		if d.Status != StatusSkipped && len(out) < limit {
+			out = append(out, d)
 		}
-		d.At, _ = time.Parse(time.RFC3339Nano, at)
-		out = append(out, d)
 	}
-	return out, rows.Err()
+	return out, err
 }

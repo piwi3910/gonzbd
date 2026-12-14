@@ -178,8 +178,73 @@ const logEntries = [...logs].reverse().map(([t, lvl, msg, attrs], i) => ({
   }),
 }));
 
+const T = (
+  kind: string,
+  label: string,
+  group: string,
+  builtin = false,
+  fields: unknown[] = [],
+) => ({
+  kind,
+  label,
+  group,
+  builtin: builtin || undefined,
+  fields,
+  docs: "https://example.com/docs",
+});
+const secretUrl = {
+  name: "webhook_url",
+  label: "Webhook URL",
+  type: "url",
+  required: true,
+  secret: true,
+  help: "The URL carries the token, so it is stored as a secret.",
+};
+const channelTypes = [
+  T("discord", "Discord", "Chat", false, [secretUrl]),
+  T("googlechat", "Google Chat", "Chat", false, [secretUrl]),
+  T("matrix", "Matrix", "Chat"),
+  T("mattermost", "Mattermost", "Chat", false, [secretUrl]),
+  T("notifiarr", "Notifiarr", "Chat"),
+  T("rocketchat", "Rocket.Chat", "Chat", false, [secretUrl]),
+  T("signal", "Signal", "Chat"),
+  T("slack", "Slack", "Chat", false, [secretUrl]),
+  T("teams", "Microsoft Teams", "Chat", false, [secretUrl]),
+  T("telegram", "Telegram", "Chat", false, [
+    {
+      name: "bot_token",
+      label: "Bot token",
+      type: "text",
+      required: true,
+      secret: true,
+    },
+    { name: "chat_id", label: "Chat ID", type: "text", required: true },
+  ]),
+  T("gotify", "Gotify", "Push"),
+  T("join", "Join", "Push"),
+  T("ntfy", "ntfy", "Push", true),
+  T("prowl", "Prowl", "Push"),
+  T("pushbullet", "Pushbullet", "Push"),
+  T("pushcut", "Pushcut", "Push"),
+  T("pushover", "Pushover", "Push"),
+  T("pushsafer", "Pushsafer", "Push"),
+  T("simplepush", "Simplepush", "Push"),
+  T("email", "Email (SMTP)", "Email", true),
+  T("mailgun", "Mailgun", "Email"),
+  T("sendgrid", "SendGrid", "Email"),
+  T("emby", "Emby library refresh", "Home and media"),
+  T("homeassistant", "Home Assistant", "Home and media"),
+  T("jellyfin", "Jellyfin library refresh", "Home and media"),
+  T("kodi", "Kodi", "Home and media"),
+  T("plex", "Plex library refresh", "Home and media"),
+  T("apprise", "Apprise", "Other", true),
+  T("webhook", "Webhook", "Other", true),
+];
+
 const channelList = () => ({
+  types: channelTypes,
   events: [
+    "job.added",
     "job.failed",
     "job.completed",
     "disk.low",
@@ -221,6 +286,126 @@ const channelList = () => ({
       },
     },
   ],
+});
+
+const dl = (o: Record<string, unknown>) => ({
+  event_id: 10,
+  kind: "channel",
+  attempt: 1,
+  status: "ok",
+  duration_ms: 140,
+  http_method: "POST",
+  response_code: 204,
+  ...o,
+});
+
+/** The notification log of the Notifications pane (GONZBD-207). */
+const notificationLog = () => ({
+  events: [
+    {
+      id: 12,
+      at: today("15:06:00"),
+      type: "queue.finished",
+      level: "success",
+      subject: "Queue finished",
+      deliveries: [],
+    },
+    {
+      id: 11,
+      at: today("15:05:12"),
+      type: "disk.low",
+      level: "warn",
+      subject: "Intake paused: downloads is low on space",
+      message: "/downloads/incomplete has 61 GB free",
+      deliveries: [
+        dl({
+          id: 31,
+          event_id: 11,
+          at: today("15:05:12"),
+          event: "disk.low",
+          target_id: "c-ntfy",
+          target_name: "ntfy",
+          method: "ntfy",
+          target: "ntfy.sh/gonzbd-pascal",
+        }),
+        dl({
+          id: 32,
+          event_id: 11,
+          at: today("15:05:12"),
+          event: "disk.low",
+          kind: "push",
+          target_id: "",
+          target_name: "Web push",
+          method: "push",
+          status: "skipped",
+          reason: "quiet hours",
+        }),
+      ],
+    },
+    {
+      id: 10,
+      at: today("14:44:03"),
+      type: "job.failed",
+      level: "error",
+      subject: "Elephants.Dream.Restored.1080p",
+      message: "Verify: 1.7% short, repair needs 96 blocks",
+      deliveries: [
+        dl({
+          id: 21,
+          at: today("14:44:03"),
+          event: "job.failed",
+          target_id: "c-ntfy",
+          target_name: "ntfy",
+          method: "ntfy",
+          target: "ntfy.sh/gonzbd-pascal",
+        }),
+        dl({
+          id: 22,
+          at: today("14:44:03"),
+          event: "job.failed",
+          target_id: "c-hook",
+          target_name: "Webhook",
+          method: "webhook",
+          target: "hooks.lan/gonzbd",
+          signed: true,
+          attempt: 1,
+          status: "retrying",
+          response_code: 502,
+          error: "the endpoint answered 502 Bad Gateway",
+        }),
+        dl({
+          id: 23,
+          at: today("14:44:12"),
+          event: "job.failed",
+          target_id: "c-hook",
+          target_name: "Webhook",
+          method: "webhook",
+          target: "hooks.lan/gonzbd",
+          signed: true,
+          attempt: 2,
+          status: "failed",
+          response_code: 502,
+          error: "the endpoint answered 502 Bad Gateway",
+        }),
+      ],
+    },
+  ],
+  event_keys: [
+    "job.added",
+    "job.failed",
+    "job.completed",
+    "disk.low",
+    "server.down",
+    "queue.finished",
+    "update.available",
+    "test",
+  ],
+  targets: [
+    { kind: "channel", id: "c-ntfy", name: "ntfy", method: "ntfy" },
+    { kind: "channel", id: "c-hook", name: "Webhook", method: "webhook" },
+    { kind: "push", id: "", name: "Web push", method: "push" },
+  ],
+  retention: { days: 30, max_events: 5000 },
 });
 
 export function activityRoute(
@@ -275,6 +460,15 @@ export function activityRoute(
       body: { level: b.level ?? "info", base: "info", until: b.until },
     };
   }
+  if (path === "/api/v1/notifications/log" && method === "GET")
+    return { status: 200, body: notificationLog() };
+  if (path === "/api/v1/notifications/log/retention")
+    return { status: 200, body: { days: 30, max_events: 5000 } };
+  if (
+    method === "POST" &&
+    /^\/api\/v1\/notifications\/log\/deliveries\/\d+\/resend$/.test(path)
+  )
+    return { status: 202, body: { ok: true } };
   if (path === "/api/v1/notifications/channels") {
     if (method === "GET") return { status: 200, body: channelList() };
     if (method === "PUT") {

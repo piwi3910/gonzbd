@@ -131,12 +131,16 @@ function routes(extra: Record<string, unknown> = {}) {
   };
 }
 
-function setup(extra: Record<string, unknown> = {}) {
+function setup(extra: Record<string, unknown> = {}, pane = "webhooks") {
   const api = mockApi(routes(extra));
   vi.stubGlobal("fetch", api.fetch);
-  render(<Settings route="settings" param="webhooks" />);
+  render(<Settings route="settings" param={pane} />);
   return api;
 }
+
+const setupApp = (extra: Record<string, unknown> = {}) => setup(extra, "app");
+const setupMetrics = (extra: Record<string, unknown> = {}) =>
+  setup(extra, "metrics");
 
 const sent = (
   api: ReturnType<typeof mockApi>,
@@ -191,7 +195,7 @@ describe("webhook helpers", () => {
   });
 });
 
-describe("Webhooks and app", () => {
+describe("Webhooks, the app and metrics", () => {
   it("lists the webhooks with events, last delivery and a switch", async () => {
     setup();
     const ha = (await screen.findByText("Home Assistant")).closest("tr")!;
@@ -399,7 +403,7 @@ describe("Webhooks and app", () => {
   });
 
   it("lists the subscribed devices and saves quiet hours with the time zone", async () => {
-    const api = setup({
+    const api = setupApp({
       "PUT /api/v1/push/settings": {
         ...pushSettings,
         quiet_start: "22:30",
@@ -431,7 +435,7 @@ describe("Webhooks and app", () => {
   });
 
   it("removes a device and sends a test push", async () => {
-    const api = setup({
+    const api = setupApp({
       "DELETE /api/v1/push/subscriptions/bbbb": {},
       "POST /api/v1/push/test": { sent: 2, failed: 0 },
     });
@@ -453,7 +457,7 @@ describe("Webhooks and app", () => {
 
   it("says why push cannot be turned on in this browser", async () => {
     // jsdom has no service worker or push manager.
-    setup();
+    setupApp();
     expect(
       await screen.findByText(
         /This browser does not support Web Push|Push needs HTTPS/,
@@ -493,7 +497,7 @@ describe("Webhooks and app", () => {
         getRegistration: vi.fn(async () => undefined),
       },
     });
-    const api = setup({
+    const api = setupApp({
       "GET /api/v1/push/vapid-key": { public_key: "BAUQ" },
       "POST /api/v1/push/subscriptions": {
         id: "cccc",
@@ -522,7 +526,7 @@ describe("Webhooks and app", () => {
   });
 
   it("shows a QR code for the address of the app", async () => {
-    setup();
+    setupApp();
     await userEvent.click(
       await screen.findByRole("button", { name: "Show QR code" }),
     );
@@ -533,7 +537,7 @@ describe("Webhooks and app", () => {
   });
 
   it("keeps the pane out of the way when the backend has no webhooks", async () => {
-    setup({
+    setupApp({
       "GET /api/v1/webhooks": () =>
         new Response(JSON.stringify({ error: "x" }), { status: 501 }),
       "GET /api/v1/push/subscriptions": () =>
@@ -574,7 +578,7 @@ describe("Webhooks and app", () => {
   // GONZBD-150: the Metrics section shows what is stored and saves each change.
   it("turns /metrics on, sets the trusted network and the Grafana address", async () => {
     let state = { enabled: false, trusted_network: false, grafana_url: "" };
-    const api = setup({
+    const api = setupMetrics({
       "GET /api/v1/settings/metrics": () => state,
       "PUT /api/v1/settings/metrics": ({ init }: { init?: RequestInit }) => {
         const body = JSON.parse(String(init?.body));

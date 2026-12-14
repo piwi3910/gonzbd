@@ -362,7 +362,16 @@ const screens: Screen[] = [
       await expect(
         p.getByRole("heading", { name: "Webhooks", exact: true }),
       ).toBeVisible();
-      await expect(p.getByText("Home Assistant")).toBeVisible();
+      await expect(
+        p.locator(".az-table__primary", { hasText: "Home Assistant" }),
+      ).toBeVisible();
+      // GONZBD-207: the history of every fire; the app and metrics have their own panes.
+      await expect(
+        p.getByRole("table", { name: "Webhook fires" }),
+      ).toBeVisible();
+      await expect(
+        p.getByRole("heading", { name: "Phone and desktop app" }),
+      ).toHaveCount(0);
       await p
         .getByRole("button", { name: "Edit Jellyfin library scan" })
         .click();
@@ -371,10 +380,25 @@ const screens: Screen[] = [
           name: "Edit webhook · Jellyfin library scan",
         }),
       ).toBeVisible();
+    },
+  },
+  {
+    name: "settings app",
+    hash: "#/settings/app",
+    ready: async (p) => {
+      await heading("Settings")(p);
       await expect(
         p.getByRole("heading", { name: "Phone and desktop app" }),
       ).toBeVisible();
-      // GONZBD-150: the Metrics section.
+      await expect(p.getByRole("heading", { name: "Webhooks" })).toHaveCount(0);
+    },
+  },
+  {
+    name: "settings metrics",
+    hash: "#/settings/metrics",
+    ready: async (p) => {
+      await heading("Settings")(p);
+      // GONZBD-150: the Metrics section, on its own pane.
       await expect(
         p.getByRole("heading", { name: "Metrics", exact: true }),
       ).toBeVisible();
@@ -383,6 +407,26 @@ const screens: Screen[] = [
       );
       await expect(
         p.getByRole("link", { name: /Get dashboard JSON/ }),
+      ).toBeVisible();
+    },
+  },
+  {
+    name: "settings notifications log",
+    hash: "#/settings/notifications",
+    ready: async (p) => {
+      await heading("Settings")(p);
+      // GONZBD-207: the notification log with its attempts and filters.
+      const log = p.getByRole("list", { name: "Notification log" });
+      await expect(log).toBeVisible();
+      await expect(
+        log.getByText("Elephants.Dream.Restored.1080p"),
+      ).toBeVisible();
+      await expect(
+        log.getByText("No channel was subscribed to this event."),
+      ).toBeVisible();
+      await expect(p.getByText("Skipped: quiet hours")).toBeVisible();
+      await expect(
+        p.getByRole("button", { name: "Re-send to Webhook" }),
       ).toBeVisible();
     },
   },
@@ -952,6 +996,8 @@ for (const theme of ["dark", "light"] as Theme[]) {
     await audit(page);
     await shot(page, "webhook-delivery-log", theme);
     await log.getByRole("button", { name: "Close" }).last().click();
+    // The app has its own pane since GONZBD-207.
+    await page.getByRole("button", { name: "Phone and desktop app" }).click();
     await page.getByRole("button", { name: "Show QR code" }).click();
     const qr = page.getByRole("dialog", { name: "Install as app" });
     await expect(qr.getByRole("img")).toBeVisible();
@@ -1637,8 +1683,14 @@ for (const theme of ["dark", "light"] as Theme[]) {
     const items = menu.getByRole("menuitem");
     const count = await items.count();
     expect(count).toBeGreaterThan(1);
+    // Twenty-nine kinds are more than a menu shows at once: it scrolls.
+    expect(count).toBeGreaterThan(20);
+    await expect(
+      menu.getByText("Home and media", { exact: true }),
+    ).toBeAttached();
     for (let i = 0; i < count; i++) {
       const item = items.nth(i);
+      await item.scrollIntoViewIfNeeded();
       await expect(item).toBeVisible();
       const hit = await item.evaluate((el) => {
         const r = el.getBoundingClientRect();

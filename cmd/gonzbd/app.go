@@ -319,7 +319,7 @@ func start(ctx context.Context, cfg config.Config, st *store.Store, srv *httpser
 			logger.Warn("ignoring the stored outbound proxy", "err", err)
 		}
 	}
-	actv := newActivity(st, jobs, bus, mgr, qstate, logger, cfg.CompleteDir, outProxy.Func(nil))
+	actv := newActivity(st, jobs, bus, mgr, qstate, logger, cfg.CompleteDir, outProxy.Func(nil), cfg.PublicURL+cfg.BaseURL)
 	updates := update.New(update.Options{
 		Settings: sets, Version: buildinfo.Version, Logger: logger,
 		Client: &http.Client{Timeout: 15 * time.Second, Transport: &http.Transport{Proxy: outProxy.Func(http.ProxyFromEnvironment)}},

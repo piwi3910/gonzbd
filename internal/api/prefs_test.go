@@ -306,8 +306,8 @@ func TestSearchRanked(t *testing.T) {
 		t.Fatalf("charlie: %+v", got)
 	}
 	// Contains, not just prefix: the word inside the name.
-	if got = e.search(t, "desktop"); len(got) != 1 || got[0].Kind != "job" || got[0].Title != "Ubuntu.24.04.Desktop.amd64" {
-		t.Fatalf("desktop: %s", titles(got))
+	if got = e.search(t, "amd64"); len(got) != 1 || got[0].Kind != "job" || got[0].Title != "Ubuntu.24.04.Desktop.amd64" {
+		t.Fatalf("amd64: %s", titles(got))
 	}
 	// Several words in order, separators ignored.
 	if got = e.search(t, "ubuntu 24"); len(got) == 0 || got[0].ID != "job:c" {

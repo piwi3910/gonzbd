@@ -201,6 +201,7 @@ type API struct {
 	logs                *logring.Ring
 	notifRepo           *notify.Repo
 	hooks               *notify.WebhookRepo // GONZBD-139
+	nlog                *notify.Log         // GONZBD-207
 	push                *notify.PushRepo    // GONZBD-139
 	disp                *notify.Dispatcher
 	backups             *backup.Service
@@ -260,7 +261,7 @@ func New(o Options) *API {
 	if o.Store != nil {
 		a.detail = jobview.New(jobview.Options{Jobs: o.Jobs, Store: o.Store, Live: o.Live, Servers: o.ServerSource})
 		a.audit = audit.New(o.Store)
-		a.notifRepo = notify.NewRepo(o.Store)
+		a.notifRepo, a.nlog = notify.NewRepo(o.Store), notify.NewLog(o.Store)
 		a.hooks, a.push = notify.NewWebhookRepo(o.Store), notify.NewPushRepo(o.Store)
 		a.store, a.prefs, a.prefsKey = o.Store, prefs.New(o.Store), o.PrefsUser
 		a.srch = &search.Service{DB: o.Store.Read(), Servers: serverRefs(o.ServerSource)}
@@ -308,7 +309,8 @@ func (a *API) Routes(mux interface {
 	a.statsRoutes(h)
 	a.integrationRoutes(h) // GONZBD-155
 	a.activityRoutes(h)
-	a.webhookRoutes(h) // GONZBD-139
+	a.webhookRoutes(h)  // GONZBD-139
+	a.notifLogRoutes(h) // GONZBD-207
 	a.pushRoutes(h)
 	a.queueOrderRoutes(h) // GONZBD-157
 	h("GET /api/v1/queue", a.queueList)
