@@ -1,5 +1,6 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import {
+  act,
   cleanup,
   fireEvent,
   render,
@@ -172,5 +173,36 @@ describe("useIsMobile", () => {
     mq.matches = false;
     on?.();
     return waitFor(() => expect(result.current).toBe(false));
+  });
+
+  // Chromium reports a width of 1 px while it resizes the window for a full-page screenshot. The
+  // phone layout used to replace the dashboard for that moment, and an open dialog went with it
+  // (the flaky "dashboard cleanup dialog" test of design.e2e.ts when DESIGN_SHOTS is set).
+  it("keeps the layout while the window has no real width", async () => {
+    let on: (() => void) | undefined;
+    const mq = {
+      matches: false,
+      addEventListener: (_: string, fn: () => void) => (on = fn),
+      removeEventListener: () => undefined,
+    };
+    vi.stubGlobal("matchMedia", () => mq);
+    const wide = window.innerWidth;
+    const { result } = renderHook(() => useIsMobile());
+    expect(result.current).toBe(false);
+    try {
+      window.innerWidth = 1;
+      mq.matches = true; // (max-width: 600px) matches a 1 px window
+      on?.();
+      await act(async () => {
+        await Promise.resolve();
+      });
+      expect(result.current).toBe(false);
+      // A phone is a real width and does switch.
+      window.innerWidth = 390;
+      on?.();
+      await waitFor(() => expect(result.current).toBe(true));
+    } finally {
+      window.innerWidth = wide;
+    }
   });
 });
