@@ -29,7 +29,7 @@ func TestHistoryCacheFollowsChanges(t *testing.T) {
 	if got := q(); len(got.History.Slots) != 2 || got.History.NoOfSlots != 2 {
 		t.Fatalf("after a failed job: %+v", got.History)
 	}
-	ok1(t, h.call(vals("mode", "history", "name", "delete", "value", nzoID(a.ID))))
+	ok1(t, h.call(vals("mode", "history", "name", "delete", "archive", "0", "value", nzoID(a.ID))))
 	if got := q(); len(got.History.Slots) != 1 || got.History.Slots[0].Name != "second" {
 		t.Fatalf("after delete: %+v", got.History)
 	}

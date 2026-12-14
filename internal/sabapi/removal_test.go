@@ -96,7 +96,7 @@ func TestSabAPIRemoval(t *testing.T) {
 		h.setOutput(j.ID, out)
 		h.setOutput(sibling.ID, sibOut)
 		inc := incomplete(j.ID)
-		ok1(t, h.call(vals("mode", "history", "name", "delete", "value", nzoID(j.ID), "del_files", "1")))
+		ok1(t, h.call(vals("mode", "history", "name", "delete", "archive", "0", "value", nzoID(j.ID), "del_files", "1")))
 		if !gone(j.ID) || exists(out) || exists(inc) {
 			t.Fatalf("row gone %v, output exists %v, incomplete exists %v", gone(j.ID), exists(out), exists(inc))
 		}
@@ -111,7 +111,7 @@ func TestSabAPIRemoval(t *testing.T) {
 		for name, path := range map[string]string{"outside": victim, "root": h.complete, "relative": "relative/dir", "dotdot": h.complete + "/../" + filepath.Base(victim)} {
 			j := h.mkJob("evil-"+name, "tv", job.Completed)
 			h.setOutput(j.ID, path)
-			wantError(t, h.call(vals("mode", "history", "name", "delete", "value", nzoID(j.ID), "del_files", "1")), errUnsafeOutput.Error())
+			wantError(t, h.call(vals("mode", "history", "name", "delete", "archive", "0", "value", nzoID(j.ID), "del_files", "1")), errUnsafeOutput.Error())
 			if gone(j.ID) || !exists(victim) || !exists(h.complete) {
 				t.Fatalf("%s: unsafe output path %q was acted on", name, path)
 			}
@@ -127,7 +127,7 @@ func TestSabAPIRemoval(t *testing.T) {
 		}
 		j := h.mkJob("sym", "tv", job.Completed)
 		h.setOutput(j.ID, link)
-		ok1(t, h.call(vals("mode", "history", "name", "delete", "value", nzoID(j.ID), "del_files", "1")))
+		ok1(t, h.call(vals("mode", "history", "name", "delete", "archive", "0", "value", nzoID(j.ID), "del_files", "1")))
 		if exists(link) || !exists(filepath.Join(target, "file.mkv")) || !gone(j.ID) {
 			t.Fatal("the link must go and its target must stay")
 		}
@@ -136,11 +136,11 @@ func TestSabAPIRemoval(t *testing.T) {
 	t.Run("history delete failed and all", func(t *testing.T) {
 		f1, f2 := h.mkJob("f1", "tv", job.Failed), h.mkJob("f2", "movies", job.Failed)
 		c1 := h.mkJob("c1", "tv", job.Completed)
-		ok1(t, h.call(vals("mode", "history", "name", "delete", "value", "failed", "category", "tv")))
+		ok1(t, h.call(vals("mode", "history", "name", "delete", "archive", "0", "value", "failed", "category", "tv")))
 		if !gone(f1.ID) || gone(f2.ID) || gone(c1.ID) {
 			t.Fatal("value=failed&category=tv must delete only failed tv jobs")
 		}
-		ok1(t, h.call(vals("mode", "history", "name", "delete", "value", "all")))
+		ok1(t, h.call(vals("mode", "history", "name", "delete", "archive", "0", "value", "all")))
 		if !gone(f2.ID) || !gone(c1.ID) {
 			t.Fatal("value=all must delete finished jobs")
 		}
@@ -152,7 +152,7 @@ func TestSabAPIRemoval(t *testing.T) {
 	t.Run("history delete stops a job still post-processing", func(t *testing.T) {
 		j := h.mkJob("pp", "tv", job.Extracting)
 		dir := incomplete(j.ID)
-		ok1(t, h.call(vals("mode", "history", "name", "delete", "value", nzoID(j.ID), "del_files", "1")))
+		ok1(t, h.call(vals("mode", "history", "name", "delete", "archive", "0", "value", nzoID(j.ID), "del_files", "1")))
 		if !gone(j.ID) || exists(dir) {
 			t.Fatal("job must be cancelled, its files removed and its row deleted")
 		}
@@ -160,7 +160,7 @@ func TestSabAPIRemoval(t *testing.T) {
 
 	t.Run("history delete leaves queued jobs", func(t *testing.T) {
 		j := h.mkJob("queued-stays", "tv", job.Queued)
-		ok1(t, h.call(vals("mode", "history", "name", "delete", "value", nzoID(j.ID), "del_files", "1")))
+		ok1(t, h.call(vals("mode", "history", "name", "delete", "archive", "0", "value", nzoID(j.ID), "del_files", "1")))
 		if gone(j.ID) || state(j.ID) != job.Queued {
 			t.Fatal("history delete removed a queued job")
 		}

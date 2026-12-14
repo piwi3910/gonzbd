@@ -157,7 +157,7 @@ func (a *API) buildHistoryPage(ctx context.Context, r *http.Request, in settings
 	// The archive is left out unless archive=1 asks for it, and then it is all
 	// the page holds (SABnzbd 4.x, GONZBD-189).
 	arch := job.ArchiveHide
-	if isTrue(r.FormValue("archive")) {
+	if atoi(r.FormValue("archive"), 0) != 0 { // bool(int_conv(kwargs.get("archive")))
 		arch = job.ArchiveOnly
 	}
 	js, total, err := a.listJobsIn(ctx, states, r.FormValue("category"), r.FormValue("search"), true, arch, start, limit)
@@ -284,9 +284,6 @@ func sumDurations(hs []job.Transition) (download, post int64) {
 	return download, post
 }
 
-// isTrue reads a SABnzbd flag: 1 or true.
-func isTrue(v string) bool { return v == "1" || strings.EqualFold(v, "true") }
-
 // jobFolder is the job's folder in the incomplete directory, "" when it has
 // none on disk.
 func (a *API) jobFolder(id string) string {
@@ -337,13 +334,15 @@ func (a *API) historyMarkCompleted(w http.ResponseWriter, r *http.Request) {
 // historyDelete serves mode=history&name=delete. value is a comma separated
 // list of ids, "all" (every finished job) or "failed". Without del_files only
 // the history rows go. With del_files=1 the job's published output and its
-// incomplete directory are deleted first, and only those of this job. With
-// archive=1 the finished jobs move to the archive instead and nothing is
-// deleted (SABnzbd 4.x, GONZBD-189); a job already in the archive is deleted,
-// since deleting from the archive is what the user asks for there.
+// incomplete directory are deleted first, and only those of this job. As in
+// SABnzbd 4.x (GONZBD-189) a delete archives the finished jobs unless
+// archive=0 asks for a permanent delete; "all" and "failed" with archive=0
+// remove the rows, archived ones too.
 func (a *API) historyDelete(w http.ResponseWriter, r *http.Request) {
 	ctx := r.Context()
 	delFiles := r.FormValue("del_files") == "1"
+	// SABnzbd archives on delete unless archive=0 asks for a permanent delete.
+	archive := r.FormValue("archive") != "0"
 	value := strings.TrimSpace(r.FormValue("value"))
 	var ids []string
 	switch strings.ToLower(value) {
@@ -353,8 +352,8 @@ func (a *API) historyDelete(w http.ResponseWriter, r *http.Request) {
 			states = []job.State{job.Failed}
 		}
 		arch := job.ArchiveAny
-		if isTrue(r.FormValue("archive")) {
-			arch = job.ArchiveHide // only what is not archived yet moves
+		if archive {
+			arch = job.ArchiveHide // archive_with_status only moves what is not archived yet
 		}
 		js, _, err := a.listJobsIn(ctx, states, r.FormValue("category"), r.FormValue("search"), true, arch, 0, 0)
 		if err != nil {
@@ -374,8 +373,8 @@ func (a *API) historyDelete(w http.ResponseWriter, r *http.Request) {
 		a.fail(w, err)
 		return
 	}
-	if isTrue(r.FormValue("archive")) {
-		ids, err = a.archiveIDs(ctx, ids)
+	if archive {
+		ids, err = a.archiveIDs(ctx, ids, delFiles)
 		if err != nil {
 			a.fail(w, err)
 			return
@@ -390,10 +389,13 @@ func (a *API) historyDelete(w http.ResponseWriter, r *http.Request) {
 	ok(w)
 }
 
-// archiveIDs moves the finished jobs among ids that are not archived yet into
-// the archive and returns the others, which the delete then removes. Without
-// the repo's bulk change nothing is archived and every job is deleted.
-func (a *API) archiveIDs(ctx context.Context, ids []string) ([]string, error) {
+// archiveIDs moves the finished jobs among ids into the archive, as
+// SABnzbd's delete does unless archive=0 (a job already there stays there), and
+// returns the ids the delete still has to remove for good: jobs that are still
+// post-processing, which SABnzbd always deletes permanently. With del_files
+// the archived job's incomplete folder goes, as in SABnzbd. Without the repo's
+// bulk change nothing is archived and every job is deleted.
+func (a *API) archiveIDs(ctx context.Context, ids []string, delFiles bool) ([]string, error) {
 	b, can := a.o.Jobs.(bulker)
 	if !can {
 		return ids, nil
@@ -405,15 +407,24 @@ func (a *API) archiveIDs(ctx context.Context, ids []string) ([]string, error) {
 		case errors.Is(err, job.ErrNotFound):
 		case err != nil:
 			return nil, err
-		case j.Archived || !terminal(j.State):
+		case !terminal(j.State):
 			rest = append(rest, id)
-		default:
+		case !j.Archived:
 			move = append(move, id)
 		}
 	}
 	if len(move) > 0 {
 		if _, err := b.Bulk(ctx, move, job.BulkOp{Action: job.BulkArchive}); err != nil {
 			return nil, err
+		}
+		if delFiles {
+			for _, id := range move {
+				for _, root := range a.incompleteRoots() {
+					if err := storage.RemoveJobDir(root, id); err != nil {
+						return nil, fmt.Errorf("remove incomplete files: %w", err)
+					}
+				}
+			}
 		}
 	}
 	return rest, nil

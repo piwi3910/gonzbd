@@ -123,7 +123,7 @@ func TestSabAPIAuthAndConfig(t *testing.T) {
 			vals("mode", "version"), vals("mode", "auth"), vals("mode", "get_config"), vals("mode", "get_cats"),
 			vals("mode", "fullstatus"), vals("mode", "queue"), vals("mode", "queue", "name", "delete", "value", "all"),
 			vals("mode", "queue", "name", "pause", "value", nzoID(j.ID)), vals("mode", "history"),
-			vals("mode", "history", "name", "delete", "value", "all", "del_files", "1"),
+			vals("mode", "history", "name", "delete", "archive", "0", "value", "all", "del_files", "1"),
 			vals("mode", "pause"), vals("mode", "resume"), vals("mode", "retry", "value", nzoID(j.ID)),
 			vals("mode", "switch", "value", nzoID(j.ID), "value2", "0"), vals("mode", "nonsense"),
 		} {

@@ -79,7 +79,8 @@ func TestSABMarkAsCompleted(t *testing.T) {
 func TestSABHistoryArchive(t *testing.T) {
 	h := newHarness(t)
 	ctx := context.Background()
-	a, b := h.mkJob("old-a", "tv", job.Completed), h.mkJob("old-b", "tv", job.Failed)
+	a := h.mkJob("old-a", "tv", job.Completed)
+	h.mkJob("old-b", "tv", job.Failed)
 	if _, err := h.jobs.ArchiveBefore(ctx, time.Now().Add(time.Hour)); err != nil {
 		t.Fatal(err)
 	}
@@ -90,9 +91,10 @@ func TestSABHistoryArchive(t *testing.T) {
 	d := h.mkJob("later-d", "tv", job.Completed)
 	sameSlots(t, h.slots(t), "later-d:Completed")
 	sameSlots(t, h.slots(t, "archive", "1", "search", "old-a"), "old-a:Completed")
+	sameSlots(t, h.slots(t, "archive", "true"), "later-d:Completed") // int_conv("true") is 0
 
-	// delete&archive=1 moves a job instead of deleting it.
-	ok1(t, h.call(vals("mode", "history", "name", "delete", "value", nzoID(d.ID), "archive", "1")))
+	// A delete archives by default, as in SABnzbd; archive=0 deletes for good.
+	ok1(t, h.call(vals("mode", "history", "name", "delete", "value", nzoID(d.ID))))
 	sameSlots(t, h.slots(t))
 	sameSlots(t, h.slots(t, "archive", "1"), "later-d:Completed", "old-a:Completed", "old-b:Failed")
 
@@ -100,9 +102,11 @@ func TestSABHistoryArchive(t *testing.T) {
 	out := filepath.Join(h.complete, "old-a")
 	mustMkdir(t, out)
 	h.setOutput(a.ID, out)
-	ok1(t, h.call(vals("mode", "history", "name", "delete", "value", nzoID(a.ID), "archive", "1")))
-	ok1(t, h.call(vals("mode", "history", "name", "delete", "value", nzoID(b.ID))))
-	sameSlots(t, h.slots(t, "archive", "1"), "later-d:Completed")
+	ok1(t, h.call(vals("mode", "history", "name", "delete", "value", nzoID(a.ID)))) // already archived: stays
+	sameSlots(t, h.slots(t, "archive", "1"), "later-d:Completed", "old-a:Completed", "old-b:Failed")
+	ok1(t, h.call(vals("mode", "history", "name", "delete", "value", nzoID(a.ID), "archive", "0")))
+	ok1(t, h.call(vals("mode", "history", "name", "delete", "value", "all", "archive", "0")))
+	sameSlots(t, h.slots(t, "archive", "1"))
 	if _, err := os.Stat(out); err != nil {
 		t.Fatalf("delete without del_files removed output: %v", err)
 	}

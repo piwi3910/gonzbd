@@ -115,7 +115,7 @@ func TestPerClientKeyScopes(t *testing.T) {
 	for what, key := range map[string]string{"add_only": addOnly, "read_only": readOnly} {
 		refused(what+" delete", call(key, "mode", "queue", "name", "delete", "value", idN))
 		refused(what+" pause", call(key, "mode", "pause"))
-		refused(what+" history delete", call(key, "mode", "history", "name", "delete", "value", "all"))
+		refused(what+" history delete", call(key, "mode", "history", "name", "delete", "archive", "0", "value", "all"))
 	}
 	refused("own global pause", call(a, "mode", "pause"))
 	refused("own unknown mode", call(a, "mode", "config"))
@@ -149,12 +149,12 @@ func TestPerClientKeyScopes(t *testing.T) {
 		}
 	}
 	// B cannot delete A's history entry, not even with "failed"; A can delete its own.
-	call(b, "mode", "history", "name", "delete", "value", ha.IDs[0])
-	call(b, "mode", "history", "name", "delete", "value", "failed")
+	call(b, "mode", "history", "name", "delete", "archive", "0", "value", ha.IDs[0])
+	call(b, "mode", "history", "name", "delete", "archive", "0", "value", "failed")
 	if got := histIDs(full); got != 1 {
 		t.Errorf("B's deletes left %d history jobs, want 1 (only B's own gone)", got)
 	}
-	call(a, "mode", "history", "name", "delete", "value", "all")
+	call(a, "mode", "history", "name", "delete", "archive", "0", "value", "all")
 	if got := histIDs(full); got != 0 {
 		t.Errorf("A could not delete its own history: %d left", got)
 	}
