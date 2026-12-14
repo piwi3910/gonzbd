@@ -9,7 +9,6 @@ import {
   SettingsSection,
 } from "../ds/index.ts";
 import { useLive } from "../events/useEventStream.ts";
-import { navigate } from "../router.ts";
 import type { Push } from "./common.tsx";
 import { errorField, errorText } from "./helpers.ts";
 import { joinSpeed, SPEED_UNITS, splitSpeed, type SpeedUnit } from "./units.ts";
@@ -272,29 +271,11 @@ function RetentionSection({ push }: { push: Push }) {
   );
 }
 
-/** Bandwidth limit, what cancelling does, history retention and a link to the Scheduler. */
+/** Bandwidth limit, what cancelling does and history retention. */
 export function DownloadsPane({ push }: { push: Push }) {
   return (
     <>
       <BandwidthSection push={push} />
-      <SettingsSection
-        title="Scheduling"
-        description="Pause or limit downloads at set times"
-      >
-        <SettingsRow
-          label="Schedule rules"
-          description="Rules live on the Scheduler screen"
-        >
-          <Button
-            variant="secondary"
-            size="sm"
-            icon="calendar-clock"
-            onClick={() => navigate("scheduler")}
-          >
-            Open scheduler
-          </Button>
-        </SettingsRow>
-      </SettingsSection>
       <CancelSection push={push} />
       <RetentionSection push={push} />
     </>
