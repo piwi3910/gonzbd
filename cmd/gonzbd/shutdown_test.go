@@ -131,6 +131,46 @@ func jobState(c *client, id string) string {
 	return d.Job.State
 }
 
+// groupGone reports whether no process of group pgid is running, waiting up
+// to d. kill(-pgid, 0) cannot tell: it succeeds while a killed member is still
+// a zombie that its new parent (init, or the test runner when it is PID 1 in
+// a container) has not reaped yet, which is a matter of milliseconds and says
+// nothing about whether the supervisor killed the group.
+func groupGone(pgid int, d time.Duration) bool {
+	for deadline := time.Now().Add(d); ; time.Sleep(50 * time.Millisecond) {
+		out, err := exec.Command("ps", "-A", "-o", "pgid=,stat=").Output() //nolint:gosec // test helper
+		if err != nil {
+			return syscall.Kill(-pgid, 0) != nil
+		}
+		running := false
+		for _, line := range strings.Split(string(out), "\n") {
+			f := strings.Fields(line)
+			if len(f) == 2 && f[0] == strconv.Itoa(pgid) && !strings.HasPrefix(f[1], "Z") {
+				running = true
+			}
+		}
+		if !running {
+			return true
+		}
+		if time.Now().After(deadline) {
+			return false
+		}
+	}
+}
+
+// jobBytesDone is how many bytes the job has downloaded, as the API reports.
+func jobBytesDone(c *client, id string) int64 {
+	var d struct {
+		Detail struct {
+			Progress struct {
+				BytesDone int64 `json:"bytes_done"`
+			} `json:"progress"`
+		} `json:"detail"`
+	}
+	c.do("GET", "/api/v1/jobs/"+id, "", nil, &d)
+	return d.Detail.Progress.BytesDone
+}
+
 // alive reports whether pid is a running process (a zombie awaiting its
 // reaper counts as gone).
 func alive(pid int) bool {
@@ -190,7 +230,11 @@ func TestGracefulShutdownAndBackup(t *testing.T) {
 			}
 			return len(pids) == 2
 		})
-		time.Sleep(1500 * time.Millisecond) // let the download write some segments
+		// Wait until the download has fetched something instead of sleeping for
+		// a fixed time: on a loaded machine 1.5 s may pass before the first
+		// article arrives, and then there is no segment to checkpoint.
+		waitFor(t, "the first articles", 30*time.Second, func() bool { return jobBytesDone(c, id) > 0 })
+		time.Sleep(300 * time.Millisecond)
 		for _, p := range pids {
 			if !alive(p) {
 				t.Fatalf("worker pid %d not running before shutdown", p)
@@ -258,8 +302,8 @@ func TestGracefulShutdownAndBackup(t *testing.T) {
 				t.Errorf("worker process %d survived the shutdown", p)
 			}
 		}
-		if err := syscall.Kill(-pids[0], 0); err == nil {
-			t.Errorf("process group %d still exists", pids[0])
+		if !groupGone(pids[0], 5*time.Second) {
+			t.Errorf("process group %d still has running processes", pids[0])
 		}
 		logs := ch.logs.String()
 		for _, want := range []string{"shutting down", "shutdown complete"} {
