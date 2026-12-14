@@ -230,6 +230,10 @@ func (s *Service) Search(ctx context.Context, q Query) (Outcome, error) {
 	if len(hits) > q.Limit {
 		hits = hits[:q.Limit]
 	}
+	trust := map[string][]string{}
+	for _, ix := range use {
+		trust[ix.ID] = trustOf(ix.URL)
+	}
 	out.Results = make([]Result, len(hits))
 	for i, h := range hits {
 		caps := capsOf[h.Indexers[0].ID]
@@ -254,7 +258,7 @@ func (s *Service) Search(ctx context.Context, q Query) (Outcome, error) {
 		if h.Details != "" {
 			r.Details = intake.RedactURL(h.Details)
 		}
-		r.ID = s.refs.put(Ref{IndexerID: h.Indexers[0].ID, Indexer: h.Indexers[0].Name, Link: h.Link, Title: h.Title, Size: h.Size, Categories: names})
+		r.ID = s.refs.put(Ref{IndexerID: h.Indexers[0].ID, Indexer: h.Indexers[0].Name, Link: h.Link, TrustHosts: trust[h.Indexers[0].ID], Title: h.Title, Size: h.Size, Categories: names})
 		out.Results[i] = r
 	}
 	return out, nil

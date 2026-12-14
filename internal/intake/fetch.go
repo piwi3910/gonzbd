@@ -48,7 +48,7 @@ func blockedAddr(ip netip.Addr) bool {
 func newHTTPClient(s *Service) *httpClient {
 	d := &net.Dialer{
 		Timeout: 15 * time.Second,
-		Control: func(_, address string, _ syscall.RawConn) error {
+		ControlContext: func(ctx context.Context, _, address string, _ syscall.RawConn) error {
 			host, _, err := net.SplitHostPort(address)
 			if err != nil {
 				return err
@@ -60,7 +60,7 @@ func newHTTPClient(s *Service) *httpClient {
 			if s.viaProxy() {
 				return nil // the dial goes to the proxy the admin chose; the target was checked in checkProxyTarget
 			}
-			if blockedAddr(ip) && !s.allowPrivate() {
+			if blockedAddr(ip) && !s.allowPrivate() && !trustedDial(ctx) {
 				return fmt.Errorf("connections to private, loopback and link-local addresses are blocked (%s); enable url_fetch_allow_private to allow them", ip.Unmap())
 			}
 			return nil
@@ -86,6 +86,7 @@ func newHTTPClient(s *Service) *httpClient {
 			if err := checkScheme(req.URL); err != nil {
 				return err
 			}
+			trustFrom(req.Context()).enter(req.URL) // a redirect to another host is not trusted
 			return nil
 		},
 	}}
@@ -120,7 +121,7 @@ func (s *Service) viaProxy() bool {
 // asks for: a literal address, or every address its name resolves to here.
 // A name this host cannot resolve is left to the proxy.
 func (s *Service) checkProxyTarget(req *http.Request) error {
-	if s.allowPrivate() {
+	if s.allowPrivate() || trustedDial(req.Context()) {
 		return nil
 	}
 	host := req.URL.Hostname()
@@ -242,7 +243,7 @@ func (s *Service) runFetch(j job.Job, raw string, sub Submission, namedByCaller 
 }
 
 func (s *Service) fetchAndQueue(j job.Job, raw string, sub Submission, namedByCaller bool) error {
-	ctx, cancel := context.WithTimeout(s.ctx, s.o.FetchTimeout)
+	ctx, cancel := context.WithTimeout(WithTrustedHosts(s.ctx, sub.TrustHosts...), s.o.FetchTimeout)
 	defer cancel()
 	u, err := url.Parse(raw)
 	if err != nil {
@@ -304,6 +305,7 @@ func (s *Service) download(ctx context.Context, u *url.URL) (body []byte, filena
 	}
 	req.Header.Set("User-Agent", "gonzbd")
 	req.Header.Set("Accept", "application/x-nzb, application/xml, */*")
+	trustFrom(ctx).enter(u)
 	resp, err := s.client.Do(req)
 	if err != nil {
 		return nil, "", unwrapURLError(err)

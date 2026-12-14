@@ -190,6 +190,13 @@ func TestIndexerCaps(t *testing.T) {
 	if _, err := ParseCaps([]byte(`<error code="500" description="Request limit reached"/>`)); !errors.As(err, &ie) || !ie.Limit {
 		t.Errorf("limit answer: %v", err)
 	}
+	// nZEDb says 429 and NNTmux says 500 for the same limit; another 500 is not a limit.
+	if _, err := ParseCaps([]byte(`<error code="429" description="Request limit reached (51/50)"/>`)); !errors.As(err, &ie) || !ie.Limit {
+		t.Errorf("nZEDb limit answer: %v", err)
+	}
+	if _, err := ParseCaps([]byte(`<error code="500" description="Internal error"/>`)); !errors.As(err, &ie) || ie.Limit {
+		t.Errorf("a 500 that is not a limit: %v", err)
+	}
 	if _, err := ParseCaps([]byte(`<html><body>login</body></html>`)); err == nil {
 		t.Error("an HTML page was taken for caps")
 	}
