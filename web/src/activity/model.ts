@@ -91,6 +91,8 @@ export function lookOf(e: Pick<ActivityEvent, "type" | "level">): Look {
     return { icon: "circle-check", tone: "good" };
   if (t.startsWith("storage.")) return { icon: "triangle-alert", tone: "warn" };
   if (t === "queue.finished") return { icon: "circle-check", tone: "good" };
+  if (t === "queue.paused") return { icon: "pause", tone: "muted" };
+  if (t === "queue.resumed") return { icon: "play", tone: "good" };
   if (t === "update.available") return { icon: "download", tone: "good" };
   if (t === "notify.failed") return { icon: "bell", tone: "warn" };
   if (t === "auth.signin_failed") return { icon: "shield-alert", tone: "warn" };
@@ -320,6 +322,8 @@ export const EVENT_LABELS: Record<string, string> = {
   "server.down": "Server down",
   "quota.low": "Server quota",
   "queue.finished": "Queue finished",
+  "queue.paused": "Queue paused",
+  "queue.resumed": "Queue resumed",
   "update.available": "Update available",
 };
 

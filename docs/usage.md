@@ -9,7 +9,9 @@ The queue lists jobs that are downloading or waiting, with progress, speed and
 time left. You can pause and resume jobs or the whole queue, change priority
 (Low, Normal, High, Force), reorder, cancel, and act on several jobs at once.
 A job added while the same release is already queued or in history can be
-flagged as a duplicate. A pre-download **health check** estimates from a few
+flagged as a duplicate; the Add NZB dialog also shows a similar release (the
+same episode or movie in another quality) with the original, a link to it and
+the duplicate action that will apply to the new job. A pre-download **health check** estimates from a few
 articles whether a job can be completed.
 
 Open a job to see its files, per-server article counts, log, and an
@@ -74,7 +76,9 @@ to the default.
 ## History
 
 History lists finished jobs with status, size, time taken and the output path.
-Filter, search, retry failed jobs, delete entries (optionally with their
+Filter, search, retry failed jobs (the notice says how many articles are kept
+from the earlier run and how many will download, or that everything downloads
+again), delete entries (optionally with their
 files) and export to CSV. Retention can be set so history does not grow without
 bound. Statistics (volume per day, per server and category, durations,
 failures, a heat map) are on the **Statistics** screen.

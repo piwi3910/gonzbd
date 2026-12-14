@@ -50,7 +50,7 @@ var settingsCatalog = []setting{
 	{"API access", "integrations", "API access", "plug", "sabnzbd api clients connect"},
 	{"Path mapping", "integrations", "API access", "folder-open", "remote path"},
 	{"Notifications", "notifications", "Notifications", "bell", "alerts email channels telegram discord"},
-	{"3rd-party integrations", "webhooks", "3rd-party integrations", "plug-zap", "webhooks plex jellyfin emby kodi home assistant custom webhook http calls triggers actions history delivery log secrets"},
+	{"3rd-party integrations", "webhooks", "3rd-party integrations", "plug-zap", "webhooks plex jellyfin emby kodi audiobookshelf komga kavita navidrome autoscan home assistant custom webhook queue paused resumed http calls triggers actions history delivery log secrets"},
 	{"Phone and desktop app", "app", "Phone and desktop app", "smartphone", "web push mobile install qr"},
 	{"Quiet hours", "app", "Phone and desktop app", "moon", "push silence night"},
 	{"Metrics", "metrics", "Metrics", "activity", "prometheus grafana dashboard endpoint"},

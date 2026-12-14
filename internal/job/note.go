@@ -6,6 +6,28 @@ import (
 	"fmt"
 )
 
+// RetryPlan is what a retry of a failed job would do: of Total articles, Kept
+// are backed by the earlier run's files and the rest are fetched again. Kept
+// is 0 when the whole job downloads again (GONZBD-212).
+type RetryPlan struct {
+	Kept  int
+	Total int
+}
+
+// Download is how many articles the retry fetches.
+func (p RetryPlan) Download() int { return p.Total - p.Kept }
+
+// Full reports whether the retry downloads the whole job again.
+func (p RetryPlan) Full() bool { return p.Kept == 0 }
+
+// Text says what the retry does in a sentence, for a toast or a reply.
+func (p RetryPlan) Text() string {
+	if p.Full() {
+		return fmt.Sprintf("The earlier files are gone or unusable, so all %d articles download again.", p.Total)
+	}
+	return fmt.Sprintf("%d of %d articles are kept; %d will download.", p.Kept, p.Total, p.Download())
+}
+
 // Note replaces the explanation of a job in a state that does not need one,
 // without a state change or a history row, and tells the observers. The engine
 // uses it to say how a retry starts. The next transition sets the explanation

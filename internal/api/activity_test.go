@@ -107,7 +107,7 @@ func TestActivityRecordedFromTheAPI(t *testing.T) {
 	for _, ev := range pg.Events {
 		types[ev.Type] = true
 	}
-	for _, want := range []string{"audit.job.password.reveal", "settings.retention", "status.limit", "status.paused"} {
+	for _, want := range []string{"audit.job.password.reveal", "settings.retention", "status.limit"} {
 		if !types[want] {
 			t.Errorf("no %q entry in %v", want, types)
 		}

@@ -44,7 +44,18 @@ export interface DupMatch {
   job: DupJob;
 }
 
-/** One answer of POST /api/v1/jobs/check-duplicates. */
+/** The same movie or episode as an existing job, under another name or quality. */
+export interface DupSmart {
+  reason: "smart";
+  /** What matched ("Some Show S02E05"). */
+  detail: string;
+  job: DupJob;
+}
+
+/** What happens to a job that duplicates another one, as the API names it. */
+export type DupAction = "refuse" | "allow" | "pause" | "fail" | "backup";
+
+/** One item of the answer of POST /api/v1/jobs/check-duplicates. */
 export interface CheckItem {
   index: number;
   filename?: string;
@@ -54,6 +65,8 @@ export interface CheckItem {
   hash: string;
   category_guess: string;
   matches: DupMatch[];
+  /** Set when no exact match is listed but the release is the same movie or episode. */
+  smart?: DupSmart | null;
   duplicate_of?: number;
   error?: string;
 }
@@ -98,12 +111,22 @@ export const serverOrder = <T extends { source: Source }>(xs: T[]): T[] => [
   ...xs.filter((x) => x.source.kind === "url"),
 ];
 
+/** The answer of the duplicate check: the items, in server order, and the duplicate action of each category. */
+export interface CheckResult {
+  items: CheckItem[];
+  /** Per category name; "" is the global default. */
+  duplicate_actions: Record<string, DupAction>;
+}
+
 /** Checks the sources for duplicates and category guesses; answers in server order. */
 export const checkDuplicates = (sources: Source[]) =>
-  api<{ items: CheckItem[] }>("/api/v1/jobs/check-duplicates", {
+  api<Partial<CheckResult>>("/api/v1/jobs/check-duplicates", {
     method: "POST",
     body: sourceForm(sources),
-  }).then((r) => r.items ?? []);
+  }).then((r): CheckResult => ({
+    items: r.items ?? [],
+    duplicate_actions: r.duplicate_actions ?? {},
+  }));
 
 /**
  * Samples the NZBs on the servers before they are jobs (a few STAT per NZB).
@@ -175,6 +198,34 @@ export function dupBadge(m: DupMatch): string {
   )
     return `Already downloaded ${whenText(m.job.finished_at)}`;
   return "Already in the queue";
+}
+
+/** What happens to a similar release, in the words of the row under its name. */
+const SMART_ACTION: Record<DupAction, string> = {
+  refuse: "added as usual, because only exact copies are refused",
+  allow: "added, with a note naming the original",
+  pause: "added paused until you decide",
+  fail: "not downloaded: added as failed",
+  backup: "added paused; it starts if the original fails",
+};
+
+/**
+ * The note for a smart match: what matched, which job it is and what will
+ * happen to the new job. `action` is the duplicate action of the category the
+ * job will be filed under.
+ */
+export function smartNote(
+  s: DupSmart,
+  action: DupAction | undefined,
+): { lead: string; original: string; rest: string; action: DupAction } {
+  const act = action ?? "refuse";
+  const where = s.job.where === "history" ? "in the history" : "in the queue";
+  return {
+    lead: `Same release (${s.detail}) as`,
+    original: s.job.name,
+    rest: `(${where}). It will be ${SMART_ACTION[act]}.`,
+    action: act,
+  };
 }
 
 /** One sentence about the duplicate, for the warning. */

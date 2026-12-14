@@ -24,6 +24,7 @@ import {
   Textarea,
 } from "../ds/index.ts";
 import { formatBytes } from "../format.ts";
+import { hrefFor } from "../router.ts";
 import type { Incoming } from "../shell/incoming.ts";
 import {
   checkDuplicates,
@@ -37,8 +38,10 @@ import {
   ppWords,
   PRIORITY_OPTIONS,
   serverOrder,
+  smartNote,
   submitAll,
   type CheckItem,
+  type DupAction,
   type HealthItem,
   type ItemOptions,
   type Source,
@@ -132,6 +135,8 @@ export function AddNzb({
   const [tab, setTab] = useState<Tab>("upload");
   const [entries, setEntries] = useState<Entry[]>([]);
   const [categories, setCategories] = useState<Category[]>([]);
+  /** The duplicate action of each category ("" is the default), from the last check. */
+  const [dupActions, setDupActions] = useState<Record<string, DupAction>>({});
   const [category, setCategory] = useState("");
   const [priority, setPriority] = useState<string | null>(null);
   const [pp, setPp] = useState("");
@@ -227,14 +232,16 @@ export function AddNzb({
         );
       }
       checkDuplicates(ordered.map((e) => e.source)).then(
-        (items) =>
+        ({ items, duplicate_actions }) => {
+          setDupActions(duplicate_actions);
           setEntries((es) =>
             es.map((e) => {
               const at = ordered.findIndex((o) => o.id === e.id);
               if (at < 0) return e;
               return { ...e, checking: false, check: items[at] ?? null };
             }),
-          ),
+          );
+        },
         (err: unknown) =>
           setEntries((es) =>
             es.map((e) =>
@@ -360,6 +367,8 @@ export function AddNzb({
   ];
   const guessOf = (e: Entry) => e.check?.category_guess ?? "";
   const effCategory = (e: Entry) => e.cat || category || guessOf(e);
+  const dupActionOf = (e: Entry): DupAction | undefined =>
+    dupActions[effCategory(e)] ?? dupActions[""];
 
   // The level the post-processing menu calls "category default".
   const ppDefault = (() => {
@@ -600,6 +609,25 @@ export function AddNzb({
                     onChange={(ev) => patch(e.id, { prio: ev.target.value })}
                   />
                 </span>
+                {e.check?.smart && !e.check.error && (
+                  <span
+                    className="gz-add-smart"
+                    data-action={dupActionOf(e) ?? "refuse"}
+                  >
+                    {(() => {
+                      const n = smartNote(e.check.smart, dupActionOf(e));
+                      return (
+                        <>
+                          {n.lead}{" "}
+                          <a href={hrefFor("job", e.check.smart.job.id)}>
+                            {n.original}
+                          </a>{" "}
+                          {n.rest}
+                        </>
+                      );
+                    })()}
+                  </span>
+                )}
               </span>
               {e.checking ? (
                 <Badge tone="neutral">Checking</Badge>

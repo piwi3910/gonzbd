@@ -25,13 +25,22 @@ kind **Custom webhook** (see below); they were moved here unchanged.
 | Job completed    | Post-processing finished and the output is published           |
 | Job failed       | A job failed                                                   |
 | Queue finished   | No job is left in the queue                                    |
+| Queue paused     | Downloads stopped; the detail says why                         |
+| Queue resumed    | Downloads started again; the detail says why                   |
 | Disk low         | Intake is paused for space, or a volume is forecast to run low |
 | Server down      | A Usenet server is marked down                                 |
 | Server quota     | A server reaches 75, 90 or 100 percent of its quota            |
 | Update available | A newer gonzbd release is found                                |
 
-Pausing and resuming the queue are not events gonzbd publishes yet, so they are
-not triggers.
+**Queue paused** and **Queue resumed** are recorded on the activity stream when
+the switch that holds downloads changes, whatever changed it, with the reason in
+the detail: paused manually, a timed pause until a time, a schedule rule by name
+(with when it ends), or vacation mode; and on the way back "Resumed manually",
+"The timed pause ended", "Schedule rule "Night" ended" or "Vacation mode ended".
+A change is one entry however many parts notice it, and the state found at
+start is not announced. The stop for low disk space is not this event: that is
+**Disk low**. Both events can also be chosen for notification channels, in
+Settings, Notifications.
 
 ## What each app is called with
 
@@ -54,23 +63,61 @@ app in another container finds the files.
 
 ### Media servers
 
-| App      | Action                   | Call                                                                                  | Test (read only)        |
-| -------- | ------------------------ | ------------------------------------------------------------------------------------- | ----------------------- |
-| Plex     | Scan the library         | `GET /library/sections/{section or all}/refresh`, with `?path=` when a section is set | `GET /library/sections` |
-| Jellyfin | Add the new files        | `POST /Library/Media/Updated` with `{"Updates":[{"Path":…,"UpdateType":"Created"}]}`  | `GET /System/Info`      |
-| Jellyfin | Scan every library       | `POST /Library/Refresh`                                                               |                         |
-| Emby     | Add the new files        | `POST /emby/Library/Media/Updated`, same body                                         | `GET /emby/System/Info` |
-| Emby     | Scan every library       | `POST /emby/Library/Refresh`                                                          |                         |
-| Kodi     | Update the video library | `POST /jsonrpc` `VideoLibrary.Scan` with `directory` and `showdialogs: false`         | `JSONRPC.Ping`          |
+| App      | Action                   | Call                                                                                                                                    | Test (read only)        |
+| -------- | ------------------------ | --------------------------------------------------------------------------------------------------------------------------------------- | ----------------------- |
+| Plex     | Scan the library         | `POST /library/sections/{section}/refresh`, with `?path=` for the job's folder; `POST /library/sections/refresh` when no section is set | `GET /library/sections` |
+| Jellyfin | Add the new files        | `POST /Library/Media/Updated` with `{"Updates":[{"Path":…,"UpdateType":"Created"}]}`                                                    | `GET /System/Info`      |
+| Jellyfin | Scan every library       | `POST /Library/Refresh`                                                                                                                 |                         |
+| Emby     | Add the new files        | `POST /emby/Library/Media/Updated`, same body                                                                                           | `GET /emby/System/Info` |
+| Emby     | Scan every library       | `POST /emby/Library/Refresh`                                                                                                            |                         |
+| Kodi     | Update the video library | `POST /jsonrpc` `VideoLibrary.Scan` with `directory` and `showdialogs: false`                                                           | `JSONRPC.Ping`          |
 
 All run on **Job completed**. Plex takes the token in `X-Plex-Token`, Jellyfin in
 `Authorization: MediaBrowser Token="…"`, Emby in `X-Emby-Token`, Kodi uses HTTP
 basic authentication. Kodi can also show an on-screen message: that is the Kodi
 notification channel.
 
+Plex's API documentation lists the section refresh as `POST`, so gonzbd sends
+`POST`; an older gonzbd (and old scripts) used `GET`.
+
 Docs: [Plex](https://developer.plex.tv/pms/),
 [Jellyfin](https://api.jellyfin.org/), [Emby](https://dev.emby.media/),
 [Kodi](https://kodi.wiki/view/JSON-RPC_API).
+
+### Books, comics, music and scan relays
+
+| App            | Action                     | Call                                                                            | Test (read only)                  |
+| -------------- | -------------------------- | ------------------------------------------------------------------------------- | --------------------------------- |
+| Audiobookshelf | Scan the library           | `POST /api/libraries/{library ID}/scan`, `Authorization: Bearer <API token>`    | `GET /api/libraries`              |
+| Komga          | Scan the library           | `POST /api/v1/libraries/{library ID}/scan`, `X-API-Key`                         | `GET /api/v2/users/me`            |
+| Kavita         | Scan the finished download | `POST /api/Library/scan-folder` with `{"apiKey":…,"folderPath":…}`              | `GET /api/Plugin/version?apiKey=` |
+| Navidrome      | Scan the library           | `GET /rest/startScan` (Subsonic: `u`, `t`, `s`, `v`, `c`, `f=json`)             | `GET /rest/ping`                  |
+| Autoscan       | Scan the finished download | `POST /triggers/manual?dir=<folder>`, basic authentication when Autoscan has it | `HEAD /triggers/manual`           |
+
+All run on **Job completed**. Audiobookshelf, Komga and Navidrome have no scan of
+one folder, so they scan the library you name (Audiobookshelf and Komga need its
+ID, from the library's address). Kavita and Autoscan take the job's folder (with
+the path mapping): Kavita scans the series that owns it, or the library, and
+ignores a folder outside every library; Autoscan hands it to its own targets.
+Kavita's call needs the API key of an admin and carries it in the body, as
+Kavita's `scan-folder` call defines; it is masked and left out of logs like any
+secret. Navidrome is called with the Subsonic salted token (`t` is the MD5 of
+the password and a random salt `s`), so the password is never sent. Subsonic
+answers 200 with `status: failed` for a wrong password; gonzbd reads that as a
+failure. Autoscan has no status call; the test sends `HEAD` to its manual
+trigger, which answers 200 without scanning and still checks the login.
+
+Docs: [Audiobookshelf](https://api.audiobookshelf.org/#scan-a-library),
+[Komga](https://komga.org/docs/openapi/scan-library),
+[Kavita](https://www.kavitareader.com/docs/),
+[OpenSubsonic startScan](https://opensubsonic.netlify.app/docs/endpoints/startscan/),
+[Autoscan](https://github.com/Cloudbox/autoscan#manual).
+
+Tautulli is not offered. Its API (`/api/v2?cmd=…`) has no command that acts on a
+new file: `refresh_libraries_list` only refreshes Tautulli's own list of Plex
+libraries (Tautulli learns about new media from Plex itself), and `notify` sends
+a message through one of Tautulli's notifiers, which is a notification and
+belongs to the Plex or Tautulli side, not to an integration.
 
 ### \*arr apps
 

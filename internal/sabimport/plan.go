@@ -54,19 +54,22 @@ type Item struct {
 
 // ServerPlan is one SABnzbd server as it would be imported.
 type ServerPlan struct {
-	Key             string `json:"key"` // section name in sabnzbd.ini; the id used in choices
-	Name            string `json:"name"`
-	Host            string `json:"host"`
-	Port            int    `json:"port"`
-	TLS             bool   `json:"tls"`
-	Username        string `json:"username"`
-	Password        string `json:"password"` // masked
-	MaxConns        int    `json:"max_conns"`
-	PipelineDepth   int    `json:"pipeline_depth"`
-	Priority        int    `json:"priority"`
-	Role            string `json:"role"`
-	Enabled         bool   `json:"enabled"`
-	RetentionDays   int    `json:"retention_days"`
+	Key           string `json:"key"` // section name in sabnzbd.ini; the id used in choices
+	Name          string `json:"name"`
+	Host          string `json:"host"`
+	Port          int    `json:"port"`
+	TLS           bool   `json:"tls"`
+	Username      string `json:"username"`
+	Password      string `json:"password"` // masked
+	MaxConns      int    `json:"max_conns"`
+	PipelineDepth int    `json:"pipeline_depth"`
+	Priority      int    `json:"priority"`
+	Role          string `json:"role"`
+	Enabled       bool   `json:"enabled"`
+	RetentionDays int    `json:"retention_days"`
+	// IPVersion is the address family the server is reached over: "auto", or
+	// "ipv4" when SABnzbd's global ipv6_servers switch is off (GONZBD-212).
+	IPVersion       string `json:"ip_version"`
 	Required        bool   `json:"required,omitempty"`
 	Optional        bool   `json:"optional,omitempty"`
 	Account         string `json:"account,omitempty"`
@@ -201,6 +204,9 @@ type State struct {
 type builder struct {
 	p   *Preview
 	cur State
+	// ipv6 is SABnzbd's global ipv6_servers switch: nil when the file does
+	// not set it (SABnzbd's default is on), else its value.
+	ipv6 *bool
 }
 
 func (b *builder) item(area, name, setting string, st Status, value, target, reason string) {
@@ -233,6 +239,10 @@ func Plan(_ context.Context, parsed *Parsed, cur State) Preview {
 		b.p.Warnings = append(b.p.Warnings, fmt.Sprintf("the file declares the encoding %q; only UTF-8 is read reliably, so non-ASCII values may be wrong", enc))
 	}
 	misc := parsed.Root.Child("misc")
+	if v, ok := misc.Get("ipv6_servers"); ok && strings.TrimSpace(v) != "" {
+		on := boolOr(strings.TrimSpace(v), true)
+		b.ipv6 = &on
+	}
 	b.servers(parsed.Root.Child("servers"))
 	b.categories(parsed.Root.Child("categories"), misc)
 	b.keys(misc)
@@ -381,11 +391,31 @@ func (b *builder) server(c *Section) *ServerPlan {
 	s.RetentionDays = max(intOr(get("retention"), 0), 0)
 	sp.RetentionDays = s.RetentionDays
 	b.item(AreaServer, name, "retention", StatusSupported, strconv.Itoa(s.RetentionDays), "retention_days", "")
+	b.serverIPVersion(sp)
 	b.serverQuota(sp, get("quota"), get("expire_date"))
 	b.serverUnsupported(name, c)
 	s.QuotaBytes, s.QuotaPeriod, s.QuotaResetDay = sp.QuotaBytes, sp.QuotaPeriod, sp.QuotaResetDay
 	b.serverFlags(sp, get("required"), get("optional"))
 	return sp
+}
+
+// serverIPVersion maps SABnzbd's global ipv6_servers switch to the address
+// family of the server. SABnzbd resolves a server's host over any family
+// (IPv4 and IPv6, the fastest wins) while the switch is on, its default, and
+// over IPv4 only when it is off. gonzbd sets the family per server: automatic,
+// or IPv4 only for every imported server when the switch was off.
+func (b *builder) serverIPVersion(sp *ServerPlan) {
+	sp.srv.IPVersion, sp.IPVersion = servers.IPAuto, servers.IPAuto
+	if b.ipv6 == nil {
+		return
+	}
+	if *b.ipv6 {
+		b.item(AreaServer, sp.Name, "ipv6_servers", StatusSupported, "1", "ip_version auto", "SABnzbd tries IPv6 and IPv4; gonzbd's automatic choice does the same")
+		return
+	}
+	sp.srv.IPVersion, sp.IPVersion = servers.IPv4, servers.IPv4
+	b.item(AreaServer, sp.Name, "ipv6_servers", StatusChanged, "0", "ip_version ipv4",
+		"SABnzbd's IPv6 switch is global and was off, so its servers used IPv4 only; the address family is a setting of each server in gonzbd, set to IPv4 here")
 }
 
 // serverFlags maps SABnzbd's required and optional switches. SABnzbd lets both

@@ -66,6 +66,9 @@ type Options struct {
 	// after the failure, without downloading anything. It returns
 	// ErrNoRetainedData when the files are gone. Nil disables the endpoint.
 	Reprocess func(ctx context.Context, jobID string) error
+	// RetryPlan says what a retry of a failed job would do (articles kept and
+	// fetched), for the answer of the retry (GONZBD-212). Nil leaves it out.
+	RetryPlan RetryPlanFunc
 	// StageLogs returns the job's post-processing attempts with their logs
 	// (GET /api/v1/jobs/{id}/logs). Nil serves an empty list.
 	StageLogs func(ctx context.Context, jobID string) ([]postproc.AttemptLog, error)
@@ -198,6 +201,7 @@ type API struct {
 	stor        *storageService
 	stats       *stats.Service
 	reprocess   func(context.Context, string) error
+	retryPlan   RetryPlanFunc
 	stageLogs   func(context.Context, string) ([]postproc.AttemptLog, error)
 	detail      *jobview.Service
 	audit       *audit.Log
@@ -265,6 +269,7 @@ func New(o Options) *API {
 	a.stor = newStorageService(a, o.StorageProgress)
 	a.stats = o.Stats
 	a.reprocess = o.Reprocess
+	a.retryPlan = o.RetryPlan
 	a.completeDir, a.incompleteDir = o.CompleteDir, o.IncompleteDir
 	a.folders, a.storageSvc = o.Folders, o.Storage
 	a.backups, a.clients, a.watch = o.Backups, o.Clients, o.Watch
@@ -823,7 +828,7 @@ func (a *API) putStatus(w http.ResponseWriter, r *http.Request) {
 	if a.timer != nil && (body.PauseUntil != nil || body.LimitUntil != nil || body.DownloadsPaused != nil || body.BandwidthLimit != nil || body.BandwidthPercent != nil) {
 		a.timer.Reschedule()
 	}
-	a.noteStatus(r, body.DownloadsPaused, body.PostProcessingPaused, body.BandwidthLimit, body.PauseUntil, body.LimitUntil)
+	a.noteStatus(r, body.PostProcessingPaused, body.BandwidthLimit, body.LimitUntil)
 	if body.BandwidthPercent != nil {
 		a.note(r, "status.limit", activity.SourceScheduler, activity.LevelInfo,
 			"Manual speed limit "+strconv.Itoa(*body.BandwidthPercent)+"% of the line speed", "Set manually")

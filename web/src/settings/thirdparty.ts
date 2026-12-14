@@ -121,6 +121,8 @@ export const TRIGGER_LABELS: Record<string, string> = {
   "job.completed": "Job completed",
   "job.failed": "Job failed",
   "queue.finished": "Queue finished",
+  "queue.paused": "Queue paused",
+  "queue.resumed": "Queue resumed",
   "disk.low": "Disk low",
   "server.down": "Server down",
   "quota.low": "Server quota",

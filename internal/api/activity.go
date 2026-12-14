@@ -41,7 +41,7 @@ func (a *API) note(r *http.Request, typ, source, level, title, detail string) {
 }
 
 // noteStatus records the pause and limit changes a PUT /api/v1/status made.
-func (a *API) noteStatus(r *http.Request, downloads, post *bool, limit *int64, pauseUntil, limitUntil *time.Time) {
+func (a *API) noteStatus(r *http.Request, post *bool, limit *int64, limitUntil *time.Time) {
 	if a.act == nil {
 		return
 	}
@@ -51,14 +51,10 @@ func (a *API) noteStatus(r *http.Request, downloads, post *bool, limit *int64, p
 		}
 		return "; holds until " + t.Local().Format("15:04")
 	}
-	switch {
-	case pauseUntil != nil:
-		a.note(r, "status.paused", activity.SourceScheduler, activity.LevelInfo, "Downloads paused", "Set manually"+until(pauseUntil))
-	case downloads != nil && *downloads:
-		a.note(r, "status.paused", activity.SourceScheduler, activity.LevelInfo, "Downloads paused", "Set manually")
-	case downloads != nil:
-		a.note(r, "status.resumed", activity.SourceScheduler, activity.LevelInfo, "Downloads resumed", "Set manually")
-	}
+	// Pausing and resuming the queue is recorded as queue.paused and
+	// queue.resumed, with the reason (GONZBD-212). The control that moves the
+	// switch records it too; a change is recorded once.
+	a.act.ObserveQueue(r.Context())
 	if post != nil {
 		title := "Post-processing resumed"
 		if *post {

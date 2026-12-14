@@ -51,8 +51,21 @@ export const patchJob = (id: string, edit: JobEdit) =>
 export const revealPassword = (id: string) =>
   api<{ job_id: string; password: string }>(`${jobPath(id)}/password/reveal`);
 
+/** What a download retry does (GONZBD-212): articles kept, fetched again, or a full download. */
+export interface RetryPlan {
+  mode: "resume" | "full";
+  articles_total: number;
+  articles_kept: number;
+  articles_download: number;
+  /** The plan in one sentence. */
+  text: string;
+}
+
+/** A retry's answer: the job, and the plan when the server could read it. */
+export type RetryAnswer = Job & { retry?: RetryPlan };
+
 export const retryJob = (id: string, mode: "download" | "postprocess") =>
-  api<Job>(`${jobPath(id)}/retry`, { method: "POST", body: { mode } });
+  api<RetryAnswer>(`${jobPath(id)}/retry`, { method: "POST", body: { mode } });
 
 export const runHealthcheck = (id: string) =>
   api<Healthcheck>(`${jobPath(id)}/healthcheck`, { method: "POST" });

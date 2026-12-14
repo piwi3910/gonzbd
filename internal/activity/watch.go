@@ -154,6 +154,7 @@ func (w *Watcher) Check(ctx context.Context) {
 			}
 		}
 	}
+	w.o.Service.ObserveQueue(ctx)
 	if w.o.QueueTotal != nil {
 		if n, err := w.o.QueueTotal(ctx); err == nil {
 			if w.hadJobs && n == 0 {

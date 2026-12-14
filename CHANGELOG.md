@@ -24,8 +24,23 @@ All notable changes to gonzbd are recorded here. The format follows
   down) with an action, a read-only connection test and a delivery history with
   re-run. See [3rd-party integrations](https://github.com/piwi3910/gonzbd/blob/main/docs/integrations.md).
 
+- Ready-made integrations for Audiobookshelf, Komga, Kavita, Navidrome and
+  Autoscan. Tautulli has no action for a finished download and is not offered.
+- Queue paused and Queue resumed are activity entries with the reason (manual,
+  timed, schedule rule, vacation mode), integration triggers and notification
+  events.
+- The Add NZB dialog shows a similar release (the same episode or movie in
+  another quality) with the original, a link to it and the duplicate action that
+  will apply.
+- A download retry says how many articles are kept and how many will download,
+  or that everything downloads again, in its answer (also for the SABnzbd API's
+  retry) and in the notice.
+- The SABnzbd import maps the global IPv6 switch to the servers' address family.
+
 ### Changed
 
+- Plex's library scan is sent as `POST`, the method Plex's API documentation
+  lists.
 - Webhooks are now the integration kind Custom webhook; existing ones were
   converted with everything they had. The Plex, Emby and Jellyfin library
   refresh notification channels were converted to integrations. The endpoints

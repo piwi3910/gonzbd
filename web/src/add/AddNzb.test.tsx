@@ -59,6 +59,7 @@ function setup(
     new Response(JSON.stringify({ ids: ["a"], jobs: [], items: [] }), {
       status: 201,
     }),
+  duplicateActions: Record<string, string> = {},
 ) {
   const onAdded = vi.fn();
   const onClose = vi.fn();
@@ -80,6 +81,7 @@ function setup(
           ...(checks[n] ?? item(n.startsWith("http") ? "Show" : n)),
           index: i,
         })),
+        duplicate_actions: duplicateActions,
       };
     },
     "POST /api/v1/jobs": ({ init }: { init: RequestInit | undefined }) =>
@@ -168,6 +170,79 @@ describe("Add NZB dialog", () => {
     // Only the first file is added: the duplicate waits for "Add anyway", the broken one never goes.
     expect(screen.getByRole("button", { name: "Add 1 NZB" })).toBeTruthy();
     expect(screen.getByText(/2 files ready/)).toBeTruthy();
+  });
+
+  // TestPreviewSmartDuplicate's screen: GONZBD-212.
+  it("shows a smart duplicate match with the original, a link to it and the action that will apply", async () => {
+    const original = {
+      reason: "smart" as const,
+      detail: "Some Show S02E05",
+      job: {
+        id: "nzo_77",
+        name: "Some.Show.S02E05.720p.HDTV",
+        category: "tv",
+        state: "downloading",
+        bytes: 1,
+        where: "queue" as const,
+      },
+    };
+    const { calls } = setup(
+      {
+        "Some.Show.S02E05.1080p.WEB-DL.nzb": item(
+          "Some.Show.S02E05.1080p.WEB-DL",
+          { category_guess: "tv", smart: original },
+        ),
+        "Dune.2021.2160p.nzb": item("Dune.2021.2160p", {
+          category_guess: "movies",
+          smart: {
+            ...original,
+            detail: "Dune (2021)",
+            job: {
+              ...original.job,
+              id: "nzo_5",
+              name: "Dune.2021.1080p",
+              where: "history",
+            },
+          },
+        }),
+      },
+      undefined,
+      { "": "refuse", tv: "pause", movies: "refuse" },
+    );
+    await drop([
+      nzb("Some.Show.S02E05.1080p.WEB-DL.nzb"),
+      nzb("Dune.2021.2160p.nzb"),
+    ]);
+    const tv = await screen.findByText(/Same release \(Some Show S02E05\) as/);
+    // The original is named and linked, and the category's action is said.
+    const link = within(tv).getByRole("link", {
+      name: "Some.Show.S02E05.720p.HDTV",
+    });
+    expect(link.getAttribute("href")).toBe("#/job/nzo_77");
+    expect(tv.textContent).toContain("(in the queue)");
+    expect(tv.textContent).toContain("added paused until you decide");
+    // The movie category refuses only exact copies, so the similar release goes in as usual.
+    const movie = screen.getByText(/Same release \(Dune \(2021\)\) as/);
+    expect(movie.textContent).toContain("(in the history)");
+    expect(movie.textContent).toContain(
+      "added as usual, because only exact copies are refused",
+    );
+    // A similar release is not an exact duplicate: it never waits for "Add anyway".
+    expect(
+      screen.queryByText(/duplicate/i, { selector: ".az-alert *" }),
+    ).toBeNull();
+    expect(screen.getByRole("button", { name: "Add 2 NZBs" })).toBeTruthy();
+    expect(
+      calls.filter((c) => c.path.endsWith("check-duplicates")),
+    ).toHaveLength(1);
+    // Choosing another category changes the action that is said.
+    await userEvent.selectOptions(
+      screen.getByLabelText("Category for Dune.2021.2160p.nzb"),
+      "tv",
+    );
+    expect(
+      screen.getByText(/Same release \(Dune \(2021\)\) as/).textContent,
+    ).toContain("added paused until you decide");
   });
 
   // One request carries every file, each with its own category and priority; the duplicate is skipped.

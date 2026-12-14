@@ -22,6 +22,16 @@ type Preview struct {
 	Hash          string // empty for a URL: a preview does not fetch the NZB
 	CategoryGuess string
 	Matches       []Match
+	// Smart is the job that is the same movie or episode under another
+	// release name or quality (GONZBD-181); nil when there is none or when an
+	// exact match already speaks for it.
+	Smart *SmartHit
+}
+
+// SmartHit is a smart duplicate: Detail names what matched ("Some Show S02E05").
+type SmartHit struct {
+	Detail string
+	Job    job.Candidate
 }
 
 // Match is an existing job that a submission duplicates.
@@ -58,6 +68,11 @@ func (s *Service) Inspect(ctx context.Context, sub Submission, cands []job.Candi
 		return p, ErrNothingToSubmit
 	}
 	p.Matches = FindMatches(cands, p.Hash, p.Name)
+	if len(p.Matches) == 0 {
+		if c, detail, ok := SmartMatch(cands, p.Name, ""); ok {
+			p.Smart = &SmartHit{Detail: detail, Job: c}
+		}
+	}
 	p.CategoryGuess = s.GuessFor(ctx, p.Name, indexer)
 	return p, nil
 }

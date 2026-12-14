@@ -29,6 +29,15 @@ type dupMatch struct {
 	Job dupMatchJob `json:"job"`
 }
 
+// dupSmart is a smart duplicate match: what matched and the original.
+type dupSmart struct {
+	// Reason is always "smart".
+	Reason string `json:"reason"`
+	// Detail is what matched, for display ("Some Show S02E05").
+	Detail string      `json:"detail"`
+	Job    dupMatchJob `json:"job"`
+}
+
 type dupItem struct {
 	Index    int    `json:"index"`
 	Filename string `json:"filename,omitempty"`
@@ -40,6 +49,11 @@ type dupItem struct {
 	Hash          string     `json:"hash"`
 	CategoryGuess string     `json:"category_guess"`
 	Matches       []dupMatch `json:"matches"`
+	// Smart is the job that is the same movie or episode under another
+	// release name or quality (GONZBD-181); absent when there is none, and
+	// when an exact match is listed in matches. Whether and how it is acted
+	// on depends on the duplicate action: see duplicate_actions.
+	Smart *dupSmart `json:"smart,omitempty"`
 	// DuplicateOf is the index of an earlier item of this request with the
 	// same NZB content; absent otherwise.
 	DuplicateOf *int `json:"duplicate_of,omitempty"`
@@ -49,6 +63,12 @@ type dupItem struct {
 
 type dupResponse struct {
 	Items []dupItem `json:"items"`
+	// DuplicateActions is what happens to a job that duplicates another one,
+	// per category name; the key "" is the global default, which applies to a
+	// job whose category has no action of its own. "refuse" only refuses
+	// exact copies, so a smart match is added; the other actions
+	// ("allow", "pause", "fail", "backup") apply to smart matches too.
+	DuplicateActions map[string]string `json:"duplicate_actions"`
 }
 
 // checkDuplicates serves POST /api/v1/jobs/check-duplicates: the same
@@ -82,6 +102,16 @@ func (a *API) checkDuplicates(w http.ResponseWriter, r *http.Request) {
 	}
 	resp := dupResponse{Items: make([]dupItem, 0, len(raws)+len(urls))}
 	firstByHash := map[string]int{}
+	resp.DuplicateActions = a.intake.DuplicateActions(r.Context())
+	toJob := func(c job.Candidate) dupMatchJob {
+		dm := dupMatchJob{ID: c.ID, Name: c.Name, Category: c.Category, State: c.State, Bytes: c.Bytes, Where: "queue"}
+		if c.State == job.Completed {
+			dm.Where = "history"
+			t := c.UpdatedAt
+			dm.FinishedAt = &t
+		}
+		return dm
+	}
 	add := func(sub intake.Submission, it dupItem) {
 		it.Index = len(resp.Items)
 		it.Matches = []dupMatch{}
@@ -99,13 +129,10 @@ func (a *API) checkDuplicates(w http.ResponseWriter, r *http.Request) {
 		}
 		it.Name, it.Bytes, it.Hash, it.CategoryGuess = p.Name, p.Bytes, p.Hash, p.CategoryGuess
 		for _, m := range p.Matches {
-			dm := dupMatchJob{ID: m.Job.ID, Name: m.Job.Name, Category: m.Job.Category, State: m.Job.State, Bytes: m.Job.Bytes, Where: "queue"}
-			if m.Job.State == job.Completed {
-				dm.Where = "history"
-				t := m.Job.UpdatedAt
-				dm.FinishedAt = &t
-			}
-			it.Matches = append(it.Matches, dupMatch{By: m.By, Job: dm})
+			it.Matches = append(it.Matches, dupMatch{By: m.By, Job: toJob(m.Job)})
+		}
+		if p.Smart != nil {
+			it.Smart = &dupSmart{Reason: job.DupBySmart, Detail: p.Smart.Detail, Job: toJob(p.Smart.Job)}
 		}
 		if it.Hash != "" {
 			if first, ok := firstByHash[it.Hash]; ok {
