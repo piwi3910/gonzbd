@@ -1028,8 +1028,13 @@ type snapshot struct {
 	Storage    *snapStorage   `json:"storage,omitempty"`
 	Servers    []snapServer   `json:"servers"`
 	Categories []snapCategory `json:"categories"`
-	APIKeys    []snapKey      `json:"api_keys"`
-	Bandwidth  snapSetting    `json:"bandwidth"`
+	// ServerRows and CategoryRows are the whole rows of both tables, every
+	// column by name. They win over the typed copies above, which stay for the
+	// rollback copies written before them.
+	ServerRows   []rawRow    `json:"server_rows,omitempty"`
+	CategoryRows []rawRow    `json:"category_rows,omitempty"`
+	APIKeys      []snapKey   `json:"api_keys"`
+	Bandwidth    snapSetting `json:"bandwidth"`
 	// Feeds are the RSS feeds the import created; a rollback removes them.
 	Feeds []string `json:"feeds,omitempty"`
 }
@@ -1057,6 +1062,12 @@ func takeSnapshot(ctx context.Context, tx *sql.Tx) (snapshot, error) {
 		snap.Servers = append(snap.Servers, s)
 	}
 	if err := rows.Close(); err != nil {
+		return snap, err
+	}
+	if snap.ServerRows, err = dumpRows(ctx, tx, "servers", "id"); err != nil {
+		return snap, err
+	}
+	if snap.CategoryRows, err = dumpRows(ctx, tx, "categories", "name"); err != nil {
 		return snap, err
 	}
 	crows, err := tx.QueryContext(ctx, `SELECT name, dir, priority, post_process, position, created_at, updated_at, speed_cap, direct_unpack, match_patterns, start_before_lower, deobfuscate, remove_samples, aliases FROM categories ORDER BY name`)
@@ -1206,10 +1217,25 @@ func restore(ctx context.Context, tx *sql.Tx, snap snapshot) error {
 	// Servers that existed before keep their rows (and so their statistics);
 	// only servers the import created are deleted.
 	keep := map[string]bool{}
+	srvCols, err := tableColumns(ctx, tx, "servers")
+	if err != nil {
+		return err
+	}
+	rawByID := map[string]rawRow{}
+	for _, rr := range snap.ServerRows {
+		rawByID[rr["id"].V] = rr
+	}
 	for _, s := range snap.Servers {
 		keep[s.ID] = true
 		if err := writeServer(ctx, tx, s, true); err != nil {
 			return err
+		}
+		// Every other column comes back as it was (the account link was
+		// restored by name above).
+		if rr, ok := rawByID[s.ID]; ok {
+			if err := updateRaw(ctx, tx, "servers", s.ID, srvCols, rr, "account_id"); err != nil {
+				return err
+			}
 		}
 	}
 	rows, err := tx.QueryContext(ctx, `SELECT id FROM servers`)
@@ -1237,6 +1263,18 @@ func restore(ctx context.Context, tx *sql.Tx, snap snapshot) error {
 	}
 	if _, err := tx.ExecContext(ctx, `DELETE FROM categories`); err != nil {
 		return err
+	}
+	if len(snap.CategoryRows) > 0 {
+		catCols, err := tableColumns(ctx, tx, "categories")
+		if err != nil {
+			return err
+		}
+		for _, rr := range snap.CategoryRows {
+			if err := insertRaw(ctx, tx, "categories", catCols, rr); err != nil {
+				return err
+			}
+		}
+		snap.Categories = nil
 	}
 	for _, c := range snap.Categories {
 		pat := c.MatchPatterns
