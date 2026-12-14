@@ -67,8 +67,14 @@ func faultFallbackServes(t *testing.T) {
 	if took > fallbackBudget {
 		t.Errorf("fallback took %v, want under %v (a third of the former 16 s)", took, fallbackBudget)
 	}
-	if got, want := len(fallback.Stats().BodyRequests), len(e.rel.Articles); got != want {
-		t.Errorf("fallback served %d distinct articles, want %d", got, want)
+	// Every article of this release came from the fallback. Other ids may show
+	// up too: a parallel test whose proxy is down keeps dialling its old port,
+	// which the operating system can hand to this test's fallback server.
+	served := fallback.Stats().BodyRequests
+	for id := range e.rel.Articles {
+		if served[id] == 0 {
+			t.Errorf("fallback never served article %s", id)
+		}
 	}
 	if n := bodyRequests(primary); n != 0 {
 		t.Errorf("the downed primary saw %d article requests", n)
