@@ -6624,7 +6624,22 @@ components:
                 }
               title: { type: string }
               severity: { type: string, enum: [info, warning, error] }
-              detail: { type: string, description: Plain explanation. }
+              detail:
+                {
+                  type: string,
+                  description: "Plain explanation, in English. The web app writes it in the language of the person from code and params.",
+                }
+              code:
+                {
+                  type: string,
+                  description: "Stable code of the finding (one check can find several kinds), for example servers_none, servers_no_tls, folder_slow, clock_off. Absent in a build that does not send it.",
+                }
+              params:
+                {
+                  type: object,
+                  additionalProperties: true,
+                  description: "The facts behind the finding, for example names (server names), role, path, bytes_per_sec, seconds. Which keys exist depends on code.",
+                }
               fix:
                 type: object
                 description: The screen of the setting that fixes it.

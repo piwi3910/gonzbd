@@ -69,6 +69,12 @@ type Check struct {
 	Severity Severity `json:"severity"`
 	// Detail says in plain language what is wrong and why it matters.
 	Detail string `json:"detail"`
+	// Code names the finding (one check can find several kinds) and Params
+	// are the facts behind it, so the interface can write Title and Detail in
+	// the language of the person. Title and Detail stay as the English
+	// fallback for a client that does not know the code.
+	Code   string         `json:"code,omitempty"`
+	Params map[string]any `json:"params,omitempty"`
 	// Fix is the setting that resolves it.
 	Fix *Link `json:"fix,omitempty"`
 }
@@ -382,6 +388,9 @@ var (
 	fixSpeed   = &Link{"Run a server speed test", "#/diagnostics"}
 )
 
+// P is the facts behind a finding, sent as Check.Params.
+type P = map[string]any
+
 func names(list []string) string {
 	switch len(list) {
 	case 0:
@@ -416,10 +425,10 @@ func (s *Service) serverChecks(ctx context.Context, cs *checker) {
 	cs.run("servers", func(add func(Check)) {
 		switch {
 		case len(list) == 0:
-			add(Check{Title: "No servers are configured", Severity: SevError, Fix: fixServers,
+			add(Check{Code: "servers_none", Title: "No servers are configured", Severity: SevError, Fix: fixServers,
 				Detail: "Without a news server nothing can be downloaded. Add the server of your Usenet provider."})
 		case len(on) == 0:
-			add(Check{Title: "No server is switched on", Severity: SevError, Fix: fixServers,
+			add(Check{Code: "servers_all_off", Title: "No server is switched on", Severity: SevError, Fix: fixServers,
 				Detail: "Every server is disabled or has no connections, so queued jobs cannot download."})
 		default:
 			primary := false
@@ -427,7 +436,7 @@ func (s *Service) serverChecks(ctx context.Context, cs *checker) {
 				primary = primary || v.Role != servers.RoleFallback
 			}
 			if !primary {
-				add(Check{Title: "Only fallback servers are switched on", Severity: SevError, Fix: fixServers,
+				add(Check{Code: "servers_only_fallback", Title: "Only fallback servers are switched on", Severity: SevError, Fix: fixServers,
 					Detail: "Fallback servers are asked only for articles the primary servers could not supply. Switch on or add a primary server."})
 			}
 		}
@@ -444,7 +453,7 @@ func (s *Service) serverChecks(ctx context.Context, cs *checker) {
 			if len(off) == 1 {
 				verb = "connects"
 			}
-			add(Check{Title: "Not every server uses TLS", Severity: SevWarning, Fix: fixServers,
+			add(Check{Code: "servers_no_tls", Params: P{"names": off}, Title: "Not every server uses TLS", Severity: SevWarning, Fix: fixServers,
 				Detail: names(off) + " " + verb + " without TLS, so the username, the password and every article cross the network unencrypted. Switch TLS on and use the provider's TLS port, often 563."})
 		}
 	})
@@ -462,15 +471,15 @@ func (s *Service) serverChecks(ctx context.Context, cs *checker) {
 			}
 		}
 		if len(noUser) > 0 {
-			add(Check{Title: "A server has no username", Severity: SevInfo, Fix: fixServers,
+			add(Check{Code: "server_no_username", Params: P{"names": noUser}, Title: "A server has no username", Severity: SevInfo, Fix: fixServers,
 				Detail: names(noUser) + " has no username. Most providers require one; without it connecting usually fails."})
 		}
 		if len(lowConns) > 0 {
-			add(Check{Title: "A server allows few connections", Severity: SevInfo, Fix: fixServers,
+			add(Check{Code: "server_few_connections", Params: P{"names": lowConns, "limit": LowConns}, Title: "A server allows few connections", Severity: SevInfo, Fix: fixServers,
 				Detail: names(lowConns) + " allows fewer than " + fmt.Sprint(LowConns) + " connections. That is right for a small allowance; with a larger one, raise it so the line can be used fully. The ceiling is not a target: gonzbd decides how many to use."})
 		}
 		if len(lowRet) > 0 {
-			add(Check{Title: "A server has a low retention", Severity: SevInfo, Fix: fixServers,
+			add(Check{Code: "server_low_retention", Params: P{"names": lowRet, "days": LowRetentionDays}, Title: "A server has a low retention", Severity: SevInfo, Fix: fixServers,
 				Detail: names(lowRet) + " is set to less than " + fmt.Sprint(LowRetentionDays) + " days of retention. Unless skipping is switched on the figure only orders servers, but older posts are less likely to be there."})
 		}
 	})
@@ -492,7 +501,7 @@ func (s *Service) destinationChecks(ctx context.Context, cs *checker) {
 			}
 		}
 		if len(off) > 0 {
-			add(Check{Title: "A backup destination does not verify its certificate", Severity: SevWarning, Fix: fixBackup,
+			add(Check{Code: "backup_no_verify", Params: P{"names": off}, Title: "A backup destination does not verify its certificate", Severity: SevWarning, Fix: fixBackup,
 				Detail: names(off) + " accepts any certificate, so anyone on the path could read or replace the backups sent there. Pin the certificate's fingerprint or use a certificate the system trusts, then switch verification back on."})
 		}
 	})
@@ -505,28 +514,32 @@ func (s *Service) folderChecks(ctx context.Context, sl *slow, cs *checker) {
 	dirs := s.d.Dirs()
 	cs.run("folders_distinct", func(add func(Check)) {
 		var bad []string
+		var pairs []P
 		for i, a := range dirs {
 			for _, b := range dirs[i+1:] {
 				if a.Path != "" && b.Path != "" && overlaps(a.Path, b.Path) {
 					bad = append(bad, "the "+a.Role+" folder ("+a.Path+") and the "+b.Role+" folder ("+b.Path+")")
+					pairs = append(pairs, P{"a_role": a.Role, "a_path": a.Path, "b_role": b.Role, "b_path": b.Path})
 				}
 			}
 		}
 		if len(bad) > 0 {
-			add(Check{Title: "Folders overlap", Severity: SevWarning, Fix: fixStorage,
+			add(Check{Code: "folders_overlap", Params: P{"pairs": pairs}, Title: "Folders overlap", Severity: SevWarning, Fix: fixStorage,
 				Detail: names(bad) + " are the same or one lies inside the other. Cleanup of one can then reach the other's files; give each its own folder."})
 		}
 	})
 	if sl != nil {
 		cs.run("folders_writable", func(add func(Check)) {
 			var bad []string
+			var items []P
 			for _, role := range []string{"incomplete", "complete", "temp"} {
 				if r, ok := sl.disks[role]; ok && r.Err != nil {
 					bad = append(bad, "the "+role+" folder ("+r.Dir.Path+"): "+shortErr(r.Err))
+					items = append(items, P{"role": role, "path": r.Dir.Path, "error": shortErr(r.Err)})
 				}
 			}
 			if len(bad) > 0 {
-				add(Check{Title: "A folder cannot be written", Severity: SevError, Fix: fixStorage,
+				add(Check{Code: "folder_unwritable", Params: P{"items": items}, Title: "A folder cannot be written", Severity: SevError, Fix: fixStorage,
 					Detail: strings.Join(bad, "; ") + ". Jobs cannot download or publish there. Check that it exists and that gonzbd's user may write to it."})
 			}
 		})
@@ -543,10 +556,10 @@ func (s *Service) folderChecks(ctx context.Context, sl *slow, cs *checker) {
 				rate := r.Fig.BytesPerSec
 				switch {
 				case rate < BrokenDiskBytes:
-					add(Check{Title: "The " + role + " folder writes very slowly", Severity: SevWarning, Fix: fixStorage,
+					add(Check{Code: "folder_very_slow", Params: P{"role": role, "path": r.Dir.Path, "bytes_per_sec": rate}, Title: "The " + role + " folder writes very slowly", Severity: SevWarning, Fix: fixStorage,
 						Detail: fmt.Sprintf("A short synced write to %s ran at %s. Downloads cannot be written faster than that. Point the folder at a local disk or SSD; a network share or an SD card is the usual cause.", r.Dir.Path, rateText(rate))})
 				case rate < SlowDiskBytes || (line > 0 && rate < float64(line) && role == "incomplete"):
-					add(Check{Title: "The " + role + " folder writes slowly", Severity: SevWarning, Fix: fixStorage,
+					add(Check{Code: "folder_slow", Params: P{"role": role, "path": r.Dir.Path, "bytes_per_sec": rate, "line_bytes_per_sec": line}, Title: "The " + role + " folder writes slowly", Severity: SevWarning, Fix: fixStorage,
 						Detail: fmt.Sprintf("A short synced write to %s ran at %s%s. If downloads stay below your line speed, run the disk test on the Diagnostics page.", r.Dir.Path, rateText(rate), lineText(line))})
 				}
 			}
@@ -568,13 +581,13 @@ func (s *Service) folderChecks(ctx context.Context, sl *slow, cs *checker) {
 	split := storage.CheckHardLinks(s.d.Dev, inc, comp, "")
 	cs.run("folders_filesystem", func(add func(Check)) {
 		if split != nil {
-			add(Check{Title: "Incomplete and complete folders are on different filesystems", Severity: SevWarning, Fix: fixStorage,
+			add(Check{Code: "folders_split_filesystem", Title: "Incomplete and complete folders are on different filesystems", Severity: SevWarning, Fix: fixStorage,
 				Detail: "Finished jobs cannot be moved into place with a rename. gonzbd copies them, checks the copy and then publishes it, which takes extra time and about one more job's worth of free space. Put both folders on one filesystem to publish with a rename."})
 		}
 	})
 	cs.run("hardlinks_filesystem", func(add func(Check)) {
 		if hard && split != nil {
-			add(Check{Title: "Hard links are on, but the folders are on different filesystems", Severity: SevWarning, Fix: fixPP,
+			add(Check{Code: "hardlinks_split_filesystem", Params: P{"error": split.Error()}, Title: "Hard links are on, but the folders are on different filesystems", Severity: SevWarning, Fix: fixPP,
 				Detail: "Hard-linking verified files into the output folder needs both folders on one filesystem, so the setting does nothing here (" + split.Error() + "). Put the folders on one filesystem or switch hard links off."})
 		}
 	})
@@ -626,7 +639,7 @@ func (s *Service) connectionCheck(ctx context.Context, cs *checker) {
 		if measured {
 			basis = "a server test measured about " + rateText(per) + " per connection"
 		}
-		add(Check{Title: "Too few connections for the line speed", Severity: SevWarning, Fix: fixSpeed,
+		add(Check{Code: "connections_too_few", Params: P{"line_bytes_per_sec": line, "total": total, "per_conn_bytes_per_sec": per, "measured": measured, "need": need}, Title: "Too few connections for the line speed", Severity: SevWarning, Fix: fixSpeed,
 			Detail: fmt.Sprintf("The measured line speed is %s. With %s allowed and %s, about %s are needed to fill it. Raise the allowance if the provider gives you more, or accept that downloads stay below the line.",
 				rateText(float64(line)), count(total, "connection", "connections"), basis, count(need, "connection", "connections"))})
 	})
@@ -639,7 +652,7 @@ func (s *Service) clockCheck(sl *slow, cs *checker) {
 	c := sl.clock
 	cs.run("clock", func(add func(Check)) {
 		if c.Err != nil {
-			add(Check{Title: "The clock could not be compared", Severity: SevInfo, Fix: fixNetwork,
+			add(Check{Code: "clock_unknown", Params: P{"error": shortErr(c.Err)}, Title: "The clock could not be compared", Severity: SevInfo, Fix: fixNetwork,
 				Detail: "No news server or web address answered with its time (" + shortErr(c.Err) + "), so the clock was not checked."})
 			return
 		}
@@ -650,11 +663,13 @@ func (s *Service) clockCheck(sl *slow, cs *checker) {
 		}
 		text := fmt.Sprintf("This machine's clock is %s %s by %s. Certificates, schedules and the dates of RSS items depend on it; set up time synchronisation (NTP) on the host.",
 			dir, c.Source, abs.Round(time.Second))
+		// seconds is the size of the difference; ahead says which way.
+		skew := P{"seconds": int64(abs.Round(time.Second) / time.Second), "ahead": c.Offset >= 0, "source": c.Source}
 		switch {
 		case abs >= SkewError:
-			add(Check{Title: "The clock is far off", Severity: SevError, Detail: text, Fix: fixGeneral})
+			add(Check{Code: "clock_far_off", Params: skew, Title: "The clock is far off", Severity: SevError, Detail: text, Fix: fixGeneral})
 		case abs >= SkewWarn:
-			add(Check{Title: "The clock is off", Severity: SevWarning, Detail: text, Fix: fixGeneral})
+			add(Check{Code: "clock_off", Params: skew, Title: "The clock is off", Severity: SevWarning, Detail: text, Fix: fixGeneral})
 		}
 	})
 }
