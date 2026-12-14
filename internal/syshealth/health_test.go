@@ -225,6 +225,34 @@ func TestHealthChecks(t *testing.T) {
 			t.Fatalf("destinations: %+v", c)
 		}
 	})
+	t.Run("every finding carries a code and the facts the interface words it from", func(t *testing.T) {
+		plain := srv("plain")
+		plain.TLS = false
+		d := base()
+		d.Servers = list(srv("a"), plain)
+		d.Clock = func(context.Context) (time.Duration, string, error) {
+			return -45 * time.Second, "the news server a", nil
+		}
+		d.Probe = fastProbe(10 << 20)
+		r := run(d)
+		for _, c := range r.Checks {
+			if c.Code == "" {
+				t.Errorf("finding of %s has no code: %+v", c.ID, c)
+			}
+		}
+		c := find(r, "servers_tls")
+		if names, _ := c.Params["names"].([]string); c.Code != "servers_no_tls" || len(names) != 1 || names[0] != "plain" {
+			t.Fatalf("servers_tls: %+v", c)
+		}
+		c = find(r, "clock")
+		if c.Code != "clock_off" || c.Params["seconds"] != int64(45) || c.Params["ahead"] != false || c.Params["source"] != "the news server a" {
+			t.Fatalf("clock: %+v", c)
+		}
+		c = find(r, "disk_speed")
+		if c.Code != "folder_slow" || c.Params["role"] != "incomplete" || c.Params["bytes_per_sec"] != float64(10<<20) {
+			t.Fatalf("disk_speed: %+v", c)
+		}
+	})
 	t.Run("what NZBGet's SystemHealth flags for a server", func(t *testing.T) {
 		s := srv("thin")
 		s.Username, s.MaxConns, s.RetentionDays = "", 4, 30
