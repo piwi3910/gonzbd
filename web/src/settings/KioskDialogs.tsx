@@ -2,6 +2,7 @@ import { useState } from "react";
 import { api } from "../api/client.ts";
 import { signInLink } from "../auth/kioskLink.ts";
 import { Button, Input, Modal } from "../ds/index.ts";
+import { t } from "../i18n/index.ts";
 import type { Push } from "./common.tsx";
 import { errorText } from "./helpers.ts";
 import type { KioskToken, UserRow } from "./users.ts";
@@ -25,12 +26,12 @@ export function ShownLink({
   async function copy() {
     try {
       await navigator.clipboard.writeText(link);
-      push({ tone: "good", title: "Link copied" });
+      push({ tone: "good", title: t("settings.kioskDialogs.linkCopied") });
     } catch {
       push({
         tone: "warn",
-        title: "Could not copy",
-        body: "Select the link and copy it by hand.",
+        title: t("settings.kioskDialogs.copyFailed"),
+        body: t("settings.kioskDialogs.copyFailed.body"),
       });
     }
   }
@@ -38,10 +39,12 @@ export function ShownLink({
     <Modal
       title={
         rotated
-          ? `New sign-in link for ${shown.username}`
-          : `Sign-in link for ${shown.username}`
+          ? t("settings.kioskDialogs.newLink.title", {
+              username: shown.username,
+            })
+          : t("settings.kioskDialogs.link.title", { username: shown.username })
       }
-      description="Copy it now. It is shown only once; gonzbd keeps just a hash and cannot show it again."
+      description={t("settings.kioskDialogs.link.description")}
       onClose={onClose}
       width={560}
       actions={
@@ -52,24 +55,24 @@ export function ShownLink({
             icon="copy"
             onClick={() => void copy()}
           >
-            Copy link
+            {t("settings.kioskDialogs.copyLink")}
           </Button>
           <Button size="sm" onClick={onClose}>
-            Done
+            {t("common.done")}
           </Button>
         </>
       }
     >
       <Input
-        label="Sign-in link"
+        label={t("settings.kioskDialogs.link.label")}
         mono
         readOnly
         value={link}
         onFocus={(e) => e.target.select()}
         hint={
           rotated
-            ? "The old link stopped working and the kiosk was signed out. Open this one on the display."
-            : "Open it once on the display. It signs in as a viewer and then removes the token from the address."
+            ? t("settings.kioskDialogs.link.hintRotated")
+            : t("settings.kioskDialogs.link.hint")
         }
       />
     </Modal>
@@ -108,7 +111,12 @@ export function TokenAction({
         );
       } else {
         await api(`/api/v1/users/${user.id}/token`, { method: "DELETE" });
-        push({ tone: "good", title: `${user.username}'s token was revoked` });
+        push({
+          tone: "good",
+          title: t("settings.kioskDialogs.revoked", {
+            username: user.username,
+          }),
+        });
         onRevoked();
       }
     } catch (e) {
@@ -121,14 +129,14 @@ export function TokenAction({
     <Modal
       title={
         rotate
-          ? `Rotate the token of ${user.username}?`
-          : `Revoke the token of ${user.username}?`
+          ? t("settings.kioskDialogs.rotate.title", { username: user.username })
+          : t("settings.kioskDialogs.revoke.title", { username: user.username })
       }
       onClose={onClose}
       actions={
         <>
           <Button variant="ghost" onClick={onClose}>
-            Cancel
+            {t("common.cancel")}
           </Button>
           <Button
             variant="danger"
@@ -136,14 +144,16 @@ export function TokenAction({
             disabled={busy}
             onClick={() => void go()}
           >
-            {rotate ? "Rotate token" : "Revoke token"}
+            {rotate
+              ? t("settings.kioskDialogs.rotate.action")
+              : t("settings.kioskDialogs.revoke.action")}
           </Button>
         </>
       }
     >
       {rotate
-        ? `The current link stops working and ${user.username} is signed out at once. You get a new link to open on the display.`
-        : `${user.username} is signed out at once and cannot sign in until you rotate the token to make a new link.`}
+        ? t("settings.kioskDialogs.rotate.body", { username: user.username })
+        : t("settings.kioskDialogs.revoke.body", { username: user.username })}
       {error && (
         <p className="gz-set-err" role="alert">
           {error}

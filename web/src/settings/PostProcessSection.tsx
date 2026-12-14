@@ -8,9 +8,11 @@ import {
   SettingsSection,
   Switch,
 } from "../ds/index.ts";
+import { t } from "../i18n/index.ts";
 import { LoadState, type Push } from "./common.tsx";
 import { errorField, errorText } from "./helpers.ts";
 import { useLoad } from "./hooks.ts";
+import { fillSlot, SLOT } from "./rich.tsx";
 import { UnpackingPolicy } from "./UnpackingPolicy.tsx";
 
 export interface PostProcessSettings {
@@ -43,10 +45,13 @@ export interface PostProcessSettings {
   duplicate_action: "refuse" | "allow" | "pause" | "fail" | "backup";
 }
 
-const ACTIONS = [
-  { value: "fail", label: "Fail early and report it through the API" },
-  { value: "pause", label: "Pause and ask me" },
-  { value: "download", label: "Download anyway" },
+const actions = () => [
+  { value: "fail", label: t("settings.postProcessSection.action.fail") },
+  { value: "pause", label: t("settings.postProcessSection.action.pause") },
+  {
+    value: "download",
+    label: t("settings.postProcessSection.action.download"),
+  },
 ];
 
 /** "2%" for 0.02; trailing zeros dropped. */
@@ -88,7 +93,7 @@ export function PostProcessSection({
         loading={pp.loading}
         error={pp.error}
         onRetry={pp.reload}
-        what="post-processing settings"
+        what={t("settings.postProcessSection.what")}
       />
     );
   }
@@ -96,12 +101,14 @@ export function PostProcessSection({
   async function save() {
     if (!v) return;
     const r = parsePercent(rate);
-    const t = parsePercent(threshold);
+    const th = parsePercent(threshold);
     const errs: Record<string, string> = {};
     if (only !== "unpacking" && (r === null || r < 0.001 || r > 1))
-      errs.sample_rate = "Enter a share from 0.1% to 100%.";
-    if (only !== "unpacking" && (t === null || t > 1))
-      errs.fail_early_threshold = "Enter 0% to 100%.";
+      errs.sample_rate = t("settings.postProcessSection.sampleRateError");
+    if (only !== "unpacking" && (th === null || th > 1))
+      errs.fail_early_threshold = t(
+        "settings.postProcessSection.thresholdError",
+      );
     setErrors(errs);
     if (Object.keys(errs).length > 0) return;
     setBusy(true);
@@ -114,7 +121,7 @@ export function PostProcessSection({
             health_check_on_intake: v.health_check_on_intake,
             sample_rate: only === "unpacking" ? v.sample_rate : r,
             fail_early_threshold:
-              only === "unpacking" ? v.fail_early_threshold : t,
+              only === "unpacking" ? v.fail_early_threshold : th,
             incomplete_action: v.incomplete_action,
             direct_unpack: v.direct_unpack,
             deobfuscate: v.deobfuscate,
@@ -125,25 +132,30 @@ export function PostProcessSection({
         },
       );
       pp.set(next);
-      push({ tone: "good", title: "Post-processing settings saved" });
+      push({ tone: "good", title: t("settings.postProcessSection.saved") });
     } catch (e) {
       const f = errorField(e);
       if (f) setErrors({ [f]: errorText(e) });
-      else push({ tone: "bad", title: "Could not save", body: errorText(e) });
+      else
+        push({
+          tone: "bad",
+          title: t("common.couldNotSave"),
+          body: errorText(e),
+        });
     } finally {
       setBusy(false);
     }
   }
 
-  const footerFor = (what: string) => (
+  const footerFor = (aria: string) => (
     <Button
       size="sm"
       icon="check"
-      aria-label={`Save ${what}`}
+      aria-label={aria}
       disabled={busy}
       onClick={() => void save()}
     >
-      Save
+      {t("common.save")}
     </Button>
   );
 
@@ -151,16 +163,19 @@ export function PostProcessSection({
     <>
       {only !== "unpacking" && (
         <SettingsSection
-          title="Health check before download"
-          description="Asks each server whether a sample of articles exists before spending bandwidth"
-          footer={footerFor("health check")}
+          title={t("settings.postProcessSection.health.title")}
+          description={t("settings.postProcessSection.health.description")}
+          footer={footerFor(t("settings.postProcessSection.saveHealth.aria"))}
         >
           <SettingsRow
-            label="Check new jobs"
-            description={`Samples ${percent(v.sample_rate)} of articles, at least ${v.sample_min}, on every enabled server`}
+            label={t("settings.postProcessSection.check")}
+            description={t("settings.postProcessSection.check.hint", {
+              percent: percent(v.sample_rate),
+              min: v.sample_min,
+            })}
           >
             <Switch
-              aria-label="Health check"
+              aria-label={t("settings.postProcessSection.check.aria")}
               checked={v.health_check_on_intake}
               onChange={(e) =>
                 setV({ ...v, health_check_on_intake: e.target.checked })
@@ -168,8 +183,8 @@ export function PostProcessSection({
             />
           </SettingsRow>
           <SettingsRow
-            label="Sample size"
-            description="Share of a job's articles to ask about"
+            label={t("settings.postProcessSection.sampleSize")}
+            description={t("settings.postProcessSection.sampleSize.hint")}
           >
             <div className="gz-set-w gz-set-w--120">
               <Input
@@ -177,20 +192,20 @@ export function PostProcessSection({
                 mono
                 value={rate}
                 error={errors.sample_rate}
-                aria-label="Sample size"
+                aria-label={t("settings.postProcessSection.sampleSize")}
                 onChange={(e) => setRate(e.target.value)}
               />
             </div>
           </SettingsRow>
           <SettingsRow
-            label="When a job looks incomplete"
-            description="Below the repairable threshold even with par2"
+            label={t("settings.postProcessSection.incomplete")}
+            description={t("settings.postProcessSection.incomplete.hint")}
           >
             <div className="gz-set-w gz-set-w--240">
               <Select
                 size="sm"
-                aria-label="Incomplete action"
-                options={ACTIONS}
+                aria-label={t("settings.postProcessSection.incomplete.aria")}
+                options={actions()}
                 value={v.incomplete_action}
                 onChange={(e) =>
                   setV({
@@ -203,8 +218,8 @@ export function PostProcessSection({
             </div>
           </SettingsRow>
           <SettingsRow
-            label="Fail early threshold"
-            description="Report failure through the API right away"
+            label={t("settings.postProcessSection.failEarly")}
+            description={t("settings.postProcessSection.failEarly.hint")}
           >
             <div className="gz-set-w gz-set-w--120">
               <Input
@@ -212,7 +227,7 @@ export function PostProcessSection({
                 mono
                 value={threshold}
                 error={errors.fail_early_threshold}
-                aria-label="Threshold"
+                aria-label={t("settings.postProcessSection.threshold.aria")}
                 onChange={(e) => setThreshold(e.target.value)}
               />
             </div>
@@ -221,33 +236,35 @@ export function PostProcessSection({
       )}
       {only !== "health" && (
         <SettingsSection
-          title="Unpacking"
-          description="Categories can override this on the Storage and categories pane"
-          footer={footerFor("unpacking")}
+          title={t("settings.postProcessSection.unpacking.title")}
+          description={t("settings.postProcessSection.unpacking.description")}
+          footer={footerFor(
+            t("settings.postProcessSection.saveUnpacking.aria"),
+          )}
         >
           <SettingsRow
-            label="Direct unpack by default"
-            description="Extract archives while the rest downloads; finishes sooner on large jobs, uses more disk I/O"
+            label={t("settings.postProcessSection.directUnpack")}
+            description={t("settings.postProcessSection.directUnpack.hint")}
           >
             <Switch
-              aria-label="Direct unpack by default"
+              aria-label={t("settings.postProcessSection.directUnpack")}
               checked={v.direct_unpack}
               onChange={(e) => setV({ ...v, direct_unpack: e.target.checked })}
             />
           </SettingsRow>
           <SettingsRow
-            label="Rename obfuscated files"
-            description="Gives files with hash-like names their real name from the archive headers, the NZB subject or the file type, and names the largest media file after the job. Every rename is listed in the job's log"
+            label={t("settings.postProcessSection.deobfuscate")}
+            description={t("settings.postProcessSection.deobfuscate.hint")}
           >
             <Switch
-              aria-label="Rename obfuscated files"
+              aria-label={t("settings.postProcessSection.deobfuscate")}
               checked={v.deobfuscate}
               onChange={(e) => setV({ ...v, deobfuscate: e.target.checked })}
             />
           </SettingsRow>
           <SettingsRow
-            label="Leave these extensions alone"
-            description="Files with these extensions are never renamed to the job name, for example .iso .avi"
+            label={t("settings.postProcessSection.skipExt")}
+            description={t("settings.postProcessSection.skipExt.hint")}
           >
             <div className="gz-set-w gz-set-w--240">
               <Input
@@ -256,7 +273,7 @@ export function PostProcessSection({
                 value={v.deobfuscate_skip_ext}
                 error={errors.deobfuscate_skip_ext}
                 placeholder=".iso .avi"
-                aria-label="Extensions to leave alone"
+                aria-label={t("settings.postProcessSection.skipExt.aria")}
                 disabled={!v.deobfuscate}
                 onChange={(e) =>
                   setV({ ...v, deobfuscate_skip_ext: e.target.value })
@@ -265,29 +282,27 @@ export function PostProcessSection({
             </div>
           </SettingsRow>
           <SettingsRow
-            label="Remove sample files"
-            description="Deletes files named sample or proof that are far smaller than the main video, and the folders that leaves empty. Files that are not part of the job are never touched"
+            label={t("settings.postProcessSection.removeSamples")}
+            description={t("settings.postProcessSection.removeSamples.hint")}
           >
             <Switch
-              aria-label="Remove sample files"
+              aria-label={t("settings.postProcessSection.removeSamples")}
               checked={v.remove_samples}
               onChange={(e) => setV({ ...v, remove_samples: e.target.checked })}
             />
           </SettingsRow>
           <SettingsRow
-            label="Hard-link finished files while downloading"
+            label={t("settings.postProcessSection.hardlink")}
             description={
               <>
-                A file that is complete and verified (not an archive or a PAR2
-                file) is linked into the job&apos;s folder in Complete as soon
-                as it is done. The final output keeps the links; if the job
-                fails they are removed again. Needs Incomplete and Complete on
-                one filesystem.
+                {t("settings.postProcessSection.hardlink.hint")}
                 {!v.hardlink_possible && (
                   <>
                     {" "}
                     <span role="status">
-                      Not possible now: {v.hardlink_reason}
+                      {t("settings.postProcessSection.hardlink.notPossible", {
+                        reason: v.hardlink_reason,
+                      })}
                     </span>
                   </>
                 )}
@@ -301,7 +316,7 @@ export function PostProcessSection({
             }
           >
             <Switch
-              aria-label="Hard-link finished files while downloading"
+              aria-label={t("settings.postProcessSection.hardlink")}
               checked={v.hardlink}
               disabled={!v.hardlink_possible && !v.hardlink}
               onChange={(e) => setV({ ...v, hardlink: e.target.checked })}
@@ -312,8 +327,12 @@ export function PostProcessSection({
       {only === "unpacking" && <UnpackingPolicy push={push} />}
       {only === "unpacking" && (
         <p className="gz-set-note">
-          Health check settings are in{" "}
-          <a href="#/settings/storage">Storage and categories</a>.
+          {fillSlot(
+            t("settings.postProcessSection.healthNote", { link: SLOT }),
+            <a href="#/settings/storage">
+              {t("settings.postProcessSection.healthNote.link")}
+            </a>,
+          )}
         </p>
       )}
     </>

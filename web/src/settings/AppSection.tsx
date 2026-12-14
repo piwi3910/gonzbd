@@ -1,3 +1,4 @@
+import { t } from "../i18n/index.ts";
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { api, ApiError } from "../api/client.ts";
 import {
@@ -40,7 +41,7 @@ export function QrCode({ text, label }: { text: string; label: string }) {
       return null;
     }
   }, [text]);
-  if (!m) return <p className="hint">The address is too long for a QR code.</p>;
+  if (!m) return <p className="hint">{t("settings.appSection.qrTooLong")}</p>;
   const quiet = 4;
   const size = m.length + quiet * 2;
   let d = "";
@@ -79,11 +80,11 @@ export function AppSection({ push }: { push: Push }) {
   async function installApp() {
     try {
       if (await promptInstall())
-        push({ tone: "good", title: "gonzbd is being installed" });
+        push({ tone: "good", title: t("settings.appSection.install.started") });
     } catch (e) {
       push({
         tone: "bad",
-        title: "Could not install the app",
+        title: t("settings.appSection.install.failed"),
         body: errorText(e),
       });
     }
@@ -106,7 +107,7 @@ export function AppSection({ push }: { push: Push }) {
       else
         push({
           tone: "bad",
-          title: "Could not load the push settings",
+          title: t("settings.appSection.loadFailed"),
           body: errorText(e),
         });
     }
@@ -122,17 +123,19 @@ export function AppSection({ push }: { push: Push }) {
         const d = await enableOnThisDevice();
         push({
           tone: "good",
-          title: "Push is on for this device",
-          body: `${d.device} will get notifications.`,
+          title: t("settings.appSection.pushOn"),
+          body: t("settings.appSection.pushOnBody", { device: d.device }),
         });
       } else {
         await disableOnThisDevice();
-        push({ tone: "good", title: "Push is off for this device" });
+        push({ tone: "good", title: t("settings.appSection.pushOff") });
       }
     } catch (e) {
       push({
         tone: "bad",
-        title: on ? "Could not turn push on" : "Could not turn push off",
+        title: on
+          ? t("settings.appSection.turnOnFailed")
+          : t("settings.appSection.turnOffFailed"),
         body: errorText(e),
       });
     } finally {
@@ -153,16 +156,23 @@ export function AppSection({ push }: { push: Push }) {
         r.failed === 0
           ? {
               tone: "good",
-              title: `Test sent to ${r.sent} device${r.sent === 1 ? "" : "s"}`,
+              title: t("settings.appSection.testSent", { count: r.sent }),
             }
           : {
               tone: "bad",
-              title: `Test reached ${r.sent} of ${r.sent + r.failed} devices`,
-              body: "A device that stays unreachable is removed once its push service says it expired.",
+              title: t("settings.appSection.testPartial", {
+                sent: r.sent,
+                total: r.sent + r.failed,
+              }),
+              body: t("settings.appSection.testPartialBody"),
             },
       );
     } catch (e) {
-      push({ tone: "bad", title: "The test push failed", body: errorText(e) });
+      push({
+        tone: "bad",
+        title: t("settings.appSection.testFailed"),
+        body: errorText(e),
+      });
     } finally {
       await load();
     }
@@ -172,11 +182,14 @@ export function AppSection({ push }: { push: Push }) {
     try {
       await api(`/api/v1/push/subscriptions/${d.id}`, { method: "DELETE" });
       if (d.id === thisId) await disableOnThisDevice().catch(() => undefined);
-      push({ tone: "good", title: `${d.device} removed` });
+      push({
+        tone: "good",
+        title: t("settings.appSection.removed", { device: d.device }),
+      });
     } catch (e) {
       push({
         tone: "bad",
-        title: `Could not remove ${d.device}`,
+        title: t("settings.appSection.removeFailed", { device: d.device }),
         body: errorText(e),
       });
     } finally {
@@ -205,7 +218,9 @@ export function AppSection({ push }: { push: Push }) {
       setQuiet(quietText(st));
       push({
         tone: "good",
-        title: p.start ? "Quiet hours saved" : "Quiet hours turned off",
+        title: p.start
+          ? t("settings.appSection.quietSaved")
+          : t("settings.appSection.quietOff"),
       });
     } catch (e) {
       setQuietErr(errorText(e));
@@ -216,28 +231,31 @@ export function AppSection({ push }: { push: Push }) {
   const names = devices?.map((d) => d.device).join(", ");
   const listed =
     devices === null
-      ? "Loading…"
+      ? t("common.loading")
       : n === 0
-        ? "No device is subscribed. Turn it on to get notifications here."
-        : `${n} device${n === 1 ? "" : "s"} subscribed · ${names}`;
+        ? t("settings.appSection.noDevice")
+        : t("settings.appSection.devicesSubscribed", {
+            count: n,
+            names: names ?? "",
+          });
   const description = why ? `${listed} ${why}` : listed;
 
   return (
     <>
       <SettingsSection
-        title="Phone and desktop app"
-        description="Install gonzbd from the browser; no app store"
+        title={t("settings.appSection.title")}
+        description={t("settings.appSection.description")}
       >
         <SettingsRow
-          label="Install as app"
+          label={t("settings.appSection.install")}
           description={
             install.installed
-              ? "gonzbd is installed on this device"
+              ? t("settings.appSection.install.installed")
               : isIos()
-                ? "Tap Share in Safari, then choose Add to Home Screen"
+                ? t("settings.appSection.install.ios")
                 : install.canPrompt
-                  ? "Adds gonzbd to this device's apps, with its own window"
-                  : "Open this page on your phone and choose Add to Home Screen"
+                  ? t("settings.appSection.install.prompt")
+                  : t("settings.appSection.install.hint")
           }
         >
           <span className="gz-chanrow__control">
@@ -248,7 +266,7 @@ export function AppSection({ push }: { push: Push }) {
                 icon="download"
                 onClick={() => void installApp()}
               >
-                Install app
+                {t("settings.appSection.installButton")}
               </Button>
             )}
             <Button
@@ -257,13 +275,16 @@ export function AppSection({ push }: { push: Push }) {
               icon="smartphone"
               onClick={() => setQr(true)}
             >
-              Show QR code
+              {t("settings.appSection.showQr")}
             </Button>
           </span>
         </SettingsRow>
         {!unavailable && (
           <>
-            <SettingsRow label="Push notifications" description={description}>
+            <SettingsRow
+              label={t("settings.appSection.push")}
+              description={description}
+            >
               <span className="gz-chanrow__control">
                 <Button
                   variant="secondary"
@@ -272,10 +293,10 @@ export function AppSection({ push }: { push: Push }) {
                   disabled={n === 0}
                   onClick={() => void test()}
                 >
-                  Send test
+                  {t("settings.appSection.sendTest")}
                 </Button>
                 <Switch
-                  aria-label="Push"
+                  aria-label={t("settings.appSection.pushAria")}
                   checked={!!thisId && !!devices?.some((d) => d.id === thisId)}
                   disabled={busy || !!why || devices === null}
                   onChange={(e) => void toggle(e.target.checked)}
@@ -283,8 +304,8 @@ export function AppSection({ push }: { push: Push }) {
               </span>
             </SettingsRow>
             <SettingsRow
-              label="Quiet hours"
-              description="No push between these times, except failures"
+              label={t("settings.appSection.quiet")}
+              description={t("settings.appSection.quiet.hint")}
             >
               <div
                 className="gz-set-w"
@@ -293,7 +314,7 @@ export function AppSection({ push }: { push: Push }) {
                 <Input
                   size="sm"
                   mono
-                  aria-label="Quiet hours"
+                  aria-label={t("settings.appSection.quiet")}
                   placeholder="23:00–07:00"
                   value={quiet}
                   error={quietErr || undefined}
@@ -309,22 +330,33 @@ export function AppSection({ push }: { push: Push }) {
             {devices?.map((d) => (
               <SettingsRow
                 key={d.id}
-                label={d.device + (d.id === thisId ? " (this device)" : "")}
+                label={
+                  d.id === thisId
+                    ? t("settings.appSection.thisDevice", { device: d.device })
+                    : d.device
+                }
                 description={
                   <>
                     {d.endpoint_host}
                     {" · "}
                     {d.last_at
                       ? d.last_ok
-                        ? `last push ${formatClock(d.last_at)}`
-                        : `last push failed: ${d.last_error ?? "no answer"}`
-                      : "no push sent yet"}
+                        ? t("settings.appSection.lastPush", {
+                            time: formatClock(d.last_at),
+                          })
+                        : t("settings.appSection.lastPushFailed", {
+                            error:
+                              d.last_error ?? t("settings.appSection.noAnswer"),
+                          })
+                      : t("settings.appSection.noPushYet")}
                   </>
                 }
               >
                 <IconButton
                   icon="trash-2"
-                  label={`Remove ${d.device}`}
+                  label={t("settings.appSection.removeDevice", {
+                    device: d.device,
+                  })}
                   onClick={() => void removeDevice(d)}
                 />
               </SettingsRow>
@@ -334,8 +366,8 @@ export function AppSection({ push }: { push: Push }) {
       </SettingsSection>
       {qr && (
         <Modal
-          title="Install as app"
-          description="Scan this with your phone's camera, then choose Add to Home Screen."
+          title={t("settings.appSection.install")}
+          description={t("settings.appSection.qr.description")}
           onClose={() => setQr(false)}
           width={380}
           actions={
@@ -346,20 +378,21 @@ export function AppSection({ push }: { push: Push }) {
                 size="sm"
                 onClick={() => setQr(false)}
               >
-                Close
+                {t("common.close")}
               </Button>
             </>
           }
         >
           <div className="gz-qr-box">
-            <QrCode text={appAddress()} label={`QR code for ${appAddress()}`} />
+            <QrCode
+              text={appAddress()}
+              label={t("settings.appSection.qr.aria", {
+                address: appAddress(),
+              })}
+            />
             <code className="gz-mono gz-qr-url">{appAddress()}</code>
             {!window.isSecureContext && (
-              <p className="hint">
-                This address is not HTTPS, so a phone installs it as a bookmark
-                and cannot receive push. Open gonzbd over HTTPS for the full
-                app.
-              </p>
+              <p className="hint">{t("settings.appSection.notHttps")}</p>
             )}
           </div>
         </Modal>

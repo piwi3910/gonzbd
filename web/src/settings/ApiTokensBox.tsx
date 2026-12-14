@@ -1,3 +1,4 @@
+import { t } from "../i18n/index.ts";
 import { useEffect, useState } from "react";
 import { api, type SessionState } from "../api/client.ts";
 import {
@@ -41,22 +42,25 @@ function ShownToken({
   push: Push;
   onClose: () => void;
 }) {
-  async function copy(text: string, what: string) {
+  async function copy(text: string, what: string, lower: string) {
     try {
       await navigator.clipboard.writeText(text);
-      push({ tone: "good", title: `${what} copied` });
+      push({
+        tone: "good",
+        title: t("settings.apiTokensBox.copied", { what }),
+      });
     } catch {
       push({
         tone: "warn",
-        title: "Could not copy",
-        body: `Select the ${what.toLowerCase()} and copy it by hand.`,
+        title: t("settings.apiTokensBox.couldNotCopy"),
+        body: t("settings.apiTokensBox.copyByHand", { what: lower }),
       });
     }
   }
   return (
     <Modal
-      title={`Token ${shown.name}`}
-      description="Copy it now. It is shown only once; gonzbd keeps just a hash and cannot show it again."
+      title={t("settings.apiTokensBox.tokenTitle", { name: shown.name })}
+      description={t("settings.apiTokensBox.shownOnce")}
       onClose={onClose}
       width={560}
       actions={
@@ -65,27 +69,33 @@ function ShownToken({
             variant="secondary"
             size="sm"
             icon="copy"
-            onClick={() => void copy(shown.token, "Token")}
+            onClick={() =>
+              void copy(
+                shown.token,
+                t("settings.apiTokensBox.whatToken"),
+                t("settings.apiTokensBox.whatTokenLower"),
+              )
+            }
           >
-            Copy token
+            {t("settings.apiTokensBox.copyToken")}
           </Button>
           <Button size="sm" onClick={onClose}>
-            Done
+            {t("common.done")}
           </Button>
         </>
       }
     >
       <div className="gz-set-form">
         <Input
-          label="API token"
+          label={t("settings.apiTokensBox.apiToken")}
           mono
           readOnly
           value={shown.token}
           onFocus={(e) => e.target.select()}
-          hint="Send it as Authorization: Bearer, never in the address."
+          hint={t("settings.apiTokensBox.bearerHint")}
         />
         <Input
-          label="Try it"
+          label={t("settings.apiTokensBox.tryIt")}
           mono
           readOnly
           value={curlExample(shown.token)}
@@ -103,7 +113,7 @@ function NewToken({
 }: {
   viewer: boolean;
   onClose: () => void;
-  onDone: (t: ApiToken & { token: string }) => void;
+  onDone: (created: ApiToken & { token: string }) => void;
 }) {
   const [name, setName] = useState("");
   const [scope, setScope] = useState<TokenScope>("read");
@@ -115,7 +125,7 @@ function NewToken({
     : TOKEN_SCOPES;
 
   async function save() {
-    if (!name.trim()) return setError("Name what will use this token");
+    if (!name.trim()) return setError(t("settings.apiTokensBox.nameRequired"));
     setBusy(true);
     setError("");
     try {
@@ -137,40 +147,40 @@ function NewToken({
 
   return (
     <Modal
-      title="New token"
-      description="A token acts as you and never does more than your role allows."
+      title={t("settings.apiTokensBox.new.title")}
+      description={t("settings.apiTokensBox.new.description")}
       onClose={onClose}
       width={460}
       actions={
         <>
           <Button variant="ghost" size="sm" onClick={onClose}>
-            Cancel
+            {t("common.cancel")}
           </Button>
           <Button size="sm" disabled={busy} onClick={() => void save()}>
-            Create token
+            {t("settings.apiTokensBox.create")}
           </Button>
         </>
       }
     >
       <div className="gz-set-form">
         <Input
-          label="Name"
-          placeholder="Script or tool"
+          label={t("settings.apiTokensBox.name")}
+          placeholder={t("settings.apiTokensBox.name.placeholder")}
           autoComplete="off"
           value={name}
           onChange={(e) => setName(e.target.value)}
         />
         <Select
-          label="Can"
+          label={t("settings.apiTokensBox.can")}
           options={scopes.map((s) => ({ value: s.value, label: s.label }))}
           value={scope}
           hint={
-            viewer ? "A viewer can make read tokens only." : tokenCan(scope)
+            viewer ? t("settings.apiTokensBox.viewerHint") : tokenCan(scope)
           }
           onChange={(e) => setScope(e.target.value as TokenScope)}
         />
         <Select
-          label="Expires"
+          label={t("settings.apiTokensBox.expires")}
           options={EXPIRIES.map((x) => ({ value: x.value, label: x.label }))}
           value={expires}
           onChange={(e) => setExpires(e.target.value)}
@@ -247,7 +257,12 @@ export function ApiTokensBox({
         `${everyone ? "/api/v1/tokens" : "/api/v1/me/tokens"}/${encodeURIComponent(revoking.id)}`,
         { method: "DELETE" },
       );
-      push({ tone: "good", title: `The token ${revoking.name} was revoked` });
+      push({
+        tone: "good",
+        title: t("settings.apiTokensBox.revokedToast", {
+          name: revoking.name,
+        }),
+      });
       setRevoking(null);
       list.reload();
     } catch (e) {
@@ -260,19 +275,19 @@ export function ApiTokensBox({
   return (
     <>
       <Box
-        title="Personal API tokens"
-        sub="For scripts and tools that call the native API as you. Each token has a scope and can be revoked on its own."
+        title={t("settings.apiTokensBox.title")}
+        sub={t("settings.apiTokensBox.sub")}
         actions={
           <>
             {admin && (
               <Switch
-                label="Everyone's tokens"
+                label={t("settings.apiTokensBox.everyone")}
                 checked={everyone}
                 onChange={(e) => setEveryone(e.target.checked)}
               />
             )}
             <Button size="sm" icon="plus" onClick={() => setAdding(true)}>
-              New token
+              {t("settings.apiTokensBox.newToken")}
             </Button>
           </>
         }
@@ -283,95 +298,104 @@ export function ApiTokensBox({
               loading={list.loading}
               error={list.error}
               onRetry={list.reload}
-              what="the API tokens"
+              what={t("settings.apiTokensBox.what")}
             />
           </div>
         ) : tokens.length === 0 ? (
           <p className="gz-set-note" style={{ padding: "18px 22px" }}>
             {everyone
-              ? "Nobody has made a token yet."
-              : "You have no tokens yet."}{" "}
-            New token makes the first one.
+              ? t("settings.apiTokensBox.emptyEveryone")
+              : t("settings.apiTokensBox.emptyMine")}
           </p>
         ) : (
           <div
             className="gz-set-box__scroll"
             tabIndex={0}
             role="region"
-            aria-label="Personal API tokens"
+            aria-label={t("settings.apiTokensBox.title")}
           >
             <table
               className="az-table gz-t gz-set-table gz-set-table--fixed"
               style={{ width: "100%" }}
             >
-              <caption className="sr-only">Personal API tokens</caption>
+              <caption className="sr-only">
+                {t("settings.apiTokensBox.title")}
+              </caption>
               <thead>
                 <tr>
                   <th scope="col" style={{ width: everyone ? "17%" : "22%" }}>
-                    Name
+                    {t("settings.apiTokensBox.col.name")}
                   </th>
                   {everyone && (
                     <th scope="col" style={{ width: "12%" }}>
-                      User
+                      {t("settings.apiTokensBox.col.user")}
                     </th>
                   )}
                   <th scope="col" style={{ width: "15%" }}>
-                    Token
+                    {t("settings.apiTokensBox.col.token")}
                   </th>
                   <th scope="col" style={{ width: "20%" }}>
-                    Can
+                    {t("settings.apiTokensBox.col.can")}
                   </th>
                   <th scope="col" style={{ width: "20%" }}>
-                    Last used
+                    {t("settings.apiTokensBox.col.lastUsed")}
                   </th>
                   <th scope="col" style={{ width: "14%" }}>
-                    Expires
+                    {t("settings.apiTokensBox.col.expires")}
                   </th>
                   <th scope="col" className="gz-right" style={{ width: "8%" }}>
-                    <span className="sr-only">Actions</span>
+                    <span className="sr-only">
+                      {t("settings.apiTokensBox.col.actions")}
+                    </span>
                   </th>
                 </tr>
               </thead>
               <tbody>
-                {tokens.map((t) => (
-                  <tr key={t.id} className="az-table__row--click">
+                {tokens.map((tk) => (
+                  <tr key={tk.id} className="az-table__row--click">
                     <td>
-                      <span className="az-table__primary">{t.name}</span>
+                      <span className="az-table__primary">{tk.name}</span>
                     </td>
                     {everyone && (
                       <td>
-                        <span style={{ fontSize: 12 }}>{t.username}</span>
+                        <span style={{ fontSize: 12 }}>{tk.username}</span>
                       </td>
                     )}
                     <td>
                       <span className="gz-mono" style={{ fontSize: 12 }}>
-                        {t.prefix}…
+                        {tk.prefix}…
                       </span>
                     </td>
                     <td>
-                      <span style={{ fontSize: 12 }}>{tokenCan(t.scope)}</span>
-                      {t.effective !== t.scope && (
+                      <span style={{ fontSize: 12 }}>{tokenCan(tk.scope)}</span>
+                      {tk.effective !== tk.scope && (
                         <>
                           {" "}
-                          <Badge tone="warn">limited to {t.effective}</Badge>
+                          <Badge tone="warn">
+                            {t("settings.apiTokensBox.limitedTo", {
+                              scope: tk.effective,
+                            })}
+                          </Badge>
                         </>
                       )}
                     </td>
                     <td>
                       <span style={{ fontSize: 12, color: "var(--az-muted)" }}>
-                        {t.lastUsedAt
-                          ? [ago(t.lastUsedAt), t.lastIp]
+                        {tk.lastUsedAt
+                          ? [ago(tk.lastUsedAt), tk.lastIp]
                               .filter(Boolean)
                               .join(" · ")
-                          : "never used"}
+                          : t("settings.apiTokensBox.neverUsed")}
                       </span>
                     </td>
                     <td>
-                      {t.expired ? (
-                        <Badge tone="bad">expired</Badge>
+                      {tk.expired ? (
+                        <Badge tone="bad">
+                          {t("settings.apiTokensBox.expired")}
+                        </Badge>
                       ) : (
                         <span style={{ fontSize: 12 }}>
-                          {expiryLabel(t.expiresAt)}
+                          {expiryLabel(tk.expiresAt)}
                         </span>
                       )}
                     </td>
@@ -379,10 +403,12 @@ export function ApiTokensBox({
                       <span className="gz-set-btnrow">
                         <IconButton
                           icon="trash-2"
-                          label={`Revoke ${t.name}`}
+                          label={t("settings.apiTokensBox.revoke", {
+                            name: tk.name,
+                          })}
                           onClick={() => {
                             setError("");
-                            setRevoking(t);
+                            setRevoking(tk);
                           }}
                         />
                       </span>
@@ -399,9 +425,9 @@ export function ApiTokensBox({
         <NewToken
           viewer={viewer}
           onClose={() => setAdding(false)}
-          onDone={(t) => {
+          onDone={(created) => {
             setAdding(false);
-            setShown({ name: t.name, token: t.token });
+            setShown({ name: created.name, token: created.token });
             list.reload();
           }}
         />
@@ -411,12 +437,14 @@ export function ApiTokensBox({
       )}
       {revoking && (
         <Modal
-          title={`Revoke ${revoking.name}?`}
+          title={t("settings.apiTokensBox.revokeTitle", {
+            name: revoking.name,
+          })}
           onClose={() => setRevoking(null)}
           actions={
             <>
               <Button variant="ghost" onClick={() => setRevoking(null)}>
-                Cancel
+                {t("common.cancel")}
               </Button>
               <Button
                 variant="danger"
@@ -424,14 +452,12 @@ export function ApiTokensBox({
                 disabled={busy}
                 onClick={() => void revoke()}
               >
-                Revoke token
+                {t("settings.apiTokensBox.revokeButton")}
               </Button>
             </>
           }
         >
-          The token stops working at once, and so does any event stream it has
-          open. It cannot be brought back; make a new token if something still
-          needs access.
+          {t("settings.apiTokensBox.revokeBody")}
           {error && (
             <p className="gz-set-err" role="alert">
               {error}

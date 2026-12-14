@@ -9,6 +9,7 @@ import {
   Skeleton,
 } from "../ds/index.ts";
 import { useLive } from "../events/useEventStream.ts";
+import { t } from "../i18n/index.ts";
 import { errorText } from "./helpers.ts";
 import {
   LOG_EVENT_LABELS,
@@ -45,7 +46,9 @@ export function DeliveryLine({
 }) {
   const how = [
     methodLabel(d.method),
-    d.status === "skipped" ? "" : `attempt ${d.attempt}`,
+    d.status === "skipped"
+      ? ""
+      : t("settings.notificationLog.attempt", { n: d.attempt }),
     d.http_method && d.target ? `${d.http_method} ${d.target}` : "",
     d.response_code ? `HTTP ${d.response_code}` : "",
     d.status === "skipped" ? "" : `${d.duration_ms} ms`,
@@ -60,7 +63,9 @@ export function DeliveryLine({
           className={d.status === "skipped" ? "hint" : "gz-nlog__err"}
           title={d.error || d.reason}
         >
-          {d.status === "skipped" ? `Skipped: ${d.reason}` : d.error}
+          {d.status === "skipped"
+            ? t("settings.notificationLog.skipped", { reason: d.reason ?? "" })
+            : d.error}
         </span>
       )}
       {d.status === "failed" && onResend && (
@@ -69,10 +74,14 @@ export function DeliveryLine({
           size="sm"
           icon="send"
           disabled={busy}
-          aria-label={`Re-send to ${d.target_name ?? "the destination"}`}
+          aria-label={t("settings.notificationLog.resend.aria", {
+            name:
+              d.target_name ??
+              t("settings.notificationLog.resend.theDestination"),
+          })}
           onClick={() => onResend(d.id)}
         >
-          Re-send
+          {t("settings.notificationLog.resend")}
         </Button>
       )}
     </li>
@@ -134,7 +143,7 @@ export function NotificationLog() {
       await api(`/api/v1/notifications/log/deliveries/${id}/resend`, {
         method: "POST",
       });
-      setNote("Queued to send again.");
+      setNote(t("settings.notificationLog.queuedAgain"));
       setError("");
       window.setTimeout(() => void load(), 600);
     } catch (e) {
@@ -165,16 +174,16 @@ export function NotificationLog() {
   return (
     <div id="notification-log" className="gz-notifications">
       <SettingsSection
-        title="Notification log"
-        description="Every event that fired, and each attempt to deliver it, newest first"
-        footerNote="Secrets and the tokens in webhook addresses are never kept. Old entries are removed after the retention period."
+        title={t("settings.notificationLog.title")}
+        description={t("settings.notificationLog.description")}
+        footerNote={t("settings.notificationLog.footerNote")}
       >
         <div className="gz-nlog__filters">
           <Select
-            label="Event"
+            label={t("settings.notificationLog.event")}
             value={filters.event}
             options={[
-              { value: "", label: "All events" },
+              { value: "", label: t("settings.notificationLog.allEvents") },
               ...keys.map((k) => ({
                 value: k,
                 label: LOG_EVENT_LABELS[k] ?? k,
@@ -183,22 +192,22 @@ export function NotificationLog() {
             onChange={(e) => setFilters({ ...filters, event: e.target.value })}
           />
           <Select
-            label="Channel"
+            label={t("settings.notificationLog.channel")}
             value={filters.target}
             options={[
-              { value: "", label: "All channels" },
-              ...targets.map((t) => ({
-                value: `${t.kind}:${t.id}`,
-                label: `${t.name} (${methodLabel(t.method)})`,
+              { value: "", label: t("settings.notificationLog.allChannels") },
+              ...targets.map((tg) => ({
+                value: `${tg.kind}:${tg.id}`,
+                label: `${tg.name} (${methodLabel(tg.method)})`,
               })),
             ]}
             onChange={(e) => setFilters({ ...filters, target: e.target.value })}
           />
           <Select
-            label="Result"
+            label={t("settings.notificationLog.result")}
             value={filters.result}
             options={[
-              { value: "", label: "All results" },
+              { value: "", label: t("settings.notificationLog.allResults") },
               ...(["ok", "failed", "retrying", "skipped"] as const).map(
                 (r) => ({ value: r, label: RESULT_LABELS[r] }),
               ),
@@ -207,17 +216,20 @@ export function NotificationLog() {
           />
           {page && (
             <Select
-              label="Keep for"
+              label={t("settings.notificationLog.keepFor")}
               value={String(page.retention.days)}
               options={[...new Set([...DAYS, page.retention.days])]
                 .sort((a, b) => a - b)
-                .map((d) => ({ value: String(d), label: `${d} days` }))}
+                .map((d) => ({
+                  value: String(d),
+                  label: t("settings.notificationLog.days", { count: d }),
+                }))}
               onChange={(e) => void keep(Number(e.target.value))}
             />
           )}
         </div>
         {error && (
-          <Alert tone="bad" title="Notification log">
+          <Alert tone="bad" title={t("settings.notificationLog.title")}>
             {error}
           </Alert>
         )}
@@ -226,12 +238,15 @@ export function NotificationLog() {
         {page && events.length === 0 && (
           <p className="hint">
             {filtered
-              ? "No event matches these filters."
-              : "Nothing has fired yet. Events show up here as they happen."}
+              ? t("settings.notificationLog.noMatch")
+              : t("settings.notificationLog.empty")}
           </p>
         )}
         {events.length > 0 && (
-          <ul className="gz-nlog" aria-label="Notification log">
+          <ul
+            className="gz-nlog"
+            aria-label={t("settings.notificationLog.title")}
+          >
             {events.map((e) => (
               <li key={e.id} className="gz-nlog__event">
                 <div className="gz-nlog__head">
@@ -251,7 +266,7 @@ export function NotificationLog() {
                 </div>
                 {e.deliveries.length === 0 ? (
                   <p className="hint gz-nlog__none">
-                    No channel was subscribed to this event.
+                    {t("settings.notificationLog.noChannel")}
                   </p>
                 ) : (
                   <ul className="gz-nlog__dls">
@@ -279,7 +294,7 @@ export function NotificationLog() {
               void load(next);
             }}
           >
-            Load more
+            {t("settings.notificationLog.loadMore")}
           </Button>
         )}
       </SettingsSection>

@@ -1,3 +1,5 @@
+import { t } from "../i18n/index.ts";
+import type { MessageKey } from "../i18n/index.ts";
 // Types and helpers of the webhooks and push notifications (GONZBD-139).
 
 export interface WebhookLast {
@@ -48,26 +50,45 @@ export interface WebhookDelivery {
 
 export const MASK = "********";
 
-export const EVENT_LABELS: Record<string, string> = {
-  "job.added": "Job added",
-  "job.completed": "Job completed",
-  "job.failed": "Job failed",
-  "disk.low": "Disk low",
-  "server.down": "Server down",
-  "quota.low": "Server quota",
-  "queue.finished": "Queue finished",
-  "queue.paused": "Queue paused",
-  "queue.resumed": "Queue resumed",
-  "update.available": "Update available",
-  "backup.upload_failed": "Backup upload failed",
-};
+/**
+ * A table of texts in the language in force: each entry reads its message when
+ * it is looked up, so `TABLE[key]` and `Object.entries(TABLE)` follow a change
+ * of language without the module being built again.
+ */
+export function lazyLabels(
+  map: Record<string, MessageKey>,
+): Record<string, string> {
+  return Object.defineProperties(
+    {},
+    Object.fromEntries(
+      Object.entries(map).map(([k, key]) => [
+        k,
+        { enumerable: true, get: () => (t as (k: MessageKey) => string)(key) },
+      ]),
+    ),
+  ) as Record<string, string>;
+}
+
+export const EVENT_LABELS: Record<string, string> = lazyLabels({
+  "job.added": "settings.webhooks.event.jobAdded",
+  "job.completed": "settings.webhooks.event.jobCompleted",
+  "job.failed": "settings.webhooks.event.jobFailed",
+  "disk.low": "settings.webhooks.event.diskLow",
+  "server.down": "settings.webhooks.event.serverDown",
+  "quota.low": "settings.webhooks.event.quotaLow",
+  "queue.finished": "settings.webhooks.event.queueFinished",
+  "queue.paused": "settings.webhooks.event.queuePaused",
+  "queue.resumed": "settings.webhooks.event.queueResumed",
+  "update.available": "settings.webhooks.event.updateAvailable",
+  "backup.upload_failed": "settings.webhooks.event.backupUploadFailed",
+});
 
 const sentence = (key: string): string =>
   EVENT_LABELS[key] ?? key.replace(/[._]/g, " ");
 
 /** "Job failed, disk low, queue finished", with the category filter after a colon. */
 export function eventsSummary(w: Pick<Webhook, "events" | "categories">) {
-  if (w.events.length === 0) return "No events";
+  if (w.events.length === 0) return t("settings.webhooks.noEvents");
   const names = w.events.map((e, i) => {
     const s = sentence(e);
     return i === 0 ? s : s.charAt(0).toLowerCase() + s.slice(1);
@@ -103,8 +124,9 @@ export function parseHeaders(
     const line = raw.trim();
     if (!line) continue;
     const i = line.indexOf(":");
-    if (i <= 0)
-      return { error: `"${line}" is not a header; write it as Name: value.` };
+    if (i <= 0) {
+      return { error: t("settings.webhooks.notAHeader", { line }) };
+    }
     headers[line.slice(0, i).trim()] = line.slice(i + 1).trim();
   }
   return { headers };
@@ -149,12 +171,12 @@ export const quietText = (
 export function parseQuiet(
   text: string,
 ): { start: string; end: string } | { error: string } {
-  const t = text.trim();
-  if (!t) return { start: "", end: "" };
-  const m = /^(\d{1,2}):(\d{2})\s*(?:[–—-]|to)\s*(\d{1,2}):(\d{2})$/.exec(t);
+  const x = text.trim();
+  if (!x) return { start: "", end: "" };
+  const m = /^(\d{1,2}):(\d{2})\s*(?:[–—-]|to)\s*(\d{1,2}):(\d{2})$/.exec(x);
   const ok = (h: string, mi: string) => Number(h) < 24 && Number(mi) < 60;
   if (!m || !ok(m[1]!, m[2]!) || !ok(m[3]!, m[4]!))
-    return { error: "Use 24-hour times, like 23:00–07:00." };
+    return { error: t("settings.webhooks.quietRule") };
   const pad = (h: string, mi: string) => `${h.padStart(2, "0")}:${mi}`;
   return { start: pad(m[1]!, m[2]!), end: pad(m[3]!, m[4]!) };
 }
@@ -169,7 +191,7 @@ export function deviceName(ua = navigator.userAgent): string {
         ? "Chrome"
         : /Safari\//.test(ua)
           ? "Safari"
-          : "Browser";
+          : t("settings.webhooks.device.browser");
   const os = /iPhone/.test(ua)
     ? "iPhone"
     : /iPad/.test(ua)
@@ -183,5 +205,5 @@ export function deviceName(ua = navigator.userAgent): string {
             : /Linux/.test(ua)
               ? "Linux"
               : "";
-  return os ? `${browser} on ${os}` : browser;
+  return os ? t("settings.webhooks.device.on", { browser, os }) : browser;
 }

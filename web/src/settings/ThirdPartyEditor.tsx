@@ -1,3 +1,4 @@
+import { t } from "../i18n/index.ts";
 import { useCallback, useEffect, useState } from "react";
 import { api, ApiError } from "../api/client.ts";
 import {
@@ -60,8 +61,12 @@ function Secrets({
       );
       push({
         tone: "good",
-        title: `Secret ${name.trim()} stored`,
-        body: `Refer to it in a header as {{secret:${name.trim()}}}.`,
+        title: t("settings.thirdPartyEditor.secret.stored", {
+          name: name.trim(),
+        }),
+        body: t("settings.thirdPartyEditor.secret.stored.body", {
+          ref: `{{secret:${name.trim()}}}`,
+        }),
       });
       setName("");
       setValue("");
@@ -78,16 +83,21 @@ function Secrets({
       });
       reload();
     } catch (e) {
-      push({ tone: "bad", title: `Could not delete ${n}`, body: errorText(e) });
+      push({
+        tone: "bad",
+        title: t("settings.thirdPartyEditor.secret.deleteFailed", { name: n }),
+        body: errorText(e),
+      });
     }
   }
 
   return (
     <fieldset className="gz-hook-secrets">
-      <legend>Secrets for headers</legend>
+      <legend>{t("settings.thirdPartyEditor.secret.legend")}</legend>
       <p className="hint">
-        Refer to one in a header as {"{{secret:name}}"}. Values are stored and
-        never shown again.
+        {t("settings.thirdPartyEditor.secret.hint", {
+          ref: "{{secret:name}}",
+        })}
       </p>
       {names.length > 0 && (
         <ul className="gz-hook-secrets__list">
@@ -96,14 +106,18 @@ function Secrets({
               <span className="gz-chip">{s.name}</span>
               <span className="hint">
                 {used.includes(s.name)
-                  ? "used by this webhook"
+                  ? t("settings.thirdPartyEditor.secret.usedHere")
                   : s.used_by > 0
-                    ? `used by ${s.used_by} webhook${s.used_by === 1 ? "" : "s"}`
-                    : "not used"}
+                    ? t("settings.thirdPartyEditor.secret.usedBy", {
+                        count: s.used_by,
+                      })
+                    : t("settings.thirdPartyEditor.secret.unused")}
               </span>
               <IconButton
                 icon="trash-2"
-                label={`Delete secret ${s.name}`}
+                label={t("settings.thirdPartyEditor.secret.deleteAria", {
+                  name: s.name,
+                })}
                 onClick={() => void remove(s.name)}
               />
             </li>
@@ -112,7 +126,7 @@ function Secrets({
       )}
       <div className="gz-hook-secrets__add">
         <Input
-          label="Secret name"
+          label={t("settings.thirdPartyEditor.secret.name")}
           mono
           size="sm"
           value={name}
@@ -120,7 +134,7 @@ function Secrets({
           onChange={(e) => setName(e.target.value)}
         />
         <Input
-          label="Secret value"
+          label={t("settings.thirdPartyEditor.secret.value")}
           type="password"
           autoComplete="off"
           size="sm"
@@ -134,7 +148,7 @@ function Secrets({
           disabled={!name.trim() || !value}
           onClick={() => void store()}
         >
-          Store secret
+          {t("settings.thirdPartyEditor.secret.store")}
         </Button>
       </div>
       {err && (
@@ -176,8 +190,11 @@ function FieldInput({
         autoComplete="off"
         hint={
           value === MASK
-            ? "Stored. Type a new value to replace it."
-            : (f.help ?? (f.required ? undefined : "Optional."))
+            ? t("settings.thirdPartyEditor.field.stored")
+            : (f.help ??
+              (f.required
+                ? undefined
+                : t("settings.thirdPartyEditor.field.optional")))
         }
         onChange={(e) => onChange(e.target.value)}
       />
@@ -256,7 +273,7 @@ export function ThirdPartyEditor({
   useEffect(() => {
     if (!isCustom) return;
     let off = false;
-    const t = setTimeout(() => {
+    const timer = setTimeout(() => {
       api<{ payload: string }>("/api/v1/integrations/preview", {
         method: "POST",
         body: { event: sample, payload_template: template },
@@ -276,7 +293,7 @@ export function ThirdPartyEditor({
     }, 250);
     return () => {
       off = true;
-      clearTimeout(t);
+      clearTimeout(timer);
     };
   }, [isCustom, sample, template]);
 
@@ -346,7 +363,9 @@ export function ThirdPartyEditor({
       );
       push({
         tone: "good",
-        title: isNew ? "Integration added" : "Integration saved",
+        title: isNew
+          ? t("settings.thirdPartyEditor.added")
+          : t("settings.thirdPartyEditor.saved"),
       });
       onSaved();
     } catch (e) {
@@ -383,7 +402,10 @@ export function ThirdPartyEditor({
   async function remove() {
     try {
       await api(`/api/v1/integrations/${it.id}`, { method: "DELETE" });
-      push({ tone: "good", title: `${it.name} deleted` });
+      push({
+        tone: "good",
+        title: t("settings.thirdPartyEditor.deleted", { name: it.name }),
+      });
       onDeleted();
     } catch (e) {
       setError(errorText(e));
@@ -391,10 +413,17 @@ export function ThirdPartyEditor({
   }
 
   const refs = secretRefs(headers);
-  const triggerKeys = list.triggers.map((t) => t.key);
+  const triggerKeys = list.triggers.map((tr) => tr.key);
   return (
     <SettingsSection
-      title={isNew ? `Add ${app.label}` : `Edit ${app.label} · ${initial.name}`}
+      title={
+        isNew
+          ? t("settings.thirdPartyEditor.title.add", { app: app.label })
+          : t("settings.thirdPartyEditor.title.edit", {
+              app: app.label,
+              name: initial.name,
+            })
+      }
       description={app.summary || undefined}
       form
       footer={
@@ -406,12 +435,12 @@ export function ThirdPartyEditor({
               icon="trash-2"
               onClick={() => void remove()}
             >
-              Delete
+              {t("common.delete")}
             </Button>
           )}
           <span className="gz-grow" />
           <Button variant="secondary" size="sm" onClick={onClose}>
-            Cancel
+            {t("common.cancel")}
           </Button>
           <Button
             size="sm"
@@ -419,19 +448,19 @@ export function ThirdPartyEditor({
             disabled={busy}
             onClick={() => void save()}
           >
-            Save
+            {t("common.save")}
           </Button>
         </>
       }
     >
       {error && (
-        <Alert tone="bad" title="Could not save the integration">
+        <Alert tone="bad" title={t("settings.thirdPartyEditor.saveFailed")}>
           {error}
         </Alert>
       )}
       <div className="gz-hook-grid">
         <Input
-          label="Name"
+          label={t("settings.thirdPartyEditor.name")}
           value={it.name}
           error={err("name")}
           onChange={(e) => set({ name: e.target.value })}
@@ -447,13 +476,13 @@ export function ThirdPartyEditor({
               onChange={(e) => setCustom({ url: e.target.value })}
             />
             <Select
-              label="Method"
+              label={t("settings.thirdPartyEditor.method")}
               value={it.custom?.method ?? "POST"}
               options={METHODS}
               error={err("custom.method")}
               hint={
                 it.custom?.method === "GET"
-                  ? "Sends the payload fields as query parameters"
+                  ? t("settings.thirdPartyEditor.method.get")
                   : undefined
               }
               onChange={(e) =>
@@ -463,15 +492,15 @@ export function ThirdPartyEditor({
               }
             />
             <Input
-              label="Signing secret (HMAC-SHA256)"
+              label={t("settings.thirdPartyEditor.signing")}
               type="password"
               autoComplete="off"
               value={it.custom?.signing_secret ?? ""}
               error={err("custom.signing_secret")}
               hint={
                 it.custom?.signing_secret === MASK
-                  ? "Stored. Type a new value to replace it."
-                  : "Sent as X-Gonzbd-Signature: sha256=…"
+                  ? t("settings.thirdPartyEditor.field.stored")
+                  : t("settings.thirdPartyEditor.signing.hint")
               }
               onChange={(e) => setCustom({ signing_secret: e.target.value })}
             />
@@ -488,32 +517,36 @@ export function ThirdPartyEditor({
           ))
         )}
         <TagInput
-          label="Only these categories"
+          label={t("settings.thirdPartyEditor.categories")}
           mono
           value={it.categories}
           suggestions={categories}
-          hint={err("categories") ?? "Leave empty for every category."}
+          hint={
+            err("categories") ?? t("settings.thirdPartyEditor.categories.hint")
+          }
           onChange={(c) => set({ categories: c })}
         />
       </div>
 
       {isCustom ? (
         <TagInput
-          label="Triggers"
+          label={t("settings.thirdPartyEditor.triggers")}
           value={it.rules.map((r) => r.trigger)}
           suggestions={triggerKeys}
           hint={err("rules")}
           placeholder="job.completed"
-          onChange={(t) =>
-            set({ rules: t.map((trigger) => ({ trigger, action: "request" })) })
+          onChange={(keys) =>
+            set({
+              rules: keys.map((trigger) => ({ trigger, action: "request" })),
+            })
           }
         />
       ) : (
         <fieldset className="gz-int-rules">
-          <legend>When this happens, do this</legend>
+          <legend>{t("settings.thirdPartyEditor.rules.legend")}</legend>
           {it.rules.length === 0 && (
             <p className="hint">
-              No triggers. Add one to make {app.label} do something.
+              {t("settings.thirdPartyEditor.rules.none", { app: app.label })}
             </p>
           )}
           {it.rules.map((r, i) => {
@@ -521,7 +554,9 @@ export function ThirdPartyEditor({
             return (
               <div key={i} className="gz-int-rule">
                 <Select
-                  label={`Action ${i + 1}`}
+                  label={t("settings.thirdPartyEditor.rules.action", {
+                    n: i + 1,
+                  })}
                   size="sm"
                   value={r.action}
                   options={app.actions.map((a) => ({
@@ -531,25 +566,30 @@ export function ThirdPartyEditor({
                   onChange={(e) => pickAction(i, e.target.value)}
                 />
                 <Select
-                  label={`Trigger ${i + 1}`}
+                  label={t("settings.thirdPartyEditor.rules.trigger", {
+                    n: i + 1,
+                  })}
                   size="sm"
                   value={r.trigger}
-                  options={(act?.triggers ?? triggerKeys).map((t) => ({
-                    value: t,
-                    label: triggerLabel(t),
+                  options={(act?.triggers ?? triggerKeys).map((key) => ({
+                    value: key,
+                    label: triggerLabel(key),
                   }))}
                   onChange={(e) => setRule(i, { trigger: e.target.value })}
                 />
                 <IconButton
                   icon="trash-2"
-                  label={`Remove rule ${i + 1}`}
+                  label={t("settings.thirdPartyEditor.rules.remove", {
+                    n: i + 1,
+                  })}
                   onClick={() =>
                     set({ rules: it.rules.filter((_, n) => n !== i) })
                   }
                 />
                 {act && (
                   <p className="hint gz-int-rule__call">
-                    {act.help} Calls <code className="gz-mono">{act.call}</code>
+                    {act.help} {t("settings.thirdPartyEditor.rules.calls")}{" "}
+                    <code className="gz-mono">{act.call}</code>
                   </p>
                 )}
               </div>
@@ -561,7 +601,7 @@ export function ThirdPartyEditor({
             </p>
           )}
           <Button variant="secondary" size="sm" icon="plus" onClick={addRule}>
-            Add a trigger
+            {t("settings.thirdPartyEditor.rules.add")}
           </Button>
         </fieldset>
       )}
@@ -569,12 +609,14 @@ export function ThirdPartyEditor({
       {isCustom && (
         <>
           <Textarea
-            label="Headers"
+            label={t("settings.thirdPartyEditor.headers")}
             mono
             rows={2}
             value={headers}
             error={err("custom.headers")}
-            hint="One per line, Name: value. A value may be {{secret:name}}."
+            hint={t("settings.thirdPartyEditor.headers.hint", {
+              ref: "{{secret:name}}",
+            })}
             onChange={(e) => setHeaders(e.target.value)}
           />
           <Secrets
@@ -584,16 +626,22 @@ export function ThirdPartyEditor({
             reload={loadSecrets}
           />
           <Textarea
-            label="Payload template (optional)"
+            label={t("settings.thirdPartyEditor.payload")}
             mono
             rows={3}
             value={it.custom?.payload_template ?? ""}
             error={err("custom.payload_template")}
             placeholder='{"text": "{{title}}", "job": "{{job.name}}"}'
-            hint="Leave empty to send the default JSON shown below."
+            hint={t("settings.thirdPartyEditor.payload.hint")}
             onChange={(e) => setCustom({ payload_template: e.target.value })}
           />
-          <CodeBlock title={`payload · ${sample}`} code={preview} copyable />
+          <CodeBlock
+            title={t("settings.thirdPartyEditor.payload.title", {
+              event: sample,
+            })}
+            code={preview}
+            copyable
+          />
         </>
       )}
 
@@ -605,18 +653,20 @@ export function ThirdPartyEditor({
           disabled={testing}
           onClick={() => void test()}
         >
-          Test connection
+          {t("settings.thirdPartyEditor.testConnection")}
         </Button>
         <span className="hint">
           {isCustom
-            ? "Sends a sample event."
+            ? t("settings.thirdPartyEditor.test.custom")
             : app.status_call
-              ? `Reads ${app.status_call}; changes nothing.`
+              ? t("settings.thirdPartyEditor.test.reads", {
+                  call: app.status_call,
+                })
               : ""}
         </span>
         {app.docs && (
           <a href={app.docs} target="_blank" rel="noreferrer noopener">
-            {app.label} API docs
+            {t("settings.thirdPartyEditor.docs", { app: app.label })}
           </a>
         )}
       </div>
@@ -626,15 +676,19 @@ export function ThirdPartyEditor({
           title={
             result.ok
               ? result.read
-                ? `Connected${result.info ? ` · ${result.info}` : ""}`
-                : "Sent"
-              : "The test failed"
+                ? result.info
+                  ? t("settings.thirdPartyEditor.result.connectedInfo", {
+                      info: result.info,
+                    })
+                  : t("settings.thirdPartyEditor.result.connected")
+                : t("settings.thirdPartyEditor.result.sent")
+              : t("settings.thirdPartyEditor.result.failed")
           }
         >
           {result.ok
             ? result.read
-              ? "The address and the credentials work."
-              : (result.info ?? "A test event was sent.")
+              ? t("settings.thirdPartyEditor.result.works")
+              : (result.info ?? t("settings.thirdPartyEditor.result.eventSent"))
             : [
                 result.run.response_code
                   ? `HTTP ${result.run.response_code}`

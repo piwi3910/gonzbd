@@ -1,3 +1,4 @@
+import { t } from "../i18n/index.ts";
 import { useState } from "react";
 import { api, type SessionState } from "../api/client.ts";
 import { Alert, Button, Input, Modal } from "../ds/index.ts";
@@ -54,12 +55,12 @@ function KeyDialog({
     if (!shown) return;
     try {
       await navigator.clipboard.writeText(shown.key);
-      push({ tone: "good", title: "Backup key copied" });
+      push({ tone: "good", title: t("settings.backupKeyCard.copied") });
     } catch {
       push({
         tone: "warn",
-        title: "Could not copy",
-        body: "Select the key and copy it by hand.",
+        title: t("settings.backupKeyCard.couldNotCopy"),
+        body: t("settings.backupKeyCard.copyByHand"),
       });
     }
   }
@@ -67,14 +68,14 @@ function KeyDialog({
   if (shown)
     return (
       <Modal
-        title="Backup key"
-        description={`Key ID ${shown.key_id}`}
+        title={t("settings.backupKeyCard.title")}
+        description={t("settings.backupKeyCard.keyId", { id: shown.key_id })}
         onClose={onClose}
         width={560}
         actions={
           <>
             <Button variant="ghost" size="sm" onClick={onClose}>
-              Close
+              {t("common.close")}
             </Button>
             <Button
               variant="secondary"
@@ -87,26 +88,24 @@ function KeyDialog({
                 )
               }
             >
-              Download
+              {t("settings.backupKeyCard.download")}
             </Button>
             <Button size="sm" icon="copy" onClick={() => void copy()}>
-              Copy
+              {t("common.copy")}
             </Button>
           </>
         }
       >
         <div className="gz-set-form">
           <Input
-            label="Backup key"
+            label={t("settings.backupKeyCard.title")}
             mono
             readOnly
             value={shown.key}
             onFocus={(e) => e.currentTarget.select()}
           />
-          <Alert tone="warn" title="Keep a copy somewhere else">
-            Store this key outside this server, in a password manager for
-            example. Backups sealed with it cannot be restored on another
-            machine, or after the state folder is lost, without it.
+          <Alert tone="warn" title={t("settings.backupKeyCard.keepCopy")}>
+            {t("settings.backupKeyCard.keepCopy.body")}
           </Alert>
         </div>
       </Modal>
@@ -114,14 +113,14 @@ function KeyDialog({
 
   return (
     <Modal
-      title="Show the backup key"
-      description="Sign in again to see the key that encrypts the secrets in your backups."
+      title={t("settings.backupKeyCard.show.title")}
+      description={t("settings.backupKeyCard.show.description")}
       onClose={onClose}
       width={440}
       actions={
         <>
           <Button variant="ghost" size="sm" onClick={onClose}>
-            Cancel
+            {t("common.cancel")}
           </Button>
           <Button
             size="sm"
@@ -129,7 +128,7 @@ function KeyDialog({
             disabled={busy || !password || (needCode && code.length < 6)}
             onClick={() => void reveal()}
           >
-            Show key
+            {t("settings.backupKeyCard.show")}
           </Button>
         </>
       }
@@ -162,8 +161,8 @@ export function BackupKeyCard({ push }: { push: Push }) {
     <>
       <Box
         pad
-        title="Backup key"
-        sub="Every backup holds the secrets, encrypted with this instance's backup key"
+        title={t("settings.backupKeyCard.title")}
+        sub={t("settings.backupKeyCard.sub")}
         actions={
           <Button
             size="sm"
@@ -172,20 +171,18 @@ export function BackupKeyCard({ push }: { push: Push }) {
             disabled={!id}
             onClick={() => setOpen(true)}
           >
-            Show backup key
+            {t("settings.backupKeyCard.showButton")}
           </Button>
         }
       >
         <p className="gz-set-note">
           {id && (
             <>
-              Key ID <span className="gz-mono">{id}</span>.{" "}
+              {t("settings.backupKeyCard.keyIdNote")}{" "}
+              <span className="gz-mono">{id}</span>.{" "}
             </>
           )}
-          Keep a copy of the key somewhere other than this server. Without it,
-          the secrets in a backup cannot be restored on another machine, or
-          after the state folder is lost. A backup sealed with a passphrase
-          needs that passphrase instead.
+          {t("settings.backupKeyCard.note")}
         </p>
       </Box>
       {open && (

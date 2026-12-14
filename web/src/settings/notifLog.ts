@@ -1,5 +1,7 @@
 // Types and helpers of the notification log (GONZBD-207): every event that
 // fired and each attempt to deliver it, for channels, webhooks and web push.
+import { locale } from "../format.ts";
+import { t } from "../i18n/index.ts";
 
 export type DeliveryStatus = "ok" | "retrying" | "failed" | "skipped";
 
@@ -66,11 +68,21 @@ export interface WebhookHistoryPage {
   webhooks: LogTarget[];
 }
 
+// The labels are getters: they read the language when they are used, not when
+// this module loads.
 export const RESULT_LABELS: Record<DeliveryStatus, string> = {
-  ok: "Sent",
-  failed: "Failed",
-  retrying: "Retrying",
-  skipped: "Skipped",
+  get ok() {
+    return t("settings.notifLog.result.ok");
+  },
+  get failed() {
+    return t("settings.notifLog.result.failed");
+  },
+  get retrying() {
+    return t("settings.notifLog.result.retrying");
+  },
+  get skipped() {
+    return t("settings.notifLog.result.skipped");
+  },
 };
 
 export const RESULT_TONES = {
@@ -81,24 +93,52 @@ export const RESULT_TONES = {
 } as const;
 
 export const LOG_EVENT_LABELS: Record<string, string> = {
-  "job.added": "Job added",
-  "job.failed": "Job failed",
-  "job.completed": "Job completed",
-  "disk.low": "Disk low",
-  "server.down": "Server down",
-  "quota.low": "Server quota",
-  "queue.finished": "Queue finished",
-  "queue.paused": "Queue paused",
-  "queue.resumed": "Queue resumed",
-  "update.available": "Update available",
-  "backup.upload_failed": "Backup upload failed",
-  test: "Test",
+  get "job.added"() {
+    return t("settings.notifLog.event.jobAdded");
+  },
+  get "job.failed"() {
+    return t("settings.notifLog.event.jobFailed");
+  },
+  get "job.completed"() {
+    return t("settings.notifLog.event.jobCompleted");
+  },
+  get "disk.low"() {
+    return t("settings.notifLog.event.diskLow");
+  },
+  get "server.down"() {
+    return t("settings.notifLog.event.serverDown");
+  },
+  get "quota.low"() {
+    return t("settings.notifLog.event.quotaLow");
+  },
+  get "queue.finished"() {
+    return t("settings.notifLog.event.queueFinished");
+  },
+  get "queue.paused"() {
+    return t("settings.notifLog.event.queuePaused");
+  },
+  get "queue.resumed"() {
+    return t("settings.notifLog.event.queueResumed");
+  },
+  get "update.available"() {
+    return t("settings.notifLog.event.updateAvailable");
+  },
+  get "backup.upload_failed"() {
+    return t("settings.notifLog.event.backupUploadFailed");
+  },
+  get test() {
+    return t("settings.notifLog.event.test");
+  },
 };
 
 const METHODS: Record<string, string> = {
-  push: "Web push",
+  get push() {
+    return t("settings.notifLog.method.push");
+  },
   webhook: "Webhook",
-  email: "Email",
+  get email() {
+    return t("settings.notifLog.method.email");
+  },
   ntfy: "ntfy",
   apprise: "Apprise",
   googlechat: "Google Chat",
@@ -152,7 +192,7 @@ export const logTime = (iso: string): string => {
   const d = new Date(iso);
   return Number.isNaN(d.getTime())
     ? iso
-    : d.toLocaleString([], {
+    : d.toLocaleString(locale(), {
         month: "short",
         day: "numeric",
         hour: "2-digit",

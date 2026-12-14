@@ -1,14 +1,37 @@
 import type { Category } from "../api/types.ts";
 import { getSpeedMode } from "../format.ts";
+import { t } from "../i18n/index.ts";
 import { parseSpeed, splitSpeed, type SpeedMode } from "./units.ts";
 
 export const DEFAULT_CATEGORY = "*";
 
+// The labels are getters: they read the language when they are used, not when
+// this module loads.
 export const PRIORITIES = [
-  { value: "2", label: "Force" },
-  { value: "1", label: "High" },
-  { value: "0", label: "Normal" },
-  { value: "-1", label: "Low" },
+  {
+    value: "2",
+    get label() {
+      return t("settings.model.priority.force");
+    },
+  },
+  {
+    value: "1",
+    get label() {
+      return t("settings.model.priority.high");
+    },
+  },
+  {
+    value: "0",
+    get label() {
+      return t("settings.model.priority.normal");
+    },
+  },
+  {
+    value: "-1",
+    get label() {
+      return t("settings.model.priority.low");
+    },
+  },
 ];
 
 export const priorityLabel = (p: number) =>
@@ -19,26 +42,46 @@ export const priorityTone = (p: number) =>
 
 /** Post-processing choices in the order of the artboard's select. */
 export const PP_CHOICES = [
-  { value: "2", label: "Repair and extract" },
-  { value: "3", label: "Repair, extract, delete archives" },
-  { value: "1", label: "Repair only" },
-  { value: "0", label: "Download only" },
+  {
+    value: "2",
+    get label() {
+      return t("settings.model.pp.repairExtract");
+    },
+  },
+  {
+    value: "3",
+    get label() {
+      return t("settings.model.pp.repairExtractDelete");
+    },
+  },
+  {
+    value: "1",
+    get label() {
+      return t("settings.model.pp.repairOnly");
+    },
+  },
+  {
+    value: "0",
+    get label() {
+      return t("settings.model.pp.downloadOnly");
+    },
+  },
 ];
 
-const PP_SHORT = [
-  "Download only",
-  "Repair only",
-  "Repair, extract",
-  "Repair, extract, delete",
-];
-export const ppShort = (n: number) => PP_SHORT[n] ?? String(n);
+export const ppShort = (n: number) =>
+  [
+    t("settings.model.ppShort.downloadOnly"),
+    t("settings.model.ppShort.repairOnly"),
+    t("settings.model.ppShort.repairExtract"),
+    t("settings.model.ppShort.repairExtractDelete"),
+  ][n] ?? String(n);
 
 /** "50 MiB/s" or "400 Mbit/s" for a cap in bytes per second; "No limit" for 0. */
 export function formatCap(
   bytes: number,
   mode: SpeedMode = getSpeedMode(),
 ): string {
-  if (!bytes) return "No limit";
+  if (!bytes) return t("settings.model.noLimit");
   const { amount, unit } = splitSpeed(bytes, mode);
   return `${amount} ${unit}`;
 }
@@ -53,9 +96,9 @@ export function parseCap(
   text: string,
   mode: SpeedMode = getSpeedMode(),
 ): number | null {
-  const t = text.trim();
-  if (t === "" || /^(no limit|none)$/i.test(t)) return 0;
-  return parseSpeed(t, mode);
+  const v = text.trim();
+  if (v === "" || /^(no limit|none)$/i.test(v)) return 0;
+  return parseSpeed(v, mode);
 }
 
 /** Categories as the API sends them, with the newer fields filled in. */

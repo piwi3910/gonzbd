@@ -1,3 +1,4 @@
+import { t } from "../i18n/index.ts";
 import { formatBytes } from "../format.ts";
 import type { BackupKind } from "./backup.ts";
 
@@ -6,29 +7,32 @@ export const MASKED = "********";
 
 export type DestKind = "folder" | "sftp" | "ftp" | "smb" | "s3" | "webdav";
 
+const kindDef = (
+  kind: DestKind,
+): { kind: DestKind; readonly label: string; readonly hint: string } => ({
+  kind,
+  get label() {
+    return t(`settings.destinations.kind.${kind}`);
+  },
+  get hint() {
+    return t(`settings.destinations.kind.${kind}.hint`);
+  },
+});
+
+// i18n: settings.destinations.kind.*
+// i18n: settings.destinations.kind.*.hint
+/** The kinds of destination; label and hint are read when drawn, in the language in force. */
 export const DEST_KINDS: {
   kind: DestKind;
-  label: string;
-  hint: string;
+  readonly label: string;
+  readonly hint: string;
 }[] = [
-  {
-    kind: "folder",
-    label: "Folder or mount",
-    hint: "A folder gonzbd can write to: a local disk, or an NFS or SMB share mounted into the container",
-  },
-  { kind: "sftp", label: "SFTP", hint: "SSH file transfer, host key pinned" },
-  { kind: "ftp", label: "FTP / FTPS", hint: "Plain FTP, or FTP over TLS" },
-  { kind: "smb", label: "SMB", hint: "A Windows or Samba share, SMB 2 and 3" },
-  {
-    kind: "s3",
-    label: "S3 storage",
-    hint: "AWS, MinIO, Backblaze B2, Wasabi, Cloudflare R2 and other S3-compatible stores",
-  },
-  {
-    kind: "webdav",
-    label: "WebDAV",
-    hint: "A WebDAV collection over http or https",
-  },
+  kindDef("folder"),
+  kindDef("sftp"),
+  kindDef("ftp"),
+  kindDef("smb"),
+  kindDef("s3"),
+  kindDef("webdav"),
 ];
 
 export const kindLabel = (k: string) =>
@@ -202,40 +206,43 @@ export function validate(f: DestForm): Record<string, string> {
   const e: Record<string, string> = {};
   const c = f.config;
   const has = (v?: string) => !!v && v.trim() !== "";
-  if (!has(f.name)) e.name = "Give the destination a name.";
+  if (!has(f.name)) e.name = t("settings.destinations.err.name");
   for (const [k, v] of [
     ["keep_count", f.keep_count],
     ["keep_days", f.keep_days],
   ] as const)
     if (v.trim() !== "" && !/^\d+$/.test(v.trim()))
-      e[k] = "Enter a whole number, or leave empty for no limit.";
+      e[k] = t("settings.destinations.err.number");
   if (f.kind === "folder") {
     if (!has(c.path) || !c.path!.trim().startsWith("/"))
-      e.path = "Use an absolute path, one that starts with /.";
+      e.path = t("settings.destinations.err.path");
     return e;
   }
   if (f.kind === "s3") {
-    if (!has(c.bucket)) e.bucket = "Enter the bucket name.";
-    if (!has(c.access_key)) e.access_key = "Enter the access key.";
-    if (!f.secrets.secret_key) e.secret_key = "Enter the secret key.";
+    if (!has(c.bucket)) e.bucket = t("settings.destinations.err.bucket");
+    if (!has(c.access_key))
+      e.access_key = t("settings.destinations.err.accessKey");
+    if (!f.secrets.secret_key)
+      e.secret_key = t("settings.destinations.err.secretKey");
     return e;
   }
   if (f.kind === "webdav") {
     if (!/^https?:\/\/[^/\s]+/i.test((c.url ?? "").trim()))
-      e.url = "Enter the address, for example https://dav.example.com/backups.";
+      e.url = t("settings.destinations.err.url");
     return e;
   }
-  if (!has(c.host)) e.host = "Enter the server's host name or address.";
+  if (!has(c.host)) e.host = t("settings.destinations.err.host");
   if (c.port !== undefined && (c.port < 0 || c.port > 65535))
-    e.port = "The port is between 1 and 65535.";
-  if (f.kind === "smb" && !has(c.share)) e.share = "Enter the share name.";
+    e.port = t("settings.destinations.err.port");
+  if (f.kind === "smb" && !has(c.share))
+    e.share = t("settings.destinations.err.share");
   if ((f.kind === "sftp" || f.kind === "smb") && !has(c.username))
-    e.username = "Enter the user name.";
+    e.username = t("settings.destinations.err.username");
   if (f.kind === "sftp") {
     if (f.auth === "password" && !f.secrets.password)
-      e.password = "Enter the password, or use a private key.";
+      e.password = t("settings.destinations.err.password");
     if (f.auth === "key" && !f.secrets.private_key)
-      e.private_key = "Paste the private key.";
+      e.private_key = t("settings.destinations.err.privateKey");
   }
   return e;
 }
@@ -244,17 +251,22 @@ export function validate(f: DestForm): Record<string, string> {
 export function retentionText(
   d: Pick<Destination, "keep_count" | "keep_days">,
 ) {
-  const parts: string[] = [];
-  if (d.keep_count) parts.push(`newest ${d.keep_count}`);
-  if (d.keep_days) parts.push(`newer than ${d.keep_days} days`);
-  return parts.length ? `Keeps ${parts.join(" or ")}` : "Keeps everything";
+  const count = String(d.keep_count);
+  const days = String(d.keep_days);
+  if (d.keep_count && d.keep_days)
+    return t("settings.destinations.keepsBoth", { count, days });
+  if (d.keep_count) return t("settings.destinations.keepsCount", { count });
+  if (d.keep_days) return t("settings.destinations.keepsDays", { days });
+  return t("settings.destinations.keepsAll");
 }
 
 /** The last upload as a badge tone and text. */
 export function lastText(l: DestLast): { tone: string; text: string } {
-  if (!l.status) return { tone: "neutral", text: "Not uploaded yet" };
-  if (l.status === "ok") return { tone: "good", text: "Uploaded" };
-  return { tone: "bad", text: "Failed" };
+  if (!l.status)
+    return { tone: "neutral", text: t("settings.destinations.notUploaded") };
+  if (l.status === "ok")
+    return { tone: "good", text: t("settings.destinations.uploaded") };
+  return { tone: "bad", text: t("settings.destinations.failed") };
 }
 
 export const sizeOf = (n: number | undefined) => formatBytes(n ?? 0);

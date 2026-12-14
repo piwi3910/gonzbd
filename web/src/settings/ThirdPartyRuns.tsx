@@ -1,3 +1,4 @@
+import { t } from "../i18n/index.ts";
 import { Fragment, useCallback, useEffect, useRef, useState } from "react";
 import { api, ApiError } from "../api/client.ts";
 import {
@@ -72,7 +73,7 @@ export function ThirdPartyRuns({ apps }: { apps: IntegrationApp[] }) {
     setNote("");
     try {
       await api(`/api/v1/integrations/runs/${id}/rerun`, { method: "POST" });
-      setNote("Queued to run again.");
+      setNote(t("settings.thirdPartyRuns.queued"));
       window.setTimeout(() => void load(), 600);
     } catch (e) {
       setError(errorText(e));
@@ -92,22 +93,28 @@ export function ThirdPartyRuns({ apps }: { apps: IntegrationApp[] }) {
     apps.find((a) => a.kind === kind)?.label ?? kind;
   const actionName = (r: IntegrationRun) =>
     apps.find((a) => a.kind === r.kind)?.actions.find((a) => a.key === r.action)
-      ?.label ?? (r.action === "status" ? "Connection test" : r.action);
+      ?.label ??
+    (r.action === "status"
+      ? t("settings.thirdPartyRuns.connectionTest")
+      : r.action);
 
   if (unavailable) return null;
   return (
     <div id="integration-runs" className="gz-notifications">
       <SettingsSection
-        title="Delivery history"
-        description="Every run of an action, one row per attempt, newest first"
-        footerNote="Addresses show the host and path only; tokens, query parameters and secrets are never kept."
+        title={t("settings.thirdPartyRuns.title")}
+        description={t("settings.thirdPartyRuns.description")}
+        footerNote={t("settings.thirdPartyRuns.footerNote")}
       >
         <div className="gz-nlog__filters">
           <Select
-            label="Integration"
+            label={t("settings.thirdPartyRuns.filter.integration")}
             value={f.integration}
             options={[
-              { value: "", label: "All integrations" },
+              {
+                value: "",
+                label: t("settings.thirdPartyRuns.filter.allIntegrations"),
+              },
               ...(page?.integrations ?? []).map((w) => ({
                 value: w.id,
                 label: w.name,
@@ -116,10 +123,13 @@ export function ThirdPartyRuns({ apps }: { apps: IntegrationApp[] }) {
             onChange={(e) => setF({ ...f, integration: e.target.value })}
           />
           <Select
-            label="Trigger"
+            label={t("settings.thirdPartyRuns.filter.trigger")}
             value={f.trigger}
             options={[
-              { value: "", label: "All triggers" },
+              {
+                value: "",
+                label: t("settings.thirdPartyRuns.filter.allTriggers"),
+              },
               ...Object.entries(TRIGGER_LABELS).map(([value, label]) => ({
                 value,
                 label,
@@ -128,10 +138,13 @@ export function ThirdPartyRuns({ apps }: { apps: IntegrationApp[] }) {
             onChange={(e) => setF({ ...f, trigger: e.target.value })}
           />
           <Select
-            label="Result"
+            label={t("settings.thirdPartyRuns.filter.result")}
             value={f.result}
             options={[
-              { value: "", label: "All results" },
+              {
+                value: "",
+                label: t("settings.thirdPartyRuns.filter.allResults"),
+              },
               ...(["ok", "failed", "retrying", "skipped"] as const).map(
                 (r) => ({ value: r, label: RESULT_LABELS[r] }),
               ),
@@ -140,7 +153,7 @@ export function ThirdPartyRuns({ apps }: { apps: IntegrationApp[] }) {
           />
         </div>
         {error && (
-          <Alert tone="bad" title="Delivery history">
+          <Alert tone="bad" title={t("settings.thirdPartyRuns.title")}>
             {error}
           </Alert>
         )}
@@ -149,28 +162,38 @@ export function ThirdPartyRuns({ apps }: { apps: IntegrationApp[] }) {
         {page && rows.length === 0 && (
           <p className="hint">
             {f.integration || f.trigger || f.result
-              ? "No run matches these filters."
-              : "No integration has run yet."}
+              ? t("settings.thirdPartyRuns.empty.filtered")
+              : t("settings.thirdPartyRuns.empty.none")}
           </p>
         )}
         {rows.length > 0 && (
           <div className="gz-set-box__scroll">
             <table className="az-table gz-t gz-set-table">
-              <caption className="sr-only">Integration runs</caption>
+              <caption className="sr-only">
+                {t("settings.thirdPartyRuns.caption")}
+              </caption>
               <thead>
                 <tr>
-                  <th scope="col">When</th>
-                  <th scope="col">App</th>
-                  <th scope="col">Trigger</th>
-                  <th scope="col">Action</th>
-                  <th scope="col">Request</th>
-                  <th scope="col">Result</th>
-                  <th scope="col" className="gz-right">
-                    Took
-                  </th>
-                  <th scope="col">Attempt</th>
+                  <th scope="col">{t("settings.thirdPartyRuns.col.when")}</th>
+                  <th scope="col">{t("settings.thirdPartyRuns.col.app")}</th>
                   <th scope="col">
-                    <span className="sr-only">Actions</span>
+                    {t("settings.thirdPartyRuns.col.trigger")}
+                  </th>
+                  <th scope="col">{t("settings.thirdPartyRuns.col.action")}</th>
+                  <th scope="col">
+                    {t("settings.thirdPartyRuns.col.request")}
+                  </th>
+                  <th scope="col">{t("settings.thirdPartyRuns.col.result")}</th>
+                  <th scope="col" className="gz-right">
+                    {t("settings.thirdPartyRuns.col.took")}
+                  </th>
+                  <th scope="col">
+                    {t("settings.thirdPartyRuns.col.attempt")}
+                  </th>
+                  <th scope="col">
+                    <span className="sr-only">
+                      {t("settings.thirdPartyRuns.col.actions")}
+                    </span>
                   </th>
                 </tr>
               </thead>
@@ -194,7 +217,11 @@ export function ThirdPartyRuns({ apps }: { apps: IntegrationApp[] }) {
                         <span className="gz-mono gz-hook-resp">
                           {d.http_method} {d.target}
                         </span>
-                        {d.signed && <Badge tone="neutral">signed</Badge>}
+                        {d.signed && (
+                          <Badge tone="neutral">
+                            {t("settings.thirdPartyRuns.signed")}
+                          </Badge>
+                        )}
                       </td>
                       <td>
                         <Badge tone={RESULT_TONES[d.status]}>
@@ -211,10 +238,12 @@ export function ThirdPartyRuns({ apps }: { apps: IntegrationApp[] }) {
                           variant="ghost"
                           size="sm"
                           aria-expanded={open.has(d.id)}
-                          aria-label={`Details of the ${logTime(d.at)} run`}
+                          aria-label={t("settings.thirdPartyRuns.detailsAria", {
+                            time: logTime(d.at),
+                          })}
                           onClick={() => toggle(d.id)}
                         >
-                          Details
+                          {t("settings.thirdPartyRuns.details")}
                         </Button>
                         {(d.status === "failed" || d.status === "skipped") &&
                           d.trigger !== "test" && (
@@ -223,10 +252,15 @@ export function ThirdPartyRuns({ apps }: { apps: IntegrationApp[] }) {
                               size="sm"
                               icon="rotate-cw"
                               disabled={busy === d.id}
-                              aria-label={`Run again for ${d.integration_name}`}
+                              aria-label={t(
+                                "settings.thirdPartyRuns.rerunAria",
+                                {
+                                  name: d.integration_name,
+                                },
+                              )}
                               onClick={() => void rerun(d.id)}
                             >
-                              Run again
+                              {t("settings.thirdPartyRuns.rerun")}
                             </Button>
                           )}
                       </td>
@@ -235,11 +269,13 @@ export function ThirdPartyRuns({ apps }: { apps: IntegrationApp[] }) {
                       <tr>
                         <td colSpan={9}>
                           <dl className="gz-nlog__detail">
-                            <dt>Request body</dt>
+                            <dt>{t("settings.thirdPartyRuns.requestBody")}</dt>
                             <dd>
-                              <pre>{d.request || "(none)"}</pre>
+                              <pre>
+                                {d.request || t("settings.thirdPartyRuns.none")}
+                              </pre>
                             </dd>
-                            <dt>Response</dt>
+                            <dt>{t("settings.thirdPartyRuns.response")}</dt>
                             <dd>
                               <pre>
                                 {[
@@ -251,7 +287,8 @@ export function ThirdPartyRuns({ apps }: { apps: IntegrationApp[] }) {
                                   d.response_body,
                                 ]
                                   .filter(Boolean)
-                                  .join("\n") || "(none)"}
+                                  .join("\n") ||
+                                  t("settings.thirdPartyRuns.none")}
                               </pre>
                             </dd>
                           </dl>
@@ -266,7 +303,7 @@ export function ThirdPartyRuns({ apps }: { apps: IntegrationApp[] }) {
         )}
         {next > 0 && (
           <Button variant="secondary" size="sm" onClick={() => void load(next)}>
-            Load more
+            {t("settings.thirdPartyRuns.loadMore")}
           </Button>
         )}
       </SettingsSection>

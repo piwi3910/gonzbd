@@ -1,3 +1,4 @@
+import { t } from "../i18n/index.ts";
 // A small QR code encoder for the "Install as app" address: byte mode, error
 // correction level L, versions 1 to 10 (up to 271 bytes), all eight masks
 // tried. It follows ISO/IEC 18004 and is checked against qrencode in qr.test.ts.
@@ -273,9 +274,7 @@ export function qrMatrix(text: string, forceMask?: number): boolean[][] {
   const need = (v: number) => 4 + (v <= 9 ? 8 : 16) + bytes.length * 8;
   while (ver <= MAX_VERSION && need(ver) > dataCodewords(ver) * 8) ver++;
   if (ver > MAX_VERSION)
-    throw new Error(
-      `The text is too long for a QR code (${QR_MAX_BYTES} bytes).`,
-    );
+    throw new Error(t("settings.qr.tooLong", { max: String(QR_MAX_BYTES) }));
   const words = codewordsFor(bytes, ver);
   let best: boolean[][] | null = null;
   let bestScore = Infinity;

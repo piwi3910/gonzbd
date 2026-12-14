@@ -1,3 +1,4 @@
+import { t } from "../i18n/index.ts";
 import { useEffect, useState } from "react";
 import {
   Button,
@@ -10,14 +11,17 @@ import { clearStoredTheme } from "../theme.ts";
 import type { Push } from "./common.tsx";
 import { errorText } from "./helpers.ts";
 
-const THEMES: { value: ThemePref; label: string }[] = [
-  { value: "system", label: "System" },
-  { value: "light", label: "Light" },
-  { value: "dark", label: "Dark" },
+const themes = (): { value: ThemePref; label: string }[] => [
+  { value: "system", label: t("settings.appearancePane.theme.system") },
+  { value: "light", label: t("settings.appearancePane.theme.light") },
+  { value: "dark", label: t("settings.appearancePane.theme.dark") },
 ];
-const DENSITIES: { value: Density; label: string }[] = [
-  { value: "comfortable", label: "Comfortable" },
-  { value: "compact", label: "Compact" },
+const densities = (): { value: Density; label: string }[] => [
+  {
+    value: "comfortable",
+    label: t("settings.appearancePane.density.comfortable"),
+  },
+  { value: "compact", label: t("settings.appearancePane.density.compact") },
 ];
 
 /** Theme and density of the signed-in user, kept in their preferences. */
@@ -38,9 +42,13 @@ export function AppearancePane({ push }: { push: Push }) {
       // would stay on it.
       if (theme === "system") clearStoredTheme();
       await save({ theme, density });
-      push({ tone: "good", title: "Appearance saved" });
+      push({ tone: "good", title: t("settings.appearancePane.saved") });
     } catch (e) {
-      push({ tone: "bad", title: "Could not save", body: errorText(e) });
+      push({
+        tone: "bad",
+        title: t("common.couldNotSave"),
+        body: errorText(e),
+      });
     } finally {
       setBusy(false);
     }
@@ -48,8 +56,8 @@ export function AppearancePane({ push }: { push: Push }) {
 
   return (
     <SettingsSection
-      title="Appearance"
-      description="How gonzbd looks for you. Every user keeps their own"
+      title={t("settings.appearancePane.title")}
+      description={t("settings.appearancePane.description")}
       footer={
         <Button
           size="sm"
@@ -57,29 +65,29 @@ export function AppearancePane({ push }: { push: Push }) {
           disabled={busy || !loaded}
           onClick={() => void apply()}
         >
-          Save appearance
+          {t("settings.appearancePane.save")}
         </Button>
       }
-      footerNote="Saved with your account"
+      footerNote={t("settings.appearancePane.footerNote")}
     >
       <SettingsRow
-        label="Theme"
-        description="System follows the light or dark setting of this device"
+        label={t("settings.appearancePane.theme")}
+        description={t("settings.appearancePane.theme.hint")}
       >
         <SegmentedControl
-          aria-label="Theme"
-          options={THEMES}
+          aria-label={t("settings.appearancePane.theme")}
+          options={themes()}
           value={theme}
           onChange={(v) => setTheme(v as ThemePref)}
         />
       </SettingsRow>
       <SettingsRow
-        label="Density"
-        description="Compact fits more rows on a screen"
+        label={t("settings.appearancePane.density")}
+        description={t("settings.appearancePane.density.hint")}
       >
         <SegmentedControl
-          aria-label="Density"
-          options={DENSITIES}
+          aria-label={t("settings.appearancePane.density")}
+          options={densities()}
           value={density}
           onChange={(v) => setDensity(v as Density)}
         />

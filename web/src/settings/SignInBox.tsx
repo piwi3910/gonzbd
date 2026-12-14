@@ -1,3 +1,4 @@
+import { t } from "../i18n/index.ts";
 import { useState } from "react";
 import { api, type SessionState } from "../api/client.ts";
 import {
@@ -24,11 +25,11 @@ import { ago, changedLabel, type SessionRow } from "./users.ts";
 
 type Dialog = "passkey" | "password" | "enrol" | "disable" | "remove" | null;
 
-const IDLE = [
-  { value: "1d", label: "1 day" },
-  { value: "7d", label: "7 days" },
-  { value: "30d", label: "30 days" },
-  { value: "never", label: "Never" },
+const idleOptions = () => [
+  { value: "1d", label: t("settings.signInBox.idle.1d") },
+  { value: "7d", label: t("settings.signInBox.idle.7d") },
+  { value: "30d", label: t("settings.signInBox.idle.30d") },
+  { value: "never", label: t("settings.signInBox.idle.never") },
 ];
 
 const isPhone = (device: string) => /iphone|ipad|android|mobile/i.test(device);
@@ -59,11 +60,11 @@ export function SignInBox({
         method: "PUT",
         body: { idleTimeout: value },
       });
-      push({ tone: "good", title: "Idle timeout saved" });
+      push({ tone: "good", title: t("settings.signInBox.idleSaved") });
     } catch (e) {
       push({
         tone: "bad",
-        title: "Could not save the idle timeout",
+        title: t("settings.signInBox.idleFailed"),
         body: errorText(e),
       });
     }
@@ -75,12 +76,15 @@ export function SignInBox({
       await api(`/api/v1/sessions/${encodeURIComponent(s.id)}`, {
         method: "DELETE",
       });
-      push({ tone: "good", title: `Signed out ${s.device}` });
+      push({
+        tone: "good",
+        title: t("settings.signInBox.signedOut", { device: s.device }),
+      });
       sessions.reload();
     } catch (e) {
       push({
         tone: "bad",
-        title: "Could not sign that session out",
+        title: t("settings.signInBox.signOutFailed"),
         body: errorText(e),
       });
     }
@@ -89,19 +93,19 @@ export function SignInBox({
   return (
     <>
       <SettingsSection
-        title="Your sign-in"
-        description="Passkeys work with Touch ID, Windows Hello and phones"
+        title={t("settings.signInBox.title")}
+        description={t("settings.signInBox.description")}
       >
         <SettingsRow
-          label="Passkeys"
+          label={t("settings.signInBox.passkeys")}
           description={
             keys.error ? (
               <span className="gz-set-err">{keys.error}</span>
             ) : passkeys.length === 0 ? (
               available ? (
-                "No passkeys yet"
+                t("settings.signInBox.noPasskeys")
               ) : (
-                "Set GONZBD_PUBLIC_URL to turn passkeys on"
+                t("settings.signInBox.needPublicUrl")
               )
             ) : (
               <span className="gz-set-chips">
@@ -111,8 +115,12 @@ export function SignInBox({
                     <button
                       type="button"
                       className="gz-chip__x"
-                      aria-label={`Remove passkey ${p.name}`}
-                      title={`Remove passkey ${p.name}`}
+                      aria-label={t("settings.signInBox.removePasskey", {
+                        name: p.name,
+                      })}
+                      title={t("settings.signInBox.removePasskey", {
+                        name: p.name,
+                      })}
                       onClick={() => {
                         setRemoving(p);
                         setDialog("remove");
@@ -133,37 +141,39 @@ export function SignInBox({
             disabled={!available}
             onClick={() => setDialog("passkey")}
           >
-            Add passkey
+            {t("settings.signInBox.addPasskey")}
           </Button>
         </SettingsRow>
         <SettingsRow
-          label="Password"
-          description={`${changedLabel(me?.passwordChangedAt)}; needed only without a passkey`}
+          label={t("settings.signInBox.password")}
+          description={t("settings.signInBox.passwordHint", {
+            changed: changedLabel(me?.passwordChangedAt),
+          })}
         >
           <Button
             variant="secondary"
             size="sm"
             onClick={() => setDialog("password")}
           >
-            Change
+            {t("settings.signInBox.change")}
           </Button>
         </SettingsRow>
         <SettingsRow
-          label="Two-factor code"
-          description="Asked after a password, never after a passkey"
+          label={t("settings.signInBox.twoFactor")}
+          description={t("settings.signInBox.twoFactorHint")}
         >
           <Switch
-            aria-label="Two-factor"
+            aria-label={t("settings.signInBox.twoFactor.aria")}
             checked={me?.totp === true}
             onChange={(e) => setDialog(e.target.checked ? "enrol" : "disable")}
           />
         </SettingsRow>
-        <SettingsRow label="Sign out idle sessions after">
+        <SettingsRow label={t("settings.signInBox.idleLabel")}>
           <div className="gz-set-w gz-set-w--140">
             <Select
               size="sm"
-              aria-label="Idle timeout"
-              options={IDLE}
+              aria-label={t("settings.signInBox.idle.aria")}
+              options={idleOptions()}
               value={idle.data?.idleTimeout ?? "1d"}
               disabled={me?.role === "viewer" || idle.data === null}
               onChange={(e) => void setIdle(e.target.value)}
@@ -172,9 +182,14 @@ export function SignInBox({
         </SettingsRow>
 
         <div style={{ paddingTop: 6 }}>
-          <span className="az-eyebrow">Active sessions</span>
+          <span className="az-eyebrow">
+            {t("settings.signInBox.activeSessions")}
+          </span>
           {sessions.error && <p className="gz-set-err">{sessions.error}</p>}
-          <ul className="gz-set-sessions" aria-label="Active sessions">
+          <ul
+            className="gz-set-sessions"
+            aria-label={t("settings.signInBox.activeSessions")}
+          >
             {(sessions.data?.sessions ?? []).map((s) => (
               <li key={s.id} className="gz-row">
                 <span className="gz-set-session">
@@ -185,23 +200,30 @@ export function SignInBox({
                   <span>
                     <b>{s.device}</b>
                     <small>
-                      {[s.ip, s.current ? "This session" : ago(s.lastSeenAt)]
+                      {[
+                        s.ip,
+                        s.current
+                          ? t("settings.signInBox.thisSession")
+                          : ago(s.lastSeenAt),
+                      ]
                         .filter(Boolean)
                         .join(" · ")}
                     </small>
                   </span>
                 </span>
                 {s.current ? (
-                  <Badge tone="good">Current</Badge>
+                  <Badge tone="good">{t("settings.signInBox.current")}</Badge>
                 ) : (
                   <Button
                     variant="ghost"
                     size="sm"
                     icon="log-out"
-                    aria-label={`Sign out ${s.device}`}
+                    aria-label={t("settings.signInBox.signOutAria", {
+                      device: s.device,
+                    })}
                     onClick={() => void signOut(s)}
                   >
-                    Sign out
+                    {t("settings.signInBox.signOut")}
                   </Button>
                 )}
               </li>
@@ -216,7 +238,10 @@ export function SignInBox({
           onClose={close}
           onDone={(name) => {
             close();
-            push({ tone: "good", title: `The passkey ${name} was added` });
+            push({
+              tone: "good",
+              title: t("settings.signInBox.passkeyAdded", { name }),
+            });
             keys.reload();
             reloadMe();
           }}
@@ -231,7 +256,9 @@ export function SignInBox({
             close();
             push({
               tone: "good",
-              title: `The passkey ${removing.name} was removed`,
+              title: t("settings.signInBox.passkeyRemoved", {
+                name: removing.name,
+              }),
             });
             keys.reload();
             reloadMe();
@@ -243,7 +270,10 @@ export function SignInBox({
           onClose={close}
           onDone={() => {
             close();
-            push({ tone: "good", title: "Your password was changed" });
+            push({
+              tone: "good",
+              title: t("settings.signInBox.passwordChanged"),
+            });
             reloadMe();
           }}
         />
@@ -263,7 +293,7 @@ export function SignInBox({
           onClose={close}
           onDone={() => {
             close();
-            push({ tone: "good", title: "Two-factor is off" });
+            push({ tone: "good", title: t("settings.signInBox.twoFactorOff") });
             reloadMe();
           }}
         />

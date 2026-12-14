@@ -1,19 +1,19 @@
 // Web Push in the browser (GONZBD-139): the service worker, the subscription
 // of this device and the id the server gives it.
 import { api } from "../api/client.ts";
+import { t } from "../i18n/index.ts";
 import { deviceName, type PushDevice } from "./webhooks.ts";
 
 /** Why push cannot work here, or "" when it can. */
 export function pushUnsupported(): string {
-  if (typeof window === "undefined") return "Push needs a browser.";
-  if (!window.isSecureContext)
-    return "Push needs HTTPS (or localhost). Open gonzbd over HTTPS to turn it on.";
+  if (typeof window === "undefined") return t("settings.push.needsBrowser");
+  if (!window.isSecureContext) return t("settings.push.needsHttps");
   if (
     !("serviceWorker" in navigator) ||
     !("PushManager" in window) ||
     !("Notification" in window)
   )
-    return "This browser does not support Web Push.";
+    return t("settings.push.unsupported");
   return "";
 }
 
@@ -56,10 +56,7 @@ export async function enableOnThisDevice(): Promise<PushDevice> {
   const why = pushUnsupported();
   if (why) throw new Error(why);
   const perm = await Notification.requestPermission();
-  if (perm !== "granted")
-    throw new Error(
-      "Notifications are blocked for this site. Allow them in the browser's site settings, then try again.",
-    );
+  if (perm !== "granted") throw new Error(t("settings.push.blocked"));
   const reg = await registerWorker();
   await navigator.serviceWorker.ready;
   const { public_key } = await api<{ public_key: string }>(

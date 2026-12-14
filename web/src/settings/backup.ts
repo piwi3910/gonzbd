@@ -1,4 +1,5 @@
-import { formatBytes } from "../format.ts";
+import { t } from "../i18n/index.ts";
+import { formatBytes, formatClock, formatNumber, locale } from "../format.ts";
 
 export type BackupKind =
   "manual" | "nightly" | "before_upgrade" | "before_import" | "before_restore";
@@ -63,20 +64,29 @@ export interface RestoreResult {
 /** The shortest passphrase the server accepts for a backup with secrets. */
 export const MIN_PASSPHRASE = 8;
 
-export const KIND: Record<BackupKind, { label: string; tone: string }> = {
-  manual: { label: "Manual", tone: "neutral" },
-  nightly: { label: "Nightly", tone: "good" },
-  before_upgrade: { label: "Before upgrade", tone: "info" },
-  before_import: { label: "Before import", tone: "info" },
-  before_restore: { label: "Before restore", tone: "info" },
+const kind = (
+  k: BackupKind,
+  tone: string,
+): { readonly label: string; tone: string } => ({
+  get label() {
+    return t(`settings.backup.kind.${k}`);
+  },
+  tone,
+});
+
+// i18n: settings.backup.kind.*
+export const KIND: Record<
+  BackupKind,
+  { readonly label: string; tone: string }
+> = {
+  manual: kind("manual", "neutral"),
+  nightly: kind("nightly", "good"),
+  before_upgrade: kind("before_upgrade", "info"),
+  before_import: kind("before_import", "info"),
+  before_restore: kind("before_restore", "info"),
 };
 
-const clock = (d: Date) =>
-  d.toLocaleTimeString([], {
-    hour: "2-digit",
-    minute: "2-digit",
-    hourCycle: "h23",
-  });
+const clock = formatClock;
 
 /** "Today 12:00", "Yesterday 12:00" or "10 Dec 09:14". */
 export function madeLabel(iso: string, now = new Date()): string {
@@ -85,41 +95,74 @@ export function madeLabel(iso: string, now = new Date()): string {
   const day = (x: Date) =>
     new Date(x.getFullYear(), x.getMonth(), x.getDate()).getTime();
   const diff = Math.round((day(now) - day(d)) / 86_400_000);
-  if (diff === 0) return `Today ${clock(d)}`;
-  if (diff === 1) return `Yesterday ${clock(d)}`;
-  return `${d.getDate()} ${d.toLocaleString("en-GB", { month: "short" })} ${clock(d)}`;
+  if (diff === 0) return t("settings.backup.today", { time: clock(d) });
+  if (diff === 1) return t("settings.backup.yesterday", { time: clock(d) });
+  // English reads "10 Dec" (day first), as the other languages here do.
+  const month = d.toLocaleString(locale() === "en" ? "en-GB" : locale(), {
+    month: "short",
+  });
+  return t("settings.backup.dayTime", {
+    day: String(d.getDate()),
+    month,
+    time: clock(d),
+  });
 }
 
 export const sizeLabel = (n: number) => formatBytes(n);
 
 const names = (l: string[]) => {
   const shown = l.slice(0, 3).join(", ");
-  return l.length > 3 ? `${shown} and ${l.length - 3} more` : shown;
+  return l.length > 3
+    ? t("settings.backup.andMore", { shown, count: l.length - 3 })
+    : shown;
 };
 
 /** The rows of the restore dialog's comparison. */
 export function comparisonRows(p: RestorePreview) {
   const c = p.comparison;
-  const servers = [`${c.servers.backup} in backup · ${c.servers.now} now`];
+  const counts = (x: { backup: number; now: number }) =>
+    t("settings.backup.cmp.counts", { backup: x.backup, now: x.now });
+  const servers = [counts(c.servers)];
   if (c.servers.only_now.length > 0)
-    servers.push(`${names(c.servers.only_now)} would be removed`);
+    servers.push(
+      t("settings.backup.cmp.wouldBeRemoved", {
+        names: names(c.servers.only_now),
+      }),
+    );
   if (c.servers.only_backup.length > 0)
-    servers.push(`${names(c.servers.only_backup)} would come back`);
-  const keys = `${c.api_keys.backup} in backup · ${c.api_keys.now} now${
-    c.api_keys.changed > 0 ? `: ${c.api_keys.changed} would change` : ""
-  }`;
+    servers.push(
+      t("settings.backup.cmp.wouldComeBack", {
+        names: names(c.servers.only_backup),
+      }),
+    );
+  const keys =
+    c.api_keys.changed > 0
+      ? t("settings.backup.cmp.keysChanged", {
+          backup: c.api_keys.backup,
+          now: c.api_keys.now,
+          changed: c.api_keys.changed,
+        })
+      : counts(c.api_keys);
   return [
-    { label: "Servers", value: servers.join(" · ") },
+    { label: t("settings.backup.cmp.servers"), value: servers.join(" · ") },
     {
-      label: "Categories",
-      value: `${c.categories.backup} in backup · ${c.categories.now} now${
-        c.categories.changed > 0 ? `, ${c.categories.changed} changed` : ""
-      }`,
+      label: t("settings.backup.cmp.categories"),
+      value:
+        c.categories.changed > 0
+          ? t("settings.backup.cmp.catsChanged", {
+              backup: c.categories.backup,
+              now: c.categories.now,
+              changed: c.categories.changed,
+            })
+          : counts(c.categories),
     },
-    { label: "API keys", value: keys },
+    { label: t("settings.backup.cmp.apiKeys"), value: keys },
     {
-      label: "History",
-      value: `${c.history.backup.toLocaleString()} rows in backup · ${c.history.now.toLocaleString()} now`,
+      label: t("settings.backup.cmp.historyLabel"),
+      value: t("settings.backup.cmp.history", {
+        backup: formatNumber(c.history.backup),
+        now: formatNumber(c.history.now),
+      }),
     },
   ];
 }

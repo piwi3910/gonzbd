@@ -1,3 +1,4 @@
+import { t } from "../i18n/index.ts";
 import { useCallback, useEffect, useState } from "react";
 import { api } from "../api/client.ts";
 import {
@@ -54,14 +55,39 @@ export const checkPath = (path: string) =>
 
 /** The words of a check as a badge: tone, icon and label. */
 export function checkBadge(c: StorageCheck | "pending" | undefined) {
-  if (!c || c === "pending")
-    return { tone: "neutral", icon: "loader", label: "Checking" };
-  if (!c.exists) return { tone: "bad", icon: "circle-x", label: "Missing" };
-  if (!c.is_dir)
-    return { tone: "bad", icon: "circle-x", label: "Not a folder" };
-  if (!c.writable)
-    return { tone: "bad", icon: "circle-x", label: "Not writable" };
-  return { tone: "good", icon: "check", label: "Writable" };
+  if (!c || c === "pending") {
+    return {
+      tone: "neutral",
+      icon: "loader",
+      label: t("settings.storageSection.check.checking"),
+    };
+  }
+  if (!c.exists) {
+    return {
+      tone: "bad",
+      icon: "circle-x",
+      label: t("settings.storageSection.check.missing"),
+    };
+  }
+  if (!c.is_dir) {
+    return {
+      tone: "bad",
+      icon: "circle-x",
+      label: t("settings.storageSection.check.notFolder"),
+    };
+  }
+  if (!c.writable) {
+    return {
+      tone: "bad",
+      icon: "circle-x",
+      label: t("settings.storageSection.check.notWritable"),
+    };
+  }
+  return {
+    tone: "good",
+    icon: "check",
+    label: t("settings.storageSection.check.writable"),
+  };
 }
 
 /** "Writable · 3.1 TB free · same disk as complete" under a folder field. */
@@ -72,7 +98,11 @@ export function checkHint(
   if (c.error) return c.error;
   const parts = [checkBadge(c).label];
   if (c.free_bytes !== undefined)
-    parts.push(`${formatBytes(c.free_bytes)} free`);
+    parts.push(
+      t("settings.storageSection.hint.free", {
+        size: formatBytes(c.free_bytes),
+      }),
+    );
   const same =
     other === "complete"
       ? c.same_filesystem_as_complete
@@ -80,7 +110,15 @@ export function checkHint(
         ? c.same_filesystem_as_incomplete
         : null;
   if (same !== null && other)
-    parts.push(`${same ? "same" : "different"} disk as ${other}`);
+    parts.push(
+      other === "complete"
+        ? same
+          ? t("settings.storageSection.hint.sameAsComplete")
+          : t("settings.storageSection.hint.differentFromComplete")
+        : same
+          ? t("settings.storageSection.hint.sameAsIncomplete")
+          : t("settings.storageSection.hint.differentFromIncomplete"),
+    );
   return parts.join(" · ");
 }
 
@@ -144,7 +182,7 @@ export function StorageSection({ push }: { push: Push }) {
         loading={reply.loading}
         error={reply.error}
         onRetry={reply.reload}
-        what="the storage settings"
+        what={t("settings.storageSection.what")}
       />
     );
   }
@@ -157,16 +195,15 @@ export function StorageSection({ push }: { push: Push }) {
 
   async function save() {
     if (!v) return;
-    const t = parseThreshold(threshold);
+    const th = parseThreshold(threshold);
     const f = parseFactor(factor);
     const errs: Record<string, string> = {};
-    if (!t)
-      errs.min_free_bytes =
-        "Enter a share such as 8% or a size such as 20 GB, or Off.";
-    if (f === null || f < 1 || f > 10)
-      errs.reserve_factor = "Enter a factor from 1 to 10, for example 1.1.";
+    if (!th) errs.min_free_bytes = t("settings.storageSection.thresholdRule");
+    if (f === null || f < 1 || f > 10) {
+      errs.reserve_factor = t("settings.storageSection.factorRule");
+    }
     setErrors(errs);
-    if (!t || f === null || Object.keys(errs).length > 0) return;
+    if (!th || f === null || Object.keys(errs).length > 0) return;
     // Only a threshold that was edited is sent: the scheduler's low-disk
     // override is the same setting and may hold a size the field shows rounded.
     const old = info.settings;
@@ -185,7 +222,7 @@ export function StorageSection({ push }: { push: Push }) {
           complete_dir: v.complete_dir.trim(),
           ...(untouched
             ? {}
-            : { min_free_bytes: t.bytes, min_free_percent: t.percent }),
+            : { min_free_bytes: th.bytes, min_free_percent: th.percent }),
           reserve_factor: f,
           orphan_scan: v.orphan_scan,
           orphan_cleanup: v.orphan_scan && v.orphan_cleanup,
@@ -195,9 +232,13 @@ export function StorageSection({ push }: { push: Push }) {
       });
       reply.set(next);
       dirs.reload();
-      push({ tone: "good", title: "Storage settings saved" });
+      push({ tone: "good", title: t("settings.storageSection.saved") });
       for (const w of next.warnings ?? [])
-        push({ tone: "warn", title: "Saved, with a note", body: w });
+        push({
+          tone: "warn",
+          title: t("settings.storageSection.savedWithNote"),
+          body: w,
+        });
     } catch (e) {
       const field = errorField(e);
       if (field) {
@@ -208,7 +249,12 @@ export function StorageSection({ push }: { push: Push }) {
             v[field],
           );
         }
-      } else push({ tone: "bad", title: "Could not save", body: errorText(e) });
+      } else
+        push({
+          tone: "bad",
+          title: t("common.couldNotSave"),
+          body: errorText(e),
+        });
     } finally {
       setBusy(false);
     }
@@ -226,11 +272,13 @@ export function StorageSection({ push }: { push: Push }) {
       same === null
         ? what
         : same
-          ? "Same disk: finished jobs are moved into place"
-          : "Different disk: finished jobs are copied, checked, then published";
+          ? t("settings.storageSection.sameDisk")
+          : t("settings.storageSection.differentDisk");
     const running =
       role === "incomplete" && info.previous_incomplete.length > 0
-        ? `Running jobs keep ${info.previous_incomplete.join(", ")} until they finish`
+        ? t("settings.storageSection.runningKeep", {
+            dirs: info.previous_incomplete.join(", "),
+          })
         : "";
     return (
       <SettingsRow
@@ -240,7 +288,7 @@ export function StorageSection({ push }: { push: Push }) {
             {desc}
             {role === "incomplete" && low && (
               <span className="gz-set-err" style={{ display: "block" }}>
-                Below the minimum: running downloads wait for space.
+                {t("settings.storageSection.belowMinimum")}
               </span>
             )}
             {running && <span style={{ display: "block" }}>{running}</span>}
@@ -283,36 +331,43 @@ export function StorageSection({ push }: { push: Push }) {
   const lastScan =
     orphans.last_scan_at && v.orphan_scan
       ? orphans.found > 0
-        ? ` Last scan found ${orphans.found} ${orphans.found === 1 ? "item" : "items"}, ${formatBytes(orphans.bytes)}.`
-        : " Last scan found nothing."
+        ? t("settings.storageSection.lastScanFound", {
+            count: orphans.found,
+            size: formatBytes(orphans.bytes),
+          })
+        : t("settings.storageSection.lastScanNothing")
       : "";
   const factorNum = parseFactor(factor) ?? info.settings.reserve_factor;
 
   return (
     <SettingsSection
-      title="Storage"
-      description="Each folder is checked for permissions and free space when you save"
+      title={t("settings.storageSection.title")}
+      description={t("settings.storageSection.description")}
       footer={
         <Button
           size="sm"
           icon="check"
-          aria-label="Save storage"
+          aria-label={t("settings.storageSection.save.aria")}
           disabled={busy}
           onClick={() => void save()}
         >
-          Save
+          {t("common.save")}
         </Button>
       }
     >
       {folder(
         "incomplete",
-        "Incomplete folder",
-        "Partial downloads and par2 work",
+        t("settings.storageSection.incomplete"),
+        t("settings.storageSection.incomplete.hint"),
       )}
-      {folder("complete", "Complete folder", "Finished downloads")}
+      {folder(
+        "complete",
+        t("settings.storageSection.complete"),
+        t("settings.storageSection.complete.hint"),
+      )}
       <SettingsRow
-        label="Pause intake below"
-        description="On the incomplete folder; jobs wait instead of failing"
+        label={t("settings.storageSection.pause")}
+        description={t("settings.storageSection.pause.hint")}
       >
         <div className="gz-set-w gz-set-w--120">
           <Input
@@ -320,14 +375,16 @@ export function StorageSection({ push }: { push: Push }) {
             mono
             value={threshold}
             error={errors.min_free_bytes}
-            aria-label="Pause threshold"
+            aria-label={t("settings.storageSection.pause.aria")}
             onChange={(e) => setThreshold(e.target.value)}
           />
         </div>
       </SettingsRow>
       <SettingsRow
-        label="Reserve for extraction"
-        description={`Estimated from archive sizes; unknown sizes count as ${Math.round(factorNum * 100) / 100}×`}
+        label={t("settings.storageSection.reserve")}
+        description={t("settings.storageSection.reserve.hint", {
+          factor: Math.round(factorNum * 100) / 100,
+        })}
       >
         <div className="gz-set-w gz-set-w--120">
           <Input
@@ -335,21 +392,21 @@ export function StorageSection({ push }: { push: Push }) {
             mono
             value={factor}
             error={errors.reserve_factor}
-            aria-label="Extraction reserve"
+            aria-label={t("settings.storageSection.reserve.aria")}
             onChange={(e) => setFactor(e.target.value)}
           />
         </div>
       </SettingsRow>
       <SettingsRow
-        label="Clean up orphaned files"
+        label={t("settings.storageSection.orphans")}
         description={
           <>
-            Files no job owns, checked weekly; shown before removal
+            {t("settings.storageSection.orphans.hint")}
             {lastScan}
             {v.orphan_scan && (
               <span style={{ display: "block", marginTop: 6 }}>
                 <Checkbox
-                  label="Remove what the scan finds without asking"
+                  label={t("settings.storageSection.orphans.auto")}
                   checked={v.orphan_cleanup}
                   onChange={(e) =>
                     setV({ ...v, orphan_cleanup: e.target.checked })
@@ -361,20 +418,20 @@ export function StorageSection({ push }: { push: Push }) {
         }
       >
         <Switch
-          aria-label="Clean up orphaned files"
+          aria-label={t("settings.storageSection.orphans")}
           checked={v.orphan_scan}
           onChange={(e) => setV({ ...v, orphan_scan: e.target.checked })}
         />
       </SettingsRow>
       <SettingsRow
-        label="File ownership"
+        label={t("settings.storageSection.owner")}
         description={
           <>
-            Owner and mode for published files
+            {t("settings.storageSection.owner.hint")}
             {v.file_owner.trim() !== "" && !info.ownership.can_change_owner && (
               <span className="gz-set-err" style={{ display: "block" }}>
                 {info.ownership.note ??
-                  "The owner cannot be changed by this process; only the mode is applied."}
+                  t("settings.storageSection.owner.cannotChange")}
               </span>
             )}
             {(errors.file_owner || errors.file_mode) && (
@@ -392,7 +449,7 @@ export function StorageSection({ push }: { push: Push }) {
               mono
               value={v.file_owner}
               placeholder="uid:gid"
-              aria-label="File owner"
+              aria-label={t("settings.storageSection.owner.aria")}
               onChange={(e) => setV({ ...v, file_owner: e.target.value })}
             />
           </div>
@@ -402,7 +459,7 @@ export function StorageSection({ push }: { push: Push }) {
               mono
               value={v.file_mode}
               placeholder="0664"
-              aria-label="File mode"
+              aria-label={t("settings.storageSection.mode.aria")}
               onChange={(e) => setV({ ...v, file_mode: e.target.value })}
             />
           </div>

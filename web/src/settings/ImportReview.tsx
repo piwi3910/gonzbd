@@ -9,6 +9,7 @@ import {
   StatCard,
 } from "../ds/index.ts";
 import { formatSpeed, useSpeedMode } from "../format.ts";
+import { t } from "../i18n/index.ts";
 import { Box } from "./common.tsx";
 import { errorText } from "./helpers.ts";
 import {
@@ -32,25 +33,44 @@ import { checkBadge, checkPath, type StorageCheck } from "./StorageSection.tsx";
 import { formatBytes } from "../format.ts";
 import { PathInput } from "../ui/PathInput.tsx";
 
-const DUP_OPTIONS = [
-  { value: "skip", label: "Skip, keep current" },
-  { value: "replace", label: "Replace current" },
-  { value: "add_second", label: "Add as a second entry" },
+const dupOptions = () => [
+  { value: "skip", label: t("settings.importReview.dup.skip") },
+  { value: "replace", label: t("settings.importReview.dup.replace") },
+  { value: "add_second", label: t("settings.importReview.dup.addSecond") },
 ];
 
-const KEY_SCOPE: Record<string, string> = {
-  main: "Full access",
-  nzb: "Add only",
-};
+const keyScope = (scope: string): string =>
+  scope === "main"
+    ? t("settings.importReview.scope.main")
+    : scope === "nzb"
+      ? t("settings.importReview.scope.nzb")
+      : scope;
 
-const plural = (n: number, one: string, many = one + "s") =>
-  `${n} ${n === 1 ? one : many}`;
+type CountKey =
+  | "settings.importReview.count.server"
+  | "settings.importReview.count.key"
+  | "settings.importReview.count.category"
+  | "settings.importReview.count.feed"
+  | "settings.importReview.count.sorter"
+  | "settings.importReview.count.path"
+  | "settings.importReview.count.duplicateServer"
+  | "settings.importReview.count.pathToMap";
+
+/** "3 servers": the amount in the plural form of the language. */
+const counted = (key: CountKey, count: number): string => t(key, { count });
 
 function serverNote(s: ServerPlan): string {
-  const bits = [s.tls ? "TLS" : "no TLS"];
-  if (s.username) bits.push(`user ${s.username}`);
-  if (s.role && s.role !== "primary") bits.push(`${s.role} role`);
-  if (s.priority !== undefined) bits.push(`priority ${s.priority}`);
+  const bits = [
+    s.tls
+      ? t("settings.importReview.note.tls")
+      : t("settings.importReview.note.noTls"),
+  ];
+  if (s.username)
+    bits.push(t("settings.importReview.note.user", { name: s.username }));
+  if (s.role && s.role !== "primary")
+    bits.push(t("settings.importReview.note.role", { role: s.role }));
+  if (s.priority !== undefined)
+    bits.push(t("settings.importReview.note.priority", { n: s.priority }));
   return bits.join(" · ");
 }
 
@@ -76,7 +96,7 @@ function PathRow({
     }
     let off = false;
     setCheck("pending");
-    const t = setTimeout(() => {
+    const timer = setTimeout(() => {
       checkPath(value.trim()).then(
         (c) => !off && setCheck(c),
         (e: unknown) =>
@@ -94,7 +114,7 @@ function PathRow({
     }, 300);
     return () => {
       off = true;
-      clearTimeout(t);
+      clearTimeout(timer);
     };
   }, [value]);
   const b = check ? checkBadge(check) : null;
@@ -112,8 +132,10 @@ function PathRow({
             size="sm"
             mono
             value={value}
-            placeholder="Choose a folder"
-            aria-label={`Maps to for ${p.from}`}
+            placeholder={t("settings.importReview.path.placeholder")}
+            aria-label={t("settings.importReview.path.mapsTo.aria", {
+              path: p.from,
+            })}
             onChange={(e) => onChange(e.target.value)}
           />
         </div>
@@ -121,13 +143,15 @@ function PathRow({
       <td>
         {!b ? (
           <Badge tone="warn" icon="triangle-alert">
-            Not mapped
+            {t("settings.importReview.path.notMapped")}
           </Badge>
         ) : (
           <Badge tone={b.tone} icon={b.icon}>
             {b.label}
             {check && check !== "pending" && check.free_bytes !== undefined
-              ? ` · ${formatBytes(check.free_bytes)} free`
+              ? t("settings.importReview.path.free", {
+                  size: formatBytes(check.free_bytes),
+                })
               : ""}
           </Badge>
         )}
@@ -278,58 +302,60 @@ export function ImportReview({
     }
   }
 
-  const sub = (parts: ([number, string] | [number, string, string])[]) =>
+  const sub = (parts: [number, CountKey][]) =>
     parts
       .filter(([n]) => n > 0)
-      .map(([n, w, m]) => plural(n, w, m))
-      .join(" · ") || "Nothing selected";
+      .map(([n, k]) => counted(k, n))
+      .join(" · ") || t("settings.importReview.nothingSelected");
 
   return (
     <>
       <div className="gz-set-stats">
         <StatCard
-          label="Will import"
+          label={t("settings.importReview.stat.willImport")}
           value={total}
-          unit="settings"
+          unit={t("settings.importReview.stat.settings")}
           icon="circle-check"
           sub={sub([
-            [importedServers.length, "server"],
-            [keyCount, "key"],
-            [importedCats.length, "category", "categories"],
-            [importedFeeds.length, "RSS feed"],
-            [importedSorters.length, "sorter"],
-            [mapped.length, "path"],
+            [importedServers.length, "settings.importReview.count.server"],
+            [keyCount, "settings.importReview.count.key"],
+            [importedCats.length, "settings.importReview.count.category"],
+            [importedFeeds.length, "settings.importReview.count.feed"],
+            [importedSorters.length, "settings.importReview.count.sorter"],
+            [mapped.length, "settings.importReview.count.path"],
           ])}
         />
         <StatCard
-          label="Needs a decision"
+          label={t("settings.importReview.stat.needsDecision")}
           value={decisions}
           icon="triangle-alert"
           sub={
             decisions === 0
-              ? "Nothing waits for you"
+              ? t("settings.importReview.stat.nothingWaits")
               : sub([
                   [
                     dupServers.filter(
                       (s) => servers.has(s.key) && actionOf(s) === "skip",
                     ).length,
-                    "duplicate server",
+                    "settings.importReview.count.duplicateServer",
                   ],
-                  [unmapped, "path to map", "paths to map"],
+                  [unmapped, "settings.importReview.count.pathToMap"],
                 ])
           }
         />
         <StatCard
-          label="Not supported"
+          label={t("settings.importReview.stat.notSupported")}
           value={unsupportedTotal}
           icon="circle-x"
-          sub={unsupportedSummary(rows) || "Everything is supported"}
+          sub={
+            unsupportedSummary(rows) ||
+            t("settings.importReview.stat.allSupported")
+          }
         />
       </div>
 
-      <Alert tone="warn" title="Apps using the API still point at SABnzbd">
-        Importing the API key does not move them. After applying, change the
-        host in each app to this one, or stop SABnzbd and give gonzbd its port.
+      <Alert tone="warn" title={t("settings.importReview.stillSab.title")}>
+        {t("settings.importReview.stillSab.body")}
       </Alert>
       {preview.warnings.map((w) => (
         <Alert key={w} tone="info">
@@ -337,7 +363,7 @@ export function ImportReview({
         </Alert>
       ))}
       {preview.conflicts.length > 0 && (
-        <Alert tone="warn" title="Look at these before applying">
+        <Alert tone="warn" title={t("settings.importReview.conflicts.title")}>
           {preview.conflicts.map((c) => `${c.subject}: ${c.detail}`).join(" ")}
         </Alert>
       )}
@@ -345,36 +371,40 @@ export function ImportReview({
       {preview.servers.length > 0 && (
         <Box
           plain
-          title="Servers"
-          sub="Passwords stay masked; they are imported as they are"
+          title={t("settings.importReview.servers.title")}
+          sub={t("settings.importReview.servers.sub")}
         >
           <div
             className="gz-set-box__scroll"
             tabIndex={0}
             role="region"
-            aria-label="Servers in the file"
+            aria-label={t("settings.importReview.servers.aria")}
           >
             <table
               className="az-table gz-t gz-set-table"
               style={{ width: "100%" }}
             >
-              <caption className="sr-only">Servers in the file</caption>
+              <caption className="sr-only">
+                {t("settings.importReview.servers.aria")}
+              </caption>
               <thead>
                 <tr>
                   <th scope="col" style={{ width: "5%" }}>
-                    <span className="sr-only">Import</span>
+                    <span className="sr-only">
+                      {t("settings.importReview.col.import")}
+                    </span>
                   </th>
                   <th scope="col" style={{ width: "30%" }}>
-                    Server
+                    {t("settings.importReview.col.server")}
                   </th>
                   <th scope="col" className="gz-right" style={{ width: "14%" }}>
-                    Connections
+                    {t("settings.importReview.col.connections")}
                   </th>
                   <th scope="col" style={{ width: "22%" }}>
-                    Status
+                    {t("settings.importReview.col.status")}
                   </th>
                   <th scope="col" style={{ width: "29%" }}>
-                    Action
+                    {t("settings.importReview.col.action")}
                   </th>
                 </tr>
               </thead>
@@ -386,7 +416,12 @@ export function ImportReview({
                     <tr key={s.key} className="az-table__row--click">
                       <td>
                         <Checkbox
-                          aria-label={`Import server ${label}`}
+                          aria-label={t(
+                            "settings.importReview.server.import.aria",
+                            {
+                              name: label,
+                            },
+                          )}
                           checked={servers.has(s.key)}
                           disabled={!s.importable}
                           onChange={() => toggle(servers, setServers, s.key)}
@@ -406,42 +441,60 @@ export function ImportReview({
                       <td>
                         {!s.importable ? (
                           <Badge tone="bad" icon="circle-x">
-                            Cannot import
+                            {t("settings.importReview.server.cannotImport")}
                           </Badge>
                         ) : st === "new" ? (
                           <Badge tone="good" icon="plus">
-                            New
+                            {t("settings.importReview.server.new")}
                           </Badge>
                         ) : st === "duplicate" ? (
                           <Badge tone="warn" icon="copy">
-                            Matches{" "}
-                            {s.existing_name ?? s.duplicate_of ?? "a server"}
+                            {t("settings.importReview.server.matches", {
+                              name:
+                                s.existing_name ??
+                                s.duplicate_of ??
+                                t(
+                                  "settings.importReview.server.matches.fallback",
+                                ),
+                            })}
                           </Badge>
                         ) : (
                           <Badge tone="warn">
-                            Changes {(s.changes ?? []).join(", ")}
+                            {t("settings.importReview.server.changes", {
+                              list: (s.changes ?? []).join(", "),
+                            })}
                           </Badge>
                         )}
                       </td>
                       <td>
                         {!s.importable ? (
                           <span className="gz-set-err">
-                            {s.problem ?? "cannot be imported"}
+                            {s.problem ??
+                              t(
+                                "settings.importReview.server.cannotBeImported",
+                              )}
                           </span>
                         ) : st === "new" ? (
                           <span
                             style={{ fontSize: 12, color: "var(--az-muted)" }}
                           >
                             {s.role === "fallback"
-                              ? `Add as fallback, priority ${s.priority ?? 1}`
-                              : `Add as ${label}`}
+                              ? t("settings.importReview.server.addFallback", {
+                                  n: s.priority ?? 1,
+                                })
+                              : t("settings.importReview.server.addAs", {
+                                  name: label,
+                                })}
                           </span>
                         ) : (
                           <div style={{ width: 220, maxWidth: "100%" }}>
                             <Select
                               size="sm"
-                              aria-label={`Duplicate action for ${label}`}
-                              options={DUP_OPTIONS}
+                              aria-label={t(
+                                "settings.importReview.server.duplicate.aria",
+                                { name: label },
+                              )}
+                              options={dupOptions()}
                               value={actionOf(s)}
                               onChange={(e) =>
                                 setServerAction({
@@ -465,30 +518,32 @@ export function ImportReview({
       {suggestions.length > 0 && (
         <Box
           plain
-          title="Paths"
-          sub="SABnzbd's folders are from another machine or container. Map each to a folder gonzbd can write."
+          title={t("settings.importReview.paths.title")}
+          sub={t("settings.importReview.paths.sub")}
         >
           <div
             className="gz-set-box__scroll"
             tabIndex={0}
             role="region"
-            aria-label="Folders to map"
+            aria-label={t("settings.importReview.paths.aria")}
           >
             <table
               className="az-table gz-t gz-set-table"
               style={{ width: "100%" }}
             >
-              <caption className="sr-only">Folders to map</caption>
+              <caption className="sr-only">
+                {t("settings.importReview.paths.aria")}
+              </caption>
               <thead>
                 <tr>
                   <th scope="col" style={{ width: "34%" }}>
-                    SABnzbd path
+                    {t("settings.importReview.col.sabPath")}
                   </th>
                   <th scope="col" style={{ width: "40%" }}>
-                    Maps to
+                    {t("settings.importReview.col.mapsTo")}
                   </th>
                   <th scope="col" style={{ width: "26%" }}>
-                    Check
+                    {t("settings.importReview.col.check")}
                   </th>
                 </tr>
               </thead>
@@ -511,33 +566,37 @@ export function ImportReview({
         {preview.api_keys.some((k) => k.present) && (
           <Box
             plain
-            title="API keys"
-            sub="Kept so apps using the API keep working once you change their host"
+            title={t("settings.importReview.keys.title")}
+            sub={t("settings.importReview.keys.sub")}
           >
             <div
               className="gz-set-box__scroll"
               tabIndex={0}
               role="region"
-              aria-label="API keys in the file"
+              aria-label={t("settings.importReview.keys.aria")}
             >
               <table
                 className="az-table gz-t gz-set-table"
                 style={{ width: "100%" }}
               >
-                <caption className="sr-only">API keys in the file</caption>
+                <caption className="sr-only">
+                  {t("settings.importReview.keys.aria")}
+                </caption>
                 <thead>
                   <tr>
                     <th scope="col" style={{ width: "5%" }}>
-                      <span className="sr-only">Import</span>
+                      <span className="sr-only">
+                        {t("settings.importReview.col.import")}
+                      </span>
                     </th>
                     <th scope="col" style={{ width: "30%" }}>
-                      Key
+                      {t("settings.importReview.col.key")}
                     </th>
                     <th scope="col" style={{ width: "30%" }}>
-                      Scope
+                      {t("settings.importReview.col.scope")}
                     </th>
                     <th scope="col" style={{ width: "35%" }}>
-                      Status
+                      {t("settings.importReview.col.status")}
                     </th>
                   </tr>
                 </thead>
@@ -550,7 +609,12 @@ export function ImportReview({
                         <tr key={k.scope} className="az-table__row--click">
                           <td>
                             <Checkbox
-                              aria-label={`Import ${KEY_SCOPE[k.scope] ?? k.scope} key`}
+                              aria-label={t(
+                                "settings.importReview.key.import.aria",
+                                {
+                                  scope: keyScope(k.scope),
+                                },
+                              )}
                               checked={keys.has(k.scope)}
                               onChange={() => toggle(keys, setKeys, k.scope)}
                             />
@@ -564,16 +628,20 @@ export function ImportReview({
                               {k.value}
                             </span>
                           </td>
-                          <td>{KEY_SCOPE[k.scope] ?? k.scope}</td>
+                          <td>{keyScope(k.scope)}</td>
                           <td>
                             {st === "new" ? (
                               <Badge tone="good" icon="plus">
-                                New
+                                {t("settings.importReview.server.new")}
                               </Badge>
                             ) : st === "same" ? (
-                              <Badge tone="outline">Same as current</Badge>
+                              <Badge tone="outline">
+                                {t("settings.importReview.key.same")}
+                              </Badge>
                             ) : (
-                              <Badge tone="warn">Replaces current key</Badge>
+                              <Badge tone="warn">
+                                {t("settings.importReview.key.replaces")}
+                              </Badge>
                             )}
                           </td>
                         </tr>
@@ -585,31 +653,35 @@ export function ImportReview({
           </Box>
         )}
         {preview.categories.length > 0 && (
-          <Box plain title="Categories">
+          <Box plain title={t("settings.importReview.categories.title")}>
             <div
               className="gz-set-box__scroll"
               tabIndex={0}
               role="region"
-              aria-label="Categories in the file"
+              aria-label={t("settings.importReview.categories.aria")}
             >
               <table
                 className="az-table gz-t gz-set-table"
                 style={{ width: "100%" }}
               >
-                <caption className="sr-only">Categories in the file</caption>
+                <caption className="sr-only">
+                  {t("settings.importReview.categories.aria")}
+                </caption>
                 <thead>
                   <tr>
                     <th scope="col" style={{ width: "5%" }}>
-                      <span className="sr-only">Import</span>
+                      <span className="sr-only">
+                        {t("settings.importReview.col.import")}
+                      </span>
                     </th>
                     <th scope="col" style={{ width: "25%" }}>
-                      Category
+                      {t("settings.importReview.col.category")}
                     </th>
                     <th scope="col" style={{ width: "40%" }}>
-                      Folder
+                      {t("settings.importReview.col.folder")}
                     </th>
                     <th scope="col" style={{ width: "30%" }}>
-                      Status
+                      {t("settings.importReview.col.status")}
                     </th>
                   </tr>
                 </thead>
@@ -620,7 +692,12 @@ export function ImportReview({
                       <tr key={c.name} className="az-table__row--click">
                         <td>
                           <Checkbox
-                            aria-label={`Import category ${c.name}`}
+                            aria-label={t(
+                              "settings.importReview.category.import.aria",
+                              {
+                                name: c.name,
+                              },
+                            )}
                             checked={cats.has(c.name)}
                             onChange={() => toggle(cats, setCats, c.name)}
                           />
@@ -630,20 +707,30 @@ export function ImportReview({
                         </td>
                         <td>
                           <span className="gz-mono" style={{ fontSize: 12 }}>
-                            {c.dir || "(complete folder)"}
+                            {c.dir ||
+                              t(
+                                "settings.importReview.category.completeFolder",
+                              )}
                           </span>
                         </td>
                         <td>
                           {st === "new" ? (
                             <Badge tone="good" icon="plus">
-                              New
+                              {t("settings.importReview.server.new")}
                             </Badge>
                           ) : st === "same" ? (
-                            <Badge tone="outline">Same as current</Badge>
+                            <Badge tone="outline">
+                              {t("settings.importReview.key.same")}
+                            </Badge>
                           ) : (
                             <Badge tone="warn">
-                              Changes{" "}
-                              {(c.changes ?? []).join(", ") || "the category"}
+                              {t("settings.importReview.category.changes", {
+                                list:
+                                  (c.changes ?? []).join(", ") ||
+                                  t(
+                                    "settings.importReview.category.changes.fallback",
+                                  ),
+                              })}
                             </Badge>
                           )}
                         </td>
@@ -658,33 +745,37 @@ export function ImportReview({
         {preview.feeds.length > 0 && (
           <Box
             plain
-            title="RSS feeds"
-            sub="Addresses are hidden here because they carry your indexer key. Feeds keep their on or off state, and what they list now is marked as seen, so nothing is downloaded when they first run."
+            title={t("settings.importReview.feeds.title")}
+            sub={t("settings.importReview.feeds.sub")}
           >
             <div
               className="gz-set-box__scroll"
               tabIndex={0}
               role="region"
-              aria-label="RSS feeds in the file"
+              aria-label={t("settings.importReview.feeds.aria")}
             >
               <table
                 className="az-table gz-t gz-set-table"
                 style={{ width: "100%" }}
               >
-                <caption className="sr-only">RSS feeds in the file</caption>
+                <caption className="sr-only">
+                  {t("settings.importReview.feeds.aria")}
+                </caption>
                 <thead>
                   <tr>
                     <th scope="col" style={{ width: "5%" }}>
-                      <span className="sr-only">Import</span>
+                      <span className="sr-only">
+                        {t("settings.importReview.col.import")}
+                      </span>
                     </th>
                     <th scope="col" style={{ width: "40%" }}>
-                      Feed
+                      {t("settings.importReview.col.feed")}
                     </th>
                     <th scope="col" style={{ width: "15%" }}>
-                      Rules
+                      {t("settings.importReview.col.rules")}
                     </th>
                     <th scope="col" style={{ width: "40%" }}>
-                      Status
+                      {t("settings.importReview.col.status")}
                     </th>
                   </tr>
                 </thead>
@@ -693,7 +784,12 @@ export function ImportReview({
                     <tr key={f.key} className="az-table__row--click">
                       <td>
                         <Checkbox
-                          aria-label={`Import feed ${f.name}`}
+                          aria-label={t(
+                            "settings.importReview.feed.import.aria",
+                            {
+                              name: f.name,
+                            },
+                          )}
                           checked={feeds.has(f.key)}
                           onChange={() => toggle(feeds, setFeeds, f.key)}
                         />
@@ -710,16 +806,26 @@ export function ImportReview({
                       <td>
                         {f.status === "duplicate" ? (
                           <Badge tone="outline">
-                            {`Already here as ${f.existing_name ?? "a feed"}`}
+                            {t("settings.importReview.feed.alreadyHere", {
+                              name:
+                                f.existing_name ??
+                                t(
+                                  "settings.importReview.feed.alreadyHere.fallback",
+                                ),
+                            })}
                           </Badge>
                         ) : (
                           <Badge tone="good" icon="plus">
-                            {f.enabled ? "New" : "New, switched off"}
+                            {f.enabled
+                              ? t("settings.importReview.feed.new")
+                              : t("settings.importReview.feed.newOff")}
                           </Badge>
                         )}
                         {(f.not_imported ?? []).map((n) => (
                           <small key={n} className="gz-set-err">
-                            {`Not imported, ${n}`}
+                            {t("settings.importReview.feed.notImported", {
+                              reason: n,
+                            })}
                           </small>
                         ))}
                       </td>
@@ -733,33 +839,37 @@ export function ImportReview({
         {sorterPlans.length > 0 && (
           <Box
             plain
-            title="Sorting"
-            sub="SABnzbd sorters become sorters here, in the same order. Here a sorter leaves jobs that another app adds through an API alone, unless you turn that on for it."
+            title={t("settings.importReview.sort.title")}
+            sub={t("settings.importReview.sort.sub")}
           >
             <div
               className="gz-set-box__scroll"
               tabIndex={0}
               role="region"
-              aria-label="Sorters in the file"
+              aria-label={t("settings.importReview.sort.aria")}
             >
               <table
                 className="az-table gz-t gz-set-table"
                 style={{ width: "100%" }}
               >
-                <caption className="sr-only">Sorters in the file</caption>
+                <caption className="sr-only">
+                  {t("settings.importReview.sort.aria")}
+                </caption>
                 <thead>
                   <tr>
                     <th scope="col" style={{ width: "5%" }}>
-                      <span className="sr-only">Import</span>
+                      <span className="sr-only">
+                        {t("settings.importReview.col.import")}
+                      </span>
                     </th>
                     <th scope="col" style={{ width: "40%" }}>
-                      Sorter
+                      {t("settings.sorting.col.sorter")}
                     </th>
                     <th scope="col" style={{ width: "15%" }}>
-                      Categories
+                      {t("settings.sorting.col.categories")}
                     </th>
                     <th scope="col" style={{ width: "40%" }}>
-                      Status
+                      {t("settings.importReview.col.status")}
                     </th>
                   </tr>
                 </thead>
@@ -768,7 +878,12 @@ export function ImportReview({
                     <tr key={o.key} className="az-table__row--click">
                       <td>
                         <Checkbox
-                          aria-label={`Import sorter ${o.name}`}
+                          aria-label={t(
+                            "settings.importReview.sort.import.aria",
+                            {
+                              name: o.name,
+                            },
+                          )}
                           checked={sorters.has(o.key)}
                           disabled={!o.importable}
                           onChange={() => toggle(sorters, setSorters, o.key)}
@@ -782,19 +897,29 @@ export function ImportReview({
                           </span>
                         </small>
                       </td>
-                      <td>{(o.categories ?? []).join(", ") || "None"}</td>
+                      <td>
+                        {(o.categories ?? []).join(", ") || t("common.none")}
+                      </td>
                       <td>
                         {!o.importable ? (
                           <Badge tone="bad" icon="circle-x">
-                            Not imported
+                            {t("settings.importReview.notImported.title")}
                           </Badge>
                         ) : o.status === "duplicate" ? (
                           <Badge tone="outline">
-                            {`Already here as ${o.existing_name ?? "a sorter"}`}
+                            {t("settings.importReview.feed.alreadyHere", {
+                              name:
+                                o.existing_name ??
+                                t(
+                                  "settings.importReview.sort.alreadyHere.fallback",
+                                ),
+                            })}
                           </Badge>
                         ) : (
                           <Badge tone="good" icon="plus">
-                            {o.enabled ? "New" : "New, switched off"}
+                            {o.enabled
+                              ? t("settings.importReview.feed.new")
+                              : t("settings.importReview.feed.newOff")}
                           </Badge>
                         )}
                         {o.problem && (
@@ -813,19 +938,27 @@ export function ImportReview({
       {preview.bandwidth && (
         <Box
           pad
-          title="Speed limit"
-          sub={`SABnzbd limit ${preview.bandwidth.raw || "none"} becomes ${
-            preview.bandwidth.bytes_per_second > 0
-              ? formatSpeed(preview.bandwidth.bytes_per_second)
-              : "no limit"
-          }${
+          title={t("settings.importReview.speed.title")}
+          sub={t(
             preview.bandwidth.conflict
-              ? ` (currently ${preview.bandwidth.current > 0 ? formatSpeed(preview.bandwidth.current) : "no limit"})`
-              : ""
-          }`}
+              ? "settings.importReview.speed.subCurrent"
+              : "settings.importReview.speed.sub",
+            {
+              raw:
+                preview.bandwidth.raw || t("settings.importReview.speed.none"),
+              limit:
+                preview.bandwidth.bytes_per_second > 0
+                  ? formatSpeed(preview.bandwidth.bytes_per_second)
+                  : t("settings.importReview.speed.noLimit"),
+              current:
+                preview.bandwidth.current > 0
+                  ? formatSpeed(preview.bandwidth.current)
+                  : t("settings.importReview.speed.noLimit"),
+            },
+          )}
         >
           <Checkbox
-            label="Apply the speed limit"
+            label={t("settings.importReview.speed.apply")}
             checked={bandwidth}
             onChange={(e) => setBandwidth(e.target.checked)}
           />
@@ -834,31 +967,42 @@ export function ImportReview({
 
       <Box
         pad
-        title="Not imported"
-        sub="These SABnzbd settings have no gonzbd equivalent or are out of scope"
+        title={t("settings.importReview.notImported.title")}
+        sub={t("settings.importReview.notImported.sub")}
       >
         <div style={{ display: "flex", flexDirection: "column" }}>
           {rows.map((r) => (
             <div className="gz-set-kv" key={r.label}>
-              <span>{r.count > 0 ? `${r.label} (${r.count})` : r.label}</span>
+              <span>
+                {r.count > 0
+                  ? t("settings.importReview.notImported.row", {
+                      label: r.label,
+                      count: r.count,
+                    })
+                  : r.label}
+              </span>
               <span>{r.reason}</span>
             </div>
           ))}
         </div>
         <details>
-          <summary>All settings in the file ({preview.items.length})</summary>
+          <summary>
+            {t("settings.importReview.all.summary", {
+              count: preview.items.length,
+            })}
+          </summary>
           <table
             className="az-table gz-t gz-set-table"
             style={{ width: "100%" }}
           >
             <caption className="sr-only">
-              Every SABnzbd setting and what happens to it
+              {t("settings.importReview.all.caption")}
             </caption>
             <thead>
               <tr>
-                <th scope="col">Setting</th>
-                <th scope="col">Result</th>
-                <th scope="col">Detail</th>
+                <th scope="col">{t("settings.importReview.col.setting")}</th>
+                <th scope="col">{t("settings.importReview.col.result")}</th>
+                <th scope="col">{t("settings.importReview.col.detail")}</th>
               </tr>
             </thead>
             <tbody>
@@ -878,7 +1022,11 @@ export function ImportReview({
                             : "outline"
                       }
                     >
-                      {it.status === "unsupported" ? "Not imported" : it.status}
+                      {it.status === "unsupported"
+                        ? t("settings.importReview.notImported.title")
+                        : it.status === "supported"
+                          ? t("settings.importReview.item.supported")
+                          : t("settings.importReview.item.changed")}
                     </Badge>
                   </td>
                   <td>
@@ -894,18 +1042,17 @@ export function ImportReview({
       </Box>
 
       {error && (
-        <Alert tone="bad" title="The import failed">
+        <Alert tone="bad" title={t("settings.importReview.failed")}>
           {error}
         </Alert>
       )}
       <div className="az-card gz-set-endbar">
         <span className="gz-set-note">
-          A backup of your current settings is made first and listed under
-          Settings › Backup and import. Undo from there any time.
+          {t("settings.importReview.endNote")}
         </span>
         <span style={{ display: "flex", gap: 8 }}>
           <Button variant="ghost" size="sm" icon="arrow-left" onClick={onBack}>
-            Back
+            {t("common.back")}
           </Button>
           <Button
             size="sm"
@@ -913,7 +1060,9 @@ export function ImportReview({
             disabled={busy || total === 0}
             onClick={() => void apply()}
           >
-            {busy ? "Importing…" : `Apply ${plural(total, "setting")}`}
+            {busy
+              ? t("settings.importReview.importing")
+              : t("settings.importReview.apply", { count: total })}
           </Button>
         </span>
       </div>

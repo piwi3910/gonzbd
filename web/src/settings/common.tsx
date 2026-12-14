@@ -1,3 +1,4 @@
+import { t } from "../i18n/index.ts";
 import type { ReactNode } from "react";
 import { Alert, Button, EmptyState, Skeleton } from "../ds/index.ts";
 import type { ToastItem } from "../ui/toasts.tsx";
@@ -73,7 +74,9 @@ export function LoadState({
   if (loading)
     return (
       <div className="az-card gz-set-box__pad" role="status" aria-busy="true">
-        <span className="sr-only">Loading {what}</span>
+        <span className="sr-only">
+          {t("settings.common.loadingWhat", { what })}
+        </span>
         <Skeleton height={16} width="40%" />
         <Skeleton height={40} />
         <Skeleton height={40} />
@@ -83,10 +86,10 @@ export function LoadState({
     return (
       <Alert
         tone="bad"
-        title={`Could not load ${what}`}
+        title={t("settings.common.couldNotLoad", { what })}
         action={
           <Button size="sm" variant="secondary" onClick={onRetry}>
-            Try again
+            {t("common.tryAgain")}
           </Button>
         }
       >
@@ -110,7 +113,7 @@ export function PlannedPane({
     <section className="az-card gz-set-box gz-set-planned">
       <EmptyState
         icon={icon}
-        title={`${title} is not available yet`}
+        title={t("settings.common.notAvailableYet", { title })}
         description={text}
       />
     </section>

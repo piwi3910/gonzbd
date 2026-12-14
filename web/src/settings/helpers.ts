@@ -1,9 +1,10 @@
+import { t } from "../i18n/index.ts";
 import { ApiError } from "../api/client.ts";
 
 /** A plain-language message for any thrown value, with the server's detail when it has one. */
 export function errorText(
   e: unknown,
-  fallback = "Something went wrong",
+  fallback = t("common.somethingWentWrong"),
 ): string {
   if (e instanceof ApiError)
     return e.detail ? `${e.message}: ${e.detail}` : e.message;

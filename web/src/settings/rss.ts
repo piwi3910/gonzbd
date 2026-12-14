@@ -1,4 +1,5 @@
 import { formatBytes } from "../format.ts";
+import { t } from "../i18n/index.ts";
 
 // RSS feeds with filter rules (GONZBD-190); the shapes of /api/v1/rss.
 
@@ -74,21 +75,35 @@ export interface RssHistoryItem {
   at: string;
 }
 
+// The labels are getters: they read the language when they are used, not when
+// this module loads.
 export const ACTIONS: { value: RuleAction; label: string; hint: string }[] = [
   {
     value: "accept",
-    label: "Accept",
-    hint: "Add the item when it matches, and stop",
+    get label() {
+      return t("settings.rss.action.accept");
+    },
+    get hint() {
+      return t("settings.rss.action.accept.hint");
+    },
   },
   {
     value: "reject",
-    label: "Reject",
-    hint: "Skip the item when it matches, and stop",
+    get label() {
+      return t("settings.rss.action.reject");
+    },
+    get hint() {
+      return t("settings.rss.action.reject.hint");
+    },
   },
   {
     value: "require",
-    label: "Require",
-    hint: "Skip the item unless it matches; if it does, go on to the next rule",
+    get label() {
+      return t("settings.rss.action.require");
+    },
+    get hint() {
+      return t("settings.rss.action.require.hint");
+    },
   },
 ];
 
@@ -96,20 +111,46 @@ export const actionTone = (a: RuleAction | RssDecision["outcome"]) =>
   a === "accept" ? "good" : a === "ignore" ? "neutral" : "bad";
 
 export const PRIORITIES: { value: string; label: string }[] = [
-  { value: "", label: "The category's priority" },
-  { value: "-1", label: "Low" },
-  { value: "0", label: "Normal" },
-  { value: "1", label: "High" },
-  { value: "2", label: "Force" },
+  {
+    value: "",
+    get label() {
+      return t("settings.rss.priority.category");
+    },
+  },
+  {
+    value: "-1",
+    get label() {
+      return t("settings.rss.priority.low");
+    },
+  },
+  {
+    value: "0",
+    get label() {
+      return t("settings.rss.priority.normal");
+    },
+  },
+  {
+    value: "1",
+    get label() {
+      return t("settings.rss.priority.high");
+    },
+  },
+  {
+    value: "2",
+    get label() {
+      return t("settings.rss.priority.force");
+    },
+  },
 ];
 
 export const priorityName = (p: number | null | undefined): string =>
   PRIORITIES.find((x) => x.value === String(p))?.label ?? "";
 
 export function intervalText(min: number): string {
-  if (min % 1440 === 0) return `${min / 1440} d`;
-  if (min % 60 === 0) return `${min / 60} h`;
-  return `${min} min`;
+  if (min % 1440 === 0)
+    return t("settings.rss.interval.days", { n: min / 1440 });
+  if (min % 60 === 0) return t("settings.rss.interval.hours", { n: min / 60 });
+  return t("settings.rss.interval.minutes", { n: min });
 }
 
 /** "500 MB", "1.5 GB", "2048" (bytes) to bytes; null when it is not a size. */
@@ -129,23 +170,41 @@ export function sizeText(n: number | undefined): string {
 /** What a rule tests, in one line: "title *1080p* · 1.0 GiB to 8.0 GiB · under 48 h". */
 export function ruleTests(r: RssRule): string {
   const parts: string[] = [];
-  if (r.title) parts.push(`title ${r.title}`);
-  if (r.category) parts.push(`category ${r.category}`);
+  if (r.title) parts.push(t("settings.rss.tests.title", { value: r.title }));
+  if (r.category)
+    parts.push(t("settings.rss.tests.category", { value: r.category }));
   if (r.size_min && r.size_max)
-    parts.push(`${formatBytes(r.size_min)} to ${formatBytes(r.size_max)}`);
-  else if (r.size_min) parts.push(`at least ${formatBytes(r.size_min)}`);
-  else if (r.size_max) parts.push(`at most ${formatBytes(r.size_max)}`);
-  if (r.max_age_hours) parts.push(`under ${r.max_age_hours} h old`);
-  return parts.join(" · ") || "every item";
+    parts.push(
+      t("settings.rss.tests.sizeRange", {
+        min: formatBytes(r.size_min),
+        max: formatBytes(r.size_max),
+      }),
+    );
+  else if (r.size_min)
+    parts.push(
+      t("settings.rss.tests.atLeast", { size: formatBytes(r.size_min) }),
+    );
+  else if (r.size_max)
+    parts.push(
+      t("settings.rss.tests.atMost", { size: formatBytes(r.size_max) }),
+    );
+  if (r.max_age_hours)
+    parts.push(t("settings.rss.tests.maxAge", { hours: r.max_age_hours }));
+  return parts.join(" · ") || t("settings.rss.tests.everyItem");
 }
 
 /** What an accepting rule sets, in one line; "" when it sets nothing. */
 export function ruleSets(r: RssRule): string {
   const parts: string[] = [];
-  if (r.set_category) parts.push(`category ${r.set_category}`);
+  if (r.set_category)
+    parts.push(t("settings.rss.sets.category", { value: r.set_category }));
   if (r.set_priority !== null && r.set_priority !== undefined)
-    parts.push(`${priorityName(r.set_priority).toLowerCase()} priority`);
-  if (r.pause) parts.push("added paused");
+    parts.push(
+      t("settings.rss.sets.priority", {
+        priority: priorityName(r.set_priority).toLowerCase(),
+      }),
+    );
+  if (r.pause) parts.push(t("settings.rss.sets.paused"));
   return parts.join(", ");
 }
 
@@ -158,21 +217,26 @@ export const blankRule = (feedId: string): RssRule => ({
 
 export function ageText(iso: string | undefined, now = Date.now()): string {
   if (!iso) return "";
-  const t = Date.parse(iso);
-  if (Number.isNaN(t) || t < Date.parse("2000-01-01")) return "";
-  const h = Math.max(0, (now - t) / 3_600_000);
-  if (h < 1) return `${Math.max(1, Math.round(h * 60))} min`;
-  if (h < 48) return `${Math.round(h)} h`;
-  return `${Math.round(h / 24)} d`;
+  const at = Date.parse(iso);
+  if (Number.isNaN(at) || at < Date.parse("2000-01-01")) return "";
+  const h = Math.max(0, (now - at) / 3_600_000);
+  if (h < 1)
+    return t("settings.rss.interval.minutes", {
+      n: Math.max(1, Math.round(h * 60)),
+    });
+  if (h < 48) return t("settings.rss.interval.hours", { n: Math.round(h) });
+  return t("settings.rss.interval.days", { n: Math.round(h / 24) });
 }
 
 export function decisionText(d: RssDecision): string {
   switch (d.outcome) {
     case "accept":
-      return `Accept · rule ${d.rule}`;
+      return t("settings.rss.decision.accept", { rule: d.rule });
     case "reject":
-      return d.rule ? `Reject · rule ${d.rule}` : "Reject";
+      return d.rule
+        ? t("settings.rss.decision.rejectRule", { rule: d.rule })
+        : t("settings.rss.decision.reject");
     default:
-      return "Ignored";
+      return t("settings.rss.decision.ignored");
   }
 }
