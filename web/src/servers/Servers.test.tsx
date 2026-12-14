@@ -535,6 +535,56 @@ describe("Servers screen", () => {
     expect(screen.queryByText(/connection refused/)).toBeNull();
   });
 
+  // An optional server in its back-off shows Skipped with when it is asked again, and a required one says downloads wait for it.
+  it("shows a skipped optional server with its retry time and a required badge", async () => {
+    const api = mockApi(
+      routes({
+        "GET /api/v1/servers": [{ ...server, optional: true }],
+        "GET /api/v1/servers/s1/stats": {
+          ...stats,
+          down: {
+            since: new Date(Date.now() - 30_000).toISOString(),
+            next_retry: new Date(Date.now() + 90_000).toISOString(),
+            last_error: "dial tcp: connection refused",
+            consecutive_failures: 3,
+            skipped: true,
+          },
+        },
+      }),
+    );
+    vi.stubGlobal("fetch", api.fetch);
+    render(<Servers />);
+    expect(await screen.findByText("Skipped")).toBeTruthy();
+    expect(screen.getByText("Optional")).toBeTruthy();
+    expect(screen.getByText(/skipped since .* after 3 failures/)).toBeTruthy();
+    expect(screen.getByText(/Asked again at .*, in /)).toBeTruthy();
+    expect(screen.queryByText("Down")).toBeNull();
+  });
+
+  it("says a required server holds the downloads while it is down", async () => {
+    const api = mockApi(
+      routes({
+        "GET /api/v1/servers": [{ ...server, required: true }],
+        "GET /api/v1/servers/s1/stats": {
+          ...stats,
+          down: {
+            since: new Date(Date.now() - 30_000).toISOString(),
+            next_retry: new Date(Date.now() + 20_000).toISOString(),
+            last_error: "dial tcp: connection refused",
+            consecutive_failures: 4,
+          },
+        },
+      }),
+    );
+    vi.stubGlobal("fetch", api.fetch);
+    render(<Servers />);
+    // The stats arrive after the card, so wait for the alert, not the badge.
+    expect(
+      await screen.findByText(/downloads are paused until it answers/),
+    ).toBeTruthy();
+    expect(screen.getByText("Required")).toBeTruthy();
+  });
+
   // Shared accounts show connections held against the allowance and can be created, changed and deleted.
   it("lists shared accounts with their members and manages them", async () => {
     const { calls } = setup({

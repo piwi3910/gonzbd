@@ -57,6 +57,14 @@ type Server struct {
 	// SkipPastRetention stops the engine asking this server for articles older
 	// than RetentionDays (GONZBD-180). Off, retention only orders servers.
 	SkipPastRetention bool
+	// Required pauses downloads while the server is unreachable (GONZBD-179).
+	// Optional skips the server for a back-off period after repeated
+	// connection failures. A server is at most one of them.
+	Required, Optional bool
+	// ProviderGroup names the provider the entry belongs to. Entries with the
+	// same group (and, without one, the same account) hold the same articles,
+	// so one that reported an article missing spares the rest the lookup.
+	ProviderGroup string
 	// AccountID names the shared provider account this entry belongs to
 	// ("" = its own). Account and AccountMaxConns are the account's name and
 	// allowance as read from the database. On write, a server without an
@@ -119,6 +127,13 @@ func (s *Server) normalize() error {
 	}
 	if s.RetentionDays < 0 {
 		return bad("retention_days", "retention cannot be negative")
+	}
+	if s.Required && s.Optional {
+		return bad("optional", "a server cannot be both required and optional")
+	}
+	s.ProviderGroup = strings.TrimSpace(s.ProviderGroup)
+	if len(s.ProviderGroup) > 64 {
+		return bad("provider_group", "the group name is at most 64 characters")
 	}
 	if s.AccountID == "" {
 		if s.Account == "" && s.AccountMaxConns != 0 {
@@ -192,4 +207,17 @@ func (s Server) fetcherKey() string {
 func (s Server) Normalized() (Server, error) {
 	err := s.normalize()
 	return s, err
+}
+
+// group is the provider group the engine treats the entry as part of: its
+// ProviderGroup, else its shared account (entries on one account hold the same
+// articles), else none.
+func (s Server) group() string {
+	if s.ProviderGroup != "" {
+		return "g:" + s.ProviderGroup
+	}
+	if s.AccountID != "" {
+		return "a:" + s.AccountID
+	}
+	return ""
 }

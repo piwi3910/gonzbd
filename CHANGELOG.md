@@ -6,6 +6,14 @@ All notable changes to gonzbd are recorded here. The format follows
 
 ## [Unreleased]
 
+### Added
+
+- Required servers (downloads pause while one is unreachable), optional servers
+  (skipped for a growing back-off after repeated connection failures) and
+  provider groups (an article one entry reports missing is not asked of the
+  group's other entries). The SABnzbd import maps the required and optional
+  switches.
+
 ## [0.1.0] - 2026-12-14
 
 First release.

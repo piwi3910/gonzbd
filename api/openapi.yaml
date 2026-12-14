@@ -3055,7 +3055,8 @@ paths:
         Topics: "jobs" (key job id, a Job), "job" (key job id, the progress
         of a running job: bytes_done, bytes_total, speed, eta_seconds, stage,
         stage_progress, files_total, files_done, server_bytes by server id,
-        health, needs_space_bytes; at most one per job per progress interval,
+        health, needs_space_bytes, pause_reason when a required server is
+        unreachable; at most one per job per progress interval,
         and one when a job enters a post-processing stage), "queue.summary"
         (key "global", a QueueSummary), "status" (key "global", a Status) and
         "schedule" (key "timed", {"event":"pause_expired"|"limit_expired"}).
@@ -5343,6 +5344,28 @@ components:
             Off, the default, keeps retention as an ordering hint only. A job
             whose articles are older than the retention of every eligible server
             (each set this way) fails at once with the code past_retention.
+        required:
+          type: boolean
+          description: >
+            Downloads pause while this server is unreachable (after the same
+            consecutive connection failures that mark a server down) and
+            resume when it answers a probe. The reason shows in the queue
+            summary (next_blocked.reason required_server_down) and in the
+            SABnzbd queue status. Not together with optional.
+        optional:
+          type: boolean
+          description: >
+            After repeated connection failures the server is skipped for a
+            back-off that starts at one minute and doubles up to fifteen, and
+            no article waits for it; the retry time is stats.down.next_retry.
+            Not together with required.
+        provider_group:
+          type: string
+          maxLength: 64
+          description: >
+            Names the provider. Entries with the same group, or without one on
+            the same account, hold the same articles: an article one of them
+            reported missing is not asked of the others.
         account_id:
           type: string
           description: The shared provider account the entry belongs to; empty when it has its own.
@@ -5479,6 +5502,22 @@ components:
           type: integer
           format: int64
           description: Articles another server reported missing that this one delivered.
+        down:
+          type: object
+          description: Present while the engine routes articles around the server after consecutive connection failures.
+          properties:
+            since: { type: string, format: date-time }
+            next_retry:
+              {
+                type: string,
+                format: date-time,
+                description: When the server is asked again.,
+              }
+            last_error: { type: string }
+            consecutive_failures: { type: integer }
+            skipped:
+              type: boolean
+              description: An optional server in its back-off; nothing is asked of it until next_retry.
     TuningDecision:
       type: object
       description: One recorded change of a server's connection count.
@@ -6631,7 +6670,7 @@ components:
             state: { type: string }
             reason:
               type: string
-              enum: [waiting_for_space, downloads_paused]
+              enum: [waiting_for_space, downloads_paused, required_server_down]
             detail: { type: string }
             until:
               type: string

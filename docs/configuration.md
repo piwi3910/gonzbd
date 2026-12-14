@@ -234,6 +234,22 @@ server, each set this way, fails at once with the code `past_retention` and
 requests nothing. A server without the option, a server without a retention
 and a file without a date keep a job downloading as before.
 
+A server can be **required** or **optional** (Servers, "When it is unreachable").
+After the same three consecutive connection failures that mark any server down,
+a required server pauses all downloads: the queue shows the reason, the SABnzbd
+API reports the queue as Paused with a `pause_reason`, and downloads resume by
+themselves when a probe reaches the server. An optional server is skipped for a
+back-off that starts at one minute and doubles up to fifteen, and no article
+waits for it; the Servers page shows when it is asked again. A sole optional
+server is never skipped. A SABnzbd import maps both switches (a server with both
+set becomes required).
+
+Entries that name the same **provider group** (Servers, "Provider group") are
+one provider: an article one of them reported missing is not asked of the
+others. Entries on one shared account are grouped already. The group is wider
+than an account: one provider may have several accounts, each with its own
+connection allowance, that all hold the same articles.
+
 The propagation delay (Settings, Downloads, minutes, 0 = off) holds a queued
 job whose newest NZB file was posted less than that many minutes ago, so every
 server has it before the download starts. The queue shows the job as waiting

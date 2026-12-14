@@ -33,6 +33,7 @@ type triedKind uint8
 const (
 	triedMissing triedKind = iota + 1 // the server answered 430/423
 	triedFailed                       // errors after retries, or a corrupt article
+	triedGroup                        // another entry of the server's provider group answered 430/423
 )
 
 // writers is how many goroutines write a job's chunks, and chunkQueueDepth
@@ -242,6 +243,9 @@ func (r *jobRun) routeLocked(s *segState) {
 			if s.skips(&r.snap[i]) {
 				continue // the server is set to not be asked for articles this old
 			}
+			if r.e.health.optSkipped(srv.ID, r.snap) {
+				continue // an optional server in its back-off: nothing waits for it
+			}
 			if pass == 0 && s.beyondRetention(&r.snap[i]) {
 				continue // ask the servers that reach it first
 			}
@@ -288,6 +292,7 @@ func (r *jobRun) rebuildLocked(clearFailed bool) {
 // refresh re-reads the eligible servers. Workers call it before every
 // assignment, so a disabled or over-quota server stops getting work at once.
 func (r *jobRun) refresh() {
+	r.e.health.expire()
 	srvs := r.e.eligible()
 	r.mu.Lock()
 	defer r.mu.Unlock()
@@ -328,6 +333,12 @@ func (r *jobRun) claim(id string, slot int) (srv dl.Server, s *segState, wake <-
 	}
 	srv = r.snap[i]
 	probe := false
+	if why, down := r.e.health.requiredDown(); why != "" && !down[id] {
+		return srv, nil, r.wake, true // a required server is down: downloads wait for it
+	}
+	if r.e.health.optSkipped(id, r.snap) {
+		return srv, nil, r.wake, true // in its back-off
+	}
 	if h := r.e.health; h.gated(id, r.snap) {
 		if !h.admit(id) {
 			return srv, nil, r.wake, true // down: wait for the cool-off
@@ -376,6 +387,9 @@ func (r *jobRun) settle(s *segState, id string, kind triedKind) {
 		}
 		s.tried[id] = kind
 		s.missedElsewhere = s.missedElsewhere || kind == triedMissing
+		if kind == triedMissing {
+			r.spareGroupLocked(s, id)
+		}
 	}
 	r.routeLocked(s)
 	r.wakeLocked()
@@ -387,6 +401,30 @@ func (r *jobRun) settle(s *segState, id string, kind triedKind) {
 	if kind == triedMissing && r.p2 != nil {
 		r.p2.dirty.Store(true)
 		r.poke()
+	}
+}
+
+// spareGroupLocked marks s as not to be asked of the other entries of the
+// provider group of server id, which hold the same articles (r.mu held).
+func (r *jobRun) spareGroupLocked(s *segState, id string) {
+	g := ""
+	for i := range r.snap {
+		if r.snap[i].ID == id {
+			g = r.snap[i].Group
+			break
+		}
+	}
+	if g == "" {
+		return
+	}
+	for i := range r.snap {
+		o := &r.snap[i]
+		if o.Group != g || o.ID == id {
+			continue
+		}
+		if _, ok := s.tried[o.ID]; !ok {
+			s.tried[o.ID] = triedGroup
+		}
 	}
 }
 
@@ -567,6 +605,9 @@ func (r *jobRun) pushed(s *segState) {
 	r.mu.Lock()
 	defer r.mu.Unlock()
 	for id, k := range s.tried {
+		if k == triedGroup {
+			continue
+		}
 		if k == triedFailed {
 			r.counter(id).pushedFailed.Add(1)
 		} else {
@@ -610,7 +651,7 @@ func (r *jobRun) record(serverID string, n int64, o dl.Outcome) {
 func (r *jobRun) gated(id string) bool {
 	r.mu.Lock()
 	defer r.mu.Unlock()
-	return r.e.health.gated(id, r.snap)
+	return r.e.health.gated(id, r.snap) || r.e.health.optSkipped(id, r.snap)
 }
 
 func (e *Engine) backoff(attempt int) time.Duration {
@@ -762,6 +803,9 @@ func (r *jobRun) progress() Progress {
 	p.DecodedBytes = r.decoded.Load()
 	p.Forced = r.forced.Load()
 	p.Paused = (r.e.isPaused() && !p.Forced) || r.e.heldByCategory(r.catKey, p.Forced)
+	if why, held := r.e.DownloadHold(); held {
+		p.Paused, p.PauseReason = true, why
+	}
 	r.srvBytes.Range(func(k, v any) bool {
 		if p.ServerBytes == nil {
 			p.ServerBytes = map[string]int64{}
@@ -1018,7 +1062,7 @@ func (r *jobRun) failureWhy() string {
 		}
 		all := true
 		for _, k := range s.tried {
-			all = all && k == triedMissing
+			all = all && (k == triedMissing || k == triedGroup)
 		}
 		if all {
 			missing++

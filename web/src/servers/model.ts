@@ -101,6 +101,16 @@ export function downNotice(
       : `Next retry in ${formatDuration(secs)}.`;
   const title = down.last_error || "Connection failed";
   const since = formatClock(down.since);
+  if (down.skipped) {
+    const when =
+      Number.isNaN(secs) || secs <= 0
+        ? "Asked again now."
+        : `Asked again at ${formatClock(down.next_retry)}, in ${formatDuration(secs)}.`;
+    return {
+      title,
+      body: `Optional server, skipped since ${since} after ${down.consecutive_failures} ${down.consecutive_failures === 1 ? "failure" : "failures"}. ${when}`,
+    };
+  }
   return {
     title,
     body: `Down since ${since} after ${down.consecutive_failures} ${down.consecutive_failures === 1 ? "failure" : "failures"}. ${retry} Check the username and password, or the account's expiry.`,
