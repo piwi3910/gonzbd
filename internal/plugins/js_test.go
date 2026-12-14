@@ -192,3 +192,23 @@ func (s stuck) Handle(context.Context, *Host, Event) (*Reply, error) {
 	return nil, nil
 }
 func (stuck) Close() error { return nil }
+
+// TestPluginJSRegexTimeout fails if a regular expression that backtracks without
+// end runs past the bound instead of ending the call as a time limit.
+func TestPluginJSRegexTimeout(t *testing.T) {
+	e := newEnv(t, func(o *Options) { o.MaxFailures = 100 })
+	script := `
+function onEvent(event) {
+  /^(a+)+$/.test("a".repeat(60) + "!");
+  return { change: { name: "done" } };
+}`
+	e.write("js-regex", Manifest{Kind: KindJS, Entry: "index.js", Capabilities: []Capability{CapEvents, CapJobWrite},
+		Limits: Limits{TimeoutMS: 10000, MemoryMB: 16}}, map[string][]byte{"index.js": []byte(script)})
+	e.enable("js-regex")
+	start := time.Now()
+	_, err := e.invoke("js-regex", Event{Type: HookJobAdded, Title: "plain", Reply: true})
+	le := limitErr(t, err, "time")
+	if d := time.Since(start); d > 5*time.Second || !strings.Contains(le.Detail, "regular expression") {
+		t.Fatalf("a pathological regex held the call for %v (limit %v): %s", d, jsRegexTimeout, le.Detail)
+	}
+}
