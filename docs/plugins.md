@@ -570,6 +570,13 @@ img-src 'self' data:; connect-src 'none'; frame-ancestors 'self'; sandbox allow-
   plugin (no inline script, no `eval`); styles may be inline; there is no `fetch`, XHR, WebSocket
   or form target; only gonzbd's own page may frame it. The `sandbox` directive means a page that
   is opened on its own has no origin either.
+- **Stays in its frame.** gonzbd's own pages carry `Content-Security-Policy: frame-src 'self';
+child-src 'self'`, so a frame can load only gonzbd's own addresses: a page that sends its frame
+  to another site gets an error page and no request goes out. A page can still send it to a page of
+  another plugin or to one of its own; the interface counts the loads of a frame, and after any
+  load it did not start itself it answers nothing from that frame (no reply, no call to the server,
+  no theme or language event) until it sets the frame's address again, which it does only to show
+  another page.
 - **No cookies.** The path is outside `/api`: gonzbd does not read the `Cookie` header there and
   sets no cookie, so what a page gets does not depend on who asks. The files of a plugin are not
   secret, and `/plugin-ui/<id>/` answers only while the plugin is enabled and has the `ui`

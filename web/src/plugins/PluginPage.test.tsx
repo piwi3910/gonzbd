@@ -1,5 +1,12 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { act, cleanup, render, screen, waitFor } from "@testing-library/react";
+import {
+  act,
+  cleanup,
+  fireEvent,
+  render,
+  screen,
+  waitFor,
+} from "@testing-library/react";
 import { setCsrfToken } from "../api/client.ts";
 import { mockApi } from "../test/helpers.ts";
 import { PluginPage } from "./PluginPage.tsx";
@@ -270,6 +277,47 @@ describe("the bridge", () => {
     send(win, call("ok", "locale.get"));
     await waitFor(() => expect(replies).toHaveLength(1));
     expect(replies[0]).toMatchObject({ id: "ok", result: { locale: "en" } });
+  });
+
+  it("stops trusting the frame after a load the interface did not start, until it sets the address again", async () => {
+    const two = plugin();
+    two.ui!.pages!.push({
+      id: "other",
+      title: { en: "Hello page two" },
+      entry: "two.html",
+    });
+    serve([two]);
+    const view = render(<PluginPage param="hello/main" />);
+    const { frame, win, replies } = await frameOf();
+    // The load of the document the interface asked for.
+    fireEvent.load(frame);
+    send(win, call("a", "locale.get"));
+    await waitFor(() => expect(replies).toHaveLength(1));
+
+    // The page navigated its own frame (another plugin's page, a link, a redirect): another load.
+    fireEvent.load(frame);
+    send(win, call("b", "hello"));
+    send(win, call("c", "jobs.get", { id: "1" }));
+    send(win, call("d", "storage.get", { key: "k" }));
+    await act(async () => {
+      await Promise.resolve();
+    });
+    expect(replies).toHaveLength(1);
+    expect(bridgeCalls()).toHaveLength(0);
+
+    // The interface sets the address (another page): the frame is trusted for that document.
+    view.rerender(<PluginPage param="hello/other" />);
+    const frame2 = (await screen.findByTitle(
+      /Hello page two/,
+    )) as HTMLIFrameElement;
+    const win2 = frame2.contentWindow!;
+    const replies2: unknown[] = [];
+    vi.spyOn(win2, "postMessage").mockImplementation((m: unknown) => {
+      replies2.push(m);
+    });
+    fireEvent.load(frame2);
+    send(win2, call("e", "locale.get"));
+    await waitFor(() => expect(replies2).toHaveLength(1));
   });
 
   it("answers an unknown method and bad params with an error, and does not reach the server", async () => {

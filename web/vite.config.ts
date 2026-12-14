@@ -51,12 +51,19 @@ function serviceWorkerBuild(): Plugin {
   };
 }
 
+// The policy internal/web/embed.go (CSP) sets on the app's pages, also on the dev and preview servers so
+// the tests see the app as it is served.
+const appPolicy = {
+  "Content-Security-Policy": "frame-src 'self'; child-src 'self'",
+};
+
 // The build lands in the Go embed directory so `go build` ships the UI.
 export default defineConfig({
   plugins: [react(), serviceWorkerBuild()],
   // Relative asset URLs keep the UI working when served below a path prefix.
   base: "./",
   build: { outDir: "../internal/web/dist", emptyOutDir: true },
-  server: { proxy: { "/api": "http://localhost:8080" } },
+  server: { proxy: { "/api": "http://localhost:8080" }, headers: appPolicy },
+  preview: { headers: appPolicy },
   test: { environment: "jsdom", include: ["src/**/*.test.{ts,tsx}"] },
 });
