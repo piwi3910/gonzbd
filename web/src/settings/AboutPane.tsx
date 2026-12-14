@@ -127,16 +127,6 @@ export function AboutPane({ push }: { push: Push }) {
           <Found u={data.updates} version={data.version} />
         </SettingsRow>
       </SettingsSection>
-      <SettingsSection
-        title="Licences"
-        description="Third-party components built into gonzbd"
-      >
-        {data.licences.map((l) => (
-          <SettingsRow key={l.name} label={l.name} description={l.note}>
-            <span className="gz-set-mono">{l.licence}</span>
-          </SettingsRow>
-        ))}
-      </SettingsSection>
     </>
   );
 }
