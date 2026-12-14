@@ -19,6 +19,12 @@ export interface PostProcessSettings {
   fail_early_threshold: number;
   incomplete_action: "fail" | "pause" | "download";
   direct_unpack: boolean;
+  /** Rename files whose names look obfuscated; categories can override. */
+  deobfuscate: boolean;
+  /** Extensions the rename to the job name leaves alone, such as ".iso .avi". */
+  deobfuscate_skip_ext: string;
+  /** Remove sample and proof files from the output; categories can override. */
+  remove_samples: boolean;
 }
 
 const ACTIONS = [
@@ -95,6 +101,9 @@ export function PostProcessSection({
               only === "unpacking" ? v.fail_early_threshold : t,
             incomplete_action: v.incomplete_action,
             direct_unpack: v.direct_unpack,
+            deobfuscate: v.deobfuscate,
+            deobfuscate_skip_ext: v.deobfuscate_skip_ext,
+            remove_samples: v.remove_samples,
           },
         },
       );
@@ -207,6 +216,45 @@ export function PostProcessSection({
               aria-label="Direct unpack by default"
               checked={v.direct_unpack}
               onChange={(e) => setV({ ...v, direct_unpack: e.target.checked })}
+            />
+          </SettingsRow>
+          <SettingsRow
+            label="Rename obfuscated files"
+            description="Gives files with hash-like names their real name from the archive headers, the NZB subject or the file type, and names the largest media file after the job. Every rename is listed in the job's log"
+          >
+            <Switch
+              aria-label="Rename obfuscated files"
+              checked={v.deobfuscate}
+              onChange={(e) => setV({ ...v, deobfuscate: e.target.checked })}
+            />
+          </SettingsRow>
+          <SettingsRow
+            label="Leave these extensions alone"
+            description="Files with these extensions are never renamed to the job name, for example .iso .avi"
+          >
+            <div className="gz-set-w gz-set-w--240">
+              <Input
+                size="sm"
+                mono
+                value={v.deobfuscate_skip_ext}
+                error={errors.deobfuscate_skip_ext}
+                placeholder=".iso .avi"
+                aria-label="Extensions to leave alone"
+                disabled={!v.deobfuscate}
+                onChange={(e) =>
+                  setV({ ...v, deobfuscate_skip_ext: e.target.value })
+                }
+              />
+            </div>
+          </SettingsRow>
+          <SettingsRow
+            label="Remove sample files"
+            description="Deletes files named sample or proof that are far smaller than the main video, and the folders that leaves empty. Files that are not part of the job are never touched"
+          >
+            <Switch
+              aria-label="Remove sample files"
+              checked={v.remove_samples}
+              onChange={(e) => setV({ ...v, remove_samples: e.target.checked })}
             />
           </SettingsRow>
         </SettingsSection>

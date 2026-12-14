@@ -231,6 +231,8 @@ paths:
                   { type: integer, minimum: 0, maximum: 3, default: 3 }
                 speed_cap: { type: integer, format: int64, minimum: 0 }
                 direct_unpack: { type: boolean, nullable: true }
+                deobfuscate: { type: boolean, nullable: true }
+                remove_samples: { type: boolean, nullable: true }
                 match_patterns: { type: array, items: { type: string } }
                 start_before_lower: { type: boolean }
       responses:
@@ -5278,6 +5280,18 @@ components:
           description: >
             Overrides the direct unpack default of
             /settings/postprocess for the category's jobs; null follows it.
+        deobfuscate:
+          type: boolean
+          nullable: true
+          description: >
+            Overrides the deobfuscate default of /settings/postprocess for
+            the category's jobs; null follows it.
+        remove_samples:
+          type: boolean
+          nullable: true
+          description: >
+            Overrides the remove_samples default of /settings/postprocess for
+            the category's jobs; null follows it.
         match_patterns:
           type: array
           items: { type: string }
@@ -6917,6 +6931,33 @@ components:
         direct_unpack:
           type: boolean
           description: Default for categories that do not set direct_unpack.
+        deobfuscate:
+          type: boolean
+          default: true
+          description: >
+            Rename files whose names look obfuscated (hash-like or without an
+            extension) from the RAR headers, the NZB subject and the file
+            signature, for releases without PAR2 data, and name the largest
+            media file and its subtitles after the job when it is still
+            obfuscated after extraction. Default for categories that do not
+            set deobfuscate. Every rename is listed in the job's log and
+            happens inside the job's own folder.
+        deobfuscate_skip_ext:
+          type: string
+          default: ""
+          maxLength: 500
+          description: >
+            Extensions (".avi .iso", separated by spaces or commas) whose
+            files the rename to the job name leaves alone.
+        remove_samples:
+          type: boolean
+          default: false
+          description: >
+            Remove sample and proof files from the output: files whose name
+            has sample or proof as a word, or that sit in such a folder, and
+            that are below 5% of the largest video file. The only video file
+            is never removed, and folders left empty are removed. Default for
+            categories that do not set remove_samples.
     WatchSettings:
       type: object
       properties:

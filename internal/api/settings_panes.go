@@ -112,6 +112,9 @@ func (a *API) putPostProcess(w http.ResponseWriter, r *http.Request) {
 		FailEarlyThreshold  *float64 `json:"fail_early_threshold"`
 		IncompleteAction    *string  `json:"incomplete_action"`
 		DirectUnpack        *bool    `json:"direct_unpack"`
+		Deobfuscate         *bool    `json:"deobfuscate"`
+		DeobfuscateSkipExt  *string  `json:"deobfuscate_skip_ext"`
+		RemoveSamples       *bool    `json:"remove_samples"`
 		SampleMin           *int     `json:"sample_min"` // read-only: accepted and ignored
 	}
 	if !decodeBody(w, r, &body) {
@@ -131,6 +134,15 @@ func (a *API) putPostProcess(w http.ResponseWriter, r *http.Request) {
 	}
 	if body.DirectUnpack != nil {
 		p.DirectUnpack = *body.DirectUnpack
+	}
+	if body.Deobfuscate != nil {
+		p.Deobfuscate = *body.Deobfuscate
+	}
+	if body.DeobfuscateSkipExt != nil {
+		p.DeobfuscateSkipExt = *body.DeobfuscateSkipExt
+	}
+	if body.RemoveSamples != nil {
+		p.RemoveSamples = *body.RemoveSamples
 	}
 	if field, msg := p.Validate(); field != "" {
 		writeFieldErr(w, "invalid "+strings.ReplaceAll(field, "_", " "), msg, field)

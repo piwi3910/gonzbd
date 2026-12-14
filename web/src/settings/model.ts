@@ -64,6 +64,8 @@ export function fullCategory(c: Category): Required<Category> {
     order: c.order ?? 0,
     speed_cap: c.speed_cap ?? 0,
     direct_unpack: c.direct_unpack ?? null,
+    deobfuscate: c.deobfuscate ?? null,
+    remove_samples: c.remove_samples ?? null,
     match_patterns: c.match_patterns ?? [],
     start_before_lower: c.start_before_lower ?? false,
   };

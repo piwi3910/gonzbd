@@ -182,6 +182,10 @@ export interface Category {
   speed_cap?: number;
   /** Null follows the post-processing default. */
   direct_unpack?: boolean | null;
+  /** Null follows the post-processing default. */
+  deobfuscate?: boolean | null;
+  /** Null follows the post-processing default. */
+  remove_samples?: boolean | null;
   match_patterns?: string[];
   start_before_lower?: boolean;
 }

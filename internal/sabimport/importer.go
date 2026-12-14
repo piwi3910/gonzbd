@@ -901,6 +901,17 @@ type snapCategory struct {
 	DirectUnpack     int    `json:"direct_unpack"`
 	MatchPatterns    string `json:"match_patterns"`
 	StartBeforeLower bool   `json:"start_before_lower"`
+	// GONZBD-175 and GONZBD-177 columns; nil (a snapshot from before) is -1,
+	// follow the default.
+	Deobfuscate   *int `json:"deobfuscate,omitempty"`
+	RemoveSamples *int `json:"remove_samples,omitempty"`
+}
+
+func orFollow(p *int) int {
+	if p == nil {
+		return -1
+	}
+	return *p
 }
 
 type snapKey struct {
@@ -968,16 +979,18 @@ func takeSnapshot(ctx context.Context, tx *sql.Tx) (snapshot, error) {
 	if err := rows.Close(); err != nil {
 		return snap, err
 	}
-	crows, err := tx.QueryContext(ctx, `SELECT name, dir, priority, post_process, position, created_at, updated_at, speed_cap, direct_unpack, match_patterns, start_before_lower FROM categories ORDER BY name`)
+	crows, err := tx.QueryContext(ctx, `SELECT name, dir, priority, post_process, position, created_at, updated_at, speed_cap, direct_unpack, match_patterns, start_before_lower, deobfuscate, remove_samples FROM categories ORDER BY name`)
 	if err != nil {
 		return snap, err
 	}
 	for crows.Next() {
 		var c snapCategory
-		if err := crows.Scan(&c.Name, &c.Dir, &c.Priority, &c.PostProcess, &c.Position, &c.CreatedAt, &c.UpdatedAt, &c.SpeedCap, &c.DirectUnpack, &c.MatchPatterns, &c.StartBeforeLower); err != nil {
+		var deob, samples int
+		if err := crows.Scan(&c.Name, &c.Dir, &c.Priority, &c.PostProcess, &c.Position, &c.CreatedAt, &c.UpdatedAt, &c.SpeedCap, &c.DirectUnpack, &c.MatchPatterns, &c.StartBeforeLower, &deob, &samples); err != nil {
 			_ = crows.Close()
 			return snap, err
 		}
+		c.Deobfuscate, c.RemoveSamples = &deob, &samples
 		snap.Categories = append(snap.Categories, c)
 	}
 	if err := crows.Close(); err != nil {
@@ -1147,8 +1160,9 @@ func restore(ctx context.Context, tx *sql.Tx, snap snapshot) error {
 		if pat == "" {
 			pat = "[]"
 		}
-		if _, err := tx.ExecContext(ctx, `INSERT INTO categories(name, dir, priority, post_process, position, created_at, updated_at, speed_cap, direct_unpack, match_patterns, start_before_lower) VALUES (?,?,?,?,?,?,?,?,?,?,?)`,
-			c.Name, c.Dir, c.Priority, c.PostProcess, c.Position, c.CreatedAt, c.UpdatedAt, c.SpeedCap, c.DirectUnpack, pat, c.StartBeforeLower); err != nil {
+		if _, err := tx.ExecContext(ctx, `INSERT INTO categories(name, dir, priority, post_process, position, created_at, updated_at, speed_cap, direct_unpack, match_patterns, start_before_lower, deobfuscate, remove_samples) VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?)`,
+			c.Name, c.Dir, c.Priority, c.PostProcess, c.Position, c.CreatedAt, c.UpdatedAt, c.SpeedCap, c.DirectUnpack, pat, c.StartBeforeLower,
+			orFollow(c.Deobfuscate), orFollow(c.RemoveSamples)); err != nil {
 			return err
 		}
 	}
