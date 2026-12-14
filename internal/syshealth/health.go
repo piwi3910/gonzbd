@@ -168,6 +168,44 @@ type DiskFigure struct {
 	SyncMs      float64 `json:"sync_ms"`
 }
 
+// probePrefix names the files of the write probe. They are gonzbd's own: a
+// probe removes its file when it ends, and the next probe removes what a probe
+// that was killed halfway left behind.
+const probePrefix = ".gonzbd-health-"
+
+var (
+	probeMu    sync.Mutex
+	probeFiles = map[string]bool{} // the files of the probes running now
+)
+
+// newProbeFile removes the probe files an earlier process left in dir (a kill
+// during a probe leaves one), then creates this probe's file. Files of probes
+// running in this process are kept.
+func newProbeFile(dir string) (*os.File, error) {
+	probeMu.Lock()
+	defer probeMu.Unlock()
+	if entries, err := os.ReadDir(dir); err == nil {
+		for _, e := range entries {
+			p := filepath.Join(dir, e.Name())
+			if e.Type().IsRegular() && strings.HasPrefix(e.Name(), probePrefix) && !probeFiles[p] {
+				_ = os.Remove(p)
+			}
+		}
+	}
+	f, err := os.CreateTemp(dir, probePrefix+"*")
+	if err != nil {
+		return nil, err
+	}
+	probeFiles[f.Name()] = true
+	return f, nil
+}
+
+func forgetProbeFile(name string) {
+	probeMu.Lock()
+	delete(probeFiles, name)
+	probeMu.Unlock()
+}
+
 // WriteProbe writes size bytes to a new file in dir with a sync after every
 // 4 MiB and at the end, removes the file and reports the rate. It fails when
 // dir does not exist or cannot be written.
@@ -178,11 +216,12 @@ func WriteProbe(dir string, size int64) (DiskFigure, error) {
 // writeProbe is WriteProbe that stops early, with the figure of what was
 // written so far, when ctx ends or max (when above 0) has passed.
 func writeProbe(ctx context.Context, dir string, size int64, max time.Duration) (DiskFigure, error) {
-	f, err := os.CreateTemp(dir, ".gonzbd-health-*")
+	f, err := newProbeFile(dir)
 	if err != nil {
 		return DiskFigure{}, err
 	}
 	defer func() { _ = os.Remove(f.Name()) }()
+	defer forgetProbeFile(f.Name())
 	defer func() { _ = f.Close() }()
 	block := make([]byte, 1<<20)
 	for i := range block {
