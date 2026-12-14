@@ -10,6 +10,7 @@ import { Bell, Toasts, useActivityFeed } from "../activity/Bell.tsx";
 import { FeedContext } from "../activity/hooks.ts";
 import { api, type SessionState } from "../api/client.ts";
 import { AddNzb } from "../add/AddNzb.tsx";
+import { addedToast } from "../add/addedToast.ts";
 import type { ServerEntry, Status } from "../api/types.ts";
 import {
   Alert,
@@ -459,10 +460,8 @@ export function Shell({ session, onLogout }: Props) {
               onClose={() =>
                 navigate(behind.current.route, behind.current.param)
               }
-              onAdded={(n, paused) =>
-                setAdded(
-                  `Added ${n} ${n === 1 ? "NZB" : "NZBs"} to the queue${paused ? ", paused" : ""}.`,
-                )
+              onAdded={(n, paused, refused) =>
+                setAdded(addedToast(n, paused, refused))
               }
             />
           )}

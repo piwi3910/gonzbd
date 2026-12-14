@@ -347,7 +347,7 @@ describe("Add NZB dialog", () => {
     await drop([nzb("Pack.zip")]);
     await screen.findByText(/no category guess/);
     await userEvent.click(screen.getByRole("button", { name: /^Add 1 NZB/ }));
-    await waitFor(() => expect(onAdded).toHaveBeenCalledWith(2, false));
+    await waitFor(() => expect(onAdded).toHaveBeenCalledWith(2, false, 1));
   });
 
   it("applies the dialog's category, priority, post-processing, password, paused and name", async () => {
