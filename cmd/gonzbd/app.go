@@ -351,6 +351,9 @@ func start(ctx context.Context, cfg config.Config, st *store.Store, srv *httpser
 		Jobs: jobs, Store: st, Par2: par2state.NewRepo(st), Supervisor: worker.NewSupervisor(wo),
 		IncompleteDir: cfg.IncompleteDir, CompleteDir: cfg.CompleteDir, Folders: folders, Publish: publishOwnership,
 		MaxExtractDepth: cfg.MaxExtractDepth, CleanupArchives: cfg.CleanupArchives, Logger: logger,
+		Prefs: func(ctx context.Context, j job.Job) stages.Prefs {
+			return cleanPrefs(ctx, catRepo, sets, cfg.DirectUnpack, j)
+		},
 	}
 	if stageOptionsHook != nil {
 		stageOptionsHook(&so)

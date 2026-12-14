@@ -67,6 +67,8 @@ interface Draft {
   cap: string;
   patterns: string[];
   direct: boolean | null;
+  deobfuscate: boolean | null;
+  samples: boolean | null;
   sbl: boolean;
 }
 
@@ -80,6 +82,8 @@ const emptyDraft: Draft = {
   cap: "",
   patterns: [],
   direct: null,
+  deobfuscate: null,
+  samples: null,
   sbl: false,
 };
 
@@ -94,6 +98,8 @@ const toDraft = (c: Category): Draft => {
     ...capFields(f.speed_cap),
     patterns: f.match_patterns,
     direct: f.direct_unpack,
+    deobfuscate: f.deobfuscate,
+    samples: f.remove_samples,
     sbl: f.start_before_lower,
   };
 };
@@ -151,6 +157,8 @@ export function CategoriesCard({ push }: { push: Push }) {
   const completeDir =
     storage.data?.dirs.find((d) => d.role === "complete")?.path ?? "";
   const directDefault = pp.data?.direct_unpack ?? true;
+  const deobfuscateDefault = pp.data?.deobfuscate ?? true;
+  const samplesDefault = pp.data?.remove_samples ?? false;
 
   // The folder hint: is it writable, how much room, on which disk.
   const dirNow = draft?.dir;
@@ -235,6 +243,8 @@ export function CategoriesCard({ push }: { push: Push }) {
           post_process: Number(draft.post_process),
           speed_cap: cap,
           direct_unpack: draft.direct,
+          deobfuscate: draft.deobfuscate,
+          remove_samples: draft.samples,
           match_patterns: draft.patterns,
           start_before_lower: draft.sbl,
         },
@@ -590,6 +600,26 @@ export function CategoriesCard({ push }: { push: Push }) {
               }
               checked={draft.direct ?? directDefault}
               onChange={(e) => set({ direct: e.target.checked })}
+            />
+            <Switch
+              label="Rename obfuscated files"
+              hint={
+                draft.deobfuscate === null
+                  ? "Follows the default on the Post-processing pane. Restores real names from archive headers, the NZB subject and the file type"
+                  : "Restores real names from archive headers, the NZB subject and the file type"
+              }
+              checked={draft.deobfuscate ?? deobfuscateDefault}
+              onChange={(e) => set({ deobfuscate: e.target.checked })}
+            />
+            <Switch
+              label="Remove sample files"
+              hint={
+                draft.samples === null
+                  ? "Follows the default on the Post-processing pane. Deletes sample and proof files far smaller than the main video"
+                  : "Deletes sample and proof files far smaller than the main video"
+              }
+              checked={draft.samples ?? samplesDefault}
+              onChange={(e) => set({ samples: e.target.checked })}
             />
             <Switch
               label="Always start before lower-priority categories"

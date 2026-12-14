@@ -86,6 +86,8 @@ func (a *API) putCategory(w http.ResponseWriter, r *http.Request) {
 		PostProcess      *int         `json:"post_process"`
 		SpeedCap         *int64       `json:"speed_cap"`
 		DirectUnpack     nullableBool `json:"direct_unpack"`
+		Deobfuscate      nullableBool `json:"deobfuscate"`
+		RemoveSamples    nullableBool `json:"remove_samples"`
 		MatchPatterns    *[]string    `json:"match_patterns"`
 		StartBeforeLower *bool        `json:"start_before_lower"`
 	}
@@ -100,6 +102,7 @@ func (a *API) putCategory(w http.ResponseWriter, r *http.Request) {
 	c := categories.Category{Name: r.PathValue("name"), Dir: body.Dir, Priority: body.Priority, PostProcess: categories.PPUnpackDelete}
 	if old, err := repo.Get(r.Context(), c.Name); err == nil {
 		c.SpeedCap, c.DirectUnpack, c.MatchPatterns, c.StartBeforeLower = old.SpeedCap, old.DirectUnpack, old.MatchPatterns, old.StartBeforeLower
+		c.Deobfuscate, c.RemoveSamples = old.Deobfuscate, old.RemoveSamples
 	}
 	if body.PostProcess != nil {
 		c.PostProcess = *body.PostProcess
@@ -109,6 +112,12 @@ func (a *API) putCategory(w http.ResponseWriter, r *http.Request) {
 	}
 	if body.DirectUnpack.set {
 		c.DirectUnpack = body.DirectUnpack.v
+	}
+	if body.Deobfuscate.set {
+		c.Deobfuscate = body.Deobfuscate.v
+	}
+	if body.RemoveSamples.set {
+		c.RemoveSamples = body.RemoveSamples.v
 	}
 	if body.MatchPatterns != nil {
 		c.MatchPatterns = *body.MatchPatterns

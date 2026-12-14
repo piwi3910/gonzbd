@@ -94,6 +94,9 @@ export const postprocess = {
   fail_early_threshold: 0.9,
   incomplete_action: "fail",
   direct_unpack: true,
+  deobfuscate: true,
+  deobfuscate_skip_ext: "",
+  remove_samples: false,
 };
 
 export const watch = {

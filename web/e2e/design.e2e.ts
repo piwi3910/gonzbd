@@ -1672,6 +1672,14 @@ for (const theme of ["dark", "light"] as Theme[]) {
     await expect(
       page.getByRole("switch", { name: "Direct unpack by default" }),
     ).toBeVisible();
+    // Renaming obfuscated files is on by default, sample removal off.
+    await expect(
+      page.getByRole("switch", { name: "Rename obfuscated files" }),
+    ).toBeChecked();
+    await expect(
+      page.getByRole("switch", { name: "Remove sample files" }),
+    ).not.toBeChecked();
+    await shot(page, "settings-postprocessing", theme);
     await expect(
       page.getByRole("heading", { name: "Health check before download" }),
     ).toHaveCount(0);
@@ -1679,6 +1687,22 @@ for (const theme of ["dark", "light"] as Theme[]) {
     await expect(
       page.getByRole("heading", { name: "Health check before download" }),
     ).toBeVisible();
+    await audit(page);
+  });
+
+  test(`settings storage / ${theme} / the category editor has the rename and sample switches and is axe clean`, async ({
+    page,
+  }) => {
+    await open(page, theme, "#/settings/storage");
+    const rename = page.getByRole("switch", {
+      name: /Rename obfuscated files/,
+    });
+    await rename.scrollIntoViewIfNeeded();
+    await expect(rename).toBeChecked();
+    await expect(
+      page.getByRole("switch", { name: /Remove sample files/ }),
+    ).not.toBeChecked();
+    await shot(page, "settings-storage-categories", theme);
     await audit(page);
   });
   for (const width of [1440, 390]) {

@@ -14,6 +14,12 @@ const (
 	KeyFailEarlyThreshold = "fail_early_threshold"
 	KeyIncompleteAction   = "incomplete_action"
 	KeyDirectUnpack       = "direct_unpack_default"
+	// KeyDeobfuscate switches the renaming of obfuscated files (GONZBD-175),
+	// KeyDeobfuscateSkip lists the extensions it leaves alone and
+	// KeyRemoveSamples switches the removal of sample files (GONZBD-177).
+	KeyDeobfuscate     = "deobfuscate_default"
+	KeyDeobfuscateSkip = "deobfuscate_skip_ext"
+	KeyRemoveSamples   = "remove_samples_default"
 
 	KeyWatchPath       = "watch_path"
 	KeyWatchInterval   = "watch_interval_seconds"
@@ -60,6 +66,50 @@ type PostProcess struct {
 	IncompleteAction string `json:"incomplete_action"`
 	// DirectUnpack is the default for categories that do not say.
 	DirectUnpack bool `json:"direct_unpack"`
+	// Deobfuscate renames files with obfuscated names (from RAR headers, the
+	// NZB subject and file signatures) and names the largest media file
+	// after the job. It is the default for categories that do not say.
+	Deobfuscate bool `json:"deobfuscate"`
+	// DeobfuscateSkipExt are extensions the rename to the job name skips,
+	// separated by spaces or commas (".nfo .txt").
+	DeobfuscateSkipExt string `json:"deobfuscate_skip_ext"`
+	// RemoveSamples deletes sample and proof files after post-processing. It
+	// is the default for categories that do not say.
+	RemoveSamples bool `json:"remove_samples"`
+}
+
+// ParseExtList splits a list of extensions separated by spaces, commas or
+// semicolons into lower-case extensions with a dot, without duplicates.
+func ParseExtList(s string) []string {
+	var out []string
+	seen := map[string]bool{}
+	for _, f := range strings.FieldsFunc(s, func(r rune) bool { return r == ' ' || r == ',' || r == ';' || r == '\n' || r == '\t' }) {
+		e := strings.ToLower(strings.TrimPrefix(f, "."))
+		if e == "" || seen[e] {
+			continue
+		}
+		seen[e] = true
+		out = append(out, "."+e)
+	}
+	return out
+}
+
+func validExtList(s string) bool {
+	if len(s) > 500 {
+		return false
+	}
+	for _, f := range strings.FieldsFunc(s, func(r rune) bool { return r == ' ' || r == ',' || r == ';' || r == '\n' || r == '\t' }) {
+		e := strings.TrimPrefix(f, ".")
+		if e == "" || len(e) > 10 {
+			return false
+		}
+		for _, r := range e {
+			if (r < 'a' || r > 'z') && (r < 'A' || r > 'Z') && (r < '0' || r > '9') {
+				return false
+			}
+		}
+	}
+	return true
 }
 
 // Validate reports why p cannot be stored, naming the JSON field.
@@ -69,6 +119,8 @@ func (p PostProcess) Validate() (field, msg string) {
 		return "sample_rate", "use a share between 0.001 and 1 (0.02 samples 2% of the articles)"
 	case p.FailEarlyThreshold < 0 || p.FailEarlyThreshold > 1:
 		return "fail_early_threshold", "use a share between 0 and 1 (0.9 is 90%)"
+	case !validExtList(p.DeobfuscateSkipExt):
+		return "deobfuscate_skip_ext", "list extensions such as .nfo or txt, separated by spaces or commas"
 	case p.IncompleteAction != ActionFail && p.IncompleteAction != ActionPause && p.IncompleteAction != ActionDownload:
 		return "incomplete_action", `use "fail", "pause" or "download"`
 	}
@@ -102,7 +154,7 @@ func (st *Store) getInt(ctx context.Context, key string, def int) (int, error) {
 // PostProcess reads the switches; directDefault is the direct unpack
 // default of the configuration, used until the setting is stored.
 func (st *Store) PostProcess(ctx context.Context, directDefault bool) (PostProcess, error) {
-	p := PostProcess{SampleMin: SampleMin, IncompleteAction: ActionFail, DirectUnpack: directDefault}
+	p := PostProcess{SampleMin: SampleMin, IncompleteAction: ActionFail, DirectUnpack: directDefault, Deobfuscate: true}
 	var err error
 	if p.HealthCheckOnIntake, err = st.getBool(ctx, KeyHealthOnIntake); err != nil {
 		return p, err
@@ -123,6 +175,19 @@ func (st *Store) PostProcess(ctx context.Context, directDefault bool) (PostProce
 	} else if ok {
 		p.DirectUnpack = v == "true"
 	}
+	if v, ok, gerr := st.Get(ctx, KeyDeobfuscate); gerr != nil {
+		return p, gerr
+	} else if ok {
+		p.Deobfuscate = v == "true"
+	}
+	if v, ok, gerr := st.Get(ctx, KeyDeobfuscateSkip); gerr != nil {
+		return p, gerr
+	} else if ok {
+		p.DeobfuscateSkipExt = v
+	}
+	if p.RemoveSamples, err = st.getBool(ctx, KeyRemoveSamples); err != nil {
+		return p, err
+	}
 	return p, nil
 }
 
@@ -137,6 +202,9 @@ func (st *Store) SetPostProcess(ctx context.Context, p PostProcess) error {
 		KeyFailEarlyThreshold: strconv.FormatFloat(p.FailEarlyThreshold, 'f', -1, 64),
 		KeyIncompleteAction:   p.IncompleteAction,
 		KeyDirectUnpack:       strconv.FormatBool(p.DirectUnpack),
+		KeyDeobfuscate:        strconv.FormatBool(p.Deobfuscate),
+		KeyDeobfuscateSkip:    strings.TrimSpace(p.DeobfuscateSkipExt),
+		KeyRemoveSamples:      strconv.FormatBool(p.RemoveSamples),
 	})
 }
 

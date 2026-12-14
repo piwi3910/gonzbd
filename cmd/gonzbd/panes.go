@@ -16,6 +16,7 @@ import (
 	"github.com/piwi3910/gonzbd/internal/intake"
 	"github.com/piwi3910/gonzbd/internal/job"
 	"github.com/piwi3910/gonzbd/internal/settings"
+	"github.com/piwi3910/gonzbd/internal/stages"
 )
 
 // categoryPolicies gives the engine the speed cap, start order flag and
@@ -55,6 +56,27 @@ func directUnpackFor(ctx context.Context, repo *categories.Repo, sets *settings.
 		return configDefault
 	}
 	return p.DirectUnpack
+}
+
+// cleanPrefs says which optional clean-up steps run for a job's output: the
+// category's switch, else the post-processing default (GONZBD-175, GONZBD-177).
+// A failure to read the settings switches renaming and removal off: both are
+// conveniences that never decide whether a job completes.
+func cleanPrefs(ctx context.Context, repo *categories.Repo, sets *settings.Store, configDefault bool, j job.Job) stages.Prefs {
+	p, err := sets.PostProcess(ctx, configDefault)
+	if err != nil {
+		return stages.Prefs{}
+	}
+	out := stages.Prefs{Deobfuscate: p.Deobfuscate, SkipExt: settings.ParseExtList(p.DeobfuscateSkipExt), RemoveSamples: p.RemoveSamples}
+	if c, err := repo.Get(ctx, j.Category); err == nil {
+		if c.Deobfuscate != nil {
+			out.Deobfuscate = *c.Deobfuscate
+		}
+		if c.RemoveSamples != nil {
+			out.RemoveSamples = *c.RemoveSamples
+		}
+	}
+	return out
 }
 
 // restoreHook returns backup.ServiceOptions.BeforeRestore. It pauses

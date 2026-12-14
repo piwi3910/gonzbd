@@ -229,6 +229,8 @@ describe("Categories", () => {
         post_process: 2,
         speed_cap: 80 * 1024 * 1024,
         direct_unpack: true,
+        deobfuscate: null,
+        remove_samples: null,
         match_patterns: ["iso", "dvd", "x86_64"],
         start_before_lower: false,
       }),
@@ -242,16 +244,40 @@ describe("Categories", () => {
       await screen.findByRole("button", { name: "Edit category audio" }),
     );
     expect(
-      screen.getByText(/Follows the default on the Post-processing pane/),
-    ).toBeTruthy();
+      screen.getAllByText(/Follows the default on the Post-processing pane/),
+    ).toHaveLength(3);
     await userEvent.click(
       screen.getByRole("button", { name: "Save category" }),
     );
-    await waitFor(() =>
-      expect(
-        sent(api, "PUT", "/api/v1/categories/audio").direct_unpack,
-      ).toBeNull(),
+    await waitFor(() => {
+      const b = sent(api, "PUT", "/api/v1/categories/audio");
+      expect(b.direct_unpack).toBeNull();
+      expect(b.deobfuscate).toBeNull();
+      expect(b.remove_samples).toBeNull();
+    });
+  });
+
+  // GONZBD-175, GONZBD-177: the two switches show the default until touched,
+  // then send an explicit choice.
+  it("sets renaming and sample removal for one category", async () => {
+    const api = setup({ "PUT /api/v1/categories/audio": {} });
+    await userEvent.click(
+      await screen.findByRole("button", { name: "Edit category audio" }),
     );
+    const rename = screen.getByRole("switch", { name: /Rename obfuscated/ });
+    const samples = screen.getByRole("switch", { name: /Remove sample/ });
+    expect((rename as HTMLInputElement).checked).toBe(true);
+    expect((samples as HTMLInputElement).checked).toBe(false);
+    await userEvent.click(rename);
+    await userEvent.click(samples);
+    await userEvent.click(
+      screen.getByRole("button", { name: "Save category" }),
+    );
+    await waitFor(() => {
+      const b = sent(api, "PUT", "/api/v1/categories/audio");
+      expect(b.deobfuscate).toBe(false);
+      expect(b.remove_samples).toBe(true);
+    });
   });
 
   it("refuses a speed cap it cannot read and a duplicate name", async () => {
@@ -703,6 +729,38 @@ describe("Health check", () => {
       name: "Direct unpack by default",
     });
     expect((sw as HTMLInputElement).checked).toBe(true);
+  });
+
+  // GONZBD-175, GONZBD-177
+  it("saves the rename and sample switches and the extension list", async () => {
+    const api = setup({}, "pp");
+    const rename = await screen.findByRole("switch", {
+      name: "Rename obfuscated files",
+    });
+    expect((rename as HTMLInputElement).checked).toBe(true);
+    expect(
+      (
+        screen.getByRole("switch", {
+          name: "Remove sample files",
+        }) as HTMLInputElement
+      ).checked,
+    ).toBe(false);
+    await userEvent.type(
+      screen.getByLabelText("Extensions to leave alone"),
+      ".iso .avi",
+    );
+    await userEvent.click(
+      screen.getByRole("switch", { name: "Remove sample files" }),
+    );
+    await userEvent.click(
+      screen.getByRole("button", { name: "Save unpacking" }),
+    );
+    await waitFor(() => {
+      const b = sent(api, "PUT", "/api/v1/settings/postprocess");
+      expect(b.deobfuscate).toBe(true);
+      expect(b.deobfuscate_skip_ext).toBe(".iso .avi");
+      expect(b.remove_samples).toBe(true);
+    });
   });
 
   // One home for the health check: Storage owns it, Post-processing only points there.
