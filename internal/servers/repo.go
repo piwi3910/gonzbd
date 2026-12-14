@@ -9,6 +9,7 @@ import (
 	"fmt"
 	"time"
 
+	"github.com/piwi3910/gonzbd/internal/outbound"
 	"github.com/piwi3910/gonzbd/internal/store"
 )
 
@@ -25,10 +26,10 @@ func NewRepo(st *store.Store) *Repo { return &Repo{st: st, now: time.Now} }
 // longer used: the account name and allowance come from the accounts table.
 const (
 	cols = `id, name, host, port, tls, username, password, max_conns, pipeline_depth, priority,
-	role, enabled, retention_days, skip_past_retention, account_id, quota_bytes, quota_period,
+	role, enabled, retention_days, skip_past_retention, ip_version, proxy, account_id, quota_bytes, quota_period,
 	quota_reset_day, cost_amount, cost_currency, cost_per, created_at, updated_at`
 	selectCols = `s.id, s.name, s.host, s.port, s.tls, s.username, s.password, s.max_conns, s.pipeline_depth,
-	s.priority, s.role, s.enabled, s.retention_days, s.skip_past_retention, s.account_id, COALESCE(a.name, ''), COALESCE(a.max_conns, 0),
+	s.priority, s.role, s.enabled, s.retention_days, s.skip_past_retention, s.ip_version, s.proxy, s.account_id, COALESCE(a.name, ''), COALESCE(a.max_conns, 0),
 	s.quota_bytes, s.quota_period, s.quota_reset_day, s.cost_amount, s.cost_currency, s.cost_per,
 	s.created_at, s.updated_at`
 	fromServers = ` FROM servers s LEFT JOIN accounts a ON a.id = s.account_id`
@@ -101,9 +102,9 @@ func (r *Repo) Create(ctx context.Context, s Server) (Server, error) {
 			return err
 		}
 		amt, cur, per := costArgs(s.Cost)
-		_, err := tx.ExecContext(ctx, `INSERT INTO servers (`+cols+`) VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)`,
+		_, err := tx.ExecContext(ctx, `INSERT INTO servers (`+cols+`) VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)`,
 			s.ID, s.Name, s.Host, s.Port, s.TLS, s.Username, s.Password, s.MaxConns, s.PipelineDepth, s.Priority,
-			s.Role, s.Enabled, s.RetentionDays, s.SkipPastRetention, s.AccountID, s.QuotaBytes, s.QuotaPeriod,
+			s.Role, s.Enabled, s.RetentionDays, s.SkipPastRetention, s.IPVersion, s.Proxy, s.AccountID, s.QuotaBytes, s.QuotaPeriod,
 			s.QuotaResetDay, amt, cur, per, s.CreatedAt.Format(time.RFC3339Nano), s.UpdatedAt.Format(time.RFC3339Nano))
 		return err
 	})
@@ -125,7 +126,7 @@ func scan(sc scanner) (Server, error) {
 	var amt float64
 	var cur, per string
 	err := sc.Scan(&s.ID, &s.Name, &s.Host, &s.Port, &s.TLS, &s.Username, &s.Password, &s.MaxConns,
-		&s.PipelineDepth, &s.Priority, &s.Role, &s.Enabled, &s.RetentionDays, &s.SkipPastRetention, &s.AccountID, &s.Account,
+		&s.PipelineDepth, &s.Priority, &s.Role, &s.Enabled, &s.RetentionDays, &s.SkipPastRetention, &s.IPVersion, &s.Proxy, &s.AccountID, &s.Account,
 		&s.AccountMaxConns, &s.QuotaBytes, &s.QuotaPeriod, &s.QuotaResetDay, &amt, &cur, &per, &created, &updated)
 	if err != nil {
 		return Server{}, err
@@ -188,15 +189,16 @@ func (r *Repo) Update(ctx context.Context, s Server) (Server, error) {
 		if s.Password == "" {
 			s.Password = cur.Password
 		}
+		s.Proxy = outbound.KeepPassword(s.Proxy, cur.Proxy)
 		s.CreatedAt = cur.CreatedAt
 		s.UpdatedAt = r.now().UTC()
 		amt, cost, per := costArgs(s.Cost)
 		_, err = tx.ExecContext(ctx, `UPDATE servers SET name=?, host=?, port=?, tls=?, username=?, password=?,
-			max_conns=?, pipeline_depth=?, priority=?, role=?, enabled=?, retention_days=?, skip_past_retention=?, account_id=?,
+			max_conns=?, pipeline_depth=?, priority=?, role=?, enabled=?, retention_days=?, skip_past_retention=?, ip_version=?, proxy=?, account_id=?,
 			quota_bytes=?, quota_period=?, quota_reset_day=?, cost_amount=?, cost_currency=?, cost_per=?,
 			updated_at=? WHERE id=?`,
 			s.Name, s.Host, s.Port, s.TLS, s.Username, s.Password, s.MaxConns, s.PipelineDepth, s.Priority,
-			s.Role, s.Enabled, s.RetentionDays, s.SkipPastRetention, s.AccountID, s.QuotaBytes, s.QuotaPeriod,
+			s.Role, s.Enabled, s.RetentionDays, s.SkipPastRetention, s.IPVersion, s.Proxy, s.AccountID, s.QuotaBytes, s.QuotaPeriod,
 			s.QuotaResetDay, amt, cost, per, s.UpdatedAt.Format(time.RFC3339Nano), s.ID)
 		return err
 	})

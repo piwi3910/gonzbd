@@ -157,6 +157,7 @@ const network = {
   trusted_proxies: ["10.0.0.0/8"],
   public_url: "",
   outbound_proxy: "",
+  news_proxy: "",
   listen: ":8080",
   running: { trusted_proxies: ["10.0.0.0/8"], public_url: "" },
   provisioned: [],
@@ -365,24 +366,47 @@ describe("Network and proxy pane", () => {
         },
       },
     );
-    const input = await screen.findByLabelText("Outbound proxy");
+    const input = await screen.findByLabelText("Web requests proxy");
     await userEvent.type(input, "p.lan:3128");
     await userEvent.click(
-      screen.getByRole("button", { name: "Save outbound proxy" }),
+      screen.getByRole("button", { name: "Save web requests proxy" }),
     );
     expect(await screen.findByText(/use a proxy address/)).toBeTruthy();
     await userEvent.clear(input);
     await userEvent.type(input, "http://p.lan:3128");
     await userEvent.click(
-      screen.getByRole("button", { name: "Save outbound proxy" }),
+      screen.getByRole("button", { name: "Save web requests proxy" }),
     );
-    expect(await screen.findByText("Outbound proxy saved")).toBeTruthy();
+    expect(await screen.findByText("Web requests proxy saved")).toBeTruthy();
     const puts = api.calls.filter(
       (c) => c.method === "PUT" && c.path === "/api/v1/settings/network",
     );
     expect(puts.length).toBe(2);
     expect(JSON.parse(String(puts[1]?.body))).toEqual({
       outbound_proxy: "http://p.lan:3128",
+    });
+  });
+
+  it("saves the news server proxy separately from the web requests proxy", async () => {
+    const api = setup(
+      { route: "settings", param: "network" },
+      {
+        "GET /api/v1/settings/network": network,
+        "PUT /api/v1/settings/network": {
+          ...network,
+          news_proxy: "socks5://p.lan:1080",
+        },
+      },
+    );
+    const input = await screen.findByLabelText("News server proxy");
+    await userEvent.type(input, "socks5://p.lan:1080");
+    await userEvent.click(
+      screen.getByRole("button", { name: "Save news server proxy" }),
+    );
+    expect(await screen.findByText("News server proxy saved")).toBeTruthy();
+    const put = api.calls.find((c) => c.method === "PUT");
+    expect(JSON.parse(String(put?.body))).toEqual({
+      news_proxy: "socks5://p.lan:1080",
     });
   });
 

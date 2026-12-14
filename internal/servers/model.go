@@ -8,6 +8,8 @@ import (
 	"math"
 	"strings"
 	"time"
+
+	"github.com/piwi3910/gonzbd/internal/nntp"
 )
 
 // Server roles.
@@ -24,6 +26,13 @@ const (
 	PeriodMonthly = "monthly"
 	// PeriodBlock is a prepaid block of bytes that never resets.
 	PeriodBlock = "block"
+)
+
+// Address families a server can be reached over.
+const (
+	IPAuto = "auto"
+	IPv4   = "ipv4"
+	IPv6   = "ipv6"
 )
 
 // Cost bases.
@@ -65,12 +74,22 @@ type Server struct {
 	AccountID       string
 	Account         string
 	AccountMaxConns int
-	QuotaBytes      int64  // 0 = no quota
-	QuotaPeriod     string // PeriodNone, PeriodDaily, PeriodWeekly, PeriodMonthly
-	QuotaResetDay   int    // day of month (1-28) for monthly, weekday (0=Sunday) for weekly
-	Cost            *Cost  // nil = not set
-	CreatedAt       time.Time
-	UpdatedAt       time.Time
+	// IPVersion is the address family used to reach the server: IPAuto,
+	// IPv4 or IPv6 (GONZBD-183).
+	IPVersion string
+	// Proxy is a SOCKS5 proxy for this server only
+	// (socks5://[user:password@]host:port); "" uses the global news server
+	// proxy, if one is set. It can carry credentials.
+	Proxy string
+	// EffectiveProxy is the proxy connections actually use: Proxy, else the
+	// global one. It is filled in by the Manager and not stored.
+	EffectiveProxy string
+	QuotaBytes     int64  // 0 = no quota
+	QuotaPeriod    string // PeriodNone, PeriodDaily, PeriodWeekly, PeriodMonthly
+	QuotaResetDay  int    // day of month (1-28) for monthly, weekday (0=Sunday) for weekly
+	Cost           *Cost  // nil = not set
+	CreatedAt      time.Time
+	UpdatedAt      time.Time
 }
 
 // ValidationError names the offending field and says what is wrong in plain
@@ -116,6 +135,17 @@ func (s *Server) normalize() error {
 	}
 	if s.Role != RolePrimary && s.Role != RoleFallback {
 		return bad("role", "the role must be %q or %q", RolePrimary, RoleFallback)
+	}
+	switch s.IPVersion {
+	case "":
+		s.IPVersion = IPAuto
+	case IPAuto, IPv4, IPv6:
+	default:
+		return bad("ip_version", "choose auto, ipv4 or ipv6")
+	}
+	s.Proxy = strings.TrimSpace(s.Proxy)
+	if _, err := nntp.ParseProxy(s.Proxy); err != nil {
+		return bad("proxy", "%s", err.Error())
 	}
 	if s.RetentionDays < 0 {
 		return bad("retention_days", "retention cannot be negative")
@@ -183,7 +213,18 @@ func (s *Server) normalizeQuota() error {
 
 // fetcherKey identifies the settings that require rebuilding the fetcher.
 func (s Server) fetcherKey() string {
-	return fmt.Sprintf("%s|%d|%t|%s|%s|%d|%d|%s", s.Host, s.Port, s.TLS, s.Username, s.Password, s.MaxConns, s.PipelineDepth, s.AccountID)
+	return fmt.Sprintf("%s|%d|%t|%s|%s|%d|%d|%s|%s|%s", s.Host, s.Port, s.TLS, s.Username, s.Password, s.MaxConns, s.PipelineDepth, s.AccountID, s.IPVersion, s.EffectiveProxy)
+}
+
+// IPNumber is the family as nntp.Config.IPVersion: 4, 6 or 0 for either.
+func (s Server) IPNumber() int {
+	switch s.IPVersion {
+	case IPv4:
+		return 4
+	case IPv6:
+		return 6
+	}
+	return 0
 }
 
 // Normalized returns s with defaults filled in and validated by the same

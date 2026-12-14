@@ -416,6 +416,58 @@ describe("Servers screen", () => {
     });
   });
 
+  // GONZBD-183: the form sends the address family and proxy, and the test says which were used.
+  it("sends the address family and proxy and reports what the test used", async () => {
+    const { calls } = setup({
+      "POST /api/v1/servers/test": {
+        ok: true,
+        stage: "ok",
+        message: "Connected to news.alpha.example on port 563",
+        latency_ms: 90,
+        ip_version: "ipv6",
+        address_family: "IPv6",
+        address: "2001:db8::1",
+        proxy: "socks5://proxy.lan:1080",
+        retention_days: null,
+      },
+    });
+    await userEvent.click(
+      await screen.findByRole("button", { name: "Edit Alpha EU" }),
+    );
+    await userEvent.selectOptions(
+      screen.getByLabelText("Address family"),
+      "ipv6",
+    );
+    await userEvent.type(
+      screen.getByLabelText("SOCKS5 proxy"),
+      "socks5://bob:pw@proxy.lan:1080",
+    );
+    await userEvent.click(screen.getByRole("button", { name: "Test" }));
+    expect(await screen.findByText("Connected in 90 ms")).toBeTruthy();
+    expect(screen.getByText(/Used IPv6 \(2001:db8::1\), as set/)).toBeTruthy();
+    expect(
+      screen.getByText(/Through the SOCKS5 proxy socks5:\/\/proxy\.lan:1080/),
+    ).toBeTruthy();
+    expect(body(calls, "POST", "/api/v1/servers/test")).toMatchObject({
+      ip_version: "ipv6",
+      proxy: "socks5://bob:pw@proxy.lan:1080",
+    });
+  });
+
+  it("refuses a proxy that is not a socks5 address before saving", async () => {
+    const { calls } = setup({ "PUT /api/v1/servers/s1": server });
+    await userEvent.click(
+      await screen.findByRole("button", { name: "Edit Alpha EU" }),
+    );
+    await userEvent.type(
+      screen.getByLabelText("SOCKS5 proxy"),
+      "http://p:3128",
+    );
+    await userEvent.click(screen.getByRole("button", { name: "Save changes" }));
+    expect(await screen.findByText(/Use a socks5:\/\/ address/)).toBeTruthy();
+    expect(calls.some((c) => c.method === "PUT")).toBe(false);
+  });
+
   // A card's Test button tests the stored server and shows why it failed.
   it("tests a stored server from its card", async () => {
     const { calls } = setup({

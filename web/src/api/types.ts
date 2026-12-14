@@ -481,6 +481,8 @@ export interface ServerCost {
   per: "block" | "month";
 }
 
+export type IpVersion = "auto" | "ipv4" | "ipv6";
+
 export interface ServerEntry {
   id?: string;
   name: string;
@@ -497,6 +499,10 @@ export interface ServerEntry {
   retention_days: number;
   /** Never ask this server for an article older than its retention. Off when absent. */
   skip_past_retention?: boolean;
+  /** The address family used to reach the server. Automatic when absent. */
+  ip_version?: IpVersion;
+  /** This server's own SOCKS5 proxy, password masked; empty uses the global news server proxy. */
+  proxy?: string;
   /** The shared provider account the entry belongs to; empty when it has its own. */
   account_id?: string;
   account: string;
@@ -589,6 +595,13 @@ export interface TestResult {
   cert_expires?: string;
   /** Always null for now: NNTP servers do not report their retention. */
   retention_days?: number | null;
+  /** The address family setting the test ran with. */
+  ip_version?: IpVersion;
+  /** The family the connection used; absent when a proxy did not say. */
+  address_family?: "IPv4" | "IPv6";
+  address?: string;
+  /** The SOCKS5 proxy the test went through, without credentials; empty when direct. */
+  proxy?: string;
 }
 
 // ---- GET /api/v1/stats/* (GONZBD-133) ----

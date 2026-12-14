@@ -150,6 +150,10 @@ type Options struct {
 	Runtime Runtime
 	// OutboundProxy is told the proxy when it is saved; nil keeps it stored only.
 	OutboundProxy *outbound.Proxy
+	// GONZBD-183: NewsProxy is the global SOCKS5 proxy for news servers;
+	// OnNewsProxy runs after it is saved so the servers reconnect through it.
+	NewsProxy   *outbound.NewsProxy
+	OnNewsProxy func(context.Context) error
 	// Updates is the release check About reports on and wakes when it is
 	// turned on; nil reports it as off.
 	Updates *update.Checker
@@ -219,6 +223,8 @@ type API struct {
 	srch                *search.Service
 	runtime             Runtime
 	proxy               *outbound.Proxy
+	newsProxy           *outbound.NewsProxy
+	onNewsProxy         func(context.Context) error
 	updates             *update.Checker
 	resetters           []StatsResetter
 	queuePolicy         *queuepolicy.Repo
@@ -273,6 +279,7 @@ func New(o Options) *API {
 	}
 	a.act, a.logs, a.disp = o.Activity, o.Logs, o.Notify
 	a.runtime, a.proxy, a.updates = o.Runtime, o.OutboundProxy, o.Updates
+	a.newsProxy, a.onNewsProxy = o.NewsProxy, o.OnNewsProxy
 	a.resetters = o.StatsResetters
 	a.queuePolicy, a.lineSpeed = o.QueuePolicy, o.LineSpeed
 	a.rss = o.RSS

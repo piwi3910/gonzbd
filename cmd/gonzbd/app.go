@@ -232,6 +232,7 @@ func newFetcher(acc *accountLimiters, logger *slog.Logger) func(servers.Server) 
 		p := nntp.NewPool(nntp.Config{
 			Host: s.Host, Port: s.Port, TLS: s.TLS,
 			Username: s.Username, Password: s.Password,
+			IPVersion: s.IPNumber(), Proxy: s.EffectiveProxy, // GONZBD-183
 			DialTimeout: 30 * time.Second, IOTimeout: 60 * time.Second,
 		}, nntp.PoolOptions{
 			MaxConns: s.MaxConns, PipelineDepth: depth, Account: acc.get(s),
@@ -301,10 +302,18 @@ func start(ctx context.Context, cfg config.Config, st *store.Store, srv *httpser
 	}
 	// END metrics
 	limiters := &accountLimiters{m: map[string]*nntp.AccountLimiter{}}
+	// GONZBD-183: the global SOCKS5 proxy for news server connections.
+	newsProxy := &outbound.NewsProxy{}
+	if v, _, err := sets.Get(ctx, settings.KeyNewsProxy); err == nil && v != "" {
+		if err := newsProxy.Set(v); err != nil {
+			logger.Warn("ignoring the stored news server proxy", "err", err)
+		}
+	}
 	mgr := servers.NewManager(servers.NewRepo(st), servers.ManagerOptions{
 		NewFetcher:  newFetcher(limiters, logger),
 		SyncAccount: func(id string, n int) { limiters.set(id, n) },
 		Logger:      logger,
+		NewsProxy:   newsProxy.Get,
 		OnTest:      func(_ servers.Server, r servers.TestResult) { api.NoteServerTested(ctx, sets, r.OK) }, // GONZBD-140
 	})
 	sabProgress := sabapi.NewProgressTracker() // SABnzbd queue speed/ETA (GONZBD-62)
@@ -647,6 +656,7 @@ func start(ctx context.Context, cfg config.Config, st *store.Store, srv *httpser
 		Runtime: api.Runtime{Listen: cfg.Listen, BaseURL: cfg.BaseURL, PublicURL: cfg.PublicURL,
 			TrustedProxies: cfg.TrustedProxies, Provisioned: cfg.Provisioned},
 		OutboundProxy: outProxy, Updates: updates,
+		NewsProxy: newsProxy, OnNewsProxy: mgr.Reload, // GONZBD-183
 		QueuePolicy: qPolicy, LineSpeed: lineSpeed, // GONZBD-157
 		RSS:  rssSvc, // GONZBD-190
 		Jobs: jobs, Control: mctl, Bus: bus, Settings: sets, Logger: logger, Reprocess: a.reprocess, StageLogs: a.pipe.AttemptLogs, Intake: a.intake,

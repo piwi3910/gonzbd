@@ -2,6 +2,7 @@ import { useEffect, useId, useRef, useState } from "react";
 import { api, ApiError } from "../api/client.ts";
 import type {
   Account,
+  IpVersion,
   QuotaPeriod,
   ServerEntry,
   TestResult,
@@ -343,6 +344,29 @@ export function ServerForm({
               onChange={(e) => set("pipelineDepth", e.target.value)}
             />
           </div>
+          <Select
+            id={id("ip_version")}
+            label="Address family"
+            value={v.ipVersion}
+            error={err("ip_version")}
+            hint="Automatic takes whichever the system prefers. Choose one when the other has a broken route"
+            options={[
+              { value: "auto", label: "Automatic" },
+              { value: "ipv4", label: "IPv4 only" },
+              { value: "ipv6", label: "IPv6 only" },
+            ]}
+            onChange={(e) => set("ipVersion", e.target.value as IpVersion)}
+          />
+          <Input
+            id={id("proxy")}
+            label="SOCKS5 proxy"
+            mono
+            placeholder="Use the news server proxy"
+            value={v.proxy}
+            error={err("proxy")}
+            hint="socks5://[user:password@]host:port. Empty uses the news server proxy from Settings, if set. TLS stays end to end"
+            onChange={(e) => set("proxy", e.target.value)}
+          />
           <RadioGroup
             label="Role"
             name={`${uid}-role`}

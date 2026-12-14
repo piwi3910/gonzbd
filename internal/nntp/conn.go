@@ -9,7 +9,6 @@ import (
 	"fmt"
 	"io"
 	"net"
-	"strconv"
 	"strings"
 	"syscall"
 	"time"
@@ -37,6 +36,14 @@ type Config struct {
 	// OnTLS, when set, receives the connection state once the TLS handshake
 	// succeeded (version and peer certificates), for connection tests.
 	OnTLS func(tls.ConnectionState)
+	// IPVersion restricts the address family: 4 or 6; 0 means either.
+	IPVersion int
+	// Proxy is a SOCKS5 proxy address (socks5://[user:password@]host:port);
+	// "" connects directly. TLS runs end to end through it and the server
+	// certificate is checked against Host, not the proxy.
+	Proxy string
+	// OnConnect, when set, is told how the connection was made.
+	OnConnect func(ConnInfo)
 }
 
 // Error is a negative or unexpected reply from the server.
@@ -110,10 +117,12 @@ func Dial(ctx context.Context, c Config) (*Conn, error) {
 		ctx, cancel = context.WithTimeout(ctx, c.DialTimeout)
 		defer cancel()
 	}
-	addr := net.JoinHostPort(c.Host, strconv.Itoa(c.Port))
-	nc, err := (&net.Dialer{}).DialContext(ctx, "tcp", addr)
+	nc, info, err := dialTransport(ctx, c)
 	if err != nil {
 		return nil, err
+	}
+	if c.OnConnect != nil {
+		c.OnConnect(info)
 	}
 	if c.TLS {
 		tc := tls.Client(nc, &tls.Config{

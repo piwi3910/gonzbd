@@ -38,6 +38,21 @@ type ManagerOptions struct {
 	// OnTest, when set, is told the result of every connection test made
 	// through the API (the setup wizard records that one succeeded).
 	OnTest func(s Server, r TestResult)
+	// NewsProxy, when set, returns the global SOCKS5 proxy for news server
+	// connections ("" = none). A server's own proxy wins over it.
+	NewsProxy func() string
+}
+
+// effectiveProxy is the proxy a server's connections use: its own, else the
+// global one.
+func (m *Manager) effectiveProxy(s Server) string {
+	if s.Proxy != "" {
+		return s.Proxy
+	}
+	if m.o.NewsProxy != nil {
+		return m.o.NewsProxy()
+	}
+	return ""
 }
 
 // activeConner is implemented by fetchers that know their open connections.
@@ -235,6 +250,7 @@ func (m *Manager) Reload(ctx context.Context) error {
 	defer m.mu.Unlock()
 	seen := make(map[string]bool, len(list))
 	for _, s := range list {
+		s.EffectiveProxy = m.effectiveProxy(s)
 		seen[s.ID] = true
 		if m.o.SyncAccount != nil && s.AccountID != "" && s.AccountMaxConns > 0 {
 			m.o.SyncAccount(s.AccountID, s.AccountMaxConns)

@@ -1,4 +1,9 @@
-import type { QuotaPeriod, Role, ServerEntry } from "../api/types.ts";
+import type {
+  IpVersion,
+  QuotaPeriod,
+  Role,
+  ServerEntry,
+} from "../api/types.ts";
 
 /** What the API shows in place of a stored password. */
 export const MASK = "********";
@@ -32,6 +37,10 @@ export interface FormValues {
   retentionDays: string;
   /** Never ask this server for articles older than its retention. */
   skipPastRetention: boolean;
+  /** The address family used to reach the server. */
+  ipVersion: IpVersion;
+  /** This server's own SOCKS5 proxy; the password stays masked until retyped. */
+  proxy: string;
   /** The shared provider account: "" is its own, NEW_ACCOUNT creates one from the two fields below. */
   accountId: string;
   newAccountName: string;
@@ -65,6 +74,8 @@ export const emptyValues: FormValues = {
   enabled: true,
   retentionDays: "0",
   skipPastRetention: false,
+  ipVersion: "auto",
+  proxy: "",
   accountId: "",
   newAccountName: "",
   newAccountMax: "",
@@ -110,6 +121,8 @@ export function valuesFrom(s: ServerEntry): FormValues {
     enabled: s.enabled,
     retentionDays: String(s.retention_days),
     skipPastRetention: s.skip_past_retention ?? false,
+    ipVersion: s.ip_version ?? "auto",
+    proxy: s.proxy ?? "",
     accountId: s.account_id ?? "",
     newAccountName: "",
     newAccountMax: "",
@@ -176,6 +189,17 @@ export function validate(v: FormValues): FieldErrors {
   if (ret === null || ret < 0)
     e.retention_days = "Retention cannot be negative";
 
+  const proxy = v.proxy.trim();
+  if (proxy !== "") {
+    try {
+      const u = new URL(proxy);
+      if (!/^socks5h?:$/.test(u.protocol) || u.hostname === "")
+        throw new Error("scheme");
+    } catch {
+      e.proxy = "Use a socks5:// address, for example socks5://proxy.lan:1080";
+    }
+  }
+
   if (v.accountId === NEW_ACCOUNT) {
     if (v.newAccountName.trim() === "")
       e.account_name = "The account name is required";
@@ -223,6 +247,8 @@ export function toRequest(v: FormValues): ServerEntry {
     enabled: v.enabled,
     retention_days: Number(v.retentionDays || "0"),
     skip_past_retention: v.skipPastRetention,
+    ip_version: v.ipVersion,
+    proxy: v.proxy.trim(),
     account_id: v.accountId === NEW_ACCOUNT ? "" : v.accountId,
     account: "",
     account_max_conns: 0,
@@ -253,6 +279,8 @@ export const FIELD_IDS: Record<string, string> = {
   priority: "priority",
   role: "role",
   retention_days: "retention_days",
+  ip_version: "ip_version",
+  proxy: "proxy",
   account_id: "account",
   account_name: "account_name",
   account_max: "account_max",

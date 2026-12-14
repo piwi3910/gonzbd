@@ -15,11 +15,13 @@ import (
 
 // Connection test stages.
 const (
-	StageDNS  = "dns"
-	StageTCP  = "tcp"
-	StageTLS  = "tls"
-	StageAuth = "auth"
-	StageOK   = "ok"
+	StageDNS = "dns"
+	StageTCP = "tcp"
+	// StageProxy is a failure reaching the server through its SOCKS5 proxy.
+	StageProxy = "proxy"
+	StageTLS   = "tls"
+	StageAuth  = "auth"
+	StageOK    = "ok"
 )
 
 const testTimeout = 10 * time.Second
@@ -42,6 +44,15 @@ type TestResult struct {
 	// retention, and probing it needs the message id of a known old article.
 	// The field is reserved so clients need not change when a probe exists.
 	RetentionDays *int `json:"retention_days"`
+	// IPVersion echoes the server's setting ("auto", "ipv4", "ipv6").
+	IPVersion string `json:"ip_version"`
+	// AddressFamily is "IPv4" or "IPv6": the family the connection used, ""
+	// when it could not be told (through a proxy that did not say). Address
+	// is the server address when known.
+	AddressFamily string `json:"address_family,omitempty"`
+	Address       string `json:"address,omitempty"`
+	// Proxy is the SOCKS5 proxy used, without credentials, "" for a direct connection.
+	Proxy string `json:"proxy"`
 }
 
 // testRootCAs overrides the system roots in tests that serve a self-signed
@@ -57,7 +68,15 @@ func Test(ctx context.Context, s Server) TestResult {
 	start := time.Now()
 	var info tls.ConnectionState
 	var haveTLS bool
-	r := dial(ctx, s, func(cs tls.ConnectionState) { info, haveTLS = cs, true })
+	var conn nntp.ConnInfo
+	r := dial(ctx, s, func(cs tls.ConnectionState) { info, haveTLS = cs, true }, func(ci nntp.ConnInfo) { conn = ci })
+	r.IPVersion, r.AddressFamily, r.Address, r.Proxy = s.IPVersion, conn.Family, conn.Remote, conn.Proxy
+	if r.IPVersion == "" {
+		r.IPVersion = IPAuto
+	}
+	if r.Proxy == "" && s.EffectiveProxy != "" {
+		r.Proxy = proxyLabel(s.EffectiveProxy)
+	}
 	r.LatencyMs = time.Since(start).Milliseconds()
 	if haveTLS {
 		r.TLSVersion = tls.VersionName(info.Version)
@@ -69,12 +88,33 @@ func Test(ctx context.Context, s Server) TestResult {
 	return r
 }
 
-func dial(ctx context.Context, s Server, onTLS func(tls.ConnectionState)) TestResult {
-	if _, err := net.DefaultResolver.LookupIPAddr(ctx, s.Host); err != nil {
-		return dnsFailure(s, err)
+// proxyLabel is a proxy address without credentials.
+func proxyLabel(raw string) string {
+	u, err := nntp.ParseProxy(raw)
+	if err != nil || u == nil {
+		return ""
+	}
+	port := u.Port()
+	if port == "" {
+		port = "1080"
+	}
+	return "socks5://" + net.JoinHostPort(u.Hostname(), port)
+}
+
+func dial(ctx context.Context, s Server, onTLS func(tls.ConnectionState), onConn func(nntp.ConnInfo)) TestResult {
+	if s.EffectiveProxy == "" {
+		// Through a proxy the proxy resolves the name, unless a family was
+		// chosen, which nntp.Dial then resolves itself.
+		ips, err := net.DefaultResolver.LookupIPAddr(ctx, s.Host)
+		if err != nil {
+			return dnsFailure(s, err)
+		}
+		if n := s.IPNumber(); n != 0 && !hasFamily(ips, n) {
+			return familyFailure(s)
+		}
 	}
 	c, err := nntp.Dial(ctx, nntp.Config{Host: s.Host, Port: s.Port, TLS: s.TLS, Username: s.Username, Password: s.Password,
-		RootCAs: testRootCAs, OnTLS: onTLS})
+		RootCAs: testRootCAs, OnTLS: onTLS, IPVersion: s.IPNumber(), Proxy: s.EffectiveProxy, OnConnect: onConn})
 	if err != nil {
 		return classify(s, err)
 	}
@@ -84,6 +124,20 @@ func dial(ctx context.Context, s Server, onTLS func(tls.ConnectionState)) TestRe
 		msg += " and signed in"
 	}
 	return TestResult{OK: true, Stage: StageOK, Message: msg}
+}
+
+func hasFamily(ips []net.IPAddr, n int) bool {
+	for _, ip := range ips {
+		if (ip.IP.To4() != nil) == (n == 4) {
+			return true
+		}
+	}
+	return false
+}
+
+func familyFailure(s Server) TestResult {
+	fam := map[string]string{IPv4: "IPv4", IPv6: "IPv6"}[s.IPVersion]
+	return TestResult{Stage: StageDNS, Message: s.Host + " has no " + fam + " address — choose automatic or the other address family", Detail: "no " + fam + " address for " + s.Host}
 }
 
 func dnsFailure(s Server, err error) TestResult {
@@ -99,7 +153,12 @@ func classify(s Server, err error) TestResult {
 	var unk x509.UnknownAuthorityError
 	var host x509.HostnameError
 	var inv x509.CertificateInvalidError
+	var pe *nntp.ProxyError
 	switch {
+	case errors.As(err, &pe):
+		return TestResult{Stage: StageProxy, Message: "Could not connect through the SOCKS5 proxy " + pe.Proxy + ": " + pe.Err.Error(), Detail: pe.Error()}
+	case errors.As(err, &dns) && s.IPVersion != IPAuto && s.IPVersion != "":
+		return familyFailure(s)
 	case errors.As(err, &dns):
 		return dnsFailure(s, err)
 	case nntp.IsAuthError(err):
