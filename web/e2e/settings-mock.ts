@@ -127,7 +127,7 @@ export function settingsRoute(
   switch (`${method} ${path}`) {
     case "GET /api/v1/settings/integrations":
     case "PUT /api/v1/settings/integrations":
-      // GONZBD-155: the Sonarr and Radarr pane of the Settings artboard.
+      // GONZBD-155: the media managers pane of the Settings artboard.
       return ok({
         report_failures: true,
         path_mappings: [

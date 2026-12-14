@@ -142,7 +142,7 @@ export function SonarrSection({
         },
       );
       settings.set(next);
-      push({ tone: "good", title: "Sonarr and Radarr settings saved" });
+      push({ tone: "good", title: "Media manager settings saved" });
     } catch (e) {
       if (errorField(e) === "path_mappings") setError(errorText(e));
       else push({ tone: "bad", title: "Could not save", body: errorText(e) });
@@ -157,13 +157,13 @@ export function SonarrSection({
   return (
     <>
       <SettingsSection
-        title="Sonarr and Radarr"
+        title="Media managers"
         description={`They connect as a SABnzbd download client. Use ${hostText()}, and the key below.`}
         footer={
           <Button
             size="sm"
             icon="check"
-            aria-label="Save Sonarr and Radarr settings"
+            aria-label="Save media manager settings"
             disabled={busy || viewer || !loaded}
             onClick={() => void save()}
           >
@@ -213,7 +213,7 @@ export function SonarrSection({
         )}
         <SettingsRow
           label="Report failures"
-          description="Sonarr and Radarr search for another release"
+          description="Your media manager searches for another release"
         >
           <Switch
             checked={report}
@@ -223,7 +223,7 @@ export function SonarrSection({
           />
         </SettingsRow>
         <SettingsRow
-          label="Path seen by Sonarr"
+          label="Path seen by your media manager"
           description="When its container mounts downloads elsewhere"
         >
           <div className="gz-set-inline gz-set-inline--nowrap">
@@ -235,7 +235,7 @@ export function SonarrSection({
                 placeholder={completeDir || "/data/usenet/complete"}
                 disabled={viewer || !completeDir}
                 error={error && extras.length === 0 ? error : undefined}
-                aria-label="Path seen by Sonarr"
+                aria-label="Path seen by your media manager"
                 onChange={(e) => setPrimary(e.target.value)}
               />
             </div>
@@ -272,7 +272,7 @@ export function SonarrSection({
                   value={m.to}
                   placeholder="/tv"
                   disabled={viewer}
-                  aria-label={`Path seen by Sonarr ${i + 1}`}
+                  aria-label={`Path seen by your media manager ${i + 1}`}
                   onChange={(e) => setExtra(i, { to: e.target.value })}
                 />
               </div>
@@ -463,7 +463,7 @@ function ResetSection({ push }: { push: Push }) {
   );
 }
 
-/** The Sonarr and Radarr pane of the Settings artboard. */
+/** The media managers pane of the Settings artboard. */
 export function IntegrationsPane({
   push,
   row = "",

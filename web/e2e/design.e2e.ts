@@ -190,13 +190,13 @@ const screens: Screen[] = [
     ready: async (p) => {
       await heading("Settings")(p);
       await expect(
-        p.getByRole("heading", { name: "Sonarr and Radarr" }),
+        p.getByRole("heading", { name: "Media managers" }),
       ).toBeVisible();
       await expect(p.getByText("Sonarr v4.0.11")).toBeVisible();
       await expect(
         p.getByRole("switch", { name: "Report failures" }),
       ).toBeChecked();
-      await expect(p.getByLabel("Path seen by Sonarr")).toHaveValue(
+      await expect(p.getByLabel("Path seen by your media manager")).toHaveValue(
         "/data/usenet/complete",
       );
       await expect(p.getByRole("heading", { name: "Reset" })).toBeVisible();

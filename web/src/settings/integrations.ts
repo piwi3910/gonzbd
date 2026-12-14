@@ -14,7 +14,7 @@ export interface IntegrationSettings {
 const trimSlash = (p: string) => (p.length > 1 ? p.replace(/[/\\]+$/, "") : p);
 
 /**
- * The "Path seen by Sonarr" row maps gonzbd's complete folder; every other
+ * The "Path seen by your media manager" row maps gonzbd's complete folder; every other
  * mapping is an extra row. Returns the client's prefix of the first one and
  * the rest.
  */

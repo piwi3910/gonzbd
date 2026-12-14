@@ -39,7 +39,7 @@ const (
 // PathMappingWarning accompanies every imported path: a path from the old
 // installation is only valid here when the same location is mounted into
 // this container.
-const PathMappingWarning = "This path comes from the old SABnzbd installation. In a container it must be mapped to a location mounted into gonzbd (and into Sonarr/Radarr at the same path) before it is meaningful here."
+const PathMappingWarning = "This path comes from the old SABnzbd installation. In a container it must be mapped to a location mounted into gonzbd (and into your media manager at the same path) before it is meaningful here."
 
 // Item is one row of the mapping table.
 type Item struct {
@@ -692,7 +692,7 @@ var unsupportedMisc = []struct{ key, why string }{
 	{"permissions", "file permission masks are not imported"},
 	{"enable_https", "gonzbd's listener is configured with GONZBD_LISTEN"},
 	{"https_port", "gonzbd's listener is configured with GONZBD_LISTEN"},
-	{"port", "gonzbd's listener is configured with GONZBD_LISTEN; point Sonarr/Radarr at gonzbd's address"},
+	{"port", "gonzbd's listener is configured with GONZBD_LISTEN; point your media manager at gonzbd's address"},
 }
 
 var scriptKeys = map[string]bool{"script_dir": true, "pre_script": true, "queue_complete": true}

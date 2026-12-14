@@ -24,7 +24,7 @@ const stepLabels: [string, string][] = [
   ["server", "A server added and tested"],
   ["storage", "Storage folders checked"],
   ["categories", "Categories"],
-  ["apps", "Sonarr or Radarr connected"],
+  ["apps", "Media manager connected"],
 ];
 
 function setupState(done: string[]) {
@@ -94,7 +94,7 @@ const searchHits = [
     kind: "setting",
     id: "setting:integrations:Path mapping",
     title: "Path mapping",
-    hint: "Sonarr and Radarr",
+    hint: "Media managers",
     icon: "folder-open",
     href: "#/settings/integrations",
   },

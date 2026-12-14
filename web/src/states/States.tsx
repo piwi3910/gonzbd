@@ -19,7 +19,7 @@ export function EmptyQueue({ onAdd }: { onAdd?: () => void }) {
         icon="inbox"
         title="Nothing in the queue"
         description={
-          "Drop .nzb files here, paste a URL with ⌘V, or connect Sonarr and Radarr so they send jobs on their own."
+          "Drop .nzb files here, paste a URL with ⌘V, or connect your media manager so it sends jobs on its own."
         }
         action={
           <Button icon="plus" onClick={onAdd}>

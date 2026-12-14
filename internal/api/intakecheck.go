@@ -23,7 +23,7 @@ const (
 // "health check on intake" setting is on it runs the health check of
 // POST /jobs/{id}/healthcheck in the background with the sample rate of the
 // setting, and acts on a job that looks incomplete as the setting says:
-// fail it early (so Sonarr and Radarr search for another release), pause it,
+// fail it early (so your media manager searches for another release), pause it,
 // or leave it. It returns at once.
 //
 // The job is queued while the check runs and may already download; the

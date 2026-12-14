@@ -31,7 +31,7 @@ export interface ClientKey {
   id: string;
   name: string;
   scope: ClientScope;
-  /** The visible start of the key, such as "sonarr-4f1c". */
+  /** The visible start of the key, such as "tv-4f1c". */
   prefix: string;
   createdAt: string;
   lastUsedAt: string | null;

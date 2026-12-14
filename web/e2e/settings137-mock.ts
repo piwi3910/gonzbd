@@ -256,12 +256,12 @@ const importPreview = {
     {
       label: "RSS feeds",
       count: 2,
-      reason: "Out of scope: use Sonarr, Radarr or Prowlarr",
+      reason: "Out of scope: use your media manager or an indexer manager",
     },
     {
       label: "Sorting rules",
       count: 0,
-      reason: "Sonarr and Radarr rename on import",
+      reason: "Your media manager renames on import",
     },
     { label: "Skin and language", count: 0, reason: "Not applicable" },
   ],

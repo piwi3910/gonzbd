@@ -185,13 +185,13 @@ func (b *builder) unsupportedGroups(root *Section) {
 		add("Post-processing scripts", scripts, "Never run; use webhooks instead")
 	}
 	if rss := root.Child("rss"); rss != nil && (len(rss.Children) > 0 || len(rss.Keys) > 0) {
-		add("RSS feeds", max(len(rss.Children), 1), "Out of scope: use Sonarr, Radarr or Prowlarr")
+		add("RSS feeds", max(len(rss.Children), 1), "Out of scope: use your media manager or an indexer manager")
 	}
 	if s := root.Child("sorters"); s != nil && (len(s.Children) > 0 || len(s.Keys) > 0) {
-		add("Sorting rules", max(len(s.Children), 1), "Sonarr and Radarr rename on import")
+		add("Sorting rules", max(len(s.Children), 1), "Your media manager renames on import")
 	}
 	if s := root.Child("indexers"); s != nil && (len(s.Children) > 0 || len(s.Keys) > 0) {
-		add("Indexers", max(len(s.Children), 1), "Out of scope: use Prowlarr")
+		add("Indexers", max(len(s.Children), 1), "Out of scope: use an indexer manager")
 	}
 	for _, n := range []string{"apprise", "ncenter", "growl", "pushover", "pushbullet", "prowl", "ntfosh"} {
 		if s := root.Child(n); s != nil && (len(s.Children) > 0 || len(s.Keys) > 0) {

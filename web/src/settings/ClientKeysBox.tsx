@@ -136,7 +136,7 @@ function NewKey({
       <div className="gz-set-form">
         <Input
           label="App"
-          placeholder="Sonarr"
+          placeholder="Media manager"
           autoComplete="off"
           value={name}
           onChange={(e) => setName(e.target.value)}
@@ -232,7 +232,7 @@ export function ClientKeysBox({ push }: { push: Push }) {
     <>
       <Box
         title="API keys per app"
-        sub="One key per client, so Lidarr can never remove what Sonarr added. Each key only sees and changes its own jobs unless it has full access."
+        sub="One key per client, so one app can never remove what another added. Each key only sees and changes its own jobs unless it has full access."
         actions={
           <Button size="sm" icon="plus" onClick={() => setAdding(true)}>
             New key

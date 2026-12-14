@@ -299,7 +299,7 @@ export function CategoriesCard({ push }: { push: Push }) {
     <>
       <Box
         title="Categories"
-        sub="Order sets precedence when a job matches several; drag to reorder. Sonarr and Radarr pick a category by name."
+        sub="Order sets precedence when a job matches several; drag to reorder. Your media manager picks a category by name."
         actions={
           <Button
             variant="secondary"

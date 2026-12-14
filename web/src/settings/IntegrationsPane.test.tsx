@@ -53,10 +53,12 @@ describe("Report failures and path mapping", () => {
     const sw = await screen.findByRole("switch", { name: "Report failures" });
     expect((sw as HTMLInputElement).checked).toBe(true);
     await userEvent.click(sw);
-    const path = await screen.findByLabelText("Path seen by Sonarr");
+    const path = await screen.findByLabelText(
+      "Path seen by your media manager",
+    );
     await userEvent.type(path, "/data/usenet/complete");
     await userEvent.click(
-      screen.getByRole("button", { name: "Save Sonarr and Radarr settings" }),
+      screen.getByRole("button", { name: "Save media manager settings" }),
     );
     await waitFor(() =>
       expect(sent(api, "PUT", "/api/v1/settings/integrations")).toEqual({
@@ -67,7 +69,7 @@ describe("Report failures and path mapping", () => {
       }),
     );
     expect(
-      await screen.findByText("Sonarr and Radarr settings saved"),
+      await screen.findByText("Media manager settings saved"),
     ).toBeTruthy();
   });
 
@@ -82,15 +84,18 @@ describe("Report failures and path mapping", () => {
       },
     });
     const path = (await screen.findByLabelText(
-      "Path seen by Sonarr",
+      "Path seen by your media manager",
     )) as HTMLInputElement;
     await waitFor(() => expect(path.value).toBe("/data/usenet/complete"));
     expect(
       (screen.getByLabelText("gonzbd path 1") as HTMLInputElement).value,
     ).toBe("/downloads/complete/tv");
     expect(
-      (screen.getByLabelText("Path seen by Sonarr 1") as HTMLInputElement)
-        .value,
+      (
+        screen.getByLabelText(
+          "Path seen by your media manager 1",
+        ) as HTMLInputElement
+      ).value,
     ).toBe("/tv");
   });
 
@@ -106,7 +111,7 @@ describe("Report failures and path mapping", () => {
           { status: 400 },
         ),
     });
-    await screen.findByLabelText("Path seen by Sonarr");
+    await screen.findByLabelText("Path seen by your media manager");
     await userEvent.click(
       screen.getByRole("button", { name: "Add another path mapping" }),
     );
@@ -114,9 +119,12 @@ describe("Report failures and path mapping", () => {
       screen.getByLabelText("gonzbd path 1"),
       "/downloads/tv",
     );
-    await userEvent.type(screen.getByLabelText("Path seen by Sonarr 1"), "tv");
+    await userEvent.type(
+      screen.getByLabelText("Path seen by your media manager 1"),
+      "tv",
+    );
     await userEvent.click(
-      screen.getByRole("button", { name: "Save Sonarr and Radarr settings" }),
+      screen.getByRole("button", { name: "Save media manager settings" }),
     );
     expect(
       await screen.findByText(/the client path must be absolute/),
@@ -132,7 +140,9 @@ describe("Report failures and path mapping", () => {
 
   it("focuses the path row when the palette opens it", async () => {
     setup({}, "integrations/path-mapping");
-    const path = await screen.findByLabelText("Path seen by Sonarr");
+    const path = await screen.findByLabelText(
+      "Path seen by your media manager",
+    );
     await waitFor(() => expect(document.activeElement).toBe(path));
   });
 
@@ -159,7 +169,7 @@ describe("Report failures and path mapping", () => {
   it("leaves the controls off for a viewer", async () => {
     setup({ "GET /api/v1/auth/session": { ...admin, role: "viewer" } });
     const save = await screen.findByRole("button", {
-      name: "Save Sonarr and Radarr settings",
+      name: "Save media manager settings",
     });
     await waitFor(() =>
       expect((save as HTMLButtonElement).disabled).toBe(true),
