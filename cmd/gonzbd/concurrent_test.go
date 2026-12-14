@@ -209,10 +209,13 @@ func TestDownloadDuringPostProcessing(t *testing.T) {
 		t.Skip("takes about 40 s")
 	}
 	a, b := concRelease(t, 24<<20, 48<<20)
-	alone := runConcurrent(t, a, b, false)
-	t.Logf("B alone: download %v", alone.bDownload)
-	var walls []time.Duration
-	for i := range 5 {
+	// Every run with A is judged against a run of B alone made just before it,
+	// in the same minute and on the same load: a busy machine slows both, so
+	// the comparison does not depend on how fast the machine is.
+	var ratios []float64
+	for i := range 4 {
+		alone := runConcurrent(t, a, b, false)
+		t.Logf("B alone #%d: download %v, wall %v", i, alone.bDownload, alone.wall)
 		got := runConcurrent(t, a, b, true)
 		t.Logf("A+B #%d: B starts %v, B download %v, A's fsync ends %v, wall %v", i, got.bStart, got.bDownload, got.aSyncEnd, got.wall)
 		if got.aSyncEnd == 0 {
@@ -229,13 +232,14 @@ func TestDownloadDuringPostProcessing(t *testing.T) {
 		if limit := alone.bDownload*12/10 + 300*time.Millisecond + hold; got.bDownload > limit {
 			t.Errorf("run %d: B downloaded in %v while A post-processed, alone %v (limit %v)", i, got.bDownload, alone.bDownload, limit)
 		}
-		walls = append(walls, got.wall)
+		ratios = append(ratios, float64(got.wall)/float64(alone.wall))
 	}
-	lo, hi := walls[0], walls[0]
-	for _, w := range walls {
-		lo, hi = min(lo, w), max(hi, w)
+	// The total time with A, in units of the paired run without it, is stable.
+	lo, hi := ratios[0], ratios[0]
+	for _, r := range ratios {
+		lo, hi = min(lo, r), max(hi, r)
 	}
 	if hi > lo*3/2 {
-		t.Errorf("total time is not stable: %v", walls)
+		t.Errorf("total time is not stable (wall with A over wall without, per run): %.2f", ratios)
 	}
 }

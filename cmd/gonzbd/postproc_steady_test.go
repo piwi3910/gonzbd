@@ -168,9 +168,12 @@ func TestPostProcessingDuringDownload(t *testing.T) {
 		t.Logf("B starts %v, B download %v, wall %v; last A write at %v, A done at %v", got.bStart, got.bDownload, got.wall, d.lastA.Sub(tb), got.aDoneAt.Sub(tb))
 		return got.aDoneAt.Sub(d.lastA)
 	}
-	solo := run(false)
-	t.Logf("A alone: last article to completed %v", solo)
+	// Each run with B is judged against a run alone made just before it, in
+	// the same minute and on the same load, so a busy machine slows both
+	// sides and the ratio stays what the test is about.
 	for i := range 2 {
+		solo := run(false)
+		t.Logf("A alone #%d: last article to completed %v", i, solo)
 		with := run(true)
 		t.Logf("A with B downloading #%d: %v", i, with)
 		// 50%, plus the 25 ms poll and 250 ms tick of slack.

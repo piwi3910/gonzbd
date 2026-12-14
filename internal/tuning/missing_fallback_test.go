@@ -205,8 +205,23 @@ func TestMissingArticlesFallBackPromptly(t *testing.T) {
 		t.Skip("runs two downloads of about ten seconds")
 	}
 	cfg := tuning.Config{Window: 2 * time.Second, RampWindow: 500 * time.Millisecond, ColdWindow: 250 * time.Millisecond, Start: 20}
-	none := runMissing(t, 0, 480, 4_000_000, 400_000, cfg)
-	some := runMissing(t, 0.05, 480, 4_000_000, 400_000, cfg)
+	// Both downloads run at the same time, so a slow or busy machine slows
+	// both and the baseline is measured on the same load as the download it
+	// is compared with.
+	var none, some missResult
+	t.Run("measure", func(t *testing.T) {
+		t.Run("nothing missing", func(t *testing.T) {
+			t.Parallel()
+			none = runMissing(t, 0, 480, 4_000_000, 400_000, cfg)
+		})
+		t.Run("5% missing", func(t *testing.T) {
+			t.Parallel()
+			some = runMissing(t, 0.05, 480, 4_000_000, 400_000, cfg)
+		})
+	})
+	if t.Failed() {
+		return
+	}
 	t.Logf("nothing missing %v; 5%% missing %v (fallback connections peak %d, hop from 430 to fallback request: mean %v max %v)",
 		none.elapsed.Round(10*time.Millisecond), some.elapsed.Round(10*time.Millisecond), some.fbMaxConns,
 		some.meanHop.Round(time.Millisecond), some.maxHop.Round(time.Millisecond))
