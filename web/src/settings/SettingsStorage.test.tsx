@@ -81,9 +81,12 @@ describe("Categories", () => {
       screen.getByRole("heading", { name: "Edit category · software" }),
     ).toBeTruthy();
     expect(
-      (screen.getByLabelText("Speed cap for this category") as HTMLInputElement)
-        .value,
-    ).toBe("50 MB/s");
+      (
+        screen.getByLabelText(
+          "Speed cap for this category",
+        ) as HTMLSelectElement
+      ).value,
+    ).toBe("50");
     expect(screen.getByText("iso")).toBeTruthy();
     expect(screen.getByText("dvd")).toBeTruthy();
     expect(
@@ -95,15 +98,115 @@ describe("Categories", () => {
     ).toBe(true);
   });
 
+  // The default row's edit button must open its editor (scrolled to, first field focused), and save through PUT.
+  it("opens the default category editor, saves a change and updates the row", async () => {
+    const scroll = vi.fn();
+    Element.prototype.scrollIntoView = scroll;
+    let saved = false;
+    const api = setup({
+      "PUT /api/v1/categories/*": () => {
+        saved = true;
+        return {};
+      },
+      "GET /api/v1/categories": () => ({
+        categories: saved
+          ? categories.map((c) => (c.name === "*" ? { ...c, priority: 1 } : c))
+          : categories,
+      }),
+    });
+    await userEvent.click(
+      await screen.findByRole("button", { name: "Edit category *" }),
+    );
+    expect(
+      await screen.findByRole("heading", { name: "Edit category · default" }),
+    ).toBeTruthy();
+    expect(scroll).toHaveBeenCalled();
+    expect(document.activeElement).toBe(screen.getByLabelText("Output folder"));
+    expect((screen.getByLabelText("Name") as HTMLInputElement).disabled).toBe(
+      true,
+    );
+    expect(screen.getByText(/cannot be renamed or deleted/)).toBeTruthy();
+    await userEvent.selectOptions(
+      screen.getByLabelText("Default priority"),
+      "1",
+    );
+    await userEvent.click(
+      screen.getByRole("button", { name: "Save category" }),
+    );
+    await waitFor(() =>
+      expect(sent(api, "PUT", "/api/v1/categories/*")?.priority).toBe(1),
+    );
+    expect(await screen.findByText("Category * saved")).toBeTruthy();
+    await waitFor(() =>
+      expect(within(row("* default")).getByText("High")).toBeTruthy(),
+    );
+  });
+
+  // The cap is a dropdown of presets plus Custom, stored as bytes per second.
+  it("picks a preset speed cap, and shows a stored odd cap as Custom with its value", async () => {
+    const api = setup({ "PUT /api/v1/categories/software": {} });
+    await userEvent.click(
+      await screen.findByRole("button", { name: "Edit category software" }),
+    );
+    const cap = screen.getByLabelText("Speed cap for this category");
+    expect(screen.queryByLabelText("Custom speed cap (MiB/s)")).toBeNull();
+    await userEvent.selectOptions(cap, "100");
+    await userEvent.click(
+      screen.getByRole("button", { name: "Save category" }),
+    );
+    await waitFor(() =>
+      expect(sent(api, "PUT", "/api/v1/categories/software")?.speed_cap).toBe(
+        100 * 1024 * 1024,
+      ),
+    );
+    await userEvent.selectOptions(cap, "none");
+    await userEvent.click(
+      screen.getByRole("button", { name: "Save category" }),
+    );
+    await waitFor(() =>
+      expect(sent(api, "PUT", "/api/v1/categories/software")?.speed_cap).toBe(
+        0,
+      ),
+    );
+  });
+
+  it("shows a cap that is not a preset as Custom with the value filled in", async () => {
+    setup({
+      "GET /api/v1/categories": {
+        categories: categories.map((c) =>
+          c.name === "software" ? { ...c, speed_cap: 80 * 1024 * 1024 } : c,
+        ),
+      },
+    });
+    await userEvent.click(
+      await screen.findByRole("button", { name: "Edit category software" }),
+    );
+    expect(
+      (
+        screen.getByLabelText(
+          "Speed cap for this category",
+        ) as HTMLSelectElement
+      ).value,
+    ).toBe("custom");
+    expect(
+      (screen.getByLabelText("Custom speed cap (MiB/s)") as HTMLInputElement)
+        .value,
+    ).toBe("80");
+  });
+
   // A speed cap, match names and the switches must all reach the server in the shape it reads.
   it("saves speed cap, match names and the switches", async () => {
     const api = setup({ "PUT /api/v1/categories/software": {} });
     await userEvent.click(
       await screen.findByRole("button", { name: "Edit category software" }),
     );
-    const cap = screen.getByLabelText("Speed cap for this category");
+    await userEvent.selectOptions(
+      screen.getByLabelText("Speed cap for this category"),
+      "custom",
+    );
+    const cap = screen.getByLabelText("Custom speed cap (MiB/s)");
     await userEvent.clear(cap);
-    await userEvent.type(cap, "80 MB/s");
+    await userEvent.type(cap, "80");
     const tags = screen.getByLabelText("Match names");
     await userEvent.type(tags, "x86_64{Enter}");
     await userEvent.selectOptions(
@@ -156,15 +259,17 @@ describe("Categories", () => {
     await userEvent.click(
       await screen.findByRole("button", { name: "Edit category software" }),
     );
-    const cap = screen.getByLabelText("Speed cap for this category");
+    await userEvent.selectOptions(
+      screen.getByLabelText("Speed cap for this category"),
+      "custom",
+    );
+    const cap = screen.getByLabelText("Custom speed cap (MiB/s)");
     await userEvent.clear(cap);
     await userEvent.type(cap, "plenty");
     await userEvent.click(
       screen.getByRole("button", { name: "Save category" }),
     );
-    expect(
-      await screen.findByText(/Enter a speed such as "50 MB\/s"/),
-    ).toBeTruthy();
+    expect(await screen.findByText(/Enter a speed in MiB\/s/)).toBeTruthy();
 
     await userEvent.click(screen.getByRole("button", { name: "Add category" }));
     await userEvent.type(screen.getByLabelText("Name"), "Movies");
