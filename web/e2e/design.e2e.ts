@@ -1010,15 +1010,15 @@ for (const theme of ["dark", "light"] as Theme[]) {
     await audit(page);
   });
 
-  test(`settings appearance / ${theme} speed units in bits turn the header, the Downloads pane and the Queue to Mbit/s and stay axe clean`, async ({
+  test(`settings general / ${theme} speed units in bits turn the header, the Downloads pane and the Queue to Mbit/s and stay axe clean`, async ({
     page,
   }) => {
-    await open(page, theme, "#/settings/appearance");
+    await open(page, theme, "#/settings/general");
     const status = page.getByRole("group", { name: "Download status" });
     await expect(status.getByText(/Limit 50\.0 MiB\/s/)).toBeVisible();
+    // The choice is the user's own and is saved as soon as it is made.
     await page.getByRole("radio", { name: "Bits (Mbit/s)" }).click();
-    await page.getByRole("button", { name: "Save appearance" }).click();
-    await expect(page.getByText("Appearance saved")).toBeVisible();
+    await expect(page.getByText("Speed units saved")).toBeVisible();
     // Applied at once, without a reload.
     await expect(status.getByText(/Limit 419 Mbit\/s/)).toBeVisible();
     await audit(page);
