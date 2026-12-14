@@ -32,8 +32,9 @@ spec:
           type: RuntimeDefault
       containers:
         - name: gonzbd
-          # Release images are published to ghcr.io/piwi3910/gonzbd when a
-          # version tag is pushed. Pin a version tag rather than "latest".
+          # Release images are published to ghcr.io/piwi3910/gonzbd for every
+          # version tag (linux/amd64 and linux/arm64). Pin a version tag such
+          # as v0.1.0 rather than "latest" once you rely on this.
           image: ghcr.io/piwi3910/gonzbd:latest
           imagePullPolicy: IfNotPresent
           args: ["serve"]

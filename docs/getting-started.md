@@ -20,9 +20,10 @@ Start gonzbd as described in [Docker](install-docker.md) (the shortest path is
 `docker run` or Compose), then open `http://localhost:8080`.
 
 > **Images.**
-> No release image has been published yet. Until the first version tag is
-> pushed, build the image yourself: `docker build -t gonzbd:local .` in a
-> clone of the repository.
+> Release images are published to `ghcr.io/piwi3910/gonzbd` for linux/amd64
+> and linux/arm64: `latest` follows the newest release and a version tag such
+> as `v0.1.0` pins one. To build the image yourself instead, run
+> `docker build -t gonzbd:local .` in a clone of the repository.
 
 The first visit shows the **setup wizard**. It asks you to create the admin
 account (the password needs at least 8 characters) and leads you to the first

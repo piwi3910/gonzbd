@@ -17,7 +17,7 @@ scrape, the 2-second sampler). Nothing is emitted per article or per buffer
 
 ## Enabling `/metrics`
 
-**Settings, Webhooks and app, Metrics** turns the endpoint on and off while
+**Settings, Metrics** turns the endpoint on and off while
 gonzbd runs; nothing needs a restart. It is off by default, and then
 `/metrics` answers `404` (it is deliberately not left to the UI's catch-all
 route). The switch is stored; `metrics_enabled` / `GONZBD_METRICS` only gives

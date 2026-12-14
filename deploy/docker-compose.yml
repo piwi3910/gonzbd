@@ -2,19 +2,20 @@
 #
 #   docker compose -f deploy/docker-compose.yml up -d
 #
-# The image defaults to a local build (`docker build -t gonzbd:local .` in the
-# repository root). Set GONZBD_IMAGE to use another tag. The UI is then on
+# The image defaults to the release image ghcr.io/piwi3910/gonzbd:latest; pin a
+# version such as :v0.1.0, or build your own (`docker build -t gonzbd:local .`
+# in the repository root) and set GONZBD_IMAGE. The UI is then on
 # http://localhost:8080; the first visit asks you to create the admin account.
 #
 # Variables (all optional):
-#   GONZBD_IMAGE   image to run                      (default gonzbd:local)
+#   GONZBD_IMAGE   image to run                      (default ghcr.io/piwi3910/gonzbd:latest)
 #   GONZBD_PORT    host port for the web UI and APIs (default 8080)
 #   GONZBD_USER    UID:GID the process runs as       (default 65532:65532)
 name: gonzbd
 
 services:
   gonzbd:
-    image: ${GONZBD_IMAGE:-gonzbd:local}
+    image: ${GONZBD_IMAGE:-ghcr.io/piwi3910/gonzbd:latest}
     restart: unless-stopped
     # Non-root. The image user is 65532:65532; the named volumes below are
     # seeded with that owner. With another user, or with bind mounts, the host

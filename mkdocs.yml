@@ -3,6 +3,7 @@ site_description: Self-hosted Usenet downloader with a SABnzbd-compatible API
 site_url: https://piwi3910.github.io/gonzbd/
 repo_url: https://github.com/piwi3910/gonzbd
 repo_name: piwi3910/gonzbd
+copyright: Copyright 2026 The gonzbd authors. Licensed under the Apache License 2.0.
 edit_uri: edit/main/docs/
 
 theme:
@@ -32,6 +33,9 @@ markdown_extensions:
   - tables
   - toc:
       permalink: true
+  - pymdownx.snippets:
+      base_path: ["."]
+      check_paths: true
   - pymdownx.superfences:
       custom_fences:
         - name: mermaid
@@ -54,6 +58,8 @@ nav:
       - Using gonzbd: usage.md
       - Sonarr and Radarr: sonarr-radarr.md
       - Moving from SABnzbd: sabnzbd-migration.md
+      - RSS feeds: rss.md
+      - Notifications: notifications.md
       - Users and API keys: users.md
   - Reference:
       - Configuration: configuration.md
@@ -67,6 +73,7 @@ nav:
       - Metrics and logs: metrics.md
       - Fault-injection tests: fault-tests.md
   - Security: security.md
+  - Changelog: changelog.md
   - Project:
       - Architecture: architecture.md
       - Contributing: contributing.md

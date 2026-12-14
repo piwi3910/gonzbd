@@ -9,7 +9,7 @@ tools that asked for it, such as Sonarr and Radarr.
 
 gonzbd is a modern replacement for SABnzbd as the download client of Sonarr,
 Radarr and similar tools: one container and one Go process, SQLite for state,
-PAR2 repair and RAR and ZIP extraction built in, adaptive connection tuning,
+PAR2 repair and RAR, ZIP, 7z and tar extraction built in, adaptive connection tuning,
 crash recovery, and a non-root, read-only-root deployment.
 
 ## Drop-in replacement for SABnzbd
@@ -21,6 +21,13 @@ The supported modes and the versions validated in CI are on the
 and [compatibility matrix](compatibility-matrix.md) pages. An existing SABnzbd
 configuration (servers, keys, categories, paths) can be imported:
 [Moving from SABnzbd](sabnzbd-migration.md).
+
+## Licence
+
+gonzbd is licensed under the
+[Apache License 2.0](https://github.com/piwi3910/gonzbd/blob/main/LICENSE). The
+licences of the bundled components are in
+[THIRD_PARTY_NOTICES.md](https://github.com/piwi3910/gonzbd/blob/main/THIRD_PARTY_NOTICES.md).
 
 ## Where to go
 
