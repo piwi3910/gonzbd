@@ -7,7 +7,6 @@ import {
   Button,
   ChartLegend,
   IconButton,
-  Input,
   Modal,
   Switch,
 } from "../ds/index.ts";
@@ -85,7 +84,6 @@ export function Scheduler() {
   const [busy, setBusy] = useState(false);
   const [failure, setFailure] = useState("");
   const [deleting, setDeleting] = useState<number | null>(null);
-  const [zone, setZone] = useState<string | null>(null);
   const [categories, setCategories] = useState<string[]>([]);
   const [servers, setServers] = useState<{ id: string; name: string }[]>([]);
   const [paint, setPaint] = useState<Paint | null>(null);
@@ -210,13 +208,6 @@ export function Scheduler() {
     setFieldErrors({});
     setFailure("");
     setEditing({ index, rule });
-  }
-
-  async function changeZone(v: string) {
-    const next = v.trim();
-    setZone(null);
-    if (!next || next === schedule?.timezone) return;
-    await store({ timezone: next });
   }
 
   // Painting: press on an hour, drag over others, release to start a rule for the rectangle.
@@ -458,28 +449,9 @@ export function Scheduler() {
                   </h2>
                   <p className="gz-sc-sub">
                     {rules.length} {rules.length === 1 ? "rule" : "rules"} ·
-                    evaluated every minute in {schedule.timezone}
+                    evaluated every minute in {schedule.timezone}, the time zone
+                    set in Settings &gt; General
                   </p>
-                </div>
-                <div className="gz-sc-zone">
-                  <Input
-                    size="sm"
-                    mono
-                    aria-label="Time zone"
-                    list="sc-zones"
-                    value={zone ?? schedule.timezone}
-                    onChange={(e) => setZone(e.target.value)}
-                    onBlur={(e) => void changeZone(e.target.value)}
-                    onKeyDown={(e) => {
-                      if (e.key === "Enter")
-                        void changeZone(e.currentTarget.value);
-                    }}
-                  />
-                  <datalist id="sc-zones">
-                    {timeZones().map((z) => (
-                      <option key={z} value={z} />
-                    ))}
-                  </datalist>
                 </div>
               </div>
               {rules.length === 0 ? (
@@ -639,15 +611,4 @@ export function Scheduler() {
       {toasts.node}
     </>
   );
-}
-
-function timeZones(): string[] {
-  const supported = (
-    Intl as unknown as { supportedValuesOf?: (k: string) => string[] }
-  ).supportedValuesOf;
-  try {
-    return supported ? supported("timeZone") : [];
-  } catch {
-    return [];
-  }
 }
