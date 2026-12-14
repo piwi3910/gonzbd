@@ -1,0 +1,12 @@
+{
+  "id": "remote-hello",
+  "name": "Audiobooks category (remote service)",
+  "version": "1.0.0",
+  "description": "A small Go service that files audiobook jobs under the audiobooks category before they start.",
+  "kind": "remote",
+  "entry": "http://remote-hello:8099/events",
+  "capabilities": ["events", "job.read", "job.write"],
+  "hooks": ["job.added", "job.completed"],
+  "hosts": ["remote-hello:8099"],
+  "limits": { "timeout_ms": 2000 }
+}

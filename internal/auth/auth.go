@@ -90,6 +90,9 @@ type Options struct {
 	OnAPICall func(APICall)
 	// OnToken, when set, is told when a personal token is made or revoked. It must not block.
 	OnToken func(TokenChange)
+	// PluginKeys, when set, lets a plugin's key (GONZBD-197) call the part of the API its
+	// capabilities allow; see PluginKeyResolver.
+	PluginKeys PluginKeyResolver
 }
 
 // PasskeyChange describes a passkey being added or removed.
@@ -111,30 +114,31 @@ type SignIn struct {
 
 // Service is the auth component.
 type Service struct {
-	st        *store.Store
-	ttl       time.Duration
-	rememberT time.Duration
-	publicURL string
-	chal      *challenges
-	secure    bool
-	trusted   map[string]bool
-	base      string
-	now       func() time.Time
-	log       *slog.Logger
-	onSignIn  func(SignIn)
-	onPasskey func(PasskeyChange)
-	onIdle    func(IdleTimeoutChange)
-	idle      idleState
-	limiter   *limiter
-	keys      *apikeys.Repo
-	limits    *buckets // per token or key (GONZBD-214)
-	failures  *buckets // per address, for credentials nobody holds
-	onAPICall func(APICall)
-	onToken   func(TokenChange)
-	touchMu   sync.Mutex
-	touched   map[string]time.Time // last use of each token written to the database
-	dummyOnce sync.Once
-	dummy     string // a valid hash verified when the username is wrong, to equalise timing
+	st         *store.Store
+	ttl        time.Duration
+	rememberT  time.Duration
+	publicURL  string
+	chal       *challenges
+	secure     bool
+	trusted    map[string]bool
+	base       string
+	now        func() time.Time
+	log        *slog.Logger
+	onSignIn   func(SignIn)
+	onPasskey  func(PasskeyChange)
+	onIdle     func(IdleTimeoutChange)
+	idle       idleState
+	limiter    *limiter
+	keys       *apikeys.Repo
+	pluginKeys PluginKeyResolver
+	limits     *buckets // per token or key (GONZBD-214)
+	failures   *buckets // per address, for credentials nobody holds
+	onAPICall  func(APICall)
+	onToken    func(TokenChange)
+	touchMu    sync.Mutex
+	touched    map[string]time.Time // last use of each token written to the database
+	dummyOnce  sync.Once
+	dummy      string // a valid hash verified when the username is wrong, to equalise timing
 }
 
 // dummyHash makes the timing-equalisation hash on first use, so start does not
@@ -171,6 +175,7 @@ func New(st *store.Store, o Options) *Service {
 	s.limiter = newLimiter(s.now)
 	s.chal = newChallenges(s.now)
 	s.keys, s.onAPICall, s.onToken, s.touched = o.Keys, o.OnAPICall, o.OnToken, map[string]time.Time{}
+	s.pluginKeys = o.PluginKeys
 	rate, burst := o.RatePerSecond, float64(o.RateBurst)
 	if rate <= 0 {
 		rate = DefaultRate

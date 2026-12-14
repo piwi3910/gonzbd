@@ -932,6 +932,12 @@ func (e *Engine) runJob(ctx context.Context, j job.Job) {
 		delete(e.forced, j.ID)
 		e.mu.Unlock()
 	}()
+	if e.o.BeforeStart != nil {
+		var ok bool
+		if j, ok = e.o.BeforeStart(ctx, j); !ok {
+			return
+		}
+	}
 	r, err := e.prepare(ctx, j)
 	if err != nil {
 		if ctx.Err() == nil {

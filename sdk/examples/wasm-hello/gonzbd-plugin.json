@@ -1,0 +1,11 @@
+{
+  "id": "wasm-hello",
+  "name": "Proper and repack first (WebAssembly)",
+  "version": "1.0.0",
+  "description": "Starts jobs named PROPER or REPACK with high priority. Written in Go, built to WebAssembly.",
+  "kind": "wasm",
+  "entry": "plugin.wasm",
+  "capabilities": ["events", "job.write", "kv", "log"],
+  "hooks": ["job.added"],
+  "limits": { "timeout_ms": 3000, "memory_mb": 64 }
+}

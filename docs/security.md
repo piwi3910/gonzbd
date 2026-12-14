@@ -56,6 +56,17 @@ See [Reverse proxy](reverse-proxy.md).
 - Cleanup only touches files owned by the job. Unsupported input fails clearly
   instead of producing corrupt output.
 
+## Plugins
+
+A plugin is code someone else wrote, so it gets nothing by default. It never runs until
+an admin enables it, it reaches gonzbd only through a host API in which every call needs a
+capability its manifest declared, its HTTP goes only to the hosts it listed (a private,
+loopback or link-local address only when named, never through a wildcard), and its time
+and memory per call are limited. A remote plugin's API key reaches the jobs, queue and
+history and nothing else, read-only unless it declared `job.write`. A plugin that fails
+five times in a row is switched off. What a plugin can and cannot do, and what you
+trust when you install one, is in [Plugins](plugins.md#security-model).
+
 ## Reporting a vulnerability
 
 Please do not open a public issue with exploit details. Use the repository's
