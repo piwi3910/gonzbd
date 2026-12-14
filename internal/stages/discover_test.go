@@ -104,3 +104,33 @@ func TestChoosePasswordPrecedence(t *testing.T) {
 		t.Errorf("SplitNamePassword = %q, %q", name, pw)
 	}
 }
+
+// TestDiscover7zAndTar: .7z, tar, tar.gz and tar.xz files are archives of
+// their own, a .7z.001 starts a set whose later volumes are not returned, and a
+// set without .001 is reported. Fails if a later volume is taken for a first
+// one, a tar variant is ignored, or Volumes misses a volume of the set.
+func TestDiscover7zAndTar(t *testing.T) {
+	root := t.TempDir()
+	touch(t, root,
+		"a.7z", "b.7z.001", "b.7z.002", "b.7z.003", "c.7z.002", "c.7z.003",
+		"d.tar", "e.tar.gz", "f.tgz", "g.tar.xz", "h.txz", "notes.gz", "x.nfo")
+	f, err := Discover(root, true)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if got, want := rel(root, f.First), "a.7z,b.7z.001,d.tar,e.tar.gz,f.tgz,g.tar.xz,h.txz"; got != want {
+		t.Fatalf("first volumes %s, want %s", got, want)
+	}
+	if got, want := rel(root, f.Orphans), "c.7z.002,c.7z.003"; got != want {
+		t.Fatalf("orphans %s, want %s", got, want)
+	}
+	for first, want := range map[string]string{
+		"b.7z.001": "b.7z.001,b.7z.002,b.7z.003",
+		"a.7z":     "a.7z",
+		"e.tar.gz": "e.tar.gz",
+	} {
+		if got := rel(root, Volumes(filepath.Join(root, first))); got != want {
+			t.Errorf("Volumes(%s) = %s, want %s", first, got, want)
+		}
+	}
+}

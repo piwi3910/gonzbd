@@ -27,7 +27,7 @@ health check and the tested upgrade, backup and restore commands are in
 
 - Downloads NZBs from one or more Usenet providers, with adaptive connection
   tuning per provider, bandwidth limits and schedules.
-- Verifies and repairs with PAR2 and extracts RAR and ZIP archives itself, in
+- Verifies and repairs with PAR2 and extracts RAR, ZIP, 7z and tar (tar.gz, tar.xz) archives itself, in
   supervised worker processes (no external `unrar`, `par2` or `7z`).
 - Exposes the part of the SABnzbd API that Sonarr v4 and Radarr v5 use,
   validated against real Sonarr and Radarr
