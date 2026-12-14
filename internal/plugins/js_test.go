@@ -2,6 +2,7 @@ package plugins
 
 import (
 	"context"
+	"database/sql"
 	"errors"
 	"os"
 	"path/filepath"
@@ -210,5 +211,50 @@ function onEvent(event) {
 	le := limitErr(t, err, "time")
 	if d := time.Since(start); d > 5*time.Second || !strings.Contains(le.Detail, "regular expression") {
 		t.Fatalf("a pathological regex held the call for %v (limit %v): %s", d, jsRegexTimeout, le.Detail)
+	}
+}
+
+// TestPluginJobAddedOnce fails if the job.added hook runs again for a job: in the
+// same process, or after the process restarted and the job was started again.
+func TestPluginJobAddedOnce(t *testing.T) {
+	e := newEnv(t)
+	e.write("js-once", Manifest{Kind: KindJS, Entry: "index.js", Capabilities: []Capability{CapEvents, CapJobRead, CapJobWrite, CapKV, CapLog},
+		Hooks: []string{HookJobAdded}}, map[string][]byte{"index.js": []byte(jsHello)})
+	e.enable("js-once")
+	ctx := context.Background()
+	// The jobs exist in the database, as they do in a real restart (Scan forgets the rest).
+	for _, id := range []string{"j1", "j2"} {
+		if err := e.st.Tx(ctx, func(tx *sql.Tx) error {
+			_, err := tx.ExecContext(ctx, `INSERT INTO jobs(id, name, state, position, created_at, updated_at) VALUES (?, 'x', 'downloading', 1, 'now', 'now')`, id)
+			return err
+		}); err != nil {
+			t.Fatal(err)
+		}
+	}
+	seen := func() string {
+		v, _, _ := e.mgr.repo.kvGet(ctx, "js-once", "seen")
+		return v
+	}
+
+	e.mgr.JobAdded(ctx, e.job())
+	e.mgr.JobAdded(ctx, e.job())
+	if v := seen(); v != "1" {
+		t.Fatalf("the hook ran %q times in one process, want 1", v)
+	}
+
+	e.start() // a restart: a new manager over the same database
+	if err := e.mgr.Scan(ctx); err != nil {
+		t.Fatal(err)
+	}
+	e.mgr.JobAdded(ctx, e.job())
+	if v := seen(); v != "1" {
+		t.Fatalf("the hook ran %q times across a restart, want 1", v)
+	}
+
+	other := e.job()
+	other.ID = "j2"
+	e.mgr.JobAdded(ctx, other)
+	if v := seen(); v != "2" {
+		t.Fatalf("a different job did not run the hook: %q", v)
 	}
 }

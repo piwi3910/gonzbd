@@ -87,7 +87,6 @@ type Manager struct {
 
 	mu      sync.RWMutex
 	plugins map[string]*plugin
-	seen    map[string]struct{} // jobs the job.added hook has run for
 	loaders map[Kind]Loader
 	closed  bool
 
@@ -103,7 +102,7 @@ func NewManager(o Options) *Manager {
 	if o.MaxFailures <= 0 {
 		o.MaxFailures = DefaultMaxFailures
 	}
-	m := &Manager{o: o, log: o.Logger, repo: repo{st: o.Store}, plugins: map[string]*plugin{}, seen: map[string]struct{}{}, touched: map[string]time.Time{},
+	m := &Manager{o: o, log: o.Logger, repo: repo{st: o.Store}, plugins: map[string]*plugin{}, touched: map[string]time.Time{},
 		loaders: map[Kind]Loader{KindJS: loadJS, KindWasm: loadWasm, KindRemote: loadRemote}}
 	for k, l := range o.Loaders {
 		m.loaders[k] = l
@@ -125,6 +124,9 @@ func (m *Manager) deny(p *plugin, op string, need Capability) {
 // Scan reads the plugin directory: it adds what is new, replaces a plugin
 // whose manifest changed and drops what is gone. Enabled plugins start.
 func (m *Manager) Scan(ctx context.Context) error {
+	if err := m.repo.pruneJobAdded(ctx); err != nil {
+		m.log.Warn("plugins: cannot prune the job.added records", "err", err)
+	}
 	found := map[string]*plugin{}
 	entries, err := os.ReadDir(m.o.Dir)
 	if err != nil && !errors.Is(err, os.ErrNotExist) {
@@ -573,16 +575,17 @@ func (m *Manager) RunSync(ctx context.Context, hook string, j JobInfo) (failReas
 	return ""
 }
 
-// JobAdded runs the job.added hook once per job and process.
+// JobAdded runs the job.added hook at most once per job, ever: the claim is
+// stored, so a job started again after a restart does not fire it again. If the
+// claim cannot be stored the hook is skipped (and logged) rather than risk a
+// second run.
 func (m *Manager) JobAdded(ctx context.Context, j JobInfo) (failReason string) {
-	m.mu.Lock()
-	_, dup := m.seen[j.ID]
-	if len(m.seen) >= 4096 {
-		clear(m.seen)
+	first, err := m.repo.claimJobAdded(ctx, j.ID)
+	if err != nil {
+		m.log.Error("plugin: cannot record the job.added hook, skipping it", "job", j.ID, "err", err)
+		return ""
 	}
-	m.seen[j.ID] = struct{}{}
-	m.mu.Unlock()
-	if dup {
+	if !first {
 		return ""
 	}
 	return m.RunSync(ctx, HookJobAdded, j)

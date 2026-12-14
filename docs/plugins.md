@@ -116,8 +116,9 @@ plugin's log.
 | `queue.finished`, `queue.paused`, `queue.resumed`, `disk.low`, `server.down`, `quota.low`, `update.available`, `backup.upload_failed` | As in [notifications](notifications.md)                                  | No                 |
 
 `job.added` runs once for each job, when the job starts, on that job's own task:
-a plugin that takes its whole time limit delays only that job's start. It may run
-again for a job after a restart of gonzbd. `postprocess.before_publish` runs
+a plugin that takes its whole time limit delays only that job's start. gonzbd
+records that the hook ran, so it never runs again for the same job, not even
+after a restart. `postprocess.before_publish` runs
 inside the finalize step; the output is published from the job as the plugins
 left it.
 
@@ -313,9 +314,11 @@ the plugin again clears it. One success ends a streak.
 between instructions; WebAssembly is closed by the runtime, which checks the
 deadline at function calls and loop iterations, so an endless loop stops. Whatever
 the plugin does, the job's own task is released at the deadline plus 250 ms.
-The one thing JavaScript cannot be interrupted in is a single built-in that does
-not return, such as a pathological regular expression: the job is released and the
-call is left to finish by itself, and counts as a failure.
+A regular expression match cannot be interrupted, so each match is limited to
+250 ms: a longer one throws and ends the call as a time-limit failure. The one
+thing JavaScript cannot be interrupted in is any other single built-in that does
+not return: the job is released and the call is left to finish by itself, and
+counts as a failure.
 
 **Memory.** WebAssembly memory is capped by the runtime: `memory_mb` is the
 maximum, a module that needs more does not start or fails when it grows. The
