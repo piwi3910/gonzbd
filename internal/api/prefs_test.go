@@ -90,6 +90,43 @@ func TestPreferencesRoundTrip(t *testing.T) {
 	}
 }
 
+// TestSpeedUnitsStoredAsBytes: GONZBD-194. The speed unit is an interface
+// preference: it defaults to bytes, only accepts bytes or bits, and setting it
+// to bits changes no API value, so a limit is still stored and returned in
+// bytes per second.
+// Fails if the preference rescales bandwidth_limit, is lost on save, or
+// accepts another unit.
+func TestSpeedUnitsStoredAsBytes(t *testing.T) {
+	e, _, _ := newPanesEnv(t, nil)
+	var p prefs.Prefs
+	e.json(t, "GET", "/api/v1/me/preferences", "", 200, &p)
+	if p.SpeedUnits != "bytes" {
+		t.Fatalf("default speed units = %q, want bytes", p.SpeedUnits)
+	}
+	e.json(t, "PUT", "/api/v1/me/preferences", `{"speed_units":"bits"}`, 200, &p)
+	if p.SpeedUnits != "bits" {
+		t.Fatalf("speed units = %q after the PUT", p.SpeedUnits)
+	}
+	e.json(t, "PUT", "/api/v1/me/preferences", `{"speed_units":"nibbles"}`, 400, nil)
+
+	var s struct {
+		B int64 `json:"bandwidth_limit"`
+	}
+	// 100 Mbit/s is 12,500,000 bytes per second; the API only knows bytes.
+	e.json(t, "PUT", "/api/v1/status", `{"bandwidth_limit":12500000}`, 200, &s)
+	if s.B != 12500000 || len(e.ctl.limits) != 1 || e.ctl.limits[0] != 12500000 {
+		t.Fatalf("limit = %d, controller %v: bits mode must not rescale it", s.B, e.ctl.limits)
+	}
+	e.json(t, "GET", "/api/v1/status", "", 200, &s)
+	if s.B != 12500000 {
+		t.Fatalf("persisted limit = %d", s.B)
+	}
+	e.json(t, "GET", "/api/v1/me/preferences", "", 200, &p)
+	if p.SpeedUnits != "bits" {
+		t.Fatalf("the choice was lost: %q", p.SpeedUnits)
+	}
+}
+
 // TestSetupStateResumes: GONZBD-140. The state lists the steps in wizard
 // order and Current is the first one not done, so a wizard left half way
 // resumes there: a tested server, the two storage folders checked through

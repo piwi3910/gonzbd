@@ -15,7 +15,7 @@ import {
   Sparkline,
   Switch,
 } from "../ds/index.ts";
-import { formatBytes, formatSpeed } from "../format.ts";
+import { formatBytes, formatSpeed, useSpeedMode } from "../format.ts";
 import { costLine, downNotice, quotaLabel, tunerWord } from "./model.ts";
 import { TestAlert } from "./TestAlert.tsx";
 
@@ -72,6 +72,7 @@ export function ServerCard({
   onToggle,
   onDelete,
 }: Props) {
+  useSpeedMode();
   const name = s.name || s.host;
   const primary = s.role === "primary";
   const down = st?.down;

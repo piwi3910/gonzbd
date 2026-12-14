@@ -54,7 +54,7 @@ describe("Categories", () => {
     const software = within(row("software"));
     expect(software.getByText("Normal")).toBeTruthy();
     expect(software.getByText("Repair, extract")).toBeTruthy();
-    expect(software.getByText("50 MB/s")).toBeTruthy();
+    expect(software.getByText("50 MiB/s")).toBeTruthy();
     expect(software.queryByText("Direct unpack")).toBeNull();
     const movies = within(row("movies"));
     expect(movies.getByText("High").className).toContain("az-badge--warn");
@@ -86,7 +86,7 @@ describe("Categories", () => {
           "Speed cap for this category",
         ) as HTMLSelectElement
       ).value,
-    ).toBe("50");
+    ).toBe(String(50 * 1024 * 1024));
     expect(screen.getByText("iso")).toBeTruthy();
     expect(screen.getByText("dvd")).toBeTruthy();
     expect(
@@ -150,7 +150,7 @@ describe("Categories", () => {
     );
     const cap = screen.getByLabelText("Speed cap for this category");
     expect(screen.queryByLabelText("Custom speed cap (MiB/s)")).toBeNull();
-    await userEvent.selectOptions(cap, "100");
+    await userEvent.selectOptions(cap, String(100 * 1024 * 1024));
     await userEvent.click(
       screen.getByRole("button", { name: "Save category" }),
     );

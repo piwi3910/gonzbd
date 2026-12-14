@@ -13,7 +13,13 @@ import {
   type MenuItem,
 } from "../ds/index.ts";
 import { useLive } from "../events/useEventStream.ts";
-import { formatBytes, formatClock, formatSpeed } from "../format.ts";
+import {
+  formatBytes,
+  formatClock,
+  formatSpeed,
+  localizeRates,
+  useSpeedMode,
+} from "../format.ts";
 import { PRIORITIES } from "../queue/actions.ts";
 import {
   ago,
@@ -93,6 +99,7 @@ const message = (e: unknown) =>
 
 /** One job: stages, why it runs at its speed, article map, files, settings and logs. */
 export function JobDetail({ id }: { id: string }) {
+  useSpeedMode();
   const live = useLive();
   const narrow = useNarrow();
   const [filter, setFilter] = useState("");
@@ -402,9 +409,9 @@ export function JobDetail({ id }: { id: string }) {
           <Alert
             tone={state === "waiting_for_space" ? "warn" : "info"}
             icon="gauge"
-            title={explain.title}
+            title={localizeRates(explain.title)}
           >
-            {explain.summary}
+            {localizeRates(explain.summary)}
           </Alert>
         )}
         <section className="az-card gz-job-m__card">
@@ -596,9 +603,9 @@ export function JobDetail({ id }: { id: string }) {
                 : "info"
           }
           icon="gauge"
-          title={explain.title}
+          title={localizeRates(explain.title)}
         >
-          {explain.summary}
+          {localizeRates(explain.summary)}
         </Alert>
       )}
       <div className="gz-job-cols">

@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { api, ApiError } from "../api/client.ts";
 import type { Retention, Status } from "../api/types.ts";
 import {
@@ -11,13 +11,39 @@ import {
 import { useLive } from "../events/useEventStream.ts";
 import type { Push } from "./common.tsx";
 import { errorField, errorText } from "./helpers.ts";
-import { joinSpeed, SPEED_UNITS, splitSpeed, type SpeedUnit } from "./units.ts";
+import { useSpeedMode } from "../format.ts";
+import {
+  DEFAULT_UNIT,
+  joinSpeed,
+  speedUnitLabels,
+  splitSpeed,
+  type SpeedUnit,
+} from "./units.ts";
 
 function BandwidthSection({ push }: { push: Push }) {
   const [amount, setAmount] = useState<string | null>(null);
-  const [unit, setUnit] = useState<SpeedUnit>("MiB/s");
+  const mode = useSpeedMode();
+  const modeRef = useRef(mode);
+  modeRef.current = mode;
+  const [unit, setUnit] = useState<SpeedUnit>(DEFAULT_UNIT[mode]);
   const [error, setError] = useState("");
   const [edited, setEdited] = useState(false);
+  // The limit as the server has it, in bytes per second, so a change of the
+  // speed unit setting can show it again in the new unit.
+  const [limit, setLimit] = useState<number | null>(null);
+
+  const [seenMode, setSeenMode] = useState(mode);
+  if (mode !== seenMode) {
+    setSeenMode(mode);
+    if (edited) {
+      // Typed but unsaved: keep the number and move to the new unit's default.
+      setUnit(DEFAULT_UNIT[mode]);
+    } else if (limit !== null) {
+      const p = splitSpeed(limit, mode);
+      setAmount(p.amount);
+      setUnit(p.unit);
+    }
+  }
 
   // Another client (or a schedule) changing the limit arrives on the "status"
   // topic; it must not overwrite what the user is typing.
@@ -25,8 +51,9 @@ function BandwidthSection({ push }: { push: Push }) {
   const [seen, setSeen] = useState(pushed);
   if (pushed !== seen) {
     setSeen(pushed);
+    if (pushed) setLimit(pushed.bandwidth_limit);
     if (pushed && !edited) {
-      const p = splitSpeed(pushed.bandwidth_limit);
+      const p = splitSpeed(pushed.bandwidth_limit, mode);
       setAmount(p.amount);
       setUnit(p.unit);
     }
@@ -35,7 +62,8 @@ function BandwidthSection({ push }: { push: Push }) {
   useEffect(() => {
     api<Status>("/api/v1/status").then(
       (s) => {
-        const p = splitSpeed(s.bandwidth_limit);
+        setLimit(s.bandwidth_limit);
+        const p = splitSpeed(s.bandwidth_limit, modeRef.current);
         setAmount(p.amount);
         setUnit(p.unit);
       },
@@ -61,6 +89,7 @@ function BandwidthSection({ push }: { push: Push }) {
         body: { bandwidth_limit: bytes },
       });
       setEdited(false);
+      setLimit(bytes);
       push({
         tone: "good",
         title:
@@ -104,7 +133,7 @@ function BandwidthSection({ push }: { push: Push }) {
         />
         <Select
           label="Unit"
-          options={SPEED_UNITS.map((u) => u.label)}
+          options={speedUnitLabels(mode)}
           value={unit}
           onChange={(e) => {
             setEdited(true);

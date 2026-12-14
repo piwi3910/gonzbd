@@ -1,4 +1,10 @@
 import type { Status } from "../api/types.ts";
+import { getSpeedMode } from "../format.ts";
+import {
+  parseSpeed as parseSpeedText,
+  splitSpeed,
+  type SpeedMode,
+} from "../settings/units.ts";
 import type {
   EffectiveSchedule,
   Schedule,
@@ -69,21 +75,21 @@ export function whenLabel(r: ScheduleRule): string {
   return `${daysLabel(r.days)} · ${t}`;
 }
 
-/** A speed in the unit the rest of the app uses: "40 MiB/s", "512 KiB/s". */
-export function speedText(bps: number): string {
-  if (bps >= MIB) {
-    const v = bps / MIB;
-    return `${Number.isInteger(v) ? v : v.toFixed(1)} MiB/s`;
-  }
-  return `${Math.round(bps / 1024)} KiB/s`;
+/** A speed in the chosen unit: "40 MiB/s", "512 KiB/s" or "335.54 Mbit/s". */
+export function speedText(
+  bps: number,
+  mode: SpeedMode = getSpeedMode(),
+): string {
+  const { amount, unit } = splitSpeed(bps, mode);
+  return `${amount} ${unit}`;
 }
 
-/** Parses "40", "40 MiB/s" or "512 KiB/s" into bytes per second; null when it is not a speed. */
-export function parseSpeed(text: string): number | null {
-  const m = /^\s*(\d+(?:\.\d+)?)\s*(k|m)?(?:i?b)?(?:\/s)?\s*$/i.exec(text);
-  if (!m) return null;
-  const unit = (m[2] ?? "m").toLowerCase() === "k" ? 1024 : MIB;
-  return Math.round(Number(m[1]) * unit);
+/** Parses "40", "40 MiB/s" or "300 Mbit/s" into bytes per second; null when it is not a speed. */
+export function parseSpeed(
+  text: string,
+  mode: SpeedMode = getSpeedMode(),
+): number | null {
+  return parseSpeedText(text, mode);
 }
 
 /** "60%" as a share of the measured line speed; null when it is not a percentage from 1 to 100. */

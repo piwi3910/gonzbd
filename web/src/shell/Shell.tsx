@@ -25,7 +25,7 @@ import logo from "../ds/assets/gonzbd-logo.png";
 import { LiveContext, useEventStream } from "../events/useEventStream.ts";
 import { useTunerToasts } from "./TunerToasts.tsx";
 import { totalSpeed } from "../events/stream.ts";
-import { formatClock, formatSpeed } from "../format.ts";
+import { formatClock, formatSpeed, useSpeedMode } from "../format.ts";
 import {
   fetchQueue,
   fetchStatus,
@@ -74,6 +74,7 @@ interface Props {
 }
 
 export function Shell({ session, onLogout }: Props) {
+  useSpeedMode();
   const live = useEventStream();
   const feed = useActivityFeed(live);
   const { route, param } = useLocation();

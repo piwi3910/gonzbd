@@ -8,6 +8,8 @@ import {
   useState,
 } from "react";
 import { api } from "../api/client.ts";
+import { setSpeedMode } from "../format.ts";
+import type { SpeedMode } from "../settings/units.ts";
 
 // Interface preferences (GET/PUT /api/v1/me/preferences): theme, density,
 // default time range, quiet hours and the dashboard cards (GONZBD-140).
@@ -25,6 +27,8 @@ export interface CardPlacement {
 export interface Preferences {
   theme: ThemePref;
   density: Density;
+  /** How speeds are shown and typed; the API itself stays bytes per second. */
+  speed_units: SpeedMode;
   time_range: string;
   dashboard: { cards: CardPlacement[] };
 }
@@ -49,6 +53,7 @@ export const DEFAULT_CARDS: CardPlacement[] = [
 export const DEFAULT_PREFS: Preferences = {
   theme: "system",
   density: "comfortable",
+  speed_units: "bytes",
   time_range: "1h",
   dashboard: { cards: DEFAULT_CARDS },
 };
@@ -83,6 +88,8 @@ export function usePrefsState(): PrefsValue {
   const [loaded, setLoaded] = useState(false);
   const current = useRef(prefs);
   current.current = prefs;
+  // Every speed on screen follows the preference, at once and without a reload.
+  useEffect(() => setSpeedMode(prefs.speed_units), [prefs.speed_units]);
 
   useEffect(() => {
     let alive = true;

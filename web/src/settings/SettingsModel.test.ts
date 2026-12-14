@@ -22,9 +22,9 @@ describe("speed caps", () => {
     expect(parseCap("No limit")).toBe(0);
     expect(parseCap("fast")).toBeNull();
     expect(parseCap("-5")).toBeNull();
-    expect(formatCap(50 * 1024 * 1024)).toBe("50 MB/s");
+    expect(formatCap(50 * 1024 * 1024)).toBe("50 MiB/s");
     expect(formatCap(0)).toBe("No limit");
-    expect(formatCap(512 * 1024)).toBe("512 KB/s");
+    expect(formatCap(512 * 1024)).toBe("512 KiB/s");
   });
 });
 

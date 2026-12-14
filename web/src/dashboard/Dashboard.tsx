@@ -13,7 +13,14 @@ import {
 } from "../ds/index.ts";
 import { Bottleneck } from "./Bottleneck.tsx";
 import { useLive } from "../events/useEventStream.ts";
-import { formatBytes, formatClock, formatEta, formatSpeed } from "../format.ts";
+import {
+  formatBytes,
+  formatClock,
+  formatEta,
+  formatSpeed,
+  speedChartUnit,
+  useSpeedMode,
+} from "../format.ts";
 import {
   STATE_LABEL,
   groupCount,
@@ -53,7 +60,6 @@ import { incompleteVolume, StorageCard } from "./StorageCard.tsx";
 import "./dashboard.css";
 import "./cards.css";
 
-const MIB = 1024 * 1024;
 const ROWS = 8;
 
 const TABS: { id: string; label: string; groups: StateGroup[] }[] = [
@@ -97,6 +103,8 @@ const TONE: Record<string, string> = {
 
 /** Home screen: live speed, throughput, servers, queue, post-processing and storage. */
 export function Dashboard() {
+  const mode = useSpeedMode();
+  const chart = speedChartUnit(mode);
   const live = useLive();
   const { prefs, loaded: prefsLoaded, save } = usePrefs();
   const [range, setRange] = useState(prefs.time_range);
@@ -167,8 +175,12 @@ export function Dashboard() {
 
   // ---- the chart ----
   const n = series?.points ?? 0;
-  const net = fill(series?.network_bytes_per_sec, n).map((v) => v / MIB);
-  const dec = fill(series?.decoded_bytes_per_sec, n).map((v) => v / MIB);
+  const net = fill(series?.network_bytes_per_sec, n).map(
+    (v) => v / chart.scale,
+  );
+  const dec = fill(series?.decoded_bytes_per_sec, n).map(
+    (v) => v / chart.scale,
+  );
   const conSeries = fill(series?.connections, n);
   const limit = status?.bandwidth_limit ?? 0;
   const sampled = (series?.network_bytes_per_sec ?? []).filter(
@@ -351,20 +363,20 @@ export function Dashboard() {
               Throughput
             </h2>
             <p className="gz-panel__sub">
-              MiB/s, {rangeText}
+              {chart.unit}, {rangeText}
               {series ? `, ${stepLabel(series.step_seconds)} buckets` : ""}
             </p>
           </div>
           <ChartLegend
             items={[
-              { label: "Network", value: (network / MIB).toFixed(1) },
-              { label: "Decoded", value: (decoded / MIB).toFixed(1) },
+              { label: "Network", value: (network / chart.scale).toFixed(1) },
+              { label: "Decoded", value: (decoded / chart.scale).toFixed(1) },
               ...(limit > 0
                 ? [
                     {
                       label: "Limit",
                       color: "var(--az-faint)",
-                      value: String(Math.round(limit / MIB)),
+                      value: String(Math.round(limit / chart.scale)),
                     },
                   ]
                 : []),
@@ -380,7 +392,7 @@ export function Dashboard() {
               ...(limit > 0
                 ? [
                     {
-                      data: net.map(() => limit / MIB),
+                      data: net.map(() => limit / chart.scale),
                       color: "var(--az-faint)",
                     },
                   ]

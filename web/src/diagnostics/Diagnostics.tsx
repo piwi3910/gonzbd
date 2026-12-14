@@ -10,7 +10,12 @@ import {
   Meter,
   SegmentedControl,
 } from "../ds/index.ts";
-import { formatBytes, formatSpeed } from "../format.ts";
+import {
+  formatBytes,
+  formatSpeed,
+  localizeRates,
+  useSpeedMode,
+} from "../format.ts";
 import { hrefFor } from "../router.ts";
 import { PageHead } from "../shell/PageHead.tsx";
 import { ErrorAlert, LoadingBlock } from "../states/States.tsx";
@@ -58,6 +63,7 @@ function Kv({ label, children }: { label: string; children: ReactNode }) {
 
 /** Diagnostics: the likely limit with its evidence, the pipeline, the process and the benchmark. */
 export function Diagnostics() {
+  useSpeedMode();
   const [range, setRange] = useState("5m");
   const { summary, history, error } = useMetrics();
   const verdict = useVerdict(range);
@@ -183,7 +189,7 @@ function VerdictAlert({
           </Button>
         }
       >
-        {verdict.summary}
+        {localizeRates(verdict.summary)}
       </Alert>
       {open && (
         <section
@@ -206,7 +212,7 @@ function VerdictAlert({
               <div key={f.name} className="gz-kv gz-dg-ev">
                 <span>
                   {f.label}
-                  {f.note && <small>{f.note}</small>}
+                  {f.note && <small>{localizeRates(f.note)}</small>}
                 </span>
                 <span className="gz-mono">{factText(f)}</span>
               </div>
@@ -310,6 +316,7 @@ const Arrow = () => (
 );
 
 function PipelineCard({ s }: { s: MetricsSummary }) {
+  useSpeedMode();
   const servers = (s.servers ?? []).filter((v) => v.enabled);
   const conns = servers.reduce((a, v) => a + v.active_connections, 0);
   const ceiling = servers.reduce((a, v) => a + v.connection_ceiling, 0);

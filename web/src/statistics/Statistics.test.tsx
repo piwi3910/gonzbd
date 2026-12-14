@@ -229,7 +229,7 @@ describe("Statistics screen", () => {
     expect(
       within(card("Jobs finished")).getByText("98.2% succeeded"),
     ).toBeTruthy();
-    expect(within(card("Average speed")).getByText("71.4")).toBeTruthy();
+    expect(within(card("Average speed")).getByText("68.1")).toBeTruthy();
     expect(within(card("Saved by repair")).getByText("117")).toBeTruthy();
     expect(within(card("Fallback used")).getByText("0.41")).toBeTruthy();
     expect(
@@ -321,10 +321,10 @@ describe("Statistics screen", () => {
     setup();
     const h = await waitFor(() => section("When downloads run"));
     expect(
-      within(h).getByRole("img", { name: /71\.4 MB\/s overall/ }),
+      within(h).getByRole("img", { name: /68\.1 MiB\/s overall/ }),
     ).toBeTruthy();
-    expect(h.querySelectorAll('[title$="MB/s"]').length).toBe(7 * 23);
-    expect(h.querySelector('[title="Mon 00:00 · 80.0 MB/s"]')).toBeTruthy();
+    expect(h.querySelectorAll('[title$="MiB/s"]').length).toBe(7 * 23);
+    expect(h.querySelector('[title="Mon 00:00 · 76.3 MiB/s"]')).toBeTruthy();
     expect(h.querySelector('[title="Mon 12:00 · idle"]')).toBeTruthy();
 
     const d = section("Time to done");
