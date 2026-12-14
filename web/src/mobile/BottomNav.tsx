@@ -1,6 +1,8 @@
 import { useState } from "react";
 import { Icon, Modal } from "../ds/index.ts";
-import { t } from "../i18n/index.ts";
+import { t, useLanguage } from "../i18n/index.ts";
+import { menuItems, pick } from "../plugins/model.ts";
+import { usePlugins } from "../plugins/store.ts";
 import { hrefFor, navFor, type Route, type RouteKey } from "../router.ts";
 import "./mobile.css";
 
@@ -39,8 +41,12 @@ export function BottomNav({
   onSignOut?: () => void;
 }) {
   const [more, setMore] = useState(false);
+  const lang = useLanguage();
+  const plugin = menuItems(usePlugins().plugins);
   const active = navFor(route);
-  const inMore = MORE.some((m) => m.route === active || m.route === route);
+  const inMore =
+    route === "plugin" ||
+    MORE.some((m) => m.route === active || m.route === route);
   return (
     <>
       <nav className="gz-bottomnav" aria-label={t("mobile.bottomNav.aria")}>
@@ -76,6 +82,17 @@ export function BottomNav({
               <a href={hrefFor(m.route)} onClick={() => setMore(false)}>
                 <Icon name={m.icon} size={18} />
                 {t(m.label)}
+              </a>
+            </li>
+          ))}
+          {plugin.map((m) => (
+            <li key={m.id}>
+              <a
+                href={hrefFor("plugin", m.param)}
+                onClick={() => setMore(false)}
+              >
+                <Icon name={m.icon} size={18} />
+                {pick(m.label, lang)}
               </a>
             </li>
           ))}

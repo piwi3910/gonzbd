@@ -61,6 +61,7 @@ import {
 import { PostProcessingCard } from "./PostProcessingCard.tsx";
 import { ServersCard } from "./ServersCard.tsx";
 import { incompleteVolume, StorageCard } from "./StorageCard.tsx";
+import { PluginPanels } from "../plugins/PluginPanels.tsx";
 import "./dashboard.css";
 import "./cards.css";
 
@@ -723,6 +724,11 @@ export function Dashboard() {
               {render[c.id]?.()}
             </div>
           ))}
+        </div>
+      )}
+      {loaded && (
+        <div className="gz-plugin-dash">
+          <PluginPanels slot="dashboard" />
         </div>
       )}
       {actions.nodes}

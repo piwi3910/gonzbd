@@ -14,7 +14,10 @@ function onEvent(event) {
   if (event.type === "job.added") {
     const seen = Number(gonzbd.kv.get("seen") || 0) + 1;
     gonzbd.kv.set("seen", String(seen));
-    console.info("job " + seen + ": " + event.job.name);
+    // The settings form of the manifest: the values come from Settings > Plugin settings.
+    console.info(
+      gonzbd.settings.get("greeting") + " " + seen + ": " + event.job.name,
+    );
 
     const name = event.job.name.toUpperCase();
     if (
@@ -26,13 +29,21 @@ function onEvent(event) {
     return;
   }
 
-  if (event.type === "job.completed" && event.job) {
+  if (
+    event.type === "job.completed" &&
+    event.job &&
+    gonzbd.settings.get("post_completed") !== false
+  ) {
     // Needs the "http" capability and hooks.example.org in "hosts".
     try {
       gonzbd.http.fetch({
         url: "https://hooks.example.org/gonzbd",
         method: "POST",
-        headers: { "Content-Type": "application/json" },
+        headers: {
+          "Content-Type": "application/json",
+          // A secret field: only the plugin can read it, the interface never shows it again.
+          Authorization: "Bearer " + (gonzbd.settings.get("token") || ""),
+        },
         body: JSON.stringify({ text: event.job.name + " is done" }),
       });
     } catch (e) {

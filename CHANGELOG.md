@@ -35,6 +35,21 @@ All notable changes to gonzbd are recorded here. The format follows
   `plugin-trust-keys`, `plugins/{id}/update`, `DELETE plugins/{id}`; `GET
 plugins/{id}` and the list gain `install`, `ui`, `approval_needed` and `stats`, and
   `enable` accepts an optional `approve` body.
+- Plugin interface (GONZBD-198, GONZBD-ADR-16). A plugin that declares the new `ui`
+  capability can add menu entries (with an icon from a fixed set and a label per
+  language), pages at `#/plugins/<id>/<page>` and panels in the job page, the details of
+  a finished job and the dashboard. They are served from `/plugin-ui/<id>/` under a strict
+  Content-Security-Policy, with no cookie read, and shown in an iframe with
+  `sandbox="allow-scripts"` only, so a page cannot read the session cookie, reach the API,
+  touch the page around it or navigate it. A page talks to gonzbd through a postMessage
+  bridge whose methods map to the plugin's capabilities (jobs, storage, HTTP through gonzbd
+  to the declared hosts, theme, language, resize, navigate) and are checked again by
+  the server. A plugin's `settings` is now a form (text, secret, number, boolean, select,
+  list, with validation, help and labels per language) drawn by gonzbd in Settings >
+  Plugin settings; secrets are stored apart, sealed in backups and never returned, and
+  the plugin reads its values with `settings.get`. API, additive: `GET` and `PUT
+/api/v1/plugins/{id}/settings`, `POST /api/v1/plugins/{id}/bridge`, `ui` in a plugin's
+  description and `ui` among its capabilities. See [Plugins](docs/plugins.md).
 - Newznab indexers and search inside gonzbd (GONZBD-201, GONZBD-202,
   GONZBD-ADR-17). Settings > Indexers stores indexers with an API key that is
   sealed in backups and masked everywhere, the categories to search, limits of

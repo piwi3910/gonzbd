@@ -56,10 +56,13 @@ const (
 	CapKV Capability = "kv"
 	// CapLog lets it write to its log.
 	CapLog Capability = "log"
+	// CapUI lets it add menu entries, pages and panels to the interface (the "ui"
+	// section of the manifest), shown in a sandboxed frame.
+	CapUI Capability = "ui"
 )
 
 // Capabilities lists every capability.
-var Capabilities = []Capability{CapEvents, CapJobRead, CapJobWrite, CapHTTP, CapKV, CapLog}
+var Capabilities = []Capability{CapEvents, CapJobRead, CapJobWrite, CapHTTP, CapKV, CapLog, CapUI}
 
 // Hook names. The first two run in the job's own path and may change the job;
 // the others are told after the fact and their reply is ignored.
@@ -131,10 +134,11 @@ type Manifest struct {
 	// MinGonzbd is the oldest gonzbd version the plugin works with.
 	MinGonzbd string `json:"min_gonzbd,omitempty"`
 	Limits    Limits `json:"limits,omitempty"`
-	// Settings is the plugin's settings schema (a JSON object). It is carried and
-	// shown by the API; the screens that render it come with the plugin manager
-	// (GONZBD-198, GONZBD-199).
+	// Settings is the plugin's settings form, see SettingsSchema. gonzbd renders it
+	// inside Settings and stores the values (GONZBD-198).
 	Settings json.RawMessage `json:"settings,omitempty"`
+	// UI adds menu entries, pages and panels to the interface; it needs CapUI.
+	UI *UI `json:"ui,omitempty"`
 }
 
 var (
@@ -253,6 +257,24 @@ func (m *Manifest) Validate() error {
 		if len(m.Settings) > 64<<10 || json.Unmarshal(m.Settings, &obj) != nil || obj == nil {
 			return errors.New("manifest: settings must be a JSON object of at most 64 KiB")
 		}
+		schema, err := ParseSettings(m.Settings)
+		if err != nil {
+			return fmt.Errorf("manifest: %w", err)
+		}
+		if len(schema.Fields) > 0 && !m.Has(CapKV) {
+			return errors.New(`manifest: a settings form stores its values in the plugin's storage and needs the "kv" capability`)
+		}
+	}
+	if m.UI != nil {
+		if !m.Has(CapUI) {
+			return errors.New(`manifest: "ui" needs the "ui" capability`)
+		}
+		if err := m.UI.validate(); err != nil {
+			return fmt.Errorf("manifest: %w", err)
+		}
+	}
+	if m.Has(CapUI) && m.UI == nil {
+		return errors.New(`manifest: the "ui" capability needs a "ui" section`)
 	}
 	return nil
 }

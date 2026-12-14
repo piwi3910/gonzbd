@@ -6,6 +6,14 @@ has seen, and posts finished jobs to a chat webhook.
 - `gonzbd-plugin.json` declares what it needs: `events` (to get `job.added` and
   `job.completed`), `job.write` (to change the priority), `kv` (the counter), `log`
   and `http` with the one host it may call.
+- `ui/` is what the plugin adds to the interface (the `ui` capability and the `ui`
+  section of the manifest): a menu entry that opens a page, and a panel in the job
+  page. They run in a sandboxed frame and reach gonzbd only through the bridge, with
+  `ui/gonzbd-ui.js`; copy that file into your own plugin. See
+  [the interface of a plugin](../../../docs/plugins.md#the-interface-of-a-plugin).
+- `settings` in the manifest is a form (a text, a switch and a secret): gonzbd draws it
+  in Settings > Plugin settings and `index.js` reads the values with
+  `gonzbd.settings.get("greeting")`.
 - `index.js` defines `onEvent(event)`. What it returns is the reply: nothing for no
   change, or `{ change: { priority: 1 } }`.
 

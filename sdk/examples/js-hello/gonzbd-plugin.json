@@ -1,13 +1,84 @@
 {
   "id": "js-hello",
   "name": "Proper and repack first (JavaScript)",
-  "version": "1.0.0",
-  "description": "Starts jobs named PROPER or REPACK with high priority, and posts finished jobs to a chat webhook.",
+  "version": "1.1.0",
+  "description": "Starts jobs named PROPER or REPACK with high priority, and posts finished jobs to a chat webhook. Has a page, a job panel and a settings form to show the interface.",
   "kind": "js",
   "entry": "index.js",
-  "capabilities": ["events", "job.write", "kv", "log", "http"],
+  "capabilities": [
+    "events",
+    "job.read",
+    "job.write",
+    "kv",
+    "log",
+    "http",
+    "ui"
+  ],
   "hooks": ["job.added", "job.completed"],
   "hosts": ["hooks.example.org"],
   "min_gonzbd": "0.1.0",
-  "limits": { "timeout_ms": 2000, "memory_mb": 32 }
+  "limits": { "timeout_ms": 2000, "memory_mb": 32 },
+  "settings": {
+    "fields": [
+      {
+        "key": "greeting",
+        "type": "text",
+        "label": { "en": "Greeting", "nl": "Begroeting" },
+        "help": {
+          "en": "Written to the plugin's log for each new job.",
+          "nl": "Wordt voor elke nieuwe job in het log van de plug-in geschreven."
+        },
+        "default": "New job",
+        "max_length": 40
+      },
+      {
+        "key": "post_completed",
+        "type": "boolean",
+        "label": {
+          "en": "Post finished jobs",
+          "nl": "Voltooide jobs doorgeven"
+        },
+        "help": {
+          "en": "Send a line to the chat webhook when a job completes.",
+          "nl": "Stuur een regel naar de chat-webhook als een job klaar is."
+        },
+        "default": true
+      },
+      {
+        "key": "token",
+        "type": "secret",
+        "label": { "en": "Webhook token", "nl": "Webhook-token" },
+        "help": {
+          "en": "Sent as a bearer token. Never shown again after saving.",
+          "nl": "Wordt als bearer-token meegestuurd. Na het opslaan nooit meer zichtbaar."
+        }
+      }
+    ]
+  },
+  "ui": {
+    "menu": [
+      {
+        "id": "hello",
+        "icon": "puzzle",
+        "label": { "en": "Hello", "nl": "Hallo" },
+        "page": "hello"
+      }
+    ],
+    "pages": [
+      {
+        "id": "hello",
+        "title": { "en": "Hello from js-hello", "nl": "Hallo van js-hello" },
+        "entry": "index.html"
+      }
+    ],
+    "panels": [
+      {
+        "id": "job",
+        "slot": "job-detail",
+        "title": { "en": "Seen by js-hello", "nl": "Gezien door js-hello" },
+        "entry": "panel.html",
+        "height": 120
+      }
+    ]
+  }
 }

@@ -1947,6 +1947,102 @@ paths:
                         source: { type: string, enum: [plugin, host] }
         "404": { $ref: "#/components/responses/Error" }
         "501": { $ref: "#/components/responses/Error" }
+  /api/v1/plugins/{id}/settings:
+    parameters:
+      - name: id
+        in: path
+        required: true
+        schema: { type: string }
+    get:
+      x-required-scope: read
+      summary: The values of a plugin's settings form (GONZBD-198)
+      description: >
+        The form is the `settings` of the plugin (its fields: text, secret,
+        number, boolean, select, list). `values` holds what is saved, else the
+        field's default. A secret field's value is never returned: `secrets_set`
+        lists the secret fields that hold one. Works while the plugin is off.
+      responses:
+        "200":
+          description: The values.
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/PluginSettings" }
+        "404": { $ref: "#/components/responses/Error" }
+        "501": { $ref: "#/components/responses/Error" }
+    put:
+      x-required-scope: admin
+      summary: Save the values of a plugin's settings form
+      description: >
+        Sends only the fields that change. A field that is left out stays;
+        `null` returns it to its default, or clears a secret. A secret is sent
+        as text, never empty. The update is checked against the form and saved
+        whole or not at all; a refusal is a 400 whose `field` names the field.
+        The values are stored in the plugin's storage, secrets apart from it
+        and sealed in backups. The plugin reads them with `settings.get`.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [values]
+              properties:
+                values:
+                  type: object
+                  additionalProperties: true
+      responses:
+        "200":
+          description: The values as they are now.
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/PluginSettings" }
+        "400": { $ref: "#/components/responses/Error" }
+        "404": { $ref: "#/components/responses/Error" }
+        "422": { $ref: "#/components/responses/Error" }
+        "501": { $ref: "#/components/responses/Error" }
+  /api/v1/plugins/{id}/bridge:
+    parameters:
+      - name: id
+        in: path
+        required: true
+        schema: { type: string }
+    post:
+      x-required-scope: admin
+      summary: Run a host operation for a plugin's page or panel (GONZBD-198)
+      description: >
+        What the postMessage bridge of the interface sends for a plugin's
+        sandboxed page. `op` is one of `log`, `job.get`, `job.change`,
+        `http.fetch`, `kv.get`, `kv.set`, `kv.delete`, `kv.list`, `plugin.info`;
+        the plugin must be on, declare the `ui` capability and hold the
+        capability that guards the operation (the same as for its code), else
+        `403` with `reason` `capability_denied` or `host_denied`. The plugin's
+        own API key cannot call this.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [op]
+              properties:
+                op: { type: string }
+                args: { type: object, additionalProperties: true }
+      responses:
+        "200":
+          description: The result of the operation.
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [result]
+                properties:
+                  result: { type: object, additionalProperties: true }
+        "400": { $ref: "#/components/responses/Error" }
+        "403": { $ref: "#/components/responses/Error" }
+        "404": { $ref: "#/components/responses/Error" }
+        "413": { $ref: "#/components/responses/Error" }
+        "502": { $ref: "#/components/responses/Error" }
+        "501": { $ref: "#/components/responses/Error" }
   /api/v1/plugins/{id}/key:
     parameters:
       - name: id
@@ -10584,6 +10680,18 @@ components:
           description: >
             Names this instance's backup key (never the key itself); see
             POST /api/v1/backups/key.
+    PluginSettings:
+      type: object
+      required: [values, secrets_set]
+      properties:
+        values:
+          type: object
+          additionalProperties: true
+          description: "Field key to value. A secret's value is never here."
+        secrets_set:
+          type: array
+          items: { type: string }
+          description: "The secret fields that hold a value."
     Plugin:
       type: object
       required:
@@ -10614,7 +10722,10 @@ components:
         capabilities:
           type: array
           items:
-            { type: string, enum: [events, job.read, job.write, http, kv, log] }
+            {
+              type: string,
+              enum: [events, job.read, job.write, http, kv, log, ui],
+            }
         hooks:
           type: array
           items:
@@ -10630,8 +10741,47 @@ components:
         settings:
           {
             type: object,
-            description: "The settings schema of the manifest; carried for the plugin manager (GONZBD-198).",
+            description: "The settings form of the manifest: `fields`, each with a key, a type (text, secret, number, boolean, select, list), labels per locale (English is required), help, and the rules of its type.",
           }
+        ui:
+          type: object
+          description: "What the plugin adds to the interface (GONZBD-198): menu entries, pages and panels. Needs the ui capability."
+          properties:
+            dir: { type: string }
+            menu:
+              type: array
+              items:
+                type: object
+                properties:
+                  id: { type: string }
+                  icon: { type: string }
+                  label:
+                    { type: object, additionalProperties: { type: string } }
+                  page: { type: string }
+            pages:
+              type: array
+              items:
+                type: object
+                properties:
+                  id: { type: string }
+                  title:
+                    { type: object, additionalProperties: { type: string } }
+                  entry: { type: string }
+            panels:
+              type: array
+              items:
+                type: object
+                properties:
+                  id: { type: string }
+                  slot:
+                    {
+                      type: string,
+                      enum: [job-detail, history-detail, dashboard],
+                    }
+                  title:
+                    { type: object, additionalProperties: { type: string } }
+                  entry: { type: string }
+                  height: { type: integer }
         state: { type: string, enum: [enabled, disabled, unusable] }
         enabled: { type: boolean }
         disabled_reason:
