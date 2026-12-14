@@ -331,6 +331,9 @@ func viewerMay(method, path string) bool {
 		return true
 	case method == http.MethodDelete && (strings.HasPrefix(path, "/api/v1/auth/passkeys/") || strings.HasPrefix(path, "/api/v1/sessions/")):
 		return true
+	// The bridge of a plugin's page: a viewer's page may read; the handler refuses it the operations that change something.
+	case bridgeCall(method, path):
+		return true
 	// A viewer's own tokens: the handler allows only read tokens for a viewer.
 	case method == http.MethodPost && path == "/api/v1/me/tokens",
 		method == http.MethodDelete && strings.HasPrefix(path, "/api/v1/me/tokens/"):

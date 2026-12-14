@@ -34,7 +34,8 @@ plugins/{id}` and the list gain `install`, `ui_slots`, `approval_needed` and `st
   touch the page around it or navigate it. A page talks to gonzbd through a postMessage
   bridge whose methods map to the plugin's capabilities (jobs, storage, HTTP through gonzbd
   to the declared hosts, theme, language, resize, navigate) and are checked again by
-  the server. A plugin's `settings` is now a form (text, secret, number, boolean, select,
+  the server, as the signed-in account: a read-only account's page reads, and what changes
+  something (jobs, storage, HTTP) needs write. A plugin's `settings` is now a form (text, secret, number, boolean, select,
   list, with validation, help and labels per language) drawn by gonzbd in Settings >
   Plugin settings; secrets are stored apart, sealed in backups and never returned, and
   the plugin reads its values with `settings.get`. API, additive: `GET` and `PUT

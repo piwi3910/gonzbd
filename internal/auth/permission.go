@@ -1,6 +1,7 @@
 package auth
 
 import (
+	"context"
 	"net/http"
 	"strings"
 
@@ -173,9 +174,53 @@ func levelAllows(l Level, method, path string) bool {
 	case l >= LevelAdmin:
 		return true
 	case l == LevelWrite:
-		return writeMay(method, path)
+		return writeMay(method, path) || bridgeCall(method, path)
 	}
-	return false
+	return bridgeCall(method, path)
+}
+
+// bridgeCall is a call of a plugin's sandboxed page, through the interface: POST
+// /api/v1/plugins/{id}/bridge. Any signed-in account may make it, because the page also reads
+// for a viewer; which operation runs is decided by the level of the account (see
+// plugins.UIOpWrites): the ones that change something need write.
+func bridgeCall(method, path string) bool {
+	rest, ok := strings.CutPrefix(path, "/api/v1/plugins/")
+	if !ok || method != http.MethodPost {
+		return false
+	}
+	id, ok := strings.CutSuffix(rest, "/bridge")
+	return ok && id != "" && !strings.Contains(id, "/")
+}
+
+// LevelFromContext is the level of the credential the middleware signed the request in with: a
+// session's is its role's (an admin writes, a viewer reads), a token's is its effective level, a
+// per-app key's follows its scope. ok is false when the request did not pass the middleware.
+func LevelFromContext(ctx context.Context) (Level, bool) {
+	if l, ok := ctx.Value(levelKey{}).(Level); ok {
+		return l, true
+	}
+	if sess, ok := ctx.Value(ctxKey{}).(sessionInfo); ok {
+		return roleLevel(sess.user.Role), true
+	}
+	if p, ok := ctx.Value(principalKey{}).(principal); ok {
+		if p.hasUser || p.byPlugin {
+			return p.level, true
+		}
+		switch apikeys.Scope(p.cred.Scope) {
+		case apikeys.ScopeMain, apikeys.ScopeFull:
+			return LevelAdmin, true
+		}
+		return LevelRead, true
+	}
+	return LevelNone, false
+}
+
+type levelKey struct{}
+
+// WithLevel returns a context that LevelFromContext answers with the level, for tests of
+// handlers that run without the middleware.
+func WithLevel(ctx context.Context, l Level) context.Context {
+	return context.WithValue(ctx, levelKey{}, l)
 }
 
 // addEndpoint is a call that adds jobs: the submission and the two checks a client makes first.
@@ -199,9 +244,9 @@ func keyAllows(sc apikeys.Scope, method, path string) bool {
 	case apikeys.ScopeMain, apikeys.ScopeFull:
 		return levelAllows(LevelAdmin, method, path)
 	case apikeys.ScopeReadOnly:
-		return levelAllows(LevelRead, method, path)
+		return !bridgeCall(method, path) && levelAllows(LevelRead, method, path)
 	case apikeys.ScopeAddOnly:
-		return addEndpoint(method, path) || levelAllows(LevelRead, method, path)
+		return addEndpoint(method, path) || (!bridgeCall(method, path) && levelAllows(LevelRead, method, path))
 	case apikeys.ScopeNZB, apikeys.ScopeOwnJobs:
 		return addEndpoint(method, path)
 	}

@@ -335,6 +335,15 @@ var uiOps = map[string]bool{
 	"kv.get": true, "kv.set": true, "kv.delete": true, "kv.list": true, "plugin.info": true,
 }
 
+// uiWriteOps are the operations of the bridge that change something: a job, the plugin's
+// storage, or a request to a host. The others only read (or log). The API lets a caller whose
+// role only reads run the second kind and refuses it the first.
+var uiWriteOps = map[string]bool{"job.change": true, "kv.set": true, "kv.delete": true, "http.fetch": true}
+
+// UIOpWrites reports whether an operation of the bridge changes something. An operation that is
+// none of the bridge's counts as a write, so a name added later is guarded until it is classified.
+func UIOpWrites(op string) bool { return uiWriteOps[op] || !uiOps[op] }
+
 // Errors of UICall besides *HostError.
 var (
 	// ErrNoUI means the plugin is not switched on or has no ui capability.
