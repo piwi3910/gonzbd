@@ -7,6 +7,7 @@ import (
 	"strconv"
 	"strings"
 
+	"github.com/piwi3910/gonzbd/internal/categories"
 	"github.com/piwi3910/gonzbd/internal/unwanted"
 )
 
@@ -21,6 +22,7 @@ const (
 	KeyUnwantedExts     = "unwanted_extensions"
 	KeyUnwantedAction   = "unwanted_action"
 	KeyEncryptedAction  = "encrypted_action"
+	KeyDuplicateAction  = "duplicate_action"
 )
 
 // What to do with a job whose archive is encrypted and no password opens.
@@ -124,6 +126,19 @@ func (st *Store) EncryptedAction(ctx context.Context) (string, error) {
 	return v, nil
 }
 
+// DefaultDuplicateAction is the global duplicate action until one is stored.
+const DefaultDuplicateAction = "refuse"
+
+// DuplicateAction returns the global default for a job that duplicates another
+// one (GONZBD-181); "refuse" until one is stored.
+func (st *Store) DuplicateAction(ctx context.Context) (string, error) {
+	v, ok, err := st.Get(ctx, KeyDuplicateAction)
+	if err != nil || !ok || !categories.ValidDuplicateAction(v) {
+		return DefaultDuplicateAction, err
+	}
+	return v, nil
+}
+
 // PasswordAttempts returns how many list passwords are tried per archive.
 func (st *Store) PasswordAttempts(ctx context.Context) (int, error) {
 	n, err := st.getInt(ctx, KeyPasswordAttempts, DefaultPasswordTries)
@@ -147,7 +162,10 @@ func (st *Store) readUnpack(ctx context.Context, p *PostProcess) error {
 		return err
 	}
 	p.UnwantedMode, p.UnwantedExtensions, p.UnwantedAction = r.Mode, r.Extensions, r.Action
-	p.EncryptedAction, err = st.EncryptedAction(ctx)
+	if p.EncryptedAction, err = st.EncryptedAction(ctx); err != nil {
+		return err
+	}
+	p.DuplicateAction, err = st.DuplicateAction(ctx)
 	return err
 }
 
@@ -160,6 +178,7 @@ func (p PostProcess) unpackValues() map[string]string {
 		KeyUnwantedExts:     string(exts),
 		KeyUnwantedAction:   p.UnwantedAction,
 		KeyEncryptedAction:  p.EncryptedAction,
+		KeyDuplicateAction:  p.DuplicateAction,
 	}
 }
 

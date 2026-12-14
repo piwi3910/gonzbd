@@ -238,6 +238,9 @@ paths:
                 encrypted_action:
                   type: string
                   enum: ["", continue, pause, fail]
+                duplicate_action:
+                  type: string
+                  enum: ["", refuse, allow, pause, fail, backup]
       responses:
         "200":
           description: The stored category. A field the body leaves out keeps its stored value (a new category takes the default).
@@ -582,7 +585,10 @@ paths:
       summary: Retry a failed job
       description: >
         Mode download queues the job again: the articles already written are
-        kept and the missing ones are asked of every server again. Mode
+        kept and only the missing ones are asked of every server again. The
+        job's explanation then says how many articles are kept; when the
+        partial files were removed it says that all articles download again.
+        Mode
         postprocess is POST /jobs/{id}/postprocess.
       requestBody:
         required: true
@@ -5909,6 +5915,45 @@ components:
             holds the job with the reason until the user resumes it, fail
             fails it with code encrypted_no_password. Empty follows the
             encrypted_action of /settings/postprocess.
+        duplicate_action:
+          type: string
+          enum: ["", refuse, allow, pause, fail, backup]
+          description: >
+            What happens to the category's jobs that duplicate another job
+            (GONZBD-181; see duplicate_action of /settings/postprocess).
+            Empty follows the global default.
+    JobDuplicate:
+      type: object
+      nullable: true
+      description: >
+        Set on a job that duplicates another one (GONZBD-181): how it was
+        recognised, what was done about it and which job it duplicates. Null
+        for a job that does not.
+      required: [reason, action, backup, original_id, original_name]
+      properties:
+        reason:
+          type: string
+          enum: [hash, name, smart]
+          description: >
+            hash is the same NZB content, name the same name and size, smart
+            the same movie (title and year) or episode (series, season and
+            episode, or air date). A PROPER or REPACK of a release passes
+            once.
+        detail:
+          type: string
+          description: What matched, for display ("Some Show S02E05").
+        action:
+          type: string
+          enum: [allow, pause, fail, backup]
+        backup:
+          type: boolean
+          description: >
+            True while the job waits as a backup: it returns to the queue when
+            the original fails and is cancelled when the original completes.
+        original_id: { type: string }
+        original_name:
+          type: string
+          description: The name the original had; it stays when the original is deleted.
     HistoryJob:
       allOf:
         - { $ref: "#/components/schemas/Job" }
@@ -5919,6 +5964,8 @@ components:
               enum: [completed, repaired, failed, cancelled]
             download_seconds: { type: integer }
             postprocess_seconds: { type: integer }
+            duplicate:
+              $ref: "#/components/schemas/JobDuplicate"
             output_path:
               {
                 type: string,
@@ -6630,6 +6677,8 @@ components:
                 client:
                   type: string
                   description: The host an NZB was fetched from; empty for an upload.
+            duplicate:
+              $ref: "#/components/schemas/JobDuplicate"
             held_by:
               type: object
               nullable: true
@@ -7735,6 +7784,21 @@ components:
             as it is, pause holds the job until the user adds a password and
             resumes, fail fails it with code encrypted_no_password. Categories
             override it.
+        duplicate_action:
+          type: string
+          enum: [refuse, allow, pause, fail, backup]
+          default: refuse
+          description: >
+            What happens to a job that duplicates another one that is not failed
+            or cancelled (GONZBD-181). refuse refuses an exact copy (the same
+            NZB, or the same name and size) with an error and adds a similar
+            release; the others apply to exact copies and to the same movie
+            (title and year) or episode (series, season and episode, or air
+            date) alike: allow adds the job with a note naming the original,
+            pause adds it paused, fail adds it as failed so it shows in the
+            history, backup adds it paused and starts it when the original
+            fails. A PROPER or REPACK of a release passes once. The SABnzbd API
+            add calls honour it. Categories override it.
     WatchSettings:
       type: object
       properties:

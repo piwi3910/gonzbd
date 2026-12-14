@@ -242,17 +242,25 @@ func (r *Repo) transition(ctx context.Context, id string, to State, explanation 
 	if RequiresExplanation(to) && strings.TrimSpace(explanation) == "" {
 		return fmt.Errorf("%w: %s", ErrExplanationRequired, to)
 	}
+	var settled []string
 	err := r.s.Tx(ctx, func(tx *sql.Tx) error {
-		return r.transitionTx(ctx, tx, id, to, explanation, code)
+		settled = nil
+		return r.transitionTx(ctx, tx, id, to, explanation, code, &settled)
 	})
 	if err == nil {
 		r.changed(ctx, id)
+		for _, b := range settled {
+			r.changed(ctx, b)
+		}
 	}
 	return err
 }
 
-// transitionTx is Transition inside the caller's transaction.
-func (r *Repo) transitionTx(ctx context.Context, tx *sql.Tx, id string, to State, explanation string, code FailureCode) error {
+// transitionTx is Transition inside the caller's transaction. A job that
+// fails or completes settles its duplicate backups (GONZBD-181); settled, when
+// not nil, receives the ids of the backups it changed so the caller can tell
+// the observers after the commit.
+func (r *Repo) transitionTx(ctx context.Context, tx *sql.Tx, id string, to State, explanation string, code FailureCode, settled *[]string) error {
 	var cur string
 	err := tx.QueryRowContext(ctx, `SELECT state FROM jobs WHERE id = ?`, id).Scan(&cur)
 	if errors.Is(err, sql.ErrNoRows) {
@@ -283,6 +291,13 @@ func (r *Repo) transitionTx(ctx context.Context, tx *sql.Tx, id string, to State
 	_, err = tx.ExecContext(ctx,
 		`INSERT INTO job_history(job_id, from_state, to_state, explanation, at) VALUES (?, ?, ?, ?, ?)`,
 		id, string(from), string(to), explanation, now)
+	if err != nil {
+		return err
+	}
+	ids, err := r.settleBackupsTx(ctx, tx, id, to)
+	if settled != nil {
+		*settled = append(*settled, ids...)
+	}
 	return err
 }
 

@@ -123,6 +123,9 @@ type Options struct {
 	// The address policy then applies to the target the proxy would reach,
 	// checked before the request, instead of the connection.
 	Proxy func(*http.Request) (*url.URL, error)
+	// DuplicateAction, when set, is the global default action for a job that
+	// duplicates another one (GONZBD-181; see dup.go); nil means "refuse".
+	DuplicateAction func(context.Context) string
 	// OnStored, when set, is called for every job that is recorded with its
 	// NZB (a submitted NZB, or a fetched one once it is stored), after the
 	// submission is durable. It runs on the submitting goroutine: it must
@@ -286,13 +289,11 @@ func (s *Service) storeChecked(ctx context.Context, news []job.NewJob, skip []bo
 			return nil, &ErrDuplicate{ExistingName: n.Name}
 		}
 		seen[n.NZBHash] = true
-		ex, ok, err := s.o.Jobs.FindDuplicate(ctx, n.NZBHash, n.Name, n.Bytes, "")
+		dup, err := s.decideDuplicate(ctx, n.Category, n.NZBHash, n.Name, n.Bytes, "")
 		if err != nil {
 			return nil, err
 		}
-		if ok {
-			return nil, &ErrDuplicate{ExistingID: ex.ID, ExistingName: ex.Name}
-		}
+		news[i].Dup = dup
 	}
 	return s.store(ctx, news)
 }

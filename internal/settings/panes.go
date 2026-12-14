@@ -6,6 +6,7 @@ import (
 	"strconv"
 	"strings"
 
+	"github.com/piwi3910/gonzbd/internal/categories"
 	"github.com/piwi3910/gonzbd/internal/unwanted"
 )
 
@@ -91,6 +92,11 @@ type PostProcess struct {
 	// EncryptedAction is "continue", "pause" or "fail": what happens to a job
 	// whose archive is encrypted and no password opens. Categories override it.
 	EncryptedAction string `json:"encrypted_action"`
+	// DuplicateAction is what happens to a job that duplicates another one:
+	// "refuse" (the default: an exact copy is refused, a similar release is
+	// added), "allow", "pause", "fail" or "backup". Categories override it
+	// (GONZBD-181).
+	DuplicateAction string `json:"duplicate_action"`
 }
 
 // ParseExtList splits a list of extensions separated by spaces, commas or
@@ -142,6 +148,8 @@ func (p PostProcess) Validate() (field, msg string) {
 		return "password_attempts", fmt.Sprintf("use a number from 1 to %d", MaxPasswordTries)
 	case !ValidEncryptedAction(p.EncryptedAction):
 		return "encrypted_action", `use "continue", "pause" or "fail"`
+	case !categories.ValidDuplicateAction(p.DuplicateAction):
+		return "duplicate_action", `use "refuse", "allow", "pause", "fail" or "backup"`
 	}
 	return p.Rules().Validate()
 }
@@ -175,7 +183,7 @@ func (st *Store) getInt(ctx context.Context, key string, def int) (int, error) {
 func (st *Store) PostProcess(ctx context.Context, directDefault bool) (PostProcess, error) {
 	p := PostProcess{SampleMin: SampleMin, IncompleteAction: ActionFail, DirectUnpack: directDefault, Deobfuscate: true,
 		PasswordAttempts: DefaultPasswordTries, UnwantedMode: unwanted.ModeOff, UnwantedExtensions: []string{},
-		UnwantedAction: unwanted.ActionPause, EncryptedAction: EncryptedFail}
+		UnwantedAction: unwanted.ActionPause, EncryptedAction: EncryptedFail, DuplicateAction: DefaultDuplicateAction}
 	var err error
 	if p.HealthCheckOnIntake, err = st.getBool(ctx, KeyHealthOnIntake); err != nil {
 		return p, err

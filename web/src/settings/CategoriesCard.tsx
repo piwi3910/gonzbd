@@ -43,7 +43,7 @@ import {
   type StorageDir,
 } from "./StorageSection.tsx";
 import type { PostProcessSettings } from "./PostProcessSection.tsx";
-import { ENCRYPTED_ACTIONS } from "./UnpackingPolicy.tsx";
+import { DUPLICATE_ACTIONS, ENCRYPTED_ACTIONS } from "./UnpackingPolicy.tsx";
 import { PathInput } from "../ui/PathInput.tsx";
 
 // The preset caps are the same fixed limits as the header's limit menu, in the
@@ -86,6 +86,7 @@ interface Draft {
   samples: boolean | null;
   sbl: boolean;
   encrypted: string;
+  duplicate: string;
 }
 
 const emptyDraft: Draft = {
@@ -102,6 +103,7 @@ const emptyDraft: Draft = {
   samples: null,
   sbl: false,
   encrypted: "",
+  duplicate: "",
 };
 
 const toDraft = (c: Category, mode: SpeedMode): Draft => {
@@ -119,6 +121,7 @@ const toDraft = (c: Category, mode: SpeedMode): Draft => {
     samples: f.remove_samples,
     sbl: f.start_before_lower,
     encrypted: f.encrypted_action,
+    duplicate: f.duplicate_action,
   };
 };
 
@@ -181,6 +184,10 @@ export function CategoriesCard({ push }: { push: Push }) {
   const encryptedDefault = (
     ENCRYPTED_ACTIONS.find((a) => a.value === pp.data?.encrypted_action) ??
     ENCRYPTED_ACTIONS[0]
+  ).label.toLowerCase();
+  const duplicateDefault = (
+    DUPLICATE_ACTIONS.find((a) => a.value === pp.data?.duplicate_action) ??
+    DUPLICATE_ACTIONS[0]
   ).label.toLowerCase();
 
   // The folder hint: is it writable, how much room, on which disk.
@@ -271,6 +278,7 @@ export function CategoriesCard({ push }: { push: Push }) {
           match_patterns: draft.patterns,
           start_before_lower: draft.sbl,
           encrypted_action: draft.encrypted,
+          duplicate_action: draft.duplicate,
         },
       });
       push({ tone: "good", title: `Category ${name} saved` });
@@ -618,6 +626,18 @@ export function CategoriesCard({ push }: { push: Push }) {
                 ]}
                 value={draft.encrypted}
                 onChange={(e) => set({ encrypted: e.target.value })}
+              />
+              <Select
+                label="Duplicates"
+                options={[
+                  {
+                    value: "",
+                    label: `Follow the default (${duplicateDefault})`,
+                  },
+                  ...DUPLICATE_ACTIONS,
+                ]}
+                value={draft.duplicate}
+                onChange={(e) => set({ duplicate: e.target.value })}
               />
               <TagInput
                 label="Match names"

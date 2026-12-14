@@ -89,6 +89,24 @@ describe("Password list", () => {
     expect(await screen.findByText("Password settings saved")).toBeTruthy();
   });
 
+  // GONZBD-181: the global default for a job that duplicates another one.
+  it("saves the duplicate action on its own", async () => {
+    const api = setup();
+    await userEvent.selectOptions(
+      await screen.findByLabelText("Duplicate action"),
+      "backup",
+    );
+    await userEvent.click(
+      screen.getByRole("button", { name: "Save duplicate handling" }),
+    );
+    await waitFor(() =>
+      expect(lastPut(api, "/api/v1/settings/postprocess")).toEqual({
+        duplicate_action: "backup",
+      }),
+    );
+    expect(await screen.findByText("Duplicate handling saved")).toBeTruthy();
+  });
+
   it("does not send the list unless it was opened, and refuses a bad limit", async () => {
     const api = setup();
     const tries = await screen.findByLabelText("Passwords tried per archive");

@@ -386,6 +386,7 @@ export function settings137Route(
         unwanted_extensions: ["exe", "scr", "bat"],
         unwanted_action: "pause",
         encrypted_action: "fail",
+        duplicate_action: "refuse",
       });
     case "GET /api/v1/settings/postprocess/passwords":
       return ok({ passwords: ["Summer2019", "p4ssw0rd!"] });
