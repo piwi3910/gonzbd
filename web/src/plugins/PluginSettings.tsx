@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from "react";
+import { useState } from "react";
 import { api } from "../api/client.ts";
 import {
   Alert,
@@ -89,19 +89,14 @@ export function PluginSettings({
     `/api/v1/plugins/${encodeURIComponent(plugin.id)}/settings`,
   );
   const data = load.data;
-  const [draft, setDraft] = useState<Draft>({});
+  // What was edited; null until the first edit, so the form shows the loaded values on its first frame.
+  const [draft, setDraft] = useState<Draft | null>(null);
   const [secrets, setSecrets] = useState<Record<string, string>>({});
   const [cleared, setCleared] = useState<Set<string>>(new Set());
   const [errors, setErrors] = useState<Record<string, string>>({});
   const [busy, setBusy] = useState(false);
   // What was typed in a list field, so a new line can be started: the list is made from it.
   const [lines, setLines] = useState<Record<string, string>>({});
-  const edited = useRef(false);
-
-  useEffect(() => {
-    if (!data || edited.current) return;
-    setDraft({ ...data.values });
-  }, [data]);
 
   if (!data)
     return (
@@ -114,12 +109,9 @@ export function PluginSettings({
     );
 
   const isSet = (k: string) => data.secrets_set.includes(k) && !cleared.has(k);
-  const touch = () => {
-    edited.current = true;
-  };
+  const values: Draft = draft ?? data.values;
   const setField = (k: string, v: unknown) => {
-    touch();
-    setDraft((d) => ({ ...d, [k]: v }));
+    setDraft((d) => ({ ...(d ?? data.values), [k]: v }));
     setErrors((e) => ({ ...e, [k]: "" }));
   };
 
@@ -136,7 +128,7 @@ export function PluginSettings({
           body[f.key] = null;
         continue;
       }
-      const cur = draft[f.key];
+      const cur = values[f.key];
       const msg = check(f, cur, true);
       if (msg) next[f.key] = msg;
       else if (JSON.stringify(cur) !== JSON.stringify(data!.values[f.key]))
@@ -154,9 +146,8 @@ export function PluginSettings({
         `/api/v1/plugins/${encodeURIComponent(plugin.id)}/settings`,
         { method: "PUT", body: { values: body } },
       );
-      edited.current = false;
       load.set(view);
-      setDraft({ ...view.values });
+      setDraft(null);
       setSecrets({});
       setLines({});
       setCleared(new Set());
@@ -178,7 +169,7 @@ export function PluginSettings({
   function control(f: SettingsField) {
     const label = pick(f.label, lang);
     const err = errors[f.key] || undefined;
-    const v = draft[f.key];
+    const v = values[f.key];
     switch (f.type) {
       case "text":
         return (
@@ -210,7 +201,6 @@ export function PluginSettings({
                 value={secrets[f.key] ?? ""}
                 error={err}
                 onChange={(e) => {
-                  touch();
                   setSecrets((s) => ({ ...s, [f.key]: e.target.value }));
                   setErrors((x) => ({ ...x, [f.key]: "" }));
                 }}
@@ -220,7 +210,6 @@ export function PluginSettings({
                   size="sm"
                   variant="secondary"
                   onClick={() => {
-                    touch();
                     setCleared((c) => new Set(c).add(f.key));
                     setSecrets((s) => ({ ...s, [f.key]: "" }));
                   }}
