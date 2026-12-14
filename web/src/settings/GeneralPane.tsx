@@ -6,10 +6,12 @@ import {
   Button,
   Input,
   SegmentedControl,
+  Select,
   SettingsRow,
   SettingsSection,
   Switch,
 } from "../ds/index.ts";
+import { AUTO, LANGUAGES, t } from "../i18n/index.ts";
 import { usePrefs } from "../prefs/prefs.tsx";
 import { LoadState, type Push } from "./common.tsx";
 import { errorField, errorText } from "./helpers.ts";
@@ -19,9 +21,9 @@ import { TimeZonePicker, ZoneClock } from "./TimeZoneField.tsx";
 import { ResetSection } from "./ResetSection.tsx";
 import type { SpeedMode } from "./units.ts";
 
-const SPEED_MODES: { value: SpeedMode; label: string }[] = [
-  { value: "bytes", label: "Bytes (MiB/s)" },
-  { value: "bits", label: "Bits (Mbit/s)" },
+const speedModes = (): { value: SpeedMode; label: string }[] => [
+  { value: "bytes", label: t("settings.general.speedUnits.bytes") },
+  { value: "bits", label: t("settings.general.speedUnits.bits") },
 ];
 
 /** The instance name, the time zone (the Scheduler's own) and the base URL. */
@@ -40,9 +42,27 @@ export function GeneralPane({ push }: { push: Push }) {
   async function setSpeedUnits(speed_units: SpeedMode) {
     try {
       await savePrefs({ speed_units });
-      push({ tone: "good", title: "Speed units saved" });
+      push({ tone: "good", title: t("settings.general.speedUnits.saved") });
     } catch (e) {
-      push({ tone: "bad", title: "Could not save", body: errorText(e) });
+      push({
+        tone: "bad",
+        title: t("common.couldNotSave"),
+        body: errorText(e),
+      });
+    }
+  }
+
+  // The language is the user's own preference too, saved as soon as it is picked.
+  async function setLanguage(language: string) {
+    try {
+      await savePrefs({ language });
+      push({ tone: "good", title: t("settings.general.language.saved") });
+    } catch (e) {
+      push({
+        tone: "bad",
+        title: t("common.couldNotSave"),
+        body: errorText(e),
+      });
     }
   }
 
@@ -68,7 +88,7 @@ export function GeneralPane({ push }: { push: Push }) {
         loading={g.loading}
         error={g.error}
         onRetry={g.reload}
-        what="the general settings"
+        what={t("settings.general.what")}
       />
     );
   }
@@ -91,15 +111,20 @@ export function GeneralPane({ push }: { push: Push }) {
       setInstanceName(next.instance_name);
       push({
         tone: "good",
-        title: "General settings saved",
+        title: t("settings.general.saved"),
         body: next.restart_required
-          ? "The base URL applies after gonzbd restarts."
+          ? t("settings.general.baseUrlRestart")
           : undefined,
       });
     } catch (e) {
       const f = errorField(e);
       if (f) setErrors({ [f]: errorText(e) });
-      else push({ tone: "bad", title: "Could not save", body: errorText(e) });
+      else
+        push({
+          tone: "bad",
+          title: t("common.couldNotSave"),
+          body: errorText(e),
+        });
     } finally {
       setBusy(false);
     }
@@ -108,14 +133,16 @@ export function GeneralPane({ push }: { push: Push }) {
   return (
     <>
       {data.restart_required && (
-        <Alert tone="warn" title="Restart gonzbd to apply the base URL">
-          gonzbd serves under {data.base_url_running || "/"} now; the saved base
-          URL is {data.base_url || "/"}.
+        <Alert tone="warn" title={t("settings.general.restartTitle")}>
+          {t("settings.general.restartBody", {
+            running: data.base_url_running || "/",
+            saved: data.base_url || "/",
+          })}
         </Alert>
       )}
       <SettingsSection
-        title="General"
-        description="How this installation names itself and tells the time"
+        title={t("settings.general.title")}
+        description={t("settings.general.description")}
         footer={
           <Button
             size="sm"
@@ -123,19 +150,19 @@ export function GeneralPane({ push }: { push: Push }) {
             disabled={busy}
             onClick={() => void save()}
           >
-            Save general settings
+            {t("settings.general.save")}
           </Button>
         }
-        footerNote="The base URL applies after gonzbd restarts"
+        footerNote={t("settings.general.baseUrlRestart")}
       >
         <SettingsRow
-          label="Instance name"
-          description="Shown in the browser tab title"
+          label={t("settings.general.instanceName")}
+          description={t("settings.general.instanceName.hint")}
         >
           <div className="gz-set-w--path">
             <Input
               size="sm"
-              aria-label="Instance name"
+              aria-label={t("settings.general.instanceName")}
               value={name}
               maxLength={60}
               error={errors.instance_name}
@@ -147,8 +174,8 @@ export function GeneralPane({ push }: { push: Push }) {
           </div>
         </SettingsRow>
         <SettingsRow
-          label="Time zone"
-          description="The Scheduler's time zone: schedule rules, vacations and the nightly backup use it too. Applies at once"
+          label={t("settings.general.timeZone")}
+          description={t("settings.general.timeZone.hint")}
         >
           <div className="gz-tz-row">
             <TimeZonePicker
@@ -163,16 +190,18 @@ export function GeneralPane({ push }: { push: Push }) {
             />
             <ZoneClock
               zone={useHost ? data.host_time_zone : zone}
-              label="Current time in the time zone"
+              label={t("settings.general.timeZone.now")}
             />
           </div>
         </SettingsRow>
         <SettingsRow
-          label="Use the container's host time zone"
-          description={`Follow the zone of the host or container (the TZ variable, else /etc/localtime) instead of choosing one. It is ${data.host_time_zone} now`}
+          label={t("settings.general.useHost")}
+          description={t("settings.general.useHost.hint", {
+            zone: data.host_time_zone,
+          })}
         >
           <Switch
-            aria-label="Use the container's host time zone"
+            aria-label={t("settings.general.useHost")}
             checked={useHost}
             onChange={(e) => {
               edited.current = true;
@@ -181,18 +210,18 @@ export function GeneralPane({ push }: { push: Push }) {
           />
         </SettingsRow>
         <SettingsRow
-          label="Base URL"
+          label={t("settings.general.baseUrl")}
           description={
             data.base_url_provisioned
-              ? "Set with GONZBD_BASE_URL or the config file; change it there"
-              : "The path gonzbd is served under, such as /gonzbd. Empty serves at the root. Applies after a restart"
+              ? t("settings.general.baseUrl.provisioned")
+              : t("settings.general.baseUrl.hint")
           }
         >
           <div className="gz-set-w--path">
             <Input
               size="sm"
               mono
-              aria-label="Base URL"
+              aria-label={t("settings.general.baseUrl")}
               value={base}
               placeholder="/"
               disabled={data.base_url_provisioned}
@@ -205,14 +234,29 @@ export function GeneralPane({ push }: { push: Push }) {
           </div>
         </SettingsRow>
         <SettingsRow
-          label="Speed units"
-          description="Every speed is shown and typed in bytes (KiB/s, MiB/s, GiB/s) or in bits (Kbit/s, Mbit/s, Gbit/s), whichever your line is sold in. 1 Mbit/s is 1,000,000 bits per second. Your own choice, saved as soon as you pick it"
+          label={t("settings.general.speedUnits")}
+          description={t("settings.general.speedUnits.hint")}
         >
           <SegmentedControl
-            aria-label="Speed units"
-            options={SPEED_MODES}
+            aria-label={t("settings.general.speedUnits")}
+            options={speedModes()}
             value={prefs.speed_units}
             onChange={(v) => void setSpeedUnits(v as SpeedMode)}
+          />
+        </SettingsRow>
+        <SettingsRow
+          label={t("settings.general.language")}
+          description={t("settings.general.language.hint")}
+        >
+          <Select
+            size="sm"
+            aria-label={t("settings.general.language")}
+            value={prefs.language}
+            options={[
+              { value: AUTO, label: t("settings.general.language.auto") },
+              ...LANGUAGES.map((l) => ({ value: l.code, label: l.name })),
+            ]}
+            onChange={(e) => void setLanguage(e.target.value)}
           />
         </SettingsRow>
       </SettingsSection>

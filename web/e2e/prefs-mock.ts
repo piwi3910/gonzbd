@@ -106,6 +106,7 @@ export function createPrefsMock() {
     theme: "system",
     density: "comfortable",
     speed_units: "bytes",
+    language: "auto",
     time_range: "1h",
     dashboard: { cards: defaultCards },
   };

@@ -4,12 +4,20 @@ import { createRoot } from "react-dom/client";
 import "./ds/ds.css";
 import "./styles.css";
 import App from "./App.tsx";
+import { LanguageBoundary } from "./i18n/Boundary.tsx";
+import { initLanguage } from "./i18n/index.ts";
 import { applyStoredTheme } from "./theme.ts";
 
 applyStoredTheme();
 
-createRoot(document.getElementById("root")!).render(
-  <StrictMode>
-    <App />
-  </StrictMode>,
-);
+// The catalogue of the remembered language is in before the first draw, so the
+// page never opens in English and then switches.
+void initLanguage().then(() => {
+  createRoot(document.getElementById("root")!).render(
+    <StrictMode>
+      <LanguageBoundary>
+        <App />
+      </LanguageBoundary>
+    </StrictMode>,
+  );
+});

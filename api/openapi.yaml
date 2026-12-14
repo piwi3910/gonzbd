@@ -6900,6 +6900,14 @@ components:
             How the interface shows and reads speeds: bytes (KiB/s, MiB/s) or
             bits (Kbit/s, Mbit/s, decimal). Display only; every speed in the API
             stays bytes per second.
+        language:
+          type: string
+          description: >-
+            The language of the interface: "auto" follows the browser, else a
+            language tag such as "nl". Display only; text the server writes
+            (job explanations, failure reasons) stays English. Additive
+            (GONZBD-192); a client that does not send it keeps the stored
+            value.
         time_range: { type: string, enum: ["15m", "1h", "6h", "24h", "7d"] }
 
         dashboard:
@@ -6952,6 +6960,14 @@ components:
             How the interface shows and reads speeds: bytes (KiB/s, MiB/s) or
             bits (Kbit/s, Mbit/s, decimal). Display only; every speed in the API
             stays bytes per second.
+        language:
+          type: string
+          description: >-
+            The language of the interface: "auto" follows the browser, else a
+            language tag such as "nl". Display only; text the server writes
+            (job explanations, failure reasons) stays English. Additive
+            (GONZBD-192); a client that does not send it keeps the stored
+            value.
         time_range: { type: string, enum: ["15m", "1h", "6h", "24h", "7d"] }
         dashboard:
           { $ref: "#/components/schemas/Preferences/properties/dashboard" }

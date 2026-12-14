@@ -127,6 +127,33 @@ func TestSpeedUnitsStoredAsBytes(t *testing.T) {
 	}
 }
 
+// TestLanguagePreference: GONZBD-192. The language of the interface is a
+// preference: it defaults to "auto", takes a language tag and only that, and
+// is kept per user.
+// Fails if the default is not auto, a tag is refused, a value that is no
+// tag is accepted, or the choice is lost on the next read.
+func TestLanguagePreference(t *testing.T) {
+	e, _, _ := newPanesEnv(t, nil)
+	var p prefs.Prefs
+	e.json(t, "GET", "/api/v1/me/preferences", "", 200, &p)
+	if p.Language != "auto" {
+		t.Fatalf("default language = %q, want auto", p.Language)
+	}
+	for _, ok := range []string{"nl", "pt-BR", "auto"} {
+		e.json(t, "PUT", "/api/v1/me/preferences", `{"language":"`+ok+`"}`, 200, &p)
+		if p.Language != ok {
+			t.Fatalf("language = %q after PUT %q", p.Language, ok)
+		}
+	}
+	for _, bad := range []string{"", "Dutch", "nl_NL", "<b>"} {
+		e.json(t, "PUT", "/api/v1/me/preferences", `{"language":"`+bad+`"}`, 400, nil)
+	}
+	e.json(t, "GET", "/api/v1/me/preferences", "", 200, &p)
+	if p.Language != "auto" {
+		t.Fatalf("a refused value changed the language to %q", p.Language)
+	}
+}
+
 // TestSetupStateResumes: GONZBD-140. The state lists the steps in wizard
 // order and Current is the first one not done, so a wizard left half way
 // resumes there: a tested server, the two storage folders checked through
