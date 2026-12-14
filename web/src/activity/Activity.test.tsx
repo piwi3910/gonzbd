@@ -19,6 +19,8 @@ import {
   logLine,
   lookOf,
   matches,
+  sourceLabel,
+  sources,
   type ActivityEvent,
 } from "./model.ts";
 
@@ -152,6 +154,15 @@ describe("model helpers", () => {
     expect(dayHeading(at("10:00:00"), now)).toMatch(/^Today · /);
     expect(dayHeading(at("10:00:00", 1), now)).toMatch(/^Yesterday · /);
     expect(dayHeading(at("10:00:00", 5), now)).not.toMatch(/·/);
+  });
+
+  // Plugins write activity entries (source "plugin"): the filter must offer them.
+  it("lists plugins in the source filter and labels their entries", () => {
+    expect(sources().map((s) => s.value)).toContain("plugin");
+    expect(sourceLabel("plugin")).toBe("Plugin");
+    expect(activityQuery({ tab: "all", source: "plugin", q: "" })).toContain(
+      "source=plugin",
+    );
   });
 
   // A tab that sends the wrong filter would list entries the tab's count does not describe.

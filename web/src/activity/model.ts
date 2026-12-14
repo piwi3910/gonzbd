@@ -68,6 +68,7 @@ const SOURCE_KEYS = [
   ["queue", "activity.source.queue"],
   ["rss", "activity.source.rss"],
   ["backup", "activity.source.backup"],
+  ["plugin", "activity.source.plugin"],
 ] as const;
 
 /** The sources the screen filters by, labelled in the language in force. */

@@ -8,6 +8,7 @@ All notable changes to gonzbd are recorded here. The format follows
 
 ### Fixed
 
+- The Activity page's source filter lists Plugin, for the entries plugins write.
 - A JavaScript plugin's regular expression match is limited to 250 ms, so a
   pathological expression ends the call as a time-limit failure instead of
   running on. The `job.added` plugin hook is recorded per job and runs at most
