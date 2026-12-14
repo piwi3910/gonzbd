@@ -218,6 +218,7 @@ export interface HistoryFailure {
     | "extract_failed"
     | "publish_failed"
     | "interrupted"
+    | "past_retention"
     | "failed";
   /** PAR2 blocks still missing after every recovery block the NZB offers. */
   short_blocks: number;
@@ -325,9 +326,11 @@ export interface QueueJob extends Job {
   held_by?: JobHold | null;
 }
 
-/** A schedule rule scoped to the job's category, or too little free space. */
+/** A schedule rule scoped to the job's category, too little free space, or a post younger than the propagation delay. */
 export interface JobHold {
-  kind: "schedule_rule" | "low_disk";
+  kind: "schedule_rule" | "low_disk" | "propagation";
+  /** For propagation: when the hold ends and the job may start. */
+  until?: string;
   rule_id?: string;
   rule_name?: string;
   categories?: string[];
@@ -484,6 +487,8 @@ export interface ServerEntry {
   role: Role;
   enabled: boolean;
   retention_days: number;
+  /** Never ask this server for an article older than its retention. Off when absent. */
+  skip_past_retention?: boolean;
   /** The shared provider account the entry belongs to; empty when it has its own. */
   account_id?: string;
   account: string;

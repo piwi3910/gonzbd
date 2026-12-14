@@ -960,7 +960,12 @@ paths:
       description: >
         cancel_policy decides whether cancelling a job deletes its downloaded
         files when the cancel request does not say. The default, retain, never
-        deletes data unless asked.
+        deletes data unless asked. propagation_delay_minutes holds a queued job
+        whose newest NZB file was posted less than that many minutes ago (0 to
+        1440, 0 holds nothing); the job shows held_by.kind propagation in the
+        queue and starts by itself when the time comes. The force priority and
+        Force start skip it. A body names the fields to change; the others keep
+        their value.
       requestBody:
         required: true
         content:
@@ -4402,6 +4407,7 @@ components:
             extract_failed,
             publish_failed,
             interrupted,
+            past_retention,
             failed,
           ]
     HistoryFrom:
@@ -4823,6 +4829,13 @@ components:
         role: { type: string, enum: [primary, fallback] }
         enabled: { type: boolean }
         retention_days: { type: integer }
+        skip_past_retention:
+          type: boolean
+          description: >
+            Never ask this server for an article older than retention_days.
+            Off, the default, keeps retention as an ordering hint only. A job
+            whose articles are older than the retention of every eligible server
+            (each set this way) fails at once with the code past_retention.
         account_id:
           type: string
           description: The shared provider account the entry belongs to; empty when it has its own.
@@ -5345,6 +5358,7 @@ components:
                       extract_failed,
                       publish_failed,
                       interrupted,
+                      past_retention,
                       failed,
                     ]
                 short_blocks:
@@ -5839,6 +5853,11 @@ components:
       type: object
       properties:
         cancel_policy: { type: string, enum: [retain, delete] }
+        propagation_delay_minutes:
+          type: integer
+          minimum: 0
+          maximum: 1440
+          description: Minutes a job whose newest article is younger than this waits before it starts; 0 holds nothing.
     IntegrationSettings:
       type: object
       properties:
@@ -5996,10 +6015,16 @@ components:
                 What keeps a queued or downloading job from downloading: a
                 schedule rule scoped to its category (a forced job the rule
                 lets through is not held), or, for a queued job, too little
-                free space (see /api/v1/schedule/overrides). Null when
-                nothing does.
+                free space (see /api/v1/schedule/overrides), or a post younger
+                than the propagation delay (kind propagation, with until).
+                Null when nothing does.
               properties:
-                kind: { type: string, enum: [schedule_rule, low_disk] }
+                kind:
+                  { type: string, enum: [schedule_rule, low_disk, propagation] }
+                until:
+                  type: string
+                  format: date-time
+                  description: For propagation, when the hold ends and the job may start.
                 rule_id: { type: string }
                 rule_name: { type: string }
                 categories:

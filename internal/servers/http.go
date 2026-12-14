@@ -33,6 +33,8 @@ type serverJSON struct {
 	Role          string `json:"role"`
 	Enabled       bool   `json:"enabled"`
 	RetentionDays int    `json:"retention_days"`
+	// SkipPastRetention: never ask this server for an article older than retention_days.
+	SkipPastRetention bool `json:"skip_past_retention"`
 	// AccountID is the shared provider account the entry belongs to; Account
 	// and AccountMaxConns echo that account's name and allowance. A write
 	// without account_id that names an account finds or creates it.
@@ -56,7 +58,7 @@ func toJSON(s Server) serverJSON {
 	j := serverJSON{
 		ID: s.ID, Name: s.Name, Host: s.Host, Port: s.Port, TLS: s.TLS, Username: s.Username, Password: pw,
 		MaxConns: s.MaxConns, PipelineDepth: s.PipelineDepth, Priority: s.Priority, Role: s.Role, Enabled: s.Enabled,
-		RetentionDays: s.RetentionDays, AccountID: s.AccountID, Account: s.Account, AccountMaxConns: s.AccountMaxConns,
+		RetentionDays: s.RetentionDays, SkipPastRetention: s.SkipPastRetention, AccountID: s.AccountID, Account: s.Account, AccountMaxConns: s.AccountMaxConns,
 		QuotaBytes: s.QuotaBytes, QuotaPeriod: s.QuotaPeriod, QuotaResetDay: s.QuotaResetDay,
 		CreatedAt: s.CreatedAt, UpdatedAt: s.UpdatedAt,
 	}
@@ -74,7 +76,7 @@ func (j serverJSON) server() Server {
 	}
 	s := Server{ID: j.ID, Name: j.Name, Host: j.Host, Port: j.Port, TLS: j.TLS, Username: j.Username,
 		Password: pw, MaxConns: j.MaxConns, PipelineDepth: j.PipelineDepth, Priority: j.Priority,
-		Role: j.Role, Enabled: j.Enabled, RetentionDays: j.RetentionDays, AccountID: j.AccountID, Account: j.Account,
+		Role: j.Role, Enabled: j.Enabled, RetentionDays: j.RetentionDays, SkipPastRetention: j.SkipPastRetention, AccountID: j.AccountID, Account: j.Account,
 		AccountMaxConns: j.AccountMaxConns, QuotaBytes: j.QuotaBytes, QuotaPeriod: j.QuotaPeriod,
 		QuotaResetDay: j.QuotaResetDay}
 	if j.Cost != nil {

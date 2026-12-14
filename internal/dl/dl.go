@@ -103,7 +103,10 @@ type Server struct {
 	// unknown or unlimited. The engine does not ask a server for an article
 	// posted before that (GONZBD-152).
 	RetentionDays int
-	Fetcher       Fetcher
+	// SkipPastRetention: never ask this server for an article older than
+	// RetentionDays (GONZBD-180).
+	SkipPastRetention bool
+	Fetcher           Fetcher
 }
 
 // ServerSource returns the servers currently eligible for work — enabled and

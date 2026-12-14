@@ -386,7 +386,15 @@ func start(ctx context.Context, cfg config.Config, st *store.Store, srv *httpser
 		Jobs: jobs, Store: st, Servers: mgr, Usage: mgr, Events: diagObs.Tee(sabProgress.Tee(qstate.Tee(bus))), Logger: logger,
 		IncompleteDir: cfg.IncompleteDir, CompleteDir: cfg.CompleteDir, Folders: folders, Publish: publishOwnership,
 		MinFreeIncomplete: cfg.MinFreeIncomplete, MinFreeComplete: cfg.MinFreeComplete,
-		SmallFirst:            qOrder.smallBytes, // GONZBD-157
+		SmallFirst: qOrder.smallBytes, // GONZBD-157
+		// GONZBD-178: hold jobs whose newest article is younger than the delay.
+		PropagationDelay: func() time.Duration {
+			n, err := sets.PropagationDelay(ctx)
+			if err != nil {
+				return 0
+			}
+			return time.Duration(n) * time.Minute
+		},
 		MemoryBudget:          cfg.MemoryBudget,
 		PostProcessReconciles: true,
 		// The pipeline publishes; the engine only hands the job over.

@@ -14,6 +14,7 @@ import (
 const (
 	statusGrabbing    = "Grabbing"
 	statusQueued      = "Queued"
+	statusPropagating = "Propagating"
 	statusPaused      = "Paused"
 	statusDownloading = "Downloading"
 	statusVerifying   = "Verifying"

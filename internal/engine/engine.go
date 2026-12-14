@@ -128,6 +128,10 @@ type Options struct {
 	// starts ahead of the larger jobs of its priority: the measured line speed
 	// times the "finishes in under N seconds" setting (GONZBD-157). 0 is off.
 	SmallFirst func() int64
+	// PropagationDelay, when set, returns how long a job whose newest article
+	// is younger than that waits before it starts (GONZBD-178). 0 holds nothing.
+	// It is read at most once a second.
+	PropagationDelay func() time.Duration
 	// OnStartHold, when set, is called when starting jobs is held for lack of
 	// free space (held) and when it is released again, with the reason. It
 	// runs on the scheduling goroutine and must not block.
@@ -228,6 +232,10 @@ type Engine struct {
 	slots   map[string]*sem
 
 	quiesced atomic.Bool // no job starts (see Quiesce)
+	propMu   sync.Mutex  // guards the cached propagation delay
+	propVal  time.Duration
+	propAt   time.Time
+	propRead bool
 	startMu  sync.Mutex
 	startWhy string      // why starting is held for lack of space; "" when it is not
 	waived   atomic.Bool // "resume anyway": only the hard floor holds intake until space returns
@@ -512,6 +520,9 @@ func (e *Engine) startJobs(ctx context.Context, wg *sync.WaitGroup) error {
 		}
 		if e.heldByCategory(policyKey(j.Category), e.isForced(j.ID)) {
 			continue // a schedule rule holds this category back; the job stays queued
+		}
+		if _, wait := e.PropagationHold(j); wait {
+			continue // too new: it stays queued and takes no slot, the jobs behind it start
 		}
 		if err := e.o.Jobs.Transition(ctx, j.ID, job.Downloading, ""); err != nil {
 			e.log.Warn("engine: cannot start job", "job", j.ID, "err", err)

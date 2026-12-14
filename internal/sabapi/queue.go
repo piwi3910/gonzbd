@@ -166,6 +166,11 @@ func (a *API) queueList(w http.ResponseWriter, r *http.Request) {
 		if status == statusPaused {
 			eta = 0
 		}
+		if ph, ok := a.o.Control.(propagationHolder); ok && j.State == job.Queued {
+			if _, held := ph.PropagationHold(j); held {
+				status = statusPropagating // GONZBD-178: waiting for the post to reach every server
+			}
+		}
 		downloading = downloading || j.State == job.Downloading
 		ready = ready || j.State == job.Queued
 		sumSize += size

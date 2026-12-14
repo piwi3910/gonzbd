@@ -467,7 +467,7 @@ func (m *Manager) Eligible() []dl.Server {
 		}
 		out = append(out, dl.Server{
 			ID: e.srv.ID, Name: e.srv.Name, Priority: e.srv.Priority,
-			Fallback: e.srv.Role == RoleFallback, Slots: slots, RetentionDays: e.srv.RetentionDays, Fetcher: e.fetcher,
+			Fallback: e.srv.Role == RoleFallback, Slots: slots, RetentionDays: e.srv.RetentionDays, SkipPastRetention: e.srv.SkipPastRetention, Fetcher: e.fetcher,
 		})
 	}
 	return out
