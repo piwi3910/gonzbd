@@ -912,6 +912,7 @@ func (e *Engine) prepare(ctx context.Context, j job.Job) (*jobRun, error) {
 	if err := r.loadCheckpoints(ctx); err != nil {
 		return nil, err
 	}
+	r.noteRetry(ctx)
 	r.loadServerTotals(ctx)
 	r.initPar2()
 	return r, nil

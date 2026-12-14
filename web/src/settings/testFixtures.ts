@@ -103,6 +103,7 @@ export const postprocess = {
   unwanted_extensions: ["exe", "scr"],
   unwanted_action: "pause",
   encrypted_action: "fail",
+  duplicate_action: "refuse",
 };
 
 export const watch = {

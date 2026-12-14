@@ -486,7 +486,7 @@ func (a *API) storageDir(role string) string {
 func (a *API) detailOf(ctx context.Context, j job.Job, ts []job.Transition) jobDetailDTO {
 	d := jobDetailDTO{
 		OutputDir: j.OutputDir, PostProcess: j.PostProcess, HasPassword: j.Password != "",
-		Source: toSource(j), NZBHash: j.NZBHash, Progress: a.toQueueDTO(j, a.positionOf(ctx, j.ID)),
+		Source: toSource(j), NZBHash: j.NZBHash, Progress: a.withDuplicate(ctx, a.toQueueDTO(j, a.positionOf(ctx, j.ID))),
 	}
 	if t, ok, err := a.jobs.PausedUntil(ctx, j.ID); err == nil && ok && j.State == job.Paused {
 		d.PausedUntil = &t

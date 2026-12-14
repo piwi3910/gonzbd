@@ -234,6 +234,7 @@ describe("Categories", () => {
         match_patterns: ["iso", "dvd", "x86_64"],
         start_before_lower: false,
         encrypted_action: "",
+        duplicate_action: "",
       }),
     );
     expect(await screen.findByText("Category software saved")).toBeTruthy();

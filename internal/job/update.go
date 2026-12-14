@@ -120,7 +120,7 @@ func (r *Repo) SetPausedUntil(ctx context.Context, id string, t time.Time) (err 
 			return err
 		}
 		if State(cur) != Paused {
-			if err := r.transitionTx(ctx, tx, id, Paused, "", ""); err != nil {
+			if err := r.transitionTx(ctx, tx, id, Paused, "", "", nil); err != nil {
 				return err
 			}
 		}

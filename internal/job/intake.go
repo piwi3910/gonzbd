@@ -59,6 +59,13 @@ func (r *Repo) CompleteFetch(ctx context.Context, id, name string, nzb []byte, b
 // CompleteFetchTo is CompleteFetch with the choice of recording the job as
 // paused instead of queued (startPaused), so it does not start by itself.
 func (r *Repo) CompleteFetchTo(ctx context.Context, id, name string, nzb []byte, bytes int64, hash string, startPaused bool) error {
+	return r.CompleteFetchWith(ctx, id, name, nzb, bytes, hash, startPaused, nil)
+}
+
+// CompleteFetchWith is CompleteFetchTo for a fetched NZB that duplicates
+// another job: dup, when not nil, is recorded and its action applied in the
+// same transaction (GONZBD-181).
+func (r *Repo) CompleteFetchWith(ctx context.Context, id, name string, nzb []byte, bytes int64, hash string, startPaused bool, dup *Dup) error {
 	blob, err := compress(nzb)
 	if err != nil {
 		return fmt.Errorf("job: compress nzb: %w", err)
@@ -108,6 +115,9 @@ func (r *Repo) CompleteFetchTo(ctx context.Context, id, name string, nzb []byte,
 				id, h[0], h[1], now); err != nil {
 				return err
 			}
+		}
+		if dup != nil {
+			return r.applyDupTx(ctx, tx, id, *dup)
 		}
 		return nil
 	})

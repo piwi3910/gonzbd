@@ -37,6 +37,9 @@ type queueJobDTO struct {
 	// HeldBy says what keeps the job from downloading (a schedule rule
 	// scoped to its category, or too little free space); null when nothing.
 	HeldBy *heldBy `json:"held_by"`
+	// Duplicate says the job duplicates another one and what was done about
+	// it (GONZBD-181); null when it does not.
+	Duplicate *duplicateDTO `json:"duplicate"`
 }
 
 type health struct {
@@ -162,12 +165,20 @@ func (a *API) queueList(w http.ResponseWriter, r *http.Request) {
 		}
 	}
 	out := make([]queueJobDTO, len(js))
+	ids := make([]string, len(js))
+	for i, j := range js {
+		ids[i] = j.ID
+	}
+	dups := a.duplicatesOf(ctx, ids)
 	for i, j := range js {
 		pos := offset + i
 		if order != nil {
 			pos = order[j.ID]
 		}
 		out[i] = a.toQueueDTO(j, pos)
+		if d, ok := dups[j.ID]; ok {
+			out[i].Duplicate = toDuplicateDTO(d)
+		}
 	}
 	if !plain {
 		sortQueue(out, key, desc)

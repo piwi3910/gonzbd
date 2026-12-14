@@ -219,7 +219,7 @@ func (a *API) forceJob(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	a.publish(r.Context(), id)
-	writeJSON(w, http.StatusOK, a.toQueueDTO(j, a.positionOf(r.Context(), id)))
+	writeJSON(w, http.StatusOK, a.withDuplicate(r.Context(), a.toQueueDTO(j, a.positionOf(r.Context(), id))))
 }
 
 // positionOf returns the zero-based queue position of id, 0 when it is not

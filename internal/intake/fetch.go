@@ -270,14 +270,14 @@ func (s *Service) fetchAndQueue(j job.Job, raw string, sub Submission, namedByCa
 
 	s.mu.Lock()
 	defer s.mu.Unlock()
+	var dup *job.Dup
 	if !sub.AllowDuplicate {
-		if ex, ok, err := s.o.Jobs.FindDuplicate(ctx, hash, firstNonEmpty(name, j.Name), total, j.ID); err != nil {
+		var err error
+		if dup, err = s.decideDuplicate(ctx, j.Category, hash, firstNonEmpty(name, j.Name), total, j.ID); err != nil {
 			return err
-		} else if ok {
-			return &ErrDuplicate{ExistingID: ex.ID, ExistingName: ex.Name}
 		}
 	}
-	if err := s.o.Jobs.CompleteFetchTo(context.WithoutCancel(ctx), j.ID, name, body, total, hash, sub.StartPaused); err != nil {
+	if err := s.o.Jobs.CompleteFetchWith(context.WithoutCancel(ctx), j.ID, name, body, total, hash, sub.StartPaused, dup); err != nil {
 		return err
 	}
 	if s.o.OnStored != nil {
