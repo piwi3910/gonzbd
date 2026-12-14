@@ -2,6 +2,7 @@
 // base64url; the browser API wants ArrayBuffers.
 
 import { api, adoptSession, type SessionState } from "../api/client.ts";
+import { t } from "../i18n/index.ts";
 
 export function b64urlToBuffer(s: string): ArrayBuffer {
   const b64 = s.replace(/-/g, "+").replace(/_/g, "/");
@@ -61,7 +62,7 @@ export async function passkeyLogin(remember: boolean): Promise<SessionState> {
       allowCredentials: descriptors(pk.allowCredentials),
     },
   })) as PublicKeyCredential | null;
-  if (!cred) throw new Error("No passkey was chosen");
+  if (!cred) throw new Error(t("auth.webauthn.noneChosen"));
   const r = cred.response as AuthenticatorAssertionResponse;
   const s = await api<SessionState>("/api/v1/auth/passkeys/login/finish", {
     method: "POST",
@@ -121,7 +122,7 @@ export async function passkeyRegister(
       excludeCredentials: descriptors(pk.excludeCredentials),
     },
   })) as PublicKeyCredential | null;
-  if (!cred) throw new Error("No passkey was created");
+  if (!cred) throw new Error(t("auth.webauthn.noneCreated"));
   const r = cred.response as AuthenticatorAttestationResponse;
   const done = await api<{ passkey: PasskeyInfo }>(
     "/api/v1/auth/passkeys/register/finish",
