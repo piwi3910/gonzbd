@@ -6,6 +6,8 @@ import "./styles.css";
 import App from "./App.tsx";
 import { listenForInstallPrompt } from "./pwa/install.ts";
 import { registerServiceWorker } from "./pwa/update.ts";
+import { LanguageBoundary } from "./i18n/Boundary.tsx";
+import { initLanguage } from "./i18n/index.ts";
 import { applyStoredTheme } from "./theme.ts";
 
 applyStoredTheme();
@@ -14,8 +16,14 @@ listenForInstallPrompt();
 // The built app caches its shell and offers updates; the dev server does not.
 if (import.meta.env.PROD) void registerServiceWorker();
 
-createRoot(document.getElementById("root")!).render(
-  <StrictMode>
-    <App />
-  </StrictMode>,
-);
+// The catalogue of the remembered language is in before the first draw, so the
+// page never opens in English and then switches.
+void initLanguage().then(() => {
+  createRoot(document.getElementById("root")!).render(
+    <StrictMode>
+      <LanguageBoundary>
+        <App />
+      </LanguageBoundary>
+    </StrictMode>,
+  );
+});

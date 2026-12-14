@@ -1,0 +1,144 @@
+# Translations of the interface
+
+The interface is written in English and translated through message
+catalogues (GONZBD-192). Dutch ships first. This page says how the pieces fit,
+how keys are named, and how to add a language.
+
+## How it works
+
+- Every text the interface shows is a key in the English catalogue,
+  `web/src/i18n/en/`. English is the source: it defines which keys exist.
+- Code asks for a text with `t("queue.table.name")`, or with arguments,
+  `t("queue.selected", { count: 3 })`. The argument names are read from the
+  English text by the type checker, so a call that forgets one, passes an extra
+  one, or uses a key that does not exist fails `tsc` (`npm run build`).
+- The language follows the browser (`navigator.languages`, by primary subtag:
+  `nl-BE` is Dutch) unless the person picked one in Settings > General, next to
+  the speed units. The choice is the user's own, kept in the preferences
+  (`GET/PUT /api/v1/me/preferences`, field `language`: `"auto"` or a language
+  tag) and cached on the device so the next start opens in it without a flash.
+- A language other than English is loaded when it is chosen (a separate chunk),
+  so the main bundle carries English only. A key a language lacks shows the
+  English text.
+- Dates, numbers, sizes, speeds and money are formatted with `Intl` for the
+  language in force (`web/src/format.ts`). The speed unit setting (bytes or
+  bits) is kept; the number format follows the language. Use `formatNumber`,
+  `formatPercent`, `formatBytes`, `formatSpeed`, `formatDate`, `formatClock`,
+  `formatDay` and `formatMoney` instead of `toFixed` or `toLocaleString()`.
+- When the language changes the whole interface is drawn again, so memoised
+  components follow too.
+
+### Why an in-house formatter
+
+The library choice was made on bundle size and type safety.
+
+| Option                          | Cost                                        | Typed keys and arguments                                      |
+| ------------------------------- | ------------------------------------------- | ------------------------------------------------------------- |
+| `i18next` + `react-i18next`     | about 15 kB gzipped, a plugin per feature   | keys typed through a generated declaration; arguments are not |
+| `react-intl` / `@formatjs/intl` | about 20 kB gzipped with the message parser | keys by convention, arguments not typed                       |
+| `web/src/i18n` (in house)       | about 1 kB gzipped, no dependency           | keys and argument names come from the literal English text    |
+
+The interface needs three things: `{name}` interpolation, plural forms of the
+language (`Intl.PluralRules`) and a select. That is the small subset
+implemented in `web/src/i18n/message.ts`. A fourth need (relative time, lists)
+is `Intl.RelativeTimeFormat` / `Intl.ListFormat` in `format.ts`, not a message
+feature.
+
+## Message syntax
+
+```text
+"Saved {name}"                                              interpolation
+"{count, plural, one {# file} other {# files}}"             plural, # is the number
+"{count, plural, =0 {No files} one {# file} other {# files}}"
+"{kind, select, job {Job} other {Item}}"                    select on a word
+```
+
+- A number argument is printed in the language's number format.
+- Plural case names are the CLDR categories of the language (`one`, `few`,
+  `many`, `other`, ...) and `=0`, `=1` for exact values. `other` is required.
+- An apostrophe is an ordinary character. Braces always open an argument; pass
+  a literal brace as an argument.
+- Put `{name}` arguments at the top level of a message. Arguments inside a
+  plural or select case work at run time, but the type checker only reads the
+  top level.
+- Do not build a sentence from pieces. Translate whole sentences with
+  arguments, because word order differs between languages.
+
+## Key naming
+
+`<area>.<component or concept>.<name>`, camelCase segments, dots between them.
+
+- `area` is the screen or feature: `queue`, `history`, `job`, `settings`,
+  `servers`, `scheduler`, `dashboard`, `statistics`, `diagnostics`, `shell`,
+  `add`, `auth`, `setup`, `activity`. Words that several screens share are
+  `common.*` (`common.cancel`, `common.save`). Format pieces are `format.*`.
+- The leaf names the role, not the wording: `queue.table.col.name`,
+  `servers.form.host.hint`, `settings.general.language.saved`. Suffixes in use:
+  `.hint` (a description under a label), `.title`, `.placeholder`, `.aria`
+  (a label only a screen reader gets).
+- Keys of one area live in `web/src/i18n/en/<area>.ts` and are `as const`
+  objects of `"key": "text"`. The settings area is split over `settingsA`,
+  `settingsB` and `settingsC` only to keep the files small; its keys all begin
+  `settings.`.
+- A key built at run time (a failure code, a state name) is declared where it
+  is built with a comment `// i18n: history.failure.*`, so the unused-key check
+  knows the family is used.
+- Not translated: product and protocol names (gonzbd, SABnzbd API, NZB, PAR2,
+  NNTP), file and path text, units with fixed symbols (KiB, MiB/s, Mbit/s), and
+  anything the server wrote (see below).
+
+## Text the server writes
+
+Decision: the server sends **codes and the numbers behind them**, and the
+interface translates; the server does not read `Accept-Language`.
+
+- A failed job carries a stable `failure.code` (`articles_missing`,
+  `no_space`, ...). The interface shows the translated title
+  `history.failure.<code>`; the server's `failure.reason` is kept as the
+  technical detail, in English.
+- A health check carries `verdict` and the counts (`sampled`,
+  `predicted_missing`, `par2_blocks`, ...). The interface writes the sentence
+  from them; `detail` is the English fallback for a verdict the interface does
+  not know.
+- English only for now: job explanations (`explanation`, transition notes),
+  error messages of the API (`error` and `detail` of a refusal), notification
+  texts sent to webhooks, logs and the SABnzbd API. Where the interface shows
+  one of these, it shows the server's text unchanged, so a Dutch screen can
+  carry an English sentence in these places.
+
+## Adding a language
+
+1. Copy `web/src/i18n/nl/` to `web/src/i18n/<code>/` (BCP 47 primary subtag,
+   such as `de`) and rename the exports (`nlQueue` to `deQueue` and so on).
+2. Translate every value. The files are typed against the English keys
+   (`satisfies Record<keyof typeof queue, string>`), so a key you leave out
+   fails `tsc`. Keep the arguments (`{name}`, `{count, plural, ...}`) as they
+   are; translate the text around them, and write the plural categories your
+   language has.
+3. Register it in `web/src/i18n/index.ts`: add a line to `LANGUAGES` (the name
+   in the language itself, "Deutsch") and a loader to `LOADERS`.
+4. Run `cd web && npx tsc -b && npx vitest run src/i18n src/format.test.ts`.
+   `catalogue.test.ts` fails with the list of untranslated keys, and when an
+   argument differs from English. While a translation is under way, list the
+   code in `PARTIAL` in that test: it then prints the missing keys without
+   failing, and the interface falls back to English for them. A shipped
+   language is not partial.
+5. The server accepts any well-formed tag in `language`, so there is nothing to
+   change in the Go code.
+
+## Checks
+
+`web/src/i18n/catalogue.test.ts` (a vitest file: the catalogues are
+TypeScript, so the check lives with them; it plays the role of
+`TestCatalogueComplete`) fails when:
+
+- a language lacks a key English has, or has one English does not;
+- a message takes different arguments than the English one;
+- a key is not used anywhere in the source (delete it, or declare the family
+  that builds it);
+- a failure code of `internal/job/failure.go` has no `history.failure.<code>`
+  title.
+
+`web/src/i18n/i18n.test.ts` covers the formatter, language choice, the English
+fallback and the compile-time argument checks; `web/src/format.test.ts` covers
+the `Intl` formats in English and Dutch.

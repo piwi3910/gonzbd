@@ -1,8 +1,44 @@
 import { useSyncExternalStore } from "react";
+import { getLanguage, t } from "./i18n/index.ts";
 import { DEFAULT_UNIT, factorOf, type SpeedMode } from "./settings/units.ts";
 
 const UNITS = ["B", "KiB", "MiB", "GiB", "TiB"];
 
+/** The Intl locale of the language the interface is in; every format below reads it. */
+export const locale = (): string => getLanguage();
+
+const nfCache = new Map<string, Intl.NumberFormat>();
+
+/** A number in the language in force: "1,234.5" in English, "1.234,5" in Dutch. */
+export function formatNumber(
+  n: number,
+  opts: Intl.NumberFormatOptions = {},
+): string {
+  const key = locale() + JSON.stringify(opts);
+  let nf = nfCache.get(key);
+  if (!nf) {
+    nf = new Intl.NumberFormat(locale(), opts);
+    nfCache.set(key, nf);
+  }
+  return nf.format(n);
+}
+
+/** A number with exactly `digits` decimals, in the language in force. */
+export const formatFixed = (n: number, digits: number): string =>
+  formatNumber(n, {
+    minimumFractionDigits: digits,
+    maximumFractionDigits: digits,
+  });
+
+/** A share (0..1) as a percentage: "42%", or "42.5%" with one digit. */
+export const formatPercent = (share: number, digits = 0): string =>
+  formatNumber(share, {
+    style: "percent",
+    minimumFractionDigits: digits,
+    maximumFractionDigits: digits,
+  });
+
+/** A size in bytes: "1.5 MiB" in English, "1,5 MiB" in Dutch (binary units, IEC symbols). */
 export function formatBytes(n: number): string {
   if (!Number.isFinite(n) || n < 0) return "0 B";
   let i = 0;
@@ -11,10 +47,10 @@ export function formatBytes(n: number): string {
     v /= 1024;
     i++;
   }
-  return `${i === 0 ? v : v.toFixed(v >= 100 ? 0 : 1)} ${UNITS[i]}`;
+  return `${i === 0 ? formatNumber(v) : formatFixed(v, v >= 100 ? 0 : 1)} ${UNITS[i]}`;
 }
 
-// The speed unit the person chose (Settings > Appearance). A module value that
+// The speed unit the person chose (Settings > General). A module value that
 // formatSpeed reads, so every rate follows it; components that show a rate call
 // useSpeedMode() so they draw again when it changes.
 let speedMode: SpeedMode = "bytes";
@@ -53,7 +89,7 @@ export function formatSpeed(bps: number, mode: SpeedMode = speedMode): string {
     v /= 1000;
     i++;
   }
-  return `${i === 0 ? Math.round(v) : v.toFixed(v >= 100 ? 0 : 1)} ${BIT_UNITS[i]}/s`;
+  return `${i === 0 ? formatNumber(Math.round(v)) : formatFixed(v, v >= 100 ? 0 : 1)} ${BIT_UNITS[i]}/s`;
 }
 
 const RATE_IN_TEXT = /(\d+(?:\.\d+)?)\s*(GiB|MiB|KiB|GB|MB|kB|KB|B)\/s/g;
@@ -97,8 +133,10 @@ export function formatSpeedNumber(
   bps: number,
   mode: SpeedMode = speedMode,
 ): string {
-  return (bps / speedChartUnit(mode).scale).toFixed(1);
+  return formatFixed(bps / speedChartUnit(mode).scale, 1);
 }
+
+const two = (n: number) => String(n).padStart(2, "0");
 
 /** ETA from seconds: "4m 12s", "1h 03m", or an em dash when unknown. */
 export function formatEta(seconds: number): string {
@@ -106,16 +144,17 @@ export function formatEta(seconds: number): string {
   const s = Math.round(seconds);
   const h = Math.floor(s / 3600);
   const m = Math.floor((s % 3600) / 60);
-  if (h > 0) return `${h}h ${String(m).padStart(2, "0")}m`;
-  if (m > 0) return `${m}m ${String(s % 60).padStart(2, "0")}s`;
-  return `${s}s`;
+  if (h > 0) return t("format.duration.hm", { h, m: two(m) });
+  if (m > 0) return t("format.duration.ms", { m, s: two(s % 60) });
+  return t("format.duration.s", { s });
 }
 
+/** A date and time in the language in force and the time zone of the browser; an em dash when unknown. */
 export function formatDate(iso: string): string {
   const d = new Date(iso);
   return Number.isNaN(d.getTime()) || d.getFullYear() < 2000
     ? "—"
-    : d.toLocaleString();
+    : d.toLocaleString(locale());
 }
 
 /** A span in seconds as "3d 4h", "2h 05m", "4m 12s" or "9s"; an em dash when unknown. */
@@ -125,24 +164,28 @@ export function formatDuration(seconds: number): string {
   const d = Math.floor(s / 86400);
   const h = Math.floor((s % 86400) / 3600);
   const m = Math.floor((s % 3600) / 60);
-  if (d > 0) return `${d}d ${h}h`;
-  if (h > 0) return `${h}h ${String(m).padStart(2, "0")}m`;
-  if (m > 0) return `${m}m ${String(s % 60).padStart(2, "0")}s`;
-  return `${s}s`;
+  if (d > 0) return t("format.duration.dh", { d, h });
+  if (h > 0) return t("format.duration.hm", { h, m: two(m) });
+  if (m > 0) return t("format.duration.ms", { m, s: two(s % 60) });
+  return t("format.duration.s", { s });
 }
 
 /** A clock time as "15:42", whatever the browser's locale prefers. */
 export const formatClock = (d: Date | string): string =>
-  new Date(d).toLocaleTimeString([], {
+  new Date(d).toLocaleTimeString(locale(), {
     hour: "2-digit",
     minute: "2-digit",
     hourCycle: "h23",
   });
 
+/** A calendar date without the time ("Dec 14, 2026", "14 dec 2026"). */
+export const formatDay = (d: Date | string): string =>
+  new Date(d).toLocaleDateString(locale(), { dateStyle: "medium" });
+
 /** An amount in a currency (ISO 4217), as "$1.24"; falls back to "1.24 XYZ" for a code the browser lacks. */
 export function formatMoney(amount: number, currency?: string | null): string {
   try {
-    return new Intl.NumberFormat("en-US", {
+    return new Intl.NumberFormat(locale(), {
       style: "currency",
       currency: currency || "USD",
     }).format(amount);
