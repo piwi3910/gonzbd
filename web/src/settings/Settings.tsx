@@ -133,10 +133,7 @@ export function Settings({
         className="gz-settings"
         items={PANES}
         value={pane}
-        onChange={(id) => {
-          if (id === "scheduling") navigate("scheduler");
-          else navigate("settings", id);
-        }}
+        onChange={(id) => navigate("settings", id)}
       >
         <div className="gz-set-body" key={pane}>
           <Body pane={pane} row={rowFor(param)} push={push} tick={tick} />
