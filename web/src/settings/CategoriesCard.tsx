@@ -35,6 +35,7 @@ import {
   type StorageDir,
 } from "./StorageSection.tsx";
 import type { PostProcessSettings } from "./PostProcessSection.tsx";
+import { PathInput } from "../ui/PathInput.tsx";
 
 // The preset caps in MiB/s, the same fixed limits as the header's limit menu
 // (a category cap is bytes per second only, with no percent of line speed).
@@ -517,8 +518,9 @@ export function CategoriesCard({ push }: { push: Push }) {
                 error={errors.name}
                 onChange={(e) => set({ name: e.target.value })}
               />
-              <Input
+              <PathInput
                 label="Output folder"
+                base={completeDir || undefined}
                 mono
                 value={draft.dir}
                 placeholder={completeDir}

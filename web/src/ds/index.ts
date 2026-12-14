@@ -45,7 +45,13 @@ export {
 export { Breadcrumbs, Callout, Kbd, type Crumb } from "./docs.tsx";
 export { Alert, Badge, EmptyState } from "./feedback.tsx";
 export { DateRangePicker, TagInput, type DateRange } from "./filters.tsx";
-export { Input, Select, Textarea, type SelectOption } from "./forms.tsx";
+export {
+  Input,
+  Select,
+  Textarea,
+  type InputProps,
+  type SelectOption,
+} from "./forms.tsx";
 export { Avatar, AvatarGroup, ProductLogo } from "./identity.tsx";
 export { Skeleton, Spinner } from "./loading.tsx";
 export {

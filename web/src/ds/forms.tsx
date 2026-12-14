@@ -23,6 +23,8 @@ export interface InputProps
   icon?: string;
   mono?: boolean;
   size?: "sm" | "md";
+  /** A control drawn inside the field at its right edge (a Browse button). */
+  trailing?: ReactNode;
 }
 
 export function Input({
@@ -32,6 +34,7 @@ export function Input({
   icon,
   mono,
   size,
+  trailing,
   id,
   className = "",
   style,
@@ -48,7 +51,13 @@ export function Input({
           {label}
         </label>
       )}
-      <span className={"az-input-wrap" + (icon ? " az-input-wrap--icon" : "")}>
+      <span
+        className={cx(
+          "az-input-wrap",
+          !!icon && "az-input-wrap--icon",
+          !!trailing && "az-input-wrap--trail",
+        )}
+      >
         {icon && <Icon name={icon} size={15} />}
         <input
           id={iid}
@@ -61,6 +70,7 @@ export function Input({
           aria-describedby={error || hint ? `${iid}-hint` : undefined}
           {...rest}
         />
+        {trailing}
       </span>
       {(error || hint) && (
         <span id={`${iid}-hint`} className="az-field__hint">

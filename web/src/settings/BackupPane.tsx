@@ -29,6 +29,7 @@ import { Box, LoadState, type Push } from "./common.tsx";
 import { errorField, errorText } from "./helpers.ts";
 import { useLoad } from "./hooks.ts";
 import { BackupKeyCard } from "./BackupKeyCard.tsx";
+import { PathInput } from "../ui/PathInput.tsx";
 
 const STEPS = ["Check file", "Compare", "Restore", "Re-check queue"];
 
@@ -660,7 +661,7 @@ function AutomaticCard({ push }: { push: Push }) {
         description="On the state volume unless you choose another"
       >
         <div className="gz-set-w gz-set-w--260">
-          <Input
+          <PathInput
             size="sm"
             mono
             value={folder}

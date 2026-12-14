@@ -2295,6 +2295,65 @@ paths:
             application/json:
               schema: { $ref: "#/components/schemas/StorageCleanup" }
         "400": { $ref: "#/components/responses/Error" }
+  /api/v1/fs/dirs:
+    get:
+      summary: List the sub-folders of a folder on the server
+      description: >
+        Admin only: a viewer's session gets 403. The server-side folder browser
+        behind the Browse buttons of every path field. Lists directories only,
+        never files or their names or contents. "path" must be absolute and
+        without ".."; a relative path or one with ".." is a 400. The path is
+        cleaned and its symlinks resolved ("path" of the reply is the resolved
+        folder; a symlink loop never lists). When the folder does not exist the
+        nearest existing parent is listed, and with no path the complete folder;
+        "fallback" says so. /proc, /sys and /dev are never listed or entered
+        (403). A folder gonzbd cannot read answers 403 "permission denied".
+        At most 2000 folders are returned, sorted by name, and "truncated" is
+        true when there were more. "writable" and each folder's "readable" and
+        "writable" are the access of the gonzbd process. "roots" are shortcuts
+        to the managed folders.
+      parameters:
+        - name: path
+          in: query
+          required: false
+          schema: { type: string }
+      responses:
+        "200":
+          description: The folder and its sub-folders.
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/FsListing" }
+        "400": { $ref: "#/components/responses/Error" }
+        "403": { $ref: "#/components/responses/Error" }
+    post:
+      summary: Create a folder
+      description: >
+        Admin only. Makes one new folder called "name" inside the existing
+        folder "path" (absolute, no ".."). The name is a single path element:
+        empty, ".", "..", or one with a slash or backslash is a 400 naming the
+        field, as is a name already taken. The new folder has mode 0755 before
+        the umask.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [path, name]
+              properties:
+                path: { type: string }
+                name: { type: string }
+      responses:
+        "201":
+          description: The folder was created.
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  path: { type: string }
+        "400": { $ref: "#/components/responses/Error" }
+        "403": { $ref: "#/components/responses/Error" }
   /api/v1/storage/settings:
     get:
       summary: Storage settings that change at runtime (GONZBD-153)
@@ -6238,6 +6297,44 @@ components:
         kind: { type: string, enum: [dir, file, symlink] }
         bytes: { type: integer, format: int64 }
         reason: { type: string }
+    FsListing:
+      type: object
+      properties:
+        path:
+          {
+            type: string,
+            description: "The folder listed, absolute, symlinks resolved.",
+          }
+        parent:
+          { type: string, description: "The folder above; empty at the root." }
+        fallback:
+          {
+            type: boolean,
+            description: "The requested path was not listable and this is its nearest existing parent or the default start.",
+          }
+        dirs:
+          type: array
+          items:
+            type: object
+            properties:
+              name: { type: string }
+              readable: { type: boolean }
+              writable: { type: boolean }
+        truncated: { type: boolean }
+        writable: { type: boolean }
+        free_bytes:
+          {
+            type: integer,
+            format: int64,
+            description: "Free space of the volume; absent when unknown.",
+          }
+        roots:
+          type: array
+          items:
+            type: object
+            properties:
+              label: { type: string }
+              path: { type: string }
     StorageCleanup:
       type: object
       properties:

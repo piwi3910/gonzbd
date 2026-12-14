@@ -270,6 +270,7 @@ func viewerMay(method, path string) bool {
 		case path == "/api/v1/users", strings.HasPrefix(path, "/api/v1/users/"),
 			path == "/api/v1/apikeys", strings.HasPrefix(path, "/api/v1/apikeys/"),
 			strings.HasPrefix(path, "/api/v1/backup"), strings.HasPrefix(path, "/api/v1/import/"),
+			path == "/api/v1/fs/dirs",
 			strings.HasSuffix(path, "/password/reveal"):
 			return false
 		}

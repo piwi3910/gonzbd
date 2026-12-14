@@ -11,6 +11,7 @@ import { formatClock } from "../format.ts";
 import { type Push, LoadState } from "./common.tsx";
 import { errorField, errorText } from "./helpers.ts";
 import { useLoad } from "./hooks.ts";
+import { PathInput } from "../ui/PathInput.tsx";
 
 export interface WatchSettings {
   path: string;
@@ -134,7 +135,7 @@ export function WatchSection({ push }: { push: Push }) {
         description={`Scanned every ${data.interval_seconds} s. Leave empty to turn watching off`}
       >
         <div className="gz-set-w--path">
-          <Input
+          <PathInput
             size="sm"
             mono
             value={path}
