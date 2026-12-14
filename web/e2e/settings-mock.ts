@@ -133,6 +133,7 @@ export function settingsRoute(
         path_mappings: [
           { from: "/downloads/complete", to: "/data/usenet/complete" },
         ],
+        local_folders: [],
       });
     case "POST /api/v1/stats/reset":
       return ok({ reset: true });

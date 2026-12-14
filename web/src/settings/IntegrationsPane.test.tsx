@@ -64,9 +64,78 @@ describe("Report failures and path mapping", () => {
         path_mappings: [
           { from: "/downloads/complete", to: "/data/usenet/complete" },
         ],
+        local_folders: [],
       }),
     );
     expect(await screen.findByText("API access settings saved")).toBeTruthy();
+  });
+
+  it("lists, adds, saves and removes the extra folders of addlocalfile", async () => {
+    const api = setup({
+      "GET /api/v1/settings/integrations": {
+        report_failures: true,
+        path_mappings: [],
+        local_folders: ["/data/nzbs"],
+      },
+      "PUT /api/v1/settings/integrations": ({ init }: { init?: RequestInit }) =>
+        JSON.parse(String(init?.body)),
+    });
+    const first = (await screen.findByLabelText(
+      "Extra folder 1",
+    )) as HTMLInputElement;
+    await waitFor(() => expect(first.value).toBe("/data/nzbs"));
+    // Every entry has the Browse button of PathInput.
+    expect(
+      screen.getByRole("button", { name: "Browse folders for Extra folder 1" }),
+    ).toBeTruthy();
+    await userEvent.click(
+      screen.getByRole("button", { name: "Add an extra folder" }),
+    );
+    await userEvent.type(
+      await screen.findByLabelText("Extra folder 2"),
+      "/mnt/in",
+    );
+    // An entry left empty is not saved.
+    await userEvent.click(
+      screen.getByRole("button", { name: "Add an extra folder" }),
+    );
+    await userEvent.click(
+      screen.getByRole("button", { name: "Remove extra folder 1" }),
+    );
+    await userEvent.click(
+      screen.getByRole("button", { name: "Save API access settings" }),
+    );
+    await waitFor(() =>
+      expect(
+        sent(api, "PUT", "/api/v1/settings/integrations").local_folders,
+      ).toEqual(["/mnt/in"]),
+    );
+  });
+
+  it("shows the server's refusal of an extra folder beside the list", async () => {
+    setup({
+      "GET /api/v1/settings/integrations": {
+        report_failures: true,
+        path_mappings: [],
+        local_folders: ["relative"],
+      },
+      "PUT /api/v1/settings/integrations": () =>
+        new Response(
+          JSON.stringify({
+            error: "invalid local folder",
+            detail: "folder 1: the path must be absolute (start with /)",
+            field: "local_folders",
+          }),
+          { status: 400 },
+        ),
+    });
+    await screen.findByLabelText("Extra folder 1");
+    await userEvent.click(
+      screen.getByRole("button", { name: "Save API access settings" }),
+    );
+    expect((await screen.findByRole("alert")).textContent).toContain(
+      "must be absolute",
+    );
   });
 
   it("shows the stored mapping of the complete folder and several more", async () => {

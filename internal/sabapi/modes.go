@@ -82,6 +82,7 @@ func (a *API) changeCat(w http.ResponseWriter, r *http.Request) {
 		}
 		changed++
 	}
+	xmlRoot(w, "status")
 	writeJSON(w, reply{"status": changed > 0})
 }
 
@@ -239,7 +240,7 @@ func (a *API) warnings(w http.ResponseWriter, r *http.Request) {
 		after, _ = strconv.ParseInt(v, 10, 64)
 	}
 	rows, err := a.o.Store.Read().QueryContext(ctx,
-		`SELECT at, level, title, detail FROM activity WHERE level IN ('warn', 'error') AND id > ? ORDER BY id DESC LIMIT ?`, after, maxWarnings)
+		`SELECT at, level, title, detail, source FROM activity WHERE level IN ('warn', 'error') AND id > ? ORDER BY id DESC LIMIT ?`, after, maxWarnings)
 	if err != nil {
 		a.fail(w, err)
 		return
@@ -247,8 +248,8 @@ func (a *API) warnings(w http.ResponseWriter, r *http.Request) {
 	defer func() { _ = rows.Close() }()
 	newestFirst := []reply{}
 	for rows.Next() {
-		var at, level, title, detail string
-		if err := rows.Scan(&at, &level, &title, &detail); err != nil {
+		var at, level, title, detail, source string
+		if err := rows.Scan(&at, &level, &title, &detail, &source); err != nil {
 			a.fail(w, err)
 			return
 		}
@@ -261,7 +262,7 @@ func (a *API) warnings(w http.ResponseWriter, r *http.Request) {
 		if level == "error" {
 			typ = "ERROR"
 		}
-		newestFirst = append(newestFirst, reply{"text": text, "type": typ, "time": t.Unix()})
+		newestFirst = append(newestFirst, reply{"text": text, "type": typ, "time": t.Unix(), "origin": source})
 	}
 	if err := rows.Err(); err != nil {
 		a.fail(w, err)

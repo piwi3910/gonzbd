@@ -9,6 +9,8 @@ export interface IntegrationSettings {
   report_failures: boolean;
   /** Rewrites SABnzbd API paths from gonzbd's prefix to the client's. */
   path_mappings: PathMapping[];
+  /** Extra folders the API call addlocalfile may add NZB files from. */
+  local_folders: string[];
 }
 
 const trimSlash = (p: string) => (p.length > 1 ? p.replace(/[/\\]+$/, "") : p);

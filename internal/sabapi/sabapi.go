@@ -339,8 +339,10 @@ func (a *API) serve(w http.ResponseWriter, r *http.Request) {
 	ctx := r.Context()
 	switch mode {
 	case "version":
+		xmlRoot(w, "version")
 		writeJSON(w, reply{"version": a.o.Version})
 	case "auth":
+		xmlRoot(w, "auth")
 		writeJSON(w, reply{"auth": "apikey"})
 	case "get_config":
 		a.getConfig(w, r)
