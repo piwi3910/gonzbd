@@ -123,8 +123,9 @@ var secretSpecs = []secretSpec{
 	{table: "integrations", pk: "id", col: "secrets", blank: "{}"}, // GONZBD-211: tokens, API keys and signing secrets of the integrations
 	{table: "webhook_secrets", pk: "name", col: "value"},
 	{table: "users", pk: "id", col: "totp_secret"},
-	{table: "rss_feeds", pk: "id", col: "url"},    // GONZBD-190: a feed address carries the indexer key
-	{table: "indexers", pk: "id", col: "api_key"}, // GONZBD-201: the key of a Newznab indexer
+	{table: "rss_feeds", pk: "id", col: "url"},         // GONZBD-190: a feed address carries the indexer key
+	{table: "indexers", pk: "id", col: "api_key"},      // GONZBD-201: the key of a Newznab indexer
+	{table: "plugin_secrets", pk: "ref", col: "value"}, // GONZBD-198: the secret fields of a plugin's settings form
 	{table: "push_settings", pk: "id", col: "vapid_private"},
 	{table: "notification_channels", pk: "id", col: "config", blank: "{}"},
 	{table: "backup_destinations", pk: "id", col: "secret"}, // GONZBD-213: SFTP/FTP/SMB/WebDAV passwords, SSH key, S3 secret key

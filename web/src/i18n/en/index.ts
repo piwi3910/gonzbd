@@ -9,6 +9,7 @@ import { health } from "./health.ts";
 import { history } from "./history.ts";
 import { indexers } from "./indexers.ts";
 import { job } from "./job.ts";
+import { plugins } from "./plugins.ts";
 import { queue } from "./queue.ts";
 import { scheduler } from "./scheduler.ts";
 import { servers } from "./servers.ts";
@@ -33,6 +34,7 @@ export const en = {
   ...history,
   ...indexers,
   ...job,
+  ...plugins,
   ...queue,
   ...scheduler,
   ...servers,

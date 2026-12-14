@@ -670,6 +670,8 @@ type Info struct {
 	MinGonzbd    string          `json:"min_gonzbd,omitempty"`
 	Limits       Limits          `json:"limits"`
 	Settings     json.RawMessage `json:"settings,omitempty"`
+	// UI is what the plugin adds to the interface.
+	UI *UI `json:"ui,omitempty"`
 	// State is "enabled", "disabled" or "unusable" (the manifest is invalid or
 	// the plugin needs a newer gonzbd).
 	State   string `json:"state"`
@@ -693,7 +695,7 @@ func (m *Manager) info(ctx context.Context, p *plugin) Info {
 	i := Info{
 		ID: man.ID, Name: man.Name, Version: man.Version, Description: man.Description, Kind: man.Kind, Entry: man.Entry,
 		Capabilities: nonNil(man.Capabilities), Hooks: nonNil(man.Hooks), Hosts: nonNil(man.Hosts), MinGonzbd: man.MinGonzbd,
-		Limits: Limits{TimeoutMS: man.Timeout(), MemoryMB: man.MemoryMB()}, Settings: man.Settings,
+		Limits: Limits{TimeoutMS: man.Timeout(), MemoryMB: man.MemoryMB()}, Settings: man.Settings, UI: man.UI,
 		State: "disabled", Enabled: running, DisabledReason: st.DisabledReason, Error: p.loadErr, Failures: st.Failures,
 		LastError: st.LastError, LastCallAt: st.LastCallAt,
 	}

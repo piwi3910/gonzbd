@@ -1,0 +1,54 @@
+/* Plugin pages and panels (GONZBD-198): a sandboxed frame in gonzbd's own chrome. */
+.gz-plugin-frame {
+  display: block;
+  width: 100%;
+  border: 0;
+  background: transparent;
+  color-scheme: normal;
+}
+.gz-plugin-frame--page {
+  height: calc(100vh - 230px);
+  min-height: 420px;
+  border: 1px solid var(--az-border);
+  border-radius: 10px;
+  background: var(--az-surface);
+}
+.gz-plugin-frame--panel {
+  min-height: 40px;
+}
+.gz-plugin-panel__by {
+  margin-left: auto;
+  color: var(--az-muted);
+  font-size: 12px;
+}
+.gz-plugin__failed {
+  color: var(--az-bad);
+  font-size: 13px;
+}
+.gz-plugin-set__secret {
+  display: flex;
+  gap: 8px;
+  align-items: center;
+}
+.gz-plugin-set__list {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  width: 100%;
+}
+.gz-plugin-set__listrow {
+  display: flex;
+  gap: 6px;
+  align-items: center;
+}
+.gz-plugin-set__off {
+  margin-bottom: 12px;
+}
+.gz-plugin-dash {
+  display: grid;
+  gap: 16px;
+  margin-top: 16px;
+}
+.gz-plugin-dash:empty {
+  display: none;
+}

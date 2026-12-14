@@ -1,6 +1,6 @@
 import { useState } from "react";
 import { api } from "../api/client.ts";
-import { Button, SettingsLayout } from "../ds/index.ts";
+import { Button, EmptyState, SettingsLayout } from "../ds/index.ts";
 import { navigate } from "../router.ts";
 import { PageHead } from "../shell/PageHead.tsx";
 import { useToasts } from "../ui/toasts.tsx";
@@ -18,7 +18,10 @@ import { NetworkPane } from "./NetworkPane.tsx";
 import { MetricsSection } from "./MetricsSection.tsx";
 import { NotificationLog } from "./NotificationLog.tsx";
 import { NotificationsSlot } from "./NotificationsSlot.tsx";
-import { PANES, paneFor, paneLabel, rowFor } from "./panes.ts";
+import { PANES, PLUGIN_PANE, paneFor, paneLabel, rowFor } from "./panes.ts";
+import { PluginSettings } from "../plugins/PluginSettings.tsx";
+import { withSettings } from "../plugins/model.ts";
+import { usePlugins } from "../plugins/store.ts";
 import { PostProcessSection } from "./PostProcessSection.tsx";
 import { IndexersPane } from "./IndexersPane.tsx";
 import { RssPane } from "./RssPane.tsx";
@@ -40,6 +43,8 @@ function Body({
   push: Push;
   tick: number;
 }) {
+  if (pane.startsWith(PLUGIN_PANE))
+    return <PluginBody id={pane.slice(PLUGIN_PANE.length)} push={push} />;
   switch (pane) {
     case "downloads":
       return <DownloadsPane push={push} />;
@@ -92,6 +97,23 @@ function Body({
   );
 }
 
+/** The settings form of one plugin. */
+function PluginBody({ id, push }: { id: string; push: Push }) {
+  const { plugins, loaded } = usePlugins();
+  const plugin = withSettings(plugins).find((p) => p.id === id);
+  if (!plugin)
+    return loaded ? (
+      <section className="az-card gz-set-box gz-set-planned">
+        <EmptyState
+          icon="puzzle"
+          title={t("plugins.settings.missing.title")}
+          description={t("plugins.settings.missing.body")}
+        />
+      </section>
+    ) : null;
+  return <PluginSettings plugin={plugin} push={push} />;
+}
+
 export function Settings({
   route = "settings",
   param = "",
@@ -100,6 +122,21 @@ export function Settings({
   param?: string;
 }) {
   const pane = paneFor(route, param);
+  const { plugins } = usePlugins();
+  // One pane per plugin that declares a settings form, in a group of their own before System.
+  const items = [
+    ...PANES.slice(
+      0,
+      PANES.findIndex((p) => p.id === "backup"),
+    ),
+    ...withSettings(plugins).map((p) => ({
+      id: PLUGIN_PANE + p.id,
+      label: p.name,
+      icon: "puzzle",
+      group: t("settings.panes.group.plugins"),
+    })),
+    ...PANES.slice(PANES.findIndex((p) => p.id === "backup")),
+  ];
   const { push, node } = useToasts();
   const [busy, setBusy] = useState(false);
   const [tick, setTick] = useState(0);
@@ -157,7 +194,7 @@ export function Settings({
       />
       <SettingsLayout
         className="gz-settings"
-        items={PANES}
+        items={items}
         value={pane}
         onChange={(id) => navigate("settings", id)}
       >

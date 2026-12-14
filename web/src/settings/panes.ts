@@ -1,5 +1,6 @@
 import { t, type MessageKey } from "../i18n/index.ts";
 import type { Route } from "../router.ts";
+import { pluginsSnapshot } from "../plugins/store.ts";
 
 export interface PaneDef {
   id: string;
@@ -78,6 +79,9 @@ export const PANES: PaneDef[] = [
 
 export const DEFAULT_PANE = "integrations";
 
+/** The id of a plugin's pane starts with this ("plugin.<id>"; a plugin id has no dot). */
+export const PLUGIN_PANE = "plugin.";
+
 /** The pane a settings route shows. */
 export function paneFor(route: Route, param: string): string {
   switch (route) {
@@ -92,6 +96,7 @@ export function paneFor(route: Route, param: string): string {
       return "webhooks";
   }
   const id = param.split("/")[0] ?? "";
+  if (id.startsWith(PLUGIN_PANE)) return id;
   return PANES.some((p) => p.id === id) ? id : DEFAULT_PANE;
 }
 
@@ -99,4 +104,8 @@ export function paneFor(route: Route, param: string): string {
 export const rowFor = (param: string): string => param.split("/")[1] ?? "";
 
 export const paneLabel = (id: string): string =>
-  PANES.find((p) => p.id === id)?.label ?? t("settings.panes.settings");
+  PANES.find((p) => p.id === id)?.label ??
+  (id.startsWith(PLUGIN_PANE)
+    ? pluginsSnapshot().find((p) => p.id === id.slice(PLUGIN_PANE.length))?.name
+    : undefined) ??
+  t("settings.panes.settings");

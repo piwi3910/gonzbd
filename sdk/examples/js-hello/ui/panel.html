@@ -1,0 +1,32 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <title>Seen by js-hello</title>
+    <style>
+      html,
+      body {
+        margin: 0;
+        background: transparent;
+        color: var(--gz-text, #111);
+        font:
+          14px/1.5 system-ui,
+          sans-serif;
+      }
+      main {
+        padding: 4px 0;
+      }
+      .muted {
+        color: var(--gz-muted, #555);
+      }
+    </style>
+  </head>
+  <body>
+    <main>
+      <p id="line">…</p>
+      <p class="muted" id="state"></p>
+    </main>
+    <script src="gonzbd-ui.js"></script>
+    <script src="panel.js"></script>
+  </body>
+</html>

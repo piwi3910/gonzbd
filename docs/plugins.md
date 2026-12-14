@@ -16,7 +16,8 @@ You choose the form of a plugin:
 
 All three kinds share one manifest, one set of capabilities and one host API,
 so a plugin can change kind without changing what it is allowed to do. Nothing
-runs until an admin enables it. The [SDK](https://github.com/piwi3910/gonzbd/tree/main/sdk)
+runs until an admin enables it. A plugin can also add to the interface: menu entries,
+pages, panels and a settings form, see [the interface of a plugin](#the-interface-of-a-plugin). The [SDK](https://github.com/piwi3910/gonzbd/tree/main/sdk)
 has one example of each kind with a README.
 
 ## Where plugins live
@@ -49,6 +50,9 @@ see the [API reference](api-reference.md) for the shapes.
 | `GET /api/v1/plugins/{id}/log`      | read  | The last 200 lines of its log                     |
 | `POST /api/v1/plugins/{id}/key`     | admin | New credentials for a remote plugin, shown once   |
 | `DELETE /api/v1/plugins/{id}/key`   | admin | Deletes them                                      |
+| `GET /api/v1/plugins/{id}/settings` | read  | The values of the plugin's settings form          |
+| `PUT /api/v1/plugins/{id}/settings` | admin | Saves them                                        |
+| `POST /api/v1/plugins/{id}/bridge`  | admin | What the bridge of a plugin page sends, see below |
 
 Enabling, disabling and key changes are written to the audit log.
 
@@ -84,7 +88,8 @@ Enabling, disabling and key changes are written to the audit log.
 | `hosts`                          | The allow-list of its HTTP calls. A `remote` plugin's entry host must be listed too.                                                                                       |
 | `min_gonzbd`                     | The oldest gonzbd that works with it. A plugin that needs a newer gonzbd is listed as unusable.                                                                            |
 | `limits`                         | `timeout_ms` (1 to 10000, default 2000) and `memory_mb` (4 to 256, default 32). They can lower the defaults for a plugin that needs less, or raise them up to the maximum. |
-| `settings`                       | A JSON object, the plugin's settings schema. gonzbd stores and shows it; the screens that render it come with the plugin manager.                                          |
+| `settings`                       | The plugin's settings form, see [the settings form](#the-settings-form). `{}` is a form without fields.                                                                    |
+| `ui`                             | Menu entries, pages and panels, see [the interface of a plugin](#the-interface-of-a-plugin). Needs the `ui` capability.                                                    |
 
 A manifest with an unknown field, an unknown capability or hook, hooks without
 `events`, `http` without `hosts`, or limits past the maximum is refused: a typo
@@ -96,14 +101,15 @@ A host call needs the capability that guards it. A call without it is refused
 with the error code `capability_denied`, and the refusal is written to the
 plugin's log.
 
-| Capability  | Allows                                                                                           |
-| ----------- | ------------------------------------------------------------------------------------------------ |
-| `events`    | Receiving the hooks listed in `hooks`.                                                           |
-| `job.read`  | Reading a job (`job.get`). For a remote plugin, read calls of the native API with its key.       |
-| `job.write` | Changing a job: in the reply of a hook, with `job.change`, and for a remote plugin with its key. |
-| `http`      | HTTP requests to the hosts in `hosts` (`http.fetch`).                                            |
-| `kv`        | A small key-value store of its own.                                                              |
-| `log`       | Writing to its log.                                                                              |
+| Capability  | Allows                                                                                                                     |
+| ----------- | -------------------------------------------------------------------------------------------------------------------------- |
+| `events`    | Receiving the hooks listed in `hooks`.                                                                                     |
+| `job.read`  | Reading a job (`job.get`). For a remote plugin, read calls of the native API with its key.                                 |
+| `job.write` | Changing a job: in the reply of a hook, with `job.change`, and for a remote plugin with its key.                           |
+| `http`      | HTTP requests to the hosts in `hosts` (`http.fetch`).                                                                      |
+| `kv`        | A small key-value store of its own, and its settings form (`settings.get`).                                                |
+| `log`       | Writing to its log.                                                                                                        |
+| `ui`        | Adding menu entries, pages and panels (`ui`), shown in a sandboxed frame; see [the interface](#the-interface-of-a-plugin). |
 
 ## Hooks
 
@@ -163,17 +169,18 @@ the plugin counts a failure.
 
 The same operations exist for every kind. Arguments and results are JSON.
 
-| Operation     | Capability  | Arguments                                         | Result                                         |
-| ------------- | ----------- | ------------------------------------------------- | ---------------------------------------------- |
-| `log`         | `log`       | `level` (`debug`, `info`, `warn`, `error`), `msg` | `{logged}`                                     |
-| `job.get`     | `job.read`  | `id`                                              | `{id, name, category, state, priority, bytes}` |
-| `job.change`  | `job.write` | `id`, `change` (as in the reply)                  | `{changed}`                                    |
-| `http.fetch`  | `http`      | `url`, `method`, `headers`, `body`, `timeout_ms`  | `{status, headers, body, truncated}`           |
-| `kv.get`      | `kv`        | `key`                                             | `{found, value}`                               |
-| `kv.set`      | `kv`        | `key`, `value`                                    | `{stored}`                                     |
-| `kv.delete`   | `kv`        | `key`                                             | `{deleted}`                                    |
-| `kv.list`     | `kv`        | `prefix`                                          | `{keys}`                                       |
-| `plugin.info` | none        |                                                   | `{id, version, hook}`                          |
+| Operation      | Capability  | Arguments                                         | Result                                         |
+| -------------- | ----------- | ------------------------------------------------- | ---------------------------------------------- |
+| `log`          | `log`       | `level` (`debug`, `info`, `warn`, `error`), `msg` | `{logged}`                                     |
+| `job.get`      | `job.read`  | `id`                                              | `{id, name, category, state, priority, bytes}` |
+| `job.change`   | `job.write` | `id`, `change` (as in the reply)                  | `{changed}`                                    |
+| `http.fetch`   | `http`      | `url`, `method`, `headers`, `body`, `timeout_ms`  | `{status, headers, body, truncated}`           |
+| `kv.get`       | `kv`        | `key`                                             | `{found, value}`                               |
+| `kv.set`       | `kv`        | `key`, `value`                                    | `{stored}`                                     |
+| `kv.delete`    | `kv`        | `key`                                             | `{deleted}`                                    |
+| `kv.list`      | `kv`        | `prefix`                                          | `{keys}`                                       |
+| `settings.get` | `kv`        | `key` (optional)                                  | `{found, value}`, or `{values}` without a key  |
+| `plugin.info`  | none        |                                                   | `{id, version, hook}`                          |
 
 A refused or failed call carries a stable `code`: `capability_denied`,
 `bad_request`, `not_found`, `limit`, `host_denied` or `failed`.
@@ -276,6 +283,179 @@ what is dropped is counted. gonzbd adds its own lines: failures, refused calls,
 switching a plugin off. Warnings and errors also reach the
 [activity log](usage.md), at most one entry in 30 seconds for each plugin.
 
+## The interface of a plugin
+
+A plugin that declares the `ui` capability can add four things to gonzbd's interface. It
+adds them only while it is enabled, and only what its manifest names; it cannot draw
+anywhere else.
+
+| What          | Declared in | Where it shows                                                                                           |
+| ------------- | ----------- | -------------------------------------------------------------------------------------------------------- |
+| Menu entry    | `ui.menu`   | The main navigation, before Settings, and the More sheet on a phone. It opens one of the plugin's pages. |
+| Page          | `ui.pages`  | `#/plugins/<id>/<page>`, below the usual page head.                                                      |
+| Panel         | `ui.panels` | A fixed slot: `job-detail`, `history-detail` (the details of a finished job) or `dashboard`.             |
+| Settings form | `settings`  | Settings, in the group Plugin settings: one pane for each plugin that has a form.                        |
+
+```json
+{
+  "capabilities": ["ui", "kv", "job.read"],
+  "ui": {
+    "dir": "ui",
+    "menu": [
+      {
+        "id": "main",
+        "icon": "puzzle",
+        "label": { "en": "Hello", "nl": "Hallo" },
+        "page": "main"
+      }
+    ],
+    "pages": [
+      {
+        "id": "main",
+        "title": { "en": "Hello from a plugin" },
+        "entry": "index.html"
+      }
+    ],
+    "panels": [
+      {
+        "id": "job",
+        "slot": "job-detail",
+        "title": { "en": "Seen by hello" },
+        "entry": "panel.html",
+        "height": 120
+      }
+    ]
+  }
+}
+```
+
+| Field       | Meaning                                                                                                                                                                                                                                                                                  |
+| ----------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `ui.dir`    | The folder of the plugin that is served, default `ui`. It must be a folder below the plugin's own: the manifest, the entry and everything beside it stay out of reach.                                                                                                                   |
+| `ui.menu`   | At most 8 entries: `id`, `icon`, `label` and the `page` it opens. The icon is one of `puzzle`, `plug`, `star`, `bell`, `chart-column`, `list`, `folder`, `tag`, `wrench`, `globe`, `rss`, `search`, `calendar-clock`, `activity`, `zap`, `shield`, `link`, `flag`, `bookmark`, `layers`. |
+| `ui.pages`  | At most 16: `id`, `title` and the `entry`, an `.html` file inside `ui.dir`.                                                                                                                                                                                                              |
+| `ui.panels` | At most 8: `id`, `slot`, `title`, `entry` and the starting `height` (80 to 800 pixels, default 200). A panel can ask for another height with `resize`.                                                                                                                                   |
+
+A `label` or `title` is a text for each locale (`en`, `nl`, `pt-BR`). English is required and is what
+a language without its own text shows. A manifest that names an icon outside the set, a page that
+does not exist, a slot that is not listed, a folder that leaves the plugin's own, or `ui` without the
+`ui` capability (or the capability without `ui`) is refused.
+
+### How a page is shown
+
+gonzbd serves the files of `ui.dir` under `/plugin-ui/<id>/` and the interface shows a page or
+panel in an `iframe` with `sandbox="allow-scripts"` and nothing else:
+
+- **No origin.** There is no `allow-same-origin`, so the page has an opaque origin. It cannot read
+  gonzbd's session cookie (`document.cookie` throws), cannot use `localStorage`, cannot reach
+  `parent.document`, and cannot make a request to gonzbd's API that carries the session.
+- **No way out.** There is no `allow-top-navigation`, `allow-popups` or `allow-forms`: the page
+  cannot navigate the interface away, open windows or submit forms.
+- **A strict policy.** Every response under `/plugin-ui/` carries
+  `Content-Security-Policy: default-src 'none'; script-src 'self'; style-src 'self' 'unsafe-inline';
+img-src 'self' data:; connect-src 'none'; frame-ancestors 'self'; sandbox allow-scripts`, plus
+  `X-Content-Type-Options: nosniff` and `Referrer-Policy: no-referrer`. Scripts are files of the
+  plugin (no inline script, no `eval`); styles may be inline; there is no `fetch`, XHR, WebSocket
+  or form target; only gonzbd's own page may frame it. The `sandbox` directive means a page that
+  is opened on its own has no origin either.
+- **No cookies.** The path is outside `/api`: gonzbd does not read the `Cookie` header there and
+  sets no cookie, so what a page gets does not depend on who asks. The files of a plugin are not
+  secret, and `/plugin-ui/<id>/` answers only while the plugin is enabled and has the `ui`
+  capability.
+- **Confined files.** Only regular files of a known type (`.html`, `.js`, `.mjs`, `.css`, `.json`,
+  `.txt`, `.svg`, `.png`, `.jpg`, `.gif`, `.webp`, `.ico`, `.woff2`, `.map`) of `ui.dir` are served.
+  A `..` segment, a backslash, a hidden file, a symbolic link that leaves the folder, and anything
+  of the plugin outside `ui.dir` answer `404`. A directory answers its `index.html`.
+
+### The bridge
+
+A page reaches gonzbd only by `postMessage` to its parent. A message is one JSON object:
+
+```text
+page -> gonzbd   { "gonzbd": 1, "id": "7", "method": "storage.get", "params": { "key": "seen" } }
+gonzbd -> page   { "gonzbd": 1, "id": "7", "result": { "found": true, "value": "12" } }
+                 { "gonzbd": 1, "id": "7", "error": { "code": "capability_denied", "message": "..." } }
+gonzbd -> page   { "gonzbd": 1, "event": "theme" | "locale", "data": { ... } }   after the page said hello
+```
+
+gonzbd answers a message only when it comes from the window of the frame it made (`event.source`),
+from an opaque origin (`event.origin` is `"null"`), with `"gonzbd": 1`, an `id` that is a text or a
+number, a `method` of the list below and `params` that are an object. Anything else is ignored
+without a reply. At most 8 calls of a frame wait for an answer at once (`limit`). The SDK file
+[`gonzbd-ui.js`](https://github.com/piwi3910/gonzbd/tree/main/sdk/examples/js-hello/ui/gonzbd-ui.js)
+is the page's side: `gonzbdUI.ready()`, `gonzbdUI.call(method, params)` and `gonzbdUI.on(event, fn)`.
+
+| Method                                        | Needs       | Does                                                                                                                                                                                            |
+| --------------------------------------------- | ----------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `hello`, `info`                               | nothing     | The plugin, its capabilities, the methods it may call, `kind` (`page` or `panel`), `page` (the id), `context` (a panel of a job page gets `{ "job": "<id>" }`), `locale`, `theme` and `tokens`. |
+| `theme.get`, `locale.get`                     | nothing     | `{ theme, tokens }` and `{ locale }`.                                                                                                                                                           |
+| `resize` `{ height }`                         | nothing     | A panel's height in pixels (40 to 1200). A page fills the space and ignores it.                                                                                                                 |
+| `navigate` `{ path }`                         | nothing     | Opens a screen of the interface, for example `queue` or `job/<id>`. Never an address outside it.                                                                                                |
+| `jobs.get` `{ id }`                           | `job.read`  | `{ id, name, category, state, priority, bytes }`.                                                                                                                                               |
+| `jobs.change` `{ id, change }`                | `job.write` | The `change` of a hook's reply: name, category, priority, pause, fail.                                                                                                                          |
+| `storage.get`, `.set`, `.delete`, `.list`     | `kv`        | The plugin's own storage, as `kv.*` of the host API.                                                                                                                                            |
+| `http.fetch` `{ url, method, headers, body }` | `http`      | A request made by gonzbd to a host in `hosts`, with the limits of [HTTP](#http); the page has no network.                                                                                       |
+| `log` `{ level, msg }`                        | `log`       | A line in the plugin's log.                                                                                                                                                                     |
+
+A method that is not in the table answers `unknown_method`; a method whose capability the plugin did
+not declare answers `capability_denied`. The interface checks that first and does not send the call;
+a call that is sent goes to `POST /api/v1/plugins/<id>/bridge`, where the server **checks the
+capability again** (and that the plugin is on and has `ui`), so a page that was changed in the
+browser still cannot do more than its manifest allows. The call runs as the signed-in user's
+session: the bridge needs an admin, so a read-only account's plugin pages show but their calls are
+refused. The settings of the plugin, which can hold secrets, are not reachable from a page.
+
+### Theme and language
+
+`hello` returns `theme` (`light` or `dark`) and `tokens`: the colours of the interface resolved to
+values (`bg`, `surface`, `raised`, `hover`, `border`, `text`, `text-2`, `muted`, `accent`, `good`,
+`warn`, `bad`, `info`, `primary`, `primary-text`, `focus`). `gonzbdUI.ready()` sets them on the page as
+CSS variables `--gz-<name>` and `data-theme`, and again when the person switches theme (the `theme`
+event) or language (the `locale` event). A page that paints with them matches gonzbd in both themes.
+
+### The settings form
+
+`settings` is a form that gonzbd draws with its own components, so a plugin has no code in the
+Settings page. It needs the `kv` capability, because the values are kept in the plugin's storage.
+
+```json
+"settings": {
+  "fields": [
+    { "key": "webhook", "type": "text", "label": { "en": "Webhook address" }, "help": { "en": "Where it goes." },
+      "required": true, "pattern": "https://.+" },
+    { "key": "token", "type": "secret", "label": { "en": "Token" } },
+    { "key": "retries", "type": "number", "label": { "en": "Retries" }, "integer": true, "min": 0, "max": 5, "default": 2 },
+    { "key": "loud", "type": "boolean", "label": { "en": "Loud messages" } },
+    { "key": "mode", "type": "select", "label": { "en": "Mode" }, "default": "short",
+      "options": [ { "value": "short", "label": { "en": "Short" } }, { "value": "long", "label": { "en": "Long" } } ] },
+    { "key": "tags", "type": "list", "label": { "en": "Tags" }, "max_items": 10 }
+  ]
+}
+```
+
+| Type      | Value             | Rules                                                                                                              |
+| --------- | ----------------- | ------------------------------------------------------------------------------------------------------------------ |
+| `text`    | text              | `max_length` (default 1000, at most 8000), `pattern` (a regular expression the whole text matches), `placeholder`. |
+| `secret`  | text              | At most 4096 characters. Never returned by the API; no `default`.                                                  |
+| `number`  | number            | `min`, `max`, `integer`.                                                                                           |
+| `boolean` | `true` or `false` |                                                                                                                    |
+| `select`  | one of `options`  | `options`: `value` and `label` for each.                                                                           |
+| `list`    | list of texts     | `max_items` (default 50, at most 200); each entry at most 500 characters.                                          |
+
+Every field has a `key` (lower-case letters, digits, underscores), a `label` and optionally a `help`,
+both per locale (English required). `required` refuses an empty value, `default` is the value until one is
+saved. A form has at most 40 fields. The empty `{}` of earlier manifests is a form without fields.
+
+Settings shows one pane for each plugin that has a form (also while it is off, so it can be filled
+in first). The pane checks a value before it sends it and shows the server's refusal next to its
+field. `PUT /api/v1/plugins/<id>/settings` takes `{ "values": { ... } }` with only the fields that change:
+a missing field stays, `null` returns it to its default, and a secret is sent as text, never empty.
+The update is saved whole or not at all. The values are kept as `settings.<key>` in the
+plugin's storage. A **secret** is kept apart, in its own table: the API returns only which secrets are
+set (`secrets_set`), the pane shows that one is saved and never its value, and backups seal it with the
+other secrets. The plugin reads its settings, secrets included, with `settings.get` (`gonzbd.settings.get("key")`
+in JavaScript, no argument for all of them).
+
 ## Remote plugins and the native API
 
 When a remote plugin is first enabled, gonzbd makes its **credentials** and shows
@@ -347,6 +527,8 @@ give it nothing by default and to make everything it gets visible.
 - Change a job only at `job.added` and `postprocess.before_publish`, only the
   name, category, priority, pause and failure, and only with `job.write`.
 - See jobs as `{id, name, category, state, priority, bytes}`.
+- With `ui`: show a page, a panel and a settings form in the interface, in a frame with no origin
+  that can do only what the bridge offers for its other capabilities.
 
 **What it cannot do**
 
@@ -360,6 +542,13 @@ give it nothing by default and to make everything it gets visible.
   hooks that can change a job have a deadline and default to no change, other events
   go through bounded queues.
 - Run before an admin enabled it, or stay running after it failed repeatedly.
+- From a page or panel: read gonzbd's session cookie, use gonzbd's `localStorage`, reach the page
+  around it (`parent.document`), navigate the interface away, open windows, send a form, or make a
+  request of its own (the policy has `connect-src 'none'`); call the API of gonzbd; read its
+  settings or secrets; call a bridge method for a capability it did not declare. The
+  [end-to-end test](https://github.com/piwi3910/gonzbd/blob/main/web/e2e/plugins.e2e.ts) loads a
+  plugin page that tries each of these in both themes, and `TestPluginPageSandbox` checks the
+  headers, the path confinement and that the cookie is ignored.
 
 **What you are trusting**
 
@@ -374,6 +563,14 @@ give it nothing by default and to make everything it gets visible.
   `hosts`, and keep the engines up to date.
 - A plugin that is allowed `job.write` can fail or hold back your jobs. A plugin that
   is allowed `http` can send a job's name and category to the hosts it listed.
+- A page or panel runs its own script in your browser, in the sandbox above. The sandbox
+  holds as long as the browser's does; it is not a reason to enable a plugin you do not trust.
+  What the page can do is what the plugin can do: a plugin with `job.write` and `ui` can
+  change your jobs from its page, as an admin's session does the calls. A page can draw
+  anything inside its frame, including text that looks like gonzbd's own: gonzbd puts the
+  plugin's name beside every panel, and the frame is outlined.
+- A page that navigates its own frame to another address keeps the sandbox but also keeps the bridge,
+  because the bridge trusts the window it made. Declare as little as the plugin needs.
 - The manifest is the declaration, not a review: gonzbd does not verify who wrote a
   plugin.
 
@@ -381,7 +578,8 @@ give it nothing by default and to make everything it gets visible.
 
 The [SDK](https://github.com/piwi3910/gonzbd/tree/main/sdk) has an example of each kind:
 
-- `sdk/examples/js-hello`: JavaScript, a single file.
+- `sdk/examples/js-hello`: JavaScript, one file for the hooks, plus a page, a panel and a
+  settings form (`ui/` and `gonzbd-ui.js`, the page's side of the bridge).
 - `sdk/examples/wasm-hello`: Go built with `GOOS=wasip1 GOARCH=wasm`, using
   `sdk/go/gonzbdplugin`. gonzbd's tests build it and run it in the plugin host.
 - `sdk/examples/remote-hello`: a small Go HTTP service that verifies the signature

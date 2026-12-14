@@ -56,6 +56,7 @@ import {
   TimelineCard,
 } from "./SidePanels.tsx";
 import { FILES_ALL, FILES_PREVIEW, useJobData } from "./useJobData.ts";
+import { PluginPanels } from "../plugins/PluginPanels.tsx";
 import "./job.css";
 
 const NARROW = "(max-width: 600px)";
@@ -760,6 +761,7 @@ export function JobDetail({ id }: { id: string }) {
           />
           <TimelineCard transitions={detail?.transitions ?? []} />
           <StageLogCard logs={logs} />
+          <PluginPanels slot="job-detail" context={{ job: job.id }} />
         </div>
       </div>
       {actions.nodes}

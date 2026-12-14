@@ -380,6 +380,7 @@ func (a *API) Routes(mux interface {
 	a.healthRoutes(h)     // GONZBD-195
 	a.sorterRoutes(h)     // GONZBD-191
 	a.pluginRoutes(h)     // GONZBD-197
+	a.pluginUIRoutes(h)   // GONZBD-198
 	h("GET /api/v1/queue", a.queueList)
 	h("GET /api/v1/queue/summary", a.queueSummary)
 	h("POST /api/v1/jobs/bulk", a.bulkJobs)

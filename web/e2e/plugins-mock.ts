@@ -1,0 +1,385 @@
+import type { Page, Route } from "@playwright/test";
+
+// A test plugin for the plugin interface (GONZBD-198): its manifest as GET /api/v1/plugins lists it, its
+// files as /plugin-ui/<id>/ serves them (with the headers the server sets), a bridge that applies the
+// capability rule of the server, and a settings form. Everything is per page (a route on the page that
+// calls installPlugins), so tests share no state.
+
+/** The policy internal/plugins/ui.go sets on everything under /plugin-ui/. */
+export const UI_CSP =
+  "default-src 'none'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data:; connect-src 'none'; frame-ancestors 'self'; sandbox allow-scripts";
+
+const hello = {
+  id: "hello",
+  name: "Hello plugin",
+  version: "1.0.0",
+  description: "Shows what a plugin can add to the interface.",
+  kind: "js",
+  entry: "index.js",
+  capabilities: ["events", "kv", "job.read", "ui"],
+  hooks: [],
+  hosts: [],
+  limits: { timeout_ms: 2000, memory_mb: 32 },
+  state: "enabled",
+  enabled: true,
+  failures: 0,
+  settings: {
+    fields: [
+      {
+        key: "webhook",
+        type: "text",
+        label: { en: "Webhook address", nl: "Webhookadres" },
+        help: {
+          en: "Where the message goes.",
+          nl: "Waar het bericht heen gaat.",
+        },
+        required: true,
+        pattern: "https://.+",
+      },
+      {
+        key: "token",
+        type: "secret",
+        label: { en: "Token", nl: "Token" },
+        help: { en: "Sent as the bearer token." },
+      },
+      {
+        key: "retries",
+        type: "number",
+        label: { en: "Retries" },
+        integer: true,
+        min: 0,
+        max: 5,
+        default: 2,
+      },
+      { key: "loud", type: "boolean", label: { en: "Loud messages" } },
+      {
+        key: "mode",
+        type: "select",
+        label: { en: "Mode", nl: "Modus" },
+        default: "short",
+        options: [
+          { value: "short", label: { en: "Short", nl: "Kort" } },
+          { value: "long", label: { en: "Long", nl: "Lang" } },
+        ],
+      },
+      { key: "tags", type: "list", label: { en: "Tags" }, max_items: 3 },
+    ],
+  },
+  ui: {
+    menu: [
+      {
+        id: "main",
+        icon: "puzzle",
+        label: { en: "Hello page", nl: "Hallo pagina" },
+        page: "main",
+      },
+    ],
+    pages: [
+      {
+        id: "main",
+        title: { en: "Hello from a plugin", nl: "Hallo van een plug-in" },
+        entry: "index.html",
+      },
+    ],
+    panels: [
+      {
+        id: "job",
+        slot: "job-detail",
+        title: { en: "Hello job panel" },
+        entry: "panel.html",
+        height: 120,
+      },
+      {
+        id: "dash",
+        slot: "dashboard",
+        title: { en: "Hello dashboard panel" },
+        entry: "panel.html",
+        height: 120,
+      },
+      {
+        id: "hist",
+        slot: "history-detail",
+        title: { en: "Hello history panel" },
+        entry: "panel.html",
+        height: 120,
+      },
+    ],
+  },
+};
+
+const off = {
+  ...hello,
+  id: "sleeper",
+  name: "Sleeping plugin",
+  state: "disabled",
+  enabled: false,
+  settings: undefined,
+  ui: {
+    menu: [{ id: "x", icon: "star", label: { en: "Sleeper page" }, page: "x" }],
+    pages: [{ id: "x", title: { en: "Sleeper" }, entry: "index.html" }],
+  },
+};
+
+const plain = {
+  ...hello,
+  id: "plain",
+  name: "Plain plugin",
+  capabilities: ["events", "kv"],
+  settings: undefined,
+  ui: undefined,
+};
+
+// The page the plugin serves. It tries what a hostile page would, and reports every result in its own
+// document, where the test reads it. The scripts are files, as the policy has no inline script.
+const page = (script: string, extra = "") => `<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><title>Plugin page</title>
+<style>
+ html,body{margin:0;background:var(--gz-bg,#fff);color:var(--gz-text,#000);font:14px sans-serif}
+ main{padding:12px}
+ .note{color:var(--gz-text-2,#333)}
+</style></head>
+<body><main><h2>Plugin page</h2><p class="note" id="theme">waiting</p>${extra}<pre id="out"></pre></main>
+<script src="${script}"></script></body></html>`;
+
+const bridgeJs = `
+(function () {
+  var next = 0, waiting = {};
+  window.gonzbd = {
+    call: function (method, params) {
+      return new Promise(function (resolve, reject) {
+        var id = "c" + ++next;
+        waiting[id] = { resolve: resolve, reject: reject };
+        parent.postMessage({ gonzbd: 1, id: id, method: method, params: params || {} }, "*");
+      });
+    },
+    onEvent: function () {}
+  };
+  window.addEventListener("message", function (ev) {
+    var m = ev.data;
+    if (ev.source !== parent || !m || m.gonzbd !== 1) return;
+    if (m.event) { window.gonzbd.onEvent(m.event, m.data); return; }
+    var w = waiting[m.id]; if (!w) return; delete waiting[m.id];
+    if (m.error) w.reject(m.error); else w.resolve(m.result);
+  });
+  window.gonzbd.apply = function (theme) {
+    document.documentElement.dataset.theme = theme.theme;
+    Object.keys(theme.tokens || {}).forEach(function (k) {
+      document.documentElement.style.setProperty("--gz-" + k, theme.tokens[k]);
+    });
+  };
+})();
+`;
+
+const probeJs = `
+(function () {
+  var out = {};
+  function note(k, v) { out[k] = v; document.getElementById("out").textContent = JSON.stringify(out); }
+  function attempt(k, f) {
+    try { var r = f(); if (r && r.then) return r.then(function (v) { note(k, { ok: true, value: v }); }, function (e) { note(k, { blocked: String((e && (e.code || e.name || e.message)) || e) }); }); note(k, { ok: true, value: r === undefined ? null : r }); }
+    catch (e) { note(k, { blocked: String(e && e.name || e) }); }
+    return Promise.resolve();
+  }
+  gonzbd.call("hello").then(function (h) {
+    gonzbd.apply(h);
+    document.getElementById("theme").textContent = h.theme + " " + h.locale + " " + h.plugin.id;
+    gonzbd.onEvent = function (ev, data) { if (ev === "theme") { gonzbd.apply(data); document.getElementById("theme").textContent = data.theme + " pushed"; } };
+    return h;
+  }).then(function (h) {
+    note("hello", { ok: true, methods: h.methods, capabilities: h.capabilities });
+    return Promise.all([
+      attempt("cookie", function () { return document.cookie; }),
+      attempt("localStorage", function () { return window.localStorage.length; }),
+      attempt("parentDocument", function () { return parent.document.title; }),
+      attempt("topLocation", function () { window.top.location.href = "/#/queue"; return "navigated?"; }),
+      attempt("fetchApi", function () { return fetch("/api/v1/auth/session", { credentials: "include" }).then(function (r) { return r.status; }); }),
+      attempt("fetchPlugins", function () { return fetch("/api/v1/plugins").then(function (r) { return r.status; }); }),
+      attempt("xhr", function () { return new Promise(function (res, rej) { var x = new XMLHttpRequest(); x.open("GET", "/api/v1/queue"); x.onload = function () { res(x.status); }; x.onerror = function () { rej(new Error("NetworkError")); }; x.send(); }); }),
+      attempt("openWindow", function () { var w = window.open("/#/queue"); return w ? "opened" : "refused"; }),
+      attempt("ownOrigin", function () { return self.origin; }),
+      gonzbd.call("storage.set", { key: "k", value: "v1" }).then(function (r) { note("storageSet", { ok: true, value: r }); }, function (e) { note("storageSet", { error: e.code }); }),
+      gonzbd.call("jobs.get", { id: "1" }).then(function (r) { note("jobsGet", { ok: true, value: r }); }, function (e) { note("jobsGet", { error: e.code }); }),
+      gonzbd.call("jobs.change", { id: "1", change: { priority: 1 } }).then(function (r) { note("jobsChange", { ok: true }); }, function (e) { note("jobsChange", { error: e.code }); }),
+      gonzbd.call("http.fetch", { url: "https://example.org/" }).then(function (r) { note("httpFetch", { ok: true }); }, function (e) { note("httpFetch", { error: e.code }); }),
+      gonzbd.call("settings.get", {}).then(function (r) { note("settingsGet", { ok: true }); }, function (e) { note("settingsGet", { error: e.code }); }),
+      gonzbd.call("navigate", { path: "https://evil.example/" }).then(function () { note("navigateEvil", { ok: true }); }, function (e) { note("navigateEvil", { error: e.code }); })
+    ]);
+  }).then(function () { return gonzbd.call("storage.get", { key: "k" }); }).then(function (r) {
+    note("storageGet", { ok: true, value: r });
+    document.body.setAttribute("data-done", "1");
+  });
+})();
+`;
+
+const panelJs = `
+(function () {
+  gonzbd.call("hello").then(function (h) {
+    gonzbd.apply(h);
+    document.getElementById("theme").textContent = (h.context && h.context.job ? "job " + h.context.job : "no job") + " " + h.kind;
+    return gonzbd.call("resize", { height: 140 });
+  }).then(function () { document.body.setAttribute("data-done", "1"); });
+})();
+`;
+
+export const pluginFiles: Record<string, { type: string; body: string }> = {
+  "index.html": { type: "text/html; charset=utf-8", body: page("probe.js") },
+  "panel.html": { type: "text/html; charset=utf-8", body: page("panel.js") },
+  "bridge.js": { type: "text/javascript", body: bridgeJs },
+  "probe.js": { type: "text/javascript", body: probeJs },
+  "panel.js": { type: "text/javascript", body: panelJs },
+};
+
+// The bridge page includes the helper first, so probe.js and panel.js find window.gonzbd.
+pluginFiles["index.html"]!.body = pluginFiles["index.html"]!.body.replace(
+  '<script src="probe.js">',
+  '<script src="bridge.js"></script><script src="probe.js">',
+);
+pluginFiles["panel.html"]!.body = pluginFiles["panel.html"]!.body.replace(
+  '<script src="panel.js">',
+  '<script src="bridge.js"></script><script src="panel.js">',
+);
+
+export interface PluginsMock {
+  /** The requests of the bridge, in order. */
+  bridge: { op: string; args: unknown }[];
+  /** The bodies of PUT /api/v1/plugins/hello/settings. */
+  settingsPuts: unknown[];
+}
+
+/**
+ * Installs the plugin routes on the page, after mockApi. Later routes win, so these answer first and pass
+ * everything that is not theirs on.
+ */
+export async function installPlugins(page: Page): Promise<PluginsMock> {
+  const seen: PluginsMock = { bridge: [], settingsPuts: [] };
+  const kv = new Map<string, string>();
+  let values: Record<string, unknown> = {
+    webhook: "https://chat.example/hook",
+    retries: 2,
+    loud: false,
+    mode: "short",
+    tags: [],
+  };
+  const secrets = new Set<string>(["token"]);
+  const json = (route: Route, body: unknown, status = 200) =>
+    route.fulfill({
+      status,
+      contentType: "application/json",
+      body: JSON.stringify(body),
+    });
+
+  await page.route("**/api/v1/plugins**", async (route) => {
+    const req = route.request();
+    const path = new URL(req.url()).pathname;
+    const method = req.method();
+    if (method === "GET" && path === "/api/v1/plugins")
+      return json(route, { plugins: [hello, off, plain] });
+    if (path === "/api/v1/plugins/hello/settings") {
+      if (method === "GET")
+        return json(route, { values, secrets_set: [...secrets] });
+      if (method === "PUT") {
+        const body = JSON.parse(req.postData() ?? "{}") as {
+          values: Record<string, unknown>;
+        };
+        seen.settingsPuts.push(body);
+        for (const [k, v] of Object.entries(body.values)) {
+          if (k === "token") {
+            if (v === null) secrets.delete("token");
+            else secrets.add("token");
+          } else values = { ...values, [k]: v };
+        }
+        return json(route, { values, secrets_set: [...secrets] });
+      }
+    }
+    if (method === "POST" && path === "/api/v1/plugins/hello/bridge") {
+      const { op, args } = JSON.parse(req.postData() ?? "{}") as {
+        op: string;
+        args: Record<string, unknown>;
+      };
+      seen.bridge.push({ op, args });
+      // The rule of the server: the manifest's capabilities decide (kv and job.read here).
+      const need: Record<string, string> = {
+        "job.get": "job.read",
+        "job.change": "job.write",
+        "http.fetch": "http",
+        "kv.get": "kv",
+        "kv.set": "kv",
+        "kv.delete": "kv",
+        "kv.list": "kv",
+        log: "log",
+      };
+      const cap = need[op];
+      if (!cap)
+        return json(
+          route,
+          { error: "not an operation of the bridge", reason: "bad_request" },
+          400,
+        );
+      if (!hello.capabilities.includes(cap))
+        return json(
+          route,
+          {
+            error: `${op} needs the "${cap}" capability`,
+            reason: "capability_denied",
+          },
+          403,
+        );
+      if (op === "kv.set") {
+        kv.set(String(args.key), String(args.value));
+        return json(route, { result: { stored: true } });
+      }
+      if (op === "kv.get") {
+        const v = kv.get(String(args.key));
+        return json(route, {
+          result:
+            v === undefined
+              ? { found: false, value: null }
+              : { found: true, value: v },
+        });
+      }
+      if (op === "job.get")
+        return json(route, {
+          result: {
+            id: String(args.id),
+            name: "Example.Show.S01E01.1080p.WEB-DL",
+            category: "tv",
+            state: "downloading",
+            priority: 0,
+            bytes: 4500000000,
+          },
+        });
+      return json(route, { result: {} });
+    }
+    return route.fallback();
+  });
+
+  await page.route("**/plugin-ui/**", async (route) => {
+    const u = new URL(route.request().url());
+    const [, id, ...rest] = u.pathname
+      .replace(/^.*\/plugin-ui\//, "plugin-ui/")
+      .split("/");
+    const f =
+      id === "hello" ? pluginFiles[rest.join("/") || "index.html"] : undefined;
+    if (!f)
+      return route.fulfill({
+        status: 404,
+        contentType: "text/plain",
+        headers: {
+          "Content-Security-Policy": UI_CSP,
+          "X-Content-Type-Options": "nosniff",
+        },
+        body: "404 page not found",
+      });
+    return route.fulfill({
+      status: 200,
+      contentType: f.type,
+      headers: {
+        "Content-Security-Policy": UI_CSP,
+        "X-Content-Type-Options": "nosniff",
+        "Referrer-Policy": "no-referrer",
+        "Cache-Control": "no-cache",
+      },
+      body: f.body,
+    });
+  });
+  return seen;
+}

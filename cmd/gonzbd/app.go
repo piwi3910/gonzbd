@@ -801,6 +801,8 @@ func start(ctx context.Context, cfg config.Config, st *store.Store, srv *httpser
 	tele.mount(srv, cfg.BaseURL, eng, mgr, so.Supervisor, bus, keys)
 	// END metrics
 	mountDiagnostics(srv, cfg, st, tele, eng, keys, a.diag, stageCounts) // GONZBD-134
+	// GONZBD-198: the pages and panels of plugins, outside /api so no session is read, under a strict CSP.
+	srv.Handle("GET "+plugins.UIPath, pluginMgr.UIHandler(cfg.BaseURL))
 	// GONZBD-214: operations the document marks deprecated answer with a Deprecation header.
 	deprecation, err := apispec.Middleware(openapi.Spec, cfg.BaseURL)
 	if err != nil {
