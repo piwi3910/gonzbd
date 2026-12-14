@@ -14,6 +14,8 @@
           "version": "1.0.0",
           "url": "dist/cleanup-1.0.0.zip",
           "sha256": "0631811685c6a7400918f2e3dd36ad0b4d696fe031e92de04ce228b6681aae2d",
+          "signature": "//MBV2nE52L965EIyu5CH7MnpZAcLvgdhMnzlaugl5NDlMSOBqq8zIYvjBRTPozZ0jPNWGSuQcLW7vk59X7+DQ==",
+          "key_id": "15cc10cfaf0fcba5",
           "size": 1326989,
           "min_gonzbd": "0.1.0",
           "capabilities": ["events", "files", "kv", "log"]
@@ -31,6 +33,8 @@
           "version": "1.0.0",
           "url": "dist/failure-link-1.0.0.zip",
           "sha256": "9c67c98498f86defeca7410520f87f51d3226082f298be711b97ca2d8abf5759",
+          "signature": "tFj6hnR8Q0qgxXvKcRTjGMXH3jxsl4QFkC12McmYtirzGiZwcILEHM8TnqfTezvVSOVtdbVCXDod0yXU3CXYCw==",
+          "key_id": "15cc10cfaf0fcba5",
           "size": 6664,
           "min_gonzbd": "0.1.0",
           "capabilities": ["events", "job.read", "kv", "log", "ui"]
@@ -48,6 +52,8 @@
           "version": "1.0.0",
           "url": "dist/tagging-1.0.0.zip",
           "sha256": "e4ab5b57f668e5d3f3f17e209c7b2cdfadc6793b561cafb8315113122d9d8c48",
+          "signature": "2g0TZHyEdGdvRnqws+UZV5ZTnDi6+WDL53V4cUTXMqtL1532hAoEe345zIYLfBSIXwSwlDA3kTS/KxDgp9epCg==",
+          "key_id": "15cc10cfaf0fcba5",
           "size": 4126,
           "min_gonzbd": "0.1.0",
           "capabilities": ["events", "kv", "ui"],
