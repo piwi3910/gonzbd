@@ -81,14 +81,25 @@ func probeEnv(t *testing.T, m Manifest) *testEnv {
 // its deadline, a module that allocates without end is not stopped at its
 // memory limit, an error or a panic of the guest is not reported, or the plugin
 // stops answering after them.
+//
+// A module that allocates without end has two limits to reach, and which one it reaches first
+// is a race: the memory limit (16 MB, reached in well under a second on a quiet machine) and the
+// deadline of the call. The allocation case therefore runs in a second copy of the plugin whose
+// deadline is the longest the manifest allows, so a loaded machine that needs seconds to reach the
+// memory limit still reports the memory limit (it failed on a CI runner with 1.5 s for both).
 func TestPluginWasmLimits(t *testing.T) {
 	e := probeEnv(t, Manifest{Capabilities: []Capability{CapEvents, CapJobWrite, CapKV, CapLog},
 		Limits: Limits{TimeoutMS: 1500, MemoryMB: 16}})
-	call := func(title string) (time.Duration, *Reply, error) {
+	e.write("probe-mem", Manifest{Kind: KindWasm, Entry: "plugin.wasm", Capabilities: []Capability{CapEvents, CapJobWrite, CapKV, CapLog},
+		Limits: Limits{TimeoutMS: MaxTimeoutMS, MemoryMB: 16}},
+		map[string][]byte{"plugin.wasm": buildWasm(t, "./internal/plugins/testdata/wasmprobe")})
+	e.enable("probe-mem")
+	callAs := func(id, title string) (time.Duration, *Reply, error) {
 		start := time.Now()
-		r, err := e.invoke("probe", Event{Type: HookJobAdded, Title: title, Job: &JobInfo{ID: "j1", Name: "n"}, Reply: true})
+		r, err := e.invoke(id, Event{Type: HookJobAdded, Title: title, Job: &JobInfo{ID: "j1", Name: "n"}, Reply: true})
 		return time.Since(start), r, err
 	}
+	call := func(title string) (time.Duration, *Reply, error) { return callAs("probe", title) }
 
 	// The first call also pays for the instantiation; the deadline is what is measured.
 	d, _, err := call("loop")
@@ -96,9 +107,9 @@ func TestPluginWasmLimits(t *testing.T) {
 	if d > 4*time.Second {
 		t.Fatalf("an endless loop held the caller for %v", d)
 	}
-	d, _, err = call("alloc")
+	d, _, err = callAs("probe-mem", "alloc")
 	_ = limitErr(t, err, "memory")
-	if d > 10*time.Second {
+	if d >= time.Duration(MaxTimeoutMS)*time.Millisecond {
 		t.Fatalf("the allocation took %v to stop", d)
 	}
 	if _, _, err = call("panic"); err == nil || !strings.Contains(err.Error(), "exited with code 2") || !strings.Contains(err.Error(), "boom") {
