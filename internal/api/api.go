@@ -20,6 +20,7 @@ import (
 	"github.com/piwi3910/gonzbd/internal/clients"
 	"github.com/piwi3910/gonzbd/internal/engine"
 	"github.com/piwi3910/gonzbd/internal/events"
+	"github.com/piwi3910/gonzbd/internal/indexers"
 	"github.com/piwi3910/gonzbd/internal/intake"
 	"github.com/piwi3910/gonzbd/internal/integrations"
 	"github.com/piwi3910/gonzbd/internal/job"
@@ -187,6 +188,8 @@ type Options struct {
 
 	// RSS polls the feeds behind /api/v1/rss (GONZBD-190); nil answers 501.
 	RSS *rss.Service
+	// Indexers serves /api/v1/indexers and the release search (GONZBD-201, GONZBD-202); nil answers 501.
+	Indexers *indexers.Service
 
 	// GONZBD-195: the system health checks and the speed tests; nil answers 501.
 	Health     *syshealth.Service
@@ -256,6 +259,7 @@ type API struct {
 	queuePolicy         *queuepolicy.Repo
 	lineSpeed           *linespeed.Tracker
 	rss                 *rss.Service
+	indexers            *indexers.Service  // GONZBD-201
 	health              *syshealth.Service // GONZBD-195
 	speedTests          *syshealth.Tests   // GONZBD-195
 	sorters             *sorting.Repo      // GONZBD-191
@@ -318,6 +322,7 @@ func New(o Options) *API {
 	a.resetters = o.StatsResetters
 	a.queuePolicy, a.lineSpeed = o.QueuePolicy, o.LineSpeed
 	a.rss = o.RSS
+	a.indexers = o.Indexers
 	a.health, a.speedTests = o.Health, o.SpeedTests
 	if a.audit != nil && a.act != nil {
 		a.audit.OnAppend = a.act.FromAudit // the Audit tab of the activity log
@@ -365,6 +370,7 @@ func (a *API) Routes(mux interface {
 	a.pushRoutes(h)
 	a.queueOrderRoutes(h) // GONZBD-157
 	a.rssRoutes(h)        // GONZBD-190
+	a.indexerRoutes(h)    // GONZBD-201, GONZBD-202
 	a.healthRoutes(h)     // GONZBD-195
 	a.sorterRoutes(h)     // GONZBD-191
 	h("GET /api/v1/queue", a.queueList)

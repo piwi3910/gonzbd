@@ -1,0 +1,350 @@
+package indexers
+
+import (
+	"context"
+	"crypto/rand"
+	"encoding/hex"
+	"errors"
+	"fmt"
+	"io"
+	"log/slog"
+	"net/url"
+	"strconv"
+	"strings"
+	"sync"
+	"time"
+
+	"github.com/piwi3910/gonzbd/internal/intake"
+)
+
+// Fetcher is what the service needs from the intake service: a GET through
+// the outbound proxy, under the address policy of a URL submission.
+type Fetcher interface {
+	FetchFeed(ctx context.Context, req intake.FeedRequest) (intake.FeedResponse, error)
+}
+
+// Options configure a Service.
+type Options struct {
+	Repo    *Repo
+	Fetcher Fetcher
+	Logger  *slog.Logger
+	// Now is the clock; default time.Now.
+	Now func() time.Time
+	// Timeout bounds the requests to one indexer in a search; default 20 s.
+	Timeout time.Duration
+	// BlockFor is how long an indexer that said its limit is used up is left
+	// alone; default 15 minutes.
+	BlockFor time.Duration
+	// MaxBody caps an indexer's answer; default 8 MiB.
+	MaxBody int64
+}
+
+// Service reads caps and searches the indexers.
+type Service struct {
+	o   Options
+	log *slog.Logger
+
+	mu      sync.Mutex
+	blocked map[string]time.Time // indexer id -> left alone until
+	refs    *refStore
+}
+
+// New returns a Service.
+func New(o Options) *Service {
+	if o.Logger == nil {
+		o.Logger = slog.New(slog.NewTextHandler(io.Discard, nil))
+	}
+	if o.Now == nil {
+		o.Now = time.Now
+	}
+	if o.Timeout <= 0 {
+		o.Timeout = 20 * time.Second
+	}
+	if o.BlockFor <= 0 {
+		o.BlockFor = 15 * time.Minute
+	}
+	if o.MaxBody <= 0 {
+		o.MaxBody = 8 << 20
+	}
+	return &Service{o: o, log: o.Logger, blocked: map[string]time.Time{}, refs: newRefStore(o.Now)}
+}
+
+// Repo returns the repository.
+func (s *Service) Repo() *Repo { return s.o.Repo }
+
+// ---- requests ----
+
+// LimitError says a request was not made, or was refused, because a limit is used up.
+type LimitError struct {
+	Detail string
+	// Until is when a request may be made again, when known.
+	Until time.Time
+}
+
+func (e *LimitError) Error() string { return e.Detail }
+
+// buildURL returns the request address: the indexer's, with the key and the parameters.
+func buildURL(ix Indexer, params url.Values) (string, error) {
+	u, err := url.Parse(strings.TrimSpace(ix.URL))
+	if err != nil {
+		return "", errors.New("the indexer's address cannot be parsed")
+	}
+	q := u.Query()
+	for k, vs := range params {
+		q[k] = vs
+	}
+	if ix.APIKey != "" {
+		q.Set("apikey", ix.APIKey)
+	}
+	u.RawQuery = q.Encode()
+	return u.String(), nil
+}
+
+// checkLimits applies the indexer's own per-hour and per-day limits and a
+// block set after the indexer said its limit was used up.
+func (s *Service) checkLimits(ctx context.Context, ix Indexer) error {
+	now := s.o.Now()
+	s.mu.Lock()
+	until, blocked := s.blocked[ix.ID]
+	if blocked && !now.Before(until) {
+		delete(s.blocked, ix.ID)
+		blocked = false
+	}
+	s.mu.Unlock()
+	if blocked {
+		return &LimitError{Detail: "the indexer said its request limit is used up; it is left alone until " + until.Local().Format("15:04"), Until: until}
+	}
+	if ix.LimitHour == 0 && ix.LimitDay == 0 {
+		return nil
+	}
+	hour, day, oldH, oldD, err := s.o.Repo.Hits(ctx, ix.ID, now)
+	if err != nil {
+		return err
+	}
+	if ix.LimitHour > 0 && hour >= ix.LimitHour {
+		return &LimitError{Detail: fmt.Sprintf("the limit of %d requests per hour is used up", ix.LimitHour), Until: oldH.Add(time.Hour)}
+	}
+	if ix.LimitDay > 0 && day >= ix.LimitDay {
+		return &LimitError{Detail: fmt.Sprintf("the limit of %d requests per day is used up", ix.LimitDay), Until: oldD.Add(24 * time.Hour)}
+	}
+	return nil
+}
+
+func (s *Service) block(id string) {
+	s.mu.Lock()
+	s.blocked[id] = s.o.Now().Add(s.o.BlockFor)
+	s.mu.Unlock()
+}
+
+// get makes one request to the indexer: it counts against the limits, goes
+// through the outbound proxy and returns the body. The indexer is not told
+// about errors: callers record them.
+func (s *Service) get(ctx context.Context, ix Indexer, params url.Values, counted bool) ([]byte, error) {
+	if counted {
+		if err := s.checkLimits(ctx, ix); err != nil {
+			return nil, err
+		}
+	}
+	raw, err := buildURL(ix, params)
+	if err != nil {
+		return nil, err
+	}
+	if counted && ix.ID != "" {
+		if err := s.o.Repo.AddHit(ctx, ix.ID, s.o.Now()); err != nil {
+			return nil, err
+		}
+	}
+	ctx, cancel := context.WithTimeout(ctx, s.o.Timeout)
+	defer cancel()
+	resp, err := s.o.Fetcher.FetchFeed(ctx, intake.FeedRequest{URL: raw, MaxBytes: s.o.MaxBody})
+	if err != nil {
+		// The message is free of the address (FetchFeed redacts it); the key is never added.
+		msg := intake.RedactText(strings.ReplaceAll(err.Error(), ix.APIKey, intake.Redacted))
+		if ix.APIKey == "" {
+			msg = intake.RedactText(err.Error())
+		}
+		e := &Error{Message: msg}
+		if strings.Contains(msg, "429") {
+			e.Limit, e.Message = true, "the indexer answered 429 Too Many Requests"
+		}
+		if errors.Is(err, context.DeadlineExceeded) || strings.Contains(msg, "deadline exceeded") {
+			e.Message = fmt.Sprintf("the indexer did not answer within %d seconds", int(s.o.Timeout.Seconds()))
+		}
+		return nil, e
+	}
+	return resp.Body, nil
+}
+
+// Test reads t=caps of an indexer that need not be saved (id may be empty). A
+// test counts against the limits of a saved indexer.
+func (s *Service) Test(ctx context.Context, ix Indexer) (Caps, error) {
+	body, err := s.get(ctx, ix, url.Values{"t": {"caps"}}, ix.ID != "")
+	if err != nil {
+		s.noteFailure(ctx, ix, err)
+		return Caps{}, err
+	}
+	caps, err := ParseCaps(body)
+	if err != nil {
+		s.noteFailure(ctx, ix, err)
+		return Caps{}, err
+	}
+	caps.ReadAt = s.o.Now().UTC()
+	if ix.ID != "" {
+		if err := s.o.Repo.SaveCaps(ctx, ix.ID, caps, caps.ReadAt); err != nil {
+			return Caps{}, err
+		}
+		_ = s.o.Repo.RecordRequest(ctx, ix.ID, caps.ReadAt, "")
+	}
+	return caps, nil
+}
+
+// noteFailure stores why a request of a saved indexer failed, and leaves an
+// indexer alone that said its limit is used up.
+func (s *Service) noteFailure(ctx context.Context, ix Indexer, err error) {
+	var ie *Error
+	var le *LimitError
+	switch {
+	case errors.As(err, &ie) && ie.Limit:
+		s.block(ix.ID)
+	case errors.As(err, &le):
+		return // nothing was asked; the last answer stays
+	}
+	if ix.ID != "" {
+		_ = s.o.Repo.RecordRequest(context.WithoutCancel(ctx), ix.ID, s.o.Now(), clip(err.Error(), 300))
+	}
+}
+
+// ---- result references ----
+
+// Ref is what a search result stands for: the NZB's address stays in the
+// process, the API hands out only the token of it.
+type Ref struct {
+	Token      string
+	IndexerID  string
+	Indexer    string
+	Link       string
+	Title      string
+	Size       int64
+	Categories []string // names, for the category guess
+}
+
+type refStore struct {
+	now func() time.Time
+	mu  sync.Mutex
+	m   map[string]refEntry
+	q   []string // tokens in the order they were made
+}
+
+type refEntry struct {
+	Ref
+	exp time.Time
+}
+
+const (
+	refTTL = 45 * time.Minute
+	refMax = 5000
+)
+
+func newRefStore(now func() time.Time) *refStore {
+	return &refStore{now: now, m: map[string]refEntry{}}
+}
+
+func (r *refStore) put(x Ref) string {
+	var b [12]byte
+	_, _ = rand.Read(b[:])
+	x.Token = hex.EncodeToString(b[:])
+	r.mu.Lock()
+	defer r.mu.Unlock()
+	now := r.now()
+	for len(r.q) > 0 && (len(r.q) >= refMax || r.m[r.q[0]].exp.Before(now)) {
+		delete(r.m, r.q[0])
+		r.q = r.q[1:]
+	}
+	r.m[x.Token] = refEntry{Ref: x, exp: now.Add(refTTL)}
+	r.q = append(r.q, x.Token)
+	return x.Token
+}
+
+// Ref returns what a token stands for; false when it is unknown or expired.
+func (s *Service) Ref(token string) (Ref, bool) {
+	s.refs.mu.Lock()
+	defer s.refs.mu.Unlock()
+	e, ok := s.refs.m[token]
+	if !ok || e.exp.Before(s.o.Now()) {
+		return Ref{}, false
+	}
+	return e.Ref, true
+}
+
+// ---- Prowlarr ----
+
+// ProwlarrIndexer is a usenet indexer Prowlarr lists.
+type ProwlarrIndexer struct {
+	ID             int    `json:"id"`
+	Name           string `json:"name"`
+	Enabled        bool   `json:"enabled"`
+	Implementation string `json:"implementation"`
+	// Imported says an indexer of gonzbd already points at it.
+	Imported bool `json:"imported"`
+}
+
+// ProwlarrBase cleans the address of a Prowlarr: no trailing slash, no query.
+func ProwlarrBase(raw string) (string, error) {
+	raw = strings.TrimSpace(raw)
+	u, err := url.Parse(raw)
+	if err != nil || u.Host == "" || (u.Scheme != "http" && u.Scheme != "https") {
+		return "", &FieldError{"url", "enter the address of Prowlarr, for example http://prowlarr:9696"}
+	}
+	if u.User != nil {
+		return "", &FieldError{"url", "put the API key in the API key field, not in the address"}
+	}
+	u.RawQuery, u.Fragment = "", ""
+	u.Path = strings.TrimRight(u.Path, "/")
+	return u.String(), nil
+}
+
+// ProwlarrProxyURL is the Newznab address of one Prowlarr indexer: Prowlarr
+// serves every indexer as a Newznab API at {prowlarr}/{id}/api (its
+// NewznabController routes "{id:int}/api"), asked with Prowlarr's own API key.
+func ProwlarrProxyURL(base string, id int) string { return base + "/" + strconv.Itoa(id) + "/api" }
+
+// ListProwlarr reads the indexers of a Prowlarr through GET /api/v1/indexer
+// and returns the usenet ones (protocol "usenet"). Torrent indexers are left out.
+func (s *Service) ListProwlarr(ctx context.Context, baseURL, apiKey string) ([]ProwlarrIndexer, error) {
+	base, err := ProwlarrBase(baseURL)
+	if err != nil {
+		return nil, err
+	}
+	if strings.TrimSpace(apiKey) == "" {
+		return nil, &FieldError{"api_key", "enter the API key of Prowlarr (Settings, General)"}
+	}
+	ctx, cancel := context.WithTimeout(ctx, s.o.Timeout)
+	defer cancel()
+	resp, err := s.o.Fetcher.FetchFeed(ctx, intake.FeedRequest{
+		URL: base + "/api/v1/indexer", MaxBytes: 16 << 20,
+		Header: map[string]string{"X-Api-Key": strings.TrimSpace(apiKey), "Accept": "application/json"},
+	})
+	if err != nil {
+		msg := strings.ReplaceAll(intake.RedactText(err.Error()), strings.TrimSpace(apiKey), intake.Redacted)
+		if strings.Contains(msg, "401") {
+			msg = "Prowlarr refused the API key"
+		}
+		return nil, errors.New(msg)
+	}
+	list, err := parseProwlarr(resp.Body)
+	if err != nil {
+		return nil, err
+	}
+	have, err := s.o.Repo.List(ctx)
+	if err != nil {
+		return nil, err
+	}
+	urls := map[string]bool{}
+	for _, ix := range have {
+		urls[strings.TrimSpace(ix.URL)] = true
+	}
+	for i := range list {
+		list[i].Imported = urls[ProwlarrProxyURL(base, list[i].ID)]
+	}
+	return list, nil
+}

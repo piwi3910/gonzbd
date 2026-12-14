@@ -153,6 +153,8 @@ func writeMay(method, path string) bool {
 		path == "/api/v1/storage/intake/resume", path == "/api/v1/rss/fetch",
 		path == "/api/v1/me/preferences":
 		return true
+	case method == http.MethodPost && strings.HasPrefix(path, "/api/v1/indexers/results/"):
+		return true // adding a release found by the search (GONZBD-202)
 	case method == http.MethodPost && strings.HasPrefix(path, "/api/v1/rss/feeds/") && strings.HasSuffix(path, "/fetch"):
 		return true
 	}

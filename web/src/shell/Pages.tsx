@@ -6,6 +6,7 @@ import { Diagnostics } from "../diagnostics/Diagnostics.tsx";
 import { History } from "../history/History.tsx";
 import { JobDetail } from "../job/JobDetail.tsx";
 import { Queue } from "../queue/Queue.tsx";
+import { Search } from "../search/Search.tsx";
 import { t } from "../i18n/index.ts";
 import type { Route } from "../router.ts";
 import { Servers } from "../servers/Servers.tsx";
@@ -31,6 +32,8 @@ export function Page({ route, param }: { route: Route; param: string }) {
       return mobile ? <MobileDashboard /> : <Dashboard />;
     case "queue":
       return <Queue />;
+    case "search":
+      return <Search />;
     case "job":
       return <JobDetail id={param} />;
     case "add":

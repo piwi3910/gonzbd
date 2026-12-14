@@ -33,6 +33,7 @@ import (
 	"github.com/piwi3910/gonzbd/internal/events"
 	"github.com/piwi3910/gonzbd/internal/hardlink"
 	"github.com/piwi3910/gonzbd/internal/httpserver"
+	"github.com/piwi3910/gonzbd/internal/indexers"
 	"github.com/piwi3910/gonzbd/internal/intake"
 	"github.com/piwi3910/gonzbd/internal/job"
 	"github.com/piwi3910/gonzbd/internal/linespeed"
@@ -617,6 +618,9 @@ func start(ctx context.Context, cfg config.Config, st *store.Store, srv *httpser
 		},
 	})
 	// END rss
+	// BEGIN indexers (GONZBD-201, GONZBD-202): they read through the intake service, so the outbound proxy and the address policy apply
+	indexerSvc := indexers.New(indexers.Options{Repo: indexers.NewRepo(st), Fetcher: a.intake, Logger: logger})
+	// END indexers
 
 	keys := apikeys.NewRepo(st)
 	authSvc := auth.New(st, auth.Options{
@@ -727,8 +731,9 @@ func start(ctx context.Context, cfg config.Config, st *store.Store, srv *httpser
 		OutboundProxy: outProxy, Updates: updates,
 		NewsProxy: newsProxy, OnNewsProxy: mgr.Reload, // GONZBD-183
 		QueuePolicy: qPolicy, LineSpeed: lineSpeed, // GONZBD-157
-		RSS:  rssSvc, // GONZBD-190
-		Jobs: jobs, Control: mctl, Bus: bus, Settings: sets, Logger: logger, Reprocess: a.reprocess, RetryPlan: eng.RetryPlan, StageLogs: a.pipe.AttemptLogs, Intake: a.intake,
+		RSS:      rssSvc,     // GONZBD-190
+		Indexers: indexerSvc, // GONZBD-201
+		Jobs:     jobs, Control: mctl, Bus: bus, Settings: sets, Logger: logger, Reprocess: a.reprocess, RetryPlan: eng.RetryPlan, StageLogs: a.pipe.AttemptLogs, Intake: a.intake,
 		CompleteDir: cfg.CompleteDir, IncompleteDir: cfg.IncompleteDir, Folders: folders, Storage: storageSvc,
 		Schedule: sched, StorageDirs: storageDirs(cfg), Queue: qstate, Timer: timer,
 		Store: st, Live: eng, ServerSource: mgr, EngineStats: eng.Stats, // GONZBD-129
