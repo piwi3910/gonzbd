@@ -25,6 +25,10 @@ All notable changes to gonzbd are recorded here. The format follows
   additive `aliases` field on `/categories`, the categories editor edits it,
   and the SABnzbd import reads a category's indexer categories (`newzbin`) as
   aliases.
+- SABnzbd API modes `change_cat`, `server_stats`, `warnings` (with `name=clear`) and
+  `addlocalfile`, and `output=xml` for every mode. `addlocalfile` reads only from
+  the watched, incomplete and complete folders and the new extra folders
+  setting `local_folders` of `/api/v1/settings/integrations`.
 
 ## [0.2.0] - 2026-12-14
 

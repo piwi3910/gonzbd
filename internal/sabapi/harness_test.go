@@ -89,6 +89,8 @@ type harness struct {
 	fetched    map[string][]byte // addurl bodies by URL
 	// plan is what the retry plan answers; nil leaves the plan out of the answer.
 	plan func(job.Job) (job.RetryPlan, error)
+	// watch is the watched folder addlocalfile may read from.
+	watch string
 }
 
 func newHarness(t testing.TB) *harness {
@@ -130,6 +132,7 @@ func newHarness(t testing.TB) *harness {
 			return b, "from-url.nzb", nil
 		}},
 		CompleteDir: h.complete, IncompleteDir: h.incomplete,
+		Store: st, WatchDir: func(context.Context) string { return h.watch },
 		RetryPlan: func(_ context.Context, j job.Job) (job.RetryPlan, error) {
 			if h.plan == nil {
 				return job.RetryPlan{}, errors.New("no plan")

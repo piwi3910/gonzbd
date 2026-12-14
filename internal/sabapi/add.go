@@ -38,7 +38,7 @@ type Submitter interface {
 // maxNZBUpload bounds the NZB bytes of one addfile upload.
 const maxNZBUpload = 64 << 20
 
-// add serves addfile, addurl and addid.
+// add serves addfile, addlocalfile, addurl and addid.
 func (a *API) add(w http.ResponseWriter, r *http.Request, mode string) {
 	s := Submission{
 		Name:     r.FormValue("nzbname"),
@@ -76,6 +76,12 @@ func (a *API) add(w http.ResponseWriter, r *http.Request, mode string) {
 	case "addfile":
 		var err error
 		if s.NZB, s.Filename, err = uploaded(r); err != nil {
+			writeErr(w, err.Error())
+			return
+		}
+	case "addlocalfile":
+		var err error
+		if s.NZB, s.Filename, err = a.readLocalNZB(r.Context(), r.FormValue("name")); err != nil {
 			writeErr(w, err.Error())
 			return
 		}
