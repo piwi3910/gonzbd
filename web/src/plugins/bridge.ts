@@ -5,16 +5,23 @@ import type { PluginInfo } from "./model.ts";
 // A page runs in an iframe with sandbox="allow-scripts": no origin, no cookies, no way to reach the page
 // around it or the API. It speaks to the interface with postMessage, one JSON object per message:
 //
-//   page -> interface   { gonzbd: 1, id, method, params }
-//   interface -> page   { gonzbd: 1, id, result }  or  { gonzbd: 1, id, error: { code, message } }
-//   interface -> page   { gonzbd: 1, event: "theme" | "locale", data }   (after the page said hello)
+//   interface -> page   (window message, once) { gonzbd: "gonzbd:init", version: 1 } + the port
+//   page -> interface   (on the port) { gonzbd: 1, id, method, params }
+//   interface -> page   (on the port) { gonzbd: 1, id, result }  or  { gonzbd: 1, id, error: { code, message } }
+//   interface -> page   (on the port) { gonzbd: 1, event: "theme" | "locale", data }   (after the page said hello)
 //
-// The interface answers a message only when it comes from the frame it made (event.source) and from an
-// opaque origin ("null": what a sandboxed page has), only for a method of the list below, and only when
-// the plugin declared the capability that method needs. A method that reaches gonzbd goes to
-// POST /api/v1/plugins/<id>/bridge, where the server checks the capability again.
+// The messages travel on a MessageChannel, not on the window. After the load event of the document the
+// interface asked the frame for, it posts one { gonzbd: "gonzbd:init" } message to the frame with the channel's
+// port2 transferred, and from then on answers requests that arrive on port1 and nothing that arrives on
+// the window. A document the frame navigated to by itself never gets a port (the load of it is one the
+// interface did not start), so it has no way to speak to the bridge. Only a method of the list below is
+// answered, and only when the plugin declared the capability that method needs. A method that reaches
+// gonzbd goes to POST /api/v1/plugins/<id>/bridge, where the server checks the capability again.
 
 export const PROTOCOL = 1;
+
+/** The one message the interface posts to the window of a frame, with the port the bridge talks on. */
+export const INIT = "gonzbd:init";
 
 /** A method of the bridge that is a host operation: the operation, and the capability that guards it. */
 export const OPERATIONS: Record<string, { op: string; cap: string }> = {
@@ -95,8 +102,6 @@ export interface BridgeError {
 /** What the bridge needs of the interface; the frame component provides it. */
 export interface BridgeEnv {
   plugin: Pick<PluginInfo, "id" | "name" | "version" | "capabilities">;
-  /** The window of the frame this bridge belongs to. */
-  frame: () => Window | null;
   kind: "page" | "panel";
   /** Reaches gonzbd: POST /api/v1/plugins/<id>/bridge. Rejects with a BridgeError-like object. */
   call: (op: string, args: unknown) => Promise<unknown>;
@@ -140,16 +145,25 @@ function fail(code: string, message: string): { error: BridgeError } {
  * Creates the handler of the window's "message" events for one frame. Everything that is not an
  * answer to the checks above is ignored without a reply: a page that does not follow the protocol learns nothing.
  */
-export function createBridge(env: BridgeEnv) {
+/** What the page was told on its port: it lives as long as the document the interface loaded. */
+export interface BridgeSession {
+  greeted: boolean;
+  /** What the page was last told, so a change that is none (the theme set again to its value) is not pushed. */
+  told: Record<string, string>;
+}
+
+export const newSession = (): BridgeSession => ({ greeted: false, told: {} });
+
+export function createBridge(
+  env: BridgeEnv,
+  session: BridgeSession = newSession(),
+) {
   let pending = 0;
-  let greeted = false;
-  // What the page was last told, so a change that is none (the theme attribute set again to the
-  // value it has) is not pushed.
-  const told: Record<string, string> = {};
+  let port: MessagePort | null = null;
+  const told = session.told;
 
   const post = (msg: Record<string, unknown>) => {
-    // The page has no origin, so there is no target origin to name; the window is the one we made.
-    env.frame()?.postMessage({ gonzbd: PROTOCOL, ...msg }, "*");
+    port?.postMessage({ gonzbd: PROTOCOL, ...msg });
   };
 
   const init = () => ({
@@ -176,7 +190,7 @@ export function createBridge(env: BridgeEnv) {
   ): Promise<{ result?: unknown; error?: BridgeError }> {
     switch (method) {
       case "hello": {
-        greeted = true;
+        session.greeted = true;
         const i = init();
         told.theme = JSON.stringify({ theme: i.theme, tokens: i.tokens });
         told.locale = i.locale;
@@ -221,13 +235,8 @@ export function createBridge(env: BridgeEnv) {
     }
   }
 
-  /** Handles one "message" event of the window. */
-  async function onMessage(ev: MessageEvent): Promise<void> {
-    const frame = env.frame();
-    if (!frame || ev.source !== frame) return;
-    // A sandboxed page without allow-same-origin has the origin "null".
-    if (ev.origin !== "null") return;
-    const d: unknown = ev.data;
+  /** Handles one request that arrived on the port. */
+  async function onRequest(d: unknown): Promise<void> {
     if (!isObject(d) || d.gonzbd !== PROTOCOL) return;
     const id = d.id;
     if (
@@ -261,10 +270,20 @@ export function createBridge(env: BridgeEnv) {
   }
 
   return {
-    onMessage,
+    onRequest,
+    /** Answers on this port from now on (the one the interface made for the document it loaded). */
+    attach(p: MessagePort) {
+      port = p;
+      p.onmessage = (ev: MessageEvent) => void onRequest(ev.data);
+    },
+    /** Stops listening on the port; the port itself is closed by whoever made it. */
+    detach() {
+      if (port) port.onmessage = null;
+      port = null;
+    },
     /** Tells a page that said hello that the theme or the language changed. */
     push(event: "theme" | "locale") {
-      if (!greeted) return;
+      if (!session.greeted || !port) return;
       const data = event === "theme" ? env.theme() : { locale: env.locale() };
       const key = event === "theme" ? JSON.stringify(data) : env.locale();
       if (told[event] === key) return;

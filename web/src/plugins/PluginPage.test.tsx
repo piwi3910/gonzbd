@@ -64,8 +64,51 @@ afterEach(() => {
   vi.unstubAllGlobals();
 });
 
-/** Delivers a message to the window as if the frame (or someone else) posted it. */
-function send(source: Window | null, data: unknown, origin = "null"): void {
+/** The ends of the channels the interface made for the frames: what the page would get as its port. */
+const ports = new WeakMap<Window, MessagePort>();
+/** What was posted to the window of a frame besides the port (the init message). */
+const windowPosts = new WeakMap<Window, unknown[]>();
+
+/**
+ * Plays the page: fires the load of the frame (the one the interface asked for), takes the port the
+ * interface hands over in its init message and collects everything that comes back on it.
+ */
+async function attachPage(frame: HTMLIFrameElement): Promise<{
+  win: Window;
+  replies: unknown[];
+}> {
+  const win = frame.contentWindow!;
+  const replies: unknown[] = [];
+  const posts: unknown[] = [];
+  windowPosts.set(win, posts);
+  vi.spyOn(win, "postMessage").mockImplementation(((
+    m: unknown,
+    _target?: string,
+    transfer?: Transferable[],
+  ) => {
+    posts.push(m);
+    const port = transfer?.[0] as MessagePort | undefined;
+    if (port) {
+      port.onmessage = (ev: MessageEvent) => replies.push(ev.data);
+      ports.set(win, port);
+    }
+  }) as typeof win.postMessage);
+  fireEvent.load(frame);
+  await waitFor(() => expect(ports.get(win)).toBeTruthy());
+  return { win, replies };
+}
+
+/** The page sends a request on its port. */
+function send(win: Window, data: unknown): void {
+  ports.get(win)!.postMessage(data);
+}
+
+/** Someone posts a request to the window of the interface, as a page that has no port would. */
+function sendWindow(
+  source: Window | null,
+  data: unknown,
+  origin = "null",
+): void {
   act(() => {
     window.dispatchEvent(new MessageEvent("message", { data, origin, source }));
   });
@@ -77,12 +120,7 @@ async function frameOf(): Promise<{
   replies: unknown[];
 }> {
   const frame = (await screen.findByTitle(/Hello page/)) as HTMLIFrameElement;
-  const win = frame.contentWindow!;
-  const replies: unknown[] = [];
-  vi.spyOn(win, "postMessage").mockImplementation((m: unknown) => {
-    replies.push(m);
-  });
-  return { frame, win, replies };
+  return { frame, ...(await attachPage(frame)) };
 }
 
 const call = (id: string, method: string, params?: unknown) => ({
@@ -252,34 +290,46 @@ describe("the bridge", () => {
     });
   });
 
-  it("ignores a message from another window, another origin or the wrong shape", async () => {
+  it("answers requests on the port only: a message posted to the window is ignored, whoever posts it", async () => {
     const { win, replies } = await ready();
     const other = document.createElement("iframe");
     document.body.appendChild(other);
-    // Another window than the plugin's frame, the page itself, an origin that is not "null".
-    send(other.contentWindow, call("x1", "hello"));
-    send(window, call("x2", "hello"));
-    send(null, call("x3", "hello"));
-    send(win, call("x4", "hello"), "https://evil.example");
-    send(win, call("x5", "hello"), window.location.origin);
-    // Wrong protocol, no id, an id that is not text or number, an object as id, params that are not an object.
+    // The frame's own window, another window, the page itself, any origin: nothing is answered.
+    for (const origin of [
+      "null",
+      "https://evil.example",
+      window.location.origin,
+    ]) {
+      sendWindow(win, call("w1", "hello"), origin);
+      sendWindow(win, call("w2", "storage.get", { key: "k" }), origin);
+    }
+    sendWindow(other.contentWindow, call("w3", "hello"));
+    sendWindow(window, call("w4", "hello"));
+    sendWindow(null, call("w5", "hello"));
+    await act(async () => {
+      await new Promise((r) => setTimeout(r, 20));
+    });
+    expect(replies).toEqual([]);
+    expect(bridgeCalls()).toHaveLength(0);
+    // The init is the one message the window got, and it carries the only port.
+    expect(windowPosts.get(win)).toEqual([
+      { gonzbd: "gonzbd:init", version: 1 },
+    ]);
+    // On the port, a request of the wrong shape is ignored without a reply: wrong protocol, no id, an
+    // id that is not text or number, an object as id, something that is no object.
     send(win, { ...call("x6", "hello"), gonzbd: 2 });
     send(win, { gonzbd: 1, method: "hello" });
     send(win, { gonzbd: 1, id: { a: 1 }, method: "hello" });
     send(win, "hello");
     send(win, null);
-    await act(async () => {
-      await Promise.resolve();
-    });
-    expect(replies).toEqual([]);
-    expect(bridgeCalls()).toHaveLength(0);
-    // The frame is still answered after all that.
+    // The port is still answered after all that.
     send(win, call("ok", "locale.get"));
     await waitFor(() => expect(replies).toHaveLength(1));
     expect(replies[0]).toMatchObject({ id: "ok", result: { locale: "en" } });
+    expect(bridgeCalls()).toHaveLength(0);
   });
 
-  it("stops trusting the frame after a load the interface did not start, until it sets the address again", async () => {
+  it("gives no port to a document the frame navigated to itself, and closes the old one, until the interface sets the address again", async () => {
     const two = plugin();
     two.ui!.pages!.push({
       id: "other",
@@ -289,35 +339,38 @@ describe("the bridge", () => {
     serve([two]);
     const view = render(<PluginPage param="hello/main" />);
     const { frame, win, replies } = await frameOf();
-    // The load of the document the interface asked for.
-    fireEvent.load(frame);
+    // The document the interface asked for has its port.
     send(win, call("a", "locale.get"));
     await waitFor(() => expect(replies).toHaveLength(1));
+    expect(windowPosts.get(win)).toHaveLength(1);
 
-    // The page navigated its own frame (another plugin's page, a link, a redirect): another load.
+    // The page navigated its own frame (another plugin's page, a link, a redirect): another load. The
+    // new document is sent no port, and the old port is closed: a late request on it is not answered.
     fireEvent.load(frame);
     send(win, call("b", "hello"));
     send(win, call("c", "jobs.get", { id: "1" }));
-    send(win, call("d", "storage.get", { key: "k" }));
+    sendWindow(win, call("d", "storage.get", { key: "k" }));
     await act(async () => {
-      await Promise.resolve();
+      await new Promise((r) => setTimeout(r, 20));
     });
+    expect(windowPosts.get(win)).toHaveLength(1); // no second init
     expect(replies).toHaveLength(1);
     expect(bridgeCalls()).toHaveLength(0);
+    // Nothing is pushed to it either.
+    document.documentElement.setAttribute("data-theme", "light");
+    await act(async () => {
+      await new Promise((r) => setTimeout(r, 20));
+    });
+    expect(replies).toHaveLength(1);
 
-    // The interface sets the address (another page): the frame is trusted for that document.
+    // The interface sets the address (another page): a new port for that document.
     view.rerender(<PluginPage param="hello/other" />);
     const frame2 = (await screen.findByTitle(
       /Hello page two/,
     )) as HTMLIFrameElement;
-    const win2 = frame2.contentWindow!;
-    const replies2: unknown[] = [];
-    vi.spyOn(win2, "postMessage").mockImplementation((m: unknown) => {
-      replies2.push(m);
-    });
-    fireEvent.load(frame2);
-    send(win2, call("e", "locale.get"));
-    await waitFor(() => expect(replies2).toHaveLength(1));
+    const page2 = await attachPage(frame2);
+    send(page2.win, call("e", "locale.get"));
+    await waitFor(() => expect(page2.replies).toHaveLength(1));
   });
 
   it("answers an unknown method and bad params with an error, and does not reach the server", async () => {
@@ -405,11 +458,7 @@ describe("panels", () => {
     );
     expect(frame.style.height).toBe("150px");
     expect(screen.getByText("Plugin: Hello plugin")).toBeTruthy();
-    const win = frame.contentWindow!;
-    const replies: unknown[] = [];
-    vi.spyOn(win, "postMessage").mockImplementation((m: unknown) => {
-      replies.push(m);
-    });
+    const { win, replies } = await attachPage(frame);
     send(win, call("h", "hello"));
     send(win, call("r", "resize", { height: 320 }));
     await waitFor(() => expect(replies).toHaveLength(2));

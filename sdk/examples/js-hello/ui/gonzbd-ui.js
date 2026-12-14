@@ -1,8 +1,13 @@
-// gonzbd-ui.js: the other end of gonzbd's postMessage bridge, for a plugin's page or panel.
+// gonzbd-ui.js: the other end of gonzbd's bridge, for a plugin's page or panel.
 //
 // A page runs in a sandboxed frame (no origin, no cookies, no access to gonzbd's own page and no network of
 // its own), so everything it can do goes through the bridge. Copy this file into your ui folder: a page may
 // only load scripts from its own folder.
+//
+// The bridge speaks over a MessageChannel. When the page has loaded, gonzbd posts one message
+// { gonzbd: "gonzbd:init" } to the window with a port; every request and answer goes over that port. A page
+// that gonzbd did not load itself (the frame was navigated away) never gets a port, and a request posted to
+// the parent window is never answered. Calls made before the port arrives wait for it.
 //
 //   gonzbdUI.ready().then(function (info) { ... })   hello: capabilities, theme, locale, context
 //   gonzbdUI.call("storage.get", { key: "seen" })    a call of the bridge, resolves with its result
@@ -15,15 +20,18 @@
   var next = 0;
   var waiting = {};
   var handlers = {};
+  var port = null;
+  var queued = [];
 
   function post(msg) {
-    // The page has no origin to name as the target: the parent is the window that framed it.
-    parent.postMessage(Object.assign({ gonzbd: 1 }, msg), "*");
+    var m = Object.assign({ gonzbd: 1 }, msg);
+    if (port) port.postMessage(m);
+    else queued.push(m);
   }
 
-  window.addEventListener("message", function (ev) {
+  function onPortMessage(ev) {
     var m = ev.data;
-    if (ev.source !== parent || !m || m.gonzbd !== 1) return;
+    if (!m || m.gonzbd !== 1) return;
     if (m.event) {
       (handlers[m.event] || []).forEach(function (f) {
         f(m.data);
@@ -40,6 +48,25 @@
     } else {
       w.resolve(m.result);
     }
+  }
+
+  window.addEventListener("message", function (ev) {
+    var m = ev.data;
+    // Only the first init, only from the window that framed this page.
+    if (
+      port ||
+      ev.source !== parent ||
+      !m ||
+      m.gonzbd !== "gonzbd:init" ||
+      !ev.ports ||
+      !ev.ports[0]
+    )
+      return;
+    port = ev.ports[0];
+    port.onmessage = onPortMessage;
+    queued.splice(0).forEach(function (q) {
+      port.postMessage(q);
+    });
   });
 
   /** Sets the colours of gonzbd on this document as --gz-<name> variables and data-theme. */
