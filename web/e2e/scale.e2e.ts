@@ -209,7 +209,7 @@ test.describe("TestUILiveAndScale", () => {
     await page.goto("/#/queue");
     await expect(
       page.getByRole("heading", { name: /^Downloads/ }),
-    ).toContainText(/50\d\d/);
+    ).toContainText(/5[,.]?0\d\d/);
     await expect(
       page.getByRole("link", { name: "Lead.Download.2160p" }),
     ).toBeVisible();
@@ -374,7 +374,7 @@ test.describe("TestUILiveAndScale", () => {
     await api.submit("Live.Queue.Submission");
     await expect(
       page.getByRole("heading", { name: /^Downloads/ }),
-    ).toContainText(String(total + 1), { timeout: 15_000 });
+    ).toContainText((total + 1).toLocaleString("en-US"), { timeout: 15_000 });
     await stillSamePage();
 
     // History: a job finished by another client shows up.
@@ -472,7 +472,7 @@ test.describe("TestUILiveAndScale", () => {
     ).toHaveCount(0, { timeout: 20_000 });
     await expect(
       page.getByRole("heading", { name: /^Downloads/ }),
-    ).toContainText(String(total + 1), { timeout: 15_000 });
+    ).toContainText((total + 1).toLocaleString("en-US"), { timeout: 15_000 });
     await expect
       .poll(async () => (await info()).sse, { timeout: 10_000 })
       .toBe(1);
@@ -530,7 +530,7 @@ test.describe("TestUILiveAndScale", () => {
       await tabTo(page, pager.getByRole("button", { name: "Next page" }));
       await expectFocusRing(page);
       await page.keyboard.press("Space");
-      await expect(pager).toContainText(/51.100 of 50\d\d/);
+      await expect(pager).toContainText(/51.100 of 5[,.]?0\d\d/);
 
       // History: search for one release.
       await open("History", "History");
