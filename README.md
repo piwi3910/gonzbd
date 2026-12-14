@@ -142,7 +142,7 @@ wall time in seconds:
 | Obfuscated RAR extraction              |    2.1 |     3.1 |    3.1 |
 | Two providers                          |    2.8 |     4.3 |    4.9 |
 | High latency (80 ms per response)      |    4.2 |     6.5 |    7.7 |
-| Slow storage (50 MB/s writes)          |   21.1 |    18.8 |   20.3 |
+| Slow storage (50 MBps writes)          |   21.1 |    18.8 |   20.3 |
 | Constrained container (1 CPU, 512 MiB) |    2.8 |     3.9 |    8.0 |
 | Download while post-processing         |    2.0 |     3.2 |    4.0 |
 | Large queue with restarts (60 jobs)    |   16.7 |    13.8 |  105.3 |

@@ -112,8 +112,8 @@ missing. With the change disabled the same test measured 7.13 s against
 
 ## Lab run after the change (2026-12-12)
 
-Raw data: `docs/benchmarks/runs/2026-12-12-kw-worker24-sprint11/` (kw node
-worker-24, RK3588, eMMC; harness with per-job times and cgroup disk counters,
+Raw data: `docs/benchmarks/runs/2026-12-12-arm64-emmc-sprint11/` (the ARM64 node
+with eMMC storage, RK3588, eMMC; harness with per-job times and cgroup disk counters,
 GONZBD-114). The same pod ran missing-fallback, concurrent and healthy, three
 runs per client, first at ecb1972 (before this change) and then at 31ded95.
 

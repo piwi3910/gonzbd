@@ -365,7 +365,7 @@ GiB, mostly per-article bookkeeping and the NZB) plus the connection buffers
 (2.5 MiB), the chunk queue (2 MiB) and per-segment state. The idle container
 figure is unchanged.
 
-Not measured: the lab ARM node (kw worker-24), real article sizes, a slow
+Not measured: the 8-core ARM64 node with eMMC storage, real article sizes, a slow
 disk with the chunk queue full.
 
 ### GONZBD-121 follow-up: zero-copy handoff, wall time recovered

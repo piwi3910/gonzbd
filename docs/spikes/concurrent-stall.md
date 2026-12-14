@@ -3,7 +3,7 @@
 ## Symptom
 
 Benchmark scenario `concurrent` (job A: RAR with PAR2, submitted before job B: 10 plain files)
-on the worker-24 RK3588 host: gonzbd took 7.0 s, 26.0 s and 32.9 s with nearly the same CPU
+on the 8-core ARM64 (RK3588) host: gonzbd took 7.0 s, 26.0 s and 32.9 s with nearly the same CPU
 time (6.7-8.2 s). The 1 Hz series of the slow runs show the network at 0-100 MB/s with CPU
 under 0.3 cores: the process was waiting, not working. Job A finished after 2.2-3.4 s in every
 run; the extra time was spent on job B.
@@ -73,16 +73,16 @@ was 5.1 s; after it B starts at 1.47 s and the wall time is 3.6 s.
 The cluster host could not be inspected. The 100 MB/s throttle reproduces the shape (idle gaps,
 low CPU, wall time set by the disk) and the slot hold, and the fix removes the part of the wait
 that gonzbd added on top of the disk. Writing 1.5 GB to a slow disk still takes as long as the
-disk needs; the worker-24 re-run (GONZBD-106.2) shows how much of the 26-33 s that was.
+disk needs; the re-run on the ARM64 node (GONZBD-106.2) shows how much of the 26-33 s that was.
 
 ## Sprint 10: job A variance (GONZBD-112)
 
 ### Symptom
 
 After the slot fix, job B is fast but job A (RAR5 set, 256 MiB, with PAR2, submitted first)
-completes after 24.3 s, 8.3 s and 28.5 s on worker-24 (RK3588, 8 cores, eMMC; container limited to
+completes after 24.3 s, 8.3 s and 28.5 s on the ARM64 node (RK3588, 8 cores, eMMC; container limited to
 4 CPUs and 2 GiB; 1 provider, 20 connections). Per-run files:
-`docs/benchmarks/results/2026-12-11-kw-worker24-s9/concurrent__gonzbd__run{1,2,3}.json`. SABnzbd's
+`docs/benchmarks/results/2026-12-11-arm64-emmc-s9/concurrent__gonzbd__run{1,2,3}.json`. SABnzbd's
 A took 13.0, 7.7 and 9.2 s, NZBGet's 11.6, 14.0 and 16.7 s in the same series.
 
 ### What the series show
@@ -95,7 +95,7 @@ A took 13.0, 7.7 and 9.2 s, NZBGet's 11.6, 14.0 and 16.7 s in the same series.
 - A finishes 0.9 s and 2.2 s before B in the two slow runs, and 16 s before it in the fast run:
   A is served late or early depending on how the writeback of B's data and A's data interleave.
 - The series have no disk counters, so the per-stage times of A (fsync, extract, publish) on the
-  device could not be separated. That has to come from the next worker-24 run.
+  device could not be separated. That has to come from the next run on the ARM64 node.
 
 ### Causes found in the code
 
@@ -142,13 +142,13 @@ requires B to start during A's fsync; its limit for B's download now adds the ho
 
 ### Not verified
 
-The effect on worker-24 is open until the scenario is re-run there. The cluster's disk series
+The effect on the ARM64 node is open until the scenario is re-run there. The cluster's disk series
 (iostat or `/proc/pressure/io`) should be added to the harness samples to separate A's stages.
 
 ## Lab run with per-job times (2026-12-12)
 
-Raw data: `docs/benchmarks/runs/2026-12-12-kw-worker24-sprint11/main-31ded95/`
-(kw worker-24, harness with per-job completion times, GONZBD-114). Job A (the
+Raw data: `docs/benchmarks/runs/2026-12-12-arm64-emmc-sprint11/main-31ded95/`
+(the ARM64 node, harness with per-job completion times, GONZBD-114). Job A (the
 RAR+PAR2 job) completed at, per run:
 
 | Client  | Run 1 |  Run 2 |  Run 3 |
