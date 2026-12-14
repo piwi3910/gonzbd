@@ -6,6 +6,12 @@ All notable changes to gonzbd are recorded here. The format follows
 
 ## [Unreleased]
 
+### Fixed
+
+- The interface keeps the layout it has while its window reports no real width (a
+  collapsed frame, or a browser resizing for a full-page screenshot) instead of
+  switching to the phone layout and losing the open dialog and form state.
+
 ### Added
 
 - The plugin manager (GONZBD-199, GONZBD-ADR-16). Settings > Plugins lists the
