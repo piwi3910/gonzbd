@@ -29,13 +29,23 @@ func Handler() http.Handler {
 // added later needs worker-src 'self'.
 const ServiceWorker = "sw.js"
 
+// Manifest is the file name of the web app manifest (GONZBD-193). Its
+// addresses are relative to itself, so it installs the app below any base
+// path. A browser only accepts it as JSON, so it is never the index.html a
+// missing file would fall back to.
+const Manifest = "manifest.webmanifest"
+
 func handler(sub fs.FS) http.Handler {
 	files := http.FileServerFS(sub)
 	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		path := strings.TrimPrefix(r.URL.Path, "/")
 		if path != "" {
 			if _, err := fs.Stat(sub, path); err == nil {
-				if path == ServiceWorker {
+				switch path {
+				case ServiceWorker:
+					w.Header().Set("Cache-Control", "no-cache")
+				case Manifest:
+					w.Header().Set("Content-Type", "application/manifest+json")
 					w.Header().Set("Cache-Control", "no-cache")
 				}
 				files.ServeHTTP(w, r)
