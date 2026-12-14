@@ -37,6 +37,12 @@ All notable changes to gonzbd are recorded here. The format follows
   retry) and in the notice.
 - The SABnzbd import maps the global IPv6 switch to the servers' address family.
 
+### Deprecated
+
+- The activity types `status.paused` and `status.resumed` of v0.1.0. New
+  entries are `queue.paused` and `queue.resumed`; the old names still work in
+  the `type` filter of `/api/v1/activity`.
+
 ### Changed
 
 - Plex's library scan is sent as `POST`, the method Plex's API documentation
