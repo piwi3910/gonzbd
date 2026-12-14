@@ -10,6 +10,7 @@ import (
 	"log/slog"
 	"os"
 	"path/filepath"
+	"slices"
 	"sync"
 
 	"github.com/piwi3910/gonzbd/internal/categories"
@@ -54,6 +55,10 @@ type Options struct {
 	// Prefs says which optional clean-up steps run for job j: restoring
 	// obfuscated file names and removing sample files. Nil switches both off.
 	Prefs func(ctx context.Context, j job.Job) Prefs
+	// Policy returns the password list, the encrypted archive action and the
+	// unwanted extension rules that apply to job j. Nil means no list, fail on
+	// an encrypted archive and no rules.
+	Policy func(ctx context.Context, j job.Job) Policy
 	// Publish carries the test seams of storage.Publish.
 	Publish storage.PublishOptions
 	Logger  *slog.Logger
@@ -306,13 +311,15 @@ func (e extractStage) Run(ctx context.Context, j job.Job) (postproc.StageResult,
 		return postproc.StageResult{}, err
 	}
 	password, source := s.jobPassword(ctx, j)
+	pw := &passwordState{password: password, pol: s.policy(ctx, j)}
 	var log bytes.Buffer
 	sr := postproc.StageResult{}
 	finish := func(err error) (postproc.StageResult, error) {
-		sr.Log = redact(log.Bytes(), password)
+		sr.Log = pw.redact(log.Bytes())
 		return sr, err
 	}
 	fmt.Fprintf(&log, "password source: %s\n", source)
+	skipped := map[string]bool{} // encrypted archives left as they are (relative to unpacked, slash-separated)
 
 	unpacked := filepath.Join(dir, UnpackedDir)
 	direct := false
@@ -351,6 +358,13 @@ func (e extractStage) Run(ctx context.Context, j job.Job) (postproc.StageResult,
 		if len(found.Orphans) > 0 {
 			return finish(postproc.Permanent(fmt.Errorf("the first volume of the archive is missing (found %s without it)", filepath.Base(found.Orphans[0]))))
 		}
+		if depth > 0 {
+			// Archives left as they are at an earlier level stay in unpacked.
+			found.First = slices.DeleteFunc(found.First, func(p string) bool {
+				rel, err := filepath.Rel(unpacked, p)
+				return err == nil && skipped[filepath.ToSlash(rel)]
+			})
+		}
 		if len(found.First) == 0 {
 			break
 		}
@@ -361,7 +375,14 @@ func (e extractStage) Run(ctx context.Context, j job.Job) (postproc.StageResult,
 			}
 		}
 		for _, first := range found.First {
-			n, err := s.extractOne(ctx, j, &prog, depth == 0, dir, first, unpacked, password, &log, &sr)
+			n, err := s.extractOne(ctx, j, &prog, depth == 0, dir, first, unpacked, pw, &log, &sr)
+			if errors.Is(err, errSkipEncrypted) {
+				fmt.Fprintf(&log, "%s is encrypted and no password opens it; it is published as it is\n", filepath.Base(first))
+				if err := s.keepEncrypted(first, unpacked, depth == 0, skipped); err != nil {
+					return finish(err)
+				}
+				continue
+			}
 			if err != nil {
 				return finish(err)
 			}
@@ -374,31 +395,72 @@ func (e extractStage) Run(ctx context.Context, j job.Job) (postproc.StageResult,
 			}
 		}
 	}
-	if extracted == 0 && !direct {
+	if extracted == 0 && !direct && len(skipped) == 0 {
 		return finish(postproc.Permanent(errors.New("the archives contain no files")))
 	}
 	fmt.Fprintf(&log, "extracted %d files\n", extracted)
-	return finish(nil)
+	return finish(s.checkUnwanted(ctx, j, pw.pol.Unwanted, unpacked, skipped, &log))
+}
+
+// keepEncrypted records an archive that is left as it is. A first-level
+// archive is linked into unpacked so the output holds its volumes; one found
+// inside unpacked is already there.
+func (s *Set) keepEncrypted(first, unpacked string, top bool, skipped map[string]bool) error {
+	if top {
+		if err := keepVolumes(first, unpacked); err != nil {
+			return err
+		}
+		skipped[filepath.Base(first)] = true
+		for _, v := range Volumes(first) {
+			skipped[filepath.Base(v)] = true
+		}
+		return nil
+	}
+	if rel, err := filepath.Rel(unpacked, first); err == nil {
+		skipped[filepath.ToSlash(rel)] = true
+	}
+	return nil
 }
 
 // extractOne extracts one archive set into unpacked and returns the number of
 // files. Failures are explained in plain words and, apart from a worker that
 // died, are permanent: the same archive fails the same way again.
-func (s *Set) extractOne(ctx context.Context, j job.Job, prog *extractProgress, top bool, jobDir, first, unpacked, password string, log *bytes.Buffer, sr *postproc.StageResult) (int, error) {
+func (s *Set) extractOne(ctx context.Context, j job.Job, prog *extractProgress, top bool, jobDir, first, unpacked string, pw *passwordState, log *bytes.Buffer, sr *postproc.StageResult) (int, error) {
 	name := filepath.Base(first)
 	size := volumesSize(first)
 	est := storage.EstimateExtractionFactor(size, -1, s.o.Folders.ReserveFactor())
-	res, out, err := runWorker[ExtractOutcome](ctx, s.o.Supervisor, worker.Task{
-		Kind: "extract", Dir: jobDir, EstimatedBytes: est.Bytes,
-		Payload:    ExtractTask{Archive: first, Dest: unpacked, Password: password, Size: size},
-		OnProgress: prog.hook(s, j, top, size),
-	})
+	run := func(password string) (worker.Result, ExtractOutcome, error) {
+		res, out, err := runWorker[ExtractOutcome](ctx, s.o.Supervisor, worker.Task{
+			Kind: "extract", Dir: jobDir, EstimatedBytes: est.Bytes,
+			Payload:    ExtractTask{Archive: first, Dest: unpacked, Password: password, Size: size},
+			OnProgress: prog.hook(s, j, top, size),
+		})
+		fmt.Fprintf(log, "== extract %s\n", name)
+		log.Write(pw.redact(res.Log))
+		sr.Outcome, sr.ExitCode = res.Outcome, res.ExitCode
+		return res, out, err
+	}
+	res, out, err := run(pw.password)
+	tried := 0
+	// The job's own sources did not open the archive: try the user's list.
+	cands := pw.candidates()
+	for err == nil && !res.OK && (out.Reason == "password_required" || out.Reason == "wrong_password") && tried < len(cands) {
+		cand := cands[tried]
+		tried++
+		pw.tried = append(pw.tried, cand)
+		fmt.Fprintf(log, "trying password %d from the password list\n", tried)
+		res, out, err = run(cand)
+		if err == nil && res.OK {
+			fmt.Fprintf(log, "password %d from the password list opened %s\n", tried, name)
+			pw.password = cand
+			if uerr := s.o.Jobs.Update(ctx, j.ID, job.Update{Password: &cand}); uerr != nil {
+				s.log.Warn("recording the password that opened the archive", "job", j.ID, "err", uerr)
+			}
+		}
+	}
 	if err == nil && res.OK && top {
 		prog.done += size
 	}
-	fmt.Fprintf(log, "== extract %s\n", name)
-	log.Write(redact(res.Log, password))
-	sr.Outcome, sr.ExitCode = res.Outcome, res.ExitCode
 	if err != nil {
 		return 0, err
 	}
@@ -408,7 +470,10 @@ func (s *Set) extractOne(ctx context.Context, j job.Job, prog *extractProgress, 
 		}
 		return len(out.Files), nil
 	}
-	return 0, extractFailure(name, out.Reason, string(redact([]byte(res.Err), password)))
+	if out.Reason == "password_required" || out.Reason == "wrong_password" {
+		return 0, encryptedOutcome(pw.pol, name, out.Reason == "wrong_password" || pw.password != "", tried)
+	}
+	return 0, extractFailure(name, out.Reason, string(pw.redact([]byte(res.Err))))
 }
 
 func extractFailure(name, reason, detail string) error {

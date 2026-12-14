@@ -79,6 +79,35 @@ func cleanPrefs(ctx context.Context, repo *categories.Repo, sets *settings.Store
 	return out
 }
 
+// stagePolicy gives the extract stage the password list, the encrypted
+// archive action of the job's category (else the global one) and the unwanted
+// extension rules, read when each job is processed (GONZBD-174, GONZBD-176).
+// A failed read of the list or the rules means none for this job, a failed
+// read of the action means the default, "fail": the job never skips a check
+// the user asked for by acting on a guess in the permissive direction.
+func stagePolicy(repo *categories.Repo, sets *settings.Store, logger *slog.Logger) func(context.Context, job.Job) stages.Policy {
+	return func(ctx context.Context, j job.Job) stages.Policy {
+		p := stages.Policy{EncryptedAction: settings.EncryptedFail}
+		var err error
+		if p.Passwords, err = sets.Passwords(ctx); err != nil {
+			logger.Warn("reading the password list", "err", err)
+		}
+		if p.PasswordAttempts, err = sets.PasswordAttempts(ctx); err != nil {
+			logger.Warn("reading the password attempts", "err", err)
+		}
+		if p.Unwanted, err = sets.Unwanted(ctx); err != nil {
+			logger.Warn("reading the unwanted extensions", "err", err)
+		}
+		if a, err := sets.EncryptedAction(ctx); err == nil {
+			p.EncryptedAction = a
+		}
+		if c, err := repo.Get(ctx, j.Category); err == nil && settings.ValidEncryptedAction(c.EncryptedAction) {
+			p.EncryptedAction = c.EncryptedAction
+		}
+		return p
+	}
+}
+
 // restoreHook returns backup.ServiceOptions.BeforeRestore. It pauses
 // downloads and post-processing and stops running work, and the function it
 // returns, called after the database was replaced, re-reads what the app

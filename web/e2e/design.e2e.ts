@@ -232,6 +232,34 @@ const screens: Screen[] = [
     },
   },
   {
+    name: "settings post-processing",
+    hash: "#/settings/pp",
+    ready: async (p) => {
+      await heading("Settings")(p);
+      await expect(p.getByRole("heading", { name: "Unpacking" })).toBeVisible();
+      await expect(
+        p.getByRole("heading", { name: "Encrypted archives" }),
+      ).toBeVisible();
+      await expect(p.getByText(/2 passwords stored as a secret/)).toBeVisible();
+      // The list itself is only shown on request.
+      await expect(p.getByText("Summer2019")).toHaveCount(0);
+      await p.getByRole("button", { name: "Show and edit" }).click();
+      await expect(p.getByLabel("Passwords", { exact: true })).toHaveValue(
+        "Summer2019\np4ssw0rd!",
+      );
+      await expect(p.getByLabel("Passwords tried per archive")).toHaveValue(
+        "10",
+      );
+      await expect(
+        p.getByRole("heading", { name: "Unwanted files" }),
+      ).toBeVisible();
+      await expect(p.getByLabel("Unwanted extension mode")).toHaveValue(
+        "block",
+      );
+      await expect(p.getByText("bat", { exact: true })).toBeVisible();
+    },
+  },
+  {
     name: "settings backup",
     hash: "#/settings/backup",
     ready: async (p) => {

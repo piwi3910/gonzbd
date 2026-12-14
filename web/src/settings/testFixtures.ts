@@ -97,6 +97,12 @@ export const postprocess = {
   deobfuscate: true,
   deobfuscate_skip_ext: "",
   remove_samples: false,
+  password_count: 2,
+  password_attempts: 10,
+  unwanted_mode: "block",
+  unwanted_extensions: ["exe", "scr"],
+  unwanted_action: "pause",
+  encrypted_action: "fail",
 };
 
 export const watch = {

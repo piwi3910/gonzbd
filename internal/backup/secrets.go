@@ -123,6 +123,7 @@ var secretSpecs = []secretSpec{
 	{table: "push_settings", pk: "id", col: "vapid_private"},
 	{table: "notification_channels", pk: "id", col: "config", blank: "{}"},
 	{table: "settings", pk: "key", col: "value", where: "key = 'outbound_proxy'"},
+	{table: "settings", pk: "key", col: "value", where: "key = 'postprocess_passwords'"}, // the password list (GONZBD-174)
 }
 
 type secretItem struct {

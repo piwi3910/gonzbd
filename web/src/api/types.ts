@@ -188,6 +188,8 @@ export interface Category {
   remove_samples?: boolean | null;
   match_patterns?: string[];
   start_before_lower?: boolean;
+  /** What happens to a job whose archive no password opens; empty follows the global default. */
+  encrypted_action?: "" | "continue" | "pause" | "fail";
 }
 
 export interface StageLog {
@@ -216,6 +218,8 @@ export interface HistoryFailure {
     | "articles_missing"
     | "repair_insufficient"
     | "password_required"
+    | "encrypted_no_password"
+    | "unwanted_extension"
     | "no_space"
     | "fetch_failed"
     | "verify_failed"
