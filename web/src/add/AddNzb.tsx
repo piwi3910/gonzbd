@@ -114,7 +114,8 @@ export interface AddNzbProps {
   open: boolean;
   onClose: () => void;
   /** Called after the server accepted the jobs. */
-  onAdded: (count: number, paused: boolean) => void;
+  /** refused: NZBs inside archives left out as duplicates; only passed when there are some. */
+  onAdded: (count: number, paused: boolean, refused?: number) => void;
   /** Files dropped or URLs pasted outside the dialog; they are added to its list once. */
   incoming?: Incoming | null;
   onIncomingUsed?: () => void;
@@ -408,10 +409,9 @@ export function AddNzb({
       const got = result?.items ?? [];
       const skipped = got.filter((i) => i.refused).length;
       const archived = got.length > ordered.length;
-      onAdded(
-        archived ? got.length - skipped : ordered.length,
-        startPaused || paused,
-      );
+      const count = archived ? got.length - skipped : ordered.length;
+      if (skipped > 0) onAdded(count, startPaused || paused, skipped);
+      else onAdded(count, startPaused || paused);
       onClose();
     } catch (e) {
       setError(describe(e));
