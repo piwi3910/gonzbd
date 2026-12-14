@@ -16,6 +16,7 @@ import { NetworkPane } from "./NetworkPane.tsx";
 import { NotificationsSlot } from "./NotificationsSlot.tsx";
 import { PANES, paneFor, paneLabel, rowFor } from "./panes.ts";
 import { PostProcessSection } from "./PostProcessSection.tsx";
+import { RssPane } from "./RssPane.tsx";
 import { StoragePane } from "./StoragePane.tsx";
 import { UsersPane } from "./UsersPane.tsx";
 import { WatchSection } from "./WatchSection.tsx";
@@ -46,6 +47,8 @@ function Body({
       return <NotificationsSlot />;
     case "watch":
       return <WatchSection push={push} />;
+    case "rss":
+      return <RssPane push={push} />;
     case "users":
       return <UsersPane />;
     case "webhooks":

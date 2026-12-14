@@ -1,0 +1,24 @@
+/* RSS feeds (GONZBD-190). */
+.gz-set-table tr[data-selected="true"] td:first-child {
+  box-shadow: inset 3px 0 0 var(--az-indicator);
+}
+.gz-rss-err {
+  padding: 10px 22px 14px;
+  margin: 0;
+}
+.gz-rss-title {
+  display: block;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.gz-rss-sets {
+  font-size: 12px;
+  color: var(--az-text-2);
+}
+.gz-rss-default td {
+  color: var(--az-muted);
+}
+.gz-rss-summary {
+  padding: 12px 22px 0;
+}

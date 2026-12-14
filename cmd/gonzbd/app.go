@@ -40,6 +40,7 @@ import (
 	"github.com/piwi3910/gonzbd/internal/queuepolicy"
 	"github.com/piwi3910/gonzbd/internal/queuestate"
 	"github.com/piwi3910/gonzbd/internal/retention"
+	"github.com/piwi3910/gonzbd/internal/rss"
 	"github.com/piwi3910/gonzbd/internal/sabapi"
 	"github.com/piwi3910/gonzbd/internal/sabimport"
 	"github.com/piwi3910/gonzbd/internal/schedule"
@@ -541,6 +542,15 @@ func start(ctx context.Context, cfg config.Config, st *store.Store, srv *httpser
 		},
 	})
 	// ---- end intake ----
+	// BEGIN rss (GONZBD-190)
+	rssSvc := rss.New(rss.Options{
+		Repo: rss.NewRepo(st), Source: a.intake, Logger: logger,
+		OnEvent: func(e rss.Event) {
+			actv.svc.Emit(activity.Event{Type: e.Type, Source: activity.SourceRSS, Level: e.Level, Title: e.Title, Detail: e.Detail,
+				TargetType: "rss_feed", TargetID: e.FeedID})
+		},
+	})
+	// END rss
 
 	authSvc := auth.New(st, auth.Options{
 		BasePath: cfg.BaseURL, Logger: logger, SecureCookie: cfg.SecureCookie, TrustedOrigins: cfg.TrustedOrigins,
@@ -626,6 +636,7 @@ func start(ctx context.Context, cfg config.Config, st *store.Store, srv *httpser
 			TrustedProxies: cfg.TrustedProxies, Provisioned: cfg.Provisioned},
 		OutboundProxy: outProxy, Updates: updates,
 		QueuePolicy: qPolicy, LineSpeed: lineSpeed, // GONZBD-157
+		RSS:  rssSvc, // GONZBD-190
 		Jobs: jobs, Control: mctl, Bus: bus, Settings: sets, Logger: logger, Reprocess: a.reprocess, StageLogs: a.pipe.AttemptLogs, Intake: a.intake,
 		CompleteDir: cfg.CompleteDir, IncompleteDir: cfg.IncompleteDir, Folders: folders, Storage: storageSvc,
 		Schedule: sched, StorageDirs: storageDirs(cfg), Queue: qstate, Timer: timer,
@@ -666,6 +677,7 @@ func start(ctx context.Context, cfg config.Config, st *store.Store, srv *httpser
 				logger.Warn("recording the client of added jobs", "err", err)
 			}
 		},
+		RSSNow:   rssSvc.FetchAll, // GONZBD-190
 		Progress: sabProgress, CompleteDir: cfg.CompleteDir, IncompleteDir: cfg.IncompleteDir, Folders: folders,
 		Logger: logger,
 	}).Routes(srv)
@@ -715,7 +727,8 @@ func start(ctx context.Context, cfg config.Config, st *store.Store, srv *httpser
 	a.engStop = engStop
 	a.goRun(logger, "engine", func() error { defer close(a.engDone); return eng.Run(engCtx) })
 	a.goRun(logger, "schedule", func() error { return sched.Run(ctx) })
-	a.goRun(logger, "line-speed", func() error { // GONZBD-157
+	a.goRun(logger, "rss", func() error { return rssSvc.Run(ctx) }) // GONZBD-190
+	a.goRun(logger, "line-speed", func() error {                    // GONZBD-157
 		lineSpeed.Run(ctx, func() int64 { return eng.Stats().DecodedBytes }, func() int64 {
 			n, _ := sets.BandwidthLimit(ctx)
 			return n

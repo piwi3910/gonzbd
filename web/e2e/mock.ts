@@ -8,6 +8,7 @@ import { settingsRoute } from "./settings-mock.ts";
 import { settings137Route } from "./settings137-mock.ts";
 import { statsRoute } from "./stats-mock.ts";
 import { sessionUser, usersRoute } from "./users-mock.ts";
+import { resetRssMock, rssRoute } from "./rss-mock.ts";
 import { resetWebhooksMock, webhooksRoute } from "./webhooks-mock.ts";
 
 // Fixtures and an API mock for the browser tests. Everything under /api/ is
@@ -750,6 +751,7 @@ export async function mockApi(
   const writes: Recorded[] = [];
   resetScheduleMock();
   resetWebhooksMock();
+  resetRssMock();
   const prefsRoute = createPrefsMock(); // GONZBD-140
   const instanceRoute = createInstanceMock(); // GONZBD-154
   // The folders of the folder browser (GET and POST /api/v1/fs/dirs), per test.
@@ -780,6 +782,8 @@ export async function mockApi(
     if (panes) return json(route, panes.body, panes.status);
     const hooks = webhooksRoute(method, path, req.postData());
     if (hooks) return json(route, hooks.body, hooks.status);
+    const feedsReply = rssRoute(method, path, req.postData());
+    if (feedsReply) return json(route, feedsReply.body, feedsReply.status);
     const instance = instanceRoute(method, path, req.postData());
     if (instance) return json(route, instance.body, instance.status);
     const prefsReply = prefsRoute(method, path, url, req.postData());

@@ -23,6 +23,7 @@ export const PANES: PaneDef[] = [
   { id: "notifications", label: "Notifications", icon: "bell" },
   { id: "webhooks", label: "Webhooks and app", icon: "webhook" },
   { id: "watch", label: "Watched folder", icon: "folder-input" },
+  { id: "rss", label: "RSS feeds", icon: "rss" },
   { id: "users", label: "Users and keys", icon: "users", group: "Security" },
   { id: "network", label: "Network and proxy", icon: "globe" },
   {

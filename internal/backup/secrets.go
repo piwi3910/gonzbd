@@ -120,6 +120,7 @@ var secretSpecs = []secretSpec{
 	{table: "webhooks", pk: "id", col: "signing_secret"},
 	{table: "webhook_secrets", pk: "name", col: "value"},
 	{table: "users", pk: "id", col: "totp_secret"},
+	{table: "rss_feeds", pk: "id", col: "url"}, // GONZBD-190: a feed address carries the indexer key
 	{table: "push_settings", pk: "id", col: "vapid_private"},
 	{table: "notification_channels", pk: "id", col: "config", blank: "{}"},
 	{table: "settings", pk: "key", col: "value", where: "key = 'outbound_proxy'"},

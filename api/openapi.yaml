@@ -1431,6 +1431,336 @@ paths:
         "404": { $ref: "#/components/responses/Error" }
         "502": { $ref: "#/components/responses/Error" }
         "501": { $ref: "#/components/responses/Error" }
+  /api/v1/rss/feeds:
+    get:
+      summary: RSS feeds (GONZBD-190)
+      description: >
+        The feeds that are polled for NZB links. The address of a feed is a
+        secret (it usually carries an indexer key): here it is redacted, the
+        values of key-like query parameters (apikey, r, i, token, passkey and
+        the like) are replaced by REDACTED. Only GET
+        /api/v1/rss/feeds/{id}/url/reveal returns it, and viewers may not call
+        that.
+      responses:
+        "200":
+          description: The feeds in display order.
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [feeds]
+                properties:
+                  feeds:
+                    type: array
+                    items: { $ref: "#/components/schemas/RssFeed" }
+        "501": { $ref: "#/components/responses/Error" }
+    post:
+      summary: Add a feed
+      description: >
+        The address must be an http or https URL. A feed is fetched through the
+        outbound proxy, with the same address policy as an NZB URL. Its first
+        fetch marks everything the feed lists as seen and takes nothing, unless
+        take_backlog is on. At most 50 feeds. interval_minutes defaults to 15.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/RssFeedInput" }
+      responses:
+        "201":
+          description: The stored feed. It is fetched soon after.
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/RssFeed" }
+        "400": { $ref: "#/components/responses/Error" }
+        "409": { $ref: "#/components/responses/Error" }
+        "501": { $ref: "#/components/responses/Error" }
+  /api/v1/rss/feeds/{id}:
+    parameters:
+      - name: id
+        in: path
+        required: true
+        schema: { type: string }
+    get:
+      summary: One feed
+      responses:
+        "200":
+          description: The feed.
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/RssFeed" }
+        "404": { $ref: "#/components/responses/Error" }
+        "501": { $ref: "#/components/responses/Error" }
+    put:
+      summary: Change a feed
+      description: >
+        An empty url, or the redacted one the list showed, keeps the stored
+        address. A new address makes it another feed: its first fetch marks
+        what it lists as seen again.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/RssFeedInput" }
+      responses:
+        "200":
+          description: The stored feed.
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/RssFeed" }
+        "400": { $ref: "#/components/responses/Error" }
+        "404": { $ref: "#/components/responses/Error" }
+        "501": { $ref: "#/components/responses/Error" }
+    delete:
+      summary: Delete a feed with its rules and what it remembers
+      responses:
+        "204": { description: Deleted. }
+        "404": { $ref: "#/components/responses/Error" }
+        "501": { $ref: "#/components/responses/Error" }
+  /api/v1/rss/feeds/{id}/url/reveal:
+    parameters:
+      - name: id
+        in: path
+        required: true
+        schema: { type: string }
+    get:
+      summary: The real address of a feed
+      description: >
+        Recorded in the audit log first, like revealing a job's password; never
+        cached. Admins only: viewers are refused.
+      responses:
+        "200":
+          description: The address, key included.
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [feed_id, url]
+                properties:
+                  feed_id: { type: string }
+                  url: { type: string }
+        "404": { $ref: "#/components/responses/Error" }
+        "501": { $ref: "#/components/responses/Error" }
+  /api/v1/rss/feeds/{id}/fetch:
+    parameters:
+      - name: id
+        in: path
+        required: true
+        schema: { type: string }
+    post:
+      summary: Fetch a feed now
+      description: >
+        Fetches the feed and takes what its rules accept, waiting for a fetch
+        that is already running. A feed that is off can be fetched too. A feed
+        that fails answers 200 with error set, and the failure is on the feed.
+      responses:
+        "200":
+          description: What the fetch did.
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/RssFetch" }
+        "404": { $ref: "#/components/responses/Error" }
+        "501": { $ref: "#/components/responses/Error" }
+  /api/v1/rss/fetch:
+    post:
+      summary: Fetch every feed now
+      description: >
+        Makes every enabled feed due at once; the poller fetches them in turn.
+        It answers without waiting. This is what the SABnzbd API's rss_now
+        mode does.
+      responses:
+        "202":
+          description: Started.
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  started: { type: boolean }
+        "501": { $ref: "#/components/responses/Error" }
+  /api/v1/rss/feeds/{id}/rules:
+    parameters:
+      - name: id
+        in: path
+        required: true
+        schema: { type: string }
+    get:
+      summary: The rules of a feed, in order
+      description: >
+        Rules run top to bottom against every item the feed lists that it has
+        not handled. An accept rule that matches takes the item, a reject rule
+        that matches refuses it, and either ends the run. A require rule is a
+        gate: an item that does not match it is refused, one that does goes on
+        to the next rule. An item no accept rule takes is ignored, so a feed
+        without rules takes nothing.
+      responses:
+        "200":
+          description: The rules.
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [rules]
+                properties:
+                  rules:
+                    type: array
+                    items: { $ref: "#/components/schemas/RssRule" }
+        "404": { $ref: "#/components/responses/Error" }
+        "501": { $ref: "#/components/responses/Error" }
+    post:
+      summary: Add a rule at the end
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/RssRuleInput" }
+      responses:
+        "201":
+          description: The stored rule.
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/RssRule" }
+        "400": { $ref: "#/components/responses/Error" }
+        "404": { $ref: "#/components/responses/Error" }
+        "501": { $ref: "#/components/responses/Error" }
+  /api/v1/rss/feeds/{id}/rules/order:
+    parameters:
+      - name: id
+        in: path
+        required: true
+        schema: { type: string }
+    put:
+      summary: Put the rules in a new order
+      description: ids must name every rule of the feed once.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [ids]
+              properties:
+                ids: { type: array, items: { type: string } }
+      responses:
+        "200":
+          description: The rules in their new order.
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  rules:
+                    type: array
+                    items: { $ref: "#/components/schemas/RssRule" }
+        "400": { $ref: "#/components/responses/Error" }
+        "404": { $ref: "#/components/responses/Error" }
+        "501": { $ref: "#/components/responses/Error" }
+  /api/v1/rss/feeds/{id}/rules/{rid}:
+    parameters:
+      - name: id
+        in: path
+        required: true
+        schema: { type: string }
+      - name: rid
+        in: path
+        required: true
+        schema: { type: string }
+    put:
+      summary: Replace a rule; its place in the order stays
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/RssRuleInput" }
+      responses:
+        "200":
+          description: The stored rule.
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/RssRule" }
+        "400": { $ref: "#/components/responses/Error" }
+        "404": { $ref: "#/components/responses/Error" }
+        "501": { $ref: "#/components/responses/Error" }
+    delete:
+      summary: Delete a rule
+      responses:
+        "204": { description: Deleted. }
+        "404": { $ref: "#/components/responses/Error" }
+        "501": { $ref: "#/components/responses/Error" }
+  /api/v1/rss/preview:
+    post:
+      summary: Dry run a feed against its rules
+      description: >
+        Fetches the feed and runs the rules over what it lists, without taking
+        or remembering anything. With feed_id the saved feed's address (when url
+        is empty or redacted), rules (when rules is absent) and memory are used;
+        without it url is required and rules default to none. Item links are
+        redacted. 502 when the feed cannot be read.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                feed_id: { type: string }
+                url: { type: string }
+                rules:
+                  type: array
+                  items: { $ref: "#/components/schemas/RssRuleInput" }
+      responses:
+        "200":
+          description: Every item with its decision.
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/RssPreview" }
+        "400": { $ref: "#/components/responses/Error" }
+        "404": { $ref: "#/components/responses/Error" }
+        "501": { $ref: "#/components/responses/Error" }
+        "502": { $ref: "#/components/responses/Error" }
+  /api/v1/rss/history:
+    get:
+      summary: What the feeds took
+      description: >
+        The items feeds added or failed to add, newest first. An item that
+        failed is not tried again. Items are kept while their feed still lists
+        them and for 90 days after.
+      parameters:
+        - name: feed
+          in: query
+          description: Only this feed.
+          schema: { type: string }
+        - name: limit
+          in: query
+          schema: { type: integer, minimum: 1, maximum: 500, default: 100 }
+      responses:
+        "200":
+          description: The items.
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [items]
+                properties:
+                  items:
+                    type: array
+                    items:
+                      type: object
+                      required: [feed_id, feed_name, title, state, at]
+                      properties:
+                        feed_id: { type: string }
+                        feed_name: { type: string }
+                        title: { type: string }
+                        state: { type: string, enum: [taken, failed] }
+                        job_id: { type: string }
+                        rule:
+                          type: integer
+                          description: The 1-based position of the rule that took it.
+                        detail:
+                          { type: string, description: Why adding it failed. }
+                        at: { type: string, format: date-time }
+        "400": { $ref: "#/components/responses/Error" }
+        "501": { $ref: "#/components/responses/Error" }
   /api/v1/webhooks:
     get:
       summary: Webhooks (GONZBD-139)
@@ -7019,6 +7349,183 @@ components:
           description: >
             Names this instance's backup key (never the key itself); see
             POST /api/v1/backups/key.
+    RssFeed:
+      type: object
+      required:
+        [
+          id,
+          name,
+          url,
+          interval_minutes,
+          enabled,
+          take_backlog,
+          rules,
+          last_status,
+          last_items,
+          last_taken,
+          failures,
+        ]
+      properties:
+        id: { type: string }
+        name: { type: string, maxLength: 100 }
+        url:
+          {
+            type: string,
+            description: The address with key-like query parameters redacted.,
+          }
+        interval_minutes: { type: integer, minimum: 1, maximum: 10080 }
+        category:
+          {
+            type: string,
+            description: The category of the jobs it adds; a rule's own wins.,
+          }
+        priority:
+          type: integer
+          nullable: true
+          minimum: -1
+          maximum: 2
+          description: The priority of the jobs it adds; null takes the category's.
+        enabled: { type: boolean }
+        take_backlog:
+          type: boolean
+          description: Take what the feed lists on the first fetch instead of marking it seen.
+        rules: { type: integer, description: How many rules the feed has. }
+        last_fetch_at: { type: string, format: date-time }
+        last_status: { type: string, enum: ["", ok, error] }
+        last_error: { type: string }
+        last_items: { type: integer, description: Items the last fetch listed. }
+        last_taken: { type: integer, description: Items the last fetch added. }
+        failures:
+          type: integer
+          description: Failed fetches in a row; the poller waits twice as long after each, up to 6 hours.
+    RssFeedInput:
+      type: object
+      required: [name]
+      properties:
+        name: { type: string, maxLength: 100 }
+        url:
+          {
+            type: string,
+            description: Required for a new feed; see PUT for keeping the stored one.,
+          }
+        interval_minutes: { type: integer, minimum: 1, maximum: 10080 }
+        category: { type: string }
+        priority: { type: integer, nullable: true, minimum: -1, maximum: 2 }
+        enabled: { type: boolean, default: true }
+        take_backlog: { type: boolean, default: false }
+    RssRule:
+      type: object
+      required: [id, feed_id, position, action]
+      properties:
+        id: { type: string }
+        feed_id: { type: string }
+        position: { type: integer, description: 0-based place in the order. }
+        name: { type: string }
+        action: { type: string, enum: [accept, reject, require] }
+        title:
+          type: string
+          description: >
+            A wildcard (* any characters, ? one character; matches the whole
+            title) or "re:" and a regular expression (matches part of it),
+            ignoring case.
+        category:
+          type: string
+          description: Same syntax, tested against every category of the item.
+        size_min:
+          {
+            type: integer,
+            format: int64,
+            description: Bytes; 0 sets no bound. An item with no size does not pass.,
+          }
+        size_max: { type: integer, format: int64 }
+        max_age_hours:
+          {
+            type: integer,
+            description: 0 sets no bound. An item with no date does not pass.,
+          }
+        set_category: { type: string, description: An accept rule only. }
+        set_priority:
+          {
+            type: integer,
+            nullable: true,
+            minimum: -1,
+            maximum: 2,
+            description: An accept rule only.,
+          }
+        pause:
+          {
+            type: boolean,
+            description: Add the job paused. An accept rule only.,
+          }
+    RssRuleInput:
+      type: object
+      required: [action]
+      description: A rule as it is sent; id, feed_id and position are ignored.
+      properties:
+        id: { type: string }
+        feed_id: { type: string }
+        position: { type: integer }
+        name: { type: string }
+        action: { type: string, enum: [accept, reject, require] }
+        title: { type: string }
+        category: { type: string }
+        size_min: { type: integer, format: int64 }
+        size_max: { type: integer, format: int64 }
+        max_age_hours: { type: integer }
+        set_category: { type: string }
+        set_priority: { type: integer, nullable: true }
+        pause: { type: boolean }
+    RssFetch:
+      type: object
+      properties:
+        items: { type: integer }
+        taken: { type: integer }
+        failed:
+          {
+            type: integer,
+            description: Items intake refused,
+            such as a duplicate.,
+          }
+        not_modified: { type: boolean }
+        seeded:
+          {
+            type: boolean,
+            description: Set on the first fetch,
+            when the items were marked seen and none was taken.,
+          }
+        error: { type: string }
+        feed: { $ref: "#/components/schemas/RssFeed" }
+    RssPreview:
+      type: object
+      properties:
+        total: { type: integer }
+        would: { type: integer, description: Items a fetch now would add. }
+        items:
+          type: array
+          items:
+            type: object
+            properties:
+              title: { type: string }
+              link: { type: string, description: Redacted. }
+              size: { type: integer, format: int64 }
+              categories: { type: array, items: { type: string } }
+              published: { type: string, format: date-time }
+              decision:
+                type: object
+                properties:
+                  outcome: { type: string, enum: [accept, reject, ignore] }
+                  rule:
+                    {
+                      type: integer,
+                      description: The 1-based position of the deciding rule; 0 when none decided.,
+                    }
+                  rule_id: { type: string }
+                  reason: { type: string }
+              remembered:
+                type: string
+                enum: ["", seen, taken, failed]
+                description: Set for an item the feed already handled.
+              would: { type: boolean }
     Webhook:
       type: object
       properties:

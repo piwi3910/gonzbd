@@ -53,6 +53,7 @@ var settingsCatalog = []setting{
 	{"Webhooks and app", "webhooks", "Webhooks and app", "webhook", "web push mobile app quiet hours"},
 	{"Quiet hours", "webhooks", "Webhooks and app", "moon", "push silence night"},
 	{"Watched folder", "watch", "Watched folder", "folder-input", "watch directory nzb blackhole"},
+	{"RSS feeds", "rss", "RSS feeds", "rss", "feed filter rules accept reject require indexer"},
 	{"Users and keys", "users", "Users and keys", "users", "accounts passwords admin"},
 	{"Password and sign-in", "users", "Users and keys", "key", "password login sign in passkey session"},
 	{"API keys", "users", "Users and keys", "key-round", "api key nzb key regenerate"},

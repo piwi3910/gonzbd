@@ -341,6 +341,25 @@ const screens: Screen[] = [
     },
   },
   {
+    name: "settings rss feeds",
+    hash: "#/settings/rss",
+    ready: async (p) => {
+      await heading("Settings")(p);
+      await expect(
+        p.getByRole("heading", { name: "RSS feeds", exact: true }),
+      ).toBeVisible();
+      await expect(
+        p.locator(".az-table__primary", { hasText: "Indexer TV" }),
+      ).toBeVisible();
+      await expect(
+        p.getByRole("heading", { name: "Rules · Indexer TV" }),
+      ).toBeVisible();
+      await expect(
+        p.getByRole("heading", { name: "Taken items" }),
+      ).toBeVisible();
+    },
+  },
+  {
     name: "settings users",
     hash: "#/settings/users",
     ready: async (p) => {
@@ -928,6 +947,47 @@ for (const theme of ["dark", "light"] as Theme[]) {
       "compact",
     );
     await audit(page);
+  });
+
+  test(`settings / ${theme} rss rules editor, preview and feed editor are axe clean`, async ({
+    page,
+  }) => {
+    await open(page, theme, "#/settings/rss");
+    await page.getByRole("button", { name: "Run preview" }).click();
+    await expect(
+      page.getByRole("table", { name: "Items in the feed" }),
+    ).toBeVisible();
+    await expect(
+      page.getByText("Would be added", { exact: true }),
+    ).toBeVisible();
+    await audit(page);
+    await shot(page, "rss-preview", theme);
+    await page.getByRole("button", { name: "Add rule" }).click();
+    await expect(page.getByLabel("Title matches")).toBeVisible();
+    await audit(page);
+    await shot(page, "rss-rule-editor", theme);
+    await page.getByRole("button", { name: "Edit Indexer TV" }).click();
+    await expect(page.getByLabel("Address", { exact: true })).toHaveValue(
+      /apikey=REDACTED/,
+    );
+    await audit(page);
+    await shot(page, "rss-feed-editor", theme);
+  });
+
+  test(`settings / ${theme} rss rules are reordered and a rule added`, async ({
+    page,
+  }) => {
+    const writes = await open(page, theme, "#/settings/rss");
+    await page.getByRole("button", { name: "Move rule 3 up" }).click();
+    await expect
+      .poll(() => writes.some((w) => w.path.endsWith("/rules/order")))
+      .toBe(true);
+    const order = writes.find((w) => w.path.endsWith("/rules/order"))!;
+    expect(JSON.parse(order.body ?? "{}")).toEqual({ ids: ["r1", "r3", "r2"] });
+    await page.getByRole("button", { name: "Add rule" }).click();
+    await page.getByLabel("Title matches").fill("*2160p*");
+    await page.getByRole("button", { name: "Save rule" }).click();
+    await expect(page.getByText("Rule added")).toBeVisible();
   });
 
   test(`settings / ${theme} webhook delivery log, QR dialog and the secret form are axe clean`, async ({
