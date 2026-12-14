@@ -58,14 +58,16 @@ All notable changes to gonzbd are recorded here. The format follows
   job.completed event is sent and no statistics are counted.
 - History archive: finished jobs older than a set age (Settings, History, off
   by default) move to an Archive view in History that is searchable and
-  filterable. The SABnzbd history leaves archived jobs out unless `archive=1`,
-  and `mode=history&name=delete&archive=1` archives instead of deleting. The
+  filterable. As in SABnzbd 4.x the SABnzbd history lists only the archive when
+  `archive=1` is sent and leaves archived jobs out otherwise, and
+  `mode=history&name=delete` archives finished jobs unless `archive=0` asks for
+  a permanent delete (a job still post-processing is always deleted). The
   native API gets an additive `archived` filter (`false`, `true`, `all`) on
   the history list, summary, export and delete, the `archived` and
   `marked_completed` row fields, `history_archive_days` on the retention
   settings and the bulk actions `mark_completed`, `archive` and `unarchive`.
-  Existing clients that send `archive=1` with a delete now archive instead of
-  deleting.
+  A delete without `archive=0` therefore archives instead of removing the row.
+  Unlike SABnzbd, Mark as completed never removes the job's incomplete folder.
 
 ## [0.2.0] - 2026-12-14
 

@@ -65,7 +65,7 @@ func TestPerJobNotify(t *testing.T) {
 		t.Fatalf("after switching off: %v", got)
 	}
 	// "delete all" removes what the client sees; the hidden job stays in gonzbd's own history.
-	ok1(t, h.call(vals("mode", "history", "name", "delete", "value", "all")))
+	ok1(t, h.call(vals("mode", "history", "name", "delete", "archive", "0", "value", "all")))
 	if _, err := h.jobs.Get(ctx, loud.ID); err != nil {
 		t.Fatalf("a job the client never saw was deleted: %v", err)
 	}
