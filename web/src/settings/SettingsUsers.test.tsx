@@ -9,6 +9,8 @@ import {
 import userEvent from "@testing-library/user-event";
 import { setCsrfToken } from "../api/client.ts";
 import { mockApi } from "../test/helpers.ts";
+import { ClientKeysBox } from "./ClientKeysBox.tsx";
+import { useToasts } from "../ui/toasts.tsx";
 import { UsersPane } from "./UsersPane.tsx";
 import { ago, changedLabel, signInLabel } from "./users.ts";
 
@@ -129,6 +131,24 @@ function setup(over: Record<string, unknown> = {}) {
   return api;
 }
 
+// The per-app keys live on the API access pane; render them alone here.
+function KeysOnly() {
+  const t = useToasts();
+  return (
+    <>
+      <ClientKeysBox push={t.push} />
+      {t.node}
+    </>
+  );
+}
+
+function setupKeys(over: Record<string, unknown> = {}) {
+  const api = mockApi(routes(over));
+  vi.stubGlobal("fetch", api.fetch);
+  render(<KeysOnly />);
+  return api;
+}
+
 const sent = (api: ReturnType<typeof mockApi>, method: string, path: string) =>
   JSON.parse(
     String(api.calls.find((c) => c.method === method && c.path === path)?.body),
@@ -137,7 +157,7 @@ const sent = (api: ReturnType<typeof mockApi>, method: string, path: string) =>
 const refuse = (status: number, error: string) => () =>
   new Response(JSON.stringify({ error }), { status });
 
-describe("Users and keys: users", () => {
+describe("Users: users", () => {
   it("lists the users with role, sign-in method and last activity", async () => {
     setup();
     const row = (await screen.findByText("lhams")).closest("tr")!;
@@ -230,9 +250,9 @@ describe("Users and keys: users", () => {
   });
 });
 
-describe("Users and keys: API keys per app", () => {
+describe("Users: API keys per app", () => {
   it("lists a key per app with its scope and last use, and has no per-row copy", async () => {
-    setup();
+    setupKeys();
     const row = (await screen.findByText("Sonarr")).closest("tr")!;
     expect(within(row).getByText("sonarr-4f1c…")).toBeTruthy();
     expect(
@@ -256,7 +276,7 @@ describe("Users and keys: API keys per app", () => {
       value: { writeText: write },
       configurable: true,
     });
-    const api = setup({
+    const api = setupKeys({
       "POST /api/v1/apikeys": () =>
         new Response(
           JSON.stringify({
@@ -297,7 +317,7 @@ describe("Users and keys: API keys per app", () => {
   });
 
   it("rotates after a confirmation and shows the new key once", async () => {
-    const api = setup({
+    const api = setupKeys({
       "POST /api/v1/apikeys/c1/rotate": { ...clients[0], key: "rotated-key-1" },
     });
     await userEvent.click(
@@ -317,7 +337,7 @@ describe("Users and keys: API keys per app", () => {
   });
 
   it("revokes only after a confirmation", async () => {
-    const api = setup({ "POST /api/v1/apikeys/c1/revoke": { ok: true } });
+    const api = setupKeys({ "POST /api/v1/apikeys/c1/revoke": { ok: true } });
     await userEvent.click(
       await screen.findByRole("button", { name: "Revoke Sonarr" }),
     );
@@ -329,7 +349,7 @@ describe("Users and keys: API keys per app", () => {
   });
 
   it("the On switch patches enabled", async () => {
-    const api = setup({
+    const api = setupKeys({
       "PATCH /api/v1/apikeys/c2": { ...clients[1], enabled: true },
     });
     await userEvent.click(await screen.findByLabelText("Enable Lidarr"));
@@ -341,7 +361,7 @@ describe("Users and keys: API keys per app", () => {
   });
 });
 
-describe("Users and keys: your sign-in", () => {
+describe("Users: your sign-in", () => {
   it("lists passkeys, the password age, and active sessions with the current one marked", async () => {
     setup();
     expect(await screen.findByText("MacBook Pro")).toBeTruthy();
@@ -565,7 +585,7 @@ describe("Users and keys: your sign-in", () => {
   });
 });
 
-describe("Users and keys: a viewer", () => {
+describe("Users: a viewer", () => {
   // The lists answer 403 to a viewer; asking for them would only show errors.
   it("sees only their own sign-in and sessions", async () => {
     const api = setup({
@@ -594,7 +614,7 @@ describe("Users and keys: a viewer", () => {
   });
 });
 
-describe("Users and keys: wording", () => {
+describe("Users: wording", () => {
   it("words times and sign-in methods as the artboard does", () => {
     const now = new Date("2026-12-13T15:00:00");
     expect(ago(null)).toBe("never");
@@ -626,7 +646,7 @@ const kiosk = {
   lastSignInAt: iso(3 * 3_600_000),
 };
 
-describe("Users and keys: token-only kiosk", () => {
+describe("Users: token-only kiosk", () => {
   const withKiosk = { "GET /api/v1/users": { users: [...users, kiosk] } };
 
   it("lists a kiosk as Token only with its last sign-in time", async () => {

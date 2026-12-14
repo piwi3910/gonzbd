@@ -202,13 +202,15 @@ const views: View[] = [
     session: "authenticated",
     hash: "#/settings",
     ready: async (p) => {
-      await expect(p.getByText("Sonarr v4.0.11")).toBeVisible();
+      await expect(
+        p.getByText("Sonarr v4.0.11", { exact: true }),
+      ).toBeVisible();
       await expect(p.getByLabel("API key", { exact: true })).toHaveValue(
         "************abcd",
       );
-      await expect(p.getByLabel("Watched folder", { exact: true })).toHaveValue(
-        "/watch",
-      );
+      await expect(
+        p.getByRole("heading", { name: "API keys per app" }),
+      ).toBeVisible();
     },
   },
   {

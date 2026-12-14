@@ -190,18 +190,20 @@ const screens: Screen[] = [
     ready: async (p) => {
       await heading("Settings")(p);
       await expect(
-        p.getByRole("heading", { name: "Media managers" }),
+        p.getByRole("heading", { name: "API access" }),
       ).toBeVisible();
-      await expect(p.getByText("Sonarr v4.0.11")).toBeVisible();
+      await expect(
+        p.getByText("Sonarr v4.0.11", { exact: true }),
+      ).toBeVisible();
       await expect(
         p.getByRole("switch", { name: "Report failures" }),
       ).toBeChecked();
-      await expect(p.getByLabel("Path seen by your media manager")).toHaveValue(
+      await expect(p.getByLabel("Path seen by the tool")).toHaveValue(
         "/data/usenet/complete",
       );
-      await expect(p.getByRole("heading", { name: "Reset" })).toBeVisible();
+      await expect(p.getByRole("heading", { name: "Reset" })).toHaveCount(0);
       await expect(
-        p.getByRole("button", { name: "Reset statistics" }),
+        p.getByRole("heading", { name: "API keys per app" }),
       ).toBeVisible();
     },
   },
@@ -285,6 +287,10 @@ const screens: Screen[] = [
       await expect(p.getByLabel("Time zone", { exact: true })).toHaveValue(
         "Europe/Brussels",
       );
+      await expect(p.getByRole("heading", { name: "Reset" })).toBeVisible();
+      await expect(
+        p.getByRole("button", { name: "Reset statistics" }),
+      ).toBeVisible();
     },
   },
   {
@@ -347,7 +353,7 @@ const screens: Screen[] = [
       await heading("Settings")(p);
       await expect(
         p.getByRole("heading", { name: "API keys per app" }),
-      ).toBeVisible();
+      ).toHaveCount(0);
       await expect(
         p.getByRole("heading", { name: "Your sign-in" }),
       ).toBeVisible();
@@ -750,6 +756,7 @@ for (const theme of ["dark", "light"] as Theme[]) {
     ).toBeVisible();
     await audit(page);
     await page.keyboard.press("Escape");
+    await open(page, theme, "#/settings/integrations");
     await page.getByRole("button", { name: "New key" }).click();
     const make = page.getByRole("dialog", { name: "New key" });
     await make.getByLabel("App").fill("Sonarr");
@@ -761,6 +768,7 @@ for (const theme of ["dark", "light"] as Theme[]) {
     await audit(page);
     await shot(page, "users-key-shown", theme);
     await shown.getByRole("button", { name: "Done" }).click();
+    await open(page, theme, "#/settings/users");
     await page
       .locator("label.az-check")
       .filter({ has: page.getByRole("switch", { name: "Two-factor" }) })
@@ -858,7 +866,7 @@ for (const theme of ["dark", "light"] as Theme[]) {
     page,
   }) => {
     // An editor that drops its labels, or sends a stored secret back in clear, fails here.
-    await open(page, theme, "#/settings");
+    await open(page, theme, "#/settings/notifications");
     await page.getByRole("button", { name: "Configure Webhook" }).click();
     const dlg = page.getByRole("dialog", { name: "Edit Webhook channel" });
     await expect(dlg.getByLabel("URL")).toHaveValue("https://hooks.lan/gonzbd");

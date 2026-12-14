@@ -60,7 +60,7 @@ unavailable (`passkeysAvailable: false`) and the UI hides it.
 ## Kiosk users: token only
 
 For a wall display nobody types a password into, an admin invites a user with
-sign-in **Token only** (Settings, Users and keys, Invite user). The account is
+sign-in **Token only** (Settings, Users, Invite user). The account is
 a viewer, always: GONZBD-ADR-13 allows only the admin and viewer roles, and a
 token-only account can never be given the admin role (the API answers `409`,
 and the database refuses it as well). It has no password, passkey or
@@ -86,7 +86,7 @@ alone. The users list shows it as "Token only" with its last sign-in time.
 
 ## API keys per client
 
-**Settings, Users and keys, API keys per app** makes one key per client. A key
+**Settings, API access, API keys per app** makes one key per client. A key
 has a name and a scope:
 
 | Scope           | What it may do with the SABnzbd-compatible API (`/api`)                         |

@@ -1,4 +1,4 @@
-// Types and wording for the Users and keys pane (GONZBD-138).
+// Types and wording for the Users pane (GONZBD-138).
 
 export type Role = "admin" | "viewer";
 

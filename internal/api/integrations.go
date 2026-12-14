@@ -1,6 +1,6 @@
 package api
 
-// The media managers pane (GONZBD-155): report failures, the path mappings
+// The API access pane (GONZBD-155): report failures, the path mappings
 // and the reset of the statistics.
 
 import (
@@ -33,7 +33,7 @@ func (a *API) integrationRoutes(h func(string, http.HandlerFunc)) {
 
 type integrationsDTO struct {
 	// ReportFailures: failed jobs are listed, as Failed, in the history the
-	// SABnzbd API returns, so your media manager searches for another release.
+	// SABnzbd API returns, so the tool that added them can pick another release.
 	ReportFailures bool `json:"report_failures"`
 	// PathMappings rewrite the storage and path fields of SABnzbd API
 	// responses from gonzbd's prefix to the client's; the longest prefix wins.
@@ -94,7 +94,7 @@ func (a *API) putIntegrations(w http.ResponseWriter, r *http.Request) {
 			return
 		}
 		if *body.ReportFailures != was.ReportFailures {
-			title, detail := "Report failures turned on", "Failed jobs are listed as Failed in the SABnzbd API, so your media manager searches for another release"
+			title, detail := "Report failures turned on", "Failed jobs are listed as Failed in the SABnzbd API, so the tool that added them can pick another release"
 			if !*body.ReportFailures {
 				title, detail = "Report failures turned off", "Failed jobs are left out of the history the SABnzbd API returns"
 			}

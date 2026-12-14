@@ -15,14 +15,14 @@ export const PANES: PaneDef[] = [
   { id: "pp", label: "Post-processing", icon: "wrench" },
   {
     id: "integrations",
-    label: "Media managers",
+    label: "API access",
     icon: "plug",
     group: "Connect",
   },
   { id: "notifications", label: "Notifications", icon: "bell" },
   { id: "webhooks", label: "Webhooks and app", icon: "webhook" },
   { id: "watch", label: "Watched folder", icon: "folder-input" },
-  { id: "users", label: "Users and keys", icon: "users", group: "Security" },
+  { id: "users", label: "Users", icon: "users", group: "Security" },
   { id: "network", label: "Network and proxy", icon: "globe" },
   {
     id: "backup",
