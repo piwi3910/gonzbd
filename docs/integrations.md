@@ -19,15 +19,16 @@ kind **Custom webhook** (see below); they were moved here unchanged.
 
 ## Triggers
 
-| Trigger        | When                                                           |
-| -------------- | -------------------------------------------------------------- |
-| Job added      | A job joins the queue                                          |
-| Job completed  | Post-processing finished and the output is published           |
-| Job failed     | A job failed                                                   |
-| Queue finished | No job is left in the queue                                    |
-| Disk low       | Intake is paused for space, or a volume is forecast to run low |
-| Server down    | A Usenet server is marked down                                 |
-| Server quota   | A server reaches 75, 90 or 100 percent of its quota            |
+| Trigger          | When                                                           |
+| ---------------- | -------------------------------------------------------------- |
+| Job added        | A job joins the queue                                          |
+| Job completed    | Post-processing finished and the output is published           |
+| Job failed       | A job failed                                                   |
+| Queue finished   | No job is left in the queue                                    |
+| Disk low         | Intake is paused for space, or a volume is forecast to run low |
+| Server down      | A Usenet server is marked down                                 |
+| Server quota     | A server reaches 75, 90 or 100 percent of its quota            |
+| Update available | A newer gonzbd release is found                                |
 
 Pausing and resuming the queue are not events gonzbd publishes yet, so they are
 not triggers.
@@ -186,5 +187,3 @@ test, delivery list, history, preview and secrets, with the shapes they had.
 Only integrations of kind Custom webhook appear in them. They answer with a
 `Deprecation: true` header, are marked `deprecated` in `api/openapi.yaml` and
 will be removed in a later release; move callers to `/api/v1/integrations`.
-One difference: the event `update.available` is not a trigger, so a webhook
-cannot subscribe to it any more.

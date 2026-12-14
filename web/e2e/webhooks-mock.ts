@@ -240,6 +240,7 @@ const triggerList = [
   { key: "disk.low", label: "Disk low" },
   { key: "server.down", label: "Server down" },
   { key: "quota.low", label: "Server quota" },
+  { key: "update.available", label: "Update available" },
 ];
 
 const integrations = [

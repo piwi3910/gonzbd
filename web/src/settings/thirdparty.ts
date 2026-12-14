@@ -124,6 +124,7 @@ export const TRIGGER_LABELS: Record<string, string> = {
   "disk.low": "Disk low",
   "server.down": "Server down",
   "quota.low": "Server quota",
+  "update.available": "Update available",
   test: "Test",
 };
 
