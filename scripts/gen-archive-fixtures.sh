@@ -136,3 +136,6 @@ head -c 150000 /dev/urandom >"$WORK/split/big.bin"
 echo "password for encrypted fixtures: $PASS"
 echo "rar versions: $("$RAR" | sed -n 2p) / $("$RAR4" | sed -n 2p)"
 du -sk "$OUT"
+
+# 7z and tar fixtures, made from the tree above.
+sh "$(dirname "$0")/gen-7z-tar-fixtures.sh"

@@ -1,5 +1,6 @@
 // Package archive extracts RAR (RAR4 and RAR5, through the vendored UnRAR
-// library) and ZIP archives into a job directory.
+// library), ZIP, 7z (including multi-volume and encrypted) and tar, tar.gz and
+// tar.xz archives into a job directory.
 //
 // Extraction never lets a third-party library write files. UnRAR decodes into
 // memory and hands data back to Go, and every output file is created through
@@ -17,6 +18,7 @@ import (
 	"os"
 	"path/filepath"
 	"regexp"
+	"strings"
 )
 
 // Options configure Extract.
@@ -25,7 +27,7 @@ type Options struct {
 	// should be an empty staging directory owned by the job: an entry whose
 	// name already exists in Dest is rejected, never overwritten.
 	Dest string
-	// Password decrypts RAR archives (data and headers). Empty means none.
+	// Password decrypts RAR and 7z archives (data and headers). Empty means none.
 	// It is never logged or included in an error.
 	Password string
 	// MaxDepth is reserved for nested archive extraction and is ignored.
@@ -105,6 +107,14 @@ func Extract(ctx context.Context, archivePath string, o Options) (Result, error)
 		err = extractRAR(ctx, archivePath, &o, s)
 	case formatZIP:
 		err = extractZIP(ctx, archivePath, s)
+	case format7z:
+		err = extract7z(ctx, archivePath, &o, s)
+	case formatTar:
+		err = extractTar(ctx, archivePath, tarPlain, &o, s)
+	case formatTarGzip:
+		err = extractTar(ctx, archivePath, tarGzip, &o, s)
+	case formatTarXZ:
+		err = extractTar(ctx, archivePath, tarXZ, &o, s)
 	}
 	if err != nil {
 		if !o.KeepOnError {
@@ -120,6 +130,10 @@ type format int
 const (
 	formatRAR format = iota + 1
 	formatZIP
+	format7z
+	formatTar
+	formatTarGzip
+	formatTarXZ
 )
 
 func detect(path string) (format, error) {
@@ -131,7 +145,7 @@ func detect(path string) (format, error) {
 		return 0, fmt.Errorf("archive: %w", err)
 	}
 	defer func() { _ = f.Close() }()
-	head := make([]byte, 8)
+	head := make([]byte, 512)
 	n, err := io.ReadFull(f, head)
 	if err != nil && !errors.Is(err, io.ErrUnexpectedEOF) && !errors.Is(err, io.EOF) {
 		return 0, fmt.Errorf("archive: %w", err)
@@ -140,6 +154,18 @@ func detect(path string) (format, error) {
 	switch {
 	case bytes.HasPrefix(head, rarMagic):
 		return formatRAR, nil
+	case bytes.HasPrefix(head, sevenZipMagic):
+		return format7z, nil
+	case bytes.HasPrefix(head, gzipMagic):
+		return formatTarGzip, nil
+	case bytes.HasPrefix(head, xzMagic):
+		return formatTarXZ, nil
+	case len(head) >= 262 && bytes.HasPrefix(head[257:], []byte("ustar")):
+		return formatTar, nil
+	case sevenZipVolume.MatchString(filepath.Base(path)):
+		return 0, unsupported("a multi-volume 7z must be opened from its first volume (.7z.001), not %s", filepath.Base(path))
+	case strings.HasSuffix(strings.ToLower(path), ".tar") && len(head) >= 512:
+		return formatTar, nil // a v7 tar has no magic; the tar reader checks the header checksum
 	case bytes.HasPrefix(head, zipSpanned) || zipPartName.MatchString(path):
 		return 0, unsupported("split (multi-part) ZIP archives")
 	}
@@ -148,5 +174,5 @@ func detect(path string) (format, error) {
 			return formatZIP, nil
 		}
 	}
-	return 0, unsupported("unrecognized archive format (not RAR or ZIP)")
+	return 0, unsupported("unrecognized archive format (not RAR, ZIP, 7z or tar)")
 }
