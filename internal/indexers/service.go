@@ -343,7 +343,7 @@ func (s *Service) ListProwlarr(ctx context.Context, baseURL, apiKey string) ([]P
 	})
 	if err != nil {
 		msg := strings.ReplaceAll(intake.RedactText(err.Error()), strings.TrimSpace(apiKey), intake.Redacted)
-		if strings.Contains(msg, "401") {
+		if strings.Contains(msg, "answered 401") {
 			msg = "Prowlarr refused the API key"
 		}
 		return nil, errors.New(msg)
