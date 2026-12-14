@@ -59,6 +59,7 @@ export const PANES: PaneDef[] = [
   pane("watch", "settings.panes.watch", "folder-input"),
   pane("indexers", "settings.panes.indexers", "search"),
   pane("rss", "settings.panes.rss", "rss"),
+  pane("plugins", "settings.panes.plugins", "puzzle"),
   pane(
     "users",
     "settings.panes.users",

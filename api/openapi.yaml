@@ -1803,11 +1803,53 @@ paths:
       summary: One plugin
       responses:
         "200":
-          description: The plugin.
+          description: The plugin, with its resource use in `stats`.
           content:
             application/json:
               schema: { $ref: "#/components/schemas/Plugin" }
         "404": { $ref: "#/components/responses/Error" }
+        "501": { $ref: "#/components/responses/Error" }
+    delete:
+      x-required-scope: admin
+      summary: Remove a plugin and its data
+      description: >
+        Deletes the plugin's files and everything gonzbd keeps about it: its
+        key-value storage, state, credentials, install record and counters. There is
+        no way back, so the call needs `?confirm=true`. The plugin stops first.
+      parameters:
+        - name: confirm
+          in: query
+          required: true
+          schema: { type: boolean }
+          description: Must be `true`.
+      responses:
+        "204": { description: Removed. }
+        "400": { $ref: "#/components/responses/Error" }
+        "404": { $ref: "#/components/responses/Error" }
+        "501": { $ref: "#/components/responses/Error" }
+  /api/v1/plugins/{id}/update:
+    parameters:
+      - name: id
+        in: path
+        required: true
+        schema: { type: string }
+    post:
+      x-required-scope: admin
+      summary: Stage the update of a plugin
+      description: >
+        Downloads the latest version from the catalogue (or the manifest address)
+        the plugin was installed from and stages it, like `POST /plugin-installs`;
+        confirm it with `POST /plugin-installs/{token}/confirm`. The plugin keeps
+        its data. If the new version does not start the previous one is put back.
+        A plugin installed from a file has no source and answers 422.
+      responses:
+        "201":
+          description: The staged update.
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/PluginStaged" }
+        "404": { $ref: "#/components/responses/Error" }
+        "422": { $ref: "#/components/responses/Error" }
         "501": { $ref: "#/components/responses/Error" }
   /api/v1/plugins/{id}/enable:
     parameters:
@@ -1823,7 +1865,17 @@ paths:
         first time a remote plugin is enabled its credentials are made and
         returned in `credentials`; they are shown once (rotate them with
         `POST /plugins/{id}/key`). A plugin that cannot load answers 422 with the
-        reason.
+        reason. A plugin installed through the manager whose manifest asks for more
+        than was approved answers 409 (`approval_required`) until the body's
+        `approve` covers it.
+      requestBody:
+        required: false
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                approve: { $ref: "#/components/schemas/PluginRequested" }
       responses:
         "200":
           description: The plugin, as it is now.
@@ -1837,6 +1889,7 @@ paths:
                       credentials:
                         { $ref: "#/components/schemas/PluginCredentials" }
         "404": { $ref: "#/components/responses/Error" }
+        "409": { $ref: "#/components/responses/Error" }
         "422": { $ref: "#/components/responses/Error" }
         "501": { $ref: "#/components/responses/Error" }
   /api/v1/plugins/{id}/disable:
@@ -1925,6 +1978,204 @@ paths:
       responses:
         "204": { description: Deleted. }
         "404": { $ref: "#/components/responses/Error" }
+        "501": { $ref: "#/components/responses/Error" }
+  /api/v1/plugin-installs:
+    post:
+      x-required-scope: admin
+      summary: Stage a plugin for installation (GONZBD-199)
+      description: >
+        Step one of an installation. Nothing runs and nothing is installed: the
+        package is downloaded or read, checked (size, archive safety, manifest, that
+        it loads, its signature) and parked for 15 minutes. The answer says what the
+        plugin asks for (`requested`, and `newly_requested` for what an update adds
+        beyond what was approved before) and how its signature fared. Confirm with
+        `POST /plugin-installs/{token}/confirm`.
+
+
+        Send `multipart/form-data` with the package in `file` (a .zip or .tar.gz of
+        at most 32 MiB) and optionally its signature document in `signature`, or JSON
+        `{source: "catalogue", url, id, version}` (the catalogue's address, a plugin
+        of it, a version; none is the latest) or `{source: "url", url}` (the address
+        of a remote plugin's manifest, which is unsigned). Downloads go through the
+        outbound proxy. A signature that does not match the package, or a download
+        that does not match the catalogue's checksum, is refused (422).
+      requestBody:
+        required: true
+        content:
+          multipart/form-data:
+            schema:
+              type: object
+              required: [file]
+              properties:
+                file: { type: string, format: binary }
+                signature:
+                  type: string
+                  description: The signature document (JSON), see the plugins documentation.
+          application/json:
+            schema:
+              type: object
+              required: [source, url]
+              properties:
+                source: { type: string, enum: [catalogue, url] }
+                url: { type: string }
+                id: { type: string }
+                version: { type: string }
+      responses:
+        "201":
+          description: The staged installation.
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/PluginStaged" }
+        "400": { $ref: "#/components/responses/Error" }
+        "422": { $ref: "#/components/responses/Error" }
+        "429": { $ref: "#/components/responses/Error" }
+        "501": { $ref: "#/components/responses/Error" }
+  /api/v1/plugin-installs/{token}:
+    parameters:
+      - name: token
+        in: path
+        required: true
+        schema: { type: string }
+    delete:
+      x-required-scope: admin
+      summary: Discard a staged installation
+      responses:
+        "204": { description: Discarded (also when it was gone already). }
+        "501": { $ref: "#/components/responses/Error" }
+  /api/v1/plugin-installs/{token}/confirm:
+    parameters:
+      - name: token
+        in: path
+        required: true
+        schema: { type: string }
+    post:
+      x-required-scope: admin
+      summary: Install a staged plugin
+      description: >
+        Step two. `approve` must cover `newly_requested` of the staged installation,
+        and a package whose signature is not `valid` needs `accept_unsigned`. An
+        update replaces the plugin's files and keeps its data; if it was running and
+        the new version does not start, the previous version is put back and the call
+        answers 422 `update_failed`. With `enable` the plugin is switched on; a remote
+        plugin's credentials are returned once in `credentials`.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                accept_unsigned: { type: boolean }
+                approve: { $ref: "#/components/schemas/PluginRequested" }
+                enable: { type: boolean }
+      responses:
+        "201":
+          description: The installed plugin.
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [plugin]
+                properties:
+                  plugin: { $ref: "#/components/schemas/Plugin" }
+                  credentials:
+                    { $ref: "#/components/schemas/PluginCredentials" }
+                  enable_error:
+                    type: string
+                    description: Why the plugin was installed but not switched on.
+        "404": { $ref: "#/components/responses/Error" }
+        "409":
+          description: >
+            `approval_required` (what the plugin asks for is not approved) or
+            `unsigned_confirm_required`.
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/Error" }
+        "422": { $ref: "#/components/responses/Error" }
+        "501": { $ref: "#/components/responses/Error" }
+  /api/v1/plugin-catalogue:
+    post:
+      x-required-scope: admin
+      summary: Read a plugin catalogue
+      description: >
+        Fetches a catalogue (a JSON index of plugins with versions, download
+        addresses, checksums and signatures) and lists its plugins with what is
+        installed. It is a POST because the address can carry a token; it changes
+        nothing.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [url]
+              properties:
+                url: { type: string }
+      responses:
+        "200":
+          description: The catalogue.
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/PluginCatalogue" }
+        "400": { $ref: "#/components/responses/Error" }
+        "422": { $ref: "#/components/responses/Error" }
+        "501": { $ref: "#/components/responses/Error" }
+  /api/v1/plugin-trust-keys:
+    get:
+      x-required-scope: read
+      summary: The keys plugin signatures are checked against
+      description: The first-party key (built in) and the keys an admin added. Public keys only.
+      responses:
+        "200":
+          description: The keys.
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [keys]
+                properties:
+                  keys:
+                    type: array
+                    items: { $ref: "#/components/schemas/PluginTrustKey" }
+        "501": { $ref: "#/components/responses/Error" }
+    post:
+      x-required-scope: admin
+      summary: Trust a public key
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [public_key]
+              properties:
+                public_key:
+                  type: string
+                  description: Base64 of the 32 bytes of an ed25519 public key.
+                label: { type: string }
+      responses:
+        "201":
+          description: The key.
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/PluginTrustKey" }
+        "409": { $ref: "#/components/responses/Error" }
+        "422": { $ref: "#/components/responses/Error" }
+        "501": { $ref: "#/components/responses/Error" }
+  /api/v1/plugin-trust-keys/{id}:
+    parameters:
+      - name: id
+        in: path
+        required: true
+        schema: { type: string }
+    delete:
+      x-required-scope: admin
+      summary: Stop trusting a key
+      description: The built-in first-party key cannot be removed (422).
+      responses:
+        "204": { description: Removed. }
+        "404": { $ref: "#/components/responses/Error" }
+        "422": { $ref: "#/components/responses/Error" }
         "501": { $ref: "#/components/responses/Error" }
   /api/v1/indexers:
     get:
@@ -10399,6 +10650,155 @@ components:
             prefix: { type: string }
             created_at: { type: string, format: date-time }
             last_used_at: { type: string, format: date-time }
+        ui:
+          type: array
+          items: { type: string }
+          description: The interface slots the manifest declares, as `kind:id`.
+        install:
+          type: object
+          description: Where the plugin came from; absent for a folder that was put there by hand.
+          required: [source, version, signature, approved]
+          properties:
+            source: { type: string, enum: [file, catalogue, url] }
+            source_url:
+              type: string
+              description: The catalogue or manifest address, without credentials or query.
+            version: { type: string }
+            sha256: { type: string }
+            signature: { type: string, enum: [valid, unsigned, unknown_key] }
+            key_id: { type: string }
+            signer: { type: string }
+            approved: { $ref: "#/components/schemas/PluginRequested" }
+            installed_at: { type: string, format: date-time }
+            updated_at: { type: string, format: date-time }
+        approval_needed:
+          description: What the manifest asks for beyond what was approved at install; the plugin cannot be enabled until it is approved.
+          allOf:
+            - $ref: "#/components/schemas/PluginRequested"
+        stats:
+          type: object
+          description: Resource use over the plugin's life; set on `GET /plugins/{id}` only.
+          properties:
+            calls: { type: integer }
+            failures: { type: integer }
+            total_ms: { type: integer, description: Time spent in calls. }
+            max_ms: { type: integer, description: The longest call. }
+            memory_high_bytes:
+              type: integer
+              description: The highest memory sampled in a call; 0 for a remote plugin, whose memory gonzbd does not see.
+            storage_bytes: { type: integer }
+            kv_bytes: { type: integer }
+            kv_keys: { type: integer }
+            file_bytes: { type: integer }
+    PluginRequested:
+      type: object
+      description: What a plugin asks for, shown for approval.
+      properties:
+        capabilities:
+          type: array
+          items:
+            { type: string, enum: [events, job.read, job.write, http, kv, log] }
+        hosts: { type: array, items: { type: string } }
+        hooks: { type: array, items: { type: string } }
+        ui:
+          type: array
+          items: { type: string }
+          description: Interface slots, as `kind:id`.
+    PluginStaged:
+      type: object
+      required:
+        [
+          token,
+          expires_at,
+          source,
+          id,
+          name,
+          version,
+          kind,
+          sha256,
+          size,
+          requested,
+          newly_requested,
+          signature,
+          needs_unsigned_confirm,
+          update,
+        ]
+      properties:
+        token: { type: string }
+        expires_at: { type: string, format: date-time }
+        source: { type: string, enum: [file, catalogue, url] }
+        source_url: { type: string }
+        id: { type: string }
+        name: { type: string }
+        version: { type: string }
+        kind: { type: string, enum: [js, wasm, remote] }
+        description: { type: string }
+        min_gonzbd: { type: string }
+        entry: { type: string, description: "A remote plugin's event address." }
+        limits:
+          type: object
+          properties:
+            timeout_ms: { type: integer }
+            memory_mb: { type: integer }
+        sha256: { type: string }
+        size: { type: integer }
+        requested: { $ref: "#/components/schemas/PluginRequested" }
+        newly_requested: { $ref: "#/components/schemas/PluginRequested" }
+        signature:
+          type: object
+          required: [state]
+          properties:
+            state: { type: string, enum: [valid, unsigned, unknown_key] }
+            key_id: { type: string }
+            signer: { type: string }
+            detail: { type: string }
+        needs_unsigned_confirm: { type: boolean }
+        update: { type: boolean }
+        previous_version: { type: string }
+        was_enabled: { type: boolean }
+    PluginCatalogue:
+      type: object
+      required: [name, url, plugins]
+      properties:
+        name: { type: string }
+        url: { type: string }
+        plugins:
+          type: array
+          items:
+            type: object
+            required: [id, name, latest, versions, update_available]
+            properties:
+              id: { type: string }
+              name: { type: string }
+              description: { type: string }
+              kind: { type: string }
+              homepage: { type: string }
+              latest:
+                type: object
+                properties:
+                  version: { type: string }
+                  signed: { type: boolean }
+                  key_id: { type: string }
+                  size: { type: integer }
+                  min_gonzbd: { type: string }
+                  capabilities: { type: array, items: { type: string } }
+                  hosts: { type: array, items: { type: string } }
+              versions: { type: array, items: { type: string } }
+              installed_version: { type: string }
+              update_available: { type: boolean }
+    PluginTrustKey:
+      type: object
+      required: [id, label, public_key, first_party]
+      properties:
+        id:
+          {
+            type: string,
+            description: The first 16 hex characters of the SHA-256 of the key.,
+          }
+        label: { type: string }
+        public_key: { type: string }
+        first_party: { type: boolean }
+        added_at: { type: string, format: date-time }
     PluginCredentials:
       type: object
       required: [api_key, signing_secret, key_prefix]

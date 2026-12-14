@@ -1,7 +1,9 @@
 package api
 
 import (
+	"encoding/json"
 	"errors"
+	"io"
 	"net/http"
 
 	"github.com/piwi3910/gonzbd/internal/audit"
@@ -34,6 +36,8 @@ func (a *API) pluginFail(w http.ResponseWriter, err error) {
 	switch {
 	case errors.Is(err, plugins.ErrNotFound):
 		writeErr(w, http.StatusNotFound, "no such plugin", "")
+	case errors.Is(err, plugins.ErrApprovalRequired):
+		pluginErr(w, http.StatusConflict, err.Error(), "approval_required")
 	case errors.Is(err, plugins.ErrUnusable):
 		writeErr(w, http.StatusUnprocessableEntity, "the plugin cannot be used", err.Error())
 	default:
@@ -103,7 +107,19 @@ func (a *API) pluginEnable(w http.ResponseWriter, r *http.Request) {
 	if m == nil {
 		return
 	}
-	i, creds, err := m.Enable(r.Context(), r.PathValue("id"))
+	// The body is optional: {"approve": {capabilities, hosts, hooks, ui}} approves what the plugin
+	// asks for. A plugin installed through the manager that asks for more than was approved is
+	// refused (409) until it is.
+	var body struct {
+		Approve plugins.Requested `json:"approve"`
+	}
+	if r.ContentLength != 0 {
+		if err := json.NewDecoder(http.MaxBytesReader(w, r.Body, 1<<16)).Decode(&body); err != nil && !errors.Is(err, io.EOF) {
+			writeErr(w, http.StatusBadRequest, "invalid body", "")
+			return
+		}
+	}
+	i, creds, err := m.EnableApproved(r.Context(), r.PathValue("id"), body.Approve)
 	if err != nil {
 		a.pluginFail(w, err)
 		return

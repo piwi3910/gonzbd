@@ -427,6 +427,88 @@ const screens: Screen[] = [
     },
   },
   {
+    name: "settings plugins",
+    hash: "#/settings/plugins",
+    ready: async (p) => {
+      await heading("Settings")(p);
+      await expect(
+        p.getByRole("heading", { name: "Plugins", exact: true }),
+      ).toBeVisible();
+      await expect(
+        p.locator(".az-table__primary", { hasText: "Proper and repack first" }),
+      ).toBeVisible();
+      await expect(p.getByText("Signed by gonzbd")).toBeVisible();
+      await expect(p.getByText("Switched off")).toBeVisible();
+    },
+  },
+  {
+    name: "settings plugin detail",
+    hash: "#/settings/plugins",
+    ready: async (p) => {
+      await heading("Settings")(p);
+      await p
+        .locator(".az-table__primary", { hasText: "Proper and repack first" })
+        .click();
+      const d = p.getByTestId("plugin-detail");
+      await expect(d.getByTestId("plugin-stats")).toBeVisible();
+      await expect(d.getByText("skipped job.added")).toBeVisible();
+    },
+  },
+  {
+    name: "settings plugin install approval",
+    hash: "#/settings/plugins",
+    ready: async (p) => {
+      await heading("Settings")(p);
+      await p.getByRole("button", { name: "Install plugin" }).click();
+      const dlg = p.getByRole("dialog", { name: "Install a plugin" });
+      await dlg.getByLabel("Plugin package").setInputFiles({
+        name: "tagger.zip",
+        mimeType: "application/zip",
+        buffer: Buffer.from("PK"),
+      });
+      await dlg.getByRole("button", { name: "Check package" }).click();
+      await expect(
+        p.getByRole("dialog", { name: "Install Release tagger 1.0.0?" }),
+      ).toBeVisible();
+      await p.evaluate(() =>
+        Promise.all(
+          document
+            .getAnimations()
+            .filter(
+              (x) => x.effect?.getComputedTiming().iterations !== Infinity,
+            )
+            .map((x) => x.finished.catch(() => undefined)),
+        ),
+      );
+    },
+  },
+  {
+    name: "settings plugin update approval",
+    hash: "#/settings/plugins",
+    ready: async (p) => {
+      await heading("Settings")(p);
+      await p
+        .locator(".az-table__primary", { hasText: "Proper and repack first" })
+        .click();
+      await p.getByRole("button", { name: "Update", exact: true }).click();
+      await expect(
+        p.getByRole("dialog", {
+          name: "Update Proper and repack first from 1.2.0 to 2.0.0?",
+        }),
+      ).toBeVisible();
+      await p.evaluate(() =>
+        Promise.all(
+          document
+            .getAnimations()
+            .filter(
+              (x) => x.effect?.getComputedTiming().iterations !== Infinity,
+            )
+            .map((x) => x.finished.catch(() => undefined)),
+        ),
+      );
+    },
+  },
+  {
     name: "settings rss feeds",
     hash: "#/settings/rss",
     ready: async (p) => {

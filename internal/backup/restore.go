@@ -12,6 +12,9 @@ import (
 	"github.com/piwi3910/gonzbd/internal/store"
 )
 
+// PluginsDir is the folder in the state directory the plugins live in.
+const PluginsDir = "plugins"
+
 // LockFile is the file in the state directory that `gonzbd serve` holds a
 // lock on for as long as it runs.
 const LockFile = "gonzbd.lock"
@@ -96,7 +99,14 @@ func restoreUnlock(ctx context.Context, lock *Lock, stateDir, path string, u Unl
 	}
 	tmp := filepath.Join(stateDir, DBFile+".restoring")
 	_ = os.Remove(tmp)
-	m, sealed, err := ExtractAll(path, tmp)
+	livePlugins := filepath.Join(stateDir, PluginsDir)
+	ptmp := livePlugins + ".restoring"
+	_ = os.RemoveAll(ptmp)
+	if err := os.Mkdir(ptmp, 0o750); err != nil {
+		return Manifest{}, fmt.Errorf("backup: %w", err)
+	}
+	defer func() { _ = os.RemoveAll(ptmp) }() // a no-op once renamed into place
+	m, sealed, err := ExtractWithPlugins(path, tmp, ptmp)
 	if err != nil {
 		return Manifest{}, err
 	}
@@ -137,6 +147,11 @@ func restoreUnlock(ctx context.Context, lock *Lock, stateDir, path string, u Unl
 	}
 	if err := os.Rename(tmp, live); err != nil {
 		return Manifest{}, fmt.Errorf("backup: replacing the database: %w", err)
+	}
+	if m.Plugins != nil {
+		if err := swapPlugins(livePlugins, ptmp); err != nil {
+			return m, fmt.Errorf("the database was restored but %w", err)
+		}
 	}
 	if d, err := os.Open(stateDir); err == nil { //nolint:gosec // state dir from config
 		_ = d.Sync()

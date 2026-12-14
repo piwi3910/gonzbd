@@ -11,6 +11,7 @@ import { settings137Route } from "./settings137-mock.ts";
 import { statsRoute } from "./stats-mock.ts";
 import { sessionUser, usersRoute } from "./users-mock.ts";
 import { indexersRoute, resetIndexersMock } from "./indexers-mock.ts";
+import { pluginsRoute, resetPluginsMock } from "./plugins-mock.ts";
 import { resetRssMock, rssRoute } from "./rss-mock.ts";
 import { resetSortingMock, sortingRoute } from "./sorting-mock.ts";
 import { resetWebhooksMock, webhooksRoute } from "./webhooks-mock.ts";
@@ -819,6 +820,7 @@ export async function mockApi(
   resetWebhooksMock();
   resetRssMock();
   resetIndexersMock();
+  resetPluginsMock();
   resetSortingMock();
   const prefsRoute = createPrefsMock(); // GONZBD-140
   const healthRoute = createHealthMock(); // GONZBD-195
@@ -857,6 +859,8 @@ export async function mockApi(
     if (feedsReply) return json(route, feedsReply.body, feedsReply.status);
     const indexed = indexersRoute(method, path, req.postData());
     if (indexed) return json(route, indexed.body, indexed.status);
+    const plugged = pluginsRoute(method, path);
+    if (plugged) return json(route, plugged.body, plugged.status);
     const sorted = sortingRoute(method, path, req.postData());
     if (sorted) return json(route, sorted.body, sorted.status);
     const instance = instanceRoute(method, path, req.postData());

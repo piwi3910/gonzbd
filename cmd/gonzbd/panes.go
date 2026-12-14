@@ -136,10 +136,16 @@ func (a *app) restoreHook(ctl *controller, sets *settings.Store, watch *intake.W
 		}
 		ctl.PauseDownloads(true)
 		ctl.PausePostProcessing(true)
+		if a.plugins != nil {
+			a.plugins.StopAll() // the restore replaces their files and data (GONZBD-199)
+		}
 		if err := a.engine.Quiesce(ctx); err != nil {
 			a.engine.Unquiesce()
 			ctl.PauseDownloads(wasDL)
 			ctl.PausePostProcessing(wasPP)
+			if a.plugins != nil {
+				_ = a.plugins.Reload(ctx)
+			}
 			return nil, err
 		}
 		// Work in the post-processing stages reads and writes job rows too.
@@ -160,6 +166,9 @@ func (a *app) restoreHook(ctl *controller, sets *settings.Store, watch *intake.W
 			}
 			keep(sets.SetPostProcessingPaused(ctx, wasPP))
 			keep(sets.SetDownloadsPaused(ctx, wasDL))
+			if a.plugins != nil {
+				keep(a.plugins.Reload(ctx))
+			}
 			keep(a.servers.Reload(ctx))
 			keep(a.tuner.Load(ctx))
 			if limit, err := sets.BandwidthLimit(ctx); err == nil {
