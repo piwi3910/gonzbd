@@ -1,4 +1,5 @@
 import { Fragment, useState, type ReactNode } from "react";
+import { t } from "../i18n/index.ts";
 import { Avatar } from "./identity.tsx";
 import { IconButton } from "./actions.tsx";
 import { Icon } from "./Icon.tsx";
@@ -37,8 +38,8 @@ export function Sidebar({
   workspace,
   workspaces = [],
   onWorkspaceChange,
-  workspaceLabel = "Tenant",
-  status = "Connected to control plane",
+  workspaceLabel = t("ds.navigation.workspace"),
+  status = t("ds.navigation.connected"),
   user,
   onSignOut,
   className = "",
@@ -59,7 +60,7 @@ export function Sidebar({
           />
         </div>
       )}
-      <nav className="az-nav" aria-label="Primary">
+      <nav className="az-nav" aria-label={t("ds.navigation.primary")}>
         {items.map((it) => {
           const cls = cx(
             "az-nav__item",
@@ -113,7 +114,7 @@ export function Sidebar({
             </span>
             <IconButton
               icon="log-out"
-              label="Sign out"
+              label={t("ds.navigation.signOut")}
               size={15}
               onClick={onSignOut}
             />
@@ -184,7 +185,7 @@ export function Topbar({
 }: TopbarProps) {
   return (
     <header className={`az-topbar ${className}`.trim()} style={style}>
-      <nav className="az-crumbs" aria-label="Breadcrumb">
+      <nav className="az-crumbs" aria-label={t("ds.navigation.breadcrumb")}>
         {crumbs.map((c, i) => (
           <Fragment key={i}>
             {i > 0 && <Icon name="chevron-right" size={12} />}

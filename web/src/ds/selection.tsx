@@ -1,4 +1,5 @@
 import { useState, type ReactNode } from "react";
+import { t } from "../i18n/index.ts";
 import { Icon } from "./Icon.tsx";
 import { cx, type Styled } from "./util.ts";
 
@@ -43,13 +44,13 @@ export function Pagination({
   return (
     <nav
       className={`az-pager ${className}`.trim()}
-      aria-label="Pagination"
+      aria-label={t("ds.selection.pagination")}
       style={style}
     >
       <span className="az-pager__range">
         {from != null
-          ? from + "–" + to + " of " + total
-          : "Page " + page + " of " + pageCount}
+          ? t("ds.selection.range", { from, to: to ?? 0, total: total ?? 0 })
+          : t("ds.selection.page", { page, count: pageCount })}
       </span>
       <div className="az-pager__pages">
         <button
@@ -57,7 +58,7 @@ export function Pagination({
           className="az-pager__btn"
           disabled={page <= 1}
           onClick={() => go(page - 1)}
-          aria-label="Previous page"
+          aria-label={t("ds.selection.previous")}
         >
           <Icon name="chevron-left" size={15} />
         </button>
@@ -85,7 +86,7 @@ export function Pagination({
           className="az-pager__btn"
           disabled={page >= pageCount}
           onClick={() => go(page + 1)}
-          aria-label="Next page"
+          aria-label={t("ds.selection.next")}
         >
           <Icon name="chevron-right" size={15} />
         </button>

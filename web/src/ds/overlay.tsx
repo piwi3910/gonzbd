@@ -6,6 +6,7 @@ import {
   type KeyboardEvent,
   type ReactNode,
 } from "react";
+import { t } from "../i18n/index.ts";
 import { IconButton } from "./actions.tsx";
 import { Icon } from "./Icon.tsx";
 import { Kbd } from "./docs.tsx";
@@ -83,7 +84,9 @@ export function Modal({
           <h2 className="az-modal__title">{title}</h2>
           {description && <p className="az-modal__desc">{description}</p>}
         </div>
-        {onClose && <IconButton icon="x" label="Close" onClick={onClose} />}
+        {onClose && (
+          <IconButton icon="x" label={t("common.close")} onClick={onClose} />
+        )}
       </div>
       <div className="az-modal__body">{children}</div>
       {actions && <div className="az-modal__actions">{actions}</div>}
@@ -139,7 +142,9 @@ export function Drawer({
           <h2 className="az-drawer__title">{title}</h2>
           {description && <p className="az-drawer__desc">{description}</p>}
         </div>
-        {onClose && <IconButton icon="x" label="Close" onClick={onClose} />}
+        {onClose && (
+          <IconButton icon="x" label={t("common.close")} onClick={onClose} />
+        )}
       </div>
       <div className="az-drawer__body">{children}</div>
       {footer && <div className="az-drawer__foot">{footer}</div>}
@@ -209,7 +214,7 @@ export function CommandPalette<T extends CommandItem = CommandItem>({
   items = [],
   onSelect,
   onClose,
-  placeholder = "Search or jump to…",
+  placeholder = t("ds.overlay.placeholder"),
   inline,
   defaultQuery = "",
   filter = substring,
@@ -244,14 +249,14 @@ export function CommandPalette<T extends CommandItem = CommandItem>({
       ref={ref as React.RefObject<HTMLDivElement>}
       className={cx("az-cmdk", inline && "az-cmdk--inline", className)}
       role="dialog"
-      aria-label="Command palette"
+      aria-label={t("ds.overlay.palette")}
       onClick={(e) => e.stopPropagation()}
     >
       <div className="az-cmdk__search">
         <Icon name="search" size={17} />
         <input
           className="az-cmdk__input"
-          aria-label="Search commands"
+          aria-label={t("ds.overlay.searchCommands")}
           autoFocus={!inline}
           value={q}
           placeholder={placeholder}
@@ -263,12 +268,14 @@ export function CommandPalette<T extends CommandItem = CommandItem>({
         />
         <Kbd>esc</Kbd>
       </div>
-      <div className="az-cmdk__list" role="listbox" aria-label="Results">
+      <div
+        className="az-cmdk__list"
+        role="listbox"
+        aria-label={t("ds.overlay.results")}
+      >
         {list.length === 0 && (
           <div className="az-cmdk__empty">
-            No results for {"“"}
-            {q}
-            {"”"}
+            {t("ds.overlay.noResults", { query: q })}
           </div>
         )}
         {list.map((it, i) => {

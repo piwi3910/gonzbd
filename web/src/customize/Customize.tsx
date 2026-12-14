@@ -12,6 +12,7 @@ import {
   IconButton,
   SegmentedControl,
 } from "../ds/index.ts";
+import { t } from "../i18n/index.ts";
 import {
   availableCards,
   cardDef,
@@ -83,7 +84,7 @@ export function Customize() {
       next.splice(at, 0, { id, width: def.width, hidden: false });
       return next;
     });
-    setStatus(`${def.label} added`);
+    setStatus(t("customize.customize.added", { name: def.label }));
   }
 
   function key(e: KeyboardEvent, id: string, i: number) {
@@ -97,7 +98,11 @@ export function Customize() {
     e.preventDefault();
     moveTo(id, to);
     setStatus(
-      `${cardDef(id)?.label} moved to position ${to + 1} of ${cards.length}`,
+      t("customize.customize.moved", {
+        name: cardDef(id)?.label ?? id,
+        position: to + 1,
+        total: cards.length,
+      }),
     );
     // The handle is re-rendered at its new place; give it focus again.
     requestAnimationFrame(() => handles.current[id]?.focus());
@@ -120,7 +125,9 @@ export function Customize() {
       await save({ dashboard: { cards } });
       navigate("dashboard");
     } catch (e) {
-      setError(e instanceof Error ? e.message : "Could not save the layout");
+      setError(
+        e instanceof Error ? e.message : t("customize.customize.saveError"),
+      );
       setBusy(false);
     }
   }
@@ -128,12 +135,11 @@ export function Customize() {
   const available = availableCards(cards);
   return (
     <>
-      <h1 className="sr-only">Customize dashboard</h1>
+      <h1 className="sr-only">{t("customize.customize.title")}</h1>
       <div className="az-card gz-cust__banner">
         <span className="gz-cust__bannertext">
           <Icon name="layers" size={16} />
-          Customizing the dashboard · drag to move, pick a width, hide what you
-          don't use
+          {t("customize.customize.banner")}
         </span>
         <span className="gz-cust__btns">
           <Button
@@ -142,14 +148,14 @@ export function Customize() {
             icon="rotate-ccw"
             onClick={() => setCards(DEFAULT_CARDS)}
           >
-            Reset to default
+            {t("customize.customize.reset")}
           </Button>
           <Button
             variant="secondary"
             size="sm"
             onClick={() => navigate("dashboard")}
           >
-            Cancel
+            {t("common.cancel")}
           </Button>
           <Button
             size="sm"
@@ -157,12 +163,12 @@ export function Customize() {
             disabled={busy}
             onClick={() => void done()}
           >
-            Done
+            {t("common.done")}
           </Button>
         </span>
       </div>
       {error && (
-        <Alert tone="bad" title="Could not save the layout">
+        <Alert tone="bad" title={t("customize.customize.saveError")}>
           {error}
         </Alert>
       )}
@@ -172,7 +178,7 @@ export function Customize() {
       <div className="gz-cust">
         <div
           className="gz-cust__grid"
-          aria-label="Dashboard cards"
+          aria-label={t("customize.customize.cardsAria")}
           onDragOver={(e) => e.preventDefault()}
           onDrop={(e) => drop(e, cards.length)}
         >
@@ -205,7 +211,9 @@ export function Customize() {
                     <button
                       type="button"
                       className="gz-cust__grip"
-                      aria-label={`Move ${def.label}`}
+                      aria-label={t("customize.customize.move", {
+                        name: def.label,
+                      })}
                       ref={(el) => {
                         handles.current[c.id] = el;
                       }}
@@ -221,12 +229,18 @@ export function Customize() {
                       options={SIZES}
                       value={c.width}
                       mono
-                      aria-label={`Width of ${def.label}`}
+                      aria-label={t("customize.customize.width", {
+                        name: def.label,
+                      })}
                       onChange={(w) => update(c.id, { width: w as CardWidth })}
                     />
                     <IconButton
                       icon={c.hidden ? "eye-off" : "eye"}
-                      label={`${c.hidden ? "Show" : "Hide"} ${def.label}`}
+                      label={
+                        c.hidden
+                          ? t("customize.customize.show", { name: def.label })
+                          : t("customize.customize.hide", { name: def.label })
+                      }
                       aria-pressed={c.hidden}
                       onClick={() => update(c.id, { hidden: !c.hidden })}
                     />
@@ -240,20 +254,22 @@ export function Customize() {
             );
           })}
           {cards.length === 0 && (
-            <p className="gz-cust__empty">
-              The dashboard has no cards. Add some from the list.
-            </p>
+            <p className="gz-cust__empty">{t("customize.customize.noCards")}</p>
           )}
         </div>
         <section className="az-card gz-cust__add" aria-labelledby="cust-add">
           <div>
             <h2 id="cust-add" className="gz-cust__addtitle">
-              Add cards
+              {t("customize.customize.addCards")}
             </h2>
-            <p className="gz-cust__addsub">Drag onto the dashboard</p>
+            <p className="gz-cust__addsub">
+              {t("customize.customize.dragOnto")}
+            </p>
           </div>
           {available.length === 0 && (
-            <p className="gz-cust__addsub">Every card is on the dashboard.</p>
+            <p className="gz-cust__addsub">
+              {t("customize.customize.allAdded")}
+            </p>
           )}
           {available.map((d) => (
             <div
@@ -272,7 +288,7 @@ export function Customize() {
               </span>
               <IconButton
                 icon="plus"
-                label={`Add ${d.label}`}
+                label={t("customize.customize.addCard", { name: d.label })}
                 onClick={() => add(d.id)}
               />
             </div>

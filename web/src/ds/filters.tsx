@@ -1,31 +1,29 @@
 import { useId, useState, type ReactNode } from "react";
+import { locale } from "../format.ts";
+import { t } from "../i18n/index.ts";
 import { IconButton } from "./actions.tsx";
 import { Icon } from "./Icon.tsx";
 import { cx, type Styled } from "./util.ts";
 
-const DRP_MONTHS = [
-  "Jan",
-  "Feb",
-  "Mar",
-  "Apr",
-  "May",
-  "Jun",
-  "Jul",
-  "Aug",
-  "Sep",
-  "Oct",
-  "Nov",
-  "Dec",
-];
+/** The short month names in the language in force ("Jan" ... "Dec"). */
+const monthName = (m: number) =>
+  new Date(2000, m, 1).toLocaleDateString(locale(), { month: "short" });
+/** Two-letter weekday heads from Monday ("Mo" ... "Su"). */
+const weekdays = () =>
+  Array.from({ length: 7 }, (_, i) =>
+    new Date(2024, 0, 1 + i)
+      .toLocaleDateString(locale(), { weekday: "short" })
+      .slice(0, 2),
+  );
 const drpDay = (d: Date) =>
   new Date(d.getFullYear(), d.getMonth(), d.getDate());
 const drpFmt = (d: Date | null) =>
-  d ? d.getDate() + " " + DRP_MONTHS[d.getMonth()] : "…";
-const DRP_PRESETS: [string, number][] = [
-  ["Last 24 hours", 1],
-  ["Last 7 days", 7],
-  ["Last 30 days", 30],
-  ["Last 90 days", 90],
+  d ? d.getDate() + " " + monthName(d.getMonth()) : "…";
+const drpPresets = (): [string, number][] => [
+  [t("ds.filters.last24h"), 1],
+  [t("ds.filters.last7d"), 7],
+  [t("ds.filters.last30d"), 30],
+  [t("ds.filters.last90d"), 90],
 ];
 const DAY = 864e5;
 
@@ -113,7 +111,7 @@ export function DateRangePicker({
           style={forced ? { position: "absolute" } : undefined}
         >
           <div className="az-drp__presets">
-            {DRP_PRESETS.map(([l, n]) => (
+            {drpPresets().map(([l, n]) => (
               <button
                 type="button"
                 key={n}
@@ -133,7 +131,7 @@ export function DateRangePicker({
             <div className="az-drp__head">
               <IconButton
                 icon="chevron-left"
-                label="Previous month"
+                label={t("ds.filters.previousMonth")}
                 onClick={() =>
                   setMonth(
                     new Date(month.getFullYear(), month.getMonth() - 1, 1),
@@ -141,11 +139,11 @@ export function DateRangePicker({
                 }
               />
               <span>
-                {DRP_MONTHS[month.getMonth()]} {month.getFullYear()}
+                {monthName(month.getMonth())} {month.getFullYear()}
               </span>
               <IconButton
                 icon="chevron-right"
-                label="Next month"
+                label={t("ds.filters.nextMonth")}
                 onClick={() =>
                   setMonth(
                     new Date(month.getFullYear(), month.getMonth() + 1, 1),
@@ -154,7 +152,7 @@ export function DateRangePicker({
               />
             </div>
             <div className="az-drp__grid">
-              {["Mo", "Tu", "We", "Th", "Fr", "Sa", "Su"].map((d) => (
+              {weekdays().map((d) => (
                 <span key={d} className="az-drp__dow">
                   {d}
                 </span>
@@ -210,7 +208,7 @@ export function TagInput({
   value,
   defaultValue = [],
   onChange,
-  placeholder = "Add…",
+  placeholder = t("ds.filters.add"),
   mono,
   suggestions = [],
   className = "",
@@ -239,14 +237,14 @@ export function TagInput({
         className="az-tags"
         onClick={(e) => e.currentTarget.querySelector("input")?.focus()}
       >
-        {tags.map((t) => (
-          <span key={t} className={"az-tag" + (mono ? " az-tag--mono" : "")}>
-            {t}
+        {tags.map((tag) => (
+          <span key={tag} className={"az-tag" + (mono ? " az-tag--mono" : "")}>
+            {tag}
             <button
               type="button"
               className="az-tag__x"
-              aria-label={"Remove " + t}
-              onClick={() => set(tags.filter((x) => x !== t))}
+              aria-label={t("ds.filters.remove", { tag })}
+              onClick={() => set(tags.filter((x) => x !== tag))}
             >
               <Icon name="x" size={12} />
             </button>
@@ -254,7 +252,9 @@ export function TagInput({
         ))}
         <input
           className="az-tags__input"
-          aria-label={typeof label === "string" ? label : "Add tag"}
+          aria-label={
+            typeof label === "string" ? label : t("ds.filters.addTag")
+          }
           aria-invalid={error ? "true" : undefined}
           value={text}
           placeholder={tags.length ? "" : placeholder}

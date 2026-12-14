@@ -20,6 +20,7 @@ import {
   useStorage,
 } from "../dashboard/hooks.ts";
 import { useLive } from "../events/useEventStream.ts";
+import { t } from "../i18n/index.ts";
 import {
   formatBytes,
   formatClock,
@@ -68,10 +69,14 @@ function jobLine(j: QueueJob): string {
         .join(" · ");
     case "waiting_for_space":
       return j.needs_space_bytes > 0
-        ? `needs ${formatBytes(j.needs_space_bytes)}`
-        : "waiting for space";
+        ? t("mobile.mobileDashboard.needs", {
+            size: formatBytes(j.needs_space_bytes),
+          })
+        : t("mobile.mobileDashboard.waitingForSpace");
     case "paused":
-      return `paused ${formatClock(j.updated_at)}`;
+      return t("mobile.mobileDashboard.pausedAt", {
+        time: formatClock(j.updated_at),
+      });
     case "queued":
     case "submitted":
     case "fetching_nzb":
@@ -154,9 +159,19 @@ export function MobileDashboard() {
   const jobs = list?.jobs ?? [];
   const counts = summary?.counts;
   const tabs = [
-    { value: "active", label: `Active ${groupCount(counts, ACTIVE)}` },
-    { value: "queued", label: `Queued ${groupCount(counts, QUEUED)}` },
-    { value: "done", label: "Done" },
+    {
+      value: "active",
+      label: t("mobile.mobileDashboard.tabActive", {
+        count: groupCount(counts, ACTIVE),
+      }),
+    },
+    {
+      value: "queued",
+      label: t("mobile.mobileDashboard.tabQueued", {
+        count: groupCount(counts, QUEUED),
+      }),
+    },
+    { value: "done", label: t("mobile.mobileDashboard.tabDone") },
   ];
   const failedToday = recent.filter((j) => j.state === "failed").length;
   const empty = loaded && !error && (summary?.total ?? 0) === 0;
@@ -168,24 +183,36 @@ export function MobileDashboard() {
     const el = document
       .elementFromPoint(x, y)
       ?.closest<HTMLElement>("[data-jobid]");
-    const target = jobs.find((t) => t.id === el?.dataset.jobid);
+    const target = jobs.find((x) => x.id === el?.dataset.jobid);
     if (target && target.id !== j.id) actions.moveTo(j, target.position);
   }
 
   return (
     <div className="gz-md">
-      <section className="az-card gz-md__hero" aria-label="Downloading now">
+      <section
+        className="az-card gz-md__hero"
+        aria-label={t("mobile.mobileDashboard.heroAria")}
+      >
         <span className="az-eyebrow">
-          {isPaused ? "Paused" : "Downloading"}
+          {isPaused
+            ? t("mobile.mobileDashboard.paused")
+            : t("mobile.mobileDashboard.downloading")}
         </span>
         <span className="gz-md__speed">
           {speedNum}
           <span className="gz-md__unit">{speedUnit}</span>
         </span>
         <span className="gz-md__sub">
-          {formatBytes(left)} left
-          {finish ? " · done around " : ""}
-          {finish && <span className="gz-mono">{finish}</span>}
+          {finish ? (
+            <>
+              {t("mobile.mobileDashboard.leftDoneAround", {
+                size: formatBytes(left),
+              })}{" "}
+              <span className="gz-mono">{finish}</span>
+            </>
+          ) : (
+            t("mobile.mobileDashboard.left", { size: formatBytes(left) })
+          )}
         </span>
         <Sparkline data={spark} height={44} />
         <div className="gz-md__pair">
@@ -195,16 +222,18 @@ export function MobileDashboard() {
             onClick={() => void togglePause()}
             disabled={!status}
           >
-            {isPaused ? "Resume all" : "Pause all"}
+            {isPaused
+              ? t("mobile.mobileDashboard.resumeAll")
+              : t("mobile.mobileDashboard.pauseAll")}
           </Button>
           <Button icon="plus" onClick={() => navigate("add")}>
-            Add NZB
+            {t("mobile.mobileDashboard.addNzb")}
           </Button>
         </div>
       </section>
 
       {error && (
-        <Alert tone="bad" title="Could not load the dashboard">
+        <Alert tone="bad" title={t("mobile.mobileDashboard.loadError")}>
           {error}
         </Alert>
       )}
@@ -213,68 +242,93 @@ export function MobileDashboard() {
           tone={sv.intake_paused ? "bad" : "warn"}
           title={
             usedPct != null
-              ? `Incomplete volume at ${usedPct}%`
-              : "Incomplete volume is low on space"
+              ? t("mobile.mobileDashboard.volumeAt", { percent: usedPct })
+              : t("mobile.mobileDashboard.volumeLow")
           }
         >
           {sv.intake_paused
-            ? "Downloads are paused."
-            : `Intake pauses below ${formatBytes(sv.pause_threshold_bytes)} free.`}
+            ? t("mobile.mobileDashboard.downloadsPaused")
+            : t("mobile.mobileDashboard.intakePausesBelow", {
+                size: formatBytes(sv.pause_threshold_bytes),
+              })}
         </Alert>
       )}
 
       <div className="gz-md__pair">
         <a className="az-card gz-md__stat" href={hrefFor("servers")}>
-          <span className="az-eyebrow">Servers</span>
+          <span className="az-eyebrow">
+            {t("mobile.mobileDashboard.servers")}
+          </span>
           <span className="gz-md__big">
             {enabled.length === 0
-              ? "None"
-              : `${upCount} of ${enabled.length} up`}
+              ? t("common.none")
+              : t("mobile.mobileDashboard.serversUp", {
+                  up: upCount,
+                  total: enabled.length,
+                })}
           </span>
           {downServers[0] && (
             <span className="gz-md__bad">
               {downServers[0].name}:{" "}
               {stats[downServers[0].id as string]?.down?.last_error ||
-                "unreachable"}
+                t("mobile.mobileDashboard.unreachable")}
             </span>
           )}
         </a>
         <a className="az-card gz-md__stat" href={hrefFor("history")}>
-          <span className="az-eyebrow">Today</span>
+          <span className="az-eyebrow">
+            {t("mobile.mobileDashboard.today")}
+          </span>
           <span className="gz-md__big">
-            {today ? `${today.count} done` : "—"}
+            {today
+              ? t("mobile.mobileDashboard.done", { count: today.count })
+              : "—"}
           </span>
           <span className="gz-md__muted">
-            {failedToday > 0 ? `${failedToday} failed · ` : ""}
-            {today ? formatBytes(today.bytes) : ""}
+            {failedToday > 0
+              ? t("mobile.mobileDashboard.failedBefore", {
+                  count: failedToday,
+                  size: today ? formatBytes(today.bytes) : "",
+                })
+              : today
+                ? formatBytes(today.bytes)
+                : ""}
           </span>
         </a>
       </div>
 
       <div className="gz-row gz-md__qhead">
-        <h2 className="gz-md__h2">Queue</h2>
-        <a href={hrefFor("queue")}>See all {summary?.total ?? 0}</a>
+        <h2 className="gz-md__h2">{t("app.route.queue")}</h2>
+        <a href={hrefFor("queue")}>
+          {t("mobile.mobileDashboard.seeAll", { count: summary?.total ?? 0 })}
+        </a>
       </div>
       <SegmentedControl
         options={tabs}
         value={tab}
         onChange={setTab}
         block
-        aria-label="Filter queue"
+        aria-label={t("mobile.mobileDashboard.filterQueue")}
       />
       {tab !== "done" && jobs.length > 1 && (
         <p className="gz-md__hint">
           <Icon name="grip-vertical" size={13} />
-          Hold the handle and drag to change the download order
+          {t("mobile.mobileDashboard.dragHint")}
         </p>
       )}
       {!loaded && !error && (
-        <LoadingBlock label="Loading the queue…" cards={0} rows={3} />
+        <LoadingBlock
+          label={t("mobile.mobileDashboard.loadingQueue")}
+          cards={0}
+          rows={3}
+        />
       )}
       {loaded && tab === "done" && (
         <div className="gz-md__list">
           {recent.length === 0 && (
-            <p className="gz-md__muted">Nothing has finished yet.</p>
+            <p className="gz-md__muted">
+              {t("mobile.mobileDashboard.nothingFinished")}
+            </p>
           )}
           {recent.map((j) => {
             const b = stateBadge(j.state);
@@ -302,7 +356,7 @@ export function MobileDashboard() {
         <EmptyQueue onAdd={() => navigate("add")} />
       )}
       {loaded && tab !== "done" && !empty && jobs.length === 0 && (
-        <p className="gz-md__muted">No jobs in this list.</p>
+        <p className="gz-md__muted">{t("mobile.mobileDashboard.noJobs")}</p>
       )}
       {tab !== "done" && (
         <div className="gz-md__list">
@@ -343,8 +397,8 @@ export function MobileDashboard() {
                 <span
                   className="gz-md__handle"
                   role="img"
-                  aria-label="Drag to reorder"
-                  title="Hold and drag to reorder"
+                  aria-label={t("mobile.mobileDashboard.dragAria")}
+                  title={t("mobile.mobileDashboard.dragTitle")}
                   onPointerDown={(e) => {
                     e.currentTarget.setPointerCapture(e.pointerId);
                     setDrag(j.id);

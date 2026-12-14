@@ -3,6 +3,7 @@ import { createPortal } from "react-dom";
 import { api } from "../api/client.ts";
 import { Alert, Button, Icon, Input, Modal } from "../ds/index.ts";
 import { formatBytes } from "../format.ts";
+import { t } from "../i18n/index.ts";
 import { errorText } from "../settings/helpers.ts";
 
 export interface FsListing {
@@ -118,21 +119,21 @@ export function FolderPicker({
     !!listing?.fallback && first !== "" && want === startPath(first, base);
   const body = (
     <Modal
-      title="Choose a folder"
-      description="Folders on the server gonzbd runs on"
+      title={t("ui.folderPicker.title")}
+      description={t("ui.folderPicker.description")}
       width={560}
       onClose={onClose}
       actions={
         <>
           <Button variant="secondary" onClick={onClose}>
-            Cancel
+            {t("common.cancel")}
           </Button>
           <Button
             icon="check"
             disabled={!listing || loading}
             onClick={() => listing && onPick(listing.path)}
           >
-            Select this folder
+            {t("ui.folderPicker.select")}
           </Button>
         </>
       }
@@ -146,7 +147,7 @@ export function FolderPicker({
             disabled={!listing?.parent}
             onClick={() => listing?.parent && setWant(listing.parent)}
           >
-            Up
+            {t("ui.folderPicker.up")}
           </Button>
           {(listing?.roots ?? []).map((r) => (
             <Button
@@ -166,10 +167,13 @@ export function FolderPicker({
             disabled={!listing?.writable}
             onClick={() => setCreating((c) => !c)}
           >
-            New folder
+            {t("ui.folderPicker.newFolder")}
           </Button>
         </div>
-        <nav aria-label="Folder path" className="gz-fp__crumbs">
+        <nav
+          aria-label={t("ui.folderPicker.pathAria")}
+          className="gz-fp__crumbs"
+        >
           {crumbs(listing?.path ?? "/").map((c, i, all) => (
             <span key={c.path} className="gz-fp__crumb">
               <button
@@ -200,32 +204,38 @@ export function FolderPicker({
             <Input
               size="sm"
               mono
-              aria-label="New folder name"
-              placeholder="Folder name"
+              aria-label={t("ui.folderPicker.newNameAria")}
+              placeholder={t("ui.folderPicker.newNamePlaceholder")}
               value={name}
               error={nameError || undefined}
               autoFocus
               onChange={(e) => setName(e.target.value)}
             />
             <Button size="sm" type="submit" disabled={!name.trim()}>
-              Create
+              {t("ui.folderPicker.create")}
             </Button>
           </form>
         )}
         {error && (
-          <Alert tone="bad" title="Cannot open this folder">
+          <Alert tone="bad" title={t("ui.folderPicker.cannotOpen")}>
             {error}
           </Alert>
         )}
         {missing && !error && (
-          <Alert tone="warn" title="That folder does not exist yet">
-            Showing the closest folder that does.
+          <Alert tone="warn" title={t("ui.folderPicker.missing")}>
+            {t("ui.folderPicker.missingBody")}
           </Alert>
         )}
-        <ul className="gz-fp__list" aria-label="Folders" aria-busy={loading}>
-          {loading && !listing && <li className="gz-fp__note">Loading…</li>}
+        <ul
+          className="gz-fp__list"
+          aria-label={t("ui.folderPicker.listAria")}
+          aria-busy={loading}
+        >
+          {loading && !listing && (
+            <li className="gz-fp__note">{t("common.loading")}</li>
+          )}
           {listing && listing.dirs.length === 0 && !loading && (
-            <li className="gz-fp__note">No folders in here</li>
+            <li className="gz-fp__note">{t("ui.folderPicker.empty")}</li>
           )}
           {listing?.dirs.map((d) => (
             <li key={d.name}>
@@ -238,9 +248,9 @@ export function FolderPicker({
                 <Icon name="folder" size={16} />
                 <span className="gz-fp__name">{d.name}</span>
                 {!d.readable ? (
-                  <small>No access</small>
+                  <small>{t("ui.folderPicker.noAccess")}</small>
                 ) : (
-                  !d.writable && <small>Read-only</small>
+                  !d.writable && <small>{t("ui.folderPicker.readOnly")}</small>
                 )}
               </button>
             </li>
@@ -248,16 +258,15 @@ export function FolderPicker({
         </ul>
         {listing?.truncated && (
           <p className="gz-fp__meta">
-            Showing the first {listing.dirs.length} folders. Type the path to
-            reach others.
+            {t("ui.folderPicker.truncated", { count: listing.dirs.length })}
           </p>
         )}
         {listing && (
           <p className="gz-fp__meta">
             <span className="gz-mono">{listing.path}</span>
             {listing.free_bytes !== undefined &&
-              ` · ${formatBytes(listing.free_bytes)} free`}
-            {!listing.writable && " · gonzbd cannot write here"}
+              ` · ${t("ui.folderPicker.free", { size: formatBytes(listing.free_bytes) })}`}
+            {!listing.writable && ` · ${t("ui.folderPicker.notWritable")}`}
           </p>
         )}
       </div>

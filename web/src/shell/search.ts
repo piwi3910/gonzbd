@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from "react";
 import { api } from "../api/client.ts";
+import { t } from "../i18n/index.ts";
 
 // GET /api/v1/search (GONZBD-140): the server's ranked results for the
 // command palette, merged with the palette's own client-side items.
@@ -16,13 +17,14 @@ export interface SearchResult {
 }
 
 /** The palette group a result is listed under. */
-export const GROUP: Record<SearchResult["kind"], string> = {
-  action: "Actions",
-  job: "Jobs",
-  history: "History",
-  server: "Servers",
-  setting: "Settings",
-};
+export const groupLabel = (kind: SearchResult["kind"]): string =>
+  ({
+    action: t("shell.search.groupActions"),
+    job: t("shell.search.groupJobs"),
+    history: t("shell.search.groupHistory"),
+    server: t("shell.search.groupServers"),
+    setting: t("shell.search.groupSettings"),
+  })[kind];
 
 const DEBOUNCE_MS = 120;
 

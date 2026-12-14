@@ -1,4 +1,5 @@
 import type { CSSProperties } from "react";
+import { t } from "../i18n/index.ts";
 import type { Styled } from "./util.ts";
 
 export interface SkeletonProps extends Styled {
@@ -66,7 +67,7 @@ export function Spinner({
         } as CSSProperties
       }
       role="status"
-      aria-label={label || "Loading"}
+      aria-label={label || t("ds.loading.spinner")}
     />
   );
   if (!label)

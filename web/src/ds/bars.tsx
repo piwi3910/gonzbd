@@ -1,4 +1,5 @@
 import type { ReactNode } from "react";
+import { t } from "../i18n/index.ts";
 import { cx, type Styled } from "./util.ts";
 
 // Bar and heatmap charts the Azrty bundle has no component for. They follow
@@ -24,7 +25,7 @@ export function StackedBars({
   colors = [],
   height = 220,
   labels = [],
-  label = "Stacked bar chart",
+  label = t("ds.bars.stacked"),
   className = "",
   style,
 }: StackedBarsProps) {
@@ -110,7 +111,7 @@ export function Histogram({
   bars,
   height = 140,
   color = "var(--az-brand-sky)",
-  label = "Histogram",
+  label = t("ds.bars.histogram"),
   className = "",
   style,
 }: HistogramProps) {
@@ -190,7 +191,7 @@ export function Heatmap({
   cells,
   tip,
   labels = [],
-  label = "Heatmap",
+  label = t("ds.bars.heatmap"),
   className = "",
   style,
 }: HeatmapProps) {

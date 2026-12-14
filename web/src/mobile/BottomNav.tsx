@@ -1,22 +1,33 @@
 import { useState } from "react";
 import { Icon, Modal } from "../ds/index.ts";
-import { hrefFor, navFor, type Route } from "../router.ts";
+import { t } from "../i18n/index.ts";
+import { hrefFor, navFor, type Route, type RouteKey } from "../router.ts";
 import "./mobile.css";
 
-const TABS: { route: Route; label: string; icon: string }[] = [
-  { route: "dashboard", label: "Home", icon: "layout-dashboard" },
-  { route: "queue", label: "Queue", icon: "download" },
-  { route: "history", label: "History", icon: "history" },
-  { route: "servers", label: "Servers", icon: "server" },
+type TabKey = RouteKey | "mobile.bottomNav.home" | "mobile.bottomNav.customize";
+
+const TABS: { route: Route; label: TabKey; icon: string }[] = [
+  {
+    route: "dashboard",
+    label: "mobile.bottomNav.home",
+    icon: "layout-dashboard",
+  },
+  { route: "queue", label: "app.route.queue", icon: "download" },
+  { route: "history", label: "app.route.history", icon: "history" },
+  { route: "servers", label: "app.route.servers", icon: "server" },
 ];
 
-const MORE: { route: Route; label: string; icon: string }[] = [
-  { route: "statistics", label: "Statistics", icon: "chart-column" },
-  { route: "scheduler", label: "Scheduler", icon: "calendar-clock" },
-  { route: "diagnostics", label: "Diagnostics", icon: "activity" },
-  { route: "activity", label: "Activity log", icon: "scroll-text" },
-  { route: "settings", label: "Settings", icon: "settings" },
-  { route: "customize", label: "Customize dashboard", icon: "layers" },
+const MORE: { route: Route; label: TabKey; icon: string }[] = [
+  { route: "statistics", label: "app.route.statistics", icon: "chart-column" },
+  { route: "scheduler", label: "app.route.scheduler", icon: "calendar-clock" },
+  { route: "diagnostics", label: "app.route.diagnostics", icon: "activity" },
+  { route: "activity", label: "app.route.activityLog", icon: "scroll-text" },
+  { route: "settings", label: "app.route.settings", icon: "settings" },
+  {
+    route: "customize",
+    label: "mobile.bottomNav.customize",
+    icon: "layers",
+  },
 ];
 
 /** The phone navigation of the design: four screens and a More sheet. */
@@ -32,16 +43,16 @@ export function BottomNav({
   const inMore = MORE.some((m) => m.route === active || m.route === route);
   return (
     <>
-      <nav className="gz-bottomnav" aria-label="Main">
-        {TABS.map((t) => (
+      <nav className="gz-bottomnav" aria-label={t("mobile.bottomNav.aria")}>
+        {TABS.map((tab) => (
           <a
-            key={t.route}
-            href={hrefFor(t.route)}
-            className={active === t.route ? "is-active" : ""}
-            aria-current={active === t.route ? "page" : undefined}
+            key={tab.route}
+            href={hrefFor(tab.route)}
+            className={active === tab.route ? "is-active" : ""}
+            aria-current={active === tab.route ? "page" : undefined}
           >
-            <Icon name={t.icon} size={20} />
-            {t.label}
+            <Icon name={tab.icon} size={20} />
+            {t(tab.label)}
           </a>
         ))}
         <button
@@ -51,16 +62,20 @@ export function BottomNav({
           onClick={() => setMore(true)}
         >
           <Icon name="ellipsis" size={20} />
-          More
+          {t("mobile.bottomNav.more")}
         </button>
       </nav>
-      <Modal open={more} title="More" onClose={() => setMore(false)}>
+      <Modal
+        open={more}
+        title={t("mobile.bottomNav.more")}
+        onClose={() => setMore(false)}
+      >
         <ul className="gz-more">
           {MORE.map((m) => (
             <li key={m.route}>
               <a href={hrefFor(m.route)} onClick={() => setMore(false)}>
                 <Icon name={m.icon} size={18} />
-                {m.label}
+                {t(m.label)}
               </a>
             </li>
           ))}
@@ -74,7 +89,7 @@ export function BottomNav({
                 }}
               >
                 <Icon name="log-out" size={18} />
-                Sign out
+                {t("mobile.bottomNav.signOut")}
               </button>
             </li>
           )}
