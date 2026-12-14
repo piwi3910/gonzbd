@@ -1,7 +1,10 @@
 package integrations
 
 import (
+	"crypto/md5" //nolint:gosec // Subsonic token authentication is defined with MD5
+	"crypto/rand"
 	"encoding/base64"
+	"encoding/hex"
 	"encoding/json"
 	"errors"
 	"fmt"
@@ -138,7 +141,7 @@ func plex() *App {
 	return &App{
 		Kind: "plex", Label: "Plex", Group: GroupMedia, Paths: true,
 		Summary: "Scans the Plex library for new files",
-		Docs:    "https://www.plexopedia.com/plex-media-server/api/library/scan/",
+		Docs:    "https://developer.plex.tv/pms/#tag/Library",
 		Fields: []Field{
 			urlF("Plex address", "http://plex.local:32400"),
 			secretF("token", "Plex token", "The X-Plex-Token of your account.", true),
@@ -146,14 +149,18 @@ func plex() *App {
 		},
 		Actions: []Action{{
 			Key: "refresh", Label: "Scan the library", Help: "Scans the library, or only the job's folder when a section ID is set.", Triggers: jobDone,
-			Call: "GET /library/sections/{section|all}/refresh[?path=]",
+			Call: "POST /library/sections/{section}/refresh[?path=], or POST /library/sections/refresh without a section",
 			Build: func(in Input) ([]Req, error) {
-				sec := firstOf(in.Fields["section"], "all")
-				u := joinURL(in.Fields["url"], "library/sections", url.PathEscape(sec), "refresh")
-				if in.Fields["section"] != "" && in.Path != "" {
+				// Plex's API documentation lists both as POST ("Refresh Section"
+				// takes the optional path, "Refresh all sections" takes none).
+				if in.Fields["section"] == "" {
+					return []Req{{Method: "POST", URL: joinURL(in.Fields["url"], "library/sections/refresh"), Header: h(in.Fields)}}, nil
+				}
+				u := joinURL(in.Fields["url"], "library/sections", url.PathEscape(in.Fields["section"]), "refresh")
+				if in.Path != "" {
 					u = withQuery(u, "path", in.Path)
 				}
-				return []Req{{Method: "GET", URL: u, Header: h(in.Fields)}}, nil
+				return []Req{{Method: "POST", URL: u, Header: h(in.Fields)}}, nil
 			},
 		}},
 		StatusCall: "GET /library/sections",
@@ -261,6 +268,204 @@ func homeAssistant() *App {
 	}
 }
 
+// ---- library scanners for books, comics and music ----
+
+func libraryIDField(label, help, ph string) Field {
+	return Field{Name: "library_id", Label: label, Type: FieldText, Required: true, Help: help, Placeholder: ph}
+}
+
+func audiobookshelf() *App {
+	auth := func(f map[string]string) map[string]string {
+		return hdr("Authorization", "Bearer "+f["api_key"], "Accept", "application/json")
+	}
+	return &App{
+		Kind: "audiobookshelf", Label: "Audiobookshelf", Group: GroupMedia,
+		Summary: "Scans an Audiobookshelf library for new audiobooks and podcasts",
+		Docs:    "https://api.audiobookshelf.org/#scan-a-library",
+		Fields: []Field{
+			urlF("Audiobookshelf address", "http://audiobookshelf.local:13378"),
+			secretF("api_key", "API token", "Settings, API Keys (an admin user's token).", true),
+			libraryIDField("Library ID", "The ID in the library's address: /library/<id>.", "a1b2c3d4-..."),
+		},
+		Actions: []Action{{
+			Key: "scan", Label: "Scan the library", Help: "Starts a scan of the library; Audiobookshelf has no scan of a single folder.", Triggers: jobDone,
+			Call: "POST /api/libraries/{library_id}/scan",
+			Build: func(in Input) ([]Req, error) {
+				return []Req{{Method: "POST", URL: joinURL(in.Fields["url"], "api/libraries", url.PathEscape(in.Fields["library_id"]), "scan"), Header: auth(in.Fields)}}, nil
+			},
+		}},
+		StatusCall: "GET /api/libraries",
+		Status: func(f map[string]string) (Req, bool) {
+			return Req{Method: "GET", URL: joinURL(f["url"], "api/libraries"), Header: auth(f)}, true
+		},
+		Info: func(b []byte) string {
+			var s struct{ Libraries []json.RawMessage }
+			if json.Unmarshal(b, &s) != nil {
+				return ""
+			}
+			return fmt.Sprintf("Audiobookshelf, %d libraries", len(s.Libraries))
+		},
+	}
+}
+
+func komga() *App {
+	auth := func(f map[string]string) map[string]string {
+		return hdr("X-API-Key", f["api_key"], "Accept", "application/json")
+	}
+	return &App{
+		Kind: "komga", Label: "Komga", Group: GroupMedia,
+		Summary: "Scans a Komga library for new comics and books",
+		Docs:    "https://komga.org/docs/openapi/scan-library",
+		Fields: []Field{
+			urlF("Komga address", "http://komga.local:25600"),
+			secretF("api_key", "API key", "Account settings, API keys.", true),
+			libraryIDField("Library ID", "The ID in the library's address: /libraries/<id>.", "0ABC123DEF456"),
+		},
+		Actions: []Action{{
+			Key: "scan", Label: "Scan the library", Help: "Starts a scan of the library; Komga has no scan of a single folder.", Triggers: jobDone,
+			Call: "POST /api/v1/libraries/{library_id}/scan",
+			Build: func(in Input) ([]Req, error) {
+				return []Req{{Method: "POST", URL: joinURL(in.Fields["url"], "api/v1/libraries", url.PathEscape(in.Fields["library_id"]), "scan"), Header: auth(in.Fields)}}, nil
+			},
+		}},
+		StatusCall: "GET /api/v2/users/me",
+		Status: func(f map[string]string) (Req, bool) {
+			return Req{Method: "GET", URL: joinURL(f["url"], "api/v2/users/me"), Header: auth(f)}, true
+		},
+		Info: func(b []byte) string {
+			var s struct{ Email string }
+			_ = json.Unmarshal(b, &s)
+			return strings.TrimSpace("Komga, signed in as " + s.Email)
+		},
+	}
+}
+
+func kavita() *App {
+	return &App{
+		Kind: "kavita", Label: "Kavita", Group: GroupMedia, Paths: true,
+		Summary: "Scans the finished download's folder in Kavita",
+		Docs:    "https://www.kavitareader.com/docs/",
+		Fields: []Field{
+			urlF("Kavita address", "http://kavita.local:5000"),
+			secretF("api_key", "API key", "User settings, Account, API key; it must belong to an admin.", true),
+		},
+		Actions: []Action{{
+			Key: "scan", Label: "Scan the finished download", Help: "Kavita scans the series that owns the folder, or the library when none does. Folders outside every library are ignored.", Triggers: jobDone,
+			Call: "POST /api/Library/scan-folder {apiKey, folderPath}",
+			Build: func(in Input) ([]Req, error) {
+				if in.Path == "" {
+					return nil, errNoPath
+				}
+				return []Req{{Method: "POST", URL: joinURL(in.Fields["url"], "api/Library/scan-folder"), Header: hdr("Content-Type", "application/json"),
+					Body: jsonBody(map[string]any{"apiKey": in.Fields["api_key"], "folderPath": in.Path, "abortOnNoSeriesMatch": false})}}, nil
+			},
+		}},
+		StatusCall: "GET /api/Plugin/version?apiKey=",
+		Status: func(f map[string]string) (Req, bool) {
+			return Req{Method: "GET", URL: withQuery(joinURL(f["url"], "api/Plugin/version"), "apiKey", f["api_key"]), Header: hdr("Accept", "application/json")}, true
+		},
+		Info: func(b []byte) string {
+			return strings.TrimSpace("Kavita " + strings.Trim(strings.TrimSpace(string(b)), `"`))
+		},
+	}
+}
+
+// newSalt makes the random salt of a Subsonic token; a test replaces it.
+var newSalt = func() string {
+	b := make([]byte, 8)
+	_, _ = rand.Read(b)
+	return hex.EncodeToString(b)
+}
+
+func navidrome() *App {
+	// Subsonic token authentication: t = md5(password + salt), sent with the salt.
+	call := func(f map[string]string, method string) Req {
+		salt := newSalt()
+		sum := md5.Sum([]byte(f["password"] + salt)) //nolint:gosec // the Subsonic API defines the token as an MD5
+		u := withQuery(joinURL(f["url"], "rest", method), "u", f["username"], "t", hex.EncodeToString(sum[:]), "s", salt, "v", "1.16.1", "c", "gonzbd", "f", "json")
+		return Req{Method: "GET", URL: u, Header: hdr("Accept", "application/json")}
+	}
+	type answer struct {
+		R struct {
+			Status        string
+			ServerVersion string
+			Type          string
+			Error         struct {
+				Code    int
+				Message string
+			}
+		} `json:"subsonic-response"`
+	}
+	return &App{
+		Kind: "navidrome", Label: "Navidrome", Group: GroupMedia,
+		Summary: "Scans the Navidrome music library for new files",
+		Docs:    "https://opensubsonic.netlify.app/docs/endpoints/startscan/",
+		Fields: []Field{
+			urlF("Navidrome address", "http://navidrome.local:4533"),
+			{Name: "username", Label: "Username", Type: FieldText, Required: true},
+			secretF("password", "Password", "Sent as a salted token, never as text.", true),
+		},
+		Actions: []Action{{
+			Key: "scan", Label: "Scan the library", Help: "Starts a scan of the music library (Subsonic startScan); Navidrome has no scan of a single folder.", Triggers: jobDone,
+			Call: "GET /rest/startScan?u&t&s&v&c&f=json",
+			Build: func(in Input) ([]Req, error) {
+				return []Req{call(in.Fields, "startScan")}, nil
+			},
+		}},
+		StatusCall: "GET /rest/ping?u&t&s&v&c&f=json",
+		Status:     func(f map[string]string) (Req, bool) { return call(f, "ping"), true },
+		Info: func(b []byte) string {
+			var a answer
+			_ = json.Unmarshal(b, &a)
+			return strings.TrimSpace(firstOf(a.R.Type, "Navidrome") + " " + a.R.ServerVersion)
+		},
+		// The Subsonic API answers 200 with status "failed" for a wrong password.
+		Verify: func(b []byte) error {
+			var a answer
+			if json.Unmarshal(b, &a) == nil && a.R.Status == "failed" {
+				return errors.New("Navidrome answered with an error: " + firstOf(a.R.Error.Message, "failed"))
+			}
+			return nil
+		},
+	}
+}
+
+func autoscan() *App {
+	auth := func(f map[string]string) map[string]string {
+		h := hdr("Accept", "*/*")
+		if u := f["username"]; u != "" {
+			h["Authorization"] = "Basic " + basic(u, f["password"])
+		}
+		return h
+	}
+	return &App{
+		Kind: "autoscan", Label: "Autoscan", Group: GroupMedia, Paths: true,
+		Summary: "Has Autoscan scan the finished download's folder in your media servers",
+		Docs:    "https://github.com/Cloudbox/autoscan#manual",
+		Fields: []Field{
+			urlF("Autoscan address", "http://autoscan.local:3030"),
+			{Name: "username", Label: "Username", Type: FieldText, Help: "Only when Autoscan's authentication is set."},
+			secretF("password", "Password", "", false),
+		},
+		Actions: []Action{{
+			Key: "scan", Label: "Scan the finished download", Help: "Sends the job's folder to Autoscan's manual trigger; Autoscan hands it to its targets.", Triggers: jobDone,
+			Call: "POST /triggers/manual?dir={path}",
+			Build: func(in Input) ([]Req, error) {
+				if in.Path == "" {
+					return nil, errNoPath
+				}
+				return []Req{{Method: "POST", URL: withQuery(joinURL(in.Fields["url"], "triggers/manual"), "dir", in.Path), Header: auth(in.Fields)}}, nil
+			},
+		}},
+		// Autoscan has no status call; HEAD on the manual trigger answers 200 and changes nothing.
+		StatusCall: "HEAD /triggers/manual",
+		Status: func(f map[string]string) (Req, bool) {
+			return Req{Method: "HEAD", URL: joinURL(f["url"], "triggers/manual"), Header: auth(f)}, true
+		},
+		Info: func([]byte) string { return "Autoscan answered" },
+	}
+}
+
 // apps is the table, in the order of the groups.
 var apps = []*App{
 	arr("sonarr", "Sonarr", "Imports finished downloads of shows", "https://sonarr.tv/docs/api/", "api/v3", "DownloadedEpisodesScan", "Scan the finished download"),
@@ -271,6 +476,11 @@ var apps = []*App{
 	mediaServer("jellyfin", "Jellyfin", "https://api.jellyfin.org/#tag/Library", "", "Authorization", `MediaBrowser Token="%s"`),
 	mediaServer("emby", "Emby", "https://dev.emby.media/reference/RestAPI/LibraryService.html", "emby/", "X-Emby-Token", "%s"),
 	kodi(),
+	audiobookshelf(),
+	komga(),
+	kavita(),
+	navidrome(),
+	autoscan(),
 	homeAssistant(),
 }
 
