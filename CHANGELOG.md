@@ -6,6 +6,8 @@ All notable changes to gonzbd are recorded here. The format follows
 
 ## [Unreleased]
 
+## [0.2.0] - 2026-12-14
+
 ### Added
 
 - Required servers (downloads pause while one is unreachable), optional servers
@@ -151,5 +153,6 @@ First release.
   channels are secrets: masked in API answers and revealed only to admins where
   a reveal exists.
 
-[Unreleased]: https://github.com/piwi3910/gonzbd/compare/v0.1.0...HEAD
+[Unreleased]: https://github.com/piwi3910/gonzbd/compare/v0.2.0...HEAD
+[0.2.0]: https://github.com/piwi3910/gonzbd/compare/v0.1.0...v0.2.0
 [0.1.0]: https://github.com/piwi3910/gonzbd/releases/tag/v0.1.0
