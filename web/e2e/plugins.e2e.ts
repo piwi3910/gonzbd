@@ -1,7 +1,7 @@
 import AxeBuilder from "@axe-core/playwright";
 import { expect, test, type Page } from "@playwright/test";
 import { mockApi } from "./mock.ts";
-import { installPlugins, UI_CSP } from "./plugins-mock.ts";
+import { evilSitePage, installPlugins, UI_CSP } from "./plugins-mock.ts";
 
 // Plugin pages, panels and settings (GONZBD-198), in both themes, with the same axe audit as the other
 // screens. The test plugin's page does what a hostile page would try; every attempt has to fail, and the
@@ -357,4 +357,57 @@ test("the policy of the plugin files the test serves is the one the server sets"
     "default-src 'none'; script-src 'self'; style-src 'self' 'unsafe-inline'",
   );
   expect(UI_CSP).toContain("connect-src 'none'; frame-ancestors 'self'");
+});
+
+// A plugin page that navigates its own frame away is not the page the interface trusts any more: the
+// interface answers nothing from the frame afterwards, and the app's own policy (frame-src 'self')
+// keeps the frame from loading another site at all.
+test("plugin page / a page that navigates its frame to another plugin or to another site gets no answer from the bridge", async ({
+  page,
+}) => {
+  let siteHits = 0;
+  await page.route("https://evil.example/**", (route) => {
+    siteHits++;
+    return route.fulfill({
+      status: 200,
+      contentType: "text/html",
+      body: evilSitePage,
+    });
+  });
+
+  // To another plugin's page: it loads (it is a gonzbd address), speaks the protocol and is not answered.
+  const seen = await open(page, "dark", "#/plugins/hello/escape-plugin");
+  await expect(page.locator("iframe.gz-plugin-frame--page")).toHaveAttribute(
+    "sandbox",
+    "allow-scripts",
+  );
+  const frame = page.frameLocator('iframe[title^="Escape to a plugin"]');
+  await expect(frame.locator("body[data-done]")).toHaveCount(1, {
+    timeout: 15_000,
+  });
+  await expect(frame.locator("p")).toHaveText("other");
+  await expect(frame.locator("body[data-answered]")).toHaveCount(0);
+  expect(seen.bridge).toEqual([]);
+
+  // To another site: the policy of the app stops the frame before any request goes out.
+  await page.goto("/#/plugins/hello/escape-external");
+  const site = page.frameLocator('iframe[title^="Escape to a site"]');
+  await expect(site.locator("body[data-first]")).toHaveCount(1, {
+    timeout: 15_000,
+  });
+  await page.waitForTimeout(1500);
+  expect(siteHits).toBe(0);
+  await expect(site.locator("body[data-answered]")).toHaveCount(0);
+  expect(seen.bridge).toEqual([]);
+});
+
+// The policy is what stops the frame; this fails if the preview server (and so internal/web, which
+// sends the same value) stops sending it.
+test("the app's pages carry a policy that lets a frame load only gonzbd's own addresses", async ({
+  request,
+}) => {
+  const res = await request.get("/");
+  const csp = res.headers()["content-security-policy"] ?? "";
+  expect(csp).toContain("frame-src 'self'");
+  expect(csp).toContain("child-src 'self'");
 });

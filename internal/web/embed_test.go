@@ -38,3 +38,26 @@ func TestServiceWorkerServedAtRoot(t *testing.T) {
 		t.Errorf("body = %q", rec.Body)
 	}
 }
+
+// TestAppPolicyLimitsFrames fails if the app's pages (the entry point, a client-side route, a
+// file) stop carrying a policy that lets a frame load only gonzbd's own addresses: a plugin page
+// could then navigate its frame to another site and keep the trust of the bridge.
+func TestAppPolicyLimitsFrames(t *testing.T) {
+	h := handler(fstest.MapFS{
+		"index.html": {Data: []byte("<html></html>")},
+		"app.js":     {Data: []byte("1")},
+	})
+	for _, path := range []string{"/", "/queue/123", "/app.js"} {
+		rec := httptest.NewRecorder()
+		h.ServeHTTP(rec, httptest.NewRequest(http.MethodGet, path, nil))
+		csp := rec.Header().Get("Content-Security-Policy")
+		for _, want := range []string{"frame-src 'self'", "child-src 'self'"} {
+			if !strings.Contains(csp, want) {
+				t.Errorf("%s: policy %q lacks %q", path, csp, want)
+			}
+		}
+		if strings.Contains(csp, "default-src") || strings.Contains(csp, "script-src") {
+			t.Errorf("%s: policy %q limits more than frames", path, csp)
+		}
+	}
+}

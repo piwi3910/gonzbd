@@ -6,16 +6,6 @@ All notable changes to gonzbd are recorded here. The format follows
 
 ## [Unreleased]
 
-## [0.5.0] - 2026-12-15
-
-### Fixed
-
-- The Activity page's source filter lists Plugin, for the entries plugins write.
-- A JavaScript plugin's regular expression match is limited to 250 ms, so a
-  pathological expression ends the call as a time-limit failure instead of
-  running on. The `job.added` plugin hook is recorded per job and runs at most
-  once for a job, also across a restart of gonzbd.
-
 ### Added
 
 - The plugin manager (GONZBD-199, GONZBD-ADR-16). Settings > Plugins lists the
@@ -33,7 +23,7 @@ All notable changes to gonzbd are recorded here. The format follows
   and data, and a remote plugin's signing secret is sealed like other secrets. New
   `/api/v1` calls are additive: `plugin-installs`, `plugin-catalogue`,
   `plugin-trust-keys`, `plugins/{id}/update`, `DELETE plugins/{id}`; `GET
-plugins/{id}` and the list gain `install`, `ui`, `approval_needed` and `stats`, and
+plugins/{id}` and the list gain `install`, `ui_slots`, `approval_needed` and `stats`, and
   `enable` accepts an optional `approve` body.
 - Plugin interface (GONZBD-198, GONZBD-ADR-16). A plugin that declares the new `ui`
   capability can add menu entries (with an icon from a fixed set and a label per
@@ -50,6 +40,19 @@ plugins/{id}` and the list gain `install`, `ui`, `approval_needed` and `stats`, 
   the plugin reads its values with `settings.get`. API, additive: `GET` and `PUT
 /api/v1/plugins/{id}/settings`, `POST /api/v1/plugins/{id}/bridge`, `ui` in a plugin's
   description and `ui` among its capabilities. See [Plugins](docs/plugins.md).
+
+## [0.5.0] - 2026-12-15
+
+### Fixed
+
+- The Activity page's source filter lists Plugin, for the entries plugins write.
+- A JavaScript plugin's regular expression match is limited to 250 ms, so a
+  pathological expression ends the call as a time-limit failure instead of
+  running on. The `job.added` plugin hook is recorded per job and runs at most
+  once for a job, also across a restart of gonzbd.
+
+### Added
+
 - Newznab indexers and search inside gonzbd (GONZBD-201, GONZBD-202,
   GONZBD-ADR-17). Settings > Indexers stores indexers with an API key that is
   sealed in backups and masked everywhere, the categories to search, limits of

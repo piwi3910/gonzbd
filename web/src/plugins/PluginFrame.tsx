@@ -41,6 +41,17 @@ export function PluginFrame({
   const lang = useLanguage();
   const [h, setH] = useState(height ?? 200);
   const [failed, setFailed] = useState(false);
+  const src = pluginFileUrl(plugin, entry);
+  // The bridge trusts the frame for the one document the interface asked it to load. A page that
+  // navigates its own frame (to another plugin's page, a link, a redirect) gets a load event the
+  // interface did not start; from then on the frame is not trusted, until the interface sets its
+  // address again (a different page).
+  const loads = useRef(0);
+  const revoked = useRef(false);
+  useEffect(() => {
+    loads.current = 0;
+    revoked.current = false;
+  }, [src]);
 
   const bridge = useMemo(
     () =>
@@ -49,7 +60,8 @@ export function PluginFrame({
         kind,
         page,
         context: ctx ?? undefined,
-        frame: () => ref.current?.contentWindow ?? null,
+        frame: () =>
+          revoked.current ? null : (ref.current?.contentWindow ?? null),
         theme: () => readTheme(),
         locale: () => getLanguage(),
         navigate: (path) => {
@@ -71,7 +83,7 @@ export function PluginFrame({
           }
         },
       }),
-    [plugin, kind, page, ctx],
+    [plugin, kind, page, ctx, src],
   );
 
   useEffect(() => {
@@ -98,11 +110,15 @@ export function PluginFrame({
       <iframe
         ref={ref}
         className={`gz-plugin-frame gz-plugin-frame--${kind}`}
-        src={pluginFileUrl(plugin, entry)}
+        src={src}
         title={title}
         sandbox="allow-scripts"
         referrerPolicy="no-referrer"
         style={kind === "panel" ? { height: h } : undefined}
+        onLoad={() => {
+          loads.current += 1;
+          if (loads.current > 1) revoked.current = true;
+        }}
         onError={() => setFailed(true)}
       />
     </>

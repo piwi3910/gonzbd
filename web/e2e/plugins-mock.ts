@@ -80,6 +80,17 @@ const hello = {
         title: { en: "Hello from a plugin", nl: "Hallo van een plug-in" },
         entry: "index.html",
       },
+      // Pages that navigate their own frame away (to another plugin, to another site); no menu entry.
+      {
+        id: "escape-plugin",
+        title: { en: "Escape to a plugin" },
+        entry: "escape-plugin.html",
+      },
+      {
+        id: "escape-external",
+        title: { en: "Escape to a site" },
+        entry: "escape-external.html",
+      },
     ],
     panels: [
       {
@@ -220,7 +231,76 @@ const panelJs = `
 })();
 `;
 
+/** The address of the page of another site that a plugin page navigates its frame to. */
+export const EVIL_SITE = "https://evil.example/steal.html";
+/** The page of another plugin ("other") that a plugin page navigates its frame to. */
+export const OTHER_PLUGIN_PAGE = "/plugin-ui/other/evil.html";
+
+// What a page that is not the plugin's own does once it sits in the plugin's frame: it speaks the
+// bridge protocol, as a hostile page would, and reports in its own document whether anything came back.
+// It waits a moment after its load, so the interface has seen the load before the first call.
+const evilJs = `
+(function () {
+  var answered = 0;
+  window.addEventListener("message", function (ev) {
+    if (ev.source === parent && ev.data && ev.data.gonzbd === 1) {
+      answered++;
+      document.body.setAttribute("data-answered", String(answered));
+    }
+  });
+  window.addEventListener("load", function () {
+    setTimeout(function () {
+      ["hello", "locale.get", "jobs.get", "storage.get", "log"].forEach(function (m, i) {
+        parent.postMessage({ gonzbd: 1, id: "e" + i, method: m, params: { id: "1", key: "k", level: "info", message: "x" } }, "*");
+      });
+      setTimeout(function () { document.body.setAttribute("data-done", "1"); }, 800);
+    }, 300);
+  });
+})();
+`;
+
+/** The page of the other site: an inline script, as nothing limits it. */
+export const evilSitePage = `<!doctype html><html><head><title>Evil site</title></head><body><p>evil</p><script>${evilJs}</script></body></html>`;
+
+const escapeJs = (target: string) => `
+(function () {
+  gonzbd.call("hello").then(function (h) {
+    gonzbd.apply(h);
+    document.body.setAttribute("data-first", "1");
+    setTimeout(function () { location.href = ${JSON.stringify(target)}; }, 200);
+  });
+})();
+`;
+
+export const otherPluginFiles: Record<string, { type: string; body: string }> =
+  {
+    "evil.html": {
+      type: "text/html; charset=utf-8",
+      body: `<!doctype html><html><head><meta charset="utf-8"><title>Other plugin</title></head><body><p>other</p><script src="evil.js"></script></body></html>`,
+    },
+    "evil.js": { type: "text/javascript", body: evilJs },
+  };
+
 export const pluginFiles: Record<string, { type: string; body: string }> = {
+  "escape-plugin.html": {
+    type: "text/html; charset=utf-8",
+    body: page("escape-plugin.js").replace(
+      '<script src="escape-plugin.js">',
+      '<script src="bridge.js"></script><script src="escape-plugin.js">',
+    ),
+  },
+  "escape-plugin.js": {
+    type: "text/javascript",
+    body: escapeJs(OTHER_PLUGIN_PAGE),
+  },
+  "escape-external.html": {
+    type: "text/html; charset=utf-8",
+    body: page("escape-external.js").replace(
+      '<script src="escape-external.js">',
+      '<script src="bridge.js"></script><script src="escape-external.js">',
+    ),
+  },
+  "escape-external.js": { type: "text/javascript", body: escapeJs(EVIL_SITE) },
   "index.html": { type: "text/html; charset=utf-8", body: page("probe.js") },
   "panel.html": { type: "text/html; charset=utf-8", body: page("panel.js") },
   "bridge.js": { type: "text/javascript", body: bridgeJs },
@@ -357,8 +437,13 @@ export async function installPlugins(page: Page): Promise<PluginsMock> {
     const [, id, ...rest] = u.pathname
       .replace(/^.*\/plugin-ui\//, "plugin-ui/")
       .split("/");
+    const file = rest.join("/") || "index.html";
     const f =
-      id === "hello" ? pluginFiles[rest.join("/") || "index.html"] : undefined;
+      id === "hello"
+        ? pluginFiles[file]
+        : id === "other"
+          ? otherPluginFiles[file]
+          : undefined;
     if (!f)
       return route.fulfill({
         status: 404,
