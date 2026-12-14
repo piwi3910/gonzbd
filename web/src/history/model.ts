@@ -133,6 +133,7 @@ export const FAILURE_TITLE: Record<HistoryFailure["code"], string> = {
   extract_failed: "Extraction failed",
   publish_failed: "The output could not be published",
   interrupted: "Interrupted",
+  past_retention: "Older than every server keeps",
   failed: "Failed",
 };
 
@@ -147,6 +148,7 @@ export const FAILURE_CODES = [
   "extract_failed",
   "publish_failed",
   "interrupted",
+  "past_retention",
   "failed",
 ] as const satisfies readonly HistoryFailure["code"][];
 

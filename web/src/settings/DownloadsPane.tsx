@@ -180,6 +180,86 @@ function CancelSection({ push }: { push: Push }) {
   );
 }
 
+function PropagationSection({ push }: { push: Push }) {
+  const [minutes, setMinutes] = useState<string | null>(null);
+  const [error, setError] = useState("");
+  const [unavailable, setUnavailable] = useState(false);
+
+  useEffect(() => {
+    api<{ propagation_delay_minutes?: number }>(
+      "/api/v1/settings/downloads",
+    ).then(
+      (s) => setMinutes(String(s.propagation_delay_minutes ?? 0)),
+      (e: unknown) => {
+        if (e instanceof ApiError && (e.status === 404 || e.status === 501))
+          setUnavailable(true);
+        else push({ tone: "bad", title: "Could not load", body: errorText(e) });
+      },
+    );
+  }, [push]);
+
+  async function save() {
+    const raw = (minutes ?? "").trim();
+    if (!/^\d+$/.test(raw) || Number(raw) > 1440) {
+      setError("Enter a whole number of minutes, 0 to 1440.");
+      return;
+    }
+    setError("");
+    try {
+      await api("/api/v1/settings/downloads", {
+        method: "PUT",
+        body: { propagation_delay_minutes: Number(raw) },
+      });
+      push({
+        tone: "good",
+        title:
+          Number(raw) === 0
+            ? "Very new posts are no longer held back"
+            : "Propagation delay saved",
+      });
+    } catch (e) {
+      if (errorField(e) || e instanceof ApiError) setError(errorText(e));
+      else push({ tone: "bad", title: "Could not save", body: errorText(e) });
+    }
+  }
+
+  if (unavailable) return null;
+  return (
+    <SettingsSection
+      title="Hold back very new posts"
+      description="A job whose newest article was posted less than this long ago waits in the queue, so every server has it before the download starts. The queue shows when it starts. Force priority and Force start skip the wait."
+      footer={
+        <Button
+          size="sm"
+          icon="check"
+          disabled={minutes === null}
+          onClick={() => void save()}
+        >
+          Save propagation delay
+        </Button>
+      }
+    >
+      <SettingsRow
+        label="Propagation delay (minutes)"
+        description="0 holds nothing"
+      >
+        <div className="gz-set-w gz-set-w--120">
+          <Input
+            size="sm"
+            mono
+            inputMode="numeric"
+            aria-label="Propagation delay (minutes)"
+            disabled={minutes === null}
+            value={minutes ?? ""}
+            error={error}
+            onChange={(e) => setMinutes(e.target.value)}
+          />
+        </div>
+      </SettingsRow>
+    </SettingsSection>
+  );
+}
+
 function RetentionSection({ push }: { push: Push }) {
   const [v, setV] = useState<{ days: string; count: string } | null>(null);
   const [errors, setErrors] = useState<Record<string, string>>({});
@@ -277,6 +357,7 @@ export function DownloadsPane({ push }: { push: Push }) {
     <>
       <BandwidthSection push={push} />
       <CancelSection push={push} />
+      <PropagationSection push={push} />
       <RetentionSection push={push} />
     </>
   );

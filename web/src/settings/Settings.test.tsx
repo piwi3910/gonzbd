@@ -573,6 +573,38 @@ describe("Downloads pane", () => {
     ).toBeTruthy();
   });
 
+  // GONZBD-178: the delay is saved alone, so the cancel behaviour is not touched.
+  it("saves the propagation delay and rejects a value that is not minutes", async () => {
+    const api = setup(
+      { route: "settings", param: "downloads" },
+      { "PUT /api/v1/settings/downloads": {} },
+    );
+    const field = await screen.findByLabelText("Propagation delay (minutes)");
+    await waitFor(() =>
+      expect((field as HTMLInputElement).disabled).toBe(false),
+    );
+    await userEvent.clear(field);
+    await userEvent.type(field, "soon");
+    await userEvent.click(
+      screen.getByRole("button", { name: "Save propagation delay" }),
+    );
+    expect(
+      await screen.findByText("Enter a whole number of minutes, 0 to 1440."),
+    ).toBeTruthy();
+    await userEvent.clear(field);
+    await userEvent.type(field, "15");
+    await userEvent.click(
+      screen.getByRole("button", { name: "Save propagation delay" }),
+    );
+    await waitFor(() =>
+      expect(
+        api.calls.find(
+          (c) => c.path === "/api/v1/settings/downloads" && c.method === "PUT",
+        )?.body,
+      ).toBe(JSON.stringify({ propagation_delay_minutes: 15 })),
+    );
+  });
+
   it("rejects a bandwidth limit that is not a number", async () => {
     setup({ route: "settings", param: "downloads" });
     const form = await screen.findByRole("form", { name: "Bandwidth limit" });

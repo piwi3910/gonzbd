@@ -13,6 +13,7 @@ import (
 	"sync"
 	"time"
 
+	nzbdoc "github.com/piwi3910/gonzbd/internal/nzb"
 	"github.com/piwi3910/gonzbd/internal/store"
 )
 
@@ -106,6 +107,7 @@ func (r *Repo) Create(ctx context.Context, n NewJob) (Job, error) {
 		CreatedAt: now, UpdatedAt: now,
 	}
 	j.applyIntake(n)
+	j.PostDate = nzbdoc.NewestDate(n.NZB)
 	mode := r.placementMode(ctx)
 	err = r.s.Tx(ctx, func(tx *sql.Tx) error {
 		pos, err := placeTx(ctx, tx, mode, j.Priority, j.Bytes, "")
@@ -140,14 +142,14 @@ func (j *Job) applyIntake(n NewJob) {
 func insertJob(ctx context.Context, tx *sql.Tx, j Job, pos int64, nzb []byte) error {
 	_, err := tx.ExecContext(ctx,
 		`INSERT INTO jobs(id, name, category, priority, state, explanation, password, bytes, position, nzb,
-		                  output_dir, post_process, source, nzb_hash, created_at, updated_at)
-		 VALUES (?, ?, ?, ?, ?, '', ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+		                  output_dir, post_process, source, nzb_hash, created_at, updated_at, post_date)
+		 VALUES (?, ?, ?, ?, ?, '', ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
 		j.ID, j.Name, j.Category, j.Priority, string(j.State), j.Password, j.Bytes, pos, nzb,
-		j.OutputDir, j.PostProcess, j.Source, j.NZBHash, ts(j.CreatedAt), ts(j.UpdatedAt))
+		j.OutputDir, j.PostProcess, j.Source, j.NZBHash, ts(j.CreatedAt), ts(j.UpdatedAt), j.PostDate)
 	return err
 }
 
-const jobCols = `id, name, category, priority, state, explanation, password, bytes, output_dir, post_process, source, nzb_hash, created_at, updated_at, direct_unpack, notify_on_completion`
+const jobCols = `id, name, category, priority, state, explanation, password, bytes, output_dir, post_process, source, nzb_hash, created_at, updated_at, direct_unpack, notify_on_completion, post_date`
 
 type scanner interface{ Scan(...any) error }
 
@@ -155,7 +157,7 @@ func scanJob(sc scanner) (Job, error) {
 	var j Job
 	var state, created, updated string
 	var du, notify int
-	if err := sc.Scan(&j.ID, &j.Name, &j.Category, &j.Priority, &state, &j.Explanation, &j.Password, &j.Bytes, &j.OutputDir, &j.PostProcess, &j.Source, &j.NZBHash, &created, &updated, &du, &notify); err != nil {
+	if err := sc.Scan(&j.ID, &j.Name, &j.Category, &j.Priority, &state, &j.Explanation, &j.Password, &j.Bytes, &j.OutputDir, &j.PostProcess, &j.Source, &j.NZBHash, &created, &updated, &du, &notify, &j.PostDate); err != nil {
 		return Job{}, err
 	}
 	j.NotifyOnCompletion = notify != 0

@@ -7,6 +7,8 @@ import (
 	"fmt"
 	"strings"
 	"time"
+
+	nzbdoc "github.com/piwi3910/gonzbd/internal/nzb"
 )
 
 // CreateFetching durably records a job whose NZB is still to be fetched. It
@@ -81,9 +83,9 @@ func (r *Repo) CompleteFetchTo(ctx context.Context, id, name string, nzb []byte,
 			to = Paused
 		}
 		if _, err := tx.ExecContext(ctx,
-			`UPDATE jobs SET nzb = ?, bytes = ?, nzb_hash = ?, name = CASE WHEN ? != '' THEN ? ELSE name END,
+			`UPDATE jobs SET nzb = ?, bytes = ?, nzb_hash = ?, post_date = ?, name = CASE WHEN ? != '' THEN ? ELSE name END,
 			                 state = ?, explanation = '', updated_at = ? WHERE id = ?`,
-			blob, bytes, hash, name, name, string(to), now, id); err != nil {
+			blob, bytes, hash, nzbdoc.NewestDate(nzb), name, name, string(to), now, id); err != nil {
 			return err
 		}
 		if mode == PlaceSize {

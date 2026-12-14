@@ -54,6 +54,9 @@ type Server struct {
 	Role          string // RolePrimary or RoleFallback
 	Enabled       bool
 	RetentionDays int
+	// SkipPastRetention stops the engine asking this server for articles older
+	// than RetentionDays (GONZBD-180). Off, retention only orders servers.
+	SkipPastRetention bool
 	// AccountID names the shared provider account this entry belongs to
 	// ("" = its own). Account and AccountMaxConns are the account's name and
 	// allowance as read from the database. On write, a server without an

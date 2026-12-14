@@ -7,6 +7,7 @@ import (
 	"log/slog"
 	"net/http"
 	"strings"
+	"time"
 
 	"github.com/piwi3910/gonzbd/internal/apikeys"
 	"github.com/piwi3910/gonzbd/internal/categories"
@@ -63,6 +64,13 @@ type Control interface {
 	// Cancel stops the job, moves it to cancelled and, with deleteData,
 	// removes its incomplete files.
 	Cancel(ctx context.Context, jobID string, deleteData bool) error
+}
+
+// propagationHolder is the optional part of Control that says whether a queued
+// job is held back because its post is very new (GONZBD-178); the queue then
+// shows it as Propagating, the status SABnzbd uses.
+type propagationHolder interface {
+	PropagationHold(j job.Job) (until time.Time, held bool)
 }
 
 // Settings persists the global pause. *settings.Store implements it.

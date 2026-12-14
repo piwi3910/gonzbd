@@ -62,10 +62,21 @@ type segState struct {
 // integers and allocates nothing; a server without retention or a file
 // without a date is never put behind another (GONZBD-152).
 func (s *segState) beyondRetention(srv *dl.Server) bool {
-	if srv.RetentionDays <= 0 || s.file.date <= 0 {
+	return datedBeyond(s.file.date, srv)
+}
+
+// datedBeyond is beyondRetention for an article posted at date, unix seconds.
+func datedBeyond(date int64, srv *dl.Server) bool {
+	if srv.RetentionDays <= 0 || date <= 0 {
 		return false
 	}
-	return time.Now().Unix()-s.file.date > int64(srv.RetentionDays)*86400
+	return time.Now().Unix()-date > int64(srv.RetentionDays)*86400
+}
+
+// skips reports whether srv is never asked for s: its SkipPastRetention
+// option is on and the article is older than its retention (GONZBD-180).
+func (s *segState) skips(srv *dl.Server) bool {
+	return srv.SkipPastRetention && s.beyondRetention(srv)
 }
 
 type queue struct {
@@ -218,13 +229,18 @@ func (r *jobRun) fail(err error) {
 // Retention orders servers, it never forbids one: a server whose retention is
 // shorter than the article's age is tried after the servers that reach it, but
 // still tried when none does, since providers often keep articles longer than
-// they advertise.
+// they advertise. The one exception is a server with its SkipPastRetention
+// option on (GONZBD-180): it is never asked for such an article, and when
+// every server skips it the article counts as missing.
 func (r *jobRun) routeLocked(s *segState) {
 	for pass := range 3 {
 		for i := range r.snap {
 			srv := r.snap[i]
 			if _, tried := s.tried[srv.ID]; tried {
 				continue
+			}
+			if s.skips(&r.snap[i]) {
+				continue // the server is set to not be asked for articles this old
 			}
 			if pass == 0 && s.beyondRetention(&r.snap[i]) {
 				continue // ask the servers that reach it first
@@ -836,6 +852,9 @@ func (e *Engine) prepare(ctx context.Context, j job.Job) (*jobRun, error) {
 	if r.total == 0 {
 		return nil, errors.New("NZB contains no files")
 	}
+	if err := e.checkRetention(r.files); err != nil {
+		return nil, err
+	}
 	if err := os.MkdirAll(r.dir, 0o755); err != nil { //nolint:gosec // downloads are meant to be readable
 		return nil, fmt.Errorf("create %s: %w", r.dir, err)
 	}
@@ -872,6 +891,11 @@ func (e *Engine) runJob(ctx context.Context, j job.Job) {
 	r, err := e.prepare(ctx, j)
 	if err != nil {
 		if ctx.Err() == nil {
+			if job.CodeOf(err, "") == job.CodePastRetention {
+				e.log.Warn("engine: job is past every server's retention", "job", j.ID)
+				e.failJob(bg, j.ID, job.CodePastRetention, err.Error())
+				return
+			}
 			e.log.Error("engine: cannot prepare job", "job", j.ID, "err", err)
 			e.failJob(bg, j.ID, job.CodeOf(err, job.CodeFailed), "cannot start download: "+err.Error())
 			return

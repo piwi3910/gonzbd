@@ -5,6 +5,7 @@ import (
 	"errors"
 	"net/http"
 	"strings"
+	"time"
 
 	"github.com/piwi3910/gonzbd/internal/job"
 	"github.com/piwi3910/gonzbd/internal/schedule"
@@ -14,6 +15,12 @@ import (
 // starting jobs is held for lack of free space (GONZBD-145).
 type StartHolder interface {
 	StartHold() (reason string, held bool)
+}
+
+// propagationHolder is the optional part of the Controller that says until
+// when a queued job is held back because its post is very new (GONZBD-178).
+type propagationHolder interface {
+	PropagationHold(j job.Job) (until time.Time, held bool)
 }
 
 // forcedJobs is the optional part of the Controller that knows which queued
@@ -98,12 +105,14 @@ func (a *API) putOverrides(w http.ResponseWriter, r *http.Request) {
 // heldBy says what keeps a queued or downloading job from downloading: a
 // schedule rule scoped to its category, or too little free space.
 type heldBy struct {
-	// Kind is "schedule_rule" or "low_disk".
-	Kind       string   `json:"kind"`
-	RuleID     string   `json:"rule_id,omitempty"`
-	RuleName   string   `json:"rule_name,omitempty"`
-	Categories []string `json:"categories,omitempty"`
-	Message    string   `json:"message"`
+	// Kind is "schedule_rule", "low_disk" or "propagation".
+	Kind string `json:"kind"`
+	// Until is when a propagation hold ends (GONZBD-178); null otherwise.
+	Until      *time.Time `json:"until,omitempty"`
+	RuleID     string     `json:"rule_id,omitempty"`
+	RuleName   string     `json:"rule_name,omitempty"`
+	Categories []string   `json:"categories,omitempty"`
+	Message    string     `json:"message"`
 }
 
 // heldByFor returns what holds j back, nil when nothing does.
@@ -112,6 +121,14 @@ func (a *API) heldByFor(j job.Job) *heldBy {
 		return nil
 	}
 	if j.State == job.Queued {
+		if ph, ok := a.control.(propagationHolder); ok {
+			if until, held := ph.PropagationHold(j); held {
+				return &heldBy{
+					Kind: "propagation", Until: &until,
+					Message: "Waiting for propagation until " + until.Local().Format("15:04"),
+				}
+			}
+		}
 		if sh, ok := a.control.(StartHolder); ok {
 			if why, held := sh.StartHold(); held {
 				return &heldBy{Kind: "low_disk", Message: why}

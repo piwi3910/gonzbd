@@ -1,6 +1,6 @@
 import AxeBuilder from "@axe-core/playwright";
 import { expect, test, type Page } from "@playwright/test";
-import { intakePaused, mockApi, type SessionKind } from "./mock.ts";
+import { intakePaused, mockApi, queueJobs, type SessionKind } from "./mock.ts";
 
 // The design shell and every design screen at the design's 1440 x 900 viewport,
 // in both themes, with the same axe audit as a11y.e2e.ts. Set DESIGN_SHOTS to a
@@ -1442,6 +1442,103 @@ for (const theme of ["dark", "light"] as Theme[]) {
       )
       .toBe('{"bandwidth_percent":60}');
     await shot(page, "queue-order", theme);
+    await audit(page);
+  });
+
+  test(`queue / ${theme} a job held for propagation shows the time it starts and is axe clean`, async ({
+    page,
+  }) => {
+    // GONZBD-178: a held job must say it waits and until when; a badge or note that is missing,
+    // or that fails contrast, fails here.
+    await page.setViewportSize({ width: 1440, height: 900 });
+    await page.addInitScript(
+      (t) => window.localStorage.setItem("gonzbd.theme", t),
+      theme,
+    );
+    await mockApi(page);
+    const until = new Date(Date.now() + 25 * 60_000);
+    const hhmm = until.toLocaleTimeString([], {
+      hour: "2-digit",
+      minute: "2-digit",
+      hour12: false,
+    });
+    await page.route(/\/api\/v1\/queue(\?.*)?$/, (route) =>
+      route.fulfill({
+        status: 200,
+        contentType: "application/json",
+        body: JSON.stringify({
+          total: 1,
+          limit: 50,
+          offset: 0,
+          jobs: [
+            {
+              ...queueJobs[2],
+              held_by: {
+                kind: "propagation",
+                until: until.toISOString(),
+                message: "Waiting for propagation",
+              },
+            },
+          ],
+        }),
+      }),
+    );
+    await page.goto("/#/queue");
+    await expect(page.getByText("Propagating")).toBeVisible();
+    await expect(
+      page.getByText(`Waiting for propagation until ${hhmm}`),
+    ).toBeVisible();
+    await shot(page, "queue-propagation", theme);
+    await audit(page);
+  });
+
+  test(`settings downloads / ${theme} saves the propagation delay alone and is axe clean`, async ({
+    page,
+  }) => {
+    // GONZBD-178: the card must send only its own field, so the cancel behaviour is not touched.
+    await page.setViewportSize({ width: 1440, height: 900 });
+    await page.addInitScript(
+      (t) => window.localStorage.setItem("gonzbd.theme", t),
+      theme,
+    );
+    const writes = await mockApi(page);
+    await page.goto("/#/settings/downloads");
+    const field = page.getByLabel("Propagation delay (minutes)");
+    await expect(field).toBeEnabled();
+    await field.fill("15");
+    await page.getByRole("button", { name: "Save propagation delay" }).click();
+    await expect
+      .poll(
+        () =>
+          writes.find(
+            (w) =>
+              w.method === "PUT" && w.path === "/api/v1/settings/downloads",
+          )?.body,
+      )
+      .toBe('{"propagation_delay_minutes":15}');
+    await shot(page, "settings-downloads-propagation", theme);
+    await audit(page);
+  });
+
+  test(`servers / ${theme} the skip option sits under retention and is axe clean`, async ({
+    page,
+  }) => {
+    // GONZBD-180: the switch must be reachable in the editor and keep its label contrast.
+    await page.setViewportSize({ width: 1440, height: 900 });
+    await page.addInitScript(
+      (t) => window.localStorage.setItem("gonzbd.theme", t),
+      theme,
+    );
+    await mockApi(page);
+    await page.goto("/#/servers");
+    const sw = page.getByRole("switch", {
+      name: /Skip articles older than retention/,
+    });
+    await sw.scrollIntoViewIfNeeded();
+    await expect(sw).not.toBeChecked();
+    await sw.check({ force: true });
+    await expect(sw).toBeChecked();
+    await shot(page, "servers-skip-retention", theme);
     await audit(page);
   });
 

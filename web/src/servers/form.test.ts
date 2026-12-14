@@ -27,6 +27,7 @@ const stored: ServerEntry = {
   role: "primary",
   enabled: true,
   retention_days: 3000,
+  skip_past_retention: true,
   account: "",
   account_max_conns: 0,
   quota_bytes: 0,
@@ -94,6 +95,17 @@ describe("validate", () => {
     expect(validate(ok({ quotaPeriod: "block", quotaAmount: "500" }))).toEqual(
       {},
     );
+  });
+});
+
+describe("skip past retention", () => {
+  // The option must survive the round trip, or editing a server would silently switch it off.
+  it("is read from the server and sent back, and is off when the server says nothing", () => {
+    expect(valuesFrom(stored).skipPastRetention).toBe(true);
+    expect(toRequest(valuesFrom(stored)).skip_past_retention).toBe(true);
+    const { skip_past_retention: _, ...older } = stored;
+    expect(valuesFrom(older).skipPastRetention).toBe(false);
+    expect(toRequest(valuesFrom(older)).skip_past_retention).toBe(false);
   });
 });
 

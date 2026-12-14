@@ -100,6 +100,9 @@ type Job struct {
 	// history that Sonarr, Radarr and other clients poll. When false the job
 	// stays out of that list (see Repo.SetNotify); jobs default to true.
 	NotifyOnCompletion bool
+	// PostDate is the newest post date among the NZB's files, unix seconds;
+	// 0 when the NZB gives none. The propagation delay counts from it.
+	PostDate int64
 }
 
 // DefaultPostProcess is the post-processing level of a job that was given
