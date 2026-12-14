@@ -263,6 +263,9 @@ func (r *Repo) transitionTx(ctx context.Context, tx *sql.Tx, id string, to State
 	if !CanTransition(from, to) {
 		return fmt.Errorf("%w: %s -> %s", ErrInvalidTransition, from, to)
 	}
+	if err := releaseHoldTx(ctx, tx, id, from); err != nil {
+		return err
+	}
 	if to == Failed && code == "" {
 		// A caller that names no code still gets one, so a failed job can
 		// always be filtered; the stages pass theirs through Fail.

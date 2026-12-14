@@ -233,6 +233,9 @@ paths:
                 direct_unpack: { type: boolean, nullable: true }
                 match_patterns: { type: array, items: { type: string } }
                 start_before_lower: { type: boolean }
+                encrypted_action:
+                  type: string
+                  enum: ["", continue, pause, fail]
       responses:
         "200":
           description: The stored category. A field the body leaves out keeps its stored value (a new category takes the default).
@@ -3854,6 +3857,23 @@ paths:
             application/json:
               schema: { $ref: "#/components/schemas/PostProcessSettings" }
         "400": { $ref: "#/components/responses/Error" }
+  /api/v1/settings/postprocess/passwords:
+    get:
+      summary: Reveal the archive password list
+      description: >
+        The passwords tried, in order, on an encrypted archive the job's own
+        password does not open. Everywhere else only password_count is shown.
+        The reveal is written to the audit log first (client address, never a
+        password); the answer is not cacheable. Not available to viewers.
+      responses:
+        "200":
+          description: The list.
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  passwords: { type: array, items: { type: string } }
   /api/v1/settings/watch:
     get:
       summary: Watched folder settings
@@ -4396,6 +4416,8 @@ components:
             articles_missing,
             repair_insufficient,
             password_required,
+            encrypted_no_password,
+            unwanted_extension,
             no_space,
             fetch_failed,
             verify_failed,
@@ -5278,6 +5300,15 @@ components:
           description: >
             The category's jobs start before queued jobs of the same priority
             whose category is further down the order.
+        encrypted_action:
+          type: string
+          enum: ["", continue, pause, fail]
+          description: >
+            What happens to the category's jobs whose archive is encrypted and
+            no password opens: continue publishes the archive as it is, pause
+            holds the job with the reason until the user resumes it, fail
+            fails it with code encrypted_no_password. Empty follows the
+            encrypted_action of /settings/postprocess.
     HistoryJob:
       allOf:
         - { $ref: "#/components/schemas/Job" }
@@ -5339,6 +5370,8 @@ components:
                       articles_missing,
                       repair_insufficient,
                       password_required,
+                      encrypted_no_password,
+                      unwanted_extension,
                       no_space,
                       fetch_failed,
                       verify_failed,
@@ -6892,6 +6925,62 @@ components:
         direct_unpack:
           type: boolean
           description: Default for categories that do not set direct_unpack.
+        password_count:
+          type: integer
+          readOnly: true
+          description: >
+            How many passwords the list holds. The list is a secret and is
+            never part of this object; see GET /settings/postprocess/passwords.
+        passwords:
+          type: array
+          items: { type: string }
+          writeOnly: true
+          description: >
+            Replaces the password list, one password per item (blank items and
+            duplicates are dropped, at most 500 of at most 256 characters).
+            Left out keeps the list; an empty array clears it.
+        password_attempts:
+          type: integer
+          minimum: 1
+          maximum: 100
+          default: 10
+          description: >
+            How many list passwords are tried per archive when the job's own
+            password sources do not open it. The list is tried in order and
+            only for an encrypted archive.
+        unwanted_mode:
+          type: string
+          enum: [off, block, allow]
+          default: "off"
+          description: >
+            block refuses files whose extension is in unwanted_extensions,
+            allow refuses files whose extension is not. Checked against the
+            file names of a new job's NZB (PAR2 files are skipped, and with
+            allow so are archive volumes) and again against every file
+            extracted from its archives.
+        unwanted_extensions:
+          type: array
+          items: { type: string }
+          description: >
+            Extensions without the dot, case-insensitive, "*" and "?" are
+            wildcards. ".exe" and "*.exe" are stored as "exe".
+        unwanted_action:
+          type: string
+          enum: [pause, fail]
+          default: pause
+          description: >
+            pause holds the job with the reason on it until the user resumes it
+            (which accepts the file); fail fails it with code unwanted_extension.
+        encrypted_action:
+          type: string
+          enum: [continue, pause, fail]
+          default: fail
+          description: >
+            What happens to a job whose archive is encrypted and no password
+            opens (the job's own, then the list). continue publishes the archive
+            as it is, pause holds the job until the user adds a password and
+            resumes, fail fails it with code encrypted_no_password. Categories
+            override it.
     WatchSettings:
       type: object
       properties:

@@ -94,6 +94,12 @@ export const postprocess = {
   fail_early_threshold: 0.9,
   incomplete_action: "fail",
   direct_unpack: true,
+  password_count: 2,
+  password_attempts: 10,
+  unwanted_mode: "block",
+  unwanted_extensions: ["exe", "scr"],
+  unwanted_action: "pause",
+  encrypted_action: "fail",
 };
 
 export const watch = {

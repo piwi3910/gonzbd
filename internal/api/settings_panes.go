@@ -15,12 +15,14 @@ import (
 	"github.com/piwi3910/gonzbd/internal/intake"
 	"github.com/piwi3910/gonzbd/internal/settings"
 	"github.com/piwi3910/gonzbd/internal/storage"
+	"github.com/piwi3910/gonzbd/internal/unwanted"
 )
 
 func (a *API) settingsPaneRoutes(h func(string, http.HandlerFunc)) {
 	h("POST /api/v1/storage/check", a.checkStorage)
 	h("GET /api/v1/settings/postprocess", a.getPostProcess)
 	h("PUT /api/v1/settings/postprocess", a.putPostProcess)
+	h("GET /api/v1/settings/postprocess/passwords", a.revealPasswordList)
 	h("GET /api/v1/settings/watch", a.getWatch)
 	h("PUT /api/v1/settings/watch", a.putWatch)
 	h("POST /api/v1/watch/scan", a.scanWatch)
@@ -107,15 +109,46 @@ func (a *API) putPostProcess(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	var body struct {
-		HealthCheckOnIntake *bool    `json:"health_check_on_intake"`
-		SampleRate          *float64 `json:"sample_rate"`
-		FailEarlyThreshold  *float64 `json:"fail_early_threshold"`
-		IncompleteAction    *string  `json:"incomplete_action"`
-		DirectUnpack        *bool    `json:"direct_unpack"`
-		SampleMin           *int     `json:"sample_min"` // read-only: accepted and ignored
+		HealthCheckOnIntake *bool     `json:"health_check_on_intake"`
+		SampleRate          *float64  `json:"sample_rate"`
+		FailEarlyThreshold  *float64  `json:"fail_early_threshold"`
+		IncompleteAction    *string   `json:"incomplete_action"`
+		DirectUnpack        *bool     `json:"direct_unpack"`
+		SampleMin           *int      `json:"sample_min"`     // read-only: accepted and ignored
+		PasswordCount       *int      `json:"password_count"` // read-only: accepted and ignored
+		PasswordAttempts    *int      `json:"password_attempts"`
+		UnwantedMode        *string   `json:"unwanted_mode"`
+		UnwantedExtensions  *[]string `json:"unwanted_extensions"`
+		UnwantedAction      *string   `json:"unwanted_action"`
+		EncryptedAction     *string   `json:"encrypted_action"`
+		// Passwords replaces the password list (GONZBD-174); left out keeps it.
+		Passwords *[]string `json:"passwords"`
 	}
 	if !decodeBody(w, r, &body) {
 		return
+	}
+	if body.PasswordAttempts != nil {
+		p.PasswordAttempts = *body.PasswordAttempts
+	}
+	if body.UnwantedMode != nil {
+		p.UnwantedMode = *body.UnwantedMode
+	}
+	if body.UnwantedExtensions != nil {
+		p.UnwantedExtensions = *body.UnwantedExtensions
+	}
+	if body.UnwantedAction != nil {
+		p.UnwantedAction = *body.UnwantedAction
+	}
+	if body.EncryptedAction != nil {
+		p.EncryptedAction = *body.EncryptedAction
+	}
+	var list []string
+	if body.Passwords != nil {
+		var err error
+		if list, err = settings.CleanPasswords(*body.Passwords); err != nil {
+			writeFieldErr(w, "invalid passwords", err.Error(), "passwords")
+			return
+		}
 	}
 	if body.HealthCheckOnIntake != nil {
 		p.HealthCheckOnIntake = *body.HealthCheckOnIntake
@@ -136,9 +169,18 @@ func (a *API) putPostProcess(w http.ResponseWriter, r *http.Request) {
 		writeFieldErr(w, "invalid "+strings.ReplaceAll(field, "_", " "), msg, field)
 		return
 	}
+	p.UnwantedExtensions = unwanted.Clean(p.UnwantedExtensions)
 	if err := a.settings.SetPostProcess(r.Context(), p); err != nil {
 		a.fail(w, err)
 		return
+	}
+	if body.Passwords != nil {
+		if err := a.settings.SetPasswords(r.Context(), list); err != nil {
+			a.fail(w, err)
+			return
+		}
+		a.log.Info("password list replaced", "passwords", len(list), "actor", "user")
+		p.PasswordCount = len(list)
 	}
 	writeJSON(w, http.StatusOK, p)
 }

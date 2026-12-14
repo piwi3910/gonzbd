@@ -352,6 +352,7 @@ func start(ctx context.Context, cfg config.Config, st *store.Store, srv *httpser
 		IncompleteDir: cfg.IncompleteDir, CompleteDir: cfg.CompleteDir, Folders: folders, Publish: publishOwnership,
 		MaxExtractDepth: cfg.MaxExtractDepth, CleanupArchives: cfg.CleanupArchives, Logger: logger,
 	}
+	so.Policy = stagePolicy(catRepo, sets, logger) // GONZBD-174, GONZBD-176
 	if stageOptionsHook != nil {
 		stageOptionsHook(&so)
 	}

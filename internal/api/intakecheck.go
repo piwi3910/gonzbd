@@ -29,6 +29,7 @@ const (
 // The job is queued while the check runs and may already download; the
 // outcome applies to it wherever it is by then.
 func (a *API) CheckOnIntake(j job.Job) {
+	a.checkUnwantedOnIntake(j) // GONZBD-176: the NZB's file names against the extension list
 	if a.settings == nil || a.detail == nil {
 		return
 	}

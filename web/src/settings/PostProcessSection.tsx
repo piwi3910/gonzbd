@@ -11,6 +11,7 @@ import {
 import { LoadState, type Push } from "./common.tsx";
 import { errorField, errorText } from "./helpers.ts";
 import { useLoad } from "./hooks.ts";
+import { UnpackingPolicy } from "./UnpackingPolicy.tsx";
 
 export interface PostProcessSettings {
   health_check_on_intake: boolean;
@@ -19,6 +20,13 @@ export interface PostProcessSettings {
   fail_early_threshold: number;
   incomplete_action: "fail" | "pause" | "download";
   direct_unpack: boolean;
+  /** How many passwords the list holds; the list itself is a secret and is revealed separately. */
+  password_count: number;
+  password_attempts: number;
+  unwanted_mode: "off" | "block" | "allow";
+  unwanted_extensions: string[];
+  unwanted_action: "pause" | "fail";
+  encrypted_action: "continue" | "pause" | "fail";
 }
 
 const ACTIONS = [
@@ -211,6 +219,7 @@ export function PostProcessSection({
           </SettingsRow>
         </SettingsSection>
       )}
+      {only === "unpacking" && <UnpackingPolicy push={push} />}
       {only === "unpacking" && (
         <p className="gz-set-note">
           Health check settings are in{" "}

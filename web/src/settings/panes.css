@@ -70,6 +70,9 @@
   flex: 0 1 260px;
   width: 260px;
 }
+.gz-set-block {
+  padding: 12px 0 4px;
+}
 .gz-set-w--path {
   width: clamp(160px, 22vw, 320px);
   min-width: 0;

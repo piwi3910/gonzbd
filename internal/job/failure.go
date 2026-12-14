@@ -15,17 +15,23 @@ const (
 	CodeVerifyFailed       FailureCode = "verify_failed"
 	CodeRepairInsufficient FailureCode = "repair_insufficient"
 	CodePasswordRequired   FailureCode = "password_required"
-	CodeExtractFailed      FailureCode = "extract_failed"
-	CodeNoSpace            FailureCode = "no_space"
-	CodePublishFailed      FailureCode = "publish_failed"
-	CodeInterrupted        FailureCode = "interrupted"
-	CodeFailed             FailureCode = "failed"
+	// CodeEncryptedNoPassword: the archive is encrypted and no password the
+	// job has or the password list holds opens it (GONZBD-174).
+	CodeEncryptedNoPassword FailureCode = "encrypted_no_password"
+	// CodeUnwantedExtension: a file the unwanted extension list refuses
+	// (GONZBD-176).
+	CodeUnwantedExtension FailureCode = "unwanted_extension"
+	CodeExtractFailed     FailureCode = "extract_failed"
+	CodeNoSpace           FailureCode = "no_space"
+	CodePublishFailed     FailureCode = "publish_failed"
+	CodeInterrupted       FailureCode = "interrupted"
+	CodeFailed            FailureCode = "failed"
 )
 
 // FailureCodes lists every code a job can be filtered by.
 var FailureCodes = []FailureCode{
 	CodeFetchFailed, CodeArticlesMissing, CodeVerifyFailed, CodeRepairInsufficient,
-	CodePasswordRequired, CodeExtractFailed, CodeNoSpace, CodePublishFailed,
+	CodePasswordRequired, CodeEncryptedNoPassword, CodeUnwantedExtension, CodeExtractFailed, CodeNoSpace, CodePublishFailed,
 	CodeInterrupted, CodeFailed,
 }
 

@@ -88,6 +88,7 @@ func (a *API) putCategory(w http.ResponseWriter, r *http.Request) {
 		DirectUnpack     nullableBool `json:"direct_unpack"`
 		MatchPatterns    *[]string    `json:"match_patterns"`
 		StartBeforeLower *bool        `json:"start_before_lower"`
+		EncryptedAction  *string      `json:"encrypted_action"`
 	}
 	dec := json.NewDecoder(http.MaxBytesReader(w, r.Body, 1<<16))
 	dec.DisallowUnknownFields()
@@ -100,6 +101,7 @@ func (a *API) putCategory(w http.ResponseWriter, r *http.Request) {
 	c := categories.Category{Name: r.PathValue("name"), Dir: body.Dir, Priority: body.Priority, PostProcess: categories.PPUnpackDelete}
 	if old, err := repo.Get(r.Context(), c.Name); err == nil {
 		c.SpeedCap, c.DirectUnpack, c.MatchPatterns, c.StartBeforeLower = old.SpeedCap, old.DirectUnpack, old.MatchPatterns, old.StartBeforeLower
+		c.EncryptedAction = old.EncryptedAction
 	}
 	if body.PostProcess != nil {
 		c.PostProcess = *body.PostProcess
@@ -115,6 +117,9 @@ func (a *API) putCategory(w http.ResponseWriter, r *http.Request) {
 	}
 	if body.StartBeforeLower != nil {
 		c.StartBeforeLower = *body.StartBeforeLower
+	}
+	if body.EncryptedAction != nil {
+		c.EncryptedAction = *body.EncryptedAction
 	}
 	if err := a.intake.ValidateCategory(c); err != nil {
 		a.categoryFail(w, err)

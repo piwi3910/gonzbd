@@ -336,7 +336,15 @@ export function settings137Route(
         fail_early_threshold: 0.9,
         incomplete_action: "fail",
         direct_unpack: true,
+        password_count: 2,
+        password_attempts: 10,
+        unwanted_mode: "block",
+        unwanted_extensions: ["exe", "scr", "bat"],
+        unwanted_action: "pause",
+        encrypted_action: "fail",
       });
+    case "GET /api/v1/settings/postprocess/passwords":
+      return ok({ passwords: ["Summer2019", "p4ssw0rd!"] });
     case "GET /api/v1/settings/watch":
     case "PUT /api/v1/settings/watch":
       return ok({

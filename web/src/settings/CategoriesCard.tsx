@@ -35,6 +35,7 @@ import {
   type StorageDir,
 } from "./StorageSection.tsx";
 import type { PostProcessSettings } from "./PostProcessSection.tsx";
+import { ENCRYPTED_ACTIONS } from "./UnpackingPolicy.tsx";
 import { PathInput } from "../ui/PathInput.tsx";
 
 // The preset caps in MiB/s, the same fixed limits as the header's limit menu
@@ -68,6 +69,7 @@ interface Draft {
   patterns: string[];
   direct: boolean | null;
   sbl: boolean;
+  encrypted: string;
 }
 
 const emptyDraft: Draft = {
@@ -81,6 +83,7 @@ const emptyDraft: Draft = {
   patterns: [],
   direct: null,
   sbl: false,
+  encrypted: "",
 };
 
 const toDraft = (c: Category): Draft => {
@@ -95,6 +98,7 @@ const toDraft = (c: Category): Draft => {
     patterns: f.match_patterns,
     direct: f.direct_unpack,
     sbl: f.start_before_lower,
+    encrypted: f.encrypted_action,
   };
 };
 
@@ -151,6 +155,10 @@ export function CategoriesCard({ push }: { push: Push }) {
   const completeDir =
     storage.data?.dirs.find((d) => d.role === "complete")?.path ?? "";
   const directDefault = pp.data?.direct_unpack ?? true;
+  const encryptedDefault = (
+    ENCRYPTED_ACTIONS.find((a) => a.value === pp.data?.encrypted_action) ??
+    ENCRYPTED_ACTIONS[0]
+  ).label.toLowerCase();
 
   // The folder hint: is it writable, how much room, on which disk.
   const dirNow = draft?.dir;
@@ -237,6 +245,7 @@ export function CategoriesCard({ push }: { push: Push }) {
           direct_unpack: draft.direct,
           match_patterns: draft.patterns,
           start_before_lower: draft.sbl,
+          encrypted_action: draft.encrypted,
         },
       });
       push({ tone: "good", title: `Category ${name} saved` });
@@ -572,6 +581,18 @@ export function CategoriesCard({ push }: { push: Push }) {
                 options={PP_CHOICES}
                 value={draft.post_process}
                 onChange={(e) => set({ post_process: e.target.value })}
+              />
+              <Select
+                label="Encrypted archives"
+                options={[
+                  {
+                    value: "",
+                    label: `Follow the default (${encryptedDefault})`,
+                  },
+                  ...ENCRYPTED_ACTIONS,
+                ]}
+                value={draft.encrypted}
+                onChange={(e) => set({ encrypted: e.target.value })}
               />
               <TagInput
                 label="Match names"
