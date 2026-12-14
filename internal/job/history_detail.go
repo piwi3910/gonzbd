@@ -335,6 +335,10 @@ type HistoryTarget struct {
 	ID         string
 	State      State
 	OutputPath string
+	// OutputFiles is set when the output went into a folder shared with other jobs (sorting,
+	// GONZBD-191): the paths below OutputPath that this job placed, and the only files its
+	// deletion may remove.
+	OutputFiles []string
 }
 
 // HistoryTargets lists the terminal jobs f selects (every match, ignoring
@@ -344,10 +348,11 @@ func (r *Repo) HistoryTargets(ctx context.Context, f HistoryFilter, ids []string
 	scan := func(rows *sql.Rows) error {
 		for rows.Next() {
 			var t HistoryTarget
-			var s string
-			if err := rows.Scan(&t.ID, &s, &t.OutputPath); err != nil {
+			var s, files string
+			if err := rows.Scan(&t.ID, &s, &t.OutputPath, &files); err != nil {
 				return err
 			}
+			t.OutputFiles = OutputFilesOf(files)
 			t.State = State(s)
 			out = append(out, t)
 		}
@@ -356,7 +361,7 @@ func (r *Repo) HistoryTargets(ctx context.Context, f HistoryFilter, ids []string
 	if len(ids) > 0 {
 		err := inChunks(ids, func(marks string, args []any) error {
 			rows, err := r.s.Read().QueryContext(ctx,
-				`SELECT id, state, output_path FROM jobs WHERE state IN ('completed','failed','cancelled') AND id IN (`+marks+`)`, args...)
+				`SELECT id, state, output_path, output_files FROM jobs WHERE state IN ('completed','failed','cancelled') AND id IN (`+marks+`)`, args...)
 			if err != nil {
 				return err
 			}
@@ -370,7 +375,7 @@ func (r *Repo) HistoryTargets(ctx context.Context, f HistoryFilter, ids []string
 	}
 	f.Limit, f.Offset = 0, 0
 	where, args := f.where()
-	rows, err := r.s.Read().QueryContext(ctx, `SELECT id, state, output_path FROM jobs`+where+` ORDER BY updated_at DESC, id`, args...)
+	rows, err := r.s.Read().QueryContext(ctx, `SELECT id, state, output_path, output_files FROM jobs`+where+` ORDER BY updated_at DESC, id`, args...)
 	if err != nil {
 		return nil, fmt.Errorf("job: history targets: %w", err)
 	}

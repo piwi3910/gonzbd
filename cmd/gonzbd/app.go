@@ -51,6 +51,7 @@ import (
 	"github.com/piwi3910/gonzbd/internal/schedule"
 	"github.com/piwi3910/gonzbd/internal/servers"
 	"github.com/piwi3910/gonzbd/internal/settings"
+	"github.com/piwi3910/gonzbd/internal/sorting"
 	"github.com/piwi3910/gonzbd/internal/stages"
 	"github.com/piwi3910/gonzbd/internal/stats"
 	"github.com/piwi3910/gonzbd/internal/storage"
@@ -377,11 +378,19 @@ func start(ctx context.Context, cfg config.Config, st *store.Store, srv *httpser
 		},
 	}
 	so.Policy = stagePolicy(catRepo, sets, logger) // GONZBD-174, GONZBD-176
+	sorters := sorting.NewRepo(st)                 // GONZBD-191
+	so.Sorting = sorters
 	// GONZBD-188: verified non-archive files are hard-linked into the output
 	// folder while a job downloads, when its category (else the default) says so.
 	links := hardlink.New(hardlink.Options{
 		Store: st, Folders: folders, Logger: logger,
-		Enabled: func(ctx context.Context, j job.Job) bool { return hardLinkFor(ctx, catRepo, sets, j) },
+		Enabled: func(ctx context.Context, j job.Job) bool {
+			// A job a sorter takes is placed by the sorter, not into a folder named from the job.
+			if sel, _, err := sorters.For(ctx, sorting.Job{Name: j.Name, Category: j.Category, ViaAPI: j.ViaAPI}); err != nil || sel != nil {
+				return false
+			}
+			return hardLinkFor(ctx, catRepo, sets, j)
+		},
 	})
 	a.links = links
 	so.Early = links
@@ -921,6 +930,7 @@ func (x sabSubmitter) Submit(ctx context.Context, sub sabapi.Submission) ([]stri
 	ids, err := x.s.Submit(ctx, intake.Submission{
 		NZB: sub.NZB, Filename: sub.Filename, URL: sub.URL, Name: sub.Name, Category: sub.Category,
 		Password: sub.Password, Priority: sub.Priority, PostProcess: sub.PostProcess, AllowDuplicate: sub.AllowDuplicate,
+		ViaAPI: true, // GONZBD-191: another tool added it
 	})
 	var dup *intake.ErrDuplicate
 	if errors.As(err, &dup) || errors.Is(err, intake.ErrInvalid) || errors.Is(err, intake.ErrShuttingDown) {

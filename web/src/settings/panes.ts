@@ -13,6 +13,7 @@ export const PANES: PaneDef[] = [
   { id: "downloads", label: "Downloads", icon: "download" },
   { id: "storage", label: "Storage and categories", icon: "hard-drive" },
   { id: "pp", label: "Post-processing", icon: "wrench" },
+  { id: "sorting", label: "Sorting", icon: "folder-tree" },
   {
     id: "integrations",
     label: "API access",

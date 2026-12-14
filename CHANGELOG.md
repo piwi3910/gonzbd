@@ -8,6 +8,22 @@ All notable changes to gonzbd are recorded here. The format follows
 
 ### Added
 
+- Sorting (GONZBD-191), as SABnzbd 4.x sorters do: a sorter names the categories
+  and kinds of release (TV episode, dated episode, movie, other) it is for, a
+  minimum file size, a label for multi-part files and a format such as
+  `%sn/Season %s/%sn - S%0sE%0e.%ext`. The first enabled sorter that fits a
+  finished job places and renames its files below the category's folder; a
+  sorted folder is shared by the jobs that sort into it, a name that is taken
+  gets a number and nothing is overwritten. Season packs, multi-part files and
+  disc folders are handled as SABnzbd does. Off by default, and a job another
+  tool added through the SABnzbd API or the native API with a key or token is
+  left alone unless the sorter has "Also sort jobs added through the API". The
+  Sorting pane in Settings previews the path of a sample name and the sorter
+  that took it. The SABnzbd import maps the `[sorters]` section. Not supported:
+  the `%GI<property>` tokens, which read any property of SABnzbd's name
+  parser, and absolute formats. The native API gets `/sorters` (list, add,
+  change, delete, order) and `/sorters/preview`; deleting a job that was sorted
+  removes only the files it placed.
 - Backups are copied to remote destinations after they are written: a folder
   or mounted NFS or SMB share, SFTP (host key pinned), FTP and FTPS, SMB 2/3,
   S3-compatible storage and WebDAV, each with a connection test, retry with

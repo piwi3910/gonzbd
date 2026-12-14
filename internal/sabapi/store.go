@@ -28,6 +28,17 @@ func (h StoreHistory) OutputPath(ctx context.Context, id string) (string, error)
 	return p, nil
 }
 
+// OutputFiles lists the files a sorted job placed below its output path (GONZBD-191); nil for
+// a job whose output folder is its own.
+func (h StoreHistory) OutputFiles(ctx context.Context, id string) ([]string, error) {
+	var f string
+	err := h.St.Read().QueryRowContext(ctx, `SELECT output_files FROM jobs WHERE id = ?`, id).Scan(&f)
+	if errors.Is(err, sql.ErrNoRows) {
+		return nil, job.ErrNotFound
+	}
+	return job.OutputFilesOf(f), err
+}
+
 // Version fingerprints the job set: every transition (and so every new job)
 // appends a job_history row, and deleting a job lowers the job count, so the
 // pair changes whenever a history listing could.

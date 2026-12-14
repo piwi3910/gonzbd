@@ -172,6 +172,21 @@ func (im *Importer) LoadState(ctx context.Context) (State, error) {
 	if err := frows.Err(); err != nil {
 		return State{}, err
 	}
+	srows, err := db.QueryContext(ctx, `SELECT name FROM sorters`)
+	if err != nil {
+		return State{}, fmt.Errorf("sabimport: read sorters: %w", err)
+	}
+	defer func() { _ = srows.Close() }()
+	for srows.Next() {
+		var name string
+		if err := srows.Scan(&name); err != nil {
+			return State{}, err
+		}
+		st.SorterNames = append(st.SorterNames, name)
+	}
+	if err := srows.Err(); err != nil {
+		return State{}, err
+	}
 	return st, nil
 }
 
@@ -211,6 +226,7 @@ func publicCopy(pv Preview) Preview {
 	for i := range out.Feeds {
 		out.Feeds[i].url = ""
 	}
+	out.Sorters = append([]SorterPlan(nil), pv.Sorters...)
 	out.APIKeys = append([]KeyPlan(nil), pv.APIKeys...)
 	for i := range out.APIKeys {
 		out.APIKeys[i].key = ""
@@ -274,6 +290,9 @@ type Choices struct {
 	// Feeds lists the RSS feed keys to import (GONZBD-190); nil takes the
 	// preview's selection.
 	Feeds []string `json:"feeds"`
+	// Sorters lists the sorter keys to import (GONZBD-191); nil takes the
+	// preview's selection.
+	Sorters []string `json:"sorters"`
 	// PathMap maps folder prefixes of the old installation to folders here;
 	// the category folders it matches are rewritten before they are stored.
 	PathMap []PathMapping `json:"path_map"`
@@ -320,6 +339,7 @@ type ApplyResult struct {
 	Categories []AppliedItem `json:"categories"`
 	APIKeys    []AppliedItem `json:"api_keys"`
 	Feeds      []AppliedItem `json:"feeds"`
+	Sorters    []AppliedItem `json:"sorters"`
 	Bandwidth  *AppliedItem  `json:"bandwidth,omitempty"`
 	// HistoryArchive reports the disable_archive switch when the file had one.
 	HistoryArchive *AppliedItem `json:"history_archive,omitempty"`
@@ -401,6 +421,16 @@ func (im *Importer) Apply(ctx context.Context, token string, ch Choices) (ApplyR
 	if err != nil {
 		return ApplyResult{}, err
 	}
+	var okeys []string
+	osel := map[string]bool{}
+	for _, o := range pv.Sorters {
+		okeys = append(okeys, o.Key)
+		osel[o.Key] = o.Selected
+	}
+	selSorters, err := pick(ch.Sorters, okeys, func(k string) bool { return osel[k] }, "sorter")
+	if err != nil {
+		return ApplyResult{}, err
+	}
 
 	second, err := applyActions(ch, pv, selServers, selCats)
 	if err != nil {
@@ -416,7 +446,7 @@ func (im *Importer) Apply(ctx context.Context, token string, ch Choices) (ApplyR
 	}
 
 	newDirs, folderItems := im.planFolders(pv, ch.PathMap)
-	res := ApplyResult{ImportID: newID(), Servers: []AppliedItem{}, Categories: []AppliedItem{}, APIKeys: []AppliedItem{}, Feeds: []AppliedItem{}, Folders: folderItems,
+	res := ApplyResult{ImportID: newID(), Servers: []AppliedItem{}, Categories: []AppliedItem{}, APIKeys: []AppliedItem{}, Feeds: []AppliedItem{}, Sorters: []AppliedItem{}, Folders: folderItems,
 		ServerChecks: []ServerCheck{}, PathChecks: []PathCheck{}, Warnings: []string{}}
 	if im.o.BackupFirst != nil {
 		name, berr := im.o.BackupFirst(ctx)
@@ -456,6 +486,9 @@ func (im *Importer) Apply(ctx context.Context, token string, ch Choices) (ApplyR
 			return err
 		}
 		if snap.Feeds, err = applyFeeds(ctx, tx, pv.Feeds, selFeeds, &res); err != nil {
+			return err
+		}
+		if snap.Sorters, err = applySorters(ctx, tx, pv.Sorters, selSorters, &res); err != nil {
 			return err
 		}
 		sj, err := json.Marshal(snap)
@@ -1063,6 +1096,8 @@ type snapshot struct {
 	KeepDeleted snapSetting `json:"keep_deleted"`
 	// Feeds are the RSS feeds the import created; a rollback removes them.
 	Feeds []string `json:"feeds,omitempty"`
+	// Sorters are the sorters the import created; a rollback removes them.
+	Sorters []string `json:"sorters,omitempty"`
 }
 
 func scanServer(sc interface{ Scan(...any) error }) (snapServer, error) {
@@ -1235,6 +1270,9 @@ func (im *Importer) Rollback(ctx context.Context, id string) (RollbackResult, er
 
 func restore(ctx context.Context, tx *sql.Tx, snap snapshot) error {
 	if err := dropFeeds(ctx, tx, snap.Feeds); err != nil {
+		return err
+	}
+	if err := dropSorters(ctx, tx, snap.Sorters); err != nil {
 		return err
 	}
 	if ss := snap.Storage; ss != nil {

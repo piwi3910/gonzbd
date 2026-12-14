@@ -130,7 +130,7 @@ func (r *Repo) Create(ctx context.Context, n NewJob) (Job, error) {
 
 // applyIntake copies the intake fields of n onto j.
 func (j *Job) applyIntake(n NewJob) {
-	j.OutputDir, j.Source, j.NZBHash = n.OutputDir, n.Source, n.NZBHash
+	j.OutputDir, j.Source, j.NZBHash, j.ViaAPI = n.OutputDir, n.Source, n.NZBHash, n.ViaAPI
 	j.NotifyOnCompletion = true
 	j.PostProcess = DefaultPostProcess
 	if n.PostProcess != nil {
@@ -142,26 +142,26 @@ func (j *Job) applyIntake(n NewJob) {
 func insertJob(ctx context.Context, tx *sql.Tx, j Job, pos int64, nzb []byte) error {
 	_, err := tx.ExecContext(ctx,
 		`INSERT INTO jobs(id, name, category, priority, state, explanation, password, bytes, position, nzb,
-		                  output_dir, post_process, source, nzb_hash, created_at, updated_at, post_date)
-		 VALUES (?, ?, ?, ?, ?, '', ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+		                  output_dir, post_process, source, nzb_hash, created_at, updated_at, post_date, via_api)
+		 VALUES (?, ?, ?, ?, ?, '', ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
 		j.ID, j.Name, j.Category, j.Priority, string(j.State), j.Password, j.Bytes, pos, nzb,
-		j.OutputDir, j.PostProcess, j.Source, j.NZBHash, ts(j.CreatedAt), ts(j.UpdatedAt), j.PostDate)
+		j.OutputDir, j.PostProcess, j.Source, j.NZBHash, ts(j.CreatedAt), ts(j.UpdatedAt), j.PostDate, b2i(j.ViaAPI))
 	return err
 }
 
-const jobCols = `id, name, category, priority, state, explanation, password, bytes, output_dir, post_process, source, nzb_hash, created_at, updated_at, direct_unpack, notify_on_completion, post_date, archived_at != '', manual_completed_at != ''`
+const jobCols = `id, name, category, priority, state, explanation, password, bytes, output_dir, post_process, source, nzb_hash, created_at, updated_at, direct_unpack, notify_on_completion, post_date, archived_at != '', manual_completed_at != '', via_api`
 
 type scanner interface{ Scan(...any) error }
 
 func scanJob(sc scanner) (Job, error) {
 	var j Job
 	var state, created, updated string
-	var du, notify, arch, manual int
-	if err := sc.Scan(&j.ID, &j.Name, &j.Category, &j.Priority, &state, &j.Explanation, &j.Password, &j.Bytes, &j.OutputDir, &j.PostProcess, &j.Source, &j.NZBHash, &created, &updated, &du, &notify, &j.PostDate, &arch, &manual); err != nil {
+	var du, notify, arch, manual, api int
+	if err := sc.Scan(&j.ID, &j.Name, &j.Category, &j.Priority, &state, &j.Explanation, &j.Password, &j.Bytes, &j.OutputDir, &j.PostProcess, &j.Source, &j.NZBHash, &created, &updated, &du, &notify, &j.PostDate, &arch, &manual, &api); err != nil {
 		return Job{}, err
 	}
 	j.NotifyOnCompletion = notify != 0
-	j.Archived, j.MarkedCompleted = arch != 0, manual != 0
+	j.Archived, j.MarkedCompleted, j.ViaAPI = arch != 0, manual != 0, api != 0
 	if du >= 0 {
 		b := du != 0
 		j.DirectUnpack = &b
@@ -375,4 +375,11 @@ func (r *Repo) HistoryBatch(ctx context.Context, ids []string) (map[string][]Tra
 		}
 	}
 	return out, nil
+}
+
+func b2i(b bool) int {
+	if b {
+		return 1
+	}
+	return 0
 }
