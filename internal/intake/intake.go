@@ -68,6 +68,11 @@ type Submission struct {
 	// alone unless a sorter opts in. The GUI, the watched folder and RSS feeds
 	// leave it false.
 	ViaAPI bool
+	// TrustHosts are host:port values (see HostPort) whose private addresses
+	// this URL's fetch may reach although url_fetch_allow_private is off: the
+	// host of the indexer a search result came from (GONZBD-201). Redirects to
+	// other hosts are not trusted.
+	TrustHosts []string
 }
 
 // Errors.

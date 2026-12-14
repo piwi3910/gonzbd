@@ -83,6 +83,18 @@ type LimitError struct {
 
 func (e *LimitError) Error() string { return e.Detail }
 
+// trustOf returns the host:port of an indexer or Prowlarr address an admin
+// saved (or typed into an admin-only form): requests to exactly that host and
+// port may reach a private address without the global switch (see
+// intake.WithTrustedHosts). Another host, such as a redirect target, may not.
+func trustOf(raw string) []string {
+	u, err := url.Parse(strings.TrimSpace(raw))
+	if err != nil || u.Hostname() == "" {
+		return nil
+	}
+	return []string{intake.HostPort(u)}
+}
+
 // buildURL returns the request address: the indexer's, with the key and the parameters.
 func buildURL(ix Indexer, params url.Values) (string, error) {
 	u, err := url.Parse(strings.TrimSpace(ix.URL))
@@ -156,7 +168,7 @@ func (s *Service) get(ctx context.Context, ix Indexer, params url.Values, counte
 	}
 	ctx, cancel := context.WithTimeout(ctx, s.o.Timeout)
 	defer cancel()
-	resp, err := s.o.Fetcher.FetchFeed(ctx, intake.FeedRequest{URL: raw, MaxBytes: s.o.MaxBody})
+	resp, err := s.o.Fetcher.FetchFeed(ctx, intake.FeedRequest{URL: raw, MaxBytes: s.o.MaxBody, TrustHosts: trustOf(ix.URL)})
 	if err != nil {
 		// The message is free of the address (FetchFeed redacts it); the key is never added.
 		msg := intake.RedactText(strings.ReplaceAll(err.Error(), ix.APIKey, intake.Redacted))
@@ -219,10 +231,13 @@ func (s *Service) noteFailure(ctx context.Context, ix Indexer, err error) {
 // Ref is what a search result stands for: the NZB's address stays in the
 // process, the API hands out only the token of it.
 type Ref struct {
-	Token      string
-	IndexerID  string
-	Indexer    string
-	Link       string
+	Token     string
+	IndexerID string
+	Indexer   string
+	Link      string
+	// TrustHosts is the host:port of the indexer that returned the result; an
+	// NZB link on that host (Prowlarr proxies its downloads) may be private.
+	TrustHosts []string
 	Title      string
 	Size       int64
 	Categories []string // names, for the category guess
@@ -321,7 +336,7 @@ func (s *Service) ListProwlarr(ctx context.Context, baseURL, apiKey string) ([]P
 	ctx, cancel := context.WithTimeout(ctx, s.o.Timeout)
 	defer cancel()
 	resp, err := s.o.Fetcher.FetchFeed(ctx, intake.FeedRequest{
-		URL: base + "/api/v1/indexer", MaxBytes: 16 << 20,
+		URL: base + "/api/v1/indexer", MaxBytes: 16 << 20, TrustHosts: trustOf(base),
 		Header: map[string]string{"X-Api-Key": strings.TrimSpace(apiKey), "Accept": "application/json"},
 	})
 	if err != nil {

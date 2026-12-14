@@ -463,7 +463,7 @@ func (a *API) indexersResultHealth(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	it := healthItem{Index: 0, Filename: ref.Title}
-	raw, name, ferr := a.intake.FetchNZB(ctx, ref.Link)
+	raw, name, ferr := a.intake.FetchNZB(intake.WithTrustedHosts(ctx, ref.TrustHosts...), ref.Link)
 	if ferr != nil {
 		msg := "Could not fetch the NZB: " + intake.RedactText(strings.ReplaceAll(ferr.Error(), ref.Link, intake.RedactURL(ref.Link)))
 		it.Healthcheck = jobview.Healthcheck{Servers: []jobview.ServerProbe{}, Verdict: jobview.VerdictUnknown, Detail: msg}
@@ -541,7 +541,7 @@ func (a *API) indexersResultAdd(w http.ResponseWriter, r *http.Request) {
 		cat = a.intake.GuessFor(r.Context(), name, ref.Categories)
 	}
 	sub := intake.Submission{URL: ref.Link, Name: name, Category: cat, Priority: in.Priority, StartPaused: in.Paused,
-		AllowDuplicate: in.AllowDuplicate, ViaAPI: viaAPIKey(r)}
+		AllowDuplicate: in.AllowDuplicate, ViaAPI: viaAPIKey(r), TrustHosts: ref.TrustHosts}
 	jobs, err := a.intake.SubmitBatch(r.Context(), []intake.Submission{sub})
 	if err != nil {
 		var dup *intake.ErrDuplicate
