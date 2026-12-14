@@ -20,6 +20,7 @@ import { NotificationsSlot } from "./NotificationsSlot.tsx";
 import { PANES, paneFor, paneLabel, rowFor } from "./panes.ts";
 import { PostProcessSection } from "./PostProcessSection.tsx";
 import { RssPane } from "./RssPane.tsx";
+import { SortingPane } from "./SortingPane.tsx";
 import { StoragePane } from "./StoragePane.tsx";
 import { UsersPane } from "./UsersPane.tsx";
 import { WatchSection } from "./WatchSection.tsx";
@@ -44,6 +45,8 @@ function Body({
       return <StoragePane push={push} />;
     case "pp":
       return <PostProcessSection push={push} only="unpacking" />;
+    case "sorting":
+      return <SortingPane push={push} />;
     case "integrations":
       return <IntegrationsPane push={push} row={row} />;
     case "notifications":

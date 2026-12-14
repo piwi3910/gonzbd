@@ -58,7 +58,7 @@ function Upload({ onPreview }: { onPreview: (p: Preview) => void }) {
     <Box
       pad
       title="Upload your configuration"
-      sub="Brings over servers, categories, API keys, RSS feeds with their filters, folders and the speed limit from a sabnzbd.ini file. Your queue and history are not imported and no scripts are run."
+      sub="Brings over servers, categories, API keys, RSS feeds with their filters, sorters, folders and the speed limit from a sabnzbd.ini file. Your queue and history are not imported and no scripts are run."
     >
       <form
         className="gz-set-file"
@@ -104,6 +104,7 @@ function ResultView({
     ...result.categories.map((a) => ({ kind: "Category", ...a })),
     ...result.api_keys.map((a) => ({ kind: "API key", ...a })),
     ...(result.feeds ?? []).map((a) => ({ kind: "RSS feed", ...a })),
+    ...(result.sorters ?? []).map((a) => ({ kind: "Sorter", ...a })),
     ...(result.folders ?? []).map((a) => ({ kind: "Folder", ...a })),
     ...(result.bandwidth ? [{ kind: "Speed limit", ...result.bandwidth }] : []),
   ];

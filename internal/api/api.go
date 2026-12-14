@@ -36,6 +36,7 @@ import (
 	"github.com/piwi3910/gonzbd/internal/schedule"
 	"github.com/piwi3910/gonzbd/internal/search"
 	"github.com/piwi3910/gonzbd/internal/settings"
+	"github.com/piwi3910/gonzbd/internal/sorting"
 	"github.com/piwi3910/gonzbd/internal/stats"
 	"github.com/piwi3910/gonzbd/internal/storage"
 	"github.com/piwi3910/gonzbd/internal/store"
@@ -257,6 +258,7 @@ type API struct {
 	rss                 *rss.Service
 	health              *syshealth.Service // GONZBD-195
 	speedTests          *syshealth.Tests   // GONZBD-195
+	sorters             *sorting.Repo      // GONZBD-191
 	store               *store.Store
 	checkSlots          chan struct{} // health checks on intake running (bounded)
 	checkWaiting        atomic.Int32  // ... running or waiting
@@ -307,6 +309,7 @@ func New(o Options) *API {
 		a.integ, a.push = integrations.NewRepo(o.Store), notify.NewPushRepo(o.Store)
 		a.store, a.prefs, a.prefsKey = o.Store, prefs.New(o.Store), o.PrefsUser
 		a.srch = &search.Service{DB: o.Store.Read(), Servers: serverRefs(o.ServerSource)}
+		a.sorters = sorting.NewRepo(o.Store)
 	}
 	a.act, a.logs, a.disp = o.Activity, o.Logs, o.Notify
 	a.runner = o.Integrations
@@ -363,6 +366,7 @@ func (a *API) Routes(mux interface {
 	a.queueOrderRoutes(h) // GONZBD-157
 	a.rssRoutes(h)        // GONZBD-190
 	a.healthRoutes(h)     // GONZBD-195
+	a.sorterRoutes(h)     // GONZBD-191
 	h("GET /api/v1/queue", a.queueList)
 	h("GET /api/v1/queue/summary", a.queueSummary)
 	h("POST /api/v1/jobs/bulk", a.bulkJobs)

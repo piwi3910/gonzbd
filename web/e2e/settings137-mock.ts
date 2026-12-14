@@ -263,6 +263,38 @@ const importPreview = {
       existing_name: "Old movies",
     },
   ],
+  sorters: [
+    {
+      key: "TV",
+      name: "TV",
+      format: "%sn/Season %s/%sn - S%0sE%0e.%ext",
+      categories: ["tv"],
+      types: ["tv", "date"],
+      min_size: 52428800,
+      multipart_label: "",
+      enabled: true,
+      not_imported: [],
+      selected: true,
+      status: "new",
+      importable: true,
+    },
+    {
+      key: "Absolute",
+      name: "Absolute",
+      format: "/media/%sn/%fn",
+      categories: ["tv"],
+      types: ["tv"],
+      min_size: 52428800,
+      multipart_label: "",
+      enabled: true,
+      not_imported: [],
+      selected: false,
+      status: "new",
+      importable: false,
+      problem:
+        "an absolute format can lead outside the complete folder; sorted paths stay inside the category's folder here",
+    },
+  ],
   paths: [],
   items: [
     {
@@ -295,8 +327,9 @@ const importPreview = {
     },
     {
       label: "Sorting rules",
-      count: 0,
-      reason: "The app that added the job renames on import",
+      count: 1,
+      reason:
+        "Sorters with an absolute or %GI<property> format, or no format, are not imported",
     },
     { label: "Skin and language", count: 0, reason: "Not applicable" },
   ],

@@ -21,6 +21,7 @@ import {
   type Action,
   type CategoryPlan,
   type FeedPlan,
+  type SorterPlan,
   type KeyPlan,
   type PathSuggestion,
   type Preview,
@@ -157,6 +158,10 @@ export function ImportReview({
   const [feeds, setFeeds] = useState(
     () => new Set(preview.feeds.filter((f) => f.selected).map((f) => f.key)),
   );
+  const sorterPlans = preview.sorters ?? [];
+  const [sorters, setSorters] = useState(
+    () => new Set(sorterPlans.filter((o) => o.selected).map((o) => o.key)),
+  );
   const [keys, setKeys] = useState(
     () =>
       new Set(
@@ -218,6 +223,7 @@ export function ImportReview({
   );
   const importedCats = preview.categories.filter((c) => cats.has(c.name));
   const importedFeeds = preview.feeds.filter((f) => feeds.has(f.key));
+  const importedSorters = sorterPlans.filter((o) => sorters.has(o.key));
   const keyCount = preview.api_keys.filter((k) => keys.has(k.scope)).length;
   const mapped = suggestions.filter((p) => (map[p.from] ?? "").trim() !== "");
   const unmapped = suggestions.length - mapped.length;
@@ -225,6 +231,7 @@ export function ImportReview({
     importedServers.length +
     importedCats.length +
     importedFeeds.length +
+    importedSorters.length +
     keyCount +
     mapped.length +
     (bandwidth ? 1 : 0);
@@ -251,6 +258,7 @@ export function ImportReview({
           servers: importedServers.map((s) => s.key),
           categories: importedCats.map((c) => c.name),
           feeds: importedFeeds.map((f) => f.key),
+          sorters: importedSorters.map((o) => o.key),
           replace_api_keys: preview.api_keys.some(
             (k) => keys.has(k.scope) && keyStatus(k) === "changes",
           ),
@@ -289,6 +297,7 @@ export function ImportReview({
             [keyCount, "key"],
             [importedCats.length, "category", "categories"],
             [importedFeeds.length, "RSS feed"],
+            [importedSorters.length, "sorter"],
             [mapped.length, "path"],
           ])}
         />
@@ -713,6 +722,84 @@ export function ImportReview({
                             {`Not imported, ${n}`}
                           </small>
                         ))}
+                      </td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
+          </Box>
+        )}
+        {sorterPlans.length > 0 && (
+          <Box
+            plain
+            title="Sorting"
+            sub="SABnzbd sorters become sorters here, in the same order. Here a sorter leaves jobs that another app adds through an API alone, unless you turn that on for it."
+          >
+            <div
+              className="gz-set-box__scroll"
+              tabIndex={0}
+              role="region"
+              aria-label="Sorters in the file"
+            >
+              <table
+                className="az-table gz-t gz-set-table"
+                style={{ width: "100%" }}
+              >
+                <caption className="sr-only">Sorters in the file</caption>
+                <thead>
+                  <tr>
+                    <th scope="col" style={{ width: "5%" }}>
+                      <span className="sr-only">Import</span>
+                    </th>
+                    <th scope="col" style={{ width: "40%" }}>
+                      Sorter
+                    </th>
+                    <th scope="col" style={{ width: "15%" }}>
+                      Categories
+                    </th>
+                    <th scope="col" style={{ width: "40%" }}>
+                      Status
+                    </th>
+                  </tr>
+                </thead>
+                <tbody>
+                  {sorterPlans.map((o: SorterPlan) => (
+                    <tr key={o.key} className="az-table__row--click">
+                      <td>
+                        <Checkbox
+                          aria-label={`Import sorter ${o.name}`}
+                          checked={sorters.has(o.key)}
+                          disabled={!o.importable}
+                          onChange={() => toggle(sorters, setSorters, o.key)}
+                        />
+                      </td>
+                      <td>
+                        <span className="az-table__primary">{o.name}</span>
+                        <small>
+                          <span className="gz-mono gz-set-url" title={o.format}>
+                            {o.format}
+                          </span>
+                        </small>
+                      </td>
+                      <td>{(o.categories ?? []).join(", ") || "None"}</td>
+                      <td>
+                        {!o.importable ? (
+                          <Badge tone="bad" icon="circle-x">
+                            Not imported
+                          </Badge>
+                        ) : o.status === "duplicate" ? (
+                          <Badge tone="outline">
+                            {`Already here as ${o.existing_name ?? "a sorter"}`}
+                          </Badge>
+                        ) : (
+                          <Badge tone="good" icon="plus">
+                            {o.enabled ? "New" : "New, switched off"}
+                          </Badge>
+                        )}
+                        {o.problem && (
+                          <small className="gz-set-err">{o.problem}</small>
+                        )}
                       </td>
                     </tr>
                   ))}

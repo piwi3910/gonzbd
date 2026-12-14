@@ -18,6 +18,7 @@ import (
 	"github.com/piwi3910/gonzbd/internal/par2"
 	"github.com/piwi3910/gonzbd/internal/par2state"
 	"github.com/piwi3910/gonzbd/internal/postproc"
+	"github.com/piwi3910/gonzbd/internal/sorting"
 	"github.com/piwi3910/gonzbd/internal/storage"
 	"github.com/piwi3910/gonzbd/internal/store"
 	"github.com/piwi3910/gonzbd/internal/worker"
@@ -63,8 +64,11 @@ type Options struct {
 	Publish storage.PublishOptions
 	// Early, when set, completes an output folder that was started while the
 	// job downloaded (GONZBD-188). Nil means jobs never have one.
-	Early  EarlyOutput
-	Logger *slog.Logger
+	Early EarlyOutput
+	// Sorting, when set, holds the sorters that place and rename a job's output inside its
+	// category's folder (GONZBD-191). Nil means nothing is sorted.
+	Sorting *sorting.Repo
+	Logger  *slog.Logger
 }
 
 // EarlyOutput is the output folder of a job that hard-linked finished files
@@ -102,6 +106,9 @@ type Set struct {
 
 	mu      sync.Mutex
 	reports map[string]*par2.Report // verify results waiting for the repair stage
+
+	// sortMu serialises publishes into sorted folders, which other jobs share (GONZBD-191).
+	sortMu sync.Mutex
 }
 
 // New returns the stages. Pass Stages() and Finalize to postproc.Options.

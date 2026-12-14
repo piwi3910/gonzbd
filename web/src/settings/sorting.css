@@ -1,0 +1,55 @@
+/* Sorting (GONZBD-191). */
+.gz-set-table tr[data-selected="true"] td:first-child {
+  box-shadow: inset 3px 0 0 var(--az-indicator);
+}
+.gz-sort-choice {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(240px, 1fr));
+  gap: 14px;
+}
+.gz-sort-set {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  margin: 0;
+  padding: 0;
+  border: 0;
+  min-width: 0;
+}
+.gz-sort-set legend {
+  padding: 0;
+  margin-bottom: 8px;
+  font-size: 12px;
+  font-weight: 500;
+  color: var(--az-text-2);
+}
+.gz-sort-result {
+  margin-top: 4px;
+}
+.gz-sort-facts {
+  display: grid;
+  grid-template-columns: minmax(150px, max-content) 1fr;
+  gap: 10px 20px;
+  margin: 0;
+  font-size: 13px;
+}
+.gz-sort-facts dt {
+  color: var(--az-muted);
+}
+.gz-sort-facts dd {
+  margin: 0;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 4px;
+  overflow-wrap: anywhere;
+}
+.gz-sort-path {
+  font-size: 13px;
+  padding: 6px 10px;
+  border-radius: var(--az-radius-sm);
+  background: var(--az-code-bg);
+  border: 1px solid var(--az-border);
+  overflow-wrap: anywhere;
+}

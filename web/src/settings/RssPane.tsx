@@ -13,7 +13,7 @@ import { intervalText, type RssFeed } from "./rss.ts";
 import "./rss.css";
 
 /** True for a viewer: the server refuses them every change, so the controls say so. */
-function useReadOnly(): boolean {
+export function useReadOnly(): boolean {
   const [viewer, setViewer] = useState(false);
   useEffect(() => {
     let off = false;

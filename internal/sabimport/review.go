@@ -199,8 +199,14 @@ func (b *builder) unsupportedGroups(root *Section) {
 	if feedGaps > 0 {
 		add("RSS feed settings", feedGaps, "Filters and options with no counterpart; the Details list says why for each")
 	}
-	if s := root.Child("sorters"); s != nil && (len(s.Children) > 0 || len(s.Keys) > 0) {
-		add("Sorting rules", max(len(s.Children), 1), "The app that added the job renames on import")
+	sorterGaps := 0
+	for _, it := range b.p.Items {
+		if it.Status == StatusUnsupported && it.Area == AreaSorter {
+			sorterGaps++
+		}
+	}
+	if sorterGaps > 0 {
+		add("Sorting rules", sorterGaps, "Sorters with an absolute or %GI<property> format, or no format, are not imported; the Details list says why for each")
 	}
 	if s := root.Child("indexers"); s != nil && (len(s.Children) > 0 || len(s.Keys) > 0) {
 		add("Indexers", max(len(s.Children), 1), "Out of scope: use an indexer manager")

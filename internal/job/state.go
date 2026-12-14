@@ -105,6 +105,10 @@ type Job struct {
 	PostDate int64
 	// Archived says the job moved to the history archive (GONZBD-189).
 	Archived bool
+	// ViaAPI says another tool added the job through the SABnzbd API or the
+	// native API (GONZBD-191); sorting leaves such jobs alone unless a sorter
+	// opts in.
+	ViaAPI bool
 	// MarkedCompleted says the user marked this failed job completed by hand;
 	// it did not finish downloading (GONZBD-189).
 	MarkedCompleted bool
@@ -127,6 +131,8 @@ type NewJob struct {
 	PostProcess *int // nil = DefaultPostProcess
 	Source      string
 	NZBHash     string
+	// ViaAPI records that another tool added the job through an API.
+	ViaAPI bool
 	// StartPaused records the job as paused instead of queued, in the same
 	// transaction, so it never starts before the user resumes it.
 	StartPaused bool

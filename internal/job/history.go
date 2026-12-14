@@ -3,6 +3,7 @@ package job
 import (
 	"context"
 	"database/sql"
+	"encoding/json"
 	"errors"
 	"fmt"
 	"strings"
@@ -124,6 +125,38 @@ func (r *Repo) OutputPath(ctx context.Context, id string) (string, error) {
 		return "", fmt.Errorf("job: output path %s: %w", id, err)
 	}
 	return p, nil
+}
+
+// OutputFiles returns the files a sorted job placed below its output path (see
+// HistoryTarget.OutputFiles), or nil when its output folder is its own.
+func (r *Repo) OutputFiles(ctx context.Context, id string) ([]string, error) {
+	var f string
+	err := r.s.Read().QueryRowContext(ctx, `SELECT output_files FROM jobs WHERE id = ?`, id).Scan(&f)
+	if errors.Is(err, sql.ErrNoRows) {
+		return nil, ErrNotFound
+	}
+	if err != nil {
+		return nil, fmt.Errorf("job: output files %s: %w", id, err)
+	}
+	return OutputFilesOf(f), nil
+}
+
+// OutputFilesOf reads the "to" paths of the output_files column.
+func OutputFilesOf(col string) []string {
+	if col == "" {
+		return nil
+	}
+	var moves []struct {
+		To string `json:"to"`
+	}
+	if json.Unmarshal([]byte(col), &moves) != nil {
+		return nil
+	}
+	out := make([]string, 0, len(moves))
+	for _, m := range moves {
+		out = append(out, m.To)
+	}
+	return out
 }
 
 // PruneOptions say which terminal jobs Prune removes. A job goes when it
