@@ -83,7 +83,7 @@ export function PluginFrame({
           }
         },
       }),
-    [plugin, kind, page, ctx, src],
+    [plugin, kind, page, ctx],
   );
 
   useEffect(() => {

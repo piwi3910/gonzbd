@@ -46,7 +46,7 @@ plugins/{id}` and the list gain `install`, `ui_slots`, `approval_needed` and `st
   Plugin settings; secrets are stored apart, sealed in backups and never returned, and
   the plugin reads its values with `settings.get`. API, additive: `GET` and `PUT
 /api/v1/plugins/{id}/settings`, `POST /api/v1/plugins/{id}/bridge`, `ui` in a plugin's
-  description and `ui` among its capabilities. See [Plugins](docs/plugins.md).
+  description and `ui` among its capabilities. See [Plugins](https://github.com/piwi3910/gonzbd/blob/main/docs/plugins.md).
 
 ## [0.5.0] - 2026-12-15
 
