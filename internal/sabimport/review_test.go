@@ -81,7 +81,7 @@ func TestImportPerItemChoices(t *testing.T) {
 		}
 		groups[g.Label] = g
 	}
-	for label, minCount := range map[string]int{"Post-processing scripts": 3, "RSS feeds": 1, "Notification services": 1} {
+	for label, minCount := range map[string]int{"Post-processing scripts": 3, "Notification services": 1} {
 		if g, ok := groups[label]; !ok || g.Count < minCount {
 			t.Errorf("group %q = %+v", label, g)
 		}

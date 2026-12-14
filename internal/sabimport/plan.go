@@ -167,6 +167,7 @@ type Preview struct {
 	Servers    []ServerPlan   `json:"servers"`
 	Categories []CategoryPlan `json:"categories"`
 	APIKeys    []KeyPlan      `json:"api_keys"`
+	Feeds      []FeedPlan     `json:"feeds"`
 	Paths      []PathPlan     `json:"paths"`
 	Bandwidth  *BandwidthPlan `json:"bandwidth,omitempty"`
 
@@ -189,8 +190,10 @@ type State struct {
 	MainKey        string // "" = none stored yet
 	NZBKey         string
 	BandwidthLimit int64
-	CompleteDir    string
-	IncompleteDir  string
+	// FeedURLs maps the address of every RSS feed here to its name.
+	FeedURLs      map[string]string
+	CompleteDir   string
+	IncompleteDir string
 }
 
 type builder struct {
@@ -219,7 +222,7 @@ func (b *builder) conflict(kind, subject, detail string) {
 // directory settings are only listed, never opened.
 func Plan(_ context.Context, parsed *Parsed, cur State) Preview {
 	b := &builder{p: &Preview{
-		Servers: []ServerPlan{}, Categories: []CategoryPlan{}, APIKeys: []KeyPlan{}, Paths: []PathPlan{},
+		Servers: []ServerPlan{}, Categories: []CategoryPlan{}, APIKeys: []KeyPlan{}, Feeds: []FeedPlan{}, Paths: []PathPlan{},
 		Items: []Item{}, Conflicts: []Conflict{}, Warnings: []string{},
 		UnsupportedGroups: []UnsupportedGroup{}, PathSuggestions: []PathSuggestion{},
 	}, cur: cur}
@@ -233,6 +236,7 @@ func Plan(_ context.Context, parsed *Parsed, cur State) Preview {
 	b.keys(misc)
 	b.paths(misc)
 	b.bandwidth(misc)
+	b.feeds(parsed.Root.Child("rss"), misc)
 	b.unsupportedMisc(misc)
 	b.unsupportedSections(parsed.Root)
 	b.dirCollisions()
@@ -743,7 +747,6 @@ func (b *builder) unsupportedMisc(misc *Section) {
 
 func (b *builder) unsupportedSections(root *Section) {
 	why := map[string]string{
-		"rss":        "RSS feeds are not imported (feed URLs can contain API keys and are not read); add them in Settings, RSS feeds",
 		"sorters":    "sorting rules are not supported",
 		"indexers":   "indexer definitions are not supported",
 		"apprise":    "notification services are not supported",

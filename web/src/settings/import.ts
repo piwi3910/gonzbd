@@ -74,6 +74,23 @@ export interface BandwidthPlan {
   selected: boolean;
 }
 
+/** One RSS feed address of the file as it would be imported (GONZBD-190). */
+export interface FeedPlan {
+  key: string;
+  name: string;
+  /** Redacted: every query value is hidden. */
+  url: string;
+  interval_minutes: number;
+  category: string;
+  priority: number | null;
+  enabled: boolean;
+  rules: { action: string; title?: string }[] | null;
+  not_imported: string[] | null;
+  selected: boolean;
+  status: "new" | "duplicate";
+  existing_name?: string;
+}
+
 export interface UnsupportedGroup {
   label: string;
   count: number;
@@ -86,6 +103,7 @@ export interface Preview {
   servers: ServerPlan[];
   categories: CategoryPlan[];
   api_keys: KeyPlan[];
+  feeds: FeedPlan[];
   paths: PathPlan[];
   bandwidth?: BandwidthPlan;
   items: Item[];
@@ -108,6 +126,7 @@ export interface Result {
   servers: Applied[];
   categories: Applied[];
   api_keys: Applied[];
+  feeds?: Applied[];
   bandwidth?: Applied;
   /** The incomplete and complete folder: updated, unchanged or skipped with the reason. */
   folders?: Applied[];
@@ -149,6 +168,7 @@ export function cleanPreview(p: Preview): Preview {
     servers: arr(p.servers),
     categories: arr(p.categories),
     api_keys: arr(p.api_keys),
+    feeds: arr(p.feeds),
     paths: arr(p.paths),
     items: arr(p.items),
     conflicts: arr(p.conflicts),
@@ -164,6 +184,7 @@ export function cleanResult(r: Result): Result {
     servers: arr(r.servers),
     categories: arr(r.categories),
     api_keys: arr(r.api_keys),
+    feeds: arr(r.feeds),
     folders: arr(r.folders),
     server_checks: arr(r.server_checks),
     path_checks: arr(r.path_checks),
