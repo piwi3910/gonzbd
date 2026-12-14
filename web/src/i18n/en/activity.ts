@@ -15,6 +15,7 @@ export const activity = {
   "activity.source.queue": "Queue",
   "activity.source.rss": "RSS",
   "activity.source.backup": "Backup",
+  "activity.source.plugin": "Plugin",
   "activity.day.today": "Today · {date}",
   "activity.day.yesterday": "Yesterday · {date}",
   "activity.event.jobAdded": "Job added",

@@ -19,6 +19,7 @@ export const nlActivity = {
   "activity.source.queue": "Wachtrij",
   "activity.source.rss": "RSS",
   "activity.source.backup": "Back-up",
+  "activity.source.plugin": "Plug-in",
   "activity.day.today": "Vandaag · {date}",
   "activity.day.yesterday": "Gisteren · {date}",
   "activity.event.jobAdded": "Taak toegevoegd",
