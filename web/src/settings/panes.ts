@@ -11,7 +11,6 @@ export interface PaneDef {
 export const PANES: PaneDef[] = [
   { id: "general", label: "General", icon: "settings", group: "Core" },
   { id: "downloads", label: "Downloads", icon: "download" },
-  { id: "scheduling", label: "Scheduling", icon: "calendar-clock" },
   { id: "storage", label: "Storage and categories", icon: "hard-drive" },
   { id: "pp", label: "Post-processing", icon: "wrench" },
   {
