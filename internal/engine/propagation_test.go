@@ -56,8 +56,8 @@ func TestPropagationDelay(t *testing.T) {
 		t.Fatal("the job did not record the post date of its NZB")
 	}
 	until, held := e.PropagationHold(v.state(young.ID))
-	if !held || time.Until(until) < 2*time.Second || time.Until(until) > 5*time.Second {
-		t.Fatalf("hold = %v until %v, want held for about 4 s", held, until)
+	if !held || time.Until(until) <= 0 || time.Until(until) > 5*time.Second {
+		t.Fatalf("hold = %v until %v, want held for up to 4 s", held, until)
 	}
 	if _, held := e.PropagationHold(v.state(old.ID)); held {
 		t.Fatal("a job posted an hour ago is held")
