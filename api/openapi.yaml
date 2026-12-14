@@ -1048,6 +1048,9 @@ paths:
         provisioned are set by the environment or the config file and cannot
         be changed here. outbound_proxy applies at once to NZB URL fetches,
         webhooks and the update check; its password is shown as "********".
+        news_proxy is the SOCKS5 proxy news server connections go through
+        unless a server has its own; it applies at once and its password is
+        masked the same way.
         listen is read-only (GONZBD_LISTEN).
       responses:
         "200":
@@ -1060,8 +1063,9 @@ paths:
       description: >
         Every field is optional. trusted_proxies are CIDRs or IP addresses;
         public_url is scheme://host[:port]; outbound_proxy is an http, https
-        or socks5 address, or empty for none. Sending the masked password
-        back keeps the stored one.
+        or socks5 address, or empty for none; news_proxy is a socks5 address
+        (socks5://[user:password@]host:port) or empty. Sending the masked
+        password back keeps the stored one.
       requestBody:
         required: true
         content:
@@ -1072,6 +1076,7 @@ paths:
                 trusted_proxies: { type: array, items: { type: string } }
                 public_url: { type: string }
                 outbound_proxy: { type: string }
+                news_proxy: { type: string }
       responses:
         "200":
           description: The settings now stored.
@@ -5366,6 +5371,21 @@ components:
             Names the provider. Entries with the same group, or without one on
             the same account, hold the same articles: an article one of them
             reported missing is not asked of the others.
+        ip_version:
+          type: string
+          enum: [auto, ipv4, ipv6]
+          description: >
+            The address family used to reach the server. auto, the default,
+            takes whichever the system prefers; ipv4 and ipv6 allow only that
+            family.
+        proxy:
+          type: string
+          description: >
+            A SOCKS5 proxy for this server only, socks5://[user:password@]host:port.
+            Empty uses the global news server proxy (news_proxy in the network
+            settings), if one is set. The password is shown as "********";
+            sending it back keeps the stored one. TLS runs end to end through
+            the proxy and the certificate is checked against the server's name.
         account_id:
           type: string
           description: The shared provider account the entry belongs to; empty when it has its own.
@@ -5450,7 +5470,7 @@ components:
       type: object
       properties:
         ok: { type: boolean }
-        stage: { type: string, enum: [dns, tcp, tls, auth, ok] }
+        stage: { type: string, enum: [dns, tcp, proxy, tls, auth, ok] }
         message: { type: string }
         detail: { type: string }
         latency_ms:
@@ -5475,6 +5495,23 @@ components:
           type: integer
           nullable: true
           description: Always null for now; NNTP servers do not report retention and probing it needs a known old article.
+        ip_version:
+          type: string
+          enum: [auto, ipv4, ipv6]
+          description: The address family setting the test ran with.
+        address_family:
+          type: string
+          enum: [IPv4, IPv6]
+          description: The family the connection used; absent when it could not be told (through a proxy that did not report it).
+        address:
+          {
+            type: string,
+            description: The server address that was connected to,
+            when known.,
+          }
+        proxy:
+          type: string
+          description: The SOCKS5 proxy the test went through, without credentials; empty for a direct connection.
     ServerStats:
       type: object
       properties:
@@ -6376,6 +6413,7 @@ components:
         - trusted_proxies
         - public_url
         - outbound_proxy
+        - news_proxy
         - listen
         - running
         - provisioned
@@ -6384,6 +6422,7 @@ components:
         trusted_proxies: { type: array, items: { type: string } }
         public_url: { type: string }
         outbound_proxy: { type: string }
+        news_proxy: { type: string }
         listen: { type: string }
         running:
           type: object

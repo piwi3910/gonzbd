@@ -327,9 +327,9 @@ const screens: Screen[] = [
     ready: async (p) => {
       await heading("Settings")(p);
       await expect(
-        p.getByRole("heading", { name: "Outbound proxy" }),
+        p.getByRole("heading", { name: "Web requests proxy" }),
       ).toBeVisible();
-      await expect(p.getByLabel("Outbound proxy")).toHaveValue(
+      await expect(p.getByLabel("Web requests proxy")).toHaveValue(
         "http://bob:********@proxy.lan:3128",
       );
     },
@@ -1726,6 +1726,33 @@ for (const theme of ["dark", "light"] as Theme[]) {
     await when.selectOption("required");
     await expect(when).toHaveValue("required");
     await shot(page, "servers-required-optional", theme);
+    await audit(page);
+  });
+
+  test(`servers / ${theme} the address family and proxy are sent and the test reports them`, async ({
+    page,
+  }) => {
+    // GONZBD-183: address family and SOCKS5 proxy in the editor, both named in the test result.
+    await page.setViewportSize({ width: 1440, height: 900 });
+    await page.addInitScript(
+      (t) => window.localStorage.setItem("gonzbd.theme", t),
+      theme,
+    );
+    await mockApi(page);
+    await page.goto("/#/servers");
+    const family = page.getByLabel("Address family");
+    await family.scrollIntoViewIfNeeded();
+    await page.getByLabel("Host", { exact: true }).fill("news.example.net");
+    await family.selectOption("ipv6");
+    await page
+      .getByLabel("SOCKS5 proxy")
+      .fill("socks5://bob:pw@proxy.lan:1080");
+    await page.getByRole("button", { name: "Test", exact: true }).click();
+    await expect(page.getByText(/Used IPv6 \(2001:db8::25\)/)).toBeVisible();
+    await expect(
+      page.getByText(/Through the SOCKS5 proxy socks5:\/\/proxy\.lan:1080/),
+    ).toBeVisible();
+    await shot(page, "servers-family-proxy", theme);
     await audit(page);
   });
 

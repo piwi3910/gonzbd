@@ -24,6 +24,7 @@ export function createInstanceMock() {
     trusted_proxies: ["172.16.0.0/12", "192.168.1.5"],
     public_url: "https://dl.example.com",
     outbound_proxy: "http://bob:********@proxy.lan:3128",
+    news_proxy: "socks5://sam:********@news-proxy.lan:1080",
     listen: ":8080",
     running: {
       trusted_proxies: ["172.16.0.0/12", "192.168.1.5"],

@@ -1107,6 +1107,10 @@ export async function mockApi(
           tls_version: "TLS 1.3",
           cert_expires: "2099-08-01T00:00:00Z",
           retention_days: null,
+          ip_version: "auto",
+          address_family: "IPv6",
+          address: "2001:db8::25",
+          proxy: "socks5://proxy.lan:1080",
         });
       case "GET /api/v1/accounts":
         return json(route, accounts);
@@ -1217,6 +1221,10 @@ export async function mockApi(
         tls_version: "TLS 1.3",
         cert_expires: "2099-08-01T00:00:00Z",
         retention_days: null,
+        ip_version: "auto",
+        address_family: "IPv4",
+        address: "203.0.113.7",
+        proxy: "",
       });
     }
     if (method === "GET" && /^\/api\/v1\/servers\/[^/]+\/tuning$/.test(path)) {

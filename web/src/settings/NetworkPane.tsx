@@ -26,6 +26,7 @@ export function NetworkPane({ push }: { push: Push }) {
   const [proxies, setProxies] = useState("");
   const [pub, setPub] = useState("");
   const [out, setOut] = useState("");
+  const [news, setNews] = useState("");
   const [errors, setErrors] = useState<Record<string, string>>({});
   const [busy, setBusy] = useState(false);
 
@@ -38,6 +39,7 @@ export function NetworkPane({ push }: { push: Push }) {
     setProxies(data.trusted_proxies.join("\n"));
     setPub(data.public_url);
     setOut(data.outbound_proxy);
+    setNews(data.news_proxy ?? "");
   }, [data]);
 
   if (!data) {
@@ -162,8 +164,8 @@ export function NetworkPane({ push }: { push: Push }) {
         </SettingsRow>
       </SettingsSection>
       <SettingsSection
-        title="Outbound proxy"
-        description="An HTTP proxy for NZB URL fetches, webhooks and the update check. Usenet servers are not reached through it"
+        title="Web requests proxy"
+        description="A proxy for NZB URL fetches, webhooks and the update check. Usenet servers are not reached through it, see the news server proxy below"
         footer={
           <Button
             size="sm"
@@ -172,11 +174,13 @@ export function NetworkPane({ push }: { push: Push }) {
             onClick={() =>
               void save(
                 { outbound_proxy: out.trim() },
-                out.trim() ? "Outbound proxy saved" : "Outbound proxy removed",
+                out.trim()
+                  ? "Web requests proxy saved"
+                  : "Web requests proxy removed",
               )
             }
           >
-            Save outbound proxy
+            Save web requests proxy
           </Button>
         }
         footerNote="Applies at once"
@@ -189,13 +193,55 @@ export function NetworkPane({ push }: { push: Push }) {
             <Input
               size="sm"
               mono
-              aria-label="Outbound proxy"
+              aria-label="Web requests proxy"
               placeholder="http://proxy.lan:3128"
               value={out}
               error={errors.outbound_proxy}
               onChange={(e) => {
                 edited.current = true;
                 setOut(e.target.value);
+              }}
+            />
+          </div>
+        </SettingsRow>
+      </SettingsSection>
+      <SettingsSection
+        title="News server proxy"
+        description="A SOCKS5 proxy for connections to news servers. A server can have its own proxy in its settings, which wins over this one. TLS stays end to end: the server certificate is checked against the news server's name"
+        footer={
+          <Button
+            size="sm"
+            icon="check"
+            disabled={busy}
+            onClick={() =>
+              void save(
+                { news_proxy: news.trim() },
+                news.trim()
+                  ? "News server proxy saved"
+                  : "News server proxy removed",
+              )
+            }
+          >
+            Save news server proxy
+          </Button>
+        }
+        footerNote="Servers reconnect through it at once"
+      >
+        <SettingsRow
+          label="Proxy address"
+          description="socks5://, with user:password@ when it asks for a sign-in. The password is masked here, which hides it from view but is not encryption. Leave empty for none"
+        >
+          <div className="gz-set-w--path">
+            <Input
+              size="sm"
+              mono
+              aria-label="News server proxy"
+              placeholder="socks5://proxy.lan:1080"
+              value={news}
+              error={errors.news_proxy}
+              onChange={(e) => {
+                edited.current = true;
+                setNews(e.target.value);
               }}
             />
           </div>
