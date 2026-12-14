@@ -166,8 +166,8 @@ export function useKeys(push: Push): KeysState {
         </>
       }
     >
-      The current key stops working at once. Sonarr, Radarr and any other tool
-      using it must be given the new key.
+      The current key stops working at once. Your media managers and any other
+      tool using it must be given the new key.
     </Modal>
   ) : null;
 

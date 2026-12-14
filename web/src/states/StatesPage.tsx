@@ -118,7 +118,7 @@ export function StatesPage() {
                 id: "3",
                 tone: "bad",
                 title: "Elephants.Dream failed",
-                body: "1.7% short after repair · Sonarr notified",
+                body: "1.7% short after repair · media manager notified",
               },
             ]}
           />

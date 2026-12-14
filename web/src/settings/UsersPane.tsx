@@ -9,7 +9,7 @@ import { UsersBox } from "./UsersBox.tsx";
 /**
  * Users and keys: the users, an API key per app, and your own sign-in. A
  * viewer sees only their own sign-in; the server refuses the lists to them.
- * The SABnzbd main and NZB keys stay on the Sonarr and Radarr pane.
+ * The SABnzbd main and NZB keys stay on the media managers pane.
  */
 export function UsersPane({ push }: { push?: Push }) {
   const own = useToasts();

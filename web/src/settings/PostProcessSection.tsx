@@ -22,7 +22,7 @@ export interface PostProcessSettings {
 }
 
 const ACTIONS = [
-  { value: "fail", label: "Fail early and tell Sonarr" },
+  { value: "fail", label: "Fail early and tell your media manager" },
   { value: "pause", label: "Pause and ask me" },
   { value: "download", label: "Download anyway" },
 ];
@@ -175,7 +175,7 @@ export function PostProcessSection({
         </SettingsRow>
         <SettingsRow
           label="Fail early threshold"
-          description="Report failure to Sonarr or Radarr right away"
+          description="Report failure to your media manager right away"
         >
           <div className="gz-set-w gz-set-w--120">
             <Input
