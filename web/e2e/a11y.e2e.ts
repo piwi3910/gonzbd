@@ -212,13 +212,13 @@ const views: View[] = [
     },
   },
   {
-    name: "settings downloads with a schedule link",
+    name: "settings downloads without a schedule card",
     session: "authenticated",
     hash: "#/settings/downloads",
     ready: async (p) => {
       await expect(
         p.getByRole("button", { name: "Open scheduler" }),
-      ).toBeVisible();
+      ).toHaveCount(0);
       await expect(p.getByLabel("Limit", { exact: true })).toBeEnabled();
     },
   },
