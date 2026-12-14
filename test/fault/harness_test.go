@@ -560,7 +560,7 @@ func verifyOutput(t *testing.T, complete string, want ...expected) {
 		t.Fatal(err)
 	}
 	seen := map[string]bool{}
-	for _, e := range entries {
+	for _, e := range withoutProbes(entries) {
 		seen[e.Name()] = false
 	}
 	for _, w := range want {
@@ -596,6 +596,22 @@ func verifyOutput(t *testing.T, complete string, want ...expected) {
 	}
 }
 
+// probePrefix starts the name of the file of gonzbd's disk write probe (internal/syshealth). The probe
+// writes it into the complete directory while it runs and removes it when it ends, so a test that reads
+// the directory at a bad moment sees it: it is not output, and not a leftover of the job.
+const probePrefix = ".gonzbd-health-"
+
+// withoutProbes drops the files of gonzbd's disk write probe from a directory listing.
+func withoutProbes(es []os.DirEntry) []os.DirEntry {
+	var out []os.DirEntry
+	for _, e := range es {
+		if !strings.HasPrefix(e.Name(), probePrefix) {
+			out = append(out, e)
+		}
+	}
+	return out
+}
+
 func names(es []os.DirEntry) []string {
 	var out []string
 	for _, e := range es {
@@ -608,7 +624,7 @@ func names(es []os.DirEntry) []string {
 func emptyDir(t *testing.T, dir, why string) {
 	t.Helper()
 	entries, _ := os.ReadDir(dir)
-	if len(entries) != 0 {
+	if entries = withoutProbes(entries); len(entries) != 0 {
 		t.Fatalf("%s: %s is not empty: %v", why, dir, names(entries))
 	}
 }
