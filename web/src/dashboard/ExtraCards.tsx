@@ -14,8 +14,10 @@ import {
   formatBytes,
   formatClock,
   localizeRates,
+  locale,
   useSpeedMode,
 } from "../format.ts";
+import { t } from "../i18n/index.ts";
 import { hrefFor } from "../router.ts";
 import { dayString } from "../statistics/model.ts";
 import type { StatsCategories } from "../api/types.ts";
@@ -59,27 +61,32 @@ export function ScheduleCard() {
         () => on && setEff(false),
       );
     void load();
-    const t = setInterval(() => void load(), 30000);
+    const timer = setInterval(() => void load(), 30000);
     return () => {
       on = false;
-      clearInterval(t);
+      clearInterval(timer);
     };
   }, [live.refetchTick, live.stream.scheduleTick]);
   const now = eff ? new Date(eff.now).getTime() : 0;
   return (
     <Panel
       id="dash-schedule"
-      title="Schedule now"
-      link={{ href: hrefFor("scheduler"), label: "Scheduler" }}
+      title={t("dashboard.schedule.title")}
+      link={{
+        href: hrefFor("scheduler"),
+        label: t("dashboard.schedule.link"),
+      }}
     >
-      {eff === null && <p className="gz-panel__sub">Loading the schedule…</p>}
+      {eff === null && (
+        <p className="gz-panel__sub">{t("dashboard.schedule.loading")}</p>
+      )}
       {eff === false && (
-        <p className="gz-panel__sub">The schedule is not available.</p>
+        <p className="gz-panel__sub">{t("dashboard.schedule.unavailable")}</p>
       )}
       {eff && (
         <>
           {eff.in_force.length === 0 ? (
-            <p className="gz-panel__sub">No rule in force, full speed.</p>
+            <p className="gz-panel__sub">{t("dashboard.schedule.noRule")}</p>
           ) : (
             <div className="gz-plain">
               {eff.in_force.map((f) => (
@@ -94,12 +101,14 @@ export function ScheduleCard() {
           )}
           {eff.next ? (
             <p className="gz-panel__sub">
-              Next: {nextRuleParts(eff.next, eff.timezone).name},{" "}
-              {nextRuleParts(eff.next, eff.timezone).rest}, in{" "}
-              {inText(new Date(eff.next.at).getTime() - now)}
+              {t("dashboard.schedule.next", {
+                name: nextRuleParts(eff.next, eff.timezone).name,
+                rest: nextRuleParts(eff.next, eff.timezone).rest,
+                time: inText(new Date(eff.next.at).getTime() - now),
+              })}
             </p>
           ) : (
-            <p className="gz-panel__sub">No change is coming.</p>
+            <p className="gz-panel__sub">{t("dashboard.schedule.noChange")}</p>
           )}
         </>
       )}
@@ -128,13 +137,16 @@ export function CategoriesCard() {
   return (
     <Panel
       id="dash-categories"
-      title="Today by category"
-      link={{ href: hrefFor("statistics"), label: "Statistics" }}
+      title={t("dashboard.categories.title")}
+      link={{
+        href: hrefFor("statistics"),
+        label: t("dashboard.categories.link"),
+      }}
     >
       {rows && rows.length === 0 && (
-        <p className="gz-panel__sub">Nothing has finished today.</p>
+        <p className="gz-panel__sub">{t("dashboard.categories.empty")}</p>
       )}
-      {rows === null && <p className="gz-panel__sub">Loading…</p>}
+      {rows === null && <p className="gz-panel__sub">{t("common.loading")}</p>}
       <div className="gz-servers">
         {(rows ?? []).slice(0, 5).map((r) => (
           <Meter
@@ -142,7 +154,10 @@ export function CategoriesCard() {
             value={r.bytes}
             max={max}
             tone="mint"
-            label={`${r.label || "No category"} · ${r.jobs} ${r.jobs === 1 ? "job" : "jobs"}`}
+            label={t("dashboard.categories.row", {
+              name: r.label || t("dashboard.categories.none"),
+              count: r.jobs,
+            })}
             valueLabel={formatBytes(r.bytes)}
           />
         ))}
@@ -168,13 +183,18 @@ export function ActivityCard() {
   return (
     <Panel
       id="dash-activity"
-      title="Activity"
-      link={{ href: hrefFor("activity"), label: "Activity log" }}
+      title={t("dashboard.activity.title")}
+      link={{
+        href: hrefFor("activity"),
+        label: t("dashboard.activity.link"),
+      }}
     >
       {events && events.length === 0 && (
-        <p className="gz-panel__sub">Nothing has happened yet.</p>
+        <p className="gz-panel__sub">{t("dashboard.activity.empty")}</p>
       )}
-      {events === null && <p className="gz-panel__sub">Loading…</p>}
+      {events === null && (
+        <p className="gz-panel__sub">{t("common.loading")}</p>
+      )}
       <div>
         {(events ?? []).slice(0, 5).map((e) => {
           const look = lookOf(e);
@@ -199,18 +219,24 @@ export function BottleneckCard() {
   return (
     <Panel
       id="dash-bottleneck"
-      title="Bottleneck"
-      link={{ href: hrefFor("diagnostics"), label: "Diagnostics" }}
+      title={t("dashboard.bottleneck.label")}
+      link={{
+        href: hrefFor("diagnostics"),
+        label: t("dashboard.bottleneck.link"),
+      }}
     >
       {!data ? (
-        <p className="gz-panel__sub">Loading the verdict…</p>
+        <p className="gz-panel__sub">{t("dashboard.bottleneck.loading")}</p>
       ) : (
         <>
           <p className="gz-bigtext">{limitLabel(data)}</p>
           <p className="gz-panel__sub">
             {data.cause === "unknown"
               ? localizeRates(data.summary)
-              : `${data.confidence_label} confidence. ${localizeRates(data.summary)}`}
+              : t("dashboard.bottleneck.confidence", {
+                  confidence: data.confidence_label,
+                  summary: localizeRates(data.summary),
+                })}
           </p>
         </>
       )}
@@ -249,13 +275,15 @@ export function QuotaCard() {
   return (
     <Panel
       id="dash-quota"
-      title="Block quota"
-      link={{ href: hrefFor("servers"), label: "Servers" }}
+      title={t("dashboard.quota.title")}
+      link={{ href: hrefFor("servers"), label: t("dashboard.quota.link") }}
     >
       {servers && quota.length === 0 && (
-        <p className="gz-panel__sub">No server has a quota.</p>
+        <p className="gz-panel__sub">{t("dashboard.quota.none")}</p>
       )}
-      {servers === null && <p className="gz-panel__sub">Loading…</p>}
+      {servers === null && (
+        <p className="gz-panel__sub">{t("common.loading")}</p>
+      )}
       <div className="gz-servers">
         {quota.map((s) => {
           const f = forecast[s.id!];
@@ -267,8 +295,10 @@ export function QuotaCard() {
                 <span className="gz-server__name">{s.name}</span>
                 <span className="gz-mono gz-panel__sub">
                   {f?.days_left != null
-                    ? `${Math.round(f.days_left)} days left`
-                    : "no run-out date"}
+                    ? t("dashboard.quota.daysLeft", {
+                        count: Math.round(f.days_left),
+                      })
+                    : t("dashboard.quota.noRunOut")}
                 </span>
               </div>
               <Meter
@@ -277,15 +307,22 @@ export function QuotaCard() {
                 tone="auto"
                 label={
                   cost
-                    ? `Cost ${cost.amount} ${cost.currency} per ${cost.per}`
-                    : "Used"
+                    ? t("dashboard.quota.cost", {
+                        amount: cost.amount,
+                        currency: cost.currency,
+                        per: cost.per,
+                      })
+                    : t("dashboard.quota.used")
                 }
                 valueLabel={`${formatBytes(used)} / ${formatBytes(s.quota_bytes)}`}
               />
               {f?.run_out_date && (
                 <p className="gz-panel__sub">
-                  Runs out{" "}
-                  {new Date(f.run_out_date).toLocaleDateString("en-GB")}
+                  {t("dashboard.quota.runsOut", {
+                    date: new Date(f.run_out_date).toLocaleDateString(
+                      locale() === "en" ? "en-GB" : locale(),
+                    ),
+                  })}
                 </p>
               )}
             </div>

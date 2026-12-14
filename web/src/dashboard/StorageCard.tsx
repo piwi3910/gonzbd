@@ -16,6 +16,8 @@ import {
   Spinner,
 } from "../ds/index.ts";
 import { formatBytes, formatClock } from "../format.ts";
+import { t } from "../i18n/index.ts";
+import { rich } from "./rich.tsx";
 import { navigate } from "../router.ts";
 
 const GIB = 1024 ** 3;
@@ -51,7 +53,7 @@ export function StorageCard({
   });
   const minV = series[minI] ?? 0;
   const labels = [
-    "now",
+    t("dashboard.storage.now"),
     ...[1, 2, 3].map((q) =>
       hhmm(new Date(start + Math.round(((series.length - 1) * q) / 3) * step)),
     ),
@@ -60,7 +62,7 @@ export function StorageCard({
   return (
     <section className="az-card gz-panel" aria-labelledby="dash-storage">
       <h2 id="dash-storage" className="gz-panel__title">
-        Storage
+        {t("dashboard.storage.title")}
       </h2>
       {(info?.dirs ?? []).map((d) => {
         const total = d.total_bytes ?? 0;
@@ -81,25 +83,25 @@ export function StorageCard({
             value={0}
             size="lg"
             label={d.path}
-            valueLabel={d.error ?? "size unknown"}
+            valueLabel={d.error ?? t("dashboard.storage.sizeUnknown")}
           />
         );
       })}
       {info && info.dirs.length === 0 && (
-        <p className="gz-panel__sub">No directories are configured.</p>
+        <p className="gz-panel__sub">{t("dashboard.storage.noDirs")}</p>
       )}
       {vol && series.length > 1 && (
         <div className="gz-forecast">
           <div className="gz-row">
             <span style={{ fontSize: 12, fontWeight: 500 }}>
-              Free space forecast · incomplete
+              {t("dashboard.storage.forecast")}
             </span>
             <span className="gz-mono gz-panel__sub" style={{ margin: 0 }}>
-              GiB free
+              {t("dashboard.storage.gibFree")}
             </span>
           </div>
           <LineChart
-            label="Projected free space on the incomplete volume"
+            label={t("dashboard.storage.chartLabel")}
             series={[
               { data: gib },
               ...(line > 0
@@ -117,21 +119,25 @@ export function StorageCard({
           />
           <p className="gz-panel__sub" style={{ lineHeight: 1.5 }}>
             {vol.intake_paused ? (
-              <>
-                Intake is paused: free space is below the{" "}
-                <b className="gz-warn">{formatBytes(line)}</b> pause line.
-              </>
+              rich((p) => t("dashboard.storage.paused", p), {
+                line: <b className="gz-warn">{formatBytes(line)}</b>,
+              })
             ) : (
               <>
-                Lowest projected free space{" "}
-                <b className="gz-warn">{formatBytes(minV)}</b> at{" "}
-                {hhmm(new Date(start + minI * step))}
+                {rich((p) => t("dashboard.storage.lowest", p), {
+                  min: <b className="gz-warn">{formatBytes(minV)}</b>,
+                  time: hhmm(new Date(start + minI * step)),
+                })}
                 {line > 0 &&
                   (minV >= line
-                    ? `, ${formatBytes(minV - line)} above the pause line.`
-                    : `, ${formatBytes(line - minV)} below the pause line.`)}
+                    ? t("dashboard.storage.above", {
+                        size: formatBytes(minV - line),
+                      })
+                    : t("dashboard.storage.below", {
+                        size: formatBytes(line - minV),
+                      }))}
                 {minI === 0 && series.every((v) => v === series[0])
-                  ? " Nothing is downloading, so the line is flat."
+                  ? t("dashboard.storage.flat")
                   : ""}
               </>
             )}
@@ -145,7 +151,7 @@ export function StorageCard({
           icon="trash-2"
           onClick={() => setCleaning(true)}
         >
-          Clean orphaned files
+          {t("dashboard.storage.clean")}
         </Button>
         <Button
           variant="ghost"
@@ -153,7 +159,7 @@ export function StorageCard({
           icon="settings"
           onClick={() => navigate("settings-storage")}
         >
-          Thresholds
+          {t("dashboard.storage.thresholds")}
         </Button>
       </div>
       {cleaning && (
@@ -193,7 +199,9 @@ export function CleanupDialog({
       },
       (e: unknown) =>
         alive &&
-        setError(e instanceof Error ? e.message : "The scan failed"),
+        setError(
+          e instanceof Error ? e.message : t("dashboard.storage.scanFailed"),
+        ),
     );
     return () => {
       alive = false;
@@ -211,7 +219,9 @@ export function CleanupDialog({
       setResult(r);
       onApplied();
     } catch (e) {
-      setError(e instanceof Error ? e.message : "The cleanup failed");
+      setError(
+        e instanceof Error ? e.message : t("dashboard.storage.cleanupFailed"),
+      );
     } finally {
       setBusy(false);
     }
@@ -224,19 +234,19 @@ export function CleanupDialog({
 
   return (
     <Modal
-      title="Clean orphaned files"
-      description="Files and folders that no job owns. Nothing is removed until you confirm."
+      title={t("dashboard.storage.clean")}
+      description={t("dashboard.storage.cleanHint")}
       onClose={onClose}
       width={640}
       actions={
         result ? (
           <Button size="sm" onClick={onClose}>
-            Done
+            {t("common.done")}
           </Button>
         ) : (
           <>
             <Button variant="secondary" size="sm" onClick={onClose}>
-              Cancel
+              {t("common.cancel")}
             </Button>
             <Button
               variant="danger"
@@ -245,25 +255,32 @@ export function CleanupDialog({
               disabled={busy || picked.size === 0}
               onClick={() => void apply()}
             >
-              {`Remove ${picked.size} ${picked.size === 1 ? "item" : "items"}${bytes > 0 ? ` (${formatBytes(bytes)})` : ""}`}
+              {bytes > 0
+                ? t("dashboard.storage.removeSized", {
+                    count: picked.size,
+                    size: formatBytes(bytes),
+                  })
+                : t("dashboard.storage.remove", { count: picked.size })}
             </Button>
           </>
         )
       }
     >
       {error && (
-        <Alert tone="bad" title="Something went wrong">
+        <Alert tone="bad" title={t("common.somethingWentWrong")}>
           {error}
         </Alert>
       )}
-      {!scan && !error && <Spinner label="Looking for orphaned files…" />}
+      {!scan && !error && <Spinner label={t("dashboard.storage.looking")} />}
       {scan && !result && orphans.length === 0 && (
-        <p className="gz-panel__sub">No orphaned files found.</p>
+        <p className="gz-panel__sub">{t("dashboard.storage.noOrphans")}</p>
       )}
       {scan && !result && orphans.length > 0 && (
         <div className="gz-orphans">
           <Checkbox
-            label={`Select all (${orphans.length})`}
+            label={t("dashboard.storage.selectAll", {
+              count: orphans.length,
+            })}
             checked={picked.size === orphans.length}
             indeterminate={picked.size > 0 && picked.size < orphans.length}
             onChange={() =>
@@ -278,7 +295,9 @@ export function CleanupDialog({
             {orphans.map((o) => (
               <li key={o.path}>
                 <Checkbox
-                  aria-label={`Remove ${o.path}`}
+                  aria-label={t("dashboard.storage.removePath", {
+                    path: o.path,
+                  })}
                   checked={picked.has(o.path)}
                   onChange={() => {
                     const n = new Set(picked);
@@ -289,7 +308,12 @@ export function CleanupDialog({
                 <div>
                   <div className="gz-mono gz-orphans__path">{o.path}</div>
                   <div className="gz-panel__sub" style={{ margin: 0 }}>
-                    {o.kind} in {o.role} · {formatBytes(o.bytes)} · {o.reason}
+                    {t("dashboard.storage.orphanRow", {
+                      kind: o.kind,
+                      role: o.role,
+                      size: formatBytes(o.bytes),
+                      reason: o.reason,
+                    })}
                   </div>
                 </div>
               </li>
@@ -301,10 +325,16 @@ export function CleanupDialog({
         <div role="status">
           <Alert
             tone={result.errors?.length ? "warn" : "good"}
-            title={`Removed ${result.removed?.length ?? 0} ${(result.removed?.length ?? 0) === 1 ? "item" : "items"}, freed ${formatBytes(result.freed_bytes ?? 0)}`}
+            title={t("dashboard.storage.removed", {
+              count: result.removed?.length ?? 0,
+              size: formatBytes(result.freed_bytes ?? 0),
+            })}
           >
             {result.skipped?.length
-              ? `${result.skipped.length} skipped: ${result.skipped[0]?.reason}. `
+              ? t("dashboard.storage.skipped", {
+                  count: result.skipped.length,
+                  reason: result.skipped[0]?.reason ?? "",
+                })
               : ""}
             {result.errors?.join(" ")}
           </Alert>

@@ -9,19 +9,26 @@ import {
   Meter,
   PropertyList,
 } from "../ds/index.ts";
-import { formatBytes, formatDate, formatMoney } from "../format.ts";
+import {
+  formatBytes,
+  formatDate,
+  formatFixed,
+  formatMoney,
+  locale,
+} from "../format.ts";
+import { t } from "../i18n/index.ts";
 import { fetchJobDetail, fetchJobLogs, reprocessJob } from "./actions.ts";
 import {
   downloadedText,
-  FAILURE_TITLE,
+  failureTitle,
   finishedText,
-  OUTCOME_BADGE,
-  STAGE_LABEL,
+  outcomeBadge,
+  stageLabel,
   tookText,
 } from "./model.ts";
 
 const message = (e: unknown) =>
-  e instanceof Error ? e.message : "Something went wrong";
+  e instanceof Error ? e.message : t("common.somethingWentWrong");
 
 const clock = (iso: string) =>
   finishedText(iso).replace(/^.* (\d\d:\d\d)$/, "$1");
@@ -57,7 +64,7 @@ export function Details({
   } | null>(null);
   const [busy, setBusy] = useState(false);
   const f = job.failure;
-  const badge = OUTCOME_BADGE[job.outcome];
+  const badge = outcomeBadge(job.outcome);
 
   useEffect(() => {
     let live = true;
@@ -85,7 +92,7 @@ export function Details({
       await reprocessJob(job.id);
       setRetry({
         kind: "ok",
-        text: "Post-processing started again from the downloaded files. Follow it in the queue.",
+        text: t("history.details.rerunStarted"),
       });
       onChanged();
     } catch (e) {
@@ -104,23 +111,32 @@ export function Details({
     : [];
   const stage = f
     ? attempts.length > 0
-      ? `${STAGE_LABEL[f.stage]} · attempt ${Math.max(...attempts.map((a) => a.attempt))} of ${attempts.length}`
-      : STAGE_LABEL[f.stage]
+      ? t("history.details.stageAttempt", {
+          stage: stageLabel(f.stage),
+          attempt: Math.max(...attempts.map((a) => a.attempt)),
+          total: attempts.length,
+        })
+      : stageLabel(f.stage)
     : "";
   const took = [
-    job.download_seconds > 0 && `${tookText(job.download_seconds)} download`,
+    job.download_seconds > 0 &&
+      t("history.details.tookDownload", {
+        time: tookText(job.download_seconds),
+      }),
     job.postprocess_seconds > 0 &&
-      `${tookText(job.postprocess_seconds)} post-process`,
+      t("history.details.tookPostprocess", {
+        time: tookText(job.postprocess_seconds),
+      }),
   ]
     .filter(Boolean)
     .join(" · ");
   const props: { label: string; value: ReactNode; mono?: boolean }[] = [
-    { label: "Job id", value: job.id, mono: true },
-    ...(f ? [{ label: "Stage", value: stage }] : []),
+    { label: t("history.details.jobId"), value: job.id, mono: true },
+    ...(f ? [{ label: t("history.details.stage"), value: stage }] : []),
     ...(job.downloaded_bytes > 0 && job.bytes > 0
       ? [
           {
-            label: "Downloaded",
+            label: t("history.details.downloaded"),
             value: downloadedText(job.downloaded_bytes, job.bytes),
           },
         ]
@@ -128,50 +144,88 @@ export function Details({
     ...(f && job.kept
       ? [
           {
-            label: "Kept files",
+            label: t("history.details.keptFiles"),
             mono: true,
             value: (
               <>
                 {job.kept.dir}
                 <br />
                 <small>
-                  {job.kept.files.toLocaleString()}{" "}
-                  {job.kept.files === 1 ? "file" : "files"} ·{" "}
-                  {formatBytes(job.kept.bytes)}
-                  {job.kept.truncated ? " or more" : ""}
+                  {t(
+                    job.kept.truncated
+                      ? "history.details.keptCountMore"
+                      : "history.details.keptCount",
+                    {
+                      count: job.kept.files,
+                      size: formatBytes(job.kept.bytes),
+                    },
+                  )}
                 </small>
               </>
             ),
           },
         ]
       : []),
-    { label: "Size", value: job.bytes > 0 ? formatBytes(job.bytes) : "—" },
-    ...(took ? [{ label: "Took", value: took }] : []),
+    {
+      label: t("history.details.size"),
+      value: job.bytes > 0 ? formatBytes(job.bytes) : "—",
+    },
+    ...(took ? [{ label: t("history.details.took"), value: took }] : []),
     ...(job.cost != null
-      ? [{ label: "Cost", value: formatMoney(job.cost, job.currency) }]
+      ? [
+          {
+            label: t("history.details.cost"),
+            value: formatMoney(job.cost, job.currency),
+          },
+        ]
       : []),
-    { label: "Added", value: formatDate(job.created_at) },
-    { label: "Finished", value: formatDate(job.updated_at) },
-    ...(job.archived ? [{ label: "Archive", value: "In the archive" }] : []),
+    { label: t("history.details.added"), value: formatDate(job.created_at) },
+    { label: t("history.details.finished"), value: formatDate(job.updated_at) },
+    ...(job.archived
+      ? [
+          {
+            label: t("history.details.archive"),
+            value: t("history.details.inArchive"),
+          },
+        ]
+      : []),
     ...(job.output_path
-      ? [{ label: "Output", value: job.output_path, mono: true }]
+      ? [
+          {
+            label: t("history.details.output"),
+            value: job.output_path,
+            mono: true,
+          },
+        ]
       : []),
     ...(job.reported_to
       ? [
           {
-            label: "Added by",
+            label: t("history.details.addedBy"),
             value:
               job.state === "cancelled"
                 ? job.reported_to
-                : `${job.reported_to} · status ${job.state === "failed" ? "Failed" : "Completed"}`,
+                : t("history.details.addedByStatus", {
+                    app: job.reported_to,
+                    status:
+                      job.state === "failed"
+                        ? t("history.model.outcome.failed")
+                        : t("history.model.outcome.completed"),
+                  }),
           },
         ]
       : []),
   ];
 
   const description = f
-    ? `Failed at ${STAGE_LABEL[f.stage].toLowerCase()} · ${clock(job.updated_at)}`
-    : `${badge.label} · ${finishedText(job.updated_at)}`;
+    ? t("history.details.failedAt", {
+        stage: stageLabel(f.stage).toLocaleLowerCase(locale()),
+        time: clock(job.updated_at),
+      })
+    : t("history.details.outcomeAt", {
+        outcome: badge.label,
+        time: finishedText(job.updated_at),
+      });
   const transitions = detail?.transitions ?? [];
 
   const footer = f ? (
@@ -182,7 +236,7 @@ export function Details({
         icon="trash-2"
         onClick={() => onRemove(job, true)}
       >
-        Delete files
+        {t("history.details.deleteFiles")}
       </Button>
       <Button
         variant="secondary"
@@ -190,7 +244,7 @@ export function Details({
         icon="circle-check"
         onClick={() => onMarkCompleted(job)}
       >
-        Mark as completed
+        {t("history.details.markCompleted")}
       </Button>
       <Button
         variant="secondary"
@@ -199,10 +253,10 @@ export function Details({
         disabled={busy}
         onClick={() => void rerun()}
       >
-        Retry post-processing
+        {t("history.details.retryPostprocess")}
       </Button>
       <Button size="sm" icon="rotate-ccw" onClick={() => onRetry(job)}>
-        Retry download
+        {t("history.details.retryDownload")}
       </Button>
     </>
   ) : (
@@ -213,14 +267,14 @@ export function Details({
         icon="trash-2"
         onClick={() => onRemove(job, true)}
       >
-        Delete files
+        {t("history.details.deleteFiles")}
       </Button>
       <Button
         variant="secondary"
         size="sm"
         onClick={() => onRemove(job, false)}
       >
-        Remove from history
+        {t("history.details.removeFromHistory")}
       </Button>
     </>
   );
@@ -235,16 +289,15 @@ export function Details({
       footer={footer}
     >
       {f && (
-        <Alert tone="bad" title={FAILURE_TITLE[f.code]}>
-          {f.reason || "No explanation was recorded for this job."}
+        <Alert tone="bad" title={failureTitle(f.code)}>
+          {f.reason || t("history.details.noExplanation")}
           {f.short_blocks > 0 &&
-            ` par2 is still short by ${f.short_blocks.toLocaleString()} ${f.short_blocks === 1 ? "block" : "blocks"}.`}
+            t("history.details.shortBlocks", { count: f.short_blocks })}
         </Alert>
       )}
       {job.marked_completed && (
-        <Alert tone="info" title="Marked as completed by hand">
-          This job failed and was marked completed. Its files were left where
-          they are and no completion was announced.
+        <Alert tone="info" title={t("history.details.markedTitle")}>
+          {t("history.details.markedBody")}
         </Alert>
       )}
       {!f && !job.marked_completed && job.explanation && (
@@ -254,8 +307,8 @@ export function Details({
       )}
       {retry?.kind === "ok" && <Alert tone="good" title={retry.text} />}
       {retry?.kind === "refused" && (
-        <Alert tone="warn" title="Cannot run post-processing again">
-          {retry.text} Retry the download instead, or add the NZB again.
+        <Alert tone="warn" title={t("history.details.cannotRerun")}>
+          {t("history.details.cannotRerunBody", { text: retry.text })}
         </Alert>
       )}
       {retry?.kind === "error" && <Alert tone="bad" title={retry.text} />}
@@ -264,65 +317,88 @@ export function Details({
 
       {f && f.missing_by_server.length > 0 && (
         <>
-          <h3 className="gz-drawer-h">Missing by server</h3>
+          <h3 className="gz-drawer-h">
+            {t("history.details.missingByServer")}
+          </h3>
           {f.missing_by_server.map((m) => (
             <Meter
               key={m.server}
               value={m.percent}
               tone="bad"
               label={m.server}
-              valueLabel={`${m.percent.toFixed(1)}% missing`}
+              valueLabel={t("history.details.missingPercent", {
+                percent: formatFixed(m.percent, 1),
+              })}
             />
           ))}
         </>
       )}
 
       {f && (
-        <Callout kind="note" title="What happens next">
+        <Callout kind="note" title={t("history.details.whatNext")}>
           {job.reported_to
-            ? `${job.reported_to} sees the failure on its next poll and can look for another release. `
+            ? t("history.details.appSeesFailure", { app: job.reported_to })
             : ""}
           {job.downloaded_bytes > 0 && job.kept
-            ? `Retrying here re-uses the ${formatBytes(job.downloaded_bytes)} already downloaded.`
-            : "Retrying here queues the job again; files kept from the failed run are re-used."}
+            ? t("history.details.retryReuses", {
+                size: formatBytes(job.downloaded_bytes),
+              })
+            : t("history.details.retryQueues")}
         </Callout>
       )}
 
-      <h3 className="gz-drawer-h">Stage logs</h3>
+      <h3 className="gz-drawer-h">{t("history.details.stageLogs")}</h3>
       {err && <Alert tone="bad" title={err} />}
-      {!err && !logs && <p className="gz-drawer-note">Loading…</p>}
+      {!err && !logs && <p className="gz-drawer-note">{t("common.loading")}</p>}
       {logs && logs.stages.length === 0 && (
-        <p className="gz-drawer-note">No post-processing ran for this job.</p>
+        <p className="gz-drawer-note">{t("history.details.noPostprocess")}</p>
       )}
       {logs?.stages.map((s, i) => (
         <details key={i} className="gz-stage-log">
           <summary>
-            {s.stage}, attempt {s.attempt}:{" "}
-            {s.ok ? "succeeded" : s.finished_at ? "failed" : "did not finish"}
+            {t("history.details.stageSummary", {
+              stage: s.stage,
+              attempt: s.attempt,
+              result: s.ok
+                ? t("history.details.stageOk")
+                : s.finished_at
+                  ? t("history.details.stageFailed")
+                  : t("history.details.stageUnfinished"),
+            })}
           </summary>
           {s.error && <p className="gz-stage-log__err">{s.error}</p>}
-          {s.outcome && <p className="gz-drawer-note">Outcome: {s.outcome}</p>}
+          {s.outcome && (
+            <p className="gz-drawer-note">
+              {t("history.details.stageOutcome", { outcome: s.outcome })}
+            </p>
+          )}
           <pre
             tabIndex={0}
-            aria-label={`Log of ${s.stage}, attempt ${s.attempt}`}
+            aria-label={t("history.details.logAria", {
+              stage: s.stage,
+              attempt: s.attempt,
+            })}
           >
-            {s.log || "(no output)"}
+            {s.log || t("history.details.noOutput")}
           </pre>
         </details>
       ))}
 
       {transitions.length > 0 && (
         <details className="gz-stage-log">
-          <summary>State changes</summary>
-          <ol className="gz-transitions" aria-label="State changes">
-            {transitions.map((t, i) => (
+          <summary>{t("history.details.stateChanges")}</summary>
+          <ol
+            className="gz-transitions"
+            aria-label={t("history.details.stateChanges")}
+          >
+            {transitions.map((tr, i) => (
               <li key={i}>
-                <time dateTime={t.at}>{formatDate(t.at)}</time>{" "}
-                {t.from || "start"} &rarr; {t.to}
-                {t.explanation && (
+                <time dateTime={tr.at}>{formatDate(tr.at)}</time>{" "}
+                {tr.from || t("history.details.start")} &rarr; {tr.to}
+                {tr.explanation && (
                   <span className="gz-drawer-note">
                     {" "}
-                    &mdash; {t.explanation}
+                    &mdash; {tr.explanation}
                   </span>
                 )}
               </li>
