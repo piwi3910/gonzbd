@@ -1,15 +1,13 @@
-import { AppSection } from "./AppSection.tsx";
 import type { Push } from "./common.tsx";
-import { MetricsSection } from "./MetricsSection.tsx";
+import { WebhookHistory } from "./WebhookHistory.tsx";
 import { WebhooksCard } from "./WebhooksCard.tsx";
 
-/** Webhooks and app: outgoing webhooks, the installable app with push, quiet hours and the metrics endpoint. */
+/** Webhooks: the outgoing webhooks and the history of every fire. The app and metrics have their own panes. */
 export function WebhooksPane({ push }: { push: Push }) {
   return (
     <>
       <WebhooksCard push={push} />
-      <AppSection push={push} />
-      <MetricsSection push={push} />
+      <WebhookHistory />
     </>
   );
 }

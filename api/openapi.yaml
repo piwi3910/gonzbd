@@ -1410,7 +1410,7 @@ paths:
               properties:
                 channels:
                   type: array
-                  maxItems: 20
+                  maxItems: 50
                   items: { $ref: "#/components/schemas/NotificationChannel" }
       responses:
         "200":
@@ -1440,6 +1440,159 @@ paths:
                   at: { type: string, format: date-time }
         "404": { $ref: "#/components/responses/Error" }
         "502": { $ref: "#/components/responses/Error" }
+        "501": { $ref: "#/components/responses/Error" }
+  /api/v1/notifications/log:
+    get:
+      summary: Notification log (GONZBD-207)
+      description: >
+        Every event that fired, newest first, with each delivery attempt to a
+        channel, a webhook or a web push device: the channel name and type, the
+        result (ok, retrying, failed or skipped, with the reason for a skip such
+        as quiet hours or a category filter) and the error. An event that no
+        channel wanted has no deliveries. The filters keep the events with a
+        matching delivery. One store serves channels, webhooks and push; it is
+        pruned by age and count (see retention). Live clients get an
+        aggregated "notifications" topic event per event that changed.
+      parameters:
+        - { name: event, in: query, schema: { type: string } }
+        - {
+            name: kind,
+            in: query,
+            schema: { type: string, enum: [channel, webhook, push] },
+          }
+        - {
+            name: target,
+            in: query,
+            description: A channel or webhook id.,
+            schema: { type: string },
+          }
+        - {
+            name: result,
+            in: query,
+            schema: { type: string, enum: [ok, retrying, failed, skipped] },
+          }
+        - {
+            name: before,
+            in: query,
+            description: The next cursor of the previous page.,
+            schema: { type: integer },
+          }
+        - {
+            name: limit,
+            in: query,
+            schema: { type: integer, minimum: 1, maximum: 200, default: 50 },
+          }
+      responses:
+        "200":
+          description: One page.
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  events:
+                    type: array
+                    items: { $ref: "#/components/schemas/NotificationLogEvent" }
+                  next:
+                    {
+                      type: integer,
+                      description: The cursor of the next page; absent at the end.,
+                    }
+                  event_keys: { type: array, items: { type: string } }
+                  targets:
+                    type: array
+                    items:
+                      { $ref: "#/components/schemas/NotificationLogTarget" }
+                  retention:
+                    { $ref: "#/components/schemas/NotificationRetention" }
+        "400": { $ref: "#/components/responses/Error" }
+        "501": { $ref: "#/components/responses/Error" }
+  /api/v1/notifications/log/retention:
+    get:
+      summary: How long the notification log is kept
+      responses:
+        "200":
+          description: The retention.
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/NotificationRetention" }
+        "501": { $ref: "#/components/responses/Error" }
+    put:
+      summary: Set how long the notification log is kept
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/NotificationRetention" }
+      responses:
+        "200":
+          description: The stored retention; older entries are pruned at once.
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/NotificationRetention" }
+        "400": { $ref: "#/components/responses/Error" }
+        "501": { $ref: "#/components/responses/Error" }
+  /api/v1/notifications/log/deliveries/{id}/resend:
+    post:
+      summary: Send a failed delivery again
+      description: >
+        Queues the event of a failed delivery to the same channel, webhook or
+        device as a new attempt, recorded on the same event.
+      parameters:
+        - { name: id, in: path, required: true, schema: { type: integer } }
+      responses:
+        "202":
+          description: Queued.
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  ok: { type: boolean }
+        "400": { $ref: "#/components/responses/Error" }
+        "404": { $ref: "#/components/responses/Error" }
+        "409": { $ref: "#/components/responses/Error" }
+        "501": { $ref: "#/components/responses/Error" }
+  /api/v1/webhooks/history:
+    get:
+      summary: Webhook history (GONZBD-207)
+      description: >
+        Every webhook fire, one row per attempt, newest first: what (event,
+        webhook), when (time, duration), how (method, whether it was signed,
+        a scrubbed body preview, the response status and start of the body,
+        the attempt number). The same store as the notification log.
+      parameters:
+        - { name: webhook, in: query, schema: { type: string } }
+        - { name: event, in: query, schema: { type: string } }
+        - {
+            name: result,
+            in: query,
+            schema: { type: string, enum: [ok, retrying, failed, skipped] },
+          }
+        - { name: before, in: query, schema: { type: integer } }
+        - {
+            name: limit,
+            in: query,
+            schema: { type: integer, minimum: 1, maximum: 200, default: 50 },
+          }
+      responses:
+        "200":
+          description: One page.
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  deliveries:
+                    type: array
+                    items: { $ref: "#/components/schemas/NotificationDelivery" }
+                  next: { type: integer }
+                  event_keys: { type: array, items: { type: string } }
+                  webhooks:
+                    type: array
+                    items:
+                      { $ref: "#/components/schemas/NotificationLogTarget" }
+        "400": { $ref: "#/components/responses/Error" }
         "501": { $ref: "#/components/responses/Error" }
   /api/v1/webhooks:
     get:
@@ -6877,7 +7030,12 @@ components:
       required: [kind, name]
       properties:
         id: { type: string }
-        kind: { type: string, enum: [ntfy, webhook, email, apprise] }
+        kind:
+          type: string
+          description: >
+            ntfy, webhook, email or apprise (settings in the typed config
+            fields), or the kind of a provider listed in types of the channel
+            list (settings in config.fields, named as that provider's schema).
         name: { type: string }
         enabled: { type: boolean }
         events:
@@ -6886,6 +7044,7 @@ components:
             type: string
             enum:
               [
+                job.added,
                 job.failed,
                 job.completed,
                 disk.low,
@@ -6914,6 +7073,14 @@ components:
             from: { type: string }
             to: { type: string }
             tag: { type: string }
+            fields:
+              type: object
+              additionalProperties: { type: string }
+              description: >
+                The settings of every other kind, by the field names of its
+                schema in types. Fields the schema marks secret (tokens,
+                passwords, webhook URLs that carry a token) are masked as
+                "********" in responses and kept when sent back masked.
         last:
           type: object
           description: The last delivery; absent before the first.
@@ -6928,6 +7095,105 @@ components:
           type: array
           items: { $ref: "#/components/schemas/NotificationChannel" }
         events: { type: array, items: { type: string } }
+        types:
+          type: array
+          description: >
+            Every kind of channel, grouped for the Add channel menu, with the
+            schema its form is built from.
+          items: { $ref: "#/components/schemas/NotificationChannelType" }
+    NotificationChannelType:
+      type: object
+      required: [kind, label, group]
+      properties:
+        kind: { type: string }
+        label: { type: string }
+        group:
+          type: string
+          enum: [Chat, Push, Email, Home and media, Other]
+        summary: { type: string }
+        docs: { type: string, description: The provider's own documentation. }
+        builtin:
+          type: boolean
+          description: >
+            True for ntfy, webhook, email and Apprise, which have their own
+            typed settings and form.
+        fields:
+          type: array
+          items:
+            type: object
+            required: [name, label, type]
+            properties:
+              name: { type: string }
+              label: { type: string }
+              type: { type: string, enum: [text, url, number, select] }
+              required: { type: boolean }
+              secret: { type: boolean }
+              help: { type: string }
+              placeholder: { type: string }
+              default: { type: string }
+              options:
+                type: array
+                items:
+                  type: object
+                  properties:
+                    value: { type: string }
+                    label: { type: string }
+    NotificationDelivery:
+      type: object
+      description: >
+        One delivery attempt. No secret is stored: target is the host and path
+        of the call with token-like path segments and the query removed;
+        request is a body preview and response_body the start of the answer,
+        both scrubbed.
+      properties:
+        id: { type: integer }
+        event_id: { type: integer }
+        kind: { type: string, enum: [channel, webhook, push] }
+        target_id: { type: string }
+        target_name: { type: string }
+        method:
+          type: string
+          description: The channel type, e.g. discord, email, webhook or push.
+        at: { type: string, format: date-time }
+        event: { type: string }
+        attempt: { type: integer }
+        status: { type: string, enum: [ok, retrying, failed, skipped] }
+        reason: { type: string, description: Why a delivery was skipped. }
+        duration_ms: { type: integer }
+        http_method: { type: string }
+        target: { type: string }
+        signed: { type: boolean }
+        request: { type: string }
+        response_code: { type: integer }
+        response_body: { type: string }
+        error: { type: string }
+    NotificationLogEvent:
+      type: object
+      properties:
+        id: { type: integer }
+        at: { type: string, format: date-time }
+        type: { type: string, description: The event key, or test. }
+        level: { type: string }
+        source: { type: string }
+        subject: { type: string, description: The job name, or the title. }
+        message: { type: string }
+        target_type: { type: string }
+        target_id: { type: string }
+        deliveries:
+          type: array
+          items: { $ref: "#/components/schemas/NotificationDelivery" }
+    NotificationLogTarget:
+      type: object
+      properties:
+        kind: { type: string, enum: [channel, webhook, push] }
+        id: { type: string }
+        name: { type: string }
+        method: { type: string }
+    NotificationRetention:
+      type: object
+      properties:
+        days: { type: integer, minimum: 1, maximum: 365 }
+        max_events: { type: integer, minimum: 100, maximum: 100000 }
     SabAppliedItem:
       type: object
       properties:

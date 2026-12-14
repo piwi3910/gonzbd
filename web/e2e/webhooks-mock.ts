@@ -118,6 +118,94 @@ export function webhooksRoute(
       });
     case "POST /api/v1/webhooks/preview":
       return ok({ payload: completedPayload });
+    case "GET /api/v1/webhooks/history": // GONZBD-207
+      return ok({
+        deliveries: [
+          {
+            id: 3,
+            event_id: 7,
+            kind: "webhook",
+            target_id: "jellyfin",
+            target_name: "Jellyfin library scan",
+            method: "webhook",
+            at: today("15:06"),
+            event: "job.completed",
+            attempt: 2,
+            status: "failed",
+            duration_ms: 1214,
+            http_method: "POST",
+            target: "jellyfin.lan/Library/Refresh",
+            signed: false,
+            request:
+              '{"event":"job.completed","title":"Cosmos.Laundromat.2160p completed"}',
+            response_code: 500,
+            response_body: "Internal Server Error",
+            error: "the endpoint answered 500 Internal Server Error",
+          },
+          {
+            id: 2,
+            event_id: 7,
+            kind: "webhook",
+            target_id: "jellyfin",
+            target_name: "Jellyfin library scan",
+            method: "webhook",
+            at: today("15:05"),
+            event: "job.completed",
+            attempt: 1,
+            status: "retrying",
+            duration_ms: 187,
+            http_method: "POST",
+            target: "jellyfin.lan/Library/Refresh",
+            signed: false,
+            request:
+              '{"event":"job.completed","title":"Cosmos.Laundromat.2160p completed"}',
+            response_code: 500,
+            response_body: "Internal Server Error",
+            error: "the endpoint answered 500 Internal Server Error",
+          },
+          {
+            id: 1,
+            event_id: 5,
+            kind: "webhook",
+            target_id: "ha",
+            target_name: "Home Assistant",
+            method: "webhook",
+            at: today("12:41"),
+            event: "job.failed",
+            attempt: 1,
+            status: "ok",
+            duration_ms: 96,
+            http_method: "POST",
+            target: "ha.lan/api/webhook/…",
+            signed: true,
+            request: '{"event":"job.failed","title":"Elephants.Dream failed"}',
+            response_code: 200,
+          },
+        ],
+        event_keys: [
+          "job.added",
+          "job.completed",
+          "job.failed",
+          "disk.low",
+          "server.down",
+          "queue.finished",
+          "test",
+        ],
+        webhooks: [
+          {
+            kind: "webhook",
+            id: "jellyfin",
+            name: "Jellyfin library scan",
+            method: "webhook",
+          },
+          {
+            kind: "webhook",
+            id: "ha",
+            name: "Home Assistant",
+            method: "webhook",
+          },
+        ],
+      });
     case "GET /api/v1/webhooks/jellyfin/deliveries":
       return ok({
         deliveries: [

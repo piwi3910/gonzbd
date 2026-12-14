@@ -248,7 +248,8 @@ export function activityCsv(events: ActivityEvent[]): string {
 
 // ---- notification channels ----
 
-export type ChannelKind = "ntfy" | "webhook" | "email" | "apprise";
+/** A channel kind: ntfy, webhook, email, apprise or a provider of the schema. */
+export type ChannelKind = string;
 
 export interface ChannelConfig {
   url?: string;
@@ -263,6 +264,8 @@ export interface ChannelConfig {
   from?: string;
   to?: string;
   tag?: string;
+  /** The settings of a provider channel, by the field names of its schema. */
+  fields?: Record<string, string>;
 }
 
 export interface Channel {
@@ -275,14 +278,41 @@ export interface Channel {
   last?: { at: string; ok: boolean; error?: string };
 }
 
+/** One setting of a provider, as the API describes it. */
+export interface ChannelField {
+  name: string;
+  label: string;
+  type: "text" | "url" | "number" | "select";
+  required?: boolean;
+  secret?: boolean;
+  help?: string;
+  placeholder?: string;
+  default?: string;
+  options?: { value: string; label: string }[];
+}
+
+/** A kind of channel: where it sits in the Add channel menu and its form. */
+export interface ChannelType {
+  kind: string;
+  label: string;
+  group: string;
+  summary?: string;
+  docs?: string;
+  /** Has its own form (ntfy, webhook, email, Apprise). */
+  builtin?: boolean;
+  fields?: ChannelField[];
+}
+
 export interface ChannelList {
   channels: Channel[];
   events: string[];
+  types?: ChannelType[];
 }
 
 export const MASK = "********";
 
 export const EVENT_LABELS: Record<string, string> = {
+  "job.added": "Job added",
   "job.failed": "Job failed",
   "job.completed": "Job completed",
   "disk.low": "Disk below threshold",
@@ -291,15 +321,19 @@ export const EVENT_LABELS: Record<string, string> = {
   "update.available": "Update available",
 };
 
-export const KIND_LABELS: Record<ChannelKind, string> = {
-  ntfy: "ntfy",
-  webhook: "Webhook",
-  email: "Email",
-  apprise: "Apprise",
-};
+/** The groups of the Add channel menu, in order. */
+export const GROUPS = ["Chat", "Push", "Email", "Home and media", "Other"];
+
+/** The kinds a server that predates the schema still offers. */
+export const BUILTIN_TYPES: ChannelType[] = [
+  { kind: "ntfy", label: "ntfy", group: "Push", builtin: true },
+  { kind: "webhook", label: "Webhook", group: "Other", builtin: true },
+  { kind: "email", label: "Email (SMTP)", group: "Email", builtin: true },
+  { kind: "apprise", label: "Apprise", group: "Other", builtin: true },
+];
 
 /** The line under a channel's name: where it sends to. */
-export function channelSummary(c: Channel): string {
+export function channelSummary(c: Channel, type?: ChannelType): string {
   const g = c.config;
   switch (c.kind) {
     case "ntfy": {
@@ -320,4 +354,5 @@ export function channelSummary(c: Channel): string {
     case "apprise":
       return "POST to an Apprise API endpoint";
   }
+  return type?.summary ?? type?.label ?? c.kind;
 }

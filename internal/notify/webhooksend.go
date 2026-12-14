@@ -65,6 +65,11 @@ type WebhookResult struct {
 	// Retry says whether another try could help: a network error, a 5xx
 	// answer, 408 or 429. Other answers will not change by repeating.
 	Retry bool
+	// What the call was, for the log: no secret in any of them.
+	Method  string
+	Target  string // host and path
+	Request string // body preview
+	Signed  bool
 }
 
 // OK reports whether the endpoint answered 2xx.
@@ -74,7 +79,7 @@ func (r WebhookResult) OK() bool { return r.Err == "" }
 // its headers refer to. The result carries no secret.
 func (s *Sender) SendWebhook(ctx context.Context, w Webhook, secrets map[string]string, m Message, job *JobInfo, deliveryID string) WebhookResult {
 	start := time.Now()
-	scrub := []string{w.SigningSecret}
+	scrub := append([]string{w.SigningSecret}, urlParts(w.URL, true)...)
 	for _, v := range secrets {
 		scrub = append(scrub, v)
 	}
@@ -94,8 +99,14 @@ func (s *Sender) SendWebhook(ctx context.Context, w Webhook, secrets map[string]
 	if method == "" {
 		method = http.MethodPost
 	}
+	about := WebhookResult{Method: method, Target: SafeTarget(w.URL, scrub), Signed: w.SigningSecret != ""}
+	if method != http.MethodGet {
+		about.Request = SafePreview(payload, scrub)
+	}
 	fail := func(err error, retry bool) WebhookResult {
-		return WebhookResult{Err: cleanText(err.Error(), scrub), Duration: time.Since(start), Retry: retry}
+		r := about
+		r.Err, r.Duration, r.Retry = cleanText(err.Error(), scrub), time.Since(start), retry
+		return r
 	}
 	target, body := w.URL, io.Reader(bytes.NewReader(payload))
 	if method == http.MethodGet {
@@ -135,7 +146,8 @@ func (s *Sender) SendWebhook(ctx context.Context, w Webhook, secrets map[string]
 	}
 	defer func() { _ = resp.Body.Close() }()
 	raw, _ := io.ReadAll(io.LimitReader(resp.Body, MaxResponseBody*2))
-	res := WebhookResult{Code: resp.StatusCode, Body: cleanBody(string(raw), scrub), Duration: time.Since(start)}
+	res := about
+	res.Code, res.Body, res.Duration = resp.StatusCode, cleanBody(string(raw), scrub), time.Since(start)
 	if resp.StatusCode < 200 || resp.StatusCode > 299 {
 		res.Err = "the endpoint answered " + resp.Status
 		res.Retry = resp.StatusCode >= 500 || resp.StatusCode == http.StatusTooManyRequests || resp.StatusCode == http.StatusRequestTimeout

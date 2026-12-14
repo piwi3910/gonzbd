@@ -5,6 +5,7 @@ import { navigate } from "../router.ts";
 import { PageHead } from "../shell/PageHead.tsx";
 import { useToasts } from "../ui/toasts.tsx";
 import { AboutPane } from "./AboutPane.tsx";
+import { AppSection } from "./AppSection.tsx";
 import { AppearancePane } from "./AppearancePane.tsx";
 import { BackupPane } from "./BackupPane.tsx";
 import { PlannedPane, type Push } from "./common.tsx";
@@ -13,6 +14,8 @@ import { GeneralPane } from "./GeneralPane.tsx";
 import { errorText } from "./helpers.ts";
 import { IntegrationsPane } from "./IntegrationsPane.tsx";
 import { NetworkPane } from "./NetworkPane.tsx";
+import { MetricsSection } from "./MetricsSection.tsx";
+import { NotificationLog } from "./NotificationLog.tsx";
 import { NotificationsSlot } from "./NotificationsSlot.tsx";
 import { PANES, paneFor, paneLabel, rowFor } from "./panes.ts";
 import { PostProcessSection } from "./PostProcessSection.tsx";
@@ -43,13 +46,22 @@ function Body({
     case "integrations":
       return <IntegrationsPane push={push} row={row} />;
     case "notifications":
-      return <NotificationsSlot />;
+      return (
+        <>
+          <NotificationsSlot />
+          <NotificationLog />
+        </>
+      );
     case "watch":
       return <WatchSection push={push} />;
     case "users":
       return <UsersPane />;
     case "webhooks":
       return <WebhooksPane push={push} />;
+    case "app":
+      return <AppSection push={push} />;
+    case "metrics":
+      return <MetricsSection push={push} />;
     case "backup":
       return <BackupPane push={push} tick={tick} />;
     case "general":

@@ -8,6 +8,8 @@ import (
 	"net/http"
 	"net/url"
 	"slices"
+	"strconv"
+	"strings"
 	"sync"
 	"sync/atomic"
 	"time"
@@ -55,6 +57,14 @@ type Options struct {
 	// Proxy is the outbound proxy of webhook calls (GONZBD-154); nil uses
 	// none. Ignored when Sender is set.
 	Proxy func(*http.Request) (*url.URL, error)
+	// PublicURL is the address users reach gonzbd at, for links to jobs in
+	// messages (GONZBD-207); empty sends none. Ignored when Sender is set.
+	PublicURL string
+	// Log records every event and delivery (GONZBD-207); nil makes one on the
+	// channel repository's store, and none when there is no repository.
+	Log *Log
+	// Publish sends an aggregated live event (events.Bus.Publish); optional.
+	Publish func(topic, key string, data any)
 }
 
 // What a delivery goes to.
@@ -72,6 +82,7 @@ type delivery struct {
 	push    []byte // the JSON a push carries
 	attempt int
 	callID  string // webhook call id, kept over retries
+	eventID int64  // the notification log entry of the event; 0 when not logged
 }
 
 // Dispatcher sends activity to the channels, webhooks and devices that
@@ -89,6 +100,10 @@ type Dispatcher struct {
 func NewDispatcher(o Options) *Dispatcher {
 	if o.Sender == nil {
 		o.Sender = NewSenderVia(o.Proxy)
+		o.Sender.PublicURL = o.PublicURL
+	}
+	if o.Log == nil && o.Repo != nil {
+		o.Log = NewLog(o.Repo.st)
 	}
 	if o.Logger == nil {
 		o.Logger = slog.Default()
@@ -125,9 +140,11 @@ func (d *Dispatcher) JobAdded(j JobInfo) {
 	})
 }
 
-// fanOut queues m for every channel, webhook and device that wants key.
+// fanOut queues m for every channel, webhook and device that wants key, and
+// records the event and its skipped deliveries in the notification log.
 func (d *Dispatcher) fanOut(key string, m Message) {
 	ctx := context.Background()
+	eid := d.logEvent(ctx, m)
 	if d.o.Repo != nil {
 		chans, err := d.o.Repo.List(ctx)
 		if err != nil {
@@ -135,19 +152,83 @@ func (d *Dispatcher) fanOut(key string, m Message) {
 		}
 		for _, c := range chans {
 			if c.Enabled && slices.Contains(c.Events, key) {
-				d.enqueue(delivery{kind: toChannel, id: c.ID, msg: m, attempt: 1})
+				if p, ok := providerOf(c.Kind); ok && len(p.Events) > 0 && !slices.Contains(p.Events, key) {
+					d.logSkip(ctx, eid, m, Delivery{Kind: TargetChannel, TargetID: c.ID, TargetName: c.Name, Method: c.Kind}, "this channel type only acts on "+strings.Join(p.Events, ", "))
+					continue
+				}
+				d.enqueue(delivery{kind: toChannel, id: c.ID, msg: m, attempt: 1, eventID: eid})
 			}
 		}
 	}
 	if d.o.Webhooks != nil {
-		d.fanOutWebhooks(ctx, key, m)
+		d.fanOutWebhooks(ctx, key, m, eid)
 	}
 	if d.o.Push != nil {
-		d.fanOutPush(ctx, key, m)
+		d.fanOutPush(ctx, key, m, eid)
 	}
 }
 
-func (d *Dispatcher) fanOutWebhooks(ctx context.Context, key string, m Message) {
+// logEvent records an event that fired and tells live clients.
+func (d *Dispatcher) logEvent(ctx context.Context, m Message) int64 {
+	if d.o.Log == nil {
+		return 0
+	}
+	subject := m.Title
+	if m.TargetType == "job" && m.TargetID != "" && d.o.Job != nil {
+		if j, ok := d.o.Job(ctx, m.TargetID); ok && j.Name != "" {
+			subject = j.Name
+		}
+	}
+	mk := m
+	mk.Type = logKey(m.Type)
+	id, err := d.o.Log.RecordEvent(ctx, mk, subject)
+	if err != nil {
+		d.o.Logger.Warn("notifications: logging an event", "err", err)
+		return 0
+	}
+	d.publishLog(id)
+	return id
+}
+
+// logKey is the event key the log files an activity type under.
+func logKey(t string) string {
+	if k := EventKey(t); k != "" {
+		return k
+	}
+	return t
+}
+
+// publishLog tells live clients the log of event id changed. The bus keeps
+// the latest per event, so a burst of attempts is one message.
+func (d *Dispatcher) publishLog(eventID int64) {
+	if d.o.Publish != nil && eventID != 0 {
+		d.o.Publish("notifications", strconv.FormatInt(eventID, 10), map[string]int64{"event_id": eventID})
+	}
+}
+
+// logDelivery records one attempt of x.
+func (d *Dispatcher) logDelivery(ctx context.Context, x delivery, row Delivery) {
+	if d.o.Log == nil {
+		return
+	}
+	row.EventID, row.Event, row.Attempt = x.eventID, logKey(x.msg.Type), x.attempt
+	if row.At.IsZero() {
+		row.At = time.Now()
+	}
+	if _, err := d.o.Log.AddDelivery(context.WithoutCancel(ctx), row); err != nil {
+		d.o.Logger.Warn("notifications: logging a delivery", "err", err)
+		return
+	}
+	d.publishLog(x.eventID)
+}
+
+// logSkip records a delivery that was not tried, and why.
+func (d *Dispatcher) logSkip(ctx context.Context, eventID int64, m Message, row Delivery, reason string) {
+	row.Status, row.Reason = StatusSkipped, reason
+	d.logDelivery(ctx, delivery{eventID: eventID, msg: m, attempt: 1}, row)
+}
+
+func (d *Dispatcher) fanOutWebhooks(ctx context.Context, key string, m Message, eid int64) {
 	hooks, err := d.o.Webhooks.List(ctx)
 	if err != nil {
 		d.o.Logger.Warn("webhooks: listing", "err", err)
@@ -166,13 +247,14 @@ func (d *Dispatcher) fanOutWebhooks(ctx context.Context, key string, m Message) 
 			}
 		}
 		if !h.Matches(key, job) {
+			d.logSkip(ctx, eid, m, Delivery{Kind: TargetWebhook, TargetID: h.ID, TargetName: h.Name, Method: "webhook"}, "the job's category is not one this webhook is limited to")
 			continue
 		}
-		d.enqueue(delivery{kind: toWebhook, id: h.ID, msg: m, job: job, attempt: 1, callID: newDeliveryID()})
+		d.enqueue(delivery{kind: toWebhook, id: h.ID, msg: m, job: job, attempt: 1, callID: newDeliveryID(), eventID: eid})
 	}
 }
 
-func (d *Dispatcher) fanOutPush(ctx context.Context, key string, m Message) {
+func (d *Dispatcher) fanOutPush(ctx context.Context, key string, m Message, eid int64) {
 	if key == EventJobAdded {
 		return
 	}
@@ -180,16 +262,17 @@ func (d *Dispatcher) fanOutPush(ctx context.Context, key string, m Message) {
 	if err != nil || !st.Enabled || !slices.Contains(st.Events, key) {
 		return
 	}
-	if key != EventJobFailed && st.Quiet(time.Now()) {
-		return
-	}
 	subs, err := d.o.Push.Subs(ctx)
 	if err != nil || len(subs) == 0 {
 		return
 	}
+	if key != EventJobFailed && st.Quiet(time.Now()) {
+		d.logSkip(ctx, eid, m, Delivery{Kind: TargetPush, TargetID: "", TargetName: "Web push", Method: "push"}, "quiet hours")
+		return
+	}
 	payload, _ := json.Marshal(PushFor(m))
 	for _, p := range subs {
-		d.enqueue(delivery{kind: toPush, id: p.ID, msg: m, push: payload, attempt: 1})
+		d.enqueue(delivery{kind: toPush, id: p.ID, msg: m, push: payload, attempt: 1, eventID: eid})
 	}
 }
 
@@ -220,6 +303,22 @@ func (d *Dispatcher) Run(ctx context.Context) error {
 					return
 				case x := <-d.queue:
 					d.deliver(ctx, x)
+				}
+			}
+		}()
+	}
+	if d.o.Log != nil {
+		d.wg.Add(1)
+		go func() { // the log is also pruned as events arrive; this covers quiet installs
+			defer d.wg.Done()
+			t := time.NewTicker(time.Hour)
+			defer t.Stop()
+			for {
+				_ = d.o.Log.Prune(ctx, time.Now())
+				select {
+				case <-ctx.Done():
+					return
+				case <-t.C:
 				}
 			}
 		}()
@@ -256,19 +355,28 @@ func (d *Dispatcher) deliverChannel(ctx context.Context, x delivery) {
 	if err != nil || !ok || !c.Enabled {
 		return // deleted or switched off while waiting
 	}
-	err = d.o.Sender.Send(ctx, c, x.msg)
+	tr, err := d.o.Sender.SendTraced(ctx, c, x.msg)
+	row := Delivery{Kind: TargetChannel, TargetID: c.ID, TargetName: c.Name, Method: c.Kind, Status: StatusOK,
+		DurationMS: tr.Duration.Milliseconds(), HTTPMethod: tr.Method, Target: tr.Target, Signed: tr.Signed,
+		Request: tr.Request, ResponseCode: tr.Code, ResponseBody: tr.Response}
 	if err == nil {
+		d.logDelivery(ctx, x, row)
 		_ = d.o.Repo.SetResult(context.WithoutCancel(ctx), c.ID, time.Now(), true, "")
 		return
 	}
 	if ctx.Err() != nil {
 		return
 	}
+	row.Error = err.Error()
 	if x.attempt < Attempts {
+		row.Status = StatusRetrying
+		d.logDelivery(ctx, x, row)
 		d.retryLater(x, d.o.Backoff)
 		_ = d.o.Repo.SetResult(context.WithoutCancel(ctx), c.ID, time.Now(), false, err.Error()+" (retrying)")
 		return
 	}
+	row.Status = StatusFailed
+	d.logDelivery(ctx, x, row)
 	_ = d.o.Repo.SetResult(context.WithoutCancel(ctx), c.ID, time.Now(), false, err.Error())
 	d.o.Logger.Warn("notification delivery failed", "channel", c.Name, "kind", c.Kind, "event", x.msg.Type, "err", err)
 	if d.o.Recorder != nil {
@@ -280,6 +388,12 @@ func (d *Dispatcher) deliverChannel(ctx context.Context, x delivery) {
 	}
 }
 
+func webhookRow(res WebhookResult, x delivery) Delivery {
+	return Delivery{At: time.Now(), EventID: x.eventID, Event: logKey(x.msg.Type), Attempt: x.attempt, Status: StatusOK,
+		DurationMS: res.Duration.Milliseconds(), ResponseCode: res.Code, ResponseBody: res.Body, Error: res.Err,
+		HTTPMethod: res.Method, Target: res.Target, Signed: res.Signed, Request: res.Request}
+}
+
 func (d *Dispatcher) deliverWebhook(ctx context.Context, x delivery) {
 	w, ok, err := d.o.Webhooks.Get(ctx, x.id)
 	if err != nil || !ok || !w.Enabled {
@@ -289,8 +403,7 @@ func (d *Dispatcher) deliverWebhook(ctx context.Context, x delivery) {
 	if ctx.Err() != nil {
 		return
 	}
-	row := Delivery{At: time.Now(), Event: x.msg.Type, Attempt: x.attempt, Status: StatusOK,
-		DurationMS: res.Duration.Milliseconds(), ResponseCode: res.Code, ResponseBody: res.Body, Error: res.Err}
+	row := webhookRow(res, x)
 	retry := !res.OK() && res.Retry && x.attempt < WebhookAttempts
 	switch {
 	case retry:
@@ -299,6 +412,7 @@ func (d *Dispatcher) deliverWebhook(ctx context.Context, x delivery) {
 		row.Status = StatusFailed
 	}
 	_ = d.o.Webhooks.Log(context.WithoutCancel(ctx), w.ID, row)
+	d.publishLog(x.eventID)
 	if retry {
 		d.retryLater(x, d.hookBackoff)
 		return
@@ -332,15 +446,16 @@ func (d *Dispatcher) TestWebhook(ctx context.Context, w Webhook) (Delivery, erro
 		return Delivery{}, errors.New("webhooks are not available")
 	}
 	m, job := SampleMessage("test", time.Now())
+	x := delivery{msg: m, attempt: 1, eventID: d.logEvent(ctx, m)}
 	res := d.callWebhook(ctx, w, m, job, newDeliveryID())
-	row := Delivery{At: time.Now(), Event: "test", Attempt: 1, Status: StatusOK, DurationMS: res.Duration.Milliseconds(),
-		ResponseCode: res.Code, ResponseBody: res.Body, Error: res.Err}
+	row := webhookRow(res, x)
 	if !res.OK() {
 		row.Status = StatusFailed
 	}
 	if err := d.o.Webhooks.Log(context.WithoutCancel(ctx), w.ID, row); err != nil {
 		return row, err
 	}
+	d.publishLog(x.eventID)
 	return row, nil
 }
 
@@ -386,15 +501,38 @@ func (d *Dispatcher) deliverPush(ctx context.Context, x delivery) {
 	if x.msg.Type == EventJobFailed {
 		urgency = webpush.UrgencyHigh
 	}
+	start := time.Now()
 	err = d.pushTo(ctx, c, p, x.push, urgency)
+	row := Delivery{Kind: TargetPush, TargetID: p.ID, TargetName: "Web push · " + p.Device, Method: "push", Status: StatusOK,
+		DurationMS: time.Since(start).Milliseconds(), HTTPMethod: http.MethodPost, Target: pushTarget(p.Endpoint)}
 	if err == nil || errors.Is(err, webpush.ErrGone) || ctx.Err() != nil {
+		if err != nil && !errors.Is(err, webpush.ErrGone) {
+			return
+		}
+		if err != nil {
+			row.Status, row.Error = StatusFailed, "the device's subscription expired and was removed"
+		}
+		d.logDelivery(ctx, x, row)
 		return
 	}
+	row.Error = cleanText(err.Error(), []string{p.Endpoint})
 	if x.attempt < Attempts {
+		row.Status = StatusRetrying
+		d.logDelivery(ctx, x, row)
 		d.retryLater(x, d.o.Backoff)
 		return
 	}
+	row.Status = StatusFailed
+	d.logDelivery(ctx, x, row)
 	d.o.Logger.Warn("push delivery failed", "device", p.Device, "event", x.msg.Type, "err", err)
+}
+
+// pushTarget is the host of a push endpoint, which otherwise is a capability URL.
+func pushTarget(endpoint string) string {
+	if u, err := url.Parse(endpoint); err == nil {
+		return u.Host
+	}
+	return ""
 }
 
 // TestPush sends a test push to every subscribed device at once, ignoring
@@ -425,17 +563,83 @@ func (d *Dispatcher) TestPush(ctx context.Context) (sent, failed int, err error)
 	return sent, failed, nil
 }
 
-// Test sends a test message through c at once, without retries, and records
-// the outcome on the stored channel.
+// Test sends a test message through c at once, without retries, records the
+// outcome on the stored channel and in the notification log.
 func (d *Dispatcher) Test(ctx context.Context, c Channel) error {
-	err := d.o.Sender.Send(ctx, c, Message{
+	m := Message{
 		Type: "test", At: time.Now(), Level: "info", Source: "notification",
 		Title: "gonzbd test notification", Detail: "If you can read this, " + c.Name + " works.",
-	})
+	}
+	tr, err := d.o.Sender.SendTraced(ctx, c, m)
 	text := ""
+	row := Delivery{Kind: TargetChannel, TargetID: c.ID, TargetName: c.Name, Method: c.Kind, Status: StatusOK,
+		DurationMS: tr.Duration.Milliseconds(), HTTPMethod: tr.Method, Target: tr.Target, Signed: tr.Signed,
+		Request: tr.Request, ResponseCode: tr.Code, ResponseBody: tr.Response}
 	if err != nil {
 		text = err.Error()
+		row.Status, row.Error = StatusFailed, text
 	}
+	d.logDelivery(ctx, delivery{msg: m, attempt: 1, eventID: d.logEvent(ctx, m)}, row)
 	_ = d.o.Repo.SetResult(context.WithoutCancel(ctx), c.ID, time.Now(), err == nil, text)
 	return err
+}
+
+// ErrNotResendable is returned by Resend for a delivery that did not fail.
+var ErrNotResendable = errors.New("notify: only a failed delivery can be sent again")
+
+// Resend queues a failed delivery of the log again, as a new attempt of the
+// same event. ok is false when the delivery, its event or its target is gone.
+func (d *Dispatcher) Resend(ctx context.Context, deliveryID int64) (ok bool, err error) {
+	if d.o.Log == nil {
+		return false, errors.New("the notification log is not available")
+	}
+	row, found, err := d.o.Log.Delivery(ctx, deliveryID)
+	if err != nil || !found {
+		return false, err
+	}
+	if row.Status != StatusFailed {
+		return true, ErrNotResendable
+	}
+	m, found, err := d.o.Log.Event(ctx, row.EventID)
+	if err != nil || !found {
+		return false, err
+	}
+	x := delivery{id: row.TargetID, msg: m, attempt: 1, eventID: row.EventID}
+	switch row.Kind {
+	case TargetChannel:
+		if d.o.Repo == nil {
+			return false, nil
+		}
+		if _, found, err = d.o.Repo.Get(ctx, row.TargetID); err != nil || !found {
+			return false, err
+		}
+		x.kind = toChannel
+	case TargetWebhook:
+		if d.o.Webhooks == nil {
+			return false, nil
+		}
+		if _, found, err = d.o.Webhooks.Get(ctx, row.TargetID); err != nil || !found {
+			return false, err
+		}
+		x.kind, x.callID = toWebhook, newDeliveryID()
+		if m.TargetType == "job" && m.TargetID != "" && d.o.Job != nil {
+			if j, ok := d.o.Job(ctx, m.TargetID); ok {
+				x.job = &j
+			}
+		}
+	case TargetPush:
+		if d.o.Push == nil {
+			return false, nil
+		}
+		if _, found, err = d.o.Push.Sub(ctx, row.TargetID); err != nil || !found {
+			return false, err
+		}
+		payload, _ := json.Marshal(PushFor(m))
+		x.kind, x.push = toPush, payload
+	default:
+		return false, nil
+	}
+	// The queue is bounded; a full queue drops like any other delivery.
+	d.enqueue(x)
+	return true, nil
 }
