@@ -158,9 +158,6 @@
   padding: 16px 20px;
   border-bottom: 1px solid var(--az-border);
 }
-.gz-sc-zone {
-  width: 190px;
-}
 .gz-sc-scroll {
   position: relative;
   overflow-x: auto;
