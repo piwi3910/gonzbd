@@ -1,0 +1,79 @@
+# Architecture overview
+
+gonzbd is one Go process in one container. It serves the built React
+frontend as static assets, owns the only SQLite database, and starts
+short-lived worker subprocesses from the same binary for PAR2 repair and
+archive extraction. There is no external database, message bus, scheduler or
+distributed worker.
+
+```mermaid
+flowchart LR
+    subgraph clients [Clients]
+        UI[Web UI]
+        ARR[Sonarr / Radarr]
+    end
+    subgraph proc [gonzbd main process]
+        HTTP[HTTP server<br/>native API, SABnzbd API, events]
+        Q[Queue and job state]
+        ENG[Download engine<br/>NNTP connections, tuning]
+        DEC[yEnc decode and file writers]
+        PP[Post-processing stages]
+        DB[(SQLite)]
+    end
+    subgraph workers [Supervised subprocesses]
+        REP[repair worker<br/>PAR2]
+        EXT[extract worker<br/>RAR, ZIP]
+    end
+    NNTP[(Usenet providers)]
+    FS[(incomplete and complete folders)]
+
+    UI --> HTTP
+    ARR -->|SABnzbd API| HTTP
+    HTTP --> Q
+    Q --> DB
+    Q --> ENG
+    ENG <-->|NNTP| NNTP
+    ENG --> DEC --> FS
+    Q --> PP
+    PP -->|stdin and stdout| REP
+    PP -->|stdin and stdout| EXT
+    REP --> FS
+    EXT --> FS
+```
+
+## Principles
+
+- **Bounded queues and backpressure.** The pipeline from connection to decoder
+  to file writer uses bounded in-process queues and reusable buffers; the
+  decoded data in flight is limited by a memory budget. Telemetry and UI
+  events are aggregated, never emitted per article.
+- **One writer.** Only the main process writes SQLite. Workers report results
+  back over their pipes and never open the database.
+- **Process supervision.** The main process kills whole process groups on
+  cancel or shutdown and leaves no orphans.
+- **Durability ordering.** A submission is acknowledged only after it is
+  recorded. Download progress is checkpointed at bounded intervals. Output is
+  published only after processing and validation succeed: an atomic rename on
+  one filesystem, staging then validation then publish across filesystems. At
+  startup gonzbd reconciles jobs, incomplete files and interrupted worker
+  stages ([Operations](operations.md#7-recovery-behaviour)).
+- **Adaptive tuning.** Connection counts you configure are ceilings. The tuner
+  decides actual usage per server and shows its changes.
+- **Compatibility layer.** The SABnzbd API is a thin layer over the same job
+  model the native API uses.
+
+## Packages
+
+The code is one Go package per component under `internal/`: `nntp`, `nzb`,
+`yenc`, `engine` (downloading), `dl`, `par2`, `archive`, `postproc` and
+`stages` (post-processing), `worker` (subprocess supervision), `store` (SQLite
+and migrations), `api` and `httpserver` (native API), `sabapi` and `sabimport`
+(SABnzbd compatibility and import), `tuning`, `schedule`, `notify`, `metrics`,
+`backup`, `auth` and `web` (the embedded frontend). `cmd/gonzbd` is the single
+binary: `serve`, plus the modes `repair` and `extract` that the main process
+starts itself, and the offline commands `backup`, `restore`,
+`reset-password`, `healthcheck` and `bench`.
+
+The decisions behind this are recorded as ADRs in the project backlog; the
+original product specification is
+[`gonzbd-spec.md`](https://github.com/piwi3910/gonzbd/blob/main/gonzbd-spec.md).

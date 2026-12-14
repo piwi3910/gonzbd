@@ -1,0 +1,27 @@
+# gonzbd is a single instance: both volumes are ReadWriteOnce. Keep
+# /downloads/incomplete and /downloads/complete on the same volume so that
+# publishing is an atomic rename. /config holds the SQLite database and must
+# be local, block-style storage (not NFS).
+apiVersion: v1
+kind: PersistentVolumeClaim
+metadata:
+  name: gonzbd-config
+  namespace: gonzbd
+spec:
+  accessModes: [ReadWriteOnce]
+  resources:
+    requests:
+      storage: 2Gi
+  # storageClassName: fast-local
+---
+apiVersion: v1
+kind: PersistentVolumeClaim
+metadata:
+  name: gonzbd-downloads
+  namespace: gonzbd
+spec:
+  accessModes: [ReadWriteOnce]
+  resources:
+    requests:
+      storage: 500Gi
+  # storageClassName: bulk

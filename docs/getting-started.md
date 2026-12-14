@@ -1,0 +1,66 @@
+# Getting started
+
+This page takes you from nothing to a first download that Sonarr or Radarr
+asked for.
+
+## What you need
+
+- A Usenet provider account: host, port, user name, password, and the number
+  of connections your plan allows. gonzbd does not provide access to Usenet.
+- A host that runs Docker (or Kubernetes, or a Linux machine you can build on).
+  See [Docker](install-docker.md), [Kubernetes](install-kubernetes.md) and
+  [standalone](install-standalone.md).
+- Disk space for the downloads, on a local filesystem. Keep the incomplete and
+  complete folders on one filesystem so publishing is an atomic rename.
+- Optionally Sonarr, Radarr or another tool that speaks the SABnzbd API.
+
+## First run
+
+Start gonzbd as described in [Docker](install-docker.md) (the shortest path is
+`docker run` or Compose), then open `http://localhost:8080`.
+
+> **Images.**
+> No release image has been published yet. Until the first version tag is
+> pushed, build the image yourself: `docker build -t gonzbd:local .` in a
+> clone of the repository.
+
+The first visit shows the **setup wizard**. It asks you to create the admin
+account (the password needs at least 8 characters) and leads you to the first
+settings. Everything the wizard sets can be changed later in **Settings**.
+
+## Add a Usenet server
+
+1. Open **Servers** and add a server: host, port, TLS, user name and password.
+2. Set the connection count to the allowance of your plan. It is a ceiling,
+   not a target: gonzbd tunes the connections it really uses. Several entries
+   on the same account can share one allowance.
+3. Use **Test** to check the login. Add a second provider as a fallback if you
+   have one, and set the priority levels.
+
+## Connect an app through the SABnzbd API
+
+gonzbd answers the SABnzbd API at `/api` and `/sabnzbd/api`, so an app that
+supports SABnzbd as a download client works without a plugin.
+
+1. In **Settings, Categories** create a category per app, for example `tv`
+   and `movies`.
+2. In **Settings, API access** reveal and copy the **main API key**. (The
+   NZB-only key can only add jobs; apps that read the queue and history need
+   the main key.)
+3. In the app, add a **SABnzbd** download client: host and port of gonzbd,
+   the API key, and the category. Press Test.
+
+Details for Sonarr and Radarr, including path mapping, are in
+[Sonarr and Radarr](sonarr-radarr.md). Coming from SABnzbd? Import its
+configuration first: [Moving from SABnzbd](sabnzbd-migration.md).
+
+## Your first download
+
+Add an NZB with the **Add** button in the UI, drop it into the watched folder,
+or let the app send it. The job appears in the queue, downloads, is verified
+and repaired with PAR2, extracted and published into the complete folder (or
+the category's folder). Open the job to see its files, servers, log and the
+reason when something waits or fails.
+
+Next: [Using gonzbd](usage.md), [Configuration](configuration.md),
+[Operations](operations.md).
