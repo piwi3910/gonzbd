@@ -315,3 +315,36 @@ func TestWriteProbeAndClock(t *testing.T) {
 		t.Fatal("no reference at all gave no error")
 	}
 }
+
+// TestWriteProbeRemovesWhatAKilledProbeLeft fails if a probe cut off by a kill
+// leaves its file in the folder for good: the fault suite found one in the
+// incomplete folder after a restart cycle.
+func TestWriteProbeRemovesWhatAKilledProbeLeft(t *testing.T) {
+	dir := t.TempDir()
+	leftover := filepath.Join(dir, probePrefix+"123456")
+	other := filepath.Join(dir, ".gonzbd-health.json")
+	nested := filepath.Join(dir, probePrefix+"dir")
+	for _, p := range []string{leftover, other} {
+		if err := os.WriteFile(p, []byte("x"), 0o600); err != nil {
+			t.Fatal(err)
+		}
+	}
+	if err := os.Mkdir(nested, 0o750); err != nil {
+		t.Fatal(err)
+	}
+	if _, err := WriteProbe(dir, 1<<20); err != nil {
+		t.Fatal(err)
+	}
+	if _, err := os.Stat(leftover); !os.IsNotExist(err) {
+		t.Fatalf("the file of a killed probe is still there: %v", err)
+	}
+	for _, p := range []string{other, nested} {
+		if _, err := os.Stat(p); err != nil {
+			t.Fatalf("a file that is not a probe file was touched: %v", err)
+		}
+	}
+	entries, _ := os.ReadDir(dir)
+	if len(entries) != 2 {
+		t.Fatalf("the probe left its own file behind: %v", entries)
+	}
+}
