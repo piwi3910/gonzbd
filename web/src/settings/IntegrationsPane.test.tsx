@@ -31,6 +31,9 @@ function setup(extra: Record<string, unknown> = {}, param = "integrations") {
   const api = mockApi({
     ...baseRoutes(),
     "GET /api/v1/auth/session": admin,
+    // The tokens box of the same pane loads its list too; without it the pane shows its load error as a second alert.
+    "GET /api/v1/me/tokens": { tokens: [] },
+    "GET /api/v1/tokens": { tokens: [] },
     ...extra,
   });
   vi.stubGlobal("fetch", api.fetch);
