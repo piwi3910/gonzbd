@@ -88,7 +88,11 @@ func (s *Service) GuessFor(ctx context.Context, name string, indexer []string) s
 	if err != nil {
 		return ""
 	}
-	// A category's own match names come first, in the categories' order.
+	// An indexer category that names a category or one of its aliases comes first.
+	if c, ok := categories.Resolve(list, indexer...); ok && c.Name != categories.Default {
+		return c.Name
+	}
+	// A category's own match names next, in the categories' order.
 	if m := MatchCategory(name, indexer, list); m != "" {
 		return m
 	}

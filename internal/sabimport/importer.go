@@ -659,6 +659,7 @@ func (im *Importer) applyCategories(ctx context.Context, tx *sql.Tx, plans []Cat
 		}
 		action, why := "updated", ""
 		n := int64(0)
+		aliases := encodeAliases(c.Aliases)
 		if !extra {
 			r, err := tx.ExecContext(ctx, `UPDATE categories SET name = ?, dir = ?, priority = ?, post_process = ?, updated_at = ? WHERE name = ? COLLATE NOCASE`,
 				name, dir, c.Priority, c.PostProcess, now, name)
@@ -666,13 +667,20 @@ func (im *Importer) applyCategories(ctx context.Context, tx *sql.Tx, plans []Cat
 				return nil, err
 			}
 			n, _ = r.RowsAffected()
+			if n > 0 && len(c.Aliases) > 0 {
+				// SABnzbd's indexer categories replace the aliases; without
+				// any the category keeps its own.
+				if _, err := tx.ExecContext(ctx, `UPDATE categories SET aliases = ? WHERE name = ? COLLATE NOCASE`, aliases, name); err != nil {
+					return nil, err
+				}
+			}
 		} else {
 			why = "added next to the category with the same name"
 		}
 		if n == 0 {
 			action = "created"
-			if _, err := tx.ExecContext(ctx, `INSERT INTO categories(name, dir, priority, post_process, position, created_at, updated_at)
-VALUES (?, ?, ?, ?, (SELECT COALESCE(MAX(position), 0) + 1 FROM categories), ?, ?)`, name, dir, c.Priority, c.PostProcess, now, now); err != nil {
+			if _, err := tx.ExecContext(ctx, `INSERT INTO categories(name, dir, priority, post_process, aliases, position, created_at, updated_at)
+VALUES (?, ?, ?, ?, ?, (SELECT COALESCE(MAX(position), 0) + 1 FROM categories), ?, ?)`, name, dir, c.Priority, c.PostProcess, aliases, now, now); err != nil {
 				return nil, err
 			}
 		}
@@ -964,6 +972,17 @@ type snapCategory struct {
 	// follow the default.
 	Deobfuscate   *int `json:"deobfuscate,omitempty"`
 	RemoveSamples *int `json:"remove_samples,omitempty"`
+	// Aliases is the JSON array of GONZBD-187; "" (a snapshot from before) is none.
+	Aliases string `json:"aliases,omitempty"`
+}
+
+// encodeAliases is the JSON array stored in categories.aliases.
+func encodeAliases(in []string) string {
+	if in == nil {
+		in = []string{}
+	}
+	b, _ := json.Marshal(in)
+	return string(b)
 }
 
 func orFollow(p *int) int {
@@ -1040,14 +1059,14 @@ func takeSnapshot(ctx context.Context, tx *sql.Tx) (snapshot, error) {
 	if err := rows.Close(); err != nil {
 		return snap, err
 	}
-	crows, err := tx.QueryContext(ctx, `SELECT name, dir, priority, post_process, position, created_at, updated_at, speed_cap, direct_unpack, match_patterns, start_before_lower, deobfuscate, remove_samples FROM categories ORDER BY name`)
+	crows, err := tx.QueryContext(ctx, `SELECT name, dir, priority, post_process, position, created_at, updated_at, speed_cap, direct_unpack, match_patterns, start_before_lower, deobfuscate, remove_samples, aliases FROM categories ORDER BY name`)
 	if err != nil {
 		return snap, err
 	}
 	for crows.Next() {
 		var c snapCategory
 		var deob, samples int
-		if err := crows.Scan(&c.Name, &c.Dir, &c.Priority, &c.PostProcess, &c.Position, &c.CreatedAt, &c.UpdatedAt, &c.SpeedCap, &c.DirectUnpack, &c.MatchPatterns, &c.StartBeforeLower, &deob, &samples); err != nil {
+		if err := crows.Scan(&c.Name, &c.Dir, &c.Priority, &c.PostProcess, &c.Position, &c.CreatedAt, &c.UpdatedAt, &c.SpeedCap, &c.DirectUnpack, &c.MatchPatterns, &c.StartBeforeLower, &deob, &samples, &c.Aliases); err != nil {
 			_ = crows.Close()
 			return snap, err
 		}
@@ -1224,9 +1243,13 @@ func restore(ctx context.Context, tx *sql.Tx, snap snapshot) error {
 		if pat == "" {
 			pat = "[]"
 		}
-		if _, err := tx.ExecContext(ctx, `INSERT INTO categories(name, dir, priority, post_process, position, created_at, updated_at, speed_cap, direct_unpack, match_patterns, start_before_lower, deobfuscate, remove_samples) VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?)`,
+		aliases := c.Aliases
+		if aliases == "" {
+			aliases = "[]"
+		}
+		if _, err := tx.ExecContext(ctx, `INSERT INTO categories(name, dir, priority, post_process, position, created_at, updated_at, speed_cap, direct_unpack, match_patterns, start_before_lower, deobfuscate, remove_samples, aliases) VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?)`,
 			c.Name, c.Dir, c.Priority, c.PostProcess, c.Position, c.CreatedAt, c.UpdatedAt, c.SpeedCap, c.DirectUnpack, pat, c.StartBeforeLower,
-			orFollow(c.Deobfuscate), orFollow(c.RemoveSamples)); err != nil {
+			orFollow(c.Deobfuscate), orFollow(c.RemoveSamples), aliases); err != nil {
 			return err
 		}
 	}

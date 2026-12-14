@@ -193,6 +193,8 @@ export function DateRangePicker({
 export interface TagInputProps extends Styled {
   label?: ReactNode;
   hint?: ReactNode;
+  /** Shown instead of the hint, and marks the field invalid. */
+  error?: ReactNode;
   value?: string[];
   defaultValue?: string[];
   onChange?: (tags: string[]) => void;
@@ -204,6 +206,7 @@ export interface TagInputProps extends Styled {
 export function TagInput({
   label,
   hint,
+  error,
   value,
   defaultValue = [],
   onChange,
@@ -227,7 +230,10 @@ export function TagInput({
   };
   const listId = useId();
   return (
-    <div className={`az-field ${className}`.trim()} style={style}>
+    <div
+      className={cx("az-field", !!error && "az-field--error", className)}
+      style={style}
+    >
       {label && <span className="az-field__label">{label}</span>}
       <div
         className="az-tags"
@@ -249,6 +255,7 @@ export function TagInput({
         <input
           className="az-tags__input"
           aria-label={typeof label === "string" ? label : "Add tag"}
+          aria-invalid={error ? "true" : undefined}
           value={text}
           placeholder={tags.length ? "" : placeholder}
           list={suggestions.length ? listId : undefined}
@@ -270,7 +277,9 @@ export function TagInput({
           </datalist>
         )}
       </div>
-      {hint && <span className="az-field__hint">{hint}</span>}
+      {(error || hint) && (
+        <span className="az-field__hint">{error || hint}</span>
+      )}
     </div>
   );
 }

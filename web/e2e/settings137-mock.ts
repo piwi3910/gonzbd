@@ -27,6 +27,7 @@ const categories = [
     speed_cap: 0,
     direct_unpack: true,
     match_patterns: [],
+    aliases: ["tv*", "5030"],
     start_before_lower: false,
   },
   {

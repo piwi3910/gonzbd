@@ -8,6 +8,7 @@ package sabimport
 import (
 	"fmt"
 	"path"
+	"slices"
 	"strings"
 
 	"github.com/piwi3910/gonzbd/internal/categories"
@@ -142,6 +143,9 @@ func (b *builder) statusOfCategories() {
 		}
 		if cp.PostProcess != e.PostProcess {
 			cp.Changes = append(cp.Changes, fmt.Sprintf("post-processing %s to %s", ppName[e.PostProcess], ppName[cp.PostProcess]))
+		}
+		if len(cp.Aliases) > 0 && !slices.Equal(cp.Aliases, e.Aliases) {
+			cp.Changes = append(cp.Changes, "aliases "+strings.Join(cp.Aliases, ", "))
 		}
 		cp.Status = ItemSame
 		if len(cp.Changes) > 0 {
