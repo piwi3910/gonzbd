@@ -8,6 +8,13 @@ All notable changes to gonzbd are recorded here. The format follows
 
 ### Added
 
+- A zip, 7z or rar that holds several NZBs, dropped in the watched folder or
+  uploaded (the Add NZBs dialog, the API and the SABnzbd addfile call), becomes
+  one job per NZB with the archive's category, as in NZBGet 26. The dialog
+  lists one row per NZB. The archive is read by an extract worker; encrypted
+  and nested archives, links and entries outside the folder, more than 100
+  files and more than 256 MiB are refused with the reason, and a watched
+  archive that is seen again after a crash adds nothing twice.
 - Required servers (downloads pause while one is unreachable), optional servers
   (skipped for a growing back-off after repeated connection failures) and
   provider groups (an article one entry reports missing is not asked of the

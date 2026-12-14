@@ -119,7 +119,9 @@ describe("Add NZB dialog", () => {
   it("shows the artboard: drop zone, tabs, options, and the three actions", async () => {
     setup({});
     expect(screen.getByRole("dialog", { name: "Add NZBs" })).toBeTruthy();
-    expect(screen.getByText("Drop .nzb, .nzb.gz or .zip files")).toBeTruthy();
+    expect(
+      screen.getByText("Drop .nzb, .nzb.gz, .zip, .7z or .rar files"),
+    ).toBeTruthy();
     for (const t of ["Upload", "From URL", "Paste NZB"])
       expect(screen.getByRole("tab", { name: t })).toBeTruthy();
     expect(screen.getByRole("radio", { name: "Normal" })).toBeTruthy();
@@ -243,6 +245,31 @@ describe("Add NZB dialog", () => {
     expect(
       screen.getByText(/Same release \(Dune \(2021\)\) as/).textContent,
     ).toContain("added paused until you decide");
+  });
+
+  // GONZBD-186: an archive of several NZBs shows one row per NZB it holds.
+  it("lists one row per NZB of an archive", async () => {
+    setup({
+      "Season.zip": item("Season", {
+        bytes: 300,
+        entries: [
+          item("Show.S01E01", { bytes: 100 }),
+          item("Show.S01E02", { bytes: 100, matches: [hashMatch] }),
+          { ...item("Broken"), error: "unsupported NZB: Broken.nzb" },
+        ],
+      }),
+    });
+    await drop([nzb("Season.zip")]);
+    const rows = await screen.findByRole("list", {
+      name: "NZBs in Season.zip",
+    });
+    expect(rows.querySelectorAll("li")).toHaveLength(3);
+    expect(rows.textContent).toContain("Show.S01E01");
+    expect(rows.textContent).toContain(
+      "duplicate of a job in the queue or history",
+    );
+    expect(rows.textContent).toContain("unsupported NZB: Broken.nzb");
+    expect(screen.getByText(/3 NZBs, one job each/)).toBeTruthy();
   });
 
   // One request carries every file, each with its own category and priority; the duplicate is skipped.

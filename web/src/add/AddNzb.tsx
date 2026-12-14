@@ -430,7 +430,7 @@ export function AddNzb({
           data-testid="dropzone"
         >
           <Icon name="upload" size={28} />
-          <b>Drop .nzb, .nzb.gz or .zip files</b>
+          <b>Drop .nzb, .nzb.gz, .zip, .7z or .rar files</b>
           <span>
             or{" "}
             <button
@@ -445,7 +445,7 @@ export function AddNzb({
           <input
             ref={input}
             type="file"
-            accept=".nzb,.gz,.zip,.bz2,application/x-nzb,text/xml"
+            accept=".nzb,.gz,.zip,.7z,.rar,.bz2,application/x-nzb,text/xml"
             multiple
             hidden
             onChange={onPick}
@@ -572,7 +572,14 @@ export function AddNzb({
                               ? e.health?.error
                                 ? `${e.health.error}. You can still add it.`
                                 : "fetched when added"
-                              : formatBytes(e.check?.bytes || e.size),
+                              : [
+                                  formatBytes(e.check?.bytes || e.size),
+                                  e.check?.entries?.length
+                                    ? `${e.check.entries.length} NZBs, one job each`
+                                    : "",
+                                ]
+                                  .filter(Boolean)
+                                  .join(" · "),
                             e.checking
                               ? "checking…"
                               : guessOf(e)
@@ -609,6 +616,35 @@ export function AddNzb({
                     onChange={(ev) => patch(e.id, { prio: ev.target.value })}
                   />
                 </span>
+                {e.check?.entries && e.check.entries.length > 0 && (
+                  <ul
+                    className="gz-add-entries"
+                    aria-label={`NZBs in ${e.label}`}
+                  >
+                    {e.check.entries.map((n, i) => (
+                      <li
+                        key={i}
+                        className={n.error ? "gz-add-bad" : undefined}
+                      >
+                        <span className="gz-mono" title={n.name}>
+                          {n.name}
+                        </span>
+                        <span className="gz-add-sub">
+                          {n.error
+                            ? n.error
+                            : [
+                                formatBytes(n.bytes),
+                                n.matches[0]
+                                  ? "duplicate of a job in the queue or history"
+                                  : "",
+                              ]
+                                .filter(Boolean)
+                                .join(" · ")}
+                        </span>
+                      </li>
+                    ))}
+                  </ul>
+                )}
                 {e.check?.smart && !e.check.error && (
                   <span
                     className="gz-add-smart"

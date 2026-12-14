@@ -279,8 +279,7 @@ func (a *API) submitJobs(w http.ResponseWriter, r *http.Request) {
 		}
 	}
 
-	jobs, err := a.intake.SubmitBatch(r.Context(), subs)
-	if err != nil {
+	failSubmit := func(err error) {
 		var dup *intake.ErrDuplicate
 		var in *intake.InputError
 		switch {
@@ -294,6 +293,16 @@ func (a *API) submitJobs(w http.ResponseWriter, r *http.Request) {
 		default:
 			a.fail(w, err)
 		}
+	}
+	// An archive of several NZBs (GONZBD-186) is one submission per NZB from here on.
+	subs, err = a.intake.ExpandArchives(r.Context(), subs)
+	if err != nil {
+		failSubmit(err)
+		return
+	}
+	jobs, err := a.intake.SubmitBatch(r.Context(), subs)
+	if err != nil {
+		failSubmit(err)
 		return
 	}
 	resp := submitResponse{IDs: make([]string, len(jobs)), Jobs: toDTOs(jobs), Items: make([]submitItem, len(jobs))}

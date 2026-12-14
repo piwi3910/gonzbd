@@ -59,6 +59,11 @@ type dupItem struct {
 	DuplicateOf *int `json:"duplicate_of,omitempty"`
 	// Error is why the NZB is not acceptable; the other fields are then empty.
 	Error string `json:"error,omitempty"`
+	// Entries is set when the file is an archive of several NZBs: one item
+	// per NZB, each with its own matches (its index is its place in the list).
+	// Name is the archive's name and Bytes the sum of its NZBs; the job names
+	// and duplicate checks are per entry.
+	Entries []dupItem `json:"entries,omitempty"`
 }
 
 type dupResponse struct {
@@ -112,10 +117,34 @@ func (a *API) checkDuplicates(w http.ResponseWriter, r *http.Request) {
 		}
 		return dm
 	}
+	var fill func(p intake.Preview, it *dupItem)
+	fill = func(p intake.Preview, it *dupItem) {
+		it.Name, it.Bytes, it.Hash, it.CategoryGuess = p.Name, p.Bytes, p.Hash, p.CategoryGuess
+		it.Matches = []dupMatch{}
+		for _, m := range p.Matches {
+			it.Matches = append(it.Matches, dupMatch{By: m.By, Job: toJob(m.Job)})
+		}
+		if p.Smart != nil {
+			it.Smart = &dupSmart{Reason: job.DupBySmart, Detail: p.Smart.Detail, Job: toJob(p.Smart.Job)}
+		}
+		it.Error = p.Err
+		for i, e := range p.Entries {
+			ei := dupItem{Index: i, Filename: e.Name}
+			fill(e, &ei)
+			if ei.Hash != "" {
+				if first, ok := firstByHash[ei.Hash]; ok {
+					ei.DuplicateOf = &first
+				} else {
+					firstByHash[ei.Hash] = it.Index
+				}
+			}
+			it.Entries = append(it.Entries, ei)
+		}
+	}
 	add := func(sub intake.Submission, it dupItem) {
 		it.Index = len(resp.Items)
-		it.Matches = []dupMatch{}
 		p, err := a.intake.Inspect(r.Context(), sub, cands)
+		it.Matches = []dupMatch{}
 		if err != nil {
 			var in *intake.InputError
 			if errors.As(err, &in) {
@@ -127,13 +156,7 @@ func (a *API) checkDuplicates(w http.ResponseWriter, r *http.Request) {
 			resp.Items = append(resp.Items, it)
 			return
 		}
-		it.Name, it.Bytes, it.Hash, it.CategoryGuess = p.Name, p.Bytes, p.Hash, p.CategoryGuess
-		for _, m := range p.Matches {
-			it.Matches = append(it.Matches, dupMatch{By: m.By, Job: toJob(m.Job)})
-		}
-		if p.Smart != nil {
-			it.Smart = &dupSmart{Reason: job.DupBySmart, Detail: p.Smart.Detail, Job: toJob(p.Smart.Job)}
-		}
+		fill(p, &it)
 		if it.Hash != "" {
 			if first, ok := firstByHash[it.Hash]; ok {
 				it.DuplicateOf = &first

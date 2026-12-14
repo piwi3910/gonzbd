@@ -274,6 +274,17 @@ func (s *sink) begin(name string, exec bool, mtime time.Time) (*pending, error) 
 		s.reject(name, rej.Kind, rej.Reason)
 		return nil, nil
 	}
+	if s.opts.RefuseAbsolute {
+		for _, c := range changed {
+			if c == "made relative" || c == "drive letter removed" {
+				s.reject(name, RejectPath, "absolute path")
+				return nil, nil
+			}
+		}
+	}
+	if m := s.opts.MaxFiles; m > 0 && len(s.files) >= m {
+		return nil, fmt.Errorf("%w: more than %d files", ErrLimit, m)
+	}
 	key := strings.ToLower(rel)
 	if s.seen[key] {
 		s.reject(name, RejectCollision, "collides with an earlier entry of the same name")
@@ -351,6 +362,9 @@ type pending struct {
 }
 
 func (p *pending) Write(b []byte) (int, error) {
+	if m := p.s.opts.MaxBytes; m > 0 && p.s.bytes+p.n+int64(len(b)) > m {
+		return 0, fmt.Errorf("%w: more than %d bytes", ErrLimit, m)
+	}
 	n, err := p.f.Write(b)
 	p.n += int64(n)
 	if p.s.opts.OnProgress != nil {
