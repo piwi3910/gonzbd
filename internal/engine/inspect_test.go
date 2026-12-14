@@ -62,22 +62,32 @@ func TestInspectMissingArticles(t *testing.T) {
 	oneServer(v, t, rel, nntptest.Options{Missing: missing}, 2)
 	j := v.submit("Dead", rel)
 	e := v.engine(nil)
-	var last Inspection
+	countDead := func(in Inspection) (n int) {
+		for _, f := range in.Files {
+			for _, s := range f.States {
+				if s == SegDead {
+					n++
+				}
+			}
+		}
+		return n
+	}
 	v.start(e)
+	// The run is gone from Inspect once the job fails, so the view with the
+	// dead articles has to be caught while the run is still there; waiting for
+	// the job's failure and reading the last view would miss it on a slow
+	// machine.
+	dead := 0
 	waitFor(t, wait, "dead articles", func() bool {
 		if in, ok := e.Inspect(j.ID); ok {
-			last = in
+			dead = max(dead, countDead(in))
+		}
+		if dead == 3 {
+			return true
 		}
 		return v.state(j.ID).State == job.Failed
 	})
-	dead := 0
-	for _, f := range last.Files {
-		for _, s := range f.States {
-			if s == SegDead {
-				dead++
-			}
-		}
-	}
+	waitFor(t, wait, "the job to fail", func() bool { return v.state(j.ID).State == job.Failed })
 	if dead != 3 {
 		t.Fatalf("%d dead articles in the last view", dead)
 	}
