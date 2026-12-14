@@ -124,6 +124,7 @@ func (a *API) putPostProcess(w http.ResponseWriter, r *http.Request) {
 		UnwantedExtensions  *[]string `json:"unwanted_extensions"`
 		UnwantedAction      *string   `json:"unwanted_action"`
 		EncryptedAction     *string   `json:"encrypted_action"`
+		DuplicateAction     *string   `json:"duplicate_action"`
 		// Passwords replaces the password list (GONZBD-174); left out keeps it.
 		Passwords *[]string `json:"passwords"`
 	}
@@ -144,6 +145,9 @@ func (a *API) putPostProcess(w http.ResponseWriter, r *http.Request) {
 	}
 	if body.EncryptedAction != nil {
 		p.EncryptedAction = *body.EncryptedAction
+	}
+	if body.DuplicateAction != nil {
+		p.DuplicateAction = *body.DuplicateAction
 	}
 	var list []string
 	if body.Passwords != nil {

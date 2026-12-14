@@ -21,6 +21,18 @@ export const ENCRYPTED_ACTIONS = [
   { value: "continue", label: "Continue, publish the archive as it is" },
 ];
 
+/** What happens to a job that duplicates another one; categories may override it. */
+export const DUPLICATE_ACTIONS = [
+  {
+    value: "refuse",
+    label: "Refuse an exact copy, add a similar release",
+  },
+  { value: "allow", label: "Add it with a note" },
+  { value: "pause", label: "Add it paused and ask me" },
+  { value: "fail", label: "Add it as failed" },
+  { value: "backup", label: "Keep it as a backup" },
+];
+
 const MODES = [
   { value: "off", label: "Off" },
   { value: "block", label: "Block the listed extensions" },
@@ -81,16 +93,18 @@ export function UnpackingPolicy({ push }: { push: Push }) {
     }
   }
 
-  async function save(what: "passwords" | "unwanted") {
+  async function save(what: "passwords" | "unwanted" | "duplicates") {
     if (!v) return;
     const body: Record<string, unknown> =
       what === "passwords"
         ? { encrypted_action: v.encrypted_action }
-        : {
-            unwanted_mode: v.unwanted_mode,
-            unwanted_extensions: v.unwanted_extensions,
-            unwanted_action: v.unwanted_action,
-          };
+        : what === "duplicates"
+          ? { duplicate_action: v.duplicate_action }
+          : {
+              unwanted_mode: v.unwanted_mode,
+              unwanted_extensions: v.unwanted_extensions,
+              unwanted_action: v.unwanted_action,
+            };
     const errs: Record<string, string> = {};
     if (what === "passwords") {
       const n = /^\d+$/.test(tries.trim()) ? Number(tries) : 0;
@@ -114,7 +128,9 @@ export function UnpackingPolicy({ push }: { push: Push }) {
         title:
           what === "passwords"
             ? "Password settings saved"
-            : "Unwanted file settings saved",
+            : what === "duplicates"
+              ? "Duplicate handling saved"
+              : "Unwanted file settings saved",
       });
     } catch (e) {
       const f = errorField(e);
@@ -125,7 +141,10 @@ export function UnpackingPolicy({ push }: { push: Push }) {
     }
   }
 
-  const saveBtn = (what: "passwords" | "unwanted", label: string) => (
+  const saveBtn = (
+    what: "passwords" | "unwanted" | "duplicates",
+    label: string,
+  ) => (
     <Button
       size="sm"
       icon="check"
@@ -274,6 +293,32 @@ export function UnpackingPolicy({ push }: { push: Push }) {
                   ...v,
                   unwanted_action: e.target
                     .value as PostProcessSettings["unwanted_action"],
+                })
+              }
+            />
+          </div>
+        </SettingsRow>
+      </SettingsSection>
+      <SettingsSection
+        title="Duplicates"
+        description="A job is a duplicate of one that is not failed or cancelled when it is the same NZB or the same name and size, and, unless refused, when it is the same movie (title and year) or episode (series, season and episode, or air date). A PROPER or REPACK passes once"
+        footer={saveBtn("duplicates", "duplicate handling")}
+      >
+        <SettingsRow
+          label="When a job is a duplicate"
+          description="Categories can choose their own on the Storage and categories pane. The reason and the original show on the job. A backup starts when the original fails. Apps that add jobs through the SABnzbd API get the same treatment"
+        >
+          <div className="gz-set-w gz-set-w--260">
+            <Select
+              size="sm"
+              aria-label="Duplicate action"
+              options={DUPLICATE_ACTIONS}
+              value={v.duplicate_action}
+              onChange={(e) =>
+                setV({
+                  ...v,
+                  duplicate_action: e.target
+                    .value as PostProcessSettings["duplicate_action"],
                 })
               }
             />

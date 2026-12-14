@@ -107,6 +107,16 @@ func (r *Repo) SubmitBatch(ctx context.Context, jobs []NewJob) ([]Job, error) {
 					return err
 				}
 			}
+			if n.Dup != nil {
+				if err := r.applyDupTx(ctx, tx, j.ID, *n.Dup); err != nil {
+					return err
+				}
+				var st, expl string
+				if err := tx.QueryRowContext(ctx, `SELECT state, explanation FROM jobs WHERE id = ?`, j.ID).Scan(&st, &expl); err != nil {
+					return err
+				}
+				j.State, j.Explanation = State(st), expl
+			}
 			out = append(out, j)
 		}
 		if r.beforeCommit != nil {

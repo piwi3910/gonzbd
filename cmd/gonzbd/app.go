@@ -546,6 +546,10 @@ func start(ctx context.Context, cfg config.Config, st *store.Store, srv *httpser
 			}
 		},
 		Proxy: outProxy.Func(nil), // GONZBD-154
+		DuplicateAction: func(ctx context.Context) string { // GONZBD-181
+			v, _ := sets.DuplicateAction(ctx)
+			return v
+		},
 		AllowPrivate: func(ctx context.Context) bool {
 			if v, ok, err := sets.URLFetchAllowPrivate(ctx); err == nil && ok {
 				return v

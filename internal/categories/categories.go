@@ -59,6 +59,21 @@ type Category struct {
 	// encrypted and no password opens: "continue", "pause" or "fail"; empty
 	// follows the global default (GONZBD-176).
 	EncryptedAction string `json:"encrypted_action"`
+	// DuplicateAction is what happens to the category's jobs that duplicate
+	// another job: "allow", "pause", "fail", "backup" or "refuse"; empty follows
+	// the global default (GONZBD-181).
+	DuplicateAction string `json:"duplicate_action"`
+}
+
+// ValidDuplicateAction reports whether a is a duplicate action a category or
+// the global default can carry: "refuse" is the classic behaviour, a clear
+// error for an exact copy and nothing for a similar release.
+func ValidDuplicateAction(a string) bool {
+	switch a {
+	case "refuse", "allow", "pause", "fail", "backup":
+		return true
+	}
+	return false
 }
 
 var (
@@ -100,6 +115,9 @@ func validate(c Category) error {
 	case "", "continue", "pause", "fail":
 	default:
 		return fmt.Errorf("%w: encrypted_action %q", ErrInvalid, c.EncryptedAction)
+	}
+	if c.DuplicateAction != "" && !ValidDuplicateAction(c.DuplicateAction) {
+		return fmt.Errorf("%w: duplicate_action %q", ErrInvalid, c.DuplicateAction)
 	}
 	if len(c.MatchPatterns) > maxPatterns {
 		return fmt.Errorf("%w: at most %d match names", ErrInvalid, maxPatterns)
@@ -159,7 +177,7 @@ func directFromInt(n int) *bool {
 
 // selectCols are the columns scan reads.
 const selectCols = `name, dir, priority, post_process, position, speed_cap, direct_unpack, match_patterns, start_before_lower, deobfuscate, remove_samples` +
-	`, encrypted_action`
+	`, encrypted_action, duplicate_action`
 
 type scanner interface{ Scan(...any) error }
 
@@ -168,7 +186,7 @@ func scan(sc scanner) (Category, error) {
 	var du, deob, samples int
 	var pat string
 	if err := sc.Scan(&c.Name, &c.Dir, &c.Priority, &c.PostProcess, &c.Order, &c.SpeedCap, &du, &pat, &c.StartBeforeLower, &deob, &samples,
-		&c.EncryptedAction); err != nil {
+		&c.EncryptedAction, &c.DuplicateAction); err != nil {
 		return Category{}, err
 	}
 	c.DirectUnpack, c.MatchPatterns = directFromInt(du), decodePatterns(pat)
@@ -234,7 +252,7 @@ match_patterns = ?, start_before_lower = ?, deobfuscate = ?, remove_samples = ?,
 			return err
 		}
 		if n, _ := res.RowsAffected(); n > 0 {
-			return setEncryptedAction(ctx, tx, c)
+			return setPolicyColumns(ctx, tx, c)
 		}
 		_, err = tx.ExecContext(ctx, `INSERT INTO categories(name, dir, priority, post_process, speed_cap, direct_unpack, match_patterns, start_before_lower, deobfuscate, remove_samples, position, created_at, updated_at)
 VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, (SELECT COALESCE(MAX(position), 0) + 1 FROM categories), ?, ?)`,
@@ -243,12 +261,13 @@ VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, (SELECT COALESCE(MAX(position), 0) + 1 FRO
 		if err != nil {
 			return err
 		}
-		return setEncryptedAction(ctx, tx, c)
+		return setPolicyColumns(ctx, tx, c)
 	})
 }
 
-func setEncryptedAction(ctx context.Context, tx *sql.Tx, c Category) error {
-	_, err := tx.ExecContext(ctx, `UPDATE categories SET encrypted_action = ? WHERE name = ? COLLATE NOCASE`, c.EncryptedAction, c.Name)
+func setPolicyColumns(ctx context.Context, tx *sql.Tx, c Category) error {
+	_, err := tx.ExecContext(ctx, `UPDATE categories SET encrypted_action = ?, duplicate_action = ? WHERE name = ? COLLATE NOCASE`,
+		c.EncryptedAction, c.DuplicateAction, c.Name)
 	return err
 }
 

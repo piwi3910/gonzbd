@@ -1,5 +1,5 @@
 import { useRef, useState } from "react";
-import type { JobState, QueueJob } from "../api/types.ts";
+import type { JobDuplicate, JobState, QueueJob } from "../api/types.ts";
 import {
   Badge,
   Checkbox,
@@ -81,6 +81,37 @@ export function propagationText(until?: string): string {
   return `Waiting for propagation until ${hhmm}`;
 }
 
+/** What a duplicate shows under its name: how it was recognised and which job it duplicates. */
+export function duplicateNote(d: JobDuplicate): {
+  text: string;
+  warn: boolean;
+  title: string;
+} {
+  const how =
+    d.reason === "hash"
+      ? "same NZB"
+      : d.reason === "name"
+        ? "same name and size"
+        : (d.detail ?? "same release");
+  const what = d.backup
+    ? "backup of"
+    : d.action === "fail"
+      ? "not downloaded, duplicate of"
+      : "duplicate of";
+  return {
+    text: `${what} ${d.original_name}`,
+    warn: d.action !== "allow",
+    title: `${how}; ${
+      {
+        allow: "added as usual",
+        pause: "paused until you decide",
+        fail: "not downloaded",
+        backup: "starts if the original fails",
+      }[d.action]
+    }`,
+  };
+}
+
 /** Second line under the name: what the design puts after the category chip. */
 function notes(j: QueueJob, variant: Variant, f: ReturnType<typeof figures>) {
   const out: { text: string; warn?: boolean; title?: string }[] = [];
@@ -102,6 +133,7 @@ function notes(j: QueueJob, variant: Variant, f: ReturnType<typeof figures>) {
       title: j.held_by.message,
     });
   }
+  if (j.duplicate) out.push(duplicateNote(j.duplicate));
   const h = j.health;
   if (
     h &&

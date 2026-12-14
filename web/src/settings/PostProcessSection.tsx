@@ -33,6 +33,8 @@ export interface PostProcessSettings {
   unwanted_extensions: string[];
   unwanted_action: "pause" | "fail";
   encrypted_action: "continue" | "pause" | "fail";
+  /** What happens to a job that duplicates another one; categories can override. */
+  duplicate_action: "refuse" | "allow" | "pause" | "fail" | "backup";
 }
 
 const ACTIONS = [

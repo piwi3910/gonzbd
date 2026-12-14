@@ -125,6 +125,10 @@ type NewJob struct {
 	// StartPaused records the job as paused instead of queued, in the same
 	// transaction, so it never starts before the user resumes it.
 	StartPaused bool
+	// Dup, when set, says the job duplicates another one: it is recorded with
+	// the job and its action (pause, fail, backup) is applied in the same
+	// transaction.
+	Dup *Dup
 }
 
 // Transition is one recorded state change.

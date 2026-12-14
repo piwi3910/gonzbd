@@ -190,6 +190,8 @@ export interface Category {
   start_before_lower?: boolean;
   /** What happens to a job whose archive no password opens; empty follows the global default. */
   encrypted_action?: "" | "continue" | "pause" | "fail";
+  /** What happens to a job that duplicates another one; empty follows the global default. */
+  duplicate_action?: "" | "refuse" | "allow" | "pause" | "fail" | "backup";
 }
 
 export interface StageLog {
@@ -252,6 +254,8 @@ export interface HistoryJob extends Job {
   currency?: string;
   /** For a failed job: how much of its data had arrived; 0 for other jobs. */
   downloaded_bytes: number;
+  /** Set when the job duplicated another one. */
+  duplicate?: JobDuplicate | null;
   /** For a failed job: the files it left in its incomplete folder. */
   kept?: {
     dir: string;
@@ -332,6 +336,21 @@ export interface QueueJob extends Job {
   source?: { kind: "upload" | "url"; client?: string };
   /** What keeps the job from downloading; null when nothing does. */
   held_by?: JobHold | null;
+  /** Set when the job duplicates another one: why, what was done and which job. */
+  duplicate?: JobDuplicate | null;
+}
+
+/** A job that duplicates another one, and what was done about it. */
+export interface JobDuplicate {
+  /** hash: the same NZB; name: the same name and size; smart: the same movie or episode. */
+  reason: "hash" | "name" | "smart";
+  /** What matched ("Some Show S02E05"). */
+  detail?: string;
+  action: "allow" | "pause" | "fail" | "backup";
+  /** True while the job waits as a backup of the original. */
+  backup: boolean;
+  original_id: string;
+  original_name: string;
 }
 
 /** A schedule rule scoped to the job's category, too little free space, or a post younger than the propagation delay. */

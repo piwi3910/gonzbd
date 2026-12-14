@@ -160,6 +160,51 @@ describe("Queue screen", () => {
     expect(within(row("Show f")).queryByText("Propagating")).toBeNull();
   });
 
+  // GONZBD-181: a duplicate shows why it is one and which job it duplicates.
+  // Fails if the reason or the original is missing from the row, a backup reads
+  // as a plain duplicate, or a job that is no duplicate carries a note.
+  it("shows the duplicate reason and the original on the job", async () => {
+    setup({
+      "GET /api/v1/queue": queueList([
+        queueJob("g", {
+          state: "paused",
+          explanation: "Duplicate of Show.S01E01.720p (Show S01E01)",
+          duplicate: {
+            reason: "smart",
+            detail: "Show S01E01",
+            action: "pause",
+            backup: false,
+            original_id: "orig1",
+            original_name: "Show.S01E01.720p",
+          },
+        }),
+        queueJob("h", {
+          state: "paused",
+          duplicate: {
+            reason: "hash",
+            action: "backup",
+            backup: true,
+            original_id: "orig2",
+            original_name: "Other.Show.S02E02",
+          },
+        }),
+        queueJob("i"),
+      ]),
+    });
+    await screen.findByRole("link", { name: "Show g" });
+    const g = within(row("Show g")).getByText("duplicate of Show.S01E01.720p");
+    expect(g.getAttribute("title")).toBe(
+      "Show S01E01; paused until you decide",
+    );
+    const h = within(row("Show h")).getByText("backup of Other.Show.S02E02");
+    expect(h.getAttribute("title")).toBe(
+      "same NZB; starts if the original fails",
+    );
+    expect(
+      within(row("Show i")).queryByText(/duplicate of|backup of/),
+    ).toBeNull();
+  });
+
   // A tab, the search box and the sort select must reach the API as state, q and sort.
   it("filters by tab, search and sort through the queue query", async () => {
     const { calls } = setup();

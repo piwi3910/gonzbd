@@ -69,6 +69,9 @@ type historyJobDTO struct {
 	// are none (GONZBD-158).
 	DownloadedBytes int64    `json:"downloaded_bytes"`
 	Kept            *keptDTO `json:"kept,omitempty"`
+	// Duplicate says the job duplicated another one (GONZBD-181); null when
+	// it did not.
+	Duplicate *duplicateDTO `json:"duplicate"`
 }
 
 func toHistoryDTO(j job.Job, d job.HistoryDetail) historyJobDTO {
@@ -225,8 +228,16 @@ func (a *API) historyRows(ctx context.Context, js []job.Job) ([]historyJobDTO, e
 		}
 	}
 	rows := make([]historyJobDTO, len(js))
+	allIDs := make([]string, len(js))
+	for i, j := range js {
+		allIDs[i] = j.ID
+	}
+	dups := a.duplicatesOf(ctx, allIDs)
 	for i, j := range js {
 		rows[i] = toHistoryDTO(j, det[j.ID])
+		if d, ok := dups[j.ID]; ok {
+			rows[i].Duplicate = toDuplicateDTO(d)
+		}
 		if c, ok := costs[j.ID]; ok {
 			rows[i].Cost, rows[i].Currency = c.Cost, c.Currency
 		}
