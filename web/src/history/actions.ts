@@ -27,6 +27,8 @@ export interface HistoryFilter {
   /** Instants (RFC 3339) bounding when jobs finished; "" is open. */
   from: string;
   to: string;
+  /** List the archive instead of the history. */
+  archived?: boolean;
 }
 
 export interface HistoryQuery extends HistoryFilter {
@@ -44,6 +46,7 @@ function params(f: HistoryFilter, withOutcome = true): URLSearchParams {
   if (f.category) p.set("category", f.category);
   if (f.from) p.set("from", f.from);
   if (f.to) p.set("to", f.to);
+  if (f.archived) p.set("archived", "true");
   return p;
 }
 
@@ -85,6 +88,18 @@ export const retryJobs = (ids: string[]) =>
     method: "POST",
     body: { ids, action: "retry" },
   });
+
+const bulk = (action: string) => (ids: string[]) =>
+  api<BulkResponse>("/api/v1/jobs/bulk", {
+    method: "POST",
+    body: { ids, action },
+  });
+
+/** Turns failed jobs into completed ones by hand; their files stay where they are. */
+export const markCompletedJobs = bulk("mark_completed");
+/** Moves finished jobs into the archive, and back. */
+export const archiveJobs = bulk("archive");
+export const unarchiveJobs = bulk("unarchive");
 
 // The API answers {categories: [...]}.
 export const fetchCategories = () =>

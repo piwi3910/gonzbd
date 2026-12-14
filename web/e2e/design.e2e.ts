@@ -798,6 +798,55 @@ for (const theme of ["dark", "light"] as Theme[]) {
     await audit(page);
   });
 
+  test(`history / ${theme} mark as completed asks first, and the archive view lists old jobs and is axe clean`, async ({
+    page,
+  }) => {
+    // GONZBD-189: the confirmation names what a mark does; the archive view is searchable, has no date range and sends archived=true.
+    const writes = await open(page, theme, "#/history");
+    await expect(
+      page.getByRole("table", { name: "Finished jobs" }),
+    ).toBeVisible();
+    await page
+      .getByRole("button", { name: "Another.Show.S02E05.720p", exact: true })
+      .click();
+    await page
+      .getByRole("dialog", { name: "Another.Show.S02E05.720p" })
+      .getByRole("button", { name: "Mark as completed" })
+      .click();
+    const ask = page.getByRole("dialog", {
+      name: "Mark this failed job as completed?",
+    });
+    await expect(ask.getByText(/stay where they are/)).toBeVisible();
+    await shot(page, "history-mark-completed", theme);
+    await audit(page);
+    await ask.getByRole("button", { name: "Mark as completed" }).click();
+    await expect(page.getByText("1 job marked as completed")).toBeVisible();
+    const mark = writes.find((w) => w.path === "/api/v1/jobs/bulk")!;
+    expect(JSON.parse(mark.body ?? "{}").action).toBe("mark_completed");
+
+    await page.getByRole("radio", { name: "Archive" }).click();
+    await expect(
+      page.getByRole("button", { name: "Old.Show.S01E01.1080p", exact: true }),
+    ).toBeVisible();
+    await expect(
+      page.getByRole("button", { name: "Finished.Movie.2025.2160p" }),
+    ).toHaveCount(0);
+    await expect(page.getByText(/2 archived jobs/)).toBeVisible();
+    await shot(page, "history-archive", theme);
+    await audit(page);
+    await page.getByLabel("Search the archive").fill("film");
+    await expect(
+      page.getByRole("button", { name: "Old.Show.S01E01.1080p" }),
+    ).toHaveCount(0);
+    await expect(
+      page.getByRole("button", { name: "Old.Film.2019.720p", exact: true }),
+    ).toBeVisible();
+    await expect(
+      page.getByRole("combobox", { name: "Archive after" }),
+    ).toHaveValue("30");
+    await audit(page);
+  });
+
   test(`bell / ${theme} panel lists the latest entries and is axe clean`, async ({
     page,
   }) => {

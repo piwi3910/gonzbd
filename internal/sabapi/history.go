@@ -46,6 +46,8 @@ func (a *API) history(w http.ResponseWriter, r *http.Request) {
 		a.historyList(w, r)
 	case "delete":
 		a.historyDelete(w, r)
+	case "mark_as_completed":
+		a.historyMarkCompleted(w, r)
 	default:
 		writeErr(w, "not implemented")
 	}
@@ -115,7 +117,7 @@ func (a *API) historyPage(ctx context.Context, r *http.Request, in settings.Inte
 	}
 	key := strings.Join([]string{
 		r.FormValue("start"), r.FormValue("limit"), r.FormValue("failed_only"),
-		r.FormValue("category"), r.FormValue("search"), fingerprint(in),
+		r.FormValue("category"), r.FormValue("search"), fingerprint(in), r.FormValue("archive"),
 	}, "\x00")
 	a.pages.mu.Lock()
 	if a.pages.version == ver {
@@ -152,7 +154,13 @@ func (a *API) buildHistoryPage(ctx context.Context, r *http.Request, in settings
 	if len(states) == 0 {
 		return historyPage{size: humanSize(0), slots: json.RawMessage("[]")}, nil
 	}
-	js, total, err := a.listJobs(ctx, states, r.FormValue("category"), r.FormValue("search"), true, start, limit)
+	// The archive is left out unless archive=1 asks for it, and then it is all
+	// the page holds (SABnzbd 4.x, GONZBD-189).
+	arch := job.ArchiveHide
+	if isTrue(r.FormValue("archive")) {
+		arch = job.ArchiveOnly
+	}
+	js, total, err := a.listJobsIn(ctx, states, r.FormValue("category"), r.FormValue("search"), true, arch, start, limit)
 	if err != nil {
 		return historyPage{}, err
 	}
@@ -178,11 +186,16 @@ func (a *API) buildHistoryPage(ctx context.Context, r *http.Request, in settings
 		if j.State == job.Failed {
 			s.FailMessage = j.Explanation
 		}
+		s.Archive = j.Archived
 		if j.State == job.Completed {
 			// storage is the published output; empty until a job has one.
 			out, err := look.output(ctx, j.ID)
 			if err != nil {
 				return historyPage{}, err
+			}
+			if out == "" && j.MarkedCompleted {
+				// Marked by hand without a published output: the job folder as it is.
+				out = a.jobFolder(j.ID)
 			}
 			out = settings.MapPath(in.Mappings, out)
 			s.Storage, s.Path = out, out
@@ -271,11 +284,63 @@ func sumDurations(hs []job.Transition) (download, post int64) {
 	return download, post
 }
 
+// isTrue reads a SABnzbd flag: 1 or true.
+func isTrue(v string) bool { return v == "1" || strings.EqualFold(v, "true") }
+
+// jobFolder is the job's folder in the incomplete directory, "" when it has
+// none on disk.
+func (a *API) jobFolder(id string) string {
+	for _, root := range a.incompleteRoots() {
+		if p, err := storage.JobDir(root, id); err == nil {
+			if fi, err := os.Stat(p); err == nil && fi.IsDir() {
+				return p
+			}
+		}
+	}
+	return ""
+}
+
+// bulker is what job.Repo offers for changing many jobs at once.
+type bulker interface {
+	Bulk(ctx context.Context, ids []string, op job.BulkOp) ([]job.BulkResult, error)
+}
+
+// historyMarkCompleted serves mode=history&name=mark_as_completed&value=ids:
+// failed jobs become completed (SABnzbd 4.x). Jobs in another state are left
+// as they are. It changes only the job's state: its files stay where they
+// are, and no completion event fires, since nothing finished downloading.
+func (a *API) historyMarkCompleted(w http.ResponseWriter, r *http.Request) {
+	ctx := r.Context()
+	b, can := a.o.Jobs.(bulker)
+	if !can {
+		writeErr(w, "not implemented")
+		return
+	}
+	var ids []string
+	for _, id := range splitIDs(strings.TrimSpace(r.FormValue("value"))) {
+		ids = append(ids, jobID(id))
+	}
+	ids, err := a.ownedIDs(ctx, ids)
+	if err != nil {
+		a.fail(w, err)
+		return
+	}
+	if len(ids) > 0 {
+		if _, err := b.Bulk(ctx, ids, job.BulkOp{Action: job.BulkMarkCompleted}); err != nil {
+			a.fail(w, err)
+			return
+		}
+	}
+	ok(w)
+}
+
 // historyDelete serves mode=history&name=delete. value is a comma separated
 // list of ids, "all" (every finished job) or "failed". Without del_files only
 // the history rows go. With del_files=1 the job's published output and its
-// incomplete directory are deleted first, and only those of this job. There
-// is no archive: archive=1 removes the rows as well.
+// incomplete directory are deleted first, and only those of this job. With
+// archive=1 the finished jobs move to the archive instead and nothing is
+// deleted (SABnzbd 4.x, GONZBD-189); a job already in the archive is deleted,
+// since deleting from the archive is what the user asks for there.
 func (a *API) historyDelete(w http.ResponseWriter, r *http.Request) {
 	ctx := r.Context()
 	delFiles := r.FormValue("del_files") == "1"
@@ -287,7 +352,11 @@ func (a *API) historyDelete(w http.ResponseWriter, r *http.Request) {
 		if strings.EqualFold(value, "failed") {
 			states = []job.State{job.Failed}
 		}
-		js, _, err := a.listJobs(ctx, states, r.FormValue("category"), r.FormValue("search"), true, 0, 0)
+		arch := job.ArchiveAny
+		if isTrue(r.FormValue("archive")) {
+			arch = job.ArchiveHide // only what is not archived yet moves
+		}
+		js, _, err := a.listJobsIn(ctx, states, r.FormValue("category"), r.FormValue("search"), true, arch, 0, 0)
 		if err != nil {
 			a.fail(w, err)
 			return
@@ -305,6 +374,13 @@ func (a *API) historyDelete(w http.ResponseWriter, r *http.Request) {
 		a.fail(w, err)
 		return
 	}
+	if isTrue(r.FormValue("archive")) {
+		ids, err = a.archiveIDs(ctx, ids)
+		if err != nil {
+			a.fail(w, err)
+			return
+		}
+	}
 	for _, id := range ids {
 		if err := a.deleteFromHistory(ctx, id, delFiles); err != nil {
 			a.fail(w, err)
@@ -312,6 +388,35 @@ func (a *API) historyDelete(w http.ResponseWriter, r *http.Request) {
 		}
 	}
 	ok(w)
+}
+
+// archiveIDs moves the finished jobs among ids that are not archived yet into
+// the archive and returns the others, which the delete then removes. Without
+// the repo's bulk change nothing is archived and every job is deleted.
+func (a *API) archiveIDs(ctx context.Context, ids []string) ([]string, error) {
+	b, can := a.o.Jobs.(bulker)
+	if !can {
+		return ids, nil
+	}
+	var rest, move []string
+	for _, id := range ids {
+		j, err := a.o.Jobs.Get(ctx, id)
+		switch {
+		case errors.Is(err, job.ErrNotFound):
+		case err != nil:
+			return nil, err
+		case j.Archived || !terminal(j.State):
+			rest = append(rest, id)
+		default:
+			move = append(move, id)
+		}
+	}
+	if len(move) > 0 {
+		if _, err := b.Bulk(ctx, move, job.BulkOp{Action: job.BulkArchive}); err != nil {
+			return nil, err
+		}
+	}
+	return rest, nil
 }
 
 func (a *API) deleteFromHistory(ctx context.Context, id string, delFiles bool) error {

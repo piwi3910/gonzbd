@@ -319,14 +319,15 @@ func (r *Repo) RecordClient(ctx context.Context, jobIDs []string, client string)
 // changes whenever a history listing or summary could. It is the same
 // fingerprint as sabapi.StoreHistory.Version.
 func (r *Repo) HistoryVersion(ctx context.Context) (string, error) {
-	var seq, n, silent, silentSum int64
+	var seq, n, silent, silentSum, arch int64
 	err := r.s.Read().QueryRowContext(ctx,
 		`SELECT COALESCE((SELECT MAX(seq) FROM job_history), 0), (SELECT COUNT(*) FROM jobs),
-		        (SELECT COUNT(*) FROM jobs WHERE notify_on_completion = 0), (SELECT COALESCE(SUM(rowid), 0) FROM jobs WHERE notify_on_completion = 0)`).Scan(&seq, &n, &silent, &silentSum)
+		        (SELECT COUNT(*) FROM jobs WHERE notify_on_completion = 0), (SELECT COALESCE(SUM(rowid), 0) FROM jobs WHERE notify_on_completion = 0),
+		        (SELECT COALESCE(SUM(rowid), 0) FROM jobs WHERE archived_at != '')`).Scan(&seq, &n, &silent, &silentSum, &arch)
 	if err != nil {
 		return "", fmt.Errorf("job: history version: %w", err)
 	}
-	return fmt.Sprintf("%d/%d/%d/%d", seq, n, silent, silentSum), nil
+	return fmt.Sprintf("%d/%d/%d/%d/%d", seq, n, silent, silentSum, arch), nil
 }
 
 // HistoryTarget is one history row a bulk delete would remove.

@@ -256,6 +256,10 @@ export interface HistoryJob extends Job {
   downloaded_bytes: number;
   /** Set when the job duplicated another one. */
   duplicate?: JobDuplicate | null;
+  /** The job is in the history archive. */
+  archived?: boolean;
+  /** A failed job the user marked completed by hand: it did not finish downloading. */
+  marked_completed?: boolean;
   /** For a failed job: the files it left in its incomplete folder. */
   kept?: {
     dir: string;
@@ -300,6 +304,8 @@ export interface Retention {
   history_retention_count: number;
   /** Keep failed jobs until they are retried or removed. */
   history_keep_failed?: boolean;
+  /** Finished jobs older than this many days move to the archive; 0 never. */
+  history_archive_days?: number;
 }
 
 export interface Status {

@@ -149,18 +149,19 @@ func insertJob(ctx context.Context, tx *sql.Tx, j Job, pos int64, nzb []byte) er
 	return err
 }
 
-const jobCols = `id, name, category, priority, state, explanation, password, bytes, output_dir, post_process, source, nzb_hash, created_at, updated_at, direct_unpack, notify_on_completion, post_date`
+const jobCols = `id, name, category, priority, state, explanation, password, bytes, output_dir, post_process, source, nzb_hash, created_at, updated_at, direct_unpack, notify_on_completion, post_date, archived_at != '', manual_completed_at != ''`
 
 type scanner interface{ Scan(...any) error }
 
 func scanJob(sc scanner) (Job, error) {
 	var j Job
 	var state, created, updated string
-	var du, notify int
-	if err := sc.Scan(&j.ID, &j.Name, &j.Category, &j.Priority, &state, &j.Explanation, &j.Password, &j.Bytes, &j.OutputDir, &j.PostProcess, &j.Source, &j.NZBHash, &created, &updated, &du, &notify, &j.PostDate); err != nil {
+	var du, notify, arch, manual int
+	if err := sc.Scan(&j.ID, &j.Name, &j.Category, &j.Priority, &state, &j.Explanation, &j.Password, &j.Bytes, &j.OutputDir, &j.PostProcess, &j.Source, &j.NZBHash, &created, &updated, &du, &notify, &j.PostDate, &arch, &manual); err != nil {
 		return Job{}, err
 	}
 	j.NotifyOnCompletion = notify != 0
+	j.Archived, j.MarkedCompleted = arch != 0, manual != 0
 	if du >= 0 {
 		b := du != 0
 		j.DirectUnpack = &b
@@ -283,7 +284,7 @@ func (r *Repo) transitionTx(ctx context.Context, tx *sql.Tx, id string, to State
 	}
 	now := ts(r.now())
 	if _, err := tx.ExecContext(ctx,
-		`UPDATE jobs SET state = ?, explanation = ?, updated_at = ?, failure_code = ?,
+		`UPDATE jobs SET state = ?, explanation = ?, updated_at = ?, failure_code = ?, archived_at = '', manual_completed_at = '',
 		   paused_until = CASE WHEN ? = 'paused' THEN paused_until ELSE '' END WHERE id = ?`,
 		string(to), explanation, now, string(code), string(to), id); err != nil {
 		return err

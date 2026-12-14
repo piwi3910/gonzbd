@@ -82,7 +82,7 @@ func TestSabAPIRemoval(t *testing.T) {
 		out := filepath.Join(h.complete, "h1")
 		mustMkdir(t, out)
 		h.setOutput(j.ID, out)
-		ok1(t, h.call(vals("mode", "history", "name", "delete", "value", nzoID(j.ID), "del_files", "0", "archive", "1")))
+		ok1(t, h.call(vals("mode", "history", "name", "delete", "value", nzoID(j.ID), "del_files", "0", "archive", "0")))
 		if !gone(j.ID) || !exists(out) {
 			t.Fatalf("row gone: %v, output kept: %v", gone(j.ID), exists(out))
 		}
