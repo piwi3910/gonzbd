@@ -1,0 +1,46 @@
+/* The Search page (GONZBD-202). */
+.gz-srch-form {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+}
+.gz-srch-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 12px;
+}
+.gz-srch-ids {
+  align-items: flex-end;
+}
+.gz-srch-ids .az-field {
+  width: 150px;
+}
+.gz-srch-q {
+  flex: 1 1 320px;
+  min-width: 0;
+}
+.gz-srch-outcomes {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+.gz-srch-filters {
+  gap: 12px;
+}
+.gz-srch-title {
+  display: block;
+  overflow-wrap: anywhere;
+}
+.gz-srch-table small {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px 10px;
+  align-items: center;
+}
+.gz-srch-more {
+  margin: 0;
+  padding: 12px 20px;
+  color: var(--az-muted);
+  font-size: var(--az-text-sm);
+}

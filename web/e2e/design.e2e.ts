@@ -402,6 +402,31 @@ const screens: Screen[] = [
     },
   },
   {
+    name: "search",
+    hash: "#/search",
+    ready: async (p) => {
+      await heading("Search")(p);
+      await expect(p.getByLabel("Search text")).toBeVisible();
+      await expect(
+        p.getByRole("heading", { name: "Search your indexers" }),
+      ).toBeVisible();
+    },
+  },
+  {
+    name: "settings indexers",
+    hash: "#/settings/indexers",
+    ready: async (p) => {
+      await heading("Settings")(p);
+      await expect(
+        p.getByRole("heading", { name: "Indexers", exact: true }),
+      ).toBeVisible();
+      await expect(
+        p.locator(".az-table__primary", { hasText: "Beta via Prowlarr" }),
+      ).toBeVisible();
+      await expect(p.getByText("50 per hour, 500 per day")).toBeVisible();
+    },
+  },
+  {
     name: "settings rss feeds",
     hash: "#/settings/rss",
     ready: async (p) => {

@@ -12,6 +12,7 @@ import { paneFor, paneLabel } from "./settings/panes.ts";
 export type Route =
   | "dashboard"
   | "queue"
+  | "search"
   | "job"
   | "add"
   | "history"
@@ -67,6 +68,7 @@ export const ROUTE_TABLE: RouteInfo[] = [
     "app.route.dashboard",
   ]),
   entry("queue", "queue", "app.route.queue", ["app.route.queue"]),
+  entry("search", "search", "app.route.search", ["app.route.search"]),
   entry("job", "job", "app.route.job", ["app.route.queue", "app.route.job"]),
   entry("add", "add", "app.route.addNzb", [
     "app.route.queue",
@@ -132,6 +134,7 @@ const navEntry = (route: Route, label: RouteKey, icon: string) => ({
 export const NAV: { route: Route; label: string; icon: string }[] = [
   navEntry("dashboard", "app.route.dashboard", "layout-dashboard"),
   navEntry("queue", "app.route.queue", "download"),
+  navEntry("search", "app.route.search", "search"),
   navEntry("history", "app.route.history", "history"),
   navEntry("servers", "app.route.servers", "server"),
   navEntry("statistics", "app.route.statistics", "chart-column"),

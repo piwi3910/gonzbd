@@ -124,6 +124,7 @@ describe("routes", () => {
     expect(NAV.map((n) => n.label)).toEqual([
       "Dashboard",
       "Queue",
+      "Search",
       "History",
       "Servers",
       "Statistics",
@@ -150,6 +151,7 @@ describe("Shell", () => {
     ).toEqual([
       "Dashboard",
       "Queue",
+      "Search",
       "History",
       "Servers",
       "Statistics",

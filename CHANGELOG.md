@@ -8,6 +8,24 @@ All notable changes to gonzbd are recorded here. The format follows
 
 ### Added
 
+- Newznab indexers and search inside gonzbd (GONZBD-201, GONZBD-202,
+  GONZBD-ADR-17). Settings > Indexers stores indexers with an API key that is
+  sealed in backups and masked everywhere, the categories to search, limits of
+  requests per hour and per day, and a Test that reads `t=caps` and shows the
+  categories, search functions with their parameters and limits; indexers can
+  be imported from Prowlarr, pointing at its per-indexer Newznab address. The
+  new Search page asks every enabled indexer at once through the outbound
+  proxy, merges and de-duplicates the answers, reports each indexer that failed
+  or hit a limit without failing the search, uses `tvsearch` and `movie` with
+  season, episode and ids where the caps allow, and adds a result (or adds it
+  paused, after an optional health check) through the normal URL submission,
+  with the category aliases and the duplicate action. New native API routes
+  (additive): `GET`/`POST /api/v1/indexers`, `GET`/`PUT`/`DELETE
+/api/v1/indexers/{id}`, `POST /api/v1/indexers/{id}/test`,
+  `POST /api/v1/indexers/test`, `POST /api/v1/indexers/prowlarr/list` and
+  `/import`, `GET /api/v1/indexers/search` and `POST
+/api/v1/indexers/results/{id}/health` and `/add`. The release search is not
+  `/api/v1/search`, which is the command palette's.
 - gonzbd installs as an app (GONZBD-193): a web app manifest (name, icons
   including a maskable one, theme colours, Queue, History and Add NZB
   shortcuts, addresses relative so it works below a base URL), a service

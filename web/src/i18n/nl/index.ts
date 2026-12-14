@@ -8,6 +8,7 @@ import { nlDiagnostics } from "./diagnostics.ts";
 import { nlFormat } from "./format.ts";
 import { nlHealth } from "./health.ts";
 import { nlHistory } from "./history.ts";
+import { nlIndexers } from "./indexers.ts";
 import { nlJob } from "./job.ts";
 import { nlQueue } from "./queue.ts";
 import { nlScheduler } from "./scheduler.ts";
@@ -31,6 +32,7 @@ const nl = {
   ...nlFormat,
   ...nlHealth,
   ...nlHistory,
+  ...nlIndexers,
   ...nlJob,
   ...nlQueue,
   ...nlScheduler,

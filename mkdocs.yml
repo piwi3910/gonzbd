@@ -61,6 +61,7 @@ nav:
       - Using gonzbd: usage.md
       - Sonarr and Radarr: sonarr-radarr.md
       - Moving from SABnzbd: sabnzbd-migration.md
+      - Indexers and search: indexers.md
       - RSS feeds: rss.md
       - Notifications: notifications.md
       - 3rd-party integrations: integrations.md

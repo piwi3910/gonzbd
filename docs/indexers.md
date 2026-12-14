@@ -1,0 +1,13 @@
+# Indexers and search
+
+Settings, Indexers lists the Newznab indexers gonzbd searches itself, and Search in the main navigation searches them and sends a result to the queue.
+
+- An indexer has a name, the address of its Newznab API, an API key, the categories to search, a limit of requests per hour and per day, and an enable switch. The key is a secret: masked in the interface, sealed in backups and left out of logs, diagnostics and API answers. Requests go through the outbound proxy, with the same address policy as an NZB URL.
+- Test reads `t=caps` and shows the categories, the search functions (`search`, `tvsearch`, `movie`) with the parameters each supports, and the limits the indexer states. The categories you pick narrow every search of that indexer. Without any picked, all are searched.
+- The limits are requests that gonzbd makes. Every request, including a caps read, counts, over a rolling hour and day that survive a restart. An indexer that answers that its own request limit is used up is left alone for 15 minutes. The result count of a request never exceeds the `limits` of its caps.
+- Import from Prowlarr lists the usenet indexers of a Prowlarr through its API and adds the ones you pick pointing at Prowlarr's Newznab address for each, `{prowlarr}/{id}/api`, with Prowlarr's API key. Torrent indexers are left out.
+- A search asks every enabled indexer at once, each under its own limit and a timeout, and merges the answers. Results with the same GUID, or the same normalised title and size, are one result listed under every indexer that has it. TV searches use `t=tvsearch` with season, episode, TVDB and IMDb ids, and movie searches `t=movie` with the IMDb id, each only where the caps list the parameter. An indexer without the function gets `t=search` with the text. A search by id that an indexer cannot answer skips that indexer.
+- An indexer that fails, is over its limit or cannot answer is reported on its own line; the others still answer. Filters (category, indexer, age, size) and the sort apply to what came back, without asking the indexers again.
+- Add and Add paused use the normal URL submission, so the category aliases, the duplicate action of the category and every limit of a URL fetch apply. Without a chosen category the indexer's category names are matched against the category aliases. Check health samples the articles on your servers before anything is added.
+
+The API is under `/api/v1/indexers`, documented in `api/openapi.yaml`. The release search is `GET /api/v1/indexers/search`, because `/api/v1/search` is the command palette. A key with read access can search; adding a result needs write access.
