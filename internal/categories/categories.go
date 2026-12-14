@@ -52,6 +52,11 @@ type Category struct {
 	// MatchPatterns are names (whole words; "*" matches any run of
 	// characters) that file a job without a category here.
 	MatchPatterns []string `json:"match_patterns"`
+	// Aliases are other names for the category (GONZBD-187), as NZBGet's
+	// Category.Aliases: indexer and API-client category names, case-insensitive,
+	// with "*" for any run of characters and "?" for one character, that a
+	// submission or an NZB's category meta may carry instead of Name. See Resolve.
+	Aliases []string `json:"aliases"`
 	// StartBeforeLower starts the category's jobs before those of categories
 	// further down the order, within one job priority.
 	StartBeforeLower bool `json:"start_before_lower"`
@@ -94,6 +99,9 @@ func NewRepo(st *store.Store) *Repo { return &Repo{st: st} }
 // maxPatterns bounds the match names of one category.
 const maxPatterns = 50
 
+// maxAliases bounds the aliases of one category.
+const maxAliases = 50
+
 func validate(c Category) error {
 	n := strings.TrimSpace(c.Name)
 	if n == "" || n != c.Name || len(n) > 100 || strings.ContainsAny(n, "/\\\x00") {
@@ -127,6 +135,14 @@ func validate(c Category) error {
 			return fmt.Errorf("%w: match name %q", ErrInvalid, p)
 		}
 	}
+	if len(c.Aliases) > maxAliases {
+		return fmt.Errorf("%w: at most %d aliases", ErrInvalid, maxAliases)
+	}
+	for _, a := range c.Aliases {
+		if t := strings.TrimSpace(a); t == "" || len(t) > 100 || strings.ContainsAny(t, "\x00,") {
+			return fmt.Errorf("%w: alias %q", ErrInvalid, a)
+		}
+	}
 	return nil
 }
 
@@ -157,6 +173,9 @@ func decodePatterns(s string) []string {
 	return out
 }
 
+// encodeAliases stores aliases the way match names are stored.
+func encodeAliases(in []string) string { return encodePatterns(in) }
+
 func directToInt(p *bool) int {
 	switch {
 	case p == nil:
@@ -177,19 +196,19 @@ func directFromInt(n int) *bool {
 
 // selectCols are the columns scan reads.
 const selectCols = `name, dir, priority, post_process, position, speed_cap, direct_unpack, match_patterns, start_before_lower, deobfuscate, remove_samples` +
-	`, encrypted_action, duplicate_action`
+	`, encrypted_action, duplicate_action, aliases`
 
 type scanner interface{ Scan(...any) error }
 
 func scan(sc scanner) (Category, error) {
 	var c Category
 	var du, deob, samples int
-	var pat string
+	var pat, aliases string
 	if err := sc.Scan(&c.Name, &c.Dir, &c.Priority, &c.PostProcess, &c.Order, &c.SpeedCap, &du, &pat, &c.StartBeforeLower, &deob, &samples,
-		&c.EncryptedAction, &c.DuplicateAction); err != nil {
+		&c.EncryptedAction, &c.DuplicateAction, &aliases); err != nil {
 		return Category{}, err
 	}
-	c.DirectUnpack, c.MatchPatterns = directFromInt(du), decodePatterns(pat)
+	c.DirectUnpack, c.MatchPatterns, c.Aliases = directFromInt(du), decodePatterns(pat), decodePatterns(aliases)
 	c.Deobfuscate, c.RemoveSamples = directFromInt(deob), directFromInt(samples)
 	return c, nil
 }
@@ -203,7 +222,7 @@ func (r *Repo) List(ctx context.Context) ([]Category, error) {
 		return nil, err
 	}
 	defer func() { _ = rows.Close() }()
-	out := []Category{{Name: Default, PostProcess: PPUnpackDelete, MatchPatterns: []string{}}}
+	out := []Category{{Name: Default, PostProcess: PPUnpackDelete, MatchPatterns: []string{}, Aliases: []string{}}}
 	for rows.Next() {
 		c, err := scan(rows)
 		if err != nil {
@@ -266,8 +285,8 @@ VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, (SELECT COALESCE(MAX(position), 0) + 1 FRO
 }
 
 func setPolicyColumns(ctx context.Context, tx *sql.Tx, c Category) error {
-	_, err := tx.ExecContext(ctx, `UPDATE categories SET encrypted_action = ?, duplicate_action = ? WHERE name = ? COLLATE NOCASE`,
-		c.EncryptedAction, c.DuplicateAction, c.Name)
+	_, err := tx.ExecContext(ctx, `UPDATE categories SET encrypted_action = ?, duplicate_action = ?, aliases = ? WHERE name = ? COLLATE NOCASE`,
+		c.EncryptedAction, c.DuplicateAction, encodeAliases(c.Aliases), c.Name)
 	return err
 }
 

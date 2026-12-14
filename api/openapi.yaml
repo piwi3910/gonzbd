@@ -236,6 +236,7 @@ paths:
                 deobfuscate: { type: boolean, nullable: true }
                 remove_samples: { type: boolean, nullable: true }
                 match_patterns: { type: array, items: { type: string } }
+                aliases: { type: array, items: { type: string }, maxItems: 50 }
                 start_before_lower: { type: boolean }
                 encrypted_action:
                   type: string
@@ -6235,6 +6236,18 @@ components:
             release name, "*" matches any run of characters. The Add NZB
             category guess and submissions without a category use them,
             the first category in order that matches wins.
+        aliases:
+          type: array
+          items: { type: string }
+          description: >
+            Other names for the category (GONZBD-187), as NZBGet's
+            Category.Aliases: category names that an indexer or an API client
+            submits, matched case-insensitively with "*" for any run of
+            characters and "?" for one character (for example "tv*" and
+            "5030"). A submitted category, and failing that the NZB's category
+            meta, resolves to the category with that exact name first, then to
+            the first category in order with a matching alias. A name that
+            matches nothing is kept as a label with the default options.
         start_before_lower:
           type: boolean
           description: >

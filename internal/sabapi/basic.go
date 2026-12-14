@@ -30,6 +30,7 @@ type BasicSubmitter struct {
 	// Categories resolves category names and defaults. *categories.Repo implements it.
 	Categories interface {
 		Get(ctx context.Context, name string) (categories.Category, error)
+		List(ctx context.Context) ([]categories.Category, error)
 	}
 	// Fetch downloads an addurl NZB. Nil uses a plain HTTP(S) GET with a
 	// timeout and a size cap.
@@ -71,7 +72,14 @@ func (b *BasicSubmitter) Submit(ctx context.Context, s Submission) ([]string, er
 	}
 
 	// Unknown categories fall back to the default, as SABnzbd does.
-	cat, err := b.Categories.Get(ctx, s.Category)
+	catName := s.Category
+	if list, lerr := b.Categories.List(ctx); lerr == nil {
+		// Names and aliases (GONZBD-187), also the NZB's category meta.
+		if c, ok := categories.Resolve(list, append([]string{s.Category}, docs[0].Meta["category"]...)...); ok {
+			catName = c.Name
+		}
+	}
+	cat, err := b.Categories.Get(ctx, catName)
 	switch {
 	case errors.Is(err, categories.ErrNotFound):
 		if cat, err = b.Categories.Get(ctx, categories.Default); err != nil {

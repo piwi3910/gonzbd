@@ -103,8 +103,11 @@ type CategoryPlan struct {
 	Dir         string `json:"dir"`
 	Priority    int    `json:"priority"`
 	PostProcess int    `json:"post_process"`
-	Exists      bool   `json:"exists"` // would replace an existing category
-	Selected    bool   `json:"selected"`
+	// Aliases come from SABnzbd's indexer categories field (newzbin); "*" and
+	// "?" wildcards work the same there (GONZBD-187).
+	Aliases  []string `json:"aliases"`
+	Exists   bool     `json:"exists"` // would replace an existing category
+	Selected bool     `json:"selected"`
 	// Status is ItemNew, ItemSame or ItemChanges; Changes says what would
 	// differ from the category here (ExistingName).
 	Status       string   `json:"status"`
@@ -515,8 +518,16 @@ func (b *builder) categories(sec, misc *Section) {
 		if s := get("script"); s != "" && !strings.EqualFold(s, "default") && !strings.EqualFold(s, "none") {
 			b.item(AreaScript, name, "script", StatusUnsupported, s, "", "category scripts are never imported, copied or run")
 		}
+		cp.Aliases = []string{}
 		if v := get("newzbin"); v != "" && v != "," {
-			b.item(AreaCategory, name, "newzbin", StatusUnsupported, v, "", "indexer tag matching is not supported")
+			var dropped bool
+			if cp.Aliases, dropped = importAliases(v); len(cp.Aliases) == 0 {
+				b.item(AreaCategory, name, "newzbin", StatusUnsupported, v, "", "none of the indexer categories can be used as an alias")
+			} else if dropped {
+				b.item(AreaCategory, name, "newzbin", StatusChanged, v, "aliases", "imported as aliases; entries that are too long or hold odd characters were left out")
+			} else {
+				b.item(AreaCategory, name, "newzbin", StatusSupported, v, "aliases", "SABnzbd's indexer categories become aliases of the category")
+			}
 		}
 		cp.Exists = existing[strings.ToLower(name)]
 		if cp.Exists {
@@ -525,6 +536,28 @@ func (b *builder) categories(sec, misc *Section) {
 		cp.Selected = true
 		b.p.Categories = append(b.p.Categories, cp)
 	}
+}
+
+// importAliases reads SABnzbd's comma-separated indexer categories (the
+// newzbin field of a category) as aliases; dropped says an entry was left out
+// because it is not a usable alias.
+func importAliases(raw string) (out []string, dropped bool) {
+	seen := map[string]bool{}
+	out = []string{}
+	for _, a := range strings.Split(raw, ",") {
+		if a = strings.TrimSpace(a); a == "" {
+			continue
+		}
+		if len(a) > 100 || strings.ContainsRune(a, 0) || len(out) >= 50 {
+			dropped = true
+			continue
+		}
+		if k := strings.ToLower(a); !seen[k] {
+			seen[k] = true
+			out = append(out, a)
+		}
+	}
+	return out, dropped
 }
 
 func (b *builder) categoryPP(name, raw string) int {

@@ -8,6 +8,15 @@ All notable changes to gonzbd are recorded here. The format follows
 
 ### Added
 
+- Category aliases (GONZBD-187), as NZBGet's Category.Aliases: each category
+  has aliases with `*` and `?` wildcards, matched case-insensitively against
+  the category a client submits (the SABnzbd `cat` parameter, the Add NZB
+  dialog, the native API) and against the NZB's category meta. The exact
+  category name wins, then the first category in order with a matching alias;
+  a name that matches nothing falls back as before. The native API gets the
+  additive `aliases` field on `/categories`, the categories editor edits it,
+  and the SABnzbd import reads a category's indexer categories (`newzbin`) as
+  aliases.
 - Required servers (downloads pause while one is unreachable), optional servers
   (skipped for a growing back-off after repeated connection failures) and
   provider groups (an article one entry reports missing is not asked of the

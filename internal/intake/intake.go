@@ -302,11 +302,18 @@ func (s *Service) storeChecked(ctx context.Context, news []job.NewJob, skip []bo
 func (s *Service) options(ctx context.Context, sub Submission) (category, outputDir string, priority, pp int, err error) {
 	cat := categories.Category{PostProcess: categories.PPUnpackDelete}
 	category = strings.TrimSpace(sub.Category)
-	if category == "" && s.o.Categories != nil {
-		// A job without a category goes where a category's match names say.
+	if s.o.Categories != nil {
 		if list, lerr := s.o.Categories.List(ctx); lerr == nil {
-			name, _ := jobName(sub)
-			category = MatchCategory(name, nil, list)
+			// The submitted name, then the NZB's own category meta, resolve to a
+			// category by name and aliases (GONZBD-187); a job without either
+			// goes where a category's match names say.
+			names := append([]string{category}, nzbCategoryMeta(sub.NZB, sub.Filename)...)
+			if c, ok := categories.Resolve(list, names...); ok {
+				category = c.Name
+			} else if category == "" {
+				name, _ := jobName(sub)
+				category = MatchCategory(name, nil, list)
+			}
 		}
 	}
 	if s.o.Categories != nil {
@@ -466,4 +473,17 @@ func urlName(u *url.URL) string {
 		}
 	}
 	return "NZB from URL"
+}
+
+// nzbCategoryMeta returns the "category" meta values of the NZB in data, nil
+// when there is none or it does not parse (prepare reports that).
+func nzbCategoryMeta(data []byte, filename string) []string {
+	if len(data) == 0 {
+		return nil
+	}
+	docs, err := nzb.Open(filename, bytes.NewReader(data))
+	if err != nil || len(docs) != 1 {
+		return nil
+	}
+	return docs[0].Meta["category"]
 }

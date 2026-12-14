@@ -81,6 +81,7 @@ interface Draft {
   capMode: string;
   cap: string;
   patterns: string[];
+  aliases: string[];
   direct: boolean | null;
   deobfuscate: boolean | null;
   samples: boolean | null;
@@ -98,6 +99,7 @@ const emptyDraft: Draft = {
   capMode: "none",
   cap: "",
   patterns: [],
+  aliases: [],
   direct: null,
   deobfuscate: null,
   samples: null,
@@ -116,6 +118,7 @@ const toDraft = (c: Category, mode: SpeedMode): Draft => {
     post_process: String(f.post_process),
     ...capFields(f.speed_cap, mode),
     patterns: f.match_patterns,
+    aliases: f.aliases,
     direct: f.direct_unpack,
     deobfuscate: f.deobfuscate,
     samples: f.remove_samples,
@@ -124,6 +127,20 @@ const toDraft = (c: Category, mode: SpeedMode): Draft => {
     duplicate: f.duplicate_action,
   };
 };
+
+/** What is wrong with the aliases, or "" when they can be saved. */
+export function validateAliases(aliases: string[]): string {
+  if (aliases.length > 50) return "A category takes at most 50 aliases.";
+  const seen = new Set<string>();
+  for (const a of aliases) {
+    if (a.length > 100)
+      return `"${a.slice(0, 20)}…" is longer than 100 characters.`;
+    const k = a.toLowerCase();
+    if (seen.has(k)) return `"${a}" is listed twice.`;
+    seen.add(k);
+  }
+  return "";
+}
 
 const path = (name: string) => `/api/v1/categories/${encodeURIComponent(name)}`;
 
@@ -253,6 +270,8 @@ export function CategoriesCard({ push }: { push: Push }) {
       list.some((c) => c.name.toLowerCase() === name.toLowerCase())
     )
       errs.name = "A category with this name exists. Edit it from the list.";
+    const aliasError = validateAliases(draft.aliases);
+    if (aliasError) errs.aliases = aliasError;
     let cap: number | null = 0;
     if (draft.capMode === "custom") {
       cap = draft.cap.trim() === "" ? null : parseCap(draft.cap, mode);
@@ -276,6 +295,7 @@ export function CategoriesCard({ push }: { push: Push }) {
           deobfuscate: draft.deobfuscate,
           remove_samples: draft.samples,
           match_patterns: draft.patterns,
+          aliases: draft.aliases,
           start_before_lower: draft.sbl,
           encrypted_action: draft.encrypted,
           duplicate_action: draft.duplicate,
@@ -645,6 +665,15 @@ export function CategoriesCard({ push }: { push: Push }) {
                 value={draft.patterns}
                 hint="Used when a job arrives without a category"
                 onChange={(p) => set({ patterns: p })}
+              />
+              <TagInput
+                label="Aliases"
+                mono
+                value={draft.aliases}
+                placeholder="tv*, 5030"
+                hint="Other names for this category, such as an indexer's category or number. Use * for any text and ? for one character; case is ignored. The exact category name wins, then the first category in the list with a matching alias."
+                error={errors.aliases}
+                onChange={(a) => set({ aliases: a })}
               />
             </div>
             <Switch
