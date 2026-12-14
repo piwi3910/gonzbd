@@ -78,6 +78,31 @@ ON CONFLICT(id) DO UPDATE SET enabled = excluded.enabled, disabled_reason = excl
 	})
 }
 
+// claimJobAdded records that the job.added hook runs for the job and reports
+// whether this is the first time ever: false means it already ran, in this
+// process or an earlier one.
+func (r repo) claimJobAdded(ctx context.Context, jobID string) (bool, error) {
+	first := false
+	err := r.st.Tx(ctx, func(tx *sql.Tx) error {
+		res, err := tx.ExecContext(ctx, `INSERT OR IGNORE INTO plugin_job_added(job_id, at) VALUES (?, ?)`, jobID, ts(time.Now()))
+		if err != nil {
+			return err
+		}
+		n, err := res.RowsAffected()
+		first = n == 1
+		return err
+	})
+	return first, err
+}
+
+// pruneJobAdded forgets the jobs that no longer exist.
+func (r repo) pruneJobAdded(ctx context.Context) error {
+	return r.st.Tx(ctx, func(tx *sql.Tx) error {
+		_, err := tx.ExecContext(ctx, `DELETE FROM plugin_job_added WHERE job_id NOT IN (SELECT id FROM jobs)`)
+		return err
+	})
+}
+
 // kv operations. A value is text; a plugin stores JSON in it when it wants
 // structure.
 

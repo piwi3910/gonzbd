@@ -6,6 +6,13 @@ All notable changes to gonzbd are recorded here. The format follows
 
 ## [Unreleased]
 
+### Fixed
+
+- A JavaScript plugin's regular expression match is limited to 250 ms, so a
+  pathological expression ends the call as a time-limit failure instead of
+  running on. The `job.added` plugin hook is recorded per job and runs at most
+  once for a job, also across a restart of gonzbd.
+
 ### Added
 
 - Newznab indexers and search inside gonzbd (GONZBD-201, GONZBD-202,
