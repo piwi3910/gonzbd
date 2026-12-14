@@ -295,7 +295,7 @@ func TestSearchRanked(t *testing.T) {
 
 	// Settings panes and servers, title before keywords.
 	got = e.search(t, "path")
-	if len(got) == 0 || got[0].Kind != "setting" || got[0].Title != "Path mapping" || got[0].Hint != "Sonarr and Radarr" || got[0].Href != "#/settings/integrations/path-mapping" {
+	if len(got) == 0 || got[0].Kind != "setting" || got[0].Title != "Path mapping" || got[0].Hint != "Media managers" || got[0].Href != "#/settings/integrations/path-mapping" {
 		t.Fatalf("path: %s", titles(got))
 	}
 	got = e.search(t, "alpha")

@@ -16,7 +16,7 @@ export const PANES: PaneDef[] = [
   { id: "pp", label: "Post-processing", icon: "wrench" },
   {
     id: "integrations",
-    label: "Sonarr and Radarr",
+    label: "Media managers",
     icon: "plug",
     group: "Connect",
   },

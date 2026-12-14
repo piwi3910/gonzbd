@@ -318,8 +318,9 @@ function StorageStep({ state, reload, next, back }: StepProps) {
       </div>
       <h3 className="gz-setup__sub">Categories</h3>
       <p className="gz-setup__lead">
-        A category files finished downloads in its own folder. Sonarr and Radarr
-        send theirs, so add the ones you use, for example tv and movies.
+        A category files finished downloads in its own folder. Your media
+        manager sends its own, so add the ones you use, for example tv and
+        movies.
       </p>
       <div className="gz-setup__list">
         {cats.length === 0 && (
@@ -369,16 +370,16 @@ function StorageStep({ state, reload, next, back }: StepProps) {
   );
 }
 
-/** Step 4: connect Sonarr and Radarr; the step is done when one calls. */
+/** Step 4: connect your media manager; the step is done when one calls. */
 function AppsStep({ state, reload, next, back }: StepProps) {
   const connected = done(state, "apps");
   const origin = window.location.origin;
   return (
     <>
       <p className="gz-setup__lead">
-        Sonarr and Radarr talk to gonzbd as a SABnzbd download client. In each,
+        Your media manager talks to gonzbd as a SABnzbd download client. In it,
         add a SABnzbd client with this address and your API key (it is on the
-        Sonarr and Radarr pane of Settings).
+        Media managers pane of Settings).
       </p>
       <div className="gz-setup__list">
         <div className="gz-setup__item">
@@ -397,8 +398,8 @@ function AppsStep({ state, reload, next, back }: StepProps) {
         </Alert>
       ) : (
         <p role="status" className="gz-setup__hint">
-          <Icon name="loader" size={13} /> Waiting for the first call from
-          Sonarr or Radarr. This page notices it by itself.
+          <Icon name="loader" size={13} /> Waiting for the first call from your
+          media manager. This page notices it by itself.
         </p>
       )}
       <Footer
@@ -534,7 +535,7 @@ const TITLES = [
   "Your administrator account",
   "Add your first Usenet server",
   "Check the folders and add categories",
-  "Connect Sonarr and Radarr",
+  "Connect your media manager",
   "You are all set",
 ];
 

@@ -172,10 +172,10 @@ export function PasswordCard({
   );
 }
 
-/** The client of a job named in the words of the notify switch: "Radarr", or "clients" when unknown. */
+/** The client of a job named in the words of the notify switch: "your media manager", or "clients" when unknown. */
 export function clientLabel(client: string | undefined): string {
   const m = /sonarr|radarr|lidarr|readarr|whisparr/i.exec(client ?? "");
-  return m ? m[0][0]!.toUpperCase() + m[0].slice(1).toLowerCase() : "clients";
+  return m ? "your media manager" : "clients";
 }
 
 /**

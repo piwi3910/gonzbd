@@ -1795,7 +1795,7 @@ paths:
         "501": { $ref: "#/components/responses/Error" }
   /api/v1/settings/integrations:
     get:
-      summary: Sonarr and Radarr settings (report failures, path mappings)
+      summary: Media manager settings (report failures, path mappings)
       responses:
         "200":
           description: The settings.
@@ -1807,7 +1807,7 @@ paths:
       description: >
         A field left out keeps its value. With report_failures on (the
         default) failed jobs are listed as Failed in the history the SABnzbd
-        API returns, so Sonarr and Radarr search for another release; off,
+        API returns, so your media manager searches for another release; off,
         they are left out of it. Each path mapping rewrites the storage and
         path fields of SABnzbd API responses (history storage and path,
         get_config complete_dir, download_dir and category dir, fullstatus

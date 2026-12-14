@@ -7,7 +7,7 @@ import (
 	"strings"
 )
 
-// Keys of the Sonarr and Radarr pane (GONZBD-155).
+// Keys of the media managers pane (GONZBD-155).
 const (
 	// KeyReportFailures is "false" once failed jobs should stay out of the
 	// history the SABnzbd API returns; unset reads as on.

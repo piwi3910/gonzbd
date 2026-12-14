@@ -35,7 +35,7 @@ const (
 
 // What to do with a job the intake health check finds incomplete.
 const (
-	ActionFail     = "fail"     // fail early, so Sonarr and Radarr look for another release
+	ActionFail     = "fail"     // fail early, so your media manager looks for another release
 	ActionPause    = "pause"    // pause the job and leave the decision to the user
 	ActionDownload = "download" // download anyway
 )

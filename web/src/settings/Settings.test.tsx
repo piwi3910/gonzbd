@@ -32,7 +32,7 @@ function setup(
 
 describe("Settings layout", () => {
   // A pane missing from the navigation would be unreachable.
-  it("lists the artboard's groups and panes and opens on Sonarr and Radarr", async () => {
+  it("lists the artboard's groups and panes and opens on Media managers", async () => {
     setup();
     const nav = screen.getByRole("navigation", { name: "Settings" });
     for (const group of ["Core", "Connect", "Security", "System"])
@@ -43,7 +43,7 @@ describe("Settings layout", () => {
       "Scheduling",
       "Storage and categories",
       "Post-processing",
-      "Sonarr and Radarr",
+      "Media managers",
       "Notifications",
       "Webhooks and app",
       "Watched folder",
@@ -56,11 +56,11 @@ describe("Settings layout", () => {
       expect(within(nav).getByRole("button", { name: label })).toBeTruthy();
     expect(
       within(nav)
-        .getByRole("button", { name: "Sonarr and Radarr" })
+        .getByRole("button", { name: "Media managers" })
         .getAttribute("aria-current"),
     ).toBe("page");
     expect(
-      await screen.findByRole("heading", { name: "Sonarr and Radarr" }),
+      await screen.findByRole("heading", { name: "Media managers" }),
     ).toBeTruthy();
     expect(screen.getByRole("heading", { name: "Reset" })).toBeTruthy();
   });

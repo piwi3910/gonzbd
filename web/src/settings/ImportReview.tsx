@@ -309,7 +309,7 @@ export function ImportReview({
         />
       </div>
 
-      <Alert tone="warn" title="Sonarr and Radarr still point at SABnzbd">
+      <Alert tone="warn" title="Your media managers still point at SABnzbd">
         Importing the API key does not move them. After applying, change the
         host in each app to this one, or stop SABnzbd and give gonzbd its port.
       </Alert>
@@ -494,7 +494,7 @@ export function ImportReview({
           <Box
             plain
             title="API keys"
-            sub="Kept so Sonarr and Radarr keep working once you change their host"
+            sub="Kept so your media managers keep working once you change their host"
           >
             <div
               className="gz-set-box__scroll"
