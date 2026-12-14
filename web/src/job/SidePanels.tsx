@@ -1,3 +1,4 @@
+import { t } from "../i18n/index.ts";
 import { useState } from "react";
 import type { JobLogs, JobSettings, Transition } from "../api/types.ts";
 import {
@@ -36,38 +37,58 @@ export function DetailsCard({
 }) {
   const s = settings;
   const source = s
-    ? `${s.source.client || "upload"} · ${s.source.kind === "url" ? "nzb url" : "nzb upload"}`
+    ? t(
+        s.source.kind === "url"
+          ? "job.sidePanels.source.url"
+          : "job.sidePanels.source.upload",
+        { client: s.source.client || t("job.sidePanels.source.client") },
+      )
     : "—";
   return (
     <section className="az-card gz-panel" aria-labelledby="job-details">
       <div className="gz-panel__head">
         <h2 id="job-details" className="gz-panel__title">
-          Details
+          {t("job.sidePanels.details")}
         </h2>
       </div>
       <PropertyList
         items={[
-          { label: "Job id", value: id, mono: true },
-          { label: "Category", value: category || "—" },
+          { label: t("job.sidePanels.jobId"), value: id, mono: true },
+          { label: t("queue.queue.bulk.category"), value: category || "—" },
           {
-            label: "Priority",
+            label: t("queue.queueTable.priority"),
             value: PRIORITY_LABEL[priority] ?? String(priority),
           },
-          { label: "Source", value: source, mono: true },
+          { label: t("job.sidePanels.source"), value: source, mono: true },
           {
-            label: "NZB hash",
+            label: t("job.sidePanels.nzbHash"),
             value: shortHash(s?.nzb_hash ?? ""),
             mono: true,
           },
-          { label: "Incomplete", value: s?.incomplete_dir || "—", mono: true },
-          { label: "Output", value: s?.output_path || "—", mono: true },
           {
-            label: "Space needed",
+            label: t("job.sidePanels.incomplete"),
+            value: s?.incomplete_dir || "—",
+            mono: true,
+          },
+          {
+            label: t("job.sidePanels.output"),
+            value: s?.output_path || "—",
+            mono: true,
+          },
+          {
+            label: t("job.sidePanels.spaceNeeded"),
             value: s
-              ? `${formatBytes(s.space_needed_bytes)}${s.post_process >= 2 ? " incl. extraction" : ""}`
+              ? s.post_process >= 2
+                ? t("job.sidePanels.spaceInclExtraction", {
+                    size: formatBytes(s.space_needed_bytes),
+                  })
+                : formatBytes(s.space_needed_bytes)
               : "—",
           },
-          { label: "Retries", value: String(s?.retries ?? 0) },
+          {
+            label: t("job.sidePanels.retries"),
+            value: String(s?.retries ?? 0),
+          },
         ]}
       />
     </section>
@@ -103,7 +124,7 @@ export function PasswordCard({
       setValue((v) => v ?? r.password);
       setShown(true);
     } catch (e) {
-      setErr(e instanceof Error ? e.message : "Could not reveal the password");
+      setErr(e instanceof Error ? e.message : t("job.sidePanels.revealFailed"));
     } finally {
       setBusy(false);
     }
@@ -118,7 +139,7 @@ export function PasswordCard({
       setValue(null);
       setShown(false);
     } catch (e) {
-      setErr(e instanceof Error ? e.message : "Could not save the password");
+      setErr(e instanceof Error ? e.message : t("job.sidePanels.saveFailed"));
     } finally {
       setBusy(false);
     }
@@ -129,20 +150,18 @@ export function PasswordCard({
       <div className="gz-panel__head">
         <div>
           <h2 id="job-password" className="gz-panel__title">
-            Archive password
+            {t("job.sidePanels.password")}
           </h2>
-          <p className="gz-panel__sub">
-            Masked here. Revealing it is written to the audit log
-          </p>
+          <p className="gz-panel__sub">{t("job.sidePanels.password.hint")}</p>
         </div>
       </div>
       <Input
         mono
         type={shown ? "text" : "password"}
-        aria-label="Archive password"
+        aria-label={t("job.sidePanels.password")}
         autoComplete="off"
         disabled={!editable}
-        placeholder={hasPassword ? "" : "No password"}
+        placeholder={hasPassword ? "" : t("job.sidePanels.noPassword")}
         value={value ?? (hasPassword ? "••••••••••••" : "")}
         onFocus={() => value === null && !shown && setValue("")}
         onChange={(e) => setValue(e.target.value)}
@@ -156,7 +175,7 @@ export function PasswordCard({
           disabled={busy || !hasPassword}
           onClick={() => void reveal()}
         >
-          {shown ? "Hide" : "Reveal"}
+          {shown ? t("job.sidePanels.hide") : t("job.sidePanels.reveal")}
         </Button>
         <Button
           variant="secondary"
@@ -165,7 +184,7 @@ export function PasswordCard({
           disabled={busy || !editable || value === null}
           onClick={() => void save()}
         >
-          Save
+          {t("common.save")}
         </Button>
       </div>
     </section>
@@ -175,7 +194,7 @@ export function PasswordCard({
 /** The client of a job named in the words of the notify switch: "the app that added it", or "clients" when unknown. */
 export function clientLabel(client: string | undefined): string {
   const m = /sonarr|radarr|lidarr|readarr|whisparr/i.exec(client ?? "");
-  return m ? "the app that added it" : "clients";
+  return m ? t("job.sidePanels.clientApp") : t("job.sidePanels.clientGeneric");
 }
 
 /**
@@ -220,26 +239,26 @@ export function PostProcessCard({
     <section className="az-card gz-panel" aria-labelledby="job-pp">
       <div className="gz-panel__head">
         <h2 id="job-pp" className="gz-panel__title">
-          Post-processing
+          {t("queue.queue.tab.postprocessing")}
         </h2>
       </div>
-      {row("repair", "Verify and repair")}
-      {row("extract", "Extract archives")}
+      {row("repair", t("job.sidePanels.verifyRepair"))}
+      {row("extract", t("job.sidePanels.extractArchives"))}
       {directUnpack !== undefined && (
         <Switch
-          label="Direct unpack"
-          hint="Extract finished volumes while the rest downloads"
+          label={t("job.sidePanels.directUnpack")}
+          hint={t("job.sidePanels.directUnpack.hint")}
           labelPosition="end"
           disabled={!editable || level < 2}
           checked={directUnpack && level >= 2}
           onChange={(e) => onDirectUnpack?.(e.target.checked)}
         />
       )}
-      {row("delete", "Delete archives after extraction")}
+      {row("delete", t("job.sidePanels.deleteArchives"))}
       {notify !== undefined && (
         <Switch
-          label={`Notify ${clientLabel(client)} on completion`}
-          hint="Via its history poll; no push needed"
+          label={t("job.sidePanels.notify", { who: clientLabel(client) })}
+          hint={t("job.sidePanels.notify.hint")}
           labelPosition="end"
           disabled={!canNotify}
           checked={notify}
@@ -256,18 +275,18 @@ export function TimelineCard({ transitions }: { transitions: Transition[] }) {
     <section className="az-card gz-panel" aria-labelledby="job-timeline">
       <div className="gz-panel__head">
         <h2 id="job-timeline" className="gz-panel__title">
-          Timeline
+          {t("job.sidePanels.timeline")}
         </h2>
       </div>
       <div>
         {transitions.length === 0 && (
-          <p className="gz-panel__sub">No transitions recorded.</p>
+          <p className="gz-panel__sub">{t("job.sidePanels.noTransitions")}</p>
         )}
-        {transitions.map((t, i) => {
-          const e = timelineEntry(t);
+        {transitions.map((tr, i) => {
+          const e = timelineEntry(tr);
           return (
             <div key={i} className="gz-job-tl">
-              <span className="gz-mono gz-job-tl__time">{clock(t.at)}</span>
+              <span className="gz-mono gz-job-tl__time">{clock(tr.at)}</span>
               <span>
                 <b>{e.title}</b>
                 {e.sub && (
@@ -291,7 +310,7 @@ export function logText(logs: JobLogs | null): { title: string; code: string } {
   if (stages.length === 0)
     return {
       title: "stage.log",
-      code: "No stage has logged anything yet. Verify, repair and extract write here.",
+      code: t("job.sidePanels.noLog"),
     };
   const code = stages
     .map((s) => {
@@ -311,11 +330,11 @@ export function StageLogCard({ logs }: { logs: JobLogs | null }) {
     <section className="az-card gz-panel" aria-labelledby="job-log">
       <div className="gz-panel__head">
         <h2 id="job-log" className="gz-panel__title">
-          Stage log
+          {t("job.sidePanels.stageLog")}
         </h2>
         <IconButton
           icon={copied ? "check" : "copy"}
-          label="Copy log"
+          label={t("job.sidePanels.copyLog")}
           onClick={() => {
             void navigator.clipboard?.writeText(code).then(() => {
               setCopied(true);

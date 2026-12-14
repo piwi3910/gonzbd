@@ -1,3 +1,4 @@
+import { t } from "../i18n/index.ts";
 import { api } from "../api/client.ts";
 import type {
   BulkAction,
@@ -128,8 +129,28 @@ export function moveTarget(
 }
 
 export const PRIORITIES = [
-  { value: -1, label: "Low" },
-  { value: 0, label: "Normal" },
-  { value: 1, label: "High" },
-  { value: 2, label: "Force" },
+  {
+    value: -1,
+    get label() {
+      return t("queue.priority.low");
+    },
+  },
+  {
+    value: 0,
+    get label() {
+      return t("queue.priority.normal");
+    },
+  },
+  {
+    value: 1,
+    get label() {
+      return t("queue.priority.high");
+    },
+  },
+  {
+    value: 2,
+    get label() {
+      return t("queue.priority.force");
+    },
+  },
 ];

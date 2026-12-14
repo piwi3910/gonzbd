@@ -1,3 +1,4 @@
+import { t, type MessageKey } from "../i18n/index.ts";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { api, ApiError } from "../api/client.ts";
 import type { Category, Job, Status } from "../api/types.ts";
@@ -42,7 +43,13 @@ import {
 } from "./actions.ts";
 import { Explanation } from "./Explanation.tsx";
 import { QueueDiskFull } from "./QueueDiskFull.tsx";
-import { groupCount, statesOf, STATE_LABEL, type StateGroup } from "./model.ts";
+import {
+  groupCount,
+  PRIORITY_LABEL,
+  statesOf,
+  STATE_LABEL,
+  type StateGroup,
+} from "./model.ts";
 import {
   fetchLineSpeed,
   fetchQueueOrder,
@@ -63,36 +70,49 @@ import { PathInput } from "../ui/PathInput.tsx";
 
 const PAGE = 50;
 
-const TABS: { id: string; label: string; groups: StateGroup[] }[] = [
-  { id: "all", label: "All", groups: [] },
-  { id: "downloading", label: "Downloading", groups: ["downloading"] },
+/** Keys of the tab and sort labels: texts without arguments, so t() takes them as they are. */
+type TabKey = Extract<MessageKey, `queue.queue.tab.${string}`>;
+type SortKey = Extract<MessageKey, `queue.queue.sort.${string}`>;
+
+/** The tabs; the label is a key, read when the tabs are drawn. */
+const TABS: { id: string; label: TabKey; groups: StateGroup[] }[] = [
+  { id: "all", label: "queue.queue.tab.all", groups: [] },
+  {
+    id: "downloading",
+    label: "queue.queue.tab.downloading",
+    groups: ["downloading"],
+  },
   {
     id: "postprocessing",
-    label: "Post-processing",
+    label: "queue.queue.tab.postprocessing",
     groups: ["postprocessing"],
   },
-  { id: "queued", label: "Queued", groups: ["queued"] },
-  { id: "paused", label: "Paused", groups: ["paused"] },
-  { id: "attention", label: "Needs attention", groups: ["attention"] },
+  { id: "queued", label: "queue.queue.tab.queued", groups: ["queued"] },
+  { id: "paused", label: "queue.queue.tab.paused", groups: ["paused"] },
+  {
+    id: "attention",
+    label: "queue.queue.tab.attention",
+    groups: ["attention"],
+  },
 ];
 
-const SORTS = [
-  { value: "position", label: "Queue order" },
-  { value: "-priority", label: "Priority, high first" },
-  { value: "name", label: "Name, A to Z" },
-  { value: "-size", label: "Size, largest first" },
-  { value: "size", label: "Size, smallest first" },
-  { value: "-added", label: "Newest first" },
-  { value: "added", label: "Oldest first" },
-  { value: "-progress", label: "Most complete first" },
-  { value: "eta", label: "ETA, soonest first" },
+const SORTS: { value: string; label: SortKey }[] = [
+  { value: "position", label: "queue.queue.sort.position" },
+  { value: "-priority", label: "queue.queue.sort.priority" },
+  { value: "name", label: "queue.queue.sort.name" },
+  { value: "-size", label: "queue.queue.sort.sizeDesc" },
+  { value: "size", label: "queue.queue.sort.sizeAsc" },
+  { value: "-added", label: "queue.queue.sort.newest" },
+  { value: "added", label: "queue.queue.sort.oldest" },
+  { value: "-progress", label: "queue.queue.sort.progress" },
+  { value: "eta", label: "queue.queue.sort.eta" },
 ];
 
 /** The segments of the speed limit control: the presets of the chosen unit, the last one carrying the unit. */
 function limitOptions(mode: SpeedMode) {
   const presets = limitPresets(mode);
   return [
-    { value: "off", label: "Off" },
+    { value: "off", label: t("common.off") },
     ...presets.map((p, i) => ({
       value: String(p.bytes),
       label:
@@ -102,7 +122,7 @@ function limitOptions(mode: SpeedMode) {
             ? `${p.amount / 1000} Gbit/s`
             : p.label,
     })),
-    { value: "custom", label: "Custom" },
+    { value: "custom", label: t("queue.queue.limit.custom") },
   ];
 }
 
@@ -116,8 +136,8 @@ function nextSix(now = new Date()): Date {
   return d;
 }
 
-const typing = (t: EventTarget | null) => {
-  const el = t as HTMLElement | null;
+const typing = (target: EventTarget | null) => {
+  const el = target as HTMLElement | null;
   return (
     !!el?.tagName &&
     (el.isContentEditable ||
@@ -126,7 +146,7 @@ const typing = (t: EventTarget | null) => {
 };
 
 const message = (e: unknown) =>
-  e instanceof Error ? e.message : "Something went wrong";
+  e instanceof Error ? e.message : t("common.somethingWentWrong");
 
 export function Queue() {
   const live = useLive();
@@ -153,12 +173,12 @@ export function Queue() {
 
   // The search box feeds the query after a short pause in typing.
   useEffect(() => {
-    const t = setTimeout(() => setQ(search.trim()), 250);
-    return () => clearTimeout(t);
+    const timer = setTimeout(() => setQ(search.trim()), 250);
+    return () => clearTimeout(timer);
   }, [search]);
   useEffect(() => setPage(1), [tab, q, category, sort]);
 
-  const groups = TABS.find((t) => t.id === tab)?.groups ?? [];
+  const groups = TABS.find((x) => x.id === tab)?.groups ?? [];
   const query = useMemo(
     () => ({
       limit: PAGE,
@@ -274,7 +294,10 @@ export function Queue() {
     const v = parseLimit(customLimit);
     if (!v) {
       setLimitError(
-        `Enter a speed in ${DEFAULT_UNIT[mode]}, for example ${mode === "bits" ? 300 : 75}, or a percentage of the line speed, for example 60%`,
+        t("queue.queue.limit.invalid", {
+          unit: DEFAULT_UNIT[mode],
+          example: mode === "bits" ? "300" : "75",
+        }),
       );
       return;
     }
@@ -288,31 +311,31 @@ export function Queue() {
 
   const paused = status?.downloads_paused ?? false;
   const pauseItems: MenuItem[] = [
-    { heading: "Pause" },
+    { heading: t("common.pause") },
     paused
       ? {
-          label: "Resume downloads",
+          label: t("queue.queue.pause.resumeDownloads"),
           icon: "play",
           onSelect: () => void changeStatus({ downloads_paused: false }),
         }
       : {
-          label: "Downloads only",
+          label: t("queue.queue.pause.downloadsOnly"),
           icon: "pause",
           onSelect: () => void changeStatus({ downloads_paused: true }),
         },
     status?.postprocessing_paused
       ? {
-          label: "Resume post-processing",
+          label: t("queue.queue.pause.resumePost"),
           icon: "play",
           onSelect: () => void changeStatus({ postprocessing_paused: false }),
         }
       : {
-          label: "Post-processing only",
+          label: t("queue.queue.pause.postOnly"),
           icon: "wrench",
           onSelect: () => void changeStatus({ postprocessing_paused: true }),
         },
     {
-      label: "Everything",
+      label: t("queue.queue.pause.everything"),
       icon: "circle-pause",
       onSelect: () =>
         void changeStatus({
@@ -321,7 +344,7 @@ export function Queue() {
         }),
     },
     { divider: true },
-    { heading: "For" },
+    { heading: t("queue.queue.pause.for") },
     ...PAUSE_PRESETS.map((p) => ({
       label: p.label,
       icon: "timer",
@@ -332,7 +355,7 @@ export function Queue() {
         ),
     })),
     {
-      label: `Until ${hhmm(nextSix())}`,
+      label: t("queue.queue.pause.until", { time: hhmm(nextSix()) }),
       icon: "moon",
       onSelect: () => {
         const mins = Math.ceil((nextSix().getTime() - Date.now()) / 60000);
@@ -431,29 +454,33 @@ export function Queue() {
   }, []);
 
   const counts = summary?.counts;
-  const tabs = TABS.map((t) => ({
-    id: t.id,
-    label: t.label,
+  const tabs = TABS.map((x) => ({
+    id: x.id,
+    label: t(x.label),
     count:
-      t.id === "all" ? (summary?.total ?? 0) : groupCount(counts, t.groups),
+      x.id === "all" ? (summary?.total ?? 0) : groupCount(counts, x.groups),
   }));
   const catOptions = [
-    { value: "", label: "All categories" },
+    { value: "", label: t("queue.queue.allCategories") },
     ...categories.map((c) => ({ value: c.name, label: c.name })),
   ];
   const empty = loaded && !error && (summary?.total ?? total) === 0;
   const finish = summary?.finish_at ? hhmm(summary.finish_at) : null;
   const sub = summary
-    ? `${summary.total} ${summary.total === 1 ? "job" : "jobs"} · ${formatBytes(summary.bytes_remaining)} remaining · ${summary.active_downloads} active · drag to reorder, or select to act on several`
-    : "Loading the queue…";
+    ? t("queue.queue.sub", {
+        count: summary.total,
+        size: formatBytes(summary.bytes_remaining),
+        active: summary.active_downloads,
+      })
+    : t("queue.queue.loading");
 
   const bulkBar = (
     <div
       className="gz-bulk"
       role="toolbar"
-      aria-label="Actions for the selected jobs"
+      aria-label={t("queue.queue.bulk.aria")}
     >
-      <b>{picked.length} selected</b>
+      <b>{t("queue.queue.bulk.selected", { count: picked.length })}</b>
       <span style={{ flex: "1 1 auto" }} />
       <Button
         variant="secondary"
@@ -461,7 +488,7 @@ export function Queue() {
         icon="pause"
         onClick={() => void actions.bulk(ids, "pause")}
       >
-        Pause
+        {t("common.pause")}
       </Button>
       <Button
         variant="secondary"
@@ -469,7 +496,7 @@ export function Queue() {
         icon="play"
         onClick={() => void actions.bulk(ids, "resume")}
       >
-        Resume
+        {t("common.resume")}
       </Button>
       <DropdownMenu
         trigger={
@@ -479,18 +506,18 @@ export function Queue() {
             icon="arrow-up-down"
             aria-haspopup="menu"
           >
-            Priority
+            {t("queue.queueTable.priority")}
           </Button>
         }
         items={[-1, 0, 1, 2].map((p) => ({
-          label: ["Low", "Normal", "High", "Force"][p + 1],
+          label: PRIORITY_LABEL[p],
           onSelect: () => void actions.bulk(ids, "priority", { value: p }),
         }))}
       />
       <DropdownMenu
         trigger={
           <Button variant="secondary" size="sm" icon="tag" aria-haspopup="menu">
-            Category
+            {t("queue.queue.bulk.category")}
           </Button>
         }
         items={categories.map((c) => ({
@@ -504,7 +531,7 @@ export function Queue() {
         icon="chevrons-up"
         onClick={() => void actions.bulk(ids, "move_top")}
       >
-        Move to top
+        {t("queue.queueTable.moveTop")}
       </Button>
       <Button
         variant="secondary"
@@ -512,7 +539,7 @@ export function Queue() {
         icon="chevrons-down"
         onClick={() => void actions.bulk(ids, "move_bottom")}
       >
-        Move to bottom
+        {t("queue.queueTable.moveBottom")}
       </Button>
       <Button
         variant="danger"
@@ -520,7 +547,7 @@ export function Queue() {
         icon="trash-2"
         onClick={() => actions.askRemove(picked)}
       >
-        Remove
+        {t("common.remove")}
       </Button>
     </div>
   );
@@ -528,8 +555,8 @@ export function Queue() {
   return (
     <>
       <PageHead
-        eyebrow="Download client"
-        title="Queue"
+        eyebrow={t("queue.queue.eyebrow")}
+        title={t("queue.queue.title")}
         sub={sub}
         actions={
           <>
@@ -539,7 +566,7 @@ export function Queue() {
               icon="upload"
               onClick={() => setImporting(true)}
             >
-              Import NZB folder
+              {t("queue.queue.importFolder")}
             </Button>
             <DropdownMenu
               align="end"
@@ -551,38 +578,35 @@ export function Queue() {
                   iconRight="chevron-down"
                   aria-haspopup="menu"
                 >
-                  Pause
+                  {t("common.pause")}
                 </Button>
               }
               items={pauseItems}
             />
             <Button size="sm" icon="plus" onClick={() => navigate("add")}>
-              Add NZB
+              {t("queue.queue.addNzb")}
             </Button>
           </>
         }
       />
       {notice && <Alert tone="good" title={notice} />}
       {orderError && (
-        <Alert tone="bad" title="Could not change the queue order">
+        <Alert tone="bad" title={t("queue.queue.orderError")}>
           {orderError}
         </Alert>
       )}
       {statusError && (
-        <Alert tone="bad" title="Could not change the setting">
+        <Alert tone="bad" title={t("queue.queue.settingError")}>
           {statusError}
         </Alert>
       )}
       {error && (
-        <Alert tone="bad" title="Could not load the queue">
+        <Alert tone="bad" title={t("queue.data.loadFailed")}>
           {error}
         </Alert>
       )}
       {summary?.next_blocked?.reason === "required_server_down" && (
-        <Alert
-          tone="warn"
-          title="Downloads are paused: a required server is unreachable"
-        >
+        <Alert tone="warn" title={t("queue.queue.requiredServerDown")}>
           {summary.next_blocked.detail}
         </Alert>
       )}
@@ -592,17 +616,19 @@ export function Queue() {
         <section className="az-card gz-panel" aria-labelledby="q-downloading">
           <div>
             <h2 id="q-downloading" className="gz-panel__title">
-              Downloading
+              {t("queue.state.downloading")}
             </h2>
             <p className="gz-panel__sub">
               {status?.pause_until
-                ? `Paused until ${hhmm(status.pause_until)}`
-                : "Switch the two stages on or off"}
+                ? t("queue.queue.pausedUntil", {
+                    time: hhmm(status.pause_until),
+                  })
+                : t("queue.queue.switchStages")}
             </p>
           </div>
           <Switch
-            label="Download new articles"
-            hint="Paused jobs keep their place"
+            label={t("queue.queue.downloadNew")}
+            hint={t("queue.queue.downloadNew.hint")}
             labelPosition="end"
             checked={!paused}
             disabled={!status}
@@ -611,8 +637,8 @@ export function Queue() {
             }
           />
           <Switch
-            label="Post-processing"
-            hint="Verify, repair and extract"
+            label={t("queue.queue.tab.postprocessing")}
+            hint={t("queue.queue.post.hint")}
             labelPosition="end"
             checked={!(status?.postprocessing_paused ?? false)}
             disabled={!status}
@@ -625,20 +651,27 @@ export function Queue() {
         <section className="az-card gz-panel" aria-labelledby="q-limit">
           <div>
             <h2 id="q-limit" className="gz-panel__title">
-              Speed limit
+              {t("queue.queue.limit.title")}
             </h2>
             <p className="gz-panel__sub">
               {status?.limit_until
-                ? `Held until ${hhmm(status.limit_until)}, then the previous limit returns`
+                ? t("queue.queue.limit.heldUntil", {
+                    time: hhmm(status.limit_until),
+                  })
                 : limitPct > 0
                   ? line?.measured
-                    ? `Applies now: ${limitPct}% of the line speed, ${formatSpeed(limit)}`
-                    : `${limitPct}% of the line speed; none is measured yet, so this does nothing for now`
+                    ? t("queue.queue.limit.appliesPct", {
+                        pct: limitPct,
+                        speed: formatSpeed(limit),
+                      })
+                    : t("queue.queue.limit.pctUnmeasured", { pct: limitPct })
                   : status?.limit_source === "rule"
-                    ? "Set by a schedule rule; a change here overrides it until the next rule"
+                    ? t("queue.queue.limit.byRule")
                     : limit > 0
-                      ? `Applies now: ${formatSpeed(limit)}`
-                      : "Applies now; no limit is set"}
+                      ? t("queue.queue.limit.applies", {
+                          speed: formatSpeed(limit),
+                        })
+                      : t("queue.queue.limit.none")}
             </p>
           </div>
           <SegmentedControl
@@ -647,7 +680,7 @@ export function Queue() {
             onChange={pickLimit}
             mono
             block
-            aria-label="Speed limit"
+            aria-label={t("queue.queue.limit.title")}
           />
           {limitValue === "custom" && (
             <form
@@ -660,21 +693,25 @@ export function Queue() {
               <Input
                 size="sm"
                 mono
-                label="Custom limit"
-                placeholder={`e.g. ${mode === "bits" ? "300 Mbit/s" : "75 MiB/s"} or 60%`}
-                hint={`Any ${DEFAULT_UNIT[mode]} value, or a % of the measured line speed`}
+                label={t("queue.queue.limit.customLabel")}
+                placeholder={t("queue.queue.limit.placeholder", {
+                  example: mode === "bits" ? "300 Mbit/s" : "75 MiB/s",
+                })}
+                hint={t("queue.queue.limit.hint", { unit: DEFAULT_UNIT[mode] })}
                 error={limitError || undefined}
                 value={customLimit}
                 onChange={(e) => setCustomLimit(e.target.value)}
               />
               <Button size="sm" type="submit">
-                Set limit
+                {t("queue.queue.limit.set")}
               </Button>
             </form>
           )}
           {nextRuleText && (
             <p className="gz-nextrule">
-              {nextRule?.kind === "end" ? "Next change: " : "Next rule: "}
+              {nextRule?.kind === "end"
+                ? t("queue.queue.nextChange")
+                : t("queue.queue.nextRule")}{" "}
               <b>{nextRuleText.name}</b> {nextRuleText.rest}
             </p>
           )}
@@ -683,12 +720,12 @@ export function Queue() {
         <section className="az-card gz-panel" aria-labelledby="q-order">
           <div>
             <h2 id="q-order" className="gz-panel__title">
-              Queue order
+              {t("queue.queue.sort.position")}
             </h2>
-            <p className="gz-panel__sub">How new jobs are placed</p>
+            <p className="gz-panel__sub">{t("queue.queue.order.sub")}</p>
           </div>
           <Select
-            label="New jobs go"
+            label={t("queue.queue.order.newJobsGo")}
             options={PLACEMENTS}
             value={order?.placement ?? "priority"}
             disabled={!order}
@@ -699,12 +736,14 @@ export function Queue() {
             }
           />
           <Checkbox
-            label={`Start small jobs first when they finish in under ${smallText(order?.small_seconds ?? 60)}`}
+            label={t("queue.queue.order.smallFirst", {
+              time: smallText(order?.small_seconds ?? 60),
+            })}
             checked={order?.small_first ?? false}
             disabled={!order}
             hint={
               order?.small_first && line && !line.measured
-                ? "Waits for a measured line speed; none yet"
+                ? t("queue.queue.order.smallHint")
                 : undefined
             }
             onChange={(e) =>
@@ -715,7 +754,7 @@ export function Queue() {
       </div>
 
       {!loaded && (
-        <LoadingBlock label="Loading the queue…" cards={0} rows={5} />
+        <LoadingBlock label={t("queue.queue.loading")} cards={0} rows={5} />
       )}
       {loaded && empty && (
         <section className="az-card gz-panel">
@@ -725,7 +764,9 @@ export function Queue() {
       {loaded && !empty && (
         <section className="az-card gz-tablecard" aria-labelledby="downloads-h">
           <h2 id="downloads-h" className="sr-only">
-            Downloads {summary?.total ?? total}
+            {t("queue.queue.downloadsCount", {
+              count: summary?.total ?? total,
+            })}
           </h2>
           <div className="gz-toolbar">
             <Tabs items={tabs} value={tab} onChange={setTab} />
@@ -735,8 +776,8 @@ export function Queue() {
                   size="sm"
                   icon="search"
                   type="search"
-                  placeholder="Name, category or job id"
-                  aria-label="Search queue"
+                  placeholder={t("queue.queue.search.placeholder")}
+                  aria-label={t("queue.queue.search.aria")}
                   value={search}
                   onChange={(e) => setSearch(e.target.value)}
                 />
@@ -745,7 +786,7 @@ export function Queue() {
                 <Select
                   size="sm"
                   options={catOptions}
-                  aria-label="Category"
+                  aria-label={t("queue.queue.bulk.category")}
                   value={category}
                   onChange={(e) => setCategory(e.target.value)}
                 />
@@ -753,20 +794,31 @@ export function Queue() {
               <div style={{ width: 170 }}>
                 <Select
                   size="sm"
-                  options={SORTS}
-                  aria-label="Sort by"
+                  options={SORTS.map((o) => ({
+                    value: o.value,
+                    label: t(o.label),
+                  }))}
+                  aria-label={t("queue.queue.sortBy")}
                   value={sort}
                   onChange={(e) => setSort(e.target.value)}
                 />
               </div>
               <SegmentedControl
                 options={[
-                  { value: "comfy", icon: "rows-3", label: "Comfortable" },
-                  { value: "compact", icon: "list", label: "Compact" },
+                  {
+                    value: "comfy",
+                    icon: "rows-3",
+                    label: t("queue.queue.density.comfortable"),
+                  },
+                  {
+                    value: "compact",
+                    icon: "list",
+                    label: t("queue.queue.density.compact"),
+                  },
                 ]}
                 value={compact ? "compact" : "comfy"}
                 onChange={(v) => setCompact(v === "compact")}
-                aria-label="Row density"
+                aria-label={t("queue.queue.density.aria")}
               />
             </div>
           </div>
@@ -785,7 +837,7 @@ export function Queue() {
           )}
           {picked.length > 0 && bulkBar}
           {jobs.length === 0 ? (
-            <p className="gz-none">No jobs match these filters.</p>
+            <p className="gz-none">{t("queue.queue.noMatch")}</p>
           ) : (
             <QueueTable
               jobs={jobs}
@@ -797,21 +849,22 @@ export function Queue() {
               progress={live.stream.progress}
               actions={actions}
               sortable={sort === "position"}
-              caption="Jobs in the queue"
+              caption={t("queue.queue.caption")}
             />
           )}
           <div className="gz-foot">
             <span>
-              Totals:{" "}
+              {t("queue.queue.totals")}{" "}
               <b className="gz-mono">
                 {formatBytes(summary?.bytes_remaining ?? 0)}
               </b>{" "}
-              left ·{" "}
+              {t("queue.queue.left")} ·{" "}
               <b className="gz-mono">{formatSpeed(summary?.speed ?? 0)}</b>
               {finish && (
                 <>
                   {" "}
-                  · all done around <b className="gz-mono">{finish}</b>
+                  · {t("queue.queue.doneAround")}{" "}
+                  <b className="gz-mono">{finish}</b>
                 </>
               )}
             </span>
@@ -828,17 +881,22 @@ export function Queue() {
         </section>
       )}
 
-      <section className="az-card gz-dropzone" aria-label="Drop NZB files">
+      <section
+        className="az-card gz-dropzone"
+        aria-label={t("queue.queue.drop.aria")}
+      >
         <EmptyState
           icon="inbox"
-          title="Drop NZB files anywhere"
-          description={`Files dropped on any page go to this queue with their category guessed from the name. URLs pasted with ${pasteKey()} are fetched too.`}
+          title={t("queue.queue.drop.title")}
+          description={t("queue.queue.drop.description", {
+            key: pasteKey(),
+          })}
         />
       </section>
 
       {failed.length > 0 && (
         <section aria-labelledby="failed-h">
-          <h2 id="failed-h">Recently failed</h2>
+          <h2 id="failed-h">{t("queue.queue.recentlyFailed")}</h2>
           <ul className="rows">
             {failed.map((j) => (
               <li key={j.id} className="job problem">
@@ -858,7 +916,16 @@ export function Queue() {
         onClose={() => setImporting(false)}
         onDone={(r) => {
           setNotice(
-            `Added ${r.added} ${r.added === 1 ? "NZB" : "NZBs"} from ${r.path}${r.failed > 0 ? `; ${r.failed} not added` : ""}.`,
+            r.failed > 0
+              ? t("queue.importFolder.noticeFailed", {
+                  count: r.added,
+                  path: r.path,
+                  failed: r.failed,
+                })
+              : t("queue.importFolder.notice", {
+                  count: r.added,
+                  path: r.path,
+                }),
           );
           void reload();
         }}
@@ -906,13 +973,13 @@ function ImportFolderDialog({
   return (
     <Modal
       open={open}
-      title="Import NZB folder"
-      description="Adds every NZB in a folder on the server. The files stay where they are, unless it is the watched folder."
+      title={t("queue.queue.importFolder")}
+      description={t("queue.importFolder.description")}
       onClose={close}
       actions={
         <>
           <Button variant="ghost" size="sm" onClick={close}>
-            {result ? "Close" : "Cancel"}
+            {result ? t("common.close") : t("common.cancel")}
           </Button>
           <Button
             size="sm"
@@ -920,7 +987,7 @@ function ImportFolderDialog({
             disabled={busy || path.trim() === ""}
             onClick={() => void run()}
           >
-            Import
+            {t("queue.importFolder.import")}
           </Button>
         </>
       }
@@ -932,19 +999,26 @@ function ImportFolderDialog({
         }}
       >
         <PathInput
-          label="Folder on the server"
+          label={t("queue.importFolder.folder")}
           mono
           placeholder="/data/nzbs"
           value={path}
           error={error || undefined}
-          hint="An absolute path the gonzbd process can read"
+          hint={t("queue.importFolder.folder.hint")}
           onChange={(e) => setPath(e.target.value)}
         />
       </form>
       {result && (
         <Alert
           tone={result.failed > 0 ? "warn" : "good"}
-          title={`Added ${result.added} ${result.added === 1 ? "NZB" : "NZBs"}${result.failed > 0 ? `, ${result.failed} not added` : ""}`}
+          title={
+            result.failed > 0
+              ? t("queue.importFolder.resultFailed", {
+                  count: result.added,
+                  failed: result.failed,
+                })
+              : t("queue.importFolder.result", { count: result.added })
+          }
         >
           {result.failures.length > 0 && (
             <ul className="gz-import-fails">
