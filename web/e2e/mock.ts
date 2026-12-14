@@ -1039,6 +1039,7 @@ export async function mockApi(
           history_retention_count: 0,
           history_keep_failed: true,
           history_archive_days: 30,
+          history_keep_deleted: true,
         });
       case "POST /api/v1/jobs/check-health": {
         // One answer per file, then per URL: "bad" is no NZB, "dup" has no

@@ -100,6 +100,11 @@ type retentionDTO struct {
 	// history archive; 0 never does (GONZBD-189). On PUT an absent value
 	// leaves it as it is.
 	ArchiveDays *int `json:"history_archive_days,omitempty"`
+	// KeepDeleted makes a delete through the SABnzbd API move finished jobs to
+	// the archive instead of removing them (default true, as in SABnzbd).
+	// False is SABnzbd's disable_archive: deletes are permanent. On PUT an
+	// absent value leaves it as it is.
+	KeepDeleted *bool `json:"history_keep_deleted,omitempty"`
 }
 
 func (a *API) getRetention(w http.ResponseWriter, r *http.Request) {
@@ -122,7 +127,12 @@ func (a *API) getRetention(w http.ResponseWriter, r *http.Request) {
 		a.fail(w, err)
 		return
 	}
-	writeJSON(w, http.StatusOK, retentionDTO{Days: days, Count: count, KeepFailed: &keep, ArchiveDays: &ad})
+	kd, err := a.settings.HistoryKeepDeleted(r.Context())
+	if err != nil {
+		a.fail(w, err)
+		return
+	}
+	writeJSON(w, http.StatusOK, retentionDTO{Days: days, Count: count, KeepFailed: &keep, ArchiveDays: &ad, KeepDeleted: &kd})
 }
 
 // putRetention sets the history retention limits (0 disables a limit). Only
@@ -173,7 +183,20 @@ func (a *API) putRetention(w http.ResponseWriter, r *http.Request) {
 		}
 		body.ArchiveDays = &ad
 	}
+	if body.KeepDeleted != nil {
+		if err := a.settings.SetHistoryKeepDeleted(r.Context(), *body.KeepDeleted); err != nil {
+			a.fail(w, err)
+			return
+		}
+	} else {
+		kd, err := a.settings.HistoryKeepDeleted(r.Context())
+		if err != nil {
+			a.fail(w, err)
+			return
+		}
+		body.KeepDeleted = &kd
+	}
 	a.note(r, "settings.retention", "settings", "info", "History retention changed",
-		strconv.Itoa(body.Days)+" days, "+strconv.Itoa(body.Count)+" jobs (0 keeps everything); archive after "+strconv.Itoa(*body.ArchiveDays)+" days (0 is off)")
+		strconv.Itoa(body.Days)+" days, "+strconv.Itoa(body.Count)+" jobs (0 keeps everything); archive after "+strconv.Itoa(*body.ArchiveDays)+" days (0 is off); deleted jobs kept in the archive: "+strconv.FormatBool(*body.KeepDeleted))
 	writeJSON(w, http.StatusOK, body)
 }

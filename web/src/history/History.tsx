@@ -1,5 +1,9 @@
 import { useEffect, useMemo, useState } from "react";
-import type { Category, HistoryJob } from "../api/types.ts";
+import type {
+  Category,
+  HistoryJob,
+  Retention as RetentionLimits,
+} from "../api/types.ts";
 import {
   Alert,
   Badge,
@@ -128,6 +132,7 @@ export function History() {
   const [removal, setRemoval] = useState<Removal | null>(null);
   const [removing, setRemoving] = useState(false);
   const [marking, setMarking] = useState<Marking | null>(null);
+  const [limits, setLimits] = useState<RetentionLimits | null>(null);
 
   // The search box feeds the query after a short pause in typing.
   useEffect(() => {
@@ -506,6 +511,14 @@ export function History() {
           </>
         }
       />
+      {archive && limits?.history_keep_deleted === false && (
+        <Alert tone="info" title="Archiving of deleted jobs is off">
+          A delete through the SABnzbd API removes jobs for good.
+          {(limits.history_archive_days ?? 0) === 0
+            ? " No archive age is set either, so only jobs you move here by hand are archived."
+            : ` Only jobs older than ${limits.history_archive_days} days, or moved here by hand, reach the archive.`}
+        </Alert>
+      )}
       {error && (
         <Alert tone="bad" title="Could not load the history">
           {error}
@@ -917,7 +930,7 @@ export function History() {
               onChanged={() => void reload()}
             />
           )}
-          <Retention />
+          <Retention onChange={setLimits} />
         </div>
       </div>
 

@@ -110,4 +110,21 @@ func TestSABHistoryArchive(t *testing.T) {
 	if _, err := os.Stat(out); err != nil {
 		t.Fatalf("delete without del_files removed output: %v", err)
 	}
+
+	// The switch Keep deleted jobs in the archive (SABnzbd's disable_archive,
+	// inverted): off makes every delete permanent, even without archive=0.
+	if err := h.set.SetHistoryKeepDeleted(ctx, false); err != nil {
+		t.Fatal(err)
+	}
+	e := h.mkJob("perm-e", "tv", job.Completed)
+	ok1(t, h.call(vals("mode", "history", "name", "delete", "value", nzoID(e.ID))))
+	if _, err := h.jobs.Get(ctx, e.ID); err == nil {
+		t.Fatal("with the switch off a delete archived the job instead of removing it")
+	}
+	if err := h.set.SetHistoryKeepDeleted(ctx, true); err != nil {
+		t.Fatal(err)
+	}
+	f := h.mkJob("kept-f", "tv", job.Completed)
+	ok1(t, h.call(vals("mode", "history", "name", "delete", "value", nzoID(f.ID))))
+	sameSlots(t, h.slots(t, "archive", "1"), "kept-f:Completed")
 }

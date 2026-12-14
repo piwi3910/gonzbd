@@ -1001,3 +1001,46 @@ describe("History mark as completed and archive", () => {
     });
   });
 });
+
+// GONZBD-189: the switch that makes SABnzbd deletes permanent.
+describe("History keep deleted jobs in the archive", () => {
+  const limits = (keep?: boolean) => ({
+    history_retention_days: 90,
+    history_retention_count: 10000,
+    history_archive_days: 0,
+    ...(keep === undefined ? {} : { history_keep_deleted: keep }),
+  });
+
+  it("is on when the server does not say, and saves the change through the retention PUT", async () => {
+    const { calls } = setup({
+      "GET /api/v1/history/retention": limits(),
+      "PUT /api/v1/history/retention": limits(false),
+    });
+    const sw = await screen.findByRole("switch", {
+      name: "Keep deleted jobs in the archive",
+    });
+    expect((sw as HTMLInputElement).checked).toBe(true);
+    await userEvent.click(sw);
+    await screen.findByText("Retention saved.");
+    expect(
+      body(calls, "PUT", "/api/v1/history/retention").history_keep_deleted,
+    ).toBe(false);
+  });
+
+  // Fails if the archive view stays silent while deletes are permanent, or says so when they are kept.
+  it("tells in the archive view that archiving is off", async () => {
+    setup({ "GET /api/v1/history/retention": limits(false) });
+    await screen.findByText("Release a");
+    await userEvent.click(screen.getByRole("radio", { name: "Archive" }));
+    await screen.findByText("Archiving of deleted jobs is off");
+    expect(screen.getByText(/No archive age is set either/)).toBeTruthy();
+  });
+
+  it("does not say so while deletes are kept", async () => {
+    setup({ "GET /api/v1/history/retention": limits(true) });
+    await screen.findByText("Release a");
+    await userEvent.click(screen.getByRole("radio", { name: "Archive" }));
+    await screen.findByText(/archived job|The archive is empty/);
+    expect(screen.queryByText("Archiving of deleted jobs is off")).toBeNull();
+  });
+});
