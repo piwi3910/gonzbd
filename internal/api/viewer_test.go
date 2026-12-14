@@ -164,7 +164,7 @@ func TestViewerReadOnly(t *testing.T) {
 		secret := strings.HasPrefix(path, "/api/v1/users") || strings.HasPrefix(path, "/api/v1/apikeys") ||
 			strings.HasPrefix(path, "/api/v1/backups") || strings.HasPrefix(path, "/api/v1/import/") ||
 			path == "/api/v1/fs/dirs" || path == "/api/v1/settings/postprocess/passwords" ||
-			strings.HasSuffix(path, "/password/reveal")
+			strings.HasSuffix(path, "/password/reveal") || strings.HasSuffix(path, "/url/reveal")
 		w := do("GET", path, "", viewerCk, viewerCSRF)
 		if secret && w.Code != http.StatusForbidden {
 			t.Errorf("viewer read of %s = %d, want 403", p, w.Code)

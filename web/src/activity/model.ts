@@ -63,6 +63,7 @@ export const SOURCES: { value: string; label: string }[] = [
   { value: "audit", label: "Audit" },
   { value: "notification", label: "Notification" },
   { value: "queue", label: "Queue" },
+  { value: "rss", label: "RSS" },
 ];
 
 export function sourceLabel(source: string): string {

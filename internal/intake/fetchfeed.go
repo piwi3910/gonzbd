@@ -1,0 +1,84 @@
+package intake
+
+import (
+	"context"
+	"errors"
+	"fmt"
+	"io"
+	"net/http"
+	"net/url"
+	"strings"
+)
+
+// FeedRequest asks for an RSS or Atom document (GONZBD-190).
+type FeedRequest struct {
+	URL string
+	// ETag and LastModified are the validators of the previous answer; the
+	// server may then answer that nothing changed.
+	ETag, LastModified string
+	// MaxBytes caps the body; 8 MiB when 0.
+	MaxBytes int64
+}
+
+// FeedResponse is the answer to a FeedRequest.
+type FeedResponse struct {
+	Body         []byte
+	ETag         string
+	LastModified string
+	// NotModified is the server's 304: Body is empty and the feed is as it was.
+	NotModified bool
+}
+
+// FetchFeed downloads a feed with the same scheme check, address policy,
+// outbound proxy, redirect limit and timeout as a URL submission. Errors carry
+// no credentials of the URL.
+func (s *Service) FetchFeed(ctx context.Context, fr FeedRequest) (FeedResponse, error) {
+	raw := strings.TrimSpace(fr.URL)
+	clean := func(err error) error {
+		return errors.New(RedactText(strings.ReplaceAll(err.Error(), raw, RedactURL(raw))))
+	}
+	u, err := url.Parse(raw)
+	if err != nil {
+		return FeedResponse{}, errors.New("the address cannot be parsed")
+	}
+	if err := checkScheme(u); err != nil {
+		return FeedResponse{}, err
+	}
+	limit := fr.MaxBytes
+	if limit <= 0 {
+		limit = 8 << 20
+	}
+	ctx, cancel := context.WithTimeout(ctx, s.o.FetchTimeout)
+	defer cancel()
+	req, err := http.NewRequestWithContext(ctx, http.MethodGet, u.String(), http.NoBody)
+	if err != nil {
+		return FeedResponse{}, clean(err)
+	}
+	req.Header.Set("User-Agent", "gonzbd")
+	req.Header.Set("Accept", "application/rss+xml, application/atom+xml, application/xml, text/xml, */*")
+	if fr.ETag != "" {
+		req.Header.Set("If-None-Match", fr.ETag)
+	}
+	if fr.LastModified != "" {
+		req.Header.Set("If-Modified-Since", fr.LastModified)
+	}
+	resp, err := s.client.Do(req)
+	if err != nil {
+		return FeedResponse{}, clean(unwrapURLError(err))
+	}
+	defer func() { _ = resp.Body.Close() }()
+	switch {
+	case resp.StatusCode == http.StatusNotModified:
+		return FeedResponse{ETag: fr.ETag, LastModified: fr.LastModified, NotModified: true}, nil
+	case resp.StatusCode != http.StatusOK:
+		return FeedResponse{}, fmt.Errorf("the server answered %s", resp.Status)
+	}
+	body, err := io.ReadAll(io.LimitReader(resp.Body, limit+1))
+	if err != nil {
+		return FeedResponse{}, clean(unwrapURLError(err))
+	}
+	if int64(len(body)) > limit {
+		return FeedResponse{}, fmt.Errorf("the feed is larger than the %d byte limit", limit)
+	}
+	return FeedResponse{Body: body, ETag: resp.Header.Get("ETag"), LastModified: resp.Header.Get("Last-Modified")}, nil
+}

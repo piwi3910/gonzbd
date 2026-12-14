@@ -116,6 +116,10 @@ type Options struct {
 	// the key it used. It runs on the request goroutine and must be cheap.
 	OnCall func(client, version string, scope apikeys.Scope)
 
+	// RSSNow starts a fetch of every RSS feed (mode=rss_now). Nil answers
+	// "not implemented", as before the feeds existed.
+	RSSNow func()
+
 	// Retry re-queues a failed job (mode=retry). Default: failed -> queued.
 	Retry func(ctx context.Context, id string) error
 
@@ -333,6 +337,8 @@ func (a *API) serve(w http.ResponseWriter, r *http.Request) {
 		a.switchPos(w, r)
 	case "retry":
 		a.retry(w, r)
+	case "rss_now":
+		a.rssNow(w)
 	default:
 		writeErr(w, "not implemented")
 	}

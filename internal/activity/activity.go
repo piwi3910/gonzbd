@@ -41,6 +41,7 @@ const (
 	SourceAuth         = "auth"
 	SourceNotification = "notification"
 	SourceQueue        = "queue"
+	SourceRSS          = "rss"
 )
 
 // Retention bounds: entries older than MaxAge, and the oldest beyond MaxRows,
@@ -187,6 +188,8 @@ func auditTitle(e audit.Entry) (string, string) {
 		return "Archive password revealed", LevelInfo
 	case "job.password.set":
 		return "Archive password changed", LevelInfo
+	case "rss.url.reveal":
+		return "RSS feed address revealed", LevelInfo
 	case "apikey.regenerate":
 		return "API key regenerated", LevelWarn
 	}
