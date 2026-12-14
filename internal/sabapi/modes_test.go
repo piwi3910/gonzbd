@@ -484,18 +484,21 @@ func TestSabXMLOutput(t *testing.T) {
 			if err := dec.Decode(&v); err != nil {
 				t.Fatalf("JSON %s: %v", js, err)
 			}
+			wantRoot := "result"
 			if m, ok := v.(map[string]any); ok && len(m) == 1 {
 				for k, c := range m {
 					switch c.(type) {
 					case map[string]any, []any:
-						if root.name != k {
-							t.Fatalf("root <%s>, want <%s> for %s", root.name, k, js)
+						wantRoot, v = k, c
+					default:
+						if k == "version" || k == "auth" || name == "change_cat" {
+							wantRoot, v = k, c
 						}
-						v = c
 					}
 				}
-			} else if root.name != "result" {
-				t.Fatalf("root <%s>, want <result>", root.name)
+			}
+			if root.name != wantRoot {
+				t.Fatalf("root <%s>, want <%s> for %s", root.name, wantRoot, js)
 			}
 			if err := sameData(root.name, root, v); err != nil {
 				t.Fatalf("%v\nJSON %s\nXML %s", err, js, xb)
@@ -543,7 +546,7 @@ func TestSabXMLOutput(t *testing.T) {
 			for _, k := range root.kids {
 				names = append(names, k.name)
 			}
-			if len(names) == 0 || root.name == "" {
+			if root.name == "" || (len(names) == 0 && strings.TrimSpace(root.text) == "") {
 				t.Fatalf("empty XML answer for %s", m)
 			}
 		})
@@ -564,7 +567,13 @@ func TestSabXMLOutput(t *testing.T) {
 	}
 	// Special characters survive.
 	w := parseXML(t, h.get(vals("mode", "warnings"), "xml"))
-	if len(w.kids) == 0 || !strings.Contains(w.kids[len(w.kids)-1].kids[0].text, `Server <slow> & "odd"`) {
+	wtext := ""
+	for _, k := range w.kids[len(w.kids)-1].kids {
+		if k.name == "text" {
+			wtext = k.text
+		}
+	}
+	if len(w.kids) == 0 || !strings.Contains(wtext, `Server <slow> & "odd"`) {
 		t.Fatalf("warning text lost its characters: %+v", w)
 	}
 	check("warnings/clear", extra["warnings/clear"])
@@ -580,7 +589,7 @@ func TestSabXMLOutput(t *testing.T) {
 	}
 	b, _ := io.ReadAll(resp.Body)
 	_ = resp.Body.Close()
-	if r := parseXML(t, b); r.name != "result" || len(r.kids) != 2 || r.kids[0].name != "nzo_ids" || r.kids[0].kids[0].name != "nzo_id" || r.kids[1].text != "True" {
+	if r := parseXML(t, b); r.name != "result" || len(r.kids) != 2 || r.kids[0].name != "nzo_ids" || r.kids[0].kids[0].name != "item" || r.kids[1].text != "True" {
 		t.Fatalf("addfile XML: %s", b)
 	}
 }

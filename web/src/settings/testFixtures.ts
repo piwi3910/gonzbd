@@ -435,6 +435,7 @@ export function baseRoutes(): Record<string, unknown> {
     "GET /api/v1/settings/integrations": {
       report_failures: true,
       path_mappings: [],
+      local_folders: [],
     },
     "GET /api/v1/apikeys": keys,
     "GET /api/v1/status": { bandwidth_limit: 0 },
