@@ -29,7 +29,9 @@ import (
 	"net"
 	"net/http"
 	"net/netip"
+	"slices"
 	"strings"
+	"sync"
 	"sync/atomic"
 	"time"
 )
@@ -59,6 +61,9 @@ type Server struct {
 	observe atomic.Pointer[RequestObserver]
 	trusted []netip.Prefix
 	drain   atomic.Bool
+
+	patMu    sync.Mutex
+	patterns []string // what Handle registered, for Patterns
 }
 
 // RequestObserver receives one finished request: its URL path (never the
@@ -108,6 +113,17 @@ func uniquePrefixes(base string) []string {
 // ("GET /api/jobs/{id}") and is prefixed with BaseURL.
 func (s *Server) Handle(pattern string, h http.Handler) {
 	s.mux.Handle(s.prefixed(pattern), h)
+	s.patMu.Lock()
+	s.patterns = append(s.patterns, pattern)
+	s.patMu.Unlock()
+}
+
+// Patterns returns the patterns passed to Handle, without the base URL prefix, in the order
+// they were registered. A test compares them with api/openapi.yaml (GONZBD-214).
+func (s *Server) Patterns() []string {
+	s.patMu.Lock()
+	defer s.patMu.Unlock()
+	return slices.Clone(s.patterns)
 }
 
 func (s *Server) prefixed(pattern string) string {

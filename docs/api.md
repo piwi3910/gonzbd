@@ -33,31 +33,99 @@ their versions, is in the [compatibility matrix](compatibility-matrix.md).
 
 ## Native API
 
-The web interface uses the native JSON API under `/api/v1/`. It is
-documented as OpenAPI 3 in
-[`api/openapi.yaml`](https://github.com/piwi3910/gonzbd/blob/main/api/openapi.yaml)
-(a test fails when a route is missing from it). Load that file in any
-OpenAPI viewer, or view the
-[raw file](https://raw.githubusercontent.com/piwi3910/gonzbd/main/api/openapi.yaml).
+The native API under `/api/v1/` is public and supported, next to the
+SABnzbd-compatible one (GONZBD-ADR-18). The web interface uses the same
+endpoints, so everything gonzbd can do is available to scripts and other tools,
+including features SABnzbd has no equivalent for (RSS rules, integrations,
+smart duplicates, quota alerts and more). It is described in
+[`api/openapi.yaml`](https://github.com/piwi3910/gonzbd/blob/main/api/openapi.yaml),
+the source of truth; a test fails when a route the server registers is missing
+from it or the document names a route the server lacks. The rendered
+[API reference](api-reference.md) is built from that file.
 
-Authentication is a session cookie with a CSRF header for browsers, or a
-bearer token for scripts ([Users and API keys](users.md)). Endpoint groups:
+### Authentication
 
-| Group             | Paths                                                                                                                                                                                                                              |
-| ----------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Jobs              | `/jobs`, `/jobs/{id}` (files, articles, servers, explain, logs, retry, pause, resume, cancel, postprocess), `/jobs/bulk`, `/jobs/check-duplicates`, `/jobs/check-health`                                                           |
-| Queue and history | `/queue`, `/queue/summary`, `/queue/order`, `/history`, `/history/summary`, `/history/export.csv`, `/history/retention`                                                                                                            |
-| Servers           | `/servers`, `/servers/{id}` (test, stats, tuning, quota forecast)                                                                                                                                                                  |
-| Categories        | `/categories`, `/categories/reorder`                                                                                                                                                                                               |
-| Scheduling        | `/schedules`, `/schedules/effective`, `/schedule/overrides`, `/line-speed`                                                                                                                                                         |
-| Settings          | `/settings/downloads`, `/settings/general`, `/settings/network`, `/settings/postprocess`, `/settings/watch`, `/settings/integrations`, `/settings/updates`, `/settings/backup`, `/settings/metrics`, `/storage/settings`, `/about` |
-| Storage           | `/storage`, `/storage/forecast`, `/storage/check`, `/storage/cleanup`, `/fs/dirs`                                                                                                                                                  |
-| Auth and users    | `/auth/*` (session, setup, login, token, password, TOTP, passkeys), `/sessions`, `/users`, `/accounts`, `/apikeys`                                                                                                                 |
-| Notifications     | `/notifications/channels`, `/integrations`, `/push/*`                                                                                                                                                                              |
-| Statistics        | `/stats/summary`, `/stats/volume`, `/stats/heatmap`, `/stats/durations`, `/stats/failures`, `/stats/categories`, `/stats/cost`                                                                                                     |
-| Diagnostics       | `/status`, `/metrics`, `/metrics/series`, `/diagnostics/*`, `/logs`, `/activity`                                                                                                                                                   |
-| Backup and import | `/backup`, `/backups`, `/import/sabnzbd/*`                                                                                                                                                                                         |
-| Live updates      | `/events` (server-sent events, aggregated, never per article)                                                                                                                                                                      |
+Three kinds of credential work on `/api/v1`. None goes in the query string.
+
+| Credential         | Sent as                                               | For                           |
+| ------------------ | ----------------------------------------------------- | ----------------------------- |
+| Browser session    | `gonzbd_session` cookie, and `X-CSRF-Token` on writes | The web interface             |
+| Personal API token | `Authorization: Bearer gzt_...`                       | Your scripts, acting as you   |
+| Per-app API key    | `Authorization: Bearer <key>` or `X-Api-Key: <key>`   | An app that already has a key |
+
+Tokens and keys skip the CSRF check, which only protects cookies.
+
+**Personal tokens.** Make one under **Settings, API access, Personal API
+tokens**, or with `POST /api/v1/me/tokens` from a signed-in session. A token has
+a name, a scope (`read`, `write` or `admin`) and an optional expiry. The secret
+is shown once; only its SHA-256 is kept. The list shows the prefix, when and
+from where the token was last used, and lets you revoke it. Admins can list and
+revoke everyone's tokens. A token cannot make tokens.
+
+| Scope   | What the token may do                                                                                                   |
+| ------- | ----------------------------------------------------------------------------------------------------------------------- |
+| `read`  | Every read except secrets (users, API keys, other people's tokens, backups, job passwords, config import).              |
+| `write` | Read, and operate the downloader: add and control jobs, queue order, pause and resume, clear history.                   |
+| `admin` | Everything an admin can do, except what needs a browser: password, two-factor codes, passkeys, sessions, making tokens. |
+
+A token never does more than its user's role allows: the effective permission
+is the lower of the scope and the role, checked on every request. A viewer can
+make read tokens only. Deleting a user ends their tokens.
+
+**Per-app keys** (Settings, API access) work within their scope: `full` and the
+main key everything except the account endpoints (users, API keys, tokens),
+`read_only` reads, `add_only` reads and adds jobs, and the NZB-only key and
+`own_jobs_only` add jobs only. A `metrics` key has no native API access.
+
+```sh
+# Read the queue with a token
+curl -H "Authorization: Bearer $GONZBD_TOKEN" https://gonzbd.example.com/api/v1/queue
+
+# Add an NZB with a per-app key
+curl -H "X-Api-Key: $GONZBD_KEY" -F "nzb=@Release.nzb" -F "category=tv" \
+  https://gonzbd.example.com/api/v1/jobs
+
+# Pause the queue (needs a write or admin token)
+curl -X PUT -H "Authorization: Bearer $GONZBD_TOKEN" -H "Content-Type: application/json" \
+  -d '{"paused": true}' https://gonzbd.example.com/api/v1/status
+```
+
+Every state-changing call made with a token or key is recorded in the activity
+log (Audit) with the user and the token or key (name and prefix), never the
+secret. Refused calls are recorded too.
+
+### Rate limits
+
+Each token and key is limited on its own with a token bucket: 20 requests a
+second with a burst of 60 by default (`GONZBD_API_RATE` and `GONZBD_API_BURST`,
+see [Configuration](configuration.md)). Over the limit the answer is `429` with
+a `Retry-After` header in seconds. Browser sessions are not limited. Requests
+with a credential nobody holds are slowed per address.
+
+### Event stream
+
+`GET /api/v1/events` is a server-sent event stream of aggregated updates (jobs,
+queue summary, servers, storage, schedule, activity; never one event per
+article). It works with a token or key like any read, and counts as one request
+against the rate limit however long it stays open. Revoking the credential
+closes the stream.
+
+```sh
+curl -N -H "Authorization: Bearer $GONZBD_TOKEN" https://gonzbd.example.com/api/v1/events
+```
+
+### Versioning and deprecation
+
+Within `/api/v1` changes are additive: new endpoints, new optional fields, new
+values where clients are told to expect them. A field, path or value is removed
+or changed incompatibly only after it has been marked `deprecated` in
+`api/openapi.yaml` (with `x-deprecated-since` and, where there is one,
+`x-successor`) and listed in the [changelog](changelog.md) for at least one
+minor release. Responses of a deprecated operation carry
+`Deprecation: @<unix time>` ([RFC 9745](https://www.rfc-editor.org/rfc/rfc9745))
+and a `Link` header with `rel="successor-version"`. An incompatible redesign
+goes to `/api/v2`. The SABnzbd-compatible API stays as SABnzbd defines it and
+gets no gonzbd-only modes.
 
 Probes and metrics are outside `/api/v1`: `/healthz/live`, `/healthz/ready`
 and `/metrics` ([Metrics and logs](metrics.md)).

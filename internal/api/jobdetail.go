@@ -13,6 +13,7 @@ import (
 	"unicode"
 
 	"github.com/piwi3910/gonzbd/internal/audit"
+	"github.com/piwi3910/gonzbd/internal/auth"
 	"github.com/piwi3910/gonzbd/internal/job"
 	"github.com/piwi3910/gonzbd/internal/jobview"
 	"github.com/piwi3910/gonzbd/internal/storage"
@@ -162,7 +163,16 @@ func actor(r *http.Request) (name, detail string) {
 	if err != nil {
 		host = r.RemoteAddr
 	}
-	return "user", "from " + host
+	// The audit log names the user and, for a call made with a token or key, which one
+	// (GONZBD-214); a request without a session (a test) stays "user".
+	name, detail = "user", "from "+host
+	if u, ok := auth.FromContext(r.Context()); ok && u.Username != "" {
+		name = u.Username
+	}
+	if c, ok := auth.CredentialFromContext(r.Context()); ok {
+		detail += " via " + c.Describe()
+	}
+	return name, detail
 }
 
 // revealPassword serves GET /api/v1/jobs/{id}/password/reveal. It records the

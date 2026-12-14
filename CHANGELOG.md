@@ -8,6 +8,18 @@ All notable changes to gonzbd are recorded here. The format follows
 
 ### Added
 
+- A public native API (GONZBD-ADR-18). `/api/v1` now accepts personal API
+  tokens (`Authorization: Bearer gzt_...`, scope read, write or admin, never
+  above the user's role, shown once, revocable, with last use; made in Settings,
+  API access) and the per-app API keys within their scope, with no CSRF token.
+  Each token and key is rate limited (`GONZBD_API_RATE`, `GONZBD_API_BURST`),
+  and state-changing calls are audited with the user and the token or key. A test
+  keeps `api/openapi.yaml` in step with the registered routes; the document now
+  has security schemes and a required scope per operation. The API reference is
+  on the docs site, built from that file.
+- Operations the OpenAPI document marks deprecated answer with
+  `Deprecation: @<unix time>` (RFC 9745). Within `/api/v1` removals follow one
+  minor release of notice.
 - Required servers (downloads pause while one is unreachable), optional servers
   (skipped for a growing back-off after repeated connection failures) and
   provider groups (an article one entry reports missing is not asked of the
