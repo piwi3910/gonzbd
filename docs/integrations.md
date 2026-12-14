@@ -177,3 +177,14 @@ the schema of every app and the triggers), `/api/v1/integrations/{id}`,
 `/api/v1/integrations/{id}/test`, `/api/v1/integrations/test` (the unsaved
 form), `/api/v1/integrations/runs` and
 `/api/v1/integrations/runs/{id}/rerun`. See `api/openapi.yaml`.
+
+### Deprecated webhook endpoints
+
+The endpoints under `/api/v1/webhooks` of version 0.1.0 still work, as aliases
+over the Custom webhook integrations: the list, create, read, update, delete,
+test, delivery list, history, preview and secrets, with the shapes they had.
+Only integrations of kind Custom webhook appear in them. They answer with a
+`Deprecation: true` header, are marked `deprecated` in `api/openapi.yaml` and
+will be removed in a later release; move callers to `/api/v1/integrations`.
+One difference: the event `update.available` is not a trigger, so a webhook
+cannot subscribe to it any more.

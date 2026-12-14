@@ -331,6 +331,7 @@ func (a *API) Routes(mux interface {
 	a.integrationRoutes(h) // GONZBD-155
 	a.activityRoutes(h)
 	a.integrationAppRoutes(h) // GONZBD-211
+	a.webhookAliasRoutes(h)   // deprecated aliases of v0.1.0
 	a.notifLogRoutes(h)       // GONZBD-207
 	a.quotaAlertRoutes(h)     // GONZBD-184
 	a.pushRoutes(h)

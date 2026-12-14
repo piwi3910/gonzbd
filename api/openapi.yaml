@@ -1926,6 +1926,306 @@ paths:
         "404": { $ref: "#/components/responses/Error" }
         "409": { $ref: "#/components/responses/Error" }
         "501": { $ref: "#/components/responses/Error" }
+  /api/v1/webhooks/history:
+    get:
+      deprecated: true
+      summary: Deprecated alias of /api/v1/integrations, removed in a later release. Webhook history (GONZBD-207)
+      description: >
+        Every webhook fire, one row per attempt, newest first: what (event,
+        webhook), when (time, duration), how (method, whether it was signed,
+        a scrubbed body preview, the response status and start of the body,
+        the attempt number). The same store as the notification log.
+      parameters:
+        - { name: webhook, in: query, schema: { type: string } }
+        - { name: event, in: query, schema: { type: string } }
+        - {
+            name: result,
+            in: query,
+            schema: { type: string, enum: [ok, retrying, failed, skipped] },
+          }
+        - { name: before, in: query, schema: { type: integer } }
+        - {
+            name: limit,
+            in: query,
+            schema: { type: integer, minimum: 1, maximum: 200, default: 50 },
+          }
+      responses:
+        "200":
+          description: One page.
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  deliveries:
+                    type: array
+                    items: { $ref: "#/components/schemas/NotificationDelivery" }
+                  next: { type: integer }
+                  event_keys: { type: array, items: { type: string } }
+                  webhooks:
+                    type: array
+                    items:
+                      { $ref: "#/components/schemas/NotificationLogTarget" }
+        "400": { $ref: "#/components/responses/Error" }
+        "501": { $ref: "#/components/responses/Error" }
+  /api/v1/webhooks:
+    get:
+      deprecated: true
+      summary: Deprecated alias of /api/v1/integrations, removed in a later release. Webhooks (GONZBD-139)
+      description: >
+        Outgoing HTTP calls on events, in place of SABnzbd's post-processing
+        scripts: gonzbd calls a URL, it never runs code. They share the
+        notification dispatcher's bounded queue. A signing secret is never
+        returned in clear: a stored one shows as "********". events lists the
+        event keys a webhook can subscribe to.
+      responses:
+        "200":
+          description: The webhooks in display order.
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [webhooks, events]
+                properties:
+                  webhooks:
+                    type: array
+                    items: { $ref: "#/components/schemas/Webhook" }
+                  events:
+                    type: array
+                    items: { type: string }
+        "501": { $ref: "#/components/responses/Error" }
+    post:
+      deprecated: true
+      summary: Deprecated alias of /api/v1/integrations, removed in a later release. Add a webhook
+      description: >
+        url must be an http or https URL; private (LAN) addresses are allowed
+        because gonzbd is self-hosted. A call follows at most 3 redirects, only
+        to http or https, times out after 15 seconds, and drops the custom
+        headers when a redirect leaves the host. Header values may refer to a
+        stored secret as {{secret:name}} (or {secret:name}); the secret is put
+        in when the call is made, is never returned and is removed from the
+        delivery log. A header may not be Host, Content-Length,
+        Transfer-Encoding, Connection or one of the X-Gonzbd-* headers. At most
+        50 webhooks.
+
+
+        Each call carries X-Gonzbd-Event (the event key), X-Gonzbd-Delivery (a
+        random id, the same over the retries of one call) and, when the webhook
+        has a signing secret, X-Gonzbd-Signature: "sha256=" plus the hex
+        HMAC-SHA256 of the exact request body.
+
+
+        The body is, by default, the fixed JSON schema WebhookPayload. With
+        payload_template set it is that text instead, with {{field}}
+        placeholders replaced: event, at, level, source, title, detail,
+        target_id, job.id, job.name, job.category, job.state, job.bytes,
+        job.output_path, job.took_seconds, job.repaired. Text values are
+        escaped for the inside of a JSON string literal, so
+        "title": "{{title}}" stays valid JSON; numbers and booleans are
+        written as they are. Nothing else is interpreted. categories limits
+        events about a job to jobs of those categories; events that are not
+        about a job (disk.low, server.down, queue.finished) are not limited.
+
+
+        Events: job.added, job.completed, job.failed, disk.low, server.down,
+        queue.finished, update.available. A call that fails with a network error, 5xx, 408 or 429
+        is retried up to 5 more times with growing waits (2 s, 10 s, 1 min,
+        5 min, 15 min); other answers are not retried. Retries wait in memory
+        and are lost at a restart. A call that finally fails becomes an
+        activity entry.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/WebhookInput" }
+      responses:
+        "201":
+          description: The stored webhook.
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/Webhook" }
+        "400": { $ref: "#/components/responses/Error" }
+        "409": { $ref: "#/components/responses/Error" }
+        "501": { $ref: "#/components/responses/Error" }
+  /api/v1/webhooks/{id}:
+    parameters:
+      - name: id
+        in: path
+        required: true
+        schema: { type: string }
+    get:
+      deprecated: true
+      summary: Deprecated alias of /api/v1/integrations, removed in a later release. One webhook
+      responses:
+        "200":
+          description: The webhook.
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/Webhook" }
+        "404": { $ref: "#/components/responses/Error" }
+        "501": { $ref: "#/components/responses/Error" }
+    put:
+      deprecated: true
+      summary: Deprecated alias of /api/v1/integrations, removed in a later release. Replace a webhook
+      description: >
+        The whole webhook is replaced. A signing_secret sent as "********"
+        keeps the stored value.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/WebhookInput" }
+      responses:
+        "200":
+          description: The stored webhook.
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/Webhook" }
+        "400": { $ref: "#/components/responses/Error" }
+        "404": { $ref: "#/components/responses/Error" }
+        "501": { $ref: "#/components/responses/Error" }
+    delete:
+      deprecated: true
+      summary: Deprecated alias of /api/v1/integrations, removed in a later release. Delete a webhook and its delivery log
+      responses:
+        "204": { description: Deleted. }
+        "404": { $ref: "#/components/responses/Error" }
+        "501": { $ref: "#/components/responses/Error" }
+  /api/v1/webhooks/{id}/test:
+    post:
+      deprecated: true
+      summary: Deprecated alias of /api/v1/integrations, removed in a later release. Call a webhook once with a sample event
+      description: >
+        Makes one call at once, without retries, with a sample "test" event,
+        and logs it like any other attempt. A failing endpoint is not an HTTP
+        error: the answer is the logged attempt with ok false.
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema: { type: string }
+      responses:
+        "200":
+          description: The attempt.
+          content:
+            application/json:
+              schema:
+                allOf:
+                  - $ref: "#/components/schemas/WebhookDelivery"
+                  - type: object
+                    properties:
+                      ok: { type: boolean }
+        "404": { $ref: "#/components/responses/Error" }
+        "501": { $ref: "#/components/responses/Error" }
+  /api/v1/webhooks/{id}/deliveries:
+    get:
+      deprecated: true
+      summary: Deprecated alias of /api/v1/integrations, removed in a later release. The delivery log of a webhook
+      description: >
+        One row per attempt, newest first, with status (ok, retrying or
+        failed), duration, attempt number, response code and the start of the
+        response body (at most 1024 bytes, with secrets and sensitive URL
+        parameters removed). The log keeps the newest 100 attempts of each
+        webhook.
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema: { type: string }
+        - name: limit
+          in: query
+          schema: { type: integer, minimum: 1, maximum: 100 }
+      responses:
+        "200":
+          description: The attempts.
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  deliveries:
+                    type: array
+                    items: { $ref: "#/components/schemas/WebhookDelivery" }
+        "400": { $ref: "#/components/responses/Error" }
+        "404": { $ref: "#/components/responses/Error" }
+        "501": { $ref: "#/components/responses/Error" }
+  /api/v1/webhooks/preview:
+    post:
+      deprecated: true
+      summary: Deprecated alias of /api/v1/integrations, removed in a later release. Render the body a webhook would send for a sample event
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                event: { type: string, description: "default job.completed" }
+                payload_template: { type: string }
+      responses:
+        "200":
+          description: The rendered body.
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  payload: { type: string }
+        "400": { $ref: "#/components/responses/Error" }
+  /api/v1/webhooks/secrets:
+    get:
+      deprecated: true
+      summary: Deprecated alias of /api/v1/integrations, removed in a later release. Stored webhook secrets (names only)
+      responses:
+        "200":
+          description: The secrets, without their values.
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  secrets:
+                    type: array
+                    items: { $ref: "#/components/schemas/WebhookSecret" }
+        "501": { $ref: "#/components/responses/Error" }
+  /api/v1/webhooks/secrets/{name}:
+    parameters:
+      - name: name
+        in: path
+        required: true
+        schema: { type: string, pattern: "^[A-Za-z0-9][A-Za-z0-9_.-]{0,39}$" }
+    put:
+      deprecated: true
+      summary: Deprecated alias of /api/v1/integrations, removed in a later release. Store or replace a webhook secret
+      description: >
+        The value is stored and never returned. At most 50 secrets.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [value]
+              properties:
+                value: { type: string, minLength: 1, maxLength: 4096 }
+      responses:
+        "200":
+          description: The secret, without its value.
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/WebhookSecret" }
+        "400": { $ref: "#/components/responses/Error" }
+        "409": { $ref: "#/components/responses/Error" }
+        "501": { $ref: "#/components/responses/Error" }
+    delete:
+      deprecated: true
+      summary: Deprecated alias of /api/v1/integrations, removed in a later release. Delete a webhook secret
+      description: A secret a webhook header refers to is not deleted (409).
+      responses:
+        "204": { description: Deleted. }
+        "404": { $ref: "#/components/responses/Error" }
+        "409": { $ref: "#/components/responses/Error" }
+        "501": { $ref: "#/components/responses/Error" }
   /api/v1/integrations:
     get:
       summary: 3rd-party integrations (GONZBD-211)
@@ -8297,6 +8597,73 @@ components:
         error: { type: string }
         job_id: { type: string }
         job_name: { type: string }
+    Webhook:
+      type: object
+      properties:
+        id: { type: string }
+        name: { type: string, maxLength: 80 }
+        url: { type: string }
+        method: { type: string, enum: [POST, PUT, GET] }
+        headers:
+          type: object
+          additionalProperties: { type: string }
+          description: Values may refer to stored secrets as {{secret:name}}.
+        events:
+          type: array
+          items:
+            {
+              type: string,
+              enum:
+                [
+                  job.added,
+                  job.completed,
+                  job.failed,
+                  disk.low,
+                  server.down,
+                  queue.finished,
+                  update.available,
+                ],
+            }
+        categories: { type: array, items: { type: string } }
+        payload_template: { type: string, maxLength: 8192 }
+        signing_secret:
+          { type: string, description: 'Shown as "********" when set.' }
+        enabled: { type: boolean }
+        last:
+          type: object
+          description: The most recent attempt; absent before the first.
+          properties:
+            at: { type: string, format: date-time }
+            status: { type: string, enum: [ok, retrying, failed] }
+            ok: { type: boolean }
+            code: { type: integer }
+            error: { type: string }
+    WebhookInput:
+      type: object
+      required: [name, url]
+      properties:
+        name: { type: string, maxLength: 80 }
+        url: { type: string }
+        method: { type: string, enum: [POST, PUT, GET], default: POST }
+        headers: { type: object, additionalProperties: { type: string } }
+        events: { type: array, items: { type: string } }
+        categories: { type: array, items: { type: string } }
+        payload_template: { type: string }
+        signing_secret: { type: string }
+        enabled: { type: boolean, default: true }
+    WebhookDelivery:
+      type: object
+      properties:
+        id: { type: integer, format: int64 }
+        at: { type: string, format: date-time }
+        event: { type: string }
+        attempt: { type: integer }
+        status: { type: string, enum: [ok, retrying, failed] }
+        duration_ms: { type: integer }
+        response_code: { type: integer }
+        response_body:
+          { type: string, description: At most 1024 bytes, secrets removed. }
+        error: { type: string }
     WebhookSecret:
       type: object
       properties:
