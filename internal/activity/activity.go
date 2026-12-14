@@ -236,6 +236,13 @@ const (
 	MaxLimit     = 200
 )
 
+// queueTypes maps the deprecated v0.1.0 activity types for pausing and
+// resuming to the types that replaced them; oldQueueType is the reverse.
+var (
+	queueTypes   = map[string]string{"status.paused": "queue.paused", "status.resumed": "queue.resumed", "queue.paused": "queue.paused", "queue.resumed": "queue.resumed"}
+	oldQueueType = map[string]string{"queue.paused": "status.paused", "queue.resumed": "status.resumed"}
+)
+
 func (f Filter) where() (string, []any) {
 	var conds []string
 	var args []any
@@ -243,6 +250,12 @@ func (f Filter) where() (string, []any) {
 		if strings.HasSuffix(f.Type, ".") {
 			conds = append(conds, `type LIKE ? ESCAPE '\'`)
 			args = append(args, likeEscape(f.Type)+"%")
+		} else if t, ok := queueTypes[f.Type]; ok {
+			// The v0.1.0 names status.paused and status.resumed (deprecated)
+			// and the queue.* names are one filter; entries recorded before
+			// the rename keep their old type.
+			conds = append(conds, `type IN (?, ?)`)
+			args = append(args, t, oldQueueType[t])
 		} else {
 			conds = append(conds, `type = ?`)
 			args = append(args, f.Type)

@@ -1242,7 +1242,12 @@ paths:
       parameters:
         - name: type
           in: query
-          description: An exact type such as job.failed, or a prefix ending in a dot such as job.
+          description: >
+            An exact type such as job.failed, or a prefix ending in a dot such as job.
+            The types status.paused and status.resumed of v0.1.0 are deprecated:
+            they are accepted and filter queue.paused and queue.resumed (and the
+            entries recorded under the old names); new entries use queue.paused
+            and queue.resumed.
           schema: { type: string }
         - name: source
           in: query
