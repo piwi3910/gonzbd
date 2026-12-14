@@ -13,8 +13,8 @@
         {
           "version": "1.0.0",
           "url": "dist/cleanup-1.0.0.zip",
-          "sha256": "d3b1db52ad51e3f098a4ebd7405e2e70d0a46bc25865c4fc9162bc0726649a66",
-          "size": 1327120,
+          "sha256": "0631811685c6a7400918f2e3dd36ad0b4d696fe031e92de04ce228b6681aae2d",
+          "size": 1326989,
           "min_gonzbd": "0.1.0",
           "capabilities": ["events", "files", "kv", "log"]
         }

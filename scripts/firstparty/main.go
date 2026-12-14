@@ -7,7 +7,7 @@
 //
 // A package is reproducible: the files are the manifest, the entry, the interface folder
 // and the SDK's page-side script, packed in sorted order with no timestamps by
-// plugins.Pack (the code of `gonzbd plugin pack`), and a WebAssembly entry is built with -trimpath and no build id.
+// plugins.Pack (the code of `gonzbd plugin pack`), and a WebAssembly entry is built with -trimpath, no VCS stamp and no build id, so its bytes do not depend on the commit.
 // The same sources and the same Go version give the same bytes, so the SHA-256 in the
 // catalogue, and the signature over it, stay valid.
 package main
@@ -192,7 +192,7 @@ func pack(dir string, m plugins.Manifest, out string) error {
 			return err
 		}
 	case plugins.KindWasm:
-		cmd := exec.Command("go", "build", "-trimpath", "-ldflags", "-s -w -buildid=", "-o", filepath.Join(stage, m.Entry), "./"+filepath.ToSlash(dir)) //nolint:gosec // the plugin folders of this repository
+		cmd := exec.Command("go", "build", "-trimpath", "-buildvcs=false", "-ldflags", "-s -w -buildid=", "-o", filepath.Join(stage, m.Entry), "./"+filepath.ToSlash(dir)) //nolint:gosec // the plugin folders of this repository
 		cmd.Env = append(os.Environ(), "GOOS=wasip1", "GOARCH=wasm", "CGO_ENABLED=0")
 		cmd.Stderr = os.Stderr
 		if err := cmd.Run(); err != nil {
