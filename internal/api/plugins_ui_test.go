@@ -7,6 +7,7 @@ import (
 	"strings"
 	"testing"
 
+	"github.com/piwi3910/gonzbd/internal/auth"
 	"github.com/piwi3910/gonzbd/internal/plugins"
 )
 
@@ -36,7 +37,7 @@ func TestPluginSettingsAPI(t *testing.T) {
 	t.Cleanup(m.Close)
 	e.api = New(Options{Jobs: e.jobs, Control: e.ctl, Settings: e.set, Store: e.st, Intake: e.api.intake, Plugins: m})
 	e.mux = http.NewServeMux()
-	e.api.Routes(e.mux)
+	e.api.Routes(levelMux{e.mux, auth.LevelAdmin})
 	e.json(t, "POST", "/api/v1/plugins/rescan", "", 200, nil)
 
 	var v plugins.SettingsView

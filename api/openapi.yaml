@@ -2007,7 +2007,7 @@ paths:
         required: true
         schema: { type: string }
     post:
-      x-required-scope: admin
+      x-required-scope: read
       summary: Run a host operation for a plugin's page or panel (GONZBD-198)
       description: >
         What the postMessage bridge of the interface sends for a plugin's
@@ -2015,8 +2015,13 @@ paths:
         `http.fetch`, `kv.get`, `kv.set`, `kv.delete`, `kv.list`, `plugin.info`;
         the plugin must be on, declare the `ui` capability and hold the
         capability that guards the operation (the same as for its code), else
-        `403` with `reason` `capability_denied` or `host_denied`. The plugin's
-        own API key cannot call this.
+        `403` with `reason` `capability_denied` or `host_denied`. The page runs
+        as the account that is signed in: the operations that only read
+        (`job.get`, `kv.get`, `kv.list`, `log`, `plugin.info`) are open to any
+        account that reads, the ones that change something (`job.change`,
+        `kv.set`, `kv.delete`, `http.fetch`) need write, else `403` with
+        `reason` `read_only`. A per-app key of the read-only or add-only
+        scope, and the plugin's own API key, cannot call this.
       requestBody:
         required: true
         content:

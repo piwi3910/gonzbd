@@ -260,7 +260,7 @@ carries no plugin files, and restoring it leaves the plugin folder alone.
 | `DELETE /api/v1/plugin-trust-keys/{id}`        | admin | Stops trusting a key (not the first-party key)                                           |
 | `GET /api/v1/plugins/{id}/settings`            | read  | The values of the plugin's settings form                                                 |
 | `PUT /api/v1/plugins/{id}/settings`            | admin | Saves them                                                                               |
-| `POST /api/v1/plugins/{id}/bridge`             | admin | What the bridge of a plugin page sends, see above                                        |
+| `POST /api/v1/plugins/{id}/bridge`             | read  | What the bridge of a plugin page sends; the methods that change something need write     |
 
 The shapes are in [`api/openapi.yaml`](https://github.com/piwi3910/gonzbd/blob/main/api/openapi.yaml).
 Errors carry a stable `reason`: `approval_required`, `unsigned_confirm_required`,
@@ -621,8 +621,10 @@ not declare answers `capability_denied`. The interface checks that first and doe
 a call that is sent goes to `POST /api/v1/plugins/<id>/bridge`, where the server **checks the
 capability again** (and that the plugin is on and has `ui`), so a page that was changed in the
 browser still cannot do more than its manifest allows. The call runs as the signed-in user's
-session: the bridge needs an admin, so a read-only account's plugin pages show but their calls are
-refused. The settings of the plugin, which can hold secrets, are not reachable from a page.
+session: any account that reads may use the bridge to read (`jobs.get`, `storage.get`, `storage.list`,
+`log`, and the methods that need nothing), and the methods that change something (`jobs.change`,
+`storage.set`, `storage.delete`, `http.fetch`) need an account that writes, an admin. A read-only
+account's page runs them as a `403` with the code `read_only`. The settings of the plugin, which can hold secrets, are not reachable from a page.
 
 ### Theme and language
 

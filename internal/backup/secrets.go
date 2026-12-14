@@ -127,7 +127,7 @@ var secretSpecs = []secretSpec{
 	{table: "indexers", pk: "id", col: "api_key"},                  // GONZBD-201: the key of a Newznab indexer
 	{table: "plugin_keys", pk: "plugin_id", col: "signing_secret"}, // GONZBD-199: the secret a remote plugin's events are signed with
 	{table: "plugin_installs", pk: "plugin_id", col: "source_url"}, // GONZBD-199: a catalogue or manifest address can carry a token
-	{table: "plugin_secrets", pk: "ref", col: "value"},      // GONZBD-198: the secret fields of a plugin's settings form
+	{table: "plugin_secrets", pk: "ref", col: "value"},             // GONZBD-198: the secret fields of a plugin's settings form
 	{table: "push_settings", pk: "id", col: "vapid_private"},
 	{table: "notification_channels", pk: "id", col: "config", blank: "{}"},
 	{table: "backup_destinations", pk: "id", col: "secret"}, // GONZBD-213: SFTP/FTP/SMB/WebDAV passwords, SSH key, S3 secret key

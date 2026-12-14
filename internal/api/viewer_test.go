@@ -38,6 +38,9 @@ var viewerSelfService = map[string]bool{
 	// A viewer's own API tokens (read tokens only; the handler enforces that).
 	"POST /api/v1/me/tokens":        true,
 	"DELETE /api/v1/me/tokens/{id}": true,
+	// A viewer's plugin page reads through the bridge; the handler refuses it the operations that
+	// change something (TestPluginBridgeRoles).
+	"POST /api/v1/plugins/{id}/bridge": true,
 }
 
 // beforeSession are the routes that run before anyone is signed in.

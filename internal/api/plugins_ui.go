@@ -6,6 +6,7 @@ import (
 	"io"
 	"net/http"
 
+	"github.com/piwi3910/gonzbd/internal/auth"
 	"github.com/piwi3910/gonzbd/internal/plugins"
 )
 
@@ -82,6 +83,13 @@ func (a *API) pluginBridge(w http.ResponseWriter, r *http.Request) {
 	var body pluginBridgeBody
 	if err := json.NewDecoder(io.LimitReader(r.Body, plugins.MaxArgBytes+4096)).Decode(&body); err != nil || body.Op == "" {
 		writeErr(w, http.StatusBadRequest, "invalid request body", `expected {"op": "...", "args": {...}}`)
+		return
+	}
+	// Roles: a page runs as the signed-in account. Reading (a job, the plugin's storage, a log
+	// line) is for any account that reads; changing something needs write. A caller whose level
+	// is not known (the request did not pass the middleware) gets the reads only.
+	if lvl, _ := auth.LevelFromContext(r.Context()); plugins.UIOpWrites(body.Op) && lvl < auth.LevelWrite {
+		writeJSON(w, http.StatusForbidden, errorBody{Error: body.Op + " changes something, and this account may only read", Reason: "read_only"})
 		return
 	}
 	out, err := m.UICall(r.Context(), r.PathValue("id"), body.Op, body.Args)
