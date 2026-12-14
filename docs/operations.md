@@ -2,7 +2,7 @@
 
 How to run gonzbd in production: where its data lives, what it needs, how it
 behaves when things go wrong, and how to upgrade it. The runnable example is
-[`deploy/docker-compose.yml`](../deploy/docker-compose.yml); the tested
+[`deploy/docker-compose.yml`](https://github.com/piwi3910/gonzbd/blob/main/deploy/docker-compose.yml); the tested
 details of the image are in [container.md](container.md).
 
 Related guides:

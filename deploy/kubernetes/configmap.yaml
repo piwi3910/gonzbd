@@ -1,0 +1,14 @@
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: gonzbd
+  namespace: gonzbd
+data:
+  GONZBD_LOG_FORMAT: json
+  GONZBD_METRICS: "true"
+  # The address people reach gonzbd at; passkeys need it behind an ingress.
+  GONZBD_PUBLIC_URL: https://gonzbd.example.com
+  # CIDR of the ingress controller pods, so X-Forwarded-* headers are believed.
+  # Adjust to your cluster's pod network.
+  GONZBD_TRUSTED_PROXIES: 10.42.0.0/16
+  GONZBD_SHUTDOWN_TIMEOUT: 30s

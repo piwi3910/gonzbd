@@ -1,0 +1,27 @@
+# Example for an nginx ingress controller with cert-manager. Adjust the class,
+# host, TLS secret and annotations to your cluster. Large NZB uploads need a
+# raised body size limit.
+apiVersion: networking.k8s.io/v1
+kind: Ingress
+metadata:
+  name: gonzbd
+  namespace: gonzbd
+  annotations:
+    nginx.ingress.kubernetes.io/proxy-body-size: 50m
+    # cert-manager.io/cluster-issuer: letsencrypt
+spec:
+  ingressClassName: nginx
+  tls:
+    - hosts: [gonzbd.example.com]
+      secretName: gonzbd-tls
+  rules:
+    - host: gonzbd.example.com
+      http:
+        paths:
+          - path: /
+            pathType: Prefix
+            backend:
+              service:
+                name: gonzbd
+                port:
+                  name: http
