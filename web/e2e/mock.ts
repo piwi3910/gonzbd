@@ -2,6 +2,7 @@ import type { Page, Route } from "@playwright/test";
 import { activityRoute } from "./activity-mock.ts";
 import { createInstanceMock } from "./instance-mock.ts";
 import { jobProgress, jobRoute, jobSettings } from "./job-mock.ts";
+import { createHealthMock } from "./health-mock.ts";
 import { createPrefsMock } from "./prefs-mock.ts";
 import { resetScheduleMock, scheduleRoute } from "./schedule-mock.ts";
 import { destinationsRoute } from "./destinations-mock.ts";
@@ -816,6 +817,7 @@ export async function mockApi(
   resetWebhooksMock();
   resetRssMock();
   const prefsRoute = createPrefsMock(); // GONZBD-140
+  const healthRoute = createHealthMock(); // GONZBD-195
   const instanceRoute = createInstanceMock(); // GONZBD-154
   // The folders of the folder browser (GET and POST /api/v1/fs/dirs), per test.
   const fsTree: Record<string, string[]> = {
@@ -851,6 +853,8 @@ export async function mockApi(
     if (feedsReply) return json(route, feedsReply.body, feedsReply.status);
     const instance = instanceRoute(method, path, req.postData());
     if (instance) return json(route, instance.body, instance.status);
+    const healthReply = healthRoute(method, path, req.postData());
+    if (healthReply) return json(route, healthReply.body, healthReply.status);
     const prefsReply = prefsRoute(method, path, url, req.postData());
     if (prefsReply) return json(route, prefsReply.body, prefsReply.status);
     switch (`${method} ${path}`) {

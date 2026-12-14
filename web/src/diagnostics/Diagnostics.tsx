@@ -20,6 +20,8 @@ import { hrefFor } from "../router.ts";
 import { PageHead } from "../shell/PageHead.tsx";
 import { ErrorAlert, LoadingBlock } from "../states/States.tsx";
 import { Benchmark } from "./Benchmark.tsx";
+import { HealthCard, SpeedTests } from "./Health.tsx";
+import { useHealth } from "./health.ts";
 import {
   useBenchmark,
   useGrafanaUrl,
@@ -70,6 +72,7 @@ export function Diagnostics() {
   const resources = useResources(range);
   const bench = useBenchmark();
   const grafana = useGrafanaUrl();
+  const health = useHealth();
 
   return (
     <>
@@ -128,6 +131,13 @@ export function Diagnostics() {
         }
       />
       <VerdictAlert verdict={verdict.data} error={verdict.error} />
+      <HealthCard
+        report={health.data}
+        error={health.error}
+        refreshing={health.refreshing}
+        available={health.available}
+        onRefresh={() => void health.refresh()}
+      />
       {error && !summary && (
         <ErrorAlert title="Could not load the measurements">{error}</ErrorAlert>
       )}
@@ -270,6 +280,7 @@ function Live({
         <Benchmark bench={bench} />
         <StagesCard s={s} />
       </div>
+      <SpeedTests />
     </>
   );
 }

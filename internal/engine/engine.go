@@ -365,6 +365,13 @@ func New(o Options) *Engine {
 // Running downloads pick the new value up within one limiter step (100ms).
 func (e *Engine) SetBandwidthLimit(bytesPerSec int64) { e.lim.setRate(bytesPerSec) }
 
+// DownloadsPaused reports whether issuing new fetches is paused.
+func (e *Engine) DownloadsPaused() bool {
+	e.pauseMu.Lock()
+	defer e.pauseMu.Unlock()
+	return e.paused
+}
+
 // PauseDownloads stops (true) or resumes (false) issuing new fetches.
 // Fetches already in flight finish and are written. Jobs stay in the
 // downloading state while paused: a global pause is not a per-job state, and

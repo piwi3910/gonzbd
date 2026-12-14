@@ -8,6 +8,19 @@ All notable changes to gonzbd are recorded here. The format follows
 
 ### Added
 
+- System health checks and speed tests (GONZBD-195) on Diagnostics, with a
+  dashboard badge while a check is at warning or error. The checks cover no
+  usable server, servers without TLS, folders that cannot be written or write
+  slowly, incomplete and complete folders on different filesystems (and hard
+  links across them), overlapping folders, too few connections for the measured
+  line speed, a clock that differs from a news server or an HTTPS Date header,
+  and backup destinations that skip certificate verification, each with a
+  plain explanation and a link to the setting. Speed tests for one server, the
+  disks and the network run on request, one at a time, bounded in time and
+  bytes, cancellable, and pause nothing unless asked. New native API routes:
+  `GET /api/v1/health`, `POST /api/v1/health/refresh`,
+  `GET`/`POST /api/v1/speedtests`, `DELETE /api/v1/speedtests/current`,
+  `PUT /api/v1/speedtests/settings`.
 - Backups are copied to remote destinations after they are written: a folder
   or mounted NFS or SMB share, SFTP (host key pinned), FTP and FTPS, SMB 2/3,
   S3-compatible storage and WebDAV, each with a connection test, retry with

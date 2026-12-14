@@ -696,7 +696,9 @@ func start(ctx context.Context, cfg config.Config, st *store.Store, srv *httpser
 		return nil, err
 	}
 	// END statistics
+	health, speedTests := newSysHealth(ctx, cfg, folders, mgr, sets, catRepo, destRepo, lineSpeed, jobs, eng, outProxy) // GONZBD-195
 	nativeAPI := api.New(api.Options{
+		Health: health, SpeedTests: speedTests,
 		// Preferences are per signed-in user (GONZBD-140, GONZBD-138); a request
 		// without a session (an API key) reads and writes the global row.
 		PrefsUser: func(r *http.Request) string {

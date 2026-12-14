@@ -19,6 +19,9 @@ const (
 	KeyNewsProxy = "news_proxy"
 	// KeyUpdateCheck is "true" once an admin turned the release check on.
 	KeyUpdateCheck = "update_check_enabled"
+	// KeySpeedTestURL is the file the network speed test downloads (GONZBD-195).
+	// Unset means the default; stored empty turns the network test off.
+	KeySpeedTestURL = "speedtest_url"
 	// KeyLastVersion is the version that last ran against this database.
 	KeyLastVersion = "last_started_version"
 )
