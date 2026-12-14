@@ -13,6 +13,9 @@ All notable changes to gonzbd are recorded here. The format follows
   provider groups (an article one entry reports missing is not asked of the
   group's other entries). The SABnzbd import maps the required and optional
   switches.
+- Quota alerts: a server with a quota raises the event Server quota once per
+  quota period at 75, 90 and 100 percent. The percentages can be changed or
+  turned off in Settings, Notifications.
 
 ## [0.1.0] - 2026-12-14
 

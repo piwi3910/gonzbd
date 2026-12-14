@@ -326,6 +326,8 @@ func SampleMessage(event string, now time.Time) (Message, *JobInfo) {
 		m.Source, m.Level, m.Title, m.Detail, m.TargetType, m.TargetID, job = "storage", "warn", "Intake paused: downloads is low on space", "12.0 GB free", "volume", "downloads", nil
 	case EventServerDown:
 		m.Source, m.Level, m.Title, m.Detail, m.TargetType, m.TargetID, job = "server", "warn", "Server Eweka is down", "connection refused", "server", "srv_sample", nil
+	case EventQuota:
+		m.Source, m.Level, m.Title, m.Detail, m.TargetType, m.TargetID, job = "server", "warn", "Eweka quota at 90%", "902.0 GB of 1000.0 GB used this period.", "server", "srv_sample", nil
 	case EventQueueDone:
 		m.Source, m.Level, m.Title, m.Detail, m.TargetType, m.TargetID, job = "queue", "success", "Queue finished", "", "", "", nil
 	case "test":

@@ -73,6 +73,9 @@ type ServerState struct {
 	NextRetry  time.Time
 	QuotaUsed  int64
 	QuotaBytes int64 // 0: no quota
+	// QuotaPeriod names the quota period the usage belongs to (its next reset,
+	// or "block" for a quota that never renews); alerts fire once per period.
+	QuotaPeriod string
 }
 
 // WatchOptions configure a Watcher.
@@ -82,21 +85,19 @@ type WatchOptions struct {
 	// QueueTotal returns the number of jobs in the queue; nil turns off the
 	// "queue finished" entry.
 	QueueTotal func(ctx context.Context) (int, error)
-	Every      time.Duration // default 30 s
-	Logger     *slog.Logger
+	// Quota holds the alert thresholds and what was announced; nil turns the
+	// quota alerts off.
+	Quota  *QuotaAlerts
+	Every  time.Duration // default 30 s
+	Logger *slog.Logger
 }
 
-// QuotaWarnPct is the share of a server's quota at which "quota low" is
-// recorded; the entry is armed again once usage falls below QuotaRearmPct (a
-// new period started).
-const (
-	QuotaWarnPct  = 90
-	QuotaRearmPct = 80
-)
-
 type serverMemo struct {
-	down       bool
-	quotaAlert bool
+	down bool
+	// quotaPeriod and quotaFired are the thresholds announced in the period
+	// the server is in; quotaFired is nil until they were read from the store.
+	quotaPeriod string
+	quotaFired  map[int]bool
 }
 
 // Watcher turns state changes it polls for (a server going down or coming
@@ -105,9 +106,10 @@ type serverMemo struct {
 type Watcher struct {
 	o WatchOptions
 
-	mu      sync.Mutex
-	servers map[string]serverMemo
-	hadJobs bool
+	mu       sync.Mutex
+	settings QuotaAlertSettings // read at the start of each check
+	servers  map[string]serverMemo
+	hadJobs  bool
 }
 
 // NewWatcher returns a Watcher.
@@ -137,6 +139,9 @@ func (w *Watcher) Run(ctx context.Context) error {
 func (w *Watcher) Check(ctx context.Context) {
 	w.mu.Lock()
 	defer w.mu.Unlock()
+	if w.o.Quota != nil {
+		w.settings = w.o.Quota.Settings(ctx)
+	}
 	if w.o.Servers != nil {
 		seen := map[string]bool{}
 		for _, s := range w.o.Servers() {
@@ -175,20 +180,58 @@ func (w *Watcher) server(ctx context.Context, s ServerState) {
 		w.o.Service.Note(ctx, Event{Type: "server.up", Source: SourceServer, Level: LevelSuccess, Title: s.Name + " is back up", Detail: "Articles are fetched from it again.", TargetType: "server", TargetID: s.ID})
 	}
 	m.down = s.Down
-	if s.QuotaBytes > 0 {
-		pct := s.QuotaUsed * 100 / s.QuotaBytes
-		switch {
-		case pct >= QuotaWarnPct && !m.quotaAlert:
-			m.quotaAlert = true
-			lvl := LevelWarn
-			if pct >= 100 {
-				lvl = LevelError
-			}
-			w.o.Service.Note(ctx, Event{Type: "quota.low", Source: SourceServer, Level: lvl, Title: s.Name + " quota at " + fmt.Sprint(pct) + "%",
-				Detail: FormatBytes(s.QuotaUsed) + " of " + FormatBytes(s.QuotaBytes) + " used this period.", TargetType: "server", TargetID: s.ID})
-		case pct < QuotaRearmPct:
-			m.quotaAlert = false
+	w.quota(ctx, s, &m)
+	w.servers[s.ID] = m
+}
+
+// quota announces the highest threshold of the settings that the server's
+// usage has reached in this period and that was not announced yet; the lower
+// ones are marked as announced with it. What was announced is stored, so a
+// restart does not announce it again.
+func (w *Watcher) quota(ctx context.Context, s ServerState, m *serverMemo) {
+	q := w.o.Quota
+	if q == nil || s.QuotaBytes <= 0 {
+		return
+	}
+	if m.quotaPeriod != s.QuotaPeriod || m.quotaFired == nil {
+		fired, err := q.fired(ctx, s.ID, s.QuotaPeriod)
+		if err != nil {
+			w.log().Warn("activity: read the quota alerts", "server", s.ID, "err", err)
+			return
+		}
+		m.quotaPeriod, m.quotaFired = s.QuotaPeriod, fired
+	}
+	if !w.settings.Enabled {
+		return
+	}
+	var reached []int
+	for _, t := range w.settings.Thresholds {
+		if !m.quotaFired[t] && s.QuotaUsed*100 >= int64(t)*s.QuotaBytes {
+			reached = append(reached, t)
 		}
 	}
-	w.servers[s.ID] = m
+	if len(reached) == 0 {
+		return
+	}
+	top := reached[len(reached)-1] // the thresholds are sorted
+	if err := q.mark(ctx, s.ID, s.QuotaPeriod, reached, time.Now()); err != nil {
+		w.log().Warn("activity: store the quota alerts", "server", s.ID, "err", err)
+		return
+	}
+	for _, t := range reached {
+		m.quotaFired[t] = true
+	}
+	lvl := LevelWarn
+	if top >= 100 {
+		lvl = LevelError
+	}
+	w.o.Service.Note(ctx, Event{Type: "quota.low", Source: SourceServer, Level: lvl, Title: s.Name + " quota at " + fmt.Sprint(top) + "%",
+		Detail: FormatBytes(s.QuotaUsed) + " of " + FormatBytes(s.QuotaBytes) + " used this period.", TargetType: "server", TargetID: s.ID})
+}
+
+func (w *Watcher) log() *slog.Logger {
+	if w.o.Logger != nil {
+		return w.o.Logger
+	}
+	return slog.Default()
 }
