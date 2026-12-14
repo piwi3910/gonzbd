@@ -233,7 +233,7 @@ export const nlServers = {
   "servers.serverForm.whenDown": "Als de server onbereikbaar is",
   "servers.serverForm.whenDown.hint":
     "Vereist pauzeert downloads tot de server weer antwoordt. Optioneel slaat hem een tijdje over na herhaalde verbindingsfouten.",
-  "servers.serverForm.whenDown.normal": "Eromheen routeren",
+  "servers.serverForm.whenDown.normal": "Eromheen werken",
   "servers.serverForm.whenDown.required": "Vereist: downloads pauzeren",
   "servers.serverForm.whenDown.optional": "Optioneel: een tijdje overslaan",
   "servers.serverForm.quota": "Quotum",

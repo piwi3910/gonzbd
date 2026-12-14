@@ -51,7 +51,7 @@ export const settingsB = {
   "settings.importPage.upload.aria": "Upload sabnzbd.ini",
   "settings.importPage.upload.label": "SABnzbd config file (sabnzbd.ini)",
   "settings.importPage.upload.sub":
-    "Brings over servers, categories, API keys, RSS feeds with their filters, folders and the speed limit from a sabnzbd.ini file. Your queue and history are not imported and no scripts are run.",
+    "Brings over servers, categories, API keys, RSS feeds with their filters, sorters, folders and the speed limit from a sabnzbd.ini file. Your queue and history are not imported and no scripts are run.",
   "settings.importPage.upload.title": "Upload your configuration",
   "settings.importPage.wrong": "Something went wrong",
   "settings.importReview.all.caption":
@@ -171,7 +171,7 @@ export const settingsB = {
   "settings.importReview.stat.settings": "settings",
   "settings.importReview.stat.willImport": "Will import",
   "settings.importReview.stillSab.body":
-    "Importing the API key does not move them. After applying, change the host in each app to this one, or stop SABnzbd and give gonzbd its port.",
+    "Importing the API keys does not move them. After applying, change the host in each app to this one, or stop SABnzbd and give gonzbd its port.",
   "settings.importReview.stillSab.title":
     "Apps using the API still point at SABnzbd",
   "settings.integrationsPane.addFolder": "Add an extra folder",

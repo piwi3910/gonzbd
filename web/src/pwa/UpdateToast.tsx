@@ -1,5 +1,6 @@
 import { useState, type ReactNode } from "react";
 import { Button, Toast } from "../ds/index.ts";
+import { t } from "../i18n/index.ts";
 import { applyUpdate, useUpdateAvailable } from "./update.ts";
 
 /** The "update available, reload" toast: shown while a new release waits. */
@@ -11,16 +12,15 @@ export function useUpdateToast(): ReactNode {
     <Toast
       key="update"
       tone="info"
-      title="Update available"
+      title={t("shell.update.title")}
       onClose={() => setDismissed(true)}
       action={
         <Button variant="ghost" size="sm" onClick={() => applyUpdate()}>
-          Reload
+          {t("shell.update.reload")}
         </Button>
       }
     >
-      A new version of gonzbd is ready. Reload to use it; downloads keep
-      running.
+      {t("shell.update.body")}
     </Toast>
   );
 }

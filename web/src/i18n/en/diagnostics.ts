@@ -7,7 +7,7 @@ export const diagnostics = {
   "diagnostics.page.window.aria": "Window",
   "diagnostics.page.grafana": "Open in Grafana",
   "diagnostics.page.grafana.none":
-    "No Grafana address is set. Add one under Settings, Webhooks and app, Metrics.",
+    "No Grafana address is set. Add one under Settings, Metrics.",
   "diagnostics.page.bundle": "Download support bundle",
   "diagnostics.page.run": "Run benchmark",
   "diagnostics.page.loadError": "Could not load the measurements",

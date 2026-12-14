@@ -1,4 +1,5 @@
 // Sorting (GONZBD-191): the shapes of /api/v1/sorters and the words the pane uses.
+import { t } from "../i18n/index.ts";
 
 export type SortType = "tv" | "date" | "movie" | "unknown";
 
@@ -39,49 +40,104 @@ export interface SorterPreview {
   renames_files: boolean;
 }
 
+/** The kinds of release a sorter can be for, with the words the pane shows for each. */
 export const TYPES: { value: SortType; label: string; hint: string }[] = [
-  { value: "tv", label: "TV episodes", hint: "Show.S02E05 or a season" },
-  { value: "date", label: "Dated episodes", hint: "Show.2021.03.07" },
-  { value: "movie", label: "Movies", hint: "Title.2020.1080p" },
-  { value: "unknown", label: "Other names", hint: "No show or movie found" },
+  {
+    value: "tv",
+    get label() {
+      return t("settings.sorting.type.tv");
+    },
+    get hint() {
+      return t("settings.sorting.type.tv.hint");
+    },
+  },
+  {
+    value: "date",
+    get label() {
+      return t("settings.sorting.type.date");
+    },
+    get hint() {
+      return t("settings.sorting.type.date.hint");
+    },
+  },
+  {
+    value: "movie",
+    get label() {
+      return t("settings.sorting.type.movie");
+    },
+    get hint() {
+      return t("settings.sorting.type.movie.hint");
+    },
+  },
+  {
+    value: "unknown",
+    get label() {
+      return t("settings.sorting.type.unknown");
+    },
+    get hint() {
+      return t("settings.sorting.type.unknown.hint");
+    },
+  },
 ];
 
-export const typeLabel = (t: string): string =>
-  TYPES.find((x) => x.value === t)?.label ?? t;
+export const typeLabel = (kind: string): string =>
+  TYPES.find((x) => x.value === kind)?.label ?? kind;
 
 export const typesText = (types: string[]): string =>
-  types.length === 0 ? "Every kind" : types.map(typeLabel).join(", ");
+  types.length === 0
+    ? t("settings.sorting.everyKind")
+    : types.map(typeLabel).join(", ");
 
 export const categoriesText = (cats: string[]): string =>
   cats.length === 0
-    ? "Every category"
-    : cats.map((c) => (c === "*" ? "Default" : c)).join(", ");
+    ? t("settings.sorting.everyCategory")
+    : cats
+        .map((c) => (c === "*" ? t("settings.sorting.defaultCategory") : c))
+        .join(", ");
 
-export const SKIP_TEXT: Record<SorterSkip["reason"], string> = {
-  disabled: "switched off",
-  category: "another category",
-  type: "another kind of release",
-  api: "skips jobs added through an API",
-};
+/** Why a sorter did not take a job, as a phrase. */
+export function skipText(reason: SorterSkip["reason"]): string {
+  switch (reason) {
+    case "disabled":
+      return t("settings.sorting.skip.disabled");
+    case "category":
+      return t("settings.sorting.skip.category");
+    case "type":
+      return t("settings.sorting.skip.type");
+    case "api":
+      return t("settings.sorting.skip.api");
+  }
+}
 
 export const DEFAULT_MIN_MB = 50;
 
-/** The tokens a format reads, as in SABnzbd's sorters. */
-export const TOKENS: { token: string; meaning: string }[] = [
-  { token: "%sn  %s.n  %s_n", meaning: "Show or movie title, title cased" },
-  { token: "%title  %.title  %_title", meaning: "Title as written" },
-  { token: "%y", meaning: "Year" },
-  { token: "%decade  %0decade", meaning: "Decade: 10 or 2010" },
-  { token: "%s  %0s", meaning: "Season: 2 or 02" },
-  { token: "%e  %0e", meaning: "Episode: 5 or 05, several as 5-6" },
-  { token: "%en  %e.n  %e_n", meaning: "Episode title" },
-  { token: "%m  %0m  %d  %0d", meaning: "Air date month and day" },
-  { token: "%r", meaning: "Resolution, such as 1080p" },
-  { token: "%dn", meaning: "Name of the job" },
-  { token: "%fn", meaning: "Name of the file, without its extension" },
-  { token: "%ext", meaning: "Extension of the file" },
-  { token: "{text}", meaning: "Lower case for the text inside" },
-];
+/** The tokens a format reads, as in SABnzbd's sorters. The tokens are code and stay as they are. */
+export function tokens(): { token: string; meaning: string }[] {
+  return [
+    { token: "%sn  %s.n  %s_n", meaning: t("settings.sorting.token.title") },
+    {
+      token: "%title  %.title  %_title",
+      meaning: t("settings.sorting.token.titleAsWritten"),
+    },
+    { token: "%y", meaning: t("settings.sorting.token.year") },
+    { token: "%decade  %0decade", meaning: t("settings.sorting.token.decade") },
+    { token: "%s  %0s", meaning: t("settings.sorting.token.season") },
+    { token: "%e  %0e", meaning: t("settings.sorting.token.episode") },
+    {
+      token: "%en  %e.n  %e_n",
+      meaning: t("settings.sorting.token.episodeTitle"),
+    },
+    {
+      token: "%m  %0m  %d  %0d",
+      meaning: t("settings.sorting.token.airDate"),
+    },
+    { token: "%r", meaning: t("settings.sorting.token.resolution") },
+    { token: "%dn", meaning: t("settings.sorting.token.jobName") },
+    { token: "%fn", meaning: t("settings.sorting.token.fileName") },
+    { token: "%ext", meaning: t("settings.sorting.token.extension") },
+    { token: "{text}", meaning: t("settings.sorting.token.lower") },
+  ];
+}
 
 export const EXAMPLE_FORMAT = "%sn/Season %s/%sn - S%0sE%0e.%ext";
 export const EXAMPLE_NAME =

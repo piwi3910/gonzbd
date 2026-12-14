@@ -24,7 +24,7 @@ how keys are named, and how to add a language.
   language in force (`web/src/format.ts`). The speed unit setting (bytes or
   bits) is kept; the number format follows the language. Use `formatNumber`,
   `formatPercent`, `formatBytes`, `formatSpeed`, `formatDate`, `formatClock`,
-  `formatDay` and `formatMoney` instead of `toFixed` or `toLocaleString()`.
+  `formatDay`, `formatMoney` and `formatList` ("a, b and c") instead of `toFixed` or `toLocaleString()`.
 - When the language changes the whole interface is drawn again, so memoised
   components follow too.
 
@@ -96,6 +96,14 @@ interface translates; the server does not read `Accept-Language`.
   `no_space`, ...). The interface shows the translated title
   `history.failure.<code>`; the server's `failure.reason` is kept as the
   technical detail, in English.
+- A system health finding (Diagnostics) carries a stable `code`
+  (`servers_no_tls`, `folder_slow`, ...) and `params`, the facts behind it
+  (server names, a folder's role and path, rates in bytes per second, the clock
+  offset in seconds). The interface writes the sentence from
+  `diagnostics.health.<code>.title` and `.detail`; the server's English `title`
+  and `detail` stay as the fallback for a code the interface does not know.
+  `catalogue.test.ts` fails when a `Code:` of `internal/syshealth` has no
+  keys.
 - A health check carries `verdict` and the counts (`sampled`,
   `predicted_missing`, `par2_blocks`, ...). The interface writes the sentence
   from them; `detail` is the English fallback for a verdict the interface does
@@ -138,6 +146,15 @@ TypeScript, so the check lives with them; it plays the role of
   that builds it);
 - a failure code of `internal/job/failure.go` has no `history.failure.<code>`
   title.
+
+`web/src/i18n/rawtext.test.ts` parses every interface source file and fails
+on text that skipped the catalogues: JSX text, a string (also in a ternary or a
+template) on a text attribute (`title`, `label`, `placeholder`, `aria-label`,
+...) or on a `title`, `body`, `label`, `description` property of an object,
+such as a toast. Names that never change (product and protocol names, example
+values in a placeholder) are listed in `ALLOWED` in that file; the design-system
+and states documentation pages are skipped. The catalogue test cannot see a
+raw string, this test can.
 
 `web/src/i18n/i18n.test.ts` covers the formatter, language choice, the English
 fallback and the compile-time argument checks; `web/src/format.test.ts` covers

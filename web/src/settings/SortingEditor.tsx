@@ -8,6 +8,7 @@ import {
   SettingsSection,
   Switch,
 } from "../ds/index.ts";
+import { t } from "../i18n/index.ts";
 import type { Push } from "./common.tsx";
 import { errorText } from "./helpers.ts";
 import {
@@ -79,7 +80,8 @@ export function SortingEditor({
   const options = [
     ...new Set([...known, ...cats.filter((c) => !known.includes(c))]),
   ];
-  const catName = (c: string) => (c === "*" ? "Default" : c);
+  const catName = (c: string) =>
+    c === "*" ? t("settings.sorting.defaultCategory") : c;
 
   const body = () => ({
     name,
@@ -96,11 +98,11 @@ export function SortingEditor({
     setErrors({});
     setError("");
     if (!allCats && cats.length === 0) {
-      setErrors({ categories: "Choose a category, or all categories" });
+      setErrors({ categories: t("settings.sorting.editor.needCategory") });
       return;
     }
     if (!allTypes && types.length === 0) {
-      setErrors({ types: "Choose a kind of release, or every kind" });
+      setErrors({ types: t("settings.sorting.editor.needKind") });
       return;
     }
     setBusy(true);
@@ -109,7 +111,14 @@ export function SortingEditor({
         isNew ? "/api/v1/sorters" : `/api/v1/sorters/${sorter.id}`,
         { method: isNew ? "POST" : "PUT", body: body() },
       );
-      push({ tone: "good", title: isNew ? "Sorter added" : "Sorter saved" });
+      push({
+        tone: "good",
+        title: t(
+          isNew
+            ? "settings.sorting.editor.added"
+            : "settings.sorting.editor.saved",
+        ),
+      });
       onSaved(saved);
     } catch (e) {
       if (e instanceof ApiError && e.field)
@@ -126,8 +135,8 @@ export function SortingEditor({
       await api(`/api/v1/sorters/${sorter.id}`, { method: "DELETE" });
       push({
         tone: "good",
-        title: `${sorter.name} deleted`,
-        body: "Files that were sorted stay where they are.",
+        title: t("settings.sorting.editor.deleted", { name: sorter.name }),
+        body: t("settings.sorting.editor.deleted.body"),
       });
       onDeleted();
     } catch (e) {
@@ -140,7 +149,11 @@ export function SortingEditor({
 
   return (
     <SettingsSection
-      title={isNew ? "Add sorter" : `Edit sorter · ${sorter.name}`}
+      title={
+        isNew
+          ? t("settings.sorting.editor.addTitle")
+          : t("settings.sorting.editor.editTitle", { name: sorter.name })
+      }
       form
       footer={
         <>
@@ -152,7 +165,7 @@ export function SortingEditor({
                 icon="trash-2"
                 onClick={() => void remove()}
               >
-                Delete the sorter
+                {t("settings.sorting.editor.deleteConfirm")}
               </Button>
             ) : (
               <Button
@@ -162,12 +175,12 @@ export function SortingEditor({
                 disabled={viewer}
                 onClick={() => setConfirm(true)}
               >
-                Delete
+                {t("common.delete")}
               </Button>
             ))}
           <span className="gz-grow" />
           <Button variant="secondary" size="sm" onClick={onClose}>
-            Cancel
+            {t("common.cancel")}
           </Button>
           <Button
             size="sm"
@@ -175,60 +188,60 @@ export function SortingEditor({
             disabled={busy || viewer}
             onClick={() => void save()}
           >
-            Save
+            {t("common.save")}
           </Button>
         </>
       }
     >
       {error && (
-        <Alert tone="bad" title="Could not save the sorter">
+        <Alert tone="bad" title={t("settings.sorting.editor.saveFailed")}>
           {error}
         </Alert>
       )}
       <div className="gz-hook-grid">
         <Input
-          label="Name"
+          label={t("common.name")}
           value={name}
           error={errors.name}
-          placeholder="TV shows"
+          placeholder={t("settings.sorting.editor.namePlaceholder")}
           onChange={(e) => setName(e.target.value)}
         />
         <Input
-          label="Format"
+          label={t("settings.sorting.editor.format")}
           mono
           autoComplete="off"
           spellCheck={false}
           placeholder={EXAMPLE_FORMAT}
           value={format}
           error={errors.format}
-          hint="The path below the category's folder. End it in .%ext to rename the largest file; otherwise the files only move into the folders."
+          hint={t("settings.sorting.editor.format.hint")}
           onChange={(e) => setFormat(e.target.value)}
         />
         <Input
-          label="Rename files of at least (MB)"
+          label={t("settings.sorting.editor.minSize")}
           type="number"
           min={0}
           value={minMb}
           error={errors.min_size}
-          hint="Smaller files are moved, never renamed"
+          hint={t("settings.sorting.editor.minSize.hint")}
           onChange={(e) => setMinMb(e.target.value)}
         />
         <Input
-          label="Label for multi-part files"
+          label={t("settings.sorting.editor.label")}
           mono
           autoComplete="off"
           value={label}
           error={errors.multipart_label}
           placeholder=" - CD%1"
-          hint="Added to the name of each part, %1 is its number"
+          hint={t("settings.sorting.editor.label.hint")}
           onChange={(e) => setLabel(e.target.value)}
         />
       </div>
       <div className="gz-sort-choice">
         <fieldset className="gz-sort-set">
-          <legend>Categories</legend>
+          <legend>{t("settings.sorting.col.categories")}</legend>
           <Checkbox
-            label="Every category"
+            label={t("settings.sorting.everyCategory")}
             checked={allCats}
             onChange={(e) => setAllCats(e.target.checked)}
           />
@@ -248,21 +261,21 @@ export function SortingEditor({
           )}
         </fieldset>
         <fieldset className="gz-sort-set">
-          <legend>Kinds of release</legend>
+          <legend>{t("settings.sorting.editor.kinds")}</legend>
           <Checkbox
-            label="Every kind"
+            label={t("settings.sorting.everyKind")}
             checked={allTypes}
             onChange={(e) => setAllTypes(e.target.checked)}
           />
           {!allTypes &&
-            TYPES.map((t) => (
+            TYPES.map((kind) => (
               <Checkbox
-                key={t.value}
-                label={t.label}
-                hint={t.hint}
-                checked={types.includes(t.value)}
+                key={kind.value}
+                label={kind.label}
+                hint={kind.hint}
+                checked={types.includes(kind.value)}
                 onChange={(e) =>
-                  setTypes(toggle(types, t.value, e.target.checked))
+                  setTypes(toggle(types, kind.value, e.target.checked))
                 }
               />
             ))}
@@ -275,19 +288,17 @@ export function SortingEditor({
       </div>
       <div className="gz-set-switches">
         <Switch
-          label="Enabled"
+          label={t("common.enabled")}
           checked={enabled}
           onChange={(e) => setEnabled(e.target.checked)}
         />
         <Switch
-          label="Also sort jobs added through the API"
+          label={t("settings.sorting.editor.includeApi")}
           checked={includeApi}
           onChange={(e) => setIncludeApi(e.target.checked)}
         />
         <p className="gz-set-note">
-          Off, a job that another app adds through the SABnzbd API or the native
-          API is left as it is. A job added here, from the watched folder or
-          from a feed is always sorted when a sorter fits.
+          {t("settings.sorting.editor.includeApi.note")}
         </p>
       </div>
     </SettingsSection>

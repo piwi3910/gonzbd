@@ -206,7 +206,7 @@ export const nlSettingsC = {
     "Gedeeltelijke downloads en par2-werk",
   "settings.storageSection.complete": "Map voor voltooide downloads",
   "settings.storageSection.complete.hint": "Voltooide downloads",
-  "settings.storageSection.pause": "Aanname pauzeren onder",
+  "settings.storageSection.pause": "Toevoer pauzeren onder",
   "settings.storageSection.pause.hint":
     "Voor de map met onvolledige downloads; taken wachten in plaats van te mislukken",
   "settings.storageSection.pause.aria": "Pauzedrempel",
@@ -351,7 +351,7 @@ export const nlSettingsC = {
   "settings.webhooks.event.jobFailed": "Taak mislukt",
   "settings.webhooks.event.diskLow": "Schijfruimte laag",
   "settings.webhooks.event.serverDown": "Server onbereikbaar",
-  "settings.webhooks.event.quotaLow": "Servertegoed",
+  "settings.webhooks.event.quotaLow": "Serverquotum",
   "settings.webhooks.event.queueFinished": "Wachtrij klaar",
   "settings.webhooks.event.queuePaused": "Wachtrij gepauzeerd",
   "settings.webhooks.event.queueResumed": "Wachtrij hervat",

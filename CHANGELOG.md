@@ -6,8 +6,6 @@ All notable changes to gonzbd are recorded here. The format follows
 
 ## [Unreleased]
 
-## [0.3.0] - 2026-12-14
-
 ### Added
 
 - gonzbd installs as an app (GONZBD-193): a web app manifest (name, icons
@@ -29,7 +27,10 @@ All notable changes to gonzbd are recorded here. The format follows
   bytes, cancellable, and pause nothing unless asked. New native API routes:
   `GET /api/v1/health`, `POST /api/v1/health/refresh`,
   `GET`/`POST /api/v1/speedtests`, `DELETE /api/v1/speedtests/current`,
-  `PUT /api/v1/speedtests/settings`.
+  `PUT /api/v1/speedtests/settings`. Each finding of `GET /api/v1/health`
+  carries a stable `code` and the `params` behind it, so the interface can
+  word it in the language of the person; `title` and `detail` stay as the
+  English text.
 - Sorting (GONZBD-191), as SABnzbd 4.x sorters do: a sorter names the categories
   and kinds of release (TV episode, dated episode, movie, other) it is for, a
   minimum file size, a label for multi-part files and a format such as
@@ -53,8 +54,15 @@ All notable changes to gonzbd are recorded here. The format follows
   field of `GET/PUT /api/v1/me/preferences` (`auto` or a language tag). Dates,
   numbers, sizes and speeds follow the language through `Intl`. Failure titles
   and health-check verdicts are translated from the codes the server already
-  sends; other text the server writes stays English. See the translations
-  guide for adding a language.
+  sends, and the system health findings from the additive `code` and `params`
+  fields (see below); other text the server writes stays English. See the
+  translations guide for adding a language. A test fails on interface text typed
+  into a component instead of the catalogues.
+
+## [0.3.0] - 2026-12-14
+
+### Added
+
 - Backups are copied to remote destinations after they are written: a folder
   or mounted NFS or SMB share, SFTP (host key pinned), FTP and FTPS, SMB 2/3,
   S3-compatible storage and WebDAV, each with a connection test, retry with

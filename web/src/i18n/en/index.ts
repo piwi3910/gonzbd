@@ -5,6 +5,7 @@ import { common } from "./common.ts";
 import { dashboard } from "./dashboard.ts";
 import { diagnostics } from "./diagnostics.ts";
 import { format } from "./format.ts";
+import { health } from "./health.ts";
 import { history } from "./history.ts";
 import { job } from "./job.ts";
 import { queue } from "./queue.ts";
@@ -14,6 +15,7 @@ import { settingsA } from "./settingsA.ts";
 import { settingsB } from "./settingsB.ts";
 import { settingsC } from "./settingsC.ts";
 import { setup } from "./setup.ts";
+import { sorting } from "./sorting.ts";
 import { shell } from "./shell.ts";
 import { statistics } from "./statistics.ts";
 
@@ -26,6 +28,7 @@ export const en = {
   ...dashboard,
   ...diagnostics,
   ...format,
+  ...health,
   ...history,
   ...job,
   ...queue,
@@ -35,6 +38,7 @@ export const en = {
   ...settingsB,
   ...settingsC,
   ...setup,
+  ...sorting,
   ...shell,
   ...statistics,
 } as const;

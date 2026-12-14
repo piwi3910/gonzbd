@@ -1,11 +1,12 @@
 import { useEffect, useState } from "react";
 import { api } from "../api/client.ts";
 import { Badge, Input, Select, Switch } from "../ds/index.ts";
+import { t } from "../i18n/index.ts";
 import { Box } from "./common.tsx";
 import { errorText } from "./helpers.ts";
 import {
   EXAMPLE_NAME,
-  SKIP_TEXT,
+  skipText,
   typeLabel,
   type SorterPreview,
 } from "./sorting.ts";
@@ -13,14 +14,23 @@ import {
 /** How the name was read, as a sentence. */
 function readAs(p: SorterPreview): string {
   const parts: string[] = [typeLabel(p.kind)];
-  if (p.title) parts.push(`“${p.title}”`);
+  if (p.title) parts.push(t("settings.sorting.read.title", { title: p.title }));
   if (p.kind === "tv") {
     if (p.season_pack && p.episodes.length === 0)
-      parts.push(`season ${p.season}`);
-    else parts.push(`season ${p.season}, episode ${p.episodes.join("-")}`);
+      parts.push(t("settings.sorting.read.season", { season: p.season }));
+    else
+      parts.push(
+        t("settings.sorting.read.seasonEpisode", {
+          season: p.season,
+          episodes: p.episodes.join("-"),
+        }),
+      );
   }
   if (p.year) parts.push(String(p.year));
-  if (p.episode_title) parts.push(`episode title “${p.episode_title}”`);
+  if (p.episode_title)
+    parts.push(
+      t("settings.sorting.read.episodeTitle", { title: p.episode_title }),
+    );
   if (p.resolution) parts.push(p.resolution);
   return parts.join(" · ");
 }
@@ -81,17 +91,17 @@ export function SortingPreviewBox({
 
   return (
     <Box
-      title="Preview"
+      title={t("settings.sorting.preview.title")}
       sub={
         draft !== null
-          ? "Shows the format you are editing, not the saved sorters."
-          : "Type the name of a job to see the sorter that takes it and the path its files get. Nothing is moved."
+          ? t("settings.sorting.preview.sub.draft")
+          : t("settings.sorting.preview.sub")
       }
       pad
     >
       <div className="gz-hook-grid">
         <Input
-          label="Job name"
+          label={t("settings.sorting.preview.jobName")}
           mono
           spellCheck={false}
           autoComplete="off"
@@ -99,10 +109,10 @@ export function SortingPreviewBox({
           onChange={(e) => setName(e.target.value)}
         />
         <Select
-          label="Category"
+          label={t("settings.sorting.preview.category")}
           value={category}
           options={[
-            { value: "", label: "Default (no category)" },
+            { value: "", label: t("settings.sorting.preview.noCategory") },
             ...categories
               .filter((c) => c !== "*")
               .map((c) => ({ value: c, label: c })),
@@ -112,7 +122,7 @@ export function SortingPreviewBox({
       </div>
       <div className="gz-set-switches">
         <Switch
-          label="The job was added through an API"
+          label={t("settings.sorting.preview.viaApi")}
           checked={viaApi}
           onChange={(e) => setViaApi(e.target.checked)}
         />
@@ -125,28 +135,35 @@ export function SortingPreviewBox({
       {result && (
         <div className="gz-sort-result" aria-live="polite">
           <dl className="gz-sort-facts">
-            <dt>The name reads as</dt>
+            <dt>{t("settings.sorting.preview.readsAs")}</dt>
             <dd data-testid="sort-read">{readAs(result)}</dd>
-            <dt>Sorter</dt>
+            <dt>{t("settings.sorting.preview.sorter")}</dt>
             <dd data-testid="sort-sorter">
               {draft !== null ? (
-                <Badge tone="info">The format being edited</Badge>
+                <Badge tone="info">
+                  {t("settings.sorting.preview.beingEdited")}
+                </Badge>
               ) : result.matched ? (
                 <Badge tone="good" icon="check">
                   {result.matched.name}
                 </Badge>
               ) : (
-                <Badge>None takes it</Badge>
+                <Badge>{t("settings.sorting.preview.noneTakes")}</Badge>
               )}
               {draft === null && result.skipped.length > 0 && (
                 <small className="hint">
                   {result.skipped
-                    .map((s) => `${s.name}: ${SKIP_TEXT[s.reason]}`)
+                    .map((s) =>
+                      t("settings.sorting.skip.line", {
+                        name: s.name,
+                        reason: skipText(s.reason),
+                      }),
+                    )
                     .join(" · ")}
                 </small>
               )}
             </dd>
-            <dt>Path in the category's folder</dt>
+            <dt>{t("settings.sorting.preview.path")}</dt>
             <dd>
               {result.path ? (
                 <code className="gz-mono gz-sort-path" data-testid="sort-path">
@@ -154,14 +171,14 @@ export function SortingPreviewBox({
                 </code>
               ) : (
                 <span className="hint" data-testid="sort-path">
-                  The job is published as it is, in a folder of its own name.
+                  {t("settings.sorting.preview.asIs")}
                 </span>
               )}
               {result.path && (
                 <small className="hint">
                   {result.renames_files
-                    ? "The largest file is renamed to this; the files that go with it follow it."
-                    : "The files keep their names and move into this folder."}
+                    ? t("settings.sorting.preview.renamed")
+                    : t("settings.sorting.preview.moved")}
                 </small>
               )}
             </dd>

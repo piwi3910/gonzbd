@@ -24,7 +24,7 @@ export const nlShell = {
   "app.route.customize": "Aanpassen",
   "app.route.setup": "Installatie",
   "app.route.states": "Statussen",
-  "app.app.loading": "Laden...",
+  "app.app.loading": "Laden…",
   "app.app.badSignInLink": "Die inloglink is niet geldig",
   "app.app.cannotReach": "De server is niet bereikbaar",
   "api.client.requestFailed": "verzoek mislukt ({status})",
@@ -174,12 +174,12 @@ export const nlShell = {
   "mobile.mobileDashboard.addNzb": "NZB toevoegen",
   "mobile.mobileDashboard.loadError": "Kon het dashboard niet laden",
   "mobile.mobileDashboard.volumeAt":
-    "Schijf voor onvoltooide downloads is voor {percent}% vol",
+    "Schijf voor onvolledige downloads is voor {percent}% vol",
   "mobile.mobileDashboard.volumeLow":
-    "Schijf voor onvoltooide downloads heeft weinig ruimte",
+    "Schijf voor onvolledige downloads heeft weinig ruimte",
   "mobile.mobileDashboard.downloadsPaused": "Downloads zijn gepauzeerd.",
   "mobile.mobileDashboard.intakePausesBelow":
-    "Het binnenhalen pauzeert onder {size} vrije ruimte.",
+    "De toevoer pauzeert onder {size} vrije ruimte.",
   "mobile.mobileDashboard.servers": "Servers",
   "mobile.mobileDashboard.serversUp": "{up} van {total} actief",
   "mobile.mobileDashboard.unreachable": "onbereikbaar",

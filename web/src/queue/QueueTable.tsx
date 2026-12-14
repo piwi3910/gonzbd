@@ -345,7 +345,7 @@ export function QueueTable({
     return (
       <IconButton
         icon="pause"
-        label={`Pause ${name}`}
+        label={t("queue.queueTable.pauseJob", { name })}
         onClick={() => actions.pause(j)}
       />
     );

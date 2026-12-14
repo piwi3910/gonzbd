@@ -193,3 +193,9 @@ export function formatMoney(amount: number, currency?: string | null): string {
     return `${amount.toFixed(2)} ${currency ?? ""}`.trim();
   }
 }
+
+/** A list as a sentence part: "a, b and c" in English, "a, b en c" in Dutch. */
+export const formatList = (items: readonly string[]): string =>
+  new Intl.ListFormat(locale(), { style: "long", type: "conjunction" }).format(
+    items,
+  );

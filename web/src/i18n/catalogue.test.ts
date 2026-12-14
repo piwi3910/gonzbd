@@ -149,6 +149,31 @@ describe("TestCatalogueComplete: server codes", () => {
   });
 });
 
+describe("TestCatalogueComplete: health finding codes", () => {
+  it("has a title and a detail for every code the system health checks send", () => {
+    const go = readFileSync(
+      join(repo, "internal", "syshealth", "health.go"),
+      "utf8",
+    );
+    const codes = [...go.matchAll(/Code: "([a-z_]+)"/g)].map((m) => m[1]!);
+    expect(codes.length).toBeGreaterThan(10);
+    // The two clock findings share one detail, worded by direction.
+    const sharedDetail = new Set(["clock_off", "clock_far_off"]);
+    const missing = codes.flatMap((c) => [
+      ...(`diagnostics.health.${c}.title` in en
+        ? []
+        : [`diagnostics.health.${c}.title`]),
+      ...(sharedDetail.has(c) || `diagnostics.health.${c}.detail` in en
+        ? []
+        : [`diagnostics.health.${c}.detail`]),
+    ]);
+    expect(
+      missing,
+      "finding codes the interface cannot word: add the keys to en/health.ts and nl/health.ts",
+    ).toEqual([]);
+  });
+});
+
 describe("TestCatalogueComplete: wording rules", () => {
   // The interface speaks of "the app that added the job", never of a media
   // manager, and names Sonarr or Radarr nowhere but in the list of ready-made

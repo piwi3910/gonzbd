@@ -382,11 +382,11 @@ export const nlSettingsA = {
     "Zet de echte namen terug uit archiefkoppen, het NZB-onderwerp en het bestandstype",
   "settings.categoriesCard.deobfuscate.followHint":
     "Volgt de standaard in het paneel Nabewerking. Zet de echte namen terug uit archiefkoppen, het NZB-onderwerp en het bestandstype",
-  "settings.categoriesCard.samples": "Voorbeeldbestanden verwijderen",
+  "settings.categoriesCard.samples": "Samplebestanden verwijderen",
   "settings.categoriesCard.samples.hint":
-    "Verwijdert voorbeeld- en proefbestanden die veel kleiner zijn dan de hoofdvideo",
+    "Verwijdert sample- en proofbestanden die veel kleiner zijn dan de hoofdvideo",
   "settings.categoriesCard.samples.followHint":
-    "Volgt de standaard in het paneel Nabewerking. Verwijdert voorbeeld- en proefbestanden die veel kleiner zijn dan de hoofdvideo",
+    "Volgt de standaard in het paneel Nabewerking. Verwijdert sample- en proofbestanden die veel kleiner zijn dan de hoofdvideo",
   "settings.categoriesCard.hardlink":
     "Voltooide bestanden hardlinken tijdens het downloaden",
   "settings.categoriesCard.hardlink.notPossible": "Nu niet mogelijk: {reason}",
@@ -458,16 +458,16 @@ export const nlSettingsA = {
   "settings.apiTokensBox.copied": "{what} gekopieerd",
   "settings.apiTokensBox.couldNotCopy": "Kopiëren is niet gelukt",
   "settings.apiTokensBox.copyByHand":
-    "Selecteer de {what} en kopieer hem handmatig.",
+    "Selecteer het {what} en kopieer het handmatig.",
   "settings.apiTokensBox.whatToken": "Token",
   "settings.apiTokensBox.whatTokenLower": "token",
   "settings.apiTokensBox.tokenTitle": "Token {name}",
   "settings.apiTokensBox.shownOnce":
-    "Kopieer hem nu. De token wordt maar één keer getoond; gonzbd bewaart alleen een hash en kan hem niet opnieuw tonen.",
+    "Kopieer het nu. Het token wordt maar één keer getoond; gonzbd bewaart alleen een hash en kan het niet opnieuw tonen.",
   "settings.apiTokensBox.copyToken": "Token kopiëren",
   "settings.apiTokensBox.apiToken": "API-token",
   "settings.apiTokensBox.bearerHint":
-    "Stuur hem mee als Authorization: Bearer, nooit in het adres.",
+    "Stuur het mee als Authorization: Bearer, nooit in het adres.",
   "settings.apiTokensBox.tryIt": "Probeer het uit",
   "settings.apiTokensBox.nameRequired":
     "Geef een naam aan wat deze token gaat gebruiken",
@@ -480,7 +480,7 @@ export const nlSettingsA = {
   "settings.apiTokensBox.can": "Mag",
   "settings.apiTokensBox.viewerHint": "Een kijker kan alleen leestokens maken.",
   "settings.apiTokensBox.expires": "Verloopt",
-  "settings.apiTokensBox.revokedToast": "De token {name} is ingetrokken",
+  "settings.apiTokensBox.revokedToast": "Het token {name} is ingetrokken",
   "settings.apiTokensBox.title": "Persoonlijke API-tokens",
   "settings.apiTokensBox.sub":
     "Voor scripts en programma's die de eigen API namens jou aanroepen. Elke token heeft een bereik en kan los worden ingetrokken.",
@@ -505,7 +505,7 @@ export const nlSettingsA = {
   "settings.apiTokensBox.revokeTitle": "{name} intrekken?",
   "settings.apiTokensBox.revokeButton": "Token intrekken",
   "settings.apiTokensBox.revokeBody":
-    "De token werkt meteen niet meer, en een eventstroom die hij open heeft ook niet. Hij kan niet worden teruggehaald; maak een nieuwe token als iets nog toegang nodig heeft.",
+    "Het token werkt meteen niet meer, en een eventstroom die het open heeft ook niet. Het kan niet worden teruggehaald; maak een nieuw token als iets nog toegang nodig heeft.",
   "settings.destinations.kind.folder": "Map of koppelpunt",
   "settings.destinations.kind.folder.hint":
     "Een map waar gonzbd naar kan schrijven: een lokale schijf, of een NFS- of SMB-share die in de container is gekoppeld",

@@ -6,6 +6,7 @@ import { nlCommon } from "./common.ts";
 import { nlDashboard } from "./dashboard.ts";
 import { nlDiagnostics } from "./diagnostics.ts";
 import { nlFormat } from "./format.ts";
+import { nlHealth } from "./health.ts";
 import { nlHistory } from "./history.ts";
 import { nlJob } from "./job.ts";
 import { nlQueue } from "./queue.ts";
@@ -15,6 +16,7 @@ import { nlSettingsA } from "./settingsA.ts";
 import { nlSettingsB } from "./settingsB.ts";
 import { nlSettingsC } from "./settingsC.ts";
 import { nlSetup } from "./setup.ts";
+import { nlSorting } from "./sorting.ts";
 import { nlShell } from "./shell.ts";
 import { nlStatistics } from "./statistics.ts";
 
@@ -27,6 +29,7 @@ const nl = {
   ...nlDashboard,
   ...nlDiagnostics,
   ...nlFormat,
+  ...nlHealth,
   ...nlHistory,
   ...nlJob,
   ...nlQueue,
@@ -36,6 +39,7 @@ const nl = {
   ...nlSettingsB,
   ...nlSettingsC,
   ...nlSetup,
+  ...nlSorting,
   ...nlShell,
   ...nlStatistics,
 } satisfies Catalogue;
