@@ -6614,6 +6614,13 @@ pre {
   left: auto;
   right: 0;
 }
+/* Rendered in document.body, positioned by the component from its trigger. */
+.az-menu--float {
+  position: fixed;
+  right: auto;
+  z-index: 1000;
+  overflow-y: auto;
+}
 .az-menu--static {
   position: static;
   animation: none;

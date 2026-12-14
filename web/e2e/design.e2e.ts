@@ -1620,3 +1620,61 @@ for (const theme of ["dark", "light"] as Theme[]) {
     await audit(page);
   });
 }
+
+for (const theme of ["dark", "light"] as Theme[]) {
+  test(`settings notifications / ${theme} / the Add channel menu is not clipped by its card and is axe clean`, async ({
+    page,
+  }) => {
+    // The menu panel lives in document.body: the card's overflow must not cut it, and each item must be the topmost element at its centre.
+    await open(page, theme, "#/settings/notifications");
+    await page.getByRole("button", { name: "Add channel" }).click();
+    const menu = page.getByRole("menu");
+    await expect(menu).toBeVisible();
+    const items = menu.getByRole("menuitem");
+    const count = await items.count();
+    expect(count).toBeGreaterThan(1);
+    for (let i = 0; i < count; i++) {
+      const item = items.nth(i);
+      await expect(item).toBeVisible();
+      const hit = await item.evaluate((el) => {
+        const r = el.getBoundingClientRect();
+        const top = document.elementFromPoint(
+          r.left + r.width / 2,
+          r.top + r.height / 2,
+        );
+        return (
+          top === el &&
+          r.top >= 0 &&
+          r.bottom <= window.innerHeight &&
+          r.left >= 0 &&
+          r.right <= window.innerWidth
+        );
+      });
+      expect(hit, `menu item ${i} is on top and inside the viewport`).toBe(
+        true,
+      );
+    }
+    await audit(page);
+    await shot(page, "settings-notifications-menu", theme);
+    await items.first().click();
+    await expect(page.getByRole("menu")).toHaveCount(0);
+    await expect(page.getByRole("dialog")).toBeVisible();
+  });
+
+  test(`settings post-processing / ${theme} / holds the unpacking default and points to Storage for the health check`, async ({
+    page,
+  }) => {
+    await open(page, theme, "#/settings/pp");
+    await expect(
+      page.getByRole("switch", { name: "Direct unpack by default" }),
+    ).toBeVisible();
+    await expect(
+      page.getByRole("heading", { name: "Health check before download" }),
+    ).toHaveCount(0);
+    await page.getByRole("link", { name: "Storage and categories" }).click();
+    await expect(
+      page.getByRole("heading", { name: "Health check before download" }),
+    ).toBeVisible();
+    await audit(page);
+  });
+}

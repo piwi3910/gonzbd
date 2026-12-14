@@ -36,14 +36,14 @@ export function parsePercent(text: string): number | null {
   return m ? Number(m[1]) / 100 : null;
 }
 
-/** Health check before download and the direct unpack default. */
+/** Health check before download (Storage pane) and the direct unpack default (Post-processing pane). */
 export function PostProcessSection({
   push,
   only,
 }: {
   push: Push;
-  /** "health" leaves the unpacking default out (the Storage pane shows only the health check). */
-  only?: "health";
+  /** The Storage pane shows only the health check, the Post-processing pane only the unpacking default. */
+  only?: "health" | "unpacking";
 }) {
   const pp = useLoad<PostProcessSettings>("/api/v1/settings/postprocess");
   const [v, setV] = useState<PostProcessSettings | null>(null);
@@ -76,9 +76,10 @@ export function PostProcessSection({
     const r = parsePercent(rate);
     const t = parsePercent(threshold);
     const errs: Record<string, string> = {};
-    if (r === null || r < 0.001 || r > 1)
+    if (only !== "unpacking" && (r === null || r < 0.001 || r > 1))
       errs.sample_rate = "Enter a share from 0.1% to 100%.";
-    if (t === null || t > 1) errs.fail_early_threshold = "Enter 0% to 100%.";
+    if (only !== "unpacking" && (t === null || t > 1))
+      errs.fail_early_threshold = "Enter 0% to 100%.";
     setErrors(errs);
     if (Object.keys(errs).length > 0) return;
     setBusy(true);
@@ -89,8 +90,9 @@ export function PostProcessSection({
           method: "PUT",
           body: {
             health_check_on_intake: v.health_check_on_intake,
-            sample_rate: r,
-            fail_early_threshold: t,
+            sample_rate: only === "unpacking" ? v.sample_rate : r,
+            fail_early_threshold:
+              only === "unpacking" ? v.fail_early_threshold : t,
             incomplete_action: v.incomplete_action,
             direct_unpack: v.direct_unpack,
           },
@@ -121,74 +123,76 @@ export function PostProcessSection({
 
   return (
     <>
-      <SettingsSection
-        title="Health check before download"
-        description="Asks each server whether a sample of articles exists before spending bandwidth"
-        footer={footerFor("health check")}
-      >
-        <SettingsRow
-          label="Check new jobs"
-          description={`Samples ${percent(v.sample_rate)} of articles, at least ${v.sample_min}, on every enabled server`}
+      {only !== "unpacking" && (
+        <SettingsSection
+          title="Health check before download"
+          description="Asks each server whether a sample of articles exists before spending bandwidth"
+          footer={footerFor("health check")}
         >
-          <Switch
-            aria-label="Health check"
-            checked={v.health_check_on_intake}
-            onChange={(e) =>
-              setV({ ...v, health_check_on_intake: e.target.checked })
-            }
-          />
-        </SettingsRow>
-        <SettingsRow
-          label="Sample size"
-          description="Share of a job's articles to ask about"
-        >
-          <div className="gz-set-w gz-set-w--120">
-            <Input
-              size="sm"
-              mono
-              value={rate}
-              error={errors.sample_rate}
-              aria-label="Sample size"
-              onChange={(e) => setRate(e.target.value)}
-            />
-          </div>
-        </SettingsRow>
-        <SettingsRow
-          label="When a job looks incomplete"
-          description="Below the repairable threshold even with par2"
-        >
-          <div className="gz-set-w gz-set-w--240">
-            <Select
-              size="sm"
-              aria-label="Incomplete action"
-              options={ACTIONS}
-              value={v.incomplete_action}
+          <SettingsRow
+            label="Check new jobs"
+            description={`Samples ${percent(v.sample_rate)} of articles, at least ${v.sample_min}, on every enabled server`}
+          >
+            <Switch
+              aria-label="Health check"
+              checked={v.health_check_on_intake}
               onChange={(e) =>
-                setV({
-                  ...v,
-                  incomplete_action: e.target
-                    .value as PostProcessSettings["incomplete_action"],
-                })
+                setV({ ...v, health_check_on_intake: e.target.checked })
               }
             />
-          </div>
-        </SettingsRow>
-        <SettingsRow
-          label="Fail early threshold"
-          description="Report failure to your media manager right away"
-        >
-          <div className="gz-set-w gz-set-w--120">
-            <Input
-              size="sm"
-              mono
-              value={threshold}
-              error={errors.fail_early_threshold}
-              aria-label="Threshold"
-              onChange={(e) => setThreshold(e.target.value)}
-            />
-          </div>
-        </SettingsRow>
-      </SettingsSection>
+          </SettingsRow>
+          <SettingsRow
+            label="Sample size"
+            description="Share of a job's articles to ask about"
+          >
+            <div className="gz-set-w gz-set-w--120">
+              <Input
+                size="sm"
+                mono
+                value={rate}
+                error={errors.sample_rate}
+                aria-label="Sample size"
+                onChange={(e) => setRate(e.target.value)}
+              />
+            </div>
+          </SettingsRow>
+          <SettingsRow
+            label="When a job looks incomplete"
+            description="Below the repairable threshold even with par2"
+          >
+            <div className="gz-set-w gz-set-w--240">
+              <Select
+                size="sm"
+                aria-label="Incomplete action"
+                options={ACTIONS}
+                value={v.incomplete_action}
+                onChange={(e) =>
+                  setV({
+                    ...v,
+                    incomplete_action: e.target
+                      .value as PostProcessSettings["incomplete_action"],
+                  })
+                }
+              />
+            </div>
+          </SettingsRow>
+          <SettingsRow
+            label="Fail early threshold"
+            description="Report failure to your media manager right away"
+          >
+            <div className="gz-set-w gz-set-w--120">
+              <Input
+                size="sm"
+                mono
+                value={threshold}
+                error={errors.fail_early_threshold}
+                aria-label="Threshold"
+                onChange={(e) => setThreshold(e.target.value)}
+              />
+            </div>
+          </SettingsRow>
+        </SettingsSection>
+      )}
       {only !== "health" && (
         <SettingsSection
           title="Unpacking"
@@ -206,6 +210,12 @@ export function PostProcessSection({
             />
           </SettingsRow>
         </SettingsSection>
+      )}
+      {only === "unpacking" && (
+        <p className="gz-set-note">
+          Health check settings are in{" "}
+          <a href="#/settings/storage">Storage and categories</a>.
+        </p>
       )}
     </>
   );

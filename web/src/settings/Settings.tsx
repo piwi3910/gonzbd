@@ -39,7 +39,7 @@ function Body({
     case "storage":
       return <StoragePane push={push} />;
     case "pp":
-      return <PostProcessSection push={push} />;
+      return <PostProcessSection push={push} only="unpacking" />;
     case "integrations":
       return <IntegrationsPane push={push} row={row} />;
     case "notifications":
