@@ -18,6 +18,9 @@ type FeedRequest struct {
 	ETag, LastModified string
 	// MaxBytes caps the body; 8 MiB when 0.
 	MaxBytes int64
+	// Header adds request headers (an indexer's key for a Prowlarr call, an
+	// Accept type); they replace the defaults of the same name.
+	Header map[string]string
 }
 
 // FeedResponse is the answer to a FeedRequest.
@@ -56,6 +59,9 @@ func (s *Service) FetchFeed(ctx context.Context, fr FeedRequest) (FeedResponse, 
 	}
 	req.Header.Set("User-Agent", "gonzbd")
 	req.Header.Set("Accept", "application/rss+xml, application/atom+xml, application/xml, text/xml, */*")
+	for k, v := range fr.Header {
+		req.Header.Set(k, v)
+	}
 	if fr.ETag != "" {
 		req.Header.Set("If-None-Match", fr.ETag)
 	}

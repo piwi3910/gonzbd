@@ -1,0 +1,44 @@
+/* Indexers (GONZBD-201). */
+.gz-idx-caps {
+  margin-top: 4px;
+}
+.gz-idx-types {
+  list-style: none;
+  margin: 8px 0 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+.gz-idx-types li {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px;
+}
+.gz-idx-cats {
+  margin: 14px 0 0;
+  padding: 0;
+  border: 0;
+  min-width: 0;
+}
+.gz-idx-cats legend {
+  padding: 0;
+  font-size: var(--az-text-sm);
+  font-weight: 600;
+  color: var(--az-text);
+}
+.gz-idx-catgrid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(220px, 1fr));
+  gap: 12px 20px;
+  margin-top: 8px;
+}
+.gz-idx-catgroup {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+.gz-idx-subcat {
+  margin-left: 22px;
+}

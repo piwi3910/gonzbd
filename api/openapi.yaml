@@ -1748,6 +1748,351 @@ paths:
         "204": { description: Deleted. }
         "404": { $ref: "#/components/responses/Error" }
         "501": { $ref: "#/components/responses/Error" }
+  /api/v1/indexers:
+    get:
+      x-required-scope: read
+      summary: Newznab indexers (GONZBD-201)
+      description: >
+        The indexers gonzbd searches itself. The API key of an indexer is a
+        secret: it is shown as `********` when one is set and never returned.
+        Note that `/api/v1/search` is the command palette; the release search is
+        `/api/v1/indexers/search`.
+      responses:
+        "200":
+          description: The indexers in display order.
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [indexers]
+                properties:
+                  indexers:
+                    type: array
+                    items: { $ref: "#/components/schemas/Indexer" }
+        "501": { $ref: "#/components/responses/Error" }
+    post:
+      x-required-scope: admin
+      summary: Add an indexer
+      description: >
+        The address is the indexer's Newznab API address (for Prowlarr's proxy
+        `{prowlarr}/{id}/api`); the key goes in `api_key`, never in the address.
+        At most 100 indexers.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/IndexerInput" }
+      responses:
+        "201":
+          description: The stored indexer.
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/Indexer" }
+        "400": { $ref: "#/components/responses/Error" }
+        "409": { $ref: "#/components/responses/Error" }
+        "501": { $ref: "#/components/responses/Error" }
+  /api/v1/indexers/test:
+    post:
+      x-required-scope: admin
+      summary: Test indexer settings that are not saved
+      description: >
+        Reads `t=caps` with the given settings. With `id`, an empty `url` or an
+        absent or masked `api_key` stands for the stored one. Nothing is stored.
+        A failure is reported in the body (`ok` false), not as an HTTP error.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              allOf:
+                - $ref: "#/components/schemas/IndexerInput"
+                - type: object
+                  properties:
+                    id: { type: string }
+      responses:
+        "200":
+          description: The caps, or why they could not be read.
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/IndexerTest" }
+        "400": { $ref: "#/components/responses/Error" }
+        "404": { $ref: "#/components/responses/Error" }
+        "501": { $ref: "#/components/responses/Error" }
+  /api/v1/indexers/prowlarr/list:
+    post:
+      x-required-scope: admin
+      summary: List the usenet indexers of a Prowlarr
+      description: >
+        Reads Prowlarr's `GET /api/v1/indexer` with the API key in the
+        `X-Api-Key` header and returns its usenet indexers (torrent indexers are
+        left out). `imported` says an indexer of gonzbd already points at it.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/ProwlarrInput" }
+      responses:
+        "200":
+          description: The usenet indexers of Prowlarr.
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [indexers]
+                properties:
+                  indexers:
+                    type: array
+                    items: { $ref: "#/components/schemas/ProwlarrIndexer" }
+        "400": { $ref: "#/components/responses/Error" }
+        "502": { $ref: "#/components/responses/Error" }
+        "501": { $ref: "#/components/responses/Error" }
+  /api/v1/indexers/prowlarr/import:
+    post:
+      x-required-scope: admin
+      summary: Import indexers from a Prowlarr
+      description: >
+        Adds the chosen usenet indexers (all of them without `ids`) pointing at
+        Prowlarr's per-indexer Newznab address `{prowlarr}/{id}/api` with
+        Prowlarr's API key. An indexer that already points at that address is
+        skipped.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/ProwlarrInput" }
+      responses:
+        "200":
+          description: What was imported.
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [imported, skipped]
+                properties:
+                  imported:
+                    type: array
+                    items: { $ref: "#/components/schemas/Indexer" }
+                  skipped: { type: integer }
+                  error: { type: string }
+        "400": { $ref: "#/components/responses/Error" }
+        "409": { $ref: "#/components/responses/Error" }
+        "502": { $ref: "#/components/responses/Error" }
+        "501": { $ref: "#/components/responses/Error" }
+  /api/v1/indexers/search:
+    get:
+      x-required-scope: read
+      summary: Search the indexers (GONZBD-202)
+      description: >
+        Asks every enabled indexer at once, through the outbound proxy, each
+        under its own rate limit and timeout, and merges the answers: results
+        with the same GUID, or the same normalised title and size, are one
+        result listed under every indexer that has it. A TV search uses
+        `t=tvsearch` with season, episode, `tvdbid` and `imdbid`, a movie search
+        `t=movie` with `imdbid`, each only where the indexer's caps list them;
+        otherwise `t=search` with the text. An indexer that fails, cannot answer
+        or has used up a limit is reported in `indexers` and does not fail the
+        search. A result is added with
+        `POST /api/v1/indexers/results/{id}/add`; the NZB address stays on the
+        server.
+      parameters:
+        - { name: q, in: query, schema: { type: string, maxLength: 200 } }
+        - name: type
+          in: query
+          schema: { type: string, enum: [search, tv, movie], default: search }
+        - { name: season, in: query, schema: { type: integer, minimum: 0 } }
+        - { name: episode, in: query, schema: { type: integer, minimum: 0 } }
+        - {
+            name: imdbid,
+            in: query,
+            schema: { type: string },
+            description: With or without the tt.,
+          }
+        - { name: tvdbid, in: query, schema: { type: string } }
+        - name: cat
+          in: query
+          schema: { type: string }
+          description: Comma separated Newznab category ids.
+        - name: indexer
+          in: query
+          schema: { type: string }
+          description: Comma separated indexer ids; default all enabled.
+        - {
+            name: max_age,
+            in: query,
+            schema: { type: integer, minimum: 0 },
+            description: Days.,
+          }
+        - {
+            name: min_size,
+            in: query,
+            schema: { type: integer, minimum: 0 },
+            description: Bytes.,
+          }
+        - {
+            name: max_size,
+            in: query,
+            schema: { type: integer, minimum: 0 },
+            description: Bytes.,
+          }
+        - name: sort
+          in: query
+          schema:
+            { type: string, enum: [age, size, grabs, title], default: age }
+        - name: order
+          in: query
+          schema: { type: string, enum: [asc, desc] }
+          description: The natural order of the sort (newest, largest, most grabbed, A to Z) unless asc.
+        - {
+            name: limit,
+            in: query,
+            schema: { type: integer, minimum: 1, maximum: 500, default: 200 },
+          }
+      responses:
+        "200":
+          description: The merged results and how each indexer fared.
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/IndexerSearch" }
+        "400": { $ref: "#/components/responses/Error" }
+        "501": { $ref: "#/components/responses/Error" }
+  /api/v1/indexers/results/{id}/health:
+    parameters:
+      - name: id
+        in: path
+        required: true
+        schema: { type: string }
+        description: The `id` of a search result.
+    post:
+      x-required-scope: write
+      summary: Check the health of a result before adding it
+      description: >
+        Fetches the NZB and samples its articles on the servers, like
+        `POST /api/v1/jobs/check-health`. Nothing is added.
+      responses:
+        "200":
+          description: The check, with the same fields as an item of check-health.
+          content:
+            application/json:
+              schema: { type: object, additionalProperties: true }
+        "410": { $ref: "#/components/responses/Error" }
+        "501": { $ref: "#/components/responses/Error" }
+        "503": { $ref: "#/components/responses/Error" }
+  /api/v1/indexers/results/{id}/add:
+    parameters:
+      - name: id
+        in: path
+        required: true
+        schema: { type: string }
+        description: The `id` of a search result; it is valid for 45 minutes.
+    post:
+      x-required-scope: write
+      summary: Add a search result to the queue
+      description: >
+        Adds the release through the same URL submission as `POST /api/v1/jobs`:
+        the duplicate action of the category applies (409 with `existing_id`, send
+        `allow_duplicate` to add anyway). Without a `category`, the indexer's
+        category names are matched against the category aliases, then the release
+        name, like any NZB.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                category: { type: string }
+                priority:
+                  { type: integer, minimum: -1, maximum: 2, nullable: true }
+                paused: { type: boolean, description: Add it paused. }
+                allow_duplicate: { type: boolean }
+                name:
+                  {
+                    type: string,
+                    description: The job name; default the release title.,
+                  }
+      responses:
+        "201":
+          description: The job.
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [id, name, category, paused]
+                properties:
+                  id: { type: string }
+                  name: { type: string }
+                  category: { type: string }
+                  paused: { type: boolean }
+        "400": { $ref: "#/components/responses/Error" }
+        "409": { $ref: "#/components/responses/Error" }
+        "410": { $ref: "#/components/responses/Error" }
+        "503": { $ref: "#/components/responses/Error" }
+        "501": { $ref: "#/components/responses/Error" }
+  /api/v1/indexers/{id}:
+    parameters:
+      - name: id
+        in: path
+        required: true
+        schema: { type: string }
+    get:
+      x-required-scope: read
+      summary: One indexer
+      responses:
+        "200":
+          description: The indexer.
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/Indexer" }
+        "404": { $ref: "#/components/responses/Error" }
+        "501": { $ref: "#/components/responses/Error" }
+    put:
+      x-required-scope: admin
+      summary: Change an indexer
+      description: >
+        An absent or masked `api_key` keeps the stored key; an empty one clears
+        it. Changing the address forgets the caps read from the old one.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/IndexerInput" }
+      responses:
+        "200":
+          description: The stored indexer.
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/Indexer" }
+        "400": { $ref: "#/components/responses/Error" }
+        "404": { $ref: "#/components/responses/Error" }
+        "501": { $ref: "#/components/responses/Error" }
+    delete:
+      x-required-scope: admin
+      summary: Remove an indexer
+      responses:
+        "204": { description: Removed. }
+        "404": { $ref: "#/components/responses/Error" }
+        "501": { $ref: "#/components/responses/Error" }
+  /api/v1/indexers/{id}/test:
+    parameters:
+      - name: id
+        in: path
+        required: true
+        schema: { type: string }
+    post:
+      x-required-scope: admin
+      summary: Test a saved indexer
+      description: >
+        Reads `t=caps` and keeps the answer on the indexer (categories, search
+        types with their parameters, limits). It counts against the indexer's
+        request limits. A failure is reported in the body (`ok` false).
+      responses:
+        "200":
+          description: The caps, or why they could not be read.
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/IndexerTest" }
+        "404": { $ref: "#/components/responses/Error" }
+        "501": { $ref: "#/components/responses/Error" }
   /api/v1/rss/feeds:
     get:
       x-required-scope: read
@@ -9938,6 +10283,211 @@ components:
         renames_files:
           type: boolean
           description: True when the format ends in a file name, false when it only places the files in folders.
+    IndexerCaps:
+      type: object
+      description: What `t=caps` of the indexer says.
+      required: [limit_max, limit_default, search, tv, movie, categories]
+      properties:
+        title: { type: string }
+        limit_max:
+          {
+            type: integer,
+            description: The most results one request may ask for; 0 when not given.,
+          }
+        limit_default: { type: integer }
+        retention_days: { type: integer }
+        search: { $ref: "#/components/schemas/IndexerSearchType" }
+        tv: { $ref: "#/components/schemas/IndexerSearchType" }
+        movie: { $ref: "#/components/schemas/IndexerSearchType" }
+        categories:
+          type: array
+          items:
+            type: object
+            required: [id, name]
+            properties:
+              id: { type: integer }
+              name: { type: string }
+              parent:
+                {
+                  type: integer,
+                  description: The category a sub-category belongs to.,
+                }
+        read_at: { type: string, format: date-time }
+    IndexerSearchType:
+      type: object
+      required: [available, params]
+      properties:
+        available: { type: boolean }
+        params:
+          type: array
+          items: { type: string }
+          description: The supported parameters (q, season, ep, imdbid, tvdbid, ...).
+    Indexer:
+      type: object
+      required:
+        [
+          id,
+          name,
+          url,
+          api_key,
+          categories,
+          limit_hour,
+          limit_day,
+          enabled,
+          source,
+          caps,
+          last_status,
+          used_hour,
+          used_day,
+        ]
+      properties:
+        id: { type: string }
+        name: { type: string, maxLength: 100 }
+        url:
+          {
+            type: string,
+            description: The API address,
+            key-like query parameters redacted.,
+          }
+        api_key:
+          {
+            type: string,
+            description: "`********` when a key is set, else empty.",
+          }
+        categories:
+          type: array
+          items: { type: integer }
+          description: The enabled category ids; empty searches all of them.
+        limit_hour:
+          {
+            type: integer,
+            description: Requests per hour gonzbd makes at most; 0 is no limit of its own.,
+          }
+        limit_day: { type: integer }
+        enabled: { type: boolean }
+        source:
+          { type: string, description: "`prowlarr` for an imported indexer." }
+        caps:
+          nullable: true
+          allOf:
+            - $ref: "#/components/schemas/IndexerCaps"
+        last_status:
+          {
+            type: string,
+            description: ok,
+            error or empty before the first request.,
+          }
+        last_error: { type: string }
+        last_request_at: { type: string, format: date-time }
+        used_hour: { type: integer }
+        used_day: { type: integer }
+    IndexerInput:
+      type: object
+      properties:
+        name: { type: string, maxLength: 100 }
+        url: { type: string }
+        api_key: { type: string, nullable: true }
+        categories:
+          type: array
+          items: { type: integer }
+        limit_hour: { type: integer, minimum: 0, maximum: 100000 }
+        limit_day: { type: integer, minimum: 0, maximum: 1000000 }
+        enabled: { type: boolean }
+    IndexerTest:
+      type: object
+      required: [ok]
+      properties:
+        ok: { type: boolean }
+        error: { type: string }
+        caps: { $ref: "#/components/schemas/IndexerCaps" }
+        indexer: { $ref: "#/components/schemas/Indexer" }
+    ProwlarrInput:
+      type: object
+      required: [url, api_key]
+      properties:
+        url:
+          {
+            type: string,
+            description: The address of Prowlarr,
+            for example http://prowlarr:9696.,
+          }
+        api_key: { type: string }
+        ids:
+          type: array
+          items: { type: integer }
+          description: Import only these Prowlarr indexers (import only).
+    ProwlarrIndexer:
+      type: object
+      required: [id, name, enabled, implementation, imported]
+      properties:
+        id: { type: integer }
+        name: { type: string }
+        enabled: { type: boolean }
+        implementation: { type: string }
+        imported: { type: boolean }
+    IndexerSearch:
+      type: object
+      required: [results, indexers, total]
+      properties:
+        results:
+          type: array
+          items:
+            type: object
+            required: [id, title, size, grabs, indexers, categories]
+            properties:
+              id:
+                {
+                  type: string,
+                  description: Add the result by this id; it is valid for 45 minutes.,
+                }
+              title: { type: string }
+              size: { type: integer, format: int64 }
+              grabs: { type: integer }
+              files: { type: integer }
+              published: { type: string, format: date-time }
+              indexers:
+                type: array
+                items:
+                  type: object
+                  required: [id, name]
+                  properties:
+                    id: { type: string }
+                    name: { type: string }
+              categories:
+                type: array
+                items:
+                  type: object
+                  required: [name]
+                  properties:
+                    id: { type: integer }
+                    name: { type: string }
+              details_url:
+                {
+                  type: string,
+                  description: The indexer's own page for the release.,
+                }
+              season: { type: string }
+              episode: { type: string }
+              imdb: { type: string }
+              tvdb: { type: string }
+        indexers:
+          type: array
+          items:
+            type: object
+            required: [id, name, status, count, elapsed_ms]
+            properties:
+              id: { type: string }
+              name: { type: string }
+              status: { type: string, enum: [ok, error, limit, skipped] }
+              count: { type: integer }
+              error: { type: string }
+              elapsed_ms: { type: integer }
+              retry_at: { type: string, format: date-time }
+        total:
+          {
+            type: integer,
+            description: Results before the list was cut to the limit.,
+          }
     RssFeed:
       type: object
       required:
