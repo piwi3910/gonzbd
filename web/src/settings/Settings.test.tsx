@@ -401,7 +401,7 @@ describe("Appearance pane", () => {
 });
 
 describe("About pane", () => {
-  it("shows the build details and licences", async () => {
+  it("shows the build details and no licences card", async () => {
     setup(
       { route: "settings", param: "about" },
       { "GET /api/v1/about": about },
@@ -410,8 +410,8 @@ describe("About pane", () => {
     expect(screen.getByText("abc1234")).toBeTruthy();
     expect(screen.getByText("go1.27.2")).toBeTruthy();
     expect(screen.getByText("linux/amd64")).toBeTruthy();
-    expect(screen.getByText("UnRAR")).toBeTruthy();
-    expect(screen.getByText("MIT")).toBeTruthy();
+    expect(screen.queryByText("Licences")).toBeNull();
+    expect(screen.queryByText("UnRAR")).toBeNull();
   });
 
   // Off by default; turning it on is the admin's decision and the pane says what is sent.

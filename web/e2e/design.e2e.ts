@@ -315,7 +315,7 @@ const screens: Screen[] = [
     ready: async (p) => {
       await heading("Settings")(p);
       await expect(p.getByText("go1.27.2")).toBeVisible();
-      await expect(p.getByText("UnRAR", { exact: true })).toBeVisible();
+      await expect(p.getByText("Licences", { exact: true })).toHaveCount(0);
     },
   },
   {
