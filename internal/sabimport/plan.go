@@ -67,6 +67,8 @@ type ServerPlan struct {
 	Role            string `json:"role"`
 	Enabled         bool   `json:"enabled"`
 	RetentionDays   int    `json:"retention_days"`
+	Required        bool   `json:"required,omitempty"`
+	Optional        bool   `json:"optional,omitempty"`
 	Account         string `json:"account,omitempty"`
 	AccountMaxConns int    `json:"account_max_conns,omitempty"`
 	QuotaBytes      int64  `json:"quota_bytes,omitempty"`
@@ -382,7 +384,27 @@ func (b *builder) server(c *Section) *ServerPlan {
 	b.serverQuota(sp, get("quota"), get("expire_date"))
 	b.serverUnsupported(name, c)
 	s.QuotaBytes, s.QuotaPeriod, s.QuotaResetDay = sp.QuotaBytes, sp.QuotaPeriod, sp.QuotaResetDay
+	b.serverFlags(sp, get("required"), get("optional"))
 	return sp
+}
+
+// serverFlags maps SABnzbd's required and optional switches. SABnzbd lets both
+// be set; a server that must be reachable cannot also be skipped, so required
+// wins and the optional switch is reported as dropped.
+func (b *builder) serverFlags(sp *ServerPlan, required, optional string) {
+	req, opt := boolOr(required, false), boolOr(optional, false)
+	if req {
+		sp.srv.Required, sp.Required = true, true
+		b.item(AreaServer, sp.Name, "required", StatusSupported, "true", "required", "downloads pause while this server is unreachable")
+	}
+	if opt && req {
+		b.item(AreaServer, sp.Name, "optional", StatusChanged, "true", "", "a required server cannot also be optional; imported as required")
+		return
+	}
+	if opt {
+		sp.srv.Optional, sp.Optional = true, true
+		b.item(AreaServer, sp.Name, "optional", StatusSupported, "true", "optional", "skipped for a back-off period after repeated connection failures")
+	}
 }
 
 func (b *builder) serverPassword(sp *ServerPlan, raw string) {
@@ -426,12 +448,6 @@ func (b *builder) serverQuota(sp *ServerPlan, quota, expire string) {
 
 func (b *builder) serverUnsupported(name string, c *Section) {
 	get := func(k string) string { v, _ := c.Get(k); return strings.TrimSpace(v) }
-	if boolOr(get("optional"), false) {
-		b.item(AreaServer, name, "optional", StatusUnsupported, "true", "", "gonzbd does not switch servers off after failures on its own; adaptive tuning handles failing servers")
-	}
-	if boolOr(get("required"), false) {
-		b.item(AreaServer, name, "required", StatusUnsupported, "true", "", "gonzbd has no required-server mode")
-	}
 	if _, ok := c.Get("ssl_verify"); ok {
 		b.item(AreaServer, name, "ssl_verify", StatusUnsupported, get("ssl_verify"), "", "certificate verification level is not imported; gonzbd applies its own TLS verification")
 	}

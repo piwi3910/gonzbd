@@ -73,6 +73,13 @@ type propagationHolder interface {
 	PropagationHold(j job.Job) (until time.Time, held bool)
 }
 
+// downloadHolder is the optional part of Control that says whether the engine
+// holds downloads by itself, because a required server is unreachable
+// (GONZBD-179).
+type downloadHolder interface {
+	DownloadHold() (reason string, held bool)
+}
+
 // Settings persists the global pause. *settings.Store implements it.
 type Settings interface {
 	DownloadsPaused(ctx context.Context) (bool, error)

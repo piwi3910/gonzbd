@@ -541,7 +541,7 @@ func (p *par2Job) badBlocks(final bool) (bad int, approx bool) {
 
 func allMissing(s *segState) bool {
 	for _, k := range s.tried {
-		if k != triedMissing {
+		if k != triedMissing && k != triedGroup {
 			return false
 		}
 	}

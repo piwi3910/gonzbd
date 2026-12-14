@@ -458,7 +458,7 @@ func (r *jobRun) process(ctx context.Context, srv dl.Server, s *segState, w *seg
 		r.record(srv.ID, 0, dl.Failed)
 		r.failed.Add(1)
 		if nntp.IsConnectionError(err) {
-			e.health.failed(srv.ID, srv.Name, err)
+			e.health.failedAs(srv.ID, srv.Name, err, roleOf(srv))
 			if r.gated(srv.ID) {
 				// The server is down and another one can serve: no retry
 				// here; the segment is routed to the others.

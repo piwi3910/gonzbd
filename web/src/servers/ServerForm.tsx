@@ -26,6 +26,7 @@ import {
   type FieldErrors,
   type FormValues,
   type QuotaUnit,
+  type WhenDown,
 } from "./form.ts";
 import { TestAlert } from "./TestAlert.tsx";
 
@@ -366,6 +367,26 @@ export function ServerForm({
               { value: NEW_ACCOUNT, label: "New shared account…" },
             ]}
             onChange={(e) => set("accountId", e.target.value)}
+          />
+          <Input
+            id={id("provider_group")}
+            label="Provider group"
+            value={v.providerGroup}
+            error={err("provider_group")}
+            hint="Entries with the same group are one provider: an article one of them reports missing is not asked of the others. Entries on one shared account are grouped already."
+            onChange={(e) => set("providerGroup", e.target.value)}
+          />
+          <Select
+            id={id("when_down")}
+            label="When it is unreachable"
+            value={v.whenDown}
+            hint="Required pauses downloads until it answers again. Optional skips it for a back-off period after repeated connection failures."
+            options={[
+              { value: "normal", label: "Route around it" },
+              { value: "required", label: "Required: pause downloads" },
+              { value: "optional", label: "Optional: skip it for a while" },
+            ]}
+            onChange={(e) => set("whenDown", e.target.value as WhenDown)}
           />
           {v.accountId === NEW_ACCOUNT && (
             <div className="gz-form__2">

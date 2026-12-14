@@ -180,7 +180,7 @@ func TestSabIniMapping(t *testing.T) {
 		{AreaServer, "Primary TLS", "quota", StatusChanged},
 		{AreaServer, "Primary TLS", "ssl_verify", StatusUnsupported},
 		{AreaServer, "Primary TLS", "timeout", StatusUnsupported},
-		{AreaServer, "Primary plain", "optional", StatusUnsupported},
+		{AreaServer, "Primary plain", "optional", StatusSupported},
 		{AreaServer, "Primary plain", "priority", StatusSupported},
 		{AreaServer, "Broken credential", "password", StatusUnsupported},
 		{AreaCategory, "tv", "dir", StatusChanged},

@@ -1708,6 +1708,27 @@ for (const theme of ["dark", "light"] as Theme[]) {
     await audit(page);
   });
 
+  test(`servers / ${theme} the editor offers a provider group and what to do when the server is unreachable, axe clean`, async ({
+    page,
+  }) => {
+    // GONZBD-179: required, optional and the group must be reachable in the editor with readable labels.
+    await page.setViewportSize({ width: 1440, height: 900 });
+    await page.addInitScript(
+      (t) => window.localStorage.setItem("gonzbd.theme", t),
+      theme,
+    );
+    await mockApi(page);
+    await page.goto("/#/servers");
+    const group = page.getByLabel("Provider group");
+    await group.scrollIntoViewIfNeeded();
+    await group.fill("Provider One");
+    const when = page.getByLabel("When it is unreachable");
+    await when.selectOption("required");
+    await expect(when).toHaveValue("required");
+    await shot(page, "servers-required-optional", theme);
+    await audit(page);
+  });
+
   test(`queue / ${theme} Import NZB folder sends the path and reports what was added`, async ({
     page,
   }) => {

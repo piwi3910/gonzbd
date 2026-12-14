@@ -32,6 +32,10 @@ export interface FormValues {
   retentionDays: string;
   /** Never ask this server for articles older than its retention. */
   skipPastRetention: boolean;
+  /** What happens while the server is unreachable. */
+  whenDown: WhenDown;
+  /** The provider group: entries sharing it are not asked for an article one reported missing. */
+  providerGroup: string;
   /** The shared provider account: "" is its own, NEW_ACCOUNT creates one from the two fields below. */
   accountId: string;
   newAccountName: string;
@@ -45,6 +49,9 @@ export interface FormValues {
   costCurrency: string;
   costPer: "block" | "month";
 }
+
+/** normal: ordinary routing; required: downloads pause; optional: skipped for a back-off. */
+export type WhenDown = "normal" | "required" | "optional";
 
 /** The account select's value that asks for a new shared account. */
 export const NEW_ACCOUNT = "__new__";
@@ -65,6 +72,8 @@ export const emptyValues: FormValues = {
   enabled: true,
   retentionDays: "0",
   skipPastRetention: false,
+  whenDown: "normal",
+  providerGroup: "",
   accountId: "",
   newAccountName: "",
   newAccountMax: "",
@@ -110,6 +119,8 @@ export function valuesFrom(s: ServerEntry): FormValues {
     enabled: s.enabled,
     retentionDays: String(s.retention_days),
     skipPastRetention: s.skip_past_retention ?? false,
+    whenDown: s.required ? "required" : s.optional ? "optional" : "normal",
+    providerGroup: s.provider_group ?? "",
     accountId: s.account_id ?? "",
     newAccountName: "",
     newAccountMax: "",
@@ -176,6 +187,9 @@ export function validate(v: FormValues): FieldErrors {
   if (ret === null || ret < 0)
     e.retention_days = "Retention cannot be negative";
 
+  if (v.providerGroup.trim().length > 64)
+    e.provider_group = "The group name is at most 64 characters";
+
   if (v.accountId === NEW_ACCOUNT) {
     if (v.newAccountName.trim() === "")
       e.account_name = "The account name is required";
@@ -223,6 +237,9 @@ export function toRequest(v: FormValues): ServerEntry {
     enabled: v.enabled,
     retention_days: Number(v.retentionDays || "0"),
     skip_past_retention: v.skipPastRetention,
+    required: v.whenDown === "required",
+    optional: v.whenDown === "optional",
+    provider_group: v.providerGroup.trim(),
     account_id: v.accountId === NEW_ACCOUNT ? "" : v.accountId,
     account: "",
     account_max_conns: 0,
@@ -253,6 +270,8 @@ export const FIELD_IDS: Record<string, string> = {
   priority: "priority",
   role: "role",
   retention_days: "retention_days",
+  optional: "when_down",
+  provider_group: "provider_group",
   account_id: "account",
   account_name: "account_name",
   account_max: "account_max",

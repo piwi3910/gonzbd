@@ -101,6 +101,11 @@ export function ServerCard({
               {s.tls ? "TLS" : "No TLS"}
             </Badge>
             <Badge tone="outline">Priority {s.priority}</Badge>
+            {s.required && <Badge tone="info">Required</Badge>}
+            {s.optional && <Badge tone="outline">Optional</Badge>}
+            {s.provider_group && (
+              <Badge tone="outline">Group {s.provider_group}</Badge>
+            )}
           </span>
           <span className="gz-mono gz-srv__host">
             {s.host}:{s.port}
@@ -109,6 +114,8 @@ export function ServerCard({
         <div className="gz-srv__state">
           {!s.enabled ? (
             <Badge>Disabled</Badge>
+          ) : down?.skipped ? (
+            <Badge tone="warn">Skipped</Badge>
           ) : down ? (
             <Badge tone="bad">Down</Badge>
           ) : st ? (
@@ -156,7 +163,7 @@ export function ServerCard({
       </div>
 
       {down ? (
-        <DownAlert down={down} />
+        <DownAlert down={down} required={!!s.required} />
       ) : (
         <>
           <Sparkline
@@ -262,11 +269,18 @@ export function ServerCard({
   );
 }
 
-function DownAlert({ down }: { down: NonNullable<ServerStats["down"]> }) {
+function DownAlert({
+  down,
+  required,
+}: {
+  down: NonNullable<ServerStats["down"]>;
+  required: boolean;
+}) {
   const n = downNotice(down);
   return (
-    <Alert tone="bad" title={n.title}>
+    <Alert tone={down.skipped ? "warn" : "bad"} title={n.title}>
       {n.body}
+      {required && " It is required: downloads are paused until it answers."}
     </Alert>
   );
 }

@@ -109,6 +109,35 @@ describe("skip past retention", () => {
   });
 });
 
+describe("when it is unreachable and the provider group", () => {
+  // Required, optional and the group must survive the round trip, or editing a server would silently drop them.
+  it("round-trips the required and optional flags and the group", () => {
+    const req = valuesFrom({ ...stored, required: true, provider_group: "P1" });
+    expect(req.whenDown).toBe("required");
+    expect(req.providerGroup).toBe("P1");
+    expect(toRequest(req)).toMatchObject({
+      required: true,
+      optional: false,
+      provider_group: "P1",
+    });
+    const opt = valuesFrom({ ...stored, optional: true });
+    expect(toRequest(opt)).toMatchObject({ required: false, optional: true });
+    expect(toRequest(valuesFrom(stored))).toMatchObject({
+      required: false,
+      optional: false,
+      provider_group: "",
+    });
+  });
+
+  // The server refuses a group name over 64 characters; the form says so first.
+  it("rejects a group name over 64 characters", () => {
+    expect(validate(ok({ providerGroup: "x".repeat(65) }))).toHaveProperty(
+      "provider_group",
+    );
+    expect(validate(ok({ providerGroup: "x".repeat(64) }))).toEqual({});
+  });
+});
+
 describe("password semantics", () => {
   // Sending the mask or the old value would overwrite the stored password with garbage.
   it("an untouched stored password is sent as an empty string", () => {
