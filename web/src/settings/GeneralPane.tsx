@@ -14,6 +14,7 @@ import { errorField, errorText } from "./helpers.ts";
 import { useLoad } from "./hooks.ts";
 import { timeZones, type GeneralSettings } from "./instance.ts";
 import { TimeZonePicker, ZoneClock } from "./TimeZoneField.tsx";
+import { ResetSection } from "./ResetSection.tsx";
 
 /** The instance name, the time zone (the Scheduler's own) and the base URL. */
 export function GeneralPane({ push }: { push: Push }) {
@@ -184,6 +185,7 @@ export function GeneralPane({ push }: { push: Push }) {
           </div>
         </SettingsRow>
       </SettingsSection>
+      <ResetSection push={push} />
     </>
   );
 }

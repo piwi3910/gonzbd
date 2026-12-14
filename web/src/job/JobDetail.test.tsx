@@ -624,7 +624,7 @@ describe("Job detail screen", () => {
       screen.getByText("Extract finished volumes while the rest downloads"),
     ).toBeTruthy();
     const notify = screen.getByRole("switch", {
-      name: /Notify your media manager on completion/,
+      name: /Notify the app that added it on completion/,
     });
     expect((notify as HTMLInputElement).checked).toBe(true);
     expect(
@@ -648,7 +648,7 @@ describe("Job detail screen", () => {
     );
     await userEvent.click(
       screen.getByRole("switch", {
-        name: /Notify your media manager on completion/,
+        name: /Notify the app that added it on completion/,
       }),
     );
     await waitFor(() =>
@@ -667,7 +667,7 @@ describe("Job detail screen", () => {
     const direct = await screen.findByRole("switch", { name: /Direct unpack/ });
     expect((direct as HTMLInputElement).disabled).toBe(true);
     const notify = screen.getByRole("switch", {
-      name: /Notify your media manager on completion/,
+      name: /Notify the app that added it on completion/,
     });
     expect((notify as HTMLInputElement).disabled).toBe(false);
     await userEvent.click(notify);

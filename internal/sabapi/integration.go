@@ -8,7 +8,7 @@ import (
 )
 
 // integrationSettings is what a Settings may also implement to carry the
-// media managers pane's switches (*settings.Store does). Without it
+// API access pane's switches (*settings.Store does). Without it
 // failures are reported and paths are left as they are.
 type integrationSettings interface {
 	Integration(ctx context.Context) (settings.Integration, error)

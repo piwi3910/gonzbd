@@ -256,12 +256,12 @@ const importPreview = {
     {
       label: "RSS feeds",
       count: 2,
-      reason: "Out of scope: use your media manager or an indexer manager",
+      reason: "Out of scope: use an indexer manager",
     },
     {
       label: "Sorting rules",
       count: 0,
-      reason: "Your media manager renames on import",
+      reason: "The app that added the job renames on import",
     },
     { label: "Skin and language", count: 0, reason: "Not applicable" },
   ],

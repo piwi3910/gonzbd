@@ -39,7 +39,7 @@ They are read and changed with `GET` and `PUT /api/v1/settings/metrics`
 session), so it has its own rule. It accepts, with the endpoint on:
 
 - the **metrics key**: a client key with the `metrics` scope, made in
-  **Settings, Users and keys, API keys per app** (GONZBD-ADR-13). It reads
+  **Settings, API access, API keys per app** (GONZBD-ADR-13). It reads
   `/metrics` and nothing else; the SABnzbd-compatible API refuses it, so a
   scraper's key leaks nothing that can add or change jobs.
 - the **main API key** (the one the SABnzbd-compatible API uses). The NZB-only

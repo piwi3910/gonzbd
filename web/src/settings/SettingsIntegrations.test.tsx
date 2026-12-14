@@ -250,7 +250,16 @@ describe("Watched folder", () => {
 describe("Reset", () => {
   // Clearing history is destructive: it must be confirmed and must never ask for files to go.
   it("clears history only after confirming and leaves the files", async () => {
-    const api = setup("integrations", {
+    const api = setup("general", {
+      "GET /api/v1/settings/general": {
+        instance_name: "gonzbd",
+        time_zone: "UTC",
+        host_time_zone: "UTC",
+        base_url: "",
+        base_url_running: "",
+        base_url_provisioned: false,
+        restart_required: false,
+      },
       "GET /api/v1/history/summary": { total: 1284 },
       "DELETE /api/v1/history": { deleted: 1284, files_removed: 0, failed: [] },
     });

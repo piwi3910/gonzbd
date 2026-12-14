@@ -12,7 +12,7 @@ const LABEL: Record<SetupStepId, string> = {
   server: "A server added and tested",
   storage: "Storage folders checked",
   categories: "Categories",
-  apps: "Media manager connected",
+  apps: "An app connected",
 };
 
 /** The state as GET /api/v1/setup/state answers: the ids in done are done. */
@@ -106,7 +106,7 @@ describe("Setup wizard", () => {
     [
       ["account", "server", "storage", "categories"],
       "Step 4 of 5",
-      "Connect your media manager",
+      "Connect an app",
     ],
     [
       ["account", "server", "storage", "categories", "apps"],
