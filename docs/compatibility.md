@@ -102,7 +102,9 @@ Detected from content first; the file name extension is used only when the conte
 
 ### 2.3 What is read
 
-- `<head><meta type="k">v</meta>`: stored lower-cased in `NZB.Meta` (multiple values kept). Every meta key (e.g. `password`, `category`, `name`) is kept, but nothing in the pipeline consumes `Meta` yet: password and category come from the API submission.
+- `<head><meta type="k">v</meta>`: stored lower-cased in `NZB.Meta` (multiple values kept). Every meta key (e.g. `password`, `category`, `name`) is kept. Two are used:
+  - `password`: the third password source for encrypted archives. The order is the password given with the submission, then `Name{{password}}` in the job name, then this meta (`internal/stages/passwords.go`). The first one present wins.
+  - `category`: the indexer's category (for example "TV > HD"), used to propose a category in the Add NZB preview (`GuessCategory` in `internal/intake/preview.go`). It never sets a job's category by itself.
 - `<file poster date subject>`, `<group>`, `<segment bytes number>message-id</segment>`. Message ids are stored without angle brackets.
 - Filename is derived from the subject: first double-quoted string, else the text before `(n/m)` / `yEnc`, else the subject. It is sanitised to a base name (control characters removed, `\` treated as `/`, directories dropped, `..` removed); an empty result becomes `unnamed`. The engine disambiguates duplicates as `2.<name>`. The authoritative name for a downloaded file is therefore the NZB subject, not the yEnc `name=`.
 
