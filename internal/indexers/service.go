@@ -176,7 +176,9 @@ func (s *Service) get(ctx context.Context, ix Indexer, params url.Values, counte
 			msg = intake.RedactText(err.Error())
 		}
 		e := &Error{Message: msg}
-		if strings.Contains(msg, "429") {
+		// The status the server answered (intake: "the server answered 429 Too Many Requests"), not any
+		// 429 in the message: a port such as 42913 in a refusal would be taken for a limit.
+		if strings.Contains(msg, "answered 429") {
 			e.Limit, e.Message = true, "the indexer answered 429 Too Many Requests"
 		}
 		if errors.Is(err, context.DeadlineExceeded) || strings.Contains(msg, "deadline exceeded") {

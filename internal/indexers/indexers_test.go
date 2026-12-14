@@ -589,3 +589,37 @@ func TestIndexerSearchPartialFailure(t *testing.T) {
 		t.Errorf("disabled: %+v", o.Indexers)
 	}
 }
+
+// TestIndexerLimitIsTheStatusNotADigitRun: only a server that answered 429 is a limit. A refusal
+// that happens to carry the digits 429 in an address or port (an ephemeral port such as 42913)
+// stays the refusal it is. Fails if the digits make an error a limit, which hid the "blocked" reason
+// of a redirect to a private host whenever the test server's port began with 429, or if a real
+// 429 is no longer read as a limit.
+func TestIndexerLimitIsTheStatusNotADigitRun(t *testing.T) {
+	for _, tc := range []struct {
+		err   string
+		limit bool
+	}{
+		{"the server answered 429 Too Many Requests", true},
+		{"blocked: 127.0.0.1:42913 is a private address", false},
+		{"dial tcp 10.4.29.7:80: connection refused", false},
+		{"the server answered 500 Internal Server Error", false},
+	} {
+		r := newRig(t)
+		ix := Indexer{Name: "x", URL: "http://h/api", APIKey: "K", Enabled: true}
+		r.svc = New(Options{Repo: r.svc.Repo(), Now: func() time.Time { return t0 }, Fetcher: fetchFunc(func(context.Context, intake.FeedRequest) (intake.FeedResponse, error) {
+			return intake.FeedResponse{}, errors.New(tc.err)
+		})})
+		_, err := r.svc.Test(context.Background(), ix)
+		var ie *Error
+		if !errors.As(err, &ie) {
+			t.Fatalf("%q: error = %v", tc.err, err)
+		}
+		if ie.Limit != tc.limit {
+			t.Errorf("%q: limit = %v, want %v (%q)", tc.err, ie.Limit, tc.limit, ie.Message)
+		}
+		if !tc.limit && !strings.Contains(ie.Message, strings.SplitN(tc.err, " ", 2)[0]) {
+			t.Errorf("%q: the message lost the reason: %q", tc.err, ie.Message)
+		}
+	}
+}
