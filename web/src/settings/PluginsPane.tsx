@@ -18,6 +18,7 @@ import { t } from "../i18n/index.ts";
 import { ConfirmDialog } from "../ui/ConfirmDialog.tsx";
 import { Box, LoadState, type Push } from "./common.tsx";
 import { errorText } from "./helpers.ts";
+import { pluginsChanged } from "../plugins/store.ts";
 import { useLoad } from "./hooks.ts";
 import { ApprovalDialog, RequestList } from "./PluginApproval.tsx";
 import { PluginInstall } from "./PluginInstall.tsx";
@@ -449,9 +450,11 @@ export function PluginsPane({ push }: { push: Push }) {
       />
     );
 
+  // Reloads this pane and tells the rest of the interface (the menu, the pages and panels of plugins).
   const changed = () => {
     list.reload();
     setTick((n) => n + 1);
+    pluginsChanged();
   };
 
   function failed(p: { name: string }, e: unknown) {
@@ -616,7 +619,7 @@ export function PluginsPane({ push }: { push: Push }) {
       });
       setDialog(null);
       setSel("");
-      list.reload();
+      changed();
     } catch (e) {
       setDialog(null);
       failed(p, e);

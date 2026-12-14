@@ -13,8 +13,18 @@ import { Settings } from "./Settings.tsx";
 import { baseRoutes } from "./testFixtures.ts";
 import type { PluginInfo, Staged, CatalogueView, TrustKey } from "./plugins.ts";
 
-beforeEach(() => setCsrfToken("tok"));
+// How often the interface was told that the set of plugins changed (the menu and the pages follow it).
+let changes = 0;
+const onChanged = () => {
+  changes++;
+};
+beforeEach(() => {
+  setCsrfToken("tok");
+  changes = 0;
+  window.addEventListener("gonzbd:plugins-changed", onChanged);
+});
 afterEach(() => {
+  window.removeEventListener("gonzbd:plugins-changed", onChanged);
   cleanup();
   vi.unstubAllGlobals();
 });
@@ -212,6 +222,27 @@ describe("Plugin manager", () => {
     expect(within(creds).getByTestId("cred-key").textContent).toBe(
       "gzp_SECRETKEY",
     );
+    await waitFor(() => expect(changes).toBeGreaterThan(0));
+  });
+
+  it("tells the interface that the plugins changed when one is switched off, so the menu follows", async () => {
+    const api = setup({
+      "POST /api/v1/plugins/proper-first/disable": {
+        ...proper,
+        enabled: false,
+      },
+    });
+    await userEvent.click(
+      await screen.findByRole("switch", { name: "Enable Proper first" }),
+    );
+    await waitFor(() =>
+      expect(
+        api.calls.some(
+          (c) => c.path === "/api/v1/plugins/proper-first/disable",
+        ),
+      ).toBe(true),
+    );
+    await waitFor(() => expect(changes).toBeGreaterThan(0));
   });
 
   it("installs a package from a file in two steps: stage, then approve what it asks for", async () => {
@@ -267,6 +298,7 @@ describe("Plugin manager", () => {
       enable: true,
     });
     expect(await screen.findByText("New one 1.0.0 was installed")).toBeTruthy();
+    await waitFor(() => expect(changes).toBeGreaterThan(0));
   });
 
   it("warns about a package that is not signed and installs it only after an explicit confirmation", async () => {
@@ -380,6 +412,7 @@ describe("Plugin manager", () => {
         ),
       ).toBe(true),
     );
+    await waitFor(() => expect(changes).toBeGreaterThan(0));
   });
 
   it("installs from a catalogue and refuses nothing it did not check", async () => {
@@ -520,6 +553,7 @@ describe("Plugin manager", () => {
         ),
       ).toBe(true),
     );
+    await waitFor(() => expect(changes).toBeGreaterThan(0));
   });
 
   it("lists the trusted keys, adds one and keeps the first-party key", async () => {

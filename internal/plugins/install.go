@@ -206,7 +206,7 @@ ON CONFLICT(plugin_id) DO UPDATE SET source = excluded.source, source_url = excl
 // deletePlugin forgets everything the database holds about a plugin.
 func (r repo) deletePlugin(ctx context.Context, id string) error {
 	return r.st.Tx(ctx, func(tx *sql.Tx) error {
-		for _, t := range []string{"plugins", "plugin_kv", "plugin_keys", "plugin_installs", "plugin_stats"} {
+		for _, t := range []string{"plugins", "plugin_kv", "plugin_keys", "plugin_installs", "plugin_stats", "plugin_secrets"} {
 			col := "plugin_id"
 			if t == "plugins" {
 				col = "id"
