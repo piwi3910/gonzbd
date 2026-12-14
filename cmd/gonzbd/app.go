@@ -20,6 +20,7 @@ import (
 	"github.com/piwi3910/gonzbd/internal/apispec"
 	"github.com/piwi3910/gonzbd/internal/auth"
 	"github.com/piwi3910/gonzbd/internal/backup"
+	"github.com/piwi3910/gonzbd/internal/backup/remote"
 	"github.com/piwi3910/gonzbd/internal/buildinfo"
 	"github.com/piwi3910/gonzbd/internal/categories"
 	"github.com/piwi3910/gonzbd/internal/clients"
@@ -637,6 +638,15 @@ func start(ctx context.Context, cfg config.Config, st *store.Store, srv *httpser
 			logger.Warn("the backup folder in Settings is not usable, using the default", "folder", sched.Folder, "err", err)
 		}
 	}
+	// GONZBD-213: backups copied to remote destinations, in the background.
+	destRepo := backup.NewDestinations(st)
+	uploader := backup.NewUploader(backup.UploaderOptions{
+		Service: backups, Dests: destRepo, Logger: logger,
+		// HTTP destinations (S3, WebDAV) honour the outbound proxy; SFTP, FTP and SMB connect directly.
+		Env:    func() remote.Env { return remote.Env{Proxy: outProxy.Func(http.ProxyFromEnvironment)} },
+		Report: func(ctx context.Context, r backup.Report) { noteBackupUpload(ctx, actv.svc, r) },
+	})
+	backups.SetOnCreated(func(backup.Item) { uploader.Kick() })
 	clientSeen := clients.New(st)
 	// END settings panes
 	// BEGIN sabimport (GONZBD-66, -67, -68)
@@ -667,7 +677,7 @@ func start(ctx context.Context, cfg config.Config, st *store.Store, srv *httpser
 			return ""
 		},
 		Activity: actv.svc, Logs: logRing, Notify: actv.disp, Integrations: actv.ints, // GONZBD-135, GONZBD-211
-		Backups: backups, Reauth: authSvc.Reauthenticate, Clients: clientSeen, Watch: watchCtl, ConfigWatchDir: cfg.WatchDir, DirectUnpackDefault: cfg.DirectUnpack,
+		Backups: backups, BackupDestinations: destRepo, BackupUploader: uploader, Reauth: authSvc.Reauthenticate, Clients: clientSeen, Watch: watchCtl, ConfigWatchDir: cfg.WatchDir, DirectUnpackDefault: cfg.DirectUnpack,
 		Stats: statsSvc,
 		// GONZBD-155: "Forget server statistics" also clears the servers' counters and what the tuner learned.
 		StatsResetters: []api.StatsResetter{api.ResetFunc(mgr.ResetCounters), api.ResetFunc(a.tuner.ResetLearning)},
@@ -798,6 +808,11 @@ func start(ctx context.Context, cfg config.Config, st *store.Store, srv *httpser
 	watchCtl.Apply(ws)
 	a.goRun(logger, "clients", func() error {
 		clientSeen.Run(ctx, func(err error) { logger.Warn("recording clients of the SABnzbd API", "err", err) })
+		return nil
+	})
+	a.goRun(logger, "backup-upload", func() error {
+		// The first round waits so that start-up and the backup made before an upgrade finish first.
+		uploader.Run(ctx, 30*time.Second)
 		return nil
 	})
 	a.goRun(logger, "nightly-backup", func() error {

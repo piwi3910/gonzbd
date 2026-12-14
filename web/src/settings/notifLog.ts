@@ -91,6 +91,7 @@ export const LOG_EVENT_LABELS: Record<string, string> = {
   "queue.paused": "Queue paused",
   "queue.resumed": "Queue resumed",
   "update.available": "Update available",
+  "backup.upload_failed": "Backup upload failed",
   test: "Test",
 };
 

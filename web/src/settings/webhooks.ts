@@ -59,6 +59,7 @@ export const EVENT_LABELS: Record<string, string> = {
   "queue.paused": "Queue paused",
   "queue.resumed": "Queue resumed",
   "update.available": "Update available",
+  "backup.upload_failed": "Backup upload failed",
 };
 
 const sentence = (key: string): string =>

@@ -122,7 +122,9 @@ on-screen message stays here.
 
 A channel receives the events you tick: **Job added**, **Job failed**, **Job
 completed**, **Disk below threshold**, **Server down**, **Server quota**,
-**Queue finished** and **Update available**. Webhooks and web push list the same
+**Queue finished**, **Update available** and **Backup upload failed** (a backup could
+not be copied to a remote destination, see
+[Remote destinations](backup.md#remote-destinations); sent once for each backup). Webhooks and web push list the same
 events (webhook event key `quota.low` for **Server quota**).
 
 ### Quota alerts
