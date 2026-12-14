@@ -80,9 +80,9 @@ func TestWorkerNeedProvideProtocol(t *testing.T) {
 		case <-time.After(5 * time.Second):
 			t.Fatal("OnNeed was not released by cancellation")
 		}
-		if worker.GroupAlive(res.PID) {
-			t.Fatal("worker group still alive")
-		}
+		// The group is killed before Run returns, but its members are only
+		// gone once their new parent has reaped them.
+		waitGone(t, res.PID, nil)
 	})
 	t.Run("no OnNeed", func(t *testing.T) {
 		sup := newSup(t, worker.Options{})
