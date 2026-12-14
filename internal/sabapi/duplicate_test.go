@@ -48,7 +48,11 @@ func TestSabAddURLHonoursDuplicateAction(t *testing.T) {
 	h := newHarness(t)
 	srv := httptest.NewTLSServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		// /tv serves another NZB, so it is not a copy of the one under /get.
-		_, _ = w.Write([]byte(strings.ReplaceAll(testNZB, "part1@news.example", "part1"+r.URL.Path+"@news.example")))
+		if r.URL.Path == "/tv" {
+			_, _ = w.Write([]byte(strings.ReplaceAll(testNZB, "part1@news.example", "part1-tv@news.example")))
+			return
+		}
+		_, _ = w.Write([]byte(testNZB))
 	}))
 	defer srv.Close()
 	pool := x509.NewCertPool()
