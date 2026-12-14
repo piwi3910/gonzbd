@@ -11,6 +11,7 @@ import {
   Switch,
 } from "../ds/index.ts";
 import { useSpeedMode } from "../format.ts";
+import { t } from "../i18n/index.ts";
 import { PageHead } from "../shell/PageHead.tsx";
 import { ErrorAlert, LoadingBlock } from "../states/States.tsx";
 import { useToasts } from "../ui/toasts.tsx";
@@ -19,7 +20,8 @@ import {
   actionText,
   cellColor,
   cellText,
-  DAYS,
+  DAY_KEYS,
+  days,
   emptyRule,
   headline,
   limitShades,
@@ -39,12 +41,15 @@ import type {
 import "./scheduler.css";
 
 const HOURS = Array.from({ length: 24 }, (_, h) => h);
-const LEGEND = [
-  { label: "Full speed", color: "var(--az-brand-mint)" },
-  { label: "Limited", color: "var(--az-brand-sky)" },
-  { label: "Post-processing paused", color: "var(--az-warn)" },
-  { label: "Paused", color: "var(--az-track)" },
-  { label: "Server off", color: "oklch(0.46 0.15 300)" },
+const legend = () => [
+  { label: t("scheduler.page.legend.full"), color: "var(--az-brand-mint)" },
+  { label: t("scheduler.page.legend.limited"), color: "var(--az-brand-sky)" },
+  { label: t("scheduler.page.legend.ppPaused"), color: "var(--az-warn)" },
+  { label: t("scheduler.page.legend.paused"), color: "var(--az-track)" },
+  {
+    label: t("scheduler.page.legend.serverOff"),
+    color: "oklch(0.46 0.15 300)",
+  },
 ];
 
 const pad = (n: number) => String(n).padStart(2, "0");
@@ -63,7 +68,7 @@ interface Paint {
 }
 
 function message(e: unknown): string {
-  return e instanceof Error ? e.message : "The request failed";
+  return e instanceof Error ? e.message : t("scheduler.page.requestFailed");
 }
 
 /** The Scheduler screen: the week the rules resolve to, the rules, and the rule editor. */
@@ -112,7 +117,8 @@ export function Scheduler() {
 
   const rules = useMemo(() => schedule?.rules ?? [], [schedule]);
   const serverName = useCallback(
-    (id: string) => servers.find((s) => s.id === id)?.name ?? "a server",
+    (id: string) =>
+      servers.find((s) => s.id === id)?.name ?? t("scheduler.page.aServer"),
     [servers],
   );
   const body = useCallback(
@@ -169,7 +175,7 @@ export function Scheduler() {
     if (await store({ rules: next })) {
       toasts.push({
         tone: "good",
-        title: "Rule saved and applied",
+        title: t("scheduler.page.toast.saved"),
         body: r.name || undefined,
       });
       setEditing(null);
@@ -186,11 +192,15 @@ export function Scheduler() {
     const copy: ScheduleRule = {
       ...src,
       id: undefined,
-      name: `${ruleName(src, i)} copy`,
+      name: t("scheduler.page.copyName", { name: ruleName(src, i) }),
     };
     const next = [...rules.slice(0, i + 1), copy, ...rules.slice(i + 1)];
     if (await store({ rules: next }))
-      toasts.push({ tone: "good", title: "Rule duplicated", body: copy.name });
+      toasts.push({
+        tone: "good",
+        title: t("scheduler.page.toast.duplicated"),
+        body: copy.name,
+      });
   }
 
   async function remove(i: number) {
@@ -200,7 +210,7 @@ export function Scheduler() {
       if (editing?.index === i) setEditing(null);
       toasts.push({
         tone: "good",
-        title: "Rule deleted",
+        title: t("scheduler.page.toast.deleted"),
         body: ruleName(r, i),
       });
     }
@@ -219,16 +229,16 @@ export function Scheduler() {
       const p = paintRef.current;
       setPaint(null);
       if (!p) return;
-      const days: ScheduleDay[] = DAYS.slice(
+      const picked: ScheduleDay[] = DAY_KEYS.slice(
         Math.min(p.d0, p.d1),
         Math.max(p.d0, p.d1) + 1,
-      ).map((d) => d.key);
+      );
       const first = Math.min(p.h0, p.h1);
       const last = Math.max(p.h0, p.h1) + 1;
       open(
         null,
         emptyRule({
-          days,
+          days: picked,
           from: `${pad(first)}:00`,
           until: `${pad(last % 24)}:00`,
         }),
@@ -257,13 +267,14 @@ export function Scheduler() {
   );
   const head =
     effective && schedule ? headline(status, effective, schedule) : null;
+  const dayLabels = days().map((d) => d.label);
 
   return (
     <>
       <PageHead
-        eyebrow="Automation"
-        title="Scheduler"
-        sub="Rules change speed and pausing by time of day. Later rules win where they overlap"
+        eyebrow={t("scheduler.page.eyebrow")}
+        title={t("scheduler.page.title")}
+        sub={t("scheduler.page.sub")}
         actions={
           <>
             <Button
@@ -273,7 +284,9 @@ export function Scheduler() {
               disabled={!schedule || busy}
               onClick={() => void store({ paused: !schedule?.paused })}
             >
-              {schedule?.paused ? "Resume schedule" : "Pause schedule"}
+              {schedule?.paused
+                ? t("scheduler.page.resume")
+                : t("scheduler.page.pause")}
             </Button>
             <Button
               size="sm"
@@ -281,24 +294,24 @@ export function Scheduler() {
               onClick={addRule}
               disabled={!schedule}
             >
-              Add rule
+              {t("scheduler.page.addRule")}
             </Button>
           </>
         }
       />
       {unavailable && (
-        <Alert tone="warn" title="This server does not support schedules yet" />
+        <Alert tone="warn" title={t("scheduler.page.unavailable")} />
       )}
       {error && !schedule && (
         <ErrorAlert
-          title="Could not load the schedule"
+          title={t("scheduler.hooks.loadError")}
           action={
             <Button
               size="sm"
               variant="secondary"
               onClick={() => void data.reload()}
             >
-              Retry
+              {t("common.retry")}
             </Button>
           }
         >
@@ -306,12 +319,12 @@ export function Scheduler() {
         </ErrorAlert>
       )}
       {failure && (
-        <Alert tone="bad" title="The schedule was not saved">
+        <Alert tone="bad" title={t("scheduler.page.notSaved")}>
           {failure}
         </Alert>
       )}
       {!loaded && (
-        <LoadingBlock label="Loading the schedule…" cards={1} rows={5} />
+        <LoadingBlock label={t("scheduler.page.loading")} cards={1} rows={5} />
       )}
       {head && (
         <Alert tone={head.tone} title={head.title} icon="clock">
@@ -324,15 +337,17 @@ export function Scheduler() {
           <div className="gz-sc-head">
             <div>
               <h2 id="sc-week" className="gz-sc-title">
-                Week
+                {t("scheduler.page.week")}
               </h2>
-              <p className="gz-sc-sub">
-                Click and drag to paint a rule onto hours
-              </p>
+              <p className="gz-sc-sub">{t("scheduler.page.week.hint")}</p>
             </div>
-            <ChartLegend items={LEGEND} />
+            <ChartLegend items={legend()} />
           </div>
-          <div className="gz-sc-grid" role="grid" aria-label="Effective week">
+          <div
+            className="gz-sc-grid"
+            role="grid"
+            aria-label={t("scheduler.page.week.aria")}
+          >
             <div role="row" className="gz-sc-row">
               <span />
               {HOURS.map((h) => (
@@ -349,7 +364,7 @@ export function Scheduler() {
             {effective.grid.map((row, d) => (
               <div role="row" className="gz-sc-row" key={row.day}>
                 <span role="rowheader" className="gz-sc-day">
-                  {DAYS[d]!.label}
+                  {dayLabels[d]}
                 </span>
                 {row.hours.map((c, h) => {
                   const isNow = now?.date === row.date && now.hour === h;
@@ -382,7 +397,7 @@ export function Scheduler() {
                       data-hour={h}
                       data-state={c.state}
                       aria-current={isNow ? "time" : undefined}
-                      aria-label={`${DAYS[d]!.label} ${pad(h)}:00, ${cellText(c, serverName)}`}
+                      aria-label={`${dayLabels[d]} ${pad(h)}:00, ${cellText(c, serverName)}`}
                       title={cellText(c, serverName)}
                       style={{
                         background: cellColor(c, shades),
@@ -401,10 +416,15 @@ export function Scheduler() {
                           type="button"
                           className="gz-sc-srv"
                           tabIndex={runStart ? 0 : -1}
-                          aria-label={`${off[0]!.rule_name}: ${serverList(
-                            off.flatMap((s) => s.servers),
-                            serverName,
-                          )} off, ${DAYS[d]!.label} ${pad(h)}:00. Edit the rule`}
+                          aria-label={t("scheduler.page.serverOff.aria", {
+                            rule: off[0]!.rule_name,
+                            servers: serverList(
+                              off.flatMap((s) => s.servers),
+                              serverName,
+                            ),
+                            day: dayLabels[d]!,
+                            time: `${pad(h)}:00`,
+                          })}
                           onMouseDown={(e) => {
                             e.preventDefault();
                             e.stopPropagation();
@@ -447,43 +467,45 @@ export function Scheduler() {
               <div className="gz-sc-rules__head">
                 <div>
                   <h2 id="sc-rules" className="gz-sc-title">
-                    Rules
+                    {t("scheduler.page.rules")}
                   </h2>
                   <p className="gz-sc-sub">
-                    {rules.length} {rules.length === 1 ? "rule" : "rules"} ·
-                    evaluated every minute in {schedule.timezone}, the time zone
-                    set in Settings &gt; General
+                    {t("scheduler.page.rules.sub", {
+                      count: rules.length,
+                      zone: schedule.timezone,
+                    })}
                   </p>
                 </div>
               </div>
               {rules.length === 0 ? (
-                <p className="gz-sc-none">
-                  No rules yet. Without rules nothing is paused or limited on a
-                  schedule. Add a rule, or drag over the week to paint one.
-                </p>
+                <p className="gz-sc-none">{t("scheduler.page.rules.none")}</p>
               ) : (
                 <div className="gz-sc-scroll">
                   <table className="az-table gz-sc-table">
-                    <caption className="sr-only">Schedule rules</caption>
+                    <caption className="sr-only">
+                      {t("scheduler.page.rules.caption")}
+                    </caption>
                     <thead>
                       <tr>
                         <th scope="col" style={{ width: "22%" }}>
-                          Rule
+                          {t("scheduler.page.col.rule")}
                         </th>
                         <th scope="col" style={{ width: "30%" }}>
-                          When
+                          {t("scheduler.page.col.when")}
                         </th>
                         <th scope="col" style={{ width: "24%" }}>
-                          Action
+                          {t("scheduler.page.col.action")}
                         </th>
                         <th scope="col" style={{ width: "8%" }}>
-                          On
+                          {t("common.on")}
                         </th>
                         <th
                           scope="col"
                           style={{ width: "16%", textAlign: "right" }}
                         >
-                          <span className="sr-only">Actions</span>
+                          <span className="sr-only">
+                            {t("scheduler.page.col.actions")}
+                          </span>
                         </th>
                       </tr>
                     </thead>
@@ -525,7 +547,9 @@ export function Scheduler() {
                             </td>
                             <td>
                               <Switch
-                                aria-label={`Enable ${name}`}
+                                aria-label={t("scheduler.page.enable", {
+                                  name,
+                                })}
                                 checked={r.enabled}
                                 disabled={busy}
                                 onChange={(e) => toggle(i, e.target.checked)}
@@ -535,17 +559,19 @@ export function Scheduler() {
                               <span className="gz-sc-actions">
                                 <IconButton
                                   icon="sliders-horizontal"
-                                  label={`Edit ${name}`}
+                                  label={t("scheduler.page.edit", { name })}
                                   onClick={() => open(i, r)}
                                 />
                                 <IconButton
                                   icon="copy"
-                                  label={`Duplicate ${name}`}
+                                  label={t("scheduler.page.duplicate", {
+                                    name,
+                                  })}
                                   onClick={() => void duplicate(i)}
                                 />
                                 <IconButton
                                   icon="trash-2"
-                                  label={`Delete ${name}`}
+                                  label={t("scheduler.page.delete", { name })}
                                   onClick={() => setDeleting(i)}
                                 />
                               </span>
@@ -587,8 +613,10 @@ export function Scheduler() {
 
       {deleting !== null && rules[deleting] && (
         <Modal
-          title={`Delete ${ruleName(rules[deleting], deleting)}?`}
-          description="The rule stops applying at once. What it held, a pause or a limit, is lifted."
+          title={t("scheduler.page.delete.title", {
+            name: ruleName(rules[deleting], deleting),
+          })}
+          description={t("scheduler.page.delete.description")}
           onClose={() => setDeleting(null)}
           actions={
             <>
@@ -597,14 +625,14 @@ export function Scheduler() {
                 size="sm"
                 onClick={() => setDeleting(null)}
               >
-                Cancel
+                {t("common.cancel")}
               </Button>
               <Button
                 variant="danger"
                 size="sm"
                 onClick={() => void remove(deleting)}
               >
-                Delete rule
+                {t("scheduler.page.delete.confirm")}
               </Button>
             </>
           }

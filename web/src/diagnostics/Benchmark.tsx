@@ -1,6 +1,12 @@
 import { useState } from "react";
 import { Badge, Button, Select } from "../ds/index.ts";
-import { formatSpeed, localizeRates, useSpeedMode } from "../format.ts";
+import {
+  formatFixed,
+  formatSpeed,
+  localizeRates,
+  useSpeedMode,
+} from "../format.ts";
+import { t } from "../i18n/index.ts";
 import type { BenchmarkControl } from "./hooks.ts";
 import { ago, secs } from "./model.ts";
 import type { BenchMode, BenchmarkStatus, Evidence } from "./types.ts";
@@ -19,7 +25,7 @@ function evidenceValue(e: Evidence): string {
     typeof e.value === "number"
       ? Number.isInteger(e.value)
         ? String(e.value)
-        : e.value.toFixed(2)
+        : formatFixed(e.value, 2)
       : e.value;
   if (e.unit === "bytes/s" && typeof e.value === "number")
     return formatSpeed(e.value);
@@ -32,32 +38,34 @@ function evidenceValue(e: Evidence): string {
  * bottleneck. The 1 GB repair is a mode of its own because it writes about
  * 2.5 GB and keeps half of the cores busy for as long as it takes.
  */
-const MODES: { value: BenchMode; label: string; cost: string }[] = [
+const modes = (): { value: BenchMode; label: string; cost: string }[] => [
   {
     value: "full",
-    label: "Full: provider, decode, disk",
-    cost: "Uses your connections, every core briefly and writes up to 64 MB. Names the limit.",
+    label: t("diagnostics.benchmark.mode.full"),
+    cost: t("diagnostics.benchmark.mode.full.cost"),
   },
   {
     value: "provider",
-    label: "Provider only",
-    cost: "The network part of the full run: the same bandwidth and connections, no extra CPU or disk.",
+    label: t("diagnostics.benchmark.mode.provider"),
+    cost: t("diagnostics.benchmark.mode.provider.cost"),
   },
   {
     value: "disk",
-    label: "Disk only",
-    cost: "Writes and syncs up to 64 MB in the incomplete folder. No network.",
+    label: t("diagnostics.benchmark.mode.disk"),
+    cost: t("diagnostics.benchmark.mode.disk.cost"),
   },
   {
     value: "repair",
-    label: "par2 repair, 1 GB",
-    cost: "No network. Writes about 2.5 GB in the incomplete folder and uses half of the cores until it is done.",
+    label: t("diagnostics.benchmark.mode.repair"),
+    cost: t("diagnostics.benchmark.mode.repair.cost"),
   },
 ];
 
 /** Seconds as "9.4 s" below a minute, otherwise as minutes. */
 function took(n: number): string {
-  return n < 60 ? `${n.toFixed(1)} s` : secs(n);
+  return n < 60
+    ? t("diagnostics.benchmark.took", { n: formatFixed(n, 1) })
+    : secs(n);
 }
 
 function Kv({ label, value }: { label: string; value: string }) {
@@ -78,8 +86,14 @@ function Measured({ status }: { status: BenchmarkStatus }) {
   const conns = servers.reduce((a, s) => a + s.connections, 0);
   const provider =
     servers.length === 1
-      ? `Provider (${servers[0]!.name}, ${conns} conns)`
-      : `Provider (${servers.length} servers, ${conns} conns)`;
+      ? t("diagnostics.benchmark.provider.one", {
+          name: servers[0]!.name,
+          conns,
+        })
+      : t("diagnostics.benchmark.provider.many", {
+          count: servers.length,
+          conns,
+        });
   return (
     <div>
       {m.network?.raw && (
@@ -87,19 +101,27 @@ function Measured({ status }: { status: BenchmarkStatus }) {
       )}
       {m.decode?.multi_core && (
         <Kv
-          label={`Decode, ${m.decode.cores ?? 1} cores`}
+          label={t("diagnostics.benchmark.decode", {
+            cores: m.decode.cores ?? 1,
+          })}
           value={formatSpeed(m.decode.multi_core.bytes_per_sec)}
         />
       )}
       {m.storage?.write_sync && (
         <Kv
-          label={`Disk write${m.storage.dir ? `, ${m.storage.dir}` : ""}`}
+          label={
+            m.storage.dir
+              ? t("diagnostics.benchmark.diskWriteIn", { dir: m.storage.dir })
+              : t("diagnostics.benchmark.diskWrite")
+          }
           value={formatSpeed(m.storage.write_sync.bytes_per_sec)}
         />
       )}
       {m.repair && (
         <Kv
-          label={`par2 repair, ${Math.round((m.repair.data_bytes / 2 ** 30) * 10) / 10} GB`}
+          label={t("diagnostics.benchmark.repair", {
+            gb: Math.round((m.repair.data_bytes / 2 ** 30) * 10) / 10,
+          })}
           value={took(m.repair.verify_sec + m.repair.repair_sec)}
         />
       )}
@@ -112,7 +134,8 @@ export function Benchmark({ bench }: { bench: BenchmarkControl }) {
   useSpeedMode();
   const { status, available, running, starting, error } = bench;
   const [mode, setMode] = useState<BenchMode>("full");
-  const picked = MODES.find((m) => m.value === mode) ?? MODES[0]!;
+  const all = modes();
+  const picked = all.find((m) => m.value === mode) ?? all[0]!;
   const done =
     !!status && status.state !== "idle" && status.state !== "running";
   const when = status?.finished_at ?? status?.started_at;
@@ -121,51 +144,48 @@ export function Benchmark({ bench }: { bench: BenchmarkControl }) {
       <div className="gz-dg-head">
         <div>
           <h2 id="dg-bench" className="gz-dg-title">
-            Benchmark
+            {t("diagnostics.benchmark.title")}
           </h2>
-          <p className="gz-dg-sub">
-            Separates provider, decode and disk limits with a synthetic load
-          </p>
+          <p className="gz-dg-sub">{t("diagnostics.benchmark.sub")}</p>
         </div>
         <div className="gz-dg-actions">
           {running ? (
             <Badge tone="info" icon="loader">
-              Running
+              {t("diagnostics.benchmark.running")}
             </Badge>
           ) : when ? (
             <Badge tone="outline" icon="clock">
-              Last run {ago(when)}
+              {t("diagnostics.benchmark.lastRun", { when: ago(when) })}
             </Badge>
           ) : (
             <Badge tone="outline" icon="clock">
-              Never run
+              {t("diagnostics.benchmark.neverRun")}
             </Badge>
           )}
         </div>
       </div>
 
       {!available ? (
-        <p className="gz-dg-note">
-          The diagnostic benchmark is not available in this build.
-        </p>
+        <p className="gz-dg-note">{t("diagnostics.benchmark.unavailable")}</p>
       ) : (
         <>
           {done && status && <Measured status={status} />}
           {!done && !running && (
-            <p className="gz-dg-note">
-              Measures whether the network, the decoder or the disk limits your
-              downloads. It can briefly use bandwidth and CPU.
-            </p>
+            <p className="gz-dg-note">{t("diagnostics.benchmark.intro")}</p>
           )}
           <div role="status" aria-live="polite">
             {running && (
               <p className="gz-dg-note">
-                Running the benchmark. This takes a short while.
+                {t("diagnostics.benchmark.runningNote")}
               </p>
             )}
             {status?.state === "failed" && (
               <p className="gz-dg-bad">
-                The benchmark failed{status.error ? `: ${status.error}` : "."}
+                {status.error
+                  ? t("diagnostics.benchmark.failedWith", {
+                      error: status.error,
+                    })
+                  : t("diagnostics.benchmark.failed")}
               </p>
             )}
           </div>
@@ -177,22 +197,33 @@ export function Benchmark({ bench }: { bench: BenchmarkControl }) {
           {done && status?.verdict && (
             <div className="gz-dg-verdict">
               <p>
-                Most likely limit:{" "}
+                {t("diagnostics.benchmark.mostLikely")}{" "}
                 <strong>{words(status.verdict.cause)}</strong>
                 <span className="gz-dg-muted">
                   {" "}
-                  (confidence {confidence(status.verdict.confidence)})
+                  {t("diagnostics.benchmark.confidence", {
+                    value: confidence(status.verdict.confidence),
+                  })}
                 </span>
               </p>
               <p className="gz-dg-muted">
-                <strong>Uncertainty:</strong> {status.verdict.uncertainty}
+                <strong>{t("diagnostics.benchmark.uncertainty")}</strong>{" "}
+                {status.verdict.uncertainty}
               </p>
             </div>
           )}
           {done && status?.evidence && status.evidence.length > 0 && (
             <details className="gz-dg-details">
-              <summary>Benchmark evidence ({status.evidence.length})</summary>
-              <div role="region" aria-label="Benchmark evidence" tabIndex={0}>
+              <summary>
+                {t("diagnostics.benchmark.evidence", {
+                  count: status.evidence.length,
+                })}
+              </summary>
+              <div
+                role="region"
+                aria-label={t("diagnostics.benchmark.evidence.aria")}
+                tabIndex={0}
+              >
                 {status.evidence.map((e) => (
                   <div key={e.name} className="gz-kv gz-dg-ev">
                     <span>
@@ -206,8 +237,8 @@ export function Benchmark({ bench }: { bench: BenchmarkControl }) {
             </details>
           )}
           <Select
-            label="Next run"
-            options={MODES.map((m) => ({ value: m.value, label: m.label }))}
+            label={t("diagnostics.benchmark.nextRun")}
+            options={all.map((m) => ({ value: m.value, label: m.label }))}
             value={mode}
             disabled={running}
             hint={picked.cost}
@@ -220,7 +251,9 @@ export function Benchmark({ bench }: { bench: BenchmarkControl }) {
             disabled={starting || running}
             onClick={() => void bench.start(mode)}
           >
-            {running ? "Benchmark running…" : "Run benchmark"}
+            {running
+              ? t("diagnostics.benchmark.runningButton")
+              : t("diagnostics.benchmark.run")}
           </Button>
         </>
       )}

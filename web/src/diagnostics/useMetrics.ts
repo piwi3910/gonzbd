@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import { api } from "../api/client.ts";
 import { useLive } from "../events/useEventStream.ts";
+import { t } from "../i18n/index.ts";
 import type { MetricsSnapshot, MetricsSummary } from "./types.ts";
 
 /** Samples kept for the charts: 90 x 2 s is the last three minutes. */
@@ -47,16 +48,20 @@ export function useMetrics(): MetricsView {
           take(snap.summary);
       } catch (e) {
         if (!cancelled)
-          setError(e instanceof Error ? e.message : "Could not load metrics");
+          setError(
+            e instanceof Error
+              ? e.message
+              : t("diagnostics.useMetrics.loadError"),
+          );
       }
     };
     void load();
-    const t = setInterval(() => {
+    const timer = setInterval(() => {
       if (Date.now() - lastPush.current > FALLBACK_AFTER_MS) void load();
     }, FALLBACK_AFTER_MS);
     return () => {
       cancelled = true;
-      clearInterval(t);
+      clearInterval(timer);
     };
   }, [take]);
 

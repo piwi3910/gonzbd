@@ -2,6 +2,7 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import { api, ApiError } from "../api/client.ts";
 import type { MetricsSeries } from "../api/types.ts";
 import { useLive } from "../events/useEventStream.ts";
+import { t } from "../i18n/index.ts";
 import type {
   BenchMode,
   BenchmarkStatus,
@@ -50,14 +51,15 @@ function usePolled<T>(path: string): { data: T | null; error: string } {
           setState((s) => ({
             path,
             data: s.path === path ? s.data : null,
-            error: e instanceof Error ? e.message : "Could not load",
+            error:
+              e instanceof Error ? e.message : t("diagnostics.hooks.loadError"),
           })),
       );
     void load();
-    const t = setInterval(() => void load(), POLL_MS);
+    const timer = setInterval(() => void load(), POLL_MS);
     return () => {
       alive = false;
-      clearInterval(t);
+      clearInterval(timer);
     };
   }, [path, live.refetchTick]);
   // Data of another window is not shown for this one.
@@ -93,7 +95,7 @@ const PATH = "/api/v1/diagnostics/benchmark";
 export const BENCH_POLL_MS = 1500;
 
 const message = (e: unknown) =>
-  e instanceof Error ? e.message : "Something went wrong";
+  e instanceof Error ? e.message : t("common.somethingWentWrong");
 
 export interface BenchmarkControl {
   status: BenchmarkStatus | null;
@@ -145,8 +147,8 @@ export function useBenchmark(): BenchmarkControl {
   const running = status?.state === "running";
   useEffect(() => {
     if (!running) return;
-    const t = setInterval(() => void load(), BENCH_POLL_MS);
-    return () => clearInterval(t);
+    const timer = setInterval(() => void load(), BENCH_POLL_MS);
+    return () => clearInterval(timer);
   }, [running, load]);
 
   const start = useCallback(

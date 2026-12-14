@@ -3,6 +3,7 @@ import { api } from "../api/client.ts";
 import type { Account, ServerEntry, TestResult } from "../api/types.ts";
 import { Alert, Button, EmptyState, Modal, Skeleton } from "../ds/index.ts";
 import { useLive } from "../events/useEventStream.ts";
+import { t } from "../i18n/index.ts";
 import { navigate } from "../router.ts";
 import { PageHead } from "../shell/PageHead.tsx";
 import { AccountsCard } from "./AccountsCard.tsx";
@@ -21,7 +22,7 @@ import "../queue/queue.css";
 import "./servers.css";
 
 const message = (e: unknown) =>
-  e instanceof Error ? e.message : "Something went wrong";
+  e instanceof Error ? e.message : t("common.somethingWentWrong");
 
 type Deleting =
   | { kind: "server"; server: ServerEntry }
@@ -80,7 +81,12 @@ export function Servers() {
       await load();
       reloadAccounts();
     } catch (e) {
-      setError(`Could not delete ${s.name || s.host}: ${message(e)}`);
+      setError(
+        t("servers.page.error.delete", {
+          name: s.name || s.host,
+          error: message(e),
+        }),
+      );
     }
   }
 
@@ -93,7 +99,12 @@ export function Servers() {
       await load();
       reloadAccounts();
     } catch (e) {
-      setError(`Could not delete the account ${a.name}: ${message(e)}`);
+      setError(
+        t("servers.page.error.deleteAccount", {
+          name: a.name,
+          error: message(e),
+        }),
+      );
     }
   }
 
@@ -106,7 +117,12 @@ export function Servers() {
         body: { ...s, enabled },
       });
     } catch (e) {
-      setError(`Could not change ${s.name || s.host}: ${message(e)}`);
+      setError(
+        t("servers.page.error.change", {
+          name: s.name || s.host,
+          error: message(e),
+        }),
+      );
     }
     await load();
   }
@@ -155,14 +171,18 @@ export function Servers() {
 
   const tunerOn = ids.some((id) => tuning[id]);
   const sub = loaded
-    ? `${servers.length} ${servers.length === 1 ? "server" : "servers"} · ${allowedConnections(servers, accounts)} connections allowed · tuner ${tunerOn ? "on" : "off"} · missing articles retry on fallback servers by priority`
+    ? t("servers.page.sub", {
+        servers: servers.length,
+        conns: allowedConnections(servers, accounts),
+        tuner: tunerOn ? "on" : "off",
+      })
     : undefined;
 
   return (
     <>
       <PageHead
-        eyebrow="Sources"
-        title="Servers"
+        eyebrow={t("servers.page.eyebrow")}
+        title={t("servers.page.title")}
         sub={sub}
         actions={
           <>
@@ -172,7 +192,7 @@ export function Servers() {
               icon="folder-input"
               onClick={() => navigate("import")}
             >
-              Import from SABnzbd
+              {t("servers.page.import")}
             </Button>
             <Button
               variant="secondary"
@@ -181,16 +201,16 @@ export function Servers() {
               disabled={servers.length === 0}
               onClick={() => servers.forEach((s) => void test(s))}
             >
-              Test all
+              {t("servers.page.testAll")}
             </Button>
             <Button size="sm" icon="plus" onClick={startAdd}>
-              Add server
+              {t("servers.page.add")}
             </Button>
           </>
         }
       />
       {error && (
-        <Alert tone="bad" title="Something went wrong">
+        <Alert tone="bad" title={t("common.somethingWentWrong")}>
           {error}
         </Alert>
       )}
@@ -201,7 +221,7 @@ export function Servers() {
             <div
               className="gz-srvgrid"
               role="status"
-              aria-label="Loading servers"
+              aria-label={t("servers.page.loading")}
             >
               {[0, 1].map((i) => (
                 <div key={i} className="az-card gz-srv">
@@ -213,11 +233,11 @@ export function Servers() {
             <section className="az-card gz-panel">
               <EmptyState
                 icon="server"
-                title="No servers yet"
-                description="Add your Usenet provider to start downloading."
+                title={t("servers.page.empty.title")}
+                description={t("servers.page.empty.description")}
                 action={
                   <Button size="sm" icon="plus" onClick={startAdd}>
-                    Add server
+                    {t("servers.page.add")}
                   </Button>
                 }
               />
@@ -288,8 +308,8 @@ export function Servers() {
         <Modal
           title={
             deleting.kind === "server"
-              ? "Delete this server?"
-              : "Delete this account?"
+              ? t("servers.page.delete.server.title")
+              : t("servers.page.delete.account.title")
           }
           width={420}
           onClose={() => setDeleting(null)}
@@ -300,7 +320,7 @@ export function Servers() {
                 size="sm"
                 onClick={() => setDeleting(null)}
               >
-                Cancel
+                {t("common.cancel")}
               </Button>
               <Button
                 variant="danger"
@@ -313,8 +333,8 @@ export function Servers() {
                 }
               >
                 {deleting.kind === "server"
-                  ? "Delete server"
-                  : "Delete account"}
+                  ? t("servers.page.delete.server.confirm")
+                  : t("servers.page.delete.account.confirm")}
               </Button>
             </>
           }
@@ -322,12 +342,13 @@ export function Servers() {
           {deleting.kind === "server" ? (
             <p>
               <strong>{deleting.server.name || deleting.server.host}</strong>{" "}
-              will be removed. Jobs already downloaded are not affected.
+              {t("servers.page.delete.server.body")}
             </p>
           ) : (
             <p>
-              The account <strong>{deleting.account.name}</strong> is removed.
-              Its servers stay and each uses its own connection limit.
+              {t("servers.page.delete.account.bodyBefore")}{" "}
+              <strong>{deleting.account.name}</strong>{" "}
+              {t("servers.page.delete.account.bodyAfter")}
             </p>
           )}
         </Modal>

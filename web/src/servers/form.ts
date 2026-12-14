@@ -4,6 +4,7 @@ import type {
   Role,
   ServerEntry,
 } from "../api/types.ts";
+import { t } from "../i18n/index.ts";
 
 /** What the API shows in place of a stored password. */
 export const MASK = "********";
@@ -184,24 +185,23 @@ export type FieldErrors = Partial<Record<string, string>>;
  */
 export function validate(v: FormValues): FieldErrors {
   const e: FieldErrors = {};
-  if (v.host.trim() === "") e.host = "The host name is required";
+  if (v.host.trim() === "") e.host = t("servers.form.error.host");
   const port = intOf(v.port);
   if (port === null || port < 1 || port > 65535)
-    e.port = "The port must be between 1 and 65535";
+    e.port = t("servers.form.error.port");
   const conns = intOf(v.maxConns);
   if (conns === null || conns < 1)
-    e.max_conns = "At least one connection is required";
+    e.max_conns = t("servers.form.error.maxConns");
   const depth = v.pipelineDepth.trim() === "" ? 0 : intOf(v.pipelineDepth);
   if (depth === null || depth < 0)
-    e.pipeline_depth = "The pipeline depth must be at least 1";
-  if (intOf(v.priority) === null)
-    e.priority = "The priority must be a whole number";
+    e.pipeline_depth = t("servers.form.error.pipelineDepth");
+  if (intOf(v.priority) === null) e.priority = t("servers.form.error.priority");
   const ret = intOf(v.retentionDays || "0");
   if (ret === null || ret < 0)
-    e.retention_days = "Retention cannot be negative";
+    e.retention_days = t("servers.form.error.retention");
 
   if (v.providerGroup.trim().length > 64)
-    e.provider_group = "The group name is at most 64 characters";
+    e.provider_group = t("servers.form.error.providerGroup");
   const proxy = v.proxy.trim();
   if (proxy !== "") {
     try {
@@ -209,37 +209,36 @@ export function validate(v: FormValues): FieldErrors {
       if (!/^socks5h?:$/.test(u.protocol) || u.hostname === "")
         throw new Error("scheme");
     } catch {
-      e.proxy = "Use a socks5:// address, for example socks5://proxy.lan:1080";
+      e.proxy = t("servers.form.error.proxy");
     }
   }
 
   if (v.accountId === NEW_ACCOUNT) {
     if (v.newAccountName.trim() === "")
-      e.account_name = "The account name is required";
+      e.account_name = t("servers.form.error.accountName");
     const max = intOf(v.newAccountMax);
     if (max === null || max < 1)
-      e.account_max =
-        "An account needs a shared connection limit of at least 1";
+      e.account_max = t("servers.form.error.accountMax");
   }
 
   if (v.costAmount.trim() !== "") {
     const cost = Number(v.costAmount);
     if (!Number.isFinite(cost) || cost < 0)
-      e.cost = "The cost cannot be negative";
+      e.cost = t("servers.form.error.costNegative");
     else if (!/^[A-Za-z]{3}$/.test(v.costCurrency.trim()))
-      e.cost = "The currency must be a three letter code such as USD";
+      e.cost = t("servers.form.error.currency");
   }
 
   const amount = v.quotaAmount.trim() === "" ? 0 : Number(v.quotaAmount);
   if (!Number.isFinite(amount) || amount < 0)
-    e.quota_bytes = "The quota cannot be negative";
+    e.quota_bytes = t("servers.form.error.quotaNegative");
   else if (v.quotaPeriod === "none" && amount !== 0)
-    e.quota_period = "Choose daily, weekly or monthly for a quota";
+    e.quota_period = t("servers.form.error.quotaPeriod");
   const day = intOf(v.quotaResetDay || "0");
   if (v.quotaPeriod === "weekly" && (day === null || day < 0 || day > 6))
-    e.quota_reset_day = "The weekday must be Sunday to Saturday";
+    e.quota_reset_day = t("servers.form.error.weekday");
   if (v.quotaPeriod === "monthly" && (day === null || day < 1 || day > 28))
-    e.quota_reset_day = "The day of month must be between 1 and 28";
+    e.quota_reset_day = t("servers.form.error.monthDay");
   return e;
 }
 

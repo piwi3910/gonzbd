@@ -1,13 +1,14 @@
 import type { TestResult } from "../api/types.ts";
 import { Alert, Spinner } from "../ds/index.ts";
+import { t } from "../i18n/index.ts";
 
-const FAILED: Record<string, string> = {
-  dns: "Server not found",
-  tcp: "Could not connect",
-  proxy: "Proxy failed",
-  tls: "Secure connection failed",
-  auth: "Authentication failed",
-};
+const failed = (): Record<string, string> => ({
+  dns: t("servers.testAlert.dns"),
+  tcp: t("servers.testAlert.tcp"),
+  proxy: t("servers.testAlert.proxy"),
+  tls: t("servers.testAlert.tls"),
+  auth: t("servers.testAlert.auth"),
+});
 
 const DAY_MS = 86_400_000;
 
@@ -24,13 +25,13 @@ export function TestAlert({
   if (pending) {
     return (
       <p role="status" className="gz-testing">
-        <Spinner size={14} /> Testing the connection…
+        <Spinner size={14} /> {t("servers.testAlert.testing")}
       </p>
     );
   }
   if (error) {
     return (
-      <Alert tone="bad" title="The test could not run">
+      <Alert tone="bad" title={t("servers.testAlert.error")}>
         {error}
       </Alert>
     );
@@ -38,7 +39,10 @@ export function TestAlert({
   if (!result) return null;
   if (!result.ok) {
     return (
-      <Alert tone="bad" title={FAILED[result.stage] ?? "The test failed"}>
+      <Alert
+        tone="bad"
+        title={failed()[result.stage] ?? t("servers.testAlert.failed")}
+      >
         {result.message}
         {certNote(result)}
       </Alert>
@@ -52,15 +56,15 @@ export function TestAlert({
       tone={left !== null && left < 14 ? "warn" : "good"}
       title={
         result.latency_ms !== undefined
-          ? `Connected in ${result.latency_ms} ms`
-          : "Connected"
+          ? t("servers.testAlert.connectedIn", { ms: result.latency_ms })
+          : t("servers.testAlert.connected")
       }
     >
       {certNote(result)}
       {result.message}. {routeNote(result)}{" "}
       {result.retention_days == null
-        ? "The server does not report its retention."
-        : `Retention: ${result.retention_days} days.`}
+        ? t("servers.testAlert.noRetention")
+        : t("servers.testAlert.retention", { days: result.retention_days })}
     </Alert>
   );
 }
@@ -70,15 +74,23 @@ export function routeNote(r: TestResult): string {
   const parts: string[] = [];
   if (r.address_family)
     parts.push(
-      `Used ${r.address_family}${r.address ? ` (${r.address})` : ""}${
-        r.ip_version && r.ip_version !== "auto" ? ", as set" : ""
-      }`,
+      t("servers.testAlert.used", {
+        family: r.address_family,
+        address: r.address ? ` (${r.address})` : "",
+        asSet: r.ip_version && r.ip_version !== "auto" ? "yes" : "no",
+      }),
     );
   else if (r.ip_version && r.ip_version !== "auto")
     parts.push(
-      `Address family set to ${r.ip_version === "ipv4" ? "IPv4" : "IPv6"}`,
+      t("servers.testAlert.familySet", {
+        family: r.ip_version === "ipv4" ? "IPv4" : "IPv6",
+      }),
     );
-  parts.push(r.proxy ? `Through the SOCKS5 proxy ${r.proxy}` : "No proxy");
+  parts.push(
+    r.proxy
+      ? t("servers.testAlert.proxyUsed", { proxy: r.proxy })
+      : t("servers.testAlert.noProxy"),
+  );
   return `${parts.join(". ")}.`;
 }
 
@@ -90,8 +102,8 @@ function certNote(r: TestResult): string {
     const when = d.toISOString().slice(0, 10);
     parts.push(
       d.getTime() < Date.now()
-        ? `certificate expired on ${when}`
-        : `certificate valid until ${when}`,
+        ? t("servers.testAlert.certExpired", { date: when })
+        : t("servers.testAlert.certValid", { date: when }),
     );
   }
   return `${parts.join(", ")}. `;
