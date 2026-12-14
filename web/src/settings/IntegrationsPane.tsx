@@ -5,13 +5,11 @@ import {
   Button,
   IconButton,
   Input,
-  Modal,
   SettingsRow,
   SettingsSection,
   Switch,
 } from "../ds/index.ts";
 import { api, type SessionState } from "../api/client.ts";
-import type { HistoryDeleteResult, HistorySummary } from "../api/types.ts";
 import { formatClock } from "../format.ts";
 import type { Push } from "./common.tsx";
 import { errorField, errorText } from "./helpers.ts";
@@ -24,8 +22,7 @@ import {
 } from "./integrations.ts";
 import type { StorageSettingsReply } from "./storageSettings.ts";
 import { KeyRow, useKeys } from "./keys.tsx";
-import { NotificationsSlot } from "./NotificationsSlot.tsx";
-import { WatchSection } from "./WatchSection.tsx";
+import { ClientKeysBox } from "./ClientKeysBox.tsx";
 import { PathInput } from "../ui/PathInput.tsx";
 
 export interface SeenClient {
@@ -59,7 +56,7 @@ export function mergeClients(list: SeenClient[]): SeenClient[] {
 const version = (v: string) => (v ? ` ${/^\d/.test(v) ? "v" : ""}${v}` : "");
 
 /** True for a viewer: the server refuses them every change, so the controls say so. */
-function useReadOnly(): boolean {
+export function useReadOnly(): boolean {
   const [viewer, setViewer] = useState(false);
   useEffect(() => {
     let off = false;
@@ -143,7 +140,7 @@ export function SonarrSection({
         },
       );
       settings.set(next);
-      push({ tone: "good", title: "Media manager settings saved" });
+      push({ tone: "good", title: "API access settings saved" });
     } catch (e) {
       if (errorField(e) === "path_mappings") setError(errorText(e));
       else push({ tone: "bad", title: "Could not save", body: errorText(e) });
@@ -158,13 +155,13 @@ export function SonarrSection({
   return (
     <>
       <SettingsSection
-        title="Media managers"
-        description={`They connect as a SABnzbd download client. Use ${hostText()}, and the key below.`}
+        title="API access"
+        description={`Other tools reach gonzbd through its SABnzbd-compatible API at ${hostText()}, with the key below.`}
         footer={
           <Button
             size="sm"
             icon="check"
-            aria-label="Save media manager settings"
+            aria-label="Save API access settings"
             disabled={busy || viewer || !loaded}
             onClick={() => void save()}
           >
@@ -175,7 +172,7 @@ export function SonarrSection({
       >
         <SettingsRow
           label="Clients seen"
-          description={`Detected from API calls in the last ${window_} h`}
+          description={`Tools that called the API in the last ${window_} h`}
         >
           <span className="gz-set-badges">
             {clients.error && (
@@ -214,7 +211,7 @@ export function SonarrSection({
         )}
         <SettingsRow
           label="Report failures"
-          description="Your media manager searches for another release"
+          description="Failed jobs are reported as failed through the API, so the tool that added them can pick another release"
         >
           <Switch
             checked={report}
@@ -224,8 +221,8 @@ export function SonarrSection({
           />
         </SettingsRow>
         <SettingsRow
-          label="Path seen by your media manager"
-          description="When its container mounts downloads elsewhere"
+          label="Path seen by the tool"
+          description="When the tool's container mounts downloads elsewhere"
         >
           <div className="gz-set-inline gz-set-inline--nowrap">
             <div className="gz-set-w--path" ref={pathRef}>
@@ -236,7 +233,7 @@ export function SonarrSection({
                 placeholder={completeDir || "/data/usenet/complete"}
                 disabled={viewer || !completeDir}
                 error={error && extras.length === 0 ? error : undefined}
-                aria-label="Path seen by your media manager"
+                aria-label="Path seen by the tool"
                 onChange={(e) => setPrimary(e.target.value)}
               />
             </div>
@@ -273,7 +270,7 @@ export function SonarrSection({
                   value={m.to}
                   placeholder="/tv"
                   disabled={viewer}
-                  aria-label={`Path seen by your media manager ${i + 1}`}
+                  aria-label={`Path seen by the tool ${i + 1}`}
                   onChange={(e) => setExtra(i, { to: e.target.value })}
                 />
               </div>
@@ -297,174 +294,13 @@ export function SonarrSection({
   );
 }
 
-function ResetSection({ push }: { push: Push }) {
-  const [asking, setAsking] = useState(false);
-  const [total, setTotal] = useState<number | null>(null);
-  const [busy, setBusy] = useState(false);
-  const [forget, setForget] = useState(false);
+/** The per-app keys are admin-only: the server refuses them to a viewer. */
+function ApiKeysPerApp({ push }: { push: Push }) {
   const viewer = useReadOnly();
-  const summary = useLoad<HistorySummary>("/api/v1/history/summary");
-  const rows = summary.data?.total;
-
-  async function resetStats() {
-    setBusy(true);
-    try {
-      await api("/api/v1/stats/reset", {
-        method: "POST",
-        body: { confirm: true },
-      });
-      push({
-        tone: "good",
-        title: "Server statistics reset",
-        body: "Rollups, server counters and tuner learning were cleared.",
-      });
-    } catch (e) {
-      push({
-        tone: "bad",
-        title: "Could not reset the statistics",
-        body: errorText(e),
-      });
-    } finally {
-      setBusy(false);
-      setForget(false);
-    }
-  }
-
-  async function ask() {
-    setAsking(true);
-    setTotal(null);
-    try {
-      const s = await api<HistorySummary>("/api/v1/history/summary");
-      setTotal(s.total);
-    } catch {
-      setTotal(null);
-    }
-  }
-
-  async function clear() {
-    setBusy(true);
-    try {
-      const r = await api<HistoryDeleteResult>("/api/v1/history", {
-        method: "DELETE",
-        body: {
-          filter: { outcome: "completed,failed,cancelled" },
-          delete_files: false,
-        },
-      });
-      push({
-        tone: "good",
-        title: `Removed ${r.deleted} ${r.deleted === 1 ? "row" : "rows"} from history`,
-        body: "Files on disk were left alone.",
-      });
-      summary.reload();
-    } catch (e) {
-      push({
-        tone: "bad",
-        title: "Could not clear history",
-        body: errorText(e),
-      });
-    } finally {
-      setBusy(false);
-      setAsking(false);
-    }
-  }
-
-  return (
-    <>
-      <SettingsSection
-        title="Reset"
-        danger
-        description="These cannot be undone"
-      >
-        <SettingsRow
-          label="Clear history"
-          description={
-            rows === undefined
-              ? "Removes every finished job from History; downloaded files stay on disk"
-              : `Removes ${rows.toLocaleString("en-US")} ${rows === 1 ? "row" : "rows"}; files stay on disk`
-          }
-        >
-          <Button
-            variant="danger"
-            size="sm"
-            icon="trash-2"
-            onClick={() => void ask()}
-          >
-            Clear history
-          </Button>
-        </SettingsRow>
-        <SettingsRow
-          label="Forget server statistics"
-          description="Resets counters and tuner learning"
-        >
-          <Button
-            variant="danger"
-            size="sm"
-            icon="rotate-ccw"
-            disabled={viewer}
-            onClick={() => setForget(true)}
-          >
-            Reset statistics
-          </Button>
-        </SettingsRow>
-      </SettingsSection>
-      {forget && (
-        <Modal
-          title="Forget the server statistics?"
-          onClose={() => setForget(false)}
-          actions={
-            <>
-              <Button variant="ghost" onClick={() => setForget(false)}>
-                Cancel
-              </Button>
-              <Button
-                variant="danger"
-                icon="rotate-ccw"
-                disabled={busy}
-                onClick={() => void resetStats()}
-              >
-                Reset statistics
-              </Button>
-            </>
-          }
-        >
-          This empties the Statistics charts, sets every server&apos;s article
-          counters to zero and makes the connection tuner learn from scratch.
-          Jobs, history, quota usage and manual connection limits stay. It
-          cannot be undone.
-        </Modal>
-      )}
-      {asking && (
-        <Modal
-          title="Clear the whole history?"
-          onClose={() => setAsking(false)}
-          actions={
-            <>
-              <Button variant="ghost" onClick={() => setAsking(false)}>
-                Cancel
-              </Button>
-              <Button
-                variant="danger"
-                icon="trash-2"
-                disabled={busy}
-                onClick={() => void clear()}
-              >
-                Clear history
-              </Button>
-            </>
-          }
-        >
-          {total === null
-            ? "Every finished job is removed from History."
-            : `Removes ${total.toLocaleString()} rows from History.`}{" "}
-          Files in the complete folder are not touched.
-        </Modal>
-      )}
-    </>
-  );
+  return viewer ? null : <ClientKeysBox push={push} />;
 }
 
-/** The media managers pane of the Settings artboard. */
+/** The API access pane of the Settings artboard. */
 export function IntegrationsPane({
   push,
   row = "",
@@ -475,9 +311,7 @@ export function IntegrationsPane({
   return (
     <>
       <SonarrSection push={push} row={row} />
-      <NotificationsSlot />
-      <WatchSection push={push} />
-      <ResetSection push={push} />
+      <ApiKeysPerApp push={push} />
     </>
   );
 }

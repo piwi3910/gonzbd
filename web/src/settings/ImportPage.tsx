@@ -112,7 +112,8 @@ function ResultView({
         {result.backup
           ? `A backup named ${result.backup} was made first. `
           : ""}
-        Change the host in your media managers to this one so they use gonzbd.
+        Change the host in the apps that use the API to this one so they use
+        gonzbd.
       </Alert>
       <Box plain title="What was imported">
         <div

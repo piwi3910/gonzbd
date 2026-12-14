@@ -22,7 +22,7 @@ export interface PostProcessSettings {
 }
 
 const ACTIONS = [
-  { value: "fail", label: "Fail early and tell your media manager" },
+  { value: "fail", label: "Fail early and report it through the API" },
   { value: "pause", label: "Pause and ask me" },
   { value: "download", label: "Download anyway" },
 ];
@@ -178,7 +178,7 @@ export function PostProcessSection({
           </SettingsRow>
           <SettingsRow
             label="Fail early threshold"
-            description="Report failure to your media manager right away"
+            description="Report failure through the API right away"
           >
             <div className="gz-set-w gz-set-w--120">
               <Input

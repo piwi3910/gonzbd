@@ -371,16 +371,16 @@ function StorageStep({ state, reload, next, back }: StepProps) {
   );
 }
 
-/** Step 4: connect your media manager; the step is done when one calls. */
+/** Step 4: connect an app to the API; the step is done when one calls. */
 function AppsStep({ state, reload, next, back }: StepProps) {
   const connected = done(state, "apps");
   const origin = window.location.origin;
   return (
     <>
       <p className="gz-setup__lead">
-        Your media manager talks to gonzbd as a SABnzbd download client. In it,
-        add a SABnzbd client with this address and your API key (it is on the
-        Media managers pane of Settings).
+        Other tools reach gonzbd through its SABnzbd-compatible API. In the
+        tool, add a SABnzbd download client with this address and your API key
+        (it is on the API access pane of Settings).
       </p>
       <div className="gz-setup__list">
         <div className="gz-setup__item">
@@ -399,8 +399,8 @@ function AppsStep({ state, reload, next, back }: StepProps) {
         </Alert>
       ) : (
         <p role="status" className="gz-setup__hint">
-          <Icon name="loader" size={13} /> Waiting for the first call from your
-          media manager. This page notices it by itself.
+          <Icon name="loader" size={13} /> Waiting for the first call to the
+          API. This page notices it by itself.
         </p>
       )}
       <Footer
@@ -463,8 +463,8 @@ function AccountStep({ state, next, username }: StepProps) {
   return (
     <>
       <Alert tone="good" title="The administrator account exists">
-        {username ? `You are signed in as ${username}. ` : ""}Passwords and API
-        keys are managed under Settings, Users and keys.
+        {username ? `You are signed in as ${username}. ` : ""} keys are managed
+        under Settings, Users.
       </Alert>
       <div className="gz-setup__foot">
         <span />
@@ -536,7 +536,7 @@ const TITLES = [
   "Your administrator account",
   "Add your first Usenet server",
   "Check the folders and add categories",
-  "Connect your media manager",
+  "Connect an app",
   "You are all set",
 ];
 

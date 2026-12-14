@@ -24,7 +24,7 @@ const hits = [
     kind: "setting",
     id: "setting:users:Password and sign-in",
     title: "Password and sign-in",
-    hint: "Users and keys",
+    hint: "Users",
     icon: "key",
     href: "#/settings/users",
     score: 1,

@@ -32,7 +32,7 @@ function setup(
 
 describe("Settings layout", () => {
   // A pane missing from the navigation would be unreachable.
-  it("lists the artboard's groups and panes and opens on Media managers", async () => {
+  it("lists the artboard's groups and panes and opens on API access", async () => {
     setup();
     const nav = screen.getByRole("navigation", { name: "Settings" });
     for (const group of ["Core", "Connect", "Security", "System"])
@@ -43,11 +43,11 @@ describe("Settings layout", () => {
       "Scheduling",
       "Storage and categories",
       "Post-processing",
-      "Media managers",
+      "API access",
       "Notifications",
       "Webhooks and app",
       "Watched folder",
-      "Users and keys",
+      "Users",
       "Network and proxy",
       "Backup and import",
       "Appearance",
@@ -56,13 +56,13 @@ describe("Settings layout", () => {
       expect(within(nav).getByRole("button", { name: label })).toBeTruthy();
     expect(
       within(nav)
-        .getByRole("button", { name: "Media managers" })
+        .getByRole("button", { name: "API access" })
         .getAttribute("aria-current"),
     ).toBe("page");
     expect(
-      await screen.findByRole("heading", { name: "Media managers" }),
+      await screen.findByRole("heading", { name: "API access" }),
     ).toBeTruthy();
-    expect(screen.getByRole("heading", { name: "Reset" })).toBeTruthy();
+    expect(screen.queryByRole("heading", { name: "Reset" })).toBeNull();
   });
 
   // The route decides the pane, so deep links and the old routes keep working.

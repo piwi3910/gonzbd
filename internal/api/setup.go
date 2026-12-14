@@ -29,7 +29,7 @@ var setupSteps = []struct{ id, label string }{
 	{"server", "A server added and tested"},
 	{"storage", "Storage folders checked"},
 	{"categories", "Categories"},
-	{"apps", "Media manager connected"},
+	{"apps", "An app connected"},
 }
 
 func (a *API) setupRoutes(h func(string, http.HandlerFunc)) {

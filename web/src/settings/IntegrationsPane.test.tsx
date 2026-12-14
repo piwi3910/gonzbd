@@ -53,12 +53,10 @@ describe("Report failures and path mapping", () => {
     const sw = await screen.findByRole("switch", { name: "Report failures" });
     expect((sw as HTMLInputElement).checked).toBe(true);
     await userEvent.click(sw);
-    const path = await screen.findByLabelText(
-      "Path seen by your media manager",
-    );
+    const path = await screen.findByLabelText("Path seen by the tool");
     await userEvent.type(path, "/data/usenet/complete");
     await userEvent.click(
-      screen.getByRole("button", { name: "Save media manager settings" }),
+      screen.getByRole("button", { name: "Save API access settings" }),
     );
     await waitFor(() =>
       expect(sent(api, "PUT", "/api/v1/settings/integrations")).toEqual({
@@ -68,9 +66,7 @@ describe("Report failures and path mapping", () => {
         ],
       }),
     );
-    expect(
-      await screen.findByText("Media manager settings saved"),
-    ).toBeTruthy();
+    expect(await screen.findByText("API access settings saved")).toBeTruthy();
   });
 
   it("shows the stored mapping of the complete folder and several more", async () => {
@@ -84,18 +80,15 @@ describe("Report failures and path mapping", () => {
       },
     });
     const path = (await screen.findByLabelText(
-      "Path seen by your media manager",
+      "Path seen by the tool",
     )) as HTMLInputElement;
     await waitFor(() => expect(path.value).toBe("/data/usenet/complete"));
     expect(
       (screen.getByLabelText("gonzbd path 1") as HTMLInputElement).value,
     ).toBe("/downloads/complete/tv");
     expect(
-      (
-        screen.getByLabelText(
-          "Path seen by your media manager 1",
-        ) as HTMLInputElement
-      ).value,
+      (screen.getByLabelText("Path seen by the tool 1") as HTMLInputElement)
+        .value,
     ).toBe("/tv");
   });
 
@@ -111,7 +104,7 @@ describe("Report failures and path mapping", () => {
           { status: 400 },
         ),
     });
-    await screen.findByLabelText("Path seen by your media manager");
+    await screen.findByLabelText("Path seen by the tool");
     await userEvent.click(
       screen.getByRole("button", { name: "Add another path mapping" }),
     );
@@ -120,11 +113,11 @@ describe("Report failures and path mapping", () => {
       "/downloads/tv",
     );
     await userEvent.type(
-      screen.getByLabelText("Path seen by your media manager 1"),
+      screen.getByLabelText("Path seen by the tool 1"),
       "tv",
     );
     await userEvent.click(
-      screen.getByRole("button", { name: "Save media manager settings" }),
+      screen.getByRole("button", { name: "Save API access settings" }),
     );
     expect(
       await screen.findByText(/the client path must be absolute/),
@@ -140,9 +133,7 @@ describe("Report failures and path mapping", () => {
 
   it("focuses the path row when the palette opens it", async () => {
     setup({}, "integrations/path-mapping");
-    const path = await screen.findByLabelText(
-      "Path seen by your media manager",
-    );
+    const path = await screen.findByLabelText("Path seen by the tool");
     await waitFor(() => expect(document.activeElement).toBe(path));
   });
 
@@ -169,7 +160,7 @@ describe("Report failures and path mapping", () => {
   it("leaves the controls off for a viewer", async () => {
     setup({ "GET /api/v1/auth/session": { ...admin, role: "viewer" } });
     const save = await screen.findByRole("button", {
-      name: "Save media manager settings",
+      name: "Save API access settings",
     });
     await waitFor(() =>
       expect((save as HTMLButtonElement).disabled).toBe(true),
@@ -182,19 +173,40 @@ describe("Report failures and path mapping", () => {
       ).disabled,
     ).toBe(true);
     expect(
-      (
-        screen.getByRole("button", {
-          name: "Reset statistics",
-        }) as HTMLButtonElement
-      ).disabled,
-    ).toBe(true);
+      screen.queryByRole("button", { name: "Reset statistics" }),
+    ).toBeNull();
+    expect(screen.queryByLabelText("Watched folder")).toBeNull();
   });
 });
 
+// The reset section lives at the bottom of General.
+const setupGeneral = (extra: Record<string, unknown> = {}) =>
+  setup(
+    {
+      "GET /api/v1/settings/general": {
+        instance_name: "gonzbd",
+        time_zone: "UTC",
+        host_time_zone: "UTC",
+        base_url: "",
+        base_url_running: "",
+        base_url_provisioned: false,
+        restart_required: false,
+      },
+      ...extra,
+    },
+    "general",
+  );
+
 describe("Forget server statistics", () => {
+  it("renders on General and not on API access", async () => {
+    setupGeneral();
+    expect(await screen.findByRole("heading", { name: "Reset" })).toBeTruthy();
+    expect(screen.getByRole("button", { name: "Clear history" })).toBeTruthy();
+  });
+
   // Resetting cannot be undone: nothing is sent before the confirmation, and it says so in the request.
   it("says how many history rows Clear history removes", async () => {
-    setup({
+    setupGeneral({
       "GET /api/v1/history/summary": {
         total: 1284,
         completed: 1200,
@@ -208,7 +220,7 @@ describe("Forget server statistics", () => {
   });
 
   it("resets only after confirming", async () => {
-    const api = setup({ "POST /api/v1/stats/reset": { reset: true } });
+    const api = setupGeneral({ "POST /api/v1/stats/reset": { reset: true } });
     await userEvent.click(
       await screen.findByRole("button", { name: "Reset statistics" }),
     );
@@ -242,7 +254,7 @@ describe("Forget server statistics", () => {
   });
 
   it("says when the reset is refused", async () => {
-    setup({
+    setupGeneral({
       "POST /api/v1/stats/reset": () =>
         new Response(JSON.stringify({ error: "this account is read-only" }), {
           status: 403,
