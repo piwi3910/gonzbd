@@ -21,6 +21,10 @@ type FeedRequest struct {
 	// Header adds request headers (an indexer's key for a Prowlarr call, an
 	// Accept type); they replace the defaults of the same name.
 	Header map[string]string
+	// TrustHosts are host:port values (see HostPort) whose private addresses
+	// this request may reach although url_fetch_allow_private is off; a
+	// redirect to another host is not trusted.
+	TrustHosts []string
 }
 
 // FeedResponse is the answer to a FeedRequest.
@@ -51,8 +55,9 @@ func (s *Service) FetchFeed(ctx context.Context, fr FeedRequest) (FeedResponse, 
 	if limit <= 0 {
 		limit = 8 << 20
 	}
-	ctx, cancel := context.WithTimeout(ctx, s.o.FetchTimeout)
+	ctx, cancel := context.WithTimeout(WithTrustedHosts(ctx, fr.TrustHosts...), s.o.FetchTimeout)
 	defer cancel()
+	trustFrom(ctx).enter(u)
 	req, err := http.NewRequestWithContext(ctx, http.MethodGet, u.String(), http.NoBody)
 	if err != nil {
 		return FeedResponse{}, clean(err)

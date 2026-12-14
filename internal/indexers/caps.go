@@ -101,6 +101,13 @@ func (e *Error) Error() string {
 	return e.Message
 }
 
+// isLimitText reports an error description that says a request limit is used
+// up. The Newznab specification lists no code for it, and implementations
+// differ: nZEDb answers code 429 "Request limit reached (n/max)"
+// (nZEDb/nZEDb www/pages/api.php, showApiError(429, ...)) and NNTmux
+// (newznab-tmux) answers code 500 with the same text
+// (app/Http/Controllers/Api/ApiController.php, showApiError(500, ...)).
+// So the text decides, with code 429 also taken as a limit.
 func isLimitText(s string) bool {
 	s = strings.ToLower(s)
 	for _, w := range []string{"limit", "too many requests", "quota"} {
