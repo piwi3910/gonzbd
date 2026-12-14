@@ -7649,6 +7649,10 @@ components:
         path_mappings:
           type: array
           items: { $ref: "#/components/schemas/PathMapping" }
+        local_folders:
+          type: array
+          items: { type: string }
+          description: Extra absolute folders the SABnzbd API call addlocalfile may read NZB files from, besides the watched, incomplete and complete folders.
     IntegrationSettingsUpdate:
       type: object
       properties:
@@ -7656,6 +7660,10 @@ components:
         path_mappings:
           type: array
           items: { $ref: "#/components/schemas/PathMapping" }
+        local_folders:
+          type: array
+          items: { type: string }
+          description: Extra absolute folders the SABnzbd API call addlocalfile may read NZB files from, besides the watched, incomplete and complete folders.
     PathMapping:
       type: object
       properties:

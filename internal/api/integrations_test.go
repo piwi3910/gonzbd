@@ -37,7 +37,12 @@ func TestIntegrationSettingsEndpoint(t *testing.T) {
 	if got.ReportFailures || len(got.PathMappings) != 2 {
 		t.Fatalf("a field left out must keep its value: %+v", got)
 	}
+	e.json(t, "PUT", "/api/v1/settings/integrations", `{"local_folders":["/data/nzbs/","/data/nzbs","/mnt/in"]}`, 200, &got)
+	if len(got.LocalFolders) != 2 || got.LocalFolders[0] != "/data/nzbs" || got.ReportFailures || len(got.PathMappings) != 2 {
+		t.Fatalf("local folders = %+v", got)
+	}
 	for _, bad := range []string{
+		`{"local_folders":["relative"]}`, `{"local_folders":["/a/../b"]}`, `{"local_folders":["/"]}`,
 		`{"path_mappings":[{"from":"downloads","to":"/x"}]}`,
 		`{"path_mappings":[{"from":"/d","to":"x"}]}`,
 		`{"path_mappings":[{"from":"/d","to":"/x"},{"from":"/d","to":"/y"}]}`,
