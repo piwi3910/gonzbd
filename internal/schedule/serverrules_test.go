@@ -194,7 +194,15 @@ func TestSchedulePercentLimit(t *testing.T) {
 	speed = 100_000_000
 	mu.Unlock()
 	r.sched.Reapply(DimBandwidth)
-	time.Sleep(50 * time.Millisecond)
+	// The scheduler applies the rule on its own goroutine after the wake-up: wait
+	// for it, not for a fixed time that a busy runner overruns.
+	deadline := time.Now().Add(5 * time.Second)
+	for time.Now().Before(deadline) {
+		if _, limit, _ := r.rec.snapshot(); limit == 40_000_000 {
+			break
+		}
+		time.Sleep(5 * time.Millisecond)
+	}
 	if _, limit, _ := r.rec.snapshot(); limit != 40_000_000 {
 		t.Fatalf("limit %d, want 40 MB/s (40%% of 100 MB/s)", limit)
 	}
