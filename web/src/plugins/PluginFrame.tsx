@@ -79,6 +79,11 @@ export function PluginFrame({
             return true;
           },
           resize: setH,
+          open: (url) => {
+            // With noopener the browser returns no window, so a refused popup cannot be told.
+            window.open(url, "_blank", "noopener,noreferrer");
+            return true;
+          },
           call: async (op, args) => {
             try {
               const r = await api<{ result: unknown }>(

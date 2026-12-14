@@ -48,7 +48,7 @@ export const nlPluginManager = {
     "Hoort het wanneer de hooks waarop hij zich abonneerde plaatsvinden.",
   "settings.pluginMgr.cap.job.read": "Jobs lezen",
   "settings.pluginMgr.cap.job.read.hint":
-    "Ziet naam, categorie, status, prioriteit en grootte van een job. Nooit de NZB, het wachtwoord of het bronadres.",
+    "Ziet naam, categorie, status, prioriteit en grootte van een job. Nooit de NZB, het wachtwoord of het volledige bronadres: alleen de host waar de NZB vandaan kwam en de meta-tags van de NZB, zonder wachtwoorden, als hij erom vraagt.",
   "settings.pluginMgr.cap.job.write": "Jobs wijzigen",
   "settings.pluginMgr.cap.job.write.hint":
     "Kan een job hernoemen, naar een andere categorie verplaatsen, de prioriteit wijzigen, vasthouden of laten mislukken.",
@@ -58,6 +58,10 @@ export const nlPluginManager = {
   "settings.pluginMgr.cap.kv": "Eigen gegevens bewaren",
   "settings.pluginMgr.cap.kv.hint":
     "Een kleine eigen opslag: hooguit 256 sleutels en 1 MiB.",
+  "settings.pluginMgr.cap.files":
+    "Bestanden van de uitvoer van een job tonen en verwijderen",
+  "settings.pluginMgr.cap.files.hint":
+    "Ziet vlak voordat de uitvoer van een job wordt gepubliceerd de bestanden erin en kan er een deel van verwijderen. Alleen in de eigen uitvoermap van die job, nooit de gedownloade bestanden en nooit iets daarbuiten.",
   "settings.pluginMgr.cap.log": "In zijn logboek schrijven",
   "settings.pluginMgr.cap.log.hint":
     "Regels die op de pagina van de plug-in staan, hooguit 200.",

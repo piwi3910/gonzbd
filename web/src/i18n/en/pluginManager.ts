@@ -46,7 +46,7 @@ export const pluginManager = {
     "Is told when the hooks it subscribed to happen.",
   "settings.pluginMgr.cap.job.read": "Read jobs",
   "settings.pluginMgr.cap.job.read.hint":
-    "Sees a job's name, category, state, priority and size. Never its NZB, password or source address.",
+    "Sees a job's name, category, state, priority and size. Never its NZB, its password or the full address it came from: only the host it was fetched from and the NZB's meta tags, without passwords, when it asks.",
   "settings.pluginMgr.cap.job.write": "Change jobs",
   "settings.pluginMgr.cap.job.write.hint":
     "Can rename a job, move it to another category, change its priority, hold it back or fail it.",
@@ -56,6 +56,9 @@ export const pluginManager = {
   "settings.pluginMgr.cap.kv": "Keep its own data",
   "settings.pluginMgr.cap.kv.hint":
     "A small store of its own: at most 256 keys and 1 MiB.",
+  "settings.pluginMgr.cap.files": "List and remove files of a job's output",
+  "settings.pluginMgr.cap.files.hint":
+    "Just before a job's output is published, sees the files in it and can remove some of them. Only in that job's own output folder, never the downloaded files, and never anything outside it.",
   "settings.pluginMgr.cap.log": "Write to its log",
   "settings.pluginMgr.cap.log.hint": "Lines shown on its page, 200 at most.",
 

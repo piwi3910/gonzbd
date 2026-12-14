@@ -4,11 +4,13 @@ import (
 	"context"
 	"errors"
 	"fmt"
+	"net/url"
 	"sync/atomic"
 
 	"github.com/piwi3910/gonzbd/internal/categories"
 	"github.com/piwi3910/gonzbd/internal/intake"
 	"github.com/piwi3910/gonzbd/internal/job"
+	"github.com/piwi3910/gonzbd/internal/nzb"
 	"github.com/piwi3910/gonzbd/internal/plugins"
 	"github.com/piwi3910/gonzbd/internal/postproc"
 )
@@ -41,24 +43,46 @@ func (p *pluginHooks) beforeStart(ctx context.Context, jobs *job.Repo, j job.Job
 	return cur, cur.State == job.Downloading
 }
 
-// finalize wraps the pipeline's finalize step with the postprocess.before_publish
-// hook: the plugins run first, and the output is published from the job as
-// they left it. A plugin that fails the job ends the stage with a permanent
-// error carrying its reason.
-func (p *pluginHooks) finalize(next func(context.Context, job.Job) error, jobs *job.Repo) func(context.Context, job.Job) error {
-	return func(ctx context.Context, j job.Job) error {
+// beforePublish is stages.Options.BeforePublish: the postprocess.before_publish
+// hook runs once the output is staged, and the output is published from the job
+// as the plugins left it. The staged folder is what the plugins' "files"
+// capability reaches. A plugin that fails the job ends the stage with a
+// permanent error carrying its reason.
+func (p *pluginHooks) beforePublish(jobs *job.Repo) func(context.Context, job.Job, string) (job.Job, error) {
+	return func(ctx context.Context, j job.Job, stage string) (job.Job, error) {
 		m := p.m.Load()
 		if m == nil {
-			return next(ctx, j)
+			return j, nil
 		}
-		if why := m.RunSync(ctx, plugins.HookBeforePublish, pluginJobInfo(j)); why != "" {
-			return postproc.Permanent(errors.New("a plugin failed the job before it was published: " + why))
+		if why := m.RunSync(plugins.WithStagingDir(ctx, stage), plugins.HookBeforePublish, pluginJobInfo(j)); why != "" {
+			return j, postproc.Permanent(errors.New("a plugin failed the job before it was published: " + why))
 		}
 		if cur, err := jobs.Get(ctx, j.ID); err == nil {
 			j = cur
 		}
-		return next(ctx, j)
+		return j, nil
 	}
+}
+
+// Detail is plugins.DetailJobs: the job and where it came from, for a plugin that asked
+// job.get for detail. The address of the NZB is never given, only its host, and the NZB's
+// password and anything that looks like a credential is left out of its meta tags.
+func (p pluginJobs) Detail(ctx context.Context, id string) (plugins.JobDetail, error) {
+	j, err := p.jobs.Get(ctx, id)
+	if err != nil {
+		return plugins.JobDetail{}, err
+	}
+	d := plugins.JobDetail{JobInfo: pluginJobInfo(j)}
+	if j.Source != "" {
+		if u, err := url.Parse(j.Source); err == nil {
+			d.SourceHost = u.Host
+		}
+	}
+	if rc, err := p.jobs.NZBReader(ctx, id); err == nil && rc != nil {
+		defer func() { _ = rc.Close() }()
+		d.Meta = nzb.ReadMeta(rc, plugins.MaxDetailMeta)
+	}
+	return d, nil
 }
 
 // pluginJobs is plugins.Jobs over the job repository and the categories.

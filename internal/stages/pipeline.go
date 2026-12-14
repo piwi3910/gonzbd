@@ -68,7 +68,12 @@ type Options struct {
 	// Sorting, when set, holds the sorters that place and rename a job's output inside its
 	// category's folder (GONZBD-191). Nil means nothing is sorted.
 	Sorting *sorting.Repo
-	Logger  *slog.Logger
+	// BeforePublish, when set, runs once the output is staged and before it is
+	// published (the hook postprocess.before_publish). stage is the staged tree. It
+	// returns the job as it is afterwards (a plugin may have renamed it or moved it to
+	// another category) or an error; postproc.Permanent fails the job without a retry.
+	BeforePublish func(ctx context.Context, j job.Job, stage string) (job.Job, error)
+	Logger        *slog.Logger
 }
 
 // EarlyOutput is the output folder of a job that hard-linked finished files

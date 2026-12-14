@@ -25,6 +25,11 @@ const (
 	maxFetchHeaders  = 20
 )
 
+// validKVKey reports whether k can be a key: 1 to MaxKVKeyBytes bytes of text without control characters.
+func validKVKey(k string) bool {
+	return k != "" && len(k) <= MaxKVKeyBytes && utf8.ValidString(k) && !strings.ContainsFunc(k, func(r rune) bool { return r < ' ' || r == 0x7f })
+}
+
 // opKV runs the key-value operations.
 func (h *Host) opKV(ctx context.Context, op string, args []byte) (any, error) {
 	var a struct {
@@ -43,7 +48,7 @@ func (h *Host) opKV(ctx context.Context, op string, args []byte) (any, error) {
 		keys, err := h.m.repo.kvList(ctx, id, a.Prefix)
 		return map[string]any{"keys": keys}, err
 	}
-	if a.Key == "" || len(a.Key) > MaxKVKeyBytes || !utf8.ValidString(a.Key) || strings.ContainsFunc(a.Key, func(r rune) bool { return r < ' ' || r == 0x7f }) {
+	if !validKVKey(a.Key) {
 		return nil, herr(CodeBadRequest, "key must be 1 to %d characters without control characters", MaxKVKeyBytes)
 	}
 	switch op {

@@ -256,7 +256,8 @@ func (i *jsInstance) install(ctx context.Context, vm *goja.Runtime, h *Host) {
 	_ = g.Set("info", func(goja.FunctionCall) goja.Value { return call("plugin.info", nil) })
 	jobObj := vm.NewObject()
 	_ = jobObj.Set("get", func(c goja.FunctionCall) goja.Value {
-		return call("job.get", obj(map[string]any{"id": str(c.Argument(0))}))
+		// gonzbd.job.get(id, true) adds where the job came from: source_host and meta.
+		return call("job.get", obj(map[string]any{"id": str(c.Argument(0)), "detail": c.Argument(1).ToBoolean()}))
 	})
 	_ = jobObj.Set("change", func(c goja.FunctionCall) goja.Value {
 		return call("job.change", obj(map[string]any{"id": str(c.Argument(0)), "change": c.Argument(1).Export()}))
@@ -310,6 +311,12 @@ func (i *jsInstance) install(ctx context.Context, vm *goja.Runtime, h *Host) {
 		return goja.Null()
 	})
 	_ = g.Set("settings", settingsObj)
+	filesObj := vm.NewObject()
+	_ = filesObj.Set("list", func(goja.FunctionCall) goja.Value { return call("files.list", nil) })
+	_ = filesObj.Set("remove", func(c goja.FunctionCall) goja.Value {
+		return call("files.remove", obj(map[string]any{"paths": c.Argument(0).Export()}))
+	})
+	_ = g.Set("files", filesObj)
 	_ = vm.Set("gonzbd", g)
 }
 

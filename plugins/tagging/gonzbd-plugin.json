@@ -1,0 +1,61 @@
+{
+  "id": "tagging",
+  "name": "Job tags",
+  "version": "1.0.0",
+  "description": "Tags each job when it is added, from rules on its name, category and size, and shows the tags in the job's details. The rules run in a small service you start yourself.",
+  "kind": "remote",
+  "entry": "http://127.0.0.1:8098/events",
+  "capabilities": ["events", "kv", "ui"],
+  "hooks": ["job.added"],
+  "hosts": ["127.0.0.1:8098"],
+  "min_gonzbd": "0.1.0",
+  "limits": { "timeout_ms": 2000 },
+  "settings": {
+    "fields": [
+      {
+        "key": "rules",
+        "type": "list",
+        "label": { "en": "Tag rules", "nl": "Tagregels" },
+        "help": {
+          "en": "One rule per line, as: tag: condition; condition. A job gets the tag when every condition holds. Conditions: name~REGEX (ignores case), category=NAME, size>5GB, size<500MB. Example: 4K: name~2160p|uhd; size>8GB",
+          "nl": "Eén regel per rij, in de vorm: tag: voorwaarde; voorwaarde. Een job krijgt de tag als elke voorwaarde klopt. Voorwaarden: name~REGEX (hoofdletters maken niet uit), category=NAAM, size>5GB, size<500MB. Voorbeeld: 4K: name~2160p|uhd; size>8GB"
+        },
+        "max_items": 100
+      },
+      {
+        "key": "max_tags",
+        "type": "number",
+        "label": {
+          "en": "Most tags for one job",
+          "nl": "Meeste tags voor één job"
+        },
+        "help": {
+          "en": "Tags beyond this number are left off, in the order of the rules.",
+          "nl": "Tags boven dit aantal blijven weg, in de volgorde van de regels."
+        },
+        "integer": true,
+        "min": 1,
+        "max": 20,
+        "default": 8
+      }
+    ]
+  },
+  "ui": {
+    "panels": [
+      {
+        "id": "job",
+        "slot": "job-detail",
+        "title": { "en": "Tags", "nl": "Tags" },
+        "entry": "panel.html",
+        "height": 90
+      },
+      {
+        "id": "history",
+        "slot": "history-detail",
+        "title": { "en": "Tags", "nl": "Tags" },
+        "entry": "panel.html",
+        "height": 90
+      }
+    ]
+  }
+}

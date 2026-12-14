@@ -65,7 +65,11 @@ nav:
       - RSS feeds: rss.md
       - Notifications: notifications.md
       - 3rd-party integrations: integrations.md
-      - Plugins: plugins.md
+      - Plugins:
+          - Overview: plugins.md
+          - Indexer link for failed jobs: plugins/failure-link.md
+          - Clean up the output: plugins/cleanup.md
+          - Job tags: plugins/tagging.md
       - Users and API keys: users.md
   - Reference:
       - Configuration: configuration.md

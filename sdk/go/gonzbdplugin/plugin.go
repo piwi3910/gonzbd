@@ -35,6 +35,8 @@ type Event struct {
 	Detail string `json:"detail,omitempty"`
 	// Reply says whether the handler's reply can change the job.
 	Reply bool `json:"reply"`
+	// Settings is sent to remote plugins only; a Go plugin reads them with Call("settings.get").
+	Settings map[string]any `json:"settings,omitempty"`
 }
 
 // Job is a job as plugins see it.
@@ -63,6 +65,10 @@ type Change struct {
 // allows it (job.added, postprocess.before_publish).
 type Reply struct {
 	Change *Change `json:"change,omitempty"`
+	// Store writes values to the plugin's storage (capability "kv"): keys need a prefix,
+	// such as "tags.<job id>". For a plugin that has no host API, a remote one; a Go plugin
+	// built to WebAssembly uses KVSet.
+	Store map[string]string `json:"store,omitempty"`
 }
 
 // Error is a refused or failed host call.

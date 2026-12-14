@@ -158,6 +158,7 @@ const CAPS: Record<string, [MessageKey, MessageKey]> = {
   http: ["settings.pluginMgr.cap.http", "settings.pluginMgr.cap.http.hint"],
   kv: ["settings.pluginMgr.cap.kv", "settings.pluginMgr.cap.kv.hint"],
   log: ["settings.pluginMgr.cap.log", "settings.pluginMgr.cap.log.hint"],
+  files: ["settings.pluginMgr.cap.files", "settings.pluginMgr.cap.files.hint"],
 };
 
 /** A capability's name and what it lets the plugin do. */

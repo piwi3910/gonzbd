@@ -12,9 +12,11 @@ import (
 	"path/filepath"
 	"reflect"
 	"slices"
+	"strings"
 	"sync"
 	"sync/atomic"
 	"time"
+	"unicode/utf8"
 
 	"github.com/piwi3910/gonzbd/internal/activity"
 	"github.com/piwi3910/gonzbd/internal/notify"
@@ -481,6 +483,9 @@ func (m *Manager) invoke(ctx context.Context, p *plugin, ev Event) (*Reply, erro
 	cctx, cancel := context.WithTimeout(ctx, time.Duration(p.manifest.Timeout())*time.Millisecond)
 	defer cancel()
 	h := &Host{m: m, p: p, hook: ev.Type}
+	if ev.Type == HookBeforePublish {
+		h.files, _ = ctx.Value(stagingKey{}).(string)
+	}
 	began := time.Now()
 	type result struct {
 		reply *Reply
@@ -517,6 +522,12 @@ func (m *Manager) invoke(ctx context.Context, p *plugin, ev Event) (*Reply, erro
 			res.reply = nil // an event that cannot be changed: the reply is ignored
 		}
 	}
+	if res.err == nil && res.reply != nil && len(res.reply.Store) > 0 {
+		if ev.Reply {
+			res.err = h.applyStore(ctx, res.reply.Store)
+		}
+		res.reply.Store = nil
+	}
 	m.ensureStats(ctx, p)
 	if p.stats.add(time.Since(began), res.err != nil, h.mem.Load()) {
 		m.flushStats(p, false)
@@ -526,6 +537,46 @@ func (m *Manager) invoke(ctx context.Context, p *plugin, ev Event) (*Reply, erro
 		return nil, res.err
 	}
 	return res.reply, nil
+}
+
+type stagingKey struct{}
+
+// WithStagingDir returns a context under which the plugins of postprocess.before_publish
+// may use the "files" capability on dir: the job's staging folder, the tree that is
+// about to be published.
+func WithStagingDir(ctx context.Context, dir string) context.Context {
+	return context.WithValue(ctx, stagingKey{}, dir)
+}
+
+// applyStore writes the Store of a reply to the plugin's storage.
+func (h *Host) applyStore(ctx context.Context, store map[string]string) error {
+	if !h.p.manifest.Has(CapKV) {
+		h.m.deny(h.p, "store", CapKV)
+		return herr(CodeDenied, "a reply's store needs the %q capability, which this plugin did not declare", CapKV)
+	}
+	if len(store) > MaxReplyStore {
+		return herr(CodeLimit, "a reply stores at most %d keys", MaxReplyStore)
+	}
+	keys := make([]string, 0, len(store))
+	for k := range store {
+		keys = append(keys, k)
+	}
+	slices.Sort(keys)
+	for _, k := range keys {
+		v := store[k]
+		if !validKVKey(k) || strings.HasPrefix(k, SettingsPrefix) || strings.Index(k, ".") < 1 || strings.HasSuffix(k, ".") {
+			return herr(CodeBadRequest, "store key %q must have a prefix (\"tags.<id>\"), 1 to %d characters without control characters, and not start with %q", k, MaxKVKeyBytes, SettingsPrefix)
+		}
+		if len(v) > MaxKVValueBytes || !utf8.ValidString(v) {
+			return herr(CodeLimit, "a value is text of at most %d bytes", MaxKVValueBytes)
+		}
+	}
+	for _, k := range keys {
+		if err := h.m.repo.kvSetRecent(ctx, h.p.manifest.ID, k, store[k]); err != nil {
+			return err
+		}
+	}
+	return nil
 }
 
 // record counts the outcome of a call.

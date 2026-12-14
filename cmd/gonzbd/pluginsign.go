@@ -1,7 +1,6 @@
 package main
 
 import (
-	"archive/zip"
 	"crypto/ed25519"
 	"crypto/sha256"
 	"encoding/base64"
@@ -11,7 +10,6 @@ import (
 	"flag"
 	"fmt"
 	"io"
-	"io/fs"
 	"os"
 	"path/filepath"
 	"strings"
@@ -204,54 +202,8 @@ func pluginPack(args []string, stdout io.Writer) error {
 		return errors.New("give -o <package.zip> and the plugin folder")
 	}
 	root := flags.Arg(0)
-	mb, err := os.ReadFile(filepath.Join(root, plugins.ManifestFile)) //nolint:gosec // the author's plugin folder
+	n, err := plugins.Pack(root, *out)
 	if err != nil {
-		return err
-	}
-	if _, err := plugins.ParseManifest(mb); err != nil {
-		return err
-	}
-	f, err := os.OpenFile(*out, os.O_WRONLY|os.O_CREATE|os.O_EXCL, 0o644) //nolint:gosec // the author's chosen path
-	if err != nil {
-		return err
-	}
-	zw := zip.NewWriter(f)
-	n := 0
-	err = filepath.WalkDir(root, func(p string, d fs.DirEntry, werr error) error {
-		if werr != nil {
-			return werr
-		}
-		if d.IsDir() {
-			return nil
-		}
-		if !d.Type().IsRegular() {
-			return fmt.Errorf("%s is a link or special file: a package holds plain files", p)
-		}
-		rel, rerr := filepath.Rel(root, p)
-		if rerr != nil {
-			return rerr
-		}
-		w, cerr := zw.Create(filepath.ToSlash(rel))
-		if cerr != nil {
-			return cerr
-		}
-		in, oerr := os.Open(p) //nolint:gosec // the author's plugin folder
-		if oerr != nil {
-			return oerr
-		}
-		_, cerr = io.Copy(w, in)
-		_ = in.Close()
-		n++
-		return cerr
-	})
-	if err == nil {
-		err = zw.Close()
-	}
-	if cerr := f.Close(); err == nil {
-		err = cerr
-	}
-	if err != nil {
-		_ = os.Remove(*out)
 		return err
 	}
 	sum, _ := fileDigest(*out)

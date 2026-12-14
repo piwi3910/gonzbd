@@ -14,6 +14,23 @@ All notable changes to gonzbd are recorded here. The format follows
 
 ### Added
 
+- First-party plugins (GONZBD-200, GONZBD-ADR-16), in `plugins/<id>/`, packaged by
+  `make plugins` into `plugins/dist/` and listed in the first-party catalogue
+  `plugins/catalogue.json`: _Indexer link for failed jobs_ (JavaScript; a panel in the
+  details of a finished or running job opens the page of the indexer the release came
+  from, from the NZB's meta tags, the host it was fetched from, or an address template
+  per indexer), _Clean up the output_ (WebAssembly, built from Go; removes files by glob,
+  extension and size from a job's output before it is published) and _Job tags_ (a remote
+  Go service; tags each new job from rules on name, category and size, shown in a panel).
+  Each has a settings form in English and Dutch and a page under `docs/plugins/`.
+  Additive plugin API: the `files` capability (`files.list` and `files.remove`, js and wasm,
+  at `postprocess.before_publish` only, on the staged output, enforced by gonzbd against
+  `..`, absolute paths and links); `job.get` with `detail` adds `source_host` and `meta`; a
+  reply may carry `store` (writes to the plugin's storage, 200 most recent keys of a
+  prefix); an event to a remote plugin carries its non-secret `settings`; the bridge method
+  `open` opens an http or https address in a new tab; `postprocess.before_publish` now runs
+  on the staged output, just before it is published. `scripts/sign-first-party.sh` signs
+  the packages.
 - The plugin manager (GONZBD-199, GONZBD-ADR-16). Settings > Plugins lists the
   plugins with their state, source and signature, shows each one's capabilities, log
   and resource use (calls, failures, time spent, memory high-water, storage), and

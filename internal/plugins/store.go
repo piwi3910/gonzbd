@@ -8,6 +8,7 @@ import (
 	"encoding/base64"
 	"encoding/hex"
 	"errors"
+	"strings"
 	"time"
 
 	"github.com/piwi3910/gonzbd/internal/store"
@@ -263,6 +264,43 @@ func (r repo) byKeyHash(ctx context.Context, key string) (string, error) {
 func (r repo) touchKey(ctx context.Context, id string) {
 	_ = r.st.Tx(ctx, func(tx *sql.Tx) error {
 		_, err := tx.ExecContext(ctx, `UPDATE plugin_keys SET last_used_at = ? WHERE plugin_id = ?`, ts(time.Now()), id)
+		return err
+	})
+}
+
+// MaxRecentKeys is how many keys of one dotted prefix a reply's "store" keeps:
+// a plugin that records something for each job, such as "tags.<job id>", must not fill
+// its storage, so a write that finds the prefix full drops the oldest keys of it.
+const MaxRecentKeys = 200
+
+// kvSetRecent is kvSet for the keys a reply stores: it first removes the oldest keys
+// of the same prefix (up to and including the first dot) so that at most MaxRecentKeys
+// remain, the new one included. The caller has checked that the key has a prefix.
+func (r repo) kvSetRecent(ctx context.Context, id, key, value string) error {
+	prefix := key[:strings.Index(key, ".")+1]
+	return r.st.Tx(ctx, func(tx *sql.Tx) error {
+		var same int
+		if err := tx.QueryRowContext(ctx, `SELECT COUNT(*) FROM plugin_kv WHERE plugin_id = ? AND substr(key, 1, ?) = ? AND key <> ?`,
+			id, len(prefix), prefix, key).Scan(&same); err != nil {
+			return err
+		}
+		if drop := same - (MaxRecentKeys - 1); drop > 0 {
+			if _, err := tx.ExecContext(ctx, `DELETE FROM plugin_kv WHERE plugin_id = ? AND key IN (
+SELECT key FROM plugin_kv WHERE plugin_id = ? AND substr(key, 1, ?) = ? AND key <> ? ORDER BY updated_at, key LIMIT ?)`,
+				id, id, len(prefix), prefix, key, drop); err != nil {
+				return err
+			}
+		}
+		var n, size int
+		if err := tx.QueryRowContext(ctx, `SELECT COUNT(*), COALESCE(SUM(length(key) + length(value)), 0) FROM plugin_kv WHERE plugin_id = ? AND key <> ?`, id, key).
+			Scan(&n, &size); err != nil {
+			return err
+		}
+		if n+1 > MaxKVKeys || size+len(key)+len(value) > MaxKVTotalBytes {
+			return errKVFull
+		}
+		_, err := tx.ExecContext(ctx, `INSERT INTO plugin_kv(plugin_id, key, value, updated_at) VALUES (?,?,?,?)
+ON CONFLICT(plugin_id, key) DO UPDATE SET value = excluded.value, updated_at = excluded.updated_at`, id, key, value, ts(time.Now()))
 		return err
 	})
 }

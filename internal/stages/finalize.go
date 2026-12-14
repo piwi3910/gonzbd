@@ -12,6 +12,7 @@ import (
 
 	"github.com/piwi3910/gonzbd/internal/categories"
 	"github.com/piwi3910/gonzbd/internal/job"
+	"github.com/piwi3910/gonzbd/internal/postproc"
 	"github.com/piwi3910/gonzbd/internal/storage"
 )
 
@@ -63,6 +64,23 @@ func (s *Set) Finalize(ctx context.Context, j job.Job) error {
 		return errors.New("there is nothing to publish: the job has no files other than PAR2 files")
 	}
 	s.cleanOutput(ctx, j, stage)
+	if s.o.BeforePublish != nil {
+		// The postprocess.before_publish hook (GONZBD-197): plugins see the job and may
+		// change or fail it, and list and remove files of the staged tree (GONZBD-200).
+		cur, err := s.o.BeforePublish(ctx, j, stage)
+		if err != nil {
+			return err
+		}
+		j = cur
+		left := 0
+		if err := walkFiles(stage, func(string, string) error { left++; return nil }); err != nil {
+			return err
+		}
+		if left == 0 {
+			return postproc.Permanent(errors.New("a plugin removed every file of the output, so there is nothing to publish"))
+		}
+		n = left
+	}
 	// The category's destination, below the complete dir. It was validated at
 	// submission; it is checked again because it comes out of the database.
 	destParent, err := categoryDest(s.o.Folders.Complete(), j.OutputDir)

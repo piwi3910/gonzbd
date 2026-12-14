@@ -1,0 +1,68 @@
+{
+  "id": "cleanup",
+  "name": "Clean up the output",
+  "version": "1.0.0",
+  "description": "Removes the files your rules name from a job's output just before it is published: by name pattern, extension and size. It works on the staged output only, so the downloaded files stay.",
+  "kind": "wasm",
+  "entry": "plugin.wasm",
+  "capabilities": ["events", "files", "kv", "log"],
+  "hooks": ["postprocess.before_publish"],
+  "min_gonzbd": "0.1.0",
+  "limits": { "timeout_ms": 5000, "memory_mb": 64 },
+  "settings": {
+    "fields": [
+      {
+        "key": "rules",
+        "type": "list",
+        "label": {
+          "en": "Remove files that match",
+          "nl": "Bestanden verwijderen die passen op"
+        },
+        "help": {
+          "en": "One rule per line. A file goes when it matches every word of a rule. Words: a name pattern such as *.nfo or sample/* ; ext:txt,url ; smaller:100KB ; larger:20GB. Example: *.jpg smaller:100KB",
+          "nl": "Eén regel per rij. Een bestand verdwijnt als het past op alle woorden van een regel. Woorden: een naampatroon zoals *.nfo of sample/* ; ext:txt,url ; smaller:100KB ; larger:20GB. Voorbeeld: *.jpg smaller:100KB"
+        },
+        "max_items": 50
+      },
+      {
+        "key": "keep",
+        "type": "list",
+        "label": {
+          "en": "Never remove files that match",
+          "nl": "Nooit bestanden verwijderen die passen op"
+        },
+        "help": {
+          "en": "Rules in the same form. A file that matches one of these stays, whatever the rules above say. Example: ext:mkv,mp4",
+          "nl": "Regels in dezelfde vorm. Een bestand dat op een van deze past blijft staan, wat de regels hierboven ook zeggen. Voorbeeld: ext:mkv,mp4"
+        },
+        "max_items": 50
+      },
+      {
+        "key": "remove_empty_dirs",
+        "type": "boolean",
+        "label": {
+          "en": "Remove folders that end up empty",
+          "nl": "Mappen verwijderen die leeg achterblijven"
+        },
+        "help": {
+          "en": "A folder that held only removed files goes too.",
+          "nl": "Een map waar alleen verwijderde bestanden in stonden verdwijnt ook."
+        },
+        "default": true
+      },
+      {
+        "key": "dry_run",
+        "type": "boolean",
+        "label": {
+          "en": "Only log what would be removed",
+          "nl": "Alleen loggen wat verwijderd zou worden"
+        },
+        "help": {
+          "en": "Nothing is removed: the plugin's log lists the files the rules name. Use it to try new rules.",
+          "nl": "Er wordt niets verwijderd: het logboek van de plug-in toont welke bestanden de regels aanwijzen. Handig om nieuwe regels uit te proberen."
+        },
+        "default": false
+      }
+    ]
+  }
+}

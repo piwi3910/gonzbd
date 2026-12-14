@@ -411,11 +411,12 @@ func start(ctx context.Context, cfg config.Config, st *store.Store, srv *httpser
 	if so.DirectUnpacked == nil {
 		so.DirectUnpacked = du.DirectUnpacked
 	}
-	so.OnProgress = qstate.StageProgress // GONZBD-141: live verify, repair and extract progress
+	so.OnProgress = qstate.StageProgress        // GONZBD-141: live verify, repair and extract progress
+	plug := &pluginHooks{}                      // GONZBD-197: the manager is made once intake exists
+	so.BeforePublish = plug.beforePublish(jobs) // postprocess.before_publish runs on the staged output (GONZBD-200)
 	set := stages.New(so)
-	plug := &pluginHooks{} // GONZBD-197: the manager is made once intake exists
 	po := postproc.Options{
-		Jobs: jobs, Store: st, Supervisor: so.Supervisor, Stages: set.Stages(), Finalize: plug.finalize(set.Finalize, jobs), Logger: logger,
+		Jobs: jobs, Store: st, Supervisor: so.Supervisor, Stages: set.Stages(), Finalize: set.Finalize, Logger: logger,
 	}
 	po.OnStage = tele.onStage // metrics (GONZBD-81)
 	if pipelineOptionsHook != nil {

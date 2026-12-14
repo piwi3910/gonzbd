@@ -18,3 +18,4 @@
 # Go test binaries (go test -c)
 *.test
 __pycache__/
+/plugins/*/plugin.wasm
