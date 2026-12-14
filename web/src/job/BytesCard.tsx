@@ -1,3 +1,4 @@
+import { t } from "../i18n/index.ts";
 import type { JobServers } from "../api/types.ts";
 import { ChartLegend, LineChart, Meter } from "../ds/index.ts";
 import {
@@ -21,20 +22,18 @@ export function BytesCard({ data }: { data: JobServers | null }) {
     <section className="az-card gz-panel" aria-labelledby="job-bytes">
       <div className="gz-panel__head">
         <h2 id="job-bytes" className="gz-panel__title">
-          Where the bytes came from
+          {t("job.bytes.title")}
         </h2>
       </div>
       {servers.length === 0 ? (
         <p className="gz-panel__sub">
-          {data
-            ? "No server has delivered anything for this job yet."
-            : "Loading…"}
+          {data ? t("job.bytes.none") : t("common.loading")}
         </p>
       ) : (
         <>
           <Meter
             size="lg"
-            label={`${formatBytes(total)} downloaded`}
+            label={t("job.bytes.downloaded", { size: formatBytes(total) })}
             valueLabel={split}
             segments={servers.map((s, i) => ({
               value: s.share * 100,
@@ -53,17 +52,17 @@ export function BytesCard({ data }: { data: JobServers | null }) {
           />
           {data?.cost != null && (
             <p className="gz-panel__sub" data-testid="job-cost">
-              Cost of this job:{" "}
+              {t("job.bytes.cost")}{" "}
               <span className="gz-mono">
                 {formatMoney(data.cost, data.currency)}
               </span>{" "}
-              on servers with a block price
+              {t("job.bytes.costNote")}
             </p>
           )}
           {series.length > 0 && (
             <LineChart
               height={120}
-              label={`Speed of each server for this job, in ${speedChartUnit(mode).unit}`}
+              label={t("job.bytes.chart", { unit: speedChartUnit(mode).unit })}
               labels={labels}
               series={series.map((d, i) => ({
                 data: d,

@@ -1,3 +1,4 @@
+import { t } from "../i18n/index.ts";
 import { useRef, useState } from "react";
 import type { JobDuplicate, JobState, QueueJob } from "../api/types.ts";
 import {
@@ -12,6 +13,7 @@ import {
 import type { Progress } from "../events/stream.ts";
 import {
   formatBytes,
+  formatClock,
   formatEta,
   formatSpeed,
   useSpeedMode,
@@ -44,11 +46,17 @@ interface Props {
   caption: string;
 }
 
-const STAGE_LABEL: Partial<Record<JobState, string>> = {
-  verifying: "Verify",
-  repairing: "Repair",
-  extracting: "Extract",
-  finalizing: "Finalize",
+const stageLabel = (s: JobState): string => {
+  switch (s) {
+    case "verifying":
+      return t("queue.queueTable.stage.verify");
+    case "repairing":
+      return t("queue.queueTable.stage.repair");
+    case "extracting":
+      return t("queue.queueTable.stage.extract");
+    default:
+      return t("queue.queueTable.stage.finalize");
+  }
 };
 
 /** What a row shows: the stream's numbers for a running job, else the API's. */
@@ -71,14 +79,9 @@ function figures(j: QueueJob, p: Progress | undefined) {
 
 /** What a job held for propagation shows: when it starts, in the viewer's local time. */
 export function propagationText(until?: string): string {
-  const t = until ? new Date(until) : null;
-  if (!t || Number.isNaN(t.getTime())) return "Waiting for propagation";
-  const hhmm = t.toLocaleTimeString([], {
-    hour: "2-digit",
-    minute: "2-digit",
-    hour12: false,
-  });
-  return `Waiting for propagation until ${hhmm}`;
+  const d = until ? new Date(until) : null;
+  if (!d || Number.isNaN(d.getTime())) return t("queue.queueTable.propagation");
+  return t("queue.queueTable.propagationUntil", { time: formatClock(d) });
 }
 
 /** What a duplicate shows under its name: how it was recognised and which job it duplicates. */
@@ -89,26 +92,26 @@ export function duplicateNote(d: JobDuplicate): {
 } {
   const how =
     d.reason === "hash"
-      ? "same NZB"
+      ? t("queue.queueTable.dup.sameNzb")
       : d.reason === "name"
-        ? "same name and size"
-        : (d.detail ?? "same release");
-  const what = d.backup
-    ? "backup of"
+        ? t("queue.queueTable.dup.sameName")
+        : (d.detail ?? t("queue.queueTable.dup.sameRelease"));
+  const name = d.original_name;
+  const text = d.backup
+    ? t("queue.queueTable.dup.backupOf", { name })
     : d.action === "fail"
-      ? "not downloaded, duplicate of"
-      : "duplicate of";
+      ? t("queue.queueTable.dup.notDownloadedDuplicateOf", { name })
+      : t("queue.queueTable.dup.duplicateOf", { name });
+  const outcome = {
+    allow: t("queue.queueTable.dup.allow"),
+    pause: t("queue.queueTable.dup.pause"),
+    fail: t("queue.queueTable.dup.fail"),
+    backup: t("queue.queueTable.dup.backup"),
+  }[d.action];
   return {
-    text: `${what} ${d.original_name}`,
+    text,
     warn: d.action !== "allow",
-    title: `${how}; ${
-      {
-        allow: "added as usual",
-        pause: "paused until you decide",
-        fail: "not downloaded",
-        backup: "starts if the original fails",
-      }[d.action]
-    }`,
+    title: t("queue.queueTable.dup.title", { how, outcome }),
   };
 }
 
@@ -117,7 +120,9 @@ function notes(j: QueueJob, variant: Variant, f: ReturnType<typeof figures>) {
   const out: { text: string; warn?: boolean; title?: string }[] = [];
   if (j.state === "waiting_for_space" && j.needs_space_bytes > 0) {
     out.push({
-      text: `needs ${formatBytes(j.needs_space_bytes)} free`,
+      text: t("queue.queueTable.needsSpace", {
+        size: formatBytes(j.needs_space_bytes),
+      }),
       warn: true,
     });
   }
@@ -125,10 +130,13 @@ function notes(j: QueueJob, variant: Variant, f: ReturnType<typeof figures>) {
     out.push({
       text:
         j.held_by.kind === "low_disk"
-          ? "waiting for disk space"
+          ? t("queue.queueTable.waitingForSpace")
           : j.held_by.kind === "propagation"
             ? propagationText(j.held_by.until)
-            : `held by ${j.held_by.rule_name ?? "a schedule rule"}`,
+            : t("queue.queueTable.heldBy", {
+                rule:
+                  j.held_by.rule_name ?? t("queue.queueTable.aScheduleRule"),
+              }),
       warn: true,
       title: j.held_by.message,
     });
@@ -143,25 +151,43 @@ function notes(j: QueueJob, variant: Variant, f: ReturnType<typeof figures>) {
     out.push({
       text:
         h.recoverable >= h.missing
-          ? `${h.missing} articles missing, par2 covers them`
-          : `${h.missing} articles missing, par2 covers ${h.recoverable}`,
+          ? t("queue.queueTable.missingCovered", { count: h.missing })
+          : t("queue.queueTable.missingPartly", {
+              count: h.missing,
+              covered: h.recoverable,
+            }),
       warn: h.recoverable < h.missing,
     });
   }
   if (j.state === "downloading" && f.filesTotal > 0) {
-    out.push({ text: `${f.filesDone} of ${f.filesTotal} files` });
+    out.push({
+      text: t("queue.queueTable.filesOf", {
+        done: f.filesDone,
+        count: f.filesTotal,
+      }),
+    });
   }
   if (variant === "dashboard") {
     if (j.priority !== 0)
       out.push({
-        text: `${(PRIORITY_LABEL[j.priority] ?? "").toLowerCase()} priority`,
+        text: t("queue.queueTable.priorityNote", {
+          level: (PRIORITY_LABEL[j.priority] ?? "").toLowerCase(),
+        }),
       });
   } else {
     const a = ago(j.created_at);
-    if (a) out.push({ text: a === "now" ? "added just now" : `added ${a}` });
+    if (a)
+      out.push({
+        text:
+          a === t("queue.ago.now")
+            ? t("queue.queueTable.addedNow")
+            : t("queue.queueTable.added", { ago: a }),
+      });
   }
   if (j.source?.kind === "url" && j.source.client)
-    out.push({ text: `from ${j.source.client}` });
+    out.push({
+      text: t("queue.queueTable.from", { client: j.source.client }),
+    });
   return out;
 }
 
@@ -205,20 +231,20 @@ export function QueueTable({
   function menu(j: QueueJob): MenuItem[] {
     const items: MenuItem[] = [
       {
-        label: "Open details",
+        label: t("queue.queueTable.openDetails"),
         icon: "file-text",
         onSelect: () => navigate("job", j.id),
       },
     ];
     if (j.state === "paused")
       items.push({
-        label: "Resume",
+        label: t("common.resume"),
         icon: "play",
         onSelect: () => actions.resume(j),
       });
     else if (canPause(j.state))
       items.push({
-        label: "Pause",
+        label: t("common.pause"),
         icon: "pause",
         onSelect: () => actions.pause(j),
       });
@@ -229,7 +255,7 @@ export function QueueTable({
         j.state === "paused")
     ) {
       items.push({
-        label: "Force start",
+        label: t("queue.queueTable.forceStart"),
         icon: "zap",
         onSelect: () => actions.force(j),
       });
@@ -237,27 +263,27 @@ export function QueueTable({
     items.push(
       { divider: true },
       {
-        label: "Move to top",
+        label: t("queue.queueTable.moveTop"),
         icon: "chevrons-up",
         onSelect: () => actions.moveTo(j, 0),
       },
       {
-        label: "Move up",
+        label: t("queue.queueTable.moveUp"),
         icon: "chevron-up",
         onSelect: () => actions.moveTo(j, Math.max(0, j.position - 1)),
       },
       {
-        label: "Move down",
+        label: t("queue.queueTable.moveDown"),
         icon: "chevron-down",
         onSelect: () => actions.moveTo(j, j.position + 1),
       },
       {
-        label: "Move to bottom",
+        label: t("queue.queueTable.moveBottom"),
         icon: "chevrons-down",
         onSelect: () => void actions.bulk([j.id], "move_bottom"),
       },
       { divider: true },
-      { heading: "Priority" },
+      { heading: t("queue.queueTable.priority") },
       ...[-1, 0, 1, 2].map((p) => ({
         label: PRIORITY_LABEL[p],
         icon: j.priority === p ? "check" : undefined,
@@ -265,7 +291,7 @@ export function QueueTable({
       })),
       { divider: true },
       {
-        label: "Remove…",
+        label: t("queue.queueTable.removeMenu"),
         icon: "trash-2",
         danger: true,
         onSelect: () => actions.askRemove([j]),
@@ -280,7 +306,7 @@ export function QueueTable({
       return (
         <IconButton
           icon="play"
-          label={`Resume ${name}`}
+          label={t("queue.queueTable.resumeJob", { name })}
           onClick={() => actions.resume(j)}
         />
       );
@@ -288,7 +314,7 @@ export function QueueTable({
       return (
         <IconButton
           icon="play"
-          label={`Force start ${name}`}
+          label={t("queue.queueTable.forceJob", { name })}
           onClick={() => actions.force(j)}
         />
       );
@@ -296,7 +322,7 @@ export function QueueTable({
       return (
         <IconButton
           icon="file-text"
-          label={`View log of ${name}`}
+          label={t("queue.queueTable.viewLog", { name })}
           onClick={() => navigate("job", j.id)}
         />
       );
@@ -304,7 +330,7 @@ export function QueueTable({
       return (
         <IconButton
           icon="pause"
-          label={`Pause ${name}`}
+          label={t("queue.queueTable.pauseJob", { name })}
           onClick={() => actions.pause(j)}
         />
       );
@@ -312,7 +338,7 @@ export function QueueTable({
       return (
         <IconButton
           icon="chevrons-up"
-          label={`Move ${name} to top`}
+          label={t("queue.queueTable.moveJobTop", { name })}
           onClick={() => actions.moveTo(j, 0)}
         />
       );
@@ -336,7 +362,7 @@ export function QueueTable({
           <tr>
             <th scope="col" style={{ width: isQueue ? "4%" : "5%" }}>
               <Checkbox
-                aria-label="Select all shown"
+                aria-label={t("queue.queueTable.selectAll")}
                 checked={allSelected}
                 indeterminate={
                   !allSelected && jobs.some((j) => selected.has(j.id))
@@ -349,42 +375,44 @@ export function QueueTable({
               />
             </th>
             <th scope="col" style={{ width: isQueue ? "30%" : "31%" }}>
-              Name
+              {t("common.name")}
             </th>
             {isQueue && (
               <th scope="col" style={{ width: "7%" }}>
-                Priority
+                {t("queue.queueTable.priority")}
               </th>
             )}
             <th scope="col" style={{ width: isQueue ? "13%" : "12%" }}>
-              Status
+              {t("common.status")}
             </th>
             <th scope="col" style={{ width: isQueue ? "15%" : "18%" }}>
-              Progress
+              {t("queue.queueTable.progress")}
             </th>
             <th
               scope="col"
               style={{ width: isQueue ? "10%" : "8%", textAlign: "right" }}
             >
-              {isQueue ? "Downloaded" : "Size"}
+              {isQueue
+                ? t("queue.queueTable.downloaded")
+                : t("queue.queueTable.size")}
             </th>
             <th
               scope="col"
               style={{ width: isQueue ? "8%" : "9%", textAlign: "right" }}
             >
-              Speed
+              {t("queue.queueTable.speed")}
             </th>
             <th
               scope="col"
               style={{ width: isQueue ? "5%" : "7%", textAlign: "right" }}
             >
-              ETA
+              {t("queue.queueTable.eta")}
             </th>
             <th
               scope="col"
               style={{ width: isQueue ? "8%" : "10%", textAlign: "right" }}
             >
-              Actions
+              {t("queue.queueTable.actions")}
             </th>
           </tr>
         </thead>
@@ -398,7 +426,7 @@ export function QueueTable({
                     tone: "warn",
                     icon: "hourglass",
                     dot: false,
-                    label: "Propagating",
+                    label: t("queue.queueTable.propagating"),
                   }
                 : stateBadge(j.state);
             const post = POST_STATES.includes(j.state);
@@ -454,11 +482,15 @@ export function QueueTable({
                 <td>
                   <span
                     className="gz-grip"
-                    title={sortable ? "Drag to reorder" : undefined}
+                    title={
+                      sortable ? t("queue.queueTable.dragToReorder") : undefined
+                    }
                   >
                     <Icon name="grip-vertical" size={14} />
                     <Checkbox
-                      aria-label={`Select ${j.name}`}
+                      aria-label={t("queue.queueTable.select", {
+                        name: j.name,
+                      })}
                       checked={selected.has(j.id)}
                       onChange={() => undefined}
                       onClick={(e) => toggle(j, e.shiftKey)}
@@ -507,7 +539,12 @@ export function QueueTable({
                     tone={post ? "sky" : "mint"}
                     valueLabel={
                       post
-                        ? `${STAGE_LABEL[j.state] ?? "Finalize"}${staged ? ` ${pct}%` : ""}`
+                        ? staged
+                          ? t("queue.queueTable.stagePct", {
+                              stage: stageLabel(j.state),
+                              pct,
+                            })
+                          : stageLabel(j.state)
                         : `${pct}%`
                     }
                     className="gz-progress"
@@ -534,7 +571,9 @@ export function QueueTable({
                     {isQueue && j.position > 0 && (
                       <IconButton
                         icon="chevrons-up"
-                        label={`Move ${j.name} to top`}
+                        label={t("queue.queueTable.moveJobTop", {
+                          name: j.name,
+                        })}
                         onClick={() => actions.moveTo(j, 0)}
                       />
                     )}
@@ -543,7 +582,9 @@ export function QueueTable({
                       trigger={
                         <IconButton
                           icon="ellipsis"
-                          label={`More actions for ${j.name}`}
+                          label={t("queue.queueTable.moreActions", {
+                            name: j.name,
+                          })}
                           aria-haspopup="menu"
                         />
                       }

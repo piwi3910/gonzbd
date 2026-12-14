@@ -1,3 +1,4 @@
+import { t } from "../i18n/index.ts";
 import { useEffect, useState } from "react";
 import { api, ApiError } from "../api/client.ts";
 import type { Category, Job } from "../api/types.ts";
@@ -7,12 +8,12 @@ import { patchJob, type JobEdit } from "./api.ts";
 import { PathInput } from "../ui/PathInput.tsx";
 
 /** "Pause for" choices; the value is minutes, "" leaves the pause as it is. */
-const PAUSES = [
-  { value: "", label: "No change" },
-  { value: "30", label: "30 minutes" },
-  { value: "60", label: "1 hour" },
-  { value: "240", label: "4 hours" },
-  { value: "720", label: "12 hours" },
+const pauses = () => [
+  { value: "", label: t("job.edit.pause.none") },
+  { value: "30", label: t("job.edit.pause.minutes", { n: 30 }) },
+  { value: "60", label: t("job.edit.pause.hours", { n: 1 }) },
+  { value: "240", label: t("job.edit.pause.hours", { n: 4 }) },
+  { value: "720", label: t("job.edit.pause.hours", { n: 12 }) },
 ];
 
 const DEFAULT_CATEGORY = "*";
@@ -76,10 +77,10 @@ export function EditDialog({
     setField("");
     try {
       await patchJob(job.id, edit);
-      await onSaved("Saved the changes to the job");
+      await onSaved(t("job.edit.saved"));
       onClose();
     } catch (e) {
-      setError(e instanceof Error ? e.message : "Could not save");
+      setError(e instanceof Error ? e.message : t("common.couldNotSave"));
       if (e instanceof ApiError) {
         setField(e.field);
         if (e.detail) setError(`${e.message}: ${e.detail}`);
@@ -92,26 +93,27 @@ export function EditDialog({
   const catOptions = (cats.length ? cats : [{ name: DEFAULT_CATEGORY }]).map(
     (c) => ({
       value: c.name,
-      label: c.name === DEFAULT_CATEGORY ? "Default" : c.name,
+      label:
+        c.name === DEFAULT_CATEGORY ? t("job.edit.defaultCategory") : c.name,
     }),
   );
   if (!catOptions.some((o) => o.value === category))
     catOptions.push({ value: category, label: category });
   const pauseOptions = pausedUntil
-    ? [...PAUSES, { value: "clear", label: "Clear the timer" }]
-    : PAUSES;
+    ? [...pauses(), { value: "clear", label: t("job.edit.pause.clear") }]
+    : pauses();
   const err = (f: string) => (field === f ? error : undefined);
 
   return (
     <Modal
-      title="Edit job"
-      description="Changes apply to the queue entry; files already downloaded stay where they are."
+      title={t("job.edit.title")}
+      description={t("job.edit.description")}
       onClose={onClose}
       width={480}
       actions={
         <>
           <Button variant="secondary" size="sm" onClick={onClose}>
-            Cancel
+            {t("common.cancel")}
           </Button>
           <Button
             variant="primary"
@@ -119,35 +121,35 @@ export function EditDialog({
             disabled={busy || name.trim() === ""}
             onClick={() => void save()}
           >
-            Save changes
+            {t("job.edit.saveChanges")}
           </Button>
         </>
       }
     >
       <div className="gz-job-form">
         <Input
-          label="Name"
+          label={t("common.name")}
           value={name}
           error={err("name")}
           onChange={(e) => setName(e.target.value)}
         />
         <Select
-          label="Category"
+          label={t("queue.queue.bulk.category")}
           value={category}
           options={catOptions}
           error={err("category")}
           onChange={(e) => setCategory(e.target.value)}
         />
         <PathInput
-          label="Output directory"
+          label={t("job.edit.outputDir")}
           mono
           value={dir}
-          hint="Relative to the complete directory"
+          hint={t("job.edit.outputDir.hint")}
           error={err("output_dir")}
           onChange={(e) => setDir(e.target.value)}
         />
         <Select
-          label="Priority"
+          label={t("queue.queueTable.priority")}
           value={priority}
           options={PRIORITIES.map((p) => ({
             value: String(p.value),
@@ -157,7 +159,7 @@ export function EditDialog({
         />
         {canPause && (
           <Select
-            label="Pause this job for"
+            label={t("job.edit.pauseFor")}
             value={pause}
             options={pauseOptions}
             error={err("paused_until")}

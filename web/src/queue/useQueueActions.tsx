@@ -1,3 +1,4 @@
+import { t } from "../i18n/index.ts";
 import { useCallback, useState, type ReactNode } from "react";
 import { ApiError } from "../api/client.ts";
 import type { BulkAction, QueueJob } from "../api/types.ts";
@@ -13,17 +14,26 @@ import {
 } from "./actions.ts";
 
 const message = (e: unknown) =>
-  e instanceof Error ? e.message : "Something went wrong";
+  e instanceof Error ? e.message : t("common.somethingWentWrong");
 
 /** What the API's machine-readable force refusals mean, in plain words. */
-const FORCE_REASON: Record<string, string> = {
-  job_failed: "The job failed; retry it instead.",
-  job_finished: "The job already finished.",
-  job_paused: "The job is paused; resume it first.",
-  not_ready: "The job is not ready to download yet.",
-  past_download: "The job is already past the download stage.",
-  disk_hard_floor:
-    "There is too little free disk space, even for a forced start.",
+const forceReason = (reason: string | undefined): string | undefined => {
+  switch (reason) {
+    case "job_failed":
+      return t("queue.actions.force.jobFailed");
+    case "job_finished":
+      return t("queue.actions.force.jobFinished");
+    case "job_paused":
+      return t("queue.actions.force.jobPaused");
+    case "not_ready":
+      return t("queue.actions.force.notReady");
+    case "past_download":
+      return t("queue.actions.force.pastDownload");
+    case "disk_hard_floor":
+      return t("queue.actions.force.diskHardFloor");
+    default:
+      return undefined;
+  }
 };
 
 export interface QueueActions {
@@ -90,16 +100,19 @@ export function useQueueActions(
             const first = res.results.find((r) => !r.ok);
             push({
               tone: "warn",
-              title: `${res.failed} of ${ids.length} ${ids.length === 1 ? "job was" : "jobs were"} not changed`,
+              title: t("queue.actions.notChanged", {
+                failed: res.failed,
+                total: ids.length,
+              }),
               body:
                 first?.error ||
                 (first?.reason === "invalid_state"
-                  ? "Its state does not allow this."
+                  ? t("queue.actions.invalidState")
                   : undefined),
             });
           }
         },
-        "Could not change the jobs",
+        t("queue.actions.couldNotChange"),
       );
     },
     [push, run],
@@ -124,8 +137,8 @@ export function useQueueActions(
         <Modal
           title={
             removing.length === 1
-              ? "Remove this download?"
-              : `Remove ${removing.length} downloads?`
+              ? t("queue.actions.removeOneTitle")
+              : t("queue.actions.removeManyTitle", { count: removing.length })
           }
           onClose={() => setRemoving(null)}
           width={460}
@@ -136,7 +149,7 @@ export function useQueueActions(
                 size="sm"
                 onClick={() => setRemoving(null)}
               >
-                Keep
+                {t("queue.actions.keep")}
               </Button>
               <Button
                 variant="danger"
@@ -144,23 +157,22 @@ export function useQueueActions(
                 icon="trash-2"
                 onClick={() => void confirmRemove()}
               >
-                {removing.length === 1 ? "Remove download" : "Remove downloads"}
+                {removing.length === 1
+                  ? t("queue.actions.removeOne")
+                  : t("queue.actions.removeMany")}
               </Button>
             </>
           }
         >
           <p style={{ margin: "0 0 14px", fontSize: 13 }}>
-            {removing.length === 1 ? (
-              <>
-                <strong>{removing[0]?.name}</strong> will be removed from the
-                queue.
-              </>
-            ) : (
-              `${removing.length} jobs will be removed from the queue.`
-            )}
+            {removing.length === 1
+              ? t("queue.actions.removeOneBody", {
+                  name: removing[0]?.name ?? "",
+                })
+              : t("queue.actions.removeManyBody", { count: removing.length })}
           </p>
           <Checkbox
-            label="Also delete the data downloaded so far"
+            label={t("queue.actions.deleteData")}
             checked={deleteData}
             onChange={(e) => setDeleteData(e.target.checked)}
           />
@@ -172,9 +184,17 @@ export function useQueueActions(
   return {
     busy,
     pause: (j) =>
-      void run([j.id], () => pauseJob(j.id), `Could not pause ${j.name}`),
+      void run(
+        [j.id],
+        () => pauseJob(j.id),
+        t("queue.actions.couldNotPause", { name: j.name }),
+      ),
     resume: (j) =>
-      void run([j.id], () => resumeJob(j.id), `Could not resume ${j.name}`),
+      void run(
+        [j.id],
+        () => resumeJob(j.id),
+        t("queue.actions.couldNotResume", { name: j.name }),
+      ),
     force: (j) =>
       void run(
         [j.id],
@@ -185,8 +205,8 @@ export function useQueueActions(
             if (e instanceof ApiError && e.status === 409) {
               push({
                 tone: "warn",
-                title: `${j.name} cannot be forced`,
-                body: [FORCE_REASON[e.reason], e.message]
+                title: t("queue.actions.cannotForce", { name: j.name }),
+                body: [forceReason(e.reason), e.message]
                   .filter(Boolean)
                   .join(" "),
               });
@@ -195,19 +215,19 @@ export function useQueueActions(
             throw e;
           }
         },
-        `Could not force ${j.name}`,
+        t("queue.actions.couldNotForce", { name: j.name }),
       ),
     moveTo: (j, position) =>
       void run(
         [j.id],
         () => moveJob(j.id, position),
-        `Could not move ${j.name}`,
+        t("queue.actions.couldNotMove", { name: j.name }),
       ),
     priority: (j, value) =>
       void run(
         [j.id],
         () => setPriority(j.id, value),
-        `Could not change the priority of ${j.name}`,
+        t("queue.actions.couldNotPriority", { name: j.name }),
       ),
     bulk,
     askRemove: (jobs) => {

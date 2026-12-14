@@ -1,3 +1,4 @@
+import { t } from "../i18n/index.ts";
 import type { Job, JobState } from "../api/types.ts";
 
 const TERMINAL: JobState[] = ["completed", "failed", "cancelled"];
@@ -20,20 +21,47 @@ export function applyJobUpdates(
   return { rows: rows.map((r) => byId.get(r.id) ?? r), refetch };
 }
 
+// The labels read the language when they are looked up, so they follow it.
 export const STATE_LABEL: Record<JobState, string> = {
-  submitted: "Submitted",
-  fetching_nzb: "Fetching NZB",
-  queued: "Queued",
-  downloading: "Downloading",
-  verifying: "Verifying",
-  repairing: "Repairing",
-  extracting: "Extracting",
-  finalizing: "Finalizing",
-  completed: "Completed",
-  paused: "Paused",
-  waiting_for_space: "Waiting for disk space",
-  failed: "Failed",
-  cancelled: "Cancelled",
+  get submitted() {
+    return t("queue.state.submitted");
+  },
+  get fetching_nzb() {
+    return t("queue.state.fetching_nzb");
+  },
+  get queued() {
+    return t("queue.state.queued");
+  },
+  get downloading() {
+    return t("queue.state.downloading");
+  },
+  get verifying() {
+    return t("queue.state.verifying");
+  },
+  get repairing() {
+    return t("queue.state.repairing");
+  },
+  get extracting() {
+    return t("queue.state.extracting");
+  },
+  get finalizing() {
+    return t("queue.state.finalizing");
+  },
+  get completed() {
+    return t("queue.state.completed");
+  },
+  get paused() {
+    return t("queue.state.paused");
+  },
+  get waiting_for_space() {
+    return t("queue.state.waiting_for_space");
+  },
+  get failed() {
+    return t("queue.state.failed");
+  },
+  get cancelled() {
+    return t("queue.state.cancelled");
+  },
 };
 
 export const canPause = (s: JobState) =>
@@ -73,10 +101,18 @@ export const statesOf = (groups: StateGroup[]): string[] =>
   groups.flatMap((g) => GROUP_STATES[g]);
 
 export const PRIORITY_LABEL: Record<number, string> = {
-  [-1]: "Low",
-  0: "Normal",
-  1: "High",
-  2: "Force",
+  get [-1]() {
+    return t("queue.priority.low");
+  },
+  get 0() {
+    return t("queue.priority.normal");
+  },
+  get 1() {
+    return t("queue.priority.high");
+  },
+  get 2() {
+    return t("queue.priority.force");
+  },
 };
 export const PRIORITY_TONE: Record<number, string> = {
   [-1]: "outline",
@@ -94,29 +130,53 @@ export function stateBadge(s: JobState): {
 } {
   switch (s) {
     case "downloading":
-      return { tone: "info", dot: true, label: "Downloading" };
+      return { tone: "info", dot: true, label: t("queue.state.downloading") };
     case "verifying":
-      return { tone: "info", icon: "shield-check", label: "Verifying" };
+      return {
+        tone: "info",
+        icon: "shield-check",
+        label: t("queue.state.verifying"),
+      };
     case "repairing":
-      return { tone: "info", icon: "wrench", label: "Repairing" };
+      return {
+        tone: "info",
+        icon: "wrench",
+        label: t("queue.state.repairing"),
+      };
     case "extracting":
-      return { tone: "info", icon: "package-open", label: "Extracting" };
+      return {
+        tone: "info",
+        icon: "package-open",
+        label: t("queue.state.extracting"),
+      };
     case "finalizing":
-      return { tone: "info", icon: "flag", label: "Finalizing" };
+      return { tone: "info", icon: "flag", label: t("queue.state.finalizing") };
     case "waiting_for_space":
-      return { tone: "warn", icon: "hard-drive", label: "Waiting for space" };
+      return {
+        tone: "warn",
+        icon: "hard-drive",
+        label: t("queue.state.waitingForSpace"),
+      };
     case "paused":
-      return { tone: "outline", icon: "pause", label: "Paused" };
+      return { tone: "outline", icon: "pause", label: t("queue.state.paused") };
     case "fetching_nzb":
-      return { tone: "neutral", icon: "link", label: "Fetching NZB" };
+      return {
+        tone: "neutral",
+        icon: "link",
+        label: t("queue.state.fetching_nzb"),
+      };
     case "submitted":
-      return { tone: "neutral", label: "Submitted" };
+      return { tone: "neutral", label: t("queue.state.submitted") };
     case "queued":
-      return { tone: "neutral", label: "Queued" };
+      return { tone: "neutral", label: t("queue.state.queued") };
     case "completed":
-      return { tone: "good", icon: "circle-check", label: "Completed" };
+      return {
+        tone: "good",
+        icon: "circle-check",
+        label: t("queue.state.completed"),
+      };
     case "failed":
-      return { tone: "bad", icon: "circle-x", label: "Failed" };
+      return { tone: "bad", icon: "circle-x", label: t("queue.state.failed") };
     default:
       return { tone: "neutral", label: STATE_LABEL[s] };
   }
@@ -124,13 +184,13 @@ export function stateBadge(s: JobState): {
 
 /** "added 12 min ago" style age. */
 export function ago(iso: string, now = Date.now()): string {
-  const t = new Date(iso).getTime();
-  if (Number.isNaN(t)) return "";
-  const s = Math.max(0, Math.round((now - t) / 1000));
-  if (s < 60) return "now";
+  const at = new Date(iso).getTime();
+  if (Number.isNaN(at)) return "";
+  const s = Math.max(0, Math.round((now - at) / 1000));
+  if (s < 60) return t("queue.ago.now");
   const m = Math.round(s / 60);
-  if (m < 60) return `${m} min ago`;
+  if (m < 60) return t("queue.ago.minutes", { n: m });
   const h = Math.round(m / 60);
-  if (h < 48) return `${h} h ago`;
-  return `${Math.round(h / 24)} d ago`;
+  if (h < 48) return t("queue.ago.hours", { n: h });
+  return t("queue.ago.days", { n: Math.round(h / 24) });
 }

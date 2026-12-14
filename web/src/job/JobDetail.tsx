@@ -1,3 +1,4 @@
+import { t } from "../i18n/index.ts";
 import { useEffect, useMemo, useState } from "react";
 import type { JobState, QueueJob } from "../api/types.ts";
 import {
@@ -16,6 +17,9 @@ import { useLive } from "../events/useEventStream.ts";
 import {
   formatBytes,
   formatClock,
+  formatFixed,
+  formatNumber,
+  formatPercent,
   formatSpeed,
   localizeRates,
   useSpeedMode,
@@ -41,7 +45,7 @@ import {
   health,
   SERVER_TONES,
   stageIndex,
-  STAGES,
+  stages,
   totalTrend,
 } from "./model.ts";
 import {
@@ -89,13 +93,14 @@ function split(text: string): [string, string] {
 
 function etaParts(sec: number | null): [string, string] {
   if (sec == null || sec <= 0) return ["—", ""];
-  if (sec < 60) return [String(Math.round(sec)), "s"];
-  if (sec < 3600) return [String(Math.round(sec / 60)), "min"];
-  return [(sec / 3600).toFixed(1), "h"];
+  if (sec < 60) return [String(Math.round(sec)), t("job.detail.eta.s")];
+  if (sec < 3600)
+    return [String(Math.round(sec / 60)), t("job.detail.eta.min")];
+  return [formatFixed(sec / 3600, 1), t("job.detail.eta.h")];
 }
 
 const message = (e: unknown) =>
-  e instanceof Error ? e.message : "Something went wrong";
+  e instanceof Error ? e.message : t("common.somethingWentWrong");
 
 /** One job: stages, why it runs at its speed, article map, files, settings and logs. */
 export function JobDetail({ id }: { id: string }) {
@@ -171,23 +176,27 @@ export function JobDetail({ id }: { id: string }) {
   if (!id)
     return (
       <>
-        <PageHead eyebrow="Queue" title="Job" />
+        <PageHead
+          eyebrow={t("queue.queue.title")}
+          title={t("job.detail.title")}
+        />
         <Alert tone="info">
-          Pick a job from the <a href={hrefFor("queue")}>queue</a> or history to
-          see it here.
+          {t("job.detail.pickBefore")}{" "}
+          <a href={hrefFor("queue")}>{t("job.detail.pickQueue")}</a>{" "}
+          {t("job.detail.pickAfter")}
         </Alert>
       </>
     );
   if (data.error && !detail)
     return (
-      <Alert tone="bad" title="Could not load the job">
+      <Alert tone="bad" title={t("job.data.loadFailed")}>
         {data.error}
         {" · "}
-        <a href={hrefFor("queue")}>Back to the queue</a>
+        <a href={hrefFor("queue")}>{t("job.detail.backToQueue")}</a>
       </Alert>
     );
   if (!job || !qj)
-    return <LoadingBlock label="Loading the job…" cards={0} rows={3} />;
+    return <LoadingBlock label={t("job.detail.loading")} cards={0} rows={3} />;
 
   const state = job.state;
   const badge = stateBadge(state);
@@ -200,7 +209,9 @@ export function JobDetail({ id }: { id: string }) {
   const filesTotal = files?.total ?? qj.files_total;
   const source = settings?.source;
   const by =
-    source?.kind === "url" && source.client ? ` by ${source.client}` : "";
+    source?.kind === "url" && source.client
+      ? ` ${t("job.detail.by", { client: source.client })}`
+      : "";
   const [speedValue, speedUnit] = split(formatSpeed(qj.speed));
   const [etaValue, etaUnit] = etaParts(qj.eta_seconds);
   const share = explain?.share_of_bandwidth;
@@ -209,13 +220,21 @@ export function JobDetail({ id }: { id: string }) {
     ? articles.totals.missing + articles.totals.missing_recoverable
     : 0;
 
-  const steps = STAGES.map((label, i) => {
+  const stageLabels = stages();
+  const steps = stageLabels.map((label, i) => {
     let description: string | undefined;
     if (i === 0) description = formatClock(job.created_at);
-    if (i === 1) description = filesTotal ? `${filesTotal} files` : undefined;
+    if (i === 1)
+      description = filesTotal
+        ? t("job.detail.files", { count: filesTotal })
+        : undefined;
     if (i === 2 && state !== "submitted" && state !== "fetching_nzb")
       description =
-        state === "paused" ? `paused ${pct}%` : stage > 2 ? "100%" : `${pct}%`;
+        state === "paused"
+          ? t("job.detail.pausedPct", { pct })
+          : stage > 2
+            ? "100%"
+            : `${pct}%`;
     // The running verify, repair or extract shows how far it is.
     if (i === stage && i >= 3 && i <= 5 && qj.stage_progress > 0)
       description = `${Math.round(qj.stage_progress * 100)}%`;
@@ -232,7 +251,7 @@ export function JobDetail({ id }: { id: string }) {
         disabled={busy}
         onClick={() => actions.resume(qj)}
       >
-        Resume
+        {t("common.resume")}
       </Button>
     ) : canPause(state) ? (
       <Button
@@ -242,7 +261,7 @@ export function JobDetail({ id }: { id: string }) {
         disabled={busy}
         onClick={() => actions.pause(qj)}
       >
-        Pause
+        {t("common.pause")}
       </Button>
     ) : null;
   const inQueue =
@@ -263,7 +282,7 @@ export function JobDetail({ id }: { id: string }) {
           disabled={busy || qj.position === 0}
           onClick={moveTop}
         >
-          Move to top
+          {t("queue.queueTable.moveTop")}
         </Button>
       )}
       {state === "failed" && (
@@ -276,12 +295,12 @@ export function JobDetail({ id }: { id: string }) {
             onClick={() =>
               void act(
                 () => retryJob(job.id, "download"),
-                "Queued for another download",
-                "Could not retry the download",
+                t("job.detail.retryQueued"),
+                t("job.detail.retryFailed"),
               )
             }
           >
-            Retry download
+            {t("job.detail.retryDownload")}
           </Button>
           <Button
             variant="secondary"
@@ -291,12 +310,12 @@ export function JobDetail({ id }: { id: string }) {
             onClick={() =>
               void act(
                 () => retryJob(job.id, "postprocess"),
-                "Post-processing restarted",
-                "Could not retry post-processing",
+                t("job.detail.retryPostQueued"),
+                t("job.detail.retryPostFailed"),
               )
             }
           >
-            Retry post-processing
+            {t("job.detail.retryPost")}
           </Button>
         </>
       )}
@@ -307,7 +326,7 @@ export function JobDetail({ id }: { id: string }) {
           icon="sliders-horizontal"
           onClick={() => setEditing(true)}
         >
-          Edit
+          {t("common.edit")}
         </Button>
       )}
       {removable && (
@@ -318,14 +337,14 @@ export function JobDetail({ id }: { id: string }) {
           disabled={busy}
           onClick={() => actions.askRemove([qj])}
         >
-          Remove
+          {t("common.remove")}
         </Button>
       )}
     </>
   );
 
   const savePatch = (edit: Parameters<typeof patchJob>[1], ok: string) =>
-    act(() => patchJob(job.id, edit), ok, "Could not save the change");
+    act(() => patchJob(job.id, edit), ok, t("job.detail.saveFailed"));
 
   const dialog = editing && (
     <EditDialog
@@ -351,7 +370,7 @@ export function JobDetail({ id }: { id: string }) {
       ...(editable
         ? [
             {
-              label: "Edit job",
+              label: t("job.edit.title"),
               icon: "sliders-horizontal",
               onSelect: () => setEditing(true),
             },
@@ -360,23 +379,23 @@ export function JobDetail({ id }: { id: string }) {
       ...(state === "failed"
         ? [
             {
-              label: "Retry download",
+              label: t("job.detail.retryDownload"),
               icon: "rotate-cw",
               onSelect: () =>
                 void act(
                   () => retryJob(job.id, "download"),
-                  "Queued for another download",
-                  "Could not retry the download",
+                  t("job.detail.retryQueued"),
+                  t("job.detail.retryFailed"),
                 ),
             },
             {
-              label: "Retry post-processing",
+              label: t("job.detail.retryPost"),
               icon: "wrench",
               onSelect: () =>
                 void act(
                   () => retryJob(job.id, "postprocess"),
-                  "Post-processing restarted",
-                  "Could not retry post-processing",
+                  t("job.detail.retryPostQueued"),
+                  t("job.detail.retryPostFailed"),
                 ),
             },
           ]
@@ -387,12 +406,17 @@ export function JobDetail({ id }: { id: string }) {
         <div className="gz-row">
           <a className="gz-job-m__back" href={hrefFor("queue")}>
             <i className="icon-arrow-left az-icon" aria-hidden="true" />
-            Queue
+            {t("queue.queue.title")}
           </a>
           {moreItems.length > 0 && (
             <DropdownMenu
               align="end"
-              trigger={<IconButton icon="ellipsis" label="More actions" />}
+              trigger={
+                <IconButton
+                  icon="ellipsis"
+                  label={t("job.detail.moreActions")}
+                />
+              }
               items={moreItems}
             />
           )}
@@ -403,9 +427,11 @@ export function JobDetail({ id }: { id: string }) {
           )}
           <h1 className="gz-job-m__title">{job.name}</h1>
           <span className="gz-job-m__sub">
-            {source?.client || "Upload"} ·{" "}
-            {(PRIORITY_LABEL[job.priority] ?? "").toLowerCase()} priority ·{" "}
-            {filesTotal} files
+            {source?.client || t("job.detail.upload")} ·{" "}
+            {t("queue.queueTable.priorityNote", {
+              level: (PRIORITY_LABEL[job.priority] ?? "").toLowerCase(),
+            })}{" "}
+            · {t("job.detail.files", { count: filesTotal })}
           </span>
         </div>
         {explain && explain.limit !== "finished" && (
@@ -428,34 +454,37 @@ export function JobDetail({ id }: { id: string }) {
             size="lg"
             tone="mint"
             value={pct}
-            label={`${formatBytes(qj.bytes_done)} of ${formatBytes(qj.bytes_total)}`}
+            label={t("job.detail.bytesOf", {
+              done: formatBytes(qj.bytes_done),
+              total: formatBytes(qj.bytes_total),
+            })}
             valueLabel={qj.speed > 0 ? formatSpeed(qj.speed) : undefined}
           />
           <div className="gz-job-m__facts">
             <div>
-              <span className="az-eyebrow">ETA</span>
+              <span className="az-eyebrow">{t("queue.queueTable.eta")}</span>
               <div className="gz-mono">
                 {etaValue === "—" ? "—" : `${etaValue} ${etaUnit}`}
               </div>
             </div>
             <div>
-              <span className="az-eyebrow">Health</span>
+              <span className="az-eyebrow">{t("job.detail.health")}</span>
               <div className="gz-mono">
-                {h === null ? "—" : `${h.toFixed(2)}%`}
+                {h === null ? "—" : formatPercent(h / 100, 2)}
               </div>
             </div>
             <div>
               <span className="az-eyebrow">Par2</span>
               <div className="gz-mono">
-                {(articles?.recovery_blocks ?? 0).toLocaleString()}
+                {formatNumber(articles?.recovery_blocks ?? 0)}
               </div>
             </div>
           </div>
         </section>
         <section className="az-card gz-job-m__stages">
-          <span className="az-eyebrow">Stages</span>
+          <span className="az-eyebrow">{t("job.detail.stages")}</span>
           <div className="gz-job-m__chips">
-            {STAGES.slice(0, 6).map((label, i) => {
+            {stageLabels.slice(0, 6).map((label, i) => {
               const tone =
                 i < stage ? "good" : i === stage ? "info" : "outline";
               return (
@@ -466,7 +495,7 @@ export function JobDetail({ id }: { id: string }) {
                   dot={i === stage && state === "downloading"}
                 >
                   {i === 2 && i === stage
-                    ? `Download ${pct}%`
+                    ? t("job.detail.downloadPct", { pct })
                     : i === stage && i >= 3 && qj.stage_progress > 0
                       ? `${label} ${Math.round(qj.stage_progress * 100)}%`
                       : label}
@@ -484,7 +513,7 @@ export function JobDetail({ id }: { id: string }) {
                 disabled={busy}
                 onClick={() => actions.resume(qj)}
               >
-                Resume
+                {t("common.resume")}
               </Button>
             ) : (
               <Button
@@ -493,7 +522,7 @@ export function JobDetail({ id }: { id: string }) {
                 disabled={busy}
                 onClick={() => actions.pause(qj)}
               >
-                Pause
+                {t("common.pause")}
               </Button>
             ))}
           {inQueue && (
@@ -503,14 +532,14 @@ export function JobDetail({ id }: { id: string }) {
               disabled={busy || qj.position === 0}
               onClick={moveTop}
             >
-              Move to top
+              {t("queue.queueTable.moveTop")}
             </Button>
           )}
           {editable && (
             <DropdownMenu
               trigger={
                 <Button variant="secondary" icon="arrow-up-down" block>
-                  Priority
+                  {t("queue.queueTable.priority")}
                 </Button>
               }
               items={priorityItems}
@@ -523,15 +552,15 @@ export function JobDetail({ id }: { id: string }) {
               disabled={busy}
               onClick={() => actions.askRemove([qj])}
             >
-              Remove
+              {t("common.remove")}
             </Button>
           )}
         </div>
         <section className="az-card gz-job-m__stages">
-          <span className="az-eyebrow">Servers</span>
+          <span className="az-eyebrow">{t("job.detail.servers")}</span>
           {servers && servers.servers.length > 0 ? (
             <Meter
-              label="Bytes by server"
+              label={t("job.detail.bytesByServer")}
               valueLabel={
                 servers.servers
                   .map((s) => Math.round(s.share * 100))
@@ -543,30 +572,28 @@ export function JobDetail({ id }: { id: string }) {
               }))}
             />
           ) : (
-            <span className="gz-job-m__sub">
-              No server has delivered anything yet.
-            </span>
+            <span className="gz-job-m__sub">{t("job.detail.noServer")}</span>
           )}
         </section>
         <section className="az-card gz-job-m__kv">
           <div className="gz-kv">
-            <span>Job id</span>
+            <span>{t("job.sidePanels.jobId")}</span>
             <span className="gz-mono">{job.id}</span>
           </div>
           <div className="gz-kv">
-            <span>Output</span>
+            <span>{t("job.sidePanels.output")}</span>
             <span className="gz-mono gz-job-m__wrap">
               {settings?.output_path || "—"}
             </span>
           </div>
           <div className="gz-kv">
-            <span>Password</span>
+            <span>{t("job.detail.password")}</span>
             <span className="gz-mono">
               {settings?.has_password ? "••••••••" : "—"}
             </span>
           </div>
           <div className="gz-kv">
-            <span>Added</span>
+            <span>{t("job.detail.addedLabel")}</span>
             <span>{ago(job.created_at)}</span>
           </div>
         </section>
@@ -579,22 +606,26 @@ export function JobDetail({ id }: { id: string }) {
   return (
     <>
       <Breadcrumbs
-        items={[{ label: "Queue", href: hrefFor("queue") }, job.name]}
+        items={[
+          { label: t("queue.queue.title"), href: hrefFor("queue") },
+          job.name,
+        ]}
       />
       <PageHead
-        eyebrow={`Job${job.category ? ` · ${job.category}` : ""}`}
+        eyebrow={`${t("job.detail.title")}${job.category ? ` · ${job.category}` : ""}`}
         title={job.name}
         sub={
           <>
-            <span className="gz-mono">{job.id}</span> · added{" "}
-            {ago(job.created_at)}
-            {by} · {filesTotal} files · {formatBytes(job.bytes)}
+            <span className="gz-mono">{job.id}</span> ·{" "}
+            {t("job.detail.added", { ago: ago(job.created_at) })}
+            {by} · {t("job.detail.files", { count: filesTotal })} ·{" "}
+            {formatBytes(job.bytes)}
           </>
         }
         actions={header}
       />
-      <section className="az-card gz-panel" aria-label="Stages">
-        <Stepper steps={steps} current={Math.min(stage, STAGES.length)} />
+      <section className="az-card gz-panel" aria-label={t("job.detail.stages")}>
+        <Stepper steps={steps} current={Math.min(stage, stageLabels.length)} />
       </section>
       {explain && (
         <Alert
@@ -615,46 +646,58 @@ export function JobDetail({ id }: { id: string }) {
         <div className="gz-job-main">
           <div className="gz-job-stats">
             <StatCard
-              label="Progress"
+              label={t("queue.queueTable.progress")}
               value={String(pct)}
               unit="%"
               icon="download"
-              sub={`${formatBytes(qj.bytes_done)} of ${formatBytes(qj.bytes_total)}`}
+              sub={t("job.detail.bytesOf", {
+                done: formatBytes(qj.bytes_done),
+                total: formatBytes(qj.bytes_total),
+              })}
             />
             <StatCard
-              label="Speed"
+              label={t("queue.queueTable.speed")}
               value={speedValue}
               unit={speedUnit}
               icon="arrow-down"
               sub={
                 share != null
-                  ? `${Math.round(share * 100)}% of total bandwidth`
+                  ? t("job.detail.shareOfBandwidth", {
+                      pct: Math.round(share * 100),
+                    })
                   : STATE_LABEL[state]
               }
               trend={servers ? totalTrend(servers.servers) : undefined}
             />
             <StatCard
-              label="ETA"
+              label={t("queue.queueTable.eta")}
               value={etaValue}
               unit={etaUnit}
               icon="hourglass"
               sub={
                 qj.eta_seconds
-                  ? `done about ${formatClock(new Date(Date.now() + qj.eta_seconds * 1000))}`
+                  ? t("job.detail.doneAbout", {
+                      time: formatClock(
+                        new Date(Date.now() + qj.eta_seconds * 1000),
+                      ),
+                    })
                   : state === "downloading"
-                    ? "waiting for a speed"
+                    ? t("job.detail.waitingForSpeed")
                     : STATE_LABEL[state]
               }
             />
             <StatCard
-              label="Article health"
-              value={h === null ? "—" : h.toFixed(2)}
+              label={t("job.detail.articleHealth")}
+              value={h === null ? "—" : formatFixed(h, 2)}
               unit={h === null ? "" : "%"}
               icon="shield-check"
               sub={
                 articles
-                  ? `${lost.toLocaleString()} missing · ${articles.recovery_blocks.toLocaleString()} par2 blocks`
-                  : "checking"
+                  ? t("job.detail.missingAndBlocks", {
+                      lost,
+                      blocks: articles.recovery_blocks,
+                    })
+                  : t("job.detail.checking")
               }
             />
           </div>
@@ -685,7 +728,7 @@ export function JobDetail({ id }: { id: string }) {
             editable={editable}
             onSave={async (password) => {
               await patchJob(job.id, { password });
-              notify({ tone: "good", title: "Password saved" });
+              notify({ tone: "good", title: t("job.detail.passwordSaved") });
               await data.reload();
             }}
           />
@@ -693,20 +736,24 @@ export function JobDetail({ id }: { id: string }) {
             level={settings?.post_process ?? 3}
             editable={editable && !!settings}
             onChange={(level) =>
-              void savePatch({ post_process: level }, "Post-processing updated")
+              void savePatch(
+                { post_process: level },
+                t("job.detail.postUpdated"),
+              )
             }
             directUnpack={settings?.direct_unpack}
             onDirectUnpack={(on) =>
-              void savePatch({ direct_unpack: on }, "Direct unpack updated")
+              void savePatch(
+                { direct_unpack: on },
+                t("job.detail.directUpdated"),
+              )
             }
             notify={settings?.notify_on_completion}
             canNotify={!!settings}
             onNotify={(on) =>
               void savePatch(
                 { notify_on_completion: on },
-                on
-                  ? "Clients are told when it completes"
-                  : "Clients are not told",
+                on ? t("job.detail.notifyOn") : t("job.detail.notifyOff"),
               )
             }
             client={settings?.source.client}

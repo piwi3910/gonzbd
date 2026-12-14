@@ -1,3 +1,4 @@
+import { t } from "../i18n/index.ts";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { ApiError } from "../api/client.ts";
 import type {
@@ -106,7 +107,7 @@ export function useJobData(id: string, fileLimit: number): JobData {
       if (e instanceof ApiError && e.status === 401) return;
       setData((d) => ({
         ...d,
-        error: e instanceof Error ? e.message : "Could not load the job",
+        error: e instanceof Error ? e.message : t("job.data.loadFailed"),
         loaded: true,
       }));
     }
@@ -118,18 +119,18 @@ export function useJobData(id: string, fileLimit: number): JobData {
   }, [reload, fileLimit, live.refetchTick]);
 
   useEffect(() => {
-    const t = setInterval(
+    const timer = setInterval(
       () => void reload(),
       state && BUSY.includes(state) ? POLL_FAST_MS : POLL_SLOW_MS,
     );
-    return () => clearInterval(t);
+    return () => clearInterval(timer);
   }, [reload, state]);
 
   const updates = live.stream.jobUpdates;
   useEffect(() => {
     if (!updates.some((u) => u.id === id)) return;
-    const t = setTimeout(() => void reload(), DEBOUNCE_MS);
-    return () => clearTimeout(t);
+    const timer = setTimeout(() => void reload(), DEBOUNCE_MS);
+    return () => clearTimeout(timer);
   }, [updates, id, reload]);
 
   return { ...data, reload };

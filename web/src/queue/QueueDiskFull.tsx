@@ -1,3 +1,4 @@
+import { t } from "../i18n/index.ts";
 import { useCallback, useEffect, useState } from "react";
 import { api } from "../api/client.ts";
 import type { Status } from "../api/types.ts";
@@ -23,14 +24,14 @@ interface Cleanup {
 }
 
 const message = (e: unknown) =>
-  e instanceof Error ? e.message : "Something went wrong";
+  e instanceof Error ? e.message : t("common.somethingWentWrong");
 
 /** What the free-space threshold is, as the person set it: a share when it is a large one. */
 function resumeAbove(i: StorageIntake): string {
   const pct = i.total_bytes > 0 ? (100 * i.threshold_bytes) / i.total_bytes : 0;
   return pct >= 1
-    ? `${Math.round(pct)}% free`
-    : `${formatBytes(i.threshold_bytes)} free`;
+    ? t("queue.diskFull.freePercent", { pct: Math.round(pct) })
+    : t("queue.diskFull.freeBytes", { size: formatBytes(i.threshold_bytes) });
 }
 
 /**
@@ -62,8 +63,8 @@ export function QueueDiskFull({
   // Space is also freed by things the event stream does not announce.
   useEffect(() => {
     if (!intake?.paused) return;
-    const t = setInterval(load, 15000);
-    return () => clearInterval(t);
+    const timer = setInterval(load, 15000);
+    return () => clearInterval(timer);
   }, [intake?.paused, load]);
 
   async function act(fn: () => Promise<unknown>) {
@@ -107,23 +108,25 @@ export function QueueDiskFull({
           paths: cleanup.orphans.map((o) => o.path),
         },
       });
-      setCleaned(`Removed ${formatBytes(r.freed_bytes ?? 0)} of orphans.`);
+      setCleaned(
+        t("queue.diskFull.removed", { size: formatBytes(r.freed_bytes ?? 0) }),
+      );
       setCleanup(null);
     });
 
   // The notice about a finished cleanup goes away by itself.
   useEffect(() => {
     if (!cleaned) return;
-    const t = setTimeout(() => setCleaned(""), 8000);
-    return () => clearTimeout(t);
+    const timer = setTimeout(() => setCleaned(""), 8000);
+    return () => clearTimeout(timer);
   }, [cleaned]);
 
   if (!intake?.paused && !cleaned) return null;
   return (
-    <section className="az-card gz-panel" aria-label="Disk full">
+    <section className="az-card gz-panel" aria-label={t("queue.diskFull.aria")}>
       {cleaned && <Alert tone="good" title={cleaned} />}
       {error && (
-        <Alert tone="bad" title="Could not do that">
+        <Alert tone="bad" title={t("queue.diskFull.couldNot")}>
           {error}
         </Alert>
       )}
@@ -138,11 +141,16 @@ export function QueueDiskFull({
           }
           detail={
             <>
-              {formatBytes(intake.free_bytes)} free
-              {intake.needed_bytes > 0 &&
-                `, ${formatBytes(intake.needed_bytes)} needed by jobs in progress including extraction`}
-              . Nothing was deleted. Downloads resume on their own above{" "}
-              {resumeAbove(intake)}.
+              {intake.needed_bytes > 0
+                ? t("queue.diskFull.detailNeeded", {
+                    free: formatBytes(intake.free_bytes),
+                    needed: formatBytes(intake.needed_bytes),
+                    above: resumeAbove(intake),
+                  })
+                : t("queue.diskFull.detail", {
+                    free: formatBytes(intake.free_bytes),
+                    above: resumeAbove(intake),
+                  })}
             </>
           }
           actions={
@@ -154,7 +162,9 @@ export function QueueDiskFull({
                 disabled={busy}
                 onClick={() => void openCleanup()}
               >
-                Clean {formatBytes(intake.orphan_bytes)} of orphans
+                {t("queue.diskFull.clean", {
+                  size: formatBytes(intake.orphan_bytes),
+                })}
               </Button>
             ) : undefined
           }
@@ -165,13 +175,15 @@ export function QueueDiskFull({
       )}
       <Modal
         open={cleanup !== null}
-        title={`Clean ${formatBytes(cleanup?.total_bytes ?? 0)} of orphans`}
-        description="Files and folders that no job owns. Jobs, including failed ones kept for a retry, are never touched."
+        title={t("queue.diskFull.clean", {
+          size: formatBytes(cleanup?.total_bytes ?? 0),
+        })}
+        description={t("queue.diskFull.cleanDescription")}
         onClose={() => setCleanup(null)}
         actions={
           <>
             <Button variant="ghost" size="sm" onClick={() => setCleanup(null)}>
-              Cancel
+              {t("common.cancel")}
             </Button>
             <Button
               variant="danger"
@@ -180,14 +192,15 @@ export function QueueDiskFull({
               disabled={busy || (cleanup?.orphans.length ?? 0) === 0}
               onClick={() => void runCleanup()}
             >
-              Remove {cleanup?.orphans.length ?? 0}{" "}
-              {cleanup?.orphans.length === 1 ? "item" : "items"}
+              {t("queue.diskFull.removeItems", {
+                count: cleanup?.orphans.length ?? 0,
+              })}
             </Button>
           </>
         }
       >
         {cleanup && cleanup.orphans.length === 0 ? (
-          <p>Nothing is left to clean.</p>
+          <p>{t("queue.diskFull.nothingLeft")}</p>
         ) : (
           <ul className="gz-orphans">
             {cleanup?.orphans.map((o) => (
