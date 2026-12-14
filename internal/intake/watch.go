@@ -44,6 +44,11 @@ type WatchOptions struct {
 	// .failed, and a rejected file is reported in Failures instead. It is how
 	// "Import NZB folder" reads a folder that is not the watched one.
 	KeepFiles bool
+	// OnRefused, when set, is called when an archive of NZBs was taken but some
+	// of its NZBs were refused as duplicates (GONZBD-186): the file and what
+	// was refused. The archive is then moved to .processed with a
+	// <name>.refused.txt beside it, or to .failed when nothing was taken.
+	OnRefused func(file string, taken int, refused []Refusal)
 	// OnScan, when set, is called after every scan of Run with how many
 	// files it submitted and how many it rejected.
 	OnScan func(added, failed int)
@@ -243,15 +248,42 @@ func (w *Watcher) handle(ctx context.Context, c candidate, sig fileSig) {
 	raw, err := readCapped(c.path, w.o.MaxBytes)
 	if err == nil {
 		var ids []string
-		ids, err = w.o.Submit.Submit(ctx, Submission{NZB: raw, Filename: name, Category: c.category})
+		var refused []Refusal
+		if rep, ok := w.o.Submit.(interface {
+			SubmitReport(context.Context, []Submission) (BatchResult, error)
+		}); ok {
+			var res BatchResult
+			res, err = rep.SubmitReport(ctx, []Submission{{NZB: raw, Filename: name, Category: c.category}})
+			for _, j := range res.Jobs {
+				if j.ID != "" {
+					ids = append(ids, j.ID)
+				}
+			}
+			refused = res.Refused
+			if err == nil && len(ids) == 0 && len(refused) > 0 {
+				err = errors.New("every NZB of the archive was refused: " + refusalList(refused))
+			}
+		} else {
+			ids, err = w.o.Submit.Submit(ctx, Submission{NZB: raw, Filename: name, Category: c.category})
+		}
 		if err == nil {
 			w.added++
 			w.log.Info("watched file submitted", "file", name, "category", c.category, "jobs", ids)
+			if len(refused) > 0 {
+				w.log.Warn("watched archive: NZBs refused as duplicates", "file", name, "refused", len(refused), "taken", len(ids))
+				if w.o.OnRefused != nil {
+					w.o.OnRefused(name, len(ids), refused)
+				}
+			}
 			if w.o.KeepFiles {
 				w.done[c.path] = sig
 				return
 			}
-			if merr := moveAside(w.o.Dir, ProcessedDir, c.path, ""); merr != nil {
+			note := ""
+			if len(refused) > 0 {
+				note = refusalList(refused)
+			}
+			if merr := moveAsideNote(w.o.Dir, ProcessedDir, c.path, "", note); merr != nil {
 				// Remember it, or the next scan would submit it again.
 				w.done[c.path] = sig
 				w.log.Error("moving a submitted file aside", "file", c.path, "err", merr)
@@ -301,6 +333,23 @@ func readCapped(path string, max int64) ([]byte, error) {
 // moveAside renames path into root/<dir>/, choosing a free name, and writes
 // reason next to it when it is not empty.
 func moveAside(root, dir, path, reason string) error {
+	return moveAsideNote(root, dir, path, reason, "")
+}
+
+// refusalList says which NZBs of an archive were refused and why, one line each.
+func refusalList(refused []Refusal) string {
+	var sb strings.Builder
+	for i, r := range refused {
+		if i > 0 {
+			sb.WriteString("; ")
+		}
+		sb.WriteString(r.Filename + ": " + r.Reason)
+	}
+	return sb.String()
+}
+
+// moveAsideNote is moveAside that also writes note to <name>.refused.txt.
+func moveAsideNote(root, dir, path, reason, note string) error {
 	dest := filepath.Join(root, dir)
 	if err := os.MkdirAll(dest, 0o750); err != nil {
 		return err
@@ -315,6 +364,11 @@ func moveAside(root, dir, path, reason string) error {
 	}
 	if err := os.Rename(path, target); err != nil {
 		return err
+	}
+	if note != "" {
+		if err := os.WriteFile(target+".refused.txt", []byte(strings.ReplaceAll(note, "; ", "\n")+"\n"), 0o600); err != nil {
+			return err
+		}
 	}
 	if reason != "" {
 		if err := os.WriteFile(target+".reason.txt", []byte(reason+"\n"), 0o600); err != nil {

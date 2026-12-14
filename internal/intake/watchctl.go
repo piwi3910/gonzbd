@@ -35,6 +35,9 @@ type WatchController struct {
 	log *slog.Logger
 	ctx context.Context
 
+	// OnRefused, set before Apply, is passed to the watcher (WatchOptions.OnRefused).
+	OnRefused func(file string, taken int, refused []Refusal)
+
 	mu      sync.Mutex
 	cur     WatchSettings
 	cancel  context.CancelFunc
@@ -68,6 +71,7 @@ func (c *WatchController) Apply(s WatchSettings) {
 		Dir: s.Path, Submit: c.sub, Interval: s.Interval, Logger: c.log,
 		NoSubfolderCategory: !s.CategoryFromSubfolder,
 		OnScan:              c.record,
+		OnRefused:           c.OnRefused,
 	})
 	done := make(chan struct{})
 	c.cancel, c.done, c.w = cancel, done, w

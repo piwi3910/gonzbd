@@ -326,6 +326,30 @@ describe("Add NZB dialog", () => {
     ]);
   });
 
+  // GONZBD-186: a refused NZB of an archive is not counted as added.
+  it("counts the NZBs of an archive that were added, not the refused ones", async () => {
+    const { onAdded } = setup(
+      {},
+      () =>
+        new Response(
+          JSON.stringify({
+            ids: ["a", "b"],
+            jobs: [],
+            items: [
+              { id: "a", name: "One" },
+              { id: "", name: "Two", refused: true, reason: "duplicate" },
+              { id: "b", name: "Three" },
+            ],
+          }),
+          { status: 201 },
+        ),
+    );
+    await drop([nzb("Pack.zip")]);
+    await screen.findByText(/no category guess/);
+    await userEvent.click(screen.getByRole("button", { name: /^Add 1 NZB/ }));
+    await waitFor(() => expect(onAdded).toHaveBeenCalledWith(2, false));
+  });
+
   it("applies the dialog's category, priority, post-processing, password, paused and name", async () => {
     const { calls, onAdded } = setup({});
     await drop([nzb("one.nzb")]);

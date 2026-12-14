@@ -36,9 +36,14 @@ archive are dropped) and filed in the category of the sub-folder or upload.
 Other files in the archive are ignored. The archive is refused as a whole when
 it is password protected, holds another archive, has an entry that is a link or
 would leave its folder, holds more than 100 files or more than 256 MiB
-uncompressed, or holds an NZB over the size limit. The jobs are recorded
-together in one step, and a watched archive that is seen again after a crash
-adds nothing twice.
+uncompressed, or holds an NZB over the size limit. Duplicates are judged for
+each NZB on its own, by the duplicate action of its category: an NZB that is an
+exact copy of a job (or of another NZB of the archive) is skipped under the
+action refuse and listed, in the upload result, in a `<name>.refused.txt` beside
+the archive in `.processed/` and in the activity log, and the other NZBs are
+added. An archive of nothing but copies goes to `.failed/`. The jobs are
+recorded together in one step, and a watched archive that is seen again after a
+crash adds nothing twice.
 
 A submission is acknowledged only after it is stored durably.
 

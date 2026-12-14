@@ -10,6 +10,7 @@ import (
 	"os"
 	"path/filepath"
 	"strconv"
+	"strings"
 	"sync"
 	"time"
 
@@ -625,6 +626,15 @@ func start(ctx context.Context, cfg config.Config, st *store.Store, srv *httpser
 	mgr.Routes(srv)
 	// BEGIN settings panes (GONZBD-137)
 	watchCtl := intake.NewWatchController(ctx, a.intake, logger)
+	watchCtl.OnRefused = func(file string, taken int, refused []intake.Refusal) { // GONZBD-186
+		names := make([]string, len(refused))
+		for i, r := range refused {
+			names[i] = r.Filename
+		}
+		actv.svc.Emit(activity.Event{Type: "watch.archive_refused", Source: activity.SourceJob, Level: activity.LevelWarn,
+			Title:  fmt.Sprintf("%s: %d of its NZBs were refused as duplicates", file, len(refused)),
+			Detail: fmt.Sprintf("%d added; refused: %s", taken, strings.Join(names, ", "))})
+	}
 	a.watchStop = watchCtl.Stop
 	defaultBackupDir := filepath.Join(cfg.StateDir, "backups")
 	backupKey, err := backup.LoadOrCreateKey(cfg.StateDir) // GONZBD-161
