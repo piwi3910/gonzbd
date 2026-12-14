@@ -9,6 +9,7 @@ import (
 	"github.com/piwi3910/gonzbd/internal/diagnose"
 	"github.com/piwi3910/gonzbd/internal/engine"
 	"github.com/piwi3910/gonzbd/internal/httpserver"
+	"github.com/piwi3910/gonzbd/internal/notify"
 	"github.com/piwi3910/gonzbd/internal/servers"
 	"github.com/piwi3910/gonzbd/internal/stats"
 	"github.com/piwi3910/gonzbd/internal/store"
@@ -66,6 +67,7 @@ func mountDiagnostics(srv *httpserver.Server, cfg config.Config, st *store.Store
 						secrets = append(secrets, s.Username, s.Password)
 					}
 				}
+				secrets = append(secrets, notify.NewRepo(st).SecretValues(ctx)...)
 				return secrets
 			},
 			Benchmark:     func() any { return diag.Snapshot() },

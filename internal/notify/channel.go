@@ -93,6 +93,9 @@ type Config struct {
 	From     string `json:"from,omitempty"`
 	To       string `json:"to,omitempty"`  // comma separated
 	Tag      string `json:"tag,omitempty"` // apprise
+	// Fields holds the settings of every other kind of channel, named as the
+	// provider's schema (see Providers) names them.
+	Fields map[string]string `json:"fields,omitempty"`
 }
 
 // Channel is one destination.
@@ -118,7 +121,38 @@ func (c Channel) Masked() Channel {
 		return MaskedSecret
 	}
 	c.Config.Token, c.Config.Secret, c.Config.Password = m(c.Config.Token), m(c.Config.Secret), m(c.Config.Password)
+	if p, ok := providerOf(c.Kind); ok && len(c.Config.Fields) > 0 {
+		f := make(map[string]string, len(c.Config.Fields))
+		for k, v := range c.Config.Fields {
+			if fd, _ := p.field(k); fd.Secret {
+				v = m(v)
+			}
+			f[k] = v
+		}
+		c.Config.Fields = f
+	}
 	return c
+}
+
+// secretValues lists every secret the channel holds, to scrub from errors.
+func (c Channel) secretValues() []string {
+	out := []string{c.Config.Token, c.Config.Secret, c.Config.Password}
+	if c.Config.URL != "" { // a webhook or Apprise URL may carry a token
+		out = append(out, urlParts(c.Config.URL, true)...)
+	}
+	if p, ok := providerOf(c.Kind); ok {
+		for k, v := range c.Config.Fields {
+			if fd, _ := p.field(k); fd.Secret {
+				out = append(out, v)
+			}
+		}
+	}
+	return out
+}
+
+// HasMaskedSecret reports whether any secret is the mask.
+func (c Channel) HasMaskedSecret() bool {
+	return slices.Contains(c.secretValues(), MaskedSecret)
 }
 
 // KeepSecrets fills secrets a client sent masked from stored, the channel it
@@ -138,6 +172,17 @@ func (c *Channel) KeepSecrets(stored Channel) {
 	keep(&c.Config.Token, stored.Config.Token)
 	keep(&c.Config.Secret, stored.Config.Secret)
 	keep(&c.Config.Password, stored.Config.Password)
+	if p, ok := providerOf(c.Kind); ok {
+		for k, v := range c.Config.Fields {
+			if fd, _ := p.field(k); fd.Secret && v == MaskedSecret {
+				if same {
+					c.Config.Fields[k] = stored.Config.Fields[k]
+				} else {
+					c.Config.Fields[k] = ""
+				}
+			}
+		}
+	}
 }
 
 // ValidationError names the field a channel failed validation on.
@@ -169,7 +214,7 @@ func (c *Channel) Validate() *ValidationError {
 		return bad("name", "a name of 1 to 80 characters is required")
 	}
 	for _, e := range c.Events {
-		if !slices.Contains(Events, e) {
+		if !slices.Contains(WebhookEvents, e) {
 			return bad("events", "unknown event "+e)
 		}
 	}
@@ -223,7 +268,11 @@ func (c *Channel) Validate() *ValidationError {
 			}
 		}
 	default:
-		return bad("kind", "must be ntfy, webhook, email or apprise")
+		p, ok := providerOf(c.Kind)
+		if !ok {
+			return bad("kind", "must be one of "+strings.Join(KindNames(), ", "))
+		}
+		return p.validate(cfg)
 	}
 	return nil
 }
@@ -352,4 +401,23 @@ func NewID() string {
 	b := make([]byte, 8)
 	_, _ = rand.Read(b)
 	return hex.EncodeToString(b)
+}
+
+// SecretValues lists the literal secrets of every channel (tokens, passwords,
+// webhook URLs that carry tokens), for the diagnostics bundle's second line
+// of defence.
+func (r *Repo) SecretValues(ctx context.Context) []string {
+	cs, err := r.List(ctx)
+	if err != nil {
+		return nil
+	}
+	var out []string
+	for _, c := range cs {
+		for _, s := range c.secretValues() {
+			if s != "" {
+				out = append(out, s)
+			}
+		}
+	}
+	return out
 }

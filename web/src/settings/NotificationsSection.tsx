@@ -1,12 +1,14 @@
 import { useCallback, useEffect, useState } from "react";
 import {
+  BUILTIN_TYPES,
   channelSummary,
   EVENT_LABELS,
-  KIND_LABELS,
+  GROUPS,
   MASK,
   type Channel,
-  type ChannelKind,
+  type ChannelField,
   type ChannelList,
+  type ChannelType,
 } from "../activity/model.ts";
 import { api, ApiError } from "../api/client.ts";
 import {
@@ -25,32 +27,101 @@ import {
 import { formatClock } from "../format.ts";
 import { errorText } from "./helpers.ts";
 
-const KINDS: ChannelKind[] = ["ntfy", "webhook", "email", "apprise"];
-
-const blank = (kind: ChannelKind): Channel => ({
-  kind,
-  name: KIND_LABELS[kind],
+const blank = (t: ChannelType): Channel => ({
+  kind: t.kind,
+  name: t.label,
   enabled: true,
   events: ["job.failed", "disk.low", "server.down"],
   config:
-    kind === "email"
+    t.kind === "email"
       ? { security: "starttls", port: 587 }
-      : kind === "ntfy"
+      : t.kind === "ntfy"
         ? { url: "https://ntfy.sh" }
-        : {},
+        : t.builtin
+          ? {}
+          : {
+              fields: Object.fromEntries(
+                (t.fields ?? [])
+                  .filter((f) => f.default)
+                  .map((f) => [f.name, f.default!]),
+              ),
+            },
 });
+
+/** One setting of a provider, built from its schema entry. */
+function SchemaField({
+  f,
+  value,
+  error,
+  onChange,
+}: {
+  f: ChannelField;
+  value: string;
+  error?: string;
+  onChange: (v: string) => void;
+}) {
+  const label = f.required ? f.label : `${f.label} (optional)`;
+  if (f.type === "select")
+    return (
+      <Select
+        label={label}
+        value={value || f.default || ""}
+        hint={f.help}
+        options={f.options ?? []}
+        onChange={(e) => onChange(e.target.value)}
+      />
+    );
+  if (f.secret)
+    return (
+      <Input
+        label={label}
+        type="password"
+        autoComplete="off"
+        mono
+        value={value}
+        error={error}
+        placeholder={f.placeholder}
+        hint={
+          value === MASK
+            ? "Stored. Type a new value to replace it."
+            : (f.help ?? undefined)
+        }
+        onChange={(e) => onChange(e.target.value)}
+      />
+    );
+  return (
+    <Input
+      label={label}
+      mono={f.type === "url" || f.type === "number"}
+      inputMode={f.type === "number" ? "numeric" : undefined}
+      value={value}
+      error={error}
+      placeholder={f.placeholder}
+      hint={f.help}
+      onChange={(e) =>
+        onChange(
+          f.type === "number"
+            ? e.target.value.replace(/\D/g, "")
+            : e.target.value,
+        )
+      }
+    />
+  );
+}
 
 /** The part of a field name after "channels[n].", which the form knows. */
 const fieldKey = (f: string) => f.replace(/^channels\[\d+\]\.?/, "");
 
 function ChannelRow({
   c,
+  type,
   onToggle,
   onEdit,
   onTest,
   testing,
 }: {
   c: Channel;
+  type?: ChannelType;
   onToggle: (on: boolean) => void;
   onEdit: () => void;
   onTest: () => void;
@@ -61,7 +132,7 @@ function ChannelRow({
       label={c.name}
       description={
         <>
-          {channelSummary(c)}
+          {channelSummary(c, type)}
           {c.last && !c.last.ok && c.last.error && (
             <span className="gz-chanrow__err"> · {c.last.error}</span>
           )}
@@ -105,12 +176,16 @@ function ChannelRow({
 
 function Editor({
   initial,
+  type,
+  events,
   isNew,
   onSave,
   onDelete,
   onClose,
 }: {
   initial: Channel;
+  type: ChannelType;
+  events: string[] | null;
   isNew: boolean;
   onSave: (c: Channel) => Promise<string>;
   onDelete: () => void;
@@ -160,7 +235,7 @@ function Editor({
 
   return (
     <Modal
-      title={`${isNew ? "Add" : "Edit"} ${KIND_LABELS[c.kind]} channel`}
+      title={`${isNew ? "Add" : "Edit"} ${type.label} channel`}
       description="Notifications are sent from gonzbd itself. Secrets are stored but never shown again."
       onClose={onClose}
       width={560}
@@ -198,6 +273,28 @@ function Editor({
           error={err("name")}
           onChange={(e) => setC({ ...c, name: e.target.value })}
         />
+        {!type.builtin && (
+          <>
+            {(type.fields ?? []).map((f) => (
+              <SchemaField
+                key={f.name}
+                f={f}
+                value={cfg.fields?.[f.name] ?? ""}
+                error={err(`config.fields.${f.name}`)}
+                onChange={(v) =>
+                  set({ fields: { ...cfg.fields, [f.name]: v } })
+                }
+              />
+            ))}
+            {type.docs && (
+              <p className="hint">
+                <a href={type.docs} target="_blank" rel="noreferrer noopener">
+                  {type.label} documentation
+                </a>
+              </p>
+            )}
+          </>
+        )}
         {c.kind === "ntfy" && (
           <>
             <Input
@@ -310,10 +407,10 @@ function Editor({
         )}
         <fieldset className="gz-chanform__events">
           <legend>Send for</legend>
-          {Object.entries(EVENT_LABELS).map(([key, label]) => (
+          {(events ?? Object.keys(EVENT_LABELS)).map((key) => (
             <Checkbox
               key={key}
-              label={label}
+              label={EVENT_LABELS[key] ?? key}
               checked={c.events.includes(key)}
               onChange={(e) =>
                 setC({
@@ -331,9 +428,11 @@ function Editor({
   );
 }
 
-/** Notification channels: ntfy, webhook, email and Apprise, with the events each receives. */
+/** Notification channels: every kind of the schema, with the events each receives. */
 export function NotificationsSection() {
   const [channels, setChannels] = useState<Channel[] | null>(null);
+  const [types, setTypes] = useState<ChannelType[]>(BUILTIN_TYPES);
+  const [eventKeys, setEventKeys] = useState<string[] | null>(null);
   const [unavailable, setUnavailable] = useState(false);
   const [error, setError] = useState("");
   const [note, setNote] = useState("");
@@ -346,6 +445,8 @@ export function NotificationsSection() {
     api<ChannelList>("/api/v1/notifications/channels").then(
       (r) => {
         setChannels(r.channels);
+        if (r.types?.length) setTypes(r.types);
+        if (r.events?.length) setEventKeys(r.events);
         setError("");
       },
       (e: unknown) => {
@@ -365,6 +466,7 @@ export function NotificationsSection() {
         body: { channels: next },
       });
       setChannels(r.channels);
+      if (r.types?.length) setTypes(r.types);
       setError("");
       return "";
     } catch (e) {
@@ -420,6 +522,9 @@ export function NotificationsSection() {
     setEditing(null);
   }
 
+  const typeOf = (kind: string): ChannelType | undefined =>
+    types.find((t) => t.kind === kind);
+
   if (unavailable) return null;
   return (
     <div id="notifications" className="gz-notifications">
@@ -440,10 +545,18 @@ export function NotificationsSection() {
                 Add channel
               </Button>
             }
-            items={KINDS.map((k) => ({
-              label: KIND_LABELS[k],
-              onSelect: () => setEditing({ c: blank(k), index: -1 }),
-            }))}
+            items={GROUPS.flatMap((g) => {
+              const inGroup = types.filter((t) => t.group === g);
+              return inGroup.length === 0
+                ? []
+                : [
+                    { heading: g },
+                    ...inGroup.map((t) => ({
+                      label: t.label,
+                      onSelect: () => setEditing({ c: blank(t), index: -1 }),
+                    })),
+                  ];
+            })}
           />
         }
         footerNote="Deliveries are retried a few times; a failure shows up in the activity log."
@@ -465,6 +578,7 @@ export function NotificationsSection() {
           <ChannelRow
             key={c.id ?? i}
             c={c}
+            type={typeOf(c.kind)}
             testing={testing === c.id}
             onToggle={(on) => void toggle(i, on)}
             onEdit={() => setEditing({ c, index: i })}
@@ -475,6 +589,14 @@ export function NotificationsSection() {
       {editing && (
         <Editor
           initial={editing.c}
+          type={
+            typeOf(editing.c.kind) ?? {
+              kind: editing.c.kind,
+              label: editing.c.kind,
+              group: "Other",
+            }
+          }
+          events={eventKeys}
           isNew={editing.index < 0}
           onSave={saveEdit}
           onDelete={() => void remove()}

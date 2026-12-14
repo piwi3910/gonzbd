@@ -51,6 +51,11 @@ type Sender struct {
 	TLS *tls.Config
 	// Timeout bounds one SMTP exchange.
 	Timeout time.Duration
+	// PublicURL is the address users reach gonzbd at, for links to jobs;
+	// empty sends messages without links.
+	PublicURL string
+	// Base overrides a provider's API base by kind (tests).
+	Base map[string]string
 }
 
 // NewSender returns a Sender with sane timeouts.
@@ -76,17 +81,21 @@ func (s *Sender) Send(ctx context.Context, c Channel, m Message) error {
 	case KindEmail:
 		err = s.email(ctx, c.Config, m)
 	default:
-		err = fmt.Errorf("unknown channel kind %q", c.Kind)
+		if p, ok := providerOf(c.Kind); ok {
+			err = s.sendProvider(ctx, p, c, m)
+		} else {
+			err = fmt.Errorf("unknown channel kind %q", c.Kind)
+		}
 	}
 	if err != nil {
-		return errors.New(clean(err.Error(), c.Config))
+		return errors.New(clean(err.Error(), c))
 	}
 	return nil
 }
 
 // clean scrubs an error text: URLs and secrets in it are removed.
-func clean(text string, cfg Config) string {
-	for _, secret := range []string{cfg.Token, cfg.Secret, cfg.Password} {
+func clean(text string, c Channel) string {
+	for _, secret := range expandSecrets(c.secretValues()) {
 		if secret != "" {
 			text = strings.ReplaceAll(text, secret, "[redacted]")
 		}
@@ -108,13 +117,17 @@ func (s *Sender) post(ctx context.Context, url string, body []byte, header map[s
 	for k, v := range header {
 		req.Header.Set(k, v)
 	}
+	tr := traceFrom(ctx)
+	_, signed := header[SignatureHeader]
+	tr.note(http.MethodPost, url, body, signed)
 	resp, err := s.HTTP.Do(req)
 	if err != nil {
 		// net/http errors name the URL; Send scrubs them.
 		return err
 	}
 	defer func() { _ = resp.Body.Close() }()
-	_, _ = io.Copy(io.Discard, io.LimitReader(resp.Body, 64<<10))
+	answer, _ := io.ReadAll(io.LimitReader(resp.Body, 64<<10))
+	tr.answer(resp.StatusCode, answer)
 	if resp.StatusCode < 200 || resp.StatusCode > 299 {
 		return fmt.Errorf("the endpoint answered %s", resp.Status)
 	}
@@ -200,6 +213,9 @@ func oneLine(s string) string {
 
 func (s *Sender) email(ctx context.Context, c Config, m Message) (err error) {
 	addr := net.JoinHostPort(c.Host, strconv.Itoa(c.Port))
+	if tr := traceFrom(ctx); tr != nil {
+		tr.Method, tr.Target = "SMTP", smtpTarget(c.Host, c.Port)
+	}
 	deadline := time.Now().Add(s.Timeout)
 	d := net.Dialer{Timeout: 15 * time.Second}
 	tlsCfg := &tls.Config{ServerName: c.Host, MinVersion: tls.VersionTLS12}

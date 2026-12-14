@@ -165,3 +165,92 @@ input[type="time"][aria-invalid="true"] {
 .gz-chanrow__err {
   color: var(--az-bad-strong);
 }
+
+/* ---- notification log and webhook history (GONZBD-207) ---- */
+.gz-nlog__filters {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(160px, 1fr));
+  gap: 12px;
+  margin-bottom: 14px;
+}
+.gz-nlog,
+.gz-nlog__dls {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+.gz-nlog__event {
+  padding: 12px 0;
+  border-top: 1px solid var(--az-border);
+}
+.gz-nlog__event:first-child {
+  border-top: 0;
+}
+.gz-nlog__head {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  flex-wrap: wrap;
+}
+.gz-nlog__time {
+  color: var(--az-text-3);
+  font-size: var(--az-text-xs);
+}
+.gz-nlog__msg {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  max-width: 100%;
+}
+.gz-nlog__none {
+  margin: 6px 0 0;
+}
+.gz-nlog__dls {
+  margin-top: 8px;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+.gz-nlog__dl {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  flex-wrap: wrap;
+  padding-left: 12px;
+  font-size: var(--az-text-sm);
+}
+.gz-nlog__name {
+  font-weight: 500;
+}
+.gz-nlog__how {
+  color: var(--az-text-3);
+  font-size: var(--az-text-xs);
+  font-family: var(--font-mono);
+}
+.gz-nlog__err {
+  color: var(--az-bad-strong);
+  font-size: var(--az-text-xs);
+  max-width: 100%;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.gz-nlog__detail {
+  display: grid;
+  grid-template-columns: max-content 1fr;
+  gap: 4px 12px;
+  margin: 0;
+  font-size: var(--az-text-xs);
+}
+.gz-nlog__detail dt {
+  color: var(--az-text-3);
+}
+.gz-nlog__detail dd {
+  margin: 0;
+}
+.gz-nlog__detail pre {
+  margin: 0;
+  white-space: pre-wrap;
+  word-break: break-all;
+  font-family: var(--font-mono);
+}

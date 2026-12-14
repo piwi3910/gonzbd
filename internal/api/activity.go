@@ -370,6 +370,8 @@ type channelList struct {
 	Channels []channelDTO `json:"channels"`
 	// Events lists the event keys a channel can subscribe to.
 	Events []string `json:"events"`
+	// Types lists every kind of channel with the schema of its form.
+	Types []notify.ProviderInfo `json:"types"`
 }
 
 func (a *API) channelList(r *http.Request) (channelList, error) {
@@ -377,7 +379,7 @@ func (a *API) channelList(r *http.Request) (channelList, error) {
 	if err != nil {
 		return channelList{}, err
 	}
-	out := channelList{Channels: make([]channelDTO, len(cs)), Events: notify.Events}
+	out := channelList{Channels: make([]channelDTO, len(cs)), Events: notify.WebhookEvents, Types: notify.Providers()}
 	for i, c := range cs {
 		out.Channels[i] = toChannelDTO(c)
 	}
@@ -398,7 +400,7 @@ func (a *API) getChannels(w http.ResponseWriter, r *http.Request) {
 }
 
 // maxChannels bounds the configured channels.
-const maxChannels = 20
+const maxChannels = 50
 
 // putChannels replaces the whole list. A secret sent as the mask, or a
 // channel sent without changing its secret, keeps the stored value.
@@ -443,7 +445,7 @@ func (a *API) putChannels(w http.ResponseWriter, r *http.Request) {
 		seen[c.ID] = true
 		if old, ok := byID[c.ID]; ok {
 			c.KeepSecrets(old)
-		} else if c.Config.Token == notify.MaskedSecret || c.Config.Secret == notify.MaskedSecret || c.Config.Password == notify.MaskedSecret {
+		} else if c.HasMaskedSecret() {
 			writeFieldErr(w, "invalid secret", "a new channel cannot keep a stored secret", "channels["+strconv.Itoa(i)+"].config")
 			return
 		}

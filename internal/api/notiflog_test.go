@@ -1,0 +1,196 @@
+package api
+
+import (
+	"archive/zip"
+	"bytes"
+	"context"
+	"io"
+	"log/slog"
+	"net/http"
+	"net/http/httptest"
+	"strings"
+	"testing"
+	"time"
+
+	"github.com/piwi3910/gonzbd/internal/activity"
+	"github.com/piwi3910/gonzbd/internal/diagnose"
+	"github.com/piwi3910/gonzbd/internal/logring"
+	"github.com/piwi3910/gonzbd/internal/notify"
+)
+
+type ringLines struct{ r *logring.Ring }
+
+func (l ringLines) Lines() []string {
+	var out []string
+	for _, e := range l.r.Tail(500) {
+		out = append(out, e.Line)
+	}
+	return out
+}
+
+// TestChannelSecretsRedacted covers GONZBD-207.
+// Fails if a channel secret (a token, a password, a webhook URL that carries a
+// token) shows in an API response, the application log, the notification log
+// or the diagnostics bundle, for a delivery that succeeded, one that failed
+// and a test message.
+func TestChannelSecretsRedacted(t *testing.T) {
+	e := newEnv(t, 0)
+	ring := logring.New(slog.LevelDebug)
+	log := slog.New(ring.Handler(slog.NewJSONHandler(io.Discard, &slog.HandlerOptions{Level: slog.LevelDebug})))
+	act := activity.New(e.st)
+	var refuse bool
+	srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		b, _ := io.ReadAll(r.Body)
+		if refuse {
+			w.WriteHeader(http.StatusForbidden)
+			_, _ = io.WriteString(w, "forbidden: "+r.URL.String()+" "+r.Header.Get("X-Gotify-Key")+" "+string(b)) //nolint:gosec // a test server echoing the request
+			return
+		}
+		w.WriteHeader(http.StatusNoContent)
+	}))
+	defer srv.Close()
+	disp := notify.NewDispatcher(notify.Options{Repo: notify.NewRepo(e.st), Recorder: act, Logger: log, Backoff: []time.Duration{time.Millisecond}})
+	ctx, cancel := context.WithCancel(t.Context())
+	defer cancel()
+	go func() { _ = disp.Run(ctx) }()
+	e.mux = http.NewServeMux()
+	e.api = New(Options{Jobs: e.jobs, Control: e.ctl, Settings: e.set, Store: e.st, Activity: act, Logs: ring, Notify: disp})
+	e.api.Routes(e.mux)
+
+	secrets := []string{"DiscordWebhookTokenSecret", "GotifyAppTokenSecret", "MatrixAccessTokenSecret", "SignalPasswordSecret", "LegacyWebhookSigningSecret"}
+	body := `{"channels":[
+	 {"id":"d","kind":"discord","name":"Discord","enabled":true,"events":["job.failed"],"config":{"fields":{"webhook_url":"` + srv.URL + `/api/webhooks/1000000000000000/DiscordWebhookTokenSecret"}}},
+	 {"id":"g","kind":"gotify","name":"Gotify","enabled":true,"events":["job.failed"],"config":{"fields":{"url":"` + srv.URL + `","app_token":"GotifyAppTokenSecret"}}},
+	 {"id":"m","kind":"matrix","name":"Matrix","enabled":true,"events":["job.failed"],"config":{"fields":{"homeserver":"` + srv.URL + `","room_id":"!room:example.org","access_token":"MatrixAccessTokenSecret"}}},
+	 {"id":"s","kind":"signal","name":"Signal","enabled":true,"events":["job.failed"],"config":{"fields":{"url":"` + srv.URL + `","number":"+31600000000","recipients":"+31611111111","username":"u","password":"SignalPasswordSecret"}}},
+	 {"id":"w","kind":"webhook","name":"Hook","enabled":true,"events":["job.failed"],"config":{"url":"` + srv.URL + `/in","secret":"LegacyWebhookSigningSecret"}}]}`
+	var all []string
+	collect := func(rec *httptest.ResponseRecorder) { all = append(all, rec.Body.String()) }
+
+	e.json(t, "PUT", "/api/v1/notifications/channels", body, 200, nil)
+	collect(e.get("/api/v1/notifications/channels"))
+	// Saving what the API returned keeps every secret and returns none.
+	var got struct{ Channels []channelDTO }
+	e.json(t, "GET", "/api/v1/notifications/channels", "", 200, &got)
+	for _, c := range got.Channels {
+		for k, v := range c.Config.Fields {
+			if strings.Contains(strings.ToLower(k), "token") || k == "password" || k == "webhook_url" {
+				if v != notify.MaskedSecret {
+					t.Errorf("%s.%s = %q, want the mask", c.Kind, k, v)
+				}
+			}
+		}
+	}
+	for _, id := range []string{"d", "g", "m", "s", "w"} {
+		collect(e.do("POST", "/api/v1/notifications/channels/"+id+"/test", nil, ""))
+	}
+	refuse = true
+	for _, id := range []string{"d", "g", "m", "s", "w"} {
+		collect(e.do("POST", "/api/v1/notifications/channels/"+id+"/test", nil, ""))
+	}
+	disp.Notify(activity.Event{Type: "job.failed", At: time.Now(), Level: "error", Source: "job", Title: "Elephants.Dream failed", TargetType: "job", TargetID: "j1"})
+	deadline := time.Now().Add(5 * time.Second)
+	for {
+		var n int
+		_ = e.st.Read().QueryRow(`SELECT COUNT(*) FROM notification_deliveries WHERE status = 'failed' AND event = 'job.failed'`).Scan(&n)
+		if n >= 5 {
+			break
+		}
+		if time.Now().After(deadline) {
+			t.Fatalf("only %d deliveries gave up", n)
+		}
+		time.Sleep(10 * time.Millisecond)
+	}
+	collect(e.get("/api/v1/notifications/channels"))
+	collect(e.get("/api/v1/notifications/log?limit=200"))
+	collect(e.get("/api/v1/notifications/log?result=failed"))
+	collect(e.get("/api/v1/webhooks/history"))
+	collect(e.get("/api/v1/activity?limit=200"))
+	collect(e.get("/api/v1/logs?level=debug"))
+
+	// The application log, and the diagnostics bundle built over it with the
+	// channel secrets as its literal-secret list.
+	var bundle bytes.Buffer
+	repo := notify.NewRepo(e.st)
+	lines := ringLines{ring}
+	err := diagnose.WriteBundle(t.Context(), &bundle, diagnose.BundleSources{
+		Version: "test", Logs: lines,
+		Secrets: func(ctx context.Context) []string { return repo.SecretValues(ctx) },
+	})
+	if err != nil {
+		t.Fatal(err)
+	}
+	zr, err := zip.NewReader(bytes.NewReader(bundle.Bytes()), int64(bundle.Len()))
+	if err != nil {
+		t.Fatal(err)
+	}
+	for _, f := range zr.File {
+		rc, _ := f.Open()
+		b, _ := io.ReadAll(rc)
+		_ = rc.Close()
+		all = append(all, string(b))
+	}
+	all = append(all, strings.Join(lines.Lines(), "\n"))
+	if len(ring.Tail(500)) == 0 {
+		t.Fatal("nothing was logged: the check below proves nothing")
+	}
+	// A stray log line holding a secret is scrubbed from the bundle by value.
+	var stray bytes.Buffer
+	_ = diagnose.WriteBundle(t.Context(), &stray, diagnose.BundleSources{
+		Logs:    stringLines{"connecting with GotifyAppTokenSecret now"},
+		Secrets: func(ctx context.Context) []string { return repo.SecretValues(ctx) },
+	})
+	zr2, _ := zip.NewReader(bytes.NewReader(stray.Bytes()), int64(stray.Len()))
+	for _, f := range zr2.File {
+		rc, _ := f.Open()
+		b, _ := io.ReadAll(rc)
+		_ = rc.Close()
+		all = append(all, string(b))
+	}
+
+	text := strings.Join(all, "\n")
+	for _, s := range secrets {
+		if strings.Contains(text, s) {
+			i := strings.Index(text, s)
+			t.Errorf("secret %q appears: ...%s...", s, text[max(0, i-120):min(len(text), i+80)])
+		}
+	}
+}
+
+type stringLines []string
+
+func (s stringLines) Lines() []string { return s }
+
+// TestNotificationLogEndpoints covers GONZBD-207: filters are validated, a
+// failed delivery can be sent again, a sent one cannot, retention is bounded.
+func TestNotificationLogEndpoints(t *testing.T) {
+	e := newActEnv(t)
+	for _, bad := range []string{"?kind=sms", "?result=maybe", "?before=x", "?limit=0", "?limit=999"} {
+		e.json(t, "GET", "/api/v1/notifications/log"+bad, "", 400, nil)
+	}
+	var out struct {
+		Events    []notify.LogEvent `json:"events"`
+		Targets   []logTarget       `json:"targets"`
+		EventKeys []string          `json:"event_keys"`
+		Retention notify.Retention  `json:"retention"`
+	}
+	e.json(t, "GET", "/api/v1/notifications/log", "", 200, &out)
+	if len(out.Events) != 0 || out.Retention.Days != 30 || len(out.EventKeys) < 7 || len(out.Targets) != 1 || out.Targets[0].Kind != "push" {
+		t.Fatalf("empty log = %+v", out)
+	}
+	e.json(t, "POST", "/api/v1/notifications/log/deliveries/abc/resend", "", 400, nil)
+	e.json(t, "POST", "/api/v1/notifications/log/deliveries/42/resend", "", 404, nil)
+	e.json(t, "PUT", "/api/v1/notifications/log/retention", `{"days":0,"max_events":1000}`, 400, nil)
+	e.json(t, "PUT", "/api/v1/notifications/log/retention", `{"days":7,"max_events":500}`, 200, &out.Retention)
+	if out.Retention.Days != 7 || out.Retention.Rows != 500 {
+		t.Fatalf("retention = %+v", out.Retention)
+	}
+	var h struct {
+		Deliveries []notify.Delivery `json:"deliveries"`
+		Webhooks   []logTarget       `json:"webhooks"`
+	}
+	e.json(t, "GET", "/api/v1/webhooks/history?result=failed", "", 200, &h)
+	if len(h.Deliveries) != 0 {
+		t.Fatalf("history = %+v", h)
+	}
+}
