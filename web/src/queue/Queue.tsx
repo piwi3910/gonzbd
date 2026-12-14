@@ -56,6 +56,7 @@ import { QueueTable } from "./QueueTable.tsx";
 import { useQueueActions } from "./useQueueActions.tsx";
 import { useQueueData } from "./useQueueData.ts";
 import "./queue.css";
+import { PathInput } from "../ui/PathInput.tsx";
 
 const PAGE = 50;
 const MIB = 1024 * 1024;
@@ -909,7 +910,7 @@ function ImportFolderDialog({
           if (!busy && path.trim()) void run();
         }}
       >
-        <Input
+        <PathInput
           label="Folder on the server"
           mono
           placeholder="/data/nzbs"

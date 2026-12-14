@@ -4,6 +4,7 @@ import type { Category, Job } from "../api/types.ts";
 import { Button, Input, Modal, Select } from "../ds/index.ts";
 import { PRIORITIES } from "../queue/actions.ts";
 import { patchJob, type JobEdit } from "./api.ts";
+import { PathInput } from "../ui/PathInput.tsx";
 
 /** "Pause for" choices; the value is minutes, "" leaves the pause as it is. */
 const PAUSES = [
@@ -137,7 +138,7 @@ export function EditDialog({
           error={err("category")}
           onChange={(e) => setCategory(e.target.value)}
         />
-        <Input
+        <PathInput
           label="Output directory"
           mono
           value={dir}

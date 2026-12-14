@@ -245,7 +245,7 @@ const screens: Screen[] = [
         p.getByRole("heading", { name: "Automatic backups" }),
       ).toBeVisible();
       await expect(p.getByLabel("Backup key for secrets")).toBeVisible();
-      await expect(p.getByLabel("Backup folder")).toHaveValue(
+      await expect(p.getByLabel("Backup folder", { exact: true })).toHaveValue(
         "/config/backups",
       );
       // GONZBD-161: every backup holds the secrets; there is no switch.
@@ -1378,9 +1378,9 @@ for (const theme of ["dark", "light"] as Theme[]) {
     );
     const writes = await mockApi(page);
     await page.goto("/#/settings/storage");
-    await expect(page.getByLabel("Incomplete folder")).toHaveValue(
-      "/downloads/incomplete",
-    );
+    await expect(
+      page.getByLabel("Incomplete folder", { exact: true }),
+    ).toHaveValue("/downloads/incomplete");
     await expect(page.getByLabel("Pause threshold")).toHaveValue("8%");
     await expect(page.getByLabel("Extraction reserve")).toHaveValue("1.1 ×");
     await expect(page.getByLabel("File owner")).toHaveValue("1000:1000");
@@ -1449,12 +1449,16 @@ for (const theme of ["dark", "light"] as Theme[]) {
     await page.goto("/#/queue");
     await page.getByRole("button", { name: "Import NZB folder" }).click();
     const dialog = page.getByRole("dialog", { name: "Import NZB folder" });
-    await dialog.getByLabel("Folder on the server").fill("nzbs");
+    await dialog
+      .getByLabel("Folder on the server", { exact: true })
+      .fill("nzbs");
     await dialog.getByRole("button", { name: "Import" }).click();
     await expect(
       dialog.getByText("use an absolute path, such as /data/nzbs"),
     ).toBeVisible();
-    await dialog.getByLabel("Folder on the server").fill("/data/nzbs");
+    await dialog
+      .getByLabel("Folder on the server", { exact: true })
+      .fill("/data/nzbs");
     await dialog.getByRole("button", { name: "Import" }).click();
     await expect(dialog.getByText("Added 3 NZBs, 1 not added")).toBeVisible();
     await expect(dialog.getByText("broken.nzb")).toBeVisible();
@@ -1677,4 +1681,39 @@ for (const theme of ["dark", "light"] as Theme[]) {
     ).toBeVisible();
     await audit(page);
   });
+  for (const width of [1440, 390]) {
+    test(`folder browser / ${theme} / ${width}px opens from a path field, drills in, fills the field and is axe clean`, async ({
+      page,
+    }) => {
+      // A Browse button that does not open the dialog, a dialog that fails axe, or a selection that does not reach the field fails here.
+      await open(page, theme, "#/settings/storage");
+      await page.setViewportSize({ width, height: width === 390 ? 844 : 900 });
+      await expect(
+        page.getByLabel("Incomplete folder", { exact: true }),
+      ).toBeVisible();
+      await page
+        .getByRole("button", { name: "Browse folders for Incomplete folder" })
+        .click();
+      const dlg = page.getByRole("dialog", { name: "Choose a folder" });
+      await expect(dlg).toBeVisible();
+      const up = dlg.getByRole("button", { name: "Up", exact: true });
+      await expect(up).toBeEnabled();
+      await up.click();
+      await expect(
+        dlg.getByRole("navigation", { name: "Folder path" }),
+      ).toContainText("downloads");
+      await up.click();
+      await expect(dlg.getByRole("button", { name: /^data/ })).toBeVisible();
+      await audit(page);
+      await shot(page, `folder-browser-${width}`, theme);
+      await dlg.getByRole("button", { name: /^data/ }).click();
+      await dlg.getByRole("button", { name: /^usenet/ }).click();
+      await dlg.getByRole("button", { name: /^complete/ }).click();
+      await dlg.getByRole("button", { name: "Select this folder" }).click();
+      await expect(dlg).toBeHidden();
+      await expect(
+        page.getByLabel("Incomplete folder", { exact: true }),
+      ).toHaveValue("/data/usenet/complete");
+    });
+  }
 }

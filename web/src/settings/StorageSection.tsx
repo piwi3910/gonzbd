@@ -21,6 +21,7 @@ import {
   type StorageSettings,
   type StorageSettingsReply,
 } from "./storageSettings.ts";
+import { PathInput } from "../ui/PathInput.tsx";
 
 export interface StorageDir {
   role: "state" | "temp" | "incomplete" | "complete";
@@ -261,7 +262,7 @@ export function StorageSection({ push }: { push: Push }) {
             {b.label}
           </Badge>
           <div className="gz-set-w gz-set-w--260">
-            <Input
+            <PathInput
               size="sm"
               mono
               value={v?.[key] ?? ""}
