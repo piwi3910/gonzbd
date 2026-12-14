@@ -106,6 +106,13 @@ afterEach(() => {
   vi.unstubAllGlobals();
 });
 
+// Pasting a value is one step where typing it is one per character: the long
+// strings of these tests stay inside the test timeout on a loaded machine.
+async function pasteInto(label: string, text: string) {
+  await userEvent.click(screen.getByLabelText(label));
+  await userEvent.paste(text);
+}
+
 describe("Add NZB dialog", () => {
   it("shows the artboard: drop zone, tabs, options, and the three actions", async () => {
     setup({});
@@ -244,15 +251,12 @@ describe("Add NZB dialog", () => {
   it("adds URLs and pasted NZBs to the same list", async () => {
     const { calls } = setup({});
     await userEvent.click(screen.getByRole("tab", { name: "From URL" }));
-    await userEvent.type(
-      screen.getByLabelText("NZB URLs"),
-      "ftp://nope.example/x.nzb",
-    );
+    await pasteInto("NZB URLs", "ftp://nope.example/x.nzb");
     await userEvent.click(screen.getByRole("button", { name: "Add URLs" }));
     expect(screen.getByText(/Not an http or https URL/)).toBeTruthy();
     await userEvent.clear(screen.getByLabelText("NZB URLs"));
-    await userEvent.type(
-      screen.getByLabelText("NZB URLs"),
+    await pasteInto(
+      "NZB URLs",
       "https://idx.example/getnzb/Show.nzb?apikey=SECRET",
     );
     await userEvent.click(screen.getByRole("button", { name: "Add URLs" }));
@@ -263,7 +267,7 @@ describe("Add NZB dialog", () => {
     fireEvent.change(screen.getByLabelText("NZB document"), {
       target: { value: "<nzb></nzb>" },
     });
-    await userEvent.type(screen.getByLabelText("Name"), "my paste");
+    await pasteInto("Name", "my paste");
     await userEvent.click(
       screen.getByRole("button", { name: "Add pasted NZB" }),
     );
