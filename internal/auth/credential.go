@@ -54,6 +54,9 @@ type principal struct {
 	user    User // only for a token
 	hasUser bool
 	level   Level // the effective level of a token
+	// byPlugin marks a plugin's key (GONZBD-197): it has a level, no user, and reaches only
+	// the job and queue calls (see pluginMay).
+	byPlugin bool
 }
 
 // CredentialFromContext returns the token or key the middleware authenticated the request with.
@@ -82,6 +85,9 @@ var (
 // up by its hash; anything else is tried as a per-app key.
 func (s *Service) identify(r *http.Request, secret string, inAuthHeader bool) (principal, error) {
 	ctx := r.Context()
+	if strings.HasPrefix(secret, PluginKeyPrefix) {
+		return s.pluginPrincipal(ctx, secret, inAuthHeader)
+	}
 	if strings.HasPrefix(secret, TokenPrefix) {
 		if !inAuthHeader {
 			return principal{}, errUnknownCredential
@@ -133,7 +139,7 @@ func (s *Service) serveCredential(w http.ResponseWriter, r *http.Request, next h
 			writeError(w, http.StatusInternalServerError, "internal error")
 			return true
 		}
-		if !strings.HasPrefix(secret, TokenPrefix) {
+		if !strings.HasPrefix(secret, TokenPrefix) && !strings.HasPrefix(secret, PluginKeyPrefix) {
 			if c, cerr := r.Cookie(CookieName); cerr == nil && c.Value != "" {
 				return false
 			}
@@ -174,6 +180,9 @@ func (s *Service) serveCredential(w http.ResponseWriter, r *http.Request, next h
 }
 
 func (p principal) allows(method, path string) bool {
+	if p.byPlugin {
+		return pluginMay(p.level, method, path)
+	}
 	if p.hasUser {
 		return levelAllows(p.level, method, path)
 	}
@@ -185,6 +194,10 @@ func (p principal) refusal(method, path string) string {
 	switch {
 	case sessionOnly(method, path):
 		return "this call needs a signed-in browser session, not a token or key"
+	case p.byPlugin && p.level == LevelRead:
+		return "this plugin's key may read jobs only: its manifest declares job.read, not job.write"
+	case p.byPlugin:
+		return "this plugin's key may read and manage jobs and the queue, nothing else"
 	case p.hasUser && p.level == LevelRead:
 		return "this token is read-only: its scope or its user's role allows reading only"
 	case p.hasUser && p.level == LevelWrite:
@@ -271,4 +284,46 @@ func (s *Service) credentialValid(r *http.Request, secret string, inAuthHeader b
 		return false
 	}
 	return p.allows(http.MethodGet, strings.TrimPrefix(r.URL.Path, s.base))
+}
+
+// PluginKeyPrefix starts the API key of a plugin (GONZBD-197).
+const PluginKeyPrefix = "gzp_"
+
+// PluginKeyResolver looks a plugin's key up. scope is "read" for a plugin that declared
+// the job.read capability and "write" for one that declared job.write. ok is false for an
+// unknown key, a plugin that is switched off and a plugin with neither capability.
+type PluginKeyResolver interface {
+	IdentifyPluginKey(ctx context.Context, secret string) (id, name, prefix, scope string, ok bool, err error)
+}
+
+func (s *Service) pluginPrincipal(ctx context.Context, secret string, inAuthHeader bool) (principal, error) {
+	if !inAuthHeader || s.pluginKeys == nil {
+		return principal{}, errUnknownCredential
+	}
+	id, name, prefix, scope, ok, err := s.pluginKeys.IdentifyPluginKey(ctx, secret)
+	if err != nil {
+		return principal{}, err
+	}
+	lvl, valid := ParseScope(scope)
+	if !ok || !valid || lvl > LevelWrite {
+		return principal{}, errUnknownCredential
+	}
+	return principal{cred: Credential{Kind: "plugin", ID: id, Name: name, Prefix: prefix, Scope: scope}, level: lvl, byPlugin: true}, nil
+}
+
+// pluginMay reports whether a plugin key of the level may make the call. A plugin key reaches
+// the jobs, the queue and the history, read-only at the read level, and nothing else: not the
+// settings, not other plugins, not accounts, not the retention of the history.
+func pluginMay(l Level, method, path string) bool {
+	if l > LevelWrite || !levelAllows(l, method, path) {
+		return false
+	}
+	switch {
+	case path == "/api/v1/history/retention":
+		return false
+	case path == "/api/v1/jobs", path == "/api/v1/queue", path == "/api/v1/history",
+		strings.HasPrefix(path, "/api/v1/jobs/"), strings.HasPrefix(path, "/api/v1/queue/"), strings.HasPrefix(path, "/api/v1/history/"):
+		return true
+	}
+	return false
 }

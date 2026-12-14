@@ -5,9 +5,11 @@ go 1.27.2
 require (
 	github.com/bodgit/sevenzip v1.6.5
 	github.com/cloudsoda/go-smb2 v0.0.0-20261105190815-95be04a983b8
+	github.com/dop251/goja v0.0.0-20261213222414-9017140e7b25
 	github.com/jlaffaye/ftp v0.2.4
 	github.com/mattn/go-sqlite3 v1.14.53
 	github.com/pkg/sftp v1.13.13
+	github.com/tetratelabs/wazero v1.12.0
 	github.com/ulikunitz/xz v0.5.18
 	golang.org/x/crypto v0.61.0
 	golang.org/x/net v0.65.0
@@ -20,7 +22,10 @@ require (
 	github.com/bodgit/plumbing v1.3.0 // indirect
 	github.com/bodgit/windows v1.0.1 // indirect
 	github.com/cloudsoda/sddl v0.0.0-20261105185302-1c8f96799263 // indirect
+	github.com/dlclark/regexp2/v2 v2.11.0 // indirect
 	github.com/geoffgarside/ber v1.1.0 // indirect
+	github.com/go-sourcemap/sourcemap v2.1.3+incompatible // indirect
+	github.com/google/pprof v0.0.0-20230207041349-798e818bf904 // indirect
 	github.com/hashicorp/go-uuid v1.0.3 // indirect
 	github.com/hashicorp/golang-lru/v2 v2.0.7 // indirect
 	github.com/jcmturner/aescts/v2 v2.0.0 // indirect

@@ -65,6 +65,7 @@ nav:
       - RSS feeds: rss.md
       - Notifications: notifications.md
       - 3rd-party integrations: integrations.md
+      - Plugins: plugins.md
       - Users and API keys: users.md
   - Reference:
       - Configuration: configuration.md

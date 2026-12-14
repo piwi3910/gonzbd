@@ -43,6 +43,7 @@ const (
 	SourceQueue        = "queue"
 	SourceRSS          = "rss"
 	SourceBackup       = "backup"
+	SourcePlugin       = "plugin"
 )
 
 // Retention bounds: entries older than MaxAge, and the oldest beyond MaxRows,

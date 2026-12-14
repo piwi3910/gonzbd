@@ -117,6 +117,11 @@ type Options struct {
 	// any OnFileComplete for it, with the names of every file the NZB will
 	// write into the job's incomplete directory. It must not block.
 	OnJobStart func(j job.Job, files []string)
+	// BeforeStart, when set, is called on the job's own goroutine after it moved to
+	// downloading and before its download run is prepared (GONZBD-197: the job.added
+	// plugin hook). It returns the job as it is now, and false when the job must not
+	// start (it was paused, failed or cancelled meanwhile). It must bound its own time.
+	BeforeStart func(ctx context.Context, j job.Job) (job.Job, bool)
 	// OnMissing, when set, is called once when a job's download phase ends
 	// (not when it was interrupted) with how many of its total articles each
 	// server reported missing, keyed by server id. It is not called when no

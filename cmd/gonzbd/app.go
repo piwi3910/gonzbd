@@ -41,6 +41,7 @@ import (
 	"github.com/piwi3910/gonzbd/internal/nntp"
 	"github.com/piwi3910/gonzbd/internal/outbound"
 	"github.com/piwi3910/gonzbd/internal/par2state"
+	"github.com/piwi3910/gonzbd/internal/plugins"
 	"github.com/piwi3910/gonzbd/internal/postproc"
 	"github.com/piwi3910/gonzbd/internal/privdrop"
 	"github.com/piwi3910/gonzbd/internal/queuepolicy"
@@ -96,6 +97,7 @@ type app struct {
 	du      *directunpack.Manager
 	links   *hardlink.Manager
 	intake  *intake.Service
+	plugins *plugins.Manager // GONZBD-197
 	diag    *diagnose.Runner // GONZBD-83
 	tuner   *tuning.Tuner    // adaptive connection tuning (GONZBD-77..79)
 	wg      sync.WaitGroup
@@ -411,8 +413,9 @@ func start(ctx context.Context, cfg config.Config, st *store.Store, srv *httpser
 	}
 	so.OnProgress = qstate.StageProgress // GONZBD-141: live verify, repair and extract progress
 	set := stages.New(so)
+	plug := &pluginHooks{} // GONZBD-197: the manager is made once intake exists
 	po := postproc.Options{
-		Jobs: jobs, Store: st, Supervisor: so.Supervisor, Stages: set.Stages(), Finalize: set.Finalize, Logger: logger,
+		Jobs: jobs, Store: st, Supervisor: so.Supervisor, Stages: set.Stages(), Finalize: plug.finalize(set.Finalize, jobs), Logger: logger,
 	}
 	po.OnStage = tele.onStage // metrics (GONZBD-81)
 	if pipelineOptionsHook != nil {
@@ -446,6 +449,7 @@ func start(ctx context.Context, cfg config.Config, st *store.Store, srv *httpser
 			du.JobDone(id)
 			a.process(id)
 		},
+		BeforeStart: func(ctx context.Context, j job.Job) (job.Job, bool) { return plug.beforeStart(ctx, jobs, j) }, // GONZBD-197
 		OnJobStart: func(j job.Job, files []string) {
 			if j.PostProcess < categories.PPUnpack {
 				return // the job's category does not extract, so nothing unpacks early
@@ -622,9 +626,22 @@ func start(ctx context.Context, cfg config.Config, st *store.Store, srv *httpser
 	indexerSvc := indexers.New(indexers.Options{Repo: indexers.NewRepo(st), Fetcher: a.intake, Logger: logger})
 	// END indexers
 
+	// BEGIN plugins (GONZBD-197)
+	pluginMgr := plugins.NewManager(plugins.Options{
+		Store: st, Dir: filepath.Join(cfg.StateDir, "plugins"), Jobs: pluginJobs{jobs: jobs, intake: a.intake},
+		Activity: actv.svc.Emit, Proxy: outProxy, Logger: logger, Version: buildinfo.Version,
+	})
+	plug.m.Store(pluginMgr)
+	actv.svc.OnRecord(pluginMgr.Notify)
+	if err := pluginMgr.Scan(ctx); err != nil {
+		logger.Warn("plugins: reading the plugins folder", "err", err)
+	}
+	a.plugins = pluginMgr
+	// END plugins
 	keys := apikeys.NewRepo(st)
 	authSvc := auth.New(st, auth.Options{
-		BasePath: cfg.BaseURL, Logger: logger, SecureCookie: cfg.SecureCookie, TrustedOrigins: cfg.TrustedOrigins,
+		PluginKeys: pluginMgr,
+		BasePath:   cfg.BaseURL, Logger: logger, SecureCookie: cfg.SecureCookie, TrustedOrigins: cfg.TrustedOrigins,
 		PublicURL:     cfg.PublicURL, // GONZBD-138
 		OnSignIn:      actv.onSignIn, // GONZBD-135
 		OnPasskey:     actv.onPasskey,
@@ -711,7 +728,7 @@ func start(ctx context.Context, cfg config.Config, st *store.Store, srv *httpser
 	// END statistics
 	health, speedTests := newSysHealth(ctx, cfg, folders, mgr, sets, catRepo, destRepo, lineSpeed, jobs, eng, outProxy) // GONZBD-195
 	nativeAPI := api.New(api.Options{
-		Health: health, SpeedTests: speedTests,
+		Health: health, SpeedTests: speedTests, Plugins: pluginMgr,
 		// Preferences are per signed-in user (GONZBD-140, GONZBD-138); a request
 		// without a session (an API key) reads and writes the global row.
 		PrefsUser: func(r *http.Request) string {
@@ -917,6 +934,9 @@ func (a *app) wait() {
 	a.diag.Wait() // GONZBD-83
 	a.intake.Wait()
 	a.pipe.Wait()
+	if a.plugins != nil {
+		a.plugins.Close() // GONZBD-197
+	}
 	if a.links != nil {
 		a.links.Close() // GONZBD-188
 	}
