@@ -232,12 +232,67 @@ describe("Categories", () => {
         deobfuscate: null,
         remove_samples: null,
         match_patterns: ["iso", "dvd", "x86_64"],
+        aliases: [],
         start_before_lower: false,
         encrypted_action: "",
         duplicate_action: "",
       }),
     );
     expect(await screen.findByText("Category software saved")).toBeTruthy();
+  });
+
+  // GONZBD-187: aliases show as chips, are added and removed, and reach the server.
+  it("edits the aliases of a category", async () => {
+    const api = setup({
+      "GET /api/v1/categories": {
+        categories: categories.map((c) =>
+          c.name === "movies" ? { ...c, aliases: ["film*", "2???"] } : c,
+        ),
+      },
+      "PUT /api/v1/categories/movies": {},
+    });
+    await userEvent.click(
+      await screen.findByRole("button", { name: "Edit category movies" }),
+    );
+    expect(screen.getByText("film*")).toBeTruthy();
+    expect(screen.getByText("2???")).toBeTruthy();
+    expect(
+      screen.getByText(/Use \* for any text and \? for one character/),
+    ).toBeTruthy();
+    await userEvent.type(screen.getByLabelText("Aliases"), "5030{Enter}");
+    await userEvent.click(screen.getByRole("button", { name: "Remove film*" }));
+    await userEvent.click(
+      screen.getByRole("button", { name: "Save category" }),
+    );
+    await waitFor(() =>
+      expect(sent(api, "PUT", "/api/v1/categories/movies")?.aliases).toEqual([
+        "2???",
+        "5030",
+      ]),
+    );
+  });
+
+  it("refuses aliases that are too long or listed twice", async () => {
+    const api = setup({ "PUT /api/v1/categories/audio": {} });
+    await userEvent.click(
+      await screen.findByRole("button", { name: "Edit category audio" }),
+    );
+    const input = screen.getByLabelText("Aliases");
+    await userEvent.type(input, "Music{Enter}music{Enter}");
+    await userEvent.click(
+      screen.getByRole("button", { name: "Save category" }),
+    );
+    expect(await screen.findByText(/"music" is listed twice/)).toBeTruthy();
+    expect(sent(api, "PUT", "/api/v1/categories/audio")).toBeUndefined();
+    await userEvent.click(screen.getByRole("button", { name: "Remove music" }));
+    await userEvent.type(input, `${"a".repeat(101)}{Enter}`);
+    await userEvent.click(
+      screen.getByRole("button", { name: "Save category" }),
+    );
+    expect(
+      await screen.findByText(/is longer than 100 characters/),
+    ).toBeTruthy();
+    expect(sent(api, "PUT", "/api/v1/categories/audio")).toBeUndefined();
   });
 
   it("leaves direct unpack following the default until it is touched", async () => {

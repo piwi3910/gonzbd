@@ -89,6 +89,7 @@ func (a *API) putCategory(w http.ResponseWriter, r *http.Request) {
 		Deobfuscate      nullableBool `json:"deobfuscate"`
 		RemoveSamples    nullableBool `json:"remove_samples"`
 		MatchPatterns    *[]string    `json:"match_patterns"`
+		Aliases          *[]string    `json:"aliases"`
 		StartBeforeLower *bool        `json:"start_before_lower"`
 		EncryptedAction  *string      `json:"encrypted_action"`
 		DuplicateAction  *string      `json:"duplicate_action"`
@@ -106,6 +107,7 @@ func (a *API) putCategory(w http.ResponseWriter, r *http.Request) {
 		c.SpeedCap, c.DirectUnpack, c.MatchPatterns, c.StartBeforeLower = old.SpeedCap, old.DirectUnpack, old.MatchPatterns, old.StartBeforeLower
 		c.Deobfuscate, c.RemoveSamples = old.Deobfuscate, old.RemoveSamples
 		c.EncryptedAction, c.DuplicateAction = old.EncryptedAction, old.DuplicateAction
+		c.Aliases = old.Aliases
 	}
 	if body.PostProcess != nil {
 		c.PostProcess = *body.PostProcess
@@ -124,6 +126,9 @@ func (a *API) putCategory(w http.ResponseWriter, r *http.Request) {
 	}
 	if body.MatchPatterns != nil {
 		c.MatchPatterns = *body.MatchPatterns
+	}
+	if body.Aliases != nil {
+		c.Aliases = *body.Aliases
 	}
 	if body.StartBeforeLower != nil {
 		c.StartBeforeLower = *body.StartBeforeLower
