@@ -39,6 +39,7 @@ import (
 	"github.com/piwi3910/gonzbd/internal/stats"
 	"github.com/piwi3910/gonzbd/internal/storage"
 	"github.com/piwi3910/gonzbd/internal/store"
+	"github.com/piwi3910/gonzbd/internal/syshealth"
 	"github.com/piwi3910/gonzbd/internal/timedstatus"
 	"github.com/piwi3910/gonzbd/internal/update"
 )
@@ -185,6 +186,10 @@ type Options struct {
 
 	// RSS polls the feeds behind /api/v1/rss (GONZBD-190); nil answers 501.
 	RSS *rss.Service
+
+	// GONZBD-195: the system health checks and the speed tests; nil answers 501.
+	Health     *syshealth.Service
+	SpeedTests *syshealth.Tests
 }
 
 // ErrNoRetainedData is returned by Options.Reprocess when the job's
@@ -250,6 +255,8 @@ type API struct {
 	queuePolicy         *queuepolicy.Repo
 	lineSpeed           *linespeed.Tracker
 	rss                 *rss.Service
+	health              *syshealth.Service // GONZBD-195
+	speedTests          *syshealth.Tests   // GONZBD-195
 	store               *store.Store
 	checkSlots          chan struct{} // health checks on intake running (bounded)
 	checkWaiting        atomic.Int32  // ... running or waiting
@@ -308,6 +315,7 @@ func New(o Options) *API {
 	a.resetters = o.StatsResetters
 	a.queuePolicy, a.lineSpeed = o.QueuePolicy, o.LineSpeed
 	a.rss = o.RSS
+	a.health, a.speedTests = o.Health, o.SpeedTests
 	if a.audit != nil && a.act != nil {
 		a.audit.OnAppend = a.act.FromAudit // the Audit tab of the activity log
 	}
@@ -354,6 +362,7 @@ func (a *API) Routes(mux interface {
 	a.pushRoutes(h)
 	a.queueOrderRoutes(h) // GONZBD-157
 	a.rssRoutes(h)        // GONZBD-190
+	a.healthRoutes(h)     // GONZBD-195
 	h("GET /api/v1/queue", a.queueList)
 	h("GET /api/v1/queue/summary", a.queueSummary)
 	h("POST /api/v1/jobs/bulk", a.bulkJobs)

@@ -3862,6 +3862,146 @@ paths:
             application/json:
               schema: { $ref: "#/components/schemas/Error" }
         "413": { $ref: "#/components/responses/Error" }
+  /api/v1/health:
+    get:
+      x-required-scope: read
+      summary: System health checks
+      description: >
+        Findings about settings that conflict, expose data or hold the
+        downloads back: no usable server, servers without TLS, folders that
+        cannot be written or write slowly (a short synced write), incomplete
+        and complete folders on different filesystems (and hard links across
+        them), overlapping folders, too few connections for the measured line
+        speed, a clock that differs from a news server's DATE or an HTTPS Date
+        header, and backup destinations that do not verify their certificate.
+        Each finding has a severity, a plain explanation and the screen of the
+        setting that fixes it. Passed lists the checks that found nothing.
+        The disk and clock probes run in the background at start and every ten
+        minutes, and on POST /health/refresh; until the first run pending is
+        true and their checks are absent. The dashboard badge counts the
+        findings of severity warning or error.
+      responses:
+        "200":
+          description: The report.
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/HealthReport" }
+        "501": { $ref: "#/components/responses/Error" }
+  /api/v1/health/refresh:
+    post:
+      x-required-scope: admin
+      summary: Run the disk and clock probes again
+      description: >
+        Writes up to 8 MiB to each folder (removed again) and compares the
+        clock, then answers with the new report. Takes a few seconds and at
+        most 30.
+      responses:
+        "200":
+          description: The report.
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/HealthReport" }
+        "501": { $ref: "#/components/responses/Error" }
+  /api/v1/speedtests:
+    get:
+      x-required-scope: read
+      summary: Running and last speed test results
+      responses:
+        "200":
+          description: The run in progress (null when none), the last result of each server tested, of the disk test and of the network test, and the network test file address.
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/SpeedTests" }
+        "501": { $ref: "#/components/responses/Error" }
+    post:
+      x-required-scope: admin
+      summary: Start a speed test
+      description: >
+        Runs in the background; poll GET for the result. One test runs at a
+        time (409 otherwise). Every test is bounded in time and bytes and can
+        be cancelled with DELETE /speedtests/current. Nothing is paused unless
+        pause_downloads is true; then downloads are paused for the run and
+        resumed after it, unless they were paused already.
+
+
+        server downloads articles (default 40, at most 400, from the most
+        recent job that has an NZB) over up to 4 connections for at most 10
+        seconds (at most 30), 64 MiB at most, after timing the connection like
+        the connection test of a server. disk writes up to 32 MiB with syncs
+        to a temporary file in the incomplete and in the complete folder
+        (8 seconds each) and deletes it. network downloads the test file (at
+        most 64 MiB, 15 seconds) through the outbound proxy; without a file
+        address the run ends as skipped.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [kind]
+              properties:
+                kind: { type: string, enum: [server, disk, network] }
+                server_id:
+                  { type: string, description: Required for kind server. }
+                articles:
+                  {
+                    type: integer,
+                    minimum: 0,
+                    description: "Most articles to download; 0 uses the default.",
+                  }
+                seconds:
+                  {
+                    type: integer,
+                    minimum: 0,
+                    description: "Longest the download runs; 0 uses the default.",
+                  }
+                pause_downloads: { type: boolean }
+      responses:
+        "202":
+          description: Started.
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/SpeedTestResult" }
+        "400": { $ref: "#/components/responses/Error" }
+        "409":
+          description: A speed test is already running.
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/Error" }
+        "501": { $ref: "#/components/responses/Error" }
+  /api/v1/speedtests/current:
+    delete:
+      x-required-scope: admin
+      summary: Cancel the speed test in progress
+      responses:
+        "202": { description: Cancelling; the result ends as cancelled. }
+        "404": { $ref: "#/components/responses/Error" }
+        "501": { $ref: "#/components/responses/Error" }
+  /api/v1/speedtests/settings:
+    put:
+      x-required-scope: admin
+      summary: Set the network test file
+      description: >
+        network_url is the file the network test downloads, an http or https
+        address without credentials. Empty turns the network test off. Until
+        one is saved the default (a public 100 Mbit test file) is used.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [network_url]
+              properties:
+                network_url: { type: string }
+      responses:
+        "200":
+          description: Saved.
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/SpeedTestSettings" }
+        "400": { $ref: "#/components/responses/Error" }
+        "501": { $ref: "#/components/responses/Error" }
   /api/v1/diagnostics/stages:
     get:
       x-required-scope: read
@@ -6303,6 +6443,139 @@ components:
         ci_low: { type: number }
         ci_high: { type: number }
         samples: { type: integer }
+    HealthReport:
+      type: object
+      required: [checks, passed, worst, attention, pending]
+      properties:
+        checks:
+          type: array
+          description: Findings, worst first.
+          items:
+            type: object
+            required: [id, title, severity, detail]
+            properties:
+              id:
+                {
+                  type: string,
+                  description: "Stable id of the check, for example servers, servers_tls, servers_setup, folders_writable, folders_distinct, disk_speed, folders_filesystem, hardlinks_filesystem, connections_for_line, clock, destinations_tls.",
+                }
+              title: { type: string }
+              severity: { type: string, enum: [info, warning, error] }
+              detail: { type: string, description: Plain explanation. }
+              fix:
+                type: object
+                description: The screen of the setting that fixes it.
+                properties:
+                  label: { type: string }
+                  href:
+                    {
+                      type: string,
+                      description: "A path of the web app, for example #/settings/storage.",
+                    }
+        passed:
+          type: array
+          items: { type: string }
+        worst: { type: string, enum: [ok, info, warning, error] }
+        attention:
+          { type: integer, description: Findings of severity warning or error. }
+        checked_at: { type: string, format: date-time }
+        pending:
+          {
+            type: boolean,
+            description: True until the disk and clock probes ran once.,
+          }
+    SpeedTestResult:
+      type: object
+      required: [id, kind, state, started_at, paused_downloads]
+      properties:
+        id: { type: string }
+        kind: { type: string, enum: [server, disk, network] }
+        state:
+          { type: string, enum: [running, done, failed, cancelled, skipped] }
+        started_at: { type: string, format: date-time }
+        finished_at: { type: string, format: date-time }
+        paused_downloads: { type: boolean }
+        error: { type: string }
+        note:
+          {
+            type: string,
+            description: A plain remark,
+            for example why a test was skipped.,
+          }
+        server:
+          type: object
+          properties:
+            server_id: { type: string }
+            server_name: { type: string }
+            connect_ms: { type: integer, format: int64 }
+            connections: { type: integer }
+            articles: { type: integer }
+            missing: { type: integer }
+            errors: { type: integer }
+            bytes: { type: integer, format: int64 }
+            seconds: { type: number }
+            bytes_per_sec: { type: number }
+            per_connection_bytes_per_sec: { type: number }
+            article_source: { type: string }
+            last_error: { type: string }
+        disks:
+          type: array
+          items:
+            type: object
+            properties:
+              role: { type: string, enum: [incomplete, complete] }
+              path: { type: string }
+              bytes: { type: integer, format: int64 }
+              seconds: { type: number }
+              bytes_per_sec: { type: number }
+              sync_ms: { type: number }
+              error: { type: string }
+        network:
+          type: object
+          properties:
+            url:
+              {
+                type: string,
+                description: The address without credentials or query.,
+              }
+            proxy:
+              {
+                type: string,
+                description: The outbound proxy used,
+                without credentials.,
+              }
+            bytes: { type: integer, format: int64 }
+            first_byte_ms: { type: integer, format: int64 }
+            seconds: { type: number }
+            bytes_per_sec: { type: number }
+            capped:
+              {
+                type: boolean,
+                description: Ended on its byte or time limit before the file ended.,
+              }
+    SpeedTestSettings:
+      type: object
+      required: [network_url, default_network_url]
+      properties:
+        network_url: { type: string }
+        default_network_url: { type: string }
+    SpeedTests:
+      type: object
+      required: [current, servers, disk, network, settings]
+      properties:
+        current:
+          nullable: true
+          allOf: [{ $ref: "#/components/schemas/SpeedTestResult" }]
+        servers:
+          type: array
+          items: { $ref: "#/components/schemas/SpeedTestResult" }
+        disk:
+          nullable: true
+          allOf: [{ $ref: "#/components/schemas/SpeedTestResult" }]
+        network:
+          nullable: true
+          allOf: [{ $ref: "#/components/schemas/SpeedTestResult" }]
+        settings: { $ref: "#/components/schemas/SpeedTestSettings" }
     DiagnosticsBenchmark:
       type: object
       required: [state]

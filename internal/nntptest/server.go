@@ -49,6 +49,8 @@ type Options struct {
 	// BytesPerSec caps the send rate of each connection (0 = unlimited),
 	// modelling a provider's per-connection speed limit.
 	BytesPerSec int
+	// ClockOffset is added to the clock the DATE command answers with.
+	ClockOffset time.Duration
 }
 
 // Stats is a snapshot of what the server has seen.
@@ -394,6 +396,8 @@ func (ss *session) handle(verb string, args []string) bool {
 		return false
 	case "CAPABILITIES":
 		ss.reply("101 Capability list:\r\nVERSION 2\r\nREADER\r\nAUTHINFO USER\r\n.\r\n")
+	case "DATE":
+		ss.reply("111 " + time.Now().Add(ss.s.o.ClockOffset).UTC().Format("20060102150405") + "\r\n")
 	case "MODE":
 		ss.reply("200 reader mode\r\n")
 	case "AUTHINFO":

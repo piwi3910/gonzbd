@@ -1447,6 +1447,81 @@ for (const theme of ["dark", "light"] as Theme[]) {
     await audit(page);
     await shot(page, "diagnostics-modes", theme);
   });
+
+  test(`diagnostics / ${theme} system health findings and speed tests are axe clean`, async ({
+    page,
+  }) => {
+    // A finding without its fix link, a test that does not send the chosen server or the pause choice, or a figure outside the speed unit fails here.
+    const writes = await open(page, theme, "#/diagnostics");
+    const health = page.getByRole("region", { name: "System health" });
+    const items = health.getByRole("listitem");
+    await expect(items).toHaveCount(4);
+    await expect(items.nth(0).getByText("Error")).toBeVisible();
+    await expect(
+      items.nth(1).getByRole("link", { name: "Open storage settings" }),
+    ).toHaveAttribute("href", "#/settings/storage");
+    await expect(health.getByText("3 to look at")).toBeVisible();
+    await expect(health.getByText(/Fine: servers/)).toBeVisible();
+    await shot(page, "diagnostics-health", theme);
+
+    const speed = page.getByRole("region", { name: "Speed tests" });
+    await expect(speed.getByText("11.3 MiB/s").first()).toBeVisible();
+    await expect(speed.getByText("sync 9 ms", { exact: false })).toBeVisible();
+    await speed
+      .getByRole("checkbox", { name: /Pause downloads during the test/ })
+      .check({ force: true });
+    await speed.getByRole("button", { name: "Test server" }).click();
+    await expect
+      .poll(() =>
+        writes.some(
+          (w) =>
+            w.method === "POST" &&
+            w.path === "/api/v1/speedtests" &&
+            w.body ===
+              JSON.stringify({
+                kind: "server",
+                pause_downloads: true,
+                server_id: "s1",
+              }),
+        ),
+      )
+      .toBe(true);
+    await expect(
+      speed.getByText(/Downloading articles from the server/),
+    ).toBeVisible();
+    await expect(
+      speed.getByRole("button", { name: "Test disks" }),
+    ).toBeDisabled();
+    await audit(page);
+    await shot(page, "diagnostics-speedtests-running", theme);
+    await speed.getByRole("button", { name: "Cancel the test" }).click();
+    await expect
+      .poll(() =>
+        writes.some(
+          (w) =>
+            w.method === "DELETE" && w.path === "/api/v1/speedtests/current",
+        ),
+      )
+      .toBe(true);
+    await expect(
+      speed.getByRole("button", { name: "Test disks" }),
+    ).toBeEnabled();
+    await shot(page, "diagnostics-speedtests", theme);
+  });
+
+  test(`dashboard / ${theme} shows the health badge while a check is at warning or error, and it leads to Diagnostics`, async ({
+    page,
+  }) => {
+    await open(page, theme, "#/dashboard");
+    const badge = page.getByRole("link", { name: /3 health problems/ });
+    await expect(badge).toBeVisible();
+    await audit(page);
+    await shot(page, "dashboard-health-badge", theme);
+    await badge.click();
+    await expect(
+      page.getByRole("heading", { name: "Diagnostics" }),
+    ).toBeVisible();
+  });
 }
 
 test("add NZB / the top bar, the queue page and the palette open the dialog, and submitting sends one request with per-file options", async ({
