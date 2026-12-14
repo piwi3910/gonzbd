@@ -13,7 +13,8 @@ type Blocked struct {
 	JobID string    `json:"job_id,omitempty"`
 	Name  string    `json:"name,omitempty"`
 	State job.State `json:"state,omitempty"`
-	// Reason is a machine code: "waiting_for_space" or "downloads_paused".
+	// Reason is a machine code: "waiting_for_space", "downloads_paused" or
+	// "required_server_down".
 	Reason string `json:"reason"`
 	Detail string `json:"detail,omitempty"`
 	// Until is when a timed pause ends, for "downloads_paused".
@@ -184,7 +185,13 @@ func (t *Tracker) Summary(ctx context.Context) (Summary, error) {
 		fin := now.Add(time.Duration(eta) * time.Second).UTC()
 		s.ETASeconds, s.FinishAt = &eta, &fin
 	}
+	hold, held := "", false
+	if t.o.Hold != nil {
+		hold, held = t.o.Hold()
+	}
 	switch {
+	case held && s.Counts[job.Queued]+s.Counts[job.Downloading] > 0:
+		s.NextBlocked = &Blocked{Reason: "required_server_down", Detail: hold}
 	case d.waiting != nil:
 		s.NextBlocked = &Blocked{
 			JobID: d.waiting.ID, Name: d.waiting.Name, State: d.waiting.State,

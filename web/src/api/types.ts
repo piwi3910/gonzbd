@@ -368,7 +368,7 @@ export interface QueueSummary {
     job_id: string;
     name: string;
     state: string;
-    reason: "waiting_for_space" | "downloads_paused";
+    reason: "waiting_for_space" | "downloads_paused" | "required_server_down";
     detail: string;
     until?: string;
   } | null;
@@ -497,6 +497,12 @@ export interface ServerEntry {
   retention_days: number;
   /** Never ask this server for an article older than its retention. Off when absent. */
   skip_past_retention?: boolean;
+  /** Downloads pause while the server is unreachable. Off when absent. */
+  required?: boolean;
+  /** Skipped for a back-off after repeated connection failures. Off when absent. */
+  optional?: boolean;
+  /** Entries with the same group are one provider: a missing article is not asked of the others. */
+  provider_group?: string;
   /** The shared provider account the entry belongs to; empty when it has its own. */
   account_id?: string;
   account: string;
@@ -554,6 +560,8 @@ export interface ServerDown {
   next_retry: string;
   last_error: string;
   consecutive_failures: number;
+  /** An optional server in its back-off: nothing is asked of it until next_retry. */
+  skipped?: boolean;
 }
 
 export interface TuningDecision {

@@ -578,6 +578,14 @@ export function Queue() {
           {error}
         </Alert>
       )}
+      {summary?.next_blocked?.reason === "required_server_down" && (
+        <Alert
+          tone="warn"
+          title="Downloads are paused: a required server is unreachable"
+        >
+          {summary.next_blocked.detail}
+        </Alert>
+      )}
       <QueueDiskFull onStatus={setStatus} />
 
       <div className="gz-cards3">

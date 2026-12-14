@@ -80,6 +80,10 @@ type Options struct {
 	DownAfter         int
 	DownGiveUp        time.Duration // down this long: articles only it could supply fail (default 10m)
 	DownBase, DownMax time.Duration
+	// An optional server that is down is skipped, and nothing waits for it, for
+	// a back-off that starts at OptionalBase (default 1m) and doubles up to
+	// OptionalMax (default 15m) with every failed probe (GONZBD-179).
+	OptionalBase, OptionalMax time.Duration
 
 	// MinFreeIncomplete is the free-space floor of IncompleteDir in bytes:
 	// below it running jobs move to waiting_for_space, delete nothing and
@@ -162,6 +166,9 @@ type Progress struct {
 	ETASeconds      int64         `json:"eta_seconds"` // ETA rounded to seconds, for clients
 	Waiting         bool          `json:"waiting"`     // no server is eligible
 	Paused          bool          `json:"paused"`
+	// PauseReason says why downloads are held by the engine itself: a required
+	// server is unreachable (GONZBD-179). Empty otherwise.
+	PauseReason string `json:"pause_reason,omitempty"`
 
 	// Stage is the pipeline stage the numbers belong to ("download"), and
 	// StageProgress how far it is, 0..1 (bytes done of bytes total).
@@ -334,6 +341,12 @@ func New(o Options) *Engine {
 		space:   newSpaceGuard(o.FreeSpace, o.SpaceCheckInterval),
 		st:      newStats(o.DisableStats),
 		health:  newHealth(log, o.DownAfter, o.DownBase, o.DownMax, o.DownGiveUp),
+	}
+	if o.OptionalBase > 0 {
+		e.health.optBase = o.OptionalBase
+	}
+	if o.OptionalMax > 0 {
+		e.health.optMax = o.OptionalMax
 	}
 	e.bufs.New = func() any { return new([]byte) }
 	e.wrapWriter = o.WrapWriter

@@ -111,6 +111,29 @@ afterEach(() => {
 });
 
 describe("Queue screen", () => {
+  // A required server that is down pauses the downloads; the banner says why.
+  it("shows the reason when a required server holds the downloads", async () => {
+    setup({
+      "GET /api/v1/queue/summary": queueSummary({
+        total: 4,
+        next_blocked: {
+          job_id: "",
+          name: "",
+          state: "",
+          reason: "required_server_down",
+          detail:
+            "required server News One is unreachable; downloads resume when it answers",
+        },
+      }),
+    });
+    expect(
+      await screen.findByText(
+        "Downloads are paused: a required server is unreachable",
+      ),
+    ).toBeTruthy();
+    expect(screen.getByText(/News One is unreachable/)).toBeTruthy();
+  });
+
   // Tabs, counts, badges and the totals line come from the summary and the entries.
   it("shows the state tabs with counts, a badge per row and the totals", async () => {
     setup();

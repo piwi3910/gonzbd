@@ -189,22 +189,32 @@ func (a *API) queueList(w http.ResponseWriter, r *http.Request) {
 		})
 	}
 	state := "Idle"
+	holdWhy := ""
+	if dh, ok := a.o.Control.(downloadHolder); ok {
+		holdWhy, _ = dh.DownloadHold()
+	}
 	switch {
 	case paused:
 		state = "Paused"
+	case holdWhy != "":
+		state, paused = "Paused", true
 	case downloading:
 		state = "Downloading"
 	case ready:
 		state = "Queued"
 	}
-	writeJSON(w, reply{"queue": reply{
+	q := reply{
 		"status": state, "paused": paused, "pause_int": "0", "version": a.o.Version,
 		"noofslots_total": total, "noofslots": len(slots), "start": start, "limit": limit,
 		"speed": speedStr(speed), "kbpersec": fmt.Sprintf("%.2f", float64(speed)/1024),
 		"size": humanSize(sumSize), "sizeleft": humanSize(sumLeft), "mb": mb(sumSize), "mbleft": mb(sumLeft),
 		"timeleft": timeLeft(maxETA), "diskspace1": "0", "diskspace2": "0",
 		"slots": slots,
-	}})
+	}
+	if holdWhy != "" {
+		q["pause_reason"] = holdWhy // an addition: SABnzbd has none, clients ignore it
+	}
+	writeJSON(w, reply{"queue": q})
 }
 
 // setJobPriority applies a SABnzbd priority number: -100 restores the

@@ -450,10 +450,11 @@ func start(ctx context.Context, cfg config.Config, st *store.Store, srv *httpser
 	}
 	eng := engine.New(engOpts)
 	a.engine = eng
+	qstate.SetHold(eng.DownloadHold) // GONZBD-179
 	mgr.SetHealthSource(func(id string) (servers.Health, bool) {
 		for _, h := range eng.ServerHealth() {
 			if h.ID == id {
-				return servers.Health{Down: h.Down, Failures: h.Failures, Since: h.Since, NextRetry: h.NextRetry, LastError: h.LastError}, true
+				return servers.Health{Down: h.Down, Failures: h.Failures, Since: h.Since, NextRetry: h.NextRetry, LastError: h.LastError, Skipped: h.Skipped}, true
 			}
 		}
 		return servers.Health{}, false

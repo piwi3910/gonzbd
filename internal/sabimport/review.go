@@ -116,6 +116,8 @@ func serverChanges(sp ServerPlan, e servers.Server) []string {
 	diff("role", sp.Role, e.Role)
 	diff("enabled", sp.Enabled, e.Enabled)
 	diff("retention days", sp.RetentionDays, e.RetentionDays)
+	diff("required", sp.Required, e.Required)
+	diff("optional", sp.Optional, e.Optional)
 	return out
 }
 

@@ -35,6 +35,13 @@ type serverJSON struct {
 	RetentionDays int    `json:"retention_days"`
 	// SkipPastRetention: never ask this server for an article older than retention_days.
 	SkipPastRetention bool `json:"skip_past_retention"`
+	// Required pauses downloads while the server is unreachable; Optional skips
+	// it for a back-off period after repeated connection failures.
+	Required bool `json:"required"`
+	Optional bool `json:"optional"`
+	// ProviderGroup names the provider: entries sharing it are not asked for an
+	// article one of them reported missing.
+	ProviderGroup string `json:"provider_group"`
 	// AccountID is the shared provider account the entry belongs to; Account
 	// and AccountMaxConns echo that account's name and allowance. A write
 	// without account_id that names an account finds or creates it.
@@ -58,7 +65,7 @@ func toJSON(s Server) serverJSON {
 	j := serverJSON{
 		ID: s.ID, Name: s.Name, Host: s.Host, Port: s.Port, TLS: s.TLS, Username: s.Username, Password: pw,
 		MaxConns: s.MaxConns, PipelineDepth: s.PipelineDepth, Priority: s.Priority, Role: s.Role, Enabled: s.Enabled,
-		RetentionDays: s.RetentionDays, SkipPastRetention: s.SkipPastRetention, AccountID: s.AccountID, Account: s.Account, AccountMaxConns: s.AccountMaxConns,
+		RetentionDays: s.RetentionDays, SkipPastRetention: s.SkipPastRetention, Required: s.Required, Optional: s.Optional, ProviderGroup: s.ProviderGroup, AccountID: s.AccountID, Account: s.Account, AccountMaxConns: s.AccountMaxConns,
 		QuotaBytes: s.QuotaBytes, QuotaPeriod: s.QuotaPeriod, QuotaResetDay: s.QuotaResetDay,
 		CreatedAt: s.CreatedAt, UpdatedAt: s.UpdatedAt,
 	}
@@ -76,7 +83,7 @@ func (j serverJSON) server() Server {
 	}
 	s := Server{ID: j.ID, Name: j.Name, Host: j.Host, Port: j.Port, TLS: j.TLS, Username: j.Username,
 		Password: pw, MaxConns: j.MaxConns, PipelineDepth: j.PipelineDepth, Priority: j.Priority,
-		Role: j.Role, Enabled: j.Enabled, RetentionDays: j.RetentionDays, SkipPastRetention: j.SkipPastRetention, AccountID: j.AccountID, Account: j.Account,
+		Role: j.Role, Enabled: j.Enabled, RetentionDays: j.RetentionDays, SkipPastRetention: j.SkipPastRetention, Required: j.Required, Optional: j.Optional, ProviderGroup: j.ProviderGroup, AccountID: j.AccountID, Account: j.Account,
 		AccountMaxConns: j.AccountMaxConns, QuotaBytes: j.QuotaBytes, QuotaPeriod: j.QuotaPeriod,
 		QuotaResetDay: j.QuotaResetDay}
 	if j.Cost != nil {

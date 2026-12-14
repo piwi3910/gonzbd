@@ -497,12 +497,12 @@ func (im *Importer) Apply(ctx context.Context, token string, ch Choices) (ApplyR
 // serverSelect reads servers with the name and allowance of their shared
 // account (the legacy servers.account columns are no longer the truth).
 const serverSelect = `SELECT s.id, s.name, s.host, s.port, s.tls, s.username, s.password, s.max_conns, s.pipeline_depth,
-	s.priority, s.role, s.enabled, s.retention_days, COALESCE(a.name, ''), COALESCE(a.max_conns, 0), s.quota_bytes,
+	s.priority, s.role, s.enabled, s.retention_days, s.required, s.optional, s.provider_group, COALESCE(a.name, ''), COALESCE(a.max_conns, 0), s.quota_bytes,
 	s.quota_period, s.quota_reset_day, s.created_at, s.updated_at
 	FROM servers s LEFT JOIN accounts a ON a.id = s.account_id`
 
 const serverCols = `id, name, host, port, tls, username, password, max_conns, pipeline_depth, priority,
-	role, enabled, retention_days, account, account_max_conns, quota_bytes, quota_period,
+	role, enabled, retention_days, required, optional, provider_group, account, account_max_conns, quota_bytes, quota_period,
 	quota_reset_day, created_at, updated_at`
 
 func (im *Importer) applyServers(ctx context.Context, tx *sql.Tx, plans []ServerPlan, sel, second map[string]bool, res *ApplyResult) ([]servers.Server, error) {
@@ -544,7 +544,7 @@ func (im *Importer) applyServers(ctx context.Context, tx *sql.Tx, plans []Server
 		}
 		row := snapServer{Name: s.Name, Host: s.Host, Port: s.Port, TLS: s.TLS, Username: s.Username, Password: s.Password,
 			MaxConns: s.MaxConns, PipelineDepth: s.PipelineDepth, Priority: s.Priority, Role: s.Role, Enabled: s.Enabled,
-			RetentionDays: s.RetentionDays, Account: s.Account, AccountMaxConns: s.AccountMaxConns, QuotaBytes: s.QuotaBytes,
+			RetentionDays: s.RetentionDays, Required: s.Required, Optional: s.Optional, ProviderGroup: s.ProviderGroup, Account: s.Account, AccountMaxConns: s.AccountMaxConns, QuotaBytes: s.QuotaBytes,
 			QuotaPeriod: s.QuotaPeriod, QuotaResetDay: s.QuotaResetDay, UpdatedAt: now}
 		action, why := "created", ""
 		if extra {
@@ -552,6 +552,7 @@ func (im *Importer) applyServers(ctx context.Context, tx *sql.Tx, plans []Server
 		}
 		if cur != nil {
 			row.ID, row.CreatedAt = cur.ID, cur.CreatedAt
+			row.ProviderGroup = cur.ProviderGroup // SABnzbd has no such setting: keep the user's
 			action = "updated"
 			if err := writeServer(ctx, tx, row, true); err != nil {
 				return nil, err
@@ -582,18 +583,19 @@ func skipReason(sp ServerPlan) string {
 }
 
 func writeServer(ctx context.Context, tx *sql.Tx, s snapServer, update bool) error {
-	q := `INSERT INTO servers (` + serverCols + `) VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)`
+	q := `INSERT INTO servers (` + serverCols + `) VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)`
 	if update {
 		q += ` ON CONFLICT(id) DO UPDATE SET name=excluded.name, host=excluded.host, port=excluded.port, tls=excluded.tls,
 			username=excluded.username, password=excluded.password, max_conns=excluded.max_conns,
 			pipeline_depth=excluded.pipeline_depth, priority=excluded.priority, role=excluded.role,
-			enabled=excluded.enabled, retention_days=excluded.retention_days, account=excluded.account,
+			enabled=excluded.enabled, retention_days=excluded.retention_days, required=excluded.required,
+			optional=excluded.optional, provider_group=excluded.provider_group, account=excluded.account,
 			account_max_conns=excluded.account_max_conns, quota_bytes=excluded.quota_bytes,
 			quota_period=excluded.quota_period, quota_reset_day=excluded.quota_reset_day,
 			created_at=excluded.created_at, updated_at=excluded.updated_at`
 	}
 	_, err := tx.ExecContext(ctx, q, s.ID, s.Name, s.Host, s.Port, s.TLS, s.Username, s.Password, s.MaxConns, s.PipelineDepth,
-		s.Priority, s.Role, s.Enabled, s.RetentionDays, s.Account, s.AccountMaxConns, s.QuotaBytes, s.QuotaPeriod,
+		s.Priority, s.Role, s.Enabled, s.RetentionDays, s.Required, s.Optional, s.ProviderGroup, s.Account, s.AccountMaxConns, s.QuotaBytes, s.QuotaPeriod,
 		s.QuotaResetDay, s.CreatedAt, s.UpdatedAt)
 	if err != nil {
 		return err
@@ -919,6 +921,9 @@ type snapServer struct {
 	Role            string `json:"role"`
 	Enabled         bool   `json:"enabled"`
 	RetentionDays   int    `json:"retention_days"`
+	Required        bool   `json:"required"`
+	Optional        bool   `json:"optional"`
+	ProviderGroup   string `json:"provider_group"`
 	Account         string `json:"account"`
 	AccountMaxConns int    `json:"account_max_conns"`
 	QuotaBytes      int64  `json:"quota_bytes"`
@@ -999,7 +1004,7 @@ type snapshot struct {
 func scanServer(sc interface{ Scan(...any) error }) (snapServer, error) {
 	var s snapServer
 	err := sc.Scan(&s.ID, &s.Name, &s.Host, &s.Port, &s.TLS, &s.Username, &s.Password, &s.MaxConns, &s.PipelineDepth,
-		&s.Priority, &s.Role, &s.Enabled, &s.RetentionDays, &s.Account, &s.AccountMaxConns, &s.QuotaBytes,
+		&s.Priority, &s.Role, &s.Enabled, &s.RetentionDays, &s.Required, &s.Optional, &s.ProviderGroup, &s.Account, &s.AccountMaxConns, &s.QuotaBytes,
 		&s.QuotaPeriod, &s.QuotaResetDay, &s.CreatedAt, &s.UpdatedAt)
 	return s, err
 }

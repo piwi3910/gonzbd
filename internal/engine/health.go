@@ -19,7 +19,31 @@ const (
 	defaultDownBase  = 2 * time.Second  // first cool-off
 	defaultDownMax   = 60 * time.Second // cool-off cap
 	defaultGiveUp    = 10 * time.Minute // down this long: stop holding articles for it
+
+	// An optional server (GONZBD-179) that goes down is skipped for a longer
+	// back-off, and nothing waits for it.
+	defaultOptionalBase = time.Minute
+	defaultOptionalMax  = 15 * time.Minute
 )
+
+// role is what a server entry is configured to be.
+type role uint8
+
+const (
+	roleNormal role = iota
+	roleRequired
+	roleOptional
+)
+
+func roleOf(s dl.Server) role {
+	switch {
+	case s.Required:
+		return roleRequired
+	case s.Optional:
+		return roleOptional
+	}
+	return roleNormal
+}
 
 // health tracks, per server entry, consecutive connection-level failures
 // (dial refused, timeout, reset, EOF; never "no such article" and never an
@@ -33,14 +57,15 @@ const (
 // is nothing to fail over to, so the server is not gated at all and the
 // ordinary per-article retry policy applies.
 type health struct {
-	mu     sync.Mutex
-	now    func() time.Time
-	log    *slog.Logger
-	after  int
-	base   time.Duration
-	max    time.Duration
-	giveUp time.Duration
-	m      map[string]*srvHealth
+	mu              sync.Mutex
+	now             func() time.Time
+	log             *slog.Logger
+	after           int
+	base            time.Duration
+	max             time.Duration
+	giveUp          time.Duration
+	optBase, optMax time.Duration
+	m               map[string]*srvHealth
 
 	bad atomic.Int64  // entries in m: zero is the healthy fast path
 	gen atomic.Uint64 // bumped on every down/up transition
@@ -54,6 +79,8 @@ type srvHealth struct {
 	until    time.Time // end of the current cool-off
 	since    time.Time
 	lastErr  string // redacted text of the latest connection failure
+	role     role
+	released bool // an optional server's skip window ended and the routes were rebuilt
 	probing  bool
 	probeSeg *segState
 }
@@ -71,16 +98,29 @@ func newHealth(log *slog.Logger, after int, base, maxCool, giveUp time.Duration)
 	if maxCool <= 0 {
 		maxCool = defaultDownMax
 	}
-	return &health{now: time.Now, log: log, after: after, base: base, max: max(maxCool, base), giveUp: giveUp, m: map[string]*srvHealth{}}
+	return &health{now: time.Now, log: log, after: after, base: base, max: max(maxCool, base), giveUp: giveUp,
+		optBase: defaultOptionalBase, optMax: defaultOptionalMax, m: map[string]*srvHealth{}}
 }
 
 func (h *health) cool(level int) time.Duration {
 	return min(h.base<<min(level, 20), h.max)
 }
 
+// coolFor is the cool-off of e at a back-off level: the ordinary one, or the
+// longer one of an optional server.
+func (h *health) coolFor(e *srvHealth, level int) time.Duration {
+	if e.role == roleOptional {
+		return min(h.optBase<<min(level, 20), max(h.optMax, h.optBase))
+	}
+	return h.cool(level)
+}
+
 // failed records one connection-level failure of server id; err is kept,
 // redacted, as the reason shown to the operator.
-func (h *health) failed(id, name string, err error) {
+func (h *health) failed(id, name string, err error) { h.failedAs(id, name, err, roleNormal) }
+
+// failedAs is failed for a server entry of the given role.
+func (h *health) failedAs(id, name string, err error, r role) {
 	var msg string
 	if err != nil {
 		msg = redact.String(err.Error())
@@ -95,6 +135,7 @@ func (h *health) failed(id, name string, err error) {
 	}
 	e.fails++
 	e.name = name
+	e.role = r
 	e.lastErr = msg
 	e.probing, e.probeSeg = false, nil
 	if e.fails < h.after {
@@ -103,14 +144,18 @@ func (h *health) failed(id, name string, err error) {
 	now := h.now()
 	switch {
 	case !e.down:
-		e.down, e.level, e.since = true, 0, now
-		e.until = now.Add(h.cool(0))
+		e.down, e.level, e.since, e.released = true, 0, now, false
+		e.until = now.Add(h.coolFor(e, 0))
 		h.gen.Add(1)
 		h.log.Warn("server marked down after consecutive connection failures",
-			"server", name, "server_id", id, "failures", e.fails, "retry_in", h.cool(0).String())
+			"server", name, "server_id", id, "failures", e.fails, "retry_in", h.coolFor(e, 0).String(), "role", r)
 	case !now.Before(e.until):
 		e.level++
-		e.until = now.Add(h.cool(e.level))
+		e.until = now.Add(h.coolFor(e, e.level))
+		if e.role == roleOptional {
+			e.released = false // skipped again for the longer back-off
+			h.gen.Add(1)
+		}
 	}
 }
 
@@ -155,6 +200,9 @@ func (h *health) gated(id string, snap []dl.Server) bool {
 	e := h.m[id]
 	if e == nil || !e.down {
 		return false
+	}
+	if e.role == roleRequired {
+		return true // never given up on: downloads wait for it
 	}
 	if h.now().Sub(e.since) > h.giveUp {
 		// Down for too long to keep articles waiting for it: its workers
@@ -255,6 +303,9 @@ type ServerHealth struct {
 	// article may go to the server; zero while up.
 	NextRetry time.Time
 	LastError string // redacted text of the latest connection failure
+	// Optional and Required echo the role of the entry. Skipped is set while an
+	// optional server is in its back-off: nothing is asked of it until NextRetry.
+	Optional, Required, Skipped bool
 }
 
 // snapshot lists the servers that failed to connect recently.
@@ -266,11 +317,90 @@ func (h *health) snapshot() []ServerHealth {
 	defer h.mu.Unlock()
 	out := make([]ServerHealth, 0, len(h.m))
 	for id, e := range h.m {
-		sh := ServerHealth{ID: id, Down: e.down, Failures: e.fails, LastError: e.lastErr}
+		sh := ServerHealth{ID: id, Down: e.down, Failures: e.fails, LastError: e.lastErr,
+			Optional: e.role == roleOptional, Required: e.role == roleRequired}
 		if e.down {
 			sh.Since, sh.NextRetry = e.since, e.until
+			sh.Skipped = e.role == roleOptional && h.now().Before(e.until)
 		}
 		out = append(out, sh)
 	}
 	return out
+}
+
+// optSkipped reports whether server id is an optional server in its back-off:
+// nothing is routed to it and its workers wait. It holds only while another
+// server of snap is not itself skipped, so a sole optional server still works.
+func (h *health) optSkipped(id string, snap []dl.Server) bool {
+	if h.bad.Load() == 0 {
+		return false
+	}
+	h.mu.Lock()
+	defer h.mu.Unlock()
+	if !h.skippedLocked(id) {
+		return false
+	}
+	for _, s := range snap {
+		if s.ID != id && !h.skippedLocked(s.ID) {
+			return true
+		}
+	}
+	return false
+}
+
+func (h *health) skippedLocked(id string) bool {
+	e := h.m[id]
+	return e != nil && e.role == roleOptional && e.down && h.now().Before(e.until)
+}
+
+// expire notices optional servers whose back-off ended: the segments routed
+// around them are routed again (the generation moves), and the server's next
+// probe decides whether it is skipped for longer.
+func (h *health) expire() {
+	if h.bad.Load() == 0 {
+		return
+	}
+	h.mu.Lock()
+	defer h.mu.Unlock()
+	now := h.now()
+	for _, e := range h.m {
+		if e.role == roleOptional && e.down && !e.released && !now.Before(e.until) {
+			e.released = true
+			h.gen.Add(1)
+		}
+	}
+}
+
+// requiredDown describes the required servers that are unreachable, "" when
+// none is: downloads are held until they answer again.
+func (h *health) requiredDown() (reason string, ids map[string]bool) {
+	if h.bad.Load() == 0 {
+		return "", nil
+	}
+	h.mu.Lock()
+	defer h.mu.Unlock()
+	var parts []string
+	for id, e := range h.m {
+		if e.role != roleRequired || !e.down {
+			continue
+		}
+		n := e.name
+		if n == "" {
+			n = id
+		}
+		p := "required server " + n + " is unreachable"
+		if e.lastErr != "" {
+			p += " (" + e.lastErr + ")"
+		}
+		parts = append(parts, p)
+		if ids == nil {
+			ids = map[string]bool{}
+		}
+		ids[id] = true
+	}
+	slices.Sort(parts)
+	if len(parts) == 0 {
+		return "", nil
+	}
+	return strings.Join(parts, "; ") + "; downloads resume when it answers", ids
 }

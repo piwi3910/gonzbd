@@ -49,6 +49,9 @@ type Options struct {
 	Settings *settings.Store // nil: the summary never reports a pause
 	Bus      Publisher       // nil: no queue.summary events
 	Now      func() time.Time
+	// Hold, when set, says whether the engine holds downloads by itself and why:
+	// a required server is unreachable (GONZBD-179).
+	Hold func() (reason string, held bool)
 }
 
 type entry struct {
@@ -97,6 +100,9 @@ func New(o Options) *Tracker {
 	}
 	return t
 }
+
+// SetHold sets Options.Hold after the engine exists. Call it before serving.
+func (t *Tracker) SetHold(f func() (string, bool)) { t.o.Hold = f }
 
 // Watch makes the tracker follow every committed job change: it keeps the
 // job's state, drops what it knows about jobs that left the queue, and

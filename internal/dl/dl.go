@@ -106,7 +106,14 @@ type Server struct {
 	// SkipPastRetention: never ask this server for an article older than
 	// RetentionDays (GONZBD-180).
 	SkipPastRetention bool
-	Fetcher           Fetcher
+	// Required: while the server is unreachable no job downloads (GONZBD-179).
+	// Optional: after repeated connection failures it is skipped for a back-off
+	// period and nothing waits for it.
+	Required, Optional bool
+	// Group is the provider the entry belongs to, "" for none: an article one
+	// member reported missing is not asked of the others.
+	Group   string
+	Fetcher Fetcher
 }
 
 // ServerSource returns the servers currently eligible for work — enabled and

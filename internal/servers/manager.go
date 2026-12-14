@@ -88,6 +88,8 @@ type Health struct {
 	Since     time.Time
 	NextRetry time.Time
 	LastError string // already redacted
+	// Skipped is set while an optional server is in its back-off.
+	Skipped bool
 }
 
 // DownState is the API form of a server that is down.
@@ -96,6 +98,9 @@ type DownState struct {
 	NextRetry           time.Time `json:"next_retry"`
 	LastError           string    `json:"last_error"`
 	ConsecutiveFailures int       `json:"consecutive_failures"`
+	// Skipped is set while an optional server is in its back-off: nothing is
+	// asked of it until NextRetry (GONZBD-179).
+	Skipped bool `json:"skipped"`
 }
 
 // SetHealthSource attaches the engine's per-server health, looked up by
@@ -467,7 +472,8 @@ func (m *Manager) Eligible() []dl.Server {
 		}
 		out = append(out, dl.Server{
 			ID: e.srv.ID, Name: e.srv.Name, Priority: e.srv.Priority,
-			Fallback: e.srv.Role == RoleFallback, Slots: slots, RetentionDays: e.srv.RetentionDays, SkipPastRetention: e.srv.SkipPastRetention, Fetcher: e.fetcher,
+			Fallback: e.srv.Role == RoleFallback, Slots: slots, RetentionDays: e.srv.RetentionDays, SkipPastRetention: e.srv.SkipPastRetention,
+			Required: e.srv.Required, Optional: e.srv.Optional, Group: e.srv.group(), Fetcher: e.fetcher,
 		})
 	}
 	return out
@@ -516,7 +522,7 @@ func (m *Manager) Stats(serverID string) (Stats, bool) {
 	e.mu.Unlock()
 	if m.health != nil {
 		if h, ok := m.health(serverID); ok && h.Down {
-			st.Down = &DownState{Since: h.Since, NextRetry: h.NextRetry, LastError: h.LastError, ConsecutiveFailures: h.Failures}
+			st.Down = &DownState{Since: h.Since, NextRetry: h.NextRetry, LastError: h.LastError, ConsecutiveFailures: h.Failures, Skipped: h.Skipped}
 		}
 	}
 	return st, true
