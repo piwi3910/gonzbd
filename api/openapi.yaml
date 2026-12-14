@@ -1837,6 +1837,39 @@ paths:
                     { $ref: "#/components/schemas/NotificationRetention" }
         "400": { $ref: "#/components/responses/Error" }
         "501": { $ref: "#/components/responses/Error" }
+  /api/v1/notifications/quota-alerts:
+    get:
+      summary: When a server's quota raises an alert
+      description: >
+        An alert fires once per quota period for each threshold (percent of
+        the server's quota) that usage reaches, as the notification event
+        quota.low. The defaults are 75, 90 and 100. Which usage was announced
+        is stored, so a restart does not announce it again.
+      responses:
+        "200":
+          description: The settings.
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/QuotaAlertSettings" }
+        "501": { $ref: "#/components/responses/Error" }
+    put:
+      summary: Set the quota alert thresholds, or turn the alerts off
+      description: >
+        One to six thresholds from 1 to 100, sorted and deduplicated. With
+        enabled false no alert fires; the thresholds stay stored.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/QuotaAlertSettings" }
+      responses:
+        "200":
+          description: The stored settings.
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/QuotaAlertSettings" }
+        "400": { $ref: "#/components/responses/Error" }
+        "501": { $ref: "#/components/responses/Error" }
   /api/v1/notifications/log/retention:
     get:
       summary: How long the notification log is kept
@@ -1981,7 +2014,7 @@ paths:
         about a job (disk.low, server.down, queue.finished) are not limited.
 
 
-        Events: job.added, job.completed, job.failed, disk.low, server.down,
+        Events: job.added, job.completed, job.failed, disk.low, server.down, quota.low,
         queue.finished, update.available. A call that fails with a network error, 5xx, 408 or 429
         is retried up to 5 more times with growing waits (2 s, 10 s, 1 min,
         5 min, 15 min); other answers are not retried. Retries wait in memory
@@ -7379,6 +7412,7 @@ components:
                 job.completed,
                 disk.low,
                 server.down,
+                quota.low,
                 queue.finished,
                 update.available,
               ]
@@ -7519,6 +7553,15 @@ components:
         id: { type: string }
         name: { type: string }
         method: { type: string }
+    QuotaAlertSettings:
+      type: object
+      properties:
+        enabled: { type: boolean }
+        thresholds:
+          type: array
+          minItems: 1
+          maxItems: 6
+          items: { type: integer, minimum: 1, maximum: 100 }
     NotificationRetention:
       type: object
       properties:
@@ -7984,6 +8027,7 @@ components:
                   job.failed,
                   disk.low,
                   server.down,
+                  quota.low,
                   queue.finished,
                   update.available,
                 ],

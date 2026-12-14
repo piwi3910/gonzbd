@@ -411,6 +411,10 @@ export const storageSettings = {
 export function baseRoutes(): Record<string, unknown> {
   return {
     "GET /api/v1/categories": { categories },
+    "GET /api/v1/notifications/quota-alerts": {
+      enabled: true,
+      thresholds: [75, 90, 100],
+    },
     "GET /api/v1/storage": storage,
     "GET /api/v1/storage/settings": storageSettings,
     "POST /api/v1/storage/check": ({ init }: { init?: RequestInit }) =>

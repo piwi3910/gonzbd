@@ -54,6 +54,7 @@ export const EVENT_LABELS: Record<string, string> = {
   "job.failed": "Job failed",
   "disk.low": "Disk low",
   "server.down": "Server down",
+  "quota.low": "Server quota",
   "queue.finished": "Queue finished",
   "update.available": "Update available",
 };

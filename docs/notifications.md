@@ -120,8 +120,27 @@ output folder is a library folder itself.
 ## Events
 
 A channel receives the events you tick: **Job added**, **Job failed**, **Job
-completed**, **Disk below threshold**, **Server down or quota low**, **Queue
-finished** and **Update available**.
+completed**, **Disk below threshold**, **Server down**, **Server quota**,
+**Queue finished** and **Update available**. Webhooks and web push list the same
+events (webhook event key `quota.low` for **Server quota**).
+
+### Quota alerts
+
+A server with a quota raises **Server quota** once per quota period at each of
+75, 90 and 100 percent of the quota. Usage that jumps past two percentages at
+once sends one message for the highest and counts the lower ones as sent. Which
+percentages were sent in a period is stored, so a restart does not send them
+again, and the next period starts over. A block quota, which never renews, alerts
+once for each percentage.
+
+Settings, Notifications, **Quota alerts** changes the percentages (one to six
+whole numbers from 1 to 100) or turns the alerts off; the percentages are kept
+while they are off. The same settings are available at
+`GET`/`PUT /api/v1/notifications/quota-alerts`.
+
+A quota warning used to arrive under **Server down**. The update that added
+**Server quota** subscribed every channel, webhook and web push that listened for
+**Server down** to it as well, so none of them loses the warning.
 
 ## Messages
 

@@ -6,6 +6,7 @@ import (
 	"net/http"
 	"net/url"
 	"strings"
+	"time"
 
 	"github.com/piwi3910/gonzbd/internal/activity"
 	"github.com/piwi3910/gonzbd/internal/apikeys"
@@ -49,7 +50,7 @@ func newActivity(st *store.Store, jobs *job.Repo, bus *events.Bus, mgr *servers.
 	svc.OnRecord(disp.Notify)
 	jobs.OnChange(svc.ObserveJob)
 	w := activity.NewWatcher(activity.WatchOptions{
-		Service: svc, Logger: logger,
+		Service: svc, Logger: logger, Quota: activity.NewQuotaAlerts(st),
 		Servers: func() []activity.ServerState { return watchedServers(mgr) },
 		QueueTotal: func(ctx context.Context) (int, error) {
 			s, err := qs.Summary(ctx)
@@ -70,6 +71,7 @@ func watchedServers(mgr *servers.Manager) []activity.ServerState {
 		in := activity.ServerState{ID: s.ID, Name: s.Name}
 		if st, ok := mgr.Stats(s.ID); ok {
 			in.QuotaUsed, in.QuotaBytes = st.QuotaUsed, st.QuotaBytes
+			in.QuotaPeriod = quotaPeriod(st.NextReset)
 			if d := st.Down; d != nil {
 				in.Down, in.Failures, in.LastError, in.NextRetry = true, d.ConsecutiveFailures, d.LastError, d.NextRetry
 			}
@@ -77,6 +79,15 @@ func watchedServers(mgr *servers.Manager) []activity.ServerState {
 		out = append(out, in)
 	}
 	return out
+}
+
+// quotaPeriod names a quota period by its next reset; a quota that never
+// renews has none.
+func quotaPeriod(next time.Time) string {
+	if next.IsZero() {
+		return "block"
+	}
+	return next.UTC().Format(time.RFC3339)
 }
 
 // onSignIn records a sign-in attempt.
