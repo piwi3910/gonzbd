@@ -2,7 +2,9 @@ package integrations
 
 import (
 	"context"
+	"crypto/md5"
 	"encoding/base64"
+	"encoding/hex"
 	"encoding/json"
 	"io"
 	"net/http"
@@ -317,10 +319,87 @@ func TestPlexIntegration(t *testing.T) {
 	runCase(t, appCase{
 		kind: "plex", fields: map[string]string{"url": "{srv}", "token": "plex-token-1234", "section": "3"}, secrets: []string{"plex-token-1234"},
 		rule: Rule{JobCompleted, "refresh"}, job: "j-movie",
-		method: "GET", path: "/library/sections/3/refresh", query: "path=%2Fdownloads%2Fcomplete%2Fmovies%2FCosmos.Laundromat",
+		method: "POST", path: "/library/sections/3/refresh", query: "path=%2Fdownloads%2Fcomplete%2Fmovies%2FCosmos.Laundromat",
 		header:       map[string]string{"X-Plex-Token": "plex-token-1234", "Accept": "application/json"},
 		statusMethod: "GET", statusPath: "/library/sections", statusHeader: map[string]string{"X-Plex-Token": "plex-token-1234"},
 		statusBodyJSON: `{"MediaContainer":{"size":4}}`, wantInfo: "Plex, 4 libraries",
+	})
+}
+
+// Without a section Plex's documented "Refresh all sections" call is made.
+func TestPlexIntegrationAllSections(t *testing.T) {
+	runCase(t, appCase{
+		kind: "plex", fields: map[string]string{"url": "{srv}", "token": "plex-token-5678"}, secrets: []string{"plex-token-5678"},
+		rule: Rule{JobCompleted, "refresh"}, job: "j-movie",
+		method: "POST", path: "/library/sections/refresh",
+		header:       map[string]string{"X-Plex-Token": "plex-token-5678"},
+		statusMethod: "GET", statusPath: "/library/sections", statusBodyJSON: `{"MediaContainer":{"size":1}}`, wantInfo: "Plex, 1 libraries",
+	})
+}
+
+func TestAudiobookshelfIntegration(t *testing.T) {
+	runCase(t, appCase{
+		kind: "audiobookshelf", fields: map[string]string{"url": "{srv}", "api_key": "abs-token-1234", "library_id": "lib-9f2"}, secrets: []string{"abs-token-1234"},
+		rule: Rule{JobCompleted, "scan"}, job: "j-tv",
+		method: "POST", path: "/api/libraries/lib-9f2/scan", header: map[string]string{"Authorization": "Bearer abs-token-1234"},
+		statusMethod: "GET", statusPath: "/api/libraries", statusHeader: map[string]string{"Authorization": "Bearer abs-token-1234"},
+		statusBodyJSON: `{"libraries":[{"id":"lib-9f2"},{"id":"lib-2"}]}`, wantInfo: "Audiobookshelf, 2 libraries",
+	})
+}
+
+func TestKomgaIntegration(t *testing.T) {
+	runCase(t, appCase{
+		kind: "komga", fields: map[string]string{"url": "{srv}", "api_key": "komga-key-1234", "library_id": "0ABC123"}, secrets: []string{"komga-key-1234"}, // gitleaks:allow
+		rule: Rule{JobCompleted, "scan"}, job: "j-tv",
+		method: "POST", path: "/api/v1/libraries/0ABC123/scan", header: map[string]string{"X-API-Key": "komga-key-1234"}, // gitleaks:allow
+		statusMethod: "GET", statusPath: "/api/v2/users/me", statusHeader: map[string]string{"X-API-Key": "komga-key-1234"}, // gitleaks:allow
+		statusBodyJSON: `{"email":"admin@example.org","roles":["ADMIN"]}`, wantInfo: "Komga, signed in as admin@example.org",
+	})
+}
+
+func TestKavitaIntegration(t *testing.T) {
+	runCase(t, appCase{
+		kind: "kavita", fields: map[string]string{"url": "{srv}", "api_key": "kavita-key-1234", "path_from": "/downloads", "path_to": "/manga"}, secrets: []string{"kavita-key-1234"}, // gitleaks:allow
+		rule: Rule{JobCompleted, "scan"}, job: "j-tv",
+		method: "POST", path: "/api/Library/scan-folder", header: map[string]string{"Content-Type": "application/json"},
+		body:         `{"apiKey":"kavita-key-1234","folderPath":"/manga/complete/tv/Cosmos.Laundromat","abortOnNoSeriesMatch":false}`, // gitleaks:allow
+		statusMethod: "GET", statusPath: "/api/Plugin/version",
+		statusBodyJSON: `"0.8.4.2"`, wantInfo: "Kavita 0.8.4.2",
+	})
+}
+
+func TestNavidromeIntegration(t *testing.T) {
+	old := newSalt
+	newSalt = func() string { return "c19f3a" }
+	t.Cleanup(func() { newSalt = old })
+	sum := md5.Sum([]byte("navi-pass-1234c19f3a"))
+	runCase(t, appCase{
+		kind: "navidrome", fields: map[string]string{"url": "{srv}", "username": "admin", "password": "navi-pass-1234"}, secrets: []string{"navi-pass-1234"},
+		rule: Rule{JobCompleted, "scan"}, job: "j-movie",
+		method: "GET", path: "/rest/startScan", query: "c=gonzbd&f=json&s=c19f3a&t=" + hex.EncodeToString(sum[:]) + "&u=admin&v=1.16.1",
+		statusMethod: "GET", statusPath: "/rest/ping",
+		statusBodyJSON: `{"subsonic-response":{"status":"ok","version":"1.16.1","type":"navidrome","serverVersion":"0.55.1"}}`, wantInfo: "navidrome 0.55.1",
+	})
+}
+
+// The Subsonic API answers 200 with status "failed" for a wrong password; the run must fail.
+func TestNavidromeRefusedPassword(t *testing.T) {
+	e := newEnv(t)
+	app := newCapture(t, 200, `{"subsonic-response":{"status":"failed","version":"1.16.1","error":{"code":40,"message":"Wrong username or password"}}}`)
+	in := e.save(t, Integration{Kind: "navidrome", Name: "navi", Fields: map[string]string{"url": app.srv.URL, "username": "a", "password": "wrong-pass"}})
+	res, _ := e.runner.Test(e.ctx, in)
+	if res.OK || !strings.Contains(res.Run.Error, "Wrong username or password") {
+		t.Errorf("a failed Subsonic answer passed: %+v", res)
+	}
+}
+
+func TestAutoscanIntegration(t *testing.T) {
+	runCase(t, appCase{
+		kind: "autoscan", fields: map[string]string{"url": "{srv}", "username": "scan", "password": "autoscan-pw-1234", "path_from": "/downloads", "path_to": "/mnt/media"}, secrets: []string{"autoscan-pw-1234"},
+		rule: Rule{JobCompleted, "scan"}, job: "j-movie",
+		method: "POST", path: "/triggers/manual", query: "dir=%2Fmnt%2Fmedia%2Fcomplete%2Fmovies%2FCosmos.Laundromat",
+		header:       map[string]string{"Authorization": "Basic " + base64.StdEncoding.EncodeToString([]byte("scan:autoscan-pw-1234"))},
+		statusMethod: "HEAD", statusPath: "/triggers/manual", wantInfo: "Autoscan answered",
 	})
 }
 
