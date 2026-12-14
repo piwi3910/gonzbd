@@ -381,7 +381,7 @@ func TestJobExplain(t *testing.T) {
 		{ID: "bravo", Name: "Bravo", Enabled: true, Pool: &nntp.PoolStats{Active: 10, Ceiling: 40}},
 	}
 	ex := explain(j1.ID)
-	if ex.Limit != jobview.LimitProviders || !strings.Contains(ex.Summary, "Alpha is at its 56 connections") || !strings.Contains(ex.Title, "50.0 MB/s") {
+	if ex.Limit != jobview.LimitProviders || !strings.Contains(ex.Summary, "Alpha is at its 56 connections") || !strings.Contains(ex.Title, "50.0 MiB/s") {
 		t.Fatalf("providers: %+v", ex)
 	}
 	if ex.ShareOfBandwidth == nil || *ex.ShareOfBandwidth != 1 {

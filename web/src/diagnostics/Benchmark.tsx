@@ -1,6 +1,6 @@
 import { useState } from "react";
 import { Badge, Button, Select } from "../ds/index.ts";
-import { formatSpeed } from "../format.ts";
+import { formatSpeed, localizeRates, useSpeedMode } from "../format.ts";
 import type { BenchmarkControl } from "./hooks.ts";
 import { ago, secs } from "./model.ts";
 import type { BenchMode, BenchmarkStatus, Evidence } from "./types.ts";
@@ -21,7 +21,9 @@ function evidenceValue(e: Evidence): string {
         ? String(e.value)
         : e.value.toFixed(2)
       : e.value;
-  return e.unit ? `${v} ${e.unit}` : v;
+  if (e.unit === "bytes/s" && typeof e.value === "number")
+    return formatSpeed(e.value);
+  return e.unit ? localizeRates(`${v} ${e.unit}`) : v;
 }
 
 /**
@@ -69,6 +71,7 @@ function Kv({ label, value }: { label: string; value: string }) {
 
 /** The measured capacities of the last run, as rows. */
 function Measured({ status }: { status: BenchmarkStatus }) {
+  useSpeedMode();
   const m = status.measurements;
   if (!m) return null;
   const servers = m.network?.servers ?? [];
@@ -106,6 +109,7 @@ function Measured({ status }: { status: BenchmarkStatus }) {
 
 /** The benchmark card: last measurements, the verdict with its uncertainty and evidence, and the run button. */
 export function Benchmark({ bench }: { bench: BenchmarkControl }) {
+  useSpeedMode();
   const { status, available, running, starting, error } = bench;
   const [mode, setMode] = useState<BenchMode>("full");
   const picked = MODES.find((m) => m.value === mode) ?? MODES[0]!;
@@ -193,7 +197,7 @@ export function Benchmark({ bench }: { bench: BenchmarkControl }) {
                   <div key={e.name} className="gz-kv gz-dg-ev">
                     <span>
                       {words(e.name)}
-                      {e.note && <small>{e.note}</small>}
+                      {e.note && <small>{localizeRates(e.note)}</small>}
                     </span>
                     <span className="gz-mono">{evidenceValue(e)}</span>
                   </div>

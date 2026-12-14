@@ -5,7 +5,7 @@ import type {
   JobState,
   Transition,
 } from "../api/types.ts";
-import { formatClock } from "../format.ts";
+import { formatClock, speedChartUnit } from "../format.ts";
 import { STATE_LABEL } from "../queue/model.ts";
 
 /** The seven stages of the stepper, in order. */
@@ -98,20 +98,21 @@ export const SERVER_COLORS = [
 ];
 
 /**
- * Lines up the servers' speed series on one time axis, in MB/s. A server that
+ * Lines up the servers' speed series on one time axis, in MiB/s or Mbit/s. A server that
  * has no point at a time counts as 0 there. Returns the clock labels too.
  */
 export function chartSeries(servers: JobServer[]): {
   data: number[][];
   labels: string[];
 } {
+  const { scale } = speedChartUnit();
   const times = [
     ...new Set(servers.flatMap((s) => s.series.map((p) => p.t))),
   ].sort((a, b) => a - b);
   if (times.length < 2) return { data: [], labels: [] };
   const data = servers.map((s) => {
     const by = new Map(s.series.map((p) => [p.t, p.bps]));
-    return times.map((t) => (by.get(t) ?? 0) / (1024 * 1024));
+    return times.map((t) => (by.get(t) ?? 0) / scale);
   });
   const n = Math.min(5, times.length);
   const labels = Array.from({ length: n }, (_, i) =>

@@ -2,7 +2,7 @@ import { useState } from "react";
 import { api } from "../api/client.ts";
 import type { ServerEntry, ServerTuning } from "../api/types.ts";
 import { Badge, Button, Input, SegmentedControl } from "../ds/index.ts";
-import { formatSpeed } from "../format.ts";
+import { formatSpeed, useSpeedMode } from "../format.ts";
 import { decisionBadge } from "./model.ts";
 
 const SHOWN = 5;
@@ -32,6 +32,7 @@ export function TunerCard({
   tuning: ServerTuning | undefined;
   onChange: (t: ServerTuning) => void;
 }) {
+  useSpeedMode();
   const name = server.name || server.host;
   const [error, setError] = useState("");
   const [busy, setBusy] = useState(false);

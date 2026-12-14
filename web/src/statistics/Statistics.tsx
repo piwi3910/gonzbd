@@ -19,7 +19,15 @@ import {
   StackedBars,
   StatCard,
 } from "../ds/index.ts";
-import { formatBytes, formatMoney } from "../format.ts";
+import {
+  formatBytes,
+  formatMoney,
+  formatSpeed,
+  useSpeedMode,
+} from "../format.ts";
+
+/** avg_mbps and mean_mbps are decimal megabytes per second. */
+const MBPS = 1e6;
 import { PageHead } from "../shell/PageHead.tsx";
 import { ErrorAlert, LoadingBlock } from "../states/States.tsx";
 import { useCategoryVolume, useStatistics } from "./hooks.ts";
@@ -158,7 +166,12 @@ function Cards({
   summary: StatsSummary;
   range: RangeValue;
 }) {
+  useSpeedMode();
   const [bytes, bytesUnit] = splitUnit(formatBytes(s.bytes));
+  const [avgNum, avgUnit] =
+    s.avg_mbps == null
+      ? ["—", undefined]
+      : splitUnit(formatSpeed(s.avg_mbps * MBPS));
   const span = RANGES.find((r) => r.value === range)?.label;
   const change =
     s.previous_bytes > 0
@@ -196,8 +209,8 @@ function Cards({
       />
       <StatCard
         label="Average speed"
-        value={s.avg_mbps == null ? "—" : s.avg_mbps.toFixed(1)}
-        unit={s.avg_mbps == null ? undefined : "MB/s"}
+        value={avgNum}
+        unit={avgUnit}
         icon="gauge"
         sub={
           s.avg_mbps == null ? "no downloads sampled yet" : "while downloading"
@@ -421,11 +434,12 @@ function CategoryCard({ rows }: { rows: StatsCategory[] }) {
 }
 
 function HeatCard({ heat: h }: { heat: StatsHeatmap }) {
+  useSpeedMode();
   return (
     <Panel
       id="stats-heat"
       title="When downloads run"
-      sub="Average MB/s by hour of day and weekday"
+      sub="Average speed by hour of day and weekday"
     >
       {h.samples === 0 ? (
         <Empty>
@@ -438,9 +452,9 @@ function HeatCard({ heat: h }: { heat: StatsHeatmap }) {
           cells={h.cells}
           labels={HOUR_LABELS}
           tip={(r, c, v) =>
-            `${WEEKDAYS[r]} ${String(c).padStart(2, "0")}:00 · ${v == null ? "idle" : `${v.toFixed(1)} MB/s`}`
+            `${WEEKDAYS[r]} ${String(c).padStart(2, "0")}:00 · ${v == null ? "idle" : formatSpeed(v * MBPS)}`
           }
-          label={`Average speed by weekday and hour${h.mean_mbps == null ? "" : `, ${h.mean_mbps.toFixed(1)} MB/s overall`}`}
+          label={`Average speed by weekday and hour${h.mean_mbps == null ? "" : `, ${formatSpeed(h.mean_mbps * MBPS)} overall`}`}
         />
       )}
     </Panel>

@@ -20,7 +20,14 @@ import {
   useStorage,
 } from "../dashboard/hooks.ts";
 import { useLive } from "../events/useEventStream.ts";
-import { formatBytes, formatClock, formatEta, formatSpeed } from "../format.ts";
+import {
+  formatBytes,
+  formatClock,
+  formatEta,
+  formatSpeed,
+  speedChartUnit,
+  useSpeedMode,
+} from "../format.ts";
 import { fetchStatus, setDownloadsPaused } from "../queue/actions.ts";
 import {
   groupCount,
@@ -43,7 +50,6 @@ const ACTIVE: StateGroup[] = [
   "attention",
 ];
 const QUEUED: StateGroup[] = ["queued"];
-const MIB = 1024 * 1024;
 
 function split(text: string): [string, string] {
   const i = text.lastIndexOf(" ");
@@ -77,6 +83,7 @@ function jobLine(j: QueueJob): string {
 
 /** The phone dashboard (MobileDashboard artboard): the essentials and the queue. */
 export function MobileDashboard() {
+  useSpeedMode();
   const live = useLive();
   const [tab, setTab] = useState("active");
   const groups = tab === "queued" ? QUEUED : ACTIVE;
@@ -134,7 +141,7 @@ export function MobileDashboard() {
   const spark = (series?.decoded_bytes_per_sec ?? [])
     .filter((v): v is number => typeof v === "number")
     .slice(-30)
-    .map((v) => v / MIB);
+    .map((v) => v / speedChartUnit().scale);
 
   const sv = info?.volumes.find((v) => v.roles.includes("incomplete"));
   const fv = incompleteVolume(forecast);
