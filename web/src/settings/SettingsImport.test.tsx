@@ -146,6 +146,23 @@ describe("Import from SABnzbd", () => {
       screen.getByText("Will import").closest(".az-stat")?.textContent,
     ).toContain("settings");
     expect(screen.getByText(/Post-processing, RSS/)).toBeTruthy();
+    // The feeds: addresses redacted, a duplicate is off, gaps are listed.
+    const feedTv = screen
+      .getByText("tv", { selector: ".az-table__primary" })
+      .closest("tr")!;
+    expect(within(feedTv).getByText(/apikey=REDACTED/)).toBeTruthy();
+    expect(
+      within(feedTv).getByText(/a minimum age has no counterpart/),
+    ).toBeTruthy();
+    const feedMovies = screen
+      .getByText("movies", { selector: ".az-table__primary" })
+      .closest("tr")!;
+    expect(
+      within(feedMovies).getByText("Already here as Old movies"),
+    ).toBeTruthy();
+    expect(
+      (within(feedMovies).getByRole("checkbox") as HTMLInputElement).checked,
+    ).toBe(false);
   });
 
   // Per-item choices and the path map are the whole point of the apply step.
@@ -206,6 +223,8 @@ describe("Import from SABnzbd", () => {
     await waitFor(() => expect(applied(api).token).toBe("tok-1"));
     expect(applied(api).actions["server:servers/b"]).toBe("skip");
     expect(applied(api).servers).toEqual(["servers/a"]);
+    // The duplicate feed is off by default; the new one goes in.
+    expect(applied(api).feeds).toEqual(["tv"]);
   });
 
   it("applies nothing when nothing is selected", async () => {
@@ -215,6 +234,7 @@ describe("Import from SABnzbd", () => {
         servers: [],
         categories: [],
         api_keys: [],
+        feeds: [],
         path_suggestions: [],
       },
     });

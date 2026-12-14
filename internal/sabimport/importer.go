@@ -153,6 +153,22 @@ func (im *Importer) LoadState(ctx context.Context) (State, error) {
 	if st.BandwidthLimit, err = settings.New(im.o.Store).BandwidthLimit(ctx); err != nil {
 		st.BandwidthLimit = 0
 	}
+	st.FeedURLs = map[string]string{}
+	frows, err := db.QueryContext(ctx, `SELECT name, url FROM rss_feeds`)
+	if err != nil {
+		return State{}, fmt.Errorf("sabimport: read RSS feeds: %w", err)
+	}
+	defer func() { _ = frows.Close() }()
+	for frows.Next() {
+		var name, u string
+		if err := frows.Scan(&name, &u); err != nil {
+			return State{}, err
+		}
+		st.FeedURLs[u] = name
+	}
+	if err := frows.Err(); err != nil {
+		return State{}, err
+	}
 	return st, nil
 }
 
@@ -188,6 +204,10 @@ func publicCopy(pv Preview) Preview {
 	for i := range out.Servers {
 		out.Servers[i].srv = servers.Server{}
 	}
+	out.Feeds = append([]FeedPlan(nil), pv.Feeds...)
+	for i := range out.Feeds {
+		out.Feeds[i].url = ""
+	}
 	out.APIKeys = append([]KeyPlan(nil), pv.APIKeys...)
 	for i := range out.APIKeys {
 		out.APIKeys[i].key = ""
@@ -209,6 +229,9 @@ func detach(pv *Preview) {
 	}
 	for i := range pv.APIKeys {
 		pv.APIKeys[i].key = strings.Clone(pv.APIKeys[i].key)
+	}
+	for i := range pv.Feeds {
+		pv.Feeds[i].url = strings.Clone(pv.Feeds[i].url)
 	}
 }
 
@@ -245,6 +268,9 @@ type Choices struct {
 	// (category), ActionAddSecond imports it as an extra entry next to that
 	// one. An action wins over the Servers and Categories lists.
 	Actions map[string]string `json:"actions"`
+	// Feeds lists the RSS feed keys to import (GONZBD-190); nil takes the
+	// preview's selection.
+	Feeds []string `json:"feeds"`
 	// PathMap maps folder prefixes of the old installation to folders here;
 	// the category folders it matches are rewritten before they are stored.
 	PathMap []PathMapping `json:"path_map"`
@@ -290,6 +316,7 @@ type ApplyResult struct {
 	Servers    []AppliedItem `json:"servers"`
 	Categories []AppliedItem `json:"categories"`
 	APIKeys    []AppliedItem `json:"api_keys"`
+	Feeds      []AppliedItem `json:"feeds"`
 	Bandwidth  *AppliedItem  `json:"bandwidth,omitempty"`
 	// Folders reports the incomplete and complete folder: updated when a
 	// mapping applied to them, skipped with the reason when it did not.
@@ -359,6 +386,16 @@ func (im *Importer) Apply(ctx context.Context, token string, ch Choices) (ApplyR
 	if err != nil {
 		return ApplyResult{}, err
 	}
+	var fkeys []string
+	fsel := map[string]bool{}
+	for _, f := range pv.Feeds {
+		fkeys = append(fkeys, f.Key)
+		fsel[f.Key] = f.Selected
+	}
+	selFeeds, err := pick(ch.Feeds, fkeys, func(k string) bool { return fsel[k] }, "feed")
+	if err != nil {
+		return ApplyResult{}, err
+	}
 
 	second, err := applyActions(ch, pv, selServers, selCats)
 	if err != nil {
@@ -374,7 +411,7 @@ func (im *Importer) Apply(ctx context.Context, token string, ch Choices) (ApplyR
 	}
 
 	newDirs, folderItems := im.planFolders(pv, ch.PathMap)
-	res := ApplyResult{ImportID: newID(), Servers: []AppliedItem{}, Categories: []AppliedItem{}, APIKeys: []AppliedItem{}, Folders: folderItems,
+	res := ApplyResult{ImportID: newID(), Servers: []AppliedItem{}, Categories: []AppliedItem{}, APIKeys: []AppliedItem{}, Feeds: []AppliedItem{}, Folders: folderItems,
 		ServerChecks: []ServerCheck{}, PathChecks: []PathCheck{}, Warnings: []string{}}
 	if im.o.BackupFirst != nil {
 		name, berr := im.o.BackupFirst(ctx)
@@ -408,6 +445,9 @@ func (im *Importer) Apply(ctx context.Context, token string, ch Choices) (ApplyR
 			return err
 		}
 		if err := applyBandwidth(ctx, tx, pv.Bandwidth, ch.Bandwidth, &res); err != nil {
+			return err
+		}
+		if snap.Feeds, err = applyFeeds(ctx, tx, pv.Feeds, selFeeds, &res); err != nil {
 			return err
 		}
 		sj, err := json.Marshal(snap)
@@ -941,6 +981,8 @@ type snapshot struct {
 	Categories []snapCategory `json:"categories"`
 	APIKeys    []snapKey      `json:"api_keys"`
 	Bandwidth  snapSetting    `json:"bandwidth"`
+	// Feeds are the RSS feeds the import created; a rollback removes them.
+	Feeds []string `json:"feeds,omitempty"`
 }
 
 func scanServer(sc interface{ Scan(...any) error }) (snapServer, error) {
@@ -1096,6 +1138,9 @@ func (im *Importer) Rollback(ctx context.Context, id string) (RollbackResult, er
 }
 
 func restore(ctx context.Context, tx *sql.Tx, snap snapshot) error {
+	if err := dropFeeds(ctx, tx, snap.Feeds); err != nil {
+		return err
+	}
 	if ss := snap.Storage; ss != nil {
 		if ss.Present {
 			s := ss.Settings

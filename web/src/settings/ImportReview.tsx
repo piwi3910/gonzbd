@@ -20,6 +20,7 @@ import {
   unsupportedSummary,
   type Action,
   type CategoryPlan,
+  type FeedPlan,
   type KeyPlan,
   type PathSuggestion,
   type Preview,
@@ -152,6 +153,9 @@ export function ImportReview({
     () =>
       new Set(preview.categories.filter((c) => c.selected).map((c) => c.name)),
   );
+  const [feeds, setFeeds] = useState(
+    () => new Set(preview.feeds.filter((f) => f.selected).map((f) => f.key)),
+  );
   const [keys, setKeys] = useState(
     () =>
       new Set(
@@ -212,12 +216,14 @@ export function ImportReview({
       (serverStatus(s) === "new" || actionOf(s) !== "skip"),
   );
   const importedCats = preview.categories.filter((c) => cats.has(c.name));
+  const importedFeeds = preview.feeds.filter((f) => feeds.has(f.key));
   const keyCount = preview.api_keys.filter((k) => keys.has(k.scope)).length;
   const mapped = suggestions.filter((p) => (map[p.from] ?? "").trim() !== "");
   const unmapped = suggestions.length - mapped.length;
   const total =
     importedServers.length +
     importedCats.length +
+    importedFeeds.length +
     keyCount +
     mapped.length +
     (bandwidth ? 1 : 0);
@@ -243,6 +249,7 @@ export function ImportReview({
           token: preview.token,
           servers: importedServers.map((s) => s.key),
           categories: importedCats.map((c) => c.name),
+          feeds: importedFeeds.map((f) => f.key),
           replace_api_keys: preview.api_keys.some(
             (k) => keys.has(k.scope) && keyStatus(k) === "changes",
           ),
@@ -280,6 +287,7 @@ export function ImportReview({
             [importedServers.length, "server"],
             [keyCount, "key"],
             [importedCats.length, "category", "categories"],
+            [importedFeeds.length, "RSS feed"],
             [mapped.length, "path"],
           ])}
         />
@@ -632,6 +640,81 @@ export function ImportReview({
                       </tr>
                     );
                   })}
+                </tbody>
+              </table>
+            </div>
+          </Box>
+        )}
+        {preview.feeds.length > 0 && (
+          <Box
+            plain
+            title="RSS feeds"
+            sub="Addresses are hidden here because they carry your indexer key. Feeds keep their on or off state, and what they list now is marked as seen, so nothing is downloaded when they first run."
+          >
+            <div
+              className="gz-set-box__scroll"
+              tabIndex={0}
+              role="region"
+              aria-label="RSS feeds in the file"
+            >
+              <table
+                className="az-table gz-t gz-set-table"
+                style={{ width: "100%" }}
+              >
+                <caption className="sr-only">RSS feeds in the file</caption>
+                <thead>
+                  <tr>
+                    <th scope="col" style={{ width: "5%" }}>
+                      <span className="sr-only">Import</span>
+                    </th>
+                    <th scope="col" style={{ width: "40%" }}>
+                      Feed
+                    </th>
+                    <th scope="col" style={{ width: "15%" }}>
+                      Rules
+                    </th>
+                    <th scope="col" style={{ width: "40%" }}>
+                      Status
+                    </th>
+                  </tr>
+                </thead>
+                <tbody>
+                  {preview.feeds.map((f: FeedPlan) => (
+                    <tr key={f.key} className="az-table__row--click">
+                      <td>
+                        <Checkbox
+                          aria-label={`Import feed ${f.name}`}
+                          checked={feeds.has(f.key)}
+                          onChange={() => toggle(feeds, setFeeds, f.key)}
+                        />
+                      </td>
+                      <td>
+                        <span className="az-table__primary">{f.name}</span>
+                        <small>
+                          <span className="gz-mono gz-set-url" title={f.url}>
+                            {f.url}
+                          </span>
+                        </small>
+                      </td>
+                      <td>{(f.rules ?? []).length}</td>
+                      <td>
+                        {f.status === "duplicate" ? (
+                          <Badge tone="outline">
+                            {`Already here as ${f.existing_name ?? "a feed"}`}
+                          </Badge>
+                        ) : (
+                          <Badge tone="good" icon="plus">
+                            {f.enabled ? "New" : "New, switched off"}
+                          </Badge>
+                        )}
+                        {(f.not_imported ?? []).map((n) => (
+                          <small key={n} className="gz-set-err">
+                            {`Not imported, ${n}`}
+                          </small>
+                        ))}
+                      </td>
+                    </tr>
+                  ))}
                 </tbody>
               </table>
             </div>

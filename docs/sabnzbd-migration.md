@@ -12,13 +12,39 @@ it never runs or copies SABnzbd's scripts.
 | Main and NZB API keys                                                           | The two key scopes, kept separate: the main key gets full API access, the NZB key can only add NZBs. A key that differs from the one in use is replaced only if you ask.                                                                                                                                             |
 | Categories (name, priority, post-processing level, folder)                      | Categories. A folder becomes a destination inside gonzbd's complete directory; one that climbs out of it (`..`) is refused and the category is imported without a folder.                                                                                                                                            |
 | Bandwidth limit                                                                 | The bandwidth limit (you choose whether to apply it)                                                                                                                                                                                                                                                                 |
+| RSS feeds (`[rss]`: address, category, priority, on or off, `filterN`)          | [RSS feeds](rss.md): one feed per address (a feed with several addresses gives several feeds), the check interval from `rss_rate`, and the filters as ordered rules. See the table below.                                                                                                                            |
 | Complete and incomplete folders                                                 | Applied through Map paths when the mapped folder exists and is writable (see below); otherwise shown as a path warning only, and gonzbd's own folders stay                                                                                                                                                           |
 
 Everything else is listed in the preview as **not imported** with the reason:
-scripts, sorting rules, RSS feeds, indexer tag matching, server `optional` /
+scripts, sorting rules, the parts of RSS feeds below, indexer tag matching, server `optional` /
 `required` flags, TLS cipher and verification levels, timeouts and
 subscription expiry. The preview counts settings as supported, changed or not
 imported, so nothing is silently dropped.
+
+### RSS filters
+
+Feed addresses carry your indexer key. The preview hides every query value,
+the address is stored as a secret and sealed in backups, and a rollback of the
+import removes the feeds and rules it created. A feed keeps its on or off state
+and starts with nothing seen, so its first fetch marks what the feed lists
+and downloads nothing. A feed that already has the same address is left out.
+
+| SABnzbd filter type  | Becomes                                                                                                                                      |
+| -------------------- | -------------------------------------------------------------------------------------------------------------------------------------------- |
+| `A` accept           | An accept rule on the title. The rule's category becomes the category of the job, priority `-2` adds it paused, other priorities carry over. |
+| `R` reject           | A reject rule on the title                                                                                                                   |
+| `M` must match       | A require rule on the title                                                                                                                  |
+| `C` category         | A require rule on the feed's category                                                                                                        |
+| `<` and `>` size     | A require rule with a largest or smallest size. An item with no size in the feed does not pass here.                                         |
+| `G` age, `<` or bare | A require rule with a largest age in hours (rounded up)                                                                                      |
+
+A filter text is a wildcard or `re:` and a regular expression, as in SABnzbd.
+SABnzbd looks for a wildcard anywhere in the title; gonzbd matches the whole
+title, so the imported rule has a `*` at both ends. Not imported, each listed
+with its reason: scripts (never imported or run), post-processing levels (set
+them on the category), a minimum age (`G` with `>`), season and episode filters
+(`F`, `S`), filters of an unknown type, switched-off filters, a feed priority
+of `-2` or below, and a regular expression that gonzbd's engine cannot read.
 
 ## Procedure
 
