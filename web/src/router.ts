@@ -4,6 +4,9 @@ import { t, type MessageKey } from "./i18n/index.ts";
 /** The keys of the route and page names: texts without arguments. */
 export type RouteKey = Extract<MessageKey, `app.route.${string}`>;
 import { paneFor, paneLabel } from "./settings/panes.ts";
+import { pick, type PluginInfo } from "./plugins/model.ts";
+import { getLanguage } from "./i18n/index.ts";
+import { pluginsSnapshot } from "./plugins/store.ts";
 
 // A hash router works under any base path without server support for deep
 // links. Every screen of the design has a route; the ones not rebuilt yet
@@ -30,7 +33,8 @@ export type Route =
   | "api"
   | "customize"
   | "setup"
-  | "states";
+  | "states"
+  | "plugin";
 
 interface RouteInfo {
   route: Route;
@@ -119,6 +123,7 @@ export const ROUTE_TABLE: RouteInfo[] = [
   ]),
   entry("setup", "setup", "app.route.setup", ["app.route.setup"]),
   entry("states", "states", "app.route.states", ["app.route.states"]),
+  entry("plugin", "plugins", "app.route.plugin", ["app.route.plugin"]),
 ];
 
 /** An entry of the sidebar: the label is looked up when read. */
@@ -192,11 +197,30 @@ export const infoFor = (r: Route): RouteInfo =>
 export function crumbsFor(r: Route, param: string): string[] {
   if (r === "settings" || r.startsWith("settings-"))
     return [t("app.route.settings"), paneLabel(paneFor(r, param))];
+  if (r === "plugin") {
+    const [id = "", page = ""] = param.split("/");
+    const p: PluginInfo | undefined = pluginsSnapshot().find(
+      (x) => x.id === id,
+    );
+    const title = pick(
+      p?.ui?.pages?.find((x) => x.id === page)?.title,
+      getLanguage(),
+    );
+    return p && title ? [p.name, title] : infoFor(r).crumbs;
+  }
   return infoFor(r).crumbs;
 }
 
 export const hrefFor = (r: Route, param = "") =>
-  `#/${infoFor(r).path}${param ? "/" + encodeURIComponent(param) : ""}`;
+  `#/${infoFor(r).path}${
+    param
+      ? "/" +
+        // A plugin page is "<plugin>/<page>": the slash stays a slash.
+        (r === "plugin"
+          ? param.split("/").map(encodeURIComponent).join("/")
+          : encodeURIComponent(param))
+      : ""
+  }`;
 
 export function useLocation(): Location {
   const [loc, setLoc] = useState<Location>(() =>

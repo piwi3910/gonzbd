@@ -17,6 +17,7 @@ import {
   locale,
 } from "../format.ts";
 import { t } from "../i18n/index.ts";
+import { PluginPanels } from "../plugins/PluginPanels.tsx";
 import { fetchJobDetail, fetchJobLogs, reprocessJob } from "./actions.ts";
 import {
   downloadedText,
@@ -406,6 +407,7 @@ export function Details({
           </ol>
         </details>
       )}
+      <PluginPanels slot="history-detail" context={{ job: job.id }} />
     </Drawer>
   );
 }

@@ -11,7 +11,7 @@ import { settings137Route } from "./settings137-mock.ts";
 import { statsRoute } from "./stats-mock.ts";
 import { sessionUser, usersRoute } from "./users-mock.ts";
 import { indexersRoute, resetIndexersMock } from "./indexers-mock.ts";
-import { pluginsRoute, resetPluginsMock } from "./plugins-mock.ts";
+import { pluginsRoute, resetPluginsMock } from "./plugin-manager-mock.ts";
 import { resetRssMock, rssRoute } from "./rss-mock.ts";
 import { resetSortingMock, sortingRoute } from "./sorting-mock.ts";
 import { resetWebhooksMock, webhooksRoute } from "./webhooks-mock.ts";

@@ -10,6 +10,7 @@ import { history } from "./history.ts";
 import { indexers } from "./indexers.ts";
 import { job } from "./job.ts";
 import { pluginManager } from "./pluginManager.ts";
+import { plugins } from "./plugins.ts";
 import { queue } from "./queue.ts";
 import { scheduler } from "./scheduler.ts";
 import { servers } from "./servers.ts";
@@ -35,6 +36,7 @@ export const en = {
   ...indexers,
   ...job,
   ...pluginManager,
+  ...plugins,
   ...queue,
   ...scheduler,
   ...servers,

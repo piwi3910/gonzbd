@@ -28,7 +28,7 @@ import { useUpdateToast } from "../pwa/UpdateToast.tsx";
 import { useTunerToasts } from "./TunerToasts.tsx";
 import { totalSpeed } from "../events/stream.ts";
 import { formatClock, formatSpeed, useSpeedMode } from "../format.ts";
-import { t } from "../i18n/index.ts";
+import { t, useLanguage } from "../i18n/index.ts";
 import {
   fetchQueue,
   fetchStatus,
@@ -58,6 +58,8 @@ import { BottomNav } from "../mobile/BottomNav.tsx";
 import { useIsMobile } from "../mobile/useIsMobile.ts";
 import { CommandMenu } from "./CommandMenu.tsx";
 import { useIncoming, type Incoming } from "./incoming.ts";
+import { menuItems, pick } from "../plugins/model.ts";
+import { usePlugins } from "../plugins/store.ts";
 import { Page } from "./Pages.tsx";
 import { CustomPauseDialog, pauseMenuItems } from "./pause.tsx";
 import {
@@ -81,6 +83,8 @@ export function Shell({ session, onLogout }: Props) {
   const live = useEventStream();
   const feed = useActivityFeed(live);
   const { route, param } = useLocation();
+  const pluginList = usePlugins();
+  const lang = useLanguage();
   const prefsCtl = usePrefsState();
   const savePref = prefsCtl.save;
   const { theme, toggle } = useTheme(
@@ -252,7 +256,11 @@ export function Shell({ session, onLogout }: Props) {
   }
 
   const speed = totalSpeed(live.stream, now);
-  const active = navFor(route);
+  const plugin = menuItems(pluginList.plugins);
+  const active =
+    route === "plugin"
+      ? (plugin.find((m) => m.param === param)?.id ?? navFor(route))
+      : navFor(route);
   const items: NavItem[] = NAV.map((n) => ({
     id: n.route,
     label: n.label,
@@ -265,6 +273,17 @@ export function Shell({ session, onLogout }: Props) {
           : undefined
         : undefined,
   }));
+  // The pages plugins put in the main navigation come before Settings, which stays last.
+  items.splice(
+    items.length - 1,
+    0,
+    ...plugin.map((m) => ({
+      id: m.id,
+      label: pick(m.label, lang),
+      icon: m.icon,
+      href: hrefFor("plugin", m.param),
+    })),
+  );
   const lost =
     lostAt == null ? undefined : Math.max(0, Math.round((now - lostAt) / 1000));
 

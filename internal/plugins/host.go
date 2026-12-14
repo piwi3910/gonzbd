@@ -132,15 +132,16 @@ func (h *Host) noteMemory(n uint64) {
 
 // ops maps an operation to the capability that guards it.
 var ops = map[string]Capability{
-	"log":         CapLog,
-	"job.get":     CapJobRead,
-	"job.change":  CapJobWrite,
-	"http.fetch":  CapHTTP,
-	"kv.get":      CapKV,
-	"kv.set":      CapKV,
-	"kv.delete":   CapKV,
-	"kv.list":     CapKV,
-	"plugin.info": "",
+	"log":          CapLog,
+	"job.get":      CapJobRead,
+	"job.change":   CapJobWrite,
+	"http.fetch":   CapHTTP,
+	"kv.get":       CapKV,
+	"kv.set":       CapKV,
+	"kv.delete":    CapKV,
+	"kv.list":      CapKV,
+	"settings.get": CapKV,
+	"plugin.info":  "",
 }
 
 // Call runs one host operation. args and the result are JSON. A refusal is a
@@ -175,6 +176,8 @@ func (h *Host) Call(ctx context.Context, op string, args []byte) (result []byte,
 		out, err = h.opFetch(ctx, args)
 	case "kv.get", "kv.set", "kv.delete", "kv.list":
 		out, err = h.opKV(ctx, op, args)
+	case "settings.get":
+		out, err = h.opSettings(ctx, args)
 	case "plugin.info":
 		out = map[string]any{"id": h.p.manifest.ID, "version": h.p.manifest.Version, "hook": h.hook}
 	}

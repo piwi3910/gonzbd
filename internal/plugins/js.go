@@ -294,6 +294,22 @@ func (i *jsInstance) install(ctx context.Context, vm *goja.Runtime, h *Host) {
 		return vm.ToValue([]any{})
 	})
 	_ = g.Set("kv", kv)
+	settingsObj := vm.NewObject()
+	_ = settingsObj.Set("get", func(c goja.FunctionCall) goja.Value {
+		if k := c.Argument(0); k == nil || goja.IsUndefined(k) || goja.IsNull(k) {
+			r := call("settings.get", nil)
+			if m, ok := r.Export().(map[string]any); ok {
+				return vm.ToValue(m["values"])
+			}
+			return vm.ToValue(map[string]any{})
+		}
+		r := call("settings.get", obj(map[string]any{"key": str(c.Argument(0))}))
+		if m, ok := r.Export().(map[string]any); ok && m["found"] == true {
+			return vm.ToValue(m["value"])
+		}
+		return goja.Null()
+	})
+	_ = g.Set("settings", settingsObj)
 	_ = vm.Set("gonzbd", g)
 }
 

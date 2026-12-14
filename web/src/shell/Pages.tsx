@@ -9,6 +9,7 @@ import { Queue } from "../queue/Queue.tsx";
 import { Search } from "../search/Search.tsx";
 import { t } from "../i18n/index.ts";
 import type { Route } from "../router.ts";
+import { PluginPage } from "../plugins/PluginPage.tsx";
 import { Servers } from "../servers/Servers.tsx";
 import { ImportPage } from "../settings/ImportPage.tsx";
 import { Scheduler } from "../scheduler/Scheduler.tsx";
@@ -73,6 +74,8 @@ export function Page({ route, param }: { route: Route; param: string }) {
       return <Activity />;
     case "customize":
       return <Customize />;
+    case "plugin":
+      return <PluginPage param={param} />;
     case "setup":
       return null; // the shell shows the wizard on its own, without its chrome
   }
