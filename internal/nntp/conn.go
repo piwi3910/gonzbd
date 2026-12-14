@@ -299,6 +299,28 @@ func (c *Conn) Stat(ctx context.Context, messageID string) error {
 	return nil
 }
 
+// Date asks the server for its clock (RFC 3977 DATE, reply 111 with
+// yyyymmddhhmmss in UTC).
+func (c *Conn) Date(ctx context.Context) (time.Time, error) {
+	stop, err := c.arm(ctx, c.cfg.IOTimeout)
+	if err != nil {
+		return time.Time{}, err
+	}
+	defer stop()
+	code, msg, err := c.roundTrip("DATE")
+	if err != nil {
+		return time.Time{}, c.fail(ctx, err)
+	}
+	if code != 111 {
+		return time.Time{}, &Error{Code: code, Msg: msg}
+	}
+	t, err := time.ParseInLocation("20060102150405", strings.TrimSpace(msg), time.UTC)
+	if err != nil {
+		return time.Time{}, fmt.Errorf("nntp: unreadable DATE reply %q", msg)
+	}
+	return t, nil
+}
+
 // Close says goodbye on a healthy connection and closes it.
 func (c *Conn) Close() error {
 	if c.broken == nil {

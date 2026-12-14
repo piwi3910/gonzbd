@@ -12,6 +12,9 @@ import { LiveContext, type LiveView } from "../events/useEventStream.ts";
 import { initialStream } from "../events/stream.ts";
 import { mockApi } from "../test/helpers.ts";
 import { Diagnostics } from "./Diagnostics.tsx";
+import { HealthBadge } from "./Health.tsx";
+import { formatSpeed } from "../format.ts";
+import type { HealthReport, SpeedTests } from "./health.ts";
 import type { MetricsSeries } from "../api/types.ts";
 import type { BenchmarkStatus, MetricsSummary, Verdict } from "./types.ts";
 
@@ -602,5 +605,361 @@ describe("Diagnostic benchmark panel", () => {
     expect(
       await screen.findByText(/The benchmark failed: no server is configured/),
     ).toBeTruthy();
+  });
+});
+
+const healthReport: HealthReport = {
+  checks: [
+    {
+      id: "folders_filesystem",
+      title: "Incomplete and complete folders are on different filesystems",
+      severity: "warning",
+      detail: "Finished jobs cannot be moved into place with a rename.",
+      fix: { label: "Open storage settings", href: "#/settings/storage" },
+    },
+    {
+      id: "servers",
+      title: "No server is switched on",
+      severity: "error",
+      detail: "Every server is disabled.",
+      fix: { label: "Open Servers", href: "#/servers" },
+    },
+    {
+      id: "servers_setup",
+      title: "A server allows few connections",
+      severity: "info",
+      detail: "Main allows fewer than 8 connections.",
+    },
+  ],
+  passed: ["servers_tls", "clock"],
+  worst: "error",
+  attention: 2,
+  checked_at: "2026-05-01T12:00:00Z",
+  pending: false,
+};
+
+const speed = (over: Partial<SpeedTests> = {}): SpeedTests => ({
+  current: null,
+  servers: [],
+  disk: null,
+  network: null,
+  settings: {
+    network_url: "https://files.example/100M.bin",
+    default_network_url: "https://files.example/100M.bin",
+  },
+  ...over,
+});
+
+const serverRoute = {
+  "GET /api/v1/servers": [
+    { id: "s1", name: "Main", enabled: true },
+    { id: "s2", name: "Backup", enabled: false },
+  ],
+};
+
+describe("Diagnostics system health", () => {
+  // Each finding must say how bad it is, why, and where the fix is.
+  it("lists the findings with their explanation and a link to the setting", async () => {
+    setup({
+      ...idle,
+      "GET /api/v1/health": healthReport,
+      "GET /api/v1/speedtests": speed(),
+      ...serverRoute,
+    });
+    const list = await screen.findByRole("list", { name: "Findings" });
+    const items = within(list).getAllByRole("listitem");
+    expect(items).toHaveLength(3);
+    expect(within(items[0]!).getByText("Warning")).toBeTruthy();
+    expect(
+      within(items[0]!).getByText(/cannot be moved into place with a rename/),
+    ).toBeTruthy();
+    expect(
+      within(items[0]!)
+        .getByRole("link", { name: "Open storage settings" })
+        .getAttribute("href"),
+    ).toBe("#/settings/storage");
+    expect(within(items[1]!).getByText("Error")).toBeTruthy();
+    expect(within(items[2]!).getByText("Note")).toBeTruthy();
+    expect(within(items[2]!).queryByRole("link")).toBeNull();
+    expect(screen.getByText("2 to look at")).toBeTruthy();
+    expect(screen.getByText(/Fine: server encryption, clock\./)).toBeTruthy();
+  });
+
+  // A clean setup must say what it looked at rather than show an empty box.
+  it("says so when nothing is wrong", async () => {
+    setup({
+      ...idle,
+      "GET /api/v1/health": {
+        ...healthReport,
+        checks: [],
+        worst: "ok",
+        attention: 0,
+      },
+      "GET /api/v1/speedtests": speed(),
+      ...serverRoute,
+    });
+    expect(await screen.findByText("No problems")).toBeTruthy();
+    expect(screen.getByText(/Nothing to fix\. Looked at/)).toBeTruthy();
+  });
+
+  // The page must not claim to be checking forever when the build has no checks.
+  it("leaves the card out when the route is absent", async () => {
+    setup({ ...idle });
+    await screen.findByText("Likely limit: provider throughput");
+    await waitFor(() => expect(screen.queryByText("Checking…")).toBeNull());
+    expect(screen.queryByText("System health")).toBeNull();
+  });
+
+  it("runs the disk and clock checks again on request", async () => {
+    let body: HealthReport = healthReport;
+    const { api } = setup({
+      ...idle,
+      "GET /api/v1/health": () => body,
+      "POST /api/v1/health/refresh": () => {
+        body = { ...healthReport, checks: [], worst: "ok", attention: 0 };
+        return body;
+      },
+      "GET /api/v1/speedtests": speed(),
+      ...serverRoute,
+    });
+    await screen.findByRole("list", { name: "Findings" });
+    await userEvent.click(screen.getByRole("button", { name: "Check again" }));
+    expect(await screen.findByText("No problems")).toBeTruthy();
+    expect(
+      api.calls.filter((c) => c.path === "/api/v1/health/refresh"),
+    ).toHaveLength(1);
+  });
+});
+
+describe("Diagnostics speed tests", () => {
+  // The server test must name the server, and nothing is paused unless asked.
+  it("starts a server test for the chosen server without pausing anything", async () => {
+    let state = speed();
+    const { api } = setup({
+      ...idle,
+      "GET /api/v1/health": healthReport,
+      "GET /api/v1/speedtests": () => state,
+      "POST /api/v1/speedtests": () => {
+        state = speed({
+          current: {
+            id: "st-1",
+            kind: "server",
+            state: "running",
+            started_at: "2026-05-01T12:00:00Z",
+            paused_downloads: false,
+          },
+        });
+        return new Response("{}", { status: 202 });
+      },
+      ...serverRoute,
+    });
+    const user = userEvent.setup();
+    await screen.findByRole("heading", { name: "Speed tests" });
+    await user.selectOptions(
+      await screen.findByRole("combobox", { name: "Server" }),
+      "s2",
+    );
+    await user.click(screen.getByRole("button", { name: "Test server" }));
+    await waitFor(() =>
+      expect(api.calls.filter((c) => c.method === "POST")).toHaveLength(1),
+    );
+    const sent = JSON.parse(
+      String(api.calls.find((c) => c.method === "POST")!.body),
+    );
+    expect(sent).toEqual({
+      kind: "server",
+      server_id: "s2",
+      pause_downloads: false,
+    });
+    // While it runs: one test at a time, and it can be cancelled.
+    expect(
+      await screen.findByText(/Downloading articles from the server/),
+    ).toBeTruthy();
+    for (const name of ["Test server", "Test disks", "Test network"])
+      expect(
+        (screen.getByRole("button", { name }) as HTMLButtonElement).disabled,
+      ).toBe(true);
+    expect(
+      screen.getByRole("button", { name: "Cancel the test" }),
+    ).toBeTruthy();
+  });
+
+  it("sends pause_downloads when the box is ticked", async () => {
+    const { api } = setup({
+      ...idle,
+      "GET /api/v1/health": healthReport,
+      "GET /api/v1/speedtests": speed(),
+      "POST /api/v1/speedtests": () => new Response("{}", { status: 202 }),
+      ...serverRoute,
+    });
+    const user = userEvent.setup();
+    await user.click(
+      await screen.findByRole("checkbox", {
+        name: /Pause downloads during the test/,
+      }),
+    );
+    await user.click(screen.getByRole("button", { name: "Test disks" }));
+    await waitFor(() =>
+      expect(api.calls.some((c) => c.method === "POST")).toBe(true),
+    );
+    expect(
+      JSON.parse(String(api.calls.find((c) => c.method === "POST")!.body)),
+    ).toEqual({ kind: "disk", pause_downloads: true });
+  });
+
+  it("cancels the running test", async () => {
+    const { api } = setup({
+      ...idle,
+      "GET /api/v1/health": healthReport,
+      "GET /api/v1/speedtests": speed({
+        current: {
+          id: "st-2",
+          kind: "network",
+          state: "running",
+          started_at: "2026-05-01T12:00:00Z",
+          paused_downloads: false,
+        },
+      }),
+      "DELETE /api/v1/speedtests/current": () =>
+        new Response("", { status: 202 }),
+      ...serverRoute,
+    });
+    await userEvent.click(
+      await screen.findByRole("button", { name: "Cancel the test" }),
+    );
+    await waitFor(() =>
+      expect(api.calls.some((c) => c.method === "DELETE")).toBe(true),
+    );
+  });
+
+  // Figures must come out in the user's speed unit, and a failure must say why.
+  it("shows the figures of each test in the speed unit, and why one failed or was skipped", async () => {
+    setup({
+      ...idle,
+      "GET /api/v1/health": healthReport,
+      "GET /api/v1/speedtests": speed({
+        servers: [
+          {
+            id: "st-1",
+            kind: "server",
+            state: "done",
+            started_at: "2026-05-01T12:00:00Z",
+            finished_at: "2026-05-01T12:00:10Z",
+            paused_downloads: false,
+            server: {
+              server_id: "s1",
+              server_name: "Main",
+              connect_ms: 42,
+              connections: 4,
+              articles: 40,
+              missing: 1,
+              errors: 0,
+              bytes: 30_000_000,
+              seconds: 3,
+              bytes_per_sec: 10_000_000,
+              per_connection_bytes_per_sec: 2_500_000,
+            },
+          },
+        ],
+        disk: {
+          id: "st-3",
+          kind: "disk",
+          state: "done",
+          started_at: "2026-05-01T12:00:00Z",
+          finished_at: "2026-05-01T12:00:10Z",
+          paused_downloads: false,
+          disks: [
+            {
+              role: "incomplete",
+              path: "/downloads/incomplete",
+              bytes: 33_554_432,
+              seconds: 0.5,
+              bytes_per_sec: 67_108_864,
+              sync_ms: 12,
+            },
+            {
+              role: "complete",
+              path: "/downloads/complete",
+              bytes: 0,
+              seconds: 0,
+              bytes_per_sec: 0,
+              sync_ms: 0,
+              error: "permission denied",
+            },
+          ],
+        },
+        network: {
+          id: "st-4",
+          kind: "network",
+          state: "skipped",
+          started_at: "2026-05-01T12:00:00Z",
+          finished_at: "2026-05-01T12:00:00Z",
+          paused_downloads: false,
+          note: "No test file address is set, so the network test was skipped.",
+        },
+      }),
+      ...serverRoute,
+    });
+    await screen.findByRole("heading", { name: "Speed tests" });
+    expect(await screen.findByText(formatSpeed(10_000_000))).toBeTruthy();
+    expect(screen.getByText(formatSpeed(2_500_000))).toBeTruthy();
+    expect(screen.getByText("42 ms")).toBeTruthy();
+    expect(
+      screen.getByText(new RegExp(`^${formatSpeed(67_108_864)}, sync 12 ms`)),
+    ).toBeTruthy();
+    expect(screen.getByText("cannot write: permission denied")).toBeTruthy();
+    expect(screen.getByText(/the network test was skipped/)).toBeTruthy();
+  });
+
+  it("saves the test file address", async () => {
+    const { api } = setup({
+      ...idle,
+      "GET /api/v1/health": healthReport,
+      "GET /api/v1/speedtests": speed(),
+      "PUT /api/v1/speedtests/settings": {},
+      ...serverRoute,
+    });
+    const user = userEvent.setup();
+    const field = await screen.findByRole("textbox", {
+      name: "Test file address",
+    });
+    await user.clear(field);
+    await user.type(field, "https://other.example/10M.bin");
+    await user.click(screen.getByRole("button", { name: "Save" }));
+    await waitFor(() =>
+      expect(api.calls.some((c) => c.method === "PUT")).toBe(true),
+    );
+    expect(
+      JSON.parse(String(api.calls.find((c) => c.method === "PUT")!.body)),
+    ).toEqual({ network_url: "https://other.example/10M.bin" });
+  });
+});
+
+describe("HealthBadge", () => {
+  const badge = (body: HealthReport) => {
+    vi.stubGlobal("fetch", mockApi({ "GET /api/v1/health": body }).fetch);
+    return render(
+      <LiveContext.Provider value={live(null)}>
+        <HealthBadge />
+      </LiveContext.Provider>,
+    );
+  };
+
+  // The dashboard must stay quiet while nothing needs attention, and count only warnings and errors.
+  it("shows the number of warnings and errors and links to Diagnostics", async () => {
+    badge(healthReport);
+    const link = await screen.findByRole("link", { name: /2 health problems/ });
+    expect(link.getAttribute("href")).toBe("#/diagnostics");
+  });
+
+  it("is absent when nothing needs attention", async () => {
+    const { container } = badge({
+      ...healthReport,
+      checks: [healthReport.checks[2]!],
+      worst: "info",
+      attention: 0,
+    });
+    await new Promise((r) => setTimeout(r, 50));
+    expect(container.textContent).toBe("");
   });
 });

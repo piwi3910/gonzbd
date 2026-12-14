@@ -12,6 +12,7 @@ import {
   StatCard,
 } from "../ds/index.ts";
 import { Bottleneck } from "./Bottleneck.tsx";
+import { HealthBadge } from "../diagnostics/Health.tsx";
 import { useLive } from "../events/useEventStream.ts";
 import {
   formatBytes,
@@ -591,6 +592,7 @@ export function Dashboard() {
         }
         actions={
           <>
+            <HealthBadge />
             <SegmentedControl
               options={RANGES.map((r) => r.value)}
               value={range}
