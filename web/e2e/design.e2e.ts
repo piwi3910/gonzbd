@@ -1021,8 +1021,9 @@ for (const theme of ["dark", "light"] as Theme[]) {
     await expect(page.getByRole("timer")).toContainText(/\d\d:\d\d:\d\d/);
     await zone.click();
     await zone.fill("tokyo");
-    await expect(page.getByRole("option")).toHaveCount(1);
-    await page.getByRole("option", { name: "Asia/Tokyo" }).click();
+    const choices = page.getByRole("listbox", { name: /Time zone choices/ });
+    await expect(choices.getByRole("option")).toHaveCount(1);
+    await choices.getByRole("option", { name: "Asia/Tokyo" }).click();
     await expect(zone).toHaveValue("Asia/Tokyo");
     await zone.click();
     await expect(page.getByRole("listbox")).toBeVisible();
