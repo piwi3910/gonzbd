@@ -2,16 +2,17 @@ import { useState } from "react";
 import { api } from "../api/client.ts";
 import type { ServerEntry, ServerTuning } from "../api/types.ts";
 import { Badge, Button, Input, SegmentedControl } from "../ds/index.ts";
-import { formatSpeed, useSpeedMode } from "../format.ts";
+import { formatSpeed, locale, useSpeedMode } from "../format.ts";
+import { t } from "../i18n/index.ts";
 import { decisionBadge } from "./model.ts";
 
 const SHOWN = 5;
 
 const message = (e: unknown) =>
-  e instanceof Error ? e.message : "Something went wrong";
+  e instanceof Error ? e.message : t("common.somethingWentWrong");
 
 const clock = (iso: string) =>
-  new Date(iso).toLocaleTimeString([], {
+  new Date(iso).toLocaleTimeString(locale(), {
     hour: "2-digit",
     minute: "2-digit",
     second: "2-digit",
@@ -44,11 +45,11 @@ export function TunerCard({
     setBusy(true);
     setError("");
     try {
-      const t = await api<ServerTuning>(
+      const next = await api<ServerTuning>(
         `/api/v1/servers/${encodeURIComponent(server.id ?? "")}/tuning`,
         { method: "PUT", body },
       );
-      onChange(t);
+      onChange(next);
       setCount("");
     } catch (e) {
       setError(message(e));
@@ -61,7 +62,9 @@ export function TunerCard({
     const n = Number(count);
     if (!tuning || !Number.isInteger(n) || n < 1 || n > tuning.ceiling) {
       setError(
-        `Enter a whole number from 1 to ${tuning?.ceiling ?? "the ceiling"}`,
+        tuning
+          ? t("servers.tunerCard.error.range", { max: tuning.ceiling })
+          : t("servers.tunerCard.error.rangeNoCeiling"),
       );
       return;
     }
@@ -76,11 +79,12 @@ export function TunerCard({
         <div className="gz-row gz-row--wrap">
           <div>
             <h2 id="tuner-h" className="gz-h2">
-              Tuner decisions · {name}
+              {t("servers.tunerCard.title", { name })}
             </h2>
             <p className="gz-h2sub">
-              Measured every {Math.round(tuning?.window_seconds ?? 60)} s with
-              hysteresis; overrides pin the count
+              {t("servers.tunerCard.sub", {
+                seconds: Math.round(tuning?.window_seconds ?? 60),
+              })}
             </p>
           </div>
           {tuning && (
@@ -91,7 +95,7 @@ export function TunerCard({
                     size="sm"
                     mono
                     inputMode="numeric"
-                    aria-label={`Pinned connections for ${name}`}
+                    aria-label={t("servers.tunerCard.pinned.aria", { name })}
                     placeholder={String(tuning.override ?? tuning.tuned)}
                     value={count}
                     style={{ width: 84 }}
@@ -102,17 +106,17 @@ export function TunerCard({
                     size="sm"
                     disabled={busy || count === ""}
                     onClick={pinAt}
-                    aria-label={`Pin ${name} to this many connections`}
+                    aria-label={t("servers.tunerCard.set.aria", { name })}
                   >
-                    Set
+                    {t("servers.tunerCard.set")}
                   </Button>
                 </>
               )}
               <SegmentedControl
-                aria-label="Tuning mode"
+                aria-label={t("servers.tunerCard.mode.aria")}
                 options={[
-                  { value: "auto", label: "Auto" },
-                  { value: "pin", label: "Pin" },
+                  { value: "auto", label: t("servers.tunerCard.mode.auto") },
+                  { value: "pin", label: t("servers.tunerCard.mode.pin") },
                 ]}
                 value={mode}
                 onChange={(m) => {
@@ -131,35 +135,35 @@ export function TunerCard({
       {!tuning ? (
         <p className="gz-empty">
           {server.enabled
-            ? "Adaptive tuning is not running for this server."
-            : "Tuning pauses while this server is disabled."}
+            ? t("servers.tunerCard.notRunning")
+            : t("servers.tunerCard.disabled")}
         </p>
       ) : decisions.length === 0 ? (
-        <p className="gz-empty">No tuning decisions yet.</p>
+        <p className="gz-empty">{t("servers.tunerCard.none")}</p>
       ) : (
         <div
           className="gz-scroll"
           role="region"
-          aria-label={`Tuning decisions of ${name}`}
+          aria-label={t("servers.tunerCard.table.aria", { name })}
           tabIndex={0}
         >
           <table className="az-table gz-srvt">
             <thead>
               <tr>
                 <th scope="col" style={{ width: "12%" }}>
-                  Time
+                  {t("servers.tunerCard.col.time")}
                 </th>
                 <th scope="col" style={{ width: "14%" }}>
-                  Connections
+                  {t("servers.tunerCard.col.connections")}
                 </th>
                 <th scope="col" style={{ width: "12%" }}>
-                  Decision
+                  {t("servers.tunerCard.col.decision")}
                 </th>
                 <th scope="col" style={{ width: "44%" }}>
-                  Reason
+                  {t("servers.tunerCard.col.reason")}
                 </th>
                 <th scope="col" style={{ width: "18%", textAlign: "right" }}>
-                  Goodput
+                  {t("servers.tunerCard.col.goodput")}
                 </th>
               </tr>
             </thead>
@@ -200,7 +204,11 @@ export function TunerCard({
                 aria-expanded={all}
                 onClick={() => setAll((a) => !a)}
               >
-                {all ? "Show fewer" : `Show ${decisions.length - SHOWN} older`}
+                {all
+                  ? t("servers.tunerCard.fewer")
+                  : t("servers.tunerCard.older", {
+                      count: decisions.length - SHOWN,
+                    })}
               </Button>
             </div>
           )}

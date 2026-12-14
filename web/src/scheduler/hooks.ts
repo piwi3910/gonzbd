@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useRef, useState } from "react";
+import { t } from "../i18n/index.ts";
 import { api, ApiError } from "../api/client.ts";
 import type { Status } from "../api/types.ts";
 import { useLive } from "../events/useEventStream.ts";
@@ -88,7 +89,7 @@ export function useScheduler(): SchedulerData {
         setUnavailable(true);
       else if (!(e instanceof ApiError && e.status === 401))
         setError(
-          e instanceof Error ? e.message : "Could not load the schedule",
+          e instanceof Error ? e.message : t("scheduler.hooks.loadError"),
         );
     } finally {
       if (alive.current) setLoaded(true);

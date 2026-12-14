@@ -12,10 +12,12 @@ import {
 } from "../ds/index.ts";
 import {
   formatBytes,
+  formatFixed,
   formatSpeed,
   localizeRates,
   useSpeedMode,
 } from "../format.ts";
+import { t } from "../i18n/index.ts";
 import { hrefFor } from "../router.ts";
 import { PageHead } from "../shell/PageHead.tsx";
 import { ErrorAlert, LoadingBlock } from "../states/States.tsx";
@@ -30,7 +32,7 @@ import {
   windowSeconds,
 } from "./hooks.ts";
 import {
-  API_LABEL,
+  apiLabel,
   axisLabels,
   bytesPair,
   count,
@@ -48,9 +50,6 @@ import {
 import type { MetricsSummary, StageTotal, Verdict } from "./types.ts";
 import { useMetrics } from "./useMetrics.ts";
 import "./diagnostics.css";
-
-const SUB =
-  "Live evidence for where time goes. Values are measured; unknown values show as —";
 
 function Kv({ label, children }: { label: string; children: ReactNode }) {
   return (
@@ -74,9 +73,9 @@ export function Diagnostics() {
   return (
     <>
       <PageHead
-        eyebrow="System"
-        title="Diagnostics"
-        sub={SUB}
+        eyebrow={t("diagnostics.page.eyebrow")}
+        title={t("diagnostics.page.title")}
+        sub={t("diagnostics.page.sub")}
         actions={
           <>
             <SegmentedControl
@@ -84,7 +83,7 @@ export function Diagnostics() {
               value={range}
               onChange={setRange}
               mono
-              aria-label="Window"
+              aria-label={t("diagnostics.page.window.aria")}
             />
             {grafana ? (
               <a
@@ -94,7 +93,7 @@ export function Diagnostics() {
                 rel="noopener noreferrer"
               >
                 <Icon name="external-link" size={13} />
-                Open in Grafana
+                {t("diagnostics.page.grafana")}
               </a>
             ) : (
               <Button
@@ -102,9 +101,9 @@ export function Diagnostics() {
                 size="sm"
                 icon="external-link"
                 disabled
-                title="No Grafana address is set. Add one under Settings, Webhooks and app, Metrics."
+                title={t("diagnostics.page.grafana.none")}
               >
-                Open in Grafana
+                {t("diagnostics.page.grafana")}
               </Button>
             )}
             <a
@@ -113,7 +112,7 @@ export function Diagnostics() {
               download
             >
               <Icon name="file-down" size={13} />
-              Download support bundle
+              {t("diagnostics.page.bundle")}
             </a>
             <Button
               variant="primary"
@@ -122,18 +121,22 @@ export function Diagnostics() {
               disabled={!bench.available || bench.running || bench.starting}
               onClick={() => void bench.start()}
             >
-              Run benchmark
+              {t("diagnostics.page.run")}
             </Button>
           </>
         }
       />
       <VerdictAlert verdict={verdict.data} error={verdict.error} />
       {error && !summary && (
-        <ErrorAlert title="Could not load the measurements">{error}</ErrorAlert>
+        <ErrorAlert title={t("diagnostics.page.loadError")}>{error}</ErrorAlert>
       )}
       {!summary ? (
         !error && (
-          <LoadingBlock label="Loading measurements…" cards={4} rows={3} />
+          <LoadingBlock
+            label={t("diagnostics.page.loading")}
+            cards={4}
+            rows={3}
+          />
         )
       ) : (
         <Live
@@ -158,14 +161,14 @@ function VerdictAlert({
   const [open, setOpen] = useState(false);
   if (!verdict) {
     return error ? (
-      <Alert tone="warn" title="The likely limit could not be worked out">
+      <Alert tone="warn" title={t("diagnostics.verdict.error")}>
         {error}
       </Alert>
     ) : (
       <Alert
         tone="info"
         icon="sparkles"
-        title="Working out the likely limit…"
+        title={t("diagnostics.verdict.working")}
       />
     );
   }
@@ -185,7 +188,9 @@ function VerdictAlert({
             aria-controls="dg-evidence"
             onClick={() => setOpen((o) => !o)}
           >
-            {open ? "Hide evidence" : "Show evidence"}
+            {open
+              ? t("diagnostics.verdict.hide")
+              : t("diagnostics.verdict.show")}
           </Button>
         }
       >
@@ -195,15 +200,19 @@ function VerdictAlert({
         <section
           id="dg-evidence"
           className="az-card gz-dg-panel"
-          aria-label="Evidence behind the verdict"
+          aria-label={t("diagnostics.verdict.evidence.aria")}
         >
           <div className="gz-dg-head">
             <div>
-              <h2 className="gz-dg-title">Evidence</h2>
+              <h2 className="gz-dg-title">
+                {t("diagnostics.verdict.evidence")}
+              </h2>
               <p className="gz-dg-sub">
-                {verdict.samples} samples in the window · confidence{" "}
-                {verdict.confidence_label} (
-                {Math.round(verdict.confidence * 100)}%)
+                {t("diagnostics.verdict.samples", {
+                  samples: verdict.samples,
+                  label: verdict.confidence_label,
+                  percent: Math.round(verdict.confidence * 100),
+                })}
               </p>
             </div>
           </div>
@@ -225,18 +234,18 @@ function VerdictAlert({
   );
 }
 
-const SCORE_LABEL: Record<string, string> = {
-  provider: "Provider",
-  decode: "Decode",
-  disk: "Disk",
-  memory: "Memory",
-};
+const scoreLabels = (): Record<string, string> => ({
+  provider: t("diagnostics.score.provider"),
+  decode: t("diagnostics.score.decode"),
+  disk: t("diagnostics.score.disk"),
+  memory: t("diagnostics.score.memory"),
+});
 
 /** How close each stage is to its ceiling, 0 to 100. */
 function ChartLegendScores({ scores }: { scores: Record<string, number> }) {
   return (
     <ChartLegend
-      items={Object.entries(SCORE_LABEL).map(([k, label]) => ({
+      items={Object.entries(scoreLabels()).map(([k, label]) => ({
         label,
         value: `${Math.round((scores[k] ?? 0) * 100)}`,
       }))}
@@ -331,53 +340,64 @@ function PipelineCard({ s }: { s: MetricsSummary }) {
       <div className="gz-dg-head">
         <div>
           <h2 id="dg-pipe" className="gz-dg-title">
-            Pipeline
+            {t("diagnostics.pipeline.title")}
           </h2>
-          <p className="gz-dg-sub">
-            Each stage&apos;s throughput and how busy it is; the busiest stage
-            sets the pace
-          </p>
+          <p className="gz-dg-sub">{t("diagnostics.pipeline.sub")}</p>
         </div>
       </div>
       <div className="gz-dg-pipe">
         <Stage
           icon="network"
-          name="Network"
+          name={t("diagnostics.pipeline.network")}
           value={formatSpeed(s.network_bytes_per_sec)}
-          sub={`${count(conns)} conns · ${count(depth)} deep · ${count(inFlight)} in flight`}
+          sub={t("diagnostics.pipeline.network.sub", {
+            conns: count(conns),
+            depth: count(depth),
+            inFlight: count(inFlight),
+          })}
           meter={share(conns, ceiling)}
           meterValue={pct(share(conns, ceiling))}
-          meterLabel="Provider capacity used"
+          meterLabel={t("diagnostics.pipeline.network.meter")}
         />
         <Arrow />
         <Stage
           icon="cpu"
-          name="yEnc decode"
+          name={t("diagnostics.pipeline.decode")}
           value={formatSpeed(s.decoded_bytes_per_sec)}
-          sub={`${s.articles.per_sec.toFixed(0)} articles/s · ${count(s.process.cpu_cores)} cores`}
+          sub={t("diagnostics.pipeline.decode.sub", {
+            perSec: formatFixed(s.articles.per_sec, 0),
+            cores: count(s.process.cpu_cores),
+          })}
           meter={decodeShare}
           meterValue={pct(decodeShare)}
-          meterLabel="Decode CPU"
+          meterLabel={t("diagnostics.pipeline.decode.meter")}
         />
         <Arrow />
         <Stage
           icon="memory-stick"
-          name="Buffers"
+          name={t("diagnostics.pipeline.buffers")}
           value={formatBytes(l.memory_in_use_bytes)}
-          sub={`of ${formatBytes(l.memory_budget_bytes)} budget · backlog peak ${formatBytes(l.write_backlog_peak_bytes)}`}
+          sub={t("diagnostics.pipeline.buffers.sub", {
+            budget: formatBytes(l.memory_budget_bytes),
+            peak: formatBytes(l.write_backlog_peak_bytes),
+          })}
           meter={memShare}
           meterValue={pct(memShare)}
-          meterLabel="Memory budget"
+          meterLabel={t("diagnostics.pipeline.buffers.meter")}
         />
         <Arrow />
         <Stage
           icon="hard-drive"
-          name="Write"
+          name={t("diagnostics.pipeline.write")}
           value={formatSpeed(l.write_bytes_per_sec ?? 0)}
-          sub={`queue ${count(l.write_queue_depth)} · write ${ms(l.write_latency_ms)} · backlog ${formatBytes(l.write_backlog_bytes)}`}
+          sub={t("diagnostics.pipeline.write.sub", {
+            queue: count(l.write_queue_depth),
+            latency: ms(l.write_latency_ms),
+            backlog: formatBytes(l.write_backlog_bytes),
+          })}
           meter={backlogShare}
           meterValue={pct(backlogShare)}
-          meterLabel="Write backlog"
+          meterLabel={t("diagnostics.pipeline.write.meter")}
         />
       </div>
     </section>
@@ -408,52 +428,70 @@ function ProcessCard({
     <section className="az-card gz-dg-panel" aria-labelledby="dg-proc">
       <div className="gz-dg-head">
         <h2 id="dg-proc" className="gz-dg-title">
-          Process
+          {t("diagnostics.process.title")}
         </h2>
       </div>
       <Meter
         value={share(p.cpu_percent, 100 * limit)}
         tone="auto"
-        label="CPU · gonzbd"
-        valueLabel={`${cores(p.cpu_percent)} of ${limit} cores`}
+        label={t("diagnostics.process.cpu")}
+        valueLabel={t("diagnostics.process.cores", {
+          used: cores(p.cpu_percent),
+          limit,
+        })}
       />
       <Meter
         value={share(p.worker_cpu_percent, 100 * limit)}
         tone="auto"
-        label="CPU · workers (par2, unrar)"
-        valueLabel={`${cores(p.worker_cpu_percent)} of ${limit} cores`}
+        label={t("diagnostics.process.workers")}
+        valueLabel={t("diagnostics.process.cores", {
+          used: cores(p.worker_cpu_percent),
+          limit,
+        })}
       />
       {p.cgroup && p.cgroup_memory_max_bytes > 0 ? (
         <Meter
           value={share(p.cgroup_memory_bytes, p.cgroup_memory_max_bytes)}
           tone="auto"
-          label="Memory · container"
+          label={t("diagnostics.process.memoryContainer")}
           valueLabel={bytesPair(
             p.cgroup_memory_bytes,
             p.cgroup_memory_max_bytes,
           )}
         />
       ) : (
-        <Kv label="Memory · process">
-          {formatBytes(p.resident_bytes)}
-          {p.cgroup ? " (no container limit)" : " (no cgroup v2)"}
+        <Kv label={t("diagnostics.process.memoryProcess")}>
+          {formatBytes(p.resident_bytes)}{" "}
+          {p.cgroup
+            ? t("diagnostics.process.noLimit")
+            : t("diagnostics.process.noCgroup")}
         </Kv>
       )}
       {p.cgroup ? (
         <Meter
           value={share(throttled, spanSec)}
           tone="auto"
-          label="CPU throttled"
-          valueLabel={`${secs(throttled)} in window`}
+          label={t("diagnostics.process.throttled")}
+          valueLabel={t("diagnostics.process.inWindow", {
+            time: secs(throttled),
+          })}
         />
       ) : (
-        <Kv label="CPU throttled">not available (no cgroup v2)</Kv>
+        <Kv label={t("diagnostics.process.throttled")}>
+          {t("diagnostics.process.throttled.na")}
+        </Kv>
       )}
       <div>
-        <Kv label="Go heap">{formatBytes(p.go_bytes)}</Kv>
-        <Kv label="Goroutines">{count(p.goroutines)}</Kv>
-        <Kv label="Checkpoint latency">{ms(s.local.checkpoint_latency_ms)}</Kv>
-        <Kv label="Uptime">{uptime(p.uptime_seconds ?? 0)}</Kv>
+        <Kv label={t("diagnostics.process.heap")}>{formatBytes(p.go_bytes)}</Kv>
+        <Kv label={t("diagnostics.process.goroutines")}>
+          {count(p.goroutines)}
+        </Kv>
+        <Kv label={t("diagnostics.process.checkpoint")}>
+          {ms(s.local.checkpoint_latency_ms)}
+        </Kv>
+        <Kv label={t("diagnostics.process.uptime")}>
+          {uptime(p.uptime_seconds ?? 0)}
+        </Kv>
       </div>
     </section>
   );
@@ -475,21 +513,26 @@ function ResourcesCard({
   );
   const labels = useMemo(() => (series ? axisLabels(series) : []), [series]);
   const win = windowSeconds(range);
-  const text = win >= 3600 ? `${win / 3600} h` : `${win / 60} min`;
+  const text =
+    win >= 3600
+      ? t("diagnostics.resources.hours", { n: win / 3600 })
+      : t("diagnostics.resources.minutes", { n: win / 60 });
   return (
     <section className="az-card gz-dg-panel" aria-labelledby="dg-res">
       <div className="gz-dg-head">
         <div>
           <h2 id="dg-res" className="gz-dg-title">
-            Resources over time
+            {t("diagnostics.resources.title")}
           </h2>
-          <p className="gz-dg-sub">% of limit, last {text}</p>
+          <p className="gz-dg-sub">
+            {t("diagnostics.resources.sub", { window: text })}
+          </p>
         </div>
       </div>
       {series && series.points > 1 ? (
         <>
           <LineChart
-            label={`Resource use as a percent of its limit, last ${text}`}
+            label={t("diagnostics.resources.chart", { window: text })}
             series={lines.map((l) => ({ data: l.data }))}
             labels={labels}
             height={170}
@@ -502,14 +545,14 @@ function ResourcesCard({
             }))}
           />
           {s.process.cgroup_memory_max_bytes <= 0 && (
-            <p className="gz-dg-sub">
-              Memory is not drawn: the container has no memory limit.
-            </p>
+            <p className="gz-dg-sub">{t("diagnostics.resources.noMemory")}</p>
           )}
         </>
       ) : (
         <p className="gz-dg-note">
-          {series ? "No samples yet." : "Loading the chart…"}
+          {series
+            ? t("diagnostics.resources.empty")
+            : t("diagnostics.resources.loading")}
         </p>
       )}
     </section>
@@ -522,48 +565,48 @@ function ConnectionsCard({ s }: { s: MetricsSummary }) {
     <section className="az-card gz-dg-tablecard" aria-labelledby="dg-conns">
       <div className="gz-dg-tablehead">
         <h2 id="dg-conns" className="gz-dg-title">
-          Connections by server
+          {t("diagnostics.connections.title")}
         </h2>
-        <p className="gz-dg-sub">active / idle / ceiling</p>
+        <p className="gz-dg-sub">{t("diagnostics.connections.sub")}</p>
       </div>
       {rows.length === 0 ? (
-        <p className="gz-dg-none">No servers are configured yet.</p>
+        <p className="gz-dg-none">{t("diagnostics.connections.none")}</p>
       ) : (
         <div
           className="gz-dg-scroll"
           role="region"
-          aria-label="Per-server connection measurements"
+          aria-label={t("diagnostics.connections.aria")}
           tabIndex={0}
         >
           <table className="az-table gz-dg-t">
             <thead>
               <tr>
                 <th scope="col" style={{ width: "18%" }}>
-                  Server
+                  {t("diagnostics.connections.col.server")}
                 </th>
                 <th scope="col" style={{ width: "14%" }}>
-                  Conns
+                  {t("diagnostics.connections.col.conns")}
                 </th>
                 <th scope="col" className="az-table--right">
-                  Depth
+                  {t("diagnostics.connections.col.depth")}
                 </th>
                 <th scope="col" className="az-table--right">
-                  In flight
+                  {t("diagnostics.connections.col.inFlight")}
                 </th>
                 <th scope="col" className="az-table--right">
-                  Latency
+                  {t("diagnostics.connections.col.latency")}
                 </th>
                 <th scope="col" className="az-table--right">
-                  p95
+                  {t("diagnostics.connections.col.p95")}
                 </th>
                 <th scope="col" className="az-table--right">
-                  Req/s
+                  {t("diagnostics.connections.col.reqs")}
                 </th>
                 <th scope="col" className="az-table--right">
-                  Errors
+                  {t("diagnostics.connections.col.errors")}
                 </th>
                 <th scope="col" className="az-table--right">
-                  Missing
+                  {t("diagnostics.connections.col.missing")}
                 </th>
               </tr>
             </thead>
@@ -580,7 +623,9 @@ function ConnectionsCard({ s }: { s: MetricsSummary }) {
                       >
                         {v.name}
                       </a>
-                      {!v.enabled && <small>disabled</small>}
+                      {!v.enabled && (
+                        <small>{t("diagnostics.connections.disabled")}</small>
+                      )}
                     </td>
                     <td>
                       <span className="gz-mono gz-dg-cell">
@@ -609,7 +654,7 @@ function ConnectionsCard({ s }: { s: MetricsSummary }) {
                     </td>
                     <td className="az-table--right gz-mono gz-dg-cell">
                       {seen > 0
-                        ? `${((v.articles_missing / seen) * 100).toFixed(2)}%`
+                        ? `${formatFixed((v.articles_missing / seen) * 100, 2)}%`
                         : "—"}
                     </td>
                   </tr>
@@ -623,42 +668,48 @@ function ConnectionsCard({ s }: { s: MetricsSummary }) {
   );
 }
 
+/** The mean delay of the event stream: "< 1 s" while it rounds to nothing. */
+const freshness = (seconds: number): string =>
+  Number.isFinite(seconds) && seconds >= 0 && Math.round(seconds) === 0
+    ? t("diagnostics.api.freshness.under")
+    : secs(seconds);
+
 function ApiCard({ s }: { s: MetricsSummary }) {
   const api = s.api ?? [];
   return (
     <section className="az-card gz-dg-tablecard" aria-labelledby="dg-api">
       <div className="gz-dg-tablehead">
         <h2 id="dg-api" className="gz-dg-title">
-          API under load
+          {t("diagnostics.api.title")}
         </h2>
       </div>
       <div
         className="gz-dg-scroll"
         role="region"
-        aria-label="API response times"
+        aria-label={t("diagnostics.api.aria")}
         tabIndex={0}
       >
         <table className="az-table gz-dg-t">
           <thead>
             <tr>
               <th scope="col" style={{ width: "34%" }}>
-                Class
+                {t("diagnostics.api.col.class")}
               </th>
               <th scope="col" className="az-table--right">
-                Requests
+                {t("diagnostics.api.col.requests")}
               </th>
               <th scope="col" className="az-table--right">
-                Mean
+                {t("diagnostics.api.col.mean")}
               </th>
               <th scope="col" className="az-table--right">
-                p95
+                {t("diagnostics.connections.col.p95")}
               </th>
             </tr>
           </thead>
           <tbody>
             {api.map((a) => (
               <tr key={a.class}>
-                <td>{API_LABEL[a.class] ?? stageLabel(a.class)}</td>
+                <td>{apiLabel(a.class) ?? stageLabel(a.class)}</td>
                 <td className="az-table--right gz-mono gz-dg-cell">
                   {count(a.requests)}
                 </td>
@@ -671,13 +722,16 @@ function ApiCard({ s }: { s: MetricsSummary }) {
               </tr>
             ))}
             <tr>
-              <td>Event stream</td>
+              <td>{t("diagnostics.api.events")}</td>
               <td className="az-table--right gz-mono gz-dg-cell">
-                {s.events.clients > 0 ? "live" : "idle"}
+                {s.events.clients > 0
+                  ? t("diagnostics.api.events.live")
+                  : t("diagnostics.api.events.idle")}
               </td>
               <td className="az-table--right gz-mono gz-dg-cell">
-                freshness{" "}
-                {secs(s.events.mean_delay_ms / 1000).replace(/^0 s$/, "< 1 s")}
+                {t("diagnostics.api.freshness", {
+                  delay: freshness(s.events.mean_delay_ms / 1000),
+                })}
               </td>
               <td className="az-table--right gz-mono gz-dg-cell">
                 {ms(s.events.p95_delay_ms)}
@@ -691,11 +745,25 @@ function ApiCard({ s }: { s: MetricsSummary }) {
 }
 
 /** The row text of a stage over the last 30 days; finalize shows its cross-device copies instead of a run count. */
+function stageRuns(st: Pick<StageTotal, "stage" | "runs" | "failed">): string {
+  const name = stageLabel(st.stage);
+  return st.failed > 0
+    ? t("diagnostics.stages.runsFailed", {
+        name,
+        runs: st.runs,
+        failed: st.failed,
+      })
+    : t("diagnostics.stages.runs", { name, runs: st.runs });
+}
+
 function stageRow(st: StageTotal): string {
   const name = stageLabel(st.stage);
   if (st.stage === "finalize")
-    return `${name} · cross-device copies ${count(st.cross_device_copies)}`;
-  return `${name} · ${count(st.runs)} runs${st.failed > 0 ? `, ${count(st.failed)} failed` : ""}`;
+    return t("diagnostics.stages.copies", {
+      name,
+      count: count(st.cross_device_copies),
+    });
+  return stageRuns(st);
 }
 
 function StagesCard({ s }: { s: MetricsSummary }) {
@@ -708,20 +776,22 @@ function StagesCard({ s }: { s: MetricsSummary }) {
         <div className="gz-dg-head">
           <div>
             <h2 id="dg-stages" className="gz-dg-title">
-              Post-processing stages
+              {t("diagnostics.stages.title")}
             </h2>
-            <p className="gz-dg-sub">Last {lasting.days} days</p>
+            <p className="gz-dg-sub">
+              {t("diagnostics.stages.last", { days: lasting.days })}
+            </p>
           </div>
         </div>
         {lasting.stages.length === 0 ? (
           <p className="gz-dg-note">
-            No post-processing has run in the last {lasting.days} days.
+            {t("diagnostics.stages.none", { days: lasting.days })}
           </p>
         ) : (
           <div>
             {lasting.stages.map((st) => (
               <Kv key={st.stage} label={stageRow(st)}>
-                mean {secs(st.mean_seconds)}
+                {t("diagnostics.stages.mean", { time: secs(st.mean_seconds) })}
               </Kv>
             ))}
           </div>
@@ -735,23 +805,18 @@ function StagesCard({ s }: { s: MetricsSummary }) {
       <div className="gz-dg-head">
         <div>
           <h2 id="dg-stages" className="gz-dg-title">
-            Post-processing stages
+            {t("diagnostics.stages.title")}
           </h2>
-          <p className="gz-dg-sub">Since gonzbd started</p>
+          <p className="gz-dg-sub">{t("diagnostics.stages.since")}</p>
         </div>
       </div>
       {stages.length === 0 ? (
-        <p className="gz-dg-note">
-          No post-processing has run since gonzbd started.
-        </p>
+        <p className="gz-dg-note">{t("diagnostics.stages.noneSince")}</p>
       ) : (
         <div>
           {stages.map((st) => (
-            <Kv
-              key={st.stage}
-              label={`${stageLabel(st.stage)} · ${count(st.runs)} runs${st.failed > 0 ? `, ${count(st.failed)} failed` : ""}`}
-            >
-              mean {secs(st.mean_seconds)}
+            <Kv key={st.stage} label={stageRuns(st)}>
+              {t("diagnostics.stages.mean", { time: secs(st.mean_seconds) })}
             </Kv>
           ))}
         </div>

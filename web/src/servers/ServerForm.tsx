@@ -15,6 +15,8 @@ import {
   Select,
   Switch,
 } from "../ds/index.ts";
+import { locale } from "../format.ts";
+import { t } from "../i18n/index.ts";
 import {
   emptyValues,
   FIELD_IDS,
@@ -31,15 +33,11 @@ import {
 } from "./form.ts";
 import { TestAlert } from "./TestAlert.tsx";
 
-const WEEKDAYS = [
-  "Sunday",
-  "Monday",
-  "Tuesday",
-  "Wednesday",
-  "Thursday",
-  "Friday",
-  "Saturday",
-];
+/** Sunday to Saturday, named by the language in force (7 January 2024 was a Sunday). */
+const weekdays = (): string[] =>
+  Array.from({ length: 7 }, (_, i) =>
+    new Date(2024, 0, 7 + i).toLocaleDateString(locale(), { weekday: "long" }),
+  );
 
 interface Props {
   /** The server being edited; null adds a new one. */
@@ -130,7 +128,7 @@ export function ServerForm({
       } else {
         setTest({
           pending: false,
-          error: e instanceof Error ? e.message : "The test could not run",
+          error: e instanceof Error ? e.message : t("servers.testAlert.error"),
         });
       }
       return null;
@@ -156,7 +154,7 @@ export function ServerForm({
       if (!anyway && connectionKey(v) !== baseline.current) {
         const r = await runTest();
         if (!r || !r.ok) {
-          setTest((t) => (t ? { ...t, blocked: true } : t));
+          setTest((prev) => (prev ? { ...prev, blocked: true } : prev));
           return;
         }
       }
@@ -183,7 +181,7 @@ export function ServerForm({
         showErrors({ [e.field]: e.message });
       } else {
         setFormError(
-          e instanceof Error ? e.message : "Could not save the server",
+          e instanceof Error ? e.message : t("servers.serverForm.error.save"),
         );
       }
     } finally {
@@ -192,27 +190,26 @@ export function ServerForm({
   }
 
   const passwordHint = v.passwordStored ? (
-    <>
-      A password is saved. It cannot be shown again. Type a new one to replace
-      it; leave this unchanged to keep it.{" "}
-    </>
+    <>{t("servers.serverForm.password.stored")} </>
   ) : (
-    <>Stored on this server and masked in the UI; masking is not encryption. </>
+    <>{t("servers.serverForm.password.hint")} </>
   );
   const quotaSet = v.quotaAmount.trim() !== "" || v.quotaPeriod !== "none";
-  const title = server ? `Edit ${server.name || server.host}` : "Add server";
+  const title = server
+    ? t("servers.serverForm.edit", { name: server.name || server.host })
+    : t("servers.page.add");
 
   return (
     <div ref={root}>
       <Drawer
         inline
         title={title}
-        description="Saved only after a passing test, unless you save anyway"
+        description={t("servers.serverForm.description")}
         width="100%"
         footer={
           <>
             <Button variant="ghost" size="sm" onClick={onCancel}>
-              Cancel
+              {t("common.cancel")}
             </Button>
             <Button
               variant="secondary"
@@ -221,7 +218,7 @@ export function ServerForm({
               onClick={() => void testOnly()}
               disabled={test?.pending}
             >
-              Test
+              {t("common.test")}
             </Button>
             <Button
               size="sm"
@@ -229,7 +226,9 @@ export function ServerForm({
               onClick={() => void save(false)}
               disabled={busy}
             >
-              {server ? "Save changes" : "Save server"}
+              {server
+                ? t("servers.serverForm.saveChanges")
+                : t("servers.serverForm.saveServer")}
             </Button>
           </>
         }
@@ -249,7 +248,7 @@ export function ServerForm({
           )}
           <Input
             id={id("name")}
-            label="Display name"
+            label={t("servers.serverForm.name")}
             value={v.name}
             error={err("name")}
             onChange={(e) => set("name", e.target.value)}
@@ -257,7 +256,7 @@ export function ServerForm({
           <div className="gz-form__hostport">
             <Input
               id={id("host")}
-              label="Host"
+              label={t("servers.serverForm.host")}
               mono
               required
               autoComplete="off"
@@ -267,7 +266,7 @@ export function ServerForm({
             />
             <Input
               id={id("port")}
-              label="Port"
+              label={t("servers.serverForm.port")}
               mono
               inputMode="numeric"
               value={v.port}
@@ -276,14 +275,14 @@ export function ServerForm({
             />
           </div>
           <Switch
-            label="TLS with certificate validation"
+            label={t("servers.serverForm.tls")}
             checked={v.tls}
             onChange={(e) => set("tls", e.target.checked)}
           />
           <div className="gz-form__2">
             <Input
               id={id("username")}
-              label="Username"
+              label={t("servers.serverForm.username")}
               autoComplete="off"
               value={v.username}
               error={err("username")}
@@ -291,7 +290,7 @@ export function ServerForm({
             />
             <Input
               id={id("password")}
-              label="Password"
+              label={t("servers.serverForm.password")}
               type={showPassword && v.passwordTouched ? "text" : "password"}
               autoComplete="new-password"
               aria-describedby={
@@ -321,23 +320,25 @@ export function ServerForm({
               disabled={!v.passwordTouched}
               onClick={() => setShowPassword((s) => !s)}
             >
-              {showPassword && v.passwordTouched ? "Hide" : "Show"}
+              {showPassword && v.passwordTouched
+                ? t("servers.serverForm.password.hide")
+                : t("servers.serverForm.password.show")}
             </button>
           </p>
           <div className="gz-form__2">
             <Input
               id={id("max_conns")}
-              label="Max connections"
+              label={t("servers.serverForm.maxConns")}
               mono
               inputMode="numeric"
               value={v.maxConns}
               error={err("max_conns")}
-              hint="A ceiling; the tuner finds the best count"
+              hint={t("servers.serverForm.maxConns.hint")}
               onChange={(e) => set("maxConns", e.target.value)}
             />
             <Input
               id={id("pipeline_depth")}
-              label="Pipeline depth"
+              label={t("servers.serverForm.pipelineDepth")}
               mono
               inputMode="numeric"
               value={v.pipelineDepth}
@@ -347,68 +348,80 @@ export function ServerForm({
           </div>
           <Select
             id={id("ip_version")}
-            label="Address family"
+            label={t("servers.serverForm.ipVersion")}
             value={v.ipVersion}
             error={err("ip_version")}
-            hint="Automatic takes whichever the system prefers. Choose one when the other has a broken route"
+            hint={t("servers.serverForm.ipVersion.hint")}
             options={[
-              { value: "auto", label: "Automatic" },
-              { value: "ipv4", label: "IPv4 only" },
-              { value: "ipv6", label: "IPv6 only" },
+              { value: "auto", label: t("servers.serverForm.ipVersion.auto") },
+              { value: "ipv4", label: t("servers.serverForm.ipVersion.v4") },
+              { value: "ipv6", label: t("servers.serverForm.ipVersion.v6") },
             ]}
             onChange={(e) => set("ipVersion", e.target.value as IpVersion)}
           />
           <Input
             id={id("proxy")}
-            label="SOCKS5 proxy"
+            label={t("servers.serverForm.proxy")}
             mono
-            placeholder="Use the news server proxy"
+            placeholder={t("servers.serverForm.proxy.placeholder")}
             value={v.proxy}
             error={err("proxy")}
-            hint="socks5://[user:password@]host:port. Empty uses the news server proxy from Settings, if set. TLS stays end to end"
+            hint={t("servers.serverForm.proxy.hint")}
             onChange={(e) => set("proxy", e.target.value)}
           />
           <RadioGroup
-            label="Role"
+            label={t("servers.serverForm.role")}
             name={`${uid}-role`}
             row
             value={v.role}
             options={[
-              { value: "primary", label: "Primary" },
-              { value: "fallback", label: "Fallback" },
+              { value: "primary", label: t("servers.serverCard.primary") },
+              { value: "fallback", label: t("servers.serverCard.fallback") },
             ]}
             onChange={(r) => set("role", r as FormValues["role"])}
           />
           <Select
             id={id("account_id")}
-            label="Provider account"
+            label={t("servers.serverForm.account")}
             value={v.accountId}
             error={err("account_id")}
-            hint="Share an allowance with other entries of the same account"
+            hint={t("servers.serverForm.account.hint")}
             options={[
-              { value: "", label: "Its own account" },
+              { value: "", label: t("servers.serverForm.account.own") },
               ...accounts.map((a) => ({ value: a.id ?? "", label: a.name })),
-              { value: NEW_ACCOUNT, label: "New shared account…" },
+              {
+                value: NEW_ACCOUNT,
+                label: t("servers.serverForm.account.new"),
+              },
             ]}
             onChange={(e) => set("accountId", e.target.value)}
           />
           <Input
             id={id("provider_group")}
-            label="Provider group"
+            label={t("servers.serverForm.group")}
             value={v.providerGroup}
             error={err("provider_group")}
-            hint="Entries with the same group are one provider: an article one of them reports missing is not asked of the others. Entries on one shared account are grouped already."
+            hint={t("servers.serverForm.group.hint")}
             onChange={(e) => set("providerGroup", e.target.value)}
           />
           <Select
             id={id("when_down")}
-            label="When it is unreachable"
+            label={t("servers.serverForm.whenDown")}
             value={v.whenDown}
-            hint="Required pauses downloads until it answers again. Optional skips it for a back-off period after repeated connection failures."
+            hint={t("servers.serverForm.whenDown.hint")}
             options={[
-              { value: "normal", label: "Route around it" },
-              { value: "required", label: "Required: pause downloads" },
-              { value: "optional", label: "Optional: skip it for a while" },
+              {
+                value: "normal",
+                label: t("servers.serverForm.whenDown.normal"),
+              },
+              {
+                value: "required",
+                label: t("servers.serverForm.whenDown.required"),
+              },
+              {
+                value: "optional",
+                label: t("servers.serverForm.whenDown.optional"),
+              },
             ]}
             onChange={(e) => set("whenDown", e.target.value as WhenDown)}
           />
@@ -416,19 +429,19 @@ export function ServerForm({
             <div className="gz-form__2">
               <Input
                 id={id("account_name")}
-                label="Account name"
+                label={t("servers.accountsCard.name")}
                 value={v.newAccountName}
                 error={err("account_name")}
                 onChange={(e) => set("newAccountName", e.target.value)}
               />
               <Input
                 id={id("account_max")}
-                label="Shared connections"
+                label={t("servers.accountsCard.shared")}
                 mono
                 inputMode="numeric"
                 value={v.newAccountMax}
                 error={err("account_max")}
-                hint="All its entries together"
+                hint={t("servers.accountsCard.shared.hint")}
                 onChange={(e) => set("newAccountMax", e.target.value)}
               />
             </div>
@@ -436,10 +449,10 @@ export function ServerForm({
           <div className="gz-form__2">
             <Input
               id={id("quota_bytes")}
-              label="Quota"
+              label={t("servers.serverForm.quota")}
               mono
               inputMode="decimal"
-              placeholder="No quota"
+              placeholder={t("servers.serverForm.quota.placeholder")}
               value={v.quotaAmount}
               error={err("quota_bytes")}
               onChange={(e) =>
@@ -455,40 +468,52 @@ export function ServerForm({
             />
             <Input
               id={id("retention_days")}
-              label="Retention (days)"
+              label={t("servers.serverForm.retention")}
               mono
               inputMode="numeric"
               value={v.retentionDays}
               error={err("retention_days")}
-              hint="Older articles are asked of this server after the others; 0 means unknown or unlimited"
+              hint={t("servers.serverForm.retention.hint")}
               onChange={(e) => set("retentionDays", e.target.value)}
             />
           </div>
           <Switch
-            label="Skip articles older than retention"
-            hint="Off, retention only decides the order. On, this server is never asked for an article older than its retention, so requests that cannot succeed are not made. It needs a retention above 0."
+            label={t("servers.serverForm.skipRetention")}
+            hint={t("servers.serverForm.skipRetention.hint")}
             checked={v.skipPastRetention}
             onChange={(e) => set("skipPastRetention", e.target.checked)}
           />
           {quotaSet && (
             <div className="gz-form__2">
               <Select
-                label="Quota unit"
+                label={t("servers.serverForm.quotaUnit")}
                 value={v.quotaUnit}
                 options={QUOTA_UNITS.map((u) => u.unit)}
                 onChange={(e) => set("quotaUnit", e.target.value as QuotaUnit)}
               />
               <Select
                 id={id("quota_period")}
-                label="Quota period"
+                label={t("servers.serverForm.quotaPeriod")}
                 value={v.quotaPeriod}
                 error={err("quota_period")}
                 options={[
-                  { value: "none", label: "No quota" },
-                  { value: "block", label: "Block (no reset)" },
-                  { value: "daily", label: "Daily" },
-                  { value: "weekly", label: "Weekly" },
-                  { value: "monthly", label: "Monthly" },
+                  { value: "none", label: t("servers.serverForm.period.none") },
+                  {
+                    value: "block",
+                    label: t("servers.serverForm.period.block"),
+                  },
+                  {
+                    value: "daily",
+                    label: t("servers.serverForm.period.daily"),
+                  },
+                  {
+                    value: "weekly",
+                    label: t("servers.serverForm.period.weekly"),
+                  },
+                  {
+                    value: "monthly",
+                    label: t("servers.serverForm.period.monthly"),
+                  },
                 ]}
                 onChange={(e) => {
                   const period = e.target.value as QuotaPeriod;
@@ -504,42 +529,45 @@ export function ServerForm({
           {v.quotaPeriod === "weekly" && (
             <Select
               id={id("quota_reset_day")}
-              label="Resets on"
+              label={t("servers.serverForm.resetsOn")}
               value={v.quotaResetDay}
               error={err("quota_reset_day")}
-              options={WEEKDAYS.map((d, i) => ({ value: String(i), label: d }))}
+              options={weekdays().map((d, i) => ({
+                value: String(i),
+                label: d,
+              }))}
               onChange={(e) => set("quotaResetDay", e.target.value)}
             />
           )}
           {v.quotaPeriod === "monthly" && (
             <Input
               id={id("quota_reset_day")}
-              label="Resets on day of month"
+              label={t("servers.serverForm.resetsDay")}
               mono
               inputMode="numeric"
               value={v.quotaResetDay}
               error={err("quota_reset_day")}
-              hint="1 to 28"
+              hint={t("servers.serverForm.resetsDay.hint")}
               onChange={(e) => set("quotaResetDay", e.target.value)}
             />
           )}
           <div className="gz-form__2">
             <Input
               id={id("priority")}
-              label="Priority"
+              label={t("servers.serverForm.priority")}
               mono
               inputMode="numeric"
               value={v.priority}
               error={err("priority")}
-              hint="Lower numbers are tried first"
+              hint={t("servers.serverForm.priority.hint")}
               onChange={(e) => set("priority", e.target.value)}
             />
             <Input
               id={id("cost_amount")}
-              label="Cost"
+              label={t("servers.serverForm.cost")}
               mono
               inputMode="decimal"
-              placeholder="No cost"
+              placeholder={t("servers.serverForm.cost.placeholder")}
               value={v.costAmount}
               error={err("cost")}
               onChange={(e) => set("costAmount", e.target.value)}
@@ -548,18 +576,24 @@ export function ServerForm({
           {v.costAmount.trim() !== "" && (
             <div className="gz-form__2">
               <Input
-                label="Currency"
+                label={t("servers.serverForm.currency")}
                 mono
                 maxLength={3}
                 value={v.costCurrency}
                 onChange={(e) => set("costCurrency", e.target.value)}
               />
               <Select
-                label="Cost is"
+                label={t("servers.serverForm.costPer")}
                 value={v.costPer}
                 options={[
-                  { value: "block", label: "Paid once for the quota" },
-                  { value: "month", label: "Paid every month" },
+                  {
+                    value: "block",
+                    label: t("servers.serverForm.costPer.block"),
+                  },
+                  {
+                    value: "month",
+                    label: t("servers.serverForm.costPer.month"),
+                  },
                 ]}
                 onChange={(e) =>
                   set("costPer", e.target.value as FormValues["costPer"])
@@ -582,7 +616,7 @@ export function ServerForm({
                     onClick={() => void save(true)}
                     disabled={busy}
                   >
-                    Save anyway
+                    {t("servers.serverForm.saveAnyway")}
                   </Button>
                 </div>
               )}
