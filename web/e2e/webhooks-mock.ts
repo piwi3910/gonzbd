@@ -239,6 +239,7 @@ const triggerList = [
   { key: "queue.finished", label: "Queue finished" },
   { key: "disk.low", label: "Disk low" },
   { key: "server.down", label: "Server down" },
+  { key: "quota.low", label: "Server quota" },
 ];
 
 const integrations = [

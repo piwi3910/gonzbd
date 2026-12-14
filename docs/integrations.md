@@ -26,7 +26,8 @@ kind **Custom webhook** (see below); they were moved here unchanged.
 | Job failed     | A job failed                                                   |
 | Queue finished | No job is left in the queue                                    |
 | Disk low       | Intake is paused for space, or a volume is forecast to run low |
-| Server down    | A Usenet server is marked down (or a quota runs low)           |
+| Server down    | A Usenet server is marked down                                 |
+| Server quota   | A server reaches 75, 90 or 100 percent of its quota            |
 
 Pausing and resuming the queue are not events gonzbd publishes yet, so they are
 not triggers.

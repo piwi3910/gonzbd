@@ -123,6 +123,7 @@ export const TRIGGER_LABELS: Record<string, string> = {
   "queue.finished": "Queue finished",
   "disk.low": "Disk low",
   "server.down": "Server down",
+  "quota.low": "Server quota",
   test: "Test",
 };
 
