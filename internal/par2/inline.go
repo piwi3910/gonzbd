@@ -203,6 +203,23 @@ func (in *Inline) mergeSegs(f *inlineFile, si int, add []seg) {
 	}
 }
 
+// FileGood reports whether every slice of the named file has been received and
+// matched its checksum. A file the set does not know is not good.
+func (in *Inline) FileGood(name string) bool {
+	in.mu.Lock()
+	defer in.mu.Unlock()
+	f := in.byName[name]
+	if f == nil || len(f.slices) == 0 {
+		return false
+	}
+	for i := range f.slices {
+		if f.slices[i].state != SliceGood {
+			return false
+		}
+	}
+	return true
+}
+
 // InlineFileReport is the inline status of one file.
 type InlineFileReport struct {
 	ID         FileID

@@ -186,6 +186,8 @@ export interface Category {
   deobfuscate?: boolean | null;
   /** Null follows the post-processing default. */
   remove_samples?: boolean | null;
+  /** Null follows the post-processing default. */
+  hardlink?: boolean | null;
   match_patterns?: string[];
   start_before_lower?: boolean;
   /** What happens to a job whose archive no password opens; empty follows the global default. */

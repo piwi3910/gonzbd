@@ -10,7 +10,12 @@ import userEvent from "@testing-library/user-event";
 import { setCsrfToken } from "../api/client.ts";
 import { mockApi } from "../test/helpers.ts";
 import { Settings } from "./Settings.tsx";
-import { baseRoutes, categories, storageSettings } from "./testFixtures.ts";
+import {
+  baseRoutes,
+  categories,
+  postprocess,
+  storageSettings,
+} from "./testFixtures.ts";
 
 const GIB = 1024 ** 3;
 
@@ -231,6 +236,7 @@ describe("Categories", () => {
         direct_unpack: true,
         deobfuscate: null,
         remove_samples: null,
+        hardlink: null,
         match_patterns: ["iso", "dvd", "x86_64"],
         start_before_lower: false,
         encrypted_action: "",
@@ -247,12 +253,13 @@ describe("Categories", () => {
     );
     expect(
       screen.getAllByText(/Follows the default on the Post-processing pane/),
-    ).toHaveLength(3);
+    ).toHaveLength(4);
     await userEvent.click(
       screen.getByRole("button", { name: "Save category" }),
     );
     await waitFor(() => {
       const b = sent(api, "PUT", "/api/v1/categories/audio");
+      expect(b.hardlink).toBeNull();
       expect(b.direct_unpack).toBeNull();
       expect(b.deobfuscate).toBeNull();
       expect(b.remove_samples).toBeNull();
@@ -279,6 +286,23 @@ describe("Categories", () => {
       const b = sent(api, "PUT", "/api/v1/categories/audio");
       expect(b.deobfuscate).toBe(false);
       expect(b.remove_samples).toBe(true);
+    });
+  });
+
+  // GONZBD-188: the switch shows the default until touched, then sends a choice.
+  it("sets hard links for one category", async () => {
+    const api = setup({ "PUT /api/v1/categories/audio": {} });
+    await userEvent.click(
+      await screen.findByRole("button", { name: "Edit category audio" }),
+    );
+    const link = screen.getByRole("switch", { name: /Hard-link finished/ });
+    expect((link as HTMLInputElement).checked).toBe(false);
+    await userEvent.click(link);
+    await userEvent.click(
+      screen.getByRole("button", { name: "Save category" }),
+    );
+    await waitFor(() => {
+      expect(sent(api, "PUT", "/api/v1/categories/audio").hardlink).toBe(true);
     });
   });
 
@@ -763,6 +787,47 @@ describe("Health check", () => {
       expect(b.deobfuscate_skip_ext).toBe(".iso .avi");
       expect(b.remove_samples).toBe(true);
     });
+  });
+
+  // GONZBD-188: the switch saves, and with the folders on two filesystems it
+  // is off and says why.
+  it("saves the hard link switch", async () => {
+    const api = setup({ "PUT /api/v1/settings/postprocess": {} }, "pp");
+    const sw = await screen.findByRole("switch", {
+      name: "Hard-link finished files while downloading",
+    });
+    expect((sw as HTMLInputElement).disabled).toBe(false);
+    await userEvent.click(sw);
+    await userEvent.click(
+      screen.getByRole("button", { name: "Save unpacking" }),
+    );
+    await waitFor(() => {
+      expect(sent(api, "PUT", "/api/v1/settings/postprocess").hardlink).toBe(
+        true,
+      );
+    });
+  });
+
+  it("explains why hard links are not possible on two filesystems", async () => {
+    const reason =
+      "the complete folder (/c) is on a different filesystem than the incomplete folder (/i); hard links cannot cross filesystems";
+    setup(
+      {
+        "GET /api/v1/settings/postprocess": {
+          ...postprocess,
+          hardlink_possible: false,
+          hardlink_reason: reason,
+        },
+      },
+      "pp",
+    );
+    const sw = await screen.findByRole("switch", {
+      name: "Hard-link finished files while downloading",
+    });
+    expect((sw as HTMLInputElement).disabled).toBe(true);
+    expect(
+      await screen.findByText(new RegExp("Not possible now: the complete")),
+    ).toBeTruthy();
   });
 
   // One home for the health check: Storage owns it, Post-processing only points there.

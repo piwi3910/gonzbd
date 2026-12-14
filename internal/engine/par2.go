@@ -139,6 +139,47 @@ func (r *jobRun) initPar2() {
 	}
 }
 
+// verifiedName returns the name a complete data file has in the output when
+// the file is verified: all its slices matched the PAR2 set, or, without
+// usable PAR2 data, every article matched its size and CRC (an article is
+// written only after it did) and the decoded bytes add up to the file's size.
+// A job with PAR2 data reports only the files it could tie to the set.
+func (r *jobRun) verifiedName(fs *fileState) (string, bool) {
+	if fs.kind != kindData {
+		return "", false
+	}
+	p := r.p2
+	if p == nil || p.off.Load() {
+		size := fs.size.Load()
+		if size <= 0 || (!fs.resumed && fs.covered.Load() != size) {
+			return "", false
+		}
+		return fs.name, true
+	}
+	c := p.ctx.Load()
+	if c == nil {
+		return "", false
+	}
+	name := c.matched(fs)
+	if name == "" || !c.inl.FileGood(name) {
+		return "", false
+	}
+	return name, true
+}
+
+// fileComplete reports a file whose every segment is written.
+func (r *jobRun) fileComplete(fs *fileState) {
+	path := filepath.Join(r.dir, fs.name)
+	if r.e.o.OnFileComplete != nil {
+		r.e.o.OnFileComplete(r.j.ID, fs.name, path)
+	}
+	if r.e.o.OnFileVerified != nil {
+		if name, ok := r.verifiedName(fs); ok {
+			r.e.o.OnFileVerified(r.j, path, name)
+		}
+	}
+}
+
 // par2Covers reports whether a file's missing articles are PAR2's business:
 // PAR2 files themselves and data files tied to the set.
 func (r *jobRun) par2Covers(fs *fileState) bool {

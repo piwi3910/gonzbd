@@ -61,7 +61,20 @@ type Options struct {
 	Policy func(ctx context.Context, j job.Job) Policy
 	// Publish carries the test seams of storage.Publish.
 	Publish storage.PublishOptions
-	Logger  *slog.Logger
+	// Early, when set, completes an output folder that was started while the
+	// job downloaded (GONZBD-188). Nil means jobs never have one.
+	Early  EarlyOutput
+	Logger *slog.Logger
+}
+
+// EarlyOutput is the output folder of a job that hard-linked finished files
+// into the complete folder while it downloaded.
+type EarlyOutput interface {
+	// Complete makes that folder hold exactly the staged tree and returns it.
+	// ok is false when the job has no such folder, and the stage is then
+	// published as usual. o is the publish options, for ownership and the
+	// recording of the output path before it appears.
+	Complete(ctx context.Context, j job.Job, stage string, o storage.PublishOptions) (dest string, ok bool, err error)
 }
 
 // Prefs are the optional clean-up steps of one job.

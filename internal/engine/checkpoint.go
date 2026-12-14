@@ -202,10 +202,10 @@ func (r *jobRun) loadCheckpoints(ctx context.Context) error {
 				fs.nDone++
 			}
 		}
-		if fs.nDone == len(fs.segs) && r.e.o.OnFileComplete != nil {
+		if fs.nDone == len(fs.segs) {
 			// Completed before the restart: report it now so direct unpack
 			// sees it like any other finished file.
-			r.e.o.OnFileComplete(r.j.ID, fs.name, filepath.Join(r.dir, fs.name))
+			r.fileComplete(fs)
 		}
 	}
 	if err := rows.Err(); err != nil {

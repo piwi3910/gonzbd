@@ -26,6 +26,12 @@ export interface PostProcessSettings {
   deobfuscate_skip_ext: string;
   /** Remove sample and proof files from the output; categories can override. */
   remove_samples: boolean;
+  /** Hard-link verified files into the output folder while the job downloads; categories can override. */
+  hardlink: boolean;
+  /** Whether the incomplete and the complete folder are on one filesystem. */
+  hardlink_possible: boolean;
+  /** Why hardlink_possible is false. */
+  hardlink_reason: string;
   /** How many passwords the list holds; the list itself is a secret and is revealed separately. */
   password_count: number;
   password_attempts: number;
@@ -114,6 +120,7 @@ export function PostProcessSection({
             deobfuscate: v.deobfuscate,
             deobfuscate_skip_ext: v.deobfuscate_skip_ext,
             remove_samples: v.remove_samples,
+            hardlink: v.hardlink,
           },
         },
       );
@@ -265,6 +272,39 @@ export function PostProcessSection({
               aria-label="Remove sample files"
               checked={v.remove_samples}
               onChange={(e) => setV({ ...v, remove_samples: e.target.checked })}
+            />
+          </SettingsRow>
+          <SettingsRow
+            label="Hard-link finished files while downloading"
+            description={
+              <>
+                A file that is complete and verified (not an archive or a PAR2
+                file) is linked into the job&apos;s folder in Complete as soon
+                as it is done. The final output keeps the links; if the job
+                fails they are removed again. Needs Incomplete and Complete on
+                one filesystem.
+                {!v.hardlink_possible && (
+                  <>
+                    {" "}
+                    <span role="status">
+                      Not possible now: {v.hardlink_reason}
+                    </span>
+                  </>
+                )}
+                {errors.hardlink && (
+                  <>
+                    {" "}
+                    <span role="alert">{errors.hardlink}</span>
+                  </>
+                )}
+              </>
+            }
+          >
+            <Switch
+              aria-label="Hard-link finished files while downloading"
+              checked={v.hardlink}
+              disabled={!v.hardlink_possible && !v.hardlink}
+              onChange={(e) => setV({ ...v, hardlink: e.target.checked })}
             />
           </SettingsRow>
         </SettingsSection>

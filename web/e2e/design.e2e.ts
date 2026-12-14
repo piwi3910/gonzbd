@@ -2042,6 +2042,12 @@ for (const theme of ["dark", "light"] as Theme[]) {
     await expect(
       page.getByRole("switch", { name: "Remove sample files" }),
     ).not.toBeChecked();
+    // Hard links while downloading (GONZBD-188) are off until switched on.
+    await expect(
+      page.getByRole("switch", {
+        name: "Hard-link finished files while downloading",
+      }),
+    ).not.toBeChecked();
     await shot(page, "settings-postprocessing", theme);
     await expect(
       page.getByRole("heading", { name: "Health check before download" }),
@@ -2064,6 +2070,9 @@ for (const theme of ["dark", "light"] as Theme[]) {
     await expect(rename).toBeChecked();
     await expect(
       page.getByRole("switch", { name: /Remove sample files/ }),
+    ).not.toBeChecked();
+    await expect(
+      page.getByRole("switch", { name: /Hard-link finished files/ }),
     ).not.toBeChecked();
     await shot(page, "settings-storage-categories", theme);
     await audit(page);

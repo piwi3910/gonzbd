@@ -23,6 +23,9 @@ const (
 	KeyDeobfuscate     = "deobfuscate_default"
 	KeyDeobfuscateSkip = "deobfuscate_skip_ext"
 	KeyRemoveSamples   = "remove_samples_default"
+	// KeyHardLink switches hard-linking verified files into the complete
+	// folder while a job downloads (GONZBD-188).
+	KeyHardLink = "hardlink_default"
 
 	KeyWatchPath       = "watch_path"
 	KeyWatchInterval   = "watch_interval_seconds"
@@ -79,6 +82,12 @@ type PostProcess struct {
 	// RemoveSamples deletes sample and proof files after post-processing. It
 	// is the default for categories that do not say.
 	RemoveSamples bool `json:"remove_samples"`
+	// HardLink links files that are complete and verified (PAR2, or CRC and
+	// size without PAR2) and are not archives into the job's output folder
+	// while the rest downloads. It needs the incomplete and the complete
+	// folder on one filesystem. It is the default for categories that do not
+	// say (GONZBD-188).
+	HardLink bool `json:"hardlink"`
 	// PasswordCount is how many passwords the list holds (the list itself is
 	// a secret and is not part of this object), PasswordAttempts how many of
 	// them are tried per archive (GONZBD-174).
@@ -217,6 +226,9 @@ func (st *Store) PostProcess(ctx context.Context, directDefault bool) (PostProce
 	if p.RemoveSamples, err = st.getBool(ctx, KeyRemoveSamples); err != nil {
 		return p, err
 	}
+	if p.HardLink, err = st.getBool(ctx, KeyHardLink); err != nil {
+		return p, err
+	}
 	return p, st.readUnpack(ctx, &p)
 }
 
@@ -234,6 +246,7 @@ func (st *Store) SetPostProcess(ctx context.Context, p PostProcess) error {
 		KeyDeobfuscate:        strconv.FormatBool(p.Deobfuscate),
 		KeyDeobfuscateSkip:    strings.TrimSpace(p.DeobfuscateSkipExt),
 		KeyRemoveSamples:      strconv.FormatBool(p.RemoveSamples),
+		KeyHardLink:           strconv.FormatBool(p.HardLink),
 	}
 	for k, v := range p.unpackValues() {
 		vals[k] = v

@@ -84,6 +84,7 @@ interface Draft {
   direct: boolean | null;
   deobfuscate: boolean | null;
   samples: boolean | null;
+  hardlink: boolean | null;
   sbl: boolean;
   encrypted: string;
   duplicate: string;
@@ -101,6 +102,7 @@ const emptyDraft: Draft = {
   direct: null,
   deobfuscate: null,
   samples: null,
+  hardlink: null,
   sbl: false,
   encrypted: "",
   duplicate: "",
@@ -119,6 +121,7 @@ const toDraft = (c: Category, mode: SpeedMode): Draft => {
     direct: f.direct_unpack,
     deobfuscate: f.deobfuscate,
     samples: f.remove_samples,
+    hardlink: f.hardlink,
     sbl: f.start_before_lower,
     encrypted: f.encrypted_action,
     duplicate: f.duplicate_action,
@@ -181,6 +184,7 @@ export function CategoriesCard({ push }: { push: Push }) {
   const directDefault = pp.data?.direct_unpack ?? true;
   const deobfuscateDefault = pp.data?.deobfuscate ?? true;
   const samplesDefault = pp.data?.remove_samples ?? false;
+  const hardlinkDefault = pp.data?.hardlink ?? false;
   const encryptedDefault = (
     ENCRYPTED_ACTIONS.find((a) => a.value === pp.data?.encrypted_action) ??
     ENCRYPTED_ACTIONS[0]
@@ -275,6 +279,7 @@ export function CategoriesCard({ push }: { push: Push }) {
           direct_unpack: draft.direct,
           deobfuscate: draft.deobfuscate,
           remove_samples: draft.samples,
+          hardlink: draft.hardlink,
           match_patterns: draft.patterns,
           start_before_lower: draft.sbl,
           encrypted_action: draft.encrypted,
@@ -676,6 +681,23 @@ export function CategoriesCard({ push }: { push: Push }) {
               }
               checked={draft.samples ?? samplesDefault}
               onChange={(e) => set({ samples: e.target.checked })}
+            />
+            <Switch
+              label="Hard-link finished files while downloading"
+              hint={
+                errors.hardlink ??
+                (pp.data?.hardlink_possible === false
+                  ? `Not possible now: ${pp.data.hardlink_reason}`
+                  : draft.hardlink === null
+                    ? "Follows the default on the Post-processing pane. Links verified files that are not archives into the job's folder in Complete while the rest downloads; removed again if the job fails"
+                    : "Links verified files that are not archives into the job's folder in Complete while the rest downloads; removed again if the job fails")
+              }
+              checked={draft.hardlink ?? hardlinkDefault}
+              disabled={
+                pp.data?.hardlink_possible === false &&
+                !(draft.hardlink ?? hardlinkDefault)
+              }
+              onChange={(e) => set({ hardlink: e.target.checked })}
             />
             <Switch
               label="Always start before lower-priority categories"
