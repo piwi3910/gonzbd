@@ -2,7 +2,13 @@
 
 export interface GeneralSettings {
   instance_name: string;
+  /** The zone in force: the host's while use_host is on. */
   time_zone: string;
+  /** The zone chosen by hand; kept while use_host is on. */
+  chosen_time_zone?: string;
+  use_host?: boolean;
+  /** The zone of the host or container (TZ, else /etc/localtime). */
+  host_time_zone: string;
   base_url: string;
   base_url_running: string;
   base_url_provisioned: boolean;
@@ -49,4 +55,24 @@ export function timeZones(current: string): string[] {
   }
   if (!all.includes("UTC")) all = ["UTC", ...all];
   return current && !all.includes(current) ? [current, ...all] : all;
+}
+
+/** The date and time now in an IANA zone, or "" when the browser does not know the zone. */
+export function formatZoneNow(zone: string, now: Date): string {
+  try {
+    const f = new Intl.DateTimeFormat("en-GB", {
+      timeZone: zone,
+      weekday: "short",
+      day: "numeric",
+      month: "short",
+      hour: "2-digit",
+      minute: "2-digit",
+      second: "2-digit",
+      hour12: false,
+      timeZoneName: "short",
+    });
+    return f.format(now).replace(",", "");
+  } catch {
+    return "";
+  }
 }

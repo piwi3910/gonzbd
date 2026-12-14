@@ -6,6 +6,7 @@ import (
 	"fmt"
 	"io"
 	"os"
+	_ "time/tzdata" // zoneinfo for the distroless image, which carries none
 
 	"github.com/piwi3910/gonzbd/internal/buildinfo"
 )

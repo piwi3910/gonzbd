@@ -48,8 +48,16 @@ const maxInstanceName = 60
 type generalDTO struct {
 	// InstanceName labels this installation in the browser title.
 	InstanceName string `json:"instance_name"`
-	// TimeZone is the scheduler's IANA zone; there is no second one.
+	// TimeZone is the scheduler's IANA zone in force; there is no second
+	// one. While UseHost is on it is the host's zone.
 	TimeZone string `json:"time_zone"`
+	// ChosenTimeZone is the zone chosen by hand; it applies while UseHost is
+	// off and is kept while it is on.
+	ChosenTimeZone string `json:"chosen_time_zone"`
+	// UseHost says gonzbd follows the host's (the container's) time zone.
+	UseHost bool `json:"use_host"`
+	// HostTimeZone names the host's zone (TZ, else /etc/localtime).
+	HostTimeZone string `json:"host_time_zone"`
 	// BaseURL is the path prefix gonzbd is served under; it applies at the
 	// next start.
 	BaseURL string `json:"base_url"`
@@ -79,12 +87,17 @@ func (a *API) general(ctx context.Context) (generalDTO, error) {
 	}
 	d.RestartRequired = d.BaseURL != d.BaseURLRunning
 	d.TimeZone = schedule.DefaultZone()
+	d.ChosenTimeZone = d.TimeZone
+	d.HostTimeZone = schedule.HostZone()
 	if a.schedule != nil {
 		st, err := a.schedule.State(ctx)
 		if err != nil {
 			return d, err
 		}
-		d.TimeZone = st.Timezone
+		d.TimeZone, d.UseHost = st.Timezone, st.UseHost
+		if d.ChosenTimeZone, err = a.schedule.Chosen(ctx); err != nil {
+			return d, err
+		}
 	}
 	return d, nil
 }
@@ -113,6 +126,7 @@ func (a *API) putGeneral(w http.ResponseWriter, r *http.Request) {
 	var body struct {
 		InstanceName *string `json:"instance_name"`
 		TimeZone     *string `json:"time_zone"`
+		UseHost      *bool   `json:"use_host"`
 		BaseURL      *string `json:"base_url"`
 	}
 	if !decodeBody(w, r, &body) {
@@ -139,11 +153,11 @@ func (a *API) putGeneral(w http.ResponseWriter, r *http.Request) {
 		}
 	}
 	var cfg schedule.Config
+	if (body.TimeZone != nil || body.UseHost != nil) && a.schedule == nil {
+		writeErr(w, http.StatusNotImplemented, "the time zone belongs to the scheduler, which is not available", "")
+		return
+	}
 	if body.TimeZone != nil {
-		if a.schedule == nil {
-			writeErr(w, http.StatusNotImplemented, "the time zone belongs to the scheduler, which is not available", "")
-			return
-		}
 		tz := strings.TrimSpace(*body.TimeZone)
 		if _, err := schedule.LoadLocation(tz); err != nil || tz == "" {
 			writeFieldErr(w, "invalid time zone", "use an IANA zone name such as Europe/Brussels", "time_zone")
@@ -168,6 +182,12 @@ func (a *API) putGeneral(w http.ResponseWriter, r *http.Request) {
 	}
 	if body.BaseURL != nil {
 		if err := a.settings.Set(ctx, settings.KeyBaseURL, base); err != nil {
+			a.fail(w, err)
+			return
+		}
+	}
+	if body.UseHost != nil {
+		if _, err := a.schedule.SetUseHost(ctx, *body.UseHost); err != nil {
 			a.fail(w, err)
 			return
 		}
