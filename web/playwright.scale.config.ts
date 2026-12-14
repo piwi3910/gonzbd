@@ -16,7 +16,11 @@ export default defineConfig({
   forbidOnly: !!process.env.CI,
   retries: 0,
   reporter: process.env.CI ? "github" : "list",
-  use: { baseURL: `http://127.0.0.1:${port}`, trace: "retain-on-failure" },
+  use: {
+    baseURL: `http://127.0.0.1:${port}`,
+    trace: "retain-on-failure",
+    serviceWorkers: "block",
+  },
   projects: [{ name: "scale", use: { ...devices["Desktop Chrome"] } }],
   webServer: {
     command: `go run ./test/uiscale/cmd/seed-serve -listen 127.0.0.1:${port}`,

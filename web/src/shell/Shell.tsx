@@ -24,6 +24,7 @@ import {
 } from "../ds/index.ts";
 import logo from "../ds/assets/gonzbd-logo.png";
 import { LiveContext, useEventStream } from "../events/useEventStream.ts";
+import { useUpdateToast } from "../pwa/UpdateToast.tsx";
 import { useTunerToasts } from "./TunerToasts.tsx";
 import { totalSpeed } from "../events/stream.ts";
 import { formatClock, formatSpeed, useSpeedMode } from "../format.ts";
@@ -233,6 +234,7 @@ export function Shell({ session, onLogout }: Props) {
   const showShortcuts = useCallback(() => setHelp(true), []);
 
   const tunerToasts = useTunerToasts(live);
+  const updateToast = useUpdateToast();
   useShortcuts({
     openPalette: () => setPalette(true),
     addNzb,
@@ -476,7 +478,17 @@ export function Shell({ session, onLogout }: Props) {
             onClose={() => setCustomLimit(false)}
             onSet={(u) => void setLimit(u)}
           />
-          <Toasts feed={feed} extra={tunerToasts} />
+          <Toasts
+            feed={feed}
+            extra={
+              tunerToasts || updateToast ? (
+                <>
+                  {tunerToasts}
+                  {updateToast}
+                </>
+              ) : null
+            }
+          />
         </FeedContext.Provider>
       </LiveContext.Provider>
     </PrefsContext.Provider>

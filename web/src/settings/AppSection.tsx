@@ -19,6 +19,7 @@ import {
   pushUnsupported,
   subscriptionId,
 } from "./push.ts";
+import { isIos, promptInstall, useInstallState } from "../pwa/install.ts";
 import { qrMatrix } from "./qr.ts";
 import {
   parseQuiet,
@@ -73,6 +74,20 @@ export function AppSection({ push }: { push: Push }) {
   const [quietErr, setQuietErr] = useState("");
   const [qr, setQr] = useState(false);
   const why = pushUnsupported();
+  const install = useInstallState();
+
+  async function installApp() {
+    try {
+      if (await promptInstall())
+        push({ tone: "good", title: "gonzbd is being installed" });
+    } catch (e) {
+      push({
+        tone: "bad",
+        title: "Could not install the app",
+        body: errorText(e),
+      });
+    }
+  }
 
   const load = useCallback(async () => {
     try {
@@ -215,16 +230,36 @@ export function AppSection({ push }: { push: Push }) {
       >
         <SettingsRow
           label="Install as app"
-          description="Open this page on your phone and choose Add to Home Screen"
+          description={
+            install.installed
+              ? "gonzbd is installed on this device"
+              : isIos()
+                ? "Tap Share in Safari, then choose Add to Home Screen"
+                : install.canPrompt
+                  ? "Adds gonzbd to this device's apps, with its own window"
+                  : "Open this page on your phone and choose Add to Home Screen"
+          }
         >
-          <Button
-            variant="secondary"
-            size="sm"
-            icon="smartphone"
-            onClick={() => setQr(true)}
-          >
-            Show QR code
-          </Button>
+          <span className="gz-chanrow__control">
+            {install.canPrompt && !install.installed && (
+              <Button
+                variant="primary"
+                size="sm"
+                icon="download"
+                onClick={() => void installApp()}
+              >
+                Install app
+              </Button>
+            )}
+            <Button
+              variant="secondary"
+              size="sm"
+              icon="smartphone"
+              onClick={() => setQr(true)}
+            >
+              Show QR code
+            </Button>
+          </span>
         </SettingsRow>
         {!unavailable && (
           <>
