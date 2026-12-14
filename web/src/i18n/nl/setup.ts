@@ -36,7 +36,7 @@ export const nlSetup = {
   "setup.storage.checkFailed": "De mappen konden niet worden gecontroleerd",
   "setup.storage.categories": "Categorieën",
   "setup.storage.categoriesLead":
-    "Een categorie legt voltooide downloads in een eigen map. Je mediabeheerder stuurt zijn eigen categorieën mee, dus voeg de categorieën toe die je gebruikt, bijvoorbeeld tv en films.",
+    "Een categorie legt voltooide downloads in een eigen map. De app die je downloads toevoegt stuurt zijn eigen categorieën mee, dus voeg de categorieën toe die je gebruikt, bijvoorbeeld tv en films.",
   "setup.storage.noCategory": "Nog geen categorie.",
   "setup.storage.category": "Categorie",
   "setup.storage.category.placeholder": "tv",

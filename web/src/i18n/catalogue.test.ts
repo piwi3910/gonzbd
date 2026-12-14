@@ -148,3 +148,26 @@ describe("TestCatalogueComplete: server codes", () => {
     ).toEqual([]);
   });
 });
+
+describe("TestCatalogueComplete: wording rules", () => {
+  // The interface speaks of "the app that added the job", never of a media
+  // manager, and names Sonarr or Radarr nowhere but in the list of ready-made
+  // integrations.
+  const banned = /media ?manager|mediabeheer|\b(sonarr|radarr)\b/i;
+  const integrationKeys = /^settings\.thirdParty/;
+
+  it("names no media manager, Sonarr or Radarr outside the integrations list", async () => {
+    const found: string[] = [];
+    const cats: Record<string, Record<string, string>> = { en };
+    for (const lang of languages) {
+      cats[lang] = (await import(`./${lang}/index.ts`)).default;
+    }
+    for (const [lang, cat] of Object.entries(cats)) {
+      for (const [k, v] of Object.entries(cat)) {
+        if (banned.test(v) && !integrationKeys.test(k))
+          found.push(`${lang} ${k}`);
+      }
+    }
+    expect(found).toEqual([]);
+  });
+});

@@ -34,7 +34,7 @@ export const setup = {
   "setup.storage.checkFailed": "Could not check the folders",
   "setup.storage.categories": "Categories",
   "setup.storage.categoriesLead":
-    "A category files finished downloads in its own folder. Your media manager sends its own, so add the ones you use, for example tv and movies.",
+    "A category files finished downloads in its own folder. The app that adds your downloads sends its own, so add the ones you use, for example tv and movies.",
   "setup.storage.noCategory": "No category yet.",
   "setup.storage.category": "Category",
   "setup.storage.category.placeholder": "tv",
