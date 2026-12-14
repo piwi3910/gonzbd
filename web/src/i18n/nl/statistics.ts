@@ -37,10 +37,10 @@ export const nlStatistics = {
   "statistics.cards.savedByRepair": "Gered door herstel",
   "statistics.cards.jobsUnit": "taken",
   "statistics.cards.wouldHaveFailed": "zouden zonder par2 zijn mislukt",
-  "statistics.cards.fallbackUsed": "Fallback gebruikt",
+  "statistics.cards.fallbackUsed": "Reserve gebruikt",
   "statistics.cards.noArticles": "nog geen artikelen geteld",
   "statistics.cards.fallbackShare":
-    "van de artikelen, {size} van fallbackservers",
+    "van de artikelen, {size} van reserveservers",
   "statistics.volume.tip": "{label}: {size}",
   "statistics.volume.tipWeek": "{label} (week): {size}",
   "statistics.volume.title": "Dagelijks volume",
@@ -97,9 +97,10 @@ export const nlStatistics = {
   "statistics.quota.lasts":
     "Bij {rate} per dag gaat het quotum nog ongeveer {days} mee, tot rond {date}.",
   "statistics.quota.days": "{count, plural, one {# dag} other {# dagen}}",
-  "statistics.quota.priced": "Kosten van de fallback deze maand: {amount}.",
+  "statistics.quota.priced":
+    "Kosten van de reserveservers deze maand: {amount}.",
   "statistics.quota.pricedTop":
-    "Kosten van de fallback deze maand: {amount}; {job} {jobCost}.",
+    "Kosten van de reserveservers deze maand: {amount}; {job} {jobCost}.",
   "statistics.quota.topJob": "duurste taak",
   "statistics.quota.blockTip": "Minder blokken gebruiken",
   "statistics.quota.noCost": "Nog geen kosten",

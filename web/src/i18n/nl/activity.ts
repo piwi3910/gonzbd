@@ -26,7 +26,7 @@ export const nlActivity = {
   "activity.event.jobCompleted": "Taak voltooid",
   "activity.event.diskLow": "Schijfruimte onder de drempel",
   "activity.event.serverDown": "Server onbereikbaar",
-  "activity.event.quotaLow": "Servertegoed",
+  "activity.event.quotaLow": "Serverquotum",
   "activity.event.queueFinished": "Wachtrij afgerond",
   "activity.event.queuePaused": "Wachtrij gepauzeerd",
   "activity.event.queueResumed": "Wachtrij hervat",

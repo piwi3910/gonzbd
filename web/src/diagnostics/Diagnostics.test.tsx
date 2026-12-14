@@ -682,7 +682,9 @@ describe("Diagnostics system health", () => {
     expect(within(items[2]!).getByText("Note")).toBeTruthy();
     expect(within(items[2]!).queryByRole("link")).toBeNull();
     expect(screen.getByText("2 to look at")).toBeTruthy();
-    expect(screen.getByText(/Fine: server encryption, clock\./)).toBeTruthy();
+    expect(
+      screen.getByText(/Fine: server encryption and clock\./),
+    ).toBeTruthy();
   });
 
   // A clean setup must say what it looked at rather than show an empty box.

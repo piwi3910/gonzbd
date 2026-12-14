@@ -78,7 +78,7 @@ export const nlJob = {
   "job.detail.waitingForSpeed": "wacht op een snelheid",
   "job.edit.defaultCategory": "Standaard",
   "job.edit.description":
-    "Wijzigingen gelden voor het item in de wachtrij; reeds gedownloade bestanden blijven waar ze zijn.",
+    "Wijzigingen gelden voor de taak in de wachtrij; reeds gedownloade bestanden blijven waar ze zijn.",
   "job.edit.outputDir": "Uitvoermap",
   "job.edit.outputDir.hint": "Relatief aan de map voor voltooide downloads",
   "job.edit.pause.clear": "Timer wissen",

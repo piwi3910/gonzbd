@@ -29,7 +29,7 @@ export const nlSetup = {
   "setup.server.testing": "Testen…",
   "setup.server.testContinue": "Testen en doorgaan",
   "setup.storage.categoryNameRequired": "Geef de categorie een naam.",
-  "setup.storage.incomplete": "Map voor onvoltooide downloads",
+  "setup.storage.incomplete": "Map voor onvolledige downloads",
   "setup.storage.complete": "Map voor voltooide downloads",
   "setup.storage.lead":
     "gonzbd controleert of het naar beide mappen kan schrijven en hoeveel ruimte er is. De controle maakt of schrijft niets.",

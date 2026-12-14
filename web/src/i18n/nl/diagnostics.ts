@@ -9,7 +9,7 @@ export const nlDiagnostics = {
   "diagnostics.page.window.aria": "Periode",
   "diagnostics.page.grafana": "Openen in Grafana",
   "diagnostics.page.grafana.none":
-    "Er is geen Grafana-adres ingesteld. Voeg er een toe onder Instellingen, Webhooks en app, Metrics.",
+    "Er is geen Grafana-adres ingesteld. Voeg er een toe onder Instellingen, Metrics.",
   "diagnostics.page.bundle": "Supportbundel downloaden",
   "diagnostics.page.run": "Benchmark starten",
   "diagnostics.page.loadError": "De metingen konden niet worden geladen",
@@ -39,7 +39,7 @@ export const nlDiagnostics = {
     "{conns} verb. · {depth} diep · {inFlight} onderweg",
   "diagnostics.pipeline.network.meter": "Gebruikte providercapaciteit",
   "diagnostics.pipeline.decode": "yEnc-decodering",
-  "diagnostics.pipeline.decode.sub": "{perSec} artikelen/s · {cores} cores",
+  "diagnostics.pipeline.decode.sub": "{perSec} artikelen/s · {cores} kernen",
   "diagnostics.pipeline.decode.meter": "Decodeer-CPU",
   "diagnostics.pipeline.buffers": "Buffers",
   "diagnostics.pipeline.buffers.sub":
@@ -53,7 +53,7 @@ export const nlDiagnostics = {
   "diagnostics.process.title": "Proces",
   "diagnostics.process.cpu": "CPU · gonzbd",
   "diagnostics.process.workers": "CPU · workers (par2, unrar)",
-  "diagnostics.process.cores": "{used} van {limit} cores",
+  "diagnostics.process.cores": "{used} van {limit} kernen",
   "diagnostics.process.memoryContainer": "Geheugen · container",
   "diagnostics.process.memoryProcess": "Geheugen · proces",
   "diagnostics.process.noLimit": "(geen containerlimiet)",
@@ -120,7 +120,7 @@ export const nlDiagnostics = {
 
   "diagnostics.benchmark.title": "Benchmark",
   "diagnostics.benchmark.sub":
-    "Scheidt de beperkingen van provider, decodering en schijf met een kunstmatige belasting",
+    "Maakt onderscheid tussen de beperkingen van provider, decodering en schijf met een kunstmatige belasting",
   "diagnostics.benchmark.running": "Bezig",
   "diagnostics.benchmark.lastRun": "Laatst uitgevoerd {when}",
   "diagnostics.benchmark.neverRun": "Nog niet uitgevoerd",
@@ -149,16 +149,16 @@ export const nlDiagnostics = {
   "diagnostics.benchmark.repair": "par2-herstel, {gb} GB",
   "diagnostics.benchmark.mode.full": "Volledig: provider, decoderen, schijf",
   "diagnostics.benchmark.mode.full.cost":
-    "Gebruikt je verbindingen, kort elke core en schrijft tot 64 MB. Wijst de beperking aan.",
+    "Gebruikt je verbindingen, belast kort elke kern en schrijft tot 64 MB. Wijst de beperking aan.",
   "diagnostics.benchmark.mode.provider": "Alleen provider",
   "diagnostics.benchmark.mode.provider.cost":
     "Het netwerkdeel van de volledige run: dezelfde bandbreedte en verbindingen, geen extra CPU of schijf.",
   "diagnostics.benchmark.mode.disk": "Alleen schijf",
   "diagnostics.benchmark.mode.disk.cost":
-    "Schrijft en synchroniseert tot 64 MB in de map voor onvoltooide downloads. Geen netwerk.",
+    "Schrijft en synchroniseert tot 64 MB in de map voor onvolledige downloads. Geen netwerk.",
   "diagnostics.benchmark.mode.repair": "par2-herstel, 1 GB",
   "diagnostics.benchmark.mode.repair.cost":
-    "Geen netwerk. Schrijft ongeveer 2,5 GB in de map voor onvoltooide downloads en gebruikt de helft van de cores tot het klaar is.",
+    "Geen netwerk. Schrijft ongeveer 2,5 GB in de map voor onvolledige downloads en gebruikt de helft van de kernen tot het klaar is.",
 
   "diagnostics.model.secs.s": "{s} s",
   "diagnostics.model.secs.hm": "{h} u {m} m",
@@ -166,7 +166,7 @@ export const nlDiagnostics = {
   "diagnostics.model.uptime.dh": "{d} d {h} u",
   "diagnostics.model.uptime.hm": "{h} u {m} m",
   "diagnostics.model.uptime.m": "{m} m",
-  "diagnostics.model.api.native": "Native API",
+  "diagnostics.model.api.native": "Eigen API",
   "diagnostics.model.api.sabnzbd": "SABnzbd API",
   "diagnostics.model.api.ui": "Webinterface",
   "diagnostics.model.api.health": "Gezondheidscontroles",

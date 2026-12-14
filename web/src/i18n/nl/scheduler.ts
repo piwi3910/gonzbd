@@ -22,7 +22,7 @@ export const nlScheduler = {
   "scheduler.page.toast.deleted": "Regel verwijderd",
   "scheduler.page.week": "Week",
   "scheduler.page.week.hint":
-    "Klik en sleep om een regel over uren te schilderen",
+    "Klik en sleep over de uren om een regel te tekenen",
   "scheduler.page.week.aria": "Geldende week",
   "scheduler.page.legend.full": "Volle snelheid",
   "scheduler.page.legend.limited": "Beperkt",
@@ -35,7 +35,7 @@ export const nlScheduler = {
   "scheduler.page.rules.sub":
     "{count, plural, one {# regel} other {# regels}} · elke minuut beoordeeld in {zone}, de tijdzone uit Instellingen > Algemeen",
   "scheduler.page.rules.none":
-    "Nog geen regels. Zonder regels wordt er volgens schema niets gepauzeerd of beperkt. Voeg een regel toe, of sleep over de week om er een te schilderen.",
+    "Nog geen regels. Zonder regels wordt er volgens schema niets gepauzeerd of beperkt. Voeg een regel toe, of sleep over de week om er een te tekenen.",
   "scheduler.page.rules.caption": "Schemaregels",
   "scheduler.page.col.rule": "Regel",
   "scheduler.page.col.when": "Wanneer",

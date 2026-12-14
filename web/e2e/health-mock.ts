@@ -12,6 +12,12 @@ export const healthReport = {
   checks: [
     {
       id: "folders_writable",
+      code: "folder_unwritable",
+      params: {
+        items: [
+          { role: "temp", path: "/tmp/gonzbd", error: "permission denied" },
+        ],
+      },
       title: "A folder cannot be written",
       severity: "error",
       detail:
@@ -20,6 +26,7 @@ export const healthReport = {
     },
     {
       id: "folders_filesystem",
+      code: "folders_split_filesystem",
       title: "Incomplete and complete folders are on different filesystems",
       severity: "warning",
       detail:
@@ -28,6 +35,14 @@ export const healthReport = {
     },
     {
       id: "connections_for_line",
+      code: "connections_too_few",
+      params: {
+        line_bytes_per_sec: 94 * 1024 * 1024,
+        total: 20,
+        per_conn_bytes_per_sec: 1024 * 1024,
+        measured: false,
+        need: 95,
+      },
       title: "Too few connections for the line speed",
       severity: "warning",
       detail:
@@ -36,6 +51,8 @@ export const healthReport = {
     },
     {
       id: "servers_setup",
+      code: "server_low_retention",
+      params: { names: ["Backup"], days: 100 },
       title: "A server has a low retention",
       severity: "info",
       detail:

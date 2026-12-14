@@ -5,6 +5,7 @@ import {
   formatDate,
   formatDuration,
   formatEta,
+  formatList,
   formatMoney,
   formatNumber,
   formatPercent,
@@ -67,5 +68,12 @@ describe("formats for the language in force", () => {
     expect(formatDuration(-1)).toBe("—");
     expect(formatDate("not a date")).toBe("—");
     expect(formatBytes(-1)).toBe("0 B");
+  });
+
+  it("joins a list the way the language does", () => {
+    expect(formatList(["a", "b", "c"])).toBe("a, b, and c");
+    expect(formatList(["a"])).toBe("a");
+    dutch();
+    expect(formatList(["a", "b", "c"])).toBe("a, b en c");
   });
 });

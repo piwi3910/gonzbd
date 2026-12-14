@@ -2,13 +2,21 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import { api } from "../api/client.ts";
 import { Badge, Button, IconButton, Switch } from "../ds/index.ts";
 import { formatBytes } from "../format.ts";
+import { t } from "../i18n/index.ts";
 import { Box, LoadState, type Push } from "./common.tsx";
 import { errorText } from "./helpers.ts";
 import { useLoad } from "./hooks.ts";
 import { useReadOnly } from "./RssPane.tsx";
 import { SortingEditor } from "./SortingEditor.tsx";
 import { SortingPreviewBox } from "./SortingPreview.tsx";
-import { categoriesText, TOKENS, typesText, type Sorter } from "./sorting.ts";
+import { fillSlot, SLOT } from "./rich.tsx";
+import {
+  categoriesText,
+  tokens,
+  typesText,
+  EXAMPLE_FORMAT,
+  type Sorter,
+} from "./sorting.ts";
 import "./sorting.css";
 
 /**
@@ -57,7 +65,7 @@ export function SortingPane({ push }: { push: Push }) {
         loading={sorters.loading}
         error={sorters.error}
         onRetry={sorters.reload}
-        what="the sorters"
+        what={t("settings.sorting.what")}
       />
     );
   const current = list.find((s) => s.id === sel);
@@ -73,7 +81,7 @@ export function SortingPane({ push }: { push: Push }) {
     } catch (e) {
       push({
         tone: "bad",
-        title: `Could not change ${s.name}`,
+        title: t("settings.sorting.toggleFailed", { name: s.name }),
         body: errorText(e),
       });
     }
@@ -92,7 +100,7 @@ export function SortingPane({ push }: { push: Push }) {
     } catch (e) {
       push({
         tone: "bad",
-        title: "Could not change the order",
+        title: t("settings.sorting.orderFailed"),
         body: errorText(e),
       });
     } finally {
@@ -103,8 +111,8 @@ export function SortingPane({ push }: { push: Push }) {
   return (
     <>
       <Box
-        title="Sorting"
-        sub="Place and rename finished TV and movie downloads by a format, below the category's folder. The first sorter in the list that fits a job decides. With no sorter, jobs are published in a folder of their own name, as they are."
+        title={t("settings.sorting.title")}
+        sub={t("settings.sorting.sub")}
         actions={
           <Button
             size="sm"
@@ -112,15 +120,16 @@ export function SortingPane({ push }: { push: Push }) {
             disabled={viewer}
             onClick={() => setEditing("new")}
           >
-            Add sorter
+            {t("settings.sorting.add")}
           </Button>
         }
       >
         {list.length === 0 ? (
           <p className="hint gz-set-box__empty">
-            Sorting is off. Add a sorter such as{" "}
-            <code className="gz-mono">%sn/Season %s/%sn - S%0sE%0e.%ext</code>{" "}
-            for a category.
+            {fillSlot(
+              t("settings.sorting.empty", { format: SLOT }),
+              <code className="gz-mono">{EXAMPLE_FORMAT}</code>,
+            )}
           </p>
         ) : (
           <div className="gz-set-box__scroll">
@@ -128,26 +137,32 @@ export function SortingPane({ push }: { push: Push }) {
               className="az-table gz-t gz-set-table gz-set-fixed"
               style={{ width: "100%" }}
             >
-              <caption className="sr-only">Sorters, in the order tried</caption>
+              <caption className="sr-only">
+                {t("settings.sorting.table.aria")}
+              </caption>
               <thead>
                 <tr>
                   <th scope="col" style={{ width: "5%" }}>
-                    <span className="sr-only">Order</span>
+                    <span className="sr-only">
+                      {t("settings.sorting.col.order")}
+                    </span>
                   </th>
                   <th scope="col" style={{ width: "30%" }}>
-                    Sorter
+                    {t("settings.sorting.col.sorter")}
                   </th>
                   <th scope="col" style={{ width: "18%" }}>
-                    Categories
+                    {t("settings.sorting.col.categories")}
                   </th>
                   <th scope="col" style={{ width: "21%" }}>
-                    Kinds
+                    {t("settings.sorting.col.kinds")}
                   </th>
                   <th scope="col" style={{ width: "8%" }}>
-                    On
+                    {t("settings.sorting.col.on")}
                   </th>
                   <th scope="col" className="gz-right" style={{ width: "18%" }}>
-                    <span className="sr-only">Actions</span>
+                    <span className="sr-only">
+                      {t("settings.sorting.col.actions")}
+                    </span>
                   </th>
                 </tr>
               </thead>
@@ -176,18 +191,24 @@ export function SortingPane({ push }: { push: Push }) {
                       {s.include_api && (
                         <small>
                           <Badge tone="info" icon="plug">
-                            Also API jobs
+                            {t("settings.sorting.alsoApi")}
                           </Badge>
                         </small>
                       )}
                     </td>
                     <td>
                       {typesText(s.types)}
-                      <small>{`Renames files of ${formatBytes(s.min_size)} and up`}</small>
+                      <small>
+                        {t("settings.sorting.renames", {
+                          size: formatBytes(s.min_size),
+                        })}
+                      </small>
                     </td>
                     <td onClick={(e) => e.stopPropagation()}>
                       <Switch
-                        aria-label={`Enable ${s.name}`}
+                        aria-label={t("settings.sorting.enable.aria", {
+                          name: s.name,
+                        })}
                         checked={s.enabled}
                         disabled={viewer}
                         onChange={(e) => void toggle(s, e.target.checked)}
@@ -200,19 +221,25 @@ export function SortingPane({ push }: { push: Push }) {
                       <span style={{ display: "inline-flex" }}>
                         <IconButton
                           icon="arrow-up"
-                          label={`Move ${s.name} up`}
+                          label={t("settings.sorting.moveUp.aria", {
+                            name: s.name,
+                          })}
                           disabled={busy || viewer || i === 0}
                           onClick={() => void move(i, i - 1)}
                         />
                         <IconButton
                           icon="arrow-down"
-                          label={`Move ${s.name} down`}
+                          label={t("settings.sorting.moveDown.aria", {
+                            name: s.name,
+                          })}
                           disabled={busy || viewer || i === list.length - 1}
                           onClick={() => void move(i, i + 1)}
                         />
                         <IconButton
                           icon="sliders-horizontal"
-                          label={`Edit ${s.name}`}
+                          label={t("settings.sorting.edit.aria", {
+                            name: s.name,
+                          })}
                           onClick={() => {
                             setSel(s.id);
                             setEditing("edit");
@@ -255,27 +282,29 @@ export function SortingPane({ push }: { push: Push }) {
         categories={categories}
       />
       <Box
-        title="Format"
-        sub="A format is a path below the category's folder. A format that ends in .%ext or %fn renames the largest file and the files that go with it; any other only places the files in its folders. Several episodes in one job (a season) are named one by one when the file name holds %e or %0e. A name that is taken gets a number, nothing is overwritten."
+        title={t("settings.sorting.format.title")}
+        sub={t("settings.sorting.format.sub")}
         pad
       >
         <table className="az-table gz-t gz-set-table" style={{ width: "100%" }}>
-          <caption className="sr-only">Tokens of a format</caption>
+          <caption className="sr-only">
+            {t("settings.sorting.tokens.aria")}
+          </caption>
           <thead>
             <tr>
               <th scope="col" style={{ width: "40%" }}>
-                Token
+                {t("settings.sorting.col.token")}
               </th>
-              <th scope="col">Stands for</th>
+              <th scope="col">{t("settings.sorting.col.meaning")}</th>
             </tr>
           </thead>
           <tbody>
-            {TOKENS.map((t) => (
-              <tr key={t.token}>
+            {tokens().map((tok) => (
+              <tr key={tok.token}>
                 <td>
-                  <code className="gz-mono">{t.token}</code>
+                  <code className="gz-mono">{tok.token}</code>
                 </td>
-                <td>{t.meaning}</td>
+                <td>{tok.meaning}</td>
               </tr>
             ))}
           </tbody>

@@ -27,6 +27,44 @@ test.describe("browser in Dutch", () => {
     }
   });
 
+  test("system health, speed tests and Sorting are in Dutch and pass axe", async ({
+    page,
+  }) => {
+    await mockApi(page);
+    await page.goto("/#/diagnostics");
+    const health = page.getByRole("region", { name: "Systeemstatus" });
+    await expect(health.getByText("3 om te bekijken")).toBeVisible();
+    // A finding is worded from its code and facts, in Dutch.
+    await expect(
+      health.getByText("Er kan niet in een map worden geschreven"),
+    ).toBeVisible();
+    await expect(
+      health.getByText(
+        /De tijdelijke map \(\/tmp\/gonzbd\): permission denied\./,
+      ),
+    ).toBeVisible();
+    await expect(
+      health.getByRole("link", { name: "Opslaginstellingen openen" }).first(),
+    ).toHaveAttribute("href", "#/settings/storage");
+    await expect(
+      page.getByRole("region", { name: "Snelheidstests" }),
+    ).toBeVisible();
+    await expect(page.getByText("System health")).toHaveCount(0);
+    await expect(page.getByText("Speed tests")).toHaveCount(0);
+    expect((await new AxeBuilder({ page }).analyze()).violations).toEqual([]);
+
+    await page.goto("/#/settings/sorting");
+    await expect(
+      page.getByRole("heading", { name: "Sorteren", exact: true }),
+    ).toBeVisible();
+    await expect(
+      page.getByRole("button", { name: "Sorteerregel toevoegen" }),
+    ).toBeVisible();
+    await expect(page.getByText("Sorting", { exact: true })).toHaveCount(0);
+    await expect(page.getByText("Stands for")).toHaveCount(0);
+    expect((await new AxeBuilder({ page }).analyze()).violations).toEqual([]);
+  });
+
   test("a stored English choice wins over the browser", async ({ page }) => {
     await mockApi(page);
     await page.addInitScript(() =>

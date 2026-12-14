@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import { api, ApiError } from "../api/client.ts";
 import { useLive } from "../events/useEventStream.ts";
+import { t } from "../i18n/index.ts";
 
 // Shapes of GET /api/v1/health and /api/v1/speedtests (internal/syshealth).
 
@@ -11,6 +12,9 @@ export interface HealthCheck {
   title: string;
   severity: Severity;
   detail: string;
+  /** The kind of finding and the facts behind it; the interface writes the sentence from them. Absent from an older server. */
+  code?: string;
+  params?: Record<string, unknown>;
   fix?: { label: string; href: string };
 }
 
@@ -85,7 +89,7 @@ export interface SpeedTests {
 }
 
 const message = (e: unknown) =>
-  e instanceof Error ? e.message : "Something went wrong";
+  e instanceof Error ? e.message : t("common.somethingWentWrong");
 
 const HEALTH_POLL_MS = 60000;
 
@@ -117,10 +121,10 @@ export function useHealth() {
         },
       );
     void load();
-    const t = setInterval(() => void load(), HEALTH_POLL_MS);
+    const timer = setInterval(() => void load(), HEALTH_POLL_MS);
     return () => {
       alive = false;
-      clearInterval(t);
+      clearInterval(timer);
     };
   }, [live.refetchTick]);
   const refresh = useCallback(async () => {
@@ -182,8 +186,8 @@ export function useSpeedTests() {
   const running = !!data?.current;
   useEffect(() => {
     if (!running) return;
-    const t = setInterval(() => void load(), SPEED_POLL_MS);
-    return () => clearInterval(t);
+    const timer = setInterval(() => void load(), SPEED_POLL_MS);
+    return () => clearInterval(timer);
   }, [running, load]);
 
   const start = useCallback(
@@ -247,7 +251,9 @@ export function useTestableServers() {
         setServers(
           l.map((s) => ({
             id: s.id,
-            name: s.enabled ? s.name : `${s.name} (off)`,
+            name: s.enabled
+              ? s.name
+              : t("diagnostics.speed.server.off", { name: s.name }),
           })),
         ),
       () => undefined,

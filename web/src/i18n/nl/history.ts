@@ -190,7 +190,7 @@ export const nlHistory = {
   "history.page.view.aria": "Weergave",
   "history.page.view.archive": "Archief",
   "history.page.exportCsv": "CSV exporteren",
-  "history.page.clearFailed": "Mislukte wissen",
+  "history.page.clearFailed": "Mislukte taken wissen",
   "history.page.archiveOffTitle": "Verwijderde taken worden niet gearchiveerd",
   "history.page.archiveOffBody":
     "Verwijderen via de SABnzbd API haalt taken definitief weg.",

@@ -54,7 +54,7 @@ export const nlSettingsB = {
   "settings.importPage.upload.label":
     "SABnzbd-configuratiebestand (sabnzbd.ini)",
   "settings.importPage.upload.sub":
-    "Neemt servers, categorieën, API-sleutels, RSS-feeds met hun filters, mappen en de snelheidslimiet over uit een sabnzbd.ini-bestand. Je wachtrij en geschiedenis worden niet geïmporteerd en er worden geen scripts uitgevoerd.",
+    "Neemt servers, categorieën, API-sleutels, RSS-feeds met hun filters, sorteerregels, mappen en de snelheidslimiet over uit een sabnzbd.ini-bestand. Je wachtrij en geschiedenis worden niet geïmporteerd en er worden geen scripts uitgevoerd.",
   "settings.importPage.upload.title": "Upload je configuratie",
   "settings.importPage.wrong": "Er ging iets mis",
   "settings.importReview.all.caption":
@@ -179,7 +179,7 @@ export const nlSettingsB = {
   "settings.importReview.stat.settings": "instellingen",
   "settings.importReview.stat.willImport": "Wordt geïmporteerd",
   "settings.importReview.stillSab.body":
-    "Het importeren van de API-sleutel verplaatst ze niet. Verander na het toepassen de host in elke app naar deze, of stop SABnzbd en geef gonzbd zijn poort.",
+    "Het importeren van de API-sleutels verplaatst ze niet. Verander na het toepassen de host in elke app naar deze, of stop SABnzbd en geef gonzbd zijn poort.",
   "settings.importReview.stillSab.title":
     "Apps die de API gebruiken wijzen nog naar SABnzbd",
   "settings.integrationsPane.addFolder": "Een extra map toevoegen",
@@ -255,12 +255,12 @@ export const nlSettingsB = {
   "settings.metricsSection.grafanaCleared": "Grafana-adres gewist",
   "settings.metricsSection.grafanaSaved": "Grafana-adres opgeslagen",
   "settings.metricsSection.loadFailed":
-    "De meetgegevensinstellingen konden niet worden geladen",
+    "De metrics-instellingen konden niet worden geladen",
   "settings.metricsSection.off": "/metrics staat uit",
   "settings.metricsSection.on": "/metrics staat aan",
   "settings.metricsSection.saveFailed":
-    "De meetgegevensinstellingen konden niet worden opgeslagen",
-  "settings.metricsSection.title": "Meetgegevens",
+    "De metrics-instellingen konden niet worden opgeslagen",
+  "settings.metricsSection.title": "Metrics",
   "settings.metricsSection.trusted": "Vertrouwd netwerk",
   "settings.metricsSection.trusted.aria":
     "Vertrouwd netwerk heeft geen sleutel nodig",
@@ -334,7 +334,7 @@ export const nlSettingsB = {
   "settings.notifLog.event.queueFinished": "Wachtrij afgerond",
   "settings.notifLog.event.queuePaused": "Wachtrij gepauzeerd",
   "settings.notifLog.event.queueResumed": "Wachtrij hervat",
-  "settings.notifLog.event.quotaLow": "Serverquota",
+  "settings.notifLog.event.quotaLow": "Serverquotum",
   "settings.notifLog.event.serverDown": "Server onbereikbaar",
   "settings.notifLog.event.test": "Test",
   "settings.notifLog.event.updateAvailable": "Update beschikbaar",
@@ -427,7 +427,7 @@ export const nlSettingsB = {
   "settings.postProcessSection.check.aria": "Gezondheidscontrole",
   "settings.postProcessSection.check.hint":
     "Neemt een steekproef van {percent} van de artikelen, minimaal {min}, op elke ingeschakelde server",
-  "settings.postProcessSection.deobfuscate": "Verhulde bestanden hernoemen",
+  "settings.postProcessSection.deobfuscate": "Versluierde bestanden hernoemen",
   "settings.postProcessSection.deobfuscate.hint":
     "Geeft bestanden met hash-achtige namen hun echte naam uit de archiefkoppen, het NZB-onderwerp of het bestandstype, en noemt het grootste mediabestand naar de taak. Elke hernoeming staat in het logboek van de taak",
   "settings.postProcessSection.directUnpack": "Standaard direct uitpakken",
@@ -483,10 +483,10 @@ export const nlSettingsB = {
   "settings.push.unsupported": "Deze browser ondersteunt geen webpush.",
   "settings.quotaAlerts.alertAt": "Melden bij",
   "settings.quotaAlerts.alertAt.hint":
-    "Percentage van de quota van een server, gescheiden door komma's (1 tot 100, maximaal zes)",
+    "Percentage van het quotum van een server, gescheiden door komma's (1 tot 100, maximaal zes)",
   "settings.quotaAlerts.description":
-    "Meld het me als de quota van een server opraakt",
-  "settings.quotaAlerts.enabled": "Melden als een quota opraakt",
+    "Meld het me als het quotum van een server opraakt",
+  "settings.quotaAlerts.enabled": "Melden als een quotum opraakt",
   "settings.quotaAlerts.enabled.aria": "Quotameldingen ingeschakeld",
   "settings.quotaAlerts.enabled.hint":
     "Zet uit om alle quotameldingen te stoppen; de percentages blijven bewaard",
@@ -591,7 +591,7 @@ export const nlSettingsB = {
   "settings.rssFeedEditor.saveFailed": "De feed kon niet worden opgeslagen",
   "settings.rssFeedEditor.saved": "Feed opgeslagen",
   "settings.rssFeedEditor.showKey": "De sleutel tonen",
-  "settings.rssHistory.caption": "Items genomen uit feeds",
+  "settings.rssHistory.caption": "Items die uit feeds zijn overgenomen",
   "settings.rssHistory.col.feed": "Feed",
   "settings.rssHistory.col.item": "Item",
   "settings.rssHistory.col.rule": "Regel",
@@ -601,8 +601,8 @@ export const nlSettingsB = {
   "settings.rssHistory.notAdded": "Niet toegevoegd",
   "settings.rssHistory.sub":
     "Elk item dat een feed heeft toegevoegd wordt onthouden, zodat het nooit twee keer wordt toegevoegd, ook niet als de feed het opnieuw vermeldt.",
-  "settings.rssHistory.title": "Genomen items",
-  "settings.rssHistory.what": "de genomen items",
+  "settings.rssHistory.title": "Overgenomen items",
+  "settings.rssHistory.what": "de overgenomen items",
   "settings.rssPane.addFeed": "Feed toevoegen",
   "settings.rssPane.added": "{n} toegevoegd",
   "settings.rssPane.changeFailed": "{name} kon niet worden gewijzigd",
@@ -615,7 +615,7 @@ export const nlSettingsB = {
   "settings.rssPane.couldNotBeRead": "kon niet worden gelezen",
   "settings.rssPane.edit.aria": "{name} bewerken",
   "settings.rssPane.empty":
-    "Nog geen feeds. Voeg het RSS-adres van een indexer toe en geef het regels voor wat er genomen moet worden.",
+    "Nog geen feeds. Voeg het RSS-adres van een indexer toe en geef het regels voor wat er moet worden overgenomen.",
   "settings.rssPane.enable.aria": "{name} inschakelen",
   "settings.rssPane.fetchAll": "Alles nu ophalen",
   "settings.rssPane.fetchFailed": "{name} kon niet worden opgehaald",
@@ -680,23 +680,24 @@ export const nlSettingsB = {
   "settings.rssRules.col.drag": "Slepen",
   "settings.rssRules.col.gets": "Het krijgt",
   "settings.rssRules.col.matches": "Als het item overeenkomt",
-  "settings.rssRules.default": "Elk item dat geen acceptatieregel nam",
+  "settings.rssRules.default":
+    "Elk item dat door geen enkele acceptatieregel is overgenomen",
   "settings.rssRules.defaultNoRules":
-    "Elk item dat geen acceptatieregel nam. Deze feed heeft geen regels, dus er wordt niets toegevoegd",
+    "Elk item dat door geen enkele acceptatieregel is overgenomen. Deze feed heeft geen regels, dus er wordt niets toegevoegd",
   "settings.rssRules.delete": "Regel {n} verwijderen",
   "settings.rssRules.deleteFailed": "De regel kon niet worden verwijderd",
   "settings.rssRules.deleted": "Regel {n} verwijderd",
   "settings.rssRules.editTitle": "Regel bewerken",
   "settings.rssRules.hoursError": "Voer hele uren in.",
   "settings.rssRules.ignore": "Negeren",
-  "settings.rssRules.largest": "Grootste grootte",
+  "settings.rssRules.largest": "Maximale grootte",
   "settings.rssRules.moveDown": "Regel {n} omlaag verplaatsen",
   "settings.rssRules.moveUp": "Regel {n} omhoog verplaatsen",
   "settings.rssRules.name": "Naam (optioneel)",
   "settings.rssRules.name.placeholder": "1080p-afleveringen",
   "settings.rssRules.oldest": "Oudste, in uren",
   "settings.rssRules.oldest.hint":
-    "Een item zonder datum in de feed haalt dit niet",
+    "Een item zonder datum in de feed voldoet hier niet aan",
   "settings.rssRules.priority": "Prioriteit",
   "settings.rssRules.priority.feed": "De prioriteit van de feed",
   "settings.rssRules.reorderFailed":
@@ -705,13 +706,13 @@ export const nlSettingsB = {
   "settings.rssRules.saveRule": "Regel opslaan",
   "settings.rssRules.saved": "Regel opgeslagen",
   "settings.rssRules.sizeError": "Voer een grootte in zoals 500 MB of 2 GB.",
-  "settings.rssRules.smallest": "Kleinste grootte",
+  "settings.rssRules.smallest": "Minimale grootte",
   "settings.rssRules.smallest.hint":
-    "Een item zonder grootte in de feed haalt een groottetest niet",
+    "Een item zonder grootte in de feed voldoet niet aan een groottetest",
   "settings.rssRules.sub":
     "Regels lopen van boven naar beneden. De eerste acceptatie- of afwijsregel die past, beslist. Een vereisregel slaat het item over tenzij het past, en gaat anders door met de volgende regel. Een item dat door geen enkele acceptatieregel wordt genomen, wordt genegeerd. Sleep om te herschikken.",
   "settings.rssRules.syntax":
-    "Een jokerteken-patroon (* is willekeurige tekst, ? is één teken) dat de hele waarde moet matchen, of re: gevolgd door een reguliere expressie die een deel mag matchen. Hoofdletters maken niet uit",
+    "Een jokertekenpatroon (* is willekeurige tekst, ? is één teken) waarmee de hele waarde moet overeenkomen, of re: gevolgd door een reguliere expressie die met een deel mag overeenkomen. Hoofdletters maken niet uit",
   "settings.rssRules.title": "Regels · {name}",
   "settings.rssRules.titleMatches": "Titel komt overeen met",
   "settings.rssRules.what": "de regels",
