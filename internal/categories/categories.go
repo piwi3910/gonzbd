@@ -55,6 +55,10 @@ type Category struct {
 	// StartBeforeLower starts the category's jobs before those of categories
 	// further down the order, within one job priority.
 	StartBeforeLower bool `json:"start_before_lower"`
+	// EncryptedAction is what happens to the category's jobs whose archive is
+	// encrypted and no password opens: "continue", "pause" or "fail"; empty
+	// follows the global default (GONZBD-176).
+	EncryptedAction string `json:"encrypted_action"`
 }
 
 var (
@@ -91,6 +95,11 @@ func validate(c Category) error {
 	}
 	if c.SpeedCap < 0 {
 		return fmt.Errorf("%w: speed_cap %d", ErrInvalid, c.SpeedCap)
+	}
+	switch c.EncryptedAction {
+	case "", "continue", "pause", "fail":
+	default:
+		return fmt.Errorf("%w: encrypted_action %q", ErrInvalid, c.EncryptedAction)
 	}
 	if len(c.MatchPatterns) > maxPatterns {
 		return fmt.Errorf("%w: at most %d match names", ErrInvalid, maxPatterns)
@@ -149,7 +158,8 @@ func directFromInt(n int) *bool {
 }
 
 // selectCols are the columns scan reads.
-const selectCols = `name, dir, priority, post_process, position, speed_cap, direct_unpack, match_patterns, start_before_lower, deobfuscate, remove_samples`
+const selectCols = `name, dir, priority, post_process, position, speed_cap, direct_unpack, match_patterns, start_before_lower, deobfuscate, remove_samples` +
+	`, encrypted_action`
 
 type scanner interface{ Scan(...any) error }
 
@@ -157,7 +167,8 @@ func scan(sc scanner) (Category, error) {
 	var c Category
 	var du, deob, samples int
 	var pat string
-	if err := sc.Scan(&c.Name, &c.Dir, &c.Priority, &c.PostProcess, &c.Order, &c.SpeedCap, &du, &pat, &c.StartBeforeLower, &deob, &samples); err != nil {
+	if err := sc.Scan(&c.Name, &c.Dir, &c.Priority, &c.PostProcess, &c.Order, &c.SpeedCap, &du, &pat, &c.StartBeforeLower, &deob, &samples,
+		&c.EncryptedAction); err != nil {
 		return Category{}, err
 	}
 	c.DirectUnpack, c.MatchPatterns = directFromInt(du), decodePatterns(pat)
@@ -223,14 +234,22 @@ match_patterns = ?, start_before_lower = ?, deobfuscate = ?, remove_samples = ?,
 			return err
 		}
 		if n, _ := res.RowsAffected(); n > 0 {
-			return nil
+			return setEncryptedAction(ctx, tx, c)
 		}
 		_, err = tx.ExecContext(ctx, `INSERT INTO categories(name, dir, priority, post_process, speed_cap, direct_unpack, match_patterns, start_before_lower, deobfuscate, remove_samples, position, created_at, updated_at)
 VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, (SELECT COALESCE(MAX(position), 0) + 1 FROM categories), ?, ?)`,
 			c.Name, c.Dir, c.Priority, c.PostProcess, c.SpeedCap, directToInt(c.DirectUnpack), pat, c.StartBeforeLower,
 			directToInt(c.Deobfuscate), directToInt(c.RemoveSamples), now(), now())
-		return err
+		if err != nil {
+			return err
+		}
+		return setEncryptedAction(ctx, tx, c)
 	})
+}
+
+func setEncryptedAction(ctx context.Context, tx *sql.Tx, c Category) error {
+	_, err := tx.ExecContext(ctx, `UPDATE categories SET encrypted_action = ? WHERE name = ? COLLATE NOCASE`, c.EncryptedAction, c.Name)
+	return err
 }
 
 // Reorder sets the order of the categories to names, first to last. Every

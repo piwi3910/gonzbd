@@ -355,6 +355,7 @@ func start(ctx context.Context, cfg config.Config, st *store.Store, srv *httpser
 			return cleanPrefs(ctx, catRepo, sets, cfg.DirectUnpack, j)
 		},
 	}
+	so.Policy = stagePolicy(catRepo, sets, logger) // GONZBD-174, GONZBD-176
 	if stageOptionsHook != nil {
 		stageOptionsHook(&so)
 	}

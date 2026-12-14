@@ -163,7 +163,7 @@ func TestViewerReadOnly(t *testing.T) {
 		path := wildcard.ReplaceAllString(pattern, "x")
 		secret := strings.HasPrefix(path, "/api/v1/users") || strings.HasPrefix(path, "/api/v1/apikeys") ||
 			strings.HasPrefix(path, "/api/v1/backups") || strings.HasPrefix(path, "/api/v1/import/") ||
-			path == "/api/v1/fs/dirs" ||
+			path == "/api/v1/fs/dirs" || path == "/api/v1/settings/postprocess/passwords" ||
 			strings.HasSuffix(path, "/password/reveal")
 		w := do("GET", path, "", viewerCk, viewerCSRF)
 		if secret && w.Code != http.StatusForbidden {

@@ -5,6 +5,8 @@ import (
 	"fmt"
 	"strconv"
 	"strings"
+
+	"github.com/piwi3910/gonzbd/internal/unwanted"
 )
 
 // Keys of the Settings panes (GONZBD-137).
@@ -76,6 +78,19 @@ type PostProcess struct {
 	// RemoveSamples deletes sample and proof files after post-processing. It
 	// is the default for categories that do not say.
 	RemoveSamples bool `json:"remove_samples"`
+	// PasswordCount is how many passwords the list holds (the list itself is
+	// a secret and is not part of this object), PasswordAttempts how many of
+	// them are tried per archive (GONZBD-174).
+	PasswordCount    int `json:"password_count"`
+	PasswordAttempts int `json:"password_attempts"`
+	// UnwantedMode is "off", "block" or "allow", UnwantedExtensions the list
+	// (wildcards allowed) and UnwantedAction "pause" or "fail" (GONZBD-176).
+	UnwantedMode       string   `json:"unwanted_mode"`
+	UnwantedExtensions []string `json:"unwanted_extensions"`
+	UnwantedAction     string   `json:"unwanted_action"`
+	// EncryptedAction is "continue", "pause" or "fail": what happens to a job
+	// whose archive is encrypted and no password opens. Categories override it.
+	EncryptedAction string `json:"encrypted_action"`
 }
 
 // ParseExtList splits a list of extensions separated by spaces, commas or
@@ -123,8 +138,12 @@ func (p PostProcess) Validate() (field, msg string) {
 		return "deobfuscate_skip_ext", "list extensions such as .nfo or txt, separated by spaces or commas"
 	case p.IncompleteAction != ActionFail && p.IncompleteAction != ActionPause && p.IncompleteAction != ActionDownload:
 		return "incomplete_action", `use "fail", "pause" or "download"`
+	case p.PasswordAttempts < 1 || p.PasswordAttempts > MaxPasswordTries:
+		return "password_attempts", fmt.Sprintf("use a number from 1 to %d", MaxPasswordTries)
+	case !ValidEncryptedAction(p.EncryptedAction):
+		return "encrypted_action", `use "continue", "pause" or "fail"`
 	}
-	return "", ""
+	return p.Rules().Validate()
 }
 
 func (st *Store) getFloat(ctx context.Context, key string, def float64) (float64, error) {
@@ -154,7 +173,9 @@ func (st *Store) getInt(ctx context.Context, key string, def int) (int, error) {
 // PostProcess reads the switches; directDefault is the direct unpack
 // default of the configuration, used until the setting is stored.
 func (st *Store) PostProcess(ctx context.Context, directDefault bool) (PostProcess, error) {
-	p := PostProcess{SampleMin: SampleMin, IncompleteAction: ActionFail, DirectUnpack: directDefault, Deobfuscate: true}
+	p := PostProcess{SampleMin: SampleMin, IncompleteAction: ActionFail, DirectUnpack: directDefault, Deobfuscate: true,
+		PasswordAttempts: DefaultPasswordTries, UnwantedMode: unwanted.ModeOff, UnwantedExtensions: []string{},
+		UnwantedAction: unwanted.ActionPause, EncryptedAction: EncryptedFail}
 	var err error
 	if p.HealthCheckOnIntake, err = st.getBool(ctx, KeyHealthOnIntake); err != nil {
 		return p, err
@@ -188,7 +209,7 @@ func (st *Store) PostProcess(ctx context.Context, directDefault bool) (PostProce
 	if p.RemoveSamples, err = st.getBool(ctx, KeyRemoveSamples); err != nil {
 		return p, err
 	}
-	return p, nil
+	return p, st.readUnpack(ctx, &p)
 }
 
 // SetPostProcess stores the switches; p must pass Validate.
@@ -196,7 +217,7 @@ func (st *Store) SetPostProcess(ctx context.Context, p PostProcess) error {
 	if f, msg := p.Validate(); f != "" {
 		return fmt.Errorf("settings: %s: %s", f, msg)
 	}
-	return st.setTx(ctx, map[string]string{
+	vals := map[string]string{
 		KeyHealthOnIntake:     strconv.FormatBool(p.HealthCheckOnIntake),
 		KeySampleRate:         strconv.FormatFloat(p.SampleRate, 'f', -1, 64),
 		KeyFailEarlyThreshold: strconv.FormatFloat(p.FailEarlyThreshold, 'f', -1, 64),
@@ -205,7 +226,11 @@ func (st *Store) SetPostProcess(ctx context.Context, p PostProcess) error {
 		KeyDeobfuscate:        strconv.FormatBool(p.Deobfuscate),
 		KeyDeobfuscateSkip:    strings.TrimSpace(p.DeobfuscateSkipExt),
 		KeyRemoveSamples:      strconv.FormatBool(p.RemoveSamples),
-	})
+	}
+	for k, v := range p.unpackValues() {
+		vals[k] = v
+	}
+	return st.setTx(ctx, vals)
 }
 
 // Watch are the stored settings of the watched folder.

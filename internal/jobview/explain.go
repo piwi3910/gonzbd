@@ -111,6 +111,12 @@ func (s *Service) Explain(ctx context.Context, j job.Job, env Env) (Explanation,
 	case job.Paused:
 		ex.Limit, ex.Title = LimitPaused, "Why it waits"
 		ex.Summary = "This job is paused."
+		if hold, _ := s.o.Jobs.HoldOf(ctx, j.ID); hold != "" && j.Explanation != "" {
+			// Paused by gonzbd itself (an unwanted file, an encrypted
+			// archive): the reason is the point, and resuming is the user's call.
+			ex.Summary = "This job is paused: " + j.Explanation + "."
+			return ex, nil
+		}
 		if t, ok, _ := s.o.Jobs.PausedUntil(ctx, j.ID); ok {
 			ex.Summary = "This job is paused until " + t.Local().Format("15:04") + "."
 		}

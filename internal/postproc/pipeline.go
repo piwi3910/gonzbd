@@ -83,6 +83,26 @@ func Permanent(err error) error {
 	return permanentError{err}
 }
 
+// holdError asks the pipeline to pause the job and wait for the user instead
+// of failing it (an encrypted archive no password opens, an unwanted file).
+type holdError struct {
+	kind string
+	err  error
+}
+
+func (e holdError) Error() string { return e.err.Error() }
+func (e holdError) Unwrap() error { return e.err }
+
+// Hold wraps err so the pipeline pauses the job with err as the reason the
+// user sees, recorded as a hold of the given kind (job.HoldUnwanted,
+// job.HoldEncrypted), instead of retrying the stage or failing the job.
+func Hold(kind string, err error) error {
+	if err == nil {
+		return nil
+	}
+	return holdError{kind: kind, err: err}
+}
+
 // StageResult is what a stage reports for one attempt; it is stored with the
 // attempt even when the attempt failed.
 type StageResult struct {
@@ -451,6 +471,14 @@ func (p *Pipeline) attempts(ctx context.Context, j job.Job, stage string, fn fun
 		failures++
 		lastErr = runErr
 		p.log.Warn("post-processing stage failed", "job", j.ID, "stage", stage, "attempt", n, "err", runErr)
+		var hold holdError
+		if errors.As(runErr, &hold) {
+			if err := p.o.Jobs.Hold(ctx, j.ID, hold.kind, runErr.Error()); err != nil {
+				return false, err
+			}
+			p.log.Info("post-processing held for the user", "job", j.ID, "stage", stage, "reason", runErr.Error())
+			return false, nil
+		}
 		var perm permanentError
 		if errors.As(runErr, &perm) {
 			return false, p.fail(ctx, j, stage, runErr, failures)

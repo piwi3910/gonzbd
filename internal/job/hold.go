@@ -1,0 +1,99 @@
+package job
+
+import (
+	"context"
+	"database/sql"
+	"errors"
+	"fmt"
+	"strings"
+)
+
+// Holds: why a paused job waits for the user (GONZBD-176). Pausing by hand is
+// not a hold.
+const (
+	// HoldUnwanted is a file the unwanted extension list refuses. Resuming the
+	// job accepts the file: the check does not pause it again.
+	HoldUnwanted = "unwanted"
+	// HoldEncrypted is an archive no password opens. Resuming retries it, with
+	// whatever passwords are known by then.
+	HoldEncrypted = "encrypted"
+)
+
+// holdable are the states a hold can pause a job from: the ones before the
+// job is published.
+func holdable(s State) bool {
+	switch s {
+	case Queued, Downloading, Verifying, Repairing, Extracting, Finalizing:
+		return true
+	}
+	return false
+}
+
+// Hold pauses a job on behalf of the system and records why, so the user sees
+// the reason and resumes it. Unlike Pause it works from the post-processing
+// states too: the pipeline that holds the job stops on its own. The reason
+// becomes the job's explanation and is required.
+func (r *Repo) Hold(ctx context.Context, id, kind, reason string) error {
+	if strings.TrimSpace(reason) == "" {
+		return fmt.Errorf("%w: a hold", ErrExplanationRequired)
+	}
+	err := r.s.Tx(ctx, func(tx *sql.Tx) error {
+		var cur string
+		if err := tx.QueryRowContext(ctx, `SELECT state FROM jobs WHERE id = ?`, id).Scan(&cur); errors.Is(err, sql.ErrNoRows) {
+			return ErrNotFound
+		} else if err != nil {
+			return err
+		}
+		from := State(cur)
+		if !holdable(from) {
+			return fmt.Errorf("%w: %s -> %s", ErrInvalidTransition, from, Paused)
+		}
+		now := ts(r.now())
+		if _, err := tx.ExecContext(ctx,
+			`UPDATE jobs SET state = ?, explanation = ?, updated_at = ?, failure_code = '', hold = ? WHERE id = ?`,
+			string(Paused), reason, now, kind, id); err != nil {
+			return err
+		}
+		_, err := tx.ExecContext(ctx,
+			`INSERT INTO job_history(job_id, from_state, to_state, explanation, at) VALUES (?, ?, ?, ?, ?)`,
+			id, string(from), string(Paused), reason, now)
+		return err
+	})
+	if err == nil {
+		r.changed(ctx, id)
+	}
+	return err
+}
+
+// releaseHoldTx runs when a job leaves paused: a job resumed past an unwanted
+// hold remembers it, and the hold is cleared whatever it was.
+func releaseHoldTx(ctx context.Context, tx *sql.Tx, id string, from State) error {
+	if from != Paused {
+		return nil
+	}
+	_, err := tx.ExecContext(ctx,
+		`UPDATE jobs SET hold_released = CASE WHEN hold = ? AND instr(hold_released, ?) = 0 THEN hold_released || ? ELSE hold_released END,
+		   hold = '' WHERE id = ? AND hold != ''`,
+		HoldUnwanted, HoldUnwanted+",", HoldUnwanted+",", id)
+	return err
+}
+
+// HoldReleased reports whether the user resumed the job past a hold of kind.
+func (r *Repo) HoldReleased(ctx context.Context, id, kind string) (bool, error) {
+	var v string
+	err := r.s.Read().QueryRowContext(ctx, `SELECT hold_released FROM jobs WHERE id = ?`, id).Scan(&v)
+	if errors.Is(err, sql.ErrNoRows) {
+		return false, ErrNotFound
+	}
+	return strings.Contains(v, kind+","), err
+}
+
+// HoldOf returns the hold a paused job waits on ("" for none).
+func (r *Repo) HoldOf(ctx context.Context, id string) (string, error) {
+	var v string
+	err := r.s.Read().QueryRowContext(ctx, `SELECT hold FROM jobs WHERE id = ?`, id).Scan(&v)
+	if errors.Is(err, sql.ErrNoRows) {
+		return "", ErrNotFound
+	}
+	return v, err
+}
