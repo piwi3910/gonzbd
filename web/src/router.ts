@@ -99,8 +99,8 @@ export const ROUTE_TABLE: RouteInfo[] = [
   {
     route: "settings-webhooks",
     path: "settings/webhooks",
-    label: "Webhooks",
-    crumbs: ["Settings", "Webhooks"],
+    label: "3rd-party integrations",
+    crumbs: ["Settings", "3rd-party integrations"],
   },
   {
     route: "import",

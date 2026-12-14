@@ -20,7 +20,7 @@ export const PANES: PaneDef[] = [
     group: "Connect",
   },
   { id: "notifications", label: "Notifications", icon: "bell" },
-  { id: "webhooks", label: "Webhooks", icon: "webhook" },
+  { id: "webhooks", label: "3rd-party integrations", icon: "plug-zap" },
   { id: "app", label: "Phone and desktop app", icon: "smartphone" },
   { id: "metrics", label: "Metrics", icon: "activity" },
   { id: "watch", label: "Watched folder", icon: "folder-input" },

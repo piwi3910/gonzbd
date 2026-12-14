@@ -184,7 +184,7 @@ func (b *builder) unsupportedGroups(root *Section) {
 		}
 	}
 	if scripts > 0 {
-		add("Post-processing scripts", scripts, "Never run; use webhooks instead")
+		add("Post-processing scripts", scripts, "Never run; use 3rd-party integrations instead")
 	}
 	feedGaps := 0
 	for _, it := range b.p.Items {
@@ -203,7 +203,7 @@ func (b *builder) unsupportedGroups(root *Section) {
 	}
 	for _, n := range []string{"apprise", "ncenter", "growl", "pushover", "pushbullet", "prowl", "ntfosh"} {
 		if s := root.Child(n); s != nil && (len(s.Children) > 0 || len(s.Keys) > 0) {
-			add("Notification services", 1, "Set up notifications and webhooks in gonzbd instead")
+			add("Notification services", 1, "Set up notifications and 3rd-party integrations in gonzbd instead")
 		}
 	}
 	other := 0

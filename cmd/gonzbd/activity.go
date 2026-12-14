@@ -12,6 +12,7 @@ import (
 	"github.com/piwi3910/gonzbd/internal/apikeys"
 	"github.com/piwi3910/gonzbd/internal/auth"
 	"github.com/piwi3910/gonzbd/internal/events"
+	"github.com/piwi3910/gonzbd/internal/integrations"
 	"github.com/piwi3910/gonzbd/internal/job"
 	"github.com/piwi3910/gonzbd/internal/logring"
 	"github.com/piwi3910/gonzbd/internal/notify"
@@ -30,6 +31,7 @@ var logRing *logring.Ring
 type activityParts struct {
 	svc     *activity.Service
 	disp    *notify.Dispatcher
+	ints    *integrations.Runner
 	watcher *activity.Watcher
 }
 
@@ -40,14 +42,19 @@ type activityParts struct {
 func newActivity(st *store.Store, jobs *job.Repo, bus *events.Bus, mgr *servers.Manager, qs *queuestate.Tracker, logger *slog.Logger, completeDir string, proxy func(*http.Request) (*url.URL, error), publicURL string) *activityParts {
 	svc := activity.New(st)
 	svc.SetPublisher(bus)
-	// GONZBD-139: webhooks and Web Push ride on the same dispatcher.
+	// GONZBD-139: Web Push rides on the same dispatcher.
 	disp := notify.NewDispatcher(notify.Options{
 		Repo: notify.NewRepo(st), Recorder: svc, Logger: logger,
-		Webhooks: notify.NewWebhookRepo(st), Push: notify.NewPushRepo(st), Job: jobLookup(jobs, completeDir), Proxy: proxy, // GONZBD-154
+		Push: notify.NewPushRepo(st), Job: jobLookup(jobs, completeDir), Proxy: proxy, // GONZBD-154
 		PublicURL: publicURL, Publish: bus.Publish, // GONZBD-207
 	})
-	jobs.OnChange(jobAddedObserver(disp))
+	// GONZBD-211: the integrations listen to the same activity themselves; they are not notifications.
+	ints := integrations.NewRunner(integrations.Options{
+		Repo: integrations.NewRepo(st), Proxy: proxy, Recorder: svc, Logger: logger, Job: jobLookup(jobs, completeDir), Publish: bus.Publish,
+	})
+	jobs.OnChange(jobAddedObserver(disp, ints))
 	svc.OnRecord(disp.Notify)
+	svc.OnRecord(ints.Notify)
 	jobs.OnChange(svc.ObserveJob)
 	w := activity.NewWatcher(activity.WatchOptions{
 		Service: svc, Logger: logger, Quota: activity.NewQuotaAlerts(st),
@@ -57,7 +64,7 @@ func newActivity(st *store.Store, jobs *job.Repo, bus *events.Bus, mgr *servers.
 			return s.Total, err
 		},
 	})
-	return &activityParts{svc: svc, disp: disp, watcher: w}
+	return &activityParts{svc: svc, disp: disp, ints: ints, watcher: w}
 }
 
 // watchedServers reads what the watcher needs from the server manager.

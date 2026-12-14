@@ -44,7 +44,7 @@ describe("Settings layout", () => {
       "Post-processing",
       "API access",
       "Notifications",
-      "Webhooks",
+      "3rd-party integrations",
       "Phone and desktop app",
       "Metrics",
       "Watched folder",

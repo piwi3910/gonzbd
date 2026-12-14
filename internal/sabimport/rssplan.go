@@ -196,7 +196,7 @@ func (b *builder) feed(c *Section, interval int) {
 		}
 	}
 	if s := get("script"); !isNoScript(s) {
-		b.item(AreaScript, c.Name, "script", StatusUnsupported, s, "", "scripts are never imported or run; use webhooks instead")
+		b.item(AreaScript, c.Name, "script", StatusUnsupported, s, "", "scripts are never imported or run; use 3rd-party integrations instead")
 		notes = append(notes, "script: never imported or run")
 	}
 	switch p := strings.TrimSpace(get("priority")); {
@@ -341,7 +341,7 @@ func (b *builder) filter(fp *FeedPlan, key string, f []string, note func(setting
 			}
 		}
 		if !isNoScript(script) {
-			b.item(AreaScript, fp.Name, key+" script", StatusUnsupported, script, "", "scripts are never imported or run; use webhooks instead")
+			b.item(AreaScript, fp.Name, key+" script", StatusUnsupported, script, "", "scripts are never imported or run; use 3rd-party integrations instead")
 			fp.NotImported = append(fp.NotImported, key+": script never imported or run")
 		}
 	}

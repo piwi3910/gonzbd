@@ -104,11 +104,14 @@ category. No plugin is needed.
 - Backup and restore (CLI and UI) with an encrypted secrets part.
 - Prometheus metrics, a Grafana dashboard, structured redacted logs, a
   diagnostics view with a support bundle and a built-in benchmark.
-- Outbound notifications through 29 kinds of channel (chat, push, email, home
-  and media servers, Apprise and signed webhooks) and web push, with a
-  notification log of every event and delivery, a resend for failed ones and a
-  webhook history ([Notifications](docs/notifications.md)).
-- Settings panes for API access (keys, per-app keys, path mapping), Webhooks,
+- Outbound notifications through 26 kinds of channel (chat, push, email, Home
+  Assistant and Kodi messages, and Apprise) and web push, with a notification
+  log of every event and delivery and a resend for failed ones
+  ([Notifications](docs/notifications.md)). Ready-made 3rd-party integrations
+  (Sonarr, Radarr, Lidarr, Readarr, Plex, Jellyfin, Emby, Kodi, Home Assistant,
+  custom webhooks) run actions on triggers
+  ([Integrations](docs/integrations.md)).
+- Settings panes for API access (keys, per-app keys, path mapping), 3rd-party integrations,
   Phone and desktop app and Metrics.
 
 **Security**
