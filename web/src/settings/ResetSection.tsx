@@ -2,6 +2,7 @@ import { useState } from "react";
 import { Button, Modal, SettingsRow, SettingsSection } from "../ds/index.ts";
 import { api } from "../api/client.ts";
 import type { HistoryDeleteResult, HistorySummary } from "../api/types.ts";
+import { t } from "../i18n/index.ts";
 import type { Push } from "./common.tsx";
 import { errorText } from "./helpers.ts";
 import { useLoad } from "./hooks.ts";
@@ -26,13 +27,13 @@ export function ResetSection({ push }: { push: Push }) {
       });
       push({
         tone: "good",
-        title: "Server statistics reset",
-        body: "Rollups, server counters and tuner learning were cleared.",
+        title: t("settings.resetSection.statsReset"),
+        body: t("settings.resetSection.statsReset.body"),
       });
     } catch (e) {
       push({
         tone: "bad",
-        title: "Could not reset the statistics",
+        title: t("settings.resetSection.statsFailed"),
         body: errorText(e),
       });
     } finally {
@@ -64,14 +65,17 @@ export function ResetSection({ push }: { push: Push }) {
       });
       push({
         tone: "good",
-        title: `Removed ${r.deleted} ${r.deleted === 1 ? "row" : "rows"} from history`,
-        body: "Files on disk were left alone.",
+        title: t("settings.resetSection.removed", {
+          count: r.deleted,
+          n: String(r.deleted),
+        }),
+        body: t("settings.resetSection.removed.body"),
       });
       summary.reload();
     } catch (e) {
       push({
         tone: "bad",
-        title: "Could not clear history",
+        title: t("settings.resetSection.clearFailed"),
         body: errorText(e),
       });
     } finally {
@@ -83,16 +87,18 @@ export function ResetSection({ push }: { push: Push }) {
   return (
     <>
       <SettingsSection
-        title="Reset"
+        title={t("settings.resetSection.title")}
         danger
-        description="These cannot be undone"
+        description={t("settings.resetSection.description")}
       >
         <SettingsRow
-          label="Clear history"
+          label={t("settings.resetSection.clearHistory")}
           description={
             rows === undefined
-              ? "Removes every finished job from History; downloaded files stay on disk"
-              : `Removes ${rows.toLocaleString("en-US")} ${rows === 1 ? "row" : "rows"}; files stay on disk`
+              ? t("settings.resetSection.clearHistory.hint")
+              : t("settings.resetSection.clearHistory.hintCount", {
+                  count: rows,
+                })
           }
         >
           <Button
@@ -101,12 +107,12 @@ export function ResetSection({ push }: { push: Push }) {
             icon="trash-2"
             onClick={() => void ask()}
           >
-            Clear history
+            {t("settings.resetSection.clearHistory")}
           </Button>
         </SettingsRow>
         <SettingsRow
-          label="Forget server statistics"
-          description="Resets counters and tuner learning"
+          label={t("settings.resetSection.forgetStats")}
+          description={t("settings.resetSection.forgetStats.hint")}
         >
           <Button
             variant="danger"
@@ -115,18 +121,18 @@ export function ResetSection({ push }: { push: Push }) {
             disabled={viewer}
             onClick={() => setForget(true)}
           >
-            Reset statistics
+            {t("settings.resetSection.resetStats")}
           </Button>
         </SettingsRow>
       </SettingsSection>
       {forget && (
         <Modal
-          title="Forget the server statistics?"
+          title={t("settings.resetSection.forgetModal.title")}
           onClose={() => setForget(false)}
           actions={
             <>
               <Button variant="ghost" onClick={() => setForget(false)}>
-                Cancel
+                {t("common.cancel")}
               </Button>
               <Button
                 variant="danger"
@@ -134,25 +140,22 @@ export function ResetSection({ push }: { push: Push }) {
                 disabled={busy}
                 onClick={() => void resetStats()}
               >
-                Reset statistics
+                {t("settings.resetSection.resetStats")}
               </Button>
             </>
           }
         >
-          This empties the Statistics charts, sets every server&apos;s article
-          counters to zero and makes the connection tuner learn from scratch.
-          Jobs, history, quota usage and manual connection limits stay. It
-          cannot be undone.
+          {t("settings.resetSection.forgetModal.body")}
         </Modal>
       )}
       {asking && (
         <Modal
-          title="Clear the whole history?"
+          title={t("settings.resetSection.clearModal.title")}
           onClose={() => setAsking(false)}
           actions={
             <>
               <Button variant="ghost" onClick={() => setAsking(false)}>
-                Cancel
+                {t("common.cancel")}
               </Button>
               <Button
                 variant="danger"
@@ -160,15 +163,17 @@ export function ResetSection({ push }: { push: Push }) {
                 disabled={busy}
                 onClick={() => void clear()}
               >
-                Clear history
+                {t("settings.resetSection.clearHistory")}
               </Button>
             </>
           }
         >
           {total === null
-            ? "Every finished job is removed from History."
-            : `Removes ${total.toLocaleString()} rows from History.`}{" "}
-          Files in the complete folder are not touched.
+            ? t("settings.resetSection.clearModal.all")
+            : t("settings.resetSection.clearModal.count", {
+                count: total,
+              })}{" "}
+          {t("settings.resetSection.clearModal.files")}
         </Modal>
       )}
     </>

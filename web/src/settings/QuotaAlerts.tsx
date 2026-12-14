@@ -8,6 +8,7 @@ import {
   SettingsSection,
   Switch,
 } from "../ds/index.ts";
+import { t } from "../i18n/index.ts";
 import { errorText } from "./helpers.ts";
 
 interface QuotaAlertSettings {
@@ -83,49 +84,51 @@ export function QuotaAlerts() {
   return (
     <div id="quota-alerts" className="gz-notifications">
       <SettingsSection
-        title="Quota alerts"
-        description="Tell me when a server's quota runs down"
-        footerNote="Each alert is sent once per quota period. Channels choose whether they hear about it with the event Server quota."
+        title={t("settings.quotaAlerts.title")}
+        description={t("settings.quotaAlerts.description")}
+        footerNote={t("settings.quotaAlerts.footerNote")}
       >
         {error && (
-          <Alert tone="bad" title="Quota alerts">
+          <Alert tone="bad" title={t("settings.quotaAlerts.title")}>
             {error}
           </Alert>
         )}
         {note && <Alert tone="good" title={note} />}
-        {saved === null && !error && <p className="hint">Loading…</p>}
+        {saved === null && !error && (
+          <p className="hint">{t("common.loading")}</p>
+        )}
         {saved && (
           <>
             <SettingsRow
-              label="Alert as a quota runs down"
-              description="Turn off to stop every quota alert; the percentages are kept"
+              label={t("settings.quotaAlerts.enabled")}
+              description={t("settings.quotaAlerts.enabled.hint")}
             >
               <Switch
-                aria-label="Quota alerts enabled"
+                aria-label={t("settings.quotaAlerts.enabled.aria")}
                 checked={saved.enabled}
                 onChange={(e) =>
                   void put(
                     { ...saved, enabled: e.target.checked },
                     e.target.checked
-                      ? "Quota alerts are on."
-                      : "Quota alerts are off.",
+                      ? t("settings.quotaAlerts.on")
+                      : t("settings.quotaAlerts.off"),
                   )
                 }
               />
             </SettingsRow>
             <SettingsRow
-              label="Alert at"
-              description="Percent of a server's quota, separated by commas (1 to 100, up to six)"
+              label={t("settings.quotaAlerts.alertAt")}
+              description={t("settings.quotaAlerts.alertAt.hint")}
             >
               <div className="gz-chanrow__control">
                 <Input
-                  aria-label="Alert percentages"
+                  aria-label={t("settings.quotaAlerts.percentages.aria")}
                   mono
                   value={text}
                   disabled={!saved.enabled}
                   error={
                     parsed === null
-                      ? "Enter whole percentages from 1 to 100"
+                      ? t("settings.quotaAlerts.percentages.error")
                       : undefined
                   }
                   onChange={(e) => setText(e.target.value)}
@@ -138,11 +141,11 @@ export function QuotaAlerts() {
                     parsed &&
                     void put(
                       { ...saved, thresholds: parsed },
-                      "Quota alert percentages saved.",
+                      t("settings.quotaAlerts.saved"),
                     )
                   }
                 >
-                  Save
+                  {t("common.save")}
                 </Button>
               </div>
             </SettingsRow>

@@ -9,6 +9,7 @@ import {
   SettingsSection,
   Switch,
 } from "../ds/index.ts";
+import { t } from "../i18n/index.ts";
 import type { Push } from "./common.tsx";
 import { errorText } from "./helpers.ts";
 import {
@@ -84,10 +85,10 @@ export function RssFeedEditor({
       );
       push({
         tone: "good",
-        title: isNew ? "Feed added" : "Feed saved",
-        body: isNew
-          ? "It is read in a moment. What it lists now is marked as seen, so nothing is added until you add rules and a new item appears."
-          : undefined,
+        title: isNew
+          ? t("settings.rssFeedEditor.added")
+          : t("settings.rssFeedEditor.saved"),
+        body: isNew ? t("settings.rssFeedEditor.added.body") : undefined,
       });
       onSaved(saved);
     } catch (e) {
@@ -103,7 +104,10 @@ export function RssFeedEditor({
     if (!feed) return;
     try {
       await api(`/api/v1/rss/feeds/${feed.id}`, { method: "DELETE" });
-      push({ tone: "good", title: `${feed.name} deleted` });
+      push({
+        tone: "good",
+        title: t("settings.rssFeedEditor.deleted", { name: feed.name }),
+      });
       onDeleted();
     } catch (e) {
       setError(errorText(e));
@@ -120,7 +124,7 @@ export function RssFeedEditor({
     } catch (e) {
       push({
         tone: "bad",
-        title: "Could not show the address",
+        title: t("settings.rssFeedEditor.revealFailed"),
         body: errorText(e),
       });
     }
@@ -134,7 +138,7 @@ export function RssFeedEditor({
         method: "POST",
         body: { feed_id: feed?.id ?? "", url: url.trim(), rules: [] },
       });
-      setChecked(`The feed answers with ${r.total} items.`);
+      setChecked(t("settings.rssFeedEditor.answers", { count: r.total }));
     } catch (e) {
       if (e instanceof ApiError && e.field)
         setErrors({ [e.field]: e.detail || e.message });
@@ -150,7 +154,11 @@ export function RssFeedEditor({
 
   return (
     <SettingsSection
-      title={isNew ? "Add feed" : `Edit feed · ${feed.name}`}
+      title={
+        isNew
+          ? t("settings.rssFeedEditor.addTitle")
+          : t("settings.rssFeedEditor.editTitle", { name: feed.name })
+      }
       form
       footer={
         <>
@@ -162,7 +170,7 @@ export function RssFeedEditor({
                 icon="trash-2"
                 onClick={() => void remove()}
               >
-                Delete the feed and its rules
+                {t("settings.rssFeedEditor.deleteConfirm")}
               </Button>
             ) : (
               <Button
@@ -172,12 +180,12 @@ export function RssFeedEditor({
                 disabled={viewer}
                 onClick={() => setConfirm(true)}
               >
-                Delete
+                {t("common.delete")}
               </Button>
             ))}
           <span className="gz-grow" />
           <Button variant="secondary" size="sm" onClick={onClose}>
-            Cancel
+            {t("common.cancel")}
           </Button>
           <Button
             size="sm"
@@ -185,26 +193,26 @@ export function RssFeedEditor({
             disabled={busy || viewer}
             onClick={() => void save()}
           >
-            Save
+            {t("common.save")}
           </Button>
         </>
       }
     >
       {error && (
-        <Alert tone="bad" title="Could not save the feed">
+        <Alert tone="bad" title={t("settings.rssFeedEditor.saveFailed")}>
           {error}
         </Alert>
       )}
       <div className="gz-hook-grid">
         <Input
-          label="Name"
+          label={t("common.name")}
           value={name}
           error={err("name")}
-          placeholder="Indexer, TV"
+          placeholder={t("settings.rssFeedEditor.name.placeholder")}
           onChange={(e) => setName(e.target.value)}
         />
         <Input
-          label="Address"
+          label={t("settings.rssFeedEditor.address")}
           mono
           autoComplete="off"
           spellCheck={false}
@@ -213,16 +221,16 @@ export function RssFeedEditor({
           error={err("url")}
           hint={
             isNew
-              ? "The key in it is stored as a secret and shown redacted"
+              ? t("settings.rssFeedEditor.address.hintNew")
               : revealed
-                ? "Shown with its key. Saving keeps it as it is"
-                : "Shown without its key. Leave it to keep the stored address, or paste a new one"
+                ? t("settings.rssFeedEditor.address.hintRevealed")
+                : t("settings.rssFeedEditor.address.hint")
           }
           trailing={
             !isNew && !viewer ? (
               <IconButton
                 icon="eye"
-                label="Show the key"
+                label={t("settings.rssFeedEditor.showKey")}
                 onClick={() => void reveal()}
               />
             ) : undefined
@@ -230,7 +238,7 @@ export function RssFeedEditor({
           onChange={(e) => setUrl(e.target.value)}
         />
         <Select
-          label="Check every"
+          label={t("settings.rssFeedEditor.checkEvery")}
           value={String(interval)}
           options={intervals.map((m) => ({
             value: String(m),
@@ -240,20 +248,23 @@ export function RssFeedEditor({
           onChange={(e) => setIntervalMin(Number(e.target.value))}
         />
         <Select
-          label="Category"
+          label={t("settings.rssFeedEditor.category")}
           value={category}
           options={[
-            { value: "", label: "None, let the category matching decide" },
+            {
+              value: "",
+              label: t("settings.rssFeedEditor.category.none"),
+            },
             ...[
               ...new Set([...categories, ...(category ? [category] : [])]),
             ].map((c) => ({ value: c, label: c })),
           ]}
-          hint="A rule can set another one"
+          hint={t("settings.rssFeedEditor.category.hint")}
           error={err("category")}
           onChange={(e) => setCategory(e.target.value)}
         />
         <Select
-          label="Priority"
+          label={t("settings.rssFeedEditor.priority")}
           value={priority}
           options={PRIORITIES}
           error={err("priority")}
@@ -262,19 +273,17 @@ export function RssFeedEditor({
       </div>
       <div className="gz-set-switches">
         <Switch
-          label="Enabled"
+          label={t("common.enabled")}
           checked={enabled}
           onChange={(e) => setEnabled(e.target.checked)}
         />
         <Switch
-          label="Take the backlog on the first fetch"
+          label={t("settings.rssFeedEditor.backlog")}
           checked={backlog}
           onChange={(e) => setBacklog(e.target.checked)}
         />
         <p className="gz-set-note">
-          Off, the first fetch only marks what the feed lists as seen. On, the
-          items it lists are checked against the rules as if they were new, up
-          to 100 per fetch.
+          {t("settings.rssFeedEditor.backlog.hint")}
         </p>
       </div>
       <div className="gz-hook-actions">
@@ -285,7 +294,7 @@ export function RssFeedEditor({
           disabled={!url.trim() || viewer}
           onClick={() => void check()}
         >
-          Check the feed
+          {t("settings.rssFeedEditor.check")}
         </Button>
         {checked && (
           <span className="hint" role="status">

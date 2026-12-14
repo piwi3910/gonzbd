@@ -1,3 +1,4 @@
+import { t } from "../i18n/index.ts";
 import { useState } from "react";
 import { api } from "../api/client.ts";
 import { isCancelled, passkeyRegister } from "../auth/webauthn.ts";
@@ -29,7 +30,7 @@ export function ReauthFields({
   return (
     <>
       <Input
-        label="Current password"
+        label={t("settings.signInDialogs.currentPassword")}
         type="password"
         autoComplete="current-password"
         value={password}
@@ -37,7 +38,7 @@ export function ReauthFields({
       />
       {needCode && (
         <Input
-          label="Two-factor code"
+          label={t("settings.signInDialogs.twoFactorCode")}
           inputMode="numeric"
           autoComplete="one-time-code"
           maxLength={6}
@@ -90,14 +91,14 @@ export function AddPasskey({
 
   return (
     <Modal
-      title="Add a passkey"
-      description="Your device asks for Touch ID, Windows Hello, a PIN or a security key."
+      title={t("settings.signInDialogs.addPasskey.title")}
+      description={t("settings.signInDialogs.addPasskey.description")}
       onClose={onClose}
       width={440}
       actions={
         <>
           <Button variant="ghost" size="sm" onClick={onClose}>
-            Cancel
+            {t("common.cancel")}
           </Button>
           <Button
             size="sm"
@@ -105,16 +106,16 @@ export function AddPasskey({
             disabled={busy || !password || (needCode && code.length < 6)}
             onClick={() => void create()}
           >
-            Create passkey
+            {t("settings.signInDialogs.createPasskey")}
           </Button>
         </>
       }
     >
       <div className="gz-set-form">
         <Input
-          label="Name"
-          placeholder="MacBook Pro"
-          hint="So you can tell your passkeys apart. Optional."
+          label={t("settings.signInDialogs.name")}
+          placeholder={t("settings.signInDialogs.name.placeholder")}
+          hint={t("settings.signInDialogs.name.hint")}
           autoComplete="off"
           value={name}
           onChange={(e) => setName(e.target.value)}
@@ -166,14 +167,16 @@ export function RemovePasskey({
 
   return (
     <Modal
-      title={`Remove the passkey ${passkey.name}?`}
-      description="Enter your password to confirm. You can no longer sign in with it."
+      title={t("settings.signInDialogs.removePasskey.title", {
+        name: passkey.name,
+      })}
+      description={t("settings.signInDialogs.removePasskey.description")}
       onClose={onClose}
       width={440}
       actions={
         <>
           <Button variant="ghost" size="sm" onClick={onClose}>
-            Cancel
+            {t("common.cancel")}
           </Button>
           <Button
             variant="danger"
@@ -181,7 +184,7 @@ export function RemovePasskey({
             disabled={busy || !password || (needCode && code.length < 6)}
             onClick={() => void remove()}
           >
-            Remove passkey
+            {t("settings.signInDialogs.removePasskey")}
           </Button>
         </>
       }
@@ -215,8 +218,10 @@ export function ChangePassword({
 
   async function save() {
     if (next.length < 8)
-      return setError("The new password must be at least 8 characters");
-    if (next !== confirm) return setError("The new passwords do not match");
+      return setError(t("settings.signInDialogs.password.tooShort"));
+    if (next !== confirm) {
+      return setError(t("settings.signInDialogs.password.mismatch"));
+    }
     setBusy(true);
     setError("");
     try {
@@ -233,37 +238,37 @@ export function ChangePassword({
 
   return (
     <Modal
-      title="Change password"
+      title={t("settings.signInDialogs.changePassword")}
       onClose={onClose}
       width={440}
       actions={
         <>
           <Button variant="ghost" size="sm" onClick={onClose}>
-            Cancel
+            {t("common.cancel")}
           </Button>
           <Button size="sm" disabled={busy} onClick={() => void save()}>
-            Change password
+            {t("settings.signInDialogs.changePassword")}
           </Button>
         </>
       }
     >
       <div className="gz-set-form">
         <Input
-          label="Current password"
+          label={t("settings.signInDialogs.currentPassword")}
           type="password"
           autoComplete="current-password"
           value={current}
           onChange={(e) => setCurrent(e.target.value)}
         />
         <Input
-          label="New password"
+          label={t("settings.signInDialogs.newPassword")}
           type="password"
           autoComplete="new-password"
           value={next}
           onChange={(e) => setNext(e.target.value)}
         />
         <Input
-          label="Confirm new password"
+          label={t("settings.signInDialogs.confirmPassword")}
           type="password"
           autoComplete="new-password"
           value={confirm}
@@ -333,17 +338,20 @@ export function EnrolTotp({
   async function copyCodes() {
     try {
       await navigator.clipboard.writeText((codes ?? []).join("\n"));
-      push({ tone: "good", title: "Recovery codes copied" });
+      push({ tone: "good", title: t("settings.signInDialogs.codesCopied") });
     } catch {
-      push({ tone: "warn", title: "Could not copy the recovery codes" });
+      push({
+        tone: "warn",
+        title: t("settings.signInDialogs.codesCopyFailed"),
+      });
     }
   }
 
   if (codes)
     return (
       <Modal
-        title="Save your recovery codes"
-        description="Each code signs you in once if you lose your authenticator. They are shown only now."
+        title={t("settings.signInDialogs.recovery.title")}
+        description={t("settings.signInDialogs.recovery.description")}
         onClose={onDone}
         width={460}
         actions={
@@ -354,15 +362,18 @@ export function EnrolTotp({
               icon="copy"
               onClick={() => void copyCodes()}
             >
-              Copy codes
+              {t("settings.signInDialogs.recovery.copy")}
             </Button>
             <Button size="sm" onClick={onDone}>
-              I saved them
+              {t("settings.signInDialogs.recovery.saved")}
             </Button>
           </>
         }
       >
-        <ul className="gz-set-codes" aria-label="Recovery codes">
+        <ul
+          className="gz-set-codes"
+          aria-label={t("settings.signInDialogs.recovery.aria")}
+        >
           {codes.map((c) => (
             <li key={c} className="gz-mono">
               {c}
@@ -374,14 +385,14 @@ export function EnrolTotp({
 
   return (
     <Modal
-      title="Turn on two-factor"
-      description="Add this account to an authenticator app, then enter the code it shows."
+      title={t("settings.signInDialogs.enrol.title")}
+      description={t("settings.signInDialogs.enrol.description")}
       onClose={onClose}
       width={500}
       actions={
         <>
           <Button variant="ghost" size="sm" onClick={onClose}>
-            Cancel
+            {t("common.cancel")}
           </Button>
           {enrol ? (
             <Button
@@ -389,7 +400,7 @@ export function EnrolTotp({
               disabled={busy || code.trim().length < 6}
               onClick={() => void confirm()}
             >
-              Confirm code
+              {t("settings.signInDialogs.enrol.confirm")}
             </Button>
           ) : (
             <Button
@@ -397,7 +408,7 @@ export function EnrolTotp({
               disabled={busy || !password}
               onClick={() => void start()}
             >
-              Start
+              {t("settings.signInDialogs.enrol.start")}
             </Button>
           )}
         </>
@@ -406,22 +417,22 @@ export function EnrolTotp({
       {enrol ? (
         <div className="gz-set-form">
           <Input
-            label="Secret"
+            label={t("settings.signInDialogs.enrol.secret")}
             mono
             readOnly
             value={enrol.secret}
-            hint="Type it into your authenticator app if you cannot open the link below."
+            hint={t("settings.signInDialogs.enrol.secret.hint")}
             onFocus={(e) => e.target.select()}
           />
           <Input
-            label="Setup link (otpauth)"
+            label={t("settings.signInDialogs.enrol.link")}
             mono
             readOnly
             value={enrol.otpauthUrl}
             onFocus={(e) => e.target.select()}
           />
           <Input
-            label="Code from the app"
+            label={t("settings.signInDialogs.enrol.appCode")}
             inputMode="numeric"
             autoComplete="one-time-code"
             maxLength={6}
@@ -434,8 +445,7 @@ export function EnrolTotp({
       ) : (
         <>
           <p className="gz-set-note">
-            After a password, sign-in asks for a 6-digit code. A passkey never
-            does.
+            {t("settings.signInDialogs.enrol.note")}
           </p>
           <div className="gz-set-form">
             <ReauthFields
@@ -481,14 +491,14 @@ export function DisableTotp({
 
   return (
     <Modal
-      title="Turn off two-factor?"
-      description="Enter your password to confirm. Your recovery codes stop working."
+      title={t("settings.signInDialogs.disable.title")}
+      description={t("settings.signInDialogs.disable.description")}
       onClose={onClose}
       width={440}
       actions={
         <>
           <Button variant="ghost" size="sm" onClick={onClose}>
-            Cancel
+            {t("common.cancel")}
           </Button>
           <Button
             variant="danger"
@@ -496,14 +506,14 @@ export function DisableTotp({
             disabled={busy || !password}
             onClick={() => void disable()}
           >
-            Turn off
+            {t("settings.signInDialogs.disable.button")}
           </Button>
         </>
       }
     >
       <div className="gz-set-form">
         <Input
-          label="Password"
+          label={t("settings.signInDialogs.password")}
           type="password"
           autoComplete="current-password"
           value={password}

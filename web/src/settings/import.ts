@@ -1,4 +1,5 @@
 // Shapes of internal/sabimport (plan.go, importer.go) as the import page uses them.
+import { t } from "../i18n/index.ts";
 
 export interface Item {
   area: string;
@@ -201,6 +202,11 @@ export const categoryStatus = (c: CategoryPlan): "new" | "same" | "changes" =>
 export const keyStatus = (k: KeyPlan): "new" | "same" | "changes" =>
   k.status ?? (k.conflict ? "changes" : k.present ? "same" : "new");
 
+/** The row this page adds itself, or the one the server sends under its English label. */
+const isQueueAndHistory = (r: UnsupportedGroup) =>
+  /queue and history/i.test(r.label) ||
+  r.label === t("settings.import.queueAndHistory");
+
 /** The rows of the "Not imported" card: the server's groups, or the unsupported items grouped by area. */
 export function unsupportedRows(p: Preview): UnsupportedGroup[] {
   const rows =
@@ -220,21 +226,21 @@ export function unsupportedRows(p: Preview): UnsupportedGroup[] {
               return acc;
             }, {}),
         );
-  if (!rows.some((r) => /queue and history/i.test(r.label)))
+  if (!rows.some(isQueueAndHistory))
     rows.push({
-      label: "Queue and history",
+      label: t("settings.import.queueAndHistory"),
       count: 0,
-      reason: "Never migrated, by design",
+      reason: t("settings.import.neverMigrated"),
     });
   return rows;
 }
 
 /** "Scripts, RSS, sorting, 2 more" for the card of unsupported settings. */
 export function unsupportedSummary(rows: UnsupportedGroup[]): string {
-  const real = rows.filter(
-    (r) => r.count > 0 || !/queue and history/i.test(r.label),
-  );
+  const real = rows.filter((r) => r.count > 0 || !isQueueAndHistory(r));
   const head = real.slice(0, 3).map((r) => r.label.split(/[ (]/)[0]!);
   const rest = real.length - head.length;
-  return rest > 0 ? `${head.join(", ")}, ${rest} more` : head.join(", ");
+  return rest > 0
+    ? t("settings.import.summaryMore", { list: head.join(", "), count: rest })
+    : head.join(", ");
 }

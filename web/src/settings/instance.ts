@@ -1,4 +1,5 @@
 // Types of the General, Network and proxy and About panes (GONZBD-154).
+import { locale } from "../format.ts";
 
 export interface GeneralSettings {
   instance_name: string;
@@ -62,7 +63,7 @@ export function timeZones(current: string): string[] {
 /** The date and time now in an IANA zone, or "" when the browser does not know the zone. */
 export function formatZoneNow(zone: string, now: Date): string {
   try {
-    const f = new Intl.DateTimeFormat("en-GB", {
+    const f = new Intl.DateTimeFormat(locale() === "en" ? "en-GB" : locale(), {
       timeZone: zone,
       weekday: "short",
       day: "numeric",

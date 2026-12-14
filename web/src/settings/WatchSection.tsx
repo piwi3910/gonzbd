@@ -1,3 +1,4 @@
+import { t } from "../i18n/index.ts";
 import { useEffect, useState } from "react";
 import { api } from "../api/client.ts";
 import {
@@ -22,12 +23,16 @@ export interface WatchSettings {
   last_scan: { at: string; added: number; failed: number } | null;
 }
 
-const files = (n: number) => `${n} ${n === 1 ? "file" : "files"}`;
-
 function lastScanText(s: WatchSettings["last_scan"]): string {
-  if (!s) return "Not scanned yet";
-  const failed = s.failed > 0 ? `, ${files(s.failed)} rejected` : "";
-  return `${files(s.added)} added at ${formatClock(s.at)}${failed}`;
+  if (!s) return t("settings.watchSection.lastScan.never");
+  const time = formatClock(s.at);
+  return s.failed > 0
+    ? t("settings.watchSection.lastScan.addedRejected", {
+        added: s.added,
+        time,
+        failed: s.failed,
+      })
+    : t("settings.watchSection.lastScan.added", { added: s.added, time });
 }
 
 /** The watched folder: where NZB files are dropped, how often it is scanned. */
@@ -53,7 +58,7 @@ export function WatchSection({ push }: { push: Push }) {
         loading={w.loading}
         error={w.error}
         onRetry={w.reload}
-        what="the watched folder"
+        what={t("settings.watchSection.what")}
       />
     );
   }
@@ -61,7 +66,7 @@ export function WatchSection({ push }: { push: Push }) {
   async function save() {
     const n = Number(interval);
     if (!/^\d+$/.test(interval.trim()) || n < 1 || n > 3600) {
-      setErrors({ interval: "Enter whole seconds from 1 to 3600." });
+      setErrors({ interval: t("settings.watchSection.intervalRule") });
       return;
     }
     setErrors({});
@@ -78,12 +83,20 @@ export function WatchSection({ push }: { push: Push }) {
       w.set(next);
       push({
         tone: "good",
-        title: next.path ? "Watched folder saved" : "Watched folder turned off",
+        title: next.path
+          ? t("settings.watchSection.saved")
+          : t("settings.watchSection.turnedOff"),
       });
     } catch (e) {
       const f = errorField(e);
       if (f) setErrors({ [f]: errorText(e) });
-      else push({ tone: "bad", title: "Could not save", body: errorText(e) });
+      else {
+        push({
+          tone: "bad",
+          title: t("common.couldNotSave"),
+          body: errorText(e),
+        });
+      }
     } finally {
       setBusy(false);
     }
@@ -99,11 +112,18 @@ export function WatchSection({ push }: { push: Push }) {
       w.set({ ...data!, last_scan: r });
       push({
         tone: r.failed > 0 ? "warn" : "good",
-        title: `${files(r.added)} added`,
-        body: r.failed > 0 ? `${files(r.failed)} could not be added.` : "",
+        title: t("settings.watchSection.scan.added", { count: r.added }),
+        body:
+          r.failed > 0
+            ? t("settings.watchSection.scan.failed", { count: r.failed })
+            : "",
       });
     } catch (e) {
-      push({ tone: "bad", title: "The scan failed", body: errorText(e) });
+      push({
+        tone: "bad",
+        title: t("settings.watchSection.scan.error"),
+        body: errorText(e),
+      });
     } finally {
       setBusy(false);
     }
@@ -111,28 +131,30 @@ export function WatchSection({ push }: { push: Push }) {
 
   return (
     <SettingsSection
-      title="Watched folder"
-      description="NZB files dropped here are added and then moved to processed/"
+      title={t("settings.watchSection.title")}
+      description={t("settings.watchSection.description")}
       footer={
         <Button
           size="sm"
           icon="check"
-          aria-label="Save watched folder"
+          aria-label={t("settings.watchSection.save.aria")}
           disabled={busy}
           onClick={() => void save()}
         >
-          Save
+          {t("common.save")}
         </Button>
       }
       footerNote={
         data.source === "config"
-          ? "The folder comes from the container configuration until you save one here"
+          ? t("settings.watchSection.fromConfig")
           : undefined
       }
     >
       <SettingsRow
-        label="Folder"
-        description={`Scanned every ${data.interval_seconds} s. Leave empty to turn watching off`}
+        label={t("settings.watchSection.folder")}
+        description={t("settings.watchSection.folder.hint", {
+          seconds: data.interval_seconds,
+        })}
       >
         <div className="gz-set-w--path">
           <PathInput
@@ -141,14 +163,14 @@ export function WatchSection({ push }: { push: Push }) {
             value={path}
             placeholder="/watch"
             error={errors.path}
-            aria-label="Watched folder"
+            aria-label={t("settings.watchSection.folder.aria")}
             onChange={(e) => setPath(e.target.value)}
           />
         </div>
       </SettingsRow>
       <SettingsRow
-        label="Scan interval"
-        description="Seconds between scans, 1 to 3600"
+        label={t("settings.watchSection.interval")}
+        description={t("settings.watchSection.interval.hint")}
       >
         <div className="gz-set-w gz-set-w--120">
           <Input
@@ -157,22 +179,25 @@ export function WatchSection({ push }: { push: Push }) {
             inputMode="numeric"
             value={interval}
             error={errors.interval}
-            aria-label="Scan interval in seconds"
+            aria-label={t("settings.watchSection.interval.aria")}
             onChange={(e) => setIntervalText(e.target.value)}
           />
         </div>
       </SettingsRow>
       <SettingsRow
-        label="Category from subfolder"
-        description="/watch/tv/x.nzb goes to the tv category"
+        label={t("settings.watchSection.sub")}
+        description={t("settings.watchSection.sub.hint")}
       >
         <Switch
           checked={sub}
-          aria-label="Category from subfolder"
+          aria-label={t("settings.watchSection.sub")}
           onChange={(e) => setSub(e.target.checked)}
         />
       </SettingsRow>
-      <SettingsRow label="Last scan" description={lastScanText(data.last_scan)}>
+      <SettingsRow
+        label={t("settings.watchSection.lastScan")}
+        description={lastScanText(data.last_scan)}
+      >
         <Button
           variant="secondary"
           size="sm"
@@ -180,7 +205,7 @@ export function WatchSection({ push }: { push: Push }) {
           disabled={busy || !data.enabled}
           onClick={() => void scan()}
         >
-          Scan now
+          {t("settings.watchSection.scanNow")}
         </Button>
       </SettingsRow>
     </SettingsSection>

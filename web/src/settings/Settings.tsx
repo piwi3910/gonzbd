@@ -11,6 +11,7 @@ import { BackupPane } from "./BackupPane.tsx";
 import { PlannedPane, type Push } from "./common.tsx";
 import { DownloadsPane } from "./DownloadsPane.tsx";
 import { GeneralPane } from "./GeneralPane.tsx";
+import { t } from "../i18n/index.ts";
 import { errorText } from "./helpers.ts";
 import { IntegrationsPane } from "./IntegrationsPane.tsx";
 import { NetworkPane } from "./NetworkPane.tsx";
@@ -80,7 +81,7 @@ function Body({
     <PlannedPane
       title={paneLabel(pane)}
       icon="construction"
-      text="This pane is not built yet."
+      text={t("settings.settings.notBuilt")}
     />
   );
 }
@@ -105,12 +106,16 @@ export function Settings({
       });
       push({
         tone: "good",
-        title: "Backup made",
-        body: `${b.name} is in the list on Backup and import.`,
+        title: t("settings.settings.backupMade"),
+        body: t("settings.settings.backupMade.body", { name: b.name }),
       });
       setTick((t) => t + 1);
     } catch (e) {
-      push({ tone: "bad", title: "The backup failed", body: errorText(e) });
+      push({
+        tone: "bad",
+        title: t("settings.settings.backupFailed"),
+        body: errorText(e),
+      });
     } finally {
       setBusy(false);
     }
@@ -119,9 +124,9 @@ export function Settings({
   return (
     <>
       <PageHead
-        eyebrow="Configuration"
-        title="Settings"
-        sub="Changes apply when saved; each section shows what it affects"
+        eyebrow={t("settings.settings.eyebrow")}
+        title={t("settings.settings.title")}
+        sub={t("settings.settings.sub")}
         actions={
           <>
             <Button
@@ -130,7 +135,7 @@ export function Settings({
               icon="folder-input"
               onClick={() => navigate("import")}
             >
-              Import sabnzbd.ini
+              {t("settings.settings.importIni")}
             </Button>
             <Button
               variant="secondary"
@@ -139,7 +144,7 @@ export function Settings({
               disabled={busy}
               onClick={() => void backUp()}
             >
-              Back up now
+              {t("settings.settings.backUpNow")}
             </Button>
           </>
         }

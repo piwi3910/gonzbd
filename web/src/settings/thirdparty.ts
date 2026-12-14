@@ -1,3 +1,5 @@
+import { t } from "../i18n/index.ts";
+import { lazyLabels } from "./webhooks.ts";
 // Types and helpers of the 3rd-party integrations (GONZBD-211).
 
 export interface IntegrationRule {
@@ -116,21 +118,31 @@ export const GROUPS = [
   "Custom",
 ];
 
-export const TRIGGER_LABELS: Record<string, string> = {
-  "job.added": "Job added",
-  "job.completed": "Job completed",
-  "job.failed": "Job failed",
-  "queue.finished": "Queue finished",
-  "queue.paused": "Queue paused",
-  "queue.resumed": "Queue resumed",
-  "disk.low": "Disk low",
-  "server.down": "Server down",
-  "quota.low": "Server quota",
-  "update.available": "Update available",
-  test: "Test",
-};
+export const TRIGGER_LABELS: Record<string, string> = lazyLabels({
+  "job.added": "settings.webhooks.event.jobAdded",
+  "job.completed": "settings.webhooks.event.jobCompleted",
+  "job.failed": "settings.webhooks.event.jobFailed",
+  "queue.finished": "settings.webhooks.event.queueFinished",
+  "queue.paused": "settings.webhooks.event.queuePaused",
+  "queue.resumed": "settings.webhooks.event.queueResumed",
+  "disk.low": "settings.webhooks.event.diskLow",
+  "server.down": "settings.webhooks.event.serverDown",
+  "quota.low": "settings.webhooks.event.quotaLow",
+  "update.available": "settings.webhooks.event.updateAvailable",
+  test: "settings.thirdParty.trigger.test",
+});
 
-export const triggerLabel = (t: string) => TRIGGER_LABELS[t] ?? t;
+export const triggerLabel = (trigger: string) =>
+  TRIGGER_LABELS[trigger] ?? trigger;
+
+/** The heading of a group of apps; GROUPS stay the names the server uses. */
+const GROUP_LABELS = lazyLabels({
+  "Media servers": "settings.thirdParty.group.mediaServers",
+  "*arr apps": "settings.thirdParty.group.arr",
+  "Home automation": "settings.thirdParty.group.homeAutomation",
+  Custom: "settings.thirdParty.group.custom",
+});
+export const groupLabel = (g: string) => GROUP_LABELS[g] ?? g;
 
 /** The app of a kind, or a stand-in for one the server does not list. */
 export function appOf(apps: IntegrationApp[], kind: string): IntegrationApp {
@@ -148,11 +160,14 @@ export function appOf(apps: IntegrationApp[], kind: string): IntegrationApp {
 
 /** "Scan the finished download on job completed, refresh monitored downloads on job failed". */
 export function rulesSummary(app: IntegrationApp, rules: IntegrationRule[]) {
-  if (rules.length === 0) return "No triggers";
+  if (rules.length === 0) return t("settings.thirdParty.noTriggers");
   return rules
     .map((r) => {
       const a = app.actions.find((x) => x.key === r.action)?.label ?? r.action;
-      return `${a} when ${triggerLabel(r.trigger).toLowerCase()}`;
+      return t("settings.thirdParty.rule", {
+        action: a,
+        trigger: triggerLabel(r.trigger).toLowerCase(),
+      });
     })
     .join("; ");
 }

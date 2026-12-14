@@ -2,6 +2,7 @@ import { useEffect, useId, useState, type SyntheticEvent } from "react";
 import { api, ApiError } from "../api/client.ts";
 import { Alert, Badge, Button, Stepper } from "../ds/index.ts";
 import { formatDate } from "../format.ts";
+import { t } from "../i18n/index.ts";
 import { navigate } from "../router.ts";
 import { PageHead } from "../shell/PageHead.tsx";
 import { Box } from "./common.tsx";
@@ -15,7 +16,12 @@ import {
 import { ImportReview } from "./ImportReview.tsx";
 import "./panes.css";
 
-const STEPS = ["Upload sabnzbd.ini", "Review", "Map paths", "Apply"];
+const steps = () => [
+  t("settings.importPage.step.upload"),
+  t("settings.importPage.step.review"),
+  t("settings.importPage.step.mapPaths"),
+  t("settings.importPage.step.apply"),
+];
 
 type Step =
   | { kind: "upload" }
@@ -31,7 +37,7 @@ function Upload({ onPreview }: { onPreview: (p: Preview) => void }) {
   async function submit(e: SyntheticEvent) {
     e.preventDefault();
     if (!file) {
-      setError("Choose your sabnzbd.ini file first.");
+      setError(t("settings.importPage.chooseFile"));
       return;
     }
     setError("");
@@ -57,17 +63,17 @@ function Upload({ onPreview }: { onPreview: (p: Preview) => void }) {
   return (
     <Box
       pad
-      title="Upload your configuration"
-      sub="Brings over servers, categories, API keys, RSS feeds with their filters, folders and the speed limit from a sabnzbd.ini file. Your queue and history are not imported and no scripts are run."
+      title={t("settings.importPage.upload.title")}
+      sub={t("settings.importPage.upload.sub")}
     >
       <form
         className="gz-set-file"
         onSubmit={(e) => void submit(e)}
-        aria-label="Upload sabnzbd.ini"
+        aria-label={t("settings.importPage.upload.aria")}
         noValidate
       >
         <label htmlFor={id} style={{ fontSize: 12 }}>
-          SABnzbd config file (sabnzbd.ini)
+          {t("settings.importPage.upload.label")}
         </label>
         <input
           id={id}
@@ -78,7 +84,9 @@ function Upload({ onPreview }: { onPreview: (p: Preview) => void }) {
           onChange={(e) => setFile(e.target.files?.[0] ?? null)}
         />
         <Button type="submit" size="sm" icon="eye" disabled={busy}>
-          {busy ? "Reading…" : "Preview import"}
+          {busy
+            ? t("settings.importPage.reading")
+            : t("settings.importPage.preview")}
         </Button>
       </form>
       {error && (
@@ -100,39 +108,62 @@ function ResultView({
   onRollback: () => void;
 }) {
   const rows = [
-    ...result.servers.map((a) => ({ kind: "Server", ...a })),
-    ...result.categories.map((a) => ({ kind: "Category", ...a })),
-    ...result.api_keys.map((a) => ({ kind: "API key", ...a })),
-    ...(result.feeds ?? []).map((a) => ({ kind: "RSS feed", ...a })),
-    ...(result.folders ?? []).map((a) => ({ kind: "Folder", ...a })),
-    ...(result.bandwidth ? [{ kind: "Speed limit", ...result.bandwidth }] : []),
+    ...result.servers.map((a) => ({
+      kind: t("settings.importPage.kind.server"),
+      ...a,
+    })),
+    ...result.categories.map((a) => ({
+      kind: t("settings.importPage.kind.category"),
+      ...a,
+    })),
+    ...result.api_keys.map((a) => ({
+      kind: t("settings.importPage.kind.apiKey"),
+      ...a,
+    })),
+    ...(result.feeds ?? []).map((a) => ({
+      kind: t("settings.importPage.kind.rssFeed"),
+      ...a,
+    })),
+    ...(result.folders ?? []).map((a) => ({
+      kind: t("settings.importPage.kind.folder"),
+      ...a,
+    })),
+    ...(result.bandwidth
+      ? [
+          {
+            kind: t("settings.importPage.kind.speedLimit"),
+            ...result.bandwidth,
+          },
+        ]
+      : []),
   ];
   return (
     <>
-      <Alert tone="good" title="Import finished.">
+      <Alert tone="good" title={t("settings.importPage.finished")}>
         {result.backup
-          ? `A backup named ${result.backup} was made first. `
+          ? t("settings.importPage.backupMade", { name: result.backup })
           : ""}
-        Change the host in the apps that use the API to this one so they use
-        gonzbd.
+        {t("settings.importPage.changeHost")}
       </Alert>
-      <Box plain title="What was imported">
+      <Box plain title={t("settings.importPage.imported")}>
         <div
           className="gz-set-box__scroll"
           tabIndex={0}
           role="region"
-          aria-label="What was imported"
+          aria-label={t("settings.importPage.imported")}
         >
           <table
             className="az-table gz-t gz-set-table"
             style={{ width: "100%" }}
           >
-            <caption className="sr-only">What was imported</caption>
+            <caption className="sr-only">
+              {t("settings.importPage.imported")}
+            </caption>
             <thead>
               <tr>
-                <th scope="col">Item</th>
-                <th scope="col">Name</th>
-                <th scope="col">Outcome</th>
+                <th scope="col">{t("settings.importPage.col.item")}</th>
+                <th scope="col">{t("common.name")}</th>
+                <th scope="col">{t("settings.importPage.col.outcome")}</th>
               </tr>
             </thead>
             <tbody>
@@ -153,14 +184,18 @@ function ResultView({
         </div>
       </Box>
       {result.server_checks.length > 0 && (
-        <Box pad title="Server connection checks">
+        <Box pad title={t("settings.importPage.checks.servers")}>
           {result.server_checks.map((c) => (
             <div className="gz-set-kv" key={c.name}>
               <span>
                 {c.name} ({c.host}:{c.port})
               </span>
               <span className={c.ok || c.skipped ? "" : "gz-set-err"}>
-                {c.ok ? "Connected. " : c.skipped ? "Skipped. " : "Failed. "}
+                {c.ok
+                  ? t("settings.importPage.check.connected")
+                  : c.skipped
+                    ? t("settings.importPage.check.skipped")
+                    : t("settings.importPage.check.failed")}
                 {c.message}
               </span>
             </div>
@@ -168,12 +203,16 @@ function ResultView({
         </Box>
       )}
       {result.path_checks.length > 0 && (
-        <Box pad title="Folder checks">
+        <Box pad title={t("settings.importPage.checks.folders")}>
           {result.path_checks.map((c) => (
             <div className="gz-set-kv" key={c.role}>
               <span className="gz-mono">{c.path}</span>
               <span className={c.ok || c.skipped ? "" : "gz-set-err"}>
-                {c.ok ? "Ok. " : c.skipped ? "Skipped. " : "Problem. "}
+                {c.ok
+                  ? t("settings.importPage.check.ok")
+                  : c.skipped
+                    ? t("settings.importPage.check.skipped")
+                    : t("settings.importPage.check.problem")}
                 {c.message}
               </span>
             </div>
@@ -186,9 +225,7 @@ function ResultView({
         </Alert>
       ))}
       <div className="az-card gz-set-endbar">
-        <span className="gz-set-note">
-          Undo from Settings › Backup and import any time.
-        </span>
+        <span className="gz-set-note">{t("settings.importPage.undo")}</span>
         <span style={{ display: "flex", gap: 8 }}>
           {result.rollback_available && (
             <Button
@@ -198,7 +235,7 @@ function ResultView({
               disabled={busy}
               onClick={onRollback}
             >
-              Roll back this import
+              {t("settings.importPage.rollback")}
             </Button>
           )}
           <Button
@@ -206,7 +243,7 @@ function ResultView({
             icon="check"
             onClick={() => navigate("settings", "backup")}
           >
-            Done
+            {t("common.done")}
           </Button>
         </span>
       </div>
@@ -248,7 +285,9 @@ export function ImportPage() {
       setStep({ kind: "upload" });
       await loadLast();
     } catch (e) {
-      setError(`Could not roll back: ${errorText(e)}`);
+      setError(
+        t("settings.importPage.rollbackFailed", { error: errorText(e) }),
+      );
     } finally {
       setBusy(false);
     }
@@ -266,9 +305,9 @@ export function ImportPage() {
   return (
     <>
       <PageHead
-        eyebrow="Configuration"
-        title="Import from SABnzbd"
-        sub="Nothing is saved until you apply. A rollback copy of your current settings is kept."
+        eyebrow={t("settings.importPage.eyebrow")}
+        title={t("settings.importPage.title")}
+        sub={t("settings.importPage.sub")}
         actions={
           <Button
             variant="ghost"
@@ -279,21 +318,24 @@ export function ImportPage() {
               navigate("settings", "backup");
             }}
           >
-            Cancel import
+            {t("settings.importPage.cancel")}
           </Button>
         }
       />
       <div className="gz-set-body">
-        <section className="az-card gz-set-box__pad" aria-label="Progress">
-          <Stepper steps={STEPS} current={current} />
+        <section
+          className="az-card gz-set-box__pad"
+          aria-label={t("settings.importPage.progress")}
+        >
+          <Stepper steps={steps()} current={current} />
         </section>
         {unavailable && (
-          <Alert tone="warn" title="Import is not available">
-            SABnzbd import is not available on this server.
+          <Alert tone="warn" title={t("settings.importPage.unavailable.title")}>
+            {t("settings.importPage.unavailable.body")}
           </Alert>
         )}
         {error && (
-          <Alert tone="bad" title="Something went wrong">
+          <Alert tone="bad" title={t("settings.importPage.wrong")}>
             {error}
           </Alert>
         )}
@@ -305,8 +347,10 @@ export function ImportPage() {
             {last && !last.rolled_back_at && (
               <Box
                 pad
-                title="Last import"
-                sub={`Applied ${formatDate(last.applied_at)}.`}
+                title={t("settings.importPage.last.title")}
+                sub={t("settings.importPage.last.sub", {
+                  when: formatDate(last.applied_at),
+                })}
               >
                 {last.rollback_available ? (
                   <div>
@@ -317,13 +361,12 @@ export function ImportPage() {
                       disabled={busy}
                       onClick={() => void rollback(last.id)}
                     >
-                      Roll back this import
+                      {t("settings.importPage.rollback")}
                     </Button>
                   </div>
                 ) : (
                   <p className="gz-set-note">
-                    It can no longer be rolled back because settings changed
-                    afterwards.
+                    {t("settings.importPage.last.noRollback")}
                   </p>
                 )}
               </Box>

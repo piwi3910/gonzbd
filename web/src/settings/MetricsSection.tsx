@@ -7,6 +7,7 @@ import {
   SettingsSection,
   Switch,
 } from "../ds/index.ts";
+import { t } from "../i18n/index.ts";
 import type { Push } from "./common.tsx";
 import { errorText } from "./helpers.ts";
 
@@ -39,7 +40,7 @@ export function MetricsSection({ push }: { push: Push }) {
       else
         push({
           tone: "bad",
-          title: "Could not load the metrics settings",
+          title: t("settings.metricsSection.loadFailed"),
           body: errorText(e),
         });
     }
@@ -62,7 +63,7 @@ export function MetricsSection({ push }: { push: Push }) {
     } catch (e) {
       push({
         tone: "bad",
-        title: "Could not save the metrics settings",
+        title: t("settings.metricsSection.saveFailed"),
         body: errorText(e),
       });
       return false;
@@ -84,8 +85,8 @@ export function MetricsSection({ push }: { push: Push }) {
       push({
         tone: "good",
         title: v.grafana_url
-          ? "Grafana address saved"
-          : "Grafana address cleared",
+          ? t("settings.metricsSection.grafanaSaved")
+          : t("settings.metricsSection.grafanaCleared"),
       });
     } catch (e) {
       setGrafanaErr(errorText(e));
@@ -95,32 +96,34 @@ export function MetricsSection({ push }: { push: Push }) {
   if (unavailable) return null;
   return (
     <SettingsSection
-      title="Metrics"
-      description="Prometheus format at /metrics for Grafana or any scraper"
+      title={t("settings.metricsSection.title")}
+      description={t("settings.metricsSection.description")}
     >
       <SettingsRow
-        label="Expose /metrics"
-        description="Needs the metrics key, or none from the trusted network"
+        label={t("settings.metricsSection.expose")}
+        description={t("settings.metricsSection.expose.hint")}
       >
         <Switch
-          aria-label="Expose /metrics"
+          aria-label={t("settings.metricsSection.expose")}
           checked={!!s?.enabled}
           disabled={!s || busy}
           onChange={(e) =>
             void save(
               { enabled: e.target.checked },
-              e.target.checked ? "/metrics is on" : "/metrics is off",
+              e.target.checked
+                ? t("settings.metricsSection.on")
+                : t("settings.metricsSection.off"),
             )
           }
         />
       </SettingsRow>
       {s?.enabled && (
         <SettingsRow
-          label="Trusted network"
-          description="Local addresses read /metrics without a key. Behind a proxy, list it as a trusted proxy first"
+          label={t("settings.metricsSection.trusted")}
+          description={t("settings.metricsSection.trusted.hint")}
         >
           <Switch
-            aria-label="Trusted network needs no key"
+            aria-label={t("settings.metricsSection.trusted.aria")}
             checked={s.trusted_network}
             disabled={busy}
             onChange={(e) => void save({ trusted_network: e.target.checked })}
@@ -128,15 +131,15 @@ export function MetricsSection({ push }: { push: Push }) {
         </SettingsRow>
       )}
       <SettingsRow
-        label="Grafana dashboard"
-        description="Link shown in Diagnostics"
+        label={t("settings.metricsSection.grafana")}
+        description={t("settings.metricsSection.grafana.hint")}
       >
         <span className="gz-chanrow__control">
           <div className="gz-set-w gz-set-w--260">
             <Input
               size="sm"
               mono
-              aria-label="Grafana address"
+              aria-label={t("settings.metricsSection.grafana.aria")}
               placeholder="https://grafana.lan/d/gonzbd"
               value={grafana}
               error={grafanaErr || undefined}
@@ -154,7 +157,7 @@ export function MetricsSection({ push }: { push: Push }) {
             download
           >
             <Icon name="file-down" size={13} />
-            Get dashboard JSON
+            {t("settings.metricsSection.getDashboard")}
           </a>
         </span>
       </SettingsRow>

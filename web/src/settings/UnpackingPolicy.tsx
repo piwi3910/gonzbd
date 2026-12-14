@@ -1,3 +1,4 @@
+import { t } from "../i18n/index.ts";
 import { useEffect, useState } from "react";
 import { api } from "../api/client.ts";
 import {
@@ -16,32 +17,69 @@ import type { PostProcessSettings } from "./PostProcessSection.tsx";
 
 /** What happens to an archive no password opens; categories may override it. */
 export const ENCRYPTED_ACTIONS = [
-  { value: "fail", label: "Fail the job" },
-  { value: "pause", label: "Pause and ask me" },
-  { value: "continue", label: "Continue, publish the archive as it is" },
+  {
+    value: "fail",
+    get label() {
+      return t("settings.unpackingPolicy.enc.fail");
+    },
+  },
+  {
+    value: "pause",
+    get label() {
+      return t("settings.unpackingPolicy.enc.pause");
+    },
+  },
+  {
+    value: "continue",
+    get label() {
+      return t("settings.unpackingPolicy.enc.continue");
+    },
+  },
 ];
 
 /** What happens to a job that duplicates another one; categories may override it. */
 export const DUPLICATE_ACTIONS = [
   {
     value: "refuse",
-    label: "Refuse an exact copy, add a similar release",
+    get label() {
+      return t("settings.unpackingPolicy.dup.refuse");
+    },
   },
-  { value: "allow", label: "Add it with a note" },
-  { value: "pause", label: "Add it paused and ask me" },
-  { value: "fail", label: "Add it as failed" },
-  { value: "backup", label: "Keep it as a backup" },
+  {
+    value: "allow",
+    get label() {
+      return t("settings.unpackingPolicy.dup.allow");
+    },
+  },
+  {
+    value: "pause",
+    get label() {
+      return t("settings.unpackingPolicy.dup.pause");
+    },
+  },
+  {
+    value: "fail",
+    get label() {
+      return t("settings.unpackingPolicy.dup.fail");
+    },
+  },
+  {
+    value: "backup",
+    get label() {
+      return t("settings.unpackingPolicy.dup.backup");
+    },
+  },
 ];
 
-const MODES = [
-  { value: "off", label: "Off" },
-  { value: "block", label: "Block the listed extensions" },
-  { value: "allow", label: "Allow only the listed extensions" },
+const modes = () => [
+  { value: "off", label: t("settings.unpackingPolicy.mode.off") },
+  { value: "block", label: t("settings.unpackingPolicy.mode.block") },
+  { value: "allow", label: t("settings.unpackingPolicy.mode.allow") },
 ];
 
-const UNWANTED_ACTIONS = [
-  { value: "pause", label: "Pause and ask me" },
-  { value: "fail", label: "Fail the job" },
+const unwantedActions = () => [
+  { value: "pause", label: t("settings.unpackingPolicy.enc.pause") },
+  { value: "fail", label: t("settings.unpackingPolicy.enc.fail") },
 ];
 
 /** One password per line, as the textarea shows them. */
@@ -73,7 +111,7 @@ export function UnpackingPolicy({ push }: { push: Push }) {
         loading={pp.loading}
         error={pp.error}
         onRetry={pp.reload}
-        what="unpacking settings"
+        what={t("settings.unpackingPolicy.what")}
       />
     );
   }
@@ -87,7 +125,7 @@ export function UnpackingPolicy({ push }: { push: Push }) {
     } catch (e) {
       push({
         tone: "bad",
-        title: "Could not show the list",
+        title: t("settings.unpackingPolicy.revealFailed"),
         body: errorText(e),
       });
     }
@@ -108,8 +146,9 @@ export function UnpackingPolicy({ push }: { push: Push }) {
     const errs: Record<string, string> = {};
     if (what === "passwords") {
       const n = /^\d+$/.test(tries.trim()) ? Number(tries) : 0;
-      if (n < 1 || n > 100)
-        errs.password_attempts = "Enter a number from 1 to 100.";
+      if (n < 1 || n > 100) {
+        errs.password_attempts = t("settings.unpackingPolicy.attemptsRule");
+      }
       body.password_attempts = n;
       if (text !== null) body.passwords = fromLines(text);
     }
@@ -127,15 +166,21 @@ export function UnpackingPolicy({ push }: { push: Push }) {
         tone: "good",
         title:
           what === "passwords"
-            ? "Password settings saved"
+            ? t("settings.unpackingPolicy.saved.passwords")
             : what === "duplicates"
-              ? "Duplicate handling saved"
-              : "Unwanted file settings saved",
+              ? t("settings.unpackingPolicy.saved.duplicates")
+              : t("settings.unpackingPolicy.saved.unwanted"),
       });
     } catch (e) {
       const f = errorField(e);
       if (f) setErrors({ [f]: errorText(e) });
-      else push({ tone: "bad", title: "Could not save", body: errorText(e) });
+      else {
+        push({
+          tone: "bad",
+          title: t("common.couldNotSave"),
+          body: errorText(e),
+        });
+      }
     } finally {
       setBusy("");
     }
@@ -148,11 +193,11 @@ export function UnpackingPolicy({ push }: { push: Push }) {
     <Button
       size="sm"
       icon="check"
-      aria-label={`Save ${label}`}
+      aria-label={t("settings.unpackingPolicy.save.aria", { what: label })}
       disabled={busy !== ""}
       onClick={() => void save(what)}
     >
-      Save
+      {t("common.save")}
     </Button>
   );
 
@@ -161,16 +206,19 @@ export function UnpackingPolicy({ push }: { push: Push }) {
   return (
     <>
       <SettingsSection
-        title="Encrypted archives"
-        description="Passwords from the job, then from your list, are tried in order; the one that works is kept on the job"
-        footer={saveBtn("passwords", "encrypted archive settings")}
+        title={t("settings.unpackingPolicy.enc.title")}
+        description={t("settings.unpackingPolicy.enc.description")}
+        footer={saveBtn(
+          "passwords",
+          t("settings.unpackingPolicy.section.passwords"),
+        )}
       >
         <SettingsRow
-          label="Password list"
+          label={t("settings.unpackingPolicy.list")}
           description={
             count === 0
-              ? "No passwords stored. One per line; stored as a secret and sealed in backups"
-              : `${count} ${count === 1 ? "password" : "passwords"} stored as a secret and sealed in backups; showing the list is recorded in the audit log`
+              ? t("settings.unpackingPolicy.list.none")
+              : t("settings.unpackingPolicy.list.count", { count })
           }
         >
           {text === null && count > 0 && (
@@ -180,7 +228,7 @@ export function UnpackingPolicy({ push }: { push: Push }) {
               icon="eye"
               onClick={() => void reveal()}
             >
-              Show and edit
+              {t("settings.unpackingPolicy.list.show")}
             </Button>
           )}
         </SettingsRow>
@@ -189,8 +237,8 @@ export function UnpackingPolicy({ push }: { push: Push }) {
             <Textarea
               mono
               rows={6}
-              label="Passwords, one per line"
-              aria-label="Passwords"
+              label={t("settings.unpackingPolicy.list.label")}
+              aria-label={t("settings.unpackingPolicy.list.aria")}
               spellCheck={false}
               autoComplete="off"
               value={text ?? ""}
@@ -201,8 +249,8 @@ export function UnpackingPolicy({ push }: { push: Push }) {
           </div>
         )}
         <SettingsRow
-          label="Passwords tried per archive"
-          description="Stops after this many from the list; the job's own password is not counted"
+          label={t("settings.unpackingPolicy.tries")}
+          description={t("settings.unpackingPolicy.tries.hint")}
         >
           <div className="gz-set-w gz-set-w--120">
             <Input
@@ -210,19 +258,19 @@ export function UnpackingPolicy({ push }: { push: Push }) {
               mono
               value={tries}
               error={errors.password_attempts}
-              aria-label="Passwords tried per archive"
+              aria-label={t("settings.unpackingPolicy.tries")}
               onChange={(e) => setTries(e.target.value)}
             />
           </div>
         </SettingsRow>
         <SettingsRow
-          label="When no password opens an archive"
-          description="Categories can choose their own on the Storage and categories pane. Failed jobs get the reason encrypted_no_password"
+          label={t("settings.unpackingPolicy.enc.when")}
+          description={t("settings.unpackingPolicy.enc.when.hint")}
         >
           <div className="gz-set-w gz-set-w--260">
             <Select
               size="sm"
-              aria-label="Encrypted archive action"
+              aria-label={t("settings.unpackingPolicy.enc.aria")}
               options={ENCRYPTED_ACTIONS}
               value={v.encrypted_action}
               onChange={(e) =>
@@ -237,19 +285,22 @@ export function UnpackingPolicy({ push }: { push: Push }) {
         </SettingsRow>
       </SettingsSection>
       <SettingsSection
-        title="Unwanted files"
-        description="Checked against the file names of an NZB when the job is added, and again against everything extracted from its archives"
-        footer={saveBtn("unwanted", "unwanted file settings")}
+        title={t("settings.unpackingPolicy.unw.title")}
+        description={t("settings.unpackingPolicy.unw.description")}
+        footer={saveBtn(
+          "unwanted",
+          t("settings.unpackingPolicy.section.unwanted"),
+        )}
       >
         <SettingsRow
-          label="Extension list"
-          description="Block refuses files with a listed extension; allow refuses every file without one"
+          label={t("settings.unpackingPolicy.unw.list")}
+          description={t("settings.unpackingPolicy.unw.list.hint")}
         >
           <div className="gz-set-w gz-set-w--260">
             <Select
               size="sm"
-              aria-label="Unwanted extension mode"
-              options={MODES}
+              aria-label={t("settings.unpackingPolicy.unw.mode.aria")}
+              options={modes()}
               value={v.unwanted_mode}
               onChange={(e) =>
                 setV({
@@ -264,29 +315,31 @@ export function UnpackingPolicy({ push }: { push: Push }) {
         <div className="gz-set-block">
           <TagInput
             mono
-            label="Extensions"
+            label={t("settings.unpackingPolicy.unw.extensions")}
             hint={
               errors.unwanted_extensions ??
-              "Without the dot, any case; * and ? are wildcards, such as exe, scr or r??. PAR2 files are never checked"
+              t("settings.unpackingPolicy.unw.extensions.hint")
             }
-            placeholder="exe, *.scr, r??"
+            placeholder={t(
+              "settings.unpackingPolicy.unw.extensions.placeholder",
+            )}
             value={v.unwanted_extensions}
-            onChange={(t) => setV({ ...v, unwanted_extensions: t })}
+            onChange={(list) => setV({ ...v, unwanted_extensions: list })}
           />
         </div>
         <SettingsRow
-          label="When a file is unwanted"
+          label={t("settings.unpackingPolicy.unw.when")}
           description={
             unwantedOff
-              ? "Has no effect while the list is off"
-              : "The reason shows on the job. Resuming a paused job accepts the file"
+              ? t("settings.unpackingPolicy.unw.when.off")
+              : t("settings.unpackingPolicy.unw.when.on")
           }
         >
           <div className="gz-set-w gz-set-w--260">
             <Select
               size="sm"
-              aria-label="Unwanted file action"
-              options={UNWANTED_ACTIONS}
+              aria-label={t("settings.unpackingPolicy.unw.action.aria")}
+              options={unwantedActions()}
               value={v.unwanted_action}
               onChange={(e) =>
                 setV({
@@ -300,18 +353,21 @@ export function UnpackingPolicy({ push }: { push: Push }) {
         </SettingsRow>
       </SettingsSection>
       <SettingsSection
-        title="Duplicates"
-        description="A job is a duplicate of one that is not failed or cancelled when it is the same NZB or the same name and size, and, unless refused, when it is the same movie (title and year) or episode (series, season and episode, or air date). A PROPER or REPACK passes once"
-        footer={saveBtn("duplicates", "duplicate handling")}
+        title={t("settings.unpackingPolicy.dup.title")}
+        description={t("settings.unpackingPolicy.dup.description")}
+        footer={saveBtn(
+          "duplicates",
+          t("settings.unpackingPolicy.section.duplicates"),
+        )}
       >
         <SettingsRow
-          label="When a job is a duplicate"
-          description="Categories can choose their own on the Storage and categories pane. The reason and the original show on the job. A backup starts when the original fails. Apps that add jobs through the SABnzbd API get the same treatment"
+          label={t("settings.unpackingPolicy.dup.when")}
+          description={t("settings.unpackingPolicy.dup.when.hint")}
         >
           <div className="gz-set-w gz-set-w--260">
             <Select
               size="sm"
-              aria-label="Duplicate action"
+              aria-label={t("settings.unpackingPolicy.dup.aria")}
               options={DUPLICATE_ACTIONS}
               value={v.duplicate_action}
               onChange={(e) =>

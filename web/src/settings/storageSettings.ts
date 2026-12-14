@@ -1,3 +1,4 @@
+import { t } from "../i18n/index.ts";
 import { formatBytes } from "../format.ts";
 
 /** GET and PUT /api/v1/storage/settings: what an admin changes at runtime. */
@@ -74,15 +75,21 @@ export interface Threshold {
  * Null when the text is neither.
  */
 export function parseThreshold(text: string): Threshold | null {
-  const t = text.trim().toLowerCase();
-  if (t === "" || t === "off" || t === "not set")
+  const x = text.trim().toLowerCase();
+  if (
+    x === "" ||
+    x === "off" ||
+    x === "not set" ||
+    x === t("settings.storageSettings.offWord")
+  ) {
     return { bytes: 0, percent: 0 };
-  const pct = /^(\d+)\s*%$/.exec(t);
+  }
+  const pct = /^(\d+)\s*%$/.exec(x);
   if (pct) {
     const p = Number(pct[1]);
     return p >= 0 && p <= 50 ? { bytes: 0, percent: p } : null;
   }
-  const size = /^(\d+(?:\.\d+)?)\s*([a-z]*)$/.exec(t);
+  const size = /^(\d+(?:\.\d+)?)\s*([a-z]*)$/.exec(x);
   if (!size) return null;
   const factor = UNIT[size[2] ?? ""];
   if (factor === undefined) return null;
@@ -93,7 +100,7 @@ export function parseThreshold(text: string): Threshold | null {
 export function formatThreshold(s: Pick<Threshold, "bytes" | "percent">) {
   if (s.percent > 0) return `${s.percent}%`;
   if (s.bytes > 0) return formatBytes(s.bytes);
-  return "Off";
+  return t("settings.storageSettings.off");
 }
 
 /** The reserve factor as the field shows it: "1.1 ×". */

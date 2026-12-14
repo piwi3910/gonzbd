@@ -11,6 +11,7 @@ import {
   SettingsSection,
   Switch,
 } from "../ds/index.ts";
+import { t } from "../i18n/index.ts";
 import { Box, LoadState, type Push } from "./common.tsx";
 import { errorText } from "./helpers.ts";
 import { useLoad } from "./hooks.ts";
@@ -28,8 +29,7 @@ import {
   type RuleAction,
 } from "./rss.ts";
 
-const SYNTAX =
-  "A wildcard (* any text, ? one character) that matches the whole value, or re: and a regular expression that matches part of it. Case is ignored";
+const syntax = () => t("settings.rssRules.syntax");
 
 /** The editor of one rule. */
 function RuleEditor({
@@ -79,11 +79,11 @@ function RuleEditor({
     const errs: Record<string, string> = {};
     const lo = min.trim() ? parseSize(min) : 0;
     const hi = max.trim() ? parseSize(max) : 0;
-    if (lo === null) errs.size_min = "Enter a size such as 500 MB or 2 GB.";
-    if (hi === null) errs.size_max = "Enter a size such as 500 MB or 2 GB.";
+    if (lo === null) errs.size_min = t("settings.rssRules.sizeError");
+    if (hi === null) errs.size_max = t("settings.rssRules.sizeError");
     const hours = age.trim() ? Number(age) : 0;
     if (!Number.isInteger(hours) || hours < 0)
-      errs.max_age_hours = "Enter whole hours.";
+      errs.max_age_hours = t("settings.rssRules.hoursError");
     if (Object.keys(errs).length > 0) {
       setErrors(errs);
       return;
@@ -113,7 +113,12 @@ function RuleEditor({
           },
         },
       );
-      push({ tone: "good", title: isNew ? "Rule added" : "Rule saved" });
+      push({
+        tone: "good",
+        title: isNew
+          ? t("settings.rssRules.added")
+          : t("settings.rssRules.saved"),
+      });
       onSaved();
     } catch (e) {
       if (e instanceof ApiError && e.field)
@@ -127,13 +132,17 @@ function RuleEditor({
   const err = (k: string) => errors[k];
   return (
     <SettingsSection
-      title={isNew ? `Add a rule to ${feed.name}` : "Edit rule"}
+      title={
+        isNew
+          ? t("settings.rssRules.addTitle", { name: feed.name })
+          : t("settings.rssRules.editTitle")
+      }
       form
       footer={
         <>
           <span className="gz-grow" />
           <Button variant="secondary" size="sm" onClick={onClose}>
-            Cancel
+            {t("common.cancel")}
           </Button>
           <Button
             size="sm"
@@ -141,19 +150,19 @@ function RuleEditor({
             disabled={busy}
             onClick={() => void save()}
           >
-            Save rule
+            {t("settings.rssRules.saveRule")}
           </Button>
         </>
       }
     >
       {error && (
-        <Alert tone="bad" title="Could not save the rule">
+        <Alert tone="bad" title={t("settings.rssRules.saveFailed")}>
           {error}
         </Alert>
       )}
       <div className="gz-hook-grid">
         <Select
-          label="Action"
+          label={t("settings.rssRules.action")}
           value={action}
           options={ACTIONS.map((a) => ({ value: a.value, label: a.label }))}
           hint={ACTIONS.find((a) => a.value === action)?.hint}
@@ -161,40 +170,40 @@ function RuleEditor({
           onChange={(e) => setAction(e.target.value as RuleAction)}
         />
         <Input
-          label="Name (optional)"
+          label={t("settings.rssRules.name")}
           value={name}
           error={err("name")}
-          placeholder="1080p episodes"
+          placeholder={t("settings.rssRules.name.placeholder")}
           onChange={(e) => setName(e.target.value)}
         />
         <Input
-          label="Title matches"
+          label={t("settings.rssRules.titleMatches")}
           mono
           value={title}
           error={err("title")}
-          hint={SYNTAX}
+          hint={syntax()}
           placeholder="*1080p*"
           onChange={(e) => setTitle(e.target.value)}
         />
         <Input
-          label="Category matches"
+          label={t("settings.rssRules.categoryMatches")}
           mono
           value={category}
           error={err("category")}
-          hint="The feed's own category, such as TV > HD. Same syntax"
+          hint={t("settings.rssRules.categoryMatches.hint")}
           onChange={(e) => setCategory(e.target.value)}
         />
         <Input
-          label="Smallest size"
+          label={t("settings.rssRules.smallest")}
           mono
           value={min}
           error={err("size_min")}
           placeholder="500 MB"
-          hint="An item with no size in the feed does not pass a size test"
+          hint={t("settings.rssRules.smallest.hint")}
           onChange={(e) => setMin(e.target.value)}
         />
         <Input
-          label="Largest size"
+          label={t("settings.rssRules.largest")}
           mono
           value={max}
           error={err("size_max")}
@@ -202,28 +211,25 @@ function RuleEditor({
           onChange={(e) => setMax(e.target.value)}
         />
         <Input
-          label="Oldest, in hours"
+          label={t("settings.rssRules.oldest")}
           mono
           inputMode="numeric"
           value={age}
           error={err("max_age_hours")}
           placeholder="48"
-          hint="An item with no date in the feed does not pass"
+          hint={t("settings.rssRules.oldest.hint")}
           onChange={(e) => setAge(e.target.value)}
         />
       </div>
       {action === "accept" && (
         <>
-          <p className="gz-set-note">
-            What an accepted item gets, instead of the feed&apos;s own settings.
-            Leave a field alone to keep them.
-          </p>
+          <p className="gz-set-note">{t("settings.rssRules.accepted")}</p>
           <div className="gz-hook-grid">
             <Select
-              label="Category"
+              label={t("settings.rssRules.category")}
               value={setCat}
               options={[
-                { value: "", label: "The feed's category" },
+                { value: "", label: t("settings.rssRules.category.feed") },
                 ...[
                   ...new Set([...categories, ...(setCat ? [setCat] : [])]),
                 ].map((c) => ({ value: c, label: c })),
@@ -232,10 +238,10 @@ function RuleEditor({
               onChange={(e) => setSetCat(e.target.value)}
             />
             <Select
-              label="Priority"
+              label={t("settings.rssRules.priority")}
               value={setPrio}
               options={[
-                { value: "", label: "The feed's priority" },
+                { value: "", label: t("settings.rssRules.priority.feed") },
                 ...PRIORITIES.filter((p) => p.value !== ""),
               ]}
               error={err("set_priority")}
@@ -243,7 +249,7 @@ function RuleEditor({
             />
           </div>
           <Switch
-            label="Add the job paused"
+            label={t("settings.rssRules.addPaused")}
             checked={pause}
             onChange={(e) => setPause(e.target.checked)}
           />
@@ -284,7 +290,7 @@ export function RssRules({
         loading={rules.loading}
         error={rules.error}
         onRetry={rules.reload}
-        what="the rules"
+        what={t("settings.rssRules.what")}
       />
     );
 
@@ -308,7 +314,7 @@ export function RssRules({
     } catch (e) {
       push({
         tone: "bad",
-        title: "Could not reorder the rules",
+        title: t("settings.rssRules.reorderFailed"),
         body: errorText(e),
       });
       rules.reload();
@@ -320,12 +326,15 @@ export function RssRules({
       await api(`/api/v1/rss/feeds/${feed.id}/rules/${r.id}`, {
         method: "DELETE",
       });
-      push({ tone: "good", title: `Rule ${i + 1} deleted` });
+      push({
+        tone: "good",
+        title: t("settings.rssRules.deleted", { n: i + 1 }),
+      });
       changed();
     } catch (e) {
       push({
         tone: "bad",
-        title: "Could not delete the rule",
+        title: t("settings.rssRules.deleteFailed"),
         body: errorText(e),
       });
     }
@@ -334,8 +343,8 @@ export function RssRules({
   return (
     <>
       <Box
-        title={`Rules · ${feed.name}`}
-        sub="Rules run top to bottom. The first accept or reject rule that matches decides. A require rule skips the item unless it matches, and otherwise goes on to the next rule. An item that no accept rule takes is ignored. Drag to reorder."
+        title={t("settings.rssRules.title", { name: feed.name })}
+        sub={t("settings.rssRules.sub")}
         actions={
           <Button
             size="sm"
@@ -343,7 +352,7 @@ export function RssRules({
             disabled={viewer}
             onClick={() => setEditing(blankRule(feed.id))}
           >
-            Add rule
+            {t("settings.rssRules.addRule")}
           </Button>
         }
       >
@@ -352,26 +361,32 @@ export function RssRules({
             className="az-table gz-t gz-set-table gz-set-fixed"
             style={{ width: "100%" }}
           >
-            <caption className="sr-only">{`Rules of ${feed.name}`}</caption>
+            <caption className="sr-only">
+              {t("settings.rssRules.caption", { name: feed.name })}
+            </caption>
             <thead>
               <tr>
                 <th scope="col" style={{ width: "4%" }}>
-                  <span className="sr-only">Drag</span>
+                  <span className="sr-only">
+                    {t("settings.rssRules.col.drag")}
+                  </span>
                 </th>
                 <th scope="col" style={{ width: "5%" }}>
                   #
                 </th>
                 <th scope="col" style={{ width: "12%" }}>
-                  Action
+                  {t("settings.rssRules.col.action")}
                 </th>
                 <th scope="col" style={{ width: "45%" }}>
-                  When the item matches
+                  {t("settings.rssRules.col.matches")}
                 </th>
                 <th scope="col" style={{ width: "20%" }}>
-                  It gets
+                  {t("settings.rssRules.col.gets")}
                 </th>
                 <th scope="col" className="gz-right" style={{ width: "14%" }}>
-                  <span className="sr-only">Actions</span>
+                  <span className="sr-only">
+                    {t("settings.rssRules.col.actions")}
+                  </span>
                 </th>
               </tr>
             </thead>
@@ -425,19 +440,19 @@ export function RssRules({
                     <span style={{ display: "inline-flex" }}>
                       <IconButton
                         icon="chevron-up"
-                        label={`Move rule ${i + 1} up`}
+                        label={t("settings.rssRules.moveUp", { n: i + 1 })}
                         disabled={viewer || i === 0}
                         onClick={() => void move(i, i - 1)}
                       />
                       <IconButton
                         icon="chevron-down"
-                        label={`Move rule ${i + 1} down`}
+                        label={t("settings.rssRules.moveDown", { n: i + 1 })}
                         disabled={viewer || i === list.length - 1}
                         onClick={() => void move(i, i + 1)}
                       />
                       <IconButton
                         icon="trash-2"
-                        label={`Delete rule ${i + 1}`}
+                        label={t("settings.rssRules.delete", { n: i + 1 })}
                         disabled={viewer}
                         onClick={() => void remove(r, i)}
                       />
@@ -449,14 +464,13 @@ export function RssRules({
                 <td />
                 <td className="gz-mono">·</td>
                 <td>
-                  <Badge>Ignore</Badge>
+                  <Badge>{t("settings.rssRules.ignore")}</Badge>
                 </td>
                 <td colSpan={3}>
                   <small>
-                    Any item no accept rule took
                     {list.length === 0
-                      ? ". This feed has no rules, so it adds nothing"
-                      : ""}
+                      ? t("settings.rssRules.defaultNoRules")
+                      : t("settings.rssRules.default")}
                   </small>
                 </td>
               </tr>

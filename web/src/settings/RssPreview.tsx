@@ -2,6 +2,7 @@ import { useState } from "react";
 import { api } from "../api/client.ts";
 import { Badge, Button } from "../ds/index.ts";
 import { formatBytes } from "../format.ts";
+import { t } from "../i18n/index.ts";
 import { Box, type Push } from "./common.tsx";
 import { errorText } from "./helpers.ts";
 import {
@@ -13,25 +14,26 @@ import {
   type RssPreviewItem,
 } from "./rss.ts";
 
-const REMEMBERED = {
-  taken: "Already added",
-  failed: "Could not be added",
-  seen: "Seen before the rules ran",
-} as const;
+const remembered = (k: "taken" | "failed" | "seen") =>
+  k === "taken"
+    ? t("settings.rssPreview.remembered.taken")
+    : k === "failed"
+      ? t("settings.rssPreview.remembered.failed")
+      : t("settings.rssPreview.remembered.seen");
 
 function Outcome({ it }: { it: RssPreviewItem }) {
   if (it.remembered)
     return (
       <span className="hint">
-        {REMEMBERED[it.remembered as keyof typeof REMEMBERED]}
+        {remembered(it.remembered as "taken" | "failed" | "seen")}
       </span>
     );
   return it.would ? (
     <Badge tone="good" icon="plus">
-      Would be added
+      {t("settings.rssPreview.wouldAdd")}
     </Badge>
   ) : (
-    <span className="hint">Not added</span>
+    <span className="hint">{t("settings.rssPreview.notAdded")}</span>
   );
 }
 
@@ -52,7 +54,7 @@ export function RssPreviewBox({ feed, push }: { feed: RssFeed; push: Push }) {
     } catch (e) {
       push({
         tone: "bad",
-        title: `${feed.name} could not be read`,
+        title: t("settings.rssPane.unreadable", { name: feed.name }),
         body: errorText(e),
       });
     } finally {
@@ -71,8 +73,8 @@ export function RssPreviewBox({ feed, push }: { feed: RssFeed; push: Push }) {
 
   return (
     <Box
-      title="Preview"
-      sub="Reads the feed now and shows what each rule would do with every item. Nothing is added."
+      title={t("settings.rssPreview.title")}
+      sub={t("settings.rssPreview.sub")}
       actions={
         <Button
           variant="secondary"
@@ -81,46 +83,55 @@ export function RssPreviewBox({ feed, push }: { feed: RssFeed; push: Push }) {
           disabled={busy}
           onClick={() => void run()}
         >
-          {result ? "Run again" : "Run preview"}
+          {result
+            ? t("settings.rssPreview.runAgain")
+            : t("settings.rssPreview.run")}
         </Button>
       }
     >
       {!result ? (
         <p className="hint gz-set-box__empty">
-          Run the preview to see the feed&apos;s items against the saved rules.
+          {t("settings.rssPreview.empty")}
         </p>
       ) : (
         <>
           <p className="gz-set-note gz-rss-summary" role="status">
-            {`${result.total} items, ${result.would} would be added. `}
+            {t("settings.rssPreview.summary", {
+              total: result.total,
+              would: result.would,
+            })}
             {[...perRule.entries()]
               .sort((a, b) => a[0] - b[0])
-              .map(([n, c]) => `Rule ${n}: ${c}`)
+              .map(([n, c]) => t("settings.rssPreview.rule", { n, count: c }))
               .join(" · ")}
-            {ignored > 0 ? ` · Ignored: ${ignored}` : ""}
+            {ignored > 0
+              ? t("settings.rssPreview.ignored", { count: ignored })
+              : ""}
           </p>
           <div className="gz-set-box__scroll">
             <table
               className="az-table gz-t gz-set-table gz-set-fixed"
               style={{ width: "100%" }}
             >
-              <caption className="sr-only">Items in the feed</caption>
+              <caption className="sr-only">
+                {t("settings.rssPreview.caption")}
+              </caption>
               <thead>
                 <tr>
                   <th scope="col" style={{ width: "42%" }}>
-                    Item
+                    {t("settings.rssPreview.col.item")}
                   </th>
                   <th scope="col" style={{ width: "10%" }}>
-                    Size
+                    {t("settings.rssPreview.col.size")}
                   </th>
                   <th scope="col" style={{ width: "8%" }}>
-                    Age
+                    {t("settings.rssPreview.col.age")}
                   </th>
                   <th scope="col" style={{ width: "16%" }}>
-                    Decided by
+                    {t("settings.rssPreview.col.decidedBy")}
                   </th>
                   <th scope="col" style={{ width: "24%" }}>
-                    A fetch now
+                    {t("settings.rssPreview.col.fetchNow")}
                   </th>
                 </tr>
               </thead>

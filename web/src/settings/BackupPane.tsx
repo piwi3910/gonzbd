@@ -1,3 +1,4 @@
+import { t } from "../i18n/index.ts";
 import { useEffect, useState } from "react";
 import { api, apiDownload } from "../api/client.ts";
 import {
@@ -32,7 +33,12 @@ import { BackupKeyCard } from "./BackupKeyCard.tsx";
 import { DestinationsCard } from "./DestinationsCard.tsx";
 import { PathInput } from "../ui/PathInput.tsx";
 
-const STEPS = ["Check file", "Compare", "Restore", "Re-check queue"];
+const steps = () => [
+  t("settings.backupPane.step.check"),
+  t("settings.backupPane.step.compare"),
+  t("settings.backupPane.step.restore"),
+  t("settings.backupPane.step.recheck"),
+];
 
 type Restoring =
   | { name: string; phase: "loading" }
@@ -70,46 +76,43 @@ function PassphraseDialog({
   const [error, setError] = useState("");
   function confirm() {
     if (one.length < MIN_PASSPHRASE)
-      setError(`Use at least ${MIN_PASSPHRASE} characters.`);
-    else if (one !== two) setError("The two passphrases are not the same.");
+      setError(
+        t("settings.backupPane.passphrase.tooShort", { min: MIN_PASSPHRASE }),
+      );
+    else if (one !== two)
+      setError(t("settings.backupPane.passphrase.mismatch"));
     else onConfirm(one);
   }
   return (
     <Modal
-      title="Seal with a passphrase"
+      title={t("settings.backupPane.passphrase.title")}
       onClose={onCancel}
       actions={
         <>
           <Button variant="ghost" onClick={onCancel}>
-            Cancel
+            {t("common.cancel")}
           </Button>
           <Button icon="archive" onClick={confirm}>
-            Back up with passphrase
+            {t("settings.backupPane.passphrase.confirm")}
           </Button>
         </>
       }
     >
-      <p className="gz-set-note">
-        Server passwords and API keys in this backup are encrypted with a key
-        made from this passphrase, in place of this instance's backup key, so
-        the backup can be restored on another machine. gonzbd does not store it:
-        without it those secrets cannot be recovered. Everything else in the
-        backup is not encrypted.
-      </p>
+      <p className="gz-set-note">{t("settings.backupPane.passphrase.note")}</p>
       <div className="gz-set-stack">
         <Input
           type="password"
           autoComplete="new-password"
-          aria-label="Passphrase"
-          placeholder="Passphrase"
+          aria-label={t("settings.backupPane.passphrase")}
+          placeholder={t("settings.backupPane.passphrase")}
           value={one}
           onChange={(e) => setOne(e.target.value)}
         />
         <Input
           type="password"
           autoComplete="new-password"
-          aria-label="Repeat passphrase"
-          placeholder="Repeat passphrase"
+          aria-label={t("settings.backupPane.passphrase.repeat")}
+          placeholder={t("settings.backupPane.passphrase.repeat")}
           value={two}
           error={error || undefined}
           onChange={(e) => setTwo(e.target.value)}
@@ -158,14 +161,18 @@ function BackupsCard({
       });
       push({
         tone: "good",
-        title: "Backup made",
+        title: t("settings.backupPane.made"),
         body: secretsPassphrase
-          ? `${b.name} (secrets sealed with your passphrase)`
+          ? t("settings.backupPane.madeSealed", { name: b.name })
           : b.name,
       });
       reload();
     } catch (e) {
-      push({ tone: "bad", title: "The backup failed", body: errorText(e) });
+      push({
+        tone: "bad",
+        title: t("settings.backupPane.failed"),
+        body: errorText(e),
+      });
     } finally {
       setBusy(false);
     }
@@ -176,7 +183,11 @@ function BackupsCard({
       const { blob } = await apiDownload(path(b.name), "GET");
       saveFile(blob, b.name);
     } catch (e) {
-      push({ tone: "bad", title: "Could not download", body: errorText(e) });
+      push({
+        tone: "bad",
+        title: t("settings.backupPane.couldNotDownload"),
+        body: errorText(e),
+      });
     }
   }
 
@@ -185,10 +196,18 @@ function BackupsCard({
     if (!b) return;
     try {
       await api(path(b.name), { method: "DELETE" });
-      push({ tone: "good", title: "Backup deleted", body: b.name });
+      push({
+        tone: "good",
+        title: t("settings.backupPane.deleted"),
+        body: b.name,
+      });
       reload();
     } catch (e) {
-      push({ tone: "bad", title: "Could not delete", body: errorText(e) });
+      push({
+        tone: "bad",
+        title: t("settings.backupPane.couldNotDelete"),
+        body: errorText(e),
+      });
     } finally {
       setDeleting(null);
     }
@@ -232,7 +251,11 @@ function BackupsCard({
       setPassphrase("");
       setPastedKey("");
       setRestoring({ name, phase: "done", preview, result });
-      push({ tone: "good", title: "Backup restored", body: name });
+      push({
+        tone: "good",
+        title: t("settings.backupPane.restored"),
+        body: name,
+      });
       reload();
       onRestored();
     } catch (e) {
@@ -256,8 +279,8 @@ function BackupsCard({
   return (
     <>
       <Box
-        title="Backups"
-        sub="Settings, servers, keys, categories, schedules and history, with the secrets encrypted by this instance's backup key. Never the downloads themselves."
+        title={t("settings.backupPane.title")}
+        sub={t("settings.backupPane.sub")}
         actions={
           <>
             <Button
@@ -267,7 +290,7 @@ function BackupsCard({
               disabled={busy}
               onClick={() => setAsking(true)}
             >
-              Seal with a passphrase instead
+              {t("settings.backupPane.sealInstead")}
             </Button>
             <Button
               size="sm"
@@ -275,7 +298,7 @@ function BackupsCard({
               disabled={busy}
               onClick={() => void backUp()}
             >
-              Back up now
+              {t("settings.backupPane.backUpNow")}
             </Button>
           </>
         }
@@ -286,41 +309,45 @@ function BackupsCard({
               loading={list.loading}
               error={list.error}
               onRetry={list.reload}
-              what="the backups"
+              what={t("settings.backupPane.what")}
             />
           </div>
         ) : list.data.backups.length === 0 ? (
           <p className="gz-set-note" style={{ padding: "18px 22px" }}>
-            No backups yet. Back up now makes the first one.
+            {t("settings.backupPane.empty")}
           </p>
         ) : (
           <div
             className="gz-set-box__scroll"
             tabIndex={0}
             role="region"
-            aria-label="Backups, newest first"
+            aria-label={t("settings.backupPane.newestFirst")}
           >
             <table
               className="az-table gz-t gz-set-table"
               style={{ width: "100%" }}
             >
-              <caption className="sr-only">Backups, newest first</caption>
+              <caption className="sr-only">
+                {t("settings.backupPane.newestFirst")}
+              </caption>
               <thead>
                 <tr>
                   <th scope="col" style={{ width: "38%" }}>
-                    File
+                    {t("settings.backupPane.col.file")}
                   </th>
                   <th scope="col" style={{ width: "20%" }}>
-                    Made
+                    {t("settings.backupPane.col.made")}
                   </th>
                   <th scope="col" className="gz-right" style={{ width: "10%" }}>
-                    Size
+                    {t("settings.backupPane.col.size")}
                   </th>
                   <th scope="col" style={{ width: "16%" }}>
-                    Kind
+                    {t("settings.backupPane.col.kind")}
                   </th>
                   <th scope="col" className="gz-right" style={{ width: "16%" }}>
-                    <span className="sr-only">Actions</span>
+                    <span className="sr-only">
+                      {t("settings.backupPane.col.actions")}
+                    </span>
                   </th>
                 </tr>
               </thead>
@@ -354,17 +381,23 @@ function BackupsCard({
                         <span className="gz-set-btnrow">
                           <IconButton
                             icon="file-down"
-                            label={`Download ${b.name}`}
+                            label={t("settings.backupPane.downloadFile", {
+                              name: b.name,
+                            })}
                             onClick={() => void download(b)}
                           />
                           <IconButton
                             icon="rotate-ccw"
-                            label={`Restore ${b.name}`}
+                            label={t("settings.backupPane.restoreFile", {
+                              name: b.name,
+                            })}
                             onClick={() => void startRestore(b)}
                           />
                           <IconButton
                             icon="trash-2"
-                            label={`Delete ${b.name}`}
+                            label={t("settings.backupPane.deleteFile", {
+                              name: b.name,
+                            })}
                             onClick={() => setDeleting(b)}
                           />
                         </span>
@@ -383,16 +416,21 @@ function BackupsCard({
           <Modal
             inline
             width="100%"
-            title={`Restore ${restoring.name}?`}
+            title={t("settings.backupPane.restoreTitle", {
+              name: restoring.name,
+            })}
             description={
               preview
-                ? `Made ${madeLabel(preview.created_at)} · gonzbd v${preview.app_version.replace(/^v/, "")}`
+                ? t("settings.backupPane.restoreMeta", {
+                    when: madeLabel(preview.created_at),
+                    version: preview.app_version.replace(/^v/, ""),
+                  })
                 : undefined
             }
             actions={
               restoring.phase === "done" ? (
                 <Button variant="secondary" onClick={() => setRestoring(null)}>
-                  Close
+                  {t("common.close")}
                 </Button>
               ) : (
                 <>
@@ -401,7 +439,7 @@ function BackupsCard({
                     disabled={!closable}
                     onClick={() => setRestoring(null)}
                   >
-                    Cancel
+                    {t("common.cancel")}
                   </Button>
                   <Button
                     variant="danger"
@@ -409,44 +447,46 @@ function BackupsCard({
                     disabled={restoring.phase !== "ready"}
                     onClick={() => void restore()}
                   >
-                    Restore
+                    {t("settings.backupPane.restoreButton")}
                   </Button>
                 </>
               )
             }
           >
-            <Stepper steps={STEPS} current={current} />
+            <Stepper steps={steps()} current={current} />
             {restoring.phase === "loading" && (
               <p className="gz-set-note" role="status">
-                Checking the file…
+                {t("settings.backupPane.checking")}
               </p>
             )}
             {restoring.phase === "error" && (
-              <Alert tone="bad" title="This backup cannot be restored">
+              <Alert tone="bad" title={t("settings.backupPane.cannotRestore")}>
                 {restoring.message}
               </Alert>
             )}
             {preview && <PropertyList items={comparisonRows(preview)} />}
             {restoring.phase === "ready" && (
               <>
-                <Alert tone="warn" title="Downloads pause during restore">
-                  About {restoring.preview.pause_seconds_estimate} seconds. Jobs
-                  in the queue now are kept and re-checked afterwards; files on
-                  disk are not touched. A backup of the current state is made
-                  first.
+                <Alert tone="warn" title={t("settings.backupPane.pauseTitle")}>
+                  {t("settings.backupPane.pauseBody", {
+                    seconds: String(restoring.preview.pause_seconds_estimate),
+                  })}
                 </Alert>
                 {restoring.preview.secrets === "plain" && (
-                  <Alert tone="info" title="This backup holds secrets">
-                    Server passwords and API keys are in the file as plain text,
-                    not encrypted. It was made by an older gonzbd. Restoring
-                    replaces the ones in use now.
+                  <Alert
+                    tone="info"
+                    title={t("settings.backupPane.plainTitle")}
+                  >
+                    {t("settings.backupPane.plainBody")}
                   </Alert>
                 )}
                 {restoring.preview.secrets === "encrypted" &&
                   restoring.preview.secrets_open && (
-                    <Alert tone="info" title="The secrets come back too">
-                      They are encrypted with this instance's backup key, so the
-                      server passwords and API keys are restored without asking.
+                    <Alert
+                      tone="info"
+                      title={t("settings.backupPane.secretsBackTitle")}
+                    >
+                      {t("settings.backupPane.secretsBackBody")}
                     </Alert>
                   )}
                 {restoring.preview.secrets === "encrypted" &&
@@ -454,14 +494,16 @@ function BackupsCard({
                   restoring.preview.sealing === "key" && (
                     <label className="gz-set-passphrase">
                       <span className="gz-set-passphrase__label">
-                        Backup key for secrets
+                        {t("settings.backupPane.keyForSecrets")}
                       </span>
                       <Input
                         type="password"
                         autoComplete="off"
                         mono
-                        aria-label="Backup key for secrets"
-                        placeholder="Paste the backup key, or leave empty to restore everything but the secrets"
+                        aria-label={t("settings.backupPane.keyForSecrets")}
+                        placeholder={t(
+                          "settings.backupPane.keyForSecrets.placeholder",
+                        )}
                         value={pastedKey}
                         error={passError || undefined}
                         onChange={(e) => {
@@ -476,13 +518,15 @@ function BackupsCard({
                   restoring.preview.sealing !== "key" && (
                     <label className="gz-set-passphrase">
                       <span className="gz-set-passphrase__label">
-                        Passphrase for secrets
+                        {t("settings.backupPane.passForSecrets")}
                       </span>
                       <Input
                         type="password"
                         autoComplete="off"
-                        aria-label="Passphrase for secrets"
-                        placeholder="Leave empty to restore everything but the secrets"
+                        aria-label={t("settings.backupPane.passForSecrets")}
+                        placeholder={t(
+                          "settings.backupPane.passForSecrets.placeholder",
+                        )}
                         value={passphrase}
                         error={passError || undefined}
                         onChange={(e) => {
@@ -501,28 +545,27 @@ function BackupsCard({
             )}
             {restoring.phase === "running" && (
               <p className="gz-set-note" role="status">
-                Restoring. Downloads are paused until it finishes.
+                {t("settings.backupPane.restoring")}
               </p>
             )}
             {restoring.phase === "done" && (
-              <Alert tone="good" title="Restored">
-                A backup of the previous state is{" "}
-                <span className="gz-mono">
-                  {restoring.result.previous_backup || "kept"}
-                </span>
-                . {restoring.result.requeued} queued{" "}
-                {restoring.result.requeued === 1 ? "job was" : "jobs were"}{" "}
-                re-checked
-                {restoring.result.was_paused
-                  ? "; downloads stay paused as they were."
-                  : restoring.result.resumed
-                    ? "; downloads resumed."
-                    : "."}
-                {restoring.result.secrets_restored
-                  ? " The server passwords and API keys were restored from the backup."
-                  : restoring.result.secrets_kept
-                    ? " The server passwords and API keys in use before were kept."
-                    : ""}
+              <Alert tone="good" title={t("settings.backupPane.doneTitle")}>
+                {t("settings.backupPane.doneBody", {
+                  previous:
+                    restoring.result.previous_backup ||
+                    t("settings.backupPane.keptWord"),
+                  count: restoring.result.requeued,
+                  pause: restoring.result.was_paused
+                    ? "paused"
+                    : restoring.result.resumed
+                      ? "resumed"
+                      : "none",
+                  secrets: restoring.result.secrets_restored
+                    ? "restored"
+                    : restoring.result.secrets_kept
+                      ? "kept"
+                      : "none",
+                })}
               </Alert>
             )}
           </Modal>
@@ -541,25 +584,26 @@ function BackupsCard({
 
       {deleting && (
         <Modal
-          title={`Delete ${deleting.name}?`}
+          title={t("settings.backupPane.deleteTitle", {
+            name: deleting.name,
+          })}
           onClose={() => setDeleting(null)}
           actions={
             <>
               <Button variant="ghost" onClick={() => setDeleting(null)}>
-                Cancel
+                {t("common.cancel")}
               </Button>
               <Button
                 variant="danger"
                 icon="trash-2"
                 onClick={() => void remove()}
               >
-                Delete backup
+                {t("settings.backupPane.deleteButton")}
               </Button>
             </>
           }
         >
-          The archive is removed from this server. Downloaded files are not
-          affected.
+          {t("settings.backupPane.deleteBody")}
         </Modal>
       )}
     </>
@@ -586,7 +630,7 @@ function AutomaticCard({ push }: { push: Push }) {
         loading={auto.loading}
         error={auto.error}
         onRetry={auto.reload}
-        what="the automatic backup settings"
+        what={t("settings.backupPane.auto.what")}
       />
     );
 
@@ -594,11 +638,11 @@ function AutomaticCard({ push }: { push: Push }) {
   async function save() {
     const errs: Record<string, string> = {};
     if (at.trim() !== "" && !/^([01]\d|2[0-3]):[0-5]\d$/.test(at.trim()))
-      errs.nightly_at = "Use 24-hour HH:MM, for example 12:00.";
+      errs.nightly_at = t("settings.backupPane.auto.timeError");
     if (!/^\d+$/.test(days.trim()) || Number(days) < 1)
-      errs.keep_days = "Enter a whole number of days, 1 or more.";
+      errs.keep_days = t("settings.backupPane.auto.daysError");
     if (folder.trim() !== "" && !folder.trim().startsWith("/"))
-      errs.folder = "Use an absolute path, one that starts with /.";
+      errs.folder = t("settings.backupPane.auto.folderError");
     setErrors(errs);
     if (Object.keys(errs).length > 0) return;
     try {
@@ -612,31 +656,39 @@ function AutomaticCard({ push }: { push: Push }) {
         },
       });
       auto.set(next);
-      push({ tone: "good", title: "Automatic backups saved" });
+      push({
+        tone: "good",
+        title: t("settings.backupPane.auto.saved"),
+      });
     } catch (e) {
       const f = errorField(e);
       if (f) setErrors({ [f]: errorText(e) });
-      else push({ tone: "bad", title: "Could not save", body: errorText(e) });
+      else
+        push({
+          tone: "bad",
+          title: t("common.couldNotSave"),
+          body: errorText(e),
+        });
     }
   }
 
   return (
     <SettingsSection
-      title="Automatic backups"
+      title={t("settings.backupPane.auto.title")}
       footer={
         <Button
           size="sm"
           icon="check"
-          aria-label="Save automatic backups"
+          aria-label={t("settings.backupPane.auto.saveAria")}
           onClick={() => void save()}
         >
-          Save
+          {t("common.save")}
         </Button>
       }
     >
       <SettingsRow
-        label="Nightly at"
-        description="Leave empty for no nightly backup. Also made before every import and restore"
+        label={t("settings.backupPane.auto.nightly")}
+        description={t("settings.backupPane.auto.nightly.hint")}
       >
         <div className="gz-set-w gz-set-w--120">
           <Input
@@ -645,14 +697,14 @@ function AutomaticCard({ push }: { push: Push }) {
             value={at}
             placeholder="12:00"
             error={errors.nightly_at}
-            aria-label="Backup time"
+            aria-label={t("settings.backupPane.auto.timeAria")}
             onChange={(e) => setAt(e.target.value)}
           />
         </div>
       </SettingsRow>
       <SettingsRow
-        label="Keep for"
-        description="Days a nightly backup is kept; manual backups stay until you delete them"
+        label={t("settings.backupPane.auto.keep")}
+        description={t("settings.backupPane.auto.keep.hint")}
       >
         <div className="gz-set-w gz-set-w--120">
           <Input
@@ -661,14 +713,14 @@ function AutomaticCard({ push }: { push: Push }) {
             inputMode="numeric"
             value={days}
             error={errors.keep_days}
-            aria-label="Days to keep"
+            aria-label={t("settings.backupPane.auto.daysAria")}
             onChange={(e) => setDays(e.target.value)}
           />
         </div>
       </SettingsRow>
       <SettingsRow
-        label="Folder"
-        description="On the state volume unless you choose another"
+        label={t("settings.backupPane.auto.folder")}
+        description={t("settings.backupPane.auto.folder.hint")}
       >
         <div className="gz-set-w gz-set-w--260">
           <PathInput
@@ -677,7 +729,7 @@ function AutomaticCard({ push }: { push: Push }) {
             value={folder}
             placeholder={data.default_folder ?? data.folder}
             error={errors.folder}
-            aria-label="Backup folder"
+            aria-label={t("settings.backupPane.auto.folderAria")}
             onChange={(e) => setFolder(e.target.value)}
           />
         </div>
@@ -704,24 +756,30 @@ const applied = (l?: { action: string }[] | null) =>
 function ImportCard() {
   const last = useLoad<{ last: LastImport | null }>("/api/v1/import/sabnzbd");
   const l = last.data?.last;
-  let text = "No import yet.";
+  let text = t("settings.backupPane.import.none");
   if (l) {
     const s = l.summary;
-    text = `Last import ${formatDate(l.applied_at)} · ${applied(s?.servers)} servers, ${applied(s?.api_keys)} keys, ${applied(s?.categories)} categories · ${
-      l.rolled_back_at
-        ? "rolled back"
+    text = t("settings.backupPane.import.last", {
+      when: formatDate(l.applied_at),
+      servers: String(applied(s?.servers)),
+      keys: String(applied(s?.api_keys)),
+      categories: String(applied(s?.categories)),
+      state: l.rolled_back_at
+        ? t("settings.backupPane.import.rolledBack")
         : l.rollback_available
-          ? "rollback copy kept"
-          : "can no longer be rolled back"
-    }`;
+          ? t("settings.backupPane.import.rollbackKept")
+          : t("settings.backupPane.import.noRollback"),
+    });
   }
-  if (last.error) text = "The last import could not be loaded.";
+  if (last.error) text = t("settings.backupPane.import.loadFailed");
   return (
     <Box
       pad
-      title="Import from SABnzbd"
-      sub="Servers, keys, categories and paths; never the queue or history"
-      actions={<a href={hrefFor("import")}>Open import</a>}
+      title={t("settings.backupPane.import.title")}
+      sub={t("settings.backupPane.import.sub")}
+      actions={
+        <a href={hrefFor("import")}>{t("settings.backupPane.import.open")}</a>
+      }
     >
       <p className="gz-set-note">{text}</p>
     </Box>
