@@ -1,4 +1,13 @@
-import { useEffect, useRef, useState, type ReactNode } from "react";
+import {
+  useCallback,
+  useEffect,
+  useLayoutEffect,
+  useRef,
+  useState,
+  type ReactNode,
+  type RefObject,
+} from "react";
+import { createPortal } from "react-dom";
 import { Icon } from "./Icon.tsx";
 import type { Styled } from "./util.ts";
 
@@ -90,6 +99,118 @@ export interface DropdownMenuProps extends Styled {
   open?: boolean;
 }
 
+/** Gap between a trigger and its floating panel, and the margin kept to the viewport edge. */
+const MENU_GAP = 6;
+const MENU_EDGE = 8;
+
+export interface MenuPlacement {
+  top: number;
+  left: number;
+  /** True when the panel opens above the trigger. */
+  above: boolean;
+  /** The tallest the panel may be on its side of the trigger; it scrolls beyond that. */
+  maxHeight: number;
+}
+
+/**
+ * Where a fixed-position panel of `size` goes for a trigger at `trigger`: below it,
+ * flipped above when it does not fit below and there is more room above, aligned
+ * to the trigger's start or end edge and kept inside the viewport. A panel taller
+ * than the room on its side is capped with maxHeight.
+ */
+export function placeMenu(
+  trigger: { top: number; bottom: number; left: number; right: number },
+  size: { width: number; height: number },
+  viewport: { width: number; height: number },
+  align: "start" | "end",
+): MenuPlacement {
+  const below = trigger.bottom + MENU_GAP;
+  const roomBelow = viewport.height - MENU_EDGE - below;
+  const roomAbove = trigger.top - MENU_GAP - MENU_EDGE;
+  const above = size.height > roomBelow && roomAbove > roomBelow;
+  const maxHeight = Math.max(0, above ? roomAbove : roomBelow);
+  const height = Math.min(size.height, maxHeight);
+  const wanted = align === "end" ? trigger.right - size.width : trigger.left;
+  const left = Math.max(
+    MENU_EDGE,
+    Math.min(wanted, viewport.width - size.width - MENU_EDGE),
+  );
+  return {
+    top: above ? trigger.top - MENU_GAP - height : below,
+    left,
+    above,
+    maxHeight,
+  };
+}
+
+/**
+ * The menu panel rendered in document.body with fixed positioning computed from
+ * the trigger, so no ancestor's overflow or stacking context can clip or cover it.
+ */
+function FloatingMenu({
+  anchorRef,
+  align,
+  panelRef,
+  children,
+}: {
+  anchorRef: RefObject<HTMLElement | null>;
+  align: "start" | "end";
+  panelRef: RefObject<HTMLDivElement | null>;
+  children: ReactNode;
+}) {
+  const [pos, setPos] = useState<MenuPlacement | null>(null);
+  const update = useCallback(() => {
+    const panel = panelRef.current;
+    const anchor = anchorRef.current;
+    if (!anchor || !panel) return;
+    const next = placeMenu(
+      anchor.getBoundingClientRect(),
+      {
+        width: panel.offsetWidth,
+        // scrollHeight is the natural height even while maxHeight caps the panel.
+        height: panel.scrollHeight + panel.offsetHeight - panel.clientHeight,
+      },
+      { width: window.innerWidth, height: window.innerHeight },
+      align,
+    );
+    setPos((p) =>
+      p &&
+      p.top === next.top &&
+      p.left === next.left &&
+      p.above === next.above &&
+      p.maxHeight === next.maxHeight
+        ? p
+        : next,
+    );
+  }, [anchorRef, align, panelRef]);
+  useLayoutEffect(update, [update]);
+  useEffect(() => {
+    window.addEventListener("resize", update);
+    window.addEventListener("scroll", update, true);
+    return () => {
+      window.removeEventListener("resize", update);
+      window.removeEventListener("scroll", update, true);
+    };
+  }, [update]);
+  return createPortal(
+    <div
+      ref={panelRef}
+      className="az-menu az-menu--float"
+      role="menu"
+      data-placement={pos?.above ? "above" : "below"}
+      style={{
+        top: pos?.top ?? 0,
+        left: pos?.left ?? 0,
+        maxHeight: pos?.maxHeight,
+        visibility: pos ? "visible" : "hidden",
+      }}
+    >
+      {children}
+    </div>,
+    document.body,
+  );
+}
+
 export function DropdownMenu({
   trigger,
   items = [],
@@ -100,12 +221,14 @@ export function DropdownMenu({
 }: DropdownMenuProps) {
   const [open, setOpen] = useState(false);
   const ref = useRef<HTMLDivElement>(null);
+  const panelRef = useRef<HTMLDivElement>(null);
   const isOpen = forced != null ? forced : open;
   useEffect(() => {
     if (!open) return;
     const off = (e: MouseEvent) => {
-      if (ref.current && !ref.current.contains(e.target as Node))
-        setOpen(false);
+      const t = e.target as Node;
+      if (ref.current?.contains(t) || panelRef.current?.contains(t)) return;
+      setOpen(false);
     };
     const esc = (e: KeyboardEvent) => {
       if (e.key === "Escape") setOpen(false);
@@ -117,6 +240,37 @@ export function DropdownMenu({
       document.removeEventListener("keydown", esc);
     };
   }, [open]);
+  const menuItems = (
+    <>
+      {items.map((it, k) =>
+        it.divider ? (
+          <div key={k} className="az-menu__sep" role="separator" />
+        ) : it.heading ? (
+          <div key={k} className="az-menu__label">
+            {it.heading}
+          </div>
+        ) : (
+          <button
+            key={k}
+            type="button"
+            role="menuitem"
+            disabled={it.disabled}
+            className={
+              "az-menu__item" + (it.danger ? " az-menu__item--danger" : "")
+            }
+            onClick={() => {
+              setOpen(false);
+              it.onSelect?.();
+            }}
+          >
+            {it.icon && <Icon name={it.icon} size={15} />}
+            {it.label}
+            {it.kbd && <span className="az-menu__kbd">{it.kbd}</span>}
+          </button>
+        ),
+      )}
+    </>
+  );
   return (
     <div ref={ref} className={`az-menu-wrap ${className}`.trim()} style={style}>
       <span
@@ -125,40 +279,19 @@ export function DropdownMenu({
       >
         {trigger}
       </span>
-      {isOpen && (
-        <div
-          className={"az-menu" + (align === "end" ? " az-menu--end" : "")}
-          role="menu"
-        >
-          {items.map((it, k) =>
-            it.divider ? (
-              <div key={k} className="az-menu__sep" role="separator" />
-            ) : it.heading ? (
-              <div key={k} className="az-menu__label">
-                {it.heading}
-              </div>
-            ) : (
-              <button
-                key={k}
-                type="button"
-                role="menuitem"
-                disabled={it.disabled}
-                className={
-                  "az-menu__item" + (it.danger ? " az-menu__item--danger" : "")
-                }
-                onClick={() => {
-                  setOpen(false);
-                  it.onSelect?.();
-                }}
-              >
-                {it.icon && <Icon name={it.icon} size={15} />}
-                {it.label}
-                {it.kbd && <span className="az-menu__kbd">{it.kbd}</span>}
-              </button>
-            ),
-          )}
-        </div>
-      )}
+      {isOpen &&
+        (forced != null ? (
+          <div
+            className={"az-menu" + (align === "end" ? " az-menu--end" : "")}
+            role="menu"
+          >
+            {menuItems}
+          </div>
+        ) : (
+          <FloatingMenu anchorRef={ref} align={align} panelRef={panelRef}>
+            {menuItems}
+          </FloatingMenu>
+        ))}
     </div>
   );
 }
