@@ -8492,6 +8492,7 @@ components:
               disk.low,
               server.down,
               quota.low,
+              update.available,
             ]
         action: { type: string, description: A key from the app's actions. }
     IntegrationInput:

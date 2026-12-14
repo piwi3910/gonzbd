@@ -32,16 +32,17 @@ const (
 	QueueDone    = "queue.finished"
 	DiskLow      = "disk.low"
 	ServerDown   = "server.down"
-	QuotaLow     = "quota.low" // a server reached 75, 90 or 100 percent of its quota
+	UpdateAvail  = "update.available" // a newer release exists
+	QuotaLow     = "quota.low"        // a server reached 75, 90 or 100 percent of its quota
 )
 
 // Triggers lists every trigger in the order the GUI shows them.
-var Triggers = []string{JobAdded, JobCompleted, JobFailed, QueueDone, DiskLow, ServerDown, QuotaLow}
+var Triggers = []string{JobAdded, JobCompleted, JobFailed, QueueDone, DiskLow, ServerDown, QuotaLow, UpdateAvail}
 
 // TriggerLabels name the triggers for people.
 var TriggerLabels = map[string]string{
 	JobAdded: "Job added", JobCompleted: "Job completed", JobFailed: "Job failed",
-	QueueDone: "Queue finished", DiskLow: "Disk low", ServerDown: "Server down", QuotaLow: "Server quota",
+	QueueDone: "Queue finished", DiskLow: "Disk low", ServerDown: "Server down", QuotaLow: "Server quota", UpdateAvail: "Update available",
 }
 
 // Kinds of integration with no app table entry.
