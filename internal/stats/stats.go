@@ -164,6 +164,9 @@ func (s *Service) Observe(j job.Job) {
 	if prev == j.State {
 		return
 	}
+	if j.MarkedCompleted {
+		return // marked by hand: the job did not finish downloading
+	}
 	var out outcome
 	switch j.State {
 	case job.Completed:

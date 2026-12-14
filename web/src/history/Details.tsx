@@ -31,6 +31,8 @@ interface Props {
   onClose: () => void;
   /** Queues the failed job again (the page reports the result). */
   onRetry: (job: HistoryJob) => void;
+  /** Opens the confirmation for marking the failed job completed by hand. */
+  onMarkCompleted: (job: HistoryJob) => void;
   /** Opens the confirmation for removing the job from history. */
   onRemove: (job: HistoryJob, deleteFiles: boolean) => void;
   /** Reload the list after post-processing was started again. */
@@ -38,7 +40,14 @@ interface Props {
 }
 
 /** How a job ended: the failure with its per-server numbers, the figures and the stage logs. */
-export function Details({ job, onClose, onRetry, onRemove, onChanged }: Props) {
+export function Details({
+  job,
+  onClose,
+  onRetry,
+  onMarkCompleted,
+  onRemove,
+  onChanged,
+}: Props) {
   const [detail, setDetail] = useState<JobDetail | null>(null);
   const [logs, setLogs] = useState<JobLogs | null>(null);
   const [err, setErr] = useState("");
@@ -143,6 +152,7 @@ export function Details({ job, onClose, onRetry, onRemove, onChanged }: Props) {
       : []),
     { label: "Added", value: formatDate(job.created_at) },
     { label: "Finished", value: formatDate(job.updated_at) },
+    ...(job.archived ? [{ label: "Archive", value: "In the archive" }] : []),
     ...(job.output_path
       ? [{ label: "Output", value: job.output_path, mono: true }]
       : []),
@@ -173,6 +183,14 @@ export function Details({ job, onClose, onRetry, onRemove, onChanged }: Props) {
         onClick={() => onRemove(job, true)}
       >
         Delete files
+      </Button>
+      <Button
+        variant="secondary"
+        size="sm"
+        icon="circle-check"
+        onClick={() => onMarkCompleted(job)}
+      >
+        Mark as completed
       </Button>
       <Button
         variant="secondary"
@@ -223,7 +241,13 @@ export function Details({ job, onClose, onRetry, onRemove, onChanged }: Props) {
             ` par2 is still short by ${f.short_blocks.toLocaleString()} ${f.short_blocks === 1 ? "block" : "blocks"}.`}
         </Alert>
       )}
-      {!f && job.explanation && (
+      {job.marked_completed && (
+        <Alert tone="info" title="Marked as completed by hand">
+          This job failed and was marked completed. Its files were left where
+          they are and no completion was announced.
+        </Alert>
+      )}
+      {!f && !job.marked_completed && job.explanation && (
         <Alert tone={job.state === "completed" ? "good" : "info"}>
           {job.explanation}
         </Alert>

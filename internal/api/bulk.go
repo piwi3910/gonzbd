@@ -132,6 +132,15 @@ func (a *API) bulkJobs(w http.ResponseWriter, r *http.Request) {
 			}
 		}
 	}
+	if body.Action == job.BulkMarkCompleted {
+		var done []string
+		for _, x := range res {
+			if x.OK {
+				done = append(done, x.ID)
+			}
+		}
+		a.auditMarkedCompleted(r, done)
+	}
 	a.qs.Invalidate()
 	writeJSON(w, http.StatusOK, resp)
 }

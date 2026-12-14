@@ -15,7 +15,24 @@ const (
 	// KeyHistoryKeepFailed keeps failed jobs out of both limits until they
 	// are retried or removed (GONZBD-158).
 	KeyHistoryKeepFailed = "history_keep_failed"
+	// KeyHistoryArchiveDays moves finished jobs older than this many days to
+	// the history archive; 0 (the default) never does (GONZBD-189).
+	KeyHistoryArchiveDays = "history_archive_days"
 )
+
+// HistoryArchiveDays returns after how many days a finished job moves to the
+// history archive; 0 means never.
+func (st *Store) HistoryArchiveDays(ctx context.Context) (int, error) {
+	return st.getNonNegative(ctx, KeyHistoryArchiveDays)
+}
+
+// SetHistoryArchiveDays stores the archive age; 0 turns archiving off.
+func (st *Store) SetHistoryArchiveDays(ctx context.Context, days int) error {
+	if days < 0 {
+		return errors.New("settings: the archive age must not be negative")
+	}
+	return st.Set(ctx, KeyHistoryArchiveDays, strconv.Itoa(days))
+}
 
 // HistoryKeepFailed reports whether failed jobs are exempt from the history
 // retention limits until the user handles them. It is off until set.

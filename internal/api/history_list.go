@@ -72,6 +72,10 @@ type historyJobDTO struct {
 	// Duplicate says the job duplicated another one (GONZBD-181); null when
 	// it did not.
 	Duplicate *duplicateDTO `json:"duplicate"`
+	// Archived says the job is in the history archive; MarkedCompleted that the
+	// user marked this failed job completed by hand (GONZBD-189).
+	Archived        bool `json:"archived"`
+	MarkedCompleted bool `json:"marked_completed"`
 }
 
 func toHistoryDTO(j job.Job, d job.HistoryDetail) historyJobDTO {
@@ -79,6 +83,7 @@ func toHistoryDTO(j job.Job, d job.HistoryDetail) historyJobDTO {
 		jobDTO: toDTO(j), Outcome: string(j.State), DownloadSeconds: d.DownloadSeconds,
 		PostprocessSeconds: d.PostprocessSeconds, OutputPath: d.OutputPath, ReportedTo: d.ReportedTo,
 		DownloadedBytes: min(d.DownloadedBytes, max(j.Bytes, 0)),
+		Archived:        j.Archived, MarkedCompleted: j.MarkedCompleted,
 	}
 	if d.Repaired {
 		out.Outcome = "repaired"
@@ -105,7 +110,7 @@ type historyListResponse struct {
 }
 
 // parseHistoryFilter reads the filter shared by the list, summary and export:
-// q, category, outcome (or its older name state), code, from and to. It writes the
+// q, category, outcome (or its older name state), code, from, to and archived. It writes the
 // 400 itself and returns false on a bad value.
 func parseHistoryFilter(w http.ResponseWriter, q url.Values) (job.HistoryFilter, bool) {
 	f := job.HistoryFilter{ListFilter: job.ListFilter{Search: q.Get("q"), Category: q.Get("category")}}
@@ -114,6 +119,10 @@ func parseHistoryFilter(w http.ResponseWriter, q url.Values) (job.HistoryFilter,
 		v = q.Get("state")
 	}
 	if !applyOutcomes(w, &f, strings.Split(v, ",")) {
+		return f, false
+	}
+	var ok bool
+	if f.Archived, ok = parseArchived(w, q); !ok {
 		return f, false
 	}
 	if c := job.FailureCode(strings.TrimSpace(q.Get("code"))); c != "" {
@@ -175,7 +184,8 @@ func applyOutcomes(w http.ResponseWriter, f *job.HistoryFilter, outs []string) b
 	return true
 }
 
-// history lists terminal jobs. Query: q (name substring), outcome
+// history lists terminal jobs; the archive is left out unless archived is true
+// or all. Query: q (name substring), outcome
 // (completed, failed, cancelled or repaired, comma separated; state is the
 // older name), category, from and to (the finish time, RFC 3339 or
 // YYYY-MM-DD), sort (finished, name, size or outcome; a leading "-" is
@@ -235,6 +245,10 @@ func (a *API) historyRows(ctx context.Context, js []job.Job) ([]historyJobDTO, e
 	dups := a.duplicatesOf(ctx, allIDs)
 	for i, j := range js {
 		rows[i] = toHistoryDTO(j, det[j.ID])
+		if j.MarkedCompleted && rows[i].OutputPath == "" {
+			// Marked by hand without a published output: the job folder, as it is.
+			rows[i].OutputPath = a.jobFolder(j.ID)
+		}
 		if d, ok := dups[j.ID]; ok {
 			rows[i].Duplicate = toDuplicateDTO(d)
 		}
@@ -330,7 +344,7 @@ func (a *API) historySummary(w http.ResponseWriter, r *http.Request) {
 		a.fail(w, err)
 		return
 	}
-	key := strings.Join([]string{f.Search, f.Category, f.From.Format(time.RFC3339Nano), f.To.Format(time.RFC3339Nano)}, "\x00")
+	key := strings.Join([]string{f.Search, f.Category, f.From.Format(time.RFC3339Nano), f.To.Format(time.RFC3339Nano), strconv.Itoa(int(f.Archived))}, "\x00")
 	if v, ok := a.hsum.get(version, key); ok {
 		writeJSON(w, http.StatusOK, v)
 		return
@@ -385,6 +399,8 @@ type historyDeleteFilter struct {
 	Category string `json:"category"`
 	From     string `json:"from"`
 	To       string `json:"to"`
+	// Archived is false (default), true or all, as in the list (GONZBD-189).
+	Archived string `json:"archived"`
 }
 
 type historyDeleteFailure struct {
@@ -427,7 +443,7 @@ func (a *API) historyDelete(w http.ResponseWriter, r *http.Request) {
 			return
 		}
 		var ok bool
-		f, ok = parseHistoryFilter(w, url.Values{"q": {fl.Q}, "outcome": {fl.Outcome}, "category": {fl.Category}, "from": {fl.From}, "to": {fl.To}})
+		f, ok = parseHistoryFilter(w, url.Values{"q": {fl.Q}, "outcome": {fl.Outcome}, "category": {fl.Category}, "from": {fl.From}, "to": {fl.To}, "archived": {fl.Archived}})
 		if !ok {
 			return
 		}

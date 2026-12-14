@@ -16,6 +16,13 @@ const DAYS = [
   { value: "0", label: "Forever" },
 ];
 
+const ARCHIVE_DAYS = [
+  { value: "0", label: "Never" },
+  { value: "30", label: "30 days" },
+  { value: "90", label: "90 days" },
+  { value: "365", label: "1 year" },
+];
+
 const message = (e: unknown) =>
   e instanceof Error ? e.message : "Something went wrong";
 
@@ -49,6 +56,10 @@ export function Retention() {
   }
 
   const days = String(limits.history_retention_days);
+  const archiveDays = String(limits.history_archive_days ?? 0);
+  const archiveOptions = ARCHIVE_DAYS.some((o) => o.value === archiveDays)
+    ? ARCHIVE_DAYS
+    : [...ARCHIVE_DAYS, { value: archiveDays, label: `${archiveDays} days` }];
   const options = DAYS.some((o) => o.value === days)
     ? DAYS
     : [...DAYS, { value: days, label: `${days} days` }];
@@ -105,6 +116,25 @@ export function Retention() {
             onKeyDown={(e) => {
               if (e.key === "Enter") commitCount();
             }}
+          />
+        </div>
+      </SettingsRow>
+      <SettingsRow
+        label="Archive after"
+        description="Finished jobs move to the archive view and out of the SABnzbd API history"
+      >
+        <div style={{ width: 140 }}>
+          <Select
+            size="sm"
+            options={archiveOptions}
+            value={archiveDays}
+            aria-label="Archive after"
+            onChange={(e) =>
+              void save({
+                ...limits,
+                history_archive_days: Number(e.target.value),
+              })
+            }
           />
         </div>
       </SettingsRow>

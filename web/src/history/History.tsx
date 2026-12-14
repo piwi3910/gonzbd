@@ -13,6 +13,7 @@ import {
   Input,
   Modal,
   Pagination,
+  SegmentedControl,
   Select,
   StatCard,
   Tabs,
@@ -24,10 +25,13 @@ import { PageHead } from "../shell/PageHead.tsx";
 import { LoadingBlock } from "../states/States.tsx";
 import { useToasts } from "../ui/toasts.tsx";
 import {
+  archiveJobs,
   deleteHistory,
   exportUrl,
   fetchCategories,
+  markCompletedJobs,
   retryJobs,
+  unarchiveJobs,
   type HistoryFilter,
   type FailureCode,
   type Outcome,
@@ -76,6 +80,12 @@ const spanDays = (r: DateRange) =>
       864e5,
   ) + 1;
 
+type View = "history" | "archive";
+
+interface Marking {
+  jobs: HistoryJob[];
+}
+
 interface Removal {
   /** The rows to remove: ids, or every match of a filter. */
   target: { ids: string[] } | { filter: Partial<HistoryFilter> };
@@ -101,6 +111,8 @@ const HEADS: {
 
 export function History() {
   const { push, node: toasts } = useToasts();
+  const [view, setView] = useState<View>("history");
+  const archive = view === "archive";
   const [tab, setTab] = useState<Outcome | "all">("all");
   const [search, setSearch] = useState("");
   const [q, setQ] = useState("");
@@ -115,6 +127,7 @@ export function History() {
   const [categories, setCategories] = useState<Category[]>([]);
   const [removal, setRemoval] = useState<Removal | null>(null);
   const [removing, setRemoving] = useState(false);
+  const [marking, setMarking] = useState<Marking | null>(null);
 
   // The search box feeds the query after a short pause in typing.
   useEffect(() => {
@@ -122,14 +135,18 @@ export function History() {
     const t = setTimeout(() => setQ(search.trim()), SEARCH_DEBOUNCE_MS);
     return () => clearTimeout(t);
   }, [search, q]);
-  useEffect(() => setPage(1), [tab, q, category, code, range, sort]);
+  useEffect(() => setPage(1), [view, tab, q, category, code, range, sort]);
 
   // A range still being picked (one end chosen) waits for its second end.
   const [applied, setApplied] = useState(range);
   useEffect(() => {
     if (range.to) setApplied(range);
   }, [range]);
-  const bounds = useMemo(() => rangeBounds(applied), [applied]);
+  // The archive holds old jobs, so the date range does not narrow it.
+  const bounds = useMemo(
+    () => (archive ? { from: "", to: "" } : rangeBounds(applied)),
+    [applied, archive],
+  );
 
   const filter: HistoryFilter = useMemo(
     () => ({
@@ -137,9 +154,10 @@ export function History() {
       outcome: tab === "all" ? "" : tab,
       category,
       code,
+      archived: archive,
       ...bounds,
     }),
-    [q, tab, category, code, bounds],
+    [q, tab, category, code, bounds, archive],
   );
   const query = useMemo(
     () => ({ ...filter, sort, limit: PAGE, offset: (page - 1) * PAGE }),
@@ -219,6 +237,60 @@ export function History() {
     await reload();
   }
 
+  async function markCompleted(js: HistoryJob[]) {
+    const ids = js.filter((j) => j.state === "failed").map((j) => j.id);
+    setMarking(null);
+    if (ids.length === 0) return;
+    try {
+      const res = await markCompletedJobs(ids);
+      if (res.failed > 0)
+        push({
+          tone: "warn",
+          title: `${res.failed} of ${ids.length} ${ids.length === 1 ? "job was" : "jobs were"} not marked`,
+          body: res.results.find((r) => !r.ok)?.error,
+        });
+      if (res.ok > 0)
+        push({
+          tone: "good",
+          title: `${res.ok} ${res.ok === 1 ? "job" : "jobs"} marked as completed`,
+          body: "Files were left where they are. No completion was announced.",
+        });
+    } catch (e) {
+      push({
+        tone: "bad",
+        title: "Could not mark as completed",
+        body: message(e),
+      });
+    }
+    setSelected(new Set());
+    await reload();
+  }
+
+  async function moveArchive(js: HistoryJob[], toArchive: boolean) {
+    const ids = js.map((j) => j.id);
+    if (ids.length === 0) return;
+    try {
+      const res = await (toArchive ? archiveJobs(ids) : unarchiveJobs(ids));
+      if (res.failed > 0)
+        push({
+          tone: "warn",
+          title: `${res.failed} of ${ids.length} ${ids.length === 1 ? "job was" : "jobs were"} not moved`,
+          body: res.results.find((r) => !r.ok)?.error,
+        });
+      if (res.ok > 0)
+        push({
+          tone: "good",
+          title: toArchive
+            ? `${res.ok} ${res.ok === 1 ? "job" : "jobs"} moved to the archive`
+            : `${res.ok} ${res.ok === 1 ? "job" : "jobs"} moved back to history`,
+        });
+    } catch (e) {
+      push({ tone: "bad", title: "Could not move", body: message(e) });
+    }
+    setSelected(new Set());
+    await reload();
+  }
+
   async function confirmRemoval() {
     if (!removal) return;
     setRemoving(true);
@@ -226,7 +298,7 @@ export function History() {
       const res = await deleteHistory(removal.target, removal.deleteFiles);
       push({
         tone: res.failed.length > 0 ? "warn" : "good",
-        title: `Removed ${res.deleted} ${res.deleted === 1 ? "job" : "jobs"} from history`,
+        title: `Removed ${res.deleted} ${res.deleted === 1 ? "job" : "jobs"} from ${archive ? "the archive" : "history"}`,
         body:
           res.failed.length > 0
             ? `${res.failed.length} kept because their files could not be deleted: ${res.failed[0]?.error}`
@@ -253,12 +325,12 @@ export function History() {
       target: { ids: js.map((j) => j.id) },
       title:
         js.length === 1
-          ? "Remove this job from history?"
-          : `Remove ${js.length} jobs from history?`,
+          ? `Remove this job from ${archive ? "the archive" : "history"}?`
+          : `Remove ${js.length} jobs from ${archive ? "the archive" : "history"}?`,
       text:
         js.length === 1
           ? js[0]!.name
-          : `${js.length} jobs will be removed from history.`,
+          : `${js.length} jobs will be removed from ${archive ? "the archive" : "history"}.`,
       deleteFiles,
     });
   }
@@ -302,6 +374,25 @@ export function History() {
         icon: "rotate-ccw",
         onSelect: () => void retry([j]),
       });
+    if (j.state === "failed")
+      items.push({
+        label: "Mark as completed…",
+        icon: "circle-check",
+        onSelect: () => setMarking({ jobs: [j] }),
+      });
+    items.push(
+      j.archived
+        ? {
+            label: "Move back to history",
+            icon: "history",
+            onSelect: () => void moveArchive([j], false),
+          }
+        : {
+            label: "Move to archive",
+            icon: "archive",
+            onSelect: () => void moveArchive([j], true),
+          },
+    );
     if (j.output_path)
       items.push({
         label: "Copy output path",
@@ -372,12 +463,27 @@ export function History() {
         title="History"
         sub={
           summary
-            ? `${summary.total.toLocaleString()} ${summary.total === 1 ? "job" : "jobs"} in ${rangeText(applied)} · outputs stay on disk when history is removed`
+            ? archive
+              ? `${summary.total.toLocaleString()} archived ${summary.total === 1 ? "job" : "jobs"} · left out of the SABnzbd API history · outputs stay on disk`
+              : `${summary.total.toLocaleString()} ${summary.total === 1 ? "job" : "jobs"} in ${rangeText(applied)} · outputs stay on disk when history is removed`
             : "Loading the history…"
         }
         actions={
           <>
-            <DateRangePicker value={range} onChange={setRange} />
+            <SegmentedControl
+              aria-label="View"
+              value={view}
+              onChange={(v) => {
+                setView(v as View);
+                setSelected(new Set());
+                setOpen(null);
+              }}
+              options={[
+                { value: "history", label: "History" },
+                { value: "archive", label: "Archive" },
+              ]}
+            />
+            {!archive && <DateRangePicker value={range} onChange={setRange} />}
             <a
               className="az-btn az-btn--secondary az-btn--sm"
               href={exportUrl({ ...filter, sort })}
@@ -386,15 +492,17 @@ export function History() {
               <Icon name="file-down" size={13} />
               Export CSV
             </a>
-            <Button
-              variant="secondary"
-              size="sm"
-              icon="trash-2"
-              disabled={failed === 0}
-              onClick={askClearFailed}
-            >
-              Clear failed
-            </Button>
+            {!archive && (
+              <Button
+                variant="secondary"
+                size="sm"
+                icon="trash-2"
+                disabled={failed === 0}
+                onClick={askClearFailed}
+              >
+                Clear failed
+              </Button>
+            )}
           </>
         }
       />
@@ -467,8 +575,14 @@ export function History() {
             <section className="az-card gz-panel">
               <EmptyState
                 icon="history"
-                title="Nothing has finished yet"
-                description="Finished downloads, failures and cancellations show up here."
+                title={
+                  archive ? "The archive is empty" : "Nothing has finished yet"
+                }
+                description={
+                  archive
+                    ? "Finished jobs older than the archive age move here. Set the age under Archive after, or move a job by hand."
+                    : "Finished downloads, failures and cancellations show up here."
+                }
               />
             </section>
           )}
@@ -478,7 +592,8 @@ export function History() {
               aria-labelledby="history-h"
             >
               <h2 id="history-h" className="sr-only">
-                Finished jobs {(summary?.total ?? total).toLocaleString()}
+                {archive ? "Archived jobs" : "Finished jobs"}{" "}
+                {(summary?.total ?? total).toLocaleString()}
               </h2>
               <div className="gz-toolbar">
                 <Tabs
@@ -492,8 +607,12 @@ export function History() {
                       size="sm"
                       icon="search"
                       type="search"
-                      placeholder="Search history"
-                      aria-label="Search history"
+                      placeholder={
+                        archive ? "Search the archive" : "Search history"
+                      }
+                      aria-label={
+                        archive ? "Search the archive" : "Search history"
+                      }
                       value={search}
                       onChange={(e) => setSearch(e.target.value)}
                     />
@@ -541,13 +660,38 @@ export function History() {
                     Retry
                     {pickedFailed.length > 0 ? ` ${pickedFailed.length}` : ""}
                   </Button>
+                  {!archive && (
+                    <Button
+                      variant="secondary"
+                      size="sm"
+                      icon="circle-check"
+                      disabled={pickedFailed.length === 0}
+                      title={
+                        pickedFailed.length === 0
+                          ? "Only failed jobs can be marked as completed"
+                          : undefined
+                      }
+                      onClick={() => setMarking({ jobs: pickedFailed })}
+                    >
+                      Mark completed
+                      {pickedFailed.length > 0 ? ` ${pickedFailed.length}` : ""}
+                    </Button>
+                  )}
+                  <Button
+                    variant="secondary"
+                    size="sm"
+                    icon={archive ? "history" : "archive"}
+                    onClick={() => void moveArchive(picked, !archive)}
+                  >
+                    {archive ? "Move back to history" : "Move to archive"}
+                  </Button>
                   <Button
                     variant="secondary"
                     size="sm"
                     icon="trash-2"
                     onClick={() => askRemove(picked, false)}
                   >
-                    Remove from history
+                    {archive ? "Remove from archive" : "Remove from history"}
                   </Button>
                   <Button
                     variant="danger"
@@ -563,7 +707,9 @@ export function History() {
                 <p className="gz-none">
                   {filtered || summary?.total
                     ? "No finished jobs match these filters."
-                    : "Nothing finished in this date range."}
+                    : archive
+                      ? "Nothing is archived."
+                      : "Nothing finished in this date range."}
                 </p>
               ) : (
                 <div className="gz-scroll">
@@ -672,6 +818,12 @@ export function History() {
                                 {j.category && (
                                   <span className="gz-chip">{j.category}</span>
                                 )}
+                                {j.marked_completed && (
+                                  <>
+                                    {j.category ? " · " : ""}
+                                    marked as completed by hand
+                                  </>
+                                )}
                                 {j.state === "failed" && j.reported_to && (
                                   <>
                                     {j.category ? " · " : ""}
@@ -760,6 +912,7 @@ export function History() {
               job={open}
               onClose={() => setOpen(null)}
               onRetry={(j) => void retry([j])}
+              onMarkCompleted={(j) => setMarking({ jobs: [j] })}
               onRemove={(j, files) => askRemove([j], files)}
               onChanged={() => void reload()}
             />
@@ -805,6 +958,47 @@ export function History() {
               setRemoval({ ...removal, deleteFiles: e.target.checked })
             }
           />
+        </Modal>
+      )}
+      {marking && (
+        <Modal
+          title={
+            marking.jobs.length === 1
+              ? "Mark this failed job as completed?"
+              : `Mark ${marking.jobs.length} failed jobs as completed?`
+          }
+          onClose={() => setMarking(null)}
+          width={460}
+          actions={
+            <>
+              <Button
+                variant="secondary"
+                size="sm"
+                onClick={() => setMarking(null)}
+              >
+                Keep as failed
+              </Button>
+              <Button
+                size="sm"
+                icon="circle-check"
+                onClick={() => void markCompleted(marking.jobs)}
+              >
+                Mark as completed
+              </Button>
+            </>
+          }
+        >
+          <p style={{ margin: "0 0 10px", fontSize: 13 }}>
+            {marking.jobs.length === 1
+              ? marking.jobs[0]!.name
+              : `${marking.jobs.length} jobs`}
+          </p>
+          <p style={{ margin: 0, fontSize: 13 }}>
+            The job is reported as completed to the app that added it. Its files
+            stay where they are and nothing is moved or deleted. No completion
+            notification or integration action runs, since the download did not
+            finish. The change is recorded in the audit log.
+          </p>
         </Modal>
       )}
       {toasts}

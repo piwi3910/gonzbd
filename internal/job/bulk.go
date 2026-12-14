@@ -19,10 +19,16 @@ const (
 	BulkMoveTop    = "move_top"
 	BulkMoveBottom = "move_bottom"
 	BulkRetry      = "retry"
+	// BulkMarkCompleted turns failed jobs into completed ones by hand, and
+	// BulkArchive and BulkUnarchive move finished jobs into the history
+	// archive and back (GONZBD-189).
+	BulkMarkCompleted = "mark_completed"
+	BulkArchive       = "archive"
+	BulkUnarchive     = "unarchive"
 )
 
 // BulkActions lists every bulk action.
-var BulkActions = []string{BulkPause, BulkResume, BulkCancel, BulkPriority, BulkCategory, BulkMoveTop, BulkMoveBottom, BulkRetry}
+var BulkActions = []string{BulkPause, BulkResume, BulkCancel, BulkPriority, BulkCategory, BulkMoveTop, BulkMoveBottom, BulkRetry, BulkMarkCompleted, BulkArchive, BulkUnarchive}
 
 // Reasons of a per-job bulk failure.
 const (
@@ -110,6 +116,22 @@ func (r *Repo) bulkOne(ctx context.Context, tx *sql.Tx, id string, op BulkOp, ou
 			return nil
 		}
 		to = Queued
+	case BulkMarkCompleted:
+		if state != Failed {
+			refuse("only failed jobs can be marked completed")
+			return nil
+		}
+		if err := r.markCompletedTx(ctx, tx, id); err != nil {
+			return err
+		}
+	case BulkArchive, BulkUnarchive:
+		if !slices.Contains(HistoryStates, state) {
+			refuse("only finished jobs can be archived")
+			return nil
+		}
+		if err := r.setArchivedTx(ctx, tx, id, op.Action == BulkArchive); err != nil {
+			return err
+		}
 	case BulkPriority:
 		_, err = tx.ExecContext(ctx, `UPDATE jobs SET priority = ?, updated_at = ? WHERE id = ?`, op.Priority, ts(r.now()), id)
 	case BulkCategory:
