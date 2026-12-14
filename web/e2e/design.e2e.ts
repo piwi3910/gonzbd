@@ -293,6 +293,14 @@ const screens: Screen[] = [
       await expect(
         p.getByRole("heading", { name: "Backup key" }),
       ).toBeVisible();
+      // GONZBD-213: the remote destinations with the result of the last upload.
+      await expect(
+        p.getByRole("heading", { name: "Remote destinations" }),
+      ).toBeVisible();
+      await expect(p.getByText("s3://gonzbd-backups/kw")).toBeVisible();
+      await expect(
+        p.getByText("dial tcp 192.168.1.20:22: connect: no route to host"),
+      ).toBeVisible();
     },
   },
   {
@@ -1071,6 +1079,71 @@ for (const theme of ["dark", "light"] as Theme[]) {
     await audit(page);
   });
 
+  test(`settings backup / ${theme} the destination editor tests the connection, pins the host key and is axe clean`, async ({
+    page,
+  }) => {
+    // A form that drops its labels, shows a stored secret, or a test result with a contrast bug, fails here.
+    const writes = await open(page, theme, "#/settings/backup");
+    await page.getByRole("button", { name: "Edit Offsite bucket" }).click();
+    await expect(page.getByLabel("Secret key")).toHaveValue("********");
+    await expect(page.getByLabel("Endpoint")).toHaveValue(
+      "s3.us-west-004.backblazeb2.com",
+    );
+    await audit(page);
+    await shot(page, "backup-destination-s3", theme);
+    await page.getByRole("button", { name: "Cancel" }).click();
+
+    await page.getByRole("button", { name: "Add destination" }).click();
+    await page.getByLabel("Name", { exact: true }).fill("Home NAS");
+    await page.getByLabel("Host", { exact: true }).fill("nas.lan");
+    await page.getByLabel("User name", { exact: true }).fill("gonzbd");
+    await page
+      .getByLabel("Password", { exact: true })
+      .fill("fake-sftp-password");
+    await page.getByRole("button", { name: "Test connection" }).click();
+    await expect(page.getByText("The destination works")).toBeVisible();
+    await expect(page.getByLabel("Pinned host key")).toHaveText(
+      "SHA256:nThbg6kXUpJWGl7E1IGOCspRomTxdCARLviKw6E5SY8",
+    );
+    await audit(page);
+    await shot(page, "backup-destination-sftp", theme);
+    await page.getByRole("button", { name: "Save", exact: true }).click();
+    await expect(page.getByText("Destination added")).toBeVisible();
+    const created = writes.find(
+      (w) => w.method === "POST" && w.path === "/api/v1/backup-destinations",
+    );
+    expect(JSON.parse(created?.body ?? "{}")).toMatchObject({
+      kind: "sftp",
+      config: {
+        host_key: "SHA256:nThbg6kXUpJWGl7E1IGOCspRomTxdCARLviKw6E5SY8",
+      },
+    });
+  });
+
+  test(`settings backup / ${theme} the backups on a destination download into the restore dialog and are axe clean`, async ({
+    page,
+  }) => {
+    // A dialog without a name or table headers, or a download that does not reach the restore, fails here.
+    await open(page, theme, "#/settings/backup");
+    await page
+      .getByRole("button", { name: "Backups on Offsite bucket" })
+      .click();
+    const dlg = page.getByRole("dialog", { name: "Backups on Offsite bucket" });
+    await expect(
+      dlg.getByText("nightly-20261211T110000Z.tar.gz"),
+    ).toBeVisible();
+    await audit(page);
+    await shot(page, "backup-remote-list", theme);
+    await dlg
+      .getByRole("button", { name: "Download nightly-20261211T110000Z.tar.gz" })
+      .click();
+    await expect(
+      page.getByRole("dialog", {
+        name: "Restore nightly-20261211T110000Z.tar.gz?",
+      }),
+    ).toBeVisible();
+  });
+
   test(`settings about / ${theme} the update check is off until turned on, then shows the newer release and is axe clean`, async ({
     page,
   }) => {
@@ -1478,7 +1551,7 @@ for (const theme of ["dark", "light"] as Theme[]) {
     await expect(page.getByRole("navigation", { name: "Primary" })).toHaveCount(
       0,
     );
-    await page.getByLabel("Host").fill("news.alpha.example");
+    await page.getByLabel("Host", { exact: true }).fill("news.alpha.example");
     await page.getByLabel("Username").fill("pascal");
     await page.getByLabel("Password").fill("secretpass");
     await page.getByRole("button", { name: "Test and continue" }).click();

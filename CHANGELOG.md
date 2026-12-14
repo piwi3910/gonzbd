@@ -6,6 +6,17 @@ All notable changes to gonzbd are recorded here. The format follows
 
 ## [Unreleased]
 
+### Added
+
+- Backups are copied to remote destinations after they are written: a folder
+  or mounted NFS or SMB share, SFTP (host key pinned), FTP and FTPS, SMB 2/3,
+  S3-compatible storage and WebDAV, each with a connection test, retry with
+  backoff, retention that deletes only gonzbd's own backup files, the result of
+  the last upload in Settings and the activity log, and a "Backup upload
+  failed" notification event. A backup can be listed and downloaded from a
+  destination into the normal restore. Destination credentials are secrets,
+  sealed in backups. See the backup guide.
+
 ## [0.2.0] - 2026-12-14
 
 ### Added

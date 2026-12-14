@@ -4,6 +4,7 @@ import { createInstanceMock } from "./instance-mock.ts";
 import { jobProgress, jobRoute, jobSettings } from "./job-mock.ts";
 import { createPrefsMock } from "./prefs-mock.ts";
 import { resetScheduleMock, scheduleRoute } from "./schedule-mock.ts";
+import { destinationsRoute } from "./destinations-mock.ts";
 import { settingsRoute } from "./settings-mock.ts";
 import { settings137Route } from "./settings137-mock.ts";
 import { statsRoute } from "./stats-mock.ts";
@@ -778,6 +779,8 @@ export async function mockApi(
     }
     const people = usersRoute(method, path);
     if (people) return json(route, people.body, people.status);
+    const dests = destinationsRoute(method, path, req.postData());
+    if (dests) return json(route, dests.body, dests.status);
     const panes = settings137Route(method, path, req.postData());
     if (panes) return json(route, panes.body, panes.status);
     const hooks = webhooksRoute(method, path, req.postData());

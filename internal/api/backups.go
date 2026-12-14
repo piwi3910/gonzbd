@@ -21,6 +21,7 @@ func (a *API) backupRoutes(h func(string, http.HandlerFunc)) {
 	h("POST /api/v1/backups/{name}/restore", a.restoreBackup)
 	h("GET /api/v1/settings/backup", a.getBackupSettings)
 	h("PUT /api/v1/settings/backup", a.putBackupSettings)
+	a.destinationRoutes(h)
 }
 
 // backups returns the backup service or answers 501.

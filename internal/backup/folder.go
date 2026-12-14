@@ -120,3 +120,33 @@ func (s *Service) CheckFolder(dir string) (string, error) {
 	}
 	return ValidateFolder(dir, protected)
 }
+
+// CheckDestinationFolder checks a folder chosen as a backup destination: an
+// absolute path that is not, and is not inside, the folders that hold
+// downloads, and that is not the local backup folder or inside it (retention
+// there would delete the local backups). Nothing is created.
+func (s *Service) CheckDestinationFolder(dir string) error {
+	if strings.TrimSpace(dir) == "" || !filepath.IsAbs(dir) || strings.ContainsRune(dir, 0) {
+		return &FolderError{"use an absolute path, one that starts with /"}
+	}
+	real, err := resolveLoose(filepath.Clean(dir))
+	if err != nil {
+		return &FolderError{"the path cannot be resolved: " + err.Error()}
+	}
+	var protected []string
+	if s.o.Protected != nil {
+		protected = s.o.Protected()
+	}
+	for _, p := range protected {
+		if p == "" {
+			continue
+		}
+		if pr, err := resolveLoose(filepath.Clean(p)); err == nil && within(real, pr) {
+			return &FolderError{fmt.Sprintf("it is inside %s, which holds downloads; choose a folder outside the incomplete and complete folders", p)}
+		}
+	}
+	if local, err := resolveLoose(s.Dir()); err == nil && within(real, local) {
+		return &FolderError{"that is the folder gonzbd keeps its own backups in; choose another place to copy them to"}
+	}
+	return nil
+}
