@@ -10,6 +10,13 @@ All notable changes to gonzbd are recorded here. The format follows
 
 ### Added
 
+- gonzbd installs as an app (GONZBD-193): a web app manifest (name, icons
+  including a maskable one, theme colours, Queue, History and Add NZB
+  shortcuts, addresses relative so it works below a base URL), a service
+  worker that caches the app shell per build (never an API response) and opens
+  the installed app offline, an "Update available" toast with Reload when a new
+  release is ready, and an "Install app" button (or Add to Home Screen steps on
+  iPhone and iPad) in Settings > Phone and desktop app.
 - Backups are copied to remote destinations after they are written: a folder
   or mounted NFS or SMB share, SFTP (host key pinned), FTP and FTPS, SMB 2/3,
   S3-compatible storage and WebDAV, each with a connection test, retry with
