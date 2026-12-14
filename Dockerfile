@@ -37,6 +37,7 @@ RUN mkdir -p /rootfs/config /rootfs/downloads/tmp
 # /downloads (temp dir included), so --read-only needs no tmpfs.
 FROM gcr.io/distroless/cc-debian12:nonroot
 COPY --from=build /out/gonzbd /usr/local/bin/gonzbd
+COPY THIRD_PARTY_NOTICES.md /usr/share/doc/gonzbd/THIRD_PARTY_NOTICES.md
 COPY --from=build --chown=65532:65532 /rootfs/ /
 ENV GONZBD_STATE_DIR=/config \
     GONZBD_TEMP_DIR=/downloads/tmp \
