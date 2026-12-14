@@ -23,14 +23,27 @@ var (
 	rePartRar = regexp.MustCompile(`(?i)^(.*)\.part0*(\d+)\.rar$`)
 	reOldVol  = regexp.MustCompile(`(?i)^(.*)\.r\d{2,3}$`)
 	reZipPart = regexp.MustCompile(`(?i)^(.*)\.z\d{2}$`)
+	// re7zVol is a volume of a multi-volume 7z set (name.7z.001, .002, ...).
+	re7zVol = regexp.MustCompile(`(?i)^(.*\.7z)\.(\d{3,})$`)
 )
 
-// IsArchiveFile reports whether name is a volume of a RAR or ZIP set by its
-// name alone.
-func IsArchiveFile(name string) bool {
+// isSingleArchive reports whether name is a self-contained archive: ZIP, 7z or
+// a tar, optionally gzip- or xz-compressed.
+func isSingleArchive(name string) bool {
 	l := strings.ToLower(name)
-	return strings.HasSuffix(l, ".rar") || strings.HasSuffix(l, ".zip") ||
-		reOldVol.MatchString(name) || reZipPart.MatchString(name)
+	for _, ext := range []string{".zip", ".7z", ".tar", ".tar.gz", ".tgz", ".tar.xz", ".txz"} {
+		if strings.HasSuffix(l, ext) {
+			return true
+		}
+	}
+	return false
+}
+
+// IsArchiveFile reports whether name is a volume of a RAR, ZIP, 7z or tar set
+// by its name alone.
+func IsArchiveFile(name string) bool {
+	return strings.HasSuffix(strings.ToLower(name), ".rar") || isSingleArchive(name) ||
+		reOldVol.MatchString(name) || reZipPart.MatchString(name) || re7zVol.MatchString(name)
 }
 
 // IsPar2File reports whether name is a PAR2 file.
@@ -84,8 +97,15 @@ func Discover(root string, skipWork bool) (Found, error) {
 			} else if !hasPartOne(files, dir, m[1]) {
 				f.Orphans = append(f.Orphans, p)
 			}
-		case strings.HasSuffix(l, ".rar"), strings.HasSuffix(l, ".zip"):
+		case strings.HasSuffix(l, ".rar"), isSingleArchive(base):
 			f.First = append(f.First, p)
+		case re7zVol.MatchString(base):
+			m := re7zVol.FindStringSubmatch(base)
+			if n, _ := strconv.Atoi(m[2]); n == 1 {
+				f.First = append(f.First, p)
+			} else if !names[strings.ToLower(filepath.Join(dir, m[1]+".001"))] {
+				f.Orphans = append(f.Orphans, p)
+			}
 		case reOldVol.MatchString(base):
 			if !names[strings.ToLower(filepath.Join(dir, reOldVol.FindStringSubmatch(base)[1]+".rar"))] {
 				f.Orphans = append(f.Orphans, p)
@@ -139,6 +159,14 @@ func Volumes(first string) []string {
 			m := reOldVol.FindStringSubmatch(n)
 			return m != nil && strings.EqualFold(m[1], prefix)
 		}
+	case re7zVol.MatchString(base):
+		prefix = re7zVol.FindStringSubmatch(base)[1]
+		match = func(n string) bool {
+			m := re7zVol.FindStringSubmatch(n)
+			return m != nil && strings.EqualFold(m[1], prefix)
+		}
+	case !strings.HasSuffix(strings.ToLower(base), ".zip"):
+		return []string{first} // a single-file archive: .7z, .tar, .tar.gz, ...
 	default:
 		prefix = strings.TrimSuffix(base, filepath.Ext(base))
 		match = func(n string) bool {

@@ -27,10 +27,16 @@ HEAD
 
 block "Go standard library and runtime" "BSD-3-Clause" "$GOROOT_LICENSE"
 
-# Go modules linked into the binary (go.mod require lines that are not indirect).
+# Go modules: every require line that is not indirect, plus every module linked
+# into the binary (a dependency's own dependencies ship too and carry their own
+# licence).
 while read -r path version; do
-	block "$path $version" "as stated in its LICENSE file, quoted here" "$MOD/$path@$version/LICENSE"
-done < <(awk '/^require \(/{f=1;next} f&&/^\)/{f=0} f&&!/indirect/{print $1, $2}' go.mod)
+	lic=$(find "$MOD/$path@$version" -maxdepth 1 -type f \( -iname 'LICENSE*' -o -iname 'COPYING*' \) | LC_ALL=C sort | head -n 1)
+	block "$path $version" "as stated in its LICENSE file, quoted here" "$lic"
+done < <({
+	awk '/^require \(/{f=1;next} f&&/^\)/{f=0} f&&!/indirect/{print $1, $2}' go.mod
+	go list -deps -f '{{with .Module}}{{if not .Main}}{{.Path}} {{.Version}}{{end}}{{end}}' ./cmd/gonzbd
+} | LC_ALL=C sort -u)
 
 printf '\n## SQLite (amalgamation, built into github.com/mattn/go-sqlite3)\n\nLicence: public domain.\n\n```text\nThe author disclaims copyright to this source code. In place of a legal\nnotice, here is a blessing:\n\n   May you do good and not evil.\n   May you find forgiveness for yourself and forgive others.\n   May you share freely, never taking more than you give.\n```\n'
 

@@ -119,6 +119,13 @@ func TestExtractionMatrix(t *testing.T) {
 		{"zip-stored", "zip-stored.zip", ""},
 		{"zip-deflate", "zip-deflate.zip", ""},
 		{"zip-zip64", "zip-zip64.zip", ""},
+		{"7z-single", "7z-single.7z", ""},
+		{"7z-multivolume", "7z-multivolume.7z.001", ""},
+		{"7z-encrypted-data", "7z-enc-data.7z", fixturePassword},
+		{"7z-encrypted-headers", "7z-enc-headers.7z", fixturePassword},
+		{"tar-plain", "tar-plain.tar", ""},
+		{"tar-gzip", "tar-gzip.tar.gz", ""},
+		{"tar-xz", "tar-xz.tar.xz", ""},
 	}
 	for _, row := range rows {
 		t.Run(row.name, func(t *testing.T) {

@@ -428,6 +428,13 @@ func supportedRows() []matrixRow {
 		{"zip-stored", []string{"zip-stored.zip"}, ""},
 		{"zip-deflate", []string{"zip-deflate.zip"}, ""},
 		{"zip-zip64", []string{"zip-zip64.zip"}, ""},
+		{"7z-single", []string{"7z-single.7z"}, ""},
+		{"7z-multivolume", []string{"7z-multivolume.7z.001", "7z-multivolume.7z.002", "7z-multivolume.7z.003"}, ""},
+		{"7z-encrypted-data", []string{"7z-enc-data.7z"}, "secret-pass"},
+		{"7z-encrypted-headers", []string{"7z-enc-headers.7z"}, "secret-pass"},
+		{"tar-plain", []string{"tar-plain.tar"}, ""},
+		{"tar-gzip", []string{"tar-gzip.tar.gz"}, ""},
+		{"tar-xz", []string{"tar-xz.tar.xz"}, ""},
 	}
 }
 
@@ -788,5 +795,72 @@ func TestWorkerProgressReported(t *testing.T) {
 	}
 	if len(reports) > 40 {
 		t.Fatalf("%d reports for a small job: they are not coalesced", len(reports))
+	}
+}
+
+// TestNestedTarDepth: tar and 7z archives inside an archive follow
+// max_extract_depth like any other nested archive, and the extracted nested
+// archive is not published next to its content.
+// Fails if: depth is ignored for them, or a nested archive that was extracted
+// stays in the output.
+func TestNestedTarDepth(t *testing.T) {
+	want := sums(t)
+	inner := fixtureFile(t, "tar-gzip.tar.gz")
+	mid := zipOf(t, map[string][]byte{"inner.tar.gz": inner})
+	outer := zipOf(t, map[string][]byte{"mid.zip": mid})
+	for _, tc := range []struct {
+		depth int
+		files []string // expected output file names; nil is the full tree
+	}{
+		{0, []string{"mid.zip"}},
+		{1, []string{"inner.tar.gz"}},
+		{2, nil},
+	} {
+		t.Run("depth"+strconv.Itoa(tc.depth), func(t *testing.T) {
+			e := newPPEnv(t, func(o *stages.Options) { o.MaxExtractDepth = tc.depth })
+			j := e.addJob("Nested.Tar", "", nil, map[string][]byte{"outer.zip": outer})
+			if got := e.process(j); got.State != job.Completed {
+				t.Fatalf("state %s: %s", got.State, got.Explanation)
+			}
+			have := tree(t, e.output())
+			if tc.files != nil {
+				if strings.Join(names(have), ",") != strings.Join(tc.files, ",") {
+					t.Fatalf("depth %d output %v, want %v", tc.depth, names(have), tc.files)
+				}
+				return
+			}
+			if len(have) != len(want) {
+				t.Fatalf("depth %d output %v, want the fully extracted tree", tc.depth, names(have))
+			}
+			for n, h := range want {
+				if have[n] != h {
+					t.Fatalf("%s differs after full extraction", n)
+				}
+			}
+		})
+	}
+}
+
+// TestWrongPassword7zExplained: a wrong or missing 7z password fails the job
+// in plain words, as for RAR, and the password reaches no log.
+func TestWrongPassword7zExplained(t *testing.T) {
+	const wrong = "hunter2-wrong-0xC0FFEE"
+	for _, tc := range []struct{ name, password, want string }{
+		{"wrong", wrong, "the archive password is wrong"},
+		{"missing", "", "the archive needs a password"},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			e := newPPEnv(t, nil)
+			j := e.addJob("Pw.Bad7z", tc.password, nil, fixtureFiles(t, "7z-enc-headers.7z"))
+			got := e.process(j)
+			if got.State != job.Failed || !strings.Contains(got.Explanation, tc.want) {
+				t.Fatalf("state %s explanation %q, want failed with %q", got.State, got.Explanation, tc.want)
+			}
+			for what, text := range map[string]string{"explanation": got.Explanation, "stage log": e.stageLog(j.ID, "extract"), "process log": e.logs.String()} {
+				if strings.Contains(text, wrong) {
+					t.Fatalf("the password leaked into the %s", what)
+				}
+			}
+		})
 	}
 }

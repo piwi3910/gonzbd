@@ -1,9 +1,14 @@
 # Archive formats and extraction safety
 
-Implemented in `internal/archive` (GONZBD-49, GONZBD-56). RAR is read with the
-vendored RARLAB UnRAR library (`third_party/unrar`, UnRAR 7.23) through cgo; ZIP
-uses Go's `archive/zip`. gonzbd never runs an external `unrar`, `7z` or `unzip`.
-The format is detected from the file's magic bytes, not its extension.
+Implemented in `internal/archive` (GONZBD-49, GONZBD-56, GONZBD-173). RAR is
+read with the vendored RARLAB UnRAR library (`third_party/unrar`, UnRAR 7.23)
+through cgo; ZIP uses Go's `archive/zip`; 7z uses the pure-Go
+`github.com/bodgit/sevenzip` (BSD-3-Clause); tar uses `archive/tar` with
+`compress/gzip` and `github.com/ulikunitz/xz` (BSD-3-Clause). gonzbd never runs
+an external `unrar`, `7z` or `unzip`. The format is detected from the file's
+magic bytes, not its extension. The only exception is a `.tar` without the
+`ustar` magic (a v7 tar), which is recognised by its extension and then checked
+by the tar reader's header checksum.
 
 ## Format matrix
 
@@ -13,47 +18,75 @@ checksums in `SHA256SUMS`). "Unsupported" rows fail with a typed error and leave
 nothing behind in the destination. Every subtest below is in `TestExtractionMatrix`
 (`internal/archive/matrix_test.go`) unless another test is named.
 
-| Variant                                                | Status                                                 | Subtest                                                              |
-| ------------------------------------------------------ | ------------------------------------------------------ | -------------------------------------------------------------------- |
-| RAR5, single volume                                    | supported                                              | `rar5-single`                                                        |
-| RAR5, stored (-m0)                                     | supported                                              | `rar5-stored`                                                        |
-| RAR5, solid                                            | supported                                              | `rar5-solid`                                                         |
-| RAR5, multi-volume (`.partN.rar`)                      | supported                                              | `rar5-multivolume`; `TestMultiVolumeNextVolumeCallback`              |
-| RAR5, encrypted data                                   | supported (password)                                   | `rar5-encrypted-data`; `TestPasswords`                               |
-| RAR5, encrypted headers                                | supported (password)                                   | `rar5-encrypted-headers`; `TestPasswords`                            |
-| RAR5, recovery record                                  | supported (the record is ignored, not used for repair) | `rar5-recovery-record`                                               |
-| RAR4, single volume                                    | supported                                              | `rar4-single`                                                        |
-| RAR4, solid                                            | supported                                              | `rar4-solid`                                                         |
-| RAR4, multi-volume (`.rar`, `.r00`, ...)               | supported                                              | `rar4-multivolume`; `TestMultiVolumeNextVolumeCallback`              |
-| RAR4, encrypted data                                   | supported (password)                                   | `rar4-encrypted-data`; `TestPasswords`                               |
-| RAR4, encrypted headers                                | supported (password)                                   | `rar4-encrypted-headers`; `TestPasswords`                            |
-| RAR4, recovery record                                  | supported (ignored)                                    | `rar4-recovery-record`                                               |
-| RAR, symlink / hard link / file-reference entries      | entry rejected and reported, rest extracted            | `TestArchivePathSafety/rar5-symlink-entry`                           |
-| RAR, entry names with `..` or absolute paths           | traversal rejected, absolute made relative             | `TestArchivePathSafety/rar5-traversal.rar`, `.../rar4-traversal.rar` |
-| RAR, wrong password                                    | `ErrWrongPassword`, nothing left behind                | `TestPasswords/*/wrong`                                              |
-| RAR, no password for an encrypted archive              | `ErrPasswordRequired`                                  | `TestPasswords/*/missing`                                            |
-| RAR, volume missing                                    | `ErrMissingVolume`                                     | `TestMultiVolumeNextVolumeCallback/*/missing-volume`                 |
-| RAR, opened from a later volume                        | unsupported (`ErrUnsupported`)                         | `rar5-multivolume-start-mid-archive`                                 |
-| RAR, truncated or damaged data                         | `ErrCorrupt`                                           | `rar5-truncated`, `rar5-flipped-byte`, `rar4-flipped-byte`           |
-| RAR, self-extracting (SFX) with a stub before the data | unsupported                                            | `rar-sfx-prefix`                                                     |
-| RAR, dictionary above `MaxDictMB` (default 1024)       | unsupported                                            | `rar5-dictionary-above-limit`                                        |
-| RAR, arbitrary malformed bytes                         | must not crash; errors only                            | `FuzzExtractRAR`                                                     |
-| ZIP, stored                                            | supported                                              | `zip-stored`                                                         |
-| ZIP, deflate                                           | supported                                              | `zip-deflate`                                                        |
-| ZIP64                                                  | supported                                              | `zip-zip64`                                                          |
-| ZIP, encrypted entries (ZipCrypto or AES)              | unsupported, whole archive refused before any write    | `zip-encrypted`                                                      |
-| ZIP, split / spanned (`.z01`, `.z02`, `.zip`)          | unsupported                                            | `zip-split-first-part`, `zip-split-last-part`                        |
-| ZIP, other compression methods (bzip2, LZMA, ...)      | unsupported                                            | `zip-bzip2-method`                                                   |
-| ZIP, symlink entries                                   | entry rejected and reported                            | `TestArchivePathSafety/zip-symlink-escape-and-write-through`         |
-| Anything that is not RAR or ZIP                        | unsupported                                            | `not-an-archive`                                                     |
-| 7z, tar, gzip, ISO                                     | out of scope (`ErrUnsupported`)                        | `not-an-archive`                                                     |
+| Variant                                                 | Status                                                 | Subtest                                                              |
+| ------------------------------------------------------- | ------------------------------------------------------ | -------------------------------------------------------------------- |
+| RAR5, single volume                                     | supported                                              | `rar5-single`                                                        |
+| RAR5, stored (-m0)                                      | supported                                              | `rar5-stored`                                                        |
+| RAR5, solid                                             | supported                                              | `rar5-solid`                                                         |
+| RAR5, multi-volume (`.partN.rar`)                       | supported                                              | `rar5-multivolume`; `TestMultiVolumeNextVolumeCallback`              |
+| RAR5, encrypted data                                    | supported (password)                                   | `rar5-encrypted-data`; `TestPasswords`                               |
+| RAR5, encrypted headers                                 | supported (password)                                   | `rar5-encrypted-headers`; `TestPasswords`                            |
+| RAR5, recovery record                                   | supported (the record is ignored, not used for repair) | `rar5-recovery-record`                                               |
+| RAR4, single volume                                     | supported                                              | `rar4-single`                                                        |
+| RAR4, solid                                             | supported                                              | `rar4-solid`                                                         |
+| RAR4, multi-volume (`.rar`, `.r00`, ...)                | supported                                              | `rar4-multivolume`; `TestMultiVolumeNextVolumeCallback`              |
+| RAR4, encrypted data                                    | supported (password)                                   | `rar4-encrypted-data`; `TestPasswords`                               |
+| RAR4, encrypted headers                                 | supported (password)                                   | `rar4-encrypted-headers`; `TestPasswords`                            |
+| RAR4, recovery record                                   | supported (ignored)                                    | `rar4-recovery-record`                                               |
+| RAR, symlink / hard link / file-reference entries       | entry rejected and reported, rest extracted            | `TestArchivePathSafety/rar5-symlink-entry`                           |
+| RAR, entry names with `..` or absolute paths            | traversal rejected, absolute made relative             | `TestArchivePathSafety/rar5-traversal.rar`, `.../rar4-traversal.rar` |
+| RAR, wrong password                                     | `ErrWrongPassword`, nothing left behind                | `TestPasswords/*/wrong`                                              |
+| RAR, no password for an encrypted archive               | `ErrPasswordRequired`                                  | `TestPasswords/*/missing`                                            |
+| RAR, volume missing                                     | `ErrMissingVolume`                                     | `TestMultiVolumeNextVolumeCallback/*/missing-volume`                 |
+| RAR, opened from a later volume                         | unsupported (`ErrUnsupported`)                         | `rar5-multivolume-start-mid-archive`                                 |
+| RAR, truncated or damaged data                          | `ErrCorrupt`                                           | `rar5-truncated`, `rar5-flipped-byte`, `rar4-flipped-byte`           |
+| RAR, self-extracting (SFX) with a stub before the data  | unsupported                                            | `rar-sfx-prefix`                                                     |
+| RAR, dictionary above `MaxDictMB` (default 1024)        | unsupported                                            | `rar5-dictionary-above-limit`                                        |
+| RAR, arbitrary malformed bytes                          | must not crash; errors only                            | `FuzzExtractRAR`                                                     |
+| ZIP, stored                                             | supported                                              | `zip-stored`                                                         |
+| ZIP, deflate                                            | supported                                              | `zip-deflate`                                                        |
+| ZIP64                                                   | supported                                              | `zip-zip64`                                                          |
+| ZIP, encrypted entries (ZipCrypto or AES)               | unsupported, whole archive refused before any write    | `zip-encrypted`                                                      |
+| ZIP, split / spanned (`.z01`, `.z02`, `.zip`)           | unsupported                                            | `zip-split-first-part`, `zip-split-last-part`                        |
+| ZIP, other compression methods (bzip2, LZMA, ...)       | unsupported                                            | `zip-bzip2-method`                                                   |
+| ZIP, symlink entries                                    | entry rejected and reported                            | `TestArchivePathSafety/zip-symlink-escape-and-write-through`         |
+| 7z, single archive                                      | supported                                              | `7z-single`; `TestExtract7z`                                         |
+| 7z, multi-volume (`.7z.001`, `.7z.002`, ...)            | supported (open `.7z.001`)                             | `7z-multivolume`; `TestExtract7zMultiVolume`                         |
+| 7z, encrypted data (AES-256)                            | supported (password)                                   | `7z-encrypted-data`; `TestExtract7zEncrypted`                        |
+| 7z, encrypted headers                                   | supported (password)                                   | `7z-encrypted-headers`; `TestExtract7zEncrypted`                     |
+| 7z, wrong or missing password                           | `ErrWrongPassword` / `ErrPasswordRequired`             | `TestExtract7zEncrypted`                                             |
+| 7z, volume missing from the middle of a set             | `ErrMissingVolume`                                     | `TestExtract7zMultiVolume/gap`                                       |
+| 7z, last volume missing                                 | `ErrCorrupt` (the end header is in the last volume)    | `TestExtract7zMultiVolume/last-volume-missing`                       |
+| 7z, opened from a later volume                          | unsupported (`ErrUnsupported`)                         | `TestExtract7zMultiVolume/opened-from-a-later-volume`                |
+| 7z, symlinks, Windows reparse points, FIFOs, devices    | entry rejected and reported, rest extracted            | `TestExtract7zPathGuards`                                            |
+| tar, tar.gz (`.tgz`), tar.xz (`.txz`)                   | supported                                              | `tar-plain`, `tar-gzip`, `tar-xz`; `TestExtractTar`                  |
+| tar, symlink and hard link entries                      | entry rejected and reported (kind `link`)              | `TestExtractTarPathGuards`                                           |
+| tar, device, block, FIFO and other special entries      | entry rejected and reported (kind `type`)              | `TestExtractTarPathGuards`                                           |
+| gzip or xz file that does not hold a tar                | unsupported                                            | `TestExtractTar/gzip-that-is-not-a-tar`                              |
+| Nested archives (any of the formats above)              | extracted up to `max_extract_depth`                    | `TestNestedArchiveDepth`, `TestNestedTarDepth` (`cmd/gonzbd`)        |
+| Anything that is not RAR, ZIP, 7z or tar                | unsupported                                            | `not-an-archive`                                                     |
+| bzip2 tar (`.tar.bz2`), zstd tar, plain `.gz`, ISO, CAB | out of scope (`ErrUnsupported`)                        | `not-an-archive`                                                     |
+
+7z limits: the 7z reader opens the header into memory, and a 7z entry's LZMA
+dictionary is allocated by the library from the archive's own setting, so
+`MaxDictMB` is not enforced for 7z (it is for RAR). 7z extraction needs the
+whole set on disk before it starts: direct unpack (RAR only) does not apply, and
+`7z` and tar sets are extracted by the normal extract stage after the download.
+A 7z archive with an unsupported coder fails with `ErrUnsupported`. 7z, tar,
+tar.gz and tar.xz files are found by name in the job directory (`.7z`,
+`.7z.001`, `.tar`, `.tar.gz`, `.tgz`, `.tar.xz`, `.txz`); a `.7z.002` without
+`.7z.001` fails the job as a missing first volume.
 
 Not covered by a fixture: RAR 1.x/2.x archives (UnRAR can read them, but no
 current `rar` can create one), RAR volumes with both solid and encrypted data,
 and ZIP64 above 4 GiB. They are neither promised nor blocked.
 
-Fixture tooling: RAR5 archives come from RAR 7.23, RAR4 archives from RAR 6.24
-(RAR 7 can no longer write RAR4). Encrypted fixtures use the password
+Fixture tooling: the 7z and tar fixtures come from
+`scripts/gen-7z-tar-fixtures.sh` (7-Zip's `7zz` and the system `tar`), which
+reuses the tree of `zip-stored.zip` so `SHA256SUMS` stays valid; the hostile 7z
+fixture has its names patched in the header (7-Zip refuses to store `..`), with
+the header CRCs recomputed. RAR5 archives come from RAR 7.23, RAR4 archives from RAR 6.24
+(RAR 7 can no longer write RAR4). Encrypted fixtures (RAR and 7z) use the password
 `secret-pass`.
 
 ## Extraction model
@@ -94,7 +127,10 @@ Fixture tooling: RAR5 archives come from RAR 7.23, RAR4 archives from RAR 6.24
 | `ErrUnsupported`      | Format feature not implemented; the message says which.                                                                                                                                           |
 
 Passwords are handed to UnRAR once, kept in a C buffer that is zeroed on close,
-and never written to a log or error message (`TestPasswords` checks this).
+and never written to a log or error message (`TestPasswords` checks this). A 7z
+password is a Go string handed to the sevenzip reader, so it is not zeroed on
+close; it is kept out of errors and logs the same way
+(`TestExtract7zEncrypted`, `TestWrongPassword7zExplained`).
 
 ## Entry name and path rules (GONZBD-56)
 
@@ -122,12 +158,12 @@ Applied to every entry of every format, in `cleanName` / `sanitizeComponent`:
    `path`). Nothing is ever written through a symlink, even one that points
    inside Dest.
 
-Links: **symlinks, hard links and RAR file-reference entries are never
-created.** They are rejected (kind `link`) and reported, and extraction
+Links: **symlinks, hard links, Windows reparse points and RAR file-reference
+entries are never created.** They are rejected (kind `link`) and reported, and extraction
 continues. This is stricter than "create if the target resolves inside Dest"
 and removes the symlink-then-write-through attack class entirely. Releases for
 Sonarr/Radarr do not use links, so nothing legitimate is lost. Device and FIFO
-entries in ZIPs are rejected (kind `type`).
+entries in ZIP, 7z and tar archives are rejected (kind `type`).
 
 Modes and times: files are 0644, or 0755 when the archive marks them
 executable; directories 0755 (subject to the process umask). setuid, setgid and
@@ -138,7 +174,9 @@ as `EventRejected` (the job log is fed from there). Rejections are not errors:
 the remaining entries are still extracted, and the caller decides whether a job
 with rejections may be published.
 
-Tests: `TestArchivePathSafety` (hostile ZIPs built at test time, hostile RARs
+Tests: `TestExtract7zPathGuards` (`7z-hostile.7z`, `7z-symlink.7z`,
+`7z-fifo.7z`) and `TestExtractTarPathGuards` (hostile tars built at test time,
+plain, gzip and xz); `TestArchivePathSafety` (hostile ZIPs built at test time, hostile RARs
 from `rar4-traversal.rar`, `rar5-traversal.rar` and `rar5-symlink.rar` made with
 `rar -ap` / `-ol`).
 
