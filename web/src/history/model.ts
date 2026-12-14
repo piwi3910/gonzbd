@@ -1,6 +1,14 @@
 import type { DateRange } from "../ds/index.ts";
 import type { HistoryFailure, HistoryJob } from "../api/types.ts";
-import { formatBytes } from "../format.ts";
+import {
+  formatBytes,
+  formatClock,
+  formatFixed,
+  formatNumber,
+  locale,
+} from "../format.ts";
+import { en } from "../i18n/en/index.ts";
+import { t } from "../i18n/index.ts";
 
 const DAY = 864e5;
 
@@ -30,23 +38,9 @@ export function lastDays(days: number, now = new Date()): DateRange {
   return { from: new Date(today.getTime() - (days - 1) * DAY), to: today };
 }
 
-const MONTHS = [
-  "Jan",
-  "Feb",
-  "Mar",
-  "Apr",
-  "May",
-  "Jun",
-  "Jul",
-  "Aug",
-  "Sep",
-  "Oct",
-  "Nov",
-  "Dec",
-];
-export const dayLabel = (d: Date) => `${d.getDate()} ${MONTHS[d.getMonth()]}`;
-const clock = (d: Date) =>
-  `${String(d.getHours()).padStart(2, "0")}:${String(d.getMinutes()).padStart(2, "0")}`;
+/** "12 Nov": the day of the month and the short month name of the language in force. */
+export const dayLabel = (d: Date) =>
+  `${d.getDate()} ${d.toLocaleDateString(locale(), { month: "short" })}`;
 
 /** "Today 14:58", "Yesterday 09:10", else "12 Nov 14:58". */
 export function finishedText(iso: string, now = new Date()): string {
@@ -55,13 +49,11 @@ export function finishedText(iso: string, now = new Date()): string {
   const diff = Math.round(
     (startOfDay(now).getTime() - startOfDay(d).getTime()) / DAY,
   );
-  const day =
-    diff === 0
-      ? "Today"
-      : diff === 1
-        ? "Yesterday"
-        : `${dayLabel(d)}${d.getFullYear() === now.getFullYear() ? "" : " " + d.getFullYear()}`;
-  return `${day} ${clock(d)}`;
+  const time = formatClock(d);
+  if (diff === 0) return t("history.model.finished.today", { time });
+  if (diff === 1) return t("history.model.finished.yesterday", { time });
+  const day = `${dayLabel(d)}${d.getFullYear() === now.getFullYear() ? "" : " " + d.getFullYear()}`;
+  return t("history.model.finished.day", { day, time });
 }
 
 /** "11 m 02 s", "1 h 05 m", "48 s"; an em dash for nothing. */
@@ -71,9 +63,9 @@ export function tookText(seconds: number): string {
   const h = Math.floor(s / 3600);
   const m = Math.floor((s % 3600) / 60);
   const pad = (n: number) => String(n).padStart(2, "0");
-  if (h > 0) return `${h} h ${pad(m)} m`;
-  if (m > 0) return `${m} m ${pad(s % 60)} s`;
-  return `${s} s`;
+  if (h > 0) return t("history.model.took.hm", { h, m: pad(m) });
+  if (m > 0) return t("history.model.took.ms", { m, s: pad(s % 60) });
+  return t("history.model.took.s", { s });
 }
 
 /** "8.6 of 8.8 GiB": both figures in the unit of the total. */
@@ -81,9 +73,16 @@ export function downloadedText(done: number, total: number): string {
   const whole = formatBytes(total);
   const unit = whole.split(" ")[1] ?? "B";
   const at = ["B", "KiB", "MiB", "GiB", "TiB"].indexOf(unit);
-  if (at <= 0) return `${Math.round(done)} of ${whole}`;
+  if (at <= 0)
+    return t("history.model.downloadedOf", {
+      done: formatNumber(Math.round(done)),
+      total: whole,
+    });
   const v = done / 1024 ** at;
-  return `${v.toFixed(v >= 100 ? 0 : 1)} of ${whole}`;
+  return t("history.model.downloadedOf", {
+    done: formatFixed(v, v >= 100 ? 0 : 1),
+    total: whole,
+  });
 }
 
 export const tookOf = (j: HistoryJob) =>
@@ -96,10 +95,20 @@ export function durationParts(seconds: number): {
 } {
   if (!Number.isFinite(seconds) || seconds <= 0)
     return { value: "—", unit: "" };
-  if (seconds < 60) return { value: String(Math.round(seconds)), unit: "s" };
+  if (seconds < 60)
+    return {
+      value: String(Math.round(seconds)),
+      unit: t("history.model.unit.s"),
+    };
   if (seconds < 3600)
-    return { value: String(Math.round(seconds / 60)), unit: "min" };
-  return { value: (seconds / 3600).toFixed(1), unit: "h" };
+    return {
+      value: String(Math.round(seconds / 60)),
+      unit: t("history.model.unit.min"),
+    };
+  return {
+    value: formatFixed(seconds / 3600, 1),
+    unit: t("history.model.unit.h"),
+  };
 }
 
 export function shortDuration(seconds: number): string {
@@ -113,31 +122,34 @@ export function bytesParts(n: number): { value: string; unit: string } {
   return { value, unit };
 }
 
-export const STAGE_LABEL: Record<HistoryFailure["stage"], string> = {
-  fetch: "Fetch NZB",
-  download: "Download",
-  verify: "Verify",
-  repair: "Repair",
-  extract: "Extract",
-  publish: "Publish",
-};
+/** The name of the stage a job failed in. */
+export function stageLabel(stage: HistoryFailure["stage"]): string {
+  switch (stage) {
+    case "fetch":
+      return t("history.model.stage.fetch");
+    case "download":
+      return t("history.model.stage.download");
+    case "verify":
+      return t("history.model.stage.verify");
+    case "repair":
+      return t("history.model.stage.repair");
+    case "extract":
+      return t("history.model.stage.extract");
+    case "publish":
+      return t("history.model.stage.publish");
+  }
+}
 
-/** The alert title for a failure code. */
-export const FAILURE_TITLE: Record<HistoryFailure["code"], string> = {
-  articles_missing: "Articles missing on every server",
-  repair_insufficient: "Not enough repair data",
-  password_required: "Password needed",
-  encrypted_no_password: "No password opens the archive",
-  unwanted_extension: "Unwanted file",
-  no_space: "Out of disk space",
-  fetch_failed: "The NZB could not be fetched",
-  verify_failed: "Verification failed",
-  extract_failed: "Extraction failed",
-  publish_failed: "The output could not be published",
-  interrupted: "Interrupted",
-  past_retention: "Older than every server keeps",
-  failed: "Failed",
-};
+/**
+ * The alert title for a failure code. A code this interface does not know (a
+ * newer server) gets the generic title; the server's own reason is shown
+ * beside it.
+ */
+export function failureTitle(code: HistoryFailure["code"]): string {
+  // i18n: history.failure.*
+  const key = `history.failure.${code}` as const;
+  return key in en ? t(key) : t("history.failure.failed");
+}
 
 /** The codes the failure reason filter offers, most common first. */
 export const FAILURE_CODES = [
@@ -156,18 +168,42 @@ export const FAILURE_CODES = [
   "failed",
 ] as const satisfies readonly HistoryFailure["code"][];
 
-export const OUTCOME_BADGE: Record<
-  HistoryJob["outcome"],
-  { tone: "good" | "bad" | "outline"; icon: string; label: string }
-> = {
-  completed: { tone: "good", icon: "circle-check", label: "Completed" },
-  repaired: { tone: "good", icon: "wrench", label: "Repaired" },
-  failed: { tone: "bad", icon: "circle-x", label: "Failed" },
-  cancelled: { tone: "outline", icon: "x", label: "Cancelled" },
-};
+/** The badge of an outcome: tone, icon and the word. */
+export function outcomeBadge(outcome: HistoryJob["outcome"]): {
+  tone: "good" | "bad" | "outline";
+  icon: string;
+  label: string;
+} {
+  switch (outcome) {
+    case "completed":
+      return {
+        tone: "good",
+        icon: "circle-check",
+        label: t("history.model.outcome.completed"),
+      };
+    case "repaired":
+      return {
+        tone: "good",
+        icon: "wrench",
+        label: t("history.model.outcome.repaired"),
+      };
+    case "failed":
+      return {
+        tone: "bad",
+        icon: "circle-x",
+        label: t("history.model.outcome.failed"),
+      };
+    case "cancelled":
+      return {
+        tone: "outline",
+        icon: "x",
+        label: t("history.model.outcome.cancelled"),
+      };
+  }
+}
 
 /** What the Output column says when there is no published path. */
 export function outputText(j: HistoryJob): string {
   if (j.output_path) return j.output_path;
-  return j.outcome === "cancelled" ? "files kept in incomplete" : "—";
+  return j.outcome === "cancelled" ? t("history.model.outputKept") : "—";
 }

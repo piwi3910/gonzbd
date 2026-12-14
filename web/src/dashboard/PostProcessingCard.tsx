@@ -1,18 +1,21 @@
 import type { JobState, QueueJob } from "../api/types.ts";
 import { Badge, Meter } from "../ds/index.ts";
 import { useLive } from "../events/useEventStream.ts";
+import { formatNumber } from "../format.ts";
+import { t } from "../i18n/index.ts";
 import { hrefFor } from "../router.ts";
 
-const STAGES: { state: JobState; label: string }[] = [
-  { state: "verifying", label: "Verify" },
-  { state: "repairing", label: "Repair" },
-  { state: "extracting", label: "Extract" },
-  { state: "finalizing", label: "Finalize" },
+const STAGES = (): { state: JobState; label: string }[] => [
+  { state: "verifying", label: t("dashboard.post.verify") },
+  { state: "repairing", label: t("dashboard.post.repair") },
+  { state: "extracting", label: t("dashboard.post.extract") },
+  { state: "finalizing", label: t("dashboard.post.finalize") },
 ];
 
 /** Where each post-processing job is: stage chips, workers busy and worker CPU. */
 export function PostProcessingCard({ jobs }: { jobs: QueueJob[] }) {
   const live = useLive();
+  const stages = STAGES();
   const proc = live.stream.metrics?.process;
   const workers = jobs.filter(
     (j) => j.state === "repairing" || j.state === "extracting",
@@ -21,31 +24,35 @@ export function PostProcessingCard({ jobs }: { jobs: QueueJob[] }) {
   return (
     <section className="az-card gz-panel" aria-labelledby="dash-post">
       <h2 id="dash-post" className="gz-panel__title">
-        Post-processing
+        {t("dashboard.post.title")}
       </h2>
       {jobs.length === 0 && (
-        <p className="gz-panel__sub">
-          Nothing is being verified, repaired or extracted.
-        </p>
+        <p className="gz-panel__sub">{t("dashboard.post.empty")}</p>
       )}
       {jobs.map((j) => {
-        const cur = STAGES.findIndex((s) => s.state === j.state);
+        const cur = stages.findIndex((s) => s.state === j.state);
         const p = live.stream.progress[j.id];
-        const frac = p?.stage && p.stage === j.stage ? p.stageProgress : j.stage_progress;
+        const frac =
+          p?.stage && p.stage === j.stage ? p.stageProgress : j.stage_progress;
         return (
           <div key={j.id} className="gz-post">
             <a href={hrefFor("job", j.id)} className="gz-post__name">
               {j.name}
             </a>
             <div className="gz-post__chips">
-              {STAGES.map((s, i) =>
+              {stages.map((s, i) =>
                 i < cur ? (
                   <Badge key={s.label} tone="good" icon="check">
                     {s.label}
                   </Badge>
                 ) : i === cur ? (
                   <Badge key={s.label} tone="info" dot>
-                    {frac > 0 ? `${s.label} ${Math.round(frac * 100)}%` : s.label}
+                    {frac > 0
+                      ? t("dashboard.post.stagePercent", {
+                          label: s.label,
+                          percent: formatNumber(Math.round(frac * 100)),
+                        })
+                      : s.label}
                   </Badge>
                 ) : (
                   <Badge key={s.label} tone="outline">
@@ -59,9 +66,9 @@ export function PostProcessingCard({ jobs }: { jobs: QueueJob[] }) {
       })}
       <div className="gz-post__foot gz-topline">
         <div className="gz-row" style={{ fontSize: 12 }}>
-          <span>Workers busy</span>
+          <span>{t("dashboard.post.workersBusy")}</span>
           <span className="gz-mono">
-            {workers} {workers === 1 ? "job" : "jobs"} repairing or extracting
+            {t("dashboard.post.workersJobs", { count: workers })}
           </span>
         </div>
         {proc && (
@@ -69,8 +76,8 @@ export function PostProcessingCard({ jobs }: { jobs: QueueJob[] }) {
             value={Math.min(cpuMax, proc.worker_cpu_percent)}
             max={cpuMax}
             tone="auto"
-            label="Worker CPU"
-            valueLabel={`${Math.round(proc.worker_cpu_percent)}%`}
+            label={t("dashboard.post.workerCpu")}
+            valueLabel={`${formatNumber(Math.round(proc.worker_cpu_percent))}%`}
           />
         )}
       </div>

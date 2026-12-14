@@ -24,7 +24,8 @@ import {
   type DateRange,
   type MenuItem,
 } from "../ds/index.ts";
-import { formatBytes } from "../format.ts";
+import { formatBytes, formatFixed, formatNumber } from "../format.ts";
+import { t } from "../i18n/index.ts";
 import { PageHead } from "../shell/PageHead.tsx";
 import { LoadingBlock } from "../states/States.tsx";
 import { useToasts } from "../ui/toasts.tsx";
@@ -47,10 +48,10 @@ import {
   downloadedText,
   durationParts,
   FAILURE_CODES,
-  FAILURE_TITLE,
+  failureTitle,
   finishedText,
   lastDays,
-  OUTCOME_BADGE,
+  outcomeBadge,
   outputText,
   rangeBounds,
   shortDuration,
@@ -68,15 +69,18 @@ const PAGE = 10;
 const SEARCH_DEBOUNCE_MS = 250;
 const DEFAULT_DAYS = 30;
 
-const TABS: { id: Outcome | "all"; label: string }[] = [
-  { id: "all", label: "All" },
-  { id: "completed", label: "Completed" },
-  { id: "failed", label: "Failed" },
-  { id: "cancelled", label: "Cancelled" },
+const TABS = (): { id: Outcome | "all"; label: string }[] => [
+  { id: "all", label: t("history.page.tab.all") },
+  { id: "completed", label: t("history.model.outcome.completed") },
+  { id: "failed", label: t("history.model.outcome.failed") },
+  { id: "cancelled", label: t("history.model.outcome.cancelled") },
 ];
 
 const message = (e: unknown) =>
-  e instanceof Error ? e.message : "Something went wrong";
+  e instanceof Error ? e.message : t("common.somethingWentWrong");
+
+/** "the archive" or "history": where a removal takes the jobs from. */
+const sourceOf = (archive: boolean) => (archive ? "archive" : "history");
 
 const spanDays = (r: DateRange) =>
   Math.round(
@@ -99,18 +103,18 @@ interface Removal {
 }
 
 type SortKey = "name" | "outcome" | "size" | "finished";
-const HEADS: {
+const HEADS = (): {
   key: SortKey | null;
   label: string;
   align?: "right";
   width?: string;
-}[] = [
-  { key: "name", label: "Name", width: "30%" },
-  { key: "outcome", label: "Outcome" },
-  { key: "size", label: "Size", align: "right" },
-  { key: "finished", label: "Finished" },
-  { key: null, label: "Took", align: "right" },
-  { key: null, label: "Output", width: "22%" },
+}[] => [
+  { key: "name", label: t("common.name"), width: "30%" },
+  { key: "outcome", label: t("history.page.col.outcome") },
+  { key: "size", label: t("history.page.col.size"), align: "right" },
+  { key: "finished", label: t("history.page.col.finished") },
+  { key: null, label: t("history.page.col.took"), align: "right" },
+  { key: null, label: t("history.page.col.output"), width: "22%" },
 ];
 
 export function History() {
@@ -137,8 +141,8 @@ export function History() {
   // The search box feeds the query after a short pause in typing.
   useEffect(() => {
     if (search.trim() === q) return;
-    const t = setTimeout(() => setQ(search.trim()), SEARCH_DEBOUNCE_MS);
-    return () => clearTimeout(t);
+    const timer = setTimeout(() => setQ(search.trim()), SEARCH_DEBOUNCE_MS);
+    return () => clearTimeout(timer);
   }, [search, q]);
   useEffect(() => setPage(1), [view, tab, q, category, code, range, sort]);
 
@@ -225,18 +229,25 @@ export function History() {
       if (res.failed > 0) {
         push({
           tone: "warn",
-          title: `${res.failed} of ${ids.length} ${ids.length === 1 ? "job was" : "jobs were"} not retried`,
+          title: t("history.page.retryPartial", {
+            failed: res.failed,
+            total: ids.length,
+          }),
           body: res.results.find((r) => !r.ok)?.error,
         });
       }
       if (res.ok > 0)
         push({
           tone: "good",
-          title: `${res.ok} ${res.ok === 1 ? "job" : "jobs"} queued again`,
-          body: "Follow them in the queue.",
+          title: t("history.page.retried", { count: res.ok }),
+          body: t("history.page.retriedBody"),
         });
     } catch (e) {
-      push({ tone: "bad", title: "Could not retry", body: message(e) });
+      push({
+        tone: "bad",
+        title: t("history.page.retryError"),
+        body: message(e),
+      });
     }
     setSelected(new Set());
     await reload();
@@ -251,19 +262,22 @@ export function History() {
       if (res.failed > 0)
         push({
           tone: "warn",
-          title: `${res.failed} of ${ids.length} ${ids.length === 1 ? "job was" : "jobs were"} not marked`,
+          title: t("history.page.markPartial", {
+            failed: res.failed,
+            total: ids.length,
+          }),
           body: res.results.find((r) => !r.ok)?.error,
         });
       if (res.ok > 0)
         push({
           tone: "good",
-          title: `${res.ok} ${res.ok === 1 ? "job" : "jobs"} marked as completed`,
-          body: "Files were left where they are. No completion was announced.",
+          title: t("history.page.marked", { count: res.ok }),
+          body: t("history.page.markedBody"),
         });
     } catch (e) {
       push({
         tone: "bad",
-        title: "Could not mark as completed",
+        title: t("history.page.markError"),
         body: message(e),
       });
     }
@@ -279,18 +293,25 @@ export function History() {
       if (res.failed > 0)
         push({
           tone: "warn",
-          title: `${res.failed} of ${ids.length} ${ids.length === 1 ? "job was" : "jobs were"} not moved`,
+          title: t("history.page.movePartial", {
+            failed: res.failed,
+            total: ids.length,
+          }),
           body: res.results.find((r) => !r.ok)?.error,
         });
       if (res.ok > 0)
         push({
           tone: "good",
           title: toArchive
-            ? `${res.ok} ${res.ok === 1 ? "job" : "jobs"} moved to the archive`
-            : `${res.ok} ${res.ok === 1 ? "job" : "jobs"} moved back to history`,
+            ? t("history.page.movedToArchive", { count: res.ok })
+            : t("history.page.movedBack", { count: res.ok }),
         });
     } catch (e) {
-      push({ tone: "bad", title: "Could not move", body: message(e) });
+      push({
+        tone: "bad",
+        title: t("history.page.moveError"),
+        body: message(e),
+      });
     }
     setSelected(new Set());
     await reload();
@@ -303,13 +324,21 @@ export function History() {
       const res = await deleteHistory(removal.target, removal.deleteFiles);
       push({
         tone: res.failed.length > 0 ? "warn" : "good",
-        title: `Removed ${res.deleted} ${res.deleted === 1 ? "job" : "jobs"} from ${archive ? "the archive" : "history"}`,
+        title: t("history.page.removed", {
+          count: res.deleted,
+          source: sourceOf(archive),
+        }),
         body:
           res.failed.length > 0
-            ? `${res.failed.length} kept because their files could not be deleted: ${res.failed[0]?.error}`
+            ? t("history.page.removeKept", {
+                count: res.failed.length,
+                error: res.failed[0]?.error ?? "",
+              })
             : res.files_removed > 0
-              ? `Deleted files of ${res.files_removed} ${res.files_removed === 1 ? "job" : "jobs"}.`
-              : "Files on disk were left alone.",
+              ? t("history.page.removeFilesDeleted", {
+                  count: res.files_removed,
+                })
+              : t("history.page.removeFilesKept"),
       });
       setOpen((o) =>
         o && "ids" in removal.target && removal.target.ids.includes(o.id)
@@ -318,7 +347,11 @@ export function History() {
       );
       setSelected(new Set());
     } catch (e) {
-      push({ tone: "bad", title: "Could not remove", body: message(e) });
+      push({
+        tone: "bad",
+        title: t("history.page.removeError"),
+        body: message(e),
+      });
     }
     setRemoval(null);
     setRemoving(false);
@@ -330,12 +363,18 @@ export function History() {
       target: { ids: js.map((j) => j.id) },
       title:
         js.length === 1
-          ? `Remove this job from ${archive ? "the archive" : "history"}?`
-          : `Remove ${js.length} jobs from ${archive ? "the archive" : "history"}?`,
+          ? t("history.page.askRemoveOne", { source: sourceOf(archive) })
+          : t("history.page.askRemoveMany", {
+              count: js.length,
+              source: sourceOf(archive),
+            }),
       text:
         js.length === 1
           ? js[0]!.name
-          : `${js.length} jobs will be removed from ${archive ? "the archive" : "history"}.`,
+          : t("history.page.askRemoveManyText", {
+              count: js.length,
+              source: sourceOf(archive),
+            }),
       deleteFiles,
     });
   }
@@ -346,8 +385,13 @@ export function History() {
       target: {
         filter: { ...filter, code: "", outcome: "failed" },
       },
-      title: `Remove ${n} failed ${n === 1 ? "job" : "jobs"} from history?`,
-      text: `Every failed job in ${rangeText(applied)}${q || category ? " matching the search and category" : ""} is removed from history.`,
+      title: t("history.page.clearFailedTitle", { count: n }),
+      text: t(
+        q || category
+          ? "history.page.clearFailedTextFiltered"
+          : "history.page.clearFailedText",
+        { range: rangeText(applied) },
+      ),
       deleteFiles: false,
     });
   }
@@ -357,13 +401,13 @@ export function History() {
       () =>
         push({
           tone: "good",
-          title: "Output path copied",
+          title: t("history.page.pathCopied"),
           body: j.output_path,
         }),
       () =>
         push({
           tone: "warn",
-          title: "Could not copy the path",
+          title: t("history.page.pathCopyFailed"),
           body: j.output_path,
         }),
     );
@@ -371,48 +415,52 @@ export function History() {
 
   function menu(j: HistoryJob): MenuItem[] {
     const items: MenuItem[] = [
-      { label: "Open details", icon: "file-text", onSelect: () => setOpen(j) },
+      {
+        label: t("history.page.menu.openDetails"),
+        icon: "file-text",
+        onSelect: () => setOpen(j),
+      },
     ];
     if (j.state === "failed")
       items.push({
-        label: "Retry download",
+        label: t("history.page.menu.retryDownload"),
         icon: "rotate-ccw",
         onSelect: () => void retry([j]),
       });
     if (j.state === "failed")
       items.push({
-        label: "Mark as completed…",
+        label: t("history.page.menu.markCompleted"),
         icon: "circle-check",
         onSelect: () => setMarking({ jobs: [j] }),
       });
     items.push(
       j.archived
         ? {
-            label: "Move back to history",
+            label: t("history.page.menu.moveBack"),
             icon: "history",
             onSelect: () => void moveArchive([j], false),
           }
         : {
-            label: "Move to archive",
+            label: t("history.page.menu.moveToArchive"),
             icon: "archive",
             onSelect: () => void moveArchive([j], true),
           },
     );
     if (j.output_path)
       items.push({
-        label: "Copy output path",
+        label: t("history.page.menu.copyPath"),
         icon: "copy",
         onSelect: () => copyPath(j),
       });
     items.push(
       { divider: true },
       {
-        label: "Remove from history…",
+        label: t("history.page.menu.removeFromHistory"),
         icon: "trash-2",
         onSelect: () => askRemove([j], false),
       },
       {
-        label: "Delete files and remove…",
+        label: t("history.page.menu.deleteAndRemove"),
         icon: "trash-2",
         danger: true,
         onSelect: () => askRemove([j], true),
@@ -428,19 +476,19 @@ export function History() {
   const delivered = bytesParts(summary?.bytes_delivered ?? 0);
   const trend = (summary?.daily ?? []).map((d) => d.completed);
   const catOptions = [
-    { value: "", label: "All categories" },
+    { value: "", label: t("history.page.allCategories") },
     ...categories.map((c) => ({ value: c.name, label: c.name })),
   ];
   const codeOptions = [
-    { value: "", label: "Any failure reason" },
-    ...FAILURE_CODES.map((c) => ({ value: c, label: FAILURE_TITLE[c] })),
+    { value: "", label: t("history.page.anyReason") },
+    ...FAILURE_CODES.map((c) => ({ value: c, label: failureTitle(c) })),
   ];
-  const tabs = TABS.map((t) => ({
-    ...t,
+  const tabs = TABS().map((tab) => ({
+    ...tab,
     count:
-      t.id === "all"
+      tab.id === "all"
         ? (summary?.total ?? 0)
-        : (summary?.[t.id as "completed" | "failed" | "cancelled"] ?? 0),
+        : (summary?.[tab.id as "completed" | "failed" | "cancelled"] ?? 0),
   }));
   const empty =
     loaded && !error && (summary?.total ?? total) === 0 && !q && !category;
@@ -464,19 +512,22 @@ export function History() {
   return (
     <>
       <PageHead
-        eyebrow="Download client"
-        title="History"
+        eyebrow={t("history.page.eyebrow")}
+        title={t("history.page.title")}
         sub={
           summary
             ? archive
-              ? `${summary.total.toLocaleString()} archived ${summary.total === 1 ? "job" : "jobs"} · left out of the SABnzbd API history · outputs stay on disk`
-              : `${summary.total.toLocaleString()} ${summary.total === 1 ? "job" : "jobs"} in ${rangeText(applied)} · outputs stay on disk when history is removed`
-            : "Loading the history…"
+              ? t("history.page.subArchive", { count: summary.total })
+              : t("history.page.subHistory", {
+                  count: summary.total,
+                  range: rangeText(applied),
+                })
+            : t("history.page.loading")
         }
         actions={
           <>
             <SegmentedControl
-              aria-label="View"
+              aria-label={t("history.page.view.aria")}
               value={view}
               onChange={(v) => {
                 setView(v as View);
@@ -484,8 +535,8 @@ export function History() {
                 setOpen(null);
               }}
               options={[
-                { value: "history", label: "History" },
-                { value: "archive", label: "Archive" },
+                { value: "history", label: t("history.page.title") },
+                { value: "archive", label: t("history.page.view.archive") },
               ]}
             />
             {!archive && <DateRangePicker value={range} onChange={setRange} />}
@@ -495,7 +546,7 @@ export function History() {
               download="gonzbd-history.csv"
             >
               <Icon name="file-down" size={13} />
-              Export CSV
+              {t("history.page.exportCsv")}
             </a>
             {!archive && (
               <Button
@@ -505,76 +556,85 @@ export function History() {
                 disabled={failed === 0}
                 onClick={askClearFailed}
               >
-                Clear failed
+                {t("history.page.clearFailed")}
               </Button>
             )}
           </>
         }
       />
       {archive && limits?.history_keep_deleted === false && (
-        <Alert tone="info" title="Archiving of deleted jobs is off">
-          A delete through the SABnzbd API removes jobs for good.
+        <Alert tone="info" title={t("history.page.archiveOffTitle")}>
+          {t("history.page.archiveOffBody")}
           {(limits.history_archive_days ?? 0) === 0
-            ? " No archive age is set either, so only jobs you move here by hand are archived."
-            : ` Only jobs older than ${limits.history_archive_days} days, or moved here by hand, reach the archive.`}
+            ? t("history.page.archiveOffNoAge")
+            : t("history.page.archiveOffAge", {
+                days: limits.history_archive_days ?? 0,
+              })}
         </Alert>
       )}
       {error && (
-        <Alert tone="bad" title="Could not load the history">
+        <Alert tone="bad" title={t("history.page.loadError")}>
           {error}
         </Alert>
       )}
 
       <div className="gz-cards4">
         <StatCard
-          label="Completed"
-          value={(summary?.completed ?? 0).toLocaleString()}
+          label={t("history.model.outcome.completed")}
+          value={formatNumber(summary?.completed ?? 0)}
           icon="circle-check"
           sub={
             summary && summary.completed + summary.failed > 0
-              ? `${summary.success_rate.toFixed(1)}% success`
-              : "no finished downloads yet"
+              ? t("history.page.success", {
+                  rate: formatFixed(summary.success_rate, 1),
+                })
+              : t("history.page.noFinished")
           }
           trend={trend.length > 1 ? trend : undefined}
         />
         <StatCard
-          label="Failed"
-          value={failed.toLocaleString()}
+          label={t("history.model.outcome.failed")}
+          value={formatNumber(failed)}
           icon="circle-x"
           delta={
             prev
               ? {
-                  value: `${failed - prev.failed > 0 ? "+" : failed === prev.failed ? "±" : "−"}${Math.abs(failed - prev.failed)}`,
+                  value: `${failed - prev.failed > 0 ? "+" : failed === prev.failed ? "±" : "−"}${formatNumber(Math.abs(failed - prev.failed))}`,
                   direction: failed > prev.failed ? "down" : "up",
                 }
               : undefined
           }
           sub={
             prev
-              ? `vs. previous ${days} ${days === 1 ? "day" : "days"}`
-              : "in this range"
+              ? t("history.page.vsPrevious", { days })
+              : t("history.page.inRange")
           }
         />
         <StatCard
-          label="Median time to done"
+          label={t("history.page.median")}
           value={median.value}
           unit={median.unit}
           icon="timer"
           sub={
             summary && summary.completed > 0
-              ? `download ${shortDuration(summary.median_download_seconds)} · post-process ${shortDuration(summary.median_postprocess_seconds)}`
-              : "no completed jobs"
+              ? t("history.page.medianSub", {
+                  download: shortDuration(summary.median_download_seconds),
+                  post: shortDuration(summary.median_postprocess_seconds),
+                })
+              : t("history.page.noCompleted")
           }
         />
         <StatCard
-          label="Data delivered"
+          label={t("history.page.delivered")}
           value={delivered.value}
           unit={delivered.unit}
           icon="hard-drive"
           sub={
             summary && summary.bytes_per_day > 0
-              ? `${formatBytes(summary.bytes_per_day)} a day`
-              : "completed jobs"
+              ? t("history.page.perDay", {
+                  size: formatBytes(summary.bytes_per_day),
+                })
+              : t("history.page.completedJobs")
           }
         />
       </div>
@@ -582,19 +642,25 @@ export function History() {
       <div className="gz-histcols">
         <div className="gz-histmain">
           {!loaded && (
-            <LoadingBlock label="Loading the history…" cards={0} rows={5} />
+            <LoadingBlock
+              label={t("history.page.loading")}
+              cards={0}
+              rows={5}
+            />
           )}
           {empty && (
             <section className="az-card gz-panel">
               <EmptyState
                 icon="history"
                 title={
-                  archive ? "The archive is empty" : "Nothing has finished yet"
+                  archive
+                    ? t("history.page.emptyArchiveTitle")
+                    : t("history.page.emptyTitle")
                 }
                 description={
                   archive
-                    ? "Finished jobs older than the archive age move here. Set the age under Archive after, or move a job by hand."
-                    : "Finished downloads, failures and cancellations show up here."
+                    ? t("history.page.emptyArchiveBody")
+                    : t("history.page.emptyBody")
                 }
               />
             </section>
@@ -605,8 +671,10 @@ export function History() {
               aria-labelledby="history-h"
             >
               <h2 id="history-h" className="sr-only">
-                {archive ? "Archived jobs" : "Finished jobs"}{" "}
-                {(summary?.total ?? total).toLocaleString()}
+                {archive
+                  ? t("history.page.archivedJobs")
+                  : t("history.page.finishedJobs")}{" "}
+                {formatNumber(summary?.total ?? total)}
               </h2>
               <div className="gz-toolbar">
                 <Tabs
@@ -621,10 +689,14 @@ export function History() {
                       icon="search"
                       type="search"
                       placeholder={
-                        archive ? "Search the archive" : "Search history"
+                        archive
+                          ? t("history.page.searchArchive")
+                          : t("history.page.searchHistory")
                       }
                       aria-label={
-                        archive ? "Search the archive" : "Search history"
+                        archive
+                          ? t("history.page.searchArchive")
+                          : t("history.page.searchHistory")
                       }
                       value={search}
                       onChange={(e) => setSearch(e.target.value)}
@@ -634,7 +706,7 @@ export function History() {
                     <Select
                       size="sm"
                       options={catOptions}
-                      aria-label="Category"
+                      aria-label={t("history.page.category.aria")}
                       value={category}
                       onChange={(e) => setCategory(e.target.value)}
                     />
@@ -643,7 +715,7 @@ export function History() {
                     <Select
                       size="sm"
                       options={codeOptions}
-                      aria-label="Failure reason"
+                      aria-label={t("history.page.failureReason.aria")}
                       value={code}
                       onChange={(e) => setCode(e.target.value as FailureCode)}
                     />
@@ -654,9 +726,9 @@ export function History() {
                 <div
                   className="gz-bulk"
                   role="toolbar"
-                  aria-label="Actions for the selected jobs"
+                  aria-label={t("history.page.bulk.aria")}
                 >
-                  <b>{picked.length} selected</b>
+                  <b>{t("history.page.selected", { count: picked.length })}</b>
                   <span style={{ flex: "1 1 auto" }} />
                   <Button
                     variant="secondary"
@@ -665,13 +737,16 @@ export function History() {
                     disabled={pickedFailed.length === 0}
                     title={
                       pickedFailed.length === 0
-                        ? "Only failed jobs can be retried"
+                        ? t("history.page.onlyFailedRetry")
                         : undefined
                     }
                     onClick={() => void retry(pickedFailed)}
                   >
-                    Retry
-                    {pickedFailed.length > 0 ? ` ${pickedFailed.length}` : ""}
+                    {pickedFailed.length > 0
+                      ? t("history.page.retryCount", {
+                          count: pickedFailed.length,
+                        })
+                      : t("common.retry")}
                   </Button>
                   {!archive && (
                     <Button
@@ -681,13 +756,16 @@ export function History() {
                       disabled={pickedFailed.length === 0}
                       title={
                         pickedFailed.length === 0
-                          ? "Only failed jobs can be marked as completed"
+                          ? t("history.page.onlyFailedMark")
                           : undefined
                       }
                       onClick={() => setMarking({ jobs: pickedFailed })}
                     >
-                      Mark completed
-                      {pickedFailed.length > 0 ? ` ${pickedFailed.length}` : ""}
+                      {pickedFailed.length > 0
+                        ? t("history.page.markCount", {
+                            count: pickedFailed.length,
+                          })
+                        : t("history.page.mark")}
                     </Button>
                   )}
                   <Button
@@ -696,7 +774,9 @@ export function History() {
                     icon={archive ? "history" : "archive"}
                     onClick={() => void moveArchive(picked, !archive)}
                   >
-                    {archive ? "Move back to history" : "Move to archive"}
+                    {archive
+                      ? t("history.page.menu.moveBack")
+                      : t("history.page.menu.moveToArchive")}
                   </Button>
                   <Button
                     variant="secondary"
@@ -704,7 +784,9 @@ export function History() {
                     icon="trash-2"
                     onClick={() => askRemove(picked, false)}
                   >
-                    {archive ? "Remove from archive" : "Remove from history"}
+                    {archive
+                      ? t("history.page.removeFromArchive")
+                      : t("history.page.removeFromHistory")}
                   </Button>
                   <Button
                     variant="danger"
@@ -712,17 +794,17 @@ export function History() {
                     icon="trash-2"
                     onClick={() => askRemove(picked, true)}
                   >
-                    Delete files
+                    {t("history.page.deleteFiles")}
                   </Button>
                 </div>
               )}
               {jobs.length === 0 ? (
                 <p className="gz-none">
                   {filtered || summary?.total
-                    ? "No finished jobs match these filters."
+                    ? t("history.page.noMatch")
                     : archive
-                      ? "Nothing is archived."
-                      : "Nothing finished in this date range."}
+                      ? t("history.page.nothingArchived")
+                      : t("history.page.nothingInRange")}
                 </p>
               ) : (
                 <div className="gz-scroll">
@@ -730,12 +812,14 @@ export function History() {
                     className="az-table gz-t gz-histtable"
                     style={{ width: "100%" }}
                   >
-                    <caption className="sr-only">Finished jobs</caption>
+                    <caption className="sr-only">
+                      {t("history.page.finishedJobs")}
+                    </caption>
                     <thead>
                       <tr>
                         <th scope="col" style={{ width: "4%" }}>
                           <Checkbox
-                            aria-label="Select all shown"
+                            aria-label={t("history.page.selectAll")}
                             checked={allSelected}
                             indeterminate={!allSelected && picked.length > 0}
                             onChange={() =>
@@ -747,7 +831,7 @@ export function History() {
                             }
                           />
                         </th>
-                        {HEADS.map((h) => (
+                        {HEADS().map((h) => (
                           <th
                             key={h.label}
                             scope="col"
@@ -778,13 +862,15 @@ export function History() {
                           </th>
                         ))}
                         <th scope="col" style={{ textAlign: "right" }}>
-                          <span className="sr-only">Actions</span>
+                          <span className="sr-only">
+                            {t("history.page.col.actions")}
+                          </span>
                         </th>
                       </tr>
                     </thead>
                     <tbody>
                       {jobs.map((j) => {
-                        const b = OUTCOME_BADGE[j.outcome];
+                        const b = outcomeBadge(j.outcome);
                         return (
                           <tr
                             key={j.id}
@@ -808,7 +894,9 @@ export function History() {
                           >
                             <td>
                               <Checkbox
-                                aria-label={`Select ${j.name}`}
+                                aria-label={t("history.page.select", {
+                                  name: j.name,
+                                })}
                                 checked={selected.has(j.id)}
                                 onChange={() =>
                                   setSelected((s) => {
@@ -834,13 +922,15 @@ export function History() {
                                 {j.marked_completed && (
                                   <>
                                     {j.category ? " · " : ""}
-                                    marked as completed by hand
+                                    {t("history.page.markedByHand")}
                                   </>
                                 )}
                                 {j.state === "failed" && j.reported_to && (
                                   <>
                                     {j.category ? " · " : ""}
-                                    {j.reported_to} notified
+                                    {t("history.page.notified", {
+                                      app: j.reported_to,
+                                    })}
                                   </>
                                 )}
                               </small>
@@ -873,14 +963,18 @@ export function History() {
                                 {j.state === "failed" ? (
                                   <IconButton
                                     icon="rotate-ccw"
-                                    label={`Retry ${j.name}`}
+                                    label={t("history.page.retryRow", {
+                                      name: j.name,
+                                    })}
                                     onClick={() => void retry([j])}
                                   />
                                 ) : (
                                   j.output_path && (
                                     <IconButton
                                       icon="folder-open"
-                                      label={`Copy output path of ${j.name}`}
+                                      label={t("history.page.copyPathRow", {
+                                        name: j.name,
+                                      })}
                                       onClick={() => copyPath(j)}
                                     />
                                   )
@@ -890,7 +984,9 @@ export function History() {
                                   trigger={
                                     <IconButton
                                       icon="ellipsis"
-                                      label={`More actions for ${j.name}`}
+                                      label={t("history.page.moreActions", {
+                                        name: j.name,
+                                      })}
                                       aria-haspopup="menu"
                                     />
                                   }
@@ -946,7 +1042,7 @@ export function History() {
                 size="sm"
                 onClick={() => setRemoval(null)}
               >
-                Keep
+                {t("history.page.keep")}
               </Button>
               <Button
                 variant="danger"
@@ -956,16 +1052,16 @@ export function History() {
                 onClick={() => void confirmRemoval()}
               >
                 {removal.deleteFiles
-                  ? "Delete files and remove"
-                  : "Remove from history"}
+                  ? t("history.page.deleteAndRemove")
+                  : t("history.page.removeFromHistory")}
               </Button>
             </>
           }
         >
           <p style={{ margin: "0 0 14px", fontSize: 13 }}>{removal.text}</p>
           <Checkbox
-            label="Also delete the files on disk"
-            hint="The job's published output and its incomplete folder. Nothing else is touched."
+            label={t("history.page.alsoDelete")}
+            hint={t("history.page.alsoDelete.hint")}
             checked={removal.deleteFiles}
             onChange={(e) =>
               setRemoval({ ...removal, deleteFiles: e.target.checked })
@@ -977,8 +1073,10 @@ export function History() {
         <Modal
           title={
             marking.jobs.length === 1
-              ? "Mark this failed job as completed?"
-              : `Mark ${marking.jobs.length} failed jobs as completed?`
+              ? t("history.page.markTitleOne")
+              : t("history.page.markTitleMany", {
+                  count: marking.jobs.length,
+                })
           }
           onClose={() => setMarking(null)}
           width={460}
@@ -989,14 +1087,14 @@ export function History() {
                 size="sm"
                 onClick={() => setMarking(null)}
               >
-                Keep as failed
+                {t("history.page.keepFailed")}
               </Button>
               <Button
                 size="sm"
                 icon="circle-check"
                 onClick={() => void markCompleted(marking.jobs)}
               >
-                Mark as completed
+                {t("history.details.markCompleted")}
               </Button>
             </>
           }
@@ -1004,13 +1102,10 @@ export function History() {
           <p style={{ margin: "0 0 10px", fontSize: 13 }}>
             {marking.jobs.length === 1
               ? marking.jobs[0]!.name
-              : `${marking.jobs.length} jobs`}
+              : t("history.page.markJobs", { count: marking.jobs.length })}
           </p>
           <p style={{ margin: 0, fontSize: 13 }}>
-            The job is reported as completed to the app that added it. Its files
-            stay where they are and nothing is moved or deleted. No completion
-            notification or integration action runs, since the download did not
-            finish. The change is recorded in the audit log.
+            {t("history.page.markBody")}
           </p>
         </Modal>
       )}
@@ -1024,8 +1119,13 @@ function rangeText(r: DateRange): string {
   const to = r.to ?? r.from;
   const days = spanDays(r);
   if (startOfDay(to).getTime() === startOfDay(new Date()).getTime())
-    return days === 1 ? "today" : `the last ${days} days`;
+    return days === 1
+      ? t("history.page.range.today")
+      : t("history.page.range.lastDays", { days });
   return days === 1
     ? dayLabel(r.from)
-    : `${dayLabel(r.from)} to ${dayLabel(to)}`;
+    : t("history.page.range.span", {
+        from: dayLabel(r.from),
+        to: dayLabel(to),
+      });
 }

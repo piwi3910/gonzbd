@@ -3,7 +3,14 @@ import { api } from "../api/client.ts";
 import type { ServerEntry } from "../api/types.ts";
 import { Badge, Meter } from "../ds/index.ts";
 import { useLive } from "../events/useEventStream.ts";
-import { formatBytes, formatSpeed, useSpeedMode } from "../format.ts";
+import {
+  formatBytes,
+  formatFixed,
+  formatNumber,
+  formatSpeed,
+  useSpeedMode,
+} from "../format.ts";
+import { t } from "../i18n/index.ts";
 import { hrefFor } from "../router.ts";
 import { useServerStats } from "../servers/useServerStats.ts";
 import { useServerTuning } from "../servers/useServerTuning.ts";
@@ -31,30 +38,38 @@ export function ServersCard() {
     <section className="az-card gz-panel" aria-labelledby="dash-servers">
       <div className="gz-row">
         <h2 id="dash-servers" className="gz-panel__title">
-          Servers
+          {t("dashboard.servers.title")}
         </h2>
-        <a href={hrefFor("servers")}>Manage</a>
+        <a href={hrefFor("servers")}>{t("dashboard.servers.manage")}</a>
       </div>
       {servers && servers.length === 0 && (
-        <p className="gz-panel__sub">No servers are configured yet.</p>
+        <p className="gz-panel__sub">{t("dashboard.servers.none")}</p>
       )}
       <div className="gz-servers">
         {(servers ?? []).map((s) => {
           const id = s.id ?? s.name;
           const st = stats[id];
           const d = digest.find((x) => x.id === id);
-          const t = tuning[id];
+          const tn = tuning[id];
           const primary = s.role === "primary";
-          const ceiling = t?.ceiling ?? d?.connection_ceiling ?? s.max_conns;
+          const ceiling = tn?.ceiling ?? d?.connection_ceiling ?? s.max_conns;
           const active = d?.active_connections ?? st?.active_connections ?? 0;
           const speed =
             d?.network_bytes_per_sec ?? st?.throughput_bytes_per_sec ?? 0;
           const p95 = st?.latency_p95_ms ?? d?.latency_p95_ms ?? 0;
           const missing = st?.missing_rate;
-          const tuned = primary && t && s.enabled;
+          const tuned = primary && tn && s.enabled;
           const detail = [
-            p95 > 0 ? `${Math.round(p95)} ms p95` : null,
-            missing != null ? `${(missing * 100).toFixed(2)}% missing` : null,
+            p95 > 0
+              ? t("dashboard.servers.p95", {
+                  ms: formatNumber(Math.round(p95)),
+                })
+              : null,
+            missing != null
+              ? t("dashboard.servers.missing", {
+                  rate: formatFixed(missing * 100, 2),
+                })
+              : null,
           ]
             .filter(Boolean)
             .join(" · ");
@@ -64,15 +79,15 @@ export function ServersCard() {
                 <span className="gz-server__name">
                   {s.name}
                   {!s.enabled ? (
-                    <Badge>Disabled</Badge>
+                    <Badge>{t("common.disabled")}</Badge>
                   ) : st?.down ? (
-                    <Badge tone="bad">Down</Badge>
+                    <Badge tone="bad">{t("dashboard.servers.down")}</Badge>
                   ) : primary ? (
                     <Badge tone="good" dot>
-                      Primary
+                      {t("dashboard.servers.primary")}
                     </Badge>
                   ) : (
-                    <Badge>Fallback</Badge>
+                    <Badge>{t("dashboard.servers.fallback")}</Badge>
                   )}
                 </span>
                 <span className="gz-mono gz-strong" style={{ fontSize: 12 }}>
@@ -80,13 +95,21 @@ export function ServersCard() {
                 </span>
               </div>
               <Meter
-                value={tuned ? t.tuned : active}
+                value={tuned ? tn.tuned : active}
                 max={Math.max(1, ceiling)}
                 tone={primary ? "mint" : "sky"}
                 label={
                   tuned
-                    ? `Connections · tuned ${t.tuned} of ${ceiling}`
-                    : `Connections · ${active} of ${ceiling}${primary ? "" : ", fills missing articles"}`
+                    ? t("dashboard.servers.connTuned", {
+                        tuned: tn.tuned,
+                        ceiling,
+                      })
+                    : t(
+                        primary
+                          ? "dashboard.servers.conn"
+                          : "dashboard.servers.connFill",
+                        { active, ceiling },
+                      )
                 }
                 valueLabel={detail || undefined}
               />
@@ -95,7 +118,11 @@ export function ServersCard() {
                   value={st.quota_used}
                   max={st.quota_bytes || s.quota_bytes}
                   tone="auto"
-                  label={s.role === "fallback" ? "Block quota" : "Quota"}
+                  label={
+                    s.role === "fallback"
+                      ? t("dashboard.servers.blockQuota")
+                      : t("dashboard.servers.quota")
+                  }
                   valueLabel={`${formatBytes(st.quota_used)} / ${formatBytes(st.quota_bytes || s.quota_bytes)}`}
                 />
               )}

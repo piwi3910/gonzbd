@@ -10,6 +10,7 @@ import type {
   StorageInfo,
 } from "../api/types.ts";
 import { useLive } from "../events/useEventStream.ts";
+import { t } from "../i18n/index.ts";
 import { fetchQueueList, fetchStatus } from "../queue/actions.ts";
 import { POST_STATES } from "../queue/model.ts";
 
@@ -56,13 +57,15 @@ export function useSeries(range: string): {
         },
         (e: unknown) =>
           alive &&
-          setError(e instanceof Error ? e.message : "Could not load the chart"),
+          setError(
+            e instanceof Error ? e.message : t("dashboard.hooks.chartError"),
+          ),
       );
     void load();
-    const t = setInterval(() => void load(), SERIES_POLL_MS);
+    const timer = setInterval(() => void load(), SERIES_POLL_MS);
     return () => {
       alive = false;
-      clearInterval(t);
+      clearInterval(timer);
     };
   }, [win, live.refetchTick]);
   return { series, error };
@@ -93,10 +96,10 @@ export function useStorage(): {
       );
     };
     load();
-    const t = setInterval(load, STORAGE_POLL_MS);
+    const timer = setInterval(load, STORAGE_POLL_MS);
     return () => {
       alive = false;
-      clearInterval(t);
+      clearInterval(timer);
     };
   }, [live.refetchTick, live.stream.storageTick, tick]);
   return { info, forecast, reload };
@@ -165,10 +168,10 @@ export function useRecent(limit: number): Job[] {
         () => undefined,
       );
     void load();
-    const t = setInterval(() => void load(), 15000);
+    const timer = setInterval(() => void load(), 15000);
     return () => {
       alive = false;
-      clearInterval(t);
+      clearInterval(timer);
     };
   }, [limit, live.refetchTick, live.stream.summary?.total]);
   return jobs;
@@ -187,10 +190,10 @@ export function usePostJobs(): QueueJob[] {
         () => undefined,
       );
     void load();
-    const t = setInterval(() => void load(), POST_POLL_MS);
+    const timer = setInterval(() => void load(), POST_POLL_MS);
     return () => {
       alive = false;
-      clearInterval(t);
+      clearInterval(timer);
     };
   }, [live.refetchTick, updates]);
   return jobs;
