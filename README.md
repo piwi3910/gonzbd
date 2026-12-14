@@ -1,16 +1,111 @@
+<p align="center"><img src="gonzbd-logo-square.png" alt="gonzbd logo" width="120"></p>
+
 # gonzbd
 
 [![ci](https://github.com/piwi3910/gonzbd/actions/workflows/ci.yml/badge.svg)](https://github.com/piwi3910/gonzbd/actions/workflows/ci.yml)
+[![docs](https://github.com/piwi3910/gonzbd/actions/workflows/docs.yml/badge.svg)](https://piwi3910.github.io/gonzbd/)
+[![Go version](https://img.shields.io/github/go-mod/go-version/piwi3910/gonzbd)](go.mod)
 
-A self-hosted Usenet downloader: Go backend, React web UI, one Docker
-container, one process, SQLite for state. It is built to replace SABnzbd as
-the download client for Sonarr and Radarr.
+**gonzbd is a self-hosted Usenet downloader** with a web interface and a
+SABnzbd-compatible API. It downloads NZBs from your Usenet providers, verifies
+and repairs them with PAR2, extracts the archives and hands the result to the
+tools that asked for it, such as Sonarr and Radarr.
 
-Status: in development. `gonzbd-spec.md` is the original product spec; the
-backlog and decisions are tracked in the project's Orbit backlog (see
-`AGENTS.md`).
+Documentation: **<https://piwi3910.github.io/gonzbd/>**
+
+## Why it exists
+
+SABnzbd is the download client most Sonarr and Radarr setups use. gonzbd is a
+modern replacement for that role, built around a few constraints:
+
+- **One container, one process.** A single Go binary serves the React web
+  interface and the APIs. State is one SQLite database. There is no external
+  database, no message bus and no Node.js at runtime.
+- **Everything built in.** PAR2 repair and RAR and ZIP extraction are part of
+  the binary and run in supervised worker processes: no external `par2`,
+  `unrar` or `unzip` to install or keep in sync.
+- **Safe by construction.** It survives crashes and restarts, publishes output
+  only after validation, runs as non-root with a read-only root filesystem and
+  keeps credentials out of logs.
+- **Adaptive.** The connection counts you configure are ceilings; gonzbd tunes
+  actual usage per provider and shows what it changed.
+
+## Drop-in replacement for SABnzbd
+
+gonzbd implements the SABnzbd API at `/api` and `/sabnzbd/api`, so anything
+that can use SABnzbd as a download client can use gonzbd: add a **SABnzbd**
+download client, enter gonzbd's host and port and its API key, and pick the
+category. No plugin is needed.
+
+- **Supported modes:** `version`, `auth`, `get_config`, `get_cats`,
+  `fullstatus`, `addfile`, `addurl`, `addid`, `queue` (list, delete, pause,
+  resume, priority, purge), `history` (list, delete), `pause`, `resume`,
+  `switch` and `retry`. Output is JSON.
+- **Validated** against real Sonarr v4 and Radarr v5 in CI (see the
+  [compatibility matrix](docs/compatibility-matrix.md) for the versions and
+  the modes they used). It is a compatibility layer, not full parity: other
+  modes (RSS, scripts, sorting, `change_cat`, ...) answer `not implemented`.
+  The full inventory is in [docs/compatibility.md](docs/compatibility.md#6-sabnzbd-api-internalsabapi).
+- **Two keys**, as in SABnzbd: a main key and an NZB-only key that can only add
+  jobs. Per-app keys with scopes are available too.
+- **Migrating:** import a SABnzbd configuration (servers, credentials, API
+  keys, categories, paths) with a preview before anything is applied and a
+  rollback copy. It never imports the queue, partial downloads or history, and
+  never runs imported scripts ([guide](docs/sabnzbd-migration.md)).
+
+## Features
+
+**Downloading**
+
+- Multiple providers with priorities, fallback for missing articles, TLS,
+  per-server connection ceilings and shared allowances for entries on one
+  account.
+- Adaptive tuning of connections and pipelining per provider, with an undo.
+- Speed limit presets, a scheduler (pause, limit, per category) with
+  overrides, and per-server quota forecasts.
+- Add jobs by upload, URL, paste, a watched folder or the API; duplicate
+  detection and a pre-download health check.
+
+**Post-processing**
+
+- PAR2 verify and repair, RAR and ZIP extraction (multi-volume, nested,
+  password-protected), direct unpack while downloading, deobfuscation and
+  cleanup, in supervised worker processes. Archive paths are guarded against
+  traversal and symlink writes.
+- Per-category destination, priority and post-processing level.
+- Free-space floors: work waits instead of failing; output is published
+  atomically.
+
+**Interface**
+
+- Dashboard, queue, history (search, CSV export, retention), job detail with
+  per-server figures and an explanation of the job's state, statistics, a
+  command menu and keyboard shortcuts, light and dark themes.
+- Live updates over server-sent events, aggregated rather than per article.
+
+**Operations**
+
+- Crash recovery from checkpoints; graceful shutdown that leaves no orphan
+  processes.
+- Backup and restore (CLI and UI) with an encrypted secrets part.
+- Prometheus metrics, a Grafana dashboard, structured redacted logs, a
+  diagnostics view with a support bundle and a built-in benchmark.
+- Outbound notifications: ntfy, email, Apprise, signed webhooks and web push.
+
+**Security**
+
+- Admin and viewer roles, passwords, TOTP, passkeys, kiosk tokens, API keys
+  with scopes, rate-limited sign-in, trusted-proxy handling.
+
+**Deployment**
+
+- Docker (linux/amd64 and linux/arm64), Kubernetes manifests, or a binary you
+  build yourself. See below.
 
 ## Quick start
+
+No release image has been published yet (the release workflow pushes
+`ghcr.io/piwi3910/gonzbd` when a version tag is created), so build it:
 
 ```sh
 docker build -t gonzbd:local .
@@ -18,51 +113,68 @@ docker compose -f deploy/docker-compose.yml up -d --wait
 ```
 
 Open `http://localhost:8080`, create the admin account, add a Usenet server,
-then connect Sonarr/Radarr as a **SABnzbd** download client
-([guide](docs/sonarr-radarr.md)). The compose file, its variables, volumes,
-health check and the tested upgrade, backup and restore commands are in
-[docs/operations.md](docs/operations.md).
+then add gonzbd to Sonarr or Radarr as a **SABnzbd** download client
+([guide](docs/sonarr-radarr.md)).
 
-## What it does
+Other ways to run it: [Docker](docs/install-docker.md),
+[Kubernetes](docs/install-kubernetes.md) (manifests in
+[`deploy/kubernetes/`](deploy/kubernetes)) and a
+[standalone binary](docs/install-standalone.md) with a systemd unit.
 
-- Downloads NZBs from one or more Usenet providers, with adaptive connection
-  tuning per provider, bandwidth limits and schedules.
-- Verifies and repairs with PAR2 and extracts RAR and ZIP archives itself, in
-  supervised worker processes (no external `unrar`, `par2` or `7z`).
-- Exposes the part of the SABnzbd API that Sonarr v4 and Radarr v5 use,
-  validated against real Sonarr and Radarr
-  ([compatibility matrix](docs/compatibility-matrix.md)).
-- Imports a SABnzbd configuration (servers, keys, categories, paths), never
-  the queue or history.
-- Recovers from crashes: jobs resume from checkpoints, output is published
-  only after validation.
-- Runs as non-root with a read-only root filesystem, structured redacted logs
-  and optional Prometheus metrics.
+## Performance
 
-Performance: no speed claims are made. The only measurements so far are
-synthetic loopback runs of gonzbd's own engine
-([docs/spikes/benchmarks.md](docs/spikes/benchmarks.md)).
+These are measurements, not general claims. In a benchmark of gonzbd, SABnzbd
+5.1.3 and NZBGet 26.3 on the same machine (an 8-core ARM64 node with eMMC
+storage, run on 2026-12-12), against a synthetic local NNTP provider and a
+generated corpus (not real Usenet providers), with the same settings, three
+runs each and equivalent post-processing, gonzbd took less time than both
+other clients in 11 of 13 scenarios and longer than SABnzbd in two. Median
+wall time in seconds:
+
+| Scenario                               | gonzbd | SABnzbd | NZBGet |
+| -------------------------------------- | -----: | ------: | -----: |
+| Healthy download (10 files, 2 GiB)     |    2.7 |     4.1 |    4.7 |
+| One large file (4 GiB)                 |    5.2 |     7.7 |    8.4 |
+| Many small files (2000 files)          |    0.9 |     5.3 |   12.3 |
+| Missing articles, fallback server      |    1.6 |     2.7 |    3.1 |
+| PAR2 repair                            |    3.8 |     6.5 |    5.5 |
+| RAR extraction                         |    1.7 |     3.1 |    2.9 |
+| Obfuscated RAR extraction              |    2.1 |     3.1 |    3.1 |
+| Two providers                          |    2.8 |     4.3 |    4.9 |
+| High latency (80 ms per response)      |    4.2 |     6.5 |    7.7 |
+| Slow storage (50 MB/s writes)          |   21.1 |    18.8 |   20.3 |
+| Constrained container (1 CPU, 512 MiB) |    2.8 |     3.9 |    8.0 |
+| Download while post-processing         |    2.0 |     3.2 |    4.0 |
+| Large queue with restarts (60 jobs)    |   16.7 |    13.8 |  105.3 |
+
+On the healthy download, gonzbd's median output rate was 789 MB/s against 525
+(SABnzbd) and 453 (NZBGet), with 5.5, 7.1 and 12.1 CPU seconds and peak
+anonymous memory of 14, 120 and 5 MiB. The provider, the clients and the
+meter shared one machine, the data directories were on tmpfs (except in the
+slow-storage scenario), the machine was not idle, and disk-bound numbers on
+that node are noisy. The numbers cannot be turned into a statement about
+real-world download speed. All scenarios, the spread of the runs, the method
+and the raw files are in [Benchmark results](docs/performance.md) and
+[docs/benchmarks/](docs/benchmarks/README.md).
 
 ## Documentation
 
-| Read                                                   | For                                                                                             |
-| ------------------------------------------------------ | ----------------------------------------------------------------------------------------------- |
-| [docs/operations.md](docs/operations.md)               | Volumes, port, resource limits, ownership, health checks, recovery, upgrades and rollback, logs |
-| [docs/configuration.md](docs/configuration.md)         | Every environment variable and config key with defaults                                         |
-| [docs/reverse-proxy.md](docs/reverse-proxy.md)         | HTTPS proxy, base path, trusted proxies                                                         |
-| [docs/sonarr-radarr.md](docs/sonarr-radarr.md)         | Download client settings, categories, path mapping                                              |
-| [docs/sabnzbd-migration.md](docs/sabnzbd-migration.md) | Importing a SABnzbd configuration                                                               |
-| [docs/users.md](docs/users.md)                         | Users and roles, sign-in with TOTP and passkeys, API keys per client, reset-password            |
-| [docs/backup.md](docs/backup.md)                       | Backup format, restore, secrets                                                                 |
-| [docs/metrics.md](docs/metrics.md)                     | Prometheus metrics, logs, diagnostics                                                           |
-| [docs/container.md](docs/container.md)                 | Image details: user, PUID/PGID, read-only root                                                  |
-| [docs/compatibility.md](docs/compatibility.md)         | What input is accepted or refused (NNTP, NZB, yEnc, SABnzbd API)                                |
-| [docs/archive-formats.md](docs/archive-formats.md)     | Supported archive formats and extraction safety                                                 |
+The site at <https://piwi3910.github.io/gonzbd/> covers getting started,
+installation (standalone, Docker, Kubernetes), configuration, usage, the
+SABnzbd and native APIs, SABnzbd migration, operations (backup, upgrades,
+metrics, troubleshooting), security, architecture and contributing. The
+sources are in [docs/](docs/).
+
+## Roadmap
+
+Planned work is tracked as milestones in the project backlog; nothing there is
+a promise of a feature or a date. Features that are not merged are not listed
+above.
 
 ## Develop
 
-cgo is required (a C and C++ toolchain). See `AGENTS.md` for the layout and
-constraints.
+cgo is required (a C and C++ toolchain). See [AGENTS.md](AGENTS.md) for the
+layout and constraints and [docs/contributing.md](docs/contributing.md).
 
 ```sh
 make web     # build the frontend into internal/web/dist
@@ -70,3 +182,11 @@ make build   # bin/gonzbd
 make test    # go test -race ./... and the frontend tests
 make lint
 ```
+
+## Licence and third-party notices
+
+The repository does not contain a licence file yet, so no licence is granted
+beyond what GitHub's terms give to viewing and forking. The licences of every
+bundled third-party component are in
+[THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md), which the container image
+also carries at `/usr/share/doc/gonzbd/THIRD_PARTY_NOTICES.md`.

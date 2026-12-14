@@ -1,0 +1,63 @@
+# Security
+
+This page collects what gonzbd does and what you have to do. It links to the
+detailed pages rather than repeating them.
+
+## Authentication
+
+- The first visit creates the admin account. There are **admins** and
+  read-only **viewers**; the role check is one middleware.
+- Passwords are stored hashed. Failed sign-ins are rate limited per address.
+- **TOTP** two-factor codes (RFC 6238) with one-time recovery codes, and
+  **passkeys** (WebAuthn) are supported. Passkeys need a stable address: set
+  `GONZBD_PUBLIC_URL`.
+- Sessions are listed and revocable; the idle timeout is a setting.
+- **Kiosk users** sign in with a token only, for wall displays.
+
+Details: [Users and API keys](users.md).
+
+## API keys and scopes
+
+- A **main key** for the SABnzbd-compatible API and an **NZB-only key** that
+  can only add jobs. They are kept separate, also when imported from SABnzbd.
+- **Client keys** per app, each with a scope (for example a `metrics` key that
+  reads `/metrics` and nothing else). Rotate or revoke one without touching the
+  others.
+- Keys are masked in the UI. Masking is not encryption. In a backup, keys and
+  provider passwords are in a separately encrypted part
+  ([Backup and restore](backup.md)); the database itself is not encrypted.
+- Credentials, API keys and sensitive URL parameters are redacted from logs
+  and diagnostics bundles.
+
+## Network exposure and reverse proxy
+
+gonzbd speaks plain HTTP. Put it behind a TLS-terminating reverse proxy if it
+is reachable beyond a trusted network, and:
+
+- list the proxy in `GONZBD_TRUSTED_PROXIES`, so forwarded client addresses
+  and schemes are believed only from it,
+- set `GONZBD_PUBLIC_URL` and, if the proxy rewrites `Host`,
+  `GONZBD_TRUSTED_ORIGINS` (state-changing browser requests check `Origin`),
+- keep `/metrics` behind its key.
+
+See [Reverse proxy](reverse-proxy.md).
+
+## Process and file safety
+
+- Runs as non-root, works with a read-only root filesystem and needs no
+  capabilities ([Docker](install-docker.md), [Kubernetes](install-kubernetes.md)).
+- Only the main process writes the database. Repair and extraction run as
+  supervised subprocesses that never touch it; the whole process group is
+  killed on cancel or shutdown.
+- Archive entries are guarded against path traversal, symlink and absolute-path
+  writes ([Archive formats](archive-formats.md)). NZBs, file names and
+  user-provided destinations are validated. URL fetches refuse private
+  addresses unless you allow them.
+- Cleanup only touches files owned by the job. Unsupported input fails clearly
+  instead of producing corrupt output.
+
+## Reporting a vulnerability
+
+Please do not open a public issue with exploit details. Use the repository's
+[Security tab](https://github.com/piwi3910/gonzbd/security) to report it
+privately, or contact the maintainer through their GitHub profile.

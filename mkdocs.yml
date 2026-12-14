@@ -1,0 +1,76 @@
+site_name: gonzbd
+site_description: Self-hosted Usenet downloader with a SABnzbd-compatible API
+site_url: https://piwi3910.github.io/gonzbd/
+repo_url: https://github.com/piwi3910/gonzbd
+repo_name: piwi3910/gonzbd
+edit_uri: edit/main/docs/
+
+theme:
+  name: material
+  logo: assets/gonzbd-logo.png
+  favicon: assets/gonzbd-logo.png
+  features:
+    - navigation.sections
+    - navigation.top
+    - navigation.footer
+    - search.suggest
+    - content.code.copy
+  palette:
+    - media: "(prefers-color-scheme: light)"
+      scheme: default
+      toggle:
+        icon: material/weather-night
+        name: Switch to dark mode
+    - media: "(prefers-color-scheme: dark)"
+      scheme: slate
+      toggle:
+        icon: material/weather-sunny
+        name: Switch to light mode
+
+markdown_extensions:
+  - admonition
+  - tables
+  - toc:
+      permalink: true
+  - pymdownx.superfences:
+      custom_fences:
+        - name: mermaid
+          class: mermaid
+          format: !!python/name:pymdownx.superfences.fence_code_format
+
+validation:
+  omitted_files: info
+
+nav:
+  - Home: index.md
+  - Getting started: getting-started.md
+  - Install:
+      - Standalone binary: install-standalone.md
+      - Docker: install-docker.md
+      - Kubernetes: install-kubernetes.md
+      - Image details: container.md
+      - Reverse proxy: reverse-proxy.md
+  - Use:
+      - Using gonzbd: usage.md
+      - Sonarr and Radarr: sonarr-radarr.md
+      - Moving from SABnzbd: sabnzbd-migration.md
+      - Users and API keys: users.md
+  - Reference:
+      - Configuration: configuration.md
+      - API: api.md
+      - SABnzbd API compatibility: compatibility.md
+      - Compatibility matrix: compatibility-matrix.md
+      - Archive formats: archive-formats.md
+  - Operations:
+      - Operating gonzbd: operations.md
+      - Backup and restore: backup.md
+      - Metrics and logs: metrics.md
+      - Fault-injection tests: fault-tests.md
+  - Security: security.md
+  - Project:
+      - Architecture: architecture.md
+      - Contributing: contributing.md
+  - Benchmarks:
+      - Summary: performance.md
+      - Full report: benchmarks/README.md
+      - Run notes: benchmarks/notes.md
