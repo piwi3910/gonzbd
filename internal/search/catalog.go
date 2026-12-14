@@ -42,7 +42,6 @@ var settingsCatalog = []setting{
 	{"General", "general", "General", "settings", "language time zone base url"},
 	{"Downloads", "downloads", "Downloads", "download", "speed limit bandwidth connections pause cancel"},
 	{"Speed limit", "downloads", "Downloads", "gauge", "bandwidth throttle cap"},
-	{"Scheduling", "scheduling", "Scheduling", "calendar-clock", "schedule rules windows"},
 	{"Storage and categories", "storage", "Storage and categories", "hard-drive", "folders directories incomplete complete disk space"},
 	{"Download folders", "storage", "Storage and categories", "folder-open", "incomplete complete directory path"},
 	{"Categories", "storage", "Storage and categories", "tags", "category policies priority"},

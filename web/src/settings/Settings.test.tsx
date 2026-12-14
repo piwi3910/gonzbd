@@ -40,7 +40,6 @@ describe("Settings layout", () => {
     for (const label of [
       "General",
       "Downloads",
-      "Scheduling",
       "Storage and categories",
       "Post-processing",
       "Media managers",
@@ -78,17 +77,16 @@ describe("Settings layout", () => {
     ).toBeTruthy();
   });
 
-  it("navigates with the hash and sends Scheduling to the Scheduler", async () => {
+  it("navigates with the hash and has no Scheduling entry (the Scheduler is its own screen)", async () => {
     setup();
     const nav = screen.getByRole("navigation", { name: "Settings" });
     await userEvent.click(
       within(nav).getByRole("button", { name: "Downloads" }),
     );
     expect(window.location.hash).toBe("#/settings/downloads");
-    await userEvent.click(
-      within(nav).getByRole("button", { name: "Scheduling" }),
-    );
-    expect(window.location.hash).toBe("#/scheduler");
+    expect(
+      within(nav).queryByRole("button", { name: "Scheduling" }),
+    ).toBeNull();
   });
 
   it("has the notification channels on their own pane", async () => {
