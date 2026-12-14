@@ -63,7 +63,8 @@ type plugin struct {
 	// loadErr is why the manifest or the plugin is unusable; "" when it is fine.
 	loadErr string
 
-	logs *pluginLog
+	logs  *pluginLog
+	stats *pluginStats
 
 	mu     sync.Mutex
 	state  State
@@ -92,6 +93,8 @@ type Manager struct {
 
 	touchMu sync.Mutex
 	touched map[string]time.Time
+
+	inst installer
 }
 
 // NewManager returns a Manager. Call Scan to read the plugin directory.
@@ -107,6 +110,7 @@ func NewManager(o Options) *Manager {
 	for k, l := range o.Loaders {
 		m.loaders[k] = l
 	}
+	m.cleanStaging()
 	return m
 }
 
@@ -142,7 +146,7 @@ func (m *Manager) Scan(ctx context.Context) error {
 		if st, err := os.Stat(dir); err != nil || !st.IsDir() || !idPattern.MatchString(name) {
 			continue
 		}
-		p := &plugin{dir: dir, logs: newPluginLog(name)}
+		p := &plugin{dir: dir, logs: newPluginLog(name), stats: &pluginStats{}}
 		man, err := LoadManifest(dir)
 		if err != nil {
 			p.manifest.ID, p.manifest.Name, p.loadErr = name, name, err.Error()
@@ -166,7 +170,7 @@ func (m *Manager) Scan(ctx context.Context) error {
 		}
 		if o, ok := old[id]; ok {
 			stop = append(stop, o)
-			p.logs = o.logs
+			p.logs, p.stats = o.logs, o.stats
 		}
 		next[id] = p
 	}
@@ -292,6 +296,7 @@ func (m *Manager) stopPlugin(p *plugin, wait bool) {
 	if inst != nil {
 		_ = inst.Close()
 	}
+	m.flushStats(p, true)
 }
 
 // Close stops every plugin.
@@ -308,12 +313,33 @@ func (m *Manager) Close() {
 // Enable switches a plugin on. A remote plugin gets its credentials the first
 // time, and they are returned once.
 func (m *Manager) Enable(ctx context.Context, id string) (Info, *Credentials, error) {
+	return m.EnableApproved(ctx, id, Requested{})
+}
+
+// EnableApproved is Enable for an admin who approved what the plugin asks for. A
+// plugin installed through the manager whose manifest now asks for more than was
+// approved (its files were replaced by hand) is refused until approve covers it.
+func (m *Manager) EnableApproved(ctx context.Context, id string, approve Requested) (Info, *Credentials, error) {
 	p := m.get(id)
 	if p == nil {
 		return Info{}, nil, ErrNotFound
 	}
 	if p.loadErr != "" {
 		return Info{}, nil, fmt.Errorf("%w: %s", ErrUnusable, p.loadErr)
+	}
+	needs, err := m.approvedFor(ctx, p)
+	if err != nil {
+		return Info{}, nil, err
+	}
+	if miss := needs.minus(approve); !miss.empty() {
+		return Info{}, nil, fmt.Errorf("%w: %s", ErrApprovalRequired, describeRequested(miss))
+	}
+	if !needs.empty() {
+		if rec, found, rerr := m.repo.install(ctx, id); rerr == nil && found {
+			raw, _ := readLimited(filepath.Join(p.dir, ManifestFile), 128<<10)
+			rec.Approved = requestedOf(p.manifest, raw)
+			_ = m.repo.saveInstall(ctx, id, rec)
+		}
 	}
 	var creds *Credentials
 	if p.manifest.Kind == KindRemote {
@@ -455,6 +481,7 @@ func (m *Manager) invoke(ctx context.Context, p *plugin, ev Event) (*Reply, erro
 	cctx, cancel := context.WithTimeout(ctx, time.Duration(p.manifest.Timeout())*time.Millisecond)
 	defer cancel()
 	h := &Host{m: m, p: p, hook: ev.Type}
+	began := time.Now()
 	type result struct {
 		reply *Reply
 		err   error
@@ -489,6 +516,10 @@ func (m *Manager) invoke(ctx context.Context, p *plugin, ev Event) (*Reply, erro
 		if !ev.Reply {
 			res.reply = nil // an event that cannot be changed: the reply is ignored
 		}
+	}
+	m.ensureStats(ctx, p)
+	if p.stats.add(time.Since(began), res.err != nil, h.mem.Load()) {
+		m.flushStats(p, false)
 	}
 	m.record(ctx, p, ev.Type, res.err)
 	if res.err != nil {
@@ -682,6 +713,14 @@ type Info struct {
 	LastError  string    `json:"last_error,omitempty"`
 	LastCallAt time.Time `json:"last_call_at,omitzero"`
 	Key        *KeyInfo  `json:"key,omitempty"`
+	// UI lists the interface slots the plugin declares.
+	UI []string `json:"ui"`
+	// Install says where the plugin came from; nil for a folder put there by hand.
+	Install *InstallRecord `json:"install,omitempty"`
+	// ApprovalNeeded is what the manifest asks for beyond what was approved at install.
+	ApprovalNeeded *Requested `json:"approval_needed,omitempty"`
+	// Stats is the resource use, set by Get.
+	Stats *Stats `json:"stats,omitempty"`
 }
 
 func (m *Manager) info(ctx context.Context, p *plugin) Info {
@@ -706,6 +745,15 @@ func (m *Manager) info(ctx context.Context, p *plugin) Info {
 	if man.Kind == KindRemote {
 		if k, ok, err := m.repo.keyInfo(ctx, man.ID); err == nil && ok {
 			i.Key = &k
+		}
+	}
+	raw, _ := readLimited(filepath.Join(p.dir, ManifestFile), 128<<10)
+	i.UI = uiSlots(raw)
+	if rec, ok, err := m.repo.install(ctx, man.ID); err == nil && ok {
+		rec.SourceURL = redactURL(rec.SourceURL) // it can carry a token
+		i.Install = &rec
+		if need := requestedOf(man, raw).minus(rec.Approved); !need.empty() {
+			i.ApprovalNeeded = &need
 		}
 	}
 	return i
@@ -734,7 +782,10 @@ func (m *Manager) Get(ctx context.Context, id string) (Info, error) {
 	if p == nil {
 		return Info{}, ErrNotFound
 	}
-	return m.info(ctx, p), nil
+	i := m.info(ctx, p)
+	u := m.usage(ctx, p)
+	i.Stats = &u
+	return i, nil
 }
 
 // IdentifyPluginKey is the lookup the authentication layer makes for a bearer

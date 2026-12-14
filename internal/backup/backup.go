@@ -27,6 +27,7 @@ import (
 	"io"
 	"os"
 	"path/filepath"
+	"strings"
 	"time"
 
 	"github.com/piwi3910/gonzbd/internal/store"
@@ -69,7 +70,10 @@ type Manifest struct {
 	// ContainsSecrets means secrets in the clear: only format 1 archives.
 	ContainsSecrets bool `json:"contains_secrets"`
 	// Secrets describes secrets.enc; nil when the archive holds no secrets.
-	Secrets  *SecretsInfo `json:"secrets,omitempty"`
+	Secrets *SecretsInfo `json:"secrets,omitempty"`
+	// Plugins describes the plugin files in the archive (plugins/<id>/...); nil
+	// for a backup that carries none.
+	Plugins  *PluginsInfo `json:"plugins,omitempty"`
 	DBFile   string       `json:"db_file"`
 	DBBytes  int64        `json:"db_bytes"`
 	DBSHA256 string       `json:"db_sha256"`
@@ -91,6 +95,9 @@ type Options struct {
 	// Passphrase seals the secrets with a passphrase instead of Key. It is
 	// used for this call only; it is never stored or logged.
 	Passphrase string
+	// PluginsDir is the folder the plugins live in; the archive carries their
+	// files. Empty leaves them out.
+	PluginsDir string
 }
 
 // SecretsState reports what the archive holds in the way of secrets.
@@ -139,6 +146,18 @@ func Write(ctx context.Context, st *store.Store, w io.Writer, o Options) (Manife
 		Format: Format, FormatVersion: FormatVersion, AppVersion: o.AppVersion, SchemaVersion: version,
 		CreatedAt: o.Now().UTC(), DBFile: dbName, DBBytes: size, DBSHA256: sum,
 	}
+	var pfiles []pluginFile
+	if o.PluginsDir != "" {
+		psnap := filepath.Join(dir, "plugins")
+		if err := os.Mkdir(psnap, 0o700); err != nil {
+			return Manifest{}, fmt.Errorf("backup: %w", err)
+		}
+		var pinfo *PluginsInfo
+		if pfiles, pinfo, err = snapshotPlugins(o.PluginsDir, psnap); err != nil {
+			return Manifest{}, err
+		}
+		m.Plugins = pinfo
+	}
 	var sealed []byte
 	if o.Passphrase != "" || len(o.Key) > 0 {
 		ct, info, err := sealSecrets(items, o.Passphrase, o.Key, sum)
@@ -168,6 +187,9 @@ func Write(ctx context.Context, st *store.Store, w io.Writer, o Options) (Manife
 		if err := writeEntry(tw, secretsName, int64(len(sealed)), m.CreatedAt, bytes.NewReader(sealed)); err != nil {
 			return Manifest{}, err
 		}
+	}
+	if err := writePluginEntries(tw, pfiles, m.CreatedAt); err != nil {
+		return Manifest{}, err
 	}
 	if err := tw.Close(); err != nil {
 		return Manifest{}, err
@@ -244,6 +266,12 @@ func Extract(path, destDB string) (Manifest, error) {
 // ExtractAll is Extract that also returns the encrypted secrets entry (nil
 // when the archive has none).
 func ExtractAll(path, destDB string) (Manifest, []byte, error) {
+	return ExtractWithPlugins(path, destDB, "")
+}
+
+// ExtractWithPlugins is ExtractAll that also writes the plugin files of the
+// archive below pluginsDest (an existing, empty folder; "" skips them).
+func ExtractWithPlugins(path, destDB, pluginsDest string) (Manifest, []byte, error) {
 	f, err := os.Open(path) //nolint:gosec // user-chosen archive
 	if err != nil {
 		return Manifest{}, nil, fmt.Errorf("backup: %w", err)
@@ -258,6 +286,8 @@ func ExtractAll(path, destDB string) (Manifest, []byte, error) {
 	var m Manifest
 	var sealed []byte
 	var haveManifest, haveDB, haveSecrets bool
+	var pFiles int
+	var pBytes int64
 	for {
 		h, err := tr.Next()
 		if errors.Is(err, io.EOF) {
@@ -297,9 +327,24 @@ func ExtractAll(path, destDB string) (Manifest, []byte, error) {
 				return Manifest{}, nil, errors.New("backup: the secrets entry is truncated")
 			}
 			haveSecrets = true
+		case strings.HasPrefix(h.Name, pluginPrefix) && h.Typeflag == tar.TypeReg && haveDB && m.Plugins != nil:
+			pFiles++
+			pBytes += h.Size
+			if pFiles > maxPluginFiles || pBytes > maxPluginsBytes {
+				return Manifest{}, nil, errors.New("backup: the plugin files are larger than a backup carries")
+			}
+			if pluginsDest == "" {
+				continue // not wanted: the reader skips the data
+			}
+			if _, err := extractPluginEntry(pluginsDest, h.Name, h.Size, tr); err != nil {
+				return Manifest{}, nil, err
+			}
 		default:
 			return Manifest{}, nil, fmt.Errorf("backup: unexpected archive entry %q", h.Name)
 		}
+	}
+	if m.Plugins != nil && (pFiles != m.Plugins.Files || pBytes != m.Plugins.Bytes) {
+		return Manifest{}, nil, fmt.Errorf("backup: the archive holds %d plugin files and %d bytes, the manifest says %d and %d", pFiles, pBytes, m.Plugins.Files, m.Plugins.Bytes)
 	}
 	if !haveManifest || !haveDB {
 		return Manifest{}, nil, errors.New("backup: archive lacks manifest.json or gonzbd.db")

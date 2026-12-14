@@ -6,6 +6,7 @@ import (
 	"errors"
 	"fmt"
 	"strings"
+	"sync/atomic"
 	"unicode/utf8"
 )
 
@@ -115,6 +116,18 @@ type Host struct {
 	hook    string
 	calls   int
 	fetches int
+	// mem is the highest memory use seen in this invocation, in bytes.
+	mem atomic.Uint64
+}
+
+// noteMemory records a sample of the plugin's memory use.
+func (h *Host) noteMemory(n uint64) {
+	for {
+		old := h.mem.Load()
+		if n <= old || h.mem.CompareAndSwap(old, n) {
+			return
+		}
+	}
 }
 
 // ops maps an operation to the capability that guards it.

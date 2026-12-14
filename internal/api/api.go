@@ -374,12 +374,13 @@ func (a *API) Routes(mux interface {
 	a.notifLogRoutes(h)       // GONZBD-207
 	a.quotaAlertRoutes(h)     // GONZBD-184
 	a.pushRoutes(h)
-	a.queueOrderRoutes(h) // GONZBD-157
-	a.rssRoutes(h)        // GONZBD-190
-	a.indexerRoutes(h)    // GONZBD-201, GONZBD-202
-	a.healthRoutes(h)     // GONZBD-195
-	a.sorterRoutes(h)     // GONZBD-191
-	a.pluginRoutes(h)     // GONZBD-197
+	a.queueOrderRoutes(h)    // GONZBD-157
+	a.rssRoutes(h)           // GONZBD-190
+	a.indexerRoutes(h)       // GONZBD-201, GONZBD-202
+	a.healthRoutes(h)        // GONZBD-195
+	a.sorterRoutes(h)        // GONZBD-191
+	a.pluginRoutes(h)        // GONZBD-197
+	a.pluginInstallRoutes(h) // GONZBD-199
 	h("GET /api/v1/queue", a.queueList)
 	h("GET /api/v1/queue/summary", a.queueSummary)
 	h("POST /api/v1/jobs/bulk", a.bulkJobs)

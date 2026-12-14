@@ -673,6 +673,7 @@ func start(ctx context.Context, cfg config.Config, st *store.Store, srv *httpser
 	}
 	backups, err := backup.NewService(backup.ServiceOptions{
 		Store: st, Dir: defaultBackupDir, DefaultDir: defaultBackupDir, AppVersion: buildinfo.Version, TempDir: cfg.TempDir, Logger: logger, Key: backupKey,
+		PluginsDir: filepath.Join(cfg.StateDir, backup.PluginsDir), // GONZBD-199: backups carry the plugin files
 		// The nightly backup's clock follows the zone set in Settings (the
 		// chosen one, or the host's); until one is set it is the process's.
 		Now: func() time.Time {

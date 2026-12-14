@@ -105,6 +105,9 @@ type ServiceOptions struct {
 	// Protected lists folders a backup folder must not be inside of (the
 	// incomplete and complete folders). Nil means none.
 	Protected func() []string
+	// PluginsDir is the folder the plugins live in (GONZBD-199): backups carry its
+	// files and a restore puts them back. Empty leaves plugin files out.
+	PluginsDir string
 	// OnCreated runs after a backup was written to the backup folder (the
 	// uploader to remote destinations, GONZBD-213). It must not block.
 	OnCreated func(Item)
@@ -221,7 +224,7 @@ func (s *Service) createLocked(ctx context.Context, kind Kind, co CreateOptions)
 		}
 		name = prefix + "-" + stamp + "-" + strconv.Itoa(i) + ".tar.gz"
 	}
-	m, err := WriteFile(ctx, s.o.Store, filepath.Join(s.Dir(), name), Options{AppVersion: s.o.AppVersion, TempDir: s.o.TempDir, Now: func() time.Time { return now }, Key: s.o.Key, Passphrase: co.Passphrase})
+	m, err := WriteFile(ctx, s.o.Store, filepath.Join(s.Dir(), name), Options{AppVersion: s.o.AppVersion, TempDir: s.o.TempDir, Now: func() time.Time { return now }, Key: s.o.Key, Passphrase: co.Passphrase, PluginsDir: s.o.PluginsDir})
 	if err != nil {
 		return Item{}, err
 	}
@@ -397,13 +400,13 @@ type Preview struct {
 }
 
 // verified extracts the database of the stored backup into dir and checks it.
-func (s *Service) verified(ctx context.Context, name, dir string) (Manifest, []byte, string, error) {
+func (s *Service) verified(ctx context.Context, name, dir, pluginsDest string) (Manifest, []byte, string, error) {
 	p, err := s.Path(name)
 	if err != nil {
 		return Manifest{}, nil, "", err
 	}
 	db := filepath.Join(dir, DBFile)
-	m, sealed, err := ExtractAll(p, db)
+	m, sealed, err := ExtractWithPlugins(p, db, pluginsDest)
 	if err != nil {
 		return Manifest{}, nil, "", err
 	}
@@ -488,7 +491,7 @@ func (s *Service) DryRunUnlock(ctx context.Context, name string, u Unlock) (Prev
 		return Preview{}, fmt.Errorf("backup: %w", err)
 	}
 	defer func() { _ = os.RemoveAll(dir) }()
-	m, sealed, db, err := s.verified(ctx, name, dir)
+	m, sealed, db, err := s.verified(ctx, name, dir, "")
 	if err != nil {
 		return Preview{}, err
 	}
@@ -599,7 +602,16 @@ func (s *Service) RestoreUnlock(ctx context.Context, name string, u Unlock) (Res
 		return RestoreResult{}, fmt.Errorf("backup: %w", err)
 	}
 	defer func() { _ = os.RemoveAll(dir) }()
-	m, sealed, db, err := s.verified(ctx, name, dir)
+	var pdest string
+	if s.o.PluginsDir != "" {
+		pdest = s.o.PluginsDir + ".restoring"
+		_ = os.RemoveAll(pdest)
+		if err := os.MkdirAll(pdest, 0o750); err != nil {
+			return RestoreResult{}, fmt.Errorf("backup: %w", err)
+		}
+		defer func() { _ = os.RemoveAll(pdest) }() // a no-op once renamed into place
+	}
+	m, sealed, db, err := s.verified(ctx, name, dir, pdest)
 	if err != nil {
 		return RestoreResult{}, err
 	}
@@ -639,6 +651,11 @@ func (s *Service) RestoreUnlock(ctx context.Context, name string, u Unlock) (Res
 	res.PreviousBackup = prev.Name
 	if err := s.o.Store.RestoreFrom(ctx, db); err != nil {
 		return finish(err)
+	}
+	if pdest != "" && m.Plugins != nil {
+		if err := swapPlugins(s.o.PluginsDir, pdest); err != nil {
+			return finish(fmt.Errorf("the database was restored but %w", err))
+		}
 	}
 	s.o.Logger.Info("backup restored", "name", name, "previous", prev.Name)
 	return finish(nil)
