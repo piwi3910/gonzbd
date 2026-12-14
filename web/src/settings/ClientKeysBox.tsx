@@ -80,7 +80,7 @@ function ShownKey({
         hint={
           shown.rotated
             ? "The old key stopped working. Give this one to the app."
-            : "Give this key to the app as its SABnzbd API key."
+            : "Give this key to the app as its API key."
         }
       />
     </Modal>

@@ -156,7 +156,7 @@ export function SonarrSection({
     <>
       <SettingsSection
         title="API access"
-        description={`Other tools reach gonzbd through its SABnzbd-compatible API at ${hostText()}, with the key below.`}
+        description={`Other tools reach gonzbd through its API at ${hostText()}, with the key below.`}
         footer={
           <Button
             size="sm"
