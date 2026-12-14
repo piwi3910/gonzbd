@@ -5155,6 +5155,13 @@ components:
       properties:
         theme: { type: string, enum: [system, light, dark] }
         density: { type: string, enum: [comfortable, compact] }
+        speed_units:
+          type: string
+          enum: [bytes, bits]
+          description: >-
+            How the interface shows and reads speeds: bytes (KiB/s, MiB/s) or
+            bits (Kbit/s, Mbit/s, decimal). Display only; every speed in the API
+            stays bytes per second.
         time_range: { type: string, enum: ["15m", "1h", "6h", "24h", "7d"] }
 
         dashboard:
@@ -5200,6 +5207,13 @@ components:
       properties:
         theme: { type: string, enum: [system, light, dark] }
         density: { type: string, enum: [comfortable, compact] }
+        speed_units:
+          type: string
+          enum: [bytes, bits]
+          description: >-
+            How the interface shows and reads speeds: bytes (KiB/s, MiB/s) or
+            bits (Kbit/s, Mbit/s, decimal). Display only; every speed in the API
+            stays bytes per second.
         time_range: { type: string, enum: ["15m", "1h", "6h", "24h", "7d"] }
         dashboard:
           { $ref: "#/components/schemas/Preferences/properties/dashboard" }

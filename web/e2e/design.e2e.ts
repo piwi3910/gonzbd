@@ -218,7 +218,7 @@ const screens: Screen[] = [
         p.getByRole("heading", { name: "Edit category · software" }),
       ).toBeVisible();
       await expect(p.getByText("amd64")).toBeVisible();
-      await expect(p.getByText("50 MB/s").first()).toBeVisible();
+      await expect(p.getByText("50 MiB/s").first()).toBeVisible();
       await expect(p.getByText("Writable").first()).toBeVisible();
       await expect(p.getByLabel("Pause threshold")).toHaveValue("8%");
       await expect(
@@ -928,6 +928,33 @@ for (const theme of ["dark", "light"] as Theme[]) {
       "compact",
     );
     await audit(page);
+  });
+
+  test(`settings appearance / ${theme} speed units in bits turn the header, the Downloads pane and the Queue to Mbit/s and stay axe clean`, async ({
+    page,
+  }) => {
+    await open(page, theme, "#/settings/appearance");
+    const status = page.getByRole("group", { name: "Download status" });
+    await expect(status.getByText(/Limit 50\.0 MiB\/s/)).toBeVisible();
+    await page.getByRole("radio", { name: "Bits (Mbit/s)" }).click();
+    await page.getByRole("button", { name: "Save appearance" }).click();
+    await expect(page.getByText("Appearance saved")).toBeVisible();
+    // Applied at once, without a reload.
+    await expect(status.getByText(/Limit 419 Mbit\/s/)).toBeVisible();
+    await audit(page);
+
+    await page.goto("/#/settings/downloads");
+    await expect(page.getByLabel("Unit")).toHaveValue("Mbit/s");
+    await expect(page.getByLabel("Limit", { exact: true })).toHaveValue(
+      "419.43",
+    );
+    await audit(page);
+
+    await page.goto("/#/queue");
+    await expect(page.getByRole("radio", { name: "1 Gbit/s" })).toBeVisible();
+    await expect(page.getByText(/Applies now: 419 Mbit\/s/)).toBeVisible();
+    await audit(page);
+    await shot(page, "queue-bits", theme);
   });
 
   test(`settings / ${theme} webhook delivery log, QR dialog and the secret form are axe clean`, async ({

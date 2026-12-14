@@ -105,6 +105,7 @@ export function createPrefsMock() {
   let prefs: Record<string, unknown> = {
     theme: "system",
     density: "comfortable",
+    speed_units: "bytes",
     time_range: "1h",
     dashboard: { cards: defaultCards },
   };

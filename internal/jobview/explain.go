@@ -82,11 +82,11 @@ func rate(bps int64) string {
 	const mb = 1 << 20
 	switch {
 	case bps >= 100*mb:
-		return fmt.Sprintf("%.0f MB/s", float64(bps)/mb)
+		return fmt.Sprintf("%.0f MiB/s", float64(bps)/mb)
 	case bps >= mb:
-		return fmt.Sprintf("%.1f MB/s", float64(bps)/mb)
+		return fmt.Sprintf("%.1f MiB/s", float64(bps)/mb)
 	}
-	return fmt.Sprintf("%.0f KB/s", float64(bps)/1024)
+	return fmt.Sprintf("%.0f KiB/s", float64(bps)/1024)
 }
 
 // Explain builds the explanation of j's speed from env and the servers'

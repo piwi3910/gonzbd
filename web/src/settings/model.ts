@@ -1,4 +1,6 @@
 import type { Category } from "../api/types.ts";
+import { getSpeedMode } from "../format.ts";
+import { parseSpeed, splitSpeed, type SpeedMode } from "./units.ts";
 
 export const DEFAULT_CATEGORY = "*";
 
@@ -31,30 +33,29 @@ const PP_SHORT = [
 ];
 export const ppShort = (n: number) => PP_SHORT[n] ?? String(n);
 
-const MIB = 1024 * 1024;
-
-/** "50 MB/s" for a cap in bytes per second; "No limit" for 0. */
-export function formatCap(bytes: number): string {
+/** "50 MiB/s" or "400 Mbit/s" for a cap in bytes per second; "No limit" for 0. */
+export function formatCap(
+  bytes: number,
+  mode: SpeedMode = getSpeedMode(),
+): string {
   if (!bytes) return "No limit";
-  if (bytes % (1024 * MIB) === 0) return `${bytes / (1024 * MIB)} GB/s`;
-  if (bytes % MIB === 0) return `${bytes / MIB} MB/s`;
-  if (bytes % 1024 === 0) return `${bytes / 1024} KB/s`;
-  return `${Math.round((bytes / MIB) * 100) / 100} MB/s`;
+  const { amount, unit } = splitSpeed(bytes, mode);
+  return `${amount} ${unit}`;
 }
 
 /**
  * Bytes per second from what a person types: "50 MB/s", "512 kb", "2 GiB/s",
- * or a bare number of MB/s. Empty means no cap (0). Null when unreadable.
- * Units are binary (1 MB = 1024 KB), like every other speed in the app.
+ * "400 Mbit/s", or a bare number in the chosen unit. Empty means no cap (0).
+ * Null when unreadable. Byte units are binary (1 MB = 1024 KB), like every
+ * other speed in the app; bit units are decimal.
  */
-export function parseCap(text: string): number | null {
+export function parseCap(
+  text: string,
+  mode: SpeedMode = getSpeedMode(),
+): number | null {
   const t = text.trim();
   if (t === "" || /^(no limit|none)$/i.test(t)) return 0;
-  const m = /^(\d+(?:\.\d+)?)\s*([kmg])?i?b?(?:\/s)?$/i.exec(t);
-  if (!m) return null;
-  const unit = (m[2] ?? "m").toLowerCase();
-  const f = unit === "k" ? 1024 : unit === "g" ? 1024 * MIB : MIB;
-  return Math.round(Number(m[1]) * f);
+  return parseSpeed(t, mode);
 }
 
 /** Categories as the API sends them, with the newer fields filled in. */

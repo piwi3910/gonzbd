@@ -3,13 +3,14 @@ import { api } from "../api/client.ts";
 import type { ServerEntry } from "../api/types.ts";
 import { Badge, Meter } from "../ds/index.ts";
 import { useLive } from "../events/useEventStream.ts";
-import { formatBytes, formatSpeed } from "../format.ts";
+import { formatBytes, formatSpeed, useSpeedMode } from "../format.ts";
 import { hrefFor } from "../router.ts";
 import { useServerStats } from "../servers/useServerStats.ts";
 import { useServerTuning } from "../servers/useServerTuning.ts";
 
 /** Per server: speed, tuned connections, latency, missing share and block quota. */
 export function ServersCard() {
+  useSpeedMode();
   const live = useLive();
   const [servers, setServers] = useState<ServerEntry[] | null>(null);
   useEffect(() => {
@@ -46,7 +47,8 @@ export function ServersCard() {
           const primary = s.role === "primary";
           const ceiling = t?.ceiling ?? d?.connection_ceiling ?? s.max_conns;
           const active = d?.active_connections ?? st?.active_connections ?? 0;
-          const speed = d?.network_bytes_per_sec ?? st?.throughput_bytes_per_sec ?? 0;
+          const speed =
+            d?.network_bytes_per_sec ?? st?.throughput_bytes_per_sec ?? 0;
           const p95 = st?.latency_p95_ms ?? d?.latency_p95_ms ?? 0;
           const missing = st?.missing_rate;
           const tuned = primary && t && s.enabled;

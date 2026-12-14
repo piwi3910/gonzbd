@@ -13,6 +13,14 @@ import {
   Switch,
   TagInput,
 } from "../ds/index.ts";
+import { useSpeedMode } from "../format.ts";
+import { limitPresets } from "../shell/limit.tsx";
+import {
+  DEFAULT_UNIT,
+  defaultFactor,
+  trimAmount,
+  type SpeedMode,
+} from "./units.ts";
 import { Box, LoadState, type Push } from "./common.tsx";
 import { errorField, errorText, listFrom } from "./helpers.ts";
 import { useLoad } from "./hooks.ts";
@@ -37,24 +45,30 @@ import {
 import type { PostProcessSettings } from "./PostProcessSection.tsx";
 import { PathInput } from "../ui/PathInput.tsx";
 
-// The preset caps in MiB/s, the same fixed limits as the header's limit menu
-// (a category cap is bytes per second only, with no percent of line speed).
-const CAP_PRESETS = [25, 50, 100];
-const MIB = 1024 * 1024;
-
-const capChoices = [
+// The preset caps are the same fixed limits as the header's limit menu, in the
+// unit chosen in Appearance; a preset's value is its bytes per second (a
+// category cap has no percent of line speed).
+const capChoices = (mode: SpeedMode) => [
   { value: "none", label: "No cap" },
-  ...CAP_PRESETS.map((m) => ({ value: String(m), label: `${m} MiB/s` })),
+  ...limitPresets(mode).map((p) => ({
+    value: String(p.bytes),
+    label: p.label,
+  })),
   { value: "custom", label: "Custom…" },
 ];
 
 /** The select value and custom text a stored cap in bytes per second shows as. */
-function capFields(bytes: number): { capMode: string; cap: string } {
+function capFields(
+  bytes: number,
+  mode: SpeedMode,
+): { capMode: string; cap: string } {
   if (!bytes) return { capMode: "none", cap: "" };
-  const m = bytes / MIB;
-  if (Number.isInteger(m) && CAP_PRESETS.includes(m))
-    return { capMode: String(m), cap: "" };
-  return { capMode: "custom", cap: String(Math.round(m * 100) / 100) };
+  if (limitPresets(mode).some((p) => p.bytes === bytes))
+    return { capMode: String(bytes), cap: "" };
+  return {
+    capMode: "custom",
+    cap: trimAmount(bytes / defaultFactor(mode)),
+  };
 }
 
 interface Draft {
@@ -83,7 +97,7 @@ const emptyDraft: Draft = {
   sbl: false,
 };
 
-const toDraft = (c: Category): Draft => {
+const toDraft = (c: Category, mode: SpeedMode): Draft => {
   const f = fullCategory(c);
   return {
     isNew: false,
@@ -91,7 +105,7 @@ const toDraft = (c: Category): Draft => {
     dir: f.dir,
     priority: String(f.priority),
     post_process: String(f.post_process),
-    ...capFields(f.speed_cap),
+    ...capFields(f.speed_cap, mode),
     patterns: f.match_patterns,
     direct: f.direct_unpack,
     sbl: f.start_before_lower,
@@ -106,6 +120,7 @@ export function CategoriesCard({ push }: { push: Push }) {
   const storage = useLoad<{ dirs: StorageDir[] }>("/api/v1/storage");
   const pp = useLoad<PostProcessSettings>("/api/v1/settings/postprocess");
   const [list, setList] = useState<Category[]>([]);
+  const mode = useSpeedMode();
   const [draft, setDraft] = useState<Draft | null>(null);
   const [errors, setErrors] = useState<Record<string, string>>({});
   const [busy, setBusy] = useState(false);
@@ -144,7 +159,7 @@ export function CategoriesCard({ push }: { push: Push }) {
     if (!opened.current) {
       opened.current = true;
       const first = l.find((c) => c.name !== DEFAULT_CATEGORY) ?? l[0];
-      if (first) setDraft(toDraft(first));
+      if (first) setDraft(toDraft(first, mode));
     }
   }, [fetched]);
 
@@ -217,12 +232,12 @@ export function CategoriesCard({ push }: { push: Push }) {
       errs.name = "A category with this name exists. Edit it from the list.";
     let cap: number | null = 0;
     if (draft.capMode === "custom") {
-      cap = draft.cap.trim() === "" ? null : parseCap(draft.cap);
+      cap = draft.cap.trim() === "" ? null : parseCap(draft.cap, mode);
       if (cap === null || cap <= 0) {
         cap = null;
-        errs.speed_cap = "Enter a speed in MiB/s, such as 80.";
+        errs.speed_cap = `Enter a speed in ${DEFAULT_UNIT[mode]}, such as ${mode === "bits" ? 800 : 80}.`;
       }
-    } else if (draft.capMode !== "none") cap = Number(draft.capMode) * MIB;
+    } else if (draft.capMode !== "none") cap = Number(draft.capMode);
     setErrors(errs);
     if (Object.keys(errs).length > 0 || cap === null) return;
     setBusy(true);
@@ -419,7 +434,7 @@ export function CategoriesCard({ push }: { push: Push }) {
                           color: c.speed_cap ? "var(--az-text)" : undefined,
                         }}
                       >
-                        {formatCap(c.speed_cap)}
+                        {formatCap(c.speed_cap, mode)}
                       </span>
                     </td>
                     <td>
@@ -434,7 +449,7 @@ export function CategoriesCard({ push }: { push: Push }) {
                         <IconButton
                           icon="sliders-horizontal"
                           label={`Edit category ${c.name}`}
-                          onClick={() => open(toDraft(raw))}
+                          onClick={() => open(toDraft(raw, mode))}
                         />
                         {!isDef && (
                           <IconButton
@@ -541,7 +556,7 @@ export function CategoriesCard({ push }: { push: Push }) {
               <div>
                 <Select
                   label="Speed cap for this category"
-                  options={capChoices}
+                  options={capChoices(mode)}
                   value={draft.capMode}
                   hint={
                     draft.capMode === "custom"
@@ -552,11 +567,11 @@ export function CategoriesCard({ push }: { push: Push }) {
                 />
                 {draft.capMode === "custom" && (
                   <Input
-                    label="Custom speed cap (MiB/s)"
+                    label={`Custom speed cap (${DEFAULT_UNIT[mode]})`}
                     mono
                     inputMode="decimal"
                     value={draft.cap}
-                    placeholder="80"
+                    placeholder={mode === "bits" ? "800" : "80"}
                     error={errors.speed_cap}
                     hint={
                       errors.speed_cap

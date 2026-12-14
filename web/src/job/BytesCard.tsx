@@ -1,10 +1,16 @@
 import type { JobServers } from "../api/types.ts";
 import { ChartLegend, LineChart, Meter } from "../ds/index.ts";
-import { formatBytes, formatMoney } from "../format.ts";
+import {
+  formatBytes,
+  formatMoney,
+  speedChartUnit,
+  useSpeedMode,
+} from "../format.ts";
 import { chartSeries, SERVER_COLORS, SERVER_TONES } from "./model.ts";
 
 /** Where the bytes came from: the split by server and each server's speed over time. */
 export function BytesCard({ data }: { data: JobServers | null }) {
+  const mode = useSpeedMode();
   const servers = data?.servers ?? [];
   const total = data?.total_bytes ?? 0;
   const { data: series, labels } = chartSeries(servers);
@@ -57,7 +63,7 @@ export function BytesCard({ data }: { data: JobServers | null }) {
           {series.length > 0 && (
             <LineChart
               height={120}
-              label="Speed of each server for this job, in MiB per second"
+              label={`Speed of each server for this job, in ${speedChartUnit(mode).unit}`}
               labels={labels}
               series={series.map((d, i) => ({
                 data: d,

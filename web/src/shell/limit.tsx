@@ -1,13 +1,28 @@
 import { useState } from "react";
 import type { Status } from "../api/types.ts";
 import { Button, Input, Modal, type MenuItem } from "../ds/index.ts";
-import { formatSpeed } from "../format.ts";
+import { formatSpeed, getSpeedMode, useSpeedMode } from "../format.ts";
+import {
+  DEFAULT_UNIT,
+  defaultFactor,
+  type SpeedMode,
+} from "../settings/units.ts";
 import { parseLimit } from "../queue/order.ts";
 
-const MIB = 1024 * 1024;
+/** The fixed limits of the header menu and the Queue page, as numbers of the mode's unit (MiB/s or Mbit/s). */
+export const LIMIT_PRESETS: Record<SpeedMode, number[]> = {
+  bytes: [25, 50, 100],
+  bits: [100, 250, 500, 1000],
+};
 
-/** The fixed limits of the header menu, in MiB/s: the Queue page's presets. */
-export const LIMIT_PRESETS = [25, 50, 100];
+/** The presets of a mode with their label and bytes per second. */
+export function limitPresets(mode: SpeedMode = getSpeedMode()) {
+  return LIMIT_PRESETS[mode].map((n) => ({
+    amount: n,
+    label: `${n} ${DEFAULT_UNIT[mode]}`,
+    bytes: Math.round(n * defaultFactor(mode)),
+  }));
+}
 
 /** What a status update for the header's limit menu sets. */
 export type LimitUpdate =
@@ -39,17 +54,17 @@ export function limitMenuItems(
       icon: current(0) ? "check" : "gauge",
       onSelect: () => h.set({ bandwidth_limit: 0 }),
     },
-    ...LIMIT_PRESETS.map((m) => ({
-      label: `${m} MiB/s`,
-      icon: current(m * MIB) ? "check" : "gauge",
-      onSelect: () => h.set({ bandwidth_limit: m * MIB }),
+    ...limitPresets().map((p) => ({
+      label: p.label,
+      icon: current(p.bytes) ? "check" : "gauge",
+      onSelect: () => h.set({ bandwidth_limit: p.bytes }),
     })),
     { divider: true },
     { label: "Custom…", icon: "pencil", onSelect: h.custom },
   ];
 }
 
-/** Asks for a speed in MiB/s or a percent of the line speed and sets it as the limit. */
+/** Asks for a speed in the chosen unit (MiB/s or Mbit/s) or a percent of the line speed and sets it as the limit. */
 export function CustomLimitDialog({
   open,
   onClose,
@@ -60,7 +75,10 @@ export function CustomLimitDialog({
   onSet: (u: LimitUpdate) => void;
 }) {
   const [text, setText] = useState("");
-  const parsed = parseLimit(text);
+  const mode = useSpeedMode();
+  const unit = DEFAULT_UNIT[mode];
+  const example = mode === "bits" ? "300" : "75";
+  const parsed = parseLimit(text, mode);
   const valid = parsed !== null && ("percent" in parsed || parsed.bytes > 0);
   const submit = () => {
     if (!parsed || !valid) return;
@@ -75,7 +93,7 @@ export function CustomLimitDialog({
     <Modal
       open={open}
       title="Custom download limit"
-      description="A speed in MiB/s, for example 75, or a percentage of the measured line speed, for example 60%"
+      description={`A speed in ${unit}, for example ${example}, or a percentage of the measured line speed, for example 60%`}
       onClose={onClose}
       width={420}
       actions={
@@ -97,12 +115,12 @@ export function CustomLimitDialog({
       >
         <Input
           label="Limit"
-          placeholder="75 or 60%"
+          placeholder={`${example} or 60%`}
           value={text}
           error={
             text === "" || valid
               ? undefined
-              : "Enter a speed above 0 in MiB/s, or a percentage from 1 to 100"
+              : `Enter a speed above 0 in ${unit}, or a percentage from 1 to 100`
           }
           onChange={(e) => setText(e.target.value)}
         />

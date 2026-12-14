@@ -15,6 +15,7 @@ import { NAV, parseHash, ROUTE_TABLE } from "../router.ts";
 import { queueJob, queueList, queueSummary } from "../test/fixtures.ts";
 import { FakeEventSource, mockApi, session } from "../test/helpers.ts";
 import { setInstanceName } from "../instanceName.ts";
+import { setSpeedMode } from "../format.ts";
 import { Shell } from "./Shell.tsx";
 
 const job = (id: string, over: Partial<Job> = {}): Job => ({
@@ -104,6 +105,7 @@ beforeEach(() => {
 });
 afterEach(() => {
   cleanup();
+  setSpeedMode("bytes");
   vi.unstubAllGlobals();
 });
 
@@ -210,6 +212,49 @@ describe("Shell", () => {
       within(screen.getByRole("group", { name: "Download status" })).getByText(
         "2.0 MiB/s",
       ),
+    ).toBeTruthy();
+  });
+
+  // GONZBD-194: the speed unit preference turns every speed and every limit
+  // input of the shell into bits; the API still gets bytes per second.
+  it("shows the limit in Mbit/s and offers bit presets when the preference is bits", async () => {
+    const api = setup({
+      "GET /api/v1/me/preferences": {
+        theme: "system",
+        density: "comfortable",
+        speed_units: "bits",
+        time_range: "1h",
+        dashboard: { cards: [] },
+      },
+      "PUT /api/v1/status": { ...status, bandwidth_limit: 12_500_000 },
+    });
+    const btn = await screen.findByRole("button", {
+      name: "Limit 41.9 Mbit/s",
+    });
+    await userEvent.click(btn);
+    for (const label of [
+      "100 Mbit/s",
+      "250 Mbit/s",
+      "500 Mbit/s",
+      "1000 Mbit/s",
+    ]) {
+      expect(screen.getByRole("menuitem", { name: label })).toBeTruthy();
+    }
+    expect(screen.queryByRole("menuitem", { name: "25 MiB/s" })).toBeNull();
+    await userEvent.click(screen.getByRole("menuitem", { name: "100 Mbit/s" }));
+    await waitFor(() =>
+      expect(
+        JSON.parse(
+          String(
+            api.calls.find(
+              (c) => c.method === "PUT" && c.path === "/api/v1/status",
+            )?.body,
+          ),
+        ),
+      ).toEqual({ bandwidth_limit: 12_500_000 }),
+    );
+    expect(
+      await screen.findByRole("button", { name: "Limit 100 Mbit/s" }),
     ).toBeTruthy();
   });
 

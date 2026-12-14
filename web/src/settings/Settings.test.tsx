@@ -438,7 +438,11 @@ describe("Appearance pane", () => {
       screen.getByRole("button", { name: "Save appearance" }),
     );
     await waitFor(() =>
-      expect(save).toHaveBeenCalledWith({ theme: "dark", density: "compact" }),
+      expect(save).toHaveBeenCalledWith({
+        theme: "dark",
+        density: "compact",
+        speed_units: "bytes",
+      }),
     );
     expect(await screen.findByText("Appearance saved")).toBeTruthy();
   });

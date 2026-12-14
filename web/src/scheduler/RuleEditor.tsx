@@ -1,4 +1,6 @@
 import { useState } from "react";
+import { getSpeedMode, useSpeedMode } from "../format.ts";
+import { DEFAULT_UNIT } from "../settings/units.ts";
 import {
   Button,
   Checkbox,
@@ -61,7 +63,12 @@ function draftOf(r: ScheduleRule): Draft {
     from: r.from,
     until: r.until,
     choice: choiceOf(r),
-    limit: r.percent || r.value ? limitText(r.value, r.percent) : "40 MiB/s",
+    limit:
+      r.percent || r.value
+        ? limitText(r.value, r.percent)
+        : getSpeedMode() === "bits"
+          ? "300 Mbit/s"
+          : "40 MiB/s",
     categories: r.categories,
     servers: r.servers ?? [],
     ignoreForce: r.ignore_force,
@@ -88,8 +95,7 @@ function ruleOf(
     const v = p === null ? parseSpeed(d.limit) : null;
     if (p !== null) percent = p;
     else if (v === null || v <= 0)
-      errors.value =
-        "Enter a speed above 0 in MiB/s, for example 40, or a percentage of the line speed, for example 40%.";
+      errors.value = `Enter a speed above 0 in ${DEFAULT_UNIT[getSpeedMode()]}, for example ${getSpeedMode() === "bits" ? 300 : 40}, or a percentage of the line speed, for example 40%.`;
     else value = v;
   }
   if (d.choice === "disable") {
@@ -146,6 +152,7 @@ export function RuleEditor({
   onSave: (r: ScheduleRule) => void;
   onCancel: () => void;
 }) {
+  useSpeedMode();
   const [d, setD] = useState<Draft>(() => draftOf(rule));
   const [errors, setErrors] = useState<FieldErrors>({});
   const set = (p: Partial<Draft>) => setD((x) => ({ ...x, ...p }));

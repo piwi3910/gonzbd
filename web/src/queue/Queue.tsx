@@ -22,7 +22,10 @@ import {
   formatClock,
   formatDate,
   formatSpeed,
+  useSpeedMode,
 } from "../format.ts";
+import { limitPresets } from "../shell/limit.tsx";
+import { DEFAULT_UNIT, type SpeedMode } from "../settings/units.ts";
 import { navigate } from "../router.ts";
 import { pasteKey } from "../shell/incoming.ts";
 import { useNextChange } from "../scheduler/hooks.ts";
@@ -59,7 +62,6 @@ import "./queue.css";
 import { PathInput } from "../ui/PathInput.tsx";
 
 const PAGE = 50;
-const MIB = 1024 * 1024;
 
 const TABS: { id: string; label: string; groups: StateGroup[] }[] = [
   { id: "all", label: "All", groups: [] },
@@ -86,13 +88,23 @@ const SORTS = [
   { value: "eta", label: "ETA, soonest first" },
 ];
 
-const LIMITS = [
-  { value: "off", label: "Off" },
-  { value: "25", label: "25" },
-  { value: "50", label: "50" },
-  { value: "100", label: "100 MiB/s" },
-  { value: "custom", label: "Custom" },
-];
+/** The segments of the speed limit control: the presets of the chosen unit, the last one carrying the unit. */
+function limitOptions(mode: SpeedMode) {
+  const presets = limitPresets(mode);
+  return [
+    { value: "off", label: "Off" },
+    ...presets.map((p, i) => ({
+      value: String(p.bytes),
+      label:
+        i < presets.length - 1
+          ? String(p.amount)
+          : mode === "bits" && p.amount >= 1000
+            ? `${p.amount / 1000} Gbit/s`
+            : p.label,
+    })),
+    { value: "custom", label: "Custom" },
+  ];
+}
 
 const hhmm = formatClock;
 
@@ -236,14 +248,15 @@ export function Queue() {
   const nextRuleText = nextRule ? nextRuleParts(nextRule, ruleZone) : null;
   const limit = status?.bandwidth_limit ?? 0;
   const limitPct = status?.bandwidth_percent ?? 0;
-  const mib = limit / MIB;
+  const mode = useSpeedMode();
+  const limits = limitOptions(mode);
   const preset =
     limitPct > 0
       ? "custom"
       : limit === 0
         ? "off"
-        : [25, 50, 100].includes(mib)
-          ? String(mib)
+        : limits.some((o) => o.value === String(limit))
+          ? String(limit)
           : "custom";
   const [limitMode, setLimitMode] = useState<string | null>(null);
   const limitValue = limitMode ?? preset;
@@ -255,13 +268,13 @@ export function Queue() {
       setLimitMode("custom");
       return;
     }
-    void changeStatus({ bandwidth_limit: v === "off" ? 0 : Number(v) * MIB });
+    void changeStatus({ bandwidth_limit: v === "off" ? 0 : Number(v) });
   }
   function applyCustom() {
     const v = parseLimit(customLimit);
     if (!v) {
       setLimitError(
-        "Enter a speed in MiB/s, for example 75, or a percentage of the line speed, for example 60%",
+        `Enter a speed in ${DEFAULT_UNIT[mode]}, for example ${mode === "bits" ? 300 : 75}, or a percentage of the line speed, for example 60%`,
       );
       return;
     }
@@ -621,7 +634,7 @@ export function Queue() {
             </p>
           </div>
           <SegmentedControl
-            options={LIMITS}
+            options={limits}
             value={limitValue}
             onChange={pickLimit}
             mono
@@ -640,8 +653,8 @@ export function Queue() {
                 size="sm"
                 mono
                 label="Custom limit"
-                placeholder="e.g. 75 MiB/s or 60%"
-                hint="Any MiB/s value, or a % of the measured line speed"
+                placeholder={`e.g. ${mode === "bits" ? "300 Mbit/s" : "75 MiB/s"} or 60%`}
+                hint={`Any ${DEFAULT_UNIT[mode]} value, or a % of the measured line speed`}
                 error={limitError || undefined}
                 value={customLimit}
                 onChange={(e) => setCustomLimit(e.target.value)}

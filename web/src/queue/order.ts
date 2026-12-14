@@ -1,4 +1,6 @@
 import { api } from "../api/client.ts";
+import { getSpeedMode } from "../format.ts";
+import { parseSpeed, type SpeedMode } from "../settings/units.ts";
 
 // The Queue order card, the measured line speed and "Import NZB folder"
 // (GONZBD-157): one function per call.
@@ -56,16 +58,16 @@ export function smallText(seconds: number): string {
   return `${Number.isInteger(m) ? m : m.toFixed(1)} min`;
 }
 
-/** A limit typed as a number of MiB/s ("75", "7.5 MiB/s") or as a share of the line speed ("60%"). */
+/** A limit typed as a number of the chosen unit ("75"), with a unit ("300 Mbit/s", "40 MB/s", "40MiB") or as a share of the line speed ("60%"). */
 export function parseLimit(
   text: string,
+  mode: SpeedMode = getSpeedMode(),
 ): { bytes: number } | { percent: number } | null {
   const pc = /^\s*(\d{1,3})\s*%\s*$/.exec(text);
   if (pc) {
     const n = Number(pc[1]);
     return n >= 1 && n <= 100 ? { percent: n } : null;
   }
-  const m = /^\s*(\d+(?:\.\d+)?)\s*(?:m(?:i)?b\/?s?)?\s*$/i.exec(text);
-  if (!m) return null;
-  return { bytes: Math.round(Number(m[1]) * 1024 * 1024) };
+  const bytes = parseSpeed(text, mode);
+  return bytes === null ? null : { bytes };
 }

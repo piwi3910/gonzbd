@@ -8,7 +8,7 @@ import {
   Select,
   StatCard,
 } from "../ds/index.ts";
-import { formatSpeed } from "../format.ts";
+import { formatSpeed, useSpeedMode } from "../format.ts";
 import { Box } from "./common.tsx";
 import { errorText } from "./helpers.ts";
 import {
@@ -143,6 +143,7 @@ export function ImportReview({
   onBack: () => void;
   onApplied: (r: Result) => void;
 }) {
+  useSpeedMode();
   const [servers, setServers] = useState(
     () =>
       new Set(preview.servers.filter((s) => s.importable).map((s) => s.key)),

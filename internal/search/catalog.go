@@ -59,7 +59,7 @@ var settingsCatalog = []setting{
 	{"Network and proxy", "network", "Network and proxy", "globe", "proxy tls ipv6 interface"},
 	{"Backup and import", "backup", "Backup and import", "archive", "backup restore export database"},
 	{"Import from SABnzbd", "backup", "Backup and import", "file-up", "sabnzbd ini migrate"},
-	{"Appearance", "appearance", "Appearance", "palette", "theme density dark light compact"},
+	{"Appearance", "appearance", "Appearance", "palette", "theme density dark light compact speed units bits bytes mbit mbps"},
 	{"About and updates", "about", "About and updates", "info", "version build update license"},
 }
 

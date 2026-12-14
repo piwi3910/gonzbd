@@ -10,7 +10,12 @@ import {
   type MenuItem,
 } from "../ds/index.ts";
 import type { Progress } from "../events/stream.ts";
-import { formatBytes, formatEta, formatSpeed } from "../format.ts";
+import {
+  formatBytes,
+  formatEta,
+  formatSpeed,
+  useSpeedMode,
+} from "../format.ts";
 import { hrefFor, navigate } from "../router.ts";
 import type { QueueActions } from "./useQueueActions.tsx";
 import {
@@ -126,6 +131,7 @@ export function QueueTable({
   sortable,
   caption,
 }: Props) {
+  useSpeedMode();
   const last = useRef<string | null>(null);
   const [dragging, setDragging] = useState<string | null>(null);
   const [over, setOver] = useState<string | null>(null);

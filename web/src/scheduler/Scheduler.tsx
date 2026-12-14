@@ -11,6 +11,7 @@ import {
   Modal,
   Switch,
 } from "../ds/index.ts";
+import { useSpeedMode } from "../format.ts";
 import { PageHead } from "../shell/PageHead.tsx";
 import { ErrorAlert, LoadingBlock } from "../states/States.tsx";
 import { useToasts } from "../ui/toasts.tsx";
@@ -68,6 +69,7 @@ function message(e: unknown): string {
 
 /** The Scheduler screen: the week the rules resolve to, the rules, and the rule editor. */
 export function Scheduler() {
+  useSpeedMode();
   const data = useScheduler();
   const {
     schedule,

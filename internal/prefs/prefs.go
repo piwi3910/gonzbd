@@ -21,6 +21,7 @@ import (
 var (
 	Themes     = []string{"system", "light", "dark"}
 	Densities  = []string{"comfortable", "compact"}
+	SpeedUnits = []string{"bytes", "bits"}
 	TimeRanges = []string{"15m", "1h", "6h", "24h", "7d"}
 	Widths     = []string{"s", "m", "l"}
 )
@@ -53,10 +54,13 @@ type Dashboard struct {
 
 // Prefs is one user's preferences.
 type Prefs struct {
-	Theme     string    `json:"theme"`
-	Density   string    `json:"density"`
-	TimeRange string    `json:"time_range"`
-	Dashboard Dashboard `json:"dashboard"`
+	Theme   string `json:"theme"`
+	Density string `json:"density"`
+	// SpeedUnits only changes how the interface shows and reads speeds; every
+	// API value stays bytes per second.
+	SpeedUnits string    `json:"speed_units"`
+	TimeRange  string    `json:"time_range"`
+	Dashboard  Dashboard `json:"dashboard"`
 }
 
 // DefaultCards is the layout of the Customize artboard.
@@ -76,17 +80,18 @@ func DefaultCards() []Card {
 // Defaults are the preferences of a user who saved none.
 func Defaults() Prefs {
 	return Prefs{
-		Theme: "system", Density: "comfortable", TimeRange: "1h",
+		Theme: "system", Density: "comfortable", SpeedUnits: "bytes", TimeRange: "1h",
 		Dashboard: Dashboard{Cards: DefaultCards()},
 	}
 }
 
 // Patch is a change: a field left out keeps its stored value.
 type Patch struct {
-	Theme     *string `json:"theme"`
-	Density   *string `json:"density"`
-	TimeRange *string `json:"time_range"`
-	Dashboard *struct {
+	Theme      *string `json:"theme"`
+	Density    *string `json:"density"`
+	SpeedUnits *string `json:"speed_units"`
+	TimeRange  *string `json:"time_range"`
+	Dashboard  *struct {
 		Cards *[]Card `json:"cards"`
 	} `json:"dashboard"`
 }
@@ -116,6 +121,12 @@ func (p Prefs) Apply(d Patch) (Prefs, error) {
 			return p, err
 		}
 		p.Density = *d.Density
+	}
+	if d.SpeedUnits != nil {
+		if err := oneOf("speed_units", *d.SpeedUnits, SpeedUnits); err != nil {
+			return p, err
+		}
+		p.SpeedUnits = *d.SpeedUnits
 	}
 	if d.TimeRange != nil {
 		if err := oneOf("time_range", *d.TimeRange, TimeRanges); err != nil {

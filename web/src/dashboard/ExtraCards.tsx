@@ -10,7 +10,12 @@ import { Badge, Icon, Meter } from "../ds/index.ts";
 import { useLive } from "../events/useEventStream.ts";
 import { useVerdict } from "../diagnostics/hooks.ts";
 import { limitLabel } from "../diagnostics/model.ts";
-import { formatBytes, formatClock } from "../format.ts";
+import {
+  formatBytes,
+  formatClock,
+  localizeRates,
+  useSpeedMode,
+} from "../format.ts";
 import { hrefFor } from "../router.ts";
 import { dayString } from "../statistics/model.ts";
 import type { StatsCategories } from "../api/types.ts";
@@ -43,6 +48,7 @@ function Panel({
 
 /** The rule in force and the next change of the schedule. */
 export function ScheduleCard() {
+  useSpeedMode();
   const live = useLive();
   const [eff, setEff] = useState<EffectiveSchedule | null | false>(null);
   useEffect(() => {
@@ -188,6 +194,7 @@ export function ActivityCard() {
 
 /** The diagnostics verdict: what limits the speed right now. */
 export function BottleneckCard() {
+  useSpeedMode();
   const { data } = useVerdict("5m");
   return (
     <Panel
@@ -202,8 +209,8 @@ export function BottleneckCard() {
           <p className="gz-bigtext">{limitLabel(data)}</p>
           <p className="gz-panel__sub">
             {data.cause === "unknown"
-              ? data.summary
-              : `${data.confidence_label} confidence. ${data.summary}`}
+              ? localizeRates(data.summary)
+              : `${data.confidence_label} confidence. ${localizeRates(data.summary)}`}
           </p>
         </>
       )}
