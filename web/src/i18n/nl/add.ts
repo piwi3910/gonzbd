@@ -1,4 +1,132 @@
 import type { add } from "../en/add.ts";
 
 // Dutch. Typed against the English keys: a key missing here fails tsc.
-export const nlAdd = {} satisfies Record<keyof typeof add, string>;
+export const nlAdd = {
+  "add.toast.added":
+    "{count, plural, one {# NZB} other {# NZB's}} aan de wachtrij toegevoegd{paused, select, yes {, gepauzeerd} other {}}{refused, plural, =0 {} one {; # NZB in archieven geweigerd als duplicaat} other {; # NZB's in archieven geweigerd als duplicaten}}.",
+  "add.priority.force": "Geforceerd",
+  "add.priority.high": "Hoog",
+  "add.priority.normal": "Normaal",
+  "add.priority.low": "Laag",
+  "add.pp.downloadOnly": "Alleen downloaden",
+  "add.pp.repairOnly": "Alleen herstellen",
+  "add.pp.repairExtract": "Herstellen en uitpakken",
+  "add.pp.repairExtractDelete":
+    "Herstellen, uitpakken en archieven verwijderen",
+  "add.ppWords.downloadOnly": "alleen downloaden",
+  "add.ppWords.repair": "herstellen",
+  "add.ppWords.repairExtract": "herstellen, uitpakken",
+  "add.ppWords.repairExtractDelete": "herstellen, uitpakken, verwijderen",
+  "add.dup.alreadyDownloaded": "Al gedownload {when}",
+  "add.dup.alreadyQueued": "Staat al in de wachtrij",
+  "add.dup.byHash": "op basis van de NZB-hash",
+  "add.dup.byName": "op basis van de naam",
+  "add.dup.whenToday": "vandaag om {time}",
+  "add.dup.whenOn": "op {date}",
+  "add.dup.matchesHistory":
+    "{name} komt overeen met een taak die {when} is voltooid, {how}.",
+  "add.dup.matchesQueue":
+    "{name} komt overeen met {job}, die in de wachtrij staat ({how}).",
+  "add.smart.action.refuse":
+    "gewoon toegevoegd, want alleen exacte kopieën worden geweigerd",
+  "add.smart.action.allow":
+    "toegevoegd, met een notitie die het origineel noemt",
+  "add.smart.action.pause": "gepauzeerd toegevoegd tot jij beslist",
+  "add.smart.action.fail": "niet gedownload: toegevoegd als mislukt",
+  "add.smart.action.backup":
+    "gepauzeerd toegevoegd; hij start als het origineel mislukt",
+  "add.smart.inHistory": "in de geschiedenis",
+  "add.smart.inQueue": "in de wachtrij",
+  "add.smart.lead": "Dezelfde release ({detail}) als",
+  "add.smart.rest": "({where}). Hij wordt {action}.",
+  "add.dialog.tooMany":
+    "Een verzoek kan maximaal {max} bestanden en URL's bevatten; er passen nog {room}.",
+  "add.dialog.urlEmpty": "Voer één http- of https-URL per regel in",
+  "add.dialog.urlBad": "Geen http- of https-URL: {url}",
+  "add.dialog.descriptionEmpty":
+    "Voeg NZB-bestanden, URL's of een geplakte NZB toe",
+  "add.dialog.checking": "Controleren op duplicaten…",
+  "add.dialog.ready":
+    "{count, plural, one {# bestand} other {# bestanden}} klaar · {size}",
+  "add.dialog.categoryDefaultWith": "Standaard van de categorie: {level}",
+  "add.dialog.categoryDefault": "Standaard van de categorie",
+  "add.dialog.title": "NZB's toevoegen",
+  "add.dialog.addPaused": "Gepauzeerd toevoegen",
+  "add.dialog.addCount":
+    "{count, plural, one {# NZB toevoegen} other {# NZB's toevoegen}}",
+  "add.dialog.couldNotAdd": "De NZB's konden niet worden toegevoegd",
+  "add.tabs.upload": "Uploaden",
+  "add.tabs.url": "Via URL",
+  "add.tabs.paste": "NZB plakken",
+  "add.dropzone.title":
+    "Zet .nzb-, .nzb.gz-, .zip-, .7z- of .rar-bestanden hier neer",
+  "add.dropzone.or": "of",
+  "add.dropzone.browse": "blader",
+  "add.dropzone.limit":
+    "maximaal {count, plural, one {# bestand} other {# bestanden}} tegelijk",
+  "add.dropzone.files.aria": "NZB-bestanden",
+  "add.url.label": "NZB-URL's",
+  "add.url.hint":
+    "Eén http- of https-URL per regel. De NZB wordt opgehaald zodra de taak is toegevoegd, dus duplicaten worden alleen op naam herkend.",
+  "add.url.add": "URL's toevoegen",
+  "add.paste.name": "Naam",
+  "add.paste.name.placeholder": "geplakt",
+  "add.paste.document": "NZB-document",
+  "add.paste.add": "Geplakte NZB toevoegen",
+  "add.list.aria": "Toe te voegen bestanden",
+  "add.row.couldNotCheck": "Controle mislukt: {error}",
+  "add.row.healthErrorAdd": "{error}. Je kunt hem nog steeds toevoegen.",
+  "add.row.fetchedWhenAdded": "wordt opgehaald bij toevoegen",
+  "add.row.entries":
+    "{count, plural, one {# NZB, een taak per NZB} other {# NZB's, een taak per NZB}}",
+  "add.row.checking": "controleren…",
+  "add.row.categoryGuess": "categorie-gok: {category}",
+  "add.row.noGuess": "geen categorie-gok",
+  "add.row.categoryFor.aria": "Categorie voor {name}",
+  "add.row.categorySame": "Hetzelfde ({category})",
+  "add.row.categoryAuto": "Automatisch",
+  "add.row.priorityFor.aria": "Prioriteit voor {name}",
+  "add.row.priorityDefault": "Standaard",
+  "add.row.entriesIn.aria": "NZB's in {name}",
+  "add.row.entryDuplicate":
+    "duplicaat van een taak in de wachtrij of geschiedenis",
+  "add.row.remove.aria": "Bestand {name} verwijderen",
+  "add.badge.checking": "Controleren",
+  "add.badge.notNzb": "Geen NZB",
+  "add.badge.addingAgain": "Opnieuw toevoegen",
+  "add.badge.repeated": "Komt dubbel voor in deze lijst",
+  "add.badge.health": "Gezondheid {pct}",
+  "add.badge.valid": "Geldige NZB",
+  "add.dups.title": "{count, plural, one {# duplicaat} other {# duplicaten}}",
+  "add.dups.addAnyway": "Toch toevoegen",
+  "add.dups.twice": "{name} staat twee keer in deze lijst.",
+  "add.dups.skippedOne": "Hij wordt overgeslagen, tenzij je hem toch toevoegt.",
+  "add.dups.skippedMany": "Ze worden overgeslagen, tenzij je ze toch toevoegt.",
+  "add.forced.title":
+    "{count, plural, one {# duplicaat wordt toegevoegd} other {# duplicaten worden toegevoegd}}",
+  "add.forced.skip": "Overslaan",
+  "add.forced.body":
+    "Ze worden toegevoegd, ook al bestaat dezelfde download al.",
+  "add.form.category": "Categorie",
+  "add.form.categoryAuto": "Automatisch op naam",
+  "add.form.categoryHint": "Automatisch gebruikt de gok per bestand",
+  "add.form.postProcessing": "Nabewerking",
+  "add.form.priority": "Prioriteit",
+  "add.form.password": "Archiefwachtwoord",
+  "add.form.password.placeholder": "Uit de NZB, als die er een bevat",
+  "add.form.password.hint":
+    "Wordt ook gelezen uit een {tag}-tag in de bestandsnaam",
+  "add.advanced.title": "Geavanceerd",
+  "add.advanced.meta": "{count, plural, one {# optie} other {# opties}}",
+  "add.advanced.rename": "Taak hernoemen",
+  "add.advanced.renameMany": "Hernoemen werkt alleen als je één NZB toevoegt",
+  "add.advanced.renameOne": "Laat leeg om de bestandsnaam te gebruiken",
+  "add.advanced.outputDir": "Eigen uitvoermap",
+  "add.advanced.outputDir.placeholder": "De map van de categorie",
+  "add.advanced.outputDirUnder": "Onder {dir}; geldt voor elk bestand",
+  "add.advanced.outputDirUnderComplete":
+    "Onder de map voor voltooide downloads; geldt voor elk bestand",
+  "add.advanced.startPaused": "Gepauzeerd starten",
+  "add.advanced.startPaused.hint":
+    "De taken wachten in de wachtrij tot je ze hervat",
+} satisfies Record<keyof typeof add, string>;

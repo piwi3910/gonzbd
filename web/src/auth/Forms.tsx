@@ -1,12 +1,13 @@
 import { useId, useState, type SyntheticEvent } from "react";
 import { setup, type SessionState } from "../api/client.ts";
+import { t } from "../i18n/index.ts";
 
 interface Props {
   onDone: (s: SessionState) => void;
 }
 
 function errorMessage(e: unknown): string {
-  return e instanceof Error ? e.message : "Something went wrong";
+  return e instanceof Error ? e.message : t("common.somethingWentWrong");
 }
 
 export function SetupPage({ onDone }: Props) {
@@ -19,9 +20,8 @@ export function SetupPage({ onDone }: Props) {
 
   async function submit(e: SyntheticEvent) {
     e.preventDefault();
-    if (password.length < 8)
-      return setError("Password must be at least 8 characters");
-    if (password !== confirm) return setError("Passwords do not match");
+    if (password.length < 8) return setError(t("auth.forms.passwordShort"));
+    if (password !== confirm) return setError(t("auth.forms.passwordMismatch"));
     setError("");
     setBusy(true);
     try {
@@ -35,10 +35,10 @@ export function SetupPage({ onDone }: Props) {
 
   return (
     <main className="auth">
-      <h1>Set up gonzbd</h1>
-      <p>Create the administrator account.</p>
+      <h1>{t("auth.forms.title")}</h1>
+      <p>{t("auth.forms.intro")}</p>
       <form onSubmit={submit} noValidate>
-        <label htmlFor={`${id}-user`}>Username</label>
+        <label htmlFor={`${id}-user`}>{t("auth.forms.username")}</label>
         <input
           id={`${id}-user`}
           autoComplete="username"
@@ -46,7 +46,7 @@ export function SetupPage({ onDone }: Props) {
           value={username}
           onChange={(e) => setUsername(e.target.value)}
         />
-        <label htmlFor={`${id}-pw`}>Password</label>
+        <label htmlFor={`${id}-pw`}>{t("auth.forms.password")}</label>
         <input
           id={`${id}-pw`}
           type="password"
@@ -55,7 +55,7 @@ export function SetupPage({ onDone }: Props) {
           value={password}
           onChange={(e) => setPassword(e.target.value)}
         />
-        <label htmlFor={`${id}-confirm`}>Confirm password</label>
+        <label htmlFor={`${id}-confirm`}>{t("auth.forms.confirm")}</label>
         <input
           id={`${id}-confirm`}
           type="password"
@@ -66,7 +66,7 @@ export function SetupPage({ onDone }: Props) {
         />
         {error && <p role="alert">{error}</p>}
         <button type="submit" disabled={busy}>
-          Create account
+          {t("auth.forms.create")}
         </button>
       </form>
     </main>

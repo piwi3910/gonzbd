@@ -1,6 +1,7 @@
 import { useState, type SyntheticEvent } from "react";
 import { ApiError, login, type SessionState } from "../api/client.ts";
 import { Button, Checkbox, Input } from "../ds/index.ts";
+import { t } from "../i18n/index.ts";
 import logo from "../ds/assets/gonzbd-logo.png";
 import { isCancelled, passkeyLogin, passkeysSupported } from "./webauthn.ts";
 import "./login.css";
@@ -16,7 +17,7 @@ interface Props {
 type Step = "password" | "totp" | "recovery";
 
 function errorMessage(e: unknown): string {
-  return e instanceof Error ? e.message : "Something went wrong";
+  return e instanceof Error ? e.message : t("common.somethingWentWrong");
 }
 
 /** The sign-in page of the Login artboard, with the two-factor step after a right password. */
@@ -54,7 +55,7 @@ export function LoginPage({ onDone, session, notice }: Props) {
   async function withPasskey() {
     setError("");
     if (!passkeysSupported()) {
-      setError("This browser does not support passkeys. Use your password.");
+      setError(t("auth.login.noPasskeys"));
       return;
     }
     setBusy(true);
@@ -79,7 +80,7 @@ export function LoginPage({ onDone, session, notice }: Props) {
       <form className="az-card gz-login__card" onSubmit={submit} noValidate>
         <div className="gz-login__brand">
           <img src={logo} alt="gonzbd" />
-          <h1>Sign in to gonzbd</h1>
+          <h1>{t("auth.login.title")}</h1>
           <span className="gz-mono">{window.location.host}</span>
         </div>
 
@@ -93,22 +94,22 @@ export function LoginPage({ onDone, session, notice }: Props) {
               disabled={busy}
               onClick={() => void withPasskey()}
             >
-              Sign in with a passkey
+              {t("auth.login.passkey")}
             </Button>
-            <div className="gz-login__or">or with a password</div>
+            <div className="gz-login__or">{t("auth.login.orPassword")}</div>
           </>
         )}
 
         {!second && (
           <>
             <Input
-              label="Username"
+              label={t("auth.login.username")}
               autoComplete="username"
               value={username}
               onChange={(e) => setUsername(e.target.value)}
             />
             <Input
-              label="Password"
+              label={t("auth.login.password")}
               type="password"
               autoComplete="current-password"
               value={password}
@@ -121,12 +122,12 @@ export function LoginPage({ onDone, session, notice }: Props) {
           <>
             <p className="gz-login__note">
               {step === "totp"
-                ? "Enter the 6-digit code from your authenticator app."
-                : "Enter one of the recovery codes you saved. Each works once."}
+                ? t("auth.login.totpNote")
+                : t("auth.login.recoveryNote")}
             </p>
             {step === "totp" ? (
               <Input
-                label="Two-factor code"
+                label={t("auth.login.totpCode")}
                 inputMode="numeric"
                 autoComplete="one-time-code"
                 maxLength={6}
@@ -137,7 +138,7 @@ export function LoginPage({ onDone, session, notice }: Props) {
               />
             ) : (
               <Input
-                label="Recovery code"
+                label={t("auth.login.recoveryCode")}
                 autoComplete="off"
                 mono
                 autoFocus
@@ -152,15 +153,15 @@ export function LoginPage({ onDone, session, notice }: Props) {
                 onClick={() => switchTo(step === "totp" ? "recovery" : "totp")}
               >
                 {step === "totp"
-                  ? "Use a recovery code"
-                  : "Use an authenticator code"}
+                  ? t("auth.login.useRecovery")
+                  : t("auth.login.useTotp")}
               </button>
               <button
                 type="button"
                 className="gz-login__link"
                 onClick={() => switchTo("password")}
               >
-                Back
+                {t("common.back")}
               </button>
             </div>
           </>
@@ -168,7 +169,7 @@ export function LoginPage({ onDone, session, notice }: Props) {
 
         {!second && (
           <Checkbox
-            label="Keep me signed in on this device for 30 days"
+            label={t("auth.login.remember")}
             checked={remember}
             onChange={(e) => setRemember(e.target.checked)}
           />
@@ -187,12 +188,11 @@ export function LoginPage({ onDone, session, notice }: Props) {
           block
           disabled={busy || (second && code.trim() === "")}
         >
-          {second ? "Verify" : "Sign in"}
+          {second ? t("auth.login.verify") : t("auth.login.signIn")}
         </Button>
 
         <p className="gz-login__foot">
-          Forgot it? Run <span className="gz-mono">gonzbd reset-password</span>{" "}
-          in the container.
+          {t("auth.login.forgot", { command: "gonzbd reset-password" })}
         </p>
       </form>
     </main>

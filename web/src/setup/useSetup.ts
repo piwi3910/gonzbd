@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import { api } from "../api/client.ts";
+import { t, type MessageKey } from "../i18n/index.ts";
 import { navigate, type Route } from "../router.ts";
 
 // GET/PUT /api/v1/setup/state (GONZBD-140).
@@ -26,18 +27,23 @@ export interface SetupState {
 }
 
 /** The pills of the wizard; storage and categories share one, "Done" has no step. */
-export const PILLS: { label: string; steps: SetupStepId[] }[] = [
-  { label: "Account", steps: ["account"] },
-  { label: "Server", steps: ["server"] },
-  { label: "Storage", steps: ["storage", "categories"] },
-  { label: "Apps", steps: ["apps"] },
-  { label: "Done", steps: [] },
-];
+export const PILLS = [
+  { label: "setup.pill.account", steps: ["account"] },
+  { label: "setup.pill.server", steps: ["server"] },
+  { label: "setup.pill.storage", steps: ["storage", "categories"] },
+  { label: "setup.pill.apps", steps: ["apps"] },
+  { label: "setup.pill.done", steps: [] },
+] as const satisfies readonly {
+  label: MessageKey;
+  steps: readonly SetupStepId[];
+}[];
 
 /** The pill the wizard resumes at: the one holding the first undone step, else the last. */
 export function resumeIndex(s: SetupState): number {
   if (!s.current) return PILLS.length - 1;
-  const i = PILLS.findIndex((p) => p.steps.includes(s.current as SetupStepId));
+  const i = PILLS.findIndex((p) =>
+    (p.steps as readonly SetupStepId[]).includes(s.current as SetupStepId),
+  );
   return i < 0 ? PILLS.length - 1 : i;
 }
 
@@ -74,15 +80,15 @@ export function useSetupState(pollMs = 0): {
       return s;
     } catch (e) {
       if (alive.current)
-        setError(e instanceof Error ? e.message : "Could not load the setup");
+        setError(e instanceof Error ? e.message : t("setup.loadFailed"));
       return null;
     }
   }, []);
   useEffect(() => {
     void reload();
     if (pollMs <= 0) return;
-    const t = setInterval(() => void reload(), pollMs);
-    return () => clearInterval(t);
+    const timer = setInterval(() => void reload(), pollMs);
+    return () => clearInterval(timer);
   }, [reload, pollMs]);
   return { state, error, reload, set: setState };
 }

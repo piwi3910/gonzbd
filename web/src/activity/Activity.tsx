@@ -12,6 +12,7 @@ import {
   Tabs,
 } from "../ds/index.ts";
 import { formatClock } from "../format.ts";
+import { t } from "../i18n/index.ts";
 import { PageHead } from "../shell/PageHead.tsx";
 import { ErrorAlert, LoadingBlock } from "../states/States.tsx";
 import { useActivityList, useLogs } from "./hooks.ts";
@@ -21,7 +22,7 @@ import {
   groupByDay,
   logLine,
   lookOf,
-  SOURCES,
+  sources,
   sourceLabel,
   type ActivityEvent,
   type TabId,
@@ -43,8 +44,8 @@ function download(name: string, type: string, text: string) {
 function useDebounced<T>(value: T, ms: number): T {
   const [v, setV] = useState(value);
   useEffect(() => {
-    const t = setTimeout(() => setV(value), ms);
-    return () => clearTimeout(t);
+    const timer = setTimeout(() => setV(value), ms);
+    return () => clearTimeout(timer);
   }, [value, ms]);
   return v;
 }
@@ -65,7 +66,7 @@ function EntryRow({
         <button
           type="button"
           className="gz-actrow__dotbtn"
-          aria-label={`Mark as read: ${e.title}`}
+          aria-label={t("activity.row.markRead.aria", { title: e.title })}
           onClick={() => onRead(e.id)}
         >
           <span className="az-dot" />
@@ -102,11 +103,11 @@ export function Activity() {
   const c = list.counts;
 
   const tabs = [
-    { id: "all", label: "All", count: c.all },
-    { id: "unread", label: "Unread", count: c.unread },
-    { id: "warn", label: "Warnings", count: c.warn },
-    { id: "err", label: "Errors", count: c.error },
-    { id: "audit", label: "Audit", count: c.audit },
+    { id: "all", label: t("activity.tabs.all"), count: c.all },
+    { id: "unread", label: t("activity.tabs.unread"), count: c.unread },
+    { id: "warn", label: t("activity.tabs.warnings"), count: c.warn },
+    { id: "err", label: t("activity.tabs.errors"), count: c.error },
+    { id: "audit", label: t("activity.tabs.audit"), count: c.audit },
   ];
   const logText = [...logs.lines].reverse().map(logLine).join("\n");
   const raised = logs.state?.until
@@ -116,13 +117,13 @@ export function Activity() {
   return (
     <>
       <PageHead
-        eyebrow="System"
-        title="Activity log"
-        sub="Everything gonzbd did and everything done to it, newest first. Secrets are redacted"
+        eyebrow={t("activity.page.eyebrow")}
+        title={t("activity.page.title")}
+        sub={t("activity.page.sub")}
         actions={
           <>
             <Switch
-              label="Follow live"
+              label={t("activity.page.follow")}
               checked={follow}
               onChange={(e) => setFollow(e.target.checked)}
             />
@@ -133,7 +134,7 @@ export function Activity() {
               disabled={c.unread === 0}
               onClick={() => void list.markRead({ all: true })}
             >
-              Mark all read
+              {t("activity.page.markAllRead")}
             </Button>
             <Button
               variant="secondary"
@@ -148,17 +149,17 @@ export function Activity() {
                 )
               }
             >
-              Export
+              {t("activity.page.export")}
             </Button>
           </>
         }
       />
       {list.error && (
         <ErrorAlert
-          title="Could not load the activity log"
+          title={t("activity.hooks.loadFailed")}
           action={
             <Button size="sm" variant="secondary" onClick={list.reload}>
-              Retry
+              {t("common.retry")}
             </Button>
           }
         >
@@ -167,7 +168,10 @@ export function Activity() {
       )}
       <div className="gz-actcols">
         <div className="gz-actmain">
-          <section className="az-card gz-actcard" aria-label="Activity">
+          <section
+            className="az-card gz-actcard"
+            aria-label={t("activity.list.aria")}
+          >
             <div className="gz-acthead">
               <Tabs
                 items={tabs}
@@ -179,8 +183,8 @@ export function Activity() {
                   <Input
                     size="sm"
                     icon="search"
-                    placeholder="Search events"
-                    aria-label="Search events"
+                    placeholder={t("activity.filters.search")}
+                    aria-label={t("activity.filters.search")}
                     value={search}
                     onChange={(e) => setSearch(e.target.value)}
                   />
@@ -188,8 +192,8 @@ export function Activity() {
                 <div className="gz-actsource">
                   <Select
                     size="sm"
-                    aria-label="Source"
-                    options={SOURCES}
+                    aria-label={t("activity.filters.source")}
+                    options={sources()}
                     value={tab === "audit" ? "audit" : source}
                     disabled={tab === "audit"}
                     onChange={(e) => setSource(e.target.value)}
@@ -201,20 +205,20 @@ export function Activity() {
               <LoadingBlock
                 cards={0}
                 rows={5}
-                label="Loading the activity log"
+                label={t("activity.list.loading")}
               />
             ) : list.events.length === 0 ? (
               <EmptyState
                 icon="scroll-text"
                 title={
                   tab === "all" && !q && !source
-                    ? "Nothing has happened yet"
-                    : "No entries match"
+                    ? t("activity.empty.title")
+                    : t("activity.empty.noMatch")
                 }
                 description={
                   tab === "all" && !q && !source
-                    ? "Jobs finishing, servers going down, setting changes and sign-ins show up here."
-                    : "Change the tab, the source or the search to see more."
+                    ? t("activity.empty.body")
+                    : t("activity.empty.noMatchBody")
                 }
               />
             ) : (
@@ -243,7 +247,9 @@ export function Activity() {
                       disabled={list.loadingMore}
                       onClick={list.loadMore}
                     >
-                      {list.loadingMore ? "Loading…" : "Load earlier events"}
+                      {list.loadingMore
+                        ? t("common.loading")
+                        : t("activity.list.loadEarlier")}
                     </button>
                   </div>
                 )}
@@ -255,32 +261,32 @@ export function Activity() {
           <section className="az-card gz-rawlogs" aria-labelledby="rawlogs-h">
             <div className="gz-rawlogs__head">
               <div>
-                <h2 id="rawlogs-h">Raw logs</h2>
-                <p>Structured JSON, redacted</p>
+                <h2 id="rawlogs-h">{t("activity.logs.title")}</h2>
+                <p>{t("activity.logs.sub")}</p>
               </div>
               <SegmentedControl
                 options={LEVELS}
                 value={level}
                 onChange={setLevel}
                 mono
-                aria-label="Level"
+                aria-label={t("activity.logs.level")}
               />
             </div>
             {logs.error && (
-              <ErrorAlert title="Could not load the log">
+              <ErrorAlert title={t("activity.hooks.logFailed")}>
                 {logs.error}
               </ErrorAlert>
             )}
             <CodeBlock
               title="gonzbd.log · tail"
-              code={logText || "No log lines at this level yet."}
+              code={logText || t("activity.logs.empty")}
               maxHeight={520}
             />
             {level === "debug" &&
               logs.state &&
               logs.state.level !== "debug" && (
                 <p className="gz-rawlogs__hint">
-                  Debug lines are only kept while debug logging is on.
+                  {t("activity.logs.debugHint")}
                 </p>
               )}
             <div className="gz-rawlogs__actions">
@@ -297,7 +303,7 @@ export function Activity() {
                   )
                 }
               >
-                Download logs
+                {t("activity.logs.download")}
               </Button>
               {raised && logs.state?.until ? (
                 <Button
@@ -306,7 +312,9 @@ export function Activity() {
                   icon="activity"
                   onClick={() => void logs.raise(0)}
                 >
-                  Debug until {formatClock(logs.state.until)} · Stop
+                  {t("activity.logs.debugUntil", {
+                    time: formatClock(logs.state.until),
+                  })}
                 </Button>
               ) : (
                 <Button
@@ -315,7 +323,7 @@ export function Activity() {
                   icon="activity"
                   onClick={() => void logs.raise(15)}
                 >
-                  Debug for 15 min
+                  {t("activity.logs.debug15")}
                 </Button>
               )}
             </div>

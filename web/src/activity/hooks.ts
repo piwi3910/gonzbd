@@ -1,3 +1,4 @@
+import { t } from "../i18n/index.ts";
 import {
   createContext,
   useCallback,
@@ -90,7 +91,7 @@ export function useActivityList(f: Filters, follow: boolean) {
       } catch (e) {
         if (mine === seq.current)
           setError(
-            e instanceof Error ? e.message : "Could not load the activity log",
+            e instanceof Error ? e.message : t("activity.hooks.loadFailed"),
           );
       } finally {
         if (mine === seq.current) {
@@ -143,7 +144,7 @@ export function useActivityList(f: Filters, follow: boolean) {
         setError("");
       } catch (e) {
         setError(
-          e instanceof Error ? e.message : "Could not mark the entries as read",
+          e instanceof Error ? e.message : t("activity.hooks.markFailed"),
         );
       }
     },
@@ -186,7 +187,7 @@ export function useLogs(level: string, active = true) {
       setState(r.level);
       setError("");
     } catch (e) {
-      setError(e instanceof Error ? e.message : "Could not load the log");
+      setError(e instanceof Error ? e.message : t("activity.hooks.logFailed"));
     }
   }, [level]);
 
@@ -240,7 +241,7 @@ export function useLogs(level: string, active = true) {
         setError("");
       } catch (e) {
         setError(
-          e instanceof Error ? e.message : "Could not change the log level",
+          e instanceof Error ? e.message : t("activity.hooks.levelFailed"),
         );
       }
     },

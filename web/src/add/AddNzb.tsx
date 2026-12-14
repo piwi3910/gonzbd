@@ -24,6 +24,7 @@ import {
   Textarea,
 } from "../ds/index.ts";
 import { formatBytes } from "../format.ts";
+import { t } from "../i18n/index.ts";
 import { hrefFor } from "../router.ts";
 import type { Incoming } from "../shell/incoming.ts";
 import {
@@ -34,9 +35,9 @@ import {
   fetchCategories,
   healthText,
   MAX_ITEMS,
-  POST_PROCESS,
+  postProcessOptions,
   ppWords,
-  PRIORITY_OPTIONS,
+  priorityOptions,
   serverOrder,
   smartNote,
   submitAll,
@@ -80,7 +81,7 @@ const describe = (e: unknown) =>
       : e.message
     : e instanceof Error
       ? e.message
-      : "Something went wrong";
+      : t("common.somethingWentWrong");
 
 /** A URL as shown in a row: no query string, which may hold the indexer key. */
 function urlLabel(u: string): string {
@@ -193,7 +194,7 @@ export function AddNzb({
       const room = MAX_ITEMS - entries.length;
       if (sources.length > room) {
         setError(
-          `A request takes at most ${MAX_ITEMS} files and URLs; ${Math.max(0, room)} more fit.`,
+          t("add.dialog.tooMany", { max: MAX_ITEMS, room: Math.max(0, room) }),
         );
         sources = sources.slice(0, Math.max(0, room));
         if (sources.length === 0) return;
@@ -324,11 +325,11 @@ export function AddNzb({
       .filter(Boolean);
     const bad = lines.find((l) => !isHttp(l));
     if (lines.length === 0) {
-      setUrlError("Enter one http or https URL per line");
+      setUrlError(t("add.dialog.urlEmpty"));
       return;
     }
     if (bad) {
-      setUrlError(`Not an http or https URL: ${urlLabel(bad)}`);
+      setUrlError(t("add.dialog.urlBad", { url: urlLabel(bad) }));
       return;
     }
     setUrlError("");
@@ -339,7 +340,10 @@ export function AddNzb({
   function addPasted() {
     const text = pasteText.trim();
     if (!text) return;
-    const name = (pasteName.trim() || "pasted").replace(/[\\/]/g, "_");
+    const name = (pasteName.trim() || t("add.paste.name.placeholder")).replace(
+      /[\\/]/g,
+      "_",
+    );
     setPasteText("");
     setPasteName("");
     addFiles([new File([text], `${name}.nzb`, { type: "application/x-nzb" })]);
@@ -355,10 +359,10 @@ export function AddNzb({
   );
 
   const description = useMemo(() => {
-    if (entries.length === 0) return "Add NZB files, URLs or a pasted NZB";
-    if (checking) return "Checking for duplicates…";
+    if (entries.length === 0) return t("add.dialog.descriptionEmpty");
+    if (checking) return t("add.dialog.checking");
     const n = entries.filter((e) => !e.check?.error).length;
-    return `${n} ${n === 1 ? "file" : "files"} ready · ${formatBytes(totalBytes)}`;
+    return t("add.dialog.ready", { count: n, size: formatBytes(totalBytes) });
   }, [entries, checking, totalBytes]);
 
   const choices = categories.filter((c) => c.name !== "*");
@@ -377,8 +381,8 @@ export function AddNzb({
     const only = names.size === 1 ? [...names][0]! : "";
     const c = categories.find((x) => x.name === (only || "*"));
     return c && names.size <= 1
-      ? `Category default: ${ppWords(c.post_process)}`
-      : "Category default";
+      ? t("add.dialog.categoryDefaultWith", { level: ppWords(c.post_process) })
+      : t("add.dialog.categoryDefault");
   })();
 
   async function submit(startPaused: boolean) {
@@ -424,9 +428,9 @@ export function AddNzb({
     <>
       <Tabs
         items={[
-          { id: "upload", label: "Upload" },
-          { id: "url", label: "From URL" },
-          { id: "paste", label: "Paste NZB" },
+          { id: "upload", label: t("add.tabs.upload") },
+          { id: "url", label: t("add.tabs.url") },
+          { id: "paste", label: t("add.tabs.paste") },
         ]}
         value={tab}
         onChange={(id) => setTab(id as Tab)}
@@ -437,17 +441,17 @@ export function AddNzb({
           data-testid="dropzone"
         >
           <Icon name="upload" size={28} />
-          <b>Drop .nzb, .nzb.gz, .zip, .7z or .rar files</b>
+          <b>{t("add.dropzone.title")}</b>
           <span>
-            or{" "}
+            {t("add.dropzone.or")}{" "}
             <button
               type="button"
               className="gz-add-link"
               onClick={() => input.current?.click()}
             >
-              browse
+              {t("add.dropzone.browse")}
             </button>{" "}
-            · up to {MAX_ITEMS} files at once
+            · {t("add.dropzone.limit", { count: MAX_ITEMS })}
           </span>
           <input
             ref={input}
@@ -456,24 +460,20 @@ export function AddNzb({
             multiple
             hidden
             onChange={onPick}
-            aria-label="NZB files"
+            aria-label={t("add.dropzone.files.aria")}
           />
         </div>
       )}
       {tab === "url" && (
         <div className="gz-add-pane">
           <Textarea
-            label="NZB URLs"
+            label={t("add.url.label")}
             mono
             rows={4}
             placeholder="https://indexer.example/getnzb/…"
             value={urlText}
             error={urlError || undefined}
-            hint={
-              urlError
-                ? undefined
-                : "One http or https URL per line. The NZB is fetched when the job is added, so duplicates are matched by name only."
-            }
+            hint={urlError ? undefined : t("add.url.hint")}
             onChange={(e) => setUrlText(e.target.value)}
           />
           <Button
@@ -483,20 +483,20 @@ export function AddNzb({
             disabled={!urlText.trim()}
             onClick={addUrls}
           >
-            Add URLs
+            {t("add.url.add")}
           </Button>
         </div>
       )}
       {tab === "paste" && (
         <div className="gz-add-pane">
           <Input
-            label="Name"
-            placeholder="pasted"
+            label={t("add.paste.name")}
+            placeholder={t("add.paste.name.placeholder")}
             value={pasteName}
             onChange={(e) => setPasteName(e.target.value)}
           />
           <Textarea
-            label="NZB document"
+            label={t("add.paste.document")}
             mono
             rows={5}
             placeholder='<?xml version="1.0"?><nzb …'
@@ -510,7 +510,7 @@ export function AddNzb({
             disabled={!pasteText.trim()}
             onClick={addPasted}
           >
-            Add pasted NZB
+            {t("add.paste.add")}
           </Button>
         </div>
       )}
@@ -520,7 +520,7 @@ export function AddNzb({
   return (
     <Modal
       open={open}
-      title="Add NZBs"
+      title={t("add.dialog.title")}
       description={description}
       onClose={busy ? undefined : onClose}
       width={640}
@@ -528,7 +528,7 @@ export function AddNzb({
       actions={
         <>
           <Button variant="ghost" disabled={busy} onClick={onClose}>
-            Cancel
+            {t("common.cancel")}
           </Button>
           <Button
             variant="secondary"
@@ -536,14 +536,14 @@ export function AddNzb({
             disabled={busy || checking || toSend.length === 0}
             onClick={() => void submit(true)}
           >
-            Add paused
+            {t("add.dialog.addPaused")}
           </Button>
           <Button
             icon="plus"
             disabled={busy || checking || toSend.length === 0}
             onClick={() => void submit(false)}
           >
-            {toSend.length === 1 ? "Add 1 NZB" : `Add ${toSend.length} NZBs`}
+            {t("add.dialog.addCount", { count: toSend.length })}
           </Button>
         </>
       }
@@ -551,7 +551,7 @@ export function AddNzb({
       {sources}
 
       {entries.length > 0 && (
-        <ul className="gz-add-list" aria-label="Files to add">
+        <ul className="gz-add-list" aria-label={t("add.list.aria")}>
           {entries.map((e) => (
             <li key={e.id} className="gz-add-row">
               <Icon
@@ -573,25 +573,31 @@ export function AddNzb({
                     {e.check?.error
                       ? e.check.error
                       : e.checkError
-                        ? `Could not check: ${e.checkError}`
+                        ? t("add.row.couldNotCheck", { error: e.checkError })
                         : [
                             e.source.kind === "url"
                               ? e.health?.error
-                                ? `${e.health.error}. You can still add it.`
-                                : "fetched when added"
+                                ? t("add.row.healthErrorAdd", {
+                                    error: e.health.error,
+                                  })
+                                : t("add.row.fetchedWhenAdded")
                               : [
                                   formatBytes(e.check?.bytes || e.size),
                                   e.check?.entries?.length
-                                    ? `${e.check.entries.length} NZBs, one job each`
+                                    ? t("add.row.entries", {
+                                        count: e.check.entries.length,
+                                      })
                                     : "",
                                 ]
                                   .filter(Boolean)
                                   .join(" · "),
                             e.checking
-                              ? "checking…"
+                              ? t("add.row.checking")
                               : guessOf(e)
-                                ? `category guess: ${guessOf(e)}`
-                                : "no category guess",
+                                ? t("add.row.categoryGuess", {
+                                    category: guessOf(e),
+                                  })
+                                : t("add.row.noGuess"),
                             // A healthy file needs no comment; any other verdict says why.
                             e.health?.health != null &&
                             e.health.verdict !== "healthy"
@@ -605,20 +611,26 @@ export function AddNzb({
                 <span className="gz-add-pick" hidden={!!e.check?.error}>
                   <Select
                     size="sm"
-                    aria-label={`Category for ${e.label}`}
+                    aria-label={t("add.row.categoryFor.aria", {
+                      name: e.label,
+                    })}
                     value={e.cat}
                     options={catOptions(
-                      category ? `Same (${category})` : "Auto",
+                      category
+                        ? t("add.row.categorySame", { category })
+                        : t("add.row.categoryAuto"),
                     )}
                     onChange={(ev) => patch(e.id, { cat: ev.target.value })}
                   />
                   <Select
                     size="sm"
-                    aria-label={`Priority for ${e.label}`}
+                    aria-label={t("add.row.priorityFor.aria", {
+                      name: e.label,
+                    })}
                     value={e.prio}
                     options={[
-                      { value: "", label: "Default" },
-                      ...PRIORITY_OPTIONS,
+                      { value: "", label: t("add.row.priorityDefault") },
+                      ...priorityOptions(),
                     ]}
                     onChange={(ev) => patch(e.id, { prio: ev.target.value })}
                   />
@@ -626,7 +638,7 @@ export function AddNzb({
                 {e.check?.entries && e.check.entries.length > 0 && (
                   <ul
                     className="gz-add-entries"
-                    aria-label={`NZBs in ${e.label}`}
+                    aria-label={t("add.row.entriesIn.aria", { name: e.label })}
                   >
                     {e.check.entries.map((n, i) => (
                       <li
@@ -641,9 +653,7 @@ export function AddNzb({
                             ? n.error
                             : [
                                 formatBytes(n.bytes),
-                                n.matches[0]
-                                  ? "duplicate of a job in the queue or history"
-                                  : "",
+                                n.matches[0] ? t("add.row.entryDuplicate") : "",
                               ]
                                 .filter(Boolean)
                                 .join(" · ")}
@@ -673,33 +683,35 @@ export function AddNzb({
                 )}
               </span>
               {e.checking ? (
-                <Badge tone="neutral">Checking</Badge>
+                <Badge tone="neutral">{t("add.badge.checking")}</Badge>
               ) : e.check?.error ? (
                 <Badge tone="bad" icon="circle-x">
-                  Not an NZB
+                  {t("add.badge.notNzb")}
                 </Badge>
               ) : duplicates(e) && e.force ? (
                 <Badge tone="info" icon="copy">
-                  Adding again
+                  {t("add.badge.addingAgain")}
                 </Badge>
               ) : duplicates(e) ? (
                 <Badge tone="warn" icon="copy">
                   {e.check?.matches[0]
                     ? dupBadge(e.check.matches[0])
-                    : "Repeated in this list"}
+                    : t("add.badge.repeated")}
                 </Badge>
               ) : e.health?.health != null ? (
                 <Badge tone={HEALTH_TONE[e.health.verdict]} icon="shield-check">
-                  Health {healthText(e.health.health)}
+                  {t("add.badge.health", {
+                    pct: healthText(e.health.health),
+                  })}
                 </Badge>
               ) : (
                 <Badge tone="good" icon="shield-check">
-                  Valid NZB
+                  {t("add.badge.valid")}
                 </Badge>
               )}
               <IconButton
                 icon="x"
-                label={`Remove file ${e.label}`}
+                label={t("add.row.remove.aria", { name: e.label })}
                 disabled={busy}
                 onClick={() =>
                   setEntries((es) => es.filter((x) => x.id !== e.id))
@@ -713,9 +725,7 @@ export function AddNzb({
       {dups.length > 0 && (
         <Alert
           tone="warn"
-          title={
-            dups.length === 1 ? "1 duplicate" : `${dups.length} duplicates`
-          }
+          title={t("add.dups.title", { count: dups.length })}
           action={
             <Button
               size="sm"
@@ -726,7 +736,7 @@ export function AddNzb({
                 )
               }
             >
-              Add anyway
+              {t("add.dups.addAnyway")}
             </Button>
           }
         >
@@ -734,26 +744,19 @@ export function AddNzb({
             <span key={e.id} className="gz-add-dup">
               {e.check?.matches[0]
                 ? dupSentence(e.check.name || e.label, e.check.matches[0])
-                : `${e.label} is in this list twice.`}
-              {dups.length === 1 &&
-                " It will be skipped unless you add anyway."}
+                : t("add.dups.twice", { name: e.label })}
+              {dups.length === 1 && ` ${t("add.dups.skippedOne")}`}
             </span>
           ))}
           {dups.length > 1 && (
-            <span className="gz-add-dup">
-              They will be skipped unless you add anyway.
-            </span>
+            <span className="gz-add-dup">{t("add.dups.skippedMany")}</span>
           )}
         </Alert>
       )}
       {dups.length === 0 && forced.length > 0 && (
         <Alert
           tone="info"
-          title={
-            forced.length === 1
-              ? "1 duplicate will be added"
-              : `${forced.length} duplicates will be added`
-          }
+          title={t("add.forced.title", { count: forced.length })}
           action={
             <Button
               size="sm"
@@ -762,58 +765,53 @@ export function AddNzb({
                 setEntries((es) => es.map((e) => ({ ...e, force: false })))
               }
             >
-              Skip
+              {t("add.forced.skip")}
             </Button>
           }
         >
-          They are added although the same download exists.
+          {t("add.forced.body")}
         </Alert>
       )}
       {error && (
-        <Alert tone="bad" title="Could not add the NZBs">
+        <Alert tone="bad" title={t("add.dialog.couldNotAdd")}>
           {error}
         </Alert>
       )}
 
       <div className="gz-add-grid">
         <Select
-          label="Category"
+          label={t("add.form.category")}
           options={[
-            { value: "", label: "Auto from name" },
+            { value: "", label: t("add.form.categoryAuto") },
             ...choices.map((c) => ({ value: c.name, label: c.name })),
           ]}
           value={category}
-          hint="Auto uses each file’s guess"
+          hint={t("add.form.categoryHint")}
           onChange={(e) => setCategory(e.target.value)}
         />
         <Select
-          label="Post-processing"
-          options={[{ value: "", label: ppDefault }, ...POST_PROCESS]}
+          label={t("add.form.postProcessing")}
+          options={[{ value: "", label: ppDefault }, ...postProcessOptions()]}
           value={pp}
           onChange={(e) => setPp(e.target.value)}
         />
       </div>
       <div className="gz-add-prio">
-        <span>Priority</span>
+        <span>{t("add.form.priority")}</span>
         <SegmentedControl
-          options={[
-            { value: "2", label: "Force" },
-            { value: "1", label: "High" },
-            { value: "0", label: "Normal" },
-            { value: "-1", label: "Low" },
-          ]}
+          options={priorityOptions()}
           value={priority ?? "0"}
           onChange={setPriority}
           block
-          aria-label="Priority"
+          aria-label={t("add.form.priority")}
         />
       </div>
       <Input
-        label="Archive password"
+        label={t("add.form.password")}
         type="password"
         autoComplete="off"
-        placeholder="From the NZB if present"
-        hint="Also read from a {{password}} tag in the file name"
+        placeholder={t("add.form.password.placeholder")}
+        hint={t("add.form.password.hint", { tag: "{{password}}" })}
         value={password}
         onChange={(e) => setPassword(e.target.value)}
       />
@@ -821,37 +819,37 @@ export function AddNzb({
         items={[
           {
             id: "adv",
-            title: "Advanced",
+            title: t("add.advanced.title"),
             icon: "sliders-horizontal",
-            meta: `${advancedCount} options`,
+            meta: t("add.advanced.meta", { count: advancedCount }),
             content: (
               <div className="gz-add-adv">
                 <Input
-                  label="Rename job"
+                  label={t("add.advanced.rename")}
                   value={rename}
                   disabled={toSend.length > 1}
                   hint={
                     toSend.length > 1
-                      ? "Renaming applies when one NZB is added"
-                      : "Leave empty to use the file name"
+                      ? t("add.advanced.renameMany")
+                      : t("add.advanced.renameOne")
                   }
                   onChange={(e) => setRename(e.target.value)}
                 />
                 <PathInput
-                  label="Custom output folder"
+                  label={t("add.advanced.outputDir")}
                   base={completeDir || undefined}
                   value={outputDir}
-                  placeholder="The category's folder"
+                  placeholder={t("add.advanced.outputDir.placeholder")}
                   hint={
                     completeDir
-                      ? `Under ${completeDir}; applies to every file`
-                      : "Under the complete folder; applies to every file"
+                      ? t("add.advanced.outputDirUnder", { dir: completeDir })
+                      : t("add.advanced.outputDirUnderComplete")
                   }
                   onChange={(e) => setOutputDir(e.target.value)}
                 />
                 <Switch
-                  label="Start paused"
-                  hint="The jobs wait in the queue until you resume them"
+                  label={t("add.advanced.startPaused")}
+                  hint={t("add.advanced.startPaused.hint")}
                   checked={paused}
                   onChange={(e) => setPaused(e.target.checked)}
                 />
