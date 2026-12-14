@@ -26,6 +26,7 @@ import {
   TagInput,
   Toast,
 } from "./index.ts";
+import { placeMenu } from "./disclosure.tsx";
 
 afterEach(cleanup);
 
@@ -237,6 +238,73 @@ describe("selection and navigation", () => {
 
 describe("overlays", () => {
   // Menus that stay open after a choice, Escape or an outside click trap the user.
+  // A card with overflow:hidden must not clip the panel, so it lives in document.body.
+  it("DropdownMenu renders its panel in document.body, outside a clipping ancestor", async () => {
+    const { container } = render(
+      <div style={{ overflow: "hidden" }}>
+        <DropdownMenu
+          trigger={<button>More</button>}
+          items={[{ label: "Pause" }]}
+        />
+      </div>,
+    );
+    await userEvent.click(screen.getByRole("button", { name: "More" }));
+    const menu = screen.getByRole("menu");
+    expect(container.contains(menu)).toBe(false);
+    expect(menu.parentElement).toBe(document.body);
+    expect(menu.className).toContain("az-menu--float");
+  });
+
+  it("placeMenu opens below, flips above when cramped, and keeps align and the viewport edge", () => {
+    const vp = { width: 800, height: 600 };
+    const size = { width: 200, height: 120 };
+    const at = (top: number, left = 100, w = 80) => ({
+      top,
+      bottom: top + 30,
+      left,
+      right: left + w,
+    });
+    expect(placeMenu(at(100), size, vp, "start")).toEqual({
+      top: 136,
+      left: 100,
+      above: false,
+      maxHeight: 456,
+    });
+    // No room below the trigger: flips above, with the same 6px gap.
+    expect(placeMenu(at(540), size, vp, "start")).toEqual({
+      top: 414,
+      left: 100,
+      above: true,
+      maxHeight: 526,
+    });
+    // Too tall for either side: opens on the roomier one and is capped to it, so it scrolls.
+    expect(
+      placeMenu(at(200), { width: 200, height: 700 }, vp, "start"),
+    ).toEqual({
+      top: 236,
+      left: 100,
+      above: false,
+      maxHeight: 356,
+    });
+    expect(
+      placeMenu(at(400), { width: 200, height: 700 }, vp, "start"),
+    ).toEqual({
+      top: 8,
+      left: 100,
+      above: true,
+      maxHeight: 386,
+    });
+    // No room either way: stays below.
+    expect(
+      placeMenu(at(50), size, { width: 800, height: 150 }, "start").above,
+    ).toBe(false);
+    // align end right-aligns to the trigger.
+    expect(placeMenu(at(100, 500), size, vp, "end").left).toBe(380);
+    // Clamped to the viewport on both sides.
+    expect(placeMenu(at(100, 700), size, vp, "start").left).toBe(592);
+    expect(placeMenu(at(100, 0, 40), size, vp, "end").left).toBe(8);
+  });
+
   it("DropdownMenu opens, runs an item and closes; Escape and outside clicks close it", async () => {
     const onSelect = vi.fn();
     render(

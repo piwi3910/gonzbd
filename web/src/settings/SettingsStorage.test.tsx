@@ -704,4 +704,35 @@ describe("Health check", () => {
     });
     expect((sw as HTMLInputElement).checked).toBe(true);
   });
+
+  // One home for the health check: Storage owns it, Post-processing only points there.
+  it("keeps the health check card on the Storage pane only", async () => {
+    setup({}, "pp");
+    await screen.findByRole("switch", { name: "Direct unpack by default" });
+    expect(screen.queryByText("Health check before download")).toBeNull();
+    expect(
+      screen.getByRole("link", { name: "Storage and categories" }),
+    ).toHaveProperty("hash", "#/settings/storage");
+    cleanup();
+    setup({}, "storage");
+    expect(
+      await screen.findByText("Health check before download"),
+    ).toBeTruthy();
+  });
+
+  // Saving unpacking must not rewrite the health figures the pane never showed.
+  it("saves the unpacking default without touching the health figures", async () => {
+    const api = setup({}, "pp");
+    await userEvent.click(
+      await screen.findByRole("switch", { name: "Direct unpack by default" }),
+    );
+    await userEvent.click(
+      screen.getByRole("button", { name: "Save unpacking" }),
+    );
+    await waitFor(() => {
+      const b = sent(api, "PUT", "/api/v1/settings/postprocess");
+      expect(b.direct_unpack).toBe(false);
+      expect(b.sample_rate).toBe(0.02);
+    });
+  });
 });
