@@ -218,6 +218,25 @@ func (s *Scheduler) Set(ctx context.Context, c Config) (State, error) {
 	return s.State(ctx)
 }
 
+// SetUseHost switches between the host's time zone and the chosen one and has
+// the scheduler apply the state that implies right away.
+func (s *Scheduler) SetUseHost(ctx context.Context, on bool) (State, error) {
+	if err := s.o.Repo.SetUseHost(ctx, on); err != nil {
+		return State{}, err
+	}
+	if err := s.load(ctx); err != nil {
+		return State{}, err
+	}
+	select {
+	case s.wake <- struct{}{}:
+	default:
+	}
+	return s.State(ctx)
+}
+
+// Chosen returns the zone chosen by hand, whether or not the host's is in force.
+func (s *Scheduler) Chosen(ctx context.Context) (string, error) { return s.o.Repo.Chosen(ctx) }
+
 // Manual records that dimension was changed by hand (API, UI or the SABnzbd
 // API). The change itself is made by the caller.
 func (s *Scheduler) Manual(dim string) {

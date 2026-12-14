@@ -20,3 +20,65 @@
   color: var(--az-muted);
   font-size: 11px;
 }
+
+/* The time zone picker and its live clock (General pane). */
+.gz-tz-row {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+  gap: 8px;
+  min-width: 0;
+}
+.gz-tz {
+  position: relative;
+  width: clamp(160px, 22vw, 320px);
+  min-width: 0;
+}
+.gz-tz__list {
+  position: absolute;
+  top: calc(100% + 4px);
+  left: 0;
+  right: 0;
+  z-index: 60;
+  max-height: 260px;
+  overflow-y: auto;
+  margin: 0;
+  padding: 4px;
+  list-style: none;
+  background: var(--az-raised);
+  border: 1px solid var(--az-border-strong);
+  border-radius: var(--az-radius-lg);
+  box-shadow: 0 12px 32px rgba(0, 0, 0, 0.32);
+}
+[data-theme="light"] .gz-tz__list {
+  box-shadow: 0 12px 32px rgba(20, 27, 37, 0.12);
+}
+.gz-tz__opt,
+.gz-tz__none {
+  padding: 6px 10px;
+  border-radius: var(--az-radius-sm);
+  font-size: var(--az-text-md);
+  color: var(--az-text-2);
+}
+.gz-tz__opt {
+  cursor: pointer;
+}
+.gz-tz__opt[aria-selected="true"] {
+  background: var(--az-hover);
+  color: var(--az-text);
+}
+.gz-tz__opt--current {
+  font-weight: 600;
+}
+.gz-tz__none {
+  color: var(--az-muted);
+}
+.gz-tz__clock {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  font-family: var(--az-font-mono);
+  font-size: var(--az-text-md);
+  color: var(--az-muted);
+  font-variant-numeric: tabular-nums;
+}

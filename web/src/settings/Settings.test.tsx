@@ -145,6 +145,9 @@ describe("Settings layout", () => {
 const general = {
   instance_name: "gonzbd",
   time_zone: "Europe/Brussels",
+  chosen_time_zone: "Europe/Brussels",
+  use_host: false,
+  host_time_zone: "America/New_York",
   base_url: "",
   base_url_running: "",
   base_url_provisioned: false,
@@ -207,15 +210,14 @@ describe("General pane", () => {
     await waitFor(() =>
       expect((name as HTMLInputElement).value).toBe("gonzbd"),
     );
-    expect(
-      (screen.getByLabelText("Time zone") as HTMLSelectElement).value,
-    ).toBe("Europe/Brussels");
+    expect((screen.getByLabelText("Time zone") as HTMLInputElement).value).toBe(
+      "Europe/Brussels",
+    );
     await userEvent.clear(name);
     await userEvent.type(name, "Basement");
-    await userEvent.selectOptions(
-      screen.getByLabelText("Time zone"),
-      "Asia/Tokyo",
-    );
+    await userEvent.click(screen.getByLabelText("Time zone"));
+    await userEvent.type(screen.getByLabelText("Time zone"), "tokyo");
+    await userEvent.click(screen.getByRole("option", { name: "Asia/Tokyo" }));
     await userEvent.type(screen.getByLabelText("Base URL"), "/gonzbd");
     await userEvent.click(
       screen.getByRole("button", { name: "Save general settings" }),
@@ -224,6 +226,7 @@ describe("General pane", () => {
       expect(body(api, "PUT", "/api/v1/settings/general")).toEqual({
         instance_name: "Basement",
         time_zone: "Asia/Tokyo",
+        use_host: false,
         base_url: "/gonzbd",
       }),
     );
@@ -231,6 +234,47 @@ describe("General pane", () => {
     expect(
       await screen.findByText("Restart gonzbd to apply the base URL"),
     ).toBeTruthy();
+  });
+
+  // Fails if the switch is ignored: the picker stays editable, the host zone is
+  // not shown, or the save does not carry use_host.
+  it("follows the host's time zone while the switch is on", async () => {
+    const api = setup(
+      { route: "settings", param: "general" },
+      {
+        "GET /api/v1/settings/general": general,
+        "PUT /api/v1/settings/general": {
+          ...general,
+          use_host: true,
+          time_zone: "America/New_York",
+        },
+      },
+    );
+    const zone = (await screen.findByLabelText(
+      "Time zone",
+    )) as HTMLInputElement;
+    await waitFor(() => expect(zone.value).toBe("Europe/Brussels"));
+    expect(zone.disabled).toBe(false);
+    const sw = screen.getByRole("switch", {
+      name: "Use the container's host time zone",
+    });
+    await userEvent.click(sw);
+    expect(zone.disabled).toBe(true);
+    expect(zone.value).toBe("America/New_York");
+    expect(screen.getByRole("timer").textContent).toMatch(/E[SD]T|GMT-[45]/);
+    await userEvent.click(
+      screen.getByRole("button", { name: "Save general settings" }),
+    );
+    await waitFor(() =>
+      expect(body(api, "PUT", "/api/v1/settings/general")).toMatchObject({
+        use_host: true,
+        time_zone: "Europe/Brussels",
+      }),
+    );
+    // Off again: the zone chosen by hand comes back.
+    await userEvent.click(sw);
+    expect(zone.disabled).toBe(false);
+    expect(zone.value).toBe("Europe/Brussels");
   });
 
   it("shows what the server refuses next to the field", async () => {

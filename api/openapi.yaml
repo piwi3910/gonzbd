@@ -978,7 +978,11 @@ paths:
       summary: General settings (instance name, time zone, base URL)
       description: >
         time_zone is the scheduler's own time zone (the same value as
-        timezone on /schedules), not a second setting. base_url is the path
+        timezone on /schedules), not a second setting; it is the zone in
+        force, which is host_time_zone while use_host is true. chosen_time_zone
+        is the zone chosen by hand and is kept while use_host is on.
+        host_time_zone names the zone of the host or container (the TZ
+        variable, else /etc/localtime). base_url is the path
         prefix gonzbd is served under; it applies at the next start, and
         restart_required is true while the stored value differs from
         base_url_running. When GONZBD_BASE_URL or the config file sets it,
@@ -1002,7 +1006,16 @@ paths:
               type: object
               properties:
                 instance_name: { type: string, maxLength: 60 }
-                time_zone: { type: string, description: "An IANA zone name." }
+                time_zone:
+                  {
+                    type: string,
+                    description: "An IANA zone name, checked with time.LoadLocation; refused with field time_zone when unknown. It sets the zone chosen by hand.",
+                  }
+                use_host:
+                  {
+                    type: boolean,
+                    description: "Follow the host's time zone instead of the chosen one. Applies at once, without a restart. Left out keeps the stored value, which is off until set.",
+                  }
                 base_url:
                   {
                     type: string,
@@ -5447,6 +5460,12 @@ components:
       type: object
       properties:
         timezone: { type: string, example: Europe/Brussels }
+        use_host:
+          type: boolean
+          readOnly: true
+          description: >
+            The host's time zone is in force, so timezone is the host's. Set
+            it with PUT /settings/general; a PUT here ignores it.
         paused:
           type: boolean
           description: >
@@ -5671,13 +5690,26 @@ components:
       required:
         - instance_name
         - time_zone
+        - host_time_zone
         - base_url
         - base_url_running
         - base_url_provisioned
         - restart_required
       properties:
         instance_name: { type: string }
-        time_zone: { type: string }
+        time_zone:
+          {
+            type: string,
+            description: "The IANA zone in force (the host's while use_host is true).",
+          }
+        chosen_time_zone:
+          { type: string, description: "The zone chosen by hand." }
+        use_host: { type: boolean }
+        host_time_zone:
+          {
+            type: string,
+            description: "The zone of the host or container: TZ, else /etc/localtime, else UTC.",
+          }
         base_url: { type: string }
         base_url_running: { type: string }
         base_url_provisioned: { type: boolean }
