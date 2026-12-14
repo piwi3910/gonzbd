@@ -13,6 +13,7 @@ import (
 	"github.com/piwi3910/gonzbd/internal/categories"
 	"github.com/piwi3910/gonzbd/internal/job"
 	"github.com/piwi3910/gonzbd/internal/storage"
+	"github.com/piwi3910/gonzbd/internal/store"
 )
 
 // DefaultVersion is the SABnzbd version string reported by mode=version.
@@ -54,6 +55,7 @@ type Jobs interface {
 	Resume(ctx context.Context, id string) error
 	SetPriority(ctx context.Context, id string, p int) error
 	Move(ctx context.Context, id string, position int) error
+	Update(ctx context.Context, id string, u job.Update) error
 	Transition(ctx context.Context, id string, to job.State, explanation string) error
 }
 
@@ -105,7 +107,14 @@ type Options struct {
 	Settings   Settings
 	History    History
 	Submitter  Submitter
-	Progress   Progress // optional: without it queue slots show no speed or ETA
+	Store      *store.Store // optional: server_stats and warnings read it; without it they answer "not implemented"
+	// WatchDir is the watched folder as it is now ("" for none); addlocalfile
+	// may read from it. Optional.
+	WatchDir func(ctx context.Context) string
+	// CategoryDir turns a category's destination into the job's output
+	// directory (intake.CategoryDir); change_cat uses it. Optional.
+	CategoryDir func(dir string) (string, error)
+	Progress    Progress // optional: without it queue slots show no speed or ETA
 
 	CompleteDir   string // reported to clients and the root del_files may delete under
 	IncompleteDir string // job directories removed by del_files live below it
@@ -204,11 +213,11 @@ const (
 // does any mode this API does not know.
 func classify(mode, name string) class {
 	switch mode {
-	case "version", "auth", "get_config", "get_cats", "fullstatus":
+	case "version", "auth", "get_config", "get_cats", "fullstatus", "server_stats":
 		return classRead
-	case "addfile", "addurl", "addid":
+	case "addfile", "addlocalfile", "addurl", "addid":
 		return classAdd
-	case "queue", "history":
+	case "queue", "history", "warnings":
 		if strings.TrimSpace(name) == "" {
 			return classRead
 		}
@@ -248,7 +257,7 @@ func permitted(scope apikeys.Scope, mode, name string) bool {
 // not among them.
 func perJobMode(mode string) bool {
 	switch mode {
-	case "queue", "history", "switch", "retry":
+	case "queue", "history", "switch", "retry", "change_cat":
 		return true
 	}
 	return false
@@ -307,6 +316,11 @@ func (a *API) serve(w http.ResponseWriter, r *http.Request) {
 		writeErr(w, "invalid request: "+err.Error())
 		return
 	}
+	if strings.EqualFold(r.FormValue("output"), "xml") {
+		xw := &xmlWriter{ResponseWriter: w}
+		defer xw.finish()
+		w = xw
+	}
 	mode := strings.ToLower(r.FormValue("mode"))
 	p, ok := a.authorize(w, r, mode)
 	if !ok {
@@ -334,8 +348,14 @@ func (a *API) serve(w http.ResponseWriter, r *http.Request) {
 		a.getCats(w, r)
 	case "fullstatus":
 		a.fullStatus(w, r)
-	case "addfile", "addurl", "addid":
+	case "addfile", "addlocalfile", "addurl", "addid":
 		a.add(w, r, mode)
+	case "change_cat":
+		a.changeCat(w, r)
+	case "server_stats":
+		a.serverStats(w, r)
+	case "warnings":
+		a.warnings(w, r)
 	case "queue":
 		a.queue(w, r)
 	case "history":

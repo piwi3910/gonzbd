@@ -8,6 +8,10 @@ All notable changes to gonzbd are recorded here. The format follows
 
 ### Added
 
+- SABnzbd API modes `change_cat`, `server_stats`, `warnings` (with `name=clear`) and
+  `addlocalfile`, and `output=xml` for every mode. `addlocalfile` reads only from
+  the watched, incomplete and complete folders and the new extra folders
+  setting `local_folders` of `/api/v1/settings/integrations`.
 - Required servers (downloads pause while one is unreachable), optional servers
   (skipped for a growing back-off after repeated connection failures) and
   provider groups (an article one entry reports missing is not asked of the

@@ -38,11 +38,14 @@ type integrationsDTO struct {
 	// PathMappings rewrite the storage and path fields of SABnzbd API
 	// responses from gonzbd's prefix to the client's; the longest prefix wins.
 	PathMappings []settings.PathMapping `json:"path_mappings"`
+	// LocalFolders are extra folders the SABnzbd API call addlocalfile may
+	// read NZB files from, besides the watched, incomplete and complete folders.
+	LocalFolders []string `json:"local_folders"`
 }
 
 func (a *API) getIntegrations(w http.ResponseWriter, r *http.Request) {
 	if a.settings == nil {
-		writeJSON(w, http.StatusOK, integrationsDTO{ReportFailures: true, PathMappings: []settings.PathMapping{}})
+		writeJSON(w, http.StatusOK, integrationsDTO{ReportFailures: true, PathMappings: []settings.PathMapping{}, LocalFolders: []string{}})
 		return
 	}
 	in, err := a.settings.Integration(r.Context())
@@ -58,7 +61,11 @@ func toIntegrationsDTO(in settings.Integration) integrationsDTO {
 	if ms == nil {
 		ms = []settings.PathMapping{}
 	}
-	return integrationsDTO{ReportFailures: in.ReportFailures, PathMappings: ms}
+	lf := in.LocalFolders
+	if lf == nil {
+		lf = []string{}
+	}
+	return integrationsDTO{ReportFailures: in.ReportFailures, PathMappings: ms, LocalFolders: lf}
 }
 
 // putIntegrations serves PUT /api/v1/settings/integrations. A field left out
@@ -67,6 +74,7 @@ func (a *API) putIntegrations(w http.ResponseWriter, r *http.Request) {
 	var body struct {
 		ReportFailures *bool                   `json:"report_failures"`
 		PathMappings   *[]settings.PathMapping `json:"path_mappings"`
+		LocalFolders   *[]string               `json:"local_folders"`
 	}
 	if !decodeBody(w, r, &body) {
 		return
@@ -85,6 +93,13 @@ func (a *API) putIntegrations(w http.ResponseWriter, r *http.Request) {
 	if body.PathMappings != nil {
 		if mappings, err = settings.ValidatePathMappings(*body.PathMappings); err != nil {
 			writeFieldErr(w, "invalid path mapping", err.Error(), "path_mappings")
+			return
+		}
+	}
+	var folders []string
+	if body.LocalFolders != nil {
+		if folders, err = settings.ValidateLocalFolders(*body.LocalFolders); err != nil {
+			writeFieldErr(w, "invalid local folder", err.Error(), "local_folders")
 			return
 		}
 	}
@@ -107,6 +122,13 @@ func (a *API) putIntegrations(w http.ResponseWriter, r *http.Request) {
 			return
 		}
 		a.note(r, "settings.integrations", "settings", "info", "Path mappings changed", mappingsDetail(mappings))
+	}
+	if body.LocalFolders != nil {
+		if err := a.settings.SetLocalFolders(ctx, folders); err != nil {
+			a.fail(w, err)
+			return
+		}
+		a.note(r, "settings.integrations", "settings", "info", "Local NZB folders changed", strconv.Itoa(len(folders))+" extra folder(s) addlocalfile may read from")
 	}
 	now, err := a.settings.Integration(ctx)
 	if err != nil {

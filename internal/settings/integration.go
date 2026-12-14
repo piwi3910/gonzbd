@@ -14,7 +14,13 @@ const (
 	KeyReportFailures = "report_failures"
 	// KeyPathMappings is a JSON array of PathMapping.
 	KeyPathMappings = "path_mappings"
+	// KeyLocalFolders is a JSON array of extra folders mode=addlocalfile may
+	// read NZB files from (GONZBD-185).
+	KeyLocalFolders = "local_folders"
 )
+
+// MaxLocalFolders bounds the list of extra folders.
+const MaxLocalFolders = 32
 
 // MaxPathMappings bounds the list, so one request cannot store a huge value.
 const MaxPathMappings = 32
@@ -30,13 +36,16 @@ type PathMapping struct {
 type Integration struct {
 	ReportFailures bool
 	Mappings       []PathMapping
+	// LocalFolders are the extra folders addlocalfile may read from, besides
+	// the watched, incomplete and complete folders.
+	LocalFolders []string
 }
 
 // Integration returns the report-failures switch (default on) and the path
 // mappings, in one query. A stored list that does not parse reads as empty.
 func (st *Store) Integration(ctx context.Context) (Integration, error) {
 	out := Integration{ReportFailures: true}
-	rows, err := st.s.Read().QueryContext(ctx, `SELECT key, value FROM settings WHERE key IN (?, ?)`, KeyReportFailures, KeyPathMappings)
+	rows, err := st.s.Read().QueryContext(ctx, `SELECT key, value FROM settings WHERE key IN (?, ?, ?)`, KeyReportFailures, KeyPathMappings, KeyLocalFolders)
 	if err != nil {
 		return out, fmt.Errorf("settings: integration: %w", err)
 	}
@@ -53,6 +62,11 @@ func (st *Store) Integration(ctx context.Context) (Integration, error) {
 			var ms []PathMapping
 			if json.Unmarshal([]byte(v), &ms) == nil {
 				out.Mappings = ms
+			}
+		case KeyLocalFolders:
+			var fs []string
+			if json.Unmarshal([]byte(v), &fs) == nil {
+				out.LocalFolders = fs
 			}
 		}
 	}
@@ -78,6 +92,52 @@ func (st *Store) SetPathMappings(ctx context.Context, ms []PathMapping) error {
 		return err
 	}
 	return st.Set(ctx, KeyPathMappings, string(b))
+}
+
+// SetLocalFolders stores the (already validated) extra folders.
+func (st *Store) SetLocalFolders(ctx context.Context, fs []string) error {
+	if fs == nil {
+		fs = []string{}
+	}
+	b, err := json.Marshal(fs)
+	if err != nil {
+		return err
+	}
+	return st.Set(ctx, KeyLocalFolders, string(b))
+}
+
+// ValidateLocalFolders checks and normalises the extra folders for
+// addlocalfile: each must be an absolute path with no "." or ".." part and no
+// control characters; trailing separators go and duplicates are dropped.
+func ValidateLocalFolders(in []string) ([]string, error) {
+	if len(in) > MaxLocalFolders {
+		return nil, fmt.Errorf("at most %d folders", MaxLocalFolders)
+	}
+	seen := map[string]bool{}
+	out := make([]string, 0, len(in))
+	for i, f := range in {
+		f = strings.TrimSpace(f)
+		n := fmt.Sprintf("folder %d", i+1)
+		switch {
+		case f == "":
+			return nil, fmt.Errorf("%s: the path is empty", n)
+		case hasControl(f):
+			return nil, fmt.Errorf("%s: a path cannot contain control characters", n)
+		case !strings.HasPrefix(f, "/"):
+			return nil, fmt.Errorf("%s: the path must be absolute (start with /)", n)
+		case dotParts(f):
+			return nil, fmt.Errorf("%s: the path cannot contain . or .. parts", n)
+		}
+		f = trimSlash(f, "/")
+		if f == "/" {
+			return nil, fmt.Errorf("%s: the root folder is not allowed", n)
+		}
+		if !seen[f] {
+			seen[f] = true
+			out = append(out, f)
+		}
+	}
+	return out, nil
 }
 
 // isWindowsAbs reports whether p is a drive path such as C:\media or C:/media.

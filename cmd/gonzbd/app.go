@@ -711,9 +711,12 @@ func start(ctx context.Context, cfg config.Config, st *store.Store, srv *httpser
 				logger.Warn("recording the client of added jobs", "err", err)
 			}
 		},
-		RSSNow:    rssSvc.FetchAll, // GONZBD-190
-		RetryPlan: eng.RetryPlan,   // GONZBD-212
-		Progress:  sabProgress, CompleteDir: cfg.CompleteDir, IncompleteDir: cfg.IncompleteDir, Folders: folders,
+		Store:       st, // GONZBD-185: server_stats and warnings
+		WatchDir:    func(context.Context) string { return watchCtl.Settings().Path },
+		CategoryDir: a.intake.CategoryDir,
+		RSSNow:      rssSvc.FetchAll, // GONZBD-190
+		RetryPlan:   eng.RetryPlan,   // GONZBD-212
+		Progress:    sabProgress, CompleteDir: cfg.CompleteDir, IncompleteDir: cfg.IncompleteDir, Folders: folders,
 		Logger: logger,
 	}).Routes(srv)
 	// BEGIN metrics (GONZBD-81, -82, -84)
