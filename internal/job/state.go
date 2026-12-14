@@ -103,6 +103,11 @@ type Job struct {
 	// PostDate is the newest post date among the NZB's files, unix seconds;
 	// 0 when the NZB gives none. The propagation delay counts from it.
 	PostDate int64
+	// Archived says the job moved to the history archive (GONZBD-189).
+	Archived bool
+	// MarkedCompleted says the user marked this failed job completed by hand;
+	// it did not finish downloading (GONZBD-189).
+	MarkedCompleted bool
 }
 
 // DefaultPostProcess is the post-processing level of a job that was given
@@ -159,4 +164,17 @@ type ListFilter struct {
 	// HideSilent leaves out completed jobs whose notify-on-completion flag is
 	// off: the SABnzbd history lists jobs this way (GONZBD-158).
 	HideSilent bool
+	// Archived selects by the archive (GONZBD-189); the zero value does not
+	// look at it.
+	Archived ArchiveMode
 }
+
+// ArchiveMode says which side of the history archive a listing wants.
+type ArchiveMode int
+
+// Archive modes.
+const (
+	ArchiveAny  ArchiveMode = iota // archived and not
+	ArchiveHide                    // only jobs in the history
+	ArchiveOnly                    // only archived jobs
+)

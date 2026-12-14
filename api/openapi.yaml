@@ -408,6 +408,7 @@ paths:
         - { $ref: "#/components/parameters/HistoryFrom" }
         - { $ref: "#/components/parameters/HistoryTo" }
         - { $ref: "#/components/parameters/HistorySort" }
+        - { $ref: "#/components/parameters/HistoryArchived" }
         - name: state
           in: query
           description: The older name of outcome, accepting one state.
@@ -445,6 +446,12 @@ paths:
                     category: { type: string }
                     from: { type: string }
                     to: { type: string }
+                    archived:
+                      type: string
+                      enum: ["false", "true", "all"]
+                      description: >
+                        Which side of the archive the filter selects; default
+                        false, the history. Use true to delete from the archive.
                 delete_files: { type: boolean, default: false }
       responses:
         "200":
@@ -477,6 +484,7 @@ paths:
         - { $ref: "#/components/parameters/HistoryCategory" }
         - { $ref: "#/components/parameters/HistoryFrom" }
         - { $ref: "#/components/parameters/HistoryTo" }
+        - { $ref: "#/components/parameters/HistoryArchived" }
       responses:
         "200":
           description: The summary.
@@ -500,6 +508,7 @@ paths:
         - { $ref: "#/components/parameters/HistoryFrom" }
         - { $ref: "#/components/parameters/HistoryTo" }
         - { $ref: "#/components/parameters/HistorySort" }
+        - { $ref: "#/components/parameters/HistoryArchived" }
       responses:
         "200":
           description: >
@@ -872,7 +881,12 @@ paths:
         (the moved jobs keep their relative order), retry (failed jobs go back
         to queued and continue from the data that was kept). A cancel then
         stops the jobs' work and removes their checkpoints, and their data when
-        delete_data is true or the cancel policy says so.
+        delete_data is true or the cancel policy says so. mark_completed turns
+        failed jobs into completed ones by hand: the files and the recorded
+        output path stay as they are, the change is audited and noted in the
+        activity log, and no job.completed event is sent, since nothing
+        finished downloading. archive and unarchive move finished jobs into
+        the history archive and back (GONZBD-189).
       requestBody:
         required: true
         content:
@@ -5970,6 +5984,15 @@ components:
         Comma separated outcomes. repaired is the completed jobs that needed
         PAR2 repair and cannot be combined with failed or cancelled.
       schema: { type: string, example: "failed,cancelled" }
+    HistoryArchived:
+      name: archived
+      in: query
+      description: >
+        Which side of the history archive to list: false (the default) the jobs
+        in the history, true only the archive, all both. Jobs older than the
+        archive age (history_archive_days) move to the archive; nothing on disk
+        changes.
+      schema: { type: string, enum: ["false", "true", "all"], default: "false" }
     HistoryCode:
       name: code
       in: query
@@ -7100,6 +7123,15 @@ components:
             postprocess_seconds: { type: integer }
             duplicate:
               $ref: "#/components/schemas/JobDuplicate"
+            archived:
+              type: boolean
+              description: The job is in the history archive.
+            marked_completed:
+              type: boolean
+              description: >
+                A failed job the user marked completed by hand. It reports as
+                completed but did not finish downloading; its files were left
+                where they were and no job.completed event was sent.
             output_path:
               {
                 type: string,
@@ -7699,6 +7731,14 @@ components:
             Keep failed jobs out of both limits until they are retried (they
             leave the failed state) or removed. Default false. An absent value
             on PUT leaves the switch as it is.
+        history_archive_days:
+          type: integer
+          minimum: 0
+          description: >
+            Finished jobs older than this many days move to the history
+            archive; 0 (the default) never archives. An absent value on PUT
+            leaves it as it is. Archived jobs are still removed by the
+            retention limits.
     JobLogs:
       type: object
       properties:
@@ -7927,6 +7967,9 @@ components:
               move_top,
               move_bottom,
               retry,
+              mark_completed,
+              archive,
+              unarchive,
             ]
         value:
           description: An integer for priority, a category name for category.

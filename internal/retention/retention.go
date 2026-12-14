@@ -38,6 +38,18 @@ func (p *Pruner) PruneOnce(ctx context.Context) (int, error) {
 	if err != nil {
 		return 0, err
 	}
+	// Archive first: a job the retention removes in the same run need not move.
+	if ad, err := p.Settings.HistoryArchiveDays(ctx); err != nil {
+		return 0, err
+	} else if ad > 0 {
+		n, err := p.Jobs.ArchiveBefore(ctx, now().AddDate(0, 0, -ad))
+		if err != nil {
+			return 0, err
+		}
+		if n > 0 {
+			p.logger().Info("history archive moved old jobs", "jobs", n)
+		}
+	}
 	o := job.PruneOptions{KeepNewest: count, KeepFailed: keep}
 	if days > 0 {
 		o.Before = now().AddDate(0, 0, -days)
@@ -51,10 +63,7 @@ func (p *Pruner) Run(ctx context.Context) error {
 	if every <= 0 {
 		every = time.Hour
 	}
-	log := p.Logger
-	if log == nil {
-		log = slog.Default()
-	}
+	log := p.logger()
 	t := time.NewTicker(every)
 	defer t.Stop()
 	for {
@@ -73,4 +82,11 @@ func (p *Pruner) Run(ctx context.Context) error {
 		case <-t.C:
 		}
 	}
+}
+
+func (p *Pruner) logger() *slog.Logger {
+	if p.Logger == nil {
+		return slog.Default()
+	}
+	return p.Logger
 }

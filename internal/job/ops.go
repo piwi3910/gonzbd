@@ -47,6 +47,12 @@ func (f ListFilter) where() (string, []any) {
 	if f.HideSilent {
 		conds = append(conds, `NOT (state = 'completed' AND notify_on_completion = 0)`)
 	}
+	switch f.Archived {
+	case ArchiveHide:
+		conds = append(conds, `archived_at = ''`)
+	case ArchiveOnly:
+		conds = append(conds, `archived_at != ''`)
+	}
 	if len(conds) == 0 {
 		return "", nil
 	}

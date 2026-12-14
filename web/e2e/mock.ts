@@ -377,6 +377,68 @@ export const historyRows = [
   },
 ];
 
+// The history archive (GONZBD-189): jobs older than the archive age. The
+// list returns these for archived=true and leaves them out otherwise.
+export const archivedRows = [
+  {
+    ...completedJobs[0]!,
+    id: "job_archived_1",
+    name: "Old.Show.S01E01.1080p",
+    category: "tv",
+    outcome: "completed",
+    download_seconds: 612,
+    postprocess_seconds: 95,
+    output_path: "/data/complete/tv/Old.Show.S01E01.1080p",
+    failure: null,
+    reported_to: "Sonarr",
+    cost: null,
+    downloaded_bytes: 2_100_000_000,
+    archived: true,
+    updated_at: "2026-09-02T18:20:00Z",
+  },
+  {
+    ...failedJobs[0]!,
+    id: "job_archived_2",
+    name: "Old.Film.2019.720p",
+    category: "movies",
+    bytes: 4_300_000_000,
+    outcome: "failed",
+    download_seconds: 120,
+    postprocess_seconds: 0,
+    output_path: "",
+    reported_to: "Radarr",
+    cost: null,
+    downloaded_bytes: 1_000_000_000,
+    failure: {
+      stage: "download",
+      reason: "41 of 5200 articles are missing on all servers.",
+      code: "articles_missing",
+      short_blocks: 0,
+      missing_by_server: [],
+    },
+    archived: true,
+    updated_at: "2026-08-14T07:05:00Z",
+  },
+];
+
+export const archiveSummary = {
+  ...{
+    completed: 1,
+    failed: 1,
+    cancelled: 0,
+    total: 2,
+    repaired: 0,
+    success_rate: 50,
+    median_done_seconds: 707,
+    median_download_seconds: 612,
+    median_postprocess_seconds: 95,
+    bytes_delivered: 2_100_000_000,
+    bytes_per_day: 0,
+    previous: null,
+    daily: [],
+  },
+};
+
 export const historySummary = {
   completed: 1261,
   failed: 23,
@@ -944,14 +1006,23 @@ export async function mockApi(
         const only =
           url.searchParams.get("outcome") ?? url.searchParams.get("state");
         const code = url.searchParams.get("code");
-        const jobs = historyRows.filter(
+        const archived = url.searchParams.get("archived") === "true";
+        const q = (url.searchParams.get("q") ?? "").toLowerCase();
+        const jobs = (archived ? archivedRows : historyRows).filter(
           (j) =>
-            (!only || j.state === only) && (!code || j.failure?.code === code),
+            (!only || j.state === only) &&
+            (!code || j.failure?.code === code) &&
+            (!q || j.name.toLowerCase().includes(q)),
         );
         return json(route, { total: jobs.length, limit: 50, offset: 0, jobs });
       }
       case "GET /api/v1/history/summary":
-        return json(route, historySummary);
+        return json(
+          route,
+          url.searchParams.get("archived") === "true"
+            ? archiveSummary
+            : historySummary,
+        );
       case "DELETE /api/v1/history": {
         const body = JSON.parse(req.postData() ?? "{}") as { ids?: string[] };
         return json(route, {
@@ -967,6 +1038,7 @@ export async function mockApi(
           history_retention_days: 0,
           history_retention_count: 0,
           history_keep_failed: true,
+          history_archive_days: 30,
         });
       case "POST /api/v1/jobs/check-health": {
         // One answer per file, then per URL: "bad" is no NZB, "dup" has no

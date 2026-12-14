@@ -769,3 +769,235 @@ describe("History downloaded of total", () => {
     expect(await sizeOf("Release d3")).toBe("—");
   });
 });
+
+// GONZBD-189: mark a failed job completed by hand, and the archive view.
+describe("History mark as completed and archive", () => {
+  const archivedRow = row("o1", {
+    name: "Old release",
+    archived: true,
+    updated_at: new Date(Date.now() - 60 * 864e5).toISOString(),
+  });
+  const marked = row("m1", {
+    marked_completed: true,
+    output_path: "/downloads/incomplete/m1",
+  });
+
+  /** The list answers the archive query with the archived rows, the rest with the usual ones. */
+  function archiveList({ url }: { url: URL }) {
+    if (url.searchParams.get("archived") === "true") {
+      const q = url.searchParams.get("q") ?? "";
+      const jobs = [archivedRow].filter((j) => j.name.includes(q));
+      return { total: jobs.length, limit: 10, offset: 0, jobs };
+    }
+    return list({ url });
+  }
+
+  // Fails if the action is sent without the confirmation, to the wrong ids, or with another action name.
+  it("marks a failed job completed from its details after a confirmation", async () => {
+    const { calls } = setup({
+      "POST /api/v1/jobs/bulk": {
+        action: "mark_completed",
+        ok: 1,
+        failed: 0,
+        results: [{ id: "f1", ok: true }],
+      },
+    });
+    await userEvent.click(
+      await screen.findByRole("button", { name: "Release f1" }),
+    );
+    const dlg = await screen.findByRole("dialog", { name: "Release f1" });
+    await userEvent.click(
+      within(dlg).getByRole("button", { name: "Mark as completed" }),
+    );
+    const ask = await screen.findByRole("dialog", {
+      name: "Mark this failed job as completed?",
+    });
+    expect(
+      calls.some((c) => c.method === "POST" && c.path === "/api/v1/jobs/bulk"),
+    ).toBe(false);
+    expect(within(ask).getByText(/stay where they are/)).toBeTruthy();
+    await userEvent.click(
+      within(ask).getByRole("button", { name: "Mark as completed" }),
+    );
+    await screen.findByText("1 job marked as completed");
+    expect(body(calls, "POST", "/api/v1/jobs/bulk")).toEqual({
+      ids: ["f1"],
+      action: "mark_completed",
+    });
+  });
+
+  // Only failed jobs of the selection are sent, as with retry.
+  it("marks only the failed jobs of a selection as completed", async () => {
+    const { calls } = setup({
+      "POST /api/v1/jobs/bulk": {
+        action: "mark_completed",
+        ok: 1,
+        failed: 0,
+        results: [{ id: "f1", ok: true }],
+      },
+    });
+    await screen.findByText("Release a");
+    for (const n of ["Release a", "Release f1"])
+      await userEvent.click(
+        screen.getByRole("checkbox", { name: `Select ${n}` }),
+      );
+    const bar = screen.getByRole("toolbar", {
+      name: "Actions for the selected jobs",
+    });
+    await userEvent.click(
+      within(bar).getByRole("button", { name: /Mark completed 1/ }),
+    );
+    const ask = await screen.findByRole("dialog", {
+      name: "Mark this failed job as completed?",
+    });
+    await userEvent.click(
+      within(ask).getByRole("button", { name: "Mark as completed" }),
+    );
+    await screen.findByText("1 job marked as completed");
+    expect(body(calls, "POST", "/api/v1/jobs/bulk").ids).toEqual(["f1"]);
+  });
+
+  it("says in the row and the details that a job was marked by hand", async () => {
+    setup({
+      "GET /api/v1/history": () => ({
+        total: 1,
+        limit: 10,
+        offset: 0,
+        jobs: [marked],
+      }),
+      "GET /api/v1/jobs/m1": { job: marked, transitions: [] },
+      "GET /api/v1/jobs/m1/logs": { ...logs, job_id: "m1" },
+    });
+    await screen.findByText(/marked as completed by hand/);
+    const r = within(tr("Release m1"));
+    expect(r.getByText("Completed")).toBeTruthy();
+    expect(r.getByText("/downloads/incomplete/m1")).toBeTruthy();
+    await userEvent.click(screen.getByRole("button", { name: "Release m1" }));
+    const dlg = await screen.findByRole("dialog", { name: "Release m1" });
+    expect(within(dlg).getByText("Marked as completed by hand")).toBeTruthy();
+    expect(
+      within(dlg).queryByRole("button", { name: "Mark as completed" }),
+    ).toBeNull();
+  });
+
+  // Fails if the archive view still sends the date range, forgets archived on the summary, or ignores the search.
+  it("lists the archive without a date range, searchable, and moves a job back", async () => {
+    const { calls } = setup({
+      "GET /api/v1/history": archiveList,
+      "POST /api/v1/jobs/bulk": {
+        action: "unarchive",
+        ok: 1,
+        failed: 0,
+        results: [{ id: "o1", ok: true }],
+      },
+    });
+    await screen.findByText("Release a");
+    expect(listCalls(calls)[0]!.get("archived")).toBeNull();
+    await userEvent.click(screen.getByRole("radio", { name: "Archive" }));
+    await screen.findByText("Old release");
+    expect(screen.queryByText("Release a")).toBeNull();
+    const last = listCalls(calls).at(-1)!;
+    expect(last.get("archived")).toBe("true");
+    expect(last.get("from")).toBeNull();
+    expect(last.get("to")).toBeNull();
+    expect(
+      listCalls(calls, "/api/v1/history/summary").at(-1)!.get("archived"),
+    ).toBe("true");
+    expect(screen.getByText(/archived job/)).toBeTruthy();
+    expect(screen.queryByRole("button", { name: "Clear failed" })).toBeNull();
+
+    await userEvent.type(
+      screen.getByRole("searchbox", { name: "Search the archive" }),
+      "nothing",
+    );
+    await screen.findByText("No finished jobs match these filters.");
+    expect(listCalls(calls).at(-1)!.get("q")).toBe("nothing");
+    await userEvent.clear(
+      screen.getByRole("searchbox", { name: "Search the archive" }),
+    );
+    await screen.findByText("Old release");
+
+    await userEvent.click(
+      screen.getByRole("button", { name: "More actions for Old release" }),
+    );
+    await userEvent.click(
+      await screen.findByRole("menuitem", { name: "Move back to history" }),
+    );
+    await screen.findByText("1 job moved back to history");
+    expect(body(calls, "POST", "/api/v1/jobs/bulk")).toEqual({
+      ids: ["o1"],
+      action: "unarchive",
+    });
+  });
+
+  it("removes a job from the archive", async () => {
+    const { calls } = setup({ "GET /api/v1/history": archiveList });
+    await screen.findByText("Release a");
+    await userEvent.click(screen.getByRole("radio", { name: "Archive" }));
+    await screen.findByText("Old release");
+    await userEvent.click(
+      screen.getByRole("checkbox", { name: "Select Old release" }),
+    );
+    await userEvent.click(
+      screen.getByRole("button", { name: "Remove from archive" }),
+    );
+    const dlg = await screen.findByRole("dialog", {
+      name: "Remove this job from the archive?",
+    });
+    await userEvent.click(
+      within(dlg).getByRole("button", { name: "Remove from history" }),
+    );
+    await screen.findByText("Removed 1 job from the archive");
+    expect(body(calls, "DELETE", "/api/v1/history")).toEqual({
+      ids: ["o1"],
+      delete_files: false,
+    });
+  });
+
+  it("archives a history row by hand", async () => {
+    const { calls } = setup({
+      "POST /api/v1/jobs/bulk": {
+        action: "archive",
+        ok: 1,
+        failed: 0,
+        results: [{ id: "a", ok: true }],
+      },
+    });
+    await screen.findByText("Release a");
+    await userEvent.click(
+      screen.getByRole("button", { name: "More actions for Release a" }),
+    );
+    await userEvent.click(
+      await screen.findByRole("menuitem", { name: "Move to archive" }),
+    );
+    await screen.findByText("1 job moved to the archive");
+    expect(body(calls, "POST", "/api/v1/jobs/bulk")).toEqual({
+      ids: ["a"],
+      action: "archive",
+    });
+  });
+
+  it("sets the archive age through the retention PUT", async () => {
+    const { calls } = setup({
+      "GET /api/v1/history/retention": {
+        history_retention_days: 90,
+        history_retention_count: 10000,
+        history_archive_days: 0,
+      },
+      "PUT /api/v1/history/retention": {
+        history_retention_days: 90,
+        history_retention_count: 10000,
+        history_archive_days: 30,
+      },
+    });
+    const sel = await screen.findByRole("combobox", { name: "Archive after" });
+    expect((sel as HTMLSelectElement).value).toBe("0");
+    await userEvent.selectOptions(sel, "30");
+    await screen.findByText("Retention saved.");
+    expect(body(calls, "PUT", "/api/v1/history/retention")).toEqual({
+      history_retention_days: 90,
+      history_retention_count: 10000,
+      history_archive_days: 30,
+    });
+  });
+});

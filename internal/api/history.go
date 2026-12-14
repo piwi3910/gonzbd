@@ -96,6 +96,10 @@ type retentionDTO struct {
 	// old they are or however many newer jobs there are (GONZBD-158). On PUT
 	// an absent value leaves the switch as it is.
 	KeepFailed *bool `json:"history_keep_failed,omitempty"`
+	// ArchiveDays moves finished jobs older than this many days to the
+	// history archive; 0 never does (GONZBD-189). On PUT an absent value
+	// leaves it as it is.
+	ArchiveDays *int `json:"history_archive_days,omitempty"`
 }
 
 func (a *API) getRetention(w http.ResponseWriter, r *http.Request) {
@@ -113,7 +117,12 @@ func (a *API) getRetention(w http.ResponseWriter, r *http.Request) {
 		a.fail(w, err)
 		return
 	}
-	writeJSON(w, http.StatusOK, retentionDTO{Days: days, Count: count, KeepFailed: &keep})
+	ad, err := a.settings.HistoryArchiveDays(r.Context())
+	if err != nil {
+		a.fail(w, err)
+		return
+	}
+	writeJSON(w, http.StatusOK, retentionDTO{Days: days, Count: count, KeepFailed: &keep, ArchiveDays: &ad})
 }
 
 // putRetention sets the history retention limits (0 disables a limit). Only
@@ -126,7 +135,7 @@ func (a *API) putRetention(w http.ResponseWriter, r *http.Request) {
 		writeErr(w, http.StatusBadRequest, "invalid JSON body", err.Error())
 		return
 	}
-	if body.Days < 0 || body.Count < 0 {
+	if body.Days < 0 || body.Count < 0 || (body.ArchiveDays != nil && *body.ArchiveDays < 0) {
 		writeErr(w, http.StatusBadRequest, "invalid retention", "limits must be 0 (keep everything) or more")
 		return
 	}
@@ -151,7 +160,20 @@ func (a *API) putRetention(w http.ResponseWriter, r *http.Request) {
 		}
 		body.KeepFailed = &keep
 	}
+	if body.ArchiveDays != nil {
+		if err := a.settings.SetHistoryArchiveDays(r.Context(), *body.ArchiveDays); err != nil {
+			a.fail(w, err)
+			return
+		}
+	} else {
+		ad, err := a.settings.HistoryArchiveDays(r.Context())
+		if err != nil {
+			a.fail(w, err)
+			return
+		}
+		body.ArchiveDays = &ad
+	}
 	a.note(r, "settings.retention", "settings", "info", "History retention changed",
-		strconv.Itoa(body.Days)+" days, "+strconv.Itoa(body.Count)+" jobs (0 keeps everything)")
+		strconv.Itoa(body.Days)+" days, "+strconv.Itoa(body.Count)+" jobs (0 keeps everything); archive after "+strconv.Itoa(*body.ArchiveDays)+" days (0 is off)")
 	writeJSON(w, http.StatusOK, body)
 }

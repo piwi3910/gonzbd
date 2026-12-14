@@ -17,7 +17,12 @@ import (
 // Category "*" is the default category, stored as "" (or "*"), which the
 // repo filter cannot express, so that case filters here.
 func (a *API) listJobs(ctx context.Context, states []job.State, category, search string, newestFirst bool, start, limit int) ([]job.Job, int, error) {
-	f := job.ListFilter{States: states, Search: search, NewestFirst: newestFirst}
+	return a.listJobsIn(ctx, states, category, search, newestFirst, job.ArchiveAny, start, limit)
+}
+
+// listJobsIn is listJobs limited to the history or the archive (GONZBD-189).
+func (a *API) listJobsIn(ctx context.Context, states []job.State, category, search string, newestFirst bool, arch job.ArchiveMode, start, limit int) ([]job.Job, int, error) {
+	f := job.ListFilter{States: states, Search: search, NewestFirst: newestFirst, Archived: arch}
 	// A completed job whose notify flag is off is not listed for the client
 	// (GONZBD-158); it stays in gonzbd's own history.
 	f.HideSilent = slices.Contains(states, job.Completed)

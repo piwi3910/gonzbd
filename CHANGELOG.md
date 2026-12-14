@@ -50,6 +50,22 @@ All notable changes to gonzbd are recorded here. The format follows
   refused one is skipped and listed (upload result items with refused, a note
   beside the watched archive, the activity log) and the others are added. A
   watched archive that is seen again after a crash adds nothing twice.
+- History: Mark as completed turns a failed job into a completed one by hand
+  (job detail, history row and bulk). The job reports as Completed through the
+  SABnzbd API (`mode=history&name=mark_as_completed`); its files and recorded
+  output are left alone, the job folder is shown as its path when nothing was
+  published, and the change is audited. It is not a download completion, so no
+  job.completed event is sent and no statistics are counted.
+- History archive: finished jobs older than a set age (Settings, History, off
+  by default) move to an Archive view in History that is searchable and
+  filterable. The SABnzbd history leaves archived jobs out unless `archive=1`,
+  and `mode=history&name=delete&archive=1` archives instead of deleting. The
+  native API gets an additive `archived` filter (`false`, `true`, `all`) on
+  the history list, summary, export and delete, the `archived` and
+  `marked_completed` row fields, `history_archive_days` on the retention
+  settings and the bulk actions `mark_completed`, `archive` and `unarchive`.
+  Existing clients that send `archive=1` with a delete now archive instead of
+  deleting.
 
 ## [0.2.0] - 2026-12-14
 

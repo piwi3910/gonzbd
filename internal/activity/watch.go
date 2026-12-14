@@ -31,6 +31,11 @@ func (s *Service) ObserveJob(j job.Job) {
 	if prev == j.State {
 		return
 	}
+	if j.MarkedCompleted {
+		// Marked by hand: not a download completion, so no job.completed (the
+		// API records its own entry).
+		return
+	}
 	switch j.State {
 	case job.Completed:
 		var parts []string

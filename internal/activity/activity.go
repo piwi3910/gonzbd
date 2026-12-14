@@ -197,6 +197,8 @@ func auditTitle(e audit.Entry) (string, string) {
 		return "Archive password changed", LevelInfo
 	case "rss.url.reveal":
 		return "RSS feed address revealed", LevelInfo
+	case "job.mark_completed":
+		return "Failed job marked completed", LevelInfo
 	case "apikey.regenerate":
 		return "API key regenerated", LevelWarn
 	}
