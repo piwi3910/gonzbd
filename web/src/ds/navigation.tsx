@@ -173,13 +173,11 @@ export function Tabs({
 
 export interface TopbarProps extends Styled {
   crumbs?: ReactNode[];
-  live?: boolean;
   children?: ReactNode;
 }
 
 export function Topbar({
   crumbs = [],
-  live = true,
   children,
   className = "",
   style,
@@ -194,15 +192,7 @@ export function Topbar({
           </Fragment>
         ))}
       </nav>
-      <div className="az-topbar__right">
-        {live && (
-          <span className="az-live">
-            <span className="az-dot az-dot--pulse" />
-            LIVE
-          </span>
-        )}
-        {children}
-      </div>
+      <div className="az-topbar__right">{children}</div>
     </header>
   );
 }

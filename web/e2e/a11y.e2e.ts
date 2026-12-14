@@ -403,3 +403,42 @@ test("shell shows speed from the stream, the bandwidth limit and a reconnect ind
   // The mocked stream ends right after its first events, as a dropped connection would.
   await expect(status.getByRole("status")).toHaveText(/Reconnecting/);
 });
+
+test("the header limit opens a menu of limits and a custom limit, axe clean", async ({
+  page,
+}) => {
+  // A badge that cannot be clicked, a menu without presets or a custom limit that is not sent would fail here.
+  const writes = await mockApi(page);
+  await page.goto("/#/queue");
+  const status = page.getByRole("group", { name: "Download status" });
+  await status.getByRole("button", { name: "Limit 50.0 MiB/s" }).click();
+  const menu = page.getByRole("menu");
+  for (const name of [
+    "No limit",
+    "25 MiB/s",
+    "50 MiB/s",
+    "100 MiB/s",
+    "Custom…",
+  ])
+    await expect(menu.getByRole("menuitem", { name })).toBeVisible();
+  // The menu fades in; measure contrast once it is fully drawn.
+  await menu.evaluate((el) =>
+    Promise.all(el.getAnimations({ subtree: true }).map((a) => a.finished)),
+  );
+  expect((await new AxeBuilder({ page }).analyze()).violations).toEqual([]);
+  await menu.getByRole("menuitem", { name: "Custom…" }).click();
+  const dialog = page.getByRole("dialog");
+  await dialog.getByLabel("Limit").fill("75");
+  await dialog.getByRole("button", { name: "Set limit" }).click();
+  await expect
+    .poll(() =>
+      writes.some(
+        (w) =>
+          w.method === "PUT" &&
+          w.path === "/api/v1/status" &&
+          JSON.parse(w.body ?? "null")?.bandwidth_limit === 75 * 1024 * 1024,
+      ),
+    )
+    .toBe(true);
+  await expect(page.getByText("LIVE", { exact: true })).toHaveCount(0);
+});

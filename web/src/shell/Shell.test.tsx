@@ -169,7 +169,7 @@ describe("Shell", () => {
     expect(onLogout).toHaveBeenCalledOnce();
   });
 
-  // The top bar of Main.dc.html: crumbs, LIVE, speed, limit, search, bell, theme, pause, add.
+  // The top bar of Main.dc.html, without its LIVE marker: crumbs, speed, limit, search, bell, theme, pause, add.
   it("renders the top bar with crumbs, live speed, the limit and the actions", async () => {
     setup();
     const bar = screen.getByRole("banner");
@@ -186,10 +186,9 @@ describe("Shell", () => {
     ]) {
       expect(within(bar).getByRole("button", { name })).toBeTruthy();
     }
-    // LIVE shows once the stream has said hello.
-    expect(within(bar).queryByText("LIVE")).toBeNull();
+    // No LIVE marker, before or after the stream says hello.
     act(() => FakeEventSource.last.emit("hello", { seq: 1 }));
-    expect(await within(bar).findByText("LIVE")).toBeTruthy();
+    expect(within(bar).queryByText("LIVE")).toBeNull();
     act(() =>
       FakeEventSource.last.emit("batch", {
         seq: 2,
@@ -212,6 +211,53 @@ describe("Shell", () => {
         "2.0 MiB/s",
       ),
     ).toBeTruthy();
+  });
+
+  // The limit badge opens a menu: a preset is sent as bytes per second.
+  it("the limit badge sets a preset limit from its menu", async () => {
+    const { calls } = setup({
+      "PUT /api/v1/status": { ...status, bandwidth_limit: 50 * 1024 * 1024 },
+    });
+    const btn = await screen.findByRole("button", { name: "Limit 5.0 MiB/s" });
+    await userEvent.click(btn);
+    expect(screen.getByRole("menuitem", { name: "No limit" })).toBeTruthy();
+    await userEvent.click(screen.getByRole("menuitem", { name: "50 MiB/s" }));
+    expect(
+      await screen.findByRole("button", { name: "Limit 50.0 MiB/s" }),
+    ).toBeTruthy();
+    const put = calls.find(
+      (c) => c.method === "PUT" && c.path === "/api/v1/status",
+    )!;
+    expect(JSON.parse(put.body as string)).toEqual({
+      bandwidth_limit: 50 * 1024 * 1024,
+    });
+  });
+
+  // Custom… takes a speed in MiB/s or a percent of the line speed.
+  it("the limit badge sets a custom percent limit", async () => {
+    const { calls } = setup({
+      "PUT /api/v1/status": {
+        ...status,
+        bandwidth_limit: 0,
+        bandwidth_percent: 60,
+      },
+    });
+    await userEvent.click(
+      await screen.findByRole("button", { name: "Limit 5.0 MiB/s" }),
+    );
+    await userEvent.click(screen.getByRole("menuitem", { name: "Custom…" }));
+    const dialog = await screen.findByRole("dialog");
+    const setBtn = within(dialog).getByRole("button", { name: "Set limit" });
+    expect((setBtn as HTMLButtonElement).disabled).toBe(true);
+    await userEvent.type(within(dialog).getByLabelText("Limit"), "60%");
+    await userEvent.click(setBtn);
+    expect(
+      await screen.findByRole("button", { name: "Limit 60%" }),
+    ).toBeTruthy();
+    const put = calls.find(
+      (c) => c.method === "PUT" && c.path === "/api/v1/status",
+    )!;
+    expect(JSON.parse(put.body as string)).toEqual({ bandwidth_percent: 60 });
   });
 
   // Pause all must call the API and flip to Resume all.
