@@ -51,9 +51,30 @@ type Options struct {
 	// times a second per task, from the goroutine reading the worker, and
 	// must be cheap. Nil reports nothing.
 	OnProgress func(j job.Job, stage string, fraction float64)
+	// Prefs says which optional clean-up steps run for job j: restoring
+	// obfuscated file names and removing sample files. Nil switches both off.
+	Prefs func(ctx context.Context, j job.Job) Prefs
 	// Publish carries the test seams of storage.Publish.
 	Publish storage.PublishOptions
 	Logger  *slog.Logger
+}
+
+// Prefs are the optional clean-up steps of one job.
+type Prefs struct {
+	// Deobfuscate renames files whose names look obfuscated (GONZBD-175).
+	Deobfuscate bool
+	// SkipExt are extensions (lower case, with the dot) the rename of the
+	// largest media file to the job name leaves alone.
+	SkipExt []string
+	// RemoveSamples deletes sample and proof files from the output (GONZBD-177).
+	RemoveSamples bool
+}
+
+func (s *Set) prefs(ctx context.Context, j job.Job) Prefs {
+	if s.o.Prefs == nil || j.PostProcess < categories.PPRepair {
+		return Prefs{}
+	}
+	return s.o.Prefs(ctx, j)
 }
 
 // Set is the verify, repair, extract and finalize stages of one pipeline.
@@ -133,7 +154,7 @@ type verifyStage struct{ s *Set }
 func (verifyStage) Name() string     { return "verify" }
 func (verifyStage) State() job.State { return job.Verifying }
 
-func (v verifyStage) Needed(_ context.Context, j job.Job) (bool, error) {
+func (v verifyStage) Needed(ctx context.Context, j job.Job) (bool, error) {
 	if j.PostProcess < categories.PPRepair {
 		return false, nil // the job's category asked for download only
 	}
@@ -141,7 +162,12 @@ func (v verifyStage) Needed(_ context.Context, j job.Job) (bool, error) {
 	if err != nil {
 		return false, err
 	}
-	return hasPar2(dir), nil
+	if hasPar2(dir) {
+		return true, nil
+	}
+	// Without PAR2 data the stage only restores obfuscated names, when
+	// there are any.
+	return v.s.prefs(ctx, j).Deobfuscate && NeedsDeobfuscation(dir), nil
 }
 
 func (v verifyStage) Run(ctx context.Context, j job.Job) (postproc.StageResult, error) {
@@ -149,6 +175,9 @@ func (v verifyStage) Run(ctx context.Context, j job.Job) (postproc.StageResult, 
 	dir, err := s.jobDir(j.ID)
 	if err != nil {
 		return postproc.StageResult{}, err
+	}
+	if !hasPar2(dir) {
+		return s.deobfuscate(ctx, j, dir)
 	}
 	if s.o.Par2 != nil {
 		if st, err := s.o.Par2.Load(ctx, j.ID); err == nil && st.Healthy() {

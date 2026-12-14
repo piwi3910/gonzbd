@@ -43,6 +43,12 @@ type Category struct {
 	// DirectUnpack overrides the global direct unpack default for the
 	// category's jobs; nil follows it.
 	DirectUnpack *bool `json:"direct_unpack"`
+	// Deobfuscate overrides the global switch for renaming obfuscated files
+	// (GONZBD-175) for the category's jobs; nil follows it.
+	Deobfuscate *bool `json:"deobfuscate"`
+	// RemoveSamples overrides the global switch for removing sample and
+	// proof files (GONZBD-177) for the category's jobs; nil follows it.
+	RemoveSamples *bool `json:"remove_samples"`
 	// MatchPatterns are names (whole words; "*" matches any run of
 	// characters) that file a job without a category here.
 	MatchPatterns []string `json:"match_patterns"`
@@ -143,18 +149,19 @@ func directFromInt(n int) *bool {
 }
 
 // selectCols are the columns scan reads.
-const selectCols = `name, dir, priority, post_process, position, speed_cap, direct_unpack, match_patterns, start_before_lower`
+const selectCols = `name, dir, priority, post_process, position, speed_cap, direct_unpack, match_patterns, start_before_lower, deobfuscate, remove_samples`
 
 type scanner interface{ Scan(...any) error }
 
 func scan(sc scanner) (Category, error) {
 	var c Category
-	var du int
+	var du, deob, samples int
 	var pat string
-	if err := sc.Scan(&c.Name, &c.Dir, &c.Priority, &c.PostProcess, &c.Order, &c.SpeedCap, &du, &pat, &c.StartBeforeLower); err != nil {
+	if err := sc.Scan(&c.Name, &c.Dir, &c.Priority, &c.PostProcess, &c.Order, &c.SpeedCap, &du, &pat, &c.StartBeforeLower, &deob, &samples); err != nil {
 		return Category{}, err
 	}
 	c.DirectUnpack, c.MatchPatterns = directFromInt(du), decodePatterns(pat)
+	c.Deobfuscate, c.RemoveSamples = directFromInt(deob), directFromInt(samples)
 	return c, nil
 }
 
@@ -209,17 +216,19 @@ func (r *Repo) Put(ctx context.Context, c Category) error {
 	pat := encodePatterns(c.MatchPatterns)
 	return r.st.Tx(ctx, func(tx *sql.Tx) error {
 		res, err := tx.ExecContext(ctx, `UPDATE categories SET name = ?, dir = ?, priority = ?, post_process = ?, speed_cap = ?, direct_unpack = ?,
-match_patterns = ?, start_before_lower = ?, updated_at = ? WHERE name = ? COLLATE NOCASE`,
-			c.Name, c.Dir, c.Priority, c.PostProcess, c.SpeedCap, directToInt(c.DirectUnpack), pat, c.StartBeforeLower, now(), c.Name)
+match_patterns = ?, start_before_lower = ?, deobfuscate = ?, remove_samples = ?, updated_at = ? WHERE name = ? COLLATE NOCASE`,
+			c.Name, c.Dir, c.Priority, c.PostProcess, c.SpeedCap, directToInt(c.DirectUnpack), pat, c.StartBeforeLower,
+			directToInt(c.Deobfuscate), directToInt(c.RemoveSamples), now(), c.Name)
 		if err != nil {
 			return err
 		}
 		if n, _ := res.RowsAffected(); n > 0 {
 			return nil
 		}
-		_, err = tx.ExecContext(ctx, `INSERT INTO categories(name, dir, priority, post_process, speed_cap, direct_unpack, match_patterns, start_before_lower, position, created_at, updated_at)
-VALUES (?, ?, ?, ?, ?, ?, ?, ?, (SELECT COALESCE(MAX(position), 0) + 1 FROM categories), ?, ?)`,
-			c.Name, c.Dir, c.Priority, c.PostProcess, c.SpeedCap, directToInt(c.DirectUnpack), pat, c.StartBeforeLower, now(), now())
+		_, err = tx.ExecContext(ctx, `INSERT INTO categories(name, dir, priority, post_process, speed_cap, direct_unpack, match_patterns, start_before_lower, deobfuscate, remove_samples, position, created_at, updated_at)
+VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, (SELECT COALESCE(MAX(position), 0) + 1 FROM categories), ?, ?)`,
+			c.Name, c.Dir, c.Priority, c.PostProcess, c.SpeedCap, directToInt(c.DirectUnpack), pat, c.StartBeforeLower,
+			directToInt(c.Deobfuscate), directToInt(c.RemoveSamples), now(), now())
 		return err
 	})
 }

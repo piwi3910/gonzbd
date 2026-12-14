@@ -62,6 +62,7 @@ func (s *Set) Finalize(ctx context.Context, j job.Job) error {
 	if n == 0 {
 		return errors.New("there is nothing to publish: the job has no files other than PAR2 files")
 	}
+	s.cleanOutput(ctx, j, stage)
 	// The category's destination, below the complete dir. It was validated at
 	// submission; it is checked again because it comes out of the database.
 	destParent, err := categoryDest(s.o.Folders.Complete(), j.OutputDir)

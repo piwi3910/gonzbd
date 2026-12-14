@@ -385,6 +385,47 @@ func TestPostProcessSettings(t *testing.T) {
 	}
 }
 
+// TestCleanupSettings: GONZBD-175, GONZBD-177. Renaming obfuscated files is on
+// and sample removal off until set, a category's null follows the default,
+// and a bad exception list is refused.
+// Fails if a default differs, a value is not kept, or a category override is
+// lost on a PUT that leaves it out.
+func TestCleanupSettings(t *testing.T) {
+	e, _, _ := newPanesEnv(t, nil)
+	var p struct {
+		Deobfuscate   bool   `json:"deobfuscate"`
+		SkipExt       string `json:"deobfuscate_skip_ext"`
+		RemoveSamples bool   `json:"remove_samples"`
+	}
+	e.json(t, "GET", "/api/v1/settings/postprocess", "", 200, &p)
+	if !p.Deobfuscate || p.SkipExt != "" || p.RemoveSamples {
+		t.Fatalf("defaults: %+v", p)
+	}
+	e.json(t, "PUT", "/api/v1/settings/postprocess", `{"deobfuscate":false,"deobfuscate_skip_ext":".iso, avi","remove_samples":true}`, 200, &p)
+	e.json(t, "PUT", "/api/v1/settings/postprocess", `{"sample_rate":0.05}`, 200, nil)
+	e.json(t, "GET", "/api/v1/settings/postprocess", "", 200, &p)
+	if p.Deobfuscate || p.SkipExt != ".iso, avi" || !p.RemoveSamples {
+		t.Fatalf("stored: %+v", p)
+	}
+	for _, body := range []string{`{"deobfuscate_skip_ext":"a/b"}`, `{"deobfuscate_skip_ext":"."}`, `{"deobfuscate":"yes"}`} {
+		e.json(t, "PUT", "/api/v1/settings/postprocess", body, 400, nil)
+	}
+
+	var c categories.Category
+	e.json(t, "PUT", "/api/v1/categories/tv", `{"dir":"tv","deobfuscate":false,"remove_samples":true}`, 200, &c)
+	if c.Deobfuscate == nil || *c.Deobfuscate || c.RemoveSamples == nil || !*c.RemoveSamples {
+		t.Fatalf("overrides: %+v", c)
+	}
+	e.json(t, "PUT", "/api/v1/categories/tv", `{"dir":"tv2"}`, 200, &c)
+	if c.Deobfuscate == nil || c.RemoveSamples == nil {
+		t.Fatalf("a PUT without them reset the overrides: %+v", c)
+	}
+	e.json(t, "PUT", "/api/v1/categories/tv", `{"deobfuscate":null,"remove_samples":null}`, 200, &c)
+	if c.Deobfuscate != nil || c.RemoveSamples != nil {
+		t.Fatalf("null must follow the default: %+v", c)
+	}
+}
+
 // TestIntegrationClientsSeen: GONZBD-137. Calls on the SABnzbd API are
 // counted in memory, show at once in the list with name, version and key
 // scope, survive a flush and a restart, and the table stays bounded.

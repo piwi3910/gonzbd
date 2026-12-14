@@ -35,6 +35,38 @@ var (
 	ErrWrongState = errors.New("postproc: job is not in a post-processing state")
 )
 
+// logKey keys the log sink of a finalize attempt in its context.
+type logKey struct{}
+
+// maxFinalizeLog bounds the log a finalize attempt can record.
+const maxFinalizeLog = 64 << 10
+
+type logSink struct {
+	mu  sync.Mutex
+	buf []byte
+}
+
+func (l *logSink) bytes() []byte {
+	l.mu.Lock()
+	defer l.mu.Unlock()
+	return l.buf
+}
+
+// WriteLog appends text to the log of the finalize attempt running under ctx,
+// which is shown in the job's log next to the log of the other stages. It does
+// nothing under any other context, and stops recording at a bound.
+func WriteLog(ctx context.Context, text []byte) {
+	l, _ := ctx.Value(logKey{}).(*logSink)
+	if l == nil {
+		return
+	}
+	l.mu.Lock()
+	defer l.mu.Unlock()
+	if room := maxFinalizeLog - len(l.buf); room > 0 {
+		l.buf = append(l.buf, text[:min(len(text), room)]...)
+	}
+}
+
 // permanentError marks a stage failure that retrying cannot fix (a wrong
 // password, too few recovery blocks).
 type permanentError struct{ err error }
@@ -340,7 +372,9 @@ func (p *Pipeline) Process(ctx context.Context, jobID string) error {
 		if p.o.Finalize == nil {
 			return StageResult{}, nil
 		}
-		return StageResult{}, p.o.Finalize(ctx, j)
+		sink := &logSink{}
+		err := p.o.Finalize(context.WithValue(ctx, logKey{}, sink), j)
+		return StageResult{Log: sink.bytes()}, err
 	})
 	if err != nil || !done {
 		return err
