@@ -76,3 +76,10 @@ chown the directories first.
 (`test/image`, run in CI on amd64 and arm64 with `GONZBD_IMAGE=<image>`)
 checks the user, read-only operation, the `--user` and `PUID`/`PGID` paths,
 the root refusal and the absence of forbidden binaries.
+
+## Third-party notices
+
+The image carries the licence of every third-party component it includes at
+`/usr/share/doc/gonzbd/THIRD_PARTY_NOTICES.md`, the same file as
+`THIRD_PARTY_NOTICES.md` in the repository. `scripts/gen-notices.sh` writes it;
+`TestNoticesListEveryModule` fails when a Go module is missing from it.
