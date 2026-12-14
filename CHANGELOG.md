@@ -40,6 +40,13 @@ All notable changes to gonzbd are recorded here. The format follows
   one filesystem and is refused, with the reason, otherwise. The settings and
   category objects gain `hardlink`, the settings also `hardlink_possible` and
   `hardlink_reason`.
+- A zip, 7z or rar that holds several NZBs, dropped in the watched folder or
+  uploaded (the Add NZBs dialog, the API and the SABnzbd addfile call), becomes
+  one job per NZB with the archive's category, as in NZBGet 26. The dialog
+  lists one row per NZB. The archive is read by an extract worker; encrypted
+  and nested archives, links and entries outside the folder, more than 100
+  files and more than 256 MiB are refused with the reason, and a watched
+  archive that is seen again after a crash adds nothing twice.
 
 ## [0.2.0] - 2026-12-14
 

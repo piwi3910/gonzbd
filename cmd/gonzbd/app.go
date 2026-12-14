@@ -583,6 +583,9 @@ func start(ctx context.Context, cfg config.Config, st *store.Store, srv *httpser
 			}
 		},
 		Proxy: outProxy.Func(nil), // GONZBD-154
+		// GONZBD-186: an archive of NZBs is read by an extract worker, never in this process.
+		ArchiveExtract: a.extractNZBArchive,
+		TempDir:        cfg.TempDir,
 		DuplicateAction: func(ctx context.Context) string { // GONZBD-181
 			v, _ := sets.DuplicateAction(ctx)
 			return v

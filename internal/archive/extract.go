@@ -52,6 +52,14 @@ type Options struct {
 	// created with. Returning an error aborts extraction with ErrMissingVolume.
 	// The default accepts name if the file exists and fails otherwise.
 	NextVolume func(name string) (string, error)
+	// MaxBytes and MaxFiles, when positive, bound what is written: the total
+	// size of the extracted files and their count. Extraction stops with
+	// ErrLimit when one is exceeded.
+	MaxBytes int64
+	MaxFiles int
+	// RefuseAbsolute rejects an entry whose name is absolute (a leading slash
+	// or a drive letter) instead of extracting it as a relative path.
+	RefuseAbsolute bool
 	// KeepOnError keeps the files that were completely extracted and verified
 	// when extraction fails. By default everything this call created is
 	// removed on failure so a failed job leaves nothing behind.

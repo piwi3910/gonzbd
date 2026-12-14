@@ -107,6 +107,12 @@ func (r *Repo) SubmitBatch(ctx context.Context, jobs []NewJob) ([]Job, error) {
 					return err
 				}
 			}
+			if n.ArchiveKey != "" {
+				if _, err := tx.ExecContext(ctx,
+					`INSERT INTO nzb_archive_entries(entry_key, job_id) VALUES (?, ?)`, n.ArchiveKey, j.ID); err != nil {
+					return err
+				}
+			}
 			if n.Dup != nil {
 				if err := r.applyDupTx(ctx, tx, j.ID, *n.Dup); err != nil {
 					return err

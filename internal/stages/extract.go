@@ -25,6 +25,12 @@ type ExtractTask struct {
 	// Size is the combined size of the archive's volumes in bytes, the total
 	// of the progress the worker reports. Zero reports none for a RAR.
 	Size int64 `json:"size,omitempty"`
+	// MaxBytes and MaxFiles bound what is extracted (zero: no bound); an NZB
+	// archive of the intake uses them.
+	MaxBytes int64 `json:"max_bytes,omitempty"`
+	MaxFiles int   `json:"max_files,omitempty"`
+	// RefuseAbsolute rejects entries with an absolute name.
+	RefuseAbsolute bool `json:"refuse_absolute,omitempty"`
 }
 
 // ExtractOutcome is what an extract worker reports back.
@@ -60,7 +66,11 @@ func extractHandler(ctx context.Context, raw json.RawMessage, emit worker.Emitte
 		Password:   t.Password,
 		NextVolume: next,
 		TotalHint:  t.Size,
-		OnProgress: func(done, total int64) { emit.Progress(done, total, "") },
+		MaxBytes:   t.MaxBytes,
+		MaxFiles:   t.MaxFiles,
+
+		RefuseAbsolute: t.RefuseAbsolute,
+		OnProgress:     func(done, total int64) { emit.Progress(done, total, "") },
 		OnEntry: func(ev archive.EntryEvent) {
 			if ev.Kind != archive.EventExtracted {
 				emit.Log(fmt.Sprintf("%v: %s: %s", ev.Kind, ev.Name, ev.Reason))
@@ -87,6 +97,8 @@ func reason(err error) string {
 		return "missing_volume"
 	case errors.Is(err, archive.ErrUnsupported):
 		return "unsupported"
+	case errors.Is(err, archive.ErrLimit):
+		return "limit"
 	case errors.Is(err, archive.ErrCorrupt):
 		return "corrupt"
 	}

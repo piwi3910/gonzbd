@@ -30,6 +30,16 @@ retried.
   ([Sonarr and Radarr](sonarr-radarr.md)),
 - the native API (`POST /api/v1/jobs`, see [API](api.md)).
 
+A zip, 7z or rar that holds several NZBs, dropped in the watched folder or
+uploaded, becomes one job per NZB, named after the NZB file (folders inside the
+archive are dropped) and filed in the category of the sub-folder or upload.
+Other files in the archive are ignored. The archive is refused as a whole when
+it is password protected, holds another archive, has an entry that is a link or
+would leave its folder, holds more than 100 files or more than 256 MiB
+uncompressed, or holds an NZB over the size limit. The jobs are recorded
+together in one step, and a watched archive that is seen again after a crash
+adds nothing twice.
+
 A submission is acknowledged only after it is stored durably.
 
 ## Post-processing

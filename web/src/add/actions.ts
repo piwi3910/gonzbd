@@ -69,6 +69,8 @@ export interface CheckItem {
   smart?: DupSmart | null;
   duplicate_of?: number;
   error?: string;
+  /** Set for an archive of several NZBs: one item per NZB it holds. */
+  entries?: CheckItem[];
 }
 
 /** One answer of POST /api/v1/jobs/check-health: the sampled health of one NZB. */

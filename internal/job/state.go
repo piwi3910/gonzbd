@@ -129,6 +129,9 @@ type NewJob struct {
 	// the job and its action (pause, fail, backup) is applied in the same
 	// transaction.
 	Dup *Dup
+	// ArchiveKey, when set, records which entry of which uploaded archive the
+	// job is (see ByArchiveKey) in the same transaction.
+	ArchiveKey string
 }
 
 // Transition is one recorded state change.
