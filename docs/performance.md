@@ -6,7 +6,7 @@ settings, connection allowance, storage and container limits. The full
 report, with the minimum and maximum of every run, the settings given to each
 client and the method, is [benchmarks/README.md](benchmarks/README.md). The raw
 per-run files are in
-[`docs/benchmarks/results/2026-12-12-kw-worker24-sprint13/`](https://github.com/piwi3910/gonzbd/tree/main/docs/benchmarks/results/2026-12-12-kw-worker24-sprint13).
+[`docs/benchmarks/results/2026-12-12-arm64-emmc-sprint13/`](https://github.com/piwi3910/gonzbd/tree/main/docs/benchmarks/results/2026-12-12-arm64-emmc-sprint13).
 
 ## Conditions
 
@@ -24,7 +24,7 @@ Read these before the numbers. Every figure below holds only under them.
   verifier all ran on it, so they share CPU, memory bandwidth and storage.
   The data directories were on a 12 GiB tmpfs inside each client container,
   except in the slow-storage scenario, which uses a block device whose writes
-  are limited to 50 MB/s. Disk-bound numbers on this node are noisy (eMMC), and
+  are limited to 50 MBps. Disk-bound numbers on this node are noisy (eMMC), and
   the machine was not idle: the highest one-minute load average during a run
   was 4.9 on 8 cores.
 - **Client versions.** gonzbd built from the repository `Dockerfile` at commit
@@ -64,7 +64,7 @@ against 18.8 s, and 16.7 s against 13.8 s).
 | Obfuscated RAR extraction (512 MiB)             |    2.1 |     3.1 |    3.1 |
 | Two providers (2 GiB)                           |    2.8 |     4.3 |    4.9 |
 | High latency (80 ms per response, 512 MiB)      |    4.2 |     6.5 |    7.7 |
-| Slow storage (writes limited to 50 MB/s, 1 GiB) |   21.1 |    18.8 |   20.3 |
+| Slow storage (writes limited to 50 MBps, 1 GiB) |   21.1 |    18.8 |   20.3 |
 | Constrained container (1 CPU, 512 MiB, 1 GiB)   |    2.8 |     3.9 |    8.0 |
 | Download while post-processing (1.25 GiB)       |    2.0 |     3.2 |    4.0 |
 | Large queue with restarts (60 jobs, 4 restarts) |   16.7 |    13.8 |  105.3 |
