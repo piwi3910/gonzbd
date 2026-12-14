@@ -498,6 +498,11 @@ const screens: Screen[] = [
       await expect(p.getByText("Matches Bravo US")).toBeVisible();
       await expect(p.getByText("Not mapped")).toBeVisible();
       await expect(p.getByText("Post-processing scripts (3)")).toBeVisible();
+      // GONZBD-190: the RSS feeds of the file, addresses redacted.
+      await expect(
+        p.getByRole("table", { name: "RSS feeds in the file" }),
+      ).toBeVisible();
+      await expect(p.getByText(/apikey=REDACTED/)).toBeVisible();
     },
   },
   { name: "api", hash: "#/api", ready: heading("API and keys") },

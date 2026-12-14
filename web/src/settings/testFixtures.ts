@@ -280,6 +280,40 @@ export const importPreview = {
       status: "new",
     },
   ],
+  feeds: [
+    {
+      key: "tv",
+      name: "tv",
+      url: "https://indexer.example/rss?apikey=REDACTED&t=REDACTED",
+      interval_minutes: 30,
+      category: "tv",
+      priority: 1,
+      enabled: true,
+      rules: [
+        { action: "reject", title: "*cam*" },
+        { action: "accept", title: "*1080p*" },
+      ],
+      not_imported: [
+        "filter5: a minimum age has no counterpart; rules only set a maximum age",
+      ],
+      selected: true,
+      status: "new",
+    },
+    {
+      key: "movies",
+      name: "movies",
+      url: "https://movies.example/rss?r=REDACTED",
+      interval_minutes: 60,
+      category: "",
+      priority: null,
+      enabled: false,
+      rules: [{ action: "accept", title: "*" }],
+      not_imported: [],
+      selected: false,
+      status: "duplicate",
+      existing_name: "Old movies",
+    },
+  ],
   paths: [],
   bandwidth: undefined,
   items: [
@@ -299,7 +333,11 @@ export const importPreview = {
       count: 3,
       reason: "Never run; use webhooks instead",
     },
-    { label: "RSS feeds", count: 2, reason: "Out of scope" },
+    {
+      label: "RSS feed settings",
+      count: 1,
+      reason: "Filters and options with no counterpart",
+    },
   ],
   path_suggestions: [
     {
@@ -324,6 +362,13 @@ export const importResult = {
   categories: [{ name: "tv", action: "updated" }],
   api_keys: [
     { name: "main", action: "skipped", reason: "kept the key in use" },
+  ],
+  feeds: [
+    {
+      name: "tv",
+      action: "created",
+      reason: "Its first fetch marks what the feed lists as seen",
+    },
   ],
   server_checks: [],
   path_checks: [],

@@ -48,7 +48,7 @@ func openStore(t testing.TB) (*store.Store, string) {
 func dump(t testing.TB, st *store.Store) string {
 	t.Helper()
 	var sb strings.Builder
-	for _, tbl := range []string{"servers", "server_stats", "server_usage", "categories", "api_keys", "settings"} {
+	for _, tbl := range []string{"servers", "server_stats", "server_usage", "categories", "api_keys", "settings", "rss_feeds", "rss_rules"} {
 		rows, err := st.Read().Query("SELECT * FROM " + tbl + " ORDER BY 1, 2")
 		if err != nil {
 			t.Fatal(err)
@@ -203,7 +203,8 @@ func TestSabIniMapping(t *testing.T) {
 		{AreaOther, "", "email_server", StatusUnsupported},
 		{AreaOther, "", "password", StatusUnsupported},
 		{AreaOther, "", "quota_size", StatusUnsupported},
-		{AreaSection, "rss", "[rss]", StatusUnsupported},
+		{AreaFeed, "feed one", "uri", StatusSupported},
+		{AreaFeed, "feed one", "filters", StatusChanged},
 		{AreaSection, "apprise", "[apprise]", StatusUnsupported},
 	}
 	for _, w := range want {
@@ -717,7 +718,7 @@ func TestSabImportUploadNotRetained(t *testing.T) {
 	}
 	for _, f := range files {
 		data, _ := os.ReadFile(f) //nolint:gosec // paths come from the test temp dir
-		for _, s := range []string{"webpass-FAKE", "mailpass-FAKE", "RSSKEY-FAKE", "smtp.example.com", "[sabnzbd]"} {
+		for _, s := range []string{"webpass-FAKE", "mailpass-FAKE", "smtp.example.com", "[sabnzbd]"} {
 			if bytes.Contains(data, []byte(s)) {
 				t.Errorf("%s contains unmapped upload content %q", filepath.Base(f), s)
 			}

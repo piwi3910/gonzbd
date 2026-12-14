@@ -184,8 +184,14 @@ func (b *builder) unsupportedGroups(root *Section) {
 	if scripts > 0 {
 		add("Post-processing scripts", scripts, "Never run; use webhooks instead")
 	}
-	if rss := root.Child("rss"); rss != nil && (len(rss.Children) > 0 || len(rss.Keys) > 0) {
-		add("RSS feeds", max(len(rss.Children), 1), "Not imported: add each feed in Settings, RSS feeds, and recreate its filters as rules")
+	feedGaps := 0
+	for _, it := range b.p.Items {
+		if it.Status == StatusUnsupported && it.Area == AreaFeed {
+			feedGaps++
+		}
+	}
+	if feedGaps > 0 {
+		add("RSS feed settings", feedGaps, "Filters and options with no counterpart; the Details list says why for each")
 	}
 	if s := root.Child("sorters"); s != nil && (len(s.Children) > 0 || len(s.Keys) > 0) {
 		add("Sorting rules", max(len(s.Children), 1), "The app that added the job renames on import")
