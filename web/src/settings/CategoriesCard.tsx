@@ -1,3 +1,4 @@
+import { t } from "../i18n/index.ts";
 import { useEffect, useRef, useState } from "react";
 import { api } from "../api/client.ts";
 import type { Category } from "../api/types.ts";
@@ -50,12 +51,12 @@ import { PathInput } from "../ui/PathInput.tsx";
 // unit chosen in Appearance; a preset's value is its bytes per second (a
 // category cap has no percent of line speed).
 const capChoices = (mode: SpeedMode) => [
-  { value: "none", label: "No cap" },
+  { value: "none", label: t("settings.categoriesCard.noCap") },
   ...limitPresets(mode).map((p) => ({
     value: String(p.bytes),
     label: p.label,
   })),
-  { value: "custom", label: "Custom…" },
+  { value: "custom", label: t("settings.categoriesCard.custom") },
 ];
 
 /** The select value and custom text a stored cap in bytes per second shows as. */
@@ -133,13 +134,16 @@ const toDraft = (c: Category, mode: SpeedMode): Draft => {
 
 /** What is wrong with the aliases, or "" when they can be saved. */
 export function validateAliases(aliases: string[]): string {
-  if (aliases.length > 50) return "A category takes at most 50 aliases.";
+  if (aliases.length > 50) return t("settings.categoriesCard.aliases.tooMany");
   const seen = new Set<string>();
   for (const a of aliases) {
     if (a.length > 100)
-      return `"${a.slice(0, 20)}…" is longer than 100 characters.`;
+      return t("settings.categoriesCard.aliases.tooLong", {
+        alias: a.slice(0, 20),
+      });
     const k = a.toLowerCase();
-    if (seen.has(k)) return `"${a}" is listed twice.`;
+    if (seen.has(k))
+      return t("settings.categoriesCard.aliases.twice", { alias: a });
     seen.add(k);
   }
   return "";
@@ -222,7 +226,7 @@ export function CategoriesCard({ push }: { push: Push }) {
       return;
     }
     let off = false;
-    const t = setTimeout(() => {
+    const timer = setTimeout(() => {
       checkPath(target).then(
         (c: StorageCheck) => !off && setFolder(checkHint(c, "complete")),
         (e: unknown) => !off && setFolder(errorText(e)),
@@ -230,7 +234,7 @@ export function CategoriesCard({ push }: { push: Push }) {
     }, 300);
     return () => {
       off = true;
-      clearTimeout(t);
+      clearTimeout(timer);
     };
   }, [dirNow, nameNow, completeDir]);
 
@@ -259,7 +263,11 @@ export function CategoriesCard({ push }: { push: Push }) {
       setList(listFrom<Category>(r, "categories"));
     } catch (e) {
       setList(before);
-      push({ tone: "bad", title: "Could not reorder", body: errorText(e) });
+      push({
+        tone: "bad",
+        title: t("settings.categoriesCard.couldNotReorder"),
+        body: errorText(e),
+      });
     }
   }
 
@@ -267,13 +275,12 @@ export function CategoriesCard({ push }: { push: Push }) {
     if (!draft) return;
     const errs: Record<string, string> = {};
     const name = draft.name.trim();
-    if (!name)
-      errs.name = "Enter a name for the category, such as tv or movies.";
+    if (!name) errs.name = t("settings.categoriesCard.nameRequired");
     else if (
       draft.isNew &&
       list.some((c) => c.name.toLowerCase() === name.toLowerCase())
     )
-      errs.name = "A category with this name exists. Edit it from the list.";
+      errs.name = t("settings.categoriesCard.nameExists");
     const aliasError = validateAliases(draft.aliases);
     if (aliasError) errs.aliases = aliasError;
     let cap: number | null = 0;
@@ -281,7 +288,10 @@ export function CategoriesCard({ push }: { push: Push }) {
       cap = draft.cap.trim() === "" ? null : parseCap(draft.cap, mode);
       if (cap === null || cap <= 0) {
         cap = null;
-        errs.speed_cap = `Enter a speed in ${DEFAULT_UNIT[mode]}, such as ${mode === "bits" ? 800 : 80}.`;
+        errs.speed_cap = t("settings.categoriesCard.capError", {
+          unit: DEFAULT_UNIT[mode],
+          example: mode === "bits" ? 800 : 80,
+        });
       }
     } else if (draft.capMode !== "none") cap = Number(draft.capMode);
     setErrors(errs);
@@ -306,14 +316,22 @@ export function CategoriesCard({ push }: { push: Push }) {
           duplicate_action: draft.duplicate,
         },
       });
-      push({ tone: "good", title: `Category ${name} saved` });
+      push({
+        tone: "good",
+        title: t("settings.categoriesCard.saved", { name }),
+      });
       const r = await api<{ categories: Category[] }>("/api/v1/categories");
       setList(listFrom<Category>(r, "categories"));
       setDraft({ ...draft, isNew: false, name });
     } catch (e) {
       const f = errorField(e);
       if (f) setErrors({ [f]: errorText(e) });
-      else push({ tone: "bad", title: "Could not save", body: errorText(e) });
+      else
+        push({
+          tone: "bad",
+          title: t("common.couldNotSave"),
+          body: errorText(e),
+        });
     } finally {
       setBusy(false);
     }
@@ -330,10 +348,17 @@ export function CategoriesCard({ push }: { push: Push }) {
       );
       push({
         tone: "good",
-        title: `Category ${c.name} deleted`,
+        title: t("settings.categoriesCard.deleted", { name: c.name }),
         body:
           r?.reassigned > 0
-            ? `${r.reassigned} job${r.reassigned === 1 ? "" : "s"} moved to ${reassign === DEFAULT_CATEGORY ? "the default category" : reassign}.`
+            ? reassign === DEFAULT_CATEGORY
+              ? t("settings.categoriesCard.movedDefault", {
+                  count: r.reassigned,
+                })
+              : t("settings.categoriesCard.moved", {
+                  count: r.reassigned,
+                  target: reassign,
+                })
             : undefined,
       });
       if (draft?.name === c.name) setDraft(null);
@@ -341,7 +366,7 @@ export function CategoriesCard({ push }: { push: Push }) {
     } catch (e) {
       push({
         tone: "bad",
-        title: `Could not delete ${c.name}`,
+        title: t("settings.categoriesCard.couldNotDelete", { name: c.name }),
         body: errorText(e),
       });
     } finally {
@@ -356,7 +381,7 @@ export function CategoriesCard({ push }: { push: Push }) {
         loading={cats.loading}
         error={cats.error}
         onRetry={cats.reload}
-        what="categories"
+        what={t("settings.categoriesCard.what")}
       />
     );
 
@@ -366,8 +391,8 @@ export function CategoriesCard({ push }: { push: Push }) {
   return (
     <>
       <Box
-        title="Categories"
-        sub="Order sets precedence when a job matches several; drag to reorder. Apps using the API pick a category by name."
+        title={t("settings.categoriesCard.title")}
+        sub={t("settings.categoriesCard.sub")}
         actions={
           <Button
             variant="secondary"
@@ -375,7 +400,7 @@ export function CategoriesCard({ push }: { push: Push }) {
             icon="plus"
             onClick={() => open(emptyDraft)}
           >
-            Add category
+            {t("settings.categoriesCard.add")}
           </Button>
         }
       >
@@ -383,40 +408,44 @@ export function CategoriesCard({ push }: { push: Push }) {
           className="gz-set-box__scroll"
           tabIndex={0}
           role="region"
-          aria-label="Categories in order of precedence"
+          aria-label={t("settings.categoriesCard.byPrecedence")}
         >
           <table
             className="az-table gz-t gz-set-table gz-set-fixed"
             style={{ width: "100%" }}
           >
             <caption className="sr-only">
-              Categories in order of precedence
+              {t("settings.categoriesCard.byPrecedence")}
             </caption>
             <thead>
               <tr>
                 <th scope="col" style={{ width: "3%" }}>
-                  <span className="sr-only">Order</span>
+                  <span className="sr-only">
+                    {t("settings.categoriesCard.col.order")}
+                  </span>
                 </th>
                 <th scope="col" style={{ width: "14%" }}>
-                  Category
+                  {t("settings.categoriesCard.col.category")}
                 </th>
                 <th scope="col" style={{ width: "21%" }}>
-                  Folder
+                  {t("settings.categoriesCard.col.folder")}
                 </th>
                 <th scope="col" style={{ width: "8%" }}>
-                  Priority
+                  {t("settings.categoriesCard.col.priority")}
                 </th>
                 <th scope="col" style={{ width: "16%" }}>
-                  Post-processing
+                  {t("settings.categoriesCard.col.pp")}
                 </th>
                 <th scope="col" className="gz-right" style={{ width: "9%" }}>
-                  Speed cap
+                  {t("settings.categoriesCard.col.cap")}
                 </th>
                 <th scope="col" style={{ width: "10%" }}>
-                  Unpack
+                  {t("settings.categoriesCard.col.unpack")}
                 </th>
                 <th scope="col" className="gz-right" style={{ width: "19%" }}>
-                  <span className="sr-only">Actions</span>
+                  <span className="sr-only">
+                    {t("settings.categoriesCard.col.actions")}
+                  </span>
                 </th>
               </tr>
             </thead>
@@ -456,7 +485,9 @@ export function CategoriesCard({ push }: { push: Push }) {
                     </td>
                     <td>
                       <span className="gz-chip">
-                        {isDef ? "* default" : c.name}
+                        {isDef
+                          ? t("settings.categoriesCard.defaultChip")
+                          : c.name}
                       </span>
                     </td>
                     <td>
@@ -464,7 +495,9 @@ export function CategoriesCard({ push }: { push: Push }) {
                         className="gz-mono"
                         style={{ fontSize: 11, color: "var(--az-text-2)" }}
                       >
-                        {c.dir || completeDir || "(complete folder)"}
+                        {c.dir ||
+                          completeDir ||
+                          t("settings.categoriesCard.completeFolder")}
                       </span>
                     </td>
                     <td>
@@ -491,7 +524,9 @@ export function CategoriesCard({ push }: { push: Push }) {
                     </td>
                     <td>
                       {c.post_process >= 2 && direct ? (
-                        <Badge tone="info">Direct unpack</Badge>
+                        <Badge tone="info">
+                          {t("settings.categoriesCard.directUnpack")}
+                        </Badge>
                       ) : (
                         <span style={{ color: "var(--az-faint)" }}>—</span>
                       )}
@@ -500,13 +535,17 @@ export function CategoriesCard({ push }: { push: Push }) {
                       <span className="gz-set-btnrow">
                         <IconButton
                           icon="sliders-horizontal"
-                          label={`Edit category ${c.name}`}
+                          label={t("settings.categoriesCard.editCategory", {
+                            name: c.name,
+                          })}
                           onClick={() => open(toDraft(raw, mode))}
                         />
                         {!isDef && (
                           <IconButton
                             icon="trash-2"
-                            label={`Delete category ${c.name}`}
+                            label={t("settings.categoriesCard.deleteCategory", {
+                              name: c.name,
+                            })}
                             onClick={() => {
                               setReassign(DEFAULT_CATEGORY);
                               setDeleting(raw);
@@ -528,10 +567,15 @@ export function CategoriesCard({ push }: { push: Push }) {
           <SettingsSection
             title={
               draft.isNew
-                ? "New category"
-                : `Edit category · ${draft.name === DEFAULT_CATEGORY ? "default" : draft.name}`
+                ? t("settings.categoriesCard.newCategory")
+                : t("settings.categoriesCard.editTitle", {
+                    name:
+                      draft.name === DEFAULT_CATEGORY
+                        ? t("settings.categoriesCard.defaultWord")
+                        : draft.name,
+                  })
             }
-            description="Applies to new jobs; running jobs keep their settings"
+            description={t("settings.categoriesCard.editor.description")}
             form
             footer={
               <>
@@ -544,7 +588,7 @@ export function CategoriesCard({ push }: { push: Push }) {
                       disabled={editIndex === 0}
                       onClick={() => void move(editIndex, editIndex - 1)}
                     >
-                      Move up
+                      {t("settings.categoriesCard.moveUp")}
                     </Button>
                     <Button
                       variant="secondary"
@@ -553,25 +597,25 @@ export function CategoriesCard({ push }: { push: Push }) {
                       disabled={editIndex === ordered.length - 1}
                       onClick={() => void move(editIndex, editIndex + 1)}
                     >
-                      Move down
+                      {t("settings.categoriesCard.moveDown")}
                     </Button>
                   </>
                 )}
                 <Button
                   size="sm"
                   icon="check"
-                  aria-label="Save category"
+                  aria-label={t("settings.categoriesCard.saveAria")}
                   disabled={busy}
                   onClick={() => void save()}
                 >
-                  Save
+                  {t("common.save")}
                 </Button>
               </>
             }
           >
             <div className="gz-set-grid">
               <Input
-                label="Name"
+                label={t("settings.categoriesCard.name")}
                 mono
                 value={draft.name}
                 disabled={!draft.isNew}
@@ -579,14 +623,14 @@ export function CategoriesCard({ push }: { push: Push }) {
                   draft.isNew
                     ? undefined
                     : draft.name === DEFAULT_CATEGORY
-                      ? "The default category cannot be renamed or deleted"
-                      : "A category cannot be renamed; delete it and add a new one"
+                      ? t("settings.categoriesCard.name.defaultHint")
+                      : t("settings.categoriesCard.name.hint")
                 }
                 error={errors.name}
                 onChange={(e) => set({ name: e.target.value })}
               />
               <PathInput
-                label="Output folder"
+                label={t("settings.categoriesCard.outputFolder")}
                 base={completeDir || undefined}
                 mono
                 value={draft.dir}
@@ -595,31 +639,33 @@ export function CategoriesCard({ push }: { push: Push }) {
                 hint={
                   errors.dir
                     ? undefined
-                    : folder || "Inside the complete folder"
+                    : folder || t("settings.categoriesCard.outputFolder.hint")
                 }
                 onChange={(e) => set({ dir: e.target.value })}
               />
               <Select
-                label="Default priority"
+                label={t("settings.categoriesCard.defaultPriority")}
                 options={PRIORITIES}
                 value={draft.priority}
                 onChange={(e) => set({ priority: e.target.value })}
               />
               <div>
                 <Select
-                  label="Speed cap for this category"
+                  label={t("settings.categoriesCard.capLabel")}
                   options={capChoices(mode)}
                   value={draft.capMode}
                   hint={
                     draft.capMode === "custom"
                       ? undefined
-                      : "The global limit still applies"
+                      : t("settings.categoriesCard.capHint")
                   }
                   onChange={(e) => set({ capMode: e.target.value })}
                 />
                 {draft.capMode === "custom" && (
                   <Input
-                    label={`Custom speed cap (${DEFAULT_UNIT[mode]})`}
+                    label={t("settings.categoriesCard.customCap", {
+                      unit: DEFAULT_UNIT[mode],
+                    })}
                     mono
                     inputMode="decimal"
                     value={draft.cap}
@@ -628,24 +674,26 @@ export function CategoriesCard({ push }: { push: Push }) {
                     hint={
                       errors.speed_cap
                         ? undefined
-                        : "The global limit still applies"
+                        : t("settings.categoriesCard.capHint")
                     }
                     onChange={(e) => set({ cap: e.target.value })}
                   />
                 )}
               </div>
               <Select
-                label="Post-processing"
+                label={t("settings.categoriesCard.pp")}
                 options={PP_CHOICES}
                 value={draft.post_process}
                 onChange={(e) => set({ post_process: e.target.value })}
               />
               <Select
-                label="Encrypted archives"
+                label={t("settings.categoriesCard.encrypted")}
                 options={[
                   {
                     value: "",
-                    label: `Follow the default (${encryptedDefault})`,
+                    label: t("settings.categoriesCard.followDefault", {
+                      value: encryptedDefault,
+                    }),
                   },
                   ...ENCRYPTED_ACTIONS,
                 ]}
@@ -653,11 +701,13 @@ export function CategoriesCard({ push }: { push: Push }) {
                 onChange={(e) => set({ encrypted: e.target.value })}
               />
               <Select
-                label="Duplicates"
+                label={t("settings.categoriesCard.duplicates")}
                 options={[
                   {
                     value: "",
-                    label: `Follow the default (${duplicateDefault})`,
+                    label: t("settings.categoriesCard.followDefault", {
+                      value: duplicateDefault,
+                    }),
                   },
                   ...DUPLICATE_ACTIONS,
                 ]}
@@ -665,61 +715,63 @@ export function CategoriesCard({ push }: { push: Push }) {
                 onChange={(e) => set({ duplicate: e.target.value })}
               />
               <TagInput
-                label="Match names"
+                label={t("settings.categoriesCard.matchNames")}
                 mono
                 value={draft.patterns}
-                hint="Used when a job arrives without a category"
+                hint={t("settings.categoriesCard.matchNames.hint")}
                 onChange={(p) => set({ patterns: p })}
               />
               <TagInput
-                label="Aliases"
+                label={t("settings.categoriesCard.aliasesLabel")}
                 mono
                 value={draft.aliases}
                 placeholder="tv*, 5030"
-                hint="Other names for this category, such as an indexer's category or number. Use * for any text and ? for one character; case is ignored. The exact category name wins, then the first category in the list with a matching alias."
+                hint={t("settings.categoriesCard.aliases.hint")}
                 error={errors.aliases}
                 onChange={(a) => set({ aliases: a })}
               />
             </div>
             <Switch
-              label="Direct unpack"
+              label={t("settings.categoriesCard.direct")}
               hint={
                 draft.direct === null
-                  ? "Follows the default on the Post-processing pane. Extract archives while the rest downloads; finishes sooner on large jobs, uses more disk I/O"
-                  : "Extract archives while the rest downloads; finishes sooner on large jobs, uses more disk I/O"
+                  ? t("settings.categoriesCard.direct.followHint")
+                  : t("settings.categoriesCard.direct.hint")
               }
               checked={draft.direct ?? directDefault}
               onChange={(e) => set({ direct: e.target.checked })}
             />
             <Switch
-              label="Rename obfuscated files"
+              label={t("settings.categoriesCard.deobfuscate")}
               hint={
                 draft.deobfuscate === null
-                  ? "Follows the default on the Post-processing pane. Restores real names from archive headers, the NZB subject and the file type"
-                  : "Restores real names from archive headers, the NZB subject and the file type"
+                  ? t("settings.categoriesCard.deobfuscate.followHint")
+                  : t("settings.categoriesCard.deobfuscate.hint")
               }
               checked={draft.deobfuscate ?? deobfuscateDefault}
               onChange={(e) => set({ deobfuscate: e.target.checked })}
             />
             <Switch
-              label="Remove sample files"
+              label={t("settings.categoriesCard.samples")}
               hint={
                 draft.samples === null
-                  ? "Follows the default on the Post-processing pane. Deletes sample and proof files far smaller than the main video"
-                  : "Deletes sample and proof files far smaller than the main video"
+                  ? t("settings.categoriesCard.samples.followHint")
+                  : t("settings.categoriesCard.samples.hint")
               }
               checked={draft.samples ?? samplesDefault}
               onChange={(e) => set({ samples: e.target.checked })}
             />
             <Switch
-              label="Hard-link finished files while downloading"
+              label={t("settings.categoriesCard.hardlink")}
               hint={
                 errors.hardlink ??
                 (pp.data?.hardlink_possible === false
-                  ? `Not possible now: ${pp.data.hardlink_reason}`
+                  ? t("settings.categoriesCard.hardlink.notPossible", {
+                      reason: pp.data.hardlink_reason ?? "",
+                    })
                   : draft.hardlink === null
-                    ? "Follows the default on the Post-processing pane. Links verified files that are not archives into the job's folder in Complete while the rest downloads; removed again if the job fails"
-                    : "Links verified files that are not archives into the job's folder in Complete while the rest downloads; removed again if the job fails")
+                    ? t("settings.categoriesCard.hardlink.followHint")
+                    : t("settings.categoriesCard.hardlink.hint"))
               }
               checked={draft.hardlink ?? hardlinkDefault}
               disabled={
@@ -729,7 +781,7 @@ export function CategoriesCard({ push }: { push: Push }) {
               onChange={(e) => set({ hardlink: e.target.checked })}
             />
             <Switch
-              label="Always start before lower-priority categories"
+              label={t("settings.categoriesCard.sbl")}
               checked={draft.sbl}
               onChange={(e) => set({ sbl: e.target.checked })}
             />
@@ -739,12 +791,14 @@ export function CategoriesCard({ push }: { push: Push }) {
 
       {deleting && (
         <Modal
-          title={`Delete category ${deleting.name}?`}
+          title={t("settings.categoriesCard.deleteTitle", {
+            name: deleting.name,
+          })}
           onClose={() => setDeleting(null)}
           actions={
             <>
               <Button variant="ghost" onClick={() => setDeleting(null)}>
-                Cancel
+                {t("common.cancel")}
               </Button>
               <Button
                 variant="danger"
@@ -752,21 +806,23 @@ export function CategoriesCard({ push }: { push: Push }) {
                 disabled={busy}
                 onClick={() => void remove()}
               >
-                Delete category
+                {t("settings.categoriesCard.deleteButton")}
               </Button>
             </>
           }
         >
           <p style={{ marginTop: 0 }}>
-            Downloads already finished are not touched. Queued or active
-            downloads in this category move to:
+            {t("settings.categoriesCard.deleteBody")}
           </p>
           <Select
-            label="Move queued downloads to"
+            label={t("settings.categoriesCard.moveTo")}
             value={reassign}
             onChange={(e) => setReassign(e.target.value)}
             options={[
-              { value: DEFAULT_CATEGORY, label: "Default category" },
+              {
+                value: DEFAULT_CATEGORY,
+                label: t("settings.categoriesCard.defaultCategory"),
+              },
               ...ordered
                 .filter((c) => c.name !== deleting.name)
                 .map((c) => ({ value: c.name, label: c.name })),

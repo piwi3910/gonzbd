@@ -1,3 +1,4 @@
+import { t } from "../i18n/index.ts";
 import { useState } from "react";
 import { api } from "../api/client.ts";
 import { Alert, SettingsRow, SettingsSection, Switch } from "../ds/index.ts";
@@ -13,31 +14,40 @@ const dash = (s: string) => s || "—";
 /** What the update check found, in words. */
 function Found({ u, version }: { u: UpdateStatus; version: string }) {
   if (!u.enabled)
-    return <span className="gz-set-update">The check is off</span>;
+    return (
+      <span className="gz-set-update">{t("settings.aboutPane.checkOff")}</span>
+    );
   if (!u.checked_at)
     return (
       <span className="gz-set-update">
-        Not checked yet
-        <small>The first check runs shortly</small>
+        {t("settings.aboutPane.notChecked")}
+        <small>{t("settings.aboutPane.firstCheck")}</small>
       </span>
     );
   return (
     <span className="gz-set-update">
       {u.newer ? (
-        <strong>Version {u.latest} is available</strong>
+        <strong>
+          {t("settings.aboutPane.available", { latest: u.latest ?? "" })}
+        </strong>
       ) : u.latest ? (
-        <span>You are up to date ({version})</span>
+        <span>{t("settings.aboutPane.upToDate", { version })}</span>
       ) : (
-        <span>No release information yet</span>
+        <span>{t("settings.aboutPane.noInfo")}</span>
       )}
       {u.newer && u.url && (
         <a href={u.url} target="_blank" rel="noopener noreferrer">
-          Release notes
+          {t("settings.aboutPane.releaseNotes")}
         </a>
       )}
       <small>
-        Last checked {formatDate(u.checked_at)}
-        {u.ok ? "" : "; the release server could not be reached"}
+        {u.ok
+          ? t("settings.aboutPane.lastChecked", {
+              when: formatDate(u.checked_at),
+            })
+          : t("settings.aboutPane.lastCheckedFailed", {
+              when: formatDate(u.checked_at),
+            })}
       </small>
     </span>
   );
@@ -54,7 +64,7 @@ export function AboutPane({ push }: { push: Push }) {
         loading={a.loading}
         error={a.error}
         onRetry={a.reload}
-        what="the version details"
+        what={t("settings.aboutPane.what")}
       />
     );
   }
@@ -69,10 +79,16 @@ export function AboutPane({ push }: { push: Push }) {
       a.set({ ...data!, updates });
       push({
         tone: "good",
-        title: enabled ? "Update check turned on" : "Update check turned off",
+        title: enabled
+          ? t("settings.aboutPane.checkOn")
+          : t("settings.aboutPane.checkTurnedOff"),
       });
     } catch (e) {
-      push({ tone: "bad", title: "Could not save", body: errorText(e) });
+      push({
+        tone: "bad",
+        title: t("common.couldNotSave"),
+        body: errorText(e),
+      });
     } finally {
       setBusy(false);
     }
@@ -84,46 +100,51 @@ export function AboutPane({ push }: { push: Push }) {
         <Alert
           tone="info"
           icon="download"
-          title={`gonzbd ${data.updates.latest} is available`}
+          title={t("settings.aboutPane.alertTitle", {
+            latest: data.updates.latest ?? "",
+          })}
         >
-          You are running {data.version}.
+          {t("settings.aboutPane.alertBody", { version: data.version })}
         </Alert>
       )}
-      <SettingsSection title="Version" description="The build running now">
-        <SettingsRow label="Version">
+      <SettingsSection
+        title={t("settings.aboutPane.version.title")}
+        description={t("settings.aboutPane.version.description")}
+      >
+        <SettingsRow label={t("settings.aboutPane.version.title")}>
           <span className="gz-set-mono">{data.version}</span>
         </SettingsRow>
-        <SettingsRow label="Commit">
+        <SettingsRow label={t("settings.aboutPane.commit")}>
           <span className="gz-set-mono">{dash(data.commit)}</span>
         </SettingsRow>
-        <SettingsRow label="Build date">
+        <SettingsRow label={t("settings.aboutPane.buildDate")}>
           <span className="gz-set-mono">{dash(data.build_date)}</span>
         </SettingsRow>
-        <SettingsRow label="Go version">
+        <SettingsRow label={t("settings.aboutPane.goVersion")}>
           <span className="gz-set-mono">{data.go_version}</span>
         </SettingsRow>
-        <SettingsRow label="Platform">
+        <SettingsRow label={t("settings.aboutPane.platform")}>
           <span className="gz-set-mono">
             {data.os}/{data.arch}
           </span>
         </SettingsRow>
       </SettingsSection>
       <SettingsSection
-        title="Updates"
-        description="Find out when a new release is published"
+        title={t("settings.aboutPane.updates.title")}
+        description={t("settings.aboutPane.updates.description")}
       >
         <SettingsRow
-          label="Check for new releases"
-          description="Off by default. When on, gonzbd asks the project's GitHub releases once a day, through the outbound proxy if one is set. The request carries only gonzbd/<version>; nothing about you or this installation. Turn on the Update available event under Notifications to be told"
+          label={t("settings.aboutPane.check")}
+          description={t("settings.aboutPane.check.hint")}
         >
           <Switch
-            aria-label="Check for new releases"
+            aria-label={t("settings.aboutPane.check")}
             checked={data.updates.enabled}
             disabled={busy}
             onChange={(e) => void toggle(e.target.checked)}
           />
         </SettingsRow>
-        <SettingsRow label="Latest release">
+        <SettingsRow label={t("settings.aboutPane.latest")}>
           <Found u={data.updates} version={data.version} />
         </SettingsRow>
       </SettingsSection>

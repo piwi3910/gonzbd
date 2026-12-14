@@ -25,6 +25,7 @@ import {
   Switch,
 } from "../ds/index.ts";
 import { formatClock } from "../format.ts";
+import { t } from "../i18n/index.ts";
 import { errorText } from "./helpers.ts";
 
 const blank = (t: ChannelType): Channel => ({
@@ -60,7 +61,9 @@ function SchemaField({
   error?: string;
   onChange: (v: string) => void;
 }) {
-  const label = f.required ? f.label : `${f.label} (optional)`;
+  const label = f.required
+    ? f.label
+    : t("settings.notificationsSection.optional", { label: f.label });
   if (f.type === "select")
     return (
       <Select
@@ -83,7 +86,7 @@ function SchemaField({
         placeholder={f.placeholder}
         hint={
           value === MASK
-            ? "Stored. Type a new value to replace it."
+            ? t("settings.notificationsSection.stored")
             : (f.help ?? undefined)
         }
         onChange={(e) => onChange(e.target.value)}
@@ -142,7 +145,13 @@ function ChannelRow({
       <div className="gz-chanrow__control">
         {c.last && (
           <Badge tone={c.last.ok ? "good" : "bad"}>
-            {c.last.ok ? "Sent" : "Failed"} {formatClock(c.last.at)}
+            {c.last.ok
+              ? t("settings.notificationsSection.sent", {
+                  time: formatClock(c.last.at),
+                })
+              : t("settings.notificationsSection.failed", {
+                  time: formatClock(c.last.at),
+                })}
           </Badge>
         )}
         <Button
@@ -150,22 +159,28 @@ function ChannelRow({
           size="sm"
           icon="send"
           disabled={testing}
-          aria-label={`Send a test through ${c.name}`}
+          aria-label={t("settings.notificationsSection.test.aria", {
+            name: c.name,
+          })}
           onClick={onTest}
         >
-          Test
+          {t("common.test")}
         </Button>
         <Button
           variant="secondary"
           size="sm"
           icon="settings"
-          aria-label={`Configure ${c.name}`}
+          aria-label={t("settings.notificationsSection.configure.aria", {
+            name: c.name,
+          })}
           onClick={onEdit}
         >
-          Configure
+          {t("settings.notificationsSection.configure")}
         </Button>
         <Switch
-          aria-label={`${c.name} enabled`}
+          aria-label={t("settings.notificationsSection.enabled.aria", {
+            name: c.name,
+          })}
           checked={c.enabled}
           onChange={(e) => onToggle(e.target.checked)}
         />
@@ -220,7 +235,7 @@ function Editor({
   // The URL of a webhook or an Apprise endpoint carries a token: the server
   // returns it masked and keeps the stored one while the mask is sent back.
   const urlHint = (v: string | undefined) =>
-    v === MASK ? "Stored. Type a new URL to replace it." : undefined;
+    v === MASK ? t("settings.notificationsSection.urlStored") : undefined;
 
   const secret = (key: "token" | "secret" | "password", label: string) => (
     <Input
@@ -231,7 +246,7 @@ function Editor({
       error={err(`config.${key}`)}
       hint={
         cfg[key] === MASK
-          ? "Stored. Type a new value to replace it."
+          ? t("settings.notificationsSection.stored")
           : undefined
       }
       onChange={(e) => set({ [key]: e.target.value })}
@@ -240,20 +255,25 @@ function Editor({
 
   return (
     <Modal
-      title={`${isNew ? "Add" : "Edit"} ${type.label} channel`}
-      description="Notifications are sent from gonzbd itself. Secrets are stored but never shown again."
+      title={t(
+        isNew
+          ? "settings.notificationsSection.editor.addTitle"
+          : "settings.notificationsSection.editor.editTitle",
+        { type: type.label },
+      )}
+      description={t("settings.notificationsSection.editor.description")}
       onClose={onClose}
       width={560}
       actions={
         <>
           {!isNew && (
             <Button variant="ghost" size="sm" icon="trash-2" onClick={onDelete}>
-              Delete
+              {t("common.delete")}
             </Button>
           )}
           <span className="gz-grow" />
           <Button variant="secondary" size="sm" onClick={onClose}>
-            Cancel
+            {t("common.cancel")}
           </Button>
           <Button
             size="sm"
@@ -261,19 +281,22 @@ function Editor({
             disabled={busy}
             onClick={() => void save()}
           >
-            Save
+            {t("common.save")}
           </Button>
         </>
       }
     >
       <div className="gz-chanform">
         {error && (
-          <Alert tone="bad" title="Could not save the channel">
+          <Alert
+            tone="bad"
+            title={t("settings.notificationsSection.editor.saveFailed")}
+          >
             {error}
           </Alert>
         )}
         <Input
-          label="Name"
+          label={t("common.name")}
           value={c.name}
           error={err("name")}
           onChange={(e) => setC({ ...c, name: e.target.value })}
@@ -294,7 +317,9 @@ function Editor({
             {type.docs && (
               <p className="hint">
                 <a href={type.docs} target="_blank" rel="noreferrer noopener">
-                  {type.label} documentation
+                  {t("settings.notificationsSection.documentation", {
+                    type: type.label,
+                  })}
                 </a>
               </p>
             )}
@@ -303,26 +328,26 @@ function Editor({
         {c.kind === "ntfy" && (
           <>
             <Input
-              label="Server URL"
+              label={t("settings.notificationsSection.serverUrl")}
               mono
               value={cfg.url ?? ""}
               error={err("config.url")}
               onChange={(e) => set({ url: e.target.value })}
             />
             <Input
-              label="Topic"
+              label={t("settings.notificationsSection.topic")}
               mono
               value={cfg.topic ?? ""}
               error={err("config.topic")}
               onChange={(e) => set({ topic: e.target.value })}
             />
-            {secret("token", "Access token (optional)")}
+            {secret("token", t("settings.notificationsSection.accessToken"))}
           </>
         )}
         {c.kind === "webhook" && (
           <>
             <Input
-              label="URL"
+              label={t("settings.notificationsSection.url")}
               mono
               placeholder="https://hooks.example.com/gonzbd"
               value={cfg.url ?? ""}
@@ -330,13 +355,13 @@ function Editor({
               error={err("config.url")}
               onChange={(e) => set({ url: e.target.value })}
             />
-            {secret("secret", "Signing secret (HMAC-SHA256)")}
+            {secret("secret", t("settings.notificationsSection.signingSecret"))}
           </>
         )}
         {c.kind === "apprise" && (
           <>
             <Input
-              label="Apprise API URL"
+              label={t("settings.notificationsSection.appriseUrl")}
               mono
               placeholder="https://apprise.example.com/notify/gonzbd"
               value={cfg.url ?? ""}
@@ -345,7 +370,7 @@ function Editor({
               onChange={(e) => set({ url: e.target.value })}
             />
             <Input
-              label="Tag (optional)"
+              label={t("settings.notificationsSection.tag")}
               value={cfg.tag ?? ""}
               onChange={(e) => set({ tag: e.target.value })}
             />
@@ -355,14 +380,14 @@ function Editor({
           <>
             <div className="gz-chanform__pair">
               <Input
-                label="SMTP host"
+                label={t("settings.notificationsSection.smtpHost")}
                 mono
                 value={cfg.host ?? ""}
                 error={err("config.host")}
                 onChange={(e) => set({ host: e.target.value })}
               />
               <Input
-                label="Port"
+                label={t("settings.notificationsSection.port")}
                 mono
                 inputMode="numeric"
                 value={String(cfg.port ?? "")}
@@ -373,12 +398,15 @@ function Editor({
               />
             </div>
             <Select
-              label="Security"
+              label={t("settings.notificationsSection.security")}
               value={cfg.security ?? "starttls"}
               options={[
                 { value: "starttls", label: "STARTTLS" },
                 { value: "tls", label: "TLS (SMTPS)" },
-                { value: "none", label: "None (no password is sent)" },
+                {
+                  value: "none",
+                  label: t("settings.notificationsSection.security.none"),
+                },
               ]}
               onChange={(e) =>
                 set({
@@ -389,23 +417,23 @@ function Editor({
             />
             <div className="gz-chanform__pair">
               <Input
-                label="Username"
+                label={t("settings.notificationsSection.username")}
                 autoComplete="off"
                 value={cfg.username ?? ""}
                 onChange={(e) => set({ username: e.target.value })}
               />
-              {secret("password", "Password")}
+              {secret("password", t("settings.notificationsSection.password"))}
             </div>
             <Input
-              label="From"
+              label={t("settings.notificationsSection.from")}
               placeholder="gonzbd <gonzbd@example.com>"
               value={cfg.from ?? ""}
               error={err("config.from")}
               onChange={(e) => set({ from: e.target.value })}
             />
             <Input
-              label="To"
-              hint="Separate several addresses with commas."
+              label={t("settings.notificationsSection.to")}
+              hint={t("settings.notificationsSection.to.hint")}
               value={cfg.to ?? ""}
               error={err("config.to")}
               onChange={(e) => set({ to: e.target.value })}
@@ -413,7 +441,7 @@ function Editor({
           </>
         )}
         <fieldset className="gz-chanform__events">
-          <legend>Send for</legend>
+          <legend>{t("settings.notificationsSection.sendFor")}</legend>
           {(events ?? Object.keys(EVENT_LABELS)).map((key) => (
             <Checkbox
               key={key}
@@ -495,7 +523,7 @@ export function NotificationsSection() {
           method: "POST",
         },
       );
-      setNote(`Test notification sent through ${c.name}.`);
+      setNote(t("settings.notificationsSection.testSent", { name: c.name }));
     } catch (e) {
       setError(`${c.name}: ${errorText(e)}`);
     } finally {
@@ -536,8 +564,8 @@ export function NotificationsSection() {
   return (
     <div id="notifications" className="gz-notifications">
       <SettingsSection
-        title="Notifications"
-        description="Where gonzbd tells you about failures, low disk and servers going down"
+        title={t("settings.notificationsSection.title")}
+        description={t("settings.notificationsSection.description")}
         footer={
           <DropdownMenu
             align="end"
@@ -549,7 +577,7 @@ export function NotificationsSection() {
                 iconRight="chevron-down"
                 aria-haspopup="menu"
               >
-                Add channel
+                {t("settings.notificationsSection.addChannel")}
               </Button>
             }
             items={GROUPS.flatMap((g) => {
@@ -566,20 +594,19 @@ export function NotificationsSection() {
             })}
           />
         }
-        footerNote="Deliveries are retried a few times; a failure shows up in the activity log."
+        footerNote={t("settings.notificationsSection.footerNote")}
       >
         {error && (
-          <Alert tone="bad" title="Notifications">
+          <Alert tone="bad" title={t("settings.notificationsSection.title")}>
             {error}
           </Alert>
         )}
         {note && <Alert tone="good" title={note} />}
-        {channels === null && !error && <p className="hint">Loading…</p>}
+        {channels === null && !error && (
+          <p className="hint">{t("common.loading")}</p>
+        )}
         {channels?.length === 0 && (
-          <p className="hint">
-            No channels yet. Add one to be told about failures, low disk and
-            servers going down.
-          </p>
+          <p className="hint">{t("settings.notificationsSection.empty")}</p>
         )}
         {channels?.map((c, i) => (
           <ChannelRow

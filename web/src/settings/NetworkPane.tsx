@@ -8,6 +8,7 @@ import {
   SettingsSection,
   Textarea,
 } from "../ds/index.ts";
+import { t } from "../i18n/index.ts";
 import { LoadState, type Push } from "./common.tsx";
 import { errorField, errorText } from "./helpers.ts";
 import { useLoad } from "./hooks.ts";
@@ -48,7 +49,7 @@ export function NetworkPane({ push }: { push: Push }) {
         loading={n.loading}
         error={n.error}
         onRetry={n.reload}
-        what="the network settings"
+        what={t("settings.networkPane.what")}
       />
     );
   }
@@ -69,7 +70,12 @@ export function NetworkPane({ push }: { push: Push }) {
     } catch (e) {
       const f = errorField(e);
       if (f) setErrors({ [f]: errorText(e) });
-      else push({ tone: "bad", title: "Could not save", body: errorText(e) });
+      else
+        push({
+          tone: "bad",
+          title: t("common.couldNotSave"),
+          body: errorText(e),
+        });
     } finally {
       setBusy(false);
     }
@@ -78,14 +84,13 @@ export function NetworkPane({ push }: { push: Push }) {
   return (
     <>
       {data.restart_required && (
-        <Alert tone="warn" title="Restart gonzbd to apply these settings">
-          The trusted proxies and the public URL are read when gonzbd starts.
-          The saved values differ from the ones in use.
+        <Alert tone="warn" title={t("settings.networkPane.restartTitle")}>
+          {t("settings.networkPane.restartBody")}
         </Alert>
       )}
       <SettingsSection
-        title="Reverse proxy"
-        description="What gonzbd believes about the proxy in front of it"
+        title={t("settings.networkPane.reverse.title")}
+        description={t("settings.networkPane.reverse.description")}
         footer={
           <Button
             size="sm"
@@ -99,28 +104,28 @@ export function NetworkPane({ push }: { push: Push }) {
                     : { trusted_proxies: lines(proxies) }),
                   ...(locked("public_url") ? {} : { public_url: pub.trim() }),
                 },
-                "Reverse proxy settings saved",
+                t("settings.networkPane.reverse.saved"),
               )
             }
           >
-            Save reverse proxy settings
+            {t("settings.networkPane.reverse.save")}
           </Button>
         }
-        footerNote="Applies after gonzbd restarts"
+        footerNote={t("settings.networkPane.reverse.footerNote")}
       >
         <SettingsRow
-          label="Trusted proxies"
+          label={t("settings.networkPane.trusted")}
           description={
             locked("trusted_proxies")
-              ? "Set with GONZBD_TRUSTED_PROXIES or the config file; change them there"
-              : "Addresses or CIDR ranges, one per line, whose X-Forwarded-For and X-Forwarded-Proto are believed. Applies after a restart"
+              ? t("settings.networkPane.trusted.locked")
+              : t("settings.networkPane.trusted.hint")
           }
         >
           <div className="gz-set-w--path">
             <Textarea
               mono
               rows={3}
-              aria-label="Trusted proxies"
+              aria-label={t("settings.networkPane.trusted")}
               placeholder="172.16.0.0/12"
               value={proxies}
               disabled={locked("trusted_proxies")}
@@ -133,18 +138,18 @@ export function NetworkPane({ push }: { push: Push }) {
           </div>
         </SettingsRow>
         <SettingsRow
-          label="Public URL"
+          label={t("settings.networkPane.publicUrl")}
           description={
             locked("public_url")
-              ? "Set with GONZBD_PUBLIC_URL or the config file; change it there"
-              : "The address people reach gonzbd at. Passkeys need it behind a reverse proxy. Applies after a restart"
+              ? t("settings.networkPane.publicUrl.locked")
+              : t("settings.networkPane.publicUrl.hint")
           }
         >
           <div className="gz-set-w--path">
             <Input
               size="sm"
               mono
-              aria-label="Public URL"
+              aria-label={t("settings.networkPane.publicUrl")}
               placeholder="https://downloads.example.com"
               value={pub}
               disabled={locked("public_url")}
@@ -157,15 +162,15 @@ export function NetworkPane({ push }: { push: Push }) {
           </div>
         </SettingsRow>
         <SettingsRow
-          label="Listen address"
-          description="Set with GONZBD_LISTEN; changing it needs a restart"
+          label={t("settings.networkPane.listen")}
+          description={t("settings.networkPane.listen.hint")}
         >
           <span className="gz-set-mono">{data.listen || "—"}</span>
         </SettingsRow>
       </SettingsSection>
       <SettingsSection
-        title="Web requests proxy"
-        description="A proxy for NZB URL fetches, webhooks and the update check. Usenet servers are not reached through it, see the news server proxy below"
+        title={t("settings.networkPane.web.title")}
+        description={t("settings.networkPane.web.description")}
         footer={
           <Button
             size="sm"
@@ -175,25 +180,25 @@ export function NetworkPane({ push }: { push: Push }) {
               void save(
                 { outbound_proxy: out.trim() },
                 out.trim()
-                  ? "Web requests proxy saved"
-                  : "Web requests proxy removed",
+                  ? t("settings.networkPane.web.saved")
+                  : t("settings.networkPane.web.removed"),
               )
             }
           >
-            Save web requests proxy
+            {t("settings.networkPane.web.save")}
           </Button>
         }
-        footerNote="Applies at once"
+        footerNote={t("settings.networkPane.web.footerNote")}
       >
         <SettingsRow
-          label="Proxy address"
-          description="http://, https:// or socks5://, with user:password@ when it asks for a sign-in. Leave empty for none"
+          label={t("settings.networkPane.proxyAddress")}
+          description={t("settings.networkPane.web.hint")}
         >
           <div className="gz-set-w--path">
             <Input
               size="sm"
               mono
-              aria-label="Web requests proxy"
+              aria-label={t("settings.networkPane.web.title")}
               placeholder="http://proxy.lan:3128"
               value={out}
               error={errors.outbound_proxy}
@@ -206,8 +211,8 @@ export function NetworkPane({ push }: { push: Push }) {
         </SettingsRow>
       </SettingsSection>
       <SettingsSection
-        title="News server proxy"
-        description="A SOCKS5 proxy for connections to news servers. A server can have its own proxy in its settings, which wins over this one. TLS stays end to end: the server certificate is checked against the news server's name"
+        title={t("settings.networkPane.news.title")}
+        description={t("settings.networkPane.news.description")}
         footer={
           <Button
             size="sm"
@@ -217,25 +222,25 @@ export function NetworkPane({ push }: { push: Push }) {
               void save(
                 { news_proxy: news.trim() },
                 news.trim()
-                  ? "News server proxy saved"
-                  : "News server proxy removed",
+                  ? t("settings.networkPane.news.saved")
+                  : t("settings.networkPane.news.removed"),
               )
             }
           >
-            Save news server proxy
+            {t("settings.networkPane.news.save")}
           </Button>
         }
-        footerNote="Servers reconnect through it at once"
+        footerNote={t("settings.networkPane.news.footerNote")}
       >
         <SettingsRow
-          label="Proxy address"
-          description="socks5://, with user:password@ when it asks for a sign-in. The password is masked here, which hides it from view but is not encryption. Leave empty for none"
+          label={t("settings.networkPane.proxyAddress")}
+          description={t("settings.networkPane.news.hint")}
         >
           <div className="gz-set-w--path">
             <Input
               size="sm"
               mono
-              aria-label="News server proxy"
+              aria-label={t("settings.networkPane.news.title")}
               placeholder="socks5://proxy.lan:1080"
               value={news}
               error={errors.news_proxy}

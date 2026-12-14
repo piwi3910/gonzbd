@@ -1,3 +1,4 @@
+import { t } from "../i18n/index.ts";
 import { useEffect, useId, useMemo, useRef, useState } from "react";
 import { Icon, Input } from "../ds/index.ts";
 import { formatZoneNow } from "./instance.ts";
@@ -6,8 +7,8 @@ import { formatZoneNow } from "./instance.ts";
 export function ZoneClock({ zone, label }: { zone: string; label?: string }) {
   const [now, setNow] = useState(() => new Date());
   useEffect(() => {
-    const t = setInterval(() => setNow(new Date()), 1000);
-    return () => clearInterval(t);
+    const timer = setInterval(() => setNow(new Date()), 1000);
+    return () => clearInterval(timer);
   }, []);
   const text = formatZoneNow(zone, now);
   if (!text) return null;
@@ -15,7 +16,7 @@ export function ZoneClock({ zone, label }: { zone: string; label?: string }) {
     <span
       className="gz-tz__clock"
       role="timer"
-      aria-label={label ?? "Current time"}
+      aria-label={label ?? t("settings.timeZoneField.currentTime")}
     >
       <Icon name="clock" size={13} />
       <span className="gz-tz__time">{text}</span>
@@ -30,7 +31,7 @@ export function TimeZonePicker({
   onChange,
   disabled,
   error,
-  label = "Time zone",
+  label = t("settings.timeZoneField.label"),
 }: {
   value: string;
   zones: string[];
@@ -123,12 +124,12 @@ export function TimeZonePicker({
           ref={listRef}
           id={listId}
           role="listbox"
-          aria-label={`${label} choices`}
+          aria-label={t("settings.timeZoneField.choices", { label })}
           className="gz-tz__list"
         >
           {shown.length === 0 && (
             <li className="gz-tz__none" role="presentation">
-              No zone matches
+              {t("settings.timeZoneField.none")}
             </li>
           )}
           {shown.map((z, i) => (

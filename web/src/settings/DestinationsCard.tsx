@@ -1,3 +1,4 @@
+import { t } from "../i18n/index.ts";
 import { useEffect, useState } from "react";
 import { api } from "../api/client.ts";
 import { Alert, Badge, Button, IconButton, Modal } from "../ds/index.ts";
@@ -52,12 +53,16 @@ function RemoteBackups({
       );
       push({
         tone: "good",
-        title: "Backup downloaded",
-        body: `${b.name} is in the backup list; check it and restore.`,
+        title: t("settings.destinationsCard.fetched"),
+        body: t("settings.destinationsCard.fetchedBody", { name: b.name }),
       });
       onFetched(it);
     } catch (e) {
-      push({ tone: "bad", title: "Could not download", body: errorText(e) });
+      push({
+        tone: "bad",
+        title: t("settings.destinationsCard.couldNotDownload"),
+        body: errorText(e),
+      });
     } finally {
       setBusy("");
     }
@@ -65,29 +70,29 @@ function RemoteBackups({
 
   return (
     <Modal
-      title={`Backups on ${dest.name}`}
-      description="Download one into the backup list, then restore it as usual."
+      title={t("settings.destinationsCard.remote.title", { name: dest.name })}
+      description={t("settings.destinationsCard.remote.description")}
       width={860}
       onClose={onClose}
       actions={
         <Button variant="secondary" onClick={onClose}>
-          Close
+          {t("common.close")}
         </Button>
       }
     >
       {error && (
-        <Alert tone="bad" title="Could not list the backups there">
+        <Alert tone="bad" title={t("settings.destinationsCard.couldNotList")}>
           {error}
         </Alert>
       )}
       {!error && !items && (
         <p className="gz-set-note" role="status">
-          Connecting to {dest.name}…
+          {t("settings.destinationsCard.connecting", { name: dest.name })}
         </p>
       )}
       {items && items.length === 0 && (
         <p className="gz-set-note">
-          No gonzbd backups are stored on this destination yet.
+          {t("settings.destinationsCard.noneStored")}
         </p>
       )}
       {items && items.length > 0 && (
@@ -95,31 +100,37 @@ function RemoteBackups({
           className="gz-set-box__scroll"
           tabIndex={0}
           role="region"
-          aria-label={`Backups on ${dest.name}, newest first`}
+          aria-label={t("settings.destinationsCard.remote.newestFirst", {
+            name: dest.name,
+          })}
         >
           <table
             className="az-table gz-t gz-set-table gz-set-fixed"
             style={{ width: "100%" }}
           >
             <caption className="sr-only">
-              Backups on {dest.name}, newest first
+              {t("settings.destinationsCard.remote.newestFirst", {
+                name: dest.name,
+              })}
             </caption>
             <thead>
               <tr>
                 <th scope="col" style={{ width: "38%" }}>
-                  File
+                  {t("settings.destinationsCard.col.file")}
                 </th>
                 <th scope="col" style={{ width: "17%" }}>
-                  Made
+                  {t("settings.destinationsCard.col.made")}
                 </th>
                 <th scope="col" className="gz-right" style={{ width: "10%" }}>
-                  Size
+                  {t("settings.destinationsCard.col.size")}
                 </th>
                 <th scope="col" style={{ width: "17%" }}>
-                  Kind
+                  {t("settings.destinationsCard.col.kind")}
                 </th>
                 <th scope="col" className="gz-right" style={{ width: "18%" }}>
-                  <span className="sr-only">Actions</span>
+                  <span className="sr-only">
+                    {t("settings.destinationsCard.col.actions")}
+                  </span>
                 </th>
               </tr>
             </thead>
@@ -152,10 +163,20 @@ function RemoteBackups({
                         variant="secondary"
                         icon="cloud-download"
                         disabled={busy !== ""}
-                        aria-label={`${b.local ? "Restore" : "Download"} ${b.name}`}
+                        aria-label={
+                          b.local
+                            ? t("settings.destinationsCard.restoreFile", {
+                                name: b.name,
+                              })
+                            : t("settings.destinationsCard.downloadFile", {
+                                name: b.name,
+                              })
+                        }
                         onClick={() => void fetchOne(b)}
                       >
-                        {b.local ? "Restore" : "Download"}
+                        {b.local
+                          ? t("settings.destinationsCard.restore")
+                          : t("settings.destinationsCard.download")}
                       </Button>
                     </td>
                   </tr>
@@ -196,12 +217,18 @@ export function DestinationsCard({
       });
       push({
         tone: "good",
-        title: "Upload started",
-        body: `The newest backup is being copied to ${d.name}.`,
+        title: t("settings.destinationsCard.uploadStarted"),
+        body: t("settings.destinationsCard.uploadStartedBody", {
+          name: d.name,
+        }),
       });
       window.setTimeout(reload, 4000);
     } catch (e) {
-      push({ tone: "bad", title: "Could not upload", body: errorText(e) });
+      push({
+        tone: "bad",
+        title: t("settings.destinationsCard.couldNotUpload"),
+        body: errorText(e),
+      });
     }
   }
 
@@ -210,10 +237,18 @@ export function DestinationsCard({
     if (!d) return;
     try {
       await api(`/api/v1/backup-destinations/${d.id}`, { method: "DELETE" });
-      push({ tone: "good", title: "Destination removed", body: d.name });
+      push({
+        tone: "good",
+        title: t("settings.destinationsCard.removed"),
+        body: d.name,
+      });
       reload();
     } catch (e) {
-      push({ tone: "bad", title: "Could not remove", body: errorText(e) });
+      push({
+        tone: "bad",
+        title: t("settings.destinationsCard.couldNotRemove"),
+        body: errorText(e),
+      });
     } finally {
       setDeleting(null);
     }
@@ -235,11 +270,11 @@ export function DestinationsCard({
   return (
     <>
       <Box
-        title="Remote destinations"
-        sub="Every backup is copied here after it is written, so a lost disk does not take the backups with it."
+        title={t("settings.destinationsCard.title")}
+        sub={t("settings.destinationsCard.sub")}
         actions={
           <Button size="sm" icon="plus" onClick={() => setEditing("new")}>
-            Add destination
+            {t("settings.destinationsCard.add")}
           </Button>
         }
       >
@@ -249,39 +284,42 @@ export function DestinationsCard({
               loading={list.loading}
               error={list.error}
               onRetry={list.reload}
-              what="the destinations"
+              what={t("settings.destinationsCard.what")}
             />
           </div>
         ) : list.data.destinations.length === 0 ? (
           <p className="gz-set-note" style={{ padding: "18px 22px" }}>
-            No remote destinations. Add an SFTP, FTP, SMB, S3, WebDAV or mounted
-            folder destination to keep copies off this server.
+            {t("settings.destinationsCard.empty")}
           </p>
         ) : (
           <div
             className="gz-set-box__scroll"
             tabIndex={0}
             role="region"
-            aria-label="Remote destinations"
+            aria-label={t("settings.destinationsCard.title")}
           >
             <table
               className="az-table gz-t gz-set-table gz-set-fixed"
               style={{ width: "100%" }}
             >
-              <caption className="sr-only">Remote destinations</caption>
+              <caption className="sr-only">
+                {t("settings.destinationsCard.title")}
+              </caption>
               <thead>
                 <tr>
                   <th scope="col" style={{ width: "36%" }}>
-                    Destination
+                    {t("settings.destinationsCard.col.destination")}
                   </th>
                   <th scope="col" style={{ width: "13%" }}>
-                    Type
+                    {t("settings.destinationsCard.col.type")}
                   </th>
                   <th scope="col" style={{ width: "33%" }}>
-                    Last upload
+                    {t("settings.destinationsCard.col.lastUpload")}
                   </th>
                   <th scope="col" className="gz-right" style={{ width: "18%" }}>
-                    <span className="sr-only">Actions</span>
+                    <span className="sr-only">
+                      {t("settings.destinationsCard.col.actions")}
+                    </span>
                   </th>
                 </tr>
               </thead>
@@ -296,7 +334,9 @@ export function DestinationsCard({
                           {!d.enabled && (
                             <>
                               {" "}
-                              <Badge tone="neutral">Off</Badge>
+                              <Badge tone="neutral">
+                                {t("settings.destinationsCard.off")}
+                              </Badge>
                             </>
                           )}
                         </div>
@@ -328,22 +368,30 @@ export function DestinationsCard({
                         <span className="gz-set-btnrow">
                           <IconButton
                             icon="cloud-upload"
-                            label={`Upload the newest backup to ${d.name}`}
+                            label={t("settings.destinationsCard.uploadNewest", {
+                              name: d.name,
+                            })}
                             onClick={() => void uploadNow(d)}
                           />
                           <IconButton
                             icon="history"
-                            label={`Backups on ${d.name}`}
+                            label={t("settings.destinationsCard.backupsOn", {
+                              name: d.name,
+                            })}
                             onClick={() => setBrowsing(d)}
                           />
                           <IconButton
                             icon="pencil"
-                            label={`Edit ${d.name}`}
+                            label={t("settings.destinationsCard.edit", {
+                              name: d.name,
+                            })}
                             onClick={() => setEditing(d)}
                           />
                           <IconButton
                             icon="trash-2"
-                            label={`Remove ${d.name}`}
+                            label={t("settings.destinationsCard.remove", {
+                              name: d.name,
+                            })}
                             onClick={() => setDeleting(d)}
                           />
                         </span>
@@ -371,25 +419,26 @@ export function DestinationsCard({
 
       {deleting && (
         <Modal
-          title={`Remove ${deleting.name}?`}
+          title={t("settings.destinationsCard.removeTitle", {
+            name: deleting.name,
+          })}
           onClose={() => setDeleting(null)}
           actions={
             <>
               <Button variant="ghost" onClick={() => setDeleting(null)}>
-                Cancel
+                {t("common.cancel")}
               </Button>
               <Button
                 variant="danger"
                 icon="trash-2"
                 onClick={() => void remove()}
               >
-                Remove destination
+                {t("settings.destinationsCard.removeButton")}
               </Button>
             </>
           }
         >
-          gonzbd stops copying backups there. The backups already stored on the
-          destination are not deleted.
+          {t("settings.destinationsCard.removeBody")}
         </Modal>
       )}
     </>

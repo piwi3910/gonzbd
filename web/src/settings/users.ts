@@ -1,3 +1,5 @@
+import { t } from "../i18n/index.ts";
+import { formatClock } from "../format.ts";
 // Types and wording for the Users pane (GONZBD-138).
 
 export type Role = "admin" | "viewer";
@@ -52,20 +54,48 @@ export interface SessionRow {
 export const SCOPES: { value: ClientScope; label: string; can: string }[] = [
   {
     value: "full",
-    label: "Full access",
-    can: "Full: add, queue, history, remove",
+    get label() {
+      return t("settings.users.scope.full.label");
+    },
+    get can() {
+      return t("settings.users.scope.full.can");
+    },
   },
-  { value: "add_only", label: "Add only", can: "Add only" },
-  { value: "read_only", label: "Read only", can: "Read only" },
+  {
+    value: "add_only",
+    get label() {
+      return t("settings.users.scope.addOnly.label");
+    },
+    get can() {
+      return t("settings.users.scope.addOnly.can");
+    },
+  },
+  {
+    value: "read_only",
+    get label() {
+      return t("settings.users.scope.readOnly.label");
+    },
+    get can() {
+      return t("settings.users.scope.readOnly.can");
+    },
+  },
   {
     value: "own_jobs_only",
-    label: "Add and read its own jobs",
-    can: "Add and read only",
+    get label() {
+      return t("settings.users.scope.ownJobs.label");
+    },
+    get can() {
+      return t("settings.users.scope.ownJobs.can");
+    },
   },
   {
     value: "metrics",
-    label: "Metrics only (Prometheus)",
-    can: "Reads /metrics only",
+    get label() {
+      return t("settings.users.scope.metrics.label");
+    },
+    get can() {
+      return t("settings.users.scope.metrics.can");
+    },
   },
 ];
 
@@ -76,43 +106,45 @@ export const scopeCan = (s: string) =>
 export function ago(
   iso: string | null | undefined,
   now = new Date(),
-  never = "never",
+  never = t("settings.users.ago.never"),
 ): string {
   if (!iso) return never;
-  const t = new Date(iso);
-  if (Number.isNaN(t.getTime())) return never;
-  const secs = (now.getTime() - t.getTime()) / 1000;
-  if (secs < 120) return "now";
+  const d = new Date(iso);
+  if (Number.isNaN(d.getTime())) return never;
+  const secs = (now.getTime() - d.getTime()) / 1000;
+  if (secs < 120) return t("settings.users.ago.now");
   const day = (x: Date) =>
     new Date(x.getFullYear(), x.getMonth(), x.getDate()).getTime();
-  const days = Math.round((day(now) - day(t)) / 86_400_000);
+  const days = Math.round((day(now) - day(d)) / 86_400_000);
   if (days <= 0) {
-    if (secs < 3600 * 3) return `${Math.floor(secs / 60)} min ago`;
-    return t.toLocaleTimeString("en-GB", {
-      hour: "2-digit",
-      minute: "2-digit",
-    });
+    if (secs < 3600 * 3) {
+      return t("settings.users.ago.minutes", { n: Math.floor(secs / 60) });
+    }
+    return formatClock(d);
   }
-  if (days === 1) return "yesterday";
-  return `${days} d ago`;
+  if (days === 1) return t("settings.users.ago.yesterday");
+  return t("settings.users.ago.days", { n: days });
 }
 
 /** "Passkey · 2 devices", "Password + TOTP" or "Password". */
 export function signInLabel(
   u: Pick<UserRow, "passkeys" | "totp"> & { tokenOnly?: boolean },
 ): string {
-  if (u.tokenOnly) return "Token only";
-  if (u.passkeys > 0)
-    return `Passkey · ${u.passkeys} ${u.passkeys === 1 ? "device" : "devices"}`;
-  return u.totp ? "Password + TOTP" : "Password";
+  if (u.tokenOnly) return t("settings.users.signIn.tokenOnly");
+  if (u.passkeys > 0) {
+    return t("settings.users.signIn.passkey", { count: u.passkeys });
+  }
+  return u.totp
+    ? t("settings.users.signIn.passwordTotp")
+    : t("settings.users.signIn.password");
 }
 
 /** "41 days ago" for the password row. */
 export function changedLabel(iso: string | undefined, now = new Date()) {
-  if (!iso) return "Never changed";
-  const t = new Date(iso);
-  if (Number.isNaN(t.getTime())) return "Never changed";
-  const days = Math.floor((now.getTime() - t.getTime()) / 86_400_000);
-  if (days <= 0) return "Changed today";
-  return `Changed ${days} ${days === 1 ? "day" : "days"} ago`;
+  if (!iso) return t("settings.users.changed.never");
+  const d = new Date(iso);
+  if (Number.isNaN(d.getTime())) return t("settings.users.changed.never");
+  const days = Math.floor((now.getTime() - d.getTime()) / 86_400_000);
+  if (days <= 0) return t("settings.users.changed.today");
+  return t("settings.users.changed.days", { count: days });
 }

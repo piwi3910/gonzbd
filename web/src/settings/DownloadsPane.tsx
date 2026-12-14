@@ -1,3 +1,4 @@
+import { t } from "../i18n/index.ts";
 import { useEffect, useRef, useState } from "react";
 import { api, ApiError } from "../api/client.ts";
 import type { Retention, Status } from "../api/types.ts";
@@ -70,7 +71,7 @@ function BandwidthSection({ push }: { push: Push }) {
       (e: unknown) =>
         push({
           tone: "bad",
-          title: "Could not load the limit",
+          title: t("settings.downloadsPane.couldNotLoadLimit"),
           body: errorText(e),
         }),
     );
@@ -79,7 +80,7 @@ function BandwidthSection({ push }: { push: Push }) {
   async function save() {
     const bytes = joinSpeed(amount ?? "", unit);
     if (bytes === null) {
-      setError("Enter a number, 0 or more. 0 means no limit.");
+      setError(t("settings.downloadsPane.limitError"));
       return;
     }
     setError("");
@@ -93,18 +94,25 @@ function BandwidthSection({ push }: { push: Push }) {
       push({
         tone: "good",
         title:
-          bytes === 0 ? "Bandwidth limit removed" : "Bandwidth limit saved",
+          bytes === 0
+            ? t("settings.downloadsPane.limitRemoved")
+            : t("settings.downloadsPane.limitSaved"),
       });
     } catch (err) {
       if (errorField(err) || err instanceof ApiError) setError(errorText(err));
-      else push({ tone: "bad", title: "Could not save", body: errorText(err) });
+      else
+        push({
+          tone: "bad",
+          title: t("common.couldNotSave"),
+          body: errorText(err),
+        });
     }
   }
 
   return (
     <SettingsSection
-      title="Bandwidth limit"
-      description="The most all downloads together may use. A schedule rule or the pause button changes this for a while; the schedule takes over again at its next time."
+      title={t("settings.downloadsPane.bandwidth.title")}
+      description={t("settings.downloadsPane.bandwidth.description")}
       form
       footer={
         <Button
@@ -113,26 +121,30 @@ function BandwidthSection({ push }: { push: Push }) {
           disabled={amount === null}
           onClick={() => void save()}
         >
-          Save bandwidth limit
+          {t("settings.downloadsPane.bandwidth.save")}
         </Button>
       }
     >
-      <div className="gz-set-grid" role="form" aria-label="Bandwidth limit">
+      <div
+        className="gz-set-grid"
+        role="form"
+        aria-label={t("settings.downloadsPane.bandwidth.title")}
+      >
         <Input
-          label="Limit"
+          label={t("settings.downloadsPane.limit")}
           mono
           inputMode="decimal"
           value={amount ?? ""}
           disabled={amount === null}
           error={error}
-          hint={error ? undefined : "0 means no limit."}
+          hint={error ? undefined : t("settings.downloadsPane.limit.hint")}
           onChange={(e) => {
             setEdited(true);
             setAmount(e.target.value);
           }}
         />
         <Select
-          label="Unit"
+          label={t("settings.downloadsPane.unit")}
           options={speedUnitLabels(mode)}
           value={unit}
           onChange={(e) => {
@@ -155,7 +167,12 @@ function CancelSection({ push }: { push: Push }) {
       (e: unknown) => {
         if (e instanceof ApiError && (e.status === 404 || e.status === 501))
           setUnavailable(true);
-        else push({ tone: "bad", title: "Could not load", body: errorText(e) });
+        else
+          push({
+            tone: "bad",
+            title: t("settings.downloadsPane.couldNotLoad"),
+            body: errorText(e),
+          });
       },
     );
   }, [push]);
@@ -166,16 +183,20 @@ function CancelSection({ push }: { push: Push }) {
         method: "PUT",
         body: { cancel_policy: policy },
       });
-      push({ tone: "good", title: "Cancel behaviour saved" });
+      push({ tone: "good", title: t("settings.downloadsPane.cancelSaved") });
     } catch (e) {
-      push({ tone: "bad", title: "Could not save", body: errorText(e) });
+      push({
+        tone: "bad",
+        title: t("common.couldNotSave"),
+        body: errorText(e),
+      });
     }
   }
 
   if (unavailable) return null;
   return (
     <SettingsSection
-      title="When a download is cancelled"
+      title={t("settings.downloadsPane.cancel.title")}
       footer={
         <Button
           size="sm"
@@ -183,23 +204,29 @@ function CancelSection({ push }: { push: Push }) {
           disabled={policy === null}
           onClick={() => void save()}
         >
-          Save cancel behaviour
+          {t("settings.downloadsPane.cancel.save")}
         </Button>
       }
     >
       <SettingsRow
-        label="Downloaded files"
-        description="Applies when the cancel request does not choose. Finished downloads are never touched."
+        label={t("settings.downloadsPane.files")}
+        description={t("settings.downloadsPane.files.hint")}
       >
         <div className="gz-set-w gz-set-w--260">
           <Select
             size="sm"
-            aria-label="Downloaded files"
+            aria-label={t("settings.downloadsPane.files")}
             value={policy ?? "retain"}
             disabled={policy === null}
             options={[
-              { value: "retain", label: "Keep the files already downloaded" },
-              { value: "delete", label: "Delete the files already downloaded" },
+              {
+                value: "retain",
+                label: t("settings.downloadsPane.files.retain"),
+              },
+              {
+                value: "delete",
+                label: t("settings.downloadsPane.files.delete"),
+              },
             ]}
             onChange={(e) => setPolicy(e.target.value)}
           />
@@ -222,7 +249,12 @@ function PropagationSection({ push }: { push: Push }) {
       (e: unknown) => {
         if (e instanceof ApiError && (e.status === 404 || e.status === 501))
           setUnavailable(true);
-        else push({ tone: "bad", title: "Could not load", body: errorText(e) });
+        else
+          push({
+            tone: "bad",
+            title: t("settings.downloadsPane.couldNotLoad"),
+            body: errorText(e),
+          });
       },
     );
   }, [push]);
@@ -230,7 +262,7 @@ function PropagationSection({ push }: { push: Push }) {
   async function save() {
     const raw = (minutes ?? "").trim();
     if (!/^\d+$/.test(raw) || Number(raw) > 1440) {
-      setError("Enter a whole number of minutes, 0 to 1440.");
+      setError(t("settings.downloadsPane.delayError"));
       return;
     }
     setError("");
@@ -243,20 +275,25 @@ function PropagationSection({ push }: { push: Push }) {
         tone: "good",
         title:
           Number(raw) === 0
-            ? "Very new posts are no longer held back"
-            : "Propagation delay saved",
+            ? t("settings.downloadsPane.delayOff")
+            : t("settings.downloadsPane.delaySaved"),
       });
     } catch (e) {
       if (errorField(e) || e instanceof ApiError) setError(errorText(e));
-      else push({ tone: "bad", title: "Could not save", body: errorText(e) });
+      else
+        push({
+          tone: "bad",
+          title: t("common.couldNotSave"),
+          body: errorText(e),
+        });
     }
   }
 
   if (unavailable) return null;
   return (
     <SettingsSection
-      title="Hold back very new posts"
-      description="A job whose newest article was posted less than this long ago waits in the queue, so every server has it before the download starts. The queue shows when it starts. Force priority and Force start skip the wait."
+      title={t("settings.downloadsPane.delay.title")}
+      description={t("settings.downloadsPane.delay.description")}
       footer={
         <Button
           size="sm"
@@ -264,20 +301,20 @@ function PropagationSection({ push }: { push: Push }) {
           disabled={minutes === null}
           onClick={() => void save()}
         >
-          Save propagation delay
+          {t("settings.downloadsPane.delay.save")}
         </Button>
       }
     >
       <SettingsRow
-        label="Propagation delay (minutes)"
-        description="0 holds nothing"
+        label={t("settings.downloadsPane.delay")}
+        description={t("settings.downloadsPane.delay.hint")}
       >
         <div className="gz-set-w gz-set-w--120">
           <Input
             size="sm"
             mono
             inputMode="numeric"
-            aria-label="Propagation delay (minutes)"
+            aria-label={t("settings.downloadsPane.delay")}
             disabled={minutes === null}
             value={minutes ?? ""}
             error={error}
@@ -301,7 +338,11 @@ function RetentionSection({ push }: { push: Push }) {
           count: String(r.history_retention_count),
         }),
       (e: unknown) =>
-        push({ tone: "bad", title: "Could not load", body: errorText(e) }),
+        push({
+          tone: "bad",
+          title: t("settings.downloadsPane.couldNotLoad"),
+          body: errorText(e),
+        }),
     );
   }, [push]);
 
@@ -309,8 +350,8 @@ function RetentionSection({ push }: { push: Push }) {
     if (!v) return;
     const whole = (s: string) => /^\d+$/.test(s.trim());
     const errs: Record<string, string> = {};
-    if (!whole(v.days)) errs.days = "Enter a whole number, 0 or more.";
-    if (!whole(v.count)) errs.count = "Enter a whole number, 0 or more.";
+    if (!whole(v.days)) errs.days = t("settings.downloadsPane.wholeError");
+    if (!whole(v.count)) errs.count = t("settings.downloadsPane.wholeError");
     setErrors(errs);
     if (Object.keys(errs).length > 0) return;
     try {
@@ -321,16 +362,23 @@ function RetentionSection({ push }: { push: Push }) {
           history_retention_count: Number(v.count),
         },
       });
-      push({ tone: "good", title: "History retention saved" });
+      push({
+        tone: "good",
+        title: t("settings.downloadsPane.retentionSaved"),
+      });
     } catch (e) {
-      push({ tone: "bad", title: "Could not save", body: errorText(e) });
+      push({
+        tone: "bad",
+        title: t("common.couldNotSave"),
+        body: errorText(e),
+      });
     }
   }
 
   return (
     <SettingsSection
-      title="History retention"
-      description="Old entries are removed from History automatically. Downloaded files in your complete folder are never deleted. 0 keeps everything."
+      title={t("settings.downloadsPane.retention.title")}
+      description={t("settings.downloadsPane.retention.description")}
       footer={
         <Button
           size="sm"
@@ -338,20 +386,20 @@ function RetentionSection({ push }: { push: Push }) {
           disabled={!v}
           onClick={() => void save()}
         >
-          Save history retention
+          {t("settings.downloadsPane.retention.save")}
         </Button>
       }
     >
       <SettingsRow
-        label="Keep entries for (days)"
-        description="Older entries go"
+        label={t("settings.downloadsPane.keepDays")}
+        description={t("settings.downloadsPane.keepDays.hint")}
       >
         <div className="gz-set-w gz-set-w--120">
           <Input
             size="sm"
             mono
             inputMode="numeric"
-            aria-label="Keep entries for (days)"
+            aria-label={t("settings.downloadsPane.keepDays")}
             disabled={!v}
             value={v?.days ?? ""}
             error={errors.days}
@@ -360,15 +408,15 @@ function RetentionSection({ push }: { push: Push }) {
         </div>
       </SettingsRow>
       <SettingsRow
-        label="Keep at most (entries)"
-        description="The oldest entries go first"
+        label={t("settings.downloadsPane.keepCount")}
+        description={t("settings.downloadsPane.keepCount.hint")}
       >
         <div className="gz-set-w gz-set-w--120">
           <Input
             size="sm"
             mono
             inputMode="numeric"
-            aria-label="Keep at most (entries)"
+            aria-label={t("settings.downloadsPane.keepCount")}
             disabled={!v}
             value={v?.count ?? ""}
             error={errors.count}

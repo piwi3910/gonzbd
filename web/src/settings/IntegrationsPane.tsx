@@ -11,6 +11,7 @@ import {
 } from "../ds/index.ts";
 import { api, type SessionState } from "../api/client.ts";
 import { formatClock } from "../format.ts";
+import { t } from "../i18n/index.ts";
 import type { Push } from "./common.tsx";
 import { errorField, errorText } from "./helpers.ts";
 import { useLoad } from "./hooks.ts";
@@ -76,7 +77,10 @@ export function useReadOnly(): boolean {
 
 const hostText = () => {
   const { hostname, port, protocol } = window.location;
-  return `host ${hostname || "gonzbd"}, port ${port || (protocol === "https:" ? "443" : "80")}`;
+  return t("settings.integrationsPane.host", {
+    host: hostname || "gonzbd",
+    port: port || (protocol === "https:" ? "443" : "80"),
+  });
 };
 
 export function SonarrSection({
@@ -146,11 +150,16 @@ export function SonarrSection({
         },
       );
       settings.set(next);
-      push({ tone: "good", title: "API access settings saved" });
+      push({ tone: "good", title: t("settings.integrationsPane.saved") });
     } catch (e) {
       if (errorField(e) === "path_mappings") setError(errorText(e));
       else if (errorField(e) === "local_folders") setFolderError(errorText(e));
-      else push({ tone: "bad", title: "Could not save", body: errorText(e) });
+      else
+        push({
+          tone: "bad",
+          title: t("common.couldNotSave"),
+          body: errorText(e),
+        });
     } finally {
       setBusy(false);
     }
@@ -162,31 +171,41 @@ export function SonarrSection({
   return (
     <>
       <SettingsSection
-        title="API access"
-        description={`Other tools reach gonzbd through its API at ${hostText()}, with the key below.`}
+        title={t("settings.integrationsPane.title")}
+        description={t("settings.integrationsPane.description", {
+          where: hostText(),
+        })}
         footer={
           <Button
             size="sm"
             icon="check"
-            aria-label="Save API access settings"
+            aria-label={t("settings.integrationsPane.save.aria")}
             disabled={busy || viewer || !loaded}
             onClick={() => void save()}
           >
-            Save
+            {t("common.save")}
           </Button>
         }
-        footerNote={lastSeen ? `Last seen: ${lastSeen}` : "No client seen yet"}
+        footerNote={
+          lastSeen
+            ? t("settings.integrationsPane.lastSeen", { list: lastSeen })
+            : t("settings.integrationsPane.noClient")
+        }
       >
         <SettingsRow
-          label="Clients seen"
-          description={`Tools that called the API in the last ${window_} h`}
+          label={t("settings.integrationsPane.clientsSeen")}
+          description={t("settings.integrationsPane.clientsSeen.hint", {
+            hours: window_,
+          })}
         >
           <span className="gz-set-badges">
             {clients.error && (
               <span className="gz-set-err">{clients.error}</span>
             )}
             {!clients.error && !clients.loading && seen.length === 0 && (
-              <span className="gz-set-note">None yet</span>
+              <span className="gz-set-note">
+                {t("settings.integrationsPane.noneYet")}
+              </span>
             )}
             {seen.map((c) => {
               const fresh = new Date(c.last_seen).getTime() >= cutoff;
@@ -204,7 +223,7 @@ export function SonarrSection({
           </span>
         </SettingsRow>
         {keys.error && (
-          <Alert tone="bad" title="Could not load the API keys">
+          <Alert tone="bad" title={t("settings.integrationsPane.keysFailed")}>
             {keys.error}
           </Alert>
         )}
@@ -212,24 +231,27 @@ export function SonarrSection({
           <KeyRow key={k.scope} k={k} state={keys} />
         ))}
         {settings.error && (
-          <Alert tone="bad" title="Could not load these settings">
+          <Alert
+            tone="bad"
+            title={t("settings.integrationsPane.settingsFailed")}
+          >
             {settings.error}
           </Alert>
         )}
         <SettingsRow
-          label="Report failures"
-          description="Failed jobs are reported as failed through the API, so the tool that added them can pick another release"
+          label={t("settings.integrationsPane.report")}
+          description={t("settings.integrationsPane.report.hint")}
         >
           <Switch
             checked={report}
             disabled={viewer}
-            aria-label="Report failures"
+            aria-label={t("settings.integrationsPane.report")}
             onChange={(e) => setReport(e.target.checked)}
           />
         </SettingsRow>
         <SettingsRow
-          label="Path seen by the tool"
-          description="When the tool's container mounts downloads elsewhere"
+          label={t("settings.integrationsPane.pathSeen")}
+          description={t("settings.integrationsPane.pathSeen.hint")}
         >
           <div className="gz-set-inline gz-set-inline--nowrap">
             <div className="gz-set-w--path" ref={pathRef}>
@@ -240,13 +262,13 @@ export function SonarrSection({
                 placeholder={completeDir || "/data/usenet/complete"}
                 disabled={viewer || !completeDir}
                 error={error && extras.length === 0 ? error : undefined}
-                aria-label="Path seen by the tool"
+                aria-label={t("settings.integrationsPane.pathSeen")}
                 onChange={(e) => setPrimary(e.target.value)}
               />
             </div>
             <IconButton
               icon="plus"
-              label="Add another path mapping"
+              label={t("settings.integrationsPane.addMapping")}
               disabled={viewer}
               onClick={() => setExtras((xs) => [...xs, { from: "", to: "" }])}
             />
@@ -255,8 +277,8 @@ export function SonarrSection({
         {extras.map((m, i) => (
           <SettingsRow
             key={i}
-            label="Another path"
-            description="Longest matching gonzbd path wins"
+            label={t("settings.integrationsPane.anotherPath")}
+            description={t("settings.integrationsPane.anotherPath.hint")}
           >
             <div className="gz-set-inline gz-set-inline--nowrap">
               <div className="gz-set-w--path">
@@ -266,7 +288,9 @@ export function SonarrSection({
                   value={m.from}
                   placeholder="/downloads/tv"
                   disabled={viewer}
-                  aria-label={`gonzbd path ${i + 1}`}
+                  aria-label={t("settings.integrationsPane.gonzbdPath.n", {
+                    n: i + 1,
+                  })}
                   onChange={(e) => setExtra(i, { from: e.target.value })}
                 />
               </div>
@@ -277,13 +301,17 @@ export function SonarrSection({
                   value={m.to}
                   placeholder="/tv"
                   disabled={viewer}
-                  aria-label={`Path seen by the tool ${i + 1}`}
+                  aria-label={t("settings.integrationsPane.pathSeen.n", {
+                    n: i + 1,
+                  })}
                   onChange={(e) => setExtra(i, { to: e.target.value })}
                 />
               </div>
               <IconButton
                 icon="x"
-                label={`Remove path mapping ${i + 1}`}
+                label={t("settings.integrationsPane.removeMapping", {
+                  n: i + 1,
+                })}
                 disabled={viewer}
                 onClick={() => setExtras((xs) => xs.filter((_, j) => j !== i))}
               />
@@ -291,18 +319,21 @@ export function SonarrSection({
           </SettingsRow>
         ))}
         <SettingsRow
-          label="Extra folders the API may add files from"
-          description="Besides the watched, incomplete and complete folders; for tools that add NZB files by path"
+          label={t("settings.integrationsPane.extraFolders")}
+          description={t("settings.integrationsPane.extraFolders.hint")}
         >
           <IconButton
             icon="plus"
-            label="Add an extra folder"
+            label={t("settings.integrationsPane.addFolder")}
             disabled={viewer}
             onClick={() => setFolders((fs) => [...fs, ""])}
           />
         </SettingsRow>
         {folders.map((f, i) => (
-          <SettingsRow key={i} label="Extra folder">
+          <SettingsRow
+            key={i}
+            label={t("settings.integrationsPane.extraFolder")}
+          >
             <div className="gz-set-inline gz-set-inline--nowrap">
               <div className="gz-set-w--path">
                 <PathInput
@@ -311,7 +342,9 @@ export function SonarrSection({
                   value={f}
                   placeholder="/data/nzbs"
                   disabled={viewer}
-                  aria-label={`Extra folder ${i + 1}`}
+                  aria-label={t("settings.integrationsPane.extraFolder.n", {
+                    n: i + 1,
+                  })}
                   onChange={(e) =>
                     setFolders((fs) =>
                       fs.map((x, j) => (j === i ? e.target.value : x)),
@@ -321,7 +354,9 @@ export function SonarrSection({
               </div>
               <IconButton
                 icon="x"
-                label={`Remove extra folder ${i + 1}`}
+                label={t("settings.integrationsPane.removeFolder", {
+                  n: i + 1,
+                })}
                 disabled={viewer}
                 onClick={() => setFolders((fs) => fs.filter((_, j) => j !== i))}
               />

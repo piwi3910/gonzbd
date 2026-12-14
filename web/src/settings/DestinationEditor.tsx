@@ -1,3 +1,4 @@
+import { t } from "../i18n/index.ts";
 import { useState } from "react";
 import { api, ApiError } from "../api/client.ts";
 import {
@@ -28,12 +29,9 @@ import {
 } from "./destinations.ts";
 import { errorText } from "./helpers.ts";
 
-const STEP_LABEL: Record<string, string> = {
-  connect: "Connect and sign in",
-  write: "Write a test file",
-  read: "Read it back",
-  delete: "Delete it",
-};
+// i18n: settings.destinationEditor.step.*
+const stepLabel = (n: "connect" | "write" | "read" | "delete"): string =>
+  t(`settings.destinationEditor.step.${n}`);
 
 /** The editor of one destination: the add form and the edit form. */
 export function DestinationEditor({
@@ -105,8 +103,7 @@ export function DestinationEditor({
   async function save() {
     const local = validate(f);
     if (f.kind === "sftp" && !c.host_key)
-      local.host_key =
-        "Test the connection first: the host key it shows is pinned.";
+      local.host_key = t("settings.destinationEditor.hostKeyFirst");
     setErrors(local);
     setError("");
     if (Object.keys(local).length > 0) return;
@@ -120,7 +117,9 @@ export function DestinationEditor({
       );
       push({
         tone: "good",
-        title: isNew ? "Destination added" : "Destination saved",
+        title: isNew
+          ? t("settings.destinationEditor.added")
+          : t("settings.destinationEditor.savedToast"),
         body: f.name.trim(),
       });
       onSaved();
@@ -141,13 +140,17 @@ export function DestinationEditor({
 
   return (
     <SettingsSection
-      title={isNew ? "Add destination" : `Edit destination · ${dest.name}`}
+      title={
+        isNew
+          ? t("settings.destinationEditor.addTitle")
+          : t("settings.destinationEditor.editTitle", { name: dest.name })
+      }
       form
       footer={
         <>
           <span className="gz-grow" />
           <Button variant="secondary" size="sm" onClick={onClose}>
-            Cancel
+            {t("common.cancel")}
           </Button>
           <Button
             size="sm"
@@ -155,26 +158,26 @@ export function DestinationEditor({
             disabled={busy}
             onClick={() => void save()}
           >
-            Save
+            {t("common.save")}
           </Button>
         </>
       }
     >
       {error && (
-        <Alert tone="bad" title="Could not save the destination">
+        <Alert tone="bad" title={t("settings.destinationEditor.couldNotSave")}>
           {error}
         </Alert>
       )}
       <div className="gz-hook-grid">
         <Input
-          label="Name"
+          label={t("settings.destinationEditor.name")}
           value={f.name}
           error={err("name")}
-          placeholder="NAS, offsite bucket"
+          placeholder={t("settings.destinationEditor.name.placeholder")}
           onChange={(e) => setF({ ...f, name: e.target.value })}
         />
         <Select
-          label="Type"
+          label={t("settings.destinationEditor.type")}
           value={f.kind}
           disabled={!isNew}
           options={DEST_KINDS.map((d) => ({ value: d.kind, label: d.label }))}
@@ -186,12 +189,12 @@ export function DestinationEditor({
       {f.kind === "folder" && (
         <div className="gz-hook-grid">
           <PathInput
-            label="Folder"
+            label={t("settings.destinationEditor.folder")}
             mono
             value={c.path ?? ""}
             error={err("path")}
             placeholder="/mnt/nas/gonzbd-backups"
-            hint="For NFS, mount the export into the container (a Docker volume or a Kubernetes volume) and choose the mount here"
+            hint={t("settings.destinationEditor.folder.hint")}
             onChange={(e) => setC({ path: e.target.value })}
           />
         </div>
@@ -200,7 +203,7 @@ export function DestinationEditor({
       {(f.kind === "sftp" || f.kind === "ftp" || f.kind === "smb") && (
         <div className="gz-hook-grid">
           <Input
-            label="Host"
+            label={t("settings.destinationEditor.host")}
             value={c.host ?? ""}
             error={err("host")}
             placeholder="nas.lan"
@@ -208,7 +211,7 @@ export function DestinationEditor({
             onChange={(e) => setC({ host: e.target.value.trim() })}
           />
           <Input
-            label="Port"
+            label={t("settings.destinationEditor.port")}
             mono
             inputMode="numeric"
             value={c.port ? String(c.port) : ""}
@@ -229,38 +232,42 @@ export function DestinationEditor({
           {f.kind === "smb" && (
             <>
               <Input
-                label="Share"
+                label={t("settings.destinationEditor.share")}
                 value={c.share ?? ""}
                 error={err("share")}
                 placeholder="backups"
                 onChange={(e) => setC({ share: e.target.value })}
               />
               <Input
-                label="Domain"
+                label={t("settings.destinationEditor.domain")}
                 value={c.domain ?? ""}
-                hint="Optional"
+                hint={t("settings.destinationEditor.optional")}
                 onChange={(e) => setC({ domain: e.target.value })}
               />
             </>
           )}
           <Input
-            label="User name"
+            label={t("settings.destinationEditor.userName")}
             value={c.username ?? ""}
             error={err("username")}
             autoComplete="off"
-            hint={f.kind === "ftp" ? "Empty for an anonymous login" : undefined}
+            hint={
+              f.kind === "ftp"
+                ? t("settings.destinationEditor.userName.ftpHint")
+                : undefined
+            }
             onChange={(e) => setC({ username: e.target.value })}
           />
           <Input
             label={
               f.kind === "smb" || f.kind === "ftp"
-                ? "Directory in the share"
-                : "Directory"
+                ? t("settings.destinationEditor.dirInShare")
+                : t("settings.destinationEditor.dir")
             }
             mono
             value={c.path ?? ""}
             placeholder="/gonzbd/backups"
-            hint="Created when it does not exist"
+            hint={t("settings.destinationEditor.dir.hint")}
             onChange={(e) => setC({ path: e.target.value })}
           />
         </div>
@@ -271,47 +278,53 @@ export function DestinationEditor({
           <div className="gz-hook-grid">
             <div className="az-field">
               <span className="az-field__label" id="dest-auth">
-                Sign in with
+                {t("settings.destinationEditor.signInWith")}
               </span>
               <SegmentedControl
-                aria-label="Sign in with"
+                aria-label={t("settings.destinationEditor.signInWith")}
                 value={f.auth}
                 options={[
-                  { value: "password", label: "Password" },
-                  { value: "key", label: "Private key" },
+                  {
+                    value: "password",
+                    label: t("settings.destinationEditor.auth.password"),
+                  },
+                  {
+                    value: "key",
+                    label: t("settings.destinationEditor.auth.key"),
+                  },
                 ]}
                 onChange={(v) => setF({ ...f, auth: v as DestForm["auth"] })}
               />
             </div>
             {f.auth === "password" ? (
               <Input
-                label="Password"
+                label={t("settings.destinationEditor.password")}
                 type="password"
                 autoComplete="off"
                 value={f.secrets.password}
                 error={err("password")}
                 hint={
                   f.secrets.password === MASKED
-                    ? "Stored; type a new one to replace it"
+                    ? t("settings.destinationEditor.password.stored")
                     : undefined
                 }
                 onChange={(e) => setS({ password: e.target.value })}
               />
             ) : (
               <Input
-                label="Key passphrase"
+                label={t("settings.destinationEditor.keyPassphrase")}
                 type="password"
                 autoComplete="off"
                 value={f.secrets.key_passphrase}
                 error={err("key_passphrase")}
-                hint="Only when the key is encrypted"
+                hint={t("settings.destinationEditor.keyPassphrase.hint")}
                 onChange={(e) => setS({ key_passphrase: e.target.value })}
               />
             )}
           </div>
           {f.auth === "key" && (
             <Textarea
-              label="Private key"
+              label={t("settings.destinationEditor.privateKey")}
               mono
               rows={5}
               spellCheck={false}
@@ -321,17 +334,22 @@ export function DestinationEditor({
               placeholder="-----BEGIN OPENSSH PRIVATE KEY-----"
               hint={
                 f.secrets.private_key === MASKED
-                  ? "Stored; paste a new key to replace it"
-                  : "Stored as a secret and never shown again"
+                  ? t("settings.destinationEditor.privateKey.stored")
+                  : t("settings.destinationEditor.privateKey.hint")
               }
               onChange={(e) => setS({ private_key: e.target.value })}
             />
           )}
           <div className="gz-dest-pin">
-            <span className="az-field__label">Pinned host key</span>
+            <span className="az-field__label">
+              {t("settings.destinationEditor.pinned")}
+            </span>
             {c.host_key ? (
               <>
-                <code className="gz-mono" aria-label="Pinned host key">
+                <code
+                  className="gz-mono"
+                  aria-label={t("settings.destinationEditor.pinned")}
+                >
                   {c.host_key}
                 </code>
                 <Button
@@ -342,13 +360,12 @@ export function DestinationEditor({
                     setResult(null);
                   }}
                 >
-                  Forget
+                  {t("settings.destinationEditor.forget")}
                 </Button>
               </>
             ) : (
               <span className="gz-set-note">
-                Not pinned yet. Test the connection: the key the server shows is
-                pinned, and a different key is refused from then on.
+                {t("settings.destinationEditor.notPinned")}
               </span>
             )}
             {err("host_key") && (
@@ -361,29 +378,38 @@ export function DestinationEditor({
       {f.kind === "ftp" && (
         <div className="gz-hook-grid">
           <Select
-            label="Security"
+            label={t("settings.destinationEditor.security")}
             value={c.tls ?? "none"}
             options={[
-              { value: "none", label: "None (plain FTP)" },
-              { value: "explicit", label: "Explicit TLS (AUTH TLS)" },
-              { value: "implicit", label: "Implicit TLS (FTPS, port 990)" },
+              {
+                value: "none",
+                label: t("settings.destinationEditor.tls.none"),
+              },
+              {
+                value: "explicit",
+                label: t("settings.destinationEditor.tls.explicit"),
+              },
+              {
+                value: "implicit",
+                label: t("settings.destinationEditor.tls.implicit"),
+              },
             ]}
             hint={
               c.tls === "none" || !c.tls
-                ? "Plain FTP sends the password unencrypted"
-                : "The certificate is checked against the system roots"
+                ? t("settings.destinationEditor.tls.plainHint")
+                : t("settings.destinationEditor.tls.checkedHint")
             }
             onChange={(e) => setC({ tls: e.target.value as DestConfig["tls"] })}
           />
           <Input
-            label="Password"
+            label={t("settings.destinationEditor.password")}
             type="password"
             autoComplete="off"
             value={f.secrets.password}
             error={err("password")}
             hint={
               f.secrets.password === MASKED
-                ? "Stored; type a new one to replace it"
+                ? t("settings.destinationEditor.password.stored")
                 : undefined
             }
             onChange={(e) => setS({ password: e.target.value })}
@@ -394,14 +420,14 @@ export function DestinationEditor({
       {f.kind === "smb" && (
         <div className="gz-hook-grid">
           <Input
-            label="Password"
+            label={t("settings.destinationEditor.password")}
             type="password"
             autoComplete="off"
             value={f.secrets.password}
             error={err("password")}
             hint={
               f.secrets.password === MASKED
-                ? "Stored; type a new one to replace it"
+                ? t("settings.destinationEditor.password.stored")
                 : undefined
             }
             onChange={(e) => setS({ password: e.target.value })}
@@ -412,39 +438,39 @@ export function DestinationEditor({
       {f.kind === "s3" && (
         <div className="gz-hook-grid">
           <Input
-            label="Endpoint"
+            label={t("settings.destinationEditor.endpoint")}
             mono
             value={c.endpoint ?? ""}
             error={err("endpoint")}
             placeholder="s3.us-west-004.backblazeb2.com"
-            hint="Empty for AWS. MinIO, Backblaze B2, Wasabi and Cloudflare R2 have their own"
+            hint={t("settings.destinationEditor.endpoint.hint")}
             onChange={(e) => setC({ endpoint: e.target.value.trim() })}
           />
           <Input
-            label="Region"
+            label={t("settings.destinationEditor.region")}
             mono
             value={c.region ?? ""}
             placeholder="us-east-1"
-            hint="auto for Cloudflare R2"
+            hint={t("settings.destinationEditor.region.hint")}
             onChange={(e) => setC({ region: e.target.value.trim() })}
           />
           <Input
-            label="Bucket"
+            label={t("settings.destinationEditor.bucket")}
             mono
             value={c.bucket ?? ""}
             error={err("bucket")}
             onChange={(e) => setC({ bucket: e.target.value.trim() })}
           />
           <Input
-            label="Prefix"
+            label={t("settings.destinationEditor.prefix")}
             mono
             value={c.path ?? ""}
             placeholder="gonzbd/"
-            hint="Backups go under this key prefix"
+            hint={t("settings.destinationEditor.prefix.hint")}
             onChange={(e) => setC({ path: e.target.value })}
           />
           <Input
-            label="Access key"
+            label={t("settings.destinationEditor.accessKey")}
             mono
             autoComplete="off"
             value={c.access_key ?? ""}
@@ -452,20 +478,20 @@ export function DestinationEditor({
             onChange={(e) => setC({ access_key: e.target.value.trim() })}
           />
           <Input
-            label="Secret key"
+            label={t("settings.destinationEditor.secretKey")}
             type="password"
             autoComplete="off"
             value={f.secrets.secret_key}
             error={err("secret_key")}
             hint={
               f.secrets.secret_key === MASKED
-                ? "Stored; type a new one to replace it"
+                ? t("settings.destinationEditor.password.stored")
                 : undefined
             }
             onChange={(e) => setS({ secret_key: e.target.value })}
           />
           <Switch
-            label="Path-style addressing"
+            label={t("settings.destinationEditor.pathStyle")}
             checked={!!c.path_style}
             onChange={(e) => setC({ path_style: e.target.checked })}
           />
@@ -475,30 +501,30 @@ export function DestinationEditor({
       {f.kind === "webdav" && (
         <div className="gz-hook-grid">
           <Input
-            label="Address"
+            label={t("settings.destinationEditor.address")}
             mono
             value={c.url ?? ""}
             error={err("url")}
             placeholder="https://dav.example.com/backups"
             autoComplete="off"
-            hint="The collection the backups are kept in; created when missing"
+            hint={t("settings.destinationEditor.address.hint")}
             onChange={(e) => setC({ url: e.target.value.trim() })}
           />
           <Input
-            label="User name"
+            label={t("settings.destinationEditor.userName")}
             value={c.username ?? ""}
             autoComplete="off"
             onChange={(e) => setC({ username: e.target.value })}
           />
           <Input
-            label="Password"
+            label={t("settings.destinationEditor.password")}
             type="password"
             autoComplete="off"
             value={f.secrets.password}
             error={err("password")}
             hint={
               f.secrets.password === MASKED
-                ? "Stored; type a new one to replace it"
+                ? t("settings.destinationEditor.password.stored")
                 : undefined
             }
             onChange={(e) => setS({ password: e.target.value })}
@@ -511,17 +537,17 @@ export function DestinationEditor({
       f.kind === "webdav" ? (
         <div className="gz-hook-grid">
           <Input
-            label="Certificate pin"
+            label={t("settings.destinationEditor.certPin")}
             mono
             value={c.cert_pin ?? ""}
             error={err("cert_pin")}
-            placeholder="SHA-256 of the server certificate"
-            hint="Optional: trust only this certificate, for a server with a self-signed one"
+            placeholder={t("settings.destinationEditor.certPin.placeholder")}
+            hint={t("settings.destinationEditor.certPin.hint")}
             onChange={(e) => setC({ cert_pin: e.target.value.trim() })}
           />
           <Switch
-            label="Do not verify the certificate"
-            hint="Anyone on the network can then read the traffic"
+            label={t("settings.destinationEditor.skipVerify")}
+            hint={t("settings.destinationEditor.skipVerify.hint")}
             checked={!!c.skip_verify}
             onChange={(e) => setC({ skip_verify: e.target.checked })}
           />
@@ -530,43 +556,41 @@ export function DestinationEditor({
 
       <div className="gz-hook-grid">
         <Input
-          label="Keep the newest"
+          label={t("settings.destinationEditor.keepNewest")}
           mono
           inputMode="numeric"
           value={f.keep_count}
           error={err("keep_count")}
-          placeholder="No limit"
-          hint="Backups"
+          placeholder={t("settings.destinationEditor.noLimit")}
+          hint={t("settings.destinationEditor.keepNewest.hint")}
           onChange={(e) => setF({ ...f, keep_count: e.target.value })}
         />
         <Input
-          label="Keep for"
+          label={t("settings.destinationEditor.keepFor")}
           mono
           inputMode="numeric"
           value={f.keep_days}
           error={err("keep_days")}
-          placeholder="No limit"
-          hint="Days. With both set, a backup is kept when either keeps it"
+          placeholder={t("settings.destinationEditor.noLimit")}
+          hint={t("settings.destinationEditor.keepFor.hint")}
           onChange={(e) => setF({ ...f, keep_days: e.target.value })}
         />
       </div>
       <p className="gz-set-note">
-        Retention deletes only gonzbd's own backup files there, never the newest
-        one or the backup made before an upgrade.{" "}
         {f.kind === "s3" || f.kind === "webdav"
-          ? "This destination goes through the outbound proxy."
+          ? t("settings.destinationEditor.retention.proxy")
           : f.kind === "folder"
-            ? "A folder is written directly."
-            : "This destination connects directly; the outbound proxy does not apply."}
+            ? t("settings.destinationEditor.retention.folder")
+            : t("settings.destinationEditor.retention.direct")}
       </p>
       <div className="gz-set-switches">
         <Switch
-          label="Enabled"
+          label={t("settings.destinationEditor.enabled")}
           checked={f.enabled}
           onChange={(e) => setF({ ...f, enabled: e.target.checked })}
         />
         <Switch
-          label="Also upload the backup made before an upgrade"
+          label={t("settings.destinationEditor.beforeUpgrade")}
           checked={f.before_upgrade}
           onChange={(e) => setF({ ...f, before_upgrade: e.target.checked })}
         />
@@ -580,14 +604,16 @@ export function DestinationEditor({
           disabled={testing}
           onClick={() => void test()}
         >
-          {testing ? "Testing…" : "Test connection"}
+          {testing
+            ? t("settings.destinationEditor.testing")
+            : t("settings.destinationEditor.testConnection")}
         </Button>
       </div>
       {result && (
         <div
           className="gz-dest-test"
           role="status"
-          aria-label="Connection test result"
+          aria-label={t("settings.destinationEditor.testResult")}
         >
           <ul>
             {(["connect", "write", "read", "delete"] as const).map((n) => {
@@ -597,7 +623,7 @@ export function DestinationEditor({
                   <Icon
                     name={s ? (s.ok ? "circle-check" : "circle-x") : "minus"}
                   />
-                  <span>{STEP_LABEL[n]}</span>
+                  <span>{stepLabel(n)}</span>
                   {s?.error && <small>{s.error}</small>}
                 </li>
               );
@@ -605,45 +631,51 @@ export function DestinationEditor({
           </ul>
           {result.ok && (
             <p className="gz-set-note">
-              The destination works: a test file was written, read back and
-              deleted.
+              {t("settings.destinationEditor.works")}
             </p>
           )}
           {f.kind === "sftp" && result.host_key && (
             <p className="gz-set-note">
-              Host key <code className="gz-mono">{result.host_key}</code>
-              {c.host_key === result.host_key ? " is pinned." : "."}
+              {c.host_key === result.host_key
+                ? t("settings.destinationEditor.hostKeyPinned", {
+                    key: result.host_key,
+                  })
+                : t("settings.destinationEditor.hostKeyShown", {
+                    key: result.host_key,
+                  })}
             </p>
           )}
           {hostKeyDiffers && (
-            <Alert tone="bad" title="The server's host key changed">
-              <p>
-                It presented a different key than the one pinned. If you
-                reinstalled the server, pin the new key; otherwise someone may
-                be intercepting the connection.
-              </p>
+            <Alert
+              tone="bad"
+              title={t("settings.destinationEditor.hostKeyChanged")}
+            >
+              <p>{t("settings.destinationEditor.hostKeyChanged.body")}</p>
               <Button
                 size="sm"
                 variant="secondary"
                 onClick={() => setC({ host_key: result.host_key })}
               >
-                Pin the new key
+                {t("settings.destinationEditor.pinNewKey")}
               </Button>
             </Alert>
           )}
           {certOffer && (
-            <Alert tone="warn" title="Certificate not trusted">
+            <Alert
+              tone="warn"
+              title={t("settings.destinationEditor.certNotTrusted")}
+            >
               <p>
-                The server's certificate has the SHA-256{" "}
-                <code className="gz-mono">{result.certificate}</code>. If that
-                is the one you expect, pin it to trust it.
+                {t("settings.destinationEditor.certNotTrusted.body", {
+                  fingerprint: result.certificate ?? "",
+                })}
               </p>
               <Button
                 size="sm"
                 variant="secondary"
                 onClick={() => setC({ cert_pin: result.certificate })}
               >
-                Pin this certificate
+                {t("settings.destinationEditor.pinCert")}
               </Button>
             </Alert>
           )}

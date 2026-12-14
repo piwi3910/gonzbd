@@ -1,41 +1,78 @@
+import { t, type MessageKey } from "../i18n/index.ts";
 import type { Route } from "../router.ts";
 
 export interface PaneDef {
   id: string;
-  label: string;
+  /** The title in the language in force (read when drawn, so it follows a switch). */
+  readonly label: string;
   icon: string;
-  group?: string;
+  /** The group heading this pane starts, in the language in force. */
+  readonly group?: string;
+  labelKey: MessageKey;
+  groupKey?: MessageKey;
+}
+
+const plain = (k: MessageKey): string => (t as (k: MessageKey) => string)(k);
+
+function pane(
+  id: string,
+  labelKey: MessageKey,
+  icon: string,
+  groupKey?: MessageKey,
+): PaneDef {
+  return {
+    id,
+    icon,
+    labelKey,
+    groupKey,
+    get label() {
+      return plain(labelKey);
+    },
+    get group() {
+      return groupKey ? plain(groupKey) : undefined;
+    },
+  };
 }
 
 /** The settings navigation of the SettingsStorage and SettingsBackup artboards. */
 export const PANES: PaneDef[] = [
-  { id: "general", label: "General", icon: "settings", group: "Core" },
-  { id: "downloads", label: "Downloads", icon: "download" },
-  { id: "storage", label: "Storage and categories", icon: "hard-drive" },
-  { id: "pp", label: "Post-processing", icon: "wrench" },
-  { id: "sorting", label: "Sorting", icon: "folder-tree" },
-  {
-    id: "integrations",
-    label: "API access",
-    icon: "plug",
-    group: "Connect",
-  },
-  { id: "notifications", label: "Notifications", icon: "bell" },
-  { id: "webhooks", label: "3rd-party integrations", icon: "plug-zap" },
-  { id: "app", label: "Phone and desktop app", icon: "smartphone" },
-  { id: "metrics", label: "Metrics", icon: "activity" },
-  { id: "watch", label: "Watched folder", icon: "folder-input" },
-  { id: "rss", label: "RSS feeds", icon: "rss" },
-  { id: "users", label: "Users", icon: "users", group: "Security" },
-  { id: "network", label: "Network and proxy", icon: "globe" },
-  {
-    id: "backup",
-    label: "Backup and import",
-    icon: "archive",
-    group: "System",
-  },
-  { id: "appearance", label: "Appearance", icon: "palette" },
-  { id: "about", label: "About and updates", icon: "info" },
+  pane(
+    "general",
+    "settings.panes.general",
+    "settings",
+    "settings.panes.group.core",
+  ),
+  pane("downloads", "settings.panes.downloads", "download"),
+  pane("storage", "settings.panes.storage", "hard-drive"),
+  pane("pp", "settings.panes.pp", "wrench"),
+  pane("sorting", "settings.panes.sorting", "folder-tree"),
+  pane(
+    "integrations",
+    "settings.panes.integrations",
+    "plug",
+    "settings.panes.group.connect",
+  ),
+  pane("notifications", "settings.panes.notifications", "bell"),
+  pane("webhooks", "settings.panes.webhooks", "plug-zap"),
+  pane("app", "settings.panes.app", "smartphone"),
+  pane("metrics", "settings.panes.metrics", "activity"),
+  pane("watch", "settings.panes.watch", "folder-input"),
+  pane("rss", "settings.panes.rss", "rss"),
+  pane(
+    "users",
+    "settings.panes.users",
+    "users",
+    "settings.panes.group.security",
+  ),
+  pane("network", "settings.panes.network", "globe"),
+  pane(
+    "backup",
+    "settings.panes.backup",
+    "archive",
+    "settings.panes.group.system",
+  ),
+  pane("appearance", "settings.panes.appearance", "palette"),
+  pane("about", "settings.panes.about", "info"),
 ];
 
 export const DEFAULT_PANE = "integrations";
@@ -61,4 +98,4 @@ export function paneFor(route: Route, param: string): string {
 export const rowFor = (param: string): string => param.split("/")[1] ?? "";
 
 export const paneLabel = (id: string): string =>
-  PANES.find((p) => p.id === id)?.label ?? "Settings";
+  PANES.find((p) => p.id === id)?.label ?? t("settings.panes.settings");

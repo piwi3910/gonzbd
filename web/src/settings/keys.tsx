@@ -1,3 +1,4 @@
+import { t } from "../i18n/index.ts";
 import { useCallback, useEffect, useState, type ReactNode } from "react";
 import { api, ApiError } from "../api/client.ts";
 import { Button, IconButton, Input, Modal, SettingsRow } from "../ds/index.ts";
@@ -15,14 +16,26 @@ export const KEY_SCOPES: Record<
   { label: string; what: string; aria: string }
 > = {
   main: {
-    label: "Full API key",
-    what: "Full access: queue, history, add, remove",
-    aria: "API key",
+    get label() {
+      return t("settings.keys.main.label");
+    },
+    get what() {
+      return t("settings.keys.main.what");
+    },
+    get aria() {
+      return t("settings.keys.main.aria");
+    },
   },
   nzb: {
-    label: "NZB key",
-    what: "Add only; safe for indexers and browser extensions",
-    aria: "NZB key",
+    get label() {
+      return t("settings.keys.nzb.label");
+    },
+    get what() {
+      return t("settings.keys.nzb.what");
+    },
+    get aria() {
+      return t("settings.keys.nzb.aria");
+    },
   },
 };
 
@@ -94,7 +107,7 @@ export function useKeys(push: Push): KeysState {
     } catch (e) {
       push({
         tone: "bad",
-        title: `Could not show the ${scope} key`,
+        title: t("settings.keys.showFailed", { scope }),
         body: errorText(e),
       });
       return null;
@@ -111,12 +124,12 @@ export function useKeys(push: Push): KeysState {
     if (key === null) return;
     try {
       await navigator.clipboard.writeText(key);
-      push({ tone: "good", title: "Key copied" });
+      push({ tone: "good", title: t("settings.keys.copied") });
     } catch {
       push({
         tone: "warn",
-        title: "Could not copy",
-        body: "Show the key and copy it by hand.",
+        title: t("settings.keys.copyFailed"),
+        body: t("settings.keys.copyFailed.body"),
       });
     }
   }
@@ -130,14 +143,16 @@ export function useKeys(push: Push): KeysState {
       hide(scope);
       push({
         tone: "good",
-        title: `The ${KEY_SCOPES[scope]?.label ?? scope} was regenerated`,
-        body: "Update every tool that used the old one.",
+        title: t("settings.keys.regenerated", {
+          label: KEY_SCOPES[scope]?.label ?? scope,
+        }),
+        body: t("settings.keys.regenerated.body"),
       });
       await load();
     } catch (e) {
       push({
         tone: "bad",
-        title: "Could not regenerate the key",
+        title: t("settings.keys.regenerateFailed"),
         body: errorText(e),
       });
     } finally {
@@ -148,12 +163,14 @@ export function useKeys(push: Push): KeysState {
 
   const dialog = regenerating ? (
     <Modal
-      title={`Regenerate the ${KEY_SCOPES[regenerating]?.label ?? regenerating}?`}
+      title={t("settings.keys.regenerate.title", {
+        label: KEY_SCOPES[regenerating]?.label ?? regenerating,
+      })}
       onClose={() => setRegenerating(null)}
       actions={
         <>
           <Button variant="ghost" onClick={() => setRegenerating(null)}>
-            Cancel
+            {t("common.cancel")}
           </Button>
           <Button
             variant="danger"
@@ -161,13 +178,12 @@ export function useKeys(push: Push): KeysState {
             disabled={busy}
             onClick={() => void regenerate()}
           >
-            Regenerate key
+            {t("settings.keys.regenerate.button")}
           </Button>
         </>
       }
     >
-      The current key stops working at once. Every tool using it must be given
-      the new key.
+      {t("settings.keys.regenerate.body")}
     </Modal>
   ) : null;
 
@@ -188,7 +204,8 @@ export function useKeys(push: Push): KeysState {
 export function KeyRow({ k, state }: { k: KeyInfo; state: KeysState }) {
   const info = KEY_SCOPES[k.scope];
   const open = state.shown[k.scope];
-  const label = info?.label ?? `${k.scope} key`;
+  const label =
+    info?.label ?? t("settings.keys.unknownLabel", { scope: k.scope });
   return (
     <SettingsRow label={label} description={info?.what}>
       <span className="gz-set-keyrow">
@@ -206,24 +223,26 @@ export function KeyRow({ k, state }: { k: KeyInfo; state: KeysState }) {
         {open === undefined ? (
           <IconButton
             icon="eye"
-            label={`Reveal ${info?.aria ?? label}`}
+            label={t("settings.keys.reveal", { name: info?.aria ?? label })}
             onClick={() => void state.reveal(k.scope)}
           />
         ) : (
           <IconButton
             icon="eye-off"
-            label={`Hide ${info?.aria ?? label}`}
+            label={t("settings.keys.hide", { name: info?.aria ?? label })}
             onClick={() => state.hide(k.scope)}
           />
         )}
         <IconButton
           icon="copy"
-          label={`Copy ${info?.aria ?? label}`}
+          label={t("settings.keys.copy", { name: info?.aria ?? label })}
           onClick={() => void state.copy(k.scope)}
         />
         <IconButton
           icon="refresh-cw"
-          label={`Regenerate ${info?.aria ?? label}`}
+          label={t("settings.keys.regenerate", {
+            name: info?.aria ?? label,
+          })}
           onClick={() => state.askRegenerate(k.scope)}
         />
       </span>

@@ -1,3 +1,4 @@
+import { t } from "../i18n/index.ts";
 import { useState } from "react";
 import { api } from "../api/client.ts";
 import {
@@ -38,21 +39,23 @@ function ShownKey({
   async function copy() {
     try {
       await navigator.clipboard.writeText(shown.key);
-      push({ tone: "good", title: "Key copied" });
+      push({ tone: "good", title: t("settings.clientKeysBox.copied") });
     } catch {
       push({
         tone: "warn",
-        title: "Could not copy",
-        body: "Select the key and copy it by hand.",
+        title: t("settings.clientKeysBox.couldNotCopy"),
+        body: t("settings.clientKeysBox.copyByHand"),
       });
     }
   }
   return (
     <Modal
       title={
-        shown.rotated ? `New key for ${shown.name}` : `Key for ${shown.name}`
+        shown.rotated
+          ? t("settings.clientKeysBox.newKeyFor", { name: shown.name })
+          : t("settings.clientKeysBox.keyFor", { name: shown.name })
       }
-      description="Copy it now. It is shown only once; gonzbd keeps just a hash and cannot show it again."
+      description={t("settings.clientKeysBox.shownOnce")}
       onClose={onClose}
       width={520}
       actions={
@@ -63,24 +66,24 @@ function ShownKey({
             icon="copy"
             onClick={() => void copy()}
           >
-            Copy key
+            {t("settings.clientKeysBox.copyKey")}
           </Button>
           <Button size="sm" onClick={onClose}>
-            Done
+            {t("common.done")}
           </Button>
         </>
       }
     >
       <Input
-        label="API key"
+        label={t("settings.clientKeysBox.apiKey")}
         mono
         readOnly
         value={shown.key}
         onFocus={(e) => e.target.select()}
         hint={
           shown.rotated
-            ? "The old key stopped working. Give this one to the app."
-            : "Give this key to the app as its API key."
+            ? t("settings.clientKeysBox.rotatedHint")
+            : t("settings.clientKeysBox.newHint")
         }
       />
     </Modal>
@@ -100,7 +103,7 @@ function NewKey({
   const [busy, setBusy] = useState(false);
 
   async function save() {
-    if (!name.trim()) return setError("Name the app that will use this key");
+    if (!name.trim()) return setError(t("settings.clientKeysBox.nameRequired"));
     setBusy(true);
     setError("");
     try {
@@ -118,31 +121,31 @@ function NewKey({
 
   return (
     <Modal
-      title="New key"
-      description="One key per app, so each can be switched off or rotated on its own."
+      title={t("settings.clientKeysBox.new.title")}
+      description={t("settings.clientKeysBox.new.description")}
       onClose={onClose}
       width={460}
       actions={
         <>
           <Button variant="ghost" size="sm" onClick={onClose}>
-            Cancel
+            {t("common.cancel")}
           </Button>
           <Button size="sm" disabled={busy} onClick={() => void save()}>
-            Create key
+            {t("settings.clientKeysBox.create")}
           </Button>
         </>
       }
     >
       <div className="gz-set-form">
         <Input
-          label="App"
-          placeholder="Tool or app"
+          label={t("settings.clientKeysBox.app")}
+          placeholder={t("settings.clientKeysBox.app.placeholder")}
           autoComplete="off"
           value={name}
           onChange={(e) => setName(e.target.value)}
         />
         <Select
-          label="Can"
+          label={t("settings.clientKeysBox.can")}
           options={SCOPES.map((s) => ({ value: s.value, label: s.label }))}
           value={scope}
           onChange={(e) => setScope(e.target.value as ClientScope)}
@@ -180,7 +183,9 @@ export function ClientKeysBox({ push }: { push: Push }) {
     } catch (e) {
       push({
         tone: "bad",
-        title: `Could not ${enabled ? "enable" : "disable"} ${k.name}`,
+        title: enabled
+          ? t("settings.clientKeysBox.couldNotEnable", { name: k.name })
+          : t("settings.clientKeysBox.couldNotDisable", { name: k.name }),
         body: errorText(e),
       });
     }
@@ -218,7 +223,12 @@ export function ClientKeysBox({ push }: { push: Push }) {
     setError("");
     try {
       await act(revoking, "revoke");
-      push({ tone: "good", title: `The key for ${revoking.name} was revoked` });
+      push({
+        tone: "good",
+        title: t("settings.clientKeysBox.revokedToast", {
+          name: revoking.name,
+        }),
+      });
       setRevoking(null);
       list.reload();
     } catch (e) {
@@ -231,11 +241,11 @@ export function ClientKeysBox({ push }: { push: Push }) {
   return (
     <>
       <Box
-        title="API keys per app"
-        sub="One key per client, so one app can never remove what another added. Each key only sees and changes its own jobs unless it has full access."
+        title={t("settings.clientKeysBox.title")}
+        sub={t("settings.clientKeysBox.sub")}
         actions={
           <Button size="sm" icon="plus" onClick={() => setAdding(true)}>
-            New key
+            {t("settings.clientKeysBox.newKey")}
           </Button>
         }
       >
@@ -245,44 +255,48 @@ export function ClientKeysBox({ push }: { push: Push }) {
               loading={list.loading}
               error={list.error}
               onRetry={list.reload}
-              what="the API keys"
+              what={t("settings.clientKeysBox.what")}
             />
           </div>
         ) : clients.length === 0 ? (
           <p className="gz-set-note" style={{ padding: "18px 22px" }}>
-            No per-app keys yet. New key makes the first one.
+            {t("settings.clientKeysBox.empty")}
           </p>
         ) : (
           <div
             className="gz-set-box__scroll"
             tabIndex={0}
             role="region"
-            aria-label="API keys per app"
+            aria-label={t("settings.clientKeysBox.title")}
           >
             <table
               className="az-table gz-t gz-set-table gz-set-table--fixed"
               style={{ width: "100%" }}
             >
-              <caption className="sr-only">API keys per app</caption>
+              <caption className="sr-only">
+                {t("settings.clientKeysBox.title")}
+              </caption>
               <thead>
                 <tr>
                   <th scope="col" style={{ width: "20%" }}>
-                    App
+                    {t("settings.clientKeysBox.col.app")}
                   </th>
                   <th scope="col" style={{ width: "16%" }}>
-                    Key
+                    {t("settings.clientKeysBox.col.key")}
                   </th>
                   <th scope="col" style={{ width: "26%" }}>
-                    Can
+                    {t("settings.clientKeysBox.col.can")}
                   </th>
                   <th scope="col" style={{ width: "20%" }}>
-                    Last used
+                    {t("settings.clientKeysBox.col.lastUsed")}
                   </th>
                   <th scope="col" style={{ width: "6%" }}>
-                    On
+                    {t("settings.clientKeysBox.col.on")}
                   </th>
                   <th scope="col" className="gz-right" style={{ width: "12%" }}>
-                    <span className="sr-only">Actions</span>
+                    <span className="sr-only">
+                      {t("settings.clientKeysBox.col.actions")}
+                    </span>
                   </th>
                 </tr>
               </thead>
@@ -306,12 +320,14 @@ export function ClientKeysBox({ push }: { push: Push }) {
                           ? [k.lastClient, ago(k.lastUsedAt)]
                               .filter(Boolean)
                               .join(" · ")
-                          : "never used"}
+                          : t("settings.clientKeysBox.neverUsed")}
                       </span>
                     </td>
                     <td>
                       <Switch
-                        aria-label={`Enable ${k.name}`}
+                        aria-label={t("settings.clientKeysBox.enable", {
+                          name: k.name,
+                        })}
                         checked={k.enabled}
                         onChange={(e) => void toggle(k, e.target.checked)}
                       />
@@ -320,7 +336,9 @@ export function ClientKeysBox({ push }: { push: Push }) {
                       <span className="gz-set-btnrow">
                         <IconButton
                           icon="refresh-cw"
-                          label={`Rotate ${k.name}`}
+                          label={t("settings.clientKeysBox.rotate", {
+                            name: k.name,
+                          })}
                           onClick={() => {
                             setError("");
                             setRotating(k);
@@ -328,7 +346,9 @@ export function ClientKeysBox({ push }: { push: Push }) {
                         />
                         <IconButton
                           icon="trash-2"
-                          label={`Revoke ${k.name}`}
+                          label={t("settings.clientKeysBox.revoke", {
+                            name: k.name,
+                          })}
                           onClick={() => {
                             setError("");
                             setRevoking(k);
@@ -359,12 +379,14 @@ export function ClientKeysBox({ push }: { push: Push }) {
       )}
       {rotating && (
         <Modal
-          title={`Rotate the key for ${rotating.name}?`}
+          title={t("settings.clientKeysBox.rotateTitle", {
+            name: rotating.name,
+          })}
           onClose={() => setRotating(null)}
           actions={
             <>
               <Button variant="ghost" onClick={() => setRotating(null)}>
-                Cancel
+                {t("common.cancel")}
               </Button>
               <Button
                 variant="danger"
@@ -372,13 +394,12 @@ export function ClientKeysBox({ push }: { push: Push }) {
                 disabled={busy}
                 onClick={() => void rotate()}
               >
-                Rotate key
+                {t("settings.clientKeysBox.rotateButton")}
               </Button>
             </>
           }
         >
-          The current key stops working at once. {rotating.name} must be given
-          the new one.
+          {t("settings.clientKeysBox.rotateBody", { name: rotating.name })}
           {error && (
             <p className="gz-set-err" role="alert">
               {error}
@@ -388,12 +409,14 @@ export function ClientKeysBox({ push }: { push: Push }) {
       )}
       {revoking && (
         <Modal
-          title={`Revoke the key for ${revoking.name}?`}
+          title={t("settings.clientKeysBox.revokeTitle", {
+            name: revoking.name,
+          })}
           onClose={() => setRevoking(null)}
           actions={
             <>
               <Button variant="ghost" onClick={() => setRevoking(null)}>
-                Cancel
+                {t("common.cancel")}
               </Button>
               <Button
                 variant="danger"
@@ -401,13 +424,12 @@ export function ClientKeysBox({ push }: { push: Push }) {
                 disabled={busy}
                 onClick={() => void revoke()}
               >
-                Revoke key
+                {t("settings.clientKeysBox.revokeButton")}
               </Button>
             </>
           }
         >
-          The key stops working at once and cannot be brought back; make a new
-          key if {revoking.name} needs access again.
+          {t("settings.clientKeysBox.revokeBody", { name: revoking.name })}
           {error && (
             <p className="gz-set-err" role="alert">
               {error}

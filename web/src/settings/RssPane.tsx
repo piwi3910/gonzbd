@@ -2,6 +2,7 @@ import { useEffect, useRef, useState } from "react";
 import { api, ApiError } from "../api/client.ts";
 import { Badge, Button, IconButton, Switch } from "../ds/index.ts";
 import { formatClock } from "../format.ts";
+import { t } from "../i18n/index.ts";
 import { Box, LoadState, type Push } from "./common.tsx";
 import { errorText } from "./helpers.ts";
 import { useLoad } from "./hooks.ts";
@@ -31,20 +32,25 @@ export function useReadOnly(): boolean {
 }
 
 function Status({ f }: { f: RssFeed }) {
-  if (!f.enabled) return <Badge>Off</Badge>;
+  if (!f.enabled) return <Badge>{t("common.off")}</Badge>;
   if (f.last_status === "error")
     return (
       <span title={f.last_error}>
         <Badge tone="bad" icon="triangle-alert">
-          Error
+          {t("settings.rssPane.statusError")}
         </Badge>
       </span>
     );
   if (f.last_status === "ok" && f.last_fetch_at)
     return (
-      <Badge tone="good">{`${f.last_items} items · ${formatClock(f.last_fetch_at)}`}</Badge>
+      <Badge tone="good">
+        {t("settings.rssPane.status.items", {
+          count: f.last_items,
+          time: formatClock(f.last_fetch_at),
+        })}
+      </Badge>
     );
-  return <span className="hint">Not fetched yet</span>;
+  return <span className="hint">{t("settings.rssPane.notFetched")}</span>;
 }
 
 /** RSS feeds: polled feeds of NZB links, each with ordered rules that accept, reject or require items. */
@@ -60,8 +66,8 @@ export function RssPane({ push }: { push: Push }) {
 
   const reload = feeds.reload;
   useEffect(() => {
-    const t = setInterval(reload, 20_000);
-    return () => clearInterval(t);
+    const timer = setInterval(reload, 20_000);
+    return () => clearInterval(timer);
   }, [reload]);
 
   const list = feeds.data?.feeds;
@@ -82,7 +88,7 @@ export function RssPane({ push }: { push: Push }) {
         loading={feeds.loading}
         error={feeds.error}
         onRetry={feeds.reload}
-        what="the RSS feeds"
+        what={t("settings.rssPane.what")}
       />
     );
   const current = list.find((f) => f.id === sel);
@@ -104,7 +110,7 @@ export function RssPane({ push }: { push: Push }) {
     } catch (e) {
       push({
         tone: "bad",
-        title: `Could not change ${f.name}`,
+        title: t("settings.rssPane.changeFailed", { name: f.name }),
         body: errorText(e),
       });
     }
@@ -122,26 +128,29 @@ export function RssPane({ push }: { push: Push }) {
       if (r.error)
         push({
           tone: "bad",
-          title: `${f.name} could not be read`,
+          title: t("settings.rssPane.unreadable", { name: f.name }),
           body: r.error,
         });
       else if (r.seeded)
         push({
           tone: "good",
-          title: `${f.name} read`,
-          body: `${r.items} items marked as seen. Anything new from now on is checked against the rules.`,
+          title: t("settings.rssPane.read", { name: f.name }),
+          body: t("settings.rssPane.seeded", { count: r.items }),
         });
       else
         push({
           tone: "good",
-          title: `${f.name} read`,
-          body: `${r.items} items, ${r.taken} added.`,
+          title: t("settings.rssPane.read", { name: f.name }),
+          body: t("settings.rssPane.readResult", {
+            items: r.items,
+            taken: r.taken,
+          }),
         });
       setHistoryTick((n) => n + 1);
     } catch (e) {
       push({
         tone: "bad",
-        title: `Could not fetch ${f.name}`,
+        title: t("settings.rssPane.fetchFailed", { name: f.name }),
         body: errorText(e),
       });
     } finally {
@@ -156,8 +165,8 @@ export function RssPane({ push }: { push: Push }) {
       await api("/api/v1/rss/fetch", { method: "POST" });
       push({
         tone: "good",
-        title: "Fetching every feed",
-        body: "Results show in the list in a moment.",
+        title: t("settings.rssPane.fetchingAll"),
+        body: t("settings.rssPane.fetchingAll.body"),
       });
       setTimeout(() => {
         reload();
@@ -165,11 +174,11 @@ export function RssPane({ push }: { push: Push }) {
       }, 4000);
     } catch (e) {
       if (e instanceof ApiError && e.status === 501)
-        push({ tone: "bad", title: "RSS feeds are not available" });
+        push({ tone: "bad", title: t("settings.rssPane.unavailable") });
       else
         push({
           tone: "bad",
-          title: "Could not start the fetch",
+          title: t("settings.rssPane.fetchStartFailed"),
           body: errorText(e),
         });
     } finally {
@@ -180,8 +189,8 @@ export function RssPane({ push }: { push: Push }) {
   return (
     <>
       <Box
-        title="RSS feeds"
-        sub="gonzbd reads each feed on its interval and adds the items its rules accept. An item that no accept rule takes is ignored, so a feed with no rules adds nothing. The first fetch of a feed marks what it lists as seen."
+        title={t("settings.rssPane.title")}
+        sub={t("settings.rssPane.sub")}
         actions={
           <>
             <Button
@@ -191,7 +200,7 @@ export function RssPane({ push }: { push: Push }) {
               disabled={busy !== "" || viewer || list.length === 0}
               onClick={() => void fetchAll()}
             >
-              Fetch all now
+              {t("settings.rssPane.fetchAll")}
             </Button>
             <Button
               size="sm"
@@ -199,15 +208,14 @@ export function RssPane({ push }: { push: Push }) {
               disabled={viewer}
               onClick={() => setEditing("new")}
             >
-              Add feed
+              {t("settings.rssPane.addFeed")}
             </Button>
           </>
         }
       >
         {list.length === 0 ? (
           <p className="hint gz-set-box__empty">
-            No feeds yet. Add the RSS address of an indexer, then give it rules
-            for what to take.
+            {t("settings.rssPane.empty")}
           </p>
         ) : (
           <div className="gz-set-box__scroll">
@@ -215,26 +223,30 @@ export function RssPane({ push }: { push: Push }) {
               className="az-table gz-t gz-set-table gz-set-fixed"
               style={{ width: "100%" }}
             >
-              <caption className="sr-only">RSS feeds</caption>
+              <caption className="sr-only">
+                {t("settings.rssPane.title")}
+              </caption>
               <thead>
                 <tr>
                   <th scope="col" style={{ width: "34%" }}>
-                    Feed
+                    {t("settings.rssPane.col.feed")}
                   </th>
                   <th scope="col" style={{ width: "10%" }}>
-                    Every
+                    {t("settings.rssPane.col.every")}
                   </th>
                   <th scope="col" style={{ width: "10%" }}>
-                    Rules
+                    {t("settings.rssPane.col.rules")}
                   </th>
                   <th scope="col" style={{ width: "20%" }}>
-                    Last fetch
+                    {t("settings.rssPane.col.lastFetch")}
                   </th>
                   <th scope="col" style={{ width: "8%" }}>
-                    On
+                    {t("settings.rssPane.col.on")}
                   </th>
                   <th scope="col" className="gz-right" style={{ width: "18%" }}>
-                    <span className="sr-only">Actions</span>
+                    <span className="sr-only">
+                      {t("settings.rssPane.col.actions")}
+                    </span>
                   </th>
                 </tr>
               </thead>
@@ -260,7 +272,9 @@ export function RssPane({ push }: { push: Push }) {
                     <td>{intervalText(f.interval_minutes)}</td>
                     <td>
                       {f.rules === 0 ? (
-                        <span className="hint">None</span>
+                        <span className="hint">
+                          {t("settings.rssPane.noRules")}
+                        </span>
                       ) : (
                         f.rules
                       )}
@@ -268,12 +282,16 @@ export function RssPane({ push }: { push: Push }) {
                     <td>
                       <Status f={f} />
                       {f.last_taken > 0 && (
-                        <small>{`${f.last_taken} added`}</small>
+                        <small>
+                          {t("settings.rssPane.added", { n: f.last_taken })}
+                        </small>
                       )}
                     </td>
                     <td onClick={(e) => e.stopPropagation()}>
                       <Switch
-                        aria-label={`Enable ${f.name}`}
+                        aria-label={t("settings.rssPane.enable.aria", {
+                          name: f.name,
+                        })}
                         checked={f.enabled}
                         disabled={viewer}
                         onChange={(e) => void toggle(f, e.target.checked)}
@@ -286,13 +304,17 @@ export function RssPane({ push }: { push: Push }) {
                       <span style={{ display: "inline-flex" }}>
                         <IconButton
                           icon="refresh-cw"
-                          label={`Fetch ${f.name} now`}
+                          label={t("settings.rssPane.fetchNow.aria", {
+                            name: f.name,
+                          })}
                           disabled={busy !== "" || viewer}
                           onClick={() => void fetchNow(f)}
                         />
                         <IconButton
                           icon="sliders-horizontal"
-                          label={`Edit ${f.name}`}
+                          label={t("settings.rssPane.edit.aria", {
+                            name: f.name,
+                          })}
                           onClick={() => {
                             setSel(f.id);
                             setEditing("edit");
@@ -310,7 +332,10 @@ export function RssPane({ push }: { push: Push }) {
           <p className="gz-set-err gz-rss-err" role="status">
             {list
               .filter((f) => f.last_status === "error" && f.enabled)
-              .map((f) => `${f.name}: ${f.last_error ?? "could not be read"}`)
+              .map(
+                (f) =>
+                  `${f.name}: ${f.last_error ?? t("settings.rssPane.couldNotBeRead")}`,
+              )
               .join(" · ")}
           </p>
         )}

@@ -1,3 +1,4 @@
+import { t } from "../i18n/index.ts";
 import { useState } from "react";
 import { api } from "../api/client.ts";
 import {
@@ -23,14 +24,14 @@ import {
   type UserRow,
 } from "./users.ts";
 
-const SIGN_INS = [
-  { value: "password", label: "Password" },
-  { value: "token", label: "Token only: a link for a wall display" },
+const signIns = () => [
+  { value: "password", label: t("settings.usersBox.signIn.password") },
+  { value: "token", label: t("settings.usersBox.signIn.token") },
 ];
 
-const ROLES = [
-  { value: "admin", label: "Admin: changes everything" },
-  { value: "viewer", label: "Viewer: sees, cannot change" },
+const roles = () => [
+  { value: "admin", label: t("settings.usersBox.role.admin") },
+  { value: "viewer", label: t("settings.usersBox.role.viewer") },
 ];
 
 function Invite({
@@ -50,9 +51,9 @@ function Invite({
   const [busy, setBusy] = useState(false);
 
   async function save() {
-    if (!username.trim()) return setError("Enter a username");
+    if (!username.trim()) return setError(t("settings.usersBox.enterUsername"));
     if (!tokenOnly && password.length < 8)
-      return setError("The password must be at least 8 characters");
+      return setError(t("settings.usersBox.passwordTooShort"));
     setBusy(true);
     setError("");
     try {
@@ -86,59 +87,59 @@ function Invite({
 
   return (
     <Modal
-      title="Invite user"
+      title={t("settings.usersBox.invite.title")}
       description={
         tokenOnly
-          ? "A viewer that signs in with a link, not a password: for a wall display. You get the link once, after you create it."
-          : "They sign in with this password, then can add a passkey of their own."
+          ? t("settings.usersBox.invite.descriptionToken")
+          : t("settings.usersBox.invite.descriptionPassword")
       }
       onClose={onClose}
       width={460}
       actions={
         <>
           <Button variant="ghost" size="sm" onClick={onClose}>
-            Cancel
+            {t("common.cancel")}
           </Button>
           <Button size="sm" disabled={busy} onClick={() => void save()}>
-            {tokenOnly ? "Create kiosk" : "Create user"}
+            {tokenOnly
+              ? t("settings.usersBox.invite.createKiosk")
+              : t("settings.usersBox.invite.createUser")}
           </Button>
         </>
       }
     >
       <div className="gz-set-form">
         <Input
-          label="Username"
+          label={t("settings.usersBox.username")}
           autoComplete="off"
           value={username}
           onChange={(e) => setUsername(e.target.value)}
         />
         <Input
-          label="Email"
+          label={t("settings.usersBox.email")}
           type="email"
           autoComplete="off"
-          hint="Optional"
+          hint={t("settings.usersBox.email.optional")}
           value={email}
           onChange={(e) => setEmail(e.target.value)}
         />
         <Select
-          label="Sign-in"
-          options={SIGN_INS}
+          label={t("settings.usersBox.signInField")}
+          options={signIns()}
           value={signIn}
           onChange={(e) => setSignIn(e.target.value)}
         />
         <Select
-          label="Role"
-          options={ROLES}
+          label={t("settings.usersBox.role")}
+          options={roles()}
           value={tokenOnly ? "viewer" : role}
           disabled={tokenOnly}
-          hint={
-            tokenOnly ? "A token-only account is always a viewer" : undefined
-          }
+          hint={tokenOnly ? t("settings.usersBox.role.tokenHint") : undefined}
           onChange={(e) => setRole(e.target.value as Role)}
         />
         {!tokenOnly && (
           <Input
-            label="Initial password"
+            label={t("settings.usersBox.initialPassword")}
             type="password"
             autoComplete="new-password"
             value={password}
@@ -177,7 +178,7 @@ function Edit({
     if (email.trim() !== user.email) body.email = email.trim();
     if (password && !user.tokenOnly) {
       if (password.length < 8)
-        return setError("The password must be at least 8 characters");
+        return setError(t("settings.usersBox.passwordTooShort"));
       body.password = password;
     }
     if (resetTotp) body.resetTotp = true;
@@ -186,7 +187,7 @@ function Edit({
     setError("");
     try {
       await api(`/api/v1/users/${user.id}`, { method: "PATCH", body });
-      onDone(`${user.username} was updated`);
+      onDone(t("settings.usersBox.updated", { name: user.username }));
     } catch (e) {
       // The server refuses to demote the last admin; its message says so.
       setError(errorText(e));
@@ -196,35 +197,33 @@ function Edit({
 
   return (
     <Modal
-      title={`Edit ${user.username}`}
+      title={t("settings.usersBox.edit.title", { name: user.username })}
       onClose={onClose}
       width={460}
       actions={
         <>
           <Button variant="ghost" size="sm" onClick={onClose}>
-            Cancel
+            {t("common.cancel")}
           </Button>
           <Button size="sm" disabled={busy} onClick={() => void save()}>
-            Save
+            {t("common.save")}
           </Button>
         </>
       }
     >
       <div className="gz-set-form">
         <Select
-          label="Role"
-          options={ROLES}
+          label={t("settings.usersBox.role")}
+          options={roles()}
           value={role}
           disabled={user.tokenOnly}
           hint={
-            user.tokenOnly
-              ? "A token-only account is always a viewer"
-              : undefined
+            user.tokenOnly ? t("settings.usersBox.role.tokenHint") : undefined
           }
           onChange={(e) => setRole(e.target.value as Role)}
         />
         <Input
-          label="Email"
+          label={t("settings.usersBox.email")}
           type="email"
           autoComplete="off"
           value={email}
@@ -232,18 +231,18 @@ function Edit({
         />
         {!user.tokenOnly && (
           <Input
-            label="Reset password"
+            label={t("settings.usersBox.resetPassword")}
             type="password"
             autoComplete="new-password"
-            hint="Leave empty to keep the current password. All of their sessions end."
+            hint={t("settings.usersBox.resetPassword.hint")}
             value={password}
             onChange={(e) => setPassword(e.target.value)}
           />
         )}
         {user.totp && (
           <Checkbox
-            label="Reset two-factor"
-            hint="Removes the authenticator and recovery codes; they can enrol again."
+            label={t("settings.usersBox.resetTotp")}
+            hint={t("settings.usersBox.resetTotp.hint")}
             checked={resetTotp}
             onChange={(e) => setResetTotp(e.target.checked)}
           />
@@ -282,7 +281,10 @@ export function UsersBox({ push, me }: { push: Push; me?: number }) {
     setError("");
     try {
       await api(`/api/v1/users/${deleting.id}`, { method: "DELETE" });
-      push({ tone: "good", title: `${deleting.username} was deleted` });
+      push({
+        tone: "good",
+        title: t("settings.usersBox.deleted", { name: deleting.username }),
+      });
       setDeleting(null);
       list.reload();
     } catch (e) {
@@ -295,8 +297,8 @@ export function UsersBox({ push, me }: { push: Push; me?: number }) {
   return (
     <>
       <Box
-        title="Users"
-        sub="Viewers see everything and change nothing: no pause, add or delete"
+        title={t("settings.usersBox.title")}
+        sub={t("settings.usersBox.sub")}
         actions={
           <Button
             variant="secondary"
@@ -304,7 +306,7 @@ export function UsersBox({ push, me }: { push: Push; me?: number }) {
             icon="plus"
             onClick={() => setInviting(true)}
           >
-            Invite user
+            {t("settings.usersBox.inviteButton")}
           </Button>
         }
       >
@@ -314,7 +316,7 @@ export function UsersBox({ push, me }: { push: Push; me?: number }) {
               loading={list.loading}
               error={list.error}
               onRetry={list.reload}
-              what="the users"
+              what={t("settings.usersBox.what")}
             />
           </div>
         ) : (
@@ -322,29 +324,33 @@ export function UsersBox({ push, me }: { push: Push; me?: number }) {
             className="gz-set-box__scroll"
             tabIndex={0}
             role="region"
-            aria-label="Users"
+            aria-label={t("settings.usersBox.title")}
           >
             <table
               className="az-table gz-t gz-set-table gz-set-table--fixed"
               style={{ width: "100%" }}
             >
-              <caption className="sr-only">Users</caption>
+              <caption className="sr-only">
+                {t("settings.usersBox.title")}
+              </caption>
               <thead>
                 <tr>
                   <th scope="col" style={{ width: "34%" }}>
-                    User
+                    {t("settings.usersBox.col.user")}
                   </th>
                   <th scope="col" style={{ width: "12%" }}>
-                    Role
+                    {t("settings.usersBox.col.role")}
                   </th>
                   <th scope="col" style={{ width: "24%" }}>
-                    Sign-in
+                    {t("settings.usersBox.col.signIn")}
                   </th>
                   <th scope="col" style={{ width: "16%" }}>
-                    Last active
+                    {t("settings.usersBox.col.lastActive")}
                   </th>
                   <th scope="col" className="gz-right" style={{ width: "14%" }}>
-                    <span className="sr-only">Actions</span>
+                    <span className="sr-only">
+                      {t("settings.usersBox.col.actions")}
+                    </span>
                   </th>
                 </tr>
               </thead>
@@ -364,21 +370,23 @@ export function UsersBox({ push, me }: { push: Push; me?: number }) {
                     </td>
                     <td>
                       <Badge tone={u.role === "admin" ? "pillar" : "outline"}>
-                        {u.role === "admin" ? "Admin" : "Viewer"}
+                        {u.role === "admin"
+                          ? t("settings.usersBox.badge.admin")
+                          : t("settings.usersBox.badge.viewer")}
                       </Badge>
                     </td>
                     <td>
                       <span style={{ fontSize: 12 }}>
                         {signInLabel(u)}
                         {u.tokenOnly && !u.hasToken && (
-                          <small> · revoked</small>
+                          <small>{t("settings.usersBox.revoked")}</small>
                         )}
                       </span>
                     </td>
                     <td>
                       <span className="gz-mono" style={{ fontSize: 12 }}>
                         {u.id === me
-                          ? "now"
+                          ? t("settings.usersBox.now")
                           : ago(u.lastSeenAt ?? u.lastSignInAt)}
                       </span>
                     </td>
@@ -386,7 +394,9 @@ export function UsersBox({ push, me }: { push: Push; me?: number }) {
                       <span className="gz-set-btnrow">
                         <IconButton
                           icon="sliders-horizontal"
-                          label={`Edit ${u.username}`}
+                          label={t("settings.usersBox.editAria", {
+                            name: u.username,
+                          })}
                           onClick={() => setEditing(u)}
                         />
                         <DropdownMenu
@@ -394,14 +404,16 @@ export function UsersBox({ push, me }: { push: Push; me?: number }) {
                           trigger={
                             <IconButton
                               icon="ellipsis"
-                              label={`More for ${u.username}`}
+                              label={t("settings.usersBox.moreAria", {
+                                name: u.username,
+                              })}
                             />
                           }
                           items={[
                             ...(u.tokenOnly
                               ? [
                                   {
-                                    label: "Rotate token",
+                                    label: t("settings.usersBox.rotateToken"),
                                     icon: "refresh-cw" as const,
                                     onSelect: () =>
                                       setTokenAction({
@@ -412,7 +424,9 @@ export function UsersBox({ push, me }: { push: Push; me?: number }) {
                                   ...(u.hasToken
                                     ? [
                                         {
-                                          label: "Revoke token",
+                                          label: t(
+                                            "settings.usersBox.revokeToken",
+                                          ),
                                           icon: "ban" as const,
                                           danger: true,
                                           onSelect: () =>
@@ -426,7 +440,7 @@ export function UsersBox({ push, me }: { push: Push; me?: number }) {
                                 ]
                               : []),
                             {
-                              label: "Delete user",
+                              label: t("settings.usersBox.deleteUser"),
                               icon: "trash-2",
                               danger: true,
                               onSelect: () => {
@@ -452,7 +466,11 @@ export function UsersBox({ push, me }: { push: Push; me?: number }) {
           onDone={(name, kiosk) => {
             setInviting(false);
             if (kiosk) setShown({ link: kiosk, rotated: false });
-            else push({ tone: "good", title: `${name} was invited` });
+            else
+              push({
+                tone: "good",
+                title: t("settings.usersBox.invited", { name }),
+              });
             list.reload();
           }}
         />
@@ -463,9 +481,9 @@ export function UsersBox({ push, me }: { push: Push; me?: number }) {
           user={tokenAction.user}
           push={push}
           onClose={() => setTokenAction(null)}
-          onRotated={(t) => {
+          onRotated={(made) => {
             setTokenAction(null);
-            setShown({ link: t, rotated: true });
+            setShown({ link: made, rotated: true });
             list.reload();
           }}
           onRevoked={() => {
@@ -495,12 +513,14 @@ export function UsersBox({ push, me }: { push: Push; me?: number }) {
       )}
       {deleting && (
         <Modal
-          title={`Delete ${deleting.username}?`}
+          title={t("settings.usersBox.delete.title", {
+            name: deleting.username,
+          })}
           onClose={() => setDeleting(null)}
           actions={
             <>
               <Button variant="ghost" onClick={() => setDeleting(null)}>
-                Cancel
+                {t("common.cancel")}
               </Button>
               <Button
                 variant="danger"
@@ -508,13 +528,12 @@ export function UsersBox({ push, me }: { push: Push; me?: number }) {
                 disabled={busy}
                 onClick={() => void remove()}
               >
-                Delete user
+                {t("settings.usersBox.deleteUser")}
               </Button>
             </>
           }
         >
-          They can no longer sign in and their sessions and passkeys end at
-          once.
+          {t("settings.usersBox.delete.body")}
           {error && (
             <p className="gz-set-err" role="alert">
               {error}

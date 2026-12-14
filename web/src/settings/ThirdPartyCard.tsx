@@ -1,3 +1,4 @@
+import { t } from "../i18n/index.ts";
 import { useCallback, useEffect, useState } from "react";
 import { api, ApiError } from "../api/client.ts";
 import { Badge, Button, IconButton, Modal, Switch } from "../ds/index.ts";
@@ -10,6 +11,7 @@ import {
   appOf,
   blankIntegration,
   GROUPS,
+  groupLabel,
   rulesSummary,
   type Integration,
   type IntegrationApp,
@@ -19,13 +21,22 @@ import {
 
 function LastBadge({ i }: { i: Integration }) {
   const l = i.last;
-  if (!l) return <span className="hint">Never</span>;
+  if (!l)
+    return <span className="hint">{t("settings.thirdPartyCard.never")}</span>;
   const at = formatClock(l.at);
-  const code = l.code ? String(l.code) : "error";
+  const code = l.code ? String(l.code) : t("settings.thirdPartyCard.error");
   if (l.status === "ok") return <Badge tone="good">{`${code} · ${at}`}</Badge>;
   if (l.status === "retrying")
-    return <Badge tone="bad">{`${code} · retrying ${at}`}</Badge>;
-  return <Badge tone="bad">{`${code} · failed ${at}`}</Badge>;
+    return (
+      <Badge tone="bad">
+        {t("settings.thirdPartyCard.retrying", { code, at })}
+      </Badge>
+    );
+  return (
+    <Badge tone="bad">
+      {t("settings.thirdPartyCard.failed", { code, at })}
+    </Badge>
+  );
 }
 
 /** The address an integration talks to, for the line under its name. */
@@ -45,15 +56,15 @@ function AddDialog({
 }) {
   return (
     <Modal
-      title="Add an integration"
-      description="Choose the app gonzbd should talk to."
+      title={t("settings.thirdPartyCard.add.title")}
+      description={t("settings.thirdPartyCard.add.description")}
       onClose={onClose}
       width={560}
       actions={
         <>
           <span className="gz-grow" />
           <Button variant="secondary" size="sm" onClick={onClose}>
-            Cancel
+            {t("common.cancel")}
           </Button>
         </>
       }
@@ -62,8 +73,8 @@ function AddDialog({
         const inGroup = apps.filter((a) => a.group === g);
         if (inGroup.length === 0) return null;
         return (
-          <section key={g} className="gz-int-group" aria-label={g}>
-            <h3 className="gz-int-group__title">{g}</h3>
+          <section key={g} className="gz-int-group" aria-label={groupLabel(g)}>
+            <h3 className="gz-int-group__title">{groupLabel(g)}</h3>
             <ul className="gz-int-group__list">
               {inGroup.map((a) => (
                 <li key={a.kind}>
@@ -123,7 +134,7 @@ export function ThirdPartyCard({ push }: { push: Push }) {
     } catch (e) {
       push({
         tone: "bad",
-        title: `Could not change ${i.name}`,
+        title: t("settings.thirdPartyCard.toggleFailed", { name: i.name }),
         body: errorText(e),
       });
     }
@@ -142,20 +153,29 @@ export function ThirdPartyCard({ push }: { push: Push }) {
           ? {
               tone: "good",
               title: r.read
-                ? `${i.name} is reachable${r.info ? `: ${r.info}` : ""}`
-                : `Test event sent to ${i.name}`,
-              body: `${r.run.duration_ms} ms. It is in the run history.`,
+                ? r.info
+                  ? t("settings.thirdPartyCard.test.reachableInfo", {
+                      name: i.name,
+                      info: r.info,
+                    })
+                  : t("settings.thirdPartyCard.test.reachable", {
+                      name: i.name,
+                    })
+                : t("settings.thirdPartyCard.test.sent", { name: i.name }),
+              body: t("settings.thirdPartyCard.test.body", {
+                ms: String(r.run.duration_ms),
+              }),
             }
           : {
               tone: "bad",
-              title: `Test of ${i.name} failed`,
-              body: r.run.error ?? "No answer.",
+              title: t("settings.thirdPartyCard.test.failed", { name: i.name }),
+              body: r.run.error ?? t("settings.thirdPartyCard.test.noAnswer"),
             },
       );
     } catch (e) {
       push({
         tone: "bad",
-        title: `Could not test ${i.name}`,
+        title: t("settings.thirdPartyCard.test.error", { name: i.name }),
         body: errorText(e),
       });
     } finally {
@@ -171,25 +191,24 @@ export function ThirdPartyCard({ push }: { push: Push }) {
         loading={!error}
         error={error}
         onRetry={load}
-        what="the integrations"
+        what={t("settings.thirdPartyCard.what")}
       />
     );
 
   return (
     <>
       <Box
-        title="3rd-party integrations"
-        sub="Connect the apps around gonzbd: it tells them when a download is ready, or calls any URL. gonzbd calls their API; it never runs code."
+        title={t("settings.thirdPartyCard.title")}
+        sub={t("settings.thirdPartyCard.sub")}
         actions={
           <Button size="sm" icon="plus" onClick={() => setAdding(true)}>
-            Add integration
+            {t("settings.thirdPartyCard.add")}
           </Button>
         }
       >
         {list.integrations.length === 0 ? (
           <p className="hint gz-set-box__empty">
-            No integrations yet. Add Sonarr, Plex, Jellyfin, Home Assistant or a
-            custom webhook to have an app act when a job finishes.
+            {t("settings.thirdPartyCard.empty")}
           </p>
         ) : (
           <div className="gz-set-box__scroll">
@@ -197,23 +216,27 @@ export function ThirdPartyCard({ push }: { push: Push }) {
               className="az-table gz-t gz-set-table gz-set-fixed"
               style={{ width: "100%" }}
             >
-              <caption className="sr-only">Integrations</caption>
+              <caption className="sr-only">
+                {t("settings.thirdPartyCard.caption")}
+              </caption>
               <thead>
                 <tr>
                   <th scope="col" style={{ width: "30%" }}>
-                    Name
+                    {t("settings.thirdPartyCard.col.name")}
                   </th>
                   <th scope="col" style={{ width: "32%" }}>
-                    What it does
+                    {t("settings.thirdPartyCard.col.does")}
                   </th>
                   <th scope="col" style={{ width: "16%" }}>
-                    Last run
+                    {t("settings.thirdPartyCard.col.last")}
                   </th>
                   <th scope="col" style={{ width: "8%" }}>
-                    On
+                    {t("settings.thirdPartyCard.col.on")}
                   </th>
                   <th scope="col" className="gz-right" style={{ width: "14%" }}>
-                    <span className="sr-only">Actions</span>
+                    <span className="sr-only">
+                      {t("settings.thirdPartyCard.col.actions")}
+                    </span>
                   </th>
                 </tr>
               </thead>
@@ -251,7 +274,9 @@ export function ThirdPartyCard({ push }: { push: Push }) {
                       </td>
                       <td onClick={(e) => e.stopPropagation()}>
                         <Switch
-                          aria-label={`Enable ${i.name}`}
+                          aria-label={t("settings.thirdPartyCard.enableAria", {
+                            name: i.name,
+                          })}
                           checked={i.enabled}
                           onChange={(e) => void toggle(i, e.target.checked)}
                         />
@@ -263,13 +288,17 @@ export function ThirdPartyCard({ push }: { push: Push }) {
                         <span style={{ display: "inline-flex" }}>
                           <IconButton
                             icon="plug-zap"
-                            label={`Test ${i.name}`}
+                            label={t("settings.thirdPartyCard.testAria", {
+                              name: i.name,
+                            })}
                             disabled={testing === i.id}
                             onClick={() => void test(i)}
                           />
                           <IconButton
                             icon="sliders-horizontal"
-                            label={`Edit ${i.name}`}
+                            label={t("settings.thirdPartyCard.editAria", {
+                              name: i.name,
+                            })}
                             onClick={() => setEditing(i)}
                           />
                         </span>
