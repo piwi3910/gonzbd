@@ -14,6 +14,9 @@ const (
 	// KeyOutboundProxy is the proxy NZB URL fetches, webhooks and the update
 	// check go through; empty means none.
 	KeyOutboundProxy = "outbound_proxy"
+	// KeyNewsProxy is the SOCKS5 proxy news server connections go through
+	// unless a server has its own (GONZBD-183); empty means none.
+	KeyNewsProxy = "news_proxy"
 	// KeyUpdateCheck is "true" once an admin turned the release check on.
 	KeyUpdateCheck = "update_check_enabled"
 	// KeyLastVersion is the version that last ran against this database.

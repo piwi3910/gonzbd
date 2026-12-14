@@ -28,8 +28,8 @@ compacted, so no old value is left in free pages) and written to
 - server passwords, API keys (main and NZB-only), webhook signing secrets and
   named webhook secrets, notification channel configuration (it can hold a
   token or SMTP password), the archive password of a job, the TOTP secret of a
-  user, the web push private key, and the outbound proxy URL (it can carry
-  credentials).
+  user, the web push private key, the outbound and news server proxy URLs, and each server's own proxy
+  URL (they can carry credentials).
 
 Password hashes are one-way and stay in the database. Masking in the UI is not
 encryption, and the database itself is not encrypted: everything that is not

@@ -115,6 +115,8 @@ type secretSpec struct {
 // Password hashes are one-way and stay in the database.
 var secretSpecs = []secretSpec{
 	{table: "servers", pk: "id", col: "password"},
+	{table: "servers", pk: "id", col: "proxy"}, // GONZBD-183: a SOCKS5 address with credentials
+	{table: "settings", pk: "key", col: "value", where: "key = 'news_proxy'"},
 	{table: "jobs", pk: "id", col: "password"},
 	{table: "api_keys", pk: "scope", col: "key"},
 	{table: "webhooks", pk: "id", col: "signing_secret"},

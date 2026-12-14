@@ -6,6 +6,8 @@ import (
 	"errors"
 	"net/http"
 	"time"
+
+	"github.com/piwi3910/gonzbd/internal/outbound"
 )
 
 // maskedPassword is what the API shows for a stored password.
@@ -42,6 +44,11 @@ type serverJSON struct {
 	// ProviderGroup names the provider: entries sharing it are not asked for an
 	// article one of them reported missing.
 	ProviderGroup string `json:"provider_group"`
+	// IPVersion is "auto", "ipv4" or "ipv6": the address family used to reach the server.
+	IPVersion string `json:"ip_version"`
+	// Proxy is this server's own SOCKS5 proxy, socks5://[user:password@]host:port,
+	// with the password masked; "" uses the global news server proxy.
+	Proxy string `json:"proxy"`
 	// AccountID is the shared provider account the entry belongs to; Account
 	// and AccountMaxConns echo that account's name and allowance. A write
 	// without account_id that names an account finds or creates it.
@@ -65,7 +72,7 @@ func toJSON(s Server) serverJSON {
 	j := serverJSON{
 		ID: s.ID, Name: s.Name, Host: s.Host, Port: s.Port, TLS: s.TLS, Username: s.Username, Password: pw,
 		MaxConns: s.MaxConns, PipelineDepth: s.PipelineDepth, Priority: s.Priority, Role: s.Role, Enabled: s.Enabled,
-		RetentionDays: s.RetentionDays, SkipPastRetention: s.SkipPastRetention, Required: s.Required, Optional: s.Optional, ProviderGroup: s.ProviderGroup, AccountID: s.AccountID, Account: s.Account, AccountMaxConns: s.AccountMaxConns,
+		RetentionDays: s.RetentionDays, SkipPastRetention: s.SkipPastRetention, Required: s.Required, Optional: s.Optional, ProviderGroup: s.ProviderGroup, IPVersion: s.IPVersion, Proxy: outbound.Masked(s.Proxy), AccountID: s.AccountID, Account: s.Account, AccountMaxConns: s.AccountMaxConns,
 		QuotaBytes: s.QuotaBytes, QuotaPeriod: s.QuotaPeriod, QuotaResetDay: s.QuotaResetDay,
 		CreatedAt: s.CreatedAt, UpdatedAt: s.UpdatedAt,
 	}
@@ -83,7 +90,7 @@ func (j serverJSON) server() Server {
 	}
 	s := Server{ID: j.ID, Name: j.Name, Host: j.Host, Port: j.Port, TLS: j.TLS, Username: j.Username,
 		Password: pw, MaxConns: j.MaxConns, PipelineDepth: j.PipelineDepth, Priority: j.Priority,
-		Role: j.Role, Enabled: j.Enabled, RetentionDays: j.RetentionDays, SkipPastRetention: j.SkipPastRetention, Required: j.Required, Optional: j.Optional, ProviderGroup: j.ProviderGroup, AccountID: j.AccountID, Account: j.Account,
+		Role: j.Role, Enabled: j.Enabled, RetentionDays: j.RetentionDays, SkipPastRetention: j.SkipPastRetention, Required: j.Required, Optional: j.Optional, ProviderGroup: j.ProviderGroup, IPVersion: j.IPVersion, Proxy: j.Proxy, AccountID: j.AccountID, Account: j.Account,
 		AccountMaxConns: j.AccountMaxConns, QuotaBytes: j.QuotaBytes, QuotaPeriod: j.QuotaPeriod,
 		QuotaResetDay: j.QuotaResetDay}
 	if j.Cost != nil {
@@ -224,6 +231,7 @@ func (m *Manager) handleTestBody(w http.ResponseWriter, r *http.Request) {
 	if s.ID != "" && s.Password == "" {
 		if cur, err := m.repo.Get(r.Context(), s.ID); err == nil {
 			s.Password = cur.Password
+			s.Proxy = outbound.KeepPassword(s.Proxy, cur.Proxy)
 		}
 	}
 	m.respondTest(r.Context(), w, s)
@@ -243,6 +251,7 @@ func (m *Manager) respondTest(ctx context.Context, w http.ResponseWriter, s Serv
 		writeErr(w, &ValidationError{Field: "host", Msg: "the host name is required"})
 		return
 	}
+	s.EffectiveProxy = m.effectiveProxy(s)
 	res := Test(ctx, s)
 	if m.o.OnTest != nil {
 		m.o.OnTest(s, res)

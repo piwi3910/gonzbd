@@ -19,6 +19,8 @@ export interface NetworkSettings {
   trusted_proxies: string[];
   public_url: string;
   outbound_proxy: string;
+  /** The SOCKS5 proxy news server connections use unless a server has its own. */
+  news_proxy: string;
   listen: string;
   running: { trusted_proxies: string[]; public_url: string };
   provisioned: ("trusted_proxies" | "public_url")[];

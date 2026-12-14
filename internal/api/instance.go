@@ -14,6 +14,7 @@ import (
 	"github.com/piwi3910/gonzbd/internal/activity"
 	"github.com/piwi3910/gonzbd/internal/buildinfo"
 	"github.com/piwi3910/gonzbd/internal/config"
+	"github.com/piwi3910/gonzbd/internal/nntp"
 	"github.com/piwi3910/gonzbd/internal/outbound"
 	"github.com/piwi3910/gonzbd/internal/schedule"
 	"github.com/piwi3910/gonzbd/internal/settings"
@@ -210,6 +211,9 @@ type networkDTO struct {
 	// OutboundProxy is the proxy NZB URL fetches, webhooks and the update
 	// check go through, with any password masked; empty means none.
 	OutboundProxy string `json:"outbound_proxy"`
+	// NewsProxy is the SOCKS5 proxy news server connections go through unless
+	// a server has its own, with any password masked; empty means none.
+	NewsProxy string `json:"news_proxy"`
 	// Listen is the address the server listens on; it is set with
 	// GONZBD_LISTEN and cannot be changed here.
 	Listen string `json:"listen"`
@@ -247,6 +251,11 @@ func (a *API) network(ctx context.Context) (networkDTO, error) {
 		return d, err
 	}
 	d.OutboundProxy = outbound.Masked(p)
+	np, err := a.settings.String(ctx, settings.KeyNewsProxy, "")
+	if err != nil {
+		return d, err
+	}
+	d.NewsProxy = outbound.Masked(np)
 	for _, k := range []string{"trusted_proxies", "public_url"} {
 		if a.runtime.Provisioned[k] {
 			d.Provisioned = append(d.Provisioned, k)
@@ -280,13 +289,14 @@ func (a *API) putNetwork(w http.ResponseWriter, r *http.Request) {
 		TrustedProxies *[]string `json:"trusted_proxies"`
 		PublicURL      *string   `json:"public_url"`
 		OutboundProxy  *string   `json:"outbound_proxy"`
+		NewsProxy      *string   `json:"news_proxy"`
 	}
 	if !decodeBody(w, r, &body) {
 		return
 	}
 	ctx := r.Context()
 	var proxies []string
-	var public, out string
+	var public, out, news string
 	if body.TrustedProxies != nil {
 		if a.runtime.Provisioned["trusted_proxies"] {
 			writeFieldErr(w, "the trusted proxies are set outside the app", "GONZBD_TRUSTED_PROXIES or the config file sets them; change them there", "trusted_proxies")
@@ -321,6 +331,18 @@ func (a *API) putNetwork(w http.ResponseWriter, r *http.Request) {
 			return
 		}
 	}
+	if body.NewsProxy != nil {
+		stored, err := a.settings.String(ctx, settings.KeyNewsProxy, "")
+		if err != nil {
+			a.fail(w, err)
+			return
+		}
+		news = outbound.KeepPassword(strings.TrimSpace(*body.NewsProxy), stored)
+		if _, err := nntp.ParseProxy(news); err != nil {
+			writeFieldErr(w, "invalid proxy", err.Error(), "news_proxy")
+			return
+		}
+	}
 	if body.TrustedProxies != nil {
 		b, _ := json.Marshal(proxies)
 		if err := a.settings.Set(ctx, settings.KeyTrustedProxies, string(b)); err != nil {
@@ -341,6 +363,21 @@ func (a *API) putNetwork(w http.ResponseWriter, r *http.Request) {
 		}
 		if a.proxy != nil {
 			_ = a.proxy.Set(out)
+		}
+	}
+	if body.NewsProxy != nil {
+		if err := a.settings.Set(ctx, settings.KeyNewsProxy, news); err != nil {
+			a.fail(w, err)
+			return
+		}
+		if a.newsProxy != nil {
+			_ = a.newsProxy.Set(news)
+		}
+		if a.onNewsProxy != nil {
+			if err := a.onNewsProxy(context.WithoutCancel(ctx)); err != nil {
+				a.fail(w, err)
+				return
+			}
 		}
 	}
 	a.note(r, "settings.network", activity.SourceSettings, activity.LevelInfo, "Network settings changed", "")

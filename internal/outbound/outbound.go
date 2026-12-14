@@ -10,6 +10,8 @@ import (
 	"net/url"
 	"strings"
 	"sync/atomic"
+
+	"github.com/piwi3910/gonzbd/internal/nntp"
 )
 
 // MaskedPassword is what the API shows in place of a stored proxy password,
@@ -72,6 +74,32 @@ func KeepPassword(raw, stored string) string {
 	op, _ := old.User.Password()
 	u.User = url.UserPassword(u.User.Username(), op)
 	return u.String()
+}
+
+// NewsProxy is the SOCKS5 proxy news server connections use unless a server
+// has its own (GONZBD-183). It is separate from Proxy, which carries web
+// requests. The zero value means none.
+type NewsProxy struct{ v atomic.Pointer[string] }
+
+// Set replaces the proxy; "" removes it. It must be a socks5:// address.
+func (p *NewsProxy) Set(raw string) error {
+	raw = strings.TrimSpace(raw)
+	if _, err := nntp.ParseProxy(raw); err != nil {
+		return err
+	}
+	p.v.Store(&raw)
+	return nil
+}
+
+// Get returns the address, with its password, or "".
+func (p *NewsProxy) Get() string {
+	if p == nil {
+		return ""
+	}
+	if s := p.v.Load(); s != nil {
+		return *s
+	}
+	return ""
 }
 
 // Proxy is the current outbound proxy. The zero value means none.

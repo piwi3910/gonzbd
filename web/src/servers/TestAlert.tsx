@@ -4,6 +4,7 @@ import { Alert, Spinner } from "../ds/index.ts";
 const FAILED: Record<string, string> = {
   dns: "Server not found",
   tcp: "Could not connect",
+  proxy: "Proxy failed",
   tls: "Secure connection failed",
   auth: "Authentication failed",
 };
@@ -56,12 +57,29 @@ export function TestAlert({
       }
     >
       {certNote(result)}
-      {result.message}.{" "}
+      {result.message}. {routeNote(result)}{" "}
       {result.retention_days == null
         ? "The server does not report its retention."
         : `Retention: ${result.retention_days} days.`}
     </Alert>
   );
+}
+
+/** Which address family and proxy the connection used. */
+export function routeNote(r: TestResult): string {
+  const parts: string[] = [];
+  if (r.address_family)
+    parts.push(
+      `Used ${r.address_family}${r.address ? ` (${r.address})` : ""}${
+        r.ip_version && r.ip_version !== "auto" ? ", as set" : ""
+      }`,
+    );
+  else if (r.ip_version && r.ip_version !== "auto")
+    parts.push(
+      `Address family set to ${r.ip_version === "ipv4" ? "IPv4" : "IPv6"}`,
+    );
+  parts.push(r.proxy ? `Through the SOCKS5 proxy ${r.proxy}` : "No proxy");
+  return `${parts.join(". ")}.`;
 }
 
 function certNote(r: TestResult): string {

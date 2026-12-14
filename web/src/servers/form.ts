@@ -1,4 +1,9 @@
-import type { QuotaPeriod, Role, ServerEntry } from "../api/types.ts";
+import type {
+  IpVersion,
+  QuotaPeriod,
+  Role,
+  ServerEntry,
+} from "../api/types.ts";
 
 /** What the API shows in place of a stored password. */
 export const MASK = "********";
@@ -36,6 +41,10 @@ export interface FormValues {
   whenDown: WhenDown;
   /** The provider group: entries sharing it are not asked for an article one reported missing. */
   providerGroup: string;
+  /** The address family used to reach the server. */
+  ipVersion: IpVersion;
+  /** This server's own SOCKS5 proxy; the password stays masked until retyped. */
+  proxy: string;
   /** The shared provider account: "" is its own, NEW_ACCOUNT creates one from the two fields below. */
   accountId: string;
   newAccountName: string;
@@ -74,6 +83,8 @@ export const emptyValues: FormValues = {
   skipPastRetention: false,
   whenDown: "normal",
   providerGroup: "",
+  ipVersion: "auto",
+  proxy: "",
   accountId: "",
   newAccountName: "",
   newAccountMax: "",
@@ -121,6 +132,8 @@ export function valuesFrom(s: ServerEntry): FormValues {
     skipPastRetention: s.skip_past_retention ?? false,
     whenDown: s.required ? "required" : s.optional ? "optional" : "normal",
     providerGroup: s.provider_group ?? "",
+    ipVersion: s.ip_version ?? "auto",
+    proxy: s.proxy ?? "",
     accountId: s.account_id ?? "",
     newAccountName: "",
     newAccountMax: "",
@@ -189,6 +202,16 @@ export function validate(v: FormValues): FieldErrors {
 
   if (v.providerGroup.trim().length > 64)
     e.provider_group = "The group name is at most 64 characters";
+  const proxy = v.proxy.trim();
+  if (proxy !== "") {
+    try {
+      const u = new URL(proxy);
+      if (!/^socks5h?:$/.test(u.protocol) || u.hostname === "")
+        throw new Error("scheme");
+    } catch {
+      e.proxy = "Use a socks5:// address, for example socks5://proxy.lan:1080";
+    }
+  }
 
   if (v.accountId === NEW_ACCOUNT) {
     if (v.newAccountName.trim() === "")
@@ -240,6 +263,8 @@ export function toRequest(v: FormValues): ServerEntry {
     required: v.whenDown === "required",
     optional: v.whenDown === "optional",
     provider_group: v.providerGroup.trim(),
+    ip_version: v.ipVersion,
+    proxy: v.proxy.trim(),
     account_id: v.accountId === NEW_ACCOUNT ? "" : v.accountId,
     account: "",
     account_max_conns: 0,
@@ -272,6 +297,8 @@ export const FIELD_IDS: Record<string, string> = {
   retention_days: "retention_days",
   optional: "when_down",
   provider_group: "provider_group",
+  ip_version: "ip_version",
+  proxy: "proxy",
   account_id: "account",
   account_name: "account_name",
   account_max: "account_max",
