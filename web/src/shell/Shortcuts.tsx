@@ -1,6 +1,9 @@
 import { useEffect, useRef } from "react";
 import { Kbd, Modal } from "../ds/index.ts";
-import { navigate, type Route } from "../router.ts";
+import { t, type MessageKey } from "../i18n/index.ts";
+import { navigate, type Route, type RouteKey } from "../router.ts";
+
+type ShortcutKey = Extract<MessageKey, `shell.shortcuts.${string}`> | RouteKey;
 
 // The shortcuts of Shortcuts.dc.html that the app implements; a row on this
 // sheet must work. The rows of the "Queue and history" group that only the
@@ -11,43 +14,56 @@ export interface ShortcutRow {
   keys: string[];
 }
 
+/** A sheet group whose title and row labels are looked up when read, so they follow the language. */
+function group(
+  title: ShortcutKey,
+  rows: [label: ShortcutKey, keys: () => string[]][],
+): { title: string; rows: ShortcutRow[] } {
+  return {
+    get title() {
+      return t(title);
+    },
+    get rows() {
+      return rows.map(([label, keys]) => ({ label: t(label), keys: keys() }));
+    },
+  };
+}
+const k =
+  (...keys: string[]) =>
+  () =>
+    keys;
+
 export const SHORTCUT_GROUPS: { title: string; rows: ShortcutRow[] }[] = [
-  {
-    title: "Anywhere",
-    rows: [
-      { label: "Command palette", keys: ["⌘", "K"] },
-      { label: "Add NZB", keys: ["N"] },
-      { label: "Pause or resume all", keys: ["P"] },
-      { label: "Pause 15 min, 1 h, 3 h", keys: ["P", "1", "P", "2", "P", "3"] },
-      { label: "This sheet", keys: ["?"] },
-      { label: "Light or dark theme", keys: ["T"] },
+  group("shell.shortcuts.groupAnywhere", [
+    ["shell.shortcuts.palette", k("⌘", "K")],
+    ["shell.shortcuts.addNzb", k("N")],
+    ["shell.shortcuts.pauseResume", k("P")],
+    ["shell.shortcuts.pausePresets", k("P", "1", "P", "2", "P", "3")],
+    ["shell.shortcuts.thisSheet", k("?")],
+    ["shell.shortcuts.theme", k("T")],
+  ]),
+  group("shell.shortcuts.groupLists", [
+    ["shell.shortcuts.nextRow", k("J", "K")],
+    ["shell.shortcuts.selectRow", k("X")],
+    ["shell.shortcuts.openDetails", k("Space")],
+    [
+      "shell.shortcuts.selectRange",
+      () => ["Shift", t("shell.shortcuts.click")],
     ],
-  },
-  {
-    title: "Queue and history",
-    rows: [
-      { label: "Next or previous row", keys: ["J", "K"] },
-      { label: "Select row", keys: ["X"] },
-      { label: "Open details of the row", keys: ["Space"] },
-      { label: "Select a range", keys: ["Shift", "click"] },
-      { label: "Select all shown", keys: ["⌘", "A"] },
-      { label: "Queue: pause or resume selected", keys: ["Space"] },
-      { label: "Move selected up or down", keys: ["⌥", "↑", "⌥", "↓"] },
-      { label: "Move selected to top", keys: ["⌘", "↑"] },
-      { label: "Remove selected, asks first", keys: ["⌫"] },
-      { label: "Open job", keys: ["Enter"] },
-    ],
-  },
-  {
-    title: "Go to",
-    rows: [
-      { label: "Dashboard", keys: ["G", "D"] },
-      { label: "Queue", keys: ["G", "Q"] },
-      { label: "History", keys: ["G", "H"] },
-      { label: "Servers", keys: ["G", "S"] },
-      { label: "Settings", keys: ["G", ","] },
-    ],
-  },
+    ["shell.shortcuts.selectAll", k("⌘", "A")],
+    ["shell.shortcuts.queuePause", k("Space")],
+    ["shell.shortcuts.move", k("⌥", "↑", "⌥", "↓")],
+    ["shell.shortcuts.moveTop", k("⌘", "↑")],
+    ["shell.shortcuts.remove", k("⌫")],
+    ["shell.shortcuts.openJob", k("Enter")],
+  ]),
+  group("shell.shortcuts.groupGoTo", [
+    ["app.route.dashboard", k("G", "D")],
+    ["app.route.queue", k("G", "Q")],
+    ["app.route.history", k("G", "H")],
+    ["app.route.servers", k("G", "S")],
+    ["app.route.settings", k("G", ",")],
+  ]),
 ];
 
 export function ShortcutsDialog({
@@ -60,8 +76,8 @@ export function ShortcutsDialog({
   return (
     <Modal
       open={open}
-      title="Keyboard shortcuts"
-      description="Shortcuts never fire while you type in a field"
+      title={t("shell.shortcuts.title")}
+      description={t("shell.shortcuts.description")}
       onClose={onClose}
       width={920}
     >

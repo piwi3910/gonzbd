@@ -6,10 +6,15 @@
 import { useSyncExternalStore } from "react";
 import { en, type MessageKey } from "./en/index.ts";
 import { formatMessage, type Params } from "./message.ts";
-import type { ArgsOf } from "./types.ts";
+import type { ArgNames, ArgsOf } from "./types.ts";
 
 export type { MessageKey } from "./en/index.ts";
 export type { Params } from "./message.ts";
+
+/** The keys whose message takes no arguments: what a variable holding "a key" can be typed as. */
+export type PlainKey = {
+  [K in MessageKey]: [ArgNames<(typeof en)[K]>] extends [never] ? K : never;
+}[MessageKey];
 
 /** A language the interface is available in; names are written in the language itself. */
 export interface Language {

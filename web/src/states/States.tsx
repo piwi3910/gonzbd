@@ -8,6 +8,7 @@ import {
   Spinner,
   Toast,
 } from "../ds/index.ts";
+import { t } from "../i18n/index.ts";
 
 // The states of the design reference (States.dc.html) as reusable pieces:
 // empty, loading, offline, disk full, server error and toasts.
@@ -17,13 +18,11 @@ export function EmptyQueue({ onAdd }: { onAdd?: () => void }) {
     <>
       <EmptyState
         icon="inbox"
-        title="Nothing in the queue"
-        description={
-          "Drop .nzb files here, paste a URL with ⌘V, or connect an app to the API so it sends jobs on its own."
-        }
+        title={t("states.states.emptyQueueTitle")}
+        description={t("states.states.emptyQueueBody")}
         action={
           <Button icon="plus" onClick={onAdd}>
-            Add NZB
+            {t("states.states.addNzb")}
           </Button>
         }
       />
@@ -36,11 +35,11 @@ export function NoServers({ onAdd }: { onAdd?: () => void }) {
     <>
       <EmptyState
         icon="server"
-        title="Add a Usenet server to start"
-        description="Jobs wait in the queue until a server is set up and passes its test."
+        title={t("states.states.noServersTitle")}
+        description={t("states.states.noServersBody")}
         action={
           <Button icon="plus" onClick={onAdd}>
-            Add server
+            {t("states.states.addServer")}
           </Button>
         }
       />
@@ -61,7 +60,7 @@ export function OfflineBanner({
     <Alert
       tone="warn"
       icon="wifi"
-      title={"Reconnecting to gonzbd…"}
+      title={t("states.states.reconnecting")}
       action={
         onRetry && (
           <Button
@@ -70,16 +69,14 @@ export function OfflineBanner({
             icon="refresh-cw"
             onClick={onRetry}
           >
-            Retry now
+            {t("states.states.retryNow")}
           </Button>
         )
       }
     >
       {seconds != null
-        ? `Live updates stopped ${seconds} s ago. `
-        : "Live updates stopped. "}
-      Numbers below may be out of date; they refresh as soon as the connection
-      is back.
+        ? t("states.states.offlineBodySeconds", { seconds })
+        : t("states.states.offlineBody")}
     </Alert>
   );
 }
@@ -113,11 +110,11 @@ export function DiskFull({
     <>
       <Alert
         tone="bad"
-        title={`Downloads paused: ${path} is ${usedPercent}% full`}
+        title={t("states.states.diskFullTitle", { path, percent: usedPercent })}
         action={
           onResume && (
             <Button variant="secondary" size="sm" onClick={onResume}>
-              Resume anyway
+              {t("states.states.resumeAnyway")}
             </Button>
           )
         }
@@ -140,7 +137,7 @@ export function DiskFull({
             icon="pause"
             onClick={onPausePostProcessing}
           >
-            Pause post-processing
+            {t("states.states.pausePostProcessing")}
           </Button>
         )}
         {onChangeThreshold && (
@@ -150,7 +147,7 @@ export function DiskFull({
             icon="settings"
             onClick={onChangeThreshold}
           >
-            Change threshold
+            {t("states.states.changeThreshold")}
           </Button>
         )}
       </div>
@@ -160,7 +157,7 @@ export function DiskFull({
 
 /** Skeleton cards, rows and a spinner while a screen loads. */
 export function LoadingBlock({
-  label = "Loading…",
+  label = t("common.loading"),
   cards = 3,
   rows = 4,
 }: {

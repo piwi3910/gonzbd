@@ -1,4 +1,5 @@
 import type { ReactNode } from "react";
+import { t } from "../i18n/index.ts";
 import { IconButton } from "./actions.tsx";
 import { Icon } from "./Icon.tsx";
 import type { Styled } from "./util.ts";
@@ -50,7 +51,9 @@ export function Toast({
         {children && <div>{children}</div>}
         {action && <div className="az-toast__action">{action}</div>}
       </div>
-      {onClose && <IconButton icon="x" label="Dismiss" onClick={onClose} />}
+      {onClose && (
+        <IconButton icon="x" label={t("ds.notify.dismiss")} onClick={onClose} />
+      )}
     </div>
   );
 }

@@ -1,4 +1,5 @@
 import { useState, type ReactNode } from "react";
+import { t } from "../i18n/index.ts";
 import { IconButton } from "./actions.tsx";
 import { Icon } from "./Icon.tsx";
 import { cx, type Styled } from "./util.ts";
@@ -64,7 +65,7 @@ export function CodeBlock({
           {copyable && (
             <IconButton
               icon={copied ? "check" : "copy"}
-              label={copied ? "Copied" : "Copy"}
+              label={copied ? t("common.copied") : t("common.copy")}
               size={14}
               onClick={copy}
             />
@@ -129,7 +130,7 @@ export function LineChart({
         preserveAspectRatio="none"
         style={{ width: "100%", height, display: "block", overflow: "visible" }}
         role="img"
-        aria-label={label ?? "Chart"}
+        aria-label={label ?? t("ds.data.chart")}
       >
         {ticks.map((t, i) => (
           <line
@@ -241,7 +242,7 @@ export function Meter({
         aria-valuenow={value}
         aria-valuemin={0}
         aria-valuemax={max}
-        aria-label={label ?? "Meter"}
+        aria-label={label ?? t("ds.data.meter")}
       >
         {segs.map((s, i) => (
           <span

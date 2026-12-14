@@ -6,6 +6,7 @@ import { Diagnostics } from "../diagnostics/Diagnostics.tsx";
 import { History } from "../history/History.tsx";
 import { JobDetail } from "../job/JobDetail.tsx";
 import { Queue } from "../queue/Queue.tsx";
+import { t } from "../i18n/index.ts";
 import type { Route } from "../router.ts";
 import { Servers } from "../servers/Servers.tsx";
 import { ImportPage } from "../settings/ImportPage.tsx";
@@ -54,7 +55,10 @@ export function Page({ route, param }: { route: Route; param: string }) {
     case "api":
       return (
         <>
-          <PageHead eyebrow="Settings" title="API and keys" />
+          <PageHead
+            eyebrow={t("app.route.settings")}
+            title={t("app.route.apiAndKeys")}
+          />
           <UsersPane />
         </>
       );

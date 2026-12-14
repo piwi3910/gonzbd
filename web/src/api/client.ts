@@ -1,6 +1,8 @@
 // Fetch wrapper for the gonzbd API: sends the session cookie, adds the CSRF
 // token to state-changing requests and routes the app to login on 401.
 
+import { t } from "../i18n/index.ts";
+
 export interface SessionState {
   authenticated: boolean;
   setupRequired: boolean;
@@ -101,7 +103,7 @@ export async function api<T = unknown>(
     const msg =
       typeof obj.error === "string"
         ? obj.error
-        : `request failed (${res.status})`;
+        : t("api.client.requestFailed", { status: res.status });
     const err = new ApiError(
       res.status,
       msg,
@@ -137,7 +139,7 @@ export async function apiDownload(
       res.status,
       typeof obj.error === "string"
         ? obj.error
-        : `request failed (${res.status})`,
+        : t("api.client.requestFailed", { status: res.status }),
       typeof obj.field === "string" ? obj.field : "",
       typeof obj.detail === "string" ? obj.detail : "",
     );

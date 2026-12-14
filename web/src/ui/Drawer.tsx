@@ -5,6 +5,7 @@ import {
   type KeyboardEvent,
   type ReactNode,
 } from "react";
+import { t } from "../i18n/index.ts";
 
 interface Props {
   title: string;
@@ -62,7 +63,7 @@ export function Drawer({ title, onClose, children }: Props) {
         <div className="drawer-head">
           <h2 id={titleId}>{title}</h2>
           <button type="button" data-initial onClick={onClose}>
-            Close
+            {t("common.close")}
           </button>
         </div>
         <div className="drawer-body">{children}</div>

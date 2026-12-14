@@ -27,6 +27,7 @@ import { LiveContext, useEventStream } from "../events/useEventStream.ts";
 import { useTunerToasts } from "./TunerToasts.tsx";
 import { totalSpeed } from "../events/stream.ts";
 import { formatClock, formatSpeed, useSpeedMode } from "../format.ts";
+import { t } from "../i18n/index.ts";
 import {
   fetchQueue,
   fetchStatus,
@@ -205,7 +206,7 @@ export function Shell({ session, onLogout }: Props) {
       setStatus(await setDownloadsPaused(!status.downloads_paused));
     } catch (e) {
       setStatusError(
-        e instanceof Error ? e.message : "Could not change the pause state",
+        e instanceof Error ? e.message : t("shell.app.pauseStateError"),
       );
     }
   }, [status]);
@@ -215,7 +216,7 @@ export function Shell({ session, onLogout }: Props) {
       setStatus(await pauseForMinutes(minutes));
     } catch (e) {
       setStatusError(
-        e instanceof Error ? e.message : "Could not change the pause state",
+        e instanceof Error ? e.message : t("shell.app.pauseStateError"),
       );
     }
   }, []);
@@ -225,7 +226,7 @@ export function Shell({ session, onLogout }: Props) {
       setStatus(await putStatus(u));
     } catch (e) {
       setStatusError(
-        e instanceof Error ? e.message : "Could not change the download limit",
+        e instanceof Error ? e.message : t("shell.app.limitError"),
       );
     }
   }, []);
@@ -272,7 +273,7 @@ export function Shell({ session, onLogout }: Props) {
       <LiveContext.Provider value={live}>
         <FeedContext.Provider value={feed}>
           <a className="skip-link" href="#main" onClick={skip}>
-            Skip to main content
+            {t("shell.app.skipToMain")}
           </a>
           <div className={"gz-app" + (mobile ? " gz-app--mobile" : "")}>
             <div className={"gz-side" + (navOpen ? " gz-side--open" : "")}>
@@ -288,12 +289,18 @@ export function Shell({ session, onLogout }: Props) {
                 onSelect={() => setNavOpen(false)}
                 status={
                   servers.length === 0
-                    ? "No servers configured"
-                    : `${up} of ${servers.length} servers up`
+                    ? t("shell.app.noServers")
+                    : t("shell.app.serversUp", {
+                        up,
+                        total: servers.length,
+                      })
                 }
                 user={{
                   name: session.username,
-                  role: session.role === "viewer" ? "Viewer" : "Admin",
+                  role:
+                    session.role === "viewer"
+                      ? t("shell.app.roleViewer")
+                      : t("shell.app.roleAdmin"),
                 }}
                 onSignOut={onLogout}
               />
@@ -315,7 +322,7 @@ export function Shell({ session, onLogout }: Props) {
                   <div className="gz-mtop__right">
                     <IconButton
                       icon="search"
-                      label="Search"
+                      label={t("shell.app.search")}
                       onClick={() => setPalette(true)}
                     />
                     <Bell feed={feed} />
@@ -327,21 +334,23 @@ export function Shell({ session, onLogout }: Props) {
                   <IconButton
                     className="gz-menu-btn"
                     icon="menu"
-                    label="Open navigation"
+                    label={t("shell.app.openNavigation")}
                     aria-expanded={navOpen}
                     onClick={() => setNavOpen((o) => !o)}
                   />
                   <div
                     className="gz-status"
                     role="group"
-                    aria-label="Download status"
+                    aria-label={t("shell.app.downloadStatus")}
                   >
                     <span className="gz-mono gz-speed">
                       <Icon name="arrow-down" size={14} />
                       {paused
                         ? status?.pause_until
-                          ? `Paused until ${hhmm(status.pause_until)}`
-                          : "Paused"
+                          ? t("shell.app.pausedUntil", {
+                              time: hhmm(status.pause_until),
+                            })
+                          : t("shell.app.paused")
                         : formatSpeed(speed)}
                     </span>
                     {status && (
@@ -354,7 +363,7 @@ export function Shell({ session, onLogout }: Props) {
                             icon="gauge"
                             iconRight="chevron-down"
                             aria-haspopup="menu"
-                            title="Change the download limit"
+                            title={t("shell.app.changeLimit")}
                           >
                             {limitLabel(status)}
                           </Button>
@@ -367,19 +376,19 @@ export function Shell({ session, onLogout }: Props) {
                     )}
                     {reconnecting && (
                       <span role="status" className="gz-mono gz-reconnecting">
-                        Reconnecting&hellip;
+                        {t("shell.app.reconnecting")}
                       </span>
                     )}
                   </div>
                   <IconButton
                     icon="search"
-                    label={"Search (⌘K)"}
+                    label={t("shell.app.searchShortcut")}
                     onClick={() => setPalette(true)}
                   />
                   <Bell feed={feed} />
                   <IconButton
                     icon={theme === "dark" ? "sun" : "moon"}
-                    label="Switch theme"
+                    label={t("shell.app.switchTheme")}
                     onClick={toggle}
                   />
                   {paused ? (
@@ -387,10 +396,10 @@ export function Shell({ session, onLogout }: Props) {
                       variant="secondary"
                       size="sm"
                       icon="play"
-                      title="Resume all downloads"
+                      title={t("shell.app.resumeAllTitle")}
                       onClick={() => void togglePause()}
                     >
-                      Resume all
+                      {t("shell.app.resumeAll")}
                     </Button>
                   ) : (
                     <DropdownMenu
@@ -403,9 +412,9 @@ export function Shell({ session, onLogout }: Props) {
                           iconRight="chevron-down"
                           disabled={!status}
                           aria-haspopup="menu"
-                          title="Pause all downloads"
+                          title={t("shell.app.pauseAllTitle")}
                         >
-                          Pause all
+                          {t("shell.app.pauseAll")}
                         </Button>
                       }
                       items={pauseMenuItems({
@@ -415,7 +424,7 @@ export function Shell({ session, onLogout }: Props) {
                     />
                   )}
                   <Button size="sm" icon="plus" onClick={addNzb}>
-                    Add NZB
+                    {t("shell.app.addNzb")}
                   </Button>
                 </Topbar>
               )}
@@ -427,10 +436,7 @@ export function Shell({ session, onLogout }: Props) {
                   />
                 )}
                 {statusError && (
-                  <Alert
-                    tone="bad"
-                    title="Could not change the download status"
-                  >
+                  <Alert tone="bad" title={t("shell.app.statusError")}>
                     {statusError}
                   </Alert>
                 )}
