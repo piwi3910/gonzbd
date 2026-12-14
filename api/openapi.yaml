@@ -10800,7 +10800,7 @@ components:
             prefix: { type: string }
             created_at: { type: string, format: date-time }
             last_used_at: { type: string, format: date-time }
-        ui:
+        ui_slots:
           type: array
           items: { type: string }
           description: The interface slots the manifest declares, as `kind:id`.

@@ -56,7 +56,7 @@ export interface PluginInfo {
   last_error?: string;
   last_call_at?: string;
   key?: { prefix: string; created_at: string; last_used_at?: string };
-  ui: string[];
+  ui_slots: string[];
   install?: InstallRecord;
   approval_needed?: Requested;
   stats?: PluginStats;
@@ -219,6 +219,6 @@ export function requestedOf(p: PluginInfo): Requested {
     capabilities: p.capabilities,
     hosts: p.hosts,
     hooks: p.hooks,
-    ui: p.ui ?? [],
+    ui: p.ui_slots ?? [],
   };
 }

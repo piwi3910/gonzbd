@@ -715,8 +715,8 @@ type Info struct {
 	LastError  string    `json:"last_error,omitempty"`
 	LastCallAt time.Time `json:"last_call_at,omitzero"`
 	Key        *KeyInfo  `json:"key,omitempty"`
-	// UI lists the interface slots the plugin declares.
-	UI []string `json:"ui"`
+	// UISlots lists the interface slots the plugin declares, as kind:id.
+	UISlots []string `json:"ui_slots"`
 	// Install says where the plugin came from; nil for a folder put there by hand.
 	Install *InstallRecord `json:"install,omitempty"`
 	// ApprovalNeeded is what the manifest asks for beyond what was approved at install.
@@ -750,7 +750,7 @@ func (m *Manager) info(ctx context.Context, p *plugin) Info {
 		}
 	}
 	raw, _ := readLimited(filepath.Join(p.dir, ManifestFile), 128<<10)
-	i.UI = uiSlots(raw)
+	i.UISlots = uiSlots(raw)
 	if rec, ok, err := m.repo.install(ctx, man.ID); err == nil && ok {
 		rec.SourceURL = redactURL(rec.SourceURL) // it can carry a token
 		i.Install = &rec

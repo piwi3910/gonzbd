@@ -51,7 +51,7 @@ const proper: PluginInfo = {
   state: "enabled",
   enabled: true,
   failures: 0,
-  ui: [],
+  ui_slots: [],
   install: {
     source: "catalogue",
     source_url: "https://plugins.example/catalogue.json",
@@ -78,7 +78,7 @@ const manual: PluginInfo = {
   state: "disabled",
   enabled: false,
   failures: 0,
-  ui: [],
+  ui_slots: [],
 };
 
 const staged = (over: Partial<Staged> = {}): Staged => ({
