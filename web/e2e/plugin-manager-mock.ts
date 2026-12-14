@@ -35,7 +35,7 @@ const initial = () => [
     enabled: true,
     failures: 0,
     last_call_at: minutesAgo(4),
-    ui: [],
+    ui_slots: [],
     install: {
       source: "catalogue",
       source_url: "https://plugins.example/catalogue.json",
@@ -63,7 +63,7 @@ const initial = () => [
     state: "disabled",
     enabled: false,
     failures: 0,
-    ui: [],
+    ui_slots: [],
     install: {
       source: "url",
       source_url: "https://chat-hook.lan:9443/gonzbd-plugin.json",
@@ -92,7 +92,7 @@ const initial = () => [
       "5 failures in a row, the last at job.added: the module exited with code 2",
     failures: 5,
     last_error: "the module exited with code 2",
-    ui: [],
+    ui_slots: [],
   },
 ];
 
