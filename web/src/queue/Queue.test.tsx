@@ -131,6 +131,35 @@ describe("Queue screen", () => {
     expect(screen.getByText(/all done around/)).toBeTruthy();
   });
 
+  // GONZBD-178: a job held for propagation is visibly waiting, with the time it starts.
+  it("shows a job held for propagation with the time it starts", async () => {
+    const until = new Date(Date.now() + 20 * 60_000);
+    const hhmm = until.toLocaleTimeString([], {
+      hour: "2-digit",
+      minute: "2-digit",
+      hour12: false,
+    });
+    setup({
+      "GET /api/v1/queue": queueList([
+        queueJob("e", {
+          state: "queued",
+          held_by: {
+            kind: "propagation",
+            until: until.toISOString(),
+            message: "Waiting for propagation",
+          },
+        }),
+        queueJob("f"),
+      ]),
+    });
+    await screen.findByRole("link", { name: "Show e" });
+    expect(within(row("Show e")).getByText("Propagating")).toBeTruthy();
+    expect(
+      within(row("Show e")).getByText(`Waiting for propagation until ${hhmm}`),
+    ).toBeTruthy();
+    expect(within(row("Show f")).queryByText("Propagating")).toBeNull();
+  });
+
   // A tab, the search box and the sort select must reach the API as state, q and sort.
   it("filters by tab, search and sort through the queue query", async () => {
     const { calls } = setup();

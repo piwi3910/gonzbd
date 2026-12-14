@@ -30,6 +30,8 @@ export interface FormValues {
   role: Role;
   enabled: boolean;
   retentionDays: string;
+  /** Never ask this server for articles older than its retention. */
+  skipPastRetention: boolean;
   /** The shared provider account: "" is its own, NEW_ACCOUNT creates one from the two fields below. */
   accountId: string;
   newAccountName: string;
@@ -62,6 +64,7 @@ export const emptyValues: FormValues = {
   role: "primary",
   enabled: true,
   retentionDays: "0",
+  skipPastRetention: false,
   accountId: "",
   newAccountName: "",
   newAccountMax: "",
@@ -106,6 +109,7 @@ export function valuesFrom(s: ServerEntry): FormValues {
     role: s.role,
     enabled: s.enabled,
     retentionDays: String(s.retention_days),
+    skipPastRetention: s.skip_past_retention ?? false,
     accountId: s.account_id ?? "",
     newAccountName: "",
     newAccountMax: "",
@@ -218,6 +222,7 @@ export function toRequest(v: FormValues): ServerEntry {
     role: v.role,
     enabled: v.enabled,
     retention_days: Number(v.retentionDays || "0"),
+    skip_past_retention: v.skipPastRetention,
     account_id: v.accountId === NEW_ACCOUNT ? "" : v.accountId,
     account: "",
     account_max_conns: 0,

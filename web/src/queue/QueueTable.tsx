@@ -64,6 +64,18 @@ function figures(j: QueueJob, p: Progress | undefined) {
   };
 }
 
+/** What a job held for propagation shows: when it starts, in the viewer's local time. */
+export function propagationText(until?: string): string {
+  const t = until ? new Date(until) : null;
+  if (!t || Number.isNaN(t.getTime())) return "Waiting for propagation";
+  const hhmm = t.toLocaleTimeString([], {
+    hour: "2-digit",
+    minute: "2-digit",
+    hour12: false,
+  });
+  return `Waiting for propagation until ${hhmm}`;
+}
+
 /** Second line under the name: what the design puts after the category chip. */
 function notes(j: QueueJob, variant: Variant, f: ReturnType<typeof figures>) {
   const out: { text: string; warn?: boolean; title?: string }[] = [];
@@ -78,7 +90,9 @@ function notes(j: QueueJob, variant: Variant, f: ReturnType<typeof figures>) {
       text:
         j.held_by.kind === "low_disk"
           ? "waiting for disk space"
-          : `held by ${j.held_by.rule_name ?? "a schedule rule"}`,
+          : j.held_by.kind === "propagation"
+            ? propagationText(j.held_by.until)
+            : `held by ${j.held_by.rule_name ?? "a schedule rule"}`,
       warn: true,
       title: j.held_by.message,
     });
@@ -340,7 +354,15 @@ export function QueueTable({
           {jobs.map((j) => {
             const p = progress[j.id];
             const f = figures(j, p);
-            const badge = stateBadge(j.state);
+            const badge =
+              j.held_by?.kind === "propagation"
+                ? {
+                    tone: "warn",
+                    icon: "hourglass",
+                    dot: false,
+                    label: "Propagating",
+                  }
+                : stateBadge(j.state);
             const post = POST_STATES.includes(j.state);
             const staged = post && j.state !== "finalizing";
             const pct = post

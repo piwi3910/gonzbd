@@ -641,6 +641,10 @@ func (b *builder) paths(misc *Section) {
 			"applied only when mapped: under Map paths choose the folder here that replaces it; it becomes the "+folderRole(p.setting)+" folder (new jobs use it, running jobs keep theirs). Without a mapping "+p.target+" stays as it is. "+PathMappingWarning)
 		b.p.Paths = append(b.p.Paths, pp)
 	}
+	if v, ok := misc.Get("propagation_delay"); ok && intOr(strings.TrimSpace(v), 0) > 0 {
+		b.item(AreaOther, "", "propagation_delay", StatusChanged, strings.TrimSpace(v), "propagation_delay_minutes",
+			"not applied: set the same number of minutes under Settings, Downloads, Hold back very new posts")
+	}
 	if v, ok := misc.Get("direct_unpack"); ok {
 		b.item(AreaOther, "", "direct_unpack", StatusChanged, v, "GONZBD_DIRECT_UNPACK", "not applied: set GONZBD_DIRECT_UNPACK="+strconv.FormatBool(boolOr(v, false)))
 	}
@@ -702,7 +706,7 @@ func (b *builder) unsupportedMisc(misc *Section) {
 		return
 	}
 	known := map[string]bool{"api_key": true, "nzb_key": true, "complete_dir": true, "download_dir": true,
-		"bandwidth_max": true, "bandwidth_perc": true, "direct_unpack": true, "host": true}
+		"bandwidth_max": true, "bandwidth_perc": true, "direct_unpack": true, "propagation_delay": true, "host": true}
 	for _, u := range unsupportedMisc {
 		v, ok := misc.Get(u.key)
 		known[u.key] = true

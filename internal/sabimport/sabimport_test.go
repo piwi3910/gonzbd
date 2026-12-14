@@ -196,6 +196,7 @@ func TestSabIniMapping(t *testing.T) {
 		{AreaPath, "", "download_dir", StatusChanged},
 		{AreaBandwidth, "", "bandwidth_max", StatusChanged},
 		{AreaOther, "", "direct_unpack", StatusChanged},
+		{AreaOther, "", "propagation_delay", StatusChanged},
 		{AreaScript, "", "script_dir", StatusUnsupported},
 		{AreaScript, "", "queue_complete", StatusUnsupported},
 		{AreaOther, "", "dirscan_dir", StatusUnsupported},

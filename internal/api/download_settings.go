@@ -3,6 +3,7 @@ package api
 import (
 	"encoding/json"
 	"net/http"
+	"strconv"
 
 	"github.com/piwi3910/gonzbd/internal/settings"
 )
@@ -16,6 +17,10 @@ type downloadSettingsDTO struct {
 	// CancelPolicy is what cancelling a job does to its downloaded data when
 	// the request does not say: "retain" keeps it, "delete" removes it.
 	CancelPolicy string `json:"cancel_policy"`
+	// PropagationDelayMinutes holds a queued job whose newest article was
+	// posted less than this many minutes ago, so every server has it before
+	// the download starts (GONZBD-178). 0 holds nothing.
+	PropagationDelayMinutes int `json:"propagation_delay_minutes"`
 }
 
 func (a *API) getDownloadSettings(w http.ResponseWriter, r *http.Request) {
@@ -28,29 +33,62 @@ func (a *API) getDownloadSettings(w http.ResponseWriter, r *http.Request) {
 		a.fail(w, err)
 		return
 	}
-	writeJSON(w, http.StatusOK, downloadSettingsDTO{CancelPolicy: p})
+	n, err := a.settings.PropagationDelay(r.Context())
+	if err != nil {
+		a.fail(w, err)
+		return
+	}
+	writeJSON(w, http.StatusOK, downloadSettingsDTO{CancelPolicy: p, PropagationDelayMinutes: n})
 }
 
+// putDownloadSettings changes the fields the body names; the others keep
+// their stored value.
 func (a *API) putDownloadSettings(w http.ResponseWriter, r *http.Request) {
-	var body downloadSettingsDTO
+	var body struct {
+		CancelPolicy            *string `json:"cancel_policy"`
+		PropagationDelayMinutes *int    `json:"propagation_delay_minutes"`
+	}
 	dec := json.NewDecoder(http.MaxBytesReader(w, r.Body, 1<<16))
 	dec.DisallowUnknownFields()
 	if err := dec.Decode(&body); err != nil {
 		writeErr(w, http.StatusBadRequest, "invalid JSON body", err.Error())
 		return
 	}
-	if body.CancelPolicy != settings.CancelRetain && body.CancelPolicy != settings.CancelDelete {
+	if body.CancelPolicy == nil && body.PropagationDelayMinutes == nil {
 		writeFieldErr(w, "invalid cancel policy", `use "retain" to keep the downloaded files or "delete" to remove them`, "cancel_policy")
+		return
+	}
+	if body.CancelPolicy != nil && *body.CancelPolicy != settings.CancelRetain && *body.CancelPolicy != settings.CancelDelete {
+		writeFieldErr(w, "invalid cancel policy", `use "retain" to keep the downloaded files or "delete" to remove them`, "cancel_policy")
+		return
+	}
+	if n := body.PropagationDelayMinutes; n != nil && (*n < 0 || *n > settings.MaxPropagationDelay) {
+		writeFieldErr(w, "invalid propagation delay", "use 0 to "+strconv.Itoa(settings.MaxPropagationDelay)+" minutes; 0 holds nothing", "propagation_delay_minutes")
 		return
 	}
 	if a.settings == nil {
 		writeErr(w, http.StatusInternalServerError, "settings unavailable", "")
 		return
 	}
-	if err := a.settings.SetCancelPolicy(r.Context(), body.CancelPolicy); err != nil {
-		a.fail(w, err)
-		return
+	detail := ""
+	if body.CancelPolicy != nil {
+		if err := a.settings.SetCancelPolicy(r.Context(), *body.CancelPolicy); err != nil {
+			a.fail(w, err)
+			return
+		}
+		detail = "Cancelling a job: " + *body.CancelPolicy + " its files"
 	}
-	a.note(r, "settings.downloads", "settings", "info", "Download settings changed", "Cancelling a job: "+body.CancelPolicy+" its files")
-	writeJSON(w, http.StatusOK, body)
+	if body.PropagationDelayMinutes != nil {
+		if err := a.settings.SetPropagationDelay(r.Context(), *body.PropagationDelayMinutes); err != nil {
+			a.fail(w, err)
+			return
+		}
+		if detail != "" {
+			detail += "; "
+		}
+		detail += "Propagation delay: " + strconv.Itoa(*body.PropagationDelayMinutes) + " minutes"
+		a.qs.Invalidate()
+	}
+	a.note(r, "settings.downloads", "settings", "info", "Download settings changed", detail)
+	a.getDownloadSettings(w, r)
 }

@@ -201,7 +201,7 @@ With a cgroup v2 memory limit (Docker `--memory`, compose `deploy.resources.limi
 | Storage                 | The incomplete and complete folders, the pause-intake threshold, the extraction reserve, the weekly orphan scan and the owner and mode of published files ([below](#storage-settings)) |
 | Categories              | Name, destination folder inside `complete_dir`, default priority, post-processing level                                                                                                |
 | Scheduling              | A link to the Scheduler page (below)                                                                                                                                                   |
-| Downloads               | History retention and what happens to files when a job is cancelled                                                                                                                    |
+| Downloads               | History retention, what happens to files when a job is cancelled and the propagation delay that holds back very new posts                                                              |
 | API keys                | Main key and NZB-only key: reveal, regenerate                                                                                                                                          |
 | Import                  | SABnzbd configuration import ([sabnzbd-migration.md](sabnzbd-migration.md))                                                                                                            |
 | Backup                  | Download a backup archive                                                                                                                                                              |
@@ -212,6 +212,23 @@ retention, gonzbd asks the servers that reach it first and this one after
 them. If no server's retention reaches the article, the servers are asked in
 their normal order, because providers often keep articles longer than they
 advertise. An NZB file without a date is never reordered.
+
+A server can also be set to not be asked for articles past its retention
+(Servers, the "Skip articles older than retention" option, off by default).
+That server is then never asked for such an article, even when no other server
+has it. A job whose files are all older than the retention of every eligible
+server, each set this way, fails at once with the code `past_retention` and
+requests nothing. A server without the option, a server without a retention
+and a file without a date keep a job downloading as before.
+
+The propagation delay (Settings, Downloads, minutes, 0 = off) holds a queued
+job whose newest NZB file was posted less than that many minutes ago, so every
+server has it before the download starts. The queue shows the job as waiting
+for propagation with the time it starts, the SABnzbd API lists it as
+`Propagating`, and the job starts by itself when the time comes, also after a
+restart: the time is worked out from the post date stored with the job. A held
+job does not block the jobs behind it, and the force priority or Force start
+skips the delay. An NZB without file dates is never held.
 
 Each job records the bytes every server delivered for it, saved at the
 download checkpoints. A job's cost is those bytes over the server's quota

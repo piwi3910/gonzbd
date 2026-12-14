@@ -19,6 +19,7 @@ const (
 	CodeNoSpace            FailureCode = "no_space"
 	CodePublishFailed      FailureCode = "publish_failed"
 	CodeInterrupted        FailureCode = "interrupted"
+	CodePastRetention      FailureCode = "past_retention"
 	CodeFailed             FailureCode = "failed"
 )
 
@@ -26,7 +27,7 @@ const (
 var FailureCodes = []FailureCode{
 	CodeFetchFailed, CodeArticlesMissing, CodeVerifyFailed, CodeRepairInsufficient,
 	CodePasswordRequired, CodeExtractFailed, CodeNoSpace, CodePublishFailed,
-	CodeInterrupted, CodeFailed,
+	CodeInterrupted, CodePastRetention, CodeFailed,
 }
 
 // Valid reports whether c is a known code.

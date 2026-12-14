@@ -419,6 +419,12 @@ export function ServerForm({
               onChange={(e) => set("retentionDays", e.target.value)}
             />
           </div>
+          <Switch
+            label="Skip articles older than retention"
+            hint="Off, retention only decides the order. On, this server is never asked for an article older than its retention, so requests that cannot succeed are not made. It needs a retention above 0."
+            checked={v.skipPastRetention}
+            onChange={(e) => set("skipPastRetention", e.target.checked)}
+          />
           {quotaSet && (
             <div className="gz-form__2">
               <Select
