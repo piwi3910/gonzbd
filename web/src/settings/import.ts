@@ -91,6 +91,24 @@ export interface FeedPlan {
   existing_name?: string;
 }
 
+/** One SABnzbd sorter as it would be imported (GONZBD-191). */
+export interface SorterPlan {
+  key: string;
+  name: string;
+  format: string;
+  categories: string[] | null;
+  types: string[] | null;
+  min_size: number;
+  multipart_label: string;
+  enabled: boolean;
+  not_imported: string[] | null;
+  selected: boolean;
+  status: "new" | "duplicate";
+  existing_name?: string;
+  importable: boolean;
+  problem?: string;
+}
+
 export interface UnsupportedGroup {
   label: string;
   count: number;
@@ -104,6 +122,7 @@ export interface Preview {
   categories: CategoryPlan[];
   api_keys: KeyPlan[];
   feeds: FeedPlan[];
+  sorters?: SorterPlan[];
   paths: PathPlan[];
   bandwidth?: BandwidthPlan;
   items: Item[];
@@ -127,6 +146,7 @@ export interface Result {
   categories: Applied[];
   api_keys: Applied[];
   feeds?: Applied[];
+  sorters?: Applied[];
   bandwidth?: Applied;
   /** The incomplete and complete folder: updated, unchanged or skipped with the reason. */
   folders?: Applied[];
@@ -169,6 +189,7 @@ export function cleanPreview(p: Preview): Preview {
     categories: arr(p.categories),
     api_keys: arr(p.api_keys),
     feeds: arr(p.feeds),
+    sorters: arr(p.sorters),
     paths: arr(p.paths),
     items: arr(p.items),
     conflicts: arr(p.conflicts),
@@ -185,6 +206,7 @@ export function cleanResult(r: Result): Result {
     categories: arr(r.categories),
     api_keys: arr(r.api_keys),
     feeds: arr(r.feeds),
+    sorters: arr(r.sorters),
     folders: arr(r.folders),
     server_checks: arr(r.server_checks),
     path_checks: arr(r.path_checks),

@@ -185,6 +185,7 @@ type Preview struct {
 	Categories []CategoryPlan `json:"categories"`
 	APIKeys    []KeyPlan      `json:"api_keys"`
 	Feeds      []FeedPlan     `json:"feeds"`
+	Sorters    []SorterPlan   `json:"sorters"`
 	Paths      []PathPlan     `json:"paths"`
 	Bandwidth  *BandwidthPlan `json:"bandwidth,omitempty"`
 	// HistoryArchive is set when the file carries disable_archive.
@@ -212,7 +213,9 @@ type State struct {
 	// KeepDeleted is gonzbd's history_keep_deleted now.
 	KeepDeleted bool
 	// FeedURLs maps the address of every RSS feed here to its name.
-	FeedURLs      map[string]string
+	FeedURLs map[string]string
+	// SorterNames are the names of the sorters here (GONZBD-191).
+	SorterNames   []string
 	CompleteDir   string
 	IncompleteDir string
 }
@@ -246,7 +249,7 @@ func (b *builder) conflict(kind, subject, detail string) {
 // directory settings are only listed, never opened.
 func Plan(_ context.Context, parsed *Parsed, cur State) Preview {
 	b := &builder{p: &Preview{
-		Servers: []ServerPlan{}, Categories: []CategoryPlan{}, APIKeys: []KeyPlan{}, Feeds: []FeedPlan{}, Paths: []PathPlan{},
+		Servers: []ServerPlan{}, Categories: []CategoryPlan{}, APIKeys: []KeyPlan{}, Feeds: []FeedPlan{}, Sorters: []SorterPlan{}, Paths: []PathPlan{},
 		Items: []Item{}, Conflicts: []Conflict{}, Warnings: []string{},
 		UnsupportedGroups: []UnsupportedGroup{}, PathSuggestions: []PathSuggestion{},
 	}, cur: cur}
@@ -266,6 +269,7 @@ func Plan(_ context.Context, parsed *Parsed, cur State) Preview {
 	b.bandwidth(misc)
 	b.historyArchive(misc)
 	b.feeds(parsed.Root.Child("rss"), misc)
+	b.sorters(parsed.Root.Child("sorters"))
 	b.unsupportedMisc(misc)
 	b.unsupportedSections(parsed.Root)
 	b.dirCollisions()
@@ -857,7 +861,6 @@ func (b *builder) unsupportedMisc(misc *Section) {
 
 func (b *builder) unsupportedSections(root *Section) {
 	why := map[string]string{
-		"sorters":    "sorting rules are not supported",
 		"indexers":   "indexer definitions are not supported",
 		"apprise":    "notification services are not supported",
 		"ncenter":    "notification services are not supported",

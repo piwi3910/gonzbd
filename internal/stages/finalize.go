@@ -88,7 +88,19 @@ func (s *Set) Finalize(ctx context.Context, j job.Job) error {
 		return nil
 	}
 	dest := ""
-	if s.o.Early != nil {
+	// A sorter that takes the job decides where its files go (GONZBD-191); a job that
+	// is sorted keeps no early output folder, the sorter names the place.
+	d, sorted, err := s.publishSorted(ctx, j, stage, destParent, s.o.Publish)
+	if err != nil {
+		return err
+	}
+	if sorted {
+		dest = d
+		if x, ok := s.o.Early.(interface{ Discard(id string) }); ok {
+			x.Discard(j.ID)
+		}
+	}
+	if dest == "" && s.o.Early != nil {
 		// A job that linked finished files into its output folder while it
 		// downloaded (GONZBD-188) keeps that folder: it is completed in place,
 		// so the links stay and nothing is renamed over them.

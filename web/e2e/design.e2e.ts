@@ -388,6 +388,20 @@ const screens: Screen[] = [
     },
   },
   {
+    name: "settings sorting",
+    hash: "#/settings/sorting",
+    ready: async (p) => {
+      await heading("Settings")(p);
+      await expect(
+        p.getByRole("heading", { name: "Sorting", exact: true }),
+      ).toBeVisible();
+      await expect(
+        p.locator(".az-table__primary", { hasText: "TV shows" }),
+      ).toBeVisible();
+      await expect(p.getByTestId("sort-path")).toBeVisible();
+    },
+  },
+  {
     name: "settings rss feeds",
     hash: "#/settings/rss",
     ready: async (p) => {
@@ -1320,6 +1334,54 @@ for (const theme of ["dark", "light"] as Theme[]) {
     await page.getByLabel("Title matches").fill("*2160p*");
     await page.getByRole("button", { name: "Save rule" }).click();
     await expect(page.getByText("Rule added")).toBeVisible();
+  });
+
+  test(`settings / ${theme} sorting editor and preview are axe clean`, async ({
+    page,
+  }) => {
+    await open(page, theme, "#/settings/sorting");
+    await page.getByLabel("Job name").fill("Some.Show.S02E05.1080p.WEB-DL");
+    await page.getByLabel("Category", { exact: true }).selectOption("tv");
+    await expect(page.getByTestId("sort-path")).toHaveText(
+      "Some Show/Season 2/Some Show - S02E05.ext",
+    );
+    await audit(page);
+    await shot(page, "sorting-preview", theme);
+    await page.getByRole("button", { name: "Edit TV shows" }).click();
+    await expect(page.getByLabel("Format", { exact: true })).toHaveValue(
+      "%sn/Season %s/%sn - S%0sE%0e.%ext",
+    );
+    await audit(page);
+    await shot(page, "sorting-editor", theme);
+    await page.getByRole("button", { name: "Add sorter" }).click();
+    await page.locator("label", { hasText: "Every category" }).click();
+    await audit(page);
+  });
+
+  test(`settings / ${theme} a sorter is added, moved and previewed with the API opt-in`, async ({
+    page,
+  }) => {
+    const writes = await open(page, theme, "#/settings/sorting");
+    await page.getByRole("button", { name: "Move TV shows down" }).click();
+    await expect
+      .poll(() => writes.some((w) => w.path === "/api/v1/sorters/order"))
+      .toBe(true);
+    await page.getByRole("button", { name: "Add sorter" }).click();
+    await page.getByLabel("Name", { exact: true }).fill("Anime");
+    await page.getByLabel("Format", { exact: true }).fill("%sn/%sn - %0e.%ext");
+    await page.getByRole("button", { name: "Save" }).click();
+    await expect(page.getByText("Sorter added")).toBeVisible();
+    await page.getByLabel("Job name").fill("Some.Show.S02E05.1080p.WEB-DL");
+    await page.getByLabel("Category", { exact: true }).selectOption("tv");
+    await page
+      .locator("label", { hasText: "The job was added through an API" })
+      .click();
+    await expect(page.getByTestId("sort-sorter")).toContainText(
+      "None takes it",
+    );
+    await expect(page.getByTestId("sort-sorter")).toContainText(
+      "skips jobs added through an API",
+    );
   });
 
   test(`settings / ${theme} integrations, the add dialog, the custom webhook and the QR dialog are axe clean`, async ({

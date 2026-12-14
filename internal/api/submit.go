@@ -11,6 +11,7 @@ import (
 	"unicode"
 	"unicode/utf8"
 
+	"github.com/piwi3910/gonzbd/internal/auth"
 	"github.com/piwi3910/gonzbd/internal/intake"
 )
 
@@ -216,6 +217,7 @@ func (a *API) submitJobs(w http.ResponseWriter, r *http.Request) {
 	base := intake.Submission{
 		Name: name, Category: r.FormValue("category"), Password: r.FormValue("password"),
 		Priority: priority, PostProcess: pp, AllowDuplicate: allowDup, StartPaused: startPaused,
+		ViaAPI: viaAPIKey(r), // GONZBD-191: a key or token is another tool; a signed-in session is the GUI
 	}
 	if v := r.FormValue("output_dir"); v != "" {
 		base.OutputDir = &v
@@ -331,4 +333,11 @@ func (a *API) submitJobs(w http.ResponseWriter, r *http.Request) {
 		}
 	}
 	writeJSON(w, http.StatusCreated, resp)
+}
+
+// viaAPIKey reports whether the request was authenticated with a per-app key
+// or a personal token instead of a signed-in session: another tool added it.
+func viaAPIKey(r *http.Request) bool {
+	_, ok := auth.CredentialFromContext(r.Context())
+	return ok
 }

@@ -482,7 +482,15 @@ func (a *API) removeFiles(ctx context.Context, id string) error {
 		return err
 	}
 	if out != "" {
-		if err := a.removeOutput(ctx, out); err != nil {
+		if files := a.sharedOutputFiles(ctx, id); len(files) > 0 {
+			// A sorted job shares its folder with other jobs (GONZBD-191): only its own files go.
+			if !filepath.IsAbs(out) {
+				return fmt.Errorf("%w: %s", errUnsafeOutput, out)
+			}
+			if err := storage.RemoveOutputFiles(a.outputRoots(ctx), out, files); err != nil {
+				return err
+			}
+		} else if err := a.removeOutput(ctx, out); err != nil {
 			return err
 		}
 	}
@@ -494,7 +502,21 @@ func (a *API) removeFiles(ctx context.Context, id string) error {
 	return nil
 }
 
-func (a *API) removeOutput(ctx context.Context, out string) error {
+// sharedOutputFiles lists the files a sorted job placed in a folder it shares, nil for any
+// other job (see job.Repo.OutputFiles).
+func (a *API) sharedOutputFiles(ctx context.Context, id string) []string {
+	if h, ok := a.o.History.(interface {
+		OutputFiles(ctx context.Context, id string) ([]string, error)
+	}); ok {
+		files, _ := h.OutputFiles(ctx, id)
+		return files
+	}
+	return nil
+}
+
+// outputRoots are the folders published output may lie in: the completed folder and the
+// category folders.
+func (a *API) outputRoots(ctx context.Context) []string {
 	roots := []string{a.complete()}
 	if cats, err := a.o.Categories.List(ctx); err == nil {
 		for _, c := range cats {
@@ -507,6 +529,11 @@ func (a *API) removeOutput(ctx context.Context, out string) error {
 			}
 		}
 	}
+	return roots
+}
+
+func (a *API) removeOutput(ctx context.Context, out string) error {
+	roots := a.outputRoots(ctx)
 	if !filepath.IsAbs(out) {
 		return fmt.Errorf("%w: %s", errUnsafeOutput, out)
 	}

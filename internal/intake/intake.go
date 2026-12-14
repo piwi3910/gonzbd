@@ -63,6 +63,11 @@ type Submission struct {
 	// records it, so submitting the same archive again (after a crash between
 	// recording the jobs and moving the file aside) adds nothing twice.
 	ArchiveKey string
+	// ViaAPI says another tool submitted this through the SABnzbd API or the
+	// native API with a key or token (GONZBD-191): sorting leaves the job
+	// alone unless a sorter opts in. The GUI, the watched folder and RSS feeds
+	// leave it false.
+	ViaAPI bool
 }
 
 // Errors.
@@ -544,7 +549,7 @@ func (s *Service) prepare(ctx context.Context, sub Submission) (job.NewJob, erro
 		Name: name, Category: category, Password: pw, Priority: prio,
 		Bytes: docs[0].TotalBytes(), NZB: sub.NZB,
 		OutputDir: dir, PostProcess: &pp, NZBHash: HashNZB(docs[0]), StartPaused: sub.StartPaused,
-		ArchiveKey: sub.ArchiveKey,
+		ArchiveKey: sub.ArchiveKey, ViaAPI: sub.ViaAPI,
 	}, nil
 }
 

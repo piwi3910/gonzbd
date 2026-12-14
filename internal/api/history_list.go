@@ -511,7 +511,12 @@ func (a *API) removeJobFiles(roots []string, t job.HistoryTarget) (int, error) {
 		if _, err := os.Lstat(t.OutputPath); err == nil {
 			n++
 		}
-		if err := storage.RemoveOutput(roots, t.OutputPath); err != nil {
+		if len(t.OutputFiles) > 0 {
+			// A sorted job shares its folder with other jobs (GONZBD-191): only its own files go.
+			if err := storage.RemoveOutputFiles(roots, t.OutputPath, t.OutputFiles); err != nil {
+				return 0, err
+			}
+		} else if err := storage.RemoveOutput(roots, t.OutputPath); err != nil {
 			return 0, err
 		}
 	}

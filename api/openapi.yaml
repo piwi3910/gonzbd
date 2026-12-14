@@ -1585,6 +1585,169 @@ paths:
         "404": { $ref: "#/components/responses/Error" }
         "502": { $ref: "#/components/responses/Error" }
         "501": { $ref: "#/components/responses/Error" }
+  /api/v1/sorters:
+    get:
+      x-required-scope: read
+      summary: Sorters (GONZBD-191)
+      description: >
+        The sorters in the order they are tried. A sorter places and renames a
+        finished job inside its category's folder by a format string, as
+        SABnzbd's sorters do; the first enabled sorter whose categories and
+        types fit the job decides. With no sorter nothing is sorted, which is
+        the default. A job another tool added through the SABnzbd API or this
+        API with a key or token is left alone unless the sorter has
+        include_api. types lists the kinds a sorter can be limited to.
+      responses:
+        "200":
+          description: The sorters.
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [sorters, types]
+                properties:
+                  sorters:
+                    type: array
+                    items: { $ref: "#/components/schemas/Sorter" }
+                  types:
+                    type: array
+                    items: { type: string, enum: [tv, date, movie, unknown] }
+        "501": { $ref: "#/components/responses/Error" }
+    post:
+      x-required-scope: admin
+      summary: Add a sorter
+      description: >
+        Added at the end of the list. name and format are required. The format
+        is a path inside the category's folder: it cannot start with a slash, a
+        tilde or a drive letter, and ".." never leaves the folder. At most 50
+        sorters.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/SorterInput" }
+      responses:
+        "201":
+          description: The stored sorter.
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/Sorter" }
+        "400": { $ref: "#/components/responses/Error" }
+        "409": { $ref: "#/components/responses/Error" }
+        "501": { $ref: "#/components/responses/Error" }
+  /api/v1/sorters/order:
+    put:
+      x-required-scope: admin
+      summary: Put the sorters in a new order
+      description: >
+        The sorters named come first in that order; a sorter not named follows
+        in its old order.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [ids]
+              properties:
+                ids: { type: array, items: { type: string } }
+      responses:
+        "200":
+          description: The sorters in their new order.
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  sorters:
+                    type: array
+                    items: { $ref: "#/components/schemas/Sorter" }
+        "404": { $ref: "#/components/responses/Error" }
+        "501": { $ref: "#/components/responses/Error" }
+  /api/v1/sorters/preview:
+    post:
+      x-required-scope: admin
+      summary: Try a name against the sorters
+      description: >
+        Reads a sample job name and answers what the sorters would do with it:
+        how the name reads, the sorter that takes it (null when none does) with
+        why the ones before it did not, and the resulting path below the
+        category's folder. In the path "original filename" stands for the file's
+        own name and ".ext" for its extension; a path of folders only ends in a
+        slash. With format that format is previewed alone (a sorter being
+        edited). Nothing is stored.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [name]
+              properties:
+                name: { type: string, description: A sample job name. }
+                category:
+                  {
+                    type: string,
+                    description: "The sample job's category; empty is the default category.",
+                  }
+                via_api:
+                  {
+                    type: boolean,
+                    description: Preview a job another tool added through an API.,
+                  }
+                format: { type: string }
+                multipart_label: { type: string }
+      responses:
+        "200":
+          description: The preview.
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/SorterPreview" }
+        "400": { $ref: "#/components/responses/Error" }
+        "501": { $ref: "#/components/responses/Error" }
+  /api/v1/sorters/{id}:
+    parameters:
+      - name: id
+        in: path
+        required: true
+        schema: { type: string }
+    get:
+      x-required-scope: read
+      summary: One sorter
+      responses:
+        "200":
+          description: The sorter.
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/Sorter" }
+        "404": { $ref: "#/components/responses/Error" }
+        "501": { $ref: "#/components/responses/Error" }
+    put:
+      x-required-scope: admin
+      summary: Change a sorter
+      description: A field that is absent keeps its value.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/SorterInput" }
+      responses:
+        "200":
+          description: The stored sorter.
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/Sorter" }
+        "400": { $ref: "#/components/responses/Error" }
+        "404": { $ref: "#/components/responses/Error" }
+        "501": { $ref: "#/components/responses/Error" }
+    delete:
+      x-required-scope: admin
+      summary: Delete a sorter
+      description: Files already sorted stay where they are.
+      responses:
+        "204": { description: Deleted. }
+        "404": { $ref: "#/components/responses/Error" }
+        "501": { $ref: "#/components/responses/Error" }
   /api/v1/rss/feeds:
     get:
       x-required-scope: read
@@ -9614,6 +9777,136 @@ components:
           description: >
             Names this instance's backup key (never the key itself); see
             POST /api/v1/backups/key.
+    Sorter:
+      type: object
+      required:
+        [
+          id,
+          name,
+          position,
+          enabled,
+          categories,
+          types,
+          min_size,
+          multipart_label,
+          format,
+          include_api,
+        ]
+      properties:
+        id: { type: string }
+        name: { type: string, maxLength: 100 }
+        position:
+          {
+            type: integer,
+            description: Where it stands in the order they are tried.,
+          }
+        enabled: { type: boolean }
+        categories:
+          type: array
+          items: { type: string }
+          description: >
+            Category names, case-insensitive; empty is every category. "*" is
+            the default category, which a job without a category belongs to.
+        types:
+          type: array
+          items: { type: string, enum: [tv, date, movie, unknown] }
+          description: >
+            The kinds of release it applies to; empty is every kind. A name
+            with a title and a season and episode is tv, with an air date date,
+            with a title and a year or a quality tag movie, any other unknown.
+        min_size:
+          type: integer
+          format: int64
+          minimum: 0
+          description: Bytes. A file smaller than this is moved but not renamed. Default 52428800.
+        multipart_label:
+          type: string
+          maxLength: 50
+          description: Appended to the file name of each part of a multi-part release, with %1 the part number.
+        format:
+          type: string
+          maxLength: 500
+          description: >
+            The path below the category's folder, as in SABnzbd's sorters. A
+            format that ends in ".%ext" or "%fn" renames the largest file (and
+            names the files that go with it); one that does not only places the
+            files in the folder. Tokens: %sn %s.n %s_n (title cased), %title
+            %.title %_title (as written; also %t and %sN), %y and %year,
+            %decade and %0decade, %s and %0s (season), %e and %0e (episode),
+            %en %e.n %e_n (episode title), %m %0m %d %0d (air date), %r
+            (resolution), %dn (the job's name), %fn (the file's name), %ext,
+            and {text} for lower case. The %GI<property> tokens of SABnzbd are
+            not supported.
+        include_api:
+          type: boolean
+          description: Also sort jobs another tool added through the SABnzbd API or this API with a key or token.
+    SorterInput:
+      type: object
+      description: Every field is optional on a change; name and format are needed to add.
+      properties:
+        name: { type: string, maxLength: 100 }
+        enabled: { type: boolean }
+        categories: { type: array, items: { type: string } }
+        types:
+          type: array
+          items: { type: string, enum: [tv, date, movie, unknown] }
+        min_size: { type: integer, format: int64, minimum: 0 }
+        multipart_label: { type: string, maxLength: 50 }
+        format: { type: string, maxLength: 500 }
+        include_api: { type: boolean }
+    SorterPreview:
+      type: object
+      required:
+        [
+          kind,
+          title,
+          season,
+          episodes,
+          year,
+          resolution,
+          episode_title,
+          season_pack,
+          matched,
+          skipped,
+          path,
+          renames_files,
+        ]
+      properties:
+        kind:
+          {
+            type: string,
+            enum: [tv, date, movie, unknown],
+            description: How the name reads.,
+          }
+        title: { type: string }
+        season: { type: integer }
+        episodes: { type: array, items: { type: integer } }
+        year: { type: integer }
+        resolution: { type: string }
+        episode_title: { type: string }
+        season_pack: { type: boolean }
+        matched:
+          type: object
+          nullable: true
+          description: The sorter that takes the name; null when none does, or when a format was given.
+          properties:
+            id: { type: string }
+            name: { type: string }
+        skipped:
+          type: array
+          description: The sorters tried before it, and why each did not take the name.
+          items:
+            type: object
+            properties:
+              id: { type: string }
+              name: { type: string }
+              reason: { type: string, enum: [disabled, category, type, api] }
+        path:
+          type: string
+          description: The sorted path below the category's folder; empty when nothing sorts the name.
+        renames_files:
+          type: boolean
+          description: True when the format ends in a file name, false when it only places the files in folders.
     RssFeed:
       type: object
       required:

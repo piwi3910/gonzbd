@@ -56,6 +56,7 @@ var settingsCatalog = []setting{
 	{"Metrics", "metrics", "Metrics", "activity", "prometheus grafana dashboard endpoint"},
 	{"Watched folder", "watch", "Watched folder", "folder-input", "watch directory nzb blackhole"},
 	{"RSS feeds", "rss", "RSS feeds", "rss", "feed filter rules accept reject require indexer"},
+	{"Sorting", "sorting", "Sorting", "folder-tree", "sorter rename format tv movie season episode series naming"},
 	{"Users", "users", "Users", "users", "accounts passwords admin"},
 	{"Password and sign-in", "users", "Users", "key", "password login sign in passkey session"},
 	{"API keys", "integrations", "API access", "key-round", "api key nzb key regenerate"},
