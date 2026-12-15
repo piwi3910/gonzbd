@@ -376,6 +376,7 @@ func (a *API) Routes(mux interface {
 	h := func(p string, f http.HandlerFunc) { mux.Handle(p, f) }
 	h("POST /api/v1/jobs", a.submitJobs)
 	h("POST /api/v1/jobs/check-duplicates", a.checkDuplicates)
+	h("POST /api/v1/jobs/links", a.addLinkList) // GONZBD-254
 	a.categoryRoutes(h)
 	a.categoryOrderRoutes(h)
 	a.settingsPaneRoutes(h) // GONZBD-137

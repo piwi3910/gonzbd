@@ -191,6 +191,77 @@ paths:
               schema: { $ref: "#/components/schemas/DuplicateCheck" }
         "400": { $ref: "#/components/responses/Error" }
         "413": { $ref: "#/components/responses/Error" }
+  /api/v1/jobs/links:
+    post:
+      x-required-scope: write
+      summary: Add a list of links, one job per link
+      description: >
+        Takes up to 100 links (blank lines and lines starting with # do not
+        count) and adds each as its own job, with the same options for all. Each
+        link goes through the same fetch as a URL submitted to POST /jobs: only
+        http and https links, the address policy (url_fetch_allow_private), the
+        outbound proxy, the redirect, size and time limits, NZB validation, the
+        category and its aliases and the duplicate action of the category. A link
+        is fetched and checked before a job is recorded, so a bad link leaves no
+        failed job behind. At most as many links are fetched at once as the
+        fetch limit allows (4 by default) and the jobs are recorded in list
+        order. The request is answered when every link has been handled and the
+        jobs are durably stored; a list of many slow links takes correspondingly
+        long. A line that cannot be added does not stop the others. Magnet
+        links and .torrent files are answered as unsupported ("not supported
+        yet"). A link that repeats an earlier line is a duplicate and is not
+        fetched again. The answer has one item per link, in list order.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                links:
+                  type: array
+                  items: { type: string }
+                  description: The links; item N is line N.
+                text:
+                  type: string
+                  description: >
+                    The links as text, one per line (the content of a .txt
+                    file); blank lines and lines starting with # are skipped
+                    and the line numbers in the answer are the text's own. Read
+                    after links.
+                category: { type: string }
+                priority: { type: integer, minimum: -1, maximum: 2 }
+                post_process: { type: integer, minimum: 0, maximum: 3 }
+                password: { type: string }
+                start_paused: { type: boolean, default: false }
+                allow_duplicate:
+                  type: boolean
+                  default: false
+                  description: Add a duplicate anyway, as POST /jobs does.
+                output_dir:
+                  type: string
+                  description: As the output_dir of POST /jobs.
+      responses:
+        "200":
+          description: >
+            Every link was handled; see each item's status. The jobs that were
+            added are durably stored.
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/LinkListResponse" }
+        "400":
+          description: >
+            No links, more than 100, or a bad option (field names it). Nothing
+            was fetched or stored.
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/Error" }
+        "413": { $ref: "#/components/responses/Error" }
+        "503":
+          description: gonzbd is shutting down.
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/Error" }
   /api/v1/jobs/check-health:
     post:
       x-required-scope: write
@@ -10146,6 +10217,54 @@ components:
               to: { type: string }
               explanation: { type: string }
               at: { type: string, format: date-time }
+    LinkListResponse:
+      type: object
+      properties:
+        items:
+          type: array
+          items: { $ref: "#/components/schemas/LinkItem" }
+        added: { type: integer, description: Links that became a job. }
+        duplicates:
+          type: integer
+          description: Links that are a duplicate (a job may or may not have been added; see each item).
+        invalid: { type: integer }
+        unsupported: { type: integer }
+        ids:
+          type: array
+          items: { type: string }
+          description: Every job that was recorded, in list order.
+        max: { type: integer, description: The most links one list takes. }
+    LinkItem:
+      type: object
+      properties:
+        line:
+          type: integer
+          description: 1-based entry of links, or line of text (links first, then text).
+        url:
+          type: string
+          description: The link with the secrets of its query string redacted.
+        status:
+          type: string
+          enum: [added, duplicate, invalid, unsupported]
+        id:
+          type: string
+          description: The job that was recorded (absent when none was).
+        name: { type: string }
+        category: { type: string }
+        reason:
+          type: string
+          description: >
+            Why a link is invalid, or unsupported ("not supported yet"), or what
+            a duplicate copies.
+        existing_id: { type: string, description: The job a duplicate copies. }
+        existing_name: { type: string, description: The name of that job. }
+        duplicate_action:
+          type: string
+          enum: [refuse, allow, pause, fail, backup]
+          description: >
+            The duplicate action taken. With refuse no job was added; with the
+            others a job was added and handled as the action says. Absent for a
+            link that repeats an earlier line of the list.
     SubmitResponse:
       type: object
       properties:

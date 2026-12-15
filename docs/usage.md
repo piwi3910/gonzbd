@@ -45,6 +45,49 @@ added. An archive of nothing but copies goes to `.failed/`. The jobs are
 recorded together in one step, and a watched archive that is seen again after a
 crash adds nothing twice.
 
+### A list of links
+
+The **Link list** tab of the Add dialog takes many links at once: paste them,
+one per line, or choose a `.txt` file. Blank lines and lines that start with
+`#` are skipped. A list holds at most **100 links**; a longer one is refused
+before anything is fetched, so split it. Each link becomes its own job, and the
+category, priority, post-processing level, archive password, output folder and
+"paused" choice of the dialog apply to all of them. The category is the one you
+chose; with "Auto" each job is filed by its category aliases, its NZB's category
+tag and the category match names, as for any other submission. A single NZB name
+cannot apply to a list, so renaming is off on this tab.
+
+Every link goes through the same URL fetch as the **From URL** tab and
+`POST /api/v1/jobs`: only `http` and `https` links, the address policy
+(private, loopback and link-local targets stay blocked unless
+`url_fetch_allow_private` is on), the outbound proxy, the redirect, size and time
+limits, NZB validation, category aliases and the **duplicate action of the
+category**. A link is fetched and checked before its
+job is recorded, so a bad link leaves no failed job behind.
+
+Fetches are paced: at most 4 links are fetched at once (the same limit as
+background URL fetches), and the jobs of a group are recorded in list order
+before the next group is fetched, so the first of two identical NZBs is the
+original and memory holds at most four NZBs. The dialog shows that it is working and
+answers when every link has been handled. A link that repeats an
+earlier line is not fetched twice.
+
+The answer lists every line, in order:
+
+| Result            | Meaning                                                                                                                                                                                                                                                         |
+| ----------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Added             | A job was recorded (its name links to the job).                                                                                                                                                                                                                 |
+| Duplicate         | The NZB is a copy of an existing job or of an earlier line. With the action `refuse` the line is skipped and the original is named; with `allow`, `pause`, `fail` or `backup` a job is added and handled as the action says; the answer names the action taken. |
+| Invalid           | The reason is given: a scheme other than http or https, an address that is blocked, an HTTP error, a response that is not a supported NZB, an NZB over the size limit, a timeout.                                                                               |
+| Not supported yet | A magnet link or a `.torrent` link. Torrents are not downloaded yet; the line is reported and nothing is fetched.                                                                                                                                               |
+
+Secrets in a link's query string (`apikey`, `r`, tokens) are redacted in the
+answer, the job's source and the log. The native API takes the same list:
+`POST /api/v1/jobs/links` with JSON `{"links": [...]}` or `{"text": "..."}` plus
+the options `category`, `priority`, `post_process`, `password`, `output_dir`,
+`start_paused` and `allow_duplicate`, and answers per line (see
+[API](api.md) and `api/openapi.yaml`).
+
 A submission is acknowledged only after it is stored durably.
 
 ## Post-processing

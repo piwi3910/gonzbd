@@ -1153,6 +1153,61 @@ export async function mockApi(
           },
           409,
         );
+      case "POST /api/v1/jobs/links": {
+        // GONZBD-254: per line, "dup" is a copy that is refused, "bad" is not
+        // an NZB, a magnet link or .torrent is not supported yet, the rest is added.
+        const text = String(
+          (JSON.parse(req.postData() ?? "{}") as { text?: string }).text ?? "",
+        );
+        const lines = text
+          .split(/\r?\n/)
+          .map((l, i) => ({ l: l.trim(), line: i + 1 }))
+          .filter((x) => x.l !== "" && !x.l.startsWith("#"));
+        const items = lines.map(({ l, line }, i) => {
+          if (/^magnet:|\.torrent$/i.test(l))
+            return {
+              line,
+              url: l,
+              status: "unsupported",
+              reason: "not supported yet",
+            };
+          if (l.includes("bad"))
+            return {
+              line,
+              url: l,
+              status: "invalid",
+              reason: "the response is not a supported NZB",
+            };
+          if (l.includes("dup"))
+            return {
+              line,
+              url: l,
+              status: "duplicate",
+              reason: "Duplicate of Spring.Blender.Studio.4K",
+              existing_id: "nzo_9",
+              existing_name: "Spring.Blender.Studio.4K",
+              duplicate_action: "refuse",
+            };
+          return {
+            line,
+            url: l,
+            status: "added",
+            id: "nzo_l" + i,
+            name: "Link.Job." + (i + 1),
+          };
+        });
+        const ids = items.flatMap((x) => ("id" in x ? [x.id as string] : []));
+        const count = (s: string) => items.filter((x) => x.status === s).length;
+        return json(route, {
+          items,
+          added: count("added"),
+          duplicates: count("duplicate"),
+          invalid: count("invalid"),
+          unsupported: count("unsupported"),
+          ids,
+          max: 100,
+        });
+      }
       case "POST /api/v1/jobs/check-duplicates": {
         // Answers per file name: "bad" is not an NZB, "dup" was downloaded
         // today, a name with S01E01 is guessed as tv, the rest as movies.

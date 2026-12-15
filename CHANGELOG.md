@@ -6,6 +6,17 @@ All notable changes to gonzbd are recorded here. The format follows
 
 ## [Unreleased]
 
+### Added
+
+- Add many links at once. Add NZBs has a "Link list" tab: paste links, one per line (up to 100),
+  or choose a .txt file, and each link becomes its own job, with the category, priority,
+  post-processing, password, output folder and "paused" choice applied to all of them. The result
+  lists every line: added (with its job), duplicate (with the duplicate action taken) or invalid
+  (with the reason); a bad line does not stop the others. Each link is fetched like a URL
+  submission (address policy, size and time limits, NZB validation, category aliases, the
+  duplicate action of the category), at most 4 at a time. Magnet links and .torrent links are
+  answered as "not supported yet". Additive API: `POST /api/v1/jobs/links` (`links` or `text`).
+
 ### Fixed
 
 - A 451 reply (a provider's takedown answer, `451 0 <id>`) and a 411 reply now count as an article
