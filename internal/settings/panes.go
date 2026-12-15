@@ -193,7 +193,13 @@ func (st *Store) PostProcess(ctx context.Context, directDefault bool) (PostProce
 	p := PostProcess{SampleMin: SampleMin, IncompleteAction: ActionFail, DirectUnpack: directDefault, Deobfuscate: true,
 		PasswordAttempts: DefaultPasswordTries, UnwantedMode: unwanted.ModeOff, UnwantedExtensions: []string{},
 		UnwantedAction: unwanted.ActionPause, EncryptedAction: EncryptedFail, DuplicateAction: DefaultDuplicateAction}
-	var err error
+	// One query for the pane's rows instead of one per key: this runs for every job.
+	st, err := st.snapshot(ctx, KeyHealthOnIntake, KeySampleRate, KeyFailEarlyThreshold, KeyIncompleteAction, KeyDirectUnpack,
+		KeyDeobfuscate, KeyDeobfuscateSkip, KeyRemoveSamples, KeyHardLink, KeyPasswordList, KeyPasswordAttempts,
+		KeyUnwantedMode, KeyUnwantedAction, KeyUnwantedExts, KeyEncryptedAction, KeyDuplicateAction)
+	if err != nil {
+		return p, err
+	}
 	if p.HealthCheckOnIntake, err = st.getBool(ctx, KeyHealthOnIntake); err != nil {
 		return p, err
 	}
@@ -230,6 +236,12 @@ func (st *Store) PostProcess(ctx context.Context, directDefault bool) (PostProce
 		return p, err
 	}
 	return p, st.readUnpack(ctx, &p)
+}
+
+// HardLinkDefault reads the one switch hard-linking needs, not the whole pane: the default for
+// jobs whose category does not say.
+func (st *Store) HardLinkDefault(ctx context.Context) (bool, error) {
+	return st.getBool(ctx, KeyHardLink)
 }
 
 // SetPostProcess stores the switches; p must pass Validate.

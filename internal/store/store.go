@@ -86,6 +86,10 @@ func open(ctx context.Context, path string, migs []migration, mode string) (*Sto
 	return openHook(ctx, path, migs, mode, nil)
 }
 
+// readIdleConns is how many read connections stay open when idle. The page cache of a
+// connection fills only as it is used, so idle ones cost little.
+const readIdleConns = 8
+
 func openRead(ctx context.Context, path string) (*sql.DB, error) {
 	rq := url.Values{}
 	rq.Set("mode", "ro")
@@ -95,6 +99,10 @@ func openRead(ctx context.Context, path string) (*sql.DB, error) {
 	if err != nil {
 		return nil, fmt.Errorf("store: open %q read-only: %w", path, err)
 	}
+	// database/sql keeps two idle connections by default. The API, the engine and the workers
+	// read concurrently, so the rest were closed and opened again (a sqlite3_open and its PRAGMAs)
+	// within milliseconds, which was a measurable share of the CPU of a busy queue.
+	r.SetMaxIdleConns(readIdleConns)
 	if err := r.PingContext(ctx); err != nil {
 		_ = r.Close()
 		return nil, fmt.Errorf("store: open %q read-only: %w", path, err)
