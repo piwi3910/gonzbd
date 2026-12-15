@@ -67,6 +67,19 @@ type Options struct {
 	// MaxJobs, when set, returns MaxActiveJobs as the user has it now; it is
 	// read once per scheduling tick and wins over MaxActiveJobs.
 	MaxJobs func() int
+	// Admitters hold queued jobs back beyond the engine's own holds, in order
+	// (see admit.go): the download quota and the jobs-at-once limit of a user.
+	Admitters []Admitter
+	// FairOrder, when set and true, starts the jobs of different owners in
+	// turns instead of in queue order; OwnerWeight is an owner's priority
+	// weight in those turns, 1 when nil (see fair.go). Both are read once per
+	// scheduling tick.
+	FairOrder   func() bool
+	OwnerWeight func(ownerID int64) int
+	// OwnerUsage receives the decoded bytes a job downloaded for its owner
+	// (job.OwnerID), at the checkpoint interval and when the run ends: never
+	// per article. It counts toward the owner's download quota.
+	OwnerUsage func(ownerID, bytes int64)
 	// IdleSpillAfter is how long a server's connections must sit idle, with
 	// every running job unable to use them, before the next queued job starts
 	// even though MaxActiveJobs is reached (see spill.go). Default 3s; a
@@ -246,6 +259,11 @@ var errCancelled = errors.New("engine: job cancelled")
 // stop after a final checkpoint and the engine leaves its state alone.
 var errLeftDownloading = errors.New("engine: job left the downloading state")
 
+// errAdmissionHold is the cause when an admitter refuses a running job (the
+// owner's download allowance is used up): the run stops after its final
+// checkpoint and the job returns to the queue, where the admitter holds it.
+var errAdmissionHold = errors.New("engine: job held by an admitter")
+
 // stateWatchInterval is how often a running job's stored state is re-read,
 // so queue operations take effect well within a second.
 const stateWatchInterval = 250 * time.Millisecond
@@ -270,6 +288,7 @@ type Engine struct {
 	runs    map[*jobRun]struct{} // prepared runs, for Pressure
 	slots   map[string]*sem
 	idle    idleTracker // servers whose connections no running job uses (spill.go)
+	fair    fairState   // the turns of the owners (fair.go)
 	seq     atomic.Int64
 
 	quiesced atomic.Bool // no job starts (see Quiesce)
@@ -304,10 +323,14 @@ type Engine struct {
 
 type runHandle struct {
 	catKey string // PolicyKey of the job's category
+	owner  int64  // the user that owns the job (job.OwnerID)
 	cancel context.CancelCauseFunc
 	done   chan struct{}
 	// run is the job's run once it is prepared; nil before.
 	run atomic.Pointer[jobRun]
+	// stopped is set once an admitter asked the run to stop (admit.go), so
+	// it is asked once.
+	stopped atomic.Int32
 	// released is set once the job's fetching is over: the job no longer
 	// counts against MaxActiveJobs while it flushes, closes and hands off.
 	released atomic.Bool
@@ -554,11 +577,15 @@ func (e *Engine) startJobs(ctx context.Context, wg *sync.WaitGroup) error {
 	active := 0
 	now := time.Now().UnixNano()
 	paused := e.isPaused() // a global pause stalls every job: none leaves the count
+	var refused []*runHandle
 	for id, h := range e.running {
 		// A run a category rule holds back does not occupy a slot: it would
 		// keep the other categories from downloading.
 		if !h.released.Load() && !e.heldByCategory(h.catKey, e.forced[id]) {
 			active++
+			if len(e.o.Admitters) > 0 && h.stopped.Load() == 0 {
+				refused = append(refused, h)
+			}
 			// A job that has used no connection for IdleSpillAfter is stalled
 			// and does not count against the setting (see spill.go).
 			if r := h.run.Load(); r != nil && e.o.IdleSpillAfter > 0 && !paused &&
@@ -573,6 +600,13 @@ func (e *Engine) startJobs(ctx context.Context, wg *sync.WaitGroup) error {
 	}
 	forced := len(e.forced) > 0
 	e.mu.Unlock()
+	// A running job an admitter refuses (a user's allowance used up) stops
+	// after its final checkpoint and returns to the queue, where it is held.
+	for _, h := range refused {
+		if e.refusedRunning(h.owner) && h.stopped.CompareAndSwap(0, 1) {
+			h.cancel(errAdmissionHold)
+		}
+	}
 	if free <= 0 && !held && e.spill(active) {
 		free = 1 // the running jobs leave connections idle: use them for the next job
 	}
@@ -583,34 +617,19 @@ func (e *Engine) startJobs(ctx context.Context, wg *sync.WaitGroup) error {
 	if err != nil {
 		return err
 	}
-	startOrder(queued, pol)
-	if e.o.SmallFirst != nil {
-		smallFirst(queued, e.o.SmallFirst())
-	}
-	// Forced jobs start first and do not wait for a free slot.
-	slices.SortStableFunc(queued, func(a, b job.Job) int {
-		return b2i(e.isForced(b.ID)) - b2i(e.isForced(a.ID))
-	})
-	for _, j := range queued {
-		if free <= 0 && !e.isForced(j.ID) {
-			continue
-		}
-		if held && !e.isForced(j.ID) && !exists(e.jobDir(j.ID)) {
-			continue
-		}
-		if e.heldByCategory(policyKey(j.Category), e.isForced(j.ID)) {
-			continue // a schedule rule holds this category back; the job stays queued
-		}
-		if _, wait := e.PropagationHold(j); wait {
-			continue // too new: it stays queued and takes no slot, the jobs behind it start
+	pick := e.pickNext(queued, pol, free, held)
+	for {
+		j, ok := pick.next()
+		if !ok {
+			break
 		}
 		if err := e.o.Jobs.Transition(ctx, j.ID, job.Downloading, ""); err != nil {
 			e.log.Warn("engine: cannot start job", "job", j.ID, "err", err)
 			continue
 		}
-		free--
+		pick.started(j)
 		jc, cancel := context.WithCancelCause(ctx)
-		h := &runHandle{catKey: policyKey(j.Category), cancel: cancel, done: make(chan struct{})}
+		h := &runHandle{catKey: policyKey(j.Category), owner: j.OwnerID, cancel: cancel, done: make(chan struct{})}
 		e.mu.Lock()
 		e.running[j.ID] = h
 		e.mu.Unlock()

@@ -43,6 +43,9 @@ type queueJobDTO struct {
 	// Forecast is the completion forecast recorded with the job in brief
 	// (GONZBD-203); null while none was made. Only the queue list sets it.
 	Forecast *queueForecastDTO `json:"forecast"`
+	// Order is where the job stands in the order the jobs start in and why, while the queue
+	// order is "by user in turn" (GONZBD-253); null otherwise, and for jobs that are not queued.
+	Order *orderDTO `json:"order"`
 }
 
 type health struct {
@@ -194,6 +197,7 @@ func (a *API) queueList(w http.ResponseWriter, r *http.Request) {
 			out[i].Duplicate = toDuplicateDTO(d)
 		}
 	}
+	a.fillOrder(r, js, out)
 	if !plain {
 		sortQueue(out, key, desc)
 		out = out[min(offset, len(out)):]

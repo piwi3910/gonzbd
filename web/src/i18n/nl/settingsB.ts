@@ -761,4 +761,5 @@ export const nlSettingsB = {
   "settings.settings.sub":
     "Wijzigingen gelden zodra je ze opslaat; elk onderdeel laat zien waar het invloed op heeft",
   "settings.settings.title": "Instellingen",
+  "settings.notifLog.event.quotaHeld": "Downloadruimte bereikt",
 } satisfies Record<keyof typeof settingsB, string>;

@@ -4,6 +4,7 @@ import { useToasts } from "../ui/toasts.tsx";
 import type { Push } from "./common.tsx";
 import { SignInBox } from "./SignInBox.tsx";
 import { UsersBox } from "./UsersBox.tsx";
+import { MyQuotaCard, QuotaBox } from "./QuotaBox.tsx";
 
 /**
  * Users: the users and your own sign-in. A viewer sees only their own
@@ -32,6 +33,8 @@ export function UsersPane({ push }: { push?: Push }) {
   return (
     <>
       {loaded && admin && <UsersBox push={toast} me={me?.userId} />}
+      {loaded && admin && <QuotaBox push={toast} />}
+      {loaded && me?.role === "user" && <MyQuotaCard />}
       {/* A kiosk has no password, passkey or two-factor codes to manage. */}
       {loaded && !me?.tokenOnly && (
         <SignInBox me={me} reloadMe={reloadMe} push={toast} />

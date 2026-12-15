@@ -112,6 +112,7 @@ type app struct {
 	sup     *worker.Supervisor
 	folders *storage.Folders   // live storage settings (GONZBD-153)
 	srv     *httpserver.Server // for tests that list the registered routes (GONZBD-214)
+	quota   *quotaParts        // the download allowance of each user (GONZBD-242)
 
 	// Shutdown handles (see shutdown): the watcher and the engine stop
 	// before the rest of the app, so intake closes first and the engine's
@@ -579,11 +580,19 @@ func start(ctx context.Context, cfg config.Config, st *store.Store, srv *httpser
 			})
 		},
 	}
+	// GONZBD-242, GONZBD-253: the allowance of a user, and the fair order between users.
+	quotas, qerr := newQuota(ctx, st, jobs, actv.svc, logger)
+	if qerr != nil {
+		return nil, fmt.Errorf("load the user allowances: %w", qerr)
+	}
+	quotas.engineOptions(&engOpts, qOrder.fairOrder)
 	if engineOptionsHook != nil {
 		engineOptionsHook(&engOpts)
 	}
 	eng := engine.New(engOpts)
 	a.engine = eng
+	quotas.bind(eng)
+	a.quota = quotas
 	qstate.SetHold(eng.DownloadHold) // GONZBD-179
 	mgr.SetHealthSource(func(id string) (servers.Health, bool) {
 		for _, h := range eng.ServerHealth() {
@@ -889,8 +898,9 @@ func start(ctx context.Context, cfg config.Config, st *store.Store, srv *httpser
 		OutboundProxy: outProxy, Updates: updates,
 		NewsProxy: newsProxy, OnNewsProxy: mgr.Reload, // GONZBD-183
 		QueuePolicy: qPolicy, LineSpeed: lineSpeed, // GONZBD-157
-		RSS:      rssSvc,     // GONZBD-190
-		Indexers: indexerSvc, // GONZBD-201
+		Quota:    quotas.tracker, // GONZBD-242
+		RSS:      rssSvc,         // GONZBD-190
+		Indexers: indexerSvc,     // GONZBD-201
 		Jobs:     jobs, Control: mctl, Bus: bus, Settings: sets, Logger: logger, Reprocess: a.reprocess, RetryPlan: eng.RetryPlan, StageLogs: a.pipe.AttemptLogs, Intake: a.intake,
 		Passwords:   pwSources, // GONZBD-235
 		CompleteDir: cfg.CompleteDir, IncompleteDir: cfg.IncompleteDir, Folders: folders, Storage: storageSvc,
@@ -1019,6 +1029,7 @@ func start(ctx context.Context, cfg config.Config, st *store.Store, srv *httpser
 	a.engStop = engStop
 	a.goRun(logger, "engine", func() error { defer close(a.engDone); return eng.Run(engCtx) })
 	a.goRun(logger, "schedule", func() error { return sched.Run(ctx) })
+	a.goRun(logger, "quota", func() error { quotas.tracker.Run(ctx); return nil }) // GONZBD-242
 	a.goRun(logger, "password-lists", func() error { return pwSources.Run(ctx) })
 	a.goRun(logger, "rss", func() error { return rssSvc.Run(ctx) }) // GONZBD-190
 	a.goRun(logger, "line-speed", func() error {                    // GONZBD-157

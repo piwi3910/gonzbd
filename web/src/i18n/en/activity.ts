@@ -81,4 +81,5 @@ export const activity = {
   "activity.bell.list.aria": "Latest entries",
   "activity.bell.open": "Open the activity log",
   "activity.bell.view": "View activity",
+  "activity.event.quotaHeld": "Download allowance reached",
 } as const;

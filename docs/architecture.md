@@ -62,6 +62,44 @@ flowchart LR
 - **Compatibility layer.** The SABnzbd API is a thin layer over the same job
   model the native API uses.
 
+## Picking the next job
+
+`engine.startJobs` runs every 250 ms and starts queued jobs in three steps, in
+`internal/engine/admit.go` (`pickNext`):
+
+1. **Order.** The queue order and job priority (`startOrder`, `smallFirst`),
+   then Force and the Force priority first. With the queue order "by user in
+   turn" the other jobs are taken in turns over their owners (`fair.go`, stride
+   scheduling weighted by the users' priority weights); with one owner, or the
+   setting off, the order is the queue's.
+2. **Admission.** Every candidate passes the admitters in order; the first to
+   refuse holds the job (it stays queued, takes no slot, blocks nobody).
+3. **Capacity.** A job starts while a slot is free; forced jobs need none.
+
+An admitter is the small interface a new hold plugs in with
+(`engine.Options.Admitters`):
+
+```go
+type Admitter interface {
+	Kind() string // the hold's name in the API ("quota", "user_limit")
+	Admit(j job.Job, snap *AdmitSnapshot) (ok bool, holdReason string)
+}
+// Optional: also asked about running jobs; a refusal stops the run after its
+// final checkpoint and the job returns to the queue.
+type RunningAdmitter interface {
+	Admitter
+	AdmitRunning(ownerID int64) (ok bool, holdReason string)
+}
+```
+
+`AdmitSnapshot.RunningByOwner` counts the jobs downloading now, including the
+ones this tick started. An admitter must read memory only, must not block, and
+must have no side effects: `Engine.HeldBy(job)` asks the same question for the
+queue (`held_by`) without starting anything. The built-in admitters are the
+free-space hold, a schedule rule on the job's category and the propagation
+delay. The download quota of a user (`internal/quota`) is the first one added
+through `Options.Admitters`.
+
 ## Packages
 
 The code is one Go package per component under `internal/`: `nntp`, `nzb`,

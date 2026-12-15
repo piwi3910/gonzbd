@@ -382,10 +382,19 @@ export interface QueueJob extends Job {
   source?: { kind: "upload" | "url"; client?: string };
   /** What keeps the job from downloading; null when nothing does. */
   held_by?: JobHold | null;
+  /** Where a queued job stands in the start order while the queue order is by user in turn (GONZBD-253). */
+  order?: JobOrder | null;
   /** Set when the job duplicates another one: why, what was done and which job. */
   duplicate?: JobDuplicate | null;
   /** The completion forecast in brief: its class and first reason; null while none was made. */
   forecast?: QueueForecast | null;
+}
+
+/** The place of a queued job in the order jobs start in, and why. */
+export interface JobOrder {
+  rank: number;
+  why: "force" | "turn" | "queue";
+  weight?: number;
 }
 
 /** A job that duplicates another one, and what was done about it. */
@@ -403,9 +412,16 @@ export interface JobDuplicate {
 
 /** A schedule rule scoped to the job's category, too little free space, or a post younger than the propagation delay. */
 export interface JobHold {
-  kind: "schedule_rule" | "low_disk" | "propagation";
-  /** For propagation: when the hold ends and the job may start. */
+  kind: "schedule_rule" | "low_disk" | "propagation" | "quota" | "user_limit";
+  /** For propagation: when the hold ends and the job may start; for quota, when the allowance renews. */
   until?: string;
+  /** The allowance behind a quota or user_limit hold (GONZBD-242). */
+  quota?: {
+    period: "day" | "week" | "month";
+    bytes: number;
+    used: number;
+    max_jobs: number;
+  };
   rule_id?: string;
   rule_name?: string;
   categories?: string[];

@@ -106,4 +106,13 @@ export const nlStatistics = {
   "statistics.quota.noCost": "Nog geen kosten",
   "statistics.quota.noCostBody":
     "Gonzbd legt elke dag vast hoeveel bytes elke server levert, dus de kosten verschijnen hier zodra een server een prijs heeft.",
+  "statistics.users.title": "Gebruik per gebruiker",
+  "statistics.users.col.user": "Gebruiker",
+  "statistics.users.col.bytes": "Gedownload",
+  "statistics.users.col.allowance": "Ruimte",
+  "statistics.users.col.completed": "Voltooid",
+  "statistics.users.col.failed": "Mislukt",
+  "statistics.users.system": "Systeem",
+  "statistics.users.none": "Geen",
+  "statistics.users.empty": "Geen downloads in deze periode",
 } satisfies Record<keyof typeof statistics, string>;

@@ -99,4 +99,13 @@ export const statistics = {
   "statistics.quota.noCost": "No cost yet",
   "statistics.quota.noCostBody":
     "Gonzbd records the bytes each server delivers every day, so the cost appears here as soon as a server has a price.",
+  "statistics.users.title": "Use per user",
+  "statistics.users.col.user": "User",
+  "statistics.users.col.bytes": "Downloaded",
+  "statistics.users.col.allowance": "Allowance",
+  "statistics.users.col.completed": "Completed",
+  "statistics.users.col.failed": "Failed",
+  "statistics.users.system": "System",
+  "statistics.users.none": "None",
+  "statistics.users.empty": "No downloads in this range",
 } as const;

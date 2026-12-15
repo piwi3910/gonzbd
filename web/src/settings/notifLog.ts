@@ -126,6 +126,9 @@ export const LOG_EVENT_LABELS: Record<string, string> = {
   get "backup.upload_failed"() {
     return t("settings.notifLog.event.backupUploadFailed");
   },
+  get "quota.held"() {
+    return t("settings.notifLog.event.quotaHeld");
+  },
   get test() {
     return t("settings.notifLog.event.test");
   },

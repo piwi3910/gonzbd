@@ -8,6 +8,7 @@ import (
 	"time"
 
 	"github.com/piwi3910/gonzbd/internal/job"
+	"github.com/piwi3910/gonzbd/internal/quota"
 	"github.com/piwi3910/gonzbd/internal/schedule"
 )
 
@@ -105,14 +106,28 @@ func (a *API) putOverrides(w http.ResponseWriter, r *http.Request) {
 // heldBy says what keeps a queued or downloading job from downloading: a
 // schedule rule scoped to its category, or too little free space.
 type heldBy struct {
-	// Kind is "schedule_rule", "low_disk" or "propagation".
+	// Kind is "schedule_rule", "low_disk", "propagation", "quota" (the user's download
+	// allowance is used up or would be exceeded, GONZBD-242) or "user_limit" (the user already
+	// has its limit of jobs downloading).
 	Kind string `json:"kind"`
-	// Until is when a propagation hold ends (GONZBD-178); null otherwise.
+	// Until is when a propagation hold ends (GONZBD-178) or the download allowance renews
+	// (GONZBD-242); null otherwise.
 	Until      *time.Time `json:"until,omitempty"`
 	RuleID     string     `json:"rule_id,omitempty"`
 	RuleName   string     `json:"rule_name,omitempty"`
 	Categories []string   `json:"categories,omitempty"`
 	Message    string     `json:"message"`
+	// Quota says what the allowance is and how much is used, for the kinds "quota" and
+	// "user_limit".
+	Quota *quotaHold `json:"quota,omitempty"`
+}
+
+// quotaHold is the allowance behind a hold, so the interface can say it in the reader's language.
+type quotaHold struct {
+	Period  string `json:"period"`
+	Bytes   int64  `json:"bytes"`
+	Used    int64  `json:"used"`
+	MaxJobs int    `json:"max_jobs"`
 }
 
 // heldByFor returns what holds j back, nil when nothing does.
@@ -121,6 +136,20 @@ func (a *API) heldByFor(j job.Job) *heldBy {
 		return nil
 	}
 	if j.State == job.Queued {
+		if ah, ok := a.control.(admissionHolder); ok {
+			if h, held := ah.HeldBy(j); held {
+				hb := &heldBy{Kind: h.Kind, Message: h.Reason}
+				if a.quota != nil {
+					s := a.quota.Status(j.OwnerID)
+					hb.Quota = &quotaHold{Period: string(s.Period), Bytes: s.Bytes, Used: s.Used, MaxJobs: s.MaxJobs}
+					if h.Kind == quota.KindQuota {
+						until := s.ResetsAt
+						hb.Until = &until
+					}
+				}
+				return hb
+			}
+		}
 		if ph, ok := a.control.(propagationHolder); ok {
 			if until, held := ph.PropagationHold(j); held {
 				return &heldBy{

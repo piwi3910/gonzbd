@@ -682,4 +682,47 @@ export const nlSettingsC = {
     "Zonder vinkje kan deze gebruiker geen download toevoegen.",
   "settings.usersBox.categoriesCount":
     "{count, plural, =0 {Geen categorieën} one {# categorie} other {# categorieën}}",
+  "settings.quota.title": "Downloadruimte",
+  "settings.quota.sub":
+    "Bytes die een gebruiker per dag, week of maand mag downloaden, geteld in {zone}. Een download die niet meer past blijft in de wachtrij en wordt vastgehouden met de reden; hij start als de ruimte vernieuwt of als je het vasthouden opheft. Het gewicht bepaalt het aandeel van een gebruiker in de beurten als de wachtrij per gebruiker gaat.",
+  "settings.quota.what": "de downloadruimtes",
+  "settings.quota.mine": "Jouw downloadruimte",
+  "settings.quota.mineSub":
+    "Wat je in deze periode hebt gedownload. Je downloads worden vastgehouden als de ruimte op is.",
+  "settings.quota.mineFigures":
+    "Prioriteitsgewicht {weight}, downloads tegelijk: {jobs}.",
+  "settings.quota.daysAria":
+    "Gedownloade bytes per dag over de laatste 30 dagen",
+  "settings.quota.period": "Vernieuwt elke",
+  "settings.quota.period.day": "Dag",
+  "settings.quota.period.week": "Week",
+  "settings.quota.period.month": "Maand",
+  "settings.quota.per.day": "per dag",
+  "settings.quota.per.week": "per week",
+  "settings.quota.per.month": "per maand",
+  "settings.quota.allowanceGb": "Ruimte (GB)",
+  "settings.quota.jobsAtOnce": "Downloads tegelijk",
+  "settings.quota.weight": "Prioriteitsgewicht (1 tot 100)",
+  "settings.quota.none": "Geen",
+  "settings.quota.noLimit": "Geen limiet",
+  "settings.quota.noAllowance":
+    "Geen ruimte ingesteld: downloaden is niet beperkt.",
+  "settings.quota.usedOf": "{used} van {total} {per}",
+  "settings.quota.renews": "Vernieuwt {when}.",
+  "settings.quota.held": "Vastgehouden",
+  "settings.quota.lifted": "Opgeheven",
+  "settings.quota.badAllowance":
+    "Vul de ruimte in als aantal gigabyte, of laat leeg voor geen.",
+  "settings.quota.badJobs": "Vul een aantal downloads in van 0 tot 1000.",
+  "settings.quota.badWeight": "Vul een gewicht in van 1 tot 100.",
+  "settings.quota.saved": "Downloadruimte van {name} opgeslagen",
+  "settings.quota.liftedToast":
+    "Vasthouden van {name} opgeheven voor deze periode",
+  "settings.quota.restoredToast": "Vasthouden van {name} hersteld",
+  "settings.quota.groupFor": "Downloadruimte van {name}",
+  "settings.quota.save": "{name} opslaan",
+  "settings.quota.lift": "Vasthouden van {name} opheffen",
+  "settings.quota.restore": "Vasthouden van {name} herstellen",
+  "settings.quota.remove": "Limieten van {name} verwijderen",
+  "settings.webhooks.event.quotaHeld": "Downloadruimte bereikt",
 } satisfies Record<keyof typeof settingsC, string>;
