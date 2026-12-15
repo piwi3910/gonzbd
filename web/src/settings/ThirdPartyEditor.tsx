@@ -14,6 +14,7 @@ import {
   Textarea,
 } from "../ds/index.ts";
 import { PathInput } from "../ui/PathInput.tsx";
+import { formatClock } from "../format.ts";
 import type { Push } from "./common.tsx";
 import { errorText } from "./helpers.ts";
 import {
@@ -21,6 +22,7 @@ import {
   appSummary,
   localizeField,
   MQTT,
+  PROWLARR,
   triggerLabel,
   type AppField,
   type Integration,
@@ -28,6 +30,7 @@ import {
   type IntegrationList,
   type IntegrationRule,
   type IntegrationTestResult,
+  type ProwlarrSync,
 } from "./thirdparty.ts";
 import {
   headersToText,
@@ -38,6 +41,27 @@ import {
 } from "./webhooks.ts";
 
 const METHODS = ["POST", "GET", "PUT"];
+
+/** "Last sync 12:00: 2 added, 1 updated, 0 switched off, 5 unchanged", or that none ran. */
+function syncText(s: ProwlarrSync | null): string {
+  if (!s || !s.at) return t("settings.prowlarr.sync.never");
+  if (!s.ok)
+    return t("settings.prowlarr.sync.failedAt", { at: formatClock(s.at) });
+  const parts = [
+    t("settings.prowlarr.sync.added", { count: s.added }),
+    t("settings.prowlarr.sync.updated", { count: s.updated }),
+    t("settings.prowlarr.sync.disabled", { count: s.disabled }),
+    t("settings.prowlarr.sync.unchanged", { count: s.unchanged }),
+  ];
+  if (s.skipped_torrent > 0)
+    parts.push(
+      t("settings.prowlarr.sync.torrent", { count: s.skipped_torrent }),
+    );
+  return t("settings.prowlarr.sync.last", {
+    at: formatClock(s.at),
+    summary: parts.join(", "),
+  });
+}
 
 /** Stored secrets a custom webhook header can refer to, with a place to store one. */
 function Secrets({
@@ -243,6 +267,9 @@ export function ThirdPartyEditor({
   const app: IntegrationApp = appOf(list.apps, initial.kind);
   const isCustom = initial.kind === "custom";
   const isMqtt = initial.kind === MQTT;
+  const isProwlarr = initial.kind === PROWLARR;
+  const [sync, setSync] = useState<ProwlarrSync | null>(null);
+  const [syncing, setSyncing] = useState(false);
   const [it, setIt] = useState<Integration>(initial);
   const [headers, setHeaders] = useState(
     headersToText(initial.custom?.headers ?? {}),
@@ -271,6 +298,30 @@ export function ThirdPartyEditor({
       () => undefined,
     );
   }, []);
+
+  useEffect(() => {
+    if (!isProwlarr || !initial.id) return;
+    api<ProwlarrSync>(`/api/v1/integrations/${initial.id}/sync`).then(
+      setSync,
+      () => undefined,
+    );
+  }, [isProwlarr, initial.id]);
+
+  async function syncNow() {
+    setSyncing(true);
+    setError("");
+    try {
+      setSync(
+        await api<ProwlarrSync>(`/api/v1/integrations/${it.id}/sync`, {
+          method: "POST",
+        }),
+      );
+    } catch (e) {
+      setError(errorText(e));
+    } finally {
+      setSyncing(false);
+    }
+  }
 
   const sample = it.rules[0]?.trigger ?? "job.completed";
   const template = it.custom?.payload_template ?? "";
@@ -520,7 +571,7 @@ export function ThirdPartyEditor({
             />
           ))
         )}
-        {!isMqtt && (
+        {!isMqtt && !isProwlarr && (
           <TagInput
             label={t("settings.thirdPartyEditor.categories")}
             mono
@@ -537,6 +588,38 @@ export function ThirdPartyEditor({
 
       {isMqtt ? (
         <p className="hint">{t("settings.mqtt.editor.hint")}</p>
+      ) : isProwlarr ? (
+        <>
+          <p className="hint">
+            {it.fields["mode"] === "search"
+              ? t("settings.prowlarr.editor.hint.search")
+              : t("settings.prowlarr.editor.hint.sync")}
+          </p>
+          {!isNew && it.fields["mode"] !== "search" && (
+            <div className="gz-hook-actions" data-testid="prowlarr-sync">
+              <Button
+                variant="secondary"
+                size="sm"
+                icon="refresh-cw"
+                disabled={syncing}
+                onClick={() => void syncNow()}
+              >
+                {t("settings.prowlarr.syncNow")}
+              </Button>
+              <span className="hint" role="status">
+                {syncText(sync)}
+              </span>
+            </div>
+          )}
+          {sync && !sync.ok && sync.error && (
+            <Alert tone="bad" title={t("settings.prowlarr.syncFailed")}>
+              {sync.error}
+              {sync.last_ok_at
+                ? ` ${t("settings.prowlarr.keptLastGood", { at: formatClock(sync.last_ok_at) })}`
+                : ""}
+            </Alert>
+          )}
+        </>
       ) : isCustom ? (
         <TagInput
           label={t("settings.thirdPartyEditor.triggers")}
@@ -669,11 +752,13 @@ export function ThirdPartyEditor({
             ? t("settings.thirdPartyEditor.test.custom")
             : isMqtt
               ? t("settings.mqtt.test.hint")
-              : app.status_call
-                ? t("settings.thirdPartyEditor.test.reads", {
-                    call: app.status_call,
-                  })
-                : ""}
+              : isProwlarr
+                ? t("settings.prowlarr.test.hint")
+                : app.status_call
+                  ? t("settings.thirdPartyEditor.test.reads", {
+                      call: app.status_call,
+                    })
+                  : ""}
         </span>
         {app.docs && (
           <a href={app.docs} target="_blank" rel="noreferrer noopener">

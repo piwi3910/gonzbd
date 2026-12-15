@@ -36,6 +36,18 @@ type FeedResponse struct {
 	NotModified bool
 }
 
+// StatusError is the answer of a server that did not say 200: its status and
+// the start of its body, so a caller can show the server's own message. Its
+// text is the one FetchFeed always gave.
+type StatusError struct {
+	Code   int
+	Status string // "400 Bad Request"
+	// Body is at most 4 KiB of what the server sent; the caller scrubs it.
+	Body []byte
+}
+
+func (e *StatusError) Error() string { return "the server answered " + e.Status }
+
 // FetchFeed downloads a feed with the same scheme check, address policy,
 // outbound proxy, redirect limit and timeout as a URL submission. Errors carry
 // no credentials of the URL.
@@ -82,7 +94,8 @@ func (s *Service) FetchFeed(ctx context.Context, fr FeedRequest) (FeedResponse, 
 	case resp.StatusCode == http.StatusNotModified:
 		return FeedResponse{ETag: fr.ETag, LastModified: fr.LastModified, NotModified: true}, nil
 	case resp.StatusCode != http.StatusOK:
-		return FeedResponse{}, fmt.Errorf("the server answered %s", resp.Status)
+		head, _ := io.ReadAll(io.LimitReader(resp.Body, 4<<10))
+		return FeedResponse{}, &StatusError{Code: resp.StatusCode, Status: resp.Status, Body: head}
 	}
 	body, err := io.ReadAll(io.LimitReader(resp.Body, limit+1))
 	if err != nil {

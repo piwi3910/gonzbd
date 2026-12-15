@@ -6,6 +6,24 @@ All notable changes to gonzbd are recorded here. The format follows
 
 ## [Unreleased]
 
+### Added
+
+- Prowlarr as a 3rd-party integration (GONZBD-245). Settings, 3rd-party integrations offers Prowlarr
+  with an address, an API key (sealed, masked) and a test that reads Prowlarr's system status and
+  indexer list. Mode **Sync indexers** adds, updates and switches off gonzbd's indexers to match
+  Prowlarr's enabled usenet indexers (Newznab address `{prowlarr}/{id}/api`), on save, hourly by
+  default and on Sync now; they are marked From Prowlarr, their name, address and key follow
+  Prowlarr, their categories and limits stay yours, one removed in Prowlarr is switched off with the
+  reason and never deleted, and indexers added by hand are never touched. Mode **Search through
+  Prowlarr** sends the Search page's searches to Prowlarr's `GET /api/v1/search` in one request and
+  shows the indexer each result came from; gonzbd's own indexers are not asked. Results add through
+  the normal URL submission. Prowlarr being down shows its own message and is logged once per
+  outage; a failed sync keeps the last good indexers. Torrent indexers are skipped until Torznab
+  (GONZBD-232). Additive API: `GET`/`POST /api/v1/integrations/{id}/sync`, the integration kind
+  `prowlarr`, `search`, `managed`, `managed_by` and `disabled_reason` in `GET /api/v1/indexers`, and
+  `offset` on `GET /api/v1/indexers/search`. A managed indexer's address, key and name are refused
+  by `PUT /api/v1/indexers/{id}` and it cannot be deleted (409). The one-off import stays.
+
 ### Fixed
 
 - A 451 reply (a provider's takedown answer, `451 0 <id>`) and a 411 reply now count as an article

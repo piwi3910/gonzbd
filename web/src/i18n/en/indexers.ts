@@ -188,4 +188,57 @@ export const indexers = {
   "search.health.value": "Health {health}",
   "search.duplicate.title": "Already added?",
   "search.duplicate.addAnyway": "Add anyway",
+  "settings.indexers.fromProwlarr": "From Prowlarr",
+  "settings.indexers.switchedOff": "Switched off: {reason}",
+  "settings.indexerEditor.managed.title": "Managed by Prowlarr",
+  "settings.indexerEditor.managed.body":
+    "Its name, address and key follow Prowlarr and change there. The categories, the limits and the switch are yours. It cannot be deleted here: switch it off, or remove it in Prowlarr.",
+  "settings.indexerEditor.managed.off": "Switched off: {reason}.",
+  "settings.thirdParty.group.indexers": "Indexers",
+  "settings.prowlarr.summary":
+    "Keeps gonzbd's indexers in step with Prowlarr's, or searches through Prowlarr",
+  "settings.prowlarr.does.sync": "Keeps the indexers in step with Prowlarr",
+  "settings.prowlarr.does.search": "Searches through Prowlarr",
+  "settings.prowlarr.okAt": "OK at {at}",
+  "settings.prowlarr.failedAt": "Failed at {at}",
+  "settings.prowlarr.field.url.label": "Prowlarr address",
+  "settings.prowlarr.field.apiKey.label": "API key",
+  "settings.prowlarr.field.apiKey.help":
+    "Prowlarr, Settings, General, Security. Stored sealed; it is never shown again.",
+  "settings.prowlarr.field.mode.label": "Mode",
+  "settings.prowlarr.field.mode.help":
+    "Sync indexers adds, updates and switches off gonzbd's own indexers to match Prowlarr's usenet indexers. Search through Prowlarr sends the searches of the Search page to Prowlarr and leaves gonzbd's own indexers out of them.",
+  "settings.prowlarr.field.syncEvery.label": "Sync every",
+  "settings.prowlarr.field.syncEvery.help":
+    "Only in the sync mode. A sync also runs when you save the integration and when you press Sync now.",
+  "settings.prowlarr.option.sync": "Sync indexers",
+  "settings.prowlarr.option.search": "Search through Prowlarr",
+  "settings.prowlarr.option.every15": "15 minutes",
+  "settings.prowlarr.option.every30": "30 minutes",
+  "settings.prowlarr.option.every60": "1 hour",
+  "settings.prowlarr.option.every360": "6 hours",
+  "settings.prowlarr.option.every1440": "24 hours",
+  "settings.prowlarr.editor.hint.sync":
+    "Prowlarr's enabled usenet indexers become indexers of gonzbd, marked From Prowlarr. One that Prowlarr switches off or removes is switched off here, never deleted. Indexers you added yourself are left alone, and torrent indexers are skipped.",
+  "settings.prowlarr.editor.hint.search":
+    "The Search page asks Prowlarr in one request and shows which of its indexers each result came from. gonzbd's own indexers are not asked, and the request limits are Prowlarr's.",
+  "settings.prowlarr.test.hint":
+    "Reads Prowlarr's system status and its indexer list; nothing is changed.",
+  "settings.prowlarr.syncNow": "Sync now",
+  "settings.prowlarr.syncFailed": "Prowlarr could not be synced",
+  "settings.prowlarr.keptLastGood":
+    "The indexers stay as the sync of {at} left them.",
+  "settings.prowlarr.sync.never": "Not synced yet",
+  "settings.prowlarr.sync.failedAt": "The sync at {at} failed",
+  "settings.prowlarr.sync.last": "Last sync {at}: {summary}",
+  "settings.prowlarr.sync.added": "{count} added",
+  "settings.prowlarr.sync.updated": "{count} updated",
+  "settings.prowlarr.sync.disabled": "{count} switched off",
+  "settings.prowlarr.sync.unchanged": "{count} unchanged",
+  "settings.prowlarr.sync.torrent":
+    "{count, plural, one {# torrent indexer skipped} other {# torrent indexers skipped}}",
+  "settings.prowlarr.trigger.sync": "Sync",
+  "settings.prowlarr.action.sync": "Sync indexers",
+  "search.sub.prowlarr": "Searching through {name}, which asks its indexers",
+  "search.prowlarr.failed": "{name} did not answer the search",
 } as const;

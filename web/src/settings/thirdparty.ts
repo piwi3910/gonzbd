@@ -114,6 +114,7 @@ export interface IntegrationTestResult {
 export const GROUPS = [
   "Media servers",
   "*arr apps",
+  "Indexers",
   "Home automation",
   "Custom",
 ];
@@ -130,12 +131,58 @@ export const TRIGGER_LABELS: Record<string, string> = lazyLabels({
   "quota.low": "settings.webhooks.event.quotaLow",
   "update.available": "settings.webhooks.event.updateAvailable",
   test: "settings.thirdParty.trigger.test",
+  sync: "settings.prowlarr.trigger.sync",
   connection: "settings.mqtt.trigger.connection",
   command: "settings.mqtt.trigger.command",
 });
 
 /** The kind of the MQTT integration (GONZBD-208): one connection, no rules. */
 export const MQTT = "mqtt";
+
+/**
+ * The kind of the Prowlarr integration (GONZBD-245): one connection, no rules.
+ * Its mode is "sync" (keep gonzbd's indexers in step) or "search" (search
+ * through Prowlarr).
+ */
+export const PROWLARR = "prowlarr";
+
+const PROWLARR_LABELS = lazyLabels({
+  url: "settings.prowlarr.field.url.label",
+  api_key: "settings.prowlarr.field.apiKey.label",
+  mode: "settings.prowlarr.field.mode.label",
+  sync_every: "settings.prowlarr.field.syncEvery.label",
+});
+
+const PROWLARR_HELP = lazyLabels({
+  api_key: "settings.prowlarr.field.apiKey.help",
+  mode: "settings.prowlarr.field.mode.help",
+  sync_every: "settings.prowlarr.field.syncEvery.help",
+});
+
+const PROWLARR_OPTIONS = lazyLabels({
+  sync: "settings.prowlarr.option.sync",
+  search: "settings.prowlarr.option.search",
+  "15": "settings.prowlarr.option.every15",
+  "30": "settings.prowlarr.option.every30",
+  "60": "settings.prowlarr.option.every60",
+  "360": "settings.prowlarr.option.every360",
+  "1440": "settings.prowlarr.option.every1440",
+});
+
+/** The result of a Prowlarr sync, and what is left of the last one (GET /api/v1/integrations/{id}/sync). */
+export interface ProwlarrSync {
+  mode: "sync" | "search";
+  at?: string;
+  ok: boolean;
+  error?: string;
+  last_ok_at?: string;
+  added: number;
+  updated: number;
+  disabled: number;
+  unchanged: number;
+  skipped_torrent: number;
+  skipped_manual: number;
+}
 
 const MQTT_LABELS = lazyLabels({
   url: "settings.mqtt.field.url.label",
@@ -195,6 +242,16 @@ export const mqttActionLabel = (action: string) =>
 
 /** The field as the form shows it: the MQTT texts come from the catalogue, the others as the server sends them. */
 export function localizeField(kind: string, f: AppField): AppField {
+  if (kind === PROWLARR)
+    return {
+      ...f,
+      label: PROWLARR_LABELS[f.name] ?? f.label,
+      help: PROWLARR_HELP[f.name] ?? f.help,
+      options: f.options?.map((o) => ({
+        value: o.value,
+        label: PROWLARR_OPTIONS[o.value] ?? o.label,
+      })),
+    };
   if (kind !== MQTT) return f;
   const opt = (v: string) =>
     MQTT_OPTIONS[`${f.name}.${v}`] ?? MQTT_OPTIONS[v] ?? v;
@@ -214,6 +271,7 @@ const GROUP_LABELS = lazyLabels({
   "Media servers": "settings.thirdParty.group.mediaServers",
   "*arr apps": "settings.thirdParty.group.arr",
   "Home automation": "settings.thirdParty.group.homeAutomation",
+  Indexers: "settings.thirdParty.group.indexers",
   Custom: "settings.thirdParty.group.custom",
 });
 export const groupLabel = (g: string) => GROUP_LABELS[g] ?? g;
@@ -233,8 +291,16 @@ export function appOf(apps: IntegrationApp[], kind: string): IntegrationApp {
 }
 
 /** "Scan the finished download on job completed, refresh monitored downloads on job failed". */
-export function rulesSummary(app: IntegrationApp, rules: IntegrationRule[]) {
+export function rulesSummary(
+  app: IntegrationApp,
+  rules: IntegrationRule[],
+  fields: Record<string, string> = {},
+) {
   if (app.kind === MQTT) return t("settings.mqtt.does");
+  if (app.kind === PROWLARR)
+    return fields["mode"] === "search"
+      ? t("settings.prowlarr.does.search")
+      : t("settings.prowlarr.does.sync");
   if (rules.length === 0) return t("settings.thirdParty.noTriggers");
   return rules
     .map((r) => {
@@ -277,4 +343,8 @@ export const blankIntegration = (app: IntegrationApp): Integration => {
 
 /** The line under an app's name; the MQTT text comes from the catalogue. */
 export const appSummary = (a: IntegrationApp) =>
-  a.kind === MQTT ? t("settings.mqtt.summary") : a.summary;
+  a.kind === MQTT
+    ? t("settings.mqtt.summary")
+    : a.kind === PROWLARR
+      ? t("settings.prowlarr.summary")
+      : a.summary;

@@ -311,6 +311,42 @@ const apps = [
     actions: [],
   },
   {
+    kind: "prowlarr", // GONZBD-245
+    label: "Prowlarr",
+    group: "Indexers",
+    summary:
+      "Keeps gonzbd's indexers in step with Prowlarr's, or searches through Prowlarr",
+    status_call: "GET /api/v1/system/status, GET /api/v1/indexer",
+    fields: [
+      url("Prowlarr address", "http://prowlarr:9696"),
+      secret("api_key", "API key"),
+      {
+        name: "mode",
+        label: "Mode",
+        type: "select",
+        default: "sync",
+        options: [
+          { value: "sync", label: "Sync indexers" },
+          { value: "search", label: "Search through Prowlarr" },
+        ],
+      },
+      {
+        name: "sync_every",
+        label: "Sync every",
+        type: "select",
+        default: "60",
+        options: [
+          { value: "15", label: "15 minutes" },
+          { value: "30", label: "30 minutes" },
+          { value: "60", label: "1 hour" },
+          { value: "360", label: "6 hours" },
+          { value: "1440", label: "24 hours" },
+        ],
+      },
+    ],
+    actions: [],
+  },
+  {
     kind: "custom",
     label: "Custom webhook",
     group: "Custom",
@@ -395,6 +431,21 @@ const integrations = [
     categories: [],
     rules: [],
     last: { at: today("15:10"), status: "ok", ok: true },
+  },
+  {
+    id: "prowlarr",
+    kind: "prowlarr",
+    name: "Prowlarr",
+    enabled: true,
+    fields: {
+      url: "http://prowlarr:9696",
+      api_key: "********",
+      mode: "sync",
+      sync_every: "60",
+    },
+    categories: [],
+    rules: [],
+    last: { at: today("15:00"), status: "ok", ok: true },
   },
   {
     id: "discord",
@@ -544,6 +595,20 @@ const completedPayload = JSON.stringify({
   },
 });
 
+/** The last sync of the Prowlarr integration (GET /api/v1/integrations/{id}/sync). */
+const prowlarrSync = {
+  mode: "sync",
+  at: today("15:00"),
+  ok: true,
+  last_ok_at: today("15:00"),
+  added: 2,
+  updated: 1,
+  disabled: 1,
+  unchanged: 4,
+  skipped_torrent: 3,
+  skipped_manual: 0,
+};
+
 const initialMetrics = structuredClone(metrics);
 
 /** Puts the metrics settings back to their fixture, per test (see resetScheduleMock). */
@@ -578,6 +643,14 @@ export function webhooksRoute(
         read: true,
         info: "Sonarr 4.0.9",
         run: { ...runs[2], trigger: "test", action: "status" },
+      });
+    case "GET /api/v1/integrations/prowlarr/sync": // GONZBD-245
+      return ok(prowlarrSync);
+    case "POST /api/v1/integrations/prowlarr/sync":
+      return ok({
+        ...prowlarrSync,
+        added: 1,
+        result: { added: 1, updated: 0, disabled: 0, unchanged: 6 },
       });
     case "GET /api/v1/integrations/secrets":
       return ok({

@@ -45,6 +45,8 @@ type Query struct {
 	Sort                     string
 	Ascending                bool
 	Limit                    int
+	// Offset skips results; only a search through Prowlarr passes it on (Prowlarr's SearchResource.Offset).
+	Offset int
 }
 
 // Validate checks and normalises the query.
@@ -85,6 +87,9 @@ func (q *Query) Validate() *FieldError {
 		q.Limit = DefaultResults
 	}
 	q.Limit = min(q.Limit, MaxResults)
+	if q.Offset < 0 || q.Offset > 1<<20 {
+		return &FieldError{"offset", "the offset is a whole number"}
+	}
 	return nil
 }
 
@@ -144,6 +149,9 @@ type Outcome struct {
 // indexer that fails or has used up its limit is reported in Indexers; the
 // others still answer.
 func (s *Service) Search(ctx context.Context, q Query) (Outcome, error) {
+	if cfg, ok := s.searchConfig(ctx); ok {
+		return s.searchProwlarr(ctx, cfg, q)
+	}
 	all, err := s.o.Repo.List(ctx)
 	if err != nil {
 		return Outcome{}, err

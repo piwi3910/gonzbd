@@ -37,6 +37,10 @@ type Options struct {
 	BlockFor time.Duration
 	// MaxBody caps an indexer's answer; default 8 MiB.
 	MaxBody int64
+	// Prowlarrs lists the saved Prowlarr integrations (GONZBD-245); nil when there are none to read.
+	Prowlarrs func(ctx context.Context) ([]ProwlarrConfig, error)
+	// OnProwlarrSync is told how a sync went, so the integration can show it; optional.
+	OnProwlarrSync func(ctx context.Context, c ProwlarrConfig, res SyncResult, err error, scheduled bool)
 }
 
 // Service reads caps and searches the indexers.
@@ -46,6 +50,8 @@ type Service struct {
 
 	mu      sync.Mutex
 	blocked map[string]time.Time // indexer id -> left alone until
+	syncMu  sync.Mutex           // one Prowlarr sync at a time: a scheduled one, one on save and Sync now never overlap
+	down    map[string]bool      // Prowlarr address -> it did not answer the last time (logged once per outage)
 	refs    *refStore
 }
 
@@ -66,7 +72,7 @@ func New(o Options) *Service {
 	if o.MaxBody <= 0 {
 		o.MaxBody = 8 << 20
 	}
-	return &Service{o: o, log: o.Logger, blocked: map[string]time.Time{}, refs: newRefStore(o.Now)}
+	return &Service{o: o, log: o.Logger, blocked: map[string]time.Time{}, down: map[string]bool{}, refs: newRefStore(o.Now)}
 }
 
 // Repo returns the repository.
@@ -324,44 +330,3 @@ func ProwlarrBase(raw string) (string, error) {
 // serves every indexer as a Newznab API at {prowlarr}/{id}/api (its
 // NewznabController routes "{id:int}/api"), asked with Prowlarr's own API key.
 func ProwlarrProxyURL(base string, id int) string { return base + "/" + strconv.Itoa(id) + "/api" }
-
-// ListProwlarr reads the indexers of a Prowlarr through GET /api/v1/indexer
-// and returns the usenet ones (protocol "usenet"). Torrent indexers are left out.
-func (s *Service) ListProwlarr(ctx context.Context, baseURL, apiKey string) ([]ProwlarrIndexer, error) {
-	base, err := ProwlarrBase(baseURL)
-	if err != nil {
-		return nil, err
-	}
-	if strings.TrimSpace(apiKey) == "" {
-		return nil, &FieldError{"api_key", "enter the API key of Prowlarr (Settings, General)"}
-	}
-	ctx, cancel := context.WithTimeout(ctx, s.o.Timeout)
-	defer cancel()
-	resp, err := s.o.Fetcher.FetchFeed(ctx, intake.FeedRequest{
-		URL: base + "/api/v1/indexer", MaxBytes: 16 << 20, TrustHosts: trustOf(base),
-		Header: map[string]string{"X-Api-Key": strings.TrimSpace(apiKey), "Accept": "application/json"},
-	})
-	if err != nil {
-		msg := strings.ReplaceAll(intake.RedactText(err.Error()), strings.TrimSpace(apiKey), intake.Redacted)
-		if strings.Contains(msg, "answered 401") {
-			msg = "Prowlarr refused the API key"
-		}
-		return nil, errors.New(msg)
-	}
-	list, err := parseProwlarr(resp.Body)
-	if err != nil {
-		return nil, err
-	}
-	have, err := s.o.Repo.List(ctx)
-	if err != nil {
-		return nil, err
-	}
-	urls := map[string]bool{}
-	for _, ix := range have {
-		urls[strings.TrimSpace(ix.URL)] = true
-	}
-	for i := range list {
-		list[i].Imported = urls[ProwlarrProxyURL(base, list[i].ID)]
-	}
-	return list, nil
-}

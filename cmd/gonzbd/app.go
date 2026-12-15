@@ -667,7 +667,9 @@ func start(ctx context.Context, cfg config.Config, st *store.Store, srv *httpser
 	})
 	// END rss
 	// BEGIN indexers (GONZBD-201, GONZBD-202): they read through the intake service, so the outbound proxy and the address policy apply
-	indexerSvc := indexers.New(indexers.Options{Repo: indexers.NewRepo(st), Fetcher: a.intake, Logger: logger})
+	indexerSvc := indexers.New(indexers.Options{Repo: indexers.NewRepo(st), Fetcher: a.intake, Logger: logger,
+		Prowlarrs:      api.ProwlarrConfigs(integrations.NewRepo(st)), // GONZBD-245
+		OnProwlarrSync: api.RecordProwlarrSync(integrations.NewRepo(st), bus.Publish)})
 	// END indexers
 
 	// BEGIN plugins (GONZBD-197)
@@ -832,6 +834,9 @@ func start(ctx context.Context, cfg config.Config, st *store.Store, srv *httpser
 		Repo: integrations.NewRepo(st), Source: nativeAPI, Control: nativeAPI, Version: buildinfo.Version, Logger: logger, Publish: bus.Publish,
 	})
 	actv.ints.SetProbe(integrations.KindMQTT, mqttMgr.Probe)
+	actv.ints.SetProbe(integrations.KindProwlarr, func(ctx context.Context, i integrations.Integration) (string, error) { // GONZBD-245
+		return indexerSvc.ProbeProwlarr(ctx, i.Fields["url"], i.Fields["api_key"])
+	})
 	actv.svc.OnRecord(mqttMgr.Notify)
 	(&apikeys.Handlers{
 		Repo:         keys,
@@ -902,6 +907,8 @@ func start(ctx context.Context, cfg config.Config, st *store.Store, srv *httpser
 	a.goRun(logger, "notifications", func() error { return actv.disp.Run(ctx) })
 	a.goRun(logger, "integrations", func() error { return actv.ints.Run(ctx) })
 	a.goRun(logger, "mqtt", func() error { return mqttMgr.Run(ctx) })
+	// GONZBD-245: keeps the indexers in step with a saved Prowlarr
+	a.goRun(logger, "prowlarr-sync", func() error { indexerSvc.RunProwlarrSync(ctx); return nil })
 	a.goRun(logger, "update-check", func() error { return updates.Run(ctx) }) // GONZBD-154
 	if logRing != nil {
 		a.goRun(logger, "log-stream", func() error { logRing.Stream(ctx, bus); return nil })

@@ -276,3 +276,80 @@ describe("Indexers pane", () => {
     });
   });
 });
+
+describe("Indexers synced from Prowlarr", () => {
+  const managed: Indexer = {
+    ...indexers[1]!,
+    id: "i9",
+    name: "NZBgeek",
+    url: "http://prowlarr:9696/1/api",
+    managed: true,
+    managed_by: "pr",
+    categories: [5040],
+    limit_hour: 20,
+    last_status: "ok",
+    last_error: undefined,
+  };
+  const removed: Indexer = {
+    ...managed,
+    id: "i10",
+    name: "Gone",
+    url: "http://prowlarr:9696/2/api",
+    enabled: false,
+    disabled_reason: "removed in Prowlarr",
+  };
+
+  it("marks them From Prowlarr, with why the sync switched one off", async () => {
+    setup({
+      "GET /api/v1/indexers": { indexers: [indexers[0], managed, removed] },
+    });
+    const table = await screen.findByRole("table", { name: "Indexers" });
+    const rows = within(table).getAllByRole("row");
+    expect(within(rows[2]!).getByText("From Prowlarr")).toBeTruthy();
+    expect(within(rows[3]!).getByText("From Prowlarr")).toBeTruthy();
+    expect(
+      within(rows[3]!).getByText("Switched off: removed in Prowlarr"),
+    ).toBeTruthy();
+    expect(within(rows[1]!).queryByText("From Prowlarr")).toBeNull();
+  });
+
+  it("locks the name, address and key, keeps categories and limits editable, and has no delete", async () => {
+    const api = setup({
+      "GET /api/v1/indexers": { indexers: [managed] },
+      "PUT /api/v1/indexers/i9": { ...managed, limit_hour: 30 },
+    });
+    await userEvent.click(
+      await screen.findByRole("button", { name: "Edit NZBgeek" }),
+    );
+    expect(screen.getByText("Managed by Prowlarr")).toBeTruthy();
+    expect((screen.getByLabelText("Name") as HTMLInputElement).disabled).toBe(
+      true,
+    );
+    expect(
+      (screen.getByLabelText("API address") as HTMLInputElement).disabled,
+    ).toBe(true);
+    expect(
+      (screen.getByLabelText("API key") as HTMLInputElement).disabled,
+    ).toBe(true);
+    expect(screen.queryByRole("button", { name: "Delete" })).toBeNull();
+    const hour = screen.getByLabelText("Requests per hour");
+    await userEvent.clear(hour);
+    await userEvent.type(hour, "30");
+    await userEvent.click(screen.getByRole("button", { name: "Save" }));
+    await waitFor(() =>
+      expect(
+        api.calls.some(
+          (c) => c.method === "PUT" && c.path === "/api/v1/indexers/i9",
+        ),
+      ).toBe(true),
+    );
+    const put = api.calls.find((c) => c.method === "PUT")!;
+    expect(JSON.parse(String(put.body))).toMatchObject({
+      name: "NZBgeek",
+      url: "http://prowlarr:9696/1/api",
+      api_key: "********",
+      limit_hour: 30,
+      categories: [5040],
+    });
+  });
+});

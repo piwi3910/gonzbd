@@ -12,6 +12,7 @@ import {
   appSummary,
   blankIntegration,
   MQTT,
+  PROWLARR,
   GROUPS,
   groupLabel,
   rulesSummary,
@@ -31,6 +32,14 @@ function LastBadge({ i }: { i: Integration }) {
       <Badge tone="good">{t("settings.mqtt.connectedAt", { at })}</Badge>
     ) : (
       <Badge tone="bad">{t("settings.mqtt.lostAt", { at })}</Badge>
+    );
+  if (i.kind === PROWLARR)
+    return l.status === "ok" ? (
+      <Badge tone="good">{t("settings.prowlarr.okAt", { at })}</Badge>
+    ) : (
+      <span title={l.error}>
+        <Badge tone="bad">{t("settings.prowlarr.failedAt", { at })}</Badge>
+      </span>
     );
   const code = l.code ? String(l.code) : t("settings.thirdPartyCard.error");
   if (l.status === "ok") return <Badge tone="good">{`${code} · ${at}`}</Badge>;
@@ -271,7 +280,7 @@ export function ThirdPartyCard({ push }: { push: Push }) {
                       </td>
                       <td>
                         <span className="gz-set-events">
-                          {rulesSummary(app, i.rules)}
+                          {rulesSummary(app, i.rules, i.fields)}
                           {i.categories.length > 0
                             ? `: ${i.categories.join(", ")}`
                             : ""}

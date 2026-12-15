@@ -193,4 +193,57 @@ export const nlIndexers = {
   "search.health.value": "Gezondheid {health}",
   "search.duplicate.title": "Al toegevoegd?",
   "search.duplicate.addAnyway": "Toch toevoegen",
+  "settings.indexers.fromProwlarr": "Van Prowlarr",
+  "settings.indexers.switchedOff": "Uitgeschakeld: {reason}",
+  "settings.indexerEditor.managed.title": "Beheerd door Prowlarr",
+  "settings.indexerEditor.managed.body":
+    "De naam, het adres en de sleutel volgen Prowlarr en wijzig je daar. De categorieën, de limieten en de schakelaar zijn van jou. Verwijderen kan hier niet: schakel de indexer uit of verwijder hem in Prowlarr.",
+  "settings.indexerEditor.managed.off": "Uitgeschakeld: {reason}.",
+  "settings.thirdParty.group.indexers": "Indexers",
+  "settings.prowlarr.summary":
+    "Houdt de indexers van gonzbd gelijk aan die van Prowlarr, of zoekt via Prowlarr",
+  "settings.prowlarr.does.sync": "Houdt de indexers gelijk aan Prowlarr",
+  "settings.prowlarr.does.search": "Zoekt via Prowlarr",
+  "settings.prowlarr.okAt": "In orde om {at}",
+  "settings.prowlarr.failedAt": "Mislukt om {at}",
+  "settings.prowlarr.field.url.label": "Adres van Prowlarr",
+  "settings.prowlarr.field.apiKey.label": "API-sleutel",
+  "settings.prowlarr.field.apiKey.help":
+    "Prowlarr, Instellingen, Algemeen, Beveiliging. Wordt versleuteld bewaard en nooit meer getoond.",
+  "settings.prowlarr.field.mode.label": "Modus",
+  "settings.prowlarr.field.mode.help":
+    "Indexers synchroniseren voegt de eigen indexers van gonzbd toe, werkt ze bij en schakelt ze uit zodat ze gelijk zijn aan de usenet-indexers van Prowlarr. Zoeken via Prowlarr stuurt de zoekopdrachten van de zoekpagina naar Prowlarr en laat de eigen indexers van gonzbd erbuiten.",
+  "settings.prowlarr.field.syncEvery.label": "Synchroniseren elke",
+  "settings.prowlarr.field.syncEvery.help":
+    "Alleen in de synchronisatiemodus. Er wordt ook gesynchroniseerd als je de integratie opslaat en als je op Nu synchroniseren drukt.",
+  "settings.prowlarr.option.sync": "Indexers synchroniseren",
+  "settings.prowlarr.option.search": "Zoeken via Prowlarr",
+  "settings.prowlarr.option.every15": "15 minuten",
+  "settings.prowlarr.option.every30": "30 minuten",
+  "settings.prowlarr.option.every60": "1 uur",
+  "settings.prowlarr.option.every360": "6 uur",
+  "settings.prowlarr.option.every1440": "24 uur",
+  "settings.prowlarr.editor.hint.sync":
+    "De ingeschakelde usenet-indexers van Prowlarr worden indexers van gonzbd, gemarkeerd als Van Prowlarr. Een indexer die Prowlarr uitschakelt of verwijdert, wordt hier uitgeschakeld en nooit verwijderd. Indexers die je zelf hebt toegevoegd blijven met rust en torrent-indexers worden overgeslagen.",
+  "settings.prowlarr.editor.hint.search":
+    "De zoekpagina vraagt het aan Prowlarr in één verzoek en toont van welke indexer van Prowlarr elk resultaat komt. De eigen indexers van gonzbd worden niet gevraagd en de limieten voor verzoeken zijn die van Prowlarr.",
+  "settings.prowlarr.test.hint":
+    "Leest de systeemstatus en de indexerlijst van Prowlarr; er wordt niets gewijzigd.",
+  "settings.prowlarr.syncNow": "Nu synchroniseren",
+  "settings.prowlarr.syncFailed": "Prowlarr kon niet worden gesynchroniseerd",
+  "settings.prowlarr.keptLastGood":
+    "De indexers blijven zoals de synchronisatie van {at} ze achterliet.",
+  "settings.prowlarr.sync.never": "Nog niet gesynchroniseerd",
+  "settings.prowlarr.sync.failedAt": "De synchronisatie van {at} is mislukt",
+  "settings.prowlarr.sync.last": "Laatste synchronisatie {at}: {summary}",
+  "settings.prowlarr.sync.added": "{count} toegevoegd",
+  "settings.prowlarr.sync.updated": "{count} bijgewerkt",
+  "settings.prowlarr.sync.disabled": "{count} uitgeschakeld",
+  "settings.prowlarr.sync.unchanged": "{count} ongewijzigd",
+  "settings.prowlarr.sync.torrent":
+    "{count, plural, one {# torrent-indexer overgeslagen} other {# torrent-indexers overgeslagen}}",
+  "settings.prowlarr.trigger.sync": "Synchronisatie",
+  "settings.prowlarr.action.sync": "Indexers synchroniseren",
+  "search.sub.prowlarr": "Zoeken via {name}, dat zijn indexers bevraagt",
+  "search.prowlarr.failed": "{name} gaf geen antwoord op de zoekopdracht",
 } satisfies Record<keyof typeof indexers, string>;
