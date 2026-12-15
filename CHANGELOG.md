@@ -64,6 +64,15 @@ All notable changes to gonzbd are recorded here. The format follows
   `/api/v1/settings/postprocess/password-sources` (list, add, change, remove, refresh, options),
   the `refresh_passwords` schedule action, migration 0345.
 
+### Changed
+
+- The benchmark report (`docs/benchmarks/README.md`) now carries four charts drawn
+  from the same raw run files as its tables: wall time relative to the fastest client per scenario,
+  CPU, peak memory and API p95 per scenario, the queue-restarts scenario over time and the
+  slow-storage scenario over time. They are static SVG files written by
+  `go run ./test/compare/cmd/report` (no new measurement, no new dependency), and a test checks
+  that the committed files match the raw results.
+
 ### Fixed
 
 - A settings pane no longer shows the old value after a save when the event stream reconnected
@@ -94,12 +103,6 @@ All notable changes to gonzbd are recorded here. The format follows
 - New installations show speeds in bits (Mbit/s) by default instead of bytes (MiB/s). Existing
   installations keep bytes: migration 0360 stores bytes for every user who never chose, so
   nothing changes on upgrade. The choice stays in Settings, General, Speed units.
-- The benchmark report (`docs/benchmarks/README.md`) now carries four charts drawn
-  from the same raw run files as its tables: wall time relative to the fastest client per scenario,
-  CPU, peak memory and API p95 per scenario, the queue-restarts scenario over time and the
-  slow-storage scenario over time. They are static SVG files written by
-  `go run ./test/compare/cmd/report` (no new measurement, no new dependency), and a test checks
-  that the committed files match the raw results.
 
 ### Fixed
 
