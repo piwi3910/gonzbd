@@ -154,4 +154,11 @@ export const add = {
   "add.links.dup.pause": "Added paused: a copy of {name}",
   "add.links.dup.fail": "Added as failed: a copy of {name}",
   "add.links.dup.backup": "Added as a backup of {name}",
+  "add.share.title": "Shared to gonzbd",
+  "add.share.body":
+    "Nothing is added until you confirm it here. Check what was shared first.",
+  "add.share.unsupported":
+    "{count, plural, one {# shared magnet link or torrent file was left out} other {# shared magnet links or torrent files were left out}}: magnet links and torrent files are not supported yet, only NZB files and links.",
+  "add.share.empty":
+    "Nothing in the share could be added: gonzbd takes NZB files and http or https links.",
 } as const;

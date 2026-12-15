@@ -8,6 +8,15 @@ All notable changes to gonzbd are recorded here. The format follows
 
 ### Added
 
+- Share to gonzbd from the phone (GONZBD-240). The installed app is a Web Share Target: share an
+  NZB file or a link from the share sheet of Android Chrome, or desktop Chrome and Edge, and Add
+  download opens with it filled in: one link in the From URL tab, several in the Link list tab,
+  an NZB file in the upload list. Nothing is added until you confirm in Add download, and a
+  shared link is not even fetched or checked until you press the button. Magnet links and
+  .torrent files are accepted and shown as not supported yet. The service worker keeps the share
+  in a cache for ten minutes; the server gets no new route. iOS has no share target: a bookmarklet
+  opens Add download with the current page's address (docs/mobile.md). On a phone the queue, job
+  page and Add download have touch targets of 44 px or more.
 - Buttons on web push notifications (GONZBD-239). A failed job's notification offers Retry and
   Open, a finished job's Open and Remove from history (the history entry only; the output files
   are never touched), and a queue paused by hand or on a timer offers Resume and Open. A tap

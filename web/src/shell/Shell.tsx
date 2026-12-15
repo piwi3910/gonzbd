@@ -10,6 +10,7 @@ import { Bell, Toasts, useActivityFeed } from "../activity/Bell.tsx";
 import { FeedContext } from "../activity/hooks.ts";
 import { api, type SessionState } from "../api/client.ts";
 import { AddNzb } from "../add/AddNzb.tsx";
+import { ShareTarget } from "../add/ShareTarget.tsx";
 import { addedToast } from "../add/addedToast.ts";
 import type { ServerEntry, Status } from "../api/types.ts";
 import {
@@ -128,6 +129,11 @@ export function Shell({ session, onLogout }: Props) {
     setIncoming(i);
     if (!adding) navigate("add");
   }, !adding);
+  // The system share sheet (GONZBD-240) opens Add download the same way.
+  const onShare = useCallback((i: Incoming) => {
+    setIncoming(i);
+    navigate("add");
+  }, []);
 
   // Speed ages out when a job stops reporting; a 1 s tick re-evaluates it.
   useEffect(() => {
@@ -484,6 +490,7 @@ export function Shell({ session, onLogout }: Props) {
             toggleTheme={toggle}
             showShortcuts={showShortcuts}
           />
+          <ShareTarget onShare={onShare} />
           {adding && (
             <AddNzb
               open

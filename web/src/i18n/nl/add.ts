@@ -167,4 +167,11 @@ export const nlAdd = {
   "add.links.dup.pause": "Gepauzeerd toegevoegd: een kopie van {name}",
   "add.links.dup.fail": "Als mislukt toegevoegd: een kopie van {name}",
   "add.links.dup.backup": "Toegevoegd als reserve van {name}",
+  "add.share.title": "Gedeeld met gonzbd",
+  "add.share.body":
+    "Er wordt niets toegevoegd voordat je het hier bevestigt. Controleer eerst wat er gedeeld is.",
+  "add.share.unsupported":
+    "{count, plural, one {# gedeelde magnetlink of torrentbestand is weggelaten} other {# gedeelde magnetlinks of torrentbestanden zijn weggelaten}}: magnetlinks en torrentbestanden worden nog niet ondersteund, alleen NZB-bestanden en links.",
+  "add.share.empty":
+    "Er viel niets uit het gedeelde toe te voegen: gonzbd neemt NZB-bestanden en http- of https-links.",
 } satisfies Record<keyof typeof add, string>;
