@@ -32,6 +32,7 @@ func TestSabFailMessageReason(t *testing.T) {
 	want := map[job.ReasonCode]string{
 		job.ReasonArticlesMissing:  "Download failed - Not on your server(s) [download.articles_missing]",
 		job.ReasonHealthCheck:      "Aborted, cannot be completed [download.health_check]",
+		job.ReasonCannotComplete:   "Aborted, cannot be completed [download.cannot_complete]",
 		job.ReasonRepairShort:      "Repair failed, not enough repair blocks (7 short) [repair.insufficient]",
 		job.ReasonRepairFailed:     "Repairing failed [repair.failed]",
 		job.ReasonPar2Invalid:      "Invalid par2 files or invalid PAR2 parameters, cannot verify or repair [repair.par2_invalid]",
@@ -73,6 +74,7 @@ func TestSabFailMessageReason(t *testing.T) {
 		job.ReasonRepairShort:     {"bad", 12, "available", 5, "short", 7},
 		job.ReasonDuplicate:       {"original", "Some.Show.S01E01"},
 		job.ReasonArticlesMissing: {"missing", 3, "total", 100},
+		job.ReasonCannotComplete:  {"missing", 8, "total", 100},
 	}
 
 	covered := map[job.ReasonCode]bool{}

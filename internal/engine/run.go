@@ -197,6 +197,11 @@ type jobRun struct {
 	kick     chan struct{}
 	ckptKick chan struct{}
 
+	// hopeDirty is set when a segment became dead (missing on every server);
+	// hopeAt is when hopelessStep last counted. See hopeless.go.
+	hopeDirty atomic.Bool
+	hopeAt    time.Time
+
 	p2         *par2Job   // inline PAR2 verification; nil when the job has none
 	failReason job.Reason // the reason that goes with failWhy
 	failWhy    string     // why the job failed, when the engine decided that itself
@@ -451,6 +456,9 @@ func (r *jobRun) settle(s *segState, id string, kind triedKind) {
 		}
 	}
 	r.routeLocked(s)
+	if s.phase == phDead {
+		r.hopeDirty.Store(true)
+	}
 	if len(r.boosts) > 0 {
 		r.refreshHotLocked()
 	}
@@ -812,6 +820,7 @@ func (r *jobRun) run(ctx context.Context) outcome {
 		r.refresh()
 		r.checkSpace(ctx)
 		r.par2Step()
+		r.hopelessStep()
 		r.ensureWorkers(wctx, &wg)
 		r.mu.Lock()
 		fin, err := r.finishedLocked(), r.err
@@ -1075,7 +1084,9 @@ func (e *Engine) runJob(ctx context.Context, j job.Job) {
 		e.failJob(bg, j.ID, r.failReason, r.failWhy)
 	case outError:
 		if r.failWhy != "" {
-			r.p2.saveEarly(bg)
+			if r.p2 != nil && r.failReason.Code == job.ReasonRepairShort {
+				r.p2.saveEarly(bg)
+			}
 			e.failJob(bg, j.ID, r.failReason, r.failWhy)
 			break
 		}

@@ -8,6 +8,7 @@ import {
   Select,
   SettingsRow,
   SettingsSection,
+  Switch,
 } from "../ds/index.ts";
 import { useLive } from "../events/useEventStream.ts";
 import type { Push } from "./common.tsx";
@@ -236,6 +237,68 @@ function CancelSection({ push }: { push: Push }) {
   );
 }
 
+function FailHopelessSection({ push }: { push: Push }) {
+  const [on, setOn] = useState<boolean | null>(null);
+  const [busy, setBusy] = useState(false);
+  const [unavailable, setUnavailable] = useState(false);
+
+  useEffect(() => {
+    api<{ fail_hopeless_jobs?: boolean }>("/api/v1/settings/downloads").then(
+      (s) => setOn(s.fail_hopeless_jobs ?? true),
+      (e: unknown) => {
+        if (e instanceof ApiError && (e.status === 404 || e.status === 501))
+          setUnavailable(true);
+        else
+          push({
+            tone: "bad",
+            title: t("settings.downloadsPane.couldNotLoad"),
+            body: errorText(e),
+          });
+      },
+    );
+  }, [push]);
+
+  async function toggle(next: boolean) {
+    setBusy(true);
+    try {
+      await api("/api/v1/settings/downloads", {
+        method: "PUT",
+        body: { fail_hopeless_jobs: next },
+      });
+      setOn(next);
+      push({ tone: "good", title: t("settings.downloadsPane.hopelessSaved") });
+    } catch (e) {
+      push({
+        tone: "bad",
+        title: t("common.couldNotSave"),
+        body: errorText(e),
+      });
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  if (unavailable) return null;
+  return (
+    <SettingsSection
+      title={t("settings.downloadsPane.hopeless.title")}
+      description={t("settings.downloadsPane.hopeless.description")}
+    >
+      <SettingsRow
+        label={t("settings.downloadsPane.hopeless")}
+        description={t("settings.downloadsPane.hopeless.hint")}
+      >
+        <Switch
+          aria-label={t("settings.downloadsPane.hopeless")}
+          checked={on ?? true}
+          disabled={on === null || busy}
+          onChange={(e) => void toggle(e.target.checked)}
+        />
+      </SettingsRow>
+    </SettingsSection>
+  );
+}
+
 function PropagationSection({ push }: { push: Push }) {
   const [minutes, setMinutes] = useState<string | null>(null);
   const [error, setError] = useState("");
@@ -434,6 +497,7 @@ export function DownloadsPane({ push }: { push: Push }) {
     <>
       <BandwidthSection push={push} />
       <CancelSection push={push} />
+      <FailHopelessSection push={push} />
       <PropagationSection push={push} />
       <RetentionSection push={push} />
     </>

@@ -14,6 +14,8 @@ export const failureReasons = {
     "{missing} of {total} articles are missing on every server, and no recovery data covers them.",
   "history.reason.download.health_check":
     "The health check before the download found only about {percent}% of the articles on the servers.",
+  "history.reason.download.cannot_complete":
+    "{missing} of {total} articles are missing on every server, so the job cannot be completed and was stopped early.",
   "history.reason.download.nzb_gaps":
     "The NZB lacks articles, or files are shorter than declared, so the output would have holes.",
   "history.reason.download.past_retention":

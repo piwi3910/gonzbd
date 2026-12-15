@@ -21,11 +21,15 @@ type downloadSettingsDTO struct {
 	// posted less than this many minutes ago, so every server has it before
 	// the download starts (GONZBD-178). 0 holds nothing.
 	PropagationDelayMinutes int `json:"propagation_delay_minutes"`
+	// FailHopelessJobs stops a job early, with download.cannot_complete, when
+	// the articles missing on every server exceed what its recovery data can
+	// repair (SABnzbd's fail_hopeless_jobs). On by default.
+	FailHopelessJobs bool `json:"fail_hopeless_jobs"`
 }
 
 func (a *API) getDownloadSettings(w http.ResponseWriter, r *http.Request) {
 	if a.settings == nil {
-		writeJSON(w, http.StatusOK, downloadSettingsDTO{CancelPolicy: settings.CancelRetain})
+		writeJSON(w, http.StatusOK, downloadSettingsDTO{CancelPolicy: settings.CancelRetain, FailHopelessJobs: true})
 		return
 	}
 	p, err := a.settings.CancelPolicy(r.Context())
@@ -38,7 +42,12 @@ func (a *API) getDownloadSettings(w http.ResponseWriter, r *http.Request) {
 		a.fail(w, err)
 		return
 	}
-	writeJSON(w, http.StatusOK, downloadSettingsDTO{CancelPolicy: p, PropagationDelayMinutes: n})
+	fh, err := a.settings.FailHopelessJobs(r.Context())
+	if err != nil {
+		a.fail(w, err)
+		return
+	}
+	writeJSON(w, http.StatusOK, downloadSettingsDTO{CancelPolicy: p, PropagationDelayMinutes: n, FailHopelessJobs: fh})
 }
 
 // putDownloadSettings changes the fields the body names; the others keep
@@ -47,6 +56,7 @@ func (a *API) putDownloadSettings(w http.ResponseWriter, r *http.Request) {
 	var body struct {
 		CancelPolicy            *string `json:"cancel_policy"`
 		PropagationDelayMinutes *int    `json:"propagation_delay_minutes"`
+		FailHopelessJobs        *bool   `json:"fail_hopeless_jobs"`
 	}
 	dec := json.NewDecoder(http.MaxBytesReader(w, r.Body, 1<<16))
 	dec.DisallowUnknownFields()
@@ -54,7 +64,7 @@ func (a *API) putDownloadSettings(w http.ResponseWriter, r *http.Request) {
 		writeErr(w, http.StatusBadRequest, "invalid JSON body", err.Error())
 		return
 	}
-	if body.CancelPolicy == nil && body.PropagationDelayMinutes == nil {
+	if body.CancelPolicy == nil && body.PropagationDelayMinutes == nil && body.FailHopelessJobs == nil {
 		writeFieldErr(w, "invalid cancel policy", `use "retain" to keep the downloaded files or "delete" to remove them`, "cancel_policy")
 		return
 	}
@@ -88,6 +98,16 @@ func (a *API) putDownloadSettings(w http.ResponseWriter, r *http.Request) {
 		}
 		detail += "Propagation delay: " + strconv.Itoa(*body.PropagationDelayMinutes) + " minutes"
 		a.qs.Invalidate()
+	}
+	if body.FailHopelessJobs != nil {
+		if err := a.settings.SetFailHopelessJobs(r.Context(), *body.FailHopelessJobs); err != nil {
+			a.fail(w, err)
+			return
+		}
+		if detail != "" {
+			detail += "; "
+		}
+		detail += "Fail jobs that cannot complete: " + strconv.FormatBool(*body.FailHopelessJobs)
 	}
 	a.note(r, "settings.downloads", "settings", "info", "Download settings changed", detail)
 	a.getDownloadSettings(w, r)

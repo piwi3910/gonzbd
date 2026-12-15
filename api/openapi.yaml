@@ -1285,8 +1285,10 @@ paths:
         whose newest NZB file was posted less than that many minutes ago (0 to
         1440, 0 holds nothing); the job shows held_by.kind propagation in the
         queue and starts by itself when the time comes. The force priority and
-        Force start skip it. A body names the fields to change; the others keep
-        their value.
+        Force start skip it. fail_hopeless_jobs (default on) stops a job early
+        with download.cannot_complete once its missing articles exceed what
+        recovery data can repair. A body names the fields to change; the
+        others keep their value.
       requestBody:
         required: true
         content:
@@ -9279,6 +9281,7 @@ components:
             - intake.duplicate
             - download.articles_missing
             - download.health_check
+            - download.cannot_complete
             - download.nzb_gaps
             - download.past_retention
             - download.server_auth
@@ -9737,6 +9740,13 @@ components:
           minimum: 0
           maximum: 1440
           description: Minutes a job whose newest article is younger than this waits before it starts; 0 holds nothing.
+        fail_hopeless_jobs:
+          type: boolean
+          description: >
+            Fail a job early, with reason `download.cannot_complete`, when the
+            articles missing on every server exceed what its recovery data can
+            repair (more than 5 articles without recovery data). On by default;
+            SABnzbd's `fail_hopeless_jobs`.
     IntegrationSettings:
       type: object
       properties:

@@ -741,6 +741,14 @@ export const nlSettingsA = {
   "settings.downloadsPane.delay.save": "Propagatievertraging opslaan",
   "settings.downloadsPane.delay": "Propagatievertraging (minuten)",
   "settings.downloadsPane.delay.hint": "0 houdt niets vast",
+  "settings.downloadsPane.hopelessSaved": "Opgeslagen",
+  "settings.downloadsPane.hopeless.title": "Taken die niet kunnen slagen",
+  "settings.downloadsPane.hopeless.description":
+    "Als op elke server meer artikelen ontbreken dan de herstelgegevens van de taak kunnen herstellen, wordt de taak gestopt en mislukt hij meteen, in plaats van de rest te downloaden. De tot dan toe gedownloade bestanden blijven bewaard voor een nieuwe poging.",
+  "settings.downloadsPane.hopeless":
+    "Taken laten mislukken die niet kunnen slagen",
+  "settings.downloadsPane.hopeless.hint":
+    "Standaard aan, zoals fail_hopeless_jobs in SABnzbd. Tot 5 ontbrekende artikelen stoppen een taak nooit.",
   "settings.downloadsPane.wholeError": "Voer een geheel getal in, 0 of meer.",
   "settings.downloadsPane.retentionSaved":
     "Bewaartermijn van de geschiedenis opgeslagen",

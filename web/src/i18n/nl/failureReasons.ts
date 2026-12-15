@@ -15,6 +15,8 @@ export const nlFailureReasons = {
     "{missing} van {total} artikelen ontbreken op elke server en geen herstelgegevens dekken ze.",
   "history.reason.download.health_check":
     "De gezondheidscontrole vóór de download vond slechts ongeveer {percent}% van de artikelen op de servers.",
+  "history.reason.download.cannot_complete":
+    "{missing} van {total} artikelen ontbreken op elke server, dus de job kan niet worden voltooid en is vroegtijdig gestopt.",
   "history.reason.download.nzb_gaps":
     "De NZB mist artikelen of bestanden zijn korter dan opgegeven, dus de uitvoer zou gaten hebben.",
   "history.reason.download.past_retention":
