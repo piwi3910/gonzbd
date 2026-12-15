@@ -4755,6 +4755,44 @@ paths:
             application/json:
               schema: { $ref: "#/components/schemas/MetricsAccess" }
         "400": { $ref: "#/components/responses/Error" }
+  /api/v1/settings/mcp:
+    get:
+      x-required-scope: read
+      summary: MCP server settings (GONZBD-209)
+      description: >
+        Whether the read-only MCP endpoint (/mcp, outside /api/v1) answers, the
+        path it is served at, the protocol versions it speaks and its tools.
+        The endpoint takes a Bearer credential only (a personal token or a
+        per-app key with the mcp, read_only or full scope) and every tool
+        only reads.
+      responses:
+        "200":
+          description: The settings; the endpoint is off until switched on.
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/McpSettings" }
+    put:
+      x-required-scope: admin
+      summary: Switch the MCP endpoint on or off
+      description: >
+        Applies at once, without a restart. While off, /mcp answers 404.
+        Admins only.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [enabled]
+              properties:
+                enabled: { type: boolean }
+      responses:
+        "200":
+          description: The settings now in force.
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/McpSettings" }
+        "400": { $ref: "#/components/responses/Error" }
   /api/v1/metrics/dashboard:
     get:
       x-required-scope: read
@@ -5632,8 +5670,9 @@ paths:
       description: >
         One key per app, with a scope: full (everything the SABnzbd API
         offers), add_only (add and read), read_only, own_jobs_only (add,
-        read and manage only the jobs this key added), or metrics (reads
-        /metrics and nothing else; the SABnzbd API refuses it). The key is in the
+        read and manage only the jobs this key added), metrics (reads
+        /metrics and nothing else; the SABnzbd API refuses it), or mcp (reads
+        through the /mcp endpoint, read-only; the native API and the SABnzbd API refuse it). The key is in the
         reply and is not shown again; only its hash is stored. Client keys
         authenticate on the SABnzbd-compatible /api (apikey=...). The main
         SABnzbd key counts as full and the NZB key as add-only.
@@ -5649,7 +5688,8 @@ paths:
                 scope:
                   {
                     type: string,
-                    enum: [full, add_only, read_only, own_jobs_only, metrics],
+                    enum:
+                      [full, add_only, read_only, own_jobs_only, metrics, mcp],
                   }
       responses:
         "201":
@@ -8438,6 +8478,26 @@ components:
               type: string
               example: /login?token=3.Qx7
               description: The path of the sign-in link; prefix it with the address users reach gonzbd at.
+    McpSettings:
+      type: object
+      properties:
+        enabled: { type: boolean }
+        path:
+          type: string
+          example: /mcp
+          description: >
+            Where the endpoint is served on this server, including the base
+            URL. The address to give a client is the server's address plus
+            this path.
+        protocol_versions:
+          type: array
+          items: { type: string }
+          example: ["2026-07-28", "2025-11-25", "2025-06-18", "2025-03-26"]
+        tools:
+          type: array
+          items: { type: string }
+          example:
+            [get_server_status, list_queue, list_history, get_job, explain_job]
     MetricsAccess:
       type: object
       properties:
@@ -8461,7 +8521,7 @@ components:
         scope:
           {
             type: string,
-            enum: [full, add_only, read_only, own_jobs_only, metrics],
+            enum: [full, add_only, read_only, own_jobs_only, metrics, mcp],
           }
         prefix: { type: string, example: sonarr-4f1c }
         createdAt: { type: string, format: date-time }

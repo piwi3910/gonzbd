@@ -45,6 +45,8 @@ export const settingsC = {
   "settings.users.scope.ownJobs.can": "Add and read only",
   "settings.users.scope.metrics.label": "Metrics only (Prometheus)",
   "settings.users.scope.metrics.can": "Reads /metrics only",
+  "settings.users.scope.mcp.label": "MCP (read only)",
+  "settings.users.scope.mcp.can": "Reads through the MCP server only",
   "settings.users.ago.never": "never",
   "settings.users.ago.now": "now",
   "settings.users.ago.minutes": "{n} min ago",

@@ -1174,6 +1174,39 @@ for (const theme of ["dark", "light"] as Theme[]) {
     await shot(page, "api-tokens-revoke", theme);
   });
 
+  test(`settings integrations / ${theme} the MCP server switch, its address and client configurations are axe clean`, async ({
+    page,
+  }) => {
+    // A switch that does not turn the endpoint on, a configuration without its Bearer header, or a section that fails axe fails here.
+    const writes = await open(page, theme, "#/settings/integrations");
+    const box = page.locator("section").filter({
+      has: page.getByRole("heading", { name: "MCP server" }),
+    });
+    await expect(box.getByTestId("mcp-url")).toHaveCount(0);
+    await audit(page);
+    await box
+      .locator("label.az-check")
+      .filter({
+        has: page.getByRole("switch", { name: "Enable the MCP server" }),
+      })
+      .click();
+    await expect(box.getByTestId("mcp-url")).toContainText("/mcp");
+    await expect(
+      box.getByText("Bearer YOUR_KEY_OR_TOKEN").first(),
+    ).toBeVisible();
+    await expect(box.getByText("mcpServers").first()).toBeVisible();
+    await audit(page);
+    await shot(page, "mcp-server", theme);
+    expect(
+      writes.some(
+        (w) =>
+          w.method === "PUT" &&
+          w.path === "/api/v1/settings/mcp" &&
+          /"enabled":true/.test(w.body ?? ""),
+      ),
+    ).toBe(true);
+  });
+
   test(`settings integrations / ${theme} a viewer makes read tokens only`, async ({
     page,
   }) => {

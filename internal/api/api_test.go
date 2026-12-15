@@ -25,6 +25,7 @@ import (
 	"github.com/piwi3910/gonzbd/internal/diagnose"
 	"github.com/piwi3910/gonzbd/internal/events"
 	"github.com/piwi3910/gonzbd/internal/job"
+	"github.com/piwi3910/gonzbd/internal/mcp"
 	"github.com/piwi3910/gonzbd/internal/metrics"
 	"github.com/piwi3910/gonzbd/internal/sabimport"
 	"github.com/piwi3910/gonzbd/internal/servers"
@@ -485,6 +486,8 @@ func TestOpenAPIDocumentsEveryRoute(t *testing.T) {
 	// The metrics snapshot (GONZBD-81) registers its own route.
 	(&metrics.Sampler{}).Routes(rm)
 	(&metrics.Access{}).Routes(rm, nil) // GONZBD-150
+	// The MCP server's settings (GONZBD-209); the endpoint itself is outside /api/v1.
+	(&mcp.Access{}).Routes(rm, mcp.New(mcp.Options{}))
 	// So do the key management and backup routes.
 	(&apikeys.Handlers{}).Routes(rm)
 	(&backup.Handler{}).Routes(rm)
