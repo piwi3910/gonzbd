@@ -27,12 +27,13 @@ import (
 //	                     at a size where the cost per job, not the bytes, dominates.
 //	BenchmarkManySmall   one job of 2000 small files, the "many-small" scenario.
 //
-// While the jobs run, a poller reads the queue and the history over HTTP, as a UI or an *arr
-// does, and the benchmark reports the p95 of those calls. Metrics (per op = one run):
+// The jobs are added and followed through the SABnzbd API, as Sonarr and test/compare do: addfile,
+// then the queue and the history every 100 ms until every job is in the history. Metrics (per op =
+// one run):
 //
-//	cpu-ms/job   process CPU (user+system, this process: gonzbd, the fake provider and the
+//	cpu-ms/unit  process CPU (user+system, this process: gonzbd, the fake provider and the
 //	             poller) divided by the jobs, or by the files for BenchmarkManySmall
-//	api-p95-ms   95th percentile of the queue and history requests during the run
+//	api-p95-ms   95th percentile of those queue and history requests
 //	wall-ms      first submit to last job finished
 //
 // Run: go test ./cmd/gonzbd -run '^$' -bench 'PerJob|ManySmall' -benchtime=1x -count=5
@@ -78,7 +79,10 @@ func runPerf(b *testing.B, arts map[string][]byte, nzbs [][]byte) perfRun {
 	defer func() {
 		cancel()
 		select {
-		case <-done:
+		case err := <-done:
+			if err != nil {
+				b.Errorf("serve returned %v", err)
+			}
 		case <-time.After(30 * time.Second):
 			b.Error("serve did not stop")
 		}
