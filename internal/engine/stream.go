@@ -519,7 +519,7 @@ func (r *jobRun) process(ctx context.Context, srv dl.Server, s *segState, w *seg
 	s.file.covered.Add(n)
 	r.inlineFeed(s, w)
 	w.keep()
-	r.markDone(s, n)
+	r.markDone(s, w.info.Begin-1, n)
 	r.throttleDirty()
 }
 

@@ -51,7 +51,8 @@ func (e *Engine) trackRun(r *jobRun, on bool) {
 	defer e.mu.Unlock()
 	if on {
 		e.runs[r] = struct{}{}
-	} else {
+	} else if _, ok := e.runs[r]; ok {
 		delete(e.runs, r)
+		close(r.gone)
 	}
 }

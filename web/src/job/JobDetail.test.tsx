@@ -900,6 +900,120 @@ describe("Job detail screen", () => {
   });
 });
 
+describe("Job detail: play while downloading", () => {
+  const streamFiles = {
+    job_id: "a",
+    files: [
+      {
+        name: "movie.mp4",
+        size: 400 * 1024 ** 2,
+        ready_bytes: 100 * 1024 ** 2,
+        state: "downloading",
+        content_type: "video/mp4",
+        kind: "video",
+        playable: "yes",
+        source: "download",
+      },
+      {
+        name: "movie.mkv",
+        size: 900 * 1024 ** 2,
+        ready_bytes: 900 * 1024 ** 2,
+        state: "ready",
+        content_type: "video/x-matroska",
+        kind: "video",
+        playable: "maybe",
+        source: "unpacked",
+      },
+      {
+        name: "movie.avi",
+        size: 100,
+        ready_bytes: 100,
+        state: "ready",
+        content_type: "video/x-msvideo",
+        kind: "video",
+        playable: "no",
+        source: "output",
+      },
+    ],
+  };
+
+  // GONZBD-205: a file that can be played has a Play button, a player with the range endpoint as its source, and a note when the container may not play.
+  it("plays a file in a video element and notes containers a browser may not play", async () => {
+    setup("downloading", { "GET /api/v1/jobs/a/stream": streamFiles });
+    const card = await screen.findByRole("region", { name: "Play" });
+    expect(within(card).getByText("Downloading 25%")).toBeTruthy();
+    expect(within(card).getAllByText("Ready")).toHaveLength(2);
+    // MKV may not play, AVI never does: a note for each, and no Play button for AVI.
+    expect(within(card).getByText(/may not play MKV/)).toBeTruthy();
+    expect(
+      within(card).getByText(/cannot play some of these formats/),
+    ).toBeTruthy();
+    expect(within(card).getAllByRole("button", { name: "Play" })).toHaveLength(
+      2,
+    );
+    await userEvent.click(
+      within(card).getAllByRole("button", { name: "Play" })[0],
+    );
+    const video = card.querySelector("video");
+    expect(video).toBeTruthy();
+    expect(video?.getAttribute("src")).toMatch(
+      /\/api\/v1\/jobs\/a\/stream\/file\?name=movie\.mp4$/,
+    );
+    expect(within(card).getByText(/Playing while it downloads/)).toBeTruthy();
+    await userEvent.click(
+      within(card).getByRole("button", { name: "Close player" }),
+    );
+    expect(card.querySelector("video")).toBeNull();
+  });
+
+  // GONZBD-205: the external player gets a signed link to copy and an .m3u, never a key.
+  it("copies a signed link and offers the playlist for an external player", async () => {
+    const writeText = vi.fn(async () => undefined);
+    Object.defineProperty(navigator, "clipboard", {
+      configurable: true,
+      value: { writeText },
+    });
+    const signed =
+      "http://localhost:8080/api/v1/jobs/a/stream/file?name=movie.mp4&exp=1&sig=abc";
+    const api = setup("downloading", {
+      "GET /api/v1/jobs/a/stream": streamFiles,
+      "GET /api/v1/jobs/a/stream-link": {
+        name: "movie.mp4",
+        url: "/api/v1/jobs/a/stream/file?name=movie.mp4&exp=1&sig=abc",
+        absolute_url: signed,
+        playlist_url: "/api/v1/jobs/a/stream-playlist?name=movie.mp4",
+        expires_at: "2026-01-01T16:00:00Z",
+      },
+    });
+    const card = await screen.findByRole("region", { name: "Play" });
+    await userEvent.click(
+      within(card).getAllByRole("button", { name: "Copy link" })[0],
+    );
+    await waitFor(() => expect(writeText).toHaveBeenCalledWith(signed));
+    const link = api.calls.find((c) => c.path === "/api/v1/jobs/a/stream-link");
+    expect(link?.search).toBe("?name=movie.mp4");
+    expect(await screen.findByText("Link copied")).toBeTruthy();
+    const m3u = within(card).getAllByRole("link", { name: ".m3u playlist" })[0];
+    expect(m3u.getAttribute("href")).toMatch(
+      /\/api\/v1\/jobs\/a\/stream-playlist\?name=movie\.mp4$/,
+    );
+    // The page itself never holds the signed link in its markup.
+    expect(card.innerHTML).not.toContain("sig=");
+  });
+
+  it("shows no play card when the job has nothing to play", async () => {
+    setup("downloading", {
+      "GET /api/v1/jobs/a/stream": { job_id: "a", files: [] },
+    });
+    await screen.findByRole("heading", {
+      name: "Blender.Open.Movie",
+      level: 1,
+    });
+    await waitFor(() => expect(screen.getByText("Files")).toBeTruthy());
+    expect(screen.queryByRole("region", { name: "Play" })).toBeNull();
+  });
+});
+
 describe("job model", () => {
   it("maps states to stepper stages", () => {
     expect(stageIndex("queued")).toBe(2);

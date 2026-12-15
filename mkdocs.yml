@@ -64,6 +64,7 @@ nav:
       - Indexers and search: indexers.md
       - Forecast and server ranking: forecast-and-ranking.md
       - RSS feeds: rss.md
+      - Streaming while downloading: streaming.md
       - Notifications: notifications.md
       - 3rd-party integrations: integrations.md
       - Plugins:

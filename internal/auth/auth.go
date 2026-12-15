@@ -135,6 +135,7 @@ type Service struct {
 	failures   *buckets // per address, for credentials nobody holds
 	onAPICall  func(APICall)
 	onToken    func(TokenChange)
+	signer     *StreamSigner // signed stream links (GONZBD-205)
 	touchMu    sync.Mutex
 	touched    map[string]time.Time // last use of each token written to the database
 	dummyOnce  sync.Once
@@ -176,6 +177,7 @@ func New(st *store.Store, o Options) *Service {
 	s.chal = newChallenges(s.now)
 	s.keys, s.onAPICall, s.onToken, s.touched = o.Keys, o.OnAPICall, o.OnToken, map[string]time.Time{}
 	s.pluginKeys = o.PluginKeys
+	s.signer = s.loadStreamSigner()
 	rate, burst := o.RatePerSecond, float64(o.RateBurst)
 	if rate <= 0 {
 		rate = DefaultRate
@@ -266,6 +268,10 @@ func (s *Service) Middleware(next http.Handler) http.Handler {
 		}
 		if exempt {
 			next.ServeHTTP(w, r)
+			return
+		}
+		// A signed stream link (GONZBD-205) is its own proof for one file of one job.
+		if s.serveSignedStream(w, r, next, path) {
 			return
 		}
 		// A token or key (GONZBD-214) is checked instead of a session: no cookie, so no CSRF.

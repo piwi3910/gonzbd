@@ -86,6 +86,12 @@ const screens: Screen[] = [
         p.getByRole("heading", { name: "Article map" }),
       ).toBeVisible();
       await expect(p.getByRole("heading", { name: "Files" })).toBeVisible();
+      // GONZBD-205: the files that can be played now, with the note for a container a browser may not play.
+      await expect(p.getByRole("heading", { name: "Play" })).toBeVisible();
+      await expect(
+        p.getByText("sprite.fright.trailer.mp4", { exact: true }),
+      ).toBeVisible();
+      await expect(p.getByText(/may not play MKV/)).toBeVisible();
       await expect(
         p.getByText("sprite.fright.2160p.r00", { exact: true }),
       ).toBeVisible();

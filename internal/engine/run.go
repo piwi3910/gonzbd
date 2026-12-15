@@ -55,6 +55,16 @@ type segState struct {
 	// missing. Whoever claims the segment next reads it without the lock: the
 	// claim itself is made under the lock, which orders the write before it.
 	missedElsewhere bool
+
+	// off and n are where the written article lies in its file (decoded
+	// bytes), valid once the segment is done in this run or its file's geometry
+	// is known (see fileState.spans). Guarded by jobRun.mu.
+	off, n int64
+	// qrank and qsrv name the queue routeLocked put the segment in: the server
+	// when automatic ranking sent it to one server alone, else the rank. A
+	// boosted segment (see boost.go) is taken only by a server of that rank.
+	qrank int64
+	qsrv  string
 }
 
 // beyondRetention reports whether srv keeps articles for fewer days than s
@@ -90,6 +100,14 @@ func (q *queue) push(s *segState) { q.items = append(q.items, s) }
 func (q *queue) pop(accept func(*segState) bool) *segState {
 	for i := q.head; i < len(q.items); i++ {
 		s := q.items[i]
+		if s.phase != phQueued {
+			// A boosted segment (boost.go) leaves its queue entry behind when a
+			// worker takes it from the hot list: drop that copy.
+			copy(q.items[q.head+1:i+1], q.items[q.head:i])
+			q.items[q.head] = nil
+			q.head++
+			continue
+		}
 		if !accept(s) {
 			continue
 		}
@@ -121,9 +139,14 @@ type jobRun struct {
 	total      int
 
 	mu     sync.Mutex
+	gone   chan struct{} // closed when the run ends (trackRun)
 	snap   []dl.Server
 	hgen   uint64 // health generation the queues were routed under
 	queues map[int64]*queue
+	// hot lists the queued segments streaming boosts (boost.go) want first, and
+	// boosts the readers that asked; both are guarded by mu.
+	hot    []*segState
+	boosts map[*streamBoost]struct{}
 	// pq holds, per server, the segments automatic ranking sent to that server
 	// alone (see preferred); empty while ranking is off.
 	pq map[string]*queue
@@ -246,7 +269,9 @@ func (r *jobRun) routeLocked(s *segState) {
 			j, ranked := r.preferred(s, i, pass)
 			srv := r.snap[j]
 			r.setPhase(s, phQueued)
+			s.qrank, s.qsrv = rankOf(srv), ""
 			if ranked {
+				s.qsrv = srv.ID
 				// Automatic ranking (GONZBD-204): the segment waits for the
 				// server measured best for its age, not for any server of the tier.
 				q := r.pq[srv.ID]
@@ -302,6 +327,8 @@ func (r *jobRun) rebuildLocked(clearFailed bool) {
 	r.hgen = r.e.health.gen.Load()
 	r.queues = map[int64]*queue{}
 	r.pq = map[string]*queue{}
+	r.hot = r.hot[:0]
+	defer r.refreshHotLocked()
 	for _, s := range r.segs {
 		if s.phase == phDone || s.phase == phInflight || s.phase == phHeld {
 			continue
@@ -424,6 +451,9 @@ func (r *jobRun) settle(s *segState, id string, kind triedKind) {
 		}
 	}
 	r.routeLocked(s)
+	if len(r.boosts) > 0 {
+		r.refreshHotLocked()
+	}
 	r.wakeLocked()
 	fin := r.finishedLocked()
 	r.mu.Unlock()
@@ -460,9 +490,10 @@ func (r *jobRun) spareGroupLocked(s *segState, id string) {
 	}
 }
 
-func (r *jobRun) markDone(s *segState, n int64) {
+func (r *jobRun) markDone(s *segState, off, n int64) {
 	r.mu.Lock()
 	r.setPhase(s, phDone)
+	r.noteWritten(s, off, n)
 	setBit(s.file.bitmap, s.idx)
 	s.file.ckptDirty = true
 	r.bytesDone += s.seg.Bytes
@@ -906,7 +937,7 @@ func (e *Engine) prepare(ctx context.Context, j job.Job) (*jobRun, error) {
 	r := &jobRun{
 		e: e, j: j, dir: e.jobDir(j.ID),
 		queues: map[int64]*queue{}, pq: map[string]*queue{}, wake: make(chan struct{}), active: map[string]bool{},
-		forceCh: make(chan struct{}), catKey: policyKey(j.Category),
+		forceCh: make(chan struct{}), gone: make(chan struct{}), catKey: policyKey(j.Category),
 		kick: make(chan struct{}, 1), ckptKick: make(chan struct{}, 1), drained: make(chan struct{}),
 	}
 	if e.isForced(j.ID) {

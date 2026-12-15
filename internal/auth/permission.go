@@ -11,6 +11,8 @@ import (
 // What a token or key may do on the native API (GONZBD-214, GONZBD-ADR-18). A request made with
 // a credential has an effective level, and the level decides which calls pass:
 //
+//	stream the stream endpoints of a job (its media files over range requests, the list of them
+//	       and the signed links to them), and nothing else (GONZBD-205).
 //	read   every read except the ones that expose or manage secrets (the same reads a viewer
 //	       has: no user list, API keys, tokens of others, backups, config import, job passwords).
 //	write  read, plus operating the downloader: add and control jobs, pause and resume,
@@ -27,6 +29,7 @@ type Level int
 // Levels, lowest first.
 const (
 	LevelNone Level = iota
+	LevelStream
 	LevelRead
 	LevelWrite
 	LevelAdmin
@@ -34,13 +37,16 @@ const (
 
 // Scope names, as stored and sent for personal tokens.
 const (
-	ScopeRead  = "read"
-	ScopeWrite = "write"
-	ScopeAdmin = "admin"
+	ScopeStream = "stream"
+	ScopeRead   = "read"
+	ScopeWrite  = "write"
+	ScopeAdmin  = "admin"
 )
 
 func (l Level) String() string {
 	switch l {
+	case LevelStream:
+		return ScopeStream
 	case LevelRead:
 		return ScopeRead
 	case LevelWrite:
@@ -54,6 +60,8 @@ func (l Level) String() string {
 // ParseScope returns the level of a token scope name.
 func ParseScope(s string) (Level, bool) {
 	switch s {
+	case ScopeStream:
+		return LevelStream, true
 	case ScopeRead:
 		return LevelRead, true
 	case ScopeWrite:
@@ -105,7 +113,7 @@ func RequiredScope(method, path string) string {
 	case sessionOnly(method, path):
 		return "session"
 	}
-	for _, l := range []Level{LevelRead, LevelWrite, LevelAdmin} {
+	for _, l := range []Level{LevelStream, LevelRead, LevelWrite, LevelAdmin} {
 		if levelAllows(l, method, path) {
 			return l.String()
 		}
@@ -119,7 +127,7 @@ func KeysMayCall(method, path string) bool {
 	if exemptPath(path) {
 		return false
 	}
-	for _, sc := range []apikeys.Scope{apikeys.ScopeMain, apikeys.ScopeReadOnly, apikeys.ScopeAddOnly, apikeys.ScopeNZB} {
+	for _, sc := range []apikeys.Scope{apikeys.ScopeMain, apikeys.ScopeReadOnly, apikeys.ScopeAddOnly, apikeys.ScopeNZB, apikeys.ScopeStream} {
 		if keyAllows(sc, method, path) {
 			return true
 		}
@@ -167,6 +175,9 @@ func levelAllows(l Level, method, path string) bool {
 	if l == LevelNone || sessionOnly(method, path) {
 		return false
 	}
+	if l == LevelStream {
+		return streamCall(method, path)
+	}
 	if !stateChanging(method) {
 		return l >= LevelAdmin || viewerMay(method, path)
 	}
@@ -209,6 +220,8 @@ func LevelFromContext(ctx context.Context) (Level, bool) {
 		switch apikeys.Scope(p.cred.Scope) {
 		case apikeys.ScopeMain, apikeys.ScopeFull:
 			return LevelAdmin, true
+		case apikeys.ScopeStream:
+			return LevelStream, true
 		}
 		return LevelRead, true
 	}
@@ -236,6 +249,7 @@ func addEndpoint(method, path string) bool {
 //	nzb            adding jobs only (the NZB-only key)
 //	own_jobs_only  adding jobs only: managing "its own" jobs is a feature of the SABnzbd API
 //	metrics        nothing: that key reads /metrics and nothing else
+//	stream         the stream endpoints only (streamCall)
 func keyAllows(sc apikeys.Scope, method, path string) bool {
 	if accountPath(path) {
 		return false
@@ -249,6 +263,36 @@ func keyAllows(sc apikeys.Scope, method, path string) bool {
 		return addEndpoint(method, path) || (!bridgeCall(method, path) && levelAllows(LevelRead, method, path))
 	case apikeys.ScopeNZB, apikeys.ScopeOwnJobs:
 		return addEndpoint(method, path)
+	case apikeys.ScopeStream:
+		return streamCall(method, path)
+	}
+	return false
+}
+
+const (
+	jobsPrefix = "/api/v1/jobs/"
+	// StreamFileSuffix ends the path of the endpoint that serves a media file.
+	StreamFileSuffix = "/stream/file"
+)
+
+// streamCall is a read of the stream endpoints of a job (GONZBD-205): the list of its media
+// files (/stream), a file (/stream/file), the signed link to one (/stream-link) and the playlist
+// that carries it (/stream-playlist). Nothing else, and never a write.
+func streamCall(method, path string) bool {
+	if stateChanging(method) {
+		return false
+	}
+	rest, ok := strings.CutPrefix(path, jobsPrefix)
+	if !ok {
+		return false
+	}
+	id, tail, ok := strings.Cut(rest, "/")
+	if !ok || id == "" {
+		return false
+	}
+	switch tail {
+	case "stream", "stream/file", "stream-link", "stream-playlist":
+		return true
 	}
 	return false
 }

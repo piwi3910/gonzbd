@@ -42,6 +42,7 @@ import { BytesCard } from "./BytesCard.tsx";
 import { EditDialog } from "./EditDialog.tsx";
 import { ForecastCard } from "../forecast/ForecastCard.tsx";
 import { FilesCard } from "./FilesCard.tsx";
+import { StreamCard } from "./StreamCard.tsx";
 import {
   health,
   SERVER_TONES,
@@ -709,6 +710,7 @@ export function JobDetail({ id }: { id: string }) {
             canCheck={state !== "submitted" && state !== "fetching_nzb"}
           />
           <BytesCard data={servers} />
+          <StreamCard jobId={job.id} state={state} notify={notify} />
           <FilesCard
             files={files}
             expanded={expanded}

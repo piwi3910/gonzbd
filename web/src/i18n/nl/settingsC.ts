@@ -49,6 +49,9 @@ export const nlSettingsC = {
   "settings.users.scope.ownJobs.can": "Alleen toevoegen en lezen",
   "settings.users.scope.metrics.label": "Alleen metrics (Prometheus)",
   "settings.users.scope.metrics.can": "Leest alleen /metrics",
+  "settings.users.scope.stream.label": "Alleen media afspelen",
+  "settings.users.scope.stream.can":
+    "Speelt de mediabestanden van taken af, niets anders",
   "settings.users.ago.never": "nooit",
   "settings.users.ago.now": "zojuist",
   "settings.users.ago.minutes": "{n} min geleden",
@@ -269,6 +272,9 @@ export const nlSettingsC = {
   "settings.tokens.scope.write.can": "Taken lezen, toevoegen en beheren",
   "settings.tokens.scope.admin.label": "Alles wat ik kan",
   "settings.tokens.scope.admin.can": "Alles wat jij kunt",
+  "settings.tokens.scope.stream.label": "Media afspelen",
+  "settings.tokens.scope.stream.can":
+    "Speelt de mediabestanden van taken af, niets anders",
   "settings.tokens.expiry.never": "Nooit",
   "settings.tokens.expiry.30": "Over 30 dagen",
   "settings.tokens.expiry.90": "Over 90 dagen",
