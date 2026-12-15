@@ -76,12 +76,12 @@ func submitAs(t *testing.T, c *client, name string, seed int64, fields map[strin
 	return "", code
 }
 
-func newOwnFixture(t *testing.T) *ownFixture {
+func newOwnFixture(t *testing.T, extraEnv ...string) *ownFixture {
 	t.Helper()
 	f := &ownFixture{bobName: "BobSecretRelease", aliceName: "AliceRelease"}
 	startedHook = func(a *app) { f.patterns = a.srv.Patterns() }
 	t.Cleanup(func() { startedHook = nil })
-	f.r = startServe(t, "GONZBD_API_KEY="+ownMainKey)
+	f.r = startServe(t, append([]string{"GONZBD_API_KEY=" + ownMainKey}, extraEnv...)...)
 	waitFor(t, "ready", 10*time.Second, func() bool { return probe(f.r.addr, "ready") == http.StatusOK })
 	base := "http://" + f.r.addr
 	jar, _ := cookiejar.New(nil)
