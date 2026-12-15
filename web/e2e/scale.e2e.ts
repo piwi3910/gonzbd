@@ -423,8 +423,9 @@ test.describe("TestUILiveAndScale", () => {
       .getByRole("form", { name: "Bandwidth limit" })
       .getByLabel("Limit");
     await expect(limit).toBeEnabled();
-    await api.put("/api/v1/status", { bandwidth_limit: 25 * 1024 * 1024 });
-    await expect(limit).toHaveValue("25", { timeout: 15_000 });
+    // A new installation shows speeds in bits: 25,000,000 B/s is 200 Mbit/s.
+    await api.put("/api/v1/status", { bandwidth_limit: 25_000_000 });
+    await expect(limit).toHaveValue("200", { timeout: 15_000 });
     await api.put("/api/v1/status", { bandwidth_limit: 0 });
     await expect(limit).toHaveValue("0", { timeout: 15_000 });
     await stillSamePage();
