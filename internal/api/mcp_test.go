@@ -9,13 +9,28 @@ import (
 	"fmt"
 	"net/http"
 	"net/http/httptest"
+	"net/url"
 	"slices"
 	"strings"
 	"testing"
 	"time"
 
+	"github.com/piwi3910/gonzbd/internal/auth"
 	"github.com/piwi3910/gonzbd/internal/mcp"
+	"github.com/piwi3910/gonzbd/internal/stream"
 )
+
+// fakeStreamLive says job n1 is downloading one playable file.
+type fakeStreamLive struct{}
+
+func (fakeStreamLive) StreamLookup(string, string) (stream.LiveFile, bool) { return nil, false }
+
+func (fakeStreamLive) StreamList(id string) ([]stream.LiveInfo, bool) {
+	if id != "n1" {
+		return nil, false
+	}
+	return []stream.LiveInfo{{Name: "Release.mkv", Size: 1000, Ready: 400}}, true
+}
 
 // mcpEnv serves the real API handler to an MCP handler, the way cmd/gonzbd does.
 func mcpEnv(t *testing.T, withSecrets bool) (*env, *mcp.Handler) {
@@ -228,7 +243,7 @@ func TestMCPRedaction(t *testing.T) {
 	// Fake values made at run time, each of a kind a real one has: long, mixed.
 	places := []string{
 		"server password", "NZB password", "main API key", "indexer key", "plugin secret", "integration token",
-		"webhook signing", "webhook header", "push private", "totp secret", "setting secret", "plugin key secret",
+		"webhook signing", "webhook header", "push private", "totp secret", "setting secret", "plugin key secret", "stream signing secret",
 	}
 	secrets := map[string]string{}
 	for _, p := range places {
@@ -253,6 +268,14 @@ func TestMCPRedaction(t *testing.T) {
 	e.exec(t, `INSERT INTO settings(key, value, updated_at) VALUES ('thing.api_key', '`+secrets["setting secret"]+`', '`+ts+`')`)
 	e.exec(t, `INSERT INTO plugin_keys(plugin_id, key_hash, prefix, signing_secret, created_at) VALUES ('p1', 'hash', 'gzp_', '`+secrets["plugin key secret"]+`', '`+ts+`')`)
 
+	// The stream signing secret is stored with the settings (auth.stream_secret); a job that can
+	// be played is listed by get_job, and a signed link to it is made the way the native API does.
+	e.exec(t, `INSERT INTO settings(key, value, updated_at) VALUES ('auth.stream_secret', '`+secrets["stream signing secret"]+`', '`+ts+`')`)
+	e.api.stream = stream.New(stream.Options{
+		Live: fakeStreamLive{}, Jobs: e.jobs, Store: e.st, JobDir: func(string) (string, error) { return t.TempDir(), nil },
+	})
+	e.api.streamSigner = auth.NewStreamSigner([]byte(secrets["stream signing secret"]), nil)
+
 	// Each secret shows up in the text of its own job: a job name, an explanation, a transition
 	// and a failure reason parameter carry it, as an error message from a provider could.
 	e.seed(t, seedJob{id: "n1", name: "Release{{" + secrets["NZB password"] + "}}", category: "tv", state: "queued", bytes: 10, updated: day})
@@ -266,6 +289,19 @@ func TestMCPRedaction(t *testing.T) {
 			{"queued", "downloading", day, ""}, {"downloading", "failed", day.Add(time.Minute), why}}})
 		params, _ := json.Marshal(map[string]any{"detail": why, "password": s})
 		e.exec(t, `UPDATE jobs SET failure_code = 'failed', reason_code = 'download.failed', reason_params = '`+string(params)+`', explanation = '`+strings.ReplaceAll(why, "'", "''")+`' WHERE id = '`+id+`'`)
+	}
+	linkReq := httptest.NewRecorder()
+	e.mux.ServeHTTP(linkReq, httptest.NewRequest(http.MethodGet, "/api/v1/jobs/n1/stream-link?name=Release.mkv", http.NoBody))
+	var link struct {
+		URL         string `json:"url"`
+		AbsoluteURL string `json:"absolute_url"`
+	}
+	if err := json.Unmarshal(linkReq.Body.Bytes(), &link); err != nil || !strings.Contains(link.URL, "sig=") {
+		t.Fatalf("no signed link was made: %d %s", linkReq.Code, linkReq.Body)
+	}
+	sig := ""
+	if u, err := url.Parse(link.URL); err == nil {
+		sig = u.Query().Get("sig")
 	}
 	ids := []string{"n1"}
 	for j := 1; j <= len(secrets); j++ {
@@ -318,6 +354,16 @@ func TestMCPRedaction(t *testing.T) {
 	for _, w := range []string{"REDACTED", "Failed f1", "download.failed", "Release{{"} {
 		if !strings.Contains(out, w) {
 			t.Errorf("the output misses %q", w)
+		}
+	}
+	// get_job lists the files that can be played, and no signed link, link host or signature.
+	text, _ := callTool(t, safe, "get_job", map[string]any{"id": "n1"})
+	if !strings.Contains(text, "stream_files") || !strings.Contains(text, "Release.mkv") || !strings.Contains(text, "ready_bytes") {
+		t.Errorf("get_job lists no stream files: %.600s", text)
+	}
+	for _, leak := range []string{link.URL, link.AbsoluteURL, sig, "sig=", "stream/file", "stream-link", "stream-playlist", "exp="} {
+		if leak != "" && strings.Contains(out, leak) {
+			t.Errorf("a signed stream link leaked into a tool output: %q", leak)
 		}
 	}
 	// A job's password is never in the output as such, only as has_password.
