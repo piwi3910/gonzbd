@@ -6,6 +6,12 @@ All notable changes to gonzbd are recorded here. The format follows
 
 ## [Unreleased]
 
+### Changed
+
+- New installations show speeds in bits (Mbit/s) by default instead of bytes (MiB/s). Existing
+  installations keep bytes: migration 0360 stores bytes for every user who never chose, so
+  nothing changes on upgrade. The choice stays in Settings, General, Speed units.
+
 ### Fixed
 
 - A 451 reply (a provider's takedown answer, `451 0 <id>`) and a 411 reply now count as an article
