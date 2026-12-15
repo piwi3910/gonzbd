@@ -40,6 +40,7 @@ import { patchJob, retryJob } from "./api.ts";
 import { ArticleMapCard } from "./ArticleMapCard.tsx";
 import { BytesCard } from "./BytesCard.tsx";
 import { EditDialog } from "./EditDialog.tsx";
+import { ForecastCard } from "../forecast/ForecastCard.tsx";
 import { FilesCard } from "./FilesCard.tsx";
 import {
   health,
@@ -118,7 +119,7 @@ export function JobDetail({ id }: { id: string }) {
   });
   const { notify } = actions;
 
-  const { detail, explain, articles, servers, files, logs } = data;
+  const { detail, explain, articles, servers, files, logs, forecast } = data;
   const job = detail?.job;
   const settings = detail?.detail;
 
@@ -759,6 +760,7 @@ export function JobDetail({ id }: { id: string }) {
             }
             client={settings?.source.client}
           />
+          <ForecastCard record={forecast} name={job.name} />
           <TimelineCard transitions={detail?.transitions ?? []} />
           <StageLogCard logs={logs} />
           <PluginPanels slot="job-detail" context={{ job: job.id }} />

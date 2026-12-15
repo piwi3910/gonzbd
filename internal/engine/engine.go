@@ -40,6 +40,13 @@ type Options struct {
 	Store   *store.Store
 	Servers dl.ServerSource
 	Usage   dl.UsageSink // optional
+	// Articles receives every article outcome with the article's age
+	// (GONZBD-204); optional.
+	Articles dl.ArticleSink
+	// Ranking orders servers of one priority tier and role by measured
+	// success (GONZBD-204); optional, and a ranker that is not Enabled changes
+	// nothing.
+	Ranking dl.Ranker
 	Events  dl.Publisher // optional
 	Logger  *slog.Logger // optional
 

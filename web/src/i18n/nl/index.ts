@@ -6,6 +6,7 @@ import { nlCommon } from "./common.ts";
 import { nlDashboard } from "./dashboard.ts";
 import { nlDiagnostics } from "./diagnostics.ts";
 import { nlFailureReasons } from "./failureReasons.ts";
+import { nlForecast } from "./forecast.ts";
 import { nlFormat } from "./format.ts";
 import { nlHealth } from "./health.ts";
 import { nlHistory } from "./history.ts";
@@ -33,6 +34,7 @@ const nl = {
   ...nlDashboard,
   ...nlDiagnostics,
   ...nlFailureReasons,
+  ...nlForecast,
   ...nlFormat,
   ...nlHealth,
   ...nlHistory,

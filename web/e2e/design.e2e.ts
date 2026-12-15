@@ -73,6 +73,9 @@ const screens: Screen[] = [
       await expect(
         p.getByText("sprite.fright.2160p.r00", { exact: true }),
       ).toBeVisible();
+      await expect(
+        p.getByRole("heading", { name: "Completion forecast" }),
+      ).toBeVisible();
     },
   },
   {
@@ -100,6 +103,14 @@ const screens: Screen[] = [
       await expect(p.getByText(/Already downloaded 13:57/)).toBeVisible();
       // The sampled availability of the files that are real NZBs (GONZBD-158).
       await expect(p.getByText("Health 99.8%")).toBeVisible();
+      // The completion forecast with its reasons, before adding (GONZBD-203).
+      await expect(p.getByText("Likely to complete").first()).toBeVisible();
+      await expect(p.getByText("Doubtful", { exact: true })).toBeVisible();
+      await expect(
+        p.getByText(
+          "Posted 9 years ago; your servers have 61 % success at that age",
+        ),
+      ).toBeVisible();
     },
   },
   { name: "history", hash: "#/history", ready: heading("History") },
@@ -116,6 +127,12 @@ const screens: Screen[] = [
       ).toBeVisible();
       await expect(p.getByText("Healthy")).toBeVisible();
       await expect(p.getByText("Block quota · no reset")).toBeVisible();
+      // The automatic ranking switch, off by default (GONZBD-204).
+      await expect(
+        p.getByRole("switch", {
+          name: "Rank servers of the same priority by measured success",
+        }),
+      ).not.toBeChecked();
       await expect(
         p.getByRole("heading", { name: "Add server" }),
       ).toBeVisible();
@@ -135,6 +152,19 @@ const screens: Screen[] = [
       await expect(p.getByText("Lower block use")).toBeVisible();
       await expect(
         p.getByText(/Raise Bravo US to 60 connections: 61%/),
+      ).toBeVisible();
+      // Provider contribution with the drop suggestion, and the forecast accuracy (GONZBD-204, GONZBD-203).
+      await expect(
+        p.getByRole("heading", { name: "Provider contribution" }),
+      ).toBeVisible();
+      await expect(
+        p.getByText("Charlie block adds little in this range"),
+      ).toBeVisible();
+      await expect(
+        p.getByRole("heading", { name: "Forecast accuracy" }),
+      ).toBeVisible();
+      await expect(
+        p.getByText("90.0% of the likely jobs completed (18 of 20)."),
       ).toBeVisible();
     },
   },

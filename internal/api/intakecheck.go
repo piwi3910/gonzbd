@@ -30,7 +30,7 @@ const (
 // outcome applies to it wherever it is by then.
 func (a *API) CheckOnIntake(j job.Job) {
 	a.checkUnwantedOnIntake(j) // GONZBD-176: the NZB's file names against the extension list
-	if a.settings == nil || a.detail == nil {
+	if a.detail == nil || (a.settings == nil && a.forecasts == nil) {
 		return
 	}
 	if a.checkWaiting.Add(1) > intakeChecksWaiting {
@@ -49,16 +49,30 @@ func (a *API) CheckOnIntake(j job.Job) {
 }
 
 func (a *API) runIntakeCheck(ctx context.Context, j job.Job) {
-	p, err := a.settings.PostProcess(ctx, a.directUnpackDefault)
-	if err != nil || !p.HealthCheckOnIntake {
+	var p settings.PostProcess
+	var err error
+	if a.settings != nil {
+		p, err = a.settings.PostProcess(ctx, a.directUnpackDefault)
+	}
+	acting := err == nil && a.settings != nil && p.HealthCheckOnIntake
+	if !acting && a.forecasts == nil {
 		return
 	}
-	hc, err := a.detail.HealthcheckSample(ctx, j, jobview.SampleSpec{Rate: p.SampleRate, Min: p.SampleMin})
+	// A forecast is made for every job from a small sample (GONZBD-203); the
+	// health check on intake, when it is on, samples more and may act.
+	spec := jobview.SampleSpec{Count: jobview.PreSubmitSample}
+	if acting {
+		spec = jobview.SampleSpec{Rate: p.SampleRate, Min: p.SampleMin}
+	}
+	hc, err := a.detail.HealthcheckSample(ctx, j, spec)
 	if err != nil {
-		a.log.Warn("api: health check on intake failed", "job", j.ID, "err", err)
+		if acting {
+			a.log.Warn("api: health check on intake failed", "job", j.ID, "err", err)
+		}
 		return
 	}
-	if !looksIncomplete(hc, p) {
+	a.recordForecast(ctx, j.ID, hc)
+	if !acting || !looksIncomplete(hc, p) {
 		return
 	}
 	why := fmt.Sprintf("health check before download: %s about %.0f%% of the articles exist on the servers",

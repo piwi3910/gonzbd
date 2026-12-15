@@ -1,0 +1,109 @@
+/* Completion forecast (GONZBD-203) and provider ranking (GONZBD-204). */
+.gz-fc-reasons {
+  list-style: none;
+  margin: 4px 0 0;
+  padding: 0;
+  display: grid;
+  gap: 2px;
+  font-size: 11px;
+}
+.gz-fc-reason {
+  display: flex;
+  align-items: baseline;
+  gap: 6px;
+  color: var(--az-muted);
+}
+.gz-fc-reason .az-icon {
+  flex: none;
+  position: relative;
+  top: 1px;
+}
+.gz-fc-reason--warn {
+  color: var(--az-text-2);
+}
+.gz-fc-reason--warn .az-icon {
+  color: var(--az-warn-strong);
+}
+.gz-fc-reason--bad {
+  color: var(--az-text);
+}
+.gz-fc-reason--bad .az-icon {
+  color: var(--az-bad-strong);
+}
+.gz-fc-reason--info .az-icon {
+  color: var(--az-good-strong);
+}
+.gz-fc-card {
+  display: grid;
+  gap: 8px;
+}
+.gz-fc-card .gz-fc-reasons {
+  margin: 0;
+  font-size: 12px;
+}
+.gz-fc-note {
+  margin: 0;
+  font-size: 11px;
+  color: var(--az-muted);
+}
+.gz-fc-inline {
+  grid-column: 1 / -1;
+}
+.gz-fc-pre {
+  display: flex;
+  align-items: flex-start;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+
+/* Statistics: the accuracy table and the provider table. */
+.gz-fc-stats {
+  display: grid;
+  gap: 12px;
+}
+.gz-fc-table {
+  width: 100%;
+}
+.gz-fc-table td,
+.gz-fc-table th {
+  vertical-align: middle;
+}
+.gz-fc-table tbody th {
+  background: transparent;
+  text-transform: none;
+  letter-spacing: normal;
+  font-size: 12px;
+  font-weight: 500;
+  color: var(--az-text);
+  text-align: left;
+}
+.gz-fc-num {
+  text-align: right;
+  font-family: var(--az-font-mono);
+  font-size: 12px;
+}
+.gz-fc-cell {
+  display: grid;
+  justify-items: end;
+  line-height: 1.25;
+}
+.gz-fc-cell small {
+  font-size: 10px;
+  color: var(--az-muted);
+}
+.gz-fc-foot {
+  margin: 0;
+  font-size: 11px;
+  color: var(--az-muted);
+}
+
+/* The ranking switch on the Servers page. */
+.gz-fc-rank {
+  display: grid;
+  gap: 8px;
+}
+.gz-fc-bad {
+  margin: 0;
+  font-size: 12px;
+  color: var(--az-bad-strong);
+}

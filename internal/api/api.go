@@ -20,6 +20,7 @@ import (
 	"github.com/piwi3910/gonzbd/internal/clients"
 	"github.com/piwi3910/gonzbd/internal/engine"
 	"github.com/piwi3910/gonzbd/internal/events"
+	"github.com/piwi3910/gonzbd/internal/forecast"
 	"github.com/piwi3910/gonzbd/internal/indexers"
 	"github.com/piwi3910/gonzbd/internal/intake"
 	"github.com/piwi3910/gonzbd/internal/integrations"
@@ -116,6 +117,11 @@ type Options struct {
 	Storage *storage.Service
 	// Stats serves GET /api/v1/stats/*; nil answers 501.
 	Stats *stats.Service
+	// Providers measures the servers per article age and ranks them
+	// (GONZBD-204); Forecasts records the completion forecast of each job
+	// and its accuracy (GONZBD-203). Either nil leaves that feature out.
+	Providers *stats.Providers
+	Forecasts *forecast.Service
 	// Activity serves GET /api/v1/activity and records what the API does
 	// (GONZBD-135); nil answers 501 and records nothing.
 	Activity *activity.Service
@@ -220,6 +226,9 @@ type API struct {
 	timer       *timedstatus.Timer
 	stor        *storageService
 	stats       *stats.Service
+	providers   *stats.Providers  // GONZBD-204
+	forecasts   *forecast.Service // GONZBD-203
+	srvSource   jobview.Servers
 	reprocess   func(context.Context, string) error
 	retryPlan   RetryPlanFunc
 	stageLogs   func(context.Context, string) ([]postproc.AttemptLog, error)
@@ -296,6 +305,7 @@ func New(o Options) *API {
 	a.schedule, a.storageDirs = o.Schedule, o.StorageDirs
 	a.stor = newStorageService(a, o.StorageProgress)
 	a.stats = o.Stats
+	a.providers, a.forecasts, a.srvSource = o.Providers, o.Forecasts, o.ServerSource
 	a.reprocess = o.Reprocess
 	a.retryPlan = o.RetryPlan
 	a.completeDir, a.incompleteDir = o.CompleteDir, o.IncompleteDir
@@ -382,6 +392,7 @@ func (a *API) Routes(mux interface {
 	a.pluginRoutes(h)        // GONZBD-197
 	a.pluginInstallRoutes(h) // GONZBD-199
 	a.pluginUIRoutes(h)      // GONZBD-198
+	a.forecastRoutes(h)      // GONZBD-203, GONZBD-204
 	h("GET /api/v1/queue", a.queueList)
 	h("GET /api/v1/queue/summary", a.queueSummary)
 	h("POST /api/v1/jobs/bulk", a.bulkJobs)

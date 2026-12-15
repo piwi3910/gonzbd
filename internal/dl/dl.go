@@ -137,6 +137,28 @@ type RecoverySink interface {
 	Recovered(serverID string)
 }
 
+// ArticleSink is an optional extension of UsageSink for the measured success
+// per server and article age (GONZBD-204). Article is called once per article
+// outcome with the date the article was posted (unix seconds, 0 when the NZB
+// gives none) and fill, which is true when at least one other server had
+// already failed to supply the article. It must be cheap and non-blocking: it
+// runs on the download path and aggregates in memory.
+type ArticleSink interface {
+	Article(serverID string, posted int64, o Outcome, fill bool)
+}
+
+// Ranker orders servers of the same priority tier and role by what they
+// measured to deliver (GONZBD-204). Both methods are called on the routing path
+// and must not block.
+type Ranker interface {
+	// Enabled reports whether automatic ranking is on.
+	Enabled() bool
+	// Score is the measured success rate (0..1) of serverID for articles
+	// posted at the given time; ok is false while there is too little evidence
+	// for the server's age band.
+	Score(serverID string, posted int64) (rate float64, ok bool)
+}
+
 // Publisher accepts state for live UI updates. Implementations coalesce by
 // (topic, key) and flush at a fixed interval, so callers may publish often.
 type Publisher interface {

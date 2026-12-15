@@ -64,8 +64,13 @@ type Healthcheck struct {
 	// article), 1 when nothing is predicted missing.
 	Par2Blocks   int     `json:"par2_blocks"`
 	Par2Coverage float64 `json:"par2_coverage"`
-	Verdict      string  `json:"verdict"`
-	Detail       string  `json:"detail"`
+	// DataArticles is how many data articles (not PAR2) the NZB has, and
+	// Posted the date of its articles: the median over its data articles, null
+	// when the NZB gives no dates (GONZBD-203).
+	DataArticles int        `json:"data_articles"`
+	Posted       *time.Time `json:"posted"`
+	Verdict      string     `json:"verdict"`
+	Detail       string     `json:"detail"`
 }
 
 // ErrNoProbe is returned when the service cannot reach any server.
@@ -94,7 +99,7 @@ func (sp SampleSpec) size(data int) int {
 // sample picks message ids evenly across the data articles of the NZB, as
 // many as the spec asks for, and reports the recovery blocks and the count
 // of data articles.
-func sample(docs []*nzb.NZB, spec SampleSpec) (ids []string, blocks, data int) {
+func sample(docs []*nzb.NZB, spec SampleSpec) (ids []string, blocks, data int, posted []int64) {
 	var all []string
 	for _, lf := range engine.Layout(docs) {
 		if lf.Index || lf.Volume {
@@ -104,16 +109,31 @@ func sample(docs []*nzb.NZB, spec SampleSpec) (ids []string, blocks, data int) {
 		for _, sg := range lf.File.Segments {
 			all = append(all, sg.MessageID)
 		}
+		if d := lf.File.Date; d > 0 {
+			for range lf.File.Segments {
+				posted = append(posted, d)
+			}
+		}
 	}
 	data = len(all)
 	n := spec.size(data)
 	if data <= n {
-		return all, blocks, data
+		return all, blocks, data, posted
 	}
 	for i := range n {
 		ids = append(ids, all[i*data/n])
 	}
-	return ids, blocks, data
+	return ids, blocks, data, posted
+}
+
+// medianTime is the middle of the post dates, the zero time without any.
+func medianTime(posted []int64) *time.Time {
+	if len(posted) == 0 {
+		return nil
+	}
+	sort.Slice(posted, func(a, b int) bool { return posted[a] < posted[b] })
+	t := time.Unix(posted[len(posted)/2], 0).UTC()
+	return &t
 }
 
 // Healthcheck samples articles of the job's data files and asks each eligible
@@ -171,8 +191,8 @@ func (s *Service) HealthcheckNZB(ctx context.Context, name string, raw []byte) (
 // probeDocs samples docs, asks every eligible server about the sample (STAT)
 // within deadline and fills in hc.
 func (s *Service) probeDocs(ctx context.Context, hc Healthcheck, docs []*nzb.NZB, spec SampleSpec, deadline time.Duration) (Healthcheck, error) {
-	ids, blocks, data := sample(docs, spec)
-	hc.Sampled, hc.Par2Blocks = len(ids), blocks
+	ids, blocks, data, posted := sample(docs, spec)
+	hc.Sampled, hc.Par2Blocks, hc.DataArticles, hc.Posted = len(ids), blocks, data, medianTime(posted)
 	names := s.serverNames()
 	ctx, cancel := context.WithTimeout(ctx, deadline)
 	defer cancel()
