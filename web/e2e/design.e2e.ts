@@ -121,7 +121,12 @@ const screens: Screen[] = [
       await expect(p.getByText("Health 99.8%")).toBeVisible();
       // The completion forecast with its reasons, before adding (GONZBD-203).
       await expect(p.getByText("Likely to complete").first()).toBeVisible();
-      await expect(p.getByText("Doubtful", { exact: true })).toBeVisible();
+      // The queue behind the dialog also carries a doubtful badge now, so look in the dialog's list.
+      await expect(
+        p
+          .getByRole("list", { name: "Files to add" })
+          .getByText("Doubtful", { exact: true }),
+      ).toBeVisible();
       await expect(
         p.getByText(
           "Posted 9 years ago; your servers have 61 % success at that age",
