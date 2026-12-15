@@ -85,6 +85,9 @@ All notable changes to gonzbd are recorded here. The format follows
 
 ### Fixed
 
+- A settings pane no longer shows the old value after a save when the event stream reconnected
+  just before: the answer of a reload that began before the save is dropped. Seen as a switch that
+  jumped back to off in the About pane.
 - A 451 reply (a provider's takedown answer, `451 0 <id>`) and a 411 reply now count as an article
   that is not there, as in SABnzbd, instead of as a server failure: the article is recorded as
   missing on the first answer, the connection is kept, and the tuner and the server health no
