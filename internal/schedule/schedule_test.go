@@ -186,6 +186,7 @@ type fakeClock struct {
 	now    time.Time
 	timers []fakeTimer
 	calls  int
+	seen   time.Time // what Now last returned: the moment a caller computed its delay from
 }
 
 type fakeTimer struct {
@@ -196,6 +197,7 @@ type fakeTimer struct {
 func (c *fakeClock) Now() time.Time {
 	c.mu.Lock()
 	defer c.mu.Unlock()
+	c.seen = c.now
 	return c.now
 }
 
@@ -204,7 +206,21 @@ func (c *fakeClock) After(d time.Duration) <-chan time.Time {
 	defer c.mu.Unlock()
 	c.calls++
 	ch := make(chan time.Time, 1)
-	c.timers = append(c.timers, fakeTimer{c.now.Add(d), ch})
+	// The delay is measured from the moment the caller read the clock, not
+	// from the moment it armed the timer. A test that advances the clock
+	// between the two (the scheduler is still evaluating) would otherwise push
+	// the boundary out by the whole jump and the scheduler would sleep through
+	// it. A timer already due fires at once.
+	from := c.seen
+	if from.IsZero() || from.After(c.now) {
+		from = c.now
+	}
+	at := from.Add(d)
+	if !at.After(c.now) {
+		ch <- c.now
+		return ch
+	}
+	c.timers = append(c.timers, fakeTimer{at, ch})
 	return ch
 }
 
@@ -496,3 +512,19 @@ func TestRepoRoundTrip(t *testing.T) {
 }
 
 func ptr[T any](v T) *T { return &v }
+
+// TestFakeClockTimerCountsFromWhatWasRead: a timer armed after the clock moved
+// on is still due when the delay, counted from the time the caller read, has
+// passed. Fails if After counts from the moment it is called: a scheduler that
+// is slow between reading the clock and arming its timer then sleeps through
+// the boundary (the flake of TestVacationMode on a slow runner).
+func TestFakeClockTimerCountsFromWhatWasRead(t *testing.T) {
+	c := &fakeClock{now: utc("2026-12-12T00:00:00Z")}
+	read := c.Now()
+	c.advance(utc("2026-12-12T08:00:00Z"))
+	select {
+	case <-c.After(7 * time.Hour):
+	default:
+		t.Fatalf("a timer 7h after %s did not fire at 08:00", read)
+	}
+}
