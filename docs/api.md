@@ -86,7 +86,7 @@ make read tokens only. Deleting a user ends their tokens.
 **Per-app keys** (Settings, API access) work within their scope: `full` and the
 main key everything except the account endpoints (users, API keys, tokens),
 `read_only` reads, `add_only` reads and adds jobs, and the NZB-only key and
-`own_jobs_only` add jobs only. A `metrics` key has no native API access; a `widget` key reads `GET /api/v1/widget` only (see [MQTT and widgets](mqtt-widgets.md)).
+`own_jobs_only` add jobs only. A `metrics` key has no native API access; a `widget` key reads `GET /api/v1/widget` only (see [MQTT and widgets](mqtt-widgets.md)); a `stream` key reads the stream endpoints of a job only (see [streaming](streaming.md)); an `mcp` key reads through `/mcp` only (see [MCP server](mcp.md)).
 
 ```sh
 # Read the queue with a token
