@@ -213,6 +213,17 @@ func WriteProbe(dir string, size int64) (DiskFigure, error) {
 	return writeProbe(context.Background(), dir, size, 0)
 }
 
+// probeBlocks holds the 1 MiB block a probe writes. It is filled once and reused: a probe runs
+// per folder at start and every SlowEvery, and a block of its own each time was megabytes of
+// garbage that kept the resident set high until the next collection.
+var probeBlocks = sync.Pool{New: func() any {
+	block := make([]byte, 1<<20)
+	for i := range block {
+		block[i] = byte(i*7 + i>>8) // not all zeros, so a compressing filesystem does not flatter the figure
+	}
+	return &block
+}}
+
 // writeProbe is WriteProbe that stops early, with the figure of what was
 // written so far, when ctx ends or max (when above 0) has passed.
 func writeProbe(ctx context.Context, dir string, size int64, max time.Duration) (DiskFigure, error) {
@@ -223,10 +234,9 @@ func writeProbe(ctx context.Context, dir string, size int64, max time.Duration) 
 	defer func() { _ = os.Remove(f.Name()) }()
 	defer forgetProbeFile(f.Name())
 	defer func() { _ = f.Close() }()
-	block := make([]byte, 1<<20)
-	for i := range block {
-		block[i] = byte(i*7 + i>>8) // not all zeros, so a compressing filesystem does not flatter the figure
-	}
+	bp := probeBlocks.Get().(*[]byte)
+	defer probeBlocks.Put(bp)
+	block := *bp
 	var fig DiskFigure
 	var syncs time.Duration
 	start := time.Now()

@@ -9,9 +9,10 @@ import (
 	"os"
 	"path"
 	"path/filepath"
-	"regexp"
 	"strings"
 	"time"
+
+	"github.com/piwi3910/gonzbd/internal/lazyre"
 )
 
 // Plugins in a backup (GONZBD-199). A backup carries the plugin folders under
@@ -33,7 +34,7 @@ const (
 	maxPluginDirs      = 64
 )
 
-var pluginIDRE = regexp.MustCompile(`^[a-z0-9][a-z0-9-]{1,39}$`)
+var pluginIDRE = lazyre.New(`^[a-z0-9][a-z0-9-]{1,39}$`)
 
 // PluginsInfo is what the manifest says about the plugin files in the archive.
 // A manifest without it is a backup that does not carry plugin files, and a

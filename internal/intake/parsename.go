@@ -1,12 +1,12 @@
 package intake
 
 import (
-	"regexp"
 	"strconv"
 	"strings"
 	"unicode"
 
 	"github.com/piwi3910/gonzbd/internal/job"
+	"github.com/piwi3910/gonzbd/internal/lazyre"
 )
 
 // Kinds of release ParseName tells apart. They are the types a sorter can be
@@ -45,17 +45,17 @@ type Parsed struct {
 // The patterns share their shape with the smart duplicate ones above (SxxEyy, NxNN, a date,
 // a year); they run on the name with its case kept.
 var (
-	rnEpisode  = regexp.MustCompile(`(?i)\bs(\d{1,2}) ?e(\d{1,3})|\b(\d{1,2})x(\d{2,3})\b`)
-	rnMoreEp   = regexp.MustCompile(`(?i)^(?:[ -]?e(\d{1,3})|-(\d{1,3}))\b`)
-	rnSeason   = regexp.MustCompile(`(?i)\bs(\d{1,2})\b|\bseason ?(\d{1,2})\b`)
-	rnDateY    = regexp.MustCompile(`\b((?:19|20)\d\d)[ -](0[1-9]|1[0-2])[ -](0[1-9]|[12]\d|3[01])\b`)
-	rnDateD    = regexp.MustCompile(`\b(0[1-9]|[12]\d|3[01]) (0[1-9]|1[0-2]) ((?:19|20)\d\d)\b`)
-	rnYear     = regexp.MustCompile(`\b(19\d\d|20\d\d)\b`)
-	rnTrailYr  = regexp.MustCompile(`[ -]+\(?((?:19|20)\d\d)\)?$`)
-	rnQuality  = regexp.MustCompile(`(?i)\b(2160p|1440p|1080[pi]|720p|576p|540p|480p|4k|uhd|hdtv|pdtv|dsr|web ?dl|webrip|web|blu ?ray|bdrip|brrip|dvdrip|dvd|hdrip|remux|x ?26[45]|h ?26[45]|hevc|avc|xvid|divx|amzn|nf|dsnp|hmax|atvp)\b`)
-	rnResol    = regexp.MustCompile(`(?i)\b(2160p|1440p|1080[pi]|720p|576p|540p|480p|4k|uhd)\b`)
-	rnProper   = regexp.MustCompile(`(?i)\b(proper|repack|rerip|real)\b`)
-	rnSpaces   = regexp.MustCompile(`\s+`)
+	rnEpisode  = lazyre.New(`(?i)\bs(\d{1,2}) ?e(\d{1,3})|\b(\d{1,2})x(\d{2,3})\b`)
+	rnMoreEp   = lazyre.New(`(?i)^(?:[ -]?e(\d{1,3})|-(\d{1,3}))\b`)
+	rnSeason   = lazyre.New(`(?i)\bs(\d{1,2})\b|\bseason ?(\d{1,2})\b`)
+	rnDateY    = lazyre.New(`\b((?:19|20)\d\d)[ -](0[1-9]|1[0-2])[ -](0[1-9]|[12]\d|3[01])\b`)
+	rnDateD    = lazyre.New(`\b(0[1-9]|[12]\d|3[01]) (0[1-9]|1[0-2]) ((?:19|20)\d\d)\b`)
+	rnYear     = lazyre.New(`\b(19\d\d|20\d\d)\b`)
+	rnTrailYr  = lazyre.New(`[ -]+\(?((?:19|20)\d\d)\)?$`)
+	rnQuality  = lazyre.New(`(?i)\b(2160p|1440p|1080[pi]|720p|576p|540p|480p|4k|uhd|hdtv|pdtv|dsr|web ?dl|webrip|web|blu ?ray|bdrip|brrip|dvdrip|dvd|hdrip|remux|x ?26[45]|h ?26[45]|hevc|avc|xvid|divx|amzn|nf|dsnp|hmax|atvp)\b`)
+	rnResol    = lazyre.New(`(?i)\b(2160p|1440p|1080[pi]|720p|576p|540p|480p|4k|uhd)\b`)
+	rnProper   = lazyre.New(`(?i)\b(proper|repack|rerip|real)\b`)
+	rnSpaces   = lazyre.New(`\s+`)
 	rnNameJunk = strings.NewReplacer("(", " ", ")", " ", "[", " ", "]", " ", "{", " ", "}", " ", ".", " ", "_", " ", "+", " ")
 )
 
@@ -99,7 +99,7 @@ func ParseName(name string) Parsed {
 			return p
 		}
 	}
-	for _, re := range []*regexp.Regexp{rnDateY, rnDateD} {
+	for _, re := range []*lazyre.Regexp{rnDateY, rnDateD} {
 		m := re.FindStringSubmatchIndex(n)
 		if m == nil {
 			continue
@@ -205,7 +205,7 @@ func cleanTitle(s string) string {
 
 func trimmable(r rune) bool { return unicode.IsSpace(r) || r == '-' }
 
-var rnTrailProper = regexp.MustCompile(`(?i)(?:^|[ -]+)(?:proper|repack|rerip|real)$`)
+var rnTrailProper = lazyre.New(`(?i)(?:^|[ -]+)(?:proper|repack|rerip|real)$`)
 
 // stripProper removes PROPER, REPACK, RERIP and REAL tags at the end of s.
 func stripProper(s string) string {

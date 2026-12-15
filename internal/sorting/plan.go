@@ -2,12 +2,12 @@ package sorting
 
 import (
 	"path"
-	"regexp"
 	"sort"
 	"strconv"
 	"strings"
 
 	"github.com/piwi3910/gonzbd/internal/intake"
+	"github.com/piwi3910/gonzbd/internal/lazyre"
 	"github.com/piwi3910/gonzbd/internal/storage"
 )
 
@@ -34,7 +34,7 @@ var neverRenamed = []string{".vob", ".bin"}
 // Folders whose presence says the tree is a disc and keeps its names.
 var discFolders = []string{"video_ts", "audio_ts", "bdmv"}
 
-var rePart = regexp.MustCompile(`(?i)^(.*?)[ ._-]*\b(cd|part)[ ._-]?(\d{1,2})\b`)
+var rePart = lazyre.New(`(?i)^(.*?)[ ._-]*\b(cd|part)[ ._-]?(\d{1,2})\b`)
 
 // Plan decides where each file of the staged tree goes below the sorted folder, as
 // SABnzbd's sorter does after unpacking (sabnzbd/sorting.py, Sorter.rename):

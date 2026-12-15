@@ -10,12 +10,12 @@ import (
 	"fmt"
 	"net/http"
 	"net/url"
-	"regexp"
 	"slices"
 	"strings"
 	"time"
 	"unicode/utf8"
 
+	"github.com/piwi3910/gonzbd/internal/lazyre"
 	"github.com/piwi3910/gonzbd/internal/store"
 	"github.com/piwi3910/gonzbd/internal/webpush"
 )
@@ -41,7 +41,7 @@ type PushSettings struct {
 	Events []string `json:"events"`
 }
 
-var clock = regexp.MustCompile(`^([01][0-9]|2[0-3]):[0-5][0-9]$`)
+var clock = lazyre.New(`^([01][0-9]|2[0-3]):[0-5][0-9]$`)
 
 // Validate checks the settings and normalises them.
 func (s *PushSettings) Validate() *ValidationError {

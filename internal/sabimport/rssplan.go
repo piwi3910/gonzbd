@@ -5,13 +5,13 @@ import (
 	"database/sql"
 	"fmt"
 	"net/url"
-	"regexp"
 	"sort"
 	"strconv"
 	"strings"
 	"time"
 
 	"github.com/piwi3910/gonzbd/internal/intake"
+	"github.com/piwi3910/gonzbd/internal/lazyre"
 	"github.com/piwi3910/gonzbd/internal/rss"
 )
 
@@ -79,9 +79,9 @@ func listOf(v Value, keepEmpty bool) []string {
 }
 
 var (
-	ageRe    = regexp.MustCompile(`(?i)^\s*(<=|>=|=<|=>|[<>])?\s*(\d+)\s*(mo|[ywdhms])?\s*$`)
-	sizeRe   = regexp.MustCompile(`(?i)^\s*(\d+(?:\.\d+)?)\s*([kmgtp])?b?\s*$`)
-	filterRe = regexp.MustCompile(`^filter(\d+)$`)
+	ageRe    = lazyre.New(`(?i)^\s*(<=|>=|=<|=>|[<>])?\s*(\d+)\s*(mo|[ywdhms])?\s*$`)
+	sizeRe   = lazyre.New(`(?i)^\s*(\d+(?:\.\d+)?)\s*([kmgtp])?b?\s*$`)
+	filterRe = lazyre.New(`^filter(\d+)$`)
 )
 
 // sabPattern turns a SABnzbd filter text into a gonzbd pattern. SABnzbd

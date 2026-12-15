@@ -6,10 +6,11 @@ import (
 	"fmt"
 	"io"
 	"path"
-	"regexp"
 	"sort"
 	"strconv"
 	"strings"
+
+	"github.com/piwi3910/gonzbd/internal/lazyre"
 )
 
 // ErrUnsupported marks input that is not a supported NZB document or container.
@@ -179,14 +180,14 @@ func finish(f *File) (File, bool) {
 }
 
 var (
-	quotedRe  = regexp.MustCompile(`"([^"]*)"`)
-	partsRe   = regexp.MustCompile(`^(.*?)\s*(?:yEnc\s*)?\(\d+/\d+\)\s*(?:yEnc)?\s*$`)
-	yencTrail = regexp.MustCompile(`\s+yEnc\s*$`)
+	quotedRe  = lazyre.New(`"([^"]*)"`)
+	partsRe   = lazyre.New(`^(.*?)\s*(?:yEnc\s*)?\(\d+/\d+\)\s*(?:yEnc)?\s*$`)
+	yencTrail = lazyre.New(`\s+yEnc\s*$`)
 	// basicNameRe is SABnzbd's RE_SUBJECT_BASIC_FILENAME (sabnzbd/misc.py): a
 	// filename-like token anywhere in the subject, used when the quotes hold
 	// nothing. It finds the bracketed name of "[PRiVATE]-[WtFnZb]-[name.r00]-[4/28]
 	// - "" yEnc (1/140)" subjects.
-	basicNameRe = regexp.MustCompile(`\b([\w\-+()' .,]+(?:\[[\w\-/+()' .,]*][\w\-+()' .,]*)*\.[A-Za-z0-9]{2,4})\b`)
+	basicNameRe = lazyre.New(`\b([\w\-+()' .,]+(?:\[[\w\-/+()' .,]*][\w\-+()' .,]*)*\.[A-Za-z0-9]{2,4})\b`)
 )
 
 func filenameFromSubject(subject string) string {

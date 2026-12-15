@@ -5,12 +5,12 @@ import (
 	"context"
 	"errors"
 	"net/url"
-	"regexp"
 	"strings"
 	"unicode"
 
 	"github.com/piwi3910/gonzbd/internal/categories"
 	"github.com/piwi3910/gonzbd/internal/job"
+	"github.com/piwi3910/gonzbd/internal/lazyre"
 	"github.com/piwi3910/gonzbd/internal/nzb"
 )
 
@@ -170,10 +170,10 @@ func NormalizeName(name string) string {
 }
 
 var (
-	reEpisode = regexp.MustCompile(`(?i)\bs\d{1,2}[ ._-]?e\d{1,3}\b|\b\d{1,2}x\d{2}\b|\bseason[ ._-]?\d+\b`)
-	reMovie   = regexp.MustCompile(`(?i)\b(2160p|1080p|720p|4k|uhd|blu-?ray|bdrip|web-?dl|webrip|hdrip|dvdrip|remux|x26[45]|hevc)\b`)
-	reAudio   = regexp.MustCompile(`(?i)\b(flac|mp3|aac|ogg|opus|discography|podcast|audiobook|ost)\b`)
-	reSoft    = regexp.MustCompile(`(?i)\b(x64|x86|portable|setup|installer|keygen|iso)\b`)
+	reEpisode = lazyre.New(`(?i)\bs\d{1,2}[ ._-]?e\d{1,3}\b|\b\d{1,2}x\d{2}\b|\bseason[ ._-]?\d+\b`)
+	reMovie   = lazyre.New(`(?i)\b(2160p|1080p|720p|4k|uhd|blu-?ray|bdrip|web-?dl|webrip|hdrip|dvdrip|remux|x26[45]|hevc)\b`)
+	reAudio   = lazyre.New(`(?i)\b(flac|mp3|aac|ogg|opus|discography|podcast|audiobook|ost)\b`)
+	reSoft    = lazyre.New(`(?i)\b(x64|x86|portable|setup|installer|keygen|iso)\b`)
 )
 
 // categoryAliases lists, per heuristic, the category names that satisfy it.

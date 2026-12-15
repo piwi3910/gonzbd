@@ -4,8 +4,9 @@ import (
 	"bytes"
 	"io"
 	"os"
-	"regexp"
 	"strings"
+
+	"github.com/piwi3910/gonzbd/internal/lazyre"
 )
 
 // headBytes is how much of a file's start the deobfuscation reads: enough
@@ -25,10 +26,10 @@ func readHead(path string) ([]byte, error) {
 }
 
 var (
-	reHex      = regexp.MustCompile(`^[0-9a-fA-F]+$`)
-	reAlnum    = regexp.MustCompile(`^[0-9A-Za-z_-]+$`)
-	reExt      = regexp.MustCompile(`^\.[0-9A-Za-z]{1,5}$`)
-	reTokenSep = regexp.MustCompile(`[ ._\-\[\]()+]+`)
+	reHex      = lazyre.New(`^[0-9a-fA-F]+$`)
+	reAlnum    = lazyre.New(`^[0-9A-Za-z_-]+$`)
+	reExt      = lazyre.New(`^\.[0-9A-Za-z]{1,5}$`)
+	reTokenSep = lazyre.New(`[ ._\-\[\]()+]+`)
 )
 
 // splitExt returns the stem and the extension (with its dot, or "") of a
@@ -159,7 +160,7 @@ func ExtensionFromSignature(head []byte) string {
 	return ""
 }
 
-var reSRT = regexp.MustCompile(`^(?:\xef\xbb\xbf)?1\r?\n\d\d:\d\d:\d\d,\d\d\d --> `)
+var reSRT = lazyre.New(`^(?:\xef\xbb\xbf)?1\r?\n\d\d:\d\d:\d\d,\d\d\d --> `)
 
 // Extensions of the files the post-processing steps treat as media or as
 // their subtitles.

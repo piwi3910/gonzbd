@@ -4,12 +4,13 @@ import (
 	"encoding/json"
 	"errors"
 	"net/http"
-	"regexp"
 	"slices"
 	"strconv"
 	"strings"
 	"time"
 	"unicode/utf8"
+
+	"github.com/piwi3910/gonzbd/internal/lazyre"
 )
 
 // Webhooks (GONZBD-139): outgoing HTTP calls on events, in place of
@@ -133,11 +134,11 @@ type Delivery struct {
 }
 
 var (
-	secretName = regexp.MustCompile(`^[A-Za-z0-9][A-Za-z0-9_.-]{0,39}$`)
+	secretName = lazyre.New(`^[A-Za-z0-9][A-Za-z0-9_.-]{0,39}$`)
 	// secretRef matches {{secret:name}} and the shorter {secret:name}.
-	secretRef   = regexp.MustCompile(`\{\{secret:([A-Za-z0-9_.-]+)\}\}|\{secret:([A-Za-z0-9_.-]+)\}`)
-	headerToken = regexp.MustCompile("^[!#$%&'*+.^_`|~0-9A-Za-z-]+$")
-	placeholder = regexp.MustCompile(`\{\{\s*([a-z_.]+)\s*\}\}`)
+	secretRef   = lazyre.New(`\{\{secret:([A-Za-z0-9_.-]+)\}\}|\{secret:([A-Za-z0-9_.-]+)\}`)
+	headerToken = lazyre.New("^[!#$%&'*+.^_`|~0-9A-Za-z-]+$")
+	placeholder = lazyre.New(`\{\{\s*([a-z_.]+)\s*\}\}`)
 )
 
 // ValidSecretName reports whether name can name a webhook secret.

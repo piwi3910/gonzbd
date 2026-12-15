@@ -6,11 +6,11 @@ import (
 	"io/fs"
 	"os"
 	"path/filepath"
-	"regexp"
 	"sort"
 	"strconv"
 	"strings"
 
+	"github.com/piwi3910/gonzbd/internal/lazyre"
 	"github.com/piwi3910/gonzbd/internal/storage"
 )
 
@@ -21,10 +21,10 @@ type Hint struct {
 }
 
 var (
-	reQuoted  = regexp.MustCompile(`"[^"]*"`)
-	reCounter = regexp.MustCompile(`[\[(]\s*\d+\s*/\s*\d+\s*[\])]`)
-	reOrder   = regexp.MustCompile(`\[\s*(\d+)\s*/\s*\d+\s*\]`)
-	reYenc    = regexp.MustCompile(`(?i)\byenc\b`)
+	reQuoted  = lazyre.New(`"[^"]*"`)
+	reCounter = lazyre.New(`[\[(]\s*\d+\s*/\s*\d+\s*[\])]`)
+	reOrder   = lazyre.New(`\[\s*(\d+)\s*/\s*\d+\s*\]`)
+	reYenc    = lazyre.New(`(?i)\byenc\b`)
 )
 
 // subjectName returns the release name a post's subject carries outside the

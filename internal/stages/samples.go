@@ -6,8 +6,9 @@ import (
 	"io/fs"
 	"os"
 	"path/filepath"
-	"regexp"
 	"strings"
+
+	"github.com/piwi3910/gonzbd/internal/lazyre"
 )
 
 // A file is a sample or a proof only when it is much smaller than the main
@@ -21,10 +22,10 @@ var (
 	// reSampleName matches "sample" and "proof" as words of a file name:
 	// "movie-sample.mkv", "Sample.mkv", "proof.jpg", but not "resample" or
 	// "Sampler".
-	reSampleName = regexp.MustCompile(`(?i)(?:^|[^a-z])(?:samples?|proofs?)\d*(?:[^a-z]|$)`)
+	reSampleName = lazyre.New(`(?i)(?:^|[^a-z])(?:samples?|proofs?)\d*(?:[^a-z]|$)`)
 	// reSampleDir matches a folder that is a sample or proof folder as a
 	// whole.
-	reSampleDir = regexp.MustCompile(`(?i)^(?:samples?|proofs?)$`)
+	reSampleDir = lazyre.New(`(?i)^(?:samples?|proofs?)$`)
 )
 
 func sampleLike(rel string) bool {

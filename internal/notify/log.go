@@ -6,13 +6,13 @@ import (
 	"errors"
 	"fmt"
 	"net/url"
-	"regexp"
 	"slices"
 	"strconv"
 	"strings"
 	"sync"
 	"time"
 
+	"github.com/piwi3910/gonzbd/internal/lazyre"
 	"github.com/piwi3910/gonzbd/internal/redact"
 	"github.com/piwi3910/gonzbd/internal/store"
 )
@@ -406,7 +406,7 @@ func clipText(s string, n int) string {
 	return s[:cut] + "…"
 }
 
-var tokenSegment = regexp.MustCompile(`^[A-Za-z0-9_~.-]{16,}$`)
+var tokenSegment = lazyre.New(`^[A-Za-z0-9_~.-]{16,}$`)
 
 // SafeTarget is the host and path of a URL for the log: no user info, no
 // query, no secret value, and any path segment that looks like a token or an

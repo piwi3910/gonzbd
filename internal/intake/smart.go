@@ -2,9 +2,10 @@ package intake
 
 import (
 	"fmt"
-	"regexp"
 	"strconv"
 	"strings"
+
+	"github.com/piwi3910/gonzbd/internal/lazyre"
 )
 
 // Release is what smart duplicate detection (GONZBD-181) reads from a release
@@ -23,11 +24,11 @@ type Release struct {
 }
 
 var (
-	reSmartEpisode = regexp.MustCompile(`\bs(\d{1,2}) ?e(\d{1,3})(?: ?e\d{1,3})*\b|\b(\d{1,2})x(\d{2,3})\b`)
-	reSmartDate    = regexp.MustCompile(`\b((?:19|20)\d\d) (0[1-9]|1[0-2]) (0[1-9]|[12]\d|3[01])\b`)
-	reSmartYear    = regexp.MustCompile(`\b(19\d\d|20\d\d)\b`)
-	reSmartProper  = regexp.MustCompile(`\b(proper|repack|rerip|real proper|real repack)\b`)
-	reTrailYear    = regexp.MustCompile(` (19\d\d|20\d\d)$`)
+	reSmartEpisode = lazyre.New(`\bs(\d{1,2}) ?e(\d{1,3})(?: ?e\d{1,3})*\b|\b(\d{1,2})x(\d{2,3})\b`)
+	reSmartDate    = lazyre.New(`\b((?:19|20)\d\d) (0[1-9]|1[0-2]) (0[1-9]|[12]\d|3[01])\b`)
+	reSmartYear    = lazyre.New(`\b(19\d\d|20\d\d)\b`)
+	reSmartProper  = lazyre.New(`\b(proper|repack|rerip|real proper|real repack)\b`)
+	reTrailYear    = lazyre.New(` (19\d\d|20\d\d)$`)
 )
 
 // brackets are read as spaces: "Dune (2021)" and "Dune.2021" are the same title.

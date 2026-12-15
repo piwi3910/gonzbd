@@ -27,6 +27,7 @@ import (
 	"strings"
 	"sync"
 
+	"github.com/piwi3910/gonzbd/internal/lazyre"
 	"github.com/piwi3910/gonzbd/internal/worker"
 )
 
@@ -114,9 +115,9 @@ const (
 )
 
 var (
-	partRE    = regexp.MustCompile(`(?i)^(.*)\.part0*1\.rar$`)
-	rarRE     = regexp.MustCompile(`(?i)^(.*)\.rar$`)
-	archiveRE = regexp.MustCompile(`(?i)\.(rar|r\d\d|zip|z\d\d|7z|\d{3})$`)
+	partRE    = lazyre.New(`(?i)^(.*)\.part0*1\.rar$`)
+	rarRE     = lazyre.New(`(?i)^(.*)\.rar$`)
+	archiveRE = lazyre.New(`(?i)\.(rar|r\d\d|zip|z\d\d|7z|\d{3})$`)
 )
 
 // firstVolumes finds the first volume of every multi-volume RAR set in files
