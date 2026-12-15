@@ -126,7 +126,9 @@ type jobRun struct {
 	queues map[int64]*queue
 	// pq holds, per server, the segments automatic ranking sent to that server
 	// alone (see preferred); empty while ranking is off.
-	pq        map[string]*queue
+	pq map[string]*queue
+	// busy counts, per server, the workers of this job that hold a segment.
+	busy      map[string]int
 	wake      chan struct{}
 	active    map[string]bool
 	nDone     int
@@ -375,6 +377,9 @@ func (r *jobRun) claim(id string, slot int) (srv dl.Server, s *segState, wake <-
 		return !t && r.claimOKLocked(s)
 	}
 	s = r.popFor(srv, accept)
+	if s == nil {
+		s = r.stealFor(srv, accept)
+	}
 	if s == nil && probe {
 		// Everything was routed to the other servers: the probe takes an
 		// article they have not fetched yet.
@@ -395,6 +400,10 @@ func (r *jobRun) claim(id string, slot int) (srv dl.Server, s *segState, wake <-
 	}
 	if s != nil {
 		r.setPhase(s, phInflight)
+		if r.busy == nil {
+			r.busy = map[string]int{}
+		}
+		r.busy[id]++
 	}
 	return srv, s, r.wake, true
 }
@@ -606,6 +615,9 @@ func (r *jobRun) worker(ctx context.Context, id string, slot int) {
 			continue
 		}
 		r.process(ctx, srv, s, w)
+		r.mu.Lock()
+		r.busy[id]--
+		r.mu.Unlock()
 		if ctx.Err() != nil {
 			return
 		}

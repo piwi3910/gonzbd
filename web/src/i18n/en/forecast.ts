@@ -88,7 +88,7 @@ export const forecast = {
     "A suggestion appears for an enabled server that was asked at least {lookups} times as a backup, when the servers delivered at least {articles} articles together and it alone supplied under {share} of them.",
   "forecast.ranking.title": "Rank servers by success",
   "forecast.ranking.help":
-    "Order servers of the same priority and role by how often they had the article, for the age of the article. A server never moves across a priority tier or a role, and the configured order breaks ties and applies until enough has been measured. Equal-priority servers then work as an ordered list instead of side by side, so total speed can drop.",
+    "Order servers of the same priority and role by how often they had the article, for the age of the article. A server never moves across a priority tier or a role, and the configured order breaks ties and applies until enough has been measured. The order is a preference only: an article goes to the best ranked server that has a free connection, and to the next one at once when the best has none, so every connection stays in use and total speed does not drop.",
   "forecast.ranking.switch":
     "Rank servers of the same priority by measured success",
   "forecast.ranking.evidence":
