@@ -89,7 +89,7 @@ export const nlForecast = {
     "Een suggestie verschijnt voor een ingeschakelde server die minstens {lookups} keer als reserve is gevraagd, als de servers samen minstens {articles} artikelen leverden en hij alleen onder de {share} daarvan leverde.",
   "forecast.ranking.title": "Servers rangschikken op succes",
   "forecast.ranking.help":
-    "Zet servers met dezelfde prioriteit en rol in volgorde van hoe vaak ze het artikel hadden, voor de leeftijd van het artikel. Een server verlaat nooit zijn prioriteitsniveau of rol, de ingestelde volgorde beslist bij gelijkspel en geldt totdat genoeg is gemeten. Servers met gelijke prioriteit werken dan als een geordende lijst in plaats van naast elkaar, waardoor de totale snelheid kan dalen.",
+    "Zet servers met dezelfde prioriteit en rol in volgorde van hoe vaak ze het artikel hadden, voor de leeftijd van het artikel. Een server verlaat nooit zijn prioriteitsniveau of rol, de ingestelde volgorde beslist bij gelijkspel en geldt totdat genoeg is gemeten. De volgorde is alleen een voorkeur: een artikel gaat naar de best gerangschikte server met een vrije verbinding, en meteen naar de volgende als de beste er geen heeft. Zo blijft elke verbinding in gebruik en daalt de totale snelheid niet.",
   "forecast.ranking.switch":
     "Servers met dezelfde prioriteit rangschikken op gemeten succes",
   "forecast.ranking.evidence":

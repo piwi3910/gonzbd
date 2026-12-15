@@ -96,14 +96,14 @@ func TestProviderRanking(t *testing.T) {
 
 	t.Run("download", func(t *testing.T) {
 		// Two servers of one tier both have everything; the ranking says b is
-		// better, so only b is asked and the job completes.
+		// better and is never saturated, so only b is asked and the job completes.
 		v := newEnv(t)
 		rel := smallRelease(204)
 		a := nntptest.NewServer(t, nntptest.Options{Articles: rel.Articles})
 		b := nntptest.NewServer(t, nntptest.Options{Articles: rel.Articles})
 		v.servers.set(
-			dl.Server{ID: "a", Name: "a", Slots: 2, Fetcher: newConnFetcher(t, a.Addr(), 2)},
-			dl.Server{ID: "b", Name: "b", Slots: 2, Fetcher: newConnFetcher(t, b.Addr(), 2)},
+			dl.Server{ID: "a", Name: "a", Slots: 24, Fetcher: newConnFetcher(t, a.Addr(), 24)},
+			dl.Server{ID: "b", Name: "b", Slots: 24, Fetcher: newConnFetcher(t, b.Addr(), 24)},
 		)
 		j := v.submit("ranked", rel)
 		rk := fakeRanker{true, map[string]float64{"a": 0.6, "b": 0.97}}
@@ -118,4 +118,53 @@ func TestProviderRanking(t *testing.T) {
 			t.Error("the best ranked server was never asked")
 		}
 	})
+}
+
+// TestRankingKeepsAllConnectionsBusy: automatic ranking is a preference order,
+// not a queue. Two servers of one priority tier, each with several connections,
+// both deliver everything and answer after the same delay. With ranking on the
+// better ranked server is preferred but a segment never waits for it while the
+// other server has a free connection, so both servers' connections are used at
+// once and the job takes about as long as with ranking off.
+// Fails if: a segment waits for the best ranked server although the other has a
+// free connection (the second server idles or is used far less than its
+// connections allow), or ranking on makes the download take clearly longer
+// than ranking off.
+func TestRankingKeepsAllConnectionsBusy(t *testing.T) {
+	const conns = 4
+	run := func(t *testing.T, ranking bool) (took time.Duration, a, b *nntptest.Server) {
+		v := newEnv(t)
+		rel := slowRelease(2041, 1, 240)
+		opt := nntptest.Options{Articles: rel.Articles, Latency: 20 * time.Millisecond}
+		a, b = nntptest.NewServer(t, opt), nntptest.NewServer(t, opt)
+		v.servers.set(
+			dl.Server{ID: "a", Name: "a", Slots: conns, Fetcher: newConnFetcher(t, a.Addr(), conns)},
+			dl.Server{ID: "b", Name: "b", Slots: conns, Fetcher: newConnFetcher(t, b.Addr(), conns)},
+		)
+		j := v.submit("busy", rel)
+		rk := fakeRanker{ranking, map[string]float64{"a": 0.99, "b": 0.9}}
+		eng := v.engine(func(o *Options) { o.Ranking = rk })
+		start := time.Now()
+		v.start(eng)
+		if d := v.waitState(j.ID, 60*time.Second, job.Completed, job.Failed); d.State != job.Completed {
+			t.Fatalf("state %s: %s", d.State, d.Explanation)
+		}
+		return time.Since(start), a, b
+	}
+	off, _, _ := run(t, false)
+	on, a, b := run(t, true)
+	if n := a.Stats().MaxConcurrentConns; n != conns {
+		t.Errorf("ranked first server used at most %d connections at once, want %d", n, conns)
+	}
+	if n := b.Stats().MaxConcurrentConns; n != conns {
+		t.Errorf("second server used at most %d connections at once, want %d (a segment waited for the first)", n, conns)
+	}
+	na, nb := totalBodyRequests(a), totalBodyRequests(b)
+	if nb < na/4 {
+		t.Errorf("second server fetched %d articles against %d: its free connections were left idle", nb, na)
+	}
+	if limit := off + off/4 + 200*time.Millisecond; on > limit {
+		t.Errorf("with ranking on the job took %v, ranking off took %v (limit %v)", on, off, limit)
+	}
+	t.Logf("ranking off %v, on %v; articles a=%d b=%d", off, on, na, nb)
 }

@@ -32,6 +32,13 @@ All notable changes to gonzbd are recorded here. The format follows
   `POST /api/v1/jobs/check-health`, and `data_articles` and `posted` on health checks.
   Migrations 0320 and 0321. See `docs/forecast-and-ranking.md`.
 
+### Fixed
+
+- Ranking servers by success (GONZBD-204) is a preference order only. An article goes to the
+  best ranked server of its priority tier and role that has a free connection and to the next
+  one at once when the best has none, so equal-priority servers keep sharing the load and the
+  total speed does not drop.
+
 ## [0.6.0] - 2026-12-15
 
 ### Fixed

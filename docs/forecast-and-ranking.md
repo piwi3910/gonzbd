@@ -19,7 +19,7 @@ Servers, Rank servers by success (off by default) orders servers by the rate mea
 
 - It compares only servers of the same priority tier (primary or fallback, and priority) **and** the same role (required, optional, normal). A server never moves across a tier or a role.
 - It applies to such a group only when every server in it has at least 100 weighted first lookups in that band. Otherwise the configured order stands. Equal rates keep the configured order.
-- Equal-priority servers normally take articles side by side. With ranking on and enough evidence, they work as an ordered list for that age band: the next server is asked only after the better one failed the article. Leave it off if you want them to share the load.
+- The ranking is a preference order, not a queue. An article goes to the best ranked server of its group that has a free connection; when the best ranked server has none, the next one takes it at once, without waiting. A miss still falls through the normal fallback path. Every connection of the group stays in use, so total throughput with ranking on is not below ranking off; what changes is which server carries the articles it is best at.
 - Evidence survives restarts, and measuring goes on while ranking is off, so you can look at the numbers first.
 
 ## Completion forecast

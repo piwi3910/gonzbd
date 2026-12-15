@@ -28,9 +28,36 @@ func (r *jobRun) popFor(srv dl.Server, accept func(*segState) bool) *segState {
 	return nil
 }
 
+// stealFor takes a segment automatic ranking preferred another server of the
+// same priority tier and role for, when srv has nothing else to do and every
+// worker of that server holds a segment (r.mu held). Ranking is a preference
+// order only: a free connection never idles while a segment waits for a busier
+// server. The thief must itself be allowed to ask for the article.
+func (r *jobRun) stealFor(srv dl.Server, accept func(*segState) bool) *segState {
+	if len(r.pq) == 0 {
+		return nil
+	}
+	rank, role := rankOf(srv), roleOf(srv)
+	ok := func(s *segState) bool { return accept(s) && !s.skips(&srv) && !s.beyondRetention(&srv) }
+	for _, o := range r.snap {
+		if o.ID == srv.ID || rankOf(o) != rank || roleOf(o) != role {
+			continue
+		}
+		q := r.pq[o.ID]
+		if q == nil || r.busy[o.ID] < max(o.Slots, 1) {
+			continue // nothing waits for it, or it has a free worker that takes the segment itself
+		}
+		if s := q.pop(ok); s != nil {
+			return s
+		}
+	}
+	return nil
+}
+
 // preferred picks, for segment s whose first routable server is snap[i], the
 // server automatic ranking prefers (GONZBD-204). ranked is true when the
-// choice is a ranking, so the segment waits for that server alone.
+// choice is a ranking: the segment is offered to that server first and goes to
+// another of its group as soon as that one has no free worker (stealFor).
 //
 // Only servers of the same priority tier (primary or fallback, and priority)
 // and the same role (required, optional, normal) as snap[i] are compared, so a
