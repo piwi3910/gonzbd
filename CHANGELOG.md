@@ -17,6 +17,10 @@ All notable changes to gonzbd are recorded here. The format follows
   instead of downloading the rest. New switch "Fail jobs that cannot complete" (Settings,
   Downloads; `fail_hopeless_jobs` in `GET`/`PUT /api/v1/settings/downloads`, on by default); the
   SABnzbd import maps `fail_hopeless_jobs`. Additive API: the reason code and the settings field.
+- Obfuscated WtFnZb subjects (`[PRiVATE]-[WtFnZb]-[name.r00]-[4/28] - "" yEnc (1/140)`) now give
+  the file its real name from the bracket, as SABnzbd's subject name extractor does, instead of
+  `28] - "" yEnc`. Two files of one job can no longer end up with the same on-disk name (also
+  not differing only in case): a repeated name gets a numbered prefix, chosen deterministically.
 - One slow or stalled job no longer holds the queue. The next queued job starts when a server's
   connections sit idle for 3 seconds because the running jobs have nothing left to fetch from it
   (the way SABnzbd and NZBGet take articles from the next job), never beyond the per-server
