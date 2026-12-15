@@ -17,6 +17,14 @@ const (
 	// HoldEncrypted is an archive no password opens. Resuming retries it, with
 	// whatever passwords are known by then.
 	HoldEncrypted = "encrypted"
+	// HoldHealth is a job the health check on intake found short of articles, where the
+	// setting says to pause it. Resuming downloads it anyway.
+	HoldHealth = "health"
+	// HoldQuota is a job a user's download quota holds back (GONZBD-242). Whoever holds a job for a
+	// quota calls Repo.Hold with this kind: the held-job notification (GONZBD-256) is then sent
+	// without more code, and it offers Open only, never Resume, because resuming would download
+	// past the allowance. The quota lifts the hold itself when the period renews.
+	HoldQuota = "quota"
 )
 
 // holdable are the states a hold can pause a job from: the ones before the

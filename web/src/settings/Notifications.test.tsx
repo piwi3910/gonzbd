@@ -80,6 +80,7 @@ const types: ChannelType[] = [
 const events = [
   "job.added",
   "job.failed",
+  "job.held",
   "job.completed",
   "disk.low",
   "server.down",
@@ -278,6 +279,9 @@ describe("Notification channels", () => {
     expect(
       within(dlg).getByRole("checkbox", { name: "Job added" }),
     ).toBeTruthy();
+    // The held-job event (GONZBD-256) is listed and off for a new channel; web push has it on.
+    const held = within(dlg).getByRole("checkbox", { name: "Job held" });
+    expect((held as HTMLInputElement).checked).toBe(false);
     await userEvent.type(token, "123:abc");
     await userEvent.type(within(dlg).getByLabelText("Chat ID"), "-100");
     await userEvent.click(within(dlg).getByRole("button", { name: "Save" }));

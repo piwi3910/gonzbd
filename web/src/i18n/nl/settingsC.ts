@@ -431,6 +431,7 @@ export const nlSettingsC = {
   "settings.webhooks.event.jobAdded": "Taak toegevoegd",
   "settings.webhooks.event.jobCompleted": "Taak voltooid",
   "settings.webhooks.event.jobFailed": "Taak mislukt",
+  "settings.webhooks.event.jobHeld": "Taak vastgehouden",
   "settings.webhooks.event.diskLow": "Schijfruimte laag",
   "settings.webhooks.event.serverDown": "Server onbereikbaar",
   "settings.webhooks.event.quotaLow": "Serverquotum",

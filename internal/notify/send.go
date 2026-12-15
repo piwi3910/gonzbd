@@ -33,6 +33,8 @@ type Message struct {
 	Detail     string    `json:"detail,omitempty"`
 	TargetType string    `json:"target_type,omitempty"`
 	TargetID   string    `json:"target_id,omitempty"`
+	// Hold is why a job.held event's job is held (see HoldReasons); empty for a summary of several.
+	Hold string `json:"hold,omitempty"`
 }
 
 // SignatureHeader carries the hex HMAC-SHA256 of a webhook body, prefixed

@@ -89,8 +89,8 @@ func (l *Log) RecordEvent(ctx context.Context, m Message, subject string) (int64
 	var id int64
 	err := l.st.Tx(ctx, func(tx *sql.Tx) error {
 		res, err := tx.ExecContext(ctx,
-			`INSERT INTO notification_events(at, type, level, source, subject, title, detail, target_type, target_id) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)`,
-			m.At.UTC().Format(time.RFC3339Nano), m.Type, m.Level, m.Source, clipText(subject, 200), clipText(m.Title, 300), clipText(m.Detail, 600), m.TargetType, m.TargetID)
+			`INSERT INTO notification_events(at, type, level, source, subject, title, detail, target_type, target_id, hold) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+			m.At.UTC().Format(time.RFC3339Nano), m.Type, m.Level, m.Source, clipText(subject, 200), clipText(m.Title, 300), clipText(m.Detail, 600), m.TargetType, m.TargetID, m.Hold)
 		if err != nil {
 			return err
 		}
@@ -109,8 +109,8 @@ func (l *Log) Event(ctx context.Context, id int64) (Message, bool, error) {
 	var m Message
 	var at string
 	err := l.st.Read().QueryRowContext(ctx,
-		`SELECT at, type, level, source, title, detail, target_type, target_id FROM notification_events WHERE id = ?`, id).
-		Scan(&at, &m.Type, &m.Level, &m.Source, &m.Title, &m.Detail, &m.TargetType, &m.TargetID)
+		`SELECT at, type, level, source, title, detail, target_type, target_id, hold FROM notification_events WHERE id = ?`, id).
+		Scan(&at, &m.Type, &m.Level, &m.Source, &m.Title, &m.Detail, &m.TargetType, &m.TargetID, &m.Hold)
 	if errors.Is(err, sql.ErrNoRows) {
 		return Message{}, false, nil
 	}

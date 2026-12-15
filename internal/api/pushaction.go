@@ -10,6 +10,8 @@ import (
 	"github.com/piwi3910/gonzbd/internal/audit"
 	"github.com/piwi3910/gonzbd/internal/auth"
 	"github.com/piwi3910/gonzbd/internal/job"
+	"github.com/piwi3910/gonzbd/internal/notify"
+	"github.com/piwi3910/gonzbd/internal/owner"
 )
 
 // Actions on a push notification (GONZBD-239). The button of a notification posts its token
@@ -76,7 +78,7 @@ func (a *API) postPushAction(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	device := sub.Device
-	res, err := a.doPushAction(ctx, c)
+	res, err := a.doPushAction(ctx, c, u)
 	var refused *errPushRefused
 	if errors.As(err, &refused) {
 		a.auditPush(ctx, "push.refused", c, u, c.Action+" refused: "+refused.msg+" ("+device+")")
@@ -138,11 +140,14 @@ func (a *API) auditPush(ctx context.Context, action string, c auth.PushActionCla
 }
 
 // doPushAction does what a verified token allows. The token's target must fit its action.
-func (a *API) doPushAction(ctx context.Context, c auth.PushActionClaims) (pushActionResult, error) {
+func (a *API) doPushAction(ctx context.Context, c auth.PushActionClaims, u auth.User) (pushActionResult, error) {
 	res := pushActionResult{Action: c.Action, Target: c.Target}
 	switch c.Action {
 	case auth.PushResume:
-		if c.Target != auth.PushQueue || a.settings == nil {
+		if c.Target != auth.PushQueue {
+			return a.pushResumeJob(ctx, c, u, res)
+		}
+		if a.settings == nil {
 			return res, &errPushRefused{http.StatusConflict, "nothing to resume", ""}
 		}
 		if err := a.settings.SetDownloadsPaused(ctx, false); err != nil {
@@ -184,6 +189,47 @@ func (a *API) doPushAction(ctx context.Context, c auth.PushActionClaims) (pushAc
 		return res, nil
 	}
 	return res, &errPushRefused{http.StatusBadRequest, "unknown action", ""}
+}
+
+// pushResumeJob resumes a job that gonzbd held (GONZBD-256), for the reasons where that is safe
+// (notify.HoldReasons). It looks at the hold the job has now, not the one the notification was
+// about: a job that was resumed and held again for another reason, or paused by hand, or that waits
+// for space or a quota, is not resumed here. A user of the user role sees only its own jobs, so
+// another user's job is "gone" to it, as everywhere else.
+func (a *API) pushResumeJob(ctx context.Context, c auth.PushActionClaims, u auth.User, res pushActionResult) (pushActionResult, error) {
+	if u.Role == auth.RoleUser {
+		ctx = owner.With(ctx, owner.Actor{ID: u.ID, Scoped: true})
+	}
+	j, err := a.jobs.Get(ctx, c.Target)
+	if errors.Is(err, job.ErrNotFound) {
+		return res, &errPushRefused{http.StatusNotFound, "the job is gone", ""}
+	} else if err != nil {
+		return res, err
+	}
+	res.Name = j.Name
+	if j.State != job.Paused {
+		return res, &errPushRefused{http.StatusConflict, "the job is no longer held", "this one is " + string(j.State)}
+	}
+	hold, err := a.jobs.HoldOf(ctx, j.ID)
+	if err != nil {
+		return res, err
+	}
+	switch {
+	case hold == "":
+		return res, &errPushRefused{http.StatusConflict, "the job is no longer held", "it was paused by hand"}
+	case !notify.HoldResumable(hold):
+		return res, &errPushRefused{http.StatusConflict, "this hold needs a decision in the app", "held for: " + hold}
+	}
+	if err := a.jobs.Resume(ctx, j.ID); err != nil {
+		if errors.Is(err, job.ErrInvalidTransition) {
+			return res, &errPushRefused{http.StatusConflict, "invalid state transition", err.Error()}
+		}
+		return res, err
+	}
+	a.qs.Invalidate()
+	a.publish(ctx, j.ID)
+	res.State = string(job.Queued)
+	return res, nil
 }
 
 // pushRetry queues a failed job again, as retry with mode "download" does.

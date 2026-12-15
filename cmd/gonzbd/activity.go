@@ -57,6 +57,7 @@ func newActivity(st *store.Store, jobs *job.Repo, bus *events.Bus, mgr *servers.
 		Repo: integrations.NewRepo(st), Proxy: proxy, Recorder: svc, Logger: logger, Job: jobLookup(jobs, completeDir), Publish: bus.Publish,
 	})
 	jobs.OnChange(jobAddedObserver(disp, ints))
+	jobs.OnChange(notify.NewHeldObserver(jobs.HoldOf, disp.JobHeld)) // GONZBD-256: a job held with a reason
 	svc.OnRecord(disp.Notify)
 	svc.OnRecord(ints.Notify)
 	jobs.OnChange(svc.ObserveJob)

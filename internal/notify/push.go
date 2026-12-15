@@ -323,6 +323,8 @@ func PushFor(m Message) PushMessage {
 	if m.TargetType == "job" && m.TargetID != "" {
 		p.URL = "#/job/" + url.PathEscape(m.TargetID)
 		p.Tag = "job-" + m.TargetID
+	} else if m.Type == EventJobHeld {
+		p.URL, p.Tag = "#/queue", "job-held" // a summary of several jobs
 	}
 	return p
 }

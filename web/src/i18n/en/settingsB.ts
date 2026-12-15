@@ -335,6 +335,7 @@ export const settingsB = {
   "settings.notifLog.event.jobAdded": "Job added",
   "settings.notifLog.event.jobCompleted": "Job completed",
   "settings.notifLog.event.jobFailed": "Job failed",
+  "settings.notifLog.event.jobHeld": "Job held",
   "settings.notifLog.event.queueFinished": "Queue finished",
   "settings.notifLog.event.queuePaused": "Queue paused",
   "settings.notifLog.event.queueResumed": "Queue resumed",
@@ -487,6 +488,7 @@ export const settingsB = {
   "push.result.remove":
     "{name} was removed from the history. Its files are kept.",
   "push.result.resume": "Downloads resumed.",
+  "push.result.resumeJob": "{name} is resumed.",
   "push.result.retry": "{name} is queued again.",
   "push.result.unreachable":
     "Could not reach gonzbd. Open the app to try again.",

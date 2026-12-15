@@ -410,6 +410,7 @@ export const settingsC = {
   "settings.webhooks.event.jobAdded": "Job added",
   "settings.webhooks.event.jobCompleted": "Job completed",
   "settings.webhooks.event.jobFailed": "Job failed",
+  "settings.webhooks.event.jobHeld": "Job held",
   "settings.webhooks.event.diskLow": "Disk low",
   "settings.webhooks.event.serverDown": "Server down",
   "settings.webhooks.event.quotaLow": "Server quota",

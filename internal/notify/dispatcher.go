@@ -70,6 +70,8 @@ type Options struct {
 	// system. The channels an admin sets up (Discord, webhooks, e-mail and the like) are not
 	// limited: they get every event. Nil tells every device everything.
 	PushVisible func(ctx context.Context, userID int64, m Message) bool
+	// HeldWindow is how long holds are gathered into one job.held message; zero is HeldWindow.
+	HeldWindow time.Duration
 }
 
 // What a delivery goes to.
@@ -96,6 +98,7 @@ type Dispatcher struct {
 	wg      sync.WaitGroup
 	done    chan struct{}
 	issuer  ActionIssuer // GONZBD-239; nil leaves the pushes plain
+	held    heldState    // GONZBD-256: the holds of the window that is open
 }
 
 // NewDispatcher returns a Dispatcher; start it with Run.
@@ -144,6 +147,14 @@ func (d *Dispatcher) JobAdded(j JobInfo) {
 func (d *Dispatcher) fanOut(key string, m Message) {
 	ctx := context.Background()
 	eid := d.logEvent(ctx, m)
+	d.fanOutChannels(ctx, key, m, eid)
+	if d.o.Push != nil {
+		d.fanOutPush(ctx, key, m, eid, nil)
+	}
+}
+
+// fanOutChannels queues m for every enabled channel that subscribes to key.
+func (d *Dispatcher) fanOutChannels(ctx context.Context, key string, m Message, eid int64) {
 	if d.o.Repo != nil {
 		chans, err := d.o.Repo.List(ctx)
 		if err != nil {
@@ -158,9 +169,6 @@ func (d *Dispatcher) fanOut(key string, m Message) {
 				d.enqueue(delivery{kind: toChannel, id: c.ID, msg: m, attempt: 1, eventID: eid})
 			}
 		}
-	}
-	if d.o.Push != nil {
-		d.fanOutPush(ctx, key, m, eid)
 	}
 }
 
@@ -224,7 +232,9 @@ func (d *Dispatcher) logSkip(ctx context.Context, eventID int64, m Message, row 
 	d.logDelivery(ctx, delivery{eventID: eventID, msg: m, attempt: 1}, row)
 }
 
-func (d *Dispatcher) fanOutPush(ctx context.Context, key string, m Message, eid int64) {
+// fanOutPush queues a push to every device. per says what a device is told: the message m, a
+// version of it, or nothing (ok false); nil tells each device m when PushVisible lets it.
+func (d *Dispatcher) fanOutPush(ctx context.Context, key string, m Message, eid int64, per func(PushSub) (Message, bool)) {
 	if key == EventJobAdded {
 		return
 	}
@@ -241,10 +251,16 @@ func (d *Dispatcher) fanOutPush(ctx context.Context, key string, m Message, eid 
 		return
 	}
 	for _, p := range subs {
-		if d.o.PushVisible != nil && !d.o.PushVisible(ctx, p.UserID, m) {
+		pm := m
+		if per != nil {
+			var ok bool
+			if pm, ok = per(p); !ok {
+				continue
+			}
+		} else if d.o.PushVisible != nil && !d.o.PushVisible(ctx, p.UserID, m) {
 			continue
 		}
-		d.enqueue(delivery{kind: toPush, id: p.ID, msg: m, push: d.pushPayload(ctx, m, p), attempt: 1, eventID: eid})
+		d.enqueue(delivery{kind: toPush, id: p.ID, msg: pm, push: d.pushPayload(ctx, pm, p), attempt: 1, eventID: eid})
 	}
 }
 

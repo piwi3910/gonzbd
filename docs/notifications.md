@@ -121,11 +121,50 @@ on-screen message stays here.
 ## Events
 
 A channel receives the events you tick: **Job added**, **Job failed**, **Job
-completed**, **Disk below threshold**, **Server down**, **Server quota**,
+held**, **Job completed**, **Disk below threshold**, **Server down**, **Server quota**,
 **Queue finished**, **Update available** and **Backup upload failed** (a backup could
 not be copied to a remote destination, see
 [Remote destinations](backup.md#remote-destinations); sent once for each backup). Webhooks and web push list the same
 events (webhook event key `quota.low` for **Server quota**).
+
+### Held jobs
+
+**Job held** (`job.held`) is sent when gonzbd, not you, holds one job and says why. A job you
+paused yourself is not held. It is sent once for each hold, through every channel, webhook and web
+push device that has the event on; web push has it on by default, a channel starts with it off.
+The message names the job and gives the reason the job page shows; the webhook payload also has
+`hold`, the kind of hold from the table below.
+
+Holds that arrive close together are one message. The first hold opens a window of 15 seconds; every
+hold in it, from any job, is sent when it ends: one hold as itself, several as a summary ("6 jobs
+are held", how many for each reason, the first three names). The window does not grow with each
+hold, so a message is never more than 15 seconds late, and a window keeps at most 50 jobs (more are
+counted). The summary has no buttons. A device of the user role is told about its own held jobs
+only, in its own message or its own summary. A hold that lifts itself (a full disk, a quota) is
+announced once in 30 minutes for the same job, so a disk that fills and empties around its margin
+does not send a message at every swing.
+
+| Reason                               | Where it comes from                                                                      | Resume on the push | Why                                                                                                                   |
+| ------------------------------------ | ---------------------------------------------------------------------------------------- | ------------------ | --------------------------------------------------------------------------------------------------------------------- |
+| Password needed (`encrypted`)        | An archive no password opens, with "Encrypted archives" set to pause                     | yes                | Resuming retries with the passwords known by then. With no new one the job is held again. Nothing is lost.            |
+| Possible duplicate (`duplicate`)     | The duplicate setting is "pause", for you to check                                       | yes                | You asked to check by hand, and resuming downloads the job as asked.                                                  |
+| Unwanted file (`unwanted`)           | A file the unwanted extension list refuses, at intake or in the archive, set to pause    | no, Open only      | Resuming accepts a file your own list refuses. Decide with the file name in view.                                     |
+| Incomplete on the servers (`health`) | The health check on intake found too few articles, with the action set to pause          | no, Open only      | Downloading it anyway is a decision to make with the figures in view; the job page shows them.                        |
+| Disk full (`disk_full`)              | The job waits for space (`waiting_for_space`), while downloading or copying the output   | no, Open only      | The job goes on by itself when there is room. A button cannot make room, and must not override the free-space margin. |
+| Quota reached (`quota`)              | A download quota holds the job back (the quota sets `job.HoldQuota` through `Repo.Hold`) | no, Open only      | Resuming would download past an allowance you set.                                                                    |
+| Backup copy waiting (`backup`)       | A backup copy of a duplicate waits for its original                                      | not announced      | It waits on purpose and returns to the queue by itself if the original fails.                                         |
+| Any kind that is not in this table   |                                                                                          | no, Open only      | A new reason offers Resume only after it was decided here, in `HoldReasons`.                                          |
+
+The table is `HoldReasons` in `internal/notify/held.go`, and a test fails when a hold kind of the job
+store is missing from it. A job paused by a plugin at `job.added` carries no reason, so it is not a
+hold. The rows come from the places that hold a job: the post-processing pipeline (a password, an
+unwanted file in an archive), the checks at intake (an unwanted file in the NZB, the health check,
+duplicates) and the engine (a full disk).
+
+Resume on the push resumes that one job, and obeys ownership: an admin may resume any held job, a
+user only the jobs it owns, and a viewer is offered no button. When the button is tapped, the server
+looks at the hold the job has then. A job that was resumed and held again for another reason, paused
+by hand, or is waiting for space is not resumed, and the notification opens the job instead.
 
 ### Quota alerts
 
@@ -155,10 +194,10 @@ the app. What is offered depends on the event:
 | Job failed                           | Retry, Open               | Queues the failed job again, as **Retry** on the job does.                                                                                    |
 | Job completed                        | Open, Remove from history | Removes the job's entry from the history. The output files stay: a notification never deletes output. The job is no longer listed in History. |
 | Queue paused (by hand or on a timer) | Resume, Open              | Resumes downloads. A pause from a schedule rule or vacation mode is on purpose, so it has no button.                                          |
+| Job held (password, duplicate)       | Resume, Open              | Resumes that one job. The other reasons and a summary of several holds have Open only, see [held jobs](#held-jobs).                           |
 | Disk below threshold, Server quota   | none                      | "Resume anyway" below the free-space margin and downloading past a quota are decisions to make with the numbers in view.                      |
 
-Open shows the job (or the activity log, for the queue) in the app, as tapping the notification does. A job held for a
-missing archive password has no push event, so it has no button.
+Open shows the job (or the activity log, for the queue) in the app, as tapping the notification does.
 
 **How it is made safe.** Every button except Open carries a token. It is inside the encrypted push
 payload, so only the device it was sent to can read it. A token is signed (HMAC-SHA256) with a
@@ -175,7 +214,8 @@ names
 The service worker posts the token to `POST /api/v1/push/actions`. The call needs no cookie or key
 (the token is the credential), so it works with the app closed. The role of the user is read again
 at that moment: only an admin may act, so a viewer is never offered a button, and a user who was
-demoted or deleted after the push was sent is refused. The result shows as a follow-up
+demoted or deleted after the push was sent is refused. Resuming one held job is also open to a user of the user role for
+its own jobs. The result shows as a follow-up
 notification that replaces the original. A token that expired, was used already, whose job has
 moved on (a retry of a job that is no longer failed) or whose user may no longer act is refused,
 and the notification then opens the job instead. A device that subscribed before buttons existed
@@ -186,7 +226,7 @@ The device of a user (the role that owns its downloads) gets only the events of
 its own jobs, never the ones about servers, storage, other users' jobs or the
 system. The channels an admin sets up (Discord, Slack, e-mail, webhooks and the
 rest) and the integrations are the admin's, so they get every event of every
-owner. Notification buttons are offered to admins only.
+owner. Notification buttons are offered to admins, and to a user for resuming one of its own held jobs.
 
 Each action and each refusal of a signed token is written to the audit log with the user, the
 target, the device name and the result, and shows in the activity log (Audit tab) as "Job retried

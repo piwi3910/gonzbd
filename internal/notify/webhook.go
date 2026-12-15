@@ -317,6 +317,9 @@ func SampleMessage(event string, now time.Time) (Message, *JobInfo) {
 	case EventJobFailed:
 		m.Title, m.Detail, m.Level = job.Name+" failed", "Verify: 1.7% short", "error"
 		job.State, job.OutputPath = "failed", ""
+	case EventJobHeld:
+		m.Title, m.Detail, m.Level, m.Hold = job.Name+" is held", "the archive needs a password (Cosmos.Laundromat.2160p.part01.rar)", "warn", HoldPassword
+		job.State, job.OutputPath = "paused", ""
 	case EventDiskLow:
 		m.Source, m.Level, m.Title, m.Detail, m.TargetType, m.TargetID, job = "storage", "warn", "Intake paused: downloads is low on space", "12.0 GB free", "volume", "downloads", nil
 	case EventServerDown:

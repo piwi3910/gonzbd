@@ -8,6 +8,18 @@ All notable changes to gonzbd are recorded here. The format follows
 
 ### Added
 
+- Push notifications for held jobs, with Resume where it is safe (GONZBD-256). A new notification
+  event **Job held** (`job.held`) is sent once when gonzbd holds a single job and says why: a
+  missing archive password, a duplicate set to pause, an unwanted file, a health check that found
+  the job incomplete, a full disk, and the download quotas that come with them. Channels, webhooks
+  and web push subscribe to it as to any event; web push has it on by default. A burst of holds in
+  a 15 second window is one summary. The push offers Resume only for a missing password and a
+  duplicate to check; a full disk, a quota, an unwanted file and a health check offer Open only, and
+  the server refuses a Resume for them. A user of the user role is told about its own held jobs
+  only and may resume only those. The reasons are tabled in `docs/notifications.md`. Additive API
+  (ADR-18): `job.held` in the channel and webhook event lists, `hold` in the webhook payload, and
+  `resume` with a job id as target in `POST /api/v1/push/actions`. A job the health check pauses now
+  carries the hold `health`. Migration 0410.
 - A user role that owns its downloads (GONZBD-241, GONZBD-ADR-20). Between viewer and admin there
   is now **user**: it adds downloads (in the interface, with its own tokens and with the per-app
   keys an admin gives it), and sees, pauses, resumes, retries, reorders among its own jobs,

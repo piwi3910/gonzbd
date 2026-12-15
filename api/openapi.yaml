@@ -4238,7 +4238,12 @@ paths:
         deleted user cannot act on a notification sent earlier; only an admin
         may. Actions are retry (queue a failed job again), remove (take a
         finished job out of the history; its files are never touched) and
-        resume (resume a queue that was paused manually or on a timer). Every
+        resume (resume a queue that was paused manually or on a timer, or, with
+        a job id as the target, one job that gonzbd held for a reason where
+        resuming loses nothing and goes past no limit: a missing archive
+        password or a duplicate to check; never a full disk, a quota, an
+        unwanted file or a failed health check, which answer 409). A user of the
+        user role may resume only its own jobs. Every
         action, and every refusal of a signed token, is recorded in the audit
         log and shows in the activity log. A refusal is 401 (not a valid
         token), 403 (the role no longer allows it, or the device was removed),
@@ -11710,6 +11715,7 @@ components:
               [
                 job.added,
                 job.failed,
+                job.held,
                 job.completed,
                 disk.low,
                 server.down,
@@ -13445,6 +13451,7 @@ components:
                   job.added,
                   job.completed,
                   job.failed,
+                  job.held,
                   disk.low,
                   server.down,
                   queue.finished,
