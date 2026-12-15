@@ -232,6 +232,28 @@ export const settingsB = {
   "settings.kioskDialogs.rotate.body":
     "The current link stops working and {username} is signed out at once. You get a new link to open on the display.",
   "settings.kioskDialogs.rotate.title": "Rotate the token of {username}?",
+  "settings.mcp.access": "Access",
+  "settings.mcp.access.hint":
+    "Send a key with the MCP scope (API keys per app) or a personal token (Personal API tokens) as a Bearer header. Nothing else is accepted, not even in the address.",
+  "settings.mcp.address": "Address",
+  "settings.mcp.address.hint":
+    "Give this address to the assistant's MCP client",
+  "settings.mcp.claudeCode": "Claude Code: add it from a terminal",
+  "settings.mcp.claudeConfig": "Claude Code: mcpServers entry (.mcp.json)",
+  "settings.mcp.description":
+    "Lets an AI assistant read the queue, the history and why a job waits or failed. It only reads: nothing here can change the queue, and secrets are removed from every answer.",
+  "settings.mcp.desktop":
+    "Claude Desktop's configuration file starts local programs and has no field for a header, so connect it through a program that forwards to this address. Replace YOUR_KEY_OR_TOKEN with the key or token.",
+  "settings.mcp.enable": "Enable the MCP server",
+  "settings.mcp.enable.hint":
+    "Off by default. While off, the address answers 404.",
+  "settings.mcp.generic": "Any client: address and header",
+  "settings.mcp.loadFailed": "Could not load the MCP server settings",
+  "settings.mcp.off": "The MCP server is off",
+  "settings.mcp.on": "The MCP server is on",
+  "settings.mcp.saveFailed": "Could not save the MCP server settings",
+  "settings.mcp.title": "MCP server",
+  "settings.mcp.tools": "Tools: {tools}",
   "settings.metricsSection.description":
     "Prometheus format at /metrics for Grafana or any scraper",
   "settings.metricsSection.expose": "Expose /metrics",

@@ -27,7 +27,7 @@ export interface KioskToken extends UserRow {
 }
 
 export type ClientScope =
-  "full" | "add_only" | "read_only" | "own_jobs_only" | "metrics";
+  "full" | "add_only" | "read_only" | "own_jobs_only" | "metrics" | "mcp";
 
 export interface ClientKey {
   id: string;
@@ -95,6 +95,15 @@ export const SCOPES: { value: ClientScope; label: string; can: string }[] = [
     },
     get can() {
       return t("settings.users.scope.metrics.can");
+    },
+  },
+  {
+    value: "mcp",
+    get label() {
+      return t("settings.users.scope.mcp.label");
+    },
+    get can() {
+      return t("settings.users.scope.mcp.can");
     },
   },
 ];

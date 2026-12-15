@@ -787,6 +787,9 @@ func start(ctx context.Context, cfg config.Config, st *store.Store, srv *httpser
 	})
 	nativeAPI.Routes(srv)
 	checkOnIntake = nativeAPI.CheckOnIntake
+	if err := mountMCP(ctx, srv, nativeAPI, authSvc, sets, st, cfg.BaseURL, logger); err != nil { // GONZBD-209
+		return nil, err
+	}
 	// SABnzbd-compatible API (GONZBD-60..63). It authenticates by API key and
 	// is outside the session middleware; submissions go through intake, so
 	// categories, duplicate detection and the URL fetch policy apply.

@@ -49,6 +49,8 @@ export const nlSettingsC = {
   "settings.users.scope.ownJobs.can": "Alleen toevoegen en lezen",
   "settings.users.scope.metrics.label": "Alleen metrics (Prometheus)",
   "settings.users.scope.metrics.can": "Leest alleen /metrics",
+  "settings.users.scope.mcp.label": "MCP (alleen lezen)",
+  "settings.users.scope.mcp.can": "Leest alleen via de MCP-server",
   "settings.users.ago.never": "nooit",
   "settings.users.ago.now": "zojuist",
   "settings.users.ago.minutes": "{n} min geleden",

@@ -372,6 +372,20 @@ let metrics = {
   grafana_url: "https://grafana.lan/d/gonzbd",
 };
 
+// GONZBD-209: the MCP server switch, off until an admin turns it on.
+let mcp = {
+  enabled: false,
+  path: "/mcp",
+  protocol_versions: ["2026-07-28", "2025-11-25", "2025-06-18", "2025-03-26"],
+  tools: [
+    "get_server_status",
+    "list_queue",
+    "list_history",
+    "get_job",
+    "explain_job",
+  ],
+};
+
 const completedPayload = JSON.stringify({
   event: "job.completed",
   at: "2026-12-12T14:58:02Z",
@@ -396,6 +410,7 @@ const initialMetrics = structuredClone(metrics);
 /** Puts the metrics settings back to their fixture, per test (see resetScheduleMock). */
 export function resetWebhooksMock(): void {
   metrics = structuredClone(initialMetrics);
+  mcp = { ...mcp, enabled: false };
 }
 
 export function webhooksRoute(
@@ -409,6 +424,11 @@ export function webhooksRoute(
     case "PUT /api/v1/settings/metrics":
       metrics = { ...metrics, ...JSON.parse(body ?? "{}") };
       return ok(metrics);
+    case "GET /api/v1/settings/mcp": // GONZBD-209
+      return ok(mcp);
+    case "PUT /api/v1/settings/mcp":
+      mcp = { ...mcp, ...JSON.parse(body ?? "{}") };
+      return ok(mcp);
     case "GET /api/v1/integrations": // GONZBD-211
       return ok({ integrations, apps, triggers: triggerList });
     case "POST /api/v1/integrations":
