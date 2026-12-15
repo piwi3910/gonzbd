@@ -95,7 +95,7 @@ func DefaultCards() []Card {
 // Defaults are the preferences of a user who saved none.
 func Defaults() Prefs {
 	return Prefs{
-		Theme: "system", Density: "comfortable", SpeedUnits: "bytes", Language: LanguageAuto, TimeRange: "1h", ShowResources: true,
+		Theme: "system", Density: "comfortable", SpeedUnits: "bits", Language: LanguageAuto, TimeRange: "1h", ShowResources: true,
 		Dashboard: Dashboard{Cards: DefaultCards()},
 	}
 }

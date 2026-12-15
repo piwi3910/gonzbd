@@ -91,7 +91,8 @@ func TestPreferencesRoundTrip(t *testing.T) {
 }
 
 // TestSpeedUnitsStoredAsBytes: GONZBD-194. The speed unit is an interface
-// preference: it defaults to bytes, only accepts bytes or bits, and setting it
+// preference: it defaults to bits on a new installation (existing ones keep
+// bytes through migration 0360), only accepts bytes or bits, and setting it
 // to bits changes no API value, so a limit is still stored and returned in
 // bytes per second.
 // Fails if the preference rescales bandwidth_limit, is lost on save, or
@@ -100,8 +101,12 @@ func TestSpeedUnitsStoredAsBytes(t *testing.T) {
 	e, _, _ := newPanesEnv(t, nil)
 	var p prefs.Prefs
 	e.json(t, "GET", "/api/v1/me/preferences", "", 200, &p)
+	if p.SpeedUnits != "bits" {
+		t.Fatalf("default speed units on a new installation = %q, want bits", p.SpeedUnits)
+	}
+	e.json(t, "PUT", "/api/v1/me/preferences", `{"speed_units":"bytes"}`, 200, &p)
 	if p.SpeedUnits != "bytes" {
-		t.Fatalf("default speed units = %q, want bytes", p.SpeedUnits)
+		t.Fatalf("speed units = %q after the PUT of bytes", p.SpeedUnits)
 	}
 	e.json(t, "PUT", "/api/v1/me/preferences", `{"speed_units":"bits"}`, 200, &p)
 	if p.SpeedUnits != "bits" {
