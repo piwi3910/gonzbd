@@ -2,12 +2,15 @@ package job
 
 import (
 	"context"
+	"crypto/sha256"
 	"database/sql"
 	"fmt"
 	"math/bits"
 	"slices"
 	"strings"
 	"time"
+
+	"github.com/piwi3910/gonzbd/internal/owner"
 )
 
 // ServerMissing is how many of a job's articles one server reported missing.
@@ -130,6 +133,21 @@ func inChunks(ids []string, f func(marks string, args []any) error) error {
 func (r *Repo) HistoryDetails(ctx context.Context, states map[string]State) (map[string]HistoryDetail, error) {
 	ids := make([]string, 0, len(states))
 	var failed, others []string
+	all := make([]string, 0, len(states))
+	for id := range states {
+		all = append(all, id)
+	}
+	own, err := r.visibleAll(ctx, all)
+	if err != nil {
+		return nil, err
+	}
+	if len(own) != len(all) {
+		kept := make(map[string]State, len(own))
+		for _, id := range own {
+			kept[id] = states[id]
+		}
+		states = kept
+	}
 	for id, s := range states {
 		ids = append(ids, id)
 		if s == Failed {
@@ -337,7 +355,14 @@ func (r *Repo) HistoryVersion(ctx context.Context) (string, error) {
 	if err != nil {
 		return "", fmt.Errorf("job: history version: %w", err)
 	}
-	return fmt.Sprintf("%d/%d/%d/%d/%d", seq, n, silent, silentSum, arch), nil
+	v := fmt.Sprintf("%d/%d/%d/%d/%d", seq, n, silent, silentSum, arch)
+	if id, scoped := owner.Scope(ctx); scoped {
+		// A scoped caller must not learn the counts of other owners' jobs from the
+		// fingerprint, and a cache keyed by it must not hand one owner another's page.
+		sum := sha256.Sum256([]byte(v))
+		return fmt.Sprintf("%x/o%d", sum[:6], id), nil
+	}
+	return v, nil
 }
 
 // HistoryTarget is one history row a bulk delete would remove.
@@ -354,6 +379,7 @@ type HistoryTarget struct {
 // HistoryTargets lists the terminal jobs f selects (every match, ignoring
 // Limit and Offset) or, when ids is non-empty, those of ids that are terminal.
 func (r *Repo) HistoryTargets(ctx context.Context, f HistoryFilter, ids []string) ([]HistoryTarget, error) {
+	f.ListFilter = scopeFilter(ctx, f.ListFilter)
 	var out []HistoryTarget
 	scan := func(rows *sql.Rows) error {
 		for rows.Next() {
@@ -369,9 +395,10 @@ func (r *Repo) HistoryTargets(ctx context.Context, f HistoryFilter, ids []string
 		return rows.Err()
 	}
 	if len(ids) > 0 {
+		cond, cargs := ownerCond(ctx)
 		err := inChunks(ids, func(marks string, args []any) error {
 			rows, err := r.s.Read().QueryContext(ctx,
-				`SELECT id, state, output_path, output_files FROM jobs WHERE state IN ('completed','failed','cancelled') AND id IN (`+marks+`)`, args...)
+				`SELECT id, state, output_path, output_files FROM jobs WHERE state IN ('completed','failed','cancelled') AND id IN (`+marks+`)`+cond, append(args, cargs...)...)
 			if err != nil {
 				return err
 			}
@@ -403,9 +430,10 @@ func (r *Repo) HistoryTargets(ctx context.Context, f HistoryFilter, ids []string
 func (r *Repo) DeleteHistory(ctx context.Context, ids []string) (int, error) {
 	n := 0
 	err := r.s.Tx(ctx, func(tx *sql.Tx) error {
+		cond, cargs := ownerCond(ctx)
 		return inChunks(ids, func(marks string, args []any) error {
 			//nolint:gosec // only ? placeholders are concatenated; values are bound
-			res, err := tx.ExecContext(ctx, `DELETE FROM jobs WHERE state IN ('completed','failed','cancelled') AND id IN (`+marks+`)`, args...)
+			res, err := tx.ExecContext(ctx, `DELETE FROM jobs WHERE state IN ('completed','failed','cancelled') AND id IN (`+marks+`)`+cond, append(args, cargs...)...)
 			if err != nil {
 				return err
 			}
@@ -447,6 +475,7 @@ const maxDailyBuckets = 90
 // and Repaired are ignored). Everything is aggregated in SQL except the
 // medians, which read one pair of timestamps per completed job.
 func (r *Repo) Summary(ctx context.Context, f HistoryFilter) (HistorySummary, error) {
+	f.ListFilter = scopeFilter(ctx, f.ListFilter)
 	f.States, f.Limit, f.Offset, f.Repaired = nil, 0, 0, false
 	where, args := f.where()
 	var s HistorySummary

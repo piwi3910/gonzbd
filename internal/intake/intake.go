@@ -35,6 +35,7 @@ import (
 	"github.com/piwi3910/gonzbd/internal/categories"
 	"github.com/piwi3910/gonzbd/internal/job"
 	"github.com/piwi3910/gonzbd/internal/nzb"
+	"github.com/piwi3910/gonzbd/internal/owner"
 	"github.com/piwi3910/gonzbd/internal/storage"
 )
 
@@ -85,7 +86,12 @@ var (
 
 // InputError is a submission the caller must fix. Title is a short summary
 // and Detail the reason.
-type InputError struct{ Title, Detail string }
+type InputError struct {
+	Title, Detail string
+	// Forbidden says the input is valid but the account may not do it (GONZBD-241): the API
+	// answers 403 and not 400.
+	Forbidden bool
+}
 
 func (e *InputError) Error() string {
 	if e.Detail == "" {
@@ -117,6 +123,9 @@ type Options struct {
 	// Categories supplies destination, priority and post-processing defaults;
 	// nil means every job gets the built-in defaults.
 	Categories *categories.Repo
+	// Owners holds the categories each user may add jobs to; a submission of a scoped actor (the
+	// user role, GONZBD-241) to any other is refused with the reason. Nil allows every category.
+	Owners *owner.Categories
 	// CompleteDir bounds category destinations: they must stay inside it.
 	CompleteDir string
 	// Folders, when set, supplies the complete directory as it is now
@@ -493,6 +502,9 @@ func (s *Service) options(ctx context.Context, sub Submission) (category, output
 	if category == categories.Default {
 		category = ""
 	}
+	if err := s.allowed(ctx, category, sub); err != nil {
+		return "", "", 0, 0, err
+	}
 	if outputDir, err = s.CategoryDir(cat.Dir); err != nil {
 		return "", "", 0, 0, &InputError{Title: "category " + strconv.Quote(cat.Name) + " has an unusable destination", Detail: err.Error()}
 	}
@@ -512,6 +524,39 @@ func (s *Service) options(ctx context.Context, sub Submission) (category, output
 		return "", "", 0, 0, &InputError{Title: "invalid post_process", Detail: "must be 0 to 3"}
 	}
 	return category, outputDir, priority, pp, nil
+}
+
+// allowed refuses what a scoped actor may not do (GONZBD-241): add to a category an admin has not
+// allowed it, or choose its own folder. Output goes to the category's folders, so the library
+// paths stay under the admin's control.
+func (s *Service) allowed(ctx context.Context, category string, sub Submission) error {
+	if _, scoped := owner.Scope(ctx); !scoped {
+		return nil
+	}
+	if sub.OutputDir != nil {
+		return &InputError{Title: "output_dir is not allowed", Detail: "an admin decides where finished downloads go: they follow the category's folder", Forbidden: true}
+	}
+	return s.CheckCategory(ctx, category)
+}
+
+// CheckCategory refuses, with the reason, a category the scoped actor of ctx may not use
+// (GONZBD-241); "" is the default category. Any other actor may use every category.
+func (s *Service) CheckCategory(ctx context.Context, category string) error {
+	if _, scoped := owner.Scope(ctx); !scoped || s.o.Owners == nil {
+		return nil
+	}
+	ok, err := s.o.Owners.Allows(ctx, category)
+	if err != nil {
+		return err
+	}
+	if !ok {
+		label := strconv.Quote(category)
+		if category == "" || category == categories.Default {
+			label = "the default category"
+		}
+		return &InputError{Title: "category not allowed", Detail: "your account may not add downloads to " + label + "; ask an admin which categories you may use", Forbidden: true}
+	}
+	return nil
 }
 
 // jobName derives the display name and password of a submission.

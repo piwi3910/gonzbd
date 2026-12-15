@@ -27,6 +27,18 @@ export interface Job {
   bytes: number;
   created_at: string;
   updated_at: string;
+  /** The user that added the job; 0 is the system (GONZBD-ADR-20). Absent from an older server. */
+  owner_id?: number;
+  /** The username of owner_id, in the lists; absent for the system. */
+  owner?: string;
+}
+
+/** One choice of the owner filter an admin or viewer sees. */
+export interface JobOwner {
+  /** The user's id; 0 is the system. */
+  id: number;
+  /** The username; empty for the system. */
+  name: string;
 }
 
 export interface JobList {
@@ -296,6 +308,8 @@ export interface HistoryList {
   limit: number;
   offset: number;
   jobs: HistoryJob[];
+  /** The owners of the jobs, for the owner filter; empty for an account of the user role. */
+  owners?: JobOwner[];
 }
 
 /** GET /api/v1/history/summary. */
@@ -401,6 +415,8 @@ export interface QueueList {
   limit: number;
   offset: number;
   jobs: QueueJob[];
+  /** The owners of the jobs, for the owner filter; empty for an account of the user role. */
+  owners?: JobOwner[];
 }
 
 export interface QueueSummary {

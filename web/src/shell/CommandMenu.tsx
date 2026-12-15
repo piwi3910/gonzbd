@@ -7,6 +7,7 @@ import { fetchQueue, pauseForMinutes } from "../queue/actions.ts";
 import { STATE_LABEL } from "../queue/model.ts";
 import { navigate, NAV, ROUTE_TABLE, type Route } from "../router.ts";
 import { api } from "../api/client.ts";
+import { USER_ROUTES } from "../auth/session.ts";
 import { matchScore, rankItems } from "./rank.ts";
 import {
   groupLabel,
@@ -16,6 +17,8 @@ import {
 } from "./search.ts";
 
 export interface CommandActions {
+  /** An account of the user role: no pause, and only the pages it has (GONZBD-ADR-20). */
+  limited?: boolean;
   paused: boolean;
   togglePause: () => void;
   addNzb: () => void;
@@ -48,16 +51,20 @@ const GO_HINTS: Partial<Record<Route, string>> = {
 /** Routes, actions and current queue jobs, in the groups of the design. */
 export function buildItems(actions: CommandActions, jobs: Job[]): Cmd[] {
   const items: Cmd[] = [
-    {
-      group: t("shell.search.groupActions"),
-      label: actions.paused
-        ? t("shell.commandMenu.resumeAll")
-        : t("shell.commandMenu.pauseAll"),
-      icon: actions.paused ? "play" : "pause",
-      hint: "P",
-      keywords: t("shell.commandMenu.pauseKeywords"),
-      run: actions.togglePause,
-    },
+    ...(actions.limited
+      ? []
+      : [
+          {
+            group: t("shell.search.groupActions"),
+            label: actions.paused
+              ? t("shell.commandMenu.resumeAll")
+              : t("shell.commandMenu.pauseAll"),
+            icon: actions.paused ? "play" : "pause",
+            hint: "P",
+            keywords: t("shell.commandMenu.pauseKeywords"),
+            run: actions.togglePause,
+          },
+        ]),
     {
       group: t("shell.search.groupActions"),
       label: t("shell.commandMenu.addNzb"),
@@ -97,6 +104,7 @@ export function buildItems(actions: CommandActions, jobs: Job[]): Cmd[] {
   for (const r of ROUTE_TABLE) {
     if (r.route === "job" || r.route === "states" || r.route === "setup")
       continue;
+    if (actions.limited && !USER_ROUTES.has(r.route)) continue;
     items.push({
       id: `page:${r.route}`,
       group: t("shell.commandMenu.groupPages"),
@@ -166,15 +174,16 @@ export function CommandMenu({ open, onClose, ...actions }: CommandMenuProps) {
     };
   }, [open]);
 
-  const { paused, togglePause, addNzb, toggleTheme, showShortcuts } = actions;
+  const { paused, togglePause, addNzb, toggleTheme, showShortcuts, limited } =
+    actions;
   const { query, answer } = useServerSearch(open);
   const items = useMemo(
     () =>
       buildItems(
-        { paused, togglePause, addNzb, toggleTheme, showShortcuts },
+        { paused, togglePause, addNzb, toggleTheme, showShortcuts, limited },
         jobs,
       ),
-    [paused, togglePause, addNzb, toggleTheme, showShortcuts, jobs],
+    [paused, togglePause, addNzb, toggleTheme, showShortcuts, limited, jobs],
   );
 
   return (

@@ -169,7 +169,11 @@ func (s *Service) createToken(w http.ResponseWriter, r *http.Request) {
 		writeError(w, http.StatusForbidden, "a token-only account cannot make API tokens")
 		return
 	}
-	if u.Role != RoleAdmin && lvl > LevelRead {
+	if u.Role != RoleAdmin && lvl > roleLevel(u.Role) {
+		if u.Role == RoleUser {
+			writeError(w, http.StatusForbidden, "a user can make stream, read and write tokens, not admin tokens")
+			return
+		}
 		writeError(w, http.StatusForbidden, "a viewer can only make read tokens")
 		return
 	}

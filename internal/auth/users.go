@@ -8,6 +8,8 @@ import (
 	"net/http"
 	"strconv"
 	"strings"
+
+	"github.com/piwi3910/gonzbd/internal/owner"
 )
 
 // The user list and its management. The routes carry no role check of their
@@ -30,6 +32,9 @@ type UserInfo struct {
 	TokenOnly    bool    `json:"tokenOnly"`
 	HasToken     bool    `json:"hasToken"`
 	LastSignInAt *string `json:"lastSignInAt"`
+	// AllowedCategories are the categories a user of the user role may add jobs to (GONZBD-241),
+	// "*" being the default category; empty for the other roles.
+	AllowedCategories []string `json:"allowedCategories"`
 }
 
 var (
@@ -54,10 +59,21 @@ func scanUser(row rowScanner) (UserInfo, error) {
 		u.LastSignInAt = &signedIn
 	}
 	u.Role = Role(role)
+	u.AllowedCategories = []string{}
 	if seen != "" {
 		u.LastSeenAt = &seen
 	}
 	return u, nil
+}
+
+// withCategories fills in the allowed categories of the user role.
+func (s *Service) withCategories(ctx context.Context, u *UserInfo) error {
+	if u.Role != RoleUser {
+		return nil
+	}
+	cats, err := s.cats.Allowed(ctx, u.ID)
+	u.AllowedCategories = cats
+	return err
 }
 
 func (s *Service) usersRoutes(mux interface {
@@ -90,6 +106,16 @@ func (s *Service) listUsers(w http.ResponseWriter, r *http.Request) {
 		s.fail(w, err)
 		return
 	}
+	all, err := s.cats.AllowedAll(r.Context())
+	if err != nil {
+		s.fail(w, err)
+		return
+	}
+	for i := range out {
+		if out[i].Role == RoleUser && all[out[i].ID] != nil {
+			out[i].AllowedCategories = all[out[i].ID]
+		}
+	}
 	writeJSON(w, http.StatusOK, map[string]any{"users": out})
 }
 
@@ -105,7 +131,25 @@ func (s *Service) fail(w http.ResponseWriter, err error) {
 	}
 }
 
-func validRole(r Role) bool { return r == RoleAdmin || r == RoleViewer }
+func validRole(r Role) bool { return r == RoleAdmin || r == RoleUser || r == RoleViewer }
+
+const errRole = "role must be admin, user or viewer"
+
+// checkCategories trims and checks the allowed categories of a request.
+func checkCategories(in []string) ([]string, string) {
+	if len(in) > 200 {
+		return nil, "at most 200 allowed categories"
+	}
+	out := make([]string, 0, len(in))
+	for _, c := range in {
+		c = strings.TrimSpace(c)
+		if len(c) > 100 || strings.ContainsAny(c, "/\\\x00") || strings.ContainsFunc(c, func(r rune) bool { return r < ' ' || r == 0x7f }) {
+			return nil, "an allowed category is a category name: at most 100 characters, no slashes or control characters"
+		}
+		out = append(out, c)
+	}
+	return out, ""
+}
 
 func checkEmail(e string) string {
 	if len(e) > 254 || strings.ContainsAny(e, "\r\n\t") {
@@ -123,6 +167,9 @@ func (s *Service) createUser(w http.ResponseWriter, r *http.Request) {
 		// SignIn is "password" (the default) or "token": a kiosk account that
 		// signs in with a token link instead of a password.
 		SignIn string `json:"signIn"`
+		// AllowedCategories are the categories a user of the user role may use; absent gives
+		// the default category only (GONZBD-241).
+		AllowedCategories *[]string `json:"allowedCategories"`
 	}
 	if !decode(w, r, &req) {
 		return
@@ -143,8 +190,16 @@ func (s *Service) createUser(w http.ResponseWriter, r *http.Request) {
 		}
 	}
 	if !validRole(req.Role) {
-		writeError(w, http.StatusBadRequest, "role must be admin or viewer")
+		writeError(w, http.StatusBadRequest, errRole)
 		return
+	}
+	cats := []string{owner.DefaultCategory}
+	if req.AllowedCategories != nil {
+		var msg string
+		if cats, msg = checkCategories(*req.AllowedCategories); msg != "" {
+			writeError(w, http.StatusBadRequest, msg)
+			return
+		}
 	}
 	hash, err := hashPassword(req.Password)
 	if err != nil {
@@ -168,13 +223,19 @@ func (s *Service) createUser(w http.ResponseWriter, r *http.Request) {
 			return err
 		}
 		id, err = res.LastInsertId()
-		return err
+		if err != nil || req.Role != RoleUser {
+			return err
+		}
+		return setCategoriesTx(r.Context(), tx, id, cats)
 	})
 	if err != nil {
 		s.fail(w, err)
 		return
 	}
 	u, err := scanUser(s.st.Read().QueryRowContext(r.Context(), userSelect+` WHERE id = ?`, id))
+	if err == nil {
+		err = s.withCategories(r.Context(), &u)
+	}
 	if err != nil {
 		s.fail(w, err)
 		return
@@ -205,13 +266,23 @@ func (s *Service) updateUser(w http.ResponseWriter, r *http.Request) {
 		Email     *string `json:"email"`
 		Password  *string `json:"password"`
 		ResetTOTP bool    `json:"resetTotp"`
+		// AllowedCategories replaces the categories of a user of the user role (GONZBD-241).
+		AllowedCategories *[]string `json:"allowedCategories"`
 	}
 	if !decode(w, r, &req) {
 		return
 	}
 	if req.Role != nil && !validRole(*req.Role) {
-		writeError(w, http.StatusBadRequest, "role must be admin or viewer")
+		writeError(w, http.StatusBadRequest, errRole)
 		return
+	}
+	var cats []string
+	if req.AllowedCategories != nil {
+		var msg string
+		if cats, msg = checkCategories(*req.AllowedCategories); msg != "" {
+			writeError(w, http.StatusBadRequest, msg)
+			return
+		}
 	}
 	if req.Email != nil {
 		e := strings.TrimSpace(*req.Email)
@@ -257,6 +328,17 @@ func (s *Service) updateUser(w http.ResponseWriter, r *http.Request) {
 			if _, err := tx.ExecContext(r.Context(), `UPDATE users SET role = ?, updated_at = ? WHERE id = ?`, *req.Role, now, id); err != nil {
 				return err
 			}
+			// A user made a user starts with the default category, unless the request names others.
+			if *req.Role == RoleUser && Role(role) != RoleUser && req.AllowedCategories == nil {
+				if err := setCategoriesTx(r.Context(), tx, id, []string{owner.DefaultCategory}); err != nil {
+					return err
+				}
+			}
+		}
+		if req.AllowedCategories != nil {
+			if err := setCategoriesTx(r.Context(), tx, id, cats); err != nil {
+				return err
+			}
 		}
 		if req.Email != nil {
 			if _, err := tx.ExecContext(r.Context(), `UPDATE users SET email = ?, updated_at = ? WHERE id = ?`, *req.Email, now, id); err != nil {
@@ -292,11 +374,30 @@ func (s *Service) updateUser(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	u, err := scanUser(s.st.Read().QueryRowContext(r.Context(), userSelect+` WHERE id = ?`, id))
+	if err == nil {
+		err = s.withCategories(r.Context(), &u)
+	}
 	if err != nil {
 		s.fail(w, err)
 		return
 	}
 	writeJSON(w, http.StatusOK, u)
+}
+
+// setCategoriesTx replaces the allowed categories of a user inside tx.
+func setCategoriesTx(ctx context.Context, tx *sql.Tx, id int64, cats []string) error {
+	if _, err := tx.ExecContext(ctx, `DELETE FROM user_categories WHERE user_id = ?`, id); err != nil {
+		return err
+	}
+	for _, c := range cats {
+		if c == "" {
+			c = owner.DefaultCategory
+		}
+		if _, err := tx.ExecContext(ctx, `INSERT INTO user_categories(user_id, category) VALUES (?, ?) ON CONFLICT DO NOTHING`, id, c); err != nil {
+			return err
+		}
+	}
+	return nil
 }
 
 func (s *Service) deleteUser(w http.ResponseWriter, r *http.Request) {
@@ -318,7 +419,12 @@ func (s *Service) deleteUser(w http.ResponseWriter, r *http.Request) {
 			}
 		}
 		for _, q := range []string{
-			`DELETE FROM auth_sessions WHERE user_id = ?`, `DELETE FROM passkeys WHERE user_id = ?`, `DELETE FROM users WHERE id = ?`,
+			`DELETE FROM auth_sessions WHERE user_id = ?`, `DELETE FROM passkeys WHERE user_id = ?`,
+			// The jobs of a deleted user stay, with the system as owner (GONZBD-ADR-20); the keys and
+			// tokens it owned and its allowed categories go with it (ON DELETE CASCADE).
+			`UPDATE jobs SET owner_id = 0 WHERE owner_id = ?`,
+			`DELETE FROM push_subscriptions WHERE user_id = ?`,
+			`DELETE FROM users WHERE id = ?`,
 		} {
 			if _, err := tx.ExecContext(r.Context(), q, id); err != nil {
 				return err

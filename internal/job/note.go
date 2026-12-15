@@ -35,8 +35,10 @@ func (p RetryPlan) Text() string {
 func (r *Repo) Note(ctx context.Context, id, text string) error {
 	var n int64
 	err := r.s.Tx(ctx, func(tx *sql.Tx) error {
+		cond, cargs := ownerCond(ctx)
+		//nolint:gosec // cond is a fixed fragment with a ? placeholder; the values are bound
 		res, err := tx.ExecContext(ctx,
-			`UPDATE jobs SET explanation = ? WHERE id = ? AND state NOT IN ('failed', 'waiting_for_space', 'paused')`, text, id)
+			`UPDATE jobs SET explanation = ? WHERE id = ? AND state NOT IN ('failed', 'waiting_for_space', 'paused')`+cond, append([]any{text, id}, cargs...)...)
 		if err != nil {
 			return err
 		}
@@ -55,6 +57,9 @@ func (r *Repo) Note(ctx context.Context, id, text string) error {
 // WasRetried reports whether the job's latest start of work followed a retry:
 // its last two transitions are failed -> queued and queued -> downloading.
 func (r *Repo) WasRetried(ctx context.Context, id string) (bool, error) {
+	if err := r.visible(ctx, id); err != nil {
+		return false, err
+	}
 	rows, err := r.s.Read().QueryContext(ctx,
 		`SELECT from_state, to_state FROM job_history WHERE job_id = ? ORDER BY seq DESC LIMIT 2`, id)
 	if err != nil {

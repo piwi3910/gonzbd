@@ -173,8 +173,7 @@ func TestHelloReportsSeqAndGap(t *testing.T) {
 func TestSlowClientDoesNotBlockPublish(t *testing.T) {
 	// Fails if Publish or flush block on a client that never reads.
 	b := NewBus(time.Millisecond)
-	ch := make(chan []byte) // unbuffered and never read: always full
-	b.clients[ch] = struct{}{}
+	b.clients[&client{ch: make(chan []byte)}] = struct{}{} // unbuffered and never read: always full
 	b.Publish("t", "k", 1)
 	done := make(chan struct{})
 	go func() { b.flush(); close(done) }()

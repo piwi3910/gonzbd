@@ -32,25 +32,36 @@ const MORE: { route: Route; label: TabKey; icon: string }[] = [
   },
 ];
 
+const USER_MORE: { route: Route; label: TabKey; icon: string }[] = [
+  { route: "api", label: "app.route.account", icon: "user-round" },
+];
+
 /** The phone navigation of the design: four screens and a More sheet. */
 export function BottomNav({
   route,
   onSignOut,
+  limited = false,
 }: {
   route: Route;
   onSignOut?: () => void;
+  /** An account of the user role: the queue, the history and its own account (GONZBD-ADR-20). */
+  limited?: boolean;
 }) {
   const [more, setMore] = useState(false);
   const lang = useLanguage();
   const plugin = menuItems(usePlugins().plugins);
   const active = navFor(route);
+  const tabs = limited
+    ? TABS.filter((x) => x.route === "queue" || x.route === "history")
+    : TABS;
+  const moreItems = limited ? USER_MORE : MORE;
   const inMore =
     route === "plugin" ||
-    MORE.some((m) => m.route === active || m.route === route);
+    moreItems.some((m) => m.route === active || m.route === route);
   return (
     <>
       <nav className="gz-bottomnav" aria-label={t("mobile.bottomNav.aria")}>
-        {TABS.map((tab) => (
+        {tabs.map((tab) => (
           <a
             key={tab.route}
             href={hrefFor(tab.route)}
@@ -77,7 +88,7 @@ export function BottomNav({
         onClose={() => setMore(false)}
       >
         <ul className="gz-more">
-          {MORE.map((m) => (
+          {moreItems.map((m) => (
             <li key={m.route}>
               <a href={hrefFor(m.route)} onClick={() => setMore(false)}>
                 <Icon name={m.icon} size={18} />

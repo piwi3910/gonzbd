@@ -13,6 +13,8 @@ import (
 	"strconv"
 	"strings"
 	"unicode/utf8"
+
+	"github.com/piwi3910/gonzbd/internal/owner"
 )
 
 // Limits.
@@ -166,9 +168,13 @@ func (s *Service) Query(ctx context.Context, q string, limit int) ([]Result, err
 		limit = DefaultLimit
 	}
 	var all []Result
-	all = append(all, searchActions(q)...)
-	all = append(all, searchSettings(q)...)
-	all = append(all, s.searchServers(q)...)
+	// A scoped actor (the user role, GONZBD-241) finds its own jobs and nothing of the
+	// settings, the servers or the admin's actions.
+	if _, scoped := owner.Scope(ctx); !scoped {
+		all = append(all, searchActions(q)...)
+		all = append(all, searchSettings(q)...)
+		all = append(all, s.searchServers(q)...)
+	}
 	jobs, err := s.searchJobs(ctx, q)
 	if err != nil {
 		return nil, err
@@ -274,11 +280,20 @@ func (s *Service) searchJobs(ctx context.Context, q string) ([]Result, error) {
 		return rs.Err()
 	}
 	const cols = `id, name, state, bytes`
+	// A scoped actor sees only the jobs it owns: every query gets the owner as its last argument.
+	me, scoped := owner.Scope(ctx)
+	only := func(n int, args ...any) (string, []any) {
+		if !scoped {
+			return ``, args
+		}
+		return ` AND owner_id = ?` + strconv.Itoa(n), append(args, me)
+	}
 	// 1. Names that start with the query: an index range over all rows.
 	if lo, hi, ok := prefixRange(q); ok {
+		cond, args := only(4, lo, hi, 4*PerKind)
+		//nolint:gosec // cond is a fixed fragment with a ? placeholder; the values are bound
 		rs, err := s.DB.QueryContext(ctx,
-			`SELECT `+cols+` FROM jobs WHERE name COLLATE NOCASE >= ?1 AND name COLLATE NOCASE < ?2 LIMIT ?3`,
-			lo, hi, 4*PerKind)
+			`SELECT `+cols+` FROM jobs WHERE name COLLATE NOCASE >= ?1 AND name COLLATE NOCASE < ?2`+cond+` LIMIT ?3`, args...)
 		if err != nil {
 			return nil, err
 		}
@@ -290,8 +305,10 @@ func (s *Service) searchJobs(ctx context.Context, q string) ([]Result, error) {
 	// each finished state.
 	pat := likePattern(q)
 	for _, st := range active {
+		cond, args := only(4, st, pat, 2*PerKind)
+		//nolint:gosec // cond is a fixed fragment with a ? placeholder; the values are bound
 		rs, err := s.DB.QueryContext(ctx,
-			`SELECT `+cols+` FROM jobs WHERE state = ?1 AND name LIKE ?2 ESCAPE '\' LIMIT ?3`, st, pat, 2*PerKind)
+			`SELECT `+cols+` FROM jobs WHERE state = ?1 AND name LIKE ?2 ESCAPE '\'`+cond+` LIMIT ?3`, args...)
 		if err != nil {
 			return nil, err
 		}
@@ -300,9 +317,11 @@ func (s *Service) searchJobs(ctx context.Context, q string) ([]Result, error) {
 		}
 	}
 	for _, st := range finished {
+		cond, args := only(5, st, pat, Window, 2*PerKind)
+		//nolint:gosec // cond is a fixed fragment with a ? placeholder; the values are bound
 		rs, err := s.DB.QueryContext(ctx,
-			`SELECT `+cols+` FROM (SELECT `+cols+` FROM jobs WHERE state = ?1 ORDER BY updated_at DESC LIMIT ?3) WHERE name LIKE ?2 ESCAPE '\' LIMIT ?4`,
-			st, pat, Window, 2*PerKind)
+			`SELECT `+cols+` FROM (SELECT `+cols+` FROM jobs WHERE state = ?1`+cond+` ORDER BY updated_at DESC LIMIT ?3) WHERE name LIKE ?2 ESCAPE '\' LIMIT ?4`,
+			args...)
 		if err != nil {
 			return nil, err
 		}

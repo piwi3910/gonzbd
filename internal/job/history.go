@@ -81,6 +81,7 @@ func (f HistoryFilter) where() (string, []any) {
 // ListHistory returns one page of terminal jobs, newest first, and how many
 // jobs match the filter in total.
 func (r *Repo) ListHistory(ctx context.Context, f HistoryFilter) ([]Job, int, error) {
+	f.ListFilter = scopeFilter(ctx, f.ListFilter)
 	where, args := f.where()
 	var total int
 	if err := r.s.Read().QueryRowContext(ctx, `SELECT COUNT(*) FROM jobs`+where, args...).Scan(&total); err != nil {
@@ -117,7 +118,8 @@ func (r *Repo) ListHistory(ctx context.Context, f HistoryFilter) ([]Job, int, er
 // not (yet). It returns ErrNotFound for an unknown job.
 func (r *Repo) OutputPath(ctx context.Context, id string) (string, error) {
 	var p string
-	err := r.s.Read().QueryRowContext(ctx, `SELECT output_path FROM jobs WHERE id = ?`, id).Scan(&p)
+	cond, cargs := ownerCond(ctx)
+	err := r.s.Read().QueryRowContext(ctx, `SELECT output_path FROM jobs WHERE id = ?`+cond, append([]any{id}, cargs...)...).Scan(&p)
 	if errors.Is(err, sql.ErrNoRows) {
 		return "", ErrNotFound
 	}
@@ -131,7 +133,8 @@ func (r *Repo) OutputPath(ctx context.Context, id string) (string, error) {
 // HistoryTarget.OutputFiles), or nil when its output folder is its own.
 func (r *Repo) OutputFiles(ctx context.Context, id string) ([]string, error) {
 	var f string
-	err := r.s.Read().QueryRowContext(ctx, `SELECT output_files FROM jobs WHERE id = ?`, id).Scan(&f)
+	cond, cargs := ownerCond(ctx)
+	err := r.s.Read().QueryRowContext(ctx, `SELECT output_files FROM jobs WHERE id = ?`+cond, append([]any{id}, cargs...)...).Scan(&f)
 	if errors.Is(err, sql.ErrNoRows) {
 		return nil, ErrNotFound
 	}

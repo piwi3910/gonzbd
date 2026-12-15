@@ -27,12 +27,12 @@ func mountMCP(ctx context.Context, srv *httpserver.Server, native *api.API, auth
 		return fmt.Errorf("load the MCP settings: %w", err)
 	}
 	h := mcp.New(mcp.Options{
-		Backend:       mcp.HandlerBackend{H: readOnly},
-		Secrets:       func(ctx context.Context) ([]string, error) { return mcp.Secrets(ctx, st.Read()) },
-		Enabled:       access.Enabled,
-		Authorize:     func(w http.ResponseWriter, r *http.Request) bool { _, ok := authSvc.AuthorizeMCP(w, r); return ok },
-		OriginAllowed: authSvc.OriginAllowed,
-		Logger:        logger,
+		Backend:          mcp.HandlerBackend{H: readOnly},
+		Secrets:          func(ctx context.Context) ([]string, error) { return mcp.Secrets(ctx, st.Read()) },
+		Enabled:          access.Enabled,
+		AuthorizeContext: authSvc.AuthorizeMCPContext,
+		OriginAllowed:    authSvc.OriginAllowed,
+		Logger:           logger,
 	})
 	access.Routes(srv, h)
 	srv.Handle("/mcp", h)

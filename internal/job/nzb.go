@@ -18,6 +18,9 @@ const maxNZBBytes = 512 << 20
 // unknown job. The caller closes it.
 func (r *Repo) NZBReader(ctx context.Context, id string) (io.ReadCloser, error) {
 	var blob []byte
+	if err := r.visible(ctx, id); err != nil {
+		return nil, err
+	}
 	err := r.s.Read().QueryRowContext(ctx, `SELECT nzb FROM jobs WHERE id = ?`, id).Scan(&blob)
 	if errors.Is(err, sql.ErrNoRows) {
 		return nil, ErrNotFound
@@ -40,6 +43,9 @@ func (r *Repo) NZBReader(ctx context.Context, id string) (io.ReadCloser, error) 
 // ErrNotFound for an unknown job.
 func (r *Repo) NZB(ctx context.Context, id string) ([]byte, error) {
 	var blob []byte
+	if err := r.visible(ctx, id); err != nil {
+		return nil, err
+	}
 	err := r.s.Read().QueryRowContext(ctx, `SELECT nzb FROM jobs WHERE id = ?`, id).Scan(&blob)
 	if errors.Is(err, sql.ErrNoRows) {
 		return nil, ErrNotFound

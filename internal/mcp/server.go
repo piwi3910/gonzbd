@@ -88,6 +88,10 @@ type Options struct {
 	Enabled func() bool
 	// Authorize authenticates the request and writes the refusal itself; false ends it.
 	Authorize func(http.ResponseWriter, *http.Request) bool
+	// AuthorizeContext is Authorize for a server that also limits what the caller may read (the
+	// user role sees its own jobs only, GONZBD-241): it returns the context the tools run with. It
+	// takes the place of Authorize when set.
+	AuthorizeContext func(http.ResponseWriter, *http.Request) (context.Context, bool)
 	// OriginAllowed is the Origin check of the transport (DNS rebinding); nil allows all.
 	OriginAllowed func(*http.Request) bool
 	Logger        *slog.Logger
@@ -157,7 +161,13 @@ func (h *Handler) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 		fail(w, http.StatusMethodNotAllowed, nil, codeInvalidRequest, "the MCP endpoint takes POST", nil)
 		return
 	}
-	if h.o.Authorize != nil && !h.o.Authorize(w, r) {
+	if h.o.AuthorizeContext != nil {
+		ctx, ok := h.o.AuthorizeContext(w, r)
+		if !ok {
+			return
+		}
+		r = r.WithContext(ctx)
+	} else if h.o.Authorize != nil && !h.o.Authorize(w, r) {
 		return
 	}
 	if !acceptsJSON(r.Header.Get("Accept")) {

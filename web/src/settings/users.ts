@@ -2,7 +2,7 @@ import { t } from "../i18n/index.ts";
 import { formatClock } from "../format.ts";
 // Types and wording for the Users pane (GONZBD-138).
 
-export type Role = "admin" | "viewer";
+export type Role = "admin" | "user" | "viewer";
 
 export interface UserRow {
   id: number;
@@ -13,6 +13,8 @@ export interface UserRow {
   passkeys: number;
   createdAt: string;
   lastSeenAt: string | null;
+  /** The categories a user of the user role may add jobs to ("*" is the default); empty for the others. */
+  allowedCategories?: string[];
   /** A kiosk: a viewer that signs in with a token link and has no password. */
   tokenOnly?: boolean;
   /** False once the token of a kiosk was revoked. */
@@ -46,6 +48,9 @@ export interface ClientKey {
   lastUsedAt: string | null;
   lastClient: string;
   enabled: boolean;
+  /** The user the key belongs to (GONZBD-ADR-20); 0 or absent for a global key. */
+  ownerId?: number;
+  owner?: string;
 }
 
 export interface SessionRow {

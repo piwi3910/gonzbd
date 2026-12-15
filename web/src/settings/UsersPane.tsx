@@ -27,10 +27,11 @@ export function UsersPane({ push }: { push?: Push }) {
   }, []);
   useEffect(reloadMe, [reloadMe]);
 
-  const viewer = me?.role === "viewer";
+  // The user list is the admin's: a viewer and a user (GONZBD-ADR-20) see only their own sign-in.
+  const admin = me?.role !== "viewer" && me?.role !== "user";
   return (
     <>
-      {loaded && !viewer && <UsersBox push={toast} me={me?.userId} />}
+      {loaded && admin && <UsersBox push={toast} me={me?.userId} />}
       {/* A kiosk has no password, passkey or two-factor codes to manage. */}
       {loaded && !me?.tokenOnly && (
         <SignInBox me={me} reloadMe={reloadMe} push={toast} />

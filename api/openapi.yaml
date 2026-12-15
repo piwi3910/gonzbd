@@ -420,6 +420,7 @@ paths:
         - name: category
           in: query
           schema: { type: string }
+        - { $ref: "#/components/parameters/Owner" }
         - name: state
           in: query
           description: >
@@ -481,6 +482,7 @@ paths:
         - { $ref: "#/components/parameters/HistoryTo" }
         - { $ref: "#/components/parameters/HistorySort" }
         - { $ref: "#/components/parameters/HistoryArchived" }
+        - { $ref: "#/components/parameters/Owner" }
         - name: state
           in: query
           description: The older name of outcome, accepting one state.
@@ -557,6 +559,7 @@ paths:
         - { $ref: "#/components/parameters/HistoryFrom" }
         - { $ref: "#/components/parameters/HistoryTo" }
         - { $ref: "#/components/parameters/HistoryArchived" }
+        - { $ref: "#/components/parameters/Owner" }
       responses:
         "200":
           description: The summary.
@@ -581,6 +584,7 @@ paths:
         - { $ref: "#/components/parameters/HistoryTo" }
         - { $ref: "#/components/parameters/HistorySort" }
         - { $ref: "#/components/parameters/HistoryArchived" }
+        - { $ref: "#/components/parameters/Owner" }
       responses:
         "200":
           description: >
@@ -6080,6 +6084,15 @@ paths:
               required: [name, scope]
               properties:
                 name: { type: string, maxLength: 64 }
+                ownerId:
+                  type: integer
+                  description: >
+                    Gives the key to a user of the user role (GONZBD-ADR-20): the
+                    jobs it adds belong to that user, and it sees and changes only
+                    that user's jobs on the native API, the SABnzbd API and MCP,
+                    whatever its scope. Only the scopes that act on jobs are
+                    allowed (add_only, read_only, own_jobs_only, mcp, stream,
+                    widget); anything else is a 400. Absent or 0 is a global key.
                 scope:
                   {
                     type: string,
@@ -6561,7 +6574,21 @@ paths:
                 username: { type: string }
                 email: { type: string }
                 password: { type: string, minLength: 8 }
-                role: { type: string, enum: [admin, viewer] }
+                role:
+                  type: string
+                  enum: [admin, user, viewer]
+                  description: >
+                    admin changes anything. user (GONZBD-ADR-20) adds downloads
+                    and sees and manages only the jobs it owns, in the
+                    categories allowedCategories names; it changes no setting.
+                    viewer reads every job and changes nothing.
+                allowedCategories:
+                  type: array
+                  items: { type: string }
+                  description: >
+                    The categories a user of the user role may add jobs to; `*`
+                    is the default category. Absent gives `["*"]`. A submission
+                    to another category is refused with 403 and the reason.
                 signIn:
                   type: string
                   enum: [password, token]
@@ -6599,7 +6626,11 @@ paths:
             schema:
               type: object
               properties:
-                role: { type: string, enum: [admin, viewer] }
+                role: { type: string, enum: [admin, user, viewer] }
+                allowedCategories:
+                  type: array
+                  items: { type: string }
+                  description: Replaces the categories of a user of the user role.
                 email: { type: string }
                 password: { type: string, minLength: 8 }
                 resetTotp: { type: boolean }
@@ -6616,7 +6647,9 @@ paths:
       x-required-scope: admin
       security: [{ cookieAuth: [], csrfToken: [] }, { bearerAuth: [] }]
       summary: Delete a user (admin only)
-      description: Ends their sessions and removes their passkeys. The last admin cannot be deleted (409).
+      description: >
+        Ends their sessions and removes their passkeys, tokens and per-app keys. Their jobs stay, with the
+        system as owner. The last admin cannot be deleted (409).
       parameters:
         - { name: id, in: path, required: true, schema: { type: integer } }
       responses:
@@ -7959,6 +7992,15 @@ components:
         Comma separated outcomes. repaired is the completed jobs that needed
         PAR2 repair and cannot be combined with failed or cancelled.
       schema: { type: string, example: "failed,cancelled" }
+    Owner:
+      name: owner
+      in: query
+      description: >
+        Only the jobs of one owner (GONZBD-241): a user's id, or `system` for
+        the jobs no person added (the watched folder, RSS, an app using a
+        global key). An admin's or viewer's filter; an account of the user
+        role always gets its own jobs, whatever it asks for.
+      schema: { type: string, example: system }
     HistoryArchived:
       name: archived
       in: query
@@ -9047,7 +9089,7 @@ components:
         setupRequired: { type: boolean }
         username: { type: string }
         csrfToken: { type: string }
-        role: { type: string, enum: [admin, viewer, ""] }
+        role: { type: string, enum: [admin, user, viewer, ""] }
         userId: { type: integer }
         totp:
           { type: boolean, description: Two-factor codes are on for the user. }
@@ -9104,7 +9146,11 @@ components:
         id: { type: integer }
         username: { type: string }
         email: { type: string }
-        role: { type: string, enum: [admin, viewer] }
+        role: { type: string, enum: [admin, user, viewer] }
+        allowedCategories:
+          type: array
+          items: { type: string }
+          description: The categories a user of the user role may add jobs to (`*` is the default category); empty for the other roles.
         totp: { type: boolean }
         passkeys: { type: integer }
         createdAt: { type: string, format: date-time }
@@ -9187,6 +9233,14 @@ components:
         lastUsedAt: { type: string, format: date-time, nullable: true }
         lastClient: { type: string, example: Sonarr 4.0.11 }
         enabled: { type: boolean }
+        ownerId:
+          type: integer
+          description: The user the key belongs to (GONZBD-ADR-20); 0 for a global key.
+        owner:
+          {
+            type: string,
+            description: "The username of ownerId; empty for a global key.",
+          }
     ApiToken:
       type: object
       required:
@@ -9599,6 +9653,17 @@ components:
         jobs:
           type: array
           items: { $ref: "#/components/schemas/HistoryJob" }
+        owners:
+          type: array
+          description: >
+            The owners of the jobs in the queue and the history, for the owner
+            filter (GONZBD-ADR-20): id 0 is the system, its name empty. Empty
+            for an account of the user role.
+          items:
+            type: object
+            properties:
+              id: { type: integer }
+              name: { type: string }
     HistorySummary:
       type: object
       properties:
@@ -9661,6 +9726,15 @@ components:
         bytes: { type: integer, format: int64 }
         created_at: { type: string, format: date-time }
         updated_at: { type: string, format: date-time }
+        owner_id:
+          type: integer
+          description: >
+            The user that added the job (GONZBD-ADR-20); 0 is the system: a job
+            no person added (the watched folder, RSS, an app using a global
+            key). An account of the user role sees only the jobs it owns.
+        owner:
+          type: string
+          description: The username of owner_id, in the lists and a job's detail; absent for the system.
         failure:
           description: >
             Why a failed job failed, precisely, and `user.cancelled` for a
@@ -10397,6 +10471,17 @@ components:
         jobs:
           type: array
           items: { $ref: "#/components/schemas/QueueJob" }
+        owners:
+          type: array
+          description: >
+            The owners of the jobs in the queue and the history, for the owner
+            filter (GONZBD-ADR-20): id 0 is the system, its name empty. Empty
+            for an account of the user role.
+          items:
+            type: object
+            properties:
+              id: { type: integer }
+              name: { type: string }
     QueueSummary:
       type: object
       properties:

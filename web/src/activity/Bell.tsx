@@ -40,7 +40,7 @@ export interface Feed extends FeedView {
  * warnings and errors that arrive on the event stream. `unread` is null until
  * the API has answered (or when it cannot), so callers can fall back.
  */
-export function useActivityFeed(live: LiveView): Feed {
+export function useActivityFeed(live: LiveView, enabled = true): Feed {
   const [unread, setUnread] = useState<number | null>(null);
   const [recent, setRecent] = useState<ActivityEvent[]>([]);
   const [toasts, setToasts] = useState<ActivityEvent[]>([]);
@@ -49,6 +49,7 @@ export function useActivityFeed(live: LiveView): Feed {
 
   useEffect(() => {
     let alive = true;
+    if (!enabled) return;
     api<ActivityPage>(`/api/v1/activity?limit=${PANEL_ENTRIES}`).then(
       (p) => {
         if (!alive || !p?.counts) return;
@@ -60,7 +61,7 @@ export function useActivityFeed(live: LiveView): Feed {
     return () => {
       alive = false;
     };
-  }, [live.refetchTick, tick]);
+  }, [live.refetchTick, tick, enabled]);
 
   const seen = useRef(live.stream.activityTick);
   const incoming = live.stream.activity;

@@ -110,6 +110,9 @@ type historyListResponse struct {
 	Limit  int             `json:"limit"`
 	Offset int             `json:"offset"`
 	Jobs   []historyJobDTO `json:"jobs"`
+	// Owners are the owners of the jobs in the whole queue and history, for the owner filter
+	// (GONZBD-241). Empty for an account of the user role.
+	Owners []ownerDTO `json:"owners"`
 }
 
 // parseHistoryFilter reads the filter shared by the list, summary and export:
@@ -117,6 +120,10 @@ type historyListResponse struct {
 // 400 itself and returns false on a bad value.
 func parseHistoryFilter(w http.ResponseWriter, q url.Values) (job.HistoryFilter, bool) {
 	f := job.HistoryFilter{ListFilter: job.ListFilter{Search: q.Get("q"), Category: q.Get("category")}}
+	var okOwner bool
+	if f.Owner, okOwner = parseOwner(w, q); !okOwner {
+		return f, false
+	}
 	v := q.Get("outcome")
 	if v == "" {
 		v = q.Get("state")
@@ -216,7 +223,7 @@ func (a *API) history(w http.ResponseWriter, r *http.Request) {
 		a.fail(w, err)
 		return
 	}
-	writeJSON(w, http.StatusOK, historyListResponse{Total: total, Limit: f.Limit, Offset: f.Offset, Jobs: rows})
+	writeJSON(w, http.StatusOK, historyListResponse{Total: total, Limit: f.Limit, Offset: f.Offset, Jobs: rows, Owners: a.ownerChoices(r.Context())})
 }
 
 // historyRows adds the detail fields to a page of jobs in a fixed number of
@@ -246,8 +253,10 @@ func (a *API) historyRows(ctx context.Context, js []job.Job) ([]historyJobDTO, e
 		allIDs[i] = j.ID
 	}
 	dups := a.duplicatesOf(ctx, allIDs)
+	names := a.ownerNames(ctx)
 	for i, j := range js {
 		rows[i] = toHistoryDTO(j, det[j.ID])
+		rows[i].Owner = names[j.OwnerID]
 		if j.MarkedCompleted && rows[i].OutputPath == "" {
 			// Marked by hand without a published output: the job folder, as it is.
 			rows[i].OutputPath = a.jobFolder(j.ID)
@@ -347,7 +356,11 @@ func (a *API) historySummary(w http.ResponseWriter, r *http.Request) {
 		a.fail(w, err)
 		return
 	}
-	key := strings.Join([]string{f.Search, f.Category, f.From.Format(time.RFC3339Nano), f.To.Format(time.RFC3339Nano), strconv.Itoa(int(f.Archived))}, "\x00")
+	ownerKey := "-"
+	if f.Owner != nil {
+		ownerKey = strconv.FormatInt(*f.Owner, 10)
+	}
+	key := strings.Join([]string{f.Search, f.Category, f.From.Format(time.RFC3339Nano), f.To.Format(time.RFC3339Nano), strconv.Itoa(int(f.Archived)), ownerKey}, "\x00")
 	if v, ok := a.hsum.get(version, key); ok {
 		writeJSON(w, http.StatusOK, v)
 		return

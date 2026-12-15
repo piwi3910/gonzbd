@@ -1,3 +1,5 @@
+import { isUserRole, useSession } from "../auth/session.ts";
+import { OwnerChip, ownerChoices, ownerOptions } from "../ui/owner.tsx";
 import { useEffect, useMemo, useState } from "react";
 import type {
   Category,
@@ -119,12 +121,15 @@ const HEADS = (): {
 
 export function History() {
   const { push, node: toasts } = useToasts();
+  // The retention of the history is the admin's (GONZBD-ADR-20).
+  const limited = isUserRole(useSession());
   const [view, setView] = useState<View>("history");
   const archive = view === "archive";
   const [tab, setTab] = useState<Outcome | "all">("all");
   const [search, setSearch] = useState("");
   const [q, setQ] = useState("");
   const [category, setCategory] = useState("");
+  const [owner, setOwner] = useState("");
   const [code, setCode] = useState<FailureCode>("");
   const [range, setRange] = useState<DateRange>(() => lastDays(DEFAULT_DAYS));
   const [sort, setSort] = useState("");
@@ -144,7 +149,10 @@ export function History() {
     const timer = setTimeout(() => setQ(search.trim()), SEARCH_DEBOUNCE_MS);
     return () => clearTimeout(timer);
   }, [search, q]);
-  useEffect(() => setPage(1), [view, tab, q, category, code, range, sort]);
+  useEffect(
+    () => setPage(1),
+    [view, tab, q, category, owner, code, range, sort],
+  );
 
   // A range still being picked (one end chosen) waits for its second end.
   const [applied, setApplied] = useState(range);
@@ -162,11 +170,12 @@ export function History() {
       q,
       outcome: tab === "all" ? "" : tab,
       category,
+      owner,
       code,
       archived: archive,
       ...bounds,
     }),
-    [q, tab, category, code, bounds, archive],
+    [q, tab, category, owner, code, bounds, archive],
   );
   const query = useMemo(
     () => ({ ...filter, sort, limit: PAGE, offset: (page - 1) * PAGE }),
@@ -475,6 +484,7 @@ export function History() {
   const median = durationParts(summary?.median_done_seconds ?? 0);
   const delivered = bytesParts(summary?.bytes_delivered ?? 0);
   const trend = (summary?.daily ?? []).map((d) => d.completed);
+  const showOwner = ownerChoices(list?.owners).length > 0;
   const catOptions = [
     { value: "", label: t("history.page.allCategories") },
     ...categories.map((c) => ({ value: c.name, label: c.name })),
@@ -711,6 +721,17 @@ export function History() {
                       onChange={(e) => setCategory(e.target.value)}
                     />
                   </div>
+                  {ownerChoices(list?.owners).length > 0 && (
+                    <div style={{ width: 140 }}>
+                      <Select
+                        size="sm"
+                        options={ownerOptions(list?.owners)}
+                        aria-label={t("common.owner.filter")}
+                        value={owner}
+                        onChange={(e) => setOwner(e.target.value)}
+                      />
+                    </div>
+                  )}
                   <div style={{ width: 190 }}>
                     <Select
                       size="sm"
@@ -919,15 +940,16 @@ export function History() {
                                 {j.category && (
                                   <span className="gz-chip">{j.category}</span>
                                 )}
+                                {showOwner && <OwnerChip job={j} />}
                                 {j.marked_completed && (
                                   <>
-                                    {j.category ? " · " : ""}
+                                    {j.category || showOwner ? " · " : ""}
                                     {t("history.page.markedByHand")}
                                   </>
                                 )}
                                 {j.state === "failed" && j.reported_to && (
                                   <>
-                                    {j.category ? " · " : ""}
+                                    {j.category || showOwner ? " · " : ""}
                                     {t("history.page.notified", {
                                       app: j.reported_to,
                                     })}
@@ -1026,7 +1048,7 @@ export function History() {
               onChanged={() => void reload()}
             />
           )}
-          <Retention onChange={setLimits} />
+          {!limited && <Retention onChange={setLimits} />}
         </div>
       </div>
 

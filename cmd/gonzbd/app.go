@@ -44,6 +44,7 @@ import (
 	"github.com/piwi3910/gonzbd/internal/metrics"
 	"github.com/piwi3910/gonzbd/internal/nntp"
 	"github.com/piwi3910/gonzbd/internal/outbound"
+	"github.com/piwi3910/gonzbd/internal/owner"
 	"github.com/piwi3910/gonzbd/internal/par2state"
 	"github.com/piwi3910/gonzbd/internal/passwordsrc"
 	"github.com/piwi3910/gonzbd/internal/plugins"
@@ -646,6 +647,7 @@ func start(ctx context.Context, cfg config.Config, st *store.Store, srv *httpser
 	var checkOnIntake func(job.Job) // set once the native API exists (GONZBD-137)
 	a.intake = intake.New(intake.Options{
 		Jobs: jobs, Categories: catRepo, CompleteDir: cfg.CompleteDir, Folders: folders, Logger: logger, Context: ctx,
+		Owners: owner.NewCategories(st), // GONZBD-241: the categories each user may use
 		OnStored: func(j job.Job) {
 			if checkOnIntake != nil {
 				checkOnIntake(j)
@@ -883,6 +885,10 @@ func start(ctx context.Context, cfg config.Config, st *store.Store, srv *httpser
 			if err := jobs.RecordClient(ctx, ids, client); err != nil {
 				logger.Warn("recording the client of added jobs", "err", err)
 			}
+		},
+		Actor: authSvc.ActorFor, // GONZBD-241: a key a user owns acts for that user
+		CategoryAllowed: func(ctx context.Context, category string) bool {
+			return a.intake.CheckCategory(ctx, category) == nil
 		},
 		Store:       st, // GONZBD-185: server_stats and warnings
 		WatchDir:    func(context.Context) string { return watchCtl.Settings().Path },

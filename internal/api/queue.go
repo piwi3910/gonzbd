@@ -91,6 +91,9 @@ type queueResponse struct {
 	Limit  int           `json:"limit"`
 	Offset int           `json:"offset"`
 	Jobs   []queueJobDTO `json:"jobs"`
+	// Owners are the owners of the jobs in the whole queue and history, for the owner filter
+	// (GONZBD-241). Empty for an account of the user role, which sees its own jobs only.
+	Owners []ownerDTO `json:"owners"`
 }
 
 // queueStateFilter parses ?state=a,b (repeatable) into queue states.
@@ -136,6 +139,10 @@ func (a *API) queueList(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	f := job.ListFilter{States: job.QueueStates, Search: q.Get("q"), Category: q.Get("category")}
+	var ok2 bool
+	if f.Owner, ok2 = parseOwner(w, q); !ok2 {
+		return
+	}
 	if len(states) > 0 {
 		f.States = states
 	}
@@ -174,12 +181,14 @@ func (a *API) queueList(w http.ResponseWriter, r *http.Request) {
 	}
 	dups := a.duplicatesOf(ctx, ids)
 	briefs := a.forecastBriefs(ctx, ids)
+	names := a.ownerNames(ctx)
 	for i, j := range js {
 		pos := offset + i
 		if order != nil {
 			pos = order[j.ID]
 		}
 		out[i] = a.toQueueDTO(j, pos)
+		out[i].Owner = names[j.OwnerID]
 		out[i].Forecast = briefs[j.ID]
 		if d, ok := dups[j.ID]; ok {
 			out[i].Duplicate = toDuplicateDTO(d)
@@ -192,7 +201,7 @@ func (a *API) queueList(w http.ResponseWriter, r *http.Request) {
 			out = out[:limit]
 		}
 	}
-	writeJSON(w, http.StatusOK, queueResponse{Total: total, Limit: limit, Offset: offset, Jobs: out})
+	writeJSON(w, http.StatusOK, queueResponse{Total: total, Limit: limit, Offset: offset, Jobs: out, Owners: a.ownerChoices(ctx)})
 }
 
 func joinStates(ss []job.State) string {

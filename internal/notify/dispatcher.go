@@ -65,6 +65,11 @@ type Options struct {
 	Log *Log
 	// Publish sends an aggregated live event (events.Bus.Publish); optional.
 	Publish func(topic, key string, data any)
+	// PushVisible says whether the device of a user may be told about the event (GONZBD-241): a
+	// user of the user role gets the events about its own jobs and none about the rest of the
+	// system. The channels an admin sets up (Discord, webhooks, e-mail and the like) are not
+	// limited: they get every event. Nil tells every device everything.
+	PushVisible func(ctx context.Context, userID int64, m Message) bool
 }
 
 // What a delivery goes to.
@@ -236,6 +241,9 @@ func (d *Dispatcher) fanOutPush(ctx context.Context, key string, m Message, eid 
 		return
 	}
 	for _, p := range subs {
+		if d.o.PushVisible != nil && !d.o.PushVisible(ctx, p.UserID, m) {
+			continue
+		}
 		d.enqueue(delivery{kind: toPush, id: p.ID, msg: m, push: d.pushPayload(ctx, m, p), attempt: 1, eventID: eid})
 	}
 }
