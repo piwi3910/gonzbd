@@ -120,10 +120,13 @@ type jobRun struct {
 	segs       []*segState
 	total      int
 
-	mu        sync.Mutex
-	snap      []dl.Server
-	hgen      uint64 // health generation the queues were routed under
-	queues    map[int64]*queue
+	mu     sync.Mutex
+	snap   []dl.Server
+	hgen   uint64 // health generation the queues were routed under
+	queues map[int64]*queue
+	// pq holds, per server, the segments automatic ranking sent to that server
+	// alone (see preferred); empty while ranking is off.
+	pq        map[string]*queue
 	wake      chan struct{}
 	active    map[string]bool
 	nDone     int
@@ -235,23 +238,23 @@ func (r *jobRun) fail(err error) {
 func (r *jobRun) routeLocked(s *segState) {
 	for pass := range 3 {
 		for i := range r.snap {
-			srv := r.snap[i]
-			if _, tried := s.tried[srv.ID]; tried {
+			if !r.routable(s, i, pass) {
 				continue
 			}
-			if s.skips(&r.snap[i]) {
-				continue // the server is set to not be asked for articles this old
-			}
-			if r.e.health.optSkipped(srv.ID, r.snap) {
-				continue // an optional server in its back-off: nothing waits for it
-			}
-			if pass == 0 && s.beyondRetention(&r.snap[i]) {
-				continue // ask the servers that reach it first
-			}
-			if pass < 2 && r.e.health.isDown(srv.ID) {
-				continue
-			}
+			j, ranked := r.preferred(s, i, pass)
+			srv := r.snap[j]
 			r.setPhase(s, phQueued)
+			if ranked {
+				// Automatic ranking (GONZBD-204): the segment waits for the
+				// server measured best for its age, not for any server of the tier.
+				q := r.pq[srv.ID]
+				if q == nil {
+					q = &queue{}
+					r.pq[srv.ID] = q
+				}
+				q.push(s)
+				return
+			}
 			rk := rankOf(srv)
 			q := r.queues[rk]
 			if q == nil {
@@ -269,11 +272,34 @@ func (r *jobRun) routeLocked(s *segState) {
 	r.setPhase(s, phDead)
 }
 
+// routable reports whether server i of the snapshot may be asked for s in the
+// given routing pass (see routeLocked).
+func (r *jobRun) routable(s *segState, i, pass int) bool {
+	srv := r.snap[i]
+	if _, tried := s.tried[srv.ID]; tried {
+		return false
+	}
+	if s.skips(&r.snap[i]) {
+		return false // the server is set to not be asked for articles this old
+	}
+	if r.e.health.optSkipped(srv.ID, r.snap) {
+		return false // an optional server in its back-off: nothing waits for it
+	}
+	if pass == 0 && s.beyondRetention(&r.snap[i]) {
+		return false // ask the servers that reach it first
+	}
+	if pass < 2 && r.e.health.isDown(srv.ID) {
+		return false
+	}
+	return true
+}
+
 // rebuildLocked re-routes every waiting segment. clearFailed also forgets
 // non-definitive errors: a changed server set is a reason to try again.
 func (r *jobRun) rebuildLocked(clearFailed bool) {
 	r.hgen = r.e.health.gen.Load()
 	r.queues = map[int64]*queue{}
+	r.pq = map[string]*queue{}
 	for _, s := range r.segs {
 		if s.phase == phDone || s.phase == phInflight || s.phase == phHeld {
 			continue
@@ -348,15 +374,13 @@ func (r *jobRun) claim(id string, slot int) (srv dl.Server, s *segState, wake <-
 		_, t := s.tried[id]
 		return !t && r.claimOKLocked(s)
 	}
-	if q := r.queues[rankOf(srv)]; q != nil {
-		s = q.pop(accept)
-	}
+	s = r.popFor(srv, accept)
 	if s == nil && probe {
 		// Everything was routed to the other servers: the probe takes an
 		// article they have not fetched yet.
 		for _, o := range r.snap {
-			if q := r.queues[rankOf(o)]; q != nil && o.ID != id {
-				if s = q.pop(accept); s != nil {
+			if o.ID != id {
+				if s = r.popFor(o, accept); s != nil {
 					break
 				}
 			}
@@ -869,7 +893,7 @@ func (e *Engine) prepare(ctx context.Context, j job.Job) (*jobRun, error) {
 	}
 	r := &jobRun{
 		e: e, j: j, dir: e.jobDir(j.ID),
-		queues: map[int64]*queue{}, wake: make(chan struct{}), active: map[string]bool{},
+		queues: map[int64]*queue{}, pq: map[string]*queue{}, wake: make(chan struct{}), active: map[string]bool{},
 		forceCh: make(chan struct{}), catKey: policyKey(j.Category),
 		kick: make(chan struct{}, 1), ckptKick: make(chan struct{}, 1), drained: make(chan struct{}),
 	}

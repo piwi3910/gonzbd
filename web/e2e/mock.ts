@@ -8,6 +8,11 @@ import { resetScheduleMock, scheduleRoute } from "./schedule-mock.ts";
 import { destinationsRoute } from "./destinations-mock.ts";
 import { settingsRoute } from "./settings-mock.ts";
 import { settings137Route } from "./settings137-mock.ts";
+import {
+  addForecast,
+  forecastRoute,
+  resetForecastMock,
+} from "./forecast-mock.ts";
 import { statsRoute } from "./stats-mock.ts";
 import { sessionUser, usersRoute } from "./users-mock.ts";
 import { indexersRoute, resetIndexersMock } from "./indexers-mock.ts";
@@ -822,6 +827,7 @@ export async function mockApi(
 ): Promise<Recorded[]> {
   const writes: Recorded[] = [];
   resetScheduleMock();
+  resetForecastMock();
   resetWebhooksMock();
   resetRssMock();
   resetIndexersMock();
@@ -1086,6 +1092,7 @@ export async function mockApi(
               sampled: 12,
               par2_blocks: 100,
               servers: [],
+              forecast: bad ? null : addForecast(i),
               ...(down
                 ? {
                     error:
@@ -1297,6 +1304,8 @@ export async function mockApi(
             })}\n\n`,
         });
     }
+    const forecasted = forecastRoute(method, path, url, req.postData());
+    if (forecasted) return json(route, forecasted.body, forecasted.status);
     if (method === "GET" && path.startsWith("/api/v1/stats/")) {
       const body = statsRoute(url);
       if (body) return json(route, body);

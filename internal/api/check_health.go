@@ -8,6 +8,7 @@ import (
 	"strconv"
 	"time"
 
+	"github.com/piwi3910/gonzbd/internal/forecast"
 	"github.com/piwi3910/gonzbd/internal/jobview"
 )
 
@@ -29,6 +30,9 @@ type healthItem struct {
 	Health *float64 `json:"health"`
 	// Error is why the NZB could not be read; the other fields are then empty.
 	Error string `json:"error,omitempty"`
+	// Forecast says whether the NZB is likely to complete, with the reasons
+	// (GONZBD-203); null when it could not be made.
+	Forecast *forecast.Forecast `json:"forecast"`
 	jobview.Healthcheck
 }
 
@@ -129,6 +133,10 @@ func (a *API) checkHealth(w http.ResponseWriter, r *http.Request) {
 			if hc.PredictedCompleteness != nil {
 				p := *hc.PredictedCompleteness * 100
 				it.Health = &p
+			}
+			if a.forecasts != nil {
+				f := a.makeForecast(hc)
+				it.Forecast = &f
 			}
 		}
 		resp.Items = append(resp.Items, it)

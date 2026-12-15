@@ -6,6 +6,7 @@ import { useLive } from "../events/useEventStream.ts";
 import { t } from "../i18n/index.ts";
 import { navigate } from "../router.ts";
 import { PageHead } from "../shell/PageHead.tsx";
+import { RankingCard } from "../forecast/RankingCard.tsx";
 import { AccountsCard } from "./AccountsCard.tsx";
 import { ServerCard, type TestState } from "./ServerCard.tsx";
 import { allowedConnections } from "./model.ts";
@@ -275,6 +276,7 @@ export function Servers() {
                 }}
                 onDelete={(a) => setDeleting({ kind: "account", account: a })}
               />
+              <RankingCard />
               <div ref={tuner}>
                 {selected && (
                   <TunerCard

@@ -31,6 +31,7 @@ import (
 	"github.com/piwi3910/gonzbd/internal/dl"
 	"github.com/piwi3910/gonzbd/internal/engine"
 	"github.com/piwi3910/gonzbd/internal/events"
+	"github.com/piwi3910/gonzbd/internal/forecast"
 	"github.com/piwi3910/gonzbd/internal/hardlink"
 	"github.com/piwi3910/gonzbd/internal/httpserver"
 	"github.com/piwi3910/gonzbd/internal/indexers"
@@ -430,8 +431,31 @@ func start(ctx context.Context, cfg config.Config, st *store.Store, srv *httpser
 		Observed: diagObs.Rate, Logger: logger, Context: ctx,
 	})
 	// END diagnostics benchmark
+	// BEGIN provider ranking and completion forecast (GONZBD-204, GONZBD-203)
+	providers := stats.NewProviders(stats.ProvidersOptions{
+		Store: st, Logger: logger,
+		Servers: func() []stats.ProviderServer {
+			snaps := mgr.Snapshots()
+			out := make([]stats.ProviderServer, 0, len(snaps))
+			for _, s := range snaps {
+				out = append(out, stats.ProviderServer{ID: s.ID, Name: s.Name, Fallback: s.Fallback, Enabled: s.Enabled})
+			}
+			return out
+		},
+	})
+	if err := providers.Load(ctx); err != nil {
+		logger.Warn("loading what the servers measured", "err", err)
+	}
+	if on, err := sets.ServerRanking(ctx); err != nil {
+		logger.Warn("reading the server ranking setting", "err", err)
+	} else {
+		providers.SetEnabled(on)
+	}
+	forecasts := forecast.New(st, nil, logger)
+	jobs.OnChange(forecasts.Observe)
+	// END provider ranking and completion forecast
 	engOpts := engine.Options{
-		Jobs: jobs, Store: st, Servers: mgr, Usage: mgr, Events: diagObs.Tee(sabProgress.Tee(qstate.Tee(bus))), Logger: logger,
+		Jobs: jobs, Store: st, Servers: mgr, Usage: mgr, Articles: providers, Ranking: providers, Events: diagObs.Tee(sabProgress.Tee(qstate.Tee(bus))), Logger: logger,
 		IncompleteDir: cfg.IncompleteDir, CompleteDir: cfg.CompleteDir, Folders: folders, Publish: publishOwnership,
 		MinFreeIncomplete: cfg.MinFreeIncomplete, MinFreeComplete: cfg.MinFreeComplete,
 		SmallFirst: qOrder.smallBytes, // GONZBD-157
@@ -741,9 +765,9 @@ func start(ctx context.Context, cfg config.Config, st *store.Store, srv *httpser
 		},
 		Activity: actv.svc, Logs: logRing, Notify: actv.disp, Integrations: actv.ints, // GONZBD-135, GONZBD-211
 		Backups: backups, BackupDestinations: destRepo, BackupUploader: uploader, Reauth: authSvc.Reauthenticate, Clients: clientSeen, Watch: watchCtl, ConfigWatchDir: cfg.WatchDir, DirectUnpackDefault: cfg.DirectUnpack,
-		Stats: statsSvc,
+		Stats: statsSvc, Providers: providers, Forecasts: forecasts,
 		// GONZBD-155: "Forget server statistics" also clears the servers' counters and what the tuner learned.
-		StatsResetters: []api.StatsResetter{api.ResetFunc(mgr.ResetCounters), api.ResetFunc(a.tuner.ResetLearning)},
+		StatsResetters: []api.StatsResetter{api.ResetFunc(mgr.ResetCounters), api.ResetFunc(a.tuner.ResetLearning), api.ResetFunc(providers.Reset)},
 		// GONZBD-154: the General, Network and About panes.
 		Runtime: api.Runtime{Listen: cfg.Listen, BaseURL: cfg.BaseURL, PublicURL: cfg.PublicURL,
 			TrustedProxies: cfg.TrustedProxies, Provisioned: cfg.Provisioned},
@@ -852,6 +876,8 @@ func start(ctx context.Context, cfg config.Config, st *store.Store, srv *httpser
 	a.goRun(logger, "metrics", func() error { tele.sampler.Run(ctx); return nil })            // GONZBD-81
 	a.goRun(logger, "statistics", func() error { return statsSvc.Run(ctx) })                  // GONZBD-133
 	a.goRun(logger, "stage-counts", func() error { return stageCounts.Run(ctx) })             // GONZBD-159
+	a.goRun(logger, "providers", func() error { return providers.Run(ctx) })                  // GONZBD-204
+	a.goRun(logger, "forecasts", func() error { return forecasts.Run(ctx) })                  // GONZBD-203
 	a.goRun(logger, "storage", func() error { nativeAPI.RunStorageMonitor(ctx); return nil }) // GONZBD-127
 	engCtx, engStop := context.WithCancel(ctx)
 	a.engStop = engStop
