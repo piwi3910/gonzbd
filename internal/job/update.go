@@ -6,6 +6,8 @@ import (
 	"errors"
 	"fmt"
 	"time"
+
+	"github.com/piwi3910/gonzbd/internal/owner"
 )
 
 // Update is a set of job fields to change together; nil fields stay as they
@@ -75,8 +77,9 @@ func (r *Repo) Update(ctx context.Context, id string, u Update) (err error) {
 		if sets == "" {
 			add("updated_at", ts(r.now()))
 		}
+		cond, cargs := ownerCond(ctx)
 		//nolint:gosec // sets is built from fixed column names with ? placeholders; values are bound
-		res, err := tx.ExecContext(ctx, `UPDATE jobs SET `+sets+` WHERE id = ?`, append(args, id)...)
+		res, err := tx.ExecContext(ctx, `UPDATE jobs SET `+sets+` WHERE id = ?`+cond, append(append(args, id), cargs...)...)
 		if err != nil {
 			return err
 		}
@@ -93,7 +96,8 @@ func (r *Repo) Update(ctx context.Context, id string, u Update) (err error) {
 // when no timer is set. It returns ErrNotFound for an unknown job.
 func (r *Repo) PausedUntil(ctx context.Context, id string) (t time.Time, ok bool, err error) {
 	var v string
-	err = r.s.Read().QueryRowContext(ctx, `SELECT paused_until FROM jobs WHERE id = ?`, id).Scan(&v)
+	cond, cargs := ownerCond(ctx)
+	err = r.s.Read().QueryRowContext(ctx, `SELECT paused_until FROM jobs WHERE id = ?`+cond, append([]any{id}, cargs...)...).Scan(&v)
 	if errors.Is(err, sql.ErrNoRows) {
 		return time.Time{}, false, ErrNotFound
 	}
@@ -113,6 +117,9 @@ func (r *Repo) PausedUntil(ctx context.Context, id string) (t time.Time, ok bool
 func (r *Repo) SetPausedUntil(ctx context.Context, id string, t time.Time) (err error) {
 	defer r.notifyOK(ctx, id, &err)
 	return r.s.Tx(ctx, func(tx *sql.Tx) error {
+		if err := visibleIn(ctx, tx, id); err != nil {
+			return err
+		}
 		var cur string
 		if err := tx.QueryRowContext(ctx, `SELECT state FROM jobs WHERE id = ?`, id).Scan(&cur); errors.Is(err, sql.ErrNoRows) {
 			return ErrNotFound
@@ -141,6 +148,8 @@ func (r *Repo) ResumeDue(ctx context.Context, now time.Time) ([]string, error) {
 	if err != nil {
 		return nil, fmt.Errorf("job: due resumes: %w", err)
 	}
+	// The timer is the system's: it resumes every job whose time came, whoever owns it.
+	ctx = owner.Unscoped(ctx)
 	var ids []string
 	for rows.Next() {
 		var id string

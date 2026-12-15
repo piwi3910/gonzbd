@@ -2809,3 +2809,109 @@ for (const theme of ["dark", "light"] as Theme[]) {
     });
   }
 }
+
+// The user role (GONZBD-241, GONZBD-ADR-20): who owns each job, the categories a user may use, and
+// the narrow shell a user gets.
+const chip = (page: Page, owner: string) =>
+  page.locator(".gz-chip--owner", { hasText: owner }).first();
+
+const ownedQueue = (kind: "admin" | "user") => {
+  const rows = [
+    { owner_id: 2, owner: "alice" },
+    { owner_id: 3, owner: "bob" },
+    { owner_id: 0 },
+  ];
+  const jobs = (queueJobs as Record<string, unknown>[])
+    .slice(0, 3)
+    .map((j, i) => ({ ...j, ...rows[i] }));
+  return {
+    total: jobs.length,
+    limit: 50,
+    offset: 0,
+    jobs,
+    owners:
+      kind === "admin"
+        ? [
+            { id: 0, name: "" },
+            { id: 2, name: "alice" },
+            { id: 3, name: "bob" },
+          ]
+        : [],
+  };
+};
+
+for (const theme of ["dark", "light"] as Theme[]) {
+  test(`queue / ${theme} an admin sees who owns each job and filters by owner, and it is axe clean`, async ({
+    page,
+  }) => {
+    // An owner chip or a filter without a name, or one that fails contrast in either theme, fails here.
+    await open(page, theme, "#/queue");
+    const asked: string[] = [];
+    await page.route("**/api/v1/queue?*", (route) => {
+      asked.push(new URL(route.request().url()).search);
+      return route.fulfill({
+        status: 200,
+        contentType: "application/json",
+        body: JSON.stringify(ownedQueue("admin")),
+      });
+    });
+    await page.reload();
+    await expect(chip(page, "alice")).toBeVisible();
+    await expect(chip(page, "bob")).toBeVisible();
+    await expect(chip(page, "System")).toBeVisible();
+    await audit(page);
+    await shot(page, "queue-owners", theme);
+    await page.getByRole("combobox", { name: "Owner" }).selectOption("bob");
+    await expect
+      .poll(() => asked.some((s) => s.includes("owner=3")))
+      .toBe(true);
+  });
+
+  test(`queue / ${theme} a user has the queue, the history and the account, and it is axe clean`, async ({
+    page,
+  }) => {
+    // A pause-everything button, a settings page or an owner column a user cannot use, or an axe violation, fails here.
+    await open(page, theme, "#/queue", "user");
+    await page.route("**/api/v1/queue?*", (route) =>
+      route.fulfill({
+        status: 200,
+        contentType: "application/json",
+        body: JSON.stringify(ownedQueue("user")),
+      }),
+    );
+    await page.reload();
+    const nav = page.getByRole("navigation").first();
+    await expect(nav.getByText("Queue", { exact: true })).toBeVisible();
+    await expect(nav.getByText("History", { exact: true })).toBeVisible();
+    await expect(nav.getByText("Account", { exact: true })).toBeVisible();
+    await expect(nav.getByText("Settings", { exact: true })).toHaveCount(0);
+    await expect(nav.getByText("Servers", { exact: true })).toHaveCount(0);
+    await expect(page.getByRole("button", { name: "Pause all" })).toHaveCount(
+      0,
+    );
+    await expect(page.getByRole("combobox", { name: "Owner" })).toHaveCount(0);
+    await expect(page.getByText("User", { exact: true })).toBeVisible();
+    await audit(page);
+    await shot(page, "queue-user", theme);
+    await page.goto("/#/servers");
+    await expect(page).toHaveURL(/#\/queue$/);
+  });
+
+  test(`settings users / ${theme} the user role with the categories it may use is axe clean`, async ({
+    page,
+  }) => {
+    // A category list without labels, or a role the dialog does not offer, fails here.
+    await open(page, theme, "#/settings/users");
+    await page.getByRole("button", { name: "Invite user" }).click();
+    const invite = page.getByRole("dialog", { name: "Invite user" });
+    await invite.getByLabel("Role").selectOption("user");
+    await expect(
+      invite.getByRole("group", { name: "Categories they may use" }),
+    ).toBeVisible();
+    await expect(
+      invite.getByRole("checkbox", { name: "No category (the default)" }),
+    ).toBeChecked();
+    await audit(page);
+    await shot(page, "users-invite-user-role", theme);
+  });
+}

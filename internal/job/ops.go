@@ -5,7 +5,10 @@ import (
 	"database/sql"
 	"errors"
 	"fmt"
+	"slices"
 	"strings"
+
+	"github.com/piwi3910/gonzbd/internal/owner"
 )
 
 // QueueStates are the non-terminal states: jobs in them are in the queue.
@@ -20,7 +23,7 @@ var HistoryStates = []State{Completed, Failed, Cancelled}
 
 // queueOrderSQL lists the queue in order; the placeholders are fixed at init.
 var queueOrderSQL = strings.Join([]string{
-	`SELECT id, position FROM jobs WHERE state IN (`,
+	`SELECT id, position, owner_id FROM jobs WHERE state IN (`,
 	strings.TrimSuffix(strings.Repeat(`?,`, len(QueueStates)), `,`),
 	`) ORDER BY position, created_at, id`,
 }, "")
@@ -34,6 +37,10 @@ func (f ListFilter) where() (string, []any) {
 		for _, s := range f.States {
 			args = append(args, string(s))
 		}
+	}
+	if f.Owner != nil {
+		conds = append(conds, `owner_id = ?`)
+		args = append(args, *f.Owner)
 	}
 	if f.Search != "" {
 		esc := strings.NewReplacer(`\`, `\\`, `%`, `\%`, `_`, `\_`).Replace(f.Search)
@@ -61,6 +68,7 @@ func (f ListFilter) where() (string, []any) {
 
 // Count returns how many jobs match f, ignoring Limit and Offset.
 func (r *Repo) Count(ctx context.Context, f ListFilter) (int, error) {
+	f = scopeFilter(ctx, f)
 	where, args := f.where()
 	var n int
 	if err := r.s.Read().QueryRowContext(ctx, `SELECT COUNT(*) FROM jobs`+where, args...).Scan(&n); err != nil {
@@ -91,7 +99,7 @@ func (r *Repo) SubmitBatch(ctx context.Context, jobs []NewJob) ([]Job, error) {
 			j := Job{
 				ID: id, Name: n.Name, Category: n.Category, Priority: n.Priority,
 				State: Queued, Password: n.Password, Bytes: n.Bytes,
-				CreatedAt: now, UpdatedAt: now,
+				CreatedAt: now, UpdatedAt: now, OwnerID: owner.From(ctx).ID,
 			}
 			j.applyIntake(n)
 			hist := [][2]string{{"", string(Submitted)}, {string(Submitted), string(Queued)}}
@@ -145,44 +153,90 @@ func (r *Repo) SubmitBatch(ctx context.Context, jobs []NewJob) ([]Job, error) {
 	return out, nil
 }
 
+// qentry is a job in queue order, with its place and owner.
+type qentry struct {
+	id    string
+	pos   int64
+	owner int64
+}
+
+// readQueue reads the whole queue in order. The order is global; a scoped actor reorders only
+// through permute, which leaves everyone else's jobs where they are.
+func readQueue(ctx context.Context, tx *sql.Tx) ([]qentry, error) {
+	rows, err := tx.QueryContext(ctx, queueOrderSQL, queueStateArgs()...)
+	if err != nil {
+		return nil, err
+	}
+	var q []qentry
+	for rows.Next() {
+		var e qentry
+		if err := rows.Scan(&e.id, &e.pos, &e.owner); err != nil {
+			_ = rows.Close()
+			return nil, err
+		}
+		q = append(q, e)
+	}
+	return q, errors.Join(rows.Err(), rows.Close())
+}
+
+// permute applies f to the entries of q that ctx may reorder (all of them, or the actor's own
+// when ctx is scoped) and puts the result back into the places those entries held. A scoped
+// actor therefore reorders its own jobs among themselves and never moves another owner's job,
+// nor jumps ahead of one: "within their own jobs" (GONZBD-ADR-20).
+func permute(ctx context.Context, q []qentry, f func([]qentry) []qentry) []qentry {
+	oid, scoped := owner.Scope(ctx)
+	if !scoped {
+		return f(q)
+	}
+	var slots []int
+	var own []qentry
+	for i, e := range q {
+		if e.owner == oid {
+			slots = append(slots, i)
+			own = append(own, e)
+		}
+	}
+	out := slices.Clone(q)
+	for k, e := range f(own) {
+		out[slots[k]] = e
+	}
+	return out
+}
+
+// renumber writes positions 1..n for q, touching only the rows that change.
+func renumber(ctx context.Context, tx *sql.Tx, q []qentry) error {
+	for i, e := range q {
+		want := int64(i + 1)
+		if e.pos == want {
+			continue
+		}
+		if _, err := tx.ExecContext(ctx, `UPDATE jobs SET position = ? WHERE id = ?`, want, e.id); err != nil {
+			return err
+		}
+	}
+	return nil
+}
+
 // Move places the job at the zero-based position within the queue (jobs in
 // QueueStates, in queue order), clamping to the ends. Queue positions are
-// renumbered 1..n so they stay dense. It returns ErrNotFound for an unknown
-// job and ErrInvalidTransition for a job that is not in the queue.
+// renumbered 1..n so they stay dense. For a scoped actor the position counts among its own
+// jobs only. It returns ErrNotFound for an unknown job (or another owner's, for a scoped
+// actor) and ErrInvalidTransition for a job that is not in the queue.
 func (r *Repo) Move(ctx context.Context, id string, position int) (err error) {
 	defer r.notifyOK(ctx, id, &err)
 	err = r.s.Tx(ctx, func(tx *sql.Tx) error {
-		args := make([]any, len(QueueStates))
-		for i, s := range QueueStates {
-			args[i] = string(s)
+		if err := visibleIn(ctx, tx, id); err != nil {
+			return err
 		}
-		rows, err := tx.QueryContext(ctx, queueOrderSQL, args...)
+		q, err := readQueue(ctx, tx)
 		if err != nil {
 			return err
 		}
-		type entry struct {
-			id  string
-			pos int64
+		found := false
+		for _, e := range q {
+			found = found || e.id == id
 		}
-		var q []entry
-		for rows.Next() {
-			var e entry
-			if err := rows.Scan(&e.id, &e.pos); err != nil {
-				_ = rows.Close()
-				return err
-			}
-			q = append(q, e)
-		}
-		if err := errors.Join(rows.Err(), rows.Close()); err != nil {
-			return err
-		}
-		from := -1
-		for i, e := range q {
-			if e.id == id {
-				from = i
-			}
-		}
-		if from < 0 {
+		if !found {
 			var st string
 			err := tx.QueryRowContext(ctx, `SELECT state FROM jobs WHERE id = ?`, id).Scan(&st)
 			if errors.Is(err, sql.ErrNoRows) {
@@ -193,20 +247,14 @@ func (r *Repo) Move(ctx context.Context, id string, position int) (err error) {
 			}
 			return fmt.Errorf("%w: %s is not in the queue", ErrInvalidTransition, st)
 		}
-		to := min(max(position, 0), len(q)-1)
-		e := q[from]
-		q = append(q[:from], q[from+1:]...)
-		q = append(q[:to], append([]entry{e}, q[to:]...)...)
-		for i, e := range q {
-			want := int64(i + 1)
-			if e.pos == want {
-				continue
-			}
-			if _, err := tx.ExecContext(ctx, `UPDATE jobs SET position = ? WHERE id = ?`, want, e.id); err != nil {
-				return err
-			}
-		}
-		return nil
+		q = permute(ctx, q, func(q []qentry) []qentry {
+			from := slices.IndexFunc(q, func(e qentry) bool { return e.id == id })
+			to := min(max(position, 0), len(q)-1)
+			e := q[from]
+			q = append(q[:from], q[from+1:]...)
+			return append(q[:to], append([]qentry{e}, q[to:]...)...)
+		})
+		return renumber(ctx, tx, q)
 	})
 	return err
 }
@@ -215,8 +263,10 @@ func (r *Repo) Move(ctx context.Context, id string, position int) (err error) {
 func (r *Repo) SetPriority(ctx context.Context, id string, p int) (err error) {
 	defer r.notifyOK(ctx, id, &err)
 	err = r.s.Tx(ctx, func(tx *sql.Tx) error {
+		cond, cargs := ownerCond(ctx)
+		//nolint:gosec // cond is a fixed fragment with a ? placeholder; the values are bound
 		res, err := tx.ExecContext(ctx,
-			`UPDATE jobs SET priority = ?, updated_at = ? WHERE id = ?`, p, ts(r.now()), id)
+			`UPDATE jobs SET priority = ?, updated_at = ? WHERE id = ?`+cond, append([]any{p, ts(r.now()), id}, cargs...)...)
 		if err != nil {
 			return err
 		}

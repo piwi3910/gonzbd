@@ -245,6 +245,30 @@
   overflow-wrap: anywhere;
 }
 
+/* The categories a user of the user role may add to (GONZBD-241). */
+.gz-set-cats {
+  border: 1px solid var(--az-border);
+  border-radius: 8px;
+  margin: 0;
+  padding: 10px 12px 12px;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  min-width: 0;
+}
+.gz-set-cats legend {
+  font-size: 12px;
+  font-weight: 600;
+  padding: 0 4px;
+}
+.gz-set-cats__list {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  max-height: 160px;
+  overflow: auto;
+}
+
 /* Users (GONZBD-138). */
 .gz-set-form {
   display: flex;

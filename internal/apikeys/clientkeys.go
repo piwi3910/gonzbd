@@ -48,11 +48,25 @@ func ValidClientScope(sc Scope) bool {
 	return false
 }
 
+// ValidOwnedScope reports whether sc can be given to a key a user owns (GONZBD-241): the scopes
+// that act on jobs only. The full key (the SABnzbd API's configuration modes) and the metrics key
+// are not the user's to have; a user's key is limited to the jobs it owns whatever its scope.
+func ValidOwnedScope(sc Scope) bool {
+	switch sc {
+	case ScopeAddOnly, ScopeReadOnly, ScopeOwnJobs, ScopeMCP, ScopeStream, ScopeWidget:
+		return true
+	}
+	return false
+}
+
 // Principal is who a key identifies: its scope and, for a client key, its id.
-// The two SABnzbd keys have no id.
+// The two SABnzbd keys have no id. OwnerID is the user a client key belongs to
+// (GONZBD-241); 0 for a key that is global: the two SABnzbd keys and the keys an
+// admin made for itself.
 type Principal struct {
-	Scope Scope
-	KeyID string
+	Scope   Scope
+	KeyID   string
+	OwnerID int64
 }
 
 // ClientKey describes a client key without its secret.
@@ -65,6 +79,11 @@ type ClientKey struct {
 	LastUsedAt *time.Time `json:"lastUsedAt"`
 	LastClient string     `json:"lastClient"`
 	Enabled    bool       `json:"enabled"`
+	// OwnerID is the user the key belongs to, 0 for a global key (GONZBD-241). The jobs the
+	// key adds belong to that user, and the key sees and changes only those jobs.
+	OwnerID int64 `json:"ownerId"`
+	// Owner is the username of OwnerID; empty for a global key.
+	Owner string `json:"owner"`
 }
 
 // Errors of client key management.
@@ -137,13 +156,14 @@ func checkName(name string) (string, error) {
 	return name, nil
 }
 
-const clientCols = `id, name, scope, prefix, created_at, last_used_at, last_client, enabled`
+const clientCols = `id, name, scope, prefix, created_at, last_used_at, last_client, enabled, COALESCE(owner_id, 0),
+	COALESCE((SELECT username FROM users WHERE users.id = client_keys.owner_id), '')`
 
 func scanClient(row interface{ Scan(...any) error }) (ClientKey, error) {
 	var k ClientKey
 	var scope, created, used string
 	var enabled int
-	if err := row.Scan(&k.ID, &k.Name, &scope, &k.Prefix, &created, &used, &k.LastClient, &enabled); err != nil {
+	if err := row.Scan(&k.ID, &k.Name, &scope, &k.Prefix, &created, &used, &k.LastClient, &enabled, &k.OwnerID, &k.Owner); err != nil {
 		return k, err
 	}
 	k.Scope, k.Enabled = Scope(scope), enabled == 1
@@ -184,12 +204,23 @@ func (r *Repo) GetClient(ctx context.Context, id string) (ClientKey, error) {
 // CreateClient makes a key for a client and returns it with the secret, which
 // is not stored and cannot be shown again.
 func (r *Repo) CreateClient(ctx context.Context, name string, scope Scope) (ClientKey, string, error) {
+	return r.CreateClientFor(ctx, name, scope, 0)
+}
+
+// ErrBadOwner is returned for a key given to a user that does not exist or whose role cannot own one, or with a scope a user's key cannot have.
+var ErrBadOwner = errors.New("apikeys: the owner must be a user with the user role, and its key's scope one that acts on jobs: add_only, read_only, own_jobs_only, mcp, stream or widget")
+
+// CreateClientFor is CreateClient for a key a user owns (ownerID above 0; GONZBD-241).
+func (r *Repo) CreateClientFor(ctx context.Context, name string, scope Scope, ownerID int64) (ClientKey, string, error) {
 	name, err := checkName(name)
 	if err != nil {
 		return ClientKey{}, "", err
 	}
 	if !ValidClientScope(scope) {
 		return ClientKey{}, "", ErrBadScope
+	}
+	if ownerID != 0 && !ValidOwnedScope(scope) {
+		return ClientKey{}, "", ErrBadOwner
 	}
 	key, prefix, err := newClientKey(name)
 	if err != nil {
@@ -215,8 +246,16 @@ func (r *Repo) CreateClient(ctx context.Context, name string, scope Scope) (Clie
 		if n > 0 {
 			return ErrNameInUse
 		}
-		_, err := tx.ExecContext(ctx, `INSERT INTO client_keys(id, name, scope, key_hash, prefix, created_at) VALUES(?,?,?,?,?,?)`,
-			id, name, string(scope), hashKey(key), prefix, now)
+		var owner any
+		if ownerID != 0 {
+			var role string
+			if err := tx.QueryRowContext(ctx, `SELECT role FROM users WHERE id = ?`, ownerID).Scan(&role); err != nil || role != "user" {
+				return ErrBadOwner
+			}
+			owner = ownerID
+		}
+		_, err := tx.ExecContext(ctx, `INSERT INTO client_keys(id, name, scope, key_hash, prefix, created_at, owner_id) VALUES(?,?,?,?,?,?,?)`,
+			id, name, string(scope), hashKey(key), prefix, now, owner)
 		return err
 	})
 	if err != nil {
@@ -332,14 +371,15 @@ func (r *Repo) Identify(ctx context.Context, key string) (Principal, error) {
 		return Principal{Scope: sc}, nil
 	}
 	var id, scope string
-	err = r.st.Read().QueryRowContext(ctx, `SELECT id, scope FROM client_keys WHERE key_hash = ? AND enabled = 1 AND revoked_at = ''`, hashKey(key)).Scan(&id, &scope)
+	var ownerID int64
+	err = r.st.Read().QueryRowContext(ctx, `SELECT id, scope, COALESCE(owner_id, 0) FROM client_keys WHERE key_hash = ? AND enabled = 1 AND revoked_at = ''`, hashKey(key)).Scan(&id, &scope, &ownerID)
 	if errors.Is(err, sql.ErrNoRows) {
 		return Principal{}, nil
 	}
 	if err != nil {
 		return Principal{}, err
 	}
-	return Principal{Scope: Scope(scope), KeyID: id}, nil
+	return Principal{Scope: Scope(scope), KeyID: id, OwnerID: ownerID}, nil
 }
 
 // Touch records that a client key was used by the named client ("Sonarr

@@ -48,6 +48,7 @@ func newActivity(st *store.Store, jobs *job.Repo, bus *events.Bus, mgr *servers.
 		Repo: notify.NewRepo(st), Recorder: svc, Logger: logger,
 		Push: notify.NewPushRepo(st), Job: jobLookup(jobs, completeDir), Proxy: proxy, // GONZBD-154
 		PublicURL: publicURL, Publish: bus.Publish, // GONZBD-207
+		PushVisible: pushVisible(st, jobs), // GONZBD-241
 	})
 	// GONZBD-211: the integrations listen to the same activity themselves; they are not notifications.
 	ints := integrations.NewRunner(integrations.Options{
@@ -203,4 +204,27 @@ func (p *activityParts) onToken(c auth.TokenChange) {
 		Detail: strings.Join(nonEmpty(`"`+c.Name+`" (`+c.Prefix+`, `+c.Scope+`)`, owner, c.IP), " · "), Actor: c.By,
 		TargetType: "api_token",
 	})
+}
+
+// pushVisible is notify.Options.PushVisible (GONZBD-241): a device that subscribed before accounts
+// had roles (user 0), and the devices of admins and viewers, are told everything; the device of a
+// user of the user role is told about the jobs that user owns, and nothing else.
+func pushVisible(st *store.Store, jobs *job.Repo) func(context.Context, int64, notify.Message) bool {
+	return func(ctx context.Context, userID int64, m notify.Message) bool {
+		if userID == 0 {
+			return true
+		}
+		var role string
+		if err := st.Read().QueryRowContext(ctx, `SELECT role FROM users WHERE id = ?`, userID).Scan(&role); err != nil {
+			return false // a device of a user that is gone is told nothing
+		}
+		if role != string(auth.RoleUser) {
+			return true
+		}
+		if m.TargetType != "job" || m.TargetID == "" {
+			return false
+		}
+		o, ok := jobs.OwnerOf(ctx, m.TargetID)
+		return ok && o == userID
+	}
 }

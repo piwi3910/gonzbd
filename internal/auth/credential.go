@@ -7,6 +7,7 @@ import (
 	"strings"
 
 	"github.com/piwi3910/gonzbd/internal/apikeys"
+	"github.com/piwi3910/gonzbd/internal/owner"
 )
 
 // Credentials other than a session cookie on /api/v1 (GONZBD-214, GONZBD-ADR-18): a personal
@@ -57,6 +58,20 @@ type principal struct {
 	// byPlugin marks a plugin's key (GONZBD-197): it has a level, no user, and reaches only
 	// the job and queue calls (see pluginMay).
 	byPlugin bool
+	// keyOwner is the user a client key belongs to (GONZBD-241), nil for a global key.
+	keyOwner *User
+}
+
+// actor is who the request acts for: the user of a token, the owner of a key a user owns, and
+// the system for a global key and a plugin's key (their jobs belong to no person).
+func (p principal) actor() owner.Actor {
+	switch {
+	case p.hasUser:
+		return actorOf(p.user)
+	case p.keyOwner != nil:
+		return actorOf(*p.keyOwner)
+	}
+	return owner.Actor{ID: owner.System}
 }
 
 // CredentialFromContext returns the token or key the middleware authenticated the request with.
@@ -104,6 +119,15 @@ func (s *Service) identify(r *http.Request, secret string, inAuthHeader bool) (p
 	if p.Scope == apikeys.ScopeNone {
 		return principal{}, errUnknownCredential
 	}
+	var keyOwner *User
+	if p.OwnerID != 0 {
+		u, ok := s.userRole(ctx, p.OwnerID)
+		if !ok {
+			return principal{}, errUnknownCredential
+		}
+		u.ID = p.OwnerID
+		keyOwner = &u
+	}
 	cred := Credential{Kind: "key", ID: p.KeyID, Scope: string(p.Scope), Prefix: keyPrefix(secret)}
 	switch {
 	case p.KeyID != "":
@@ -117,7 +141,7 @@ func (s *Service) identify(r *http.Request, secret string, inAuthHeader bool) (p
 	default:
 		cred.Name = "Full API key"
 	}
-	return principal{cred: cred}, nil
+	return principal{cred: cred, keyOwner: keyOwner}, nil
 }
 
 func keyPrefix(s string) string {
@@ -174,7 +198,8 @@ func (s *Service) serveCredential(w http.ResponseWriter, r *http.Request, next h
 	}
 	s.touchCredential(r, p, ip)
 	rec := &statusRecorder{ResponseWriter: w, status: http.StatusOK}
-	next.ServeHTTP(rec, r.WithContext(context.WithValue(r.Context(), principalKey{}, p)))
+	ctx := owner.With(context.WithValue(r.Context(), principalKey{}, p), p.actor())
+	next.ServeHTTP(rec, r.WithContext(ctx))
 	s.audited(r, p, ip, rec.status, false)
 	return true
 }
@@ -184,9 +209,19 @@ func (p principal) allows(method, path string) bool {
 		return pluginMay(p.level, method, path)
 	}
 	if p.hasUser {
-		return levelAllows(p.level, method, path)
+		return levelAllows(p.level, method, path) && (p.user.Role != RoleUser || userMay(method, path))
 	}
-	return keyAllows(apikeys.Scope(p.cred.Scope), method, path)
+	if !keyAllows(apikeys.Scope(p.cred.Scope), method, path) {
+		return false
+	}
+	// A key a user owns reaches what the user may reach, whatever its scope says.
+	switch {
+	case p.keyOwner == nil, p.keyOwner.Role == RoleAdmin:
+		return true
+	case p.keyOwner.Role == RoleUser:
+		return userMay(method, path)
+	}
+	return !stateChanging(method) && viewerMay(method, path)
 }
 
 // refusal words why a credential may not make a call.
@@ -288,7 +323,7 @@ func (s *Service) credentialValid(r *http.Request, secret string, inAuthHeader b
 	if err != nil {
 		return false
 	}
-	return p.allows(http.MethodGet, strings.TrimPrefix(r.URL.Path, s.base))
+	return p.allows(http.MethodGet, strings.TrimPrefix(r.URL.Path, s.base)) && p.actor() == owner.From(r.Context())
 }
 
 // PluginKeyPrefix starts the API key of a plugin (GONZBD-197).

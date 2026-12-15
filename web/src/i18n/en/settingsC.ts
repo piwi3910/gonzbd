@@ -639,4 +639,14 @@ export const settingsC = {
   "settings.thirdPartyEditor.result.works":
     "The address and the credentials work.",
   "settings.thirdPartyEditor.result.eventSent": "A test event was sent.",
+  "settings.usersBox.role.user": "User: adds and manages their own downloads",
+  "settings.usersBox.badge.user": "User",
+  "settings.usersBox.categories": "Categories they may use",
+  "settings.usersBox.categories.hint":
+    "Downloads go to the folder of their category, so you decide where a user's files end up.",
+  "settings.usersBox.categories.default": "No category (the default)",
+  "settings.usersBox.categories.none":
+    "With none ticked, this user cannot add a download.",
+  "settings.usersBox.categoriesCount":
+    "{count, plural, =0 {No categories} one {# category} other {# categories}}",
 } as const;

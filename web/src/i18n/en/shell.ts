@@ -308,4 +308,6 @@ export const shell = {
   "prefs.cards.completed.sub": "Jobs and bytes against yesterday",
   "prefs.cards.health.label": "Article health",
   "prefs.cards.health.sub": "Share of articles found",
+  "shell.app.roleUser": "User",
+  "app.route.account": "Account",
 } as const;

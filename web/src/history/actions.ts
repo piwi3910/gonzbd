@@ -29,6 +29,8 @@ export interface HistoryFilter {
   to: string;
   /** List the archive instead of the history. */
   archived?: boolean;
+  /** Only the jobs of one owner: a user's id, or "system" (an admin's filter). */
+  owner?: string;
 }
 
 export interface HistoryQuery extends HistoryFilter {
@@ -47,6 +49,7 @@ function params(f: HistoryFilter, withOutcome = true): URLSearchParams {
   if (f.from) p.set("from", f.from);
   if (f.to) p.set("to", f.to);
   if (f.archived) p.set("archived", "true");
+  if (f.owner) p.set("owner", f.owner);
   return p;
 }
 

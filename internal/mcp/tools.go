@@ -15,6 +15,7 @@ import (
 	"strings"
 
 	"github.com/piwi3910/gonzbd/internal/auth"
+	"github.com/piwi3910/gonzbd/internal/owner"
 )
 
 // Backend runs the read-only calls of the tools: it answers a GET of a path on the native API.
@@ -43,6 +44,13 @@ func (b HandlerBackend) Get(ctx context.Context, path string) (status int, body 
 		}
 	}()
 	ctx = auth.WithLevel(ctx, auth.LevelRead)
+	if _, scoped := owner.Scope(ctx); scoped {
+		// The middleware is not in front of this call, so the user role's list of reads is applied here.
+		route, _, _ := strings.Cut(path, "?")
+		if !auth.UserMay(http.MethodGet, route) {
+			return http.StatusForbidden, []byte(`{"error":"this account may not read that"}`), nil
+		}
+	}
 	req := httptest.NewRequestWithContext(ctx, http.MethodGet, path, http.NoBody)
 	req.RemoteAddr = "127.0.0.1:0"
 	rec := httptest.NewRecorder()

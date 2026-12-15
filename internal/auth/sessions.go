@@ -3,6 +3,8 @@ package auth
 import (
 	"database/sql"
 	"net/http"
+
+	"github.com/piwi3910/gonzbd/internal/owner"
 )
 
 // The signed-in user's own sessions: where they are signed in, and a way to
@@ -34,8 +36,11 @@ func (s *Service) SessionValid(r *http.Request) bool {
 	if secret, inHeader := bearer(r); secret != "" && s.credentialValid(r, secret, inHeader) {
 		return true // a token or key stream (GONZBD-214)
 	}
-	_, ok := s.lookupSession(r)
-	return ok
+	sess, ok := s.lookupSession(r)
+	// A stream the account's role changed under ends too, so that the stream reconnects with the
+	// view of the new role: a user made admin sees more, an admin made user must stop seeing it
+	// (GONZBD-241).
+	return ok && actorOf(sess.user) == owner.From(r.Context())
 }
 
 func (s *Service) listSessions(w http.ResponseWriter, r *http.Request) {

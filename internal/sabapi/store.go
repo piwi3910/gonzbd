@@ -2,12 +2,14 @@ package sabapi
 
 import (
 	"context"
+	"crypto/sha256"
 	"database/sql"
 	"errors"
 	"fmt"
 	"strings"
 
 	"github.com/piwi3910/gonzbd/internal/job"
+	"github.com/piwi3910/gonzbd/internal/owner"
 	"github.com/piwi3910/gonzbd/internal/store"
 )
 
@@ -18,7 +20,8 @@ type StoreHistory struct{ St *store.Store }
 // OutputPath implements History.
 func (h StoreHistory) OutputPath(ctx context.Context, id string) (string, error) {
 	var p string
-	err := h.St.Read().QueryRowContext(ctx, `SELECT output_path FROM jobs WHERE id = ?`, id).Scan(&p)
+	cond, cargs := owner.Cond(ctx)
+	err := h.St.Read().QueryRowContext(ctx, `SELECT output_path FROM jobs WHERE id = ?`+cond, append([]any{id}, cargs...)...).Scan(&p)
 	if errors.Is(err, sql.ErrNoRows) {
 		return "", job.ErrNotFound
 	}
@@ -32,7 +35,8 @@ func (h StoreHistory) OutputPath(ctx context.Context, id string) (string, error)
 // a job whose output folder is its own.
 func (h StoreHistory) OutputFiles(ctx context.Context, id string) ([]string, error) {
 	var f string
-	err := h.St.Read().QueryRowContext(ctx, `SELECT output_files FROM jobs WHERE id = ?`, id).Scan(&f)
+	cond, cargs := owner.Cond(ctx)
+	err := h.St.Read().QueryRowContext(ctx, `SELECT output_files FROM jobs WHERE id = ?`+cond, append([]any{id}, cargs...)...).Scan(&f)
 	if errors.Is(err, sql.ErrNoRows) {
 		return nil, job.ErrNotFound
 	}
@@ -53,7 +57,14 @@ func (h StoreHistory) Version(ctx context.Context) (string, error) {
 	if err != nil {
 		return "", fmt.Errorf("sabapi: history version: %w", err)
 	}
-	return fmt.Sprintf("%d/%d/%d/%d/%d", seq, n, silent, silentSum, arch), nil
+	v := fmt.Sprintf("%d/%d/%d/%d/%d", seq, n, silent, silentSum, arch)
+	if id, scoped := owner.Scope(ctx); scoped {
+		// The fingerprint must not tell another owner's counts, and a cache keyed by it must not
+		// hand one owner another's page (GONZBD-241).
+		sum := sha256.Sum256([]byte(v))
+		return fmt.Sprintf("%x/o%d", sum[:6], id), nil
+	}
+	return v, nil
 }
 
 // OutputPaths returns the published output of each listed job ("" before
@@ -67,8 +78,9 @@ func (h StoreHistory) OutputPaths(ctx context.Context, ids []string) (map[string
 		for i, id := range chunk {
 			args[i] = id
 		}
+		cond, cargs := owner.Cond(ctx)
 		rows, err := h.St.Read().QueryContext(ctx,
-			`SELECT id, output_path FROM jobs WHERE id IN (?`+strings.Repeat(",?", len(chunk)-1)+`)`, args...)
+			`SELECT id, output_path FROM jobs WHERE id IN (?`+strings.Repeat(",?", len(chunk)-1)+`)`+cond, append(args, cargs...)...)
 		if err != nil {
 			return nil, fmt.Errorf("sabapi: output paths: %w", err)
 		}
@@ -94,9 +106,11 @@ func (h StoreHistory) OutputPaths(ctx context.Context, ids []string) (map[string
 // completed, failed or cancelled are left alone.
 func (h StoreHistory) Delete(ctx context.Context, id string) error {
 	return h.St.Tx(ctx, func(tx *sql.Tx) error {
+		cond, cargs := owner.Cond(ctx)
+		//nolint:gosec // cond is a fixed fragment with a ? placeholder; the values are bound
 		_, err := tx.ExecContext(ctx,
-			`DELETE FROM jobs WHERE id = ? AND state IN (?, ?, ?)`,
-			id, string(job.Completed), string(job.Failed), string(job.Cancelled))
+			`DELETE FROM jobs WHERE id = ? AND state IN (?, ?, ?)`+cond,
+			append([]any{id, string(job.Completed), string(job.Failed), string(job.Cancelled)}, cargs...)...)
 		return err
 	})
 }

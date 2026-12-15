@@ -28,4 +28,9 @@ export const nlCommon = {
   "common.status": "Status",
   "common.test": "Testen",
   "common.tryAgain": "Probeer het opnieuw",
+  "common.owner.system": "Systeem",
+  "common.owner.unknown": "Verwijderde gebruiker",
+  "common.owner.all": "Alle eigenaren",
+  "common.owner.filter": "Eigenaar",
+  "common.owner.addedBy": "Toegevoegd door {name}",
 } satisfies Record<keyof typeof common, string>;

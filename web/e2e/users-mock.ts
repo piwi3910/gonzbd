@@ -42,6 +42,17 @@ const users = [
     hasToken: true,
     lastSignInAt: ago(3 * HOUR),
   },
+  {
+    id: 4,
+    username: "Alice",
+    email: "alice@watteel.com",
+    role: "user",
+    totp: false,
+    passkeys: 0,
+    createdAt: ago(10 * DAY),
+    lastSeenAt: ago(HOUR),
+    allowedCategories: ["*", "tv"],
+  },
 ];
 
 const kioskToken = {

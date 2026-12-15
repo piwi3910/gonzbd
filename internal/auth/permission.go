@@ -73,8 +73,11 @@ func ParseScope(s string) (Level, bool) {
 }
 
 func roleLevel(r Role) Level {
-	if r == RoleAdmin {
+	switch r {
+	case RoleAdmin:
 		return LevelAdmin
+	case RoleUser:
+		return LevelWrite
 	}
 	return LevelRead
 }

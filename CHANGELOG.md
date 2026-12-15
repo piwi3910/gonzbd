@@ -8,6 +8,23 @@ All notable changes to gonzbd are recorded here. The format follows
 
 ### Added
 
+- A user role that owns its downloads (GONZBD-241, GONZBD-ADR-20). Between viewer and admin there
+  is now **user**: it adds downloads (in the interface, with its own tokens and with the per-app
+  keys an admin gives it), and sees, pauses, resumes, retries, reorders among its own jobs,
+  cancels and deletes the history of its own jobs only. Another user's jobs are not in its queue,
+  history, job pages (`404`), search, statistics, event stream, widget, MCP answers or SABnzbd API
+  answers. It changes no setting, server, other user, plugin, backup or integration, reads no
+  secret, and cannot choose where a download goes. Admins pick the categories each
+  user may use (a submission to another is refused with 403 and the reason), see the owner of every
+  job and can filter the queue and the history by owner. Jobs a global key adds, the watched
+  folder and RSS belong to the _system_; existing jobs go to the admin who added them when there
+  is exactly one admin, else to the system. A user's web push devices get the events of its own
+  jobs only; the admin's channels and integrations still get everything. The ownership filter is
+  one mechanism in the job store, not a check per handler, and `TestNoOwnershipLeak` probes every
+  registered route. Additive API (ADR-18): the role `user` and `allowedCategories` on users,
+  `owner_id` and `owner` on jobs, `ownerId` and `owner` on per-app keys, `?owner=` on the queue and
+  the history; the existing fields and values are unchanged. Migrations 0375 to 0377.
+
 - Buttons on web push notifications (GONZBD-239). A failed job's notification offers Retry and
   Open, a finished job's Open and Remove from history (the history entry only; the output files
   are never touched), and a queue paused by hand or on a timer offers Resume and Open. A tap

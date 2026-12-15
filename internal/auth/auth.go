@@ -28,6 +28,7 @@ import (
 
 	"github.com/piwi3910/gonzbd/internal/apikeys"
 	"github.com/piwi3910/gonzbd/internal/httpserver"
+	"github.com/piwi3910/gonzbd/internal/owner"
 	"github.com/piwi3910/gonzbd/internal/store"
 )
 
@@ -135,7 +136,8 @@ type Service struct {
 	failures   *buckets // per address, for credentials nobody holds
 	onAPICall  func(APICall)
 	onToken    func(TokenChange)
-	signer     *StreamSigner // signed stream links (GONZBD-205)
+	signer     *StreamSigner     // signed stream links (GONZBD-205)
+	cats       *owner.Categories // the categories each user may use (GONZBD-241)
 	touchMu    sync.Mutex
 	touched    map[string]time.Time // last use of each token written to the database
 	dummyOnce  sync.Once
@@ -180,6 +182,7 @@ func New(st *store.Store, o Options) *Service {
 	s.keys, s.onAPICall, s.onToken, s.touched = o.Keys, o.OnAPICall, o.OnToken, map[string]time.Time{}
 	s.pluginKeys = o.PluginKeys
 	s.signer = s.loadStreamSigner()
+	s.cats = owner.NewCategories(st)
 	rate, burst := o.RatePerSecond, float64(o.RateBurst)
 	if rate <= 0 {
 		rate = DefaultRate
@@ -192,12 +195,14 @@ func New(st *store.Store, o Options) *Service {
 	return s
 }
 
-// Role is what a user may do: admins change anything, viewers read.
+// Role is what a user may do: admins change anything, users add downloads and manage their own
+// (GONZBD-241), viewers read.
 type Role string
 
 // Roles.
 const (
 	RoleAdmin  Role = "admin"
+	RoleUser   Role = "user"
 	RoleViewer Role = "viewer"
 )
 
@@ -305,7 +310,14 @@ func (s *Service) Middleware(next http.Handler) http.Handler {
 			return
 		}
 		// The one place roles are enforced: no handler checks them itself.
-		if sess.user.Role != RoleAdmin && !viewerMay(r.Method, path) {
+		switch {
+		case sess.user.Role == RoleAdmin:
+		case sess.user.Role == RoleUser:
+			if !userMay(r.Method, path) {
+				writeError(w, http.StatusForbidden, "this account may add and manage its own downloads only: it cannot change settings, servers, accounts or anything else")
+				return
+			}
+		case !viewerMay(r.Method, path):
 			writeError(w, http.StatusForbidden, "this account is read-only: viewers cannot change anything")
 			return
 		}
@@ -314,7 +326,8 @@ func (s *Service) Middleware(next http.Handler) http.Handler {
 				http.SetCookie(w, s.cookie(r, c.Value, s.cookieAge(sess.remember)))
 			}
 		}
-		next.ServeHTTP(w, r.WithContext(context.WithValue(r.Context(), ctxKey{}, sess)))
+		ctx := context.WithValue(r.Context(), ctxKey{}, sess)
+		next.ServeHTTP(w, r.WithContext(owner.With(ctx, actorOf(sess.user))))
 	})
 }
 

@@ -6,6 +6,7 @@ import (
 	"time"
 
 	"github.com/piwi3910/gonzbd/internal/job"
+	"github.com/piwi3910/gonzbd/internal/owner"
 )
 
 // Blocked names the first job the queue cannot advance and why.
@@ -74,11 +75,24 @@ func postState(s job.State) bool {
 }
 
 func (t *Tracker) db(ctx context.Context) (dbPart, error) {
+	if _, scoped := owner.Scope(ctx); scoped {
+		return t.dbRead(ctx) // the cache holds the whole queue's numbers
+	}
 	t.cmu.Lock()
 	defer t.cmu.Unlock()
 	if t.cvalid && t.now().Sub(t.cached) < cacheTTL {
 		return t.cache, nil
 	}
+	d, err := t.dbRead(ctx)
+	if err != nil {
+		return dbPart{}, err
+	}
+	t.cache, t.cached, t.cvalid = d, t.now(), true
+	return d, nil
+}
+
+// dbRead reads the database part for the scope of ctx.
+func (t *Tracker) dbRead(ctx context.Context) (dbPart, error) {
 	totals, err := t.o.Jobs.QueueTotals(ctx)
 	if err != nil {
 		return dbPart{}, err
@@ -105,7 +119,6 @@ func (t *Tracker) db(ctx context.Context) (dbPart, error) {
 			}
 		}
 	}
-	t.cache, t.cached, t.cvalid = d, t.now(), true
 	return d, nil
 }
 
@@ -121,6 +134,7 @@ func (t *Tracker) fillInfo(ctx context.Context) {
 		}
 	}
 	t.mu.Unlock()
+	ctx = owner.Unscoped(ctx) // the tracker knows every job; Summary filters by owner
 	for _, id := range ids {
 		j, err := t.o.Jobs.Get(ctx, id)
 		if err != nil {
@@ -129,6 +143,30 @@ func (t *Tracker) fillInfo(ctx context.Context) {
 		t.mu.Lock()
 		if e := t.m[id]; e != nil {
 			e.state, e.jobBytes = j.State, j.Bytes
+			e.owner, e.haveOwner = j.OwnerID, true
+		}
+		t.mu.Unlock()
+	}
+}
+
+// fillOwners learns the owner of the tracked jobs whose owner is not known yet.
+func (t *Tracker) fillOwners(ctx context.Context) {
+	var ids []string
+	t.mu.Lock()
+	for id, e := range t.m {
+		if !e.haveOwner {
+			ids = append(ids, id)
+		}
+	}
+	t.mu.Unlock()
+	for _, id := range ids {
+		o, ok := t.o.Jobs.OwnerOf(ctx, id)
+		if !ok {
+			continue
+		}
+		t.mu.Lock()
+		if e := t.m[id]; e != nil {
+			e.owner, e.haveOwner = o, true
 		}
 		t.mu.Unlock()
 	}
@@ -163,9 +201,16 @@ func (t *Tracker) Summary(ctx context.Context) (Summary, error) {
 	// Replace the declared size of the jobs the engine reported on by what
 	// they have left, which excludes recovery volumes it never fetches.
 	t.fillInfo(ctx)
+	me, scoped := owner.Scope(ctx)
+	if scoped {
+		t.fillOwners(ctx)
+	}
 	now := t.now()
 	t.mu.Lock()
 	for _, e := range t.m {
+		if scoped && (!e.haveOwner || e.owner != me) {
+			continue
+		}
 		declared := max(e.jobBytes, e.p.BytesTotal)
 		left := max(e.p.BytesTotal-e.p.BytesDone, 0)
 		switch {

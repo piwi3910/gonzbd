@@ -11,6 +11,7 @@ import (
 
 	"github.com/piwi3910/gonzbd/internal/categories"
 	"github.com/piwi3910/gonzbd/internal/engine"
+	"github.com/piwi3910/gonzbd/internal/intake"
 	"github.com/piwi3910/gonzbd/internal/job"
 	"github.com/piwi3910/gonzbd/internal/settings"
 )
@@ -183,6 +184,15 @@ func (a *API) resolveCategory(w http.ResponseWriter, ctx context.Context, name s
 	label = c.Name
 	if label == categories.Default {
 		label = ""
+	}
+	if err := a.intake.CheckCategory(ctx, label); err != nil {
+		var in *intake.InputError
+		if errors.As(err, &in) {
+			writeErr(w, http.StatusForbidden, in.Title, in.Detail)
+		} else {
+			a.fail(w, err)
+		}
+		return "", "", false
 	}
 	return label, dir, true
 }

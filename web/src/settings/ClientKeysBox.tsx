@@ -1,5 +1,5 @@
 import { t } from "../i18n/index.ts";
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { api } from "../api/client.ts";
 import {
   Button,
@@ -18,7 +18,18 @@ import {
   scopeCan,
   type ClientKey,
   type ClientScope,
+  type UserRow,
 } from "./users.ts";
+
+/** The scopes a key a user owns can have: the ones that act on jobs. */
+const OWNED_SCOPES: ClientScope[] = [
+  "add_only",
+  "read_only",
+  "own_jobs_only",
+  "mcp",
+  "stream",
+  "widget",
+];
 
 interface Shown {
   name: string;
@@ -99,8 +110,26 @@ function NewKey({
 }) {
   const [name, setName] = useState("");
   const [scope, setScope] = useState<ClientScope>("own_jobs_only");
+  // A key can belong to a user of the user role (GONZBD-ADR-20): its jobs are that user's.
+  const [owner, setOwner] = useState("");
+  const [users, setUsers] = useState<UserRow[]>([]);
+  useEffect(() => {
+    let off = false;
+    api<{ users: UserRow[] }>("/api/v1/users").then(
+      (r) => {
+        if (!off) setUsers((r.users ?? []).filter((u) => u.role === "user"));
+      },
+      () => undefined,
+    );
+    return () => {
+      off = true;
+    };
+  }, []);
   const [error, setError] = useState("");
   const [busy, setBusy] = useState(false);
+  const scopes = owner
+    ? SCOPES.filter((s) => OWNED_SCOPES.includes(s.value))
+    : SCOPES;
 
   async function save() {
     if (!name.trim()) return setError(t("settings.clientKeysBox.nameRequired"));
@@ -110,7 +139,11 @@ function NewKey({
       onDone(
         await api<ClientKey & { key: string }>("/api/v1/apikeys", {
           method: "POST",
-          body: { name: name.trim(), scope },
+          body: {
+            name: name.trim(),
+            scope: scopes.some((s) => s.value === scope) ? scope : "add_only",
+            ownerId: owner ? Number(owner) : undefined,
+          },
         }),
       );
     } catch (e) {
@@ -144,10 +177,26 @@ function NewKey({
           value={name}
           onChange={(e) => setName(e.target.value)}
         />
+        {users.length > 0 && (
+          <Select
+            label={t("settings.clientKeysBox.owner")}
+            options={[
+              { value: "", label: t("settings.clientKeysBox.owner.none") },
+              ...users.map((u) => ({ value: String(u.id), label: u.username })),
+            ]}
+            value={owner}
+            hint={
+              owner
+                ? t("settings.clientKeysBox.owner.hint")
+                : t("settings.clientKeysBox.owner.noneHint")
+            }
+            onChange={(e) => setOwner(e.target.value)}
+          />
+        )}
         <Select
           label={t("settings.clientKeysBox.can")}
-          options={SCOPES.map((s) => ({ value: s.value, label: s.label }))}
-          value={scope}
+          options={scopes.map((s) => ({ value: s.value, label: s.label }))}
+          value={scopes.some((s) => s.value === scope) ? scope : "add_only"}
           onChange={(e) => setScope(e.target.value as ClientScope)}
         />
         {error && (
@@ -305,6 +354,13 @@ export function ClientKeysBox({ push }: { push: Push }) {
                   <tr key={k.id} className="az-table__row--click">
                     <td>
                       <span className="az-table__primary">{k.name}</span>
+                      {k.owner && (
+                        <small>
+                          {t("settings.clientKeysBox.ownedBy", {
+                            name: k.owner,
+                          })}
+                        </small>
+                      )}
                     </td>
                     <td>
                       <span className="gz-mono" style={{ fontSize: 12 }}>

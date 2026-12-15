@@ -9,6 +9,7 @@ import (
 	"github.com/piwi3910/gonzbd/internal/categories"
 	"github.com/piwi3910/gonzbd/internal/intake"
 	"github.com/piwi3910/gonzbd/internal/job"
+	"github.com/piwi3910/gonzbd/internal/owner"
 )
 
 func (a *API) categoryRoutes(h func(string, http.HandlerFunc)) {
@@ -36,6 +37,23 @@ func (a *API) listCategories(w http.ResponseWriter, r *http.Request) {
 	if err != nil {
 		a.fail(w, err)
 		return
+	}
+	if _, scoped := owner.Scope(r.Context()); scoped {
+		// A user sees the categories it may add to, by name: the folders and the rest are the admin's.
+		var mine []categories.Category
+		for _, c := range cs {
+			label := c.Name
+			if label == categories.Default {
+				label = ""
+			}
+			if a.intake.CheckCategory(r.Context(), label) == nil {
+				mine = append(mine, categories.Category{Name: c.Name, PostProcess: c.PostProcess, MatchPatterns: []string{}, Aliases: []string{}})
+			}
+		}
+		cs = mine
+		if cs == nil {
+			cs = []categories.Category{}
+		}
 	}
 	writeJSON(w, http.StatusOK, struct {
 		Categories []categories.Category `json:"categories"`

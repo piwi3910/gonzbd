@@ -5,8 +5,11 @@ detailed pages rather than repeating them.
 
 ## Authentication
 
-- The first visit creates the admin account. There are **admins** and
-  read-only **viewers**; the role check is one middleware.
+- The first visit creates the admin account. There are **admins**, **users**
+  who add downloads and see and manage only their own, and read-only
+  **viewers**; the role check is one middleware, and the ownership filter that
+  keeps a user to its own jobs is in the job store, not in each handler (see
+  [Users and API keys](users.md)).
 - Passwords are stored hashed. Failed sign-ins are rate limited per address.
 - **TOTP** two-factor codes (RFC 6238) with one-time recovery codes, and
   **passkeys** (WebAuthn) are supported. Passkeys need a stable address: set

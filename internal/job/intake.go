@@ -9,6 +9,7 @@ import (
 	"time"
 
 	nzbdoc "github.com/piwi3910/gonzbd/internal/nzb"
+	"github.com/piwi3910/gonzbd/internal/owner"
 )
 
 // CreateFetching durably records a job whose NZB is still to be fetched. It
@@ -22,7 +23,7 @@ func (r *Repo) CreateFetching(ctx context.Context, n NewJob) (Job, error) {
 	now := r.now().UTC()
 	j := Job{
 		ID: id, Name: n.Name, Category: n.Category, Priority: n.Priority,
-		State: FetchingNZB, Password: n.Password, CreatedAt: now, UpdatedAt: now,
+		State: FetchingNZB, Password: n.Password, CreatedAt: now, UpdatedAt: now, OwnerID: owner.From(ctx).ID,
 	}
 	j.applyIntake(n)
 	mode := r.placementMode(ctx)
@@ -133,12 +134,13 @@ func (r *Repo) CompleteFetchWith(ctx context.Context, id, name string, nzb []byt
 // in the database). A zero size and an empty hash never match. skipID, when
 // set, is left out of the search.
 func (r *Repo) FindDuplicate(ctx context.Context, hash, name string, bytes int64, skipID string) (Job, bool, error) {
+	cond, cargs := ownerCond(ctx)
 	j, err := scanJob(r.s.Read().QueryRowContext(ctx,
 		`SELECT `+jobCols+` FROM jobs
 		 WHERE state NOT IN ('failed', 'cancelled') AND id != ?
-		   AND ((? != '' AND nzb_hash = ?) OR (? > 0 AND bytes = ? AND name = ? COLLATE NOCASE))
+		   AND ((? != '' AND nzb_hash = ?) OR (? > 0 AND bytes = ? AND name = ? COLLATE NOCASE))`+cond+`
 		 ORDER BY created_at, id LIMIT 1`,
-		skipID, hash, hash, bytes, bytes, name))
+		append([]any{skipID, hash, hash, bytes, bytes, name}, cargs...)...))
 	if errors.Is(err, sql.ErrNoRows) {
 		return Job{}, false, nil
 	}
@@ -191,9 +193,10 @@ type Candidate struct {
 // (not failed or cancelled), newest first. It reads only the columns
 // detection needs, never the NZB blobs.
 func (r *Repo) DuplicateCandidates(ctx context.Context) ([]Candidate, error) {
+	cond, cargs := ownerCond(ctx)
 	rows, err := r.s.Read().QueryContext(ctx,
 		`SELECT id, name, category, state, bytes, nzb_hash, updated_at FROM jobs
-		 WHERE state NOT IN ('failed', 'cancelled') ORDER BY updated_at DESC, id`)
+		 WHERE state NOT IN ('failed', 'cancelled')`+cond+` ORDER BY updated_at DESC, id`, cargs...)
 	if err != nil {
 		return nil, fmt.Errorf("job: duplicate candidates: %w", err)
 	}

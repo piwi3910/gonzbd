@@ -15,11 +15,34 @@ import { ImportPage } from "../settings/ImportPage.tsx";
 import { Scheduler } from "../scheduler/Scheduler.tsx";
 import { Settings } from "../settings/Settings.tsx";
 import { UsersPane } from "../settings/UsersPane.tsx";
+import { ApiTokensSection } from "../settings/ApiTokensBox.tsx";
+import { isUserRole, useSession } from "../auth/session.ts";
+import { useToasts } from "../ui/toasts.tsx";
 import "../settings/settings.css";
 import { StatesPage } from "../states/StatesPage.tsx";
 import { PageHead } from "./PageHead.tsx";
 import { Statistics } from "../statistics/Statistics.tsx";
 import { Customize } from "../customize/Customize.tsx";
+
+/**
+ * API and keys; for an account of the user role (GONZBD-ADR-20) its own sign-in and tokens, the
+ * one page besides the queue and the history.
+ */
+function ApiPage() {
+  const limited = isUserRole(useSession());
+  const own = useToasts();
+  return (
+    <>
+      <PageHead
+        eyebrow={limited ? undefined : t("app.route.settings")}
+        title={limited ? t("app.route.account") : t("app.route.apiAndKeys")}
+      />
+      <UsersPane push={own.push} />
+      {limited && <ApiTokensSection push={own.push} />}
+      {own.node}
+    </>
+  );
+}
 
 /**
  * The screen for a route. Screens the design shows but that have no rebuilt
@@ -57,15 +80,7 @@ export function Page({ route, param }: { route: Route; param: string }) {
     case "import":
       return <ImportPage />;
     case "api":
-      return (
-        <>
-          <PageHead
-            eyebrow={t("app.route.settings")}
-            title={t("app.route.apiAndKeys")}
-          />
-          <UsersPane />
-        </>
-      );
+      return <ApiPage />;
     case "states":
       return <StatesPage />;
     case "statistics":

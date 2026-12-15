@@ -161,6 +161,10 @@ func (r *Repo) settleBackupsTx(ctx context.Context, tx *sql.Tx, original string,
 // duplicate nothing are absent.
 func (r *Repo) Duplicates(ctx context.Context, ids []string) (map[string]Dup, error) {
 	out := make(map[string]Dup, len(ids))
+	ids, err := r.visibleAll(ctx, ids)
+	if err != nil {
+		return nil, err
+	}
 	for start := 0; start < len(ids); start += batchSize {
 		chunk := ids[start:min(start+batchSize, len(ids))]
 		args := make([]any, len(chunk))

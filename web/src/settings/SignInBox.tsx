@@ -175,7 +175,11 @@ export function SignInBox({
               aria-label={t("settings.signInBox.idle.aria")}
               options={idleOptions()}
               value={idle.data?.idleTimeout ?? "1d"}
-              disabled={me?.role === "viewer" || idle.data === null}
+              disabled={
+                me?.role === "viewer" ||
+                me?.role === "user" ||
+                idle.data === null
+              }
               onChange={(e) => void setIdle(e.target.value)}
             />
           </div>

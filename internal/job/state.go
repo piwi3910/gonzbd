@@ -115,6 +115,11 @@ type Job struct {
 	// Reason is why a failed job failed, precisely (GONZBD-206); zero for a job
 	// that did not fail. A cancelled job carries user.cancelled.
 	Reason Reason
+	// OwnerID is the user that added the job; owner.System (0) for a job no
+	// person added (GONZBD-241). It is set from the actor of the context the job
+	// is created with and never changes, except that a deleted user's jobs go to
+	// the system.
+	OwnerID int64
 }
 
 // DefaultPostProcess is the post-processing level of a job that was given
@@ -176,6 +181,10 @@ type ListFilter struct {
 	// Archived selects by the archive (GONZBD-189); the zero value does not
 	// look at it.
 	Archived ArchiveMode
+	// Owner keeps the jobs of one owner (an admin's filter, GONZBD-241); nil
+	// does not look at it. The Repo overrides it with the actor of a scoped
+	// context, whatever the caller asked for.
+	Owner *int64
 }
 
 // ArchiveMode says which side of the history archive a listing wants.
