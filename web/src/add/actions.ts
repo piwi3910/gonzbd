@@ -1,4 +1,5 @@
 import { api } from "../api/client.ts";
+import type { Forecast } from "../forecast/model.ts";
 import type { Category, SubmitResult } from "../api/types.ts";
 import { formatBytes, formatClock, formatNumber, locale } from "../format.ts";
 import { t } from "../i18n/index.ts";
@@ -88,6 +89,8 @@ export interface HealthItem {
   error?: string;
   sampled: number;
   par2_blocks: number;
+  /** Whether the NZB is likely to complete, with the reasons; null when it could not be made. */
+  forecast?: Forecast | null;
 }
 
 /** What the user put into the dialog: a file or a URL, to be checked and sent. */

@@ -451,11 +451,13 @@ func (r *jobRun) process(ctx context.Context, srv dl.Server, s *segState, w *seg
 		if errors.Is(err, nntp.ErrArticleNotFound) {
 			e.health.ok(srv.ID, srv.Name)
 			r.record(srv.ID, 0, dl.Missing)
+			r.article(srv.ID, s, dl.Missing)
 			r.missing.Add(1)
 			r.settle(s, srv.ID, triedMissing)
 			return
 		}
 		r.record(srv.ID, 0, dl.Failed)
+		r.article(srv.ID, s, dl.Failed)
 		r.failed.Add(1)
 		if nntp.IsConnectionError(err) {
 			e.health.failedAs(srv.ID, srv.Name, err, roleOf(srv))
@@ -500,6 +502,7 @@ func (r *jobRun) process(ctx context.Context, srv dl.Server, s *segState, w *seg
 	}
 	n := w.stream.Offset()
 	r.record(srv.ID, n, dl.OK)
+	r.article(srv.ID, s, dl.OK)
 	if s.missedElsewhere {
 		r.recovered(srv.ID)
 	}
@@ -542,6 +545,7 @@ func (r *jobRun) badArticle(srv dl.Server, s *segState, err error) {
 	default:
 		e.log.Debug("engine: bad article", "job", r.j.ID, "server", srv.ID, "id", s.seg.MessageID, "err", err)
 		r.record(srv.ID, 0, dl.Failed)
+		r.article(srv.ID, s, dl.Failed)
 		r.failed.Add(1)
 		r.settle(s, srv.ID, triedFailed)
 	}

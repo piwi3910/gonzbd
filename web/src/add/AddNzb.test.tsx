@@ -536,6 +536,99 @@ describe("Add NZB health and output folder", () => {
     expect(calls.filter((c) => c.path === "/api/v1/jobs")).toHaveLength(0);
   });
 
+  // GONZBD-203: the check before adding carries a completion forecast.
+  it("shows the forecast of each NZB with its reasons before it is added", async () => {
+    // Fails if the forecast badge or a reason is missing from the row, a reason is not
+    // worded from its code and figures, or a doubtful NZB can no longer be added.
+    const { calls, onAdded } = setupHealth([
+      health({
+        health: 15,
+        verdict: "likely_to_fail",
+        forecast: {
+          class: "unlikely",
+          sampled: 40,
+          missing_share: 0.85,
+          par2_coverage: 0.08,
+          age_days: 3300,
+          age_rate: 0.61,
+          created_at: "2026-12-12T10:00:00Z",
+          reasons: [
+            {
+              code: "sample_missing",
+              severity: "bad",
+              params: { missing: 34, sampled: 40 },
+            },
+            {
+              code: "par2_short",
+              severity: "bad",
+              params: { coverage_pct: 8, missing_pct: 85 },
+            },
+            {
+              code: "age_rate",
+              severity: "warn",
+              params: { age_days: 3300, rate_pct: 61 },
+            },
+          ],
+        },
+      }),
+      health({
+        index: 1,
+        forecast: {
+          class: "likely",
+          sampled: 12,
+          missing_share: 0,
+          par2_coverage: 0.1,
+          age_days: 2,
+          age_rate: null,
+          created_at: "2026-12-12T10:00:00Z",
+          reasons: [
+            {
+              code: "sample_complete",
+              severity: "info",
+              params: { sampled: 12 },
+            },
+            { code: "par2_none", severity: "warn" },
+          ],
+        },
+      }),
+    ]);
+    await drop([nzb("a.nzb"), nzb("b.nzb")]);
+    expect(await screen.findByText("Unlikely to complete")).toBeTruthy();
+    expect(screen.getByText("Unlikely to complete").className).toContain("bad");
+    expect(screen.getByText("Likely to complete").className).toContain("good");
+    expect(
+      screen.getByText("34 of 40 sampled articles missing on all servers"),
+    ).toBeTruthy();
+    expect(
+      screen.getByText("PAR2 covers 8 % but 85 % look missing"),
+    ).toBeTruthy();
+    expect(
+      screen.getByText(
+        "Posted 9 years ago; your servers have 61 % success at that age",
+      ),
+    ).toBeTruthy();
+    expect(
+      screen.getByText("All 12 sampled articles are on a server"),
+    ).toBeTruthy();
+    expect(screen.getByText("No PAR2 recovery data")).toBeTruthy();
+    // The forecast never holds back the add.
+    await userEvent.click(screen.getByRole("button", { name: "Add 2 NZBs" }));
+    await waitFor(() => expect(onAdded).toHaveBeenCalled());
+    expect(calls.filter((c) => c.path === "/api/v1/jobs")).toHaveLength(1);
+  });
+
+  it("adds without a forecast when none could be made", async () => {
+    // Fails if an NZB without a forecast (null) breaks the row or the add.
+    setupHealth([health({ forecast: null })]);
+    await drop([nzb("a.nzb")]);
+    expect(await screen.findByText("Health 99.8%")).toBeTruthy();
+    expect(screen.queryByText("Likely to complete")).toBeNull();
+    expect(
+      (screen.getByRole("button", { name: "Add 1 NZB" }) as HTMLButtonElement)
+        .disabled,
+    ).toBe(false);
+  });
+
   // GONZBD-162: a URL is checked like a file; the server fetches it.
   it("checks a URL as it does a file and never blocks the add", async () => {
     const { calls } = setupHealth([health({ health: 98.4 })]);

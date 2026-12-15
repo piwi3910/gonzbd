@@ -4,6 +4,7 @@ import { auth } from "./auth.ts";
 import { common } from "./common.ts";
 import { dashboard } from "./dashboard.ts";
 import { diagnostics } from "./diagnostics.ts";
+import { forecast } from "./forecast.ts";
 import { format } from "./format.ts";
 import { health } from "./health.ts";
 import { history } from "./history.ts";
@@ -30,6 +31,7 @@ export const en = {
   ...common,
   ...dashboard,
   ...diagnostics,
+  ...forecast,
   ...format,
   ...health,
   ...history,

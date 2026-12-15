@@ -799,6 +799,57 @@ describe("Job detail screen", () => {
   });
 
   // A server without the job views still shows the job: the cards without data say so.
+  // GONZBD-203: a queued job shows its completion forecast and the reasons.
+  it("shows the completion forecast of a queued job with its reasons", async () => {
+    // Fails if the forecast card is missing from the job detail, leaves out a reason, or shows
+    // a forecast for a job that has none yet.
+    setup("queued", {
+      "GET /api/v1/jobs/a/forecast": {
+        forecast: {
+          job_id: "a",
+          class: "unlikely",
+          sampled: 40,
+          missing_share: 0.85,
+          par2_coverage: 0,
+          age_days: 3300,
+          age_rate: 0.61,
+          created_at: "2026-12-12T10:00:00Z",
+          outcome: "",
+          finished_at: null,
+          reasons: [
+            {
+              code: "sample_missing",
+              severity: "bad",
+              params: { missing: 34, sampled: 40 },
+            },
+            { code: "par2_none", severity: "bad" },
+          ],
+        },
+      },
+    });
+    const card = await screen.findByRole("heading", {
+      name: "Completion forecast",
+    });
+    const panel = within(card.closest("section")!);
+    expect(await panel.findByText("Unlikely to complete")).toBeTruthy();
+    expect(
+      panel.getByText("34 of 40 sampled articles missing on all servers"),
+    ).toBeTruthy();
+    expect(panel.getByText("No PAR2 recovery data")).toBeTruthy();
+  });
+
+  it("shows no forecast card while the forecast is still being made", async () => {
+    // Fails if an empty forecast leaves a card behind.
+    setup("queued", { "GET /api/v1/jobs/a/forecast": { forecast: null } });
+    await screen.findByRole("heading", {
+      name: "Blender.Open.Movie",
+      level: 1,
+    });
+    expect(
+      screen.queryByRole("heading", { name: "Completion forecast" }),
+    ).toBeNull();
+  });
+
   it("still renders when the extra views are missing", async () => {
     setup("downloading", {
       "GET /api/v1/jobs/a/files": new Response("{}", { status: 501 }),

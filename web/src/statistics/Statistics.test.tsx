@@ -594,3 +594,213 @@ describe("statistics model", () => {
     });
   });
 });
+
+const band = (
+  name: string,
+  found: number,
+  missing: number,
+  unique = 0,
+  fill = 0,
+) => ({
+  band: name,
+  found,
+  missing,
+  errors: 0,
+  success_rate: found + missing ? found / (found + missing) : null,
+  fill_lookups: fill,
+  unique,
+});
+
+const providers = (suggest: boolean) => ({
+  from: "2026-11-12",
+  to: "2026-12-11",
+  bands: ["lt_1d", "lt_7d", "lt_30d", "lt_1y", "lt_3y", "older"],
+  articles: 1_250_000,
+  min_samples: 100,
+  thresholds: {
+    min_fill_lookups: 200,
+    min_articles: 10000,
+    share_below: 0.001,
+  },
+  servers: [
+    {
+      server_id: "s1",
+      name: "Alpha EU",
+      fallback: false,
+      configured: true,
+      enabled: true,
+      unique_share: 0,
+      suggest_drop: false,
+      total: band("", 1_240_000, 10_000),
+      bands: [
+        band("lt_1d", 900_000, 1000),
+        band("lt_7d", 200_000, 2000),
+        band("lt_30d", 100_000, 3000),
+        band("lt_1y", 30_000, 2000),
+        band("lt_3y", 9_000, 1500),
+        band("older", 1_000, 500),
+      ],
+    },
+    {
+      server_id: "s3",
+      name: "Charlie block",
+      fallback: true,
+      configured: true,
+      enabled: true,
+      unique_share: suggest ? 0.00004 : 0.012,
+      suggest_drop: suggest,
+      total: { ...band("", 0, 0, suggest ? 50 : 15000, 600), errors: 0 },
+      bands: [
+        band("lt_1d", 0, 0),
+        band("lt_7d", 0, 0, 0, 10),
+        band("lt_30d", 0, 0, suggest ? 20 : 5000, 100),
+        band("lt_1y", 0, 0, suggest ? 20 : 5000, 200),
+        band("lt_3y", 0, 0, suggest ? 10 : 5000, 290),
+        band("older", 0, 0),
+      ],
+    },
+  ],
+});
+
+const accuracy = {
+  from: "2026-11-12",
+  to: "2026-12-11",
+  ended: 29,
+  likely_completed: 18 / 20,
+  unlikely_failed: 6 / 7,
+  confusion: [
+    { class: "likely", completed: 18, failed: 2, cancelled: 1, pending: 3 },
+    { class: "doubtful", completed: 1, failed: 1, cancelled: 0, pending: 0 },
+    { class: "unlikely", completed: 1, failed: 6, cancelled: 0, pending: 1 },
+    { class: "unknown", completed: 0, failed: 0, cancelled: 0, pending: 2 },
+  ],
+  series: [
+    { day: "2026-12-09", completed: { likely: 9 }, failed: { unlikely: 3 } },
+    {
+      day: "2026-12-10",
+      completed: { likely: 9, unlikely: 1 },
+      failed: { likely: 2, unlikely: 3 },
+    },
+  ],
+};
+
+// GONZBD-204 and GONZBD-203 on the Statistics screen.
+describe("Statistics: providers and forecast accuracy", () => {
+  it("shows each provider's success by article age and its unique contribution", async () => {
+    // Fails if a band shows another band's rate, the unique count or share is wrong, or a
+    // server that supplied nothing of its own is not shown as such.
+    setup({ "GET /api/v1/stats/providers": providers(false) });
+    await screen.findByRole("heading", { name: "Provider contribution" });
+    const panel = within(section("Provider contribution"));
+    const alpha = within(await panel.findByRole("row", { name: /Alpha EU/ }));
+    expect(alpha.getByText("99.9 %")).toBeTruthy(); // under a day: 900000 of 901000
+    expect(alpha.getByText("97.1 %")).toBeTruthy(); // under a month: 100000 of 103000
+    expect(alpha.getByText("66.7 %")).toBeTruthy(); // older: 1000 of 1500
+    const charlie = within(panel.getByRole("row", { name: /Charlie block/ }));
+    expect(charlie.getByText("fallback")).toBeTruthy();
+    expect(charlie.getAllByText("5,000 unique")).toHaveLength(3);
+    expect(charlie.getByText("15,000")).toBeTruthy(); // unique in all
+    expect(charlie.getByText("1.20%")).toBeTruthy(); // of every article delivered
+    expect(charlie.getByText("600")).toBeTruthy(); // asked as a backup
+    expect(panel.queryByText(/adds little/)).toBeNull();
+    // The columns are the age bands, in order.
+    const heads = panel.getAllByRole("columnheader").map((h) => h.textContent);
+    expect(heads).toEqual([
+      "Server",
+      "<1 day",
+      "<1 week",
+      "<1 month",
+      "<1 year",
+      "<3 years",
+      "Older",
+      "Unique",
+      "Asked as backup",
+    ]);
+  });
+
+  it("suggests dropping a server that adds little, with the numbers and careful wording", async () => {
+    // Fails if the suggestion is missing, states a verdict instead of a suggestion, leaves out
+    // the numbers it rests on or the rule that triggers it.
+    setup({ "GET /api/v1/stats/providers": providers(true) });
+    await screen.findByRole("heading", { name: "Provider contribution" });
+    const panel = within(section("Provider contribution"));
+    expect(
+      await panel.findByText("Charlie block adds little in this range"),
+    ).toBeTruthy();
+    const text = panel.getByText(/came only from this server/).textContent!;
+    expect(text).toContain("50 of 1,250,000 articles (0.004%)");
+    expect(text).toContain("asked 600 times as a backup");
+    expect(text).toContain("This is a suggestion");
+    expect(text).toContain("not a verdict");
+    expect(
+      panel.getByText(
+        /at least 200 times as a backup.*at least 10,000 articles together.*under 0\.1%/,
+      ),
+    ).toBeTruthy();
+    expect(panel.queryByText(/Alpha EU adds little/)).toBeNull();
+  });
+
+  it("shows the forecast accuracy as a confusion table and the shares that held", async () => {
+    // Fails if a class lands in another's row, an outcome in another's column, or the
+    // headline shares are not the likely that completed and the unlikely that failed.
+    setup({ "GET /api/v1/stats/forecast-accuracy": accuracy });
+    await screen.findByRole("heading", { name: "Forecast accuracy" });
+    const panel = within(section("Forecast accuracy"));
+    const likely = within(await panel.findByRole("row", { name: /^Likely/ }));
+    expect(likely.getAllByRole("cell").map((c) => c.textContent)).toEqual([
+      "18",
+      "2",
+      "1",
+      "3",
+    ]);
+    const unlikely = within(panel.getByRole("row", { name: /^Unlikely/ }));
+    expect(unlikely.getAllByRole("cell").map((c) => c.textContent)).toEqual([
+      "1",
+      "6",
+      "0",
+      "1",
+    ]);
+    expect(
+      panel.getByText("90.0% of the likely jobs completed (18 of 20)."),
+    ).toBeTruthy();
+    expect(
+      panel.getByText("85.7% of the unlikely jobs failed (6 of 7)."),
+    ).toBeTruthy();
+    expect(panel.getByRole("img", { name: /per day/ })).toBeTruthy();
+  });
+
+  it("says so when no forecast has been compared yet, and survives a failed load", async () => {
+    // Fails if an empty accuracy shows a share, or an endpoint that errors breaks the page.
+    setup({
+      "GET /api/v1/stats/forecast-accuracy": {
+        ...accuracy,
+        ended: 0,
+        likely_completed: null,
+        unlikely_failed: null,
+        series: [],
+        confusion: accuracy.confusion.map((c) => ({
+          ...c,
+          completed: 0,
+          failed: 0,
+          cancelled: 0,
+          pending: 1,
+        })),
+      },
+    });
+    await screen.findByRole("heading", { name: "Forecast accuracy" });
+    const panel = within(section("Forecast accuracy"));
+    expect(
+      await panel.findByText(
+        "No forecast has been compared with an outcome in this range yet.",
+      ),
+    ).toBeTruthy();
+    expect(panel.queryByText(/of the likely jobs/)).toBeNull();
+    // Providers were not routed: the panel is left out and the rest of the page stays.
+    expect(
+      screen.queryByRole("heading", { name: "Provider contribution" }),
+    ).toBeNull();
+    expect(
+      screen.getByRole("heading", { name: "Statistics", level: 1 }),
+    ).toBeTruthy();
+  });
+});

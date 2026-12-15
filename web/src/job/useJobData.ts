@@ -11,6 +11,7 @@ import type {
   JobState,
 } from "../api/types.ts";
 import { useLive } from "../events/useEventStream.ts";
+import { fetchJobForecast, type ForecastRecord } from "../forecast/model.ts";
 import { getJobDetail } from "../queue/actions.ts";
 import {
   fetchArticles,
@@ -48,6 +49,8 @@ export interface JobData {
   servers: JobServers | null;
   explain: JobExplanation | null;
   logs: JobLogs | null;
+  /** The completion forecast recorded with the job; null until it is made. */
+  forecast: ForecastRecord | null;
   /** Set when the job itself could not be loaded. */
   error: string;
   /** True once the first load finished (successfully or not). */
@@ -70,6 +73,7 @@ export function useJobData(id: string, fileLimit: number): JobData {
     servers: null,
     explain: null,
     logs: null,
+    forecast: null,
     error: "",
     loaded: false,
   });
@@ -82,7 +86,7 @@ export function useJobData(id: string, fileLimit: number): JobData {
     const mine = ++seq.current;
     const soft = <T>(p: Promise<T>) => p.catch(() => null);
     try {
-      const [detail, files, articles, servers, explain, logs] =
+      const [detail, files, articles, servers, explain, logs, forecast] =
         await Promise.all([
           getJobDetail(id),
           soft(fetchFiles(id, limitRef.current)),
@@ -90,6 +94,7 @@ export function useJobData(id: string, fileLimit: number): JobData {
           soft(fetchJobServers(id)),
           soft(fetchExplain(id)),
           soft(fetchLogTail(id, LOG_LINES)),
+          soft(fetchJobForecast(id)),
         ]);
       if (mine !== seq.current) return;
       setData({
@@ -99,6 +104,7 @@ export function useJobData(id: string, fileLimit: number): JobData {
         servers,
         explain,
         logs,
+        forecast,
         error: "",
         loaded: true,
       });

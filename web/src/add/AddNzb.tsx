@@ -47,6 +47,7 @@ import {
   type ItemOptions,
   type Source,
 } from "./actions.ts";
+import { ForecastBadge, ForecastReasons } from "../forecast/ForecastView.tsx";
 import "./add.css";
 import { PathInput } from "../ui/PathInput.tsx";
 
@@ -635,6 +636,15 @@ export function AddNzb({
                     onChange={(ev) => patch(e.id, { prio: ev.target.value })}
                   />
                 </span>
+                {e.health?.forecast && !e.check?.error && (
+                  <div className="gz-fc-inline gz-fc-pre">
+                    <ForecastBadge forecast={e.health.forecast} />
+                    <ForecastReasons
+                      forecast={e.health.forecast}
+                      name={e.label}
+                    />
+                  </div>
+                )}
                 {e.check?.entries && e.check.entries.length > 0 && (
                   <ul
                     className="gz-add-entries"

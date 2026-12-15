@@ -37,6 +37,9 @@ func (e *Engine) Pressure() Pressure {
 			if q := r.queues[rankOf(srv)]; q != nil {
 				p.Queued[srv.ID] += len(q.items) - q.head
 			}
+			if q := r.pq[srv.ID]; q != nil {
+				p.Queued[srv.ID] += len(q.items) - q.head
+			}
 		}
 		r.mu.Unlock()
 	}

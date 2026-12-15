@@ -31,6 +31,8 @@ import {
 } from "../format.ts";
 import { t } from "../i18n/index.ts";
 import { rich } from "../dashboard/rich.tsx";
+import { AccuracyPanel, ProviderPanel } from "../forecast/StatsPanels.tsx";
+import { useForecastStats } from "../forecast/statsApi.ts";
 
 /** avg_mbps and mean_mbps are decimal megabytes per second. */
 const MBPS = 1e6;
@@ -80,6 +82,7 @@ export function Statistics() {
   const [by, setBy] = useState<"server" | "category">("server");
   const { data, error, reload } = useStatistics(range);
   const catVolume = useCategoryVolume(range, by === "category");
+  const { providers, accuracy } = useForecastStats(range);
 
   const csv = () => {
     const v = by === "category" && catVolume ? catVolume : data?.volume;
@@ -169,6 +172,8 @@ export function Statistics() {
             />
             <QuotaCard cost={data.cost} />
           </div>
+          {providers && <ProviderPanel data={providers} />}
+          {accuracy && <AccuracyPanel data={accuracy} />}
         </>
       )}
     </>

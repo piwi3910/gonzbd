@@ -14,6 +14,16 @@ All notable changes to gonzbd are recorded here. The format follows
 
 ### Added
 
+- Completion forecast and provider ranking (GONZBD-203, GONZBD-204). Add NZB and the detail
+  of a queued job say whether a job is likely, doubtful or unlikely to complete, with
+  reasons; Statistics shows each provider's success per article age, the articles only it
+  supplied with a careful drop suggestion, and how the forecasts held against the outcomes.
+  Servers has an off-by-default switch that orders servers of the same priority tier and
+  role by measured success. Additive API: `GET /api/v1/jobs/{id}/forecast`,
+  `GET /api/v1/stats/forecast-accuracy`, `GET /api/v1/stats/providers`,
+  `GET`/`PUT /api/v1/servers/ranking`, `forecast` on the items of
+  `POST /api/v1/jobs/check-health`, and `data_articles` and `posted` on health checks.
+  Migrations 0320 and 0321. See `docs/forecast-and-ranking.md`.
 - First-party plugins (GONZBD-200, GONZBD-ADR-16), in `plugins/<id>/`, packaged by
   `make plugins` into `plugins/dist/` and listed in the first-party catalogue
   `plugins/catalogue.json`: _Indexer link for failed jobs_ (JavaScript; a panel in the
