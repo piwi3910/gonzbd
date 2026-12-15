@@ -238,6 +238,21 @@ func (f *fakeLive) Want(from, _ int64) {
 	f.mu.Unlock()
 }
 func (f *fakeLive) Release() { f.mu.Lock(); f.closed = true; f.mu.Unlock() }
+
+// waitReleased waits, bounded, until Release was called; the caller then asserts on it.
+func (f *fakeLive) waitReleased(t *testing.T) {
+	t.Helper()
+	deadline := time.Now().Add(5 * time.Second)
+	for time.Now().Before(deadline) {
+		f.mu.Lock()
+		c := f.closed
+		f.mu.Unlock()
+		if c {
+			return
+		}
+		time.Sleep(time.Millisecond)
+	}
+}
 func (f *fakeLive) set(ready int64, gone bool) {
 	f.mu.Lock()
 	f.ready, f.gone = ready, gone
@@ -294,6 +309,9 @@ func TestStreamWaitsForBytes(t *testing.T) {
 	if d := time.Since(start); d < 200*time.Millisecond {
 		t.Errorf("the response took %v: it did not wait for the bytes", d)
 	}
+	// The handler releases the boost in a defer that runs after the last byte is written, so
+	// the client can have the whole body before Release is called: wait for it, bounded.
+	fl.waitReleased(t)
 	fl.mu.Lock()
 	if len(fl.wants) == 0 || !fl.closed {
 		t.Errorf("wants %v, released %v: the download was not told, or the boost was kept", fl.wants, fl.closed)
