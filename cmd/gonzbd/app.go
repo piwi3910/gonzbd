@@ -36,6 +36,8 @@ import (
 	"github.com/piwi3910/gonzbd/internal/httpserver"
 	"github.com/piwi3910/gonzbd/internal/indexers"
 	"github.com/piwi3910/gonzbd/internal/intake"
+	"github.com/piwi3910/gonzbd/internal/integrations"
+	"github.com/piwi3910/gonzbd/internal/integrations/mqtt"
 	"github.com/piwi3910/gonzbd/internal/job"
 	"github.com/piwi3910/gonzbd/internal/linespeed"
 	"github.com/piwi3910/gonzbd/internal/metrics"
@@ -808,6 +810,13 @@ func start(ctx context.Context, cfg config.Config, st *store.Store, srv *httpser
 			return nil, fmt.Errorf("%s API key from config: %w", scope, err)
 		}
 	}
+	// GONZBD-208: the MQTT integration publishes what GET /api/v1/widget shows and runs the
+	// commands it receives through PUT /api/v1/status.
+	mqttMgr := mqtt.NewManager(mqtt.Options{
+		Repo: integrations.NewRepo(st), Source: nativeAPI, Control: nativeAPI, Version: buildinfo.Version, Logger: logger, Publish: bus.Publish,
+	})
+	actv.ints.SetProbe(integrations.KindMQTT, mqttMgr.Probe)
+	actv.svc.OnRecord(mqttMgr.Notify)
 	(&apikeys.Handlers{
 		Repo:         keys,
 		Guard:        func(w http.ResponseWriter, r *http.Request) bool { return authSvc.RequireFresh(w, r, auth.FreshWindow) },
@@ -876,6 +885,7 @@ func start(ctx context.Context, cfg config.Config, st *store.Store, srv *httpser
 	a.goRun(logger, "activity-watch", func() error { return actv.watcher.Run(ctx) })
 	a.goRun(logger, "notifications", func() error { return actv.disp.Run(ctx) })
 	a.goRun(logger, "integrations", func() error { return actv.ints.Run(ctx) })
+	a.goRun(logger, "mqtt", func() error { return mqttMgr.Run(ctx) })
 	a.goRun(logger, "update-check", func() error { return updates.Run(ctx) }) // GONZBD-154
 	if logRing != nil {
 		a.goRun(logger, "log-stream", func() error { logRing.Stream(ctx, bus); return nil })

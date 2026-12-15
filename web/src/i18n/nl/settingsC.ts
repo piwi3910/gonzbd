@@ -54,6 +54,9 @@ export const nlSettingsC = {
   "settings.users.scope.stream.label": "Alleen media afspelen",
   "settings.users.scope.stream.can":
     "Speelt de mediabestanden van taken af, niets anders",
+  "settings.users.scope.widget.label": "Dashboardwidget",
+  "settings.users.scope.widget.can":
+    "Leest het widgetoverzicht en de wachtrij- en geschiedenislijsten, niets anders",
   "settings.users.ago.never": "nooit",
   "settings.users.ago.now": "zojuist",
   "settings.users.ago.minutes": "{n} min geleden",
@@ -376,6 +379,65 @@ export const nlSettingsC = {
   "settings.thirdParty.group.homeAutomation": "Domotica",
   "settings.thirdParty.group.custom": "Aangepast",
   "settings.thirdParty.trigger.test": "Test",
+  "settings.mqtt.summary":
+    "Publiceert de status naar een MQTT-broker, met Home Assistant-discovery, en neemt commando's voor pauzeren, hervatten en de snelheidslimiet aan",
+  "settings.mqtt.does": "Publiceert de status, neemt commando's aan",
+  "settings.mqtt.connectedAt": "Verbonden {at}",
+  "settings.mqtt.lostAt": "Niet verbonden {at}",
+  "settings.mqtt.editor.hint":
+    "gonzbd houdt één verbinding met de broker open en publiceert de status op het ingestelde interval, en direct bij een wissel tussen downloaden, gepauzeerd en inactief. Commando's komen binnen op de commandotopics onder het basistopic; de geschiedenis toont elk commando.",
+  "settings.mqtt.test.hint":
+    "Verbindt met de broker onder een eigen client-ID en publiceert niets.",
+  "settings.mqtt.trigger.connection": "Verbinding",
+  "settings.mqtt.trigger.command": "Commando",
+  "settings.mqtt.action.connected": "Verbonden",
+  "settings.mqtt.action.disconnected": "Niet verbonden",
+  "settings.mqtt.action.pause": "Pauzeren (knop)",
+  "settings.mqtt.action.resume": "Hervatten (knop)",
+  "settings.mqtt.action.downloads": "Downloadschakelaar",
+  "settings.mqtt.action.limit": "Snelheidslimiet (KiB/s)",
+  "settings.mqtt.action.limitPercent": "Snelheidslimiet (aandeel van de lijn)",
+  "settings.mqtt.field.url.label": "Brokeradres",
+  "settings.mqtt.field.url.help":
+    "Het schema is mqtt, mqtts (TLS), ws of wss. De poort is standaard 1883 voor mqtt, 8883 voor mqtts, 80 voor ws en 443 voor wss.",
+  "settings.mqtt.field.username.label": "Gebruikersnaam",
+  "settings.mqtt.field.password.label": "Wachtwoord",
+  "settings.mqtt.field.password.help":
+    "Verzegeld opgeslagen; het wordt nooit meer getoond.",
+  "settings.mqtt.field.clientId.label": "Client-ID",
+  "settings.mqtt.field.clientId.help": "Moet uniek zijn op de broker.",
+  "settings.mqtt.field.baseTopic.label": "Basistopic",
+  "settings.mqtt.field.baseTopic.help":
+    "De status gaat naar <basis>/state, commando's naar <basis>/command/..., beschikbaarheid naar <basis>/availability.",
+  "settings.mqtt.field.discovery.label": "Discovery-berichten",
+  "settings.mqtt.field.discovery.help":
+    "Publiceert bewaarde entiteitsconfiguraties, in het MQTT-discoveryformaat, zodat een domoticasysteem de sensoren, de schakelaar en de snelheidslimiet zelf vindt.",
+  "settings.mqtt.field.discoveryPrefix.label": "Discovery-prefix",
+  "settings.mqtt.field.discoveryPrefix.help":
+    "De discovery-prefix van je domoticasysteem.",
+  "settings.mqtt.field.qos.label": "QoS",
+  "settings.mqtt.field.retain.label": "Statusberichten bewaren",
+  "settings.mqtt.field.retain.help":
+    "Houdt de laatste status op de broker, zodat een nieuwe abonnee die direct ziet.",
+  "settings.mqtt.field.interval.label": "Publiceer elke",
+  "settings.mqtt.field.interval.help":
+    "De status wordt ook direct gepubliceerd bij een wissel tussen downloaden, gepauzeerd en inactief.",
+  "settings.mqtt.field.tlsVerify.label": "TLS-certificaatcontrole",
+  "settings.mqtt.field.tlsVerify.help": "Geldt voor mqtts:// en wss://.",
+  "settings.mqtt.field.tlsCaFile.label": "CA-certificaatbestand",
+  "settings.mqtt.field.tlsCaFile.help":
+    "Alleen voor een broker waarvan een eigen autoriteit het certificaat tekende: een PEM-bestand met het certificaat van die autoriteit.",
+  "settings.mqtt.option.yes": "Ja",
+  "settings.mqtt.option.no": "Nee",
+  "settings.mqtt.option.qos0": "0, hooguit één keer",
+  "settings.mqtt.option.qos1": "1, minstens één keer",
+  "settings.mqtt.option.qos2": "2, precies één keer",
+  "settings.mqtt.option.interval5": "5 seconden",
+  "settings.mqtt.option.interval10": "10 seconden",
+  "settings.mqtt.option.interval30": "30 seconden",
+  "settings.mqtt.option.interval60": "60 seconden",
+  "settings.mqtt.option.verify": "Controleer het certificaat en de hostnaam",
+  "settings.mqtt.option.insecure": "Niet controleren (niet aanbevolen)",
   "settings.thirdParty.noTriggers": "Geen triggers",
   "settings.thirdParty.rule": "{action} bij {trigger}",
   "settings.thirdPartyCard.never": "Nooit",

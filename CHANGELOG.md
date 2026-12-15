@@ -23,6 +23,22 @@ All notable changes to gonzbd are recorded here. The format follows
   `GET /api/v1/jobs/{id}/stream-link` (signed, expiring link), `GET
 /api/v1/jobs/{id}/stream-playlist`; a new `stream` scope for personal tokens and per-app
   keys that reads those endpoints only. See [streaming](https://github.com/piwi3910/gonzbd/blob/main/docs/streaming.md).
+- MQTT, Home Assistant and dashboard widgets (GONZBD-208). Settings, 3rd-party integrations has a
+  new kind, MQTT: one connection to a broker (mqtt, mqtts, ws or wss, with a certificate check,
+  an optional CA file, a sealed password, client ID, base topic, QoS and retain) that publishes
+  an aggregate state every 5 seconds or more and at once when it switches between downloading,
+  paused and idle, with an availability topic and last will, Home Assistant discovery (sensors
+  for speed, jobs, bytes left, state, current job, time left, free space and jobs finished
+  today; a downloads switch; pause and resume buttons; speed limit numbers), and validated
+  commands for pause, resume and the speed limit. Connection changes and commands are in the
+  integration history. A new key scope, `widget`, reads only `GET /api/v1/widget` and the
+  SABnzbd API's `queue` and `history` lists (a read-only summary for Homepage, Homarr and
+  similar dashboards); the SABnzbd API answers `mode=translate`, which Homarr checks its
+  connection with. Additive API: `GET /api/v1/widget`, the client key scope `widget` and the
+  integration field type `broker`. New dependencies: eclipse/paho.mqtt.golang (client; EPL-2.0 or
+  EDL-1.0, used under the EDL-1.0, BSD-3-Clause) with gorilla/websocket (BSD-2-Clause) and
+  golang.org/x/sync, and mochi-mqtt/server (MIT) for the tests only. See
+  [MQTT, Home Assistant and widgets](https://github.com/piwi3910/gonzbd/blob/main/docs/mqtt-widgets.md).
 - Precise failure reasons (GONZBD-206). A failed job records one reason from a closed set of
   stable codes (`download.articles_missing`, `repair.insufficient`, `unpack.password_missing`,
   `unpack.disk_full`, `publish.plugin_refused` and more) with its parameters, stored on the job.

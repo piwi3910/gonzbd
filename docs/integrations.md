@@ -188,6 +188,14 @@ is set. Its triggers are the events it subscribed to before; its one action is
 }
 ```
 
+## MQTT
+
+The kind **MQTT** is a connection, not a set of rules: gonzbd keeps one connection
+to a broker, publishes its state there and takes pause, resume and speed limit
+commands. It has no triggers or category filter; its history lists the changes of
+the connection and the commands received. Topics, the Home Assistant discovery
+entities and the dashboard widgets are in [MQTT, Home Assistant and widgets](mqtt-widgets.md).
+
 ## What other tools do
 
 These are where the list comes from (primary sources are linked from each

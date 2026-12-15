@@ -127,7 +127,7 @@ func KeysMayCall(method, path string) bool {
 	if exemptPath(path) {
 		return false
 	}
-	for _, sc := range []apikeys.Scope{apikeys.ScopeMain, apikeys.ScopeReadOnly, apikeys.ScopeAddOnly, apikeys.ScopeNZB, apikeys.ScopeStream} {
+	for _, sc := range []apikeys.Scope{apikeys.ScopeMain, apikeys.ScopeReadOnly, apikeys.ScopeAddOnly, apikeys.ScopeNZB, apikeys.ScopeStream, apikeys.ScopeWidget} {
 		if keyAllows(sc, method, path) {
 			return true
 		}
@@ -250,6 +250,7 @@ func addEndpoint(method, path string) bool {
 //	own_jobs_only  adding jobs only: managing "its own" jobs is a feature of the SABnzbd API
 //	metrics        nothing: that key reads /metrics and nothing else
 //	stream         the stream endpoints only (streamCall)
+//	widget         GET /api/v1/widget and nothing else
 func keyAllows(sc apikeys.Scope, method, path string) bool {
 	if accountPath(path) {
 		return false
@@ -265,6 +266,8 @@ func keyAllows(sc apikeys.Scope, method, path string) bool {
 		return addEndpoint(method, path)
 	case apikeys.ScopeStream:
 		return streamCall(method, path)
+	case apikeys.ScopeWidget:
+		return method == http.MethodGet && path == "/api/v1/widget"
 	}
 	return false
 }

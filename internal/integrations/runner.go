@@ -47,6 +47,10 @@ type Options struct {
 	Job func(ctx context.Context, id string) (notify.JobInfo, bool)
 	// Publish sends an aggregated live event (events.Bus.Publish); optional.
 	Publish func(topic, key string, data any)
+	// Probes check the connection of the kinds that keep one open (MQTT) instead of
+	// sending an HTTP request: they connect, and return a line about the peer. The
+	// error text must hold no secret; it is scrubbed again here.
+	Probes map[string]func(ctx context.Context, i Integration) (info string, err error)
 }
 
 type task struct {
@@ -83,6 +87,15 @@ func NewRunner(o Options) *Runner {
 		o.Backoff = Backoff
 	}
 	return &Runner{o: o, queue: make(chan task, QueueSize), done: make(chan struct{})}
+}
+
+// SetProbe sets the connection test of a kind that keeps a connection open
+// instead of making HTTP requests (MQTT); see Options.Probes.
+func (r *Runner) SetProbe(kind string, f func(ctx context.Context, i Integration) (string, error)) {
+	if r.o.Probes == nil {
+		r.o.Probes = map[string]func(context.Context, Integration) (string, error){}
+	}
+	r.o.Probes[kind] = f
 }
 
 // Dropped counts runs dropped because the queue was full.
@@ -368,6 +381,15 @@ func (r *Runner) Test(ctx context.Context, i Integration) (TestResult, error) {
 		} else {
 			res = r.o.Sender.SendWebhook(ctx, i.Custom.webhook(i.Name), secrets, m, job, notify.NewDeliveryID())
 		}
+	} else if probe := r.o.Probes[i.Kind]; probe != nil {
+		out.Read = true
+		info, err := probe(ctx, i)
+		res = notify.WebhookResult{Duration: time.Since(start), Target: notify.SafeTarget(i.Fields["url"], i.Secrets())}
+		if err != nil {
+			res.Err = notify.CleanText(err.Error(), i.Secrets())
+		} else {
+			out.Info = info
+		}
 	} else {
 		app, _ := AppOf(i.Kind)
 		q, ok := Req{}, false
@@ -438,7 +460,8 @@ func (r *Runner) Rerun(ctx context.Context, runID int64) (ok bool, err error) {
 	if err != nil || !found {
 		return false, err
 	}
-	if d.Trigger == "test" {
+	if d.Trigger == "test" || d.Kind == KindMQTT { // a connection or a command is not an action to run again
+
 		return true, ErrNotRerunnable
 	}
 	if d.Status != StatusFailed && d.Status != StatusSkipped {

@@ -99,6 +99,8 @@ type App struct {
 	Verify func(body []byte) error
 	// StatusCall describes Status for the form.
 	StatusCall string
+	// Check judges the whole set of fields after the per-field checks; nil when there is nothing to add.
+	Check func(f map[string]string) *ValidationError
 }
 
 // AppInfo is the schema the API serves for an app.
@@ -209,6 +211,10 @@ func (a *App) validate(i *Integration) *ValidationError {
 			if err := notify.ValidURL(v); err != nil {
 				return bad("fields."+f.Name, err.Error())
 			}
+		case FieldBroker:
+			if msg := checkBrokerURL(v); msg != "" {
+				return bad("fields."+f.Name, msg)
+			}
 		case FieldSelect:
 			if !slices.ContainsFunc(f.Options, func(o Option) bool { return o.Value == v }) {
 				return bad("fields."+f.Name, "is not one of the choices")
@@ -223,6 +229,11 @@ func (a *App) validate(i *Integration) *ValidationError {
 	}
 	if (out["path_from"] == "") != (out["path_to"] == "") {
 		return bad("fields.path_to", "set both paths of the mapping, or neither")
+	}
+	if a.Check != nil {
+		if ve := a.Check(out); ve != nil {
+			return ve
+		}
 	}
 	i.Fields = out
 	for _, r := range i.Rules {
