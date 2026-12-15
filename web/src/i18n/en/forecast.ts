@@ -33,6 +33,7 @@ export const forecast = {
   "forecast.reasons.aria": "Reasons for the forecast of {name}",
   "forecast.note":
     "A prediction from a small sample of articles, not a promise.",
+  "forecast.queue.label": "Completion forecast: {class}. {reason}",
   "forecast.card.title": "Completion forecast",
   "forecast.card.sub":
     "Made when the job was added, from a sample of its articles.",

@@ -74,8 +74,22 @@ export const queueJobs = [
   withProgress(job("2", { state: "paused", priority: 1 }), 1, {
     bytes_done: 900_000_000,
     progress: 0.2,
+    // GONZBD-203: the forecast in the queue list, for doubtful and unlikely jobs only.
+    forecast: {
+      class: "unlikely",
+      reason: { code: "par2_none", severity: "bad" },
+    },
   }),
-  withProgress(job("3", { state: "queued", category: "movies" }), 2),
+  withProgress(job("3", { state: "queued", category: "movies" }), 2, {
+    forecast: {
+      class: "doubtful",
+      reason: {
+        code: "par2_short",
+        severity: "bad",
+        params: { coverage_pct: 8, missing_pct: 12 },
+      },
+    },
+  }),
   withProgress(
     job("4", {
       state: "waiting_for_space",

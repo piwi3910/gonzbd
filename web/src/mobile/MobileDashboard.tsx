@@ -1,6 +1,7 @@
 import { useEffect, useMemo, useState } from "react";
 import { api } from "../api/client.ts";
 import type { QueueJob, ServerEntry } from "../api/types.ts";
+import { QueueForecastBadge } from "../forecast/ForecastView.tsx";
 import {
   Alert,
   Badge,
@@ -374,9 +375,12 @@ export function MobileDashboard() {
                 <a className="gz-md__body" href={hrefFor("job", j.id)}>
                   <span className="gz-md__top">
                     <b className="gz-md__name">{j.name}</b>
-                    <Badge tone={b.tone} dot={b.dot} icon={b.icon}>
-                      {b.label}
-                    </Badge>
+                    <span className="gz-md__badges">
+                      <QueueForecastBadge forecast={j.forecast} />
+                      <Badge tone={b.tone} dot={b.dot} icon={b.icon}>
+                        {b.label}
+                      </Badge>
+                    </span>
                   </span>
                   <Meter
                     value={pct}

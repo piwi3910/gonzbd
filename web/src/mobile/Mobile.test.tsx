@@ -39,9 +39,9 @@ const jobs = queueList([
   queueJob("c", { name: "Podcast.Archive", state: "paused", position: 1 }),
 ]);
 
-function setup() {
+function setup(list = jobs) {
   const api = mockApi({
-    "GET /api/v1/queue": jobs,
+    "GET /api/v1/queue": list,
     "GET /api/v1/queue/summary": queueSummary({ total: 3 }),
     "GET /api/v1/status": idleStatus,
     "GET /api/v1/metrics/series": { points: 0 },
@@ -91,6 +91,51 @@ describe("MobileDashboard", () => {
     expect(
       screen.getAllByRole("img", { name: "Drag to reorder" }),
     ).toHaveLength(2);
+  });
+
+  // GONZBD-203: the phone layout shows the forecast badge of a doubtful or unlikely job,
+  // with its first reason as text for assistive technology and as the tooltip.
+  // Fails if the badge is missing on a doubtful job, shows on a likely one, or lacks the reason.
+  it("shows the forecast badge of a doubtful job and none for a likely one", async () => {
+    setup(
+      queueList([
+        queueJob("a", {
+          name: "Doubtful.Release",
+          state: "queued",
+          forecast: {
+            class: "doubtful",
+            reason: { code: "par2_none", severity: "warn" },
+          },
+        }),
+        queueJob("b", {
+          name: "Fine.Release",
+          state: "queued",
+          forecast: {
+            class: "likely",
+            reason: { code: "sample_complete", severity: "info" },
+          },
+        }),
+      ]),
+    );
+    render(<MobileDashboard />);
+    const doubtful = (await screen.findByText("Doubtful.Release")).closest(
+      "[data-jobid]",
+    ) as HTMLElement;
+    expect(
+      within(doubtful).getByText(
+        "Completion forecast: Doubtful. No PAR2 recovery data",
+      ),
+    ).toBeTruthy();
+    expect(
+      within(doubtful)
+        .getByText("Doubtful")
+        .closest("[title]")
+        ?.getAttribute("title"),
+    ).toBe("No PAR2 recovery data");
+    const fine = screen
+      .getByText("Fine.Release")
+      .closest("[data-jobid]") as HTMLElement;
+    expect(within(fine).queryByText(/Completion forecast/)).toBeNull();
   });
 
   it("pauses all downloads from the hero", async () => {

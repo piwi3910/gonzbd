@@ -111,6 +111,11 @@
   align-items: flex-start;
   gap: 10px;
 }
+.gz-md__badges {
+  display: inline-flex;
+  align-items: center;
+  flex: none;
+}
 .gz-md__name {
   font-size: 13px;
   font-weight: 500;

@@ -24,6 +24,12 @@ export interface Forecast {
   created_at: string;
 }
 
+/** The forecast of a job in the queue list: its class and the first (worst) reason. */
+export interface QueueForecast {
+  class: ForecastClass;
+  reason: ForecastReason | null;
+}
+
 export interface ForecastRecord extends Forecast {
   job_id: string;
   outcome: "" | "completed" | "failed" | "cancelled";

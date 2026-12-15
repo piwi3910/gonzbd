@@ -42,6 +42,31 @@ func (a *API) makeForecast(hc jobview.Healthcheck, notSampled bool) forecast.For
 	return forecast.Compute(in)
 }
 
+// queueForecastDTO is the forecast of a job in the queue list: its class and
+// the first (worst) reason, with the parameters a client words it from.
+type queueForecastDTO struct {
+	Class  string           `json:"class"`
+	Reason *forecast.Reason `json:"reason"`
+}
+
+// forecastBriefs reads the brief forecasts of the jobs of one queue page in a
+// single query; a failure only leaves them out.
+func (a *API) forecastBriefs(ctx context.Context, ids []string) map[string]*queueForecastDTO {
+	if a.forecasts == nil || len(ids) == 0 {
+		return nil
+	}
+	bs, err := a.forecasts.Briefs(ctx, ids)
+	if err != nil {
+		a.log.Warn("api: reading forecasts for the queue", "err", err)
+		return nil
+	}
+	out := make(map[string]*queueForecastDTO, len(bs))
+	for id, b := range bs {
+		out[id] = &queueForecastDTO{Class: b.Class, Reason: b.Reason}
+	}
+	return out
+}
+
 // recordForecast stores the forecast of a job from its health check, in the
 // background of the intake check.
 func (a *API) recordForecast(ctx context.Context, jobID string, hc jobview.Healthcheck, notSampled bool) {
