@@ -21,7 +21,7 @@ All notable changes to gonzbd are recorded here. The format follows
   MiB after) first, waits at most 30 s for them and never sends an unwritten byte. Additive
   API: `GET /api/v1/jobs/{id}/stream`, `GET`/`HEAD /api/v1/jobs/{id}/stream/file`,
   `GET /api/v1/jobs/{id}/stream-link` (signed, expiring link), `GET
-/api/v1/jobs/{id}/stream-playlist`; a new `stream` scope for personal tokens and per-app
+  /api/v1/jobs/{id}/stream-playlist`; a new `stream` scope for personal tokens and per-app
   keys that reads those endpoints only. See [streaming](https://github.com/piwi3910/gonzbd/blob/main/docs/streaming.md).
 - MQTT, Home Assistant and dashboard widgets (GONZBD-208). Settings, 3rd-party integrations has a
   new kind, MQTT: one connection to a broker (mqtt, mqtts, ws or wss, with a certificate check,
@@ -65,6 +65,20 @@ All notable changes to gonzbd are recorded here. The format follows
 
 ### Fixed
 
+- The key scope migrations (0331 stream, 0333 widget, 0336 mcp) each rebuild the `client_keys` table
+  with the whole list of scopes, so a key of any scope can be created whichever of them ran last
+  (a test applies them on a fresh database, on one at v0.6.0 and out of order).
+- Deleting an MQTT integration, switching Home Assistant discovery off, or changing its base
+  topic, client id (node id), discovery prefix or broker now publishes empty retained messages
+  to the configuration topics it announced (and, for a delete or a changed base topic, to its
+  availability and state topics), so Home Assistant no longer keeps entities that are unavailable
+  for good. See `docs/mqtt-widgets.md`.
+- The SABnzbd API's queue header carries the real free and total space of the incomplete and the
+  complete folder in `diskspace1`, `diskspace2`, `diskspacetotal1` and `diskspacetotal2` (GiB with
+  two decimals, as SABnzbd's `build_header` writes them) and their readable form in
+  `diskspace1_norm` and `diskspace2_norm`, in JSON and XML. They were `"0"`.
+- MCP `get_job` lists the media files that can be played (`stream_files`: name, size, downloaded
+  bytes, state), never a signed stream link or any credential.
 - Ranking servers by success (GONZBD-204) is a preference order only. An article goes to the
   best ranked server of its priority tier and role that has a free connection and to the next
   one at once when the best has none, so equal-priority servers keep sharing the load and the
