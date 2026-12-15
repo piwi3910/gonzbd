@@ -188,6 +188,7 @@ export function settingsRoute(
         cancel_policy: "retain",
         propagation_delay_minutes: 0,
         fail_hopeless_jobs: true,
+        max_active_jobs: 1,
       });
     case "PUT /api/v1/settings/downloads":
       return ok({ cancel_policy: "retain", propagation_delay_minutes: 15 });

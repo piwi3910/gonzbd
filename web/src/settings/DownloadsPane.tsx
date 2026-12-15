@@ -299,6 +299,88 @@ function FailHopelessSection({ push }: { push: Push }) {
   );
 }
 
+function ActiveJobsSection({ push }: { push: Push }) {
+  const [n, setN] = useState<string | null>(null);
+  const [error, setError] = useState("");
+  const [unavailable, setUnavailable] = useState(false);
+
+  useEffect(() => {
+    api<{ max_active_jobs?: number }>("/api/v1/settings/downloads").then(
+      (s) => setN(String(s.max_active_jobs ?? 1)),
+      (e: unknown) => {
+        if (e instanceof ApiError && (e.status === 404 || e.status === 501))
+          setUnavailable(true);
+        else
+          push({
+            tone: "bad",
+            title: t("settings.downloadsPane.couldNotLoad"),
+            body: errorText(e),
+          });
+      },
+    );
+  }, [push]);
+
+  async function save() {
+    const raw = (n ?? "").trim();
+    if (!/^\d+$/.test(raw) || Number(raw) < 1 || Number(raw) > 8) {
+      setError(t("settings.downloadsPane.jobsError"));
+      return;
+    }
+    setError("");
+    try {
+      await api("/api/v1/settings/downloads", {
+        method: "PUT",
+        body: { max_active_jobs: Number(raw) },
+      });
+      push({ tone: "good", title: t("settings.downloadsPane.jobsSaved") });
+    } catch (e) {
+      if (errorField(e) || e instanceof ApiError) setError(errorText(e));
+      else
+        push({
+          tone: "bad",
+          title: t("common.couldNotSave"),
+          body: errorText(e),
+        });
+    }
+  }
+
+  if (unavailable) return null;
+  return (
+    <SettingsSection
+      title={t("settings.downloadsPane.jobs.title")}
+      description={t("settings.downloadsPane.jobs.description")}
+      footer={
+        <Button
+          size="sm"
+          icon="check"
+          disabled={n === null}
+          onClick={() => void save()}
+        >
+          {t("settings.downloadsPane.jobs.save")}
+        </Button>
+      }
+    >
+      <SettingsRow
+        label={t("settings.downloadsPane.jobs")}
+        description={t("settings.downloadsPane.jobs.hint")}
+      >
+        <div className="gz-set-w gz-set-w--120">
+          <Input
+            size="sm"
+            mono
+            inputMode="numeric"
+            aria-label={t("settings.downloadsPane.jobs")}
+            disabled={n === null}
+            value={n ?? ""}
+            error={error}
+            onChange={(e) => setN(e.target.value)}
+          />
+        </div>
+      </SettingsRow>
+    </SettingsSection>
+  );
+}
+
 function PropagationSection({ push }: { push: Push }) {
   const [minutes, setMinutes] = useState<string | null>(null);
   const [error, setError] = useState("");
@@ -497,6 +579,7 @@ export function DownloadsPane({ push }: { push: Push }) {
     <>
       <BandwidthSection push={push} />
       <CancelSection push={push} />
+      <ActiveJobsSection push={push} />
       <FailHopelessSection push={push} />
       <PropagationSection push={push} />
       <RetentionSection push={push} />

@@ -14,6 +14,8 @@ type sem struct {
 	cap  int64
 	used int64
 	ch   chan struct{} // closed and replaced on every release or capacity change
+	// waiting counts, per rank, the acquireRank calls that are blocked.
+	waiting map[int64]int
 }
 
 func newSem(capacity int64) *sem {
@@ -45,22 +47,65 @@ func (s *sem) broadcastLocked() {
 // a request larger than the capacity is clamped to it, so it can never wait
 // forever. It returns 0 and the context error if ctx ends first.
 func (s *sem) acquire(ctx context.Context, n int64) (int64, error) {
+	return s.acquireRank(ctx, n, 0)
+}
+
+// acquireRank is acquire for a caller with a rank, the urgency of its job:
+// lower is more urgent. A free unit goes to the most urgent waiter, so when
+// several jobs share a server's connections the job ahead in the queue gets
+// them first and the jobs behind it only the ones it leaves idle. Callers of
+// equal rank do not hold each other back; plain acquire has rank 0 for all.
+func (s *sem) acquireRank(ctx context.Context, n, rank int64) (int64, error) {
+	queued := false
+	leave := func() {
+		if queued {
+			s.mu.Lock()
+			if s.waiting[rank]--; s.waiting[rank] <= 0 {
+				delete(s.waiting, rank)
+			}
+			s.broadcastLocked() // a more urgent waiter that left frees the ones behind it
+			s.mu.Unlock()
+		}
+	}
 	for {
 		s.mu.Lock()
 		got := min(n, max(s.cap, 1))
-		if s.used+got <= s.cap || s.used == 0 {
+		if (s.used+got <= s.cap || s.used == 0) && !s.urgentWaitingLocked(rank) {
 			s.used += got
+			if queued {
+				if s.waiting[rank]--; s.waiting[rank] <= 0 {
+					delete(s.waiting, rank)
+				}
+			}
 			s.mu.Unlock()
 			return got, nil
+		}
+		if !queued {
+			if s.waiting == nil {
+				s.waiting = map[int64]int{}
+			}
+			s.waiting[rank]++
+			queued = true
 		}
 		ch := s.ch
 		s.mu.Unlock()
 		select {
 		case <-ch:
 		case <-ctx.Done():
+			leave()
 			return 0, ctx.Err()
 		}
 	}
+}
+
+// urgentWaitingLocked reports whether a caller more urgent than rank waits.
+func (s *sem) urgentWaitingLocked(rank int64) bool {
+	for r := range s.waiting {
+		if r < rank {
+			return true
+		}
+	}
+	return false
 }
 
 func (s *sem) release(n int64) {
@@ -85,6 +130,13 @@ const (
 	limiterStep  = 100 * time.Millisecond
 	limiterBurst = 0.05 // seconds of credit that may accumulate
 )
+
+// limited reports whether a rate is set.
+func (l *limiter) limited() bool {
+	l.mu.Lock()
+	defer l.mu.Unlock()
+	return l.rate > 0
+}
 
 func (l *limiter) setRate(bps int64) {
 	l.mu.Lock()

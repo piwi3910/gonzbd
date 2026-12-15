@@ -199,6 +199,9 @@ type jobRun struct {
 
 	// hopeDirty is set when a segment became dead (missing on every server);
 	// hopeAt is when hopelessStep last counted. See hopeless.go.
+	// rank is the urgency of the job when jobs share connections: lower first
+	// (priority, then the order the jobs started in).
+	rank      int64
 	hopeDirty atomic.Bool
 	hopeAt    time.Time
 
@@ -952,6 +955,7 @@ func (e *Engine) prepare(ctx context.Context, j job.Job) (*jobRun, error) {
 	if e.isForced(j.ID) {
 		r.force()
 	}
+	r.rank = e.runRank(j)
 	r.catLim = e.categoryLimiter(ctx, j.Category)
 	for _, lf := range Layout(docs) {
 		f := lf.File

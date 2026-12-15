@@ -9740,6 +9740,16 @@ components:
           minimum: 0
           maximum: 1440
           description: Minutes a job whose newest article is younger than this waits before it starts; 0 holds nothing.
+        max_active_jobs:
+          type: integer
+          minimum: 1
+          maximum: 8
+          description: >
+            How many jobs download at once, in queue order (default 1). Whatever
+            the number, the next queued job also starts when a server's
+            connections sit idle for a few seconds because the running jobs have
+            nothing left to fetch from it; server connection limits hold for all
+            jobs together and the job ahead in the queue is served first.
         fail_hopeless_jobs:
           type: boolean
           description: >

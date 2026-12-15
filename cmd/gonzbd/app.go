@@ -470,6 +470,15 @@ func start(ctx context.Context, cfg config.Config, st *store.Store, srv *httpser
 			}
 			return time.Duration(n) * time.Minute
 		},
+		// Jobs downloaded at once; the engine also starts the next job when
+		// connections sit idle (spill.go).
+		MaxJobs: func() int {
+			n, err := sets.ActiveJobs(ctx)
+			if err != nil {
+				return settings.DefaultActiveJobs
+			}
+			return n
+		},
 		// Fail a job early when its missing articles exceed what PAR2 can repair.
 		FailHopeless: func() bool {
 			on, err := sets.FailHopelessJobs(ctx)
