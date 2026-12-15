@@ -745,7 +745,7 @@ export const nlSettingsA = {
   "settings.downloadsPane.jobsSaved": "Aantal gelijktijdige taken opgeslagen",
   "settings.downloadsPane.jobs.title": "Gelijktijdig gedownloade taken",
   "settings.downloadsPane.jobs.description":
-    "Hoeveel taken de wachtrij bewust start, in volgorde van de wachtrij. Welk getal ook, de volgende taak start ook vanzelf als de verbindingen van een server een paar seconden ongebruikt blijven omdat de lopende taken er niets meer van kunnen ophalen, zodat een trage of vastgelopen taak de wachtrij nooit blokkeert. De verbindingslimieten van de servers gelden voor alle taken samen en de taak voor in de wachtrij krijgt als eerste verbindingen.",
+    "Hoeveel taken tegelijk downloaden, in volgorde van de wachtrij. Alleen taken die verbindingen gebruiken tellen mee: een taak die een paar seconden geen artikel heeft opgehaald is vastgelopen en telt niet meer mee tot hij dat weer doet, zodat er altijd tot dit aantal productieve taken zijn. Welk getal ook, de volgende taak start ook vanzelf als de verbindingen van een server een paar seconden ongebruikt blijven omdat de lopende taken er niets meer van kunnen ophalen, zodat een trage of vastgelopen taak de wachtrij nooit blokkeert. De verbindingslimieten van de servers gelden voor alle taken samen en de taak voor in de wachtrij krijgt als eerste verbindingen.",
   "settings.downloadsPane.jobs.save": "Aantal taken opslaan",
   "settings.downloadsPane.jobs": "Gelijktijdig gedownloade taken",
   "settings.downloadsPane.jobs.hint": "1 tot 8; 1 is de standaardwaarde",

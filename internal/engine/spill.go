@@ -19,10 +19,16 @@ package engine
 //     file doesn't have any articles left for download, we store that fact and
 //     search again", over every NZB in queue order.
 //
+// "Jobs downloaded at once" (N) counts only jobs that use connections. A job
+// whose workers took no article for Options.IdleSpillAfter is stalled and does
+// not count against N until it takes one again, so there are always up to N
+// productive jobs however many are stalled; hardMaxJobs is the one absolute
+// bound on running jobs.
+//
 // gonzbd keeps a job's workers per job, so the same effect comes from starting
 // the next queued job: when a server has had free connections for
 // Options.IdleSpillAfter (default 3 s) with every running job unable to use
-// them, one more job starts, even beyond MaxActiveJobs. It never takes
+// them, one more job starts, even beyond N. It never takes
 // connections from the jobs ahead of it: a server's connections are one pool
 // for all jobs (slotSem), a free unit goes to the most urgent waiting job
 // (sem.acquireRank, rank = priority, then start order), and the ceilings of
@@ -36,13 +42,13 @@ import (
 	"github.com/piwi3910/gonzbd/internal/job"
 )
 
-// hardMaxJobs bounds the jobs downloaded at once, whatever the setting.
-const hardMaxJobs = 8
-
-// spillCap is the most jobs idle-connection spill may have running at once,
-// when MaxActiveJobs is lower: the stalled job, the one using its idle
-// connections and room for one more.
-const spillCap = 3
+// hardMaxJobs is the one absolute bound on jobs running at once, stalled ones
+// included. A running job costs its workers (one goroutine per server slot, a
+// few hundred bytes each plus a segWriter), its segment table and two writer
+// goroutines; the article buffers come from the engine-wide memory budget, so
+// they do not grow with the number of jobs. Sixteen stalled jobs are cheap,
+// and more would only mean something else is wrong.
+const hardMaxJobs = 16
 
 // idleTracker remembers since when each server has had free connections.
 type idleTracker struct {
@@ -65,7 +71,10 @@ func (e *Engine) runRank(j job.Job) int64 {
 // spill reports whether one more job should start because the connections of
 // a server sat idle long enough. active is the jobs running now.
 func (e *Engine) spill(active int) bool {
-	if e.o.IdleSpillAfter < 0 || active == 0 || active >= max(spillCap, e.o.MaxActiveJobs) || active >= hardMaxJobs {
+	if e.noSpill {
+		return false
+	}
+	if e.o.IdleSpillAfter < 0 || active == 0 || active >= hardMaxJobs {
 		e.idle.reset()
 		return false
 	}

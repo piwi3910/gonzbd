@@ -201,7 +201,10 @@ type jobRun struct {
 	// hopeAt is when hopelessStep last counted. See hopeless.go.
 	// rank is the urgency of the job when jobs share connections: lower first
 	// (priority, then the order the jobs started in).
-	rank      int64
+	rank int64
+	// lastClaim is when a worker last took an article (unix nanoseconds): a job
+	// that has not for IdleSpillAfter is stalled and leaves the setting's count.
+	lastClaim atomic.Int64
 	hopeDirty atomic.Bool
 	hopeAt    time.Time
 
@@ -439,6 +442,7 @@ func (r *jobRun) claim(id string, slot int) (srv dl.Server, s *segState, wake <-
 			r.busy = map[string]int{}
 		}
 		r.busy[id]++
+		r.lastClaim.Store(time.Now().UnixNano())
 	}
 	return srv, s, r.wake, true
 }
@@ -1042,6 +1046,12 @@ func (e *Engine) runJob(ctx context.Context, j job.Job) {
 		e.interrupted(ctx, bg, j.ID)
 		return
 	}
+	r.lastClaim.Store(time.Now().UnixNano())
+	e.mu.Lock()
+	if h := e.running[j.ID]; h != nil {
+		h.run.Store(r)
+	}
+	e.mu.Unlock()
 	e.trackRun(r, true)
 	defer e.trackRun(r, false)
 	res := r.run(ctx)
