@@ -1,0 +1,71 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="830" height="410" viewBox="0 0 830 410" role="img" aria-labelledby="t d">
+<title id="t">Large queue with restarts: jobs completed over time</title>
+<desc id="d">Step chart of the number of jobs reported completed over time for one run per client; the container restarts after every 12 completed jobs, visible among the flat stretches.</desc>
+<style>text{font-family:system-ui,-apple-system,'Segoe UI',Roboto,Helvetica,Arial,sans-serif}.bg{fill:#fff}.t1{fill:#191919}.t2{fill:#666}.grid{stroke:#e7e7e7}.axis{stroke:#c2c2c2}.base{stroke:#666}.f0{fill:#257de0}.s0{stroke:#257de0}.f1{fill:#f47230}.s1{stroke:#f47230}.f2{fill:#00b894}.s2{stroke:#00b894}@media (prefers-color-scheme:dark){.bg{fill:#191919}.t1{fill:#efefef}.t2{fill:#9c9c9c}.grid{stroke:#303030}.axis{stroke:#474747}.base{stroke:#9c9c9c}.f0{fill:#338ced}.s0{stroke:#338ced}.f1{fill:#e76624}.s1{stroke:#e76624}.f2{fill:#00a888}.s2{stroke:#00a888}}</style>
+<rect width="830" height="410" class="bg"/>
+<text x="16" y="26" font-size="15" font-weight="600" text-anchor="start" class="t1">Large queue with restarts: jobs completed over time</text>
+<text x="16" y="46" font-size="12" text-anchor="start" class="t2">6 jobs at once; the container restarts after every 1 completed jobs (grid lines). Flat stretches: no job completed, restarts included.</text>
+<line x1="16" y1="68" x2="34" y2="68" stroke-width="2" stroke-linecap="round" class="s0"/>
+<circle cx="25" cy="68" r="7" class="bg"/><circle cx="25" cy="68" r="5" class="f0"/>
+<text x="40" y="72" font-size="12" text-anchor="start" class="t1">gonzbd</text>
+<line x1="105.2" y1="68" x2="123.2" y2="68" stroke-width="2" stroke-linecap="round" class="s1"/>
+<rect x="107.2" y="61" width="14" height="14" rx="2" class="bg"/><rect x="109.2" y="63" width="10" height="10" rx="1" class="f1"/>
+<text x="129.2" y="72" font-size="12" text-anchor="start" class="t1">sabnzbd</text>
+<line x1="201.6" y1="68" x2="219.6" y2="68" stroke-width="2" stroke-linecap="round" class="s2"/>
+<polygon points="210.6,59 219.6,68 210.6,77 201.6,68" class="bg"/><polygon points="210.6,61.5 217.1,68 210.6,74.5 204.1,68" class="f2"/>
+<text x="225.6" y="72" font-size="12" text-anchor="start" class="t1">nzbget</text>
+<text x="52" y="108" font-size="12" font-weight="600" text-anchor="start" class="t1">All runs on one time axis</text>
+<text x="470" y="108" font-size="12" font-weight="600" text-anchor="start" class="t1">First seconds</text>
+<line x1="52" y1="330" x2="400" y2="330" class="grid"/>
+<text x="44" y="334" font-size="11" text-anchor="end" class="t2">0</text>
+<line x1="52" y1="312" x2="400" y2="312" class="grid"/>
+<text x="44" y="316" font-size="11" text-anchor="end" class="t2">1.2</text>
+<line x1="52" y1="294" x2="400" y2="294" class="grid"/>
+<text x="44" y="298" font-size="11" text-anchor="end" class="t2">2.4</text>
+<line x1="52" y1="276" x2="400" y2="276" class="grid"/>
+<text x="44" y="280" font-size="11" text-anchor="end" class="t2">3.5999999999999996</text>
+<line x1="52" y1="258" x2="400" y2="258" class="grid"/>
+<text x="44" y="262" font-size="11" text-anchor="end" class="t2">4.8</text>
+<line x1="52" y1="240" x2="400" y2="240" class="grid"/>
+<text x="44" y="244" font-size="11" text-anchor="end" class="t2">6</text>
+<text x="52" y="346" font-size="11" text-anchor="middle" class="t2">0</text>
+<text x="400" y="346" font-size="11" text-anchor="middle" class="t2">20</text>
+<line x1="52" y1="330" x2="400" y2="330" class="axis"/>
+<text x="226" y="364" font-size="11" text-anchor="middle" class="t2">seconds from the first submit</text>
+<clipPath id="q-full"><rect x="51" y="118" width="350" height="214"/></clipPath>
+<path d="M52 330 H69.4 V330 H69.4 V315 H86.8 V315 H86.8 V300 H104.2 V300 H104.2 V285 H121.6 V285 H121.6 V270 H139 V270 H139 V255 H156.4 V255 H156.4 V240" fill="none" stroke-width="2" stroke-linejoin="round" stroke-linecap="round" class="s0" clip-path="url(#q-full)"/>
+<path d="M52 330 H81 V330 H81 V315 H110 V315 H110 V300 H139 V300 H139 V285 H168 V285 H168 V270 H197 V270 H197 V255 H226 V255 H226 V240" fill="none" stroke-width="2" stroke-linejoin="round" stroke-linecap="round" class="s1" clip-path="url(#q-full)"/>
+<path d="M52 330 H92.6 V330 H92.6 V315 H133.2 V315 H133.2 V300 H173.8 V300 H173.8 V285 H214.4 V285 H214.4 V270 H255 V270 H255 V255 H295.6 V255 H295.6 V240" fill="none" stroke-width="2" stroke-linejoin="round" stroke-linecap="round" class="s2" clip-path="url(#q-full)"/>
+<circle cx="156.4" cy="240" r="7" class="bg"/><circle cx="156.4" cy="240" r="5" class="f0"/>
+<rect x="219" y="233" width="14" height="14" rx="2" class="bg"/><rect x="221" y="235" width="10" height="10" rx="1" class="f1"/>
+<polygon points="295.6,231 304.6,240 295.6,249 286.6,240" class="bg"/><polygon points="295.6,233.5 302.1,240 295.6,246.5 289.1,240" class="f2"/>
+<text x="283.6" y="244" font-size="12" font-weight="600" text-anchor="end" class="t1">nzbget, 14 s</text>
+<line x1="470" y1="330" x2="814" y2="330" class="grid"/>
+<text x="462" y="334" font-size="11" text-anchor="end" class="t2">0</text>
+<line x1="470" y1="312" x2="814" y2="312" class="grid"/>
+<text x="462" y="316" font-size="11" text-anchor="end" class="t2">1.2</text>
+<line x1="470" y1="294" x2="814" y2="294" class="grid"/>
+<text x="462" y="298" font-size="11" text-anchor="end" class="t2">2.4</text>
+<line x1="470" y1="276" x2="814" y2="276" class="grid"/>
+<text x="462" y="280" font-size="11" text-anchor="end" class="t2">3.5999999999999996</text>
+<line x1="470" y1="258" x2="814" y2="258" class="grid"/>
+<text x="462" y="262" font-size="11" text-anchor="end" class="t2">4.8</text>
+<line x1="470" y1="240" x2="814" y2="240" class="grid"/>
+<text x="462" y="244" font-size="11" text-anchor="end" class="t2">6</text>
+<text x="470" y="346" font-size="11" text-anchor="middle" class="t2">0</text>
+<text x="584.67" y="346" font-size="11" text-anchor="middle" class="t2">5</text>
+<text x="699.33" y="346" font-size="11" text-anchor="middle" class="t2">10</text>
+<text x="814" y="346" font-size="11" text-anchor="middle" class="t2">15</text>
+<line x1="470" y1="330" x2="814" y2="330" class="axis"/>
+<text x="642" y="364" font-size="11" text-anchor="middle" class="t2">seconds from the first submit (zoom on the first 15 s)</text>
+<clipPath id="q-zoom"><rect x="469" y="118" width="346" height="214"/></clipPath>
+<path d="M470 330 H492.93 V330 H492.93 V315 H515.87 V315 H515.87 V300 H538.8 V300 H538.8 V285 H561.73 V285 H561.73 V270 H584.67 V270 H584.67 V255 H607.6 V255 H607.6 V240" fill="none" stroke-width="2" stroke-linejoin="round" stroke-linecap="round" class="s0" clip-path="url(#q-zoom)"/>
+<path d="M470 330 H508.22 V330 H508.22 V315 H546.44 V315 H546.44 V300 H584.67 V300 H584.67 V285 H622.89 V285 H622.89 V270 H661.11 V270 H661.11 V255 H699.33 V255 H699.33 V240" fill="none" stroke-width="2" stroke-linejoin="round" stroke-linecap="round" class="s1" clip-path="url(#q-zoom)"/>
+<path d="M470 330 H523.51 V330 H523.51 V315 H577.02 V315 H577.02 V300 H630.53 V300 H630.53 V285 H684.04 V285 H684.04 V270 H737.56 V270 H737.56 V255 H791.07 V255 H791.07 V240" fill="none" stroke-width="2" stroke-linejoin="round" stroke-linecap="round" class="s2" clip-path="url(#q-zoom)"/>
+<circle cx="607.6" cy="240" r="7" class="bg"/><circle cx="607.6" cy="240" r="5" class="f0"/>
+<text x="619.6" y="244" font-size="12" font-weight="600" text-anchor="start" class="t1">gonzbd, 6.0 s</text>
+<rect x="692.33" y="233" width="14" height="14" rx="2" class="bg"/><rect x="694.33" y="235" width="10" height="10" rx="1" class="f1"/>
+<text x="687.33" y="244" font-size="12" font-weight="600" text-anchor="end" class="t1">sabnzbd, 10.0 s</text>
+<polygon points="791.07,231 800.07,240 791.07,249 782.07,240" class="bg"/><polygon points="791.07,233.5 797.57,240 791.07,246.5 784.57,240" class="f2"/>
+<text x="16" y="398" font-size="11" text-anchor="start" class="t2">Jobs completed (of 6), one representative run per client: gonzbd run 1 (6.0 s), sabnzbd run 1 (10.0 s), nzbget run 1 (14.0 s).</text>
+</svg>

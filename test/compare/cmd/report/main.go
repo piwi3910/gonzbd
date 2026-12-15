@@ -5,7 +5,8 @@
 //	go run ./test/compare/cmd/report -check     # fail if the file differs from the raw data
 //
 // It reads the newest dated directory under docs/benchmarks/results (or -dir)
-// and the hand-written observations in docs/benchmarks/notes.md.
+// and the hand-written observations in docs/benchmarks/notes.md. It also writes
+// the charts of the report, as static SVG, to <root>/charts/.
 package main
 
 import (
@@ -49,7 +50,18 @@ func run(root, dir string, check bool) error {
 	notes, _ := os.ReadFile(filepath.Join(root, "notes.md")) //nolint:gosec // documentation path
 	out := results.Render(runs, dir, string(notes))
 	path := filepath.Join(root, "README.md")
+	charts := results.Charts(runs)
+	chartDir := filepath.Join(root, "charts")
 	if check {
+		for _, ch := range charts {
+			have, err := os.ReadFile(filepath.Join(chartDir, ch.File)) //nolint:gosec // documentation path
+			if err != nil {
+				return err
+			}
+			if string(have) != ch.SVG {
+				return fmt.Errorf("%s does not match the raw data in %s; run `go run ./test/compare/cmd/report`", filepath.Join(chartDir, ch.File), dir)
+			}
+		}
 		have, err := os.ReadFile(path) //nolint:gosec // documentation path
 		if err != nil {
 			return err
@@ -61,6 +73,14 @@ func run(root, dir string, check bool) error {
 	}
 	if missing := results.Missing(runs); len(missing) > 0 {
 		fmt.Fprintf(os.Stderr, "report: warning: no result for %v\n", missing)
+	}
+	if err := os.MkdirAll(chartDir, 0o755); err != nil { //nolint:gosec // published documentation
+		return err
+	}
+	for _, ch := range charts {
+		if err := os.WriteFile(filepath.Join(chartDir, ch.File), []byte(ch.SVG), 0o644); err != nil { //nolint:gosec // published documentation
+			return err
+		}
 	}
 	return os.WriteFile(path, []byte(out), 0o644) //nolint:gosec // published documentation
 }

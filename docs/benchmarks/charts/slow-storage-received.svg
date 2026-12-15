@@ -1,0 +1,48 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="830" height="410" viewBox="0 0 830 410" role="img" aria-labelledby="t d">
+<title id="t">Slow storage: data received over time</title>
+<desc id="d">Line chart of the cumulative bytes received by the client container over time, one run per client, in the scenario where writes to the download volume are limited to 50 MB per second.</desc>
+<style>text{font-family:system-ui,-apple-system,'Segoe UI',Roboto,Helvetica,Arial,sans-serif}.bg{fill:#fff}.t1{fill:#191919}.t2{fill:#666}.grid{stroke:#e7e7e7}.axis{stroke:#c2c2c2}.base{stroke:#666}.f0{fill:#257de0}.s0{stroke:#257de0}.f1{fill:#f47230}.s1{stroke:#f47230}.f2{fill:#00b894}.s2{stroke:#00b894}@media (prefers-color-scheme:dark){.bg{fill:#191919}.t1{fill:#efefef}.t2{fill:#9c9c9c}.grid{stroke:#303030}.axis{stroke:#474747}.base{stroke:#9c9c9c}.f0{fill:#338ced}.s0{stroke:#338ced}.f1{fill:#e76624}.s1{stroke:#e76624}.f2{fill:#00a888}.s2{stroke:#00a888}}</style>
+<rect width="830" height="410" class="bg"/>
+<text x="16" y="26" font-size="15" font-weight="600" text-anchor="start" class="t1">Slow storage: data received over time</text>
+<text x="16" y="46" font-size="12" text-anchor="start" class="t2">Bytes the client container had received at each sample (about one per second); writes to the download volume were limited to 50 MB/s.</text>
+<line x1="16" y1="68" x2="34" y2="68" stroke-width="2" stroke-linecap="round" class="s0"/>
+<circle cx="25" cy="68" r="7" class="bg"/><circle cx="25" cy="68" r="5" class="f0"/>
+<text x="40" y="72" font-size="12" text-anchor="start" class="t1">gonzbd</text>
+<line x1="105.2" y1="68" x2="123.2" y2="68" stroke-width="2" stroke-linecap="round" class="s1"/>
+<rect x="107.2" y="61" width="14" height="14" rx="2" class="bg"/><rect x="109.2" y="63" width="10" height="10" rx="1" class="f1"/>
+<text x="129.2" y="72" font-size="12" text-anchor="start" class="t1">sabnzbd</text>
+<line x1="201.6" y1="68" x2="219.6" y2="68" stroke-width="2" stroke-linecap="round" class="s2"/>
+<polygon points="210.6,59 219.6,68 210.6,77 201.6,68" class="bg"/><polygon points="210.6,61.5 217.1,68 210.6,74.5 204.1,68" class="f2"/>
+<text x="225.6" y="72" font-size="12" text-anchor="start" class="t1">nzbget</text>
+<text x="56" y="106" font-size="12" font-weight="600" text-anchor="start" class="t1">GiB received (cumulative)</text>
+<line x1="56" y1="340" x2="806" y2="340" class="grid"/>
+<text x="48" y="344" font-size="11" text-anchor="end" class="t2">0</text>
+<line x1="56" y1="295.6" x2="806" y2="295.6" class="grid"/>
+<text x="48" y="299.6" font-size="11" text-anchor="end" class="t2">0.25</text>
+<line x1="56" y1="251.2" x2="806" y2="251.2" class="grid"/>
+<text x="48" y="255.2" font-size="11" text-anchor="end" class="t2">0.5</text>
+<line x1="56" y1="206.8" x2="806" y2="206.8" class="grid"/>
+<text x="48" y="210.8" font-size="11" text-anchor="end" class="t2">0.75</text>
+<line x1="56" y1="162.4" x2="806" y2="162.4" class="grid"/>
+<text x="48" y="166.4" font-size="11" text-anchor="end" class="t2">1</text>
+<line x1="56" y1="118" x2="806" y2="118" class="grid"/>
+<text x="48" y="122" font-size="11" text-anchor="end" class="t2">1.25</text>
+<text x="56" y="356" font-size="11" text-anchor="middle" class="t2">0</text>
+<text x="206" y="356" font-size="11" text-anchor="middle" class="t2">5</text>
+<text x="356" y="356" font-size="11" text-anchor="middle" class="t2">10</text>
+<text x="506" y="356" font-size="11" text-anchor="middle" class="t2">15</text>
+<text x="656" y="356" font-size="11" text-anchor="middle" class="t2">20</text>
+<text x="806" y="356" font-size="11" text-anchor="middle" class="t2">25</text>
+<line x1="56" y1="340" x2="806" y2="340" class="axis"/>
+<text x="431" y="374" font-size="11" text-anchor="middle" class="t2">seconds from the first submit</text>
+<path d="M56 340 L88.1 305.05 L120.2 281.6 L152 281.59 L183.8 281.07 L215.9 257.13 L247.7 257.13 L279.8 257.13 L311.6 257.12 L343.4 233.7 L375.2 210.24 L408.2 210.24 L440.6 210.24 L472.4 210.24 L504.5 205.05 L536.6 157.3 L568.7 157.3 L600.5 157.3 L632.6 156.34 L664.4 156.34 L696.5 156.34" fill="none" stroke-width="2" stroke-linejoin="round" stroke-linecap="round" class="s0"/>
+<path d="M56 340 L88.7 267.78 L121.1 173.32 L153.2 167.54 L185 156.4 L217.1 156.4 L248.9 156.4 L280.7 156.4 L312.8 156.4 L344.9 156.4 L376.4 156.4 L408.5 156.4 L440.3 156.4 L472.4 156.4 L504.2 156.4 L536.3 156.39 L568.4 156.39 L601.4 156.39" fill="none" stroke-width="2" stroke-linejoin="round" stroke-linecap="round" class="s1"/>
+<path d="M56 340 L88.4 262.63 L120.5 262.63 L152.3 262.63 L184.4 262.63 L216.2 262.63 L248 262.63 L280.1 262.57 L311.9 262.57 L343.7 256.58 L375.8 190.76 L407.6 190.76 L439.4 190.76 L471.5 190.76 L503.6 190.69 L535.4 190.69 L567.2 190.69 L599.3 190.69 L631.1 156.34 L662.9 156.34" fill="none" stroke-width="2" stroke-linejoin="round" stroke-linecap="round" class="s2"/>
+<circle cx="696.5" cy="156.34" r="7" class="bg"/><circle cx="696.5" cy="156.34" r="5" class="f0"/>
+<text x="696.5" y="140.34" font-size="12" font-weight="600" text-anchor="middle" class="t1">gonzbd</text>
+<rect x="594.4" y="149.39" width="14" height="14" rx="2" class="bg"/><rect x="596.4" y="151.39" width="10" height="10" rx="1" class="f1"/>
+<text x="601.4" y="140.39" font-size="12" font-weight="600" text-anchor="middle" class="t1">sabnzbd</text>
+<polygon points="662.9,147.34 671.9,156.34 662.9,165.34 653.9,156.34" class="bg"/><polygon points="662.9,149.84 669.4,156.34 662.9,162.84 656.4,156.34" class="f2"/>
+<text x="656.9" y="182.34" font-size="12" font-weight="600" text-anchor="start" class="t1">nzbget</text>
+<text x="16" y="398" font-size="11" text-anchor="start" class="t2">One representative run per client: gonzbd run 2 (21.1 s), sabnzbd run 3 (18.8 s), nzbget run 3 (20.3 s). The marker is the last sample.</text>
+</svg>

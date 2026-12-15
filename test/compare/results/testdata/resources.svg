@@ -1,0 +1,134 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="830" height="600" viewBox="0 0 830 600" role="img" aria-labelledby="t d">
+<title id="t">Resource use and API response time by scenario</title>
+<desc id="d">Three dot plots with one row per scenario and one lane per client: CPU seconds, peak anonymous memory and API 95th percentile response time, each on a logarithmic axis.</desc>
+<style>text{font-family:system-ui,-apple-system,'Segoe UI',Roboto,Helvetica,Arial,sans-serif}.bg{fill:#fff}.t1{fill:#191919}.t2{fill:#666}.grid{stroke:#e7e7e7}.axis{stroke:#c2c2c2}.base{stroke:#666}.f0{fill:#257de0}.s0{stroke:#257de0}.f1{fill:#f47230}.s1{stroke:#f47230}.f2{fill:#00b894}.s2{stroke:#00b894}@media (prefers-color-scheme:dark){.bg{fill:#191919}.t1{fill:#efefef}.t2{fill:#9c9c9c}.grid{stroke:#303030}.axis{stroke:#474747}.base{stroke:#9c9c9c}.f0{fill:#338ced}.s0{stroke:#338ced}.f1{fill:#e76624}.s1{stroke:#e76624}.f2{fill:#00a888}.s2{stroke:#00a888}}</style>
+<rect width="830" height="600" class="bg"/>
+<text x="16" y="26" font-size="15" font-weight="600" text-anchor="start" class="t1">Resource use and API response time by scenario</text>
+<text x="16" y="46" font-size="12" text-anchor="start" class="t2">Median over the runs of each client, with the range as a line. Log scale; the three panels share their rows.</text>
+<circle cx="24" cy="68" r="7" class="bg"/><circle cx="24" cy="68" r="5" class="f0"/>
+<text x="40" y="72" font-size="12" text-anchor="start" class="t1">gonzbd</text>
+<rect x="106.2" y="61" width="14" height="14" rx="2" class="bg"/><rect x="108.2" y="63" width="10" height="10" rx="1" class="f1"/>
+<text x="129.2" y="72" font-size="12" text-anchor="start" class="t1">sabnzbd</text>
+<polygon points="209.6,59 218.6,68 209.6,77 200.6,68" class="bg"/><polygon points="209.6,61.5 216.1,68 209.6,74.5 203.1,68" class="f2"/>
+<text x="225.6" y="72" font-size="12" text-anchor="start" class="t1">nzbget</text>
+<text x="120" y="96" font-size="12" font-weight="600" text-anchor="start" class="t1">CPU seconds</text>
+<text x="120" y="111" font-size="11" text-anchor="start" class="t2">user + system, all processes</text>
+<line x1="120" y1="118" x2="120" y2="560" class="grid"/>
+<text x="120" y="576" font-size="11" text-anchor="middle" class="t2">3</text>
+<line x1="231.9" y1="118" x2="231.9" y2="560" class="grid"/>
+<text x="231.9" y="576" font-size="11" text-anchor="middle" class="t2">10</text>
+<line x1="334" y1="118" x2="334" y2="560" class="grid"/>
+<text x="334" y="576" font-size="11" text-anchor="middle" class="t2">30</text>
+<line x1="120" y1="118" x2="334" y2="118" class="grid"/>
+<line x1="120" y1="152" x2="334" y2="152" class="grid"/>
+<line x1="120" y1="186" x2="334" y2="186" class="grid"/>
+<line x1="120" y1="220" x2="334" y2="220" class="grid"/>
+<line x1="120" y1="254" x2="334" y2="254" class="grid"/>
+<line x1="120" y1="288" x2="334" y2="288" class="grid"/>
+<line x1="120" y1="322" x2="334" y2="322" class="grid"/>
+<line x1="120" y1="356" x2="334" y2="356" class="grid"/>
+<line x1="120" y1="390" x2="334" y2="390" class="grid"/>
+<line x1="120" y1="424" x2="334" y2="424" class="grid"/>
+<line x1="120" y1="458" x2="334" y2="458" class="grid"/>
+<line x1="120" y1="492" x2="334" y2="492" class="grid"/>
+<line x1="120" y1="526" x2="334" y2="526" class="grid"/>
+<line x1="120" y1="560" x2="334" y2="560" class="grid"/>
+<line x1="136.94" y1="125" x2="159.73" y2="125" stroke-width="2" stroke-linecap="round" class="s0"/>
+<line x1="193.28" y1="135" x2="206.39" y2="135" stroke-width="2" stroke-linecap="round" class="s1"/>
+<line x1="228.1" y1="145" x2="237.31" y2="145" stroke-width="2" stroke-linecap="round" class="s2"/>
+<circle cx="151.27" cy="125" r="7" class="bg"/><circle cx="151.27" cy="125" r="5" class="f0"/>
+<rect x="194.37" y="128" width="14" height="14" rx="2" class="bg"/><rect x="196.37" y="130" width="10" height="10" rx="1" class="f1"/>
+<polygon points="233.74,136 242.74,145 233.74,154 224.74,145" class="bg"/><polygon points="233.74,138.5 240.24,145 233.74,151.5 227.24,145" class="f2"/>
+<circle cx="275.58" cy="431" r="7" class="bg"/><circle cx="275.58" cy="431" r="5" class="f0"/>
+<rect x="279.52" y="434" width="14" height="14" rx="2" class="bg"/><rect x="281.52" y="436" width="10" height="10" rx="1" class="f1"/>
+<polygon points="296.32,442 305.32,451 296.32,460 287.32,451" class="bg"/><polygon points="296.32,444.5 302.82,451 296.32,457.5 289.82,451" class="f2"/>
+<text x="308.32" y="455" font-size="11" text-anchor="start" class="t1">20</text>
+<circle cx="248.84" cy="533" r="7" class="bg"/><circle cx="248.84" cy="533" r="5" class="f0"/>
+<rect x="289.32" y="536" width="14" height="14" rx="2" class="bg"/><rect x="291.32" y="538" width="10" height="10" rx="1" class="f1"/>
+<text x="308.32" y="547" font-size="11" text-anchor="start" class="t1">20</text>
+<polygon points="327.59,544 336.59,553 327.59,562 318.59,553" class="bg"/><polygon points="327.59,546.5 334.09,553 327.59,559.5 321.09,553" class="f2"/>
+<text x="315.59" y="557" font-size="11" text-anchor="end" class="t1">28</text>
+<text x="360" y="96" font-size="12" font-weight="600" text-anchor="start" class="t1">Peak memory, MiB</text>
+<text x="360" y="111" font-size="11" text-anchor="start" class="t2">anonymous memory, no page cache</text>
+<line x1="360" y1="118" x2="360" y2="560" class="grid"/>
+<text x="360" y="576" font-size="11" text-anchor="middle" class="t2">30</text>
+<line x1="574" y1="118" x2="574" y2="560" class="grid"/>
+<text x="574" y="576" font-size="11" text-anchor="middle" class="t2">100</text>
+<line x1="360" y1="118" x2="574" y2="118" class="grid"/>
+<line x1="360" y1="152" x2="574" y2="152" class="grid"/>
+<line x1="360" y1="186" x2="574" y2="186" class="grid"/>
+<line x1="360" y1="220" x2="574" y2="220" class="grid"/>
+<line x1="360" y1="254" x2="574" y2="254" class="grid"/>
+<line x1="360" y1="288" x2="574" y2="288" class="grid"/>
+<line x1="360" y1="322" x2="574" y2="322" class="grid"/>
+<line x1="360" y1="356" x2="574" y2="356" class="grid"/>
+<line x1="360" y1="390" x2="574" y2="390" class="grid"/>
+<line x1="360" y1="424" x2="574" y2="424" class="grid"/>
+<line x1="360" y1="458" x2="574" y2="458" class="grid"/>
+<line x1="360" y1="492" x2="574" y2="492" class="grid"/>
+<line x1="360" y1="526" x2="574" y2="526" class="grid"/>
+<line x1="360" y1="560" x2="574" y2="560" class="grid"/>
+<circle cx="510.6" cy="125" r="7" class="bg"/><circle cx="510.6" cy="125" r="5" class="f0"/>
+<rect x="527.34" y="128" width="14" height="14" rx="2" class="bg"/><rect x="529.34" y="130" width="10" height="10" rx="1" class="f1"/>
+<text x="546.34" y="139" font-size="11" text-anchor="start" class="t1">80</text>
+<polygon points="510.6,136 519.6,145 510.6,154 501.6,145" class="bg"/><polygon points="510.6,138.5 517.1,145 510.6,151.5 504.1,145" class="f2"/>
+<circle cx="510.6" cy="431" r="7" class="bg"/><circle cx="510.6" cy="431" r="5" class="f0"/>
+<rect x="527.34" y="434" width="14" height="14" rx="2" class="bg"/><rect x="529.34" y="436" width="10" height="10" rx="1" class="f1"/>
+<text x="546.34" y="445" font-size="11" text-anchor="start" class="t1">80</text>
+<polygon points="510.6,442 519.6,451 510.6,460 501.6,451" class="bg"/><polygon points="510.6,444.5 517.1,451 510.6,457.5 504.1,451" class="f2"/>
+<circle cx="510.6" cy="533" r="7" class="bg"/><circle cx="510.6" cy="533" r="5" class="f0"/>
+<rect x="527.34" y="536" width="14" height="14" rx="2" class="bg"/><rect x="529.34" y="538" width="10" height="10" rx="1" class="f1"/>
+<text x="546.34" y="547" font-size="11" text-anchor="start" class="t1">80</text>
+<polygon points="510.6,544 519.6,553 510.6,562 501.6,553" class="bg"/><polygon points="510.6,546.5 517.1,553 510.6,559.5 504.1,553" class="f2"/>
+<text x="600" y="96" font-size="12" font-weight="600" text-anchor="start" class="t1">API p95, ms</text>
+<text x="600" y="111" font-size="11" text-anchor="start" class="t2">harness polling requests</text>
+<line x1="600" y1="118" x2="600" y2="560" class="grid"/>
+<text x="600" y="576" font-size="11" text-anchor="middle" class="t2">3</text>
+<line x1="711.9" y1="118" x2="711.9" y2="560" class="grid"/>
+<text x="711.9" y="576" font-size="11" text-anchor="middle" class="t2">10</text>
+<line x1="814" y1="118" x2="814" y2="560" class="grid"/>
+<text x="814" y="576" font-size="11" text-anchor="middle" class="t2">30</text>
+<line x1="600" y1="118" x2="814" y2="118" class="grid"/>
+<line x1="600" y1="152" x2="814" y2="152" class="grid"/>
+<line x1="600" y1="186" x2="814" y2="186" class="grid"/>
+<line x1="600" y1="220" x2="814" y2="220" class="grid"/>
+<line x1="600" y1="254" x2="814" y2="254" class="grid"/>
+<line x1="600" y1="288" x2="814" y2="288" class="grid"/>
+<line x1="600" y1="322" x2="814" y2="322" class="grid"/>
+<line x1="600" y1="356" x2="814" y2="356" class="grid"/>
+<line x1="600" y1="390" x2="814" y2="390" class="grid"/>
+<line x1="600" y1="424" x2="814" y2="424" class="grid"/>
+<line x1="600" y1="458" x2="814" y2="458" class="grid"/>
+<line x1="600" y1="492" x2="814" y2="492" class="grid"/>
+<line x1="600" y1="526" x2="814" y2="526" class="grid"/>
+<line x1="600" y1="560" x2="814" y2="560" class="grid"/>
+<line x1="676.05" y1="125" x2="682.65" y2="125" stroke-width="2" stroke-linecap="round" class="s0"/>
+<line x1="694.58" y1="135" x2="700.02" y2="135" stroke-width="2" stroke-linecap="round" class="s1"/>
+<line x1="710.02" y1="145" x2="714.64" y2="145" stroke-width="2" stroke-linecap="round" class="s2"/>
+<circle cx="680.07" cy="125" r="7" class="bg"/><circle cx="680.07" cy="125" r="5" class="f0"/>
+<rect x="690.88" y="128" width="14" height="14" rx="2" class="bg"/><rect x="692.88" y="130" width="10" height="10" rx="1" class="f1"/>
+<polygon points="712.82,136 721.82,145 712.82,154 703.82,145" class="bg"/><polygon points="712.82,138.5 719.32,145 712.82,151.5 706.32,145" class="f2"/>
+<circle cx="736.28" cy="431" r="7" class="bg"/><circle cx="736.28" cy="431" r="5" class="f0"/>
+<rect x="736.17" y="434" width="14" height="14" rx="2" class="bg"/><rect x="738.17" y="436" width="10" height="10" rx="1" class="f1"/>
+<text x="755.17" y="445" font-size="11" text-anchor="start" class="t1">14</text>
+<polygon points="749.58,442 758.58,451 749.58,460 740.58,451" class="bg"/><polygon points="749.58,444.5 756.08,451 749.58,457.5 743.08,451" class="f2"/>
+<text x="761.58" y="455" font-size="11" text-anchor="start" class="t1">15</text>
+<circle cx="720.75" cy="533" r="7" class="bg"/><circle cx="720.75" cy="533" r="5" class="f0"/>
+<rect x="742.58" y="536" width="14" height="14" rx="2" class="bg"/><rect x="744.58" y="538" width="10" height="10" rx="1" class="f1"/>
+<text x="761.58" y="547" font-size="11" text-anchor="start" class="t1">15</text>
+<polygon points="771.55,544 780.55,553 771.55,562 762.55,553" class="bg"/><polygon points="771.55,546.5 778.05,553 771.55,559.5 765.05,553" class="f2"/>
+<text x="783.55" y="557" font-size="11" text-anchor="start" class="t1">19</text>
+<text x="110" y="139" font-size="12" text-anchor="end" class="t1">healthy</text>
+<text x="110" y="173" font-size="12" text-anchor="end" class="t1">large-file</text>
+<text x="110" y="207" font-size="12" text-anchor="end" class="t1">many-small</text>
+<text x="110" y="241" font-size="12" text-anchor="end" class="t1">missing-fallback</text>
+<text x="110" y="275" font-size="12" text-anchor="end" class="t1">par2-repair</text>
+<text x="110" y="309" font-size="12" text-anchor="end" class="t1">rar-extract</text>
+<text x="110" y="343" font-size="12" text-anchor="end" class="t1">obfuscated-rar</text>
+<text x="110" y="377" font-size="12" text-anchor="end" class="t1">multi-provider</text>
+<text x="110" y="411" font-size="12" text-anchor="end" class="t1">high-latency</text>
+<text x="110" y="445" font-size="12" text-anchor="end" class="t1">slow-storage</text>
+<text x="110" y="479" font-size="12" text-anchor="end" class="t1">constrained</text>
+<text x="110" y="513" font-size="12" text-anchor="end" class="t1">concurrent</text>
+<text x="110" y="547" font-size="12" text-anchor="end" class="t1">queue-restarts</text>
+</svg>
