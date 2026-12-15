@@ -35,14 +35,14 @@
 <text x="806" y="356" font-size="11" text-anchor="middle" class="t2">25</text>
 <line x1="56" y1="340" x2="806" y2="340" class="axis"/>
 <text x="431" y="374" font-size="11" text-anchor="middle" class="t2">seconds from the first submit</text>
-<path d="M56 340 L88.1 305.05 L120.2 281.6 L152 281.59 L183.8 281.07 L215.9 257.13 L247.7 257.13 L279.8 257.13 L311.6 257.12 L343.4 233.7 L375.2 210.24 L408.2 210.24 L440.6 210.24 L472.4 210.24 L504.5 205.05 L536.6 157.3 L568.7 157.3 L600.5 157.3 L632.6 156.34 L664.4 156.34 L696.5 156.34" fill="none" stroke-width="2" stroke-linejoin="round" stroke-linecap="round" class="s0"/>
-<path d="M56 340 L88.7 267.78 L121.1 173.32 L153.2 167.54 L185 156.4 L217.1 156.4 L248.9 156.4 L280.7 156.4 L312.8 156.4 L344.9 156.4 L376.4 156.4 L408.5 156.4 L440.3 156.4 L472.4 156.4 L504.2 156.4 L536.3 156.39 L568.4 156.39 L601.4 156.39" fill="none" stroke-width="2" stroke-linejoin="round" stroke-linecap="round" class="s1"/>
-<path d="M56 340 L88.4 262.63 L120.5 262.63 L152.3 262.63 L184.4 262.63 L216.2 262.63 L248 262.63 L280.1 262.57 L311.9 262.57 L343.7 256.58 L375.8 190.76 L407.6 190.76 L439.4 190.76 L471.5 190.76 L503.6 190.69 L535.4 190.69 L567.2 190.69 L599.3 190.69 L631.1 156.34 L662.9 156.34" fill="none" stroke-width="2" stroke-linejoin="round" stroke-linecap="round" class="s2"/>
-<circle cx="696.5" cy="156.34" r="7" class="bg"/><circle cx="696.5" cy="156.34" r="5" class="f0"/>
-<text x="696.5" y="140.34" font-size="12" font-weight="600" text-anchor="middle" class="t1">gonzbd</text>
-<rect x="594.4" y="149.39" width="14" height="14" rx="2" class="bg"/><rect x="596.4" y="151.39" width="10" height="10" rx="1" class="f1"/>
-<text x="601.4" y="140.39" font-size="12" font-weight="600" text-anchor="middle" class="t1">sabnzbd</text>
-<polygon points="662.9,147.34 671.9,156.34 662.9,165.34 653.9,156.34" class="bg"/><polygon points="662.9,149.84 669.4,156.34 662.9,162.84 656.4,156.34" class="f2"/>
-<text x="656.9" y="182.34" font-size="12" font-weight="600" text-anchor="start" class="t1">nzbget</text>
-<text x="16" y="398" font-size="11" text-anchor="start" class="t2">One representative run per client: gonzbd run 2 (21.1 s), sabnzbd run 3 (18.8 s), nzbget run 3 (20.3 s). The marker is the last sample.</text>
+<path d="M56 340 L88.1 305.09 L120.2 281.64 L152 281.64 L184.1 281.11 L216.2 257.17 L248 257.17 L279.8 257.17 L311.6 254.08 L343.4 233.75 L375.5 210.29 L407.3 210.29 L439.1 210.29 L471.2 210.29 L503 203.92 L535.4 171.93 L567.2 156.39 L599 156.39 L631.1 156.39 L663.5 156.39" fill="none" stroke-width="2" stroke-linejoin="round" stroke-linecap="round" class="s0"/>
+<path d="M56 340 L88.1 279.57 L120.8 174.2 L152.9 167.7 L184.4 157.26 L216.5 156.37 L248.3 156.37 L280.4 156.36 L312.2 156.36 L344 156.36 L376.1 156.36 L407.9 156.36 L439.7 156.36 L471.8 156.36 L503.6 156.36 L535.7 156.36 L567.5 156.36 L599.6 156.36 L631.4 156.36" fill="none" stroke-width="2" stroke-linejoin="round" stroke-linecap="round" class="s1"/>
+<path d="M56 340 L88.1 265.92 L120.2 265.26 L152.3 265.26 L184.1 265.26 L216.2 265.26 L248.3 265.26 L280.7 245.06 L312.8 245.06 L344.6 236.52 L377 191.75 L408.8 191.75 L440.9 191.75 L473.6 191.74 L506.6 191.74 L538.4 189.05 L570.5 189.05 L602.3 156.33 L634.4 156.33" fill="none" stroke-width="2" stroke-linejoin="round" stroke-linecap="round" class="s2"/>
+<circle cx="663.5" cy="156.39" r="7" class="bg"/><circle cx="663.5" cy="156.39" r="5" class="f0"/>
+<text x="663.5" y="140.39" font-size="12" font-weight="600" text-anchor="middle" class="t1">gonzbd</text>
+<rect x="624.4" y="149.36" width="14" height="14" rx="2" class="bg"/><rect x="626.4" y="151.36" width="10" height="10" rx="1" class="f1"/>
+<text x="631.4" y="140.36" font-size="12" font-weight="600" text-anchor="middle" class="t1">sabnzbd</text>
+<polygon points="634.4,147.33 643.4,156.33 634.4,165.33 625.4,156.33" class="bg"/><polygon points="634.4,149.83 640.9,156.33 634.4,162.83 627.9,156.33" class="f2"/>
+<text x="628.4" y="182.33" font-size="12" font-weight="600" text-anchor="start" class="t1">nzbget</text>
+<text x="16" y="398" font-size="11" text-anchor="start" class="t2">One representative run per client: gonzbd run 1 (21.0 s), sabnzbd run 3 (19.2 s), nzbget run 1 (19.5 s). The marker is the last sample.</text>
 </svg>
