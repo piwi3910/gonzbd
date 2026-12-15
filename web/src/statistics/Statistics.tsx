@@ -38,6 +38,7 @@ import { useForecastStats } from "../forecast/statsApi.ts";
 const MBPS = 1e6;
 import { PageHead } from "../shell/PageHead.tsx";
 import { ErrorAlert, LoadingBlock } from "../states/States.tsx";
+import { UserUseCard } from "./UserUse.tsx";
 import { useCategoryVolume, useStatistics } from "./hooks.ts";
 import {
   axisLabels,
@@ -172,6 +173,7 @@ export function Statistics() {
             />
             <QuotaCard cost={data.cost} />
           </div>
+          <UserUseCard range={range} />
           {providers && <ProviderPanel data={providers} />}
           {accuracy && <AccuracyPanel data={accuracy} />}
         </>

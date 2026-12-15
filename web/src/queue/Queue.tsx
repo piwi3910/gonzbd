@@ -55,6 +55,7 @@ import {
   fetchQueueOrder,
   importFolder,
   parseLimit,
+  OWNER_ORDERS,
   PLACEMENTS,
   putQueueOrder,
   smallText,
@@ -746,6 +747,18 @@ export function Queue() {
             onChange={(e) =>
               void changeOrder({
                 placement: e.target.value as QueueOrder["placement"],
+              })
+            }
+          />
+          <Select
+            label={t("queue.queue.order.between")}
+            options={OWNER_ORDERS}
+            value={order?.owner_order ?? "position"}
+            disabled={!order}
+            hint={t("queue.queue.order.betweenHint")}
+            onChange={(e) =>
+              void changeOrder({
+                owner_order: e.target.value as QueueOrder["owner_order"],
               })
             }
           />

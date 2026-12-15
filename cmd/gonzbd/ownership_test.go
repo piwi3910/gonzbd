@@ -39,6 +39,7 @@ type ownFixture struct {
 	bobJob, systemJob  string
 	bobName, aliceName string
 	patterns           []string
+	app                *app
 }
 
 func newUserSession(t *testing.T, base, user string) *client {
@@ -79,7 +80,7 @@ func submitAs(t *testing.T, c *client, name string, seed int64, fields map[strin
 func newOwnFixture(t *testing.T, extraEnv ...string) *ownFixture {
 	t.Helper()
 	f := &ownFixture{bobName: "BobSecretRelease", aliceName: "AliceRelease"}
-	startedHook = func(a *app) { f.patterns = a.srv.Patterns() }
+	startedHook = func(a *app) { f.patterns, f.app = a.srv.Patterns(), a }
 	t.Cleanup(func() { startedHook = nil })
 	f.r = startServe(t, append([]string{"GONZBD_API_KEY=" + ownMainKey}, extraEnv...)...)
 	waitFor(t, "ready", 10*time.Second, func() bool { return probe(f.r.addr, "ready") == http.StatusOK })
@@ -631,6 +632,7 @@ var routeRules = []routeRule{
 	{"list", exactly("GET /api/v1/queue", "GET /api/v1/queue/summary", "GET /api/v1/history", "GET /api/v1/history/summary",
 		"GET /api/v1/history/export.csv", "GET /api/v1/search", "GET /api/v1/widget", "GET /api/v1/events", "GET /api/v1/status",
 		"GET /api/v1/categories", "GET /api/v1/stats/summary", "GET /api/v1/stats/categories", "GET /api/v1/stats/failures",
+		"GET /api/v1/stats/users", // GONZBD-242: figures per user, a user gets its own row
 		"POST /api/v1/jobs", "POST /api/v1/jobs/bulk", "POST /api/v1/jobs/check-duplicates", "POST /api/v1/jobs/check-health",
 		"POST /api/v1/jobs/links", "DELETE /api/v1/history")},
 	{"account", func(method, path string) bool {
@@ -641,7 +643,7 @@ var routeRules = []routeRule{
 		"/api/v1/backups", "/api/v1/categories", "/api/v1/diagnostics", "/api/v1/fs", "/api/v1/health", "/api/v1/history",
 		"/api/v1/import", "/api/v1/indexers", "/api/v1/integrations", "/api/v1/line-speed", "/api/v1/logs", "/api/v1/metrics",
 		"/api/v1/notifications", "/api/v1/plugin-catalogue", "/api/v1/plugin-installs", "/api/v1/plugin-trust-keys", "/api/v1/plugins",
-		"/api/v1/push", "/api/v1/queue", "/api/v1/rss", "/api/v1/schedule", "/api/v1/schedules", "/api/v1/servers", "/api/v1/settings",
+		"/api/v1/push", "/api/v1/queue", "/api/v1/quotas", "/api/v1/rss", "/api/v1/schedule", "/api/v1/schedules", "/api/v1/servers", "/api/v1/settings",
 		"/api/v1/setup", "/api/v1/sorters", "/api/v1/speedtests", "/api/v1/stats", "/api/v1/status", "/api/v1/storage",
 		"/api/v1/tokens", "/api/v1/users", "/api/v1/watch", "/api/v1/webhooks", "/api/v1/jobs", "/api/v1/activity")},
 }

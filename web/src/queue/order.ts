@@ -11,6 +11,8 @@ export interface QueueOrder {
   placement: "priority" | "bottom" | "top" | "size";
   small_first: boolean;
   small_seconds: number;
+  /** position: the queue as it is; users: the jobs of different users start in turns (GONZBD-253). */
+  owner_order: "position" | "users";
 }
 
 /** GET /api/v1/line-speed: the measured line speed. */
@@ -55,6 +57,24 @@ export const PLACEMENTS: { value: QueueOrder["placement"]; label: string }[] = [
     value: "size",
     get label() {
       return t("queue.order.placement.size");
+    },
+  },
+];
+
+export const OWNER_ORDERS: {
+  value: QueueOrder["owner_order"];
+  label: string;
+}[] = [
+  {
+    value: "position",
+    get label() {
+      return t("queue.queue.order.byQueue");
+    },
+  },
+  {
+    value: "users",
+    get label() {
+      return t("queue.queue.order.byUser");
     },
   },
 ];

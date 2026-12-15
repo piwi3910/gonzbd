@@ -50,10 +50,14 @@ const (
 	// EventBackupFailed is sent when a backup could not be copied to a
 	// remote destination (GONZBD-213), once for each backup.
 	EventBackupFailed = "backup.upload_failed"
+	// EventQuotaHeld is sent once for each user and quota period when the
+	// user's download allowance holds jobs (GONZBD-242). It is about a job, so
+	// a user's own devices are told about their own jobs only.
+	EventQuotaHeld = "quota.held"
 )
 
 // Events lists every event key, in the order Settings shows them.
-var Events = []string{EventJobFailed, EventJobCompleted, EventDiskLow, EventServerDown, EventQuota, EventQueueDone, EventQueuePaused, EventQueueResumed, EventUpdateAvailable, EventBackupFailed}
+var Events = []string{EventJobFailed, EventJobCompleted, EventDiskLow, EventServerDown, EventQuota, EventQueueDone, EventQueuePaused, EventQueueResumed, EventUpdateAvailable, EventBackupFailed, EventQuotaHeld}
 
 // EventKey maps an activity type to the event key that decides which
 // channels hear about it; "" means the entry is not notified.
@@ -79,6 +83,8 @@ func EventKey(activityType string) string {
 		return EventUpdateAvailable
 	case "backup.upload_failed":
 		return EventBackupFailed
+	case "quota.held":
+		return EventQuotaHeld
 	}
 	return ""
 }

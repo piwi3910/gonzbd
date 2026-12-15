@@ -15,6 +15,12 @@ import {
 } from "./forecast-mock.ts";
 import { statsRoute } from "./stats-mock.ts";
 import { sessionUser, usersRoute } from "./users-mock.ts";
+import {
+  ownerOrderState,
+  quotaRoute,
+  resetQuotaMock,
+  setOwnerOrder,
+} from "./quota-mock.ts";
 import { indexersRoute, resetIndexersMock } from "./indexers-mock.ts";
 import {
   passwordSourcesRoute,
@@ -846,6 +852,7 @@ export async function mockApi(
 ): Promise<Recorded[]> {
   const writes: Recorded[] = [];
   resetScheduleMock();
+  resetQuotaMock();
   resetForecastMock();
   resetWebhooksMock();
   resetRssMock();
@@ -878,6 +885,8 @@ export async function mockApi(
     if (method !== "GET") {
       writes.push({ method, path, search: url.search, body: req.postData() });
     }
+    const allowances = quotaRoute(method, path, req.postData());
+    if (allowances) return json(route, allowances.body, allowances.status);
     const people = usersRoute(method, path);
     if (people) return json(route, people.body, people.status);
     const dests = destinationsRoute(method, path, req.postData());
@@ -949,13 +958,20 @@ export async function mockApi(
           placement: "priority",
           small_first: true,
           small_seconds: 60,
+          owner_order: ownerOrderState(),
         });
-      case "PUT /api/v1/queue/order":
+      case "PUT /api/v1/queue/order": {
+        const put = JSON.parse(req.postData() ?? "{}") as {
+          owner_order?: string;
+        };
+        setOwnerOrder(put.owner_order);
         return json(route, {
-          ...(JSON.parse(req.postData() ?? "{}") as object),
+          ...put,
           small_first: true,
           small_seconds: 60,
+          owner_order: ownerOrderState(),
         });
+      }
       case "GET /api/v1/line-speed":
         return json(route, {
           bytes_per_sec: 100 * 1024 * 1024,

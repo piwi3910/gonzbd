@@ -50,6 +50,45 @@ of someone else's job nor move it. The connection ceilings are shared as ever.
 Admins see the owner of every job, and can filter the queue and the history by
 owner (`?owner=<user id>` or `system`).
 
+**Download allowance.** An admin can give each user an allowance of downloaded
+bytes per day, per week (from Monday) or per month, and a limit of how many of
+its jobs download at once (Settings, Users, the user's row, Download
+allowance; `PUT /api/v1/quotas/{user_id}`). Like the quota of a server, the use
+counts decoded bytes that were downloaded. They are counted when the job
+saves its progress (every few seconds), never for each article, so a job can
+pass the allowance by what one such interval downloads. A period starts at
+midnight in the time zone of the server (Settings, General).
+
+- A job that would not fit what is left of the allowance, or whose owner has
+  used it up, stays queued and is held: the queue shows why and when the
+  allowance renews (`held_by.kind` `quota`), and the user is told once for each
+  period (an entry in the activity log). A job that is already downloading
+  stops after saving its progress and goes back to the queue; it continues
+  from there. A job larger than the whole allowance starts while some allowance
+  is left and continues in the next period, so it is never held forever.
+- The hold ends by itself when the period renews, or when an admin lifts it for
+  the rest of the period (**Lift hold**, `POST /api/v1/quotas/{user_id}/lift`).
+- To the SABnzbd-compatible API a held job is a paused job (status `Paused`).
+- A user at its limit of jobs at once waits in the queue (`held_by.kind`
+  `user_limit`) until one of its jobs ends; other users' jobs start meanwhile.
+- A held job takes no slot and never keeps back the jobs behind it.
+- A user sees its own allowance and use (`GET /api/v1/me/quota`), admins see
+  everyone's (`GET /api/v1/quotas`). Statistics show use per user
+  (`GET /api/v1/stats/users`): admins see every user, a user its own row.
+
+**Fair order between users.** Settings, Queue order, **Order between users**:
+_By queue position_ (the default: the queue as it is) or _By user in turn_. With
+turns, the jobs of different users start one job per user and then the next
+user, instead of one user's long queue going first. Admins weight the turns:
+a user with priority weight 2 starts two jobs for each job of a user with
+weight 1 (1 to 100, in the same Download allowance form). Within one user the
+queue order and the job priority apply as ever; Force priority and Force start
+still go first; a user who is held (allowance, jobs at once) neither blocks
+nor loses a turn to anyone. With one user in the queue nothing changes. The
+queue shows where each job stands in the start order and why (the turn, Force,
+or the queue order). The connection ceilings of every server hold for all users
+together.
+
 **Who owns what.** A job added by a signed-in person, with that person's token, or with a
 key that person owns, belongs to that person. A job nobody added belongs to the
 _system_: the watched folder, RSS feeds, and an app that uses one of the global

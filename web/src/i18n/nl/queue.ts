@@ -235,4 +235,18 @@ export const nlQueue = {
   "queue.state.verifying": "Controleren",
   "queue.state.waitingForSpace": "Wacht op ruimte",
   "queue.state.waiting_for_space": "Wacht op schijfruimte",
+  "queue.queueTable.heldQuota": "downloadruimte op",
+  "queue.queueTable.heldQuotaUntil": "downloadruimte op tot {time}",
+  "queue.queueTable.heldUserLimit":
+    "wacht: {count, plural, one {# download} other {# downloads}} tegelijk",
+  "queue.queueTable.order.force": "Start als eerste (geforceerd)",
+  "queue.queueTable.order.turn":
+    "Start #{rank}: beurt van de eigenaar, gewicht {weight}",
+  "queue.queueTable.order.queue": "Start #{rank}: volgorde van de wachtrij",
+  "queue.queueTable.order.chip": "#{rank}",
+  "queue.queue.order.byQueue": "Plaats in de wachtrij",
+  "queue.queue.order.byUser": "Per gebruiker om de beurt",
+  "queue.queue.order.between": "Tussen gebruikers",
+  "queue.queue.order.betweenHint":
+    "Eén download per gebruiker, dan de volgende gebruiker; de gewichten komen uit de instellingen van elke gebruiker. Forceren en de prioriteit Forceren gaan nog steeds voorop.",
 } satisfies Record<keyof typeof queue, string>;

@@ -23,7 +23,8 @@ var userRead = map[string]bool{
 	"/api/v1/status": true, "/api/v1/widget": true, "/api/v1/events": true, "/api/v1/search": true,
 	"/api/v1/categories":    true,
 	"/api/v1/stats/summary": true, "/api/v1/stats/categories": true, "/api/v1/stats/failures": true,
-	"/api/v1/me/preferences": true, "/api/v1/me/tokens": true,
+	"/api/v1/stats/users":    true, // GONZBD-242: a user's own use
+	"/api/v1/me/preferences": true, "/api/v1/me/tokens": true, "/api/v1/me/quota": true,
 	"/api/v1/sessions": true, "/api/v1/auth/passkeys": true, "/api/v1/auth/idle-timeout": true,
 	"/api/v1/push/vapid-key": true, "/api/v1/push/subscriptions": true,
 }

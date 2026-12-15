@@ -8,6 +8,25 @@ All notable changes to gonzbd are recorded here. The format follows
 
 ### Added
 
+- Download allowances per user (GONZBD-242). An admin gives a user an allowance of downloaded
+  bytes per day, week (from Monday) or month in the server's time zone, a limit of its jobs
+  downloading at once, and a priority weight (Settings, Users). Use counts decoded bytes at the
+  checkpoint interval, never per article. A job that would not fit, or whose owner has used the
+  allowance up, stays queued with the reason and the renewal time (`held_by.kind` `quota`; the
+  SABnzbd API shows it as a paused job); a job that is downloading stops after saving its progress
+  and goes back to the queue. The hold ends when the period renews or when an admin lifts it. Users
+  see their own use (`GET /api/v1/me/quota`), admins everyone's (`GET /api/v1/quotas`, then
+  `PUT /api/v1/quotas/{user_id}` and `POST` or `DELETE /api/v1/quotas/{user_id}/lift`), and the
+  statistics show use per user (`GET /api/v1/stats/users`). Additive API (ADR-18). Migrations
+  0390 and 0391.
+- Fair order between users (GONZBD-253). The Queue order setting `owner_order` is `position` (as
+  before) or `users`: the jobs of different users start in turns, one job per user and then the
+  next, weighted by each user's priority weight; Force and the Force priority still go first, a
+  held user neither blocks nor loses a turn to anyone, and with one user nothing changes. The queue
+  shows each queued job's place in the start order and why (`order`). Migration 0405.
+- The queue scheduler picks the next job through admitters (`engine.Admitter`): the free-space,
+  schedule-rule and propagation holds are admitters now, and the download allowance is added the
+  same way.
 - A user role that owns its downloads (GONZBD-241, GONZBD-ADR-20). Between viewer and admin there
   is now **user**: it adds downloads (in the interface, with its own tokens and with the per-app
   keys an admin gives it), and sees, pauses, resumes, retries, reorders among its own jobs,

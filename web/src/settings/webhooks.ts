@@ -81,6 +81,7 @@ export const EVENT_LABELS: Record<string, string> = lazyLabels({
   "queue.resumed": "settings.webhooks.event.queueResumed",
   "update.available": "settings.webhooks.event.updateAvailable",
   "backup.upload_failed": "settings.webhooks.event.backupUploadFailed",
+  "quota.held": "settings.webhooks.event.quotaHeld",
 });
 
 const sentence = (key: string): string =>

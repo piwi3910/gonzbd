@@ -87,4 +87,5 @@ export const nlActivity = {
   "activity.bell.list.aria": "Laatste vermeldingen",
   "activity.bell.open": "Het activiteitenlogboek openen",
   "activity.bell.view": "Activiteit bekijken",
+  "activity.event.quotaHeld": "Downloadruimte bereikt",
 } satisfies Record<keyof typeof activity, string>;

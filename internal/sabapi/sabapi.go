@@ -76,6 +76,13 @@ type propagationHolder interface {
 	PropagationHold(j job.Job) (until time.Time, held bool)
 }
 
+// quotaHolder is the optional part of Control that says whether a queued job is held by the
+// download allowance of its owner (GONZBD-242); the queue then shows it as a paused job, which
+// is what SABnzbd shows for a job that does not download.
+type quotaHolder interface {
+	QuotaHold(j job.Job) (kind string, held bool)
+}
+
 // downloadHolder is the optional part of Control that says whether the engine
 // holds downloads by itself, because a required server is unreachable
 // (GONZBD-179).

@@ -167,6 +167,7 @@ type jobRun struct {
 	prioSkip       atomic.Uint64  // flush epoch whose wait already ran out
 	ckpt           sync.WaitGroup // the checkpoint loop of the current run
 	flushMu        sync.Mutex     // one flush at a time
+	counted        int64          // decoded bytes already told to Options.OwnerUsage; flushMu
 	drained        chan struct{}
 	err            error
 
@@ -1081,6 +1082,9 @@ func (e *Engine) runJob(ctx context.Context, j job.Job) {
 		}
 	}
 	r.ckpt.Wait()
+	r.flushMu.Lock()
+	r.countUsage() // a cancelled run skips the final flush; its bytes were downloaded all the same
+	r.flushMu.Unlock()
 	for _, fs := range r.files {
 		if err := fs.closeFile(r.dir); err != nil {
 			e.log.Warn("engine: closing file", "job", j.ID, "file", fs.name, "err", err)

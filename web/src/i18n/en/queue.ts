@@ -230,4 +230,18 @@ export const queue = {
   "queue.state.verifying": "Verifying",
   "queue.state.waitingForSpace": "Waiting for space",
   "queue.state.waiting_for_space": "Waiting for disk space",
+  "queue.queueTable.heldQuota": "allowance used up",
+  "queue.queueTable.heldQuotaUntil": "allowance used up until {time}",
+  "queue.queueTable.heldUserLimit":
+    "waiting: {count, plural, one {# job} other {# jobs}} at once",
+  "queue.queueTable.order.force": "Starts first (forced)",
+  "queue.queueTable.order.turn":
+    "Start #{rank}: turn of the owner, weight {weight}",
+  "queue.queueTable.order.queue": "Start #{rank}: queue order",
+  "queue.queueTable.order.chip": "#{rank}",
+  "queue.queue.order.byQueue": "Queue position",
+  "queue.queue.order.byUser": "By user in turn",
+  "queue.queue.order.between": "Between users",
+  "queue.queue.order.betweenHint":
+    "One job per user, then the next user; weights come from each user's allowance settings. Force and the Force priority still go first.",
 } as const;

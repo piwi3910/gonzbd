@@ -100,6 +100,7 @@ export function lookOf(e: Pick<ActivityEvent, "type" | "level">): Look {
   if (ty === "server.errors") return { icon: "server", tone: "warn" };
   if (ty === "server.errors_cleared") return { icon: "server", tone: "good" };
   if (ty === "quota.low") return { icon: "gauge", tone: "warn" };
+  if (ty === "quota.held") return { icon: "gauge", tone: "warn" };
   if (ty === "storage.intake_resumed")
     return { icon: "circle-check", tone: "good" };
   if (ty.startsWith("storage."))
@@ -344,6 +345,7 @@ const EVENT_KEYS = {
   "queue.resumed": "activity.event.queueResumed",
   "update.available": "activity.event.updateAvailable",
   "backup.upload_failed": "activity.event.backupUploadFailed",
+  "quota.held": "activity.event.quotaHeld",
 } as const;
 
 /**

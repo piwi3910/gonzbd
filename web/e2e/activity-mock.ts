@@ -247,6 +247,7 @@ const channelList = () => ({
     "disk.low",
     "server.down",
     "quota.low",
+    "quota.held",
     "queue.finished",
   ],
   channels: [
@@ -395,6 +396,7 @@ const notificationLog = () => ({
     "disk.low",
     "server.down",
     "quota.low",
+    "quota.held",
     "queue.finished",
     "update.available",
     "test",

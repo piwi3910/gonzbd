@@ -37,6 +37,7 @@ import (
 	"github.com/piwi3910/gonzbd/internal/prefs"
 	"github.com/piwi3910/gonzbd/internal/queuepolicy"
 	"github.com/piwi3910/gonzbd/internal/queuestate"
+	"github.com/piwi3910/gonzbd/internal/quota"
 	"github.com/piwi3910/gonzbd/internal/rss"
 	"github.com/piwi3910/gonzbd/internal/schedule"
 	"github.com/piwi3910/gonzbd/internal/search"
@@ -201,6 +202,8 @@ type Options struct {
 	// measured.
 	QueuePolicy *queuepolicy.Repo
 	LineSpeed   *linespeed.Tracker
+	// Quota holds the download allowance of each user (GONZBD-242); nil answers 501.
+	Quota *quota.Tracker
 
 	// RSS polls the feeds behind /api/v1/rss (GONZBD-190); nil answers 501.
 	RSS *rss.Service
@@ -284,6 +287,7 @@ type API struct {
 	updates             *update.Checker
 	resetters           []StatsResetter
 	queuePolicy         *queuepolicy.Repo
+	quota               *quota.Tracker
 	lineSpeed           *linespeed.Tracker
 	rss                 *rss.Service
 	indexers            *indexers.Service  // GONZBD-201
@@ -356,6 +360,7 @@ func New(o Options) *API {
 	a.newsProxy, a.onNewsProxy = o.NewsProxy, o.OnNewsProxy
 	a.resetters = o.StatsResetters
 	a.queuePolicy, a.lineSpeed = o.QueuePolicy, o.LineSpeed
+	a.quota = o.Quota
 	a.rss = o.RSS
 	a.indexers = o.Indexers
 	a.passwords = o.Passwords
@@ -415,6 +420,7 @@ func (a *API) Routes(mux interface {
 	a.pushRoutes(h)
 	a.pushActionRoutes(h)
 	a.queueOrderRoutes(h)    // GONZBD-157
+	a.quotaRoutes(h)         // GONZBD-242
 	a.rssRoutes(h)           // GONZBD-190
 	a.indexerRoutes(h)       // GONZBD-201, GONZBD-202
 	a.healthRoutes(h)        // GONZBD-195
