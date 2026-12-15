@@ -278,7 +278,7 @@ func buildTools() []tool {
 		},
 		{
 			name: "get_job", title: "Job detail",
-			description: "One job by id: its state, category, size, the transitions it went through, where its files are, how it was added and its live progress. Never includes a password.",
+			description: "One job by id: its state, category, size, the transitions it went through, where its files are, how it was added and its live progress, and the media files that can be played now (stream_files: name, size, how much is downloaded, state; no link). Never includes a password.",
 			args:        []arg{idArg()},
 			invoke:      getJob,
 		},
@@ -349,7 +349,42 @@ func listCall(ctx context.Context, b Backend, path string, names []string, a map
 }
 
 func getJob(ctx context.Context, b Backend, a map[string]string) (any, error) {
-	return get(ctx, b, "/api/v1/jobs/"+url.PathEscape(a["id"]))
+	path := "/api/v1/jobs/" + url.PathEscape(a["id"])
+	out, err := get(ctx, b, path)
+	if err != nil {
+		return nil, err
+	}
+	// The files of the job that can be played (GONZBD-205), without a link: a signed stream URL
+	// is a credential, so only these fields of the list are taken, never a url, a sig or a link.
+	// A server without streaming, or a job with nothing to play, leaves the key out.
+	if l, err := get(ctx, b, path+"/stream"); err == nil {
+		if files := streamFiles(l["files"]); len(files) > 0 {
+			out["stream_files"] = files
+		}
+	}
+	return out, nil
+}
+
+// streamFileFields are the fields of a stream list entry get_job passes on.
+var streamFileFields = []string{"name", "size", "ready_bytes", "state", "content_type", "kind", "playable", "source"}
+
+func streamFiles(v any) []any {
+	list, _ := v.([]any)
+	var out []any
+	for _, e := range list {
+		m, ok := e.(map[string]any)
+		if !ok {
+			continue
+		}
+		f := map[string]any{}
+		for _, k := range streamFileFields {
+			if x, ok := m[k]; ok {
+				f[k] = x
+			}
+		}
+		out = append(out, f)
+	}
+	return out
 }
 
 func explainJob(ctx context.Context, b Backend, a map[string]string) (any, error) {
