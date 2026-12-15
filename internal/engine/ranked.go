@@ -7,6 +7,13 @@ import (
 // article tells the optional article sink (GONZBD-204) what server id did
 // with s: found, missing or failed, the article's post date, and whether
 // another server had already failed to supply it. It allocates nothing.
+// reply tells the usage sink, when it takes them, what the server answered.
+func (r *jobRun) reply(serverID string, err error) {
+	if rs, ok := r.e.o.Usage.(dl.ReplySink); ok {
+		rs.Reply(serverID, r.j.ID, err)
+	}
+}
+
 func (r *jobRun) article(serverID string, s *segState, o dl.Outcome) {
 	if sink := r.e.o.Articles; sink != nil {
 		sink.Article(serverID, s.file.date, o, len(s.tried) > 0)

@@ -14,6 +14,7 @@ import (
 
 	"github.com/piwi3910/gonzbd/internal/dl"
 	"github.com/piwi3910/gonzbd/internal/nntp"
+	"github.com/piwi3910/gonzbd/internal/replies"
 	"github.com/piwi3910/gonzbd/internal/store"
 	"github.com/piwi3910/gonzbd/internal/tuning"
 )
@@ -93,6 +94,14 @@ type Stats struct {
 	// Down is set while the engine routes articles around the server after
 	// consecutive connection failures (GONZBD-113); nil when it is up.
 	Down *DownState `json:"down,omitempty"`
+	// Replies are the replies the server gave that were not a success, the
+	// most frequent of the last hour first: takedowns (451) and "not found"
+	// (430) apart from real errors (see package replies). Since start.
+	Replies []replies.Reply `json:"replies"`
+	// Erroring is set while the server gives many error replies (not
+	// takedowns or "not found"); ErrorsHour counts them over the last hour.
+	Erroring   bool  `json:"erroring"`
+	ErrorsHour int64 `json:"errors_hour"`
 }
 
 // Health is what the engine knows about one server's recent connection
@@ -178,6 +187,7 @@ type Manager struct {
 	entries map[string]*entry
 	health  func(id string) (Health, bool)
 	tuner   *tuning.Tuner // adaptive connection tuning; nil = connections at the ceiling
+	replies *replies.Tracker
 
 	flushes atomic.Int64 // number of database flushes, for tests
 	fmu     sync.Mutex   // serialises flush and ResetCounters
@@ -187,6 +197,7 @@ var (
 	_ dl.ServerSource = (*Manager)(nil)
 	_ dl.UsageSink    = (*Manager)(nil)
 	_ dl.RecoverySink = (*Manager)(nil)
+	_ dl.ReplySink    = (*Manager)(nil)
 )
 
 // NewManager returns a manager reading servers from repo.
@@ -200,8 +211,18 @@ func NewManager(repo *Repo, o ManagerOptions) *Manager {
 	if o.Logger == nil {
 		o.Logger = slog.New(slog.NewTextHandler(io.Discard, nil))
 	}
-	return &Manager{repo: repo, st: repo.st, o: o, entries: map[string]*entry{}}
+	return &Manager{repo: repo, st: repo.st, o: o, entries: map[string]*entry{}, replies: replies.New(o.Logger)}
 }
+
+// Replies is the summary of the replies the servers gave that were not a
+// success (see package replies).
+func (m *Manager) Replies() *replies.Tracker { return m.replies }
+
+// Reply records what a server answered for an article (dl.ReplySink).
+func (m *Manager) Reply(serverID, jobID string, err error) { m.replies.Record(serverID, jobID, err) }
+
+// JobReplies returns, per server id, the replies seen while working for a job.
+func (m *Manager) JobReplies(jobID string) map[string][]replies.Reply { return m.replies.Job(jobID) }
 
 // Start loads servers and their persisted counters, builds fetchers and runs
 // the flush loop until ctx is done, flushing once more on exit.
@@ -536,6 +557,8 @@ func (m *Manager) Stats(serverID string) (Stats, bool) {
 	}
 	st.Throughput = e.rate
 	e.mu.Unlock()
+	st.Replies = m.replies.Server(serverID)
+	st.Erroring, st.ErrorsHour = m.replies.Erroring(serverID)
 	if m.health != nil {
 		if h, ok := m.health(serverID); ok && h.Down {
 			st.Down = &DownState{Since: h.Since, NextRetry: h.NextRetry, LastError: h.LastError, ConsecutiveFailures: h.Failures, Skipped: h.Skipped}

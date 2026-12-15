@@ -36,6 +36,58 @@ export const nlServers = {
   "servers.serverCard.group": "Groep {name}",
   "servers.serverCard.skipped": "Overgeslagen",
   "servers.serverCard.down": "Onbereikbaar",
+  "servers.replies.title": "Antwoorden van de server",
+  "servers.replies.line": "Fouten: {top} ×{count} in het laatste uur",
+  "servers.replies.lineMore":
+    "Fouten: {top} ×{count} in het laatste uur, en {more, plural, one {# ander antwoord} other {# andere antwoorden}}",
+  "servers.replies.details": "Details",
+  "servers.replies.hide": "Verbergen",
+  "servers.replies.col.reply": "Antwoord",
+  "servers.replies.col.what": "Wat het betekent",
+  "servers.replies.col.hour": "Laatste uur",
+  "servers.replies.col.total": "Sinds start",
+  "servers.replies.col.last": "Laatst gezien",
+  "servers.replies.col.job": "Laatste taak",
+  "servers.replies.none": "Geen foutantwoorden.",
+  "servers.replies.erroring": "Fouten",
+  "servers.replies.jobLine": "{name} antwoordde: {top} ×{count}",
+  "servers.replies.kind.not_found": "niet gevonden",
+  "servers.replies.kind.removed": "verwijderd",
+  "servers.replies.kind.error": "fout",
+  "servers.replies.kind.connection": "verbinding",
+  "servers.replies.explain.400":
+    "De server wordt afgesloten of vraagt het later nog eens te proberen (tijdelijk niet beschikbaar).",
+  "servers.replies.explain.411":
+    "De server heeft het artikel niet (geen nieuwsgroep of artikel met die naam).",
+  "servers.replies.explain.423":
+    "De server heeft het artikel niet (geen artikel met dat nummer).",
+  "servers.replies.explain.430":
+    "De server heeft het artikel niet: het is verlopen of nooit ontvangen.",
+  "servers.replies.explain.451":
+    "Om juridische redenen verwijderd: de provider heeft het artikel offline gehaald (een takedown). Een andere provider heeft het misschien nog.",
+  "servers.replies.explain.480":
+    "De server vraagt eerst om inloggen voordat hij antwoordt.",
+  "servers.replies.explain.481":
+    "De server weigerde de gebruikersnaam of het wachtwoord.",
+  "servers.replies.explain.482":
+    "Het inloggen is geweigerd: het account is geblokkeerd of de aanmelding verliep in de verkeerde volgorde.",
+  "servers.replies.explain.502":
+    "De server weigerde de verbinding of het inloggen: te veel verbindingen voor het account, of het account mag het niet.",
+  "servers.replies.explain.503":
+    "De server kan nu niet bedienen (een programmafout of een functie die hij niet ondersteunt).",
+  "servers.replies.explain.other":
+    "De server antwoordde met een code die gonzbd niet kent; zijn eigen tekst staat erbij.",
+  "servers.replies.explain.timeout":
+    "De server antwoordde niet op tijd (time-out).",
+  "servers.replies.explain.reset":
+    "De verbinding is door de server of het netwerk verbroken.",
+  "servers.replies.explain.refused":
+    "De server weigerde de verbinding: controleer de host en de poort.",
+  "servers.replies.explain.tls":
+    "De beveiligde (TLS) verbinding mislukte: controleer het certificaat en de TLS-instelling.",
+  "servers.replies.explain.dns": "De hostnaam kon niet worden opgezocht.",
+  "servers.replies.explain.eof":
+    "De server sloot de verbinding midden in een antwoord.",
   "servers.serverCard.healthy": "In orde",
   "servers.serverCard.enable": "{name} inschakelen",
   "servers.serverCard.speed": "Snelheid",

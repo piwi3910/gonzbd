@@ -2293,6 +2293,67 @@ for (const theme of ["dark", "light"] as Theme[]) {
     await audit(page);
   });
 
+  test(`servers / ${theme} a server answering 451 and 502 shows its error line and a details table, axe clean`, async ({
+    page,
+  }) => {
+    // Server replies: a takedown (451) and a refusal (502) must be visible on the card, with their meaning.
+    await page.setViewportSize({ width: 1440, height: 900 });
+    await page.addInitScript(
+      (t) => window.localStorage.setItem("gonzbd.theme", t),
+      theme,
+    );
+    await mockApi(page);
+    const reply = (code: number, kind: string, text: string, n: number) => ({
+      code,
+      kind,
+      text,
+      count_hour: n,
+      count_total: n,
+      first_seen: "2026-05-01T14:00:00Z",
+      last_seen: "2026-05-01T15:00:00Z",
+      last_job_id: "job-1",
+    });
+    await page.route(/\/api\/v1\/servers\/[^/]+\/stats$/, async (route) => {
+      await route.fulfill({
+        json: {
+          server_id: "s1",
+          bytes: 123_456_789_012,
+          articles_ok: 1_234_567,
+          articles_missing: 3263,
+          articles_failed: 12,
+          active_connections: 28,
+          throughput_bytes_per_sec: 52_428_800,
+          quota_used: 0,
+          quota_bytes: 0,
+          next_reset: "2026-06-01T00:00:00Z",
+          erroring: true,
+          errors_hour: 12,
+          replies: [
+            reply(451, "removed", "0 <id@news>", 3263),
+            reply(502, "error", "too many connections", 12),
+          ],
+        },
+      });
+    });
+    await page.goto("/#/servers");
+    const line = page
+      .getByText(
+        "Errors: 451 removed ×3,263 in the last hour, and 1 other reply",
+      )
+      .first();
+    await expect(line).toBeVisible();
+    await page
+      .getByRole("button", { name: /^Details/ })
+      .first()
+      .click();
+    await expect(
+      page.getByText(/Removed for legal reasons/).first(),
+    ).toBeVisible();
+    await expect(page.getByText("502 error").first()).toBeVisible();
+    await shot(page, "servers-replies", theme);
+    await audit(page);
+  });
+
   test(`servers / ${theme} the skip option sits under retention and is axe clean`, async ({
     page,
   }) => {

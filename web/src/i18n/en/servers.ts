@@ -34,6 +34,57 @@ export const servers = {
   "servers.serverCard.group": "Group {name}",
   "servers.serverCard.skipped": "Skipped",
   "servers.serverCard.down": "Down",
+  "servers.replies.title": "Server replies",
+  "servers.replies.line": "Errors: {top} ×{count} in the last hour",
+  "servers.replies.lineMore":
+    "Errors: {top} ×{count} in the last hour, and {more, plural, one {# other reply} other {# other replies}}",
+  "servers.replies.details": "Details",
+  "servers.replies.hide": "Hide",
+  "servers.replies.col.reply": "Reply",
+  "servers.replies.col.what": "What it means",
+  "servers.replies.col.hour": "Last hour",
+  "servers.replies.col.total": "Since start",
+  "servers.replies.col.last": "Last seen",
+  "servers.replies.col.job": "Last job",
+  "servers.replies.none": "No error replies.",
+  "servers.replies.erroring": "Errors",
+  "servers.replies.jobLine": "{name} answered: {top} ×{count}",
+  "servers.replies.kind.not_found": "not found",
+  "servers.replies.kind.removed": "removed",
+  "servers.replies.kind.error": "error",
+  "servers.replies.kind.connection": "connection",
+  "servers.replies.explain.400":
+    "The server is shutting down or asked to try later (service temporarily unavailable).",
+  "servers.replies.explain.411":
+    "The server does not have the article (no such newsgroup or article).",
+  "servers.replies.explain.423":
+    "The server does not have the article (no article with that number).",
+  "servers.replies.explain.430":
+    "The server does not have the article: it expired or was never received.",
+  "servers.replies.explain.451":
+    "Removed for legal reasons: the provider took the article down (a takedown). Another provider may still have it.",
+  "servers.replies.explain.480":
+    "The server asks for a login before it answers.",
+  "servers.replies.explain.481": "The server refused the username or password.",
+  "servers.replies.explain.482":
+    "The login was refused: the account is blocked or authentication is out of sequence.",
+  "servers.replies.explain.502":
+    "The server refused the connection or the login: too many connections for the account, or the account is not allowed.",
+  "servers.replies.explain.503":
+    "The server cannot serve right now (program fault or a feature it does not support).",
+  "servers.replies.explain.other":
+    "The server answered with a code gonzbd does not know; its own text is shown.",
+  "servers.replies.explain.timeout":
+    "The server did not answer in time (timeout).",
+  "servers.replies.explain.reset":
+    "The connection was reset or broken by the server or the network.",
+  "servers.replies.explain.refused":
+    "The server refused the connection: check the host and port.",
+  "servers.replies.explain.tls":
+    "The secure (TLS) connection failed: check the certificate and the TLS setting.",
+  "servers.replies.explain.dns": "The host name could not be looked up.",
+  "servers.replies.explain.eof":
+    "The server closed the connection in the middle of an answer.",
   "servers.serverCard.healthy": "Healthy",
   "servers.serverCard.enable": "Enable {name}",
   "servers.serverCard.speed": "Speed",

@@ -82,6 +82,8 @@ export function ServersCard() {
                     <Badge>{t("common.disabled")}</Badge>
                   ) : st?.down ? (
                     <Badge tone="bad">{t("dashboard.servers.down")}</Badge>
+                  ) : st?.erroring ? (
+                    <Badge tone="warn">{t("servers.replies.erroring")}</Badge>
                   ) : primary ? (
                     <Badge tone="good" dot>
                       {t("dashboard.servers.primary")}

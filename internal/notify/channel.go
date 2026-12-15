@@ -65,7 +65,7 @@ func EventKey(activityType string) string {
 		return EventJobCompleted
 	case "storage.intake_paused", "storage.forecast_crossing":
 		return EventDiskLow
-	case "server.down":
+	case "server.down", "server.errors":
 		return EventServerDown
 	case "quota.low":
 		return EventQuota

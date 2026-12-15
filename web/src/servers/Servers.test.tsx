@@ -179,6 +179,65 @@ afterEach(() => {
   vi.unstubAllGlobals();
 });
 
+const takedown = {
+  code: 451,
+  kind: "removed" as const,
+  text: "0 <abc@news>",
+  count_hour: 3263,
+  count_total: 5000,
+  first_seen: "2026-05-01T14:00:00Z",
+  last_seen: "2026-05-01T15:00:00Z",
+  last_job_id: "job-1",
+};
+
+describe("Server replies", () => {
+  // A server answering 451 for every removed article used to be invisible: only "86.8% failed".
+  // Fails if the status line, the code's plain-language meaning or the table is missing,
+  // or a server with only not-found replies shows an error line.
+  it("shows the 451 status line and a details table with its meaning", async () => {
+    setup({
+      "GET /api/v1/servers/s1/stats": {
+        ...stats,
+        replies: [
+          takedown,
+          {
+            ...takedown,
+            code: 502,
+            kind: "error",
+            text: "too many connections",
+            count_hour: 12,
+            count_total: 12,
+          },
+        ],
+        erroring: true,
+        errors_hour: 12,
+      },
+    });
+    const c = within(await screen.findByRole("region", { name: "Alpha EU" }));
+    expect(
+      await c.findByText(
+        "Errors: 451 removed ×3,263 in the last hour, and 1 other reply",
+      ),
+    ).toBeTruthy();
+    await userEvent.click(c.getByRole("button", { name: /Details/ }));
+    expect(c.getByText(/Removed for legal reasons/)).toBeTruthy();
+    expect(c.getByText("“too many connections”")).toBeTruthy();
+    expect(c.getByText("502 error")).toBeTruthy();
+  });
+
+  it("shows no error line when the server only said not found", async () => {
+    setup({
+      "GET /api/v1/servers/s1/stats": {
+        ...stats,
+        replies: [{ ...takedown, code: 430, kind: "not_found" }],
+      },
+    });
+    const c = within(await screen.findByRole("region", { name: "Alpha EU" }));
+    expect(await c.findByText("58.0 MiB/s")).toBeTruthy();
+    expect(c.queryByTestId("server-replies")).toBeNull();
+  });
+});
+
 describe("Servers screen", () => {
   // The card must show what the stats and tuning endpoints report; a broken poll leaves dashes.
   it("shows speed, latency, missing rate, today and the tuner on a server card", async () => {

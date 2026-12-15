@@ -60,6 +60,17 @@ func newActivity(st *store.Store, jobs *job.Repo, bus *events.Bus, mgr *servers.
 	w := activity.NewWatcher(activity.WatchOptions{
 		Service: svc, Logger: logger, Quota: activity.NewQuotaAlerts(st),
 		Servers: func() []activity.ServerState { return watchedServers(mgr) },
+		ReplyChanges: func() []activity.ReplyChange {
+			var out []activity.ReplyChange
+			names := map[string]string{}
+			for _, s := range mgr.Snapshots() {
+				names[s.ID] = s.Name
+			}
+			for _, t := range mgr.Replies().Transitions() {
+				out = append(out, activity.ReplyChange{ServerID: t.ServerID, Name: names[t.ServerID], Started: t.Started, Top: t.Top, Count: t.Count})
+			}
+			return out
+		},
 		QueueTotal: func(ctx context.Context) (int, error) {
 			s, err := qs.Summary(ctx)
 			return s.Total, err

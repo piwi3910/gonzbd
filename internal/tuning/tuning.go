@@ -197,6 +197,11 @@ type Config struct {
 	// It must not block.
 	OnLowered func(Lowered)
 
+	// ReplyHint, when set, names what a server has been answering ("502 too
+	// many connections") so a back-off says which reply caused it; "" adds
+	// nothing.
+	ReplyHint func(serverID string) string
+
 	Now    func() time.Time
 	Logger *slog.Logger
 }
@@ -893,6 +898,11 @@ func (t *Tuner) policy(m *measurement, ceil int, order []*srv, primaryServing bo
 		p := base
 		p.to, p.kind, p.prio = to, KindBackoff, 0
 		p.reason = fmt.Sprintf("backoff: %.1f%% of articles failed (above %.0f%%), %d to %d connections", er*100, cfg.ErrRate*100, s.limit, to)
+		if cfg.ReplyHint != nil {
+			if h := cfg.ReplyHint(s.info.ID); h != "" {
+				p.reason += "; the server answers: " + h
+			}
+		}
 		p.commit = func() {
 			s.pending, s.dir, s.slow, s.fails, s.ref, s.trimKept = false, 1, false, 0, 0, false
 			s.holdLeft, s.errCap = cfg.Hold, to

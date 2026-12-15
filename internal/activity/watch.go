@@ -92,9 +92,24 @@ type WatchOptions struct {
 	QueueTotal func(ctx context.Context) (int, error)
 	// Quota holds the alert thresholds and what was announced; nil turns the
 	// quota alerts off.
-	Quota  *QuotaAlerts
-	Every  time.Duration // default 30 s
-	Logger *slog.Logger
+	Quota *QuotaAlerts
+	// ReplyChanges returns the servers that started or stopped returning
+	// errors since the last call (replies.Tracker.Transitions); nil turns the
+	// entries off.
+	ReplyChanges func() []ReplyChange
+	Every        time.Duration // default 30 s
+	Logger       *slog.Logger
+}
+
+// ReplyChange is a server that started or stopped returning errors.
+type ReplyChange struct {
+	ServerID string
+	Name     string
+	Started  bool
+	// Top is the most frequent error ("502 too many connections") and Count
+	// how many errors came in the last five minutes.
+	Top   string
+	Count int64
 }
 
 type serverMemo struct {
@@ -156,6 +171,21 @@ func (w *Watcher) Check(ctx context.Context) {
 		for id := range w.servers {
 			if !seen[id] {
 				delete(w.servers, id) // the server was removed
+			}
+		}
+	}
+	if w.o.ReplyChanges != nil {
+		for _, c := range w.o.ReplyChanges() {
+			name := c.Name
+			if name == "" {
+				name = c.ServerID
+			}
+			if c.Started {
+				w.o.Service.Note(ctx, Event{Type: "server.errors", Source: SourceServer, Level: LevelWarn,
+					Title: name + " is returning errors", Detail: fmt.Sprintf("%d errors in 5 minutes, most often: %s", c.Count, c.Top), TargetType: "server", TargetID: c.ServerID})
+			} else {
+				w.o.Service.Note(ctx, Event{Type: "server.errors_cleared", Source: SourceServer, Level: LevelSuccess,
+					Title: name + " stopped returning errors", TargetType: "server", TargetID: c.ServerID})
 			}
 		}
 	}

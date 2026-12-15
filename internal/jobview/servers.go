@@ -7,6 +7,7 @@ import (
 
 	"github.com/piwi3910/gonzbd/internal/engine"
 	"github.com/piwi3910/gonzbd/internal/job"
+	"github.com/piwi3910/gonzbd/internal/replies"
 	"github.com/piwi3910/gonzbd/internal/servers"
 	"github.com/piwi3910/gonzbd/internal/stats"
 )
@@ -33,6 +34,10 @@ type ServerShare struct {
 	// Series is the server's speed over the job's run, at most 240 points;
 	// the sampling step doubles as a run gets long (see engine.seriesRec).
 	Series []RatePoint `json:"series"`
+	// Replies are the replies this server gave while working for the job that
+	// were not a success; kept in memory for the last jobs, so empty for old
+	// ones.
+	Replies []replies.Reply `json:"replies"`
 }
 
 // ServerStats is the response of the servers view.
@@ -102,10 +107,19 @@ func (s *Service) Servers(ctx context.Context, j job.Job) (ServerStats, error) {
 			return out, err
 		}
 	}
+	var byServer map[string][]replies.Reply
+	if rs, ok := s.o.Servers.(interface {
+		JobReplies(string) map[string][]replies.Reply
+	}); ok {
+		byServer = rs.JobReplies(j.ID)
+	}
 	snaps := s.serverSnaps()
 	var total jobCost
 	for i := range out.Servers {
 		sv := &out.Servers[i]
+		if sv.Replies = byServer[sv.ID]; sv.Replies == nil {
+			sv.Replies = []replies.Reply{}
+		}
 		sn, known := snaps[sv.ID]
 		if sv.Name = sn.Name; sv.Name == "" {
 			sv.Name = sv.ID

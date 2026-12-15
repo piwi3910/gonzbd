@@ -7847,6 +7847,13 @@ components:
               share: { type: number }
               cost: { type: number, nullable: true }
               currency: { type: string }
+              replies:
+                type: array
+                description: >
+                  Replies this server gave while working for the job that were
+                  not a success, kept in memory for the last jobs (empty for
+                  older ones).
+                items: { $ref: "#/components/schemas/ServerReply" }
               series:
                 type: array
                 items:
@@ -8537,10 +8544,51 @@ components:
         proxy:
           type: string
           description: The SOCKS5 proxy the test went through, without credentials; empty for a direct connection.
+    ServerReply:
+      type: object
+      description: >
+        One distinct reply a news server gave that was not a success, with how
+        often it came (aggregated, never per article).
+      properties:
+        code:
+          type: integer
+          description: The NNTP reply code; 0 for a failure of the connection itself.
+        kind:
+          type: string
+          enum: [not_found, removed, error, connection]
+          description: >
+            not_found is 430, 423 or 411 (the server lacks the article); removed
+            is 451 (a takedown); error is any other reply (400, 502, 481 ...);
+            connection is a failure of the connection, told apart by class.
+        class:
+          type: string
+          description: For kind connection, one of timeout, reset, refused, tls, dns, eof, other.
+        text:
+          type: string
+          description: The server's reply text, first line, at most 200 characters, with credentials masked.
+        count_hour: { type: integer, format: int64 }
+        count_total:
+          { type: integer, format: int64, description: Since gonzbd started. }
+        first_seen: { type: string, format: date-time }
+        last_seen: { type: string, format: date-time }
+        last_job_id: { type: string }
     ServerStats:
       type: object
       properties:
         server_id: { type: string }
+        replies:
+          type: array
+          description: Replies the server gave that were not a success, most frequent of the last hour first (at most 32 distinct), since gonzbd started.
+          items: { $ref: "#/components/schemas/ServerReply" }
+        erroring:
+          type: boolean
+          description: True while the server gives many error or connection replies (at least 10 in 5 minutes); takedowns and not-found replies do not count.
+        errors_hour:
+          {
+            type: integer,
+            format: int64,
+            description: Error and connection replies in the last hour.,
+          }
         bytes: { type: integer, format: int64 }
         articles_ok: { type: integer, format: int64 }
         articles_missing: { type: integer, format: int64 }
