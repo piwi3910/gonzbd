@@ -519,3 +519,274 @@ describe("Delivery history", () => {
     expect(await screen.findByText("Queued to run again.")).toBeTruthy();
   });
 });
+
+// ---- Prowlarr (GONZBD-245) ----
+
+const prowlarrApp: IntegrationApp = {
+  kind: "prowlarr",
+  label: "Prowlarr",
+  group: "Indexers",
+  summary: "Keeps gonzbd's indexers in step with Prowlarr's",
+  status_call: "GET /api/v1/system/status, GET /api/v1/indexer",
+  fields: [
+    {
+      name: "url",
+      label: "Prowlarr address",
+      type: "url",
+      required: true,
+      placeholder: "http://prowlarr:9696",
+    },
+    {
+      name: "api_key",
+      label: "API key",
+      type: "secret",
+      secret: true,
+      required: true,
+    },
+    {
+      name: "mode",
+      label: "Mode",
+      type: "select",
+      default: "sync",
+      options: [
+        { value: "sync", label: "Sync indexers" },
+        { value: "search", label: "Search through Prowlarr" },
+      ],
+    },
+    {
+      name: "sync_every",
+      label: "Sync every",
+      type: "select",
+      default: "60",
+      options: [
+        { value: "15", label: "15 minutes" },
+        { value: "60", label: "1 hour" },
+      ],
+    },
+  ],
+  actions: [],
+};
+
+const prowlarr = {
+  id: "pr",
+  kind: "prowlarr",
+  name: "Prowlarr",
+  enabled: true,
+  fields: {
+    url: "http://prowlarr:9696",
+    api_key: "********",
+    mode: "sync",
+    sync_every: "60",
+  },
+  categories: [],
+  rules: [],
+  last: { at: at(14, 0), status: "ok", ok: true },
+};
+
+const syncState = {
+  mode: "sync",
+  at: at(14, 0),
+  ok: true,
+  last_ok_at: at(14, 0),
+  added: 2,
+  updated: 1,
+  disabled: 0,
+  unchanged: 5,
+  skipped_torrent: 3,
+  skipped_manual: 0,
+};
+
+function prowlarrSetup(extra: Record<string, unknown> = {}) {
+  return setup({
+    "GET /api/v1/integrations": {
+      integrations: [prowlarr],
+      apps: [...apps, prowlarrApp],
+      triggers,
+    },
+    "GET /api/v1/integrations/pr/sync": syncState,
+    ...extra,
+  });
+}
+
+describe("TestProwlarrIntegration: Prowlarr among the 3rd-party integrations", () => {
+  it("is offered under Indexers and adds with an address, a key and a mode, without rules", async () => {
+    const user = userEvent.setup();
+    const api = prowlarrSetup({
+      "GET /api/v1/integrations": {
+        integrations: [],
+        apps: [...apps, prowlarrApp],
+        triggers,
+      },
+      "POST /api/v1/integrations": { id: "new" },
+    });
+    await user.click(
+      await screen.findByRole("button", { name: "Add integration" }),
+    );
+    const dlg = await screen.findByRole("dialog", {
+      name: "Add an integration",
+    });
+    const group = within(dlg).getByRole("region", { name: "Indexers" });
+    await user.click(within(group).getByRole("button", { name: /Prowlarr/ }));
+
+    await user.type(
+      await screen.findByLabelText("Prowlarr address"),
+      "http://prowlarr:9696",
+    );
+    await user.type(screen.getByLabelText("API key"), "the-key");
+    const mode = screen.getByLabelText("Mode") as HTMLSelectElement;
+    expect(mode.value).toBe("sync");
+    expect(
+      within(mode)
+        .getAllByRole("option")
+        .map((o) => o.textContent),
+    ).toEqual(["Sync indexers", "Search through Prowlarr"]);
+    // No rules and no category filter: a connection, like MQTT.
+    expect(screen.queryByRole("button", { name: "Add a trigger" })).toBeNull();
+    await user.selectOptions(mode, "search");
+    await user.click(screen.getByRole("button", { name: "Save" }));
+    await waitFor(() =>
+      expect(sent(api, "POST", "/api/v1/integrations")).toBeDefined(),
+    );
+    expect(sent(api, "POST", "/api/v1/integrations")).toMatchObject({
+      kind: "prowlarr",
+      name: "Prowlarr",
+      fields: {
+        url: "http://prowlarr:9696",
+        api_key: "the-key",
+        mode: "search",
+        sync_every: "60",
+      },
+      rules: [],
+    });
+  });
+
+  it("lists it with what it does and how its last sync went, and keeps the key masked", async () => {
+    const user = userEvent.setup();
+    const api = prowlarrSetup({
+      "PUT /api/v1/integrations/pr": { id: "pr" },
+    });
+    const table = await screen.findByRole("table", { name: "Integrations" });
+    const row = within(table).getAllByRole("row")[1]!;
+    expect(
+      within(row).getByText("Keeps the indexers in step with Prowlarr"),
+    ).toBeTruthy();
+    expect(within(row).getByText(/OK at/)).toBeTruthy();
+
+    await user.click(
+      await screen.findByRole("button", { name: "Edit Prowlarr" }),
+    );
+    expect(
+      ((await screen.findByLabelText("API key")) as HTMLInputElement).value,
+    ).toBe("********");
+    await user.click(screen.getByRole("button", { name: "Save" }));
+    await waitFor(() =>
+      expect(sent(api, "PUT", "/api/v1/integrations/pr")).toBeDefined(),
+    );
+    expect(sent(api, "PUT", "/api/v1/integrations/pr")).toMatchObject({
+      fields: { api_key: "********", mode: "sync" },
+    });
+  });
+
+  it("tests by reading Prowlarr's status and indexer list and shows what it found", async () => {
+    const user = userEvent.setup();
+    const api = prowlarrSetup({
+      "POST /api/v1/integrations/test": {
+        ok: true,
+        read: true,
+        info: "Prowlarr 3.1.0.5799, 7 usenet indexers (2 torrent indexers skipped)",
+        run: { ...runs[1], trigger: "test", action: "status" },
+      },
+    });
+    await user.click(
+      await screen.findByRole("button", { name: "Edit Prowlarr" }),
+    );
+    expect(
+      await screen.findByText(
+        /Reads Prowlarr's system status and its indexer list/,
+      ),
+    ).toBeTruthy();
+    await user.click(
+      await screen.findByRole("button", { name: "Test connection" }),
+    );
+    expect(
+      await screen.findByText(
+        "Connected · Prowlarr 3.1.0.5799, 7 usenet indexers (2 torrent indexers skipped)",
+      ),
+    ).toBeTruthy();
+    expect(sent(api, "POST", "/api/v1/integrations/test")).toMatchObject({
+      id: "pr",
+      kind: "prowlarr",
+    });
+  });
+
+  it("shows the last sync and runs one on Sync now", async () => {
+    const user = userEvent.setup();
+    const api = prowlarrSetup({
+      "POST /api/v1/integrations/pr/sync": {
+        ...syncState,
+        at: at(14, 30),
+        added: 1,
+        result: { added: 1, updated: 0, disabled: 0, unchanged: 7 },
+      },
+    });
+    await user.click(
+      await screen.findByRole("button", { name: "Edit Prowlarr" }),
+    );
+    expect(
+      await screen.findByText(
+        /Last sync .*: 2 added, 1 updated, 0 switched off, 5 unchanged, 3 torrent indexers skipped/,
+      ),
+    ).toBeTruthy();
+    await user.click(screen.getByRole("button", { name: "Sync now" }));
+    expect(
+      await screen.findByText(/Last sync .*: 1 added, 1 updated/),
+    ).toBeTruthy();
+    expect(
+      api.calls.some(
+        (c) => c.method === "POST" && c.path === "/api/v1/integrations/pr/sync",
+      ),
+    ).toBe(true);
+  });
+
+  it("says why a sync failed and that the indexers stay as they were", async () => {
+    const user = userEvent.setup();
+    prowlarrSetup({
+      "GET /api/v1/integrations/pr/sync": {
+        ...syncState,
+        ok: false,
+        at: at(15, 0),
+        error: "Prowlarr refused the API key",
+      },
+    });
+    await user.click(
+      await screen.findByRole("button", { name: "Edit Prowlarr" }),
+    );
+    expect(
+      await screen.findByText("Prowlarr could not be synced"),
+    ).toBeTruthy();
+    expect(screen.getByText(/Prowlarr refused the API key/)).toBeTruthy();
+    expect(screen.getByText(/stay as the sync of .* left them/)).toBeTruthy();
+  });
+
+  it("has no Sync now in the search mode and says what that mode does", async () => {
+    const user = userEvent.setup();
+    prowlarrSetup({
+      "GET /api/v1/integrations": {
+        integrations: [
+          { ...prowlarr, fields: { ...prowlarr.fields, mode: "search" } },
+        ],
+        apps: [...apps, prowlarrApp],
+        triggers,
+      },
+    });
+    const table = await screen.findByRole("table", { name: "Integrations" });
+    expect(within(table).getByText("Searches through Prowlarr")).toBeTruthy();
+    await user.click(
+      await screen.findByRole("button", { name: "Edit Prowlarr" }),
+    );
+    expect(
+      await screen.findByText(/The Search page asks Prowlarr in one request/),
+    ).toBeTruthy();
+    expect(screen.queryByRole("button", { name: "Sync now" })).toBeNull();
+  });
+});

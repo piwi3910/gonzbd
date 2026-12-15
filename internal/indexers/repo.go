@@ -47,8 +47,14 @@ type Indexer struct {
 	LimitHour, LimitDay int
 	Enabled             bool
 	Position            int
-	Source              string // "prowlarr" for an imported indexer
-	CreatedAt           time.Time
+	Source              string // "prowlarr" for an imported or synced indexer
+	// ManagedBy is the id of the Prowlarr integration whose sync owns the indexer's name, address and
+	// key; "" for one added by hand or imported once. RemoteID is its id in that Prowlarr.
+	ManagedBy string
+	RemoteID  int
+	// DisabledReason says why the sync switched the indexer off; "" otherwise.
+	DisabledReason string
+	CreatedAt      time.Time
 
 	Caps          *Caps
 	CapsAt        time.Time
@@ -137,7 +143,7 @@ func b2i(b bool) int {
 }
 
 const cols = `id, name, url, api_key, categories, limit_hour, limit_day, enabled, position, source, created_at,
-	caps, caps_at, last_status, last_error, last_request_at`
+	caps, caps_at, last_status, last_error, last_request_at, managed_by, remote_id, disabled_reason`
 
 type scanner interface{ Scan(...any) error }
 
@@ -146,7 +152,7 @@ func scan(sc scanner) (Indexer, error) {
 	var cats, caps, created, capsAt, last string
 	var en int
 	if err := sc.Scan(&i.ID, &i.Name, &i.URL, &i.APIKey, &cats, &i.LimitHour, &i.LimitDay, &en, &i.Position, &i.Source,
-		&created, &caps, &capsAt, &i.LastStatus, &i.LastError, &last); err != nil {
+		&created, &caps, &capsAt, &i.LastStatus, &i.LastError, &last, &i.ManagedBy, &i.RemoteID, &i.DisabledReason); err != nil {
 		return Indexer{}, err
 	}
 	i.Enabled, i.CreatedAt, i.CapsAt, i.LastRequestAt = en == 1, parseTS(created), parseTS(capsAt), parseTS(last)
@@ -211,9 +217,11 @@ func (r *Repo) Create(ctx context.Context, i Indexer, now time.Time) (Indexer, e
 		}
 		i.Position = n
 		_, err := tx.ExecContext(ctx,
-			`INSERT INTO indexers(id, name, url, api_key, categories, limit_hour, limit_day, enabled, position, source, created_at)
-			 VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
-			i.ID, i.Name, i.URL, i.APIKey, catsJSON(i.Categories), i.LimitHour, i.LimitDay, b2i(i.Enabled), i.Position, i.Source, ts(i.CreatedAt))
+			`INSERT INTO indexers(id, name, url, api_key, categories, limit_hour, limit_day, enabled, position, source, created_at,
+			                      managed_by, remote_id, disabled_reason)
+			 VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+			i.ID, i.Name, i.URL, i.APIKey, catsJSON(i.Categories), i.LimitHour, i.LimitDay, b2i(i.Enabled), i.Position, i.Source, ts(i.CreatedAt),
+			i.ManagedBy, i.RemoteID, i.DisabledReason)
 		return err
 	})
 	return i, err
@@ -230,8 +238,9 @@ func (r *Repo) Update(ctx context.Context, i Indexer) error {
 			return err
 		}
 		if _, err := tx.ExecContext(ctx,
-			`UPDATE indexers SET name = ?, url = ?, api_key = ?, categories = ?, limit_hour = ?, limit_day = ?, enabled = ? WHERE id = ?`,
-			i.Name, i.URL, i.APIKey, catsJSON(i.Categories), i.LimitHour, i.LimitDay, b2i(i.Enabled), i.ID); err != nil {
+			`UPDATE indexers SET name = ?, url = ?, api_key = ?, categories = ?, limit_hour = ?, limit_day = ?, enabled = ?,
+			        disabled_reason = CASE WHEN ? = 1 THEN '' ELSE disabled_reason END WHERE id = ?`,
+			i.Name, i.URL, i.APIKey, catsJSON(i.Categories), i.LimitHour, i.LimitDay, b2i(i.Enabled), b2i(i.Enabled), i.ID); err != nil {
 			return err
 		}
 		if oldURL != i.URL {

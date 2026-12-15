@@ -1,5 +1,6 @@
 import AxeBuilder from "@axe-core/playwright";
 import { expect, test, type Page } from "@playwright/test";
+import { addSyncedIndexers, searchThroughProwlarr } from "./indexers-mock.ts";
 import { mockApi } from "./mock.ts";
 
 // GONZBD-201, GONZBD-202: the Search page and the Indexers pane in both
@@ -160,6 +161,67 @@ for (const theme of ["dark", "light"] as Theme[]) {
       page.getByRole("link", { name: "Set up indexers" }),
     ).toHaveAttribute("href", "#/settings/indexers");
     await audit(page);
+  });
+
+  test(`search / ${theme} through Prowlarr shows the indexer of each result and is axe clean`, async ({
+    page,
+  }) => {
+    await page.setViewportSize({ width: 1440, height: 900 });
+    await page.addInitScript(
+      (t) => window.localStorage.setItem("gonzbd.theme", t),
+      theme,
+    );
+    await mockApi(page);
+    searchThroughProwlarr();
+    let searches = 0;
+    page.on("request", (r) => {
+      if (new URL(r.url()).pathname === "/api/v1/indexers/search") searches++;
+    });
+    await page.goto("/#/search");
+    await expect(
+      page.getByText("Searching through Prowlarr, which asks its indexers"),
+    ).toBeVisible();
+    await expect(page.getByText("No indexers to search")).toHaveCount(0);
+    await page.getByLabel("Search text").fill("example");
+    await page.getByRole("button", { name: "Search", exact: true }).click();
+    const table = page.getByRole("table", { name: "Search results" });
+    await expect(table.getByRole("row")).toHaveCount(3);
+    await expect(table.getByRole("row").nth(1)).toContainText("NZBgeek");
+    await expect(table.getByRole("row").nth(2)).toContainText("DrunkenSlug");
+    expect(searches).toBe(1);
+    await audit(page);
+    await shot(page, "search-prowlarr", theme);
+    await page
+      .getByLabel("Indexer", { exact: true })
+      .selectOption({ label: "DrunkenSlug" });
+    await expect(table.getByRole("row")).toHaveCount(2);
+  });
+
+  test(`settings / ${theme} indexers synced from Prowlarr are marked and locked and are axe clean`, async ({
+    page,
+  }) => {
+    await page.setViewportSize({ width: 1440, height: 900 });
+    await page.addInitScript(
+      (t) => window.localStorage.setItem("gonzbd.theme", t),
+      theme,
+    );
+    await mockApi(page);
+    addSyncedIndexers();
+    await page.goto("/#/settings/indexers");
+    const table = page.getByRole("table", { name: "Indexers", exact: true });
+    await expect(table.getByText("From Prowlarr")).toHaveCount(2);
+    await expect(
+      table.getByText("Switched off: removed in Prowlarr"),
+    ).toBeVisible();
+    await audit(page);
+    await shot(page, "indexers-synced", theme);
+    await page.getByRole("button", { name: "Edit NZBgeek" }).click();
+    await expect(page.getByText("Managed by Prowlarr")).toBeVisible();
+    await expect(page.getByLabel("API address")).toBeDisabled();
+    await expect(page.getByLabel("API key")).toBeDisabled();
+    await expect(page.getByRole("button", { name: "Delete" })).toHaveCount(0);
+    await audit(page);
+    await shot(page, "indexer-synced-editor", theme);
   });
 
   test(`settings / ${theme} indexer editor and Prowlarr import are axe clean`, async ({

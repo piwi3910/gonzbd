@@ -446,3 +446,131 @@ describe("search model", () => {
     expect(applyFilters(hits, { ...NO_FILTERS, age: "1" })).toHaveLength(1);
   });
 });
+
+describe("TestProwlarrSearch: searching through Prowlarr", () => {
+  const prowlarrHits: Hit[] = [
+    {
+      id: "p1",
+      title: "Show.Name.S01E01.1080p.WEB.H264-GRP",
+      size: 2 * GIB,
+      grabs: 3,
+      published: hoursAgo(25),
+      indexers: [{ id: "prowlarr:1", name: "NZBgeek" }],
+      categories: [{ id: 5040, name: "TV/HD" }],
+    },
+    {
+      id: "p2",
+      title: "Show.Name.S01E02.1080p.WEB.H264-GRP",
+      size: 3 * GIB,
+      grabs: 6,
+      published: hoursAgo(26),
+      indexers: [{ id: "prowlarr:2", name: "DrunkenSlug" }],
+      categories: [{ id: 5040, name: "TV/HD" }],
+    },
+  ];
+  const viaProwlarr = {
+    "GET /api/v1/indexers": {
+      indexers: [],
+      search: { mode: "prowlarr", name: "Prowlarr" },
+    },
+    "GET /api/v1/indexers/search": {
+      results: prowlarrHits,
+      total: 2,
+      indexers: [
+        {
+          id: "prowlarr",
+          name: "Prowlarr",
+          status: "ok",
+          count: 2,
+          elapsed_ms: 80,
+        },
+      ],
+    } satisfies SearchResponse,
+  };
+
+  it("offers the search with no indexer of its own, says where it asks and sends one request", async () => {
+    const api = setup(viaProwlarr);
+    expect(
+      await screen.findByText(
+        "Searching through Prowlarr, which asks its indexers",
+      ),
+    ).toBeTruthy();
+    expect(screen.queryByText("No indexers to search")).toBeNull();
+    const table = await runSearch();
+    expect(
+      api.calls.filter((c) => c.path === "/api/v1/indexers/search"),
+    ).toHaveLength(1);
+    const rows = within(table).getAllByRole("row");
+    expect(rows).toHaveLength(3);
+    // Each result names the Prowlarr indexer it came from.
+    expect(within(rows[1]!).getByText("NZBgeek")).toBeTruthy();
+    expect(within(rows[2]!).getByText("DrunkenSlug")).toBeTruthy();
+    // The indexer filter lists the indexers the results came from, not the one source.
+    const filter = screen.getByLabelText("Indexer") as HTMLSelectElement;
+    expect(
+      within(filter)
+        .getAllByRole("option")
+        .map((o) => o.textContent),
+    ).toEqual(["All indexers", "DrunkenSlug", "NZBgeek"]);
+    await userEvent.selectOptions(filter, "prowlarr:2");
+    expect(within(table).getAllByRole("row")).toHaveLength(2);
+  });
+
+  it("adds a result through the normal route", async () => {
+    const api = setup({
+      ...viaProwlarr,
+      "POST /api/v1/indexers/results/p1/add": {
+        id: "j1",
+        name: prowlarrHits[0]!.title,
+        category: "tv",
+      },
+    });
+    const table = await runSearch();
+    await userEvent.click(
+      within(table).getByRole("button", {
+        name: `Add ${prowlarrHits[0]!.title}`,
+      }),
+    );
+    await waitFor(() =>
+      expect(
+        api.calls.some((c) => c.path === "/api/v1/indexers/results/p1/add"),
+      ).toBe(true),
+    );
+    expect(await screen.findByText("In the queue")).toBeTruthy();
+  });
+
+  it("shows Prowlarr's own message when it did not answer", async () => {
+    setup({
+      ...viaProwlarr,
+      "GET /api/v1/indexers/search": {
+        results: [],
+        total: 0,
+        indexers: [
+          {
+            id: "prowlarr",
+            name: "Prowlarr",
+            status: "error",
+            count: 0,
+            error:
+              "Prowlarr answered 400 Bad Request: Search failed due to all selected indexers being unavailable",
+            elapsed_ms: 40,
+          },
+        ],
+      } satisfies SearchResponse,
+    });
+    await userEvent.type(await screen.findByLabelText("Search text"), "show");
+    await userEvent.click(screen.getByRole("button", { name: "Search" }));
+    expect(
+      await screen.findByText("Prowlarr did not answer the search"),
+    ).toBeTruthy();
+    expect(
+      screen.getByText(
+        /Search failed due to all selected indexers being unavailable/,
+      ),
+    ).toBeTruthy();
+    const status = screen.getByRole("status", {
+      name: "How each indexer answered",
+    });
+    expect(within(status).getByText("Prowlarr: failed")).toBeTruthy();
+  });
+});

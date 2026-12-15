@@ -15,6 +15,7 @@ import {
   TRIGGER_LABELS,
   MQTT,
   mqttActionLabel,
+  PROWLARR,
   triggerLabel,
   type IntegrationApp,
   type IntegrationRun,
@@ -96,12 +97,14 @@ export function ThirdPartyRuns({ apps }: { apps: IntegrationApp[] }) {
   const actionName = (r: IntegrationRun) =>
     r.kind === MQTT
       ? mqttActionLabel(r.action)
-      : (apps
-          .find((a) => a.kind === r.kind)
-          ?.actions.find((a) => a.key === r.action)?.label ??
-        (r.action === "status"
-          ? t("settings.thirdPartyRuns.connectionTest")
-          : r.action));
+      : r.kind === PROWLARR && r.action === "sync"
+        ? t("settings.prowlarr.action.sync")
+        : (apps
+            .find((a) => a.kind === r.kind)
+            ?.actions.find((a) => a.key === r.action)?.label ??
+          (r.action === "status"
+            ? t("settings.thirdPartyRuns.connectionTest")
+            : r.action));
 
   if (unavailable) return null;
   return (
@@ -252,7 +255,8 @@ export function ThirdPartyRuns({ apps }: { apps: IntegrationApp[] }) {
                         </Button>
                         {(d.status === "failed" || d.status === "skipped") &&
                           d.trigger !== "test" &&
-                          d.kind !== MQTT && (
+                          d.kind !== MQTT &&
+                          d.kind !== PROWLARR && (
                             <Button
                               variant="secondary"
                               size="sm"

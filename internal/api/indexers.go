@@ -49,12 +49,18 @@ type indexerDTO struct {
 	LastRequestAt time.Time      `json:"last_request_at,omitzero"`
 	UsedHour      int            `json:"used_hour"`
 	UsedDay       int            `json:"used_day"`
+	// Managed says a Prowlarr integration's sync owns the indexer's name, address and key (GONZBD-245);
+	// ManagedBy is that integration's id. DisabledReason says why the sync switched it off.
+	Managed        bool   `json:"managed"`
+	ManagedBy      string `json:"managed_by,omitempty"`
+	DisabledReason string `json:"disabled_reason,omitempty"`
 }
 
 func (a *API) indexerDTO(ctx context.Context, ix indexers.Indexer) indexerDTO {
 	d := indexerDTO{ID: ix.ID, Name: ix.Name, URL: intake.RedactURL(ix.URL), Categories: ix.Categories, LimitHour: ix.LimitHour,
 		LimitDay: ix.LimitDay, Enabled: ix.Enabled, Source: ix.Source, Caps: ix.Caps, LastStatus: ix.LastStatus,
-		LastError: intake.RedactText(ix.LastError), LastRequestAt: ix.LastRequestAt}
+		LastError: intake.RedactText(ix.LastError), LastRequestAt: ix.LastRequestAt,
+		Managed: ix.ManagedBy != "", ManagedBy: ix.ManagedBy, DisabledReason: ix.DisabledReason}
 	if d.Categories == nil {
 		d.Categories = []int{}
 	}
@@ -126,9 +132,17 @@ func (a *API) indexersList(w http.ResponseWriter, r *http.Request) {
 	for i, ix := range list {
 		out[i] = a.indexerDTO(r.Context(), ix)
 	}
+	mode, name := a.indexers.SearchSource(r.Context())
 	writeJSON(w, http.StatusOK, struct {
 		Indexers []indexerDTO `json:"indexers"`
-	}{out})
+		// Search says where the Search page asks: gonzbd's own indexers, or Prowlarr (GONZBD-245).
+		Search searchSourceDTO `json:"search"`
+	}{out, searchSourceDTO{Mode: mode, Name: name}})
+}
+
+type searchSourceDTO struct {
+	Mode string `json:"mode"` // "own" or "prowlarr"
+	Name string `json:"name,omitempty"`
 }
 
 func (a *API) indexersGet(w http.ResponseWriter, r *http.Request) {
@@ -182,6 +196,12 @@ func (a *API) indexersUpdate(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	ix := in.apply(stored)
+	if stored.ManagedBy != "" {
+		if ve := managedLock(stored, ix); ve != nil {
+			writeFieldErr(w, "managed by Prowlarr", ve.Detail, ve.Field)
+			return
+		}
+	}
 	if ve := ix.Validate(); ve != nil {
 		writeFieldErr(w, "invalid indexer", ve.Detail, ve.Field)
 		return
@@ -200,6 +220,10 @@ func (a *API) indexersUpdate(w http.ResponseWriter, r *http.Request) {
 
 func (a *API) indexersDelete(w http.ResponseWriter, r *http.Request) {
 	if a.indexersUnavailable(w) {
+		return
+	}
+	if stored, err := a.indexers.Repo().Get(r.Context(), r.PathValue("id")); err == nil && stored.ManagedBy != "" {
+		writeErr(w, http.StatusConflict, "managed by Prowlarr", "This indexer follows Prowlarr and would come back at the next sync. Switch it off here, remove it in Prowlarr, or delete the Prowlarr integration to make it your own.")
 		return
 	}
 	if err := a.indexers.Repo().Delete(r.Context(), r.PathValue("id")); err != nil {
@@ -396,7 +420,7 @@ func (a *API) indexersSearch(w http.ResponseWriter, r *http.Request) {
 	for _, f := range []struct {
 		name string
 		dst  *int
-	}{{"season", &q.Season}, {"episode", &q.Episode}, {"limit", &q.Limit}} {
+	}{{"season", &q.Season}, {"episode", &q.Episode}, {"limit", &q.Limit}, {"offset", &q.Offset}} {
 		n, err := queryInt64(r, f.name)
 		if err != nil || n < 0 || n > 1<<20 {
 			writeFieldErr(w, "invalid "+f.name, f.name+" is a whole number", f.name)

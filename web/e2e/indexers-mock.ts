@@ -159,10 +159,68 @@ const outcomes = () => [
 
 let indexers = initialIndexers();
 let nextId = 10;
+/** The Search page asks Prowlarr instead of the indexers above (GONZBD-245). */
+let viaProwlarr = false;
+
+/** Makes the Search page ask Prowlarr, per test (reset with the rest). */
+export function searchThroughProwlarr(): void {
+  viaProwlarr = true;
+}
+
+/** Adds the indexers a Prowlarr sync owns: one on, one switched off because Prowlarr dropped it. */
+export function addSyncedIndexers(): void {
+  const base = initialIndexers()[1]!;
+  indexers = [
+    ...indexers,
+    {
+      ...base,
+      id: "synced-1",
+      name: "NZBgeek",
+      url: "http://prowlarr:9696/1/api",
+      categories: [5040],
+      limit_hour: 20,
+      managed: true,
+      managed_by: "prowlarr",
+    } as (typeof indexers)[number],
+    {
+      ...base,
+      id: "synced-2",
+      name: "DrunkenSlug",
+      url: "http://prowlarr:9696/2/api",
+      enabled: false,
+      last_status: "",
+      managed: true,
+      managed_by: "prowlarr",
+      disabled_reason: "removed in Prowlarr",
+    } as (typeof indexers)[number],
+  ];
+}
+
+const prowlarrResults = () => [
+  {
+    id: "prow-1",
+    title: "Example.Show.S02E04.1080p.WEB.H264-GRP",
+    size: 2.1 * GIB,
+    grabs: 31,
+    published: hoursAgo(5),
+    indexers: [{ id: "prowlarr:1", name: "NZBgeek" }],
+    categories: [{ id: 5040, name: "TV/HD" }],
+  },
+  {
+    id: "prow-2",
+    title: "Example.Show.S02E05.1080p.WEB.H264-GRP",
+    size: 2.3 * GIB,
+    grabs: 12,
+    published: hoursAgo(30),
+    indexers: [{ id: "prowlarr:2", name: "DrunkenSlug" }],
+    categories: [{ id: 5040, name: "TV/HD" }],
+  },
+];
 /** Results already added once: a second add answers 409, like a duplicate. */
 let added = new Set<string>();
 
 export function resetIndexersMock(): void {
+  viaProwlarr = false;
   indexers = initialIndexers();
   nextId = 10;
   added = new Set();
@@ -178,7 +236,11 @@ export function indexersRoute(
   const json = (): Record<string, unknown> => JSON.parse(body ?? "{}");
   switch (`${method} ${path}`) {
     case "GET /api/v1/indexers":
-      return ok({ indexers });
+      return ok(
+        viaProwlarr
+          ? { indexers: [], search: { mode: "prowlarr", name: "Prowlarr" } }
+          : { indexers },
+      );
     case "POST /api/v1/indexers": {
       const i = {
         ...initialIndexers()[1]!,
@@ -223,6 +285,20 @@ export function indexersRoute(
     case "POST /api/v1/indexers/prowlarr/import":
       return ok({ imported: [], skipped: 0 });
     case "GET /api/v1/indexers/search":
+      if (viaProwlarr)
+        return ok({
+          results: prowlarrResults(),
+          indexers: [
+            {
+              id: "prowlarr",
+              name: "Prowlarr",
+              status: "ok",
+              count: 2,
+              elapsed_ms: 310,
+            },
+          ],
+          total: 2,
+        });
       return ok({ results: results(), indexers: outcomes(), total: 4 });
   }
   if (parts[4] === "results" && method === "POST") {

@@ -29,6 +29,7 @@ func (a *API) integrationAppRoutes(h func(string, http.HandlerFunc)) {
 	h("PUT /api/v1/integrations/{id}", a.updateIntegrationApp)
 	h("DELETE /api/v1/integrations/{id}", a.deleteIntegrationApp)
 	h("POST /api/v1/integrations/{id}/test", a.testIntegrationApp)
+	a.prowlarrRoutes(h) // GONZBD-245
 }
 
 func (a *API) integUnavailable(w http.ResponseWriter) bool {
@@ -175,6 +176,7 @@ func (a *API) saveIntegration(w http.ResponseWriter, r *http.Request, i integrat
 		a.fail(w, err)
 		return
 	}
+	a.prowlarrSaved(saved) // GONZBD-245
 	writeJSON(w, code, saved.Masked())
 }
 
@@ -195,6 +197,7 @@ func (a *API) deleteIntegrationApp(w http.ResponseWriter, r *http.Request) {
 		a.fail(w, err)
 		return
 	}
+	a.prowlarrDeleted(r.Context(), i) // GONZBD-245
 	a.note(r, "settings.integrations", activity.SourceSettings, activity.LevelInfo, "Integration "+i.Name+" deleted", "")
 	w.WriteHeader(http.StatusNoContent)
 }

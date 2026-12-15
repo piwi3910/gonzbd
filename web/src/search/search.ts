@@ -35,6 +35,23 @@ export interface SearchResponse {
   total: number;
 }
 
+/** Where the Search page asks: gonzbd's own indexers, or Prowlarr (GONZBD-245). */
+export interface SearchSource {
+  mode: "own" | "prowlarr";
+  /** The name of the Prowlarr integration. */
+  name?: string;
+}
+
+/** The indexers the results came from, once each, by name. */
+export function resultIndexers(hits: Hit[]): { id: string; name: string }[] {
+  const seen = new Map<string, string>();
+  for (const h of hits)
+    for (const i of h.indexers) if (!seen.has(i.id)) seen.set(i.id, i.name);
+  return [...seen.entries()]
+    .map(([id, name]) => ({ id, name }))
+    .sort((a, b) => a.name.localeCompare(b.name));
+}
+
 export interface Query {
   kind: SearchKind;
   q: string;

@@ -2570,6 +2570,21 @@ paths:
                   indexers:
                     type: array
                     items: { $ref: "#/components/schemas/Indexer" }
+                  search:
+                    type: object
+                    description: >
+                      Where the Search page asks (GONZBD-245): gonzbd's own
+                      indexers (`own`), or Prowlarr (`prowlarr`) when an enabled
+                      Prowlarr integration is in the mode Search through
+                      Prowlarr. Absent in answers of older releases.
+                    required: [mode]
+                    properties:
+                      mode: { type: string, enum: [own, prowlarr] }
+                      name:
+                        {
+                          type: string,
+                          description: The name of the Prowlarr integration.,
+                        }
         "501": { $ref: "#/components/responses/Error" }
     post:
       x-required-scope: admin
@@ -2695,6 +2710,18 @@ paths:
         search. A result is added with
         `POST /api/v1/indexers/results/{id}/add`; the NZB address stays on the
         server.
+
+
+        With an enabled Prowlarr integration in the mode Search through Prowlarr
+        (GONZBD-245) the search is one request to Prowlarr's
+        `GET /api/v1/search` (`query`, `type`, `indexerIds`, `categories`,
+        `limit`, `offset`) and gonzbd's own indexers are not asked. `indexers`
+        then holds one entry, id `prowlarr`, with Prowlarr's own message when it
+        did not answer; each result names the Prowlarr indexer it came from
+        (`indexers[].id` is `prowlarr:{indexerId}`). A TV search puts season,
+        episode and ids in the query as Prowlarr's `{season:1}{episode:2}`
+        tokens. `indexer` then takes Prowlarr's indexer ids, and the per-indexer
+        limits are Prowlarr's.
       parameters:
         - { name: q, in: query, schema: { type: string, maxLength: 200 } }
         - name: type
@@ -2748,6 +2775,10 @@ paths:
             in: query,
             schema: { type: integer, minimum: 1, maximum: 500, default: 200 },
           }
+        - name: offset
+          in: query
+          schema: { type: integer, minimum: 0 }
+          description: Results to skip; passed on to Prowlarr in the mode Search through Prowlarr, ignored otherwise.
       responses:
         "200":
           description: The merged results and how each indexer fared.
@@ -3843,6 +3874,46 @@ paths:
             application/json:
               schema: { $ref: "#/components/schemas/IntegrationTest" }
         "404": { $ref: "#/components/responses/Error" }
+        "501": { $ref: "#/components/responses/Error" }
+  /api/v1/integrations/{id}/sync:
+    get:
+      x-required-scope: read
+      summary: The last Prowlarr sync (GONZBD-245)
+      description: >
+        What the last sync of a Prowlarr integration did and when, and why it
+        failed when it did. After a failed sync the indexers stay as the last
+        good one left them; `last_ok_at` says when that was. Carries no secret.
+      parameters:
+        - { name: id, in: path, required: true, schema: { type: string } }
+      responses:
+        "200":
+          description: The last sync; all zero before the first.
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/ProwlarrSync" }
+        "404": { $ref: "#/components/responses/Error" }
+        "501": { $ref: "#/components/responses/Error" }
+    post:
+      x-required-scope: admin
+      summary: Sync the indexers with Prowlarr now (GONZBD-245)
+      description: >
+        Makes gonzbd's indexers match the enabled usenet indexers of the
+        Prowlarr integration: an indexer is added, updated or, when Prowlarr
+        switched it off or no longer has it, switched off with the reason (never
+        deleted). Indexers added by hand are not touched. Torrent indexers are
+        skipped until Torznab is supported. A Prowlarr that cannot be read is
+        an answer with `ok` false and its message, not an HTTP error. Only in the
+        mode Sync indexers (else 409).
+      parameters:
+        - { name: id, in: path, required: true, schema: { type: string } }
+      responses:
+        "200":
+          description: The sync that ran.
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/ProwlarrSync" }
+        "404": { $ref: "#/components/responses/Error" }
+        "409": { $ref: "#/components/responses/Error" }
         "501": { $ref: "#/components/responses/Error" }
   /api/v1/integrations/test:
     post:
@@ -12188,6 +12259,57 @@ components:
           type: array
           items: { type: string }
           description: The supported parameters (q, season, ep, imdbid, tvdbid, ...).
+    ProwlarrSync:
+      type: object
+      required:
+        [
+          mode,
+          ok,
+          added,
+          updated,
+          disabled,
+          unchanged,
+          skipped_torrent,
+          skipped_manual,
+        ]
+      properties:
+        mode: { type: string, enum: [sync, search] }
+        at: { type: string, format: date-time }
+        ok: { type: boolean }
+        error:
+          {
+            type: string,
+            description: Why the last sync failed; Prowlarr's own message when it gave one.,
+          }
+        last_ok_at: { type: string, format: date-time }
+        added: { type: integer }
+        updated: { type: integer }
+        disabled:
+          {
+            type: integer,
+            description: Indexers switched off because Prowlarr switched them off or no longer has them.,
+          }
+        unchanged: { type: integer }
+        skipped_torrent:
+          {
+            type: integer,
+            description: Torrent indexers of Prowlarr left out until Torznab is supported.,
+          }
+        skipped_manual:
+          {
+            type: integer,
+            description: Usenet indexers of Prowlarr that an indexer added by hand already points at.,
+          }
+        result:
+          type: object
+          description: What the sync run by this request did; absent for a read.
+          properties:
+            added: { type: integer }
+            updated: { type: integer }
+            disabled: { type: integer }
+            unchanged: { type: integer }
+            skipped_torrent: { type: integer }
+            skipped_manual: { type: integer }
     Indexer:
       type: object
       required:
@@ -12232,7 +12354,28 @@ components:
         limit_day: { type: integer }
         enabled: { type: boolean }
         source:
-          { type: string, description: "`prowlarr` for an imported indexer." }
+          {
+            type: string,
+            description: "`prowlarr` for an indexer imported or synced from Prowlarr.",
+          }
+        managed:
+          type: boolean
+          description: >
+            A Prowlarr integration's sync owns the name, address and key
+            (GONZBD-245); the categories, limits and switch stay the user's. The
+            indexer cannot be deleted while it is managed. Absent in answers of
+            older releases.
+        managed_by:
+          {
+            type: string,
+            description: The id of the Prowlarr integration that manages it.,
+          }
+        disabled_reason:
+          {
+            type: string,
+            description: Why the sync switched it off,
+            for example removed in Prowlarr.,
+          }
         caps:
           nullable: true
           allOf:
@@ -12620,7 +12763,8 @@ components:
         group:
           {
             type: string,
-            enum: [Media servers, "*arr apps", Home automation, Custom],
+            enum:
+              [Media servers, "*arr apps", Indexers, Home automation, Custom],
           }
         summary: { type: string }
         docs: { type: string }
@@ -12687,9 +12831,16 @@ components:
         integration_id: { type: string }
         integration_name: { type: string }
         kind: { type: string }
-        trigger: { type: string, description: A trigger, or "test". }
+        trigger:
+          {
+            type: string,
+            description: 'A trigger, "test" for a test or "sync" for a Prowlarr sync.',
+          }
         action:
-          { type: string, description: An action key, or "status" for a test. }
+          {
+            type: string,
+            description: 'An action key, "status" for a test or "sync" for a Prowlarr sync.',
+          }
         at: { type: string, format: date-time }
         attempt: { type: integer }
         status: { type: string, enum: [ok, retrying, failed, skipped] }
