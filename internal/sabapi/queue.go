@@ -213,9 +213,10 @@ func (a *API) queueList(w http.ResponseWriter, r *http.Request) {
 		"noofslots_total": total, "noofslots": len(slots), "start": start, "limit": limit,
 		"speed": speedStr(speed), "kbpersec": fmt.Sprintf("%.2f", float64(speed)/1024),
 		"size": humanSize(sumSize), "sizeleft": humanSize(sumLeft), "mb": mb(sumSize), "mbleft": mb(sumLeft),
-		"timeleft": timeLeft(maxETA), "diskspace1": "0", "diskspace2": "0",
-		"slots": slots,
+		"timeleft": timeLeft(maxETA),
+		"slots":    slots,
 	}
+	a.addDiskspace(q)
 	if holdWhy != "" {
 		q["pause_reason"] = holdWhy // an addition: SABnzbd has none, clients ignore it
 	}
