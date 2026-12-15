@@ -20,7 +20,7 @@ All notable changes to gonzbd are recorded here. The format follows
   instead of blocklisting the release. The history details show the reason in English and
   Dutch. The Sonarr and Radarr suite (`test/arr`) now fails three releases with three codes
   and checks that the apps mark the download failed, blocklist it and search again. The codes
-  are in the new [troubleshooting page](docs/troubleshooting.md).
+  are in the new [troubleshooting page](https://github.com/piwi3910/gonzbd/blob/main/docs/troubleshooting.md).
 - Completion forecast and provider ranking (GONZBD-203, GONZBD-204). Add NZB and the detail
   of a queued job say whether a job is likely, doubtful or unlikely to complete, with
   reasons; Statistics shows each provider's success per article age, the articles only it
