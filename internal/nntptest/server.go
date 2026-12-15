@@ -27,6 +27,9 @@ type Options struct {
 	Articles map[string][]byte
 	// Missing lists ids answered with 430 even when present in Articles.
 	Missing map[string]bool
+	// Removed lists ids answered "451 0 <id>", how some providers answer an
+	// article they took down, even when present in Articles.
+	Removed map[string]bool
 	// Latency is the delay before each response.
 	Latency time.Duration
 	// DropAfterBytes closes a connection after it has been sent this many
@@ -459,6 +462,10 @@ func (ss *session) article(verb string, args []string) {
 	body, ok := s.o.Articles[id]
 	if !ok && s.o.ArticleFunc != nil {
 		body, ok = s.o.ArticleFunc(id)
+	}
+	if s.o.Removed[id] {
+		fmt.Fprintf(ss.bw, "451 0 <%s>\r\n", id)
+		return
 	}
 	if !ok || s.o.Missing[id] {
 		ss.reply("430 no such article\r\n")

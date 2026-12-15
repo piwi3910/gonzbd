@@ -6,7 +6,7 @@ gonzbd measures what each of your servers delivers, uses it to forecast whether 
 
 Every article outcome is counted per server and per **age band**, the time between the post date the NZB gives for the article and now: under a day, under a week, under a month, under a year, under three years, older. An article without a date is not counted.
 
-- **Found, missing, error.** A missing article (the server answered 430 or 423) is counted apart from a transient error such as a timeout or a dropped connection. The success rate of a server in a band is found over found plus missing; an error is not held against it.
+- **Found, missing, error.** A missing article (the server answered 430, 423, 451 or 411) is counted apart from a transient error such as a timeout or a dropped connection. The success rate of a server in a band is found over found plus missing; an error is not held against it.
 - **First lookups and backup lookups.** A lookup made when no other server had failed the article is a first lookup, and the success rate rests on those only. A lookup made after another server could not supply the article is a backup lookup; the articles a server then supplied are its **unique** contribution.
 - **Bounded.** Counters live in memory and are written to SQLite once a minute and at shutdown, never per article. They are kept per day for 13 months. A crash loses at most the last minute.
 - **Fading.** A rate weighs a day's counts by 0.5 raised to the day's age over 14 days, and looks back 60 days, so evidence from a provider that has changed fades.
