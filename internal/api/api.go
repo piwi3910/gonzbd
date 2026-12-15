@@ -510,13 +510,15 @@ type jobDTO struct {
 	// and the job's detail, and absent for the system (GONZBD-241).
 	OwnerID int64  `json:"owner_id"`
 	Owner   string `json:"owner,omitempty"`
+	// SpeedLimit is the job's own speed limit in bytes per second; 0 is none (GONZBD-252).
+	SpeedLimit int64 `json:"speed_limit"`
 }
 
 func toDTO(j job.Job) jobDTO {
 	d := jobDTO{
 		ID: j.ID, Name: j.Name, Category: j.Category, Priority: j.Priority, State: j.State,
 		Explanation: j.Explanation, Bytes: j.Bytes, CreatedAt: j.CreatedAt, UpdatedAt: j.UpdatedAt,
-		OwnerID: j.OwnerID,
+		OwnerID: j.OwnerID, SpeedLimit: j.SpeedLimit,
 	}
 	if j.State == job.Failed || j.State == job.Cancelled {
 		d.Failure = toReasonDTO(j.Reason)
@@ -602,7 +604,7 @@ func (a *API) patchJob(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	if body.Priority == nil && body.Position == nil && !body.hasFields() {
-		writeErr(w, http.StatusBadRequest, "nothing to change", `send "priority", "position", "category", "name", "password", "post_process", "output_dir", "paused_until", "direct_unpack" and/or "notify_on_completion"`)
+		writeErr(w, http.StatusBadRequest, "nothing to change", `send "priority", "position", "category", "name", "password", "post_process", "output_dir", "paused_until", "direct_unpack", "speed_limit" and/or "notify_on_completion"`)
 		return
 	}
 	if body.Position != nil && *body.Position < 0 {

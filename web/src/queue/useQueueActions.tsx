@@ -11,7 +11,9 @@ import {
   pauseJob,
   resumeJob,
   setPriority,
+  setSpeedLimit,
 } from "./actions.ts";
+import { JobLimitDialog } from "./JobSpeedLimit.tsx";
 
 const message = (e: unknown) =>
   e instanceof Error ? e.message : t("common.somethingWentWrong");
@@ -44,6 +46,10 @@ export interface QueueActions {
   force: (j: QueueJob) => void;
   moveTo: (j: QueueJob, position: number) => void;
   priority: (j: QueueJob, value: number) => void;
+  /** Limits the speed of one job in bytes per second; 0 removes the limit. */
+  speedLimit: (j: QueueJob, bytesPerSec: number) => void;
+  /** Opens the dialog that asks for a speed limit of its own. */
+  askSpeedLimit: (j: QueueJob) => void;
   /** One action for many jobs; reports the ones that were not changed. */
   bulk: (
     ids: string[],
@@ -66,6 +72,7 @@ export function useQueueActions(
   const [busy, setBusy] = useState<Set<string>>(new Set());
   const [removing, setRemoving] = useState<QueueJob[] | null>(null);
   const [deleteData, setDeleteData] = useState(false);
+  const [limiting, setLimiting] = useState<QueueJob | null>(null);
 
   const run = useCallback(
     async (ids: string[], fn: () => Promise<unknown>, failTitle: string) => {
@@ -130,9 +137,23 @@ export function useQueueActions(
     onDone?.();
   };
 
+  const limit = (j: QueueJob, bytes: number) =>
+    void run(
+      [j.id],
+      () => setSpeedLimit(j.id, bytes),
+      t("queue.jobLimit.couldNot", { name: j.name }),
+    );
+
   const nodes = (
     <>
       {node}
+      {limiting && (
+        <JobLimitDialog
+          name={limiting.name}
+          onClose={() => setLimiting(null)}
+          onSet={(bytes) => limit(limiting, bytes)}
+        />
+      )}
       {removing && (
         <Modal
           title={
@@ -229,6 +250,8 @@ export function useQueueActions(
         () => setPriority(j.id, value),
         t("queue.actions.couldNotPriority", { name: j.name }),
       ),
+    speedLimit: limit,
+    askSpeedLimit: (j) => setLimiting(j),
     bulk,
     askRemove: (jobs) => {
       setDeleteData(false);

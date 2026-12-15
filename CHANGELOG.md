@@ -27,6 +27,16 @@ All notable changes to gonzbd are recorded here. The format follows
 - The queue scheduler picks the next job through admitters (`engine.Admitter`): the free-space,
   schedule-rule and propagation holds are admitters now, and the download allowance is added the
   same way.
+- A speed limit for one job (GONZBD-252). A job's menu, its detail page and the queue row set a
+  limit from the same presets as the header limit menu, or a value; the row shows it. The job's
+  own token bucket nests under the global, category and schedule limits, so the lowest rate
+  holds, and the limit is kept with the job across a restart. A limited job takes no connection
+  or memory while it waits for its rate, so the connections it leaves idle go to the next job
+  through the idle-connection rules, and a job held back by its limit does not count against
+  "jobs downloaded at once". A job without a limit pays one atomic load per article. Additive API
+  (ADR-18): `speed_limit` (bytes per second, 0 for none) on jobs and queue rows, and in the body of
+  the job PATCH (0 or null clears it); a user sets it on its own jobs only. The SABnzbd API has no
+  per-job limit, so it is unchanged. Migration 0400.
 - A user role that owns its downloads (GONZBD-241, GONZBD-ADR-20). Between viewer and admin there
   is now **user**: it adds downloads (in the interface, with its own tokens and with the per-app
   keys an admin gives it), and sees, pauses, resumes, retries, reorders among its own jobs,

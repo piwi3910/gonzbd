@@ -421,6 +421,60 @@ describe("Queue screen", () => {
     );
   });
 
+  // GONZBD-252: a job's menu offers the header's presets and a value of its own; the row shows the limit.
+  it("the row menu limits one job's speed and the row shows it", async () => {
+    const limited = queueList([
+      queueJob("a", { state: "downloading", speed_limit: 2 * 1024 ** 2 }),
+      queueJob("b"),
+    ]);
+    const { calls } = setup({ "GET /api/v1/queue": limited });
+    const a = await screen.findByRole("link", { name: "Show a" });
+    expect(
+      within(a.closest("tr")!).getByText(/limited to 2\.0 MiB\/s/),
+    ).toBeTruthy();
+    expect(within(row("Show b")).queryByText(/limited to/)).toBeNull();
+    await userEvent.click(
+      screen.getByRole("button", { name: "More actions for Show b" }),
+    );
+    await userEvent.click(screen.getByRole("menuitem", { name: "25 MiB/s" }));
+    await waitFor(() =>
+      expect(bodies(calls, "PATCH", "/api/v1/jobs/b")).toEqual([
+        { speed_limit: 25 * 1024 ** 2 },
+      ]),
+    );
+    await userEvent.click(
+      screen.getByRole("button", { name: "More actions for Show a" }),
+    );
+    await userEvent.click(screen.getByRole("menuitem", { name: "No limit" }));
+    await waitFor(() =>
+      expect(bodies(calls, "PATCH", "/api/v1/jobs/a")).toEqual([
+        { speed_limit: 0 },
+      ]),
+    );
+  });
+
+  it("asks for a value of its own for one job's limit", async () => {
+    const { calls } = setup();
+    await userEvent.click(
+      await screen.findByRole("button", { name: "More actions for Show b" }),
+    );
+    await userEvent.click(screen.getByRole("menuitem", { name: "Custom…" }));
+    const input = await screen.findByLabelText("Limit");
+    await userEvent.type(input, "60%");
+    expect(screen.getByRole("button", { name: "Set limit" })).toHaveProperty(
+      "disabled",
+      true,
+    );
+    await userEvent.clear(input);
+    await userEvent.type(input, "7");
+    await userEvent.click(screen.getByRole("button", { name: "Set limit" }));
+    await waitFor(() =>
+      expect(bodies(calls, "PATCH", "/api/v1/jobs/b")).toEqual([
+        { speed_limit: 7 * 1024 ** 2 },
+      ]),
+    );
+  });
+
   // Dropping a row on another moves it to that row's queue position.
   it("dragging a row onto another PATCHes the position of the target", async () => {
     const { calls } = setup();

@@ -129,6 +129,9 @@ type jobRun struct {
 	j job.Job
 	// catLim is the speed cap of the job's category; nil without category settings.
 	catLim *limiter
+	// jobLim is the job's own speed limit (GONZBD-252); nil while it has none, so
+	// a job without a limit pays one atomic load per article and no lock.
+	jobLim atomic.Pointer[limiter]
 	// catKey is the PolicyKey of the job's category; scopeCache is the cap a
 	// schedule rule scoped to it puts on the run (see scope.go).
 	catKey     string
@@ -962,6 +965,7 @@ func (e *Engine) prepare(ctx context.Context, j job.Job) (*jobRun, error) {
 	}
 	r.rank = e.runRank(j)
 	r.catLim = e.categoryLimiter(ctx, j.Category)
+	r.setSpeedLimit(j.SpeedLimit)
 	for _, lf := range Layout(docs) {
 		f := lf.File
 		fs := newFileState(len(r.files), lf.Name, f)

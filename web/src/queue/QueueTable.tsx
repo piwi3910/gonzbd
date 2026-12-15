@@ -21,6 +21,7 @@ import {
 } from "../format.ts";
 import { hrefFor, navigate } from "../router.ts";
 import { OwnerChip } from "../ui/owner.tsx";
+import { jobLimitItems, jobLimitText } from "./JobSpeedLimit.tsx";
 import type { QueueActions } from "./useQueueActions.tsx";
 import {
   ago,
@@ -176,6 +177,8 @@ function notes(j: QueueJob, variant: Variant, f: ReturnType<typeof figures>) {
     });
   }
   if (j.duplicate) out.push(duplicateNote(j.duplicate));
+  if (!POST_STATES.includes(j.state) && jobLimitText(j.speed_limit))
+    out.push({ text: jobLimitText(j.speed_limit) });
   const h = j.health;
   if (
     h &&
@@ -324,6 +327,15 @@ export function QueueTable({
         icon: j.priority === p ? "check" : undefined,
         onSelect: () => actions.priority(j, p),
       })),
+      ...(POST_STATES.includes(j.state)
+        ? []
+        : [
+            { divider: true },
+            ...jobLimitItems(j.speed_limit, {
+              set: (bytes) => actions.speedLimit(j, bytes),
+              custom: () => actions.askSpeedLimit(j),
+            }),
+          ]),
       { divider: true },
       {
         label: t("queue.queueTable.removeMenu"),

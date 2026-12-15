@@ -150,7 +150,7 @@ func insertJob(ctx context.Context, tx *sql.Tx, j Job, pos int64, nzb []byte) er
 	return err
 }
 
-const jobCols = `id, name, category, priority, state, explanation, password, bytes, output_dir, post_process, source, nzb_hash, created_at, updated_at, direct_unpack, notify_on_completion, post_date, archived_at != '', manual_completed_at != '', via_api, reason_code, reason_params, owner_id`
+const jobCols = `id, name, category, priority, state, explanation, password, bytes, output_dir, post_process, source, nzb_hash, created_at, updated_at, direct_unpack, notify_on_completion, post_date, archived_at != '', manual_completed_at != '', via_api, reason_code, reason_params, owner_id, speed_limit`
 
 type scanner interface{ Scan(...any) error }
 
@@ -159,7 +159,7 @@ func scanJob(sc scanner) (Job, error) {
 	var state, created, updated string
 	var du, notify, arch, manual, api int
 	var reasonCode, reasonParams string
-	if err := sc.Scan(&j.ID, &j.Name, &j.Category, &j.Priority, &state, &j.Explanation, &j.Password, &j.Bytes, &j.OutputDir, &j.PostProcess, &j.Source, &j.NZBHash, &created, &updated, &du, &notify, &j.PostDate, &arch, &manual, &api, &reasonCode, &reasonParams, &j.OwnerID); err != nil {
+	if err := sc.Scan(&j.ID, &j.Name, &j.Category, &j.Priority, &state, &j.Explanation, &j.Password, &j.Bytes, &j.OutputDir, &j.PostProcess, &j.Source, &j.NZBHash, &created, &updated, &du, &notify, &j.PostDate, &arch, &manual, &api, &reasonCode, &reasonParams, &j.OwnerID, &j.SpeedLimit); err != nil {
 		return Job{}, err
 	}
 	j.NotifyOnCompletion = notify != 0
