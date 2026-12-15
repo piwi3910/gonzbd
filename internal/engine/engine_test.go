@@ -553,12 +553,20 @@ func TestCheckpointBatchingAndValidation(t *testing.T) {
 	t.Run("batched", func(t *testing.T) {
 		v := newEnv(t)
 		rel := slowRelease(12, 1, 200)
-		// A little latency spreads the 200 writes over time so the
-		// checkpointer gets scheduled between batches even on a loaded runner;
-		// without it every write could land before the checkpointer runs once.
+		// A slow fsync (a loaded runner, an eMMC disk) holds the checkpointer
+		// in its first flush while the rest downloads, so a count of
+		// transactions that depends on timing is 1 on such a machine. The
+		// byte bound makes the writers wait for the checkpointer once twice
+		// 50 segments are unflushed, which fixes the lower bound whatever the
+		// fsync costs; the sleep below is that slow machine, on every run.
 		oneServer(v, t, rel, nntptest.Options{Latency: 2 * time.Millisecond}, 4)
 		j := v.submit("batch", rel)
-		e := v.engine(func(o *Options) { o.CheckpointBatch = 50; o.CheckpointInterval = time.Hour })
+		e := v.engine(func(o *Options) {
+			o.CheckpointBatch = 50
+			o.CheckpointBytes = 50 * 20_000
+			o.CheckpointInterval = time.Hour
+			o.SyncFile = func(f *os.File) error { time.Sleep(100 * time.Millisecond); return f.Sync() }
+		})
 		v.start(e)
 		v.waitState(j.ID, wait, job.Completed)
 		if n := e.ckptWrites.Load(); n < 2 || n > 8 {
