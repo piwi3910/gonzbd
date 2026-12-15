@@ -156,6 +156,10 @@ type Options struct {
 	// is younger than that waits before it starts (GONZBD-178). 0 holds nothing.
 	// It is read at most once a second.
 	PropagationDelay func() time.Duration
+	// FailHopeless, when set, says whether a job whose missing articles exceed
+	// what it can lose is failed early with download.cannot_complete (SABnzbd's
+	// fail_hopeless_jobs). Nil means on. It is read once per scheduler tick.
+	FailHopeless func() bool
 	// OnStartHold, when set, is called when starting jobs is held for lack of
 	// free space (held) and when it is released again, with the reason. It
 	// runs on the scheduling goroutine and must not block.

@@ -161,6 +161,14 @@ type HistoryArchivePlan struct {
 	Current     bool   `json:"current"`
 }
 
+// FailHopelessPlan is SABnzbd's fail_hopeless_jobs switch (misc, on by
+// default), which gonzbd has under the same meaning.
+type FailHopelessPlan struct {
+	Raw     string `json:"raw"`
+	Enabled bool   `json:"enabled"`
+	Current bool   `json:"current"`
+}
+
 // Conflict is something the user should look at before applying.
 type Conflict struct {
 	Kind    string `json:"kind"` // server_duplicate, api_key, path, category_dir, category_name, bandwidth
@@ -190,6 +198,8 @@ type Preview struct {
 	Bandwidth  *BandwidthPlan `json:"bandwidth,omitempty"`
 	// HistoryArchive is set when the file carries disable_archive.
 	HistoryArchive *HistoryArchivePlan `json:"history_archive,omitempty"`
+	// FailHopeless is set when the file carries fail_hopeless_jobs.
+	FailHopeless *FailHopelessPlan `json:"fail_hopeless,omitempty"`
 
 	// UnsupportedGroups sums what is not imported, each kind with its
 	// reason; PathSuggestions proposes folder mappings (GONZBD-137).
@@ -212,6 +222,8 @@ type State struct {
 	BandwidthLimit int64
 	// KeepDeleted is gonzbd's history_keep_deleted now.
 	KeepDeleted bool
+	// FailHopeless is gonzbd's fail_hopeless_jobs now.
+	FailHopeless bool
 	// FeedURLs maps the address of every RSS feed here to its name.
 	FeedURLs map[string]string
 	// SorterNames are the names of the sorters here (GONZBD-191).
@@ -268,6 +280,7 @@ func Plan(_ context.Context, parsed *Parsed, cur State) Preview {
 	b.paths(misc)
 	b.bandwidth(misc)
 	b.historyArchive(misc)
+	b.failHopeless(misc)
 	b.feeds(parsed.Root.Child("rss"), misc)
 	b.sorters(parsed.Root.Child("sorters"))
 	b.unsupportedMisc(misc)
@@ -793,6 +806,23 @@ func (b *builder) historyArchive(misc *Section) {
 		st, reason = StatusSupported, "already the same here"
 	}
 	b.item(AreaOther, "", "disable_archive", st, raw, "history_keep_deleted", reason)
+}
+
+// failHopeless maps SABnzbd's fail_hopeless_jobs (misc, boolean, on by
+// default) to gonzbd's setting of the same name.
+func (b *builder) failHopeless(misc *Section) {
+	raw, ok := misc.Get("fail_hopeless_jobs")
+	raw = strings.TrimSpace(raw)
+	if !ok || raw == "" {
+		return
+	}
+	on := boolOr(raw, true)
+	b.p.FailHopeless = &FailHopelessPlan{Raw: raw, Enabled: on, Current: b.cur.FailHopeless}
+	st, reason := StatusChanged, "stops a job early when its missing articles exceed what PAR2 can repair"
+	if on == b.cur.FailHopeless {
+		st, reason = StatusSupported, "already the same here"
+	}
+	b.item(AreaOther, "", "fail_hopeless_jobs", st, raw, "fail_hopeless_jobs", reason)
 }
 
 // ---- unsupported settings (listed, never read) ----

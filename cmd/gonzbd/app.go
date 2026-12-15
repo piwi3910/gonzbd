@@ -470,6 +470,11 @@ func start(ctx context.Context, cfg config.Config, st *store.Store, srv *httpser
 			}
 			return time.Duration(n) * time.Minute
 		},
+		// Fail a job early when its missing articles exceed what PAR2 can repair.
+		FailHopeless: func() bool {
+			on, err := sets.FailHopelessJobs(ctx)
+			return err != nil || on
+		},
 		MemoryBudget:          cfg.MemoryBudget,
 		PostProcessReconciles: true,
 		// The pipeline publishes; the engine only hands the job over.

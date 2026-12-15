@@ -24,6 +24,7 @@ const (
 	ReasonDuplicate        ReasonCode = "intake.duplicate"
 	ReasonArticlesMissing  ReasonCode = "download.articles_missing"
 	ReasonHealthCheck      ReasonCode = "download.health_check"
+	ReasonCannotComplete   ReasonCode = "download.cannot_complete"
 	ReasonNZBGaps          ReasonCode = "download.nzb_gaps"
 	ReasonPastRetention    ReasonCode = "download.past_retention"
 	ReasonServerAuth       ReasonCode = "download.server_auth"
@@ -84,6 +85,7 @@ var reasonDefs = []reasonDef{
 	{ReasonDuplicate, CodeFailed, "A download with the same content or name exists: {original}", "Duplicate NZB", false},
 	{ReasonArticlesMissing, CodeArticlesMissing, "{missing} of {total} articles are missing on every server and no recovery data covers them", "Download failed - Not on your server(s)", false},
 	{ReasonHealthCheck, CodeArticlesMissing, "The health check before the download found only about {percent}% of the articles on the servers", "Aborted, cannot be completed", false},
+	{ReasonCannotComplete, CodeArticlesMissing, "{missing} of {total} articles are missing on every server and the job cannot be completed, so it was stopped early", "Aborted, cannot be completed", false},
 	{ReasonNZBGaps, CodeArticlesMissing, "The NZB lacks articles or files are shorter than declared, so the output would have holes", "Download failed - the NZB is incomplete", false},
 	{ReasonPastRetention, CodePastRetention, "The release is older than the retention of every server", "Download failed - older than the retention of your server(s)", false},
 	{ReasonServerAuth, CodeArticlesMissing, "A server refused the login, so articles could not be fetched: {servers}", "Download failed - server login refused", false},

@@ -712,6 +712,13 @@ export const settingsA = {
   "settings.downloadsPane.delay.save": "Save propagation delay",
   "settings.downloadsPane.delay": "Propagation delay (minutes)",
   "settings.downloadsPane.delay.hint": "0 holds nothing",
+  "settings.downloadsPane.hopelessSaved": "Saved",
+  "settings.downloadsPane.hopeless.title": "Jobs that cannot complete",
+  "settings.downloadsPane.hopeless.description":
+    "When more articles are missing on every server than the job's recovery data can repair, the job is stopped and fails at once instead of downloading the rest. The files downloaded so far are kept for a retry.",
+  "settings.downloadsPane.hopeless": "Fail jobs that cannot complete",
+  "settings.downloadsPane.hopeless.hint":
+    "On by default, like SABnzbd's fail_hopeless_jobs. Up to 5 missing articles never stop a job.",
   "settings.downloadsPane.wholeError": "Enter a whole number, 0 or more.",
   "settings.downloadsPane.retentionSaved": "History retention saved",
   "settings.downloadsPane.retention.title": "History retention",

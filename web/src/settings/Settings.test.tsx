@@ -668,6 +668,31 @@ describe("Downloads pane", () => {
     );
   });
 
+  it("shows Fail jobs that cannot complete on and saves it off", async () => {
+    const api = setup(
+      { route: "settings", param: "downloads" },
+      {
+        "GET /api/v1/settings/downloads": {
+          cancel_policy: "retain",
+          propagation_delay_minutes: 0,
+          fail_hopeless_jobs: true,
+        },
+        "PUT /api/v1/settings/downloads": {},
+      },
+    );
+    const sw = await screen.findByLabelText("Fail jobs that cannot complete");
+    await waitFor(() => expect((sw as HTMLInputElement).disabled).toBe(false));
+    expect((sw as HTMLInputElement).checked).toBe(true);
+    await userEvent.click(sw);
+    await waitFor(() =>
+      expect(
+        api.calls.find(
+          (c) => c.path === "/api/v1/settings/downloads" && c.method === "PUT",
+        )?.body,
+      ).toBe(JSON.stringify({ fail_hopeless_jobs: false })),
+    );
+  });
+
   it("rejects a bandwidth limit that is not a number", async () => {
     setup({ route: "settings", param: "downloads" });
     const form = await screen.findByRole("form", { name: "Bandwidth limit" });

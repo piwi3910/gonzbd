@@ -156,6 +156,9 @@ func (im *Importer) LoadState(ctx context.Context) (State, error) {
 	if st.KeepDeleted, err = settings.New(im.o.Store).HistoryKeepDeleted(ctx); err != nil {
 		st.KeepDeleted = true
 	}
+	if st.FailHopeless, err = settings.New(im.o.Store).FailHopelessJobs(ctx); err != nil {
+		st.FailHopeless = true
+	}
 	st.FeedURLs = map[string]string{}
 	frows, err := db.QueryContext(ctx, `SELECT name, url FROM rss_feeds`)
 	if err != nil {
@@ -343,6 +346,8 @@ type ApplyResult struct {
 	Bandwidth  *AppliedItem  `json:"bandwidth,omitempty"`
 	// HistoryArchive reports the disable_archive switch when the file had one.
 	HistoryArchive *AppliedItem `json:"history_archive,omitempty"`
+	// FailHopeless reports the fail_hopeless_jobs switch when the file had one.
+	FailHopeless *AppliedItem `json:"fail_hopeless,omitempty"`
 	// Folders reports the incomplete and complete folder: updated when a
 	// mapping applied to them, skipped with the reason when it did not.
 	Folders           []AppliedItem `json:"folders"`
@@ -483,6 +488,9 @@ func (im *Importer) Apply(ctx context.Context, token string, ch Choices) (ApplyR
 			return err
 		}
 		if err := applyHistoryArchive(ctx, tx, pv.HistoryArchive, &res); err != nil {
+			return err
+		}
+		if err := applyFailHopeless(ctx, tx, pv.FailHopeless, &res); err != nil {
 			return err
 		}
 		if snap.Feeds, err = applyFeeds(ctx, tx, pv.Feeds, selFeeds, &res); err != nil {
@@ -892,6 +900,21 @@ ON CONFLICT(key) DO UPDATE SET value = excluded.value, updated_at = excluded.upd
 	return nil
 }
 
+// applyFailHopeless stores fail_hopeless_jobs from SABnzbd's switch of the same
+// name; no conflict to choose, so it is applied whenever the file carries it.
+func applyFailHopeless(ctx context.Context, tx *sql.Tx, fp *FailHopelessPlan, res *ApplyResult) error {
+	if fp == nil {
+		return nil
+	}
+	if _, err := tx.ExecContext(ctx, `INSERT INTO settings(key, value, updated_at) VALUES (?, ?, ?)
+ON CONFLICT(key) DO UPDATE SET value = excluded.value, updated_at = excluded.updated_at`,
+		settings.KeyFailHopeless, strconv.FormatBool(fp.Enabled), nowStr()); err != nil {
+		return err
+	}
+	res.FailHopeless = &AppliedItem{Name: "fail jobs that cannot complete", Action: "updated"}
+	return nil
+}
+
 func applyBandwidth(ctx context.Context, tx *sql.Tx, bp *BandwidthPlan, choice *bool, res *ApplyResult) error {
 	if bp == nil {
 		return nil
@@ -1094,6 +1117,8 @@ type snapshot struct {
 	Bandwidth    snapSetting `json:"bandwidth"`
 	// KeepDeleted is history_keep_deleted before the import.
 	KeepDeleted snapSetting `json:"keep_deleted"`
+	// FailHopeless is fail_hopeless_jobs before the import.
+	FailHopeless snapSetting `json:"fail_hopeless"`
 	// Feeds are the RSS feeds the import created; a rollback removes them.
 	Feeds []string `json:"feeds,omitempty"`
 	// Sorters are the sorters the import created; a rollback removes them.
@@ -1176,6 +1201,14 @@ func takeSnapshot(ctx context.Context, tx *sql.Tx) (snapshot, error) {
 	switch {
 	case err == nil:
 		snap.KeepDeleted.Present = true
+	case !errors.Is(err, sql.ErrNoRows):
+		return snap, err
+	}
+	err = tx.QueryRowContext(ctx, `SELECT value, updated_at FROM settings WHERE key = ?`, settings.KeyFailHopeless).
+		Scan(&snap.FailHopeless.Value, &snap.FailHopeless.UpdatedAt)
+	switch {
+	case err == nil:
+		snap.FailHopeless.Present = true
 	case !errors.Is(err, sql.ErrNoRows):
 		return snap, err
 	}
@@ -1387,6 +1420,16 @@ ON CONFLICT(key) DO UPDATE SET value = excluded.value, updated_at = excluded.upd
 			settings.KeyHistoryKeepDeleted, snap.KeepDeleted.Value, snap.KeepDeleted.UpdatedAt)
 	} else {
 		_, err = tx.ExecContext(ctx, `DELETE FROM settings WHERE key = ?`, settings.KeyHistoryKeepDeleted)
+	}
+	if err != nil {
+		return err
+	}
+	if snap.FailHopeless.Present {
+		_, err = tx.ExecContext(ctx, `INSERT INTO settings(key, value, updated_at) VALUES (?,?,?)
+ON CONFLICT(key) DO UPDATE SET value = excluded.value, updated_at = excluded.updated_at`,
+			settings.KeyFailHopeless, snap.FailHopeless.Value, snap.FailHopeless.UpdatedAt)
+	} else {
+		_, err = tx.ExecContext(ctx, `DELETE FROM settings WHERE key = ?`, settings.KeyFailHopeless)
 	}
 	return err
 }

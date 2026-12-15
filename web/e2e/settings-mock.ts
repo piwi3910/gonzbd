@@ -184,7 +184,11 @@ export function settingsRoute(
         ],
       });
     case "GET /api/v1/settings/downloads":
-      return ok({ cancel_policy: "retain", propagation_delay_minutes: 0 });
+      return ok({
+        cancel_policy: "retain",
+        propagation_delay_minutes: 0,
+        fail_hopeless_jobs: true,
+      });
     case "PUT /api/v1/settings/downloads":
       return ok({ cancel_policy: "retain", propagation_delay_minutes: 15 });
     case "GET /api/v1/apikeys":

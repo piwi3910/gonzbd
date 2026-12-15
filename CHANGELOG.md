@@ -6,6 +6,18 @@ All notable changes to gonzbd are recorded here. The format follows
 
 ## [Unreleased]
 
+### Fixed
+
+- A 451 reply (a provider's takedown answer, `451 0 <id>`) and a 411 reply now count as an article
+  that is not there, as in SABnzbd, instead of as a server failure: the article is recorded as
+  missing on the first answer, the connection is kept, and the tuner and the server health no
+  longer back a server off because of takedowns.
+- Jobs whose articles are gone from every server fail early with the new reason
+  `download.cannot_complete` (SABnzbd message `Aborted, cannot be completed [download.cannot_complete]`)
+  instead of downloading the rest. New switch "Fail jobs that cannot complete" (Settings,
+  Downloads; `fail_hopeless_jobs` in `GET`/`PUT /api/v1/settings/downloads`, on by default); the
+  SABnzbd import maps `fail_hopeless_jobs`. Additive API: the reason code and the settings field.
+
 ## [0.8.0] - 2026-12-15
 
 ## [0.7.0] - 2026-12-15

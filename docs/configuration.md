@@ -262,6 +262,21 @@ restart: the time is worked out from the post date stored with the job. A held
 job does not block the jobs behind it, and the force priority or Force start
 skips the delay. An NZB without file dates is never held.
 
+Jobs that cannot complete (Settings, Downloads, "Fail jobs that cannot
+complete", on by default, the `fail_hopeless_jobs` field of
+`/api/v1/settings/downloads`) are stopped early. When the articles missing on
+every server (a 430, 423, 411 or 451 from each of them) lie in files that
+PAR2 does not cover and number more than five, gonzbd stops downloading and
+fails the job with `download.cannot_complete`, instead of fetching the rest.
+Articles in files PAR2 covers are not counted here: they follow the recovery
+block rule, which stops a job once more blocks are damaged than the NZB
+offers. Errors, servers that are down and corrupt articles never count, only
+the servers' own "not there" answers. The files downloaded so far stay for a
+retry. This is SABnzbd's `fail_hopeless_jobs` (`nzb/object.py`,
+`remove_article`, with `MAX_BAD_ARTICLES = 5`); the SABnzbd import carries the
+switch over. Where SABnzbd compares a byte ratio against its
+`req_completion_rate` (100.2 %), gonzbd uses its exact PAR2 coverage.
+
 Each job records the bytes every server delivered for it, saved at the
 download checkpoints. A job's cost is those bytes over the server's quota
 times its block price; a monthly price is not attributed to a job. The
