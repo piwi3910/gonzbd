@@ -8,6 +8,17 @@ All notable changes to gonzbd are recorded here. The format follows
 
 ### Added
 
+- Provider hours (GONZBD-243). gonzbd learns from the hourly per-server statistics at which
+  weekdays and hours a server is clearly slower or fails more over the last 4 weeks, in the
+  schedule's time zone, and can route around them. Per server a mode off, suggest only (the
+  default) or apply; in apply a bad hour lowers the server's priority for new articles, or holds
+  it when the admin allows holds for it. A server is never held when no other server could take
+  its articles, and a held server is still asked for the articles every other server lacks.
+  Settings, Servers shows a weekday-by-hour map with the numbers and reason, the changes with Undo,
+  and turns a marked hour into a scheduler rule. Additive API:
+  `GET`/`PUT /api/v1/servers/{id}/hours`, `POST /api/v1/servers/{id}/hours/undo` and
+  `POST /api/v1/servers/{id}/hours/schedule-rule`; activity types `tuning.hour_lower`,
+  `tuning.hour_hold` and `tuning.hour_restore`.
 - A user role that owns its downloads (GONZBD-241, GONZBD-ADR-20). Between viewer and admin there
   is now **user**: it adds downloads (in the interface, with its own tokens and with the per-app
   keys an admin gives it), and sees, pauses, resumes, retries, reorders among its own jobs,

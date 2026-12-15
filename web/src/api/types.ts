@@ -709,6 +709,64 @@ export interface EndpointTuning {
   can_undo: boolean;
 }
 
+export type HoursMode = "off" | "suggest" | "apply";
+
+/** The numbers behind a weekday and hour (0 is Monday). */
+export interface HoursFigures {
+  weekday: number;
+  hour: number;
+  observations: number;
+  requests: number;
+  speed_bps: number;
+  fail_rate: number;
+  typical_speed_bps: number;
+  typical_fail_rate: number;
+  slow_observations: number;
+  fail_observations: number;
+}
+
+export interface HoursCell extends HoursFigures {
+  bad: boolean;
+  kind?: "slow" | "failing" | "slow_failing";
+  reason?: string;
+}
+
+export interface HoursDecision {
+  id: number;
+  at: string;
+  kind: "hour_lower" | "hour_hold" | "hour_restore";
+  weekday: number;
+  hour: number;
+  reason: string;
+  figures: HoursFigures;
+  undone: boolean;
+}
+
+/** GET /api/v1/servers/{id}/hours */
+export interface ServerHours {
+  mode: HoursMode;
+  allow_hold: boolean;
+  /** The schedule's time zone: the zone of the weekdays and hours. */
+  zone: string;
+  enough_data: boolean;
+  not_enough_reason?: string;
+  data_days: number;
+  observations: number;
+  typical_speed_bps: number;
+  typical_fail_rate: number;
+  cells: HoursCell[];
+  now: {
+    weekday: number;
+    hour: number;
+    bad: boolean;
+    action?: "lower" | "hold";
+    applied: boolean;
+    blocked?: string;
+  };
+  decisions: HoursDecision[];
+  can_undo: boolean;
+}
+
 export interface ServerStats {
   server_id: string;
   replies?: ServerReply[];

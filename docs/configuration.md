@@ -393,6 +393,33 @@ download lasting seconds still gets its useful connection count. At the first
 step that gains less it stops doubling and continues with small steps judged
 over 10 s windows. Servers that were tuned before keep their saved value.
 
+### Provider hours
+
+gonzbd keeps, per server and UTC hour, the bytes delivered, the time the server was moving
+them and the answers (delivered, not found, failed), for 8 weeks. From the last 4 weeks it learns
+which weekday and hour a server is clearly worse at, in the schedule's time zone (a daylight-saving
+change moves the hours with the clock). One occurrence of a weekday and hour with at least 50
+articles answered is an observation. A weekday and hour is **marked** when it has at least 3
+observations and, over them together and in at least 3 of them one by one, either the speed while
+the server moved bytes was at most half of the server's typical speed (_slow_), or the share of
+failed articles (errors other than "not found") was at least 5 points and twice above the typical
+share (_failing_). The typical figures are the medians over the server's weekdays and hours with
+at least 3 observations. With less than 21 days of history, or fewer than 6 such weekdays and hours,
+nothing is marked and the page says there is not enough data.
+
+Settings, Servers shows the map per server with the reason and numbers of every marked hour. A
+server's mode is **off**, **suggest only** (the default) or **apply**. In apply, a marked hour
+lowers the server's priority for new articles (it is asked after the other servers of its kind), or
+holds it when "Hold this server in bad hours" is on. The change starts with the hour and ends when
+the hour is over; each start and end is a tuning decision with its numbers, an activity entry
+(`tuning.hour_lower`, `tuning.hour_hold`, `tuning.hour_restore`) and can be undone, which lifts
+it at once and sets the server to suggest only. Nothing is changed when no other enabled server of
+the same kind, not itself marked at that hour, could take over, and a held server is still asked
+for any article every other server has reported missing. "Turn into a scheduler rule" adds a
+`disable_server` rule for the marked hours to the schedule. The API is
+`GET`/`PUT /api/v1/servers/{id}/hours`, `POST /api/v1/servers/{id}/hours/undo` and
+`POST /api/v1/servers/{id}/hours/schedule-rule`; they are admin routes like the other server routes.
+
 ### Scheduler
 
 The Scheduler page (`#/scheduler`) holds the rules that change speed and

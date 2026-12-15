@@ -5940,6 +5940,127 @@ paths:
           content:
             application/json:
               schema: { $ref: "#/components/schemas/Error" }
+  /api/v1/servers/{id}/hours:
+    parameters:
+      - { $ref: "#/components/parameters/ServerID" }
+    get:
+      x-required-scope: read
+      summary: A server's learned bad hours and what is done about them (GONZBD-243)
+      description: >
+        gonzbd measures, per server, the speed while it moves bytes and the share
+        of articles that fail in every hour, and from the last 4 weeks learns the
+        weekdays and hours at which the server is clearly worse. Weekdays are 0
+        (Monday) to 6 (Sunday) and hours 0 to 23 in the schedule's time zone
+        ("zone"), so a daylight-saving change moves them with the clock. A weekday
+        and hour is marked ("bad") when it was observed at least 3 times (an
+        observation is one such hour in which the server answered at least 50
+        articles) and, over them together and in at least 3 of them one by one,
+        either the speed was at most half of the server's typical speed ("slow")
+        or the share of failed articles was at least 5 points and twice above the
+        typical share ("failing"). The typical figures are the medians over the
+        server's weekdays and hours with at least 3 observations. With less than
+        21 days of history, or fewer than 6 such combinations, "enough_data" is
+        false, "not_enough_reason" says what is missing and nothing is marked.
+        "mode" is off, suggest (the default) or apply; "allow_hold" lets apply hold
+        the server in a bad hour instead of only lowering its priority. "now" says
+        where the server stands in the current hour. "cells" lists the weekdays and
+        hours that have observations. "decisions" are the starts and ends of
+        automatic changes, newest first, with the numbers behind them; each is also
+        an activity log entry (types tuning.hour_lower, tuning.hour_hold and
+        tuning.hour_restore). Admin only, like the other server routes.
+      responses:
+        "200":
+          description: The provider hours of the server.
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/ServerHours" }
+        "404": { $ref: "#/components/responses/Error" }
+        "501": { $ref: "#/components/responses/Error" }
+    put:
+      x-required-scope: admin
+      summary: Set a server's provider-hours mode
+      description: >
+        off does not look at the server's hours, suggest shows them and changes
+        nothing, apply lowers the server in priority for new articles in a bad
+        hour, or holds it when allow_hold is set. A server is never lowered or held
+        when no other enabled server of its kind that is not itself worse at that
+        hour could take its articles, and a held server is still asked for every
+        article all other servers have reported missing. Leaving apply, or changing
+        allow_hold, ends a change in force and records it.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/ServerHoursSetting" }
+      responses:
+        "200":
+          description: The provider hours now in force.
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/ServerHours" }
+        "400": { $ref: "#/components/responses/Error" }
+        "404": { $ref: "#/components/responses/Error" }
+  /api/v1/servers/{id}/hours/undo:
+    parameters:
+      - { $ref: "#/components/parameters/ServerID" }
+    post:
+      x-required-scope: admin
+      summary: Undo the tuner's change of a server in a bad hour
+      description: >
+        Ends the priority lowering or hold in force at once, records the end with
+        the reason, and sets the server's mode to suggest so the change is not made
+        again; set it back to apply with PUT. 409 when no change is in force.
+      responses:
+        "200":
+          description: The provider hours now in force.
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/ServerHours" }
+        "404": { $ref: "#/components/responses/Error" }
+        "409":
+          description: There is nothing to undo.
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/Error" }
+  /api/v1/servers/{id}/hours/schedule-rule:
+    parameters:
+      - { $ref: "#/components/parameters/ServerID" }
+    post:
+      x-required-scope: admin
+      summary: Turn a learned hour into a scheduler rule
+      description: >
+        Adds a disable_server rule for the server to the schedule, the same way
+        PUT /api/v1/schedules would: it switches the server off on that weekday from
+        the given hour for the given number of hours (1 to 12) and back on after,
+        in the schedule's time zone. The rule shows in Settings, Schedule where it
+        can be edited or removed. Unlike the tuner's hold, the rule switches the
+        server off and does not check whether it is the only one with the
+        articles.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [weekday, hour]
+              properties:
+                weekday:
+                  {
+                    type: integer,
+                    minimum: 0,
+                    maximum: 6,
+                    description: 0 is Monday.,
+                  }
+                hour: { type: integer, minimum: 0, maximum: 23 }
+                hours: { type: integer, minimum: 1, maximum: 12, default: 1 }
+      responses:
+        "201":
+          description: The rule that was added.
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/ScheduleRule" }
+        "400": { $ref: "#/components/responses/Error" }
+        "404": { $ref: "#/components/responses/Error" }
   /api/v1/servers/ranking:
     get:
       x-required-scope: read
@@ -9181,6 +9302,128 @@ components:
         can_undo:
           type: boolean
           description: The newest decision can be taken back (the order is still the one it made).
+    ServerHoursSetting:
+      type: object
+      properties:
+        mode: { type: string, enum: [off, suggest, apply], default: suggest }
+        allow_hold:
+          type: boolean
+          default: false
+          description: Let apply hold the server in a bad hour instead of only lowering its priority.
+    ServerHoursFigures:
+      type: object
+      description: The numbers behind a weekday and hour.
+      properties:
+        weekday:
+          { type: integer, minimum: 0, maximum: 6, description: 0 is Monday. }
+        hour: { type: integer, minimum: 0, maximum: 23 }
+        observations:
+          {
+            type: integer,
+            description: How many times this weekday and hour was observed in the last 4 weeks.,
+          }
+        requests: { type: integer, format: int64 }
+        speed_bps:
+          {
+            type: number,
+            description: Bytes per second while the server moved bytes; 0 when too little was transferred to say.,
+          }
+        fail_rate:
+          { type: number, description: Share of articles that failed (0..1). }
+        typical_speed_bps: { type: number }
+        typical_fail_rate: { type: number }
+        slow_observations:
+          {
+            type: integer,
+            description: Observations that were slow one by one.,
+          }
+        fail_observations:
+          {
+            type: integer,
+            description: Observations that failed more one by one.,
+          }
+    ServerHoursCell:
+      allOf:
+        - { $ref: "#/components/schemas/ServerHoursFigures" }
+        - type: object
+          properties:
+            bad: { type: boolean }
+            kind:
+              {
+                type: string,
+                enum: [slow, failing, slow_failing],
+                description: Present when bad.,
+              }
+            reason:
+              {
+                type: string,
+                description: The sentence behind a marked hour,
+                with the numbers.,
+              }
+    ServerHoursDecision:
+      type: object
+      properties:
+        id: { type: integer, format: int64 }
+        at: { type: string, format: date-time }
+        kind: { type: string, enum: [hour_lower, hour_hold, hour_restore] }
+        weekday: { type: integer }
+        hour: { type: integer }
+        reason: { type: string }
+        figures: { $ref: "#/components/schemas/ServerHoursFigures" }
+        undone: { type: boolean }
+    ServerHours:
+      type: object
+      properties:
+        mode: { type: string, enum: [off, suggest, apply] }
+        allow_hold: { type: boolean }
+        zone:
+          {
+            type: string,
+            description: The IANA time zone of the schedule,
+            the zone weekdays and hours are in.,
+          }
+        enough_data: { type: boolean }
+        not_enough_reason:
+          { type: string, description: Present when enough_data is false. }
+        data_days:
+          {
+            type: number,
+            description: How far back the server's first hour in the last 4 weeks lies.,
+          }
+        observations: { type: integer }
+        typical_speed_bps: { type: number }
+        typical_fail_rate: { type: number }
+        cells:
+          type: array
+          description: The weekdays and hours with observations, Monday 00:00 first.
+          items: { $ref: "#/components/schemas/ServerHoursCell" }
+        now:
+          type: object
+          properties:
+            weekday: { type: integer }
+            hour: { type: integer }
+            bad: { type: boolean }
+            action:
+              {
+                type: string,
+                enum: [lower, hold],
+                description: What the mode would do (suggest) or does (apply) in this hour.,
+              }
+            applied: { type: boolean }
+            blocked:
+              {
+                type: string,
+                description: Why a bad hour is left alone (no other server to use).,
+              }
+        decisions:
+          type: array
+          description: Newest first.
+          items: { $ref: "#/components/schemas/ServerHoursDecision" }
+        can_undo:
+          {
+            type: boolean,
+            description: A priority lowering or hold is in force.,
+          }
     ServerStats:
       type: object
       properties:
