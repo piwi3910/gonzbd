@@ -272,6 +272,23 @@ rules by day and time: pause, limit speed, or restrict categories, with
 temporary overrides. Quotas per server can be forecast. See
 [Configuration](configuration.md#scheduler).
 
+### A speed limit for one job
+
+A job's row menu, and the **Speed limit** entry in the Details card of its page,
+limit that one job: **No limit**, the same presets as the header menu, or a
+value of your own in the unit you chose. The queue row says "limited to ..."
+while it is set. The limit sits under the global limit, the category limit and
+the schedule: the lowest of them holds. It is kept with the job, so it survives
+a restart, and it applies to the running job within a second.
+
+A job held back by its own limit leaves its connections idle on purpose. They go
+to the next job in the queue the way connections a stalled job leaves idle do,
+so a limited background download does not keep the rest of the queue waiting,
+and the line stays busy. A limited job does not count against "jobs downloaded
+at once" while its limit holds it back. A user of the **user** role limits its
+own jobs only. The SABnzbd API has no per-job limit, so it neither shows nor
+sets one.
+
 **Settings, General, Speed units** shows and accepts every speed in bytes
 (KiB/s, MiB/s, GiB/s) or in bits (Kbit/s, Mbit/s, Gbit/s), whichever your line
 is sold in. It is your own preference, saved as soon as you change it, and

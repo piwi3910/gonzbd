@@ -3,6 +3,7 @@ package engine
 import (
 	"context"
 	"sync"
+	"sync/atomic"
 	"time"
 )
 
@@ -124,6 +125,9 @@ type limiter struct {
 	rate   float64 // bytes per second; 0 = unlimited
 	tokens float64
 	last   time.Time
+	// waitedAt is when a caller last had to wait for tokens (unix nanoseconds).
+	// Only the job limit reads it, to see that the limit holds the job back.
+	waitedAt atomic.Int64
 }
 
 const (
@@ -165,6 +169,9 @@ func (l *limiter) take(ctx context.Context, n int64) error {
 		return nil
 	}
 	l.tokens -= float64(n)
+	if l.tokens < 0 {
+		l.waitedAt.Store(time.Now().UnixNano())
+	}
 	l.mu.Unlock()
 	for {
 		l.mu.Lock()
@@ -174,6 +181,7 @@ func (l *limiter) take(ctx context.Context, n int64) error {
 			return nil
 		}
 		wait := min(time.Duration(-l.tokens/l.rate*float64(time.Second)), limiterStep)
+		l.waitedAt.Store(time.Now().UnixNano())
 		l.mu.Unlock()
 		t := time.NewTimer(max(wait, time.Millisecond))
 		select {

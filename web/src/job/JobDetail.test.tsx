@@ -553,6 +553,25 @@ describe("Job detail screen", () => {
   });
 
   // A refused field shows next to the field and keeps the dialog open.
+  // GONZBD-252: the details card shows the job's speed limit and changes it from the same presets as the header.
+  it("sets the speed limit of the job from the details card", async () => {
+    const { calls } = setup();
+    await screen.findByRole("heading", {
+      name: "Blender.Open.Movie",
+      level: 1,
+    });
+    const card = screen.getByRole("region", { name: "Details" });
+    await userEvent.click(
+      within(card).getByRole("button", { name: "No limit" }),
+    );
+    await userEvent.click(screen.getByRole("menuitem", { name: "50 MiB/s" }));
+    await waitFor(() =>
+      expect(sent(calls, "PATCH", "/api/v1/jobs/a")).toContainEqual({
+        speed_limit: 50 * 1024 ** 2,
+      }),
+    );
+  });
+
   it("shows the server's field error in the edit dialog", async () => {
     setup("queued", {
       "PATCH /api/v1/jobs/a": new Response(

@@ -22,6 +22,8 @@ export interface Job {
   name: string;
   category: string;
   priority: number;
+  /** The job's own speed limit in bytes per second; 0 or absent is none. */
+  speed_limit?: number;
   state: JobState;
   explanation?: string;
   bytes: number;

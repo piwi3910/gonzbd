@@ -562,7 +562,7 @@ func (e *Engine) startJobs(ctx context.Context, wg *sync.WaitGroup) error {
 			// A job that has used no connection for IdleSpillAfter is stalled
 			// and does not count against the setting (see spill.go).
 			if r := h.run.Load(); r != nil && e.o.IdleSpillAfter > 0 && !paused &&
-				now-r.lastClaim.Load() > int64(e.o.IdleSpillAfter) {
+				(now-r.lastClaim.Load() > int64(e.o.IdleSpillAfter) || r.throttledByLimit(now)) {
 				continue
 			}
 			free--
@@ -651,6 +651,10 @@ func (e *Engine) watchState(ctx context.Context, id string, h *runHandle) {
 		if cur.State != job.Downloading && cur.State != job.WaitingForSpace {
 			h.cancel(errLeftDownloading)
 			return
+		}
+		// A changed speed limit reaches the running job within this interval.
+		if r := h.run.Load(); r != nil {
+			r.setSpeedLimit(cur.SpeedLimit)
 		}
 	}
 }

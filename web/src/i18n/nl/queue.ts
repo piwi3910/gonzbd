@@ -68,6 +68,19 @@ export const nlQueue = {
     "{count, plural, one {# NZB} other {# NZB's}} toegevoegd",
   "queue.importFolder.resultFailed":
     "{count, plural, one {# NZB} other {# NZB's}} toegevoegd, {failed} niet toegevoegd",
+  "queue.jobLimit.couldNot":
+    "De snelheidslimiet van {name} kon niet worden gewijzigd",
+  "queue.jobLimit.custom": "Aangepast…",
+  "queue.jobLimit.dialogDescription":
+    "Een snelheidslimiet voor {name}, in {unit}. De algemene limiet en die van de categorie blijven gelden: de laagste telt.",
+  "queue.jobLimit.dialogTitle": "Snelheidslimiet voor deze download",
+  "queue.jobLimit.heading": "Snelheidslimiet",
+  "queue.jobLimit.invalid": "Voer een snelheid boven 0 in {unit} in",
+  "queue.jobLimit.label": "Limiet",
+  "queue.jobLimit.limitedTo": "beperkt tot {speed}",
+  "queue.jobLimit.none": "Geen limiet",
+  "queue.jobLimit.placeholder": "{example}",
+  "queue.jobLimit.set": "Limiet instellen",
   "queue.order.minutes": "{n} min",
   "queue.order.placement.bottom": "Onderaan",
   "queue.order.placement.priority": "Op prioriteit, daarna oudste eerst",

@@ -270,6 +270,9 @@ func (a *API) healthcheck(w http.ResponseWriter, r *http.Request) {
 
 // ---- PATCH fields ----
 
+// maxJobSpeedLimit bounds a job speed limit: far above any line, so it only catches typos.
+const maxJobSpeedLimit = 1 << 40
+
 // patchBody is the body of PATCH /api/v1/jobs/{id}.
 type patchBody struct {
 	Priority    *int    `json:"priority"`
@@ -288,18 +291,21 @@ type patchBody struct {
 	// NotifyOnCompletion says whether the job is listed as completed in the
 	// SABnzbd history that clients poll. It can change in any state.
 	NotifyOnCompletion *bool `json:"notify_on_completion"`
+	// SpeedLimit is the job's own speed limit in bytes per second, or null or 0
+	// to remove it (GONZBD-252). It can change in any state a job is edited in.
+	SpeedLimit json.RawMessage `json:"speed_limit"`
 }
 
 func (b patchBody) hasFields() bool {
 	return b.Category != nil || b.Name != nil || b.Password != nil || b.PostProcess != nil || b.OutputDir != nil || b.PausedUntil != nil ||
-		b.DirectUnpack != nil || b.NotifyOnCompletion != nil
+		b.DirectUnpack != nil || b.NotifyOnCompletion != nil || b.SpeedLimit != nil
 }
 
 // onlyNotify reports whether the notify flag is the only setting in b: it is
 // the one setting that stays editable after a job finished.
 func (b patchBody) onlyNotify() bool {
 	return b.NotifyOnCompletion != nil && b.Category == nil && b.Name == nil && b.Password == nil && b.PostProcess == nil &&
-		b.OutputDir == nil && b.PausedUntil == nil && b.DirectUnpack == nil
+		b.OutputDir == nil && b.PausedUntil == nil && b.DirectUnpack == nil && b.SpeedLimit == nil
 }
 
 // editable reports whether a job's settings can change: not once it is
@@ -386,6 +392,16 @@ func (a *API) patchFields(w http.ResponseWriter, r *http.Request, id string, b p
 			}
 			u.DirectUnpack = &v
 		}
+	}
+	if b.SpeedLimit != nil {
+		var v int64
+		if string(b.SpeedLimit) != "null" {
+			if err := json.Unmarshal(b.SpeedLimit, &v); err != nil || v < 0 || v > maxJobSpeedLimit {
+				fieldErr(w, "speed_limit", "invalid speed_limit", "send bytes per second (a whole number from 0 to 1 TiB/s), 0 or null for no limit")
+				return false
+			}
+		}
+		u.SpeedLimit = &v
 	}
 	u.NotifyOnCompletion = b.NotifyOnCompletion
 	var until time.Time

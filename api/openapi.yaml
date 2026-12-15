@@ -1040,7 +1040,12 @@ paths:
         for jobs whose post-processing level extracts. notify_on_completion can
         change in any state, a finished job's included, and does not move its
         finish time: when false, the job is left out of the SABnzbd history the
-        clients poll once it is completed (see JobSettings).
+        clients poll once it is completed (see JobSettings). speed_limit
+        limits this one job's download speed in decoded bytes per second (0 or
+        null removes it); it holds under the global, category and schedule
+        limits, so the lowest of them applies, survives a restart, and the
+        connections it leaves idle go to the next job. An account of the user
+        role can set it on its own jobs only.
       requestBody:
         required: true
         content:
@@ -1062,6 +1067,12 @@ paths:
                   { type: string, format: date-time, nullable: true }
                 direct_unpack: { type: boolean, nullable: true }
                 notify_on_completion: { type: boolean }
+                speed_limit:
+                  type: integer
+                  format: int64
+                  minimum: 0
+                  nullable: true
+                  description: Bytes per second; 0 or null for no limit.
       responses:
         "200":
           description: The updated job.
@@ -9955,6 +9966,12 @@ components:
         bytes: { type: integer, format: int64 }
         created_at: { type: string, format: date-time }
         updated_at: { type: string, format: date-time }
+        speed_limit:
+          type: integer
+          format: int64
+          description: >
+            The job's own speed limit in decoded bytes per second (GONZBD-252);
+            0 is none. It holds under the global and category limits.
         owner_id:
           type: integer
           description: >

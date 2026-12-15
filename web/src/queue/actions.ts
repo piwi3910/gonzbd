@@ -35,6 +35,13 @@ export const moveJob = (id: string, position: number) =>
 export const setPriority = (id: string, priority: number) =>
   api<Job>(jobPath(id), { method: "PATCH", body: { priority } });
 
+/** Limits one job's speed in bytes per second; 0 removes the limit. */
+export const setSpeedLimit = (id: string, bytesPerSec: number) =>
+  api<Job>(jobPath(id), {
+    method: "PATCH",
+    body: { speed_limit: bytesPerSec },
+  });
+
 export const getJobDetail = (id: string) => api<JobDetail>(jobPath(id));
 
 export const fetchQueue = (limit: number, offset: number) =>

@@ -3,13 +3,15 @@ import { useState } from "react";
 import type { JobLogs, JobSettings, Transition } from "../api/types.ts";
 import {
   Button,
+  DropdownMenu,
   IconButton,
   Input,
   PropertyList,
   Switch,
   CodeBlock,
+  type MenuItem,
 } from "../ds/index.ts";
-import { formatBytes } from "../format.ts";
+import { formatBytes, formatSpeed } from "../format.ts";
 import { PRIORITY_LABEL } from "../queue/model.ts";
 import { revealPassword } from "./api.ts";
 import {
@@ -29,11 +31,17 @@ export function DetailsCard({
   category,
   priority,
   settings,
+  speedLimit = 0,
+  limitItems,
 }: {
   id: string;
   category: string;
   priority: number;
   settings: JobSettings | undefined;
+  /** The job's own speed limit in bytes per second; 0 is none. */
+  speedLimit?: number;
+  /** The menu that changes it; absent once the job cannot be edited. */
+  limitItems?: MenuItem[];
 }) {
   const s = settings;
   const source = s
@@ -58,6 +66,25 @@ export function DetailsCard({
           {
             label: t("queue.queueTable.priority"),
             value: PRIORITY_LABEL[priority] ?? String(priority),
+          },
+          {
+            label: t("queue.jobLimit.heading"),
+            value: limitItems ? (
+              <DropdownMenu
+                trigger={
+                  <Button variant="secondary" size="sm" icon="gauge">
+                    {speedLimit > 0
+                      ? formatSpeed(speedLimit)
+                      : t("queue.jobLimit.none")}
+                  </Button>
+                }
+                items={limitItems}
+              />
+            ) : speedLimit > 0 ? (
+              formatSpeed(speedLimit)
+            ) : (
+              t("queue.jobLimit.none")
+            ),
           },
           { label: t("job.sidePanels.source"), value: source, mono: true },
           {
