@@ -198,12 +198,17 @@ func (p principal) refusal(method, path string) string {
 		return "this plugin's key may read jobs only: its manifest declares job.read, not job.write"
 	case p.byPlugin:
 		return "this plugin's key may read and manage jobs and the queue, nothing else"
+	case p.hasUser && p.level == LevelStream:
+		return "this token has the stream scope: it may play a job's media files and nothing else"
 	case p.hasUser && p.level == LevelRead:
 		return "this token is read-only: its scope or its user's role allows reading only"
 	case p.hasUser && p.level == LevelWrite:
 		return "this token has the write scope, which cannot make this call: it needs an admin token"
 	case p.hasUser:
 		return "this token may not make this call"
+	}
+	if p.cred.Scope == string(apikeys.ScopeStream) {
+		return "this API key has the stream scope: it may play a job's media files and nothing else"
 	}
 	return "this API key may not make this call: its scope does not cover it"
 }

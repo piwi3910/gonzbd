@@ -442,6 +442,32 @@ func (m *Manager) DirectUnpacked(jobID string) (files []string, ok bool) {
 	return files, len(j.sets) > 0
 }
 
+// Finished lists, as absolute paths, the files of the sets direct unpack has
+// finished for the job so far, whether or not the rest of the job is done
+// (GONZBD-205: they can be played while the download goes on). A set that is
+// still extracting is left out: its files are partial. The files stay where
+// they are until the job's output is published.
+func (m *Manager) Finished(jobID string) []string {
+	m.mu.Lock()
+	j := m.jobs[jobID]
+	m.mu.Unlock()
+	if j == nil {
+		return nil
+	}
+	j.mu.Lock()
+	defer j.mu.Unlock()
+	var files []string
+	for _, s := range j.sets {
+		if s.state != setDone {
+			continue
+		}
+		for _, f := range s.files {
+			files = append(files, filepath.Join(s.staging, filepath.FromSlash(f)))
+		}
+	}
+	return files
+}
+
 // extractTask and extractOutcome mirror stages.ExtractTask and
 // stages.ExtractOutcome; the main process does not import the worker-side
 // package.

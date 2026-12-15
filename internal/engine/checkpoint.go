@@ -54,6 +54,14 @@ type fileState struct {
 	cmu    sync.Mutex
 	claims []claim
 
+	// spans are the byte ranges known to be written and verified, sorted and
+	// merged; irregular is set when a part did not lie where the others'
+	// size puts it, so the size alone no longer says where a part is (see
+	// boost.go). Guarded by jobRun.mu.
+	spans     []span
+	irregular bool
+	geomPart  int64 // the decoded size of a non-final part, 0 until one is seen
+
 	// Guarded by jobRun.mu.
 	bitmap    []byte
 	ckptDirty bool
@@ -156,6 +164,7 @@ type ckptRow struct {
 	size     int64
 	total    int
 	bitmap   []byte
+	partSize int64
 	validate *fileState
 }
 
@@ -175,7 +184,7 @@ type ckptRow struct {
 // its size is out of scope.
 func (r *jobRun) loadCheckpoints(ctx context.Context) error {
 	rows, err := r.e.o.Store.Read().QueryContext(ctx,
-		`SELECT idx, name, size, total_segments, bitmap FROM download_files WHERE job_id = ?`, r.j.ID)
+		`SELECT idx, name, size, total_segments, bitmap, part_size FROM download_files WHERE job_id = ?`, r.j.ID)
 	if err != nil {
 		return fmt.Errorf("load checkpoints: %w", err)
 	}
@@ -183,7 +192,7 @@ func (r *jobRun) loadCheckpoints(ctx context.Context) error {
 	var stale []int
 	for rows.Next() {
 		var c ckptRow
-		if err := rows.Scan(&c.idx, &c.name, &c.size, &c.total, &c.bitmap); err != nil {
+		if err := rows.Scan(&c.idx, &c.name, &c.size, &c.total, &c.bitmap, &c.partSize); err != nil {
 			return fmt.Errorf("load checkpoints: %w", err)
 		}
 		if reason := r.validate(c); reason != "" {
@@ -195,11 +204,15 @@ func (r *jobRun) loadCheckpoints(ctx context.Context) error {
 		fs.size.Store(c.size)
 		fs.resumed = true
 		copy(fs.bitmap, c.bitmap)
+		if c.partSize > 0 && fs.absent == 0 {
+			fs.geomPart = c.partSize
+		}
 		for i, s := range fs.segs {
 			if bitSet(fs.bitmap, i) {
 				r.setPhase(s, phDone)
 				r.bytesDone += s.seg.Bytes
 				fs.nDone++
+				r.noteResumed(fs, s)
 			}
 		}
 		if fs.nDone == len(fs.segs) {
@@ -264,7 +277,7 @@ func (r *jobRun) flush(ctx context.Context) error {
 		fs.ckptDirty = false
 		rows = append(rows, ckptRow{
 			idx: fs.idx, name: fs.name, size: fs.size.Load(), total: len(fs.segs),
-			bitmap: append([]byte(nil), fs.bitmap...), validate: fs,
+			bitmap: append([]byte(nil), fs.bitmap...), partSize: fs.checkpointPartSize(), validate: fs,
 		})
 	}
 	r.unflushed = 0
@@ -305,12 +318,12 @@ func (r *jobRun) writeCheckpoints(ctx context.Context, rows []ckptRow) error {
 	return r.e.o.Store.Tx(ctx, func(tx *sql.Tx) error {
 		for _, c := range rows {
 			if _, err := tx.ExecContext(ctx,
-				`INSERT INTO download_files(job_id, idx, name, size, total_segments, bitmap, updated_at)
-				 VALUES (?, ?, ?, ?, ?, ?, ?)
+				`INSERT INTO download_files(job_id, idx, name, size, total_segments, bitmap, part_size, updated_at)
+				 VALUES (?, ?, ?, ?, ?, ?, ?, ?)
 				 ON CONFLICT(job_id, idx) DO UPDATE SET
 				   name = excluded.name, size = excluded.size, total_segments = excluded.total_segments,
-				   bitmap = excluded.bitmap, updated_at = excluded.updated_at`,
-				r.j.ID, c.idx, c.name, c.size, c.total, c.bitmap, now); err != nil {
+				   bitmap = excluded.bitmap, part_size = excluded.part_size, updated_at = excluded.updated_at`,
+				r.j.ID, c.idx, c.name, c.size, c.total, c.bitmap, c.partSize, now); err != nil {
 				return err
 			}
 		}

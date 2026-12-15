@@ -2,7 +2,7 @@ import { t } from "../i18n/index.ts";
 import { locale } from "../format.ts";
 // Types and wording for the personal API tokens (GONZBD-214).
 
-export type TokenScope = "read" | "write" | "admin";
+export type TokenScope = "stream" | "read" | "write" | "admin";
 
 export interface ApiToken {
   id: string;
@@ -26,6 +26,15 @@ export const TOKEN_SCOPES: {
   label: string;
   can: string;
 }[] = [
+  {
+    value: "stream",
+    get label() {
+      return t("settings.tokens.scope.stream.label");
+    },
+    get can() {
+      return t("settings.tokens.scope.stream.can");
+    },
+  },
   {
     value: "read",
     get label() {

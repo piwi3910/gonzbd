@@ -16,6 +16,7 @@ import (
 
 	"github.com/piwi3910/gonzbd/internal/activity"
 	"github.com/piwi3910/gonzbd/internal/audit"
+	"github.com/piwi3910/gonzbd/internal/auth"
 	"github.com/piwi3910/gonzbd/internal/backup"
 	"github.com/piwi3910/gonzbd/internal/clients"
 	"github.com/piwi3910/gonzbd/internal/engine"
@@ -43,6 +44,7 @@ import (
 	"github.com/piwi3910/gonzbd/internal/stats"
 	"github.com/piwi3910/gonzbd/internal/storage"
 	"github.com/piwi3910/gonzbd/internal/store"
+	"github.com/piwi3910/gonzbd/internal/stream"
 	"github.com/piwi3910/gonzbd/internal/syshealth"
 	"github.com/piwi3910/gonzbd/internal/timedstatus"
 	"github.com/piwi3910/gonzbd/internal/update"
@@ -130,6 +132,10 @@ type Options struct {
 	// Notify delivers the test notification of a channel; with Store it
 	// enables /api/v1/notifications/channels.
 	Notify *notify.Dispatcher
+	// Stream serves a job's media files over range requests and StreamSigner makes
+	// the signed links to them (GONZBD-205); nil answers 501.
+	Stream       *stream.Service
+	StreamSigner *auth.StreamSigner
 	// Integrations runs the actions of the 3rd-party integrations and their
 	// tests (GONZBD-211); nil answers 501 for those calls.
 	Integrations *integrations.Runner
@@ -219,22 +225,24 @@ type API struct {
 	log      *slog.Logger
 	maxBody  int64
 
-	intake      *intake.Service
-	schedule    *schedule.Scheduler
-	storageDirs []StorageDir
-	qs          *queuestate.Tracker
-	timer       *timedstatus.Timer
-	stor        *storageService
-	stats       *stats.Service
-	providers   *stats.Providers  // GONZBD-204
-	forecasts   *forecast.Service // GONZBD-203
-	srvSource   jobview.Servers
-	reprocess   func(context.Context, string) error
-	retryPlan   RetryPlanFunc
-	stageLogs   func(context.Context, string) ([]postproc.AttemptLog, error)
-	detail      *jobview.Service
-	audit       *audit.Log
-	engineStats func() engine.Stats
+	intake       *intake.Service
+	schedule     *schedule.Scheduler
+	storageDirs  []StorageDir
+	qs           *queuestate.Tracker
+	timer        *timedstatus.Timer
+	stor         *storageService
+	stats        *stats.Service
+	providers    *stats.Providers  // GONZBD-204
+	forecasts    *forecast.Service // GONZBD-203
+	srvSource    jobview.Servers
+	reprocess    func(context.Context, string) error
+	retryPlan    RetryPlanFunc
+	stageLogs    func(context.Context, string) ([]postproc.AttemptLog, error)
+	detail       *jobview.Service
+	stream       *stream.Service    // GONZBD-205
+	streamSigner *auth.StreamSigner // GONZBD-205
+	audit        *audit.Log
+	engineStats  func() engine.Stats
 
 	completeDir, incompleteDir string
 	folders                    *storage.Folders // live storage settings (GONZBD-153); nil: the fixed directories above
@@ -332,6 +340,7 @@ func New(o Options) *API {
 	}
 	a.act, a.logs, a.disp = o.Activity, o.Logs, o.Notify
 	a.runner = o.Integrations
+	a.stream, a.streamSigner = o.Stream, o.StreamSigner
 	a.runtime, a.proxy, a.updates = o.Runtime, o.OutboundProxy, o.Updates
 	a.newsProxy, a.onNewsProxy = o.NewsProxy, o.OnNewsProxy
 	a.resetters = o.StatsResetters
@@ -401,6 +410,7 @@ func (a *API) Routes(mux interface {
 	h("GET /api/v1/history/retention", a.getRetention)
 	h("PUT /api/v1/history/retention", a.putRetention)
 	a.detailRoutes(h)
+	a.streamRoutes(h) // GONZBD-205
 	a.historyRoutes(h)
 	h("GET /api/v1/jobs/{id}/logs", a.jobLogs)
 	h("GET /api/v1/jobs/{id}", a.getJob)

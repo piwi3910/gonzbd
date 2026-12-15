@@ -47,6 +47,9 @@ export const settingsC = {
   "settings.users.scope.metrics.can": "Reads /metrics only",
   "settings.users.scope.mcp.label": "MCP (read only)",
   "settings.users.scope.mcp.can": "Reads through the MCP server only",
+  "settings.users.scope.stream.label": "Play media only",
+  "settings.users.scope.stream.can":
+    "Plays the media files of jobs, nothing else",
   "settings.users.ago.never": "never",
   "settings.users.ago.now": "now",
   "settings.users.ago.minutes": "{n} min ago",
@@ -253,6 +256,9 @@ export const settingsC = {
   "settings.timeZoneField.label": "Time zone",
   "settings.timeZoneField.choices": "{label} choices",
   "settings.timeZoneField.none": "No zone matches",
+  "settings.tokens.scope.stream.label": "Play media",
+  "settings.tokens.scope.stream.can":
+    "Plays the media files of jobs, nothing else",
   "settings.tokens.scope.read.label": "Read",
   "settings.tokens.scope.read.can": "Read only",
   "settings.tokens.scope.write.label": "Read and operate",
