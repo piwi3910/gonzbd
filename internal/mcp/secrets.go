@@ -67,6 +67,7 @@ WHERE m.type = 'table' AND m.name NOT LIKE 'sqlite_%'`)
 	for _, c := range cols {
 		// The identifiers come from the schema (or the list above) and are quoted.
 		q := `SELECT CAST("` + strings.ReplaceAll(c.column, `"`, `""`) + `" AS TEXT) FROM "` + strings.ReplaceAll(c.table, `"`, `""`) + `" LIMIT ?` //nolint:gosec // see above
+		// nosemgrep: gosql-sqli -- the identifiers are quoted
 		rs, err := db.QueryContext(ctx, q, rowsPerColumn)
 		if err != nil {
 			continue // a column of an extra list the schema does not have (yet)

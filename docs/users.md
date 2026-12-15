@@ -97,8 +97,8 @@ has a name and a scope:
 | `own_jobs_only` | Add NZBs; see and change only the jobs this key added (not the global pause).                                                                                          |
 | `metrics`       | Nothing on the SABnzbd API. It reads `/metrics` (see [metrics.md](metrics.md)).                                                                                        |
 | `widget`        | Only the read modes of a dashboard widget: `queue`, `history`, `version`, `auth`, `translate`. It reads `GET /api/v1/widget` (see [mqtt-widgets.md](mqtt-widgets.md)). |
-| `stream`        | Nothing on the SABnzbd API. It reads the stream endpoints of the native API only, to play a job's media (see [streaming.md](streaming.md)). |
-| `mcp`           | Nothing on the SABnzbd API or the native API. It reads through the read-only MCP endpoint (see [mcp.md](mcp.md)). |
+| `stream`        | Nothing on the SABnzbd API. It reads the stream endpoints of the native API only, to play a job's media (see [streaming.md](streaming.md)).                            |
+| `mcp`           | Nothing on the SABnzbd API or the native API. It reads through the read-only MCP endpoint (see [mcp.md](mcp.md)).                                                      |
 
 A key is shown once, when it is created or rotated. Only its SHA-256 is
 stored, so it cannot be shown again; rotate it to get a new one. Revoking ends
