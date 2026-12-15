@@ -62,6 +62,8 @@ export const scheduler = {
   "scheduler.editor.limit.hint": "Or a % of the measured line speed, e.g. 40%",
   "scheduler.editor.servers": "Servers to disable",
   "scheduler.editor.servers.none": "No servers are set up yet.",
+  "scheduler.editor.refresh.hint":
+    "Fetches every enabled password list source at this time, once. It has no end time and changes no setting",
   "scheduler.editor.servers.hint":
     "Each goes back to how it was when the window ends.",
   "scheduler.editor.categories": "Only for categories",
@@ -128,6 +130,8 @@ export const scheduler = {
   "scheduler.model.action.resumepp.verb": "resumes post-processing",
   "scheduler.model.action.disable": "Disable a server",
   "scheduler.model.action.disable.verb": "turns a server off",
+  "scheduler.model.action.refresh": "Refresh password lists",
+  "scheduler.model.action.refresh.verb": "refreshes the password lists",
   "scheduler.model.choice.limit": "Limit speed",
   "scheduler.model.choice.full": "Full speed",
   "scheduler.model.cell.full": "Full speed",

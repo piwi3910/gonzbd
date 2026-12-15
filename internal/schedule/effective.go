@@ -61,6 +61,9 @@ func buildTimeline(rules []Rule, loc *time.Location, from, to time.Time) *timeli
 				}
 				sp.end = instant(end.Year(), end.Month(), end.Day(), um, loc)
 			}
+			if r.Action == ActionRefreshPasswords {
+				continue // an event at a time, not a stretch that holds
+			}
 			if r.Action == ActionDisableServer {
 				tl.servers = append(tl.servers, sp)
 				continue

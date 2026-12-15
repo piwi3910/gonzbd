@@ -16,6 +16,10 @@ import {
 import { statsRoute } from "./stats-mock.ts";
 import { sessionUser, usersRoute } from "./users-mock.ts";
 import { indexersRoute, resetIndexersMock } from "./indexers-mock.ts";
+import {
+  passwordSourcesRoute,
+  resetPasswordSourcesMock,
+} from "./password-sources-mock.ts";
 import { pluginsRoute, resetPluginsMock } from "./plugin-manager-mock.ts";
 import { resetRssMock, rssRoute } from "./rss-mock.ts";
 import { resetSortingMock, sortingRoute } from "./sorting-mock.ts";
@@ -845,6 +849,7 @@ export async function mockApi(
   resetWebhooksMock();
   resetRssMock();
   resetIndexersMock();
+  resetPasswordSourcesMock();
   resetPluginsMock();
   resetSortingMock();
   const prefsRoute = createPrefsMock(); // GONZBD-140
@@ -878,6 +883,8 @@ export async function mockApi(
     if (dests) return json(route, dests.body, dests.status);
     const panes = settings137Route(method, path, req.postData());
     if (panes) return json(route, panes.body, panes.status);
+    const pwSources = passwordSourcesRoute(method, path, req.postData());
+    if (pwSources) return json(route, pwSources.body, pwSources.status);
     const hooks = webhooksRoute(method, path, req.postData());
     if (hooks) return json(route, hooks.body, hooks.status);
     const feedsReply = rssRoute(method, path, req.postData());

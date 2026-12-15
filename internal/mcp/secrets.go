@@ -23,6 +23,7 @@ var extraColumns = [][2]string{
 	{"plugin_secrets", "value"},
 	{"webhook_secrets", "value"},
 	{"push_settings", "vapid_private"},
+	{"password_sources", "url"}, // GONZBD-235: the query string of a list address often carries a token
 }
 
 // Secrets returns the literal secrets stored in the database: every column whose name holds a
@@ -76,6 +77,9 @@ WHERE m.type = 'table' AND m.name NOT LIKE 'sqlite_%'`)
 			var v sql.NullString
 			if err := rs.Scan(&v); err == nil && v.Valid {
 				addValue(v.String, add)
+				if c.column == "passwords" {
+					addLines(v.String, add) // a list of passwords, one per line (GONZBD-235)
+				}
 			}
 		}
 		_ = rs.Close()
@@ -87,11 +91,23 @@ WHERE m.type = 'table' AND m.name NOT LIKE 'sqlite_%'`)
 			var v sql.NullString
 			if err := rs.Scan(&k, &v); err == nil && v.Valid && redact.SensitiveKey(k) {
 				addValue(v.String, add)
+				if k == "postprocess_passwords" {
+					addLines(v.String, add) // the hand-kept password list, one per line (GONZBD-174)
+				}
 			}
 		}
 		_ = rs.Close()
 	}
 	return out, nil
+}
+
+// addLines adds every line of v: a stored password list holds a password a
+// line, and a password shown alone in a tool answer must be hidden as well as
+// the whole list.
+func addLines(v string, add func(string)) {
+	for line := range strings.SplitSeq(v, "\n") {
+		add(strings.TrimRight(line, "\r"))
+	}
 }
 
 // addValue adds v, and, when v is a JSON object or array, every string inside it.

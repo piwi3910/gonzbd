@@ -319,6 +319,17 @@ const screens: Screen[] = [
         "block",
       );
       await expect(p.getByText("bat", { exact: true })).toBeVisible();
+      // GONZBD-235: the password list sources, with no password or address query in sight.
+      await expect(
+        p.getByRole("heading", { name: "Password list sources" }),
+      ).toBeVisible();
+      await expect(
+        p.locator(".az-table__primary", { hasText: "Community list" }),
+      ).toBeVisible();
+      await expect(
+        p.getByText("https://lists.example/passwords.txt?REDACTED"),
+      ).toBeVisible();
+      await expect(p.getByText("the file does not exist")).toBeVisible();
     },
   },
   {

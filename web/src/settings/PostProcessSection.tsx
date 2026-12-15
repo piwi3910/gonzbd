@@ -13,6 +13,7 @@ import { LoadState, type Push } from "./common.tsx";
 import { errorField, errorText } from "./helpers.ts";
 import { useLoad } from "./hooks.ts";
 import { fillSlot, SLOT } from "./rich.tsx";
+import { PasswordSources } from "./PasswordSources.tsx";
 import { UnpackingPolicy } from "./UnpackingPolicy.tsx";
 
 export interface PostProcessSettings {
@@ -325,6 +326,7 @@ export function PostProcessSection({
         </SettingsSection>
       )}
       {only === "unpacking" && <UnpackingPolicy push={push} />}
+      {only === "unpacking" && <PasswordSources push={push} />}
       {only === "unpacking" && (
         <p className="gz-set-note">
           {fillSlot(

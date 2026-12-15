@@ -6,6 +6,25 @@ All notable changes to gonzbd are recorded here. The format follows
 
 ## [Unreleased]
 
+### Added
+
+- Password list sources (GONZBD-235). Settings, Post-processing subscribes to lists of archive
+  passwords: an https address (optionally with a header such as a token) fetched through the
+  outbound proxy and its address rules, or a file in the config folder, each with a refresh
+  interval (hourly, every 6 hours, daily, weekly), a switch, "Refresh now", its last fetch, entry
+  count and last error. gonzbd ships no list address; `docs/passwords.example.txt` shows the
+  format (one password per line, `#` comments). A list is at most 1 MiB and 10,000 passwords; a
+  failed or refused refresh keeps the last good copy and adds one activity entry per source per
+  day. Passwords are tried in the order job, hand-kept list, subscribed lists, without
+  duplicates and with the ones that opened an archive before first in their list; the tries per
+  archive limit counts them all. The Scheduler has the action "Refresh password lists"
+  (`refresh_passwords`), and an optional switch retries, once, the jobs that failed with
+  `unpack.encrypted` or `unpack.password_missing` in the last 7 days after a refresh added
+  passwords. The addresses, headers and fetched passwords are secrets (redacted from logs,
+  diagnostics, the MCP server and API answers, sealed in encrypted backups). Additive API:
+  `/api/v1/settings/postprocess/password-sources` (list, add, change, remove, refresh, options),
+  the `refresh_passwords` schedule action, migration 0345.
+
 ### Fixed
 
 - A 451 reply (a provider's takedown answer, `451 0 <id>`) and a 411 reply now count as an article

@@ -84,9 +84,10 @@ function ruleOf(
   const errors: FieldErrors = {};
   if (d.days.length === 0) errors.days = t("scheduler.editor.error.days");
   if (!CLOCK.test(d.from)) errors.from = t("scheduler.editor.error.from");
-  if (d.until && !CLOCK.test(d.until))
+  const ends = d.choice !== "refresh"; // refreshing the lists happens at one time
+  if (ends && d.until && !CLOCK.test(d.until))
     errors.until = t("scheduler.editor.error.until");
-  else if (d.until && d.until === d.from)
+  else if (ends && d.until && d.until === d.from)
     errors.until = t("scheduler.editor.error.untilSame");
   let value = 0;
   let percent = 0;
@@ -127,6 +128,11 @@ function ruleOf(
   }
   if (action === "disable_server") {
     rule.servers = d.servers;
+    rule.categories = [];
+  }
+  if (action === "refresh_passwords") {
+    // An event at one time: no end, no categories, nothing to ignore.
+    rule.until = "";
     rule.categories = [];
   }
   return { rule };
@@ -252,21 +258,23 @@ export function RuleEditor({
             error={err("from")}
             onChange={(e) => set({ from: e.target.value })}
           />
-          <Input
-            label={t("scheduler.editor.until")}
-            mono
-            value={d.until}
-            placeholder={t("scheduler.editor.until.placeholder")}
-            error={err("until")}
-            hint={
-              err("until")
-                ? undefined
-                : d.choice === "disable"
-                  ? t("scheduler.editor.until.hintServer")
-                  : t("scheduler.editor.until.hint")
-            }
-            onChange={(e) => set({ until: e.target.value })}
-          />
+          {d.choice !== "refresh" && (
+            <Input
+              label={t("scheduler.editor.until")}
+              mono
+              value={d.until}
+              placeholder={t("scheduler.editor.until.placeholder")}
+              error={err("until")}
+              hint={
+                err("until")
+                  ? undefined
+                  : d.choice === "disable"
+                    ? t("scheduler.editor.until.hintServer")
+                    : t("scheduler.editor.until.hint")
+              }
+              onChange={(e) => set({ until: e.target.value })}
+            />
+          )}
         </div>
         <Select
           label={t("scheduler.editor.action")}
@@ -322,7 +330,12 @@ export function RuleEditor({
             </span>
           </div>
         )}
-        {d.choice !== "disable" && (
+        {d.choice === "refresh" && (
+          <span className="gz-sc-hint">
+            {t("scheduler.editor.refresh.hint")}
+          </span>
+        )}
+        {d.choice !== "disable" && d.choice !== "refresh" && (
           <TagInput
             label={t("scheduler.editor.categories")}
             mono
@@ -339,7 +352,7 @@ export function RuleEditor({
         {err("categories") && (
           <span className="gz-sc-error">{err("categories")}</span>
         )}
-        {d.choice !== "disable" && (
+        {d.choice !== "disable" && d.choice !== "refresh" && (
           <Checkbox
             label={t("scheduler.editor.ignoreForce")}
             checked={d.ignoreForce}
