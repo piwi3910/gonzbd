@@ -1,6 +1,12 @@
 import AxeBuilder from "@axe-core/playwright";
 import { expect, test, type Page } from "@playwright/test";
-import { intakePaused, mockApi, queueJobs, type SessionKind } from "./mock.ts";
+import {
+  intakePaused,
+  mockApi,
+  queueJobs,
+  servers as mockServers,
+  type SessionKind,
+} from "./mock.ts";
 
 // The design shell and every design screen at the design's 1440 x 900 viewport,
 // in both themes, with the same axe audit as a11y.e2e.ts. Set DESIGN_SHOTS to a
@@ -2417,6 +2423,180 @@ for (const theme of ["dark", "light"] as Theme[]) {
     ).toBeVisible();
     await expect(page.getByText("502 error").first()).toBeVisible();
     await shot(page, "servers-replies", theme);
+    await audit(page);
+  });
+
+  test(`servers / ${theme} a server with alternative addresses shows its endpoints, the editor lists them and tuning explains a move, axe clean`, async ({
+    page,
+  }) => {
+    // GONZBD-247: one server, two addresses; the US address is down, the EU one carries the load.
+    await page.setViewportSize({ width: 1440, height: 900 });
+    await page.addInitScript(
+      (t) => window.localStorage.setItem("gonzbd.theme", t),
+      theme,
+    );
+    await mockApi(page);
+    const endpoints = [
+      {
+        id: "e-us",
+        host: "news.provider.example",
+        port: 563,
+        tls: true,
+        label: "US",
+      },
+      {
+        id: "e-eu",
+        host: "eu.provider.example",
+        port: 443,
+        tls: true,
+        label: "EU",
+      },
+    ];
+    await page.route(/\/api\/v1\/servers$/, async (route) => {
+      if (route.request().method() !== "GET") return route.fallback();
+      await route.fulfill({
+        json: mockServers.map((s) =>
+          s.id === "s1"
+            ? {
+                ...s,
+                endpoints,
+                endpoint_mode: "failover",
+                endpoint_tuning: true,
+                endpoint_distinct_spools: false,
+              }
+            : s,
+        ),
+      });
+    });
+    const ep = (over: Record<string, unknown>) => ({
+      connections: 0,
+      bytes: 0,
+      articles_ok: 0,
+      articles_missing: 0,
+      articles_failed: 0,
+      latency_p95_ms: 0,
+      probe_ms: 0,
+      weight: 1,
+      replies: [],
+      errors_hour: 0,
+      position: 0,
+      using: false,
+      healthy: true,
+      ...over,
+    });
+    await page.route(/\/api\/v1\/servers\/s1\/stats$/, async (route) => {
+      await route.fulfill({
+        json: {
+          server_id: "s1",
+          bytes: 12_884_901_888,
+          articles_ok: 16000,
+          articles_missing: 52,
+          articles_failed: 9,
+          active_connections: 28,
+          throughput_bytes_per_sec: 52_428_800,
+          quota_used: 0,
+          quota_bytes: 0,
+          next_reset: "2026-06-01T00:00:00Z",
+          latency_p95_ms: 41,
+          bytes_today: 12_884_901_888,
+          missing_rate: 0.003,
+          recovered_articles: 0,
+          endpoint_mode: "failover",
+          endpoints: [
+            ep({
+              ...endpoints[0],
+              healthy: false,
+              down: {
+                since: "2026-05-01T14:00:00Z",
+                next_probe: "2026-05-01T15:05:00Z",
+                last_error: "connection refused",
+                consecutive_failures: 2,
+                probes_ok: 1,
+                flaps: 0,
+              },
+              bytes: 3_221_225_472,
+              articles_ok: 4000,
+              articles_missing: 40,
+              articles_failed: 9,
+            }),
+            ep({
+              ...endpoints[1],
+              position: 1,
+              using: true,
+              connections: 28,
+              bytes: 9_663_676_416,
+              articles_ok: 12000,
+              articles_missing: 12,
+              latency_p95_ms: 41,
+            }),
+          ],
+        },
+      });
+    });
+    await page.route(
+      /\/api\/v1\/servers\/s1\/endpoints\/tuning$/,
+      async (route) => {
+        await route.fulfill({
+          json: {
+            enabled: true,
+            order: ["e-us", "e-eu"],
+            can_undo: true,
+            decisions: [
+              {
+                id: 7,
+                at: "2026-05-01T15:00:00Z",
+                kind: "endpoint_order",
+                reason:
+                  "US moved ahead of EU: over the last 15 minutes (3 samples) EU had 6.2% errors in 1840 requests against 0.4% in 2210 on US (it takes a gap of 2.0 points)",
+                order_before: ["e-eu", "e-us"],
+                order_after: ["e-us", "e-eu"],
+                figures: [
+                  {
+                    id: "e-eu",
+                    label: "EU",
+                    requests: 1840,
+                    error_rate: 0.062,
+                    speed_bytes_per_sec: 0,
+                    downs: 0,
+                    down_seconds: 0,
+                  },
+                  {
+                    id: "e-us",
+                    label: "US",
+                    requests: 2210,
+                    error_rate: 0.004,
+                    speed_bytes_per_sec: 12_582_912,
+                    downs: 0,
+                    down_seconds: 0,
+                  },
+                ],
+                undone: false,
+              },
+            ],
+          },
+        });
+      },
+    );
+    await page.goto("/#/servers");
+    const card = page.getByRole("region", { name: "Primary provider" });
+    const block = card.getByTestId("endpoint-stats");
+    await expect(block).toBeVisible();
+    await expect(block.getByText("Down", { exact: true })).toBeVisible();
+    await expect(block.getByText("In use")).toBeVisible();
+    await expect(card.getByText("2 addresses, failover")).toBeVisible();
+    await expect(
+      page.getByRole("heading", { name: "Address order of Primary provider" }),
+    ).toBeVisible();
+    await expect(page.getByText(/US moved ahead of EU/)).toBeVisible();
+    await shot(page, "servers-endpoints", theme);
+    await audit(page);
+
+    await page.getByRole("button", { name: "Edit Primary provider" }).click();
+    const alt = page.getByRole("group", { name: "Alternative address 1" });
+    await expect(alt).toBeVisible();
+    await expect(alt.getByLabel("Host")).toHaveValue("eu.provider.example");
+    await expect(page.getByText("How the addresses are used")).toBeVisible();
+    await shot(page, "servers-endpoints-form", theme);
     await audit(page);
   });
 

@@ -48,11 +48,19 @@ func mountDiagnostics(srv *httpserver.Server, cfg config.Config, st *store.Store
 				list, err := repo.List(ctx)
 				out := make([]diagnose.BundleServer, 0, len(list))
 				for _, s := range list {
-					out = append(out, diagnose.BundleServer{
+					b := diagnose.BundleServer{
 						ID: s.ID, Name: s.Name, Host: s.Host, Port: s.Port, TLS: s.TLS, MaxConns: s.MaxConns,
 						PipelineDepth: s.PipelineDepth, Priority: s.Priority, Role: s.Role, Enabled: s.Enabled,
 						RetentionDays: s.RetentionDays, Account: s.Account,
-					})
+					}
+					if len(s.Endpoints) > 1 {
+						on := s.TuneEndpoints()
+						b.EndpointMode, b.EndpointTuning = s.Mode(), &on
+						for _, e := range s.Endpoints {
+							b.Endpoints = append(b.Endpoints, diagnose.BundleEndpoint{ID: e.ID, Label: e.Label, Host: e.Host, Port: e.Port, TLS: e.TLS})
+						}
+					}
+					out = append(out, b)
 				}
 				return out, err
 			},

@@ -13,14 +13,19 @@ import { explainReply, replyHead, replyLabel, replyLine } from "./replies.ts";
 export function RepliesBlock({
   replies,
   name,
+  endpoints,
 }: {
   replies: ServerReply[] | undefined;
   name: string;
+  /** The server's endpoints, to name the one that gave a reply (GONZBD-247). */
+  endpoints?: { id: string; label: string }[];
 }) {
   const [open, setOpen] = useState(false);
   const id = useId();
   const line = replyLine(replies);
   if (!line || !replies) return null;
+  const named = new Map((endpoints ?? []).map((e) => [e.id, e.label]));
+  const byEndpoint = replies.some((r) => r.endpoint);
   return (
     <div className="gz-replies" data-testid="server-replies">
       <div className="gz-row">
@@ -49,6 +54,9 @@ export function RepliesBlock({
             <thead>
               <tr>
                 <th scope="col">{t("servers.replies.col.reply")}</th>
+                {byEndpoint && (
+                  <th scope="col">{t("servers.replies.col.endpoint")}</th>
+                )}
                 <th scope="col">{t("servers.replies.col.what")}</th>
                 <th scope="col" style={{ textAlign: "right" }}>
                   {t("servers.replies.col.hour")}
@@ -61,8 +69,13 @@ export function RepliesBlock({
             </thead>
             <tbody>
               {replies.map((r) => (
-                <tr key={`${r.kind}-${replyHead(r)}`}>
+                <tr key={`${r.kind}-${replyHead(r)}-${r.endpoint ?? ""}`}>
                   <td className="gz-mono">{replyLabel(r)}</td>
+                  {byEndpoint && (
+                    <td>
+                      {r.endpoint ? (named.get(r.endpoint) ?? r.endpoint) : "—"}
+                    </td>
+                  )}
                   <td>
                     {explainReply(r)}
                     {r.text && (

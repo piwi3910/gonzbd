@@ -16,10 +16,12 @@ import (
 	"github.com/piwi3910/gonzbd/internal/integrations"
 	"github.com/piwi3910/gonzbd/internal/job"
 	"github.com/piwi3910/gonzbd/internal/logring"
+	"github.com/piwi3910/gonzbd/internal/nntp"
 	"github.com/piwi3910/gonzbd/internal/notify"
 	"github.com/piwi3910/gonzbd/internal/queuestate"
 	"github.com/piwi3910/gonzbd/internal/servers"
 	"github.com/piwi3910/gonzbd/internal/store"
+	"github.com/piwi3910/gonzbd/internal/tuning"
 )
 
 // logRing is the in-memory log tail (GONZBD-135). runServe sets it before
@@ -203,4 +205,28 @@ func (p *activityParts) onToken(c auth.TokenChange) {
 		Detail: strings.Join(nonEmpty(`"`+c.Name+`" (`+c.Prefix+`, `+c.Scope+`)`, owner, c.IP), " · "), Actor: c.By,
 		TargetType: "api_token",
 	})
+}
+
+// endpointEvent records a server's endpoint going down or coming back
+// (GONZBD-247): one entry per transition.
+func (p *activityParts) endpointEvent(s servers.Server, ev nntp.EndpointEvent) {
+	name := ev.Endpoint.Name()
+	if ev.Down {
+		detail := "Connections use " + ev.Using.Name() + " until " + name + " answers again."
+		if ev.Reason != "" {
+			detail = ev.Reason + ". " + detail
+		}
+		p.svc.Emit(activity.Event{Type: "server.endpoint_down", Source: activity.SourceServer, Level: activity.LevelWarn,
+			Title: s.Name + " endpoint " + name + " is down", Detail: detail, TargetType: "server", TargetID: s.ID})
+		return
+	}
+	p.svc.Emit(activity.Event{Type: "server.endpoint_up", Source: activity.SourceServer, Level: activity.LevelSuccess,
+		Title: s.Name + " endpoint " + name + " is back", Detail: ev.Reason, TargetType: "server", TargetID: s.ID})
+}
+
+// endpointDecision records the tuner moving an endpoint to the front, with the
+// numbers behind it.
+func (p *activityParts) endpointDecision(sv tuning.EndpointServer, d tuning.EndpointDecision) {
+	p.svc.Emit(activity.Event{Type: "tuning.endpoint_order", Source: activity.SourceServer, Level: activity.LevelInfo,
+		Title: "Tuning reordered the endpoints of " + sv.Name, Detail: d.Reason, TargetType: "server", TargetID: sv.ID})
 }

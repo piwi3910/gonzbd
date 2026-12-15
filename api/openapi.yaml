@@ -5890,6 +5890,52 @@ paths:
           content:
             application/json:
               schema: { $ref: "#/components/schemas/Error" }
+  /api/v1/servers/{id}/endpoints/tuning:
+    parameters:
+      - { $ref: "#/components/parameters/ServerID" }
+    get:
+      x-required-scope: read
+      summary: Endpoint order tuning of a server
+      description: >
+        A server with several endpoints (addresses of the same account) has them
+        in an order of preference. The adaptive tuner may move an endpoint to the
+        front when it has been consistently more stable or faster than the
+        preferred one; each move is a decision with the numbers behind it. This
+        returns the server's switch ("Let tuning reorder endpoints", enabled),
+        the endpoint ids in order, and the decisions newest first. The rules and
+        thresholds are in docs/configuration.md. The tuner announces each move
+        on the event stream (topic "tuner", key the server id) and in the
+        activity log (type tuning.endpoint_order).
+      responses:
+        "200":
+          description: The endpoint tuning state.
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/EndpointTuning" }
+        "404": { $ref: "#/components/responses/Error" }
+  /api/v1/servers/{id}/endpoints/tuning/undo:
+    parameters:
+      - { $ref: "#/components/parameters/ServerID" }
+    post:
+      x-required-scope: admin
+      summary: Undo the tuner's last reordering of a server's endpoints
+      description: >
+        Restores the order the endpoints had before the newest decision and turns
+        the server's endpoint_tuning off, so the tuner does not make the same move
+        again; turn it back on with PUT /api/v1/servers/{id}. 409 when the newest
+        decision is already undone or the order has been changed since.
+      responses:
+        "200":
+          description: The endpoint tuning state now in force.
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/EndpointTuning" }
+        "404": { $ref: "#/components/responses/Error" }
+        "409":
+          description: There is nothing to undo.
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/Error" }
   /api/v1/servers/ranking:
     get:
       x-required-scope: read
@@ -8200,6 +8246,17 @@ components:
                   not a success, kept in memory for the last jobs (empty for
                   older ones).
                 items: { $ref: "#/components/schemas/ServerReply" }
+              endpoints:
+                type: array
+                description: >
+                  The endpoints of a server with several addresses (id and
+                  label), so a reply's endpoint id can be shown by its label;
+                  absent for a server with one address.
+                items:
+                  type: object
+                  properties:
+                    id: { type: string }
+                    label: { type: string }
               series:
                 type: array
                 items:
@@ -8700,14 +8757,59 @@ components:
                     type: number,
                     description: Building the set; not part of the figure.,
                   }
+    ServerEndpoint:
+      type: object
+      description: >
+        One address of a server: the same account reached another way, such as a
+        regional front end or an alternative port. Credentials, the connection
+        ceiling, retention, quota and shared account stay on the server.
+      required: [host, port]
+      properties:
+        id:
+          type: string
+          description: Stable id. A write without one names a new endpoint, or the stored one with the same host, port and tls.
+        host: { type: string }
+        port: { type: integer, minimum: 1, maximum: 65535 }
+        tls: { type: boolean }
+        label:
+          type: string
+          maxLength: 32
+          description: What the user calls it, for example EU or US. Optional.
     Server:
       type: object
       properties:
         id: { type: string }
         name: { type: string }
-        host: { type: string }
-        port: { type: integer }
-        tls: { type: boolean }
+        host:
+          type: string
+          description: The primary (first) endpoint's host. A write that omits endpoints changes the primary endpoint with it.
+        port: { type: integer, description: The primary endpoint's port. }
+        tls: { type: boolean, description: The primary endpoint's tls. }
+        endpoints:
+          type: array
+          maxItems: 8
+          description: >
+            The addresses of the server in order of preference; the first is the
+            primary and host, port and tls mirror it. Every server has at least
+            one. A write without endpoints keeps the stored ones; a write with them
+            replaces the list and its order (at most 8, no address twice).
+          items: { $ref: "#/components/schemas/ServerEndpoint" }
+        endpoint_mode:
+          type: string
+          enum: [failover, balance]
+          description: >
+            failover puts every connection on the most preferred healthy endpoint
+            and moves to the next when it fails, returning after probes on the
+            preferred one keep succeeding; balance spreads the connections over
+            the healthy endpoints, weighted by measured speed and errors. The
+            connection ceiling and a shared account's allowance hold for all
+            endpoints together. Default failover.
+        endpoint_tuning:
+          type: boolean
+          description: Let the adaptive tuner reorder the endpoints. Default true; a write that omits it keeps the stored value.
+        endpoint_distinct_spools:
+          type: boolean
+          description: The endpoints hold different articles, so an article one reports missing is asked on the others too. Default false (same account, same spool); a write that omits it keeps the stored value.
         username: { type: string }
         password: { type: string, description: 'Always "********" when set.' }
         max_conns:
@@ -8890,6 +8992,22 @@ components:
         proxy:
           type: string
           description: The SOCKS5 proxy the test went through, without credentials; empty for a direct connection.
+        endpoints:
+          type: array
+          description: >
+            The result for every endpoint of the server, one after the other, in
+            order of preference: latency, TLS and sign-in per endpoint. The fields
+            above are the first endpoint's.
+          items:
+            allOf:
+              - { $ref: "#/components/schemas/ServerTestResult" }
+              - type: object
+                properties:
+                  id: { type: string }
+                  label: { type: string }
+                  host: { type: string }
+                  port: { type: integer }
+                  tls: { type: boolean }
     ServerReply:
       type: object
       description: >
@@ -8918,6 +9036,109 @@ components:
         first_seen: { type: string, format: date-time }
         last_seen: { type: string, format: date-time }
         last_job_id: { type: string }
+        endpoint:
+          type: string
+          description: The id of the endpoint of the server that gave the reply; absent for a server with a single address.
+    EndpointStats:
+      type: object
+      description: What one endpoint of a server did, and its health.
+      properties:
+        id: { type: string }
+        label: { type: string }
+        host: { type: string }
+        port: { type: integer }
+        tls: { type: boolean }
+        position: { type: integer, description: 0 is the preferred endpoint. }
+        using:
+          type: boolean
+          description: The endpoint takes new requests now - in failover the first healthy one, in balance every healthy one.
+        healthy: { type: boolean }
+        down:
+          type: object
+          description: Present while the endpoint is down; it is probed on a back-off and returns after enough probes in a row succeed over the probe period.
+          properties:
+            since: { type: string, format: date-time }
+            next_probe: { type: string, format: date-time }
+            last_error: { type: string }
+            consecutive_failures: { type: integer }
+            probes_ok: { type: integer }
+            flaps:
+              type: integer
+              description: Times it went down again soon after returning; each makes it prove itself for longer.
+        connections:
+          { type: integer, description: Open connections of the endpoint. }
+        bytes:
+          {
+            type: integer,
+            format: int64,
+            description: Article body bytes received from the endpoint.,
+          }
+        articles_ok: { type: integer, format: int64 }
+        articles_missing: { type: integer, format: int64 }
+        articles_failed: { type: integer, format: int64 }
+        latency_p95_ms: { type: number }
+        probe_ms:
+          {
+            type: integer,
+            format: int64,
+            description: How long the last successful probe took.,
+          }
+        weight:
+          type: number
+          description: The share of the load balance mode gives the endpoint, relative to the best (1 until measured).
+        replies:
+          type: array
+          items: { $ref: "#/components/schemas/ServerReply" }
+        errors_hour: { type: integer, format: int64 }
+    EndpointDecision:
+      type: object
+      description: One recorded reordering of a server's endpoints by the adaptive tuner.
+      properties:
+        id: { type: integer, format: int64 }
+        at: { type: string, format: date-time }
+        kind: { type: string, enum: [endpoint_order] }
+        reason:
+          {
+            type: string,
+            description: The sentence with the numbers behind the move.,
+          }
+        order_before:
+          type: array
+          items: { type: string }
+        order_after:
+          type: array
+          items: { type: string }
+        figures:
+          type: array
+          description: The evidence for the preferred endpoint and the one moved ahead, over the samples judged.
+          items:
+            type: object
+            properties:
+              id: { type: string }
+              label: { type: string }
+              requests: { type: integer, format: int64 }
+              error_rate: { type: number }
+              speed_bytes_per_sec: { type: number }
+              downs: { type: integer, format: int64 }
+              down_seconds: { type: number }
+        undone: { type: boolean }
+    EndpointTuning:
+      type: object
+      properties:
+        enabled:
+          type: boolean
+          description: The server's "Let tuning reorder endpoints" switch.
+        order:
+          type: array
+          items: { type: string }
+          description: The endpoint ids in order of preference.
+        decisions:
+          type: array
+          description: Newest first.
+          items: { $ref: "#/components/schemas/EndpointDecision" }
+        can_undo:
+          type: boolean
+          description: The newest decision can be taken back (the order is still the one it made).
     ServerStats:
       type: object
       properties:
@@ -8935,6 +9156,14 @@ components:
             format: int64,
             description: Error and connection replies in the last hour.,
           }
+        endpoint_mode:
+          type: string
+          enum: [failover, balance]
+          description: Present with endpoints.
+        endpoints:
+          type: array
+          description: Which endpoint served what, in order of preference; absent for a server with a single address.
+          items: { $ref: "#/components/schemas/EndpointStats" }
         bytes: { type: integer, format: int64 }
         articles_ok: { type: integer, format: int64 }
         articles_missing: { type: integer, format: int64 }

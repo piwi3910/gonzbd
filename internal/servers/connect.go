@@ -53,6 +53,40 @@ type TestResult struct {
 	Address       string `json:"address,omitempty"`
 	// Proxy is the SOCKS5 proxy used, without credentials, "" for a direct connection.
 	Proxy string `json:"proxy"`
+	// Endpoints is the result for every endpoint of the server, in order of
+	// preference, when it was tested through TestEndpoints. The fields above
+	// are the first (primary) endpoint's.
+	Endpoints []EndpointTestResult `json:"endpoints,omitempty"`
+}
+
+// EndpointTestResult is the outcome of testing one endpoint of a server.
+type EndpointTestResult struct {
+	ID    string `json:"id,omitempty"`
+	Label string `json:"label"`
+	Host  string `json:"host"`
+	Port  int    `json:"port"`
+	TLS   bool   `json:"tls"`
+	TestResult
+}
+
+// TestEndpoints tests every endpoint of s, one after the other (a provider
+// with a tight connection limit sees one test connection at a time), and
+// returns the first endpoint's result with all of them in Endpoints: latency,
+// TLS and sign-in per endpoint.
+func TestEndpoints(ctx context.Context, s Server) TestResult {
+	eps := s.Endpoints
+	if len(eps) == 0 {
+		eps = []Endpoint{{Host: s.Host, Port: s.Port, TLS: s.TLS}}
+	}
+	out := make([]EndpointTestResult, 0, len(eps))
+	for _, e := range eps {
+		es := s
+		es.Host, es.Port, es.TLS = e.Host, e.Port, e.TLS
+		out = append(out, EndpointTestResult{ID: e.ID, Label: e.Label, Host: e.Host, Port: e.Port, TLS: e.TLS, TestResult: Test(ctx, es)})
+	}
+	res := out[0].TestResult
+	res.Endpoints = out
+	return res
 }
 
 // testRootCAs overrides the system roots in tests that serve a self-signed

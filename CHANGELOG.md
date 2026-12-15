@@ -8,6 +8,26 @@ All notable changes to gonzbd are recorded here. The format follows
 
 ### Added
 
+- Server endpoints with failover and load balancing (GONZBD-247). A server can have alternative
+  addresses of the same account (a host name and port each, TLS on or off, an optional label such
+  as US or EU) instead of separate server entries: one login, one connection ceiling and one shared
+  account allowance for all of them, which hold at every moment, also while connections move
+  between addresses. Mode **failover** uses the most preferred healthy address and moves on when it
+  fails (connection, TLS or login errors, timeouts), returning after probes on the preferred one
+  keep succeeding, with more proof needed from an address that flaps; mode **load balance** spreads
+  connections over the healthy addresses by measured transfer speed and errors. An article one
+  address reports missing is not asked on the others unless they are marked as different spools.
+  Test connection checks every address and shows latency, TLS and sign-in for each. Adaptive tuning
+  may reorder the addresses when an alternative has been steadily more stable, with fewer errors or
+  a clearly higher transfer speed over at least 15 minutes; each move is a recorded decision with its numbers, in
+  the activity log, with Undo (which also locks the order) and a per-server switch "Let tuning
+  reorder the addresses" (on by default). Statistics, replies, the job detail, the support bundle and
+  Prometheus (`gonzbd_server_endpoint_*` with an `endpoint` label; the per-server series stay) say
+  which address served what. Existing servers become one address and behave as before; a SABnzbd
+  import maps each server to one address. Additive API: `endpoints`, `endpoint_mode`,
+  `endpoint_tuning` and `endpoint_distinct_spools` on servers, `endpoints` on the connection test
+  and the server stats, `endpoint` on replies, `GET /api/v1/servers/{id}/endpoints/tuning` and
+  `POST /api/v1/servers/{id}/endpoints/tuning/undo`.
 - Buttons on web push notifications (GONZBD-239). A failed job's notification offers Retry and
   Open, a finished job's Open and Remove from history (the history entry only; the output files
   are never touched), and a queue paused by hand or on a timer offers Resume and Open. A tap

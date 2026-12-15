@@ -17,8 +17,10 @@ import {
 } from "../ds/index.ts";
 import { locale } from "../format.ts";
 import { t } from "../i18n/index.ts";
+import { EndpointsField } from "./EndpointsField.tsx";
 import {
   emptyValues,
+  endpointFieldId,
   FIELD_IDS,
   NEW_ACCOUNT,
   nextPasswordInput,
@@ -57,7 +59,12 @@ const connectionKey = (v: FormValues) =>
     v.tls,
     v.username,
     v.passwordTouched ? v.password : "",
+    ...v.extra.map((x) => `${x.host.trim()}:${x.port}:${x.tls}`),
   ].join("|");
+
+/** True for a field of the form, including the endpoint fields the API names by index. */
+const known = (field: string) =>
+  FIELD_IDS[field] !== undefined || endpointFieldId(field) !== undefined;
 
 /**
  * Adds or edits a server in the design's inline panel. A new or re-pointed
@@ -88,9 +95,10 @@ export function ServerForm({
   const root = useRef<HTMLDivElement>(null);
   const baseline = useRef(server ? connectionKey(valuesFrom(server)) : "");
 
-  const id = (k: string) => `${uid}-${FIELD_IDS[k] ?? k}`;
+  const id = (k: string) => `${uid}-${FIELD_IDS[k] ?? endpointFieldId(k) ?? k}`;
   const set = <K extends keyof FormValues>(k: K, val: FormValues[K]) =>
     setV((p) => ({ ...p, [k]: val }));
+  const patch = (p: Partial<FormValues>) => setV((prev) => ({ ...prev, ...p }));
   const err = (k: string) => errors[k];
 
   useEffect(() => {
@@ -102,7 +110,8 @@ export function ServerForm({
     setErrors(errs);
     // Wait for aria-invalid to render before moving focus.
     setTimeout(() => {
-      for (const name of Object.keys(FIELD_IDS)) {
+      const names = [...Object.keys(FIELD_IDS), ...Object.keys(errs)];
+      for (const name of names) {
         if (errs[name]) {
           document.getElementById(id(name))?.focus();
           return;
@@ -122,7 +131,7 @@ export function ServerForm({
       setTest({ pending: false, result });
       return result;
     } catch (e) {
-      if (e instanceof ApiError && e.field && FIELD_IDS[e.field]) {
+      if (e instanceof ApiError && e.field && known(e.field)) {
         setTest(null);
         showErrors({ [e.field]: e.message });
       } else {
@@ -177,7 +186,7 @@ export function ServerForm({
       }
       onSaved();
     } catch (e) {
-      if (e instanceof ApiError && e.field && FIELD_IDS[e.field]) {
+      if (e instanceof ApiError && e.field && known(e.field)) {
         showErrors({ [e.field]: e.message });
       } else {
         setFormError(
@@ -278,6 +287,13 @@ export function ServerForm({
             label={t("servers.serverForm.tls")}
             checked={v.tls}
             onChange={(e) => set("tls", e.target.checked)}
+          />
+          <EndpointsField
+            uid={uid}
+            v={v}
+            errors={errors}
+            set={set}
+            patch={patch}
           />
           <div className="gz-form__2">
             <Input

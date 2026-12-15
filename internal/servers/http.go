@@ -21,6 +21,16 @@ type costJSON struct {
 	Per      string  `json:"per"`
 }
 
+// endpointJSON is the API form of an Endpoint. A write without an id names a
+// new endpoint, or the stored one with the same address.
+type endpointJSON struct {
+	ID    string `json:"id,omitempty"`
+	Host  string `json:"host"`
+	Port  int    `json:"port"`
+	TLS   bool   `json:"tls"`
+	Label string `json:"label"`
+}
+
 type serverJSON struct {
 	ID            string `json:"id,omitempty"`
 	Name          string `json:"name"`
@@ -61,6 +71,16 @@ type serverJSON struct {
 	Cost            *costJSON `json:"cost"`
 	CreatedAt       time.Time `json:"created_at"`
 	UpdatedAt       time.Time `json:"updated_at"`
+	// Endpoints are the addresses of the server in order of preference; host,
+	// port and tls above mirror the first. A write without endpoints keeps the
+	// stored ones. EndpointMode is "failover" or "balance"; EndpointTuning
+	// lets the adaptive tuner reorder the endpoints; EndpointDistinctSpools
+	// says the endpoints hold different articles. A write that leaves the last
+	// two out keeps their stored values.
+	Endpoints              []endpointJSON `json:"endpoints"`
+	EndpointMode           string         `json:"endpoint_mode"`
+	EndpointTuning         *bool          `json:"endpoint_tuning"`
+	EndpointDistinctSpools *bool          `json:"endpoint_distinct_spools"`
 }
 
 // toJSON never carries the real password.
@@ -79,6 +99,15 @@ func toJSON(s Server) serverJSON {
 	if s.Cost != nil {
 		j.Cost = &costJSON{Amount: s.Cost.Amount, Currency: s.Cost.Currency, Per: s.Cost.Per}
 	}
+	j.Endpoints = make([]endpointJSON, 0, len(s.Endpoints))
+	for _, e := range s.Endpoints {
+		j.Endpoints = append(j.Endpoints, endpointJSON(e))
+	}
+	if len(j.Endpoints) == 0 && s.Host != "" {
+		j.Endpoints = append(j.Endpoints, endpointJSON{Host: s.Host, Port: s.Port, TLS: s.TLS})
+	}
+	on, distinct := s.TuneEndpoints(), s.DistinctSpools()
+	j.EndpointMode, j.EndpointTuning, j.EndpointDistinctSpools = s.Mode(), &on, &distinct
 	return j
 }
 
@@ -96,6 +125,10 @@ func (j serverJSON) server() Server {
 	if j.Cost != nil {
 		s.Cost = &Cost{Amount: j.Cost.Amount, Currency: j.Cost.Currency, Per: j.Cost.Per}
 	}
+	for _, e := range j.Endpoints {
+		s.Endpoints = append(s.Endpoints, Endpoint(e))
+	}
+	s.EndpointMode, s.EndpointTuning, s.EndpointDistinctSpools = j.EndpointMode, j.EndpointTuning, j.EndpointDistinctSpools
 	return s
 }
 
@@ -139,6 +172,8 @@ func (m *Manager) Routes(mux interface {
 	h("DELETE /api/v1/servers/{id}", m.handleDelete)
 	h("POST /api/v1/servers/{id}/test", m.handleTestStored)
 	h("GET /api/v1/servers/{id}/stats", m.handleStats)
+	h("GET /api/v1/servers/{id}/endpoints/tuning", m.handleEndpointTuning)
+	h("POST /api/v1/servers/{id}/endpoints/tuning/undo", m.handleUndoEndpointTuning)
 	h("GET /api/v1/servers/{id}/tuning", m.handleTuning)
 	h("PUT /api/v1/servers/{id}/tuning", m.handleSetTuning)
 	h("POST /api/v1/servers/{id}/tuning/undo", m.handleUndoTuning)
@@ -252,7 +287,7 @@ func (m *Manager) respondTest(ctx context.Context, w http.ResponseWriter, s Serv
 		return
 	}
 	s.EffectiveProxy = m.effectiveProxy(s)
-	res := Test(ctx, s)
+	res := TestEndpoints(ctx, s)
 	if m.o.OnTest != nil {
 		m.o.OnTest(s, res)
 	}

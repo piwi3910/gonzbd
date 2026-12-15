@@ -67,6 +67,9 @@ type Reply struct {
 	FirstSeen  time.Time `json:"first_seen"`
 	LastSeen   time.Time `json:"last_seen"`
 	LastJobID  string    `json:"last_job_id,omitempty"`
+	// Endpoint is the id of the endpoint of the server that gave the reply;
+	// empty for a server with a single address.
+	Endpoint string `json:"endpoint,omitempty"`
 }
 
 // Classify reduces err to what the tracker stores: kind, NNTP code (0 for a
@@ -130,6 +133,9 @@ type key struct {
 	kind  string
 	code  int
 	class string
+	// endpoint is the endpoint of the server that gave the reply, "" for a
+	// server with one endpoint (GONZBD-247).
+	endpoint string
 }
 
 // hourly counts events per minute for the last hour.
@@ -169,7 +175,7 @@ type entry struct {
 
 func (e *entry) reply(now time.Time) Reply {
 	return Reply{Code: e.code, Kind: e.kind, Class: e.class, Text: e.text, CountHour: e.hour.sum(now, 60),
-		CountTotal: e.total, FirstSeen: e.first, LastSeen: e.last, LastJobID: e.lastJob}
+		CountTotal: e.total, FirstSeen: e.first, LastSeen: e.last, LastJobID: e.lastJob, Endpoint: e.endpoint}
 }
 
 type server struct {
@@ -204,13 +210,14 @@ func New(log *slog.Logger) *Tracker {
 func (t *Tracker) SetClock(now func() time.Time) { t.now = now }
 
 // Record counts one reply err of server serverID while working for jobID.
-// A nil err is ignored.
+// A nil err is ignored. The endpoint of the server that gave the reply is
+// taken from err when it carries one (nntp.EndpointError).
 func (t *Tracker) Record(serverID, jobID string, err error) {
 	if err == nil || serverID == "" {
 		return
 	}
 	kind, code, class, text := Classify(err)
-	k := key{kind, code, class}
+	k := key{kind: kind, code: code, class: class, endpoint: nntp.EndpointOf(err)}
 	now := t.now()
 	t.mu.Lock()
 	s := t.servers[serverID]
