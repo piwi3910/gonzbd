@@ -794,3 +794,39 @@ func TestKioskStaysViewer(t *testing.T) {
 		t.Errorf("making a kiosk a user = %d, want 409", code)
 	}
 }
+
+// TestServerEndpointRoutesFollowTheServerRoutes fails when the routes of a server's endpoints
+// (GONZBD-247: their tuning decisions and the undo) are reachable by a role that may not use the
+// server routes they belong with: the user role gets 403 on every one (a server is the admin's,
+// ADR-20), and a viewer may read them exactly where it may read the tuning of a server and never
+// undo.
+func TestServerEndpointRoutesFollowTheServerRoutes(t *testing.T) {
+	f := newOwnFixture(t)
+	for _, pat := range []string{"GET /api/v1/servers/{id}/endpoints/tuning", "POST /api/v1/servers/{id}/endpoints/tuning/undo"} {
+		if !slices.Contains(f.patterns, pat) {
+			t.Fatalf("route %q is not registered", pat)
+		}
+	}
+	if code := f.admin.json("POST", "/api/v1/users", map[string]any{"username": "vera", "password": ownPW, "role": "viewer"}, nil); code != http.StatusCreated {
+		t.Fatalf("create the viewer = %d", code)
+	}
+	viewer := newUserSession(t, f.admin.base, "vera")
+	calls := []struct{ method, path string }{
+		{"GET", "/api/v1/servers"},
+		{"GET", "/api/v1/servers/x/tuning"},
+		{"GET", "/api/v1/servers/x/endpoints/tuning"},
+		{"POST", "/api/v1/servers/x/endpoints/tuning/undo"},
+	}
+	for _, c := range calls {
+		if code := f.alice.json(c.method, c.path, map[string]any{}, nil); code != http.StatusForbidden {
+			t.Errorf("%s %s as a user = %d, want 403", c.method, c.path, code)
+		}
+	}
+	read := viewer.json("GET", "/api/v1/servers/x/tuning", nil, nil)
+	if got := viewer.json("GET", "/api/v1/servers/x/endpoints/tuning", nil, nil); (got == http.StatusForbidden) != (read == http.StatusForbidden) {
+		t.Errorf("a viewer reading the endpoint tuning = %d, but the server tuning = %d: they must agree", got, read)
+	}
+	if got := viewer.json("POST", "/api/v1/servers/x/endpoints/tuning/undo", map[string]any{}, nil); got != http.StatusForbidden {
+		t.Errorf("a viewer undoing endpoint tuning = %d, want 403", got)
+	}
+}

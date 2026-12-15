@@ -39,6 +39,15 @@ const (
 	NameServerEnabled  = "gonzbd_server_enabled"
 	NameServerDown     = "gonzbd_server_down" // label server_id; engine view
 
+	// Per endpoint of a server with several addresses (GONZBD-247); the
+	// series above stay per server.
+	NameEndpointNetBytes = "gonzbd_server_endpoint_network_bytes_total"
+	NameEndpointConns    = "gonzbd_server_endpoint_connections"
+	NameEndpointArticles = "gonzbd_server_endpoint_articles_total" // label outcome: ok, missing, failed
+	NameEndpointUp       = "gonzbd_server_endpoint_up"
+	NameEndpointUsing    = "gonzbd_server_endpoint_using"
+	NameEndpointDowns    = "gonzbd_server_endpoint_down_events_total"
+
 	// Post-processing.
 	NameStageDuration = "gonzbd_stage_duration_seconds" // label stage
 	NameStageRuns     = "gonzbd_stage_runs_total"       // labels stage, result

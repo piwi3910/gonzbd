@@ -31,6 +31,20 @@ type BundleServer struct {
 	Enabled       bool   `json:"enabled"`
 	RetentionDays int    `json:"retention_days"`
 	Account       string `json:"account,omitempty"`
+	// EndpointMode and Endpoints are the addresses of a server with several
+	// (GONZBD-247), in order of preference; the host above is the first.
+	EndpointMode   string           `json:"endpoint_mode,omitempty"`
+	EndpointTuning *bool            `json:"endpoint_tuning,omitempty"`
+	Endpoints      []BundleEndpoint `json:"endpoints,omitempty"`
+}
+
+// BundleEndpoint is one endpoint of a server in the support bundle.
+type BundleEndpoint struct {
+	ID    string `json:"id"`
+	Label string `json:"label,omitempty"`
+	Host  string `json:"host"`
+	Port  int    `json:"port"`
+	TLS   bool   `json:"tls"`
 }
 
 // LogLines is a source of recent, already redacted log lines, oldest first.

@@ -303,4 +303,74 @@ export const servers = {
   "servers.serverForm.costPer": "Cost is",
   "servers.serverForm.costPer.block": "Paid once for the quota",
   "servers.serverForm.costPer.month": "Paid every month",
+  "servers.endpoints.primaryLabel": "Label of this address",
+  "servers.endpoints.label": "Label",
+  "servers.endpoints.label.hint":
+    "For example US or EU. Shown next to the address in statistics",
+  "servers.endpoints.row": "Alternative address {n}",
+  "servers.endpoints.add": "Add an alternative address",
+  "servers.endpoints.hint":
+    "Another host name or port of the same account, for example the other region. Used when this one fails or does badly, within the same connection limit",
+  "servers.endpoints.makePrimary": "Make primary",
+  "servers.endpoints.makePrimary.aria": "Make primary: alternative address {n}",
+  "servers.endpoints.moveUp": "Move alternative address {n} up",
+  "servers.endpoints.moveDown": "Move alternative address {n} down",
+  "servers.endpoints.remove": "Remove alternative address {n}",
+  "servers.endpoints.mode": "How the addresses are used",
+  "servers.endpoints.mode.failover": "Failover",
+  "servers.endpoints.mode.failover.hint":
+    "Every connection uses the first healthy address. When it fails or does clearly worse, connections move to the next, and back once the first has answered probes for a while",
+  "servers.endpoints.mode.balance": "Load balance",
+  "servers.endpoints.mode.balance.hint":
+    "Connections are spread over the healthy addresses by what each delivers and how often it errs. An unhealthy address gets none until a probe succeeds",
+  "servers.endpoints.tuning": "Let tuning reorder the addresses",
+  "servers.endpoints.tuning.hint":
+    "When an alternative has been steadily more stable than the first or has a clearly higher transfer speed, tuning moves it to the front and records why. You can undo it, which also keeps the order as it is",
+  "servers.endpoints.spools": "The addresses hold different articles",
+  "servers.endpoints.spools.hint":
+    "Off for one provider's regions: an article one address says is missing is not asked of the others. Turn on when they are separate stores",
+  "servers.endpoints.ceiling":
+    "The connection limit and the account's shared limit count all addresses together, also while connections move between them",
+  "servers.endpoints.state.down": "Down",
+  "servers.endpoints.state.using": "In use",
+  "servers.endpoints.state.balancing": "In rotation",
+  "servers.endpoints.state.standby": "Standing by",
+  "servers.endpoints.weight": "Share {pct}",
+  "servers.endpoints.downSince":
+    "Down since {since}: {error}. Next probe {next}, {ok} in a row succeeded",
+  "servers.endpoints.fig.connections": "Connections",
+  "servers.endpoints.fig.data": "Data",
+  "servers.endpoints.fig.articles": "Articles",
+  "servers.endpoints.fig.answers":
+    "{ok} found, {missing} missing, {failed} failed",
+  "servers.endpoints.fig.articles.title": "{pct} of the answers were missing",
+  "servers.endpoints.fig.latency": "Latency p95",
+  "servers.endpoints.stats.aria": "Addresses of {name}",
+  "servers.endpoints.stats.failover": "Addresses, failover",
+  "servers.endpoints.stats.balance": "Addresses, load balance",
+  "servers.serverCard.endpoints.failover": "{n} addresses, failover",
+  "servers.serverCard.endpoints.balance": "{n} addresses, balanced",
+  "servers.form.error.endpointLabel": "The label is at most 32 characters",
+  "servers.form.error.endpointTwice": "This address is listed twice",
+  "servers.replies.col.endpoint": "Address",
+  "servers.testAlert.endpoints.allOk": "All {n} addresses connect",
+  "servers.testAlert.endpoints.failed": "{bad} of {n} addresses do not connect",
+  "servers.testAlert.endpoints.row.ok":
+    "connected in {ms} ms, {tls}. {message}",
+  "servers.testAlert.endpoints.noTls": "no TLS",
+  "servers.endpointTuner.title": "Address order of {name}",
+  "servers.endpointTuner.sub":
+    "Tuning moves an address to the front only after it has been steadily better than the first one over at least 15 minutes (three samples): fewer errors, more stable, or a clearly higher transfer speed. Each move lists its numbers",
+  "servers.endpointTuner.none":
+    "Tuning has not changed the order of the addresses",
+  "servers.endpointTuner.locked":
+    "The order is locked: tuning leaves it as it is",
+  "servers.endpointTuner.table.aria": "Address order changes of {name}",
+  "servers.endpointTuner.col.order": "New order",
+  "servers.endpointTuner.figure":
+    "{name}: {requests} requests, {errors} errors, {speed} per connection, down {downs} times",
+  "servers.endpointTuner.undone": "Undone",
+  "servers.endpointTuner.undo": "Undo",
+  "servers.endpointTuner.undo.aria":
+    "Undo the last reordering of the addresses of {name}",
 } as const;

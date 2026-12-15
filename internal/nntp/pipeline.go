@@ -68,6 +68,7 @@ type pconn struct {
 	got    bool // a reply has started since the connection last went busy
 
 	dieOnce sync.Once
+	exited  chan struct{} // closed when the reader goroutine has returned
 
 	lastEnd time.Time // when the previous reply ended; the reader goroutine only
 
@@ -80,7 +81,7 @@ type pconn struct {
 
 func newPconn(p *Pool, c *Conn) *pconn {
 	_ = c.nc.SetDeadline(time.Time{})
-	return &pconn{p: p, nc: c.nc, rd: c.rd, cmd: make([]byte, 0, 256)}
+	return &pconn{p: p, nc: c.nc, rd: c.rd, cmd: make([]byte, 0, 256), exited: make(chan struct{})}
 }
 
 // armReadLocked sets the reply deadline for the oldest outstanding request, or
@@ -161,7 +162,7 @@ func (pc *pconn) die(err error, count bool) {
 			_ = pc.nc.SetWriteDeadline(time.Now().Add(200 * time.Millisecond))
 			_, _ = pc.nc.Write([]byte("QUIT\r\n"))
 		}
-		_ = pc.nc.Close()
+		pc.closeAndRelease(errors.Is(err, errIdleClosed))
 		if count {
 			pc.p.noteBreak(len(q), err)
 		}
@@ -176,6 +177,47 @@ func (pc *pconn) die(err error, count bool) {
 		}
 	})
 }
+
+// closeAndRelease closes the socket and then returns the connection's slot of
+// the shared allowance. A connection closed on purpose while the pool counts
+// its connections against an allowance (graceful) waits, for a moment, for the
+// server to hang up after QUIT, so the next connection another endpoint of the
+// same server dials is never one beyond what the provider allows.
+func (pc *pconn) closeAndRelease(graceful bool) {
+	acc := pc.p.o.Account
+	if acc != nil && graceful {
+		_ = pc.nc.SetReadDeadline(time.Now().Add(drainWait))
+		t := time.NewTimer(drainWait)
+		select {
+		case <-pc.exited:
+		case <-t.C:
+		}
+		t.Stop()
+	}
+	_ = pc.nc.Close()
+	if acc != nil {
+		acc.release()
+	}
+}
+
+// hangUp reads until the server closes after our QUIT.
+func (pc *pconn) hangUp() {
+	for {
+		if _, err := pc.rd.readLine(); err != nil {
+			return
+		}
+	}
+}
+
+func (pc *pconn) isDead() bool {
+	pc.qmu.Lock()
+	defer pc.qmu.Unlock()
+	return pc.dead
+}
+
+// drainWait bounds how long closing a connection waits for the server to hang
+// up after QUIT.
+const drainWait = 150 * time.Millisecond
 
 // isConnLoss reports whether err says the peer went away, as opposed to a
 // timeout or a protocol fault.
@@ -213,6 +255,7 @@ func (pc *pconn) head() *call {
 
 // readLoop is the connection's only reader.
 func (pc *pconn) readLoop() {
+	defer close(pc.exited)
 	for {
 		// Blocks while idle, so a server-side close is noticed at once.
 		if err := pc.rd.await(); err != nil {
@@ -225,6 +268,10 @@ func (pc *pconn) readLoop() {
 		}
 		c := pc.head()
 		if c == nil {
+			if pc.isDead() {
+				pc.hangUp() // the goodbye of a connection closed on purpose
+				return
+			}
 			pc.die(errUnsolicited, true)
 			return
 		}

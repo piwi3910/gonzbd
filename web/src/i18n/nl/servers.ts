@@ -312,4 +312,77 @@ export const nlServers = {
   "servers.serverForm.costPer": "De kosten zijn",
   "servers.serverForm.costPer.block": "Eenmalig betaald voor het quotum",
   "servers.serverForm.costPer.month": "Elke maand betaald",
+  "servers.endpoints.primaryLabel": "Label van dit adres",
+  "servers.endpoints.label": "Label",
+  "servers.endpoints.label.hint":
+    "Bijvoorbeeld US of EU. Staat in de statistieken naast het adres",
+  "servers.endpoints.row": "Alternatief adres {n}",
+  "servers.endpoints.add": "Alternatief adres toevoegen",
+  "servers.endpoints.hint":
+    "Een andere hostnaam of poort van hetzelfde account, bijvoorbeeld de andere regio. Wordt gebruikt als dit adres uitvalt of slecht presteert, binnen dezelfde verbindingslimiet",
+  "servers.endpoints.makePrimary": "Maak primair",
+  "servers.endpoints.makePrimary.aria": "Maak primair: alternatief adres {n}",
+  "servers.endpoints.moveUp": "Verplaats alternatief adres {n} omhoog",
+  "servers.endpoints.moveDown": "Verplaats alternatief adres {n} omlaag",
+  "servers.endpoints.remove": "Verwijder alternatief adres {n}",
+  "servers.endpoints.mode": "Hoe de adressen worden gebruikt",
+  "servers.endpoints.mode.failover": "Failover",
+  "servers.endpoints.mode.failover.hint":
+    "Elke verbinding gebruikt het eerste gezonde adres. Valt het uit of presteert het duidelijk slechter, dan gaan de verbindingen naar het volgende, en terug zodra het eerste een tijd lang op proefverbindingen heeft geantwoord",
+  "servers.endpoints.mode.balance": "Belasting verdelen",
+  "servers.endpoints.mode.balance.hint":
+    "De verbindingen worden over de gezonde adressen verdeeld naar wat elk levert en hoe vaak het fouten geeft. Een ongezond adres krijgt er geen tot een proefverbinding slaagt",
+  "servers.endpoints.tuning": "Laat tuning de adressen herordenen",
+  "servers.endpoints.tuning.hint":
+    "Is een alternatief steeds stabieler dan het eerste of heeft een duidelijk hogere overdrachtssnelheid, dan zet tuning het vooraan en noteert waarom. Je kunt dat ongedaan maken, waarna de volgorde blijft zoals ze is",
+  "servers.endpoints.spools": "De adressen hebben verschillende artikelen",
+  "servers.endpoints.spools.hint":
+    "Uit voor de regio's van één provider: een artikel dat het ene adres mist, wordt niet bij de andere gevraagd. Zet aan als het aparte opslag is",
+  "servers.endpoints.ceiling":
+    "De verbindingslimiet en de gedeelde limiet van het account gelden voor alle adressen samen, ook als verbindingen van adres wisselen",
+  "servers.endpoints.state.down": "Onbereikbaar",
+  "servers.endpoints.state.using": "In gebruik",
+  "servers.endpoints.state.balancing": "In de rotatie",
+  "servers.endpoints.state.standby": "Stand-by",
+  "servers.endpoints.weight": "Aandeel {pct}",
+  "servers.endpoints.downSince":
+    "Onbereikbaar sinds {since}: {error}. Volgende proef {next}, {ok} op rij geslaagd",
+  "servers.endpoints.fig.connections": "Verbindingen",
+  "servers.endpoints.fig.data": "Data",
+  "servers.endpoints.fig.articles": "Artikelen",
+  "servers.endpoints.fig.answers":
+    "{ok} gevonden, {missing} ontbreken, {failed} mislukt",
+  "servers.endpoints.fig.articles.title":
+    "{pct} van de antwoorden was 'ontbreekt'",
+  "servers.endpoints.fig.latency": "Latentie p95",
+  "servers.endpoints.stats.aria": "Adressen van {name}",
+  "servers.endpoints.stats.failover": "Adressen, failover",
+  "servers.endpoints.stats.balance": "Adressen, belasting verdelen",
+  "servers.serverCard.endpoints.failover": "{n} adressen, failover",
+  "servers.serverCard.endpoints.balance": "{n} adressen, verdeeld",
+  "servers.form.error.endpointLabel": "Het label is hoogstens 32 tekens",
+  "servers.form.error.endpointTwice": "Dit adres staat er twee keer in",
+  "servers.replies.col.endpoint": "Adres",
+  "servers.testAlert.endpoints.allOk": "Alle {n} adressen maken verbinding",
+  "servers.testAlert.endpoints.failed":
+    "{bad} van {n} adressen maken geen verbinding",
+  "servers.testAlert.endpoints.row.ok":
+    "verbonden in {ms} ms, {tls}. {message}",
+  "servers.testAlert.endpoints.noTls": "geen TLS",
+  "servers.endpointTuner.title": "Adresvolgorde van {name}",
+  "servers.endpointTuner.sub":
+    "Tuning zet een adres pas vooraan nadat het minstens 15 minuten (drie metingen) steeds beter was dan het eerste: minder fouten, stabieler of een duidelijk hogere overdrachtssnelheid. Elke verplaatsing toont haar cijfers",
+  "servers.endpointTuner.none":
+    "Tuning heeft de volgorde van de adressen niet veranderd",
+  "servers.endpointTuner.locked":
+    "De volgorde is vergrendeld: tuning laat haar zoals ze is",
+  "servers.endpointTuner.table.aria":
+    "Wijzigingen in de adresvolgorde van {name}",
+  "servers.endpointTuner.col.order": "Nieuwe volgorde",
+  "servers.endpointTuner.figure":
+    "{name}: {requests} verzoeken, {errors} fouten, {speed} per verbinding, {downs} keer onbereikbaar",
+  "servers.endpointTuner.undone": "Teruggedraaid",
+  "servers.endpointTuner.undo": "Ongedaan maken",
+  "servers.endpointTuner.undo.aria":
+    "Maak de laatste herordening van de adressen van {name} ongedaan",
 } satisfies Record<keyof typeof servers, string>;

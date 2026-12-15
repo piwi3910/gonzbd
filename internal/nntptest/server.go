@@ -54,6 +54,55 @@ type Options struct {
 	BytesPerSec int
 	// ClockOffset is added to the clock the DATE command answers with.
 	ClockOffset time.Duration
+	// Gauge, when set, counts the served connections of every server that
+	// shares it, so a test can assert the most connections open at once across
+	// several servers (the endpoints of one account).
+	Gauge *Gauge
+}
+
+// Gauge counts connections open at once across servers.
+type Gauge struct {
+	mu       sync.Mutex
+	cur, top int
+	// Limit, when above zero, makes every server sharing the gauge refuse
+	// connections beyond that many open at once across all of them with a 502
+	// greeting, as a provider does for an account.
+	Limit   int
+	refused int
+}
+
+// Refused is how many connections the limit turned away.
+func (g *Gauge) Refused() int {
+	g.mu.Lock()
+	defer g.mu.Unlock()
+	return g.refused
+}
+
+// admit counts a connection unless the limit is reached.
+func (g *Gauge) admit() bool {
+	g.mu.Lock()
+	defer g.mu.Unlock()
+	if g.Limit > 0 && g.cur >= g.Limit {
+		g.refused++
+		return false
+	}
+	g.cur++
+	g.top = max(g.top, g.cur)
+	return true
+}
+
+// Max is the most connections that were open at the same time.
+func (g *Gauge) Max() int {
+	g.mu.Lock()
+	defer g.mu.Unlock()
+	return g.top
+}
+
+func (g *Gauge) add(d int) {
+	g.mu.Lock()
+	g.cur += d
+	g.top = max(g.top, g.cur)
+	g.mu.Unlock()
 }
 
 // Stats is a snapshot of what the server has seen.
@@ -214,6 +263,9 @@ func (s *Server) acceptLoop() {
 		s.mu.Lock()
 		s.stats.Connections++
 		reject := s.o.MaxConns > 0 && s.active >= s.o.MaxConns
+		if !reject && s.o.Gauge != nil && !s.o.Gauge.admit() {
+			reject = true
+		}
 		if !reject {
 			s.active++
 			if s.active > s.stats.MaxConcurrentConns {
@@ -226,6 +278,12 @@ func (s *Server) acceptLoop() {
 		go func() {
 			defer s.wg.Done()
 			defer func() {
+				// The shared gauge drops before the socket closes, so a client
+				// that sees the hang-up and dials again never counts as one
+				// more than the connections the test allows.
+				if !reject && s.o.Gauge != nil {
+					s.o.Gauge.add(-1)
+				}
 				_ = c.Close()
 				s.mu.Lock()
 				delete(s.conns, c)

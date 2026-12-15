@@ -6,6 +6,7 @@ import (
 	"errors"
 	"fmt"
 	"math"
+	"sort"
 	"strings"
 	"time"
 
@@ -89,6 +90,18 @@ type Server struct {
 	// (socks5://[user:password@]host:port); "" uses the global news server
 	// proxy, if one is set. It can carry credentials.
 	Proxy string
+	// Endpoints are the addresses the server can be reached at, in order of
+	// preference; the first is the primary and Host, Port and TLS mirror it.
+	// On write a nil list means "keep the stored endpoints" (a new server gets
+	// the one its host and port describe).
+	Endpoints []Endpoint
+	// EndpointMode is how the endpoints share the connections: EndpointFailover
+	// (default) or EndpointBalance.
+	EndpointMode string
+	// EndpointTuning lets the adaptive tuner reorder the endpoints (nil on
+	// write: keep the stored value; a new server: on). EndpointDistinctSpools
+	// says the endpoints hold different articles (nil: keep; new: off).
+	EndpointTuning, EndpointDistinctSpools *bool
 	// EffectiveProxy is the proxy connections actually use: Proxy, else the
 	// global one. It is filled in by the Manager and not stored.
 	EffectiveProxy string
@@ -118,6 +131,9 @@ var ErrNotFound = errors.New("servers: server not found")
 
 // normalize fills defaults and validates. It mutates s.
 func (s *Server) normalize() error {
+	if err := s.normalizeEndpoints(); err != nil {
+		return err
+	}
 	s.Host = strings.TrimSpace(s.Host)
 	s.Name = strings.TrimSpace(s.Name)
 	if s.Host == "" {
@@ -227,8 +243,17 @@ func (s *Server) normalizeQuota() error {
 }
 
 // fetcherKey identifies the settings that require rebuilding the fetcher.
+//
+// The endpoints enter the key by what they are (id, address, label), not by
+// their order, the mode or the spool flag: a reordering by the tuner or a
+// change of mode is applied to the live fetcher without dropping connections.
 func (s Server) fetcherKey() string {
-	return fmt.Sprintf("%s|%d|%t|%s|%s|%d|%d|%s|%s|%s", s.Host, s.Port, s.TLS, s.Username, s.Password, s.MaxConns, s.PipelineDepth, s.AccountID, s.IPVersion, s.EffectiveProxy)
+	eps := make([]string, 0, len(s.Endpoints))
+	for _, e := range s.Endpoints {
+		eps = append(eps, fmt.Sprintf("%s=%s:%d:%t:%s", e.ID, e.Host, e.Port, e.TLS, e.Label))
+	}
+	sort.Strings(eps)
+	return fmt.Sprintf("%s|%d|%t|%s|%s|%d|%d|%s|%s|%s|%s", s.Host, s.Port, s.TLS, s.Username, s.Password, s.MaxConns, s.PipelineDepth, s.AccountID, s.IPVersion, s.EffectiveProxy, strings.Join(eps, ","))
 }
 
 // IPNumber is the family as nntp.Config.IPVersion: 4, 6 or 0 for either.

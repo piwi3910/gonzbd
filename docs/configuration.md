@@ -219,8 +219,89 @@ With a cgroup v2 memory limit (Docker `--memory`, compose `deploy.resources.limi
 
 Usenet providers have their own **Servers** screen: host, port, TLS,
 credentials, role, priority, connection ceiling, pipeline depth, retention,
-shared account limits, quota and tuning overrides. The Scheduler has its own
-page, described below.
+shared account limits, quota, alternative addresses and tuning overrides. The
+Scheduler has its own page, described below.
+
+### Server endpoints
+
+A provider with a US and an EU front end is one server entry with two
+**endpoints**: the same account reached at another host name or port. An
+endpoint is a host, a port, TLS on or off and an optional label such as `US`
+or `EU`; the first is the primary and the server's own host, port and TLS
+mirror it. The login, the connection ceiling, the retention, the quota and the
+shared account stay on the server, so the ceiling holds for all endpoints
+together and a shared account's allowance counts every endpoint of every entry
+on it. A server has at most 8 endpoints. Servers, Add an alternative address
+adds one; **Test** checks every endpoint, one after the other, and shows
+latency, TLS and sign-in for each. Existing servers have one endpoint, their own
+host and port, and behave as before. A SABnzbd import maps each SABnzbd server
+to one endpoint of one entry and leaves the alternatives you added alone.
+
+The **mode** says how the endpoints share the server's connections:
+
+- **Failover** (default): every connection goes to the most preferred healthy
+  endpoint. A request that cannot reach it (connection refused or timed out, a
+  TLS or login error) is tried on the next endpoint within the same call, so
+  the article is not lost. After 2 failures in a row of the connection itself,
+  or at once for a refused login or an invalid certificate, the endpoint is
+  marked down and gets no requests. It is probed on a back-off (15 seconds,
+  doubling to 5 minutes) with a real connection that takes a slot of the
+  server's ceiling. It takes its traffic back only after 3 probes in a row
+  succeeded across at least a minute. An endpoint that went down again within
+  10 minutes of returning (a flap) must prove itself for longer: 2 more probes
+  and another minute per flap, up to 4. A probe that fails restarts the count,
+  so an endpoint that comes and goes is not brought back.
+- **Load balance**: connections are spread over the healthy endpoints. A
+  request goes to the endpoint furthest below its share, where the share is the
+  endpoint's measured transfer speed per connection relative to the best one,
+  lowered by its error rate; all endpoints weigh the same until measured. A
+  down endpoint gets none until a probe succeeds, as above.
+
+The server's connection ceiling, and a shared account's allowance, hold at
+every moment, also while connections move between endpoints: a connection of
+one endpoint is closed (and the provider has seen it hang up) before another
+endpoint dials beyond the ceiling.
+
+An article one endpoint reports missing (`430`, `423`, `411`, `451`) is not
+asked again on another endpoint of the same server, because the endpoints are
+the same account and the same spool. Turn on "The addresses hold different
+articles" when they are separate stores, and a missing article is asked on the
+others too.
+
+**Tuning and the order.** The adaptive tuner measures, per endpoint, the
+requests answered, the errors, the bytes and the transfer time (a connection's
+speed while it transfers), the missing-article answers, and how often and how
+long the endpoint was down. In both modes it may move an alternative to the
+front of the order. It takes a sample every 5 minutes; an alternative
+overtakes the preferred endpoint only when one of these holds in each of the
+last 3 samples, which span at least 15 minutes:
+
+| Rule      | Holds when                                                                                                                                                                                         |
+| --------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Stability | the preferred endpoint went down, or was down for a fifth of the sample, while the alternative stayed up and answered 50 requests                                                                  |
+| Errors    | both answered at least 50 requests and the preferred endpoint's error rate is at least 2 percentage points above the alternative's                                                                 |
+| Speed     | both answered at least 50 requests, a connection to the alternative transferred at 1.25 times the speed of one to the preferred endpoint or more, with an error rate no more than 0.5 points above |
+
+After a move the server's endpoints are left alone for 6 hours. Each move is
+a tuning decision with the numbers behind it (requests, error rates, speeds,
+downs), shown on the Servers page and in the activity log (`tuning.endpoint_order`),
+and published on the event stream topic `tuner`. **Undo** restores the order
+before the move and turns the server's switch "Let tuning reorder the
+addresses" off, so the same move is not made again; the switch (default on) can
+also be turned off up front, and `GET /api/v1/servers/{id}/endpoints/tuning`
+and `POST /api/v1/servers/{id}/endpoints/tuning/undo` do the same through the
+API. A down endpoint carries no traffic, so tuning judges it by its downs and
+probes, not by speed.
+
+Server statistics, the replies a server gave, the job detail's per-server
+view, the diagnostics bundle and the Prometheus metrics say which endpoint
+served what: `GET /api/v1/servers/{id}/stats` has `endpoints` (state, data,
+article answers, latency and replies per endpoint) and every reply carries its
+`endpoint`. The metrics keep their per-server series and add the
+`gonzbd_server_endpoint_*` series with an `endpoint` label
+([Metrics and logs](metrics.md)). Down and back transitions of an endpoint are
+activity entries (`server.endpoint_down`, `server.endpoint_up`), one per
+transition.
 
 A server's retention (days, 0 = unknown or unlimited) decides order, it never
 forbids a server: for an article whose NZB file is dated before a server's

@@ -102,6 +102,10 @@ type Stats struct {
 	// takedowns or "not found"); ErrorsHour counts them over the last hour.
 	Erroring   bool  `json:"erroring"`
 	ErrorsHour int64 `json:"errors_hour"`
+	// EndpointMode and Endpoints say which endpoint served what; both are
+	// absent for a server with a single address (GONZBD-247).
+	EndpointMode string          `json:"endpoint_mode,omitempty"`
+	Endpoints    []EndpointStats `json:"endpoints,omitempty"`
 }
 
 // Health is what the engine knows about one server's recent connection
@@ -187,6 +191,7 @@ type Manager struct {
 	entries map[string]*entry
 	health  func(id string) (Health, bool)
 	tuner   *tuning.Tuner // adaptive connection tuning; nil = connections at the ceiling
+	etuner  *tuning.EndpointTuner
 	replies *replies.Tracker
 
 	flushes atomic.Int64 // number of database flushes, for tests
@@ -218,7 +223,8 @@ func NewManager(repo *Repo, o ManagerOptions) *Manager {
 // success (see package replies).
 func (m *Manager) Replies() *replies.Tracker { return m.replies }
 
-// Reply records what a server answered for an article (dl.ReplySink).
+// Reply records what a server answered for an article (dl.ReplySink). The
+// endpoint that gave the reply is read from err.
 func (m *Manager) Reply(serverID, jobID string, err error) { m.replies.Record(serverID, jobID, err) }
 
 // JobReplies returns, per server id, the replies seen while working for a job.
@@ -284,6 +290,7 @@ func (m *Manager) Reload(ctx context.Context) error {
 		old := m.entries[s.ID]
 		if old != nil && old.srv.fetcherKey() == s.fetcherKey() {
 			old.srv = s
+			applyEndpointSettings(old)
 			continue
 		}
 		if m.o.NewFetcher == nil {
@@ -292,7 +299,9 @@ func (m *Manager) Reload(ctx context.Context) error {
 		f, slots, closer := m.o.NewFetcher(s)
 		e := &entry{srv: s, fetcher: f, slots: slots, depth: max(1, slots/max(1, s.MaxConns)), closer: closer, prevAt: now}
 		m.initTuning(e)
+		applyEndpointSettings(e)
 		if old != nil {
+			carryEndpointCounters(old, e)
 			e.bytes.Store(old.bytes.Load())
 			e.ok.Store(old.ok.Load())
 			e.missing.Store(old.missing.Load())
@@ -356,7 +365,7 @@ func (m *Manager) load(ctx context.Context, e *entry, now time.Time) error {
 	}
 	e.periodFrom = start
 	e.usage.Store(used)
-	return nil
+	return m.restoreEndpointCounters(ctx, e)
 }
 
 func periodKey(start time.Time) string {
@@ -388,11 +397,15 @@ func (m *Manager) flush(ctx context.Context) error {
 		rows = append(rows, row{id: e.srv.ID, bytes: e.bytes.Load(), ok: e.ok.Load(), missing: e.missing.Load(), failed: e.failed.Load(),
 			recovered: e.recovered.Load(), period: periodKey(start), usage: e.usage.Load(), day: dayOf(now), today: e.today.Load()})
 	}
+	epRows := m.endpointRows()
 	m.mu.RUnlock()
 	if len(rows) == 0 {
 		return nil
 	}
 	err := m.st.Tx(ctx, func(tx *sql.Tx) error {
+		if err := writeEndpointRows(ctx, tx, epRows); err != nil {
+			return err
+		}
 		for _, r := range rows {
 			// Servers deleted since the snapshot are skipped by the foreign key
 			// check, so insert only while the server row exists.
@@ -559,6 +572,9 @@ func (m *Manager) Stats(serverID string) (Stats, bool) {
 	e.mu.Unlock()
 	st.Replies = m.replies.Server(serverID)
 	st.Erroring, st.ErrorsHour = m.replies.Erroring(serverID)
+	if eps := m.endpointStats(e, serverID); eps != nil {
+		st.Endpoints, st.EndpointMode = eps, e.srv.Mode()
+	}
 	if m.health != nil {
 		if h, ok := m.health(serverID); ok && h.Down {
 			st.Down = &DownState{Since: h.Since, NextRetry: h.NextRetry, LastError: h.LastError, ConsecutiveFailures: h.Failures, Skipped: h.Skipped}
@@ -591,6 +607,10 @@ type Snapshot struct {
 	AccountMaxConns int
 
 	Pool *nntp.PoolStats // nil when the fetcher exposes none
+
+	// Endpoints is the telemetry of each endpoint of a server with several;
+	// nil for a server with one address.
+	Endpoints []EndpointSnapshot
 }
 
 // Snapshots returns the telemetry of every server, ordered by priority then
@@ -613,6 +633,7 @@ func (m *Manager) Snapshots() []Snapshot {
 			st := ps.Stats()
 			s.Pool = &st
 		}
+		s.Endpoints = endpointSnapshots(e.fetcher)
 		out = append(out, s)
 	}
 	m.mu.RUnlock()

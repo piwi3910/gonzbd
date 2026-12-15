@@ -148,17 +148,25 @@ func (p *Pool) BodyStream(ctx context.Context, messageID string, d dl.BodyDecode
 
 // fetch runs one request: into dst, or through dec when that is set.
 func (p *Pool) fetch(ctx context.Context, messageID string, dst []byte, dec dl.BodyDecoder) (result, error) {
+	res, _, err := p.fetchIssued(ctx, messageID, dst, dec)
+	return res, err
+}
+
+// fetchIssued is fetch that also says whether the request was sent: false
+// means the pool failed before it had a connection (dial, TLS, login, closed
+// or cancelled), so nothing reached a server and nothing was fed to dec, and
+// the caller may ask another endpoint.
+func (p *Pool) fetchIssued(ctx context.Context, messageID string, dst []byte, dec dl.BodyDecoder) (res result, issued bool, err error) {
 	if err := validID(messageID); err != nil {
-		return result{}, err
+		return result{}, false, err
 	}
-	var res result
 	for range maxAttempts {
 		if err := ctx.Err(); err != nil {
-			return result{}, err
+			return result{}, issued, err
 		}
 		pc, err := p.acquire(ctx)
 		if err != nil {
-			return result{}, err
+			return result{}, issued, err
 		}
 		var t0 time.Time
 		if !p.o.DisableStats {
@@ -171,12 +179,13 @@ func (p *Pool) fetch(ctx context.Context, messageID string, dst []byte, dec dl.B
 			}
 			continue
 		}
+		issued = true // the request ran: a server may have seen it
 		if !p.o.DisableStats {
 			p.note(t0, res)
 		}
 		break
 	}
-	return res, res.err
+	return res, issued, res.err
 }
 
 // note records the telemetry of one finished request.
@@ -250,9 +259,25 @@ func (p *Pool) acquire(ctx context.Context) (*pconn, error) {
 func (p *Pool) dial(ctx context.Context) (*pconn, error) {
 	p.dials.Add(1)
 	c, err := Dial(ctx, p.cfg)
+	// A provider counts the connections of the whole account, so with a shared
+	// allowance the cap is learned there, from the connections of every pool.
+	sharedCap := false
+	if err != nil && p.o.Account != nil && isCapacityRefusal(err) {
+		if lowered, ok := p.o.Account.learn(learnedCeilingTTL); ok {
+			if lowered {
+				p.log.Warn("server refused another connection; using fewer", "host", p.cfg.Host, "connections", p.o.Account.Cap(), "reply", err.Error())
+			}
+			sharedCap = true
+		}
+	}
+	if err == nil && p.o.Account != nil {
+		p.o.Account.opened()
+	}
 	p.mu.Lock()
 	p.dialing--
-	if err != nil && !p.closed && isCapacityRefusal(err) && p.liveLocked() > 0 {
+	if sharedCap {
+		err = errAtCapacity
+	} else if err != nil && !p.closed && p.o.Account == nil && isCapacityRefusal(err) && p.liveLocked() > 0 {
 		// The server has room for the connections already open but not one
 		// more: settle at that count instead of failing the request.
 		n := p.liveLocked()
@@ -304,6 +329,9 @@ func isCapacityRefusal(err error) bool {
 // capLocked is the connection ceiling: MaxConns, lowered by a learned
 // capacity limit while it lasts. Callers hold p.mu.
 func (p *Pool) capLocked() int {
+	if p.o.Account != nil {
+		return min(p.o.MaxConns, p.o.Account.Cap())
+	}
 	if p.learned > 0 && time.Now().Before(p.learnedUntil) {
 		return min(p.learned, p.o.MaxConns)
 	}
@@ -375,6 +403,49 @@ func (p *Pool) SetLimit(n int) {
 	}
 }
 
+// Shed retires up to n live connections: idle ones close now, the least busy
+// of the others finish their requests and close. It reports how many it
+// retired. A server with several endpoints uses it to bring the connections
+// of all of them down to a lowered limit.
+func (p *Pool) Shed(n int) int {
+	p.mu.Lock()
+	if p.closed || n <= 0 {
+		p.mu.Unlock()
+		return 0
+	}
+	live := make([]*pconn, 0, len(p.conns))
+	for _, pc := range p.conns {
+		if !pc.retire {
+			live = append(live, pc)
+		}
+	}
+	sort.SliceStable(live, func(i, j int) bool { return live[i].inflight < live[j].inflight })
+	n = min(n, len(live))
+	var victims []*pconn
+	for _, pc := range live[:n] {
+		if pc.inflight == 0 {
+			if p.removeLocked(pc) {
+				victims = append(victims, pc)
+			}
+		} else {
+			pc.retire = true
+		}
+	}
+	p.notifyLocked()
+	p.mu.Unlock()
+	for _, pc := range victims {
+		pc.die(errIdleClosed, false)
+	}
+	return n
+}
+
+// Live is the number of connections that still accept requests.
+func (p *Pool) Live() int {
+	p.mu.Lock()
+	defer p.mu.Unlock()
+	return p.liveLocked()
+}
+
 // release frees one pipeline slot on pc and starts its idle clock when that
 // was the last one.
 func (p *Pool) release(pc *pconn) {
@@ -424,7 +495,8 @@ func (p *Pool) closeOneIdle() bool {
 	return true
 }
 
-// remove takes pc out of the pool (idempotent) and returns its account slot.
+// remove takes pc out of the pool (idempotent). Its account slot is returned
+// when the connection has been closed.
 func (p *Pool) remove(pc *pconn) {
 	p.mu.Lock()
 	p.removeLocked(pc)
@@ -438,9 +510,10 @@ func (p *Pool) removeLocked(pc *pconn) bool {
 		}
 		p.conns = append(p.conns[:i], p.conns[i+1:]...)
 		pc.timer.Stop()
-		if p.o.Account != nil {
-			p.o.Account.release()
-		}
+		// The account slot stays taken until the connection is closed (see
+		// pconn.die): a pool in another endpoint of the same server may dial
+		// the moment a slot is free, and the provider must never see more
+		// connections than the ceiling.
 		p.notifyLocked()
 		return true
 	}

@@ -1,6 +1,9 @@
 package nntp
 
-import "sync"
+import (
+	"sync"
+	"time"
+)
 
 // AccountLimiter is a counting semaphore of connections shared by the pools of
 // one provider account, so several server entries (hostnames, ports) of the
@@ -11,12 +14,64 @@ type AccountLimiter struct {
 	used  int
 	wake  chan struct{} // closed and replaced whenever a slot is released
 	pools []*Pool       // pools sharing the allowance, for idle reclamation
+
+	// parent, when set, is a wider allowance this one sits inside: a slot of
+	// this limiter is also a slot of the parent (GONZBD-247: the endpoints of
+	// one server share the server's ceiling, which sits inside its account's
+	// allowance). children are the limiters inside this one.
+	parent   *AccountLimiter
+	children []*AccountLimiter
+
+	// learned is an allowance below max learned from a provider that refused a
+	// connection for capacity: the provider counts the connections of every
+	// endpoint and server on the account, so it is kept on the outermost limiter
+	// and holds for all of them. 0 means none; it expires at learnedUntil.
+	learned      int
+	learnedUntil time.Time
+	peak         int // most slots taken at once by connections that were established
 }
 
 // NewAccountLimiter returns a limiter allowing n concurrent connections
 // (at least 1).
 func NewAccountLimiter(n int) *AccountLimiter {
 	return &AccountLimiter{max: max(n, 1), wake: make(chan struct{})}
+}
+
+// NewChildLimiter returns a limiter allowing n concurrent connections that all
+// count against parent too: a connection is taken only when both have room.
+// A nil parent gives an ordinary limiter.
+func NewChildLimiter(parent *AccountLimiter, n int) *AccountLimiter {
+	l := NewAccountLimiter(n)
+	if parent != nil {
+		l.parent = parent
+		parent.mu.Lock()
+		parent.children = append(parent.children, l)
+		parent.mu.Unlock()
+	}
+	return l
+}
+
+// Detach removes a child limiter from its parent when its server goes away.
+func (l *AccountLimiter) Detach() {
+	p := l.parent
+	if p == nil {
+		return
+	}
+	p.mu.Lock()
+	for i, c := range p.children {
+		if c == l {
+			p.children = append(p.children[:i], p.children[i+1:]...)
+			break
+		}
+	}
+	p.mu.Unlock()
+}
+
+// Used is how many connection slots are taken.
+func (l *AccountLimiter) Used() int {
+	l.mu.Lock()
+	defer l.mu.Unlock()
+	return l.used
 }
 
 // SetMax changes the allowance (at least 1). Lowering it below the connections
@@ -31,11 +86,18 @@ func (l *AccountLimiter) SetMax(n int) {
 // tryAcquire takes one connection slot if any is free.
 func (l *AccountLimiter) tryAcquire() bool {
 	l.mu.Lock()
-	defer l.mu.Unlock()
-	if l.used >= l.max {
+	if l.used >= l.effMaxLocked() {
+		l.mu.Unlock()
 		return false
 	}
 	l.used++
+	l.mu.Unlock()
+	if l.parent != nil && !l.parent.tryAcquire() {
+		l.mu.Lock()
+		l.used--
+		l.mu.Unlock()
+		return false
+	}
 	return true
 }
 
@@ -44,6 +106,9 @@ func (l *AccountLimiter) release() {
 	l.used--
 	l.pokeLocked()
 	l.mu.Unlock()
+	if l.parent != nil {
+		l.parent.release()
+	}
 }
 
 // poke wakes pools waiting for the allowance; a sibling's connection going
@@ -52,11 +117,28 @@ func (l *AccountLimiter) poke() {
 	l.mu.Lock()
 	l.pokeLocked()
 	l.mu.Unlock()
+	if l.parent != nil {
+		l.parent.poke()
+	}
 }
 
 func (l *AccountLimiter) pokeLocked() {
 	close(l.wake)
 	l.wake = make(chan struct{})
+	// A release on the parent is room for the children waiting on it.
+	for _, c := range l.children {
+		c.pokeChild()
+	}
+}
+
+// pokeChild wakes the waiters of a child limiter without touching its
+// parent. The parent's lock is held; a child never locks its parent while
+// holding its own, so the order parent then child cannot deadlock.
+func (l *AccountLimiter) pokeChild() {
+	l.mu.Lock()
+	close(l.wake)
+	l.wake = make(chan struct{})
+	l.mu.Unlock()
 }
 
 // changed returns a channel closed by the next release. Take it before the
@@ -71,16 +153,22 @@ func (l *AccountLimiter) register(p *Pool) {
 	l.mu.Lock()
 	l.pools = append(l.pools, p)
 	l.mu.Unlock()
+	if l.parent != nil {
+		l.parent.register(p)
+	}
 }
 
 func (l *AccountLimiter) unregister(p *Pool) {
 	l.mu.Lock()
-	defer l.mu.Unlock()
 	for i, q := range l.pools {
 		if q == p {
 			l.pools = append(l.pools[:i], l.pools[i+1:]...)
-			return
+			break
 		}
+	}
+	l.mu.Unlock()
+	if l.parent != nil {
+		l.parent.unregister(p)
 	}
 }
 
@@ -90,11 +178,102 @@ func (l *AccountLimiter) unregister(p *Pool) {
 func (l *AccountLimiter) reclaimIdle(except *Pool) bool {
 	l.mu.Lock()
 	pools := append([]*Pool(nil), l.pools...)
+	room := l.used < l.max
 	l.mu.Unlock()
 	for _, p := range pools {
 		if p != except && p.closeOneIdle() {
 			return true
 		}
 	}
-	return false
+	// Starved by the wider allowance, not by this one: idle connections of the
+	// servers sharing it are the ones to give way.
+	return room && l.parent != nil && l.parent.reclaimIdle(except)
+}
+
+// effMaxLocked is the allowance in force: max, lowered by a learned limit
+// while it lasts. l.mu held.
+func (l *AccountLimiter) effMaxLocked() int {
+	if l.learned > 0 && time.Now().Before(l.learnedUntil) {
+		return min(l.learned, l.max)
+	}
+	l.learned = 0
+	return l.max
+}
+
+func (l *AccountLimiter) root() *AccountLimiter {
+	for l.parent != nil {
+		l = l.parent
+	}
+	return l
+}
+
+// Cap is the most connections the allowance admits now, learned limit included.
+func (l *AccountLimiter) Cap() int {
+	own := l.capOwn()
+	r := l.root()
+	r.mu.Lock()
+	defer r.mu.Unlock()
+	return min(r.effMaxLocked(), own)
+}
+
+func (l *AccountLimiter) capOwn() int {
+	l.mu.Lock()
+	defer l.mu.Unlock()
+	return l.max
+}
+
+// liveTotal counts the connections established under the outermost allowance:
+// its taken slots less the dials in progress.
+func (l *AccountLimiter) liveTotal() int {
+	r := l.root()
+	r.mu.Lock()
+	pools := append([]*Pool(nil), r.pools...)
+	used := r.used
+	r.mu.Unlock()
+	for _, p := range pools {
+		p.mu.Lock()
+		used -= p.dialing
+		p.mu.Unlock()
+	}
+	return used
+}
+
+// opened notes that a connection was established: the provider let the
+// allowance reach this many, which is what a later refusal is measured against.
+func (l *AccountLimiter) opened() {
+	r := l.root()
+	r.mu.Lock()
+	r.peak = max(r.peak, r.used)
+	r.mu.Unlock()
+}
+
+// learn records that the provider refused a connection. The cap steps down by
+// one from what it was (or to the most connections seen open together, if that
+// is lower), but never below the connections established now. It holds for ttl
+// for every endpoint and server on the allowance. lowered reports a cap now
+// below what it was.
+func (l *AccountLimiter) learn(ttl time.Duration) (lowered bool, ok bool) {
+	established := l.liveTotal()
+	r := l.root()
+	r.mu.Lock()
+	defer r.mu.Unlock()
+	cur := r.effMaxLocked()
+	n := min(r.peak, cur-1)
+	// The refusal came while the established connections were open, so the
+	// provider allows at least that many, unless it allows fewer than it did.
+	n = max(n, min(established, cur))
+	if n < 1 {
+		// Nothing established yet to measure against: if other connections or
+		// dials hold slots, wait for them; alone, the refusal is a real error.
+		return false, r.used > 1
+	}
+	if n >= cur {
+		// Refused with the cap's worth of connections open: the provider holds
+		// ones we no longer count. Keep the cap and wait.
+		r.learnedUntil = time.Now().Add(ttl)
+		return false, cur > 1
+	}
+	r.learned, r.peak = n, n
+	r.learnedUntil = time.Now().Add(ttl)
+	return true, true
 }

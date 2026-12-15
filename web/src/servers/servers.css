@@ -276,3 +276,91 @@
 .gz-form__note {
   line-height: 1.5;
 }
+
+/* Server endpoints (GONZBD-247): the alternative addresses of one server. */
+.gz-eps {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+.gz-eps__row {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  margin: 0;
+  padding: 12px;
+  border: 1px solid var(--az-border);
+  border-radius: var(--az-radius-lg);
+  min-width: 0;
+}
+.gz-eps__row legend {
+  padding: 0 4px;
+}
+.gz-eps__actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+}
+.gz-epstats {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+.gz-epstats__row {
+  display: grid;
+  grid-template-columns:
+    minmax(0, 0.9fr) minmax(0, 1.2fr) minmax(0, 2fr)
+    minmax(0, 0.9fr);
+  gap: 8px 12px;
+  align-items: center;
+  padding: 8px 10px;
+  border: 1px solid var(--az-border);
+  border-radius: var(--az-radius-lg);
+}
+.gz-epstats__id {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 0;
+  grid-column: 1 / -1;
+}
+.gz-epstats__host {
+  font-size: 11px;
+  color: var(--az-muted);
+  overflow-wrap: anywhere;
+}
+.gz-epstats__name {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px;
+}
+.gz-epstats__fig {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+.gz-eptest {
+  margin: 6px 0 0;
+  padding: 0;
+  list-style: none;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  font-size: 12px;
+}
+.gz-eptable {
+  table-layout: fixed;
+  width: 100%;
+  white-space: normal;
+}
+.gz-eptable td,
+.gz-eptable th {
+  overflow-wrap: anywhere;
+}
+@media (max-width: 720px) {
+  .gz-epstats__row {
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+  }
+}
