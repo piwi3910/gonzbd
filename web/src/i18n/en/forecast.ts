@@ -15,6 +15,8 @@ export const forecast = {
     "All {sampled} sampled articles are on a server",
   "forecast.reason.sample_unavailable":
     "No server could be asked about this NZB right now",
+  "forecast.reason.not_sampled":
+    "Not sampled: no server was asked about this NZB, the forecast rests on its age, its PAR2 blocks and what your servers measured",
   "forecast.reason.par2_short":
     "PAR2 covers {coverage_pct} % but {missing_pct} % look missing",
   "forecast.reason.par2_covers":

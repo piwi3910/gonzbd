@@ -1,0 +1,85 @@
+package api
+
+import (
+	"context"
+	"testing"
+	"time"
+
+	"github.com/piwi3910/gonzbd/internal/dl"
+	"github.com/piwi3910/gonzbd/internal/forecast"
+	"github.com/piwi3910/gonzbd/internal/servers"
+)
+
+// TestForecastProbesOnlyWithTheIntakeCheck: GONZBD-203. With "health check on
+// intake" off the forecast of a new job asks no server (no STAT) and says it
+// was not sampled, resting on the NZB's age, its PAR2 blocks and the measured
+// rates. With it on, the forecast takes the check's own sample and no second
+// one.
+// Fails if: a job added with the setting off sends STAT probes, its forecast
+// claims a sample or lacks the not-sampled reason or the age and rates, or the
+// setting on probes more than the check's sample (a second probe for the
+// forecast).
+func TestForecastProbesOnlyWithTheIntakeCheck(t *testing.T) {
+	ctx := context.Background()
+	d, prov, _ := forecastEnv(t)
+	prober := &countingProber{}
+	prober.set(func(string) bool { return true })
+	d.srv.elig = []dl.Server{{ID: "s0", Name: "Srv0", Fetcher: prober}}
+	d.srv.snaps = []servers.Snapshot{{ID: "s0", Name: "Srv0"}}
+	for range 90 {
+		prov.Article("s0", 1700000000, dl.OK, false)
+	}
+	for range 10 {
+		prov.Article("s0", 1700000000, dl.Missing, false)
+	}
+	if err := prov.Flush(ctx); err != nil {
+		t.Fatal(err)
+	}
+	nzb := nzbOf(nzbSpec{"a.r00", 200}, nzbSpec{"a.vol0+100.par2", 5})
+	forecastOf := func(name string) *forecast.Record {
+		t.Helper()
+		j := d.create(t, name, nzb)
+		d.api.CheckOnIntake(j)
+		deadline := time.Now().Add(5 * time.Second)
+		for time.Now().Before(deadline) {
+			var out struct {
+				Forecast *forecast.Record `json:"forecast"`
+			}
+			d.json(t, "GET", "/api/v1/jobs/"+j.ID+"/forecast", "", 200, &out)
+			if out.Forecast != nil {
+				return out.Forecast
+			}
+			time.Sleep(20 * time.Millisecond)
+		}
+		t.Fatalf("no forecast was recorded for %s", name)
+		return nil
+	}
+	has := func(f *forecast.Record, code string) bool {
+		for _, r := range f.Reasons {
+			if r.Code == code {
+				return true
+			}
+		}
+		return false
+	}
+
+	f := forecastOf("off")
+	if n := prober.asked.Load(); n != 0 {
+		t.Fatalf("with the intake check off the forecast sent %d STAT probes", n)
+	}
+	if f.Sampled != 0 || f.MissingShare != nil || !has(f, forecast.ReasonNotSampled) || has(f, forecast.ReasonSampleUnavailable) {
+		t.Errorf("forecast %+v: want no sample and the not-sampled reason", f)
+	}
+	if f.AgeDays == nil || f.AgeRate == nil || !has(f, forecast.ReasonAgeRate) || f.Par2Coverage <= 0 {
+		t.Errorf("forecast %+v: want the NZB's age, the measured rate and the PAR2 coverage", f)
+	}
+
+	d.json(t, "PUT", "/api/v1/settings/postprocess", `{"health_check_on_intake":true,"incomplete_action":"download","sample_rate":0.5,"sample_min":10}`, 200, nil)
+	f = forecastOf("on")
+	if n := prober.asked.Load(); n != 100 {
+		t.Fatalf("with the intake check on %d articles were probed, want its sample of 100 once", n)
+	}
+	if f.Sampled != 100 || has(f, forecast.ReasonNotSampled) || !has(f, forecast.ReasonSampleComplete) {
+		t.Errorf("forecast %+v: want the check's sample of 100 in the forecast", f)
+	}
+}

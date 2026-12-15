@@ -24,7 +24,7 @@ Servers, Rank servers by success (off by default) orders servers by the rate mea
 
 ## Completion forecast
 
-Before a job downloads, gonzbd forecasts **likely**, **doubtful** or **unlikely** to complete, with reasons. It is shown in Add NZB, under each file, from the same check that gives the health figure, and in the detail of a queued job, which keeps the forecast made when the job was added. The forecast of a job is made in the background after the job is recorded, from a small sample of its articles, and never delays adding.
+Before a job downloads, gonzbd forecasts **likely**, **doubtful** or **unlikely** to complete, with reasons. It is shown in Add NZB, under each file, from the same check that gives the health figure, and in the detail of a queued job, which keeps the forecast made when the job was added. The forecast of a job is made in the background after the job is recorded and never delays adding. It asks the servers about articles only when the health check before download (Settings, Post-processing) is on, and then it uses that check's own sample (taken once, not again for the forecast). With that check off no server is asked (no STAT): the forecast rests on the age of the NZB, its PAR2 blocks and the measured rates, and says _Not sampled_ among its reasons. The check in Add NZB, which you start yourself, does sample a few articles.
 
 It combines:
 

@@ -58,9 +58,11 @@ func (a *API) runIntakeCheck(ctx context.Context, j job.Job) {
 	if !acting && a.forecasts == nil {
 		return
 	}
-	// A forecast is made for every job from a small sample (GONZBD-203); the
-	// health check on intake, when it is on, samples more and may act.
-	spec := jobview.SampleSpec{Count: jobview.PreSubmitSample}
+	// A forecast is made for every job (GONZBD-203). With the health check on
+	// intake on, the forecast uses the check's own sample, taken once. With it
+	// off, no server is asked: the forecast rests on the NZB's age, its PAR2
+	// blocks and the measured rates of the servers.
+	spec := jobview.SampleSpec{NoProbe: true}
 	if acting {
 		spec = jobview.SampleSpec{Rate: p.SampleRate, Min: p.SampleMin}
 	}
@@ -71,7 +73,7 @@ func (a *API) runIntakeCheck(ctx context.Context, j job.Job) {
 		}
 		return
 	}
-	a.recordForecast(ctx, j.ID, hc)
+	a.recordForecast(ctx, j.ID, hc, !acting)
 	if !acting || !looksIncomplete(hc, p) {
 		return
 	}

@@ -84,6 +84,9 @@ type SampleSpec struct {
 	// Count, when set, is the number of articles to sample (the check before
 	// a job exists uses a few); Rate and Min are then ignored.
 	Count int
+	// NoProbe reads the NZB (its PAR2 blocks, data articles and post date)
+	// without asking any server: nothing is sampled.
+	NoProbe bool
 }
 
 func (sp SampleSpec) size(data int) int {
@@ -192,6 +195,9 @@ func (s *Service) HealthcheckNZB(ctx context.Context, name string, raw []byte) (
 // within deadline and fills in hc.
 func (s *Service) probeDocs(ctx context.Context, hc Healthcheck, docs []*nzb.NZB, spec SampleSpec, deadline time.Duration) (Healthcheck, error) {
 	ids, blocks, data, posted := sample(docs, spec)
+	if spec.NoProbe {
+		ids = nil
+	}
 	hc.Sampled, hc.Par2Blocks, hc.DataArticles, hc.Posted = len(ids), blocks, data, medianTime(posted)
 	names := s.serverNames()
 	ctx, cancel := context.WithTimeout(ctx, deadline)
@@ -260,6 +266,9 @@ func (s *Service) probeDocs(ctx context.Context, hc Healthcheck, docs []*nzb.NZB
 	if n == 0 {
 		hc.Verdict, hc.Par2Coverage = VerdictUnknown, 0
 		hc.Detail = "No server could be checked right now."
+		if spec.NoProbe {
+			hc.Detail = "No article was sampled."
+		}
 		return hc, nil
 	}
 	c := float64(ok) / float64(n)
