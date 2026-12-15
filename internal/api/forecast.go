@@ -22,12 +22,13 @@ func (a *API) forecastRoutes(h func(string, http.HandlerFunc)) {
 
 // makeForecast builds the completion forecast of an NZB from its health check
 // and the rates the servers measured for the age of the NZB (GONZBD-203). It
-// only reads memory.
-func (a *API) makeForecast(hc jobview.Healthcheck) forecast.Forecast {
+// only reads memory. notSampled says the check did not ask any server about
+// articles, so the forecast says so instead of reporting a failed sample.
+func (a *API) makeForecast(hc jobview.Healthcheck, notSampled bool) forecast.Forecast {
 	now := time.Now()
 	in := forecast.Input{
 		Sampled: hc.Sampled, Complete: hc.PredictedCompleteness,
-		DataArticles: hc.DataArticles, Par2Blocks: hc.Par2Blocks, Now: now,
+		DataArticles: hc.DataArticles, Par2Blocks: hc.Par2Blocks, NotSampled: notSampled, Now: now,
 	}
 	if hc.Posted != nil {
 		in.Posted = *hc.Posted
@@ -43,11 +44,11 @@ func (a *API) makeForecast(hc jobview.Healthcheck) forecast.Forecast {
 
 // recordForecast stores the forecast of a job from its health check, in the
 // background of the intake check.
-func (a *API) recordForecast(ctx context.Context, jobID string, hc jobview.Healthcheck) {
+func (a *API) recordForecast(ctx context.Context, jobID string, hc jobview.Healthcheck, notSampled bool) {
 	if a.forecasts == nil {
 		return
 	}
-	if err := a.forecasts.Save(ctx, jobID, a.makeForecast(hc)); err != nil {
+	if err := a.forecasts.Save(ctx, jobID, a.makeForecast(hc, notSampled)); err != nil {
 		a.log.Warn("api: recording the forecast of a job", "job", jobID, "err", err)
 	}
 }

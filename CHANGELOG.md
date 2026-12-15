@@ -38,6 +38,10 @@ All notable changes to gonzbd are recorded here. The format follows
   best ranked server of its priority tier and role that has a free connection and to the next
   one at once when the best has none, so equal-priority servers keep sharing the load and the
   total speed does not drop.
+- The forecast of a new job sends no STAT probes while the health check before download is
+  off: it rests on the NZB's age, its PAR2 blocks and the measured rates, and its reasons
+  say it was not sampled (reason code `not_sampled`). With the check on, the forecast
+  uses the check's own sample instead of probing a second time.
 
 ## [0.6.0] - 2026-12-15
 

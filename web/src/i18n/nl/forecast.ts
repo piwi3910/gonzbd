@@ -16,6 +16,8 @@ export const nlForecast = {
     "Alle {sampled} gecontroleerde artikelen staan op een server",
   "forecast.reason.sample_unavailable":
     "Er kon nu geen server over deze NZB worden bevraagd",
+  "forecast.reason.not_sampled":
+    "Niet gecontroleerd: er is geen server over deze NZB bevraagd, de voorspelling rust op de leeftijd, de PAR2-blokken en wat je servers hebben gemeten",
   "forecast.reason.par2_short":
     "PAR2 dekt {coverage_pct} % maar {missing_pct} % lijkt te ontbreken",
   "forecast.reason.par2_covers":

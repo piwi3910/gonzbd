@@ -7637,7 +7637,7 @@ components:
         NZB's age. Each reason is a code with parameters, so a client can word
         it in its own language. Codes and params:
         sample_missing {missing, sampled}, sample_complete {sampled},
-        sample_unavailable, par2_short {coverage_pct, missing_pct},
+        sample_unavailable, not_sampled, par2_short {coverage_pct, missing_pct},
         par2_covers {coverage_pct, missing_pct}, par2_none,
         age_rate {age_days, rate_pct}, age_old {age_days}, no_evidence.
         More codes may be added; show an unknown code as is.

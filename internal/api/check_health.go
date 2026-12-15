@@ -135,7 +135,7 @@ func (a *API) checkHealth(w http.ResponseWriter, r *http.Request) {
 				it.Health = &p
 			}
 			if a.forecasts != nil {
-				f := a.makeForecast(hc)
+				f := a.makeForecast(hc, false)
 				it.Forecast = &f
 			}
 		}

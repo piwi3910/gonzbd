@@ -44,6 +44,10 @@ const (
 	ReasonSampleComplete = "sample_complete"
 	// ReasonSampleUnavailable: no server could be asked.
 	ReasonSampleUnavailable = "sample_unavailable"
+	// ReasonNotSampled: the health check on intake is off, so no article was
+	// asked about and the missing share is not estimated; the forecast rests on
+	// the NZB's age, its PAR2 blocks and the measured rates.
+	ReasonNotSampled = "not_sampled"
 	// ReasonPar2Short: "par2 covers {coverage_pct} % but {missing_pct} % missing".
 	ReasonPar2Short = "par2_short"
 	// ReasonPar2Covers: "par2 covers {coverage_pct} %, {missing_pct} % look missing".
@@ -84,6 +88,9 @@ type Input struct {
 	DataArticles int
 	// Par2Blocks is the recovery blocks the NZB offers.
 	Par2Blocks int
+	// NotSampled says no article was asked about on purpose (as opposed to no
+	// server answering), and the reasons say so.
+	NotSampled bool
 	// Posted is the date of the NZB's articles (the median across its files);
 	// the zero time when it gives none.
 	Posted time.Time
@@ -261,7 +268,11 @@ func reasons(in Input, f Forecast, missingCount int, q float64) []Reason {
 			add(ReasonPar2Covers, SevInfo, map[string]any{"coverage_pct": pct(q), "missing_pct": pct(missShare)})
 		}
 	} else {
-		add(ReasonSampleUnavailable, SevWarn, nil)
+		if in.NotSampled {
+			add(ReasonNotSampled, SevInfo, nil)
+		} else {
+			add(ReasonSampleUnavailable, SevWarn, nil)
+		}
 		if in.Par2Blocks == 0 {
 			add(ReasonPar2None, SevWarn, nil)
 		}
