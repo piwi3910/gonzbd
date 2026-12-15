@@ -13,6 +13,23 @@ import (
 	"github.com/piwi3910/gonzbd/internal/worker"
 )
 
+// heldFile is the file these tests keep back. Its name sorts after the others
+// on purpose, so its article is the last one the job asks for.
+//
+// A connection answers the requests pipelined on it in order. gonzbd pipelines
+// a second request onto a connection that is already open before it dials
+// another one, so on a slow runner (workers start apart) the article behind a
+// held one waits with it for as long as the hold lasts. The finished files then
+// never appear: the failure of TestHardLinkDuringDownload on ubuntu-24.04-arm.
+// With the held article last, nothing is queued behind it.
+const heldFile = "zz.held.mkv"
+
+// heldIsLast reports whether file name is the last of rel in download order,
+// which is the order of the NZB.
+func heldIsLast(rel nntptest.Release, name string) bool {
+	return len(rel.Files) > 0 && rel.Files[len(rel.Files)-1].Name == name
+}
+
 // holdRelease serves rel but keeps back the articles of the named file until
 // release is called: the job stays in the download phase with the other files
 // complete. The held file's articles are answered as missing instead when
@@ -24,6 +41,9 @@ type holdRelease struct {
 
 func newHoldRelease(t *testing.T, rel nntptest.Release, held string, missing bool) holdRelease {
 	t.Helper()
+	if !heldIsLast(rel, held) {
+		t.Fatalf("%s is not the last file of the release: an article pipelined behind a held one would be held with it", held)
+	}
 	hold := map[string]bool{}
 	for _, id := range rel.IDs[held] {
 		hold[id] = true
@@ -70,7 +90,7 @@ func hardLinkRelease() nntptest.Release {
 		"movie.mkv":    randBytes(1, 90000),
 		"movie.nfo":    []byte("a release note\n"),
 		"movie.sub.en": randBytes(2, 3000),
-		"later.mkv":    randBytes(3, 120000),
+		heldFile:       randBytes(3, 120000),
 	})
 }
 
@@ -94,7 +114,7 @@ func completeEntries(r *running) []string {
 // publish replaces the linked files.
 func TestHardLinkDuringDownload(t *testing.T) {
 	rel := hardLinkRelease()
-	hr := newHoldRelease(t, rel, "later.mkv", false)
+	hr := newHoldRelease(t, rel, heldFile, false)
 	r, c := hardLinkServe(t, hr)
 	id := submitNZB(c, "Hard.Link.Rel", rel.NZB)
 
@@ -112,7 +132,7 @@ func TestHardLinkDuringDownload(t *testing.T) {
 		}
 		return true
 	})
-	if _, err := os.Lstat(filepath.Join(out, "later.mkv")); err == nil {
+	if _, err := os.Lstat(filepath.Join(out, heldFile)); err == nil {
 		t.Fatal("a file that is still downloading was linked")
 	}
 	var d struct {
@@ -175,7 +195,7 @@ func TestHardLinkDuringDownload(t *testing.T) {
 // file is removed.
 func TestHardLinkRemovedOnFailure(t *testing.T) {
 	rel := hardLinkRelease()
-	hr := newHoldRelease(t, rel, "later.mkv", true)
+	hr := newHoldRelease(t, rel, heldFile, true)
 	r, c := hardLinkServe(t, hr)
 	id := submitNZB(c, "Hard.Link.Rel", rel.NZB)
 	if state, why := waitTerminal(t, c, id); state != "failed" {
@@ -189,5 +209,20 @@ func TestHardLinkRemovedOnFailure(t *testing.T) {
 	}
 	if !strings.Contains(r.logs.String(), "removed the early output links") {
 		t.Fatalf("no log note about the removal:\n%s", r.logs)
+	}
+}
+
+// TestHeldFileIsLast: the file the hard-link tests hold back must be the last
+// one of the release in download order, or the articles pipelined behind it on
+// one connection are held back too and the job never shows its finished files
+// (the flake of TestHardLinkDuringDownload on a slow runner). Fails if the
+// fixture sorts the held file before another one.
+func TestHeldFileIsLast(t *testing.T) {
+	if !heldIsLast(hardLinkRelease(), heldFile) {
+		t.Fatalf("%s does not sort after every other file of hardLinkRelease", heldFile)
+	}
+	early := nntptest.ReleaseFromFiles("Early", map[string][]byte{"later.mkv": randBytes(3, 1000), "movie.mkv": randBytes(1, 1000)})
+	if heldIsLast(early, "later.mkv") {
+		t.Fatal("heldIsLast accepts a held file that sorts first")
 	}
 }
