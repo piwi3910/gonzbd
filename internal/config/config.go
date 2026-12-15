@@ -42,6 +42,10 @@ type Config struct {
 	// JSON snapshot GET /api/v1/metrics and the Diagnostics view work either
 	// way.
 	MetricsEnabled bool `json:"metrics_enabled"`
+	// ProfilingEnabled turns on the admin-only pprof endpoint
+	// GET /api/v1/debug/pprof/{name} (GONZBD_PROFILING). Off by default; see
+	// docs/diagnostics.md.
+	ProfilingEnabled bool `json:"profiling_enabled"`
 
 	// MinFreeIncomplete and MinFreeComplete are free-space floors in bytes.
 	// Below MinFreeIncomplete on IncompleteDir, running jobs wait for space
@@ -262,6 +266,13 @@ func Load(path string, environ []string) (Config, error) {
 		}
 		c.MetricsEnabled = b
 	}
+	if v, ok := env["GONZBD_PROFILING"]; ok {
+		b, err := strconv.ParseBool(strings.TrimSpace(v))
+		if err != nil {
+			return Config{}, fmt.Errorf("GONZBD_PROFILING %q: must be true or false", v)
+		}
+		c.ProfilingEnabled = b
+	}
 	if v, ok := env["GONZBD_TRUSTED_PROXIES"]; ok {
 		c.TrustedProxies = nil
 		for _, p := range strings.Split(v, ",") {
@@ -475,6 +486,7 @@ func (c Config) LogValue() slog.Value {
 		slog.String("log_level", c.LogLevel),
 		slog.String("log_format", c.LogFormat),
 		slog.Bool("metrics_enabled", c.MetricsEnabled),
+		slog.Bool("profiling_enabled", c.ProfilingEnabled),
 		slog.String("base_url", c.BaseURL),
 		slog.Int64("min_free_incomplete", c.MinFreeIncomplete),
 		slog.Int64("min_free_complete", c.MinFreeComplete),
