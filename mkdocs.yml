@@ -66,6 +66,7 @@ nav:
       - RSS feeds: rss.md
       - Streaming while downloading: streaming.md
       - Notifications: notifications.md
+      - On the phone, share and install: mobile.md
       - 3rd-party integrations: integrations.md
       - MQTT, Home Assistant and widgets: mqtt-widgets.md
       - Plugins:

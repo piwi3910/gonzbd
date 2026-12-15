@@ -1,0 +1,70 @@
+/*
+ * Touch targets on a phone (GONZBD-240). At the phone width every control a
+ * finger has to hit is at least 44 x 44 px, the size Apple's guidelines name
+ * and WCAG 2.5.5 asks for. The design system's controls are sized for a mouse
+ * (a 32 px icon button, a 29 px small button); this sheet raises them at the
+ * phone width only, so the desktop layout is unchanged. It is imported last
+ * (main.tsx) so it wins over the component sheets at equal specificity.
+ * e2e/mobile.e2e.ts measures the queue, the job page and Add download.
+ */
+@media (max-width: 600px) {
+  .skip-link {
+    display: inline-flex;
+    align-items: center;
+    min-height: 44px;
+  }
+  .az-btn,
+  .az-btn--sm {
+    min-height: 44px;
+  }
+  .az-btn--sm.az-btn--icon-only,
+  .az-btn--icon-only {
+    min-width: 44px;
+  }
+  .az-iconbtn {
+    width: 44px;
+    height: 44px;
+  }
+  .az-seg__item {
+    min-height: 44px;
+    min-width: 44px;
+    justify-content: center;
+  }
+  /* Tabs scroll sideways in their bar; they are never squeezed into each other. */
+  .az-tab {
+    flex: none;
+    min-height: 44px;
+    min-width: 44px;
+    justify-content: center;
+  }
+  .az-input {
+    min-height: 44px;
+  }
+  .az-check {
+    min-height: 44px;
+    align-items: center;
+  }
+  /* A checkbox with no text (a table row's) is a 44 px square to hit. */
+  .az-check:not(:has(.az-check__text)) {
+    min-width: 44px;
+    justify-content: center;
+  }
+  .az-table__primary,
+  .gz-mtop__brand,
+  .az-link {
+    display: inline-flex;
+    align-items: center;
+    min-height: 44px;
+  }
+  /* The "browse" link of the drop zone. */
+  .gz-add-link {
+    min-height: 44px;
+    min-width: 44px;
+    padding: 0 6px;
+  }
+  summary {
+    display: flex;
+    align-items: center;
+    min-height: 44px;
+  }
+}

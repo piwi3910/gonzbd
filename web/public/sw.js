@@ -1,4 +1,4 @@
-/* global self, caches, fetch, URL, Response */
+/* global self, caches, crypto, fetch, URL, Response */
 // gonzbd service worker. Two jobs:
 //
 // 1. Web Push (GONZBD-139): shows notifications and opens the job (or the
@@ -14,6 +14,14 @@
 //    opens without the network. The cache is named after the build
 //    (vite.config.ts replaces BUILD and PRECACHE below), so a new release gets a
 //    new cache and the old one is deleted on activation.
+// 3. Web Share Target (GONZBD-240): the manifest's share_target posts what the
+//    system share sheet sends (title, text, url, .nzb and .torrent files) to
+//    share-target under the scope. The worker answers that POST itself: it
+//    keeps the share in the "gonzbd-share" cache for ten minutes and redirects
+//    (303) to the app, which takes the share out of the cache and opens Add
+//    download with it filled in. The server never sees a share and the worker
+//    never sends one anywhere: nothing is submitted until the user confirms in
+//    Add download.
 //
 // It is served from the root of the app, so its scope is the app, whatever base
 // path it is mounted under; every address below is relative to that scope.
@@ -104,6 +112,10 @@ function kind(req, url) {
 self.addEventListener("fetch", (e) => {
   const req = e.request;
   const url = new URL(req.url);
+  if (isShare(req, url)) {
+    e.respondWith(stashShare(req));
+    return;
+  }
   const k = kind(req, url);
   if (!k) return; // the browser handles it: nothing else is ever cached
   if (k === "index") {
@@ -133,6 +145,98 @@ self.addEventListener("fetch", (e) => {
     }),
   );
 });
+
+// ---- Web Share Target (GONZBD-240) ----
+
+// The cache is not the shell cache: a release must not delete a share waiting
+// to be opened. The addresses are keys only (the .invalid host is never
+// fetched); src/add/share.ts reads the same ones.
+const SHARE_CACHE = "gonzbd-share";
+const SHARE_KEY = "https://gonzbd.invalid/share/";
+const SHARE_ACTION = "share-target";
+const SHARE_TTL_MS = 10 * 60 * 1000;
+const SHARE_MAX_FILES = 20;
+const SHARE_MAX_FILE_BYTES = 20 * 1024 * 1024;
+const SHARE_MAX_TEXT = 64 * 1024;
+
+/** Whether the request is the share sheet's POST to the share target. */
+function isShare(req, url) {
+  return (
+    req.method === "POST" &&
+    url.origin === self.location.origin &&
+    url.pathname === new URL(SHARE_ACTION, root()).pathname
+  );
+}
+
+/** Drops the shares nobody opened in time. */
+async function purgeShares(cache) {
+  const now = Date.now();
+  for (const k of await cache.keys()) {
+    if (!/\/share\/[^/]+$/.test(k.url)) continue;
+    const res = await cache.match(k);
+    const meta = res ? await res.json().catch(() => null) : null;
+    if (meta && now - meta.at < SHARE_TTL_MS) continue;
+    for (const j of await cache.keys())
+      if (j.url === k.url || j.url.startsWith(k.url + "/"))
+        await cache.delete(j);
+  }
+}
+
+/**
+ * Keeps a share in the cache and redirects to the app with its id. A share the
+ * worker cannot read still opens Add download, empty. The id is a random UUID
+ * and the app reads a share once; whatever a page posts here is only ever
+ * shown to the signed-in user, never sent on.
+ */
+async function stashShare(req) {
+  const open = (id) =>
+    Response.redirect(
+      new URL((id ? "?share=" + id : "") + "#/add", root()).href,
+      303,
+    );
+  try {
+    const form = await req.formData();
+    const str = (k) => {
+      const v = form.get(k);
+      return typeof v === "string" ? v.slice(0, SHARE_MAX_TEXT) : "";
+    };
+    const files = form
+      .getAll("files")
+      .filter((f) => typeof f !== "string" && f.size <= SHARE_MAX_FILE_BYTES)
+      .slice(0, SHARE_MAX_FILES);
+    const id = crypto.randomUUID();
+    const cache = await caches.open(SHARE_CACHE);
+    await purgeShares(cache);
+    for (let i = 0; i < files.length; i++)
+      await cache.put(
+        SHARE_KEY + id + "/" + i,
+        new Response(files[i], {
+          headers: {
+            "content-type": files[i].type || "application/octet-stream",
+          },
+        }),
+      );
+    const meta = {
+      at: Date.now(),
+      title: str("title"),
+      text: str("text"),
+      url: str("url"),
+      files: files.map((f) => ({
+        name: String(f.name).slice(0, 255),
+        type: f.type,
+      })),
+    };
+    await cache.put(
+      SHARE_KEY + id,
+      new Response(JSON.stringify(meta), {
+        headers: { "content-type": "application/json" },
+      }),
+    );
+    return open(id);
+  } catch {
+    return open("");
+  }
+}
 
 // ---- Push notifications and their action buttons (GONZBD-239) ----
 
