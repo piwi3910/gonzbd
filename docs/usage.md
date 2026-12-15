@@ -310,7 +310,8 @@ log records what happened.
 
 **Settings, API access** holds the main and NZB-only keys, the per-app keys
 with scopes and the path mapping for the apps that use the SABnzbd API.
-**Settings, Users** holds admins and viewers, passwords, TOTP, passkeys and
+**Settings, Users** holds admins, users (who add and manage their own downloads
+in the categories allowed to them) and viewers, passwords, TOTP, passkeys and
 kiosk users with a token only: see [Users and API keys](users.md) and
 [Security](security.md).
 

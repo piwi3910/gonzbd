@@ -8,6 +8,7 @@ import { navigate } from "../router.ts";
 import { PageHead } from "../shell/PageHead.tsx";
 import { RankingCard } from "../forecast/RankingCard.tsx";
 import { AccountsCard } from "./AccountsCard.tsx";
+import { EndpointTunerCard } from "./EndpointTunerCard.tsx";
 import { ServerCard, type TestState } from "./ServerCard.tsx";
 import { allowedConnections } from "./model.ts";
 import { ServerForm } from "./ServerForm.tsx";
@@ -125,6 +126,15 @@ export function Servers() {
         }),
       );
     }
+    await load();
+  }
+
+  /** The server's "Let tuning reorder the addresses" switch; the form's other fields stay as they are. */
+  async function setEndpointTuning(s: ServerEntry, on: boolean) {
+    await api(`/api/v1/servers/${encodeURIComponent(s.id ?? "")}`, {
+      method: "PUT",
+      body: { ...s, endpoint_tuning: on },
+    });
     await load();
   }
 
@@ -287,6 +297,14 @@ export function Servers() {
                   />
                 )}
               </div>
+              {selected && (selected.endpoints?.length ?? 0) > 1 && (
+                <EndpointTunerCard
+                  key={`ep-${selected.id}`}
+                  server={selected}
+                  onLock={(on) => setEndpointTuning(selected, on)}
+                  onChanged={() => void load()}
+                />
+              )}
             </>
           )}
         </div>

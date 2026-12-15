@@ -8,7 +8,7 @@ export interface SessionState {
   setupRequired: boolean;
   username: string;
   csrfToken: string;
-  role?: "admin" | "viewer" | "";
+  role?: "admin" | "user" | "viewer" | "";
   userId?: number;
   totp?: boolean;
   /** How many passkeys the signed-in user has registered. */

@@ -16,6 +16,7 @@ import (
 	"github.com/piwi3910/gonzbd/internal/auth"
 	"github.com/piwi3910/gonzbd/internal/job"
 	"github.com/piwi3910/gonzbd/internal/jobview"
+	"github.com/piwi3910/gonzbd/internal/owner"
 	"github.com/piwi3910/gonzbd/internal/storage"
 )
 
@@ -349,6 +350,10 @@ func (a *API) patchFields(w http.ResponseWriter, r *http.Request, id string, b p
 		}
 	}
 	if b.OutputDir != nil {
+		if _, scoped := owner.Scope(ctx); scoped {
+			writeErr(w, http.StatusForbidden, "output_dir is not allowed", "an admin decides where finished downloads go: they follow the category's folder")
+			return false
+		}
 		dir, err := a.intake.CategoryDir(*b.OutputDir)
 		if err != nil {
 			fieldErr(w, "output_dir", "invalid output_dir", err.Error())

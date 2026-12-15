@@ -62,6 +62,8 @@ import {
   type LineSpeed,
   type QueueOrder,
 } from "./order.ts";
+import { isUserRole, useSession } from "../auth/session.ts";
+import { ownerChoices, ownerOptions } from "../ui/owner.tsx";
 import { QueueTable } from "./QueueTable.tsx";
 import { useQueueActions } from "./useQueueActions.tsx";
 import { useQueueData } from "./useQueueData.ts";
@@ -150,10 +152,14 @@ const message = (e: unknown) =>
 
 export function Queue() {
   const live = useLive();
+  // An account of the user role has its own jobs only: the settings of the whole downloader
+  // (pause, speed limit, queue order, the server's folders) are the admin's (GONZBD-ADR-20).
+  const limited = isUserRole(useSession());
   const [tab, setTab] = useState("all");
   const [search, setSearch] = useState("");
   const [q, setQ] = useState("");
   const [category, setCategory] = useState("");
+  const [owner, setOwner] = useState("");
   const [sort, setSort] = useState("position");
   const [compact, setCompact] = useState(false);
   const [page, setPage] = useState(1);
@@ -176,7 +182,7 @@ export function Queue() {
     const timer = setTimeout(() => setQ(search.trim()), 250);
     return () => clearTimeout(timer);
   }, [search]);
-  useEffect(() => setPage(1), [tab, q, category, sort]);
+  useEffect(() => setPage(1), [tab, q, category, owner, sort]);
 
   const groups = TABS.find((x) => x.id === tab)?.groups ?? [];
   const query = useMemo(
@@ -185,10 +191,11 @@ export function Queue() {
       offset: (page - 1) * PAGE,
       q: q || undefined,
       category: category || undefined,
+      owner: owner || undefined,
       states: groups.length ? statesOf(groups) : undefined,
       sort,
     }),
-    [page, q, category, sort, groups],
+    [page, q, category, owner, sort, groups],
   );
   const { list, summary, error, loaded, reload } = useQueueData(query);
   const actions = useQueueActions(reload, () => setSelected(new Set()));
@@ -230,13 +237,13 @@ export function Queue() {
   }, [streamStatus]);
 
   useEffect(() => {
-    fetchQueueOrder().then(setOrder, () => undefined);
-  }, []);
+    if (!limited) fetchQueueOrder().then(setOrder, () => undefined);
+  }, [limited]);
   // The measured line speed moves slowly; a status change is the moment to look again.
   const statusTick = status?.bandwidth_percent ?? -1;
   useEffect(() => {
-    fetchLineSpeed().then(setLine, () => undefined);
-  }, [statusTick, live.refetchTick, live.stream.scheduleTick]);
+    if (!limited) fetchLineSpeed().then(setLine, () => undefined);
+  }, [limited, statusTick, live.refetchTick, live.stream.scheduleTick]);
 
   async function changeOrder(update: Partial<QueueOrder>) {
     setOrderError("");
@@ -264,7 +271,7 @@ export function Queue() {
     }
   }
 
-  const { next: nextRule, timezone: ruleZone } = useNextChange();
+  const { next: nextRule, timezone: ruleZone } = useNextChange(!limited);
   const nextRuleText = nextRule ? nextRuleParts(nextRule, ruleZone) : null;
   const limit = status?.bandwidth_limit ?? 0;
   const limitPct = status?.bandwidth_percent ?? 0;
@@ -560,29 +567,33 @@ export function Queue() {
         sub={sub}
         actions={
           <>
-            <Button
-              variant="secondary"
-              size="sm"
-              icon="upload"
-              onClick={() => setImporting(true)}
-            >
-              {t("queue.queue.importFolder")}
-            </Button>
-            <DropdownMenu
-              align="end"
-              trigger={
-                <Button
-                  variant="secondary"
-                  size="sm"
-                  icon="pause"
-                  iconRight="chevron-down"
-                  aria-haspopup="menu"
-                >
-                  {t("common.pause")}
-                </Button>
-              }
-              items={pauseItems}
-            />
+            {!limited && (
+              <Button
+                variant="secondary"
+                size="sm"
+                icon="upload"
+                onClick={() => setImporting(true)}
+              >
+                {t("queue.queue.importFolder")}
+              </Button>
+            )}
+            {!limited && (
+              <DropdownMenu
+                align="end"
+                trigger={
+                  <Button
+                    variant="secondary"
+                    size="sm"
+                    icon="pause"
+                    iconRight="chevron-down"
+                    aria-haspopup="menu"
+                  >
+                    {t("common.pause")}
+                  </Button>
+                }
+                items={pauseItems}
+              />
+            )}
             <Button size="sm" icon="plus" onClick={() => navigate("add")}>
               {t("queue.queue.addNzb")}
             </Button>
@@ -610,9 +621,12 @@ export function Queue() {
           {summary.next_blocked.detail}
         </Alert>
       )}
-      <QueueDiskFull onStatus={setStatus} />
+      {!limited && <QueueDiskFull onStatus={setStatus} />}
 
-      <div className="gz-cards3">
+      <div
+        className="gz-cards3"
+        style={limited ? { display: "none" } : undefined}
+      >
         <section className="az-card gz-panel" aria-labelledby="q-downloading">
           <div>
             <h2 id="q-downloading" className="gz-panel__title">
@@ -791,6 +805,17 @@ export function Queue() {
                   onChange={(e) => setCategory(e.target.value)}
                 />
               </div>
+              {ownerChoices(list?.owners).length > 0 && (
+                <div style={{ width: 140 }}>
+                  <Select
+                    size="sm"
+                    options={ownerOptions(list?.owners)}
+                    aria-label={t("common.owner.filter")}
+                    value={owner}
+                    onChange={(e) => setOwner(e.target.value)}
+                  />
+                </div>
+              )}
               <div style={{ width: 170 }}>
                 <Select
                   size="sm"
@@ -850,6 +875,7 @@ export function Queue() {
               actions={actions}
               sortable={sort === "position"}
               caption={t("queue.queue.caption")}
+              showOwner={ownerChoices(list?.owners).length > 0}
             />
           )}
           <div className="gz-foot">

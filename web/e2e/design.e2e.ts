@@ -1,6 +1,12 @@
 import AxeBuilder from "@axe-core/playwright";
 import { expect, test, type Page } from "@playwright/test";
-import { intakePaused, mockApi, queueJobs, type SessionKind } from "./mock.ts";
+import {
+  intakePaused,
+  mockApi,
+  queueJobs,
+  servers as mockServers,
+  type SessionKind,
+} from "./mock.ts";
 
 // The design shell and every design screen at the design's 1440 x 900 viewport,
 // in both themes, with the same axe audit as a11y.e2e.ts. Set DESIGN_SHOTS to a
@@ -2420,6 +2426,180 @@ for (const theme of ["dark", "light"] as Theme[]) {
     await audit(page);
   });
 
+  test(`servers / ${theme} a server with alternative addresses shows its endpoints, the editor lists them and tuning explains a move, axe clean`, async ({
+    page,
+  }) => {
+    // GONZBD-247: one server, two addresses; the US address is down, the EU one carries the load.
+    await page.setViewportSize({ width: 1440, height: 900 });
+    await page.addInitScript(
+      (t) => window.localStorage.setItem("gonzbd.theme", t),
+      theme,
+    );
+    await mockApi(page);
+    const endpoints = [
+      {
+        id: "e-us",
+        host: "news.provider.example",
+        port: 563,
+        tls: true,
+        label: "US",
+      },
+      {
+        id: "e-eu",
+        host: "eu.provider.example",
+        port: 443,
+        tls: true,
+        label: "EU",
+      },
+    ];
+    await page.route(/\/api\/v1\/servers$/, async (route) => {
+      if (route.request().method() !== "GET") return route.fallback();
+      await route.fulfill({
+        json: mockServers.map((s) =>
+          s.id === "s1"
+            ? {
+                ...s,
+                endpoints,
+                endpoint_mode: "failover",
+                endpoint_tuning: true,
+                endpoint_distinct_spools: false,
+              }
+            : s,
+        ),
+      });
+    });
+    const ep = (over: Record<string, unknown>) => ({
+      connections: 0,
+      bytes: 0,
+      articles_ok: 0,
+      articles_missing: 0,
+      articles_failed: 0,
+      latency_p95_ms: 0,
+      probe_ms: 0,
+      weight: 1,
+      replies: [],
+      errors_hour: 0,
+      position: 0,
+      using: false,
+      healthy: true,
+      ...over,
+    });
+    await page.route(/\/api\/v1\/servers\/s1\/stats$/, async (route) => {
+      await route.fulfill({
+        json: {
+          server_id: "s1",
+          bytes: 12_884_901_888,
+          articles_ok: 16000,
+          articles_missing: 52,
+          articles_failed: 9,
+          active_connections: 28,
+          throughput_bytes_per_sec: 52_428_800,
+          quota_used: 0,
+          quota_bytes: 0,
+          next_reset: "2026-06-01T00:00:00Z",
+          latency_p95_ms: 41,
+          bytes_today: 12_884_901_888,
+          missing_rate: 0.003,
+          recovered_articles: 0,
+          endpoint_mode: "failover",
+          endpoints: [
+            ep({
+              ...endpoints[0],
+              healthy: false,
+              down: {
+                since: "2026-05-01T14:00:00Z",
+                next_probe: "2026-05-01T15:05:00Z",
+                last_error: "connection refused",
+                consecutive_failures: 2,
+                probes_ok: 1,
+                flaps: 0,
+              },
+              bytes: 3_221_225_472,
+              articles_ok: 4000,
+              articles_missing: 40,
+              articles_failed: 9,
+            }),
+            ep({
+              ...endpoints[1],
+              position: 1,
+              using: true,
+              connections: 28,
+              bytes: 9_663_676_416,
+              articles_ok: 12000,
+              articles_missing: 12,
+              latency_p95_ms: 41,
+            }),
+          ],
+        },
+      });
+    });
+    await page.route(
+      /\/api\/v1\/servers\/s1\/endpoints\/tuning$/,
+      async (route) => {
+        await route.fulfill({
+          json: {
+            enabled: true,
+            order: ["e-us", "e-eu"],
+            can_undo: true,
+            decisions: [
+              {
+                id: 7,
+                at: "2026-05-01T15:00:00Z",
+                kind: "endpoint_order",
+                reason:
+                  "US moved ahead of EU: over the last 15 minutes (3 samples) EU had 6.2% errors in 1840 requests against 0.4% in 2210 on US (it takes a gap of 2.0 points)",
+                order_before: ["e-eu", "e-us"],
+                order_after: ["e-us", "e-eu"],
+                figures: [
+                  {
+                    id: "e-eu",
+                    label: "EU",
+                    requests: 1840,
+                    error_rate: 0.062,
+                    speed_bytes_per_sec: 0,
+                    downs: 0,
+                    down_seconds: 0,
+                  },
+                  {
+                    id: "e-us",
+                    label: "US",
+                    requests: 2210,
+                    error_rate: 0.004,
+                    speed_bytes_per_sec: 12_582_912,
+                    downs: 0,
+                    down_seconds: 0,
+                  },
+                ],
+                undone: false,
+              },
+            ],
+          },
+        });
+      },
+    );
+    await page.goto("/#/servers");
+    const card = page.getByRole("region", { name: "Primary provider" });
+    const block = card.getByTestId("endpoint-stats");
+    await expect(block).toBeVisible();
+    await expect(block.getByText("Down", { exact: true })).toBeVisible();
+    await expect(block.getByText("In use")).toBeVisible();
+    await expect(card.getByText("2 addresses, failover")).toBeVisible();
+    await expect(
+      page.getByRole("heading", { name: "Address order of Primary provider" }),
+    ).toBeVisible();
+    await expect(page.getByText(/US moved ahead of EU/)).toBeVisible();
+    await shot(page, "servers-endpoints", theme);
+    await audit(page);
+
+    await page.getByRole("button", { name: "Edit Primary provider" }).click();
+    const alt = page.getByRole("group", { name: "Alternative address 1" });
+    await expect(alt).toBeVisible();
+    await expect(alt.getByLabel("Host")).toHaveValue("eu.provider.example");
+    await expect(page.getByText("How the addresses are used")).toBeVisible();
+    await shot(page, "servers-endpoints-form", theme);
+    await audit(page);
+  });
+
   test(`servers / ${theme} the skip option sits under retention and is axe clean`, async ({
     page,
   }) => {
@@ -2808,4 +2988,110 @@ for (const theme of ["dark", "light"] as Theme[]) {
       ).toHaveValue("/data/usenet/complete");
     });
   }
+}
+
+// The user role (GONZBD-241, GONZBD-ADR-20): who owns each job, the categories a user may use, and
+// the narrow shell a user gets.
+const chip = (page: Page, owner: string) =>
+  page.locator(".gz-chip--owner", { hasText: owner }).first();
+
+const ownedQueue = (kind: "admin" | "user") => {
+  const rows = [
+    { owner_id: 2, owner: "alice" },
+    { owner_id: 3, owner: "bob" },
+    { owner_id: 0 },
+  ];
+  const jobs = (queueJobs as Record<string, unknown>[])
+    .slice(0, 3)
+    .map((j, i) => ({ ...j, ...rows[i] }));
+  return {
+    total: jobs.length,
+    limit: 50,
+    offset: 0,
+    jobs,
+    owners:
+      kind === "admin"
+        ? [
+            { id: 0, name: "" },
+            { id: 2, name: "alice" },
+            { id: 3, name: "bob" },
+          ]
+        : [],
+  };
+};
+
+for (const theme of ["dark", "light"] as Theme[]) {
+  test(`queue / ${theme} an admin sees who owns each job and filters by owner, and it is axe clean`, async ({
+    page,
+  }) => {
+    // An owner chip or a filter without a name, or one that fails contrast in either theme, fails here.
+    await open(page, theme, "#/queue");
+    const asked: string[] = [];
+    await page.route("**/api/v1/queue?*", (route) => {
+      asked.push(new URL(route.request().url()).search);
+      return route.fulfill({
+        status: 200,
+        contentType: "application/json",
+        body: JSON.stringify(ownedQueue("admin")),
+      });
+    });
+    await page.reload();
+    await expect(chip(page, "alice")).toBeVisible();
+    await expect(chip(page, "bob")).toBeVisible();
+    await expect(chip(page, "System")).toBeVisible();
+    await audit(page);
+    await shot(page, "queue-owners", theme);
+    await page.getByRole("combobox", { name: "Owner" }).selectOption("bob");
+    await expect
+      .poll(() => asked.some((s) => s.includes("owner=3")))
+      .toBe(true);
+  });
+
+  test(`queue / ${theme} a user has the queue, the history and the account, and it is axe clean`, async ({
+    page,
+  }) => {
+    // A pause-everything button, a settings page or an owner column a user cannot use, or an axe violation, fails here.
+    await open(page, theme, "#/queue", "user");
+    await page.route("**/api/v1/queue?*", (route) =>
+      route.fulfill({
+        status: 200,
+        contentType: "application/json",
+        body: JSON.stringify(ownedQueue("user")),
+      }),
+    );
+    await page.reload();
+    const nav = page.getByRole("navigation").first();
+    await expect(nav.getByText("Queue", { exact: true })).toBeVisible();
+    await expect(nav.getByText("History", { exact: true })).toBeVisible();
+    await expect(nav.getByText("Account", { exact: true })).toBeVisible();
+    await expect(nav.getByText("Settings", { exact: true })).toHaveCount(0);
+    await expect(nav.getByText("Servers", { exact: true })).toHaveCount(0);
+    await expect(page.getByRole("button", { name: "Pause all" })).toHaveCount(
+      0,
+    );
+    await expect(page.getByRole("combobox", { name: "Owner" })).toHaveCount(0);
+    await expect(page.getByText("User", { exact: true })).toBeVisible();
+    await audit(page);
+    await shot(page, "queue-user", theme);
+    await page.goto("/#/servers");
+    await expect(page).toHaveURL(/#\/queue$/);
+  });
+
+  test(`settings users / ${theme} the user role with the categories it may use is axe clean`, async ({
+    page,
+  }) => {
+    // A category list without labels, or a role the dialog does not offer, fails here.
+    await open(page, theme, "#/settings/users");
+    await page.getByRole("button", { name: "Invite user" }).click();
+    const invite = page.getByRole("dialog", { name: "Invite user" });
+    await invite.getByLabel("Role").selectOption("user");
+    await expect(
+      invite.getByRole("group", { name: "Categories they may use" }),
+    ).toBeVisible();
+    await expect(
+      invite.getByRole("checkbox", { name: "No category (the default)" }),
+    ).toBeChecked();
+    await audit(page);
+    await shot(page, "users-invite-user-role", theme);
+  });
 }

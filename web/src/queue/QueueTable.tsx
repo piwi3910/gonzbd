@@ -20,6 +20,7 @@ import {
   useSpeedMode,
 } from "../format.ts";
 import { hrefFor, navigate } from "../router.ts";
+import { OwnerChip } from "../ui/owner.tsx";
 import type { QueueActions } from "./useQueueActions.tsx";
 import {
   ago,
@@ -45,6 +46,8 @@ interface Props {
   /** Rows can be dragged to a new place (only when shown in queue order). */
   sortable: boolean;
   caption: string;
+  /** Show who owns each job: more than one person has jobs here (GONZBD-241). */
+  showOwner?: boolean;
 }
 
 const stageLabel = (s: JobState): string => {
@@ -203,6 +206,7 @@ export function QueueTable({
   actions,
   sortable,
   caption,
+  showOwner = false,
 }: Props) {
   useSpeedMode();
   const last = useRef<string | null>(null);
@@ -510,9 +514,10 @@ export function QueueTable({
                     {j.category && (
                       <span className="gz-chip">{j.category}</span>
                     )}
+                    {showOwner && <OwnerChip job={j} />}
                     {n.map((x, i) => (
                       <span key={i}>
-                        {i > 0 || j.category ? " · " : ""}
+                        {i > 0 || j.category || showOwner ? " · " : ""}
                         <span
                           className={x.warn ? "gz-warn" : undefined}
                           title={x.title}

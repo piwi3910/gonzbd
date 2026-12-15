@@ -1,12 +1,14 @@
 package auth
 
 import (
+	"context"
 	"errors"
 	"net/http"
 	"net/url"
 	"strings"
 
 	"github.com/piwi3910/gonzbd/internal/apikeys"
+	"github.com/piwi3910/gonzbd/internal/owner"
 )
 
 // The MCP endpoint (GONZBD-209) lives outside /api/v1, so the middleware does not see it: it
@@ -24,17 +26,33 @@ var mcpScopes = map[apikeys.Scope]bool{
 // of any scope passes (the tools only read); a per-app key passes with the mcp, read_only, full
 // or main scope. A plugin's key never does.
 func (s *Service) AuthorizeMCP(w http.ResponseWriter, r *http.Request) (Credential, bool) {
+	p, ok := s.authorizeMCP(w, r)
+	return p.cred, ok
+}
+
+// AuthorizeMCPContext is AuthorizeMCP for the endpoint that must know who the caller acts for: it
+// returns the request's context with the actor in it (GONZBD-241), so that what the tools read is
+// limited to the jobs a user owns.
+func (s *Service) AuthorizeMCPContext(w http.ResponseWriter, r *http.Request) (context.Context, bool) {
+	p, ok := s.authorizeMCP(w, r)
+	if !ok {
+		return nil, false
+	}
+	return owner.With(r.Context(), p.actor()), true
+}
+
+func (s *Service) authorizeMCP(w http.ResponseWriter, r *http.Request) (principal, bool) {
 	ip := clientIP(r)
 	secret := ""
 	if h := r.Header.Get("Authorization"); len(h) > 7 && strings.EqualFold(h[:7], "bearer ") {
 		secret = strings.TrimSpace(h[7:])
 	}
-	deny := func(code int, msg string) (Credential, bool) {
+	deny := func(code int, msg string) (principal, bool) {
 		if code == http.StatusUnauthorized {
 			w.Header().Set("WWW-Authenticate", `Bearer realm="gonzbd"`)
 		}
 		writeError(w, code, msg)
-		return Credential{}, false
+		return principal{}, false
 	}
 	if secret == "" {
 		return deny(http.StatusUnauthorized, "send the token or key as Authorization: Bearer")
@@ -72,7 +90,7 @@ func (s *Service) AuthorizeMCP(w http.ResponseWriter, r *http.Request) (Credenti
 		return deny(http.StatusForbidden, "this token may not read")
 	}
 	s.touchCredential(r, p, ip)
-	return p.cred, true
+	return p, true
 }
 
 // OriginAllowed is the Origin check the MCP transport requires (DNS rebinding): a request

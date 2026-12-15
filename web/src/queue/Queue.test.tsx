@@ -1325,3 +1325,98 @@ describe("Disk full panel", () => {
     expect(window.location.hash).toBe("#/settings/storage");
   });
 });
+
+describe("Queue owners (GONZBD-241)", () => {
+  const owned = (owners = true) => ({
+    ...queueList([
+      queueJob("a", { owner_id: 2, owner: "alice" }),
+      queueJob("b", { owner_id: 3, owner: "bob" }),
+      queueJob("c", { owner_id: 0 }),
+    ]),
+    owners: owners
+      ? [
+          { id: 0, name: "" },
+          { id: 2, name: "alice" },
+          { id: 3, name: "bob" },
+        ]
+      : [],
+  });
+
+  it("shows who owns each job and filters the queue by owner", async () => {
+    const api = setup({ "GET /api/v1/queue": owned() });
+    const r = await screen.findByRole("link", { name: "Show a" });
+    expect(within(r.closest("tr")!).getByText("alice")).toBeTruthy();
+    expect(within(row("Show b")).getByText("bob")).toBeTruthy();
+    // The jobs no person added belong to the system.
+    expect(within(row("Show c")).getByText("System")).toBeTruthy();
+    await userEvent.selectOptions(
+      screen.getByRole("combobox", { name: "Owner" }),
+      "bob",
+    );
+    await waitFor(() =>
+      expect(
+        gets(api.calls).some(
+          (c) => new URLSearchParams(c.search).get("owner") === "3",
+        ),
+      ).toBe(true),
+    );
+    await userEvent.selectOptions(
+      screen.getByRole("combobox", { name: "Owner" }),
+      "System",
+    );
+    await waitFor(() =>
+      expect(
+        gets(api.calls).some(
+          (c) => new URLSearchParams(c.search).get("owner") === "system",
+        ),
+      ).toBe(true),
+    );
+  });
+
+  it("offers neither the owner nor a filter when one person has every job", async () => {
+    setup({
+      "GET /api/v1/queue": {
+        ...owned(false),
+        owners: [{ id: 1, name: "admin" }],
+      },
+    });
+    await screen.findByRole("link", { name: "Show a" });
+    expect(screen.queryByRole("combobox", { name: "Owner" })).toBeNull();
+    expect(within(row("Show a")).queryByText("alice")).toBeNull();
+  });
+});
+
+describe("Queue for the user role (GONZBD-ADR-20)", () => {
+  it("has the queue, the history and the account, and no pause of everything", async () => {
+    const api = mockApi({
+      "GET /api/v1/queue": {
+        ...queueList([queueJob("a", { owner_id: 2, owner: "alice" })]),
+        owners: [],
+      },
+      "GET /api/v1/queue/summary": queueSummary({ total: 1 }),
+      "GET /api/v1/status": idleStatus,
+      "GET /api/v1/categories": { categories: [{ name: "*" }] },
+    });
+    vi.stubGlobal("fetch", api.fetch);
+    render(
+      <Shell
+        session={{ ...session, role: "user", userId: 2 }}
+        onLogout={() => undefined}
+      />,
+    );
+    await screen.findByRole("link", { name: "Show a" });
+    const nav = screen.getByRole("navigation", { name: /main|primary/i });
+    expect(within(nav).getByText("Queue")).toBeTruthy();
+    expect(within(nav).getByText("History")).toBeTruthy();
+    expect(within(nav).getByText("Account")).toBeTruthy();
+    for (const hidden of ["Servers", "Settings", "Dashboard", "Statistics"])
+      expect(within(nav).queryByText(hidden)).toBeNull();
+    expect(screen.queryByRole("button", { name: /Pause all/ })).toBeNull();
+    // A page that is not theirs sends them to the queue.
+    window.location.hash = "#/settings";
+    await waitFor(() => expect(window.location.hash).toBe("#/queue"));
+    expect(screen.queryByRole("combobox", { name: "Owner" })).toBeNull();
+    // The shell never asks for what the server refuses them.
+    expect(api.calls.some((c) => c.path === "/api/v1/users")).toBe(false);
+  });
+});

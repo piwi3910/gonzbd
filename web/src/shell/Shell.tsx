@@ -9,7 +9,9 @@ import {
 import { Bell, Toasts, useActivityFeed } from "../activity/Bell.tsx";
 import { FeedContext } from "../activity/hooks.ts";
 import { api, type SessionState } from "../api/client.ts";
+import { isUserRole, SessionContext, USER_ROUTES } from "../auth/session.ts";
 import { AddNzb } from "../add/AddNzb.tsx";
+import { ShareTarget } from "../add/ShareTarget.tsx";
 import { addedToast } from "../add/addedToast.ts";
 import type { ServerEntry, Status } from "../api/types.ts";
 import {
@@ -84,9 +86,15 @@ interface Props {
 export function Shell({ session, onLogout }: Props) {
   useSpeedMode();
   const live = useEventStream();
-  const feed = useActivityFeed(live);
+  const limited = isUserRole(session);
+  const feed = useActivityFeed(live, !limited);
   useTabStatus(live, session.username);
   const { route, param } = useLocation();
+  // An account of the user role has the queue, the history and its own sign-in, nothing else
+  // (GONZBD-ADR-20); the server refuses the rest, so the shell does not offer it.
+  useEffect(() => {
+    if (limited && !USER_ROUTES.has(route)) navigate("queue");
+  }, [limited, route]);
   const pluginList = usePlugins();
   const lang = useLanguage();
   const prefsCtl = usePrefsState();
@@ -128,6 +136,11 @@ export function Shell({ session, onLogout }: Props) {
     setIncoming(i);
     if (!adding) navigate("add");
   }, !adding);
+  // The system share sheet (GONZBD-240) opens Add download the same way.
+  const onShare = useCallback((i: Incoming) => {
+    setIncoming(i);
+    navigate("add");
+  }, []);
 
   // Speed ages out when a job stops reporting; a 1 s tick re-evaluates it.
   useEffect(() => {
@@ -156,10 +169,11 @@ export function Shell({ session, onLogout }: Props) {
   // Servers for the sidebar footer, and queue problems for the activity badge.
   useEffect(() => {
     let alive = true;
-    api<ServerEntry[]>("/api/v1/servers").then(
-      (s) => alive && setServers(Array.isArray(s) ? s : []),
-      () => undefined,
-    );
+    if (!limited)
+      api<ServerEntry[]>("/api/v1/servers").then(
+        (s) => alive && setServers(Array.isArray(s) ? s : []),
+        () => undefined,
+      );
     fetchQueue(200, 0).then(
       (q) =>
         alive &&
@@ -169,7 +183,7 @@ export function Shell({ session, onLogout }: Props) {
     return () => {
       alive = false;
     };
-  }, [live.refetchTick, route]);
+  }, [live.refetchTick, route, limited]);
   const ids = useMemo(
     () => servers.filter((s) => s.enabled && s.id).map((s) => s.id as string),
     [servers],
@@ -186,7 +200,9 @@ export function Shell({ session, onLogout }: Props) {
   // Keep the document title in step and hand focus to the new view on navigation.
   const info = infoFor(route);
   const instance = useInstanceName();
-  useEffect(() => loadInstanceName(), []);
+  useEffect(() => {
+    if (!limited) loadInstanceName();
+  }, [limited]);
   useEffect(() => {
     setBaseTitle(`${info.label} · ${instance}`);
     setNavOpen(false);
@@ -209,7 +225,7 @@ export function Shell({ session, onLogout }: Props) {
 
   const paused = status?.downloads_paused ?? false;
   const togglePause = useCallback(async () => {
-    if (!status) return;
+    if (!status || limited) return;
     setStatusError("");
     try {
       setStatus(await setDownloadsPaused(!status.downloads_paused));
@@ -218,17 +234,21 @@ export function Shell({ session, onLogout }: Props) {
         e instanceof Error ? e.message : t("shell.app.pauseStateError"),
       );
     }
-  }, [status]);
-  const pauseFor = useCallback(async (minutes: number) => {
-    setStatusError("");
-    try {
-      setStatus(await pauseForMinutes(minutes));
-    } catch (e) {
-      setStatusError(
-        e instanceof Error ? e.message : t("shell.app.pauseStateError"),
-      );
-    }
-  }, []);
+  }, [status, limited]);
+  const pauseFor = useCallback(
+    async (minutes: number) => {
+      if (limited) return;
+      setStatusError("");
+      try {
+        setStatus(await pauseForMinutes(minutes));
+      } catch (e) {
+        setStatusError(
+          e instanceof Error ? e.message : t("shell.app.pauseStateError"),
+        );
+      }
+    },
+    [limited],
+  );
   const setLimit = useCallback(async (u: LimitUpdate) => {
     setStatusError("");
     try {
@@ -265,7 +285,9 @@ export function Shell({ session, onLogout }: Props) {
     route === "plugin"
       ? (plugin.find((m) => m.param === param)?.id ?? navFor(route))
       : navFor(route);
-  const items: NavItem[] = NAV.map((n) => ({
+  const items: NavItem[] = NAV.filter(
+    (n) => !limited || n.route === "queue" || n.route === "history",
+  ).map((n) => ({
     id: n.route,
     label: n.label,
     icon: n.icon,
@@ -278,249 +300,287 @@ export function Shell({ session, onLogout }: Props) {
         : undefined,
   }));
   // The pages plugins put in the main navigation come before Settings, which stays last.
-  items.splice(
-    items.length - 1,
-    0,
-    ...plugin.map((m) => ({
-      id: m.id,
-      label: pick(m.label, lang),
-      icon: m.icon,
-      href: hrefFor("plugin", m.param),
-    })),
-  );
+  if (limited) {
+    // A user's own sign-in and tokens are the one page besides the queue and the history.
+    items.push({
+      id: "api",
+      label: t("app.route.account"),
+      icon: "user-round",
+      href: hrefFor("api"),
+    });
+  } else {
+    items.splice(
+      items.length - 1,
+      0,
+      ...plugin.map((m) => ({
+        id: m.id,
+        label: pick(m.label, lang),
+        icon: m.icon,
+        href: hrefFor("plugin", m.param),
+      })),
+    );
+  }
   const lost =
     lostAt == null ? undefined : Math.max(0, Math.round((now - lostAt) / 1000));
 
   if (route === "setup") return <Setup username={session.username} />;
 
   return (
-    <PrefsContext.Provider value={prefsCtl}>
-      <LiveContext.Provider value={live}>
-        <FeedContext.Provider value={feed}>
-          <a className="skip-link" href="#main" onClick={skip}>
-            {t("shell.app.skipToMain")}
-          </a>
-          <div className={"gz-app" + (mobile ? " gz-app--mobile" : "")}>
-            <div className={"gz-side" + (navOpen ? " gz-side--open" : "")}>
-              <Sidebar
-                brand={
-                  <a className="gz-brand" href={hrefFor("dashboard")}>
-                    <img src={logo} alt="" />
-                    <span>gonzbd</span>
-                  </a>
-                }
-                items={items}
-                active={active}
-                onSelect={() => setNavOpen(false)}
-                status={
-                  servers.length === 0
-                    ? t("shell.app.noServers")
-                    : t("shell.app.serversUp", {
-                        up,
-                        total: servers.length,
-                      })
-                }
-                user={{
-                  name: session.username,
-                  role:
-                    session.role === "viewer"
-                      ? t("shell.app.roleViewer")
-                      : t("shell.app.roleAdmin"),
-                }}
-                onSignOut={onLogout}
-              />
-            </div>
-            {navOpen && (
-              <div
-                className="gz-scrim"
-                aria-hidden="true"
-                onClick={() => setNavOpen(false)}
-              />
-            )}
-            <div className="gz-main">
-              {mobile && route !== "job" && (
-                <div className="gz-mtop">
-                  <a className="gz-mtop__brand" href={hrefFor("dashboard")}>
-                    <img src={logo} alt="" />
-                    <span className="gz-mtop__name">{instance}</span>
-                  </a>
-                  <div className="gz-mtop__right">
+    <SessionContext.Provider value={session}>
+      <PrefsContext.Provider value={prefsCtl}>
+        <LiveContext.Provider value={live}>
+          <FeedContext.Provider value={feed}>
+            <a className="skip-link" href="#main" onClick={skip}>
+              {t("shell.app.skipToMain")}
+            </a>
+            <div className={"gz-app" + (mobile ? " gz-app--mobile" : "")}>
+              <div className={"gz-side" + (navOpen ? " gz-side--open" : "")}>
+                <Sidebar
+                  brand={
+                    <a className="gz-brand" href={hrefFor("dashboard")}>
+                      <img src={logo} alt="" />
+                      <span>gonzbd</span>
+                    </a>
+                  }
+                  items={items}
+                  active={active}
+                  onSelect={() => setNavOpen(false)}
+                  status={
+                    servers.length === 0
+                      ? t("shell.app.noServers")
+                      : t("shell.app.serversUp", {
+                          up,
+                          total: servers.length,
+                        })
+                  }
+                  user={{
+                    name: session.username,
+                    role:
+                      session.role === "viewer"
+                        ? t("shell.app.roleViewer")
+                        : session.role === "user"
+                          ? t("shell.app.roleUser")
+                          : t("shell.app.roleAdmin"),
+                  }}
+                  onSignOut={onLogout}
+                />
+              </div>
+              {navOpen && (
+                <div
+                  className="gz-scrim"
+                  aria-hidden="true"
+                  onClick={() => setNavOpen(false)}
+                />
+              )}
+              <div className="gz-main">
+                {mobile && route !== "job" && (
+                  <div className="gz-mtop">
+                    <a className="gz-mtop__brand" href={hrefFor("dashboard")}>
+                      <img src={logo} alt="" />
+                      <span className="gz-mtop__name">{instance}</span>
+                    </a>
+                    <div className="gz-mtop__right">
+                      <IconButton
+                        icon="search"
+                        label={t("shell.app.search")}
+                        onClick={() => setPalette(true)}
+                      />
+                      {!limited && <Bell feed={feed} />}
+                    </div>
+                  </div>
+                )}
+                {!mobile && (
+                  <Topbar
+                    crumbs={[
+                      instance,
+                      ...(limited && route === "api"
+                        ? [t("app.route.account")]
+                        : crumbsFor(route, param)),
+                    ]}
+                  >
+                    <IconButton
+                      className="gz-menu-btn"
+                      icon="menu"
+                      label={t("shell.app.openNavigation")}
+                      aria-expanded={navOpen}
+                      onClick={() => setNavOpen((o) => !o)}
+                    />
+                    <div
+                      className="gz-status"
+                      role="group"
+                      aria-label={t("shell.app.downloadStatus")}
+                    >
+                      <span className="gz-mono gz-speed">
+                        <Icon name="arrow-down" size={14} />
+                        {paused
+                          ? status?.pause_until
+                            ? t("shell.app.pausedUntil", {
+                                time: hhmm(status.pause_until),
+                              })
+                            : t("shell.app.paused")
+                          : formatSpeed(speed)}
+                      </span>
+                      {prefsCtl.prefs.show_resources && !limited && (
+                        <ResourceReadout />
+                      )}
+                      {status && !limited && (
+                        <DropdownMenu
+                          align="end"
+                          trigger={
+                            <Button
+                              variant="secondary"
+                              size="sm"
+                              icon="gauge"
+                              iconRight="chevron-down"
+                              aria-haspopup="menu"
+                              title={t("shell.app.changeLimit")}
+                            >
+                              {limitLabel(status)}
+                            </Button>
+                          }
+                          items={limitMenuItems(status, {
+                            set: (u) => void setLimit(u),
+                            custom: () => setCustomLimit(true),
+                          })}
+                        />
+                      )}
+                      {reconnecting && (
+                        <span role="status" className="gz-mono gz-reconnecting">
+                          {t("shell.app.reconnecting")}
+                        </span>
+                      )}
+                    </div>
                     <IconButton
                       icon="search"
-                      label={t("shell.app.search")}
+                      label={t("shell.app.searchShortcut")}
                       onClick={() => setPalette(true)}
                     />
-                    <Bell feed={feed} />
-                  </div>
-                </div>
-              )}
-              {!mobile && (
-                <Topbar crumbs={[instance, ...crumbsFor(route, param)]}>
-                  <IconButton
-                    className="gz-menu-btn"
-                    icon="menu"
-                    label={t("shell.app.openNavigation")}
-                    aria-expanded={navOpen}
-                    onClick={() => setNavOpen((o) => !o)}
-                  />
-                  <div
-                    className="gz-status"
-                    role="group"
-                    aria-label={t("shell.app.downloadStatus")}
-                  >
-                    <span className="gz-mono gz-speed">
-                      <Icon name="arrow-down" size={14} />
-                      {paused
-                        ? status?.pause_until
-                          ? t("shell.app.pausedUntil", {
-                              time: hhmm(status.pause_until),
-                            })
-                          : t("shell.app.paused")
-                        : formatSpeed(speed)}
-                    </span>
-                    {prefsCtl.prefs.show_resources && <ResourceReadout />}
-                    {status && (
+                    {!limited && <Bell feed={feed} />}
+                    <IconButton
+                      icon={theme === "dark" ? "sun" : "moon"}
+                      label={t("shell.app.switchTheme")}
+                      onClick={toggle}
+                    />
+                    {limited ? null : paused ? (
+                      <Button
+                        variant="secondary"
+                        size="sm"
+                        icon="play"
+                        title={t("shell.app.resumeAllTitle")}
+                        onClick={() => void togglePause()}
+                      >
+                        {t("shell.app.resumeAll")}
+                      </Button>
+                    ) : (
                       <DropdownMenu
                         align="end"
                         trigger={
                           <Button
                             variant="secondary"
                             size="sm"
-                            icon="gauge"
+                            icon="pause"
                             iconRight="chevron-down"
+                            disabled={!status}
                             aria-haspopup="menu"
-                            title={t("shell.app.changeLimit")}
+                            title={t("shell.app.pauseAllTitle")}
                           >
-                            {limitLabel(status)}
+                            {t("shell.app.pauseAll")}
                           </Button>
                         }
-                        items={limitMenuItems(status, {
-                          set: (u) => void setLimit(u),
-                          custom: () => setCustomLimit(true),
+                        items={pauseMenuItems({
+                          pauseFor: (m) => void pauseFor(m),
+                          custom: () => setCustom(true),
                         })}
                       />
                     )}
-                    {reconnecting && (
-                      <span role="status" className="gz-mono gz-reconnecting">
-                        {t("shell.app.reconnecting")}
-                      </span>
-                    )}
-                  </div>
-                  <IconButton
-                    icon="search"
-                    label={t("shell.app.searchShortcut")}
-                    onClick={() => setPalette(true)}
-                  />
-                  <Bell feed={feed} />
-                  <IconButton
-                    icon={theme === "dark" ? "sun" : "moon"}
-                    label={t("shell.app.switchTheme")}
-                    onClick={toggle}
-                  />
-                  {paused ? (
-                    <Button
-                      variant="secondary"
-                      size="sm"
-                      icon="play"
-                      title={t("shell.app.resumeAllTitle")}
-                      onClick={() => void togglePause()}
-                    >
-                      {t("shell.app.resumeAll")}
+                    <Button size="sm" icon="plus" onClick={addNzb}>
+                      {t("shell.app.addNzb")}
                     </Button>
-                  ) : (
-                    <DropdownMenu
-                      align="end"
-                      trigger={
-                        <Button
-                          variant="secondary"
-                          size="sm"
-                          icon="pause"
-                          iconRight="chevron-down"
-                          disabled={!status}
-                          aria-haspopup="menu"
-                          title={t("shell.app.pauseAllTitle")}
-                        >
-                          {t("shell.app.pauseAll")}
-                        </Button>
-                      }
-                      items={pauseMenuItems({
-                        pauseFor: (m) => void pauseFor(m),
-                        custom: () => setCustom(true),
-                      })}
+                  </Topbar>
+                )}
+                <main id="main" ref={main} tabIndex={-1} className="gz-content">
+                  {reconnecting && (
+                    <OfflineBanner
+                      seconds={lost}
+                      onRetry={() => window.location.reload()}
                     />
                   )}
-                  <Button size="sm" icon="plus" onClick={addNzb}>
-                    {t("shell.app.addNzb")}
-                  </Button>
-                </Topbar>
-              )}
-              <main id="main" ref={main} tabIndex={-1} className="gz-content">
-                {reconnecting && (
-                  <OfflineBanner
-                    seconds={lost}
-                    onRetry={() => window.location.reload()}
+                  {statusError && (
+                    <Alert tone="bad" title={t("shell.app.statusError")}>
+                      {statusError}
+                    </Alert>
+                  )}
+                  {added && <Alert tone="good" title={added} />}
+                  <Page
+                    route={
+                      // The redirect of the effect above has not happened yet on the first render.
+                      limited && !USER_ROUTES.has(route)
+                        ? "queue"
+                        : adding
+                          ? behind.current.route
+                          : route
+                    }
+                    param={adding ? behind.current.param : param}
+                  />
+                </main>
+                {mobile && (
+                  <BottomNav
+                    route={route}
+                    onSignOut={onLogout}
+                    limited={limited}
                   />
                 )}
-                {statusError && (
-                  <Alert tone="bad" title={t("shell.app.statusError")}>
-                    {statusError}
-                  </Alert>
-                )}
-                {added && <Alert tone="good" title={added} />}
-                <Page
-                  route={adding ? behind.current.route : route}
-                  param={adding ? behind.current.param : param}
-                />
-              </main>
-              {mobile && <BottomNav route={route} onSignOut={onLogout} />}
+              </div>
             </div>
-          </div>
-          <CommandMenu
-            open={palette}
-            onClose={() => setPalette(false)}
-            paused={paused}
-            togglePause={() => void togglePause()}
-            addNzb={addNzb}
-            toggleTheme={toggle}
-            showShortcuts={showShortcuts}
-          />
-          {adding && (
-            <AddNzb
-              open
-              incoming={incoming}
-              onIncomingUsed={() => setIncoming(null)}
-              onClose={() =>
-                navigate(behind.current.route, behind.current.param)
-              }
-              onAdded={(n, paused, refused) =>
-                setAdded(addedToast(n, paused, refused))
+            <CommandMenu
+              open={palette}
+              onClose={() => setPalette(false)}
+              paused={paused}
+              limited={limited}
+              togglePause={() => void togglePause()}
+              addNzb={addNzb}
+              toggleTheme={toggle}
+              showShortcuts={showShortcuts}
+            />
+            <ShareTarget onShare={onShare} />
+            {adding && (
+              <AddNzb
+                open
+                incoming={incoming}
+                onIncomingUsed={() => setIncoming(null)}
+                onClose={() =>
+                  navigate(behind.current.route, behind.current.param)
+                }
+                onAdded={(n, paused, refused) =>
+                  setAdded(addedToast(n, paused, refused))
+                }
+              />
+            )}
+            <ShortcutsDialog open={help} onClose={() => setHelp(false)} />
+            <CustomPauseDialog
+              open={custom}
+              onClose={() => setCustom(false)}
+              onPause={(m) => void pauseFor(m)}
+            />
+            <CustomLimitDialog
+              open={customLimit}
+              onClose={() => setCustomLimit(false)}
+              onSet={(u) => void setLimit(u)}
+            />
+            <Toasts
+              feed={feed}
+              extra={
+                tunerToasts || updateToast ? (
+                  <>
+                    {tunerToasts}
+                    {updateToast}
+                  </>
+                ) : null
               }
             />
-          )}
-          <ShortcutsDialog open={help} onClose={() => setHelp(false)} />
-          <CustomPauseDialog
-            open={custom}
-            onClose={() => setCustom(false)}
-            onPause={(m) => void pauseFor(m)}
-          />
-          <CustomLimitDialog
-            open={customLimit}
-            onClose={() => setCustomLimit(false)}
-            onSet={(u) => void setLimit(u)}
-          />
-          <Toasts
-            feed={feed}
-            extra={
-              tunerToasts || updateToast ? (
-                <>
-                  {tunerToasts}
-                  {updateToast}
-                </>
-              ) : null
-            }
-          />
-        </FeedContext.Provider>
-      </LiveContext.Provider>
-    </PrefsContext.Provider>
+          </FeedContext.Provider>
+        </LiveContext.Provider>
+      </PrefsContext.Provider>
+    </SessionContext.Provider>
   );
 }

@@ -31,10 +31,19 @@ export const useLive = () => useContext(LiveContext);
 
 function parse(name: "hello" | "batch", raw: string): StreamEvent | null {
   try {
-    const d = JSON.parse(raw) as { seq?: unknown; gap?: unknown; items?: unknown };
+    const d = JSON.parse(raw) as {
+      seq?: unknown;
+      gap?: unknown;
+      items?: unknown;
+    };
     if (typeof d.seq !== "number") return null;
-    if (name === "hello") return { type: "hello", seq: d.seq, gap: d.gap === true };
-    return { type: "batch", seq: d.seq, items: Array.isArray(d.items) ? d.items : [] };
+    if (name === "hello")
+      return { type: "hello", seq: d.seq, gap: d.gap === true };
+    return {
+      type: "batch",
+      seq: d.seq,
+      items: Array.isArray(d.items) ? d.items : [],
+    };
   } catch {
     return null;
   }
@@ -73,7 +82,9 @@ export function useEventStream(): LiveView {
         attempt = 0;
         handle(parse("hello", (e as MessageEvent<string>).data));
       });
-      es.addEventListener("batch", (e) => handle(parse("batch", (e as MessageEvent<string>).data)));
+      es.addEventListener("batch", (e) =>
+        handle(parse("batch", (e as MessageEvent<string>).data)),
+      );
       es.onerror = () => {
         es?.close();
         if (stopped) return;

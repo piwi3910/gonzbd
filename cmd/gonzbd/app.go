@@ -44,6 +44,7 @@ import (
 	"github.com/piwi3910/gonzbd/internal/metrics"
 	"github.com/piwi3910/gonzbd/internal/nntp"
 	"github.com/piwi3910/gonzbd/internal/outbound"
+	"github.com/piwi3910/gonzbd/internal/owner"
 	"github.com/piwi3910/gonzbd/internal/par2state"
 	"github.com/piwi3910/gonzbd/internal/passwordsrc"
 	"github.com/piwi3910/gonzbd/internal/plugins"
@@ -103,9 +104,10 @@ type app struct {
 	du      *directunpack.Manager
 	links   *hardlink.Manager
 	intake  *intake.Service
-	plugins *plugins.Manager // GONZBD-197
-	diag    *diagnose.Runner // GONZBD-83
-	tuner   *tuning.Tuner    // adaptive connection tuning (GONZBD-77..79)
+	plugins *plugins.Manager      // GONZBD-197
+	diag    *diagnose.Runner      // GONZBD-83
+	tuner   *tuning.Tuner         // adaptive connection tuning (GONZBD-77..79)
+	etuner  *tuning.EndpointTuner // endpoint order tuning (GONZBD-247)
 	wg      sync.WaitGroup
 	sup     *worker.Supervisor
 	folders *storage.Folders   // live storage settings (GONZBD-153)
@@ -246,9 +248,49 @@ func (a *accountLimiters) set(id string, n int) *nntp.AccountLimiter {
 	return l
 }
 
-// newFetcher builds the production fetcher for a server: an nntp.Pool.
-func newFetcher(acc *accountLimiters, logger *slog.Logger) func(servers.Server) (dl.Fetcher, int, io.Closer) {
+// stopper closes a fetcher and stops what runs beside it.
+type stopper struct {
+	io.Closer
+	stop context.CancelFunc
+}
+
+func (s stopper) Close() error {
+	s.stop()
+	return s.Closer.Close()
+}
+
+// newEndpointSet builds the fetcher of a server with several endpoints
+// (GONZBD-247): one pool per endpoint inside the server's one connection
+// ceiling, and the probes of the endpoints that are down.
+func newEndpointSet(s servers.Server, acc *accountLimiters, logger *slog.Logger, onEvent func(servers.Server, nntp.EndpointEvent)) (dl.Fetcher, int, io.Closer) {
+	depth := max(1, s.PipelineDepth)
+	eps := make([]nntp.Endpoint, 0, len(s.Endpoints))
+	for _, e := range s.Endpoints {
+		eps = append(eps, nntp.Endpoint{ID: e.ID, Label: e.Label, Host: e.Host, Port: e.Port, TLS: e.TLS})
+	}
+	set := nntp.NewEndpointSet(nntp.EndpointOptions{
+		Base: nntp.Config{
+			Username: s.Username, Password: s.Password,
+			IPVersion: s.IPNumber(), Proxy: s.EffectiveProxy,
+			DialTimeout: 30 * time.Second, IOTimeout: 60 * time.Second,
+		},
+		Endpoints: eps, MaxConns: s.MaxConns, PipelineDepth: depth, Account: acc.get(s),
+		Mode: s.Mode(), DistinctSpools: s.DistinctSpools(),
+		Logger:  logger.With("server", s.Name),
+		OnEvent: func(ev nntp.EndpointEvent) { onEvent(s, ev) },
+	})
+	ctx, cancel := context.WithCancel(context.Background())
+	go set.Run(ctx)
+	return set, s.MaxConns * depth, stopper{Closer: set, stop: cancel}
+}
+
+// newFetcher builds the production fetcher for a server: an nntp.Pool, or an
+// nntp.EndpointSet for a server with several endpoints.
+func newFetcher(acc *accountLimiters, logger *slog.Logger, onEvent func(servers.Server, nntp.EndpointEvent)) func(servers.Server) (dl.Fetcher, int, io.Closer) {
 	return func(s servers.Server) (dl.Fetcher, int, io.Closer) {
+		if len(s.Endpoints) > 1 {
+			return newEndpointSet(s, acc, logger, onEvent)
+		}
 		depth := max(1, s.PipelineDepth)
 		p := nntp.NewPool(nntp.Config{
 			Host: s.Host, Port: s.Port, TLS: s.TLS,
@@ -330,8 +372,9 @@ func start(ctx context.Context, cfg config.Config, st *store.Store, srv *httpser
 			logger.Warn("ignoring the stored news server proxy", "err", err)
 		}
 	}
+	endpointEvent := func(servers.Server, nntp.EndpointEvent) {} // set once the activity log exists (GONZBD-247)
 	mgr := servers.NewManager(servers.NewRepo(st), servers.ManagerOptions{
-		NewFetcher:  newFetcher(limiters, logger),
+		NewFetcher:  newFetcher(limiters, logger, func(s servers.Server, ev nntp.EndpointEvent) { endpointEvent(s, ev) }),
 		SyncAccount: func(id string, n int) { limiters.set(id, n) },
 		Logger:      logger,
 		NewsProxy:   newsProxy.Get,
@@ -567,6 +610,22 @@ func start(ctx context.Context, cfg config.Config, st *store.Store, srv *httpser
 	}
 	mgr.SetTuner(a.tuner)
 	// END adaptive tuning
+	// BEGIN server endpoints (GONZBD-247)
+	// A server's endpoints going down or coming back, and the tuner moving one
+	// to the front, are activity entries: one per transition, never per article.
+	endpointEvent = func(s servers.Server, ev nntp.EndpointEvent) { actv.endpointEvent(s, ev) }
+	a.etuner = tuning.NewEndpointTuner(mgr.EndpointSource(), tuning.NewRepo(st), tuning.EndpointConfig{
+		Logger: logger,
+		OnDecision: func(sv tuning.EndpointServer, d tuning.EndpointDecision) {
+			actv.endpointDecision(sv, d)
+			bus.Publish("tuner", sv.ID, d)
+		},
+	})
+	if err := a.etuner.Load(ctx); err != nil {
+		return nil, fmt.Errorf("load endpoint tuning state: %w", err)
+	}
+	mgr.SetEndpointTuner(a.etuner)
+	// END server endpoints
 	ctl := &controller{Engine: eng, pipe: a.pipe, du: du, links: links}
 	if err := applySettings(ctx, sets, ctl); err != nil {
 		return nil, err
@@ -646,6 +705,7 @@ func start(ctx context.Context, cfg config.Config, st *store.Store, srv *httpser
 	var checkOnIntake func(job.Job) // set once the native API exists (GONZBD-137)
 	a.intake = intake.New(intake.Options{
 		Jobs: jobs, Categories: catRepo, CompleteDir: cfg.CompleteDir, Folders: folders, Logger: logger, Context: ctx,
+		Owners: owner.NewCategories(st), // GONZBD-241: the categories each user may use
 		OnStored: func(j job.Job) {
 			if checkOnIntake != nil {
 				checkOnIntake(j)
@@ -822,7 +882,7 @@ func start(ctx context.Context, cfg config.Config, st *store.Store, srv *httpser
 		Backups: backups, BackupDestinations: destRepo, BackupUploader: uploader, Reauth: authSvc.Reauthenticate, Clients: clientSeen, Watch: watchCtl, ConfigWatchDir: cfg.WatchDir, DirectUnpackDefault: cfg.DirectUnpack,
 		Stats: statsSvc, Providers: providers, Forecasts: forecasts,
 		// GONZBD-155: "Forget server statistics" also clears the servers' counters and what the tuner learned.
-		StatsResetters: []api.StatsResetter{api.ResetFunc(mgr.ResetCounters), api.ResetFunc(a.tuner.ResetLearning), api.ResetFunc(providers.Reset)},
+		StatsResetters: []api.StatsResetter{api.ResetFunc(mgr.ResetCounters), api.ResetFunc(a.tuner.ResetLearning), api.ResetFunc(a.etuner.ResetLearning), api.ResetFunc(providers.Reset)},
 		// GONZBD-154: the General, Network and About panes.
 		Runtime: api.Runtime{Listen: cfg.Listen, BaseURL: cfg.BaseURL, PublicURL: cfg.PublicURL,
 			TrustedProxies: cfg.TrustedProxies, Provisioned: cfg.Provisioned},
@@ -883,6 +943,10 @@ func start(ctx context.Context, cfg config.Config, st *store.Store, srv *httpser
 			if err := jobs.RecordClient(ctx, ids, client); err != nil {
 				logger.Warn("recording the client of added jobs", "err", err)
 			}
+		},
+		Actor: authSvc.ActorFor, // GONZBD-241: a key a user owns acts for that user
+		CategoryAllowed: func(ctx context.Context, category string) bool {
+			return a.intake.CheckCategory(ctx, category) == nil
 		},
 		Store:       st, // GONZBD-185: server_stats and warnings
 		WatchDir:    func(context.Context) string { return watchCtl.Settings().Path },
@@ -968,6 +1032,7 @@ func start(ctx context.Context, cfg config.Config, st *store.Store, srv *httpser
 	a.goRun(logger, "timed-status", func() error { return timer.Run(ctx) })            // GONZBD-126
 	a.goRun(logger, "queue-summary", func() error { return qstate.Run(ctx) })          // GONZBD-126
 	a.goRun(logger, "tuning", func() error { return a.tuner.Run(ctx) })                // GONZBD-77
+	a.goRun(logger, "endpoint-tuning", func() error { return a.etuner.Run(ctx) })      // GONZBD-247
 	// BEGIN history retention (GONZBD-75)
 	pruner := &retention.Pruner{Jobs: jobs, Settings: sets, Logger: logger}
 	a.goRun(logger, "retention", func() error { return pruner.Run(ctx) })

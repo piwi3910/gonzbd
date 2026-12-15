@@ -1,4 +1,4 @@
-import type { TestResult } from "../api/types.ts";
+import type { EndpointTestResult, TestResult } from "../api/types.ts";
 import { Alert, Spinner } from "../ds/index.ts";
 import { t } from "../i18n/index.ts";
 
@@ -37,6 +37,8 @@ export function TestAlert({
     );
   }
   if (!result) return null;
+  const eps = result.endpoints ?? [];
+  if (eps.length > 1) return <EndpointResults endpoints={eps} />;
   if (!result.ok) {
     return (
       <Alert
@@ -65,6 +67,46 @@ export function TestAlert({
       {result.retention_days == null
         ? t("servers.testAlert.noRetention")
         : t("servers.testAlert.retention", { days: result.retention_days })}
+    </Alert>
+  );
+}
+
+/**
+ * The result of testing a server with several addresses: latency, TLS and
+ * sign-in of each, so one that fails is told apart from the ones that work.
+ */
+function EndpointResults({ endpoints }: { endpoints: EndpointTestResult[] }) {
+  const bad = endpoints.filter((e) => !e.ok).length;
+  return (
+    <Alert
+      tone={bad === 0 ? "good" : "bad"}
+      title={
+        bad === 0
+          ? t("servers.testAlert.endpoints.allOk", { n: endpoints.length })
+          : t("servers.testAlert.endpoints.failed", {
+              bad,
+              n: endpoints.length,
+            })
+      }
+    >
+      <ul className="gz-eptest" data-testid="endpoint-test">
+        {endpoints.map((e, i) => (
+          <li key={e.id ?? i} data-ok={e.ok ? "yes" : "no"}>
+            <b>{e.label || `${e.host}:${e.port}`}</b>{" "}
+            <span className="gz-mono">
+              {e.host}:{e.port}
+            </span>
+            {": "}
+            {e.ok
+              ? t("servers.testAlert.endpoints.row.ok", {
+                  ms: e.latency_ms ?? 0,
+                  tls: e.tls_version || t("servers.testAlert.endpoints.noTls"),
+                  message: e.message,
+                })
+              : `${failed()[e.stage] ?? t("servers.testAlert.failed")}. ${e.message}`}
+          </li>
+        ))}
+      </ul>
     </Alert>
   );
 }

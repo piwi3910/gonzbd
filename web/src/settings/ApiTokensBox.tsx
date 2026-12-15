@@ -108,10 +108,13 @@ function ShownToken({
 
 function NewToken({
   viewer,
+  user,
   onClose,
   onDone,
 }: {
   viewer: boolean;
+  /** The user role makes tokens up to write: never admin (GONZBD-ADR-20). */
+  user: boolean;
   onClose: () => void;
   onDone: (created: ApiToken & { token: string }) => void;
 }) {
@@ -122,7 +125,9 @@ function NewToken({
   const [busy, setBusy] = useState(false);
   const scopes = viewer
     ? TOKEN_SCOPES.filter((s) => s.value === "read")
-    : TOKEN_SCOPES;
+    : user
+      ? TOKEN_SCOPES.filter((s) => s.value !== "admin")
+      : TOKEN_SCOPES;
 
   async function save() {
     if (!name.trim()) return setError(t("settings.apiTokensBox.nameRequired"));
@@ -219,6 +224,7 @@ export function ApiTokensSection({ push }: { push: Push }) {
       push={push}
       viewer={me.role === "viewer"}
       admin={me.role === "admin"}
+      user={me.role === "user"}
     />
   );
 }
@@ -232,10 +238,12 @@ export function ApiTokensBox({
   push,
   viewer,
   admin,
+  user = false,
 }: {
   push: Push;
   viewer: boolean;
   admin: boolean;
+  user?: boolean;
 }) {
   const [everyone, setEveryone] = useState(false);
   const list = useLoad<{ tokens: ApiToken[] }>(
@@ -424,6 +432,7 @@ export function ApiTokensBox({
       {adding && (
         <NewToken
           viewer={viewer}
+          user={user}
           onClose={() => setAdding(false)}
           onDone={(created) => {
             setAdding(false);

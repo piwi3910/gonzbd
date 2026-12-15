@@ -8,6 +8,63 @@ All notable changes to gonzbd are recorded here. The format follows
 
 ### Added
 
+- A user role that owns its downloads (GONZBD-241, GONZBD-ADR-20). Between viewer and admin there
+  is now **user**: it adds downloads (in the interface, with its own tokens and with the per-app
+  keys an admin gives it), and sees, pauses, resumes, retries, reorders among its own jobs,
+  cancels and deletes the history of its own jobs only. Another user's jobs are not in its queue,
+  history, job pages (`404`), search, statistics, event stream, widget, MCP answers or SABnzbd API
+  answers. It changes no setting, server, other user, plugin, backup or integration, reads no
+  secret, and cannot choose where a download goes. Admins pick the categories each
+  user may use (a submission to another is refused with 403 and the reason), see the owner of every
+  job and can filter the queue and the history by owner. Jobs a global key adds, the watched
+  folder and RSS belong to the _system_; existing jobs go to the admin who added them when there
+  is exactly one admin, else to the system. A user's web push devices get the events of its own
+  jobs only; the admin's channels and integrations still get everything. The ownership filter is
+  one mechanism in the job store, not a check per handler, and `TestNoOwnershipLeak` probes every
+  registered route. Additive API (ADR-18): the role `user` and `allowedCategories` on users,
+  `owner_id` and `owner` on jobs, `ownerId` and `owner` on per-app keys, `?owner=` on the queue and
+  the history; the existing fields and values are unchanged. Migrations 0375 to 0377.
+- Share to gonzbd from the phone (GONZBD-240). The installed app is a Web Share Target: share an
+  NZB file or a link from the share sheet of Android Chrome, or desktop Chrome and Edge, and Add
+  download opens with it filled in: one link in the From URL tab, several in the Link list tab,
+  an NZB file in the upload list. Nothing is added until you confirm in Add download, and a
+  shared link is not even fetched or checked until you press the button. Magnet links and
+  .torrent files are accepted and shown as not supported yet. The service worker keeps the share
+  in a cache for ten minutes; the server gets no new route. iOS has no share target: a bookmarklet
+  opens Add download with the current page's address (docs/mobile.md). On a phone the queue, job
+  page and Add download have touch targets of 44 px or more.
+- A browser extension for Chrome, Edge and Firefox (GONZBD-255). Right-click a link, or select
+  text with several links, and choose Download with gonzbd, with a choice of category; the result
+  is a browser notification. A single link goes through `POST /api/v1/jobs`, several links and
+  magnet or .torrent links through `POST /api/v1/jobs/links` (magnet and .torrent are answered
+  "not supported yet"). It signs in with the NZB key (no category choice, that key cannot read) or
+  a per-app key with the add scope, kept in the extension's local storage and never synced. The
+  browser asks for access to the one gonzbd address only; catching .nzb and .torrent downloads and
+  magnet clicks is off by default and asks for its own permission when switched on. English and
+  Dutch. It is built and packaged in CI (`chrome.zip`, `firefox.zip`, attached to each release),
+  is not part of the gonzbd image, and needs no server change. See
+  [the browser extension](https://github.com/piwi3910/gonzbd/blob/main/docs/browser-extension.md). Store listings wait for the project's store
+  accounts.
+- Server endpoints with failover and load balancing (GONZBD-247). A server can have alternative
+  addresses of the same account (a host name and port each, TLS on or off, an optional label such
+  as US or EU) instead of separate server entries: one login, one connection ceiling and one shared
+  account allowance for all of them, which hold at every moment, also while connections move
+  between addresses. Mode **failover** uses the most preferred healthy address and moves on when it
+  fails (connection, TLS or login errors, timeouts), returning after probes on the preferred one
+  keep succeeding, with more proof needed from an address that flaps; mode **load balance** spreads
+  connections over the healthy addresses by measured transfer speed and errors. An article one
+  address reports missing is not asked on the others unless they are marked as different spools.
+  Test connection checks every address and shows latency, TLS and sign-in for each. Adaptive tuning
+  may reorder the addresses when an alternative has been steadily more stable, with fewer errors or
+  a clearly higher transfer speed over at least 15 minutes; each move is a recorded decision with its numbers, in
+  the activity log, with Undo (which also locks the order) and a per-server switch "Let tuning
+  reorder the addresses" (on by default). Statistics, replies, the job detail, the support bundle and
+  Prometheus (`gonzbd_server_endpoint_*` with an `endpoint` label; the per-server series stay) say
+  which address served what. Existing servers become one address and behave as before; a SABnzbd
+  import maps each server to one address. Additive API: `endpoints`, `endpoint_mode`,
+  `endpoint_tuning` and `endpoint_distinct_spools` on servers, `endpoints` on the connection test
+  and the server stats, `endpoint` on replies, `GET /api/v1/servers/{id}/endpoints/tuning` and
+  `POST /api/v1/servers/{id}/endpoints/tuning/undo`.
 - Buttons on web push notifications (GONZBD-239). A failed job's notification offers Retry and
   Open, a finished job's Open and Remove from history (the history entry only; the output files
   are never touched), and a queue paused by hand or on a timer offers Resume and Open. A tap

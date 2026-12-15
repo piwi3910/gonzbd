@@ -26,4 +26,9 @@ export const common = {
   "common.status": "Status",
   "common.test": "Test",
   "common.tryAgain": "Try again",
+  "common.owner.system": "System",
+  "common.owner.unknown": "Deleted user",
+  "common.owner.all": "All owners",
+  "common.owner.filter": "Owner",
+  "common.owner.addedBy": "Added by {name}",
 } as const;

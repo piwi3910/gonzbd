@@ -4,6 +4,7 @@ import { createRoot } from "react-dom/client";
 import "./ds/ds.css";
 import "./styles.css";
 import App from "./App.tsx";
+import "./mobile/touch.css";
 import { listenForInstallPrompt } from "./pwa/install.ts";
 import { registerServiceWorker } from "./pwa/update.ts";
 import { LanguageBoundary } from "./i18n/Boundary.tsx";

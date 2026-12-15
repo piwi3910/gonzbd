@@ -772,4 +772,11 @@ export const nlSettingsA = {
   "settings.downloadsPane.keepDays.hint": "Oudere items worden verwijderd",
   "settings.downloadsPane.keepCount": "Maximaal bewaren (items)",
   "settings.downloadsPane.keepCount.hint": "De oudste items gaan als eerste",
+  "settings.clientKeysBox.owner": "Hoort bij",
+  "settings.clientKeysBox.owner.none": "Niemand: een algemene sleutel",
+  "settings.clientKeysBox.owner.hint":
+    "De jobs die deze sleutel toevoegt zijn van hen, en de sleutel ziet alleen hun jobs.",
+  "settings.clientKeysBox.owner.noneHint":
+    "Een algemene sleutel ziet elke job en voegt jobs van het systeem toe.",
+  "settings.clientKeysBox.ownedBy": "Hoort bij {name}",
 } satisfies Record<keyof typeof settingsA, string>;

@@ -740,4 +740,11 @@ export const settingsA = {
   "settings.downloadsPane.keepDays.hint": "Older entries go",
   "settings.downloadsPane.keepCount": "Keep at most (entries)",
   "settings.downloadsPane.keepCount.hint": "The oldest entries go first",
+  "settings.clientKeysBox.owner": "Belongs to",
+  "settings.clientKeysBox.owner.none": "Nobody: a global key",
+  "settings.clientKeysBox.owner.hint":
+    "The jobs this key adds are theirs, and it sees only their jobs.",
+  "settings.clientKeysBox.owner.noneHint":
+    "A global key sees every job and adds jobs of the system.",
+  "settings.clientKeysBox.ownedBy": "Belongs to {name}",
 } as const;

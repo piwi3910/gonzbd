@@ -671,4 +671,15 @@ export const nlSettingsC = {
     "Het adres en de inloggegevens werken.",
   "settings.thirdPartyEditor.result.eventSent":
     "Er is een testgebeurtenis verstuurd.",
+  "settings.usersBox.role.user":
+    "Gebruiker: voegt eigen downloads toe en beheert ze",
+  "settings.usersBox.badge.user": "Gebruiker",
+  "settings.usersBox.categories": "Categorieën die ze mogen gebruiken",
+  "settings.usersBox.categories.hint":
+    "Downloads gaan naar de map van hun categorie, dus jij bepaalt waar de bestanden van een gebruiker terechtkomen.",
+  "settings.usersBox.categories.default": "Geen categorie (de standaard)",
+  "settings.usersBox.categories.none":
+    "Zonder vinkje kan deze gebruiker geen download toevoegen.",
+  "settings.usersBox.categoriesCount":
+    "{count, plural, =0 {Geen categorieën} one {# categorie} other {# categorieën}}",
 } satisfies Record<keyof typeof settingsC, string>;

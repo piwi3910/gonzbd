@@ -38,6 +38,16 @@ type ServerShare struct {
 	// were not a success; kept in memory for the last jobs, so empty for old
 	// ones.
 	Replies []replies.Reply `json:"replies"`
+	// Endpoints names the endpoints of a server with several addresses, so a
+	// reply's endpoint id can be shown by its label (GONZBD-247); absent for a
+	// server with one address.
+	Endpoints []EndpointRef `json:"endpoints,omitempty"`
+}
+
+// EndpointRef names one endpoint of a server.
+type EndpointRef struct {
+	ID    string `json:"id"`
+	Label string `json:"label"`
 }
 
 // ServerStats is the response of the servers view.
@@ -123,6 +133,9 @@ func (s *Service) Servers(ctx context.Context, j job.Job) (ServerStats, error) {
 		sn, known := snaps[sv.ID]
 		if sv.Name = sn.Name; sv.Name == "" {
 			sv.Name = sv.ID
+		}
+		for _, e := range sn.Endpoints {
+			sv.Endpoints = append(sv.Endpoints, EndpointRef{ID: e.ID, Label: e.Label})
 		}
 		out.TotalBytes += sv.Bytes
 		if known && sn.Cost != nil {

@@ -25,6 +25,7 @@ import {
 } from "../format.ts";
 import { t } from "../i18n/index.ts";
 import { costLine, downNotice, quotaLabel, tunerWord } from "./model.ts";
+import { EndpointStatsBlock } from "./EndpointStatsBlock.tsx";
 import { RepliesBlock } from "./RepliesBlock.tsx";
 import { TestAlert } from "./TestAlert.tsx";
 
@@ -125,6 +126,17 @@ export function ServerCard({
                 {t("servers.serverCard.group", { name: s.provider_group })}
               </Badge>
             )}
+            {(s.endpoints?.length ?? 0) > 1 && (
+              <Badge tone="info">
+                {s.endpoint_mode === "balance"
+                  ? t("servers.serverCard.endpoints.balance", {
+                      n: s.endpoints?.length ?? 0,
+                    })
+                  : t("servers.serverCard.endpoints.failover", {
+                      n: s.endpoints?.length ?? 0,
+                    })}
+              </Badge>
+            )}
           </span>
           <span className="gz-mono gz-srv__host">
             {s.host}:{s.port}
@@ -211,7 +223,19 @@ export function ServerCard({
         </>
       )}
 
-      <RepliesBlock replies={st?.replies} name={name} />
+      <EndpointStatsBlock
+        endpoints={st?.endpoints}
+        mode={st?.endpoint_mode ?? s.endpoint_mode}
+        name={name}
+      />
+      <RepliesBlock
+        replies={st?.replies}
+        name={name}
+        endpoints={s.endpoints?.map((e) => ({
+          id: e.id ?? "",
+          label: e.label || `${e.host}:${e.port}`,
+        }))}
+      />
 
       {s.quota_bytes > 0 && st && (
         <>

@@ -50,6 +50,18 @@ type Batch struct {
 
 type pendingKey struct{ topic, key string }
 
+// View decides, for one connected client, what it may see of an item: it returns the item to
+// send (it may be a different one, for a summary computed for that client) and false to leave it
+// out (GONZBD-241: a user is told about its own jobs only). A client without a view sees every
+// item.
+type View func(Item) (Item, bool)
+
+// client is one connected stream.
+type client struct {
+	ch   chan []byte
+	view View
+}
+
 // Bus coalesces published updates and fans them out to SSE clients.
 type Bus struct {
 	interval time.Duration
@@ -58,10 +70,11 @@ type Bus struct {
 	pending map[pendingKey]Item
 	order   []pendingKey // first-publish order, for stable batches
 	seq     uint64
-	clients map[chan []byte]struct{}
+	clients map[*client]struct{}
 
 	guard      func(*http.Request) bool // re-checks that a stream may go on; nil: always
 	guardEvery time.Duration
+	viewer     func(*http.Request) View // the view of a new stream; nil, or a nil View: no limits
 
 	// Telemetry: how long the oldest update of a batch waited before it was
 	// flushed (event freshness), and clients dropped for lagging.
@@ -78,7 +91,7 @@ func NewBus(interval time.Duration) *Bus {
 	return &Bus{
 		interval: interval,
 		pending:  map[pendingKey]Item{},
-		clients:  map[chan []byte]struct{}{},
+		clients:  map[*client]struct{}{},
 		delay:    metrics.NewHist(metrics.LatencyBounds),
 	}
 }
@@ -142,18 +155,60 @@ func (b *Bus) flush() {
 	}
 	frame := []byte("id: " + strconv.FormatUint(seq, 10) + "\nevent: batch\ndata: " + string(payload) + "\n\n")
 
+	// The views may read the database, so they run outside the lock: the frames of the clients
+	// that have one are made first, and a client that left meanwhile is skipped below.
+	b.mu.Lock()
+	var limited []*client
+	for c := range b.clients {
+		if c.view != nil {
+			limited = append(limited, c)
+		}
+	}
+	b.mu.Unlock()
+	own := make(map[*client][]byte, len(limited))
+	for _, c := range limited {
+		own[c] = filteredFrame(seq, items, c.view)
+	}
+
 	b.mu.Lock()
 	defer b.mu.Unlock()
 	for c := range b.clients {
+		f := frame
+		if c.view != nil {
+			if f = own[c]; f == nil { // connected after the frames were made: it sees the next batch
+				f = filteredFrame(seq, nil, c.view)
+			}
+		}
 		select {
-		case c <- frame:
+		case c.ch <- f:
 		default:
 			// Too slow: drop it. Its seq gap makes it refetch on reconnect.
 			delete(b.clients, c)
-			close(c)
+			close(c.ch)
 			b.dropped++
 		}
 	}
+}
+
+// filteredFrame is the batch a client with a view receives: the items the view lets through.
+// It is sent even when empty, so the sequence of the client stays unbroken.
+func filteredFrame(seq uint64, items []Item, view View) []byte {
+	out := make([]Item, 0, len(items))
+	for _, it := range items {
+		if v, ok := view(it); ok {
+			out = append(out, v)
+		}
+	}
+	payload, err := json.Marshal(Batch{Seq: seq, Items: out})
+	if err != nil {
+		for i := range out {
+			if _, e := json.Marshal(out[i].Data); e != nil {
+				out[i].Data = nil
+			}
+		}
+		payload, _ = json.Marshal(Batch{Seq: seq, Items: out})
+	}
+	return []byte("id: " + strconv.FormatUint(seq, 10) + "\nevent: batch\ndata: " + string(payload) + "\n\n")
 }
 
 // Stats is a snapshot of the bus for telemetry.
@@ -196,6 +251,15 @@ func (b *Bus) SetGuard(ok func(*http.Request) bool, every time.Duration) {
 	b.mu.Unlock()
 }
 
+// SetViewer makes every new stream ask for its view with the request that opened it. A view
+// that is nil means the stream sees everything. The auth middleware has put the actor of the
+// request into its context by then.
+func (b *Bus) SetViewer(v func(*http.Request) View) {
+	b.mu.Lock()
+	b.viewer = v
+	b.mu.Unlock()
+}
+
 // Handler serves the SSE stream.
 func (b *Bus) Handler() http.Handler {
 	return http.HandlerFunc(b.serve)
@@ -207,15 +271,22 @@ func (b *Bus) serve(w http.ResponseWriter, r *http.Request) {
 		http.Error(w, "streaming unsupported", http.StatusInternalServerError)
 		return
 	}
-	ch := make(chan []byte, clientBuffer)
+	c := &client{ch: make(chan []byte, clientBuffer)}
+	b.mu.Lock()
+	viewer := b.viewer
+	b.mu.Unlock()
+	if viewer != nil {
+		c.view = viewer(r)
+	}
+	ch := c.ch
 	b.mu.Lock()
 	seq := b.seq
-	b.clients[ch] = struct{}{}
+	b.clients[c] = struct{}{}
 	b.mu.Unlock()
 	defer func() {
 		b.mu.Lock()
-		if _, ok := b.clients[ch]; ok {
-			delete(b.clients, ch)
+		if _, ok := b.clients[c]; ok {
+			delete(b.clients, c)
 			close(ch)
 		}
 		b.mu.Unlock()

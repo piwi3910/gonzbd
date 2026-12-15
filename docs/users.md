@@ -1,17 +1,84 @@
 # Users, sign-in and API keys
 
-Decision record: GONZBD-ADR-13.
+Decision records: GONZBD-ADR-13 (users, roles and sign-in) and GONZBD-ADR-20
+(the user role, which amends ADR-13's two-role rule).
 
 ## Users and roles
 
 The first-run setup creates an admin. Admins add users under **Settings, Users
-and keys**. A user is an **admin** (changes anything) or a **viewer** (sees
-every screen, changes nothing). Viewers get `403` on every route that changes
-state, except the ones that manage their own sign-in: signing out, their
-password, two-factor codes, passkeys and their own sessions. Viewers also
-cannot read the user list, the API keys, backups, a job's password or a
-configuration import. The role check is one middleware, not a check in each
-handler. The last admin cannot be deleted or demoted.
+and keys**. A user has one of three roles:
+
+- **Admin** changes anything and sees every job.
+- **User** adds downloads and sees and manages only its own: pause, resume,
+  retry, reorder (among its own jobs), cancel, and delete its own history. It
+  can use only the categories an admin allows it, and it changes no setting.
+- **Viewer** sees every screen and every job and changes nothing.
+
+Viewers get `403` on every route that changes state, except the ones that
+manage their own sign-in: signing out, their password, two-factor codes,
+passkeys and their own sessions. Viewers also cannot read the user list, the API
+keys, backups, a job's password or a configuration import. The role check is one
+middleware, not a check in each handler. The last admin cannot be deleted or
+demoted.
+
+### The user role
+
+A user owns the jobs it adds: from the interface, with its own tokens, and with
+the per-app keys an admin makes for it. Other people's jobs are not in its
+queue, its history, a job page (`404`), its search, its statistics, its event
+stream, its widget, or what an MCP client reads with its token or key. The
+SABnzbd-compatible API shows a key a user owns only that user's jobs.
+
+What a user cannot do: change settings, servers, categories, other users,
+plugins, backups, indexers, RSS feeds or integrations; read the activity log,
+the logs, the metrics or the storage settings; pause all downloads; read a
+job's archive password or any secret; choose where a download goes (its own job
+page does say where its own output went). Output goes
+to the category's folder, so library paths stay with the admin. All of that is
+`403` from the one role check, and a user's per-app key or token reaches no
+more than the user does.
+
+**Allowed categories.** An admin picks, per user, the categories it may add jobs
+to (`*` is the default category). A new user starts with the default category.
+A submission, a category change or an NZB whose own category is not on the list
+is refused with `403 category not allowed` and the reason. A user sees only the
+names of its categories, not their folders.
+
+**One queue.** Users share the one queue and its order: a user's reorder moves
+its own jobs among the places its own jobs hold, so it can neither jump ahead
+of someone else's job nor move it. The connection ceilings are shared as ever.
+Admins see the owner of every job, and can filter the queue and the history by
+owner (`?owner=<user id>` or `system`).
+
+**Who owns what.** A job added by a signed-in person, with that person's token, or with a
+key that person owns, belongs to that person. A job nobody added belongs to the
+_system_: the watched folder, RSS feeds, and an app that uses one of the global
+keys (the main and NZB keys, or a key an admin made for itself). Admins see
+system jobs; users do not. When a user is deleted its jobs stay, with the
+system as owner, and its tokens and keys go.
+
+**Existing jobs** when gonzbd first runs with this version: nothing recorded
+who added a job, but a job added through a key is the system's, as the global
+keys are. A job added in the interface goes to the admin when there is exactly
+one, because only that admin could have added it; with several admins the
+adder is not known and the job goes to the system.
+
+**Notifications.** A user's web push devices are told about the events of its
+own jobs only, never about servers, storage or other users' jobs. The channels an
+admin sets up (webhooks, chat, e-mail and the like) and the integrations
+get every event: they belong to the admin and report on the whole install.
+Notification action buttons stay with admins.
+
+**Statistics.** A user's statistics are made from its own finished jobs: bytes,
+counts, categories and failures. The figures only the servers know (articles,
+speed, the heat map, durations, cost, providers) are the admin's.
+
+**Plugins** are installed by an admin and run with the admin's trust: a plugin's key
+reads and manages the jobs and the queue of every owner, within the capabilities its
+manifest declares.
+
+A token-only (kiosk) account stays a viewer: the user role cannot be given to
+one.
 
 ## Sign-in
 
@@ -61,9 +128,9 @@ unavailable (`passkeysAvailable: false`) and the UI hides it.
 
 For a wall display nobody types a password into, an admin invites a user with
 sign-in **Token only** (Settings, Users, Invite user). The account is
-a viewer, always: GONZBD-ADR-13 allows only the admin and viewer roles, and a
-token-only account can never be given the admin role (the API answers `409`,
-and the database refuses it as well). It has no password, passkey or
+a viewer, always (GONZBD-ADR-13, kept by GONZBD-ADR-20): a
+token-only account can never be given the admin or user role (the API answers
+`409`, and the database refuses it as well). It has no password, passkey or
 two-factor codes, cannot add any, and the password reset command leaves it
 alone. The users list shows it as "Token only" with its last sign-in time.
 
@@ -107,6 +174,20 @@ keys (the Full API key and the NZB key) stay as they were: the Full API key coun
 add-only key (it adds NZBs and nothing else), with their reveal flow on the
 Sonarr and Radarr page, so existing Sonarr and Radarr setups keep working.
 
+### Keys a user owns
+
+An admin can give a key to a user of the user role (**Settings, API access,
+API keys per app**, owner; `ownerId` on `POST /api/v1/apikeys`). The jobs the key
+adds belong to that user, and the key sees and changes only that user's jobs on
+the SABnzbd-compatible API, the native API and MCP, whatever its scope. Only the
+scopes that act on jobs are allowed: `add_only`, `read_only`, `own_jobs_only`,
+`mcp`, `stream` and `widget`. A key a user owns cannot change the configuration,
+pause or resume the whole downloader, read the servers or the folders, or read a
+local path, and it adds only to the categories the user may use. A global key
+(the main and NZB keys, and a key without an owner) belongs to the admin: it
+sees every job, and jobs added with it belong to the system. The key ends with
+its user.
+
 ### Keys on the native API
 
 A per-app key also works on the native API (`/api/v1`), sent as
@@ -122,7 +203,8 @@ there. See [API](api.md).
 (`Authorization: Bearer gzt_...`). Each has a name, a scope (read, write or
 admin) and an optional expiry, is shown once, and can be revoked. A token acts
 as you and never does more than your role allows; a viewer can make read tokens
-only. Admins can list and revoke everyone's tokens with the switch above the
+only, and a user stream, read and write tokens (a user's token sees and manages
+the user's own jobs, like the user). Admins can list and revoke everyone's tokens with the switch above the
 list. Details and examples are on the [API page](api.md).
 
 ## Locked out: `gonzbd reset-password`

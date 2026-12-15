@@ -27,6 +27,18 @@ export interface Job {
   bytes: number;
   created_at: string;
   updated_at: string;
+  /** The user that added the job; 0 is the system (GONZBD-ADR-20). Absent from an older server. */
+  owner_id?: number;
+  /** The username of owner_id, in the lists; absent for the system. */
+  owner?: string;
+}
+
+/** One choice of the owner filter an admin or viewer sees. */
+export interface JobOwner {
+  /** The user's id; 0 is the system. */
+  id: number;
+  /** The username; empty for the system. */
+  name: string;
 }
 
 export interface JobList {
@@ -135,6 +147,8 @@ export interface JobServer {
   series: { t: number; bps: number }[];
   /** Replies this server gave for the job that were not a success. */
   replies?: ServerReply[];
+  /** The endpoints of a server with several addresses, to name a reply's endpoint. */
+  endpoints?: { id: string; label: string }[];
 }
 
 export interface JobServers {
@@ -296,6 +310,8 @@ export interface HistoryList {
   limit: number;
   offset: number;
   jobs: HistoryJob[];
+  /** The owners of the jobs, for the owner filter; empty for an account of the user role. */
+  owners?: JobOwner[];
 }
 
 /** GET /api/v1/history/summary. */
@@ -401,6 +417,8 @@ export interface QueueList {
   limit: number;
   offset: number;
   jobs: QueueJob[];
+  /** The owners of the jobs, for the owner filter; empty for an account of the user role. */
+  owners?: JobOwner[];
 }
 
 export interface QueueSummary {
@@ -534,12 +552,34 @@ export interface ServerCost {
 
 export type IpVersion = "auto" | "ipv4" | "ipv6";
 
-export interface ServerEntry {
+/** One address of a server: the same account reached another way (GONZBD-247). */
+export interface ServerEndpoint {
+  /** Stable id; a write without one names a new endpoint. */
   id?: string;
-  name: string;
   host: string;
   port: number;
   tls: boolean;
+  /** What the user calls it, for example EU or US. */
+  label?: string;
+}
+
+/** How a server's endpoints share its connections. */
+export type EndpointMode = "failover" | "balance";
+
+export interface ServerEntry {
+  id?: string;
+  name: string;
+  /** The primary (first) endpoint's host, port and tls. */
+  host: string;
+  port: number;
+  tls: boolean;
+  /** The addresses in order of preference; the first is the primary. */
+  endpoints?: ServerEndpoint[];
+  endpoint_mode?: EndpointMode;
+  /** Let the adaptive tuner reorder the endpoints. On when absent. */
+  endpoint_tuning?: boolean;
+  /** The endpoints hold different articles, so a missing one is asked on the others too. */
+  endpoint_distinct_spools?: boolean;
   username: string;
   password: string;
   max_conns: number;
@@ -606,11 +646,75 @@ export interface ServerReply {
   first_seen: string;
   last_seen: string;
   last_job_id?: string;
+  /** The id of the endpoint of the server that gave the reply; absent for a single address. */
+  endpoint?: string;
+}
+
+/** What one endpoint of a server did, and its health (GONZBD-247). */
+export interface EndpointStats {
+  id: string;
+  label: string;
+  host: string;
+  port: number;
+  tls: boolean;
+  position: number;
+  /** Takes new requests now: the first healthy one in failover, every healthy one in balance. */
+  using: boolean;
+  healthy: boolean;
+  down?: {
+    since: string;
+    next_probe: string;
+    last_error: string;
+    consecutive_failures: number;
+    probes_ok: number;
+    flaps: number;
+  };
+  connections: number;
+  bytes: number;
+  articles_ok: number;
+  articles_missing: number;
+  articles_failed: number;
+  latency_p95_ms: number;
+  probe_ms: number;
+  weight: number;
+  replies: ServerReply[];
+  errors_hour: number;
+}
+
+/** One reordering of a server's endpoints by the tuner, with the numbers behind it. */
+export interface EndpointDecision {
+  id: number;
+  at: string;
+  kind: "endpoint_order";
+  reason: string;
+  order_before: string[];
+  order_after: string[];
+  figures: {
+    id: string;
+    label: string;
+    requests: number;
+    error_rate: number;
+    speed_bytes_per_sec: number;
+    downs: number;
+    down_seconds: number;
+  }[];
+  undone: boolean;
+}
+
+/** GET /api/v1/servers/{id}/endpoints/tuning */
+export interface EndpointTuning {
+  enabled: boolean;
+  order: string[];
+  decisions: EndpointDecision[];
+  can_undo: boolean;
 }
 
 export interface ServerStats {
   server_id: string;
   replies?: ServerReply[];
+  /** Which endpoint served what; absent for a server with a single address. */
+  endpoints?: EndpointStats[];
+  endpoint_mode?: EndpointMode;
   /** Many error or connection replies lately; takedowns and not-found do not count. */
   erroring?: boolean;
   errors_hour?: number;
@@ -680,6 +784,16 @@ export interface TestResult {
   address?: string;
   /** The SOCKS5 proxy the test went through, without credentials; empty when direct. */
   proxy?: string;
+  /** The result for every endpoint, in order of preference; the fields above are the first's. */
+  endpoints?: EndpointTestResult[];
+}
+
+export interface EndpointTestResult extends TestResult {
+  id?: string;
+  label: string;
+  host: string;
+  port: number;
+  tls: boolean;
 }
 
 // ---- GET /api/v1/stats/* (GONZBD-133) ----

@@ -155,7 +155,7 @@ func (h *Handlers) clientErr(w http.ResponseWriter, err error) {
 		writeJSON(w, http.StatusNotFound, map[string]string{"error": "no such key"})
 	case errors.Is(err, ErrNameInUse):
 		writeJSON(w, http.StatusConflict, map[string]string{"error": "another key already has that name"})
-	case errors.Is(err, ErrBadName), errors.Is(err, ErrBadScope):
+	case errors.Is(err, ErrBadName), errors.Is(err, ErrBadScope), errors.Is(err, ErrBadOwner):
 		writeJSON(w, http.StatusBadRequest, map[string]string{"error": strings.TrimPrefix(err.Error(), "apikeys: ")})
 	default:
 		h.fail(w, err)
@@ -172,12 +172,15 @@ func (h *Handlers) create(w http.ResponseWriter, r *http.Request) {
 	var req struct {
 		Name  string `json:"name"`
 		Scope Scope  `json:"scope"`
+		// OwnerID gives the key to a user (GONZBD-241): the jobs it adds are that user's, and it
+		// sees and changes only those. Absent or 0 is a global key.
+		OwnerID int64 `json:"ownerId"`
 	}
 	if err := json.NewDecoder(http.MaxBytesReader(w, r.Body, 4<<10)).Decode(&req); err != nil {
 		writeJSON(w, http.StatusBadRequest, map[string]string{"error": "invalid request body"})
 		return
 	}
-	k, key, err := h.Repo.CreateClient(r.Context(), req.Name, req.Scope)
+	k, key, err := h.Repo.CreateClientFor(r.Context(), req.Name, req.Scope, req.OwnerID)
 	if err != nil {
 		h.clientErr(w, err)
 		return

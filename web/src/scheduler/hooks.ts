@@ -148,7 +148,7 @@ export function useScheduler(): SchedulerData {
  * The next schedule change for the queue's speed-limit card. Quiet: when the
  * server has no scheduler or no rule is coming, it is null.
  */
-export function useNextChange(): {
+export function useNextChange(enabled = true): {
   next: NextChange | null;
   timezone: string;
 } {
@@ -162,6 +162,7 @@ export function useNextChange(): {
   });
   useEffect(() => {
     let on = true;
+    if (!enabled) return;
     const load = () =>
       fetchEffective().then(
         (e) => on && setState({ next: e.next, timezone: e.timezone }),

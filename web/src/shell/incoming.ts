@@ -9,9 +9,26 @@ export interface Incoming {
   id: number;
   files: File[];
   urls: string[];
+  /**
+   * Set when the item came from the system share sheet (GONZBD-240): its links
+   * are only put in the fields, never checked or sent before the user acts.
+   */
+  shared?: {
+    /** One shared link, for the URL tab. */
+    urlText: string;
+    /** Several shared links, for the Link list tab. */
+    linkText: string;
+    /** Magnet links and torrent files that were left out. */
+    unsupported: number;
+    /** Nothing in the share could be used. */
+    empty: boolean;
+  };
 }
 
 let nextIncoming = 1;
+
+/** A fresh id for an incoming item. */
+export const nextIncomingId = () => nextIncoming++;
 
 /** The paste shortcut as the platform words it. */
 export function pasteKey(): string {

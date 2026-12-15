@@ -12,6 +12,7 @@ import (
 	"github.com/piwi3910/gonzbd/internal/apikeys"
 	"github.com/piwi3910/gonzbd/internal/categories"
 	"github.com/piwi3910/gonzbd/internal/job"
+	"github.com/piwi3910/gonzbd/internal/owner"
 	"github.com/piwi3910/gonzbd/internal/storage"
 	"github.com/piwi3910/gonzbd/internal/store"
 )
@@ -134,6 +135,14 @@ type Options struct {
 	// name and version from its User-Agent ("" when unknown) and the scope of
 	// the key it used. It runs on the request goroutine and must be cheap.
 	OnCall func(client, version string, scope apikeys.Scope)
+
+	// Actor says who a client key a user owns acts for (GONZBD-241): the user's id, and whether
+	// it is limited to its own jobs. A key it cannot resolve (the user is gone) is refused. Nil
+	// leaves every key global.
+	Actor func(ctx context.Context, userID int64) (owner.Actor, bool)
+	// CategoryAllowed says whether the actor of ctx may add jobs to the category, for the list a
+	// scoped key gets from mode=get_cats. Nil allows all.
+	CategoryAllowed func(ctx context.Context, category string) bool
 
 	// RSSNow starts a fetch of every RSS feed (mode=rss_now). Nil answers
 	// "not implemented", as before the feeds existed.
@@ -258,6 +267,19 @@ func permitted(scope apikeys.Scope, mode, name string) bool {
 	return false
 }
 
+// userMode is true for the modes a key that a user owns may use (GONZBD-241): the ones that act on
+// jobs. Not the configuration (folders, servers), the server statistics, the global pause and
+// resume, an RSS fetch, or reading a file from a path on the server.
+func userMode(mode, name string) bool {
+	switch strings.ToLower(mode) {
+	case "version", "auth", "translate", "get_cats", "addfile", "addurl", "addid", "change_cat", "switch", "retry", "history":
+		return true
+	case "queue":
+		return true // the sub-commands act on named jobs, which the store limits to the user's own
+	}
+	return false
+}
+
 // widgetMode is true for the read modes the dashboard widgets of Homepage and
 // Homarr call: queue and history (the speed, the slots, the time left) and the
 // version, auth and translate calls that check the connection. The
@@ -298,6 +320,16 @@ func ownOnly(ctx context.Context) (keyID string, limited bool) {
 // ownedIDs keeps, of ids, those the request may change: all of them unless its
 // key is limited to its own jobs.
 func (a *API) ownedIDs(ctx context.Context, ids []string) ([]string, error) {
+	// An actor limited to its own jobs (a key a user owns, GONZBD-241) keeps those the store shows it.
+	if _, scoped := owner.Scope(ctx); scoped {
+		visible := ids[:0:0]
+		for _, id := range ids {
+			if _, err := a.o.Jobs.Get(ctx, id); err == nil {
+				visible = append(visible, id)
+			}
+		}
+		ids = visible
+	}
 	keyID, limited := ownOnly(ctx)
 	if !limited {
 		return ids, nil
@@ -345,6 +377,22 @@ func (a *API) serve(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	if p.Scope != apikeys.ScopeNone {
+		actor := owner.Actor{ID: owner.System} // a global key: the jobs it adds belong to no person
+		if p.OwnerID != 0 {
+			var ok bool
+			if a.o.Actor != nil {
+				actor, ok = a.o.Actor(r.Context(), p.OwnerID)
+			}
+			if !ok {
+				writeErr(w, msgKeyIncorrect)
+				return
+			}
+			if actor.Scoped && !userMode(mode, r.FormValue("name")) {
+				writeErr(w, msgKeyIncorrect) // the settings and the whole downloader are the admin's
+				return
+			}
+		}
+		r = r.WithContext(owner.With(r.Context(), actor))
 		name, version := ClientInfo(r.UserAgent())
 		if a.o.OnCall != nil {
 			a.o.OnCall(name, version, p.Scope)

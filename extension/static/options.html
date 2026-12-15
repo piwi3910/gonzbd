@@ -1,0 +1,64 @@
+<!doctype html>
+<html>
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title data-i18n="optionsTitle">gonzbd</title>
+    <link rel="stylesheet" href="options.css" />
+  </head>
+  <body>
+    <main>
+      <h1 data-i18n="optionsTitle">gonzbd</h1>
+      <form id="form" autocomplete="off">
+        <label>
+          <span data-i18n="labelAddress">Address</span>
+          <input
+            id="address"
+            type="url"
+            placeholder="https://gonzbd.example.org"
+            required
+          />
+          <small data-i18n="helpAddress"></small>
+        </label>
+        <label>
+          <span data-i18n="labelKey">API key</span>
+          <input
+            id="key"
+            type="password"
+            autocomplete="off"
+            spellcheck="false"
+            required
+          />
+          <small data-i18n="helpKey"></small>
+        </label>
+
+        <fieldset>
+          <legend data-i18n="legendCatch">
+            Catch downloads and clicks (off by default)
+          </legend>
+          <label class="check">
+            <input id="catchNzb" type="checkbox" />
+            <span data-i18n="labelCatchNzb">.nzb downloads</span>
+          </label>
+          <label class="check">
+            <input id="catchTorrent" type="checkbox" />
+            <span data-i18n="labelCatchTorrent">.torrent downloads</span>
+          </label>
+          <label class="check">
+            <input id="catchMagnet" type="checkbox" />
+            <span data-i18n="labelCatchMagnet">Magnet link clicks</span>
+          </label>
+          <small data-i18n="helpCatch"></small>
+        </fieldset>
+
+        <div class="row">
+          <button id="save" type="submit" data-i18n="buttonSave">
+            Save and test connection
+          </button>
+        </div>
+        <p id="status" role="status" aria-live="polite"></p>
+      </form>
+    </main>
+    <script type="module" src="options.js"></script>
+  </body>
+</html>

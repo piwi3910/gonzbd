@@ -28,7 +28,8 @@ import { resetWebhooksMock, webhooksRoute } from "./webhooks-mock.ts";
 // Fixtures and an API mock for the browser tests. Everything under /api/ is
 // answered here; an unexpected route fails loudly with 404.
 
-export type SessionKind = "authenticated" | "signedOut" | "setup" | "viewer";
+export type SessionKind =
+  "authenticated" | "signedOut" | "setup" | "viewer" | "user";
 
 const job = (id: string, over: Record<string, unknown>) => ({
   id,
@@ -904,18 +905,24 @@ export async function mockApi(
     switch (`${method} ${path}`) {
       case "GET /api/v1/auth/session":
         return json(route, {
-          authenticated: kind === "authenticated" || kind === "viewer",
+          authenticated:
+            kind === "authenticated" || kind === "viewer" || kind === "user",
           setupRequired: kind === "setup",
           username:
             kind === "authenticated"
               ? "Pascal"
               : kind === "viewer"
                 ? "Lhams"
-                : "",
+                : kind === "user"
+                  ? "Alice"
+                  : "",
           csrfToken:
-            kind === "authenticated" || kind === "viewer" ? "csrf-token" : "",
+            kind === "authenticated" || kind === "viewer" || kind === "user"
+              ? "csrf-token"
+              : "",
           ...sessionUser,
           ...(kind === "viewer" ? { role: "viewer", userId: 2 } : {}),
+          ...(kind === "user" ? { role: "user", userId: 4 } : {}),
           ...(kind === "signedOut" || kind === "setup"
             ? { role: "", userId: 0 }
             : {}),
@@ -926,7 +933,13 @@ export async function mockApi(
         const jobs = queueJobs
           .filter((j) => !wanted || wanted.includes(j.state))
           .filter((j) => !text || j.name.toLowerCase().includes(text));
-        return json(route, { total: jobs.length, limit: 50, offset: 0, jobs });
+        return json(route, {
+          total: jobs.length,
+          limit: 50,
+          offset: 0,
+          jobs,
+          owners: [],
+        });
       }
       case "GET /api/v1/queue/summary":
         return json(route, queueSummary);

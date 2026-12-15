@@ -181,6 +181,13 @@ moved on (a retry of a job that is no longer failed) or whose user may no longer
 and the notification then opens the job instead. A device that subscribed before buttons existed
 has no user on record and gets plain notifications until push is turned on again on it.
 
+**Who is told what.** A web push device of an admin or viewer gets every event.
+The device of a user (the role that owns its downloads) gets only the events of
+its own jobs, never the ones about servers, storage, other users' jobs or the
+system. The channels an admin sets up (Discord, Slack, e-mail, webhooks and the
+rest) and the integrations are the admin's, so they get every event of every
+owner. Notification buttons are offered to admins only.
+
 Each action and each refusal of a signed token is written to the audit log with the user, the
 target, the device name and the result, and shows in the activity log (Audit tab) as "Job retried
 from a notification", "Job removed from the history from a notification", "Downloads resumed from

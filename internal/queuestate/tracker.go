@@ -59,6 +59,10 @@ type entry struct {
 	at       time.Time
 	state    job.State
 	jobBytes int64
+	// owner is who owns the job, once known (GONZBD-241): the summary of a scoped actor counts
+	// only the jobs it owns.
+	owner     int64
+	haveOwner bool
 }
 
 // stageEntry is how far the running post-processing stage of a job is.
@@ -182,6 +186,7 @@ func (t *Tracker) onChange(j job.Job) {
 	default:
 		if e := t.m[j.ID]; e != nil {
 			e.state, e.jobBytes = j.State, j.Bytes
+			e.owner, e.haveOwner = j.OwnerID, true
 		}
 	}
 	t.mu.Unlock()

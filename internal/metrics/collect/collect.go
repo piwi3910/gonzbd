@@ -73,6 +73,12 @@ func Servers(src func() []servers.Snapshot) metrics.Collector {
 		reissues := fam(metrics.NameServerReissues, "Requests transparently re-issued because their idle connection had died.", metrics.KindCounter)
 		dials := fam(metrics.NameServerDials, "Connection attempts.", metrics.KindCounter)
 		enabled := fam(metrics.NameServerEnabled, "1 when the server entry is enabled.", metrics.KindGauge)
+		epNet := fam(metrics.NameEndpointNetBytes, "Article body bytes received from the endpoint of a server with several addresses.", metrics.KindCounter)
+		epConns := fam(metrics.NameEndpointConns, "Open connections of the endpoint.", metrics.KindGauge)
+		epArticles := fam(metrics.NameEndpointArticles, "Article results by outcome as served by the endpoint (persisted across restarts).", metrics.KindCounter)
+		epUp := fam(metrics.NameEndpointUp, "1 while the endpoint is healthy, 0 while it is down.", metrics.KindGauge)
+		epUsing := fam(metrics.NameEndpointUsing, "1 while the endpoint takes new requests: the first healthy one in failover mode, every healthy one in load-balance mode.", metrics.KindGauge)
+		epDowns := fam(metrics.NameEndpointDowns, "Times the endpoint was marked down.", metrics.KindCounter)
 		var totalNet float64
 		for _, s := range snaps {
 			id := metrics.Labels("server", s.Name, "server_id", s.ID)
@@ -89,6 +95,26 @@ func Servers(src func() []servers.Snapshot) metrics.Collector {
 				metrics.Sample{Labels: with("outcome", "ok"), Value: float64(s.ArticlesOK)},
 				metrics.Sample{Labels: with("outcome", "missing"), Value: float64(s.ArticlesMiss)},
 				metrics.Sample{Labels: with("outcome", "failed"), Value: float64(s.ArticlesFailed)})
+			for _, e := range s.Endpoints {
+				ep := with("endpoint", e.Label, "endpoint_id", e.ID)
+				b2f := func(b bool) float64 {
+					if b {
+						return 1
+					}
+					return 0
+				}
+				epNet.Samples = append(epNet.Samples, metrics.Sample{Labels: ep, Value: float64(e.NetBytes)})
+				epConns.Samples = append(epConns.Samples, metrics.Sample{Labels: ep, Value: float64(e.Conns)})
+				epUp.Samples = append(epUp.Samples, metrics.Sample{Labels: ep, Value: b2f(e.Healthy)})
+				epUsing.Samples = append(epUsing.Samples, metrics.Sample{Labels: ep, Value: b2f(e.Using)})
+				epDowns.Samples = append(epDowns.Samples, metrics.Sample{Labels: ep, Value: float64(e.Downs)})
+				for _, o := range []struct {
+					name string
+					n    int64
+				}{{"ok", e.OK}, {"missing", e.Missing}, {"failed", e.Failed}} {
+					epArticles.Samples = append(epArticles.Samples, metrics.Sample{Labels: append(append([]metrics.Label(nil), ep...), metrics.Labels("outcome", o.name)...), Value: float64(o.n)})
+				}
+			}
 			if p := s.Pool; p != nil {
 				totalNet += float64(p.NetBytes)
 				netBytes.Samples = append(netBytes.Samples, metrics.Sample{Labels: id, Value: float64(p.NetBytes)})
@@ -107,7 +133,7 @@ func Servers(src func() []servers.Snapshot) metrics.Collector {
 			}
 		}
 		out := []metrics.Family{metrics.Counter(metrics.NameNetworkBytes, "Article body bytes received from all servers (the network payload, before decoding).", totalNet)}
-		for _, f := range []*metrics.Family{netBytes, decoded, conns, ceiling, depth, inflight, latency, articles, requests, errs, reissues, dials, enabled} {
+		for _, f := range []*metrics.Family{netBytes, decoded, conns, ceiling, depth, inflight, latency, articles, requests, errs, reissues, dials, enabled, epNet, epConns, epArticles, epUp, epUsing, epDowns} {
 			if len(f.Samples) > 0 {
 				out = append(out, *f)
 			}

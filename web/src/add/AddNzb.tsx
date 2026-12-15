@@ -162,6 +162,11 @@ export function AddNzb({
   const [pasteName, setPasteName] = useState("");
   const [pasteText, setPasteText] = useState("");
   const [linkText, setLinkText] = useState("");
+  /** What a share left out or could not use; null when nothing was shared. */
+  const [shareNote, setShareNote] = useState<{
+    unsupported: number;
+    empty: boolean;
+  } | null>(null);
   const [linkResult, setLinkResult] = useState<LinkListResult | null>(null);
   const linkFile = useRef<HTMLInputElement>(null);
   const input = useRef<HTMLInputElement>(null);
@@ -285,6 +290,26 @@ export function AddNzb({
   usedRef.current = onIncomingUsed;
   useEffect(() => {
     if (!open || !incoming) return;
+    const shared = incoming.shared;
+    if (shared) {
+      // From the share sheet (GONZBD-240): links are put in their fields and
+      // wait there; only the files, which are read here, are checked.
+      setShareNote({ unsupported: shared.unsupported, empty: shared.empty });
+      if (shared.urlText) setUrlText(shared.urlText);
+      if (shared.linkText) setLinkText(shared.linkText);
+      setTab(
+        incoming.files.length > 0 || !(shared.urlText || shared.linkText)
+          ? "upload"
+          : shared.linkText
+            ? "links"
+            : "url",
+      );
+      addSourcesRef.current(
+        incoming.files.map((file): Source => ({ kind: "file", file })),
+      );
+      usedRef.current?.();
+      return;
+    }
     setTab(incoming.files.length > 0 ? "upload" : "url");
     addSourcesRef.current([
       ...incoming.files.map((file): Source => ({ kind: "file", file })),
@@ -934,6 +959,15 @@ export function AddNzb({
           }
         >
           {t("add.forced.body")}
+        </Alert>
+      )}
+      {shareNote && (
+        <Alert tone="info" title={t("add.share.title")}>
+          {t("add.share.body")}
+          {shareNote.unsupported > 0 && (
+            <> {t("add.share.unsupported", { count: shareNote.unsupported })}</>
+          )}
+          {shareNote.empty && <> {t("add.share.empty")}</>}
         </Alert>
       )}
       {error && (

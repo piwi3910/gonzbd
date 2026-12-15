@@ -81,7 +81,16 @@ revoke everyone's tokens. A token cannot make tokens.
 
 A token never does more than its user's role allows: the effective permission
 is the lower of the scope and the role, checked on every request. A viewer can
-make read tokens only. Deleting a user ends their tokens.
+make read tokens only, and a user (the role that owns its downloads, see
+[Users and API keys](users.md)) stream, read and write tokens, which see and
+manage that user's own jobs only. Deleting a user ends their tokens.
+
+**Ownership.** Every job has an owner (`owner_id` in the job objects, `owner`
+the username; 0 is the system). Credentials of an admin or viewer see every job;
+those of a user, and a per-app key a user owns, see only that user's, on every
+route, the event stream, the SABnzbd-compatible API and MCP. A job of another
+owner answers `404` on every route of the job. `?owner=<user id>` or
+`?owner=system` filters the queue and the history for an admin or viewer.
 
 **Per-app keys** (Settings, API access) work within their scope: `full` and the
 main key everything except the account endpoints (users, API keys, tokens),

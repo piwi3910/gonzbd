@@ -52,7 +52,12 @@ export function BytesCard({ data }: { data: JobServers | null }) {
             }))}
           />
           {servers.map((s) => (
-            <RepliesBlock key={s.id} replies={s.replies} name={s.name} />
+            <RepliesBlock
+              key={s.id}
+              replies={s.replies}
+              name={s.name}
+              endpoints={s.endpoints}
+            />
           ))}
           {data?.cost != null && (
             <p className="gz-panel__sub" data-testid="job-cost">

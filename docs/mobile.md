@@ -1,0 +1,85 @@
+# On the phone: install, share and add
+
+gonzbd installs as an app (Settings, Phone and desktop app). Once it is installed it
+appears in the share sheet, so a link or an NZB file reaches Add download in one tap.
+
+## Share to gonzbd
+
+Share a link, a text with links or an `.nzb` file from your browser or files app and
+pick **gonzbd**. Add download opens with the item in place:
+
+| What you share                                       | Where it lands                                                |
+| ---------------------------------------------------- | ------------------------------------------------------------- |
+| One link (also a link at the end of the shared text) | The **From URL** tab                                          |
+| Several links                                        | The **Link list** tab, one per line                           |
+| An `.nzb` file                                       | The **Upload** list                                           |
+| A magnet link or a `.torrent` file                   | A note: not supported yet. Only NZB files and links are taken |
+
+The category is the one Add download chooses for anything else: the guess from the
+name, or the default category. **Nothing is added until you confirm.** A shared link is
+only put in its field; gonzbd does not fetch or check it until you press the button
+there, and a shared file is checked for duplicates but not submitted. You must be signed
+in: a share that arrives while you are signed out waits for the sign-in (ten minutes at
+most).
+
+### Where it works
+
+The Web Share Target API is a manifest member, `share_target`. The W3C draft says a
+target "receives data as a `POST` request" when files are involved, and MDN: "To accept
+shared files, the HTTP method must be `POST`, the `enctype` must be `multipart/form-data`,
+and a `files` entry defining the types of accepted files must be provided." MDN also says
+"Your PWA can only act as a web share target if it has been installed." Browser support
+(MDN browser compatibility data):
+
+| Browser                                                        | Share target                               |
+| -------------------------------------------------------------- | ------------------------------------------ |
+| Chrome 89 and later (desktop), Chrome for Android 76 and later | Yes, once installed                        |
+| Edge 89 and later                                              | Yes, once installed                        |
+| Samsung Internet 12 and later                                  | Yes                                        |
+| Firefox, Firefox for Android                                   | No: the member is parsed and has no effect |
+| Safari on macOS and iOS                                        | No                                         |
+
+Install first (Settings, Phone and desktop app, or the browser's install menu); the
+browser registers the share target when it installs the app. A release that changes the
+share target is picked up by the browser on its own; if gonzbd is missing from the share
+sheet after an update, reinstall the app.
+
+### How it works
+
+The manifest sends the share as a `POST` to `share-target` under the app's address. The
+service worker answers that request itself: it keeps the share in the browser's cache
+for ten minutes, answers with a redirect (303) to the app, and the app reads the share
+once, removes it and opens Add download. The gonzbd server has no route for shares and
+never sees one. Without the service worker (a hard reload, a first visit) the browser
+cannot deliver a share; open the app once and share again.
+
+A web page can also send a form to `share-target`, as any site can post to any address.
+The result is the same as a share you started: Add download opens filled in, and nothing
+happens until you confirm it. gonzbd only reads a share in the top-level page (never in a
+frame), only accepts `http`/`https` links and `.nzb` files, and keeps at most 20 files of
+20 MiB and 64 KiB of text.
+
+## iOS: the bookmarklet
+
+iOS has no share target for web apps. Add this bookmarklet to Safari instead: it opens
+gonzbd's Add download with the page you are on. Replace `https://gonzbd.example` with the
+address of your gonzbd (no trailing slash):
+
+```text
+javascript:(function(){window.open('https://gonzbd.example/?add='+encodeURIComponent(location.href)+'#/add','_blank')})()
+```
+
+1. Bookmark any page in Safari, then edit the bookmark: set its name to "Add to gonzbd" and
+   replace its address with the line above.
+2. On a page with an NZB link, open the bookmark. gonzbd opens with the address in
+   the From URL tab. You are already signed in there; press the button to add it.
+
+The bookmarklet carries only the address of the page. It contains no API key and no
+token, and gonzbd takes nothing from it that you do not see in Add download. For a link
+to an NZB, long-press the link, choose Copy, and paste the address into the From URL tab
+(or paste into the page with the keyboard shortcut on a desktop).
+
+## Phone layout
+
+On a phone (up to 600 px wide) gonzbd shows the bottom navigation, and every control
+you tap (buttons, tabs, switches, checkboxes, rows' actions) is at least 44 by 44 px.

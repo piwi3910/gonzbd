@@ -7,6 +7,8 @@ import (
 	"math"
 	"sort"
 	"time"
+
+	"github.com/piwi3910/gonzbd/internal/owner"
 )
 
 // Bucket sizes of Volume.
@@ -399,6 +401,9 @@ func (s *Service) Failures(ctx context.Context, r Range) (FailuresResult, error)
 	if _, _, err := r.check(); err != nil {
 		return FailuresResult{}, err
 	}
+	if uid, ok := owner.Scope(ctx); ok {
+		return s.ownedFailures(ctx, r, uid)
+	}
 	res := FailuresResult{From: r.From, To: r.To, Reasons: []FailureReason{}}
 	rows, err := s.o.Store.Read().QueryContext(ctx, `SELECT reason, SUM(jobs) AS n FROM stats_day_failure
 		WHERE day BETWEEN ? AND ? GROUP BY reason ORDER BY n DESC, reason`, r.From, r.To)
@@ -443,6 +448,9 @@ type CategoriesResult struct {
 func (s *Service) Categories(ctx context.Context, r Range) (CategoriesResult, error) {
 	if _, _, err := r.check(); err != nil {
 		return CategoriesResult{}, err
+	}
+	if uid, ok := owner.Scope(ctx); ok {
+		return s.ownedCategories(ctx, r, uid)
 	}
 	res := CategoriesResult{From: r.From, To: r.To, Categories: []CategoryRow{}}
 	rows, err := s.o.Store.Read().QueryContext(ctx, `SELECT category, SUM(bytes), SUM(jobs_ok), SUM(jobs_failed + jobs_cancelled)
@@ -517,6 +525,9 @@ func (s *Service) Summary(ctx context.Context, r Range) (SummaryResult, error) {
 	from, to, err := r.check()
 	if err != nil {
 		return SummaryResult{}, err
+	}
+	if uid, ok := owner.Scope(ctx); ok {
+		return s.ownedSummary(ctx, r, uid) // a user's own jobs only (GONZBD-241)
 	}
 	res := SummaryResult{From: r.From, To: r.To}
 	days := int(to.Sub(from).Hours()/24) + 1

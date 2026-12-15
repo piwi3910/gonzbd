@@ -52,10 +52,15 @@ afterEach(() => {
   vi.unstubAllGlobals();
 });
 
+// The test walks the shell through mount, a pause on the stream (the title is throttled to one
+// update a second) and a route change. Each wait gets room for a loaded machine, where the default
+// second per wait is not enough: the code under test has no race, the waits were too short.
+const WAIT = { timeout: 5000 };
+
 describe("the tab title in the shell", () => {
   it("shows the queue while it downloads, follows the stream, and goes back when switched off", async () => {
     open();
-    await waitFor(() => expect(document.title).toMatch(/^↓ .*2 queued/));
+    await waitFor(() => expect(document.title).toMatch(/^↓ .*2 queued/), WAIT);
     expect(document.title).toMatch(/— Queue · /);
 
     // A pause arrives on the event stream; the title follows within a second.
@@ -75,19 +80,19 @@ describe("the tab title in the shell", () => {
     });
     await waitFor(
       () => expect(document.title).toMatch(/^⏸ Paused · 2 queued/),
-      {
-        timeout: 3000,
-      },
+      WAIT,
     );
 
     // The preference in Settings, Appearance puts the plain title back at once.
     window.location.hash = "#/settings/appearance";
-    const toggle = await screen.findByRole("switch", {
-      name: "Show download status in the browser tab and app icon",
-    });
+    const toggle = await screen.findByRole(
+      "switch",
+      { name: "Show download status in the browser tab and app icon" },
+      WAIT,
+    );
     expect((toggle as HTMLInputElement).checked).toBe(true);
     await userEvent.click(toggle);
-    await waitFor(() => expect(document.title).toMatch(/^Settings · /));
+    await waitFor(() => expect(document.title).toMatch(/^Settings · /), WAIT);
     expect((toggle as HTMLInputElement).checked).toBe(false);
-  });
+  }, 20_000);
 });

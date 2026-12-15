@@ -42,7 +42,10 @@ export const session = {
   csrfToken: "tok",
 };
 
-export type Handler = (req: { url: URL; init: RequestInit | undefined }) => unknown;
+export type Handler = (req: {
+  url: URL;
+  init: RequestInit | undefined;
+}) => unknown;
 
 export interface Call {
   method: string;
@@ -71,9 +74,12 @@ export function mockApi(routes: Record<string, Handler | unknown>) {
     });
     const route = routes[`${method} ${url.pathname}`];
     if (route === undefined) {
-      return new Response(JSON.stringify({ error: "not routed" }), { status: 404 });
+      return new Response(JSON.stringify({ error: "not routed" }), {
+        status: 404,
+      });
     }
-    const out = typeof route === "function" ? (route as Handler)({ url, init }) : route;
+    const out =
+      typeof route === "function" ? (route as Handler)({ url, init }) : route;
     if (out instanceof Response) return out;
     return new Response(JSON.stringify(out), { status: 200 });
   });

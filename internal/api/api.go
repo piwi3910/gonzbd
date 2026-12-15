@@ -297,6 +297,8 @@ type API struct {
 	preSlots            chan struct{} // pre-submit health checks running (GONZBD-158, bounded)
 
 	passwords *passwordsrc.Service // GONZBD-235
+
+	owners ownerCache // who owns a job, for the event stream (GONZBD-241)
 }
 
 const (
@@ -374,6 +376,8 @@ func New(o Options) *API {
 		// Every committed job change, including the engine's transitions,
 		// reaches live clients on topic "jobs".
 		o.Jobs.OnChange(func(j job.Job) { a.bus.Publish("jobs", j.ID, toDTO(j)) })
+		// A user is told about its own jobs only (GONZBD-241).
+		a.bus.SetViewer(a.eventView)
 	}
 	return a
 }
@@ -383,7 +387,12 @@ func (a *API) Routes(mux interface {
 	Handle(pattern string, h http.Handler)
 },
 ) {
-	h := func(p string, f http.HandlerFunc) { mux.Handle(p, f) }
+	h := func(p string, f http.HandlerFunc) {
+		if isJobRoute(p) {
+			f = a.ownedJob(f) // a job of another owner answers 404 on every route of the job
+		}
+		mux.Handle(p, f)
+	}
 	h("POST /api/v1/jobs", a.submitJobs)
 	h("POST /api/v1/jobs/check-duplicates", a.checkDuplicates)
 	h("POST /api/v1/jobs/links", a.addLinkList) // GONZBD-254
@@ -490,12 +499,18 @@ type jobDTO struct {
 	// Failure is why a failed job failed (and user.cancelled for a cancelled
 	// one), as a stable code with parameters and text; absent otherwise.
 	Failure *reasonDTO `json:"failure,omitempty"`
+	// OwnerID is the user that added the job; 0 for the system: a job no person added (the
+	// watched folder, RSS, an app using a global key). Owner is the username, set in the lists
+	// and the job's detail, and absent for the system (GONZBD-241).
+	OwnerID int64  `json:"owner_id"`
+	Owner   string `json:"owner,omitempty"`
 }
 
 func toDTO(j job.Job) jobDTO {
 	d := jobDTO{
 		ID: j.ID, Name: j.Name, Category: j.Category, Priority: j.Priority, State: j.State,
 		Explanation: j.Explanation, Bytes: j.Bytes, CreatedAt: j.CreatedAt, UpdatedAt: j.UpdatedAt,
+		OwnerID: j.OwnerID,
 	}
 	if j.State == job.Failed || j.State == job.Cancelled {
 		d.Failure = toReasonDTO(j.Reason)
@@ -560,11 +575,13 @@ func (a *API) getJob(w http.ResponseWriter, r *http.Request) {
 	for i, t := range h {
 		ts[i] = transitionDTO{From: t.From, To: t.To, Explanation: t.Explanation, At: t.At}
 	}
+	dto := toDTO(j)
+	dto.Owner = a.ownerNames(r.Context())[j.OwnerID]
 	writeJSON(w, http.StatusOK, struct {
 		Job         jobDTO          `json:"job"`
 		Transitions []transitionDTO `json:"transitions"`
 		Detail      jobDetailDTO    `json:"detail"`
-	}{toDTO(j), ts, a.detailOf(r.Context(), j, h)})
+	}{dto, ts, a.detailOf(r.Context(), j, h)})
 }
 
 // ---- queue operations ----

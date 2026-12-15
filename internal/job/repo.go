@@ -14,6 +14,7 @@ import (
 	"time"
 
 	nzbdoc "github.com/piwi3910/gonzbd/internal/nzb"
+	"github.com/piwi3910/gonzbd/internal/owner"
 	"github.com/piwi3910/gonzbd/internal/store"
 )
 
@@ -104,7 +105,7 @@ func (r *Repo) Create(ctx context.Context, n NewJob) (Job, error) {
 	j := Job{
 		ID: id, Name: n.Name, Category: n.Category, Priority: n.Priority,
 		State: Submitted, Password: n.Password, Bytes: n.Bytes,
-		CreatedAt: now, UpdatedAt: now,
+		CreatedAt: now, UpdatedAt: now, OwnerID: owner.From(ctx).ID,
 	}
 	j.applyIntake(n)
 	j.PostDate = nzbdoc.NewestDate(n.NZB)
@@ -142,14 +143,14 @@ func (j *Job) applyIntake(n NewJob) {
 func insertJob(ctx context.Context, tx *sql.Tx, j Job, pos int64, nzb []byte) error {
 	_, err := tx.ExecContext(ctx,
 		`INSERT INTO jobs(id, name, category, priority, state, explanation, password, bytes, position, nzb,
-		                  output_dir, post_process, source, nzb_hash, created_at, updated_at, post_date, via_api)
-		 VALUES (?, ?, ?, ?, ?, '', ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+		                  output_dir, post_process, source, nzb_hash, created_at, updated_at, post_date, via_api, owner_id)
+		 VALUES (?, ?, ?, ?, ?, '', ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
 		j.ID, j.Name, j.Category, j.Priority, string(j.State), j.Password, j.Bytes, pos, nzb,
-		j.OutputDir, j.PostProcess, j.Source, j.NZBHash, ts(j.CreatedAt), ts(j.UpdatedAt), j.PostDate, b2i(j.ViaAPI))
+		j.OutputDir, j.PostProcess, j.Source, j.NZBHash, ts(j.CreatedAt), ts(j.UpdatedAt), j.PostDate, b2i(j.ViaAPI), j.OwnerID)
 	return err
 }
 
-const jobCols = `id, name, category, priority, state, explanation, password, bytes, output_dir, post_process, source, nzb_hash, created_at, updated_at, direct_unpack, notify_on_completion, post_date, archived_at != '', manual_completed_at != '', via_api, reason_code, reason_params`
+const jobCols = `id, name, category, priority, state, explanation, password, bytes, output_dir, post_process, source, nzb_hash, created_at, updated_at, direct_unpack, notify_on_completion, post_date, archived_at != '', manual_completed_at != '', via_api, reason_code, reason_params, owner_id`
 
 type scanner interface{ Scan(...any) error }
 
@@ -158,7 +159,7 @@ func scanJob(sc scanner) (Job, error) {
 	var state, created, updated string
 	var du, notify, arch, manual, api int
 	var reasonCode, reasonParams string
-	if err := sc.Scan(&j.ID, &j.Name, &j.Category, &j.Priority, &state, &j.Explanation, &j.Password, &j.Bytes, &j.OutputDir, &j.PostProcess, &j.Source, &j.NZBHash, &created, &updated, &du, &notify, &j.PostDate, &arch, &manual, &api, &reasonCode, &reasonParams); err != nil {
+	if err := sc.Scan(&j.ID, &j.Name, &j.Category, &j.Priority, &state, &j.Explanation, &j.Password, &j.Bytes, &j.OutputDir, &j.PostProcess, &j.Source, &j.NZBHash, &created, &updated, &du, &notify, &j.PostDate, &arch, &manual, &api, &reasonCode, &reasonParams, &j.OwnerID); err != nil {
 		return Job{}, err
 	}
 	j.NotifyOnCompletion = notify != 0
@@ -181,7 +182,8 @@ func scanJob(sc scanner) (Job, error) {
 
 // Get returns the job with the given id, or ErrNotFound.
 func (r *Repo) Get(ctx context.Context, id string) (Job, error) {
-	j, err := scanJob(r.s.Read().QueryRowContext(ctx, `SELECT `+jobCols+` FROM jobs WHERE id = ?`, id))
+	cond, args := ownerCond(ctx)
+	j, err := scanJob(r.s.Read().QueryRowContext(ctx, `SELECT `+jobCols+` FROM jobs WHERE id = ?`+cond, append([]any{id}, args...)...))
 	if errors.Is(err, sql.ErrNoRows) {
 		return Job{}, ErrNotFound
 	}
@@ -193,6 +195,7 @@ func (r *Repo) Get(ctx context.Context, id string) (Job, error) {
 
 // List returns jobs ordered by queue position, then creation time.
 func (r *Repo) List(ctx context.Context, f ListFilter) ([]Job, error) {
+	f = scopeFilter(ctx, f)
 	where, args := f.where()
 	q := `SELECT ` + jobCols + ` FROM jobs` + where
 	if f.NewestFirst {
@@ -282,6 +285,9 @@ func (r *Repo) transition(ctx context.Context, id string, to State, explanation 
 // not nil, receives the ids of the backups it changed so the caller can tell
 // the observers after the commit.
 func (r *Repo) transitionTx(ctx context.Context, tx *sql.Tx, id string, to State, explanation string, code FailureCode, reason Reason, settled *[]string) error {
+	if err := visibleIn(ctx, tx, id); err != nil {
+		return err
+	}
 	var cur string
 	err := tx.QueryRowContext(ctx, `SELECT state FROM jobs WHERE id = ?`, id).Scan(&cur)
 	if errors.Is(err, sql.ErrNoRows) {
@@ -370,6 +376,10 @@ const batchSize = 500
 // History call per job with one query per batchSize jobs.
 func (r *Repo) HistoryBatch(ctx context.Context, ids []string) (map[string][]Transition, error) {
 	out := make(map[string][]Transition, len(ids))
+	ids, err := r.visibleAll(ctx, ids)
+	if err != nil {
+		return nil, err
+	}
 	for start := 0; start < len(ids); start += batchSize {
 		chunk := ids[start:min(start+batchSize, len(ids))]
 		args := make([]any, len(chunk))

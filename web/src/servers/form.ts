@@ -1,7 +1,9 @@
 import type {
+  EndpointMode,
   IpVersion,
   QuotaPeriod,
   Role,
+  ServerEndpoint,
   ServerEntry,
 } from "../api/types.ts";
 import { t } from "../i18n/index.ts";
@@ -17,12 +19,36 @@ export const QUOTA_UNITS = [
 ] as const;
 export type QuotaUnit = (typeof QUOTA_UNITS)[number]["unit"];
 
+/** An alternative address of the server being edited; numbers stay strings. */
+export interface EndpointValue {
+  /** The stored endpoint's id; empty for one added in this session. */
+  id: string;
+  label: string;
+  host: string;
+  port: string;
+  tls: boolean;
+}
+
+/** Most endpoints a server has (the server's own limit). */
+export const MAX_ENDPOINTS = 8;
+
 /** Form state: numbers stay strings so a field can be empty while typing. */
 export interface FormValues {
   name: string;
   host: string;
   port: string;
   tls: boolean;
+  /** The primary endpoint's id and label (its address is host, port and tls above). */
+  primaryId: string;
+  primaryLabel: string;
+  /** The alternative endpoints, in order of preference after the primary. */
+  extra: EndpointValue[];
+  /** How the endpoints share the connections. */
+  endpointMode: EndpointMode;
+  /** Let the adaptive tuner reorder the endpoints. */
+  endpointTuning: boolean;
+  /** The endpoints hold different articles. */
+  distinctSpools: boolean;
   username: string;
   /** What the password input shows; MASK until the user types. */
   password: string;
@@ -71,6 +97,12 @@ export const emptyValues: FormValues = {
   host: "",
   port: "563",
   tls: true,
+  primaryId: "",
+  primaryLabel: "",
+  extra: [],
+  endpointMode: "failover",
+  endpointTuning: true,
+  distinctSpools: false,
   username: "",
   password: "",
   passwordTouched: false,
@@ -115,11 +147,25 @@ export function toBytes(amount: string, unit: QuotaUnit): number {
 
 export function valuesFrom(s: ServerEntry): FormValues {
   const q = splitBytes(s.quota_bytes);
+  const eps = s.endpoints ?? [];
+  const first = eps[0];
   return {
     name: s.name,
-    host: s.host,
-    port: String(s.port),
-    tls: s.tls,
+    host: first?.host ?? s.host,
+    port: String(first?.port ?? s.port),
+    tls: first?.tls ?? s.tls,
+    primaryId: first?.id ?? "",
+    primaryLabel: first?.label ?? "",
+    extra: eps.slice(1).map((e) => ({
+      id: e.id ?? "",
+      label: e.label ?? "",
+      host: e.host,
+      port: String(e.port),
+      tls: e.tls,
+    })),
+    endpointMode: s.endpoint_mode ?? "failover",
+    endpointTuning: s.endpoint_tuning ?? true,
+    distinctSpools: s.endpoint_distinct_spools ?? false,
     username: s.username,
     password: s.password,
     passwordTouched: false,
@@ -189,6 +235,21 @@ export function validate(v: FormValues): FieldErrors {
   const port = intOf(v.port);
   if (port === null || port < 1 || port > 65535)
     e.port = t("servers.form.error.port");
+  if (v.primaryLabel.trim().length > 32)
+    e.label = t("servers.form.error.endpointLabel");
+  const seen = new Set<string>([addressKey(v.host, v.port)]);
+  v.extra.forEach((x, i) => {
+    const at = `endpoints[${i + 1}]`;
+    const xp = intOf(x.port);
+    if (x.host.trim() === "") e[`${at}.host`] = t("servers.form.error.host");
+    else if (xp === null || xp < 1 || xp > 65535)
+      e[`${at}.port`] = t("servers.form.error.port");
+    else if (seen.has(addressKey(x.host, x.port)))
+      e[`${at}.host`] = t("servers.form.error.endpointTwice");
+    seen.add(addressKey(x.host, x.port));
+    if (x.label.trim().length > 32)
+      e[`${at}.label`] = t("servers.form.error.endpointLabel");
+  });
   const conns = intOf(v.maxConns);
   if (conns === null || conns < 1)
     e.max_conns = t("servers.form.error.maxConns");
@@ -242,6 +303,30 @@ export function validate(v: FormValues): FieldErrors {
   return e;
 }
 
+const addressKey = (host: string, port: string) =>
+  `${host.trim().toLowerCase()}:${port.trim()}`;
+
+/** The endpoints to send: the primary first, then the alternatives in order. */
+export function endpointsOf(v: FormValues): ServerEndpoint[] {
+  const one = (
+    id: string,
+    label: string,
+    host: string,
+    port: string,
+    tls: boolean,
+  ): ServerEndpoint => ({
+    ...(id ? { id } : {}),
+    host: host.trim(),
+    port: Number(port),
+    tls,
+    label: label.trim(),
+  });
+  return [
+    one(v.primaryId, v.primaryLabel, v.host, v.port, v.tls),
+    ...v.extra.map((x) => one(x.id, x.label, x.host, x.port, x.tls)),
+  ];
+}
+
 /** The request body. quota reset day is 0 unless the period uses it. */
 export function toRequest(v: FormValues): ServerEntry {
   const usesDay = v.quotaPeriod === "weekly" || v.quotaPeriod === "monthly";
@@ -250,6 +335,10 @@ export function toRequest(v: FormValues): ServerEntry {
     host: v.host.trim(),
     port: Number(v.port),
     tls: v.tls,
+    endpoints: endpointsOf(v),
+    endpoint_mode: v.endpointMode,
+    endpoint_tuning: v.endpointTuning,
+    endpoint_distinct_spools: v.distinctSpools,
     username: v.username,
     password: passwordToSend(v),
     max_conns: Number(v.maxConns),
@@ -282,8 +371,24 @@ export function toRequest(v: FormValues): ServerEntry {
   };
 }
 
+/**
+ * The DOM id suffix of an endpoint input named by the API, "endpoints[2].host"
+ * becoming "ep2-host" (endpoint 0, the primary, has the form's own fields).
+ */
+export function endpointFieldId(field: string): string | undefined {
+  const m = /^endpoints\[(\d+)\]\.(host|port|label)$/.exec(field);
+  if (!m) return undefined;
+  return m[1] === "0"
+    ? m[2] === "label"
+      ? "label"
+      : m[2]
+    : `ep${m[1]}-${m[2]}`;
+}
+
 /** Form field (as named by the API) to the DOM id suffix of its input. */
 export const FIELD_IDS: Record<string, string> = {
+  label: "label",
+  endpoints: "ep1-host",
   name: "name",
   host: "host",
   port: "port",

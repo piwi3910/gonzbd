@@ -38,6 +38,9 @@ func (r *Repo) Hold(ctx context.Context, id, kind, reason string) error {
 		return fmt.Errorf("%w: a hold", ErrExplanationRequired)
 	}
 	err := r.s.Tx(ctx, func(tx *sql.Tx) error {
+		if err := visibleIn(ctx, tx, id); err != nil {
+			return err
+		}
 		var cur string
 		if err := tx.QueryRowContext(ctx, `SELECT state FROM jobs WHERE id = ?`, id).Scan(&cur); errors.Is(err, sql.ErrNoRows) {
 			return ErrNotFound
@@ -81,6 +84,9 @@ func releaseHoldTx(ctx context.Context, tx *sql.Tx, id string, from State) error
 // HoldReleased reports whether the user resumed the job past a hold of kind.
 func (r *Repo) HoldReleased(ctx context.Context, id, kind string) (bool, error) {
 	var v string
+	if err := r.visible(ctx, id); err != nil {
+		return false, err
+	}
 	err := r.s.Read().QueryRowContext(ctx, `SELECT hold_released FROM jobs WHERE id = ?`, id).Scan(&v)
 	if errors.Is(err, sql.ErrNoRows) {
 		return false, ErrNotFound
@@ -91,6 +97,9 @@ func (r *Repo) HoldReleased(ctx context.Context, id, kind string) (bool, error) 
 // HoldOf returns the hold a paused job waits on ("" for none).
 func (r *Repo) HoldOf(ctx context.Context, id string) (string, error) {
 	var v string
+	if err := r.visible(ctx, id); err != nil {
+		return "", err
+	}
 	err := r.s.Read().QueryRowContext(ctx, `SELECT hold FROM jobs WHERE id = ?`, id).Scan(&v)
 	if errors.Is(err, sql.ErrNoRows) {
 		return "", ErrNotFound

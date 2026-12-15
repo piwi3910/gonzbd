@@ -1,0 +1,69 @@
+:root {
+  color-scheme: light dark;
+  font:
+    14px/1.45 system-ui,
+    sans-serif;
+}
+body {
+  margin: 0;
+  padding: 24px;
+}
+main {
+  max-width: 560px;
+  margin: 0 auto;
+}
+h1 {
+  font-size: 20px;
+  margin: 0 0 16px;
+}
+form > label,
+fieldset {
+  display: block;
+  margin: 0 0 16px;
+}
+form > label > span {
+  display: block;
+  font-weight: 600;
+  margin-bottom: 4px;
+}
+input[type="url"],
+input[type="password"] {
+  width: 100%;
+  box-sizing: border-box;
+  padding: 6px 8px;
+  font: inherit;
+}
+small {
+  display: block;
+  margin-top: 4px;
+  opacity: 0.75;
+}
+.check {
+  display: flex;
+  gap: 8px;
+  align-items: center;
+  margin: 4px 0;
+}
+button {
+  font: inherit;
+  padding: 6px 14px;
+}
+#status {
+  min-height: 1.4em;
+  margin-top: 12px;
+  white-space: pre-wrap;
+}
+#status.ok {
+  color: #1a7f37;
+}
+#status.error {
+  color: #cf222e;
+}
+@media (prefers-color-scheme: dark) {
+  #status.ok {
+    color: #3fb950;
+  }
+  #status.error {
+    color: #ff7b72;
+  }
+}

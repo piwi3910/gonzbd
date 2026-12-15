@@ -15,6 +15,7 @@ import {
 import { Box, LoadState, type Push } from "./common.tsx";
 import { errorText } from "./helpers.ts";
 import { useLoad } from "./hooks.ts";
+import { AllowedCategories } from "./AllowedCategories.tsx";
 import { ShownLink, TokenAction } from "./KioskDialogs.tsx";
 import {
   ago,
@@ -31,6 +32,7 @@ const signIns = () => [
 
 const roles = () => [
   { value: "admin", label: t("settings.usersBox.role.admin") },
+  { value: "user", label: t("settings.usersBox.role.user") },
   { value: "viewer", label: t("settings.usersBox.role.viewer") },
 ];
 
@@ -46,6 +48,7 @@ function Invite({
   const [signIn, setSignIn] = useState("password");
   const tokenOnly = signIn === "token";
   const [role, setRole] = useState<Role>("viewer");
+  const [categories, setCategories] = useState<string[]>(["*"]);
   const [password, setPassword] = useState("");
   const [error, setError] = useState("");
   const [busy, setBusy] = useState(false);
@@ -76,6 +79,7 @@ function Invite({
           email: email.trim() || undefined,
           role,
           password,
+          allowedCategories: role === "user" ? categories : undefined,
         },
       });
       onDone(username.trim());
@@ -137,6 +141,9 @@ function Invite({
           hint={tokenOnly ? t("settings.usersBox.role.tokenHint") : undefined}
           onChange={(e) => setRole(e.target.value as Role)}
         />
+        {!tokenOnly && role === "user" && (
+          <AllowedCategories value={categories} onChange={setCategories} />
+        )}
         {!tokenOnly && (
           <Input
             label={t("settings.usersBox.initialPassword")}
@@ -166,6 +173,9 @@ function Edit({
   onDone: (msg: string) => void;
 }) {
   const [role, setRole] = useState<Role>(user.role);
+  const [categories, setCategories] = useState<string[]>(
+    user.allowedCategories ?? ["*"],
+  );
   const [email, setEmail] = useState(user.email);
   const [password, setPassword] = useState("");
   const [resetTotp, setResetTotp] = useState(false);
@@ -175,6 +185,11 @@ function Edit({
   async function save() {
     const body: Record<string, unknown> = {};
     if (role !== user.role) body.role = role;
+    if (
+      role === "user" &&
+      categories.join("\n") !== (user.allowedCategories ?? ["*"]).join("\n")
+    )
+      body.allowedCategories = categories;
     if (email.trim() !== user.email) body.email = email.trim();
     if (password && !user.tokenOnly) {
       if (password.length < 8)
@@ -222,6 +237,9 @@ function Edit({
           }
           onChange={(e) => setRole(e.target.value as Role)}
         />
+        {role === "user" && (
+          <AllowedCategories value={categories} onChange={setCategories} />
+        )}
         <Input
           label={t("settings.usersBox.email")}
           type="email"
@@ -372,8 +390,17 @@ export function UsersBox({ push, me }: { push: Push; me?: number }) {
                       <Badge tone={u.role === "admin" ? "pillar" : "outline"}>
                         {u.role === "admin"
                           ? t("settings.usersBox.badge.admin")
-                          : t("settings.usersBox.badge.viewer")}
+                          : u.role === "user"
+                            ? t("settings.usersBox.badge.user")
+                            : t("settings.usersBox.badge.viewer")}
                       </Badge>
+                      {u.role === "user" && (
+                        <small>
+                          {t("settings.usersBox.categoriesCount", {
+                            count: u.allowedCategories?.length ?? 0,
+                          })}
+                        </small>
+                      )}
                     </td>
                     <td>
                       <span style={{ fontSize: 12 }}>

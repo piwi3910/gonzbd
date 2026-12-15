@@ -317,4 +317,6 @@ export const nlShell = {
   "prefs.cards.completed.sub": "Taken en bytes ten opzichte van gisteren",
   "prefs.cards.health.label": "Artikelgezondheid",
   "prefs.cards.health.sub": "Aandeel gevonden artikelen",
+  "shell.app.roleUser": "Gebruiker",
+  "app.route.account": "Account",
 } satisfies Record<keyof typeof shell, string>;

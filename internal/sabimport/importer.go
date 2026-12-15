@@ -653,6 +653,12 @@ func writeServer(ctx context.Context, tx *sql.Tx, s snapServer, update bool) err
 	if err != nil {
 		return err
 	}
+	// One SABnzbd server is one endpoint of one server entry (GONZBD-247):
+	// the entry's primary endpoint is the address just written. Alternative
+	// endpoints the user added to an existing server stay.
+	if err := servers.SyncPrimaryEndpoint(ctx, tx, s.ID, s.Host, s.Port, s.TLS); err != nil {
+		return err
+	}
 	return linkAccount(ctx, tx, s)
 }
 

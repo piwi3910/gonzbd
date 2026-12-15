@@ -7,6 +7,8 @@ import (
 	"fmt"
 	"slices"
 	"strings"
+
+	"github.com/piwi3910/gonzbd/internal/owner"
 )
 
 // Bulk actions (POST /api/v1/jobs/bulk).
@@ -86,7 +88,8 @@ func (r *Repo) Bulk(ctx context.Context, ids []string, op BulkOp) ([]BulkResult,
 // bulkOne applies op to one job; only database errors are returned.
 func (r *Repo) bulkOne(ctx context.Context, tx *sql.Tx, id string, op BulkOp, out *BulkResult) error {
 	var cur string
-	err := tx.QueryRowContext(ctx, `SELECT state FROM jobs WHERE id = ?`, id).Scan(&cur)
+	cond, cargs := ownerCond(ctx)
+	err := tx.QueryRowContext(ctx, `SELECT state FROM jobs WHERE id = ?`+cond, append([]any{id}, cargs...)...).Scan(&cur)
 	if errors.Is(err, sql.ErrNoRows) {
 		out.Reason, out.Detail = BulkNotFound, "job not found"
 		return nil
@@ -162,30 +165,11 @@ func (r *Repo) bulkOne(ctx context.Context, tx *sql.Tx, id string, op BulkOp, ou
 }
 
 // bulkMove puts the jobs that succeeded at the top or bottom of the queue,
-// keeping their queue order, and renumbers positions 1..n.
+// keeping their queue order, and renumbers positions 1..n. A scoped actor's jobs go to the
+// top or bottom of its own jobs (see permute).
 func (r *Repo) bulkMove(ctx context.Context, tx *sql.Tx, res []BulkResult, top bool) error {
-	args := make([]any, len(QueueStates))
-	for i, s := range QueueStates {
-		args[i] = string(s)
-	}
-	rows, err := tx.QueryContext(ctx, queueOrderSQL, args...)
+	q, err := readQueue(ctx, tx)
 	if err != nil {
-		return err
-	}
-	type entry struct {
-		id  string
-		pos int64
-	}
-	var q []entry
-	for rows.Next() {
-		var e entry
-		if err := rows.Scan(&e.id, &e.pos); err != nil {
-			_ = rows.Close()
-			return err
-		}
-		q = append(q, e)
-	}
-	if err := errors.Join(rows.Err(), rows.Close()); err != nil {
 		return err
 	}
 	moved := map[string]bool{}
@@ -194,26 +178,21 @@ func (r *Repo) bulkMove(ctx context.Context, tx *sql.Tx, res []BulkResult, top b
 			moved[x.ID] = true
 		}
 	}
-	var sel, rest []entry
-	for _, e := range q {
-		if moved[e.id] {
-			sel = append(sel, e)
-		} else {
-			rest = append(rest, e)
-		}
-	}
-	order := slices.Concat(sel, rest)
-	if !top {
-		order = slices.Concat(rest, sel)
-	}
-	for i, e := range order {
-		if want := int64(i + 1); e.pos != want {
-			if _, err := tx.ExecContext(ctx, `UPDATE jobs SET position = ? WHERE id = ?`, want, e.id); err != nil {
-				return err
+	q = permute(ctx, q, func(q []qentry) []qentry {
+		var sel, rest []qentry
+		for _, e := range q {
+			if moved[e.id] {
+				sel = append(sel, e)
+			} else {
+				rest = append(rest, e)
 			}
 		}
-	}
-	return nil
+		if !top {
+			return slices.Concat(rest, sel)
+		}
+		return slices.Concat(sel, rest)
+	})
+	return renumber(ctx, tx, q)
 }
 
 // StateTotal is the number of jobs in a state and the sum of their bytes.
@@ -232,9 +211,10 @@ func queueStateArgs() []any {
 
 // QueueTotals counts the queue's jobs per state with one grouped query.
 func (r *Repo) QueueTotals(ctx context.Context) (map[State]StateTotal, error) {
+	cond, cargs := ownerCond(ctx)
 	rows, err := r.s.Read().QueryContext(ctx,
 		`SELECT state, COUNT(*), COALESCE(SUM(bytes), 0) FROM jobs WHERE state IN (?`+
-			strings.Repeat(",?", len(QueueStates)-1)+`) GROUP BY state`, queueStateArgs()...)
+			strings.Repeat(",?", len(QueueStates)-1)+`)`+cond+` GROUP BY state`, append(queueStateArgs(), cargs...)...)
 	if err != nil {
 		return nil, fmt.Errorf("job: queue totals: %w", err)
 	}
@@ -258,14 +238,17 @@ func (r *Repo) QueueOrder(ctx context.Context) ([]string, error) {
 		return nil, fmt.Errorf("job: queue order: %w", err)
 	}
 	defer func() { _ = rows.Close() }()
+	oid, scoped := owner.Scope(ctx)
 	var out []string
 	for rows.Next() {
 		var id string
-		var pos int64
-		if err := rows.Scan(&id, &pos); err != nil {
+		var pos, own int64
+		if err := rows.Scan(&id, &pos, &own); err != nil {
 			return nil, fmt.Errorf("job: queue order: %w", err)
 		}
-		out = append(out, id)
+		if !scoped || own == oid {
+			out = append(out, id)
+		}
 	}
 	return out, rows.Err()
 }

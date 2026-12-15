@@ -4,6 +4,8 @@ import (
 	"net/http"
 	"strconv"
 
+	"github.com/piwi3910/gonzbd/internal/categories"
+	"github.com/piwi3910/gonzbd/internal/owner"
 	"github.com/piwi3910/gonzbd/internal/settings"
 )
 
@@ -59,6 +61,15 @@ func (a *API) getCats(w http.ResponseWriter, r *http.Request) {
 	}
 	names := make([]string, 0, len(cats))
 	for _, c := range cats {
+		if _, scoped := owner.Scope(r.Context()); scoped && a.o.CategoryAllowed != nil {
+			label := c.Name
+			if label == categories.Default {
+				label = ""
+			}
+			if !a.o.CategoryAllowed(r.Context(), label) {
+				continue
+			}
+		}
 		names = append(names, c.Name)
 	}
 	writeJSON(w, reply{"categories": names})
