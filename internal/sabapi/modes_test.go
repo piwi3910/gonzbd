@@ -417,6 +417,10 @@ func sameData(path string, e *xmlElem, v any) error {
 // mode, so a new mode cannot go without a check.
 func TestSabXMLOutput(t *testing.T) {
 	h := newHarness(t)
+	// Fixed disk figures: the test compares two calls of each mode, and the
+	// live free space of a busy disk moves between them (diskspace1 in the
+	// queue header).
+	h.disk = func(string) (uint64, uint64, error) { return 100 << 30, 500 << 30, nil }
 	h.watch = t.TempDir()
 	nzbPath := filepath.Join(h.watch, "x.nzb")
 	if err := os.WriteFile(nzbPath, []byte(testNZB), 0o600); err != nil {
