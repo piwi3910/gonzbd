@@ -29,6 +29,14 @@ All notable changes to gonzbd are recorded here. The format follows
   only jobs that use connections: a job that took no article for 3 seconds is stalled and stops
   counting until it does again (at most 16 jobs run at once, stalled ones included).
 
+### Added
+
+- CPU and memory readouts next to the download speed in the top bar (`CPU 23%`, `RAM 412 MiB`),
+  with a tooltip breakdown and a link to Diagnostics; memory turns to the warning colour above
+  85% of the container limit. They use the metrics digest the event stream already pushes. New
+  per-user preference "Show CPU and memory in the top bar" (Settings, Appearance, default on).
+  Additive API: the `show_resources` boolean of `GET`/`PUT /api/v1/me/preferences`.
+
 ## [0.8.0] - 2026-12-15
 
 ## [0.7.0] - 2026-12-15

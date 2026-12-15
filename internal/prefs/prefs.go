@@ -70,9 +70,12 @@ type Prefs struct {
 	SpeedUnits string `json:"speed_units"`
 	// Language is the language of the interface: "auto" (the browser's) or a
 	// language tag. Display only; text the server writes stays English.
-	Language  string    `json:"language"`
-	TimeRange string    `json:"time_range"`
-	Dashboard Dashboard `json:"dashboard"`
+	Language  string `json:"language"`
+	TimeRange string `json:"time_range"`
+	// ShowResources shows gonzbd's CPU and memory next to the speed in the top
+	// bar. Display only; on unless the user turns it off.
+	ShowResources bool      `json:"show_resources"`
+	Dashboard     Dashboard `json:"dashboard"`
 }
 
 // DefaultCards is the layout of the Customize artboard.
@@ -92,7 +95,7 @@ func DefaultCards() []Card {
 // Defaults are the preferences of a user who saved none.
 func Defaults() Prefs {
 	return Prefs{
-		Theme: "system", Density: "comfortable", SpeedUnits: "bytes", Language: LanguageAuto, TimeRange: "1h",
+		Theme: "system", Density: "comfortable", SpeedUnits: "bytes", Language: LanguageAuto, TimeRange: "1h", ShowResources: true,
 		Dashboard: Dashboard{Cards: DefaultCards()},
 	}
 }
@@ -104,7 +107,9 @@ type Patch struct {
 	SpeedUnits *string `json:"speed_units"`
 	Language   *string `json:"language"`
 	TimeRange  *string `json:"time_range"`
-	Dashboard  *struct {
+	// ShowResources is a pointer so that false is a change and a missing field is not.
+	ShowResources *bool `json:"show_resources"`
+	Dashboard     *struct {
 		Cards *[]Card `json:"cards"`
 	} `json:"dashboard"`
 }
@@ -152,6 +157,9 @@ func (p Prefs) Apply(d Patch) (Prefs, error) {
 			return p, err
 		}
 		p.TimeRange = *d.TimeRange
+	}
+	if d.ShowResources != nil {
+		p.ShowResources = *d.ShowResources
 	}
 	if d.Dashboard != nil && d.Dashboard.Cards != nil {
 		cards := *d.Dashboard.Cards

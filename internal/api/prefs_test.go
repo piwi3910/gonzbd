@@ -412,3 +412,30 @@ func TestSearchRanked(t *testing.T) {
 		t.Fatalf("limit: %d", len(lim.Results))
 	}
 }
+
+// The top bar shows CPU and memory unless the user turned it off; a patch
+// without the field keeps the stored value.
+func TestShowResourcesPreference(t *testing.T) {
+	e, _, _ := newPanesEnv(t, nil)
+	var p prefs.Prefs
+	e.json(t, "GET", "/api/v1/me/preferences", "", 200, &p)
+	if !p.ShowResources {
+		t.Fatal("show_resources must default to true")
+	}
+	e.json(t, "PUT", "/api/v1/me/preferences", `{"show_resources":false}`, 200, &p)
+	if p.ShowResources {
+		t.Fatal("show_resources = true after turning it off")
+	}
+	e.json(t, "PUT", "/api/v1/me/preferences", `{"density":"compact"}`, 200, &p)
+	if p.ShowResources {
+		t.Fatal("a patch without show_resources must keep the stored value")
+	}
+	e.json(t, "GET", "/api/v1/me/preferences", "", 200, &p)
+	if p.ShowResources {
+		t.Fatal("show_resources not persisted")
+	}
+	e.json(t, "PUT", "/api/v1/me/preferences", `{"show_resources":true}`, 200, &p)
+	if !p.ShowResources {
+		t.Fatal("show_resources not turned back on")
+	}
+}

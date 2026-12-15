@@ -465,6 +465,7 @@ describe("Appearance pane", () => {
       expect(save).toHaveBeenCalledWith({
         theme: "dark",
         density: "compact",
+        show_resources: true,
       }),
     );
     expect(await screen.findByText("Appearance saved")).toBeTruthy();

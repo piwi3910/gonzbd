@@ -94,6 +94,27 @@
   font-size: 12px;
   white-space: nowrap;
 }
+.gz-res {
+  display: inline-flex;
+  align-items: center;
+  gap: 12px;
+}
+.gz-res__item {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  color: var(--az-muted);
+  font-size: 12px;
+  white-space: nowrap;
+  text-decoration: none;
+}
+.gz-res__item:hover {
+  color: var(--az-text);
+}
+.gz-res__item--warn,
+.gz-res__item--warn:hover {
+  color: var(--az-warn-strong);
+}
 .gz-reconnecting {
   font-size: 11px;
   color: var(--az-warn-strong);

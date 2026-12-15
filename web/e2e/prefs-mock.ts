@@ -108,6 +108,7 @@ export function createPrefsMock() {
     speed_units: "bytes",
     language: "auto",
     time_range: "1h",
+    show_resources: true,
     dashboard: { cards: defaultCards },
   };
   let done = ["account"];

@@ -105,6 +105,9 @@ export const settingsA = {
     "System follows the light or dark setting of this device",
   "settings.appearancePane.density": "Density",
   "settings.appearancePane.density.hint": "Compact fits more rows on a screen",
+  "settings.appearancePane.showResources": "Show CPU and memory in the top bar",
+  "settings.appearancePane.showResources.hint":
+    "Next to the download speed, on wide screens; opens Diagnostics",
   "settings.appSection.qrTooLong": "The address is too long for a QR code.",
   "settings.appSection.loadFailed": "Could not load the push settings",
   "settings.appSection.pushOn": "Push is on for this device",

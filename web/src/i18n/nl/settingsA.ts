@@ -110,6 +110,10 @@ export const nlSettingsA = {
   "settings.appearancePane.density": "Dichtheid",
   "settings.appearancePane.density.hint":
     "Compact past meer rijen op het scherm",
+  "settings.appearancePane.showResources":
+    "CPU en geheugen tonen in de bovenbalk",
+  "settings.appearancePane.showResources.hint":
+    "Naast de downloadsnelheid, op brede schermen; opent Diagnose",
   "settings.appSection.qrTooLong": "Het adres is te lang voor een QR-code.",
   "settings.appSection.loadFailed": "De pushinstellingen laden is niet gelukt",
   "settings.appSection.pushOn": "Push staat aan voor dit apparaat",

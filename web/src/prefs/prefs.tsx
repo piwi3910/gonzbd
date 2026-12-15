@@ -33,6 +33,8 @@ export interface Preferences {
   /** "auto" follows the browser; else a language code the interface has ("en", "nl"). */
   language: string;
   time_range: string;
+  /** CPU and memory next to the speed in the top bar. */
+  show_resources: boolean;
   dashboard: { cards: CardPlacement[] };
 }
 
@@ -59,6 +61,7 @@ export const DEFAULT_PREFS: Preferences = {
   speed_units: "bytes",
   language: AUTO,
   time_range: "1h",
+  show_resources: true,
   dashboard: { cards: DEFAULT_CARDS },
 };
 

@@ -68,6 +68,7 @@ import {
   limitMenuItems,
   type LimitUpdate,
 } from "./limit.tsx";
+import { ResourceReadout } from "./resources.tsx";
 import { ShortcutsDialog, useShortcuts } from "./Shortcuts.tsx";
 import "./shell.css";
 
@@ -374,6 +375,7 @@ export function Shell({ session, onLogout }: Props) {
                           : t("shell.app.paused")
                         : formatSpeed(speed)}
                     </span>
+                    {prefsCtl.prefs.show_resources && <ResourceReadout />}
                     {status && (
                       <DropdownMenu
                         align="end"
