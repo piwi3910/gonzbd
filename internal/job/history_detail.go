@@ -21,7 +21,10 @@ type ServerMissing struct {
 type Failure struct {
 	Stage  string // fetch, download, verify, repair, extract or publish
 	Reason string // the explanation recorded with the failure
-	Code   string // a stable machine code: the one the failing stage recorded, else a guess from the message (classifyFailure)
+	// Reason is the precise reason (GONZBD-206): a stable code, its parameters and
+	// the English text.
+	Precise Reason
+	Code    string // a stable machine code: the one the failing stage recorded, else a guess from the message (classifyFailure)
 	// ShortBlocks is how many PAR2 blocks are still missing after counting
 	// every recovery block the NZB offers; 0 when repair could cover it.
 	ShortBlocks     int
@@ -181,9 +184,9 @@ func (r *Repo) HistoryDetails(ctx context.Context, states map[string]State) (map
 			return rows.Err()
 		})
 	}
-	err = run(ids, `SELECT id, output_path, failure_code FROM jobs WHERE id IN (?#)`, func(rows *sql.Rows) error {
-		var id, p, code string
-		if err := rows.Scan(&id, &p, &code); err != nil {
+	err = run(ids, `SELECT id, output_path, failure_code, reason_code, reason_params FROM jobs WHERE id IN (?#)`, func(rows *sql.Rows) error {
+		var id, p, code, rc, rp string
+		if err := rows.Scan(&id, &p, &code, &rc, &rp); err != nil {
 			return err
 		}
 		d := out[id]
@@ -192,6 +195,13 @@ func (r *Repo) HistoryDetails(ctx context.Context, states map[string]State) (map
 			// Recorded by the stage; jobs without one keep the guess made
 			// from their message.
 			d.Failure.Code = code
+		}
+		if d.Failure != nil {
+			d.Failure.Precise = Reason{Code: ReasonCode(rc), Params: unmarshalParams(rp)}
+			if rc == "" {
+				// A failure recorded before reasons existed: the default of its code.
+				d.Failure.Precise = DefaultReason(d.Failure.Stage, FailureCode(d.Failure.Code), "")
+			}
 		}
 		out[id] = d
 		return nil

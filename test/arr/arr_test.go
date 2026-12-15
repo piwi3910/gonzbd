@@ -26,11 +26,34 @@ const (
 
 // Titles of the releases the fixtures serve (test/arr/newsd).
 const (
-	sonarrGood   = "Breaking.Bad.S01E01.720p.WEB-DL.DD5.1.H.264-GONZ"
-	sonarrBroken = "Breaking.Bad.S01E02.720p.WEB-DL.DD5.1.H.264-GONZ"
-	radarrGood   = "Big.Buck.Bunny.2008.1080p.BluRay.x264-GONZ"
-	radarrBroken = "Sintel.2010.1080p.BluRay.x264-GONZ"
+	sonarrGood      = "Breaking.Bad.S01E01.720p.WEB-DL.DD5.1.H.264-GONZ"
+	sonarrBroken    = "Breaking.Bad.S01E02.720p.WEB-DL.DD5.1.H.264-GONZ"
+	sonarrEncrypted = "Breaking.Bad.S01E03.720p.WEB-DL.DD5.1.H.264-GONZ"
+	sonarrUnwanted  = "Breaking.Bad.S01E04.720p.WEB-DL.DD5.1.H.264-GONZ"
+	radarrGood      = "Big.Buck.Bunny.2008.1080p.BluRay.x264-GONZ"
+	radarrBroken    = "Sintel.2010.1080p.BluRay.x264-GONZ"
+	radarrEncrypted = "The.Matrix.1999.1080p.BluRay.x264-GONZ"
+	radarrUnwanted  = "Fight.Club.1999.1080p.BluRay.x264-GONZ"
 )
+
+// Reason codes gonzbd records and puts in brackets at the end of the SABnzbd
+// fail_message (GONZBD-206, docs/troubleshooting.md).
+const (
+	reasonMissing   = "download.articles_missing"
+	reasonPassword  = "unpack.password_missing"
+	reasonUnwanted  = "unpack.unwanted_extension"
+	unwantedPutBody = `{"unwanted_mode":"block","unwanted_extensions":["exe"],"unwanted_action":"fail"}`
+)
+
+// failing is a release that must fail with a given reason: the application has
+// to mark the download failed, carry the reason in its history, and search
+// again for the same episode or movie.
+type failing struct {
+	title string
+	code  string // the reason code at the end of fail_message
+	// item is the episode number (Sonarr) or the TMDB id (Radarr) the release is for.
+	item int
+}
 
 // env is the shared topology of one run: a network and the fixtures.
 type env struct {
@@ -184,7 +207,7 @@ type appSpec struct {
 	category string // SABnzbd category the application is told to use
 	media    string // root folder inside the container
 	good     string
-	broken   string
+	failing  []failing // the first is the release that is missing an article
 }
 
 func (e *env) specs() []appSpec {
@@ -196,9 +219,19 @@ func (e *env) specs() []appSpec {
 	}
 	all := []appSpec{
 		{name: "sonarr", title: "Sonarr", image: img("GONZBD_ARR_SONARR_IMAGE", defaultSonarrImage), port: "8989",
-			category: "tv", media: "/media/tv", good: sonarrGood, broken: sonarrBroken},
+			category: "tv", media: "/media/tv", good: sonarrGood,
+			failing: []failing{
+				{sonarrBroken, reasonMissing, 2},
+				{sonarrEncrypted, reasonPassword, 3},
+				{sonarrUnwanted, reasonUnwanted, 4},
+			}},
 		{name: "radarr", title: "Radarr", image: img("GONZBD_ARR_RADARR_IMAGE", defaultRadarrImage), port: "7878",
-			category: "movies", media: "/media/movies", good: radarrGood, broken: radarrBroken},
+			category: "movies", media: "/media/movies", good: radarrGood,
+			failing: []failing{
+				{radarrBroken, reasonMissing, 45745},
+				{radarrEncrypted, reasonPassword, 603},
+				{radarrUnwanted, reasonUnwanted, 550},
+			}},
 	}
 	want := os.Getenv("GONZBD_ARR_APPS")
 	if want == "" {

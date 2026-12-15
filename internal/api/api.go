@@ -452,13 +452,20 @@ type jobDTO struct {
 	Bytes       int64     `json:"bytes"`
 	CreatedAt   time.Time `json:"created_at"`
 	UpdatedAt   time.Time `json:"updated_at"`
+	// Failure is why a failed job failed (and user.cancelled for a cancelled
+	// one), as a stable code with parameters and text; absent otherwise.
+	Failure *reasonDTO `json:"failure,omitempty"`
 }
 
 func toDTO(j job.Job) jobDTO {
-	return jobDTO{
+	d := jobDTO{
 		ID: j.ID, Name: j.Name, Category: j.Category, Priority: j.Priority, State: j.State,
 		Explanation: j.Explanation, Bytes: j.Bytes, CreatedAt: j.CreatedAt, UpdatedAt: j.UpdatedAt,
 	}
+	if j.State == job.Failed || j.State == job.Cancelled {
+		d.Failure = toReasonDTO(j.Reason)
+	}
+	return d
 }
 
 // publish pushes the job's current state to live clients.

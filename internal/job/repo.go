@@ -149,7 +149,7 @@ func insertJob(ctx context.Context, tx *sql.Tx, j Job, pos int64, nzb []byte) er
 	return err
 }
 
-const jobCols = `id, name, category, priority, state, explanation, password, bytes, output_dir, post_process, source, nzb_hash, created_at, updated_at, direct_unpack, notify_on_completion, post_date, archived_at != '', manual_completed_at != '', via_api`
+const jobCols = `id, name, category, priority, state, explanation, password, bytes, output_dir, post_process, source, nzb_hash, created_at, updated_at, direct_unpack, notify_on_completion, post_date, archived_at != '', manual_completed_at != '', via_api, reason_code, reason_params`
 
 type scanner interface{ Scan(...any) error }
 
@@ -157,10 +157,12 @@ func scanJob(sc scanner) (Job, error) {
 	var j Job
 	var state, created, updated string
 	var du, notify, arch, manual, api int
-	if err := sc.Scan(&j.ID, &j.Name, &j.Category, &j.Priority, &state, &j.Explanation, &j.Password, &j.Bytes, &j.OutputDir, &j.PostProcess, &j.Source, &j.NZBHash, &created, &updated, &du, &notify, &j.PostDate, &arch, &manual, &api); err != nil {
+	var reasonCode, reasonParams string
+	if err := sc.Scan(&j.ID, &j.Name, &j.Category, &j.Priority, &state, &j.Explanation, &j.Password, &j.Bytes, &j.OutputDir, &j.PostProcess, &j.Source, &j.NZBHash, &created, &updated, &du, &notify, &j.PostDate, &arch, &manual, &api, &reasonCode, &reasonParams); err != nil {
 		return Job{}, err
 	}
 	j.NotifyOnCompletion = notify != 0
+	j.Reason = Reason{Code: ReasonCode(reasonCode), Params: unmarshalParams(reasonParams)}
 	j.Archived, j.MarkedCompleted, j.ViaAPI = arch != 0, manual != 0, api != 0
 	if du >= 0 {
 		b := du != 0
@@ -227,7 +229,7 @@ func (r *Repo) List(ctx context.Context, f ListFilter) ([]Job, error) {
 // Transition moves a job to state to in one transaction: it validates the
 // move, updates the job and appends a timestamped history row.
 func (r *Repo) Transition(ctx context.Context, id string, to State, explanation string) error {
-	return r.transition(ctx, id, to, explanation, "")
+	return r.transition(ctx, id, to, explanation, "", Reason{})
 }
 
 // Fail moves a job to failed and records the code of the failure with it. Use
@@ -236,17 +238,35 @@ func (r *Repo) Fail(ctx context.Context, id string, code FailureCode, explanatio
 	if !code.Valid() {
 		code = CodeFailed
 	}
-	return r.transition(ctx, id, Failed, explanation, code)
+	return r.transition(ctx, id, Failed, explanation, code, Reason{})
 }
 
-func (r *Repo) transition(ctx context.Context, id string, to State, explanation string, code FailureCode) error {
+// FailReason moves a job to failed and records the precise reason with it; the
+// coarse failure code follows from the reason.
+func (r *Repo) FailReason(ctx context.Context, id string, reason Reason, explanation string) error {
+	return r.FailWith(ctx, id, reason.Failure(), reason, explanation)
+}
+
+// FailWith is FailReason for a caller that keeps a coarse failure code other
+// than the one the reason belongs to.
+func (r *Repo) FailWith(ctx context.Context, id string, code FailureCode, reason Reason, explanation string) error {
+	if !reason.Code.Valid() {
+		reason = Reason{}
+	}
+	if !code.Valid() {
+		code = CodeFailed
+	}
+	return r.transition(ctx, id, Failed, explanation, code, reason)
+}
+
+func (r *Repo) transition(ctx context.Context, id string, to State, explanation string, code FailureCode, reason Reason) error {
 	if RequiresExplanation(to) && strings.TrimSpace(explanation) == "" {
 		return fmt.Errorf("%w: %s", ErrExplanationRequired, to)
 	}
 	var settled []string
 	err := r.s.Tx(ctx, func(tx *sql.Tx) error {
 		settled = nil
-		return r.transitionTx(ctx, tx, id, to, explanation, code, &settled)
+		return r.transitionTx(ctx, tx, id, to, explanation, code, reason, &settled)
 	})
 	if err == nil {
 		r.changed(ctx, id)
@@ -261,7 +281,7 @@ func (r *Repo) transition(ctx context.Context, id string, to State, explanation 
 // fails or completes settles its duplicate backups (GONZBD-181); settled, when
 // not nil, receives the ids of the backups it changed so the caller can tell
 // the observers after the commit.
-func (r *Repo) transitionTx(ctx context.Context, tx *sql.Tx, id string, to State, explanation string, code FailureCode, settled *[]string) error {
+func (r *Repo) transitionTx(ctx context.Context, tx *sql.Tx, id string, to State, explanation string, code FailureCode, reason Reason, settled *[]string) error {
 	var cur string
 	err := tx.QueryRowContext(ctx, `SELECT state FROM jobs WHERE id = ?`, id).Scan(&cur)
 	if errors.Is(err, sql.ErrNoRows) {
@@ -282,11 +302,20 @@ func (r *Repo) transitionTx(ctx context.Context, tx *sql.Tx, id string, to State
 		// always be filtered; the stages pass theirs through Fail.
 		code = FailureCode(classifyFailure(stageOf(from), explanation))
 	}
+	switch {
+	case to == Failed && reason.Zero():
+		reason = DefaultReason(stageOf(from), code, explanation)
+	case to == Cancelled:
+		reason = Reason{Code: ReasonCancelled}
+	case to != Failed:
+		reason = Reason{}
+	}
 	now := ts(r.now())
 	if _, err := tx.ExecContext(ctx,
 		`UPDATE jobs SET state = ?, explanation = ?, updated_at = ?, failure_code = ?, archived_at = '', manual_completed_at = '',
+		   reason_code = ?, reason_params = ?,
 		   paused_until = CASE WHEN ? = 'paused' THEN paused_until ELSE '' END WHERE id = ?`,
-		string(to), explanation, now, string(code), string(to), id); err != nil {
+		string(to), explanation, now, string(code), string(reason.Code), reason.marshalParams(), string(to), id); err != nil {
 		return err
 	}
 	_, err = tx.ExecContext(ctx,

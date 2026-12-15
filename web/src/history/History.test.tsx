@@ -53,6 +53,11 @@ const failed = row("f1", {
     stage: "verify",
     reason: "3.1% of articles were missing on all 3 servers",
     code: "repair_insufficient",
+    detail: {
+      code: "repair.insufficient",
+      params: { bad: 1214, available: 1000, short: 214 },
+      text: "1214 blocks are damaged or missing but only 1000 recovery blocks exist",
+    },
     short_blocks: 214,
     missing_by_server: [
       { server: "Alpha EU", missing: 31, total: 1000, percent: 3.1 },
@@ -314,6 +319,13 @@ describe("History failure details", () => {
     );
     const dlg = await screen.findByRole("dialog", { name: "Release f1" });
     expect(within(dlg).getByText("Not enough repair data")).toBeTruthy();
+    // The precise reason is worded from its code and parameters, with the code beside it.
+    expect(
+      within(dlg).getByText(
+        /1,214 blocks are damaged or missing, but only 1,000 recovery blocks exist\./,
+      ),
+    ).toBeTruthy();
+    expect(within(dlg).getByText("repair.insufficient")).toBeTruthy();
     expect(
       within(dlg).getByText(/3.1% of articles were missing on all 3 servers/),
     ).toBeTruthy();

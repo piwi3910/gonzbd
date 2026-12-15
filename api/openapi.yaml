@@ -8538,6 +8538,8 @@ components:
                       past_retention,
                       failed,
                     ]
+                detail:
+                  $ref: "#/components/schemas/FailureReason"
                 short_blocks:
                   type: integer
                   description: PAR2 blocks still missing after counting every recovery block the NZB offers.
@@ -8621,6 +8623,74 @@ components:
         bytes: { type: integer, format: int64 }
         created_at: { type: string, format: date-time }
         updated_at: { type: string, format: date-time }
+        failure:
+          description: >
+            Why a failed job failed, precisely, and `user.cancelled` for a
+            cancelled one (GONZBD-206); absent for any other job. The same
+            object is `failure.detail` of a history row, whose `failure` field
+            is the older object described there.
+          allOf:
+            - $ref: "#/components/schemas/FailureReason"
+    FailureReason:
+      type: object
+      description: >
+        The precise reason a job failed. `code` is one of a closed set, listed
+        with its meaning in docs/troubleshooting.md; a code is only ever added,
+        never renamed or removed. The same code, in brackets, ends the
+        `fail_message` of the SABnzbd history slot.
+      properties:
+        code:
+          type: string
+          enum:
+            - intake.fetch_failed
+            - intake.nzb_invalid
+            - intake.nzb_empty
+            - intake.nzb_too_large
+            - intake.duplicate
+            - download.articles_missing
+            - download.health_check
+            - download.nzb_gaps
+            - download.past_retention
+            - download.server_auth
+            - download.servers_unavailable
+            - download.disk_full
+            - download.failed
+            - verify.failed
+            - repair.insufficient
+            - repair.failed
+            - repair.par2_invalid
+            - unpack.password_wrong
+            - unpack.password_missing
+            - unpack.encrypted
+            - unpack.crc
+            - unpack.volume_missing
+            - unpack.unsupported
+            - unpack.limit
+            - unpack.no_files
+            - unpack.disk_full
+            - unpack.unwanted_extension
+            - unpack.failed
+            - publish.nothing
+            - publish.plugin_refused
+            - publish.plugin_emptied
+            - publish.sorter_failed
+            - publish.disk_full
+            - publish.failed
+            - plugin.job_failed
+            - system.interrupted
+            - system.unknown
+            - user.cancelled
+        params:
+          type: object
+          additionalProperties: true
+          description: >
+            Values the text names, such as `missing` and `total` for
+            `download.articles_missing`, or `bad`, `available` and `short` for
+            `repair.insufficient`. A `detail` parameter is free text. Never
+            holds a secret.
+        text:
+          type: string
+          description: The English description with the parameters filled in.
     ScheduleRule:
       type: object
       required: [days, from, action]

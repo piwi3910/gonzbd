@@ -218,8 +218,20 @@ export interface JobLogs {
   stages: StageLog[];
 }
 
+/**
+ * The precise reason a job failed (GONZBD-206): a stable code from the closed
+ * set in docs/troubleshooting.md, its parameters and the English text.
+ */
+export interface FailureReason {
+  code: string;
+  params: Record<string, string | number | boolean>;
+  text: string;
+}
+
 /** What a failed job's row adds: where it stopped and why. */
 export interface HistoryFailure {
+  /** The precise reason; absent from a server that predates reason codes. */
+  detail?: FailureReason | null;
   stage: "fetch" | "download" | "verify" | "repair" | "extract" | "publish";
   reason: string;
   code:

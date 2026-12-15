@@ -43,6 +43,17 @@ the source of truth; a test fails when a route the server registers is missing
 from it or the document names a route the server lacks. The rendered
 [API reference](api-reference.md) is built from that file.
 
+### Failure reasons
+
+A failed job carries one reason from a closed set of codes such as
+`download.articles_missing`, `repair.insufficient`, `unpack.password_missing`,
+`unpack.disk_full` or `publish.plugin_refused`. `GET /api/v1/jobs/{id}` and the job
+events have `failure: {code, params, text}`; a history row has the same object as
+`failure.detail`. The older `explanation` text and the coarser `failure.code` stay as
+they are. The SABnzbd `fail_message` ends with the code in brackets. A code is only ever
+added, never renamed or removed. Every code, what it means and what to do about it is
+on the [troubleshooting page](troubleshooting.md).
+
 ### Authentication
 
 Three kinds of credential work on `/api/v1`. None goes in the query string.

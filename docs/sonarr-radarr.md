@@ -97,7 +97,15 @@ queue. PAR2 verification, repair, extraction and publication are shown to
 the applications as part of history with the statuses `Verifying`,
 `Repairing`, `Extracting` and `Moving`, so they wait; only `Completed` is
 imported and `Failed` triggers their failed-download handling (with a
-failure message from gonzbd). A job paused because the disk is below the free
+failure message from gonzbd). The message is SABnzbd's wording with a stable
+reason code in brackets at the end, for example `Unpacking failed, archive
+requires a password [unpack.password_missing]`, so the application's history
+tells why a release failed; the codes are on the
+[troubleshooting page](troubleshooting.md). A full disk is the exception: gonzbd
+sends SABnzbd's own phrase for it without a code, which both applications show
+as a warning and do not blocklist, since the release itself was fine. The suite
+(`test/arr`) fails three releases with three codes and checks that Sonarr and
+Radarr mark each download failed, blocklist it and search again. A job paused because the disk is below the free
 space floor appears as `Paused`; the reason is visible in the gonzbd UI.
 Status mapping details are in
 [compatibility.md](compatibility.md#63-status-mapping).

@@ -154,7 +154,7 @@ func TestSabAPIQueueHistory(t *testing.T) {
 			t.Errorf("completed slot = %+v", done)
 		}
 		failed := inH[nzoID(byState[job.Failed].ID)]
-		if failed.FailMessage != "not enough articles" || failed.Storage != "" {
+		if failed.FailMessage != "Download failed: not enough articles [download.failed]" || failed.Storage != "" {
 			t.Errorf("failed slot = %+v", failed)
 		}
 		if running := inH[nzoID(byState[job.Extracting].ID)]; running.Storage != "" || running.FailMessage != "" {

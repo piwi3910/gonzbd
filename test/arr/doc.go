@@ -3,8 +3,11 @@
 // TestArrIntegration starts gonzbd, a fixtures container (a test Usenet
 // server and a Newznab indexer, see newsd), Sonarr and Radarr in Docker and
 // drives them through their HTTP APIs: add gonzbd as a SABnzbd download
-// client, grab a good and a broken release, watch the queue, expect one
-// import and one failed download. It records which SABnzbd modes the
+// client, grab a good release, watch the queue and expect one import. Then
+// grab releases that fail with three different reason codes (an article gone,
+// an archive nobody has the password for, an unwanted file; GONZBD-206) and
+// expect each to be marked failed with the code in the message, blocklisted,
+// and searched again ("redownload failed" is on). It records which SABnzbd modes the
 // applications used (from gonzbd's request log) in a JSON file that
 // `go run ./test/arr/cmd/matrix` turns into docs/compatibility-matrix.md.
 //

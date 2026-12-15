@@ -189,6 +189,9 @@ func TestMissingEverywhereFailsJob(t *testing.T) {
 	if d.State != job.Failed || d.Explanation != want {
 		t.Fatalf("state %s %q, want failed %q", d.State, d.Explanation, want)
 	}
+	if d.Reason.Code != job.ReasonArticlesMissing || fmt.Sprint(d.Reason.Params["missing"]) != "2" || fmt.Sprint(d.Reason.Params["total"]) != fmt.Sprint(len(ids)) {
+		t.Fatalf("reason = %+v, want %s with missing 2 of %d", d.Reason, job.ReasonArticlesMissing, len(ids))
+	}
 	for _, f := range rel.Files {
 		st, err := os.Stat(filepath.Join(v.inc, j.ID, f.Name))
 		if err != nil || st.Size() != int64(len(f.Data)) {
