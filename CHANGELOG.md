@@ -17,6 +17,11 @@ All notable changes to gonzbd are recorded here. The format follows
   instead of downloading the rest. New switch "Fail jobs that cannot complete" (Settings,
   Downloads; `fail_hopeless_jobs` in `GET`/`PUT /api/v1/settings/downloads`, on by default); the
   SABnzbd import maps `fail_hopeless_jobs`. Additive API: the reason code and the settings field.
+- One slow or stalled job no longer holds the queue. The next queued job starts when a server's
+  connections sit idle for 3 seconds because the running jobs have nothing left to fetch from it
+  (the way SABnzbd and NZBGet take articles from the next job), never beyond the per-server
+  connection ceilings, and the job ahead in the queue still gets connections first. New setting
+  "Jobs downloaded at once" (Settings, Downloads; `max_active_jobs`, 1 to 8, default 1).
 
 ## [0.8.0] - 2026-12-15
 

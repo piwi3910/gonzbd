@@ -712,6 +712,14 @@ export const settingsA = {
   "settings.downloadsPane.delay.save": "Save propagation delay",
   "settings.downloadsPane.delay": "Propagation delay (minutes)",
   "settings.downloadsPane.delay.hint": "0 holds nothing",
+  "settings.downloadsPane.jobsError": "Enter a whole number from 1 to 8.",
+  "settings.downloadsPane.jobsSaved": "Jobs downloaded at once saved",
+  "settings.downloadsPane.jobs.title": "Jobs downloaded at once",
+  "settings.downloadsPane.jobs.description":
+    "How many jobs the queue starts on purpose, in queue order. Whatever the number, the next job also starts by itself when a server's connections sit idle for a few seconds because the running jobs have nothing left to fetch from it, so a slow or stalled job never blocks the queue. Server connection limits hold for all jobs together, and the job ahead in the queue gets connections first.",
+  "settings.downloadsPane.jobs.save": "Save jobs at once",
+  "settings.downloadsPane.jobs": "Jobs downloaded at once",
+  "settings.downloadsPane.jobs.hint": "1 to 8; 1 is the default",
   "settings.downloadsPane.hopelessSaved": "Saved",
   "settings.downloadsPane.hopeless.title": "Jobs that cannot complete",
   "settings.downloadsPane.hopeless.description":

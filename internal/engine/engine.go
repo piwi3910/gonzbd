@@ -62,8 +62,16 @@ type Options struct {
 	// those jobs alone instead of requeueing them for download.
 	PostProcessReconciles bool
 
-	MemoryBudget       int64         // bytes of decoded data in flight or buffered; default 256 MiB
-	MaxActiveJobs      int           // jobs downloaded at once, in queue order; default 1
+	MemoryBudget  int64 // bytes of decoded data in flight or buffered; default 256 MiB
+	MaxActiveJobs int   // jobs downloaded at once, in queue order; default 1
+	// MaxJobs, when set, returns MaxActiveJobs as the user has it now; it is
+	// read once per scheduling tick and wins over MaxActiveJobs.
+	MaxJobs func() int
+	// IdleSpillAfter is how long a server's connections must sit idle, with
+	// every running job unable to use them, before the next queued job starts
+	// even though MaxActiveJobs is reached (see spill.go). Default 3s; a
+	// negative value turns it off.
+	IdleSpillAfter     time.Duration
 	CheckpointInterval time.Duration // default 5s
 	CheckpointBatch    int           // flush after this many completed segments; default 2000
 	// CheckpointBytes bounds the data a job has written but not yet fsynced:
@@ -261,6 +269,8 @@ type Engine struct {
 	forced  map[string]bool      // jobs forced to start (see Force)
 	runs    map[*jobRun]struct{} // prepared runs, for Pressure
 	slots   map[string]*sem
+	idle    idleTracker // servers whose connections no running job uses (spill.go)
+	seq     atomic.Int64
 
 	quiesced atomic.Bool // no job starts (see Quiesce)
 	propMu   sync.Mutex  // guards the cached propagation delay
@@ -318,6 +328,9 @@ func New(o Options) *Engine {
 	}
 	if o.MaxActiveJobs <= 0 {
 		o.MaxActiveJobs = 1
+	}
+	if o.IdleSpillAfter == 0 {
+		o.IdleSpillAfter = 3 * time.Second
 	}
 	if o.CheckpointInterval <= 0 {
 		o.CheckpointInterval = 5 * time.Second
@@ -529,17 +542,26 @@ func (e *Engine) startJobs(ctx context.Context, wg *sync.WaitGroup) error {
 	// have data: they are in progress, not new, and wait for space in
 	// waiting_for_space with their files kept.
 	held := e.checkStartHold()
+	maxJobs := e.o.MaxActiveJobs
+	if e.o.MaxJobs != nil {
+		maxJobs = min(max(e.o.MaxJobs(), 1), hardMaxJobs)
+	}
 	e.mu.Lock()
-	free := e.o.MaxActiveJobs
+	free := maxJobs
+	active := 0
 	for id, h := range e.running {
 		// A run a category rule holds back does not occupy a slot: it would
 		// keep the other categories from downloading.
 		if !h.released.Load() && !e.heldByCategory(h.catKey, e.forced[id]) {
 			free--
+			active++
 		}
 	}
 	forced := len(e.forced) > 0
 	e.mu.Unlock()
+	if free <= 0 && !held && e.spill(active) {
+		free = 1 // the running jobs leave connections idle: use them for the next job
+	}
 	if free <= 0 && !forced && !held {
 		return nil
 	}

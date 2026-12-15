@@ -262,6 +262,22 @@ restart: the time is worked out from the post date stored with the job. A held
 job does not block the jobs behind it, and the force priority or Force start
 skips the delay. An NZB without file dates is never held.
 
+Jobs downloaded at once (Settings, Downloads, 1 to 8, default 1;
+`max_active_jobs` of `/api/v1/settings/downloads`) is how many jobs the queue
+starts on purpose, in queue order. One slow or stalled job never blocks the
+queue whatever the number: when a server's connections sit idle for 3 seconds
+because the running jobs have nothing left to fetch from it (every remaining
+article was already tried there, or waits for another server), the next
+queued job starts and uses them. That is how SABnzbd (`nzbqueue.py`,
+`get_articles`, `top_only` off by default) and NZBGet (`QueueCoordinator.cpp`,
+`GetNextArticle`) behave: both take the next article from the next job when
+the top one has none for a free connection. The connection limits of every
+server hold for all jobs together, the job ahead in the queue gets a freed
+connection first (by priority, then start order), and a healthy job keeps all
+connections busy, so a queue behind it does not start early. No more than
+three jobs run through idle-connection spill at once. A speed limit, a pause
+and a servers-down state never count as idle.
+
 Jobs that cannot complete (Settings, Downloads, "Fail jobs that cannot
 complete", on by default, the `fail_hopeless_jobs` field of
 `/api/v1/settings/downloads`) are stopped early. When the articles missing on

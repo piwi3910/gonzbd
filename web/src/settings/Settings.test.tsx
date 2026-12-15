@@ -668,6 +668,37 @@ describe("Downloads pane", () => {
     );
   });
 
+  it("saves Jobs downloaded at once and rejects a number outside 1 to 8", async () => {
+    const api = setup(
+      { route: "settings", param: "downloads" },
+      { "PUT /api/v1/settings/downloads": {} },
+    );
+    const field = await screen.findByLabelText("Jobs downloaded at once");
+    await waitFor(() =>
+      expect((field as HTMLInputElement).disabled).toBe(false),
+    );
+    await userEvent.clear(field);
+    await userEvent.type(field, "12");
+    await userEvent.click(
+      screen.getByRole("button", { name: "Save jobs at once" }),
+    );
+    expect(
+      await screen.findByText("Enter a whole number from 1 to 8."),
+    ).toBeTruthy();
+    await userEvent.clear(field);
+    await userEvent.type(field, "2");
+    await userEvent.click(
+      screen.getByRole("button", { name: "Save jobs at once" }),
+    );
+    await waitFor(() =>
+      expect(
+        api.calls.find(
+          (c) => c.path === "/api/v1/settings/downloads" && c.method === "PUT",
+        )?.body,
+      ).toBe(JSON.stringify({ max_active_jobs: 2 })),
+    );
+  });
+
   it("shows Fail jobs that cannot complete on and saves it off", async () => {
     const api = setup(
       { route: "settings", param: "downloads" },

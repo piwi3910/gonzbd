@@ -741,6 +741,14 @@ export const nlSettingsA = {
   "settings.downloadsPane.delay.save": "Propagatievertraging opslaan",
   "settings.downloadsPane.delay": "Propagatievertraging (minuten)",
   "settings.downloadsPane.delay.hint": "0 houdt niets vast",
+  "settings.downloadsPane.jobsError": "Voer een geheel getal van 1 tot 8 in.",
+  "settings.downloadsPane.jobsSaved": "Aantal gelijktijdige taken opgeslagen",
+  "settings.downloadsPane.jobs.title": "Gelijktijdig gedownloade taken",
+  "settings.downloadsPane.jobs.description":
+    "Hoeveel taken de wachtrij bewust start, in volgorde van de wachtrij. Welk getal ook, de volgende taak start ook vanzelf als de verbindingen van een server een paar seconden ongebruikt blijven omdat de lopende taken er niets meer van kunnen ophalen, zodat een trage of vastgelopen taak de wachtrij nooit blokkeert. De verbindingslimieten van de servers gelden voor alle taken samen en de taak voor in de wachtrij krijgt als eerste verbindingen.",
+  "settings.downloadsPane.jobs.save": "Aantal taken opslaan",
+  "settings.downloadsPane.jobs": "Gelijktijdig gedownloade taken",
+  "settings.downloadsPane.jobs.hint": "1 tot 8; 1 is de standaardwaarde",
   "settings.downloadsPane.hopelessSaved": "Opgeslagen",
   "settings.downloadsPane.hopeless.title": "Taken die niet kunnen slagen",
   "settings.downloadsPane.hopeless.description":

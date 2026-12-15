@@ -430,7 +430,7 @@ func (r *jobRun) process(ctx context.Context, srv dl.Server, s *segState, w *seg
 
 	slot := e.slotSem(srv)
 	for attempt := 1; ; attempt++ {
-		if _, err := slot.acquire(ctx, 1); err != nil {
+		if _, err := slot.acquireRank(ctx, 1, r.rank); err != nil {
 			r.settle(s, "", 0)
 			return
 		}
