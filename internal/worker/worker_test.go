@@ -4,6 +4,7 @@ import (
 	"context"
 	"encoding/json"
 	"errors"
+	"fmt"
 	"os"
 	"os/exec"
 	"path/filepath"
@@ -268,10 +269,16 @@ func TestWorkerLogCapAndResult(t *testing.T) {
 	if len(res.Log) > cap+128 {
 		t.Fatalf("log is %d bytes, cap %d", len(res.Log), cap)
 	}
-	for _, want := range []string{"TAIL-MARK", "log truncated"} {
-		if !strings.Contains(string(res.Log), want) {
-			t.Fatalf("log lacks %q: %.200q", want, res.Log)
-		}
+	if !strings.Contains(string(res.Log), "log truncated") {
+		t.Fatalf("log lacks the truncation marker: %.200q", res.Log)
+	}
+	// The tail is kept: the log ends with the last line of one of the two
+	// streams. Stdout ends with TAIL-MARK and stderr with its last numbered
+	// line; the pipes are read independently, so stderr lines can still
+	// arrive after TAIL-MARK and push it out of the tail.
+	tail := string(res.Log[max(0, len(res.Log)-400):])
+	if !strings.Contains(tail, "TAIL-MARK") && !strings.Contains(tail, fmt.Sprintf("err %06d", 2000-1)) {
+		t.Fatalf("log does not end with the tail of the output: %.400q", tail)
 	}
 	// The head is kept: the log starts with the first line of one of the two
 	// streams (stdout log lines and raw stderr arrive on separate pipes, so
