@@ -716,7 +716,7 @@ export const settingsA = {
   "settings.downloadsPane.jobsSaved": "Jobs downloaded at once saved",
   "settings.downloadsPane.jobs.title": "Jobs downloaded at once",
   "settings.downloadsPane.jobs.description":
-    "How many jobs the queue starts on purpose, in queue order. Whatever the number, the next job also starts by itself when a server's connections sit idle for a few seconds because the running jobs have nothing left to fetch from it, so a slow or stalled job never blocks the queue. Server connection limits hold for all jobs together, and the job ahead in the queue gets connections first.",
+    "How many jobs download at once, in queue order. Only jobs that use connections count: a job that has taken no article for a few seconds is stalled and stops counting until it does again, so there are always up to this many productive jobs. Whatever the number, the next job also starts by itself when a server's connections sit idle for a few seconds because the running jobs have nothing left to fetch from it, so a slow or stalled job never blocks the queue. Server connection limits hold for all jobs together, and the job ahead in the queue gets connections first.",
   "settings.downloadsPane.jobs.save": "Save jobs at once",
   "settings.downloadsPane.jobs": "Jobs downloaded at once",
   "settings.downloadsPane.jobs.hint": "1 to 8; 1 is the default",

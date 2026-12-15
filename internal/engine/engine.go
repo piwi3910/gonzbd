@@ -299,12 +299,15 @@ type Engine struct {
 	crash      bool                                     // shutdown skips the final checkpoint and leaves jobs downloading
 	par2Parse  func(paths ...string) (*par2.Set, error) // reads PAR2 index files; default par2.ParseFiles
 	noInline   bool                                     // disables inline PAR2 handling (benchmark baseline)
+	noSpill    bool                                     // disables idle-server spill (tests of the stalled-job count)
 }
 
 type runHandle struct {
 	catKey string // PolicyKey of the job's category
 	cancel context.CancelCauseFunc
 	done   chan struct{}
+	// run is the job's run once it is prepared; nil before.
+	run atomic.Pointer[jobRun]
 	// released is set once the job's fetching is over: the job no longer
 	// counts against MaxActiveJobs while it flushes, closes and hands off.
 	released atomic.Bool
@@ -549,13 +552,24 @@ func (e *Engine) startJobs(ctx context.Context, wg *sync.WaitGroup) error {
 	e.mu.Lock()
 	free := maxJobs
 	active := 0
+	now := time.Now().UnixNano()
+	paused := e.isPaused() // a global pause stalls every job: none leaves the count
 	for id, h := range e.running {
 		// A run a category rule holds back does not occupy a slot: it would
 		// keep the other categories from downloading.
 		if !h.released.Load() && !e.heldByCategory(h.catKey, e.forced[id]) {
-			free--
 			active++
+			// A job that has used no connection for IdleSpillAfter is stalled
+			// and does not count against the setting (see spill.go).
+			if r := h.run.Load(); r != nil && e.o.IdleSpillAfter > 0 && !paused &&
+				now-r.lastClaim.Load() > int64(e.o.IdleSpillAfter) {
+				continue
+			}
+			free--
 		}
+	}
+	if active >= hardMaxJobs {
+		free = 0
 	}
 	forced := len(e.forced) > 0
 	e.mu.Unlock()

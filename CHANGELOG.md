@@ -25,7 +25,9 @@ All notable changes to gonzbd are recorded here. The format follows
   connections sit idle for 3 seconds because the running jobs have nothing left to fetch from it
   (the way SABnzbd and NZBGet take articles from the next job), never beyond the per-server
   connection ceilings, and the job ahead in the queue still gets connections first. New setting
-  "Jobs downloaded at once" (Settings, Downloads; `max_active_jobs`, 1 to 8, default 1).
+  "Jobs downloaded at once" (Settings, Downloads; `max_active_jobs`, 1 to 8, default 1) counts
+  only jobs that use connections: a job that took no article for 3 seconds is stalled and stops
+  counting until it does again (at most 16 jobs run at once, stalled ones included).
 
 ## [0.8.0] - 2026-12-15
 
