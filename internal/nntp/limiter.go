@@ -28,8 +28,28 @@ type AccountLimiter struct {
 	// and holds for all of them. 0 means none; it expires at learnedUntil.
 	learned      int
 	learnedUntil time.Time
-	peak         int // most slots taken at once by connections that were established
+	peak         int       // most slots taken at once by connections that were established
+	learnedAt    time.Time // when the cap was last learned or confirmed by a refusal
+
+	// closed holds when recently closed connections gave up their slots: the
+	// provider drops them only once it reads the close, so for a moment it
+	// still counts them (see lingering).
+	closed []time.Time
+	holds  int // refusals in a row that were put down to closed connections
+	heldAt time.Time
 }
+
+const (
+	// closeLinger is how long after our close a provider may still count the
+	// connection. A refusal in that window says nothing about the true limit.
+	closeLinger = time.Second
+	// probeAfter is how long a learned cap goes without a refusal before one
+	// more connection is tried, so a cap learned too low heals long before it
+	// expires.
+	probeAfter = time.Minute
+	// maxHolds is how many refusals in a row recent closes may explain.
+	maxHolds = 3
+)
 
 // NewAccountLimiter returns a limiter allowing n concurrent connections
 // (at least 1).
@@ -194,7 +214,11 @@ func (l *AccountLimiter) reclaimIdle(except *Pool) bool {
 // while it lasts. l.mu held.
 func (l *AccountLimiter) effMaxLocked() int {
 	if l.learned > 0 && time.Now().Before(l.learnedUntil) {
-		return min(l.learned, l.max)
+		n := l.learned
+		if time.Since(l.learnedAt) >= probeAfter {
+			n++ // probe: a refusal steps back down, a success raises the cap
+		}
+		return min(n, l.max)
 	}
 	l.learned = 0
 	return l.max
@@ -244,7 +268,31 @@ func (l *AccountLimiter) opened() {
 	r := l.root()
 	r.mu.Lock()
 	r.peak = max(r.peak, r.used)
+	if r.learned > 0 && r.used > r.learned && time.Now().Before(r.learnedUntil) {
+		// The probe past the learned cap was accepted: it was too low.
+		r.learned = min(r.used, r.max)
+		r.learnedAt = time.Now()
+	}
 	r.mu.Unlock()
+}
+
+// noteClosed records that an established connection was closed and its slot is
+// about to be returned.
+func (l *AccountLimiter) noteClosed() {
+	r := l.root()
+	now := time.Now()
+	r.mu.Lock()
+	r.pruneClosedLocked(now)
+	r.closed = append(r.closed, now)
+	r.mu.Unlock()
+}
+
+func (l *AccountLimiter) pruneClosedLocked(now time.Time) {
+	i := 0
+	for i < len(l.closed) && now.Sub(l.closed[i]) > closeLinger {
+		i++
+	}
+	l.closed = l.closed[i:]
 }
 
 // learn records that the provider refused a connection. The cap steps down by
@@ -262,6 +310,22 @@ func (l *AccountLimiter) learn(ttl time.Duration) (lowered bool, ok bool) {
 	// The refusal came while the established connections were open, so the
 	// provider allows at least that many, unless it allows fewer than it did.
 	n = max(n, min(established, cur))
+	// Connections we just closed may still be counted by the provider. If
+	// counting them explains the refusal (established plus those reach the
+	// cap), it shows nothing about the limit: hold the cap. A few holds in a
+	// row are allowed; past that the closes are not the explanation (steady
+	// churn always has some) and the refusal is believed.
+	now := time.Now()
+	r.pruneClosedLocked(now)
+	if now.Sub(r.heldAt) > closeLinger {
+		r.holds = 0
+	}
+	if n < cur && n >= 1 && established+len(r.closed) >= cur && r.holds < maxHolds {
+		r.holds++
+		r.heldAt = now
+		return false, cur > 1
+	}
+	r.holds = 0
 	if n < 1 {
 		// Nothing established yet to measure against: if other connections or
 		// dials hold slots, wait for them; alone, the refusal is a real error.
@@ -271,9 +335,11 @@ func (l *AccountLimiter) learn(ttl time.Duration) (lowered bool, ok bool) {
 		// Refused with the cap's worth of connections open: the provider holds
 		// ones we no longer count. Keep the cap and wait.
 		r.learnedUntil = time.Now().Add(ttl)
+		r.learnedAt = time.Now()
 		return false, cur > 1
 	}
 	r.learned, r.peak = n, n
 	r.learnedUntil = time.Now().Add(ttl)
+	r.learnedAt = time.Now()
 	return true, true
 }

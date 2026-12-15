@@ -196,6 +196,7 @@ func (pc *pconn) closeAndRelease(graceful bool) {
 	}
 	_ = pc.nc.Close()
 	if acc != nil {
+		acc.noteClosed()
 		acc.release()
 	}
 }

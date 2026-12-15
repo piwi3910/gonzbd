@@ -1,6 +1,74 @@
 package nntp
 
-import "testing"
+import (
+	"testing"
+	"time"
+)
+
+// openN takes n slots as established connections.
+func openN(t *testing.T, l *AccountLimiter, n int) {
+	t.Helper()
+	for range n {
+		if !l.tryAcquire() {
+			t.Fatal("could not take a slot")
+		}
+		l.opened()
+	}
+}
+
+// TestLearnIgnoresRefusalsCausedByOurOwnCloses fails if a refusal that arrives
+// while the provider still counts connections we just closed (it drops them
+// only when it reads the close) steps the learned cap below the provider's
+// real limit of 5.
+func TestLearnIgnoresRefusalsCausedByOurOwnCloses(t *testing.T) {
+	l := NewAccountLimiter(12)
+	openN(t, l, 5)
+	l.learn(time.Minute) // refused at 5 open: the provider allows 5
+	if c := l.Cap(); c != 5 {
+		t.Fatalf("cap after the first refusal = %d, want 5", c)
+	}
+	// Two connections are closed (idle reclaim) and two dialled in their place;
+	// the provider has not read the closes yet, so it refuses the dials.
+	for range 2 {
+		l.noteClosed()
+		l.release()
+	}
+	for range 2 {
+		l.learn(time.Minute)
+	}
+	if c := l.Cap(); c != 5 {
+		t.Fatalf("cap after refusals during our own closes = %d, want 5", c)
+	}
+}
+
+// TestLearnedCapHealsByProbing fails if a cap learned too low stays low until
+// it expires: after a quiet minute one more connection is tried, and when the
+// provider accepts it the cap rises to it.
+func TestLearnedCapHealsByProbing(t *testing.T) {
+	l := NewAccountLimiter(12)
+	openN(t, l, 4)
+	l.learn(5 * time.Minute) // under-learned: the provider would allow 5
+	low := l.Cap()
+	if low >= 5 {
+		t.Fatalf("setup: cap = %d, want below 5", low)
+	}
+	l.mu.Lock()
+	l.learnedAt = time.Now().Add(-2 * probeAfter)
+	l.mu.Unlock()
+	if c := l.Cap(); c != low+1 {
+		t.Fatalf("cap after a quiet period = %d, want a probe at %d", c, low+1)
+	}
+	if !l.tryAcquire() {
+		t.Fatal("the probe connection was not admitted")
+	}
+	l.opened() // the provider accepted it
+	l.mu.Lock()
+	learned := l.learned
+	l.mu.Unlock()
+	if learned != low+1 {
+		t.Fatalf("learned cap after a successful probe = %d, want %d", learned, low+1)
+	}
+}
 
 // TestAccountLimiterSetMax fails if changing a shared allowance does not take
 // effect for pools already holding the limiter: lowering must refuse new
@@ -33,5 +101,23 @@ func TestAccountLimiterSetMax(t *testing.T) {
 	l.SetMax(0)
 	if l.max != 1 {
 		t.Fatalf("allowance = %d, want it clamped to 1", l.max)
+	}
+}
+
+// TestLearnBelievesRepeatedRefusals fails if recent closes can explain
+// refusals forever: with 5 open and a provider that really allows 4, the cap
+// must still come down after a few refusals even though a connection was
+// closed a moment ago.
+func TestLearnBelievesRepeatedRefusals(t *testing.T) {
+	l := NewAccountLimiter(12)
+	openN(t, l, 5)
+	l.learn(time.Minute)
+	l.noteClosed()
+	l.release()
+	for range maxHolds + 1 {
+		l.learn(time.Minute)
+	}
+	if c := l.Cap(); c != 4 {
+		t.Fatalf("cap after repeated refusals = %d, want 4", c)
 	}
 }
