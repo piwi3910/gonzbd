@@ -68,7 +68,7 @@ Every tool carries `readOnlyHint: true` (and `destructiveHint: false`).
 | `get_server_status` | paused state, bandwidth limit, speed, jobs queued and running, free disk space                                                                                                              |
 | `list_queue`        | the queue; filters `state`, `q`, `category`, `sort`; paging `limit` (1 to 100), `offset`                                                                                                    |
 | `list_history`      | finished jobs; filters `outcome`, `code`, `q`, `category`, `from`, `to`, `sort`, `archived`; paging                                                                                         |
-| `get_job`           | one job by id: state, transitions, folders, source host, progress, and the playable media files (`stream_files`: name, size, downloaded bytes, state; never a link); never a password |
+| `get_job`           | one job by id: state, transitions, folders, source host, progress, and the playable media files (`stream_files`: name, size, downloaded bytes, state; never a link); never a password       |
 | `explain_job`       | why a job waits, runs at its speed or failed: the queue explanation, the failure reason code (see [troubleshooting](troubleshooting.md)) with its parameters and text, the last transitions |
 
 The tools read the same data as the native API (`/api/v1/queue`, `/history`, `/jobs/{id}`,

@@ -5880,7 +5880,16 @@ paths:
                   {
                     type: string,
                     enum:
-                      [full, add_only, read_only, own_jobs_only, metrics, mcp, stream, widget],
+                      [
+                        full,
+                        add_only,
+                        read_only,
+                        own_jobs_only,
+                        metrics,
+                        mcp,
+                        stream,
+                        widget,
+                      ],
                   }
       responses:
         "201":
@@ -8765,7 +8774,17 @@ components:
         scope:
           {
             type: string,
-            enum: [full, add_only, read_only, own_jobs_only, metrics, mcp, stream, widget],
+            enum:
+              [
+                full,
+                add_only,
+                read_only,
+                own_jobs_only,
+                metrics,
+                mcp,
+                stream,
+                widget,
+              ],
           }
         prefix: { type: string, example: sonarr-4f1c }
         createdAt: { type: string, format: date-time }

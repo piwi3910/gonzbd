@@ -27,7 +27,14 @@ export interface KioskToken extends UserRow {
 }
 
 export type ClientScope =
-  "full" | "add_only" | "read_only" | "own_jobs_only" | "metrics" | "mcp" | "stream" | "widget";
+  | "full"
+  | "add_only"
+  | "read_only"
+  | "own_jobs_only"
+  | "metrics"
+  | "mcp"
+  | "stream"
+  | "widget";
 
 export interface ClientKey {
   id: string;

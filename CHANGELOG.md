@@ -21,7 +21,7 @@ All notable changes to gonzbd are recorded here. The format follows
   MiB after) first, waits at most 30 s for them and never sends an unwritten byte. Additive
   API: `GET /api/v1/jobs/{id}/stream`, `GET`/`HEAD /api/v1/jobs/{id}/stream/file`,
   `GET /api/v1/jobs/{id}/stream-link` (signed, expiring link), `GET
-  /api/v1/jobs/{id}/stream-playlist`; a new `stream` scope for personal tokens and per-app
+/api/v1/jobs/{id}/stream-playlist`; a new `stream` scope for personal tokens and per-app
   keys that reads those endpoints only. See [streaming](https://github.com/piwi3910/gonzbd/blob/main/docs/streaming.md).
 - MQTT, Home Assistant and dashboard widgets (GONZBD-208). Settings, 3rd-party integrations has a
   new kind, MQTT: one connection to a broker (mqtt, mqtts, ws or wss, with a certificate check,
