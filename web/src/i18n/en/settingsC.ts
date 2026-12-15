@@ -50,6 +50,9 @@ export const settingsC = {
   "settings.users.scope.stream.label": "Play media only",
   "settings.users.scope.stream.can":
     "Plays the media files of jobs, nothing else",
+  "settings.users.scope.widget.label": "Dashboard widget",
+  "settings.users.scope.widget.can":
+    "Reads the widget summary and the queue and history lists, nothing else",
   "settings.users.ago.never": "never",
   "settings.users.ago.now": "now",
   "settings.users.ago.minutes": "{n} min ago",
@@ -358,6 +361,65 @@ export const settingsC = {
   "settings.thirdParty.group.custom": "Custom",
   "settings.thirdParty.trigger.test": "Test",
   "settings.thirdParty.noTriggers": "No triggers",
+  "settings.mqtt.summary":
+    "Publishes the state to an MQTT broker, with Home Assistant discovery, and takes pause, resume and speed limit commands",
+  "settings.mqtt.does": "Publishes the state, takes commands",
+  "settings.mqtt.connectedAt": "Connected {at}",
+  "settings.mqtt.lostAt": "Not connected {at}",
+  "settings.mqtt.editor.hint":
+    "gonzbd keeps one connection to the broker and publishes the state at the interval you set, and at once when it switches between downloading, paused and idle. Commands arrive on the command topics of the base topic; the history lists each one.",
+  "settings.mqtt.test.hint":
+    "Connects to the broker with a client ID of its own and publishes nothing.",
+  "settings.mqtt.trigger.connection": "Connection",
+  "settings.mqtt.trigger.command": "Command",
+  "settings.mqtt.action.connected": "Connected",
+  "settings.mqtt.action.disconnected": "Not connected",
+  "settings.mqtt.action.pause": "Pause (button)",
+  "settings.mqtt.action.resume": "Resume (button)",
+  "settings.mqtt.action.downloads": "Downloads switch",
+  "settings.mqtt.action.limit": "Speed limit (KiB/s)",
+  "settings.mqtt.action.limitPercent": "Speed limit (share of the line)",
+  "settings.mqtt.field.url.label": "Broker address",
+  "settings.mqtt.field.url.help":
+    "The scheme is mqtt, mqtts (TLS), ws or wss. The port defaults to 1883 for mqtt, 8883 for mqtts, 80 for ws and 443 for wss.",
+  "settings.mqtt.field.username.label": "Username",
+  "settings.mqtt.field.password.label": "Password",
+  "settings.mqtt.field.password.help":
+    "Stored sealed; it is never shown again.",
+  "settings.mqtt.field.clientId.label": "Client ID",
+  "settings.mqtt.field.clientId.help": "Must be unique on the broker.",
+  "settings.mqtt.field.baseTopic.label": "Base topic",
+  "settings.mqtt.field.baseTopic.help":
+    "State goes to <base>/state, commands to <base>/command/..., availability to <base>/availability.",
+  "settings.mqtt.field.discovery.label": "Discovery messages",
+  "settings.mqtt.field.discovery.help":
+    "Publishes retained entity configurations in the MQTT discovery format, so a home automation system finds the sensors, the switch and the speed limit by itself.",
+  "settings.mqtt.field.discoveryPrefix.label": "Discovery prefix",
+  "settings.mqtt.field.discoveryPrefix.help":
+    "The discovery prefix of your home automation system.",
+  "settings.mqtt.field.qos.label": "QoS",
+  "settings.mqtt.field.retain.label": "Retain state messages",
+  "settings.mqtt.field.retain.help":
+    "Keeps the last state on the broker so a new subscriber sees it at once.",
+  "settings.mqtt.field.interval.label": "Publish every",
+  "settings.mqtt.field.interval.help":
+    "The state is also published at once when it switches between downloading, paused and idle.",
+  "settings.mqtt.field.tlsVerify.label": "TLS certificate check",
+  "settings.mqtt.field.tlsVerify.help": "Applies to mqtts:// and wss://.",
+  "settings.mqtt.field.tlsCaFile.label": "CA certificate file",
+  "settings.mqtt.field.tlsCaFile.help":
+    "Only for a broker whose certificate a private authority signed: a PEM file with that authority's certificate.",
+  "settings.mqtt.option.yes": "Yes",
+  "settings.mqtt.option.no": "No",
+  "settings.mqtt.option.qos0": "0, at most once",
+  "settings.mqtt.option.qos1": "1, at least once",
+  "settings.mqtt.option.qos2": "2, exactly once",
+  "settings.mqtt.option.interval5": "5 seconds",
+  "settings.mqtt.option.interval10": "10 seconds",
+  "settings.mqtt.option.interval30": "30 seconds",
+  "settings.mqtt.option.interval60": "60 seconds",
+  "settings.mqtt.option.verify": "Verify the certificate and the host name",
+  "settings.mqtt.option.insecure": "Do not verify (not recommended)",
   "settings.thirdParty.rule": "{action} when {trigger}",
   "settings.thirdPartyCard.never": "Never",
   "settings.thirdPartyCard.error": "error",

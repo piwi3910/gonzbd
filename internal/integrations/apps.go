@@ -482,6 +482,7 @@ var apps = []*App{
 	navidrome(),
 	autoscan(),
 	homeAssistant(),
+	mqttApp(),
 }
 
 func basic(user, pass string) string {

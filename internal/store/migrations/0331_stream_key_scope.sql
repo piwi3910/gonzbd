@@ -4,7 +4,7 @@
 CREATE TABLE client_keys_new (
 	id           TEXT PRIMARY KEY,
 	name         TEXT NOT NULL,
-	scope        TEXT NOT NULL CHECK (scope IN ('full', 'add_only', 'read_only', 'own_jobs_only', 'metrics', 'stream')),
+	scope        TEXT NOT NULL CHECK (scope IN ('full', 'add_only', 'read_only', 'own_jobs_only', 'metrics', 'stream', 'widget', 'mcp')),
 	key_hash     TEXT NOT NULL UNIQUE,
 	prefix       TEXT NOT NULL,
 	enabled      INTEGER NOT NULL DEFAULT 1,

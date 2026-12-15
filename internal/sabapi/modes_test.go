@@ -434,6 +434,7 @@ func TestSabXMLOutput(t *testing.T) {
 	table := map[string]url.Values{
 		"version":      vals("mode", "version"),
 		"auth":         vals("mode", "auth"),
+		"translate":    vals("mode", "translate", "value", "ping"),
 		"get_config":   vals("mode", "get_config"),
 		"get_cats":     vals("mode", "get_cats"),
 		"fullstatus":   vals("mode", "fullstatus"),
@@ -491,7 +492,7 @@ func TestSabXMLOutput(t *testing.T) {
 					case map[string]any, []any:
 						wantRoot, v = k, c
 					default:
-						if k == "version" || k == "auth" || name == "change_cat" {
+						if k == "version" || k == "auth" || name == "change_cat" || name == "translate" {
 							wantRoot, v = k, c
 						}
 					}

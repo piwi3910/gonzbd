@@ -34,12 +34,15 @@ const (
 	// ScopeStream reads the stream endpoints of the native API and nothing else
 	// (GONZBD-205): a key for a player or a script that plays a job's media.
 	ScopeStream Scope = "stream"
+	// ScopeWidget reads GET /api/v1/widget and the SABnzbd API's read modes a
+	// dashboard widget uses (GONZBD-208), and nothing else.
+	ScopeWidget Scope = "widget"
 )
 
 // ValidClientScope reports whether sc can be given to a client key.
 func ValidClientScope(sc Scope) bool {
 	switch sc {
-	case ScopeFull, ScopeAddOnly, ScopeReadOnly, ScopeOwnJobs, ScopeMetrics, ScopeMCP, ScopeStream:
+	case ScopeFull, ScopeAddOnly, ScopeReadOnly, ScopeOwnJobs, ScopeMetrics, ScopeMCP, ScopeStream, ScopeWidget:
 		return true
 	}
 	return false
@@ -69,7 +72,7 @@ var (
 	ErrNoKey      = errors.New("apikeys: no such key")
 	ErrNameInUse  = errors.New("apikeys: another key already has that name")
 	ErrBadName    = errors.New("apikeys: a key needs a name of 1 to 64 characters")
-	ErrBadScope   = errors.New("apikeys: scope must be full, add_only, read_only, own_jobs_only, metrics, mcp or stream")
+	ErrBadScope   = errors.New("apikeys: scope must be full, add_only, read_only, own_jobs_only, metrics, mcp, stream or widget")
 	errKeyEntropy = errors.New("apikeys: no randomness")
 )
 
