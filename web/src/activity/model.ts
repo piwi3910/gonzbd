@@ -97,6 +97,8 @@ export function lookOf(e: Pick<ActivityEvent, "type" | "level">): Look {
   if (ty === "server.endpoint_up") return { icon: "server", tone: "good" };
   if (ty === "tuning.endpoint_order")
     return { icon: "arrow-left-right", tone: "accent" };
+  if (ty === "tuning.hour_hold") return { icon: "clock", tone: "warn" };
+  if (ty.startsWith("tuning.hour_")) return { icon: "clock", tone: "accent" };
   if (ty === "server.errors") return { icon: "server", tone: "warn" };
   if (ty === "server.errors_cleared") return { icon: "server", tone: "good" };
   if (ty === "quota.low") return { icon: "gauge", tone: "warn" };

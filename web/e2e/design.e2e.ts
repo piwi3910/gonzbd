@@ -1,5 +1,6 @@
 import AxeBuilder from "@axe-core/playwright";
 import { expect, test, type Page } from "@playwright/test";
+import { startHoursApplied } from "./hours-mock.ts";
 import {
   intakePaused,
   mockApi,
@@ -2597,6 +2598,114 @@ for (const theme of ["dark", "light"] as Theme[]) {
     await expect(alt.getByLabel("Host")).toHaveValue("eu.provider.example");
     await expect(page.getByText("How the addresses are used")).toBeVisible();
     await shot(page, "servers-endpoints-form", theme);
+    await audit(page);
+  });
+
+  test(`servers / ${theme} the provider hours show a weekday by hour map, apply and undo a change and turn an hour into a rule, axe clean`, async ({
+    page,
+  }) => {
+    // GONZBD-243: learned bad hours per server, with the reason, a mode switch, Undo and a scheduler rule.
+    await page.setViewportSize({ width: 1440, height: 900 });
+    await page.addInitScript(
+      (t) => window.localStorage.setItem("gonzbd.theme", t),
+      theme,
+    );
+    await mockApi(page);
+    await page.goto("/#/servers");
+    const card = page.getByTestId("provider-hours");
+    await card.scrollIntoViewIfNeeded();
+    await expect(
+      card.getByRole("heading", { name: "Provider hours of Primary provider" }),
+    ).toBeVisible();
+    const grid = card.getByRole("grid");
+    await expect(grid.getByRole("button")).toHaveCount(168);
+    const monday = grid.getByRole("button", { name: /^Monday 20:00: Slow\./ });
+    await expect(monday).toHaveText("S");
+    await expect(
+      grid.getByRole("button", { name: /^Tuesday 03:00: Failing\./ }),
+    ).toHaveText("F");
+    await expect(
+      card.getByRole("radio", { name: "Suggest only" }),
+    ).toHaveAttribute("aria-checked", "true");
+    await shot(page, "servers-hours", theme);
+    await audit(page);
+
+    // Keyboard: arrows move over the map, Enter opens an hour.
+    await monday.focus();
+    await page.keyboard.press("ArrowRight");
+    await expect(
+      grid.getByRole("button", { name: /^Monday 21:00: Slow\./ }),
+    ).toBeFocused();
+    await page.keyboard.press("Enter");
+    const detail = card.getByTestId("hours-detail");
+    await expect(
+      detail.getByRole("heading", { name: "Monday, 21:00 to 22:00" }),
+    ).toBeVisible();
+    await expect(detail.getByText(/in 4 of 4 observed weeks/)).toBeVisible();
+    await shot(page, "servers-hours-detail", theme);
+    await audit(page);
+
+    // A marked hour becomes a scheduler rule over the run of marked hours.
+    await monday.click();
+    await detail
+      .getByRole("button", {
+        name: /Turn into a scheduler rule: Monday, 20:00 to 22:00 of Primary provider/,
+      })
+      .click();
+    await expect(
+      card.getByText(/Added the scheduler rule .Hold Primary provider/),
+    ).toBeVisible();
+
+    // Apply, then Undo the change that is in force.
+    await card.getByRole("radio", { name: "Apply" }).click();
+    await expect(card.getByRole("radio", { name: "Apply" })).toHaveAttribute(
+      "aria-checked",
+      "true",
+    );
+    await expect(
+      card.getByRole("switch", { name: /Hold this server in bad hours/ }),
+    ).toBeEnabled();
+    await audit(page);
+  });
+
+  test(`servers / ${theme} a change in force shows its numbers and can be undone, a young history says not enough data, axe clean`, async ({
+    page,
+  }) => {
+    await page.setViewportSize({ width: 1440, height: 900 });
+    await page.addInitScript(
+      (t) => window.localStorage.setItem("gonzbd.theme", t),
+      theme,
+    );
+    await mockApi(page);
+    startHoursApplied("s1");
+    await page.goto("/#/servers");
+    const card = page.getByTestId("provider-hours");
+    await card.scrollIntoViewIfNeeded();
+    await expect(card.getByTestId("hours-now")).toContainText(
+      "lowered in priority until it ends",
+    );
+    await expect(
+      card.getByText(/Primary provider is lowered in priority for this hour/),
+    ).toBeVisible();
+    await shot(page, "servers-hours-applied", theme);
+    await audit(page);
+    await card
+      .getByRole("button", {
+        name: /Undo the provider-hours change of Primary provider/,
+      })
+      .click();
+    await expect(card.getByText("Undone")).toBeVisible();
+    await expect(
+      card.getByRole("radio", { name: "Suggest only" }),
+    ).toHaveAttribute("aria-checked", "true");
+
+    // The second server has too little history.
+    await card.getByRole("combobox", { name: "Server" }).selectOption("s2");
+    await expect(card.getByTestId("hours-not-enough")).toBeVisible();
+    await expect(
+      card.getByText("No weekday and hour is marked as clearly worse"),
+    ).toBeVisible();
+    await shot(page, "servers-hours-not-enough", theme);
     await audit(page);
   });
 

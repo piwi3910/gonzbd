@@ -27,6 +27,13 @@ const (
 	phHeld                     // not fetched unless needed (PAR2 recovery volumes)
 )
 
+// routePasses is how many passes routeLocked makes; a held server is routable
+// only from heldPass on.
+const (
+	routePasses = 4
+	heldPass    = 3
+)
+
 type triedKind uint8
 
 const (
@@ -275,8 +282,12 @@ func (r *jobRun) fail(err error) {
 // they advertise. The one exception is a server with its SkipPastRetention
 // option on (GONZBD-180): it is never asked for such an article, and when
 // every server skips it the article counts as missing.
+//
+// A server the provider-hours tuner holds (GONZBD-243, dl.Server.Held) comes
+// last: it is routable only in the final pass, so it gets the articles every
+// other server has failed to supply and nothing else.
 func (r *jobRun) routeLocked(s *segState) {
-	for pass := range 3 {
+	for pass := range routePasses {
 		for i := range r.snap {
 			if !r.routable(s, i, pass) {
 				continue
@@ -333,6 +344,9 @@ func (r *jobRun) routable(s *segState, i, pass int) bool {
 	if pass < 2 && r.e.health.isDown(srv.ID) {
 		return false
 	}
+	if pass < heldPass && srv.Held {
+		return false // held in a bad hour: only the articles nobody else has
+	}
 	return true
 }
 
@@ -367,7 +381,7 @@ func (r *jobRun) refresh() {
 	defer r.mu.Unlock()
 	same := len(srvs) == len(r.snap)
 	for i := 0; same && i < len(srvs); i++ {
-		same = srvs[i].ID == r.snap[i].ID && rankOf(srvs[i]) == rankOf(r.snap[i])
+		same = srvs[i].ID == r.snap[i].ID && rankOf(srvs[i]) == rankOf(r.snap[i]) && srvs[i].Held == r.snap[i].Held
 	}
 	r.snap = srvs
 	if !same {

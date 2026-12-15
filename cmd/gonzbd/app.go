@@ -108,6 +108,7 @@ type app struct {
 	diag    *diagnose.Runner      // GONZBD-83
 	tuner   *tuning.Tuner         // adaptive connection tuning (GONZBD-77..79)
 	etuner  *tuning.EndpointTuner // endpoint order tuning (GONZBD-247)
+	htuner  *tuning.HourTuner     // provider bad hours (GONZBD-243)
 	wg      sync.WaitGroup
 	sup     *worker.Supervisor
 	folders *storage.Folders   // live storage settings (GONZBD-153)
@@ -870,6 +871,18 @@ func start(ctx context.Context, cfg config.Config, st *store.Store, srv *httpser
 		return nil, err
 	}
 	// END statistics
+	// BEGIN provider hours (GONZBD-243)
+	// A server's bad hours are learned from the hourly statistics, in the
+	// scheduler's zone, and acted on through the servers' routing. Each start
+	// and end is an activity entry with the numbers behind it.
+	a.htuner = tuning.NewHourTuner(hourSource{mgr: mgr, stats: statsSvc}, tuning.NewRepo(st), tuning.HourConfig{
+		Logger: logger, Zone: sched.Location,
+		OnDecision: func(sv tuning.HourServer, d tuning.HourDecision) { actv.hourDecision(sv, d) },
+	})
+	if err := a.htuner.Load(ctx); err != nil {
+		return nil, fmt.Errorf("load provider hours: %w", err)
+	}
+	// END provider hours
 	health, speedTests := newSysHealth(ctx, cfg, folders, mgr, sets, catRepo, destRepo, lineSpeed, jobs, eng, outProxy) // GONZBD-195
 	streamSvc := stream.New(stream.Options{
 		Live: eng, Jobs: jobs, Store: st, Logger: logger, // GONZBD-205
@@ -891,7 +904,7 @@ func start(ctx context.Context, cfg config.Config, st *store.Store, srv *httpser
 		Backups: backups, BackupDestinations: destRepo, BackupUploader: uploader, Reauth: authSvc.Reauthenticate, Clients: clientSeen, Watch: watchCtl, ConfigWatchDir: cfg.WatchDir, DirectUnpackDefault: cfg.DirectUnpack,
 		Stats: statsSvc, Providers: providers, Forecasts: forecasts,
 		// GONZBD-155: "Forget server statistics" also clears the servers' counters and what the tuner learned.
-		StatsResetters: []api.StatsResetter{api.ResetFunc(mgr.ResetCounters), api.ResetFunc(a.tuner.ResetLearning), api.ResetFunc(a.etuner.ResetLearning), api.ResetFunc(providers.Reset)},
+		StatsResetters: []api.StatsResetter{api.ResetFunc(mgr.ResetCounters), api.ResetFunc(a.tuner.ResetLearning), api.ResetFunc(a.etuner.ResetLearning), api.ResetFunc(a.htuner.ResetLearning), api.ResetFunc(providers.Reset)},
 		// GONZBD-154: the General, Network and About panes.
 		Runtime: api.Runtime{Listen: cfg.Listen, BaseURL: cfg.BaseURL, PublicURL: cfg.PublicURL,
 			TrustedProxies: cfg.TrustedProxies, Provisioned: cfg.Provisioned},
@@ -904,7 +917,7 @@ func start(ctx context.Context, cfg config.Config, st *store.Store, srv *httpser
 		Jobs:     jobs, Control: mctl, Bus: bus, Settings: sets, Logger: logger, Reprocess: a.reprocess, RetryPlan: eng.RetryPlan, StageLogs: a.pipe.AttemptLogs, Intake: a.intake,
 		Passwords:   pwSources, // GONZBD-235
 		CompleteDir: cfg.CompleteDir, IncompleteDir: cfg.IncompleteDir, Folders: folders, Storage: storageSvc,
-		Schedule: sched, StorageDirs: storageDirs(cfg), Queue: qstate, Timer: timer,
+		Schedule: sched, Hours: a.htuner, StorageDirs: storageDirs(cfg), Queue: qstate, Timer: timer,
 		Store: st, Live: eng, ServerSource: mgr, EngineStats: eng.Stats, // GONZBD-129
 		StorageProgress: func(id string) (int64, int64, bool) {
 			p, ok := sabProgress.Progress(id)
@@ -1044,6 +1057,7 @@ func start(ctx context.Context, cfg config.Config, st *store.Store, srv *httpser
 	a.goRun(logger, "queue-summary", func() error { return qstate.Run(ctx) })          // GONZBD-126
 	a.goRun(logger, "tuning", func() error { return a.tuner.Run(ctx) })                // GONZBD-77
 	a.goRun(logger, "endpoint-tuning", func() error { return a.etuner.Run(ctx) })      // GONZBD-247
+	a.goRun(logger, "provider-hours", func() error { return a.htuner.Run(ctx) })       // GONZBD-243
 	// BEGIN history retention (GONZBD-75)
 	pruner := &retention.Pruner{Jobs: jobs, Settings: sets, Logger: logger}
 	a.goRun(logger, "retention", func() error { return pruner.Run(ctx) })

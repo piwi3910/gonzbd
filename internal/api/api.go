@@ -49,6 +49,7 @@ import (
 	"github.com/piwi3910/gonzbd/internal/stream"
 	"github.com/piwi3910/gonzbd/internal/syshealth"
 	"github.com/piwi3910/gonzbd/internal/timedstatus"
+	"github.com/piwi3910/gonzbd/internal/tuning"
 	"github.com/piwi3910/gonzbd/internal/update"
 )
 
@@ -86,6 +87,9 @@ type Options struct {
 	Intake *intake.Service
 	// Schedule serves GET/PUT /api/v1/schedules; nil answers 501.
 	Schedule *schedule.Scheduler
+	// Hours serves the provider hours of a server, /api/v1/servers/{id}/hours
+	// (GONZBD-243); nil answers 501.
+	Hours *tuning.HourTuner
 	// StorageDirs are the directories GET /api/v1/storage reports.
 	StorageDirs []StorageDir
 	// Queue holds the live queue numbers (see package queuestate). Nil makes
@@ -235,6 +239,7 @@ type API struct {
 
 	intake       *intake.Service
 	schedule     *schedule.Scheduler
+	hours        *tuning.HourTuner
 	storageDirs  []StorageDir
 	qs           *queuestate.Tracker
 	timer        *timedstatus.Timer
@@ -325,6 +330,7 @@ func New(o Options) *API {
 		a.intake = intake.New(intake.Options{Jobs: o.Jobs, Logger: a.log})
 	}
 	a.schedule, a.storageDirs = o.Schedule, o.StorageDirs
+	a.hours = o.Hours
 	a.stor = newStorageService(a, o.StorageProgress)
 	a.stats = o.Stats
 	a.providers, a.forecasts, a.srvSource = o.Providers, o.Forecasts, o.ServerSource
@@ -408,6 +414,7 @@ func (a *API) Routes(mux interface {
 	a.instanceRoutes(h)     // GONZBD-154
 	a.scheduleRoutes(h)
 	a.scheduleOverrideRoutes(h) // GONZBD-145
+	a.hoursRoutes(h)            // GONZBD-243
 	a.storageSettingsRoutes(h)  // GONZBD-153
 	a.fsRoutes(h)
 	a.statsRoutes(h)

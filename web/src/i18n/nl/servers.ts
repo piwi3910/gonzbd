@@ -385,4 +385,88 @@ export const nlServers = {
   "servers.endpointTuner.undo": "Ongedaan maken",
   "servers.endpointTuner.undo.aria":
     "Maak de laatste herordening van de adressen van {name} ongedaan",
+  "servers.hours.title": "Providertijden van {name}",
+  "servers.hours.sub":
+    "gonzbd vergelijkt elke weekdag en elk uur met de andere uren van de server over de afgelopen 4 weken. Weekdagen en uren staan in de tijdzone van de planning, {zone}",
+  "servers.hours.server": "Server",
+  "servers.hours.mode.label": "Providertijden van {name}",
+  "servers.hours.mode.off": "Uit",
+  "servers.hours.mode.suggest": "Alleen voorstellen",
+  "servers.hours.mode.apply": "Toepassen",
+  "servers.hours.mode.hint.off":
+    "Uit: de uren van deze server worden niet bekeken en er verandert niets",
+  "servers.hours.mode.hint.suggest":
+    "Alleen voorstellen: slechte uren staan hier en er verandert niets",
+  "servers.hours.mode.hint.apply":
+    "Toepassen: in een slecht uur zakt deze server in prioriteit voor nieuwe artikelen en gaan de andere servers voor; elke wijziging staat in het logboek en kan ongedaan worden gemaakt",
+  "servers.hours.hold": "Deze server in slechte uren blokkeren",
+  "servers.hours.hold.hint":
+    "In plaats van alleen de prioriteit te verlagen. Een geblokkeerde server krijgt nog steeds de artikelen die geen enkele andere server heeft, en wordt nooit geblokkeerd als geen andere server zijn plaats kan innemen",
+  "servers.hours.notEnough.title": "Nog niet genoeg gegevens",
+  "servers.hours.notEnough.body":
+    "Tot nu toe {days} dagen geschiedenis. gonzbd heeft ongeveer 3 weken nodig, en minstens 6 weekdagen en uren met elk 3 of meer waarnemingen, voordat het iets markeert",
+  "servers.hours.now.none": "{day} {hour} is geen slecht uur voor deze server",
+  "servers.hours.now.lowered":
+    "{day} {hour} is een slecht uur: deze server staat lager in prioriteit tot het voorbij is",
+  "servers.hours.now.held":
+    "{day} {hour} is een slecht uur: deze server wordt geblokkeerd tot het voorbij is",
+  "servers.hours.now.wouldLower":
+    "{day} {hour} is een slecht uur. Met Toepassen zou deze server lager in prioriteit komen",
+  "servers.hours.now.wouldHold":
+    "{day} {hour} is een slecht uur. Met Toepassen zou deze server worden geblokkeerd",
+  "servers.hours.now.blocked":
+    "{day} {hour} is een slecht uur, maar er verandert niets: geen andere server kan in dit uur overnemen",
+  "servers.hours.grid.region": "Overzicht per weekdag en uur van {name}",
+  "servers.hours.grid.aria":
+    "Providertijden van {name}, weekdag per uur in {zone}. Met de pijltjestoetsen ga je door het overzicht, Enter kiest een uur",
+  "servers.hours.corner": "Weekdag en uur",
+  "servers.hours.legend.aria": "Wat de cellen betekenen",
+  "servers.hours.kind.none": "Geen gegevens",
+  "servers.hours.kind.ok": "Normaal",
+  "servers.hours.kind.slow": "Traag",
+  "servers.hours.kind.failing": "Foutgevoelig",
+  "servers.hours.kind.both": "Traag en foutgevoelig",
+  "servers.hours.glyph.slow": "T",
+  "servers.hours.glyph.failing": "F",
+  "servers.hours.glyph.both": "TF",
+  "servers.hours.cell.detail":
+    "{speed} tegenover een gebruikelijke {typical}, {failed} van de artikelen mislukte, {n} keer waargenomen",
+  "servers.hours.cell.aria": "{day} {hour}: {state}. {detail}",
+  "servers.hours.detail.none":
+    "Kies een uur in het overzicht om de cijfers te zien",
+  "servers.hours.detail.title": "{day}, {from} tot {to}",
+  "servers.hours.detail.noData":
+    "De server leverde in dit uur de afgelopen 4 weken te weinig om iets te zeggen",
+  "servers.hours.detail.speed": "Snelheid tijdens overdracht",
+  "servers.hours.detail.fail": "Mislukte artikelen",
+  "servers.hours.detail.obs": "Waargenomen",
+  "servers.hours.detail.vs": "{value} (gebruikelijk {typical})",
+  "servers.hours.detail.obsValue": "{n} keer in 4 weken",
+  "servers.hours.detail.fine":
+    "Niet gemarkeerd: dit uur lijkt op de andere uren van de server",
+  "servers.hours.rule.button": "Maak er een planningsregel van",
+  "servers.hours.rule.aria":
+    "Maak er een planningsregel van: {day}, {from} tot {to} van {name}",
+  "servers.hours.rule.hint":
+    "Voegt een regel toe die de server uitzet op {day}, {from} tot {to}",
+  "servers.hours.rule.added":
+    "De planningsregel \u201c{name}\u201d is toegevoegd. Wijzig of verwijder hem onder Instellingen, Planning",
+  "servers.hours.marked.title": "Als slechter gemarkeerde uren",
+  "servers.hours.marked.none":
+    "Geen weekdag en uur is voor deze server duidelijk slechter",
+  "servers.hours.marked.aria": "Als slechter gemarkeerde uren van {name}",
+  "servers.hours.col.when": "Weekdag en uur",
+  "servers.hours.col.kind": "Soort",
+  "servers.hours.col.change": "Wijziging",
+  "servers.hours.log.title": "Wijzigingen door tuning",
+  "servers.hours.log.none":
+    "Tuning heeft niets veranderd aan de uren van deze server",
+  "servers.hours.log.aria": "Wijzigingen in de providertijden van {name}",
+  "servers.hours.change.lower": "Lager in prioriteit",
+  "servers.hours.change.hold": "Geblokkeerd",
+  "servers.hours.change.restore": "Beëindigd",
+  "servers.hours.undone": "Teruggedraaid",
+  "servers.hours.undo": "Ongedaan maken",
+  "servers.hours.undo.aria":
+    "Maak de wijziging in de providertijden van {name} ongedaan; de server gaat naar alleen voorstellen",
 } satisfies Record<keyof typeof servers, string>;

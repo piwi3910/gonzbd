@@ -49,6 +49,10 @@ type (
 		sum float64
 		n   int64
 	}
+	hourKey struct{ hour, id string }
+	hourAcc struct {
+		bytes, activeMs, ok, missing, failed int64
+	}
 	srvKey struct{ day, id string }
 	srvAcc struct {
 		name                     string
@@ -72,18 +76,19 @@ type pending struct {
 	fail  map[failKey]int64
 	heat  map[heatKey]*heatAcc
 	srv   map[srvKey]*srvAcc
+	hours map[hourKey]*hourAcc
 	dones []done
 }
 
 func newPending() pending {
 	return pending{
 		cat: map[catKey]*catAcc{}, dur: map[durKey]int64{}, fail: map[failKey]int64{},
-		heat: map[heatKey]*heatAcc{}, srv: map[srvKey]*srvAcc{},
+		heat: map[heatKey]*heatAcc{}, srv: map[srvKey]*srvAcc{}, hours: map[hourKey]*hourAcc{},
 	}
 }
 
 func (p *pending) empty() bool {
-	return len(p.cat) == 0 && len(p.dur) == 0 && len(p.fail) == 0 && len(p.heat) == 0 && len(p.srv) == 0
+	return len(p.cat) == 0 && len(p.dur) == 0 && len(p.fail) == 0 && len(p.heat) == 0 && len(p.srv) == 0 && len(p.hours) == 0
 }
 
 func (p *pending) catAcc(day, category string) *catAcc {
@@ -141,6 +146,27 @@ func (p *pending) server(day string, in ServerInfo, bytes, ok, missing int64) {
 	a.missing += missing
 }
 
+// hour counts what a server delivered in one UTC hour, and for how long it was
+// moving bytes (GONZBD-243).
+func (p *pending) hour(hour, id string, bytes int64, active time.Duration, ok, missing, failed int64) {
+	if bytes == 0 && ok == 0 && missing == 0 && failed == 0 {
+		return
+	}
+	k := hourKey{hour, id}
+	a := p.hours[k]
+	if a == nil {
+		a = &hourAcc{}
+		p.hours[k] = a
+	}
+	a.bytes += bytes
+	if bytes > 0 {
+		a.activeMs += active.Milliseconds()
+	}
+	a.ok += ok
+	a.missing += missing
+	a.failed += failed
+}
+
 // merge adds o's counts to p (used to keep counts after a failed write).
 func (p *pending) merge(o pending) {
 	for k, v := range o.cat {
@@ -176,6 +202,18 @@ func (p *pending) merge(o pending) {
 		a.bytes += v.bytes
 		a.articles += v.articles
 		a.missing += v.missing
+	}
+	for k, v := range o.hours {
+		a := p.hours[k]
+		if a == nil {
+			a = &hourAcc{}
+			p.hours[k] = a
+		}
+		a.bytes += v.bytes
+		a.activeMs += v.activeMs
+		a.ok += v.ok
+		a.missing += v.missing
+		a.failed += v.failed
 	}
 	p.dones = append(p.dones, o.dones...)
 }
@@ -247,6 +285,14 @@ func (p *pending) write(ctx context.Context, tx *sql.Tx, repaired map[string]boo
 			VALUES (?,?,?,?,?,?,?) ON CONFLICT(day, server_id) DO UPDATE SET name = excluded.name, fallback = excluded.fallback,
 			bytes = bytes + excluded.bytes, articles = articles + excluded.articles, missing = missing + excluded.missing`,
 			k.day, k.id, a.name, a.fallback, a.bytes, a.articles, a.missing); err != nil {
+			return err
+		}
+	}
+	for k, a := range p.hours {
+		if _, err := tx.ExecContext(ctx, `INSERT INTO stats_hour_server (hour_start, server_id, bytes, active_ms, ok, missing, failed)
+			VALUES (?,?,?,?,?,?,?) ON CONFLICT(hour_start, server_id) DO UPDATE SET bytes = bytes + excluded.bytes,
+			active_ms = active_ms + excluded.active_ms, ok = ok + excluded.ok, missing = missing + excluded.missing, failed = failed + excluded.failed`,
+			k.hour, k.id, a.bytes, a.activeMs, a.ok, a.missing, a.failed); err != nil {
 			return err
 		}
 	}

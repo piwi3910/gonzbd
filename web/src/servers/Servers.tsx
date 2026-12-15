@@ -9,6 +9,7 @@ import { PageHead } from "../shell/PageHead.tsx";
 import { RankingCard } from "../forecast/RankingCard.tsx";
 import { AccountsCard } from "./AccountsCard.tsx";
 import { EndpointTunerCard } from "./EndpointTunerCard.tsx";
+import { ProviderHoursCard } from "./ProviderHours.tsx";
 import { ServerCard, type TestState } from "./ServerCard.tsx";
 import { allowedConnections } from "./model.ts";
 import { ServerForm } from "./ServerForm.tsx";
@@ -297,6 +298,14 @@ export function Servers() {
                   />
                 )}
               </div>
+              {selected && (
+                <ProviderHoursCard
+                  key={`hours-${selected.id}`}
+                  server={selected}
+                  servers={servers}
+                  onSelect={setTunerId}
+                />
+              )}
               {selected && (selected.endpoints?.length ?? 0) > 1 && (
                 <EndpointTunerCard
                   key={`ep-${selected.id}`}

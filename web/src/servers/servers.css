@@ -364,3 +364,164 @@
     grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
   }
 }
+
+/* ---- provider hours (GONZBD-243): the weekday-by-hour map ---- */
+.gz-hm__controls {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px 20px;
+  align-items: center;
+  margin-top: 12px;
+}
+.gz-hm__now {
+  margin: 0;
+  padding: 12px 20px 0;
+  font-size: 13px;
+}
+.gz-hm__scroll {
+  padding: 14px 20px 6px;
+  overflow-x: auto;
+}
+.gz-hm {
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+  min-width: 560px;
+}
+.gz-hm__row {
+  display: grid;
+  grid-template-columns: 40px repeat(24, minmax(0, 1fr));
+  gap: 3px;
+  align-items: center;
+}
+.gz-hm__day,
+.gz-hm__hour,
+.gz-hm__corner {
+  font-size: 11px;
+  color: var(--az-text-2);
+  font-family: var(--az-mono, ui-monospace, monospace);
+}
+.gz-hm__hour {
+  text-align: left;
+  min-height: 14px;
+}
+.gz-hm__gc {
+  display: block;
+  min-width: 0;
+}
+.gz-hm__cell {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 100%;
+  height: 24px;
+  padding: 0;
+  border-radius: 4px;
+  border: 1px solid var(--az-border);
+  background: var(--az-surface);
+  color: var(--az-text);
+  font: inherit;
+  font-size: 10px;
+  font-weight: 700;
+  cursor: pointer;
+}
+.gz-hm__cell--none {
+  border-style: dashed;
+  background: transparent;
+}
+.gz-hm__cell--ok {
+  border-color: transparent;
+  background: color-mix(
+    in oklab,
+    var(--az-good-strong) calc(var(--hm, 0.3) * 100%),
+    var(--az-surface)
+  );
+}
+.gz-hm__cell--slow {
+  border: 2px solid var(--az-warn-strong);
+  background: var(--az-warn-tint);
+}
+.gz-hm__cell--failing {
+  border: 2px solid var(--az-bad-strong);
+  background: var(--az-bad-tint);
+}
+.gz-hm__cell--both {
+  border: 2px solid var(--az-bad-strong);
+  background: repeating-linear-gradient(
+    135deg,
+    var(--az-warn-tint) 0 5px,
+    var(--az-bad-tint) 5px 10px
+  );
+}
+.gz-hm__cell--sel {
+  outline: 2px solid var(--az-focus-ring);
+  outline-offset: 1px;
+}
+.gz-hm__cell:focus-visible {
+  outline: 2px solid var(--az-focus-ring);
+  outline-offset: 2px;
+}
+.gz-hm__legend {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px 18px;
+  margin: 0;
+  padding: 6px 20px 12px;
+  list-style: none;
+  font-size: 12px;
+  color: var(--az-text-2);
+}
+.gz-hm__legend li {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+.gz-hm__swatch {
+  width: 22px;
+  height: 18px;
+  cursor: default;
+}
+.gz-hm__detail,
+.gz-hm__marked,
+.gz-hm__log {
+  padding: 12px 20px;
+  border-top: 1px solid var(--az-border);
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  font-size: 13px;
+}
+.gz-hm__detail p,
+.gz-hm__log p,
+.gz-hm__marked p {
+  margin: 0;
+}
+.gz-hm__h3 {
+  margin: 0;
+  font-size: 13px;
+  font-weight: 600;
+}
+.gz-hm__dl {
+  display: grid;
+  grid-template-columns: max-content 1fr;
+  gap: 4px 16px;
+  margin: 0;
+}
+.gz-hm__dl dt {
+  color: var(--az-text-2);
+}
+.gz-hm__dl dd {
+  margin: 0;
+}
+.gz-hm__note {
+  color: var(--az-text);
+}
+.gz-hm__link {
+  padding: 0;
+  border: 0;
+  background: none;
+  color: var(--az-accent-text);
+  font: inherit;
+  text-decoration: underline;
+  cursor: pointer;
+}

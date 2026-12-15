@@ -804,7 +804,8 @@ func TestKioskStaysViewer(t *testing.T) {
 // undo.
 func TestServerEndpointRoutesFollowTheServerRoutes(t *testing.T) {
 	f := newOwnFixture(t)
-	for _, pat := range []string{"GET /api/v1/servers/{id}/endpoints/tuning", "POST /api/v1/servers/{id}/endpoints/tuning/undo"} {
+	for _, pat := range []string{"GET /api/v1/servers/{id}/endpoints/tuning", "POST /api/v1/servers/{id}/endpoints/tuning/undo",
+		"GET /api/v1/servers/{id}/hours", "PUT /api/v1/servers/{id}/hours", "POST /api/v1/servers/{id}/hours/undo", "POST /api/v1/servers/{id}/hours/schedule-rule"} {
 		if !slices.Contains(f.patterns, pat) {
 			t.Fatalf("route %q is not registered", pat)
 		}
@@ -818,6 +819,11 @@ func TestServerEndpointRoutesFollowTheServerRoutes(t *testing.T) {
 		{"GET", "/api/v1/servers/x/tuning"},
 		{"GET", "/api/v1/servers/x/endpoints/tuning"},
 		{"POST", "/api/v1/servers/x/endpoints/tuning/undo"},
+		// GONZBD-243: the provider hours are server routes like the rest.
+		{"GET", "/api/v1/servers/x/hours"},
+		{"PUT", "/api/v1/servers/x/hours"},
+		{"POST", "/api/v1/servers/x/hours/undo"},
+		{"POST", "/api/v1/servers/x/hours/schedule-rule"},
 	}
 	for _, c := range calls {
 		if code := f.alice.json(c.method, c.path, map[string]any{}, nil); code != http.StatusForbidden {
@@ -830,5 +836,15 @@ func TestServerEndpointRoutesFollowTheServerRoutes(t *testing.T) {
 	}
 	if got := viewer.json("POST", "/api/v1/servers/x/endpoints/tuning/undo", map[string]any{}, nil); got != http.StatusForbidden {
 		t.Errorf("a viewer undoing endpoint tuning = %d, want 403", got)
+	}
+	if got := viewer.json("GET", "/api/v1/servers/x/hours", nil, nil); (got == http.StatusForbidden) != (read == http.StatusForbidden) {
+		t.Errorf("a viewer reading the provider hours = %d, but the server tuning = %d: they must agree", got, read)
+	}
+	for _, c := range []struct{ method, path string }{
+		{"PUT", "/api/v1/servers/x/hours"}, {"POST", "/api/v1/servers/x/hours/undo"}, {"POST", "/api/v1/servers/x/hours/schedule-rule"},
+	} {
+		if got := viewer.json(c.method, c.path, map[string]any{}, nil); got != http.StatusForbidden {
+			t.Errorf("a viewer making %s %s = %d, want 403", c.method, c.path, got)
+		}
 	}
 }

@@ -373,4 +373,87 @@ export const servers = {
   "servers.endpointTuner.undo": "Undo",
   "servers.endpointTuner.undo.aria":
     "Undo the last reordering of the addresses of {name}",
+  "servers.hours.title": "Provider hours of {name}",
+  "servers.hours.sub":
+    "gonzbd compares each weekday and hour with the server's other hours over the last 4 weeks. Weekdays and hours are in the schedule's time zone, {zone}",
+  "servers.hours.server": "Server",
+  "servers.hours.mode.label": "Provider hours of {name}",
+  "servers.hours.mode.off": "Off",
+  "servers.hours.mode.suggest": "Suggest only",
+  "servers.hours.mode.apply": "Apply",
+  "servers.hours.mode.hint.off":
+    "Off: this server's hours are not looked at and nothing is changed",
+  "servers.hours.mode.hint.suggest":
+    "Suggest only: bad hours are shown here and nothing is changed",
+  "servers.hours.mode.hint.apply":
+    "Apply: in a bad hour this server drops in priority for new articles and the other servers are used first; each change is logged and can be undone",
+  "servers.hours.hold": "Hold this server in bad hours",
+  "servers.hours.hold.hint":
+    "Instead of only lowering its priority. A held server is still asked for the articles no other server has, and is never held when no other server can take its place",
+  "servers.hours.notEnough.title": "Not enough data yet",
+  "servers.hours.notEnough.body":
+    "{days} days of history so far. gonzbd needs about 3 weeks, and at least 6 weekdays and hours with 3 or more observations each, before it marks anything",
+  "servers.hours.now.none": "{day} {hour} is not a bad hour for this server",
+  "servers.hours.now.lowered":
+    "{day} {hour} is a bad hour: this server is lowered in priority until it ends",
+  "servers.hours.now.held":
+    "{day} {hour} is a bad hour: this server is held until it ends",
+  "servers.hours.now.wouldLower":
+    "{day} {hour} is a bad hour. With Apply this server would be lowered in priority",
+  "servers.hours.now.wouldHold":
+    "{day} {hour} is a bad hour. With Apply this server would be held",
+  "servers.hours.now.blocked":
+    "{day} {hour} is a bad hour, but nothing is changed: no other server could take over at this hour",
+  "servers.hours.grid.region": "Weekday by hour map of {name}",
+  "servers.hours.grid.aria":
+    "Provider hours of {name}, weekday by hour in {zone}. Arrow keys move, Enter selects an hour",
+  "servers.hours.corner": "Weekday and hour",
+  "servers.hours.legend.aria": "What the cells mean",
+  "servers.hours.kind.none": "No data",
+  "servers.hours.kind.ok": "Normal",
+  "servers.hours.kind.slow": "Slow",
+  "servers.hours.kind.failing": "Failing",
+  "servers.hours.kind.both": "Slow and failing",
+  "servers.hours.glyph.slow": "S",
+  "servers.hours.glyph.failing": "F",
+  "servers.hours.glyph.both": "SF",
+  "servers.hours.cell.detail":
+    "{speed} against a typical {typical}, {failed} of articles failed, observed {n} times",
+  "servers.hours.cell.aria": "{day} {hour}: {state}. {detail}",
+  "servers.hours.detail.none": "Select an hour in the map to see its numbers",
+  "servers.hours.detail.title": "{day}, {from} to {to}",
+  "servers.hours.detail.noData":
+    "The server delivered too little in this hour, in the last 4 weeks, to say anything",
+  "servers.hours.detail.speed": "Speed while transferring",
+  "servers.hours.detail.fail": "Failed articles",
+  "servers.hours.detail.obs": "Observed",
+  "servers.hours.detail.vs": "{value} (typical {typical})",
+  "servers.hours.detail.obsValue": "{n} times in 4 weeks",
+  "servers.hours.detail.fine":
+    "Not marked: this hour is close to the server's other hours",
+  "servers.hours.rule.button": "Turn into a scheduler rule",
+  "servers.hours.rule.aria":
+    "Turn into a scheduler rule: {day}, {from} to {to} of {name}",
+  "servers.hours.rule.hint":
+    "Adds a rule that switches the server off on {day}, {from} to {to}",
+  "servers.hours.rule.added":
+    "Added the scheduler rule \u201c{name}\u201d. Edit or remove it under Settings, Schedule",
+  "servers.hours.marked.title": "Hours marked as worse",
+  "servers.hours.marked.none":
+    "No weekday and hour is marked as clearly worse for this server",
+  "servers.hours.marked.aria": "Hours marked as worse for {name}",
+  "servers.hours.col.when": "Weekday and hour",
+  "servers.hours.col.kind": "Kind",
+  "servers.hours.col.change": "Change",
+  "servers.hours.log.title": "Changes made by tuning",
+  "servers.hours.log.none":
+    "Tuning has not changed anything for this server's hours",
+  "servers.hours.log.aria": "Provider-hours changes of {name}",
+  "servers.hours.change.lower": "Lowered in priority",
+  "servers.hours.change.hold": "Held",
+  "servers.hours.change.restore": "Ended",
+  "servers.hours.undone": "Undone",
+  "servers.hours.undo": "Undo",
+  "servers.hours.undo.aria":
+    "Undo the provider-hours change of {name}; the server goes to suggest only",
 } as const;

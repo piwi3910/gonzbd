@@ -4,6 +4,7 @@ import { createInstanceMock } from "./instance-mock.ts";
 import { jobProgress, jobRoute, jobSettings } from "./job-mock.ts";
 import { createHealthMock } from "./health-mock.ts";
 import { createPrefsMock } from "./prefs-mock.ts";
+import { hoursRoute, resetHoursMock } from "./hours-mock.ts";
 import { resetScheduleMock, scheduleRoute } from "./schedule-mock.ts";
 import { destinationsRoute } from "./destinations-mock.ts";
 import { settingsRoute } from "./settings-mock.ts";
@@ -853,6 +854,7 @@ export async function mockApi(
   const writes: Recorded[] = [];
   resetScheduleMock();
   resetQuotaMock();
+  resetHoursMock();
   resetForecastMock();
   resetWebhooksMock();
   resetRssMock();
@@ -1415,6 +1417,8 @@ export async function mockApi(
       const body = statsRoute(url);
       if (body) return json(route, body);
     }
+    const hours = hoursRoute(method, path, req.postData());
+    if (hours) return json(route, hours.body, hours.status);
     const sched = scheduleRoute(method, path, req.postData());
     if (sched) return json(route, sched.body, sched.status);
     const activity = activityRoute(method, url, req.postData());
