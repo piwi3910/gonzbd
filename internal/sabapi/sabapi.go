@@ -213,7 +213,7 @@ const (
 // does any mode this API does not know.
 func classify(mode, name string) class {
 	switch mode {
-	case "version", "auth", "get_config", "get_cats", "fullstatus", "server_stats":
+	case "version", "auth", "translate", "get_config", "get_cats", "fullstatus", "server_stats":
 		return classRead
 	case "addfile", "addlocalfile", "addurl", "addid":
 		return classAdd
@@ -231,6 +231,7 @@ func classify(mode, name string) class {
 //	nzb            adding NZBs only (as before)
 //	add_only       adding and reading
 //	read_only      reading
+//	widget         the read modes a dashboard widget uses: version, auth, translate, queue and history without a sub-command
 //	own_jobs_only  adding, reading and changing, each limited to the jobs the key added
 //
 // For own_jobs_only the per-job limits are applied where the jobs are listed
@@ -248,6 +249,20 @@ func permitted(scope apikeys.Scope, mode, name string) bool {
 		return c == classRead
 	case apikeys.ScopeOwnJobs:
 		return c != classWrite || perJobMode(strings.ToLower(mode))
+	case apikeys.ScopeWidget:
+		return c == classRead && widgetMode(strings.ToLower(mode))
+	}
+	return false
+}
+
+// widgetMode is true for the read modes the dashboard widgets of Homepage and
+// Homarr call: queue and history (the speed, the slots, the time left) and the
+// version, auth and translate calls that check the connection. The
+// configuration, which lists the servers, is not among them.
+func widgetMode(mode string) bool {
+	switch mode {
+	case "version", "auth", "translate", "queue", "history":
+		return true
 	}
 	return false
 }
@@ -344,6 +359,16 @@ func (a *API) serve(w http.ResponseWriter, r *http.Request) {
 	case "auth":
 		xmlRoot(w, "auth")
 		writeJSON(w, reply{"auth": "apikey"})
+	case "translate":
+		// SABnzbd answers the text of an acronym in its language; gonzbd has no
+		// translations of it, so the value comes back as it was sent. Homarr calls
+		// it with value=ping to check the connection and the key.
+		xmlRoot(w, "value")
+		v := r.FormValue("value")
+		if len(v) > 64 {
+			v = v[:64]
+		}
+		writeJSON(w, reply{"value": v})
 	case "get_config":
 		a.getConfig(w, r)
 	case "get_cats":

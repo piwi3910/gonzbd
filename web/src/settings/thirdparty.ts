@@ -40,7 +40,7 @@ export interface Integration {
 export interface AppField {
   name: string;
   label: string;
-  type: "text" | "url" | "secret" | "select" | "path";
+  type: "text" | "url" | "secret" | "select" | "path" | "broker";
   required?: boolean;
   secret?: boolean;
   help?: string;
@@ -130,7 +130,81 @@ export const TRIGGER_LABELS: Record<string, string> = lazyLabels({
   "quota.low": "settings.webhooks.event.quotaLow",
   "update.available": "settings.webhooks.event.updateAvailable",
   test: "settings.thirdParty.trigger.test",
+  connection: "settings.mqtt.trigger.connection",
+  command: "settings.mqtt.trigger.command",
 });
+
+/** The kind of the MQTT integration (GONZBD-208): one connection, no rules. */
+export const MQTT = "mqtt";
+
+const MQTT_LABELS = lazyLabels({
+  url: "settings.mqtt.field.url.label",
+  username: "settings.mqtt.field.username.label",
+  password: "settings.mqtt.field.password.label",
+  client_id: "settings.mqtt.field.clientId.label",
+  base_topic: "settings.mqtt.field.baseTopic.label",
+  discovery: "settings.mqtt.field.discovery.label",
+  discovery_prefix: "settings.mqtt.field.discoveryPrefix.label",
+  qos: "settings.mqtt.field.qos.label",
+  retain: "settings.mqtt.field.retain.label",
+  interval: "settings.mqtt.field.interval.label",
+  tls_verify: "settings.mqtt.field.tlsVerify.label",
+  tls_ca_file: "settings.mqtt.field.tlsCaFile.label",
+});
+
+const MQTT_HELP = lazyLabels({
+  url: "settings.mqtt.field.url.help",
+  password: "settings.mqtt.field.password.help",
+  client_id: "settings.mqtt.field.clientId.help",
+  base_topic: "settings.mqtt.field.baseTopic.help",
+  discovery: "settings.mqtt.field.discovery.help",
+  discovery_prefix: "settings.mqtt.field.discoveryPrefix.help",
+  retain: "settings.mqtt.field.retain.help",
+  interval: "settings.mqtt.field.interval.help",
+  tls_verify: "settings.mqtt.field.tlsVerify.help",
+  tls_ca_file: "settings.mqtt.field.tlsCaFile.help",
+});
+
+const MQTT_OPTIONS = lazyLabels({
+  yes: "settings.mqtt.option.yes",
+  no: "settings.mqtt.option.no",
+  "qos.0": "settings.mqtt.option.qos0",
+  "qos.1": "settings.mqtt.option.qos1",
+  "qos.2": "settings.mqtt.option.qos2",
+  "interval.5": "settings.mqtt.option.interval5",
+  "interval.10": "settings.mqtt.option.interval10",
+  "interval.30": "settings.mqtt.option.interval30",
+  "interval.60": "settings.mqtt.option.interval60",
+  verify: "settings.mqtt.option.verify",
+  insecure: "settings.mqtt.option.insecure",
+});
+
+const MQTT_ACTIONS = lazyLabels({
+  connected: "settings.mqtt.action.connected",
+  disconnected: "settings.mqtt.action.disconnected",
+  pause: "settings.mqtt.action.pause",
+  resume: "settings.mqtt.action.resume",
+  downloads: "settings.mqtt.action.downloads",
+  limit: "settings.mqtt.action.limit",
+  limit_percent: "settings.mqtt.action.limitPercent",
+});
+
+/** The history's name of what an MQTT run did. */
+export const mqttActionLabel = (action: string) =>
+  MQTT_ACTIONS[action] ?? action;
+
+/** The field as the form shows it: the MQTT texts come from the catalogue, the others as the server sends them. */
+export function localizeField(kind: string, f: AppField): AppField {
+  if (kind !== MQTT) return f;
+  const opt = (v: string) =>
+    MQTT_OPTIONS[`${f.name}.${v}`] ?? MQTT_OPTIONS[v] ?? v;
+  return {
+    ...f,
+    label: MQTT_LABELS[f.name] ?? f.label,
+    help: MQTT_HELP[f.name] ?? f.help,
+    options: f.options?.map((o) => ({ value: o.value, label: opt(o.value) })),
+  };
+}
 
 export const triggerLabel = (trigger: string) =>
   TRIGGER_LABELS[trigger] ?? trigger;
@@ -160,6 +234,7 @@ export function appOf(apps: IntegrationApp[], kind: string): IntegrationApp {
 
 /** "Scan the finished download on job completed, refresh monitored downloads on job failed". */
 export function rulesSummary(app: IntegrationApp, rules: IntegrationRule[]) {
+  if (app.kind === MQTT) return t("settings.mqtt.does");
   if (rules.length === 0) return t("settings.thirdParty.noTriggers");
   return rules
     .map((r) => {
@@ -199,3 +274,7 @@ export const blankIntegration = (app: IntegrationApp): Integration => {
       }
     : base;
 };
+
+/** The line under an app's name; the MQTT text comes from the catalogue. */
+export const appSummary = (a: IntegrationApp) =>
+  a.kind === MQTT ? t("settings.mqtt.summary") : a.summary;

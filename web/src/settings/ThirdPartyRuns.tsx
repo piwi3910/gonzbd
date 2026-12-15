@@ -13,6 +13,8 @@ import { useLive } from "../events/useEventStream.ts";
 import { errorText } from "./helpers.ts";
 import {
   TRIGGER_LABELS,
+  MQTT,
+  mqttActionLabel,
   triggerLabel,
   type IntegrationApp,
   type IntegrationRun,
@@ -92,11 +94,14 @@ export function ThirdPartyRuns({ apps }: { apps: IntegrationApp[] }) {
   const appName = (kind: string) =>
     apps.find((a) => a.kind === kind)?.label ?? kind;
   const actionName = (r: IntegrationRun) =>
-    apps.find((a) => a.kind === r.kind)?.actions.find((a) => a.key === r.action)
-      ?.label ??
-    (r.action === "status"
-      ? t("settings.thirdPartyRuns.connectionTest")
-      : r.action);
+    r.kind === MQTT
+      ? mqttActionLabel(r.action)
+      : (apps
+          .find((a) => a.kind === r.kind)
+          ?.actions.find((a) => a.key === r.action)?.label ??
+        (r.action === "status"
+          ? t("settings.thirdPartyRuns.connectionTest")
+          : r.action));
 
   if (unavailable) return null;
   return (
@@ -246,7 +251,8 @@ export function ThirdPartyRuns({ apps }: { apps: IntegrationApp[] }) {
                           {t("settings.thirdPartyRuns.details")}
                         </Button>
                         {(d.status === "failed" || d.status === "skipped") &&
-                          d.trigger !== "test" && (
+                          d.trigger !== "test" &&
+                          d.kind !== MQTT && (
                             <Button
                               variant="secondary"
                               size="sm"

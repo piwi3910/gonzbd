@@ -230,7 +230,7 @@ func sortClients(cs []Client) {
 // keys (main, nzb) or the scope of a per-client key (GONZBD-138).
 func knownScope(scope string) bool {
 	switch scope {
-	case "main", "nzb", "full", "add_only", "read_only", "own_jobs_only":
+	case "main", "nzb", "full", "add_only", "read_only", "own_jobs_only", "widget":
 		return true
 	}
 	return false

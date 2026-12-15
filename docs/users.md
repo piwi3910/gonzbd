@@ -89,13 +89,14 @@ alone. The users list shows it as "Token only" with its last sign-in time.
 **Settings, API access, API keys per app** makes one key per client. A key
 has a name and a scope:
 
-| Scope           | What it may do with the SABnzbd-compatible API (`/api`)                         |
-| --------------- | ------------------------------------------------------------------------------- |
-| `full`          | Everything the API offers.                                                      |
-| `add_only`      | Add NZBs and read the queue and history.                                        |
-| `read_only`     | Read the queue and history.                                                     |
-| `own_jobs_only` | Add NZBs; see and change only the jobs this key added (not the global pause).   |
-| `metrics`       | Nothing on the SABnzbd API. It reads `/metrics` (see [metrics.md](metrics.md)). |
+| Scope           | What it may do with the SABnzbd-compatible API (`/api`)                                                                                                                |
+| --------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `full`          | Everything the API offers.                                                                                                                                             |
+| `add_only`      | Add NZBs and read the queue and history.                                                                                                                               |
+| `read_only`     | Read the queue and history.                                                                                                                                            |
+| `own_jobs_only` | Add NZBs; see and change only the jobs this key added (not the global pause).                                                                                          |
+| `metrics`       | Nothing on the SABnzbd API. It reads `/metrics` (see [metrics.md](metrics.md)).                                                                                        |
+| `widget`        | Only the read modes of a dashboard widget: `queue`, `history`, `version`, `auth`, `translate`. It reads `GET /api/v1/widget` (see [mqtt-widgets.md](mqtt-widgets.md)). |
 
 A key is shown once, when it is created or rotated. Only its SHA-256 is
 stored, so it cannot be shown again; rotate it to get a new one. Revoking ends
@@ -110,7 +111,7 @@ A per-app key also works on the native API (`/api/v1`), sent as
 `Authorization: Bearer <key>` or `X-Api-Key: <key>`, within its scope: `read_only`
 reads, `add_only` reads and adds jobs, `own_jobs_only` and the NZB key add jobs
 only, `full` and the main key do everything except manage users, keys and
-tokens. A `metrics` key does not reach it. Keys never go in the query string
+tokens. A `metrics` key does not reach it, and a `widget` key reaches `GET /api/v1/widget` only. Keys never go in the query string
 there. See [API](api.md).
 
 ## Personal API tokens

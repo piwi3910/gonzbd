@@ -18,6 +18,9 @@ import type { Push } from "./common.tsx";
 import { errorText } from "./helpers.ts";
 import {
   appOf,
+  appSummary,
+  localizeField,
+  MQTT,
   triggerLabel,
   type AppField,
   type Integration,
@@ -212,7 +215,7 @@ function FieldInput({
   return (
     <Input
       {...common}
-      mono={f.type === "url"}
+      mono={f.type === "url" || f.type === "broker"}
       placeholder={f.placeholder}
       hint={f.help}
       onChange={(e) => onChange(e.target.value)}
@@ -239,6 +242,7 @@ export function ThirdPartyEditor({
   const isNew = !initial.id;
   const app: IntegrationApp = appOf(list.apps, initial.kind);
   const isCustom = initial.kind === "custom";
+  const isMqtt = initial.kind === MQTT;
   const [it, setIt] = useState<Integration>(initial);
   const [headers, setHeaders] = useState(
     headersToText(initial.custom?.headers ?? {}),
@@ -424,7 +428,7 @@ export function ThirdPartyEditor({
               name: initial.name,
             })
       }
-      description={app.summary || undefined}
+      description={appSummary(app) || undefined}
       form
       footer={
         <>
@@ -509,26 +513,31 @@ export function ThirdPartyEditor({
           app.fields.map((f) => (
             <FieldInput
               key={f.name}
-              f={f}
+              f={localizeField(initial.kind, f)}
               value={it.fields[f.name] ?? ""}
               error={err(`fields.${f.name}`)}
               onChange={(v) => setField(f.name, v)}
             />
           ))
         )}
-        <TagInput
-          label={t("settings.thirdPartyEditor.categories")}
-          mono
-          value={it.categories}
-          suggestions={categories}
-          hint={
-            err("categories") ?? t("settings.thirdPartyEditor.categories.hint")
-          }
-          onChange={(c) => set({ categories: c })}
-        />
+        {!isMqtt && (
+          <TagInput
+            label={t("settings.thirdPartyEditor.categories")}
+            mono
+            value={it.categories}
+            suggestions={categories}
+            hint={
+              err("categories") ??
+              t("settings.thirdPartyEditor.categories.hint")
+            }
+            onChange={(c) => set({ categories: c })}
+          />
+        )}
       </div>
 
-      {isCustom ? (
+      {isMqtt ? (
+        <p className="hint">{t("settings.mqtt.editor.hint")}</p>
+      ) : isCustom ? (
         <TagInput
           label={t("settings.thirdPartyEditor.triggers")}
           value={it.rules.map((r) => r.trigger)}
@@ -658,11 +667,13 @@ export function ThirdPartyEditor({
         <span className="hint">
           {isCustom
             ? t("settings.thirdPartyEditor.test.custom")
-            : app.status_call
-              ? t("settings.thirdPartyEditor.test.reads", {
-                  call: app.status_call,
-                })
-              : ""}
+            : isMqtt
+              ? t("settings.mqtt.test.hint")
+              : app.status_call
+                ? t("settings.thirdPartyEditor.test.reads", {
+                    call: app.status_call,
+                  })
+                : ""}
         </span>
         {app.docs && (
           <a href={app.docs} target="_blank" rel="noreferrer noopener">

@@ -410,6 +410,7 @@ func (a *API) Routes(mux interface {
 	h("POST /api/v1/jobs/{id}/cancel", a.cancel)
 	h("POST /api/v1/jobs/{id}/postprocess", a.postprocess)
 	h("GET /api/v1/status", a.getStatus)
+	h("GET /api/v1/widget", a.getWidget)
 	h("PUT /api/v1/status", a.putStatus)
 	if a.bus != nil {
 		mux.Handle("GET /api/v1/events", a.bus.Handler())

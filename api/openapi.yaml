@@ -4693,6 +4693,26 @@ paths:
             application/json:
               schema: { $ref: "#/components/schemas/Status" }
         "400": { $ref: "#/components/responses/Error" }
+  /api/v1/widget:
+    get:
+      x-required-scope: read
+      summary: What a dashboard tile or a home automation shows (GONZBD-208)
+      description: >
+        One flat object with the speed, the queue, the time left, the state, the
+        free space of the incomplete and the complete folder and the jobs that
+        finished today, for the custom API widget of Homepage, Homarr and
+        similar dashboards. Meant to be polled every few seconds. It holds no
+        job id, path, address or key. A key with the widget scope may call this
+        and nothing else; any read key may too. The SABnzbd API (mode=queue,
+        mode=history, mode=translate) serves the dashboards' own SABnzbd tiles;
+        docs/mqtt-widgets.md shows both.
+      responses:
+        "200":
+          description: The figures now.
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/Widget" }
+        "403": { $ref: "#/components/responses/Error" }
   /api/v1/metrics:
     get:
       x-required-scope: read
@@ -5633,7 +5653,9 @@ paths:
         One key per app, with a scope: full (everything the SABnzbd API
         offers), add_only (add and read), read_only, own_jobs_only (add,
         read and manage only the jobs this key added), or metrics (reads
-        /metrics and nothing else; the SABnzbd API refuses it). The key is in the
+        /metrics and nothing else; the SABnzbd API refuses it), or widget (reads
+        GET /api/v1/widget and the SABnzbd API's queue and history lists and its
+        connection checks, for a dashboard tile; nothing else). The key is in the
         reply and is not shown again; only its hash is stored. Client keys
         authenticate on the SABnzbd-compatible /api (apikey=...). The main
         SABnzbd key counts as full and the NZB key as add-only.
@@ -5649,7 +5671,15 @@ paths:
                 scope:
                   {
                     type: string,
-                    enum: [full, add_only, read_only, own_jobs_only, metrics],
+                    enum:
+                      [
+                        full,
+                        add_only,
+                        read_only,
+                        own_jobs_only,
+                        metrics,
+                        widget,
+                      ],
                   }
       responses:
         "201":
@@ -7352,7 +7382,8 @@ components:
         A per-app API key (not a personal token) as `X-Api-Key: <key>`. Its scope
         decides what it may call: main and full keys everything except the
         account endpoints, read_only reads, add_only reads and adds jobs, the
-        NZB-only and own_jobs_only keys add jobs only, a metrics key nothing here.
+        NZB-only and own_jobs_only keys add jobs only, a metrics key nothing here, a
+        widget key only GET /api/v1/widget.
   parameters:
     HistoryQ:
       name: q
@@ -8461,7 +8492,7 @@ components:
         scope:
           {
             type: string,
-            enum: [full, add_only, read_only, own_jobs_only, metrics],
+            enum: [full, add_only, read_only, own_jobs_only, metrics, widget],
           }
         prefix: { type: string, example: sonarr-4f1c }
         createdAt: { type: string, format: date-time }
@@ -10162,6 +10193,74 @@ components:
                         counts: { type: array, items: { type: integer } }
                         sum: { type: number }
                         count: { type: integer }
+    Widget:
+      type: object
+      required:
+        - state
+        - paused
+        - speed_bytes_per_second
+        - queue_jobs
+        - bytes_left
+        - time_left_seconds
+        - time_left
+        - current_job
+        - current_job_time_left_seconds
+        - disk_free_incomplete_bytes
+        - disk_free_complete_bytes
+        - completed_today
+        - failed_today
+        - bandwidth_limit_bytes_per_second
+        - bandwidth_percent
+        - at
+      properties:
+        state: { type: string, enum: [downloading, paused, idle] }
+        paused: { type: boolean, description: The downloads switch is off. }
+        speed_bytes_per_second: { type: integer, format: int64 }
+        queue_jobs:
+          { type: integer, description: "Jobs in the queue, paused ones too." }
+        bytes_left: { type: integer, format: int64 }
+        time_left_seconds:
+          { type: integer, format: int64, description: 0 while unknown. }
+        time_left:
+          {
+            type: string,
+            example: "0:42:10",
+            description: time_left_seconds as H:MM:SS.,
+          }
+        current_job:
+          {
+            type: string,
+            description: "The name of the job downloading now; empty when none.",
+          }
+        current_job_time_left_seconds: { type: integer, format: int64 }
+        disk_free_incomplete_bytes:
+          {
+            type: integer,
+            format: int64,
+            description: -1 when it cannot be read.,
+          }
+        disk_free_complete_bytes:
+          {
+            type: integer,
+            format: int64,
+            description: -1 when it cannot be read.,
+          }
+        completed_today:
+          {
+            type: integer,
+            description: Jobs that finished since local midnight.,
+          }
+        failed_today: { type: integer }
+        bandwidth_limit_bytes_per_second:
+          { type: integer, format: int64, description: 0 for no limit. }
+        bandwidth_percent:
+          {
+            type: integer,
+            minimum: 0,
+            maximum: 100,
+            description: "The limit as a share of the line speed, 0 when it is in bytes or off.",
+          }
+        at: { type: string, format: date-time }
     Status:
       type: object
       properties:
@@ -11986,7 +12085,11 @@ components:
             properties:
               name: { type: string }
               label: { type: string }
-              type: { type: string, enum: [text, url, secret, select, path] }
+              type:
+                {
+                  type: string,
+                  enum: [text, url, secret, select, path, broker],
+                }
               required: { type: boolean }
               secret: { type: boolean }
               help: { type: string }

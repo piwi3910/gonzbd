@@ -1581,6 +1581,23 @@ for (const theme of ["dark", "light"] as Theme[]) {
     await page.getByRole("button", { name: "Test connection" }).click();
     await expect(page.getByText("Connected · Sonarr 4.0.9")).toBeVisible();
     await page.getByRole("button", { name: "Cancel" }).click();
+    // The MQTT connection (GONZBD-208): the form has no rules, the history names its runs.
+    await expect(
+      page
+        .getByRole("table", { name: "Integration runs" })
+        .getByText("Speed limit (KiB/s)"),
+    ).toBeVisible();
+    await page.getByRole("button", { name: "Edit Home broker" }).click();
+    await expect(page.getByLabel("Broker address")).toHaveValue(
+      "mqtt://broker.lan:1883",
+    );
+    await expect(page.getByLabel("Discovery messages")).toBeVisible();
+    await expect(
+      page.getByRole("button", { name: "Add a trigger" }),
+    ).toHaveCount(0);
+    await audit(page);
+    await shot(page, "mqtt-editor", theme);
+    await page.getByRole("button", { name: "Cancel" }).click();
     // A custom webhook keeps its headers and secrets area.
     await page.getByRole("button", { name: "Edit Discord #downloads" }).click();
     await expect(page.getByLabel("Headers")).toHaveValue(

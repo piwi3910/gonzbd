@@ -9,7 +9,9 @@ import { ThirdPartyEditor } from "./ThirdPartyEditor.tsx";
 import { ThirdPartyRuns } from "./ThirdPartyRuns.tsx";
 import {
   appOf,
+  appSummary,
   blankIntegration,
+  MQTT,
   GROUPS,
   groupLabel,
   rulesSummary,
@@ -24,6 +26,12 @@ function LastBadge({ i }: { i: Integration }) {
   if (!l)
     return <span className="hint">{t("settings.thirdPartyCard.never")}</span>;
   const at = formatClock(l.at);
+  if (i.kind === MQTT)
+    return l.status === "ok" ? (
+      <Badge tone="good">{t("settings.mqtt.connectedAt", { at })}</Badge>
+    ) : (
+      <Badge tone="bad">{t("settings.mqtt.lostAt", { at })}</Badge>
+    );
   const code = l.code ? String(l.code) : t("settings.thirdPartyCard.error");
   if (l.status === "ok") return <Badge tone="good">{`${code} · ${at}`}</Badge>;
   if (l.status === "retrying")
@@ -84,7 +92,7 @@ function AddDialog({
                     onClick={() => onPick(a)}
                   >
                     <span className="gz-int-pick__name">{a.label}</span>
-                    <span className="hint">{a.summary}</span>
+                    <span className="hint">{appSummary(a)}</span>
                   </button>
                 </li>
               ))}
