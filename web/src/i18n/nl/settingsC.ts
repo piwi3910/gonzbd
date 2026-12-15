@@ -326,7 +326,78 @@ export const nlSettingsC = {
   "settings.unpackingPolicy.list.aria": "Wachtwoorden",
   "settings.unpackingPolicy.tries": "Geprobeerde wachtwoorden per archief",
   "settings.unpackingPolicy.tries.hint":
-    "Stopt na dit aantal uit de lijst; het eigen wachtwoord van de taak telt niet mee",
+    "Stopt na dit aantal uit je lijst en de geabonneerde lijsten samen, die er allemaal aan meetellen; het eigen wachtwoord van de taak telt niet mee",
+  "settings.passwordSources.what": "de bronnen voor wachtwoordenlijsten",
+  "settings.passwordSources.title": "Bronnen voor wachtwoordenlijsten",
+  "settings.passwordSources.sub":
+    "Lijsten met archiefwachtwoorden die gonzbd voor je ophaalt en na je eigen lijst probeert. Platte tekst, één wachtwoord per regel, # voor opmerkingen, tot {entries} wachtwoorden. Ze tellen mee voor de geprobeerde wachtwoorden per archief",
+  "settings.passwordSources.viewer":
+    "Alleen beheerders kunnen de bronnen voor wachtwoordenlijsten zien of wijzigen.",
+  "settings.passwordSources.empty":
+    "Geen bronnen. gonzbd levert geen lijst mee; voeg een https-adres of een bestand in de configuratiemap toe",
+  "settings.passwordSources.add": "Bron toevoegen",
+  "settings.passwordSources.refreshAll": "Alles vernieuwen",
+  "settings.passwordSources.refreshedAll": "Wachtwoordenlijsten vernieuwd",
+  "settings.passwordSources.refreshedAll.body":
+    "{refreshed, plural, one {# bron} other {# bronnen}} vernieuwd, {failed} mislukt, {added, plural, one {# nieuw wachtwoord} other {# nieuwe wachtwoorden}}",
+  "settings.passwordSources.refreshAllFailed":
+    "De wachtwoordenlijsten konden niet worden vernieuwd",
+  "settings.passwordSources.col.source": "Bron",
+  "settings.passwordSources.col.interval": "Vernieuwen",
+  "settings.passwordSources.col.passwords": "Wachtwoorden",
+  "settings.passwordSources.col.lastFetch": "Laatst opgehaald",
+  "settings.passwordSources.col.on": "Aan",
+  "settings.passwordSources.col.actions": "Acties",
+  "settings.passwordSources.kind": "Soort bron",
+  "settings.passwordSources.kind.url": "Webadres",
+  "settings.passwordSources.kind.file": "Bestand in de configuratiemap",
+  "settings.passwordSources.kind.urlShort": "https",
+  "settings.passwordSources.kind.fileShort": "bestand",
+  "settings.passwordSources.interval": "Vernieuwen",
+  "settings.passwordSources.interval.hourly": "Elk uur",
+  "settings.passwordSources.interval.6h": "Elke 6 uur",
+  "settings.passwordSources.interval.daily": "Dagelijks",
+  "settings.passwordSources.interval.weekly": "Wekelijks",
+  "settings.passwordSources.entries":
+    "{count, plural, one {# wachtwoord} other {# wachtwoorden}}",
+  "settings.passwordSources.never": "Nog niet opgehaald",
+  "settings.passwordSources.failed": "Mislukt",
+  "settings.passwordSources.enable.aria": "{name} gebruiken",
+  "settings.passwordSources.refreshNow.aria": "{name} nu vernieuwen",
+  "settings.passwordSources.edit.aria": "{name} bewerken",
+  "settings.passwordSources.refreshed": "{name} vernieuwd",
+  "settings.passwordSources.refreshFailed": "{name} is niet vernieuwd",
+  "settings.passwordSources.changeFailed": "{name} kon niet worden gewijzigd",
+  "settings.passwordSources.retry":
+    "Mislukte taken opnieuw proberen als een vernieuwing wachtwoorden toevoegt",
+  "settings.passwordSources.retry.hint":
+    "Standaard uit. Na een vernieuwing die wachtwoorden toevoegde, worden taken die de afgelopen 7 dagen mislukten omdat een archief een wachtwoord nodig had en die hun bestanden nog hebben, één keer opnieuw geprobeerd",
+  "settings.passwordSources.addTitle":
+    "Een bron voor wachtwoordenlijsten toevoegen",
+  "settings.passwordSources.editTitle": "{name} bewerken",
+  "settings.passwordSources.name.placeholder": "Mijn wachtwoordenlijst",
+  "settings.passwordSources.address": "Adres",
+  "settings.passwordSources.address.hint":
+    "Alleen https. De query-string wordt als geheim bewaard en nooit gelogd",
+  "settings.passwordSources.address.hintStored":
+    "Het opgeslagen adres is verborgen. Voer het volledige adres met query-string in om het te wijzigen",
+  "settings.passwordSources.headerName": "Naam van de header",
+  "settings.passwordSources.headerName.hint":
+    "Optioneel, bijvoorbeeld Authorization of X-Token",
+  "settings.passwordSources.headerValue": "Waarde van de header",
+  "settings.passwordSources.headerValue.hint":
+    "Opgeslagen als geheim en versleuteld in back-ups. Maskeren hier is geen versleuteling",
+  "settings.passwordSources.headerValue.hintStored":
+    "Er is een waarde opgeslagen. Typ een nieuwe om die te vervangen",
+  "settings.passwordSources.file": "Bestand",
+  "settings.passwordSources.file.hint":
+    "Relatief aan de configuratiemap ({dir}), of een absoluut pad erbinnen. Bladeren kiest een map; voeg de bestandsnaam toe",
+  "settings.passwordSources.added": "Bron toegevoegd",
+  "settings.passwordSources.saved": "Bron opgeslagen",
+  "settings.passwordSources.deleted": "{name} verwijderd",
+  "settings.passwordSources.deleteConfirm":
+    "Verwijderen en de wachtwoorden vergeten",
+  "settings.passwordSources.saveFailed": "De bron kon niet worden opgeslagen",
   "settings.unpackingPolicy.enc.when":
     "Als geen enkel wachtwoord een archief opent",
   "settings.unpackingPolicy.enc.when.hint":

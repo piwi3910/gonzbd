@@ -70,6 +70,7 @@ func mountDiagnostics(srv *httpserver.Server, cfg config.Config, st *store.Store
 				}
 				secrets = append(secrets, notify.NewRepo(st).SecretValues(ctx)...)
 				secrets = append(secrets, integrations.NewRepo(st).SecretValues(ctx)...)
+				secrets = append(secrets, databaseSecrets(ctx, st)...) // GONZBD-235
 				return secrets
 			},
 			Benchmark:     func() any { return diag.Snapshot() },

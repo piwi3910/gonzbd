@@ -125,6 +125,9 @@ level of post-processing is set per category or job.
   the job's own password sources (the submission, the job name, the NZB meta
   tag). The number tried per archive is bounded (10 by default) and the list
   is a secret that only admins can read.
+- **Password list sources.** Lists of archive passwords that gonzbd fetches
+  for you and refreshes on a schedule; see
+  [Password list sources](#password-list-sources) below.
 - **Unwanted extensions.** A block or allow list of extensions (with `*` and
   `?` wildcards), checked against the file names of a new job's NZB and again
   against everything extracted from its archives. A job with an unwanted file
@@ -133,6 +136,71 @@ level of post-processing is set per category or job.
 - **When no password opens an archive.** Continue (publish the archive as it
   is), pause until you add a password, or fail with the code
   `encrypted_no_password` (the default). A category can choose its own.
+
+### Password list sources
+
+**Settings, Post-processing, Password list sources** subscribes to lists of
+archive passwords. gonzbd ships with no list address: you choose the sources.
+A source is one of:
+
+- **An https address.** Fetched through the outbound proxy (Settings, Network
+  and proxy) under the same address rules as an NZB link, so an address that
+  resolves to a private network is refused unless you allowed that. It can send
+  one header, for example `Authorization: Bearer ...` or `X-Token: ...`. The
+  address, its query string and the header value are stored as secrets, the
+  screen shows the address as `https://host/path?REDACTED` and the header value
+  as `********`, and logs and the activity log never hold the query string.
+- **A file in the config folder** (`/config` in the container). Give the path
+  relative to that folder (`passwords/my-list.txt`) or an absolute path inside
+  it. A path with `..`, a symbolic link that leads out of the folder, the
+  database, the backup key and the `backups` and `plugins` folders are refused.
+
+Each source has a refresh interval (hourly, every 6 hours, daily or weekly), a
+switch, a **Refresh now** button, and shows when it was last fetched, how many
+passwords it holds and the last error. A new or changed source is fetched at
+once.
+
+A list is plain text, one password per line, in UTF-8. Blank lines and lines
+whose first character (after spaces) is `#` are ignored; a password keeps its
+spaces, and a repeated line counts once. See
+[`passwords.example.txt`](passwords.example.txt) for the format, with fake
+passwords. At most 1 MiB and 10,000 passwords are read from one source. An
+answer that is larger, is not text (a web page, binary data), has no password
+or has a line longer than 256 characters is refused with that reason.
+
+**A refresh never empties the list.** When a fetch fails or its answer is
+refused, the last good copy stays in use, the source shows the error, and the
+activity log gets one entry per source per day, not one per try.
+
+**The order.** On an encrypted archive gonzbd tries, in this order: the job's
+own password (the submission, the job name, the NZB meta tag), the hand-kept
+list, then the subscribed lists in the order of the sources, without trying a
+password twice. Within the hand-kept list and within each subscribed list, a
+password that opened an archive before is tried first. **The number tried per
+archive counts all of them**: with the default of 10, a subscribed password
+that would be the 11th is never tried, so raise "Passwords tried per archive"
+when you subscribe to a long list. Every try is an extraction attempt, so a
+long list makes a job that no password opens take longer to give up.
+
+A release that carries its password in the NZB meta tag needs none of this:
+check that your indexer fills the `password` meta tag of the NZBs it serves, and
+a password list is rarely needed.
+
+**Retry after a refresh** (off by default). With the switch on, a refresh that
+added passwords retries once the jobs that failed in the last 7 days with
+`unpack.encrypted` or `unpack.password_missing` and still have their files. A
+job is retried at most once this way.
+
+**Refresh from the scheduler or the API.** The Scheduler has the action
+"Refresh password lists": a rule with it runs a refresh of every enabled source
+at its time on its days. It takes no end time. `POST
+/api/v1/settings/postprocess/password-sources/refresh` does the same (admin
+only; see the [API reference](api-reference.md)).
+
+The subscribed passwords are secrets like the hand-kept list: only admins can
+change the sources, no answer of the API, no log line, no diagnostics file and
+no MCP answer holds them, and an encrypted backup carries them
+([Backup](backup.md)). Masking in the screen is not encryption.
 
 ## Categories
 

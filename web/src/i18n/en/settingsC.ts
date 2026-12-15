@@ -308,7 +308,76 @@ export const settingsC = {
   "settings.unpackingPolicy.list.aria": "Passwords",
   "settings.unpackingPolicy.tries": "Passwords tried per archive",
   "settings.unpackingPolicy.tries.hint":
-    "Stops after this many from the list; the job's own password is not counted",
+    "Stops after this many from your list and the subscribed lists together, which count against it; the job's own password is not counted",
+  "settings.passwordSources.what": "the password list sources",
+  "settings.passwordSources.title": "Password list sources",
+  "settings.passwordSources.sub":
+    "Lists of archive passwords gonzbd fetches for you and tries after your own list. Plain text, one password per line, # for comments, up to {entries} passwords. They count against the passwords tried per archive",
+  "settings.passwordSources.viewer":
+    "Only administrators can see or change the password list sources.",
+  "settings.passwordSources.empty":
+    "No sources. gonzbd ships no list; add an https address or a file in the config folder",
+  "settings.passwordSources.add": "Add source",
+  "settings.passwordSources.refreshAll": "Refresh all",
+  "settings.passwordSources.refreshedAll": "Password lists refreshed",
+  "settings.passwordSources.refreshedAll.body":
+    "{refreshed, plural, one {# source} other {# sources}} refreshed, {failed} failed, {added, plural, one {# new password} other {# new passwords}}",
+  "settings.passwordSources.refreshAllFailed":
+    "The password lists could not be refreshed",
+  "settings.passwordSources.col.source": "Source",
+  "settings.passwordSources.col.interval": "Refresh",
+  "settings.passwordSources.col.passwords": "Passwords",
+  "settings.passwordSources.col.lastFetch": "Last fetch",
+  "settings.passwordSources.col.on": "On",
+  "settings.passwordSources.col.actions": "Actions",
+  "settings.passwordSources.kind": "Kind of source",
+  "settings.passwordSources.kind.url": "Web address",
+  "settings.passwordSources.kind.file": "File in the config folder",
+  "settings.passwordSources.kind.urlShort": "https",
+  "settings.passwordSources.kind.fileShort": "file",
+  "settings.passwordSources.interval": "Refresh",
+  "settings.passwordSources.interval.hourly": "Hourly",
+  "settings.passwordSources.interval.6h": "Every 6 hours",
+  "settings.passwordSources.interval.daily": "Daily",
+  "settings.passwordSources.interval.weekly": "Weekly",
+  "settings.passwordSources.entries":
+    "{count, plural, one {# password} other {# passwords}}",
+  "settings.passwordSources.never": "Not fetched yet",
+  "settings.passwordSources.failed": "Failed",
+  "settings.passwordSources.enable.aria": "Use {name}",
+  "settings.passwordSources.refreshNow.aria": "Refresh {name} now",
+  "settings.passwordSources.edit.aria": "Edit {name}",
+  "settings.passwordSources.refreshed": "{name} refreshed",
+  "settings.passwordSources.refreshFailed": "{name} was not refreshed",
+  "settings.passwordSources.changeFailed": "Could not change {name}",
+  "settings.passwordSources.retry":
+    "Retry failed jobs when a refresh adds passwords",
+  "settings.passwordSources.retry.hint":
+    "Off by default. After a refresh that added passwords, jobs that failed in the last 7 days because an archive needed a password, and still have their files, are retried once",
+  "settings.passwordSources.addTitle": "Add a password list source",
+  "settings.passwordSources.editTitle": "Edit {name}",
+  "settings.passwordSources.name.placeholder": "My password list",
+  "settings.passwordSources.address": "Address",
+  "settings.passwordSources.address.hint":
+    "https only. The query string is kept as a secret and never logged",
+  "settings.passwordSources.address.hintStored":
+    "The stored address is hidden. Enter the full address, with its query string, to change it",
+  "settings.passwordSources.headerName": "Header name",
+  "settings.passwordSources.headerName.hint":
+    "Optional, for example Authorization or X-Token",
+  "settings.passwordSources.headerValue": "Header value",
+  "settings.passwordSources.headerValue.hint":
+    "Stored as a secret and sealed in backups. Masking here is not encryption",
+  "settings.passwordSources.headerValue.hintStored":
+    "A value is stored. Type a new one to replace it",
+  "settings.passwordSources.file": "File",
+  "settings.passwordSources.file.hint":
+    "Relative to the config folder ({dir}), or an absolute path inside it. Browse picks a folder; add the file name",
+  "settings.passwordSources.added": "Source added",
+  "settings.passwordSources.saved": "Source saved",
+  "settings.passwordSources.deleted": "{name} removed",
+  "settings.passwordSources.deleteConfirm": "Remove and forget its passwords",
+  "settings.passwordSources.saveFailed": "The source could not be saved",
   "settings.unpackingPolicy.enc.when": "When no password opens an archive",
   "settings.unpackingPolicy.enc.when.hint":
     "Categories can choose their own on the Storage and categories pane. Failed jobs get the reason encrypted_no_password",

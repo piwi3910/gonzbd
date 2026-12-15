@@ -31,6 +31,7 @@ import (
 	"github.com/piwi3910/gonzbd/internal/logring"
 	"github.com/piwi3910/gonzbd/internal/notify"
 	"github.com/piwi3910/gonzbd/internal/outbound"
+	"github.com/piwi3910/gonzbd/internal/passwordsrc"
 	"github.com/piwi3910/gonzbd/internal/plugins"
 	"github.com/piwi3910/gonzbd/internal/postproc"
 	"github.com/piwi3910/gonzbd/internal/prefs"
@@ -205,6 +206,8 @@ type Options struct {
 	RSS *rss.Service
 	// Indexers serves /api/v1/indexers and the release search (GONZBD-201, GONZBD-202); nil answers 501.
 	Indexers *indexers.Service
+	// Passwords serves the archive password list sources (GONZBD-235); nil answers 501.
+	Passwords *passwordsrc.Service
 
 	// GONZBD-195: the system health checks and the speed tests; nil answers 501.
 	Health     *syshealth.Service
@@ -292,6 +295,8 @@ type API struct {
 	checkSlots          chan struct{} // health checks on intake running (bounded)
 	checkWaiting        atomic.Int32  // ... running or waiting
 	preSlots            chan struct{} // pre-submit health checks running (GONZBD-158, bounded)
+
+	passwords *passwordsrc.Service // GONZBD-235
 }
 
 const (
@@ -351,6 +356,7 @@ func New(o Options) *API {
 	a.queuePolicy, a.lineSpeed = o.QueuePolicy, o.LineSpeed
 	a.rss = o.RSS
 	a.indexers = o.Indexers
+	a.passwords = o.Passwords
 	a.health, a.speedTests = o.Health, o.SpeedTests
 	a.plugins = o.Plugins
 	if a.audit != nil && a.act != nil {
@@ -428,6 +434,7 @@ func (a *API) Routes(mux interface {
 	h("GET /api/v1/status", a.getStatus)
 	h("GET /api/v1/widget", a.getWidget)
 	h("PUT /api/v1/status", a.putStatus)
+	a.passwordSourceRoutes(h)
 	if a.bus != nil {
 		mux.Handle("GET /api/v1/events", a.bus.Handler())
 	}

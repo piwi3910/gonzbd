@@ -28,6 +28,10 @@ const (
 	// ActionDisableServer turns the servers of a rule off for its window and
 	// puts each back as it was when the window ends (GONZBD-157).
 	ActionDisableServer = "disable_server"
+	// ActionRefreshPasswords fetches the password list sources once, at the
+	// rule's time on its days (GONZBD-235). It is an event, not a state: it has
+	// no window and holds nothing.
+	ActionRefreshPasswords = "refresh_passwords"
 )
 
 // Dimensions are the independent switches a rule drives. A manual change of
@@ -39,6 +43,9 @@ const (
 	// DimServers is the switch of the disable_server rules. It is not one of the
 	// dimensions the schedule grid shows: any number of servers can be held at once.
 	DimServers = "servers"
+	// DimTasks is where the one-shot actions (refresh_passwords) sit; they
+	// hold no state, so it is not one of the dimensions the grid shows either.
+	DimTasks = "tasks"
 )
 
 // dayNames are the weekdays in rule order, Monday first.
@@ -153,6 +160,8 @@ func (r Rule) Dimension() string {
 		return DimBandwidth
 	case ActionDisableServer:
 		return DimServers
+	case ActionRefreshPasswords:
+		return DimTasks
 	default:
 		return DimPostProcessing
 	}
@@ -275,8 +284,18 @@ func Normalize(r Rule, field string) (Rule, error) {
 		if r.Servers, err = normalizeServers(r.Servers, field+".servers"); err != nil {
 			return r, err
 		}
+	case ActionRefreshPasswords:
+		if r.Value != nil || r.Percent != nil {
+			return r, bad(field+".value", "only the bandwidth action takes a value")
+		}
+		if len(r.Categories) > 0 {
+			return r, bad(field+".categories", "refreshing the password lists is not scoped to categories")
+		}
+		if r.Until != "" {
+			return r, bad(field+".until", "refreshing the password lists happens at one time, it has no end")
+		}
 	default:
-		return r, bad(field+".action", "%q is not an action; use pause, resume, bandwidth, pause_postprocessing, resume_postprocessing or disable_server", r.Action)
+		return r, bad(field+".action", "%q is not an action; use pause, resume, bandwidth, pause_postprocessing, resume_postprocessing, disable_server or refresh_passwords", r.Action)
 	}
 	return r, nil
 }

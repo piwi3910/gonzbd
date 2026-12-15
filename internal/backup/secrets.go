@@ -134,6 +134,12 @@ var secretSpecs = []secretSpec{
 	{table: "backup_destinations", pk: "id", col: "secret"}, // GONZBD-213: SFTP/FTP/SMB/WebDAV passwords, SSH key, S3 secret key
 	{table: "settings", pk: "key", col: "value", where: "key = 'outbound_proxy'"},
 	{table: "settings", pk: "key", col: "value", where: "key = 'postprocess_passwords'"}, // the password list (GONZBD-174)
+	// The password list sources (GONZBD-235): the address (its query string often carries a token), the
+	// header value and the last good copy of the list; and the passwords that opened an archive.
+	{table: "password_sources", pk: "id", col: "url"},
+	{table: "password_sources", pk: "id", col: "header_secret"},
+	{table: "password_sources", pk: "id", col: "passwords"},
+	{table: "password_successes", pk: "id", col: "password"},
 }
 
 type secretItem struct {

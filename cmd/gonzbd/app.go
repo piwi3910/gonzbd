@@ -12,6 +12,7 @@ import (
 	"strconv"
 	"strings"
 	"sync"
+	"sync/atomic"
 	"time"
 
 	openapi "github.com/piwi3910/gonzbd/api"
@@ -44,6 +45,7 @@ import (
 	"github.com/piwi3910/gonzbd/internal/nntp"
 	"github.com/piwi3910/gonzbd/internal/outbound"
 	"github.com/piwi3910/gonzbd/internal/par2state"
+	"github.com/piwi3910/gonzbd/internal/passwordsrc"
 	"github.com/piwi3910/gonzbd/internal/plugins"
 	"github.com/piwi3910/gonzbd/internal/postproc"
 	"github.com/piwi3910/gonzbd/internal/privdrop"
@@ -386,6 +388,9 @@ func start(ctx context.Context, cfg config.Config, st *store.Store, srv *httpser
 	}
 	so.Policy = stagePolicy(catRepo, sets, logger) // GONZBD-174, GONZBD-176
 	sorters := sorting.NewRepo(st)                 // GONZBD-191
+	// The subscribed password lists (GONZBD-235) exist once intake does; the policy reads them through this.
+	var pwSvc atomic.Pointer[passwordsrc.Service]
+	so.Policy = withSubscribedPasswords(so.Policy, pwSvc.Load, logger)
 	so.Sorting = sorters
 	// GONZBD-188: verified non-archive files are hard-linked into the output
 	// folder while a job downloads, when its category (else the default) says so.
@@ -598,6 +603,11 @@ func start(ctx context.Context, cfg config.Config, st *store.Store, srv *httpser
 			bus.Publish("schedule", "vacation", map[string]string{"event": "vacation_ended"})
 		},
 		OnApplied: queueChanged,
+		RefreshPasswords: func(ctx context.Context) { // GONZBD-235
+			if svc := pwSvc.Load(); svc != nil {
+				_, _ = svc.RefreshAll(ctx)
+			}
+		},
 		OnEvent: func(e schedule.Event) {
 			bus.Publish("schedule", e.Rule.ID, map[string]any{
 				"event": e.Kind, "rule_id": e.Rule.ID, "name": e.Rule.Name,
@@ -666,6 +676,23 @@ func start(ctx context.Context, cfg config.Config, st *store.Store, srv *httpser
 		},
 	})
 	// END rss
+	// BEGIN password lists (GONZBD-235): they read through the intake service, so the outbound proxy and the address policy apply
+	pwSources := passwordsrc.New(passwordsrc.Options{
+		Repo: passwordsrc.NewRepo(st), Fetcher: a.intake, Settings: sets, ConfigDir: cfg.StateDir, Jobs: jobs, Logger: logger,
+		Reprocess: func(ctx context.Context, id string) error {
+			err := a.reprocess(ctx, id)
+			if errors.Is(err, api.ErrNoRetainedData) {
+				return passwordsrc.ErrNoFiles
+			}
+			return err
+		},
+		OnEvent: func(e passwordsrc.Event) {
+			actv.svc.Emit(activity.Event{Type: e.Type, Source: activity.SourceSettings, Level: e.Level, Title: e.Title, Detail: e.Detail,
+				TargetType: "password_source", TargetID: e.SourceID})
+		},
+	})
+	pwSvc.Store(pwSources)
+	// END password lists
 	// BEGIN indexers (GONZBD-201, GONZBD-202): they read through the intake service, so the outbound proxy and the address policy apply
 	indexerSvc := indexers.New(indexers.Options{Repo: indexers.NewRepo(st), Fetcher: a.intake, Logger: logger,
 		Prowlarrs:      api.ProwlarrConfigs(integrations.NewRepo(st)), // GONZBD-245
@@ -805,6 +832,7 @@ func start(ctx context.Context, cfg config.Config, st *store.Store, srv *httpser
 		RSS:      rssSvc,     // GONZBD-190
 		Indexers: indexerSvc, // GONZBD-201
 		Jobs:     jobs, Control: mctl, Bus: bus, Settings: sets, Logger: logger, Reprocess: a.reprocess, RetryPlan: eng.RetryPlan, StageLogs: a.pipe.AttemptLogs, Intake: a.intake,
+		Passwords:   pwSources, // GONZBD-235
 		CompleteDir: cfg.CompleteDir, IncompleteDir: cfg.IncompleteDir, Folders: folders, Storage: storageSvc,
 		Schedule: sched, StorageDirs: storageDirs(cfg), Queue: qstate, Timer: timer,
 		Store: st, Live: eng, ServerSource: mgr, EngineStats: eng.Stats, // GONZBD-129
@@ -927,6 +955,7 @@ func start(ctx context.Context, cfg config.Config, st *store.Store, srv *httpser
 	a.engStop = engStop
 	a.goRun(logger, "engine", func() error { defer close(a.engDone); return eng.Run(engCtx) })
 	a.goRun(logger, "schedule", func() error { return sched.Run(ctx) })
+	a.goRun(logger, "password-lists", func() error { return pwSources.Run(ctx) })
 	a.goRun(logger, "rss", func() error { return rssSvc.Run(ctx) }) // GONZBD-190
 	a.goRun(logger, "line-speed", func() error {                    // GONZBD-157
 		lineSpeed.Run(ctx, func() int64 { return eng.Stats().DecodedBytes }, func() int64 {

@@ -44,6 +44,27 @@ All notable changes to gonzbd are recorded here. The format follows
   `prowlarr`, `search`, `managed`, `managed_by` and `disabled_reason` in `GET /api/v1/indexers`, and
   `offset` on `GET /api/v1/indexers/search`. A managed indexer's address, key and name are refused
   by `PUT /api/v1/indexers/{id}` and it cannot be deleted (409). The one-off import stays.
+- Password list sources (GONZBD-235). Settings, Post-processing subscribes to lists of archive
+  passwords: an https address (optionally with a header such as a token) fetched through the
+  outbound proxy and its address rules, or a file in the config folder, each with a refresh
+  interval (hourly, every 6 hours, daily, weekly), a switch, "Refresh now", its last fetch, entry
+  count and last error. gonzbd ships no list address; `docs/passwords.example.txt` shows the
+  format (one password per line, `#` comments). A list is at most 1 MiB and 10,000 passwords; a
+  failed or refused refresh keeps the last good copy and adds one activity entry per source per
+  day. Passwords are tried in the order job, hand-kept list, subscribed lists, without
+  duplicates and with the ones that opened an archive before first in their list; the tries per
+  archive limit counts them all. The Scheduler has the action "Refresh password lists"
+  (`refresh_passwords`), and an optional switch retries, once, the jobs that failed with
+  `unpack.encrypted` or `unpack.password_missing` in the last 7 days after a refresh added
+  passwords. The addresses, headers and fetched passwords are secrets (redacted from logs,
+  diagnostics, the MCP server and API answers, sealed in encrypted backups). Additive API:
+  `/api/v1/settings/postprocess/password-sources` (list, add, change, remove, refresh, options),
+  the `refresh_passwords` schedule action, migration 0345.
+- CPU and memory readouts next to the download speed in the top bar (`CPU 23%`, `RAM 412 MiB`),
+  with a tooltip breakdown and a link to Diagnostics; memory turns to the warning colour above
+  85% of the container limit. They use the metrics digest the event stream already pushes. New
+  per-user preference "Show CPU and memory in the top bar" (Settings, Appearance, default on).
+  Additive API: the `show_resources` boolean of `GET`/`PUT /api/v1/me/preferences`.
 
 ### Fixed
 
@@ -72,14 +93,6 @@ All notable changes to gonzbd are recorded here. The format follows
   CPU time of running workers (Linux, from `/proc`) as well as finished ones, and never
   decreases; outside Linux a running worker still counts only when it ends. The dashboard shows
   the worker CPU as percent of one core with the cores in use, for example "250% (2.5 cores)".
-
-### Added
-
-- CPU and memory readouts next to the download speed in the top bar (`CPU 23%`, `RAM 412 MiB`),
-  with a tooltip breakdown and a link to Diagnostics; memory turns to the warning colour above
-  85% of the container limit. They use the metrics digest the event stream already pushes. New
-  per-user preference "Show CPU and memory in the top bar" (Settings, Appearance, default on).
-  Additive API: the `show_resources` boolean of `GET`/`PUT /api/v1/me/preferences`.
 
 ## [0.8.0] - 2026-12-15
 

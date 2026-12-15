@@ -6853,6 +6853,150 @@ paths:
                 type: object
                 properties:
                   passwords: { type: array, items: { type: string } }
+  /api/v1/settings/postprocess/password-sources:
+    get:
+      x-required-scope: admin
+      summary: The archive password list sources
+      description: >
+        Sources of archive passwords that gonzbd fetches on a schedule: an
+        https address (with an optional header such as a token) or a file in the
+        config folder. They are tried after the hand-kept list when an archive
+        is encrypted, and count against `password_attempts`. A source is a
+        secret like the hand-kept list: no answer holds a password, the address
+        is shown without its query string (`?REDACTED`) and the header value
+        masked. Not available to viewers.
+      responses:
+        "200":
+          description: The sources, the switch and the limits.
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/PasswordSources" }
+        "501": { $ref: "#/components/responses/Error" }
+    post:
+      x-required-scope: admin
+      summary: Add a password list source
+      description: >
+        A list is plain text, one password per line; blank lines and lines
+        starting with `#` are ignored. At most 1 MiB and 10,000 passwords; an
+        answer that is not text, or larger, is refused with the reason and the
+        last good copy stays in use. An enabled source is fetched once at once.
+        A file source names a file in the config folder (relative to it, or an
+        absolute path inside it); `..`, a link out of the folder, the database,
+        the backup key and the backups are refused.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/PasswordSourceInput" }
+      responses:
+        "201":
+          description: The stored source.
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/PasswordSource" }
+        "400": { $ref: "#/components/responses/Error" }
+        "409": { $ref: "#/components/responses/Error" }
+        "501": { $ref: "#/components/responses/Error" }
+  /api/v1/settings/postprocess/password-sources/refresh:
+    post:
+      x-required-scope: admin
+      summary: Refresh every enabled password list source now
+      description: >
+        The same refresh the scheduler's "Refresh password lists" action runs. A
+        failed source keeps its last good copy and reports `last_error`; it does
+        not fail the request. When the refresh added passwords and the retry
+        switch is on, the jobs that failed with `unpack.encrypted` or
+        `unpack.password_missing` in the last 7 days and still have their files
+        are retried once.
+      responses:
+        "200":
+          description: What the refresh did, and the sources as they are now.
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/PasswordSourcesRefresh" }
+        "501": { $ref: "#/components/responses/Error" }
+  /api/v1/settings/postprocess/password-sources/options:
+    put:
+      x-required-scope: admin
+      summary: Options of the password list sources
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                retry_encrypted:
+                  type: boolean
+                  description: >
+                    After a refresh that added passwords, retry once the jobs
+                    that failed with `unpack.encrypted` or
+                    `unpack.password_missing` in the last 7 days and still have
+                    their files. Off by default.
+      responses:
+        "200":
+          description: The sources and the options now in force.
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/PasswordSources" }
+        "400": { $ref: "#/components/responses/Error" }
+        "501": { $ref: "#/components/responses/Error" }
+  /api/v1/settings/postprocess/password-sources/{id}:
+    parameters:
+      - name: id
+        in: path
+        required: true
+        schema: { type: string }
+    put:
+      x-required-scope: admin
+      summary: Change a password list source
+      description: >
+        An address as shown (`?REDACTED`) keeps the stored one; an absent or
+        masked `header_value` keeps the stored value. Another address, file or
+        header is another source: the copy is dropped and fetched again.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/PasswordSourceInput" }
+      responses:
+        "200":
+          description: The stored source.
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/PasswordSource" }
+        "400": { $ref: "#/components/responses/Error" }
+        "404": { $ref: "#/components/responses/Error" }
+        "501": { $ref: "#/components/responses/Error" }
+    delete:
+      x-required-scope: admin
+      summary: Remove a password list source
+      description: Removes the source with its copy of the list.
+      responses:
+        "204": { description: Removed. }
+        "404": { $ref: "#/components/responses/Error" }
+        "501": { $ref: "#/components/responses/Error" }
+  /api/v1/settings/postprocess/password-sources/{id}/refresh:
+    parameters:
+      - name: id
+        in: path
+        required: true
+        schema: { type: string }
+    post:
+      x-required-scope: admin
+      summary: Refresh one password list source now
+      description: >
+        Fetches the source whatever its interval and switch say. A failure is
+        the source's `last_error`, not an error of the request; the last good
+        copy stays in use.
+      responses:
+        "200":
+          description: The source after the refresh.
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/PasswordSource" }
+        "404": { $ref: "#/components/responses/Error" }
+        "501": { $ref: "#/components/responses/Error" }
   /api/v1/settings/watch:
     get:
       x-required-scope: read
@@ -9623,7 +9767,14 @@ components:
               pause_postprocessing,
               resume_postprocessing,
               disable_server,
+              refresh_passwords,
             ]
+          description: >
+            refresh_passwords fetches the archive password list sources
+            (GONZBD-235) at from on the days of the rule, once. It is an event,
+            not a state: it takes no until, value, percent, servers or
+            categories, and never changes a switch of the schedule. A time that
+            passed while gonzbd was not running is not made up for.
         value:
           type: integer
           format: int64
@@ -12390,6 +12541,109 @@ components:
         last_request_at: { type: string, format: date-time }
         used_hour: { type: integer }
         used_day: { type: integer }
+    PasswordSource:
+      type: object
+      required: [id, name, kind, interval, enabled, count]
+      properties:
+        id: { type: string }
+        name: { type: string }
+        kind: { type: string, enum: [url, file] }
+        url:
+          type: string
+          description: The address without its query string, which shows as `?REDACTED`. Empty for a file.
+        path:
+          {
+            type: string,
+            description: "The file, relative to the config folder or absolute inside it. Empty for an address.",
+          }
+        header_name: { type: string }
+        header_value:
+          type: string
+          description: "`********` when a header value is stored, else empty. Never the value."
+        interval: { type: string, enum: [hourly, 6h, daily, weekly] }
+        enabled: { type: boolean }
+        count:
+          {
+            type: integer,
+            description: How many passwords the last good copy holds.,
+          }
+        fetched_at:
+          {
+            type: string,
+            format: date-time,
+            description: When the last good copy was fetched.,
+          }
+        attempted_at:
+          {
+            type: string,
+            format: date-time,
+            description: "The last try, good or not.",
+          }
+        last_error:
+          type: string
+          description: Why the last try failed, without the address's query string or any credential. Empty after a good one.
+    PasswordSourceInput:
+      type: object
+      required: [name, kind, interval]
+      properties:
+        name: { type: string, maxLength: 100 }
+        kind: { type: string, enum: [url, file] }
+        url:
+          {
+            type: string,
+            description: "An https address; with `?REDACTED` as shown it keeps the stored one.",
+          }
+        path: { type: string }
+        header_name:
+          {
+            type: string,
+            description: "A request header such as `Authorization` or `X-Token`; url sources only.",
+          }
+        header_value:
+          {
+            type: string,
+            description: Absent or masked keeps the stored value.,
+          }
+        interval: { type: string, enum: [hourly, 6h, daily, weekly] }
+        enabled: { type: boolean, description: On unless it says false. }
+    PasswordSources:
+      type: object
+      required: [sources, retry_encrypted, config_dir, max_entries, max_bytes]
+      properties:
+        sources:
+          type: array
+          items: { $ref: "#/components/schemas/PasswordSource" }
+        retry_encrypted: { type: boolean }
+        config_dir:
+          {
+            type: string,
+            description: The folder a file source must be inside.,
+          }
+        max_entries:
+          { type: integer, description: The most passwords one list may hold. }
+        max_bytes:
+          {
+            type: integer,
+            description: The largest list a source may answer with.,
+          }
+    PasswordSourcesRefresh:
+      type: object
+      properties:
+        refreshed: { type: integer }
+        failed: { type: integer }
+        added:
+          {
+            type: integer,
+            description: Passwords that were not in the previous copies.,
+          }
+        retried:
+          {
+            type: integer,
+            description: Jobs retried after the refresh (the retry switch).,
+          }
+        sources:
+          type: array
+          items: { $ref: "#/components/schemas/PasswordSource" }
     IndexerInput:
       type: object
       properties:

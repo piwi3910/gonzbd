@@ -183,3 +183,54 @@ describe("RuleEditor disable a server", () => {
     ).toBe(false);
   });
 });
+
+describe("RuleEditor refresh action", () => {
+  // GONZBD-235.5. "Refresh password lists" is an event at one time: no end,
+  // no categories, nothing to ignore, and nothing left of an earlier end.
+  // Fails if the action is not offered, still asks for an end or categories,
+  // or saves a stale end time, categories or a speed with it.
+  it("offers the action without an end, categories or force flag, and saves it plain", async () => {
+    const onSave = setup(
+      emptyRule({
+        name: "Lists",
+        from: "04:00",
+        until: "05:00",
+        categories: ["tv"],
+      }),
+    );
+    await userEvent.selectOptions(screen.getByLabelText("Action"), "refresh");
+    expect(screen.queryByLabelText("Until")).toBeNull();
+    expect(screen.queryByText("Only for categories")).toBeNull();
+    expect(screen.queryByLabelText("Speed limit")).toBeNull();
+    expect(
+      screen.getByText(/Fetches every enabled password list source/),
+    ).toBeTruthy();
+    await userEvent.click(screen.getByRole("button", { name: "Save rule" }));
+    await waitFor(() => expect(onSave).toHaveBeenCalledTimes(1));
+    const saved = onSave.mock.calls[0]![0] as ScheduleRule;
+    expect(saved).toMatchObject({
+      action: "refresh_passwords",
+      from: "04:00",
+      until: "",
+      categories: [],
+    });
+    expect(saved.value).toBeUndefined();
+    expect(saved.servers).toBeUndefined();
+  });
+
+  it("opens a stored refresh rule with its action chosen", () => {
+    setup(
+      emptyRule({
+        action: "refresh_passwords",
+        value: undefined,
+        from: "04:00",
+        until: "",
+        categories: [],
+      }),
+    );
+    expect((screen.getByLabelText("Action") as HTMLSelectElement).value).toBe(
+      "refresh",
+    );
+    expect(screen.queryByLabelText("Until")).toBeNull();
+  });
+});

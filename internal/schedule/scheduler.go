@@ -72,6 +72,9 @@ type Options struct {
 	// OnScopes runs after the scopes changed, so clients can look again at
 	// what holds their jobs.
 	OnScopes func(Scopes)
+	// RefreshPasswords runs when a refresh_passwords rule reaches its time
+	// (GONZBD-235). It runs in its own goroutine; nil leaves those rules idle.
+	RefreshPasswords func(ctx context.Context)
 	// OnVacationEnded runs when vacation mode switched itself off at its end
 	// date; until is the last day it covered (GONZBD-145).
 	// LineSpeed returns the measured line speed in bytes per second (0 = not
@@ -120,6 +123,7 @@ type Scheduler struct {
 	scopes   Scopes            // the category rules in force (GONZBD-144)
 	scopeSig map[string]string // per dimension, which category rules were in force
 	scopeMu  sync.Mutex        // one scope computation at a time
+	taskSeen time.Time         // the moment the one-shot rules were last looked at
 }
 
 // New returns a Scheduler.
@@ -175,6 +179,7 @@ func (s *Scheduler) load(ctx context.Context) error {
 	s.ov = ov
 	c.Rules = c.inForce() // a paused schedule applies nothing
 	s.cfg, s.loc = c, loc
+	s.taskSeen = time.Time{} // changed rules do not replay the time that passed
 	if len(s.inForce) == 0 {
 		s.inForce = applied // a restart: remember what ran before
 	}
@@ -347,6 +352,11 @@ func (s *Scheduler) Run(ctx context.Context) error {
 		if bp := tl.breakpoints(now, now.Add(lookback)); len(bp) > 0 {
 			next = bp[0]
 		}
+		if tasks := taskRules(rules); len(tasks) > 0 {
+			if f := Firings(tasks, loc, now, now.Add(lookback)); len(f) > 0 && (next.IsZero() || f[0].At.Before(next)) {
+				next = f[0].At
+			}
+		}
 		s.mu.Lock()
 		ov := s.ov
 		s.mu.Unlock()
@@ -393,6 +403,7 @@ func (s *Scheduler) evaluate(ctx context.Context, now time.Time) {
 	s.vacOn = vac
 	s.mu.Unlock()
 
+	s.fireTasks(ctx, rules, loc, now)
 	tl := buildTimeline(rules, loc, now, now)
 	next := map[string]string{}
 	changed := false
@@ -564,4 +575,32 @@ func (s *Scheduler) apply(ctx context.Context, r Rule) bool {
 	s.mu.Unlock()
 	s.o.Logger.Info("schedule: applied rule", "rule", r.ID, "action", r.Action)
 	return true
+}
+
+// taskRules are the enabled one-shot rules.
+func taskRules(rules []Rule) []Rule {
+	var out []Rule
+	for _, r := range rules {
+		if r.Action == ActionRefreshPasswords && r.IsEnabled() {
+			out = append(out, r)
+		}
+	}
+	return out
+}
+
+// fireTasks runs the one-shot actions whose time came since the last look. The
+// first look only sets the mark: a rule whose time passed while gonzbd was not
+// running is not made up for. Several firings at once run the action once.
+func (s *Scheduler) fireTasks(ctx context.Context, rules []Rule, loc *time.Location, now time.Time) {
+	s.mu.Lock()
+	from := s.taskSeen
+	s.taskSeen = now
+	s.mu.Unlock()
+	if from.IsZero() || s.o.RefreshPasswords == nil {
+		return
+	}
+	if fs := Firings(taskRules(rules), loc, from, now); len(fs) > 0 {
+		s.o.Logger.Info("schedule: refreshing the password lists", "rule", fs[0].Rule.ID)
+		go s.o.RefreshPasswords(ctx)
+	}
 }

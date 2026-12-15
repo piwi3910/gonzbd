@@ -203,7 +203,7 @@ With a cgroup v2 memory limit (Docker `--memory`, compose `deploy.resources.limi
 | General                | Instance name, time zone (also the Scheduler's), base URL, your speed units (bytes or bits, saved as soon as you pick one) and the reset of the server statistics                                                        |
 | Downloads              | History retention, what happens to files when a job is cancelled, the speed limit and the propagation delay that holds back very new posts                                                                               |
 | Storage and categories | The incomplete and complete folders, the pause-intake threshold, the extraction reserve, the weekly orphan scan, the owner and mode of published files ([below](#storage-settings)), the health check and the categories |
-| Post-processing        | Direct unpack, renaming of obfuscated files, sample removal, the password list, unwanted extensions and the encrypted archive action ([Using gonzbd](usage.md#post-processing))                                          |
+| Post-processing        | Direct unpack, renaming of obfuscated files, sample removal, the password list and its sources, unwanted extensions and the encrypted archive action ([Using gonzbd](usage.md#post-processing))                          |
 | API access             | The main and NZB-only keys, per-app keys with scopes and the path mapping for the apps that use the SABnzbd API                                                                                                          |
 | Notifications          | The 26 kinds of channel and the notification log ([Notifications](notifications.md))                                                                                                                                     |
 | 3rd-party integrations | Apps gonzbd calls on triggers (Sonarr, Plex, Home Assistant, custom webhooks) and their delivery history                                                                                                                 |
@@ -325,6 +325,13 @@ which is how rules saved before windows existed behave. Where rules for one
 setting overlap, the one later in the list wins. "Pause schedule" switches every
 rule off without deleting them.
 
+One action is an event, not a setting: **Refresh password lists** fetches every
+enabled password list source ([Password list sources](usage.md#password-list-sources))
+at the rule's `from` time on its days, once. It takes no `until`, value or
+categories, never changes pausing or speed, and a time that passed while gonzbd
+was not running is not made up for (the sources also refresh on their own
+interval). In the API it is the action `refresh_passwords`.
+
 What holds a setting, highest first:
 
 1. A manual change (top bar, queue page, API, SABnzbd API). It holds until the
@@ -401,6 +408,23 @@ administrator):
 
 Both the vacation date and the threshold are checked when saved: a 400 names
 the field, for example `vacation.until`.
+
+### Password list sources
+
+Settings, Post-processing holds the sources of archive passwords
+([Using gonzbd](usage.md#password-list-sources)). Their bounds and where they
+are kept:
+
+| What                        | Value                                                                                                                                  |
+| --------------------------- | -------------------------------------------------------------------------------------------------------------------------------------- |
+| Sources                     | At most 20, each an https address or a file in the config folder (`GONZBD_STATE_DIR`, `/config` in the container)                      |
+| Size of one list            | At most 1 MiB and 10,000 passwords of up to 256 characters; plain UTF-8 text, one per line, `#` comments and blank lines ignored       |
+| Refresh interval            | Hourly, every 6 hours, daily or weekly, checked every minute; "Refresh now", the Scheduler action and the API refresh at any time      |
+| Passwords tried per archive | One limit for all lists (Post-processing, default 10, at most 100); the hand-kept list is tried first, then the subscribed lists       |
+| Retry after a refresh       | Off by default; retries once the jobs that failed with `unpack.encrypted` or `unpack.password_missing` in the last 7 days              |
+| Storage                     | The address, the header value, the fetched passwords and the passwords that opened an archive are secrets: redacted, sealed in backups |
+
+The API is under `/api/v1/settings/postprocess/password-sources` (admin only).
 
 ### Storage settings
 

@@ -66,6 +66,8 @@ export const nlScheduler = {
     "Of een % van de gemeten lijnsnelheid, bijvoorbeeld 40%",
   "scheduler.editor.servers": "Uit te schakelen servers",
   "scheduler.editor.servers.none": "Er zijn nog geen servers ingesteld.",
+  "scheduler.editor.refresh.hint":
+    "Haalt elke ingeschakelde bron met wachtwoordenlijsten op dit tijdstip één keer op. Er is geen eindtijd en er verandert geen instelling",
   "scheduler.editor.servers.hint":
     "Elke server gaat terug naar hoe hij was als het tijdvak eindigt.",
   "scheduler.editor.categories": "Alleen voor categorieën",
@@ -140,6 +142,8 @@ export const nlScheduler = {
   "scheduler.model.action.resumepp.verb": "hervat de nabewerking",
   "scheduler.model.action.disable": "Een server uitschakelen",
   "scheduler.model.action.disable.verb": "schakelt een server uit",
+  "scheduler.model.action.refresh": "Wachtwoordenlijsten vernieuwen",
+  "scheduler.model.action.refresh.verb": "vernieuwt de wachtwoordenlijsten",
   "scheduler.model.choice.limit": "Snelheid beperken",
   "scheduler.model.choice.full": "Volle snelheid",
   "scheduler.model.cell.full": "Volle snelheid",
