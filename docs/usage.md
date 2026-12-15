@@ -245,7 +245,9 @@ temporary overrides. Quotas per server can be forecast. See
 **Settings, General, Speed units** shows and accepts every speed in bytes
 (KiB/s, MiB/s, GiB/s) or in bits (Kbit/s, Mbit/s, Gbit/s), whichever your line
 is sold in. It is your own preference, saved as soon as you change it, and
-does not change anyone else's view.
+does not change anyone else's view. A new installation starts with bits
+(Mbit/s); an installation set up before version 0.8.1 keeps bytes for every
+user who has not chosen.
 
 ## RSS feeds
 
