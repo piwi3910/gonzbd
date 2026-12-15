@@ -104,8 +104,14 @@ test("the service worker caches the app shell under a build-versioned name and n
     });
   await expect.poll(async () => (await shell()).js).toBe(true);
   const got = await shell();
-  expect(got.names).toHaveLength(1);
-  expect(got.names[0]).toMatch(/^gonzbd-shell-[0-9a-f]{12}$/);
+  // The other cache is the button texts of push notifications (GONZBD-239): no
+  // file, no API response, and it is not the shell cache a release replaces.
+  const shellCaches = got.names.filter((n) => n.startsWith("gonzbd-shell-"));
+  expect(shellCaches).toHaveLength(1);
+  expect(shellCaches[0]).toMatch(/^gonzbd-shell-[0-9a-f]{12}$/);
+  expect(got.names.filter((n) => !n.startsWith("gonzbd-shell-"))).toEqual(
+    got.names.length > 1 ? ["gonzbd-push-labels"] : [],
+  );
   expect(got.index).toBe(true);
   expect(got.icon).toBe(true);
   expect(got.api).toEqual([]);

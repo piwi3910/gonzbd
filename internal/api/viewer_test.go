@@ -50,6 +50,7 @@ var beforeSession = map[string]bool{
 	"POST /api/v1/auth/token":                 true,
 	"POST /api/v1/auth/passkeys/login/begin":  true,
 	"POST /api/v1/auth/passkeys/login/finish": true,
+	"POST /api/v1/push/actions":               true, // the token of a notification button is the credential (GONZBD-239)
 }
 
 // realRoute is a route of the auth service, which runs for real in the test below.

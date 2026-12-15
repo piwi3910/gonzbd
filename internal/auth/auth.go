@@ -140,6 +140,8 @@ type Service struct {
 	touched    map[string]time.Time // last use of each token written to the database
 	dummyOnce  sync.Once
 	dummy      string // a valid hash verified when the username is wrong, to equalise timing
+
+	pushActionState // the signing secret of push action tokens (GONZBD-239)
 }
 
 // dummyHash makes the timing-equalisation hash on first use, so start does not

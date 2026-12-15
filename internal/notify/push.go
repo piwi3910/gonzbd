@@ -96,11 +96,14 @@ func (s PushSettings) Quiet(now time.Time) bool {
 
 // PushSub is one subscribed device.
 type PushSub struct {
-	ID        string
-	Endpoint  string
-	P256dh    string
-	Auth      string
-	Device    string
+	ID       string
+	Endpoint string
+	P256dh   string
+	Auth     string
+	Device   string
+	// UserID is the user whose browser subscribed; 0 for a device that subscribed before
+	// notification actions (GONZBD-239) existed.
+	UserID    int64
 	CreatedAt time.Time
 	LastAt    time.Time
 	LastOK    bool
@@ -215,7 +218,7 @@ func (r *PushRepo) SetSettings(ctx context.Context, s PushSettings) error {
 // Subs lists the subscriptions, oldest first.
 func (r *PushRepo) Subs(ctx context.Context) ([]PushSub, error) {
 	rows, err := r.st.Read().QueryContext(ctx,
-		`SELECT id, endpoint, p256dh, auth, device, created_at, last_at, last_ok, last_error FROM push_subscriptions ORDER BY created_at, rowid`)
+		`SELECT id, endpoint, p256dh, auth, device, user_id, created_at, last_at, last_ok, last_error FROM push_subscriptions ORDER BY created_at, rowid`)
 	if err != nil {
 		return nil, fmt.Errorf("notify: list subscriptions: %w", err)
 	}
@@ -225,7 +228,7 @@ func (r *PushRepo) Subs(ctx context.Context) ([]PushSub, error) {
 		var p PushSub
 		var created, last string
 		var ok int
-		if err := rows.Scan(&p.ID, &p.Endpoint, &p.P256dh, &p.Auth, &p.Device, &created, &last, &ok, &p.LastError); err != nil {
+		if err := rows.Scan(&p.ID, &p.Endpoint, &p.P256dh, &p.Auth, &p.Device, &p.UserID, &created, &last, &ok, &p.LastError); err != nil {
 			return nil, err
 		}
 		p.CreatedAt, _ = time.Parse(time.RFC3339Nano, created)
@@ -265,9 +268,9 @@ func (r *PushRepo) Upsert(ctx context.Context, p PushSub) error {
 			return ErrTooMany
 		}
 		_, err := tx.ExecContext(ctx,
-			`INSERT INTO push_subscriptions(id, endpoint, p256dh, auth, device, created_at) VALUES (?, ?, ?, ?, ?, ?)
-			 ON CONFLICT(id) DO UPDATE SET endpoint = excluded.endpoint, p256dh = excluded.p256dh, auth = excluded.auth, device = excluded.device`,
-			p.ID, p.Endpoint, p.P256dh, p.Auth, p.Device, time.Now().UTC().Format(time.RFC3339Nano))
+			`INSERT INTO push_subscriptions(id, endpoint, p256dh, auth, device, user_id, created_at) VALUES (?, ?, ?, ?, ?, ?, ?)
+			 ON CONFLICT(id) DO UPDATE SET endpoint = excluded.endpoint, p256dh = excluded.p256dh, auth = excluded.auth, device = excluded.device, user_id = excluded.user_id`,
+			p.ID, p.Endpoint, p.P256dh, p.Auth, p.Device, p.UserID, time.Now().UTC().Format(time.RFC3339Nano))
 		return err
 	})
 }
@@ -309,6 +312,9 @@ type PushMessage struct {
 	Event string `json:"event"`
 	// Tag lets a newer notification replace an older one about the same thing.
 	Tag string `json:"tag,omitempty"`
+	// Actions are the buttons of the notification (GONZBD-239); none for a device or a user
+	// that may not act.
+	Actions []PushAction `json:"actions,omitempty"`
 }
 
 // PushFor builds the push message of an event.

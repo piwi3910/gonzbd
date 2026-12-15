@@ -136,6 +136,8 @@ type Options struct {
 	// the signed links to them (GONZBD-205); nil answers 501.
 	Stream       *stream.Service
 	StreamSigner *auth.StreamSigner
+	// PushActions checks the tokens of the buttons on push notifications (GONZBD-239); nil answers 501.
+	PushActions PushActionUser
 	// Integrations runs the actions of the 3rd-party integrations and their
 	// tests (GONZBD-211); nil answers 501 for those calls.
 	Integrations *integrations.Runner
@@ -241,6 +243,7 @@ type API struct {
 	detail       *jobview.Service
 	stream       *stream.Service    // GONZBD-205
 	streamSigner *auth.StreamSigner // GONZBD-205
+	pushActions  PushActionUser     // GONZBD-239
 	audit        *audit.Log
 	engineStats  func() engine.Stats
 
@@ -341,6 +344,7 @@ func New(o Options) *API {
 	a.act, a.logs, a.disp = o.Activity, o.Logs, o.Notify
 	a.runner = o.Integrations
 	a.stream, a.streamSigner = o.Stream, o.StreamSigner
+	a.pushActions = o.PushActions
 	a.runtime, a.proxy, a.updates = o.Runtime, o.OutboundProxy, o.Updates
 	a.newsProxy, a.onNewsProxy = o.NewsProxy, o.OnNewsProxy
 	a.resetters = o.StatsResetters
@@ -393,6 +397,7 @@ func (a *API) Routes(mux interface {
 	a.notifLogRoutes(h)       // GONZBD-207
 	a.quotaAlertRoutes(h)     // GONZBD-184
 	a.pushRoutes(h)
+	a.pushActionRoutes(h)
 	a.queueOrderRoutes(h)    // GONZBD-157
 	a.rssRoutes(h)           // GONZBD-190
 	a.indexerRoutes(h)       // GONZBD-201, GONZBD-202

@@ -202,6 +202,14 @@ func auditTitle(e audit.Entry) (string, string) {
 		return "Failed job marked completed", LevelInfo
 	case "apikey.regenerate":
 		return "API key regenerated", LevelWarn
+	case "push.retry":
+		return "Job retried from a notification", LevelInfo
+	case "push.remove":
+		return "Job removed from the history from a notification", LevelInfo
+	case "push.resume":
+		return "Downloads resumed from a notification", LevelInfo
+	case "push.refused":
+		return "Notification action refused", LevelWarn
 	}
 	return "Audit: " + e.Action, LevelInfo
 }
