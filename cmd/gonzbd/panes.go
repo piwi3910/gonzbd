@@ -65,8 +65,8 @@ func hardLinkFor(ctx context.Context, repo *categories.Repo, sets *settings.Stor
 	if c, err := repo.Get(ctx, j.Category); err == nil && c.HardLink != nil {
 		return *c.HardLink
 	}
-	p, err := sets.PostProcess(ctx, false)
-	return err == nil && p.HardLink
+	on, err := sets.HardLinkDefault(ctx)
+	return err == nil && on
 }
 
 // cleanPrefs says which optional clean-up steps run for a job's output: the
