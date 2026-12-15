@@ -27,9 +27,11 @@ func TestMCPAuthorization(t *testing.T) {
 	}
 	mcpKey, readKey, fullKey := mk("assistant", apikeys.ScopeMCP), mk("viewer", apikeys.ScopeReadOnly), mk("everything", apikeys.ScopeFull)
 	addKey, metricsKey, ownKey := mk("adder", apikeys.ScopeAddOnly), mk("scraper", apikeys.ScopeMetrics), mk("own", apikeys.ScopeOwnJobs)
+	streamKey, widgetKey := mk("player", apikeys.ScopeStream), mk("tile", apikeys.ScopeWidget)
 	nzbKey, _ := repo.Get(ctx, apikeys.ScopeNZB)
 	mainKey, _ := repo.Get(ctx, apikeys.ScopeMain)
 	tok := e.makeToken(admin, "read token", "read").Token
+	streamTok := e.makeToken(admin, "stream token", "stream").Token
 
 	call := func(opts ...reqOpt) *httptest.ResponseRecorder {
 		r := httptest.NewRequest(http.MethodPost, "/mcp", http.NoBody)
@@ -51,6 +53,7 @@ func TestMCPAuthorization(t *testing.T) {
 		{"mcp key", mcpKey, 200}, {"read_only key", readKey, 200}, {"full key", fullKey, 200}, {"main SABnzbd key", mainKey, 200},
 		{"personal read token", tok, 200},
 		{"add_only key", addKey, 403}, {"NZB key", nzbKey, 403}, {"metrics key", metricsKey, 403}, {"own_jobs_only key", ownKey, 403},
+		{"stream key", streamKey, 403}, {"widget key", widgetKey, 403}, {"personal stream token", streamTok, 403},
 		{"plugin key", "gzp_reader", 401}, {"unknown key", "unknown-key", 401}, {"unknown token", TokenPrefix + "guess", 401},
 	} {
 		e.now = e.now.Add(10 * time.Second) // refill the bucket

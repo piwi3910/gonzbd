@@ -97,6 +97,8 @@ has a name and a scope:
 | `own_jobs_only` | Add NZBs; see and change only the jobs this key added (not the global pause).                                                                                          |
 | `metrics`       | Nothing on the SABnzbd API. It reads `/metrics` (see [metrics.md](metrics.md)).                                                                                        |
 | `widget`        | Only the read modes of a dashboard widget: `queue`, `history`, `version`, `auth`, `translate`. It reads `GET /api/v1/widget` (see [mqtt-widgets.md](mqtt-widgets.md)). |
+| `stream`        | Nothing on the SABnzbd API. It reads the stream endpoints of the native API only, to play a job's media (see [streaming.md](streaming.md)). |
+| `mcp`           | Nothing on the SABnzbd API or the native API. It reads through the read-only MCP endpoint (see [mcp.md](mcp.md)). |
 
 A key is shown once, when it is created or rotated. Only its SHA-256 is
 stored, so it cannot be shown again; rotate it to get a new one. Revoking ends
@@ -111,7 +113,7 @@ A per-app key also works on the native API (`/api/v1`), sent as
 `Authorization: Bearer <key>` or `X-Api-Key: <key>`, within its scope: `read_only`
 reads, `add_only` reads and adds jobs, `own_jobs_only` and the NZB key add jobs
 only, `full` and the main key do everything except manage users, keys and
-tokens. A `metrics` key does not reach it, and a `widget` key reaches `GET /api/v1/widget` only. Keys never go in the query string
+tokens. A `metrics` key does not reach it, a `widget` key reaches `GET /api/v1/widget` only, a `stream` key the stream endpoints of a job only (`/api/v1/jobs/{id}/stream...`), and an `mcp` key none of it (it reads through `/mcp`). Keys never go in the query string
 there. See [API](api.md).
 
 ## Personal API tokens
