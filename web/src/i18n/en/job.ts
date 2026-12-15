@@ -157,4 +157,24 @@ export const job = {
   "job.sidePanels.stageLog": "Stage log",
   "job.sidePanels.timeline": "Timeline",
   "job.sidePanels.verifyRepair": "Verify and repair",
+  "job.stream.copied": "Link copied",
+  "job.stream.copiedBody":
+    "It opens this file without signing in and stops working after {hours} hours.",
+  "job.stream.copyLink": "Copy link",
+  "job.stream.downloading": "Downloading {percent}%",
+  "job.stream.external":
+    "For an external player such as VLC, mpv or Kodi, copy the link or open the .m3u playlist. The link works without signing in, for this file only, and expires after {hours} hours.",
+  "job.stream.linkFailed": "Could not make the link",
+  "job.stream.noteMaybe":
+    "A browser may not play MKV and similar files, depending on their codecs. If the picture or sound fails, use an external player.",
+  "job.stream.noteNo":
+    "Browsers cannot play some of these formats. Use an external player for them.",
+  "job.stream.play": "Play",
+  "job.stream.playlist": ".m3u playlist",
+  "job.stream.ready": "Ready",
+  "job.stream.stop": "Close player",
+  "job.stream.sub": "Watch or listen while the job downloads",
+  "job.stream.title": "Play",
+  "job.stream.whileDownloading":
+    "Playing while it downloads. Skipping ahead fetches that part first and may pause briefly.",
 } as const;

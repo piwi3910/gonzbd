@@ -17,6 +17,11 @@ func (r *jobRun) article(serverID string, s *segState, o dl.Outcome) {
 // segments automatic ranking sent to this server alone, then the queue its
 // priority rank shares (r.mu held).
 func (r *jobRun) popFor(srv dl.Server, accept func(*segState) bool) *segState {
+	if len(r.hot) > 0 {
+		if s := r.popHot(srv, accept); s != nil {
+			return s
+		}
+	}
 	if q := r.pq[srv.ID]; q != nil {
 		if s := q.pop(accept); s != nil {
 			return s

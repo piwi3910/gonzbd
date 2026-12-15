@@ -15,6 +15,14 @@ All notable changes to gonzbd are recorded here. The format follows
   with a new `mcp` key scope or a personal token; the `Origin` header is validated. Additive
   API: `GET`/`PUT /api/v1/settings/mcp` and the `mcp` value of the client key scope. See
   [MCP server](https://github.com/piwi3910/gonzbd/blob/main/docs/mcp.md).
+- Stream while downloading (GONZBD-205). The job detail has a Play card: media files of a
+  running download, files direct unpack finished and the output of a completed job play in an
+  HTML5 player or in an external one. A range request fetches the articles it covers (and 16
+  MiB after) first, waits at most 30 s for them and never sends an unwritten byte. Additive
+  API: `GET /api/v1/jobs/{id}/stream`, `GET`/`HEAD /api/v1/jobs/{id}/stream/file`,
+  `GET /api/v1/jobs/{id}/stream-link` (signed, expiring link), `GET
+/api/v1/jobs/{id}/stream-playlist`; a new `stream` scope for personal tokens and per-app
+  keys that reads those endpoints only. See [streaming](https://github.com/piwi3910/gonzbd/blob/main/docs/streaming.md).
 - Precise failure reasons (GONZBD-206). A failed job records one reason from a closed set of
   stable codes (`download.articles_missing`, `repair.insufficient`, `unpack.password_missing`,
   `unpack.disk_full`, `publish.plugin_refused` and more) with its parameters, stored on the job.

@@ -241,6 +241,50 @@ export function jobRoute(
   }
   if (method === "GET") {
     switch (sub) {
+      case "stream":
+        // GONZBD-205: what can be played now; a failed job has nothing.
+        return {
+          status: 200,
+          body: {
+            job_id: id,
+            files: failed
+              ? []
+              : [
+                  {
+                    name: "sprite.fright.2160p.mkv",
+                    size: 36 * GB,
+                    ready_bytes: 26 * GB,
+                    state: "downloading",
+                    content_type: "video/x-matroska",
+                    kind: "video",
+                    playable: "maybe",
+                    source: "download",
+                  },
+                  {
+                    name: "sprite.fright.trailer.mp4",
+                    size: 84 * 1024 ** 2,
+                    ready_bytes: 84 * 1024 ** 2,
+                    state: "ready",
+                    content_type: "video/mp4",
+                    kind: "video",
+                    playable: "yes",
+                    source: "unpacked",
+                  },
+                ],
+          },
+        };
+      case "stream-link":
+        return {
+          status: 200,
+          body: {
+            name: "sprite.fright.2160p.mkv",
+            url: "/api/v1/jobs/1/stream/file?name=x&exp=1&sig=s",
+            absolute_url:
+              "http://localhost/api/v1/jobs/1/stream/file?name=x&exp=1&sig=s",
+            playlist_url: "/api/v1/jobs/1/stream-playlist?name=x",
+            expires_at: "2026-05-01T16:00:00Z",
+          },
+        };
       case "files": {
         const all = files();
         return {

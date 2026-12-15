@@ -59,6 +59,7 @@ import (
 	"github.com/piwi3910/gonzbd/internal/stats"
 	"github.com/piwi3910/gonzbd/internal/storage"
 	"github.com/piwi3910/gonzbd/internal/store"
+	"github.com/piwi3910/gonzbd/internal/stream"
 	"github.com/piwi3910/gonzbd/internal/timedstatus"
 	"github.com/piwi3910/gonzbd/internal/tuning"
 	"github.com/piwi3910/gonzbd/internal/update"
@@ -753,7 +754,13 @@ func start(ctx context.Context, cfg config.Config, st *store.Store, srv *httpser
 	}
 	// END statistics
 	health, speedTests := newSysHealth(ctx, cfg, folders, mgr, sets, catRepo, destRepo, lineSpeed, jobs, eng, outProxy) // GONZBD-195
+	streamSvc := stream.New(stream.Options{
+		Live: eng, Jobs: jobs, Store: st, Logger: logger, // GONZBD-205
+		JobDir:   folders.JobDir,
+		Unpacked: du.Finished,
+	})
 	nativeAPI := api.New(api.Options{
+		Stream: streamSvc, StreamSigner: authSvc.StreamSigner(),
 		Health: health, SpeedTests: speedTests, Plugins: pluginMgr,
 		// Preferences are per signed-in user (GONZBD-140, GONZBD-138); a request
 		// without a session (an API key) reads and writes the global row.

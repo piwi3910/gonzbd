@@ -12,12 +12,14 @@ info:
     <key>` or `X-Api-Key: <key>`). Tokens and keys never go in the query string.
     Tokens and keys skip the CSRF check, which only applies to cookie sessions.
 
-    **Permissions.** Every operation has an `x-required-scope`: `read`, `write` or
-    `admin`, or `session` for calls that need a signed-in browser session (sign-in
+    **Permissions.** Every operation has an `x-required-scope`: `stream` (the
+    stream endpoints of a job only), `read`, `write` or `admin`, or `session` for calls that need a signed-in browser session (sign-in
     settings, making tokens), or `none` for the calls that sign in. A token has a
     scope and acts as its user: it may do what the lower of the scope and the user's
     role allows. A per-app key maps from its own scope; an NZB-only key may only
-    add jobs, and no key reaches the account endpoints (users, API keys, tokens).
+    add jobs, a `stream` key may only play a job's media files, and no key reaches
+    the account endpoints (users, API keys, tokens). A signed, expiring link
+    (`stream-link`) opens one media file of one job without any credential.
 
     **Rate limit.** Each token and key is limited (default 20 requests a second,
     burst 60). Over the limit the answer is `429` with `Retry-After` (seconds). An
@@ -576,6 +578,171 @@ paths:
               schema: { $ref: "#/components/schemas/JobFiles" }
         "400": { $ref: "#/components/responses/Error" }
         "404": { $ref: "#/components/responses/Error" }
+  /api/v1/jobs/{id}/stream:
+    parameters:
+      - { $ref: "#/components/parameters/JobID" }
+    get:
+      x-required-scope: stream
+      summary: The media files of a job that can be played now
+      description: >
+        Media files (by extension) of a job that can be streamed: the files of a
+        running download (`state` `downloading`, with `ready_bytes` written so
+        far), files that direct unpack has finished, files whose articles are
+        all written, and the output of a completed job (`state` `ready`).
+        `playable` says whether a browser plays the type (`yes`), may play it
+        depending on its codecs (`maybe`, for example MKV) or does not (`no`).
+        Archives are not listed: a file inside an archive can be played once
+        direct unpack has finished the set, or the job is complete.
+      responses:
+        "200":
+          description: The files.
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/StreamFiles" }
+        "404": { $ref: "#/components/responses/Error" }
+        "501": { $ref: "#/components/responses/Error" }
+  /api/v1/jobs/{id}/stream/file:
+    parameters:
+      - { $ref: "#/components/parameters/JobID" }
+    get:
+      x-required-scope: stream
+      summary: Stream a media file of a job, also while it downloads
+      description: >
+        Serves the file with HTTP range requests (`Range`, `If-Range`, `206`,
+        `Accept-Ranges`, `Content-Range`; `HEAD` too) and the `Content-Type` of
+        its extension. A range request makes the download fetch the articles
+        that cover it, and a window of 16 MiB after it, first, and the response
+        waits (at most 30 seconds, and until the client goes away) for those
+        bytes to be written and verified; it never sends a byte that is not
+        written. When the bytes do not come in time the answer is `504` (before
+        any byte) or the response ends early; when every server lacks an article
+        of the range it is `502`. A bad range is `416`. The boost only reorders
+        the articles of a job that is already downloading: it does not start,
+        resume or reorder jobs, adds no connection and stays within the speed
+        limits, at most 64 articles of a job are fetched ahead this way, and it
+        ends with the response. Serving only reads: it does not publish, move or
+        lock output. A job that completes while streaming is served from its
+        output.
+
+
+        Besides a session, a token or a key (scope `stream` or more), the
+        request is authorized by a signed link: the query parameters `exp`
+        (unix seconds) and `sig` (HMAC over the job, `name` and `exp`) made by
+        `stream-link`. Such a link opens that file of that job until it expires,
+        with GET and HEAD only.
+      parameters:
+        - name: name
+          in: query
+          required: true
+          description: >
+            The file as listed by `stream`: a relative path inside the job.
+            Names that leave it are `400`, files that are not media `415`.
+          schema: { type: string }
+        - name: exp
+          in: query
+          description: Expiry of a signed link, unix seconds.
+          schema: { type: integer, format: int64 }
+        - name: sig
+          in: query
+          description: Signature of a signed link; masked in logs.
+          schema: { type: string }
+        - name: Range
+          in: header
+          schema: { type: string, example: "bytes=1048576-" }
+        - name: If-Range
+          in: header
+          schema: { type: string }
+      responses:
+        "200":
+          description: The whole file (no `Range`, or an `If-Range` that no longer matches).
+          content:
+            "video/*": { schema: { type: string, format: binary } }
+            "audio/*": { schema: { type: string, format: binary } }
+        "206":
+          description: The requested range.
+          content:
+            "video/*": { schema: { type: string, format: binary } }
+            "audio/*": { schema: { type: string, format: binary } }
+        "400": { $ref: "#/components/responses/Error" }
+        "403": { $ref: "#/components/responses/Error" }
+        "404": { $ref: "#/components/responses/Error" }
+        "409":
+          description: The file is not downloaded and the job is not downloading it now.
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/Error" }
+        "415": { $ref: "#/components/responses/Error" }
+        "416":
+          description: The range cannot be satisfied.
+          headers:
+            Content-Range:
+              { schema: { type: string, example: "bytes */1048576" } }
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/Error" }
+        "502": { $ref: "#/components/responses/Error" }
+        "503": { $ref: "#/components/responses/Error" }
+        "504": { $ref: "#/components/responses/Error" }
+        "501": { $ref: "#/components/responses/Error" }
+  /api/v1/jobs/{id}/stream-link:
+    parameters:
+      - { $ref: "#/components/parameters/JobID" }
+    get:
+      x-required-scope: stream
+      summary: A signed, expiring link to stream one file
+      description: >
+        For a player that cannot send a cookie or a header: the link carries
+        its own proof (an expiry and an HMAC-SHA256 over the job, the file and
+        the expiry), so no session cookie and no long-lived key goes in the URL.
+        It opens exactly that file of that job, with GET and HEAD, until it
+        expires. Deleting the signing secret invalidates all links. `sig` is
+        masked in logs and the link is never logged.
+      parameters:
+        - name: name
+          in: query
+          required: true
+          schema: { type: string }
+        - name: ttl_seconds
+          in: query
+          description: Lifetime of the link, 60 to 86400. Default 21600 (six hours).
+          schema: { type: integer, minimum: 60, maximum: 86400, default: 21600 }
+      responses:
+        "200":
+          description: The link.
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/StreamLink" }
+        "400": { $ref: "#/components/responses/Error" }
+        "404": { $ref: "#/components/responses/Error" }
+        "415": { $ref: "#/components/responses/Error" }
+        "501": { $ref: "#/components/responses/Error" }
+  /api/v1/jobs/{id}/stream-playlist:
+    parameters:
+      - { $ref: "#/components/parameters/JobID" }
+    get:
+      x-required-scope: stream
+      summary: A one-entry .m3u playlist with a signed link
+      description: >
+        The same signed link as `stream-link`, as an `.m3u` file that VLC and
+        most players open. The link inside is absolute (the configured public
+        address, else the address of the request).
+      parameters:
+        - name: name
+          in: query
+          required: true
+          schema: { type: string }
+        - name: ttl_seconds
+          in: query
+          schema: { type: integer, minimum: 60, maximum: 86400, default: 21600 }
+      responses:
+        "200":
+          description: The playlist.
+          content:
+            audio/x-mpegurl: { schema: { type: string } }
+        "400": { $ref: "#/components/responses/Error" }
+        "404": { $ref: "#/components/responses/Error" }
+        "415": { $ref: "#/components/responses/Error" }
+        "501": { $ref: "#/components/responses/Error" }
   /api/v1/jobs/{id}/articles:
     parameters:
       - { $ref: "#/components/parameters/JobID" }
@@ -5671,8 +5838,10 @@ paths:
         One key per app, with a scope: full (everything the SABnzbd API
         offers), add_only (add and read), read_only, own_jobs_only (add,
         read and manage only the jobs this key added), metrics (reads
-        /metrics and nothing else; the SABnzbd API refuses it), or mcp (reads
-        through the /mcp endpoint, read-only; the native API and the SABnzbd API refuse it). The key is in the
+        /metrics and nothing else; the SABnzbd API refuses it), mcp (reads
+        through the /mcp endpoint, read-only; the native API and the SABnzbd API refuse it), or stream (reads
+        the stream endpoints of the native API, `/api/v1/jobs/{id}/stream...`,
+        and nothing else; the SABnzbd API refuses it). The key is in the
         reply and is not shown again; only its hash is stored. Client keys
         authenticate on the SABnzbd-compatible /api (apikey=...). The main
         SABnzbd key counts as full and the NZB key as add-only.
@@ -5689,7 +5858,7 @@ paths:
                   {
                     type: string,
                     enum:
-                      [full, add_only, read_only, own_jobs_only, metrics, mcp],
+                      [full, add_only, read_only, own_jobs_only, metrics, mcp, stream],
                   }
       responses:
         "201":
@@ -7164,9 +7333,10 @@ paths:
                   }
                 scope:
                   type: string
-                  enum: [read, write, admin]
+                  enum: [read, write, admin, stream]
                   description: >
-                    read: reads except secrets. write: read, and operating the
+                    stream: the stream endpoints of a job only (play its media
+                    files), whatever the user's role. read: reads except secrets. write: read, and operating the
                     downloader (jobs, queue, history, pause). admin: everything
                     an admin does except the sign-in settings of a person.
                 expiresAt:
@@ -7392,7 +7562,7 @@ components:
         A per-app API key (not a personal token) as `X-Api-Key: <key>`. Its scope
         decides what it may call: main and full keys everything except the
         account endpoints, read_only reads, add_only reads and adds jobs, the
-        NZB-only and own_jobs_only keys add jobs only, a metrics key nothing here.
+        NZB-only and own_jobs_only keys add jobs only, a stream key the stream endpoints only, a metrics key nothing here.
   parameters:
     HistoryQ:
       name: q
@@ -7500,6 +7670,58 @@ components:
         application/json:
           schema: { $ref: "#/components/schemas/Error" }
   schemas:
+    StreamFiles:
+      type: object
+      properties:
+        job_id: { type: string }
+        files:
+          type: array
+          items: { $ref: "#/components/schemas/StreamFile" }
+    StreamFile:
+      type: object
+      properties:
+        name:
+          type: string
+          description: The relative path to pass as `name`.
+        size:
+          type: integer
+          format: int64
+          description: Bytes; 0 until the download has seen the file.
+        ready_bytes:
+          type: integer
+          format: int64
+          description: Bytes written and verified so far.
+        state: { type: string, enum: [downloading, ready] }
+        content_type: { type: string, example: video/x-matroska }
+        kind: { type: string, enum: [video, audio] }
+        playable:
+          type: string
+          enum: ["yes", maybe, "no"]
+          description: Whether a browser plays the type.
+        source:
+          type: string
+          enum: [download, unpacked, output]
+          description: Where the file lies, the running download, direct unpack or the output of a completed job.
+    StreamLink:
+      type: object
+      properties:
+        name: { type: string }
+        url:
+          {
+            type: string,
+            description: The signed link as a path of this server.,
+          }
+        absolute_url:
+          {
+            type: string,
+            description: The signed link with the address of this server.,
+          }
+        playlist_url:
+          {
+            type: string,
+            description: Path that downloads a one-entry .m3u with the link.,
+          }
+        expires_at: { type: string, format: date-time }
     JobFiles:
       type: object
       properties:
@@ -8521,7 +8743,7 @@ components:
         scope:
           {
             type: string,
-            enum: [full, add_only, read_only, own_jobs_only, metrics, mcp],
+            enum: [full, add_only, read_only, own_jobs_only, metrics, mcp, stream],
           }
         prefix: { type: string, example: sonarr-4f1c }
         createdAt: { type: string, format: date-time }
@@ -8552,10 +8774,10 @@ components:
             description: The start of the token,
             to recognise it by.,
           }
-        scope: { type: string, enum: [read, write, admin] }
+        scope: { type: string, enum: [read, write, admin, stream] }
         effective:
           type: string
-          enum: [read, write, admin]
+          enum: [read, write, admin, stream]
           description: What the token may do now, the lower of its scope and its user's role.
         userId: { type: integer }
         username: { type: string }

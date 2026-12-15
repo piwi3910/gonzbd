@@ -164,4 +164,24 @@ export const nlJob = {
   "job.sidePanels.stageLog": "Fasenlogboek",
   "job.sidePanels.timeline": "Tijdlijn",
   "job.sidePanels.verifyRepair": "Controleren en herstellen",
+  "job.stream.copied": "Link gekopieerd",
+  "job.stream.copiedBody":
+    "Hij opent dit bestand zonder inloggen en werkt na {hours} uur niet meer.",
+  "job.stream.copyLink": "Link kopiëren",
+  "job.stream.downloading": "Downloaden {percent}%",
+  "job.stream.external":
+    "Kopieer voor een externe speler zoals VLC, mpv of Kodi de link of open de .m3u-afspeellijst. De link werkt zonder inloggen, alleen voor dit bestand, en verloopt na {hours} uur.",
+  "job.stream.linkFailed": "De link kon niet worden gemaakt",
+  "job.stream.noteMaybe":
+    "Een browser speelt MKV en soortgelijke bestanden mogelijk niet af, afhankelijk van de codecs. Gebruik een externe speler als beeld of geluid ontbreekt.",
+  "job.stream.noteNo":
+    "Browsers kunnen sommige van deze formaten niet afspelen. Gebruik hiervoor een externe speler.",
+  "job.stream.play": "Afspelen",
+  "job.stream.playlist": ".m3u-afspeellijst",
+  "job.stream.ready": "Klaar",
+  "job.stream.stop": "Speler sluiten",
+  "job.stream.sub": "Kijk of luister terwijl de taak downloadt",
+  "job.stream.title": "Afspelen",
+  "job.stream.whileDownloading":
+    "Speelt af tijdens het downloaden. Vooruitspoelen haalt dat deel eerst op en kan even haperen.",
 } satisfies Record<keyof typeof job, string>;

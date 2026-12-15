@@ -58,7 +58,7 @@ type TokenChange struct {
 
 var (
 	errTokenName    = errors.New("a token needs a name of 1 to 64 characters without control characters")
-	errTokenScope   = errors.New(`scope must be "read", "write" or "admin"`)
+	errTokenScope   = errors.New(`scope must be "stream", "read", "write" or "admin"`)
 	errTokenNameUse = errors.New("you already have a token with that name")
 	errTokenLimit   = errors.New("at most 50 tokens per user: revoke one first")
 	errTokenExpiry  = errors.New("expiresAt must be a future time (RFC 3339) no more than ten years away")
