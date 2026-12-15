@@ -22,6 +22,7 @@ cgo is required everywhere (GONZBD-ADR-8): builds need a C and C++ toolchain.
 - `cmd/gonzbd` — single binary: `serve`, plus worker modes `repair` and `extract` that gonzbd starts itself (GONZBD-ADR-3).
 - `internal/` — one package per component; `internal/web` embeds the Vite build.
 - `web/` — Vite + React + TypeScript frontend.
+- `extension/` — the browser extension (Manifest V3, Chrome/Edge/Firefox). A separate artefact built in CI (`make extension`, `.github/workflows/extension.yml`) and attached to releases; it is not in the binary or the image, so the no-Node-in-production rule is untouched. It sends links through the native API only.
 
 ## Fixed architectural constraints
 

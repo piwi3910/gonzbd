@@ -67,6 +67,7 @@ nav:
       - Streaming while downloading: streaming.md
       - Notifications: notifications.md
       - 3rd-party integrations: integrations.md
+      - Browser extension: browser-extension.md
       - MQTT, Home Assistant and widgets: mqtt-widgets.md
       - Plugins:
           - Overview: plugins.md

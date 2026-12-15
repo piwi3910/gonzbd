@@ -1,0 +1,138 @@
+{
+  "extName": {
+    "message": "Download with gonzbd"
+  },
+  "extDescription": {
+    "message": "Send NZB links to your own gonzbd server from the right-click menu."
+  },
+  "menuLink": {
+    "message": "Download with gonzbd"
+  },
+  "menuSelection": {
+    "message": "Download links in selection with gonzbd"
+  },
+  "menuDefaultCategory": {
+    "message": "Default category"
+  },
+  "optionsTitle": {
+    "message": "Download with gonzbd"
+  },
+  "labelAddress": {
+    "message": "gonzbd address"
+  },
+  "helpAddress": {
+    "message": "For example https://gonzbd.example.org. The browser asks for access to this address and no other."
+  },
+  "labelKey": {
+    "message": "API key"
+  },
+  "helpKey": {
+    "message": "An NZB-only key or a per-app key with the add scope (Settings, Users and API keys). It is stored on this device only. An NZB-only key cannot list categories, so the menu has no category choice with it."
+  },
+  "legendCatch": {
+    "message": "Catch downloads and clicks (off by default)"
+  },
+  "labelCatchNzb": {
+    "message": "Send .nzb downloads to gonzbd"
+  },
+  "labelCatchTorrent": {
+    "message": "Send .torrent downloads to gonzbd"
+  },
+  "labelCatchMagnet": {
+    "message": "Send magnet link clicks to gonzbd"
+  },
+  "helpCatch": {
+    "message": "Switching one on asks the browser for one more permission. If gonzbd does not take a file, the browser downloads it as usual. gonzbd answers magnet and .torrent links with \"not supported yet\"."
+  },
+  "buttonSave": {
+    "message": "Save and test connection"
+  },
+  "testing": {
+    "message": "Testing the connection..."
+  },
+  "notifyTitleOk": {
+    "message": "gonzbd"
+  },
+  "notifyTitleError": {
+    "message": "gonzbd: not sent"
+  },
+  "sent": {
+    "message": "Sent to gonzbd: $P1$ added.",
+    "placeholders": {
+      "p1": {
+        "content": "$1"
+      }
+    }
+  },
+  "unsupported": {
+    "message": "gonzbd does not support this kind of link yet (magnet or .torrent)."
+  },
+  "duplicate": {
+    "message": "gonzbd already has this download."
+  },
+  "invalid": {
+    "message": "gonzbd refused the link: $P1$",
+    "placeholders": {
+      "p1": {
+        "content": "$1"
+      }
+    }
+  },
+  "notConfigured": {
+    "message": "Set the gonzbd address and key in the extension options first."
+  },
+  "nothingToSend": {
+    "message": "There is no link to send. Only http, https and magnet links are sent."
+  },
+  "noPermission": {
+    "message": "The browser has not allowed access to the gonzbd address. Save the address in the options again and allow it."
+  },
+  "errAddress": {
+    "message": "The address is not usable: $P1$",
+    "placeholders": {
+      "p1": {
+        "content": "$1"
+      }
+    }
+  },
+  "errNetwork": {
+    "message": "gonzbd could not be reached. Check the address and that gonzbd is running."
+  },
+  "errUnauthorized": {
+    "message": "gonzbd does not know this key."
+  },
+  "errForbidden": {
+    "message": "This key may not add downloads. Use an NZB-only key or a key with the add scope."
+  },
+  "errBadResponse": {
+    "message": "The answer is not from gonzbd. Check the address."
+  },
+  "errServer": {
+    "message": "gonzbd answered with error $P1$: $P2$",
+    "placeholders": {
+      "p1": {
+        "content": "$1"
+      },
+      "p2": {
+        "content": "$2"
+      }
+    }
+  },
+  "connected": {
+    "message": "Connected. The key can add downloads and see $P1$ categories.",
+    "placeholders": {
+      "p1": {
+        "content": "$1"
+      }
+    }
+  },
+  "connectedNoCategories": {
+    "message": "Connected. The key can add downloads but cannot list categories, so links go to the default category."
+  },
+  "permissionDenied": {
+    "message": "The browser did not grant the permission, so this stays off."
+  },
+  "savedSwitch": {
+    "message": "Saved."
+  }
+}

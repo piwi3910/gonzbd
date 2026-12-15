@@ -1,0 +1,138 @@
+{
+  "extName": {
+    "message": "Downloaden met gonzbd"
+  },
+  "extDescription": {
+    "message": "Stuur NZB-links vanuit het rechtsklikmenu naar je eigen gonzbd-server."
+  },
+  "menuLink": {
+    "message": "Downloaden met gonzbd"
+  },
+  "menuSelection": {
+    "message": "Links in selectie downloaden met gonzbd"
+  },
+  "menuDefaultCategory": {
+    "message": "Standaardcategorie"
+  },
+  "optionsTitle": {
+    "message": "Downloaden met gonzbd"
+  },
+  "labelAddress": {
+    "message": "gonzbd-adres"
+  },
+  "helpAddress": {
+    "message": "Bijvoorbeeld https://gonzbd.example.org. De browser vraagt toegang tot dit adres en geen enkel ander."
+  },
+  "labelKey": {
+    "message": "API-sleutel"
+  },
+  "helpKey": {
+    "message": "Een alleen-NZB-sleutel of een sleutel per app met het toevoeg-bereik (Instellingen, Gebruikers en API-sleutels). De sleutel blijft alleen op dit apparaat. Een alleen-NZB-sleutel kan geen categorieën opvragen, dus het menu heeft daarmee geen categoriekeuze."
+  },
+  "legendCatch": {
+    "message": "Downloads en klikken onderscheppen (standaard uit)"
+  },
+  "labelCatchNzb": {
+    "message": "Stuur .nzb-downloads naar gonzbd"
+  },
+  "labelCatchTorrent": {
+    "message": "Stuur .torrent-downloads naar gonzbd"
+  },
+  "labelCatchMagnet": {
+    "message": "Stuur klikken op magnetlinks naar gonzbd"
+  },
+  "helpCatch": {
+    "message": "Als je er een aanzet, vraagt de browser om een extra toestemming. Neemt gonzbd een bestand niet aan, dan downloadt de browser het gewoon. gonzbd antwoordt op magnet- en .torrent-links met \"nog niet ondersteund\"."
+  },
+  "buttonSave": {
+    "message": "Opslaan en verbinding testen"
+  },
+  "testing": {
+    "message": "Verbinding testen..."
+  },
+  "notifyTitleOk": {
+    "message": "gonzbd"
+  },
+  "notifyTitleError": {
+    "message": "gonzbd: niet verstuurd"
+  },
+  "sent": {
+    "message": "Naar gonzbd gestuurd: $P1$ toegevoegd.",
+    "placeholders": {
+      "p1": {
+        "content": "$1"
+      }
+    }
+  },
+  "unsupported": {
+    "message": "gonzbd ondersteunt dit soort link nog niet (magnet of .torrent)."
+  },
+  "duplicate": {
+    "message": "gonzbd heeft deze download al."
+  },
+  "invalid": {
+    "message": "gonzbd weigerde de link: $P1$",
+    "placeholders": {
+      "p1": {
+        "content": "$1"
+      }
+    }
+  },
+  "notConfigured": {
+    "message": "Stel eerst het gonzbd-adres en de sleutel in bij de opties van de extensie."
+  },
+  "nothingToSend": {
+    "message": "Er is geen link om te versturen. Alleen http-, https- en magnetlinks worden verstuurd."
+  },
+  "noPermission": {
+    "message": "De browser heeft geen toegang tot het gonzbd-adres toegestaan. Sla het adres opnieuw op in de opties en sta het toe."
+  },
+  "errAddress": {
+    "message": "Het adres is niet bruikbaar: $P1$",
+    "placeholders": {
+      "p1": {
+        "content": "$1"
+      }
+    }
+  },
+  "errNetwork": {
+    "message": "gonzbd is niet bereikbaar. Controleer het adres en of gonzbd draait."
+  },
+  "errUnauthorized": {
+    "message": "gonzbd kent deze sleutel niet."
+  },
+  "errForbidden": {
+    "message": "Deze sleutel mag geen downloads toevoegen. Gebruik een alleen-NZB-sleutel of een sleutel met het toevoeg-bereik."
+  },
+  "errBadResponse": {
+    "message": "Het antwoord komt niet van gonzbd. Controleer het adres."
+  },
+  "errServer": {
+    "message": "gonzbd antwoordde met fout $P1$: $P2$",
+    "placeholders": {
+      "p1": {
+        "content": "$1"
+      },
+      "p2": {
+        "content": "$2"
+      }
+    }
+  },
+  "connected": {
+    "message": "Verbonden. De sleutel kan downloads toevoegen en ziet $P1$ categorieën.",
+    "placeholders": {
+      "p1": {
+        "content": "$1"
+      }
+    }
+  },
+  "connectedNoCategories": {
+    "message": "Verbonden. De sleutel kan downloads toevoegen maar geen categorieën opvragen, dus links gaan naar de standaardcategorie."
+  },
+  "permissionDenied": {
+    "message": "De browser gaf de toestemming niet, dus dit blijft uit."
+  },
+  "savedSwitch": {
+    "message": "Opgeslagen."
+  }
+}
