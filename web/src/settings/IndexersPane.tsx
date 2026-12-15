@@ -184,10 +184,23 @@ export function IndexersPane({ push }: { push: Push }) {
                   >
                     <td>
                       <span className="az-table__primary">{i.name}</span>
-                      {i.source === "prowlarr" && (
-                        <Badge tone="neutral">
-                          {t("settings.indexers.viaProwlarr")}
+                      {i.managed ? (
+                        <Badge tone="neutral" icon="refresh-cw">
+                          {t("settings.indexers.fromProwlarr")}
                         </Badge>
+                      ) : (
+                        i.source === "prowlarr" && (
+                          <Badge tone="neutral">
+                            {t("settings.indexers.viaProwlarr")}
+                          </Badge>
+                        )
+                      )}
+                      {i.disabled_reason && !i.enabled && (
+                        <small className="hint">
+                          {t("settings.indexers.switchedOff", {
+                            reason: i.disabled_reason,
+                          })}
+                        </small>
                       )}
                       <small>
                         <span className="gz-mono gz-set-url" title={i.url}>

@@ -168,6 +168,12 @@ export function actionText(
         tone: "warn",
         verb: t("scheduler.model.action.disable.verb"),
       };
+    case "refresh_passwords":
+      return {
+        label: t("scheduler.model.action.refresh"),
+        tone: "info",
+        verb: t("scheduler.model.action.refresh.verb"),
+      };
     default:
       return {
         label: t("scheduler.model.action.resumepp"),
@@ -179,7 +185,14 @@ export function actionText(
 
 /** The editor's action choices. Resume actions undo a broader pause where rules overlap. */
 export type ActionChoice =
-  "limit" | "full" | "pause" | "resume" | "pausepp" | "resumepp" | "disable";
+  | "limit"
+  | "full"
+  | "pause"
+  | "resume"
+  | "pausepp"
+  | "resumepp"
+  | "disable"
+  | "refresh";
 
 export const actionChoices = (): { value: ActionChoice; label: string }[] => [
   { value: "limit", label: t("scheduler.model.choice.limit") },
@@ -189,6 +202,7 @@ export const actionChoices = (): { value: ActionChoice; label: string }[] => [
   { value: "pausepp", label: t("scheduler.model.action.pausepp") },
   { value: "resumepp", label: t("scheduler.model.action.resumepp") },
   { value: "disable", label: t("scheduler.model.action.disable") },
+  { value: "refresh", label: t("scheduler.model.action.refresh") },
 ];
 
 export function choiceOf(
@@ -199,6 +213,8 @@ export function choiceOf(
       return r.value || r.percent ? "limit" : "full";
     case "disable_server":
       return "disable";
+    case "refresh_passwords":
+      return "refresh";
     case "pause":
       return "pause";
     case "resume":
@@ -219,7 +235,9 @@ export function actionOf(c: ActionChoice): ScheduleAction {
         ? "resume_postprocessing"
         : c === "disable"
           ? "disable_server"
-          : c;
+          : c === "refresh"
+            ? "refresh_passwords"
+            : c;
 }
 
 export function emptyRule(over: Partial<ScheduleRule> = {}): ScheduleRule {

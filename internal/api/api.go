@@ -31,6 +31,7 @@ import (
 	"github.com/piwi3910/gonzbd/internal/logring"
 	"github.com/piwi3910/gonzbd/internal/notify"
 	"github.com/piwi3910/gonzbd/internal/outbound"
+	"github.com/piwi3910/gonzbd/internal/passwordsrc"
 	"github.com/piwi3910/gonzbd/internal/plugins"
 	"github.com/piwi3910/gonzbd/internal/postproc"
 	"github.com/piwi3910/gonzbd/internal/prefs"
@@ -136,6 +137,8 @@ type Options struct {
 	// the signed links to them (GONZBD-205); nil answers 501.
 	Stream       *stream.Service
 	StreamSigner *auth.StreamSigner
+	// PushActions checks the tokens of the buttons on push notifications (GONZBD-239); nil answers 501.
+	PushActions PushActionUser
 	// Integrations runs the actions of the 3rd-party integrations and their
 	// tests (GONZBD-211); nil answers 501 for those calls.
 	Integrations *integrations.Runner
@@ -203,6 +206,8 @@ type Options struct {
 	RSS *rss.Service
 	// Indexers serves /api/v1/indexers and the release search (GONZBD-201, GONZBD-202); nil answers 501.
 	Indexers *indexers.Service
+	// Passwords serves the archive password list sources (GONZBD-235); nil answers 501.
+	Passwords *passwordsrc.Service
 
 	// GONZBD-195: the system health checks and the speed tests; nil answers 501.
 	Health     *syshealth.Service
@@ -241,6 +246,7 @@ type API struct {
 	detail       *jobview.Service
 	stream       *stream.Service    // GONZBD-205
 	streamSigner *auth.StreamSigner // GONZBD-205
+	pushActions  PushActionUser     // GONZBD-239
 	audit        *audit.Log
 	engineStats  func() engine.Stats
 
@@ -289,6 +295,8 @@ type API struct {
 	checkSlots          chan struct{} // health checks on intake running (bounded)
 	checkWaiting        atomic.Int32  // ... running or waiting
 	preSlots            chan struct{} // pre-submit health checks running (GONZBD-158, bounded)
+
+	passwords *passwordsrc.Service // GONZBD-235
 }
 
 const (
@@ -341,12 +349,14 @@ func New(o Options) *API {
 	a.act, a.logs, a.disp = o.Activity, o.Logs, o.Notify
 	a.runner = o.Integrations
 	a.stream, a.streamSigner = o.Stream, o.StreamSigner
+	a.pushActions = o.PushActions
 	a.runtime, a.proxy, a.updates = o.Runtime, o.OutboundProxy, o.Updates
 	a.newsProxy, a.onNewsProxy = o.NewsProxy, o.OnNewsProxy
 	a.resetters = o.StatsResetters
 	a.queuePolicy, a.lineSpeed = o.QueuePolicy, o.LineSpeed
 	a.rss = o.RSS
 	a.indexers = o.Indexers
+	a.passwords = o.Passwords
 	a.health, a.speedTests = o.Health, o.SpeedTests
 	a.plugins = o.Plugins
 	if a.audit != nil && a.act != nil {
@@ -376,6 +386,7 @@ func (a *API) Routes(mux interface {
 	h := func(p string, f http.HandlerFunc) { mux.Handle(p, f) }
 	h("POST /api/v1/jobs", a.submitJobs)
 	h("POST /api/v1/jobs/check-duplicates", a.checkDuplicates)
+	h("POST /api/v1/jobs/links", a.addLinkList) // GONZBD-254
 	a.categoryRoutes(h)
 	a.categoryOrderRoutes(h)
 	a.settingsPaneRoutes(h) // GONZBD-137
@@ -393,6 +404,7 @@ func (a *API) Routes(mux interface {
 	a.notifLogRoutes(h)       // GONZBD-207
 	a.quotaAlertRoutes(h)     // GONZBD-184
 	a.pushRoutes(h)
+	a.pushActionRoutes(h)
 	a.queueOrderRoutes(h)    // GONZBD-157
 	a.rssRoutes(h)           // GONZBD-190
 	a.indexerRoutes(h)       // GONZBD-201, GONZBD-202
@@ -422,6 +434,7 @@ func (a *API) Routes(mux interface {
 	h("GET /api/v1/status", a.getStatus)
 	h("GET /api/v1/widget", a.getWidget)
 	h("PUT /api/v1/status", a.putStatus)
+	a.passwordSourceRoutes(h)
 	if a.bus != nil {
 		mux.Handle("GET /api/v1/events", a.bus.Handler())
 	}

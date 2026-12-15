@@ -75,6 +75,49 @@ added. An archive of nothing but copies goes to `.failed/`. The jobs are
 recorded together in one step, and a watched archive that is seen again after a
 crash adds nothing twice.
 
+### A list of links
+
+The **Link list** tab of the Add dialog takes many links at once: paste them,
+one per line, or choose a `.txt` file. Blank lines and lines that start with
+`#` are skipped. A list holds at most **100 links**; a longer one is refused
+before anything is fetched, so split it. Each link becomes its own job, and the
+category, priority, post-processing level, archive password, output folder and
+"paused" choice of the dialog apply to all of them. The category is the one you
+chose; with "Auto" each job is filed by its category aliases, its NZB's category
+tag and the category match names, as for any other submission. A single NZB name
+cannot apply to a list, so renaming is off on this tab.
+
+Every link goes through the same URL fetch as the **From URL** tab and
+`POST /api/v1/jobs`: only `http` and `https` links, the address policy
+(private, loopback and link-local targets stay blocked unless
+`url_fetch_allow_private` is on), the outbound proxy, the redirect, size and time
+limits, NZB validation, category aliases and the **duplicate action of the
+category**. A link is fetched and checked before its
+job is recorded, so a bad link leaves no failed job behind.
+
+Fetches are paced: at most 4 links are fetched at once (the same limit as
+background URL fetches), and the jobs of a group are recorded in list order
+before the next group is fetched, so the first of two identical NZBs is the
+original and memory holds at most four NZBs. The dialog shows that it is working and
+answers when every link has been handled. A link that repeats an
+earlier line is not fetched twice.
+
+The answer lists every line, in order:
+
+| Result            | Meaning                                                                                                                                                                                                                                                         |
+| ----------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Added             | A job was recorded (its name links to the job).                                                                                                                                                                                                                 |
+| Duplicate         | The NZB is a copy of an existing job or of an earlier line. With the action `refuse` the line is skipped and the original is named; with `allow`, `pause`, `fail` or `backup` a job is added and handled as the action says; the answer names the action taken. |
+| Invalid           | The reason is given: a scheme other than http or https, an address that is blocked, an HTTP error, a response that is not a supported NZB, an NZB over the size limit, a timeout.                                                                               |
+| Not supported yet | A magnet link or a `.torrent` link. Torrents are not downloaded yet; the line is reported and nothing is fetched.                                                                                                                                               |
+
+Secrets in a link's query string (`apikey`, `r`, tokens) are redacted in the
+answer, the job's source and the log. The native API takes the same list:
+`POST /api/v1/jobs/links` with JSON `{"links": [...]}` or `{"text": "..."}` plus
+the options `category`, `priority`, `post_process`, `password`, `output_dir`,
+`start_paused` and `allow_duplicate`, and answers per line (see
+[API](api.md) and `api/openapi.yaml`).
+
 A submission is acknowledged only after it is stored durably.
 
 ## Post-processing
@@ -112,6 +155,9 @@ level of post-processing is set per category or job.
   the job's own password sources (the submission, the job name, the NZB meta
   tag). The number tried per archive is bounded (10 by default) and the list
   is a secret that only admins can read.
+- **Password list sources.** Lists of archive passwords that gonzbd fetches
+  for you and refreshes on a schedule; see
+  [Password list sources](#password-list-sources) below.
 - **Unwanted extensions.** A block or allow list of extensions (with `*` and
   `?` wildcards), checked against the file names of a new job's NZB and again
   against everything extracted from its archives. A job with an unwanted file
@@ -120,6 +166,71 @@ level of post-processing is set per category or job.
 - **When no password opens an archive.** Continue (publish the archive as it
   is), pause until you add a password, or fail with the code
   `encrypted_no_password` (the default). A category can choose its own.
+
+### Password list sources
+
+**Settings, Post-processing, Password list sources** subscribes to lists of
+archive passwords. gonzbd ships with no list address: you choose the sources.
+A source is one of:
+
+- **An https address.** Fetched through the outbound proxy (Settings, Network
+  and proxy) under the same address rules as an NZB link, so an address that
+  resolves to a private network is refused unless you allowed that. It can send
+  one header, for example `Authorization: Bearer ...` or `X-Token: ...`. The
+  address, its query string and the header value are stored as secrets, the
+  screen shows the address as `https://host/path?REDACTED` and the header value
+  as `********`, and logs and the activity log never hold the query string.
+- **A file in the config folder** (`/config` in the container). Give the path
+  relative to that folder (`passwords/my-list.txt`) or an absolute path inside
+  it. A path with `..`, a symbolic link that leads out of the folder, the
+  database, the backup key and the `backups` and `plugins` folders are refused.
+
+Each source has a refresh interval (hourly, every 6 hours, daily or weekly), a
+switch, a **Refresh now** button, and shows when it was last fetched, how many
+passwords it holds and the last error. A new or changed source is fetched at
+once.
+
+A list is plain text, one password per line, in UTF-8. Blank lines and lines
+whose first character (after spaces) is `#` are ignored; a password keeps its
+spaces, and a repeated line counts once. See
+[`passwords.example.txt`](passwords.example.txt) for the format, with fake
+passwords. At most 1 MiB and 10,000 passwords are read from one source. An
+answer that is larger, is not text (a web page, binary data), has no password
+or has a line longer than 256 characters is refused with that reason.
+
+**A refresh never empties the list.** When a fetch fails or its answer is
+refused, the last good copy stays in use, the source shows the error, and the
+activity log gets one entry per source per day, not one per try.
+
+**The order.** On an encrypted archive gonzbd tries, in this order: the job's
+own password (the submission, the job name, the NZB meta tag), the hand-kept
+list, then the subscribed lists in the order of the sources, without trying a
+password twice. Within the hand-kept list and within each subscribed list, a
+password that opened an archive before is tried first. **The number tried per
+archive counts all of them**: with the default of 10, a subscribed password
+that would be the 11th is never tried, so raise "Passwords tried per archive"
+when you subscribe to a long list. Every try is an extraction attempt, so a
+long list makes a job that no password opens take longer to give up.
+
+A release that carries its password in the NZB meta tag needs none of this:
+check that your indexer fills the `password` meta tag of the NZBs it serves, and
+a password list is rarely needed.
+
+**Retry after a refresh** (off by default). With the switch on, a refresh that
+added passwords retries once the jobs that failed in the last 7 days with
+`unpack.encrypted` or `unpack.password_missing` and still have their files. A
+job is retried at most once this way.
+
+**Refresh from the scheduler or the API.** The Scheduler has the action
+"Refresh password lists": a rule with it runs a refresh of every enabled source
+at its time on its days. It takes no end time. `POST
+/api/v1/settings/postprocess/password-sources/refresh` does the same (admin
+only; see the [API reference](api-reference.md)).
+
+The subscribed passwords are secrets like the hand-kept list: only admins can
+change the sources, no answer of the API, no log line, no diagnostics file and
+no MCP answer holds them, and an encrypted backup carries them
+([Backup](backup.md)). Masking in the screen is not encryption.
 
 ## Categories
 

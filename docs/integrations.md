@@ -140,8 +140,69 @@ because installs still run.
 Docs: [Sonarr](https://sonarr.tv/docs/api/), [Radarr](https://radarr.video/docs/api/),
 [Lidarr](https://lidarr.audio/docs/api/).
 
-Prowlarr is not offered: it manages indexers and neither imports nor scans
-downloads, so no action fits a finished job.
+### Prowlarr
+
+Prowlarr manages indexers, so it is a connection and not a set of actions: it has
+no triggers and no rules (like [MQTT](#mqtt)). You give gonzbd the address and API
+key of your Prowlarr once, under **Indexers** in the Add dialog, and choose a mode.
+
+- **Sync indexers** keeps gonzbd's own indexers in step with the usenet indexers
+  Prowlarr has enabled. Each becomes an indexer at Prowlarr's Newznab address
+  `{prowlarr}/{id}/api` with Prowlarr's API key, marked **From Prowlarr** in
+  Settings, Indexers. The sync runs when you save the integration, on a schedule
+  (every hour unless you pick 15 or 30 minutes, 6 or 24 hours) and when you press
+  **Sync now**; its API is `POST /api/v1/integrations/{id}/sync`.
+- **Search through Prowlarr** sends the searches of the Search page to Prowlarr
+  as one request, `GET /api/v1/search`, and shows each result with the Prowlarr
+  indexer it came from. gonzbd's own indexers are not asked in this mode, and the
+  per-indexer request limits are Prowlarr's (set them in Prowlarr). A TV search
+  puts the season, episode and ids in the query the way Prowlarr reads them
+  (`show{season:1}{episode:2}{tvdbid:123}`), a movie search the IMDb id
+  (`{imdbid:tt0113277}`).
+
+What a sync does to an indexer:
+
+| Prowlarr says                                            | gonzbd does                                                |
+| -------------------------------------------------------- | ---------------------------------------------------------- |
+| a usenet indexer gonzbd has not seen                     | adds it, on or off as Prowlarr has it                      |
+| a name, address or key that changed                      | follows it                                                 |
+| the indexer was switched off                             | switches it off and shows why ("switched off in Prowlarr") |
+| the indexer is on again and the sync had switched it off | switches it on                                             |
+| the indexer is gone, or is no longer a usenet indexer    | switches it off and shows why; it is never deleted         |
+| a torrent indexer                                        | skips it (see below)                                       |
+
+The name, address and key of a synced indexer follow Prowlarr, so they cannot be
+edited in gonzbd, and the indexer cannot be deleted there (it would come back at
+the next sync): switch it off, or remove it in Prowlarr. Its categories, its
+limits and its switch stay yours, and a sync never changes them. An indexer you
+added by hand is never touched, even when its address is one of Prowlarr's (that
+Prowlarr indexer is then left out, and counted as such). An indexer you imported
+once with **Import from Prowlarr** at the same address is adopted by the sync.
+Deleting the Prowlarr integration releases the indexers it owned: they stay, with
+their settings, and are yours from then on.
+
+A Prowlarr that is down, or answers an error, is shown with Prowlarr's own
+message on the integration (last result, and in the history of runs), in the
+editor and, for the search mode, on the Search page; it is logged once when it
+stops answering and once when it answers again, not on every request. A failed
+sync changes nothing: the indexers stay as the last good sync left them, and the
+editor says when that was.
+
+The test reads `GET /api/v1/system/status` and `GET /api/v1/indexer` with the key
+in the `X-Api-Key` header and changes nothing. All requests go through the
+outbound proxy. The address of Prowlarr may be a private one, as in the import,
+for that host and port only; so may the download links of its results. The key
+is a secret like any other: masked, sealed in backups, left out of logs.
+
+**Torrent indexers** of Prowlarr are skipped until Torznab support (GONZBD-232)
+lands: a sync counts them ("3 torrent indexers skipped") and adds none, and a
+search through Prowlarr leaves torrent results out. They are included once
+Torznab is supported.
+
+Docs: [Prowlarr's API](https://prowlarr.com/docs/api/); gonzbd reads the
+indexer list (`IndexerResource`), `system/status` and `search` (`SearchResource`,
+`ReleaseResource`) from
+[its source](https://github.com/Prowlarr/Prowlarr/tree/develop/src/Prowlarr.Api.V1).
 
 ### Home automation
 

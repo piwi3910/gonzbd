@@ -129,4 +129,42 @@ export const nlAdd = {
   "add.advanced.startPaused": "Gepauzeerd starten",
   "add.advanced.startPaused.hint":
     "De taken wachten in de wachtrij tot je ze hervat",
+  "add.tabs.links": "Linklijst",
+  "add.links.label": "Links",
+  "add.links.hint":
+    "Eén http- of https-link per regel, maximaal {max}. Lege regels en regels die met # beginnen worden overgeslagen. Elke link wordt een eigen taak, met de opties hieronder voor allemaal.",
+  "add.links.file": "Kies een .txt-bestand",
+  "add.links.file.aria": "Tekstbestand met links",
+  "add.links.fileTooLarge": "Dat bestand is te groot voor een lijst met links.",
+  "add.links.fileUnreadable": "Het bestand kon niet worden gelezen.",
+  "add.links.count": "{count, plural, one {# link} other {# links}}",
+  "add.links.tooMany":
+    "{count} links; een lijst bevat er maximaal {max}. Splits hem in tweeën.",
+  "add.links.description.empty": "Plak links of kies een .txt-bestand",
+  "add.links.description.ready":
+    "{count, plural, one {# link} other {# links}} klaar",
+  "add.links.description.working":
+    "{count, plural, one {# link wordt} other {# links worden}} opgehaald en gecontroleerd…",
+  "add.links.description.done": "{added} toegevoegd, {skipped} overgeslagen",
+  "add.links.addCount":
+    "{count, plural, one {# link toevoegen} other {# links toevoegen}}",
+  "add.links.adding": "Toevoegen…",
+  "add.links.back": "Terug naar de lijst",
+  "add.links.done": "Klaar",
+  "add.links.result.aria": "Resultaat per link",
+  "add.links.summary":
+    "{added, plural, =0 {Er is niets toegevoegd} one {# taak toegevoegd} other {# taken toegevoegd}}; {skipped, plural, =0 {geen regel overgeslagen} one {# regel overgeslagen} other {# regels overgeslagen}} ({duplicates} duplicaat, {invalid} ongeldig, {unsupported} nog niet ondersteund).",
+  "add.links.status.added": "Toegevoegd",
+  "add.links.status.duplicate": "Overgeslagen, duplicaat",
+  "add.links.status.duplicateAdded": "Toegevoegd, duplicaat",
+  "add.links.status.invalid": "Ongeldig",
+  "add.links.status.unsupported": "Nog niet ondersteund",
+  "add.links.unsupportedHint":
+    "Magnetlinks en torrentbestanden worden nog niet ondersteund; alleen NZB-links.",
+  "add.links.dup.repeat": "Dezelfde link als een eerdere regel",
+  "add.links.dup.refuse": "Overgeslagen: een kopie van {name}",
+  "add.links.dup.allow": "Toch toegevoegd: een kopie van {name}",
+  "add.links.dup.pause": "Gepauzeerd toegevoegd: een kopie van {name}",
+  "add.links.dup.fail": "Als mislukt toegevoegd: een kopie van {name}",
+  "add.links.dup.backup": "Toegevoegd als reserve van {name}",
 } satisfies Record<keyof typeof add, string>;

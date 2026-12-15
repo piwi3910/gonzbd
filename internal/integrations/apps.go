@@ -483,6 +483,7 @@ var apps = []*App{
 	autoscan(),
 	homeAssistant(),
 	mqttApp(),
+	prowlarrApp(),
 }
 
 func basic(user, pass string) string {

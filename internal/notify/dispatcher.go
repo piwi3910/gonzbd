@@ -90,6 +90,7 @@ type Dispatcher struct {
 	dropped atomic.Int64
 	wg      sync.WaitGroup
 	done    chan struct{}
+	issuer  ActionIssuer // GONZBD-239; nil leaves the pushes plain
 }
 
 // NewDispatcher returns a Dispatcher; start it with Run.
@@ -234,9 +235,8 @@ func (d *Dispatcher) fanOutPush(ctx context.Context, key string, m Message, eid 
 		d.logSkip(ctx, eid, m, Delivery{Kind: TargetPush, TargetID: "", TargetName: "Web push", Method: "push"}, "quiet hours")
 		return
 	}
-	payload, _ := json.Marshal(PushFor(m))
 	for _, p := range subs {
-		d.enqueue(delivery{kind: toPush, id: p.ID, msg: m, push: payload, attempt: 1, eventID: eid})
+		d.enqueue(delivery{kind: toPush, id: p.ID, msg: m, push: d.pushPayload(ctx, m, p), attempt: 1, eventID: eid})
 	}
 }
 
@@ -509,11 +509,11 @@ func (d *Dispatcher) Resend(ctx context.Context, deliveryID int64) (ok bool, err
 		if d.o.Push == nil {
 			return false, nil
 		}
-		if _, found, err = d.o.Push.Sub(ctx, row.TargetID); err != nil || !found {
+		var sub PushSub
+		if sub, found, err = d.o.Push.Sub(ctx, row.TargetID); err != nil || !found {
 			return false, err
 		}
-		payload, _ := json.Marshal(PushFor(m))
-		x.kind, x.push = toPush, payload
+		x.kind, x.push = toPush, d.pushPayload(ctx, m, sub)
 	default:
 		return false, nil
 	}

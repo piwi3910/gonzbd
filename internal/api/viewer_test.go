@@ -50,6 +50,7 @@ var beforeSession = map[string]bool{
 	"POST /api/v1/auth/token":                 true,
 	"POST /api/v1/auth/passkeys/login/begin":  true,
 	"POST /api/v1/auth/passkeys/login/finish": true,
+	"POST /api/v1/push/actions":               true, // the token of a notification button is the credential (GONZBD-239)
 }
 
 // realRoute is a route of the auth service, which runs for real in the test below.
@@ -176,6 +177,7 @@ func TestViewerReadOnly(t *testing.T) {
 		secret := strings.HasPrefix(path, "/api/v1/users") || path == "/api/v1/tokens" || strings.HasPrefix(path, "/api/v1/apikeys") ||
 			strings.HasPrefix(path, "/api/v1/backup") || strings.HasPrefix(path, "/api/v1/import/") ||
 			path == "/api/v1/fs/dirs" || path == "/api/v1/settings/postprocess/passwords" ||
+			strings.HasPrefix(path, "/api/v1/settings/postprocess/password-sources") ||
 			strings.HasSuffix(path, "/password/reveal") || strings.HasSuffix(path, "/url/reveal")
 		w := do("GET", path, "", viewerCk, viewerCSRF)
 		if secret && w.Code != http.StatusForbidden {

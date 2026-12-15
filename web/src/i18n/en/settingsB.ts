@@ -480,6 +480,16 @@ export const settingsB = {
   "settings.push.needsHttps":
     "Push needs HTTPS (or localhost). Open gonzbd over HTTPS to turn it on.",
   "settings.push.unsupported": "This browser does not support Web Push.",
+  "push.action.open": "Open",
+  "push.action.remove": "Remove from history",
+  "push.action.resume": "Resume",
+  "push.action.retry": "Retry",
+  "push.result.remove":
+    "{name} was removed from the history. Its files are kept.",
+  "push.result.resume": "Downloads resumed.",
+  "push.result.retry": "{name} is queued again.",
+  "push.result.unreachable":
+    "Could not reach gonzbd. Open the app to try again.",
   "settings.quotaAlerts.alertAt": "Alert at",
   "settings.quotaAlerts.alertAt.hint":
     "Percent of a server's quota, separated by commas (1 to 100, up to six)",

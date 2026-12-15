@@ -129,10 +129,17 @@ var secretSpecs = []secretSpec{
 	{table: "plugin_installs", pk: "plugin_id", col: "source_url"}, // GONZBD-199: a catalogue or manifest address can carry a token
 	{table: "plugin_secrets", pk: "ref", col: "value"},             // GONZBD-198: the secret fields of a plugin's settings form
 	{table: "push_settings", pk: "id", col: "vapid_private"},
+	{table: "settings", pk: "key", col: "value", where: "key = 'auth.push_action_secret'"}, // GONZBD-239: signs the buttons of push notifications
 	{table: "notification_channels", pk: "id", col: "config", blank: "{}"},
 	{table: "backup_destinations", pk: "id", col: "secret"}, // GONZBD-213: SFTP/FTP/SMB/WebDAV passwords, SSH key, S3 secret key
 	{table: "settings", pk: "key", col: "value", where: "key = 'outbound_proxy'"},
 	{table: "settings", pk: "key", col: "value", where: "key = 'postprocess_passwords'"}, // the password list (GONZBD-174)
+	// The password list sources (GONZBD-235): the address (its query string often carries a token), the
+	// header value and the last good copy of the list; and the passwords that opened an archive.
+	{table: "password_sources", pk: "id", col: "url"},
+	{table: "password_sources", pk: "id", col: "header_secret"},
+	{table: "password_sources", pk: "id", col: "passwords"},
+	{table: "password_successes", pk: "id", col: "password"},
 }
 
 type secretItem struct {

@@ -8,7 +8,9 @@ export type ScheduleAction =
   | "bandwidth"
   | "pause_postprocessing"
   | "resume_postprocessing"
-  | "disable_server";
+  | "disable_server"
+  /** An event, not a state: fetches the password list sources at `from`, once. */
+  | "refresh_passwords";
 
 export interface ScheduleRule {
   id?: string;

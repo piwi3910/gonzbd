@@ -34,8 +34,10 @@ import {
   type Hit,
   type IndexerOutcome,
   type Query,
+  resultIndexers,
   type SearchKind,
   type SearchResponse,
+  type SearchSource,
   type SortKey,
 } from "./search.ts";
 import "../queue/queue.css";
@@ -103,6 +105,7 @@ function outcomeBadge(o: IndexerOutcome) {
 export function Search() {
   const { push, node: toasts } = useToasts();
   const [indexers, setIndexers] = useState<Indexer[] | null>(null);
+  const [source, setSource] = useState<SearchSource>({ mode: "own" });
   const [categories, setCategories] = useState<Category[]>([]);
   const [query, setQuery] = useState<Query>(EMPTY_QUERY);
   const [filters, setFilters] = useState<Filters>(NO_FILTERS);
@@ -124,8 +127,13 @@ export function Search() {
   } | null>(null);
 
   useEffect(() => {
-    api<{ indexers: Indexer[] }>("/api/v1/indexers").then(
-      (r) => setIndexers(r.indexers),
+    api<{ indexers: Indexer[]; search?: SearchSource }>(
+      "/api/v1/indexers",
+    ).then(
+      (r) => {
+        setIndexers(r.indexers);
+        if (r.search) setSource(r.search);
+      },
       (e: unknown) => {
         setIndexers([]);
         setError(message(e));
@@ -138,6 +146,9 @@ export function Search() {
   }, []);
 
   const enabled = (indexers ?? []).filter((i) => i.enabled);
+  /** Searches go to Prowlarr, which asks its own indexers (GONZBD-245). */
+  const viaProwlarr = source.mode === "prowlarr";
+  const usable = viaProwlarr || enabled.length > 0;
   const set = <K extends keyof Query>(k: K, v: Query[K]) =>
     setQuery((q) => ({ ...q, [k]: v }));
 
@@ -270,7 +281,9 @@ export function Search() {
         sub={
           indexers === null
             ? t("search.loading")
-            : t("search.sub", { count: enabled.length })
+            : viaProwlarr
+              ? t("search.sub.prowlarr", { name: source.name ?? "Prowlarr" })
+              : t("search.sub", { count: enabled.length })
         }
       />
       {error && (
@@ -278,7 +291,7 @@ export function Search() {
           {error}
         </Alert>
       )}
-      {indexers !== null && enabled.length === 0 && (
+      {indexers !== null && !usable && (
         <section className="az-card gz-panel">
           <EmptyState
             icon="search"
@@ -295,7 +308,7 @@ export function Search() {
           />
         </section>
       )}
-      {enabled.length > 0 && (
+      {usable && (
         <form
           className="az-card gz-panel gz-srch-form"
           onSubmit={(e) => void run(e)}
@@ -399,7 +412,16 @@ export function Search() {
             ))}
           </div>
           {failed.length > 0 && (
-            <Alert tone="warn" title={t("search.partial.title")}>
+            <Alert
+              tone={viaProwlarr ? "bad" : "warn"}
+              title={
+                viaProwlarr
+                  ? t("search.prowlarr.failed", {
+                      name: source.name ?? "Prowlarr",
+                    })
+                  : t("search.partial.title")
+              }
+            >
               {failed.map((o) => `${o.name}: ${o.error ?? ""}`).join(" · ")}
             </Alert>
           )}
@@ -436,7 +458,10 @@ export function Search() {
                     }
                     options={[
                       { value: "", label: t("search.filter.indexer.all") },
-                      ...res.indexers.map((o) => ({
+                      ...(viaProwlarr
+                        ? resultIndexers(res.results)
+                        : res.indexers
+                      ).map((o) => ({
                         value: o.id,
                         label: o.name,
                       })),
@@ -677,7 +702,7 @@ export function Search() {
         </>
       )}
 
-      {!busy && !res && enabled.length > 0 && !error && (
+      {!busy && !res && usable && !error && (
         <section className="az-card gz-panel">
           <EmptyState
             icon="search"

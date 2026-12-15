@@ -36,8 +36,13 @@ export interface Indexer {
   limit_hour: number;
   limit_day: number;
   enabled: boolean;
-  /** "prowlarr" for an imported indexer. */
+  /** "prowlarr" for an indexer imported or synced from Prowlarr. */
   source: string;
+  /** A Prowlarr integration's sync owns its name, address and key. */
+  managed?: boolean;
+  managed_by?: string;
+  /** Why the sync switched it off, for example "removed in Prowlarr". */
+  disabled_reason?: string;
   caps: IndexerCaps | null;
   last_status: "" | "ok" | "error";
   last_error?: string;

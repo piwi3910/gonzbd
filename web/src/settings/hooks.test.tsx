@@ -43,4 +43,30 @@ describe("useLoad", () => {
     act(() => result.current.reload());
     await waitFor(() => expect(result.current.data?.name).toBe("after"));
   });
+
+  // A reconnect refetches while a pane saves; the answer of the older GET
+  // arriving after the save must not bring the old value back.
+  it("keeps a value set while a refetch was on its way", async () => {
+    const waiting: Array<(r: Response) => void> = [];
+    vi.stubGlobal(
+      "fetch",
+      vi.fn(() => new Promise<Response>((resolve) => waiting.push(resolve))),
+    );
+    const reply = (name: string) =>
+      new Response(JSON.stringify({ name }), {
+        headers: { "Content-Type": "application/json" },
+      });
+    const { result } = renderHook(() =>
+      useLoad<{ name: string }>("/api/v1/thing"),
+    );
+    await waitFor(() => expect(waiting.length).toBe(1));
+    waiting[0]!(reply("before"));
+    await waitFor(() => expect(result.current.data?.name).toBe("before"));
+    act(() => result.current.reload());
+    await waitFor(() => expect(waiting.length).toBe(2));
+    act(() => result.current.set({ name: "saved" }));
+    waiting[1]!(reply("before"));
+    await new Promise((r) => setTimeout(r, 20));
+    expect(result.current.data?.name).toBe("saved");
+  });
 });

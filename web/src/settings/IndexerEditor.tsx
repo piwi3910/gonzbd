@@ -83,6 +83,8 @@ export function IndexerEditor({
   onDeleted: () => void;
 }) {
   const isNew = indexer === null;
+  /** A Prowlarr integration's sync owns the name, address and key (GONZBD-245). */
+  const managed = indexer?.managed === true;
   const [name, setName] = useState(indexer?.name ?? "");
   const [url, setUrl] = useState(indexer?.url ?? "");
   const [key, setKey] = useState(indexer?.api_key ?? "");
@@ -211,6 +213,7 @@ export function IndexerEditor({
       footer={
         <>
           {!isNew &&
+            !managed &&
             (confirm ? (
               <Button
                 variant="danger"
@@ -251,10 +254,19 @@ export function IndexerEditor({
           {error}
         </Alert>
       )}
+      {managed && (
+        <Alert tone="info" title={t("settings.indexerEditor.managed.title")}>
+          {t("settings.indexerEditor.managed.body")}
+          {indexer?.disabled_reason
+            ? ` ${t("settings.indexerEditor.managed.off", { reason: indexer.disabled_reason })}`
+            : ""}
+        </Alert>
+      )}
       <div className="gz-hook-grid">
         <Input
           label={t("common.name")}
           value={name}
+          disabled={managed}
           error={err("name")}
           placeholder={t("settings.indexerEditor.name.placeholder")}
           onChange={(e) => setName(e.target.value)}
@@ -266,6 +278,7 @@ export function IndexerEditor({
           spellCheck={false}
           placeholder="https://indexer.example/api"
           value={url}
+          disabled={managed}
           error={err("url")}
           hint={t("settings.indexerEditor.address.hint")}
           onChange={(e) => setUrl(e.target.value)}
@@ -277,6 +290,7 @@ export function IndexerEditor({
           autoComplete="off"
           spellCheck={false}
           value={key}
+          disabled={managed}
           error={err("api_key")}
           hint={
             key === MASKED

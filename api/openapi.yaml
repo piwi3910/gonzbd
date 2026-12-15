@@ -191,6 +191,77 @@ paths:
               schema: { $ref: "#/components/schemas/DuplicateCheck" }
         "400": { $ref: "#/components/responses/Error" }
         "413": { $ref: "#/components/responses/Error" }
+  /api/v1/jobs/links:
+    post:
+      x-required-scope: write
+      summary: Add a list of links, one job per link
+      description: >
+        Takes up to 100 links (blank lines and lines starting with # do not
+        count) and adds each as its own job, with the same options for all. Each
+        link goes through the same fetch as a URL submitted to POST /jobs: only
+        http and https links, the address policy (url_fetch_allow_private), the
+        outbound proxy, the redirect, size and time limits, NZB validation, the
+        category and its aliases and the duplicate action of the category. A link
+        is fetched and checked before a job is recorded, so a bad link leaves no
+        failed job behind. At most as many links are fetched at once as the
+        fetch limit allows (4 by default) and the jobs are recorded in list
+        order. The request is answered when every link has been handled and the
+        jobs are durably stored; a list of many slow links takes correspondingly
+        long. A line that cannot be added does not stop the others. Magnet
+        links and .torrent files are answered as unsupported ("not supported
+        yet"). A link that repeats an earlier line is a duplicate and is not
+        fetched again. The answer has one item per link, in list order.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                links:
+                  type: array
+                  items: { type: string }
+                  description: The links; item N is line N.
+                text:
+                  type: string
+                  description: >
+                    The links as text, one per line (the content of a .txt
+                    file); blank lines and lines starting with # are skipped
+                    and the line numbers in the answer are the text's own. Read
+                    after links.
+                category: { type: string }
+                priority: { type: integer, minimum: -1, maximum: 2 }
+                post_process: { type: integer, minimum: 0, maximum: 3 }
+                password: { type: string }
+                start_paused: { type: boolean, default: false }
+                allow_duplicate:
+                  type: boolean
+                  default: false
+                  description: Add a duplicate anyway, as POST /jobs does.
+                output_dir:
+                  type: string
+                  description: As the output_dir of POST /jobs.
+      responses:
+        "200":
+          description: >
+            Every link was handled; see each item's status. The jobs that were
+            added are durably stored.
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/LinkListResponse" }
+        "400":
+          description: >
+            No links, more than 100, or a bad option (field names it). Nothing
+            was fetched or stored.
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/Error" }
+        "413": { $ref: "#/components/responses/Error" }
+        "503":
+          description: gonzbd is shutting down.
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/Error" }
   /api/v1/jobs/check-health:
     post:
       x-required-scope: write
@@ -2499,6 +2570,21 @@ paths:
                   indexers:
                     type: array
                     items: { $ref: "#/components/schemas/Indexer" }
+                  search:
+                    type: object
+                    description: >
+                      Where the Search page asks (GONZBD-245): gonzbd's own
+                      indexers (`own`), or Prowlarr (`prowlarr`) when an enabled
+                      Prowlarr integration is in the mode Search through
+                      Prowlarr. Absent in answers of older releases.
+                    required: [mode]
+                    properties:
+                      mode: { type: string, enum: [own, prowlarr] }
+                      name:
+                        {
+                          type: string,
+                          description: The name of the Prowlarr integration.,
+                        }
         "501": { $ref: "#/components/responses/Error" }
     post:
       x-required-scope: admin
@@ -2624,6 +2710,18 @@ paths:
         search. A result is added with
         `POST /api/v1/indexers/results/{id}/add`; the NZB address stays on the
         server.
+
+
+        With an enabled Prowlarr integration in the mode Search through Prowlarr
+        (GONZBD-245) the search is one request to Prowlarr's
+        `GET /api/v1/search` (`query`, `type`, `indexerIds`, `categories`,
+        `limit`, `offset`) and gonzbd's own indexers are not asked. `indexers`
+        then holds one entry, id `prowlarr`, with Prowlarr's own message when it
+        did not answer; each result names the Prowlarr indexer it came from
+        (`indexers[].id` is `prowlarr:{indexerId}`). A TV search puts season,
+        episode and ids in the query as Prowlarr's `{season:1}{episode:2}`
+        tokens. `indexer` then takes Prowlarr's indexer ids, and the per-indexer
+        limits are Prowlarr's.
       parameters:
         - { name: q, in: query, schema: { type: string, maxLength: 200 } }
         - name: type
@@ -2677,6 +2775,10 @@ paths:
             in: query,
             schema: { type: integer, minimum: 1, maximum: 500, default: 200 },
           }
+        - name: offset
+          in: query
+          schema: { type: integer, minimum: 0 }
+          description: Results to skip; passed on to Prowlarr in the mode Search through Prowlarr, ignored otherwise.
       responses:
         "200":
           description: The merged results and how each indexer fared.
@@ -3773,6 +3875,46 @@ paths:
               schema: { $ref: "#/components/schemas/IntegrationTest" }
         "404": { $ref: "#/components/responses/Error" }
         "501": { $ref: "#/components/responses/Error" }
+  /api/v1/integrations/{id}/sync:
+    get:
+      x-required-scope: read
+      summary: The last Prowlarr sync (GONZBD-245)
+      description: >
+        What the last sync of a Prowlarr integration did and when, and why it
+        failed when it did. After a failed sync the indexers stay as the last
+        good one left them; `last_ok_at` says when that was. Carries no secret.
+      parameters:
+        - { name: id, in: path, required: true, schema: { type: string } }
+      responses:
+        "200":
+          description: The last sync; all zero before the first.
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/ProwlarrSync" }
+        "404": { $ref: "#/components/responses/Error" }
+        "501": { $ref: "#/components/responses/Error" }
+    post:
+      x-required-scope: admin
+      summary: Sync the indexers with Prowlarr now (GONZBD-245)
+      description: >
+        Makes gonzbd's indexers match the enabled usenet indexers of the
+        Prowlarr integration: an indexer is added, updated or, when Prowlarr
+        switched it off or no longer has it, switched off with the reason (never
+        deleted). Indexers added by hand are not touched. Torrent indexers are
+        skipped until Torznab is supported. A Prowlarr that cannot be read is
+        an answer with `ok` false and its message, not an HTTP error. Only in the
+        mode Sync indexers (else 409).
+      parameters:
+        - { name: id, in: path, required: true, schema: { type: string } }
+      responses:
+        "200":
+          description: The sync that ran.
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/ProwlarrSync" }
+        "404": { $ref: "#/components/responses/Error" }
+        "409": { $ref: "#/components/responses/Error" }
+        "501": { $ref: "#/components/responses/Error" }
   /api/v1/integrations/test:
     post:
       x-required-scope: admin
@@ -4075,6 +4217,66 @@ paths:
                   sent: { type: integer }
                   failed: { type: integer }
         "409": { $ref: "#/components/responses/Error" }
+        "501": { $ref: "#/components/responses/Error" }
+  /api/v1/push/actions:
+    post:
+      x-required-scope: none
+      security: []
+      summary: Do the action on a push notification button
+      description: >
+        Called by the service worker when a button on a push notification is
+        tapped (GONZBD-239). It needs no session or key: the token in the body
+        is the credential. The token comes inside the encrypted push payload,
+        is signed with a server secret and names the user whose browser
+        subscribed, the push subscription, one target (a job id, or "queue")
+        and one action. It works once and expires 24 hours after it was made.
+        The user's role is read again when the token is used, so a demoted or
+        deleted user cannot act on a notification sent earlier; only an admin
+        may. Actions are retry (queue a failed job again), remove (take a
+        finished job out of the history; its files are never touched) and
+        resume (resume a queue that was paused manually or on a timer). Every
+        action, and every refusal of a signed token, is recorded in the audit
+        log and shows in the activity log. A refusal is 401 (not a valid
+        token), 403 (the role no longer allows it, or the device was removed),
+        409 (already used, or the job is no longer in a state the action fits)
+        or 410 (expired); the service worker then opens the job instead.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [token]
+              properties:
+                token: { type: string }
+      responses:
+        "200":
+          description: The action was done.
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [action, target]
+                properties:
+                  action: { type: string, enum: [retry, remove, resume] }
+                  target:
+                    { type: string, description: 'The job id, or "queue".' }
+                  name:
+                    {
+                      type: string,
+                      description: The job's name; absent for the queue.,
+                    }
+                  state:
+                    {
+                      type: string,
+                      description: The job's state after a retry.,
+                    }
+        "400": { $ref: "#/components/responses/Error" }
+        "401": { $ref: "#/components/responses/Error" }
+        "403": { $ref: "#/components/responses/Error" }
+        "404": { $ref: "#/components/responses/Error" }
+        "409": { $ref: "#/components/responses/Error" }
+        "410": { $ref: "#/components/responses/Error" }
         "501": { $ref: "#/components/responses/Error" }
   /api/v1/settings/integrations:
     get:
@@ -6651,6 +6853,150 @@ paths:
                 type: object
                 properties:
                   passwords: { type: array, items: { type: string } }
+  /api/v1/settings/postprocess/password-sources:
+    get:
+      x-required-scope: admin
+      summary: The archive password list sources
+      description: >
+        Sources of archive passwords that gonzbd fetches on a schedule: an
+        https address (with an optional header such as a token) or a file in the
+        config folder. They are tried after the hand-kept list when an archive
+        is encrypted, and count against `password_attempts`. A source is a
+        secret like the hand-kept list: no answer holds a password, the address
+        is shown without its query string (`?REDACTED`) and the header value
+        masked. Not available to viewers.
+      responses:
+        "200":
+          description: The sources, the switch and the limits.
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/PasswordSources" }
+        "501": { $ref: "#/components/responses/Error" }
+    post:
+      x-required-scope: admin
+      summary: Add a password list source
+      description: >
+        A list is plain text, one password per line; blank lines and lines
+        starting with `#` are ignored. At most 1 MiB and 10,000 passwords; an
+        answer that is not text, or larger, is refused with the reason and the
+        last good copy stays in use. An enabled source is fetched once at once.
+        A file source names a file in the config folder (relative to it, or an
+        absolute path inside it); `..`, a link out of the folder, the database,
+        the backup key and the backups are refused.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/PasswordSourceInput" }
+      responses:
+        "201":
+          description: The stored source.
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/PasswordSource" }
+        "400": { $ref: "#/components/responses/Error" }
+        "409": { $ref: "#/components/responses/Error" }
+        "501": { $ref: "#/components/responses/Error" }
+  /api/v1/settings/postprocess/password-sources/refresh:
+    post:
+      x-required-scope: admin
+      summary: Refresh every enabled password list source now
+      description: >
+        The same refresh the scheduler's "Refresh password lists" action runs. A
+        failed source keeps its last good copy and reports `last_error`; it does
+        not fail the request. When the refresh added passwords and the retry
+        switch is on, the jobs that failed with `unpack.encrypted` or
+        `unpack.password_missing` in the last 7 days and still have their files
+        are retried once.
+      responses:
+        "200":
+          description: What the refresh did, and the sources as they are now.
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/PasswordSourcesRefresh" }
+        "501": { $ref: "#/components/responses/Error" }
+  /api/v1/settings/postprocess/password-sources/options:
+    put:
+      x-required-scope: admin
+      summary: Options of the password list sources
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                retry_encrypted:
+                  type: boolean
+                  description: >
+                    After a refresh that added passwords, retry once the jobs
+                    that failed with `unpack.encrypted` or
+                    `unpack.password_missing` in the last 7 days and still have
+                    their files. Off by default.
+      responses:
+        "200":
+          description: The sources and the options now in force.
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/PasswordSources" }
+        "400": { $ref: "#/components/responses/Error" }
+        "501": { $ref: "#/components/responses/Error" }
+  /api/v1/settings/postprocess/password-sources/{id}:
+    parameters:
+      - name: id
+        in: path
+        required: true
+        schema: { type: string }
+    put:
+      x-required-scope: admin
+      summary: Change a password list source
+      description: >
+        An address as shown (`?REDACTED`) keeps the stored one; an absent or
+        masked `header_value` keeps the stored value. Another address, file or
+        header is another source: the copy is dropped and fetched again.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/PasswordSourceInput" }
+      responses:
+        "200":
+          description: The stored source.
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/PasswordSource" }
+        "400": { $ref: "#/components/responses/Error" }
+        "404": { $ref: "#/components/responses/Error" }
+        "501": { $ref: "#/components/responses/Error" }
+    delete:
+      x-required-scope: admin
+      summary: Remove a password list source
+      description: Removes the source with its copy of the list.
+      responses:
+        "204": { description: Removed. }
+        "404": { $ref: "#/components/responses/Error" }
+        "501": { $ref: "#/components/responses/Error" }
+  /api/v1/settings/postprocess/password-sources/{id}/refresh:
+    parameters:
+      - name: id
+        in: path
+        required: true
+        schema: { type: string }
+    post:
+      x-required-scope: admin
+      summary: Refresh one password list source now
+      description: >
+        Fetches the source whatever its interval and switch say. A failure is
+        the source's `last_error`, not an error of the request; the last good
+        copy stays in use.
+      responses:
+        "200":
+          description: The source after the refresh.
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/PasswordSource" }
+        "404": { $ref: "#/components/responses/Error" }
+        "501": { $ref: "#/components/responses/Error" }
   /api/v1/settings/watch:
     get:
       x-required-scope: read
@@ -9421,7 +9767,14 @@ components:
               pause_postprocessing,
               resume_postprocessing,
               disable_server,
+              refresh_passwords,
             ]
+          description: >
+            refresh_passwords fetches the archive password list sources
+            (GONZBD-235) at from on the days of the rule, once. It is an event,
+            not a state: it takes no until, value, percent, servers or
+            categories, and never changes a switch of the schedule. A time that
+            passed while gonzbd was not running is not made up for.
         value:
           type: integer
           format: int64
@@ -10158,6 +10511,54 @@ components:
               to: { type: string }
               explanation: { type: string }
               at: { type: string, format: date-time }
+    LinkListResponse:
+      type: object
+      properties:
+        items:
+          type: array
+          items: { $ref: "#/components/schemas/LinkItem" }
+        added: { type: integer, description: Links that became a job. }
+        duplicates:
+          type: integer
+          description: Links that are a duplicate (a job may or may not have been added; see each item).
+        invalid: { type: integer }
+        unsupported: { type: integer }
+        ids:
+          type: array
+          items: { type: string }
+          description: Every job that was recorded, in list order.
+        max: { type: integer, description: The most links one list takes. }
+    LinkItem:
+      type: object
+      properties:
+        line:
+          type: integer
+          description: 1-based entry of links, or line of text (links first, then text).
+        url:
+          type: string
+          description: The link with the secrets of its query string redacted.
+        status:
+          type: string
+          enum: [added, duplicate, invalid, unsupported]
+        id:
+          type: string
+          description: The job that was recorded (absent when none was).
+        name: { type: string }
+        category: { type: string }
+        reason:
+          type: string
+          description: >
+            Why a link is invalid, or unsupported ("not supported yet"), or what
+            a duplicate copies.
+        existing_id: { type: string, description: The job a duplicate copies. }
+        existing_name: { type: string, description: The name of that job. }
+        duplicate_action:
+          type: string
+          enum: [refuse, allow, pause, fail, backup]
+          description: >
+            The duplicate action taken. With refuse no job was added; with the
+            others a job was added and handled as the action says. Absent for a
+            link that repeats an earlier line of the list.
     SubmitResponse:
       type: object
       properties:
@@ -12009,6 +12410,57 @@ components:
           type: array
           items: { type: string }
           description: The supported parameters (q, season, ep, imdbid, tvdbid, ...).
+    ProwlarrSync:
+      type: object
+      required:
+        [
+          mode,
+          ok,
+          added,
+          updated,
+          disabled,
+          unchanged,
+          skipped_torrent,
+          skipped_manual,
+        ]
+      properties:
+        mode: { type: string, enum: [sync, search] }
+        at: { type: string, format: date-time }
+        ok: { type: boolean }
+        error:
+          {
+            type: string,
+            description: Why the last sync failed; Prowlarr's own message when it gave one.,
+          }
+        last_ok_at: { type: string, format: date-time }
+        added: { type: integer }
+        updated: { type: integer }
+        disabled:
+          {
+            type: integer,
+            description: Indexers switched off because Prowlarr switched them off or no longer has them.,
+          }
+        unchanged: { type: integer }
+        skipped_torrent:
+          {
+            type: integer,
+            description: Torrent indexers of Prowlarr left out until Torznab is supported.,
+          }
+        skipped_manual:
+          {
+            type: integer,
+            description: Usenet indexers of Prowlarr that an indexer added by hand already points at.,
+          }
+        result:
+          type: object
+          description: What the sync run by this request did; absent for a read.
+          properties:
+            added: { type: integer }
+            updated: { type: integer }
+            disabled: { type: integer }
+            unchanged: { type: integer }
+            skipped_torrent: { type: integer }
+            skipped_manual: { type: integer }
     Indexer:
       type: object
       required:
@@ -12053,7 +12505,28 @@ components:
         limit_day: { type: integer }
         enabled: { type: boolean }
         source:
-          { type: string, description: "`prowlarr` for an imported indexer." }
+          {
+            type: string,
+            description: "`prowlarr` for an indexer imported or synced from Prowlarr.",
+          }
+        managed:
+          type: boolean
+          description: >
+            A Prowlarr integration's sync owns the name, address and key
+            (GONZBD-245); the categories, limits and switch stay the user's. The
+            indexer cannot be deleted while it is managed. Absent in answers of
+            older releases.
+        managed_by:
+          {
+            type: string,
+            description: The id of the Prowlarr integration that manages it.,
+          }
+        disabled_reason:
+          {
+            type: string,
+            description: Why the sync switched it off,
+            for example removed in Prowlarr.,
+          }
         caps:
           nullable: true
           allOf:
@@ -12068,6 +12541,109 @@ components:
         last_request_at: { type: string, format: date-time }
         used_hour: { type: integer }
         used_day: { type: integer }
+    PasswordSource:
+      type: object
+      required: [id, name, kind, interval, enabled, count]
+      properties:
+        id: { type: string }
+        name: { type: string }
+        kind: { type: string, enum: [url, file] }
+        url:
+          type: string
+          description: The address without its query string, which shows as `?REDACTED`. Empty for a file.
+        path:
+          {
+            type: string,
+            description: "The file, relative to the config folder or absolute inside it. Empty for an address.",
+          }
+        header_name: { type: string }
+        header_value:
+          type: string
+          description: "`********` when a header value is stored, else empty. Never the value."
+        interval: { type: string, enum: [hourly, 6h, daily, weekly] }
+        enabled: { type: boolean }
+        count:
+          {
+            type: integer,
+            description: How many passwords the last good copy holds.,
+          }
+        fetched_at:
+          {
+            type: string,
+            format: date-time,
+            description: When the last good copy was fetched.,
+          }
+        attempted_at:
+          {
+            type: string,
+            format: date-time,
+            description: "The last try, good or not.",
+          }
+        last_error:
+          type: string
+          description: Why the last try failed, without the address's query string or any credential. Empty after a good one.
+    PasswordSourceInput:
+      type: object
+      required: [name, kind, interval]
+      properties:
+        name: { type: string, maxLength: 100 }
+        kind: { type: string, enum: [url, file] }
+        url:
+          {
+            type: string,
+            description: "An https address; with `?REDACTED` as shown it keeps the stored one.",
+          }
+        path: { type: string }
+        header_name:
+          {
+            type: string,
+            description: "A request header such as `Authorization` or `X-Token`; url sources only.",
+          }
+        header_value:
+          {
+            type: string,
+            description: Absent or masked keeps the stored value.,
+          }
+        interval: { type: string, enum: [hourly, 6h, daily, weekly] }
+        enabled: { type: boolean, description: On unless it says false. }
+    PasswordSources:
+      type: object
+      required: [sources, retry_encrypted, config_dir, max_entries, max_bytes]
+      properties:
+        sources:
+          type: array
+          items: { $ref: "#/components/schemas/PasswordSource" }
+        retry_encrypted: { type: boolean }
+        config_dir:
+          {
+            type: string,
+            description: The folder a file source must be inside.,
+          }
+        max_entries:
+          { type: integer, description: The most passwords one list may hold. }
+        max_bytes:
+          {
+            type: integer,
+            description: The largest list a source may answer with.,
+          }
+    PasswordSourcesRefresh:
+      type: object
+      properties:
+        refreshed: { type: integer }
+        failed: { type: integer }
+        added:
+          {
+            type: integer,
+            description: Passwords that were not in the previous copies.,
+          }
+        retried:
+          {
+            type: integer,
+            description: Jobs retried after the refresh (the retry switch).,
+          }
+        sources:
+          type: array
+          items: { $ref: "#/components/schemas/PasswordSource" }
     IndexerInput:
       type: object
       properties:
@@ -12441,7 +13017,8 @@ components:
         group:
           {
             type: string,
-            enum: [Media servers, "*arr apps", Home automation, Custom],
+            enum:
+              [Media servers, "*arr apps", Indexers, Home automation, Custom],
           }
         summary: { type: string }
         docs: { type: string }
@@ -12508,9 +13085,16 @@ components:
         integration_id: { type: string }
         integration_name: { type: string }
         kind: { type: string }
-        trigger: { type: string, description: A trigger, or "test". }
+        trigger:
+          {
+            type: string,
+            description: 'A trigger, "test" for a test or "sync" for a Prowlarr sync.',
+          }
         action:
-          { type: string, description: An action key, or "status" for a test. }
+          {
+            type: string,
+            description: 'An action key, "status" for a test or "sync" for a Prowlarr sync.',
+          }
         at: { type: string, format: date-time }
         attempt: { type: integer }
         status: { type: string, enum: [ok, retrying, failed, skipped] }

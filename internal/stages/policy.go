@@ -27,6 +27,9 @@ type Policy struct {
 	EncryptedAction string
 	// Unwanted are the extension rules checked after extraction.
 	Unwanted unwanted.Rules
+	// Opened, when set, is told which list password opened an archive, so it
+	// is tried first in its list from then on (GONZBD-235).
+	Opened func(ctx context.Context, password string)
 }
 
 // Encrypted archive actions, the values of settings.EncryptedContinue,

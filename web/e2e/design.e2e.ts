@@ -319,6 +319,17 @@ const screens: Screen[] = [
         "block",
       );
       await expect(p.getByText("bat", { exact: true })).toBeVisible();
+      // GONZBD-235: the password list sources, with no password or address query in sight.
+      await expect(
+        p.getByRole("heading", { name: "Password list sources" }),
+      ).toBeVisible();
+      await expect(
+        p.locator(".az-table__primary", { hasText: "Community list" }),
+      ).toBeVisible();
+      await expect(
+        p.getByText("https://lists.example/passwords.txt?REDACTED"),
+      ).toBeVisible();
+      await expect(p.getByText("the file does not exist")).toBeVisible();
     },
   },
   {
@@ -1671,6 +1682,24 @@ for (const theme of ["dark", "light"] as Theme[]) {
     ).toHaveCount(0);
     await audit(page);
     await shot(page, "mqtt-editor", theme);
+    await page.getByRole("button", { name: "Cancel" }).click();
+    // Prowlarr (GONZBD-245): an address, a key, a mode and a sync, no rules.
+    await page.getByRole("button", { name: "Edit Prowlarr" }).click();
+    await expect(page.getByLabel("Prowlarr address")).toHaveValue(
+      "http://prowlarr:9696",
+    );
+    await expect(page.getByLabel("API key")).toHaveValue("********");
+    await expect(page.getByLabel("Mode")).toHaveValue("sync");
+    await expect(
+      page.getByRole("button", { name: "Add a trigger" }),
+    ).toHaveCount(0);
+    await expect(
+      page.getByText(/Last sync .*: 2 added, 1 updated/),
+    ).toBeVisible();
+    await audit(page);
+    await shot(page, "prowlarr-editor", theme);
+    await page.getByRole("button", { name: "Sync now" }).click();
+    await expect(page.getByText(/Last sync .*: 1 added/)).toBeVisible();
     await page.getByRole("button", { name: "Cancel" }).click();
     // A custom webhook keeps its headers and secrets area.
     await page.getByRole("button", { name: "Edit Discord #downloads" }).click();

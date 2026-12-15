@@ -485,6 +485,9 @@ func (s *Set) extractOne(ctx context.Context, j job.Job, prog *extractProgress, 
 		if err == nil && res.OK {
 			fmt.Fprintf(log, "password %d from the password list opened %s\n", tried, name)
 			pw.password = cand
+			if pw.pol.Opened != nil {
+				pw.pol.Opened(ctx, cand)
+			}
 			if uerr := s.o.Jobs.Update(ctx, j.ID, job.Update{Password: &cand}); uerr != nil {
 				s.log.Warn("recording the password that opened the archive", "job", j.ID, "err", uerr)
 			}

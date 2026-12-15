@@ -140,6 +140,8 @@ type Service struct {
 	touched    map[string]time.Time // last use of each token written to the database
 	dummyOnce  sync.Once
 	dummy      string // a valid hash verified when the username is wrong, to equalise timing
+
+	pushActionState // the signing secret of push action tokens (GONZBD-239)
 }
 
 // dummyHash makes the timing-equalisation hash on first use, so start does not
@@ -326,6 +328,7 @@ func viewerMay(method, path string) bool {
 			path == "/api/v1/apikeys", strings.HasPrefix(path, "/api/v1/apikeys/"), path == "/api/v1/tokens",
 			strings.HasPrefix(path, "/api/v1/backup"), strings.HasPrefix(path, "/api/v1/import/"),
 			path == "/api/v1/fs/dirs", path == "/api/v1/settings/postprocess/passwords",
+			strings.HasPrefix(path, "/api/v1/settings/postprocess/password-sources"), // GONZBD-235: addresses, headers and subscribed passwords
 			strings.HasSuffix(path, "/password/reveal"), strings.HasSuffix(path, "/url/reveal"):
 			return false
 		}

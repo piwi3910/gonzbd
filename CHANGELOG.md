@@ -6,6 +6,70 @@ All notable changes to gonzbd are recorded here. The format follows
 
 ## [Unreleased]
 
+### Added
+
+- Buttons on web push notifications (GONZBD-239). A failed job's notification offers Retry and
+  Open, a finished job's Open and Remove from history (the history entry only; the output files
+  are never touched), and a queue paused by hand or on a timer offers Resume and Open. A tap
+  works with the app closed: the service worker posts a single-use token to the new
+  `POST /api/v1/push/actions` (no session needed; the token is the credential) and shows the
+  answer as a follow-up notification; a refusal opens the job instead. Tokens are HMAC-signed
+  with a secret sealed in backups, made for the user who subscribed the device, the device, one
+  target and one action, expire after 24 hours, work once, and the user's role is read again
+  when one is used (only admins act; a demoted or deleted user's tokens stop). Every action and
+  every refusal of a signed token is in the audit log and the activity log. Browsers without
+  notification actions (Safari, iOS, Firefox before 152) get the plain notification. A device
+  subscribed before this update gets no buttons until it is turned on again in Settings, Phone
+  and desktop app. Additive API: `POST /api/v1/push/actions`.
+- Add many links at once. Add NZBs has a "Link list" tab: paste links, one per line (up to 100),
+  or choose a .txt file, and each link becomes its own job, with the category, priority,
+  post-processing, password, output folder and "paused" choice applied to all of them. The result
+  lists every line: added (with its job), duplicate (with the duplicate action taken) or invalid
+  (with the reason); a bad line does not stop the others. Each link is fetched like a URL
+  submission (address policy, size and time limits, NZB validation, category aliases, the
+  duplicate action of the category), at most 4 at a time. Magnet links and .torrent links are
+  answered as "not supported yet". A link to the host of a saved indexer or Prowlarr (a Prowlarr
+  download link, say) may reach it on a private address like a search result, with the global
+  switch off; other private hosts stay blocked. Additive API: `POST /api/v1/jobs/links` (`links` or
+  `text`).
+- Prowlarr as a 3rd-party integration (GONZBD-245). Settings, 3rd-party integrations offers Prowlarr
+  with an address, an API key (sealed, masked) and a test that reads Prowlarr's system status and
+  indexer list. Mode **Sync indexers** adds, updates and switches off gonzbd's indexers to match
+  Prowlarr's enabled usenet indexers (Newznab address `{prowlarr}/{id}/api`), on save, hourly by
+  default and on Sync now; they are marked From Prowlarr, their name, address and key follow
+  Prowlarr, their categories and limits stay yours, one removed in Prowlarr is switched off with the
+  reason and never deleted, and indexers added by hand are never touched. Mode **Search through
+  Prowlarr** sends the Search page's searches to Prowlarr's `GET /api/v1/search` in one request and
+  shows the indexer each result came from; gonzbd's own indexers are not asked. Results add through
+  the normal URL submission. Prowlarr being down shows its own message and is logged once per
+  outage; a failed sync keeps the last good indexers. Torrent indexers are skipped until Torznab
+  (GONZBD-232). Additive API: `GET`/`POST /api/v1/integrations/{id}/sync`, the integration kind
+  `prowlarr`, `search`, `managed`, `managed_by` and `disabled_reason` in `GET /api/v1/indexers`, and
+  `offset` on `GET /api/v1/indexers/search`. A managed indexer's address, key and name are refused
+  by `PUT /api/v1/indexers/{id}` and it cannot be deleted (409). The one-off import stays.
+- Password list sources (GONZBD-235). Settings, Post-processing subscribes to lists of archive
+  passwords: an https address (optionally with a header such as a token) fetched through the
+  outbound proxy and its address rules, or a file in the config folder, each with a refresh
+  interval (hourly, every 6 hours, daily, weekly), a switch, "Refresh now", its last fetch, entry
+  count and last error. gonzbd ships no list address; `docs/passwords.example.txt` shows the
+  format (one password per line, `#` comments). A list is at most 1 MiB and 10,000 passwords; a
+  failed or refused refresh keeps the last good copy and adds one activity entry per source per
+  day. Passwords are tried in the order job, hand-kept list, subscribed lists, without
+  duplicates and with the ones that opened an archive before first in their list; the tries per
+  archive limit counts them all. The Scheduler has the action "Refresh password lists"
+  (`refresh_passwords`), and an optional switch retries, once, the jobs that failed with
+  `unpack.encrypted` or `unpack.password_missing` in the last 7 days after a refresh added
+  passwords. The addresses, headers and fetched passwords are secrets (redacted from logs,
+  diagnostics, the MCP server and API answers, sealed in encrypted backups). Additive API:
+  `/api/v1/settings/postprocess/password-sources` (list, add, change, remove, refresh, options),
+  the `refresh_passwords` schedule action, migration 0345.
+
+### Fixed
+
+- A settings pane no longer shows the old value after a save when the event stream reconnected
+  just before: the answer of a reload that began before the save is dropped. Seen as a switch that
+  jumped back to off in the About pane.
+
 ## [0.9.0] - 2026-12-15
 
 ### Added

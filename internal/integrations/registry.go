@@ -25,7 +25,7 @@ const (
 	GroupCustom = "Custom"
 )
 
-var groupOrder = []string{GroupMedia, GroupArr, GroupHome, GroupCustom}
+var groupOrder = []string{GroupMedia, GroupArr, GroupIndexers, GroupHome, GroupCustom}
 
 // Option is one choice of a select field.
 type Option struct {

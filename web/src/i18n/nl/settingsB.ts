@@ -505,6 +505,16 @@ export const nlSettingsB = {
   "settings.push.needsHttps":
     "Push heeft HTTPS nodig (of localhost). Open gonzbd via HTTPS om het in te schakelen.",
   "settings.push.unsupported": "Deze browser ondersteunt geen webpush.",
+  "push.action.open": "Openen",
+  "push.action.remove": "Uit geschiedenis halen",
+  "push.action.resume": "Hervatten",
+  "push.action.retry": "Opnieuw",
+  "push.result.remove":
+    "{name} is uit de geschiedenis gehaald. De bestanden blijven staan.",
+  "push.result.resume": "Downloads hervat.",
+  "push.result.retry": "{name} staat weer in de wachtrij.",
+  "push.result.unreachable":
+    "gonzbd is niet bereikbaar. Open de app om het opnieuw te proberen.",
   "settings.quotaAlerts.alertAt": "Melden bij",
   "settings.quotaAlerts.alertAt.hint":
     "Percentage van het quotum van een server, gescheiden door komma's (1 tot 100, maximaal zes)",

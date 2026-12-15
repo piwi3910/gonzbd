@@ -512,6 +512,13 @@ export function baseRoutes(): Record<string, unknown> {
     "POST /api/v1/storage/check": ({ init }: { init?: RequestInit }) =>
       check(String(JSON.parse(String(init?.body)).path)),
     "GET /api/v1/settings/postprocess": postprocess,
+    "GET /api/v1/settings/postprocess/password-sources": {
+      sources: [],
+      retry_encrypted: false,
+      config_dir: "/config",
+      max_entries: 10000,
+      max_bytes: 1048576,
+    },
     "GET /api/v1/settings/watch": watch,
     "GET /api/v1/settings/backup": {
       nightly_at: "12:00",

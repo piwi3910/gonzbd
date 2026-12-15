@@ -145,6 +145,63 @@ A quota warning used to arrive under **Server down**. The update that added
 **Server quota** subscribed every channel, webhook and web push that listened for
 **Server down** to it as well, so none of them loses the warning.
 
+### Buttons on web push notifications
+
+A web push can carry buttons, so a phone or desktop notification can fix a job without opening
+the app. What is offered depends on the event:
+
+| Event                                | Buttons                   | What the button does                                                                                                                          |
+| ------------------------------------ | ------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------- |
+| Job failed                           | Retry, Open               | Queues the failed job again, as **Retry** on the job does.                                                                                    |
+| Job completed                        | Open, Remove from history | Removes the job's entry from the history. The output files stay: a notification never deletes output. The job is no longer listed in History. |
+| Queue paused (by hand or on a timer) | Resume, Open              | Resumes downloads. A pause from a schedule rule or vacation mode is on purpose, so it has no button.                                          |
+| Disk below threshold, Server quota   | none                      | "Resume anyway" below the free-space margin and downloading past a quota are decisions to make with the numbers in view.                      |
+
+Open shows the job (or the activity log, for the queue) in the app, as tapping the notification does. A job held for a
+missing archive password has no push event, so it has no button.
+
+**How it is made safe.** Every button except Open carries a token. It is inside the encrypted push
+payload, so only the device it was sent to can read it. A token is signed (HMAC-SHA256) with a
+server secret that is stored with the settings and sealed in backups like the other secrets, and it
+names
+
+- the user who turned push on on that device (Settings, Phone and desktop app),
+- that device (remove the device and its buttons stop working),
+- one target, a job or the queue, and one action,
+- an expiry: 24 hours after the push was made, the time a push service keeps an undelivered push,
+- a random id. The id is stored when the token is used, so a token works once; the stored ids are
+  dropped after the tokens expire.
+
+The service worker posts the token to `POST /api/v1/push/actions`. The call needs no cookie or key
+(the token is the credential), so it works with the app closed. The role of the user is read again
+at that moment: only an admin may act, so a viewer is never offered a button, and a user who was
+demoted or deleted after the push was sent is refused. The result shows as a follow-up
+notification that replaces the original. A token that expired, was used already, whose job has
+moved on (a retry of a job that is no longer failed) or whose user may no longer act is refused,
+and the notification then opens the job instead. A device that subscribed before buttons existed
+has no user on record and gets plain notifications until push is turned on again on it.
+
+Each action and each refusal of a signed token is written to the audit log with the user, the
+target, the device name and the result, and shows in the activity log (Audit tab) as "Job retried
+from a notification", "Job removed from the history from a notification", "Downloads resumed from
+a notification" or "Notification action refused". A token with a bad signature is refused with 401
+and leaves no entry, because anyone who can reach the server can send one.
+
+**Browser support.** Buttons use notification actions, which the service worker feature-tests
+(`Notification.maxActions`). Per the MDN browser compatibility data:
+
+| Browser                         | Buttons                                                                     |
+| ------------------------------- | --------------------------------------------------------------------------- |
+| Chrome, Edge (desktop, Android) | yes (Chrome 48, Edge 18); at most the number the browser reports, usually 2 |
+| Firefox (desktop, Android)      | from version 152                                                            |
+| Safari (macOS), Safari on iOS   | no                                                                          |
+| Android WebView                 | no                                                                          |
+
+Where the browser has no actions, the notification has no buttons and a tap opens the job, as
+before. The texts of the buttons and of the follow-up are in the language of the interface; the page
+hands them to the service worker when it starts, when push is turned on and when the language
+changes, and the worker uses English until it has them.
+
 ## Messages
 
 Each message has a title, a body and, when the public address of gonzbd is set

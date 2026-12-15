@@ -314,7 +314,7 @@ func TestIntegrationValidation(t *testing.T) {
 	kinds := map[string]bool{}
 	for _, a := range Schema() {
 		kinds[a.Kind] = true
-		if a.Label == "" || a.Group == "" || a.Summary == "" || (len(a.Actions) == 0 && a.Kind != KindMQTT) {
+		if a.Label == "" || a.Group == "" || a.Summary == "" || (len(a.Actions) == 0 && a.Kind != KindMQTT && a.Kind != KindProwlarr) {
 			t.Errorf("incomplete schema entry %+v", a)
 		}
 		for _, act := range a.Actions {
