@@ -117,4 +117,41 @@ export const add = {
   "add.advanced.startPaused": "Start paused",
   "add.advanced.startPaused.hint":
     "The jobs wait in the queue until you resume them",
+  "add.tabs.links": "Link list",
+  "add.links.label": "Links",
+  "add.links.hint":
+    "One http or https link per line, up to {max}. Blank lines and lines starting with # are skipped. Each link becomes its own job, with the options below for all of them.",
+  "add.links.file": "Choose a .txt file",
+  "add.links.file.aria": "Text file with links",
+  "add.links.fileTooLarge": "That file is too large for a list of links.",
+  "add.links.fileUnreadable": "The file could not be read.",
+  "add.links.count": "{count, plural, one {# link} other {# links}}",
+  "add.links.tooMany":
+    "{count} links; a list takes at most {max}. Split it in two.",
+  "add.links.description.empty": "Paste links or choose a .txt file",
+  "add.links.description.ready":
+    "{count, plural, one {# link} other {# links}} ready",
+  "add.links.description.working":
+    "Fetching and checking {count, plural, one {# link} other {# links}}…",
+  "add.links.description.done": "{added} added, {skipped} skipped",
+  "add.links.addCount": "{count, plural, one {Add # link} other {Add # links}}",
+  "add.links.adding": "Adding…",
+  "add.links.back": "Back to the list",
+  "add.links.done": "Done",
+  "add.links.result.aria": "Result per link",
+  "add.links.summary":
+    "{added, plural, =0 {Nothing was added} one {# job added} other {# jobs added}}; {skipped, plural, =0 {no line skipped} one {# line skipped} other {# lines skipped}} ({duplicates} duplicate, {invalid} invalid, {unsupported} not supported yet).",
+  "add.links.status.added": "Added",
+  "add.links.status.duplicate": "Skipped, duplicate",
+  "add.links.status.duplicateAdded": "Added, duplicate",
+  "add.links.status.invalid": "Invalid",
+  "add.links.status.unsupported": "Not supported yet",
+  "add.links.unsupportedHint":
+    "Magnet links and torrent files are not supported yet; only NZB links are.",
+  "add.links.dup.repeat": "The same link as an earlier line",
+  "add.links.dup.refuse": "Skipped: a copy of {name}",
+  "add.links.dup.allow": "Added anyway: a copy of {name}",
+  "add.links.dup.pause": "Added paused: a copy of {name}",
+  "add.links.dup.fail": "Added as failed: a copy of {name}",
+  "add.links.dup.backup": "Added as a backup of {name}",
 } as const;

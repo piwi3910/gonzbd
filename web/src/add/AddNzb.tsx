@@ -34,24 +34,30 @@ import {
   dupSentence,
   fetchCategories,
   healthText,
+  linkLines,
   MAX_ITEMS,
+  MAX_LINK_FILE_BYTES,
+  MAX_LINKS,
   postProcessOptions,
   ppWords,
   priorityOptions,
   serverOrder,
   smartNote,
   submitAll,
+  submitLinks,
   type CheckItem,
   type DupAction,
   type HealthItem,
   type ItemOptions,
+  type LinkListResult,
   type Source,
 } from "./actions.ts";
+import { LinkResults } from "./LinkResults.tsx";
 import { ForecastBadge, ForecastReasons } from "../forecast/ForecastView.tsx";
 import "./add.css";
 import { PathInput } from "../ui/PathInput.tsx";
 
-type Tab = "upload" | "url" | "paste";
+type Tab = "upload" | "url" | "paste" | "links";
 
 interface Entry {
   id: number;
@@ -155,6 +161,9 @@ export function AddNzb({
   const [urlError, setUrlError] = useState("");
   const [pasteName, setPasteName] = useState("");
   const [pasteText, setPasteText] = useState("");
+  const [linkText, setLinkText] = useState("");
+  const [linkResult, setLinkResult] = useState<LinkListResult | null>(null);
+  const linkFile = useRef<HTMLInputElement>(null);
   const input = useRef<HTMLInputElement>(null);
   // Health checks of the files still running; they stop with the dialog.
   const healthAbort = useRef<AbortController | null>(null);
@@ -164,6 +173,11 @@ export function AddNzb({
     healthAbort.current = null;
   }, [open]);
   useEffect(() => () => healthAbort.current?.abort(), []);
+  useEffect(() => {
+    if (open) return;
+    setLinkResult(null);
+    setLinkText("");
+  }, [open]);
 
   useEffect(() => {
     // Where the custom output folder lives; without it the hint is generic.
@@ -350,6 +364,49 @@ export function AddNzb({
     addFiles([new File([text], `${name}.nzb`, { type: "application/x-nzb" })]);
   }
 
+  // A .txt file of links is read here, in the browser, into the list's text.
+  async function onLinkFile(e: ChangeEvent<HTMLInputElement>) {
+    const file = e.target.files?.[0];
+    e.target.value = "";
+    if (!file) return;
+    setError("");
+    if (file.size > MAX_LINK_FILE_BYTES) {
+      setError(t("add.links.fileTooLarge"));
+      return;
+    }
+    try {
+      const text = await file.text();
+      setLinkText(
+        (cur) => (cur.trim() ? cur.replace(/\s*$/, "\n") : "") + text,
+      );
+    } catch {
+      setError(t("add.links.fileUnreadable"));
+    }
+  }
+
+  async function submitLinkList(startPaused: boolean) {
+    if (links.length === 0 || linksOver || busy) return;
+    setBusy(true);
+    setError("");
+    try {
+      const result = await submitLinks(linkText, {
+        category,
+        priority: priority === null ? undefined : Number(priority),
+        post_process: pp === "" ? undefined : Number(pp),
+        password,
+        output_dir: outputDir.trim(),
+        start_paused: startPaused || paused,
+      });
+      setLinkResult(result);
+      if (result.ids.length > 0)
+        onAdded(result.ids.length, startPaused || paused);
+    } catch (e) {
+      setError(describe(e));
+    } finally {
+      setBusy(false);
+    }
+  }
+
   const dups = entries.filter((e) => duplicates(e) && !e.force);
   const forced = entries.filter((e) => duplicates(e) && e.force);
   const toSend = entries.filter(sendable);
@@ -359,12 +416,30 @@ export function AddNzb({
     0,
   );
 
-  const description = useMemo(() => {
+  const links = linkLines(linkText);
+  const linkCount = links.length;
+  const linkMode = tab === "links";
+  const linksOver = links.length > MAX_LINKS;
+
+  const linkDescription = (() => {
+    if (linkResult)
+      return t("add.links.description.done", {
+        added: linkResult.ids.length,
+        skipped: linkResult.items.filter((i) => !i.id).length,
+      });
+    if (busy) return t("add.links.description.working", { count: linkCount });
+    return linkCount === 0
+      ? t("add.links.description.empty")
+      : t("add.links.description.ready", { count: linkCount });
+  })();
+
+  const fileDescription = useMemo(() => {
     if (entries.length === 0) return t("add.dialog.descriptionEmpty");
     if (checking) return t("add.dialog.checking");
     const n = entries.filter((e) => !e.check?.error).length;
     return t("add.dialog.ready", { count: n, size: formatBytes(totalBytes) });
   }, [entries, checking, totalBytes]);
+  const description = linkMode ? linkDescription : fileDescription;
 
   const choices = categories.filter((c) => c.name !== "*");
   const catOptions = (inherit: string) => [
@@ -432,6 +507,7 @@ export function AddNzb({
           { id: "upload", label: t("add.tabs.upload") },
           { id: "url", label: t("add.tabs.url") },
           { id: "paste", label: t("add.tabs.paste") },
+          { id: "links", label: t("add.tabs.links") },
         ]}
         value={tab}
         onChange={(id) => setTab(id as Tab)}
@@ -515,6 +591,55 @@ export function AddNzb({
           </Button>
         </div>
       )}
+      {tab === "links" &&
+        (linkResult ? (
+          <LinkResults result={linkResult} />
+        ) : (
+          <div className="gz-add-pane">
+            <Textarea
+              label={t("add.links.label")}
+              mono
+              rows={6}
+              placeholder="https://indexer.example/getnzb/…"
+              value={linkText}
+              disabled={busy}
+              error={
+                linksOver
+                  ? t("add.links.tooMany", {
+                      count: links.length,
+                      max: MAX_LINKS,
+                    })
+                  : undefined
+              }
+              hint={
+                linksOver ? undefined : t("add.links.hint", { max: MAX_LINKS })
+              }
+              onChange={(e) => setLinkText(e.target.value)}
+            />
+            <span className="gz-add-linkbar">
+              <Button
+                variant="secondary"
+                size="sm"
+                icon="file-text"
+                disabled={busy}
+                onClick={() => linkFile.current?.click()}
+              >
+                {t("add.links.file")}
+              </Button>
+              <input
+                ref={linkFile}
+                type="file"
+                accept=".txt,text/plain"
+                hidden
+                onChange={(e) => void onLinkFile(e)}
+                aria-label={t("add.links.file.aria")}
+              />
+              <span className="gz-add-sub" aria-live="polite">
+                {t("add.links.count", { count: links.length })}
+              </span>
+            </span>
+          </div>
+        ))}
     </>
   );
 
@@ -527,31 +652,60 @@ export function AddNzb({
       width={640}
       className="gz-add"
       actions={
-        <>
-          <Button variant="ghost" disabled={busy} onClick={onClose}>
-            {t("common.cancel")}
-          </Button>
-          <Button
-            variant="secondary"
-            icon="pause"
-            disabled={busy || checking || toSend.length === 0}
-            onClick={() => void submit(true)}
-          >
-            {t("add.dialog.addPaused")}
-          </Button>
-          <Button
-            icon="plus"
-            disabled={busy || checking || toSend.length === 0}
-            onClick={() => void submit(false)}
-          >
-            {t("add.dialog.addCount", { count: toSend.length })}
-          </Button>
-        </>
+        linkMode && linkResult ? (
+          <>
+            <Button variant="ghost" onClick={() => setLinkResult(null)}>
+              {t("add.links.back")}
+            </Button>
+            <Button icon="check" onClick={onClose}>
+              {t("add.links.done")}
+            </Button>
+          </>
+        ) : (
+          <>
+            <Button variant="ghost" disabled={busy} onClick={onClose}>
+              {t("common.cancel")}
+            </Button>
+            <Button
+              variant="secondary"
+              icon="pause"
+              disabled={
+                busy ||
+                (linkMode
+                  ? links.length === 0 || linksOver
+                  : checking || toSend.length === 0)
+              }
+              onClick={() =>
+                void (linkMode ? submitLinkList(true) : submit(true))
+              }
+            >
+              {t("add.dialog.addPaused")}
+            </Button>
+            <Button
+              icon="plus"
+              disabled={
+                busy ||
+                (linkMode
+                  ? links.length === 0 || linksOver
+                  : checking || toSend.length === 0)
+              }
+              onClick={() =>
+                void (linkMode ? submitLinkList(false) : submit(false))
+              }
+            >
+              {linkMode
+                ? busy
+                  ? t("add.links.adding")
+                  : t("add.links.addCount", { count: links.length })
+                : t("add.dialog.addCount", { count: toSend.length })}
+            </Button>
+          </>
+        )
       }
     >
       {sources}
 
-      {entries.length > 0 && (
+      {!linkMode && entries.length > 0 && (
         <ul className="gz-add-list" aria-label={t("add.list.aria")}>
           {entries.map((e) => (
             <li key={e.id} className="gz-add-row">
@@ -732,7 +886,7 @@ export function AddNzb({
         </ul>
       )}
 
-      {dups.length > 0 && (
+      {!linkMode && dups.length > 0 && (
         <Alert
           tone="warn"
           title={t("add.dups.title", { count: dups.length })}
@@ -763,7 +917,7 @@ export function AddNzb({
           )}
         </Alert>
       )}
-      {dups.length === 0 && forced.length > 0 && (
+      {!linkMode && dups.length === 0 && forced.length > 0 && (
         <Alert
           tone="info"
           title={t("add.forced.title", { count: forced.length })}
@@ -788,86 +942,95 @@ export function AddNzb({
         </Alert>
       )}
 
-      <div className="gz-add-grid">
-        <Select
-          label={t("add.form.category")}
-          options={[
-            { value: "", label: t("add.form.categoryAuto") },
-            ...choices.map((c) => ({ value: c.name, label: c.name })),
-          ]}
-          value={category}
-          hint={t("add.form.categoryHint")}
-          onChange={(e) => setCategory(e.target.value)}
-        />
-        <Select
-          label={t("add.form.postProcessing")}
-          options={[{ value: "", label: ppDefault }, ...postProcessOptions()]}
-          value={pp}
-          onChange={(e) => setPp(e.target.value)}
-        />
-      </div>
-      <div className="gz-add-prio">
-        <span>{t("add.form.priority")}</span>
-        <SegmentedControl
-          options={priorityOptions()}
-          value={priority ?? "0"}
-          onChange={setPriority}
-          block
-          aria-label={t("add.form.priority")}
-        />
-      </div>
-      <Input
-        label={t("add.form.password")}
-        type="password"
-        autoComplete="off"
-        placeholder={t("add.form.password.placeholder")}
-        hint={t("add.form.password.hint", { tag: "{{password}}" })}
-        value={password}
-        onChange={(e) => setPassword(e.target.value)}
-      />
-      <Accordion
-        items={[
-          {
-            id: "adv",
-            title: t("add.advanced.title"),
-            icon: "sliders-horizontal",
-            meta: t("add.advanced.meta", { count: advancedCount }),
-            content: (
-              <div className="gz-add-adv">
-                <Input
-                  label={t("add.advanced.rename")}
-                  value={rename}
-                  disabled={toSend.length > 1}
-                  hint={
-                    toSend.length > 1
-                      ? t("add.advanced.renameMany")
-                      : t("add.advanced.renameOne")
-                  }
-                  onChange={(e) => setRename(e.target.value)}
-                />
-                <PathInput
-                  label={t("add.advanced.outputDir")}
-                  base={completeDir || undefined}
-                  value={outputDir}
-                  placeholder={t("add.advanced.outputDir.placeholder")}
-                  hint={
-                    completeDir
-                      ? t("add.advanced.outputDirUnder", { dir: completeDir })
-                      : t("add.advanced.outputDirUnderComplete")
-                  }
-                  onChange={(e) => setOutputDir(e.target.value)}
-                />
-                <Switch
-                  label={t("add.advanced.startPaused")}
-                  hint={t("add.advanced.startPaused.hint")}
-                  checked={paused}
-                  onChange={(e) => setPaused(e.target.checked)}
-                />
-              </div>
-            ),
-          },
-        ]}
-      />
+      {!(linkMode && linkResult) && (
+        <>
+          <div className="gz-add-grid">
+            <Select
+              label={t("add.form.category")}
+              options={[
+                { value: "", label: t("add.form.categoryAuto") },
+                ...choices.map((c) => ({ value: c.name, label: c.name })),
+              ]}
+              value={category}
+              hint={t("add.form.categoryHint")}
+              onChange={(e) => setCategory(e.target.value)}
+            />
+            <Select
+              label={t("add.form.postProcessing")}
+              options={[
+                { value: "", label: ppDefault },
+                ...postProcessOptions(),
+              ]}
+              value={pp}
+              onChange={(e) => setPp(e.target.value)}
+            />
+          </div>
+          <div className="gz-add-prio">
+            <span>{t("add.form.priority")}</span>
+            <SegmentedControl
+              options={priorityOptions()}
+              value={priority ?? "0"}
+              onChange={setPriority}
+              block
+              aria-label={t("add.form.priority")}
+            />
+          </div>
+          <Input
+            label={t("add.form.password")}
+            type="password"
+            autoComplete="off"
+            placeholder={t("add.form.password.placeholder")}
+            hint={t("add.form.password.hint", { tag: "{{password}}" })}
+            value={password}
+            onChange={(e) => setPassword(e.target.value)}
+          />
+          <Accordion
+            items={[
+              {
+                id: "adv",
+                title: t("add.advanced.title"),
+                icon: "sliders-horizontal",
+                meta: t("add.advanced.meta", { count: advancedCount }),
+                content: (
+                  <div className="gz-add-adv">
+                    <Input
+                      label={t("add.advanced.rename")}
+                      value={rename}
+                      disabled={linkMode || toSend.length > 1}
+                      hint={
+                        linkMode || toSend.length > 1
+                          ? t("add.advanced.renameMany")
+                          : t("add.advanced.renameOne")
+                      }
+                      onChange={(e) => setRename(e.target.value)}
+                    />
+                    <PathInput
+                      label={t("add.advanced.outputDir")}
+                      base={completeDir || undefined}
+                      value={outputDir}
+                      placeholder={t("add.advanced.outputDir.placeholder")}
+                      hint={
+                        completeDir
+                          ? t("add.advanced.outputDirUnder", {
+                              dir: completeDir,
+                            })
+                          : t("add.advanced.outputDirUnderComplete")
+                      }
+                      onChange={(e) => setOutputDir(e.target.value)}
+                    />
+                    <Switch
+                      label={t("add.advanced.startPaused")}
+                      hint={t("add.advanced.startPaused.hint")}
+                      checked={paused}
+                      onChange={(e) => setPaused(e.target.checked)}
+                    />
+                  </div>
+                ),
+              },
+            ]}
+          />
+        </>
+      )}
     </Modal>
   );
 }

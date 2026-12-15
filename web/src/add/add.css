@@ -169,6 +169,25 @@
     justify-self: start;
   }
 }
+/* Link list tab and its result. */
+.gz-add-linkbar {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+.gz-add-res-sum {
+  margin: 0;
+  font-size: 12px;
+  color: var(--az-text-2);
+}
+.gz-add-res-detail {
+  white-space: normal;
+  overflow-wrap: anywhere;
+}
+.gz-add-res-detail a {
+  color: inherit;
+  text-decoration: underline;
+}
 .gz-add-pick[hidden] {
   display: none;
 }

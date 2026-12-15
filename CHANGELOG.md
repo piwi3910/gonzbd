@@ -21,6 +21,14 @@ All notable changes to gonzbd are recorded here. The format follows
   notification actions (Safari, iOS, Firefox before 152) get the plain notification. A device
   subscribed before this update gets no buttons until it is turned on again in Settings, Phone
   and desktop app. Additive API: `POST /api/v1/push/actions`.
+- Add many links at once. Add NZBs has a "Link list" tab: paste links, one per line (up to 100),
+  or choose a .txt file, and each link becomes its own job, with the category, priority,
+  post-processing, password, output folder and "paused" choice applied to all of them. The result
+  lists every line: added (with its job), duplicate (with the duplicate action taken) or invalid
+  (with the reason); a bad line does not stop the others. Each link is fetched like a URL
+  submission (address policy, size and time limits, NZB validation, category aliases, the
+  duplicate action of the category), at most 4 at a time. Magnet links and .torrent links are
+  answered as "not supported yet". Additive API: `POST /api/v1/jobs/links` (`links` or `text`).
 
 ### Fixed
 

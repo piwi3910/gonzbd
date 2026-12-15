@@ -257,3 +257,65 @@ export function dupSentence(
   }
   return t("add.dup.matchesQueue", { name, job: m.job.name, how });
 }
+
+/** Most links one list takes (the server refuses more). */
+export const MAX_LINKS = 100;
+
+/** Largest .txt file read into the list; a list of 100 links is a few KiB. */
+export const MAX_LINK_FILE_BYTES = 256 * 1024;
+
+/** The links of a list text: one per line, blank and # lines left out. */
+export function linkLines(text: string): string[] {
+  return text
+    .replace(/^﻿/, "")
+    .split(/\r?\n/)
+    .map((l) => l.trim())
+    .filter((l) => l !== "" && !l.startsWith("#"));
+}
+
+export type LinkStatus = "added" | "duplicate" | "invalid" | "unsupported";
+
+/** What happened to one link of a list, as POST /api/v1/jobs/links answers it. */
+export interface LinkItem {
+  line: number;
+  url: string;
+  status: LinkStatus;
+  id?: string;
+  name?: string;
+  category?: string;
+  reason?: string;
+  existing_id?: string;
+  existing_name?: string;
+  duplicate_action?: DupAction;
+}
+
+export interface LinkListResult {
+  items: LinkItem[];
+  added: number;
+  duplicates: number;
+  invalid: number;
+  unsupported: number;
+  ids: string[];
+  max: number;
+}
+
+export interface LinkListOptions {
+  category?: string;
+  priority?: number;
+  post_process?: number;
+  password?: string;
+  output_dir?: string;
+  start_paused?: boolean;
+}
+
+/** One request for the whole list; each link becomes its own job. */
+export function submitLinks(text: string, o: LinkListOptions) {
+  const body: Record<string, unknown> = { text };
+  if (o.category) body.category = o.category;
+  if (o.priority !== undefined) body.priority = o.priority;
+  if (o.post_process !== undefined) body.post_process = o.post_process;
+  if (o.password) body.password = o.password;
+  if (o.output_dir) body.output_dir = o.output_dir;
+  if (o.start_paused) body.start_paused = true;
+  return api<LinkListResult>("/api/v1/jobs/links", { method: "POST", body });
+}

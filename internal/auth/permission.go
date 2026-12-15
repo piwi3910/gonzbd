@@ -237,9 +237,9 @@ func WithLevel(ctx context.Context, l Level) context.Context {
 	return context.WithValue(ctx, levelKey{}, l)
 }
 
-// addEndpoint is a call that adds jobs: the submission and the two checks a client makes first.
+// addEndpoint is a call that adds jobs: the submission, a list of links and the two checks a client makes first.
 func addEndpoint(method, path string) bool {
-	return method == http.MethodPost && (path == "/api/v1/jobs" || path == "/api/v1/jobs/check-duplicates" || path == "/api/v1/jobs/check-health")
+	return method == http.MethodPost && (path == "/api/v1/jobs" || path == "/api/v1/jobs/check-duplicates" || path == "/api/v1/jobs/check-health" || path == "/api/v1/jobs/links")
 }
 
 // keyAllows reports whether a per-app key of the scope may make the call. Scopes map like this:
