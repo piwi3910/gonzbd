@@ -14,6 +14,19 @@ All notable changes to gonzbd are recorded here. The format follows
 
 ### Added
 
+- Precise failure reasons (GONZBD-206). A failed job records one reason from a closed set of
+  stable codes (`download.articles_missing`, `repair.insufficient`, `unpack.password_missing`,
+  `unpack.disk_full`, `publish.plugin_refused` and more) with its parameters, stored on the job.
+  The native API adds `failure: {code, params, text}` to a job (and `failure.detail` to a
+  history row's `failure`); `explanation` and the older `failure.code` keep their text. The
+  `fail_message` of the SABnzbd history slot is now SABnzbd's own wording followed by the code
+  in brackets, for example `Unpacking failed, archive requires a password
+[unpack.password_missing]`; the three disk-full codes send SABnzbd's exact phrase
+  `Unpacking failed, write error or disk is full?`, which Sonarr and Radarr show as a warning
+  instead of blocklisting the release. The history details show the reason in English and
+  Dutch. The Sonarr and Radarr suite (`test/arr`) now fails three releases with three codes
+  and checks that the apps mark the download failed, blocklist it and search again. The codes
+  are in the new [troubleshooting page](docs/troubleshooting.md).
 - First-party plugins (GONZBD-200, GONZBD-ADR-16), in `plugins/<id>/`, packaged by
   `make plugins` into `plugins/dist/` and listed in the first-party catalogue
   `plugins/catalogue.json`: _Indexer link for failed jobs_ (JavaScript; a panel in the

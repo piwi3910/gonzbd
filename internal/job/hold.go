@@ -50,7 +50,7 @@ func (r *Repo) Hold(ctx context.Context, id, kind, reason string) error {
 		}
 		now := ts(r.now())
 		if _, err := tx.ExecContext(ctx,
-			`UPDATE jobs SET state = ?, explanation = ?, updated_at = ?, failure_code = '', hold = ? WHERE id = ?`,
+			`UPDATE jobs SET state = ?, explanation = ?, updated_at = ?, failure_code = '', reason_code = '', reason_params = '', hold = ? WHERE id = ?`,
 			string(Paused), reason, now, kind, id); err != nil {
 			return err
 		}

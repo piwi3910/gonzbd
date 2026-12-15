@@ -3,6 +3,7 @@ package arr
 import (
 	"crypto/rand"
 	"encoding/hex"
+	"encoding/json"
 	"fmt"
 	"net/http"
 	"net/http/cookiejar"
@@ -30,6 +31,12 @@ const (
 	chkImported = "completed download imported"
 	chkBroken   = "broken release grabbed"
 	chkFailed   = "failed download detected"
+	// The per-reason checks (GONZBD-206): the application marks the download
+	// failed with the reason code in its message, blocklists the release and
+	// searches again. The text after the code is the reason.
+	chkReason  = "failed download carries the reason code "
+	chkAgain   = "new search triggered after the failure of the release with reason "
+	chkBlocked = "failed release blocklisted, reason "
 )
 
 type flow struct {
@@ -50,6 +57,9 @@ type flow struct {
 	// libraryID is the series id (Sonarr) or the id of the good movie (Radarr).
 	libraryID int
 	episodeID int // Sonarr: episode S01E01
+	// itemIDs maps what a failing release is for (an episode number for Sonarr,
+	// a TMDB id for Radarr) to the application's id of that episode or movie.
+	itemIDs map[int]int
 }
 
 func (e *env) runApp(t *testing.T, spec appSpec, app *results.App) {
@@ -72,10 +82,23 @@ func (e *env) runApp(t *testing.T, spec appSpec, app *results.App) {
 	f.must(chkProgress, err)
 	f.must(chkImported, f.waitImported(spec.good, dlID))
 
-	// A broken release: an article is gone and there is no PAR2, so the job
-	// fails and the application must notice.
-	f.must(chkBroken, f.push(spec.broken))
-	f.must(chkFailed, f.waitHistory(spec.broken, "", "downloadFailed"))
+	// Releases that fail in different ways. The application must mark each
+	// failed, show gonzbd's reason code in its message, blocklist the release
+	// and search again for the same episode or movie ("redownload failed" is
+	// on). The first has an article gone and no PAR2 to repair it with.
+	for i, fl := range spec.failing {
+		base := f.maxCommandID()
+		if i == 0 {
+			f.must(chkBroken, f.push(fl.title))
+			f.must(chkFailed, f.waitHistory(fl.title, "", "downloadFailed"))
+		} else {
+			f.must("release grabbed that fails with "+fl.code, f.push(fl.title))
+			f.must("failed download detected, reason "+fl.code, f.waitHistory(fl.title, "", "downloadFailed"))
+		}
+		f.must(chkReason+fl.code, f.checkReasonCode(fl))
+		f.must(chkBlocked+fl.code, f.checkBlocklisted(fl))
+		f.must(chkAgain+fl.code, f.waitSearchAgain(fl, base))
+	}
 }
 
 // check records the outcome of one assertion and fails the test (but goes on)
@@ -174,6 +197,11 @@ func (f *flow) startGonzbd() error {
 	}
 	if err := ui.do("POST", "/api/v1/servers/"+created.ID+"/test", nil, nil); err != nil {
 		return fmt.Errorf("test Usenet server: %w", err)
+	}
+	// A job with an unwanted file fails on intake (reason unpack.unwanted_extension).
+	var pp map[string]any
+	if err := ui.do("PUT", "/api/v1/settings/postprocess", json.RawMessage(unwantedPutBody), &pp); err != nil {
+		return fmt.Errorf("set the unwanted extension list: %w", err)
 	}
 	// The app is configured with this category; gonzbd must list it.
 	if err := ui.do("PUT", "/api/v1/categories/"+f.spec.category, map[string]any{
@@ -378,7 +406,8 @@ func (f *flow) addSeries(profile int) error {
 	}
 	f.libraryID = added.ID
 	// The episode list is filled by an asynchronous refresh.
-	return poll(3*time.Minute, 3*time.Second, "episodes S01E01 and S01E02 to be monitored", func() (bool, error) {
+	f.itemIDs = map[int]int{}
+	return poll(3*time.Minute, 3*time.Second, "episodes S01E01 to S01E04 to be monitored", func() (bool, error) {
 		var eps []struct {
 			ID        int  `json:"id"`
 			Season    int  `json:"seasonNumber"`
@@ -390,19 +419,22 @@ func (f *flow) addSeries(profile int) error {
 		}
 		monitored := 0
 		for _, ep := range eps {
-			if ep.Season == 1 && (ep.Number == 1 || ep.Number == 2) && ep.Monitored {
+			if ep.Season == 1 && ep.Number >= 1 && ep.Number <= 4 && ep.Monitored {
 				monitored++
+				f.itemIDs[ep.Number] = ep.ID
 				if ep.Number == 1 {
 					f.episodeID = ep.ID
 				}
 			}
 		}
-		return monitored == 2, nil
+		return monitored == 4, nil
 	})
 }
 
 func (f *flow) addMovies(profile int) error {
-	for i, tmdb := range []int{10378, 45745} { // Big Buck Bunny (good), Sintel (broken)
+	f.itemIDs = map[int]int{}
+	// Big Buck Bunny (good), then the movies of the failing releases.
+	for i, tmdb := range []int{10378, 45745, 603, 550} {
 		m, err := f.lookup(fmt.Sprintf("/api/v3/movie/lookup?term=tmdb:%d", tmdb))
 		if err != nil {
 			return err
@@ -421,6 +453,7 @@ func (f *flow) addMovies(profile int) error {
 		if i == 0 {
 			f.libraryID = added.ID
 		}
+		f.itemIDs[tmdb] = added.ID
 	}
 	return nil
 }
@@ -627,4 +660,107 @@ func (f *flow) waitImported(title, downloadID string) error {
 	}
 	f.t.Logf("imported: %v", onDisk)
 	return nil
+}
+
+// ---- failure reasons (GONZBD-206) ----
+
+// maxCommandID is the highest id among the application's commands, 0 when
+// there are none. A command the application starts later has a higher id.
+func (f *flow) maxCommandID() int {
+	cmds, err := f.commands()
+	if err != nil {
+		f.t.Logf("listing commands: %v", err)
+		return 0
+	}
+	hi := 0
+	for _, c := range cmds {
+		if id := intOf(c["id"]); id > hi {
+			hi = id
+		}
+	}
+	return hi
+}
+
+func (f *flow) commands() ([]map[string]any, error) {
+	var cmds []map[string]any
+	err := f.api.do("GET", "/api/v3/command", nil, &cmds)
+	return cmds, err
+}
+
+func intOf(v any) int {
+	n, _ := v.(float64)
+	return int(n)
+}
+
+// checkReasonCode checks that the downloadFailed event of the release carries
+// the reason code gonzbd put in brackets at the end of the SABnzbd fail_message.
+func (f *flow) checkReasonCode(fl failing) error {
+	r, err := f.historyRecord(fl.title, "", "downloadFailed")
+	if err != nil {
+		return err
+	}
+	if r == nil {
+		return fmt.Errorf("no downloadFailed event for %s", fl.title)
+	}
+	data, _ := r["data"].(map[string]any)
+	msg := fmt.Sprint(data["message"])
+	f.t.Logf("%s: downloadFailed message %q", fl.title, msg)
+	if !strings.HasSuffix(strings.TrimSpace(msg), "["+fl.code+"]") {
+		return fmt.Errorf("the downloadFailed message %q does not end in [%s]", msg, fl.code)
+	}
+	return nil
+}
+
+// checkBlocklisted checks the application blocklisted the failed release, so
+// it will not grab it again.
+func (f *flow) checkBlocklisted(fl failing) error {
+	return poll(time.Minute, 2*time.Second, "the blocklist entry of "+fl.title, func() (bool, error) {
+		var b struct {
+			Records []map[string]any `json:"records"`
+		}
+		if err := f.api.do("GET", "/api/v3/blocklist?page=1&pageSize=100", nil, &b); err != nil {
+			return false, err
+		}
+		for _, r := range b.Records {
+			if strings.Contains(fmt.Sprint(r["sourceTitle"]), fl.title) {
+				return true, nil
+			}
+		}
+		return false, nil
+	})
+}
+
+// waitSearchAgain waits for the search the application starts after a failed
+// download when "redownload failed" is on: a new command (an id above base)
+// that searches for the episode or movie of the failed release.
+func (f *flow) waitSearchAgain(fl failing, base int) error {
+	want := f.itemIDs[fl.item]
+	if want == 0 {
+		return fmt.Errorf("the id of the episode or movie of %s is not known", fl.title)
+	}
+	name, ids := "EpisodeSearch", "episodeIds"
+	if f.spec.name == "radarr" {
+		name, ids = "MoviesSearch", "movieIds"
+	}
+	return poll(2*time.Minute, time.Second, "a new "+name+" for "+fl.title, func() (bool, error) {
+		f.refresh()
+		cmds, err := f.commands()
+		if err != nil {
+			return false, err
+		}
+		for _, c := range cmds {
+			if intOf(c["id"]) <= base || c["name"] != name {
+				continue
+			}
+			body, _ := c["body"].(map[string]any)
+			list, _ := body[ids].([]any)
+			for _, id := range list {
+				if intOf(id) == want {
+					f.t.Logf("%s: %s command %d searches again for %d (trigger %v)", fl.title, name, intOf(c["id"]), want, c["trigger"])
+					return true, nil
+				}
+			}
+		}
+		return false, nil
+	})
 }

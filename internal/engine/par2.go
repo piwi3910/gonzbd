@@ -322,7 +322,7 @@ func (r *jobRun) par2Step() {
 	if avail := p.available(); bad > avail {
 		p.earlyBad, p.earlyN = bad, avail
 		why := fmt.Sprintf("%d blocks are damaged or missing but only %d recovery blocks exist in this NZB; stopping early to save bandwidth", bad, avail)
-		r.failWhy, r.failCode = why, job.CodeRepairInsufficient
+		r.failWhy, r.failReason = why, job.NewReason(job.ReasonRepairShort, "bad", bad, "available", avail, "short", bad-avail)
 		r.fail(fmt.Errorf("%s", why))
 	}
 }
@@ -605,14 +605,14 @@ func (p *par2Job) fetchedBlocks() int {
 // par2Next runs when a download phase ended with everything fetched. It
 // either asks for another run (recovery volumes were released), fails the job
 // with a reason, or records the final state and lets the hand-off proceed.
-func (r *jobRun) par2Next(ctx context.Context) (again bool, fail string) {
+func (r *jobRun) par2Next(ctx context.Context) (again bool, fail string, reason job.Reason) {
 	p := r.p2
 	if p.off.Load() || p.ctx.Load() == nil {
 		p.save(ctx, par2state.State{HasPar2: true, RecoveryAvailable: p.available(), RecoveryFetched: p.fetchedBlocks()})
-		return false, ""
+		return false, "", job.Reason{}
 	}
 	if r.failureWhy() != "" {
-		return false, "" // finish reports it; no recovery volume can help
+		return false, "", job.Reason{} // finish reports it; no recovery volume can help
 	}
 	bad, approx := p.badBlocks(true)
 	if approx {
@@ -629,15 +629,17 @@ func (r *jobRun) par2Next(ctx context.Context) (again bool, fail string) {
 		pick := pickVolumes(cands, need)
 		if pick == nil {
 			p.save(ctx, p.state(bad, fetched))
-			return false, fmt.Sprintf("%d blocks are damaged or missing but only %d recovery blocks could be downloaded from this NZB", bad, fetched+sumBlocks(cands))
+			avail := fetched + sumBlocks(cands)
+			return false, fmt.Sprintf("%d blocks are damaged or missing but only %d recovery blocks could be downloaded from this NZB", bad, avail),
+				job.NewReason(job.ReasonRepairShort, "bad", bad, "available", avail, "short", bad-avail)
 		}
 		for _, i := range pick {
 			p.release(cands[i].fs)
 		}
-		return true, ""
+		return true, "", job.Reason{}
 	}
 	p.save(ctx, p.state(bad, fetched))
-	return false, ""
+	return false, "", job.Reason{}
 }
 
 func (p *par2Job) state(bad, fetched int) par2state.State {

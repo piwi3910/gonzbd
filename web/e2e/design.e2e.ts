@@ -851,6 +851,13 @@ for (const theme of ["dark", "light"] as Theme[]) {
       .click();
     const dlg = page.getByRole("dialog", { name: "Another.Show.S02E05.720p" });
     await expect(dlg.getByText("Not enough repair data")).toBeVisible();
+    // GONZBD-206: the precise reason, worded from its code and parameters.
+    await expect(
+      dlg.getByText(
+        /1,214 blocks are damaged or missing, but only 1,000 recovery blocks exist\./,
+      ),
+    ).toBeVisible();
+    await expect(dlg.getByText("repair.insufficient")).toBeVisible();
     await expect(dlg.getByText("Missing by server")).toBeVisible();
     await expect(dlg.getByText("3.4% missing")).toBeVisible();
     // What the failed job downloaded and left behind (GONZBD-158).

@@ -10,6 +10,7 @@ import (
 	"time"
 
 	"github.com/piwi3910/gonzbd/internal/dl"
+	"github.com/piwi3910/gonzbd/internal/nntp"
 	"github.com/piwi3910/gonzbd/internal/redact"
 )
 
@@ -79,6 +80,7 @@ type srvHealth struct {
 	until    time.Time // end of the current cool-off
 	since    time.Time
 	lastErr  string // redacted text of the latest connection failure
+	authErr  bool   // the latest failure was a refused login
 	role     role
 	released bool // an optional server's skip window ended and the routes were rebuilt
 	probing  bool
@@ -137,6 +139,7 @@ func (h *health) failedAs(id, name string, err error, r role) {
 	e.name = name
 	e.role = r
 	e.lastErr = msg
+	e.authErr = err != nil && nntp.IsAuthError(err)
 	e.probing, e.probeSeg = false, nil
 	if e.fails < h.after {
 		return
@@ -272,12 +275,20 @@ func (h *health) release(s *segState) {
 // outage describes the servers that have been down for a long time, for the
 // explanation of a failed job; empty when there are none.
 func (h *health) outage() string {
+	s, _ := h.outageKind()
+	return s
+}
+
+// outageKind is outage and whether every server that is down refused its
+// login.
+func (h *health) outageKind() (text string, auth bool) {
 	if h.bad.Load() == 0 {
-		return ""
+		return "", false
 	}
 	h.mu.Lock()
 	defer h.mu.Unlock()
 	var parts []string
+	nAuth := 0
 	for id, e := range h.m {
 		if !e.down {
 			continue
@@ -286,10 +297,15 @@ func (h *health) outage() string {
 		if n == "" {
 			n = id
 		}
-		parts = append(parts, fmt.Sprintf("server %s unreachable for %s", n, h.now().Sub(e.since).Round(time.Second)))
+		if e.authErr {
+			parts = append(parts, fmt.Sprintf("server %s refused the login for %s", n, h.now().Sub(e.since).Round(time.Second)))
+			nAuth++
+		} else {
+			parts = append(parts, fmt.Sprintf("server %s unreachable for %s", n, h.now().Sub(e.since).Round(time.Second)))
+		}
 	}
 	slices.Sort(parts)
-	return strings.Join(parts, "; ")
+	return strings.Join(parts, "; "), nAuth > 0 && nAuth == len(parts)
 }
 
 // ServerHealth is the engine's view of one server entry that has recently

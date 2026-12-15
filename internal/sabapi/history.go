@@ -184,7 +184,7 @@ func (a *API) buildHistoryPage(ctx context.Context, r *http.Request, in settings
 		}
 		totalBytes += j.Bytes
 		if j.State == job.Failed {
-			s.FailMessage = j.Explanation
+			s.FailMessage = failMessage(j)
 		}
 		s.Archive = j.Archived
 		if j.State == job.Completed {
@@ -585,4 +585,18 @@ func withoutFailed(states []job.State) []job.State {
 		}
 	}
 	return out
+}
+
+// failMessage is the fail_message of a failed job's history slot: SABnzbd's
+// wording for the reason with the stable reason code in brackets, for example
+// "Unpacking failed, archive requires a password [unpack.password_missing]"
+// (GONZBD-206, docs/troubleshooting.md). The disk-full reasons send SABnzbd's
+// exact phrase without a code: Sonarr and Radarr compare that one message for
+// equality and show it as a warning instead of a failed download. A job with
+// no recorded reason keeps its explanation.
+func failMessage(j job.Job) string {
+	if j.Reason.Zero() {
+		return j.Explanation
+	}
+	return j.Reason.SabMessage()
 }

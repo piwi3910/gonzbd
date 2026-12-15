@@ -133,7 +133,7 @@ func (p pluginJobs) Apply(ctx context.Context, id string, c plugins.JobChange) e
 		}
 	}
 	if c.Fail != nil {
-		return p.jobs.Fail(ctx, id, job.CodeFailed, "a plugin failed the job: "+*c.Fail)
+		return p.jobs.FailReason(ctx, id, job.NewReason(job.ReasonPluginFailedJob).WithDetail(*c.Fail), "a plugin failed the job: "+*c.Fail)
 	}
 	return nil
 }

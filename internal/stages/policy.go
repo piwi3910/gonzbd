@@ -83,15 +83,16 @@ var errSkipEncrypted = errors.New("encrypted archive left as it is")
 // password opened. wrong is true when a password was known and it failed;
 // tried is how many list passwords were tried.
 func encryptedOutcome(pol Policy, name string, wrong bool, tried int) error {
-	code := job.CodeEncryptedNoPassword
+	code, reason := job.CodeEncryptedNoPassword, job.ReasonEncrypted
 	var msg string
 	switch {
 	case tried > 0:
 		msg = fmt.Sprintf("the archive is encrypted and no password opens it, after %d from the password list (%s)", tried, name)
 	case wrong:
-		code = job.CodePasswordRequired
+		code, reason = job.CodePasswordRequired, job.ReasonPasswordWrong
 		msg = fmt.Sprintf("the archive password is wrong (%s)", name)
 	default:
+		reason = job.ReasonPasswordMissing
 		msg = fmt.Sprintf("the archive needs a password (%s)", name)
 	}
 	switch pol.EncryptedAction {
@@ -100,7 +101,7 @@ func encryptedOutcome(pol Policy, name string, wrong bool, tried int) error {
 	case actionPause:
 		return postproc.Hold(job.HoldEncrypted, fmt.Errorf("%s; give the job its password or add it to the password list in Settings, then resume the job", msg))
 	}
-	return postproc.Permanent(job.WithCode(code, errors.New(msg)))
+	return postproc.Permanent(job.WithReasonCode(code, job.NewReason(reason).With("tried", tried), errors.New(msg)))
 }
 
 // keepVolumes links the volumes of an archive that was not extracted into dir
@@ -149,7 +150,7 @@ func (s *Set) checkUnwanted(ctx context.Context, j job.Job, rules unwanted.Rules
 	why := "unwanted file: " + rules.Describe(name)
 	fmt.Fprintln(log, why)
 	if rules.Action == unwanted.ActionFail {
-		return postproc.Permanent(job.WithCode(job.CodeUnwantedExtension, errors.New(why)))
+		return postproc.Permanent(job.WithReason(job.NewReason(job.ReasonUnwanted).WithDetail(rules.Describe(name)), errors.New(why)))
 	}
 	return postproc.Hold(job.HoldUnwanted, errors.New(why+"; resume the job to accept it"))
 }

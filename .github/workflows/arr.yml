@@ -10,12 +10,14 @@ on:
   pull_request:
     paths:
       - "internal/sabapi/**"
+      - "internal/job/reason.go"
       - "test/arr/**"
       - ".github/workflows/arr.yml"
   push:
     branches: [main]
     paths:
       - "internal/sabapi/**"
+      - "internal/job/reason.go"
       - "test/arr/**"
       - ".github/workflows/arr.yml"
 

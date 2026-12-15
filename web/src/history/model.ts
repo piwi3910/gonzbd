@@ -1,5 +1,9 @@
 import type { DateRange } from "../ds/index.ts";
-import type { HistoryFailure, HistoryJob } from "../api/types.ts";
+import type {
+  FailureReason,
+  HistoryFailure,
+  HistoryJob,
+} from "../api/types.ts";
 import {
   formatBytes,
   formatClock,
@@ -149,6 +153,27 @@ export function failureTitle(code: HistoryFailure["code"]): string {
   // i18n: history.failure.*
   const key = `history.failure.${code}` as const;
   return key in en ? t(key) : t("history.failure.failed");
+}
+
+/**
+ * The translated text of a precise failure reason, chosen by its code with the
+ * server's parameters. A code this interface does not know (a newer server)
+ * shows the server's English text.
+ */
+export function reasonText(r: FailureReason): string {
+  // i18n: history.reason.*.*
+  const key = `history.reason.${r.code}` as const;
+  if (!(key in en)) return r.text;
+  const params: Record<string, string | number> = {};
+  for (const [k, v] of Object.entries(r.params ?? {})) {
+    if (typeof v === "number" || typeof v === "string") params[k] = v;
+  }
+  // The key is checked above and its parameters come from the server, so the
+  // per-key argument types of t() cannot apply.
+  return (t as (k: string, p: Record<string, string | number>) => string)(
+    key,
+    params,
+  );
 }
 
 /** The codes the failure reason filter offers, most common first. */

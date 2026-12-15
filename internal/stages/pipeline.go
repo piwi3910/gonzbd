@@ -11,6 +11,7 @@ import (
 	"os"
 	"path/filepath"
 	"slices"
+	"strings"
 	"sync"
 
 	"github.com/piwi3910/gonzbd/internal/categories"
@@ -239,7 +240,7 @@ func (v verifyStage) Run(ctx context.Context, j job.Job) (postproc.StageResult, 
 	}
 	if !res.OK {
 		if out.Reason == "bad_par2" {
-			return sr, postproc.Permanent(errors.New(res.Err))
+			return sr, postproc.Permanent(job.WithReason(job.Reason{Code: job.ReasonPar2Invalid}, errors.New(res.Err)))
 		}
 		return sr, errors.New(res.Err)
 	}
@@ -295,9 +296,14 @@ func (r repairStage) Run(ctx context.Context, j job.Job) (postproc.StageResult, 
 	}
 	if !res.OK {
 		why := errors.New(res.Err)
-		if out.Reason != "" {
+		switch out.Reason {
+		case "":
+		case "bad_par2":
+			return sr, postproc.Permanent(job.WithReasonCode(job.CodeRepairInsufficient, job.Reason{Code: job.ReasonPar2Invalid}, why))
+		default:
 			// Nothing a retry changes: more recovery data or a new PAR2 set is needed.
-			return sr, postproc.Permanent(why)
+			return sr, postproc.Permanent(job.WithReason(job.NewReason(job.ReasonRepairShort,
+				"bad", out.Bad, "available", out.Available, "short", max(out.Bad-out.Available, 0)), why))
 		}
 		return sr, why
 	}
@@ -381,7 +387,8 @@ func (e extractStage) Run(ctx context.Context, j job.Job) (postproc.StageResult,
 			found = Found{}
 		}
 		if len(found.Orphans) > 0 {
-			return finish(postproc.Permanent(fmt.Errorf("the first volume of the archive is missing (found %s without it)", filepath.Base(found.Orphans[0]))))
+			return finish(postproc.Permanent(job.WithReason(job.NewReason(job.ReasonVolumeMissing, "name", filepath.Base(found.Orphans[0])),
+				fmt.Errorf("the first volume of the archive is missing (found %s without it)", filepath.Base(found.Orphans[0])))))
 		}
 		if depth > 0 {
 			// Archives left as they are at an earlier level stay in unpacked.
@@ -421,7 +428,7 @@ func (e extractStage) Run(ctx context.Context, j job.Job) (postproc.StageResult,
 		}
 	}
 	if extracted == 0 && !direct && len(skipped) == 0 {
-		return finish(postproc.Permanent(errors.New("the archives contain no files")))
+		return finish(postproc.Permanent(job.WithReason(job.Reason{Code: job.ReasonUnpackNoFiles}, errors.New("the archives contain no files"))))
 	}
 	fmt.Fprintf(&log, "extracted %d files\n", extracted)
 	return finish(s.checkUnwanted(ctx, j, pw.pol.Unwanted, unpacked, skipped, &log))
@@ -502,17 +509,26 @@ func (s *Set) extractOne(ctx context.Context, j job.Job, prog *extractProgress, 
 }
 
 func extractFailure(name, reason, detail string) error {
+	tag := func(code job.ReasonCode, err error, kv ...any) error {
+		return job.WithReason(job.NewReason(code, kv...), err)
+	}
 	switch reason {
 	case "password_required":
-		return postproc.Permanent(job.WithCode(job.CodePasswordRequired, fmt.Errorf("the archive needs a password (%s)", name)))
+		return postproc.Permanent(tag(job.ReasonPasswordMissing, fmt.Errorf("the archive needs a password (%s)", name)))
 	case "wrong_password":
-		return postproc.Permanent(job.WithCode(job.CodePasswordRequired, fmt.Errorf("the archive password is wrong (%s)", name)))
+		return postproc.Permanent(tag(job.ReasonPasswordWrong, fmt.Errorf("the archive password is wrong (%s)", name)))
 	case "missing_volume":
-		return postproc.Permanent(fmt.Errorf("a volume of the archive is missing (%s): %s", name, detail))
+		return postproc.Permanent(tag(job.ReasonVolumeMissing, fmt.Errorf("a volume of the archive is missing (%s): %s", name, detail), "name", name))
 	case "corrupt":
-		return postproc.Permanent(fmt.Errorf("the archive is damaged (%s): %s", name, detail))
+		return postproc.Permanent(tag(job.ReasonUnpackCRC, fmt.Errorf("the archive is damaged (%s): %s", name, detail)))
 	case "unsupported":
-		return postproc.Permanent(fmt.Errorf("the archive cannot be extracted (%s): %s", name, detail))
+		return postproc.Permanent(tag(job.ReasonUnsupported, fmt.Errorf("the archive cannot be extracted (%s): %s", name, detail)))
+	case "limit":
+		return postproc.Permanent(tag(job.ReasonUnpackLimit, fmt.Errorf("the archive is over the unpack limits (%s): %s", name, detail)))
 	}
-	return fmt.Errorf("extracting %s: %s", name, detail)
+	err := fmt.Errorf("extracting %s: %s", name, detail)
+	if strings.Contains(strings.ToLower(detail), "no space left") || strings.Contains(strings.ToLower(detail), "disk full") {
+		return tag(job.ReasonUnpackDiskFull, err)
+	}
+	return tag(job.ReasonUnpackFailed, err)
 }

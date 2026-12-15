@@ -229,15 +229,22 @@ func (s *Service) runFetch(j job.Job, raw string, sub Submission, namedByCaller 
 	}
 	reason := RedactText(strings.ReplaceAll(err.Error(), raw, j.Source))
 	failCode := job.CodeFetchFailed
+	why := job.DefaultReason("fetch", failCode, reason)
+	var dup *ErrDuplicate
+	if r, ok := job.ReasonOf(err, "fetch"); ok {
+		why = r.WithDetail(reason)
+	} else if errors.As(err, &dup) {
+		why = job.NewReason(job.ReasonDuplicate, "original", dup.ExistingName)
+	}
 	if s.ctx.Err() != nil {
 		reason = "gonzbd stopped while fetching the NZB; submit it again"
-		failCode = job.CodeInterrupted
+		why, failCode = job.Reason{Code: job.ReasonInterrupted}, job.CodeInterrupted
 	}
 	s.log.Warn("fetching NZB failed", "job", j.ID, "url", j.Source, "reason", reason)
 	// Record the failure even when shutting down.
 	ctx, cancel := context.WithTimeout(context.WithoutCancel(s.ctx), 10*time.Second)
 	defer cancel()
-	if terr := s.o.Jobs.Fail(ctx, j.ID, failCode, "fetching NZB: "+reason); terr != nil {
+	if terr := s.o.Jobs.FailWith(ctx, j.ID, failCode, why, "fetching NZB: "+reason); terr != nil {
 		s.log.Error("recording NZB fetch failure", "job", j.ID, "err", terr)
 	}
 }
@@ -258,10 +265,14 @@ func (s *Service) fetchAndQueue(j job.Job, raw string, sub Submission, namedByCa
 	}
 	docs, err := nzb.Open(filename, bytes.NewReader(body))
 	if err != nil {
-		return fmt.Errorf("the response is not a supported NZB: %w", err)
+		code := job.ReasonNZBInvalid
+		if strings.Contains(err.Error(), "empty input") || strings.Contains(err.Error(), "contains no files") {
+			code = job.ReasonNZBEmpty
+		}
+		return job.WithReason(job.Reason{Code: code}, fmt.Errorf("the response is not a supported NZB: %w", err))
 	}
 	if len(docs) != 1 {
-		return fmt.Errorf("the response is an archive of %d NZB files; only one NZB per URL is supported", len(docs))
+		return job.WithReason(job.Reason{Code: job.ReasonNZBInvalid}, fmt.Errorf("the response is an archive of %d NZB files; only one NZB per URL is supported", len(docs)))
 	}
 	hash, total := HashNZB(docs[0]), docs[0].TotalBytes()
 	name := ""
@@ -315,14 +326,14 @@ func (s *Service) download(ctx context.Context, u *url.URL) (body []byte, filena
 		return nil, "", fmt.Errorf("the server answered %s", resp.Status)
 	}
 	if resp.ContentLength > s.o.MaxNZBBytes {
-		return nil, "", fmt.Errorf("the NZB is larger than the %d byte limit", s.o.MaxNZBBytes)
+		return nil, "", job.WithReason(job.Reason{Code: job.ReasonNZBTooLarge}, fmt.Errorf("the NZB is larger than the %d byte limit", s.o.MaxNZBBytes))
 	}
 	body, err = io.ReadAll(io.LimitReader(resp.Body, s.o.MaxNZBBytes+1))
 	if err != nil {
 		return nil, "", unwrapURLError(err)
 	}
 	if int64(len(body)) > s.o.MaxNZBBytes {
-		return nil, "", fmt.Errorf("the NZB is larger than the %d byte limit", s.o.MaxNZBBytes)
+		return nil, "", job.WithReason(job.Reason{Code: job.ReasonNZBTooLarge}, fmt.Errorf("the NZB is larger than the %d byte limit", s.o.MaxNZBBytes))
 	}
 	if _, params, perr := mime.ParseMediaType(resp.Header.Get("Content-Disposition")); perr == nil {
 		filename = params["filename"]

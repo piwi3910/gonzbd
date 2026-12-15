@@ -71,6 +71,7 @@ nav:
           - Clean up the output: plugins/cleanup.md
           - Job tags: plugins/tagging.md
       - Users and API keys: users.md
+      - Troubleshooting failed jobs: troubleshooting.md
   - Reference:
       - Configuration: configuration.md
       - API: api.md

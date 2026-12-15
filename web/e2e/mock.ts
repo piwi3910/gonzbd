@@ -362,6 +362,11 @@ export const historyRows = [
       reason:
         "Too many articles are missing on your servers, so the files cannot be repaired.",
       code: "repair_insufficient",
+      detail: {
+        code: "repair.insufficient",
+        params: { bad: 1214, available: 1000, short: 214 },
+        text: "1214 blocks are damaged or missing but only 1000 recovery blocks exist",
+      },
       short_blocks: 214,
       missing_by_server: [
         { server: "Primary provider", missing: 31, total: 1000, percent: 3.1 },

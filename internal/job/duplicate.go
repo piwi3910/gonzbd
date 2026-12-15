@@ -93,7 +93,7 @@ func (r *Repo) applyDupTx(ctx context.Context, tx *sql.Tx, id string, d Dup) err
 			hold = HoldBackup
 		}
 		if State(cur) != Paused {
-			if err := r.transitionTx(ctx, tx, id, Paused, text, "", nil); err != nil {
+			if err := r.transitionTx(ctx, tx, id, Paused, text, "", Reason{}, nil); err != nil {
 				return err
 			}
 		} else if _, err := tx.ExecContext(ctx, `UPDATE jobs SET explanation = ? WHERE id = ?`, text, id); err != nil {
@@ -103,11 +103,11 @@ func (r *Repo) applyDupTx(ctx context.Context, tx *sql.Tx, id string, d Dup) err
 		return err
 	case DupFail:
 		if State(cur) == Paused {
-			if err := r.transitionTx(ctx, tx, id, Queued, "", "", nil); err != nil {
+			if err := r.transitionTx(ctx, tx, id, Queued, "", "", Reason{}, nil); err != nil {
 				return err
 			}
 		}
-		return r.transitionTx(ctx, tx, id, Failed, text, CodeFailed, nil)
+		return r.transitionTx(ctx, tx, id, Failed, text, CodeFailed, NewReason(ReasonDuplicate, "original", d.OriginalName), nil)
 	default:
 		_, err := tx.ExecContext(ctx, `UPDATE jobs SET explanation = ? WHERE id = ? AND explanation = ''`, text, id)
 		return err
@@ -147,7 +147,7 @@ func (r *Repo) settleBackupsTx(ctx context.Context, tx *sql.Tx, original string,
 		if to == Completed {
 			next, why = Cancelled, "Not needed: "+name+" completed"
 		}
-		if err := r.transitionTx(ctx, tx, id, next, why, "", nil); err != nil {
+		if err := r.transitionTx(ctx, tx, id, next, why, "", Reason{}, nil); err != nil {
 			return nil, err
 		}
 		if _, err := tx.ExecContext(ctx, `UPDATE job_duplicates SET backup = 0 WHERE job_id = ?`, id); err != nil {
