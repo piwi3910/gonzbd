@@ -8,6 +8,13 @@ All notable changes to gonzbd are recorded here. The format follows
 
 ### Added
 
+- Read-only MCP server (GONZBD-209). `POST /mcp` lets an assistant read the queue, the history, a
+  job and why a job waits or failed (`get_server_status`, `list_queue`, `list_history`,
+  `get_job`, `explain_job`); every tool is annotated read-only, nothing changes state and every
+  output is scrubbed of secrets. Off by default (Settings, API access, MCP server); Bearer only,
+  with a new `mcp` key scope or a personal token; the `Origin` header is validated. Additive
+  API: `GET`/`PUT /api/v1/settings/mcp` and the `mcp` value of the client key scope. See
+  [MCP server](https://github.com/piwi3910/gonzbd/blob/main/docs/mcp.md).
 - Precise failure reasons (GONZBD-206). A failed job records one reason from a closed set of
   stable codes (`download.articles_missing`, `repair.insufficient`, `unpack.password_missing`,
   `unpack.disk_full`, `publish.plugin_refused` and more) with its parameters, stored on the job.

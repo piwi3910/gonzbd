@@ -243,6 +243,30 @@ export const nlSettingsB = {
   "settings.kioskDialogs.rotate.body":
     "De huidige link werkt niet meer en {username} wordt direct uitgelogd. Je krijgt een nieuwe link om op het scherm te openen.",
   "settings.kioskDialogs.rotate.title": "Het token van {username} vernieuwen?",
+  "settings.mcp.access": "Toegang",
+  "settings.mcp.access.hint":
+    "Stuur een sleutel met het MCP-bereik (API-sleutels per app) of een persoonlijk token (Persoonlijke API-tokens) als Bearer-header mee. Niets anders wordt geaccepteerd, ook niet in het adres.",
+  "settings.mcp.address": "Adres",
+  "settings.mcp.address.hint":
+    "Geef dit adres aan de MCP-client van de assistent",
+  "settings.mcp.claudeCode": "Claude Code: toevoegen vanuit een terminal",
+  "settings.mcp.claudeConfig": "Claude Code: mcpServers-regel (.mcp.json)",
+  "settings.mcp.description":
+    "Laat een AI-assistent de wachtrij, de geschiedenis en de reden van een wachtende of mislukte taak lezen. Het is alleen lezen: niets hier kan de wachtrij wijzigen en geheimen worden uit elk antwoord gehaald.",
+  "settings.mcp.desktop":
+    "Het configuratiebestand van Claude Desktop start lokale programma's en kent geen veld voor een header, dus verbind het via een programma dat naar dit adres doorstuurt. Vervang YOUR_KEY_OR_TOKEN door de sleutel of het token.",
+  "settings.mcp.enable": "MCP-server inschakelen",
+  "settings.mcp.enable.hint":
+    "Standaard uit. Zolang het uit staat, geeft het adres 404.",
+  "settings.mcp.generic": "Elke client: adres en header",
+  "settings.mcp.loadFailed":
+    "De instellingen van de MCP-server konden niet worden geladen",
+  "settings.mcp.off": "De MCP-server staat uit",
+  "settings.mcp.on": "De MCP-server staat aan",
+  "settings.mcp.saveFailed":
+    "De instellingen van de MCP-server konden niet worden opgeslagen",
+  "settings.mcp.title": "MCP-server",
+  "settings.mcp.tools": "Hulpmiddelen: {tools}",
   "settings.metricsSection.description":
     "Prometheus-formaat op /metrics voor Grafana of een andere scraper",
   "settings.metricsSection.expose": "/metrics beschikbaar stellen",
