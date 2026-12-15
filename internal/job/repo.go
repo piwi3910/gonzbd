@@ -142,11 +142,26 @@ func (j *Job) applyIntake(n NewJob) {
 // insertJob writes the jobs row of j, with the stored (compressed) NZB.
 func insertJob(ctx context.Context, tx *sql.Tx, j Job, pos int64, nzb []byte) error {
 	_, err := tx.ExecContext(ctx,
-		`INSERT INTO jobs(id, name, category, priority, state, explanation, password, bytes, position, nzb,
+		`INSERT INTO jobs(id, name, category, priority, state, explanation, password, bytes, position,
 		                  output_dir, post_process, source, nzb_hash, created_at, updated_at, post_date, via_api, owner_id)
-		 VALUES (?, ?, ?, ?, ?, '', ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
-		j.ID, j.Name, j.Category, j.Priority, string(j.State), j.Password, j.Bytes, pos, nzb,
+		 VALUES (?, ?, ?, ?, ?, '', ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+		j.ID, j.Name, j.Category, j.Priority, string(j.State), j.Password, j.Bytes, pos,
 		j.OutputDir, j.PostProcess, j.Source, j.NZBHash, ts(j.CreatedAt), ts(j.UpdatedAt), j.PostDate, b2i(j.ViaAPI), j.OwnerID)
+	if err != nil {
+		return err
+	}
+	return storeNZB(ctx, tx, j.ID, nzb)
+}
+
+// storeNZB records the stored (compressed) NZB of a job in job_nzbs, apart from the jobs row so that
+// listing jobs does not walk the pages of the blob. An empty blob (a job whose NZB is still being
+// fetched) has no row.
+func storeNZB(ctx context.Context, tx *sql.Tx, id string, blob []byte) error {
+	if len(blob) == 0 {
+		return nil
+	}
+	_, err := tx.ExecContext(ctx,
+		`INSERT INTO job_nzbs(job_id, nzb) VALUES (?, ?) ON CONFLICT(job_id) DO UPDATE SET nzb = excluded.nzb`, id, blob)
 	return err
 }
 
