@@ -221,6 +221,17 @@ func TestJobCurveStepsAndIgnoresFailed(t *testing.T) {
 	}
 }
 
+func TestSampleIntervalIsMeasuredFromTheSamples(t *testing.T) {
+	if got := SampleInterval(nil); got != "no samples recorded" {
+		t.Errorf("no runs: %q", got)
+	}
+	r := Run{Samples: []Sample{{T: 0}, {T: 1}, {T: 2.5}, {T: 3.5}}}
+	want := "measured median interval 1.00 s (1.00-1.50 s) over 3 intervals in 1 runs"
+	if got := SampleInterval([]Run{r}); got != want {
+		t.Errorf("got %q, want %q", got, want)
+	}
+}
+
 func TestNum(t *testing.T) {
 	for in, want := range map[float64]string{0: "0", 1: "1", 1.234: "1.23", 1.5: "1.5", -0.001: "0", 100.0: "100"} {
 		if got := num(in); got != want {

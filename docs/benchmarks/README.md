@@ -8,18 +8,18 @@ This is the comparative benchmark required by spec section 17 and launch criteri
 
 ## Run
 
-|                    |                                                                                                                     |
-| ------------------ | ------------------------------------------------------------------------------------------------------------------- |
-| Date               | 2026-12-12-arm64-emmc-sprint13 (UTC)                                                                                |
-| Machine            | unknown, unknown, 8 logical cores, 31 GiB RAM                                                                       |
-| Disk               | VIRTUAL-DISK                                                                                                        |
-| OS                 | Debian GNU/Linux 12 (bookworm) (arm64)                                                                              |
-| Container engine   | Docker 27.5.1 (Alpine Linux v3.21 (containerized)); VM with 8 CPUs, 30.9 GiB RAM, kernel 6.12.58-current-rockchip64 |
-| Harness            | test/compare at commit `243d1f1`, Go 1.27.5                                                                         |
-| Fixtures           | `gonzbd-compare-fixtures:243d1f1` (seed 1, corpus fingerprints in the raw files)                                    |
-| Meter              | `alpine@sha256:69447917796609cfd4bc55d0e4989e311549510ca3c5ee4eb768e25dce5f78bc`                                    |
-| Data storage       | tmpfs of 12g for the data directories (every scenario except slow-storage, which keeps its throttled block device)  |
-| Completion polling | every 100 ms through the client's own API; resource sampling every 250 ms                                           |
+|                    |                                                                                                                                                                   |
+| ------------------ | ----------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Date               | 2026-12-12-arm64-emmc-sprint13 (UTC)                                                                                                                              |
+| Machine            | unknown, unknown, 8 logical cores, 31 GiB RAM                                                                                                                     |
+| Disk               | VIRTUAL-DISK                                                                                                                                                      |
+| OS                 | Debian GNU/Linux 12 (bookworm) (arm64)                                                                                                                            |
+| Container engine   | Docker 27.5.1 (Alpine Linux v3.21 (containerized)); VM with 8 CPUs, 30.9 GiB RAM, kernel 6.12.58-current-rockchip64                                               |
+| Harness            | test/compare at commit `243d1f1`, Go 1.27.5                                                                                                                       |
+| Fixtures           | `gonzbd-compare-fixtures:243d1f1` (seed 1, corpus fingerprints in the raw files)                                                                                  |
+| Meter              | `alpine@sha256:69447917796609cfd4bc55d0e4989e311549510ca3c5ee4eb768e25dce5f78bc`                                                                                  |
+| Data storage       | tmpfs of 12g for the data directories (every scenario except slow-storage, which keeps its throttled block device)                                                |
+| Completion polling | every 100 ms through the client's own API; resource sampling requested every 250 ms, measured median interval 1.07 s (1.05-1.87 s) over 928 intervals in 117 runs |
 
 ### Clients
 
@@ -472,7 +472,7 @@ The machine has 8 logical cores; the highest 1-minute load seen during any run w
 
 **Submitting and observing.** The harness submits each NZB through the client's own API (SABnzbd and gonzbd: `mode=addfile`; NZBGet: JSON-RPC `append`) and polls the history every 100 ms and the queue every tenth time (SABnzbd and gonzbd: `mode=history` and `mode=queue`; NZBGet: `history` and `listgroups`). **Wall time** is from just before the first submit to the poll that sees the last job completed in the history (SABnzbd and gonzbd: status `Completed`, which is reported after verification, repair, unpacking and publishing; NZBGet: status `SUCCESS/...`). It therefore includes up to one polling interval plus the client's API latency. The response time of every request in the window is recorded.
 
-**Resources.** The meter container (privileged, host PID namespace, the cgroup tree mounted read-only) samples the client's cgroup v2 counters and its network namespace every 250 ms: CPU usage (user plus system, including child processes), anonymous memory, memory minus inactive file cache, and received bytes. CPU seconds and bytes are the counter difference over the window (counters are summed across a container restart); memory is the maximum of the samples, so a peak shorter than 250 ms can be missed. The meter's clock and the host's are aligned through the Docker daemon's clock before each run.
+**Resources.** The meter container (privileged, host PID namespace, the cgroup tree mounted read-only) samples the client's cgroup v2 counters and its network namespace at a requested interval of 250 ms (the interval actually obtained is measured from the samples and given in the Run table): CPU usage (user plus system, including child processes), anonymous memory, memory minus inactive file cache, and received bytes. CPU seconds and bytes are the counter difference over the window (counters are summed across a container restart); memory is the maximum of the samples, so a peak shorter than the sampling interval can be missed. The meter's clock and the host's are aligned through the Docker daemon's clock before each run.
 
 **Repetitions.** Every client runs every scenario three times. The order within a round rotates (gonzbd, sabnzbd, nzbget; then sabnzbd, nzbget, gonzbd; then nzbget, gonzbd, sabnzbd), so no client always runs first or last. Tables show the median with the minimum and maximum; with three runs the median is the middle run, and the spread is wide enough that small differences are noise.
 

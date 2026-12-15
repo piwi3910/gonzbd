@@ -112,7 +112,7 @@ func Render(runs []Run, dir, notes string) string {
 		if size := tmpfsSize(runs); size != "" {
 			fmt.Fprintf(&b, "| Data storage | tmpfs of %s for the data directories (every scenario except slow-storage, which keeps its throttled block device) |\n", size)
 		}
-		fmt.Fprintf(&b, "| Completion polling | every %d ms through the client's own API; resource sampling every %d ms |\n", first.Method.PollMs, first.Method.SampleMs)
+		fmt.Fprintf(&b, "| Completion polling | every %d ms through the client's own API; resource sampling requested every %d ms, %s |\n", first.Method.PollMs, first.Method.SampleMs, SampleInterval(runs))
 	}
 	b.WriteString("\n")
 
@@ -533,7 +533,7 @@ const methodText = `## Method
 
 **Submitting and observing.** The harness submits each NZB through the client's own API (SABnzbd and gonzbd: ` + "`mode=addfile`" + `; NZBGet: JSON-RPC ` + "`append`" + `) and polls the history every 100 ms and the queue every tenth time (SABnzbd and gonzbd: ` + "`mode=history`" + ` and ` + "`mode=queue`" + `; NZBGet: ` + "`history`" + ` and ` + "`listgroups`" + `). **Wall time** is from just before the first submit to the poll that sees the last job completed in the history (SABnzbd and gonzbd: status ` + "`Completed`" + `, which is reported after verification, repair, unpacking and publishing; NZBGet: status ` + "`SUCCESS/...`" + `). It therefore includes up to one polling interval plus the client's API latency. The response time of every request in the window is recorded.
 
-**Resources.** The meter container (privileged, host PID namespace, the cgroup tree mounted read-only) samples the client's cgroup v2 counters and its network namespace every 250 ms: CPU usage (user plus system, including child processes), anonymous memory, memory minus inactive file cache, and received bytes. CPU seconds and bytes are the counter difference over the window (counters are summed across a container restart); memory is the maximum of the samples, so a peak shorter than 250 ms can be missed. The meter's clock and the host's are aligned through the Docker daemon's clock before each run.
+**Resources.** The meter container (privileged, host PID namespace, the cgroup tree mounted read-only) samples the client's cgroup v2 counters and its network namespace at a requested interval of 250 ms (the interval actually obtained is measured from the samples and given in the Run table): CPU usage (user plus system, including child processes), anonymous memory, memory minus inactive file cache, and received bytes. CPU seconds and bytes are the counter difference over the window (counters are summed across a container restart); memory is the maximum of the samples, so a peak shorter than the sampling interval can be missed. The meter's clock and the host's are aligned through the Docker daemon's clock before each run.
 
 **Repetitions.** Every client runs every scenario three times. The order within a round rotates (gonzbd, sabnzbd, nzbget; then sabnzbd, nzbget, gonzbd; then nzbget, gonzbd, sabnzbd), so no client always runs first or last. Tables show the median with the minimum and maximum; with three runs the median is the middle run, and the spread is wide enough that small differences are noise.
 
@@ -567,4 +567,27 @@ func normalize(s string) string {
 		}
 		return r
 	}, s)
+}
+
+// SampleInterval describes the spacing of the resource samples as measured
+// from the raw runs (the median, minimum and maximum gap between consecutive
+// samples of one run), because the interval the harness asked for is not
+// necessarily the one it got. It is "no samples recorded" when no run has two.
+func SampleInterval(runs []Run) string {
+	var gaps []float64
+	n := 0
+	for _, r := range runs {
+		if len(r.Samples) < 2 {
+			continue
+		}
+		n++
+		for i := 1; i < len(r.Samples); i++ {
+			gaps = append(gaps, r.Samples[i].T-r.Samples[i-1].T)
+		}
+	}
+	if len(gaps) == 0 {
+		return "no samples recorded"
+	}
+	st := StatOf(gaps)
+	return fmt.Sprintf("measured median interval %.2f s (%.2f-%.2f s) over %d intervals in %d runs", st.Median, st.Min, st.Max, len(gaps), n)
 }
