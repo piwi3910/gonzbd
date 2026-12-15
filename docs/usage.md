@@ -108,6 +108,22 @@ files) and export to CSV. Retention can be set so history does not grow without
 bound. Statistics (volume per day, per server and category, durations,
 failures, a heat map) are on the **Statistics** screen.
 
+## CPU and memory in the header
+
+On wide screens the header shows gonzbd's CPU and memory beside the current
+transfer rate, as a CPU readout and a RAM readout. The CPU readout is the share of the
+processors the container may use (the CPU limit of the container, else every
+core), so a full share means fully busy; it covers gonzbd and its repair and extract
+workers. Memory is the container's memory use when cgroup v2 is mounted, else
+the process's resident memory; with a memory limit set it turns to the warning
+colour when it nears the limit (above 85 percent of it). Point at a readout for the breakdown (gonzbd
+process, workers, cores available, throttling, memory limit, Go heap); click it
+to open **Diagnostics**. The figures come from the metrics digest the live
+stream already pushes, so the header adds no requests. Every user, viewers
+included, can turn the readouts off under **Settings, Appearance, Show CPU and
+memory in the top bar**. The phone layout has no speed readout and no CPU and
+memory either.
+
 ## Speed limit and scheduler
 
 The header has a speed limit menu with presets. The **Scheduler** applies

@@ -8917,6 +8917,12 @@ components:
             (GONZBD-192); a client that does not send it keeps the stored
             value.
         time_range: { type: string, enum: ["15m", "1h", "6h", "24h", "7d"] }
+        show_resources:
+          type: boolean
+          description: >-
+            Shows gonzbd's CPU and memory next to the download speed in the top
+            bar. Display only; default true. Additive; a client that does not
+            send it keeps the stored value.
 
         dashboard:
           type: object
@@ -8977,6 +8983,12 @@ components:
             (GONZBD-192); a client that does not send it keeps the stored
             value.
         time_range: { type: string, enum: ["15m", "1h", "6h", "24h", "7d"] }
+        show_resources:
+          type: boolean
+          description: >-
+            Shows gonzbd's CPU and memory next to the download speed in the top
+            bar. Display only; default true. Additive; a client that does not
+            send it keeps the stored value.
         dashboard:
           { $ref: "#/components/schemas/Preferences/properties/dashboard" }
     SetupState:

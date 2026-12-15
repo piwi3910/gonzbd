@@ -5,6 +5,7 @@ import {
   SegmentedControl,
   SettingsRow,
   SettingsSection,
+  Switch,
 } from "../ds/index.ts";
 import { usePrefs, type Density, type ThemePref } from "../prefs/prefs.tsx";
 import { clearStoredTheme } from "../theme.ts";
@@ -29,11 +30,13 @@ export function AppearancePane({ push }: { push: Push }) {
   const { prefs, loaded, save } = usePrefs();
   const [theme, setTheme] = useState<ThemePref>(prefs.theme);
   const [density, setDensity] = useState<Density>(prefs.density);
+  const [showResources, setShowResources] = useState(prefs.show_resources);
   const [busy, setBusy] = useState(false);
   useEffect(() => {
     setTheme(prefs.theme);
     setDensity(prefs.density);
-  }, [prefs.theme, prefs.density]);
+    setShowResources(prefs.show_resources);
+  }, [prefs.theme, prefs.density, prefs.show_resources]);
 
   async function apply() {
     setBusy(true);
@@ -41,7 +44,7 @@ export function AppearancePane({ push }: { push: Push }) {
       // "System" has to forget the choice cached on this device, or the theme
       // would stay on it.
       if (theme === "system") clearStoredTheme();
-      await save({ theme, density });
+      await save({ theme, density, show_resources: showResources });
       push({ tone: "good", title: t("settings.appearancePane.saved") });
     } catch (e) {
       push({
@@ -90,6 +93,16 @@ export function AppearancePane({ push }: { push: Push }) {
           options={densities()}
           value={density}
           onChange={(v) => setDensity(v as Density)}
+        />
+      </SettingsRow>
+      <SettingsRow
+        label={t("settings.appearancePane.showResources")}
+        description={t("settings.appearancePane.showResources.hint")}
+      >
+        <Switch
+          aria-label={t("settings.appearancePane.showResources")}
+          checked={showResources}
+          onChange={(e) => setShowResources(e.target.checked)}
         />
       </SettingsRow>
     </SettingsSection>

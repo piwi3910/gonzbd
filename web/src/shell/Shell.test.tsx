@@ -628,3 +628,55 @@ describe("Shell header instance name", () => {
     expect(document.title).toContain("Garage");
   });
 });
+
+describe("Shell header resources", () => {
+  const summary = {
+    time: "2026-05-01T12:00:00Z",
+    interval_seconds: 2,
+    process: {
+      cpu_percent: 80,
+      worker_cpu_percent: 0,
+      cpu_cores: 4,
+      resident_bytes: 150 * 1024 * 1024,
+      go_bytes: 90 * 1024 * 1024,
+      goroutines: 40,
+      cgroup: false,
+      cgroup_cpu_percent: 0,
+      cgroup_cpu_limit: 0,
+      cgroup_throttled_sec: 0,
+      cgroup_memory_bytes: 0,
+      cgroup_memory_max_bytes: 0,
+    },
+  };
+  const prefs = (show: boolean) => ({
+    theme: "system",
+    density: "comfortable",
+    speed_units: "bytes",
+    language: "auto",
+    time_range: "1h",
+    show_resources: show,
+    dashboard: { cards: [] },
+  });
+
+  it("shows CPU and memory next to the speed", async () => {
+    // Fails if the readout is missing from the status group of the top bar.
+    setup({
+      "GET /api/v1/metrics": { summary, families: [] },
+      "GET /api/v1/me/preferences": prefs(true),
+    });
+    const group = screen.getByRole("group", { name: "Download status" });
+    expect(await within(group).findByText("CPU 20%")).toBeTruthy();
+    expect(within(group).getByText("RAM 150 MiB")).toBeTruthy();
+  });
+
+  it("hides them when the user turned them off", async () => {
+    // Fails if the preference does not reach the top bar.
+    setup({
+      "GET /api/v1/metrics": { summary, families: [] },
+      "GET /api/v1/me/preferences": prefs(false),
+    });
+    await new Promise((r) => setTimeout(r, 100));
+    expect(screen.queryByText(/^CPU \d+%$/)).toBeNull();
+    expect(screen.queryByText(/^RAM /)).toBeNull();
+  });
+});

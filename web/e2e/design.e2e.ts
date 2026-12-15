@@ -783,11 +783,46 @@ for (const s of screens) {
         page.getByRole("button", { name: "Pause all" }),
       ).toBeVisible();
       await expect(page.getByText("1 of 2 servers up")).toBeVisible();
+      // The top bar shows gonzbd's CPU and memory next to the speed.
+      const status = page.getByRole("group", { name: "Download status" });
+      await expect(status.getByText("CPU 23%")).toBeVisible();
+      await expect(status.getByText("RAM 381 MiB")).toBeVisible();
       await audit(page);
       await shot(page, s.name, theme);
     });
   }
 }
+
+test("top bar / the CPU and memory readouts open Diagnostics and follow the preference", async ({
+  page,
+}) => {
+  // A readout that does not link to Diagnostics, or ignores the Appearance switch, fails here.
+  await open(page, "dark", "#/queue");
+  const status = page.getByRole("group", { name: "Download status" });
+  await expect(status.getByText("CPU 23%")).toBeVisible();
+  await expect(status.getByRole("link", { name: /CPU/ })).toHaveAttribute(
+    "title",
+    /Cores available: 4\.0/,
+  );
+  await status.getByRole("link", { name: /RAM/ }).click();
+  await expect(page).toHaveURL(/#\/diagnostics$/);
+  await page.goto("/#/settings/appearance");
+  await expect(
+    page.getByRole("switch", { name: "Show CPU and memory in the top bar" }),
+  ).toBeChecked();
+  await page
+    .locator("label.az-check--switch")
+    .filter({
+      has: page.getByRole("switch", {
+        name: "Show CPU and memory in the top bar",
+      }),
+    })
+    .click();
+  await page.getByRole("button", { name: "Save appearance" }).click();
+  await expect(page.getByText("Appearance saved")).toBeVisible();
+  await expect(status.getByText("CPU 23%")).toBeHidden();
+  await expect(status.getByText(/^RAM /)).toBeHidden();
+});
 
 for (const theme of ["dark", "light"] as Theme[]) {
   test(`job / ${theme} / 390px shows the phone layout and is axe clean`, async ({
@@ -1888,6 +1923,8 @@ for (const theme of ["dark", "light"] as Theme[]) {
     await expect(
       page.getByRole("navigation", { name: "Primary" }),
     ).toBeHidden();
+    // The phone layout has no speed readout in its header, so no CPU and memory either.
+    await expect(page.getByText(/^CPU \d+%$/)).toHaveCount(0);
     // GONZBD-203: the forecast badge of a doubtful job in the phone layout.
     await page
       .getByRole("radiogroup", { name: "Filter queue" })
