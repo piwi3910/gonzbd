@@ -355,6 +355,7 @@ export const nlSettingsB = {
   "settings.notifLog.event.jobAdded": "Taak toegevoegd",
   "settings.notifLog.event.jobCompleted": "Taak voltooid",
   "settings.notifLog.event.jobFailed": "Taak mislukt",
+  "settings.notifLog.event.jobHeld": "Taak vastgehouden",
   "settings.notifLog.event.queueFinished": "Wachtrij afgerond",
   "settings.notifLog.event.queuePaused": "Wachtrij gepauzeerd",
   "settings.notifLog.event.queueResumed": "Wachtrij hervat",
@@ -512,6 +513,7 @@ export const nlSettingsB = {
   "push.result.remove":
     "{name} is uit de geschiedenis gehaald. De bestanden blijven staan.",
   "push.result.resume": "Downloads hervat.",
+  "push.result.resumeJob": "{name} is hervat.",
   "push.result.retry": "{name} staat weer in de wachtrij.",
   "push.result.unreachable":
     "gonzbd is niet bereikbaar. Open de app om het opnieuw te proberen.",
@@ -761,5 +763,4 @@ export const nlSettingsB = {
   "settings.settings.sub":
     "Wijzigingen gelden zodra je ze opslaat; elk onderdeel laat zien waar het invloed op heeft",
   "settings.settings.title": "Instellingen",
-  "settings.notifLog.event.quotaHeld": "Downloadruimte bereikt",
 } satisfies Record<keyof typeof settingsB, string>;

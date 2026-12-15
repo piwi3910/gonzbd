@@ -160,27 +160,31 @@ func TestUserQuotaHeldInQueueAndSAB(t *testing.T) {
 		t.Errorf("the admin's use per user: %v, want alice 5000 and bob 7000", seen)
 	}
 
-	// The user is told, once for the period: one activity entry about the held job.
-	told := func() int {
+	// The user is told, once for the period, through the job.held notification (GONZBD-256), the
+	// one path every hold takes: one event for the job, and no second one of another kind.
+	told := func() (held, other int) {
 		var feed struct {
 			Events []struct {
 				Type     string `json:"type"`
 				TargetID string `json:"target_id"`
 			} `json:"events"`
 		}
-		f.admin.do("GET", "/api/v1/activity?limit=100", "", nil, &feed)
-		n := 0
+		f.admin.do("GET", "/api/v1/notifications/log?limit=200", "", nil, &feed)
 		for _, e := range feed.Events {
-			if e.Type == "quota.held" && e.TargetID == id {
-				n++
+			switch {
+			case e.TargetID != id:
+			case e.Type == "job.held":
+				held++
+			default:
+				other++
 			}
 		}
-		return n
+		return held, other
 	}
-	waitFor(t, "the activity log records the hold", 20*time.Second, func() bool { return told() > 0 })
+	waitFor(t, "the notification log records the hold", 40*time.Second, func() bool { h, _ := told(); return h > 0 })
 	time.Sleep(6 * time.Second) // the tracker checks every 5 s: it must not tell again
-	if n := told(); n != 1 {
-		t.Errorf("the user was told %d times for one period, want once", n)
+	if h, o := told(); h != 1 || o != 0 {
+		t.Errorf("the user was told %d times (and %d other events) for one hold, want one job.held", h, o)
 	}
 
 	// The admin lifts the hold: the job is free to start.

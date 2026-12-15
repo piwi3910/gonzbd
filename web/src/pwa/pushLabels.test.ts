@@ -5,7 +5,7 @@ import { pushLabels, syncPushLabels } from "./pushLabels.ts";
 /** The label keys the worker knows, read from its DEFAULT_LABELS table. */
 function workerKeys(): string[] {
   const block = /const DEFAULT_LABELS = \{([\s\S]*?)\n\};/.exec(source)![1]!;
-  return [...block.matchAll(/"(push\.[a-z.]+)":/g)].map((m) => m[1]!);
+  return [...block.matchAll(/"(push\.[A-Za-z.]+)":/g)].map((m) => m[1]!);
 }
 
 describe("push labels", () => {

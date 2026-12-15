@@ -6,9 +6,9 @@ import (
 	"sync"
 	"time"
 
-	"github.com/piwi3910/gonzbd/internal/activity"
 	"github.com/piwi3910/gonzbd/internal/engine"
 	"github.com/piwi3910/gonzbd/internal/job"
+	"github.com/piwi3910/gonzbd/internal/notify"
 	"github.com/piwi3910/gonzbd/internal/owner"
 	"github.com/piwi3910/gonzbd/internal/quota"
 	"github.com/piwi3910/gonzbd/internal/schedule"
@@ -22,8 +22,9 @@ type quotaParts struct {
 	tracker *quota.Tracker
 	eng     *engine.Engine // set by bind, once the engine exists
 	jobs    *job.Repo
-	act     *activity.Service
-	names   func(ctx context.Context, id int64) string
+	// held announces a hold to the notification dispatcher (notify.Dispatcher.JobHeld); nil
+	// announces nothing.
+	held func(notify.HeldJob)
 }
 
 // zoneCache reads the schedule's time zone at most every 30 seconds: the tracker asks for it at
@@ -52,14 +53,9 @@ func (z *zoneCache) get() *time.Location {
 }
 
 // newQuota builds the tracker. Its Run and the engine's options are wired by the caller.
-func newQuota(ctx context.Context, st *store.Store, jobs *job.Repo, act *activity.Service, logger *slog.Logger) (*quotaParts, error) {
-	q := &quotaParts{jobs: jobs, act: act}
+func newQuota(ctx context.Context, st *store.Store, jobs *job.Repo, held func(notify.HeldJob), logger *slog.Logger) (*quotaParts, error) {
+	q := &quotaParts{jobs: jobs, held: held}
 	zones := &zoneCache{repo: schedule.NewRepo(st)}
-	q.names = func(ctx context.Context, id int64) string {
-		var n string
-		_ = st.Read().QueryRowContext(ctx, `SELECT username FROM users WHERE id = ?`, id).Scan(&n)
-		return n
-	}
 	q.tracker = quota.New(st, quota.Options{Zone: zones.get, Logger: logger, OnHeld: q.onHeld})
 	if err := q.tracker.Reload(ctx); err != nil {
 		return nil, err
@@ -79,9 +75,12 @@ func (q *quotaParts) engineOptions(o *engine.Options, fair func() bool) {
 	o.FairOrder = fair
 }
 
-// onHeld tells a user, once for each period, that its allowance holds jobs: the activity log
-// gets one entry about the first job held (a push to the user's devices follows the entry's job,
-// which only the owner may be told about). It returns false while no job of the user is held.
+// onHeld announces the jobs of a user that its allowance holds, once for each period: through
+// the job.held notification (GONZBD-256) with the hold kind quota, the same path every other hold
+// takes, so a burst is one summary, a user's devices hear about their own jobs only and the push
+// offers Open, never Resume. An admitter holds a job without pausing it, so there is no state
+// change for the hold observer to see; this is the announcement of it. It returns false while no
+// job of the user is held, so the notice is tried again.
 func (q *quotaParts) onHeld(ctx context.Context, userID int64, s quota.Status) bool {
 	if q.eng == nil {
 		return false
@@ -91,18 +90,16 @@ func (q *quotaParts) onHeld(ctx context.Context, userID int64, s quota.Status) b
 	if err != nil {
 		return false
 	}
+	told := false
 	for _, j := range queued {
 		h, held := q.eng.HeldBy(j)
 		if !held || h.Kind != quota.KindQuota {
 			continue
 		}
-		name := q.names(ctx, userID)
-		q.act.Emit(activity.Event{
-			Type: "quota.held", Source: activity.SourceQueue, Level: activity.LevelWarn,
-			Title:  "Downloads of " + name + " are held by the download allowance",
-			Detail: h.Reason, TargetType: "job", TargetID: j.ID, Actor: name,
-		})
-		return true
+		if q.held != nil {
+			q.held(notify.HeldJob{ID: j.ID, Name: j.Name, Kind: job.HoldQuota, Reason: h.Reason})
+		}
+		told = true
 	}
-	return false
+	return told
 }

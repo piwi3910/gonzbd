@@ -582,7 +582,7 @@ func start(ctx context.Context, cfg config.Config, st *store.Store, srv *httpser
 		},
 	}
 	// GONZBD-242, GONZBD-253: the allowance of a user, and the fair order between users.
-	quotas, qerr := newQuota(ctx, st, jobs, actv.svc, logger)
+	quotas, qerr := newQuota(ctx, st, jobs, actv.disp.JobHeld, logger)
 	if qerr != nil {
 		return nil, fmt.Errorf("load the user allowances: %w", qerr)
 	}

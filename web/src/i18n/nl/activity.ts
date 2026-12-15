@@ -24,6 +24,7 @@ export const nlActivity = {
   "activity.day.yesterday": "Gisteren · {date}",
   "activity.event.jobAdded": "Taak toegevoegd",
   "activity.event.jobFailed": "Taak mislukt",
+  "activity.event.jobHeld": "Taak vastgehouden",
   "activity.event.jobCompleted": "Taak voltooid",
   "activity.event.diskLow": "Schijfruimte onder de drempel",
   "activity.event.serverDown": "Server onbereikbaar",
@@ -87,5 +88,4 @@ export const nlActivity = {
   "activity.bell.list.aria": "Laatste vermeldingen",
   "activity.bell.open": "Het activiteitenlogboek openen",
   "activity.bell.view": "Activiteit bekijken",
-  "activity.event.quotaHeld": "Downloadruimte bereikt",
 } satisfies Record<keyof typeof activity, string>;

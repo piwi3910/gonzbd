@@ -49,7 +49,7 @@ const (
 const (
 	PushRetry  = "retry"  // queue a failed job again
 	PushRemove = "remove" // remove a finished job from the history; its files are never touched
-	PushResume = "resume" // resume the paused queue (target PushQueue)
+	PushResume = "resume" // resume the paused queue (target PushQueue), or one held job (target a job id)
 )
 
 // PushQueue is the target of the actions that are about the whole queue, not one job.
@@ -71,6 +71,32 @@ func PushActionAllowed(role Role, action string) bool {
 		return role == RoleAdmin
 	}
 	return false
+}
+
+// PushActionAllowedOn is PushActionAllowed for one target. Resuming a single held job (GONZBD-256)
+// is also open to a user of the user role, which manages the jobs it owns; the target must then be
+// one of its own jobs (see pushActionOwned). Everything else stays with the admin.
+func PushActionAllowedOn(role Role, action, target string) bool {
+	if action == PushResume && target != PushQueue && target != "" && role == RoleUser {
+		return true
+	}
+	return PushActionAllowed(role, action)
+}
+
+// pushActionOwned reports whether user u may act on target: always for an admin, and for a user of
+// the user role only on a job it owns. The queue is not any user's.
+func (s *Service) pushActionOwned(ctx context.Context, u User, target string) bool {
+	if u.Role != RoleUser {
+		return true
+	}
+	if target == PushQueue || target == "" {
+		return false
+	}
+	var o int64
+	if err := s.st.Read().QueryRowContext(ctx, `SELECT owner_id FROM jobs WHERE id = ?`, target).Scan(&o); err != nil {
+		return false
+	}
+	return o == u.ID
 }
 
 // PushActionClaims is what a verified token says.
@@ -163,7 +189,7 @@ func (s *Service) IssuePushActions(ctx context.Context, userID int64, sub, targe
 	}
 	exp := s.now().Add(PushActionTTL).Unix()
 	for _, a := range actions {
-		if !PushActionAllowed(u.Role, a) {
+		if !PushActionAllowedOn(u.Role, a, target) || !s.pushActionOwned(ctx, u, target) {
 			continue
 		}
 		id := make([]byte, 16)
@@ -214,7 +240,7 @@ func (s *Service) UsePushAction(ctx context.Context, token, remote string) (Push
 		return c, User{}, ErrPushActionExpired
 	}
 	u, ok := s.userRole(ctx, c.UserID)
-	if !ok || !PushActionAllowed(u.Role, c.Action) {
+	if !ok || !PushActionAllowedOn(u.Role, c.Action, c.Target) || !s.pushActionOwned(ctx, u, c.Target) {
 		return c, u, ErrPushActionRole
 	}
 	err = s.st.Tx(ctx, func(tx *sql.Tx) error {

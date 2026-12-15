@@ -220,6 +220,68 @@ describe("notification actions", () => {
     expect(n.opts.actions).toEqual([{ action: "retry", title: "Retry" }]);
   });
 
+  it("shows Resume on a held job only when the server sent it, and names the job when it resumes (GONZBD-256)", async () => {
+    const w = load(undefined, { maxActions: 2 });
+    // A job held for a missing password: Resume and Open.
+    await w.fire("push", {
+      data: pushData({
+        title: "Show.S01E01 is held",
+        body: "the archive needs a password",
+        url: "#/job/j7",
+        tag: "job-j7",
+        event: "job.held",
+        actions: [
+          { action: "resume", token: "v1.held-token" },
+          { action: "open" },
+        ],
+      }),
+    });
+    const held = w.shown.at(-1)!;
+    expect(held.opts.actions).toEqual([
+      { action: "resume", title: "Resume" },
+      { action: "open", title: "Open" },
+    ]);
+    expect(held.opts.data).toEqual({
+      url: "#/job/j7",
+      actions: { resume: "v1.held-token" },
+    });
+    w.self.fetch.mockResolvedValue({
+      ok: true,
+      json: async () => ({
+        action: "resume",
+        target: "j7",
+        name: "Show.S01E01",
+        state: "queued",
+      }),
+    });
+    await click(w, "resume", held.opts.data);
+    expect(JSON.parse(String(w.self.fetch.mock.calls[0]![1].body))).toEqual({
+      token: "v1.held-token",
+    });
+    expect(w.shown.at(-1)!.opts.body).toBe("Show.S01E01 is resumed.");
+
+    // A disk-full or quota hold, and a summary, come with no buttons: a tap opens the app.
+    await w.fire("push", {
+      data: pushData({
+        title: "Movie is held",
+        body: "only 1 GB free on /downloads",
+        url: "#/job/j8",
+        tag: "job-j8",
+        event: "job.held",
+      }),
+    });
+    const full = w.shown.at(-1)!;
+    expect(full.opts.actions).toBeUndefined();
+    await click(w, "", full.opts.data);
+    expect(w.self.fetch).toHaveBeenCalledTimes(1);
+    expect(w.opened.at(-1)).toBe("https://gonzbd.lan/app/#/job/j8");
+
+    // The server refusing (the hold changed since the push) opens the job instead.
+    w.self.fetch.mockResolvedValue({ ok: false, status: 409 });
+    await click(w, "resume", held.opts.data);
+    expect(w.opened.at(-1)).toBe("https://gonzbd.lan/app/#/job/j7");
+  });
+
   it("ignores buttons it does not know and buttons without a token", async () => {
     const w = load(undefined, { maxActions: 3 });
     await w.fire("push", {

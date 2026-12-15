@@ -431,6 +431,7 @@ export const nlSettingsC = {
   "settings.webhooks.event.jobAdded": "Taak toegevoegd",
   "settings.webhooks.event.jobCompleted": "Taak voltooid",
   "settings.webhooks.event.jobFailed": "Taak mislukt",
+  "settings.webhooks.event.jobHeld": "Taak vastgehouden",
   "settings.webhooks.event.diskLow": "Schijfruimte laag",
   "settings.webhooks.event.serverDown": "Server onbereikbaar",
   "settings.webhooks.event.quotaLow": "Serverquotum",
@@ -724,5 +725,4 @@ export const nlSettingsC = {
   "settings.quota.lift": "Vasthouden van {name} opheffen",
   "settings.quota.restore": "Vasthouden van {name} herstellen",
   "settings.quota.remove": "Limieten van {name} verwijderen",
-  "settings.webhooks.event.quotaHeld": "Downloadruimte bereikt",
 } satisfies Record<keyof typeof settingsC, string>;

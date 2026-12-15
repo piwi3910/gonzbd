@@ -20,6 +20,7 @@ export const activity = {
   "activity.day.yesterday": "Yesterday · {date}",
   "activity.event.jobAdded": "Job added",
   "activity.event.jobFailed": "Job failed",
+  "activity.event.jobHeld": "Job held",
   "activity.event.jobCompleted": "Job completed",
   "activity.event.diskLow": "Disk below threshold",
   "activity.event.serverDown": "Server down",
@@ -81,5 +82,4 @@ export const activity = {
   "activity.bell.list.aria": "Latest entries",
   "activity.bell.open": "Open the activity log",
   "activity.bell.view": "View activity",
-  "activity.event.quotaHeld": "Download allowance reached",
 } as const;

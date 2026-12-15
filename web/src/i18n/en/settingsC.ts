@@ -410,6 +410,7 @@ export const settingsC = {
   "settings.webhooks.event.jobAdded": "Job added",
   "settings.webhooks.event.jobCompleted": "Job completed",
   "settings.webhooks.event.jobFailed": "Job failed",
+  "settings.webhooks.event.jobHeld": "Job held",
   "settings.webhooks.event.diskLow": "Disk low",
   "settings.webhooks.event.serverDown": "Server down",
   "settings.webhooks.event.quotaLow": "Server quota",
@@ -688,5 +689,4 @@ export const settingsC = {
   "settings.quota.lift": "Lift hold of {name}",
   "settings.quota.restore": "Restore hold of {name}",
   "settings.quota.remove": "Remove limits of {name}",
-  "settings.webhooks.event.quotaHeld": "Download allowance reached",
 } as const;
