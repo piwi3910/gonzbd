@@ -8,6 +8,20 @@ import (
 	"syscall"
 )
 
+// processCPU is the CPU time of the reaped child as the kernel reports it
+// (the child plus the descendants it waited for); zero when unavailable.
+func processCPU(cmd *exec.Cmd) CPUTimes {
+	if cmd.ProcessState == nil {
+		return CPUTimes{}
+	}
+	ru, ok := cmd.ProcessState.SysUsage().(*syscall.Rusage)
+	if !ok || ru == nil {
+		return CPUTimes{}
+	}
+	tv := func(t syscall.Timeval) float64 { return float64(t.Sec) + float64(t.Usec)/1e6 }
+	return CPUTimes{User: tv(ru.Utime), System: tv(ru.Stime)}
+}
+
 // prepare puts the child in its own process group so the supervisor can signal
 // the whole tree (the child and everything it spawns) with kill(-pgid).
 func prepare(cmd *exec.Cmd) {

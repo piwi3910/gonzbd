@@ -114,6 +114,7 @@ export const nlDashboard = {
   "dashboard.post.title": "Nabewerking",
   "dashboard.post.verify": "Controleren",
   "dashboard.post.workerCpu": "Processorbelasting workers",
+  "dashboard.post.workerCpuValue": "{percent}% ({cores} kernen)",
   "dashboard.post.workersBusy": "Workers bezig",
   "dashboard.post.workersJobs":
     "{count, plural, one {# taak} other {# taken}} aan het herstellen of uitpakken",

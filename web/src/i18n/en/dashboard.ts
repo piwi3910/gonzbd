@@ -108,6 +108,7 @@ export const dashboard = {
   "dashboard.post.title": "Post-processing",
   "dashboard.post.verify": "Verify",
   "dashboard.post.workerCpu": "Worker CPU",
+  "dashboard.post.workerCpuValue": "{percent}% ({cores} cores)",
   "dashboard.post.workersBusy": "Workers busy",
   "dashboard.post.workersJobs":
     "{count, plural, one {# job} other {# jobs}} repairing or extracting",

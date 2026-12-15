@@ -534,7 +534,34 @@ describe("Dashboard post-processing and history", () => {
       "az-badge--outline",
     );
     expect(within(pp).getByText("Worker CPU")).toBeTruthy();
-    expect(within(pp).getByText("46%")).toBeTruthy();
+    expect(within(pp).getByText("46% (0.5 cores)")).toBeTruthy();
+  });
+
+  // Worker CPU is percent of one core: 250% on a 4-core box is 2.5 cores, and
+  // the bar is full at every core busy (400%), not at 100%.
+  it("labels the worker CPU with percent and cores on a multi-core box", async () => {
+    setup();
+    await ready();
+    const pp = section("Post-processing");
+    act(() => {
+      FakeEventSource.last.emit("batch", {
+        seq: 3,
+        items: [
+          {
+            topic: "metrics",
+            key: "summary",
+            data: {
+              ...metrics,
+              process: { cpu_cores: 4, worker_cpu_percent: 250 },
+            },
+          },
+        ],
+      });
+    });
+    expect(await within(pp).findByText("250% (2.5 cores)")).toBeTruthy();
+    const meter = within(pp).getByRole("meter", { name: "Worker CPU" });
+    expect(meter.getAttribute("aria-valuemax")).toBe("400");
+    expect(meter.getAttribute("aria-valuenow")).toBe("250");
   });
 
   // GONZBD-141: the chip follows the stage progress the stream carries.

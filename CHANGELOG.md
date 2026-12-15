@@ -28,6 +28,11 @@ All notable changes to gonzbd are recorded here. The format follows
   "Jobs downloaded at once" (Settings, Downloads; `max_active_jobs`, 1 to 8, default 1) counts
   only jobs that use connections: a job that took no article for 3 seconds is stalled and stops
   counting until it does again (at most 16 jobs run at once, stalled ones included).
+- Worker CPU stayed at 0% on the dashboard and in Diagnostics while a repair or extract was
+  running, then jumped when it ended. `gonzbd_process_children_cpu_seconds_total` now counts the
+  CPU time of running workers (Linux, from `/proc`) as well as finished ones, and never
+  decreases; outside Linux a running worker still counts only when it ends. The dashboard shows
+  the worker CPU as percent of one core with the cores in use, for example "250% (2.5 cores)".
 
 ## [0.8.0] - 2026-12-15
 

@@ -180,6 +180,20 @@ func TestProcessCollectorCgroupV2(t *testing.T) {
 	}
 }
 
+// The worker CPU family comes from the supplied source (the supervisor, which
+// sees running workers), not from getrusage(RUSAGE_CHILDREN), which only
+// counts reaped children.
+func TestChildrenCPUFromSource(t *testing.T) {
+	p := NewProcessCollector(t.TempDir())
+	p.ChildrenCPU = func() (float64, float64) { return 12.5, 3.25 }
+	fams := p.Collect()
+	for mode, want := range map[string]float64{"user": 12.5, "system": 3.25} {
+		if v, ok := Lookup(fams, NameChildrenCPU+`{mode="`+mode+`"}`); !ok || v != want {
+			t.Errorf("%s %s = %v %v, want %v", NameChildrenCPU, mode, v, ok, want)
+		}
+	}
+}
+
 func TestSummarizeRates(t *testing.T) {
 	// Fails if rates are not the counter delta over the interval, if the
 	// per-server split mixes servers, or if histogram means use lifetime
