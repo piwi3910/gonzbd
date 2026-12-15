@@ -107,3 +107,10 @@
   font-size: 12px;
   color: var(--az-bad-strong);
 }
+
+/* The forecast badge of a queued job in the queue list. */
+.gz-fc-q {
+  display: inline-flex;
+  margin-right: 6px;
+  vertical-align: middle;
+}

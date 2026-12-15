@@ -1,5 +1,6 @@
 import { t } from "../i18n/index.ts";
 import { useRef, useState } from "react";
+import { QueueForecastBadge } from "../forecast/ForecastView.tsx";
 import type { JobDuplicate, JobState, QueueJob } from "../api/types.ts";
 import {
   Badge,
@@ -505,6 +506,7 @@ export function QueueTable({
                     {j.name}
                   </a>
                   <small>
+                    <QueueForecastBadge forecast={j.forecast} />
                     {j.category && (
                       <span className="gz-chip">{j.category}</span>
                     )}

@@ -42,6 +42,9 @@ All notable changes to gonzbd are recorded here. The format follows
   off: it rests on the NZB's age, its PAR2 blocks and the measured rates, and its reasons
   say it was not sampled (reason code `not_sampled`). With the check on, the forecast
   uses the check's own sample instead of probing a second time.
+- The queue list shows a small badge on queued jobs whose forecast is doubtful or unlikely, with
+  the first reason as its tooltip, on the desktop and the phone layout. Additive API: `forecast`
+  (`class` and the first `reason`) on the items of `GET /api/v1/queue`.
 
 ## [0.6.0] - 2026-12-15
 

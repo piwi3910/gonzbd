@@ -60,6 +60,22 @@ const screens: Screen[] = [
         p.getByRole("button", { name: "Import NZB folder" }),
       ).toBeVisible();
       await expect(p.getByText("Drop NZB files anywhere")).toBeVisible();
+      // GONZBD-203: doubtful and unlikely jobs carry the forecast badge, the first reason is
+      // its accessible text and tooltip; the downloading job (no forecast) shows none.
+      await expect(
+        p.getByText(
+          "Completion forecast: Doubtful. PAR2 covers 8 % but 12 % look missing",
+        ),
+      ).toBeAttached();
+      await expect(
+        p.getByText(
+          "Completion forecast: Unlikely to complete. No PAR2 recovery data",
+        ),
+      ).toBeAttached();
+      await expect(p.getByText(/^Completion forecast:/)).toHaveCount(2);
+      await expect(
+        p.locator('tr[data-job="3"] .gz-fc-q[title]'),
+      ).toHaveAttribute("title", "PAR2 covers 8 % but 12 % look missing");
     },
   },
   {
@@ -1811,6 +1827,16 @@ for (const theme of ["dark", "light"] as Theme[]) {
     await expect(
       page.getByRole("navigation", { name: "Primary" }),
     ).toBeHidden();
+    // GONZBD-203: the forecast badge of a doubtful job in the phone layout.
+    await page
+      .getByRole("radiogroup", { name: "Filter queue" })
+      .getByRole("radio", { name: /^Queued/ })
+      .click();
+    await expect(
+      page.getByText(
+        "Completion forecast: Doubtful. PAR2 covers 8 % but 12 % look missing",
+      ),
+    ).toBeAttached();
     await audit(page);
     await shot(page, "mobile-dashboard", theme);
   });

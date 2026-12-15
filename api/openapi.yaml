@@ -9589,6 +9589,26 @@ components:
                   description: The host an NZB was fetched from; empty for an upload.
             duplicate:
               $ref: "#/components/schemas/JobDuplicate"
+            forecast:
+              type: object
+              nullable: true
+              description: >
+                The completion forecast recorded with the job in brief (the
+                full forecast is `GET /api/v1/jobs/{id}/forecast`); null while
+                none was made. Only the queue list sets it.
+              properties:
+                class:
+                  { type: string, enum: [likely, doubtful, unlikely, unknown] }
+                reason:
+                  type: object
+                  nullable: true
+                  description: The first, worst reason of the forecast, as in `Forecast`.
+                  properties:
+                    code: { type: string }
+                    severity: { type: string, enum: [info, warn, bad] }
+                    params:
+                      type: object
+                      additionalProperties: true
             held_by:
               type: object
               nullable: true

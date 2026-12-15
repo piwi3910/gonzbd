@@ -34,6 +34,7 @@ export const nlForecast = {
   "forecast.reasons.aria": "Redenen voor de voorspelling van {name}",
   "forecast.note":
     "Een voorspelling op basis van een kleine steekproef van artikelen, geen belofte.",
+  "forecast.queue.label": "Voorspelling voor voltooiing: {class}. {reason}",
   "forecast.card.title": "Voorspelling van voltooiing",
   "forecast.card.sub":
     "Gemaakt toen de taak werd toegevoegd, op basis van een steekproef van de artikelen.",

@@ -1,5 +1,7 @@
 // Shapes of the native API (api/openapi.yaml, internal/servers/http.go).
 
+import type { QueueForecast } from "../forecast/model.ts";
+
 export type JobState =
   | "submitted"
   | "fetching_nzb"
@@ -364,6 +366,8 @@ export interface QueueJob extends Job {
   held_by?: JobHold | null;
   /** Set when the job duplicates another one: why, what was done and which job. */
   duplicate?: JobDuplicate | null;
+  /** The completion forecast in brief: its class and first reason; null while none was made. */
+  forecast?: QueueForecast | null;
 }
 
 /** A job that duplicates another one, and what was done about it. */

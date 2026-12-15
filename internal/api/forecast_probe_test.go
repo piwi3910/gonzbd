@@ -74,6 +74,32 @@ func TestForecastProbesOnlyWithTheIntakeCheck(t *testing.T) {
 		t.Errorf("forecast %+v: want the NZB's age, the measured rate and the PAR2 coverage", f)
 	}
 
+	// The queue list carries the class and the first reason of each job's forecast.
+	var q struct {
+		Jobs []struct {
+			ID       string `json:"id"`
+			Forecast *struct {
+				Class  string `json:"class"`
+				Reason *struct {
+					Code string `json:"code"`
+				} `json:"reason"`
+			} `json:"forecast"`
+		} `json:"jobs"`
+	}
+	d.json(t, "GET", "/api/v1/queue", "", 200, &q)
+	var listed bool
+	for _, j := range q.Jobs {
+		if j.ID == f.JobID {
+			listed = true
+			if j.Forecast == nil || j.Forecast.Class != f.Class || j.Forecast.Reason == nil || j.Forecast.Reason.Code != f.Reasons[0].Code {
+				t.Errorf("queue forecast %+v, want class %s and the first reason %s", j.Forecast, f.Class, f.Reasons[0].Code)
+			}
+		}
+	}
+	if !listed {
+		t.Errorf("job %s is not in the queue list", f.JobID)
+	}
+
 	d.json(t, "PUT", "/api/v1/settings/postprocess", `{"health_check_on_intake":true,"incomplete_action":"download","sample_rate":0.5,"sample_min":10}`, 200, nil)
 	f = forecastOf("on")
 	if n := prober.asked.Load(); n != 100 {

@@ -40,6 +40,9 @@ type queueJobDTO struct {
 	// Duplicate says the job duplicates another one and what was done about
 	// it (GONZBD-181); null when it does not.
 	Duplicate *duplicateDTO `json:"duplicate"`
+	// Forecast is the completion forecast recorded with the job in brief
+	// (GONZBD-203); null while none was made. Only the queue list sets it.
+	Forecast *queueForecastDTO `json:"forecast"`
 }
 
 type health struct {
@@ -170,12 +173,14 @@ func (a *API) queueList(w http.ResponseWriter, r *http.Request) {
 		ids[i] = j.ID
 	}
 	dups := a.duplicatesOf(ctx, ids)
+	briefs := a.forecastBriefs(ctx, ids)
 	for i, j := range js {
 		pos := offset + i
 		if order != nil {
 			pos = order[j.ID]
 		}
 		out[i] = a.toQueueDTO(j, pos)
+		out[i].Forecast = briefs[j.ID]
 		if d, ok := dups[j.ID]; ok {
 			out[i].Duplicate = toDuplicateDTO(d)
 		}

@@ -228,6 +228,50 @@ describe("Queue screen", () => {
     ).toBeNull();
   });
 
+  // GONZBD-203: a queued job whose forecast is doubtful or unlikely carries a small badge
+  // whose accessible text and tooltip are the first reason; a likely job shows nothing.
+  // Fails if a likely or missing forecast shows a badge, a doubtful or unlikely one shows
+  // none, or the first reason is not the tooltip and the accessible label.
+  it("shows a forecast badge with the first reason on doubtful and unlikely jobs only", async () => {
+    const reason = {
+      code: "par2_short",
+      severity: "bad" as const,
+      params: { coverage_pct: 8, missing_pct: 12 },
+    };
+    setup({
+      "GET /api/v1/queue": queueList([
+        queueJob("f1", { forecast: { class: "doubtful", reason } }),
+        queueJob("f2", {
+          forecast: {
+            class: "unlikely",
+            reason: { code: "par2_none", severity: "bad" },
+          },
+        }),
+        queueJob("f3", {
+          forecast: {
+            class: "likely",
+            reason: { code: "sample_complete", severity: "info" },
+          },
+        }),
+        queueJob("f4", { forecast: null }),
+      ]),
+    });
+    await screen.findByRole("link", { name: "Show f1" });
+    const text = "PAR2 covers 8 % but 12 % look missing";
+    const f1 = within(row("Show f1"));
+    expect(f1.getByText(`Completion forecast: Doubtful. ${text}`)).toBeTruthy();
+    expect(
+      f1.getByText("Doubtful").closest("[title]")?.getAttribute("title"),
+    ).toBe(text);
+    expect(
+      within(row("Show f2")).getByText(
+        "Completion forecast: Unlikely to complete. No PAR2 recovery data",
+      ),
+    ).toBeTruthy();
+    for (const name of ["Show f3", "Show f4"])
+      expect(within(row(name)).queryByText(/Completion forecast/)).toBeNull();
+  });
+
   // A tab, the search box and the sort select must reach the API as state, q and sort.
   it("filters by tab, search and sort through the queue query", async () => {
     const { calls } = setup();

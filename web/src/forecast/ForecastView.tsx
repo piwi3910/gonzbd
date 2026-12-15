@@ -5,7 +5,9 @@ import {
   classLabel,
   reasonText,
   type Forecast,
+  classShort,
   type ForecastReason,
+  type QueueForecast,
 } from "./model.ts";
 import "./forecast.css";
 
@@ -57,5 +59,37 @@ export function ForecastReasons({
         </li>
       ))}
     </ul>
+  );
+}
+
+/**
+ * The forecast of a queued job in the queue list: a small badge for doubtful
+ * and unlikely only (a likely job shows nothing, to keep the list quiet). The
+ * first reason is its tooltip and, with the class, its accessible text.
+ */
+export function QueueForecastBadge({
+  forecast,
+}: {
+  forecast: QueueForecast | null | undefined;
+}) {
+  if (
+    !forecast ||
+    (forecast.class !== "doubtful" && forecast.class !== "unlikely")
+  )
+    return null;
+  const reason = forecast.reason ? reasonText(forecast.reason) : "";
+  const label = t("forecast.queue.label", {
+    class: classLabel(forecast.class),
+    reason,
+  });
+  return (
+    <span className="gz-fc-q" title={reason || classLabel(forecast.class)}>
+      <span aria-hidden="true">
+        <Badge tone={CLASS_TONE[forecast.class]} icon="triangle-alert">
+          {classShort(forecast.class)}
+        </Badge>
+      </span>
+      <span className="sr-only">{label}</span>
+    </span>
   );
 }
