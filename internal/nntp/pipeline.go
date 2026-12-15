@@ -239,7 +239,7 @@ func (pc *pconn) readLoop() {
 
 		if code != 222 {
 			e := &Error{Code: code, Msg: msg}
-			if code != 430 && code != 423 {
+			if !IsNotFoundCode(code) {
 				pc.die(e, false) // 400, 50x and the like: do not reuse
 				pc.finish(c, result{err: e})
 				return

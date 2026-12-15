@@ -15,7 +15,7 @@ type Outcome int
 // Fetch outcomes.
 const (
 	OK      Outcome = iota // body received and decoded
-	Missing                // the server definitively does not have the article (NNTP 430/423)
+	Missing                // the server definitively does not have the article (NNTP 430, 423, 451 or 411)
 	Failed                 // transient or protocol failure; the article may succeed on retry
 )
 

@@ -30,9 +30,9 @@ const (
 type triedKind uint8
 
 const (
-	triedMissing triedKind = iota + 1 // the server answered 430/423
+	triedMissing triedKind = iota + 1 // the server answered 430, 423, 451 or 411
 	triedFailed                       // errors after retries, or a corrupt article
-	triedGroup                        // another entry of the server's provider group answered 430/423
+	triedGroup                        // another entry of the server's provider group answered 430, 423, 451 or 411
 )
 
 // writers is how many goroutines write a job's chunks, and chunkQueueDepth

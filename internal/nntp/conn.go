@@ -16,7 +16,11 @@ import (
 	"github.com/piwi3910/gonzbd/internal/dl"
 )
 
-// ErrArticleNotFound is returned (wrapped) for 430 and 423 replies.
+// ErrArticleNotFound is returned (wrapped) for the replies that say an article
+// is not there: 430 and 423, 451 (a takedown: some providers answer "451 0
+// <id>" for an article they removed) and 411. SABnzbd treats the same four as
+// "article missing" (sabnzbd/newswrapper.py: `status_code in (411, 423, 430,
+// 451)`).
 var ErrArticleNotFound = errors.New("nntp: article not found")
 
 // Config describes one server to connect to.
@@ -58,10 +62,24 @@ func (e *Error) Error() string { return fmt.Sprintf("nntp: %d %s", e.Code, e.Msg
 
 // Unwrap maps "no such article" replies to ErrArticleNotFound.
 func (e *Error) Unwrap() error {
-	if e.Code == 430 || e.Code == 423 {
+	if IsNotFoundCode(e.Code) {
 		return ErrArticleNotFound
 	}
 	return nil
+}
+
+// IsNotFoundCode reports whether an NNTP reply code means the server does not
+// have the article: 430 and 423 (no such article), 451 (removed, a takedown)
+// and 411. None of them is transient, and none says the server is unwell.
+func IsNotFoundCode(code int) bool {
+	return code == 430 || code == 423 || code == 451 || code == 411
+}
+
+// IsRemoved reports whether err is a 451 reply, an article the provider
+// removed (a takedown), for diagnostics; it is a kind of ErrArticleNotFound.
+func IsRemoved(err error) bool {
+	var e *Error
+	return errors.As(err, &e) && e.Code == 451
 }
 
 // IsAuthError reports whether err means the credentials were missing or
@@ -76,7 +94,7 @@ func IsAuthError(err error) bool {
 
 // IsTransient reports whether retrying later, possibly on a new connection,
 // can succeed: timeouts, resets, EOF mid-response, and 400, 502 (connection
-// limit) and 503 replies. Cancellation and 430 are not transient.
+// limit) and 503 replies. Cancellation and the not-found replies (430, 451, ...) are not transient.
 func IsTransient(err error) bool {
 	if err == nil || errors.Is(err, context.Canceled) || errors.Is(err, ErrArticleNotFound) {
 		return false
