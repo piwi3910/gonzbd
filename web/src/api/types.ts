@@ -133,6 +133,8 @@ export interface JobServer {
   cost: number | null;
   currency?: string;
   series: { t: number; bps: number }[];
+  /** Replies this server gave for the job that were not a success. */
+  replies?: ServerReply[];
 }
 
 export interface JobServers {
@@ -591,8 +593,27 @@ export interface QuotaForecast {
   resets_before_run_out: boolean;
 }
 
+/** One distinct reply a server gave that was not a success, aggregated. */
+export interface ServerReply {
+  /** The NNTP code; 0 for a failure of the connection itself. */
+  code: number;
+  kind: "not_found" | "removed" | "error" | "connection";
+  /** For kind connection: timeout, reset, refused, tls, dns, eof or other. */
+  class?: string;
+  text: string;
+  count_hour: number;
+  count_total: number;
+  first_seen: string;
+  last_seen: string;
+  last_job_id?: string;
+}
+
 export interface ServerStats {
   server_id: string;
+  replies?: ServerReply[];
+  /** Many error or connection replies lately; takedowns and not-found do not count. */
+  erroring?: boolean;
+  errors_hour?: number;
   bytes: number;
   articles_ok: number;
   articles_missing: number;

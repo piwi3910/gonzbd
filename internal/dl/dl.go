@@ -137,6 +137,15 @@ type RecoverySink interface {
 	Recovered(serverID string)
 }
 
+// ReplySink is an optional extension of UsageSink: Reply is called with the
+// error a server gave for an article (a 430 or 451 reply, a 502, a timeout)
+// and the job that asked, so the replies can be summarised per server. It is
+// called once per failed or missing article, must be cheap and non-blocking,
+// and must never publish per article.
+type ReplySink interface {
+	Reply(serverID, jobID string, err error)
+}
+
 // ArticleSink is an optional extension of UsageSink for the measured success
 // per server and article age (GONZBD-204). Article is called once per article
 // outcome with the date the article was posted (unix seconds, 0 when the NZB

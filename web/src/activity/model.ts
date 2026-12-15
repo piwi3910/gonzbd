@@ -93,6 +93,8 @@ export function lookOf(e: Pick<ActivityEvent, "type" | "level">): Look {
   if (ty === "job.failed") return { icon: "circle-x", tone: "bad" };
   if (ty === "server.down") return { icon: "server", tone: "bad" };
   if (ty === "server.up") return { icon: "server", tone: "good" };
+  if (ty === "server.errors") return { icon: "server", tone: "warn" };
+  if (ty === "server.errors_cleared") return { icon: "server", tone: "good" };
   if (ty === "quota.low") return { icon: "gauge", tone: "warn" };
   if (ty === "storage.intake_resumed")
     return { icon: "circle-check", tone: "good" };

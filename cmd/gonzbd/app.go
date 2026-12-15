@@ -554,7 +554,9 @@ func start(ctx context.Context, cfg config.Config, st *store.Store, srv *httpser
 			MemoryBudget: p.MemoryBudget, WriteBacklog: p.WriteBacklog}
 	}, tuning.NewRepo(st), tuning.Config{MaxSlots: int(eng.Pressure().MemoryBudget >> 20), Logger: logger,
 		// One event per lowered server and window, never per article (GONZBD-159).
-		OnLowered: func(l tuning.Lowered) { bus.Publish("tuner", l.ServerID, l) }})
+		OnLowered: func(l tuning.Lowered) { bus.Publish("tuner", l.ServerID, l) },
+		// A back-off names the reply that caused it.
+		ReplyHint: mgr.Replies().TopError})
 	if err := a.tuner.Load(ctx); err != nil {
 		return nil, fmt.Errorf("load tuning state: %w", err)
 	}

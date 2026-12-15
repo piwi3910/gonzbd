@@ -451,12 +451,14 @@ func (r *jobRun) process(ctx context.Context, srv dl.Server, s *segState, w *seg
 		if errors.Is(err, nntp.ErrArticleNotFound) {
 			e.health.ok(srv.ID, srv.Name)
 			r.record(srv.ID, 0, dl.Missing)
+			r.reply(srv.ID, err)
 			r.article(srv.ID, s, dl.Missing)
 			r.missing.Add(1)
 			r.settle(s, srv.ID, triedMissing)
 			return
 		}
 		r.record(srv.ID, 0, dl.Failed)
+		r.reply(srv.ID, err)
 		r.article(srv.ID, s, dl.Failed)
 		r.failed.Add(1)
 		if nntp.IsConnectionError(err) {

@@ -7,6 +7,7 @@ import {
   speedChartUnit,
   useSpeedMode,
 } from "../format.ts";
+import { RepliesBlock } from "../servers/RepliesBlock.tsx";
 import { chartSeries, SERVER_COLORS, SERVER_TONES } from "./model.ts";
 
 /** Where the bytes came from: the split by server and each server's speed over time. */
@@ -50,6 +51,9 @@ export function BytesCard({ data }: { data: JobServers | null }) {
                   : formatBytes(s.bytes),
             }))}
           />
+          {servers.map((s) => (
+            <RepliesBlock key={s.id} replies={s.replies} name={s.name} />
+          ))}
           {data?.cost != null && (
             <p className="gz-panel__sub" data-testid="job-cost">
               {t("job.bytes.cost")}{" "}

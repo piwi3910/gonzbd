@@ -25,6 +25,7 @@ import {
 } from "../format.ts";
 import { t } from "../i18n/index.ts";
 import { costLine, downNotice, quotaLabel, tunerWord } from "./model.ts";
+import { RepliesBlock } from "./RepliesBlock.tsx";
 import { TestAlert } from "./TestAlert.tsx";
 
 /** Sparkline colours in card order: the design's mint, sky, light sky, then the chart palette. */
@@ -209,6 +210,8 @@ export function ServerCard({
           />
         </>
       )}
+
+      <RepliesBlock replies={st?.replies} name={name} />
 
       {s.quota_bytes > 0 && st && (
         <>

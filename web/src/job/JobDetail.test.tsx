@@ -416,6 +416,46 @@ describe("Job detail screen", () => {
     expect(card.textContent).toContain("Alpha EU19.0 GiBCharlie block");
   });
 
+  // A server's replies for this job (a 451 takedown) show in the job's server panel.
+  // Fails if the per-job replies of GET /jobs/{id}/servers are not rendered.
+  it("shows the replies a server gave for the job", async () => {
+    setup("downloading", {
+      "GET /api/v1/jobs/a/servers": {
+        job_id: "a",
+        live: true,
+        total_bytes: GIB,
+        cost: null,
+        servers: [
+          {
+            id: "s1",
+            name: "Giganews",
+            bytes: GIB,
+            articles: 10,
+            missing: 3263,
+            share: 1,
+            cost: null,
+            series: [],
+            replies: [
+              {
+                code: 451,
+                kind: "removed",
+                text: "0 <x@y>",
+                count_hour: 3263,
+                count_total: 3263,
+                first_seen: "2026-05-01T14:00:00Z",
+                last_seen: "2026-05-01T15:00:00Z",
+                last_job_id: "a",
+              },
+            ],
+          },
+        ],
+      },
+    });
+    expect(
+      await screen.findByText("Errors: 451 removed ×3,263 in the last hour"),
+    ).toBeTruthy();
+  });
+
   it("shows no cost for a job that used no priced server", async () => {
     // Fails if a null cost is rendered as a price.
     setup();
