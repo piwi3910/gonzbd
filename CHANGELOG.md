@@ -35,7 +35,9 @@ All notable changes to gonzbd are recorded here. The format follows
   holds, and the limit is kept with the job across a restart. A limited job takes no connection
   or memory while it waits for its rate, so the connections it leaves idle go to the next job
   through the idle-connection rules, and a job held back by its limit does not count against
-  "jobs downloaded at once". A job without a limit pays one atomic load per article. Additive API
+  "jobs downloaded at once" (the app-wide setting); it still counts against the jobs-at-once limit
+  of its owner (GONZBD-242), so a user cannot start more jobs than its limit by slowing the first
+  ones down. A job without a limit pays one atomic load per article. Additive API
   (ADR-18): `speed_limit` (bytes per second, 0 for none) on jobs and queue rows, and in the body of
   the job PATCH (0 or null clears it); a user sets it on its own jobs only. The SABnzbd API has no
   per-job limit, so it is unchanged. Migration 0400.

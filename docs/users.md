@@ -71,6 +71,9 @@ midnight in the time zone of the server (Settings, General).
 - To the SABnzbd-compatible API a held job is a paused job (status `Paused`).
 - A user at its limit of jobs at once waits in the queue (`held_by.kind`
   `user_limit`) until one of its jobs ends; other users' jobs start meanwhile.
+  A job held back by its own speed limit counts against its owner's limit all the same, so
+  slowing a job down does not let the user start another; for the app-wide "jobs downloaded at
+  once" it does not count, and the connections it leaves idle go to the next job.
 - A held job takes no slot and never keeps back the jobs behind it.
 - A user sees its own allowance and use (`GET /api/v1/me/quota`), admins see
   everyone's (`GET /api/v1/quotas`). Statistics show use per user

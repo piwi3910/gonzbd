@@ -3,6 +3,7 @@ package engine
 import (
 	"context"
 	"io"
+	"maps"
 	"sync/atomic"
 	"testing"
 	"time"
@@ -10,6 +11,7 @@ import (
 	"github.com/piwi3910/gonzbd/internal/dl"
 	"github.com/piwi3910/gonzbd/internal/job"
 	"github.com/piwi3910/gonzbd/internal/nntptest"
+	"github.com/piwi3910/gonzbd/internal/owner"
 )
 
 const jobLimitCap = 1 << 20
@@ -196,5 +198,54 @@ func TestLimitedJobLeavesConnections(t *testing.T) {
 	}
 	if a := v.state(a.ID); a.State != job.Downloading {
 		t.Fatalf("job A is %s", a.State)
+	}
+}
+
+// TestLimitedJobCountsAgainstItsOwnersLimit: GONZBD-252 with GONZBD-242. A job held back by its
+// own speed limit stops counting against "jobs downloaded at once" for the whole app (its idle
+// connections go to the next job), but it still counts against the jobs-at-once limit of its
+// owner: a user cannot start more jobs than its limit by slowing the first ones down.
+// Fails if: the owner's second job starts behind its throttled first job, or the throttled job
+// keeps the other user's job from using the connections it leaves idle.
+func TestLimitedJobCountsAgainstItsOwnersLimit(t *testing.T) {
+	if testing.Short() {
+		t.Skip("takes about 20 seconds")
+	}
+	const slots = 4
+	relA, relA2, relB := bandwidthRelease(61, 60), bandwidthRelease(62, 5), bandwidthRelease(63, 5)
+	all := mergeArticles(relA, relA2)
+	maps.Copy(all, relB.Articles)
+	v := newEnv(t)
+	srv := nntptest.NewServer(t, nntptest.Options{Articles: all, Latency: 20 * time.Millisecond})
+	v.servers.set(dl.Server{ID: "s1", Name: "s1", Slots: slots, Fetcher: newConnFetcher(t, srv.Addr(), slots)})
+	mk := func(name string, rel nntptest.Release, o int64) job.Job {
+		j, err := v.repo.Create(owner.With(context.Background(), owner.Actor{ID: o}), job.NewJob{Name: name, NZB: rel.NZB})
+		if err != nil {
+			t.Fatal(err)
+		}
+		v.advance(j.ID, job.Queued)
+		return j
+	}
+	a, a2, b := mk("alice-limited", relA, 1), mk("alice-next", relA2, 1), mk("bob", relB, 2)
+	setJobLimit(t, v, a.ID, jobLimitCap)
+	oneAtOnce := AdmitFunc{Name: "user_limit", Fn: func(j job.Job, s *AdmitSnapshot) (bool, string) {
+		return s.RunningByOwner[j.OwnerID] < 1, "one job at once for this user"
+	}}
+	e, _, _ := limitedEngine(v, func(o *Options) {
+		o.IdleSpillAfter = 300 * time.Millisecond
+		o.Admitters = append(o.Admitters, oneAtOnce)
+	})
+	v.start(e)
+	if d := v.waitState(b.ID, wait, job.Completed, job.Failed); d.State != job.Completed {
+		t.Fatalf("bob's job: %s %q, want it done on the connections alice's limited job leaves idle", d.State, d.Explanation)
+	}
+	if got := v.state(a.ID).State; got != job.Downloading {
+		t.Fatalf("alice's limited job is %s, want it still downloading", got)
+	}
+	if got := v.state(a2.ID).State; got != job.Queued {
+		t.Fatalf("alice's second job is %s, want it queued behind her limited job (her limit of one at once)", got)
+	}
+	if h, held := e.HeldBy(v.state(a2.ID)); !held || h.Kind != "user_limit" {
+		t.Errorf("held by %+v %v, want user_limit", h, held)
 	}
 }
