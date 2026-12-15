@@ -1,6 +1,7 @@
 // Command newsd is the fixtures service of the Arr integration suite
-// (GONZBD-64): a Usenet server holding a good and a broken release for a
-// series and a movie, and an HTTP server with the NZBs and a minimal
+// (GONZBD-64, GONZBD-206): a Usenet server holding a good release and releases
+// that fail in different ways (a missing article, an archive nobody has the
+// password for, an unwanted file) for a series and a movie, and an HTTP server with the NZBs and a minimal
 // Newznab indexer that lists them. It runs in a container next to gonzbd,
 // Sonarr and Radarr.
 //
@@ -33,20 +34,33 @@ import (
 
 // releaseDef is one release the fixtures serve.
 type releaseDef struct {
-	Title  string
-	Kind   string // "tv" or "movie"
+	Title string
+	Kind  string // "tv" or "movie"
+	// Broken: an article of the file is gone and there is no PAR2, so the job
+	// fails with download.articles_missing.
 	Broken bool
-	TVDB   int
-	TMDB   int
-	Size   int64 // size the indexer advertises
-	rel    nntptest.Release
+	// Encrypted: the release is a password protected RAR nobody gave the
+	// password for, so the job fails with unpack.password_missing.
+	Encrypted bool
+	// Unwanted: the NZB also lists a .exe file. With the unwanted extension
+	// list set to fail (the suite does that), the job fails with
+	// unpack.unwanted_extension before anything is downloaded.
+	Unwanted bool
+	TVDB     int
+	TMDB     int
+	Size     int64 // size the indexer advertises
+	rel      nntptest.Release
 }
 
 var releases = []*releaseDef{
 	{Title: "Breaking.Bad.S01E01.720p.WEB-DL.DD5.1.H.264-GONZ", Kind: "tv", TVDB: 81189, Size: 1 << 30},
 	{Title: "Breaking.Bad.S01E02.720p.WEB-DL.DD5.1.H.264-GONZ", Kind: "tv", TVDB: 81189, Size: 1 << 30, Broken: true},
+	{Title: "Breaking.Bad.S01E03.720p.WEB-DL.DD5.1.H.264-GONZ", Kind: "tv", TVDB: 81189, Size: 1 << 30, Encrypted: true},
+	{Title: "Breaking.Bad.S01E04.720p.WEB-DL.DD5.1.H.264-GONZ", Kind: "tv", TVDB: 81189, Size: 1 << 30, Unwanted: true},
 	{Title: "Big.Buck.Bunny.2008.1080p.BluRay.x264-GONZ", Kind: "movie", TMDB: 10378, Size: 4 << 30},
 	{Title: "Sintel.2010.1080p.BluRay.x264-GONZ", Kind: "movie", TMDB: 45745, Size: 4 << 30, Broken: true},
+	{Title: "The.Matrix.1999.1080p.BluRay.x264-GONZ", Kind: "movie", TMDB: 603, Size: 4 << 30, Encrypted: true},
+	{Title: "Fight.Club.1999.1080p.BluRay.x264-GONZ", Kind: "movie", TMDB: 550, Size: 4 << 30, Unwanted: true},
 }
 
 func main() {
@@ -55,6 +69,7 @@ func main() {
 	baseURL := flag.String("base-url", "http://fixtures:8081", "URL the other containers reach the HTTP server at")
 	latency := flag.Duration("latency", 700*time.Millisecond, "delay per NNTP response, so progress is observable")
 	articleSize := flag.Int("article-size", 4000, "payload bytes per article")
+	encrypted := flag.String("encrypted-rar", "/fixtures/rar5-enc-data.rar", "a RAR archive protected by a password the suite never gives")
 	flag.Parse()
 
 	video, err := makeVideo()
@@ -63,13 +78,25 @@ func main() {
 	}
 	log.Printf("newsd: video is %d bytes", len(video))
 
+	rar, err := os.ReadFile(*encrypted) //nolint:gosec // path given by the container's command line
+	if err != nil {
+		log.Fatalf("newsd: encrypted archive: %v", err)
+	}
+
 	articles := map[string][]byte{}
 	missing := map[string]bool{}
 	for i, d := range releases {
 		name := d.Title + ".mkv"
+		files := []nntptest.FileSpec{{Name: name, Data: video}}
+		switch {
+		case d.Encrypted:
+			files = []nntptest.FileSpec{{Name: d.Title + ".rar", Data: rar}}
+		case d.Unwanted:
+			files = append(files, nntptest.FileSpec{Name: d.Title + ".exe", Data: []byte("MZ not a program, a fixture")})
+		}
 		d.rel = nntptest.GenerateRelease(int64(i+1), nntptest.ReleaseSpec{
 			Name:        d.Title,
-			Files:       []nntptest.FileSpec{{Name: name, Data: video}},
+			Files:       files,
 			ArticleSize: *articleSize,
 		})
 		for id, body := range d.rel.Articles {

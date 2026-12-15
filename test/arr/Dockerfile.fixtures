@@ -19,5 +19,7 @@ RUN apt-get update \
     && apt-get install -y --no-install-recommends ffmpeg libstdc++6 \
     && rm -rf /var/lib/apt/lists/*
 COPY --from=build /out/newsd /usr/local/bin/newsd
+# A RAR archive whose data is encrypted: the release nobody has the password for.
+COPY --from=build /src/testdata/archives/rar5-enc-data.rar /fixtures/rar5-enc-data.rar
 EXPOSE 1119 8081
 ENTRYPOINT ["/usr/local/bin/newsd"]

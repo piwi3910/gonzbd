@@ -65,9 +65,9 @@ func (a *API) runIntakeCheck(ctx context.Context, j job.Job) {
 		hc.Detail, 100*complete(hc))
 	switch p.IncompleteAction {
 	case settings.ActionFail:
-		a.moveJob(ctx, j.ID, job.Failed, why)
+		a.moveJob(ctx, j.ID, job.Failed, why, job.NewReason(job.ReasonHealthCheck, "percent", int(100*complete(hc)+0.5)))
 	case settings.ActionPause:
-		a.moveJob(ctx, j.ID, job.Paused, why)
+		a.moveJob(ctx, j.ID, job.Paused, why, job.Reason{})
 	}
 }
 
@@ -86,13 +86,13 @@ func complete(hc jobview.Healthcheck) float64 {
 
 // moveJob moves a job that is still waiting or downloading; one that has
 // moved on is left alone.
-func (a *API) moveJob(ctx context.Context, id string, to job.State, why string) {
+func (a *API) moveJob(ctx context.Context, id string, to job.State, why string, reason job.Reason) {
 	cur, err := a.jobs.Get(ctx, id)
 	if err != nil || (cur.State != job.Queued && cur.State != job.Downloading) {
 		return
 	}
 	if to == job.Failed {
-		err = a.jobs.Fail(ctx, id, job.CodeArticlesMissing, why)
+		err = a.jobs.FailReason(ctx, id, reason, why)
 	} else {
 		err = a.jobs.Transition(ctx, id, to, why)
 	}

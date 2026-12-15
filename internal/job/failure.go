@@ -50,7 +50,10 @@ func (c FailureCode) Valid() bool {
 // code is decided where the failure happens and never read back from text.
 type FailureError struct {
 	Code FailureCode
-	Err  error
+	// Reason is the precise reason (GONZBD-206); zero when the failing code
+	// only knew the coarse Code.
+	Reason Reason
+	Err    error
 }
 
 func (e *FailureError) Error() string { return e.Err.Error() }

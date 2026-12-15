@@ -44,7 +44,10 @@ type failureDTO struct {
 	// Code is a stable machine code: articles_missing, repair_insufficient,
 	// password_required, no_space, fetch_failed, verify_failed, extract_failed,
 	// publish_failed, interrupted or failed.
-	Code            string       `json:"code"`
+	Code string `json:"code"`
+	// Detail is the precise reason: a stable code from the closed set in
+	// docs/troubleshooting.md, its parameters and the English text.
+	Detail          *reasonDTO   `json:"detail,omitempty"`
 	ShortBlocks     int          `json:"short_blocks"`
 	MissingByServer []missingDTO `json:"missing_by_server"`
 }
@@ -89,7 +92,7 @@ func toHistoryDTO(j job.Job, d job.HistoryDetail) historyJobDTO {
 		out.Outcome = "repaired"
 	}
 	if f := d.Failure; f != nil {
-		fd := &failureDTO{Stage: f.Stage, Reason: f.Reason, Code: f.Code, ShortBlocks: f.ShortBlocks, MissingByServer: []missingDTO{}}
+		fd := &failureDTO{Stage: f.Stage, Reason: f.Reason, Code: f.Code, Detail: toReasonDTO(f.Precise), ShortBlocks: f.ShortBlocks, MissingByServer: []missingDTO{}}
 		for _, m := range f.MissingByServer {
 			p := 0.0
 			if m.Total > 0 {

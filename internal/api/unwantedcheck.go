@@ -63,7 +63,7 @@ func (a *API) runUnwantedCheck(ctx context.Context, j job.Job) {
 	}
 	why := "unwanted file in the NZB: " + rules.Describe(name)
 	if rules.Action == unwanted.ActionFail {
-		err = a.jobs.Fail(ctx, j.ID, job.CodeUnwantedExtension, why)
+		err = a.jobs.FailReason(ctx, j.ID, job.NewReason(job.ReasonUnwanted).WithDetail(rules.Describe(name)), why)
 	} else {
 		err = a.jobs.Hold(ctx, j.ID, job.HoldUnwanted, why+"; resume the job to download it anyway")
 	}

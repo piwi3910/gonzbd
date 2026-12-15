@@ -112,6 +112,9 @@ type Job struct {
 	// MarkedCompleted says the user marked this failed job completed by hand;
 	// it did not finish downloading (GONZBD-189).
 	MarkedCompleted bool
+	// Reason is why a failed job failed, precisely (GONZBD-206); zero for a job
+	// that did not fail. A cancelled job carries user.cancelled.
+	Reason Reason
 }
 
 // DefaultPostProcess is the post-processing level of a job that was given

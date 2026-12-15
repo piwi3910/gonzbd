@@ -511,6 +511,14 @@ func stageCode(stage string) job.FailureCode {
 	return job.CodeFailed
 }
 
+// reasonStage names stage the way job.DefaultReason does.
+func reasonStage(stage string) string {
+	if stage == FinalizeStage {
+		return "publish"
+	}
+	return stage
+}
+
 // fail moves the job to failed with an explanation naming the stage, the
 // error and where the log is.
 func (p *Pipeline) fail(ctx context.Context, j job.Job, stage string, cause error, attempts int) error {
@@ -522,7 +530,11 @@ func (p *Pipeline) fail(ctx context.Context, j job.Job, stage string, cause erro
 		why += fmt.Sprintf(" after %d attempts", attempts)
 	}
 	why += fmt.Sprintf(": %v; see the stage log", cause)
-	if err := p.o.Jobs.Fail(ctx, j.ID, job.CodeOf(cause, stageCode(stage)), why); err != nil {
+	reason, ok := job.ReasonOf(cause, reasonStage(stage))
+	if !ok {
+		reason = job.DefaultReason(reasonStage(stage), job.CodeOf(cause, stageCode(stage)), cause.Error())
+	}
+	if err := p.o.Jobs.FailWith(ctx, j.ID, job.CodeOf(cause, reason.Failure()), reason, why); err != nil {
 		return err
 	}
 	p.log.Error("post-processing failed", "job", j.ID, "stage", stage, "reason", why)

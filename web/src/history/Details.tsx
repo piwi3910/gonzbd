@@ -24,6 +24,7 @@ import {
   failureTitle,
   finishedText,
   outcomeBadge,
+  reasonText,
   stageLabel,
   tookText,
 } from "./model.ts";
@@ -291,6 +292,11 @@ export function Details({
     >
       {f && (
         <Alert tone="bad" title={failureTitle(f.code)}>
+          {f.detail && (
+            <p className="gz-failure-reason" data-reason={f.detail.code}>
+              {reasonText(f.detail)} <code>{f.detail.code}</code>
+            </p>
+          )}
           {f.reason || t("history.details.noExplanation")}
           {f.short_blocks > 0 &&
             t("history.details.shortBlocks", { count: f.short_blocks })}

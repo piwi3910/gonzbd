@@ -19,7 +19,7 @@ const ManualCompletion = "Marked as completed by hand"
 func (r *Repo) markCompletedTx(ctx context.Context, tx *sql.Tx, id string) error {
 	now := ts(r.now())
 	if _, err := tx.ExecContext(ctx,
-		`UPDATE jobs SET state = 'completed', explanation = ?, updated_at = ?, failure_code = '', archived_at = '',
+		`UPDATE jobs SET state = 'completed', explanation = ?, updated_at = ?, failure_code = '', reason_code = '', reason_params = '', archived_at = '',
 		   manual_completed_at = ?, notify_on_completion = 1 WHERE id = ? AND state = 'failed'`,
 		ManualCompletion, now, now, id); err != nil {
 		return err

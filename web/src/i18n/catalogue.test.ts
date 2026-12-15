@@ -149,6 +149,30 @@ describe("TestCatalogueComplete: server codes", () => {
   });
 });
 
+describe("TestCatalogueComplete: failure reason codes", () => {
+  it("has a text for every precise failure reason the server records", () => {
+    const go = readFileSync(join(repo, "internal", "job", "reason.go"), "utf8");
+    const codes = [
+      ...go.matchAll(/ReasonCode = "([a-z0-9_]+\.[a-z0-9_]+)"/g),
+    ].map((m) => m[1]!);
+    expect(codes.length).toBeGreaterThan(30);
+    const missing = codes
+      .map((c) => `history.reason.${c}`)
+      .filter((k) => !(k in en));
+    expect(
+      missing,
+      "failure reasons the UI cannot word: add history.reason.<code> to en/failureReasons.ts and nl/failureReasons.ts",
+    ).toEqual([]);
+    const known = new Set(codes.map((c) => `history.reason.${c}`));
+    const extra = keys.filter(
+      (k) => k.startsWith("history.reason.") && !known.has(k),
+    );
+    expect(extra, "texts for reason codes the server does not have").toEqual(
+      [],
+    );
+  });
+});
+
 describe("TestCatalogueComplete: health finding codes", () => {
   it("has a title and a detail for every code the system health checks send", () => {
     const go = readFileSync(

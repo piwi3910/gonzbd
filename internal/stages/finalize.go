@@ -61,7 +61,7 @@ func (s *Set) Finalize(ctx context.Context, j job.Job) error {
 		return err
 	}
 	if n == 0 {
-		return errors.New("there is nothing to publish: the job has no files other than PAR2 files")
+		return job.WithReason(job.Reason{Code: job.ReasonNothingToPublish}, errors.New("there is nothing to publish: the job has no files other than PAR2 files"))
 	}
 	s.cleanOutput(ctx, j, stage)
 	if s.o.BeforePublish != nil {
@@ -69,7 +69,7 @@ func (s *Set) Finalize(ctx context.Context, j job.Job) error {
 		// change or fail it, and list and remove files of the staged tree (GONZBD-200).
 		cur, err := s.o.BeforePublish(ctx, j, stage)
 		if err != nil {
-			return err
+			return withUnlessFull(job.ReasonPluginRefused, err)
 		}
 		j = cur
 		left := 0
@@ -77,7 +77,7 @@ func (s *Set) Finalize(ctx context.Context, j job.Job) error {
 			return err
 		}
 		if left == 0 {
-			return postproc.Permanent(errors.New("a plugin removed every file of the output, so there is nothing to publish"))
+			return postproc.Permanent(job.WithReason(job.Reason{Code: job.ReasonPluginEmptied}, errors.New("a plugin removed every file of the output, so there is nothing to publish")))
 		}
 		n = left
 	}
@@ -110,7 +110,7 @@ func (s *Set) Finalize(ctx context.Context, j job.Job) error {
 	// is sorted keeps no early output folder, the sorter names the place.
 	d, sorted, err := s.publishSorted(ctx, j, stage, destParent, s.o.Publish)
 	if err != nil {
-		return err
+		return withUnlessFull(job.ReasonSorterFailed, err)
 	}
 	if sorted {
 		dest = d
@@ -259,4 +259,13 @@ func categoryDest(complete, rel string) (string, error) {
 		return "", fmt.Errorf("the category destination %q is not inside the complete directory", rel)
 	}
 	return filepath.Join(complete, rel), nil
+}
+
+// withUnlessFull tags err with the reason code, with err's text as detail,
+// unless err already carries a reason or is a full disk (which names its own).
+func withUnlessFull(code job.ReasonCode, err error) error {
+	if _, ok := job.ReasonOf(err, "publish"); ok {
+		return err
+	}
+	return job.WithReason(job.NewReason(code).WithDetail(err.Error()), err)
 }

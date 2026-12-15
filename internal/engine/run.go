@@ -169,9 +169,9 @@ type jobRun struct {
 	kick     chan struct{}
 	ckptKick chan struct{}
 
-	p2       *par2Job        // inline PAR2 verification; nil when the job has none
-	failCode job.FailureCode // the code that goes with failWhy
-	failWhy  string          // why the job failed, when the engine decided that itself
+	p2         *par2Job   // inline PAR2 verification; nil when the job has none
+	failReason job.Reason // the reason that goes with failWhy
+	failWhy    string     // why the job failed, when the engine decided that itself
 }
 
 func (r *jobRun) setPhase(s *segState, p segPhase) {
@@ -917,8 +917,17 @@ func (e *Engine) prepare(ctx context.Context, j job.Job) (*jobRun, error) {
 	return r, nil
 }
 
-func (e *Engine) failJob(ctx context.Context, id string, code job.FailureCode, why string) {
-	if err := e.o.Jobs.Fail(ctx, id, code, why); err != nil {
+// errReason is the reason an error ends a job with: the one it was tagged
+// with, a full disk, or the default of fallback in stage.
+func errReason(err error, stage string, fallback job.FailureCode) job.Reason {
+	if r, ok := job.ReasonOf(err, stage); ok {
+		return r
+	}
+	return job.DefaultReason(stage, job.CodeOf(err, fallback), err.Error())
+}
+
+func (e *Engine) failJob(ctx context.Context, id string, reason job.Reason, why string) {
+	if err := e.o.Jobs.FailReason(ctx, id, reason, why); err != nil {
 		e.log.Error("engine: cannot fail job", "job", id, "err", err)
 	}
 }
@@ -943,11 +952,11 @@ func (e *Engine) runJob(ctx context.Context, j job.Job) {
 		if ctx.Err() == nil {
 			if job.CodeOf(err, "") == job.CodePastRetention {
 				e.log.Warn("engine: job is past every server's retention", "job", j.ID)
-				e.failJob(bg, j.ID, job.CodePastRetention, err.Error())
+				e.failJob(bg, j.ID, job.Reason{Code: job.ReasonPastRetention}, err.Error())
 				return
 			}
 			e.log.Error("engine: cannot prepare job", "job", j.ID, "err", err)
-			e.failJob(bg, j.ID, job.CodeOf(err, job.CodeFailed), "cannot start download: "+err.Error())
+			e.failJob(bg, j.ID, errReason(err, "download", job.CodeFailed), "cannot start download: "+err.Error())
 			return
 		}
 		e.interrupted(ctx, bg, j.ID)
@@ -957,9 +966,9 @@ func (e *Engine) runJob(ctx context.Context, j job.Job) {
 	defer e.trackRun(r, false)
 	res := r.run(ctx)
 	for res == outDone && r.p2 != nil {
-		again, why := r.par2Next(bg)
+		again, why, reason := r.par2Next(bg)
 		if why != "" {
-			r.failWhy, r.failCode, res = why, job.CodeRepairInsufficient, outFail
+			r.failWhy, r.failReason, res = why, reason, outFail
 			break
 		}
 		if !again {
@@ -996,14 +1005,14 @@ func (e *Engine) runJob(ctx context.Context, j job.Job) {
 	case outInterrupted:
 		e.interrupted(ctx, bg, j.ID)
 	case outFail:
-		e.failJob(bg, j.ID, r.failCode, r.failWhy)
+		e.failJob(bg, j.ID, r.failReason, r.failWhy)
 	case outError:
 		if r.failWhy != "" {
 			r.p2.saveEarly(bg)
-			e.failJob(bg, j.ID, r.failCode, r.failWhy)
+			e.failJob(bg, j.ID, r.failReason, r.failWhy)
 			break
 		}
-		e.failJob(bg, j.ID, job.CodeOf(r.err, job.CodeFailed), "download stopped: "+r.err.Error())
+		e.failJob(bg, j.ID, errReason(r.err, "download", job.CodeFailed), "download stopped: "+r.err.Error())
 	default:
 		e.finish(bg, ctx, r)
 	}
@@ -1022,8 +1031,8 @@ func (e *Engine) interrupted(ctx, bg context.Context, id string) {
 // finish decides a completed download phase: fail with counts when articles
 // are missing everywhere and PAR2 cannot rebuild them, otherwise hand off or publish.
 func (e *Engine) finish(ctx, runCtx context.Context, r *jobRun) {
-	if why := r.failureWhy(); why != "" {
-		e.failJob(ctx, r.j.ID, job.CodeArticlesMissing, why)
+	if why, reason := r.failureReason(); why != "" {
+		e.failJob(ctx, r.j.ID, reason, why)
 		return
 	}
 	if e.o.OnDownloaded != nil {
@@ -1035,7 +1044,7 @@ func (e *Engine) finish(ctx, runCtx context.Context, r *jobRun) {
 			return // stays waiting_for_space; the next start requeues it
 		}
 		e.log.Error("engine: publish failed", "job", r.j.ID, "err", err)
-		e.failJob(ctx, r.j.ID, job.CodeOf(err, job.CodePublishFailed), "publishing output failed: "+err.Error())
+		e.failJob(ctx, r.j.ID, errReason(err, "publish", job.CodePublishFailed), "publishing output failed: "+err.Error())
 	}
 }
 
@@ -1059,6 +1068,12 @@ func (r *jobRun) missingByServer() map[string]int {
 // articles missing everywhere, or holes in the NZB's coverage. Files that
 // PAR2 can rebuild are left to the repair stage.
 func (r *jobRun) failureWhy() string {
+	why, _ := r.failureReason()
+	return why
+}
+
+// failureReason is failureWhy with the reason the job fails with.
+func (r *jobRun) failureReason() (string, job.Reason) {
 	skip := r.par2Covers
 	var missing, failed int
 	r.mu.Lock()
@@ -1078,7 +1093,7 @@ func (r *jobRun) failureWhy() string {
 	}
 	r.mu.Unlock()
 	if gaps := r.gaps(skip); gaps != "" {
-		return gaps
+		return gaps, job.Reason{Code: job.ReasonNZBGaps}
 	}
 	if missing+failed > 0 {
 		why := fmt.Sprintf("%d of %d articles missing on all servers", missing, r.total)
@@ -1088,10 +1103,17 @@ func (r *jobRun) failureWhy() string {
 				why = fmt.Sprintf("%d of %d articles could not be fetched (errors after retries)", failed, r.total)
 			}
 		}
-		if o := r.e.health.outage(); o != "" {
+		reason := job.NewReason(job.ReasonArticlesMissing, "missing", missing, "failed", failed, "total", r.total)
+		if o, auth := r.e.health.outageKind(); o != "" {
 			why += " (" + o + ")"
+			if failed > 0 {
+				reason = job.NewReason(job.ReasonServersDown, "servers", o, "failed", failed, "total", r.total)
+				if auth {
+					reason.Code = job.ReasonServerAuth
+				}
+			}
 		}
-		return why
+		return why, reason
 	}
-	return ""
+	return "", job.Reason{}
 }
