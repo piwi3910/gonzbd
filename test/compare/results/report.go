@@ -81,6 +81,7 @@ func Render(runs []Run, dir, notes string) string {
 	var b strings.Builder
 	date := filepath.Base(dir)
 	gs := groups(runs)
+	charts := Charts(runs)
 	first := Run{}
 	if len(runs) > 0 {
 		first = runs[0]
@@ -173,6 +174,13 @@ func Render(runs []Run, dir, notes string) string {
 		b.WriteString(" " + versus(med) + " |\n")
 	}
 	b.WriteString("\n")
+	if md := chartMarkdown(charts, ChartWall); md != "" {
+		b.WriteString(md)
+		b.WriteString("> The caveats under \"Read this first\" apply to every chart: a synthetic provider, one host, three runs per scenario. The charts only draw the measurements of the tables and raw files.\n\n")
+	}
+	if md := chartMarkdown(charts, ChartResources); md != "" {
+		b.WriteString("### Resource use and API response time\n\n" + md)
+	}
 
 	// ---- section 17 map ----
 	b.WriteString("## Section 17 scenarios\n\n| Spec section 17 benchmark | Scenarios |\n| --- | --- |\n")
@@ -210,6 +218,12 @@ func Render(runs []Run, dir, notes string) string {
 				g.stat(func(r Run) float64 { return r.Metrics.APIP95Ms }).cell("%.0f"))
 		}
 		b.WriteString("\n")
+		switch sc.ID {
+		case "queue-restarts":
+			b.WriteString(chartMarkdown(charts, ChartQueue))
+		case "slow-storage":
+			b.WriteString(chartMarkdown(charts, ChartSlow))
+		}
 		perJob := jobTable(gs, sc.ID)
 		if perJob != "" {
 			b.WriteString(perJob)

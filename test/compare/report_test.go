@@ -70,6 +70,28 @@ func TestBenchmarkReportComplete(t *testing.T) {
 	if want := results.Render(runs, dir, string(notes)); !results.Same(string(readme), want) {
 		t.Error("docs/benchmarks/README.md does not match the raw results; regenerate it with `go run ./test/compare/cmd/report`")
 	}
+	// the charts are drawn from the same raw data: the committed SVG files
+	// are byte-identical to what the generator makes, and the README shows each
+	charts := results.Charts(runs)
+	if len(charts) == 0 {
+		t.Error("the raw results produce no charts")
+	}
+	for _, ch := range charts {
+		have, err := os.ReadFile(filepath.Join(bench, "charts", ch.File)) //nolint:gosec // repository file
+		if err != nil {
+			t.Errorf("chart %s: %v; regenerate with `go run ./test/compare/cmd/report`", ch.File, err)
+			continue
+		}
+		if string(have) != ch.SVG {
+			t.Errorf("docs/benchmarks/charts/%s does not match the raw results; regenerate with `go run ./test/compare/cmd/report`", ch.File)
+		}
+		if !strings.Contains(string(readme), "](charts/"+ch.File+")") {
+			t.Errorf("docs/benchmarks/README.md does not embed charts/%s", ch.File)
+		}
+	}
+	if files, _ := filepath.Glob(filepath.Join(bench, "charts", "*.svg")); len(files) != len(charts) {
+		t.Errorf("docs/benchmarks/charts holds %d SVG files, the generator makes %d; remove the stale ones", len(files), len(charts))
+	}
 	for _, s := range results.Scenarios {
 		if !strings.Contains(string(readme), "`"+s.ID+"`") && !strings.Contains(string(readme), "id=\""+s.ID+"\"") {
 			t.Errorf("report does not mention scenario %s", s.ID)

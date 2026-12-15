@@ -77,6 +77,18 @@ Median wall time in seconds, from submitting the first NZB to the client reporti
 | [Download while post-processing](#concurrent)          |    2.0 |     3.2 |    4.0 | -38% vs sabnzbd (gonzbd took less time) |
 | [Large queue with restarts](#queue-restarts)           |   16.7 |    13.8 |  105.3 | +21% vs sabnzbd (gonzbd took longer)    |
 
+![Dot plot of median wall time per scenario for gonzbd, SABnzbd and NZBGet, relative to the fastest of the three in each scenario, on a log scale](charts/wall-time-relative.svg)
+
+_Read it as how far each client's median is from the fastest median of that scenario (1×, the heavier line), with the minimum to maximum of its three runs as a bar; drawn from the median and range of all successful runs of every scenario in the table above._
+
+> The caveats under "Read this first" apply to every chart: a synthetic provider, one host, three runs per scenario. The charts only draw the measurements of the tables and raw files.
+
+### Resource use and API response time
+
+![Three dot plots over the same scenarios and clients: CPU seconds, peak anonymous memory in MiB and API 95th percentile response time in milliseconds, each on a log scale](charts/resources.svg)
+
+_Read it per panel, row by row: where a client sits relative to the others for CPU seconds, peak memory and API p95, with the largest medians of each panel written out; drawn from the median and range of all successful runs of every scenario._
+
 ## Section 17 scenarios
 
 | Spec section 17 benchmark                                             | Scenarios                                                                                                                                                                                      |
@@ -268,6 +280,10 @@ Data directories on tmpfs: block-device counters do not apply and are left out, 
 | sabnzbd | 3/3     | 18.8 (18.1-19.2) |  57 (56-59) |   59 (58-61) | 677 (653-687) |  4.9 (4.8-5.0) | 583 (580-585) |          7 |
 | nzbget  | 3/3     | 20.3 (19.4-21.1) |  53 (51-55) |   55 (53-57) | 433 (411-439) | 9.5 (8.9-10.0) |             5 | 21 (6-106) |
 
+![Line chart of the cumulative data received over time in the slow-storage scenario for gonzbd, SABnzbd and NZBGet](charts/slow-storage-received.svg)
+
+_Read it as when each client's container received its data while writes to the volume were capped at 50 MB/s (received is not written); drawn from one representative run per client (the run with the median wall time: gonzbd run 2 (21.1 s), sabnzbd run 3 (18.8 s), nzbget run 3 (20.3 s))._
+
 Block-device I/O of the client container's cgroup over the window (`io.stat`, summed over devices; writes that stay in the page cache are not counted, and these are not fsync figures):
 
 | Client  |    Written MB |        Write IOs | Read MB |
@@ -328,6 +344,10 @@ Data directories on tmpfs: block-device counters do not apply and are left out, 
 | gonzbd  | 3/3     |    16.7 (16.5-16.9) |          15 |   15 (14-15) |            20 | 2.2 (2.1-2.4) |           12 |    8 (7-8) |
 | sabnzbd | 3/3     |    13.8 (13.6-20.2) |  18 (12-18) |   19 (14-20) | 125 (125-135) | 6.7 (6.6-8.7) |   78 (78-80) | 36 (36-41) |
 | nzbget  | 3/3     | 105.3 (105.3-105.4) |           2 |            2 |            45 | 7.8 (7.8-7.9) |            5 |        102 |
+
+![Step chart of completed jobs over time in the queue-restarts scenario for gonzbd, SABnzbd and NZBGet, on the full time axis and zoomed on the first seconds](charts/queue-restarts.svg)
+
+_Read the flat stretches as time in which no job was reported completed (the restarts are among them) and the slope between them as the pace of the queue; drawn from one representative run per client (the run with the median wall time: gonzbd run 2 (16.7 s), sabnzbd run 2 (13.8 s), nzbget run 1 (105.3 s))._
 
 Completion time of each job from the first submit, in submit order (median over the successful runs, minimum and maximum in brackets; `-` where no successful run recorded the job):
 
