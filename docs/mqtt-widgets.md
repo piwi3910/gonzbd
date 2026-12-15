@@ -81,10 +81,25 @@ version) and the origin. When Home Assistant announces itself on
 | Speed limit                       | number | KiB/s, 0 for none                              |
 | Speed limit, share of the line    | number | Percent of the measured line speed, 0 for none |
 
-gonzbd does not remove entities when you turn discovery off or delete the
-integration (retained messages can leave entities behind that keep coming back);
-remove the device in Home Assistant, or clear the retained messages on
-`<prefix>/+/<node>/+/config` on the broker.
+### Taking entities down
+
+A broker keeps a retained message until an empty retained one replaces it, so gonzbd
+publishes empty retained messages to take down what it announced:
+
+- When you **delete** the integration: every configuration topic, `<base>/availability` and
+  `<base>/state`.
+- When you **turn discovery off**: every configuration topic.
+- When the **base topic** changes: the old `<base>/availability` and `<base>/state` and
+  the configuration topics the new settings do not announce again.
+- When the **client id** (the node id of the entities) or the **discovery prefix** changes: the
+  configuration topics of the old node or prefix.
+- When the **broker address** changes: all of them, on the old broker.
+
+Switching the integration off keeps its entities (Home Assistant shows them as unavailable)
+until you delete it. gonzbd only knows what it announced since it started: if you delete an
+integration while gonzbd is not running, or the broker is down for good, clear the retained
+messages on `<prefix>/+/<node>/+/config` yourself (or remove the device in Home Assistant).
+If the broker does not answer, the clean-up is tried again every few seconds.
 
 ## Dashboard widgets
 

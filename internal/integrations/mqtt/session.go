@@ -48,8 +48,10 @@ type session struct {
 	cmds chan received
 
 	connected atomic.Bool
-	cancel    context.CancelFunc
-	done      chan struct{}
+	// announcedAny is set once the session put something retained on the broker.
+	announcedAny atomic.Bool
+	cancel       context.CancelFunc
+	done         chan struct{}
 	// reported is what was last written as the integration's status.
 	reported string
 	// window counts the commands of the current window.
@@ -162,6 +164,7 @@ func (s *session) serve(ctx context.Context) error {
 	if err := s.publish(c, s.top.Availability(), "online", true); err != nil {
 		return err
 	}
+	s.announcedAny.Store(true)
 	if s.cfg.Discovery {
 		if err := s.publishDiscovery(c); err != nil {
 			return err

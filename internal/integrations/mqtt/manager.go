@@ -54,6 +54,9 @@ type Manager struct {
 
 	mu       sync.Mutex
 	sessions map[string]*running
+	// announced is what each integration put on its broker (retained), kept after its
+	// session stopped, so a delete or a change can take it down again (see cleanup.go).
+	announced map[string]Config
 }
 
 type running struct {
@@ -69,7 +72,7 @@ func NewManager(o Options) *Manager {
 	if o.Poll <= 0 {
 		o.Poll = 3 * time.Second
 	}
-	return &Manager{o: o, log: o.Logger, sessions: map[string]*running{}}
+	return &Manager{o: o, log: o.Logger, sessions: map[string]*running{}, announced: map[string]Config{}}
 }
 
 // Run reconciles the sessions with the stored integrations until ctx is done,
@@ -117,7 +120,13 @@ func (m *Manager) reconcile(ctx context.Context) {
 	m.mu.Unlock()
 	for _, s := range stopping {
 		s.stop()
+		if s.announcedAny.Load() {
+			m.mu.Lock()
+			m.announced[s.in.ID] = s.cfg
+			m.mu.Unlock()
+		}
 	}
+	m.cleanup(ctx, all, want)
 	for id, i := range want {
 		m.mu.Lock()
 		_, have := m.sessions[id]

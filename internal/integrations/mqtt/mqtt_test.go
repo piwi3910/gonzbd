@@ -526,3 +526,133 @@ func TestMQTTConfig(t *testing.T) {
 		t.Errorf("the default verifies: %+v", tc)
 	}
 }
+
+// retained lists the topics the broker holds a retained message for, worked out from the
+// publishes it saw: an empty retained message takes a topic out of the list, as a broker drops it.
+func (b *broker) retained() []string {
+	b.mu.Lock()
+	defer b.mu.Unlock()
+	held := map[string]bool{}
+	for _, m := range b.got {
+		if !m.retain || strings.HasPrefix(m.topic, "$SYS/") {
+			continue
+		}
+		if len(m.payload) == 0 {
+			delete(held, m.topic)
+		} else {
+			held[m.topic] = true
+		}
+	}
+	var out []string
+	for tp := range held {
+		out = append(out, tp)
+	}
+	slices.Sort(out)
+	return out
+}
+
+func (b *broker) retainedUnder(prefix string) []string {
+	var out []string
+	for _, tp := range b.retained() {
+		if strings.HasPrefix(tp, prefix) {
+			out = append(out, tp)
+		}
+	}
+	return out
+}
+
+// resave saves the test integration again with change applied to its fields.
+func (e *env) resave(t *testing.T, change func(f map[string]string)) {
+	t.Helper()
+	in := e.in
+	in.Fields = map[string]string{}
+	for k, v := range e.in.Fields {
+		in.Fields[k] = v
+	}
+	change(in.Fields)
+	if ve, err := e.repo.Save(context.Background(), in, false); ve != nil || err != nil {
+		t.Fatalf("save: %v %v", ve, err)
+	}
+}
+
+// TestMQTTDiscoveryCleared fails if what an integration announced stays retained on the broker
+// (so Home Assistant keeps its entities, unavailable for good) after the integration is
+// deleted (every configuration topic, the availability and the state), after discovery is
+// switched off, or after the base topic or the node id (the client id) changes; or if the
+// clean-up wipes what the changed integration announces under its new settings.
+func TestMQTTDiscoveryCleared(t *testing.T) {
+	announced := func(e *env, base, node string) {
+		t.Helper()
+		waitFor(t, "the announcement", func() bool {
+			return len(e.b.retainedUnder("homeassistant/")) >= len(entities(Topics{Base: base})) && slices.Contains(e.b.retained(), base+"/state")
+		})
+		for _, tp := range e.b.retainedUnder("homeassistant/") {
+			if !strings.Contains(tp, "/"+node+"/") {
+				t.Fatalf("announced %s, want node %s", tp, node)
+			}
+		}
+	}
+	t.Run("delete", func(t *testing.T) {
+		e := start(t, nil)
+		announced(e, "gonzbd", "gonzbd-test")
+		if ok, err := e.repo.Delete(context.Background(), e.in.ID); !ok || err != nil {
+			t.Fatal(ok, err)
+		}
+		waitFor(t, "nothing retained", func() bool { return len(e.b.retained()) == 0 })
+	})
+	t.Run("delete while switched off", func(t *testing.T) {
+		e := start(t, nil)
+		announced(e, "gonzbd", "gonzbd-test")
+		in := e.in
+		in.Enabled = false
+		if ve, err := e.repo.Save(context.Background(), in, false); ve != nil || err != nil {
+			t.Fatal(ve, err)
+		}
+		waitFor(t, "the offline message", func() bool {
+			a := e.b.messages("gonzbd/availability")
+			return string(a[len(a)-1].payload) == "offline"
+		})
+		if got := e.b.retainedUnder("homeassistant/"); len(got) == 0 {
+			t.Fatal("switching the integration off took its entities down; only a delete does")
+		}
+		if _, err := e.repo.Delete(context.Background(), e.in.ID); err != nil {
+			t.Fatal(err)
+		}
+		waitFor(t, "nothing retained", func() bool { return len(e.b.retained()) == 0 })
+	})
+	t.Run("discovery off", func(t *testing.T) {
+		e := start(t, nil)
+		announced(e, "gonzbd", "gonzbd-test")
+		e.resave(t, func(f map[string]string) { f["discovery"] = "no" })
+		waitFor(t, "the configurations cleared", func() bool { return len(e.b.retainedUnder("homeassistant/")) == 0 })
+		waitFor(t, "the state of the new session", func() bool { return slices.Contains(e.b.retained(), "gonzbd/state") })
+	})
+	t.Run("base topic", func(t *testing.T) {
+		e := start(t, nil)
+		announced(e, "gonzbd", "gonzbd-test")
+		e.resave(t, func(f map[string]string) { f["base_topic"] = "usenet" })
+		waitFor(t, "the old topics cleared and the new announced", func() bool {
+			r := e.b.retained()
+			return !slices.Contains(r, "gonzbd/state") && !slices.Contains(r, "gonzbd/availability") &&
+				slices.Contains(r, "usenet/availability") && slices.Contains(r, "usenet/state") &&
+				len(e.b.retainedUnder("homeassistant/")) == len(entities(Topics{Base: "usenet"}))
+		})
+	})
+	t.Run("node id", func(t *testing.T) {
+		e := start(t, nil)
+		announced(e, "gonzbd", "gonzbd-test")
+		e.resave(t, func(f map[string]string) { f["client_id"] = "other-node" })
+		waitFor(t, "only the new node announced", func() bool {
+			got := e.b.retainedUnder("homeassistant/")
+			if len(got) != len(entities(Topics{Base: "gonzbd"})) {
+				return false
+			}
+			for _, tp := range got {
+				if !strings.Contains(tp, "/other-node/") {
+					return false
+				}
+			}
+			return true
+		})
+	})
+}
