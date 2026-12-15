@@ -68,6 +68,14 @@ All notable changes to gonzbd are recorded here. The format follows
   85% of the container limit. They use the metrics digest the event stream already pushes. New
   per-user preference "Show CPU and memory in the top bar" (Settings, Appearance, default on).
   Additive API: the `show_resources` boolean of `GET`/`PUT /api/v1/me/preferences`.
+- Download status in the browser tab and on the app icon. While something downloads the tab
+  title starts with the speed (in your unit), the number of queued jobs and the progress of the
+  queue (`↓ 42.1 MiB/s · 3 queued · 61% — Queue · gonzbd`), a paused queue shows `⏸ Paused`, and
+  post-processing shows its stage (`⚙ Extracting 40%`). The favicon gets a progress ring, and an
+  installed app shows the number of jobs on its taskbar or dock icon (Badging API: Chrome, Edge
+  and Brave; Firefox and Safari show the title and favicon only). It follows the event stream, so
+  a background tab stays current, and updates at most once a second. Settings, Appearance has
+  **Show download status in the browser tab and app icon** (on by default, per user and browser).
 
 ### Changed
 
