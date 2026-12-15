@@ -91,6 +91,8 @@ type harness struct {
 	plan func(job.Job) (job.RetryPlan, error)
 	// watch is the watched folder addlocalfile may read from.
 	watch string
+	// disk answers the free and total bytes of a folder; nil reads the real filesystem.
+	disk DiskSpace
 }
 
 func newHarness(t testing.TB) *harness {
@@ -132,6 +134,12 @@ func newHarness(t testing.TB) *harness {
 			return b, "from-url.nzb", nil
 		}},
 		CompleteDir: h.complete, IncompleteDir: h.incomplete,
+		DiskSpace: func(p string) (uint64, uint64, error) {
+			if h.disk != nil {
+				return h.disk(p)
+			}
+			return osDiskSpace(p)
+		},
 		Store: st, WatchDir: func(context.Context) string { return h.watch },
 		RetryPlan: func(_ context.Context, j job.Job) (job.RetryPlan, error) {
 			if h.plan == nil {

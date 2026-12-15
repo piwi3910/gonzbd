@@ -115,6 +115,9 @@ type Options struct {
 	// directory (intake.CategoryDir); change_cat uses it. Optional.
 	CategoryDir func(dir string) (string, error)
 	Progress    Progress // optional: without it queue slots show no speed or ETA
+	// DiskSpace reads the free and total bytes of a folder's filesystem for the queue's
+	// diskspace figures; default statfs.
+	DiskSpace DiskSpace
 
 	CompleteDir   string // reported to clients and the root del_files may delete under
 	IncompleteDir string // job directories removed by del_files live below it
