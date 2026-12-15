@@ -6,6 +6,25 @@ All notable changes to gonzbd are recorded here. The format follows
 
 ## [Unreleased]
 
+## [0.9.0] - 2026-12-15
+
+### Added
+
+- CPU and memory readouts next to the download speed in the top bar (`CPU 23%`, `RAM 412 MiB`),
+  with a tooltip breakdown and a link to Diagnostics; memory turns to the warning colour above
+  85% of the container limit. They use the metrics digest the event stream already pushes. New
+  per-user preference "Show CPU and memory in the top bar" (Settings, Appearance, default on).
+  Additive API: the `show_resources` boolean of `GET`/`PUT /api/v1/me/preferences`.
+
+- Download status in the browser tab and on the app icon. While something downloads the tab
+  title starts with the speed (in your unit), the number of queued jobs and the progress of the
+  queue (`↓ 42.1 MiB/s · 3 queued · 61% — Queue · gonzbd`), a paused queue shows `⏸ Paused`, and
+  post-processing shows its stage (`⚙ Extracting 40%`). The favicon gets a progress ring, and an
+  installed app shows the number of jobs on its taskbar or dock icon (Badging API: Chrome, Edge
+  and Brave; Firefox and Safari show the title and favicon only). It follows the event stream, so
+  a background tab stays current, and updates at most once a second. Settings, Appearance has
+  **Show download status in the browser tab and app icon** (on by default, per user and browser).
+
 ### Changed
 
 - New installations show speeds in bits (Mbit/s) by default instead of bytes (MiB/s). Existing
@@ -39,25 +58,6 @@ All notable changes to gonzbd are recorded here. The format follows
   CPU time of running workers (Linux, from `/proc`) as well as finished ones, and never
   decreases; outside Linux a running worker still counts only when it ends. The dashboard shows
   the worker CPU as percent of one core with the cores in use, for example "250% (2.5 cores)".
-
-### Added
-
-- CPU and memory readouts next to the download speed in the top bar (`CPU 23%`, `RAM 412 MiB`),
-  with a tooltip breakdown and a link to Diagnostics; memory turns to the warning colour above
-  85% of the container limit. They use the metrics digest the event stream already pushes. New
-  per-user preference "Show CPU and memory in the top bar" (Settings, Appearance, default on).
-  Additive API: the `show_resources` boolean of `GET`/`PUT /api/v1/me/preferences`.
-
-### Added
-
-- Download status in the browser tab and on the app icon. While something downloads the tab
-  title starts with the speed (in your unit), the number of queued jobs and the progress of the
-  queue (`↓ 42.1 MiB/s · 3 queued · 61% — Queue · gonzbd`), a paused queue shows `⏸ Paused`, and
-  post-processing shows its stage (`⚙ Extracting 40%`). The favicon gets a progress ring, and an
-  installed app shows the number of jobs on its taskbar or dock icon (Badging API: Chrome, Edge
-  and Brave; Firefox and Safari show the title and favicon only). It follows the event stream, so
-  a background tab stays current, and updates at most once a second. Settings, Appearance has
-  **Show download status in the browser tab and app icon** (on by default, per user and browser).
 
 ## [0.8.0] - 2026-12-15
 
@@ -540,7 +540,8 @@ First release.
   channels are secrets: masked in API answers and revealed only to admins where
   a reveal exists.
 
-[Unreleased]: https://github.com/piwi3910/gonzbd/compare/v0.8.0...HEAD
+[Unreleased]: https://github.com/piwi3910/gonzbd/compare/v0.9.0...HEAD
+[0.9.0]: https://github.com/piwi3910/gonzbd/compare/v0.8.0...v0.9.0
 [0.8.0]: https://github.com/piwi3910/gonzbd/compare/v0.7.0...v0.8.0
 [0.7.0]: https://github.com/piwi3910/gonzbd/compare/v0.6.0...v0.7.0
 [0.6.0]: https://github.com/piwi3910/gonzbd/compare/v0.5.0...v0.6.0
