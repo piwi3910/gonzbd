@@ -68,6 +68,8 @@ func TestCompletionForecast(t *testing.T) {
 			Doubtful, []string{ReasonAgeRate, ReasonSampleComplete}},
 		{"no sample, poor rates at that age, no par2", Input{Posted: ageOf(3300), Rates: []ServerRate{{ServerID: "a", Rate: 0.61, OK: true}}},
 			Unlikely, []string{ReasonSampleUnavailable, ReasonAgeRate, ReasonPar2None}},
+		{"deliberately not sampled says so", Input{NotSampled: true, Posted: ageOf(3), DataArticles: 100, Par2Blocks: 10, Rates: good},
+			Likely, []string{ReasonNotSampled, ReasonAgeRate}},
 		{"no sample, rates fine", Input{Posted: ageOf(3), DataArticles: 100, Par2Blocks: 10, Rates: good},
 			Likely, []string{ReasonSampleUnavailable, ReasonAgeRate}},
 		{"no sample, no rates, old", Input{Posted: ageOf(3300)},
@@ -218,10 +220,15 @@ func TestForecastAccuracy(t *testing.T) {
 	} {
 		x.end(t, id, to)
 	}
+	// The observer handles the events in the order they arrive, which is the
+	// random order of the map above: wait for every one, not for two of them.
 	waitFor(t, "the outcomes", func() bool {
-		r, _ := x.svc.Get(ctx, doubtfulCancelled)
-		a, _ := x.svc.Get(ctx, unlikelyOK)
-		return r.Outcome == OutcomeCancelled && a.Outcome == OutcomeCompleted
+		for _, id := range []string{likelyOK1, likelyOK2, likelyBad, unlikelyBad, unlikelyOK, doubtfulCancelled} {
+			if r, _ := x.svc.Get(ctx, id); r.Outcome == "" {
+				return false
+			}
+		}
+		return true
 	})
 	stop()
 	<-done
