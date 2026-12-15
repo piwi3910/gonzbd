@@ -52,6 +52,8 @@ import { OfflineBanner } from "../states/States.tsx";
 import { loadInstanceName, useInstanceName } from "../instanceName.ts";
 import { PrefsContext, usePrefsState } from "../prefs/prefs.tsx";
 import { Setup } from "../setup/Setup.tsx";
+import { setBaseTitle } from "../tabstatus/controller.ts";
+import { useTabStatus } from "../tabstatus/useTabStatus.ts";
 import { useSetupRedirect } from "../setup/useSetup.ts";
 import { applyDensity, useTheme } from "../theme.ts";
 import { BottomNav } from "../mobile/BottomNav.tsx";
@@ -83,6 +85,7 @@ export function Shell({ session, onLogout }: Props) {
   useSpeedMode();
   const live = useEventStream();
   const feed = useActivityFeed(live);
+  useTabStatus(live, session.username);
   const { route, param } = useLocation();
   const pluginList = usePlugins();
   const lang = useLanguage();
@@ -185,7 +188,7 @@ export function Shell({ session, onLogout }: Props) {
   const instance = useInstanceName();
   useEffect(() => loadInstanceName(), []);
   useEffect(() => {
-    document.title = `${info.label} · ${instance}`;
+    setBaseTitle(`${info.label} · ${instance}`);
     setNavOpen(false);
     // The dialog keeps focus while it is open and hands it back on close.
     const dialog = adding || wasAdding.current;
