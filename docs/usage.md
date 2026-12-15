@@ -25,7 +25,7 @@ retried.
 While gonzbd runs in a browser, minimised or behind other windows, the tab shows
 what the queue is doing:
 
-- **Downloading:** the title reads `↓ 42.1 MiB/s · 3 queued · 61% — Queue · gonzbd`
+- **Downloading:** the title reads `↓ <rate> · 3 queued · 61% — Queue · gonzbd`
   (the unit follows your speed-unit preference; the percentage is the progress of
   the whole queue), the icon gets a blue progress ring around the logo, and the
   badge shows 3.
