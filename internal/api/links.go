@@ -142,6 +142,11 @@ func (a *API) addLinkList(w http.ResponseWriter, r *http.Request) {
 		}
 		base.OutputDir = &dir
 	}
+	if a.indexers != nil {
+		// A link of a saved indexer or Prowlarr (GONZBD-245) is fetched like a search result: that host, and
+		// only it, may be on a private address.
+		base.TrustHosts = a.indexers.TrustedHosts(r.Context())
+	}
 	subs := make([]intake.Submission, len(links))
 	for i, l := range links {
 		subs[i] = base

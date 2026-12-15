@@ -28,7 +28,10 @@ All notable changes to gonzbd are recorded here. The format follows
   (with the reason); a bad line does not stop the others. Each link is fetched like a URL
   submission (address policy, size and time limits, NZB validation, category aliases, the
   duplicate action of the category), at most 4 at a time. Magnet links and .torrent links are
-  answered as "not supported yet". Additive API: `POST /api/v1/jobs/links` (`links` or `text`).
+  answered as "not supported yet". A link to the host of a saved indexer or Prowlarr (a Prowlarr
+  download link, say) may reach it on a private address like a search result, with the global
+  switch off; other private hosts stay blocked. Additive API: `POST /api/v1/jobs/links` (`links` or
+  `text`).
 - Prowlarr as a 3rd-party integration (GONZBD-245). Settings, 3rd-party integrations offers Prowlarr
   with an address, an API key (sealed, masked) and a test that reads Prowlarr's system status and
   indexer list. Mode **Sync indexers** adds, updates and switches off gonzbd's indexers to match

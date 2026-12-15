@@ -330,3 +330,23 @@ func ProwlarrBase(raw string) (string, error) {
 // serves every indexer as a Newznab API at {prowlarr}/{id}/api (its
 // NewznabController routes "{id:int}/api"), asked with Prowlarr's own API key.
 func ProwlarrProxyURL(base string, id int) string { return base + "/" + strconv.Itoa(id) + "/api" }
+
+// TrustedHosts returns the host:port of every saved indexer and Prowlarr integration: the hosts an admin has
+// trusted (see intake.WithTrustedHosts). A link list that holds download links of those hosts (a Prowlarr link,
+// say) may reach them on a private address like a search result may; any other host stays under the address policy.
+func (s *Service) TrustedHosts(ctx context.Context) []string {
+	var out []string
+	if s.o.Repo != nil {
+		if list, err := s.o.Repo.List(ctx); err == nil {
+			for _, ix := range list {
+				out = append(out, trustOf(ix.URL)...)
+			}
+		}
+	}
+	if list, err := s.prowlarrConfigs(ctx); err == nil {
+		for _, c := range list {
+			out = append(out, trustOf(c.URL)...)
+		}
+	}
+	return out
+}
