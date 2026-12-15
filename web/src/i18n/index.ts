@@ -141,6 +141,9 @@ const subscribe = (l: () => void) => {
   };
 };
 
+/** Calls l whenever the language in force changes; returns the way to stop. */
+export const onLanguageChange = (l: () => void): (() => void) => subscribe(l);
+
 /** The language in force, and a redraw of the component when it changes. */
 export const useLanguage = (): string =>
   useSyncExternalStore(subscribe, getLanguage, getLanguage);

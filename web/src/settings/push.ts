@@ -2,6 +2,7 @@
 // of this device and the id the server gives it.
 import { api } from "../api/client.ts";
 import { t } from "../i18n/index.ts";
+import { keepPushLabels } from "../pwa/pushLabels.ts";
 import { deviceName, type PushDevice } from "./webhooks.ts";
 
 /** Why push cannot work here, or "" when it can. */
@@ -59,6 +60,7 @@ export async function enableOnThisDevice(): Promise<PushDevice> {
   if (perm !== "granted") throw new Error(t("settings.push.blocked"));
   const reg = await registerWorker();
   await navigator.serviceWorker.ready;
+  keepPushLabels();
   const { public_key } = await api<{ public_key: string }>(
     "/api/v1/push/vapid-key",
   );

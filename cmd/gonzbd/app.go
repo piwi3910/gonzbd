@@ -695,6 +695,7 @@ func start(ctx context.Context, cfg config.Config, st *store.Store, srv *httpser
 		OnAPICall: actv.onAPICall, OnToken: actv.onToken,
 	})
 	authSvc.Routes(srv)
+	actv.disp.SetActionIssuer(authSvc)    // GONZBD-239: the buttons on push notifications
 	bus.SetGuard(authSvc.SessionValid, 0) // GONZBD-138: a revoked session ends its event stream
 	a.diag.Routes(srv)                    // GONZBD-83
 	mgr.Routes(srv)
@@ -778,7 +779,7 @@ func start(ctx context.Context, cfg config.Config, st *store.Store, srv *httpser
 		Unpacked: du.Finished,
 	})
 	nativeAPI := api.New(api.Options{
-		Stream: streamSvc, StreamSigner: authSvc.StreamSigner(),
+		Stream: streamSvc, StreamSigner: authSvc.StreamSigner(), PushActions: authSvc,
 		Health: health, SpeedTests: speedTests, Plugins: pluginMgr,
 		// Preferences are per signed-in user (GONZBD-140, GONZBD-138); a request
 		// without a session (an API key) reads and writes the global row.

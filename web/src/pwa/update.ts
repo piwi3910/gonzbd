@@ -3,6 +3,7 @@
 // page offers "Update available, reload". The reload tells it to take over, so
 // a release never swaps files under an open page.
 import { useSyncExternalStore } from "react";
+import { keepPushLabels } from "./pushLabels.ts";
 
 type Listener = () => void;
 
@@ -80,6 +81,8 @@ export async function registerServiceWorker(): Promise<void> {
       new URL("sw.js", document.baseURI),
     );
     watchForUpdate(reg);
+    // The buttons of push notifications are named in the language of the page.
+    void navigator.serviceWorker.ready.then(keepPushLabels);
     const check = () => void reg.update().catch(() => undefined);
     setInterval(check, CHECK_MS);
     document.addEventListener("visibilitychange", () => {

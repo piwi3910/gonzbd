@@ -138,7 +138,8 @@ func KeysMayCall(method, path string) bool {
 // exemptPath is a call that needs no credential: it signs in, or says whether to.
 func exemptPath(path string) bool {
 	return path == pathSession || path == pathSetup || path == pathLogin ||
-		path == pathPasskeyLoginBegin || path == pathPasskeyLoginFinish || path == pathTokenLogin
+		path == pathPasskeyLoginBegin || path == pathPasskeyLoginFinish || path == pathTokenLogin ||
+		path == pathPushAction
 }
 
 // accountPath is the part of the API that manages who may sign in and with what. Per-app keys

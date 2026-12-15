@@ -6,6 +6,22 @@ All notable changes to gonzbd are recorded here. The format follows
 
 ## [Unreleased]
 
+### Added
+
+- Buttons on web push notifications (GONZBD-239). A failed job's notification offers Retry and
+  Open, a finished job's Open and Remove from history (the history entry only; the output files
+  are never touched), and a queue paused by hand or on a timer offers Resume and Open. A tap
+  works with the app closed: the service worker posts a single-use token to the new
+  `POST /api/v1/push/actions` (no session needed; the token is the credential) and shows the
+  answer as a follow-up notification; a refusal opens the job instead. Tokens are HMAC-signed
+  with a secret sealed in backups, made for the user who subscribed the device, the device, one
+  target and one action, expire after 24 hours, work once, and the user's role is read again
+  when one is used (only admins act; a demoted or deleted user's tokens stop). Every action and
+  every refusal of a signed token is in the audit log and the activity log. Browsers without
+  notification actions (Safari, iOS, Firefox before 152) get the plain notification. A device
+  subscribed before this update gets no buttons until it is turned on again in Settings, Phone
+  and desktop app. Additive API: `POST /api/v1/push/actions`.
+
 ### Fixed
 
 - A 451 reply (a provider's takedown answer, `451 0 <id>`) and a 411 reply now count as an article

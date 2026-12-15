@@ -8,6 +8,7 @@ import (
 	"time"
 
 	"github.com/piwi3910/gonzbd/internal/activity"
+	"github.com/piwi3910/gonzbd/internal/auth"
 	"github.com/piwi3910/gonzbd/internal/notify"
 )
 
@@ -104,6 +105,9 @@ func (a *API) addPushSub(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	sub := notify.PushSub{Endpoint: in.Endpoint, P256dh: in.Keys.P256dh, Auth: in.Keys.Auth, Device: in.Device}
+	if u, ok := auth.FromContext(r.Context()); ok {
+		sub.UserID = u.ID // GONZBD-239: the buttons of its notifications act as this user
+	}
 	if ve := sub.Validate(); ve != nil {
 		writeFieldErr(w, "invalid subscription", ve.Detail, ve.Field)
 		return

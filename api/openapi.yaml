@@ -4076,6 +4076,66 @@ paths:
                   failed: { type: integer }
         "409": { $ref: "#/components/responses/Error" }
         "501": { $ref: "#/components/responses/Error" }
+  /api/v1/push/actions:
+    post:
+      x-required-scope: none
+      security: []
+      summary: Do the action on a push notification button
+      description: >
+        Called by the service worker when a button on a push notification is
+        tapped (GONZBD-239). It needs no session or key: the token in the body
+        is the credential. The token comes inside the encrypted push payload,
+        is signed with a server secret and names the user whose browser
+        subscribed, the push subscription, one target (a job id, or "queue")
+        and one action. It works once and expires 24 hours after it was made.
+        The user's role is read again when the token is used, so a demoted or
+        deleted user cannot act on a notification sent earlier; only an admin
+        may. Actions are retry (queue a failed job again), remove (take a
+        finished job out of the history; its files are never touched) and
+        resume (resume a queue that was paused manually or on a timer). Every
+        action, and every refusal of a signed token, is recorded in the audit
+        log and shows in the activity log. A refusal is 401 (not a valid
+        token), 403 (the role no longer allows it, or the device was removed),
+        409 (already used, or the job is no longer in a state the action fits)
+        or 410 (expired); the service worker then opens the job instead.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [token]
+              properties:
+                token: { type: string }
+      responses:
+        "200":
+          description: The action was done.
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [action, target]
+                properties:
+                  action: { type: string, enum: [retry, remove, resume] }
+                  target:
+                    { type: string, description: 'The job id, or "queue".' }
+                  name:
+                    {
+                      type: string,
+                      description: The job's name; absent for the queue.,
+                    }
+                  state:
+                    {
+                      type: string,
+                      description: The job's state after a retry.,
+                    }
+        "400": { $ref: "#/components/responses/Error" }
+        "401": { $ref: "#/components/responses/Error" }
+        "403": { $ref: "#/components/responses/Error" }
+        "404": { $ref: "#/components/responses/Error" }
+        "409": { $ref: "#/components/responses/Error" }
+        "410": { $ref: "#/components/responses/Error" }
+        "501": { $ref: "#/components/responses/Error" }
   /api/v1/settings/integrations:
     get:
       x-required-scope: read
