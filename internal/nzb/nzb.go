@@ -179,16 +179,35 @@ func finish(f *File) (File, bool) {
 }
 
 var (
-	quotedRe  = regexp.MustCompile(`"([^"]+)"`)
+	quotedRe  = regexp.MustCompile(`"([^"]*)"`)
 	partsRe   = regexp.MustCompile(`^(.*?)\s*(?:yEnc\s*)?\(\d+/\d+\)\s*(?:yEnc)?\s*$`)
 	yencTrail = regexp.MustCompile(`\s+yEnc\s*$`)
+	// basicNameRe is SABnzbd's RE_SUBJECT_BASIC_FILENAME (sabnzbd/misc.py): a
+	// filename-like token anywhere in the subject, used when the quotes hold
+	// nothing. It finds the bracketed name of "[PRiVATE]-[WtFnZb]-[name.r00]-[4/28]
+	// - "" yEnc (1/140)" subjects.
+	basicNameRe = regexp.MustCompile(`\b([\w\-+()' .,]+(?:\[[\w\-/+()' .,]*][\w\-+()' .,]*)*\.[A-Za-z0-9]{2,4})\b`)
 )
 
 func filenameFromSubject(subject string) string {
-	subject = strings.TrimSpace(subject)
+	subject = strings.TrimSpace(strings.ReplaceAll(subject, "&quot;", `"`)) // double-escaped NZBs
 	var name string
-	if m := quotedRe.FindStringSubmatch(subject); m != nil {
-		name = m[1]
+	// SABnzbd's subject_name_extractor: the first non-empty quoted text, else
+	// the first filename-like token. A quote holding nothing ("" yEnc, as in
+	// obfuscated WtFnZb subjects) falls through to the token search.
+	for _, m := range quotedRe.FindAllStringSubmatch(subject, -1) {
+		if n := strings.TrimSpace(m[1]); n != "" {
+			name = m[1]
+			break
+		}
+	}
+	if name == "" && strings.Contains(subject, `""`) {
+		if m := basicNameRe.FindStringSubmatch(subject); m != nil {
+			name = strings.TrimSpace(m[1])
+		}
+	}
+	if name != "" {
+		// found above
 	} else if m := partsRe.FindStringSubmatch(subject); m != nil && strings.TrimSpace(m[1]) != "" {
 		name = m[1]
 	} else {

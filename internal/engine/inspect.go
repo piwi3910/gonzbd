@@ -5,6 +5,7 @@ import (
 	"database/sql"
 	"encoding/json"
 	"fmt"
+	"strings"
 	"sync"
 	"sync/atomic"
 	"time"
@@ -299,12 +300,23 @@ func Layout(docs []*nzb.NZB) []LayoutFile {
 			if name == "" {
 				name = "unnamed"
 			}
-			if n := seen[name]; n > 0 {
-				seen[name]++
-				name = fmt.Sprintf("%d.%s", n+1, name)
-			} else {
-				seen[name] = 1
+			// Two files never share a name in one job (compared without case,
+			// as a case-insensitive disk would): a repeat gets "2.", "3." ...
+			// in front, and a prefix that is itself taken is skipped, so the
+			// names depend only on the NZB's order.
+			key := strings.ToLower(name)
+			if seen[key] > 0 {
+				base := name
+				for n := seen[key] + 1; ; n++ {
+					name = fmt.Sprintf("%d.%s", n, base)
+					if seen[strings.ToLower(name)] == 0 {
+						seen[key] = n
+						break
+					}
+				}
+				key = strings.ToLower(name)
 			}
+			seen[key] = max(seen[key], 1)
 			kind, blocks := classify(name)
 			out = append(out, LayoutFile{Name: name, File: f, Index: kind == kindIndex, Volume: kind == kindVolume, Blocks: blocks})
 		}
