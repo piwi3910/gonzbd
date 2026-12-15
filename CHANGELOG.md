@@ -63,11 +63,23 @@ All notable changes to gonzbd are recorded here. The format follows
   diagnostics, the MCP server and API answers, sealed in encrypted backups). Additive API:
   `/api/v1/settings/postprocess/password-sources` (list, add, change, remove, refresh, options),
   the `refresh_passwords` schedule action, migration 0345.
+
+### Fixed
+
+- A settings pane no longer shows the old value after a save when the event stream reconnected
+  just before: the answer of a reload that began before the save is dropped. Seen as a switch that
+  jumped back to off in the About pane.
+
+## [0.9.0] - 2026-12-15
+
+### Added
+
 - CPU and memory readouts next to the download speed in the top bar (`CPU 23%`, `RAM 412 MiB`),
   with a tooltip breakdown and a link to Diagnostics; memory turns to the warning colour above
   85% of the container limit. They use the metrics digest the event stream already pushes. New
   per-user preference "Show CPU and memory in the top bar" (Settings, Appearance, default on).
   Additive API: the `show_resources` boolean of `GET`/`PUT /api/v1/me/preferences`.
+
 - Download status in the browser tab and on the app icon. While something downloads the tab
   title starts with the speed (in your unit), the number of queued jobs and the progress of the
   queue (`↓ 42.1 MiB/s · 3 queued · 61% — Queue · gonzbd`), a paused queue shows `⏸ Paused`, and
@@ -85,9 +97,6 @@ All notable changes to gonzbd are recorded here. The format follows
 
 ### Fixed
 
-- A settings pane no longer shows the old value after a save when the event stream reconnected
-  just before: the answer of a reload that began before the save is dropped. Seen as a switch that
-  jumped back to off in the About pane.
 - A 451 reply (a provider's takedown answer, `451 0 <id>`) and a 411 reply now count as an article
   that is not there, as in SABnzbd, instead of as a server failure: the article is recorded as
   missing on the first answer, the connection is kept, and the tuner and the server health no
@@ -595,7 +604,8 @@ First release.
   channels are secrets: masked in API answers and revealed only to admins where
   a reveal exists.
 
-[Unreleased]: https://github.com/piwi3910/gonzbd/compare/v0.8.0...HEAD
+[Unreleased]: https://github.com/piwi3910/gonzbd/compare/v0.9.0...HEAD
+[0.9.0]: https://github.com/piwi3910/gonzbd/compare/v0.8.0...v0.9.0
 [0.8.0]: https://github.com/piwi3910/gonzbd/compare/v0.7.0...v0.8.0
 [0.7.0]: https://github.com/piwi3910/gonzbd/compare/v0.6.0...v0.7.0
 [0.6.0]: https://github.com/piwi3910/gonzbd/compare/v0.5.0...v0.6.0
