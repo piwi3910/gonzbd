@@ -134,6 +134,10 @@ All notable changes to gonzbd are recorded here. The format follows
 
 ### Fixed
 
+- A server whose provider refused a connection because gonzbd had just closed one could learn a
+  connection limit below what the provider allows and keep it for five minutes. Refusals explained
+  by our own recent closes no longer lower the learned limit, and a learned limit now tries one more
+  connection after a quiet minute, so it heals instead of staying low.
 - A settings pane no longer shows the old value after a save when the event stream reconnected
   just before: the answer of a reload that began before the save is dropped. Seen as a switch that
   jumped back to off in the About pane.
