@@ -126,6 +126,12 @@ type Supervisor struct {
 	high     map[string]int
 	reserved map[string]int64
 	runs     map[string]*kindTotals
+
+	// CPU accounting of workers (see cpu.go), guarded by mu.
+	live     map[int]CPUTimes // running workers by pid (= group id): last figure seen
+	finished CPUTimes         // workers that have ended
+	exported CPUTimes         // last value returned, so the total never decreases
+	sample   func(pgids []int) map[int]CPUTimes
 }
 
 // kindTotals accumulates finished tasks of one kind for telemetry.
@@ -198,6 +204,8 @@ func NewSupervisor(o Options) *Supervisor {
 		active:   map[string]int{},
 		high:     map[string]int{},
 		reserved: map[string]int64{},
+		live:     map[int]CPUTimes{},
+		sample:   readGroupCPU,
 		runs:     map[string]*kindTotals{},
 	}
 }
@@ -406,6 +414,7 @@ func (s *Supervisor) exec(ctx context.Context, t Task) (Result, error) {
 		return Result{}, fmt.Errorf("worker: starting %s: %w", t.Kind, err)
 	}
 	pid := cmd.Process.Pid
+	s.workerStarted(pid)
 	nice := s.o.Nice
 	if s.o.NiceFunc != nil {
 		nice = s.o.NiceFunc()
@@ -460,6 +469,7 @@ func (s *Supervisor) exec(ctx context.Context, t Task) (Result, error) {
 	// the task: stragglers (a descendant that ignored SIGTERM, a leaked
 	// daemon) are killed here, and the child is already reaped by Wait.
 	_ = signalGroup(pid, syscall.SIGKILL)
+	s.workerEnded(pid, processCPU(cmd))
 
 	res := Result{PID: pid, Duration: time.Since(begin), ExitCode: exitCode(cmd, werr)}
 	if pr != nil {

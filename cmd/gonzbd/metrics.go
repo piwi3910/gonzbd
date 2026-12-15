@@ -31,6 +31,7 @@ type telemetry struct {
 	reg     *metrics.Registry
 	rec     *metrics.Recorder
 	sampler *metrics.Sampler
+	proc    *metrics.ProcessCollector
 	access  *metrics.Access    // the runtime switch behind /metrics (GONZBD-150)
 	stages  *stats.StageCounts // lasting stage counts (GONZBD-159)
 }
@@ -39,8 +40,9 @@ func newTelemetry(bus *events.Bus) *telemetry {
 	reg := metrics.NewRegistry()
 	rec := metrics.NewRecorder()
 	reg.Register(rec)
-	reg.Register(metrics.NewProcessCollector(""))
-	return &telemetry{reg: reg, rec: rec, sampler: &metrics.Sampler{Reg: reg, Interval: metricsInterval, Bus: bus, Series: metrics.NewSeries()}}
+	proc := metrics.NewProcessCollector("")
+	reg.Register(proc)
+	return &telemetry{reg: reg, rec: rec, proc: proc, sampler: &metrics.Sampler{Reg: reg, Interval: metricsInterval, Bus: bus, Series: metrics.NewSeries()}}
 }
 
 // onStage is postproc.Options.OnStage.
@@ -59,6 +61,9 @@ func (t *telemetry) onStage(j job.Job, stage string, took time.Duration, err err
 // /metrics under the runtime setting (off by default; then it answers 404),
 // and the metrics settings and the Grafana dashboard download.
 func (t *telemetry) mount(srv *httpserver.Server, baseURL string, eng *engine.Engine, mgr *servers.Manager, sup *worker.Supervisor, bus *events.Bus, keys *apikeys.Repo) {
+	// Worker CPU comes from the supervisor, which sees running workers; set
+	// before the sampler and the server start reading it.
+	t.proc.ChildrenCPU = func() (user, system float64) { c := sup.CPUTimes(); return c.User, c.System }
 	t.reg.Register(collect.Engine(eng))
 	t.reg.Register(collect.Servers(mgr.Snapshots))
 	t.reg.Register(collect.Workers(sup))

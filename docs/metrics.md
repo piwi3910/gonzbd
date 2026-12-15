@@ -165,7 +165,7 @@ storage; a high decode rate with an empty backlog points at the network.
 | Metric                                                                   | Type    | Meaning                                                                     |
 | ------------------------------------------------------------------------ | ------- | --------------------------------------------------------------------------- |
 | `gonzbd_process_cpu_seconds_total{mode}`                                 | counter | CPU time of the gonzbd process (`user`, `system`), from `getrusage`.        |
-| `gonzbd_process_children_cpu_seconds_total{mode}`                        | counter | CPU time of reaped repair and extract workers.                              |
+| `gonzbd_process_children_cpu_seconds_total{mode}`                        | counter | CPU time of repair and extract workers, running ones included (Linux).      |
 | `gonzbd_process_resident_memory_bytes`                                   | gauge   | Resident set size (`/proc/self/statm`; peak RSS where that does not exist). |
 | `gonzbd_process_start_time_seconds`                                      | gauge   | Start time.                                                                 |
 | `gonzbd_go_memory_bytes`, `gonzbd_go_heap_bytes`, `gonzbd_go_goroutines` | gauge   | Go runtime figures.                                                         |
@@ -176,6 +176,14 @@ storage; a high decode rate with an empty backlog points at the network.
 | `gonzbd_cgroup_cpu_usage_seconds_total`                                  | counter | `cpu.stat` `usage_usec`: the whole container, workers included.             |
 | `gonzbd_cgroup_cpu_throttled_seconds_total`                              | counter | `cpu.stat` `throttled_usec`: time held back by the CPU quota.               |
 | `gonzbd_cgroup_cpu_limit_cores`                                          | gauge   | `cpu.max` quota in cores; absent when unlimited.                            |
+
+The worker figure is the CPU time of the workers that have ended plus what the
+running ones (and the processes in their group) have used so far, read from
+`/proc/<pid>/stat` at each scrape, so a long extract shows its load while it
+runs. The counter does not decrease when a worker ends. It counts only the
+workers gonzbd started, not other child processes. Outside Linux (a macOS dev
+build) there is no live source: a running worker counts 0 until it exits, then
+its whole CPU time is added at once.
 
 The cgroup figures are read from `/sys/fs/cgroup` when `cgroup.controllers`
 exists there (cgroup v2, which is what a container normally sees). On hosts

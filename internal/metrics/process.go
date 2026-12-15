@@ -41,7 +41,12 @@ type ProcessCollector struct {
 	// CgroupRoot is the cgroup v2 directory to read; empty means
 	// DefaultCgroupRoot. Tests point it at a fake tree.
 	CgroupRoot string
-	start      time.Time
+	// ChildrenCPU reports the CPU time of the repair and extract workers,
+	// running ones included (the worker supervisor's CPUTimes). When nil the
+	// figure falls back to getrusage(RUSAGE_CHILDREN), which only counts
+	// children that have exited and been reaped.
+	ChildrenCPU func() (user, system float64)
+	start       time.Time
 }
 
 // NewProcessCollector returns a collector for this process.
@@ -56,12 +61,18 @@ func NewProcessCollector(cgroupRoot string) *ProcessCollector {
 func (p *ProcessCollector) Collect() []Family {
 	var self, kids syscall.Rusage
 	_ = syscall.Getrusage(syscall.RUSAGE_SELF, &self)
-	_ = syscall.Getrusage(syscall.RUSAGE_CHILDREN, &kids)
+	var kidsUser, kidsSys float64
+	if p.ChildrenCPU != nil {
+		kidsUser, kidsSys = p.ChildrenCPU()
+	} else {
+		_ = syscall.Getrusage(syscall.RUSAGE_CHILDREN, &kids)
+		kidsUser, kidsSys = tv(kids.Utime), tv(kids.Stime)
+	}
 	fams := []Family{
 		{Name: NameProcessCPU, Help: "CPU time of the gonzbd process in seconds, by mode.", Kind: KindCounter, Samples: []Sample{
 			{Labels: Labels("mode", "user"), Value: tv(self.Utime)}, {Labels: Labels("mode", "system"), Value: tv(self.Stime)}}},
-		{Name: NameChildrenCPU, Help: "CPU time of reaped worker subprocesses (repair, extract) in seconds, by mode.", Kind: KindCounter, Samples: []Sample{
-			{Labels: Labels("mode", "user"), Value: tv(kids.Utime)}, {Labels: Labels("mode", "system"), Value: tv(kids.Stime)}}},
+		{Name: NameChildrenCPU, Help: "CPU time of the worker subprocesses (repair, extract) in seconds, by mode, running workers included on Linux.", Kind: KindCounter, Samples: []Sample{
+			{Labels: Labels("mode", "user"), Value: kidsUser}, {Labels: Labels("mode", "system"), Value: kidsSys}}},
 		Gauge(NameProcessRSS, "Resident set size of the gonzbd process in bytes (peak RSS where the platform has no current value).", float64(rss(&self))),
 		Gauge(NameProcessStart, "Start time of the gonzbd process, seconds since the Unix epoch.", float64(p.start.UnixNano())/1e9),
 		Gauge(NameCPUCores, "CPUs available to the Go runtime (GOMAXPROCS).", float64(runtime.GOMAXPROCS(0))),

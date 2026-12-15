@@ -1,4 +1,5 @@
 import type { JobState, QueueJob } from "../api/types.ts";
+import { cores } from "../diagnostics/model.ts";
 import { Badge, Meter } from "../ds/index.ts";
 import { useLive } from "../events/useEventStream.ts";
 import { formatNumber } from "../format.ts";
@@ -77,7 +78,10 @@ export function PostProcessingCard({ jobs }: { jobs: QueueJob[] }) {
             max={cpuMax}
             tone="auto"
             label={t("dashboard.post.workerCpu")}
-            valueLabel={`${formatNumber(Math.round(proc.worker_cpu_percent))}%`}
+            valueLabel={t("dashboard.post.workerCpuValue", {
+              percent: formatNumber(Math.round(proc.worker_cpu_percent)),
+              cores: cores(proc.worker_cpu_percent),
+            })}
           />
         )}
       </div>
