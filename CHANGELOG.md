@@ -33,6 +33,18 @@ All notable changes to gonzbd are recorded here. The format follows
   in a cache for ten minutes; the server gets no new route. iOS has no share target: a bookmarklet
   opens Add download with the current page's address (docs/mobile.md). On a phone the queue, job
   page and Add download have touch targets of 44 px or more.
+- A browser extension for Chrome, Edge and Firefox (GONZBD-255). Right-click a link, or select
+  text with several links, and choose Download with gonzbd, with a choice of category; the result
+  is a browser notification. A single link goes through `POST /api/v1/jobs`, several links and
+  magnet or .torrent links through `POST /api/v1/jobs/links` (magnet and .torrent are answered
+  "not supported yet"). It signs in with the NZB key (no category choice, that key cannot read) or
+  a per-app key with the add scope, kept in the extension's local storage and never synced. The
+  browser asks for access to the one gonzbd address only; catching .nzb and .torrent downloads and
+  magnet clicks is off by default and asks for its own permission when switched on. English and
+  Dutch. It is built and packaged in CI (`chrome.zip`, `firefox.zip`, attached to each release),
+  is not part of the gonzbd image, and needs no server change. See
+  [the browser extension](https://github.com/piwi3910/gonzbd/blob/main/docs/browser-extension.md). Store listings wait for the project's store
+  accounts.
 - Buttons on web push notifications (GONZBD-239). A failed job's notification offers Retry and
   Open, a finished job's Open and Remove from history (the history entry only; the output files
   are never touched), and a queue paused by hand or on a timer offers Resume and Open. A tap

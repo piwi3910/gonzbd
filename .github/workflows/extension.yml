@@ -1,0 +1,69 @@
+name: extension
+
+# The browser extension (extension/, GONZBD-255) is a separate artefact: it is
+# built here, never in the gonzbd image, which keeps no Node.js. The job lints
+# and tests it, loads the build into Chromium, then packs chrome.zip and
+# firefox.zip and uploads them as the browser-extension artifact. The release
+# workflow calls this one for the tag and attaches the same two files to the
+# GitHub release. Nothing here publishes to a store.
+
+on:
+  pull_request:
+    paths:
+      - "extension/**"
+      - ".github/workflows/extension.yml"
+  push:
+    branches: [main]
+    paths:
+      - "extension/**"
+      - ".github/workflows/extension.yml"
+  workflow_call:
+    inputs:
+      version:
+        description: Release tag to stamp into the manifest (for example v0.10.0); empty keeps package.json's
+        type: string
+        default: ""
+
+permissions:
+  contents: read
+
+concurrency:
+  group: extension-${{ github.workflow }}-${{ github.ref }}-${{ inputs.version }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
+jobs:
+  build:
+    name: build and test
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    defaults:
+      run:
+        working-directory: extension
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: 26
+          cache: npm
+          cache-dependency-path: extension/package-lock.json
+      - run: npm ci
+      - name: Lint (oxlint, tsc, web-ext lint of the Firefox build)
+        run: npm run lint
+      - name: Unit tests
+        run: npm test
+      - name: Install Playwright chromium
+        run: npx playwright install --with-deps chromium
+      - name: End-to-end test in Chromium
+        run: npm run test:e2e
+      - name: Package chrome.zip and firefox.zip
+        env:
+          EXT_VERSION: ${{ inputs.version }}
+        run: npm run package
+      - name: Upload the packages
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: browser-extension
+          path: |
+            extension/dist/chrome.zip
+            extension/dist/firefox.zip
+          if-no-files-found: error

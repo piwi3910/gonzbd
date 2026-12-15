@@ -4,7 +4,7 @@ VERSION ?= $(shell git describe --tags --always --dirty 2>/dev/null || echo dev)
 BI := github.com/piwi3910/gonzbd/internal/buildinfo
 LDFLAGS := -X $(BI).Version=$(VERSION) -X $(BI).Commit=$(shell git rev-parse HEAD 2>/dev/null) -X $(BI).Date=$(shell date -u +%Y-%m-%dT%H:%M:%SZ)
 
-.PHONY: all web build plugins tagging test test-go test-web lint lint-go lint-web clean
+.PHONY: all web build plugins tagging test test-go test-web lint lint-go lint-web extension clean
 
 all: web build
 
@@ -13,6 +13,11 @@ web:
 
 build:
 	go build -ldflags "$(LDFLAGS)" -o bin/gonzbd ./cmd/gonzbd
+
+# The browser extension is a separate artefact (extension/, GONZBD-255): it is not part of the
+# binary or the image. This lints, tests and packs dist/chrome.zip and dist/firefox.zip.
+extension:
+	cd extension && npm ci && npm run lint && npm test && npm run package
 
 plugins:
 	go run ./scripts/firstparty build

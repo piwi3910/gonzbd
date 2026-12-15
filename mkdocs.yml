@@ -68,6 +68,7 @@ nav:
       - Notifications: notifications.md
       - On the phone, share and install: mobile.md
       - 3rd-party integrations: integrations.md
+      - Browser extension: browser-extension.md
       - MQTT, Home Assistant and widgets: mqtt-widgets.md
       - Plugins:
           - Overview: plugins.md
