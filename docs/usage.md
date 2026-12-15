@@ -20,6 +20,36 @@ or free space below the floor). Jobs with a password-protected archive take
 the password in the job's details or in the NZB's metadata; failed jobs can be
 retried.
 
+## Status in the tab and on the app icon
+
+While gonzbd runs in a browser, minimised or behind other windows, the tab shows
+what the queue is doing:
+
+- **Downloading:** the title reads `↓ 42.1 MiB/s · 3 queued · 61% — Queue · gonzbd`
+  (the unit follows your speed-unit preference; the percentage is the progress of
+  the whole queue), the icon gets a blue progress ring around the logo, and the
+  badge shows 3.
+- **Paused:** `⏸ Paused · 3 queued — Queue · gonzbd`, an amber ring with a pause
+  mark, and the badge shows 3.
+- **Only post-processing:** `⚙ Extracting 40% — Queue · gonzbd`, a violet ring, and
+  the badge shows the jobs being processed.
+- **Idle:** the normal title and icon, and the badge is cleared.
+
+The numbers come from the event stream the page already has open, so a
+background tab keeps up to date without polling, and the title, icon and badge
+change at most once a second. The icon is drawn at the screen's pixel density.
+
+The number on the taskbar or dock icon uses the Badging API, which exists for an
+**installed** app (Settings, Phone and desktop app) in Chromium browsers: Chrome,
+Edge and Brave show it on the taskbar on Windows, in the dock on macOS and in the
+launcher on Linux that supports badges. Firefox and Safari have no Badging API
+for web apps, so they show the title and the icon only; nothing breaks there.
+
+Turn it off under Settings, Appearance, **Show download status in the browser
+tab and app icon**. It is on by default, kept in this browser for your account
+(each user of a shared computer has their own choice), and the plain title and
+icon come back at once. Viewers see it too.
+
 ## Adding NZBs
 
 - the **Add** button (upload, URL or paste),

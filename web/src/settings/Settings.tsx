@@ -7,6 +7,7 @@ import { useToasts } from "../ui/toasts.tsx";
 import { AboutPane } from "./AboutPane.tsx";
 import { AppSection } from "./AppSection.tsx";
 import { AppearancePane } from "./AppearancePane.tsx";
+import { TabStatusSection } from "./TabStatusSection.tsx";
 import { BackupPane } from "./BackupPane.tsx";
 import { PlannedPane, type Push } from "./common.tsx";
 import { DownloadsPane } from "./DownloadsPane.tsx";
@@ -87,7 +88,12 @@ function Body({
     case "network":
       return <NetworkPane push={push} />;
     case "appearance":
-      return <AppearancePane push={push} />;
+      return (
+        <>
+          <AppearancePane push={push} />
+          <TabStatusSection />
+        </>
+      );
     case "about":
       return <AboutPane push={push} />;
   }
