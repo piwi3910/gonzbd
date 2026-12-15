@@ -6,14 +6,6 @@ All notable changes to gonzbd are recorded here. The format follows
 
 ## [Unreleased]
 
-## [0.6.0] - 2026-12-15
-
-### Fixed
-
-- The interface keeps the layout it has while its window reports no real width (a
-  collapsed frame, or a browser resizing for a full-page screenshot) instead of
-  switching to the phone layout and losing the open dialog and form state.
-
 ### Added
 
 - Precise failure reasons (GONZBD-206). A failed job records one reason from a closed set of
@@ -39,6 +31,17 @@ All notable changes to gonzbd are recorded here. The format follows
   `GET`/`PUT /api/v1/servers/ranking`, `forecast` on the items of
   `POST /api/v1/jobs/check-health`, and `data_articles` and `posted` on health checks.
   Migrations 0320 and 0321. See `docs/forecast-and-ranking.md`.
+
+## [0.6.0] - 2026-12-15
+
+### Fixed
+
+- The interface keeps the layout it has while its window reports no real width (a
+  collapsed frame, or a browser resizing for a full-page screenshot) instead of
+  switching to the phone layout and losing the open dialog and form state.
+
+### Added
+
 - First-party plugins (GONZBD-200, GONZBD-ADR-16), in `plugins/<id>/`, packaged by
   `make plugins` into `plugins/dist/` and listed in the first-party catalogue
   `plugins/catalogue.json`: _Indexer link for failed jobs_ (JavaScript; a panel in the
