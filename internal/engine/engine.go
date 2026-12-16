@@ -331,6 +331,7 @@ type Engine struct {
 	// Observability for tests.
 	buffered, peakBuffered atomic.Int64 // decoded bytes held between decode and write
 	ckptWrites             atomic.Int64 // checkpoint transactions committed
+	syncfsCalls            atomic.Int64 // checkpoints made durable by one syncfs instead of an fsync per file
 
 	// Test hooks; set before Run.
 	wrapWriter func(io.WriterAt) io.WriterAt            // wraps every file writer

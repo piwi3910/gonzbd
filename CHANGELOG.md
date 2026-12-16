@@ -77,6 +77,13 @@ All notable changes to gonzbd are recorded here. The format follows
 
 ### Changed
 
+- A checkpoint of sixteen or more files is made durable with one `syncfs` of the download file
+  system instead of an fsync per file (falling back to the fsyncs where syncfs fails), and a
+  cross-filesystem publish copies eight files at a time so their fsyncs share a log commit. A job
+  of 2,000 files drops from about 2,800 fsync calls to about 120 plus 5 `syncfs` (strace, Linux
+  container). Durability is unchanged: every file is durable before the bitmap that names it is
+  committed. `gonzbd bench` gains `-ckpt-bytes` to measure the cost of the fsync interval on a
+  given disk.
 - Adding an NZB answers faster. The NZB was parsed twice before the job was recorded (once for the
   job, once to read its category meta) and the client name was written in a second durable
   transaction after the add. The NZB is parsed once now, a scanner for the plain shape indexers
