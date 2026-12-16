@@ -2,7 +2,7 @@
 
 Implemented in `internal/archive` (GONZBD-49, GONZBD-56, GONZBD-173). RAR is
 read with the vendored RARLAB UnRAR library (`third_party/unrar`, UnRAR 7.23)
-through cgo; ZIP uses Go's `archive/zip`; 7z uses the pure-Go
+through cgo; ZIP uses Go's `archive/zip` with the inflate of `github.com/klauspost/compress` (BSD-3-Clause), copying up to four entries at a time; 7z uses the pure-Go
 `github.com/bodgit/sevenzip` (BSD-3-Clause); tar uses `archive/tar` with
 `compress/gzip` and `github.com/ulikunitz/xz` (BSD-3-Clause). gonzbd never runs
 an external `unrar`, `7z` or `unzip`. The format is detected from the file's
