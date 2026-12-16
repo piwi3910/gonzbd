@@ -95,6 +95,7 @@ type sink struct {
 	// Options.MaxBytes.
 	written atomic.Int64
 
+	behind  *syncBehind     // fsyncs of finished big entries, nil until the first
 	created []string        // absolute paths made by this call, in creation order
 	seen    map[string]bool // case-folded relative paths already claimed
 }
@@ -448,6 +449,12 @@ func (p *pending) commit() error {
 	if err := os.Rename(p.tmp, p.final); err != nil {
 		_ = os.Remove(p.tmp)
 		return err
+	}
+	if p.n >= syncBehindMin {
+		if p.s.behind == nil {
+			p.s.behind = newSyncBehind()
+		}
+		p.s.behind.add(p.final)
 	}
 	p.s.created = append(p.s.created, p.final)
 	p.s.begun--

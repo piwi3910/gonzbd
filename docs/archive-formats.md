@@ -279,3 +279,11 @@ whole process, so production runs extraction in the supervised `extract` worker
 ```
 go test ./internal/archive -run xxx -fuzz FuzzExtractRAR -fuzztime 120s
 ```
+
+## Syncing while extracting
+
+An extracted entry of 8 MiB or more is fsynced in the background (four at a
+time) as soon as it is in place, while the archive goes on with the next entry.
+This only moves the cost of making the output durable: publishing still syncs
+every file of the output before the rename, and that sync is what reports a
+failure. A failed background fsync is ignored.
