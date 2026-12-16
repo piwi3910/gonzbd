@@ -9,7 +9,11 @@
 // client container's network, CPU and memory (cgroup counters read by a meter
 // container, plus the cgroup's io.stat block-device read and write bytes and
 // write operations, not fsync counts), records when each job was reported
-// completed (name and seconds from the first submit, schema 2), checks the
+// completed (name and seconds from the first submit, schema 2), measures the
+// durable time (schema 4: after the last job is reported completed, a helper
+// container that mounts the data volume runs sync -f on it; durable_seconds is
+// the time from the first submit until that returns, the same for every
+// client, and wall time stays the reported completion), checks the
 // published files byte for byte, and writes one JSON
 // file per run (test/compare/results). `go run ./test/compare/cmd/report`
 // turns those files into docs/benchmarks/README.md.

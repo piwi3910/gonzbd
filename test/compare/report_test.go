@@ -127,7 +127,7 @@ func TestMissingResultsAreDetected(t *testing.T) {
 		Params:     results.Params{Seed: 1, Fingerprint: "f", Jobs: 1, Providers: []results.Provider{{Name: "p"}}},
 		Load:       results.Load{Start: [3]float64{1, 1, 1}},
 		StartedAt:  time.Now(), FinishedAt: time.Now(),
-		Metrics: results.Metrics{WallSeconds: 1}, Correctness: results.Correctness{Checked: 1},
+		Metrics: results.Metrics{WallSeconds: 1, DurableSeconds: 1.1}, Correctness: results.Correctness{Checked: 1},
 	}
 	if err := good.Validate(); err != nil {
 		t.Fatalf("complete run rejected: %v", err)

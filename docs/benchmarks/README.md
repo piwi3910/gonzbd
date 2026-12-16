@@ -77,6 +77,26 @@ Median wall time in seconds, from submitting the first NZB to the client reporti
 | [Download while post-processing](#concurrent)          |    2.0 |     3.3 |    3.9 | -38% vs sabnzbd (gonzbd took less time) |
 | [Large queue with restarts](#queue-restarts)           |   17.5 |    20.1 |  105.4 | -13% vs sabnzbd (gonzbd took less time) |
 
+Median durable time in seconds: from the same start until the output was on disk, that is after the client reported the last job completed and a `sync -f` of the data volume returned (see Method, "Durable completion"). It is never smaller than the wall time above. — means the run predates this measurement or it was not recorded. The last column compares gonzbd with the fastest of the other two clients on the durable time.
+
+| Scenario                                               | gonzbd | sabnzbd | nzbget | gonzbd vs best other |
+| ------------------------------------------------------ | -----: | ------: | -----: | -------------------- |
+| [Healthy download, no repair](#healthy)                |      — |       — |      — | —                    |
+| [One large file](#large-file)                          |      — |       — |      — | —                    |
+| [Many small files](#many-small)                        |      — |       — |      — | —                    |
+| [Missing articles, fallback server](#missing-fallback) |      — |       — |      — | —                    |
+| [PAR2 repair](#par2-repair)                            |      — |       — |      — | —                    |
+| [RAR extraction](#rar-extract)                         |      — |       — |      — | —                    |
+| [Obfuscated RAR extraction](#obfuscated-rar)           |      — |       — |      — | —                    |
+| [Two providers](#multi-provider)                       |      — |       — |      — | —                    |
+| [High latency](#high-latency)                          |      — |       — |      — | —                    |
+| [Slow storage](#slow-storage)                          |      — |       — |      — | —                    |
+| [Constrained container](#constrained)                  |      — |       — |      — | —                    |
+| [Download while post-processing](#concurrent)          |      — |       — |      — | —                    |
+| [Large queue with restarts](#queue-restarts)           |      — |       — |      — | —                    |
+
+The durable times are in the tables of each scenario next to the wall time. They are not drawn in the relative wall-time chart: that chart already has one row per scenario with three dots and a range bar each, and a second set of dots and bars per row would make it hard to read, and tmpfs scenarios would show durable and wall on top of each other.
+
 ![Dot plot of median wall time per scenario for gonzbd, SABnzbd and NZBGet, relative to the fastest of the three in each scenario, on a log scale](charts/wall-time-relative.svg)
 
 _Read it as how far each client's median is from the fastest median of that scenario (1×, the heavier line), with the minimum to maximum of its three runs as a bar; drawn from the median and range of all successful runs of every scenario in the table above._
@@ -112,11 +132,11 @@ Each cell is the median over the successful runs with the minimum and maximum in
 
 <a id="healthy"></a>**healthy.** Healthy downloads with no repair. Corpus: 10 files, 2 GiB, no PAR2. Setup: 1 provider, 20 connections. Container limits: 4 CPUs, 2048 MiB.
 
-| Client  | Runs ok |        Wall s |   Output MB/s |  Avg net MB/s | Peak net MB/s |            CPU s |  Peak mem MiB | API p95 ms |
-| ------- | ------- | ------------: | ------------: | ------------: | ------------: | ---------------: | ------------: | ---------: |
-| gonzbd  | 3/3     | 3.0 (2.8-3.0) | 725 (723-776) | 749 (747-802) | 914 (897-922) |    5.7 (5.5-6.0) |    25 (24-26) |    4 (4-5) |
-| sabnzbd | 3/3     | 4.2 (4.1-4.2) | 516 (510-523) | 533 (527-540) | 659 (635-660) |              7.1 | 122 (120-123) | 20 (11-26) |
-| nzbget  | 3/3     | 4.8 (4.7-4.8) | 451 (451-453) | 467 (466-468) | 725 (716-726) | 12.2 (12.1-12.3) |             5 |    7 (5-7) |
+| Client  | Runs ok |        Wall s | Durable s |   Output MB/s |  Avg net MB/s | Peak net MB/s |            CPU s |  Peak mem MiB | API p95 ms |
+| ------- | ------- | ------------: | --------: | ------------: | ------------: | ------------: | ---------------: | ------------: | ---------: |
+| gonzbd  | 3/3     | 3.0 (2.8-3.0) |         — | 725 (723-776) | 749 (747-802) | 914 (897-922) |    5.7 (5.5-6.0) |    25 (24-26) |    4 (4-5) |
+| sabnzbd | 3/3     | 4.2 (4.1-4.2) |         — | 516 (510-523) | 533 (527-540) | 659 (635-660) |              7.1 | 122 (120-123) | 20 (11-26) |
+| nzbget  | 3/3     | 4.8 (4.7-4.8) |         — | 451 (451-453) | 467 (466-468) | 725 (716-726) | 12.2 (12.1-12.3) |             5 |    7 (5-7) |
 
 Data directories on tmpfs: block-device counters do not apply and are left out, and the container's memory limit was raised by the tmpfs size. Peak tmpfs is the highest shmem (the tmpfs pages) charged to the container's cgroup; peak working set is current memory minus inactive file cache and **includes** those pages, unlike `Peak mem MiB` above, which is anonymous memory only:
 
@@ -130,11 +150,11 @@ Data directories on tmpfs: block-device counters do not apply and are left out, 
 
 <a id="large-file"></a>**large-file.** Healthy downloads with no repair. Corpus: 1 file, 4 GiB, no PAR2. Setup: 1 provider, 20 connections. Container limits: 4 CPUs, 2048 MiB.
 
-| Client  | Runs ok |        Wall s |   Output MB/s |  Avg net MB/s | Peak net MB/s |            CPU s |  Peak mem MiB | API p95 ms |
-| ------- | ------- | ------------: | ------------: | ------------: | ------------: | ---------------: | ------------: | ---------: |
-| gonzbd  | 3/3     | 5.2 (5.2-5.5) | 830 (782-830) | 858 (809-858) | 965 (940-975) | 11.2 (11.2-11.4) |    28 (28-29) |    4 (3-5) |
-| sabnzbd | 3/3     | 7.8 (7.6-7.8) | 551 (548-562) | 569 (567-581) | 662 (659-668) | 13.6 (13.5-13.8) | 128 (124-128) |   9 (9-35) |
-| nzbget  | 3/3     | 8.5 (8.5-8.6) | 503 (499-504) | 520 (516-521) | 726 (725-735) | 24.8 (24.3-25.1) |             6 |    7 (7-8) |
+| Client  | Runs ok |        Wall s | Durable s |   Output MB/s |  Avg net MB/s | Peak net MB/s |            CPU s |  Peak mem MiB | API p95 ms |
+| ------- | ------- | ------------: | --------: | ------------: | ------------: | ------------: | ---------------: | ------------: | ---------: |
+| gonzbd  | 3/3     | 5.2 (5.2-5.5) |         — | 830 (782-830) | 858 (809-858) | 965 (940-975) | 11.2 (11.2-11.4) |    28 (28-29) |    4 (3-5) |
+| sabnzbd | 3/3     | 7.8 (7.6-7.8) |         — | 551 (548-562) | 569 (567-581) | 662 (659-668) | 13.6 (13.5-13.8) | 128 (124-128) |   9 (9-35) |
+| nzbget  | 3/3     | 8.5 (8.5-8.6) |         — | 503 (499-504) | 520 (516-521) | 726 (725-735) | 24.8 (24.3-25.1) |             6 |    7 (7-8) |
 
 Data directories on tmpfs: block-device counters do not apply and are left out, and the container's memory limit was raised by the tmpfs size. Peak tmpfs is the highest shmem (the tmpfs pages) charged to the container's cgroup; peak working set is current memory minus inactive file cache and **includes** those pages, unlike `Peak mem MiB` above, which is anonymous memory only:
 
@@ -148,11 +168,11 @@ Data directories on tmpfs: block-device counters do not apply and are left out, 
 
 <a id="many-small"></a>**many-small.** Healthy downloads with no repair. Corpus: 2000 files of 128 KiB (one article each), 256 MiB, no PAR2. Setup: 1 provider, 20 connections. Container limits: 4 CPUs, 2048 MiB.
 
-| Client  | Runs ok |           Wall s |   Output MB/s |  Avg net MB/s | Peak net MB/s |         CPU s |  Peak mem MiB |    API p95 ms |
-| ------- | ------- | ---------------: | ------------: | ------------: | ------------: | ------------: | ------------: | ------------: |
-| gonzbd  | 3/3     |    1.2 (1.0-1.2) | 223 (222-275) | 230 (230-285) | 256 (252-256) | 1.8 (1.7-1.9) |    27 (26-29) | 146 (131-150) |
-| sabnzbd | 3/3     |    5.1 (5.1-5.3) |    51 (50-52) |    53 (52-53) | 167 (157-169) | 5.7 (5.6-5.7) | 275 (270-278) |            14 |
-| nzbget  | 3/3     | 12.4 (12.4-12.6) |            21 |            22 |    30 (29-31) | 9.6 (9.5-9.7) |             6 |   96 (90-111) |
+| Client  | Runs ok |           Wall s | Durable s |   Output MB/s |  Avg net MB/s | Peak net MB/s |         CPU s |  Peak mem MiB |    API p95 ms |
+| ------- | ------- | ---------------: | --------: | ------------: | ------------: | ------------: | ------------: | ------------: | ------------: |
+| gonzbd  | 3/3     |    1.2 (1.0-1.2) |         — | 223 (222-275) | 230 (230-285) | 256 (252-256) | 1.8 (1.7-1.9) |    27 (26-29) | 146 (131-150) |
+| sabnzbd | 3/3     |    5.1 (5.1-5.3) |         — |    51 (50-52) |    53 (52-53) | 167 (157-169) | 5.7 (5.6-5.7) | 275 (270-278) |            14 |
+| nzbget  | 3/3     | 12.4 (12.4-12.6) |         — |            21 |            22 |    30 (29-31) | 9.6 (9.5-9.7) |             6 |   96 (90-111) |
 
 Data directories on tmpfs: block-device counters do not apply and are left out, and the container's memory limit was raised by the tmpfs size. Peak tmpfs is the highest shmem (the tmpfs pages) charged to the container's cgroup; peak working set is current memory minus inactive file cache and **includes** those pages, unlike `Peak mem MiB` above, which is anonymous memory only:
 
@@ -166,11 +186,11 @@ Data directories on tmpfs: block-device counters do not apply and are left out, 
 
 <a id="missing-fallback"></a>**missing-fallback.** Downloads with missing articles and alternate-server fallback. Corpus: 10 files, 1 GiB, no PAR2; the primary lacks 5% of the articles. Setup: primary 20 connections, fallback 20 connections (complete). Container limits: 4 CPUs, 2048 MiB.
 
-| Client  | Runs ok |        Wall s |   Output MB/s |  Avg net MB/s | Peak net MB/s |         CPU s |  Peak mem MiB | API p95 ms |
-| ------- | ------- | ------------: | ------------: | ------------: | ------------: | ------------: | ------------: | ---------: |
-| gonzbd  | 3/3     | 1.7 (1.6-1.8) | 631 (587-682) | 653 (609-705) | 858 (807-891) | 3.1 (2.9-3.2) |    25 (22-25) |   5 (4-30) |
-| sabnzbd | 3/3     | 2.7 (2.7-2.8) | 391 (383-405) | 405 (397-419) | 585 (576-586) | 4.0 (3.8-4.0) | 330 (311-365) | 39 (29-62) |
-| nzbget  | 3/3     | 3.2 (3.1-3.2) | 335 (333-344) | 347 (346-356) | 688 (686-705) | 6.2 (6.1-6.2) |             5 |   9 (8-10) |
+| Client  | Runs ok |        Wall s | Durable s |   Output MB/s |  Avg net MB/s | Peak net MB/s |         CPU s |  Peak mem MiB | API p95 ms |
+| ------- | ------- | ------------: | --------: | ------------: | ------------: | ------------: | ------------: | ------------: | ---------: |
+| gonzbd  | 3/3     | 1.7 (1.6-1.8) |         — | 631 (587-682) | 653 (609-705) | 858 (807-891) | 3.1 (2.9-3.2) |    25 (22-25) |   5 (4-30) |
+| sabnzbd | 3/3     | 2.7 (2.7-2.8) |         — | 391 (383-405) | 405 (397-419) | 585 (576-586) | 4.0 (3.8-4.0) | 330 (311-365) | 39 (29-62) |
+| nzbget  | 3/3     | 3.2 (3.1-3.2) |         — | 335 (333-344) | 347 (346-356) | 688 (686-705) | 6.2 (6.1-6.2) |             5 |   9 (8-10) |
 
 Data directories on tmpfs: block-device counters do not apply and are left out, and the container's memory limit was raised by the tmpfs size. Peak tmpfs is the highest shmem (the tmpfs pages) charged to the container's cgroup; peak working set is current memory minus inactive file cache and **includes** those pages, unlike `Peak mem MiB` above, which is anonymous memory only:
 
@@ -184,11 +204,11 @@ Data directories on tmpfs: block-device counters do not apply and are left out, 
 
 <a id="par2-repair"></a>**par2-repair.** Repair-heavy and extraction-heavy jobs. Corpus: 8 files, 512 MiB, 10% PAR2 recovery in 4 volumes; 4% of the data articles missing on every server. Setup: 1 provider, 20 connections. Container limits: 4 CPUs, 2048 MiB.
 
-| Client  | Runs ok |        Wall s |   Output MB/s |  Avg net MB/s | Peak net MB/s |            CPU s |  Peak mem MiB | API p95 ms |
-| ------- | ------- | ------------: | ------------: | ------------: | ------------: | ---------------: | ------------: | ---------: |
-| gonzbd  | 3/3     | 4.1 (4.0-4.3) | 132 (125-135) | 138 (131-141) | 519 (519-529) | 12.8 (12.6-13.0) |    52 (50-53) |    6 (5-7) |
-| sabnzbd | 3/3     | 6.7 (6.6-6.8) |    80 (79-81) |    88 (87-89) | 540 (519-545) | 18.0 (17.6-18.1) | 119 (119-120) | 28 (19-36) |
-| nzbget  | 3/3     | 6.5 (5.9-6.8) |    83 (80-91) |    86 (83-95) | 498 (494-498) | 12.6 (12.3-13.2) |            23 |   7 (5-16) |
+| Client  | Runs ok |        Wall s | Durable s |   Output MB/s |  Avg net MB/s | Peak net MB/s |            CPU s |  Peak mem MiB | API p95 ms |
+| ------- | ------- | ------------: | --------: | ------------: | ------------: | ------------: | ---------------: | ------------: | ---------: |
+| gonzbd  | 3/3     | 4.1 (4.0-4.3) |         — | 132 (125-135) | 138 (131-141) | 519 (519-529) | 12.8 (12.6-13.0) |    52 (50-53) |    6 (5-7) |
+| sabnzbd | 3/3     | 6.7 (6.6-6.8) |         — |    80 (79-81) |    88 (87-89) | 540 (519-545) | 18.0 (17.6-18.1) | 119 (119-120) | 28 (19-36) |
+| nzbget  | 3/3     | 6.5 (5.9-6.8) |         — |    83 (80-91) |    86 (83-95) | 498 (494-498) | 12.6 (12.3-13.2) |            23 |   7 (5-16) |
 
 Data directories on tmpfs: block-device counters do not apply and are left out, and the container's memory limit was raised by the tmpfs size. Peak tmpfs is the highest shmem (the tmpfs pages) charged to the container's cgroup; peak working set is current memory minus inactive file cache and **includes** those pages, unlike `Peak mem MiB` above, which is anonymous memory only:
 
@@ -202,11 +222,11 @@ Data directories on tmpfs: block-device counters do not apply and are left out, 
 
 <a id="rar-extract"></a>**rar-extract.** Repair-heavy and extraction-heavy jobs. Corpus: RAR5 set of 3 files (512 MiB) in 8 stored volumes, intact PAR2 (5%). Setup: 1 provider, 20 connections. Container limits: 4 CPUs, 2048 MiB.
 
-| Client  | Runs ok |        Wall s |   Output MB/s |  Avg net MB/s | Peak net MB/s |         CPU s |  Peak mem MiB | API p95 ms |
-| ------- | ------- | ------------: | ------------: | ------------: | ------------: | ------------: | ------------: | ---------: |
-| gonzbd  | 3/3     | 1.7 (1.7-1.8) | 315 (300-316) | 326 (310-327) | 514 (509-514) | 3.2 (3.1-3.2) |    31 (29-31) |    4 (3-5) |
-| sabnzbd | 3/3     | 3.1 (3.0-3.1) | 174 (171-178) | 180 (177-184) | 455 (428-514) | 3.8 (3.6-3.9) | 645 (611-694) | 50 (49-85) |
-| nzbget  | 3/3     | 2.9 (2.9-3.0) | 185 (180-187) | 191 (186-193) | 514 (514-519) | 4.1 (4.0-4.1) |             9 |   9 (6-15) |
+| Client  | Runs ok |        Wall s | Durable s |   Output MB/s |  Avg net MB/s | Peak net MB/s |         CPU s |  Peak mem MiB | API p95 ms |
+| ------- | ------- | ------------: | --------: | ------------: | ------------: | ------------: | ------------: | ------------: | ---------: |
+| gonzbd  | 3/3     | 1.7 (1.7-1.8) |         — | 315 (300-316) | 326 (310-327) | 514 (509-514) | 3.2 (3.1-3.2) |    31 (29-31) |    4 (3-5) |
+| sabnzbd | 3/3     | 3.1 (3.0-3.1) |         — | 174 (171-178) | 180 (177-184) | 455 (428-514) | 3.8 (3.6-3.9) | 645 (611-694) | 50 (49-85) |
+| nzbget  | 3/3     | 2.9 (2.9-3.0) |         — | 185 (180-187) | 191 (186-193) | 514 (514-519) | 4.1 (4.0-4.1) |             9 |   9 (6-15) |
 
 Data directories on tmpfs: block-device counters do not apply and are left out, and the container's memory limit was raised by the tmpfs size. Peak tmpfs is the highest shmem (the tmpfs pages) charged to the container's cgroup; peak working set is current memory minus inactive file cache and **includes** those pages, unlike `Peak mem MiB` above, which is anonymous memory only:
 
@@ -220,11 +240,11 @@ Data directories on tmpfs: block-device counters do not apply and are left out, 
 
 <a id="obfuscated-rar"></a>**obfuscated-rar.** Repair-heavy and extraction-heavy jobs. Corpus: the rar-extract set posted under random 32-hex names; the PAR2 files carry the real names. Setup: 1 provider, 20 connections. Container limits: 4 CPUs, 2048 MiB.
 
-| Client  | Runs ok |        Wall s |   Output MB/s |  Avg net MB/s | Peak net MB/s |         CPU s |  Peak mem MiB | API p95 ms |
-| ------- | ------- | ------------: | ------------: | ------------: | ------------: | ------------: | ------------: | ---------: |
-| gonzbd  | 3/3     | 1.9 (1.9-2.1) | 284 (259-286) | 294 (268-295) | 519 (519-524) | 2.7 (2.7-2.8) |    32 (30-32) |   3 (3-22) |
-| sabnzbd | 3/3     |           3.1 | 174 (174-175) | 180 (180-181) | 494 (473-495) | 3.7 (3.7-3.8) | 593 (586-594) | 53 (36-75) |
-| nzbget  | 3/3     | 3.1 (3.1-3.2) | 174 (169-174) | 180 (175-180) | 519 (505-524) | 3.9 (3.8-3.9) |             9 |    6 (6-8) |
+| Client  | Runs ok |        Wall s | Durable s |   Output MB/s |  Avg net MB/s | Peak net MB/s |         CPU s |  Peak mem MiB | API p95 ms |
+| ------- | ------- | ------------: | --------: | ------------: | ------------: | ------------: | ------------: | ------------: | ---------: |
+| gonzbd  | 3/3     | 1.9 (1.9-2.1) |         — | 284 (259-286) | 294 (268-295) | 519 (519-524) | 2.7 (2.7-2.8) |    32 (30-32) |   3 (3-22) |
+| sabnzbd | 3/3     |           3.1 |         — | 174 (174-175) | 180 (180-181) | 494 (473-495) | 3.7 (3.7-3.8) | 593 (586-594) | 53 (36-75) |
+| nzbget  | 3/3     | 3.1 (3.1-3.2) |         — | 174 (169-174) | 180 (175-180) | 519 (505-524) | 3.9 (3.8-3.9) |             9 |    6 (6-8) |
 
 Data directories on tmpfs: block-device counters do not apply and are left out, and the container's memory limit was raised by the tmpfs size. Peak tmpfs is the highest shmem (the tmpfs pages) charged to the container's cgroup; peak working set is current memory minus inactive file cache and **includes** those pages, unlike `Peak mem MiB` above, which is anonymous memory only:
 
@@ -238,11 +258,11 @@ Data directories on tmpfs: block-device counters do not apply and are left out, 
 
 <a id="multi-provider"></a>**multi-provider.** Multiple providers and high-latency connections. Corpus: 10 files, 2 GiB, no PAR2, complete on both providers. Setup: provider A 10 connections, provider B 10 connections and 20 ms latency, same priority. Container limits: 4 CPUs, 2048 MiB.
 
-| Client  | Runs ok |        Wall s |   Output MB/s |  Avg net MB/s | Peak net MB/s |            CPU s |  Peak mem MiB | API p95 ms |
-| ------- | ------- | ------------: | ------------: | ------------: | ------------: | ---------------: | ------------: | ---------: |
-| gonzbd  | 3/3     | 2.8 (2.7-2.9) | 773 (751-784) | 799 (776-811) | 956 (933-975) |    5.9 (5.8-5.9) |    28 (26-28) |    7 (5-8) |
-| sabnzbd | 3/3     | 4.3 (4.3-4.4) | 496 (492-500) | 512 (509-517) | 620 (619-636) |              7.1 | 153 (150-156) |   9 (8-11) |
-| nzbget  | 3/3     | 4.9 (4.9-5.0) | 434 (434-435) | 449 (448-450) | 692 (686-696) | 11.7 (11.7-11.8) |             5 |    5 (5-8) |
+| Client  | Runs ok |        Wall s | Durable s |   Output MB/s |  Avg net MB/s | Peak net MB/s |            CPU s |  Peak mem MiB | API p95 ms |
+| ------- | ------- | ------------: | --------: | ------------: | ------------: | ------------: | ---------------: | ------------: | ---------: |
+| gonzbd  | 3/3     | 2.8 (2.7-2.9) |         — | 773 (751-784) | 799 (776-811) | 956 (933-975) |    5.9 (5.8-5.9) |    28 (26-28) |    7 (5-8) |
+| sabnzbd | 3/3     | 4.3 (4.3-4.4) |         — | 496 (492-500) | 512 (509-517) | 620 (619-636) |              7.1 | 153 (150-156) |   9 (8-11) |
+| nzbget  | 3/3     | 4.9 (4.9-5.0) |         — | 434 (434-435) | 449 (448-450) | 692 (686-696) | 11.7 (11.7-11.8) |             5 |    5 (5-8) |
 
 Data directories on tmpfs: block-device counters do not apply and are left out, and the container's memory limit was raised by the tmpfs size. Peak tmpfs is the highest shmem (the tmpfs pages) charged to the container's cgroup; peak working set is current memory minus inactive file cache and **includes** those pages, unlike `Peak mem MiB` above, which is anonymous memory only:
 
@@ -256,11 +276,11 @@ Data directories on tmpfs: block-device counters do not apply and are left out, 
 
 <a id="high-latency"></a>**high-latency.** Multiple providers and high-latency connections. Corpus: 10 files, 512 MiB, no PAR2. Setup: 1 provider, 20 connections, 80 ms per response. Container limits: 4 CPUs, 2048 MiB.
 
-| Client  | Runs ok |        Wall s |   Output MB/s |  Avg net MB/s | Peak net MB/s |         CPU s |  Peak mem MiB | API p95 ms |
-| ------- | ------- | ------------: | ------------: | ------------: | ------------: | ------------: | ------------: | ---------: |
-| gonzbd  | 3/3     | 4.3 (4.2-4.3) | 124 (124-127) | 128 (128-132) | 194 (194-195) |           1.8 |    26 (25-26) |    2 (2-3) |
-| sabnzbd | 3/3     | 6.6 (6.5-6.7) |    82 (80-82) |    85 (83-85) |    96 (92-97) | 3.0 (3.0-3.1) | 118 (116-120) |    8 (7-8) |
-| nzbget  | 3/3     |           7.6 |    70 (70-71) |    73 (73-74) |    94 (94-96) |           2.9 |             5 |          2 |
+| Client  | Runs ok |        Wall s | Durable s |   Output MB/s |  Avg net MB/s | Peak net MB/s |         CPU s |  Peak mem MiB | API p95 ms |
+| ------- | ------- | ------------: | --------: | ------------: | ------------: | ------------: | ------------: | ------------: | ---------: |
+| gonzbd  | 3/3     | 4.3 (4.2-4.3) |         — | 124 (124-127) | 128 (128-132) | 194 (194-195) |           1.8 |    26 (25-26) |    2 (2-3) |
+| sabnzbd | 3/3     | 6.6 (6.5-6.7) |         — |    82 (80-82) |    85 (83-85) |    96 (92-97) | 3.0 (3.0-3.1) | 118 (116-120) |    8 (7-8) |
+| nzbget  | 3/3     |           7.6 |         — |    70 (70-71) |    73 (73-74) |    94 (94-96) |           2.9 |             5 |          2 |
 
 Data directories on tmpfs: block-device counters do not apply and are left out, and the container's memory limit was raised by the tmpfs size. Peak tmpfs is the highest shmem (the tmpfs pages) charged to the container's cgroup; peak working set is current memory minus inactive file cache and **includes** those pages, unlike `Peak mem MiB` above, which is anonymous memory only:
 
@@ -274,11 +294,11 @@ Data directories on tmpfs: block-device counters do not apply and are left out, 
 
 <a id="slow-storage"></a>**slow-storage.** Slow storage, fast local storage, and constrained container resources. Corpus: 10 files, 1 GiB, no PAR2. Setup: 1 provider, 20 connections; writes to the download volume limited to 50 MB/s. Container limits: 4 CPUs, 2048 MiB.
 
-| Client  | Runs ok |           Wall s | Output MB/s | Avg net MB/s | Peak net MB/s |         CPU s |  Peak mem MiB |   API p95 ms |
-| ------- | ------- | ---------------: | ----------: | -----------: | ------------: | ------------: | ------------: | -----------: |
-| gonzbd  | 3/3     | 21.0 (21.0-21.2) |          51 |   53 (52-53) | 217 (197-235) |           4.4 |    25 (23-28) |            2 |
-| sabnzbd | 3/3     | 19.2 (18.8-19.9) |  56 (54-57) |   58 (56-59) | 705 (679-709) | 5.0 (4.7-5.2) | 585 (580-585) |      7 (6-7) |
-| nzbget  | 3/3     | 19.5 (19.2-23.8) |  55 (45-56) |   57 (47-58) | 419 (325-437) | 9.8 (9.5-9.9) |             5 | 108 (3-4125) |
+| Client  | Runs ok |           Wall s | Durable s | Output MB/s | Avg net MB/s | Peak net MB/s |         CPU s |  Peak mem MiB |   API p95 ms |
+| ------- | ------- | ---------------: | --------: | ----------: | -----------: | ------------: | ------------: | ------------: | -----------: |
+| gonzbd  | 3/3     | 21.0 (21.0-21.2) |         — |          51 |   53 (52-53) | 217 (197-235) |           4.4 |    25 (23-28) |            2 |
+| sabnzbd | 3/3     | 19.2 (18.8-19.9) |         — |  56 (54-57) |   58 (56-59) | 705 (679-709) | 5.0 (4.7-5.2) | 585 (580-585) |      7 (6-7) |
+| nzbget  | 3/3     | 19.5 (19.2-23.8) |         — |  55 (45-56) |   57 (47-58) | 419 (325-437) | 9.8 (9.5-9.9) |             5 | 108 (3-4125) |
 
 ![Line chart of the cumulative data received over time in the slow-storage scenario for gonzbd, SABnzbd and NZBGet](charts/slow-storage-received.svg)
 
@@ -296,11 +316,11 @@ Block-device I/O of the client container's cgroup over the window (`io.stat`, su
 
 <a id="constrained"></a>**constrained.** Slow storage, fast local storage, and constrained container resources. Corpus: 10 files, 1 GiB, no PAR2. Setup: 1 provider, 20 connections; 1 CPU and 512 MiB memory. Container limits: 1 CPUs, 512 MiB.
 
-| Client  | Runs ok |        Wall s |   Output MB/s |  Avg net MB/s | Peak net MB/s |         CPU s |  Peak mem MiB | API p95 ms |
-| ------- | ------- | ------------: | ------------: | ------------: | ------------: | ------------: | ------------: | ---------: |
-| gonzbd  | 3/3     | 2.9 (2.8-3.0) | 368 (352-383) | 381 (364-396) | 465 (461-503) | 2.7 (2.6-2.9) |            21 | 52 (52-57) |
-| sabnzbd | 3/3     |           3.9 | 274 (273-278) | 283 (282-287) | 345 (336-348) |           3.8 | 118 (118-125) | 56 (50-59) |
-| nzbget  | 3/3     | 8.1 (8.0-8.2) | 133 (131-135) | 138 (136-139) | 192 (183-192) | 6.6 (6.5-6.7) |             5 | 83 (82-83) |
+| Client  | Runs ok |        Wall s | Durable s |   Output MB/s |  Avg net MB/s | Peak net MB/s |         CPU s |  Peak mem MiB | API p95 ms |
+| ------- | ------- | ------------: | --------: | ------------: | ------------: | ------------: | ------------: | ------------: | ---------: |
+| gonzbd  | 3/3     | 2.9 (2.8-3.0) |         — | 368 (352-383) | 381 (364-396) | 465 (461-503) | 2.7 (2.6-2.9) |            21 | 52 (52-57) |
+| sabnzbd | 3/3     |           3.9 |         — | 274 (273-278) | 283 (282-287) | 345 (336-348) |           3.8 | 118 (118-125) | 56 (50-59) |
+| nzbget  | 3/3     | 8.1 (8.0-8.2) |         — | 133 (131-135) | 138 (136-139) | 192 (183-192) | 6.6 (6.5-6.7) |             5 | 83 (82-83) |
 
 Data directories on tmpfs: block-device counters do not apply and are left out, and the container's memory limit was raised by the tmpfs size. Peak tmpfs is the highest shmem (the tmpfs pages) charged to the container's cgroup; peak working set is current memory minus inactive file cache and **includes** those pages, unlike `Peak mem MiB` above, which is anonymous memory only:
 
@@ -314,11 +334,11 @@ Data directories on tmpfs: block-device counters do not apply and are left out, 
 
 <a id="concurrent"></a>**concurrent.** Concurrent downloading and post-processing. Corpus: job A: RAR5 set 256 MiB with PAR2; job B: 10 files, 1 GiB; A is submitted first. Setup: 1 provider, 20 connections. Container limits: 4 CPUs, 2048 MiB.
 
-| Client  | Runs ok |        Wall s |   Output MB/s |  Avg net MB/s | Peak net MB/s |         CPU s |  Peak mem MiB | API p95 ms |
-| ------- | ------- | ------------: | ------------: | ------------: | ------------: | ------------: | ------------: | ---------: |
-| gonzbd  | 3/3     | 2.0 (2.0-2.1) | 658 (653-676) | 681 (676-699) | 895 (883-920) | 4.6 (4.5-4.7) |    31 (30-32) | 41 (34-48) |
-| sabnzbd | 3/3     | 3.3 (3.3-3.4) | 409 (389-410) | 423 (403-424) | 512 (494-514) | 6.3 (6.2-6.5) | 588 (578-618) | 60 (47-75) |
-| nzbget  | 3/3     | 3.9 (3.9-4.1) | 342 (330-348) | 354 (341-360) | 706 (696-716) | 8.2 (8.2-8.4) |             9 |  14 (8-28) |
+| Client  | Runs ok |        Wall s | Durable s |   Output MB/s |  Avg net MB/s | Peak net MB/s |         CPU s |  Peak mem MiB | API p95 ms |
+| ------- | ------- | ------------: | --------: | ------------: | ------------: | ------------: | ------------: | ------------: | ---------: |
+| gonzbd  | 3/3     | 2.0 (2.0-2.1) |         — | 658 (653-676) | 681 (676-699) | 895 (883-920) | 4.6 (4.5-4.7) |    31 (30-32) | 41 (34-48) |
+| sabnzbd | 3/3     | 3.3 (3.3-3.4) |         — | 409 (389-410) | 423 (403-424) | 512 (494-514) | 6.3 (6.2-6.5) | 588 (578-618) | 60 (47-75) |
+| nzbget  | 3/3     | 3.9 (3.9-4.1) |         — | 342 (330-348) | 354 (341-360) | 706 (696-716) | 8.2 (8.2-8.4) |             9 |  14 (8-28) |
 
 Completion time of each job from the first submit, in submit order (median over the successful runs, minimum and maximum in brackets; `-` where no successful run recorded the job):
 
@@ -339,11 +359,11 @@ Data directories on tmpfs: block-device counters do not apply and are left out, 
 
 <a id="queue-restarts"></a>**queue-restarts.** Large queues and repeated restarts. Corpus: 60 jobs of one 4 MiB file each, submitted at once. Setup: 1 provider, 20 connections; the client container is restarted (docker restart, SIGTERM) after 12, 24, 36 and 48 jobs completed. Container limits: 4 CPUs, 2048 MiB.
 
-| Client  | Runs ok |              Wall s | Output MB/s | Avg net MB/s | Peak net MB/s |         CPU s | Peak mem MiB |    API p95 ms |
-| ------- | ------- | ------------------: | ----------: | -----------: | ------------: | ------------: | -----------: | ------------: |
-| gonzbd  | 3/3     |    17.5 (17.5-17.6) |          14 |   14 (14-15) |    20 (20-21) | 4.4 (4.1-4.5) |   26 (23-26) |      9 (9-10) |
-| sabnzbd | 3/3     |    20.1 (20.1-20.2) |  12 (12-13) |   14 (13-14) | 118 (118-131) | 8.7 (8.6-8.8) |   79 (76-80) |    37 (32-49) |
-| nzbget  | 3/3     | 105.4 (105.1-105.4) |           2 |            2 |            45 | 7.7 (7.6-7.7) |            5 | 102 (101-102) |
+| Client  | Runs ok |              Wall s | Durable s | Output MB/s | Avg net MB/s | Peak net MB/s |         CPU s | Peak mem MiB |    API p95 ms |
+| ------- | ------- | ------------------: | --------: | ----------: | -----------: | ------------: | ------------: | -----------: | ------------: |
+| gonzbd  | 3/3     |    17.5 (17.5-17.6) |         — |          14 |   14 (14-15) |    20 (20-21) | 4.4 (4.1-4.5) |   26 (23-26) |      9 (9-10) |
+| sabnzbd | 3/3     |    20.1 (20.1-20.2) |         — |  12 (12-13) |   14 (13-14) | 118 (118-131) | 8.7 (8.6-8.8) |   79 (76-80) |    37 (32-49) |
+| nzbget  | 3/3     | 105.4 (105.1-105.4) |         — |           2 |            2 |            45 | 7.7 (7.6-7.7) |            5 | 102 (101-102) |
 
 ![Step chart of completed jobs over time in the queue-restarts scenario for gonzbd, SABnzbd and NZBGet, on the full time axis and zoomed on the first seconds](charts/queue-restarts.svg)
 
@@ -472,6 +492,8 @@ The machine has 8 logical cores; the highest 1-minute load seen during any run w
 
 **Submitting and observing.** The harness submits each NZB through the client's own API (SABnzbd and gonzbd: `mode=addfile`; NZBGet: JSON-RPC `append`) and polls the history every 100 ms and the queue every tenth time (SABnzbd and gonzbd: `mode=history` and `mode=queue`; NZBGet: `history` and `listgroups`). **Wall time** is from just before the first submit to the poll that sees the last job completed in the history (SABnzbd and gonzbd: status `Completed`, which is reported after verification, repair, unpacking and publishing; NZBGet: status `SUCCESS/...`). It therefore includes up to one polling interval plus the client's API latency. The response time of every request in the window is recorded.
 
+**Durable completion.** Clients report a job completed at different distances from the data being on disk: one flushes before it reports, another reports first and leaves the page cache to write back later. Wall time alone therefore favours the client that reports earlier. To measure the same thing for every client, right after the poll that sees the last job completed the harness runs `sync -f /data/complete` (syncfs: every dirty page of the file system that holds the data volume, whoever wrote it) with `docker exec` in a small helper container that mounts the same data volume as the client. The helper is the same pinned Alpine image for every client (the gonzbd image has no shell, so the client's own container cannot be used), started before the measured window so its start-up is not charged. **Durable time** (`durable_seconds` in the raw files) is the time from just before the first submit until that sync returns; `sync_seconds` is how long the sync itself took. Wall time is unchanged and stays the time the client reported completion, so earlier results remain comparable. On a tmpfs the sync has nothing to write and returns at once, so durable and wall time are about equal (the difference is the sync command itself, a few tens of milliseconds); that is expected and shown as it is. The sync runs after the sampled window, so the resource figures are not affected by it. Limits of the measure: it covers the data volume only, not the client's configuration volume, and it says the bytes reached the device queue as far as the file system and the device report, not that the device wrote them to stable media.
+
 **Resources.** The meter container (privileged, host PID namespace, the cgroup tree mounted read-only) samples the client's cgroup v2 counters and its network namespace at a requested interval of 250 ms (the interval actually obtained is measured from the samples and given in the Run table): CPU usage (user plus system, including child processes), anonymous memory, memory minus inactive file cache, and received bytes. CPU seconds and bytes are the counter difference over the window (counters are summed across a container restart); memory is the maximum of the samples, so a peak shorter than the sampling interval can be missed. The meter's clock and the host's are aligned through the Docker daemon's clock before each run.
 
 **Repetitions.** Every client runs every scenario three times. The order within a round rotates (gonzbd, sabnzbd, nzbget; then sabnzbd, nzbget, gonzbd; then nzbget, gonzbd, sabnzbd), so no client always runs first or last. Tables show the median with the minimum and maximum; with three runs the median is the middle run, and the spread is wide enough that small differences are noise.
@@ -488,7 +510,7 @@ The machine has 8 logical cores; the highest 1-minute load seen during any run w
 - One configuration per client (the defaults plus the parity settings). A tuned SABnzbd or NZBGet, or a different gonzbd setting, can behave differently; the container limits, the connection count and the article size are all fixed here.
 - Only three repetitions per scenario. The minimum and maximum are shown so the spread is visible; do not read a difference smaller than the spread as a result.
 - Peak memory is sampled; CPU includes helper processes started by the client, so a client that does more work in the main process and one that spawns workers are counted alike.
-- The harness measures what each client reports through its own API; a client that reports completion earlier than another (for instance before it flushes) would look faster. Output is verified afterwards, but not whether data was durable at that moment.
+- The harness measures what each client reports through its own API; a client that reports completion earlier than another (for instance before it flushes) would look faster. Output is verified afterwards, and since schema 4 the durable time (see Durable completion) shows how far from the data being on disk each client reported; results from before that have no such figure.
 - The API response times are those of polling requests made by the harness, which differ in cost between clients (two requests per poll for each); they are not a UI latency measurement.
 
 ## Observations

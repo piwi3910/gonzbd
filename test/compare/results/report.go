@@ -55,6 +55,30 @@ func (g group) stat(get func(Run) float64) Stat {
 	return StatOf(v)
 }
 
+// noDurable is what a table shows where no run of the group carries a
+// durable time (result directories from before schema 4).
+const noDurable = "\u2014"
+
+// durableStat is the statistic of the durable time over the successful runs
+// that have one. Runs without the field are left out, not counted as zero.
+func (g group) durableStat() Stat {
+	var v []float64
+	for _, r := range g.ok {
+		if r.Metrics.DurableSeconds > 0 {
+			v = append(v, r.Metrics.DurableSeconds)
+		}
+	}
+	return StatOf(v)
+}
+
+func (g group) durableCell(format string) string {
+	st := g.durableStat()
+	if st.N == 0 {
+		return noDurable
+	}
+	return st.cell(format)
+}
+
 func groups(runs []Run) map[string]*group {
 	out := map[string]*group{}
 	for _, r := range runs {
@@ -174,6 +198,31 @@ func Render(runs []Run, dir, notes string) string {
 		b.WriteString(" " + versus(med) + " |\n")
 	}
 	b.WriteString("\n")
+	b.WriteString("Median durable time in seconds: from the same start until the output was on disk, that is after the client reported the last job completed and a `sync -f` of the data volume returned (see Method, \"Durable completion\"). It is never smaller than the wall time above. " + noDurable + " means the run predates this measurement or it was not recorded. The last column compares gonzbd with the fastest of the other two clients on the durable time.\n\n")
+	b.WriteString("| Scenario | gonzbd | sabnzbd | nzbget | gonzbd vs best other |\n| --- | ---: | ---: | ---: | --- |\n")
+	for _, sc := range Scenarios {
+		fmt.Fprintf(&b, "| [%s](#%s) |", sc.Title, sc.ID)
+		med := map[string]Stat{}
+		for _, c := range Clients {
+			g := gs[sc.ID+"/"+c]
+			if g == nil {
+				fmt.Fprintf(&b, " no result |")
+				continue
+			}
+			med[c] = g.durableStat()
+			if med[c].N == 0 {
+				fmt.Fprintf(&b, " %s |", noDurable)
+				continue
+			}
+			fmt.Fprintf(&b, " %.1f |", med[c].Median)
+		}
+		if len(med) < len(Clients) || med["gonzbd"].N == 0 {
+			b.WriteString(" " + noDurable + " |\n")
+			continue
+		}
+		b.WriteString(" " + versus(med) + " |\n")
+	}
+	b.WriteString("\nThe durable times are in the tables of each scenario next to the wall time. They are not drawn in the relative wall-time chart: that chart already has one row per scenario with three dots and a range bar each, and a second set of dots and bars per row would make it hard to read, and tmpfs scenarios would show durable and wall on top of each other.\n\n")
 	if md := chartMarkdown(charts, ChartWall); md != "" {
 		b.WriteString(md)
 		b.WriteString("> The caveats under \"Read this first\" apply to every chart: a synthetic provider, one host, three runs per scenario. The charts only draw the measurements of the tables and raw files.\n\n")
@@ -201,15 +250,16 @@ func Render(runs []Run, dir, notes string) string {
 	for _, sc := range Scenarios {
 		cpus, mem := sc.Limits()
 		fmt.Fprintf(&b, "### %s\n\n<a id=\"%s\"></a>**%s.** %s. Corpus: %s. Setup: %s. Container limits: %g CPUs, %d MiB.\n\n", sc.Title, sc.ID, sc.ID, Section17[sc.Section], sc.Corpus, sc.Setup, cpus, mem)
-		b.WriteString("| Client | Runs ok | Wall s | Output MB/s | Avg net MB/s | Peak net MB/s | CPU s | Peak mem MiB | API p95 ms |\n| --- | --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: |\n")
+		b.WriteString("| Client | Runs ok | Wall s | Durable s | Output MB/s | Avg net MB/s | Peak net MB/s | CPU s | Peak mem MiB | API p95 ms |\n| --- | --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: |\n")
 		for _, c := range Clients {
 			g := gs[sc.ID+"/"+c]
 			if g == nil {
-				fmt.Fprintf(&b, "| %s | no result |  |  |  |  |  |  |  |\n", c)
+				fmt.Fprintf(&b, "| %s | no result |  |  |  |  |  |  |  |  |\n", c)
 				continue
 			}
-			fmt.Fprintf(&b, "| %s | %d/%d | %s | %s | %s | %s | %s | %s | %s |\n", c, len(g.ok), len(g.runs),
+			fmt.Fprintf(&b, "| %s | %d/%d | %s | %s | %s | %s | %s | %s | %s | %s |\n", c, len(g.ok), len(g.runs),
 				g.stat(func(r Run) float64 { return r.Metrics.WallSeconds }).cell("%.1f"),
+				g.durableCell("%.1f"),
 				g.stat(func(r Run) float64 { return r.Metrics.OutputMBps }).cell("%.0f"),
 				g.stat(func(r Run) float64 { return r.Metrics.AvgNetMBps }).cell("%.0f"),
 				g.stat(func(r Run) float64 { return r.Metrics.PeakNetMBps }).cell("%.0f"),
@@ -533,6 +583,8 @@ const methodText = `## Method
 
 **Submitting and observing.** The harness submits each NZB through the client's own API (SABnzbd and gonzbd: ` + "`mode=addfile`" + `; NZBGet: JSON-RPC ` + "`append`" + `) and polls the history every 100 ms and the queue every tenth time (SABnzbd and gonzbd: ` + "`mode=history`" + ` and ` + "`mode=queue`" + `; NZBGet: ` + "`history`" + ` and ` + "`listgroups`" + `). **Wall time** is from just before the first submit to the poll that sees the last job completed in the history (SABnzbd and gonzbd: status ` + "`Completed`" + `, which is reported after verification, repair, unpacking and publishing; NZBGet: status ` + "`SUCCESS/...`" + `). It therefore includes up to one polling interval plus the client's API latency. The response time of every request in the window is recorded.
 
+**Durable completion.** Clients report a job completed at different distances from the data being on disk: one flushes before it reports, another reports first and leaves the page cache to write back later. Wall time alone therefore favours the client that reports earlier. To measure the same thing for every client, right after the poll that sees the last job completed the harness runs ` + "`sync -f /data/complete`" + ` (syncfs: every dirty page of the file system that holds the data volume, whoever wrote it) with ` + "`docker exec`" + ` in a small helper container that mounts the same data volume as the client. The helper is the same pinned Alpine image for every client (the gonzbd image has no shell, so the client's own container cannot be used), started before the measured window so its start-up is not charged. **Durable time** (` + "`durable_seconds`" + ` in the raw files) is the time from just before the first submit until that sync returns; ` + "`sync_seconds`" + ` is how long the sync itself took. Wall time is unchanged and stays the time the client reported completion, so earlier results remain comparable. On a tmpfs the sync has nothing to write and returns at once, so durable and wall time are about equal (the difference is the sync command itself, a few tens of milliseconds); that is expected and shown as it is. The sync runs after the sampled window, so the resource figures are not affected by it. Limits of the measure: it covers the data volume only, not the client's configuration volume, and it says the bytes reached the device queue as far as the file system and the device report, not that the device wrote them to stable media.
+
 **Resources.** The meter container (privileged, host PID namespace, the cgroup tree mounted read-only) samples the client's cgroup v2 counters and its network namespace at a requested interval of 250 ms (the interval actually obtained is measured from the samples and given in the Run table): CPU usage (user plus system, including child processes), anonymous memory, memory minus inactive file cache, and received bytes. CPU seconds and bytes are the counter difference over the window (counters are summed across a container restart); memory is the maximum of the samples, so a peak shorter than the sampling interval can be missed. The meter's clock and the host's are aligned through the Docker daemon's clock before each run.
 
 **Repetitions.** Every client runs every scenario three times. The order within a round rotates (gonzbd, sabnzbd, nzbget; then sabnzbd, nzbget, gonzbd; then nzbget, gonzbd, sabnzbd), so no client always runs first or last. Tables show the median with the minimum and maximum; with three runs the median is the middle run, and the spread is wide enough that small differences are noise.
@@ -549,7 +601,7 @@ const methodText = `## Method
 - One configuration per client (the defaults plus the parity settings). A tuned SABnzbd or NZBGet, or a different gonzbd setting, can behave differently; the container limits, the connection count and the article size are all fixed here.
 - Only three repetitions per scenario. The minimum and maximum are shown so the spread is visible; do not read a difference smaller than the spread as a result.
 - Peak memory is sampled; CPU includes helper processes started by the client, so a client that does more work in the main process and one that spawns workers are counted alike.
-- The harness measures what each client reports through its own API; a client that reports completion earlier than another (for instance before it flushes) would look faster. Output is verified afterwards, but not whether data was durable at that moment.
+- The harness measures what each client reports through its own API; a client that reports completion earlier than another (for instance before it flushes) would look faster. Output is verified afterwards, and since schema 4 the durable time (see Durable completion) shows how far from the data being on disk each client reported; results from before that have no such figure.
 - The API response times are those of polling requests made by the harness, which differ in cost between clients (two requests per poll for each); they are not a UI latency measurement.
 `
 
