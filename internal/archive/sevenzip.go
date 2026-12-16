@@ -34,12 +34,22 @@ func extract7z(ctx context.Context, path string, o *Options, s *sink) error {
 			return err
 		}
 	}
+	dict := o.MaxDictMB
+	if dict <= 0 {
+		dict = 1024
+	}
+	sevenMu.Lock()
+	defer sevenMu.Unlock()
+	sevenLimit = int64(dict) << 20
 	rc, err := sevenzip.OpenReaderWithPassword(path, o.Password)
 	if err != nil {
 		return map7zErr("", err, o.Password != "")
 	}
 	defer func() { _ = rc.Close() }()
 
+	if err := probeDictionaries(rc.File); err != nil {
+		return err
+	}
 	for _, f := range rc.File {
 		s.total += int64(f.UncompressedSize) //nolint:gosec // a size beyond int64 fails the entry's own checks
 	}
@@ -120,6 +130,10 @@ func map7zErr(entry string, err error, havePassword bool) error {
 	}
 	if errors.Is(err, fs.ErrNotExist) {
 		return fmt.Errorf("%w: %w", ErrMissingVolume, err)
+	}
+	var de *dictLimitError
+	if errors.As(err, &de) {
+		return unsupported("7z %v", de)
 	}
 	if strings.Contains(err.Error(), "unsupported") || strings.Contains(err.Error(), "unknown") {
 		return unsupported("7z feature: %v", err)

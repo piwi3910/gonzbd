@@ -199,6 +199,18 @@ func TestExtractionMatrix(t *testing.T) {
 		}
 		assertEmptyDir(t, dest)
 	})
+
+	// The 7z header of this fixture asks for a 2 GiB LZMA2 dictionary.
+	t.Run("7z-dictionary-above-limit", func(t *testing.T) {
+		for _, mb := range []int{0, 64} { // the default of 1024 MiB, and an explicit limit
+			dest := t.TempDir()
+			_, err := Extract(context.Background(), filepath.Join(fixtureDir, "7z-bigdict.7z"), Options{Dest: dest, MaxDictMB: mb})
+			if !errors.Is(err, ErrUnsupported) || !strings.Contains(err.Error(), "dictionary") {
+				t.Fatalf("MaxDictMB=%d: Extract error = %v, want ErrUnsupported naming the dictionary", mb, err)
+			}
+			assertEmptyDir(t, dest)
+		}
+	})
 }
 
 func assertEmptyDir(t *testing.T, dir string) {
