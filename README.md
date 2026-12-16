@@ -172,40 +172,46 @@ See [the API docs](docs/api.md) and the [API reference](docs/api-reference.md).
 
 ## Performance
 
-These are measurements, not general claims. In a benchmark of gonzbd, SABnzbd
-5.1.3 and NZBGet 26.3 on the same machine (an 8-core ARM64 node with eMMC
-storage, run on 2026-12-16 at commit `281f741`), against a synthetic local
-NNTP provider and a generated corpus (not real Usenet providers), with the
-same settings, three runs each and equivalent post-processing, gonzbd took
-less time than both other clients in 12 of 13 scenarios and longer than
-SABnzbd in one. Median wall time in seconds:
+These are measurements, not general claims. In a benchmark of gonzbd 0.11.0,
+SABnzbd 5.1.3 and NZBGet 26.3 on one TrueNAS SCALE server (amd64, Xeon
+W-1250, data directories on a ZFS RAIDZ2 pool of twelve hard disks), against a
+synthetic local NNTP provider and a generated corpus (not real Usenet
+providers), with the same settings, three runs each and equivalent
+post-processing, SABnzbd had the lowest median time until the data was on disk
+in nine of 16 scenarios and gonzbd in five. Median durable seconds:
 
-| Scenario                               | gonzbd | SABnzbd | NZBGet |
-| -------------------------------------- | -----: | ------: | -----: |
-| Healthy download (10 files, 2 GiB)     |    2.8 |     4.1 |    4.8 |
-| One large file (4 GiB)                 |    5.4 |     7.8 |    8.4 |
-| Many small files (2000 files)          |    1.1 |     5.3 |   12.4 |
-| Missing articles, fallback server      |    1.7 |     2.7 |    3.1 |
-| PAR2 repair                            |    4.0 |     6.5 |    5.5 |
-| RAR extraction                         |    1.6 |     3.0 |    2.9 |
-| Obfuscated RAR extraction              |    2.0 |     3.1 |    3.1 |
-| Two providers                          |    2.8 |     4.3 |    4.9 |
-| High latency (80 ms per response)      |    4.1 |     6.5 |    7.6 |
-| Slow storage (50 MBps writes)          |   21.1 |    19.1 |   22.3 |
-| Constrained container (1 CPU, 512 MiB) |    2.9 |     4.0 |    7.9 |
-| Download while post-processing         |    1.9 |     3.2 |    4.0 |
-| Large queue with restarts (60 jobs)    |   16.9 |    20.0 |  105.3 |
+| Scenario                          | gonzbd | SABnzbd | NZBGet |
+| --------------------------------- | -----: | ------: | -----: |
+| Healthy download (2 GiB)          |   11.8 |     6.9 |   17.8 |
+| One large file (4 GiB)            |   19.8 |    14.9 |   17.9 |
+| Many small files (2000 files)     |    3.6 |     3.8 |  115.1 |
+| Missing articles, fallback server |    8.4 |    10.0 |   13.0 |
+| PAR2 repair                       |    5.5 |     4.8 |   14.4 |
+| PAR2 repair, heavy damage         |   12.9 |    12.9 |   30.1 |
+| RAR extraction                    |   11.6 |     8.3 |    8.5 |
+| ZIP extraction                    |   15.0 |     7.7 | failed |
+| High latency (80 ms per response) |    3.0 |    10.2 |   11.8 |
+| Large queue with restarts         |   40.3 |    31.5 |  147.3 |
 
-On the healthy download, gonzbd's median output rate was 773 MB/s against 525
-(SABnzbd) and 451 (NZBGet), with 5.9, 7.0 and 12.1 CPU seconds and peak
-anonymous memory of 25, 118 and 5 MiB. The provider, the clients and the
-meter shared one machine, the data directories were on tmpfs (except in the
-slow-storage scenario), the machine was not idle, and disk-bound numbers on
-that node are noisy. The numbers cannot be turned into a statement about
-real-world download speed. All scenarios, the spread of the runs, the method
-and the raw files are in the
-[benchmark report](docs/benchmarks/README.md); a second set measured on a ZFS
-pool of hard disks is in [docs/benchmarks/real-storage.md](docs/benchmarks/real-storage.md).
+The table shows ten of the 16 scenarios; the rest, with the minimum and
+maximum of every run, are in the
+[benchmark report](docs/benchmarks/README.md). Run-to-run spread on this server
+is large (SABnzbd's healthy runs went from 8.6 to 16.5 s in an earlier set), so
+a difference counts only where the three runs of two clients do not overlap.
+gonzbd is behind SABnzbd beyond the spread in the healthy download, the
+constrained container, ZIP extraction and the large queue with restarts, and
+its median got worse since the previous set in several scenarios (two
+providers, constrained container, RAR extraction and others); the
+[performance page](docs/performance.md) lists them. gonzbd writes the data
+while it receives it, so its receive phase is much longer than SABnzbd's on
+these disks, while SABnzbd reports done well before its data is on disk, which
+is why the durable time is the one compared. In the healthy download gonzbd's
+peak anonymous memory was 39 MiB against 99 (SABnzbd) and 5 (NZBGet), with 4.0,
+3.8 and 10.1 CPU seconds
+([report](docs/benchmarks/README.md)). The numbers cannot be turned into a
+statement about real-world download speed. Earlier sets from an arm64 board
+with a tmpfs are kept as history and are not comparable
+([history](docs/benchmarks/arm64-emmc-history.md)).
 
 ## Deployment options
 

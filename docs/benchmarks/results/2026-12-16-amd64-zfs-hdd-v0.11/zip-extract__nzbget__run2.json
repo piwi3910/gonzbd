@@ -1,0 +1,195 @@
+{
+  "schema": 5,
+  "scenario": "zip-extract",
+  "client": "nzbget",
+  "run": 2,
+  "position": 1,
+  "status": "incorrect",
+  "error": "output differs from the corpus: 0 matched, 3 missing, 0 different (missing: Show.S01E01.1080p.mkv; missing: Show.S01E02.1080p.nfo; missing: Show.S01E03.1080p.mkv)",
+  "notes": [
+    "nzbget cannot do this scenario: NZBGet 26.3 unpacks RAR and 7z archives only; its log says \"Nothing to unpack\" and the .zip is published unextracted"
+  ],
+  "method": {
+    "name": "test/compare",
+    "version": "893bbea",
+    "document": "docs/benchmarks/README.md#method",
+    "poll_ms": 100,
+    "sample_ms": 250
+  },
+  "hardware": {
+    "host": "unknown",
+    "cpu_model": "Intel(R) Xeon(R) W-1250 CPU @ 3.30GHz",
+    "cores": 12,
+    "ram_bytes": 134914748416,
+    "disk": "unknown",
+    "os": "Debian GNU/Linux 12 (bookworm)",
+    "arch": "amd64",
+    "docker_vm": false,
+    "docker_cpus": 12,
+    "docker_mem_bytes": 134914748416,
+    "docker_kernel": "6.12.99-production+truenas"
+  },
+  "software": {
+    "docker": "27.5.1 (Alpine Linux v3.21 (containerized))",
+    "go": "1.27.5",
+    "fixtures_image": "gonzbd-compare-fixtures:893bbea",
+    "meter_image": "alpine@sha256:69447917796609cfd4bc55d0e4989e311549510ca3c5ee4eb768e25dce5f78bc",
+    "gonzbd_commit": "893bbea",
+    "container_net": "user-defined bridge network, plain TCP (no TLS)"
+  },
+  "client_info": {
+    "version": "26.3",
+    "image": "lscr.io/linuxserver/nzbget:v26.3-ls275@sha256:4257ff027ce8974cca69a5d8dc7fb562a54c041953b133537569b025b83fd250",
+    "digest": "sha256:4257ff027ce8974cca69a5d8dc7fb562a54c041953b133537569b025b83fd250",
+    "settings": {
+      "article_cache": "default (ArticleCache=0, DirectWrite=yes)",
+      "cleanup": "on (UnpackCleanupDisk=yes, ExtCleanupDisk=.par2, .sfv)",
+      "connections": "fixtures=20",
+      "deobfuscate": "on (ParRename=yes, RarRename=yes)",
+      "direct_unpack": "on (DirectUnpack=yes)",
+      "other": "product defaults",
+      "par2_repair": "on (ParCheck=auto, ParRepair=yes, ParScan=extended)",
+      "server_priority": "fixtures=0",
+      "tls": "off",
+      "unpack": "on (Unpack=yes)",
+      "user": "1000:1000"
+    }
+  },
+  "limits": {
+    "cpus": 4,
+    "memory_mib": 2048,
+    "storage": "Docker volume on the Docker VM disk"
+  },
+  "params": {
+    "seed": 1,
+    "scale": 1,
+    "fingerprint": "610bda888eee7a53e5e3b81e96aa38dc57a8b9be16b4b40ff36737b0724f4f13",
+    "jobs": 1,
+    "files": 3,
+    "output_bytes": 1073741824,
+    "posted_bytes": 1004752958,
+    "providers": [
+      {
+        "name": "fixtures",
+        "port": 1119,
+        "max_conns": 20,
+        "latency_ms": 0,
+        "level": 0
+      }
+    ]
+  },
+  "load": {
+    "start": [
+      9.46,
+      8.41,
+      7.85
+    ],
+    "end": [
+      6.98,
+      7.9,
+      7.69
+    ],
+    "max_1m": 9.46
+  },
+  "started_at": "2026-12-16T16:39:04.691296709Z",
+  "finished_at": "2026-12-16T16:39:37.396152092Z",
+  "metrics": {
+    "wall_seconds": 8.17079349,
+    "durable_seconds": 8.269915362,
+    "sync_seconds": 0.099120598,
+    "download_seconds": 1.743569501,
+    "postprocess_seconds": 6.427223989,
+    "cpu_after_download_seconds": 0.822699,
+    "client_reported": {
+      "source": "history DownloadTimeSec, PostTotalTimeSec, ParTimeSec minus RepairTimeSec, RepairTimeSec, UnpackTimeSec (whole seconds)",
+      "download_seconds": 2,
+      "postprocess_seconds": 3,
+      "verify_seconds": 0,
+      "repair_seconds": 0,
+      "unpack_seconds": 0
+    },
+    "output_mbps": 131.41218479136964,
+    "avg_net_mbps": 121.8161484827834,
+    "peak_net_mbps": 862.8863557692307,
+    "net_rx_bytes": 995334593,
+    "cpu_seconds": 4.492212,
+    "peak_mem_mib": 5.03125,
+    "peak_working_set_mib": 15.3359375,
+    "throttled_seconds": 0.300341,
+    "api_p50_ms": 0.651,
+    "api_p95_ms": 1027.004,
+    "api_max_ms": 2364.175,
+    "api_requests": 33,
+    "jobs": [
+      {
+        "name": "bench.zip-extract",
+        "seconds": 8.17079349
+      }
+    ]
+  },
+  "correctness": {
+    "checked": 3,
+    "matched": 0,
+    "missing": 3,
+    "mismatch": 0,
+    "extra": 1,
+    "identical": false,
+    "detail": "missing: Show.S01E01.1080p.mkv; missing: Show.S01E02.1080p.nfo; missing: Show.S01E03.1080p.mkv"
+  },
+  "samples": [
+    {
+      "t": 0,
+      "rx": 0,
+      "cpu": 0,
+      "mem": 4.12109375
+    },
+    {
+      "t": 1.04,
+      "rx": 135917884,
+      "cpu": 0.501724,
+      "mem": 4.5859375
+    },
+    {
+      "t": 2.09,
+      "rx": 995319366,
+      "cpu": 3.669355,
+      "mem": 4.796875
+    },
+    {
+      "t": 3.11,
+      "rx": 995320235,
+      "cpu": 3.72332,
+      "mem": 4.73046875
+    },
+    {
+      "t": 4.13,
+      "rx": 995320708,
+      "cpu": 4.391996,
+      "mem": 4.7421875
+    },
+    {
+      "t": 5.14,
+      "rx": 995320708,
+      "cpu": 4.392564,
+      "mem": 4.55859375
+    },
+    {
+      "t": 6.16,
+      "rx": 995324063,
+      "cpu": 4.397942,
+      "mem": 4.72265625
+    },
+    {
+      "t": 7.18,
+      "rx": 995328759,
+      "cpu": 4.48853,
+      "mem": 4.75
+    },
+    {
+      "t": 8.2,
+      "rx": 995333922,
+      "cpu": 4.491545,
+      "mem": 4.7421875
+    }
+  ]
+}

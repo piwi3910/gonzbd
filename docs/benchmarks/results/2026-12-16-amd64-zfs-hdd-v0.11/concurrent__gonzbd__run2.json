@@ -1,0 +1,218 @@
+{
+  "schema": 5,
+  "scenario": "concurrent",
+  "client": "gonzbd",
+  "run": 2,
+  "position": 2,
+  "status": "ok",
+  "method": {
+    "name": "test/compare",
+    "version": "893bbea",
+    "document": "docs/benchmarks/README.md#method",
+    "poll_ms": 100,
+    "sample_ms": 250
+  },
+  "hardware": {
+    "host": "unknown",
+    "cpu_model": "Intel(R) Xeon(R) W-1250 CPU @ 3.30GHz",
+    "cores": 12,
+    "ram_bytes": 134914748416,
+    "disk": "unknown",
+    "os": "Debian GNU/Linux 12 (bookworm)",
+    "arch": "amd64",
+    "docker_vm": false,
+    "docker_cpus": 12,
+    "docker_mem_bytes": 134914748416,
+    "docker_kernel": "6.12.99-production+truenas"
+  },
+  "software": {
+    "docker": "27.5.1 (Alpine Linux v3.21 (containerized))",
+    "go": "1.27.5",
+    "fixtures_image": "gonzbd-compare-fixtures:893bbea",
+    "meter_image": "alpine@sha256:69447917796609cfd4bc55d0e4989e311549510ca3c5ee4eb768e25dce5f78bc",
+    "gonzbd_commit": "893bbea",
+    "container_net": "user-defined bridge network, plain TCP (no TLS)"
+  },
+  "client_info": {
+    "version": "compare-893bbea",
+    "image": "gonzbd-compare:893bbea",
+    "digest": "sha256:b18372270c9e94ad06ee3dabcdbddf53f9e62197cc669832e4b60c42f34091d3",
+    "settings": {
+      "adaptive_tuning": "default (on)",
+      "cleanup": "on (archives and PAR2 removed after a successful extraction)",
+      "connections": "fixtures=20",
+      "direct_unpack": "on",
+      "extract_workers": "default (2)",
+      "memory_budget": "default",
+      "other": "product defaults",
+      "par2_repair": "on (built in, worker process)",
+      "pipeline_depth": "the product default for a new server (the benchmark leaves it unset)",
+      "repair_workers": "default (1)",
+      "server_priority": "fixtures=0",
+      "tls": "off",
+      "unpack": "on",
+      "user": "1000:1000"
+    }
+  },
+  "limits": {
+    "cpus": 4,
+    "memory_mib": 2048,
+    "storage": "Docker volume on the Docker VM disk"
+  },
+  "params": {
+    "seed": 1,
+    "scale": 1,
+    "fingerprint": "0f45c298a6e3e02896161db1a029ca31e5a24ed9d5a1eab97ddb52896c16ca18",
+    "jobs": 2,
+    "files": 13,
+    "output_bytes": 1342177276,
+    "posted_bytes": 1355667049,
+    "providers": [
+      {
+        "name": "fixtures",
+        "port": 1119,
+        "max_conns": 20,
+        "latency_ms": 0,
+        "level": 0
+      }
+    ]
+  },
+  "load": {
+    "start": [
+      9.64,
+      8.6,
+      7.58
+    ],
+    "end": [
+      9.2,
+      8.61,
+      7.62
+    ],
+    "max_1m": 10.4
+  },
+  "started_at": "2026-12-16T17:23:19.405282435Z",
+  "finished_at": "2026-12-16T17:23:53.059610358Z",
+  "metrics": {
+    "wall_seconds": 11.489537647,
+    "durable_seconds": 11.679677629,
+    "sync_seconds": 0.190138379,
+    "download_seconds": 9.129141692,
+    "postprocess_seconds": 2.3603959550000013,
+    "cpu_after_download_seconds": 0.16588,
+    "client_reported": {
+      "source": "history download_seconds and postprocess_seconds (whole seconds), stage log start and finish of verify, repair and extract",
+      "download_seconds": 10,
+      "postprocess_seconds": 6,
+      "verify_seconds": 0.080457886,
+      "unpack_seconds": 1.026006923
+    },
+    "output_mbps": 116.81734437333533,
+    "avg_net_mbps": 121.05248424536538,
+    "peak_net_mbps": 455.8312740384615,
+    "net_rx_bytes": 1390837075,
+    "cpu_seconds": 3.50981,
+    "peak_mem_mib": 41.3203125,
+    "peak_working_set_mib": 84.796875,
+    "throttled_seconds": 0,
+    "api_p50_ms": 0.852,
+    "api_p95_ms": 3.127,
+    "api_max_ms": 42.411,
+    "api_requests": 127,
+    "job_seconds": [
+      10.163752484,
+      11.489537647
+    ],
+    "jobs": [
+      {
+        "name": "bench.concurrent.a",
+        "seconds": 10.163752484
+      },
+      {
+        "name": "bench.concurrent.b",
+        "seconds": 11.489537647
+      }
+    ]
+  },
+  "correctness": {
+    "checked": 13,
+    "matched": 13,
+    "missing": 0,
+    "mismatch": 0,
+    "extra": 0,
+    "identical": true
+  },
+  "samples": [
+    {
+      "t": 0,
+      "rx": 0,
+      "cpu": 0,
+      "mem": 16.44921875
+    },
+    {
+      "t": 1.02,
+      "rx": 278331300,
+      "cpu": 0.738072,
+      "mem": 29.90625
+    },
+    {
+      "t": 2.04,
+      "rx": 278334754,
+      "cpu": 0.763093,
+      "mem": 30.06640625
+    },
+    {
+      "t": 3.07,
+      "rx": 278338138,
+      "cpu": 0.777533,
+      "mem": 30.21875
+    },
+    {
+      "t": 4.1,
+      "rx": 550025172,
+      "cpu": 1.267876,
+      "mem": 29.48828125
+    },
+    {
+      "t": 5.16,
+      "rx": 937018895,
+      "cpu": 2.207085,
+      "mem": 41.3203125
+    },
+    {
+      "t": 6.21,
+      "rx": 954572189,
+      "cpu": 2.471318,
+      "mem": 33.3671875
+    },
+    {
+      "t": 7.26,
+      "rx": 954575639,
+      "cpu": 2.497699,
+      "mem": 33.78125
+    },
+    {
+      "t": 8.31,
+      "rx": 1156912732,
+      "cpu": 2.828683,
+      "mem": 35.4296875
+    },
+    {
+      "t": 9.35,
+      "rx": 1390829086,
+      "cpu": 3.346662,
+      "mem": 37.375
+    },
+    {
+      "t": 10.4,
+      "rx": 1390833007,
+      "cpu": 3.44895,
+      "mem": 22.87109375
+    },
+    {
+      "t": 11.44,
+      "rx": 1390836391,
+      "cpu": 3.492969,
+      "mem": 22.7890625
+    }
+  ]
+}
