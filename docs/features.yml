@@ -9,7 +9,7 @@
 # Adding a feature: add an entry here and mention it in docs/index.md (and the
 # README when it belongs on the front page). Release time: confirm that every
 # entry of the release's CHANGELOG section falls under one of these families,
-# or add a family. `readme: false` marks a family the README does not carry yet;
+# or add a family. `readme: true` marks a family the README does not carry yet;
 # flip it to true when it does, so the README cannot lose it again.
 # Matching is case-insensitive.
 
@@ -68,22 +68,22 @@ features:
     doc: docs/users.md
     keywords: [role, quota]
     mention: "quotas"
-    readme: false
+    readme: true
   - name: "Fair order between users"
     doc: docs/operations.md
     keywords: [owner_order]
     mention: "fair order"
-    readme: false
+    readme: true
   - name: "Server alternative addresses"
     doc: docs/configuration.md
     keywords: [alternative address]
     mention: "alternative addresses"
-    readme: false
+    readme: true
   - name: "Provider hours"
     doc: docs/configuration.md
     keywords: [provider hours]
     mention: "provider hours"
-    readme: false
+    readme: true
   - name: "Quota forecast and server ranking"
     doc: docs/forecast-and-ranking.md
     keywords: [forecast]
@@ -113,17 +113,17 @@ features:
     doc: docs/indexers.md
     keywords: [Prowlarr]
     mention: "Prowlarr"
-    readme: false
+    readme: true
   - name: "Streaming while downloading"
     doc: docs/streaming.md
     keywords: [streaming]
     mention: "streaming"
-    readme: false
+    readme: true
   - name: "MCP server"
     doc: docs/mcp.md
     keywords: [MCP]
     mention: "MCP"
-    readme: false
+    readme: true
   - name: "Metrics and logs"
     doc: docs/metrics.md
     keywords: [Prometheus]
@@ -138,12 +138,12 @@ features:
     doc: docs/plugins.md
     keywords: [plugin]
     mention: "plugins"
-    readme: false
+    readme: true
   - name: "Translations"
     doc: docs/translations.md
     keywords: [translation]
     mention: "translation"
-    readme: false
+    readme: true
   - name: "Backup and restore"
     doc: docs/backup.md
     keywords: [backup, restore]
@@ -153,17 +153,17 @@ features:
     doc: docs/browser-extension.md
     keywords: [extension]
     mention: "browser extension"
-    readme: false
+    readme: true
   - name: "Phone install and share target"
     doc: docs/mobile.md
     keywords: [share target]
     mention: "share target"
-    readme: false
+    readme: true
   - name: "MQTT, Home Assistant and widgets"
     doc: docs/mqtt-widgets.md
     keywords: [MQTT]
     mention: "MQTT"
-    readme: false
+    readme: true
   - name: "Sign-in security"
     doc: docs/security.md
     keywords: [passkey, TOTP]
@@ -178,7 +178,7 @@ features:
     doc: docs/reverse-proxy.md
     keywords: [proxy]
     mention: "reverse proxy"
-    readme: false
+    readme: true
   - name: "Benchmarks"
     doc: docs/performance.md
     keywords: [SABnzbd, NZBGet]
