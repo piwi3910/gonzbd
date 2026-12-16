@@ -121,3 +121,44 @@ func TestLearnBelievesRepeatedRefusals(t *testing.T) {
 		t.Fatalf("cap after repeated refusals = %d, want 4", c)
 	}
 }
+
+// TestLearnHoldsAtOneConnectionAfterOurClose fails if a refusal at a cap of 1
+// is believed while the only slot is still counted by the provider because we
+// closed that connection a moment ago: the caller would get the refusal as a
+// failed article instead of waiting a moment for the provider to read the close.
+func TestLearnHoldsAtOneConnectionAfterOurClose(t *testing.T) {
+	l := NewAccountLimiter(1)
+	openN(t, l, 1)
+	l.noteClosed()
+	l.release()
+	lowered, ok := l.learn(time.Minute)
+	if lowered || !ok {
+		t.Fatalf("learn after our own close = lowered %v, ok %v, want a hold (false, true)", lowered, ok)
+	}
+}
+
+// TestOthersDialingIgnoresRefusedWaiters fails if dials that were refused and
+// wait for the others to land count as dials in progress, which would make
+// them wait for one another for the whole settle time.
+func TestOthersDialingIgnoresRefusedWaiters(t *testing.T) {
+	l := NewAccountLimiter(4)
+	p := NewPool(Config{}, PoolOptions{MaxConns: 4, Account: l})
+	defer func() { _ = p.Close() }()
+	p.mu.Lock()
+	p.dialing = 3
+	p.mu.Unlock()
+	l.mu.Lock()
+	l.used = 3
+	l.mu.Unlock()
+	if n := l.othersDialing(); n != 3 {
+		t.Fatalf("others dialing = %d, want 3", n)
+	}
+	l.settling(2) // two of them were refused and wait
+	if n := l.othersDialing(); n != 1 {
+		t.Fatalf("others dialing with two waiting = %d, want 1", n)
+	}
+	l.settling(-2)
+	p.mu.Lock()
+	p.dialing = 0
+	p.mu.Unlock()
+}
