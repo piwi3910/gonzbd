@@ -197,6 +197,20 @@ func rarSFXOffset(f *os.File) int {
 	return best
 }
 
+// hasSibling reports whether a file with the same name as path but the
+// extension ext (compared without regard to case) is in the same directory.
+func hasSibling(path, ext string) bool {
+	stem := filepath.Base(path)
+	stem = stem[:len(stem)-len(filepath.Ext(stem))]
+	ents, _ := os.ReadDir(filepath.Dir(path))
+	for _, e := range ents {
+		if strings.EqualFold(e.Name(), stem+ext) {
+			return true
+		}
+	}
+	return false
+}
+
 func detect(path string) (format, error) {
 	f, err := os.Open(path) //nolint:gosec // the archive path is chosen by the caller
 	if err != nil {
@@ -229,11 +243,20 @@ func detect(path string) (format, error) {
 		return 0, unsupported("a multi-volume 7z must be opened from its first volume (.7z.001), not %s", filepath.Base(path))
 	case strings.HasSuffix(strings.ToLower(path), ".tar") && len(head) >= 512:
 		return formatTar, nil // a v7 tar has no magic; the tar reader checks the header checksum
-	case bytes.HasPrefix(head, zipSpanned) || zipPartName.MatchString(path):
-		return 0, unsupported("split (multi-part) ZIP archives")
+	case strings.HasSuffix(strings.ToLower(path), ".zip") && hasSibling(path, ".z01"):
+		return formatZIP, nil // the last part of a spanned ZIP starts in the middle of an entry
+	case bytes.HasPrefix(head, zipSpanned) || zipPartName.MatchString(path) || zipNumRe.MatchString(filepath.Base(path)):
+		return formatZIP, nil // a split ZIP: openZIPSet gathers the parts
 	}
 	for _, m := range zipMagics {
 		if bytes.HasPrefix(head, m) {
+			return formatZIP, nil
+		}
+	}
+	if strings.HasSuffix(strings.ToLower(path), ".zip") {
+		// The last part of a spanned ZIP whose earlier parts are missing: its
+		// directory says it is part of a set.
+		if d, err := lastDiskNumber(path); err == nil && d > 0 {
 			return formatZIP, nil
 		}
 	}

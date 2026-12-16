@@ -27,7 +27,9 @@ const (
 var (
 	rePartRar = lazyre.New(`(?i)^(.*)\.part0*(\d+)\.rar$`)
 	reOldVol  = lazyre.New(`(?i)^(.*)\.r\d{2,3}$`)
-	reZipPart = lazyre.New(`(?i)^(.*)\.z\d{2}$`)
+	reZipPart = lazyre.New(`(?i)^(.*)\.z\d{2,}$`)
+	// reZipNum is a part of a byte-split ZIP (name.zip.001, .002, ...).
+	reZipNum = lazyre.New(`(?i)^(.*\.zip)\.(\d{3,})$`)
 	// re7zVol is a volume of a multi-volume 7z set (name.7z.001, .002, ...).
 	re7zVol = lazyre.New(`(?i)^(.*\.7z)\.(\d{3,})$`)
 )
@@ -52,7 +54,7 @@ func isSFXName(name string) bool { return strings.HasSuffix(strings.ToLower(name
 // by its name alone.
 func IsArchiveFile(name string) bool {
 	return strings.HasSuffix(strings.ToLower(name), ".rar") || isSingleArchive(name) ||
-		reOldVol.MatchString(name) || reZipPart.MatchString(name) || re7zVol.MatchString(name)
+		reOldVol.MatchString(name) || reZipPart.MatchString(name) || re7zVol.MatchString(name) || reZipNum.MatchString(name)
 }
 
 // IsPar2File reports whether name is a PAR2 file.
@@ -115,6 +117,13 @@ func Discover(root string, skipWork bool) (Found, error) {
 			} else if !names[strings.ToLower(filepath.Join(dir, m[1]+".001"))] {
 				f.Orphans = append(f.Orphans, p)
 			}
+		case reZipNum.MatchString(base):
+			m := reZipNum.FindStringSubmatch(base)
+			if n, _ := strconv.Atoi(m[2]); n == 1 {
+				f.First = append(f.First, p)
+			} else if !names[strings.ToLower(filepath.Join(dir, m[1]+".001"))] {
+				f.Orphans = append(f.Orphans, p)
+			}
 		case reOldVol.MatchString(base):
 			if !names[strings.ToLower(filepath.Join(dir, reOldVol.FindStringSubmatch(base)[1]+".rar"))] {
 				f.Orphans = append(f.Orphans, p)
@@ -172,6 +181,12 @@ func Volumes(first string) []string {
 		prefix = re7zVol.FindStringSubmatch(base)[1]
 		match = func(n string) bool {
 			m := re7zVol.FindStringSubmatch(n)
+			return m != nil && strings.EqualFold(m[1], prefix)
+		}
+	case reZipNum.MatchString(base):
+		prefix = reZipNum.FindStringSubmatch(base)[1]
+		match = func(n string) bool {
+			m := reZipNum.FindStringSubmatch(n)
 			return m != nil && strings.EqualFold(m[1], prefix)
 		}
 	case !strings.HasSuffix(strings.ToLower(base), ".zip"):

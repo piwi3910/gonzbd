@@ -560,7 +560,7 @@ func TestExtractionMatrixPipeline(t *testing.T) {
 
 	t.Run("unsupported fails clearly", func(t *testing.T) {
 		e := newPPEnv(t, nil)
-		j := e.addJob("Split.Zip", "", nil, fixtureFiles(t, "zip-split.zip", "zip-split.z01", "zip-split.z02"))
+		j := e.addJob("Split.Zip", "", nil, fixtureFiles(t, "zip-method-deflate64.zip"))
 		got := e.process(j)
 		if got.State != job.Failed || !strings.Contains(got.Explanation, "cannot be extracted") {
 			t.Fatalf("state %s explanation %q, want failed with a clear reason", got.State, got.Explanation)
@@ -592,6 +592,50 @@ func TestSelfExtractingRARPipeline(t *testing.T) {
 			t.Fatalf("%s: checksum differs from the fixture source (output %v)", n, names(have))
 		}
 	}
+}
+
+// TestSplitZIPPipeline: spanned (.z01, .z02, .zip), password-protected spanned
+// and byte-split (.zip.001, ...) archives are found as one set by discovery and
+// extracted, the parts stay out of the output, and a set with a part missing
+// fails the job as a missing volume. Fails if a part is taken for an archive of
+// its own, discovery misses the set, or the parts leak into the output.
+func TestSplitZIPPipeline(t *testing.T) {
+	want := sums(t)
+	want["big.bin"] = "0937e426c1b97cc09ee8259b4ce241fca7fd3272b5dff2b1afdaf296f0578134"
+	for _, row := range []struct {
+		name, password string
+		files          []string
+	}{
+		{"spanned", "", []string{"zip-split-tree.z01", "zip-split-tree.z02", "zip-split-tree.zip"}},
+		{"spanned-encrypted", "secret-pass", []string{"zip-split-enc.z01", "zip-split-enc.z02", "zip-split-enc.zip"}},
+		{"byte-split", "", []string{"zip-bytesplit.zip.001", "zip-bytesplit.zip.002", "zip-bytesplit.zip.003"}},
+	} {
+		t.Run(row.name, func(t *testing.T) {
+			e := newPPEnv(t, nil)
+			j := e.addJob("Split "+row.name, row.password, nil, fixtureFiles(t, row.files...))
+			got := e.process(j)
+			if got.State != job.Completed {
+				t.Fatalf("state %s: %s\nlog: %s", got.State, got.Explanation, e.stageLog(j.ID, "extract"))
+			}
+			have := tree(t, e.output())
+			if len(have) != len(want) {
+				t.Fatalf("output files %v, want %d files", names(have), len(want))
+			}
+			for n, h := range want {
+				if have[n] != h {
+					t.Fatalf("%s differs from the source (output %v)", n, names(have))
+				}
+			}
+		})
+	}
+	t.Run("a part missing", func(t *testing.T) {
+		e := newPPEnv(t, nil)
+		j := e.addJob("Split.Gap", "", nil, fixtureFiles(t, "zip-split-tree.z01", "zip-split-tree.zip"))
+		got := e.process(j)
+		if got.State != job.Failed {
+			t.Fatalf("state %s, want failed for a set with a part missing", got.State)
+		}
+	})
 }
 
 // zipOf builds a stored zip holding the given entries.

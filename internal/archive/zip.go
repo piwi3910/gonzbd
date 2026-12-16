@@ -8,8 +8,6 @@ import (
 	"fmt"
 	"io"
 	"io/fs"
-	"os"
-	"path/filepath"
 	"runtime"
 	"slices"
 	"strings"
@@ -22,20 +20,17 @@ import (
 const zipWorkers = 4
 
 func extractZIP(ctx context.Context, path string, o *Options, s *sink) error {
-	base := strings.TrimSuffix(path, filepath.Ext(path))
-	for _, ext := range []string{".z01", ".Z01"} {
-		if _, err := os.Stat(base + ext); err == nil {
-			return unsupported("split (multi-part) ZIP archives")
-		}
-	}
-	zr, err := zip.OpenReader(path)
+	zr, closeFn, err := openZIPSet(path)
 	if err != nil {
+		if errors.Is(err, ErrMissingVolume) || errors.Is(err, ErrUnsupported) || errors.Is(err, ErrCorrupt) {
+			return err
+		}
 		if errors.Is(err, zip.ErrAlgorithm) {
 			return unsupported("ZIP compression method")
 		}
 		return corrupt("", err)
 	}
-	defer func() { _ = zr.Close() }()
+	defer func() { _ = closeFn() }()
 
 	// Refuse the whole archive before writing anything if it needs a feature
 	// we do not implement.

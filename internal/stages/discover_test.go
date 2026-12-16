@@ -158,3 +158,30 @@ func TestDiscoverRARSFX(t *testing.T) {
 		t.Fatalf("first volumes %q, want setup.exe", got)
 	}
 }
+
+// TestDiscoverSplitZIP: a spanned set (.z01, .z02, .zip) and a byte-split set
+// (.zip.001, .zip.002) are one archive each, a .zip.002 without its .001 is
+// reported, and Volumes lists every part of a set. Fails if a part is taken
+// for an archive of its own or a part is missed when the set is cleaned up.
+func TestDiscoverSplitZIP(t *testing.T) {
+	root := t.TempDir()
+	touch(t, root, "a.z01", "a.z02", "a.zip", "b.zip.001", "b.zip.002", "b.zip.003", "c.zip.002")
+	f, err := Discover(root, true)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if got, want := rel(root, f.First), "a.zip,b.zip.001"; got != want {
+		t.Fatalf("first volumes %s, want %s", got, want)
+	}
+	if got, want := rel(root, f.Orphans), "c.zip.002"; got != want {
+		t.Fatalf("orphans %s, want %s", got, want)
+	}
+	for first, want := range map[string]string{
+		"a.zip":     "a.z01,a.z02,a.zip",
+		"b.zip.001": "b.zip.001,b.zip.002,b.zip.003",
+	} {
+		if got := rel(root, Volumes(filepath.Join(root, first))); got != want {
+			t.Errorf("Volumes(%s) = %s, want %s", first, got, want)
+		}
+	}
+}
