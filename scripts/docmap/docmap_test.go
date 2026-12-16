@@ -161,7 +161,7 @@ func repoFiles(t *testing.T) (string, []string) {
 // matches a file and every internal/ package is mapped or explicitly unmapped.
 func TestRealMapIsCurrent(t *testing.T) {
 	root, files := repoFiles(t)
-	data, err := os.ReadFile(filepath.Join(root, "docs", "doc-map.yml"))
+	data, err := os.ReadFile(filepath.Join(root, "docs", "doc-map.yml")) //nolint:gosec // repository file
 	if err != nil {
 		t.Fatal(err)
 	}
