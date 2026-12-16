@@ -10,6 +10,7 @@ import (
 	"os"
 	"path/filepath"
 
+	"github.com/piwi3910/gonzbd/internal/archive"
 	"github.com/piwi3910/gonzbd/internal/categories"
 	"github.com/piwi3910/gonzbd/internal/job"
 	"github.com/piwi3910/gonzbd/internal/postproc"
@@ -195,7 +196,7 @@ func (s *Set) assemble(src, stage string, cleanup bool) (int, error) {
 			s.log.Warn("not publishing a non-regular file", "file", p)
 			return nil
 		}
-		if s.o.CleanupArchives && cleanup && (IsPar2File(d.Name()) || (extracted && IsArchiveFile(d.Name()))) {
+		if s.o.CleanupArchives && cleanup && (IsPar2File(d.Name()) || (extracted && (IsArchiveFile(d.Name()) || (isSFXName(d.Name()) && archive.IsRARSFX(p))))) {
 			return nil
 		}
 		rel, err := filepath.Rel(src, p)

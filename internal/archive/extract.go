@@ -147,6 +147,56 @@ const (
 	formatTarXZ
 )
 
+// IsRARSFX reports whether the file is an executable with a RAR archive behind
+// its stub (a self-extracting archive). The stub is never run: UnRAR skips it.
+func IsRARSFX(path string) bool {
+	f, err := os.Open(path) //nolint:gosec // the path is chosen by the caller
+	if err != nil {
+		return false
+	}
+	defer func() { _ = f.Close() }()
+	head := make([]byte, 4)
+	if n, _ := io.ReadFull(f, head); n < 4 || !isExecutable(head) {
+		return false
+	}
+	return rarSFXOffset(f) >= 0
+}
+
+// maxSFXSize is how far into a file UnRAR looks for the signature (MAXSFXSIZE).
+const maxSFXSize = 0x400000
+
+var rarSignatures = [][]byte{[]byte("Rar!\x1a\x07\x00"), []byte("Rar!\x1a\x07\x01\x00")}
+
+// isExecutable reports whether head starts like a Windows (MZ), Linux (ELF) or
+// macOS (Mach-O) executable, the stubs of a self-extracting archive.
+func isExecutable(head []byte) bool {
+	switch {
+	case bytes.HasPrefix(head, []byte("MZ")), bytes.HasPrefix(head, []byte("\x7fELF")):
+		return true
+	case len(head) >= 4:
+		switch string(head[:4]) {
+		case "\xfe\xed\xfa\xce", "\xfe\xed\xfa\xcf", "\xce\xfa\xed\xfe", "\xcf\xfa\xed\xfe", "\xca\xfe\xba\xbe":
+			return true
+		}
+	}
+	return false
+}
+
+// rarSFXOffset returns where a RAR signature starts within the first
+// maxSFXSize bytes of f, or -1.
+func rarSFXOffset(f *os.File) int {
+	buf := make([]byte, maxSFXSize)
+	n, _ := io.ReadFull(io.NewSectionReader(f, 0, maxSFXSize), buf)
+	buf = buf[:n]
+	best := -1
+	for _, sig := range rarSignatures {
+		if i := bytes.Index(buf, sig); i >= 0 && (best < 0 || i < best) {
+			best = i
+		}
+	}
+	return best
+}
+
 func detect(path string) (format, error) {
 	f, err := os.Open(path) //nolint:gosec // the archive path is chosen by the caller
 	if err != nil {
@@ -167,6 +217,8 @@ func detect(path string) (format, error) {
 		return formatRAR, nil
 	case bytes.HasPrefix(head, sevenZipMagic):
 		return format7z, nil
+	case isExecutable(head) && rarSFXOffset(f) >= 0:
+		return formatRAR, nil // a self-extracting RAR archive: UnRAR finds the data behind the stub
 	case bytes.HasPrefix(head, gzipMagic):
 		return formatTarGzip, nil
 	case bytes.HasPrefix(head, xzMagic):

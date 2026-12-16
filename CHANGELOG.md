@@ -6,6 +6,12 @@ All notable changes to gonzbd are recorded here. The format follows
 
 ## [Unreleased]
 
+### Added
+
+- Self-extracting RAR archives (an `.exe`, ELF or Mach-O stub with a RAR4 or RAR5 archive behind
+  it) are extracted like any RAR archive. The stub is never run: the archive is found by its
+  signature within the first 4 MiB, and discovery recognises an `.exe` that holds one.
+
 ### Security
 
 - A 7z archive can no longer make gonzbd allocate an arbitrary LZMA, LZMA2 or PPMd dictionary: the
