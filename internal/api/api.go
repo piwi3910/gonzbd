@@ -789,7 +789,10 @@ func readStatus(ctx context.Context, st *settings.Store) (statusDTO, error) {
 	if st == nil {
 		return s, nil
 	}
-	var err error
+	st, err := st.StatusSnapshot(ctx)
+	if err != nil {
+		return s, err
+	}
 	if s.DownloadsPaused, err = st.DownloadsPaused(ctx); err != nil {
 		return s, err
 	}
