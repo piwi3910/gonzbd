@@ -37,12 +37,14 @@ type Options struct {
 	// means 1024 MiB; larger dictionaries fail with ErrUnsupported.
 	MaxDictMB int
 	// OnEntry, if set, is called once per extracted, sanitized or rejected
-	// entry. It runs on the extracting goroutine and must not block.
+	// entry. It runs on the extracting goroutine (for a ZIP, on the goroutine
+	// that finishes the entry, one call at a time) and must not block.
 	OnEntry func(EntryEvent)
 	// OnProgress, if set, receives how much of the archive has been
 	// processed: done of total, in bytes of the archive's own (packed) data,
-	// as the entries are written. It runs on the extracting goroutine, can be
-	// called for every chunk written and must be cheap and not block. For a
+	// as the entries are written. It can be called for every chunk written, from
+	// several goroutines at once when the entries of a ZIP are copied
+	// concurrently, and must be cheap, safe for that and not block. For a
 	// RAR archive total is TotalHint, so no progress is reported without it.
 	OnProgress func(done, total int64)
 	// TotalHint is the combined size of the archive's volumes in bytes.

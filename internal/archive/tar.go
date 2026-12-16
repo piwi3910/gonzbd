@@ -67,7 +67,7 @@ func extractTar(ctx context.Context, path string, comp tarCompression, o *Option
 		src = xr
 	}
 	tr := tar.NewReader(src)
-	buf := make([]byte, zipCopyBuf)
+	buf := make([]byte, 256<<10)
 	progress := func() {
 		if o.OnProgress != nil && size > 0 {
 			o.OnProgress(min(cr.n, size), size)
