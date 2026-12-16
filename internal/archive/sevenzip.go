@@ -4,7 +4,6 @@ import (
 	"context"
 	"errors"
 	"fmt"
-	"io"
 	"io/fs"
 	"os"
 	"path/filepath"
@@ -44,7 +43,6 @@ func extract7z(ctx context.Context, path string, o *Options, s *sink) error {
 	for _, f := range rc.File {
 		s.total += int64(f.UncompressedSize) //nolint:gosec // a size beyond int64 fails the entry's own checks
 	}
-	buf := make([]byte, zipCopyBuf)
 	for _, f := range rc.File {
 		if err := ctx.Err(); err != nil {
 			return err
@@ -69,7 +67,7 @@ func extract7z(ctx context.Context, path string, o *Options, s *sink) error {
 			continue
 		}
 		p.pack, p.unp = int64(f.UncompressedSize), int64(f.UncompressedSize) //nolint:gosec // see above
-		if err := copy7zEntry(ctx, p, f, buf, o.Password != ""); err != nil {
+		if err := copy7zEntry(ctx, p, f, o.Password != ""); err != nil {
 			p.abort()
 			return err
 		}
@@ -80,7 +78,7 @@ func extract7z(ctx context.Context, path string, o *Options, s *sink) error {
 	return nil
 }
 
-func copy7zEntry(ctx context.Context, p *pending, f *sevenzip.File, buf []byte, havePassword bool) error {
+func copy7zEntry(ctx context.Context, p *pending, f *sevenzip.File, havePassword bool) error {
 	r, err := f.Open()
 	if err != nil {
 		return map7zErr(f.Name, err, havePassword)
@@ -89,26 +87,23 @@ func copy7zEntry(ctx context.Context, p *pending, f *sevenzip.File, buf []byte, 
 	// The library's reader stops at the header's size, so data longer than
 	// declared is cut, and shorter data is caught below.
 	want := int64(f.UncompressedSize) //nolint:gosec // sizes beyond int64 fail the length check below
-	for {
-		if err := ctx.Err(); err != nil {
-			return err
+	rerr, werr := copyPipelined(ctx, r, want, func(b []byte) error {
+		if _, err := p.Write(b); err != nil {
+			return fmt.Errorf("archive: write %q: %w", p.rel, err)
 		}
-		n, rerr := r.Read(buf)
-		if n > 0 {
-			if _, werr := p.Write(buf[:n]); werr != nil {
-				return fmt.Errorf("archive: write %q: %w", p.rel, werr)
-			}
-		}
-		if rerr == io.EOF {
-			if p.n != want {
-				return corrupt(f.Name, errors.New("entry is shorter than its header declares"))
-			}
-			return nil
-		}
-		if rerr != nil {
-			return map7zErr(f.Name, rerr, havePassword)
-		}
+		return nil
+	})
+	switch {
+	case ctx.Err() != nil:
+		return ctx.Err()
+	case werr != nil:
+		return werr
+	case rerr != nil:
+		return map7zErr(f.Name, rerr, havePassword)
+	case p.n != want:
+		return corrupt(f.Name, errors.New("entry is shorter than its header declares"))
 	}
+	return nil
 }
 
 // map7zErr turns a sevenzip error into one of the package's typed errors.

@@ -10,8 +10,10 @@ import (
 	"io"
 	"os"
 	"path/filepath"
+	"runtime"
 	"sort"
 	"strings"
+	"sync/atomic"
 )
 
 // Packet type tags (16 bytes each) and framing constants.
@@ -178,14 +180,18 @@ type builder struct {
 	ifscs    []ifscPkt
 	recs     []recPkt
 	creators []creatorPkt
-	retained int64
+	// retained counts the bytes of metadata kept, shared by the builders that
+	// scan the files of one set at the same time.
+	retained *atomic.Int64
 }
 
+func newBuilder() *builder { return &builder{retained: new(atomic.Int64)} }
+
 func (b *builder) retain(n int64) bool {
-	if b.retained+n > maxRetained {
+	if b.retained.Add(n) > maxRetained {
+		b.retained.Add(-n)
 		return false
 	}
-	b.retained += n
 	return true
 }
 
@@ -201,7 +207,7 @@ func Parse(r io.Reader) (*Set, error) {
 	if len(data) > maxStreamBuffer {
 		return nil, fmt.Errorf("par2: stream exceeds %d bytes; use ParseFiles", maxStreamBuffer)
 	}
-	b := &builder{}
+	b := newBuilder()
 	br := bytes.NewReader(data)
 	if err := b.scan(br, int64(len(data)), ""); err != nil {
 		return nil, err
@@ -212,11 +218,24 @@ func Parse(r io.Reader) (*Set, error) {
 // ParseFiles merges the given PAR2 files (index and volumes) into one Set.
 // Recovery slice data is not loaded; it is read lazily from the files.
 func ParseFiles(paths ...string) (*Set, error) {
-	b := &builder{}
-	for _, p := range paths {
-		if err := b.scanFile(p); err != nil {
-			return nil, err
-		}
+	// Every packet is checked by its MD5, which is most of the work and costs
+	// as much for a recovery volume as for the data it holds: the files are
+	// scanned concurrently and their packets joined in path order.
+	parts := make([]*builder, len(paths))
+	shared := new(atomic.Int64)
+	if err := parallelDo(len(paths), runtime.GOMAXPROCS(0), func(i int) error {
+		parts[i] = &builder{retained: shared}
+		return parts[i].scanFile(paths[i])
+	}); err != nil {
+		return nil, err
+	}
+	b := &builder{retained: shared}
+	for _, p := range parts {
+		b.mains = append(b.mains, p.mains...)
+		b.descs = append(b.descs, p.descs...)
+		b.ifscs = append(b.ifscs, p.ifscs...)
+		b.recs = append(b.recs, p.recs...)
+		b.creators = append(b.creators, p.creators...)
 	}
 	return b.build()
 }

@@ -9,6 +9,8 @@ import (
 	"os"
 	"path/filepath"
 	"strings"
+	"sync"
+	"sync/atomic"
 	"time"
 	"unicode/utf8"
 )
@@ -69,20 +71,38 @@ type EntryEvent struct {
 
 // sink creates output files. It is the only code in this package that writes
 // to the filesystem, so every safety rule lives here. See docs/archive-formats.md.
+//
+// The extractors of one archive may copy several entries at once (ZIP does).
+// What they share is guarded by mu, which the extractor holds around begin,
+// commit, abort, reject and mkdirEntry (see locked); Write only touches the
+// atomic counters and its own entry.
 type sink struct {
 	root string
 	opts *Options
 
+	mu       sync.Mutex
 	files    []string
 	rejected []Rejection
-	bytes    int64
+	bytes    int64 // bytes of the committed entries
 
-	// Progress, in packed bytes: total is the archive's size, base what the
-	// finished entries account for.
-	total, base int64
+	// Progress, in packed bytes: total is the archive's size, credit what the
+	// entries account for so far (finished ones in full, the others by how
+	// much of them is written).
+	total  int64
+	credit atomic.Int64
+	// written counts the bytes of every entry that is not discarded, for
+	// Options.MaxBytes.
+	written atomic.Int64
 
 	created []string        // absolute paths made by this call, in creation order
 	seen    map[string]bool // case-folded relative paths already claimed
+}
+
+// locked runs f with the sink's lock held.
+func (s *sink) locked(f func()) {
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	f()
 }
 
 func newSink(root string, o *Options) *sink {
@@ -357,29 +377,34 @@ type pending struct {
 	perm  os.FileMode
 	mtime time.Time
 	n     int64
-	// pack and unp are the entry's packed and unpacked sizes, for progress.
-	pack, unp int64
+	// pack and unp are the entry's packed and unpacked sizes, for progress;
+	// credit is what the entry has added to the sink's progress so far.
+	pack, unp, credit int64
 }
 
 func (p *pending) Write(b []byte) (int, error) {
-	if m := p.s.opts.MaxBytes; m > 0 && p.s.bytes+p.n+int64(len(b)) > m {
+	if m := p.s.opts.MaxBytes; m > 0 && p.s.written.Load()+int64(len(b)) > m {
 		return 0, fmt.Errorf("%w: more than %d bytes", ErrLimit, m)
 	}
 	n, err := p.f.Write(b)
 	p.n += int64(n)
+	p.s.written.Add(int64(n))
 	if p.s.opts.OnProgress != nil {
-		p.s.progress(p.pack, p.n, p.unp)
+		p.s.progress(p)
 	}
 	return n, err
 }
 
-// progress reports the finished entries plus the part of the current entry
-// (pack bytes, of which n of unp unpacked bytes are written) that is done.
-func (s *sink) progress(pack, n, unp int64) {
-	done := s.base
-	if unp > 0 {
-		done += int64(float64(pack) * min(float64(n)/float64(unp), 1))
+// progress reports the finished entries plus the part of the entries being
+// written (pack bytes, of which n of unp unpacked bytes are written) that is
+// done.
+func (s *sink) progress(p *pending) {
+	var c int64
+	if p.unp > 0 {
+		c = int64(float64(p.pack) * min(float64(p.n)/float64(p.unp), 1))
 	}
+	done := s.credit.Add(c - p.credit)
+	p.credit = c
 	if s.total > 0 {
 		s.opts.OnProgress(min(done, s.total), s.total)
 	}
@@ -411,7 +436,8 @@ func (p *pending) commit() error {
 	p.s.created = append(p.s.created, p.final)
 	p.s.files = append(p.s.files, p.rel)
 	p.s.bytes += p.n
-	p.s.base += p.pack
+	p.s.credit.Add(p.pack - p.credit)
+	p.credit = p.pack
 	p.s.emit(EntryEvent{Kind: EventExtracted, Name: p.name, Path: p.rel, Size: p.n})
 	return nil
 }
@@ -420,6 +446,9 @@ func (p *pending) commit() error {
 func (p *pending) abort() {
 	_ = p.f.Close()
 	_ = os.Remove(p.tmp)
+	p.s.written.Add(-p.n)
+	p.s.credit.Add(-p.credit)
+	p.n, p.credit = 0, 0
 }
 
 // rollback removes everything this sink created, newest first.
@@ -430,4 +459,6 @@ func (s *sink) rollback() {
 	s.created = nil
 	s.files = nil
 	s.bytes = 0
+	s.written.Store(0)
+	s.credit.Store(0)
 }

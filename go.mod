@@ -9,6 +9,7 @@ require (
 	github.com/dop251/goja v0.0.0-20261213222414-9017140e7b25
 	github.com/eclipse/paho.mqtt.golang v1.5.2
 	github.com/jlaffaye/ftp v0.2.4
+	github.com/klauspost/compress v1.20.5
 	github.com/mattn/go-sqlite3 v1.14.53
 	github.com/mochi-mqtt/server/v2 v2.7.9
 	github.com/pkg/sftp v1.13.13
@@ -37,7 +38,6 @@ require (
 	github.com/jcmturner/goidentity/v6 v6.0.1 // indirect
 	github.com/jcmturner/gokrb5/v8 v8.4.4 // indirect
 	github.com/jcmturner/rpc/v2 v2.0.3 // indirect
-	github.com/klauspost/compress v1.20.5 // indirect
 	github.com/kr/fs v0.1.0 // indirect
 	github.com/pierrec/lz4/v4 v4.1.35 // indirect
 	github.com/rs/xid v1.4.0 // indirect
