@@ -12,6 +12,7 @@ tags the job gets; gonzbd stores them and shows them in a panel in the job's det
 | Hook         | `job.added`                                     |
 | Interface    | a panel in `job-detail` and in `history-detail` |
 | Service      | `plugins/tagging` (Go, standard library only)   |
+| Limits       | 2000 ms per call; at most 100 rules             |
 
 It shows what a remote plugin can do: it runs in its own process, anywhere gonzbd can reach, and
 still has a settings form in gonzbd and a panel in its screens.
@@ -22,8 +23,8 @@ Enable the plugin first (Settings > Plugins). gonzbd shows its **signing secret*
 needs it to check that an event comes from your gonzbd.
 
 ```sh
-go install github.com/piwi3910/gonzbd/plugins/tagging@latest   # or: make tagging, which writes bin/gonzbd-tagging
-GONZBD_PLUGIN_SECRET=<the signing secret> gonzbd-tagging
+go install github.com/piwi3910/gonzbd/plugins/tagging@latest   # installs the binary `tagging`; or: make tagging, which writes bin/gonzbd-tagging
+GONZBD_PLUGIN_SECRET=<the signing secret> tagging
 ```
 
 | Variable               | Meaning                                                         |
@@ -60,7 +61,7 @@ A size is a number and `B`, `KB`, `MB` or `GB` (a kilobyte is 1024 bytes). A tag
 letters, digits, spaces and `_ . + -`. A condition cannot hold a semicolon; write `\x3b` in a regular
 expression. A rule that cannot be read is skipped and logged by the service; the other rules still
 apply. A tag is given once however many rules name it, in the order of the rules, and _Most tags for one
-job_ (default 8) bounds how many.
+job_ (default 8, from 1 to 20) bounds how many.
 
 ```text
 4K: name~2160p|uhd; size>8GB

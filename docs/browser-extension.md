@@ -1,8 +1,9 @@
 # Browser extension
 
 The gonzbd browser extension adds **Download with gonzbd** to the right-click
-menu of links. It works in Chrome, Edge and other Chromium browsers (Manifest V3)
-and in Firefox. It sends the link to your own gonzbd server through the
+menu of links. It works in Chrome 120 or newer, Edge and other Chromium browsers
+(Manifest V3) and in Firefox 142 or newer. Its texts are in English and Dutch and
+follow the browser's language. It sends the link to your own gonzbd server through the
 [native API](api.md); gonzbd fetches the NZB itself.
 
 The extension is a separate download. It is built in CI from the `extension/`
@@ -52,7 +53,7 @@ category from the menu.
   supported yet" until it takes more than Usenet; the notification says so.
 
 One link goes through the normal URL add endpoint (`POST /api/v1/jobs`); several
-links, magnet links and `.torrent` links go through
+links (at most 100 at a time), magnet links and `.torrent` links go through
 [`POST /api/v1/jobs/links`](usage.md). A link is fetched by gonzbd, so it needs to
 be reachable from gonzbd; a link that only works with your browser's login to an
 indexer does not (use the indexer's own API-key link).

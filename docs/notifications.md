@@ -98,11 +98,10 @@ each channel is built from the schema the API serves in `types` of
 
 ### Home and media
 
-| Channel              | Settings                                                                       | Provider documentation                                                              |
-| -------------------- | ------------------------------------------------------------------------------ | ----------------------------------------------------------------------------------- |
-| Home Assistant       | Home Assistant URL; Long-lived access token (secret); Notify service, optional | <https://developers.home-assistant.io/docs/api/rest/#post-apiservicesdomainservice> |
-| Kodi                 | Kodi web server URL; Username, optional; Password (secret), optional           | <https://kodi.wiki/view/JSON-RPC_API/v12#GUI.ShowNotification>                      |
-| Plex library refresh | yes                                                                            | no                                                                                  | NotifyPlex | no: an [integration](integrations.md), it makes the app do something |
+| Channel        | Settings                                                                       | Provider documentation                                                              |
+| -------------- | ------------------------------------------------------------------------------ | ----------------------------------------------------------------------------------- |
+| Home Assistant | Home Assistant URL; Long-lived access token (secret); Notify service, optional | <https://developers.home-assistant.io/docs/api/rest/#post-apiservicesdomainservice> |
+| Kodi           | Kodi web server URL; Username, optional; Password (secret), optional           | <https://kodi.wiki/view/JSON-RPC_API/v12#GUI.ShowNotification>                      |
 
 ### Other
 
@@ -120,12 +119,14 @@ on-screen message stays here.
 
 ## Events
 
-A channel receives the events you tick: **Job added**, **Job failed**, **Job
-held**, **Job completed**, **Disk below threshold**, **Server down**, **Server quota**,
-**Queue finished**, **Update available** and **Backup upload failed** (a backup could
-not be copied to a remote destination, see
-[Remote destinations](backup.md#remote-destinations); sent once for each backup). Webhooks and web push list the same
-events (webhook event key `quota.low` for **Server quota**).
+A channel receives the events you tick: **Job failed**, **Job held**, **Job
+completed**, **Disk below threshold**, **Server down**, **Server quota**,
+**Queue finished**, **Queue paused**, **Queue resumed**, **Update available**
+and **Backup upload failed** (a backup could not be copied to a remote
+destination, see [Remote destinations](backup.md#remote-destinations); sent once
+for each backup). **Job added** (`job.added`) exists for webhooks only. Webhooks
+and web push list the same events (webhook event key `quota.low` for **Server
+quota**).
 
 ### Held jobs
 

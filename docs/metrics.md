@@ -72,9 +72,11 @@ scrape_configs:
 ### Grafana dashboard
 
 `deploy/grafana/gonzbd.json` is a Grafana dashboard for these metrics:
-download throughput, connections and pipeline depth per server, articles by
-outcome, request latency, write backlog, storage latency, stage durations,
-CPU, memory and API response times. **Get dashboard JSON** in Settings (or
+active downloads, decoded and network throughput (total and per server),
+servers down, connections and pipeline depth per server, articles by outcome,
+server request latency, write backlog, storage latency, post-processing stage
+durations, decode CPU, memory, API response times, event updates and job
+completion time. **Get dashboard JSON** in Settings (or
 `GET /api/v1/metrics/dashboard`) downloads it; import it in Grafana and pick
 the Prometheus data source that scrapes gonzbd. A test checks every metric
 name in it against the names gonzbd defines, so a renamed metric fails the
@@ -103,7 +105,9 @@ This is pattern matching, not a guarantee; do not log secrets on purpose.
 All names start with `gonzbd_`. Counters only grow (until restart, except the
 per-server `*_decoded_bytes_total` and article counters, which are restored
 from the database); histograms are in seconds. Labels are bounded: `server` /
-`server_id` (one per configured server), `stage`, `kind`, `class`, `outcome`.
+`server_id` (one per configured server), `endpoint` / `endpoint_id` (one per
+address of a server), `stage`, `kind`, `class`, `outcome`, `result`, `state`
+and `mode`.
 
 ### Throughput
 

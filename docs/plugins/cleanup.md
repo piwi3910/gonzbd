@@ -10,6 +10,7 @@ images, anything you can describe by name, extension and size. It works on the s
 | Kind         | `wasm`                                                                          |
 | Capabilities | `events`, `files`, `kv`, `log`                                                  |
 | Hook         | `postprocess.before_publish`                                                    |
+| Limits       | 5000 ms and 64 MB per call (the manifest raises the default limits)             |
 | Package size | about 1.3 MB (the Go runtime is in the module); it runs in gonzbd's own process |
 
 It shows what a plugin can do that a setting cannot: it looks at the files of the finished job and
@@ -48,6 +49,9 @@ whatever the rules above say, so `ext:mkv,mp4` protects your video files from a 
 Two switches complete the form: _Remove folders that end up empty_ (on by default) and _Only log what
 would be removed_, a dry run that writes the files the rules name to the plugin's log and removes
 nothing. Use it to try a new rule.
+
+Each list holds at most 50 rules. At most the first 5000 files of an output are checked: past
+that the plugin logs a warning. The plugin logs a line with what it removed (the first ten names).
 
 If the rules name **every** file of the output nothing is removed and the plugin logs an error: an
 empty output cannot be published, and a rule that wide is a mistake.

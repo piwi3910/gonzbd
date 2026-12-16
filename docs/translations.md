@@ -1,8 +1,11 @@
 # Translations of the interface
 
 The interface is written in English and translated through message
-catalogues (GONZBD-192). Dutch ships first. This page says how the pieces fit,
-how keys are named, and how to add a language.
+catalogues (GONZBD-192). English is the source and Dutch (`nl`) is the only
+other language, complete in every key. This page is a guide plus reference: it
+says how the pieces fit, how keys are named, and how to add a language. There
+is no translation platform (such as Weblate) yet; a translation is a pull
+request.
 
 ## How it works
 
@@ -70,16 +73,21 @@ feature.
 
 - `area` is the screen or feature: `queue`, `history`, `job`, `settings`,
   `servers`, `scheduler`, `dashboard`, `statistics`, `diagnostics`, `shell`,
-  `add`, `auth`, `setup`, `activity`. Words that several screens share are
+  `add`, `auth`, `setup`, `activity`, `forecast`, `sorting`, `tabstatus`,
+  `app` (route names, search, plugin pages). Words that several screens share are
   `common.*` (`common.cancel`, `common.save`). Format pieces are `format.*`.
 - The leaf names the role, not the wording: `queue.table.col.name`,
   `servers.form.host.hint`, `settings.general.language.saved`. Suffixes in use:
   `.hint` (a description under a label), `.title`, `.placeholder`, `.aria`
   (a label only a screen reader gets).
-- Keys of one area live in `web/src/i18n/en/<area>.ts` and are `as const`
-  objects of `"key": "text"`. The settings area is split over `settingsA`,
-  `settingsB` and `settingsC` only to keep the files small; its keys all begin
-  `settings.`.
+- Keys live in `web/src/i18n/en/<file>.ts` and are `as const` objects of
+  `"key": "text"`; `en/index.ts` merges the files. There are 27 files, mostly
+  one per area. Some files hold more than one prefix: `health.ts` (system
+  health findings, speed tests, the update toast), `failureReasons.ts`
+  (`history.reason.*`), `pluginManager.ts` (`settings.panes.plugins` and the
+  plugin manager) and `indexers.ts` (the search page). The settings area is split
+  over `settingsA`, `settingsB` and `settingsC` only to keep the files small;
+  its keys all begin `settings.`.
 - A key built at run time (a failure code, a state name) is declared where it
   is built with a comment `// i18n: history.failure.*`, so the unused-key check
   knows the family is used.
@@ -94,8 +102,17 @@ interface translates; the server does not read `Accept-Language`.
 
 - A failed job carries a stable `failure.code` (`articles_missing`,
   `no_space`, ...). The interface shows the translated title
-  `history.failure.<code>`; the server's `failure.reason` is kept as the
-  technical detail, in English.
+  `history.failure.<code>`.
+- A failed job also carries a precise reason, a code from a closed set
+  (`download.articles_missing`, `unpack.password_missing`, ...) with `params`
+  (GONZBD-206, listed in [Troubleshooting](troubleshooting.md)). The interface
+  writes the sentence from `history.reason.<code>` and the parameters; the
+  server's English `failure.reason` text is shown unchanged for a code the
+  interface does not know (a newer server).
+- A plugin that declares settings gives labels, help and validation texts per
+  locale (`en`, `nl`, `pt-BR`, ...); English is required and is what a locale
+  without its own text shows (see [Plugins](plugins.md)). These texts belong
+  to the plugin, not to these catalogues.
 - A system health finding (Diagnostics) carries a stable `code`
   (`servers_no_tls`, `folder_slow`, ...) and `params`, the facts behind it
   (server names, a folder's role and path, rates in bytes per second, the clock
@@ -136,6 +153,7 @@ interface translates; the server does not read `Accept-Language`.
 
 ## Checks
 
+The suite runs in CI as `npm test` in `web/` (and in `make test`).
 `web/src/i18n/catalogue.test.ts` (a vitest file: the catalogues are
 TypeScript, so the check lives with them; it plays the role of
 `TestCatalogueComplete`) fails when:
@@ -145,7 +163,12 @@ TypeScript, so the check lives with them; it plays the role of
 - a key is not used anywhere in the source (delete it, or declare the family
   that builds it);
 - a failure code of `internal/job/failure.go` has no `history.failure.<code>`
-  title.
+  title, or a reason code of `internal/job/reason.go` has no
+  `history.reason.<code>` text;
+- a `Code:` of `internal/syshealth` has no `diagnostics.health.<code>` keys;
+- a text names a media manager, Sonarr or Radarr outside the list of
+  ready-made integrations (`settings.thirdParty*`): the interface speaks of
+  "the app that added the job".
 
 `web/src/i18n/rawtext.test.ts` parses every interface source file and fails
 on text that skipped the catalogues: JSX text, a string (also in a ternary or a
