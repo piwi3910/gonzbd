@@ -206,18 +206,18 @@ damage), against 74 to 745 MiB for SABnzbd and 5 to 22 MiB for NZBGet.
 
 ## Where gonzbd is behind
 
-By durable time on the ZFS set, gonzbd took longer than the fastest other
+By durable time on the [ZFS set](benchmarks/real-storage.md#results-by-scenario), gonzbd took longer than the fastest other
 client in these scenarios, and by a wide margin in most:
 
-| Scenario                    | gonzbd durable s | Fastest other durable s | Difference |
-| --------------------------- | ---------------: | ----------------------: | ---------: |
-| Many small files            |             11.1 |           4.1 (SABnzbd) |      +173% |
-| ZIP extraction              |             29.5 |          11.9 (SABnzbd) |      +147% |
-| 7z extraction               |             21.2 |           8.6 (SABnzbd) |      +148% |
-| PAR2 repair, heavy damage   |             31.5 |          13.3 (SABnzbd) |      +137% |
-| PAR2 repair                 |             11.8 |           6.2 (SABnzbd) |       +91% |
-| PAR2 verify, intact release |              9.7 |           6.1 (SABnzbd) |       +60% |
-| Obfuscated RAR extraction   |              8.9 |           7.7 (SABnzbd) |       +17% |
+| Scenario                    | gonzbd durable s | Fastest other durable s | [Difference](benchmarks/real-storage.md#results-by-scenario) |
+| --------------------------- | ---------------: | ----------------------: | -----------------------------------------------------------: |
+| Many small files            |             11.1 |           4.1 (SABnzbd) |                                                        +173% |
+| ZIP extraction              |             29.5 |          11.9 (SABnzbd) |                                                        +147% |
+| 7z extraction               |             21.2 |           8.6 (SABnzbd) |                                                        +148% |
+| PAR2 repair, heavy damage   |             31.5 |          13.3 (SABnzbd) |                                                        +137% |
+| PAR2 repair                 |             11.8 |           6.2 (SABnzbd) |                                                         +91% |
+| PAR2 verify, intact release |              9.7 |           6.1 (SABnzbd) |                                                         +60% |
+| Obfuscated RAR extraction   |              8.9 |           7.7 (SABnzbd) |                                                         +17% |
 
 Smaller gaps in the same set: one large file (25.9 s against 20.8 s for
 NZBGet, +25%), the healthy download (+8% against SABnzbd) and the large queue
