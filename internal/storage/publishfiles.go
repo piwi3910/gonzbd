@@ -8,6 +8,7 @@ import (
 	"os"
 	"path/filepath"
 	"strings"
+	"sync"
 )
 
 // FileMove places one file of a staged tree: From is its slash-separated path in the tree,
@@ -45,22 +46,33 @@ func PublishFiles(ctx context.Context, root, src, destDir string, moves []FileMo
 	if err := within(root, destDir); err != nil {
 		return err
 	}
-	crossed := false
+	var ms []movePair
 	for _, m := range moves {
-		if err := ctx.Err(); err != nil {
-			return err
-		}
 		from := filepath.Join(src, filepath.FromSlash(m.From))
 		to := filepath.Join(destDir, filepath.FromSlash(m.To))
 		if rel, err := filepath.Rel(destDir, to); err != nil || !filepath.IsLocal(rel) {
 			return fmt.Errorf("%w: %s", ErrOutsideDestination, m.To)
 		}
-		c, err := placeFile(ctx, from, to, o, resume)
+		ms = append(ms, movePair{from, to})
+	}
+	// Every file reaches the disk before its name appears: the files that
+	// are linked are synced together, the ones that are copied are copied and
+	// synced together, and only then is each placed.
+	prepared, err := prepareMoves(ctx, ms, o)
+	if err != nil {
+		return err
+	}
+	crossed := false
+	for _, m := range ms {
+		if err := ctx.Err(); err != nil {
+			return err
+		}
+		c, err := placeFile(ctx, m.from, m.to, o, resume, prepared[m.to])
 		if err != nil {
 			return err
 		}
 		crossed = crossed || c
-		if err := o.applyOwnership(to); err != nil {
+		if err := o.applyOwnership(m.to); err != nil {
 			return err
 		}
 	}
@@ -72,12 +84,85 @@ func PublishFiles(ctx context.Context, root, src, destDir string, moves []FileMo
 	if crossed && o.OnCrossDevice != nil {
 		o.OnCrossDevice()
 	}
-	_ = syncDir(destDir)
-	return nil
+	dirs := map[string]bool{destDir: true}
+	for _, m := range ms {
+		dirs[filepath.Dir(m.to)] = true
+	}
+	var list []string
+	for d := range dirs {
+		list = append(list, d)
+	}
+	return syncDirs(list, o)
+}
+
+type movePair struct{ from, to string }
+
+// prepareMoves does the slow part of placing the files together: the files
+// that stay on their file system are fsynced (one syncfs for many), the files
+// that must be copied are copied beside their destination, which fsyncs them,
+// and validated. The returned set names the destinations whose copy is ready.
+func prepareMoves(ctx context.Context, ms []movePair, o PublishOptions) (map[string]bool, error) {
+	var linked, copied []movePair
+	for _, m := range ms {
+		if _, err := os.Lstat(m.to); err == nil {
+			continue // placeFile settles a destination that is there
+		}
+		same := true
+		if o.SameFS != nil {
+			same, _ = o.SameFS(m.from, filepath.Dir(m.to))
+		}
+		if same {
+			linked = append(linked, m)
+		} else {
+			copied = append(copied, m)
+		}
+	}
+	var from []string
+	for _, m := range linked {
+		from = append(from, m.from)
+	}
+	if _, err := syncFiles(ctx, from, o); err != nil {
+		return nil, err
+	}
+	ready := map[string]bool{}
+	var mu sync.Mutex
+	tos := make([]string, len(copied))
+	byTo := map[string]string{}
+	for i, m := range copied {
+		tos[i] = m.to
+		byTo[m.to] = m.from
+	}
+	err := fanOut(ctx, tos, func(to string) error {
+		from := byTo[to]
+		if err := os.MkdirAll(filepath.Dir(to), 0o755); err != nil { //nolint:gosec // output must be readable by other tools
+			return err
+		}
+		tmp := filepath.Join(filepath.Dir(to), StagingPrefix+filepath.Base(to))
+		_ = os.Remove(tmp)
+		if err := o.CopyFile(ctx, tmp, from); err != nil {
+			_ = os.Remove(tmp)
+			return err
+		}
+		if a, b := digestOf(from), digestOf(tmp); a.err != nil || b.err != nil || a.size != b.size || string(a.sum) != string(b.sum) {
+			_ = os.Remove(tmp)
+			return fmt.Errorf("validate %s: the copy differs from the source", filepath.Base(to))
+		}
+		mu.Lock()
+		ready[to] = true
+		mu.Unlock()
+		return nil
+	})
+	if err != nil {
+		for to := range ready {
+			_ = os.Remove(filepath.Join(filepath.Dir(to), StagingPrefix+filepath.Base(to)))
+		}
+		return nil, err
+	}
+	return ready, nil
 }
 
 // placeFile puts the file from at to without overwriting; crossed is true when it had to copy.
-func placeFile(ctx context.Context, from, to string, o PublishOptions, resume bool) (crossed bool, err error) {
+func placeFile(ctx context.Context, from, to string, o PublishOptions, resume, copied bool) (crossed bool, err error) {
 	if err := os.MkdirAll(filepath.Dir(to), 0o755); err != nil { //nolint:gosec // output must be readable by other tools
 		return false, err
 	}
@@ -92,7 +177,7 @@ func placeFile(ctx context.Context, from, to string, o PublishOptions, resume bo
 	if o.SameFS != nil {
 		same, _ = o.SameFS(from, filepath.Dir(to))
 	}
-	if same {
+	if same && !copied {
 		if lerr := os.Link(from, to); lerr == nil {
 			return false, os.Remove(from)
 		} else if errors.Is(lerr, fs.ErrExist) {
@@ -101,14 +186,16 @@ func placeFile(ctx context.Context, from, to string, o PublishOptions, resume bo
 	}
 	// Another filesystem, or one without hard links: copy beside the destination and link that.
 	tmp := filepath.Join(filepath.Dir(to), StagingPrefix+filepath.Base(to))
-	_ = os.Remove(tmp)
-	if err := o.CopyFile(ctx, tmp, from); err != nil {
+	if !copied {
 		_ = os.Remove(tmp)
-		return true, err
-	}
-	if a, b := digestOf(from), digestOf(tmp); a.err != nil || b.err != nil || a.size != b.size || string(a.sum) != string(b.sum) {
-		_ = os.Remove(tmp)
-		return true, fmt.Errorf("validate %s: the copy differs from the source", filepath.Base(to))
+		if err := o.CopyFile(ctx, tmp, from); err != nil {
+			_ = os.Remove(tmp)
+			return true, err
+		}
+		if a, b := digestOf(from), digestOf(tmp); a.err != nil || b.err != nil || a.size != b.size || string(a.sum) != string(b.sum) {
+			_ = os.Remove(tmp)
+			return true, fmt.Errorf("validate %s: the copy differs from the source", filepath.Base(to))
+		}
 	}
 	if err := os.Link(tmp, to); err != nil {
 		if errors.Is(err, fs.ErrExist) {
