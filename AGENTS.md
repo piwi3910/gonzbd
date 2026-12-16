@@ -43,6 +43,10 @@ These cut across the whole design. Violating any of them is out of scope:
 - Credentials, API keys, and sensitive URL parameters are redacted from logs and diagnostics. Masking in the UI is not encryption, so do not describe it as encryption.
 - Unsupported NZB, encoding, or archive inputs fail clearly. They never silently corrupt output.
 
+## Docs
+
+Any change to behaviour, settings, the API, the UI or a supported format updates the pages that describe it in the same PR. `docs/doc-map.yml` maps code paths to pages; the `docs-map` CI check fails a PR that changes mapped code without one of its pages, unless the PR body has a line `Docs: none — <reason>`. Check locally with `go run ./scripts/docmap --base origin/main`. A new feature family goes in `docs/features.yml`. Releases run the docs crosscheck in `docs/releasing.md`.
+
 ## Performance claims
 
 Any throughput or resource claim must come from benchmarks against SABnzbd and NZBGet on the same hardware, providers, and corpus (§17). Being written in Go does not justify a speed claim.

@@ -1,0 +1,224 @@
+# Which doc pages describe which code (the docs currency check).
+#
+# `go run ./scripts/docmap --base origin/main` (CI job "docs-map") reads this file. For every
+# rule that a change touches (a changed file matches `code` and not `except`), one of the
+# rule's `docs` pages must be part of the same change. Otherwise the pull request body needs a
+# line `Docs: none — <reason>`. Rules are independent: one page can satisfy one rule only.
+#
+# Globs: `*` stays inside one path element, `**` crosses elements. Paths are repository-relative.
+# A test (scripts/docmap) fails when a doc page does not exist, a glob matches no file, or an
+# internal/ package is neither in a rule nor in `unmapped`.
+
+# Changes that never need a docs update.
+exempt:
+  - "**/*_test.go"
+  - "**/testdata/**"
+  - "**/*.test.ts"
+  - "**/*.test.tsx"
+  - "web/e2e/**"
+  - "web/src/test/**"
+  - "CHANGELOG.md"
+  - "go.sum"
+  - "THIRD_PARTY_NOTICES.md"
+
+rules:
+  - name: settings and configuration
+    code:
+      - internal/config/**
+      - internal/settings/**
+      - internal/prefs/**
+      - internal/schedule/**
+      - internal/categories/**
+      - internal/servers/**
+      - internal/retention/**
+      - web/src/settings/**
+      - web/src/servers/**
+      - web/src/scheduler/**
+    docs: [docs/configuration.md]
+
+  - name: native API
+    code:
+      [
+        internal/api/**,
+        internal/apispec/**,
+        internal/apikeys/**,
+        api/openapi.yaml,
+      ]
+    docs: [docs/api.md, docs/api-reference.md]
+
+  - name: SABnzbd API
+    code: [internal/sabapi/**]
+    docs:
+      [
+        docs/compatibility.md,
+        docs/compatibility-matrix.md,
+        docs/sonarr-radarr.md,
+      ]
+
+  - name: SABnzbd import
+    code: [internal/sabimport/**]
+    docs: [docs/sabnzbd-migration.md]
+
+  - name: download engine
+    code:
+      - internal/engine/**
+      - internal/dl/**
+      - internal/nntp/**
+      - internal/tuning/**
+      - internal/queuepolicy/**
+      - internal/queuestate/**
+      - internal/intake/**
+      - internal/nzb/**
+      - internal/yenc/**
+      - internal/storage/**
+      - internal/hardlink/**
+      - internal/linespeed/**
+    docs:
+      [
+        docs/usage.md,
+        docs/configuration.md,
+        docs/architecture.md,
+        docs/compatibility.md,
+      ]
+
+  - name: post-processing
+    code:
+      - internal/par2/**
+      - internal/par2state/**
+      - internal/gf16/**
+      - internal/postproc/**
+      - internal/stages/**
+      - internal/worker/**
+      - internal/unwanted/**
+      - internal/passwordsrc/**
+      - internal/sorting/**
+    docs: [docs/usage.md, docs/archive-formats.md, docs/configuration.md]
+
+  - name: archive formats and direct unpack
+    code: [internal/archive/**, internal/directunpack/**]
+    docs: [docs/archive-formats.md]
+
+  - name: users, roles and quotas
+    code: [internal/auth/**, internal/owner/**, internal/quota/**]
+    docs: [docs/users.md, docs/security.md]
+
+  - name: notifications and web push
+    code: [internal/notify/**, internal/webpush/**, internal/replies/**]
+    docs: [docs/notifications.md]
+
+  - name: integrations
+    code: [internal/integrations/**, internal/outbound/**]
+    docs: [docs/integrations.md, docs/mqtt-widgets.md]
+
+  - name: RSS
+    code: [internal/rss/**]
+    docs: [docs/rss.md]
+
+  - name: indexers and search
+    code: [internal/indexers/**, internal/search/**]
+    docs: [docs/indexers.md]
+
+  - name: forecast and server ranking
+    code: [internal/forecast/**]
+    docs: [docs/forecast-and-ranking.md]
+
+  - name: streaming
+    code: [internal/stream/**]
+    docs: [docs/streaming.md]
+
+  - name: MCP server
+    code: [internal/mcp/**]
+    docs: [docs/mcp.md]
+
+  - name: plugins
+    code: [internal/plugins/**, plugins/**, sdk/**]
+    docs: [docs/plugins.md]
+
+  - name: metrics, logs and diagnostics
+    code:
+      - internal/metrics/**
+      - internal/diagnose/**
+      - internal/redact/**
+      - internal/logring/**
+      - internal/syshealth/**
+      - internal/activity/**
+      - internal/audit/**
+      - internal/stats/**
+      - internal/bench/**
+    docs: [docs/metrics.md, docs/diagnostics.md]
+
+  - name: backup and restore
+    code: [internal/backup/**]
+    docs: [docs/backup.md]
+
+  - name: database and startup
+    code:
+      [
+        internal/store/**,
+        internal/privdrop/**,
+        internal/httpserver/**,
+        cmd/gonzbd/**,
+      ]
+    docs: [docs/operations.md, docs/configuration.md, docs/architecture.md]
+
+  - name: translations
+    code: [web/src/i18n/**]
+    docs: [docs/translations.md]
+
+  - name: interface screens
+    code: [web/src/**]
+    except:
+      - web/src/i18n/**
+      - web/src/mobile/**
+      - web/src/pwa/**
+      - web/src/plugins/**
+      - web/src/ds/**
+      - web/src/ui/**
+      - web/src/styles.css
+      - web/src/api/**
+      - web/src/events/**
+      - web/src/states/**
+    docs: [docs/usage.md, docs/configuration.md]
+
+  - name: phone and installable app
+    code: [web/src/mobile/**, web/src/pwa/**]
+    docs: [docs/mobile.md]
+
+  - name: browser extension
+    code: [extension/**]
+    docs: [docs/browser-extension.md]
+
+  - name: deployment
+    code: [deploy/**, Dockerfile]
+    docs:
+      [
+        docs/install-docker.md,
+        docs/install-kubernetes.md,
+        docs/operations.md,
+        docs/container.md,
+      ]
+
+  - name: benchmarks
+    code: [test/compare/**]
+    docs:
+      [docs/benchmarks/README.md, docs/benchmarks/notes.md, docs/performance.md]
+
+  - name: fault tests
+    code: [test/fault/**, internal/nntptest/**]
+    docs: [docs/fault-tests.md]
+
+  - name: continuous integration and release
+    code: [".github/workflows/**", scripts/**, Makefile]
+    docs: [docs/contributing.md, docs/releasing.md]
+
+# internal/ packages that no rule covers on purpose.
+unmapped:
+  buildinfo: version stamping, nothing a page describes
+  clients: HTTP client helpers
+  events: aggregated UI events, described by the screens that show them
+  job: the job model, described through the pages of the features that act on it
+  jobview: the job model as the API shows it
+  lazyre: regular expression helper
+  timedstatus: status helper
+  update: update check
+  web: embedded build output

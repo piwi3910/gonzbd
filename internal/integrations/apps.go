@@ -315,7 +315,7 @@ func komga() *App {
 	return &App{
 		Kind: "komga", Label: "Komga", Group: GroupMedia,
 		Summary: "Scans a Komga library for new comics and books",
-		Docs:    "https://komga.org/docs/openapi/scan-library",
+		Docs:    "https://komga.org/docs/guides/scan-analysis-refresh/",
 		Fields: []Field{
 			urlF("Komga address", "http://komga.local:25600"),
 			secretF("api_key", "API key", "Account settings, API keys.", true),
@@ -344,7 +344,7 @@ func kavita() *App {
 	return &App{
 		Kind: "kavita", Label: "Kavita", Group: GroupMedia, Paths: true,
 		Summary: "Scans the finished download's folder in Kavita",
-		Docs:    "https://www.kavitareader.com/docs/",
+		Docs:    "https://wiki.kavitareader.com/guides/api",
 		Fields: []Field{
 			urlF("Kavita address", "http://kavita.local:5000"),
 			secretF("api_key", "API key", "User settings, Account, API key; it must belong to an admin.", true),

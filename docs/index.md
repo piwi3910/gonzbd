@@ -29,6 +29,35 @@ gonzbd is licensed under the
 licences of the bundled components are in
 [THIRD_PARTY_NOTICES.md](https://github.com/piwi3910/gonzbd/blob/main/THIRD_PARTY_NOTICES.md).
 
+## What it does
+
+Every feature family below has its own page; `docs/features.yml` lists them and
+a test fails when a page or this list loses one.
+
+- **API:** the [SABnzbd-compatible API](compatibility.md) for Sonarr and Radarr,
+  gonzbd's own [native API](api.md) and an import of a
+  [SABnzbd configuration](sabnzbd-migration.md).
+- **Downloading:** [multiple providers](configuration.md) with
+  [alternative addresses](configuration.md) and [provider hours](configuration.md),
+  adaptive tuning, a [scheduler and speed limits](usage.md),
+  [quota forecasts](forecast-and-ranking.md), [RSS feeds](rss.md),
+  [indexers and Prowlarr](indexers.md) and [streaming](streaming.md) while a
+  job downloads.
+- **Post-processing:** [PAR2 verify and repair](usage.md), extraction of RAR,
+  ZIP, 7z and tar with [direct unpack](archive-formats.md), and renaming of
+  obfuscated files.
+- **People:** [users, roles and quotas](users.md) with a fair order between
+  users, and [sign-in security](security.md) with passkeys and TOTP.
+- **Around it:** [notifications](notifications.md) and web push,
+  [3rd-party integrations](integrations.md), [MQTT and Home Assistant](mqtt-widgets.md),
+  an [MCP server](mcp.md), [plugins](plugins.md), a
+  [browser extension](browser-extension.md), the phone
+  [share target](mobile.md) and [translations](translations.md).
+- **Operations:** [backup and restore](backup.md), [Prometheus metrics](metrics.md),
+  [diagnostics with a support bundle](diagnostics.md),
+  [Docker and Kubernetes](install-kubernetes.md), a
+  [reverse proxy](reverse-proxy.md) and [benchmarks](performance.md).
+
 ## Where to go
 
 | I want to...                     | Read                                                                                                  |

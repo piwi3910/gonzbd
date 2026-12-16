@@ -96,6 +96,7 @@ nav:
   - Project:
       - Architecture: architecture.md
       - Contributing: contributing.md
+      - Releasing: releasing.md
       - Translations: translations.md
   - Benchmarks:
       - Summary: performance.md
