@@ -8,6 +8,9 @@ All notable changes to gonzbd are recorded here. The format follows
 
 ### Added
 
+- Split ZIP archives are extracted: spanned sets (`.z01`, `.z02`, ..., `.zip`) and byte-split sets
+  (`.zip.001`, `.zip.002`, ...), also when password-protected. The parts are read as one file
+  without merging them on disk. A part missing from the set fails the job as a missing volume.
 - Password-protected ZIP archives are extracted: traditional ZipCrypto and WinZip AES-128, -192
   and -256 (AE-1 and AE-2, authentication code checked). The job's password and the password list
   are tried as for RAR and 7z; a wrong password is `ErrWrongPassword`, a missing one is

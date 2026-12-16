@@ -177,8 +177,6 @@ func TestExtractionMatrix(t *testing.T) {
 		archive func(t *testing.T) string
 		wantErr error
 	}{
-		{"zip-split-first-part", fixture("zip-split.z01"), ErrUnsupported},
-		{"zip-split-last-part", fixture("zip-split.zip"), ErrUnsupported},
 		{"zip-deflate64-method", fixture("zip-method-deflate64.zip"), ErrUnsupported},
 		{"zip-ppmd-method", fixture("zip-method-ppmd.zip"), ErrUnsupported},
 		{"zip-implode-method", zipWithMethod(6), ErrUnsupported},
