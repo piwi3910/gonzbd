@@ -186,7 +186,7 @@ func TestExtract7zPathGuards(t *testing.T) {
 // TestExtractTar extracts tar, tar.gz and tar.xz byte for byte, and refuses a
 // gzip or xz file that does not hold a tar archive.
 func TestExtractTar(t *testing.T) {
-	for _, name := range []string{"tar-plain.tar", "tar-gzip.tar.gz", "tar-xz.tar.xz"} {
+	for _, name := range []string{"tar-plain.tar", "tar-gzip.tar.gz", "tar-xz.tar.xz", "tar-bzip2.tar.bz2", "tar-zstd.tar.zst"} {
 		t.Run(name, func(t *testing.T) {
 			dest, res, err := extractFixture(t, name, "")
 			if err != nil {
@@ -223,7 +223,7 @@ func TestExtractTar(t *testing.T) {
 		_ = zw.Close()
 		dest := t.TempDir()
 		_, err := Extract(context.Background(), writeTemp("notes.tar.gz", b.Bytes())(t), Options{Dest: dest})
-		if !errors.Is(err, ErrUnsupported) {
+		if !errors.Is(err, ErrUnsupported) { // the name says it is a tar
 			t.Fatalf("error = %v, want ErrUnsupported", err)
 		}
 		assertEmptyDir(t, dest)

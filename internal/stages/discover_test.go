@@ -105,20 +105,20 @@ func TestChoosePasswordPrecedence(t *testing.T) {
 	}
 }
 
-// TestDiscover7zAndTar: .7z, tar, tar.gz and tar.xz files are archives of
-// their own, a .7z.001 starts a set whose later volumes are not returned, and a
+// TestDiscover7zAndTar: .7z, tar, compressed tar and single compressed files
+// (.gz, .xz, .bz2, .zst) are archives of their own, a .7z.001 starts a set whose later volumes are not returned, and a
 // set without .001 is reported. Fails if a later volume is taken for a first
 // one, a tar variant is ignored, or Volumes misses a volume of the set.
 func TestDiscover7zAndTar(t *testing.T) {
 	root := t.TempDir()
 	touch(t, root,
 		"a.7z", "b.7z.001", "b.7z.002", "b.7z.003", "c.7z.002", "c.7z.003",
-		"d.tar", "e.tar.gz", "f.tgz", "g.tar.xz", "h.txz", "notes.gz", "x.nfo")
+		"d.tar", "e.tar.gz", "f.tgz", "g.tar.xz", "h.txz", "i.tar.bz2", "j.tbz2", "k.tar.zst", "l.tzst", "notes.gz", "notes.xz", "notes.bz2", "notes.zst", "x.nfo")
 	f, err := Discover(root, true)
 	if err != nil {
 		t.Fatal(err)
 	}
-	if got, want := rel(root, f.First), "a.7z,b.7z.001,d.tar,e.tar.gz,f.tgz,g.tar.xz,h.txz"; got != want {
+	if got, want := rel(root, f.First), "a.7z,b.7z.001,d.tar,e.tar.gz,f.tgz,g.tar.xz,h.txz,i.tar.bz2,j.tbz2,k.tar.zst,l.tzst,notes.bz2,notes.gz,notes.xz,notes.zst"; got != want {
 		t.Fatalf("first volumes %s, want %s", got, want)
 	}
 	if got, want := rel(root, f.Orphans), "c.7z.002,c.7z.003"; got != want {

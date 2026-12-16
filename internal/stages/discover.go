@@ -34,11 +34,11 @@ var (
 	re7zVol = lazyre.New(`(?i)^(.*\.7z)\.(\d{3,})$`)
 )
 
-// isSingleArchive reports whether name is a self-contained archive: ZIP, 7z or
-// a tar, optionally gzip- or xz-compressed.
+// isSingleArchive reports whether name is a self-contained archive: ZIP, 7z, a
+// tar, or a tar or a single file compressed with gzip, xz, bzip2 or zstd.
 func isSingleArchive(name string) bool {
 	l := strings.ToLower(name)
-	for _, ext := range []string{".zip", ".7z", ".tar", ".tar.gz", ".tgz", ".tar.xz", ".txz"} {
+	for _, ext := range []string{".zip", ".7z", ".tar", ".tar.gz", ".tgz", ".tar.xz", ".txz", ".tar.bz2", ".tbz2", ".tbz", ".tar.zst", ".tzst", ".gz", ".xz", ".bz2", ".zst"} {
 		if strings.HasSuffix(l, ext) {
 			return true
 		}

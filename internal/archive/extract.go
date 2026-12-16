@@ -126,6 +126,10 @@ func Extract(ctx context.Context, archivePath string, o Options) (Result, error)
 		err = extractTar(ctx, archivePath, tarGzip, &o, s)
 	case formatTarXZ:
 		err = extractTar(ctx, archivePath, tarXZ, &o, s)
+	case formatTarBzip2:
+		err = extractTar(ctx, archivePath, tarBzip2, &o, s)
+	case formatTarZstd:
+		err = extractTar(ctx, archivePath, tarZstd, &o, s)
 	}
 	if err != nil {
 		if !o.KeepOnError {
@@ -145,6 +149,8 @@ const (
 	formatTar
 	formatTarGzip
 	formatTarXZ
+	formatTarBzip2
+	formatTarZstd
 )
 
 // IsRARSFX reports whether the file is an executable with a RAR archive behind
@@ -237,6 +243,10 @@ func detect(path string) (format, error) {
 		return formatTarGzip, nil
 	case bytes.HasPrefix(head, xzMagic):
 		return formatTarXZ, nil
+	case bytes.HasPrefix(head, bzip2Magic) && len(head) > 3 && head[3] >= '1' && head[3] <= '9':
+		return formatTarBzip2, nil
+	case bytes.HasPrefix(head, zstdMagic):
+		return formatTarZstd, nil
 	case len(head) >= 262 && bytes.HasPrefix(head[257:], []byte("ustar")):
 		return formatTar, nil
 	case sevenZipVolume.MatchString(filepath.Base(path)):
