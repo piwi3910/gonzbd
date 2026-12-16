@@ -5,8 +5,7 @@ Decision records: GONZBD-ADR-13 (users, roles and sign-in) and GONZBD-ADR-20
 
 ## Users and roles
 
-The first-run setup creates an admin. Admins add users under **Settings, Users
-and keys**. A user has one of three roles:
+The first-run setup creates an admin. Admins add users under **Settings, Users**. A user has one of three roles:
 
 - **Admin** changes anything and sees every job.
 - **User** adds downloads and sees and manages only its own: pause, resume,
@@ -62,7 +61,8 @@ midnight in the time zone of the server (Settings, General).
 - A job that would not fit what is left of the allowance, or whose owner has
   used it up, stays queued and is held: the queue shows why and when the
   allowance renews (`held_by.kind` `quota`), and the user is told once for each
-  period (an entry in the activity log). A job that is already downloading
+  period (the **Job held** notification, hold kind `quota`, and an entry in the
+  activity log). A job that is already downloading
   stops after saving its progress and goes back to the queue; it continues
   from there. A job larger than the whole allowance starts while some allowance
   is left and continues in the next period, so it is never held forever.
@@ -79,8 +79,8 @@ midnight in the time zone of the server (Settings, General).
   everyone's (`GET /api/v1/quotas`). Statistics show use per user
   (`GET /api/v1/stats/users`): admins see every user, a user its own row.
 
-**Fair order between users.** Settings, Queue order, **Order between users**:
-_By queue position_ (the default: the queue as it is) or _By user in turn_. With
+**Fair order between users.** The queue's order menu, **Between users**:
+_Queue position_ (the default: the queue as it is) or _By user in turn_. With
 turns, the jobs of different users start one job per user and then the next
 user, instead of one user's long queue going first. Admins weight the turns:
 a user with priority weight 2 starts two jobs for each job of a user with
@@ -141,8 +141,8 @@ one.
 
 ### Idle timeout
 
-An admin sets how long a session may sit idle under **Settings, Users and
-keys, Your sign-in, Sign out idle sessions after**: 1 day (the default), 7
+An admin sets how long a session may sit idle under **Settings, Users,
+Your sign-in, Sign out idle sessions after**: 1 day (the default), 7
 days, 30 days or never. It is one setting for the instance
 (`GET`/`PUT /api/v1/auth/idle-timeout`; viewers can read it, only admins can
 change it, and the change is recorded in the activity log). A session's limit

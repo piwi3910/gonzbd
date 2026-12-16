@@ -31,16 +31,19 @@ licences of the bundled components are in
 
 ## Where to go
 
-| I want to...                     | Read                                                                                                  |
-| -------------------------------- | ----------------------------------------------------------------------------------------------------- |
-| Get a first download working     | [Getting started](getting-started.md)                                                                 |
-| Run it                           | [Docker](install-docker.md), [Kubernetes](install-kubernetes.md), [standalone](install-standalone.md) |
-| Connect Sonarr or Radarr         | [Sonarr and Radarr](sonarr-radarr.md)                                                                 |
-| Learn the interface and features | [Using gonzbd](usage.md)                                                                              |
-| Look up a setting                | [Configuration](configuration.md)                                                                     |
-| Operate it                       | [Operations](operations.md), [Backup](backup.md), [Metrics](metrics.md)                               |
-| Understand the design            | [Architecture](architecture.md), [Security](security.md)                                              |
-| See the measurements             | [Benchmark results](performance.md)                                                                   |
-| Contribute                       | [Contributing](contributing.md)                                                                       |
+| I want to...                           | Read                                                                                                                                                                     |
+| -------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| Get a first download working           | [Getting started](getting-started.md)                                                                                                                                    |
+| Run it                                 | [Docker](install-docker.md), [Kubernetes](install-kubernetes.md), [standalone](install-standalone.md), [container image](container.md)                                   |
+| Connect Sonarr or Radarr               | [Sonarr and Radarr](sonarr-radarr.md)                                                                                                                                    |
+| Learn the interface and features       | [Using gonzbd](usage.md)                                                                                                                                                 |
+| Add and search from a phone or browser | [Mobile](mobile.md), [Browser extension](browser-extension.md), [Indexers](indexers.md), [RSS feeds](rss.md)                                                             |
+| Add users and API keys                 | [Users](users.md), [API](api.md)                                                                                                                                         |
+| Connect other tools                    | [Notifications](notifications.md), [Integrations](integrations.md), [MQTT and widgets](mqtt-widgets.md), [Streaming](streaming.md), [MCP](mcp.md), [Plugins](plugins.md) |
+| Look up a setting                      | [Configuration](configuration.md)                                                                                                                                        |
+| Operate it                             | [Operations](operations.md), [Backup](backup.md), [Metrics](metrics.md), [Diagnostics](diagnostics.md), [Troubleshooting](troubleshooting.md)                            |
+| Understand the design                  | [Architecture](architecture.md), [Security](security.md), [Reverse proxy](reverse-proxy.md)                                                                              |
+| See the measurements                   | [Benchmark report](benchmarks/README.md)                                                                                                                                 |
+| Contribute                             | [Contributing](contributing.md)                                                                                                                                          |
 
 Source and issues: <https://github.com/piwi3910/gonzbd>.

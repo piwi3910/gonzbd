@@ -5,7 +5,7 @@
 [![ci](https://github.com/piwi3910/gonzbd/actions/workflows/ci.yml/badge.svg)](https://github.com/piwi3910/gonzbd/actions/workflows/ci.yml)
 [![docs](https://github.com/piwi3910/gonzbd/actions/workflows/docs.yml/badge.svg)](https://piwi3910.github.io/gonzbd/)
 [![Go version](https://img.shields.io/github/go-mod/go-version/piwi3910/gonzbd)](go.mod)
-[![Licence: Apache-2.0](https://img.shields.io/badge/licence-Apache--2.0-blue.svg)](LICENSE)
+[![License: Apache-2.0](https://img.shields.io/badge/license-Apache--2.0-blue.svg)](LICENSE)
 
 **gonzbd is a self-hosted Usenet downloader** with a web interface and a
 SABnzbd-compatible API. It downloads NZBs from your Usenet providers, verifies
@@ -13,6 +13,17 @@ and repairs them with PAR2, extracts the archives and hands the result to the
 tools that asked for it, such as Sonarr and Radarr.
 
 Documentation: **<https://piwi3910.github.io/gonzbd/>**
+
+## Quick start
+
+```sh
+docker compose -f deploy/docker-compose.yml up -d --wait
+```
+
+Open `http://localhost:8080`, create the admin account, add a Usenet server,
+then add gonzbd to Sonarr or Radarr as a **SABnzbd** download client
+([guide](docs/sonarr-radarr.md)). More ways to run it are under
+[Deployment options](#deployment-options).
 
 ## Why it exists
 
@@ -48,15 +59,17 @@ have. Scripts and tools call it with a personal API token or a per-app key, with
 a documented versioning and deprecation policy and a per-credential rate limit.
 See [the API docs](docs/api.md) and the [API reference](docs/api-reference.md).
 
-- **Supported modes:** `version`, `auth`, `get_config`, `get_cats`,
-  `fullstatus`, `addfile`, `addurl`, `addid`, `queue` (list, delete, pause,
-  resume, priority, purge), `history` (list, delete), `pause`, `resume`,
-  `switch` and `retry`. Output is JSON.
+- **Supported modes:** `version`, `auth`, `translate`, `get_config`,
+  `get_cats`, `fullstatus`, `server_stats`, `warnings`, `addfile`,
+  `addlocalfile`, `addurl`, `addid`, `change_cat`, `queue` (list, delete,
+  pause, resume, priority, purge), `history` (list, delete,
+  `mark_as_completed`), `pause`, `resume`, `switch`, `retry` and `rss_now`.
+  Output is JSON, or XML with `output=xml`.
 - **Validated** against real Sonarr v4 and Radarr v5 in CI (see the
   [compatibility matrix](docs/compatibility-matrix.md) for the versions and
   the modes they used). It is a compatibility layer, not full parity: other
-  modes (scripts, sorting, `change_cat`, ...) answer `not implemented`;
-  `rss_now` fetches every RSS feed.
+  modes (scripts, sorting, ...) answer `not implemented`; `rss_now` fetches
+  every RSS feed.
   The full inventory is in [docs/compatibility.md](docs/compatibility.md#6-sabnzbd-api-internalsabapi).
 - **Two keys**, as in SABnzbd: a main key and an NZB-only key that can only add
   jobs. Per-app keys with scopes are available too.
@@ -83,6 +96,8 @@ See [the API docs](docs/api.md) and the [API reference](docs/api-reference.md).
   every rule does and an import of the feeds and filters of a SABnzbd
   configuration ([RSS feeds](docs/rss.md)).
 - Speeds shown and typed in bytes or bits, as you choose per user.
+- Search of your Newznab indexers, with a Prowlarr sync or search
+  ([Indexers](docs/indexers.md)).
 
 **Post-processing**
 
@@ -106,6 +121,13 @@ See [the API docs](docs/api.md) and the [API reference](docs/api-reference.md).
   per-server figures and an explanation of the job's state, statistics, a
   command menu and keyboard shortcuts, light and dark themes.
 - Live updates over server-sent events, aggregated rather than per article.
+- English and Dutch ([Translations](docs/translations.md)); an installable
+  phone app with share-to-gonzbd ([Mobile](docs/mobile.md)) and a browser
+  extension ([Browser extension](docs/browser-extension.md)).
+- Play media while it downloads ([Streaming](docs/streaming.md)), a read-only
+  MCP server for assistants ([MCP](docs/mcp.md)), MQTT and Home Assistant
+  ([MQTT and widgets](docs/mqtt-widgets.md)) and signed plugins
+  ([Plugins](docs/plugins.md)).
 
 **Operations**
 
@@ -126,75 +148,70 @@ See [the API docs](docs/api.md) and the [API reference](docs/api-reference.md).
 
 **Security**
 
-- Admin and viewer roles, passwords, TOTP, passkeys, kiosk tokens, API keys
-  with scopes, rate-limited sign-in, trusted-proxy handling.
+- Admin, user and viewer roles (a user owns its jobs, with download
+  allowances and a fair order between users), passwords, TOTP, passkeys,
+  kiosk tokens, API keys with scopes, rate-limited sign-in, trusted-proxy
+  handling.
 
 **Deployment**
 
 - Docker (linux/amd64 and linux/arm64), Kubernetes manifests, or a binary you
   build yourself. See below.
 
-## Quick start
+## Performance
+
+These are measurements, not general claims. In a benchmark of gonzbd, SABnzbd
+5.1.3 and NZBGet 26.3 on the same machine (an 8-core ARM64 node with eMMC
+storage, run on 2026-12-16 at commit `281f741`), against a synthetic local
+NNTP provider and a generated corpus (not real Usenet providers), with the
+same settings, three runs each and equivalent post-processing, gonzbd took
+less time than both other clients in 12 of 13 scenarios and longer than
+SABnzbd in one. Median wall time in seconds:
+
+| Scenario                               | gonzbd | SABnzbd | NZBGet |
+| -------------------------------------- | -----: | ------: | -----: |
+| Healthy download (10 files, 2 GiB)     |    2.8 |     4.1 |    4.8 |
+| One large file (4 GiB)                 |    5.4 |     7.8 |    8.4 |
+| Many small files (2000 files)          |    1.1 |     5.3 |   12.4 |
+| Missing articles, fallback server      |    1.7 |     2.7 |    3.1 |
+| PAR2 repair                            |    4.0 |     6.5 |    5.5 |
+| RAR extraction                         |    1.6 |     3.0 |    2.9 |
+| Obfuscated RAR extraction              |    2.0 |     3.1 |    3.1 |
+| Two providers                          |    2.8 |     4.3 |    4.9 |
+| High latency (80 ms per response)      |    4.1 |     6.5 |    7.6 |
+| Slow storage (50 MBps writes)          |   21.1 |    19.1 |   22.3 |
+| Constrained container (1 CPU, 512 MiB) |    2.9 |     4.0 |    7.9 |
+| Download while post-processing         |    1.9 |     3.2 |    4.0 |
+| Large queue with restarts (60 jobs)    |   16.9 |    20.0 |  105.3 |
+
+On the healthy download, gonzbd's median output rate was 773 MB/s against 525
+(SABnzbd) and 451 (NZBGet), with 5.9, 7.0 and 12.1 CPU seconds and peak
+anonymous memory of 25, 118 and 5 MiB. The provider, the clients and the
+meter shared one machine, the data directories were on tmpfs (except in the
+slow-storage scenario), the machine was not idle, and disk-bound numbers on
+that node are noisy. The numbers cannot be turned into a statement about
+real-world download speed. All scenarios, the spread of the runs, the method
+and the raw files are in the
+[benchmark report](docs/benchmarks/README.md); a second set measured on a ZFS
+pool of hard disks is in [docs/benchmarks/real-storage.md](docs/benchmarks/real-storage.md).
+
+## Deployment options
 
 The release image is `ghcr.io/piwi3910/gonzbd` for linux/amd64 and
 linux/arm64. `latest` follows the newest release; pin a version tag such as
 `v0.1.0` to keep a setup from changing by itself.
 
-```sh
-docker compose -f deploy/docker-compose.yml up -d --wait
-```
-
-To build the image yourself instead:
+The quick start uses the Compose file in the repository. To build the image yourself instead:
 
 ```sh
 docker build -t gonzbd:local .
 GONZBD_IMAGE=gonzbd:local docker compose -f deploy/docker-compose.yml up -d --wait
 ```
 
-Open `http://localhost:8080`, create the admin account, add a Usenet server,
-then add gonzbd to Sonarr or Radarr as a **SABnzbd** download client
-([guide](docs/sonarr-radarr.md)).
-
 Other ways to run it: [Docker](docs/install-docker.md),
 [Kubernetes](docs/install-kubernetes.md) (manifests in
 [`deploy/kubernetes/`](deploy/kubernetes)) and a
 [standalone binary](docs/install-standalone.md) with a systemd unit.
-
-## Performance
-
-These are measurements, not general claims. In a benchmark of gonzbd, SABnzbd
-5.1.3 and NZBGet 26.3 on the same machine (an 8-core ARM64 node with eMMC
-storage, run on 2026-12-12), against a synthetic local NNTP provider and a
-generated corpus (not real Usenet providers), with the same settings, three
-runs each and equivalent post-processing, gonzbd took less time than both
-other clients in 11 of 13 scenarios and longer than SABnzbd in two. Median
-wall time in seconds:
-
-| Scenario                               | gonzbd | SABnzbd | NZBGet |
-| -------------------------------------- | -----: | ------: | -----: |
-| Healthy download (10 files, 2 GiB)     |    2.7 |     4.1 |    4.7 |
-| One large file (4 GiB)                 |    5.2 |     7.7 |    8.4 |
-| Many small files (2000 files)          |    0.9 |     5.3 |   12.3 |
-| Missing articles, fallback server      |    1.6 |     2.7 |    3.1 |
-| PAR2 repair                            |    3.8 |     6.5 |    5.5 |
-| RAR extraction                         |    1.7 |     3.1 |    2.9 |
-| Obfuscated RAR extraction              |    2.1 |     3.1 |    3.1 |
-| Two providers                          |    2.8 |     4.3 |    4.9 |
-| High latency (80 ms per response)      |    4.2 |     6.5 |    7.7 |
-| Slow storage (50 MBps writes)          |   21.1 |    18.8 |   20.3 |
-| Constrained container (1 CPU, 512 MiB) |    2.8 |     3.9 |    8.0 |
-| Download while post-processing         |    2.0 |     3.2 |    4.0 |
-| Large queue with restarts (60 jobs)    |   16.7 |    13.8 |  105.3 |
-
-On the healthy download, gonzbd's median output rate was 789 MB/s against 525
-(SABnzbd) and 453 (NZBGet), with 5.5, 7.1 and 12.1 CPU seconds and peak
-anonymous memory of 14, 120 and 5 MiB. The provider, the clients and the
-meter shared one machine, the data directories were on tmpfs (except in the
-slow-storage scenario), the machine was not idle, and disk-bound numbers on
-that node are noisy. The numbers cannot be turned into a statement about
-real-world download speed. All scenarios, the spread of the runs, the method
-and the raw files are in [Benchmark results](docs/performance.md) and
-[docs/benchmarks/](docs/benchmarks/README.md).
 
 ## Documentation
 

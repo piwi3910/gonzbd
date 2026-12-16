@@ -15,16 +15,16 @@ deploy one replica with a `Recreate` strategy and two ReadWriteOnce volumes.
 
 ## What is in the directory
 
-| File                  | Content                                                                              |
-| --------------------- | ------------------------------------------------------------------------------------ |
-| `namespace.yaml`      | The `gonzbd` namespace.                                                              |
-| `configmap.yaml`      | Environment settings (`GONZBD_*`): log format, metrics, public URL, trusted proxies. |
-| `pvc.yaml`            | Two PersistentVolumeClaims: `gonzbd-config` (2 Gi) and `gonzbd-downloads` (500 Gi).  |
-| `deployment.yaml`     | One replica, `Recreate`, non-root, read-only root filesystem, probes, resources.     |
-| `service.yaml`        | ClusterIP Service on port 8080.                                                      |
-| `ingress.yaml`        | Example nginx Ingress with TLS for `gonzbd.example.com`.                             |
-| `secret.example.yaml` | Optional Secret to provision the API keys. Not part of the kustomization.            |
-| `kustomization.yaml`  | Ties the above together.                                                             |
+| File                  | Content                                                                                                |
+| --------------------- | ------------------------------------------------------------------------------------------------------ |
+| `namespace.yaml`      | The `gonzbd` namespace.                                                                                |
+| `configmap.yaml`      | Environment settings (`GONZBD_*`): log format, metrics, public URL, trusted proxies, shutdown timeout. |
+| `pvc.yaml`            | Two PersistentVolumeClaims: `gonzbd-config` (2 Gi) and `gonzbd-downloads` (500 Gi).                    |
+| `deployment.yaml`     | One replica, `Recreate`, non-root, read-only root filesystem, probes, resources.                       |
+| `service.yaml`        | ClusterIP Service on port 8080.                                                                        |
+| `ingress.yaml`        | Example nginx Ingress with TLS for `gonzbd.example.com`.                                               |
+| `secret.example.yaml` | Optional Secret to provision the API keys. Not part of the kustomization.                              |
+| `kustomization.yaml`  | Ties the above together.                                                                               |
 
 ## Deploy
 
@@ -78,6 +78,9 @@ The manifests were checked with `kubectl kustomize deploy/kubernetes`,
   example sets `proxy-body-size: 50m` for ingress-nginx). Apps inside the
   cluster should use the Service (`http://gonzbd.gonzbd.svc:8080`) instead of
   the Ingress.
-- **Metrics.** `GONZBD_METRICS=true` serves Prometheus text at `/metrics`
-  behind the main API key ([Metrics](metrics.md)); a ServiceMonitor must send
-  the key as a bearer token or `apikey` parameter as described there.
+- **Metrics.** The ConfigMap sets `GONZBD_METRICS: "true"`, which serves
+  Prometheus text at `/metrics`. A request needs a key with the `metrics`
+  scope or the main API key, unless the "trusted network" switch is on and the
+  request comes from a private address ([Metrics](metrics.md)). A
+  ServiceMonitor must send the key as a bearer token or `apikey` parameter as
+  described there.

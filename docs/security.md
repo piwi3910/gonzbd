@@ -23,9 +23,18 @@ Details: [Users and API keys](users.md).
 
 - A **main key** for the SABnzbd-compatible API and an **NZB-only key** that
   can only add jobs. They are kept separate, also when imported from SABnzbd.
-- **Client keys** per app, each with a scope (for example a `metrics` key that
-  reads `/metrics` and nothing else). Rotate or revoke one without touching the
-  others.
+- **Client keys** per app, each with a scope (`full`, `add_only`, `read_only`,
+  `own_jobs_only`, `metrics`, `widget`, `stream` or `mcp`; for example a
+  `metrics` key reads `/metrics` and nothing else). Rotate or revoke one
+  without touching the others. A key an admin gives to a user sees only that
+  user's jobs.
+- **Personal API tokens** (`gzt_...`, read, write or admin, optional expiry)
+  act as the person who made them and never do more than the role allows.
+- Each token and per-app key on `/api/v1` is rate limited (20 requests a
+  second, bursts of 60, by default; `GONZBD_API_RATE`, `GONZBD_API_BURST`).
+- The **MCP server** is read-only and off by default; it takes a Bearer key
+  only and validates the `Origin` header ([MCP server](mcp.md)). Links to
+  stream a job's media are signed and expire ([Streaming](streaming.md)).
 - Keys are masked in the UI. Masking is not encryption. In a backup, keys and
   provider passwords are in a separately encrypted part
   ([Backup and restore](backup.md)); the database itself is not encrypted.
@@ -41,7 +50,8 @@ is reachable beyond a trusted network, and:
   and schemes are believed only from it,
 - set `GONZBD_PUBLIC_URL` and, if the proxy rewrites `Host`,
   `GONZBD_TRUSTED_ORIGINS` (state-changing browser requests check `Origin`),
-- keep `/metrics` behind its key.
+- keep `/metrics` behind its key, and turn the trusted-network switch on only
+  when the proxy is listed in `GONZBD_TRUSTED_PROXIES`.
 
 See [Reverse proxy](reverse-proxy.md).
 

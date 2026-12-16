@@ -43,7 +43,7 @@ settings. Everything the wizard sets can be changed later in **Settings**.
 gonzbd answers the SABnzbd API at `/api` and `/sabnzbd/api`, so an app that
 supports SABnzbd as a download client works without a plugin.
 
-1. In **Settings, Categories** create a category per app, for example `tv`
+1. In **Settings, Storage and categories** create a category per app, for example `tv`
    and `movies`.
 2. In **Settings, API access** reveal and copy the **main API key**. (The
    NZB-only key can only add jobs; apps that read the queue and history need

@@ -27,8 +27,18 @@ page covers what the proxy must do and what gonzbd must be told.
    config import (a few MiB is plenty; nginx's default 1 MiB can be too
    small for large NZBs).
 8. Keep `/healthz/*` reachable for your monitoring if it goes through the
-   proxy; the probes need no authentication. `/metrics` needs the main API
-   key (see [metrics.md](metrics.md)).
+   proxy; the probes need no authentication. `/metrics` needs a key with the
+   `metrics` scope or the main API key, unless the request comes from the
+   trusted network (see [metrics.md](metrics.md)).
+9. Pass `Range` requests and the `Authorization` header through unchanged: the
+   stream endpoints (`/api/v1/jobs/{id}/stream/file`, see
+   [streaming.md](streaming.md)) answer byte ranges, and the MCP endpoint
+   (`POST /mcp`, see [mcp.md](mcp.md)) takes a Bearer key.
+
+The base URL, the public URL and the trusted proxies can also be saved in
+Settings (General, and Network and proxy). They are read before the listener
+starts, so a change needs a restart, and a value set by the environment or the
+config file is read-only there (see [configuration.md](configuration.md)).
 
 ## Trusted proxies
 
