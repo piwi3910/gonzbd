@@ -98,3 +98,31 @@ func BenchmarkExtract7z(b *testing.B) {
 		}
 	}
 }
+
+// BenchmarkExtractRAR extracts a 192 MiB stored RAR5 set of three files in
+// eight volumes, the layout of the comparative benchmark's rar-extract corpus.
+func BenchmarkExtractRAR(b *testing.B) {
+	const total = 192 << 20
+	random := func(n int, seed byte) []byte {
+		d := make([]byte, n)
+		_, _ = rand.NewChaCha8([32]byte{seed}).Read(d)
+		return d
+	}
+	vols := corpus.BuildRAR5("bench", []corpus.RARFile{
+		{Name: "a.mkv", Data: random(total/2, 3)},
+		{Name: "b.nfo", Data: random(total/6, 4)},
+		{Name: "c.mkv", Data: random(total-total/2-total/6, 5)},
+	}, total/8)
+	dir := b.TempDir()
+	for name, data := range vols {
+		if err := os.WriteFile(filepath.Join(dir, name), data, 0o600); err != nil {
+			b.Fatal(err)
+		}
+	}
+	b.SetBytes(total)
+	for b.Loop() {
+		if _, err := Extract(context.Background(), filepath.Join(dir, "bench.part1.rar"), Options{Dest: b.TempDir()}); err != nil {
+			b.Fatal(err)
+		}
+	}
+}
