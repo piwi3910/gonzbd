@@ -1,5 +1,11 @@
 # Download memory and syscalls (GONZBD-118, GONZBD-120)
 
+> **Historical record.** This page records an investigation as it stood when it
+> was written. The code, defaults and numbers may have changed since; it is kept
+> as the evidence behind a decision and is not updated. For current behaviour see
+> [Architecture](../architecture.md) and [Configuration](../configuration.md); for
+> current benchmark results see [Benchmark results](../performance.md).
+
 The healthy download held about 66 MiB of Go heap for 20 connections and
 allocated 63 MiB per GiB, although the engine's real working set was a few
 dozen article buffers. This note records what was measured, what changed and

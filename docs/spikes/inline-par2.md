@@ -1,5 +1,11 @@
 # Inline PAR2 verification: design and CPU cost
 
+> **Historical record.** This page records an investigation as it stood when it
+> was written. The code, defaults and numbers may have changed since; it is kept
+> as the evidence behind a decision and is not updated. For current behaviour see
+> [Architecture](../architecture.md) and [Configuration](../configuration.md); for
+> current benchmark results see [Benchmark results](../performance.md).
+
 GONZBD-98 (inline verification), GONZBD-47 (early stop), engine side of
 GONZBD-46 (selective recovery download). Implementation: `internal/engine/par2.go`.
 

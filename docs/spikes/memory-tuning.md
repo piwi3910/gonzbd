@@ -1,5 +1,11 @@
 # Memory budget, pipeline depth and connection tuning
 
+> **Historical record.** This page records an investigation as it stood when it
+> was written. The code, defaults and numbers may have changed since; it is kept
+> as the evidence behind a decision and is not updated. For current behaviour see
+> [Architecture](../architecture.md) and [Configuration](../configuration.md); for
+> current benchmark results see [Benchmark results](../performance.md).
+
 Spike for GONZBD-22. It profiles memory across buffer budgets, pipeline
 depths and connection counts, proposes a strategy for the M4 adaptive tuner
 (GONZBD-77) and proposes defaults. Spec reference: section 6 (adaptive

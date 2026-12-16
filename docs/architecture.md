@@ -4,7 +4,8 @@ gonzbd is one Go process in one container. It serves the built React
 frontend as static assets, owns the only SQLite database, and starts
 short-lived worker subprocesses from the same binary for PAR2 repair and
 archive extraction. There is no external database, message bus, scheduler or
-distributed worker.
+distributed worker. This page explains how the parts fit together; it is
+background reading, not a reference.
 
 ```mermaid
 flowchart LR
@@ -50,7 +51,8 @@ flowchart LR
 - **One writer.** Only the main process writes SQLite. Workers report results
   back over their pipes and never open the database.
 - **Process supervision.** The main process kills whole process groups on
-  cancel or shutdown and leaves no orphans.
+  cancel or shutdown and leaves no orphans (see
+  [Worker processes](#worker-processes)).
 - **Durability ordering.** A submission is acknowledged only after it is
   recorded. Download progress is checkpointed at bounded intervals: the
   files a checkpoint names are made durable first, then its bitmaps are
@@ -70,8 +72,11 @@ flowchart LR
 
 ## Picking the next job
 
-`engine.startJobs` runs every 250 ms and starts queued jobs in three steps, in
-`internal/engine/admit.go` (`pickNext`):
+`engine.startJobs` runs on a 250 ms tick, and also at once whenever a job
+enters the queue or a job gives up its slot (`Engine.Wake`; wake-ups that
+arrive while a pass is pending collapse into one, and the tick stays as the
+safety net for changes nobody announces). It starts queued jobs in three steps,
+in `internal/engine/admit.go` (`pickNext`):
 
 1. **Order.** The queue order and job priority (`startOrder`, `smallFirst`),
    then Force and the Force priority first. With the queue order "by user in
@@ -80,7 +85,8 @@ flowchart LR
    setting off, the order is the queue's.
 2. **Admission.** Every candidate passes the admitters in order; the first to
    refuse holds the job (it stays queued, takes no slot, blocks nobody).
-3. **Capacity.** A job starts while a slot is free; forced jobs need none.
+3. **Capacity.** A job starts while a slot is free (Settings, Downloads, jobs
+   downloaded at once, 1 to 8, default 1); forced jobs need none.
 
 An admitter is the small interface a new hold plugs in with
 (`engine.Options.Admitters`):
@@ -100,23 +106,76 @@ type RunningAdmitter interface {
 
 `AdmitSnapshot.RunningByOwner` counts the jobs downloading now, including the
 ones this tick started. An admitter must read memory only, must not block, and
-must have no side effects: `Engine.HeldBy(job)` asks the same question for the
-queue (`held_by`) without starting anything. The built-in admitters are the
-free-space hold, a schedule rule on the job's category and the propagation
-delay. The download quota of a user (`internal/quota`) is the first one added
-through `Options.Admitters`.
+must have no side effects: `Engine.HeldBy(job)` asks the admitters added
+through `Options.Admitters` the same question for the queue (`held_by`) without
+starting anything. The built-in admitters (`low_disk`, `schedule_rule` and
+`propagation`) are not part of that question; the queue explains them in other
+ways. The download allowance and the jobs-at-once limit of a user
+(`internal/quota`) are the ones added through `Options.Admitters`.
+
+## Durability as implemented
+
+- **The database.** One writer connection (the pool is capped at one, which
+  serialises every write inside the process) and a pool of read-only
+  connections on the same file. The journal is WAL with `synchronous=FULL`, so
+  every commit syncs the log: an acknowledged submission survives power loss
+  as well as a process crash. `PRAGMA fullfsync` is only switched on where it
+  matters (macOS). The spike behind this choice is
+  [SQLite durability](spikes/sqlite-durability.md).
+- **Download progress.** The engine writes decoded parts into the job's
+  incomplete folder and records which segments are done in a bitmap per file.
+  A checkpoint fsyncs the files first (up to 16 at once, so file systems whose
+  fsync is a log commit share the commits) and commits the bitmaps after, so a
+  recorded segment is on disk. A checkpoint starts every 5 seconds, after 2000
+  completed segments or after 64 MiB of completed data, whichever comes first,
+  and a final one ends the download. On resume a file's row is kept only when
+  its name, segment count and size still match; anything else is downloaded
+  again.
+- **Publication.** Output is staged and validated, then published with an
+  atomic rename when the incomplete and complete folders share a filesystem;
+  across filesystems it is copied to a staging folder first. Stale staging
+  folders are removed at startup.
+- **Startup.** `Engine.Reconcile` runs once before the scheduler: a job that
+  was downloading goes back to the queue (its checkpoints decide what is
+  fetched again), one waiting for space is queued again, and a job whose
+  post-processing stage was interrupted re-runs that stage. The fault suite
+  proves the ordering with real `kill -9`s ([Fault-injection
+  tests](fault-tests.md)).
+
+## Worker processes
+
+PAR2 repair and archive extraction run as `gonzbd repair` and `gonzbd extract`,
+started by the supervisor in `internal/worker` from the same binary. The
+supervisor writes one task line to the worker's stdin and reads progress and
+the result from its stdout; workers never open the database. Each worker runs
+in its own process group, at the configured nice value, with a
+limit on concurrent tasks per kind (`repair_workers`, `extract_workers`, see
+[Operations](operations.md)). On cancel the group gets SIGTERM and, after a
+grace period of 5 seconds, SIGKILL; on Linux the kernel also kills a worker
+when its supervisor dies (`Pdeathsig`), so a crash of the main process leaves no
+orphan. A worker that crashes is retried by the post-processing pipeline (three
+attempts by default) with its log kept for each attempt. Direct unpack
+(`internal/directunpack`) starts the extract worker while the download still
+runs and feeds it the later volumes of a RAR set as they complete; when
+anything goes wrong it falls back to the normal extract stage. The download
+engine also checks PAR2 slices as parts are written (inline verification,
+`internal/engine/par2.go`), so the repair worker only has to fix what is damaged.
 
 ## Packages
 
 The code is one Go package per component under `internal/`: `nntp`, `nzb`,
-`yenc`, `engine` (downloading), `dl`, `par2`, `archive`, `postproc` and
-`stages` (post-processing), `worker` (subprocess supervision), `store` (SQLite
-and migrations), `api` and `httpserver` (native API), `sabapi` and `sabimport`
-(SABnzbd compatibility and import), `tuning`, `schedule`, `notify`, `metrics`,
-`backup`, `auth` and `web` (the embedded frontend). `cmd/gonzbd` is the single
-binary: `serve`, plus the modes `repair` and `extract` that the main process
-starts itself, and the offline commands `backup`, `restore`,
-`reset-password`, `healthcheck` and `bench`.
+`yenc`, `engine` (downloading), `dl`, `par2` and `gf16` (PAR2), `archive`,
+`directunpack`, `postproc` and `stages` (post-processing), `worker`
+(subprocess supervision), `store` (SQLite and migrations), `intake` (how NZBs
+enter), `api`, `apispec` and `httpserver` (native API), `sabapi` and
+`sabimport` (SABnzbd compatibility and import), `auth`, `apikeys`, `owner` and
+`quota` (users, keys and allowances), `servers`, `tuning`, `schedule`, `rss`,
+`indexers`, `sorting`, `forecast`, `retention`, `stats`, `events` (the
+aggregated live stream), `notify`, `webpush`, `plugins`, `mcp`, `stream`,
+`metrics`, `syshealth`, `backup` and `web` (the embedded frontend).
+`cmd/gonzbd` is the single binary: `serve`, plus the modes `repair` and
+`extract` that the main process starts itself, and the commands `backup`,
+`restore`, `reset-password`, `healthcheck`, `plugin`, `bench` and `version`.
 
 The decisions behind this are recorded as ADRs in the project backlog; the
 original product specification is

@@ -1,5 +1,11 @@
 # Plain-download CPU profile on arm64
 
+> **Historical record.** This page records an investigation as it stood when it
+> was written. The code, defaults and numbers may have changed since; it is kept
+> as the evidence behind a decision and is not updated. For current behaviour see
+> [Architecture](../architecture.md) and [Configuration](../configuration.md); for
+> current benchmark results see [Benchmark results](../performance.md).
+
 Evidence for GONZBD-111. The comparison run on the RK3588 lab node (4x A76 +
 4x A55, eMMC) showed gonzbd using about as much CPU per byte as the other
 client in the healthy scenario. This spike profiles gonzbd's own CPU in that

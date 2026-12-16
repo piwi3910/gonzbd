@@ -5,20 +5,24 @@ so you add it to them as a **SABnzbd** download client. It is a compatibility
 layer, not full SABnzbd parity: the modes supported are inventoried in
 [compatibility.md](compatibility.md#6-sabnzbd-api-internalsabapi), and the
 result of running real Sonarr and Radarr against gonzbd, including their
-versions, is in [compatibility-matrix.md](compatibility-matrix.md).
+versions, is in [compatibility-matrix.md](compatibility-matrix.md). The suite
+(`test/arr`, the `arr` workflow) runs pinned images, Sonarr 4.0.20.3014 and
+Radarr 5.28.0.10274, every Monday, on every change to `internal/sabapi` and on
+manual request; other v4 and v5 releases are expected to work because they
+call the same modes, but are not tested.
 
 ## 1. In gonzbd
 
 1. Add at least one Usenet server (Servers).
-2. Create a category for each application, in Settings, **Categories**: for
+2. Create a category for each application, in Settings, **Storage and categories**: for
    example `tv` for Sonarr and `movies` for Radarr. A category has a
    destination folder (a path inside the complete directory; empty means the
    complete directory itself, for example `tv` gives
    `/downloads/complete/tv`), a default priority and a post-processing level
    (the default repairs, extracts and removes archives after publication).
-3. Copy the **main API key** from Settings, **API keys** (reveal, then copy).
-   The NZB-only key is not for this: it can only add jobs, and Sonarr/Radarr
-   also read the queue and history.
+3. Copy the **Full API key** (the main key) from Settings, **API access**
+   (reveal, then copy). The NZB key is not for this: it can only add jobs, and
+   Sonarr/Radarr also read the queue and history and delete finished entries.
 
 ## 2. In Sonarr / Radarr
 
@@ -31,7 +35,7 @@ Settings, Download Clients, add **SABnzbd**:
 | Port                | `8080` (the container port, or your published port when connecting from outside Docker)                                                                            |
 | Use SSL             | Off for the direct connection; on only if you connect through an HTTPS reverse proxy                                                                               |
 | URL Base            | Empty by default (`/api` is used). With `GONZBD_BASE_URL=/gonzbd`, set `/gonzbd`. `sabnzbd` (or `/gonzbd/sabnzbd`) also works, as gonzbd serves `/sabnzbd/api` too |
-| API Key             | The main API key                                                                                                                                                   |
+| API Key             | The Full API key                                                                                                                                                   |
 | Username / Password | Leave empty; gonzbd does not support SABnzbd's `ma_username` login                                                                                                 |
 | Category            | `tv` in Sonarr, `movies` in Radarr (the category you created, spelled the same)                                                                                    |
 | Priority            | Per your preference (Low, Normal, High, Force map to -1, 0, 1, 2)                                                                                                  |
@@ -85,6 +89,14 @@ Sonarr/Radarr (Settings, Download Clients, Remote Path Mappings):
 | Remote Path | The path as gonzbd sees it, with a trailing slash: `/downloads/complete/`      |
 | Local Path  | The same folder as Sonarr/Radarr sees it, for example `/data/usenet/complete/` |
 
+Instead of a Remote Path Mapping in the application, gonzbd can report the
+paths the application sees: on the Settings, **API access** pane, each path
+mapping pairs a **gonzbd path** with the **path seen by the tool**. The longest matching prefix
+wins. The mapping rewrites the output path in the history and the folders in
+`get_config` and `fullstatus`. Extra folders on the same pane are the folders
+besides the watched, incomplete and complete ones from which `addlocalfile` may
+read an NZB.
+
 Permissions: Sonarr/Radarr need read access to the output, and write access if
 you want them to move instead of copy or to delete the source. Run them with
 the same UID/GID as gonzbd, or in a shared group (see ownership in
@@ -95,7 +107,8 @@ the same UID/GID as gonzbd, or in a shared group (see ownership in
 While a job downloads it is in gonzbd's queue and in Sonarr/Radarr's activity
 queue. PAR2 verification, repair, extraction and publication are shown to
 the applications as part of history with the statuses `Verifying`,
-`Repairing`, `Extracting` and `Moving`, so they wait; only `Completed` is
+`Repairing`, `Extracting` and `Moving`, so they wait; a job held back because
+its post is very new shows in the queue as `Propagating`. Only `Completed` is
 imported and `Failed` triggers their failed-download handling (with a
 failure message from gonzbd). The message is SABnzbd's wording with a stable
 reason code in brackets at the end, for example `Unpacking failed, archive
@@ -107,6 +120,11 @@ as a warning and do not blocklist, since the release itself was fine. The suite
 (`test/arr`) fails three releases with three codes and checks that Sonarr and
 Radarr mark each download failed, blocklist it and search again. A job paused because the disk is below the free
 space floor appears as `Paused`; the reason is visible in the gonzbd UI.
+The switch **Report failures** on the API access pane (on by default) decides
+whether failed jobs are listed as `Failed`; with it off the applications never
+see a failure and do not search for another release. Jobs deleted from gonzbd's
+history move to its archive and leave the history the applications read, as in
+SABnzbd 4.
 Status mapping details are in
 [compatibility.md](compatibility.md#63-status-mapping).
 
@@ -126,11 +144,11 @@ the default is on.
 
 ## 5. Troubleshooting
 
-| Symptom                                                           | Likely cause                                                                                            |
-| ----------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------- |
-| Test fails: API key incorrect                                     | The NZB-only key was used, or the key was regenerated in gonzbd                                         |
-| Test fails: connection refused / timeout                          | Wrong host or port, containers not on one network, or `GONZBD_BASE_URL` set without matching URL Base   |
-| Import fails: "No files found are eligible" / path does not exist | Sonarr/Radarr do not see the output path: mount it identically or add a Remote Path Mapping             |
-| Download sits in "Paused"                                         | Disk below `min_free_incomplete` (Settings, Storage) or downloads are paused/scheduled                  |
-| Nothing is picked up from a category folder                       | The category in Sonarr/Radarr is spelled differently from the one in gonzbd                             |
-| Import works but the original is gone                             | Sonarr/Radarr moved the files, as configured; hardlinking needs downloads and library on one filesystem |
+| Symptom                                                           | Likely cause                                                                                                                                      |
+| ----------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Test fails: API key incorrect                                     | The NZB key or a key of another scope (`stream`, `metrics`, `mcp`) was used, or the key was regenerated in gonzbd                                 |
+| Test fails: connection refused / timeout                          | Wrong host or port, containers not on one network, or `GONZBD_BASE_URL` set without matching URL Base                                             |
+| Import fails: "No files found are eligible" / path does not exist | Sonarr/Radarr do not see the output path: mount it identically or add a Remote Path Mapping                                                       |
+| Download sits in "Paused"                                         | Disk below `min_free_incomplete` (Settings, Storage and categories), downloads are paused or scheduled, or a user's download allowance is used up |
+| Nothing is picked up from a category folder                       | The category in Sonarr/Radarr is spelled differently from the one in gonzbd                                                                       |
+| Import works but the original is gone                             | Sonarr/Radarr moved the files, as configured; hardlinking needs downloads and library on one filesystem                                           |

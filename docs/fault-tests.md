@@ -7,14 +7,16 @@ in-process NNTP servers (`internal/nntptest`), so every kill is a real
 always compared byte for byte with what was posted.
 
 ```sh
-go test ./test/fault -count=1 -v                         # the suite, ~25 s
+go test ./test/fault -count=1 -v                         # the suite, about 30 s
 GONZBD_FAULT_CYCLES=100 go test ./test/fault -run TestRestartCycles -v -timeout 40m
 GONZBD_FAULT_SEED=<seed> ...                             # replay a run
 ```
 
 CI: `.github/workflows/fault.yml` runs the suite and 5 cycles on pull
-requests that touch the recovery-critical packages, and the suite plus 100
-cycles every night (and on demand).
+requests that touch the recovery-critical packages (`internal/engine`,
+`postproc`, `worker`, `stages`, `store`, `events`, `test/fault` and
+`cmd/gonzbd`), and the suite plus 100 cycles every night and on demand. Both
+run on an amd64 and an arm64 runner.
 
 ## Failure modes
 
@@ -40,6 +42,10 @@ The modes come from the spec: §14 (persistence and recovery), §16
 | (g) Server restart under an open stream       | §14, §16               | `g_sse_server_restart`             | The stream ends when the server is killed; after the restart the reconnect gets `hello` first and then the job's `completed` state as an event; the API agrees.                                                                                                                                                                                                                              |
 | (h) Database locked or busy                   | §14                    | `h_database_locked`                | Another process holds the SQLite write lock during a download: reads keep working, a submission that waits out a short lock succeeds, a submission that outlives the busy timeout fails loudly and leaves no job behind, and in-flight and queued jobs still complete byte-identical.                                                                                                        |
 | (h) Database locked at completion             | §14                    | `h_database_locked_at_completion`  | The lock hits exactly when the published output must be recorded: the failure is logged, the pipeline is retried, the job completes (not stranded in `finalizing`) and the output exists once.                                                                                                                                                                                               |
+
+One more test in the package, `TestCompleteDirIgnoresTheDiskProbe`, checks the
+helper that tells a real leftover in the complete folder from the file of the
+write probe of the system health report (`internal/syshealth`).
 
 Slow storage (§17) is a benchmark dimension, not a recovery failure mode; it
 is not part of this suite.
@@ -78,6 +84,11 @@ release binaries do not contain them. The suite builds its binary with
 | `GONZBD_TEST_STAGE_BACKOFF`, `GONZBD_TEST_STAGE_ATTEMPTS`  | Post-processing retry backoff and attempt limit.                                                                                  |
 | `GONZBD_TEST_HOLD`, `_HOLD_MARKER`, `_HOLD_FOR`            | `before-publish` / `after-publish`: pause around the atomic publication (touching the marker file) so a kill lands exactly there. |
 | `GONZBD_TEST_WORKER_DIR`, `_WORKER_DELAY`, `_WORKER_CRASH` | Workers record their pid, idle for a delay (a window to kill them) and can die of SIGSEGV (`segv:N`: the first N).                |
+
+Other tests in `cmd/gonzbd` use two more variables that are not part of this
+suite: `GONZBD_TEST_AS_GONZBD=1` makes the test binary act as `gonzbd` for the
+worker supervisor, and `GONZBD_TEST_SLOW_WORKER` names a file in which `serve`
+starts one slow worker for the shutdown tests.
 
 Product code carries two neutral seams for them: `engineOptionsHook` in
 `cmd/gonzbd/app.go` and `workerStartHook` in `cmd/gonzbd/worker.go`.

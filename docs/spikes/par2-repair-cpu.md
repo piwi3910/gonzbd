@@ -1,5 +1,11 @@
 # PAR2 verify and repair CPU (GONZBD-123)
 
+> **Historical record.** This page records an investigation as it stood when it
+> was written. The code, defaults and numbers may have changed since; it is kept
+> as the evidence behind a decision and is not updated. For current behaviour see
+> [Architecture](../architecture.md) and [Configuration](../configuration.md); for
+> current benchmark results see [Benchmark results](../performance.md).
+
 In the comparison's par2-repair scenario on the 8-core RK3588 host gonzbd used
 20.1 CPU seconds (cgroup user+sys over download, verify and repair) against
 17.9 (SABnzbd) and 14.2 (NZBGet), at a competitive wall time
