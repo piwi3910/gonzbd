@@ -50,7 +50,11 @@ nothing behind in the destination. Every subtest below is in `TestExtractionMatr
 | ZIP64, an entry or an offset above 4 GiB                                                  | supported                                              | `TestZIP64EntryAbove4GiB`, `TestZIP64OffsetAbove4GiB` (built at test time, skipped under `-short`) |
 | ZIP, encrypted entries (ZipCrypto or AES)                                                 | unsupported, whole archive refused before any write    | `zip-encrypted`                                                                                    |
 | ZIP, split / spanned (`.z01`, `.z02`, `.zip`)                                             | unsupported                                            | `zip-split-first-part`, `zip-split-last-part`                                                      |
-| ZIP, other compression methods (bzip2, LZMA, ...)                                         | unsupported                                            | `zip-bzip2-method`                                                                                 |
+| ZIP, bzip2 (method 12)                                                                    | supported                                              | `zip-bzip2`                                                                                        |
+| ZIP, LZMA (14)                                                                            | supported (dictionary bounded by `MaxDictMB`)          | `zip-lzma`; `TestZIPLZMADictionary`                                                                |
+| ZIP, zstd (93)                                                                            | supported (window bounded by `MaxDictMB`)              | `zip-zstd`                                                                                         |
+| ZIP, xz (95)                                                                              | supported (dictionary bounded by `MaxDictMB`)          | `zip-xz`                                                                                           |
+| ZIP, Deflate64 (9), PPMd (98), implode, shrink, others                                    | unsupported (`ErrUnsupported`, before any write)       | `zip-deflate64-method`, `zip-ppmd-method`, `zip-implode-method`                                    |
 | ZIP, symlink entries                                                                      | entry rejected and reported                            | `TestArchivePathSafety/zip-symlink-escape-and-write-through`                                       |
 | 7z, single archive                                                                        | supported                                              | `7z-single`; `TestExtract7z`                                                                       |
 | 7z, multi-volume (`.7z.001`, `.7z.002`, ...)                                              | supported (open `.7z.001`)                             | `7z-multivolume`; `TestExtract7zMultiVolume`                                                       |
@@ -85,6 +89,19 @@ A 7z archive with an unsupported coder fails with `ErrUnsupported`. 7z, tar,
 tar.gz and tar.xz files are found by name in the job directory (`.7z`,
 `.7z.001`, `.tar`, `.tar.gz`, `.tgz`, `.tar.xz`, `.txz`); a `.7z.002` without
 `.7z.001` fails the job as a missing first volume.
+
+ZIP details: stored and deflated entries go through `archive/zip` as before.
+Every other method is read from the entry's raw bytes (`zip_open.go`),
+decompressed and checked against the entry's CRC-32; the method is chosen once
+per entry, so the plain path pays nothing. Codecs are the standard library's
+`compress/bzip2`, `github.com/ulikunitz/xz` (xz, and its `lzma` package for
+method 14) and `github.com/klauspost/compress/zstd`. The whole archive is
+checked before the first write: an unsupported method fails the job as
+unsupported. Deflate64 (method 9) stays unsupported: no maintained BSD or MIT
+decoder exists for Go (7-Zip's and zlib's `infback9` are the references), and an
+unreviewed single-author package is not a risk this project takes for input
+from Usenet. LZMA and xz dictionaries and the zstd window and memory are bounded
+by `MaxDictMB`.
 
 Not covered by a fixture: RAR 1.x/2.x archives (UnRAR can read them, but no
 current `rar` can create one), and RAR volumes with both solid and encrypted data (the `rar` tool

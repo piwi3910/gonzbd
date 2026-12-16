@@ -117,7 +117,7 @@ func Extract(ctx context.Context, archivePath string, o Options) (Result, error)
 	case formatRAR:
 		err = extractRAR(ctx, archivePath, &o, s)
 	case formatZIP:
-		err = extractZIP(ctx, archivePath, s)
+		err = extractZIP(ctx, archivePath, &o, s)
 	case format7z:
 		err = extract7z(ctx, archivePath, &o, s)
 	case formatTar:
