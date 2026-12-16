@@ -4,12 +4,12 @@ import (
 	"context"
 	"database/sql"
 	"fmt"
-	"regexp"
 	"sort"
 	"strconv"
 	"strings"
 
 	"github.com/piwi3910/gonzbd/internal/intake"
+	"github.com/piwi3910/gonzbd/internal/lazyre"
 	"github.com/piwi3910/gonzbd/internal/sorting"
 )
 
@@ -45,7 +45,7 @@ type SorterPlan struct {
 var sabSortTypes = map[int]string{1: intake.KindTV, 2: intake.KindDate, 3: intake.KindMovie, 4: intake.KindUnknown}
 
 // reGuessitToken is a %GI<property> token, which reads any property guessit found.
-var reGuessitToken = regexp.MustCompile(`%G[._]?I<\w+>`)
+var reGuessitToken = lazyre.New(`%G[._]?I<\w+>`)
 
 // sorters maps the [sorters] section.
 func (b *builder) sorters(sec *Section) {

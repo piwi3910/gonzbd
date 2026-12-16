@@ -14,11 +14,11 @@ import (
 	"io"
 	"log/slog"
 	"net/http"
-	"regexp"
 	"strconv"
 	"strings"
 	"time"
 
+	"github.com/piwi3910/gonzbd/internal/lazyre"
 	"github.com/piwi3910/gonzbd/internal/settings"
 )
 
@@ -231,8 +231,8 @@ func (c *Checker) fetch(ctx context.Context) (Release, error) {
 }
 
 var (
-	verRE   = regexp.MustCompile(`^v?(\d+)\.(\d+)(?:\.(\d+))?(?:[-+](.+))?$`)
-	describ = regexp.MustCompile(`^\d+-g[0-9a-f]+`)
+	verRE   = lazyre.New(`^v?(\d+)\.(\d+)(?:\.(\d+))?(?:[-+](.+))?$`)
+	describ = lazyre.New(`^\d+-g[0-9a-f]+`)
 )
 
 type version struct {

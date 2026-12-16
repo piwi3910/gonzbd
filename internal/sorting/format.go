@@ -1,13 +1,13 @@
 package sorting
 
 import (
-	"regexp"
 	"strconv"
 	"strings"
 	"unicode"
 
 	"github.com/piwi3910/gonzbd/internal/intake"
 	"github.com/piwi3910/gonzbd/internal/job"
+	"github.com/piwi3910/gonzbd/internal/lazyre"
 	"github.com/piwi3910/gonzbd/internal/storage"
 )
 
@@ -25,10 +25,10 @@ func NewName(name string) Name {
 }
 
 var (
-	reEndsInFile = regexp.MustCompile(`(?i)(?:\.%ext|%fn)\}?$`)
-	reLower      = regexp.MustCompile(`\{([^{]*)\}`)
-	reDots       = regexp.MustCompile(`\.{2,}`)
-	reUnders     = regexp.MustCompile(`_{2,}`)
+	reEndsInFile = lazyre.New(`(?i)(?:\.%ext|%fn)\}?$`)
+	reLower      = lazyre.New(`\{([^{]*)\}`)
+	reDots       = lazyre.New(`\.{2,}`)
+	reUnders     = lazyre.New(`_{2,}`)
 )
 
 // Words kept lower case and upper case in a title-cased name (sabnzbd/sorting.py).

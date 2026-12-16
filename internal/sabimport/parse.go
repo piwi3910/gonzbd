@@ -11,8 +11,9 @@ import (
 	"errors"
 	"fmt"
 	"io"
-	"regexp"
 	"strings"
+
+	"github.com/piwi3910/gonzbd/internal/lazyre"
 )
 
 // maxIniSize bounds how much of an upload is parsed.
@@ -82,7 +83,7 @@ type Parsed struct {
 	Warnings []string
 }
 
-var sectionRe = regexp.MustCompile(`^(\[+)\s*(.*?)\s*(\]+)\s*(?:#.*)?$`)
+var sectionRe = lazyre.New(`^(\[+)\s*(.*?)\s*(\]+)\s*(?:#.*)?$`)
 
 // Parse reads a ConfigObj style INI (the format SABnzbd writes): nested
 // [sections], comments, quoted values, comma lists and triple-quoted

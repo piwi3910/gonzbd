@@ -15,6 +15,8 @@ import (
 	"net/url"
 	"regexp"
 	"strings"
+
+	"github.com/piwi3910/gonzbd/internal/lazyre"
 )
 
 // Mask replaces a secret value.
@@ -129,12 +131,12 @@ var (
 		return regexp.MustCompile(`(?i)([?&;](?:` + strings.Join(names, "|") + `)=)[^&\s"'<>]*`)
 	}()
 	// userinfoInText matches "scheme://user:password@".
-	userinfoInText = regexp.MustCompile(`(?i)([a-z][a-z0-9+.-]*://)[^/\s@]+@`)
+	userinfoInText = lazyre.New(`(?i)([a-z][a-z0-9+.-]*://)[^/\s@]+@`)
 	// pairInText matches secret-looking "name=value" and "name: value"
 	// pairs, the value being one token (or a quoted string).
-	pairInText = regexp.MustCompile(`(?i)\b([a-z0-9_.-]*(?:password|passwd|passphrase|secret|token|api[_-]?key|nzb[_-]?key|authorization|credential)[a-z0-9_.-]*\s*[=:]\s*)(?:(?:bearer|basic)\s+)?("[^"]*"|'[^']*'|[^\s,;&"'<>]+)`)
+	pairInText = lazyre.New(`(?i)\b([a-z0-9_.-]*(?:password|passwd|passphrase|secret|token|api[_-]?key|nzb[_-]?key|authorization|credential)[a-z0-9_.-]*\s*[=:]\s*)(?:(?:bearer|basic)\s+)?("[^"]*"|'[^']*'|[^\s,;&"'<>]+)`)
 	// bearerInText matches an Authorization header value.
-	bearerInText = regexp.MustCompile(`(?i)\b(bearer|basic)\s+[a-z0-9._~+/=-]{8,}`)
+	bearerInText = lazyre.New(`(?i)\b(bearer|basic)\s+[a-z0-9._~+/=-]{8,}`)
 )
 
 // String removes credentials from free text that may quote URLs, headers or

@@ -12,6 +12,8 @@ import (
 	"strings"
 	"time"
 	"unicode/utf8"
+
+	"github.com/piwi3910/gonzbd/internal/lazyre"
 )
 
 // The settings form of a plugin (GONZBD-198). The manifest's "settings" is a
@@ -50,8 +52,8 @@ const (
 )
 
 var (
-	fieldKeyPattern = regexp.MustCompile(`^[a-z][a-z0-9_]{0,39}$`)
-	localePattern   = regexp.MustCompile(`^[a-z]{2,3}(-[A-Z]{2})?$`)
+	fieldKeyPattern = lazyre.New(`^[a-z][a-z0-9_]{0,39}$`)
+	localePattern   = lazyre.New(`^[a-z]{2,3}(-[A-Z]{2})?$`)
 )
 
 // Labels is a text per locale ("en", "nl", "pt-BR"). English is required and is

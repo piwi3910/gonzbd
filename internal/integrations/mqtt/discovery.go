@@ -2,11 +2,11 @@ package mqtt
 
 import (
 	"encoding/json"
-	"regexp"
 	"strconv"
 	"strings"
 
 	"github.com/piwi3910/gonzbd/internal/api"
+	"github.com/piwi3910/gonzbd/internal/lazyre"
 )
 
 // Home Assistant's MQTT discovery: one retained configuration message per
@@ -22,7 +22,7 @@ type Message struct {
 	Retain  bool
 }
 
-var unsafeID = regexp.MustCompile(`[^a-zA-Z0-9_-]+`)
+var unsafeID = lazyre.New(`[^a-zA-Z0-9_-]+`)
 
 // NodeID turns a client id into a discovery node id.
 func NodeID(clientID string) string {

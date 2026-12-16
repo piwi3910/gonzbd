@@ -1,9 +1,10 @@
 package par2
 
 import (
-	"regexp"
 	"sort"
 	"strconv"
+
+	"github.com/piwi3910/gonzbd/internal/lazyre"
 )
 
 // Recoverable reports whether damaged-or-missing blocks can be rebuilt from the
@@ -12,7 +13,7 @@ func Recoverable(missingOrDamaged int, recoveryAvailable int) bool {
 	return missingOrDamaged >= 0 && recoveryAvailable >= 0 && missingOrDamaged <= recoveryAvailable
 }
 
-var volRe = regexp.MustCompile(`(?i)\.vol(\d+)\+(\d+)\.par2$`)
+var volRe = lazyre.New(`(?i)\.vol(\d+)\+(\d+)\.par2$`)
 
 // ParseVolumeName extracts the first exponent and block count from a volume
 // file name such as "x.vol07+08.par2". ok is false for any other name

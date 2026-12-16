@@ -9,10 +9,11 @@ import (
 	"os"
 	"path"
 	"path/filepath"
-	"regexp"
 	"slices"
 	"strings"
 	"time"
+
+	"github.com/piwi3910/gonzbd/internal/lazyre"
 )
 
 // Plugin interface extensions (GONZBD-198, GONZBD-ADR-16).
@@ -55,9 +56,9 @@ const (
 )
 
 var (
-	uiIDPattern  = regexp.MustCompile(`^[a-z0-9][a-z0-9-]{0,31}$`)
-	uiDirPattern = regexp.MustCompile(`^[A-Za-z0-9_-][A-Za-z0-9._-]*(/[A-Za-z0-9_-][A-Za-z0-9._-]*)*$`)
-	uiFilePatern = regexp.MustCompile(`^[A-Za-z0-9_-][A-Za-z0-9._-]*(/[A-Za-z0-9_-][A-Za-z0-9._-]*)*\.html$`)
+	uiIDPattern  = lazyre.New(`^[a-z0-9][a-z0-9-]{0,31}$`)
+	uiDirPattern = lazyre.New(`^[A-Za-z0-9_-][A-Za-z0-9._-]*(/[A-Za-z0-9_-][A-Za-z0-9._-]*)*$`)
+	uiFilePatern = lazyre.New(`^[A-Za-z0-9_-][A-Za-z0-9._-]*(/[A-Za-z0-9_-][A-Za-z0-9._-]*)*\.html$`)
 )
 
 // UIMenu is an entry of the main navigation. It opens one of the plugin's pages.

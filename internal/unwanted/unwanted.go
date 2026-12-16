@@ -7,8 +7,9 @@ package unwanted
 import (
 	"fmt"
 	"path"
-	"regexp"
 	"strings"
+
+	"github.com/piwi3910/gonzbd/internal/lazyre"
 )
 
 // Modes of the list.
@@ -109,7 +110,7 @@ func (r Rules) listed(e string) bool {
 	return false
 }
 
-var reArchivePart = regexp.MustCompile(`(?i)\.(r\d{2,}|\d{3,})$`)
+var reArchivePart = lazyre.New(`(?i)\.(r\d{2,}|\d{3,})$`)
 
 func isPar2(name string) bool { return ext(name) == "par2" }
 

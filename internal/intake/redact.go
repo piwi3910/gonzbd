@@ -4,6 +4,8 @@ import (
 	"net/url"
 	"regexp"
 	"strings"
+
+	"github.com/piwi3910/gonzbd/internal/lazyre"
 )
 
 // Redacted replaces a secret in logs, errors and job records.
@@ -28,7 +30,7 @@ var secretInText = func() *regexp.Regexp {
 }()
 
 // userinfoInText matches "scheme://user:password@" credentials in text.
-var userinfoInText = regexp.MustCompile(`(?i)([a-z][a-z0-9+.-]*://)[^/\s@]+@`)
+var userinfoInText = lazyre.New(`(?i)([a-z][a-z0-9+.-]*://)[^/\s@]+@`)
 
 // RedactURL returns raw with every credential removed: the user info and the
 // values of sensitive query parameters. The result is safe to log and store.

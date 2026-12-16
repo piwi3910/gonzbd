@@ -5,12 +5,12 @@ import (
 	"fmt"
 	"math"
 	"path"
-	"regexp"
 	"strconv"
 	"strings"
 
 	"github.com/piwi3910/gonzbd/internal/apikeys"
 	"github.com/piwi3910/gonzbd/internal/categories"
+	"github.com/piwi3910/gonzbd/internal/lazyre"
 	"github.com/piwi3910/gonzbd/internal/servers"
 )
 
@@ -635,7 +635,7 @@ func (b *builder) categoryPriority(name, raw string) int {
 	}
 }
 
-var winDrive = regexp.MustCompile(`^[A-Za-z]:[\\/]`)
+var winDrive = lazyre.New(`^[A-Za-z]:[\\/]`)
 
 func (b *builder) categoryDir(name, raw, sabComplete string) string {
 	dir := strings.TrimSpace(raw)

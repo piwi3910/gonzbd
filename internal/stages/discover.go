@@ -4,10 +4,11 @@ import (
 	"io/fs"
 	"os"
 	"path/filepath"
-	"regexp"
 	"sort"
 	"strconv"
 	"strings"
+
+	"github.com/piwi3910/gonzbd/internal/lazyre"
 )
 
 // Names inside a job directory that belong to post-processing, not to the
@@ -20,11 +21,11 @@ const (
 )
 
 var (
-	rePartRar = regexp.MustCompile(`(?i)^(.*)\.part0*(\d+)\.rar$`)
-	reOldVol  = regexp.MustCompile(`(?i)^(.*)\.r\d{2,3}$`)
-	reZipPart = regexp.MustCompile(`(?i)^(.*)\.z\d{2}$`)
+	rePartRar = lazyre.New(`(?i)^(.*)\.part0*(\d+)\.rar$`)
+	reOldVol  = lazyre.New(`(?i)^(.*)\.r\d{2,3}$`)
+	reZipPart = lazyre.New(`(?i)^(.*)\.z\d{2}$`)
 	// re7zVol is a volume of a multi-volume 7z set (name.7z.001, .002, ...).
-	re7zVol = regexp.MustCompile(`(?i)^(.*\.7z)\.(\d{3,})$`)
+	re7zVol = lazyre.New(`(?i)^(.*\.7z)\.(\d{3,})$`)
 )
 
 // isSingleArchive reports whether name is a self-contained archive: ZIP, 7z or
