@@ -124,6 +124,70 @@ _Read it per panel, row by row: where a client sits relative to the others for C
 
 "Fast local storage" is the healthy scenario (a Docker volume on the VM's disk); "slow storage" is the same volume with writes limited to 50 MB/s. Event-update freshness (how soon a client's UI sees a change) is not measured: the harness polls, and no client's push channel is compared.
 
+## Post-processing
+
+Wall time is the time to the client reporting the job completed, which for a release with PAR2 files or archives is mostly not downloading. This section splits it at the last received byte, the same way for every client: **download** is the time from the first submit until the client container's network counter last showed download traffic (a tail meter reads it every 50 ms; an interval counts when it received 16 KiB or more, which the API polling of the harness never does), **post-processing** is the wall time minus that (verify, repair, unpack, publish and the polling interval of up to 100 ms), and **CPU after download** is the cgroup cpu time (user plus system, helper processes included) used in that part. Medians over the successful runs, minimum and maximum in brackets; — means the result predates schema 5 or the figure was not recorded.
+
+Where a client fetches recovery blocks only after it has found damage (the repair scenarios), that fetch is download time by this definition and the repair work that follows it is post-processing; unpacking during the download (direct unpack of RAR sets) is download time too, which is why the RAR scenarios show little post-processing. The split is of the whole run: in the concurrent scenario it does not separate the jobs.
+
+### Post-processing time
+
+Median post-processing seconds. The last column compares gonzbd with the fastest of the other two clients.
+
+| Scenario                                     | gonzbd | sabnzbd | nzbget | gonzbd vs best other |
+| -------------------------------------------- | -----: | ------: | -----: | -------------------- |
+| [PAR2 repair](#par2-repair)                  |      — |       — |      — | —                    |
+| [RAR extraction](#rar-extract)               |      — |       — |      — | —                    |
+| [Obfuscated RAR extraction](#obfuscated-rar) |      — |       — |      — | —                    |
+
+### CPU after download
+
+Median cpu seconds used after the last received byte. The last column compares gonzbd with the fastest of the other two clients.
+
+| Scenario                                     | gonzbd | sabnzbd | nzbget | gonzbd vs best other |
+| -------------------------------------------- | -----: | ------: | -----: | -------------------- |
+| [PAR2 repair](#par2-repair)                  |      — |       — |      — | —                    |
+| [RAR extraction](#rar-extract)               |      — |       — |      — | —                    |
+| [Obfuscated RAR extraction](#obfuscated-rar) |      — |       — |      — | —                    |
+
+### Download time
+
+Median seconds from the first submit to the last received byte. The last column compares gonzbd with the fastest of the other two clients.
+
+| Scenario                                     | gonzbd | sabnzbd | nzbget | gonzbd vs best other |
+| -------------------------------------------- | -----: | ------: | -----: | -------------------- |
+| [PAR2 repair](#par2-repair)                  |      — |       — |      — | —                    |
+| [RAR extraction](#rar-extract)               |      — |       — |      — | —                    |
+| [Obfuscated RAR extraction](#obfuscated-rar) |      — |       — |      — | —                    |
+
+### By scenario
+
+Harness-measured figures first; the last four columns are what the client reports in its own history (secondary: SABnzbd and NZBGet count whole seconds, each client starts and stops its stage clocks at its own points, SABnzbd's quick check against the CRCs gathered while downloading reports no verify time, NZBGet's verify is its par time minus its repair time, gonzbd's come from the start and end of its stage log). — is a stage the client does not report.
+
+**PAR2 repair** (`par2-repair`)
+
+| Client  | Runs ok |           Wall s | Download s | Post-processing s | CPU after download s | Client: download s | Client: verify s | Client: repair s | Client: unpack s |
+| ------- | ------- | ---------------: | ---------: | ----------------: | -------------------: | -----------------: | ---------------: | ---------------: | ---------------: |
+| gonzbd  | 3/3     | 3.99 (3.85-4.08) |          — |                 — |                    — |                  — |                — |                — |                — |
+| sabnzbd | 3/3     | 6.48 (6.43-6.66) |          — |                 — |                    — |                  — |                — |                — |                — |
+| nzbget  | 3/3     | 5.54 (5.49-6.28) |          — |                 — |                    — |                  — |                — |                — |                — |
+
+**RAR extraction** (`rar-extract`)
+
+| Client  | Runs ok |           Wall s | Download s | Post-processing s | CPU after download s | Client: download s | Client: verify s | Client: repair s | Client: unpack s |
+| ------- | ------- | ---------------: | ---------: | ----------------: | -------------------: | -----------------: | ---------------: | ---------------: | ---------------: |
+| gonzbd  | 3/3     | 1.60 (1.47-1.79) |          — |                 — |                    — |                  — |                — |                — |                — |
+| sabnzbd | 3/3     | 3.03 (3.02-3.12) |          — |                 — |                    — |                  — |                — |                — |                — |
+| nzbget  | 3/3     | 2.90 (2.85-2.90) |          — |                 — |                    — |                  — |                — |                — |                — |
+
+**Obfuscated RAR extraction** (`obfuscated-rar`)
+
+| Client  | Runs ok |           Wall s | Download s | Post-processing s | CPU after download s | Client: download s | Client: verify s | Client: repair s | Client: unpack s |
+| ------- | ------- | ---------------: | ---------: | ----------------: | -------------------: | -----------------: | ---------------: | ---------------: | ---------------: |
+| gonzbd  | 3/3     | 2.02 (1.99-2.04) |          — |                 — |                    — |                  — |                — |                — |                — |
+| sabnzbd | 3/3     | 3.05 (3.02-3.05) |          — |                 — |                    — |                  — |                — |                — |                — |
+| nzbget  | 3/3     | 3.08 (3.07-3.08) |          — |                 — |                    — |                  — |                — |                — |                — |
+
 ## Results by scenario
 
 Each cell is the median over the successful runs with the minimum and maximum in brackets. `Runs ok` counts runs whose output was byte-identical to the corpus. Peak memory is the highest anonymous memory of the container cgroup (heap and stacks, without page cache) between samples; CPU is the cgroup's user plus system time over the measured window, so it includes helper processes (par2, unrar, workers). Network is what the container received on its interface.
@@ -486,7 +550,7 @@ The machine has 8 logical cores; the highest 1-minute load seen during any run w
 
 **Topology.** One Docker network. A _fixtures_ container (`test/compare/cmd/fixtures`) serves the corpus of the scenario over NNTP from one or two synthetic providers (`internal/nntptest`), each with a fixed connection allowance (connections beyond it get a 502), an optional per-response latency and an optional set of missing articles. One _client_ container (gonzbd, SABnzbd or NZBGet) runs at a time, with the same `--cpus`, `--memory` (swap disabled), the same kind of storage (a fresh Docker volume for the configuration and one for the downloads, both on the Docker VM's disk; the slow-storage scenario limits writes to the download volume to 50 MB/s with `--device-write-bps`) and the same provider entries. A _meter_ container reads the client's cgroup. Everything is recreated for every run: new volumes, new containers, so no run sees another's page cache, queue or history (the fixtures container and its corpus are shared by the runs of a scenario).
 
-**Corpus.** Generated deterministically from a seed by the fixtures server (`test/compare/corpus`): plain releases use the streamed article generator of `internal/nntptest` (payloads are 16 seeded random blocks; fast to serve, byte-checked on the way out), PAR2 and RAR releases are real files: PAR2 sets are made with the repository's PAR2 encoder, RAR5 volumes (stored, because random data does not compress) by a small writer in the corpus package. Missing articles are chosen by a hash of the message id, so the same articles are missing in every run. The SHA-256 of every NZB is the fingerprint stored with each run. Sizes were chosen so the whole benchmark runs in about an hour on a laptop; they are listed per scenario above.
+**Corpus.** Generated deterministically from a seed by the fixtures server (`test/compare/corpus`): plain releases use the streamed article generator of `internal/nntptest` (payloads are 16 seeded random blocks; fast to serve, byte-checked on the way out), PAR2, RAR, zip and 7z releases are real files: PAR2 sets are made with the repository's PAR2 encoder, RAR5 volumes (stored, because random data does not compress) and 7z archives (copy method) by small writers in the corpus package, zip archives by Go's archive/zip (two random files stored, one text file deflated). Missing articles are chosen by a hash of the message id, so the same articles are missing in every run. The SHA-256 of every NZB is the fingerprint stored with each run. Sizes were chosen so the whole benchmark runs in about an hour on a laptop (the post-processing scenarios, schema 5, use 1 GiB so the steps last long enough to compare); they are listed per scenario above.
 
 **Configuration.** Each client is configured before it starts, from the same description: gonzbd through its environment and its settings API (server entries), SABnzbd through `sabnzbd.ini`, NZBGet through `nzbget.conf`. The values are recorded per run (see Settings parity). Credentials are random per execution.
 
@@ -495,6 +559,8 @@ The machine has 8 logical cores; the highest 1-minute load seen during any run w
 **Durable completion.** Clients report a job completed at different distances from the data being on disk: one flushes before it reports, another reports first and leaves the page cache to write back later. Wall time alone therefore favours the client that reports earlier. To measure the same thing for every client, right after the poll that sees the last job completed the harness runs `sync -f /data/complete` (syncfs: every dirty page of the file system that holds the data volume, whoever wrote it) with `docker exec` in a small helper container that mounts the same data volume as the client. The helper is the same pinned Alpine image for every client (the gonzbd image has no shell, so the client's own container cannot be used), started before the measured window so its start-up is not charged. **Durable time** (`durable_seconds` in the raw files) is the time from just before the first submit until that sync returns; `sync_seconds` is how long the sync itself took. Wall time is unchanged and stays the time the client reported completion, so earlier results remain comparable. On a tmpfs the sync has nothing to write and returns at once, so durable and wall time are about equal (the difference is the sync command itself, a few tens of milliseconds); that is expected and shown as it is. The sync runs after the sampled window, so the resource figures are not affected by it. Limits of the measure: it covers the data volume only, not the client's configuration volume, and it says the bytes reached the device queue as far as the file system and the device report, not that the device wrote them to stable media.
 
 **Resources.** The meter container (privileged, host PID namespace, the cgroup tree mounted read-only) samples the client's cgroup v2 counters and its network namespace at a requested interval of 250 ms (the interval actually obtained is measured from the samples and given in the Run table): CPU usage (user plus system, including child processes), anonymous memory, memory minus inactive file cache, and received bytes. CPU seconds and bytes are the counter difference over the window (counters are summed across a container restart); memory is the maximum of the samples, so a peak shorter than the sampling interval can be missed. The meter's clock and the host's are aligned through the Docker daemon's clock before each run.
+
+**Phases (schema 5).** The 250 ms meter is too coarse to find where downloading ends in a run of a few seconds, so a second, lighter tail meter (shell builtins only, no process per sample) reads the client's network counter and cpu usage every 50 ms. The end of the download is the end of the last tail-meter interval that received 16 KiB or more: the harness's own API polling and TCP acknowledgements are a few kilobytes per interval, an article is hundreds. `download_seconds` is that time from the first submit, `postprocess_seconds` is wall time minus it and `cpu_after_download_seconds` is the cgroup cpu time between it and the end of the window. The clients' own figures (history times of SABnzbd and NZBGet, gonzbd's history and stage log) are read after the window and stored as `client_reported`; they are a secondary column, because SABnzbd and NZBGet count whole seconds and every client starts and stops its stage clocks at its own points. Resolution of the split is about 60 ms (the tail interval plus the 10 ms clock of `/proc/uptime`). The split is by the network, not by stage: a client that downloads recovery blocks after finding damage, or unpacks while downloading, shows that work as download time.
 
 **Repetitions.** Every client runs every scenario three times. The order within a round rotates (gonzbd, sabnzbd, nzbget; then sabnzbd, nzbget, gonzbd; then nzbget, gonzbd, sabnzbd), so no client always runs first or last. Tables show the median with the minimum and maximum; with three runs the median is the middle run, and the spread is wide enough that small differences are noise.
 
@@ -506,7 +572,7 @@ The machine has 8 logical cores; the highest 1-minute load seen during any run w
 
 - Synthetic loopback-class provider, not real Usenet; no TLS, no real latency except in the high-latency and multi-provider scenarios, no bandwidth cap. These numbers cannot be turned into a statement about real-world speed.
 - One host. The clients and the provider compete for the same CPUs and memory bandwidth; on a laptop the Docker VM competes with the host. `--cpus` limits a container's CPU time, not which cores it runs on.
-- The corpora are random data: archives are stored (not compressed), so extraction measures I/O and CRC more than decompression; plain files are random blocks repeated, which costs the decoder what any random yEnc payload costs.
+- The corpora are random data: RAR and 7z archives are stored (not compressed) and so are two of the three members of the zip, so extraction measures I/O and CRC more than decompression (the deflated member of the zip is the one place inflating is measured); plain files are random blocks repeated, which costs the decoder what any random yEnc payload costs.
 - One configuration per client (the defaults plus the parity settings). A tuned SABnzbd or NZBGet, or a different gonzbd setting, can behave differently; the container limits, the connection count and the article size are all fixed here.
 - Only three repetitions per scenario. The minimum and maximum are shown so the spread is visible; do not read a difference smaller than the spread as a result.
 - Peak memory is sampled; CPU includes helper processes started by the client, so a client that does more work in the main process and one that spawns workers are counted alike.

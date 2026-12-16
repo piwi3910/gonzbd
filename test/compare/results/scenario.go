@@ -33,6 +33,18 @@ type Scenario struct {
 	// SlowStorage limits the write bandwidth of the client's download volume
 	// (docker run --device-write-bps, see the method section).
 	SlowStorage bool
+	// Since is the schema version that introduced the scenario (0 = always
+	// there). Results written under an older schema have no run of it, which
+	// is not a gap: Applicable leaves it out for them.
+	Since int
+	// PostProcessing marks the scenarios whose point is a post-processing step;
+	// the report's Post-processing section lists these.
+	PostProcessing bool
+	// Unsupported names the clients that cannot do what the scenario asks, with
+	// the reason. The harness still runs them (the output is then reported as
+	// incorrect, which is what a user would get) and notes the reason on the
+	// run; nothing is installed or configured for them to make up for it.
+	Unsupported map[string]string
 }
 
 // Default container limits of every scenario that does not constrain them.
@@ -54,11 +66,20 @@ var Scenarios = []Scenario{
 	{ID: "missing-fallback", Title: "Missing articles, fallback server", Section: 1,
 		Corpus: "10 files, 1 GiB, no PAR2; the primary lacks 5% of the articles", Setup: "primary 20 connections, fallback 20 connections (complete)"},
 	{ID: "par2-repair", Title: "PAR2 repair", Section: 2,
-		Corpus: "8 files, 512 MiB, 10% PAR2 recovery in 4 volumes; 4% of the data articles missing on every server", Setup: "1 provider, 20 connections"},
+		Corpus: "8 files, 512 MiB, 10% PAR2 recovery in 4 volumes; 4% of the data articles missing on every server", Setup: "1 provider, 20 connections", PostProcessing: true},
 	{ID: "rar-extract", Title: "RAR extraction", Section: 2,
-		Corpus: "RAR5 set of 3 files (512 MiB) in 8 stored volumes, intact PAR2 (5%)", Setup: "1 provider, 20 connections"},
+		Corpus: "RAR5 set of 3 files (512 MiB) in 8 stored volumes, intact PAR2 (5%)", Setup: "1 provider, 20 connections", PostProcessing: true},
 	{ID: "obfuscated-rar", Title: "Obfuscated RAR extraction", Section: 2,
-		Corpus: "the rar-extract set posted under random 32-hex names; the PAR2 files carry the real names", Setup: "1 provider, 20 connections"},
+		Corpus: "the rar-extract set posted under random 32-hex names; the PAR2 files carry the real names", Setup: "1 provider, 20 connections", PostProcessing: true},
+	{ID: "par2-verify", Title: "PAR2 verify, intact release", Section: 2, Since: 5, PostProcessing: true,
+		Corpus: "8 files, 1 GiB, 10% PAR2 recovery in 4 volumes; nothing missing, so only verification runs", Setup: "1 provider, 20 connections"},
+	{ID: "par2-repair-heavy", Title: "PAR2 repair, heavy damage", Section: 2, Since: 5, PostProcessing: true,
+		Corpus: "8 files, 1 GiB, 10% PAR2 recovery in 4 volumes; 6% of the data articles missing on every server", Setup: "1 provider, 20 connections"},
+	{ID: "zip-extract", Title: "ZIP extraction", Section: 2, Since: 5, PostProcessing: true,
+		Corpus: "one zip of 3 files (1 GiB; two random files stored, one text file deflated), intact PAR2 (5%)", Setup: "1 provider, 20 connections",
+		Unsupported: map[string]string{"nzbget": "NZBGet 26.3 unpacks RAR and 7z archives only; its log says \"Nothing to unpack\" and the .zip is published unextracted"}},
+	{ID: "7z-extract", Title: "7z extraction", Section: 2, Since: 5, PostProcessing: true,
+		Corpus: "one 7z of 3 files (1 GiB, copy method, no compression), intact PAR2 (5%)", Setup: "1 provider, 20 connections"},
 	{ID: "multi-provider", Title: "Two providers", Section: 3,
 		Corpus: "10 files, 2 GiB, no PAR2, complete on both providers", Setup: "provider A 10 connections, provider B 10 connections and 20 ms latency, same priority"},
 	{ID: "high-latency", Title: "High latency", Section: 3,
@@ -93,4 +114,21 @@ func (s Scenario) Limits() (cpus float64, memMiB int) {
 		memMiB = DefaultMemoryMiB
 	}
 	return cpus, memMiB
+}
+
+// Applicable returns the scenarios the runs can be expected to cover: all of
+// them, except those introduced after the newest schema of any run (a result
+// directory written before a scenario existed does not lack it).
+func Applicable(runs []Run) []Scenario {
+	newest := 0
+	for _, r := range runs {
+		newest = max(newest, r.Schema)
+	}
+	var out []Scenario
+	for _, s := range Scenarios {
+		if s.Since <= newest {
+			out = append(out, s)
+		}
+	}
+	return out
 }

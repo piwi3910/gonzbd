@@ -13,7 +13,10 @@
 // durable time (schema 4: after the last job is reported completed, a helper
 // container that mounts the data volume runs sync -f on it; durable_seconds is
 // the time from the first submit until that returns, the same for every
-// client, and wall time stays the reported completion), checks the
+// client, and wall time stays the reported completion), splits the wall time at
+// the last received byte (schema 5: download_seconds, postprocess_seconds and
+// the cpu used after it, from a 50 ms tail meter on the client's network
+// counter, plus the stage times each client reports itself), checks the
 // published files byte for byte, and writes one JSON
 // file per run (test/compare/results). `go run ./test/compare/cmd/report`
 // turns those files into docs/benchmarks/README.md.
