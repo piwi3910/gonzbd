@@ -333,12 +333,44 @@ func (r *jobRun) writeCheckpoints(ctx context.Context, rows []ckptRow) error {
 // syncFanout bounds the fsyncs of one checkpoint that are in flight together.
 const syncFanout = 16
 
-// syncRows fsyncs the files of rows. They go out together, not one after the
-// other: on a file system whose fsync is a log commit (ZFS without a separate
-// log device, a network share) a thousand files fsynced in turn cost a thousand
-// commits, while fsyncs in flight together share them. Every file is durable
+// syncfsMinFiles is the number of files in one checkpoint from which a single
+// syncfs replaces the fsync of each file. Below it every fsync goes out in the
+// first wave of syncFanout and costs about one commit; above it the files need
+// several waves (a job of two thousand small files needs 125 of them), while
+// syncfs commits them all at once.
+const syncfsMinFiles = syncFanout
+
+// syncRows makes the files of rows durable. They go out together, not one
+// after the other: on a file system whose fsync is a log commit (ZFS without a
+// separate log device, a network share) a thousand files fsynced in turn cost
+// a thousand commits, while fsyncs in flight together share them. A checkpoint
+// of many files takes one syncfs of their file system instead, and falls back
+// to the fsyncs when that fails (an old kernel, a file system without it, a
+// write error of another file on the same file system). Every file is durable
 // when it returns, which is what a committed bitmap relies on.
 func (r *jobRun) syncRows(rows []ckptRow) error {
+	if len(rows) >= syncfsMinFiles && r.e.o.SyncFile == nil && r.syncWholeFS(rows) {
+		r.e.syncfsCalls.Add(1)
+		return nil
+	}
+	return r.syncEach(rows)
+}
+
+// syncWholeFS syncs the file system of the first open file of rows.
+func (r *jobRun) syncWholeFS(rows []ckptRow) bool {
+	for _, c := range rows {
+		fs := c.validate
+		fs.mu.Lock()
+		f := fs.f
+		fs.mu.Unlock()
+		if f != nil {
+			return syncFilesystem(f) == nil
+		}
+	}
+	return false
+}
+
+func (r *jobRun) syncEach(rows []ckptRow) error {
 	if len(rows) == 1 {
 		c := rows[0]
 		if err := c.validate.sync(r.e.o.SyncFile); err != nil {

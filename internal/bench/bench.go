@@ -53,6 +53,7 @@ type Config struct {
 	MaxActiveJobs      int
 	CheckpointInterval time.Duration
 	CheckpointBatch    int
+	CheckpointBytes    int64
 
 	// NoMetrics turns telemetry collection off (engine and pool counters and
 	// the sampler), the baseline of the overhead measurement (GONZBD-81.2).
@@ -389,7 +390,7 @@ func (h *Harness) Run(ctx context.Context) (Result, error) {
 		Logger:        slog.New(slog.NewTextHandler(io.Discard, nil)),
 		IncompleteDir: incomplete, CompleteDir: complete,
 		MemoryBudget: cfg.MemBudget, MaxActiveJobs: cfg.MaxActiveJobs,
-		CheckpointInterval: cfg.CheckpointInterval, CheckpointBatch: cfg.CheckpointBatch,
+		CheckpointInterval: cfg.CheckpointInterval, CheckpointBatch: cfg.CheckpointBatch, CheckpointBytes: cfg.CheckpointBytes,
 		DisableStats: cfg.NoMetrics,
 	})
 	rctx, cancel := context.WithCancel(ctx)

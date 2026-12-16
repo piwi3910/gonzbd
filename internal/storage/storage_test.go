@@ -7,6 +7,7 @@ import (
 	"os"
 	"path/filepath"
 	"strings"
+	"sync/atomic"
 	"testing"
 )
 
@@ -151,10 +152,9 @@ func TestCrossFSPublish(t *testing.T) {
 		dstParent := t.TempDir()
 		tree(t, src)
 		o := crossOpts()
-		n := 0
+		var n atomic.Int32
 		o.CopyFile = func(ctx context.Context, dst, from string) error {
-			n++
-			if n == 2 {
+			if n.Add(1) == 2 {
 				return errors.New("disk exploded")
 			}
 			return copyFile(ctx, dst, from)

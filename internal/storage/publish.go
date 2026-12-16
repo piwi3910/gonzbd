@@ -11,6 +11,8 @@ import (
 	"os"
 	"path/filepath"
 	"strings"
+	"sync"
+	"sync/atomic"
 )
 
 // StagingPrefix names the temporary directories a cross-filesystem publish
@@ -28,7 +30,8 @@ type PublishOptions struct {
 	// Default: SameFilesystem.
 	SameFS func(a, b string) (bool, error)
 	// CopyFile copies one regular file and makes it durable. Default: copy,
-	// then fsync. Only used on the cross-filesystem path.
+	// then fsync. Only used on the cross-filesystem path, where up to
+	// copyFanout calls run together.
 	CopyFile func(ctx context.Context, dst, src string) error
 	// BeforeCommit runs with the final destination once the output is ready
 	// and just before the atomic rename that publishes it, so the caller can
@@ -163,8 +166,18 @@ func crossFS(ctx context.Context, src, destParent, dest string, o PublishOptions
 	return nil
 }
 
+// copyFanout bounds the file copies of one cross-filesystem publish that run
+// together. Each copy ends in an fsync; on a file system where that is a log
+// commit (ZFS without a separate log device) fsyncs in flight together share
+// the commit, while one after the other each pays for its own.
+const copyFanout = 8
+
+// copyTree makes the directories of src in dst in walk order, then copies its
+// regular files copyFanout at a time.
 func copyTree(ctx context.Context, src, dst string, cp func(context.Context, string, string) error) error {
-	return filepath.WalkDir(src, func(p string, d fs.DirEntry, err error) error {
+	type pair struct{ to, from string }
+	var files []pair
+	err := filepath.WalkDir(src, func(p string, d fs.DirEntry, err error) error {
 		if err != nil {
 			return err
 		}
@@ -183,10 +196,46 @@ func copyTree(ctx context.Context, src, dst string, cp func(context.Context, str
 			}
 			return os.Mkdir(target, 0o755) //nolint:gosec // output must be readable by other tools
 		case d.Type().IsRegular():
-			return cp(ctx, target, p)
+			files = append(files, pair{target, p})
+			return nil
 		}
 		return fmt.Errorf("%w: %s", ErrUnsupportedEntry, p)
 	})
+	if err != nil {
+		return err
+	}
+	gctx, cancel := context.WithCancel(ctx)
+	defer cancel()
+	var (
+		wg    sync.WaitGroup
+		mu    sync.Mutex
+		first error
+		next  atomic.Int64
+	)
+	for range min(copyFanout, len(files)) {
+		wg.Go(func() {
+			for gctx.Err() == nil {
+				i := int(next.Add(1)) - 1
+				if i >= len(files) {
+					return
+				}
+				if err := cp(gctx, files[i].to, files[i].from); err != nil {
+					mu.Lock()
+					if first == nil {
+						first = err
+					}
+					mu.Unlock()
+					cancel()
+					return
+				}
+			}
+		})
+	}
+	wg.Wait()
+	if first != nil {
+		return first
+	}
+	return ctx.Err()
 }
 
 // verifyTree checks dst holds exactly the files of src with identical size
