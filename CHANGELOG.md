@@ -99,6 +99,14 @@ All notable changes to gonzbd are recorded here. The format follows
 
 ### Fixed
 
+- A restart while a job was publishing its output sent the job through the failed state
+  (reason `system.interrupted`, "Post-processing was aborted") on its way back to the queue. The
+  API already serves during startup, so a client that polled at that moment, such as the
+  comparative benchmark on a slow disk, reported a job that then completed as failed. Startup
+  reconciliation now leaves such a job to the post-processing pipeline, which runs the publish
+  again; a job whose downloaded data is gone still fails with an explanation. The fault suite
+  checks that no job that completes was ever failed, and its restart cycles use a slow worker so
+  kills land inside repair and extraction.
 - A burst of new connections to a server with a connection limit could learn a limit far below the
   provider's, even a single connection, and then fail articles with the provider's "too many
   connections" reply. A refusal is now measured once the connections dialed alongside it have

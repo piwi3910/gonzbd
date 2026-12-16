@@ -1,6 +1,7 @@
 package fault
 
 import (
+	"context"
 	"os"
 	"path/filepath"
 	"strconv"
@@ -8,6 +9,8 @@ import (
 	"syscall"
 	"testing"
 	"time"
+
+	"github.com/piwi3910/gonzbd/internal/store"
 )
 
 // TestFaultSuite injects every failure mode of the spec (§14, §16, §18)
@@ -126,6 +129,28 @@ func faultCrashAtPublish(t *testing.T, where string) {
 	verifyOutput(t, s.complete(), e)
 	if entries, _ := os.ReadDir(s.incomplete()); len(entries) != 0 {
 		t.Errorf("incomplete directory still holds %v after completion", names(entries))
+	}
+	requireNeverFailed(t, s, id)
+}
+
+// requireNeverFailed fails the test if the job was ever recorded as failed. A
+// job a restart interrupted resumes; the API serves during startup, so a
+// failed state on the way back to the queue reaches a polling client as a
+// failure of a job that then completes.
+func requireNeverFailed(t *testing.T, s *site, id string) {
+	t.Helper()
+	st, err := store.Open(context.Background(), filepath.Join(s.dir, "state", "gonzbd.db"))
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer func() { _ = st.Close() }()
+	var n int
+	var why string
+	if err := st.Read().QueryRow(`SELECT COUNT(*), COALESCE(MAX(explanation), '') FROM job_history WHERE job_id = ? AND to_state = 'failed'`, id).Scan(&n, &why); err != nil {
+		t.Fatal(err)
+	}
+	if n != 0 {
+		t.Errorf("job %s went through failed %d time(s) although it completed: %s", id, n, why)
 	}
 }
 
