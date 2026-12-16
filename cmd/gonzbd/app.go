@@ -914,7 +914,7 @@ func start(ctx context.Context, cfg config.Config, st *store.Store, srv *httpser
 			}
 			return ""
 		},
-		Activity: actv.svc, Logs: logRing, Notify: actv.disp, Integrations: actv.ints, // GONZBD-135, GONZBD-211
+		Activity: actv.svc, Logs: currentLogRing(), Notify: actv.disp, Integrations: actv.ints, // GONZBD-135, GONZBD-211
 		Backups: backups, BackupDestinations: destRepo, BackupUploader: uploader, Reauth: authSvc.Reauthenticate, Clients: clientSeen, Watch: watchCtl, ConfigWatchDir: cfg.WatchDir, DirectUnpackDefault: cfg.DirectUnpack,
 		Stats: statsSvc, Providers: providers, Forecasts: forecasts,
 		// GONZBD-155: "Forget server statistics" also clears the servers' counters and what the tuner learned.
@@ -1035,8 +1035,8 @@ func start(ctx context.Context, cfg config.Config, st *store.Store, srv *httpser
 	// GONZBD-245: keeps the indexers in step with a saved Prowlarr
 	a.goRun(logger, "prowlarr-sync", func() error { indexerSvc.RunProwlarrSync(ctx); return nil })
 	a.goRun(logger, "update-check", func() error { return updates.Run(ctx) }) // GONZBD-154
-	if logRing != nil {
-		a.goRun(logger, "log-stream", func() error { logRing.Stream(ctx, bus); return nil })
+	if ring := currentLogRing(); ring != nil {
+		a.goRun(logger, "log-stream", func() error { ring.Stream(ctx, bus); return nil })
 	}
 	// END activity log
 	a.goRun(logger, "recovery-socket", func() error { return authSvc.ServeLocal(ctx, cfg.StateDir) }) // GONZBD-138

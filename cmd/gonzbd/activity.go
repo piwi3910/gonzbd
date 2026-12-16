@@ -7,6 +7,7 @@ import (
 	"net/url"
 	"strconv"
 	"strings"
+	"sync/atomic"
 	"time"
 
 	"github.com/piwi3910/gonzbd/internal/activity"
@@ -24,10 +25,14 @@ import (
 	"github.com/piwi3910/gonzbd/internal/tuning"
 )
 
-// logRing is the in-memory log tail (GONZBD-135). runServe sets it before
+// logRingPtr holds the in-memory log tail (GONZBD-135). runServe sets it before
 // the components start; it stays nil in tests that build the app directly,
-// which leaves the log endpoints answering 501.
-var logRing *logring.Ring
+// which leaves the log endpoints answering 501. It is an atomic pointer because tests run
+// several servers in one process, and a goroutine of one may still read it while the next starts.
+var logRingPtr atomic.Pointer[logring.Ring]
+
+// currentLogRing returns the log ring of the running server, or nil.
+func currentLogRing() *logring.Ring { return logRingPtr.Load() }
 
 // activityParts are the activity log, the notification dispatcher and the
 // watcher that turns polled state changes into entries.

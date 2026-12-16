@@ -167,6 +167,7 @@ All notable changes to gonzbd are recorded here. The format follows
   again; a job whose downloaded data is gone still fails with an explanation. The fault suite
   checks that no job that completes was ever failed, and its restart cycles use a slow worker so
   kills land inside repair and extraction.
+- A data race on the in-memory log tail between two servers in one process (seen in the tests) is gone: the ring is held in an atomic pointer.
 - A burst of new connections to a server with a connection limit could learn a limit far below the
   provider's, even a single connection, and then fail articles with the provider's "too many
   connections" reply. A refusal is now measured once the connections dialed alongside it have

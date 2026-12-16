@@ -21,10 +21,11 @@ import (
 type ringLines struct{}
 
 func (ringLines) Lines() []string {
-	if logRing == nil {
+	ring := currentLogRing()
+	if ring == nil {
 		return nil
 	}
-	es := logRing.Tail(500)
+	es := ring.Tail(500)
 	out := make([]string, len(es))
 	for i, e := range es {
 		out[i] = e.Line
