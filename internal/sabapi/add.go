@@ -27,6 +27,11 @@ type Submission struct {
 	PostProcess *int
 
 	AllowDuplicate bool
+
+	// Client names the tool that sent the request (from its User-Agent, ""
+	// when unknown), so the history can show who is waiting for the result.
+	// The submitter records it with the job.
+	Client string
 }
 
 // Submitter durably records new jobs and returns their job ids. It returns
@@ -41,6 +46,7 @@ const maxNZBUpload = 64 << 20
 // add serves addfile, addlocalfile, addurl and addid.
 func (a *API) add(w http.ResponseWriter, r *http.Request, mode string) {
 	s := Submission{
+		Client:   ClientName(r.UserAgent()),
 		Name:     r.FormValue("nzbname"),
 		Category: r.FormValue("cat"),
 		Password: r.FormValue("password"),
@@ -103,9 +109,6 @@ func (a *API) add(w http.ResponseWriter, r *http.Request, mode string) {
 		a.log.Error("sabapi: submit", "err", err)
 		writeErr(w, "could not add NZB: "+err.Error())
 		return
-	}
-	if a.o.OnAdded != nil {
-		a.o.OnAdded(r.Context(), ids, ClientName(r.UserAgent()))
 	}
 	if keyID := principalOf(r.Context()).KeyID; keyID != "" {
 		if err := a.o.Keys.RecordJobs(r.Context(), keyID, ids); err != nil {

@@ -143,3 +143,18 @@ func TestClientName(t *testing.T) {
 		}
 	}
 }
+
+// TestAddRecordsTheClientWithTheJob: the User-Agent's product is stored with
+// the job in the same write, not by a second call after the add.
+// Fails if the add handler stops passing the client to the submitter.
+func TestAddRecordsTheClientWithTheJob(t *testing.T) {
+	h := newHarness(t)
+	got := decode[addResp](t, h.upload("name", "a.nzb", testNZB, vals()))
+	if !got.Status || len(got.IDs) != 1 {
+		t.Fatalf("response %+v", got)
+	}
+	var client string
+	if err := h.st.Read().QueryRow(`SELECT client FROM job_client WHERE job_id = ?`, jobID(got.IDs[0])).Scan(&client); err != nil || client != "Go-http-client" {
+		t.Fatalf("client = %q, %v", client, err)
+	}
+}

@@ -27,7 +27,7 @@ type intakeSubmitter struct{ s *intake.Service }
 func (x intakeSubmitter) Submit(ctx context.Context, sub Submission) ([]string, error) {
 	ids, err := x.s.Submit(ctx, intake.Submission{
 		NZB: sub.NZB, Filename: sub.Filename, URL: sub.URL, Name: sub.Name, Category: sub.Category,
-		Password: sub.Password, Priority: sub.Priority, PostProcess: sub.PostProcess, AllowDuplicate: sub.AllowDuplicate,
+		Password: sub.Password, Priority: sub.Priority, PostProcess: sub.PostProcess, AllowDuplicate: sub.AllowDuplicate, Client: sub.Client,
 	})
 	var dup *intake.ErrDuplicate
 	if errors.As(err, &dup) || errors.Is(err, intake.ErrInvalid) || errors.Is(err, intake.ErrShuttingDown) {

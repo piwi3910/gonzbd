@@ -332,14 +332,20 @@ func (r *Repo) RecordClient(ctx context.Context, jobIDs []string, client string)
 	}
 	return r.s.Tx(ctx, func(tx *sql.Tx) error {
 		for _, id := range jobIDs {
-			if _, err := tx.ExecContext(ctx,
-				`INSERT INTO job_client(job_id, client) SELECT ?, ? WHERE EXISTS (SELECT 1 FROM jobs WHERE id = ?)
-				 ON CONFLICT(job_id) DO UPDATE SET client = excluded.client`, id, client, id); err != nil {
+			if err := recordClientTx(ctx, tx, id, client); err != nil {
 				return err
 			}
 		}
 		return nil
 	})
+}
+
+// recordClientTx notes the client of a job inside a transaction.
+func recordClientTx(ctx context.Context, tx *sql.Tx, id, client string) error {
+	_, err := tx.ExecContext(ctx,
+		`INSERT INTO job_client(job_id, client) SELECT ?, ? WHERE EXISTS (SELECT 1 FROM jobs WHERE id = ?)
+		 ON CONFLICT(job_id) DO UPDATE SET client = excluded.client`, id, client, id)
+	return err
 }
 
 // HistoryVersion fingerprints the job set: every transition appends a

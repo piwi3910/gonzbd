@@ -1,7 +1,6 @@
 package sabapi
 
 import (
-	"bytes"
 	"context"
 	"errors"
 	"fmt"
@@ -53,7 +52,7 @@ func (b *BasicSubmitter) Submit(ctx context.Context, s Submission) ([]string, er
 			return nil, &RejectedError{"cannot fetch NZB: " + err.Error()}
 		}
 	}
-	docs, err := nzb.Open(filename, bytes.NewReader(data))
+	docs, err := nzb.OpenBytes(filename, data)
 	if err != nil {
 		return nil, &RejectedError{"unsupported NZB: " + err.Error()}
 	}
@@ -99,7 +98,7 @@ func (b *BasicSubmitter) Submit(ctx context.Context, s Submission) ([]string, er
 
 	jobs, err := b.Jobs.SubmitBatch(ctx, []job.NewJob{{
 		Name: name, Category: jobCat, Password: pw, Priority: prio,
-		Bytes: docs[0].TotalBytes(), NZB: data,
+		Bytes: docs[0].TotalBytes(), NZB: data, Client: s.Client,
 	}})
 	if err != nil {
 		return nil, err

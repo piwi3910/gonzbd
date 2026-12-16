@@ -29,7 +29,7 @@ func ChoosePassword(j job.Job, nzbData []byte) (password, source string) {
 		return pw, SourceName
 	}
 	if len(nzbData) > 0 {
-		if docs, err := nzb.Open("", bytes.NewReader(nzbData)); err == nil {
+		if docs, err := nzb.OpenBytes("", nzbData); err == nil {
 			for _, d := range docs {
 				for _, pw := range d.Meta["password"] {
 					if pw = strings.TrimSpace(pw); pw != "" {

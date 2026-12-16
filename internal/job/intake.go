@@ -32,7 +32,7 @@ func (r *Repo) CreateFetching(ctx context.Context, n NewJob) (Job, error) {
 		if err != nil {
 			return err
 		}
-		if err := insertJob(ctx, tx, j, pos, nil); err != nil {
+		if err := insertJob(ctx, tx, j, pos, nil, n.Client); err != nil {
 			return err
 		}
 		for _, h := range [][2]string{{"", string(Submitted)}, {string(Submitted), string(FetchingNZB)}} {

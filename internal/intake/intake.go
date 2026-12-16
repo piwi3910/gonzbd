@@ -15,7 +15,6 @@
 package intake
 
 import (
-	"bytes"
 	"context"
 	"crypto/tls"
 	"errors"
@@ -69,6 +68,9 @@ type Submission struct {
 	// alone unless a sorter opts in. The GUI, the watched folder and RSS feeds
 	// leave it false.
 	ViaAPI bool
+	// Client names the tool that submitted this ("" when unknown); the job
+	// records it in the transaction that creates it.
+	Client string
 	// TrustHosts are host:port values (see HostPort) whose private addresses
 	// this URL's fetch may reach although url_fetch_allow_private is off: the
 	// host of the indexer a search result came from (GONZBD-201). Redirects to
@@ -465,7 +467,7 @@ func (s *Service) storeChecked(ctx context.Context, news []job.NewJob, skip []bo
 }
 
 // options resolves the category-derived fields of a new job.
-func (s *Service) options(ctx context.Context, sub Submission) (category, outputDir string, priority, pp int, err error) {
+func (s *Service) options(ctx context.Context, sub Submission, nzbCategories []string) (category, outputDir string, priority, pp int, err error) {
 	cat := categories.Category{PostProcess: categories.PPUnpackDelete}
 	category = strings.TrimSpace(sub.Category)
 	if s.o.Categories != nil {
@@ -473,7 +475,7 @@ func (s *Service) options(ctx context.Context, sub Submission) (category, output
 			// The submitted name, then the NZB's own category meta, resolve to a
 			// category by name and aliases (GONZBD-187); a job without either
 			// goes where a category's match names say.
-			names := append([]string{category}, nzbCategoryMeta(sub.NZB, sub.Filename)...)
+			names := append([]string{category}, nzbCategories...)
 			if c, ok := categories.Resolve(list, names...); ok {
 				category = c.Name
 			} else if category == "" {
@@ -582,7 +584,7 @@ func (s *Service) prepare(ctx context.Context, sub Submission) (job.NewJob, erro
 	if int64(len(sub.NZB)) > s.o.MaxNZBBytes {
 		return job.NewJob{}, &InputError{Title: "NZB too large: " + label, Detail: "limit is " + strconv.FormatInt(s.o.MaxNZBBytes, 10) + " bytes"}
 	}
-	docs, err := nzb.Open(sub.Filename, bytes.NewReader(sub.NZB))
+	docs, err := nzb.OpenBytes(sub.Filename, sub.NZB)
 	if err != nil {
 		return job.NewJob{}, &InputError{Title: "unsupported NZB: " + label, Detail: err.Error()}
 	}
@@ -590,7 +592,7 @@ func (s *Service) prepare(ctx context.Context, sub Submission) (job.NewJob, erro
 		// The stored blob is the upload itself, so it must hold one NZB.
 		return job.NewJob{}, &InputError{Title: "unsupported NZB: " + label, Detail: "archive holds " + strconv.Itoa(len(docs)) + " NZB files; upload them individually"}
 	}
-	category, dir, prio, pp, err := s.options(ctx, sub)
+	category, dir, prio, pp, err := s.options(ctx, sub, docs[0].Meta["category"])
 	if err != nil {
 		return job.NewJob{}, err
 	}
@@ -599,7 +601,7 @@ func (s *Service) prepare(ctx context.Context, sub Submission) (job.NewJob, erro
 		Name: name, Category: category, Password: pw, Priority: prio,
 		Bytes: docs[0].TotalBytes(), NZB: sub.NZB,
 		OutputDir: dir, PostProcess: &pp, NZBHash: HashNZB(docs[0]), StartPaused: sub.StartPaused,
-		ArchiveKey: sub.ArchiveKey, ViaAPI: sub.ViaAPI,
+		ArchiveKey: sub.ArchiveKey, ViaAPI: sub.ViaAPI, Client: sub.Client,
 	}, nil
 }
 
@@ -676,17 +678,4 @@ func urlName(u *url.URL) string {
 		}
 	}
 	return "NZB from URL"
-}
-
-// nzbCategoryMeta returns the "category" meta values of the NZB in data, nil
-// when there is none or it does not parse (prepare reports that).
-func nzbCategoryMeta(data []byte, filename string) []string {
-	if len(data) == 0 {
-		return nil
-	}
-	docs, err := nzb.Open(filename, bytes.NewReader(data))
-	if err != nil || len(docs) != 1 {
-		return nil
-	}
-	return docs[0].Meta["category"]
 }

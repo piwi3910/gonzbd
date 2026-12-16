@@ -963,12 +963,7 @@ func start(ctx context.Context, cfg config.Config, st *store.Store, srv *httpser
 		History:   sabapi.StoreHistory{St: st},
 		Submitter: sabSubmitter{a.intake},
 		OnCall:    func(client, version string, scope apikeys.Scope) { clientSeen.Seen(client, version, string(scope)) },
-		OnAdded: func(ctx context.Context, ids []string, client string) {
-			if err := jobs.RecordClient(ctx, ids, client); err != nil {
-				logger.Warn("recording the client of added jobs", "err", err)
-			}
-		},
-		Actor: authSvc.ActorFor, // GONZBD-241: a key a user owns acts for that user
+		Actor:     authSvc.ActorFor, // GONZBD-241: a key a user owns acts for that user
 		CategoryAllowed: func(ctx context.Context, category string) bool {
 			return a.intake.CheckCategory(ctx, category) == nil
 		},
@@ -1152,6 +1147,7 @@ func (x sabSubmitter) Submit(ctx context.Context, sub sabapi.Submission) ([]stri
 		NZB: sub.NZB, Filename: sub.Filename, URL: sub.URL, Name: sub.Name, Category: sub.Category,
 		Password: sub.Password, Priority: sub.Priority, PostProcess: sub.PostProcess, AllowDuplicate: sub.AllowDuplicate,
 		ViaAPI: true, // GONZBD-191: another tool added it
+		Client: sub.Client,
 	})
 	var dup *intake.ErrDuplicate
 	if errors.As(err, &dup) || errors.Is(err, intake.ErrInvalid) || errors.Is(err, intake.ErrShuttingDown) {
