@@ -161,7 +161,7 @@ network rate means articles are being thrown away (corrupt or duplicate).
 | `gonzbd_memory_in_use_bytes`       | gauge     | Part of the budget held by articles in flight or buffered.                                                                                                       |
 | `gonzbd_active_downloads`          | gauge     | Jobs downloading.                                                                                                                                                |
 | `gonzbd_storage_write_seconds`     | histogram | Latency of one article write into its file.                                                                                                                      |
-| `gonzbd_checkpoint_commit_seconds` | histogram | Latency of one progress checkpoint (file sync and database commit).                                                                                              |
+| `gonzbd_checkpoint_commit_seconds` | histogram | Latency of one progress checkpoint (file sync, one fsync per file or one `syncfs` for 16 or more files, and database commit).                                                                                              |
 
 A growing write backlog with a high `gonzbd_storage_write_seconds` points at
 storage; a high decode rate with an empty backlog points at the network.
