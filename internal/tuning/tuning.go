@@ -10,8 +10,12 @@
 //     the whole window. Windows without enough queued work, while downloads are
 //     paused, while a global bandwidth limit binds, or while the write queue
 //     backs up are discarded: no decision is made from them.
-//   - A server starts conservatively (4 connections, 2 for a fallback). From
-//     a cold start (no measured value persisted) it ramps like TCP slow start:
+//   - The package default is a conservative start (4 connections, 2 for a
+//     fallback); gonzbd serve sets Config.Start above any ceiling, so a primary
+//     starts at its ceiling and the tuner trims from there (a download lasts
+//     seconds, and the ramp below spent them at 4 connections). A server that
+//     starts below its ceiling and has no measured value persisted ramps like
+//     TCP slow start:
 //     it doubles while each step raises goodput roughly in proportion (at
 //     least RampGain, 60 %, of the proportional expectation), judged over the
 //     short RampWindow (3 s) so a job lasting seconds benefits. The first

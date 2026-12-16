@@ -49,6 +49,15 @@ type Cost struct {
 	Per      string // CostPerBlock or CostPerMonth
 }
 
+// DefaultPipelineDepth is the pipeline depth of a server added without one:
+// the most BODY requests outstanding on a connection. A connection that waits
+// for each reply before asking for the next is idle for a round trip per
+// article, so on a provider that is not next door a deeper pipeline is the
+// larger share of the speed (bytes in flight = connections x depth x article
+// size). A server that does not take pipelining is detected and falls back to
+// depth 1 by itself (nntp.Pool).
+const DefaultPipelineDepth = 8
+
 // Server is one configured Usenet server.
 type Server struct {
 	ID            string
@@ -149,7 +158,7 @@ func (s *Server) normalize() error {
 		return bad("max_conns", "at least one connection is required")
 	}
 	if s.PipelineDepth == 0 {
-		s.PipelineDepth = 1
+		s.PipelineDepth = DefaultPipelineDepth
 	}
 	if s.PipelineDepth < 1 {
 		return bad("pipeline_depth", "the pipeline depth must be at least 1")

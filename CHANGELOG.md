@@ -96,6 +96,16 @@ All notable changes to gonzbd are recorded here. The format follows
   so the worker process does not add to them. Benchmark, same scenarios and hardware, medians of 6
   against the previous build: par2-repair peak memory 60 to 47 MiB, rar-extract 42 to 38, healthy
   30 to 29, wall time and CPU unchanged.
+- Faster start of a download. A server now begins at its connection ceiling instead of 4
+  connections that doubled every 3 s, so a download lasting seconds no longer spends its first
+  seconds below the speed the server allows; the tuner trims a count the goodput does not need,
+  as before (fallback servers still start at 2 and are raised when the primaries lack articles).
+  A job that is queued starts at once instead of at the next 250 ms poll of the scheduler.
+- The pipeline depth of a server added without one is 8 requests per connection (it was 1; the
+  Add server form proposes 8). Bytes in flight are connections x depth x article size, so on a
+  provider that is not next door the depth sets the speed (`BenchmarkHighLatencyDepth`, 80 ms:
+  depth 2 to 8 is 2.6 times faster). A server that does not take pipelining still falls back to
+  depth 1 by itself. Servers that were configured keep their depth.
 
 - Faster job admission. The scheduler used to look at the queue every 250 ms, so with one job at
   a time each job waited up to a quarter second after the one before it released its place, and a
