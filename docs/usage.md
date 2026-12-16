@@ -1,7 +1,22 @@
 # Using gonzbd
 
-A tour of the web interface and the features behind it. Every screen is also
-reachable from the command menu and the keyboard shortcuts.
+A tour of the web interface and the features behind it. This is a guide: each
+section says what a screen or setting does and points to the page that holds
+the detail. Every screen is also reachable from the command menu (Ctrl or Cmd+K)
+and the keyboard shortcuts (press `?` for the list: add an NZB, pause or resume
+everything, move through the queue and history, go to a screen).
+
+The interface is in English or Dutch. It follows the browser unless you choose
+a language under **Settings, General, Language**; see
+[Translations](translations.md).
+
+## Dashboard
+
+The Dashboard shows the speed, the queue, the servers, storage, post-processing
+and the likely **bottleneck** (network, decode, disk or CPU) at a glance.
+**Customize** lets you drag the cards, choose their width and hide or add
+cards; **Reset to default** brings the standard layout back. The phone layout has
+its own dashboard and a bottom navigation bar ([Phone and desktop app](mobile.md)).
 
 ## Queue and jobs
 
@@ -11,14 +26,30 @@ time left. You can pause and resume jobs or the whole queue, change priority
 A job added while the same release is already queued or in history can be
 flagged as a duplicate; the Add NZB dialog also shows a similar release (the
 same episode or movie in another quality) with the original, a link to it and
-the duplicate action that will apply to the new job. A pre-download **health check** estimates from a few
-articles whether a job can be completed.
+the duplicate action that will apply to the new job. A pre-download **health
+check** estimates from a few articles whether a job can be completed. Add NZB and
+the details of a queued job also give a **completion forecast** (likely,
+doubtful or unlikely, with reasons); a queued job whose forecast is doubtful or
+unlikely carries a small badge in the queue ([Forecast and ranking](forecast-and-ranking.md)).
+
+When several users share one gonzbd, the queue shows each user's own jobs (an
+admin sees all, and can filter by owner), a job's place in the start order, and
+why a job is held back by a user's download allowance ([Users](users.md)).
 
 Open a job to see its files, per-server article counts, log, and an
 explanation of its state (for example why it waits: a paused queue, a schedule,
 or free space below the floor). Jobs with a password-protected archive take
 the password in the job's details or in the NZB's metadata; failed jobs can be
-retried.
+retried. A job's **Play** card plays its media files while they download, once
+direct unpack has finished them, and after completion, in the browser or an
+external player ([Streaming](streaming.md)).
+
+A job that gonzbd itself holds (it needs a password, is a possible duplicate,
+has an unwanted file, failed the health check, waits for disk space or has used
+up a download allowance) says why on its page and in the queue, and sends a
+**Job held** notification once ([Notifications](notifications.md#held-jobs)).
+A failed job shows its title and a precise reason from a closed set of codes
+([Troubleshooting](troubleshooting.md)).
 
 ## Status in the tab and on the app icon
 
@@ -56,9 +87,20 @@ icon come back at once. Viewers see it too.
 - the **watched folder** (`GONZBD_WATCH_DIR`): drop `.nzb` files into it; a
   sub-folder name selects the category; handled files move to `.processed/` or
   `.failed/` ([Configuration](configuration.md)),
+- **RSS feeds** ([RSS feeds](rss.md)) and the **Search** page, which searches
+  your Newznab indexers and sends a result to the queue ([Indexers and
+  search](indexers.md)),
 - the **SABnzbd-compatible API**, used by Sonarr, Radarr and similar tools
   ([Sonarr and Radarr](sonarr-radarr.md)),
-- the native API (`POST /api/v1/jobs`, see [API](api.md)).
+- the native API (`POST /api/v1/jobs`, see [API](api.md)),
+- the **share sheet** of a phone with the installed app: share an NZB file or a
+  link and Add download opens with it filled in, and nothing is added until you
+  confirm (Android Chrome, desktop Chrome and Edge; on iOS a bookmarklet does
+  the same, see [Phone and desktop app](mobile.md)),
+- the **browser extension** for Chrome, Edge and Firefox: right-click a link and
+  choose Download with gonzbd ([Browser extension](browser-extension.md)),
+- the **MCP server** is read-only: an assistant can look, not add
+  ([MCP server](mcp.md)).
 
 A zip, 7z or rar that holds several NZBs, dropped in the watched folder or
 uploaded, becomes one job per NZB, named after the NZB file (folders inside the
@@ -155,7 +197,7 @@ level of post-processing is set per category or job.
   the job's own password sources (the submission, the job name, the NZB meta
   tag). The number tried per archive is bounded (10 by default) and the list
   is a secret that only admins can read.
-- **Password list sources.** Lists of archive passwords that gonzbd fetches
+- **Password list sources.** Up to 20 lists of archive passwords that gonzbd fetches
   for you and refreshes on a schedule; see
   [Password list sources](#password-list-sources) below.
 - **Unwanted extensions.** A block or allow list of extensions (with `*` and
@@ -232,21 +274,39 @@ change the sources, no answer of the API, no log line, no diagnostics file and
 no MCP answer holds them, and an encrypted backup carries them
 ([Backup](backup.md)). Masking in the screen is not encryption.
 
-## Categories
+## Categories and sorting
 
 A category has a destination folder inside the complete directory, a default
 priority and a post-processing level. Create one per app (for example `tv`,
 `movies`). Jobs without a category use the default; unknown names fall back
-to the default.
+to the default. A category can also have **aliases** (with `*` and `?`
+wildcards, matched case-insensitively): a category name a client sends, or an
+NZB's category tag, that matches an alias files the job in that category. The
+exact category name wins, then the first category in order with a matching
+alias. **Settings, Storage and categories** holds the folders, the categories
+and the destinations; every path field has a Browse button for the server's
+folders.
+
+**Settings, Sorting** (off by default) places and renames the files of a
+finished job as SABnzbd 4.x sorters do: a sorter names the categories and
+kinds of release (TV episode, dated episode, movie, other) it is for, a
+minimum file size and a format such as `%sn/Season %s/%sn - S%0sE%0e.%ext`.
+The first enabled sorter that fits places the files below the category's
+folder; nothing is overwritten, and a name that is taken gets a number. The
+pane previews the path of a sample name and the sorter that took it. A job that
+another tool added through an API key is left alone unless the sorter has
+"Also sort jobs added through the API".
 
 ## History
 
 History lists finished jobs with status, size, time taken and the output path.
-Filter, search, retry failed jobs (the notice says how many articles are kept
-from the earlier run and how many will download, or that everything downloads
-again), delete entries (optionally with their
-files) and export to CSV. Retention can be set so history does not grow without
-bound. Statistics (volume per day, per server and category, durations,
+Filter (including by failure reason and by owner), search, retry failed jobs
+(the notice says how many articles are kept from the earlier run and how many
+will download, or that everything downloads again), **Mark as completed** (turns
+a failed job into a completed one by hand; its files stay as they are), delete
+entries (optionally with their files) and export to CSV. Retention can be set so
+history does not grow without bound, and an **Archive** view holds finished
+jobs older than the age you set under Settings, Downloads. Statistics (volume per day, per server and category, durations,
 failures, a heat map) are on the **Statistics** screen.
 
 ## CPU and memory in the header
@@ -293,8 +353,31 @@ sets one.
 (KiB/s, MiB/s, GiB/s) or in bits (Kbit/s, Mbit/s, Gbit/s), whichever your line
 is sold in. It is your own preference, saved as soon as you change it, and
 does not change anyone else's view. A new installation starts with bits
-(Mbit/s); an installation set up before version 0.8.1 keeps bytes for every
-user who has not chosen.
+(Mbit/s); an installation that already existed when version 0.9.0 was installed keeps
+bytes for every user who has not chosen.
+
+## Download settings
+
+**Settings, Downloads** holds:
+
+- **Bandwidth limit**: the most all downloads together may use (0 is no limit);
+  a schedule rule or the pause button changes it for a while.
+- **When a download is cancelled**: keep or delete the files already
+  downloaded, when the cancel request does not choose. Finished downloads are
+  never touched.
+- **Hold back very new posts** (propagation delay, minutes, 0 holds nothing): a
+  job whose newest article is younger waits so every server has it; Force
+  priority and Force start skip the wait.
+- **Jobs downloaded at once** (1 to 8, 1 by default): only jobs that use
+  connections count, a job that has taken no article for a few seconds is
+  stalled and stops counting, and the next job also starts by itself when a
+  server's connections sit idle for a few seconds.
+- **Fail jobs that cannot complete** (on by default): a job whose missing
+  articles exceed what its recovery data can repair is stopped at once with the
+  reason `download.cannot_complete`; up to 5 missing articles never stop a job.
+- **History retention**: keep entries for a number of days and at most a number
+  of entries (0 keeps everything), and move finished jobs older than a set age
+  to the history **archive** (off by default).
 
 ## RSS feeds
 
@@ -305,32 +388,89 @@ can be imported. See [RSS feeds](rss.md).
 
 ## Servers and tuning
 
-**Servers** holds your providers with priorities, connection ceilings, TLS
-and a login test. Adaptive tuning adjusts the number of connections it really
-uses and pipeline depth per server within the ceiling you set, shows what it
-changed and can undo it. Missing articles fall back to the next server.
+**Servers** holds your providers with priorities, connection ceilings, TLS and a
+login test. Missing articles fall back to the next server. A server is
+**required** (downloads pause while it is unreachable) or **optional** (skipped
+for a back-off period after repeated connection failures). Adaptive tuning
+adjusts the number of connections it really uses and pipeline depth per server
+within the ceiling you set, shows what it changed and can undo it. A server
+added without a pipeline depth gets 8 requests per connection.
+
+**Alternative addresses.** A server can have more than one address (host and
+port, TLS on or off, an optional label such as US or EU) of the same account,
+instead of several server entries: one login, one connection ceiling and one
+shared account allowance for all of them, also while connections move between
+them. **Failover** uses the first healthy address and moves on when it fails or
+does clearly worse, returning once probes on the first keep succeeding. **Load
+balance** spreads connections over the healthy addresses by what each delivers
+and how often it errs. An article one address reports missing is not asked of
+the others unless you mark them as holding different articles. **Test
+connection** checks every address. With "Let tuning reorder the addresses" on (the
+default), tuning moves an address to the front after it has been steadily better
+over at least 15 minutes; each move lists its numbers and has Undo, which also
+locks the order. Statistics, the server replies and Prometheus say which
+address served what.
+
+**Provider hours.** From the hourly statistics of the last 4 weeks gonzbd marks
+the weekdays and hours (in the schedule's time zone) in which a server is
+clearly slower or fails more. Per server the mode is **Off**, **Suggest only**
+(the default: the map is shown, nothing changes) or **Apply** (in a bad hour the
+server drops in priority for new articles, or is held when you allow that; a
+server is never held when no other server could take its articles). The server's
+card shows a weekday-by-hour map with the numbers, the changes with Undo, and
+can turn a marked hour into a scheduler rule. It needs about 3 weeks of data
+before it marks anything.
+
+**Server replies.** The server's card lists the error replies the provider sent
+(for example a 451 takedown, a login refusal or a "too many connections"), with
+what each means, the count in the last hour and since start, and when it was
+last seen. A 451 or 411 reply counts as an article that is not there, not as a
+server failure.
+
+**Rank servers by success** (off by default) orders the servers of the same
+priority tier and role by measured success. See
+[Forecast and ranking](forecast-and-ranking.md).
 
 ## Notifications
 
 Under **Settings, Notifications** there are 26 kinds of channel (chat,
-push, email, Home Assistant and Kodi messages, and Apprise) and a notification
-log that shows every event with each delivery attempt and its result, with a
-resend for a failed one. **Settings, 3rd-party integrations** connects Sonarr, Radarr,
+push, email, Home Assistant and Kodi messages, and Apprise), quota alerts for
+servers with a quota, and a notification log that shows every event with each
+delivery attempt and its result, with a resend for a failed one. **Settings, 3rd-party integrations** connects Sonarr, Radarr,
 Lidarr, Readarr, Plex, Jellyfin, Emby, Kodi, Home Assistant and custom webhooks,
 with the action each runs on which trigger, a test and a delivery history (see
 [3rd-party integrations](integrations.md)); **Settings, Phone and desktop app** holds
-web push, the install code and quiet hours; **Settings, Metrics** turns the
-Prometheus endpoint on. See [Notifications](notifications.md). The activity
+web push (its notifications for a failed job, a finished job, a paused queue and
+a held job carry buttons such as Retry, Resume or Open), the install code and
+quiet hours; **Settings, Metrics** turns the
+Prometheus endpoint on. Settings, 3rd-party integrations also holds Prowlarr
+(sync its indexers into gonzbd, or search through it) and MQTT with Home
+Assistant discovery for dashboards and widgets ([MQTT and widgets](mqtt-widgets.md)). See [Notifications](notifications.md). The activity
 log records what happened.
 
 ## Users, sign-in and API access
 
 **Settings, API access** holds the main and NZB-only keys, the per-app keys
-with scopes and the path mapping for the apps that use the SABnzbd API.
+with scopes (including `stream` for players and `mcp`), the path mapping for
+the apps that use the SABnzbd API, and the switch of the read-only
+[MCP server](mcp.md).
 **Settings, Users** holds admins, users (who add and manage their own downloads
 in the categories allowed to them) and viewers, passwords, TOTP, passkeys and
 kiosk users with a token only: see [Users and API keys](users.md) and
-[Security](security.md).
+[Security](security.md). An admin can give a user a **download allowance**
+(bytes per day, week or month, a limit of jobs at once and a priority weight);
+a job that would go past it waits in the queue with the reason and renewal
+time, and the user is told once.
+
+## Plugins and apps
+
+**Settings, Plugins** lists plugins (JavaScript, WebAssembly or remote HTTP
+services) with their state, source and signature, installs them from a file, a
+catalogue or a manifest address, and shows what each asks for before it is
+approved. A plugin can add menu entries, pages and panels. See
+[Plugins](plugins.md). The installed phone and desktop app is covered in
+[Phone and desktop app](mobile.md), the extension in
+[Browser extension](browser-extension.md).
 
 ## Backup and restore
 
@@ -343,6 +483,13 @@ restore`. Secrets are in a separately encrypted part. See
 
 The **Diagnostics** screen shows the likely limit of the current download
 (network, decode, disk, CPU), per-stage figures, a small built-in benchmark
-and a redacted support bundle you can attach to a bug report. Logs are
+and a redacted support bundle you can attach to a bug report. **System health**
+checks the setup (no usable server, servers without TLS, folders that cannot be
+written or write slowly, the incomplete and complete folders on different
+filesystems, too few connections for the measured line, a clock that differs
+from a news server) with a plain explanation and a link to the setting, and the
+dashboard shows a badge while a check is at warning or error. **Speed tests**
+for one server, the disks and the network run on request, one at a time and
+cancellable. Logs are
 available live in the UI and as JSON lines on stderr. Prometheus metrics and a
 Grafana dashboard are described in [Metrics and logs](metrics.md).

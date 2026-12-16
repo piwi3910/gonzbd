@@ -27,7 +27,7 @@ the native API and the SABnzbd API. Each credential is rate limited like the res
 most 8 requests run at once.
 
 A request with an `Origin` header is refused (`403`) unless the origin is this host or one of the
-trusted origins (see `trusted_origins` in the configuration): that is the DNS-rebinding check the
+trusted origins (`trusted_origins` in the configuration, or `GONZBD_TRUSTED_ORIGINS`): that is the DNS-rebinding check the
 transport requires. Clients that are not browsers send no `Origin` and pass.
 
 Generic client entry:
@@ -63,13 +63,15 @@ stdio to this address, or use a client that supports remote servers with headers
 
 Every tool carries `readOnlyHint: true` (and `destructiveHint: false`).
 
-| Tool                | What it reads                                                                                                                                                                               |
-| ------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `get_server_status` | paused state, bandwidth limit, speed, jobs queued and running, free disk space                                                                                                              |
-| `list_queue`        | the queue; filters `state`, `q`, `category`, `sort`; paging `limit` (1 to 100), `offset`                                                                                                    |
-| `list_history`      | finished jobs; filters `outcome`, `code`, `q`, `category`, `from`, `to`, `sort`, `archived`; paging                                                                                         |
-| `get_job`           | one job by id: state, transitions, folders, source host, progress, and the playable media files (`stream_files`: name, size, downloaded bytes, state; never a link); never a password       |
-| `explain_job`       | why a job waits, runs at its speed or failed: the queue explanation, the failure reason code (see [troubleshooting](troubleshooting.md)) with its parameters and text, the last transitions |
+| Tool                | What it reads                                                                                                                                                                                                                          |
+| ------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `get_server_status` | paused state, bandwidth limit, speed, jobs queued and running, free disk space                                                                                                                                                         |
+| `list_queue`        | the queue; filters `state`, `q`, `category`, `sort`; paging `limit` (1 to 100), `offset`                                                                                                                                               |
+| `list_history`      | finished jobs; filters `outcome`, `code`, `q`, `category`, `from`, `to`, `sort`, `archived`; paging                                                                                                                                    |
+| `get_job`           | one job by id: state, transitions, folders, source host, progress, and the playable media files (`stream_files`: `name`, `size`, `ready_bytes`, `state`, `content_type`, `kind`, `playable`, `source`; never a link); never a password |
+| `explain_job`       | why a job waits, runs at its speed or failed: the queue explanation, the failure reason code (see [troubleshooting](troubleshooting.md)) with its parameters and text, the last transitions                                            |
+
+A personal token of a user with the **user** role shows that user's own jobs only, as in the rest of the API.
 
 The tools read the same data as the native API (`/api/v1/queue`, `/history`, `/jobs/{id}`,
 `/jobs/{id}/explain`, `/status`, `/storage`), through the server's own handlers. A tool can issue

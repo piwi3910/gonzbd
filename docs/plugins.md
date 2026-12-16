@@ -84,7 +84,7 @@ plugin wrote and what gonzbd recorded about it.
 
 Install from the dialog under Settings > Plugins > Install plugin. It never installs
 on its first step: the package is downloaded or read, checked and parked for 15
-minutes, and you are shown **what it asks for** (capabilities, hosts, hooks and the
+minutes (at most 8 packages wait at once), and you are shown **what it asks for** (capabilities, hosts, hooks and the
 interface slots it adds) and **how its signature fared**. You approve that, and for a
 package that is not verified you confirm that, and only then are the files put in
 place. There are three ways in:
@@ -174,7 +174,7 @@ inside it.
 ```
 
 gonzbd checks a signature against its **trusted keys**: the first-party key, which is
-built into gonzbd and cannot be removed, and the keys you add under Settings >
+built into gonzbd and cannot be removed, and the keys you add (at most 32) under Settings >
 Plugins > Trusted keys (or `POST /api/v1/plugin-trust-keys`). The outcome is one of:
 
 | Outcome     | What it means                                                                                       | What you are asked                            |
@@ -281,7 +281,9 @@ carries no plugin files, and restoring it leaves the plugin folder alone.
 
 The shapes are in [`api/openapi.yaml`](https://github.com/piwi3910/gonzbd/blob/main/api/openapi.yaml).
 Errors carry a stable `reason`: `approval_required`, `unsigned_confirm_required`,
-`bad_signature`, `checksum_mismatch`, `invalid_package`, `update_failed`. Staging,
+`bad_signature`, `checksum_mismatch`, `invalid_package`, `update_failed`,
+`confirm_required` (a removal without `?confirm=true`) and `no_source` (an
+update of a plugin that has no source address). Staging,
 installing, updating, removing, enabling, disabling, key changes and trusted key
 changes are written to the audit log.
 
@@ -308,21 +310,24 @@ changes are written to the audit log.
 
 | Field                            | Meaning                                                                                                                                                                    |
 | -------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `id`                             | 2 to 40 characters: lower-case letters, digits, hyphens. Must be the folder's name.                                                                                        |
-| `name`, `version`, `description` | For people. The version looks like `1.2.3`.                                                                                                                                |
+| `id`                             | 2 to 40 characters: lower-case letters, digits, hyphens, starting with a letter or digit. Must be the folder's name.                                                       |
+| `name`, `version`, `description` | For people. `name` is 1 to 80 characters, `description` at most 500. The version looks like `1.2.3`.                                                                       |
 | `kind`                           | `js`, `wasm` or `remote`.                                                                                                                                                  |
 | `entry`                          | `js`, `wasm`: a `.js` or `.wasm` file inside the folder (a link that leaves the folder is refused). `remote`: the `http://` or `https://` URL events are posted to.        |
 | `capabilities`                   | What the plugin may do, see below. Anything not listed is refused.                                                                                                         |
 | `hooks`                          | The events it subscribes to. Needs the `events` capability.                                                                                                                |
-| `hosts`                          | The allow-list of its HTTP calls. A `remote` plugin's entry host must be listed too.                                                                                       |
+| `hosts`                          | The allow-list of its HTTP calls, at most 32 entries. A `remote` plugin's entry host must be listed too.                                                                   |
 | `min_gonzbd`                     | The oldest gonzbd that works with it. A plugin that needs a newer gonzbd is listed as unusable.                                                                            |
 | `limits`                         | `timeout_ms` (1 to 10000, default 2000) and `memory_mb` (4 to 256, default 32). They can lower the defaults for a plugin that needs less, or raise them up to the maximum. |
 | `settings`                       | The plugin's settings form, see [the settings form](#the-settings-form). `{}` is a form without fields.                                                                    |
 | `ui`                             | Menu entries, pages and panels, see [the interface of a plugin](#the-interface-of-a-plugin). Needs the `ui` capability.                                                    |
 
 A manifest with an unknown field, an unknown capability or hook, hooks without
-`events`, `http` without `hosts`, or limits past the maximum is refused: a typo
-must not silently change what a plugin may do.
+`events`, `http` without `hosts`, `hosts` without `http` (a `remote` plugin excepted), a
+`files` capability on a `remote` plugin or without the
+`postprocess.before_publish` hook, a settings form without `kv`, or limits past
+the maximum is refused: a typo must not silently change what a plugin may do.
+At most 64 plugin folders are read.
 
 ## Capabilities
 
@@ -432,6 +437,11 @@ job came from: `source_host`, the host the NZB was fetched from (never the addre
 an indexer's key), and `meta`, the meta tags of the NZB's head by lower-case name (at most 20 names
 with a few short values each; a name that says it holds a password, key or token is left out).
 
+One invocation may make at most 64 host calls (8 of them `http.fetch`); arguments
+are limited to 512 KiB, a result to 2 MiB and a hook's reply to 64 KiB. At
+`postprocess.before_publish`, `job.change` cannot set `fail`: the job fails
+through the reply of the hook.
+
 A refused or failed call carries a stable `code`: `capability_denied`,
 `bad_request`, `not_found`, `limit`, `host_denied` or `failed`.
 
@@ -534,7 +544,7 @@ uses it.
 outbound proxy setting. An entry is a host name, `*.example.com` for every
 sub-domain, an address, optionally with `:port` (without one, any port). Anything
 else is refused (`host_denied`), including a redirect to a host that is not
-listed. A **private, loopback or link-local address** (the home network, the
+listed (at most 3 redirects are followed). A **private, loopback or link-local address** (the home network, the
 machine itself, the cloud metadata address) is reachable only when the entry
 names that host or address itself; a wildcard never reaches one, even when a name
 under it resolves there. The address is checked at connection time, so a name
@@ -605,7 +615,7 @@ anywhere else.
 | ----------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | `ui.dir`    | The folder of the plugin that is served, default `ui`. It must be a folder below the plugin's own: the manifest, the entry and everything beside it stay out of reach.                                                                                                                   |
 | `ui.menu`   | At most 8 entries: `id`, `icon`, `label` and the `page` it opens. The icon is one of `puzzle`, `plug`, `star`, `bell`, `chart-column`, `list`, `folder`, `tag`, `wrench`, `globe`, `rss`, `search`, `calendar-clock`, `activity`, `zap`, `shield`, `link`, `flag`, `bookmark`, `layers`. |
-| `ui.pages`  | At most 16: `id`, `title` and the `entry`, an `.html` file inside `ui.dir`.                                                                                                                                                                                                              |
+| `ui.pages`  | At most 16: `id`, `title` and the `entry`, an `.html` file inside `ui.dir`. A file served from `ui.dir` is at most 8 MiB.                                                                                                                                                                |
 | `ui.panels` | At most 8: `id`, `slot`, `title`, `entry` and the starting `height` (80 to 800 pixels, default 200). A panel can ask for another height with `resize`.                                                                                                                                   |
 
 A `label` or `title` is a text for each locale (`en`, `nl`, `pt-BR`). English is required and is what

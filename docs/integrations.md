@@ -274,9 +274,8 @@ gonzbd covers these with typed integrations instead of scripts, and keeps
 messages (chat, push, email) in [notifications](notifications.md). Not built,
 because their API needs a login session, an OAuth app or could not be verified
 against a primary source: Synology, Unraid, Tautulli (it only observes Plex),
-Notifiarr's pass-through. Autoscan (archived), Audiobookshelf, Komga, Kavita and
-Navidrome have a one-request scan call and are good candidates for later; the
-custom webhook reaches any of them now.
+Notifiarr's pass-through. For any other app with an HTTP call, use the custom
+webhook.
 
 ## Moved from notifications
 

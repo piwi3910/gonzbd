@@ -98,11 +98,10 @@ each channel is built from the schema the API serves in `types` of
 
 ### Home and media
 
-| Channel              | Settings                                                                       | Provider documentation                                                              |
-| -------------------- | ------------------------------------------------------------------------------ | ----------------------------------------------------------------------------------- |
-| Home Assistant       | Home Assistant URL; Long-lived access token (secret); Notify service, optional | <https://developers.home-assistant.io/docs/api/rest/#post-apiservicesdomainservice> |
-| Kodi                 | Kodi web server URL; Username, optional; Password (secret), optional           | <https://kodi.wiki/view/JSON-RPC_API/v12#GUI.ShowNotification>                      |
-| Plex library refresh | yes                                                                            | no                                                                                  | NotifyPlex | no: an [integration](integrations.md), it makes the app do something |
+| Channel        | Settings                                                                       | Provider documentation                                                              |
+| -------------- | ------------------------------------------------------------------------------ | ----------------------------------------------------------------------------------- |
+| Home Assistant | Home Assistant URL; Long-lived access token (secret); Notify service, optional | <https://developers.home-assistant.io/docs/api/rest/#post-apiservicesdomainservice> |
+| Kodi           | Kodi web server URL; Username, optional; Password (secret), optional           | <https://kodi.wiki/view/JSON-RPC_API/v12#GUI.ShowNotification>                      |
 
 ### Other
 
@@ -120,12 +119,14 @@ on-screen message stays here.
 
 ## Events
 
-A channel receives the events you tick: **Job added**, **Job failed**, **Job
-held**, **Job completed**, **Disk below threshold**, **Server down**, **Server quota**,
-**Queue finished**, **Update available** and **Backup upload failed** (a backup could
-not be copied to a remote destination, see
-[Remote destinations](backup.md#remote-destinations); sent once for each backup). Webhooks and web push list the same
-events (webhook event key `quota.low` for **Server quota**).
+A channel receives the events you tick: **Job failed**, **Job held**, **Job
+completed**, **Disk below threshold**, **Server down**, **Server quota**,
+**Queue finished**, **Queue paused**, **Queue resumed**, **Update available**
+and **Backup upload failed** (a backup could not be copied to a remote
+destination, see [Remote destinations](backup.md#remote-destinations); sent once
+for each backup). **Job added** (`job.added`) exists for webhooks only. Webhooks
+and web push list the same events (webhook event key `quota.low` for **Server
+quota**).
 
 ### Held jobs
 
@@ -144,16 +145,16 @@ only, in its own message or its own summary. A hold that lifts itself (a full di
 announced once in 30 minutes for the same job, so a disk that fills and empties around its margin
 does not send a message at every swing.
 
-| Reason                               | Where it comes from                                                                      | Resume on the push | Why                                                                                                                   |
-| ------------------------------------ | ---------------------------------------------------------------------------------------- | ------------------ | --------------------------------------------------------------------------------------------------------------------- |
-| Password needed (`encrypted`)        | An archive no password opens, with "Encrypted archives" set to pause                     | yes                | Resuming retries with the passwords known by then. With no new one the job is held again. Nothing is lost.            |
-| Possible duplicate (`duplicate`)     | The duplicate setting is "pause", for you to check                                       | yes                | You asked to check by hand, and resuming downloads the job as asked.                                                  |
-| Unwanted file (`unwanted`)           | A file the unwanted extension list refuses, at intake or in the archive, set to pause    | no, Open only      | Resuming accepts a file your own list refuses. Decide with the file name in view.                                     |
-| Incomplete on the servers (`health`) | The health check on intake found too few articles, with the action set to pause          | no, Open only      | Downloading it anyway is a decision to make with the figures in view; the job page shows them.                        |
-| Disk full (`disk_full`)              | The job waits for space (`waiting_for_space`), while downloading or copying the output   | no, Open only      | The job goes on by itself when there is room. A button cannot make room, and must not override the free-space margin. |
-| Quota reached (`quota`)              | A user's download allowance holds the job back (see [Users](users.md))                   | no, Open only      | Resuming would download past an allowance you set.                                                                    |
-| Backup copy waiting (`backup`)       | A backup copy of a duplicate waits for its original                                      | not announced      | It waits on purpose and returns to the queue by itself if the original fails.                                         |
-| Any kind that is not in this table   |                                                                                          | no, Open only      | A new reason offers Resume only after it was decided here, in `HoldReasons`.                                          |
+| Reason                               | Where it comes from                                                                    | Resume on the push | Why                                                                                                                   |
+| ------------------------------------ | -------------------------------------------------------------------------------------- | ------------------ | --------------------------------------------------------------------------------------------------------------------- |
+| Password needed (`encrypted`)        | An archive no password opens, with "Encrypted archives" set to pause                   | yes                | Resuming retries with the passwords known by then. With no new one the job is held again. Nothing is lost.            |
+| Possible duplicate (`duplicate`)     | The duplicate setting is "pause", for you to check                                     | yes                | You asked to check by hand, and resuming downloads the job as asked.                                                  |
+| Unwanted file (`unwanted`)           | A file the unwanted extension list refuses, at intake or in the archive, set to pause  | no, Open only      | Resuming accepts a file your own list refuses. Decide with the file name in view.                                     |
+| Incomplete on the servers (`health`) | The health check on intake found too few articles, with the action set to pause        | no, Open only      | Downloading it anyway is a decision to make with the figures in view; the job page shows them.                        |
+| Disk full (`disk_full`)              | The job waits for space (`waiting_for_space`), while downloading or copying the output | no, Open only      | The job goes on by itself when there is room. A button cannot make room, and must not override the free-space margin. |
+| Quota reached (`quota`)              | A user's download allowance holds the job back (see [Users](users.md))                 | no, Open only      | Resuming would download past an allowance you set.                                                                    |
+| Backup copy waiting (`backup`)       | A backup copy of a duplicate waits for its original                                    | not announced      | It waits on purpose and returns to the queue by itself if the original fails.                                         |
+| Any kind that is not in this table   |                                                                                        | no, Open only      | A new reason offers Resume only after it was decided here, in `HoldReasons`.                                          |
 
 The table is `HoldReasons` in `internal/notify/held.go`, and a test fails when a hold kind of the job
 store is missing from it. A job paused by a plugin at `job.added` carries no reason, so it is not a

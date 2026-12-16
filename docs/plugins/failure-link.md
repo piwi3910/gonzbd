@@ -13,6 +13,7 @@ report the release, look for another copy, or check whether the indexer has it r
 | Hook           | `job.failed`                                        |
 | Interface      | a panel in `history-detail` and in `job-detail`     |
 | Network access | none: the page is opened by your browser on a click |
+| Limits         | 3000 ms and 32 MB per call                          |
 
 It shows what a plugin can do that a setting cannot: it adds a panel to gonzbd's own screens, and
 the link is made from what you tell it about your indexers.
@@ -53,7 +54,7 @@ the indexer is not known and what to set.
 | NZB tags that name the indexer  | Meta tags of the NZB's head, tried in order. Default `indexer`.                                                                                                                                                                                                  |
 | Link to the indexer's home page | On by default.                                                                                                                                                                                                                                                   |
 
-An entry that is not `host = https://...` is ignored and reported in the plugin's log. Example:
+The form takes at most 100 pages and 10 tags. An entry that is not `host = https://...` is ignored and reported in the plugin's log. Example:
 
 ```text
 indexer.example = https://indexer.example/search?q={name}
