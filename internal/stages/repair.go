@@ -9,6 +9,7 @@ import (
 	"io"
 	"os"
 	"path/filepath"
+	"time"
 
 	"github.com/piwi3910/gonzbd/internal/gf16"
 	"github.com/piwi3910/gonzbd/internal/par2"
@@ -21,6 +22,9 @@ type RepairTask struct {
 	Dir        string       `json:"dir"`
 	VerifyOnly bool         `json:"verify_only,omitempty"`
 	Report     *par2.Report `json:"report,omitempty"` // a VerifyOnly result to repair from, skipping a second read
+	// Hint is what the download's inline verification decided per slice: the
+	// verify then reads only the slices it could not decide (par2.VerifyHint).
+	Hint *par2.InlineReport `json:"hint,omitempty"`
 }
 
 // RepairOutcome is what a repair worker reports back.
@@ -63,23 +67,31 @@ func repairHandler(ctx context.Context, raw json.RawMessage, emit worker.Emitter
 	if t.Dir == "" {
 		return nil, errors.New("repair: task needs a directory")
 	}
+	t0 := time.Now()
 	set, err := par2.ParseDir(t.Dir)
 	if err != nil {
 		return RepairOutcome{Reason: "bad_par2"}, fmt.Errorf("the PAR2 files cannot be used: %w", err)
 	}
+	emit.Log(fmt.Sprintf("parsed the PAR2 files: %d ms", time.Since(t0).Milliseconds()))
 	out := RepairOutcome{Available: len(set.Recovery), Total: set.BlockCount()}
 	rep := t.Report
 	if rep == nil {
-		emit.Log(fmt.Sprintf("verifying %d blocks in %d files", out.Total, len(set.RecoveryFiles())))
+		if t.Hint != nil {
+			emit.Log(fmt.Sprintf("completing the inline verification of %d blocks in %d files", out.Total, len(set.RecoveryFiles())))
+		} else {
+			emit.Log(fmt.Sprintf("verifying %d blocks in %d files", out.Total, len(set.RecoveryFiles())))
+		}
 		// A repair that has to verify first spends the first half of its
 		// progress on it; a verify-only task has the whole range.
 		hi := int64(ProgressUnits)
 		if !t.VerifyOnly {
 			hi /= 2
 		}
-		if rep, err = par2.VerifyProgress(set, t.Dir, scaled(emit, 0, hi)); err != nil {
+		t0 = time.Now()
+		if rep, err = par2.VerifyHint(set, t.Dir, t.Hint, scaled(emit, 0, hi)); err != nil {
 			return out, fmt.Errorf("verification failed: %w", err)
 		}
+		emit.Log(fmt.Sprintf("verified: %d ms", time.Since(t0).Milliseconds()))
 	}
 	out.Complete, out.Bad, out.Renames = rep.Complete, rep.BadBlocks(), rep.Renames
 	emit.Log(fmt.Sprintf("%d blocks good, %d damaged, %d missing, %d recovery blocks available, %d renamed files",
@@ -101,7 +113,10 @@ func repairHandler(ctx context.Context, raw json.RawMessage, emit worker.Emitter
 	if t.Report == nil {
 		lo = ProgressUnits / 2
 	}
-	if err := par2.Repair(set, t.Dir, rep, k, par2.RepairOptions{MemoryLimit: repairLimit(out.Bad), Progress: scaled(emit, lo, ProgressUnits)}); err != nil {
+	if err := par2.Repair(set, t.Dir, rep, k, par2.RepairOptions{
+		MemoryLimit: repairLimit(out.Bad), Progress: scaled(emit, lo, ProgressUnits),
+		Phase: func(name string, d time.Duration) { emit.Log(fmt.Sprintf("repair %s: %d ms", name, d.Milliseconds())) },
+	}); err != nil {
 		if errors.Is(err, par2.ErrNotEnoughRecovery) {
 			out.Reason = "not_enough_recovery"
 			return out, notEnough(out.Bad, out.Available)

@@ -143,7 +143,7 @@ func benchRepair(b *testing.B, baseDir string, size, damagePercent int, gf GF16)
 
 func benchRepairWith(b *testing.B, baseDir string, size, damagePercent int, gf GF16, progress func(done, total int64)) {
 	b.SetBytes(int64(size))
-	var cpu time.Duration
+	var cpu, verify, repair time.Duration
 	var peak uint64
 	for i := range b.N {
 		b.StopTimer()
@@ -159,6 +159,7 @@ func benchRepairWith(b *testing.B, baseDir string, size, damagePercent int, gf G
 		if err != nil {
 			b.Fatal(err)
 		}
+		tv := time.Now()
 		rep, err := VerifyProgress(set, work, progress)
 		if err != nil {
 			b.Fatal(err)
@@ -166,9 +167,12 @@ func benchRepairWith(b *testing.B, baseDir string, size, damagePercent int, gf G
 		if rep.BadBlocks() == 0 {
 			b.Fatal("benchmark damage not detected")
 		}
+		verify += time.Since(tv)
+		tr := time.Now()
 		if err := Repair(set, work, rep, gf, RepairOptions{Progress: progress}); err != nil {
 			b.Fatal(err)
 		}
+		repair += time.Since(tr)
 
 		b.StopTimer()
 		cpu += cpuTime() - c0
@@ -183,6 +187,8 @@ func benchRepairWith(b *testing.B, baseDir string, size, damagePercent int, gf G
 		b.StartTimer()
 	}
 	b.ReportMetric(cpu.Seconds()/float64(b.N), "cpu-s/op")
+	b.ReportMetric(verify.Seconds()/float64(b.N), "verify-s/op")
+	b.ReportMetric(repair.Seconds()/float64(b.N), "repair-s/op")
 	b.ReportMetric(float64(peak), "peak-heap-B")
 }
 

@@ -7,6 +7,7 @@ import (
 	"math/rand/v2"
 	"os"
 	"path/filepath"
+	"sort"
 	"strings"
 	"sync"
 	"sync/atomic"
@@ -523,6 +524,110 @@ func TestObfuscatedNamesMatchedInline(t *testing.T) {
 			}
 			if !damaged && !st.Healthy() {
 				t.Fatalf("state %+v, want healthy", st)
+			}
+		})
+	}
+}
+
+// namesLog records the Par2Names calls and the names files complete under.
+type namesLog struct {
+	mu        sync.Mutex
+	names     []string
+	covered   []bool
+	completed []string
+}
+
+func (l *namesLog) Names(_ string, names []string) {
+	l.mu.Lock()
+	defer l.mu.Unlock()
+	l.names = append(l.names, names...)
+}
+
+func (l *namesLog) Covered(_ string, all bool) {
+	l.mu.Lock()
+	defer l.mu.Unlock()
+	l.covered = append(l.covered, all)
+}
+
+func (l *namesLog) complete(_, name, _ string) {
+	l.mu.Lock()
+	defer l.mu.Unlock()
+	l.completed = append(l.completed, name)
+}
+
+// TestPar2NamesForObfuscatedFiles: with data files posted under random names the
+// engine tells the observer the set's names once the set is known, reports every
+// file as complete under the set's name (not the name on disk), and says at the
+// end that the set accounts for all files; a file the set does not know, with
+// no harmless extension, makes it say no.
+// Fails if: Names is not called, a file completes under its obfuscated name,
+// or Covered is true while an unknown file is among the downloads.
+func TestPar2NamesForObfuscatedFiles(t *testing.T) {
+	files := []p2File{{"a.bin", 200_000}, {"b.bin", 150_000}}
+	obf := func(n string) string { return "x9f" + strings.ToUpper(strings.TrimSuffix(n, ".bin")) + ".dat" }
+	v := newEnv(t)
+	pr := newP2Release(t, 77, files, []int{4}, 30_000, nil, obf)
+	serversFor(v, t, pr.rel, nntptest.Options{}, 4, nil)
+	j := v.submit("obfuscated", pr.rel)
+	var log namesLog
+	pe := newP2Env(t, v, func(o *Options) {
+		o.Par2Names = &log
+		o.OnFileComplete = log.complete
+	})
+	v.start(pe.e)
+	pe.wait(t, j.ID)
+	log.mu.Lock()
+	defer log.mu.Unlock()
+	sort.Strings(log.names)
+	if got := strings.Join(log.names, ","); got != "a.bin,b.bin" {
+		t.Fatalf("Names got %q, want the set's file names", got)
+	}
+	var done []string
+	for _, n := range log.completed {
+		if strings.HasSuffix(n, ".bin") {
+			done = append(done, n)
+		}
+	}
+	sort.Strings(done)
+	if got := strings.Join(done, ","); got != "a.bin,b.bin" {
+		t.Fatalf("files completed as %v, want the set's names", log.completed)
+	}
+	if len(log.covered) != 1 || !log.covered[0] {
+		t.Fatalf("Covered %v, want one call with true", log.covered)
+	}
+}
+
+// TestDamagedJobHandsOverInlineReport: a damaged release is handed to
+// post-processing with the per-slice report of the inline verification, which
+// lists the bad slices; a healthy one carries none.
+// Fails if: the report is missing for a damaged job, disagrees with the bad
+// block count, or is kept for a healthy one.
+func TestDamagedJobHandsOverInlineReport(t *testing.T) {
+	for _, damaged := range []bool{false, true} {
+		t.Run(fmt.Sprintf("damaged=%v", damaged), func(t *testing.T) {
+			v := newEnv(t)
+			var corrupt func(string, []byte)
+			if damaged {
+				corrupt = func(name string, d []byte) {
+					if name == "b.bin" {
+						flip(d, 90_000)
+					}
+				}
+			}
+			pr := newP2Release(t, 78, []p2File{{"a.bin", 200_000}, {"b.bin", 200_000}}, []int{4}, 30_000, corrupt, nil)
+			serversFor(v, t, pr.rel, nntptest.Options{}, 4, nil)
+			j := v.submit("report", pr.rel)
+			pe := newP2Env(t, v, nil)
+			v.start(pe.e)
+			st := pe.wait(t, j.ID)
+			if !damaged {
+				if st.Inline != nil || !st.Healthy() {
+					t.Fatalf("healthy job: %+v", st)
+				}
+				return
+			}
+			if st.Inline == nil || st.Inline.Damaged != 1 || st.Inline.Incomplete != 0 {
+				t.Fatalf("report %+v, want one damaged slice (state %+v)", st.Inline, st)
 			}
 		})
 	}

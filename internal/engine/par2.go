@@ -46,6 +46,19 @@ import (
 	"github.com/piwi3910/gonzbd/internal/par2state"
 )
 
+// Par2Names is told what the job's PAR2 set says about the names of its data
+// files. Both calls come from the job's own goroutines and must not block.
+type Par2Names interface {
+	// Names is called once when the set is known, with the names of the files
+	// it protects.
+	Names(jobID string, names []string)
+	// Covered is called when the download ended, before the job is handed on:
+	// all is true when every data file of the NZB was tied to the set (or is a
+	// kind of file that cannot hold an archive), so the set's names account for
+	// everything the job downloaded.
+	Covered(jobID string, all bool)
+}
+
 // Par2Recorder stores a job's PAR2 state (par2state.Repo implements it).
 type Par2Recorder interface {
 	Save(ctx context.Context, jobID string, s par2state.State) error
@@ -171,7 +184,15 @@ func (r *jobRun) verifiedName(fs *fileState) (string, bool) {
 func (r *jobRun) fileComplete(fs *fileState) {
 	path := filepath.Join(r.dir, fs.name)
 	if r.e.o.OnFileComplete != nil {
-		r.e.o.OnFileComplete(r.j.ID, fs.name, path)
+		name := fs.name
+		if p := r.p2; p != nil && !p.off.Load() {
+			if c := p.ctx.Load(); c != nil {
+				if m := c.matched(fs); m != "" {
+					name = m // an obfuscated file is known by the name the set gives it
+				}
+			}
+		}
+		r.e.o.OnFileComplete(r.j.ID, name, path)
 	}
 	if r.e.o.OnFileVerified != nil {
 		if name, ok := r.verifiedName(fs); ok {
@@ -462,6 +483,14 @@ func (p *par2Job) activate(paths []string, fromIndex bool) bool {
 		r.p2avail.Store(int64(p.available()))
 	}
 	p.ctx.Store(c)
+	if o := r.e.o.Par2Names; o != nil {
+		files := set.RecoveryFiles()
+		names := make([]string, len(files))
+		for i, f := range files {
+			names[i] = f.Name
+		}
+		o.Names(r.j.ID, names)
+	}
 	p.gateOpen.Store(true)
 	p.dirty.Store(true)
 	for _, fs := range p.data {
@@ -608,6 +637,7 @@ func (p *par2Job) fetchedBlocks() int {
 func (r *jobRun) par2Next(ctx context.Context) (again bool, fail string, reason job.Reason) {
 	p := r.p2
 	if p.off.Load() || p.ctx.Load() == nil {
+		p.covered(false)
 		p.save(ctx, par2state.State{HasPar2: true, RecoveryAvailable: p.available(), RecoveryFetched: p.fetchedBlocks()})
 		return false, "", job.Reason{}
 	}
@@ -638,8 +668,39 @@ func (r *jobRun) par2Next(ctx context.Context) (again bool, fail string, reason 
 		}
 		return true, "", job.Reason{}
 	}
+	p.covered(!p.lost.Load() && p.allTied())
 	p.save(ctx, p.state(bad, fetched))
 	return false, "", job.Reason{}
+}
+
+// covered tells the Par2Names observer whether the set accounts for every
+// data file of the job.
+func (p *par2Job) covered(all bool) {
+	if o := p.r.e.o.Par2Names; o != nil {
+		o.Covered(p.r.j.ID, all)
+	}
+}
+
+// harmlessExt are the extensions of files that are no archive: an NZB file with
+// one of them that the set does not know changes nothing for extraction.
+var harmlessExt = map[string]bool{".nfo": true, ".sfv": true, ".txt": true, ".jpg": true, ".jpeg": true, ".png": true,
+	".srt": true, ".sub": true, ".idx": true, ".md5": true, ".diz": true, ".url": true}
+
+// allTied reports whether every data file is tied to a file of the set, or has
+// a name that says it is no archive.
+func (p *par2Job) allTied() bool {
+	c := p.ctx.Load()
+	if c == nil {
+		return false
+	}
+	p.r.mu.Lock()
+	defer p.r.mu.Unlock()
+	for _, fs := range p.data {
+		if c.matched(fs) == "" && !harmlessExt[strings.ToLower(filepath.Ext(fs.name))] {
+			return false
+		}
+	}
+	return true
 }
 
 func (p *par2Job) state(bad, fetched int) par2state.State {
@@ -649,6 +710,12 @@ func (p *par2Job) state(bad, fetched int) par2state.State {
 	}
 	if c := p.ctx.Load(); c != nil {
 		st.TotalBlocks = c.set.BlockCount()
+		if st.InlineComplete && bad > 0 {
+			// The repair starts from what the download decided per slice, so a
+			// damaged set is not read in full once more to find the bad blocks.
+			rep := c.inl.Result()
+			st.Inline = &rep
+		}
 	}
 	return st
 }

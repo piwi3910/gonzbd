@@ -367,6 +367,63 @@ func TestHealthyJobSkipsRepair(t *testing.T) {
 	}
 }
 
+// TestInlineHintRepairsWithoutVerifyPass: the download's inline verification
+// left a per-slice report for a damaged release, so the verify stage starts no
+// worker and the repair worker completes the verification from the report
+// instead of reading every file, then restores the release byte for byte.
+// Fails if: a verify worker is run in spite of the report, the repair does not
+// use the report, a bad slice the report marks good is not rebuilt, or the
+// output differs from the source files.
+func TestInlineHintRepairsWithoutVerifyPass(t *testing.T) {
+	e := newPPEnv(t, nil)
+	j := e.addJob("Hinted.Release", "", nil, nil)
+	dir := e.jobDir(j.ID)
+	orig := par2Release(t, dir, 8)
+	damage(t, filepath.Join(dir, "movie.part.bin"), 100, 9000, 30000)
+	if err := os.Remove(filepath.Join(dir, "readme.txt")); err != nil {
+		t.Fatal(err)
+	}
+	set, err := par2.ParseDir(dir)
+	if err != nil {
+		t.Fatal(err)
+	}
+	in := par2.NewInline(set)
+	for _, f := range set.RecoveryFiles() {
+		b, err := os.ReadFile(filepath.Join(dir, f.Name)) //nolint:gosec // test file
+		if err != nil {
+			continue // the missing file is never fed: its slices stay incomplete
+		}
+		if err := in.FeedByName(f.Name, 0, b); err != nil {
+			t.Fatal(err)
+		}
+	}
+	hint := in.Result()
+	if hint.Damaged == 0 || hint.Incomplete == 0 {
+		t.Fatalf("setup: report %+v", hint)
+	}
+	if err := e.par2.Save(context.Background(), j.ID, par2state.State{
+		HasPar2: true, InlineComplete: true, TotalBlocks: set.BlockCount(), BadBlocks: hint.Damaged + hint.Incomplete,
+		RecoveryAvailable: 8, Inline: &hint,
+	}); err != nil {
+		t.Fatal(err)
+	}
+
+	got := e.process(j)
+	if got.State != job.Completed {
+		t.Fatalf("state %s: %s\nstage log: %s", got.State, got.Explanation, e.stageLog(j.ID, "repair"))
+	}
+	wantTree(t, e.output(), orig)
+	if l := e.stageLog(j.ID, "verify"); !strings.Contains(l, "verified inline") {
+		t.Fatalf("verify log %q does not say it used the inline report", l)
+	}
+	if l := e.stageLog(j.ID, "repair"); !strings.Contains(l, "completing the inline verification") || strings.Contains(l, "verifying ") {
+		t.Fatalf("repair log %q: want the inline report used, not a full verify", l)
+	}
+	if n := e.attempts(j.ID, "repair"); n != 1 {
+		t.Fatalf("repair attempts %d, want 1", n)
+	}
+}
+
 // TestRepairFailureKeepsFiles (GONZBD-46.3): too few recovery blocks fail the
 // job with the explanation and keep every file for a re-run.
 // Fails if: the failure is retried as if transient, the explanation loses the

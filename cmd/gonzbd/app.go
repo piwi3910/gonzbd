@@ -423,8 +423,9 @@ func start(ctx context.Context, cfg config.Config, st *store.Store, srv *httpser
 	if workerOptionsHook != nil {
 		workerOptionsHook(&wo)
 	}
+	par2Repo := par2state.NewRepo(st) // shared: the engine's inline report reaches the repair stage through it
 	so := stages.Options{
-		Jobs: jobs, Store: st, Par2: par2state.NewRepo(st), Supervisor: worker.NewSupervisor(wo),
+		Jobs: jobs, Store: st, Par2: par2Repo, Supervisor: worker.NewSupervisor(wo),
 		IncompleteDir: cfg.IncompleteDir, CompleteDir: cfg.CompleteDir, Folders: folders, Publish: publishOwnership,
 		MaxExtractDepth: cfg.MaxExtractDepth, CleanupArchives: cfg.CleanupArchives, Logger: logger,
 		Prefs: func(ctx context.Context, j job.Job) stages.Prefs {
@@ -556,13 +557,14 @@ func start(ctx context.Context, cfg config.Config, st *store.Store, srv *httpser
 			du.StartJob(j.ID, files, pw)
 		},
 		OnFileComplete: du.FileComplete,
+		Par2Names:      du,
 		OnFileVerified: func(j job.Job, path, name string) { links.Link(j, path, name) },
 		OnMissing: func(ctx context.Context, id string, total int, by map[string]int) {
 			if err := jobs.RecordMissing(ctx, id, total, by); err != nil {
 				logger.Warn("recording missing articles", "job", id, "err", err)
 			}
 		},
-		Par2State:        par2state.NewRepo(st),
+		Par2State:        par2Repo,
 		CategoryPolicies: categoryPolicies(catRepo), // GONZBD-137
 		// GONZBD-145: no new job starts while the incomplete or the complete
 		// folder is below the scheduler's free-space threshold.

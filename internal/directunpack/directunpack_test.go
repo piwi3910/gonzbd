@@ -280,3 +280,81 @@ func TestFirstVolumes(t *testing.T) {
 		t.Fatal("false positive for other archives")
 	}
 }
+
+// obfuscatedNames are random-looking names on disk for the volumes.
+var obfuscatedNames = []string{"4b0e9a7c15d84e3fa21c5d7708f3b6a1", "c9d1f03a7be24d6e8a5f0c12b3e7d490", "0aa7e3b95c1d4f28b6e0d4c93f1a8725"}
+
+// TestDirectUnpackObfuscated: the volumes are posted under random names and
+// only the PAR2 set knows the real ones. Once the set names the files, the
+// volumes are unpacked as they finish (output appears before the last one),
+// the result matches the source, the links that give the worker the real names
+// are gone afterwards, and the files on disk keep their names.
+// Fails if: an obfuscated set is only unpacked after the download, a volume is
+// requested under a name the worker cannot find, links stay in the job
+// directory, or a job whose files the set does not account for is reported
+// unpacked.
+func TestDirectUnpackObfuscated(t *testing.T) {
+	deliverAs := func(t *testing.T, m *Manager, job, dir string, i int) {
+		t.Helper()
+		b, err := os.ReadFile(filepath.Join(fixtures, volumes[i])) //nolint:gosec // fixed fixture names
+		if err != nil {
+			t.Fatal(err)
+		}
+		p := filepath.Join(dir, obfuscatedNames[i])
+		if err := os.WriteFile(p, b, 0o600); err != nil { //nolint:gosec // test temp dir
+			t.Fatal(err)
+		}
+		m.FileComplete(job, volumes[i], p) // the engine reports the set's name for the file
+	}
+	t.Run("covered", func(t *testing.T) {
+		m := newManager(t)
+		dir := t.TempDir()
+		m.StartJob("o1", obfuscatedNames, "") // the NZB's own names show no archive
+		if _, ok := m.DirectUnpacked("o1"); ok {
+			t.Fatal("a job nothing is known about was reported unpacked")
+		}
+		m.Names("o1", volumes)
+		deliverAs(t, m, "o1", dir, 0)
+		time.Sleep(300 * time.Millisecond)
+		deliverAs(t, m, "o1", dir, 1)
+		waitFor(t, "output before the last volume completed", func() bool { return stagedFiles(dir) > 0 })
+		deliverAs(t, m, "o1", dir, 2)
+		m.Covered("o1", true)
+		m.JobDone("o1")
+		files, ok := m.DirectUnpacked("o1")
+		if !ok {
+			t.Fatal("obfuscated job was not direct-unpacked")
+		}
+		checkTree(t, filepath.Join(dir, StagingName), files)
+		if _, err := os.Stat(filepath.Join(dir, LinksName)); !os.IsNotExist(err) {
+			t.Fatalf("links directory still there: %v", err)
+		}
+		for _, n := range obfuscatedNames {
+			if _, err := os.Stat(filepath.Join(dir, n)); err != nil {
+				t.Fatalf("volume %s lost its name on disk: %v", n, err)
+			}
+		}
+	})
+	t.Run("not covered", func(t *testing.T) {
+		m := newManager(t)
+		dir := t.TempDir()
+		m.StartJob("o2", obfuscatedNames, "")
+		m.Names("o2", volumes)
+		for i := range volumes {
+			deliverAs(t, m, "o2", dir, i)
+		}
+		m.Covered("o2", false) // a file the set does not know may be an archive
+		m.JobDone("o2")
+		if files, ok := m.DirectUnpacked("o2"); ok {
+			t.Fatalf("an uncovered job was reported unpacked: %v", files)
+		}
+	})
+	t.Run("names without a start", func(t *testing.T) {
+		m := newManager(t)
+		m.Names("o3", volumes) // never started: nothing to do, nothing remembered
+		m.Covered("o3", true)
+		if _, ok := m.DirectUnpacked("o3"); ok {
+			t.Fatal("reported unpacked")
+		}
+	})
+}
