@@ -24,7 +24,8 @@ docker compose -f deploy/docker-compose.yml up -d --wait
 ```
 
 Open `http://localhost:8080`. The first visit asks you to create the admin
-account (a single user; the password needs at least 8 characters). Then add
+account (an admin; the password needs at least 8 characters). Admins
+add users and viewers later ([Users](users.md)). Then add
 a Usenet server under **Servers** and, for Sonarr/Radarr, follow
 [sonarr-radarr.md](sonarr-radarr.md).
 
@@ -70,7 +71,10 @@ code 0 on SIGTERM) and removes everything. CI runs it for changes under
   filesystem needs no `tmpfs`. Pointing it at `/tmp` also works if you add a
   `tmpfs` there (the compose file already does).
 - **Watch folder** (`watch_dir`, `GONZBD_WATCH_DIR`, off by default): polled
-  every 5 seconds for `.nzb` files. A file directly in the folder becomes a
+  for `.nzb` files every 10 seconds (Settings, Watched folder: 1 to 3600
+  seconds). The folder saved in Settings, Watched folder wins over the
+  variable, which is only the starting value; an empty saved path turns the
+  watcher off. A file directly in the folder becomes a
   job without a category; a file in `<watch_dir>/<category>/` gets that
   category. Handled files are moved to `.processed/`, rejected ones to
   `.failed/` with a `<name>.reason.txt`; nothing is deleted. A file is picked
@@ -88,7 +92,7 @@ Free-space floors (`min_free_incomplete`, `min_free_complete`, default
 1 GiB each, `0` disables): below the floor on the incomplete directory,
 running jobs wait (state `waiting_for_space`, shown as paused to
 Sonarr/Radarr) instead of failing; they continue when space returns. The
-Settings view, **Storage**, shows free space and the floors.
+Settings view, **Storage and categories**, shows free space and the floors.
 
 `POST /api/v1/jobs/{id}/force` starts a job despite the global pause, the
 active-job limit or the floor. A forced job still stops when free space falls
@@ -115,8 +119,11 @@ point the incomplete directory at a directory that holds other data.
 
 ### Ownership
 
-gonzbd never runs as root and never chowns anything. Whatever UID/GID it
-runs as must be able to write all mounted directories.
+gonzbd never runs as root and never chowns the volumes. Whatever UID/GID it
+runs as must be able to write all mounted directories. The one exception is
+the optional owner and mode for published files (Settings, Storage and
+categories), applied when the process may change owners; see
+[Storage settings](configuration.md#storage-settings).
 
 - Named Docker volumes are seeded with the image user (`65532:65532`), so the
   compose file works as is.
@@ -265,7 +272,8 @@ for failing health, so treat it as visibility; use the orchestrator below
 for automatic action.
 
 **Kubernetes** (not required, for reference): `startupProbe` and
-`readinessProbe` on `/healthz/ready`, `livenessProbe` on `/healthz/live`,
+`livenessProbe` on `/healthz/live`, `readinessProbe` on `/healthz/ready`
+(as in `deploy/kubernetes/deployment.yaml`),
 `terminationGracePeriodSeconds` above `shutdown_timeout`. gonzbd is a
 single instance with one state volume; do not run replicas.
 
@@ -293,7 +301,7 @@ docker compose -f deploy/docker-compose.yml cp gonzbd:/config/backup.tar.gz ./go
 
 The archive is written inside the container, so write it to a mounted
 volume (`/config` here) and copy it out; it stays in the volume until you
-remove it, so do not leave old archives there. Settings, **Backup** in the UI
+remove it, so do not leave old archives there. Settings, **Backup and import** in the UI
 downloads the same archive through the browser, which is the simplest way to
 keep a copy off the host. Under a base path include it in `-url`
 (`http://127.0.0.1:8080/gonzbd`).
@@ -325,7 +333,7 @@ is not a backup (WAL).
   by priority then oldest (the default), to the bottom, to the top, or by size
   with the smallest first. "Start small jobs first" lets a job that finishes
   within the set time at the measured line speed start ahead of the larger jobs
-  of its priority. "Order between users" (`owner_order`) is `position` (the
+  of its priority. "Between users" (`owner_order`) is `position` (the
   queue as it is) or `users`: one job per user in turn, weighted by each user's
   priority weight (see [Users](users.md)).
 - **Measured line speed** (`GET /api/v1/line-speed`): gonzbd takes the 90th
@@ -460,10 +468,12 @@ Docker's log driver options (`max-size`, `max-file`) to cap their size.
 
 ## 11. Metrics
 
-`GONZBD_METRICS=true` serves Prometheus text at `/metrics`, authenticated
-with the main API key (`Authorization: Bearer <key>`), including container
-CPU and memory figures when cgroup v2 is available. It is off by default
-(404). The Diagnostics view and `GET /api/v1/metrics` work either way. The
+`GONZBD_METRICS=true` serves Prometheus text at `/metrics`, including
+container CPU and memory figures when cgroup v2 is available. A request needs
+a key with the `metrics` scope or the main API key
+(`Authorization: Bearer <key>`), or must come from the trusted network when
+that switch is on. The switch can also be set in Settings, Metrics, and the
+stored value wins. It is off by default (404). The Diagnostics view and `GET /api/v1/metrics` work either way. The
 metric reference and a scrape configuration are in [metrics.md](metrics.md).
 
 ## 12. Security notes for operators
@@ -472,7 +482,7 @@ metric reference and a scrape configuration are in [metrics.md](metrics.md).
   expose a fresh instance to an untrusted network before doing it.
 - The SABnzbd-compatible API authenticates with API keys, not the session.
   Keep the main key private; give anything that only submits NZBs the
-  NZB-only key. Rotate keys in Settings, **API keys**.
+  NZB-only key. Rotate keys in Settings, **API access**.
 - NZB URL submission fetches `http`/`https` URLs and refuses loopback,
   private and link-local addresses unless you set
   `GONZBD_URL_FETCH_ALLOW_PRIVATE=true` (needed if your indexer is on your

@@ -27,8 +27,10 @@ bin/gonzbd version
 
 ## Run it
 
-Unlike the container image, the bare binary defaults to `/config` and
-`/downloads` for its directories, so set them explicitly:
+The bare binary defaults to `/config` for state, `/downloads/incomplete` and
+`/downloads/complete` for downloads and `/tmp/gonzbd` for scratch space (the
+container image sets scratch space to `/downloads/tmp`). Set all four
+explicitly on a host:
 
 ```sh
 export GONZBD_STATE_DIR=/var/lib/gonzbd

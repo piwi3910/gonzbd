@@ -71,13 +71,13 @@ variables. Where the bare binary differs it is stated.
 
 ### Directories
 
-| Key (JSON)       | Environment variable    | Default (image)         | Meaning                                                                                                           |
-| ---------------- | ----------------------- | ----------------------- | ----------------------------------------------------------------------------------------------------------------- |
-| `state_dir`      | `GONZBD_STATE_DIR`      | `/config`               | SQLite database (`gonzbd.db`) and lock file. The only place state is stored. Local disk.                          |
-| `incomplete_dir` | `GONZBD_INCOMPLETE_DIR` | `/downloads/incomplete` | Per-job working directories: partial downloads, PAR2 and extraction work.                                         |
-| `complete_dir`   | `GONZBD_COMPLETE_DIR`   | `/downloads/complete`   | Published output. Category folders live inside it. Keep on the same filesystem as `incomplete_dir`.               |
-| `temp_dir`       | `GONZBD_TEMP_DIR`       | `/downloads/tmp`        | Scratch space. The bare binary's default is `/tmp/gonzbd`.                                                        |
-| `watch_dir`      | `GONZBD_WATCH_DIR`      | empty (off)             | Folder polled for `.nzb` files; sub-folder name is the category. Handled files go to `.processed/` or `.failed/`. |
+| Key (JSON)       | Environment variable    | Default (image)         | Meaning                                                                                                                                                                                                                               |
+| ---------------- | ----------------------- | ----------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `state_dir`      | `GONZBD_STATE_DIR`      | `/config`               | SQLite database (`gonzbd.db`) and lock file. The only place state is stored. Local disk.                                                                                                                                              |
+| `incomplete_dir` | `GONZBD_INCOMPLETE_DIR` | `/downloads/incomplete` | Per-job working directories: partial downloads, PAR2 and extraction work.                                                                                                                                                             |
+| `complete_dir`   | `GONZBD_COMPLETE_DIR`   | `/downloads/complete`   | Published output. Category folders live inside it. Keep on the same filesystem as `incomplete_dir`.                                                                                                                                   |
+| `temp_dir`       | `GONZBD_TEMP_DIR`       | `/downloads/tmp`        | Scratch space. The bare binary's default is `/tmp/gonzbd`.                                                                                                                                                                            |
+| `watch_dir`      | `GONZBD_WATCH_DIR`      | empty (off)             | Folder polled for `.nzb` files; sub-folder name is the category. Handled files go to `.processed/` or `.failed/`. The starting value: a folder saved in Settings, Watched folder wins, and an empty saved path turns the watcher off. |
 
 `incomplete_dir`, `complete_dir` and the two free-space floors below are the
 initial values of the storage settings: once they are saved in Settings,
@@ -119,13 +119,17 @@ Supported archive formats and what is refused are in
 
 ### Variables that are not config keys
 
-| Variable                   | Used by                      | Meaning                                                                                                                         |
-| -------------------------- | ---------------------------- | ------------------------------------------------------------------------------------------------------------------------------- |
-| `GONZBD_CONFIG`            | `serve`, `backup`, `restore` | Path of the JSON config file (same as `-config`).                                                                               |
-| `GONZBD_BACKUP_PASSWORD`   | `backup -url ...`            | Admin password for an online backup. Environment only, never a flag.                                                            |
-| `GONZBD_BACKUP_PASSPHRASE` | `backup`, `restore`          | Passphrase that seals the secrets of a backup instead of the backup key, or opens them on restore. Environment only.            |
-| `GONZBD_BACKUP_KEY`        | `restore`                    | The backup key (64 hexadecimal characters) of the instance that made the backup, to restore its secrets here. Environment only. |
-| `PUID`, `PGID`             | `serve`                      | Start as root and drop to these numeric, non-zero ids. Both required. See [container.md](container.md).                         |
+| Variable                                | Used by                      | Meaning                                                                                                                         |
+| --------------------------------------- | ---------------------------- | ------------------------------------------------------------------------------------------------------------------------------- |
+| `GONZBD_CONFIG`                         | `serve`, `backup`, `restore` | Path of the JSON config file (same as `-config`).                                                                               |
+| `GONZBD_BACKUP_PASSWORD`                | `backup -url ...`            | Admin password for an online backup. Environment only, never a flag.                                                            |
+| `GONZBD_BACKUP_PASSPHRASE`              | `backup`, `restore`          | Passphrase that seals the secrets of a backup instead of the backup key, or opens them on restore. Environment only.            |
+| `GONZBD_BACKUP_KEY`                     | `restore`                    | The backup key (64 hexadecimal characters) of the instance that made the backup, to restore its secrets here. Environment only. |
+| `PUID`, `PGID`                          | `serve`                      | Start as root and drop to these numeric, non-zero ids. Both required. See [container.md](container.md).                         |
+| `GONZBD_PLUGIN_SIGNING_KEY`             | `plugin sign`                | The private key that signs a plugin package, instead of a key file. Environment only.                                           |
+| `TZ`                                    | `serve`                      | The host time zone, which the Scheduler and the automatic backup follow while Settings, General uses the host's.                |
+| `GOMEMLIMIT`                            | `serve`                      | Go soft memory limit; overrides the one derived from the cgroup memory limit (below).                                           |
+| `HTTP_PROXY`, `HTTPS_PROXY`, `NO_PROXY` | `serve`                      | Proxy for webhook calls and S3 and WebDAV backup destinations when no outbound proxy is saved in Settings.                      |
 
 Environment variable values for booleans accept `true`/`false` (and the
 other forms Go's `strconv.ParseBool` reads, such as `1` and `0`).
@@ -187,41 +191,83 @@ With a cgroup v2 memory limit (Docker `--memory`, compose `deploy.resources.limi
 
 `gonzbd <command>`; the image's default is `serve`.
 
-| Command                              | Purpose                                                                                                                                                                |
-| ------------------------------------ | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `serve [-config file]`               | Run the downloader, web UI and APIs.                                                                                                                                   |
-| `backup -o file.tar.gz ...`          | Write a backup archive: online with `-url http://host:port -user admin` and `GONZBD_BACKUP_PASSWORD`, or offline with the state directory. See [backup.md](backup.md). |
-| `restore [-config file] file.tar.gz` | Restore an archive into the state directory (offline only).                                                                                                            |
-| `healthcheck [-probe ready]`         | Probe the local instance (exit 0 when the probe answers 200). The image's `HEALTHCHECK` runs it.                                                                       |
-| `version`                            | Print the version.                                                                                                                                                     |
-| `bench`                              | Benchmark the download engine against synthetic servers (diagnostic; see [spikes/benchmarks.md](spikes/benchmarks.md)).                                                |
-| `repair`, `extract`                  | Worker modes that gonzbd starts itself. Not for manual use.                                                                                                            |
+| Command                                     | Purpose                                                                                                                                                                |
+| ------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `serve [-config file]`                      | Run the downloader, web UI and APIs.                                                                                                                                   |
+| `backup -o file.tar.gz ...`                 | Write a backup archive: online with `-url http://host:port -user admin` and `GONZBD_BACKUP_PASSWORD`, or offline with the state directory. See [backup.md](backup.md). |
+| `restore [-config file] file.tar.gz`        | Restore an archive into the state directory (offline only).                                                                                                            |
+| `healthcheck [-probe ready]`                | Probe the local instance (`-probe ready`, `live` or `startup`; exit 0 when the probe answers 200). The image's `HEALTHCHECK` runs it.                                  |
+| `reset-password [-user name] [-reset-totp]` | Set a new password for a user: the way back in when locked out. See [users.md](users.md#locked-out-gonzbd-reset-password).                                             |
+| `plugin keygen`, `pack`, `sign`, `verify`   | Make keys, pack and sign plugin packages. Does not touch a running gonzbd. See [plugins.md](plugins.md).                                                               |
+| `version`                                   | Print the version.                                                                                                                                                     |
+| `bench`                                     | Benchmark the download engine against synthetic servers (diagnostic; see [spikes/benchmarks.md](spikes/benchmarks.md)).                                                |
+| `repair`, `extract`                         | Worker modes that gonzbd starts itself. Not for manual use.                                                                                                            |
 
 ## Runtime settings in the UI
 
-| Settings pane          | What it controls                                                                                                                                                                                                         |
-| ---------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
-| General                | Instance name, time zone (also the Scheduler's), base URL, your speed units (bytes or bits, saved as soon as you pick one) and the reset of the server statistics                                                        |
-| Downloads              | History retention, what happens to files when a job is cancelled, the speed limit and the propagation delay that holds back very new posts                                                                               |
-| Storage and categories | The incomplete and complete folders, the pause-intake threshold, the extraction reserve, the weekly orphan scan, the owner and mode of published files ([below](#storage-settings)), the health check and the categories |
-| Post-processing        | Direct unpack, renaming of obfuscated files, sample removal, the password list and its sources, unwanted extensions and the encrypted archive action ([Using gonzbd](usage.md#post-processing))                          |
-| API access             | The main and NZB-only keys, per-app keys with scopes and the path mapping for the apps that use the SABnzbd API                                                                                                          |
-| Notifications          | The 26 kinds of channel and the notification log ([Notifications](notifications.md))                                                                                                                                     |
-| 3rd-party integrations | Apps gonzbd calls on triggers (Sonarr, Plex, Home Assistant, custom webhooks) and their delivery history                                                                                                                 |
-| Phone and desktop app  | Web push devices, the install code and quiet hours                                                                                                                                                                       |
-| Metrics                | The Prometheus `/metrics` endpoint ([Metrics and logs](metrics.md))                                                                                                                                                      |
-| Watched folder         | The folder whose NZB files are added as jobs                                                                                                                                                                             |
-| RSS feeds              | Feeds, their ordered rules and the preview ([RSS feeds](rss.md))                                                                                                                                                         |
-| Users                  | Accounts, roles, sign-in methods and kiosk users                                                                                                                                                                         |
-| Network and proxy      | The outbound proxy, trusted proxies and TLS                                                                                                                                                                              |
-| Backup and import      | Backup download and restore, and the SABnzbd configuration import ([sabnzbd-migration.md](sabnzbd-migration.md))                                                                                                         |
-| Appearance             | Theme and density, per user                                                                                                                                                                                              |
-| About and updates      | Version, build, the opt-in update check and the licences of bundled components                                                                                                                                           |
+| Settings pane          | What it controls                                                                                                                                                                                                                  |
+| ---------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| General                | Instance name, time zone (also the Scheduler's), base URL, your speed units (bytes or bits, saved as soon as you pick one) and the reset of the server statistics                                                                 |
+| Downloads              | History retention, what happens to files when a job is cancelled, the speed limit and the propagation delay that holds back very new posts                                                                                        |
+| Storage and categories | The incomplete and complete folders, the pause-intake threshold, the extraction reserve, the weekly orphan scan, the owner and mode of published files ([below](#storage-settings)), the health check and the categories          |
+| Post-processing        | Direct unpack, renaming of obfuscated files, sample removal, hard links, the password list and its sources, unwanted extensions, the duplicate action and the encrypted archive action ([Using gonzbd](usage.md#post-processing)) |
+| Sorting                | The sorters that place finished output into folders by name patterns                                                                                                                                                              |
+| API access             | The main and NZB-only keys, per-app keys with scopes and the path mapping for the apps that use the SABnzbd API                                                                                                                   |
+| Notifications          | The 26 kinds of channel and the notification log ([Notifications](notifications.md))                                                                                                                                              |
+| 3rd-party integrations | Apps gonzbd calls on triggers (Sonarr, Radarr, Prowlarr, Plex, Home Assistant, MQTT, custom webhooks) and their delivery history ([Integrations](integrations.md), [MQTT and widgets](mqtt-widgets.md))                           |
+| Phone and desktop app  | Web push devices, the install code and quiet hours                                                                                                                                                                                |
+| Metrics                | The Prometheus `/metrics` endpoint, its trusted-network switch, the Grafana address and the read-only MCP server ([Metrics and logs](metrics.md), [MCP](mcp.md))                                                                  |
+| Watched folder         | The folder whose NZB files are added as jobs, how often it is scanned (1 to 3600 seconds, default 10) and whether a sub-folder names the category. A path saved here wins over `GONZBD_WATCH_DIR`                                 |
+| Indexers               | Newznab indexers, their limits and the Prowlarr import ([Indexers](indexers.md))                                                                                                                                                  |
+| RSS feeds              | Feeds, their ordered rules and the preview ([RSS feeds](rss.md))                                                                                                                                                                  |
+| Plugins                | Installed plugins, their approval and settings ([Plugins](plugins.md))                                                                                                                                                            |
+| Users                  | Accounts (admin, user, viewer and token-only kiosk), sign-in methods, the idle timeout and download allowances ([Users](users.md))                                                                                                |
+| Network and proxy      | The outbound proxy, trusted proxies and TLS                                                                                                                                                                                       |
+| Backup and import      | Automatic backups, the backup folder and key, remote destinations, restore, and the SABnzbd configuration import ([backup.md](backup.md), [sabnzbd-migration.md](sabnzbd-migration.md))                                           |
+| Appearance             | Theme and density, per user                                                                                                                                                                                                       |
+| About and updates      | Version, build, the opt-in update check and the licences of bundled components                                                                                                                                                    |
 
 Usenet providers have their own **Servers** screen: host, port, TLS,
 credentials, role, priority, connection ceiling, pipeline depth, retention,
 shared account limits, quota, alternative addresses and tuning overrides. The
 Scheduler has its own page, described below.
+
+### Stored settings
+
+These settings live in the database, are changed in Settings (or through the
+API named in the last column) and are part of a backup. A value the
+environment sets wins where the section above says so.
+
+| Setting                                                                                       | Pane                      | Default                                              | API                                               |
+| --------------------------------------------------------------------------------------------- | ------------------------- | ---------------------------------------------------- | ------------------------------------------------- |
+| Instance name                                                                                 | General                   | empty                                                | `/api/v1/settings/general`                        |
+| Time zone (`use_host`, `time_zone`)                                                           | General                   | the host's zone                                      | `/api/v1/settings/general`                        |
+| Base URL                                                                                      | General                   | empty (needs a restart)                              | `/api/v1/settings/general`                        |
+| Trusted proxies, public URL                                                                   | Network and proxy         | empty (needs a restart)                              | `/api/v1/settings/network`                        |
+| Outbound proxy, news server proxy                                                             | Network and proxy         | none                                                 | `/api/v1/settings/network`                        |
+| Release check                                                                                 | About and updates         | off                                                  | `/api/v1/settings/updates`                        |
+| Speed units, theme, density, language (per user)                                              | General, Appearance       | bits (a new install), system, comfortable, automatic | `/api/v1/me/preferences`                          |
+| What a cancelled job does with its files (`cancel_policy`)                                    | Downloads                 | `retain`                                             | `/api/v1/settings/downloads`                      |
+| Jobs downloaded at once (`max_active_jobs`)                                                   | Downloads                 | 1 (1 to 8)                                           | `/api/v1/settings/downloads`                      |
+| Propagation delay (`propagation_delay_minutes`)                                               | Downloads                 | 0 (off)                                              | `/api/v1/settings/downloads`                      |
+| Fail jobs that cannot complete (`fail_hopeless_jobs`)                                         | Downloads                 | on                                                   | `/api/v1/settings/downloads`                      |
+| Bandwidth limit, timed pause and limit                                                        | top bar, Queue, Scheduler | no limit                                             | `/api/v1/status`                                  |
+| Queue order (`placement`, `small_first`, `small_seconds`, `owner_order`)                      | Queue                     | `priority`, off, 60 seconds, `position`              | `/api/v1/queue/order`                             |
+| History retention (days, count, keep failed, archive days, keep deleted)                      | Downloads                 | keep everything; archive off; keep deleted on        | `/api/v1/history/retention`                       |
+| Incomplete and complete folder, pause intake, extraction reserve, orphan scan, file ownership | Storage and categories    | from the environment; reserve 1.1                    | `/api/v1/storage/settings`                        |
+| Health check on intake, sample rate, fail early threshold, incomplete action                  | Post-processing           | off, 0.02 (at least 50 articles), 0.9, `fail`        | `/api/v1/settings/postprocess`                    |
+| Direct unpack, rename obfuscated files, remove samples, hard links                            | Post-processing           | on (`GONZBD_DIRECT_UNPACK`), on, off, off            | `/api/v1/settings/postprocess`                    |
+| Password list, passwords tried per archive                                                    | Post-processing           | empty, 10                                            | `/api/v1/settings/postprocess`                    |
+| Unwanted extensions (`unwanted_mode`, `unwanted_action`)                                      | Post-processing           | `off`, `pause`                                       | `/api/v1/settings/postprocess`                    |
+| Encrypted archive action, duplicate action                                                    | Post-processing           | `fail`, `refuse`                                     | `/api/v1/settings/postprocess`                    |
+| Watched folder, scan interval, category from sub-folder                                       | Watched folder            | `GONZBD_WATCH_DIR`, 10 seconds, on                   | `/api/v1/settings/watch`                          |
+| Automatic backup time, days kept, backup folder                                               | Backup and import         | off, 14 days, `<state_dir>/backups`                  | `/api/v1/settings/backup`                         |
+| `/metrics` switch, trusted network, Grafana address                                           | Metrics                   | off, off, empty                                      | `/api/v1/settings/metrics`                        |
+| MCP server                                                                                    | Metrics                   | off                                                  | `/api/v1/settings/mcp`                            |
+| Report failed jobs to the SABnzbd API, path mappings, extra local folders for `addlocalfile`  | API access                | on, none, none                                       | `/api/v1/settings/integrations`                   |
+| Automatic provider ranking                                                                    | Servers                   | off                                                  | `/api/v1/servers/ranking`                         |
+| Scheduler rules, vacation mode, low-disk pause, worker priority                               | Scheduler                 | none                                                 | `/api/v1/schedules`, `/api/v1/schedule/overrides` |
+| Download allowance, priority weight                                                           | Users                     | none, weight 1                                       | `/api/v1/quotas/{user_id}`                        |
 
 ### Server endpoints
 

@@ -13,10 +13,12 @@ docker run -d --name gonzbd \
   -p 8080:8080 \
   -v /srv/gonzbd/config:/config \
   -v /srv/gonzbd/downloads:/downloads \
-  gonzbd:latest
+  ghcr.io/piwi3910/gonzbd:latest
 ```
 
-Readiness is `GET /healthz/ready` (200 once startup reconciliation is done).
+Three probes exist: `GET /healthz/startup` (503 until startup is done), `GET
+/healthz/live` (200 while the process serves) and `GET /healthz/ready` (200 once
+startup reconciliation is done).
 A complete, tested Compose setup, upgrades, recovery and the other operating
 topics are in [operations.md](operations.md).
 
@@ -40,8 +42,9 @@ Every variable, its default and meaning is in
 paths above; `PUID` and `PGID` are described below.
 
 Logs are JSON on stderr (`GONZBD_LOG_FORMAT=text` for a terminal) with secrets
-redacted. `GONZBD_METRICS=true` serves Prometheus metrics at `/metrics` behind
-the main API key; see [metrics.md](metrics.md).
+redacted. `GONZBD_METRICS=true` serves Prometheus metrics at `/metrics`, for a request
+with a key that may read it or from the trusted network; see
+[metrics.md](metrics.md).
 
 ## Choosing the user (UID/GID)
 
@@ -65,8 +68,10 @@ Rules:
 
 ## Ownership of volumes
 
-gonzbd does not chown anything. Host directories must be writable by the
-chosen UID/GID. New Docker named volumes are seeded with the image user
+gonzbd does not chown the volumes. Host directories must be writable by the
+chosen UID/GID. The one exception is the file ownership setting (Settings,
+Storage and categories), which sets the owner of published files when the
+process may change owners (see [configuration.md](configuration.md#storage-settings)). New Docker named volumes are seeded with the image user
 (65532:65532), so they work with the default user as is; with another user,
 chown the directories first.
 

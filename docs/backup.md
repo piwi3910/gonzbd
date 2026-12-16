@@ -117,6 +117,16 @@ The setting `backup_include_secrets` of GONZBD-156 is no longer used: it is
 still read without effect, and the API still accepts `include_secrets` and
 ignores it.
 
+## Automatic backups
+
+Settings, Backup and import, Automatic backups sets a daily backup time
+(`nightly_at`, a 24 hour time such as `02:30`, in the server's local time;
+empty means no automatic backups, which is the default) and how long automatic
+backups are kept (`keep_days`, 1 to 3650, default 14; `GET` and `PUT
+/api/v1/settings/backup`). Each is sealed like any other backup. Pruning removes
+only the nightly backups older than `keep_days`; manual backups and those made
+before an import, a restore or an upgrade stay until you delete them.
+
 ## Backup folder
 
 Backups are kept in `<state_dir>/backups` unless you choose another folder
