@@ -4,6 +4,7 @@ import (
 	"fmt"
 	"math/rand/v2"
 	"os"
+	"path/filepath"
 	"strconv"
 	"testing"
 	"time"
@@ -45,7 +46,10 @@ func TestRestartCycles(t *testing.T) {
 	rng := rand.New(rand.NewPCG(seed, 0x5eed)) //nolint:gosec // reproducible test randomness
 
 	srv, store := news(t, 8*time.Millisecond)
-	s := newSite(t, "GONZBD_TEST_STAGE_ATTEMPTS=1000", "GONZBD_TEST_ENGINE=checkpoint=50ms,backoff=50ms,attempts=6,space=200ms")
+	workers := t.TempDir()
+	s := newSite(t, "GONZBD_TEST_WORKER_DIR="+workers, "GONZBD_TEST_STAGE_ATTEMPTS=1000", "GONZBD_TEST_ENGINE=checkpoint=50ms,backoff=50ms,attempts=6,space=200ms",
+		// A slow worker puts kills inside repair and extraction, as a slow disk does.
+		"GONZBD_TEST_WORKER_DELAY=150ms")
 	s.quiet = true
 
 	var jobs []*tracked
@@ -97,6 +101,10 @@ func TestRestartCycles(t *testing.T) {
 		delay := time.Duration(30+rng.IntN(700)) * time.Millisecond
 		time.Sleep(delay)
 		p.kill9()
+		// Without Pdeathsig (macOS) a worker outlives its supervisor and would
+		// write into the job's folder while the next run extracts it again.
+		reapWorkers(t, workers, true)
+		forgetWorkers(workers)
 		<-done
 		killed++
 		t.Logf("cycle %d: killed after %s (jobs so far %d)", cycle, delay, len(jobs))
@@ -105,6 +113,7 @@ func TestRestartCycles(t *testing.T) {
 	// Final run: no more kills; everything must finish.
 	p := s.start()
 	var want []expected
+	var ids []string
 	for _, j := range jobs {
 		id := j.id
 		if !j.acked {
@@ -134,8 +143,12 @@ func TestRestartCycles(t *testing.T) {
 		}
 		p.c.awaitCompleted(id, 5*time.Minute)
 		want = append(want, j.exp)
+		ids = append(ids, id)
 	}
 	verifyOutput(t, s.complete(), want...)
+	for _, id := range ids {
+		requireNeverFailed(t, s, id)
+	}
 	if entries, _ := os.ReadDir(s.incomplete()); len(entries) != 0 {
 		t.Errorf("incomplete directory still holds %v after every job completed", names(entries))
 	}
@@ -152,4 +165,13 @@ func TestRestartCycles(t *testing.T) {
 	}
 	t.Logf("seed=%d: %d cycles, %d kills (%d unfinished jobs resumed after a restart), %d jobs completed byte-identical exactly once in %s",
 		seed, cycles, killed, interrupted, len(want), time.Since(started).Round(time.Second))
+}
+
+// forgetWorkers drops the worker records of dir, so a later reap never signals
+// a pid the system has since given to another process.
+func forgetWorkers(dir string) {
+	entries, _ := os.ReadDir(dir)
+	for _, e := range entries {
+		_ = os.Remove(filepath.Join(dir, e.Name()))
+	}
 }

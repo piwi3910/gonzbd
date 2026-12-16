@@ -24,7 +24,9 @@ import (
 //     Options.PostProcessReconciles they are left for the post-processing
 //     pipeline, which re-runs the interrupted stage.
 //   - finalizing: completed if the publish rename already happened, requeued
-//     if the data is still in IncompleteDir, failed if it is gone.
+//     if the data is still in IncompleteDir, failed if it is gone. With
+//     Options.PostProcessReconciles a finalizing job whose data is still
+//     there is left for the pipeline, which runs the publish again.
 //   - completed: left alone, but listed in MissingOutput when its output path
 //     is empty or gone. A job is only ever completed by the engine after the
 //     rename, so this reports external damage; it never invents a completion.
@@ -89,6 +91,11 @@ func (e *Engine) Reconcile(ctx context.Context) (ReconcileReport, error) {
 				if err == nil && hasDir {
 					err = e.cleanPublished(ctx, &rep, r.id)
 				}
+			} else if e.o.PostProcessReconciles && hasDir {
+				// The pipeline runs the publish again from the start; the
+				// job never passes through failed, which a client polling
+				// the API would report as a failure.
+				break
 			} else {
 				err = e.requeueOrFail(ctx, &rep, r.id, hasDir, "interrupted during finalizing")
 			}
