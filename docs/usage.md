@@ -164,8 +164,8 @@ A submission is acknowledged only after it is stored durably.
 
 ## Post-processing
 
-After the download gonzbd verifies and repairs with PAR2, extracts RAR, ZIP,
-7z (multi-volume and AES-encrypted) and tar, tar.gz and tar.xz archives
+After the download gonzbd verifies and repairs with PAR2, extracts RAR, ZIP
+(including password-protected ZIP), 7z (multi-volume and AES-encrypted) and tar, tar.gz and tar.xz archives
 (including multi-volume and nested sets, within the safety rules in
 [Archive formats](archive-formats.md)), can extract RAR sets while the
 download runs (direct unpack), cleans up archives and PAR2 files, and

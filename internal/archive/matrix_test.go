@@ -123,6 +123,11 @@ func TestExtractionMatrix(t *testing.T) {
 		{"zip-lzma", "zip-method-lzma.zip", ""},
 		{"zip-zstd", "zip-method-zstd.zip", ""},
 		{"zip-xz", "zip-method-xz.zip", ""},
+		{"zip-zipcrypto-deflate", "zip-encrypted.zip", fixturePassword},
+		{"zip-zipcrypto-stored", "zip-zipcrypto-stored.zip", fixturePassword},
+		{"zip-aes-128", "zip-aes-128.zip", fixturePassword},
+		{"zip-aes-192", "zip-aes-192.zip", fixturePassword},
+		{"zip-aes-256", "zip-aes-256.zip", fixturePassword},
 		{"7z-single", "7z-single.7z", ""},
 		{"7z-multivolume", "7z-multivolume.7z.001", ""},
 		{"7z-encrypted-data", "7z-enc-data.7z", fixturePassword},
@@ -172,7 +177,6 @@ func TestExtractionMatrix(t *testing.T) {
 		archive func(t *testing.T) string
 		wantErr error
 	}{
-		{"zip-encrypted", fixture("zip-encrypted.zip"), ErrUnsupported},
 		{"zip-split-first-part", fixture("zip-split.z01"), ErrUnsupported},
 		{"zip-split-last-part", fixture("zip-split.zip"), ErrUnsupported},
 		{"zip-deflate64-method", fixture("zip-method-deflate64.zip"), ErrUnsupported},
