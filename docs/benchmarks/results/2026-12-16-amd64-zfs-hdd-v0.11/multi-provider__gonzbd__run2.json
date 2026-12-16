@@ -1,0 +1,263 @@
+{
+  "schema": 5,
+  "scenario": "multi-provider",
+  "client": "gonzbd",
+  "run": 2,
+  "position": 2,
+  "status": "ok",
+  "method": {
+    "name": "test/compare",
+    "version": "893bbea",
+    "document": "docs/benchmarks/README.md#method",
+    "poll_ms": 100,
+    "sample_ms": 250
+  },
+  "hardware": {
+    "host": "unknown",
+    "cpu_model": "Intel(R) Xeon(R) W-1250 CPU @ 3.30GHz",
+    "cores": 12,
+    "ram_bytes": 134914748416,
+    "disk": "unknown",
+    "os": "Debian GNU/Linux 12 (bookworm)",
+    "arch": "amd64",
+    "docker_vm": false,
+    "docker_cpus": 12,
+    "docker_mem_bytes": 134914748416,
+    "docker_kernel": "6.12.99-production+truenas"
+  },
+  "software": {
+    "docker": "27.5.1 (Alpine Linux v3.21 (containerized))",
+    "go": "1.27.5",
+    "fixtures_image": "gonzbd-compare-fixtures:893bbea",
+    "meter_image": "alpine@sha256:69447917796609cfd4bc55d0e4989e311549510ca3c5ee4eb768e25dce5f78bc",
+    "gonzbd_commit": "893bbea",
+    "container_net": "user-defined bridge network, plain TCP (no TLS)"
+  },
+  "client_info": {
+    "version": "compare-893bbea",
+    "image": "gonzbd-compare:893bbea",
+    "digest": "sha256:b18372270c9e94ad06ee3dabcdbddf53f9e62197cc669832e4b60c42f34091d3",
+    "settings": {
+      "adaptive_tuning": "default (on)",
+      "cleanup": "on (archives and PAR2 removed after a successful extraction)",
+      "connections": "provider-a=10, provider-b=10",
+      "direct_unpack": "on",
+      "extract_workers": "default (2)",
+      "memory_budget": "default",
+      "other": "product defaults",
+      "par2_repair": "on (built in, worker process)",
+      "pipeline_depth": "the product default for a new server (the benchmark leaves it unset)",
+      "repair_workers": "default (1)",
+      "server_priority": "provider-a=0, provider-b=0",
+      "tls": "off",
+      "unpack": "on",
+      "user": "1000:1000"
+    }
+  },
+  "limits": {
+    "cpus": 4,
+    "memory_mib": 2048,
+    "storage": "Docker volume on the Docker VM disk"
+  },
+  "params": {
+    "seed": 1,
+    "scale": 1,
+    "fingerprint": "86f18d9d97a3cc6e32c6f47c99f9d7567d10a436636fc41221d52e64465b087f",
+    "jobs": 1,
+    "files": 10,
+    "output_bytes": 2147483640,
+    "posted_bytes": 2147483640,
+    "providers": [
+      {
+        "name": "provider-a",
+        "port": 1119,
+        "max_conns": 10,
+        "latency_ms": 0,
+        "level": 0
+      },
+      {
+        "name": "provider-b",
+        "port": 1120,
+        "max_conns": 10,
+        "latency_ms": 20,
+        "level": 0
+      }
+    ]
+  },
+  "load": {
+    "start": [
+      8.83,
+      7.63,
+      7.24
+    ],
+    "end": [
+      7.33,
+      7.38,
+      7.17
+    ],
+    "max_1m": 8.83
+  },
+  "started_at": "2026-12-16T17:04:11.104783346Z",
+  "finished_at": "2026-12-16T17:04:56.805564749Z",
+  "metrics": {
+    "wall_seconds": 20.335839262,
+    "durable_seconds": 20.436025422,
+    "sync_seconds": 0.100185336,
+    "download_seconds": 16.903482228,
+    "postprocess_seconds": 3.432357033999999,
+    "cpu_after_download_seconds": 0.109295,
+    "client_reported": {
+      "source": "history download_seconds and postprocess_seconds (whole seconds), stage log start and finish of verify, repair and extract",
+      "download_seconds": 18,
+      "postprocess_seconds": 1
+    },
+    "output_mbps": 105.60093499621802,
+    "avg_net_mbps": 109.73321342925158,
+    "peak_net_mbps": 590.2277650485437,
+    "net_rx_bytes": 2231516990,
+    "cpu_seconds": 4.504331,
+    "peak_mem_mib": 39.1875,
+    "peak_working_set_mib": 81.19140625,
+    "throttled_seconds": 0,
+    "api_p50_ms": 0.584,
+    "api_p95_ms": 2.297,
+    "api_max_ms": 50.597,
+    "api_requests": 223,
+    "jobs": [
+      {
+        "name": "bench.multi",
+        "seconds": 20.335839262
+      }
+    ]
+  },
+  "correctness": {
+    "checked": 10,
+    "matched": 10,
+    "missing": 0,
+    "mismatch": 0,
+    "extra": 0,
+    "identical": true
+  },
+  "samples": [
+    {
+      "t": 0,
+      "rx": 0,
+      "cpu": 0,
+      "mem": 15.83203125
+    },
+    {
+      "t": 1.04,
+      "rx": 272888283,
+      "cpu": 0.500093,
+      "mem": 28.90234375
+    },
+    {
+      "t": 2.1,
+      "rx": 475646442,
+      "cpu": 0.999253,
+      "mem": 30.89453125
+    },
+    {
+      "t": 3.13,
+      "rx": 475649826,
+      "cpu": 1.019148,
+      "mem": 31.078125
+    },
+    {
+      "t": 4.16,
+      "rx": 475653747,
+      "cpu": 1.037917,
+      "mem": 31.1875
+    },
+    {
+      "t": 5.18,
+      "rx": 475657131,
+      "cpu": 1.060637,
+      "mem": 31.25390625
+    },
+    {
+      "t": 6.27,
+      "rx": 678342980,
+      "cpu": 1.418804,
+      "mem": 31.671875
+    },
+    {
+      "t": 7.31,
+      "rx": 881384376,
+      "cpu": 1.779856,
+      "mem": 32.09765625
+    },
+    {
+      "t": 8.36,
+      "rx": 1284983333,
+      "cpu": 2.583276,
+      "mem": 35.203125
+    },
+    {
+      "t": 9.38,
+      "rx": 1680777144,
+      "cpu": 3.240897,
+      "mem": 38.7734375
+    },
+    {
+      "t": 10.41,
+      "rx": 1694290681,
+      "cpu": 3.375987,
+      "mem": 39.1328125
+    },
+    {
+      "t": 11.44,
+      "rx": 1694294065,
+      "cpu": 3.398095,
+      "mem": 28.6953125
+    },
+    {
+      "t": 12.46,
+      "rx": 1897418533,
+      "cpu": 3.725603,
+      "mem": 30.3203125
+    },
+    {
+      "t": 13.48,
+      "rx": 1897422226,
+      "cpu": 3.748305,
+      "mem": 30.48046875
+    },
+    {
+      "t": 14.5,
+      "rx": 1897425610,
+      "cpu": 3.757851,
+      "mem": 30.65625
+    },
+    {
+      "t": 15.53,
+      "rx": 2100562797,
+      "cpu": 4.104854,
+      "mem": 32.00390625
+    },
+    {
+      "t": 16.56,
+      "rx": 2100566181,
+      "cpu": 4.147732,
+      "mem": 32.2578125
+    },
+    {
+      "t": 17.59,
+      "rx": 2231507386,
+      "cpu": 4.445759,
+      "mem": 33.703125
+    },
+    {
+      "t": 18.61,
+      "rx": 2231510840,
+      "cpu": 4.456643,
+      "mem": 33.8359375
+    },
+    {
+      "t": 19.64,
+      "rx": 2231514224,
+      "cpu": 4.483251,
+      "mem": 22.14453125
+    }
+  ]
+}

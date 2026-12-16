@@ -132,6 +132,12 @@ func MainPage(resultsDir string) (Page, error) {
 		return Page{}, err
 	}
 	var p Page
+	if m, ok := MainSet(resultsDir); ok {
+		p.Title, p.Intro, p.Omit = m.Title, m.Intro, m.Omit
+		if m.Notes != "notes.md" {
+			p.Notes = m.Notes
+		}
+	}
 	for _, s := range sets {
 		p.Links = append(p.Links, Link{Page: s.Page, Title: s.Title})
 	}

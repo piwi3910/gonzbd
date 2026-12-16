@@ -35,7 +35,11 @@ func TestBenchmarkReportComplete(t *testing.T) {
 			t.Errorf("%s: %v", r.File(), err)
 		}
 	}
-	if missing := results.Missing(runs); len(missing) > 0 {
+	mainPage, err := results.MainPage(filepath.Join(bench, "results"))
+	if err != nil {
+		t.Fatal(err)
+	}
+	if missing := results.Missing(runs, mainPage.Omit...); len(missing) > 0 {
 		t.Errorf("no result for scenario/client: %s", strings.Join(missing, ", "))
 	}
 	count := map[string]int{}
@@ -67,10 +71,6 @@ func TestBenchmarkReportComplete(t *testing.T) {
 		t.Fatalf("report: %v", err)
 	}
 	notes, _ := os.ReadFile(filepath.Join(bench, "notes.md")) //nolint:gosec // repository file
-	mainPage, err := results.MainPage(filepath.Join(bench, "results"))
-	if err != nil {
-		t.Fatal(err)
-	}
 	if want := results.RenderPage(runs, dir, string(notes), mainPage); !results.Same(string(readme), want) {
 		t.Error("docs/benchmarks/README.md does not match the raw results; regenerate it with `go run ./test/compare/cmd/report`")
 	}
@@ -96,7 +96,7 @@ func TestBenchmarkReportComplete(t *testing.T) {
 	if files, _ := filepath.Glob(filepath.Join(bench, "charts", "*.svg")); len(files) != len(charts) {
 		t.Errorf("docs/benchmarks/charts holds %d SVG files, the generator makes %d; remove the stale ones", len(files), len(charts))
 	}
-	for _, s := range results.Applicable(runs) {
+	for _, s := range results.Applicable(runs, mainPage.Omit...) {
 		if !strings.Contains(string(readme), "`"+s.ID+"`") && !strings.Contains(string(readme), "id=\""+s.ID+"\"") {
 			t.Errorf("report does not mention scenario %s", s.ID)
 		}
@@ -356,5 +356,31 @@ func TestUnlinkedClaimsScanner(t *testing.T) {
 		if got := len(unlinkedClaims(c.text)); got != c.want {
 			t.Errorf("%s: %d unlinked claims, want %d", c.name, got, c.want)
 		}
+	}
+}
+
+// TestMainSetFile: a SET file with "main: yes" keeps the directory the main
+// report (README.md) and carries its title, intro and omitted scenarios.
+func TestMainSetFile(t *testing.T) {
+	root := t.TempDir()
+	for _, d := range []string{"2026-02-01-old", "2026-02-02-new"} {
+		if err := os.Mkdir(filepath.Join(root, d), 0o750); err != nil {
+			t.Fatal(err)
+		}
+	}
+	set := "main: yes\ntitle: T\nintro: I\nomit: a, b\n"
+	if err := os.WriteFile(filepath.Join(root, "2026-02-02-new", "SET"), []byte(set), 0o600); err != nil {
+		t.Fatal(err)
+	}
+	got, err := results.LatestDir(root)
+	if err != nil || filepath.Base(got) != "2026-02-02-new" {
+		t.Fatalf("LatestDir = %q, %v; want the main set directory", got, err)
+	}
+	if dirs, _, _ := results.SecondarySets(root); len(dirs) != 0 {
+		t.Fatalf("a main set is listed as secondary: %v", dirs)
+	}
+	p, err := results.MainPage(root)
+	if err != nil || p.Title != "T" || p.Intro != "I" || len(p.Omit) != 2 || len(p.Links) != 0 {
+		t.Fatalf("MainPage = %+v, %v", p, err)
 	}
 }

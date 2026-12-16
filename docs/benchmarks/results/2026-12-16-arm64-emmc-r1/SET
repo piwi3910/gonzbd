@@ -1,0 +1,4 @@
+page: arm64-emmc-history.md
+title: Earlier set, not comparable: gonzbd, SABnzbd and NZBGet on an arm64 board with a tmpfs
+notes: arm64-emmc-history-notes.md
+intro: This is history. It was measured earlier on a different host (an arm64 board with 8 cores and eMMC) with the data directories on a tmpfs, so storage did not set its wall times, and at gonzbd commit 281f741, before the later speed changes. It is not comparable with the figures of the main report in [README.md](README.md), which are measured on a server with a ZFS pool of hard disks, and it is no longer a current statement of how gonzbd performs. The other arm64 sets under `results/` are older history of the same kind.

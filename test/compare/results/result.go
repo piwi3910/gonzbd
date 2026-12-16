@@ -348,7 +348,7 @@ func LatestDir(root string) (string, error) {
 	var names []string
 	for _, e := range ents {
 		if e.IsDir() && !strings.HasPrefix(e.Name(), ".") {
-			if _, ok := ReadSet(filepath.Join(root, e.Name())); ok {
+			if s, ok := ReadSet(filepath.Join(root, e.Name())); ok && !s.Main {
 				continue
 			}
 			names = append(names, e.Name())
@@ -366,10 +366,14 @@ func LatestDir(root string) (string, error) {
 // The directory holds a SET file of "key: value" lines: page (file name under
 // the benchmark directory, required), title, notes (hand-written observations,
 // default <page>-notes.md), intro (one paragraph shown first), omit (scenario
-// ids this set did not run, comma-separated).
+// ids this set did not run, comma-separated), main ("yes" makes the set the
+// main report, README.md, instead of a secondary page: it then needs no page,
+// and its notes default to notes.md). A main set must sort newest among the
+// directories that are not secondary sets.
 type SetInfo struct {
 	Page, Title, Notes, Intro string
 	Omit                      []string
+	Main                      bool
 }
 
 // ReadSet reads the SET file of dir. ok is false when dir has none (it is a
@@ -395,6 +399,8 @@ func ReadSet(dir string) (SetInfo, bool) {
 			s.Notes = v
 		case "intro":
 			s.Intro = v
+		case "main":
+			s.Main = v == "yes" || v == "true"
 		case "omit":
 			for _, o := range strings.Split(v, ",") {
 				if o = strings.TrimSpace(o); o != "" {
@@ -403,6 +409,13 @@ func ReadSet(dir string) (SetInfo, bool) {
 			}
 		}
 	}
+	if s.Main {
+		s.Page = "README.md"
+		if s.Notes == "" {
+			s.Notes = "notes.md"
+		}
+		return s, true
+	}
 	if s.Page == "" {
 		return SetInfo{}, false
 	}
@@ -410,6 +423,17 @@ func ReadSet(dir string) (SetInfo, bool) {
 		s.Notes = strings.TrimSuffix(s.Page, ".md") + "-notes.md"
 	}
 	return s, true
+}
+
+// MainSet reads the SET file of the main directory (see LatestDir). ok is
+// false when the main directory has none, which is the plain case.
+func MainSet(root string) (SetInfo, bool) {
+	dir, err := LatestDir(root)
+	if err != nil || dir == "" {
+		return SetInfo{}, false
+	}
+	s, ok := ReadSet(dir)
+	return s, ok && s.Main
 }
 
 // SecondarySets returns the directories under root that hold a SET file, with
@@ -423,7 +447,7 @@ func SecondarySets(root string) (dirs []string, sets []SetInfo, err error) {
 		if !e.IsDir() || strings.HasPrefix(e.Name(), ".") {
 			continue
 		}
-		if s, ok := ReadSet(filepath.Join(root, e.Name())); ok {
+		if s, ok := ReadSet(filepath.Join(root, e.Name())); ok && !s.Main {
 			dirs = append(dirs, filepath.Join(root, e.Name()))
 			sets = append(sets, s)
 		}
