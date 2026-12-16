@@ -77,24 +77,29 @@ func TestSettingTwoKeepsTwoProductiveJobs(t *testing.T) {
 	for i, r := range rels {
 		js = append(js, v.submit("j"+string(rune('a'+i)), r))
 	}
-	v.start(v.engine(func(o *Options) {
+	e := v.engine(func(o *Options) {
 		o.MaxJobs = func() int { return 2 }
 		o.IdleSpillAfter = 300 * time.Millisecond
-	}))
+	})
+	v.start(e)
 	maxTogether, deadline := 0, time.Now().Add(wait)
 	for v.state(js[2].ID).State != job.Completed {
 		if time.Now().After(deadline) {
 			t.Fatal("jobs did not finish")
 		}
+		// A job whose fetching is over has released its place (it only
+		// flushes and hands off) and may still be downloading by state.
 		n := 0
-		for _, j := range js {
-			if v.state(j.ID).State == job.Downloading {
+		e.mu.Lock()
+		for _, h := range e.running {
+			if !h.released.Load() {
 				n++
 			}
 		}
+		e.mu.Unlock()
 		maxTogether = max(maxTogether, n)
 		if n > 2 {
-			t.Fatalf("%d jobs downloading with a setting of 2", n)
+			t.Fatalf("%d jobs fetching with a setting of 2", n)
 		}
 		time.Sleep(5 * time.Millisecond)
 	}

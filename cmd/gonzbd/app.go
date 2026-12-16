@@ -592,6 +592,12 @@ func start(ctx context.Context, cfg config.Config, st *store.Store, srv *httpser
 	}
 	eng := engine.New(engOpts)
 	a.engine = eng
+	// A job entering the queue starts at once, not at the next scheduler tick.
+	jobs.OnChange(func(j job.Job) {
+		if j.State == job.Queued {
+			eng.Wake()
+		}
+	})
 	quotas.bind(eng)
 	a.quota = quotas
 	qstate.SetHold(eng.DownloadHold) // GONZBD-179
