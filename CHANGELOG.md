@@ -8,6 +8,7 @@ All notable changes to gonzbd are recorded here. The format follows
 
 ### Added
 
+- `gonzbd bench` splits the wall time into downloading and finalize-and-publish, reports the durable time (the wall time plus a `syncfs` of the data volume) on Linux, and the engine's file-write and checkpoint totals, so a run limited by the disk can be told from one limited by the network.
 - tar.bz2 (`.tar.bz2`, `.tbz2`) and tar.zst (`.tar.zst`, `.tzst`) archives are extracted, and a
   single `.gz`, `.xz`, `.bz2` or `.zst` file that is not a tar is decompressed to the file name
   without the extension, found by its magic bytes and written through the same name rules. These

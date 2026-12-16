@@ -63,7 +63,16 @@ func Human(r Result) string {
 		c.Scenario, FormatSize(c.Size), c.Files, c.Servers, c.Conns, c.Depth, c.Latency)
 	fmt.Fprintf(&b, "result          job %s, %d articles (%d missing responses, %d failed attempts), verified=%v\n", r.Final, r.Articles, r.Missing, r.Failed, r.Verified)
 	fmt.Fprintf(&b, "corpus          seed %d, NZB sha256 %s...\n", c.Seed, r.Corpus)
-	fmt.Fprintf(&b, "wall            %v\n", r.Wall.Round(time.Millisecond))
+	fmt.Fprintf(&b, "wall            %v  (downloading %v, finalize and publish %v)\n", r.Wall.Round(time.Millisecond),
+		r.DownloadWall.Round(time.Millisecond), (r.Wall - r.DownloadWall).Round(time.Millisecond))
+	if r.SyncWall > 0 {
+		fmt.Fprintf(&b, "durable         %v  (wall plus a syncfs of the data volume, which took %v)\n",
+			(r.Wall + r.SyncWall).Round(time.Millisecond), r.SyncWall.Round(time.Millisecond))
+	}
+	if r.WriteCount > 0 {
+		fmt.Fprintf(&b, "writes          %d file writes, %.2fs summed (%.2f ms mean); %d checkpoints, %.2fs summed\n",
+			r.WriteCount, r.WriteSeconds, 1e3*r.WriteSeconds/float64(r.WriteCount), r.CheckpointCount, r.CheckpointSec)
+	}
 	fmt.Fprintf(&b, "decoded         %.2f MB/s  (%d bytes published)\n", r.DecodedMBps, r.DecodedBytes)
 	fmt.Fprintf(&b, "network         %.2f MB/s  (%d bytes read from sockets)\n", r.NetMBps, r.NetBytes)
 	fmt.Fprintf(&b, "cpu             %.3fs user + %.3fs sys = %.3fs  (%.2f s/GB decoded)\n",
