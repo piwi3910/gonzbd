@@ -116,6 +116,30 @@ All notable changes to gonzbd are recorded here. The format follows
   other. A job of 2,000 small files paid 2,000 fsyncs in turn at its final checkpoint, which on a
   file system where an fsync is a log commit (ZFS without a separate log device) is seconds. Every
   file is still durable before the checkpoint commits, so the durability ordering is unchanged.
+- Faster post-processing of a damaged release and of ZIP archives, and direct unpack of obfuscated
+  RAR sets. (1) The verify stage no longer reads the whole release again: the engine hands over the
+  per-slice report of its inline verification (kept in memory, so after a restart a full verify
+  runs as before) and the repair worker reads back only the slices the download could not decide
+  (a part that straddled a slice boundary, or one that never arrived), checking them against the
+  set's MD5 and CRC32. One worker runs instead of two. (2) A damaged file under its own name is
+  mended in place: only the rebuilt slices are written and each is read back and checked against
+  the set's MD5 and CRC32, instead of writing the whole file again and hashing it a second time;
+  renamed, missing and relocated files are still rebuilt in a temporary file and checked by their
+  MD5, and nothing is published before the check. Fewer bytes written matters most on slow
+  storage. The repair worker logs the time of its phases in the stage log, and the PAR2 files of a
+  set are parsed concurrently. (3) ZIP entries are copied up to four at a time (names and files
+  are still decided one after the other under the sink's lock and the result lists the entries in
+  archive order), large ZIP and 7z entries are read and written on separate goroutines, and
+  deflated entries use the inflate of klauspost/compress. (4) Direct unpack also works on
+  obfuscated downloads: the engine reports files under the names the PAR2 set gives them, the
+  manager links each volume under its real name for the extract worker (the files on disk keep
+  their names) and falls back to the normal extraction when the set does not account for every
+  file. Benchmark, linux/arm64 in Docker Desktop on an Apple M5 Max, 4 CPUs and 2 GiB per client,
+  the build before and after run alternately on the same corpus, medians of 3 of the seconds after
+  the last received byte and the CPU seconds used after it: par2-repair 1.24 to 0.59 s and 3.95 to
+  1.88 CPU s; par2-repair-heavy 4.31 to 2.92 s and 15.3 to 11.0 CPU s; zip-extract 1.38 to 0.63 s;
+  obfuscated-rar 0.55 to 0.46 s (1.17 to 0.65 s while the host was busy) and 0.49 to 0.31 CPU s;
+  7z-extract 0.54 to 0.49 s; rar-extract and par2-verify unchanged. Memory is unchanged to a few MiB.
 
 ### Fixed
 
