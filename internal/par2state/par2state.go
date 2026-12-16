@@ -8,8 +8,10 @@ import (
 	"context"
 	"database/sql"
 	"errors"
+	"sync"
 	"time"
 
+	"github.com/piwi3910/gonzbd/internal/par2"
 	"github.com/piwi3910/gonzbd/internal/store"
 )
 
@@ -22,6 +24,11 @@ type State struct {
 	RecoveryAvailable int  // recovery slices listed in the NZB
 	RecoveryFetched   int  // recovery slices downloaded so far
 	UpdatedAt         time.Time
+	// Inline is the per-slice status the inline verification ended with. It is
+	// kept in memory only, next to the row, so that the repair can skip the
+	// full verify of a damaged set: nil after a restart, then a verify pass
+	// decides what is bad.
+	Inline *par2.InlineReport
 }
 
 // Healthy reports whether the inline verification proved every slice good,
@@ -31,14 +38,49 @@ func (s State) Healthy() bool { return s.HasPar2 && s.InlineComplete && s.BadBlo
 // ErrNotFound is returned by Load when nothing was recorded for the job.
 var ErrNotFound = errors.New("par2state: no PAR2 state for job")
 
+// maxInline bounds the inline reports kept in memory; the oldest go first.
+const maxInline = 64
+
 // Repo reads and writes job PAR2 state.
-type Repo struct{ st *store.Store }
+type Repo struct {
+	st *store.Store
+
+	mu     sync.Mutex
+	inline map[string]*par2.InlineReport
+	order  []string
+}
 
 // NewRepo returns a Repo on st.
-func NewRepo(st *store.Store) *Repo { return &Repo{st: st} }
+func NewRepo(st *store.Store) *Repo { return &Repo{st: st, inline: map[string]*par2.InlineReport{}} }
+
+func (r *Repo) keepInline(jobID string, rep *par2.InlineReport) {
+	r.mu.Lock()
+	defer r.mu.Unlock()
+	if _, ok := r.inline[jobID]; !ok {
+		r.order = append(r.order, jobID)
+		for len(r.order) > maxInline {
+			delete(r.inline, r.order[0])
+			r.order = r.order[1:]
+		}
+	}
+	r.inline[jobID] = rep
+}
+
+// TakeInline returns the inline report of the job and forgets it: the repair
+// uses it once, and a retry verifies from scratch.
+func (r *Repo) TakeInline(jobID string) *par2.InlineReport {
+	r.mu.Lock()
+	defer r.mu.Unlock()
+	rep := r.inline[jobID]
+	delete(r.inline, jobID)
+	return rep
+}
 
 // Save upserts the job's state.
 func (r *Repo) Save(ctx context.Context, jobID string, s State) error {
+	if s.Inline != nil {
+		r.keepInline(jobID, s.Inline)
+	}
 	return r.st.Tx(ctx, func(tx *sql.Tx) error {
 		_, err := tx.ExecContext(ctx, `INSERT INTO job_par2(job_id, has_par2, inline_complete, total_blocks, bad_blocks, recovery_available, recovery_fetched, updated_at)
 VALUES (?, ?, ?, ?, ?, ?, ?, ?)
@@ -64,5 +106,8 @@ FROM job_par2 WHERE job_id = ?`, jobID).Scan(&s.HasPar2, &s.InlineComplete, &s.T
 		return State{}, err
 	}
 	s.UpdatedAt, _ = time.Parse(time.RFC3339Nano, at)
+	r.mu.Lock()
+	s.Inline = r.inline[jobID]
+	r.mu.Unlock()
 	return s, nil
 }

@@ -185,7 +185,7 @@ func (s *Set) assemble(src, stage string, cleanup bool) (int, error) {
 			return err
 		}
 		if d.IsDir() {
-			if filepath.Dir(p) == src && (d.Name() == UnpackedDir || d.Name() == StagingDir) {
+			if filepath.Dir(p) == src && (d.Name() == UnpackedDir || d.Name() == StagingDir || d.Name() == LinksDir) {
 				return filepath.SkipDir
 			}
 			return nil

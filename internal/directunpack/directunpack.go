@@ -35,6 +35,32 @@ import (
 // extracts into.
 const StagingName = "_unpacked"
 
+// LinksName is the directory, inside the job directory, that holds links to
+// volumes whose file on disk carries another name than the PAR2 set gives it.
+const LinksName = "_dulinks"
+
+// linkAs links the file at path under name in the links directory next to it
+// and returns the link's path. A name that is not a plain file name is
+// refused.
+func linkAs(path, name string) (string, error) {
+	base := filepath.Base(name)
+	if base != name || base == "." || base == ".." || base == "" || strings.ContainsAny(base, `/\`) {
+		return "", errors.New("not a plain file name")
+	}
+	dir := filepath.Join(filepath.Dir(path), LinksName)
+	if err := os.MkdirAll(dir, 0o750); err != nil {
+		return "", err
+	}
+	to := filepath.Join(dir, base)
+	_ = os.Remove(to)
+	if err := os.Link(path, to); err != nil {
+		if err := os.Symlink(path, to); err != nil {
+			return "", err
+		}
+	}
+	return to, nil
+}
+
 // DefaultMaxConcurrent bounds jobs unpacking at once; further jobs simply
 // fall back to normal extraction.
 const DefaultMaxConcurrent = 2
@@ -62,8 +88,9 @@ type Manager struct {
 	log  *slog.Logger
 	slot chan struct{}
 
-	mu   sync.Mutex
-	jobs map[string]*job
+	mu       sync.Mutex
+	jobs     map[string]*job
+	awaiting map[string]string // jobs whose own file names show no archive: password, until the PAR2 set names the files
 }
 
 // New returns a Manager.
@@ -76,7 +103,7 @@ func New(o Options) *Manager {
 	if n <= 0 {
 		n = DefaultMaxConcurrent
 	}
-	return &Manager{o: o, log: l, slot: make(chan struct{}, n), jobs: map[string]*job{}}
+	return &Manager{o: o, log: l, slot: make(chan struct{}, n), jobs: map[string]*job{}, awaiting: map[string]string{}}
 }
 
 type job struct {
@@ -87,6 +114,11 @@ type job struct {
 	// otherArchives is true when the job holds archives that are not part of
 	// a RAR set this package handles, so it can never be "fully" unpacked.
 	otherArchives bool
+	// named is set for a job whose file names came from its PAR2 set
+	// (obfuscated downloads): it can only be called fully unpacked when the
+	// set accounts for every file (covered).
+	named, covered bool
+	dir            string // the job directory, once a file of it completed
 
 	ctx    context.Context
 	cancel context.CancelFunc
@@ -168,18 +200,27 @@ func (m *Manager) StartJob(jobID string, files []string, password string) {
 	if !m.o.Enabled {
 		return
 	}
+	m.start(jobID, files, password, false)
+}
+
+// start registers the job when files hold a RAR set. A job whose files show
+// none waits (when !named) for the names its PAR2 set gives them.
+func (m *Manager) start(jobID string, files []string, password string, named bool) {
 	firsts, other := firstVolumes(files)
-	if len(firsts) == 0 {
-		return
-	}
 	m.mu.Lock()
 	defer m.mu.Unlock()
+	if len(firsts) == 0 {
+		if !named {
+			m.awaiting[jobID] = password
+		}
+		return
+	}
 	if _, ok := m.jobs[jobID]; ok {
 		return
 	}
 	ctx, cancel := context.WithCancel(context.Background())
 	j := &job{
-		id: jobID, password: password, otherArchives: other,
+		id: jobID, password: password, otherArchives: other, named: named,
 		ctx: ctx, cancel: cancel,
 		inList: map[string]bool{}, completed: map[string]string{}, changed: make(chan struct{}),
 	}
@@ -190,6 +231,48 @@ func (m *Manager) StartJob(jobID string, files []string, password string) {
 		j.sets = append(j.sets, &set{first: strings.ToLower(filepath.Base(f))})
 	}
 	m.jobs[jobID] = j
+}
+
+// Names tells the manager the names the PAR2 set gives the files of a job
+// whose own file names showed no archive (an obfuscated download). When they
+// reveal a RAR set, it is unpacked from the volumes as they finish, each seen
+// under its real name through a link inside the job directory. Without a prior
+// StartJob call for the job it does nothing.
+func (m *Manager) Names(jobID string, names []string) {
+	m.mu.Lock()
+	pw, ok := m.awaiting[jobID]
+	delete(m.awaiting, jobID)
+	m.mu.Unlock()
+	if ok {
+		m.start(jobID, names, pw, true)
+	}
+}
+
+// Covered says, when the download of a job whose names came from its PAR2
+// set ended, whether the set accounted for every file of the job. If it did
+// not, an archive the set does not know may be among the files, and the
+// normal extraction runs after all.
+func (m *Manager) Covered(jobID string, all bool) {
+	m.mu.Lock()
+	j := m.jobs[jobID]
+	m.mu.Unlock()
+	if j == nil {
+		return
+	}
+	j.mu.Lock()
+	j.covered = all
+	j.mu.Unlock()
+}
+
+// dropLinks removes the links to volumes under their set names. The volumes
+// themselves are other names of the same files and stay.
+func (j *job) dropLinks() {
+	j.mu.Lock()
+	dir := j.dir
+	j.mu.Unlock()
+	if dir != "" {
+		_ = os.RemoveAll(filepath.Join(dir, LinksName))
+	}
 }
 
 func (j *job) signal() { // j.mu held
@@ -207,6 +290,17 @@ func (m *Manager) FileComplete(jobID, name, path string) {
 		return
 	}
 	j.mu.Lock()
+	dir := filepath.Dir(path)
+	j.dir = dir
+	if filepath.Base(name) != filepath.Base(path) {
+		// The file on disk carries another name than the set's: the extract
+		// worker finds volumes by name, so it sees the file through a link.
+		if lp, err := linkAs(path, name); err == nil {
+			path = lp
+		} else {
+			m.log.Info("direct unpack: cannot link a volume under its set name", "job", jobID, "name", name, "err", err)
+		}
+	}
 	j.completed[strings.ToLower(filepath.Base(name))] = path
 	j.completed[strings.ToLower(filepath.Base(path))] = path
 	var start []*set
@@ -214,7 +308,7 @@ func (m *Manager) FileComplete(jobID, name, path string) {
 		if s.state == setIdle && s.first == strings.ToLower(filepath.Base(name)) && j.ctx.Err() == nil {
 			s.state = setRunning
 			s.ended = make(chan struct{})
-			s.staging = filepath.Join(filepath.Dir(path), StagingName)
+			s.staging = filepath.Join(dir, StagingName)
 			if len(j.sets) > 1 {
 				s.staging = filepath.Join(s.staging, strings.TrimSuffix(s.first, filepath.Ext(s.first)))
 			}
@@ -343,6 +437,7 @@ func (m *Manager) stop(jobID string, forget bool) {
 	j := m.jobs[jobID]
 	if forget {
 		delete(m.jobs, jobID)
+		delete(m.awaiting, jobID)
 	}
 	m.mu.Unlock()
 	if j == nil {
@@ -360,6 +455,7 @@ func (m *Manager) stop(jobID string, forget bool) {
 	for _, s := range running {
 		<-s.ended
 	}
+	j.dropLinks()
 	j.mu.Lock()
 	for _, s := range j.sets {
 		if s.staging != "" {
@@ -391,9 +487,11 @@ func (m *Manager) Release(jobID string) {
 	m.mu.Lock()
 	j := m.jobs[jobID]
 	delete(m.jobs, jobID)
+	delete(m.awaiting, jobID)
 	m.mu.Unlock()
 	if j != nil {
 		j.cancel()
+		j.dropLinks()
 	}
 }
 
@@ -412,7 +510,7 @@ func (m *Manager) DirectUnpacked(jobID string) (files []string, ok bool) {
 		return nil, false
 	}
 	j.mu.Lock()
-	if j.otherArchives {
+	if j.otherArchives || (j.named && j.done && !j.covered) {
 		j.mu.Unlock()
 		return nil, false
 	}
@@ -430,8 +528,12 @@ func (m *Manager) DirectUnpacked(jobID string) (files []string, ok bool) {
 	for _, w := range waits {
 		<-w
 	}
+	j.dropLinks() // no worker reads a volume any more
 	j.mu.Lock()
 	defer j.mu.Unlock()
+	if j.named && !j.covered {
+		return nil, false
+	}
 	for _, s := range j.sets {
 		if s.state != setDone {
 			return nil, false

@@ -18,6 +18,9 @@ const (
 	UnpackedDir = "_unpacked"
 	// StagingDir is where finalizing assembles the output before publishing.
 	StagingDir = ".publish"
+	// LinksDir is where direct unpack links volumes of an obfuscated download
+	// under their real names while it extracts (directunpack.LinksName).
+	LinksDir = "_dulinks"
 )
 
 var (
@@ -71,7 +74,7 @@ func Discover(root string, skipWork bool) (Found, error) {
 			return err
 		}
 		if d.IsDir() {
-			if skipWork && filepath.Dir(p) == root && (d.Name() == UnpackedDir || d.Name() == StagingDir) {
+			if skipWork && filepath.Dir(p) == root && (d.Name() == UnpackedDir || d.Name() == StagingDir || d.Name() == LinksDir) {
 				return filepath.SkipDir
 			}
 			return nil

@@ -5,6 +5,7 @@ import (
 	"fmt"
 	"net/http"
 	"net/url"
+	"os"
 	"regexp"
 	"strconv"
 	"strings"
@@ -211,9 +212,10 @@ func (g *gonzbdDriver) report(ctx context.Context, ids []string) (results.Client
 				Stage      string     `json:"stage"`
 				StartedAt  time.Time  `json:"started_at"`
 				FinishedAt *time.Time `json:"finished_at"`
+				Log        string     `json:"log"`
 			} `json:"stages"`
 		}
-		if err := g.ui.json(ctx, http.MethodGet, "/api/v1/jobs/"+id+"/logs?tail=1", nil, &logs); err != nil {
+		if err := g.ui.json(ctx, http.MethodGet, "/api/v1/jobs/"+id+"/logs?tail=60", nil, &logs); err != nil {
 			return results.ClientTimes{}, err
 		}
 		for _, st := range logs.Stages {
@@ -221,6 +223,9 @@ func (g *gonzbdDriver) report(ctx context.Context, ids []string) (results.Client
 				continue
 			}
 			d := st.FinishedAt.Sub(st.StartedAt).Seconds()
+			if os.Getenv("GONZBD_COMPARE_STAGES") == "1" {
+				fmt.Fprintf(os.Stderr, "STAGE %s %s start=%s dur=%.3f log=%q\n", id, st.Stage, st.StartedAt.Format("15:04:05.000"), d, st.Log)
+			}
 			switch st.Stage {
 			case "verify":
 				add(&sum.verify, d)

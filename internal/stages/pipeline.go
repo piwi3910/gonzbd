@@ -110,8 +110,9 @@ type Set struct {
 	o   Options
 	log *slog.Logger
 
-	mu      sync.Mutex
-	reports map[string]*par2.Report // verify results waiting for the repair stage
+	mu         sync.Mutex
+	reports    map[string]*par2.Report // verify results waiting for the repair stage
+	inlineJobs map[string]bool         // jobs whose inline report the repair stage takes in place of a verify
 
 	// sortMu serialises publishes into sorted folders, which other jobs share (GONZBD-191).
 	sortMu sync.Mutex
@@ -126,7 +127,7 @@ func New(o Options) *Set {
 	if o.Folders == nil {
 		o.Folders = storage.NewFolders(storage.Settings{IncompleteDir: o.IncompleteDir, CompleteDir: o.CompleteDir})
 	}
-	return &Set{o: o, log: l, reports: map[string]*par2.Report{}}
+	return &Set{o: o, log: l, reports: map[string]*par2.Report{}, inlineJobs: map[string]bool{}}
 }
 
 // Stages returns the stages in execution order.
@@ -144,6 +145,16 @@ func (s *Set) takeReport(id string, drop bool) *par2.Report {
 		delete(s.reports, id)
 	}
 	return r
+}
+
+// takeHint reports whether the verify stage of job id left its inline report
+// for the repair, and forgets it.
+func (s *Set) takeHint(id string) bool {
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	ok := s.inlineJobs[id]
+	delete(s.inlineJobs, id)
+	return ok
 }
 
 func hasPar2(dir string) bool {
@@ -224,6 +235,14 @@ func (v verifyStage) Run(ctx context.Context, j job.Job) (postproc.StageResult, 
 				fmt.Fprintf(&log, "restored %d original file names from the PAR2 metadata\n", n)
 			}
 			return postproc.StageResult{Log: log.Bytes()}, nil
+		} else if err == nil && st.InlineComplete && st.Inline != nil {
+			// The download decided most slices: the repair worker reads back only
+			// the ones it could not, so there is no verify pass over every file.
+			s.mu.Lock()
+			s.inlineJobs[j.ID] = true
+			s.mu.Unlock()
+			return postproc.StageResult{Log: fmt.Appendf(nil, "verified inline: %d of %d blocks matched during download, %d to repair\n",
+				st.TotalBlocks-st.BadBlocks, st.TotalBlocks, st.BadBlocks)}, nil
 		}
 	}
 	res, out, err := runWorker[RepairOutcome](ctx, s.o.Supervisor, worker.Task{
@@ -277,7 +296,7 @@ func (r repairStage) Needed(ctx context.Context, j job.Job) (bool, error) {
 	if rep := s.takeReport(j.ID, false); rep != nil {
 		return !rep.Complete || len(rep.Renames) > 0, nil
 	}
-	return true, nil // no verify result (restart): the worker verifies itself
+	return true, nil // no verify result (restart): the worker verifies itself, from the hint when there is one
 }
 
 func (r repairStage) Run(ctx context.Context, j job.Job) (postproc.StageResult, error) {
@@ -286,8 +305,12 @@ func (r repairStage) Run(ctx context.Context, j job.Job) (postproc.StageResult, 
 	if err != nil {
 		return postproc.StageResult{}, err
 	}
+	task := RepairTask{Dir: dir, Report: s.takeReport(j.ID, false)}
+	if task.Report == nil && s.takeHint(j.ID) && s.o.Par2 != nil {
+		task.Hint = s.o.Par2.TakeInline(j.ID) // used once: a retry verifies in full
+	}
 	res, out, err := runWorker[RepairOutcome](ctx, s.o.Supervisor, worker.Task{
-		Kind: "repair", Dir: dir, Payload: RepairTask{Dir: dir, Report: s.takeReport(j.ID, false)},
+		Kind: "repair", Dir: dir, Payload: task,
 		OnProgress: s.progressFn(j, "repair", 0, 1),
 	})
 	sr := postproc.StageResult{Outcome: res.Outcome, ExitCode: res.ExitCode, Log: res.Log}

@@ -8,6 +8,7 @@ import (
 	"path/filepath"
 	"runtime"
 	"sync"
+	"time"
 )
 
 // RepairOptions tunes Repair.
@@ -31,6 +32,9 @@ type RepairOptions struct {
 	// coalesces); done never exceeds total. It does not cover the final
 	// check and publication of the rebuilt files.
 	Progress func(done, total int64)
+	// Phase, when set, receives how long each phase of the repair took
+	// ("solve", "rebuild", "check", "publish"), for the stage log.
+	Phase func(name string, d time.Duration)
 }
 
 const (
@@ -105,6 +109,13 @@ func Repair(set *Set, dir string, report *Report, gf GF16, o RepairOptions) (err
 		return fmt.Errorf("%w: %d blocks to rebuild, %d recovery blocks available", ErrNotEnoughRecovery, k, len(exps))
 	}
 
+	phase := func(name string, since time.Time) time.Time {
+		if o.Phase != nil {
+			o.Phase(name, time.Since(since))
+		}
+		return time.Now()
+	}
+	t0 := time.Now()
 	var chosen []uint32
 	var inv [][]uint16
 	if k > 0 {
@@ -132,9 +143,27 @@ func Repair(set *Set, dir string, report *Report, gf GF16, o RepairOptions) (err
 			}
 		}
 	}()
+	// A damaged file that sits under its own name in the directory being repaired
+	// is mended in place: only the rebuilt slices are written, and each is read
+	// back and checked against the set's MD5 and CRC32 before the repair counts
+	// as done. Anything else (a renamed file, a missing one, another output
+	// directory) is rebuilt in full in a temporary file and checked by its MD5.
+	patch := make([]bool, len(files))
 	for fi, f := range files {
 		if !rebuild[fi] {
 			continue
+		}
+		fr := &report.Files[fi]
+		if inPlace && fr.Found && !fr.Renamed && fr.Path == filepath.Join(outDir, f.Name) && f.Slices != nil {
+			out, err := os.OpenFile(fr.Path, os.O_WRONLY, 0) //nolint:gosec // name validated by safeName
+			if err == nil {
+				if err := out.Truncate(f.Length); err != nil {
+					_ = out.Close()
+					return err
+				}
+				outs[fi], patch[fi] = out, true
+				continue
+			}
 		}
 		tmps[fi] = filepath.Join(outDir, f.Name+tmpSuffix)
 		_ = os.Remove(tmps[fi])
@@ -164,7 +193,7 @@ func Repair(set *Set, dir string, report *Report, gf GF16, o RepairOptions) (err
 	}
 	rc := &repairCtx{
 		set: set, report: report, gf: gf, rd: rd, inputs: inputs, bad: bad,
-		chosen: chosen, inv: inv, rebuild: rebuild, outs: outs, rbuf: rbuf, k: k,
+		chosen: chosen, inv: inv, rebuild: rebuild, patch: patch, outs: outs, rbuf: rbuf, k: k,
 	}
 	if o.Progress != nil {
 		rc.prog = newTracker(o.Progress)
@@ -186,6 +215,7 @@ func Repair(set *Set, dir string, report *Report, gf GF16, o RepairOptions) (err
 		}
 		scratch[w] = wb
 	}
+	t0 = phase("solve", t0)
 	for off := int64(0); off < ss; off += cs {
 		n := min(cs, ss-off)
 		if err := rc.runChunk(off, n, subSize, scratch); err != nil {
@@ -193,6 +223,7 @@ func Repair(set *Set, dir string, report *Report, gf GF16, o RepairOptions) (err
 		}
 	}
 
+	t0 = phase("rebuild", t0)
 	var written []int
 	for fi := range files {
 		if outs[fi] == nil {
@@ -202,7 +233,9 @@ func Repair(set *Set, dir string, report *Report, gf GF16, o RepairOptions) (err
 			return err
 		}
 		outs[fi] = nil
-		written = append(written, fi)
+		if !patch[fi] {
+			written = append(written, fi)
+		}
 	}
 	// The rebuilt files are independent: hash them concurrently.
 	if err := parallelDo(len(written), threads, func(n int) error {
@@ -218,12 +251,44 @@ func Repair(set *Set, dir string, report *Report, gf GF16, o RepairOptions) (err
 	}); err != nil {
 		return err
 	}
+	// The slices written into mended files are read back from disk and checked
+	// against the set's MD5 and CRC32 (the other slices were verified before).
+	var mended []int // indices into inputs
+	for _, bi := range bad {
+		if patch[inputs[bi].fi] {
+			mended = append(mended, bi)
+		}
+	}
+	if err := parallelDo(len(mended), threads, func(n int) error {
+		in := &inputs[mended[n]]
+		f := files[in.fi]
+		fh, err := os.Open(filepath.Join(outDir, f.Name)) //nolint:gosec // name validated by safeName
+		if err != nil {
+			return err
+		}
+		defer func() { _ = fh.Close() }()
+		buf := make([]byte, min(ss, verifyChunk))
+		st, err := checkSlice(fh, buf, in.start, in.real, ss, f.Slices[in.start/ss])
+		if err != nil {
+			return err
+		}
+		if st != SliceGood {
+			return fmt.Errorf("par2: repaired slice %d of %q does not match its checksums", in.start/ss, f.Name)
+		}
+		return nil
+	}); err != nil {
+		return err
+	}
 
+	t0 = phase("check", t0)
 	published = true
+	defer phase("publish", t0)
 	for fi, f := range files {
 		fr := &report.Files[fi]
 		final := filepath.Join(outDir, f.Name)
 		switch {
+		case patch[fi]:
+			// mended in place
 		case rebuild[fi]:
 			if err := os.Rename(tmps[fi], final); err != nil {
 				return err
@@ -474,6 +539,7 @@ type repairCtx struct {
 	chosen  []uint32
 	inv     [][]uint16
 	rebuild []bool
+	patch   []bool // files mended in place: only rebuilt slices are written
 	outs    []*os.File
 	rbuf    [][]byte
 	k       int
@@ -553,7 +619,7 @@ func (rc *repairCtx) runRange(off, a, b int64, wb *workerBuf) error {
 		}
 		clear(src[have:])
 		rc.prog.add(l)
-		if rc.outs[in.fi] != nil && have > 0 {
+		if rc.outs[in.fi] != nil && !rc.patch[in.fi] && have > 0 {
 			if _, err := rc.outs[in.fi].WriteAt(src[:have], in.start+pos); err != nil {
 				return err
 			}
