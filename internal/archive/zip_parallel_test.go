@@ -11,6 +11,7 @@ import (
 	"path/filepath"
 	"sync/atomic"
 	"testing"
+	"time"
 )
 
 // parallelZip writes a zip of entries large enough for the copy pipeline
@@ -134,4 +135,46 @@ func TestZIPCorruptEntryFailsWholeExtraction(t *testing.T) {
 	if _, err := Extract(ctx, good, Options{Dest: t.TempDir()}); !errors.Is(err, context.Canceled) {
 		t.Fatalf("got %v, want context.Canceled", err)
 	}
+}
+
+// TestZIPLimitsHoldWhileEntriesCopyConcurrently: entries that are begun but not
+// finished count against MaxFiles and MaxBytes, so copying several at once does
+// not let an archive past either limit.
+// Fails if: an archive with more entries than MaxFiles, or more bytes than
+// MaxBytes, extracts without ErrLimit.
+func TestZIPLimitsHoldWhileEntriesCopyConcurrently(t *testing.T) {
+	path, _, _ := parallelZip(t, -1)
+	if _, err := Extract(context.Background(), path, Options{Dest: t.TempDir(), MaxFiles: 4}); !errors.Is(err, ErrLimit) {
+		t.Fatalf("MaxFiles: got %v, want ErrLimit", err)
+	}
+	if _, err := Extract(context.Background(), path, Options{Dest: t.TempDir(), MaxBytes: 10 << 20}); !errors.Is(err, ErrLimit) {
+		t.Fatalf("MaxBytes: got %v, want ErrLimit", err)
+	}
+}
+
+// TestSinkCountsBegunEntriesAgainstMaxFiles: begin counts the entries whose file
+// is open but not yet committed, which is what keeps MaxFiles exact while
+// several entries are copied at once.
+// Fails if: a third entry is begun before the first two finished with
+// MaxFiles of two, or an aborted entry still takes up a place.
+func TestSinkCountsBegunEntriesAgainstMaxFiles(t *testing.T) {
+	s := newSink(t.TempDir(), &Options{MaxFiles: 2})
+	p1, err := s.begin("a", false, time.Time{})
+	if err != nil || p1 == nil {
+		t.Fatalf("first: %v", err)
+	}
+	p2, err := s.begin("b", false, time.Time{})
+	if err != nil || p2 == nil {
+		t.Fatalf("second: %v", err)
+	}
+	if _, err := s.begin("c", false, time.Time{}); !errors.Is(err, ErrLimit) {
+		t.Fatalf("third while two are open: got %v, want ErrLimit", err)
+	}
+	p2.abort()
+	p3, err := s.begin("c", false, time.Time{})
+	if err != nil || p3 == nil {
+		t.Fatalf("after an abort: %v", err)
+	}
+	p1.abort()
+	p3.abort()
 }

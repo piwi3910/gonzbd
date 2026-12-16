@@ -84,6 +84,7 @@ type sink struct {
 	files    []string
 	rejected []Rejection
 	bytes    int64 // bytes of the committed entries
+	begun    int   // entries begun and neither committed nor aborted yet
 
 	// Progress, in packed bytes: total is the archive's size, credit what the
 	// entries account for so far (finished ones in full, the others by how
@@ -302,7 +303,7 @@ func (s *sink) begin(name string, exec bool, mtime time.Time) (*pending, error) 
 			}
 		}
 	}
-	if m := s.opts.MaxFiles; m > 0 && len(s.files) >= m {
+	if m := s.opts.MaxFiles; m > 0 && len(s.files)+s.begun >= m {
 		return nil, fmt.Errorf("%w: more than %d files", ErrLimit, m)
 	}
 	key := strings.ToLower(rel)
@@ -338,6 +339,7 @@ func (s *sink) begin(name string, exec bool, mtime time.Time) (*pending, error) 
 		return nil, fmt.Errorf("archive: create output for %q: %w", rel, err)
 	}
 	s.seen[key] = true
+	s.begun++
 	if len(changed) > 0 {
 		s.emit(EntryEvent{Kind: EventSanitized, Name: name, Path: rel, Reason: strings.Join(changed, "; ")})
 	}
@@ -434,6 +436,7 @@ func (p *pending) commit() error {
 		return err
 	}
 	p.s.created = append(p.s.created, p.final)
+	p.s.begun--
 	p.s.files = append(p.s.files, p.rel)
 	p.s.bytes += p.n
 	p.s.credit.Add(p.pack - p.credit)
@@ -446,6 +449,7 @@ func (p *pending) commit() error {
 func (p *pending) abort() {
 	_ = p.f.Close()
 	_ = os.Remove(p.tmp)
+	p.s.begun--
 	p.s.written.Add(-p.n)
 	p.s.credit.Add(-p.credit)
 	p.n, p.credit = 0, 0
