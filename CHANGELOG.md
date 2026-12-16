@@ -126,8 +126,9 @@ All notable changes to gonzbd are recorded here. The format follows
   the set's MD5 and CRC32, instead of writing the whole file again and hashing it a second time;
   renamed, missing and relocated files are still rebuilt in a temporary file and checked by their
   MD5, and nothing is published before the check. Fewer bytes written matters most on slow
-  storage. The repair worker logs the time of its phases in the stage log, and the PAR2 files of a
-  set are parsed concurrently. (3) ZIP entries are copied up to four at a time (names and files
+  storage. The repair worker logs the time of its phases in the stage log, the PAR2 files of a
+  set are parsed concurrently, and the multiply multiplies 16 source slices into a recovery buffer
+  per pass instead of 4 (8 to 12% less time in the multiply, about 5 MiB more heap while it runs). (3) ZIP entries are copied up to four at a time (names and files
   are still decided one after the other under the sink's lock and the result lists the entries in
   archive order), large ZIP and 7z entries are read and written on separate goroutines, and
   deflated entries use the inflate of klauspost/compress. (4) Direct unpack also works on
