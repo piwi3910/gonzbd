@@ -172,7 +172,6 @@ func TestExtractionMatrix(t *testing.T) {
 		{"zip-split-first-part", fixture("zip-split.z01"), ErrUnsupported},
 		{"zip-split-last-part", fixture("zip-split.zip"), ErrUnsupported},
 		{"zip-bzip2-method", zipWithMethod(12), ErrUnsupported},
-		{"rar-sfx-prefix", prefixed("rar5-single.rar", []byte("MZ stub of a self-extracting archive")), ErrUnsupported},
 		{"not-an-archive", writeTemp("notes.rar", []byte("this is just text, not an archive")), ErrUnsupported},
 		{"rar5-truncated", truncated("rar5-single.rar", 15000), ErrCorrupt},
 		{"rar5-flipped-byte", flipped("rar5-single.rar", 9000), ErrCorrupt},

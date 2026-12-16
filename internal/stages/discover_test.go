@@ -134,3 +134,27 @@ func TestDiscover7zAndTar(t *testing.T) {
 		}
 	}
 }
+
+// TestDiscoverRARSFX: an .exe with a RAR archive behind its stub is an archive
+// of its own (it is only read, never run); an .exe without one is not, and
+// neither is a file whose name is not .exe. Fails if either is mistaken.
+func TestDiscoverRARSFX(t *testing.T) {
+	root := t.TempDir()
+	write := func(name string, b []byte) {
+		t.Helper()
+		if err := os.WriteFile(filepath.Join(root, name), b, 0o600); err != nil {
+			t.Fatal(err)
+		}
+	}
+	stub := append([]byte("MZ"), make([]byte, 4096)...)
+	write("setup.exe", append(append([]byte{}, stub...), []byte("Rar!\x1a\x07\x01\x00rest")...))
+	write("plain.exe", stub)
+	write("data.bin", append(append([]byte{}, stub...), []byte("Rar!\x1a\x07\x01\x00rest")...))
+	f, err := Discover(root, true)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if got := rel(root, f.First); got != "setup.exe" {
+		t.Fatalf("first volumes %q, want setup.exe", got)
+	}
+}

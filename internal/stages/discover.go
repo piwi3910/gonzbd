@@ -8,6 +8,7 @@ import (
 	"strconv"
 	"strings"
 
+	"github.com/piwi3910/gonzbd/internal/archive"
 	"github.com/piwi3910/gonzbd/internal/lazyre"
 )
 
@@ -42,6 +43,10 @@ func isSingleArchive(name string) bool {
 	}
 	return false
 }
+
+// isSFXName reports whether name could be a self-extracting archive. Only the
+// file's content tells (archive.IsRARSFX).
+func isSFXName(name string) bool { return strings.HasSuffix(strings.ToLower(name), ".exe") }
 
 // IsArchiveFile reports whether name is a volume of a RAR, ZIP, 7z or tar set
 // by its name alone.
@@ -79,7 +84,7 @@ func Discover(root string, skipWork bool) (Found, error) {
 			}
 			return nil
 		}
-		if d.Type().IsRegular() && IsArchiveFile(d.Name()) {
+		if d.Type().IsRegular() && (IsArchiveFile(d.Name()) || (isSFXName(d.Name()) && archive.IsRARSFX(p))) {
 			files = append(files, p)
 			names[strings.ToLower(p)] = true
 		}
@@ -101,7 +106,7 @@ func Discover(root string, skipWork bool) (Found, error) {
 			} else if !hasPartOne(files, dir, m[1]) {
 				f.Orphans = append(f.Orphans, p)
 			}
-		case strings.HasSuffix(l, ".rar"), isSingleArchive(base):
+		case strings.HasSuffix(l, ".rar"), isSingleArchive(base), isSFXName(base):
 			f.First = append(f.First, p)
 		case re7zVol.MatchString(base):
 			m := re7zVol.FindStringSubmatch(base)

@@ -559,6 +559,32 @@ func TestExtractionMatrixPipeline(t *testing.T) {
 	})
 }
 
+// TestSelfExtractingRARPipeline: a job whose release is a self-extracting RAR
+// (an .exe with the archive behind its stub) is extracted by the extract stage
+// without running the stub, and the .exe stays out of the output with the other
+// archives. Fails if discovery skips the .exe, the stub is published, or the
+// extracted files differ from the sources.
+func TestSelfExtractingRARPipeline(t *testing.T) {
+	want := sums(t)
+	e := newPPEnv(t, nil)
+	stub := append([]byte("MZ"), bytes.Repeat([]byte{0x90}, 50000)...)
+	files := map[string][]byte{"Release.Setup.exe": append(stub, fixtureFile(t, "rar5-single.rar")...)}
+	j := e.addJob("Sfx.Release", "", nil, files)
+	got := e.process(j)
+	if got.State != job.Completed {
+		t.Fatalf("state %s: %s\nlog: %s", got.State, got.Explanation, e.stageLog(j.ID, "extract"))
+	}
+	have := tree(t, e.output())
+	if len(have) != len(want) {
+		t.Fatalf("output files %v, want %d files and no stub", names(have), len(want))
+	}
+	for n, h := range want {
+		if have[n] != h {
+			t.Fatalf("%s: checksum differs from the fixture source (output %v)", n, names(have))
+		}
+	}
+}
+
 // zipOf builds a stored zip holding the given entries.
 func zipOf(t *testing.T, entries map[string][]byte) []byte {
 	t.Helper()
