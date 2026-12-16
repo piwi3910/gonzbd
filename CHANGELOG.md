@@ -6,8 +6,18 @@ All notable changes to gonzbd are recorded here. The format follows
 
 ## [Unreleased]
 
+## [0.11.0] - 2026-12-16
+
 ### Added
 
+- Opt-in profiling: with `GONZBD_PROFILING=true` (config key `profiling_enabled`) an admin can
+  fetch Go pprof profiles at `GET /api/v1/debug/pprof/{name}`. Off by default; see
+  `docs/diagnostics.md`.
+- A docs check on every pull request: `docs/doc-map.yml` maps code to the pages that describe it,
+  and the `docs-map` workflow fails a change to mapped code without one of its pages (or a
+  `Docs: none — <reason>` line). `docs/features.yml` lists every shipped feature family, and a
+  test keeps the README, `docs/index.md` and each family's page carrying it. The release
+  checklist is in `docs/releasing.md`.
 - The comparative benchmark (`test/compare`) times the post-processing steps on their own
   (raw result schema 5). Each run records `download_seconds` (to the last received byte, read by
   a 50 ms tail meter on the client's network counter), `postprocess_seconds` and
@@ -77,6 +87,16 @@ All notable changes to gonzbd are recorded here. The format follows
 
 ### Changed
 
+- Lower idle memory: the OpenAPI document is scanned instead of parsed into a full model at
+  startup, the disk check reuses one buffer, regular expressions compile on first use, the read
+  pool keeps 8 idle connections instead of reopening them, and unused memory is returned to the
+  system once after startup.
+- Less CPU per job and per file: the hard-link decision is made once per job, post-processing
+  settings are read in one query instead of 16, and the stored NZB moved out of the job row into
+  its own table, so queue listings no longer read through it. Migration 0378.
+- The comparative benchmark also measures when each client's output is on disk
+  (`durable_seconds`), the same way for every client, and can publish a second result set on its
+  own page (the real-storage run on a ZFS HDD pool, `docs/benchmarks/real-storage.md`).
 - The output of a job is made durable before it is published. The extracted, repaired and
   assembled files were renamed into place without an fsync, so a crash right after the job was
   recorded as completed could leave a published file the disk had not got. Publish now syncs
@@ -864,7 +884,8 @@ First release.
   channels are secrets: masked in API answers and revealed only to admins where
   a reveal exists.
 
-[Unreleased]: https://github.com/piwi3910/gonzbd/compare/v0.10.0...HEAD
+[Unreleased]: https://github.com/piwi3910/gonzbd/compare/v0.11.0...HEAD
+[0.11.0]: https://github.com/piwi3910/gonzbd/compare/v0.10.0...v0.11.0
 [0.10.0]: https://github.com/piwi3910/gonzbd/compare/v0.9.0...v0.10.0
 [0.9.0]: https://github.com/piwi3910/gonzbd/compare/v0.8.0...v0.9.0
 [0.8.0]: https://github.com/piwi3910/gonzbd/compare/v0.7.0...v0.8.0

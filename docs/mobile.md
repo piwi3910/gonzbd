@@ -59,6 +59,22 @@ happens until you confirm it. gonzbd only reads a share in the top-level page (n
 frame), only accepts `http`/`https` links and `.nzb` files, and keeps at most 20 files of
 20 MiB and 64 KiB of text.
 
+## Notifications with buttons
+
+With push turned on for the installed app (Settings, Phone and desktop app), a notification can
+carry buttons, so a job is fixed without opening gonzbd:
+
+- **Job failed:** Retry and Open.
+- **Job completed:** Open and Remove from history (the output files stay).
+- **Queue paused** by hand or on a timer: Resume and Open.
+- **Job held** for a password or a duplicate to check: Resume and Open. The other hold reasons (a
+  full disk, a quota, an unwanted file, the health check) and a summary of several holds have Open
+  only. After Resume the notification says the job was resumed.
+
+A button works once, only on the device the push was sent to, and for 24 hours. The full list,
+the hold reasons and how the buttons are made safe are in
+[Notifications](notifications.md#buttons-on-web-push-notifications).
+
 ## iOS: the bookmarklet
 
 iOS has no share target for web apps. Add this bookmarklet to Safari instead: it opens
