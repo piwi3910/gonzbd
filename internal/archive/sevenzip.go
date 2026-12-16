@@ -8,17 +8,18 @@ import (
 	"io/fs"
 	"os"
 	"path/filepath"
-	"regexp"
 	"strconv"
 	"strings"
 
 	"github.com/bodgit/sevenzip"
+
+	"github.com/piwi3910/gonzbd/internal/lazyre"
 )
 
 var (
 	sevenZipMagic = []byte{'7', 'z', 0xbc, 0xaf, 0x27, 0x1c}
 	// sevenZipVolume matches a volume of a multi-volume 7z set: name.7z.001.
-	sevenZipVolume = regexp.MustCompile(`(?i)^(.*\.7z)\.(\d{3,})$`)
+	sevenZipVolume = lazyre.New(`(?i)^(.*\.7z)\.(\d{3,})$`)
 )
 
 // windowsReparsePoint is the FILE_ATTRIBUTE_REPARSE_POINT bit: a Windows

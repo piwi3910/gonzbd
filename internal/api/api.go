@@ -135,6 +135,8 @@ type Options struct {
 	Activity *activity.Service
 	// Logs serves GET /api/v1/logs and PUT /api/v1/logs/level; nil answers 501.
 	Logs *logring.Ring
+	// Profiling turns on GET /api/v1/debug/pprof/{name} (GONZBD_PROFILING); off, it answers 404.
+	Profiling bool
 	// Notify delivers the test notification of a channel; with Store it
 	// enables /api/v1/notifications/channels.
 	Notify *notify.Dispatcher
@@ -266,6 +268,7 @@ type API struct {
 
 	act                 *activity.Service
 	logs                *logring.Ring
+	profiling           bool
 	notifRepo           *notify.Repo
 	integ               *integrations.Repo    // GONZBD-211
 	runner              *integrations.Runner  // GONZBD-211
@@ -359,6 +362,7 @@ func New(o Options) *API {
 		a.sorters = sorting.NewRepo(o.Store)
 	}
 	a.act, a.logs, a.disp = o.Activity, o.Logs, o.Notify
+	a.profiling = o.Profiling
 	a.runner = o.Integrations
 	a.stream, a.streamSigner = o.Stream, o.StreamSigner
 	a.pushActions = o.PushActions
@@ -436,6 +440,7 @@ func (a *API) Routes(mux interface {
 	a.pluginInstallRoutes(h) // GONZBD-199
 	a.pluginUIRoutes(h)      // GONZBD-198
 	a.forecastRoutes(h)      // GONZBD-203, GONZBD-204
+	a.profilingRoutes(h)
 	h("GET /api/v1/queue", a.queueList)
 	h("GET /api/v1/queue/summary", a.queueSummary)
 	h("POST /api/v1/jobs/bulk", a.bulkJobs)

@@ -37,13 +37,22 @@ const (
 )
 
 // Store reads and writes settings.
-type Store struct{ s *store.Store }
+type Store struct {
+	s *store.Store
+	// snap, when set, answers Get from rows read together by one query (see snapshot), so a
+	// reader of many keys does not make a query per key.
+	snap map[string]string
+}
 
 // New returns a settings Store backed by s.
 func New(s *store.Store) *Store { return &Store{s: s} }
 
 // Get returns the raw value for key; ok is false when it was never set.
 func (st *Store) Get(ctx context.Context, key string) (value string, ok bool, err error) {
+	if st.snap != nil {
+		value, ok = st.snap[key]
+		return value, ok, nil
+	}
 	err = st.s.Read().QueryRowContext(ctx, `SELECT value FROM settings WHERE key = ?`, key).Scan(&value)
 	if errors.Is(err, sql.ErrNoRows) {
 		return "", false, nil
@@ -67,6 +76,37 @@ func (st *Store) Set(ctx context.Context, key, value string) error {
 		return fmt.Errorf("settings: set %s: %w", key, err)
 	}
 	return nil
+}
+
+// snapshot returns a view of st whose Get answers the keys from one query. A key not set reads as
+// unset, as it does live. The view is for one read of a pane: it never sees a later Set.
+func (st *Store) snapshot(ctx context.Context, keys ...string) (*Store, error) {
+	args := make([]any, len(keys))
+	marks := make([]byte, 0, 2*len(keys))
+	for i, k := range keys {
+		args[i] = k
+		if i > 0 {
+			marks = append(marks, ',')
+		}
+		marks = append(marks, '?')
+	}
+	rows, err := st.s.Read().QueryContext(ctx, `SELECT key, value FROM settings WHERE key IN (`+string(marks)+`)`, args...)
+	if err != nil {
+		return nil, fmt.Errorf("settings: read %d keys: %w", len(keys), err)
+	}
+	defer func() { _ = rows.Close() }()
+	m := make(map[string]string, len(keys))
+	for rows.Next() {
+		var k, v string
+		if err := rows.Scan(&k, &v); err != nil {
+			return nil, fmt.Errorf("settings: read keys: %w", err)
+		}
+		m[k] = v
+	}
+	if err := rows.Err(); err != nil {
+		return nil, fmt.Errorf("settings: read keys: %w", err)
+	}
+	return &Store{s: st.s, snap: m}, nil
 }
 
 func (st *Store) getBool(ctx context.Context, key string) (bool, error) {

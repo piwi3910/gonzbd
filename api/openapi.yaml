@@ -1714,6 +1714,46 @@ paths:
                   unread: { type: integer }
         "400": { $ref: "#/components/responses/Error" }
         "501": { $ref: "#/components/responses/Error" }
+  /api/v1/debug/pprof/{name}:
+    get:
+      x-required-scope: admin
+      summary: Go runtime profile (off unless GONZBD_PROFILING is set)
+      description: >
+        A pprof profile of the running process, for finding where CPU or memory
+        goes. Admin only (an admin session or the main API key), and it answers
+        404 unless gonzbd started with GONZBD_PROFILING=true. "profile" samples
+        the CPU for `seconds` (default 30, at most 120) and "trace" records an
+        execution trace for `seconds`; the others are snapshots. The mutex and
+        block profiles are sampled only while profiling is on. Read the result
+        with `go tool pprof`. See docs/diagnostics.md.
+      parameters:
+        - name: name
+          in: path
+          required: true
+          schema:
+            type: string
+            enum:
+              [
+                profile,
+                trace,
+                heap,
+                allocs,
+                goroutine,
+                mutex,
+                block,
+                threadcreate,
+              ]
+        - name: seconds
+          in: query
+          description: Length of a "profile" or "trace" recording.
+          schema: { type: integer, minimum: 1, maximum: 120, default: 30 }
+      responses:
+        "200":
+          description: The profile in pprof's protobuf format (the trace in Go's trace format).
+          content:
+            application/octet-stream:
+              schema: { type: string, format: binary }
+        "404": { $ref: "#/components/responses/Error" }
   /api/v1/logs:
     get:
       x-required-scope: read

@@ -191,6 +191,18 @@ All notable changes to gonzbd are recorded here. The format follows
   `go run ./test/compare/cmd/report` (no new measurement, no new dependency), and a test checks
   that the committed files match the raw results.
 
+- A fresh idle server holds less memory and burns less CPU. Start-up no longer parses the 535 KB
+  OpenAPI document into a model (it reads the deprecation markers line by line; a test checks the
+  result against a full YAML parse), so about 9 MiB less garbage is allocated; the disk probe
+  reuses its 1 MiB block instead of allocating one per folder and run; the read connections of
+  the database stay open instead of being closed and opened again every second; package-level
+  regular expressions compile on first use; start-up garbage is returned to the operating system
+  once, 20 s after the server is ready. In a linux/arm64 container the idle anonymous memory
+  (median of five runs) went from 28.8 to 18.3 MiB and the start-up allocation from 18 to
+  7.4 MiB. A test (`TestIdleHeapBudget`) now fails if an idle server's live heap or its start-up
+  allocation grows past a budget, and `scripts/idle-footprint.sh` measures the cgroup figure in
+  a container.
+
 ### Fixed
 
 - A server whose provider refused a connection because gonzbd had just closed one could learn a

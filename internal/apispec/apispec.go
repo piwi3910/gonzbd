@@ -12,6 +12,7 @@
 package apispec
 
 import (
+	"bytes"
 	"fmt"
 	"net/http"
 	"sort"
@@ -69,32 +70,85 @@ func parse(spec []byte) (map[string]map[string]any, error) {
 
 // Deprecations lists the deprecated operations of the document. It fails when one lacks a valid
 // x-deprecated-since date, so a deprecation cannot ship without its start.
+//
+// It does not build a model of the document: the file is half a megabyte and a YAML parse of it
+// allocates about 9 MiB that the server holds as garbage until the next collection, for a result
+// of a handful of operations. It reads the lines of the paths section by indentation instead
+// (path items at two spaces, operations at four, their fields at six), which is the layout the
+// document is written in; a test compares the result with a full YAML parse of the document.
 func Deprecations(spec []byte) ([]Deprecation, error) {
-	paths, err := parse(spec)
-	if err != nil {
-		return nil, err
-	}
 	var out []Deprecation
-	for p, item := range paths {
-		for m, v := range item {
-			op, ok := v.(map[string]any)
-			if !methods[m] || !ok {
-				continue
-			}
-			if dep, _ := op["deprecated"].(bool); !dep {
-				continue
-			}
-			d := Deprecation{Method: strings.ToUpper(m), Path: p}
-			since, _ := op["x-deprecated-since"].(string)
-			if d.Since, err = time.Parse(time.DateOnly, since); err != nil {
-				return nil, fmt.Errorf("apispec: %s %s is deprecated but has no x-deprecated-since date (YYYY-MM-DD): %q", d.Method, p, since)
-			}
-			d.Successor, _ = op["x-successor"].(string)
-			out = append(out, d)
+	var path, method, since, successor string
+	deprecated := false
+	finish := func() error { // the operation read so far is complete
+		defer func() { method, since, successor, deprecated = "", "", "", false }()
+		if !deprecated {
+			return nil
 		}
+		d := Deprecation{Method: strings.ToUpper(method), Path: path, Successor: successor}
+		var err error
+		if d.Since, err = time.Parse(time.DateOnly, since); err != nil {
+			return fmt.Errorf("apispec: %s %s is deprecated but has no x-deprecated-since date (YYYY-MM-DD): %q", d.Method, path, since)
+		}
+		out = append(out, d)
+		return nil
+	}
+	inPaths := false
+	for len(spec) > 0 {
+		var line []byte
+		if i := bytes.IndexByte(spec, '\n'); i >= 0 {
+			line, spec = spec[:i], spec[i+1:]
+		} else {
+			line, spec = spec, nil
+		}
+		indent := 0
+		for indent < len(line) && line[indent] == ' ' {
+			indent++
+		}
+		text := strings.TrimRight(string(line[indent:]), " \r")
+		if text == "" || text[0] == '#' {
+			continue
+		}
+		if indent <= 4 { // a new top-level key, path item or operation ends the one being read
+			if err := finish(); err != nil {
+				return nil, err
+			}
+		}
+		switch {
+		case indent == 0:
+			inPaths = text == "paths:"
+		case !inPaths:
+		case indent == 2:
+			path = unquote(strings.TrimSuffix(text, ":"))
+		case indent == 4:
+			if name := strings.TrimSuffix(text, ":"); name != text && methods[name] {
+				method = name
+			}
+		case indent == 6 && method != "":
+			key, val, _ := strings.Cut(text, ":")
+			val = unquote(strings.TrimSpace(val))
+			switch key {
+			case "deprecated":
+				deprecated = val == "true"
+			case "x-deprecated-since":
+				since = val
+			case "x-successor":
+				successor = val
+			}
+		}
+	}
+	if err := finish(); err != nil {
+		return nil, err
 	}
 	sort.Slice(out, func(i, j int) bool { return out[i].Path+out[i].Method < out[j].Path+out[j].Method })
 	return out, nil
+}
+
+func unquote(s string) string {
+	if len(s) >= 2 && (s[0] == '"' || s[0] == '\'') && s[len(s)-1] == s[0] {
+		return s[1 : len(s)-1]
+	}
+	return s
 }
 
 // Middleware adds the Deprecation header (and the successor Link) to the responses of deprecated

@@ -91,9 +91,12 @@ func (r *Repo) CompleteFetchWith(ctx context.Context, id, name string, nzb []byt
 			to = Paused
 		}
 		if _, err := tx.ExecContext(ctx,
-			`UPDATE jobs SET nzb = ?, bytes = ?, nzb_hash = ?, post_date = ?, name = CASE WHEN ? != '' THEN ? ELSE name END,
+			`UPDATE jobs SET bytes = ?, nzb_hash = ?, post_date = ?, name = CASE WHEN ? != '' THEN ? ELSE name END,
 			                 state = ?, explanation = '', updated_at = ? WHERE id = ?`,
-			blob, bytes, hash, nzbdoc.NewestDate(nzb), name, name, string(to), now, id); err != nil {
+			bytes, hash, nzbdoc.NewestDate(nzb), name, name, string(to), now, id); err != nil {
+			return err
+		}
+		if err := storeNZB(ctx, tx, id, blob); err != nil {
 			return err
 		}
 		if mode == PlaceSize {

@@ -17,8 +17,9 @@ import (
 	"io/fs"
 	"os"
 	"path/filepath"
-	"regexp"
 	"strings"
+
+	"github.com/piwi3910/gonzbd/internal/lazyre"
 )
 
 // Options configure Extract.
@@ -82,7 +83,7 @@ var (
 	rarMagic    = []byte("Rar!\x1a\x07")
 	zipMagics   = [][]byte{[]byte("PK\x03\x04"), []byte("PK\x05\x06")}
 	zipSpanned  = []byte("PK\x07\x08")
-	zipPartName = regexp.MustCompile(`(?i)\.z\d\d$`)
+	zipPartName = lazyre.New(`(?i)\.z\d\d$`)
 )
 
 // Extract extracts the archive at archivePath (the first volume for

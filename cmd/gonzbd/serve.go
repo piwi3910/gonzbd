@@ -10,7 +10,9 @@ import (
 	"os"
 	"os/signal"
 	"path/filepath"
+	"runtime/debug"
 	"syscall"
+	"time"
 
 	"github.com/piwi3910/gonzbd/internal/backup"
 	"github.com/piwi3910/gonzbd/internal/buildinfo"
@@ -132,6 +134,7 @@ func runServe(ctx context.Context, configPath string, environ []string, stderr i
 	}
 	srv.SetReady(true)
 	logger.Info("ready", "listen", cfg.Listen)
+	releaseStartupGarbage(appCtx)
 
 	select {
 	case err := <-errc: // the listener failed
@@ -142,6 +145,24 @@ func runServe(ctx context.Context, configPath string, environ []string, stderr i
 	case <-ctx.Done():
 	}
 	return a.shutdown(srv, cfg.ShutdownTimeout.Std(), cancelApp, stopHTTP, errc)
+}
+
+// startupSettle is how long after readiness the start-up work (reconciliation, the first disk and
+// clock probes, the first ticks) has had to finish.
+const startupSettle = 20 * time.Second
+
+// releaseStartupGarbage returns what start-up allocated and dropped to the operating system, once.
+// The collector runs when the heap doubles, and an idle server allocates next to nothing, so the
+// garbage of the last stretch of start-up (about half the heap) otherwise stays resident until the
+// runtime's two-minute forced collection, and the scavenger returns it only slowly after that. One
+// collection after start-up costs a few milliseconds and is the whole of it: a server that is busy
+// collects on its own.
+func releaseStartupGarbage(ctx context.Context) {
+	t := time.AfterFunc(startupSettle, debug.FreeOSMemory)
+	go func() {
+		<-ctx.Done()
+		t.Stop()
+	}()
 }
 
 func logLevel(s string) slog.Level {

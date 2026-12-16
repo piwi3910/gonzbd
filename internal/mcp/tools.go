@@ -9,12 +9,12 @@ import (
 	"net/http"
 	"net/http/httptest"
 	"net/url"
-	"regexp"
 	"slices"
 	"strconv"
 	"strings"
 
 	"github.com/piwi3910/gonzbd/internal/auth"
+	"github.com/piwi3910/gonzbd/internal/lazyre"
 	"github.com/piwi3910/gonzbd/internal/owner"
 )
 
@@ -83,7 +83,7 @@ type arg struct {
 	required          bool
 	min, max          int
 	enum              []string
-	pattern           *regexp.Regexp
+	pattern           *lazyre.Regexp
 }
 
 // ToolNames returns the names of the registered tools, in the order tools/list gives them.
@@ -234,7 +234,7 @@ func (a arg) value(v any) (string, error) {
 
 // ---- the tools ----
 
-var idPattern = regexp.MustCompile(`^[A-Za-z0-9_-]{1,64}$`)
+var idPattern = lazyre.New(`^[A-Za-z0-9_-]{1,64}$`)
 
 func idArg() arg {
 	return arg{name: "id", description: "The job id, as listed by list_queue or list_history.", kind: argString, required: true, pattern: idPattern}
@@ -261,7 +261,7 @@ func buildTools() []tool {
 				{name: "state", description: "Only these states (queued, downloading, paused, waiting_for_space, verifying, repairing, extracting, finalizing, ...).", kind: argStrings},
 				{name: "q", description: "Only jobs whose name contains this text.", kind: argString},
 				{name: "category", description: "Only jobs of this category.", kind: argString},
-				{name: "sort", description: "Order: position (default), priority, name, size, added, progress or eta; a leading - reverses it.", kind: argString, pattern: regexp.MustCompile(`^-?(position|priority|name|size|added|progress|eta)$`)},
+				{name: "sort", description: "Order: position (default), priority, name, size, added, progress or eta; a leading - reverses it.", kind: argString, pattern: lazyre.New(`^-?(position|priority|name|size|added|progress|eta)$`)},
 			}, pagingArgs()...),
 			invoke: func(ctx context.Context, b Backend, a map[string]string) (any, error) {
 				return listCall(ctx, b, "/api/v1/queue", listQueueTool, a)
@@ -272,12 +272,12 @@ func buildTools() []tool {
 			description: "Finished jobs (completed, repaired, failed, cancelled), newest first, with the outcome and, for a failed job, the stage and the failure reason code. Filter by outcome, failure code, category, name or finish time; page with limit and offset.",
 			args: append([]arg{
 				{name: "outcome", description: "Only these outcomes: completed, failed, cancelled or repaired.", kind: argStrings},
-				{name: "code", description: "Only jobs that failed with this reason code (for example articles_missing, password_required, no_space).", kind: argString, pattern: regexp.MustCompile(`^[a-z0-9_.]{1,64}$`)},
+				{name: "code", description: "Only jobs that failed with this reason code (for example articles_missing, password_required, no_space).", kind: argString, pattern: lazyre.New(`^[a-z0-9_.]{1,64}$`)},
 				{name: "q", description: "Only jobs whose name contains this text.", kind: argString},
 				{name: "category", description: "Only jobs of this category.", kind: argString},
-				{name: "from", description: "Finished at or after this time (RFC 3339 or YYYY-MM-DD).", kind: argString, pattern: regexp.MustCompile(`^[0-9T:+.Z-]{8,40}$`)},
-				{name: "to", description: "Finished at or before this time (RFC 3339 or YYYY-MM-DD).", kind: argString, pattern: regexp.MustCompile(`^[0-9T:+.Z-]{8,40}$`)},
-				{name: "sort", description: "Order: finished, name, size or outcome; a leading - reverses it (default -finished).", kind: argString, pattern: regexp.MustCompile(`^-?(finished|name|size|outcome)$`)},
+				{name: "from", description: "Finished at or after this time (RFC 3339 or YYYY-MM-DD).", kind: argString, pattern: lazyre.New(`^[0-9T:+.Z-]{8,40}$`)},
+				{name: "to", description: "Finished at or before this time (RFC 3339 or YYYY-MM-DD).", kind: argString, pattern: lazyre.New(`^[0-9T:+.Z-]{8,40}$`)},
+				{name: "sort", description: "Order: finished, name, size or outcome; a leading - reverses it (default -finished).", kind: argString, pattern: lazyre.New(`^-?(finished|name|size|outcome)$`)},
 				{name: "archived", description: "false (default) hides the archive, true shows only it, all shows both.", kind: argString, enum: []string{"false", "true", "all"}},
 			}, pagingArgs()...),
 			invoke: func(ctx context.Context, b Backend, a map[string]string) (any, error) {

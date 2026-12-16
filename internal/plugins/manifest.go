@@ -17,11 +17,12 @@ import (
 	"net/url"
 	"os"
 	"path/filepath"
-	"regexp"
 	"slices"
 	"strconv"
 	"strings"
 	"unicode/utf8"
+
+	"github.com/piwi3910/gonzbd/internal/lazyre"
 )
 
 // ManifestFile is the name of the manifest in a plugin's directory.
@@ -145,9 +146,9 @@ type Manifest struct {
 }
 
 var (
-	idPattern      = regexp.MustCompile(`^[a-z0-9][a-z0-9-]{1,39}$`)
-	hostPattern    = regexp.MustCompile(`^(\*\.)?[A-Za-z0-9]([A-Za-z0-9.-]*[A-Za-z0-9])?(:[0-9]{1,5})?$`)
-	ipv6HostRegexp = regexp.MustCompile(`^\[[0-9A-Fa-f:.]+\](:[0-9]{1,5})?$`)
+	idPattern      = lazyre.New(`^[a-z0-9][a-z0-9-]{1,39}$`)
+	hostPattern    = lazyre.New(`^(\*\.)?[A-Za-z0-9]([A-Za-z0-9.-]*[A-Za-z0-9])?(:[0-9]{1,5})?$`)
+	ipv6HostRegexp = lazyre.New(`^\[[0-9A-Fa-f:.]+\](:[0-9]{1,5})?$`)
 )
 
 // Has reports whether the plugin declared c.

@@ -11,13 +11,13 @@ import (
 	"log/slog"
 	"os"
 	"path/filepath"
-	"regexp"
 	"slices"
 	"strconv"
 	"strings"
 	"sync"
 	"time"
 
+	"github.com/piwi3910/gonzbd/internal/lazyre"
 	"github.com/piwi3910/gonzbd/internal/store"
 )
 
@@ -41,7 +41,7 @@ var prefixes = map[Kind]string{
 
 // nameRE is the only shape of file name the service lists, serves, restores
 // or deletes: a known prefix, a UTC time stamp and an optional counter.
-var nameRE = regexp.MustCompile(`^(backup|nightly|pre-upgrade|pre-import|pre-restore)-(\d{8}T\d{6}Z)(-\d+)?\.tar\.gz$`)
+var nameRE = lazyre.New(`^(backup|nightly|pre-upgrade|pre-import|pre-restore)-(\d{8}T\d{6}Z)(-\d+)?\.tar\.gz$`)
 
 // ErrBadName means the name is not the name of a stored backup.
 var ErrBadName = errors.New("backup: not a backup name")

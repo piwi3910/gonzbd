@@ -11,10 +11,10 @@ import (
 	"encoding/json"
 	"errors"
 	"fmt"
-	"regexp"
 	"slices"
 	"time"
 
+	"github.com/piwi3910/gonzbd/internal/lazyre"
 	"github.com/piwi3910/gonzbd/internal/store"
 )
 
@@ -33,7 +33,7 @@ var (
 // (GONZBD-192).
 const LanguageAuto = "auto"
 
-var languageTag = regexp.MustCompile(`^[a-z]{2,3}(-[A-Za-z0-9]{2,8})*$`)
+var languageTag = lazyre.New(`^[a-z]{2,3}(-[A-Za-z0-9]{2,8})*$`)
 
 // CardIDs are the dashboard cards that exist, in the order of the default
 // layout; the ones after the first nine are the cards a user can add.
