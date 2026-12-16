@@ -55,9 +55,16 @@ func concRelease(t *testing.T, aBytes, bBytes int) (a, b nntptest.Release) {
 }
 
 type concRun struct {
-	bStart, bDownload, aSyncEnd, wall time.Duration
-	aDoneAt                           time.Time // when A was seen completed
+	bStart, bDownload, aSyncEnd, aDone, wall time.Duration
+	aDoneAt                                  time.Time // when A was seen completed
 }
+
+// concWorkerDelay, when set, makes every worker process of the instance
+// runConcurrentOpts starts wait that long before it begins (see TestMain). A's
+// verify and extract take milliseconds at this size; on a real release they
+// run for minutes, so the delay stands in for a long post-processing stage
+// that overlaps the download of the next job.
+var concWorkerDelay time.Duration
 
 // slowSync models a busy disk: the first fsync of job A's files takes delay.
 type slowSync struct {
@@ -98,6 +105,9 @@ func runConcurrentOpts(t *testing.T, a, b nntptest.Release, withA, withB bool, e
 	t.Helper()
 	workerOptionsHook = func(o *worker.Options) {
 		o.Exe, o.Env = os.Args[0], []string{"GONZBD_TEST_AS_GONZBD=1"}
+		if concWorkerDelay > 0 {
+			o.Env = append(o.Env, "GONZBD_TEST_WORKER_DELAY="+concWorkerDelay.String())
+		}
 	}
 	ss := &slowSync{delay: 1500 * time.Millisecond}
 	engineOptionsHook = func(o *engine.Options) {
@@ -118,7 +128,12 @@ func runConcurrentOpts(t *testing.T, a, b nntptest.Release, withA, withB bool, e
 			arts[k] = v
 		}
 	}
-	// 6 MB/s per connection, 4 connections at the start: B takes about 2 s.
+	// 6 MB/s per connection and 4 connections (the server's ceiling below; it
+	// starts there): B alone takes about 2 s. The test judges B's download and
+	// the totals against a run of B alone, so B has to be long against the
+	// fixed costs of A's post-processing (the 1.5 s fsync, verify, extract).
+	// With 20 connections B alone took 0.5 s, those costs set the ratio of the
+	// totals, and a few hundred ms of noise on a slow runner moved it by half.
 	news := nntptest.NewServer(t, nntptest.Options{Articles: arts, Username: "u", Password: "p", BytesPerSec: 6 << 20})
 	host, portStr, _ := net.SplitHostPort(news.Addr())
 	port, _ := strconv.Atoi(portStr)
@@ -135,7 +150,7 @@ func runConcurrentOpts(t *testing.T, a, b nntptest.Release, withA, withB bool, e
 	c.do("GET", "/api/v1/auth/session", "", nil, &sess)
 	c.csrf = sess.CSRFToken
 	body := map[string]any{"name": "test", "host": host, "port": port, "username": "u", "password": "p",
-		"max_conns": 20, "pipeline_depth": 2, "enabled": true, "role": "primary"}
+		"max_conns": 4, "pipeline_depth": 2, "enabled": true, "role": "primary"}
 	if code := c.json("POST", "/api/v1/servers", body, nil); code != http.StatusCreated && code != http.StatusOK {
 		t.Fatalf("create server = %d", code)
 	}
@@ -184,7 +199,7 @@ func runConcurrentOpts(t *testing.T, a, b nntptest.Release, withA, withB bool, e
 				t.Fatalf("job A failed\n%s", r.logs)
 			}
 			if s == "completed" {
-				aDone, out.aDoneAt = true, time.Now()
+				aDone, out.aDoneAt, out.aDone = true, time.Now(), el
 			}
 		}
 	}
@@ -204,12 +219,18 @@ func runConcurrentOpts(t *testing.T, a, b nntptest.Release, withA, withB bool, e
 // a busy eMMC), verify and extraction. B's download must run at the speed it
 // has alone, and the total time must be stable.
 // Fails if: the download slot is held through A's final fsync (B then starts
-// only after it), or post-processing slows B's fetching.
+// only after it), or post-processing slows B's fetching. A's real verify and
+// extract take milliseconds at this size, so the workers of A are made to
+// run 3 s (concWorkerDelay): from A's first volume through most of B's
+// download. Without that, a download that stalled for as long as a worker
+// ran went unseen (checked with a mutation).
 func TestDownloadDuringPostProcessing(t *testing.T) {
 	if testing.Short() {
 		t.Skip("takes about 40 s")
 	}
 	a, b := concRelease(t, 24<<20, 48<<20)
+	concWorkerDelay = 3 * time.Second
+	t.Cleanup(func() { concWorkerDelay = 0 })
 	// Every run with A is judged against a run of B alone made just before it,
 	// in the same minute and on the same load: a busy machine slows both, so
 	// the comparison does not depend on how fast the machine is.
@@ -223,7 +244,7 @@ func TestDownloadDuringPostProcessing(t *testing.T) {
 		alone := runConcurrent(t, a, b, false)
 		t.Logf("B alone #%d: download %v, wall %v", i, alone.bDownload, alone.wall)
 		got := runConcurrent(t, a, b, true)
-		t.Logf("A+B #%d: B starts %v, B download %v, A's fsync ends %v, wall %v", i, got.bStart, got.bDownload, got.aSyncEnd, got.wall)
+		t.Logf("A+B #%d: B starts %v, B download %v, A's fsync ends %v, A done %v, wall %v", i, got.bStart, got.bDownload, got.aSyncEnd, got.aDone, got.wall)
 		if got.aSyncEnd == 0 {
 			t.Fatal("job A's checkpoint fsync was never observed")
 		}
@@ -241,8 +262,8 @@ func TestDownloadDuringPostProcessing(t *testing.T) {
 		ratios = append(ratios, float64(got.wall)/float64(alone.wall))
 		t.Logf("RATIO %.3f", ratios[len(ratios)-1])
 	}
-	// The total time with A, in units of the paired run without it, is stable:
-	// no run strays from the median by more than half of it, in either
+	// The total time with A, in units of the paired run without it, is stable
+	// (about 2.1 with B alone at 2 s, 4 connections): no run strays from the median by more than half of it, in either
 	// direction. The median, not the lowest against the highest, because one
 	// noisy run of the baseline moves both ends of that spread.
 	sorted := slices.Sorted(slices.Values(ratios))

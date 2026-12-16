@@ -11,6 +11,7 @@ import (
 	"path/filepath"
 	"strings"
 	"testing"
+	"time"
 
 	"github.com/piwi3910/gonzbd/internal/stages"
 	"github.com/piwi3910/gonzbd/internal/worker"
@@ -22,6 +23,9 @@ import (
 func TestMain(m *testing.M) {
 	if os.Getenv("GONZBD_TEST_AS_GONZBD") == "1" {
 		installSlowWorker()
+		if d, err := time.ParseDuration(os.Getenv("GONZBD_TEST_WORKER_DELAY")); err == nil {
+			time.Sleep(d)
+		}
 		os.Exit(run(os.Args[1:], os.Stdout, os.Stderr))
 	}
 	os.Exit(m.Run())
