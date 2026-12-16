@@ -34,7 +34,7 @@ tables below say nothing about it. The merged changes are:
   `syncfs` instead of an fsync per file, and a cross-filesystem publish copies
   eight files at a time.
 
-These are in the [changelog](../CHANGELOG.md). The ZFS set is the one most
+These are in the [changelog](https://github.com/piwi3910/gonzbd/blob/main/CHANGELOG.md). The ZFS set is the one most
 affected, because it is where gonzbd is behind (see
 [Where gonzbd is behind](#where-gonzbd-is-behind)).
 
