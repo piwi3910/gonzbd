@@ -16,7 +16,9 @@ import (
 // cgroup (Metrics.DiskWriteBytes, Sample.WBytes and friends); version 1 files
 // stay readable and render as before. Version 3 adds Limits.DataTmpfs (the
 // data directories were on a tmpfs of that size) and Metrics.PeakShmemMiB.
-const SchemaVersion = 3
+// Version 4 adds Metrics.DurableSeconds and Metrics.SyncSeconds (time until the
+// output is on disk); older files have neither and render as an em dash.
+const SchemaVersion = 4
 
 // MinSchemaVersion is the oldest raw run JSON that is still accepted.
 const MinSchemaVersion = 1
@@ -153,6 +155,14 @@ type Load struct {
 // (and published) by the client's own API.
 type Metrics struct {
 	WallSeconds float64 `json:"wall_seconds"`
+	// DurableSeconds (schema 4) is the time from the first submit until the
+	// data was on disk: after the last job was reported completed, the
+	// harness ran `sync -f` on the data volume (the same command, in the same
+	// kind of container, for every client) and this is when it returned.
+	// SyncSeconds is how long that sync took. Both are 0 when not measured.
+	// WallSeconds is unchanged and stays the reported completion.
+	DurableSeconds float64 `json:"durable_seconds,omitempty"`
+	SyncSeconds    float64 `json:"sync_seconds,omitempty"`
 	// OutputMBps is the size of the expected output over the wall time (10^6
 	// bytes per second).
 	OutputMBps  float64 `json:"output_mbps"`
@@ -270,6 +280,7 @@ func (r Run) Validate() error {
 	add(r.Load.Start[0] == 0 && r.Load.Start[1] == 0 && r.Load.End[0] == 0 && r.Load.End[1] == 0, "load average missing")
 	if r.Status != StatusFailed {
 		add(r.Metrics.WallSeconds <= 0, "wall time missing")
+		add(r.Schema >= 4 && r.Metrics.DurableSeconds < r.Metrics.WallSeconds, "durable time missing or below the wall time")
 		add(r.Correctness.Checked < 1, "correctness check missing")
 	}
 	return errors.Join(errs...)

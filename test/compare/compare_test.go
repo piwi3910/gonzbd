@@ -415,10 +415,15 @@ func (h *harness) runOne(ctx context.Context, sc results.Scenario, l *corpus.Loa
 	if serr := rec.Save(h.out); serr != nil {
 		t.Fatalf("save: %v", serr)
 	}
-	t.Logf("%-16s %-8s run %d: %s wall=%.1fs out=%.0fMB/s cpu=%.1fs mem=%.0fMiB api.p95=%.0fms load=%.1f->%.1f %s",
-		sc.ID, client, runNo, rec.Status, rec.Metrics.WallSeconds, rec.Metrics.OutputMBps, rec.Metrics.CPUSeconds,
+	t.Logf("%-16s %-8s run %d: %s wall=%.1fs durable=%.1fs out=%.0fMB/s cpu=%.1fs mem=%.0fMiB api.p95=%.0fms load=%.1f->%.1f %s",
+		sc.ID, client, runNo, rec.Status, rec.Metrics.WallSeconds, rec.Metrics.DurableSeconds, rec.Metrics.OutputMBps, rec.Metrics.CPUSeconds,
 		rec.Metrics.PeakMemMiB, rec.Metrics.APIP95Ms, rec.Load.Start[0], rec.Load.End[0], rec.Error)
 }
+
+// syncPath is the directory whose file system the durable-completion sync
+// flushes (syncfs): the complete directory of the data volume every client
+// publishes into.
+const syncPath = "/data/complete"
 
 // measure runs the client container through the scenario and fills rec.
 // A non-nil error means the run failed; whatever was measured is kept.
@@ -505,6 +510,13 @@ func (h *harness) measure(ctx context.Context, sc results.Scenario, l *corpus.Lo
 		return err
 	}
 	defer func() { _, _ = dk(context.Background(), "rm", "-f", run+"-meter") }()
+	// The syncer is started before the window so its start-up is not charged
+	// to the durable time. It mounts the same data volume as the client.
+	syncer := run + "-sync"
+	if _, err := dk(ctx, "run", "-d", "--name", syncer, "-v", data+":/data", meterImage, "sleep", "86400"); err != nil {
+		return fmt.Errorf("start syncer: %w", err)
+	}
+	defer func() { _, _ = dk(context.Background(), "rm", "-f", syncer) }()
 	time.Sleep(1500 * time.Millisecond)
 	off, err := vmClockOffset(ctx, run+"-meter")
 	if err != nil {
@@ -575,6 +587,20 @@ func (h *harness) measure(ctx context.Context, sc results.Scenario, l *corpus.Lo
 	if tEnd.IsZero() {
 		tEnd = time.Now()
 	}
+	// Durable completion: after the client reported the last job complete,
+	// flush the data volume's file system and note when that returns. Same
+	// command, container image and mount for every client; outside the
+	// sampled window and after the wall time was fixed.
+	var durable, syncDur float64
+	if err == nil {
+		ss := time.Now()
+		if out, derr := dk(ctx, "exec", syncer, "sync", "-f", syncPath); derr != nil {
+			rec.Notes = append(rec.Notes, "durable sync failed: "+derr.Error()+" "+out)
+		} else {
+			syncDur = time.Since(ss).Seconds()
+			durable = time.Since(t0).Seconds()
+		}
+	}
 	time.Sleep(2 * sampleEvery)
 	samples, merr := m.stop(ctx)
 	if merr != nil {
@@ -584,6 +610,7 @@ func (h *harness) measure(ctx context.Context, sc results.Scenario, l *corpus.Lo
 	restarts, restartSec := rec.Metrics.Restarts, rec.Metrics.RestartSeconds
 	rec.Metrics, rec.Samples = reduce(samples, t0.UnixNano()+int64(off), tEnd.UnixNano()+int64(off), wall)
 	rec.Metrics.Restarts, rec.Metrics.RestartSeconds = restarts, restartSec
+	rec.Metrics.DurableSeconds, rec.Metrics.SyncSeconds = durable, syncDur
 	rec.Metrics.OutputMBps = float64(rec.Params.OutputBytes) / wall / 1e6
 	ms := lat.snapshot()
 	rec.Metrics.APIRequests = len(ms)
