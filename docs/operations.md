@@ -325,7 +325,9 @@ is not a backup (WAL).
   by priority then oldest (the default), to the bottom, to the top, or by size
   with the smallest first. "Start small jobs first" lets a job that finishes
   within the set time at the measured line speed start ahead of the larger jobs
-  of its priority.
+  of its priority. "Order between users" (`owner_order`) is `position` (the
+  queue as it is) or `users`: one job per user in turn, weighted by each user's
+  priority weight (see [Users](users.md)).
 - **Measured line speed** (`GET /api/v1/line-speed`): gonzbd takes the 90th
   percentile of the average rate of recent sustained 10 second windows of
   downloading, leaves out idle windows and windows held back by the bandwidth

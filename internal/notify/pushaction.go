@@ -12,9 +12,12 @@ import (
 //	job.completed   Open, Remove (from the history; the files are never touched)
 //	queue.paused    Resume, Open (only for a manual or timed pause; a schedule rule or vacation
 //	                mode is on purpose, so no button undoes it)
+//	job.held        Resume, Open for the holds HoldReasons marks Resume (a missing password, a
+//	                duplicate to check); the other reasons, and a summary of several holds, only Open
 //
 // Disk-low and quota events carry no action: "resume anyway" below the free-space margin and
 // downloading past a quota are decisions to make with the numbers in view, so they only open the app.
+// The same goes for a job held for a full disk or a quota.
 // "Open" needs no token; the other buttons carry one made by the ActionIssuer for the user of the
 // device, and are left out when the user's role does not allow them.
 
@@ -59,6 +62,10 @@ func PushPlan(m Message) (target string, actions []string) {
 	case "job.completed":
 		if m.TargetType == "job" && m.TargetID != "" {
 			return m.TargetID, []string{PushActionOpen, PushActionRemove}
+		}
+	case EventJobHeld:
+		if m.TargetType == "job" && m.TargetID != "" && HoldResumable(m.Hold) {
+			return m.TargetID, []string{PushActionResume, PushActionOpen}
 		}
 	case "queue.paused":
 		if strings.HasPrefix(m.Detail, "Paused manually") || strings.HasPrefix(m.Detail, "Timed pause") {

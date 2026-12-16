@@ -176,6 +176,11 @@ func (a *API) queueList(w http.ResponseWriter, r *http.Request) {
 				status = statusPropagating // GONZBD-178: waiting for the post to reach every server
 			}
 		}
+		if qh, ok := a.o.Control.(quotaHolder); ok && j.State == job.Queued {
+			if kind, held := qh.QuotaHold(j); held && kind == "quota" {
+				status, eta = statusPaused, 0 // GONZBD-242: held by the user's download allowance, as a paused job
+			}
+		}
 		downloading = downloading || j.State == job.Downloading
 		ready = ready || j.State == job.Queued
 		sumSize += size

@@ -70,6 +70,12 @@ func publishLineSpeed(ctx context.Context, sets *settings.Store, line *linespeed
 	bus.Publish("queue", "line_speed", f)
 }
 
+// fairOrder says the queue order is "by user in turn" (GONZBD-253): the jobs of different users
+// start in turns, weighted by the users' priority weights.
+func (q *queueOrder) fairOrder() bool {
+	return q.policy(context.Background()).OwnerOrder == queuepolicy.OrderUsers
+}
+
 // smallBytes is the size up to which a queued job starts ahead of larger ones
 // of its priority: the measured line speed times the seconds of the setting.
 // It is 0 while the setting is off or no line speed is measured.

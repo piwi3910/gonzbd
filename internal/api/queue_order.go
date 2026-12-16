@@ -50,6 +50,7 @@ func (a *API) putQueueOrder(w http.ResponseWriter, r *http.Request) {
 		Placement    *string `json:"placement"`
 		SmallFirst   *bool   `json:"small_first"`
 		SmallSeconds *int    `json:"small_seconds"`
+		OwnerOrder   *string `json:"owner_order"`
 	}{}
 	if !decodeBody(w, r, &body) {
 		return
@@ -63,6 +64,9 @@ func (a *API) putQueueOrder(w http.ResponseWriter, r *http.Request) {
 	if body.SmallSeconds != nil {
 		cur.SmallSeconds = *body.SmallSeconds
 	}
+	if body.OwnerOrder != nil {
+		cur.OwnerOrder = *body.OwnerOrder
+	}
 	if err := a.queuePolicy.Set(r.Context(), cur); err != nil {
 		var ve *queuepolicy.ValidationError
 		if errors.As(err, &ve) {
@@ -75,6 +79,9 @@ func (a *API) putQueueOrder(w http.ResponseWriter, r *http.Request) {
 	detail := "New jobs go: " + cur.Placement
 	if cur.SmallFirst {
 		detail += "; small jobs first (under " + strconv.Itoa(cur.SmallSeconds) + " s)"
+	}
+	if cur.OwnerOrder == queuepolicy.OrderUsers {
+		detail += "; the jobs of different users start in turns"
 	}
 	a.note(r, "settings.queue_order", "settings", "info", "Queue order changed", detail)
 	if a.bus != nil {

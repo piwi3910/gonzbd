@@ -316,6 +316,49 @@ describe("Statistics screen", () => {
     expect(within(none).getByText("—")).toBeTruthy();
   });
 
+  // GONZBD-242: use per user, for the range the picker shows.
+  // Fails if a user's bytes, allowance or counts are in the wrong column, or the range is not asked for.
+  it("shows the use per user", async () => {
+    const api = setup({
+      "GET /api/v1/stats/users": {
+        from: "2026-11-12",
+        to: "2026-12-11",
+        users: [
+          {
+            user_id: 2,
+            username: "alice",
+            bytes: 5 * GIB,
+            period: "week",
+            allowance: 10 * GIB,
+            completed: 7,
+            failed: 2,
+          },
+          {
+            user_id: 0,
+            bytes: GIB,
+            allowance: 0,
+            completed: 1,
+            failed: 0,
+          },
+        ],
+      },
+    });
+    const p = await waitFor(() => section("Use per user"));
+    const alice = within(p).getByText("alice").closest("tr")!;
+    expect(within(alice).getByText("5.0 GiB")).toBeTruthy();
+    expect(within(alice).getByText("10.0 GiB per week")).toBeTruthy();
+    expect(within(alice).getByText("7")).toBeTruthy();
+    const sys = within(p).getByText("System").closest("tr")!;
+    expect(within(sys).getByText("None")).toBeTruthy();
+    expect(
+      api.calls.some(
+        (c) =>
+          c.path === "/api/v1/stats/users" &&
+          /from=\d{4}-\d\d-\d\d&to=/.test(c.search),
+      ),
+    ).toBe(true);
+  });
+
   it("draws the heatmap, the duration histogram and the failures by reason", async () => {
     // Fails if a panel renders from the wrong endpoint or a reason code has no sentence.
     setup();

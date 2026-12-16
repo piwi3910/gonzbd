@@ -37,6 +37,7 @@ import (
 	"github.com/piwi3910/gonzbd/internal/prefs"
 	"github.com/piwi3910/gonzbd/internal/queuepolicy"
 	"github.com/piwi3910/gonzbd/internal/queuestate"
+	"github.com/piwi3910/gonzbd/internal/quota"
 	"github.com/piwi3910/gonzbd/internal/rss"
 	"github.com/piwi3910/gonzbd/internal/schedule"
 	"github.com/piwi3910/gonzbd/internal/search"
@@ -48,6 +49,7 @@ import (
 	"github.com/piwi3910/gonzbd/internal/stream"
 	"github.com/piwi3910/gonzbd/internal/syshealth"
 	"github.com/piwi3910/gonzbd/internal/timedstatus"
+	"github.com/piwi3910/gonzbd/internal/tuning"
 	"github.com/piwi3910/gonzbd/internal/update"
 )
 
@@ -85,6 +87,9 @@ type Options struct {
 	Intake *intake.Service
 	// Schedule serves GET/PUT /api/v1/schedules; nil answers 501.
 	Schedule *schedule.Scheduler
+	// Hours serves the provider hours of a server, /api/v1/servers/{id}/hours
+	// (GONZBD-243); nil answers 501.
+	Hours *tuning.HourTuner
 	// StorageDirs are the directories GET /api/v1/storage reports.
 	StorageDirs []StorageDir
 	// Queue holds the live queue numbers (see package queuestate). Nil makes
@@ -201,6 +206,8 @@ type Options struct {
 	// measured.
 	QueuePolicy *queuepolicy.Repo
 	LineSpeed   *linespeed.Tracker
+	// Quota holds the download allowance of each user (GONZBD-242); nil answers 501.
+	Quota *quota.Tracker
 
 	// RSS polls the feeds behind /api/v1/rss (GONZBD-190); nil answers 501.
 	RSS *rss.Service
@@ -232,6 +239,7 @@ type API struct {
 
 	intake       *intake.Service
 	schedule     *schedule.Scheduler
+	hours        *tuning.HourTuner
 	storageDirs  []StorageDir
 	qs           *queuestate.Tracker
 	timer        *timedstatus.Timer
@@ -284,6 +292,7 @@ type API struct {
 	updates             *update.Checker
 	resetters           []StatsResetter
 	queuePolicy         *queuepolicy.Repo
+	quota               *quota.Tracker
 	lineSpeed           *linespeed.Tracker
 	rss                 *rss.Service
 	indexers            *indexers.Service  // GONZBD-201
@@ -321,6 +330,7 @@ func New(o Options) *API {
 		a.intake = intake.New(intake.Options{Jobs: o.Jobs, Logger: a.log})
 	}
 	a.schedule, a.storageDirs = o.Schedule, o.StorageDirs
+	a.hours = o.Hours
 	a.stor = newStorageService(a, o.StorageProgress)
 	a.stats = o.Stats
 	a.providers, a.forecasts, a.srvSource = o.Providers, o.Forecasts, o.ServerSource
@@ -356,6 +366,7 @@ func New(o Options) *API {
 	a.newsProxy, a.onNewsProxy = o.NewsProxy, o.OnNewsProxy
 	a.resetters = o.StatsResetters
 	a.queuePolicy, a.lineSpeed = o.QueuePolicy, o.LineSpeed
+	a.quota = o.Quota
 	a.rss = o.RSS
 	a.indexers = o.Indexers
 	a.passwords = o.Passwords
@@ -403,6 +414,7 @@ func (a *API) Routes(mux interface {
 	a.instanceRoutes(h)     // GONZBD-154
 	a.scheduleRoutes(h)
 	a.scheduleOverrideRoutes(h) // GONZBD-145
+	a.hoursRoutes(h)            // GONZBD-243
 	a.storageSettingsRoutes(h)  // GONZBD-153
 	a.fsRoutes(h)
 	a.statsRoutes(h)
@@ -415,6 +427,7 @@ func (a *API) Routes(mux interface {
 	a.pushRoutes(h)
 	a.pushActionRoutes(h)
 	a.queueOrderRoutes(h)    // GONZBD-157
+	a.quotaRoutes(h)         // GONZBD-242
 	a.rssRoutes(h)           // GONZBD-190
 	a.indexerRoutes(h)       // GONZBD-201, GONZBD-202
 	a.healthRoutes(h)        // GONZBD-195
@@ -504,13 +517,15 @@ type jobDTO struct {
 	// and the job's detail, and absent for the system (GONZBD-241).
 	OwnerID int64  `json:"owner_id"`
 	Owner   string `json:"owner,omitempty"`
+	// SpeedLimit is the job's own speed limit in bytes per second; 0 is none (GONZBD-252).
+	SpeedLimit int64 `json:"speed_limit"`
 }
 
 func toDTO(j job.Job) jobDTO {
 	d := jobDTO{
 		ID: j.ID, Name: j.Name, Category: j.Category, Priority: j.Priority, State: j.State,
 		Explanation: j.Explanation, Bytes: j.Bytes, CreatedAt: j.CreatedAt, UpdatedAt: j.UpdatedAt,
-		OwnerID: j.OwnerID,
+		OwnerID: j.OwnerID, SpeedLimit: j.SpeedLimit,
 	}
 	if j.State == job.Failed || j.State == job.Cancelled {
 		d.Failure = toReasonDTO(j.Reason)
@@ -596,7 +611,7 @@ func (a *API) patchJob(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	if body.Priority == nil && body.Position == nil && !body.hasFields() {
-		writeErr(w, http.StatusBadRequest, "nothing to change", `send "priority", "position", "category", "name", "password", "post_process", "output_dir", "paused_until", "direct_unpack" and/or "notify_on_completion"`)
+		writeErr(w, http.StatusBadRequest, "nothing to change", `send "priority", "position", "category", "name", "password", "post_process", "output_dir", "paused_until", "direct_unpack", "speed_limit" and/or "notify_on_completion"`)
 		return
 	}
 	if body.Position != nil && *body.Position < 0 {

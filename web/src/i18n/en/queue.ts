@@ -65,6 +65,18 @@ export const queue = {
     "Added {count, plural, one {# NZB} other {# NZBs}}",
   "queue.importFolder.resultFailed":
     "Added {count, plural, one {# NZB} other {# NZBs}}, {failed} not added",
+  "queue.jobLimit.couldNot": "Could not change the speed limit of {name}",
+  "queue.jobLimit.custom": "Custom…",
+  "queue.jobLimit.dialogDescription":
+    "A speed limit for {name}, in {unit}. The global and category limits still hold: the lowest one applies.",
+  "queue.jobLimit.dialogTitle": "Speed limit for this job",
+  "queue.jobLimit.heading": "Speed limit",
+  "queue.jobLimit.invalid": "Enter a speed above 0 in {unit}",
+  "queue.jobLimit.label": "Limit",
+  "queue.jobLimit.limitedTo": "limited to {speed}",
+  "queue.jobLimit.none": "No limit",
+  "queue.jobLimit.placeholder": "{example}",
+  "queue.jobLimit.set": "Set limit",
   "queue.order.minutes": "{n} min",
   "queue.order.placement.bottom": "At the bottom",
   "queue.order.placement.priority": "By priority, then oldest",
@@ -230,4 +242,18 @@ export const queue = {
   "queue.state.verifying": "Verifying",
   "queue.state.waitingForSpace": "Waiting for space",
   "queue.state.waiting_for_space": "Waiting for disk space",
+  "queue.queueTable.heldQuota": "allowance used up",
+  "queue.queueTable.heldQuotaUntil": "allowance used up until {time}",
+  "queue.queueTable.heldUserLimit":
+    "waiting: {count, plural, one {# job} other {# jobs}} at once",
+  "queue.queueTable.order.force": "Starts first (forced)",
+  "queue.queueTable.order.turn":
+    "Start #{rank}: turn of the owner, weight {weight}",
+  "queue.queueTable.order.queue": "Start #{rank}: queue order",
+  "queue.queueTable.order.chip": "#{rank}",
+  "queue.queue.order.byQueue": "Queue position",
+  "queue.queue.order.byUser": "By user in turn",
+  "queue.queue.order.between": "Between users",
+  "queue.queue.order.betweenHint":
+    "One job per user, then the next user; weights come from each user's allowance settings. Force and the Force priority still go first.",
 } as const;

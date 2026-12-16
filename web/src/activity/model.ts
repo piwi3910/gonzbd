@@ -97,6 +97,8 @@ export function lookOf(e: Pick<ActivityEvent, "type" | "level">): Look {
   if (ty === "server.endpoint_up") return { icon: "server", tone: "good" };
   if (ty === "tuning.endpoint_order")
     return { icon: "arrow-left-right", tone: "accent" };
+  if (ty === "tuning.hour_hold") return { icon: "clock", tone: "warn" };
+  if (ty.startsWith("tuning.hour_")) return { icon: "clock", tone: "accent" };
   if (ty === "server.errors") return { icon: "server", tone: "warn" };
   if (ty === "server.errors_cleared") return { icon: "server", tone: "good" };
   if (ty === "quota.low") return { icon: "gauge", tone: "warn" };
@@ -105,6 +107,7 @@ export function lookOf(e: Pick<ActivityEvent, "type" | "level">): Look {
   if (ty.startsWith("storage."))
     return { icon: "triangle-alert", tone: "warn" };
   if (ty === "queue.finished") return { icon: "circle-check", tone: "good" };
+  if (ty === "job.held") return { icon: "pause", tone: "warn" };
   if (ty === "queue.paused") return { icon: "pause", tone: "muted" };
   if (ty === "queue.resumed") return { icon: "play", tone: "good" };
   if (ty === "update.available") return { icon: "download", tone: "good" };
@@ -335,6 +338,7 @@ export const MASK = "********";
 const EVENT_KEYS = {
   "job.added": "activity.event.jobAdded",
   "job.failed": "activity.event.jobFailed",
+  "job.held": "activity.event.jobHeld",
   "job.completed": "activity.event.jobCompleted",
   "disk.low": "activity.event.diskLow",
   "server.down": "activity.event.serverDown",

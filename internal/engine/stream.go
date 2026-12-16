@@ -402,8 +402,21 @@ func indexLF(b []byte) int {
 func (r *jobRun) process(ctx context.Context, srv dl.Server, s *segState, w *segWriter) {
 	e := r.e
 	est := max(s.seg.Bytes, 1)
+	// The job's own limit waits before the memory budget is taken: a job held
+	// back by it must not sit on buffers the other jobs could use, and it holds
+	// no connection yet either, so both go to the next job (spill.go).
+	jobLim := r.jobLim.Load()
+	if jobLim != nil {
+		if err := jobLim.take(ctx, est); err != nil {
+			r.settle(s, "", 0)
+			return
+		}
+	}
 	held, err := e.mem.acquire(ctx, min(est, streamHold))
 	if err != nil {
+		if jobLim != nil {
+			jobLim.credit(est)
+		}
 		r.settle(s, "", 0)
 		return
 	}
@@ -510,6 +523,9 @@ func (r *jobRun) process(ctx context.Context, srv dl.Server, s *segState, w *seg
 	}
 	if srv.Fallback && len(s.tried) > 0 {
 		r.pushed(s)
+	}
+	if jobLim != nil {
+		jobLim.credit(est - n)
 	}
 	e.lim.credit(est - n)
 	if r.catLim != nil {

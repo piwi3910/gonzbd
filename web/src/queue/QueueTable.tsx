@@ -21,6 +21,7 @@ import {
 } from "../format.ts";
 import { hrefFor, navigate } from "../router.ts";
 import { OwnerChip } from "../ui/owner.tsx";
+import { jobLimitItems, jobLimitText } from "./JobSpeedLimit.tsx";
 import type { QueueActions } from "./useQueueActions.tsx";
 import {
   ago,
@@ -88,6 +89,30 @@ export function propagationText(until?: string): string {
   return t("queue.queueTable.propagationUntil", { time: formatClock(d) });
 }
 
+/** What a hold shows under the name: the reason in the language in force. */
+export function heldText(h: NonNullable<QueueJob["held_by"]>): string {
+  switch (h.kind) {
+    case "low_disk":
+      return t("queue.queueTable.waitingForSpace");
+    case "propagation":
+      return propagationText(h.until);
+    case "quota": {
+      const d = h.until ? new Date(h.until) : null;
+      if (d && !Number.isNaN(d.getTime()))
+        return t("queue.queueTable.heldQuotaUntil", { time: formatClock(d) });
+      return t("queue.queueTable.heldQuota");
+    }
+    case "user_limit":
+      return t("queue.queueTable.heldUserLimit", {
+        count: h.quota?.max_jobs ?? 1,
+      });
+    default:
+      return t("queue.queueTable.heldBy", {
+        rule: h.rule_name ?? t("queue.queueTable.aScheduleRule"),
+      });
+  }
+}
+
 /** What a duplicate shows under its name: how it was recognised and which job it duplicates. */
 export function duplicateNote(d: JobDuplicate): {
   text: string;
@@ -132,20 +157,28 @@ function notes(j: QueueJob, variant: Variant, f: ReturnType<typeof figures>) {
   }
   if (j.held_by) {
     out.push({
-      text:
-        j.held_by.kind === "low_disk"
-          ? t("queue.queueTable.waitingForSpace")
-          : j.held_by.kind === "propagation"
-            ? propagationText(j.held_by.until)
-            : t("queue.queueTable.heldBy", {
-                rule:
-                  j.held_by.rule_name ?? t("queue.queueTable.aScheduleRule"),
-              }),
+      text: heldText(j.held_by),
       warn: true,
       title: j.held_by.message,
     });
   }
+  if (j.order && j.state === "queued") {
+    out.push({
+      text: t("queue.queueTable.order.chip", { rank: j.order.rank }),
+      title:
+        j.order.why === "force"
+          ? t("queue.queueTable.order.force")
+          : j.order.why === "turn"
+            ? t("queue.queueTable.order.turn", {
+                rank: j.order.rank,
+                weight: j.order.weight ?? 1,
+              })
+            : t("queue.queueTable.order.queue", { rank: j.order.rank }),
+    });
+  }
   if (j.duplicate) out.push(duplicateNote(j.duplicate));
+  if (!POST_STATES.includes(j.state) && jobLimitText(j.speed_limit))
+    out.push({ text: jobLimitText(j.speed_limit) });
   const h = j.health;
   if (
     h &&
@@ -294,6 +327,15 @@ export function QueueTable({
         icon: j.priority === p ? "check" : undefined,
         onSelect: () => actions.priority(j, p),
       })),
+      ...(POST_STATES.includes(j.state)
+        ? []
+        : [
+            { divider: true },
+            ...jobLimitItems(j.speed_limit, {
+              set: (bytes) => actions.speedLimit(j, bytes),
+              custom: () => actions.askSpeedLimit(j),
+            }),
+          ]),
       { divider: true },
       {
         label: t("queue.queueTable.removeMenu"),

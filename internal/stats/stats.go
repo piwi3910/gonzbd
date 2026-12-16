@@ -47,11 +47,14 @@ type Cost struct {
 // since gonzbd started counting, and its quota. Cost is nil until the server
 // has a price.
 type ServerInfo struct {
-	ID, Name   string
-	Fallback   bool
-	Bytes      int64
-	OK         int64
-	Missing    int64
+	ID, Name string
+	Fallback bool
+	Bytes    int64
+	OK       int64
+	Missing  int64
+	// Failed counts the articles the server failed to deliver for a reason
+	// other than not having them (GONZBD-243).
+	Failed     int64
 	QuotaBytes int64
 	QuotaUsed  int64
 	// MaxConns is the connections configured for the server and
@@ -89,7 +92,8 @@ type Service struct {
 	seen     map[string]job.State // last state observed per job, for the duplicate guard
 	prev     map[string]ServerInfo
 	havePrev bool
-	pruned   string // day of the last prune
+	prevAt   time.Time // when the last Sample was taken
+	pruned   string    // day of the last prune
 }
 
 // New returns a Service.
@@ -199,6 +203,11 @@ func (s *Service) Sample() {
 	if bps > 0 {
 		s.pend.speed(day, now.Hour(), bps)
 	}
+	elapsed := time.Duration(0)
+	if s.havePrev && !s.prevAt.IsZero() {
+		elapsed = min(max(now.Sub(s.prevAt), 0), 4*s.o.SampleEvery)
+	}
+	s.prevAt = now
 	for _, in := range infos {
 		p, known := s.prev[in.ID]
 		s.prev[in.ID] = in
@@ -209,6 +218,7 @@ func (s *Service) Sample() {
 			p = ServerInfo{} // a server added since: all of its counters are new
 		}
 		s.pend.server(day, in, delta(in.Bytes, p.Bytes), delta(in.OK, p.OK), delta(in.Missing, p.Missing))
+		s.pend.hour(HourKey(now), in.ID, delta(in.Bytes, p.Bytes), elapsed, delta(in.OK, p.OK), delta(in.Missing, p.Missing), delta(in.Failed, p.Failed))
 	}
 	s.havePrev = true
 }
@@ -263,7 +273,7 @@ func (s *Service) Prune(ctx context.Context) error {
 	s.mu.Lock()
 	s.pruned = s.day(s.o.Now())
 	s.mu.Unlock()
-	return nil
+	return s.pruneHours(ctx)
 }
 
 var pruneStatements = []string{
@@ -272,6 +282,22 @@ var pruneStatements = []string{
 	`DELETE FROM stats_day_duration WHERE day < ?`,
 	`DELETE FROM stats_day_failure WHERE day < ?`,
 	`DELETE FROM stats_day_heat WHERE day < ?`,
+}
+
+// HourRetention is how long the per-server hourly rows are kept: enough for the
+// four weeks the provider hours look at, and a margin (GONZBD-243).
+const HourRetention = 8 * 7 * 24 * time.Hour
+
+func (s *Service) pruneHours(ctx context.Context) error {
+	cutoff := HourKey(s.o.Now().Add(-HourRetention))
+	err := s.o.Store.Tx(ctx, func(tx *sql.Tx) error {
+		_, err := tx.ExecContext(ctx, `DELETE FROM stats_hour_server WHERE hour_start < ?`, cutoff)
+		return err
+	})
+	if err != nil {
+		return fmt.Errorf("stats: prune hours: %w", err)
+	}
+	return nil
 }
 
 // rollupTables are the tables Prune covers (used by tests).

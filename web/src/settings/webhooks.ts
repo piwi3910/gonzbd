@@ -73,6 +73,7 @@ export const EVENT_LABELS: Record<string, string> = lazyLabels({
   "job.added": "settings.webhooks.event.jobAdded",
   "job.completed": "settings.webhooks.event.jobCompleted",
   "job.failed": "settings.webhooks.event.jobFailed",
+  "job.held": "settings.webhooks.event.jobHeld",
   "disk.low": "settings.webhooks.event.diskLow",
   "server.down": "settings.webhooks.event.serverDown",
   "quota.low": "settings.webhooks.event.quotaLow",

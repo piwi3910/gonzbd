@@ -6,6 +6,65 @@ All notable changes to gonzbd are recorded here. The format follows
 
 ## [Unreleased]
 
+### Added
+
+- Download allowances per user (GONZBD-242). An admin gives a user an allowance of downloaded
+  bytes per day, week (from Monday) or month in the server's time zone, a limit of its jobs
+  downloading at once, and a priority weight (Settings, Users). Use counts decoded bytes at the
+  checkpoint interval, never per article. A job that would not fit, or whose owner has used the
+  allowance up, stays queued with the reason and the renewal time (`held_by.kind` `quota`; the
+  SABnzbd API shows it as a paused job); a job that is downloading stops after saving its progress
+  and goes back to the queue. The user is told once per period through the **Job held** notification
+  (`job.held`, hold kind `quota`: a burst is one summary, its devices hear about its own jobs only,
+  Open and never Resume). The hold ends when the period renews or when an admin lifts it. Users
+  see their own use (`GET /api/v1/me/quota`), admins everyone's (`GET /api/v1/quotas`, then
+  `PUT /api/v1/quotas/{user_id}` and `POST` or `DELETE /api/v1/quotas/{user_id}/lift`), and the
+  statistics show use per user (`GET /api/v1/stats/users`). Additive API (ADR-18). Migrations
+  0390 and 0391.
+- Fair order between users (GONZBD-253). The Queue order setting `owner_order` is `position` (as
+  before) or `users`: the jobs of different users start in turns, one job per user and then the
+  next, weighted by each user's priority weight; Force and the Force priority still go first, a
+  held user neither blocks nor loses a turn to anyone, and with one user nothing changes. The queue
+  shows each queued job's place in the start order and why (`order`). Migration 0405.
+- The queue scheduler picks the next job through admitters (`engine.Admitter`): the free-space,
+  schedule-rule and propagation holds are admitters now, and the download allowance is added the
+  same way.
+- A speed limit for one job (GONZBD-252). A job's menu, its detail page and the queue row set a
+  limit from the same presets as the header limit menu, or a value; the row shows it. The job's
+  own token bucket nests under the global, category and schedule limits, so the lowest rate
+  holds, and the limit is kept with the job across a restart. A limited job takes no connection
+  or memory while it waits for its rate, so the connections it leaves idle go to the next job
+  through the idle-connection rules, and a job held back by its limit does not count against
+  "jobs downloaded at once" (the app-wide setting); it still counts against the jobs-at-once limit
+  of its owner (GONZBD-242), so a user cannot start more jobs than its limit by slowing the first
+  ones down. A job without a limit pays one atomic load per article. Additive API
+  (ADR-18): `speed_limit` (bytes per second, 0 for none) on jobs and queue rows, and in the body of
+  the job PATCH (0 or null clears it); a user sets it on its own jobs only. The SABnzbd API has no
+  per-job limit, so it is unchanged. Migration 0400.
+- Provider hours (GONZBD-243). gonzbd learns from the hourly per-server statistics at which
+  weekdays and hours a server is clearly slower or fails more over the last 4 weeks, in the
+  schedule's time zone, and can route around them. Per server a mode off, suggest only (the
+  default) or apply; in apply a bad hour lowers the server's priority for new articles, or holds
+  it when the admin allows holds for it. A server is never held when no other server could take
+  its articles, and a held server is still asked for the articles every other server lacks.
+  Settings, Servers shows a weekday-by-hour map with the numbers and reason, the changes with Undo,
+  and turns a marked hour into a scheduler rule. Additive API:
+  `GET`/`PUT /api/v1/servers/{id}/hours`, `POST /api/v1/servers/{id}/hours/undo` and
+  `POST /api/v1/servers/{id}/hours/schedule-rule`; activity types `tuning.hour_lower`,
+  `tuning.hour_hold` and `tuning.hour_restore`.
+- Push notifications for held jobs, with Resume where it is safe (GONZBD-256). A new notification
+  event **Job held** (`job.held`) is sent once when gonzbd holds a single job and says why: a
+  missing archive password, a duplicate set to pause, an unwanted file, a health check that found
+  the job incomplete, a full disk, and the download quotas that come with them. Channels, webhooks
+  and web push subscribe to it as to any event; web push has it on by default. A burst of holds in
+  a 15 second window is one summary. The push offers Resume only for a missing password and a
+  duplicate to check; a full disk, a quota, an unwanted file and a health check offer Open only, and
+  the server refuses a Resume for them. A user of the user role is told about its own held jobs
+  only and may resume only those. The reasons are tabled in `docs/notifications.md`. Additive API
+  (ADR-18): `job.held` in the channel and webhook event lists, `hold` in the webhook payload, and
+  `resume` with a job id as target in `POST /api/v1/push/actions`. A job the health check pauses now
+  carries the hold `health`. Migration 0410.
+
 ## [0.10.0] - 2026-12-15
 
 ### Added

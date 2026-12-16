@@ -268,6 +268,7 @@ func (r *jobRun) validate(c ckptRow) string {
 func (r *jobRun) flush(ctx context.Context) error {
 	r.flushMu.Lock()
 	defer r.flushMu.Unlock()
+	r.countUsage()
 	r.mu.Lock()
 	var rows []ckptRow
 	for _, fs := range r.files {
@@ -329,6 +330,20 @@ func (r *jobRun) writeCheckpoints(ctx context.Context, rows []ckptRow) error {
 		}
 		return nil
 	})
+}
+
+// countUsage tells the engine's owner usage (the download quota) what this run
+// decoded since the last time. It reads one atomic counter and calls out once
+// per checkpoint, never per article. flushMu is held.
+func (r *jobRun) countUsage() {
+	if r.e.o.OwnerUsage == nil {
+		return
+	}
+	d := r.decoded.Load()
+	if n := d - r.counted; n > 0 {
+		r.counted = d
+		r.e.o.OwnerUsage(r.j.OwnerID, n)
+	}
 }
 
 // checkpointLoop flushes every CheckpointInterval and as soon as

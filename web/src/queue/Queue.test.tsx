@@ -183,6 +183,52 @@ describe("Queue screen", () => {
     expect(within(row("Show f")).queryByText("Propagating")).toBeNull();
   });
 
+  // GONZBD-242: a job held by the allowance says so with the renewal time; GONZBD-253: the order shows.
+  // Fails if the hold reads as a normal queued job, or the rank and its reason are missing.
+  it("shows a job held by the allowance and the effective start order", async () => {
+    const until = new Date(Date.now() + 3 * 3_600_000);
+    const hhmm = until.toLocaleTimeString([], {
+      hour: "2-digit",
+      minute: "2-digit",
+      hour12: false,
+    });
+    setup({
+      "GET /api/v1/queue": queueList([
+        queueJob("q", {
+          held_by: {
+            kind: "quota",
+            until: until.toISOString(),
+            message: "Download allowance used up",
+            quota: { period: "day", bytes: 1000, used: 1000, max_jobs: 0 },
+          },
+          order: { rank: 2, why: "turn", weight: 3 },
+        }),
+        queueJob("r", { order: { rank: 1, why: "force" } }),
+        queueJob("s", {
+          held_by: {
+            kind: "user_limit",
+            message: "Limit of 2 jobs",
+            quota: { period: "day", bytes: 0, used: 0, max_jobs: 2 },
+          },
+        }),
+      ]),
+    });
+    await screen.findByRole("link", { name: "Show q" });
+    expect(
+      within(row("Show q")).getByText(`allowance used up until ${hhmm}`),
+    ).toBeTruthy();
+    const chip = within(row("Show q")).getByText("#2");
+    expect(chip.getAttribute("title")).toBe(
+      "Start #2: turn of the owner, weight 3",
+    );
+    expect(within(row("Show r")).getByText("#1").getAttribute("title")).toBe(
+      "Starts first (forced)",
+    );
+    expect(
+      within(row("Show s")).getByText("waiting: 2 jobs at once"),
+    ).toBeTruthy();
+  });
+
   // GONZBD-181: a duplicate shows why it is one and which job it duplicates.
   // Fails if the reason or the original is missing from the row, a backup reads
   // as a plain duplicate, or a job that is no duplicate carries a note.
@@ -371,6 +417,60 @@ describe("Queue screen", () => {
     await waitFor(() =>
       expect(bodies(calls, "PATCH", "/api/v1/jobs/b")).toEqual([
         { priority: 2 },
+      ]),
+    );
+  });
+
+  // GONZBD-252: a job's menu offers the header's presets and a value of its own; the row shows the limit.
+  it("the row menu limits one job's speed and the row shows it", async () => {
+    const limited = queueList([
+      queueJob("a", { state: "downloading", speed_limit: 2 * 1024 ** 2 }),
+      queueJob("b"),
+    ]);
+    const { calls } = setup({ "GET /api/v1/queue": limited });
+    const a = await screen.findByRole("link", { name: "Show a" });
+    expect(
+      within(a.closest("tr")!).getByText(/limited to 2\.0 MiB\/s/),
+    ).toBeTruthy();
+    expect(within(row("Show b")).queryByText(/limited to/)).toBeNull();
+    await userEvent.click(
+      screen.getByRole("button", { name: "More actions for Show b" }),
+    );
+    await userEvent.click(screen.getByRole("menuitem", { name: "25 MiB/s" }));
+    await waitFor(() =>
+      expect(bodies(calls, "PATCH", "/api/v1/jobs/b")).toEqual([
+        { speed_limit: 25 * 1024 ** 2 },
+      ]),
+    );
+    await userEvent.click(
+      screen.getByRole("button", { name: "More actions for Show a" }),
+    );
+    await userEvent.click(screen.getByRole("menuitem", { name: "No limit" }));
+    await waitFor(() =>
+      expect(bodies(calls, "PATCH", "/api/v1/jobs/a")).toEqual([
+        { speed_limit: 0 },
+      ]),
+    );
+  });
+
+  it("asks for a value of its own for one job's limit", async () => {
+    const { calls } = setup();
+    await userEvent.click(
+      await screen.findByRole("button", { name: "More actions for Show b" }),
+    );
+    await userEvent.click(screen.getByRole("menuitem", { name: "Custom…" }));
+    const input = await screen.findByLabelText("Limit");
+    await userEvent.type(input, "60%");
+    expect(screen.getByRole("button", { name: "Set limit" })).toHaveProperty(
+      "disabled",
+      true,
+    );
+    await userEvent.clear(input);
+    await userEvent.type(input, "7");
+    await userEvent.click(screen.getByRole("button", { name: "Set limit" }));
+    await waitFor(() =>
+      expect(bodies(calls, "PATCH", "/api/v1/jobs/b")).toEqual([
+        { speed_limit: 7 * 1024 ** 2 },
       ]),
     );
   });
@@ -761,6 +861,39 @@ describe("Queue order card", () => {
     expect(bodies(calls, "PUT", "/api/v1/queue/order")[1]).toEqual({
       small_first: false,
     });
+  });
+
+  // GONZBD-253: the choice between users is saved as owner_order.
+  it("offers the queue position or one job per user in turn", async () => {
+    const { calls } = setup({
+      "GET /api/v1/queue/order": {
+        placement: "priority",
+        small_first: false,
+        small_seconds: 60,
+        owner_order: "position",
+      },
+      "PUT /api/v1/queue/order": {
+        placement: "priority",
+        small_first: false,
+        small_seconds: 60,
+        owner_order: "users",
+      },
+    });
+    const card = (
+      await screen.findByRole("heading", { name: "Queue order" })
+    ).closest("section")! as HTMLElement;
+    const pick = within(card).getByLabelText(
+      "Between users",
+    ) as HTMLSelectElement;
+    await waitFor(() => expect(pick.value).toBe("position"));
+    expect(within(card).getByText(/Force and the Force priority/)).toBeTruthy();
+    await userEvent.selectOptions(pick, "users");
+    await waitFor(() =>
+      expect(bodies(calls, "PUT", "/api/v1/queue/order")).toEqual([
+        { owner_order: "users" },
+      ]),
+    );
+    await waitFor(() => expect(pick.value).toBe("users"));
   });
 
   it("says small jobs first waits for a measured line speed", async () => {

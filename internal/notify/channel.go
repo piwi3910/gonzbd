@@ -31,7 +31,11 @@ const (
 
 // Event keys a channel can subscribe to, as Settings lists them.
 const (
-	EventJobFailed    = "job.failed"
+	EventJobFailed = "job.failed"
+	// EventJobHeld is sent when gonzbd holds a job for a reason (a missing password, a full disk,
+	// an unwanted file, a duplicate, a quota; GONZBD-256), once per hold. A burst of holds is one
+	// summary. A job the user paused is not held.
+	EventJobHeld      = "job.held"
 	EventJobCompleted = "job.completed"
 	EventDiskLow      = "disk.low"
 	EventServerDown   = "server.down"
@@ -53,7 +57,7 @@ const (
 )
 
 // Events lists every event key, in the order Settings shows them.
-var Events = []string{EventJobFailed, EventJobCompleted, EventDiskLow, EventServerDown, EventQuota, EventQueueDone, EventQueuePaused, EventQueueResumed, EventUpdateAvailable, EventBackupFailed}
+var Events = []string{EventJobFailed, EventJobHeld, EventJobCompleted, EventDiskLow, EventServerDown, EventQuota, EventQueueDone, EventQueuePaused, EventQueueResumed, EventUpdateAvailable, EventBackupFailed}
 
 // EventKey maps an activity type to the event key that decides which
 // channels hear about it; "" means the entry is not notified.
@@ -63,6 +67,8 @@ func EventKey(activityType string) string {
 		return EventJobFailed
 	case "job.completed":
 		return EventJobCompleted
+	case "job.held":
+		return EventJobHeld
 	case "storage.intake_paused", "storage.forecast_crossing":
 		return EventDiskLow
 	case "server.down", "server.errors":

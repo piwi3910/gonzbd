@@ -22,6 +22,8 @@ export interface Job {
   name: string;
   category: string;
   priority: number;
+  /** The job's own speed limit in bytes per second; 0 or absent is none. */
+  speed_limit?: number;
   state: JobState;
   explanation?: string;
   bytes: number;
@@ -382,10 +384,19 @@ export interface QueueJob extends Job {
   source?: { kind: "upload" | "url"; client?: string };
   /** What keeps the job from downloading; null when nothing does. */
   held_by?: JobHold | null;
+  /** Where a queued job stands in the start order while the queue order is by user in turn (GONZBD-253). */
+  order?: JobOrder | null;
   /** Set when the job duplicates another one: why, what was done and which job. */
   duplicate?: JobDuplicate | null;
   /** The completion forecast in brief: its class and first reason; null while none was made. */
   forecast?: QueueForecast | null;
+}
+
+/** The place of a queued job in the order jobs start in, and why. */
+export interface JobOrder {
+  rank: number;
+  why: "force" | "turn" | "queue";
+  weight?: number;
 }
 
 /** A job that duplicates another one, and what was done about it. */
@@ -403,9 +414,16 @@ export interface JobDuplicate {
 
 /** A schedule rule scoped to the job's category, too little free space, or a post younger than the propagation delay. */
 export interface JobHold {
-  kind: "schedule_rule" | "low_disk" | "propagation";
-  /** For propagation: when the hold ends and the job may start. */
+  kind: "schedule_rule" | "low_disk" | "propagation" | "quota" | "user_limit";
+  /** For propagation: when the hold ends and the job may start; for quota, when the allowance renews. */
   until?: string;
+  /** The allowance behind a quota or user_limit hold (GONZBD-242). */
+  quota?: {
+    period: "day" | "week" | "month";
+    bytes: number;
+    used: number;
+    max_jobs: number;
+  };
   rule_id?: string;
   rule_name?: string;
   categories?: string[];
@@ -706,6 +724,64 @@ export interface EndpointTuning {
   enabled: boolean;
   order: string[];
   decisions: EndpointDecision[];
+  can_undo: boolean;
+}
+
+export type HoursMode = "off" | "suggest" | "apply";
+
+/** The numbers behind a weekday and hour (0 is Monday). */
+export interface HoursFigures {
+  weekday: number;
+  hour: number;
+  observations: number;
+  requests: number;
+  speed_bps: number;
+  fail_rate: number;
+  typical_speed_bps: number;
+  typical_fail_rate: number;
+  slow_observations: number;
+  fail_observations: number;
+}
+
+export interface HoursCell extends HoursFigures {
+  bad: boolean;
+  kind?: "slow" | "failing" | "slow_failing";
+  reason?: string;
+}
+
+export interface HoursDecision {
+  id: number;
+  at: string;
+  kind: "hour_lower" | "hour_hold" | "hour_restore";
+  weekday: number;
+  hour: number;
+  reason: string;
+  figures: HoursFigures;
+  undone: boolean;
+}
+
+/** GET /api/v1/servers/{id}/hours */
+export interface ServerHours {
+  mode: HoursMode;
+  allow_hold: boolean;
+  /** The schedule's time zone: the zone of the weekdays and hours. */
+  zone: string;
+  enough_data: boolean;
+  not_enough_reason?: string;
+  data_days: number;
+  observations: number;
+  typical_speed_bps: number;
+  typical_fail_rate: number;
+  cells: HoursCell[];
+  now: {
+    weekday: number;
+    hour: number;
+    bad: boolean;
+    action?: "lower" | "hold";
+    applied: boolean;
+    blocked?: string;
+  };
+  decisions: HoursDecision[];
   can_undo: boolean;
 }
 

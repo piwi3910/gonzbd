@@ -194,6 +194,9 @@ type Manager struct {
 	etuner  *tuning.EndpointTuner
 	replies *replies.Tracker
 
+	hourMu  sync.RWMutex
+	hourAdj map[string]tuning.HourAdjust // servers the hours tuner lowers or holds now
+
 	flushes atomic.Int64 // number of database flushes, for tests
 	fmu     sync.Mutex   // serialises flush and ResetCounters
 }
@@ -492,10 +495,17 @@ func (m *Manager) Eligible() []dl.Server {
 		}
 		es = append(es, e)
 	}
+	adj := m.hourAdjustments()
+	prio := func(e *entry) int {
+		if a := adj[e.srv.ID]; a.Lower || a.Hold {
+			return e.srv.Priority + hourLowerShift
+		}
+		return e.srv.Priority
+	}
 	sort.Slice(es, func(i, j int) bool {
 		a, b := es[i].srv, es[j].srv
-		if a.Priority != b.Priority {
-			return a.Priority < b.Priority
+		if pa, pb := prio(es[i]), prio(es[j]); pa != pb {
+			return pa < pb
 		}
 		if (a.Role == RoleFallback) != (b.Role == RoleFallback) {
 			return a.Role != RoleFallback
@@ -521,12 +531,12 @@ func (m *Manager) Eligible() []dl.Server {
 			slots = max(1, min(slots, n*e.depth)) // the tuner decides actual usage
 		}
 		out = append(out, dl.Server{
-			ID: e.srv.ID, Name: e.srv.Name, Priority: e.srv.Priority,
+			ID: e.srv.ID, Name: e.srv.Name, Priority: prio(e),
 			Fallback: e.srv.Role == RoleFallback, Slots: slots, RetentionDays: e.srv.RetentionDays, SkipPastRetention: e.srv.SkipPastRetention,
-			Required: e.srv.Required, Optional: e.srv.Optional, Group: e.srv.group(), Fetcher: e.fetcher,
+			Required: e.srv.Required, Optional: e.srv.Optional, Group: e.srv.group(), Held: adj[e.srv.ID].Hold, Fetcher: e.fetcher,
 		})
 	}
-	return out
+	return releaseLastHolds(out)
 }
 
 // Stats returns the counters of one server.

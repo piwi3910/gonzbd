@@ -1040,7 +1040,12 @@ paths:
         for jobs whose post-processing level extracts. notify_on_completion can
         change in any state, a finished job's included, and does not move its
         finish time: when false, the job is left out of the SABnzbd history the
-        clients poll once it is completed (see JobSettings).
+        clients poll once it is completed (see JobSettings). speed_limit
+        limits this one job's download speed in decoded bytes per second (0 or
+        null removes it); it holds under the global, category and schedule
+        limits, so the lowest of them applies, survives a restart, and the
+        connections it leaves idle go to the next job. An account of the user
+        role can set it on its own jobs only.
       requestBody:
         required: true
         content:
@@ -1062,6 +1067,12 @@ paths:
                   { type: string, format: date-time, nullable: true }
                 direct_unpack: { type: boolean, nullable: true }
                 notify_on_completion: { type: boolean }
+                speed_limit:
+                  type: integer
+                  format: int64
+                  minimum: 0
+                  nullable: true
+                  description: Bytes per second; 0 or null for no limit.
       responses:
         "200":
           description: The updated job.
@@ -4238,7 +4249,12 @@ paths:
         deleted user cannot act on a notification sent earlier; only an admin
         may. Actions are retry (queue a failed job again), remove (take a
         finished job out of the history; its files are never touched) and
-        resume (resume a queue that was paused manually or on a timer). Every
+        resume (resume a queue that was paused manually or on a timer, or, with
+        a job id as the target, one job that gonzbd held for a reason where
+        resuming loses nothing and goes past no limit: a missing archive
+        password or a duplicate to check; never a full disk, a quota, an
+        unwanted file or a failed health check, which answer 409). A user of the
+        user role may resume only its own jobs. Every
         action, and every refusal of a signed token, is recorded in the audit
         log and shows in the activity log. A refusal is 401 (not a valid
         token), 403 (the role no longer allows it, or the device was removed),
@@ -5940,6 +5956,127 @@ paths:
           content:
             application/json:
               schema: { $ref: "#/components/schemas/Error" }
+  /api/v1/servers/{id}/hours:
+    parameters:
+      - { $ref: "#/components/parameters/ServerID" }
+    get:
+      x-required-scope: read
+      summary: A server's learned bad hours and what is done about them (GONZBD-243)
+      description: >
+        gonzbd measures, per server, the speed while it moves bytes and the share
+        of articles that fail in every hour, and from the last 4 weeks learns the
+        weekdays and hours at which the server is clearly worse. Weekdays are 0
+        (Monday) to 6 (Sunday) and hours 0 to 23 in the schedule's time zone
+        ("zone"), so a daylight-saving change moves them with the clock. A weekday
+        and hour is marked ("bad") when it was observed at least 3 times (an
+        observation is one such hour in which the server answered at least 50
+        articles) and, over them together and in at least 3 of them one by one,
+        either the speed was at most half of the server's typical speed ("slow")
+        or the share of failed articles was at least 5 points and twice above the
+        typical share ("failing"). The typical figures are the medians over the
+        server's weekdays and hours with at least 3 observations. With less than
+        21 days of history, or fewer than 6 such combinations, "enough_data" is
+        false, "not_enough_reason" says what is missing and nothing is marked.
+        "mode" is off, suggest (the default) or apply; "allow_hold" lets apply hold
+        the server in a bad hour instead of only lowering its priority. "now" says
+        where the server stands in the current hour. "cells" lists the weekdays and
+        hours that have observations. "decisions" are the starts and ends of
+        automatic changes, newest first, with the numbers behind them; each is also
+        an activity log entry (types tuning.hour_lower, tuning.hour_hold and
+        tuning.hour_restore). Admin only, like the other server routes.
+      responses:
+        "200":
+          description: The provider hours of the server.
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/ServerHours" }
+        "404": { $ref: "#/components/responses/Error" }
+        "501": { $ref: "#/components/responses/Error" }
+    put:
+      x-required-scope: admin
+      summary: Set a server's provider-hours mode
+      description: >
+        off does not look at the server's hours, suggest shows them and changes
+        nothing, apply lowers the server in priority for new articles in a bad
+        hour, or holds it when allow_hold is set. A server is never lowered or held
+        when no other enabled server of its kind that is not itself worse at that
+        hour could take its articles, and a held server is still asked for every
+        article all other servers have reported missing. Leaving apply, or changing
+        allow_hold, ends a change in force and records it.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/ServerHoursSetting" }
+      responses:
+        "200":
+          description: The provider hours now in force.
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/ServerHours" }
+        "400": { $ref: "#/components/responses/Error" }
+        "404": { $ref: "#/components/responses/Error" }
+  /api/v1/servers/{id}/hours/undo:
+    parameters:
+      - { $ref: "#/components/parameters/ServerID" }
+    post:
+      x-required-scope: admin
+      summary: Undo the tuner's change of a server in a bad hour
+      description: >
+        Ends the priority lowering or hold in force at once, records the end with
+        the reason, and sets the server's mode to suggest so the change is not made
+        again; set it back to apply with PUT. 409 when no change is in force.
+      responses:
+        "200":
+          description: The provider hours now in force.
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/ServerHours" }
+        "404": { $ref: "#/components/responses/Error" }
+        "409":
+          description: There is nothing to undo.
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/Error" }
+  /api/v1/servers/{id}/hours/schedule-rule:
+    parameters:
+      - { $ref: "#/components/parameters/ServerID" }
+    post:
+      x-required-scope: admin
+      summary: Turn a learned hour into a scheduler rule
+      description: >
+        Adds a disable_server rule for the server to the schedule, the same way
+        PUT /api/v1/schedules would: it switches the server off on that weekday from
+        the given hour for the given number of hours (1 to 12) and back on after,
+        in the schedule's time zone. The rule shows in Settings, Schedule where it
+        can be edited or removed. Unlike the tuner's hold, the rule switches the
+        server off and does not check whether it is the only one with the
+        articles.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [weekday, hour]
+              properties:
+                weekday:
+                  {
+                    type: integer,
+                    minimum: 0,
+                    maximum: 6,
+                    description: 0 is Monday.,
+                  }
+                hour: { type: integer, minimum: 0, maximum: 23 }
+                hours: { type: integer, minimum: 1, maximum: 12, default: 1 }
+      responses:
+        "201":
+          description: The rule that was added.
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/ScheduleRule" }
+        "400": { $ref: "#/components/responses/Error" }
+        "404": { $ref: "#/components/responses/Error" }
   /api/v1/servers/ranking:
     get:
       x-required-scope: read
@@ -7135,7 +7272,14 @@ paths:
     put:
       x-required-scope: write
       summary: Change the queue order
-      description: Fields left out keep their value.
+      description: >
+        Fields left out keep their value. owner_order "users" starts the jobs
+        of different users in turns, one job per user and then the next user
+        (stride scheduling, weighted by each user's weight, see /quotas);
+        Force and the Force priority still start first, and with one user
+        nothing changes. The queue then shows, for each queued job, where it
+        stands in the start order and why (order). "position" is the queue as it
+        is (GONZBD-253).
       requestBody:
         required: true
         content:
@@ -7147,6 +7291,141 @@ paths:
           content:
             application/json:
               schema: { $ref: "#/components/schemas/QueueOrder" }
+        "400": { $ref: "#/components/responses/Error" }
+        "501": { $ref: "#/components/responses/Error" }
+  /api/v1/quotas:
+    get:
+      x-required-scope: read
+      summary: Download allowance, jobs at once and weight of every account
+      description: >
+        The allowances of GONZBD-242 (GONZBD-ADR-20): for every account the
+        allowance of one period in downloaded bytes (bytes, 0 is none), the
+        period (day, week from Monday, or month, counted at midnight of the
+        server's time zone, given as timezone), the limit of jobs of the
+        account downloading at once (max_jobs, 0 is none), the priority weight
+        in the turns of the queue order "users" (1 to 100), what the period
+        counted (used), when it renews (resets_at) and whether an admin lifted
+        the hold for the rest of the period (lifted). held is true while the
+        allowance is used up and holds the account's jobs. A user reads its own
+        row at /me/quota; this list is for administrators and viewers.
+      responses:
+        "200":
+          description: Every account.
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/QuotaList" }
+        "501": { $ref: "#/components/responses/Error" }
+  /api/v1/quotas/{user_id}:
+    parameters:
+      - name: user_id
+        in: path
+        required: true
+        schema: { type: integer }
+    put:
+      x-required-scope: admin
+      summary: Set the allowance, jobs at once and weight of an account
+      description: >
+        Fields left out keep their value (the defaults for an account without
+        a limit: day, no allowance, no job limit, weight 1). A job that would
+        not fit what is left of the allowance, or whose owner has used it up,
+        stays queued and shows held_by.kind quota; a job already downloading
+        stops after its final checkpoint and goes back to the queue. The
+        figure never fails a job. Counting is of decoded bytes at the
+        checkpoint interval, so a run can pass the allowance by what one
+        interval downloads. A 400 names the field.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/QuotaUpdate" }
+      responses:
+        "200":
+          description: The allowance now in force.
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/Quota" }
+        "400": { $ref: "#/components/responses/Error" }
+        "404": { $ref: "#/components/responses/Error" }
+        "501": { $ref: "#/components/responses/Error" }
+    delete:
+      x-required-scope: admin
+      summary: Remove the allowance, job limit and weight of an account
+      description: Back to no allowance, no job limit and weight 1. Counted use stays for the statistics.
+      responses:
+        "200":
+          description: The allowance now in force.
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/Quota" }
+        "404": { $ref: "#/components/responses/Error" }
+        "501": { $ref: "#/components/responses/Error" }
+  /api/v1/quotas/{user_id}/lift:
+    parameters:
+      - name: user_id
+        in: path
+        required: true
+        schema: { type: integer }
+    post:
+      x-required-scope: admin
+      summary: Lift the hold of an allowance for the rest of the period
+      description: >
+        The account's held jobs start; the next period holds again. 409 when
+        the account has no allowance.
+      responses:
+        "200":
+          description: The allowance now in force.
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/Quota" }
+        "404": { $ref: "#/components/responses/Error" }
+        "409": { $ref: "#/components/responses/Error" }
+        "501": { $ref: "#/components/responses/Error" }
+    delete:
+      x-required-scope: admin
+      summary: Take the lift back
+      responses:
+        "200":
+          description: The allowance now in force.
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/Quota" }
+        "404": { $ref: "#/components/responses/Error" }
+        "409": { $ref: "#/components/responses/Error" }
+        "501": { $ref: "#/components/responses/Error" }
+  /api/v1/me/quota:
+    get:
+      x-required-scope: read
+      summary: The signed-in account's own allowance and use
+      description: >
+        The same figures as one row of /quotas, with days: the bytes counted on
+        each of the last 30 days (days without any left out). For a request
+        without a person (a global API key) the figures are the system's.
+      responses:
+        "200":
+          description: The allowance.
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/Quota" }
+        "501": { $ref: "#/components/responses/Error" }
+  /api/v1/stats/users:
+    get:
+      x-required-scope: read
+      summary: Use per user
+      description: >
+        The decoded bytes downloaded for each owner of jobs over a range of
+        days (the server's time zone), with the jobs that finished in it
+        (a UTC day) and the allowance. Without from and to, the last 30 days.
+        An administrator or viewer sees every owner (user_id 0 is the system);
+        an account of the user role gets its own row only.
+      parameters:
+        - { name: from, in: query, schema: { type: string, format: date } }
+        - { name: to, in: query, schema: { type: string, format: date } }
+      responses:
+        "200":
+          description: The use, most bytes first.
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/UserStats" }
         "400": { $ref: "#/components/responses/Error" }
         "501": { $ref: "#/components/responses/Error" }
   /api/v1/line-speed:
@@ -9181,6 +9460,128 @@ components:
         can_undo:
           type: boolean
           description: The newest decision can be taken back (the order is still the one it made).
+    ServerHoursSetting:
+      type: object
+      properties:
+        mode: { type: string, enum: [off, suggest, apply], default: suggest }
+        allow_hold:
+          type: boolean
+          default: false
+          description: Let apply hold the server in a bad hour instead of only lowering its priority.
+    ServerHoursFigures:
+      type: object
+      description: The numbers behind a weekday and hour.
+      properties:
+        weekday:
+          { type: integer, minimum: 0, maximum: 6, description: 0 is Monday. }
+        hour: { type: integer, minimum: 0, maximum: 23 }
+        observations:
+          {
+            type: integer,
+            description: How many times this weekday and hour was observed in the last 4 weeks.,
+          }
+        requests: { type: integer, format: int64 }
+        speed_bps:
+          {
+            type: number,
+            description: Bytes per second while the server moved bytes; 0 when too little was transferred to say.,
+          }
+        fail_rate:
+          { type: number, description: Share of articles that failed (0..1). }
+        typical_speed_bps: { type: number }
+        typical_fail_rate: { type: number }
+        slow_observations:
+          {
+            type: integer,
+            description: Observations that were slow one by one.,
+          }
+        fail_observations:
+          {
+            type: integer,
+            description: Observations that failed more one by one.,
+          }
+    ServerHoursCell:
+      allOf:
+        - { $ref: "#/components/schemas/ServerHoursFigures" }
+        - type: object
+          properties:
+            bad: { type: boolean }
+            kind:
+              {
+                type: string,
+                enum: [slow, failing, slow_failing],
+                description: Present when bad.,
+              }
+            reason:
+              {
+                type: string,
+                description: The sentence behind a marked hour,
+                with the numbers.,
+              }
+    ServerHoursDecision:
+      type: object
+      properties:
+        id: { type: integer, format: int64 }
+        at: { type: string, format: date-time }
+        kind: { type: string, enum: [hour_lower, hour_hold, hour_restore] }
+        weekday: { type: integer }
+        hour: { type: integer }
+        reason: { type: string }
+        figures: { $ref: "#/components/schemas/ServerHoursFigures" }
+        undone: { type: boolean }
+    ServerHours:
+      type: object
+      properties:
+        mode: { type: string, enum: [off, suggest, apply] }
+        allow_hold: { type: boolean }
+        zone:
+          {
+            type: string,
+            description: The IANA time zone of the schedule,
+            the zone weekdays and hours are in.,
+          }
+        enough_data: { type: boolean }
+        not_enough_reason:
+          { type: string, description: Present when enough_data is false. }
+        data_days:
+          {
+            type: number,
+            description: How far back the server's first hour in the last 4 weeks lies.,
+          }
+        observations: { type: integer }
+        typical_speed_bps: { type: number }
+        typical_fail_rate: { type: number }
+        cells:
+          type: array
+          description: The weekdays and hours with observations, Monday 00:00 first.
+          items: { $ref: "#/components/schemas/ServerHoursCell" }
+        now:
+          type: object
+          properties:
+            weekday: { type: integer }
+            hour: { type: integer }
+            bad: { type: boolean }
+            action:
+              {
+                type: string,
+                enum: [lower, hold],
+                description: What the mode would do (suggest) or does (apply) in this hour.,
+              }
+            applied: { type: boolean }
+            blocked:
+              {
+                type: string,
+                description: Why a bad hour is left alone (no other server to use).,
+              }
+        decisions:
+          type: array
+          description: Newest first.
+          items: { $ref: "#/components/schemas/ServerHoursDecision" }
+        can_undo:
+          {
+            type: boolean,
+            description: A priority lowering or hold is in force.,
+          }
     ServerStats:
       type: object
       properties:
@@ -9955,6 +10356,12 @@ components:
         bytes: { type: integer, format: int64 }
         created_at: { type: string, format: date-time }
         updated_at: { type: string, format: date-time }
+        speed_limit:
+          type: integer
+          format: int64
+          description: >
+            The job's own speed limit in decoded bytes per second (GONZBD-252);
+            0 is none. It holds under the global and category limits.
         owner_id:
           type: integer
           description: >
@@ -10680,17 +11087,52 @@ components:
                 Null when nothing does.
               properties:
                 kind:
-                  { type: string, enum: [schedule_rule, low_disk, propagation] }
+                  type: string
+                  enum:
+                    [schedule_rule, low_disk, propagation, quota, user_limit]
+                  description: >
+                    quota: the owner's download allowance is used up, or the
+                    job would not fit what is left (GONZBD-242); user_limit:
+                    the owner already has its limit of jobs downloading.
                 until:
                   type: string
                   format: date-time
-                  description: For propagation, when the hold ends and the job may start.
+                  description: >
+                    For propagation, when the hold ends and the job may start;
+                    for quota, when the allowance renews.
+                quota:
+                  type: object
+                  description: The allowance behind a quota or user_limit hold.
+                  properties:
+                    period: { type: string, enum: [day, week, month] }
+                    bytes: { type: integer, format: int64 }
+                    used: { type: integer, format: int64 }
+                    max_jobs: { type: integer }
                 rule_id: { type: string }
                 rule_name: { type: string }
                 categories:
                   type: array
                   items: { type: string }
                 message: { type: string }
+            order:
+              type: object
+              nullable: true
+              description: >
+                Where a queued job stands in the order the jobs start in, and
+                why, while the queue order is "users" (GONZBD-253); null
+                otherwise. The order is worked out over every queued job, so
+                a user's rank counts other users' jobs, without naming them.
+              properties:
+                rank: { type: integer, minimum: 1 }
+                why:
+                  type: string
+                  enum: [force, turn, queue]
+                  description: >
+                    force: forced, or the Force priority (first); turn:
+                    placed by the turns over the users; queue: the queue order.
+                weight:
+                  type: integer
+                  description: The owner's weight, when why is turn.
     QueueList:
       type: object
       properties:
@@ -11386,12 +11828,84 @@ components:
         placement: { type: string, enum: [priority, bottom, top, size] }
         small_first: { type: boolean }
         small_seconds: { type: integer, minimum: 5, maximum: 3600 }
+        owner_order: { type: string, enum: [position, users] }
     QueueOrderUpdate:
       type: object
       properties:
         placement: { type: string, enum: [priority, bottom, top, size] }
         small_first: { type: boolean }
         small_seconds: { type: integer, minimum: 5, maximum: 3600 }
+        owner_order: { type: string, enum: [position, users] }
+    Quota:
+      type: object
+      properties:
+        user_id: { type: integer }
+        username: { type: string }
+        role: { type: string }
+        period: { type: string, enum: [day, week, month] }
+        bytes:
+          {
+            type: integer,
+            format: int64,
+            description: The allowance of one period; 0 is none.,
+          }
+        max_jobs:
+          {
+            type: integer,
+            description: Jobs downloading at once; 0 is no limit.,
+          }
+        weight: { type: integer, minimum: 1, maximum: 100 }
+        used: { type: integer, format: int64 }
+        remaining:
+          {
+            type: integer,
+            format: int64,
+            nullable: true,
+            description: Null without an allowance.,
+          }
+        period_start: { type: string, format: date-time }
+        resets_at: { type: string, format: date-time }
+        lifted: { type: boolean }
+        held: { type: boolean }
+        days:
+          type: array
+          description: Only in /me/quota.
+          items:
+            type: object
+            properties:
+              day: { type: string, format: date }
+              bytes: { type: integer, format: int64 }
+    QuotaList:
+      type: object
+      properties:
+        timezone: { type: string }
+        users:
+          type: array
+          items: { $ref: "#/components/schemas/Quota" }
+    QuotaUpdate:
+      type: object
+      properties:
+        period: { type: string, enum: [day, week, month] }
+        bytes: { type: integer, format: int64, minimum: 0 }
+        max_jobs: { type: integer, minimum: 0, maximum: 1000 }
+        weight: { type: integer, minimum: 1, maximum: 100 }
+    UserStats:
+      type: object
+      properties:
+        from: { type: string, format: date }
+        to: { type: string, format: date }
+        users:
+          type: array
+          items:
+            type: object
+            properties:
+              user_id: { type: integer }
+              username: { type: string }
+              bytes: { type: integer, format: int64 }
+              period: { type: string }
+              allowance: { type: integer, format: int64 }
+              completed: { type: integer }
+              failed: { type: integer }
     LineSpeed:
       type: object
       properties:
@@ -11710,6 +12224,7 @@ components:
               [
                 job.added,
                 job.failed,
+                job.held,
                 job.completed,
                 disk.low,
                 server.down,
@@ -13445,6 +13960,7 @@ components:
                   job.added,
                   job.completed,
                   job.failed,
+                  job.held,
                   disk.low,
                   server.down,
                   queue.finished,

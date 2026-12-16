@@ -83,7 +83,7 @@ func (a *API) runIntakeCheck(ctx context.Context, j job.Job) {
 	case settings.ActionFail:
 		a.moveJob(ctx, j.ID, job.Failed, why, job.NewReason(job.ReasonHealthCheck, "percent", int(100*complete(hc)+0.5)))
 	case settings.ActionPause:
-		a.moveJob(ctx, j.ID, job.Paused, why, job.Reason{})
+		a.holdJob(ctx, j.ID, why)
 	}
 }
 
@@ -98,6 +98,21 @@ func complete(hc jobview.Healthcheck) float64 {
 		return 0
 	}
 	return *hc.PredictedCompleteness
+}
+
+// holdJob holds a job the health check found incomplete, so the user sees why and is told
+// (GONZBD-256); a job that has moved on is left alone.
+func (a *API) holdJob(ctx context.Context, id, why string) {
+	cur, err := a.jobs.Get(ctx, id)
+	if err != nil || (cur.State != job.Queued && cur.State != job.Downloading) {
+		return
+	}
+	if err := a.jobs.Hold(ctx, id, job.HoldHealth, why); err != nil {
+		a.log.Warn("api: holding a job after its health check", "job", id, "err", err)
+		return
+	}
+	a.publish(ctx, id)
+	a.log.Info("health check on intake", "job", id, "action", string(job.Paused), "reason", why, "at", time.Now().UTC().Format(time.RFC3339))
 }
 
 // moveJob moves a job that is still waiting or downloading; one that has

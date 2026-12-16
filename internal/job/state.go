@@ -120,6 +120,9 @@ type Job struct {
 	// is created with and never changes, except that a deleted user's jobs go to
 	// the system.
 	OwnerID int64
+	// SpeedLimit caps the job's download speed in decoded bytes per second; 0 is
+	// no limit (GONZBD-252). It holds under the global and category limits.
+	SpeedLimit int64
 }
 
 // DefaultPostProcess is the post-processing level of a job that was given

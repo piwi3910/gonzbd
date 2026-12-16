@@ -34,7 +34,7 @@ func statsServers(mgr *servers.Manager) []stats.ServerInfo {
 	snaps := mgr.Snapshots()
 	out := make([]stats.ServerInfo, 0, len(snaps))
 	for _, s := range snaps {
-		in := stats.ServerInfo{ID: s.ID, Name: s.Name, Fallback: s.Fallback, Bytes: s.Bytes, OK: s.ArticlesOK, Missing: s.ArticlesMiss, MaxConns: s.MaxConns, AccountMaxConns: s.AccountMaxConns}
+		in := stats.ServerInfo{ID: s.ID, Name: s.Name, Fallback: s.Fallback, Bytes: s.Bytes, OK: s.ArticlesOK, Missing: s.ArticlesMiss, Failed: s.ArticlesFailed, MaxConns: s.MaxConns, AccountMaxConns: s.AccountMaxConns}
 		if c := s.Cost; c != nil {
 			in.Cost = &stats.Cost{Amount: c.Amount, Currency: c.Currency, Per: c.Per}
 		}

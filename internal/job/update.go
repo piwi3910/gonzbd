@@ -23,12 +23,15 @@ type Update struct {
 	DirectUnpack       *bool
 	ClearDirectUnpack  bool
 	NotifyOnCompletion *bool
+	// SpeedLimit is the job's speed limit in bytes per second; 0 clears it.
+	SpeedLimit *int64
 }
 
 // Empty reports whether u changes nothing.
 func (u Update) Empty() bool {
 	return u.Name == nil && u.Category == nil && u.OutputDir == nil && u.PostProcess == nil && u.Password == nil &&
-		u.DirectUnpack == nil && !u.ClearDirectUnpack && u.NotifyOnCompletion == nil
+		u.DirectUnpack == nil && !u.ClearDirectUnpack && u.NotifyOnCompletion == nil &&
+		u.SpeedLimit == nil
 }
 
 // Update applies u to the job in one transaction and notifies observers.
@@ -73,6 +76,9 @@ func (r *Repo) Update(ctx context.Context, id string, u Update) (err error) {
 		}
 		if u.NotifyOnCompletion != nil {
 			add("notify_on_completion", boolInt(*u.NotifyOnCompletion))
+		}
+		if u.SpeedLimit != nil {
+			add("speed_limit", max(*u.SpeedLimit, 0))
 		}
 		if sets == "" {
 			add("updated_at", ts(r.now()))

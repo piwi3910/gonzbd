@@ -57,6 +57,7 @@ func newActivity(st *store.Store, jobs *job.Repo, bus *events.Bus, mgr *servers.
 		Repo: integrations.NewRepo(st), Proxy: proxy, Recorder: svc, Logger: logger, Job: jobLookup(jobs, completeDir), Publish: bus.Publish,
 	})
 	jobs.OnChange(jobAddedObserver(disp, ints))
+	jobs.OnChange(notify.NewHeldObserver(jobs.HoldOf, disp.JobHeld)) // GONZBD-256: a job held with a reason
 	svc.OnRecord(disp.Notify)
 	svc.OnRecord(ints.Notify)
 	jobs.OnChange(svc.ObserveJob)
@@ -253,4 +254,20 @@ func (p *activityParts) endpointEvent(s servers.Server, ev nntp.EndpointEvent) {
 func (p *activityParts) endpointDecision(sv tuning.EndpointServer, d tuning.EndpointDecision) {
 	p.svc.Emit(activity.Event{Type: "tuning.endpoint_order", Source: activity.SourceServer, Level: activity.LevelInfo,
 		Title: "Tuning reordered the endpoints of " + sv.Name, Detail: d.Reason, TargetType: "server", TargetID: sv.ID})
+}
+
+// hourDecision records the provider-hours tuner lowering or holding a server in
+// a bad hour, or ending it, with the numbers behind it (GONZBD-243).
+func (p *activityParts) hourDecision(sv tuning.HourServer, d tuning.HourDecision) {
+	title := "Tuning lowered " + sv.Name + " in priority for this hour"
+	level := activity.LevelInfo
+	switch d.Kind {
+	case tuning.KindHourHold:
+		title = "Tuning is holding " + sv.Name + " for this hour"
+		level = activity.LevelWarn
+	case tuning.KindHourRestore:
+		title = "Tuning ended the provider-hour change for " + sv.Name
+	}
+	p.svc.Emit(activity.Event{Type: "tuning." + d.Kind, Source: activity.SourceServer, Level: level,
+		Title: title, Detail: d.Reason, TargetType: "server", TargetID: sv.ID})
 }

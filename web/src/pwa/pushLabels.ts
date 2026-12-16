@@ -15,6 +15,7 @@ export function pushLabels(): Record<string, string> {
     "push.action.retry": t("push.action.retry"),
     "push.result.remove": t("push.result.remove", name),
     "push.result.resume": t("push.result.resume"),
+    "push.result.resumeJob": t("push.result.resumeJob", name),
     "push.result.retry": t("push.result.retry", name),
     "push.result.unreachable": t("push.result.unreachable"),
   };

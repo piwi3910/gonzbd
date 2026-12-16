@@ -25,6 +25,7 @@ import {
   useSpeedMode,
 } from "../format.ts";
 import { PRIORITIES } from "../queue/actions.ts";
+import { jobLimitItems } from "../queue/JobSpeedLimit.tsx";
 import {
   ago,
   canPause,
@@ -369,6 +370,10 @@ export function JobDetail({ id }: { id: string }) {
       icon: p.value === job.priority ? "check" : undefined,
       onSelect: () => actions.priority(qj, p.value),
     }));
+    const limitItems: MenuItem[] = jobLimitItems(job.speed_limit, {
+      set: (bytes) => actions.speedLimit(qj, bytes),
+      custom: () => actions.askSpeedLimit(qj),
+    });
     const moreItems: MenuItem[] = [
       ...(editable
         ? [
@@ -548,6 +553,16 @@ export function JobDetail({ id }: { id: string }) {
               items={priorityItems}
             />
           )}
+          {editable && (
+            <DropdownMenu
+              trigger={
+                <Button variant="secondary" icon="gauge" block>
+                  {t("queue.jobLimit.heading")}
+                </Button>
+              }
+              items={limitItems}
+            />
+          )}
           {removable && (
             <Button
               variant="danger"
@@ -725,6 +740,15 @@ export function JobDetail({ id }: { id: string }) {
             category={job.category}
             priority={job.priority}
             settings={settings}
+            speedLimit={job.speed_limit ?? 0}
+            limitItems={
+              editable
+                ? jobLimitItems(job.speed_limit, {
+                    set: (bytes) => actions.speedLimit(qj, bytes),
+                    custom: () => actions.askSpeedLimit(qj),
+                  })
+                : undefined
+            }
           />
           <PasswordCard
             jobId={job.id}

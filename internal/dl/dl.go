@@ -112,7 +112,12 @@ type Server struct {
 	Required, Optional bool
 	// Group is the provider the entry belongs to, "" for none: an article one
 	// member reported missing is not asked of the others.
-	Group   string
+	Group string
+	// Held: the provider-hours tuner holds the server in a bad hour
+	// (GONZBD-243). It is asked for an article only when every other server
+	// has already failed to supply it, so it is never cut off from an article
+	// nobody else has.
+	Held    bool
 	Fetcher Fetcher
 }
 

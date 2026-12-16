@@ -6,6 +6,8 @@
 //    {title, body, url, event, tag}; url is a hash route such as "#/job/<id>",
 //    relative to the app root.
 //    GONZBD-239: a push may carry action buttons (Retry, Resume, Remove, Open).
+//    GONZBD-256: a job held by gonzbd (job.held) offers Resume only where the server
+//    decided it is safe; the other holds, and a summary of several, carry no buttons.
 //    Each button except Open holds a single-use token the server made for it;
 //    tapping one posts the token to /api/v1/push/actions (no cookie, works with
 //    the app closed) and shows the answer as a follow-up notification. A refusal
@@ -260,6 +262,7 @@ const DEFAULT_LABELS = {
   "push.result.remove":
     "{name} was removed from the history. Its files are kept.",
   "push.result.resume": "Downloads resumed.",
+  "push.result.resumeJob": "{name} is resumed.",
   "push.result.unreachable":
     "Could not reach gonzbd. Open the app to try again.",
 };
@@ -425,7 +428,12 @@ async function runAction(action, token, href, tag) {
   } catch {
     // the action was done; the follow-up just has no name
   }
-  const text = labels["push.result." + action] || labels["push.result.resume"];
+  // Resume on a held job (GONZBD-256) names the job; on the queue it has no name.
+  const key =
+    action === "resume" && done.target && done.target !== "queue"
+      ? "resumeJob"
+      : action;
+  const text = labels["push.result." + key] || labels["push.result.resume"];
   await self.registration.showNotification("gonzbd", {
     body: text.replace("{name}", done.name || ""),
     tag: tag || undefined, // replaces the notification the button was on

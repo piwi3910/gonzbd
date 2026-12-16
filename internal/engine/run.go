@@ -27,6 +27,13 @@ const (
 	phHeld                     // not fetched unless needed (PAR2 recovery volumes)
 )
 
+// routePasses is how many passes routeLocked makes; a held server is routable
+// only from heldPass on.
+const (
+	routePasses = 4
+	heldPass    = 3
+)
+
 type triedKind uint8
 
 const (
@@ -129,6 +136,9 @@ type jobRun struct {
 	j job.Job
 	// catLim is the speed cap of the job's category; nil without category settings.
 	catLim *limiter
+	// jobLim is the job's own speed limit (GONZBD-252); nil while it has none, so
+	// a job without a limit pays one atomic load per article and no lock.
+	jobLim atomic.Pointer[limiter]
 	// catKey is the PolicyKey of the job's category; scopeCache is the cap a
 	// schedule rule scoped to it puts on the run (see scope.go).
 	catKey     string
@@ -167,6 +177,7 @@ type jobRun struct {
 	prioSkip       atomic.Uint64  // flush epoch whose wait already ran out
 	ckpt           sync.WaitGroup // the checkpoint loop of the current run
 	flushMu        sync.Mutex     // one flush at a time
+	counted        int64          // decoded bytes already told to Options.OwnerUsage; flushMu
 	drained        chan struct{}
 	err            error
 
@@ -271,8 +282,12 @@ func (r *jobRun) fail(err error) {
 // they advertise. The one exception is a server with its SkipPastRetention
 // option on (GONZBD-180): it is never asked for such an article, and when
 // every server skips it the article counts as missing.
+//
+// A server the provider-hours tuner holds (GONZBD-243, dl.Server.Held) comes
+// last: it is routable only in the final pass, so it gets the articles every
+// other server has failed to supply and nothing else.
 func (r *jobRun) routeLocked(s *segState) {
-	for pass := range 3 {
+	for pass := range routePasses {
 		for i := range r.snap {
 			if !r.routable(s, i, pass) {
 				continue
@@ -329,6 +344,9 @@ func (r *jobRun) routable(s *segState, i, pass int) bool {
 	if pass < 2 && r.e.health.isDown(srv.ID) {
 		return false
 	}
+	if pass < heldPass && srv.Held {
+		return false // held in a bad hour: only the articles nobody else has
+	}
 	return true
 }
 
@@ -363,7 +381,7 @@ func (r *jobRun) refresh() {
 	defer r.mu.Unlock()
 	same := len(srvs) == len(r.snap)
 	for i := 0; same && i < len(srvs); i++ {
-		same = srvs[i].ID == r.snap[i].ID && rankOf(srvs[i]) == rankOf(r.snap[i])
+		same = srvs[i].ID == r.snap[i].ID && rankOf(srvs[i]) == rankOf(r.snap[i]) && srvs[i].Held == r.snap[i].Held
 	}
 	r.snap = srvs
 	if !same {
@@ -961,6 +979,7 @@ func (e *Engine) prepare(ctx context.Context, j job.Job) (*jobRun, error) {
 	}
 	r.rank = e.runRank(j)
 	r.catLim = e.categoryLimiter(ctx, j.Category)
+	r.setSpeedLimit(j.SpeedLimit)
 	for _, lf := range Layout(docs) {
 		f := lf.File
 		fs := newFileState(len(r.files), lf.Name, f)
@@ -1081,6 +1100,9 @@ func (e *Engine) runJob(ctx context.Context, j job.Job) {
 		}
 	}
 	r.ckpt.Wait()
+	r.flushMu.Lock()
+	r.countUsage() // a cancelled run skips the final flush; its bytes were downloaded all the same
+	r.flushMu.Unlock()
 	for _, fs := range r.files {
 		if err := fs.closeFile(r.dir); err != nil {
 			e.log.Warn("engine: closing file", "job", j.ID, "file", fs.name, "err", err)

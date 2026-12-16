@@ -239,6 +239,15 @@ func (s *Scheduler) SetUseHost(ctx context.Context, on bool) (State, error) {
 	return s.State(ctx)
 }
 
+// Location is the time zone the rules are read in: the one the schedule is
+// configured with, or the host's when that is in force (GONZBD-243 reads the
+// provider hours in it).
+func (s *Scheduler) Location() *time.Location {
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	return s.loc
+}
+
 // Chosen returns the zone chosen by hand, whether or not the host's is in force.
 func (s *Scheduler) Chosen(ctx context.Context) (string, error) { return s.o.Repo.Chosen(ctx) }
 
