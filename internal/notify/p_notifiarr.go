@@ -9,7 +9,7 @@ func init() {
 	register(&Provider{
 		Kind: "notifiarr", Label: "Notifiarr", Group: GroupChat,
 		Summary: "Notifiarr passthrough to a Discord channel",
-		Docs:    "https://notifiarr.wiki/en/Website/Integrations/Passthrough",
+		Docs:    "https://notifiarr.wiki/pages/integrations/passthrough/",
 		Base:    "https://notifiarr.com",
 		Fields: []Field{
 			secretField("api_key", "API key", "Your Notifiarr API key; it is part of the request URL, so it is stored as a secret.", true),

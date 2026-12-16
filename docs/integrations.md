@@ -108,8 +108,8 @@ failure. Autoscan has no status call; the test sends `HEAD` to its manual
 trigger, which answers 200 without scanning and still checks the login.
 
 Docs: [Audiobookshelf](https://api.audiobookshelf.org/#scan-a-library),
-[Komga](https://komga.org/docs/openapi/scan-library),
-[Kavita](https://www.kavitareader.com/docs/),
+[Komga](https://komga.org/docs/guides/scan-analysis-refresh/),
+[Kavita](https://wiki.kavitareader.com/guides/api),
 [OpenSubsonic startScan](https://opensubsonic.netlify.app/docs/endpoints/startscan/),
 [Autoscan](https://github.com/Cloudbox/autoscan#manual).
 

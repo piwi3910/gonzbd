@@ -54,3 +54,23 @@ python3 -m venv /tmp/mkdocs-venv
 
 Pull requests that touch the docs build the site; pushes to `main` publish it
 to GitHub Pages.
+
+### Docs change with the code
+
+A change to behaviour, settings, the API, the interface or a supported format
+updates the pages that describe it in the same pull request.
+[`docs/doc-map.yml`](https://github.com/piwi3910/gonzbd/blob/main/docs/doc-map.yml) maps
+code paths to pages, and the `docs-map` check fails a pull request that changes
+mapped code without one of its pages. To see what it expects before you push:
+
+```sh
+go run ./scripts/docmap --base origin/main
+```
+
+It prints each area you touched and the pages of which one must change. If
+nothing a reader sees changes (a refactor, a log line, a dependency bump), put a
+line `Docs: none — <reason>` in the pull request body; the reason must not be
+empty. Tests and `CHANGELOG.md` alone never need docs. A new feature family also
+gets an entry in `docs/features.yml`, and a new `internal/` package a rule in
+the map (a test fails otherwise). Releases run the docs checks of
+[Releasing](releasing.md).

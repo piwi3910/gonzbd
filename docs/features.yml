@@ -1,0 +1,186 @@
+# The shipped feature families (the docs currency guard).
+#
+# Every family gonzbd ships is listed here with the page that documents it.
+# TestFeatureFamilies (test/compare/features_test.go) fails when
+#   - the page does not exist or lacks one of the keywords,
+#   - docs/index.md does not carry the `mention` phrase, or
+#   - README.md does not carry it, for the families marked `readme: true`.
+#
+# Adding a feature: add an entry here and mention it in docs/index.md (and the
+# README when it belongs on the front page). Release time: confirm that every
+# entry of the release's CHANGELOG section falls under one of these families,
+# or add a family. `readme: false` marks a family the README does not carry yet;
+# flip it to true when it does, so the README cannot lose it again.
+# Matching is case-insensitive.
+
+features:
+  - name: "SABnzbd-compatible API"
+    doc: docs/compatibility.md
+    keywords: [SABnzbd, sabapi]
+    mention: "SABnzbd-compatible API"
+    readme: true
+  - name: "Native API"
+    doc: docs/api.md
+    keywords: [openapi]
+    mention: "native API"
+    readme: true
+  - name: "Moving from SABnzbd"
+    doc: docs/sabnzbd-migration.md
+    keywords: [import, rollback]
+    mention: "SABnzbd configuration"
+    readme: true
+  - name: "Multiple providers"
+    doc: docs/configuration.md
+    keywords: [server, priority]
+    mention: "Multiple providers"
+    readme: true
+  - name: "Adaptive tuning"
+    doc: docs/configuration.md
+    keywords: [adaptive]
+    mention: "adaptive"
+    readme: true
+  - name: "PAR2 verify and repair"
+    doc: docs/usage.md
+    keywords: [PAR2]
+    mention: "PAR2"
+    readme: true
+  - name: "Archive extraction"
+    doc: docs/archive-formats.md
+    keywords: [RAR, 7z, tar]
+    mention: "7z"
+    readme: true
+  - name: "Direct unpack"
+    doc: docs/archive-formats.md
+    keywords: [direct unpack]
+    mention: "direct unpack"
+    readme: true
+  - name: "Obfuscated file renaming"
+    doc: docs/usage.md
+    keywords: [obfuscat]
+    mention: "obfuscated"
+    readme: true
+  - name: "Scheduler and speed limits"
+    doc: docs/usage.md
+    keywords: [scheduler, speed limit]
+    mention: "scheduler"
+    readme: true
+  - name: "Users, roles and quotas"
+    doc: docs/users.md
+    keywords: [role, quota]
+    mention: "quotas"
+    readme: false
+  - name: "Fair order between users"
+    doc: docs/operations.md
+    keywords: [owner_order]
+    mention: "fair order"
+    readme: false
+  - name: "Server alternative addresses"
+    doc: docs/configuration.md
+    keywords: [alternative address]
+    mention: "alternative addresses"
+    readme: false
+  - name: "Provider hours"
+    doc: docs/configuration.md
+    keywords: [provider hours]
+    mention: "provider hours"
+    readme: false
+  - name: "Quota forecast and server ranking"
+    doc: docs/forecast-and-ranking.md
+    keywords: [forecast]
+    mention: "forecast"
+    readme: true
+  - name: "Notifications"
+    doc: docs/notifications.md
+    keywords: [notification]
+    mention: "notifications"
+    readme: true
+  - name: "Web push"
+    doc: docs/notifications.md
+    keywords: [web push]
+    mention: "web push"
+    readme: true
+  - name: "3rd-party integrations"
+    doc: docs/integrations.md
+    keywords: [Plex, Jellyfin]
+    mention: "3rd-party integrations"
+    readme: true
+  - name: "RSS feeds"
+    doc: docs/rss.md
+    keywords: [RSS]
+    mention: "RSS feeds"
+    readme: true
+  - name: "Indexers and Prowlarr"
+    doc: docs/indexers.md
+    keywords: [Prowlarr]
+    mention: "Prowlarr"
+    readme: false
+  - name: "Streaming while downloading"
+    doc: docs/streaming.md
+    keywords: [streaming]
+    mention: "streaming"
+    readme: false
+  - name: "MCP server"
+    doc: docs/mcp.md
+    keywords: [MCP]
+    mention: "MCP"
+    readme: false
+  - name: "Metrics and logs"
+    doc: docs/metrics.md
+    keywords: [Prometheus]
+    mention: "Prometheus"
+    readme: true
+  - name: "Diagnostics and support bundle"
+    doc: docs/diagnostics.md
+    keywords: [diagnos]
+    mention: "support bundle"
+    readme: true
+  - name: "Plugins"
+    doc: docs/plugins.md
+    keywords: [plugin]
+    mention: "plugins"
+    readme: false
+  - name: "Translations"
+    doc: docs/translations.md
+    keywords: [translation]
+    mention: "translation"
+    readme: false
+  - name: "Backup and restore"
+    doc: docs/backup.md
+    keywords: [backup, restore]
+    mention: "backup"
+    readme: true
+  - name: "Browser extension"
+    doc: docs/browser-extension.md
+    keywords: [extension]
+    mention: "browser extension"
+    readme: false
+  - name: "Phone install and share target"
+    doc: docs/mobile.md
+    keywords: [share target]
+    mention: "share target"
+    readme: false
+  - name: "MQTT, Home Assistant and widgets"
+    doc: docs/mqtt-widgets.md
+    keywords: [MQTT]
+    mention: "MQTT"
+    readme: false
+  - name: "Sign-in security"
+    doc: docs/security.md
+    keywords: [passkey, TOTP]
+    mention: "passkeys"
+    readme: true
+  - name: "Docker and Kubernetes"
+    doc: docs/install-kubernetes.md
+    keywords: [Kubernetes]
+    mention: "Kubernetes"
+    readme: true
+  - name: "Reverse proxy"
+    doc: docs/reverse-proxy.md
+    keywords: [proxy]
+    mention: "reverse proxy"
+    readme: false
+  - name: "Benchmarks"
+    doc: docs/performance.md
+    keywords: [SABnzbd, NZBGet]
+    mention: "benchmark"
+    readme: true
