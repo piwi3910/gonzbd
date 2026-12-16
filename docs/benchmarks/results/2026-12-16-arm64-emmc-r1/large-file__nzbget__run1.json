@@ -1,0 +1,202 @@
+{
+  "schema": 4,
+  "scenario": "large-file",
+  "client": "nzbget",
+  "run": 1,
+  "position": 2,
+  "status": "ok",
+  "notes": [
+    "data directories on tmpfs: block-device counters see only the configuration volume"
+  ],
+  "method": {
+    "name": "test/compare",
+    "version": "281f741",
+    "document": "docs/benchmarks/README.md#method",
+    "poll_ms": 100,
+    "sample_ms": 250
+  },
+  "hardware": {
+    "host": "unknown",
+    "cpu_model": "unknown",
+    "cores": 8,
+    "ram_bytes": 33162338304,
+    "disk": "VIRTUAL-DISK",
+    "os": "Debian GNU/Linux 12 (bookworm)",
+    "arch": "arm64",
+    "docker_vm": false,
+    "docker_cpus": 8,
+    "docker_mem_bytes": 33162338304,
+    "docker_kernel": "6.12.58-current-rockchip64"
+  },
+  "software": {
+    "docker": "27.5.1 (Alpine Linux v3.21 (containerized))",
+    "go": "1.27.5",
+    "fixtures_image": "gonzbd-compare-fixtures:281f741",
+    "meter_image": "alpine@sha256:69447917796609cfd4bc55d0e4989e311549510ca3c5ee4eb768e25dce5f78bc",
+    "gonzbd_commit": "281f741",
+    "container_net": "user-defined bridge network, plain TCP (no TLS)"
+  },
+  "client_info": {
+    "version": "26.3",
+    "image": "lscr.io/linuxserver/nzbget:v26.3-ls275@sha256:4257ff027ce8974cca69a5d8dc7fb562a54c041953b133537569b025b83fd250",
+    "digest": "sha256:4257ff027ce8974cca69a5d8dc7fb562a54c041953b133537569b025b83fd250",
+    "settings": {
+      "article_cache": "default (ArticleCache=0, DirectWrite=yes)",
+      "cleanup": "on (UnpackCleanupDisk=yes, ExtCleanupDisk=.par2, .sfv)",
+      "connections": "fixtures=20",
+      "deobfuscate": "on (ParRename=yes, RarRename=yes)",
+      "direct_unpack": "on (DirectUnpack=yes)",
+      "other": "product defaults",
+      "par2_repair": "on (ParCheck=auto, ParRepair=yes, ParScan=extended)",
+      "server_priority": "fixtures=0",
+      "tls": "off",
+      "unpack": "on (Unpack=yes)",
+      "user": "1000:1000"
+    }
+  },
+  "limits": {
+    "cpus": 4,
+    "memory_mib": 2048,
+    "storage": "tmpfs of 12g for the data directories (download, incomplete, complete, temp), Docker volume on the Docker VM disk for the configuration",
+    "data_tmpfs": "12g"
+  },
+  "params": {
+    "seed": 1,
+    "scale": 1,
+    "fingerprint": "a96ff317e8f6ea6212ae3616a461d7dcd3c7de4eab7e1d67274bf2de7589c142",
+    "jobs": 1,
+    "files": 1,
+    "output_bytes": 4294967296,
+    "posted_bytes": 4294967296,
+    "providers": [
+      {
+        "name": "fixtures",
+        "port": 1119,
+        "max_conns": 20,
+        "latency_ms": 0,
+        "level": 0
+      }
+    ]
+  },
+  "load": {
+    "start": [
+      4.27,
+      4.72,
+      2.78
+    ],
+    "end": [
+      4.5,
+      4.74,
+      2.84
+    ],
+    "max_1m": 5.23
+  },
+  "started_at": "2026-12-16T06:32:51.734666677Z",
+  "finished_at": "2026-12-16T06:33:17.991758642Z",
+  "metrics": {
+    "wall_seconds": 8.436876168,
+    "durable_seconds": 8.536770267,
+    "sync_seconds": 0.099891474,
+    "output_mbps": 509.07079948503525,
+    "avg_net_mbps": 526.3318678117643,
+    "peak_net_mbps": 743.7464738317757,
+    "net_rx_bytes": 4440596792,
+    "cpu_seconds": 24.334552,
+    "peak_mem_mib": 6.265625,
+    "peak_working_set_mib": 4113.34375,
+    "peak_shmem_mib": 4096,
+    "throttled_seconds": 0.190647,
+    "api_p50_ms": 2.251,
+    "api_p95_ms": 9.013,
+    "api_max_ms": 110.307,
+    "api_requests": 89,
+    "jobs": [
+      {
+        "name": "bench.large",
+        "seconds": 8.436876168
+      }
+    ],
+    "disk_write_bytes": 3125248,
+    "disk_write_ios": 29
+  },
+  "correctness": {
+    "checked": 1,
+    "matched": 1,
+    "missing": 0,
+    "mismatch": 0,
+    "extra": 0,
+    "identical": true
+  },
+  "samples": [
+    {
+      "t": 0,
+      "rx": 0,
+      "cpu": 0,
+      "mem": 3.9921875
+    },
+    {
+      "t": 1.07,
+      "rx": 527079841,
+      "cpu": 2.933622,
+      "mem": 5.671875,
+      "wbytes": 8192,
+      "wios": 2
+    },
+    {
+      "t": 2.13,
+      "rx": 1299830917,
+      "cpu": 7.091826,
+      "mem": 5.65234375,
+      "wbytes": 12288,
+      "wios": 3
+    },
+    {
+      "t": 3.2,
+      "rx": 2085715534,
+      "cpu": 11.276783,
+      "mem": 5.85546875,
+      "wbytes": 16384,
+      "wios": 4
+    },
+    {
+      "t": 4.29,
+      "rx": 2826755503,
+      "cpu": 15.206,
+      "mem": 5.8515625,
+      "wbytes": 20480,
+      "wios": 5
+    },
+    {
+      "t": 5.36,
+      "rx": 3579308958,
+      "cpu": 19.255965,
+      "mem": 5.98828125,
+      "wbytes": 3076096,
+      "wios": 17
+    },
+    {
+      "t": 6.42,
+      "rx": 4334279113,
+      "cpu": 23.232204,
+      "mem": 5.76171875,
+      "wbytes": 3080192,
+      "wios": 18
+    },
+    {
+      "t": 7.49,
+      "rx": 4440588671,
+      "cpu": 24.318304,
+      "mem": 4.39453125,
+      "wbytes": 3096576,
+      "wios": 22
+    },
+    {
+      "t": 8.56,
+      "rx": 4440596792,
+      "cpu": 24.334506,
+      "mem": 4.39453125,
+      "wbytes": 3125248,
+      "wios": 29
+    }
+  ]
+}
