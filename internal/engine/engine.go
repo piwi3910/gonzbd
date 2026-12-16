@@ -268,7 +268,9 @@ var errAdmissionHold = errors.New("engine: job held by an admitter")
 // so queue operations take effect well within a second.
 const stateWatchInterval = 250 * time.Millisecond
 
-const pollInterval = 250 * time.Millisecond
+// pollInterval is the scheduler's safety-net tick. Starts do not wait for it:
+// Wake runs a pass as soon as a job is queued or a slot is released.
+var pollInterval = 250 * time.Millisecond
 
 // Engine downloads jobs. Create it with New.
 type Engine struct {
@@ -304,6 +306,9 @@ type Engine struct {
 	paused  bool
 	resume  chan struct{}
 
+	// wake asks Run for a scheduling pass now instead of at the next tick.
+	wake chan struct{}
+
 	st      *stats
 	bufs    sync.Pool    // article buffers, see getBuf
 	bufsOut atomic.Int64 // buffers taken from the pool and not yet returned
@@ -336,6 +341,16 @@ type runHandle struct {
 	released atomic.Bool
 }
 
+// Wake asks the scheduler for a pass right away: a job was queued or a slot
+// came free. Calls made while a pass is pending collapse into one. The poll
+// tick stays as the safety net for changes nobody announces.
+func (e *Engine) Wake() {
+	select {
+	case e.wake <- struct{}{}:
+	default:
+	}
+}
+
 // releaseSlot lets the next queued job start downloading. The job keeps its
 // run handle, so Cancel and shutdown still reach it.
 func (e *Engine) releaseSlot(id string) {
@@ -344,6 +359,7 @@ func (e *Engine) releaseSlot(id string) {
 	e.mu.Unlock()
 	if h != nil {
 		h.released.Store(true)
+		e.Wake()
 	}
 }
 
@@ -401,6 +417,7 @@ func New(o Options) *Engine {
 		runs:    map[*jobRun]struct{}{},
 		slots:   map[string]*sem{},
 		resume:  make(chan struct{}),
+		wake:    make(chan struct{}, 1),
 		space:   newSpaceGuard(o.FreeSpace, o.SpaceCheckInterval),
 		st:      newStats(o.DisableStats),
 		health:  newHealth(log, o.DownAfter, o.DownBase, o.DownMax, o.DownGiveUp),
@@ -539,6 +556,7 @@ func (e *Engine) Run(ctx context.Context) error {
 		case <-ctx.Done():
 			return nil
 		case <-t.C:
+		case <-e.wake:
 		}
 	}
 }

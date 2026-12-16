@@ -1042,6 +1042,7 @@ func (e *Engine) runJob(ctx context.Context, j job.Job) {
 		e.mu.Lock()
 		delete(e.forced, j.ID)
 		e.mu.Unlock()
+		e.Wake() // a failed or interrupted start frees its place for the next job
 	}()
 	if e.o.BeforeStart != nil {
 		var ok bool

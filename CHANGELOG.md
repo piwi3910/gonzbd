@@ -86,6 +86,13 @@ All notable changes to gonzbd are recorded here. The format follows
   2,000-file NZB takes 4 ms instead of 20 ms in `BenchmarkSubmitManySmall`, and the job start,
   retry, health check and unwanted-file check read their NZB the same way. Responses are unchanged.
 
+- Faster job admission. The scheduler used to look at the queue every 250 ms, so with one job at
+  a time each job waited up to a quarter second after the one before it released its place, and a
+  submitted job waited as long before it started. A job entering the queue, or a download that
+  releases its place, now wakes the scheduler at once; the tick stays as a safety net. A queue of
+  60 small jobs no longer spends about 12 s on the waits, and each restart of a queue costs only
+  the shutdown (a final checkpoint) and start-up of the process.
+
 ## [0.10.0] - 2026-12-15
 
 ### Added
