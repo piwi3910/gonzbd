@@ -321,9 +321,9 @@ func TestWriteProbeAndClock(t *testing.T) {
 // incomplete folder after a restart cycle.
 func TestWriteProbeRemovesWhatAKilledProbeLeft(t *testing.T) {
 	dir := t.TempDir()
-	leftover := filepath.Join(dir, probePrefix+"123456")
+	leftover := filepath.Join(dir, ProbePrefix+"123456")
 	other := filepath.Join(dir, ".gonzbd-health.json")
-	nested := filepath.Join(dir, probePrefix+"dir")
+	nested := filepath.Join(dir, ProbePrefix+"dir")
 	for _, p := range []string{leftover, other} {
 		if err := os.WriteFile(p, []byte("x"), 0o600); err != nil {
 			t.Fatal(err)

@@ -168,10 +168,10 @@ type DiskFigure struct {
 	SyncMs      float64 `json:"sync_ms"`
 }
 
-// probePrefix names the files of the write probe. They are gonzbd's own: a
+// ProbePrefix names the files of the write probe. They are gonzbd's own: a
 // probe removes its file when it ends, and the next probe removes what a probe
 // that was killed halfway left behind.
-const probePrefix = ".gonzbd-health-"
+const ProbePrefix = ".gonzbd-health-"
 
 var (
 	probeMu    sync.Mutex
@@ -187,12 +187,12 @@ func newProbeFile(dir string) (*os.File, error) {
 	if entries, err := os.ReadDir(dir); err == nil {
 		for _, e := range entries {
 			p := filepath.Join(dir, e.Name())
-			if e.Type().IsRegular() && strings.HasPrefix(e.Name(), probePrefix) && !probeFiles[p] {
+			if e.Type().IsRegular() && strings.HasPrefix(e.Name(), ProbePrefix) && !probeFiles[p] {
 				_ = os.Remove(p)
 			}
 		}
 	}
-	f, err := os.CreateTemp(dir, probePrefix+"*")
+	f, err := os.CreateTemp(dir, ProbePrefix+"*")
 	if err != nil {
 		return nil, err
 	}

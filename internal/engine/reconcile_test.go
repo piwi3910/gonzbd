@@ -9,6 +9,7 @@ import (
 	"testing"
 
 	"github.com/piwi3910/gonzbd/internal/job"
+	"github.com/piwi3910/gonzbd/internal/syshealth"
 )
 
 func (v *env) setOutput(id, path string) {
@@ -169,5 +170,38 @@ func TestReconcileCleansPublishedJobData(t *testing.T) {
 	slices.Sort(want)
 	if !slices.Equal(rep.Cleaned, want) {
 		t.Errorf("Cleaned %v, want %v", rep.Cleaned, want)
+	}
+}
+
+// TestReconcileRemovesKilledWriteProbe: a process killed during the health
+// check's write probe leaves a ".gonzbd-health-*" file in the incomplete
+// directory. gonzbd made it, so reconciliation removes it (and only files of
+// that name: a stray file of another name is still reported, never removed).
+// Fails if: the probe file survives startup reconciliation or is reported as an
+// orphan, or a file of another name is removed.
+func TestReconcileRemovesKilledWriteProbe(t *testing.T) {
+	v := newEnv(t)
+	probe := filepath.Join(v.inc, syshealth.ProbePrefix+"2803710076")
+	stray := filepath.Join(v.inc, "stray.tmp")
+	if err := os.MkdirAll(v.inc, 0o750); err != nil {
+		t.Fatal(err)
+	}
+	for _, p := range []string{probe, stray} {
+		if err := os.WriteFile(p, []byte("x"), 0o600); err != nil {
+			t.Fatal(err)
+		}
+	}
+	rep, err := v.engine(nil).Reconcile(context.Background())
+	if err != nil {
+		t.Fatal(err)
+	}
+	if _, err := os.Stat(probe); !os.IsNotExist(err) {
+		t.Fatalf("the probe file survived: %v", err)
+	}
+	if _, err := os.Stat(stray); err != nil {
+		t.Fatalf("a stray file was removed: %v", err)
+	}
+	if !slices.Equal(rep.Orphans, []string{stray}) {
+		t.Fatalf("orphans %v, want only the stray file", rep.Orphans)
 	}
 }
