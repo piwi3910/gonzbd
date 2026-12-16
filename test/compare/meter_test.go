@@ -231,3 +231,118 @@ func percentile(v []float64, p float64) float64 {
 	i := int(math.Ceil(p*float64(len(v)))) - 1
 	return v[max(0, min(i, len(v)-1))]
 }
+
+// fastScript is the tail meter: a second, much lighter sampler next to the
+// 250 ms one, so the end of the download is found to a few tens of
+// milliseconds. Each line is the VM uptime in centiseconds, the bytes the
+// client's network namespace received (eth0) and the client cgroup's cpu usage
+// in microseconds. Everything but the sleep is a shell builtin (no process is
+// started per sample), so the sampler costs the VM next to nothing. While the
+// client container is stopped no line is written.
+const fastScript = `CG=/cg/docker/$ID
+[ -d $CG ] || CG=/cg/system.slice/docker-$ID.scope
+while :; do
+  p=
+  read p < $CG/cgroup.procs 2>/dev/null
+  if [ -n "$p" ]; then
+    read t _ < /proc/uptime
+    rx=0 cpu=0
+    while read l; do case $l in eth0:*) set -- ${l#*:}; rx=$1;; esac; done < /proc/$p/net/dev 2>/dev/null
+    while read k v; do [ "$k" = usage_usec ] && cpu=$v; done < $CG/cpu.stat 2>/dev/null
+    echo "${t%.*}${t#*.} $rx $cpu"
+  fi
+  sleep 0.05
+done`
+
+// fastSample is one line of the tail meter.
+type fastSample struct {
+	t   int64 // VM uptime, ns
+	rx  int64 // bytes received on eth0, cumulative
+	cpu int64 // cgroup cpu usage, microseconds, cumulative
+}
+
+// startFastMeter starts the tail meter for the container with the given full id.
+func startFastMeter(ctx context.Context, name, cid string) error {
+	_, err := dk(ctx, "run", "-d", "--name", name, "--privileged", "--pid=host", "--cgroupns=host",
+		"-v", "/sys/fs/cgroup:/cg:ro", "-e", "ID="+cid, meterImage, "sh", "-c", fastScript)
+	return err
+}
+
+// stopFastMeter returns the tail meter's samples and removes it.
+func stopFastMeter(ctx context.Context, name string) ([]fastSample, error) {
+	out, err := dkOut(ctx, "logs", name)
+	_, _ = dk(ctx, "rm", "-f", name)
+	if err != nil {
+		return nil, err
+	}
+	ss := parseFastLines(out)
+	if len(ss) < 4 {
+		return nil, fmt.Errorf("tail meter produced %d samples", len(ss))
+	}
+	return ss, nil
+}
+
+// parseFastLines reads the tail meter's output; lines without all three
+// numbers (a partial line at the end) are skipped.
+func parseFastLines(out string) []fastSample {
+	var ss []fastSample
+	for _, l := range strings.Split(out, "\n") {
+		f := strings.Fields(l)
+		if len(f) != 3 {
+			continue
+		}
+		var v [3]int64
+		ok := true
+		for i := range v {
+			n, err := strconv.ParseInt(f[i], 10, 64)
+			if err != nil {
+				ok = false
+				break
+			}
+			v[i] = n
+		}
+		if ok {
+			ss = append(ss, fastSample{v[0] * 1e7, v[1], v[2]})
+		}
+	}
+	return ss
+}
+
+// downloadMinBytes is how many bytes one tail-meter interval must have
+// received to count as download traffic. The API polling of the harness and
+// TCP acknowledgements are a few kilobytes per interval; an article is
+// hundreds of kilobytes.
+const downloadMinBytes = 16 << 10
+
+// phases splits the window at the end of the download: the last tail-meter
+// interval in (t0, tEnd] that received downloadMinBytes or more. t0 and tEnd
+// are VM-clock times in ns. download is the seconds from t0 to the end of that
+// interval; cpuAfter is the cgroup cpu time used after it up to tEnd. ok is
+// false when no interval carried download traffic.
+func phases(ss []fastSample, t0, tEnd int64) (download, cpuAfter float64, ok bool) {
+	sort.Slice(ss, func(i, j int) bool { return ss[i].t < ss[j].t })
+	last := -1
+	for i := 1; i < len(ss); i++ {
+		if ss[i].t <= t0 || ss[i-1].t >= tEnd {
+			continue
+		}
+		if counterDelta(ss[i].rx, ss[i-1].rx) >= downloadMinBytes {
+			last = i
+		}
+	}
+	if last < 0 {
+		return 0, 0, false
+	}
+	end := len(ss) - 1
+	for i := last; i < len(ss); i++ {
+		if ss[i].t >= tEnd {
+			end = i
+			break
+		}
+	}
+	var cpu int64
+	for i := last + 1; i <= end; i++ {
+		cpu += counterDelta(ss[i].cpu, ss[i-1].cpu)
+	}
+	return math.Max(float64(ss[last].t-t0)/1e9, 0), float64(cpu) / 1e6, true
+}

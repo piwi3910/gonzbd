@@ -92,7 +92,7 @@ func TestBenchmarkReportComplete(t *testing.T) {
 	if files, _ := filepath.Glob(filepath.Join(bench, "charts", "*.svg")); len(files) != len(charts) {
 		t.Errorf("docs/benchmarks/charts holds %d SVG files, the generator makes %d; remove the stale ones", len(files), len(charts))
 	}
-	for _, s := range results.Scenarios {
+	for _, s := range results.Applicable(runs) {
 		if !strings.Contains(string(readme), "`"+s.ID+"`") && !strings.Contains(string(readme), "id=\""+s.ID+"\"") {
 			t.Errorf("report does not mention scenario %s", s.ID)
 		}
@@ -127,7 +127,7 @@ func TestMissingResultsAreDetected(t *testing.T) {
 		Params:     results.Params{Seed: 1, Fingerprint: "f", Jobs: 1, Providers: []results.Provider{{Name: "p"}}},
 		Load:       results.Load{Start: [3]float64{1, 1, 1}},
 		StartedAt:  time.Now(), FinishedAt: time.Now(),
-		Metrics: results.Metrics{WallSeconds: 1, DurableSeconds: 1.1}, Correctness: results.Correctness{Checked: 1},
+		Metrics: results.Metrics{WallSeconds: 1, DurableSeconds: 1.1, DownloadSeconds: 0.6}, Correctness: results.Correctness{Checked: 1},
 	}
 	if err := good.Validate(); err != nil {
 		t.Fatalf("complete run rejected: %v", err)

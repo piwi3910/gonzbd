@@ -6,6 +6,8 @@
 package corpus
 
 import (
+	"archive/zip"
+	"bytes"
 	"crypto/sha256"
 	"encoding/binary"
 	"encoding/hex"
@@ -117,6 +119,23 @@ func Build(id string, seed int64, scale float64) (*Built, error) {
 	case "par2-repair":
 		one("fixtures", 0, Connections)
 		if err := b.par2Release("bench.repair", seed, 8, sz(512), 0.04); err != nil {
+			return nil, err
+		}
+	case "par2-verify":
+		// The par2-repair release without damage: every article is there, so
+		// only verification runs.
+		one("fixtures", 0, Connections)
+		if err := b.par2Release("bench.verify", seed, 8, sz(1024), 0); err != nil {
+			return nil, err
+		}
+	case "par2-repair-heavy":
+		one("fixtures", 0, Connections)
+		if err := b.par2Release("bench.heavy", seed, 8, sz(1024), 0.06); err != nil {
+			return nil, err
+		}
+	case "zip-extract", "7z-extract":
+		one("fixtures", 0, Connections)
+		if err := b.archiveRelease("bench."+id, seed, sz(1024), id); err != nil {
 			return nil, err
 		}
 	case "rar-extract", "obfuscated-rar":
@@ -317,6 +336,93 @@ func (b *Built) rarRelease(name string, seed int64, total, volumes int, obfuscat
 		spec.Files = append(spec.Files, nntptest.FileSpec{Name: n, Data: set[n]})
 	}
 	rel, err := nntptest.ReleaseWithPar2(seed, spec, nntptest.Par2Options{RecoveryPercent: 5, SliceSize: ArticleSize, Volumes: 2, Obfuscate: obfuscate})
+	if err != nil {
+		return err
+	}
+	var expect []FileExpect
+	for _, f := range files {
+		sum := sha256.Sum256(f.Data)
+		expect = append(expect, FileExpect{Path: f.Name, Size: int64(len(f.Data)), SHA256: hex.EncodeToString(sum[:])})
+	}
+	b.addRelease(rel, name, expect, postedSize(rel.Files))
+	return nil
+}
+
+// textFile returns n seeded bytes of word-like text, which deflate compresses.
+func textFile(seed int64, label string, n int) []byte {
+	const vocab = 512
+	raw := randomFile(seed, label+"-words", vocab*8)
+	words := make([]string, vocab)
+	for i := range words {
+		w := make([]byte, 3+int(raw[i*8])%5)
+		for j := range w {
+			w[j] = 'a' + raw[i*8+1+j]%26
+		}
+		words[i] = string(w)
+	}
+	pick := randomFile(seed, label+"-pick", 1<<20)
+	out := make([]byte, 0, n+16)
+	for i := 0; len(out) < n; i++ {
+		k := (int(pick[2*(i%(len(pick)/2))])<<8 | int(pick[2*(i%(len(pick)/2))+1])) % vocab
+		out = append(out, words[k]...)
+		if i%11 == 10 {
+			out = append(out, '\n')
+		} else {
+			out = append(out, ' ')
+		}
+	}
+	return out[:n]
+}
+
+// zipArchive writes files into one zip; compress lists the names that are
+// deflated, every other file is stored. The modification time is fixed.
+func zipArchive(files []RARFile, deflated map[string]bool) ([]byte, error) {
+	var buf bytes.Buffer
+	zw := zip.NewWriter(&buf)
+	for _, f := range files {
+		h := &zip.FileHeader{Name: f.Name, Method: zip.Store, Modified: time.Unix(1704193445, 0).UTC()}
+		if deflated[f.Name] {
+			h.Method = zip.Deflate
+		}
+		w, err := zw.CreateHeader(h)
+		if err != nil {
+			return nil, err
+		}
+		if _, err := w.Write(f.Data); err != nil {
+			return nil, err
+		}
+	}
+	if err := zw.Close(); err != nil {
+		return nil, err
+	}
+	return buf.Bytes(), nil
+}
+
+// archiveRelease packs three files of about total bytes into one zip
+// ("zip-extract": two random files stored and one text file deflated) or one
+// stored 7z ("7z-extract") and posts it with a 5% PAR2 set, the layout of the
+// rar-extract release, so the post-processing of the archive types compares.
+func (b *Built) archiveRelease(name string, seed int64, total int, kind string) error {
+	text := total / 6
+	files := []RARFile{
+		{Name: "Show.S01E01.1080p.mkv", Data: randomFile(seed, name+"1", total/2)},
+		{Name: "Show.S01E02.1080p.nfo", Data: textFile(seed, name+"2", text)},
+		{Name: "Show.S01E03.1080p.mkv", Data: randomFile(seed, name+"3", total-total/2-text)},
+	}
+	var arc []byte
+	var fn string
+	if kind == "zip-extract" {
+		fn = name + ".zip"
+		var err error
+		if arc, err = zipArchive(files, map[string]bool{files[1].Name: true}); err != nil {
+			return err
+		}
+	} else {
+		fn = name + ".7z"
+		arc = BuildSevenZip(files)
+	}
+	spec := nntptest.ReleaseSpec{Name: name, ArticleSize: ArticleSize, Files: []nntptest.FileSpec{{Name: fn, Data: arc}}}
+	rel, err := nntptest.ReleaseWithPar2(seed, spec, nntptest.Par2Options{RecoveryPercent: 5, SliceSize: ArticleSize, Volumes: 2})
 	if err != nil {
 		return err
 	}

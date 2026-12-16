@@ -444,6 +444,9 @@ func resourceChart(gs map[string]*group) (Chart, bool) {
 		}
 		var cells [][3]cell
 		for _, sc := range Scenarios {
+			if sc.Since > 0 && !hasGroup(gs, sc.ID) {
+				continue // a scenario newer than the results
+			}
 			var row [3]cell
 			for i, c := range Clients {
 				if g := gs[sc.ID+"/"+c]; g != nil {
@@ -761,4 +764,14 @@ func chartMarkdown(charts []Chart, id string) string {
 		}
 	}
 	return ""
+}
+
+// hasGroup reports whether any client has runs of the scenario.
+func hasGroup(gs map[string]*group, scenario string) bool {
+	for _, c := range Clients {
+		if gs[scenario+"/"+c] != nil {
+			return true
+		}
+	}
+	return false
 }

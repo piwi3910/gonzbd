@@ -5,6 +5,7 @@ import (
 	"context"
 	"encoding/json"
 	"fmt"
+	"math"
 	"net"
 	"net/http"
 	"os"
@@ -395,6 +396,9 @@ func (h *harness) runOne(ctx context.Context, sc results.Scenario, l *corpus.Loa
 		rec.Limits.DataTmpfs = h.tmpfs
 		rec.Notes = append(rec.Notes, "data directories on tmpfs: block-device counters see only the configuration volume")
 	}
+	if why, ok := sc.Unsupported[client]; ok {
+		rec.Notes = append(rec.Notes, client+" cannot do this scenario: "+why)
+	}
 	rec.Load.Start = loadAvg()
 	rec.Load.Max1 = rec.Load.Start[0]
 
@@ -415,8 +419,8 @@ func (h *harness) runOne(ctx context.Context, sc results.Scenario, l *corpus.Loa
 	if serr := rec.Save(h.out); serr != nil {
 		t.Fatalf("save: %v", serr)
 	}
-	t.Logf("%-16s %-8s run %d: %s wall=%.1fs durable=%.1fs out=%.0fMB/s cpu=%.1fs mem=%.0fMiB api.p95=%.0fms load=%.1f->%.1f %s",
-		sc.ID, client, runNo, rec.Status, rec.Metrics.WallSeconds, rec.Metrics.DurableSeconds, rec.Metrics.OutputMBps, rec.Metrics.CPUSeconds,
+	t.Logf("%-16s %-8s run %d: %s wall=%.1fs (download %.2fs, post %.2fs, cpu after %.2fs) durable=%.1fs out=%.0fMB/s cpu=%.1fs mem=%.0fMiB api.p95=%.0fms load=%.1f->%.1f %s",
+		sc.ID, client, runNo, rec.Status, rec.Metrics.WallSeconds, rec.Metrics.DownloadSeconds, rec.Metrics.PostprocessSeconds, rec.Metrics.CPUAfterDownloadSeconds, rec.Metrics.DurableSeconds, rec.Metrics.OutputMBps, rec.Metrics.CPUSeconds,
 		rec.Metrics.PeakMemMiB, rec.Metrics.APIP95Ms, rec.Load.Start[0], rec.Load.End[0], rec.Error)
 }
 
@@ -510,6 +514,11 @@ func (h *harness) measure(ctx context.Context, sc results.Scenario, l *corpus.Lo
 		return err
 	}
 	defer func() { _, _ = dk(context.Background(), "rm", "-f", run+"-meter") }()
+	fast := run + "-fast"
+	if err := startFastMeter(ctx, fast, cid); err != nil {
+		return err
+	}
+	defer func() { _, _ = dk(context.Background(), "rm", "-f", fast) }()
 	// The syncer is started before the window so its start-up is not charged
 	// to the durable time. It mounts the same data volume as the client.
 	syncer := run + "-sync"
@@ -606,10 +615,21 @@ func (h *harness) measure(ctx context.Context, sc results.Scenario, l *corpus.Lo
 	if merr != nil {
 		return fmt.Errorf("meter: %w", merr)
 	}
+	tail, terr := stopFastMeter(ctx, fast)
+	if terr != nil {
+		return fmt.Errorf("meter: %w", terr)
+	}
 	wall := tEnd.Sub(t0).Seconds()
 	restarts, restartSec := rec.Metrics.Restarts, rec.Metrics.RestartSeconds
 	rec.Metrics, rec.Samples = reduce(samples, t0.UnixNano()+int64(off), tEnd.UnixNano()+int64(off), wall)
 	rec.Metrics.Restarts, rec.Metrics.RestartSeconds = restarts, restartSec
+	if dl, cpuAfter, ok := phases(tail, t0.UnixNano()+int64(off), tEnd.UnixNano()+int64(off)); ok {
+		rec.Metrics.DownloadSeconds = math.Min(dl, wall)
+		rec.Metrics.PostprocessSeconds = wall - rec.Metrics.DownloadSeconds
+		rec.Metrics.CPUAfterDownloadSeconds = cpuAfter
+	} else {
+		rec.Notes = append(rec.Notes, "no download traffic seen by the tail meter: no phase split")
+	}
 	rec.Metrics.DurableSeconds, rec.Metrics.SyncSeconds = durable, syncDur
 	rec.Metrics.OutputMBps = float64(rec.Params.OutputBytes) / wall / 1e6
 	ms := lat.snapshot()
@@ -626,6 +646,14 @@ func (h *harness) measure(ctx context.Context, sc results.Scenario, l *corpus.Lo
 	}
 	if len(failed) > 0 {
 		return fmt.Errorf("client reported failure: %s", strings.Join(failed, "; "))
+	}
+	// What the client itself says about its stages, read after the window.
+	if rp, ok := d.(reporter); ok {
+		if ct, rerr := rp.report(ctx, ids); rerr != nil {
+			rec.Notes = append(rec.Notes, "client stage times not read: "+rerr.Error())
+		} else {
+			rec.Metrics.Client = &ct
+		}
 	}
 
 	// ---- verification, outside the window ----

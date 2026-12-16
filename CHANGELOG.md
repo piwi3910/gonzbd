@@ -8,6 +8,16 @@ All notable changes to gonzbd are recorded here. The format follows
 
 ### Added
 
+- The comparative benchmark (`test/compare`) times the post-processing steps on their own
+  (raw result schema 5). Each run records `download_seconds` (to the last received byte, read by
+  a 50 ms tail meter on the client's network counter), `postprocess_seconds` and
+  `cpu_after_download_seconds`, measured the same way for gonzbd, SABnzbd and NZBGet, and, as a
+  secondary figure, what each client reports itself (`client_reported`: download, post-processing,
+  verify, repair and unpack seconds where it has them). New scenarios `par2-verify` (intact PAR2
+  set, nothing to repair), `par2-repair-heavy` (6% of the articles missing), `zip-extract` and
+  `7z-extract`; NZBGet 26.3 cannot unpack zip and its runs show as incorrect, with the reason.
+  The report has a Post-processing section; schema 4 results stay readable and show an em dash
+  for the new figures. No new benchmark numbers are published with this change.
 - Download allowances per user (GONZBD-242). An admin gives a user an allowance of downloaded
   bytes per day, week (from Monday) or month in the server's time zone, a limit of its jobs
   downloading at once, and a priority weight (Settings, Users). Use counts decoded bytes at the

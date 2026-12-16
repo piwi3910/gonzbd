@@ -18,7 +18,14 @@ import (
 // data directories were on a tmpfs of that size) and Metrics.PeakShmemMiB.
 // Version 4 adds Metrics.DurableSeconds and Metrics.SyncSeconds (time until the
 // output is on disk); older files have neither and render as an em dash.
-const SchemaVersion = 4
+//
+// Version 5 splits the window at the end of the download (Metrics.DownloadSeconds,
+// PostprocessSeconds, CPUAfterDownloadSeconds, measured by the harness from the
+// client container's network counter) and records what each client reports
+// itself about its stages (Metrics.Client, secondary). Older files have none of
+// these and render as an em dash. It also adds the scenarios par2-verify,
+// par2-repair-heavy, zip-extract and 7z-extract.
+const SchemaVersion = 5
 
 // MinSchemaVersion is the oldest raw run JSON that is still accepted.
 const MinSchemaVersion = 1
@@ -163,6 +170,24 @@ type Metrics struct {
 	// WallSeconds is unchanged and stays the reported completion.
 	DurableSeconds float64 `json:"durable_seconds,omitempty"`
 	SyncSeconds    float64 `json:"sync_seconds,omitempty"`
+	// DownloadSeconds (schema 5) is the time from the first submit until the
+	// client container's network counter last showed download traffic (the
+	// last interval of the tail meter, every 50 ms, that received 16 KiB or
+	// more); PostprocessSeconds is WallSeconds minus that: everything after
+	// the last received byte until the client reported the last job
+	// completed (verify, repair, unpack, publish, and the polling interval).
+	// CPUAfterDownloadSeconds is the cgroup cpu time used in that part. All
+	// three are measured by the harness the same way for every client; the
+	// split is the same for every scenario, including those with several
+	// jobs, where it is for the run as a whole.
+	DownloadSeconds         float64 `json:"download_seconds,omitempty"`
+	PostprocessSeconds      float64 `json:"postprocess_seconds,omitempty"`
+	CPUAfterDownloadSeconds float64 `json:"cpu_after_download_seconds,omitempty"`
+	// Client is what the client's own API reports about its stages, summed
+	// over the jobs of the run (schema 5); nil when it could not be read. It
+	// is secondary: the clients measure in whole seconds (SABnzbd, NZBGet) and
+	// each starts and stops its stage clocks at its own points.
+	Client *ClientTimes `json:"client_reported,omitempty"`
 	// OutputMBps is the size of the expected output over the wall time (10^6
 	// bytes per second).
 	OutputMBps  float64 `json:"output_mbps"`
@@ -202,6 +227,22 @@ type Metrics struct {
 	Restarts       int     `json:"restarts,omitempty"`
 	RestartSeconds float64 `json:"restart_seconds,omitempty"`
 }
+
+// ClientTimes are the stage durations a client reports in its own history, in
+// seconds, summed over the jobs of a run. A nil field is one the client does
+// not report (or reports in a form that could not be read).
+type ClientTimes struct {
+	Source             string   `json:"source"` // where the figures come from
+	DownloadSeconds    *float64 `json:"download_seconds,omitempty"`
+	PostprocessSeconds *float64 `json:"postprocess_seconds,omitempty"`
+	VerifySeconds      *float64 `json:"verify_seconds,omitempty"`
+	RepairSeconds      *float64 `json:"repair_seconds,omitempty"`
+	UnpackSeconds      *float64 `json:"unpack_seconds,omitempty"`
+}
+
+// HasPhases reports whether the run carries the harness-measured split
+// (schema 5 and a download time).
+func (r Run) HasPhases() bool { return r.Schema >= 5 && r.Metrics.DownloadSeconds > 0 }
 
 // JobTime is when one job was reported completed by the client's own API,
 // in seconds from the submit of the first job of the run.
@@ -281,6 +322,7 @@ func (r Run) Validate() error {
 	if r.Status != StatusFailed {
 		add(r.Metrics.WallSeconds <= 0, "wall time missing")
 		add(r.Schema >= 4 && r.Metrics.DurableSeconds < r.Metrics.WallSeconds, "durable time missing or below the wall time")
+		add(r.Schema >= 5 && (r.Metrics.DownloadSeconds <= 0 || r.Metrics.DownloadSeconds > r.Metrics.WallSeconds), "download time missing or beyond the wall time")
 		add(r.Correctness.Checked < 1, "correctness check missing")
 	}
 	return errors.Join(errs...)
@@ -357,7 +399,7 @@ func Missing(runs []Run) []string {
 		have[r.Scenario+"/"+r.Client] = true
 	}
 	var out []string
-	for _, s := range Scenarios {
+	for _, s := range Applicable(runs) {
 		for _, c := range Clients {
 			if !have[s.ID+"/"+c] {
 				out = append(out, s.ID+"/"+c)
