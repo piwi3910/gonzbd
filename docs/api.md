@@ -9,21 +9,30 @@ It is a compatibility layer, not full SABnzbd parity: it covers the modes that
 Sonarr v4 and Radarr v5 use, validated by integration tests against real
 Sonarr and Radarr in CI.
 
-| Mode                                                             | Purpose                                      |
-| ---------------------------------------------------------------- | -------------------------------------------- |
-| `version`, `auth`, `get_config`, `get_cats`, `fullstatus`        | Discovery and connection test                |
-| `addfile`, `addurl`, `addid`                                     | Add an NZB (upload, URL)                     |
-| `queue`, `queue&name=delete / pause / resume / priority / purge` | List and manage queued jobs                  |
-| `history`, `history&name=delete`                                 | List and delete finished jobs                |
-| `pause`, `resume`, `switch`, `retry`                             | Pause the queue, reorder, retry a failed job |
+| Mode                                                               | Purpose                                                                                   |
+| ------------------------------------------------------------------ | ----------------------------------------------------------------------------------------- |
+| `version`, `auth`, `translate`                                     | Connection test (`version` and `auth` also answer without a key)                          |
+| `get_config`, `get_cats`, `fullstatus`, `server_stats`, `warnings` | Folders, categories, status, per-server statistics, warnings and errors                   |
+| `addfile`, `addlocalfile`, `addurl`, `addid`                       | Add an NZB (upload, path on the server, URL)                                              |
+| `queue`, `queue&name=delete / pause / resume / priority / purge`   | List and manage queued jobs                                                               |
+| `history`, `history&name=delete / mark_as_completed`               | List, delete (into the history archive unless `archive=0`) and mark failed jobs completed |
+| `change_cat`, `switch`, `retry`                                    | Change a job's category, move it in the queue, retry a failed job                         |
+| `pause`, `resume`, `rss_now`                                       | Pause or resume all downloads, fetch every RSS feed now                                   |
 
-Other SABnzbd modes (`rss_now`, `change_cat`, `config`, `warnings`,
-`server_stats`, `addlocalfile`, scripts, sorting, `ma_username` login) answer
-`not implemented`. Output is always JSON.
+Other SABnzbd modes (`config`, scripts, sorting, the `ma_username` login) answer
+`not implemented`. Output is JSON; `output=xml` answers the XML layout of
+SABnzbd 5.1, and any other `output` value answers JSON.
 
-Authentication is an API key in the `apikey` parameter. Two keys exist: the
-**main key** may use every mode; the **NZB key** may only add jobs. Client
-keys with scopes can be made per app ([Users and API keys](users.md)).
+Authentication is an API key in the `apikey` parameter (or `nzbkey`). The
+**main key** may use every mode; the **NZB key** may only use the four add
+modes. Per-app keys with a scope can be made as well ([Users and API
+keys](users.md)): `full` (every mode), `add_only` (read and add), `read_only`
+(read), `own_jobs_only` (add, read and change only the jobs the key added) and
+`widget` (the read modes a dashboard widget uses: `version`, `auth`,
+`translate`, and `queue` and `history` without a sub-command). A `metrics`,
+`mcp` or `stream` key is refused here. A key that belongs to a user reaches
+only the modes that act on that user's own jobs, not the configuration, the
+server statistics or the global pause.
 
 The complete mode inventory with parameters and response fields, the status
 mapping and the deliberate differences are in
@@ -56,7 +65,9 @@ on the [troubleshooting page](troubleshooting.md).
 
 ### Authentication
 
-Three kinds of credential work on `/api/v1`. None goes in the query string.
+Three kinds of credential work on `/api/v1`, and a plugin's own key (`gzp_...`,
+see [Plugins](plugins.md)) reaches the jobs, queue and history only. None goes
+in the query string.
 
 | Credential         | Sent as                                               | For                           |
 | ------------------ | ----------------------------------------------------- | ----------------------------- |
@@ -68,20 +79,21 @@ Tokens and keys skip the CSRF check, which only protects cookies.
 
 **Personal tokens.** Make one under **Settings, API access, Personal API
 tokens**, or with `POST /api/v1/me/tokens` from a signed-in session. A token has
-a name, a scope (`read`, `write` or `admin`) and an optional expiry. The secret
-is shown once; only its SHA-256 is kept. The list shows the prefix, when and
+a name, a scope (`stream`, `read`, `write` or `admin`) and an optional expiry
+of at most ten years. The secret is shown once; only its SHA-256 is kept. The list shows the prefix, when and
 from where the token was last used, and lets you revoke it. Admins can list and
-revoke everyone's tokens. A token cannot make tokens.
+revoke everyone's tokens. A token cannot make tokens, and neither can a token-only (kiosk) account.
 
-| Scope   | What the token may do                                                                                                   |
-| ------- | ----------------------------------------------------------------------------------------------------------------------- |
-| `read`  | Every read except secrets (users, API keys, other people's tokens, backups, job passwords, config import).              |
-| `write` | Read, and operate the downloader: add and control jobs, queue order, pause and resume, clear history.                   |
-| `admin` | Everything an admin can do, except what needs a browser: password, two-factor codes, passkeys, sessions, making tokens. |
+| Scope    | What the token may do                                                                                                   |
+| -------- | ----------------------------------------------------------------------------------------------------------------------- |
+| `stream` | Read the stream endpoints of a job and nothing else (see [streaming](streaming.md)).                                    |
+| `read`   | Every read except secrets (users, API keys, other people's tokens, backups, job passwords, config import).              |
+| `write`  | Read, and operate the downloader: add and control jobs, queue order, pause and resume, clear history.                   |
+| `admin`  | Everything an admin can do, except what needs a browser: password, two-factor codes, passkeys, sessions, making tokens. |
 
 A token never does more than its user's role allows: the effective permission
 is the lower of the scope and the role, checked on every request. A viewer can
-make read tokens only, and a user (the role that owns its downloads, see
+make stream and read tokens only, and a user (the role that owns its downloads, see
 [Users and API keys](users.md)) stream, read and write tokens, which see and
 manage that user's own jobs only. Deleting a user ends their tokens.
 

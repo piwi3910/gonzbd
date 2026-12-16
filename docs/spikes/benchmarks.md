@@ -1,5 +1,11 @@
 # Benchmark harness, hardware, corpus and targets
 
+> **Historical record.** This page records an investigation as it stood when it
+> was written. The code, defaults and numbers may have changed since; it is kept
+> as the evidence behind a decision and is not updated. For current behaviour see
+> [Architecture](../architecture.md) and [Configuration](../configuration.md); for
+> current benchmark results see [Benchmark results](../performance.md).
+
 Spike for GONZBD-39 (benchmark command and baseline) and GONZBD-38
 (hardware, corpus and numerical targets). Spec reference: section 17
 (diagnostics and performance validation) and section 18 criterion 12.

@@ -1,5 +1,11 @@
 # Parallel PAR2 repair (GONZBD-104)
 
+> **Historical record.** This page records an investigation as it stood when it
+> was written. The code, defaults and numbers may have changed since; it is kept
+> as the evidence behind a decision and is not updated. For current behaviour see
+> [Architecture](../architecture.md) and [Configuration](../configuration.md); for
+> current benchmark results see [Benchmark results](../performance.md).
+
 Repair used to run on one core: on the 8-core RK3588 comparison host it took
 15.7 s against 7.5 s (SABnzbd) and 7.4 s (NZBGet), with 16 s of CPU
 (`docs/benchmarks/notes.md`). This records the design, the profile that drove

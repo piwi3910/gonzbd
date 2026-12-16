@@ -1,5 +1,11 @@
 # Missing articles and the fallback server (GONZBD-115)
 
+> **Historical record.** This page records an investigation as it stood when it
+> was written. The code, defaults and numbers may have changed since; it is kept
+> as the evidence behind a decision and is not updated. For current behaviour see
+> [Architecture](../architecture.md) and [Configuration](../configuration.md); for
+> current benchmark results see [Benchmark results](../performance.md).
+
 In two A/B rounds of the comparison's `missing-fallback` scenario on an
 8-core ARM lab node (10 files, 1 GiB, primary with 20 connections lacking 5%
 of the articles, complete fallback with 20 connections) gonzbd took 15-20 s

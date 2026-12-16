@@ -1,5 +1,11 @@
 # Telemetry collection overhead
 
+> **Historical record.** This page records an investigation as it stood when it
+> was written. The code, defaults and numbers may have changed since; it is kept
+> as the evidence behind a decision and is not updated. For current behaviour see
+> [Architecture](../architecture.md) and [Configuration](../configuration.md); for
+> current benchmark results see [Benchmark results](../performance.md).
+
 Evidence for GONZBD-81.2: collection must cost less than 2% CPU on the
 healthy-download benchmark. The metrics themselves are described in
 [../metrics.md](../metrics.md).

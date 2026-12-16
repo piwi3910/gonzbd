@@ -1,5 +1,11 @@
 # PAR2 repair: time, CPU and peak memory baseline
 
+> **Historical record.** This page records an investigation as it stood when it
+> was written. The code, defaults and numbers may have changed since; it is kept
+> as the evidence behind a decision and is not updated. For current behaviour see
+> [Architecture](../architecture.md) and [Configuration](../configuration.md); for
+> current benchmark results see [Benchmark results](../performance.md).
+
 Evidence for GONZBD-45 criterion 2 (repair time, CPU and memory benchmarked
 on amd64 and arm64, recorded as a baseline, with par2cmdline-turbo run once
 as a reference point). The harness is described in
