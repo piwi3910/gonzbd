@@ -21,7 +21,7 @@ import (
 // zipWorkers is how many entries of one ZIP are copied at once.
 const zipWorkers = 4
 
-func extractZIP(ctx context.Context, path string, s *sink) error {
+func extractZIP(ctx context.Context, path string, o *Options, s *sink) error {
 	base := strings.TrimSuffix(path, filepath.Ext(path))
 	for _, ext := range []string{".z01", ".Z01"} {
 		if _, err := os.Stat(base + ext); err == nil {
@@ -39,14 +39,10 @@ func extractZIP(ctx context.Context, path string, s *sink) error {
 
 	// Refuse the whole archive before writing anything if it needs a feature
 	// we do not implement.
-	for _, f := range zr.File {
-		if f.Flags&0x1 != 0 {
-			return unsupported("encrypted ZIP entries (ZipCrypto and AES); entry %q", f.Name)
-		}
-		if f.Method != zip.Store && f.Method != zip.Deflate {
-			return unsupported("ZIP compression method %d in entry %q (only stored and deflate)", f.Method, f.Name)
-		}
+	if err := checkZIPEntries(zr.File); err != nil {
+		return err
 	}
+	zo := newZipOpts(o)
 
 	for _, f := range zr.File {
 		s.total += int64(f.CompressedSize64) //nolint:gosec // a size beyond int64 fails the entry's own checks
@@ -137,7 +133,7 @@ func extractZIP(ctx context.Context, path string, s *sink) error {
 		go func() {
 			defer wg.Done()
 			defer func() { <-sem }()
-			if err := copyZIPEntry(ctx, p, f); err != nil {
+			if err := copyZIPEntry(ctx, p, f, zo); err != nil {
 				s.locked(p.abort)
 				fail(i, err)
 				return
@@ -155,13 +151,10 @@ func extractZIP(ctx context.Context, path string, s *sink) error {
 	return ctx.Err()
 }
 
-func copyZIPEntry(ctx context.Context, p *pending, f *zip.File) error {
-	rc, err := f.Open()
+func copyZIPEntry(ctx context.Context, p *pending, f *zip.File, zo zipOpts) error {
+	rc, err := openZIPEntry(f, zo)
 	if err != nil {
-		if errors.Is(err, zip.ErrAlgorithm) {
-			return unsupported("ZIP compression method in entry %q", f.Name)
-		}
-		return corrupt(f.Name, err)
+		return err
 	}
 	defer func() { _ = rc.Close() }()
 	// Never read more than the header declares (decompression bomb guard).
@@ -178,6 +171,8 @@ func copyZIPEntry(ctx context.Context, p *pending, f *zip.File) error {
 		return ctx.Err()
 	case werr != nil:
 		return werr
+	case errors.Is(rerr, ErrCorrupt):
+		return rerr
 	case rerr != nil:
 		return corrupt(f.Name, rerr)
 	case lr.N <= 0:

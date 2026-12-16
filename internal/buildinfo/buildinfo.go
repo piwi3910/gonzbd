@@ -66,7 +66,7 @@ func Licences() []Licence {
 		{Name: "gopkg.in/yaml.v3", Licence: "MIT and Apache-2.0"},
 		{Name: "github.com/bodgit/sevenzip", Licence: "BSD-3-Clause", Note: "7z extraction"},
 		{Name: "github.com/klauspost/compress", Licence: "BSD-3-Clause, Apache-2.0 and MIT", Note: "ZIP inflate; also a decoder of 7z"},
-		{Name: "github.com/ulikunitz/xz", Licence: "BSD-3-Clause", Note: "tar.xz extraction"},
+		{Name: "github.com/ulikunitz/xz", Licence: "BSD-3-Clause", Note: "tar.xz, ZIP xz and LZMA extraction"},
 		{Name: "sevenzip's dependencies (bodgit/plumbing, bodgit/windows, klauspost/compress, pierrec/lz4, andybalholm/brotli, stangelandcl/ppmd, spf13/afero, go4.org, hashicorp/golang-lru, golang.org/x/text)", Licence: "BSD-3-Clause, MIT, Apache-2.0 and MPL-2.0", Note: "7z decoders; each licence is in THIRD_PARTY_NOTICES.md"},
 		{Name: "rapidyenc", Licence: "Public domain (CC0)", Note: "yEnc decoding"},
 		{Name: "ParPar GF(2^16) kernels", Licence: "Public domain (CC0)", Note: "PAR2 repair"},

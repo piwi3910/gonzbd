@@ -27,6 +27,15 @@ func FuzzExtract7z(f *testing.F) {
 	fuzzExtract(f, "fuzz.7z", []string{"7z-single.7z", "7z-enc-data.7z", "7z-enc-headers.7z", "7z-hostile.7z", "7z-bigdict.7z"})
 }
 
+// FuzzExtractZip does the same for ZIP: every compression method, seeded from
+// the fixtures.
+func FuzzExtractZip(f *testing.F) {
+	fuzzExtract(f, "fuzz.zip", []string{
+		"zip-stored.zip", "zip-deflate.zip", "zip-zip64.zip", "zip-method-bzip2.zip", "zip-method-lzma.zip",
+		"zip-method-zstd.zip", "zip-method-xz.zip", "zip-method-deflate64.zip",
+	})
+}
+
 func fuzzExtract(f *testing.F, archiveName string, seeds []string) {
 	f.Helper()
 	for _, name := range seeds {

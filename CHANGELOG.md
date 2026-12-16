@@ -8,6 +8,10 @@ All notable changes to gonzbd are recorded here. The format follows
 
 ### Added
 
+- ZIP archives with bzip2 (method 12), LZMA (14), zstd (93) and xz (95) entries are extracted.
+  Each entry is checked against its CRC-32, LZMA, xz and zstd memory is bounded by `MaxDictMB`,
+  and the plain stored and deflate path is unchanged. Deflate64 and PPMd entries still fail as
+  unsupported before anything is written.
 - Self-extracting RAR archives (an `.exe`, ELF or Mach-O stub with a RAR4 or RAR5 archive behind
   it) are extracted like any RAR archive. The stub is never run: the archive is found by its
   signature within the first 4 MiB, and discovery recognises an `.exe` that holds one.
