@@ -20,7 +20,7 @@ func (s *Set) hints(ctx context.Context, id string) map[string]Hint {
 	if err != nil || len(data) == 0 {
 		return nil
 	}
-	docs, err := nzb.Open(id+".nzb", bytes.NewReader(data))
+	docs, err := nzb.OpenBytes(id+".nzb", data)
 	if err != nil {
 		return nil
 	}

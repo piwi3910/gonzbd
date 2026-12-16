@@ -1,7 +1,6 @@
 package jobview
 
 import (
-	"bytes"
 	"context"
 	"errors"
 	"sort"
@@ -160,7 +159,7 @@ func (s *Service) HealthcheckSample(ctx context.Context, j job.Job, spec SampleS
 	if len(raw) == 0 {
 		return hc, errors.New("the job has no NZB yet")
 	}
-	docs, err := nzb.Open(j.ID+".nzb", bytes.NewReader(raw))
+	docs, err := nzb.OpenBytes(j.ID+".nzb", raw)
 	if err != nil {
 		return hc, err
 	}
@@ -184,7 +183,7 @@ func (s *Service) HealthcheckNZB(ctx context.Context, name string, raw []byte) (
 	if s.o.Servers == nil {
 		return hc, ErrNoProbe
 	}
-	docs, err := nzb.Open(name, bytes.NewReader(raw))
+	docs, err := nzb.OpenBytes(name, raw)
 	if err != nil {
 		return hc, err
 	}

@@ -11,7 +11,6 @@
 package jobview
 
 import (
-	"bytes"
 	"container/list"
 	"context"
 	"errors"
@@ -103,7 +102,7 @@ func (s *Service) layout(ctx context.Context, id string) ([]fileMeta, error) {
 	if err != nil || len(data) == 0 {
 		return nil, err
 	}
-	docs, err := nzb.Open(id+".nzb", bytes.NewReader(data))
+	docs, err := nzb.OpenBytes(id+".nzb", data)
 	if err != nil {
 		return nil, err
 	}

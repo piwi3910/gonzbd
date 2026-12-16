@@ -1,7 +1,6 @@
 package engine
 
 import (
-	"bytes"
 	"context"
 	"errors"
 	"fmt"
@@ -964,7 +963,7 @@ func (e *Engine) prepare(ctx context.Context, j job.Job) (*jobRun, error) {
 	if len(data) == 0 {
 		return nil, errors.New("job has no NZB")
 	}
-	docs, err := nzb.Open(j.Name+".nzb", bytes.NewReader(data))
+	docs, err := nzb.OpenBytes(j.Name+".nzb", data)
 	if err != nil {
 		return nil, fmt.Errorf("parse NZB: %w", err)
 	}

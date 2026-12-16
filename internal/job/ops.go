@@ -111,7 +111,7 @@ func (r *Repo) SubmitBatch(ctx context.Context, jobs []NewJob) ([]Job, error) {
 			if err != nil {
 				return err
 			}
-			if err := insertJob(ctx, tx, j, pos, blob); err != nil {
+			if err := insertJob(ctx, tx, j, pos, blob, n.Client); err != nil {
 				return err
 			}
 			for _, h := range hist {

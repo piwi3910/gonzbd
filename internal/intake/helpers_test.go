@@ -45,7 +45,7 @@ type env struct {
 }
 
 // newEnv builds a Service on a fresh store. mod adjusts the options.
-func newEnv(t *testing.T, mod func(*Options)) *env {
+func newEnv(t testing.TB, mod func(*Options)) *env {
 	t.Helper()
 	dir := t.TempDir()
 	st, err := store.Open(context.Background(), filepath.Join(dir, "db"))

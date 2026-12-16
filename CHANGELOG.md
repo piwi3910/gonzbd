@@ -65,6 +65,17 @@ All notable changes to gonzbd are recorded here. The format follows
   `resume` with a job id as target in `POST /api/v1/push/actions`. A job the health check pauses now
   carries the hold `health`. Migration 0410.
 
+### Changed
+
+- Adding an NZB answers faster. The NZB was parsed twice before the job was recorded (once for the
+  job, once to read its category meta) and the client name was written in a second durable
+  transaction after the add. The NZB is parsed once now, a scanner for the plain shape indexers
+  produce reads it about four times faster than `encoding/xml` (anything else, such as comments,
+  CDATA, other entities or namespaces, still goes to the XML parser, and a differential fuzz test
+  holds the two equal), and the client is stored in the transaction that creates the job. A
+  2,000-file NZB takes 4 ms instead of 20 ms in `BenchmarkSubmitManySmall`, and the job start,
+  retry, health check and unwanted-file check read their NZB the same way. Responses are unchanged.
+
 ## [0.10.0] - 2026-12-15
 
 ### Added

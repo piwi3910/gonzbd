@@ -1,7 +1,6 @@
 package api
 
 import (
-	"bytes"
 	"context"
 	"time"
 
@@ -27,7 +26,7 @@ func (a *API) checkUnwantedOnIntake(j job.Job) {
 
 // nzbFileNames lists the file names of a stored NZB.
 func nzbFileNames(data []byte) []string {
-	docs, err := nzb.Open("", bytes.NewReader(data))
+	docs, err := nzb.OpenBytes("", data)
 	if err != nil {
 		return nil
 	}

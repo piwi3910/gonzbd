@@ -144,6 +144,9 @@ type NewJob struct {
 	NZBHash     string
 	// ViaAPI records that another tool added the job through an API.
 	ViaAPI bool
+	// Client names the tool that added the job, as the history shows it
+	// ("" when unknown). It is recorded in the same transaction as the job.
+	Client string
 	// StartPaused records the job as paused instead of queued, in the same
 	// transaction, so it never starts before the user resumes it.
 	StartPaused bool

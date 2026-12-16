@@ -133,11 +133,6 @@ type Options struct {
 	// (GONZBD-153) instead of the two fields above.
 	Folders *storage.Folders
 
-	// OnAdded, when set, is told which client added the jobs of an add
-	// request (its name from the User-Agent, "" when unknown), so the history
-	// can show who is waiting for the result. Errors are the callback's own.
-	OnAdded func(ctx context.Context, ids []string, client string)
-
 	// OnCall, when set, is told about every authorized call: the client's
 	// name and version from its User-Agent ("" when unknown) and the scope of
 	// the key it used. It runs on the request goroutine and must be cheap.

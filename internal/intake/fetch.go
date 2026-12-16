@@ -1,7 +1,6 @@
 package intake
 
 import (
-	"bytes"
 	"context"
 	"errors"
 	"fmt"
@@ -167,7 +166,7 @@ func (s *Service) submitURL(ctx context.Context, sub Submission) (job.Job, error
 	if perr != nil {
 		u = nil
 	}
-	category, dir, prio, pp, err := s.options(ctx, sub)
+	category, dir, prio, pp, err := s.options(ctx, sub, nil)
 	if err != nil {
 		return job.Job{}, err
 	}
@@ -178,7 +177,7 @@ func (s *Service) submitURL(ctx context.Context, sub Submission) (job.Job, error
 	name, pw := jobName(Submission{Name: n, Password: sub.Password})
 	j, err := s.o.Jobs.CreateFetching(ctx, job.NewJob{
 		Name: name, Category: category, Password: pw, Priority: prio,
-		OutputDir: dir, PostProcess: &pp, Source: RedactURL(raw), ViaAPI: sub.ViaAPI,
+		OutputDir: dir, PostProcess: &pp, Source: RedactURL(raw), ViaAPI: sub.ViaAPI, Client: sub.Client,
 	})
 	if err != nil {
 		return job.Job{}, err
@@ -263,7 +262,7 @@ func (s *Service) fetchAndQueue(j job.Job, raw string, sub Submission, namedByCa
 	if err != nil {
 		return err
 	}
-	docs, err := nzb.Open(filename, bytes.NewReader(body))
+	docs, err := nzb.OpenBytes(filename, body)
 	if err != nil {
 		code := job.ReasonNZBInvalid
 		if strings.Contains(err.Error(), "empty input") || strings.Contains(err.Error(), "contains no files") {

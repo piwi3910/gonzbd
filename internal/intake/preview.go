@@ -1,7 +1,6 @@
 package intake
 
 import (
-	"bytes"
 	"context"
 	"errors"
 	"net/url"
@@ -79,7 +78,7 @@ func (s *Service) Inspect(ctx context.Context, sub Submission, cands []job.Candi
 		if err != nil {
 			return p, err
 		}
-		if docs, err := nzb.Open(sub.Filename, bytes.NewReader(sub.NZB)); err == nil && len(docs) == 1 {
+		if docs, err := nzb.OpenBytes(sub.Filename, sub.NZB); err == nil && len(docs) == 1 {
 			indexer = docs[0].Meta["category"]
 		}
 		p.Name, p.Bytes, p.Hash = n.Name, n.Bytes, n.NZBHash

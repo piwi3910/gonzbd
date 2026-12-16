@@ -1,7 +1,6 @@
 package engine
 
 import (
-	"bytes"
 	"context"
 	"errors"
 	"fmt"
@@ -49,7 +48,7 @@ func (e *Engine) RetryPlan(ctx context.Context, j job.Job) (job.RetryPlan, error
 	if len(data) == 0 {
 		return job.RetryPlan{}, errors.New("job has no NZB")
 	}
-	docs, err := nzb.Open(j.Name+".nzb", bytes.NewReader(data))
+	docs, err := nzb.OpenBytes(j.Name+".nzb", data)
 	if err != nil {
 		return job.RetryPlan{}, fmt.Errorf("parse NZB: %w", err)
 	}

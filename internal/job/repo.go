@@ -115,7 +115,7 @@ func (r *Repo) Create(ctx context.Context, n NewJob) (Job, error) {
 		if err != nil {
 			return err
 		}
-		if err := insertJob(ctx, tx, j, pos, nzb); err != nil {
+		if err := insertJob(ctx, tx, j, pos, nzb, n.Client); err != nil {
 			return err
 		}
 		_, err = tx.ExecContext(ctx,
@@ -140,7 +140,7 @@ func (j *Job) applyIntake(n NewJob) {
 }
 
 // insertJob writes the jobs row of j, with the stored (compressed) NZB.
-func insertJob(ctx context.Context, tx *sql.Tx, j Job, pos int64, nzb []byte) error {
+func insertJob(ctx context.Context, tx *sql.Tx, j Job, pos int64, nzb []byte, client string) error {
 	_, err := tx.ExecContext(ctx,
 		`INSERT INTO jobs(id, name, category, priority, state, explanation, password, bytes, position,
 		                  output_dir, post_process, source, nzb_hash, created_at, updated_at, post_date, via_api, owner_id)
@@ -150,7 +150,13 @@ func insertJob(ctx context.Context, tx *sql.Tx, j Job, pos int64, nzb []byte) er
 	if err != nil {
 		return err
 	}
-	return storeNZB(ctx, tx, j.ID, nzb)
+	if err := storeNZB(ctx, tx, j.ID, nzb); err != nil {
+		return err
+	}
+	if client != "" {
+		return recordClientTx(ctx, tx, j.ID, client)
+	}
+	return nil
 }
 
 // storeNZB records the stored (compressed) NZB of a job in job_nzbs, apart from the jobs row so that
