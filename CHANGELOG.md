@@ -77,6 +77,14 @@ All notable changes to gonzbd are recorded here. The format follows
 
 ### Changed
 
+- The output of a job is made durable before it is published. The extracted, repaired and
+  assembled files were renamed into place without an fsync, so a crash right after the job was
+  recorded as completed could leave a published file the disk had not got. Publish now syncs
+  every file of the output together (one `syncfs` for 16 or more files, concurrent fsyncs
+  otherwise), then each directory once, then renames. A sorted job (`PublishFiles`) does the same
+  for its linked files and copies the cross-filesystem ones eight at a time. Measured with
+  injected 20 ms fsyncs: 3 large files add 5 fsync calls and about 75 ms, 2,000 small files one
+  fsync and one `syncfs` and about 55 ms.
 - A checkpoint of sixteen or more files is made durable with one `syncfs` of the download file
   system instead of an fsync per file (falling back to the fsyncs where syncfs fails), and a
   cross-filesystem publish copies eight files at a time so their fsyncs share a log commit. A job

@@ -33,6 +33,12 @@ type PublishOptions struct {
 	// then fsync. Only used on the cross-filesystem path, where up to
 	// copyFanout calls run together.
 	CopyFile func(ctx context.Context, dst, src string) error
+	// SyncFile, when set, replaces the fsync of one file of the output before
+	// it is published, and turns the syncfs of many files off (test seam).
+	SyncFile func(path string) error
+	// SyncDir, when set, replaces the fsync of one directory of the output
+	// (test seam).
+	SyncDir func(path string) error
 	// BeforeCommit runs with the final destination once the output is ready
 	// and just before the atomic rename that publishes it, so the caller can
 	// record where the output is going to appear.
@@ -105,6 +111,11 @@ func Publish(ctx context.Context, src, destParent, name string, o PublishOptions
 		if err := o.applyOwnership(src); err != nil {
 			return "", err
 		}
+		// Everything the stages wrote reaches the disk before the output is
+		// visible, all of it together and not file by file.
+		if err := SyncTree(ctx, src, o); err != nil {
+			return "", err
+		}
 		if o.BeforeCommit != nil {
 			if err := o.BeforeCommit(dest); err != nil {
 				return "", err
@@ -113,6 +124,7 @@ func Publish(ctx context.Context, src, destParent, name string, o PublishOptions
 		if err := os.Rename(src, dest); err != nil {
 			return "", err
 		}
+		_ = syncDir(destParent)
 		return dest, nil
 	}
 	if err := crossFS(ctx, src, destParent, dest, o); err != nil {
@@ -146,7 +158,7 @@ func crossFS(ctx context.Context, src, destParent, dest string, o PublishOptions
 	if err := o.applyOwnership(staging); err != nil {
 		return err
 	}
-	if err := syncTree(staging); err != nil {
+	if err := SyncTree(ctx, staging, o); err != nil {
 		return err
 	}
 	if err := ctx.Err(); err != nil {
@@ -339,15 +351,6 @@ func copyFile(ctx context.Context, dst, src string) error {
 		err = os.Chmod(dst, fi.Mode().Perm()|0o444) //nolint:gosec // output must be readable by other tools
 	}
 	return err
-}
-
-func syncTree(root string) error {
-	return filepath.WalkDir(root, func(p string, d fs.DirEntry, err error) error {
-		if err != nil || !d.IsDir() {
-			return err
-		}
-		return syncDir(p)
-	})
 }
 
 func syncDir(p string) error {

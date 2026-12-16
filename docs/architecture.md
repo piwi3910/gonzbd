@@ -58,9 +58,13 @@ flowchart LR
   files takes one `syncfs` of the download file system instead (falling back
   to the fsyncs if that fails), so a job of thousands of files does not pay
   one log commit per file on a disk where fsync is slow. Extraction and repair
-  never fsync; a same-filesystem publish is a rename. Output is
-  published only after processing and validation succeed: an atomic rename on
-  one filesystem, staging then validation then publish across filesystems. At
+  write through the page cache and never fsync themselves. Output is
+  published only after processing and validation succeed, and only after it is
+  durable: publish first syncs every file of the output together (one `syncfs`
+  for 16 or more files, concurrent fsyncs otherwise) and each directory once,
+  then renames, an atomic rename on one filesystem, staging then validation
+  then publish across filesystems. A sorted job's files are synced or copied
+  (eight at a time) together before the first of them gets its name. At
   startup gonzbd reconciles jobs, incomplete files and interrupted worker
   stages ([Operations](operations.md#7-recovery-behaviour)).
 - **Adaptive tuning.** Connection counts you configure are ceilings. The tuner

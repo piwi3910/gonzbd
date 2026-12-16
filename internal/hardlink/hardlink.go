@@ -587,6 +587,12 @@ func (m *Manager) Complete(ctx context.Context, j job.Job, stage string, o stora
 			}
 		}
 	}
+	// The files of the output, linked here and in stage, are on the disk
+	// before the job is recorded as published.
+	if err := storage.SyncTree(ctx, stage, o); err != nil {
+		undo()
+		return "", false, err
+	}
 	if o.BeforeCommit != nil {
 		if err := o.BeforeCommit(d.dir); err != nil {
 			undo()
