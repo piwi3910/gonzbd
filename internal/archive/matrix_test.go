@@ -135,6 +135,8 @@ func TestExtractionMatrix(t *testing.T) {
 		{"tar-plain", "tar-plain.tar", ""},
 		{"tar-gzip", "tar-gzip.tar.gz", ""},
 		{"tar-xz", "tar-xz.tar.xz", ""},
+		{"tar-bzip2", "tar-bzip2.tar.bz2", ""},
+		{"tar-zstd", "tar-zstd.tar.zst", ""},
 	}
 	for _, row := range rows {
 		t.Run(row.name, func(t *testing.T) {

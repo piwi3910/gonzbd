@@ -8,6 +8,11 @@ All notable changes to gonzbd are recorded here. The format follows
 
 ### Added
 
+- tar.bz2 (`.tar.bz2`, `.tbz2`) and tar.zst (`.tar.zst`, `.tzst`) archives are extracted, and a
+  single `.gz`, `.xz`, `.bz2` or `.zst` file that is not a tar is decompressed to the file name
+  without the extension, found by its magic bytes and written through the same name rules. These
+  files now count as archives in a job directory, so they are also removed with the other
+  archives when archive cleanup is on.
 - Split ZIP archives are extracted: spanned sets (`.z01`, `.z02`, ..., `.zip`) and byte-split sets
   (`.zip.001`, `.zip.002`, ...), also when password-protected. The parts are read as one file
   without merging them on disk. A part missing from the set fails the job as a missing volume.

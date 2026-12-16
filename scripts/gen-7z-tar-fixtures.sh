@@ -7,7 +7,7 @@
 # fixtures are left alone. gen-archive-fixtures.sh calls this script at its end.
 #
 # Needs: the 7-Zip command line (`7zz`, `7z` or `7za`; macOS: brew install
-# sevenzip), unzip, tar, gzip, xz.
+# sevenzip), unzip, tar, gzip, xz, bzip2, zstd.
 set -eu
 
 OUT="$(cd "$(dirname "$0")/.." && pwd)/testdata/archives"
@@ -30,7 +30,7 @@ SRC="$WORK/src"
 mkdir "$SRC"
 unzip -q "$OUT/zip-stored.zip" -d "$SRC"
 
-rm -f "$OUT"/7z-* "$OUT"/tar-*
+rm -f "$OUT"/7z-* "$OUT"/tar-* "$OUT"/single-*
 # 7z: single, multi-volume (8 KiB volumes, .7z.001 ...), encrypted data, and
 # encrypted data plus headers (-mhe=on).
 (cd "$SRC" && "$SEVENZ" a -bso0 -bsp0 -r "$OUT/7z-single.7z" .)
@@ -42,6 +42,14 @@ export COPYFILE_DISABLE=1
 (cd "$SRC" && tar -cf "$OUT/tar-plain.tar" .)
 (cd "$SRC" && tar -czf "$OUT/tar-gzip.tar.gz" .)
 (cd "$SRC" && tar -cJf "$OUT/tar-xz.tar.xz" .)
+(cd "$SRC" && tar -cf - . | bzip2 -9 >"$OUT/tar-bzip2.tar.bz2")
+(cd "$SRC" && tar -cf - . | zstd -q -19 -o "$OUT/tar-zstd.tar.zst")
+# Single compressed files that are not tars: docs/readme.txt, four ways.
+rm -f "$OUT"/single-*
+gzip -9 -n -c "$SRC/docs/readme.txt" >"$OUT/single-readme.txt.gz"
+xz -9 -c "$SRC/docs/readme.txt" >"$OUT/single-readme.txt.xz"
+bzip2 -9 -c "$SRC/docs/readme.txt" >"$OUT/single-readme.txt.bz2"
+zstd -q -19 -c "$SRC/docs/readme.txt" >"$OUT/single-readme.txt.zst"
 
 # Hostile 7z archives. 7-Zip will not store a ".." path itself, so the names
 # are made with placeholders of the same length (header compression off) and
@@ -97,4 +105,4 @@ open(path, "wb").write(b)
 PY
 
 echo "7z fixtures made with: $("$SEVENZ" 2>&1 | sed -n 2p)"
-ls -l "$OUT"/7z-* "$OUT"/tar-*
+ls -l "$OUT"/7z-* "$OUT"/tar-* "$OUT"/single-*
