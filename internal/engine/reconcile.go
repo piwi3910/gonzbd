@@ -6,8 +6,10 @@ import (
 	"fmt"
 	"os"
 	"path/filepath"
+	"strings"
 
 	"github.com/piwi3910/gonzbd/internal/job"
+	"github.com/piwi3910/gonzbd/internal/syshealth"
 )
 
 // Reconcile repairs the state a crash or shutdown left behind. Call it once
@@ -110,6 +112,14 @@ func (e *Engine) Reconcile(ctx context.Context) (ReconcileReport, error) {
 			return rep, fmt.Errorf("engine: reconcile: %w", err)
 		}
 		for _, en := range entries {
+			// A write probe that was killed halfway leaves its file; the probe
+			// files are gonzbd's own (a regular file with the probe's prefix),
+			// so they are removed here instead of waiting for the next probe.
+			if en.Type().IsRegular() && strings.HasPrefix(en.Name(), syshealth.ProbePrefix) {
+				if os.Remove(filepath.Join(root, en.Name())) == nil {
+					continue
+				}
+			}
 			if !known[en.Name()] {
 				rep.Orphans = append(rep.Orphans, filepath.Join(root, en.Name()))
 			}

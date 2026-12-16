@@ -125,6 +125,10 @@ All notable changes to gonzbd are recorded here. The format follows
   finished connecting, dialers pause briefly after a refusal that changes nothing instead of
   retrying at once, and a refusal that our own close of the only connection explains is waited
   out too.
+- A process killed during the write probe of the health check left its `.gonzbd-health-*` file in the
+  incomplete folder, and startup reconciliation only listed it as an orphan. Reconciliation now
+  removes it: the file is gonzbd's own and is found by its name; any other stray file is still
+  only reported.
 
 ## [0.10.0] - 2026-12-15
 
