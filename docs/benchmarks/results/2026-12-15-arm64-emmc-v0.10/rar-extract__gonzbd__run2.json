@@ -1,0 +1,147 @@
+{
+  "schema": 3,
+  "scenario": "rar-extract",
+  "client": "gonzbd",
+  "run": 2,
+  "position": 2,
+  "status": "ok",
+  "notes": [
+    "data directories on tmpfs: block-device counters see only the configuration volume"
+  ],
+  "method": {
+    "name": "test/compare",
+    "version": "38e5418",
+    "document": "docs/benchmarks/README.md#method",
+    "poll_ms": 100,
+    "sample_ms": 250
+  },
+  "hardware": {
+    "host": "unknown",
+    "cpu_model": "unknown",
+    "cores": 8,
+    "ram_bytes": 33162338304,
+    "disk": "VIRTUAL-DISK",
+    "os": "Debian GNU/Linux 12 (bookworm)",
+    "arch": "arm64",
+    "docker_vm": false,
+    "docker_cpus": 8,
+    "docker_mem_bytes": 33162338304,
+    "docker_kernel": "6.12.58-current-rockchip64"
+  },
+  "software": {
+    "docker": "27.5.1 (Alpine Linux v3.21 (containerized))",
+    "go": "1.27.5",
+    "fixtures_image": "gonzbd-compare-fixtures:38e5418",
+    "meter_image": "alpine@sha256:69447917796609cfd4bc55d0e4989e311549510ca3c5ee4eb768e25dce5f78bc",
+    "gonzbd_commit": "38e5418",
+    "container_net": "user-defined bridge network, plain TCP (no TLS)"
+  },
+  "client_info": {
+    "version": "compare-38e5418",
+    "image": "gonzbd-compare:38e5418",
+    "digest": "sha256:2e8b67515628efa6048798aa6f5f7ac1a57ccfd5bd0a117323d09703d86a48f6",
+    "settings": {
+      "adaptive_tuning": "default (on)",
+      "cleanup": "on (archives and PAR2 removed after a successful extraction)",
+      "connections": "fixtures=20",
+      "direct_unpack": "on",
+      "extract_workers": "default (2)",
+      "memory_budget": "default",
+      "other": "product defaults",
+      "par2_repair": "on (built in, worker process)",
+      "pipeline_depth": "2 (the default the product proposes for new servers)",
+      "repair_workers": "default (1)",
+      "server_priority": "fixtures=0",
+      "tls": "off",
+      "unpack": "on",
+      "user": "1000:1000"
+    }
+  },
+  "limits": {
+    "cpus": 4,
+    "memory_mib": 2048,
+    "storage": "tmpfs of 12g for the data directories (download, incomplete, complete, temp), Docker volume on the Docker VM disk for the configuration",
+    "data_tmpfs": "12g"
+  },
+  "params": {
+    "seed": 1,
+    "scale": 1,
+    "fingerprint": "7a3f846f7ab9fc3c15d0d07104d035c85797800e2d8dd2316dca496d29783829",
+    "jobs": 1,
+    "files": 3,
+    "output_bytes": 536870912,
+    "posted_bytes": 564230801,
+    "providers": [
+      {
+        "name": "fixtures",
+        "port": 1119,
+        "max_conns": 20,
+        "latency_ms": 0,
+        "level": 0
+      }
+    ]
+  },
+  "load": {
+    "start": [
+      2.89,
+      3.11,
+      2.62
+    ],
+    "end": [
+      2.68,
+      3.06,
+      2.6
+    ],
+    "max_1m": 2.89
+  },
+  "started_at": "2026-12-15T17:13:36.225300505Z",
+  "finished_at": "2026-12-15T17:13:47.190887844Z",
+  "metrics": {
+    "wall_seconds": 1.703655594,
+    "output_mbps": 315.12878183288495,
+    "avg_net_mbps": 325.8801678903183,
+    "peak_net_mbps": 509.34414128440363,
+    "net_rx_bytes": 555187571,
+    "cpu_seconds": 3.10725,
+    "peak_mem_mib": 29.1875,
+    "peak_working_set_mib": 960.6328125,
+    "peak_shmem_mib": 927.72265625,
+    "throttled_seconds": 0,
+    "api_p50_ms": 1.738,
+    "api_p95_ms": 3.32,
+    "api_max_ms": 58.978,
+    "api_requests": 20,
+    "jobs": [
+      {
+        "name": "bench.rar",
+        "seconds": 1.703655594
+      }
+    ],
+    "disk_write_bytes": 864256,
+    "disk_write_ios": 76
+  },
+  "correctness": {
+    "checked": 3,
+    "matched": 3,
+    "missing": 0,
+    "mismatch": 0,
+    "extra": 0,
+    "identical": true
+  },
+  "samples": [
+    {
+      "t": 0,
+      "rx": 0,
+      "cpu": 0,
+      "mem": 11.7734375
+    },
+    {
+      "t": 1.09,
+      "rx": 555185114,
+      "cpu": 2.571288,
+      "mem": 29.18359375,
+      "wbytes": 524288,
+      "wios": 52
+    }
+  ]
+}

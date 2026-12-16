@@ -64,6 +64,11 @@ All notable changes to gonzbd are recorded here. The format follows
   (ADR-18): `job.held` in the channel and webhook event lists, `hold` in the webhook payload, and
   `resume` with a job id as target in `POST /api/v1/push/actions`. A job the health check pauses now
   carries the hold `health`. Migration 0410.
+
+## [0.10.0] - 2026-12-15
+
+### Added
+
 - A user role that owns its downloads (GONZBD-241, GONZBD-ADR-20). Between viewer and admin there
   is now **user**: it adds downloads (in the interface, with its own tokens and with the per-app
   keys an admin gives it), and sees, pauses, resumes, retries, reorders among its own jobs,
@@ -188,6 +193,10 @@ All notable changes to gonzbd are recorded here. The format follows
 
 ### Fixed
 
+- A server whose provider refused a connection because gonzbd had just closed one could learn a
+  connection limit below what the provider allows and keep it for five minutes. Refusals explained
+  by our own recent closes no longer lower the learned limit, and a learned limit now tries one more
+  connection after a quiet minute, so it heals instead of staying low.
 - A settings pane no longer shows the old value after a save when the event stream reconnected
   just before: the answer of a reload that began before the save is dropped. Seen as a switch that
   jumped back to off in the About pane.
@@ -726,7 +735,8 @@ First release.
   channels are secrets: masked in API answers and revealed only to admins where
   a reveal exists.
 
-[Unreleased]: https://github.com/piwi3910/gonzbd/compare/v0.9.0...HEAD
+[Unreleased]: https://github.com/piwi3910/gonzbd/compare/v0.10.0...HEAD
+[0.10.0]: https://github.com/piwi3910/gonzbd/compare/v0.9.0...v0.10.0
 [0.9.0]: https://github.com/piwi3910/gonzbd/compare/v0.8.0...v0.9.0
 [0.8.0]: https://github.com/piwi3910/gonzbd/compare/v0.7.0...v0.8.0
 [0.7.0]: https://github.com/piwi3910/gonzbd/compare/v0.6.0...v0.7.0
