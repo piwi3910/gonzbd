@@ -5,7 +5,7 @@
 [![ci](https://github.com/piwi3910/gonzbd/actions/workflows/ci.yml/badge.svg)](https://github.com/piwi3910/gonzbd/actions/workflows/ci.yml)
 [![docs](https://github.com/piwi3910/gonzbd/actions/workflows/docs.yml/badge.svg)](https://piwi3910.github.io/gonzbd/)
 [![Go version](https://img.shields.io/github/go-mod/go-version/piwi3910/gonzbd)](go.mod)
-[![License: Apache-2.0](https://img.shields.io/badge/license-Apache--2.0-blue.svg)](LICENSE)
+[![Licence: Apache-2.0](https://img.shields.io/badge/licence-Apache--2.0-blue.svg)](LICENSE)
 
 **gonzbd is a self-hosted Usenet downloader** with a web interface and a
 SABnzbd-compatible API. It downloads NZBs from your Usenet providers, verifies
