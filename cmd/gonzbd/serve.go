@@ -69,8 +69,9 @@ func runServe(ctx context.Context, configPath string, environ []string, stderr i
 	// Structured, redacted logs (GONZBD-82): secrets never reach the output.
 	// The ring behind GET /api/v1/logs sees the same redacted records and owns
 	// the level, which PUT /api/v1/logs/level can raise for a while.
-	logRing = logring.New(logLevel(cfg.LogLevel))
-	logger := slog.New(logRing.Handler(redact.NewHandler(stderr, cfg.LogFormat, logRing.Level())))
+	ring := logring.New(logLevel(cfg.LogLevel))
+	logRingPtr.Store(ring)
+	logger := slog.New(ring.Handler(redact.NewHandler(stderr, cfg.LogFormat, ring.Level())))
 	// One instance per state directory; restore and offline backup rely on it.
 	lock, err := backup.LockState(cfg.StateDir)
 	if err != nil {
