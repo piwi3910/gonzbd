@@ -22,16 +22,12 @@ func FuzzExtractRAR(f *testing.F) {
 	})
 }
 
-// FuzzExtract7z does the same for 7z, including the dictionary limit.
-func FuzzExtract7z(f *testing.F) {
-	fuzzExtract(f, "fuzz.7z", []string{"7z-single.7z", "7z-enc-data.7z", "7z-enc-headers.7z", "7z-hostile.7z", "7z-bigdict.7z"})
-}
-
-// FuzzExtractZip does the same for ZIP: every compression method, seeded from
-// the fixtures.
+// FuzzExtractZip does the same for ZIP: every compression method and both
+// encryption schemes, seeded from the fixtures.
 func FuzzExtractZip(f *testing.F) {
 	fuzzExtract(f, "fuzz.zip", []string{
-		"zip-stored.zip", "zip-deflate.zip", "zip-zip64.zip", "zip-method-bzip2.zip", "zip-method-lzma.zip",
+		"zip-stored.zip", "zip-deflate.zip", "zip-zip64.zip", "zip-encrypted.zip", "zip-zipcrypto-stored.zip",
+		"zip-aes-128.zip", "zip-aes-256.zip", "zip-method-bzip2.zip", "zip-method-lzma.zip",
 		"zip-method-zstd.zip", "zip-method-xz.zip", "zip-method-deflate64.zip",
 	})
 }

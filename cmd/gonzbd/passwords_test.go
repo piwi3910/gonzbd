@@ -53,7 +53,8 @@ func noLeak(t *testing.T, e *ppEnv, j job.Job, got job.Job, secrets ...string) {
 // that works, the opening password is not recorded, or a candidate is logged.
 func TestPasswordListTried(t *testing.T) {
 	want := sums(t)
-	for _, archive := range []string{"rar5-enc-data.rar", "rar5-enc-headers.rar", "rar4-enc-data.rar", "rar4-enc-headers.rar"} {
+	for _, archive := range []string{"rar5-enc-data.rar", "rar5-enc-headers.rar", "rar4-enc-data.rar", "rar4-enc-headers.rar",
+		"zip-encrypted.zip", "zip-zipcrypto-stored.zip", "zip-aes-128.zip", "zip-aes-256.zip"} {
 		t.Run(archive, func(t *testing.T) {
 			e := policyEnv(t, stages.Policy{Passwords: []string{"wrong one", "wrong two", listRight, "never reached"}, PasswordAttempts: 10, EncryptedAction: settings.EncryptedFail})
 			j := e.addJob("List.Job", "", nil, fixtureFiles(t, archive))

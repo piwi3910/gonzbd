@@ -39,10 +39,10 @@ func extractZIP(ctx context.Context, path string, o *Options, s *sink) error {
 
 	// Refuse the whole archive before writing anything if it needs a feature
 	// we do not implement.
-	if err := checkZIPEntries(zr.File); err != nil {
+	zo := newZipOpts(o)
+	if err := checkZIPEntries(zr.File, zo); err != nil {
 		return err
 	}
-	zo := newZipOpts(o)
 
 	for _, f := range zr.File {
 		s.total += int64(f.CompressedSize64) //nolint:gosec // a size beyond int64 fails the entry's own checks
@@ -171,7 +171,7 @@ func copyZIPEntry(ctx context.Context, p *pending, f *zip.File, zo zipOpts) erro
 		return ctx.Err()
 	case werr != nil:
 		return werr
-	case errors.Is(rerr, ErrCorrupt):
+	case errors.Is(rerr, ErrCorrupt), errors.Is(rerr, ErrWrongPassword):
 		return rerr
 	case rerr != nil:
 		return corrupt(f.Name, rerr)

@@ -2,7 +2,7 @@
 
 Implemented in `internal/archive` (GONZBD-49, GONZBD-56, GONZBD-173). RAR is
 read with the vendored RARLAB UnRAR library (`third_party/unrar`, UnRAR 7.23)
-through cgo; ZIP uses Go's `archive/zip` with the inflate of `github.com/klauspost/compress` (BSD-3-Clause), copying up to four entries at a time; 7z uses the pure-Go
+through cgo; ZIP uses Go's `archive/zip` (plus gonzbd's own decryption) with the inflate of `github.com/klauspost/compress` (BSD-3-Clause), copying up to four entries at a time; 7z uses the pure-Go
 `github.com/bodgit/sevenzip` (BSD-3-Clause); tar uses `archive/tar` with
 `compress/gzip` and `github.com/ulikunitz/xz` (BSD-3-Clause). gonzbd never runs
 an external `unrar`, `7z` or `unzip`. The format is detected from the file's
@@ -48,7 +48,10 @@ nothing behind in the destination. Every subtest below is in `TestExtractionMatr
 | ZIP, deflate                                                                              | supported                                              | `zip-deflate`                                                                                      |
 | ZIP64                                                                                     | supported                                              | `zip-zip64`                                                                                        |
 | ZIP64, an entry or an offset above 4 GiB                                                  | supported                                              | `TestZIP64EntryAbove4GiB`, `TestZIP64OffsetAbove4GiB` (built at test time, skipped under `-short`) |
-| ZIP, encrypted entries (ZipCrypto or AES)                                                 | unsupported, whole archive refused before any write    | `zip-encrypted`                                                                                    |
+| ZIP, ZipCrypto (traditional) encryption                                                   | supported (password)                                   | `zip-zipcrypto-deflate`, `zip-zipcrypto-stored`; `TestZIPPasswords`                                |
+| ZIP, WinZip AES-128 / 192 / 256 (AE-1, AE-2)                                              | supported (password, HMAC-SHA1 checked)                | `zip-aes-128`, `-192`, `-256`; `TestZIPPasswords`, `TestZIPAESTamper`                              |
+| ZIP, wrong or missing password                                                            | `ErrWrongPassword` / `ErrPasswordRequired`             | `TestZIPPasswords`                                                                                 |
+| ZIP, PKWARE strong encryption (flag bit 6)                                                | unsupported                                            |                                                                                                    |
 | ZIP, split / spanned (`.z01`, `.z02`, `.zip`)                                             | unsupported                                            | `zip-split-first-part`, `zip-split-last-part`                                                      |
 | ZIP, bzip2 (method 12)                                                                    | supported                                              | `zip-bzip2`                                                                                        |
 | ZIP, LZMA (14)                                                                            | supported (dictionary bounded by `MaxDictMB`)          | `zip-lzma`; `TestZIPLZMADictionary`                                                                |
@@ -97,7 +100,20 @@ per entry, so the plain path pays nothing. Codecs are the standard library's
 `compress/bzip2`, `github.com/ulikunitz/xz` (xz, and its `lzma` package for
 method 14) and `github.com/klauspost/compress/zstd`. The whole archive is
 checked before the first write: an unsupported method fails the job as
-unsupported. Deflate64 (method 9) stays unsupported: no maintained BSD or MIT
+unsupported, a missing password as `ErrPasswordRequired`, and a password that
+fails the entries' check as `ErrWrongPassword`. Encryption is implemented in `zip_crypt.go` on top of the entry's raw bytes,
+for both schemes. ZipCrypto has a one-byte password check (the high byte of the
+CRC, or of the DOS time when the sizes follow the data), so one wrong password
+in 256 passes it and is then found by the CRC at the end of the entry; that
+error matches both `ErrWrongPassword` and `ErrCorrupt`. WinZip AES has a 16-bit
+password verifier and an HMAC-SHA1 authentication code over the data, checked at
+the end of each entry (a mismatch is `ErrCorrupt`, not a wrong password); keys
+come from PBKDF2-HMAC-SHA1 with 1000 rounds, as the format defines. The
+password is used as UTF-8 bytes and is never put in an error. The job's
+password and the password list are tried one after the other exactly as for
+RAR and 7z (`cmd/gonzbd` `TestPasswordListTried` covers ZIP).
+
+Deflate64 (method 9) stays unsupported: no maintained BSD or MIT
 decoder exists for Go (7-Zip's and zlib's `infback9` are the references), and an
 unreviewed single-author package is not a risk this project takes for input
 from Usenet. LZMA and xz dictionaries and the zstd window and memory are bounded
