@@ -128,6 +128,12 @@ type Options struct {
 	// called synchronously from the job's run goroutine and should hand off
 	// quickly.
 	OnDownloaded func(ctx context.Context, jobID string)
+	// ReleaseMemory, when set, is called when the last running download phase
+	// has just ended, before OnDownloaded hands the job to post-processing: the
+	// moment the buffers of the download are garbage and a worker process is
+	// about to start next to this one. At most once every releaseMemoryEvery.
+	// Default: collect twice and give the freed pages back (releaseMemory).
+	ReleaseMemory func()
 	// OnFileComplete, when set, is called once per file as soon as all of its
 	// segments are written (direct unpack starts on finished RAR volumes).
 	// path is the file inside the job's incomplete directory. It must not
@@ -309,10 +315,11 @@ type Engine struct {
 	// wake asks Run for a scheduling pass now instead of at the next tick.
 	wake chan struct{}
 
-	st      *stats
-	bufs    sync.Pool    // article buffers, see getBuf
-	bufsOut atomic.Int64 // buffers taken from the pool and not yet returned
-	space   *spaceGuard
+	st         *stats
+	bufs       sync.Pool    // article buffers, see getBuf
+	bufsOut    atomic.Int64 // buffers taken from the pool and not yet returned
+	releasedAt atomic.Int64 // unix nanos of the last releaseIdleMemory
+	space      *spaceGuard
 
 	// Observability for tests.
 	buffered, peakBuffered atomic.Int64 // decoded bytes held between decode and write

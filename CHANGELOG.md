@@ -85,6 +85,17 @@ All notable changes to gonzbd are recorded here. The format follows
   holds the two equal), and the client is stored in the transaction that creates the job. A
   2,000-file NZB takes 4 ms instead of 20 ms in `BenchmarkSubmitManySmall`, and the job start,
   retry, health check and unwanted-file check read their NZB the same way. Responses are unchanged.
+- Lower peak memory while a download hands over to PAR2 repair or extraction. The repair worker's
+  working buffers (one chunk of every block to rebuild) were bounded at 256 MiB, a bound a normal
+  repair never reached, so they held the whole of the damaged blocks at once: about 21 MiB for 4% of a
+  512 MiB release. They are bounded at 16 MiB now, spread evenly over as many passes as that takes,
+  and the chunk never goes under 128 KiB however wide the damage (measured 3% slower at 128 KiB and
+  13% at 64 KiB, so the limit grows with the damage instead). When the last running download ends,
+  just before the job is handed to post-processing, the server collects twice and returns the freed
+  pages (the download's chunk buffers and garbage) to the operating system, at most every 5 seconds,
+  so the worker process does not add to them. Benchmark, same scenarios and hardware, medians of 6
+  against the previous build: par2-repair peak memory 60 to 47 MiB, rar-extract 42 to 38, healthy
+  30 to 29, wall time and CPU unchanged.
 
 - Faster job admission. The scheduler used to look at the queue every 250 ms, so with one job at
   a time each job waited up to a quarter second after the one before it released its place, and a

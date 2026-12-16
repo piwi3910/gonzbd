@@ -18,7 +18,7 @@ type RepairOptions struct {
 	// a renamed source that was rebuilt is removed. With a different OutDir only
 	// repaired or renamed files are written there; the source files stay.
 	OutDir string
-	// MemoryLimit bounds the working buffers in bytes (default 128 MiB). The
+	// MemoryLimit bounds the working buffers in bytes (default DefaultMemoryLimit). The
 	// slice data is processed in chunks so that (missing+3) chunks fit.
 	MemoryLimit int64
 	// Threads is the number of goroutines that split the recovery
@@ -34,7 +34,8 @@ type RepairOptions struct {
 }
 
 const (
-	defaultMemoryLimit = 128 << 20
+	// DefaultMemoryLimit is the working memory of a repair that sets no limit.
+	DefaultMemoryLimit = 16 << 20
 	minChunk           = 4096
 	minSub             = 8192 // smallest byte range worth a goroutine of its own
 	tmpSuffix          = ".par2repair.tmp"
@@ -149,10 +150,9 @@ func Repair(set *Set, dir string, report *Report, gf GF16, o RepairOptions) (err
 
 	limit := o.MemoryLimit
 	if limit <= 0 {
-		limit = defaultMemoryLimit
+		limit = DefaultMemoryLimit
 	}
-	cs := min(ss, max(limit/int64(k+3), minChunk))
-	cs &^= 3
+	cs := chunkSize(ss, limit, k)
 	threads := o.Threads
 	if threads <= 0 {
 		threads = runtime.GOMAXPROCS(0)
@@ -245,6 +245,17 @@ func Repair(set *Set, dir string, report *Report, gf GF16, o RepairOptions) (err
 		}
 	}
 	return nil
+}
+
+// chunkSize is the number of bytes of every slice that one pass handles, so
+// that the k recovery buffers and the workers' scratch space (k+3 chunks in all)
+// fit limit. The slice is spread evenly over the passes it needs: 384000 bytes
+// at a 284000 byte chunk would otherwise be one big pass and one tiny one, and
+// the big one is what the limit has to cover.
+func chunkSize(ss, limit int64, k int) int64 {
+	cs := min(ss, max(limit/int64(k+3), minChunk))
+	passes := (ss + cs - 1) / cs
+	return min(ss, ((ss+passes-1)/passes+3)&^3)
 }
 
 // solve picks len(bad) linearly independent recovery exponents and returns them

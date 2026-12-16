@@ -28,7 +28,7 @@ import (
 // data (not just the damaged part); cpu-s/op is the process user+system CPU
 // time per repair; peak-heap-B is the highest Go heap in use sampled (every
 // 5 ms) while repairing. The recovery buffers live on the Go heap here, bounded
-// by RepairOptions.MemoryLimit (default 128 MiB). Process RSS is measured by
+// by RepairOptions.MemoryLimit (default 16 MiB). Process RSS is measured by
 // `gonzbd bench -scenario par2-repair`, which repairs in a process of its own.
 //
 // Hosted CI runners are shared: read these as trends, not as capability claims.
