@@ -39,5 +39,8 @@
 //	GONZBD_COMPARE_NZBGET_IMAGE        NZBGet image (default: the pinned linuxserver image)
 //	GONZBD_COMPARE_SLOW_DEVICE         optional dev:bytes-per-second throttle added to the slow-storage mount
 //	GONZBD_COMPARE_DATA_TMPFS          optional size (e.g. 12g): data directories on a tmpfs of that size, every scenario except slow-storage
+//	GONZBD_COMPARE_PIPELINE_DEPTH      gonzbd only: pipeline depth of the servers it is given (default: not set, so the product default applies)
+//	GONZBD_COMPARE_PPROF               gonzbd only: directory for a CPU profile of the client taken while the job runs (turns profiling on in the client)
+//	GONZBD_COMPARE_PPROF_SECONDS       length of that profile (default 2)
 //	GONZBD_COMPARE_KEEP=1              leave the last run's containers running
 package compare

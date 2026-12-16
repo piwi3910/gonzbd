@@ -388,11 +388,17 @@ or errors, not "missing"), suggests how to lower block use.
 Connection counts configured per server are ceilings, not targets: adaptive
 tuning decides the connections actually used and shows its decisions in the
 Servers view.
-A cold-started server (no measured value saved) begins at 4 connections and
-doubles every 3 s while each step raises goodput roughly in proportion, so a
-download lasting seconds still gets its useful connection count. At the first
-step that gains less it stops doubling and continues with small steps judged
-over 10 s windows. Servers that were tuned before keep their saved value.
+A server begins at its ceiling: a download lasts seconds to minutes, and a start at 4
+connections that doubled every 3 s spent the first seconds of it below the speed the server
+allows. From there the tuner keeps the count where the goodput needs it: a count that does not
+raise goodput is trimmed in small steps judged over 10 s windows, and a rising error rate lowers
+it at once. A fallback server starts at 2 connections and is raised when the primaries lack
+articles. Servers that were tuned before keep their saved value.
+
+The pipeline depth of a new server is 8 requests per connection (set it per server; 1 turns
+pipelining off). Bytes in flight are connections x depth x article size, so on a provider that is
+not next door the depth, not the connection count, decides the speed. A server that does not take
+pipelining is detected and gonzbd falls back to depth 1 for it by itself.
 
 ### Provider hours
 

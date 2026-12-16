@@ -95,3 +95,41 @@ func BenchmarkHealthyDownloadClient(b *testing.B) {
 	b.ReportMetric(best.DecodedMBps, "MB/s")
 	b.ReportMetric(best.CPU().Seconds(), "cpu-s/op")
 }
+
+// BenchmarkHighLatencyDepth is the high-latency scenario (80 ms to the
+// server, 20 connections, 128 MiB) at several pipeline depths: bytes in flight
+// are connections x depth x article size, so the speed of a download that is
+// not next door is set by the depth until the line or the CPU is. The release
+// is served from this process; the time is the download phase of the fastest
+// iteration. Run with -benchtime 3x.
+func BenchmarkHighLatencyDepth(b *testing.B) {
+	for _, depth := range []int{1, 2, 4, 8, 16} {
+		b.Run("depth="+strconv.Itoa(depth), func(b *testing.B) {
+			cfg := Preset("high-latency")
+			cfg.Size, cfg.Conns, cfg.Depth, cfg.Verify, cfg.InProcess = 128<<20, 20, depth, false, true
+			var best Result
+			for range b.N {
+				b.StopTimer()
+				h, err := Prepare(context.Background(), cfg)
+				if err != nil {
+					b.Fatal(err)
+				}
+				b.StartTimer()
+				res, err := h.Run(context.Background())
+				b.StopTimer()
+				h.Close()
+				if err != nil {
+					b.Fatal(err)
+				}
+				if best.Wall == 0 || res.Wall < best.Wall {
+					best = res
+				}
+				b.StartTimer()
+			}
+			b.ReportMetric(float64(best.Wall.Nanoseconds()), "ns/op")
+			b.ReportMetric(best.DecodedMBps, "MB/s")
+			b.ReportMetric(best.CPU().Seconds(), "cpu-s/op")
+			b.ReportMetric(float64(best.PeakRSS), "peak-RSS-B")
+		})
+	}
+}

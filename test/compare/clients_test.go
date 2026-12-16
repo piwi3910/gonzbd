@@ -12,6 +12,7 @@ import (
 	"net/http"
 	"net/http/cookiejar"
 	"net/url"
+	"os"
 	"strconv"
 	"strings"
 	"time"
@@ -199,9 +200,16 @@ func (g *gonzbdDriver) configure(ps []results.Provider) (map[string][]byte, []st
 		"GONZBD_INCOMPLETE_DIR=/data/incomplete", "GONZBD_COMPLETE_DIR=/data/complete",
 		"GONZBD_DIRECT_UNPACK=true", "GONZBD_CLEANUP_ARCHIVES=true",
 	}
+	if os.Getenv("GONZBD_COMPARE_PPROF") != "" {
+		env = append(env, "GONZBD_PROFILING=true")
+	}
+	depth := "the product default for a new server (the benchmark leaves it unset)"
+	if d := os.Getenv("GONZBD_COMPARE_PIPELINE_DEPTH"); d != "" {
+		depth = d + " (GONZBD_COMPARE_PIPELINE_DEPTH)"
+	}
 	set := map[string]string{
 		"connections":     connString(ps),
-		"pipeline_depth":  "2 (the default the product proposes for new servers)",
+		"pipeline_depth":  depth,
 		"par2_repair":     "on (built in, worker process)",
 		"unpack":          "on",
 		"direct_unpack":   "on",
@@ -237,10 +245,17 @@ func (g *gonzbdDriver) setup(ctx context.Context, ps []results.Provider) error {
 		var created struct {
 			ID string `json:"id"`
 		}
-		if err := g.ui.json(ctx, http.MethodPost, "/api/v1/servers", map[string]any{
+		body := map[string]any{
 			"name": p.Name, "host": "fixtures", "port": p.Port, "tls": false,
-			"max_conns": p.MaxConns, "pipeline_depth": 2, "priority": p.Level, "role": role, "enabled": true,
-		}, &created); err != nil {
+			"max_conns": p.MaxConns, "priority": p.Level, "role": role, "enabled": true,
+		}
+		// pipeline_depth stays out of the request: the server takes the
+		// product's default, as for any user who adds a server and does not
+		// touch that field.
+		if d, err := strconv.Atoi(os.Getenv("GONZBD_COMPARE_PIPELINE_DEPTH")); err == nil {
+			body["pipeline_depth"] = d
+		}
+		if err := g.ui.json(ctx, http.MethodPost, "/api/v1/servers", body, &created); err != nil {
 			return fmt.Errorf("gonzbd add server %s: %w", p.Name, err)
 		}
 		if err := g.ui.json(ctx, http.MethodPost, "/api/v1/servers/"+created.ID+"/test", nil, nil); err != nil {

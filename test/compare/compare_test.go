@@ -5,6 +5,7 @@ import (
 	"context"
 	"encoding/json"
 	"fmt"
+	"io"
 	"math"
 	"net"
 	"net/http"
@@ -548,6 +549,13 @@ func (h *harness) measure(ctx context.Context, sc results.Scenario, l *corpus.Lo
 		ids[i] = id
 	}
 	tracker := newJobTracker(t0, names, ids)
+	if dir := os.Getenv("GONZBD_COMPARE_PPROF"); dir != "" && d.name() == "gonzbd" {
+		secs := os.Getenv("GONZBD_COMPARE_PPROF_SECONDS")
+		if secs == "" {
+			secs = "2"
+		}
+		go captureProfile(ctx, base, secs, filepath.Join(dir, run+".pb.gz"))
+	}
 	restartAt := restartPlan(sc, len(l.Jobs))
 	rec.Params.Restarts = len(restartAt)
 	var tEnd time.Time
@@ -697,4 +705,23 @@ func restartPlan(sc results.Scenario, jobs int) []int {
 		out = append(out, max(1, jobs*k/5))
 	}
 	return out
+}
+
+// captureProfile saves a CPU profile of the gonzbd client at base, taken
+// while a job runs (GONZBD_COMPARE_PPROF). A failure only costs the profile.
+func captureProfile(ctx context.Context, base, seconds, path string) {
+	time.Sleep(400 * time.Millisecond)
+	req, err := http.NewRequestWithContext(ctx, http.MethodGet, base+"/api/v1/debug/pprof/profile?seconds="+seconds, nil) //nolint:gosec // the benchmark client container on loopback
+	if err != nil {
+		return
+	}
+	req.Header.Set("X-Api-Key", benchAPIKey)
+	resp, err := http.DefaultClient.Do(req) //nolint:gosec // see above
+	if err != nil {
+		return
+	}
+	defer func() { _ = resp.Body.Close() }()
+	if b, err := io.ReadAll(resp.Body); err == nil && resp.StatusCode == http.StatusOK {
+		_ = os.WriteFile(path, b, 0o644) //nolint:gosec // local diagnostics
+	}
 }

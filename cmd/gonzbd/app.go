@@ -6,6 +6,7 @@ import (
 	"fmt"
 	"io"
 	"log/slog"
+	"math"
 	"net/http"
 	"os"
 	"path/filepath"
@@ -617,6 +618,10 @@ func start(ctx context.Context, cfg config.Config, st *store.Store, srv *httpser
 		return tuning.Pressure{Paused: p.Paused, Queued: p.Queued, BandwidthLimit: p.BandwidthLimit,
 			MemoryBudget: p.MemoryBudget, WriteBacklog: p.WriteBacklog}
 	}, tuning.NewRepo(st), tuning.Config{MaxSlots: int(eng.Pressure().MemoryBudget >> 20), Logger: logger,
+		// A cold start begins at the ceiling: a download lasts seconds to minutes,
+		// and a ramp from 4 connections spent the first seconds of it below the
+		// speed the server allows. The tuner trims what the goodput does not need.
+		Start: math.MaxInt32,
 		// One event per lowered server and window, never per article (GONZBD-159).
 		OnLowered: func(l tuning.Lowered) { bus.Publish("tuner", l.ServerID, l) },
 		// A back-off names the reply that caused it.
