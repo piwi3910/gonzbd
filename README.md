@@ -84,7 +84,11 @@ See [the API docs](docs/api.md) and the [API reference](docs/api-reference.md).
 
 - Multiple providers with priorities, fallback for missing articles, TLS,
   per-server connection ceilings and shared allowances for entries on one
-  account.
+  account. A server can have alternative addresses (other hosts or ports for
+  the same account) used for failover or load balancing within one connection
+  limit.
+- Provider hours: gonzbd learns at which hours a provider is slow or failing
+  and can lower its priority then (suggest-only by default).
 - Adaptive tuning of connections and pipelining per provider, with an undo.
 - Speed limit presets, a scheduler (pause, limit, per category) with
   overrides, and per-server quota forecasts.
@@ -122,7 +126,7 @@ See [the API docs](docs/api.md) and the [API reference](docs/api-reference.md).
   command menu and keyboard shortcuts, light and dark themes.
 - Live updates over server-sent events, aggregated rather than per article.
 - English and Dutch ([Translations](docs/translations.md)); an installable
-  phone app with share-to-gonzbd ([Mobile](docs/mobile.md)) and a browser
+  phone app with a share target (share-to-gonzbd) ([Mobile](docs/mobile.md)) and a browser
   extension ([Browser extension](docs/browser-extension.md)).
 - Play media while it downloads ([Streaming](docs/streaming.md)), a read-only
   MCP server for assistants ([MCP](docs/mcp.md)), MQTT and Home Assistant
@@ -149,9 +153,9 @@ See [the API docs](docs/api.md) and the [API reference](docs/api-reference.md).
 **Security**
 
 - Admin, user and viewer roles (a user owns its jobs, with download
-  allowances and a fair order between users), passwords, TOTP, passkeys,
+  allowances (quotas) and a fair order between users), passwords, TOTP, passkeys,
   kiosk tokens, API keys with scopes, rate-limited sign-in, trusted-proxy
-  handling.
+  handling behind a reverse proxy ([Reverse proxy](docs/reverse-proxy.md)).
 
 **Deployment**
 
