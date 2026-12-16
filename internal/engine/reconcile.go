@@ -34,7 +34,7 @@ import (
 func (e *Engine) Reconcile(ctx context.Context) (ReconcileReport, error) {
 	var rep ReconcileReport
 	rows, err := e.o.Store.Read().QueryContext(ctx,
-		`SELECT id, state, output_path, COALESCE(length(nzb), 0) FROM jobs ORDER BY position, created_at, id`)
+		`SELECT id, state, output_path, COALESCE((SELECT length(nzb) FROM job_nzbs WHERE job_id = jobs.id), 0) FROM jobs ORDER BY position, created_at, id`)
 	if err != nil {
 		return rep, fmt.Errorf("engine: reconcile: %w", err)
 	}

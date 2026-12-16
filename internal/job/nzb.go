@@ -21,7 +21,7 @@ func (r *Repo) NZBReader(ctx context.Context, id string) (io.ReadCloser, error) 
 	if err := r.visible(ctx, id); err != nil {
 		return nil, err
 	}
-	err := r.s.Read().QueryRowContext(ctx, `SELECT nzb FROM jobs WHERE id = ?`, id).Scan(&blob)
+	err := r.s.Read().QueryRowContext(ctx, `SELECT n.nzb FROM jobs j LEFT JOIN job_nzbs n ON n.job_id = j.id WHERE j.id = ?`, id).Scan(&blob)
 	if errors.Is(err, sql.ErrNoRows) {
 		return nil, ErrNotFound
 	}
@@ -46,7 +46,7 @@ func (r *Repo) NZB(ctx context.Context, id string) ([]byte, error) {
 	if err := r.visible(ctx, id); err != nil {
 		return nil, err
 	}
-	err := r.s.Read().QueryRowContext(ctx, `SELECT nzb FROM jobs WHERE id = ?`, id).Scan(&blob)
+	err := r.s.Read().QueryRowContext(ctx, `SELECT n.nzb FROM jobs j LEFT JOIN job_nzbs n ON n.job_id = j.id WHERE j.id = ?`, id).Scan(&blob)
 	if errors.Is(err, sql.ErrNoRows) {
 		return nil, ErrNotFound
 	}

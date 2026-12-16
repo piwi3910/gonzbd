@@ -333,13 +333,13 @@ func (s *Service) Middleware(next http.Handler) http.Handler {
 
 // viewerMay reports whether a viewer may make this request. Reads are open
 // except the ones that expose or manage secrets (the user list, API keys,
-// backups, a job's password, config imports); the only writes are a viewer's own sign-in settings.
+// backups, a job's password, config imports, profiles); the only writes are a viewer's own sign-in settings.
 func viewerMay(method, path string) bool {
 	if !stateChanging(method) {
 		switch {
 		case path == "/api/v1/users", strings.HasPrefix(path, "/api/v1/users/"),
 			path == "/api/v1/apikeys", strings.HasPrefix(path, "/api/v1/apikeys/"), path == "/api/v1/tokens",
-			strings.HasPrefix(path, "/api/v1/backup"), strings.HasPrefix(path, "/api/v1/import/"),
+			strings.HasPrefix(path, "/api/v1/backup"), strings.HasPrefix(path, "/api/v1/import/"), strings.HasPrefix(path, "/api/v1/debug/"), // debug/: profiles are the admin's
 			path == "/api/v1/fs/dirs", path == "/api/v1/settings/postprocess/passwords",
 			strings.HasPrefix(path, "/api/v1/settings/postprocess/password-sources"), // GONZBD-235: addresses, headers and subscribed passwords
 			strings.HasSuffix(path, "/password/reveal"), strings.HasSuffix(path, "/url/reveal"):

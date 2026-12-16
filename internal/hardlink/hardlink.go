@@ -68,6 +68,8 @@ type Options struct {
 	// Dev replaces the device lookup (default storage.DeviceID).
 	Dev    DevFunc
 	Logger *slog.Logger
+	// Now replaces time.Now for the lifetime of the answers of Enabled.
+	Now func() time.Time
 	// QueueSize bounds the pending requests (default 1024). A link request
 	// that finds the queue full is dropped: the file is then published with
 	// the rest at the end.
@@ -88,6 +90,19 @@ type Manager struct {
 
 	mu      sync.Mutex
 	refused map[string]bool // jobs whose refusal was already logged
+	// verdicts remembers what Enabled said for a job for enabledTTL, so a job of thousands of
+	// files asks the settings once, not once per file.
+	verdicts map[string]verdict
+	now      func() time.Time
+}
+
+// enabledTTL is how long the answer of Options.Enabled holds for a job. A switch changed in
+// Settings or a sorter added while a job downloads applies to its next files within this time.
+const enabledTTL = 2 * time.Second
+
+type verdict struct {
+	on bool
+	at time.Time
 }
 
 type request struct {
@@ -111,7 +126,11 @@ func New(o Options) *Manager {
 	if d == nil {
 		d = storage.DeviceID
 	}
-	m := &Manager{o: o, log: l, dev: d, q: make(chan request, n), stop: make(chan struct{}), done: make(chan struct{}), refused: map[string]bool{}}
+	now := o.Now
+	if now == nil {
+		now = time.Now
+	}
+	m := &Manager{o: o, log: l, dev: d, q: make(chan request, n), stop: make(chan struct{}), done: make(chan struct{}), refused: map[string]bool{}, verdicts: map[string]verdict{}, now: now}
 	go m.run()
 	return m
 }
@@ -233,9 +252,33 @@ func (m *Manager) refuse(id string, why error) {
 	}
 }
 
+// enabled is Options.Enabled, remembered per job for enabledTTL. It reads the settings, the
+// category and the sorters, which is far more than linking one small file costs.
+func (m *Manager) enabled(ctx context.Context, j job.Job) bool {
+	if m.o.Enabled == nil {
+		return false
+	}
+	now := m.now()
+	m.mu.Lock()
+	v, ok := m.verdicts[j.ID]
+	m.mu.Unlock()
+	if ok && now.Sub(v.at) < enabledTTL {
+		return v.on
+	}
+	on := m.o.Enabled(ctx, j)
+	m.mu.Lock()
+	if len(m.verdicts) > 4096 {
+		clear(m.verdicts)
+	}
+	m.verdicts[j.ID] = verdict{on: on, at: now}
+	m.mu.Unlock()
+	return on
+}
+
 func (m *Manager) forget(id string) {
 	m.mu.Lock()
 	delete(m.refused, id)
+	delete(m.verdicts, id)
 	m.mu.Unlock()
 }
 
@@ -257,7 +300,7 @@ func (m *Manager) loadDir(ctx context.Context, id string) (dirRow, bool, error) 
 
 // link links one file; see the package comment for the rules.
 func (m *Manager) link(ctx context.Context, j job.Job, src, name string) error {
-	if m.o.Enabled == nil || !m.o.Enabled(ctx, j) {
+	if !m.enabled(ctx, j) {
 		return nil
 	}
 	parent, err := storage.OutputParent(m.o.Folders.Complete(), j.OutputDir)

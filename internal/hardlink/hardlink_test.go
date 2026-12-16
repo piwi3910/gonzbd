@@ -3,11 +3,14 @@ package hardlink
 import (
 	"bytes"
 	"context"
+	"fmt"
 	"log/slog"
 	"os"
 	"path/filepath"
 	"strings"
+	"sync/atomic"
 	"testing"
+	"time"
 
 	"github.com/piwi3910/gonzbd/internal/job"
 	"github.com/piwi3910/gonzbd/internal/storage"
@@ -27,6 +30,11 @@ type fixture struct {
 
 func newFixture(t *testing.T, dev DevFunc) *fixture {
 	t.Helper()
+	return newFixtureWith(t, dev, func(context.Context, job.Job) bool { return true }, nil)
+}
+
+func newFixtureWith(t *testing.T, dev DevFunc, enabled func(context.Context, job.Job) bool, now func() time.Time) *fixture {
+	t.Helper()
 	ctx := context.Background()
 	st, err := store.Open(ctx, filepath.Join(t.TempDir(), "t.db"))
 	if err != nil {
@@ -43,8 +51,8 @@ func newFixture(t *testing.T, dev DevFunc) *fixture {
 	f := &fixture{t: t, jobs: job.NewRepo(st), inc: inc, comp: comp, logs: &bytes.Buffer{}}
 	f.m = New(Options{
 		Store: st, Folders: storage.NewFolders(storage.Settings{IncompleteDir: inc, CompleteDir: comp}), Dev: dev,
-		Enabled: func(context.Context, job.Job) bool { return true },
-		Logger:  slog.New(slog.NewTextHandler(f.logs, nil)),
+		Enabled: enabled, Now: now,
+		Logger: slog.New(slog.NewTextHandler(f.logs, nil)),
 	})
 	t.Cleanup(f.m.Close)
 	f.job, err = f.jobs.Create(ctx, job.NewJob{Name: "My.Release", Bytes: 1, NZB: []byte("<nzb/>")})
@@ -248,5 +256,44 @@ func TestHardLinkReconcileAfterCrash(t *testing.T) {
 	}
 	if _, err := os.Stat(out); err == nil {
 		t.Fatal("the failed job's output folder is still there")
+	}
+}
+
+// TestEnabledIsAskedOncePerJobNotPerFile: Options.Enabled reads the settings, the category and the
+// sorters, so a job of thousands of small files must not ask it for every file. The answer holds
+// for enabledTTL, then the next file asks again, so a switch changed meanwhile still applies.
+// Fails if the answer is not remembered (one call per file) or never expires.
+func TestEnabledIsAskedOncePerJobNotPerFile(t *testing.T) {
+	var calls atomic.Int32
+	var on atomic.Bool
+	on.Store(true)
+	var clock atomic.Int64
+	base := time.Unix(1_700_000_000, 0)
+	f := newFixtureWith(t, nil, func(context.Context, job.Job) bool { calls.Add(1); return on.Load() },
+		func() time.Time { return base.Add(time.Duration(clock.Load())) })
+	for i := range 30 {
+		f.link(fmt.Sprintf("f%02d.mkv", i), "x")
+	}
+	if n := calls.Load(); n != 1 {
+		t.Fatalf("Enabled was asked %d times for 30 files of one job, want 1", n)
+	}
+	if got := len(f.outputs()); got != 1 {
+		t.Fatalf("output has %d entries, want the job's folder", got)
+	}
+	on.Store(false)
+	f.link("same-window.mkv", "x") // still inside the window: still linked
+	clock.Store(int64(enabledTTL + time.Millisecond))
+	f.link("later.mkv", "x")
+	if n := calls.Load(); n != 2 {
+		t.Fatalf("Enabled was asked %d times after the window, want 2", n)
+	}
+	ents, _ := os.ReadDir(filepath.Join(f.comp, f.outputs()[0]))
+	for _, e := range ents {
+		if e.Name() == "later.mkv" {
+			t.Fatal("a file after the window was linked although the switch is off")
+		}
+	}
+	if len(ents) != 31 {
+		t.Fatalf("%d files linked, want 31 (30 plus the one in the same window)", len(ents))
 	}
 }

@@ -88,6 +88,7 @@ nav:
       - Operating gonzbd: operations.md
       - Backup and restore: backup.md
       - Metrics and logs: metrics.md
+      - Profiling: diagnostics.md
       - MCP server: mcp.md
       - Fault-injection tests: fault-tests.md
   - Security: security.md

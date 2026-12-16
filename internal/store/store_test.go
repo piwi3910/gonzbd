@@ -10,6 +10,7 @@ import (
 	"os"
 	"path/filepath"
 	"strings"
+	"sync"
 	"testing"
 )
 
@@ -237,5 +238,31 @@ func TestOpenWithFullFsync(t *testing.T) {
 		if err != nil || got != on {
 			t.Fatalf("FullFsync=%v: pragma=%v err=%v", on, got, err)
 		}
+	}
+}
+
+// TestConcurrentReadersKeepTheirConnections: the read pool keeps enough idle connections for the
+// readers a busy instance has at once (API polls, the engine, the workers). With database/sql's
+// default of two, every burst closed the others and the next burst opened them again, each a
+// sqlite3_open with its PRAGMAs. Fails if a connection is closed for being over the idle limit.
+func TestConcurrentReadersKeepTheirConnections(t *testing.T) {
+	ctx := context.Background()
+	s, err := Open(ctx, filepath.Join(t.TempDir(), "t.db"))
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer func() { _ = s.Close() }()
+	for range 20 {
+		var wg sync.WaitGroup
+		for range 6 {
+			wg.Go(func() {
+				var n int
+				_ = s.Read().QueryRowContext(ctx, `SELECT COUNT(*) FROM sqlite_master`).Scan(&n)
+			})
+		}
+		wg.Wait()
+	}
+	if st := s.Read().Stats(); st.MaxIdleClosed != 0 {
+		t.Fatalf("%d read connections were closed for exceeding the idle limit; %d open", st.MaxIdleClosed, st.OpenConnections)
 	}
 }
