@@ -113,7 +113,21 @@ type Result struct {
 	Cfg   Config
 	Final job.State
 
-	Wall         time.Duration
+	Wall time.Duration
+	// DownloadWall is the time until the job left "downloading" (the last
+	// article written and the final checkpoint taken); Wall minus it is the
+	// finalize and publish stage. SyncWall is how long a syncfs of the data
+	// volume took after the job completed, so Wall+SyncWall is the time until
+	// the output is on disk whoever wrote it, the figure the comparative
+	// harness calls durable time. It is 0 where syncfs is not available.
+	DownloadWall time.Duration
+	SyncWall     time.Duration
+	// Write and Checkpoint are what the engine counted: file writes and
+	// checkpoints (the fsync of a checkpoint's files plus its transaction).
+	// Their sums are time summed over all goroutines, not wall time.
+	WriteCount, CheckpointCount uint64
+	WriteSeconds, CheckpointSec float64
+
 	DecodedBytes int64   // payload bytes published
 	NetBytes     int64   // bytes the servers wrote to the clients
 	DecodedMBps  float64 // 10^6 bytes per second
@@ -415,11 +429,16 @@ func (h *Harness) Run(ctx context.Context) (Result, error) {
 	u0 := rusage()
 	t0 := time.Now()
 	var final job.State
+	var dlEnd time.Duration
 	err = waitFor(rctx, repo, j.ID, func(s job.State) bool {
 		final = s
+		if dlEnd == 0 && s != job.Downloading {
+			dlEnd = time.Since(t0)
+		}
 		return s == job.Completed || s == job.Failed || s == job.Cancelled || s == job.Paused || s == job.WaitingForSpace
 	})
 	res.Wall = time.Since(t0)
+	res.DownloadWall = min(dlEnd, res.Wall)
 	u1 := rusage()
 	var m1 runtime.MemStats
 	runtime.ReadMemStats(&m1)
@@ -429,6 +448,9 @@ func (h *Harness) Run(ctx context.Context) (Result, error) {
 		return res, err
 	}
 	res.Final = final
+	es := eng.Stats()
+	res.WriteCount, res.WriteSeconds = es.WriteLatency.Count, es.WriteLatency.Sum
+	res.CheckpointCount, res.CheckpointSec = es.CheckpointLatency.Count, es.CheckpointLatency.Sum
 	res.CPUUser, res.CPUSys = u1.user-u0.user, u1.sys-u0.sys
 	res.PeakRSS = u1.maxRSS
 	res.HeapInusePeak, res.HeapSysPeak = int64(peak.inuse), int64(peak.sys) //nolint:gosec // heap sizes fit int64
@@ -452,6 +474,7 @@ func (h *Harness) Run(ctx context.Context) (Result, error) {
 		res.DecodedMBps = float64(res.DecodedBytes) / 1e6 / sec
 		res.NetMBps = float64(res.NetBytes) / 1e6 / sec
 	}
+	res.SyncWall = syncDir(complete)
 	if cfg.Verify {
 		if err := h.verify(complete); err != nil {
 			return res, err
