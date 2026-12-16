@@ -59,6 +59,7 @@ nothing behind in the destination. Every subtest below is in `TestExtractionMatr
 | 7z, volume missing from the middle of a set             | `ErrMissingVolume`                                     | `TestExtract7zMultiVolume/gap`                                                                     |
 | 7z, last volume missing                                 | `ErrCorrupt` (the end header is in the last volume)    | `TestExtract7zMultiVolume/last-volume-missing`                                                     |
 | 7z, opened from a later volume                          | unsupported (`ErrUnsupported`)                         | `TestExtract7zMultiVolume/opened-from-a-later-volume`                                              |
+| 7z, LZMA, LZMA2 or PPMd dictionary above `MaxDictMB`    | unsupported (`ErrUnsupported`, before any write)       | `7z-dictionary-above-limit`                                                                        |
 | 7z, symlinks, Windows reparse points, FIFOs, devices    | entry rejected and reported, rest extracted            | `TestExtract7zPathGuards`                                                                          |
 | tar, tar.gz (`.tgz`), tar.xz (`.txz`)                   | supported                                              | `tar-plain`, `tar-gzip`, `tar-xz`; `TestExtractTar`                                                |
 | tar, symlink and hard link entries                      | entry rejected and reported (kind `link`)              | `TestExtractTarPathGuards`                                                                         |
@@ -68,9 +69,15 @@ nothing behind in the destination. Every subtest below is in `TestExtractionMatr
 | Anything that is not RAR, ZIP, 7z or tar                | unsupported                                            | `not-an-archive`                                                                                   |
 | bzip2 tar (`.tar.bz2`), zstd tar, plain `.gz`, ISO, CAB | out of scope (`ErrUnsupported`)                        | `not-an-archive`                                                                                   |
 
-7z limits: the 7z reader opens the header into memory, and a 7z entry's LZMA
-dictionary is allocated by the library from the archive's own setting, so
-`MaxDictMB` is not enforced for 7z (it is for RAR). 7z extraction needs the
+7z limits: the 7z reader opens the header into memory. The library allocates an
+LZMA or LZMA2 dictionary (and a PPMd model) of the size the archive's own header
+asks for, so gonzbd registers its own decoders for those three methods
+(`sevenzip_dict.go`; the decoding is the library's, an `xz/lzma` reader). They
+refuse a size above `MaxDictMB` (default 1024) with `ErrUnsupported`, and a probe
+pass opens the first entry of every compressed stream with allocation switched
+off before anything is written, so a bad header leaves nothing behind. Other
+coders (zstd, brotli, lz4 in 7z) carry no dictionary size in the header and are
+not bounded. 7z extraction needs the
 whole set on disk before it starts: direct unpack (RAR only) does not apply, and
 `7z` and tar sets are extracted by the normal extract stage after the download.
 A 7z archive with an unsupported coder fails with `ErrUnsupported`. 7z, tar,

@@ -77,5 +77,24 @@ struct.pack_into("<I", b, 8, zlib.crc32(bytes(b[12:32])))
 open(path, "wb").write(b)
 PY
 
+# A 7z whose LZMA2 header asks for a 2 GiB dictionary (property byte 38), for the
+# MaxDictMB check. 7-Zip shrinks the dictionary to the data size, so the
+# property byte is patched in the plain header and the CRCs recomputed.
+(cd "$SRC" && "$SEVENZ" a -bso0 -bsp0 -mhc=off -m0=lzma2:d=64k "$OUT/7z-bigdict.7z" run.sh)
+python3 -I - "$OUT/7z-bigdict.7z" <<'PY'
+import struct, sys, zlib
+path = sys.argv[1]
+b = bytearray(open(path, "rb").read())
+off, size = struct.unpack_from("<QQ", b, 12)
+hdr = 32 + off
+pat = bytes([0x21, 0x21, 0x01])
+i = b.index(pat, hdr)
+assert b.count(pat, hdr) == 1
+b[i + 3] = 38
+struct.pack_into("<I", b, 28, zlib.crc32(bytes(b[hdr:hdr + size])))
+struct.pack_into("<I", b, 8, zlib.crc32(bytes(b[12:32])))
+open(path, "wb").write(b)
+PY
+
 echo "7z fixtures made with: $("$SEVENZ" 2>&1 | sed -n 2p)"
 ls -l "$OUT"/7z-* "$OUT"/tar-*

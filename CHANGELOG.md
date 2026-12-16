@@ -6,6 +6,12 @@ All notable changes to gonzbd are recorded here. The format follows
 
 ## [Unreleased]
 
+### Security
+
+- A 7z archive can no longer make gonzbd allocate an arbitrary LZMA, LZMA2 or PPMd dictionary: the
+  size in the archive's header is checked against `MaxDictMB` (default 1024 MiB) before anything
+  is extracted, and the archive fails as unsupported with the size named.
+
 ## [0.11.0] - 2026-12-16
 
 ### Added
