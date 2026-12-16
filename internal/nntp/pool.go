@@ -263,11 +263,24 @@ func (p *Pool) dial(ctx context.Context) (*pconn, error) {
 	// allowance the cap is learned there, from the connections of every pool.
 	sharedCap := false
 	if err != nil && p.o.Account != nil && isCapacityRefusal(err) {
+		// Dials that raced this one may already be accepted and only slow to
+		// finish their handshake: the provider counts them before we do. Let
+		// them land so the refusal is measured against the connections that
+		// exist, not the few that had finished when it arrived (a burst of
+		// dials would otherwise learn a cap far below the provider's).
+		p.settleDials(ctx)
 		if lowered, ok := p.o.Account.learn(learnedCeilingTTL); ok {
 			if lowered {
 				p.log.Warn("server refused another connection; using fewer", "host", p.cfg.Host, "connections", p.o.Account.Cap(), "reply", err.Error())
 			}
 			sharedCap = true
+			if !lowered {
+				// The refusal changed nothing (closes we made may still be
+				// counted, or others are dialing): give the provider a moment
+				// before dialing again, or the dialers spin through the holds
+				// within microseconds and the cap erodes below the true limit.
+				pause(ctx, refusalBackoff)
+			}
 		}
 	}
 	if err == nil && p.o.Account != nil {
@@ -309,6 +322,34 @@ func (p *Pool) dial(ctx context.Context) (*pconn, error) {
 	p.mu.Unlock()
 	go pc.readLoop()
 	return pc, nil
+}
+
+// settleDials waits, for a bounded time, until no other dial of the account is
+// in progress.
+func (p *Pool) settleDials(ctx context.Context) {
+	p.o.Account.settling(1)
+	defer p.o.Account.settling(-1)
+	deadline := time.Now().Add(dialSettle)
+	for p.o.Account.othersDialing() > 0 && time.Now().Before(deadline) && ctx.Err() == nil {
+		time.Sleep(2 * time.Millisecond)
+	}
+}
+
+// dialSettle bounds settleDials.
+const dialSettle = 300 * time.Millisecond
+
+// refusalBackoff is how long a dialer waits after a capacity refusal that did
+// not lower the cap, so closes the provider has not yet read can clear.
+const refusalBackoff = 25 * time.Millisecond
+
+// pause waits for d or until ctx is done.
+func pause(ctx context.Context, d time.Duration) {
+	t := time.NewTimer(d)
+	defer t.Stop()
+	select {
+	case <-t.C:
+	case <-ctx.Done():
+	}
 }
 
 // learnedCeilingTTL is how long a learned connection ceiling holds before

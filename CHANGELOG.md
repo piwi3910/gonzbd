@@ -97,6 +97,15 @@ All notable changes to gonzbd are recorded here. The format follows
   file system where an fsync is a log commit (ZFS without a separate log device) is seconds. Every
   file is still durable before the checkpoint commits, so the durability ordering is unchanged.
 
+### Fixed
+
+- A burst of new connections to a server with a connection limit could learn a limit far below the
+  provider's, even a single connection, and then fail articles with the provider's "too many
+  connections" reply. A refusal is now measured once the connections dialed alongside it have
+  finished connecting, dialers pause briefly after a refusal that changes nothing instead of
+  retrying at once, and a refusal that our own close of the only connection explains is waited
+  out too.
+
 ## [0.10.0] - 2026-12-15
 
 ### Added

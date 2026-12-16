@@ -37,6 +37,7 @@ type AccountLimiter struct {
 	closed []time.Time
 	holds  int // refusals in a row that were put down to closed connections
 	heldAt time.Time
+	settle int // refused dials waiting for the others to land
 }
 
 const (
@@ -247,8 +248,9 @@ func (l *AccountLimiter) capOwn() int {
 }
 
 // liveTotal counts the connections established under the outermost allowance:
-// its taken slots less the dials in progress.
-func (l *AccountLimiter) liveTotal() int {
+// its taken slots less the dials in progress, and how many dials are in
+// progress.
+func (l *AccountLimiter) liveTotal() (established, dialing int) {
 	r := l.root()
 	r.mu.Lock()
 	pools := append([]*Pool(nil), r.pools...)
@@ -256,10 +258,29 @@ func (l *AccountLimiter) liveTotal() int {
 	r.mu.Unlock()
 	for _, p := range pools {
 		p.mu.Lock()
-		used -= p.dialing
+		dialing += p.dialing
 		p.mu.Unlock()
 	}
-	return used
+	return used - dialing, dialing
+}
+
+// settling counts the refused dials waiting for the others to land (see
+// Pool.settleDials), which must not wait for one another.
+func (l *AccountLimiter) settling(d int) {
+	r := l.root()
+	r.mu.Lock()
+	r.settle += d
+	r.mu.Unlock()
+}
+
+// othersDialing is how many dials are in progress that are not themselves
+// refused and waiting.
+func (l *AccountLimiter) othersDialing() int {
+	_, dialing := l.liveTotal()
+	r := l.root()
+	r.mu.Lock()
+	defer r.mu.Unlock()
+	return max(dialing-r.settle, 0)
 }
 
 // opened notes that a connection was established: the provider let the
@@ -301,7 +322,7 @@ func (l *AccountLimiter) pruneClosedLocked(now time.Time) {
 // for every endpoint and server on the allowance. lowered reports a cap now
 // below what it was.
 func (l *AccountLimiter) learn(ttl time.Duration) (lowered bool, ok bool) {
-	established := l.liveTotal()
+	established, _ := l.liveTotal()
 	r := l.root()
 	r.mu.Lock()
 	defer r.mu.Unlock()
@@ -320,10 +341,12 @@ func (l *AccountLimiter) learn(ttl time.Duration) (lowered bool, ok bool) {
 	if now.Sub(r.heldAt) > closeLinger {
 		r.holds = 0
 	}
-	if n < cur && n >= 1 && established+len(r.closed) >= cur && r.holds < maxHolds {
+	// This holds for a cap of 1 too: with nothing established, the one slot
+	// is still taken at the provider by the connection we closed a moment ago.
+	if n < cur && established+len(r.closed) >= cur && r.holds < maxHolds {
 		r.holds++
 		r.heldAt = now
-		return false, cur > 1
+		return false, true
 	}
 	r.holds = 0
 	if n < 1 {
