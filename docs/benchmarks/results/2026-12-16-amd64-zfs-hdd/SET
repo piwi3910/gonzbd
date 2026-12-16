@@ -1,0 +1,5 @@
+page: real-storage.md
+title: Benchmarks on real storage: gonzbd, SABnzbd and NZBGet on a ZFS pool of hard disks
+notes: real-storage-notes.md
+intro: This is a second result set, published next to the main report in [README.md](README.md) and not replacing it. The main report keeps its data directories on a tmpfs, so storage does not set its wall times. Here the data directories are on a ZFS dataset on a pool of spinning disks, so the time to get the data onto the disk is part of what is measured; read the durable time (`durable_seconds`) rather than the time a client reports done. The scenario slow-storage is not in this set: its throttle works on a block device and does not apply to a ZFS pool.
+omit: slow-storage

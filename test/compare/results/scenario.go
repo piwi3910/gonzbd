@@ -118,15 +118,17 @@ func (s Scenario) Limits() (cpus float64, memMiB int) {
 
 // Applicable returns the scenarios the runs can be expected to cover: all of
 // them, except those introduced after the newest schema of any run (a result
-// directory written before a scenario existed does not lack it).
-func Applicable(runs []Run) []Scenario {
+// directory written before a scenario existed does not lack it), and except
+// the omitted ones (a set that could not run a scenario on its storage says so
+// in its SET file).
+func Applicable(runs []Run, omit ...string) []Scenario {
 	newest := 0
 	for _, r := range runs {
 		newest = max(newest, r.Schema)
 	}
 	var out []Scenario
 	for _, s := range Scenarios {
-		if s.Since <= newest {
+		if s.Since <= newest && !contains(omit, s.ID) {
 			out = append(out, s)
 		}
 	}

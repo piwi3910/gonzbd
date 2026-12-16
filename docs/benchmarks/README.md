@@ -4,6 +4,10 @@
 
 This is the comparative benchmark required by spec section 17 and launch criterion 12 (GONZBD-97): the same corpus, provider settings, connection allowance, storage and container limits for each client, one run per client in turn, repeated and alternated. Every figure here is a measurement from the raw per-run JSON files in [`results/2026-12-16-arm64-emmc-r1/`](results/2026-12-16-arm64-emmc-r1/); the method is described below and nothing in this directory is a claim beyond those measurements.
 
+Other result sets, measured on other machines and storage and reported on their own pages; they do not replace this report:
+
+- [Benchmarks on real storage: gonzbd, SABnzbd and NZBGet on a ZFS pool of hard disks](real-storage.md)
+
 > **Read this first.** The provider is a synthetic NNTP server (`internal/nntptest`) in a container on the same host, not real Usenet: no network latency (except where a scenario adds it), no provider throttling, no SSL, no article retention effects. Everything runs on one machine, so the clients, the provider and the meter share CPU, memory bandwidth and storage. The figures describe how the three programs behave on this corpus on this host. They do not predict a real download, and a rate of several hundred MB/s says that the client was not limited by the network here, not what a user will see.
 
 ## Run
