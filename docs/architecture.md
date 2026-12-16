@@ -52,7 +52,13 @@ flowchart LR
 - **Process supervision.** The main process kills whole process groups on
   cancel or shutdown and leaves no orphans.
 - **Durability ordering.** A submission is acknowledged only after it is
-  recorded. Download progress is checkpointed at bounded intervals. Output is
+  recorded. Download progress is checkpointed at bounded intervals: the
+  files a checkpoint names are made durable first, then its bitmaps are
+  committed. Up to 15 files are fsynced together; a checkpoint of 16 or more
+  files takes one `syncfs` of the download file system instead (falling back
+  to the fsyncs if that fails), so a job of thousands of files does not pay
+  one log commit per file on a disk where fsync is slow. Extraction and repair
+  never fsync; a same-filesystem publish is a rename. Output is
   published only after processing and validation succeed: an atomic rename on
   one filesystem, staging then validation then publish across filesystems. At
   startup gonzbd reconciles jobs, incomplete files and interrupted worker
