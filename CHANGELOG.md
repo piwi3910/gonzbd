@@ -92,6 +92,10 @@ All notable changes to gonzbd are recorded here. The format follows
   releases its place, now wakes the scheduler at once; the tick stays as a safety net. A queue of
   60 small jobs no longer spends about 12 s on the waits, and each restart of a queue costs only
   the shutdown (a final checkpoint) and start-up of the process.
+- A checkpoint fsyncs the files it covers together (up to 16 at once) instead of one after the
+  other. A job of 2,000 small files paid 2,000 fsyncs in turn at its final checkpoint, which on a
+  file system where an fsync is a log commit (ZFS without a separate log device) is seconds. Every
+  file is still durable before the checkpoint commits, so the durability ordering is unchanged.
 
 ## [0.10.0] - 2026-12-15
 

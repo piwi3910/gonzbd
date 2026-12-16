@@ -2,6 +2,7 @@ package main
 
 import (
 	"bytes"
+	"context"
 	"mime/multipart"
 	"net/http"
 	"net/url"
@@ -221,7 +222,12 @@ func TestQueueOrderByUserSetting(t *testing.T) {
 	if code := f.admin.json("PUT", "/api/v1/queue/order", map[string]any{"owner_order": "users"}, &pol); code != http.StatusOK || pol.OwnerOrder != "users" {
 		t.Fatalf("setting users = %d %+v", code, pol)
 	}
-	// A queued job of each user, behind a held one: the order is shown, with the reason.
+	// A queued job of each user, behind a held one: the order is shown, with the reason. The
+	// engine starts no job meanwhile: it starts a queued job the moment it is queued, and the
+	// order is shown for queued jobs only.
+	if err := f.app.engine.Quiesce(context.Background()); err != nil {
+		t.Fatal(err)
+	}
 	a, b := submitQueued(t, f.alice, "AliceTurn", 52), submitQueued(t, f.bob, "BobTurn", 53)
 	f.admin.json("PUT", "/api/v1/quotas/"+strconv.FormatInt(f.aliceID, 10), map[string]any{"bytes": 1000}, nil)
 	f.app.quota.tracker.Count(f.aliceID, 5000)

@@ -310,10 +310,8 @@ func (r *jobRun) flush(ctx context.Context) error {
 }
 
 func (r *jobRun) writeCheckpoints(ctx context.Context, rows []ckptRow) error {
-	for _, c := range rows {
-		if err := c.validate.sync(r.e.o.SyncFile); err != nil {
-			return fmt.Errorf("sync %s: %w", c.name, err)
-		}
+	if err := r.syncRows(rows); err != nil {
+		return err
 	}
 	now := time.Now().UTC().Format(time.RFC3339Nano)
 	return r.e.o.Store.Tx(ctx, func(tx *sql.Tx) error {
@@ -330,6 +328,55 @@ func (r *jobRun) writeCheckpoints(ctx context.Context, rows []ckptRow) error {
 		}
 		return nil
 	})
+}
+
+// syncFanout bounds the fsyncs of one checkpoint that are in flight together.
+const syncFanout = 16
+
+// syncRows fsyncs the files of rows. They go out together, not one after the
+// other: on a file system whose fsync is a log commit (ZFS without a separate
+// log device, a network share) a thousand files fsynced in turn cost a thousand
+// commits, while fsyncs in flight together share them. Every file is durable
+// when it returns, which is what a committed bitmap relies on.
+func (r *jobRun) syncRows(rows []ckptRow) error {
+	if len(rows) == 1 {
+		c := rows[0]
+		if err := c.validate.sync(r.e.o.SyncFile); err != nil {
+			return fmt.Errorf("sync %s: %w", c.name, err)
+		}
+		return nil
+	}
+	var (
+		wg    sync.WaitGroup
+		mu    sync.Mutex
+		first error
+		next  atomic.Int64
+	)
+	for range min(syncFanout, len(rows)) {
+		wg.Go(func() {
+			for {
+				i := int(next.Add(1)) - 1
+				if i >= len(rows) {
+					return
+				}
+				mu.Lock()
+				stop := first != nil
+				mu.Unlock()
+				if stop {
+					return
+				}
+				if err := rows[i].validate.sync(r.e.o.SyncFile); err != nil {
+					mu.Lock()
+					if first == nil {
+						first = fmt.Errorf("sync %s: %w", rows[i].name, err)
+					}
+					mu.Unlock()
+				}
+			}
+		})
+	}
+	wg.Wait()
+	return first
 }
 
 // countUsage tells the engine's owner usage (the download quota) what this run
