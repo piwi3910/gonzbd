@@ -131,6 +131,9 @@ func Extract(ctx context.Context, archivePath string, o Options) (Result, error)
 	case formatTarZstd:
 		err = extractTar(ctx, archivePath, tarZstd, &o, s)
 	}
+	if s.behind != nil {
+		s.behind.wait()
+	}
 	if err != nil {
 		if !o.KeepOnError {
 			s.rollback()

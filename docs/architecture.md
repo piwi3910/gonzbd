@@ -60,7 +60,9 @@ flowchart LR
   files takes one `syncfs` of the download file system instead (falling back
   to the fsyncs if that fails), so a job of thousands of files does not pay
   one log commit per file on a disk where fsync is slow. Extraction and repair
-  write through the page cache and never fsync themselves. Output is
+  write through the page cache; the only fsync they issue is a best-effort one
+  of each extracted entry of 8 MiB or more while the next entry is extracted,
+  so publishing finds most of the output on disk already. Output is
   published only after processing and validation succeed, and only after it is
   durable: publish first syncs every file of the output together (one `syncfs`
   for 16 or more files, concurrent fsyncs otherwise) and each directory once,

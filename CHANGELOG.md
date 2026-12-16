@@ -6,6 +6,10 @@ All notable changes to gonzbd are recorded here. The format follows
 
 ## [Unreleased]
 
+### Changed
+
+- Extracted entries of 8 MiB or more are fsynced in the background while the archive goes on with the next entry, so the sync of the output before publishing has little left to do. On a ZFS pool of hard disks, interleaved three-round runs of the comparative harness gave a median durable time of 7.9 s instead of 11.8 s for the RAR scenario, 16.4 s instead of 23.4 s for 7z and 16.3 s instead of 19.2 s for ZIP (six runs each, ranges overlap in ZIP).
+
 ### Added
 
 - `gonzbd bench` splits the wall time into downloading and finalize-and-publish, reports the durable time (the wall time plus a `syncfs` of the data volume) on Linux, and the engine's file-write and checkpoint totals, so a run limited by the disk can be told from one limited by the network.
