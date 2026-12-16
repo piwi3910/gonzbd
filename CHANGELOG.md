@@ -100,7 +100,6 @@ All notable changes to gonzbd are recorded here. The format follows
   connections that doubled every 3 s, so a download lasting seconds no longer spends its first
   seconds below the speed the server allows; the tuner trims a count the goodput does not need,
   as before (fallback servers still start at 2 and are raised when the primaries lack articles).
-  A job that is queued starts at once instead of at the next 250 ms poll of the scheduler.
 - The pipeline depth of a server added without one is 8 requests per connection (it was 1; the
   Add server form proposes 8). Bytes in flight are connections x depth x article size, so on a
   provider that is not next door the depth sets the speed (`BenchmarkHighLatencyDepth`, 80 ms:
