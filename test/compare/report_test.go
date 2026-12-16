@@ -67,7 +67,11 @@ func TestBenchmarkReportComplete(t *testing.T) {
 		t.Fatalf("report: %v", err)
 	}
 	notes, _ := os.ReadFile(filepath.Join(bench, "notes.md")) //nolint:gosec // repository file
-	if want := results.Render(runs, dir, string(notes)); !results.Same(string(readme), want) {
+	mainPage, err := results.MainPage(filepath.Join(bench, "results"))
+	if err != nil {
+		t.Fatal(err)
+	}
+	if want := results.RenderPage(runs, dir, string(notes), mainPage); !results.Same(string(readme), want) {
 		t.Error("docs/benchmarks/README.md does not match the raw results; regenerate it with `go run ./test/compare/cmd/report`")
 	}
 	// the charts are drawn from the same raw data: the committed SVG files
@@ -96,6 +100,97 @@ func TestBenchmarkReportComplete(t *testing.T) {
 		if !strings.Contains(string(readme), "`"+s.ID+"`") && !strings.Contains(string(readme), "id=\""+s.ID+"\"") {
 			t.Errorf("report does not mention scenario %s", s.ID)
 		}
+	}
+}
+
+// TestSecondarySetsReported: every result set with a SET file (for example a
+// run on real storage) is complete for the scenarios it did not omit, has its
+// own page and charts that are exactly what the generator makes of the raw
+// data, and is linked from README.md, which keeps reporting the main set.
+func TestSecondarySetsReported(t *testing.T) {
+	bench := filepath.Join(repoRoot(t), "docs", "benchmarks")
+	dirs, sets, err := results.SecondarySets(filepath.Join(bench, "results"))
+	if err != nil {
+		t.Fatal(err)
+	}
+	readme, _ := os.ReadFile(filepath.Join(bench, "README.md")) //nolint:gosec // repository file
+	mainDir, _ := results.LatestDir(filepath.Join(bench, "results"))
+	for i, dir := range dirs {
+		set := sets[i]
+		if dir == mainDir {
+			t.Errorf("%s is a secondary set but the main report is built from it", dir)
+		}
+		runs, err := results.LoadDir(dir)
+		if err != nil || len(runs) == 0 {
+			t.Errorf("%s: no runs: %v", dir, err)
+			continue
+		}
+		for _, r := range runs {
+			if err := r.Validate(); err != nil {
+				t.Errorf("%s: %v", r.File(), err)
+			}
+		}
+		if missing := results.Missing(runs, set.Omit...); len(missing) > 0 {
+			t.Errorf("%s: no result for %s", dir, strings.Join(missing, ", "))
+		}
+		count := map[string]int{}
+		for _, r := range runs {
+			count[r.Scenario+"/"+r.Client]++
+		}
+		for k, n := range count {
+			if n < minRuns {
+				t.Errorf("%s: %s has %d run(s), want at least %d", dir, k, n, minRuns)
+			}
+		}
+		page, err := os.ReadFile(filepath.Join(bench, set.Page)) //nolint:gosec // repository file
+		if err != nil {
+			t.Errorf("%s: %v", set.Page, err)
+			continue
+		}
+		notes, _ := os.ReadFile(filepath.Join(bench, set.Notes)) //nolint:gosec // repository file
+		p := results.SetPage(set)
+		if want := results.RenderPage(runs, dir, string(notes), p); !results.Same(string(page), want) {
+			t.Errorf("docs/benchmarks/%s does not match the raw results; regenerate it with `go run ./test/compare/cmd/report`", set.Page)
+		}
+		for _, ch := range results.Charts(runs) {
+			have, err := os.ReadFile(filepath.Join(bench, p.ChartDir, ch.File)) //nolint:gosec // repository file
+			if err != nil || string(have) != ch.SVG {
+				t.Errorf("%s/%s is missing or does not match the raw results; regenerate with `go run ./test/compare/cmd/report`", p.ChartDir, ch.File)
+			}
+		}
+		if !strings.Contains(string(readme), "]("+set.Page+")") {
+			t.Errorf("docs/benchmarks/README.md does not link %s", set.Page)
+		}
+		for _, o := range set.Omit {
+			if _, ok := count[o+"/gonzbd"]; ok {
+				t.Errorf("%s: scenario %s is listed as omitted but has results", dir, o)
+			}
+		}
+	}
+}
+
+// TestSetFileIsSecondary: a directory with a SET file never counts as the
+// newest main set, even when its name sorts last.
+func TestSetFileIsSecondary(t *testing.T) {
+	root := t.TempDir()
+	for _, d := range []string{"2026-01-01-main", "2026-02-01-other"} {
+		if err := os.Mkdir(filepath.Join(root, d), 0o750); err != nil {
+			t.Fatal(err)
+		}
+	}
+	if err := os.WriteFile(filepath.Join(root, "2026-02-01-other", "SET"), []byte("page: other.md\nomit: a, b\n"), 0o600); err != nil {
+		t.Fatal(err)
+	}
+	got, err := results.LatestDir(root)
+	if err != nil || filepath.Base(got) != "2026-01-01-main" {
+		t.Fatalf("LatestDir = %q, %v; want the directory without a SET file", got, err)
+	}
+	s, ok := results.ReadSet(filepath.Join(root, "2026-02-01-other"))
+	if !ok || s.Page != "other.md" || s.Notes != "other-notes.md" || len(s.Omit) != 2 || s.Omit[1] != "b" {
+		t.Fatalf("ReadSet = %+v, %v", s, ok)
+	}
+	if _, ok := results.ReadSet(filepath.Join(root, "2026-01-01-main")); ok {
+		t.Fatal("a directory without a SET file read as a secondary set")
 	}
 }
 

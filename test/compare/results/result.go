@@ -338,7 +338,8 @@ func contains(list []string, s string) bool {
 }
 
 // LatestDir returns the newest dated directory under root (names sort as
-// dates), or "" when there is none.
+// dates), or "" when there is none. A directory with a SET file is a secondary
+// set with its own page and is not the main one.
 func LatestDir(root string) (string, error) {
 	ents, err := os.ReadDir(root)
 	if err != nil {
@@ -347,6 +348,9 @@ func LatestDir(root string) (string, error) {
 	var names []string
 	for _, e := range ents {
 		if e.IsDir() && !strings.HasPrefix(e.Name(), ".") {
+			if _, ok := ReadSet(filepath.Join(root, e.Name())); ok {
+				continue
+			}
 			names = append(names, e.Name())
 		}
 	}
@@ -355,6 +359,76 @@ func LatestDir(root string) (string, error) {
 	}
 	sort.Strings(names)
 	return filepath.Join(root, names[len(names)-1]), nil
+}
+
+// SetInfo describes a secondary result set: a directory of raw runs that is
+// reported on its own page next to the main report, and does not replace it.
+// The directory holds a SET file of "key: value" lines: page (file name under
+// the benchmark directory, required), title, notes (hand-written observations,
+// default <page>-notes.md), intro (one paragraph shown first), omit (scenario
+// ids this set did not run, comma-separated).
+type SetInfo struct {
+	Page, Title, Notes, Intro string
+	Omit                      []string
+}
+
+// ReadSet reads the SET file of dir. ok is false when dir has none (it is a
+// main set) or the file names no page.
+func ReadSet(dir string) (SetInfo, bool) {
+	b, err := os.ReadFile(filepath.Join(dir, "SET")) //nolint:gosec // documentation path
+	if err != nil {
+		return SetInfo{}, false
+	}
+	var s SetInfo
+	for _, l := range strings.Split(string(b), "\n") {
+		k, v, ok := strings.Cut(l, ":")
+		if !ok {
+			continue
+		}
+		v = strings.TrimSpace(v)
+		switch strings.TrimSpace(k) {
+		case "page":
+			s.Page = v
+		case "title":
+			s.Title = v
+		case "notes":
+			s.Notes = v
+		case "intro":
+			s.Intro = v
+		case "omit":
+			for _, o := range strings.Split(v, ",") {
+				if o = strings.TrimSpace(o); o != "" {
+					s.Omit = append(s.Omit, o)
+				}
+			}
+		}
+	}
+	if s.Page == "" {
+		return SetInfo{}, false
+	}
+	if s.Notes == "" {
+		s.Notes = strings.TrimSuffix(s.Page, ".md") + "-notes.md"
+	}
+	return s, true
+}
+
+// SecondarySets returns the directories under root that hold a SET file, with
+// their descriptions, in name order.
+func SecondarySets(root string) (dirs []string, sets []SetInfo, err error) {
+	ents, err := os.ReadDir(root)
+	if err != nil {
+		return nil, nil, err
+	}
+	for _, e := range ents {
+		if !e.IsDir() || strings.HasPrefix(e.Name(), ".") {
+			continue
+		}
+		if s, ok := ReadSet(filepath.Join(root, e.Name())); ok {
+			dirs = append(dirs, filepath.Join(root, e.Name()))
+			sets = append(sets, s)
+		}
+	}
+	return dirs, sets, nil
 }
 
 // LoadDir reads every *.json run in dir, sorted by scenario, client and run.
@@ -393,13 +467,13 @@ func LoadDir(dir string) ([]Run, error) {
 
 // Missing returns "scenario/client" for every combination of the catalogue
 // that has no run in runs.
-func Missing(runs []Run) []string {
+func Missing(runs []Run, omit ...string) []string {
 	have := map[string]bool{}
 	for _, r := range runs {
 		have[r.Scenario+"/"+r.Client] = true
 	}
 	var out []string
-	for _, s := range Applicable(runs) {
+	for _, s := range Applicable(runs, omit...) {
 		for _, c := range Clients {
 			if !have[s.ID+"/"+c] {
 				out = append(out, s.ID+"/"+c)

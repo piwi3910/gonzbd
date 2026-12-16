@@ -757,10 +757,10 @@ func Charts(runs []Run) []Chart {
 }
 
 // chartMarkdown is the README block of a chart: the image, then its caption.
-func chartMarkdown(charts []Chart, id string) string {
+func chartMarkdown(charts []Chart, id, dir string) string {
 	for _, ch := range charts {
 		if ch.ID == id {
-			return fmt.Sprintf("![%s](charts/%s)\n\n*%s*\n\n", ch.Alt, ch.File, ch.Caption)
+			return fmt.Sprintf("![%s](%s/%s)\n\n*%s*\n\n", ch.Alt, dir, ch.File, ch.Caption)
 		}
 	}
 	return ""

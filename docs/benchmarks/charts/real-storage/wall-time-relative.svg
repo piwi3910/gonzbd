@@ -1,0 +1,198 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="830" height="674" viewBox="0 0 830 674" role="img" aria-labelledby="t d">
+<title id="t">Wall time relative to the fastest client in each scenario</title>
+<desc id="d">Dot plot, one row per scenario and one lane per client. Each dot is a client&#39;s median wall time divided by the lowest median of the three clients in that scenario, on a logarithmic axis from 1 times to 64 times; a line shows the minimum to maximum over the runs.</desc>
+<style>text{font-family:system-ui,-apple-system,'Segoe UI',Roboto,Helvetica,Arial,sans-serif}.bg{fill:#fff}.t1{fill:#191919}.t2{fill:#666}.grid{stroke:#e7e7e7}.axis{stroke:#c2c2c2}.base{stroke:#666}.f0{fill:#257de0}.s0{stroke:#257de0}.f1{fill:#f47230}.s1{stroke:#f47230}.f2{fill:#00b894}.s2{stroke:#00b894}@media (prefers-color-scheme:dark){.bg{fill:#191919}.t1{fill:#efefef}.t2{fill:#9c9c9c}.grid{stroke:#303030}.axis{stroke:#474747}.base{stroke:#9c9c9c}.f0{fill:#338ced}.s0{stroke:#338ced}.f1{fill:#e76624}.s1{stroke:#e76624}.f2{fill:#00a888}.s2{stroke:#00a888}}</style>
+<rect width="830" height="674" class="bg"/>
+<text x="16" y="26" font-size="15" font-weight="600" text-anchor="start" class="t1">Wall time relative to the fastest client in each scenario</text>
+<text x="16" y="46" font-size="12" text-anchor="start" class="t2">Median wall time divided by the fastest client&#39;s median in the same scenario; the line is the range over the runs. Log scale.</text>
+<circle cx="24" cy="68" r="7" class="bg"/><circle cx="24" cy="68" r="5" class="f0"/>
+<text x="40" y="72" font-size="12" text-anchor="start" class="t1">gonzbd</text>
+<rect x="106.2" y="61" width="14" height="14" rx="2" class="bg"/><rect x="108.2" y="63" width="10" height="10" rx="1" class="f1"/>
+<text x="129.2" y="72" font-size="12" text-anchor="start" class="t1">sabnzbd</text>
+<polygon points="209.6,59 218.6,68 209.6,77 200.6,68" class="bg"/><polygon points="209.6,61.5 216.1,68 209.6,74.5 203.1,68" class="f2"/>
+<text x="225.6" y="72" font-size="12" text-anchor="start" class="t1">nzbget</text>
+<text x="176" y="96" font-size="12" font-weight="600" text-anchor="start" class="t1"></text>
+<line x1="176" y1="90" x2="176" y2="634" class="grid"/>
+<text x="176" y="650" font-size="11" text-anchor="middle" class="t2"></text>
+<line x1="208.49" y1="90" x2="208.49" y2="634" class="grid"/>
+<text x="208.49" y="650" font-size="11" text-anchor="middle" class="t2">1×</text>
+<line x1="309.41" y1="90" x2="309.41" y2="634" class="grid"/>
+<text x="309.41" y="650" font-size="11" text-anchor="middle" class="t2">2×</text>
+<line x1="410.33" y1="90" x2="410.33" y2="634" class="grid"/>
+<text x="410.33" y="650" font-size="11" text-anchor="middle" class="t2">4×</text>
+<line x1="511.24" y1="90" x2="511.24" y2="634" class="grid"/>
+<text x="511.24" y="650" font-size="11" text-anchor="middle" class="t2">8×</text>
+<line x1="612.16" y1="90" x2="612.16" y2="634" class="grid"/>
+<text x="612.16" y="650" font-size="11" text-anchor="middle" class="t2">16×</text>
+<line x1="713.08" y1="90" x2="713.08" y2="634" class="grid"/>
+<text x="713.08" y="650" font-size="11" text-anchor="middle" class="t2">32×</text>
+<line x1="814" y1="90" x2="814" y2="634" class="grid"/>
+<text x="814" y="650" font-size="11" text-anchor="middle" class="t2">64×</text>
+<line x1="176" y1="90" x2="814" y2="90" class="grid"/>
+<line x1="176" y1="124" x2="814" y2="124" class="grid"/>
+<line x1="176" y1="158" x2="814" y2="158" class="grid"/>
+<line x1="176" y1="192" x2="814" y2="192" class="grid"/>
+<line x1="176" y1="226" x2="814" y2="226" class="grid"/>
+<line x1="176" y1="260" x2="814" y2="260" class="grid"/>
+<line x1="176" y1="294" x2="814" y2="294" class="grid"/>
+<line x1="176" y1="328" x2="814" y2="328" class="grid"/>
+<line x1="176" y1="362" x2="814" y2="362" class="grid"/>
+<line x1="176" y1="396" x2="814" y2="396" class="grid"/>
+<line x1="176" y1="430" x2="814" y2="430" class="grid"/>
+<line x1="176" y1="464" x2="814" y2="464" class="grid"/>
+<line x1="176" y1="498" x2="814" y2="498" class="grid"/>
+<line x1="176" y1="532" x2="814" y2="532" class="grid"/>
+<line x1="176" y1="566" x2="814" y2="566" class="grid"/>
+<line x1="176" y1="600" x2="814" y2="600" class="grid"/>
+<line x1="176" y1="634" x2="814" y2="634" class="grid"/>
+<line x1="208.49" y1="90" x2="208.49" y2="634" class="base"/>
+<line x1="463.83" y1="97" x2="496.99" y2="97" stroke-width="2" stroke-linecap="round" class="s0"/>
+<line x1="207.87" y1="107" x2="208.67" y2="107" stroke-width="2" stroke-linecap="round" class="s1"/>
+<line x1="459.07" y1="117" x2="482" y2="117" stroke-width="2" stroke-linecap="round" class="s2"/>
+<circle cx="476.38" cy="97" r="7" class="bg"/><circle cx="476.38" cy="97" r="5" class="f0"/>
+<text x="488.38" y="101" font-size="11" text-anchor="start" class="t1">6.3×</text>
+<rect x="201.49" y="100" width="14" height="14" rx="2" class="bg"/><rect x="203.49" y="102" width="10" height="10" rx="1" class="f1"/>
+<polygon points="473.89,108 482.89,117 473.89,126 464.89,117" class="bg"/><polygon points="473.89,110.5 480.39,117 473.89,123.5 467.39,117" class="f2"/>
+<text x="485.89" y="121" font-size="11" text-anchor="start" class="t1">6.2×</text>
+<line x1="415.5" y1="131" x2="457.81" y2="131" stroke-width="2" stroke-linecap="round" class="s0"/>
+<line x1="200.14" y1="141" x2="217.9" y2="141" stroke-width="2" stroke-linecap="round" class="s1"/>
+<line x1="386.72" y1="151" x2="450.09" y2="151" stroke-width="2" stroke-linecap="round" class="s2"/>
+<circle cx="453.25" cy="131" r="7" class="bg"/><circle cx="453.25" cy="131" r="5" class="f0"/>
+<text x="465.25" y="135" font-size="11" text-anchor="start" class="t1">5.4×</text>
+<rect x="201.49" y="134" width="14" height="14" rx="2" class="bg"/><rect x="203.49" y="136" width="10" height="10" rx="1" class="f1"/>
+<polygon points="418.16,142 427.16,151 418.16,160 409.16,151" class="bg"/><polygon points="418.16,144.5 424.66,151 418.16,157.5 411.66,151" class="f2"/>
+<text x="430.16" y="155" font-size="11" text-anchor="start" class="t1">4.2×</text>
+<line x1="323.74" y1="165" x2="403.65" y2="165" stroke-width="2" stroke-linecap="round" class="s0"/>
+<line x1="202.28" y1="175" x2="221.14" y2="175" stroke-width="2" stroke-linecap="round" class="s1"/>
+<line x1="728.95" y1="185" x2="742.28" y2="185" stroke-width="2" stroke-linecap="round" class="s2"/>
+<circle cx="385.95" cy="165" r="7" class="bg"/><circle cx="385.95" cy="165" r="5" class="f0"/>
+<text x="397.95" y="169" font-size="11" text-anchor="start" class="t1">3.4×</text>
+<rect x="201.49" y="168" width="14" height="14" rx="2" class="bg"/><rect x="203.49" y="170" width="10" height="10" rx="1" class="f1"/>
+<polygon points="740.06,176 749.06,185 740.06,194 731.06,185" class="bg"/><polygon points="740.06,178.5 746.56,185 740.06,191.5 733.56,185" class="f2"/>
+<text x="752.06" y="189" font-size="11" text-anchor="start" class="t1">38.5×</text>
+<line x1="381.06" y1="199" x2="459.22" y2="199" stroke-width="2" stroke-linecap="round" class="s0"/>
+<line x1="195.97" y1="209" x2="221.11" y2="209" stroke-width="2" stroke-linecap="round" class="s1"/>
+<line x1="470.07" y1="219" x2="512.63" y2="219" stroke-width="2" stroke-linecap="round" class="s2"/>
+<circle cx="436.1" cy="199" r="7" class="bg"/><circle cx="436.1" cy="199" r="5" class="f0"/>
+<text x="448.1" y="203" font-size="11" text-anchor="start" class="t1">4.8×</text>
+<rect x="201.49" y="202" width="14" height="14" rx="2" class="bg"/><rect x="203.49" y="204" width="10" height="10" rx="1" class="f1"/>
+<polygon points="471.56,210 480.56,219 471.56,228 462.56,219" class="bg"/><polygon points="471.56,212.5 478.06,219 471.56,225.5 465.06,219" class="f2"/>
+<text x="483.56" y="223" font-size="11" text-anchor="start" class="t1">6.1×</text>
+<line x1="346.35" y1="233" x2="544.21" y2="233" stroke-width="2" stroke-linecap="round" class="s0"/>
+<line x1="205.3" y1="243" x2="211.75" y2="243" stroke-width="2" stroke-linecap="round" class="s1"/>
+<line x1="412.24" y1="253" x2="471.33" y2="253" stroke-width="2" stroke-linecap="round" class="s2"/>
+<circle cx="426.46" cy="233" r="7" class="bg"/><circle cx="426.46" cy="233" r="5" class="f0"/>
+<text x="438.46" y="237" font-size="11" text-anchor="start" class="t1">4.5×</text>
+<rect x="201.49" y="236" width="14" height="14" rx="2" class="bg"/><rect x="203.49" y="238" width="10" height="10" rx="1" class="f1"/>
+<polygon points="448.99,244 457.99,253 448.99,262 439.99,253" class="bg"/><polygon points="448.99,246.5 455.49,253 448.99,259.5 442.49,253" class="f2"/>
+<text x="460.99" y="257" font-size="11" text-anchor="start" class="t1">5.2×</text>
+<line x1="252.98" y1="267" x2="302.8" y2="267" stroke-width="2" stroke-linecap="round" class="s0"/>
+<line x1="200.47" y1="277" x2="228.03" y2="277" stroke-width="2" stroke-linecap="round" class="s1"/>
+<line x1="321.43" y1="287" x2="355.13" y2="287" stroke-width="2" stroke-linecap="round" class="s2"/>
+<circle cx="276.5" cy="267" r="7" class="bg"/><circle cx="276.5" cy="267" r="5" class="f0"/>
+<rect x="201.49" y="270" width="14" height="14" rx="2" class="bg"/><rect x="203.49" y="272" width="10" height="10" rx="1" class="f1"/>
+<polygon points="352.99,278 361.99,287 352.99,296 343.99,287" class="bg"/><polygon points="352.99,280.5 359.49,287 352.99,293.5 346.49,287" class="f2"/>
+<line x1="289.08" y1="301" x2="314.15" y2="301" stroke-width="2" stroke-linecap="round" class="s0"/>
+<line x1="179.02" y1="311" x2="210.57" y2="311" stroke-width="2" stroke-linecap="round" class="s1"/>
+<line x1="314.57" y1="321" x2="355.3" y2="321" stroke-width="2" stroke-linecap="round" class="s2"/>
+<circle cx="297.92" cy="301" r="7" class="bg"/><circle cx="297.92" cy="301" r="5" class="f0"/>
+<rect x="201.49" y="304" width="14" height="14" rx="2" class="bg"/><rect x="203.49" y="306" width="10" height="10" rx="1" class="f1"/>
+<polygon points="343.95,312 352.95,321 343.95,330 334.95,321" class="bg"/><polygon points="343.95,314.5 350.45,321 343.95,327.5 337.45,321" class="f2"/>
+<line x1="496.05" y1="335" x2="546.11" y2="335" stroke-width="2" stroke-linecap="round" class="s0"/>
+<line x1="204.87" y1="345" x2="227.84" y2="345" stroke-width="2" stroke-linecap="round" class="s1"/>
+<line x1="478.6" y1="355" x2="553.78" y2="355" stroke-width="2" stroke-linecap="round" class="s2"/>
+<circle cx="508.49" cy="335" r="7" class="bg"/><circle cx="508.49" cy="335" r="5" class="f0"/>
+<text x="520.49" y="339" font-size="11" text-anchor="start" class="t1">7.9×</text>
+<rect x="201.49" y="338" width="14" height="14" rx="2" class="bg"/><rect x="203.49" y="340" width="10" height="10" rx="1" class="f1"/>
+<polygon points="530.47,346 539.47,355 530.47,364 521.47,355" class="bg"/><polygon points="530.47,348.5 536.97,355 530.47,361.5 523.97,355" class="f2"/>
+<text x="542.47" y="359" font-size="11" text-anchor="start" class="t1">9.1×</text>
+<line x1="347.43" y1="369" x2="411.34" y2="369" stroke-width="2" stroke-linecap="round" class="s0"/>
+<line x1="203.51" y1="379" x2="210.77" y2="379" stroke-width="2" stroke-linecap="round" class="s1"/>
+<line x1="422.64" y1="389" x2="428.91" y2="389" stroke-width="2" stroke-linecap="round" class="s2"/>
+<circle cx="408.11" cy="369" r="7" class="bg"/><circle cx="408.11" cy="369" r="5" class="f0"/>
+<text x="420.11" y="373" font-size="11" text-anchor="start" class="t1">3.9×</text>
+<rect x="201.49" y="372" width="14" height="14" rx="2" class="bg"/><rect x="203.49" y="374" width="10" height="10" rx="1" class="f1"/>
+<polygon points="423.3,380 432.3,389 423.3,398 414.3,389" class="bg"/><polygon points="423.3,382.5 429.8,389 423.3,395.5 416.8,389" class="f2"/>
+<text x="435.3" y="393" font-size="11" text-anchor="start" class="t1">4.4×</text>
+<line x1="549.84" y1="403" x2="561.39" y2="403" stroke-width="2" stroke-linecap="round" class="s0"/>
+<line x1="207.59" y1="413" x2="213.44" y2="413" stroke-width="2" stroke-linecap="round" class="s1"/>
+<circle cx="560.03" cy="403" r="7" class="bg"/><circle cx="560.03" cy="403" r="5" class="f0"/>
+<text x="572.03" y="407" font-size="11" text-anchor="start" class="t1">11.2×</text>
+<rect x="201.49" y="406" width="14" height="14" rx="2" class="bg"/><rect x="203.49" y="408" width="10" height="10" rx="1" class="f1"/>
+<line x1="501.63" y1="437" x2="536.47" y2="437" stroke-width="2" stroke-linecap="round" class="s0"/>
+<line x1="206.45" y1="447" x2="213.03" y2="447" stroke-width="2" stroke-linecap="round" class="s1"/>
+<line x1="494.55" y1="457" x2="590.49" y2="457" stroke-width="2" stroke-linecap="round" class="s2"/>
+<circle cx="533.89" cy="437" r="7" class="bg"/><circle cx="533.89" cy="437" r="5" class="f0"/>
+<text x="545.89" y="441" font-size="11" text-anchor="start" class="t1">9.3×</text>
+<rect x="201.49" y="440" width="14" height="14" rx="2" class="bg"/><rect x="203.49" y="442" width="10" height="10" rx="1" class="f1"/>
+<polygon points="558.76,448 567.76,457 558.76,466 549.76,457" class="bg"/><polygon points="558.76,450.5 565.26,457 558.76,463.5 552.26,457" class="f2"/>
+<text x="570.76" y="461" font-size="11" text-anchor="start" class="t1">11.1×</text>
+<line x1="450.12" y1="471" x2="523.23" y2="471" stroke-width="2" stroke-linecap="round" class="s0"/>
+<line x1="206.08" y1="481" x2="214.49" y2="481" stroke-width="2" stroke-linecap="round" class="s1"/>
+<line x1="467.54" y1="491" x2="487.92" y2="491" stroke-width="2" stroke-linecap="round" class="s2"/>
+<circle cx="470.58" cy="471" r="7" class="bg"/><circle cx="470.58" cy="471" r="5" class="f0"/>
+<text x="482.58" y="475" font-size="11" text-anchor="start" class="t1">6.1×</text>
+<rect x="201.49" y="474" width="14" height="14" rx="2" class="bg"/><rect x="203.49" y="476" width="10" height="10" rx="1" class="f1"/>
+<polygon points="482.33,482 491.33,491 482.33,500 473.33,491" class="bg"/><polygon points="482.33,484.5 488.83,491 482.33,497.5 475.83,491" class="f2"/>
+<text x="494.33" y="495" font-size="11" text-anchor="start" class="t1">6.6×</text>
+<line x1="194.37" y1="505" x2="244.67" y2="505" stroke-width="2" stroke-linecap="round" class="s0"/>
+<line x1="222.65" y1="515" x2="300.26" y2="515" stroke-width="2" stroke-linecap="round" class="s1"/>
+<line x1="314.95" y1="525" x2="347.74" y2="525" stroke-width="2" stroke-linecap="round" class="s2"/>
+<circle cx="208.49" cy="505" r="7" class="bg"/><circle cx="208.49" cy="505" r="5" class="f0"/>
+<rect x="218.02" y="508" width="14" height="14" rx="2" class="bg"/><rect x="220.02" y="510" width="10" height="10" rx="1" class="f1"/>
+<polygon points="334.89,516 343.89,525 334.89,534 325.89,525" class="bg"/><polygon points="334.89,518.5 341.39,525 334.89,531.5 328.39,525" class="f2"/>
+<line x1="408.95" y1="539" x2="472.69" y2="539" stroke-width="2" stroke-linecap="round" class="s0"/>
+<line x1="206.5" y1="549" x2="211.56" y2="549" stroke-width="2" stroke-linecap="round" class="s1"/>
+<line x1="483.29" y1="559" x2="495.07" y2="559" stroke-width="2" stroke-linecap="round" class="s2"/>
+<circle cx="428.77" cy="539" r="7" class="bg"/><circle cx="428.77" cy="539" r="5" class="f0"/>
+<text x="440.77" y="543" font-size="11" text-anchor="start" class="t1">4.5×</text>
+<rect x="201.49" y="542" width="14" height="14" rx="2" class="bg"/><rect x="203.49" y="544" width="10" height="10" rx="1" class="f1"/>
+<polygon points="488.61,550 497.61,559 488.61,568 479.61,559" class="bg"/><polygon points="488.61,552.5 495.11,559 488.61,565.5 482.11,559" class="f2"/>
+<text x="500.61" y="563" font-size="11" text-anchor="start" class="t1">6.8×</text>
+<line x1="162.06" y1="573" x2="234.38" y2="573" stroke-width="2" stroke-linecap="round" class="s0"/>
+<line x1="215.11" y1="583" x2="265.76" y2="583" stroke-width="2" stroke-linecap="round" class="s1"/>
+<line x1="224.66" y1="593" x2="255.56" y2="593" stroke-width="2" stroke-linecap="round" class="s2"/>
+<circle cx="208.49" cy="573" r="7" class="bg"/><circle cx="208.49" cy="573" r="5" class="f0"/>
+<rect x="241.67" y="576" width="14" height="14" rx="2" class="bg"/><rect x="243.67" y="578" width="10" height="10" rx="1" class="f1"/>
+<polygon points="250.44,584 259.44,593 250.44,602 241.44,593" class="bg"/><polygon points="250.44,586.5 256.94,593 250.44,599.5 243.94,593" class="f2"/>
+<line x1="216.23" y1="607" x2="223.05" y2="607" stroke-width="2" stroke-linecap="round" class="s0"/>
+<line x1="167.89" y1="617" x2="251.09" y2="617" stroke-width="2" stroke-linecap="round" class="s1"/>
+<line x1="420.62" y1="627" x2="450.73" y2="627" stroke-width="2" stroke-linecap="round" class="s2"/>
+<circle cx="219.68" cy="607" r="7" class="bg"/><circle cx="219.68" cy="607" r="5" class="f0"/>
+<rect x="201.49" y="610" width="14" height="14" rx="2" class="bg"/><rect x="203.49" y="612" width="10" height="10" rx="1" class="f1"/>
+<polygon points="428.59,618 437.59,627 428.59,636 419.59,627" class="bg"/><polygon points="428.59,620.5 435.09,627 428.59,633.5 422.09,627" class="f2"/>
+<text x="440.59" y="631" font-size="11" text-anchor="start" class="t1">4.5×</text>
+<text x="208.49" y="664" font-size="11" text-anchor="middle" class="t2">1× = the fastest client&#39;s median in that scenario</text>
+<text x="166" y="106" font-size="12" text-anchor="end" class="t1">healthy</text>
+<text x="166" y="119" font-size="10" text-anchor="end" class="t2">fastest 2.4 s</text>
+<text x="166" y="140" font-size="12" text-anchor="end" class="t1">large-file</text>
+<text x="166" y="153" font-size="10" text-anchor="end" class="t2">fastest 4.8 s</text>
+<text x="166" y="174" font-size="12" text-anchor="end" class="t1">many-small</text>
+<text x="166" y="187" font-size="10" text-anchor="end" class="t2">fastest 3.3 s</text>
+<text x="166" y="208" font-size="12" text-anchor="end" class="t1">missing-fallback</text>
+<text x="166" y="221" font-size="10" text-anchor="end" class="t2">fastest 1.7 s</text>
+<text x="166" y="242" font-size="12" text-anchor="end" class="t1">par2-repair</text>
+<text x="166" y="255" font-size="10" text-anchor="end" class="t2">fastest 2.6 s</text>
+<text x="166" y="276" font-size="12" text-anchor="end" class="t1">rar-extract</text>
+<text x="166" y="289" font-size="10" text-anchor="end" class="t2">fastest 4.8 s</text>
+<text x="166" y="310" font-size="12" text-anchor="end" class="t1">obfuscated-rar</text>
+<text x="166" y="323" font-size="10" text-anchor="end" class="t2">fastest 4.8 s</text>
+<text x="166" y="344" font-size="12" text-anchor="end" class="t1">par2-verify</text>
+<text x="166" y="357" font-size="10" text-anchor="end" class="t2">fastest 1.2 s</text>
+<text x="166" y="378" font-size="12" text-anchor="end" class="t1">par2-repair-heavy</text>
+<text x="166" y="391" font-size="10" text-anchor="end" class="t2">fastest 7.8 s</text>
+<text x="166" y="412" font-size="12" text-anchor="end" class="t1">zip-extract</text>
+<text x="166" y="425" font-size="10" text-anchor="end" class="t2">fastest 2.6 s</text>
+<text x="166" y="446" font-size="12" text-anchor="end" class="t1">7z-extract</text>
+<text x="166" y="459" font-size="10" text-anchor="end" class="t2">fastest 2.1 s</text>
+<text x="166" y="480" font-size="12" text-anchor="end" class="t1">multi-provider</text>
+<text x="166" y="493" font-size="10" text-anchor="end" class="t2">fastest 2.4 s</text>
+<text x="166" y="514" font-size="12" text-anchor="end" class="t1">high-latency</text>
+<text x="166" y="527" font-size="10" text-anchor="end" class="t2">fastest 5.5 s</text>
+<text x="166" y="548" font-size="12" text-anchor="end" class="t1">constrained</text>
+<text x="166" y="561" font-size="10" text-anchor="end" class="t2">fastest 2.2 s</text>
+<text x="166" y="582" font-size="12" text-anchor="end" class="t1">concurrent</text>
+<text x="166" y="595" font-size="10" text-anchor="end" class="t2">fastest 13.9 s</text>
+<text x="166" y="616" font-size="12" text-anchor="end" class="t1">queue-restarts</text>
+<text x="166" y="629" font-size="10" text-anchor="end" class="t2">fastest 32.6 s</text>
+</svg>
