@@ -413,7 +413,7 @@ address served what.
 
 **Provider hours.** From the hourly statistics of the last 4 weeks gonzbd marks
 the weekdays and hours (in the schedule's time zone) in which a server is
-clearly slower or fails more. Per server the mode is **Off**, **Suggest only**
+clearly below its usual transfer rate or fails more. Per server the mode is **Off**, **Suggest only**
 (the default: the map is shown, nothing changes) or **Apply** (in a bad hour the
 server drops in priority for new articles, or is held when you allow that; a
 server is never held when no other server could take its articles). The server's
