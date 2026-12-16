@@ -154,9 +154,9 @@ func Repair(set *Set, dir string, report *Report, gf GF16, o RepairOptions) (err
 			continue
 		}
 		fr := &report.Files[fi]
-		if inPlace && fr.Found && !fr.Renamed && fr.Path == filepath.Join(outDir, f.Name) && f.Slices != nil {
-			out, err := os.OpenFile(fr.Path, os.O_WRONLY, 0) //nolint:gosec // name validated by safeName
-			if err == nil {
+		if inPlace && fr.Found && !fr.Renamed && fr.Path == filepath.Join(outDir, f.Name) && f.Slices != nil &&
+			noSliceChecksGood(fr.Path, f, ss, inputs, fi) {
+			if out := openMend(fr.Path); out != nil {
 				if err := out.Truncate(f.Length); err != nil {
 					_ = out.Close()
 					return err
@@ -229,6 +229,9 @@ func Repair(set *Set, dir string, report *Report, gf GF16, o RepairOptions) (err
 		if outs[fi] == nil {
 			continue
 		}
+		if err := outs[fi].Sync(); err != nil { // before the stage is recorded done
+			return err
+		}
 		if err := outs[fi].Close(); err != nil {
 			return err
 		}
@@ -254,10 +257,33 @@ func Repair(set *Set, dir string, report *Report, gf GF16, o RepairOptions) (err
 	// The slices written into mended files are read back from disk and checked
 	// against the set's MD5 and CRC32 (the other slices were verified before).
 	var mended []int // indices into inputs
+	hasBad := make([]bool, len(files))
 	for _, bi := range bad {
 		if patch[inputs[bi].fi] {
 			mended = append(mended, bi)
+			hasBad[inputs[bi].fi] = true
 		}
+	}
+	// A mended file with no rebuilt slice only had its length put right: that
+	// has no slice to check, so the whole file is.
+	var lengthOnly []int
+	for fi := range files {
+		if patch[fi] && !hasBad[fi] {
+			lengthOnly = append(lengthOnly, fi)
+		}
+	}
+	if err := parallelDo(len(lengthOnly), threads, func(n int) error {
+		fi := lengthOnly[n]
+		ok, err := fileMD5Matches(filepath.Join(outDir, files[fi].Name), files[fi])
+		if err != nil {
+			return err
+		}
+		if !ok {
+			return fmt.Errorf("par2: %q does not match its MD5 after its length was put right", files[fi].Name)
+		}
+		return nil
+	}); err != nil {
+		return err
 	}
 	if err := parallelDo(len(mended), threads, func(n int) error {
 		in := &inputs[mended[n]]
@@ -649,4 +675,27 @@ func (rc *repairCtx) runRange(off, a, b int64, wb *workerBuf) error {
 		}
 	}
 	return nil
+}
+
+// noSliceChecksGood reports whether no slice of the file that is to be rebuilt
+// currently matches its checksums: a file whose slice is in fact good (the
+// report was about other bytes) is not written in place.
+func noSliceChecksGood(path string, f *File, ss int64, inputs []input, fi int) bool {
+	fh, err := os.Open(path) //nolint:gosec // name validated by safeName
+	if err != nil {
+		return false
+	}
+	defer func() { _ = fh.Close() }()
+	buf := make([]byte, min(ss, verifyChunk))
+	for i := range inputs {
+		in := &inputs[i]
+		if in.fi != fi || !in.bad {
+			continue
+		}
+		st, err := checkSlice(fh, buf, in.start, in.real, ss, f.Slices[in.start/ss])
+		if err != nil || st == SliceGood {
+			return false
+		}
+	}
+	return true
 }

@@ -9,6 +9,7 @@ import (
 	"math/rand/v2"
 	"os"
 	"path/filepath"
+	"sync"
 	"sync/atomic"
 	"testing"
 	"time"
@@ -177,4 +178,65 @@ func TestSinkCountsBegunEntriesAgainstMaxFiles(t *testing.T) {
 	}
 	p1.abort()
 	p3.abort()
+}
+
+// TestSinkRefusesDirectoryOverOpenFile: an entry whose file is begun but not
+// finished is a file for the entries that follow, so a directory entry or an
+// entry below its name is rejected (as it was when entries were copied one at a
+// time) and the file's commit does not fail.
+// Fails if: a directory is created where a file entry is still being written.
+func TestSinkRefusesDirectoryOverOpenFile(t *testing.T) {
+	s := newSink(t.TempDir(), &Options{})
+	p, err := s.begin("a", false, time.Time{})
+	if err != nil || p == nil {
+		t.Fatalf("begin a: %v", err)
+	}
+	q, err := s.begin("a/b", false, time.Time{})
+	if q != nil || err != nil || len(s.rejected) != 1 {
+		t.Fatalf("a/b under the open file a: %v %v %+v", q, err, s.rejected)
+	}
+	s.mkdirEntry("a/")
+	if len(s.rejected) != 2 {
+		t.Fatalf("directory a/ over the open file a: %+v", s.rejected)
+	}
+	_, _ = p.Write([]byte("x"))
+	if err := p.commit(); err != nil {
+		t.Fatalf("commit of a: %v", err)
+	}
+}
+
+// TestSinkMaxBytesReservesBeforeWriting: two entries writing at the same time
+// cannot both pass the check and together exceed MaxBytes.
+// Fails if: the written bytes exceed the limit.
+func TestSinkMaxBytesReservesBeforeWriting(t *testing.T) {
+	for round := range 200 {
+		s := newSink(t.TempDir(), &Options{MaxBytes: 2500})
+		var ps []*pending
+		for _, n := range []string{"a", "b", "c", "d"} {
+			p, err := s.begin(n, false, time.Time{})
+			if err != nil || p == nil {
+				t.Fatal(err)
+			}
+			ps = append(ps, p)
+		}
+		start := make(chan struct{})
+		var wg sync.WaitGroup
+		for _, p := range ps {
+			wg.Add(1)
+			go func() {
+				defer wg.Done()
+				<-start
+				_, _ = p.Write(make([]byte, 1000))
+			}()
+		}
+		close(start)
+		wg.Wait()
+		var total int64
+		for _, p := range ps {
+			total += p.n
+		}
+		if total > 2500 || s.written.Load() != total {
+			t.Fatalf("round %d: entries hold %d bytes (counted %d) against a limit of 2500", round, total, s.written.Load())
+		}
+	}
 }

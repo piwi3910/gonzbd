@@ -1,6 +1,7 @@
 package par2
 
 import (
+	"bytes"
 	"math/rand/v2"
 	"os"
 	"path/filepath"
@@ -199,4 +200,168 @@ func TestRepairMendsDamagedFilesInPlace(t *testing.T) {
 	if err := Repair(set, c.dir, rep, brokenGF16{}, RepairOptions{}); err == nil {
 		t.Fatal("a wrongly rebuilt slice was accepted")
 	}
+}
+
+// TestParseFilesDropsDeterministically: when the files of a set together keep
+// more metadata than the limit, the files after those that fit are left out, in
+// path order, however the concurrent scans finish.
+// Fails if: the packets that are dropped differ between parses.
+func TestParseFilesDropsDeterministically(t *testing.T) {
+	c := makeCorpus(t, 3, 9*testSlice, 4*testSlice)
+	pars := c.create(t, CreateOptions{SliceSize: testSlice, RecoveryBlocks: 12, Volumes: 4})
+	full, err := ParseFiles(pars...)
+	if err != nil {
+		t.Fatal(err)
+	}
+	old := maxRetained
+	defer func() { maxRetained = old }()
+	maxRetained = 64 * 14 // the recovery packets of about two volumes
+	var first []uint32
+	for i := range 20 {
+		set, err := ParseFiles(pars...)
+		if err != nil {
+			t.Skipf("limit left no usable set: %v", err)
+		}
+		exps := set.Exponents()
+		if i == 0 {
+			first = exps
+			if len(exps) >= len(full.Exponents()) {
+				t.Fatalf("limit did not drop anything: %d of %d", len(exps), len(full.Exponents()))
+			}
+			continue
+		}
+		if !reflect.DeepEqual(exps, first) {
+			t.Fatalf("parse %d kept %v, first kept %v", i, exps, first)
+		}
+	}
+}
+
+// mendSet builds a set of two files with fileA damaged in slices 2 and 5.
+func mendSet(t *testing.T) (*corpus, *Set) {
+	t.Helper()
+	c := makeCorpus(t, 11, 8*testSlice+20, 4*testSlice)
+	pars := c.create(t, CreateOptions{SliceSize: testSlice, RecoveryBlocks: 6})
+	set, err := ParseFiles(pars...)
+	if err != nil {
+		t.Fatal(err)
+	}
+	mutate(t, filepath.Join(c.dir, "fileA.bin"), func(b []byte) []byte { b[2*testSlice+1] ^= 1; b[5*testSlice+1] ^= 1; return b })
+	return c, set
+}
+
+// TestRepairNeverWritesThroughLinks: a damaged file that has another name (a
+// hard link in a published folder) or is a symbolic link is rebuilt in a
+// temporary file and renamed over, so the other name keeps the bytes it had.
+// Fails if: the bytes behind the other link change.
+func TestRepairNeverWritesThroughLinks(t *testing.T) {
+	for _, kind := range []string{"hardlink", "symlink"} {
+		t.Run(kind, func(t *testing.T) {
+			c, set := mendSet(t)
+			other := filepath.Join(t.TempDir(), "other")
+			victim := filepath.Join(c.dir, "fileA.bin")
+			rep, err := Verify(set, c.dir)
+			if err != nil || rep.BadBlocks() != 2 {
+				t.Fatalf("setup: %v %+v", err, rep)
+			}
+			if kind == "hardlink" {
+				must(t, os.Link(victim, other))
+			} else { // the file is swapped for a link to another file after the check
+				b, _ := os.ReadFile(victim) //nolint:gosec // test
+				must(t, os.WriteFile(other, b, 0o600))
+				must(t, os.Remove(victim))
+				must(t, os.Symlink(other, victim))
+			}
+			before, _ := os.ReadFile(other) //nolint:gosec // test
+			must(t, Repair(set, c.dir, rep, ReferenceGF16, RepairOptions{}))
+			assertRestored(t, c)
+			after, _ := os.ReadFile(other) //nolint:gosec // test
+			if !bytes.Equal(before, after) {
+				t.Fatal("the file behind the other link was written to")
+			}
+		})
+	}
+}
+
+// TestRepairKeepsSlicesThatCheckGood: when the report calls a slice bad that
+// in fact matches its checksums, the file is not written in place, so a report
+// about other bytes cannot overwrite good data.
+// Fails if: the file is mended in place (same inode) in spite of that.
+func TestRepairKeepsSlicesThatCheckGood(t *testing.T) {
+	c, set := mendSet(t)
+	victim := filepath.Join(c.dir, "fileA.bin")
+	before, _ := os.Stat(victim)
+	rep, err := Verify(set, c.dir)
+	if err != nil {
+		t.Fatal(err)
+	}
+	fileReport(rep, "fileA.bin").Slices[1] = SliceDamaged // slice 1 is intact
+	must(t, Repair(set, c.dir, rep, ReferenceGF16, RepairOptions{}))
+	assertRestored(t, c)
+	after, _ := os.Stat(victim)
+	if os.SameFile(before, after) {
+		t.Fatal("a file with a slice that checks good was mended in place")
+	}
+}
+
+// TestRepairChecksFileWhenOnlyLengthIsFixed: a file the report calls intact in
+// every slice but whose length is wrong is truncated and then checked by its
+// MD5, so a report that does not match the bytes fails the repair.
+// Fails if: such a file is accepted without the check.
+func TestRepairChecksFileWhenOnlyLengthIsFixed(t *testing.T) {
+	c, set := mendSet(t)
+	mutate(t, filepath.Join(c.dir, "fileA.bin"), func(b []byte) []byte { return append(b, 1, 2, 3) })
+	rep, err := Verify(set, c.dir)
+	if err != nil {
+		t.Fatal(err)
+	}
+	fr := fileReport(rep, "fileA.bin")
+	for i := range fr.Slices {
+		fr.Slices[i] = SliceGood // a forged report: slices 2 and 5 are damaged
+	}
+	fr.Intact = false
+	if err := Repair(set, c.dir, rep, ReferenceGF16, RepairOptions{}); err == nil {
+		t.Fatal("a file whose length was put right but whose bytes are wrong was accepted")
+	}
+}
+
+// TestVerifyHintRefusesOtherSets: a report is used only for the set, slice
+// size, file name, length and on-disk file it is about; anything else makes
+// VerifyHint check the files itself and so report the damage.
+// Fails if: a report that claims every slice good is trusted for a file it is
+// not about.
+func TestVerifyHintRefusesOtherSets(t *testing.T) {
+	c, set := mendSet(t)
+	in := NewInline(set)
+	for _, n := range c.names {
+		must(t, in.FeedByName(n, 0, c.data[n])) // the clean data: every slice good
+	}
+	good := in.Result()
+	rep, err := VerifyHint(set, c.dir, &good, nil)
+	if err != nil || rep.Good != 13 {
+		t.Fatalf("a report about this set is trusted: %v %+v", err, rep)
+	}
+	for name, mod := range map[string]func(r *InlineReport){
+		"set id":     func(r *InlineReport) { r.SetID[0] ^= 1 },
+		"slice size": func(r *InlineReport) { r.SliceSize *= 2 },
+		"length":     func(r *InlineReport) { r.Files[0].Length++ },
+		"disk name":  func(r *InlineReport) { r.Files[0].Disk = "other.bin" },
+		"disk size":  func(r *InlineReport) { r.Files[0].Size = 7 },
+	} {
+		h := good
+		h.Files = append([]InlineFileReport(nil), good.Files...)
+		mod(&h)
+		rep, err := VerifyHint(set, c.dir, &h, nil)
+		if err != nil || rep.BadBlocks() != 2 {
+			t.Fatalf("%s: the damage was not found: %v %+v", name, err, rep)
+		}
+	}
+}
+
+func fileReport(r *Report, name string) *FileReport {
+	for i := range r.Files {
+		if r.Files[i].Name == name {
+			return &r.Files[i]
+		}
+	}
+	panic("no such file " + name)
 }

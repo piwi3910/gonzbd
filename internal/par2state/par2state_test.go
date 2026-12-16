@@ -7,6 +7,7 @@ import (
 	"testing"
 
 	"github.com/piwi3910/gonzbd/internal/job"
+	"github.com/piwi3910/gonzbd/internal/par2"
 	"github.com/piwi3910/gonzbd/internal/store"
 )
 
@@ -45,5 +46,43 @@ func TestSaveLoad(t *testing.T) {
 	}
 	if got.Healthy() {
 		t.Fatal("state with bad blocks reported healthy")
+	}
+}
+
+// TestSaveWithoutInlineForgetsTheReport: a state saved without a report
+// replaces the one saved with it, and TakeInline hands a report out once.
+// Fails if: a stale report survives a later Save, or is handed out twice.
+func TestSaveWithoutInlineForgetsTheReport(t *testing.T) {
+	ctx := context.Background()
+	st, err := store.Open(ctx, filepath.Join(t.TempDir(), "t.db"))
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer func() { _ = st.Close() }()
+	mk := func(name string) string {
+		j, err := job.NewRepo(st).Create(ctx, job.NewJob{Name: name, NZB: []byte("<nzb/>")})
+		if err != nil {
+			t.Fatal(err)
+		}
+		return j.ID
+	}
+	r := NewRepo(st)
+	jID, kID := mk("j"), mk("k")
+	rep := &par2.InlineReport{SliceSize: 4}
+	if err := r.Save(ctx, jID, State{HasPar2: true, Inline: rep}); err != nil {
+		t.Fatal(err)
+	}
+	if st, _ := r.Load(ctx, jID); st.Inline != rep {
+		t.Fatal("the report is not kept")
+	}
+	if err := r.Save(ctx, jID, State{HasPar2: true}); err != nil {
+		t.Fatal(err)
+	}
+	if st, _ := r.Load(ctx, jID); st.Inline != nil {
+		t.Fatal("a stale report survived a Save without one")
+	}
+	_ = r.Save(ctx, kID, State{HasPar2: true, Inline: rep})
+	if r.TakeInline(kID) != rep || r.TakeInline(kID) != nil {
+		t.Fatal("TakeInline must hand the report out once")
 	}
 }

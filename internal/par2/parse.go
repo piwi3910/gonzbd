@@ -13,7 +13,6 @@ import (
 	"runtime"
 	"sort"
 	"strings"
-	"sync/atomic"
 )
 
 // Packet type tags (16 bytes each) and framing constants.
@@ -37,7 +36,6 @@ const (
 	maxIFSCBody     = 16 << 20
 	maxCreatorBody  = 4096
 	maxUnknownBody  = 16 << 20
-	maxRetained     = 64 << 20 // bytes of parsed metadata kept across packets
 	maxStreamBuffer = 64 << 20 // Parse(io.Reader) buffers at most this much
 	maxExponent     = gfOrder  // exponents are < 65535
 )
@@ -180,18 +178,20 @@ type builder struct {
 	ifscs    []ifscPkt
 	recs     []recPkt
 	creators []creatorPkt
-	// retained counts the bytes of metadata kept, shared by the builders that
-	// scan the files of one set at the same time.
-	retained *atomic.Int64
+	retained int64 // bytes of metadata kept so far
 }
 
-func newBuilder() *builder { return &builder{retained: new(atomic.Int64)} }
+// maxRetained bounds the bytes of parsed metadata kept across packets (a variable
+// so a test can shrink it).
+var maxRetained int64 = 64 << 20
+
+func newBuilder() *builder { return &builder{} }
 
 func (b *builder) retain(n int64) bool {
-	if b.retained.Add(n) > maxRetained {
-		b.retained.Add(-n)
+	if b.retained+n > maxRetained {
 		return false
 	}
+	b.retained += n
 	return true
 }
 
@@ -220,17 +220,22 @@ func Parse(r io.Reader) (*Set, error) {
 func ParseFiles(paths ...string) (*Set, error) {
 	// Every packet is checked by its MD5, which is most of the work and costs
 	// as much for a recovery volume as for the data it holds: the files are
-	// scanned concurrently and their packets joined in path order.
+	// scanned concurrently, each within the metadata limit, and joined in path
+	// order. When together they keep more than the limit, the files after the
+	// ones that fit are left out, so what is dropped does not depend on timing.
 	parts := make([]*builder, len(paths))
-	shared := new(atomic.Int64)
-	if err := parallelDo(len(paths), runtime.GOMAXPROCS(0), func(i int) error {
-		parts[i] = &builder{retained: shared}
+	if err := parallelDo(len(paths), min(runtime.GOMAXPROCS(0), 4), func(i int) error {
+		parts[i] = newBuilder()
 		return parts[i].scanFile(paths[i])
 	}); err != nil {
 		return nil, err
 	}
-	b := &builder{retained: shared}
+	b := newBuilder()
 	for _, p := range parts {
+		if b.retained+p.retained > maxRetained {
+			continue
+		}
+		b.retained += p.retained
 		b.mains = append(b.mains, p.mains...)
 		b.descs = append(b.descs, p.descs...)
 		b.ifscs = append(b.ifscs, p.ifscs...)

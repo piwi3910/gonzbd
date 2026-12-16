@@ -222,8 +222,15 @@ func (in *Inline) FileGood(name string) bool {
 
 // InlineFileReport is the inline status of one file.
 type InlineFileReport struct {
-	ID         FileID
-	Name       string
+	ID     FileID
+	Name   string
+	Length int64 // the file's length in the set
+	// Disk is the name of the file the bytes came from (an obfuscated download
+	// is fed under the set's name but lies on disk under another) and Size its
+	// length on disk when the report was made; -1 when the caller did not say.
+	// VerifyHint trusts the report only for the file that has this name and size.
+	Disk       string
+	Size       int64
 	Slices     []SliceState // Good, Damaged or Incomplete
 	Good       int
 	Damaged    int
@@ -232,6 +239,10 @@ type InlineFileReport struct {
 
 // InlineReport is a snapshot of the inline verification.
 type InlineReport struct {
+	// SetID and SliceSize name the set the report is about: slice states of
+	// another set (other slice size, other main packet) mean nothing here.
+	SetID      [16]byte
+	SliceSize  int64
 	Files      []InlineFileReport
 	Good       int
 	Damaged    int // fully received but CRC mismatch
@@ -244,9 +255,9 @@ type InlineReport struct {
 func (in *Inline) Result() InlineReport {
 	in.mu.Lock()
 	defer in.mu.Unlock()
-	var r InlineReport
+	r := InlineReport{SetID: in.set.ID, SliceSize: in.ss}
 	for _, f := range in.order {
-		fr := InlineFileReport{ID: f.f.ID, Name: f.f.Name, Slices: make([]SliceState, len(f.slices))}
+		fr := InlineFileReport{ID: f.f.ID, Name: f.f.Name, Length: f.f.Length, Disk: f.f.Name, Size: -1, Slices: make([]SliceState, len(f.slices))}
 		for i := range f.slices {
 			st := f.slices[i].state
 			fr.Slices[i] = st

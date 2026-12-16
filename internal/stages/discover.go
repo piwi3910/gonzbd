@@ -20,7 +20,7 @@ const (
 	StagingDir = ".publish"
 	// LinksDir is where direct unpack links volumes of an obfuscated download
 	// under their real names while it extracts (directunpack.LinksName).
-	LinksDir = "_dulinks"
+	LinksDir = ".gonzbd-dulinks"
 )
 
 var (

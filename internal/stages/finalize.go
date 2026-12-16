@@ -32,6 +32,7 @@ import (
 // directory, with its archives and PAR2 files, and the download checkpoints
 // removed. A failure at any point leaves every file in place for a re-run.
 func (s *Set) Finalize(ctx context.Context, j job.Job) error {
+	s.dropHint(j.ID)
 	src, err := s.jobDir(j.ID)
 	if err != nil {
 		return err

@@ -157,6 +157,14 @@ func (s *Set) takeHint(id string) bool {
 	return ok
 }
 
+// dropHint forgets what the stages kept of job id's inline report.
+func (s *Set) dropHint(id string) {
+	s.takeHint(id)
+	if s.o.Par2 != nil {
+		s.o.Par2.TakeInline(id)
+	}
+}
+
 func hasPar2(dir string) bool {
 	files, err := par2.ListPar2Files(dir)
 	return err == nil && len(files) > 0
@@ -306,8 +314,12 @@ func (r repairStage) Run(ctx context.Context, j job.Job) (postproc.StageResult, 
 		return postproc.StageResult{}, err
 	}
 	task := RepairTask{Dir: dir, Report: s.takeReport(j.ID, false)}
-	if task.Report == nil && s.takeHint(j.ID) && s.o.Par2 != nil {
-		task.Hint = s.o.Par2.TakeInline(j.ID) // used once: a retry verifies in full
+	hinted := s.takeHint(j.ID)
+	if s.o.Par2 != nil {
+		rep := s.o.Par2.TakeInline(j.ID) // used once: a retry verifies in full
+		if task.Report == nil && hinted {
+			task.Hint = rep
+		}
 	}
 	res, out, err := runWorker[RepairOutcome](ctx, s.o.Supervisor, worker.Task{
 		Kind: "repair", Dir: dir, Payload: task,
