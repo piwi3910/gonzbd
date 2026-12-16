@@ -501,6 +501,8 @@ func supportedRows() []matrixRow {
 		{"tar-plain", []string{"tar-plain.tar"}, ""},
 		{"tar-gzip", []string{"tar-gzip.tar.gz"}, ""},
 		{"tar-xz", []string{"tar-xz.tar.xz"}, ""},
+		{"tar-bzip2", []string{"tar-bzip2.tar.bz2"}, ""},
+		{"tar-zstd", []string{"tar-zstd.tar.zst"}, ""},
 	}
 }
 
