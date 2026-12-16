@@ -629,6 +629,14 @@ func TestDamagedJobHandsOverInlineReport(t *testing.T) {
 			if st.Inline == nil || st.Inline.Damaged != 1 || st.Inline.Incomplete != 0 {
 				t.Fatalf("report %+v, want one damaged slice (state %+v)", st.Inline, st)
 			}
+			if st.Inline.SliceSize == 0 || st.Inline.SetID == ([16]byte{}) {
+				t.Fatalf("report does not name its set: %+v", st.Inline)
+			}
+			for _, f := range st.Inline.Files {
+				if f.Disk != f.Name || f.Size <= 0 {
+					t.Fatalf("report does not name the file on disk: %+v", f)
+				}
+			}
 		})
 	}
 }

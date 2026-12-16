@@ -34,6 +34,7 @@ import (
 	"context"
 	"crypto/md5" //nolint:gosec // PAR2 identifies files by MD5
 	"fmt"
+	"os"
 	"path/filepath"
 	"slices"
 	"strings"
@@ -714,6 +715,20 @@ func (p *par2Job) state(bad, fetched int) par2state.State {
 			// The repair starts from what the download decided per slice, so a
 			// damaged set is not read in full once more to find the bad blocks.
 			rep := c.inl.Result()
+			p.r.mu.Lock()
+			for _, fs := range p.data {
+				name := c.matched(fs)
+				for i := range rep.Files {
+					if f := &rep.Files[i]; name != "" && f.Name == name {
+						f.Disk = fs.name // the file the bytes came from, which may be named otherwise
+						f.Size = -1
+						if fi, err := os.Stat(filepath.Join(p.r.dir, fs.name)); err == nil {
+							f.Size = fi.Size()
+						}
+					}
+				}
+			}
+			p.r.mu.Unlock()
 			st.Inline = &rep
 		}
 	}

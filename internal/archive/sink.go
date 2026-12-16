@@ -262,8 +262,18 @@ func truncateKeepExt(s string, limit int) string {
 // aborts: nothing is ever created through a link.
 func (s *sink) mkdirs(rel string) error {
 	cur := s.root
+	prefix := ""
 	for c := range strings.SplitSeq(rel, "/") {
 		cur = filepath.Join(cur, c)
+		if prefix != "" {
+			prefix += "/"
+		}
+		prefix += c
+		if s.seen[strings.ToLower(prefix)] {
+			// A file of this archive that may still be being written (its name is
+			// taken before its data is copied) is no place for a directory.
+			return errors.New("path component is a file entry of the archive")
+		}
 		fi, err := os.Lstat(cur)
 		switch {
 		case err == nil:
@@ -385,12 +395,16 @@ type pending struct {
 }
 
 func (p *pending) Write(b []byte) (int, error) {
-	if m := p.s.opts.MaxBytes; m > 0 && p.s.written.Load()+int64(len(b)) > m {
+	// The bytes are reserved before they are written, so entries copied at the
+	// same time cannot all pass the check and overshoot the limit together.
+	reserved := p.s.written.Add(int64(len(b)))
+	if m := p.s.opts.MaxBytes; m > 0 && reserved > m {
+		p.s.written.Add(-int64(len(b)))
 		return 0, fmt.Errorf("%w: more than %d bytes", ErrLimit, m)
 	}
 	n, err := p.f.Write(b)
 	p.n += int64(n)
-	p.s.written.Add(int64(n))
+	p.s.written.Add(int64(n - len(b))) // a short write gives back what it did not write
 	if p.s.opts.OnProgress != nil {
 		p.s.progress(p)
 	}

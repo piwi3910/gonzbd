@@ -349,6 +349,32 @@ func TestDirectUnpackObfuscated(t *testing.T) {
 			t.Fatalf("an uncovered job was reported unpacked: %v", files)
 		}
 	})
+	t.Run("a download with the links directory's name", func(t *testing.T) {
+		m := newManager(t)
+		dir := t.TempDir()
+		mine := filepath.Join(dir, LinksName)
+		if err := os.Mkdir(mine, 0o750); err != nil {
+			t.Fatal(err)
+		}
+		if err := os.WriteFile(filepath.Join(mine, "keep.txt"), []byte("x"), 0o600); err != nil {
+			t.Fatal(err)
+		}
+		m.StartJob("o4", obfuscatedNames, "")
+		m.Names("o4", volumes)
+		for i := range volumes {
+			deliverAs(t, m, "o4", dir, i)
+		}
+		m.Covered("o4", true)
+		m.JobDone("o4")
+		m.DirectUnpacked("o4")
+		m.Release("o4")
+		if _, err := os.Stat(filepath.Join(mine, "keep.txt")); err != nil {
+			t.Fatalf("a folder this code did not make was removed or written into: %v", err)
+		}
+		if ents, _ := os.ReadDir(mine); len(ents) != 1 {
+			t.Fatalf("links were put into a folder this code did not make: %v", ents)
+		}
+	})
 	t.Run("names without a start", func(t *testing.T) {
 		m := newManager(t)
 		m.Names("o3", volumes) // never started: nothing to do, nothing remembered

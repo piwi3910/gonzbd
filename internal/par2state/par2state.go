@@ -80,6 +80,8 @@ func (r *Repo) TakeInline(jobID string) *par2.InlineReport {
 func (r *Repo) Save(ctx context.Context, jobID string, s State) error {
 	if s.Inline != nil {
 		r.keepInline(jobID, s.Inline)
+	} else {
+		r.TakeInline(jobID) // a newer state without a report replaces an older one with it
 	}
 	return r.st.Tx(ctx, func(tx *sql.Tx) error {
 		_, err := tx.ExecContext(ctx, `INSERT INTO job_par2(job_id, has_par2, inline_complete, total_blocks, bad_blocks, recovery_available, recovery_fetched, updated_at)

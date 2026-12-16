@@ -37,28 +37,33 @@ const StagingName = "_unpacked"
 
 // LinksName is the directory, inside the job directory, that holds links to
 // volumes whose file on disk carries another name than the PAR2 set gives it.
-const LinksName = "_dulinks"
+const LinksName = ".gonzbd-dulinks"
 
 // linkAs links the file at path under name in the links directory next to it
 // and returns the link's path. A name that is not a plain file name is
-// refused.
-func linkAs(path, name string) (string, error) {
+// refused. The directory is made here, once (made says whether an earlier call
+// did): one that already exists was not made by this code and is never used, so
+// a download that carries the name is neither written into nor later removed.
+func linkAs(path, name string, made bool) (link string, madeNow bool, err error) {
 	base := filepath.Base(name)
-	if base != name || base == "." || base == ".." || base == "" || strings.ContainsAny(base, `/\`) {
-		return "", errors.New("not a plain file name")
+	if base != name || base == "." || base == ".." || base == "" || strings.ContainsAny(base, "/\\") {
+		return "", false, errors.New("not a plain file name")
 	}
 	dir := filepath.Join(filepath.Dir(path), LinksName)
-	if err := os.MkdirAll(dir, 0o750); err != nil {
-		return "", err
+	if !made {
+		if err := os.Mkdir(dir, 0o750); err != nil {
+			return "", false, err
+		}
+		madeNow = true
 	}
 	to := filepath.Join(dir, base)
 	_ = os.Remove(to)
 	if err := os.Link(path, to); err != nil {
 		if err := os.Symlink(path, to); err != nil {
-			return "", err
+			return "", madeNow, err
 		}
 	}
-	return to, nil
+	return to, madeNow, nil
 }
 
 // DefaultMaxConcurrent bounds jobs unpacking at once; further jobs simply
@@ -119,6 +124,7 @@ type job struct {
 	// set accounts for every file (covered).
 	named, covered bool
 	dir            string // the job directory, once a file of it completed
+	linksMade      bool   // this code made the links directory inside dir
 
 	ctx    context.Context
 	cancel context.CancelFunc
@@ -268,9 +274,10 @@ func (m *Manager) Covered(jobID string, all bool) {
 // themselves are other names of the same files and stay.
 func (j *job) dropLinks() {
 	j.mu.Lock()
-	dir := j.dir
+	dir, made := j.dir, j.linksMade
+	j.linksMade = false
 	j.mu.Unlock()
-	if dir != "" {
+	if dir != "" && made {
 		_ = os.RemoveAll(filepath.Join(dir, LinksName))
 	}
 }
@@ -295,7 +302,9 @@ func (m *Manager) FileComplete(jobID, name, path string) {
 	if filepath.Base(name) != filepath.Base(path) {
 		// The file on disk carries another name than the set's: the extract
 		// worker finds volumes by name, so it sees the file through a link.
-		if lp, err := linkAs(path, name); err == nil {
+		lp, madeNow, err := linkAs(path, name, j.linksMade)
+		j.linksMade = j.linksMade || madeNow
+		if err == nil {
 			path = lp
 		} else {
 			m.log.Info("direct unpack: cannot link a volume under its set name", "job", jobID, "name", name, "err", err)

@@ -34,6 +34,9 @@ func VerifyHint(set *Set, dir string, hint *InlineReport, fn func(done, total in
 	if err := set.Validate(); err != nil {
 		return nil, err
 	}
+	if hint.SetID != set.ID || hint.SliceSize != set.SliceSize {
+		return VerifyProgress(set, dir, fn) // the report is about another set
+	}
 	files := set.RecoveryFiles()
 	byID := map[FileID]*InlineFileReport{}
 	for i := range hint.Files {
@@ -46,11 +49,14 @@ func VerifyHint(set *Set, dir string, hint *InlineReport, fn func(done, total in
 			return nil, fmt.Errorf("par2: unsafe file name %q in recovery set", f.Name)
 		}
 		h := byID[f.ID]
-		if h == nil || len(h.Slices) != f.NumSlices(ss) || f.Slices == nil && len(h.Slices) > 0 {
+		if h == nil || len(h.Slices) != f.NumSlices(ss) || f.Slices == nil && len(h.Slices) > 0 ||
+			h.Name != f.Name || h.Length != f.Length || h.Disk != f.Name {
 			hinted = false
+			continue
 		}
-		if _, err := os.Lstat(filepath.Join(dir, f.Name)); err != nil {
-			hinted = false // missing or renamed: Verify searches for it
+		fi, err := os.Lstat(filepath.Join(dir, f.Name))
+		if err != nil || !fi.Mode().IsRegular() || h.Size >= 0 && fi.Size() != h.Size {
+			hinted = false // missing, renamed or not the file the report is about: Verify searches for it
 		}
 	}
 	if !hinted {
