@@ -178,6 +178,9 @@ All notable changes to gonzbd are recorded here. The format follows
   incomplete folder, and startup reconciliation only listed it as an orphan. Reconciliation now
   removes it: the file is gonzbd's own and is found by its name; any other stray file is still
   only reported.
+- `GET /api/v1/status` reads its settings in one query, so it can no longer report a bandwidth limit
+  together with the source of a different change (for example `limit_source` `rule` with the limit
+  from before the rule applied).
 
 ## [0.10.0] - 2026-12-15
 
