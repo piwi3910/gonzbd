@@ -1150,6 +1150,7 @@ func (e *Engine) finish(ctx, runCtx context.Context, r *jobRun) {
 		return
 	}
 	if e.o.OnDownloaded != nil {
+		e.releaseIdleMemory()
 		e.o.OnDownloaded(ctx, r.j.ID)
 		return
 	}

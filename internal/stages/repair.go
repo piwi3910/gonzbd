@@ -38,8 +38,22 @@ type RepairOutcome struct {
 
 func init() { worker.Register("repair", repairHandler) }
 
-// repairMemory bounds the repair working buffers.
-const repairMemory = 256 << 20
+// The repair working buffers hold one chunk of every block to rebuild, so they grow with the
+// damage. repairMemory bounds them (a 512 MiB release with 4% damaged blocks needs about 20
+// MiB at once; the old 256 MiB bound never bit and that is what the worker held). A smaller
+// chunk means more passes over the intact data, each pass costing the same reads in smaller
+// pieces: measured 3% slower at 128 KiB chunks, 13% at 64 KiB, so repairMinChunk keeps the
+// chunk from shrinking below 128 KiB however many blocks are damaged, and the limit grows
+// with them instead.
+const (
+	repairMemory   = 16 << 20
+	repairMinChunk = 128 << 10
+)
+
+// repairLimit is the working memory limit for rebuilding bad blocks.
+func repairLimit(bad int) int64 {
+	return max(repairMemory, int64(bad+3)*repairMinChunk)
+}
 
 func repairHandler(ctx context.Context, raw json.RawMessage, emit worker.Emitter) (any, error) {
 	var t RepairTask
@@ -87,7 +101,7 @@ func repairHandler(ctx context.Context, raw json.RawMessage, emit worker.Emitter
 	if t.Report == nil {
 		lo = ProgressUnits / 2
 	}
-	if err := par2.Repair(set, t.Dir, rep, k, par2.RepairOptions{MemoryLimit: repairMemory, Progress: scaled(emit, lo, ProgressUnits)}); err != nil {
+	if err := par2.Repair(set, t.Dir, rep, k, par2.RepairOptions{MemoryLimit: repairLimit(out.Bad), Progress: scaled(emit, lo, ProgressUnits)}); err != nil {
 		if errors.Is(err, par2.ErrNotEnoughRecovery) {
 			out.Reason = "not_enough_recovery"
 			return out, notEnough(out.Bad, out.Available)

@@ -425,7 +425,7 @@ func RepairDir(dir, kernel string) (RepairResult, error) {
 	r.RepairWall = time.Since(t)
 	afterRepair := rusage()
 	r.RepairCPU = afterRepair.user + afterRepair.sys - afterVerify.user - afterVerify.sys
-	r.MemoryLimit = 128 << 20 // par2.RepairOptions default
+	r.MemoryLimit = par2.DefaultMemoryLimit
 	if err != nil {
 		return r, fmt.Errorf("bench: repair: %w", err)
 	}

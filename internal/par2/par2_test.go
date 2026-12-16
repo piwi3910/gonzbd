@@ -583,3 +583,32 @@ func TestSolveDependentRows(t *testing.T) {
 		}
 	}
 }
+
+// TestChunkSize pins how the memory limit turns into passes: the limit holds, a
+// slice is split evenly (no tiny last pass), and a slice that fits is one pass.
+func TestChunkSize(t *testing.T) {
+	for _, c := range []struct {
+		name         string
+		ss, limit    int64
+		k            int
+		want         int64
+		wantMemoryOK bool
+	}{
+		{"fits", 384000, 16 << 20, 10, 384000, true},
+		{"two passes, evenly", 384000, 16 << 20, 56, 192000, true},
+		{"three passes", 384000, 8 << 20, 56, 128000, true},
+		{"floor wins over a tiny limit", 384000, 1 << 10, 56, 4088, false},
+		{"slice smaller than a chunk", 4096, 16 << 20, 1000, 4096, true},
+	} {
+		got := chunkSize(c.ss, c.limit, c.k)
+		if got != c.want {
+			t.Errorf("%s: chunkSize(%d, %d, %d) = %d, want %d", c.name, c.ss, c.limit, c.k, got, c.want)
+		}
+		if got%4 != 0 || got > c.ss {
+			t.Errorf("%s: chunk %d is not a multiple of 4 or exceeds the slice %d", c.name, got, c.ss)
+		}
+		if c.wantMemoryOK && got*int64(c.k+3) > c.limit+int64(c.k+3)*4 {
+			t.Errorf("%s: %d chunks of %d bytes exceed the limit %d", c.name, c.k+3, got, c.limit)
+		}
+	}
+}
