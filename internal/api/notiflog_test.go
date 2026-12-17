@@ -9,7 +9,9 @@ import (
 	"log/slog"
 	"net/http"
 	"net/http/httptest"
+	"strconv"
 	"strings"
+	"sync/atomic"
 	"testing"
 	"time"
 
@@ -39,10 +41,10 @@ func TestChannelSecretsRedacted(t *testing.T) {
 	ring := logring.New(slog.LevelDebug)
 	log := slog.New(ring.Handler(slog.NewJSONHandler(io.Discard, &slog.HandlerOptions{Level: slog.LevelDebug})))
 	act := activity.New(e.st)
-	var refuse bool
+	var refuse atomic.Bool
 	srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		b, _ := io.ReadAll(r.Body)
-		if refuse {
+		if refuse.Load() {
 			w.WriteHeader(http.StatusForbidden)
 			_, _ = io.WriteString(w, "forbidden: "+r.URL.String()+" "+r.Header.Get("X-Gotify-Key")+" "+string(b)) //nolint:gosec // a test server echoing the request
 			return
@@ -110,12 +112,16 @@ func TestChannelSecretsRedacted(t *testing.T) {
 	for _, id := range []string{"d", "g", "m", "s", "w"} {
 		collect(e.do("POST", "/api/v1/notifications/channels/"+id+"/test", nil, ""))
 	}
-	refuse = true
+	refuse.Store(true)
 	for _, id := range []string{"d", "g", "m", "s", "w"} {
 		collect(e.do("POST", "/api/v1/notifications/channels/"+id+"/test", nil, ""))
 	}
 	disp.Notify(activity.Event{Type: "job.failed", At: time.Now(), Level: "error", Source: "job", Title: "Elephants.Dream failed", TargetType: "job", TargetID: "j1"})
-	deadline := time.Now().Add(5 * time.Second)
+	t0 := time.Now()
+	// The wait ends when the dispatcher is done (about 70 ms here); the ceiling
+	// is generous because a loaded CI disk made the old 5 s one fail before the
+	// secret checks below ran at all.
+	deadline := t0.Add(60 * time.Second)
 	for {
 		var n int
 		_ = e.st.Read().QueryRow(`SELECT COUNT(*) FROM notification_deliveries WHERE status = 'failed' AND event = 'job.failed'`).Scan(&n)
@@ -123,10 +129,23 @@ func TestChannelSecretsRedacted(t *testing.T) {
 			break
 		}
 		if time.Now().After(deadline) {
-			t.Fatalf("only %d deliveries gave up", n)
+			// Name what stalled, so a recurrence can be told from a lost delivery.
+			var state []string
+			if rows, qerr := e.st.Read().Query(`SELECT target_name, attempt, status FROM notification_deliveries WHERE event = 'job.failed' ORDER BY id`); qerr == nil {
+				for rows.Next() {
+					var name, status string
+					var attempt int
+					if rows.Scan(&name, &attempt, &status) == nil {
+						state = append(state, name+" attempt "+strconv.Itoa(attempt)+" "+status)
+					}
+				}
+				_ = rows.Close()
+			}
+			t.Fatalf("only %d deliveries gave up after %s; the log has: %s", n, time.Since(t0), strings.Join(state, "; "))
 		}
 		time.Sleep(10 * time.Millisecond)
 	}
+	t.Logf("5 deliveries gave up after %s", time.Since(t0))
 	collect(e.get("/api/v1/notifications/channels"))
 	collect(e.get("/api/v1/notifications/log?limit=200"))
 	collect(e.get("/api/v1/notifications/log?result=failed"))
