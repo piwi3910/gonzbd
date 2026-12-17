@@ -24,6 +24,19 @@ function make() {
 }
 
 describe("TabStatusController", () => {
+  it("shows the newest state when a push that waited for the throttle is applied", () => {
+    const { sinks, c } = make();
+    c.setBase("Queue");
+    c.push(dl(10), 2);
+    c.push(dl(11), 2);
+    let latest = 12;
+    c.follow(() => ({ status: dl(latest), count: 3 }));
+    latest = 40; // the state moves on while the flush waits
+    vi.advanceTimersByTime(MIN_INTERVAL_MS);
+    expect(sinks.title).toHaveBeenLastCalledWith("↓ 2 queued · 40% — Queue");
+    expect(sinks.badge).toHaveBeenLastCalledWith(3);
+  });
+
   beforeEach(() => vi.useFakeTimers());
   afterEach(() => vi.useRealTimers());
 

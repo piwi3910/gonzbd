@@ -1,5 +1,9 @@
 import { afterEach, describe, expect, it } from "vitest";
-import type { Progress } from "../events/stream.ts";
+import {
+  totalSpeed,
+  type Progress,
+  type StreamState,
+} from "../events/stream.ts";
 import { setSpeedMode } from "../format.ts";
 import { setCatalogueForTest } from "../i18n/index.ts";
 import nl from "../i18n/nl/index.ts";
@@ -133,5 +137,26 @@ describe("badgeCount", () => {
     ).toBe(2);
     expect(badgeCount(queueSummary({ counts: counts({ paused: 1 }) }))).toBe(0);
     expect(badgeCount(null)).toBe(0);
+  });
+
+  it("shows the same speed as the top bar for the same progress", () => {
+    const fresh = prog({ speed: 7_000_000, at: NOW - 1000 });
+    const mixed = {
+      ...fresh,
+      b: { ...fresh.a, jobId: "b", speed: 3_000_000, at: NOW - 5000 },
+      c: { ...fresh.a, jobId: "c", speed: 9_000_000, paused: true },
+    };
+    for (const p of [fresh, mixed, {}]) {
+      const s = deriveStatus({ ...downloading, speed: 123 }, p, NOW);
+      expect(s.kind === "downloading" && s.speed).toBe(
+        totalSpeed({ progress: p } as StreamState, NOW),
+      );
+    }
+  });
+
+  it("does not fall back to the summary speed when the progress is stale", () => {
+    const stale = prog({ speed: 5_000_000, at: NOW - 10_000 });
+    const s = deriveStatus({ ...downloading, speed: 999 }, stale, NOW);
+    expect(s.kind === "downloading" && s.speed).toBe(0);
   });
 });

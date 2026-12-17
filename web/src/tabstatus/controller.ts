@@ -16,10 +16,12 @@ export interface Sinks {
   badge: (n: number) => void;
 }
 
+/** What the tab shows, read when an update is applied, not when it was asked for. */
+export type Source = () => { status: TabStatus; count: number };
+
 export class TabStatusController {
   private base = "";
-  private status: TabStatus = IDLE;
-  private count = 0;
+  private source: Source = () => ({ status: IDLE, count: 0 });
   private enabled = true;
   private shownTitle: string | null = null;
   private last = -Infinity;
@@ -38,8 +40,16 @@ export class TabStatusController {
 
   /** The state of the queue; applies at most once per second. */
   push(status: TabStatus, count: number): void {
-    this.status = status;
-    this.count = count;
+    this.follow(() => ({ status, count }));
+  }
+
+  /**
+   * Like push, but `source` is read at the moment the update applies, so a
+   * push that waited out the throttle shows the state of that moment (and the
+   * age of the live progress at that moment), not the state it was asked at.
+   */
+  follow(source: Source): void {
+    this.source = source;
     if (!this.enabled) return;
     const wait = this.last + MIN_INTERVAL_MS - Date.now();
     if (wait <= 0) {
@@ -60,12 +70,16 @@ export class TabStatusController {
     clearTimeout(this.timer);
     this.timer = undefined;
     this.last = Date.now();
+    const { status, count } = this.source();
+    this.status = status;
     this.render();
     const on = this.enabled;
-    if (on) this.sinks.favicon.apply(this.status);
+    if (on) this.sinks.favicon.apply(status);
     else this.sinks.favicon.restore();
-    this.sinks.badge(on ? this.count : 0);
+    this.sinks.badge(on ? count : 0);
   }
+
+  private status: TabStatus = IDLE;
 
   private render(): void {
     if (!this.base) return;

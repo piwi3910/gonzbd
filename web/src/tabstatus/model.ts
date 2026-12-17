@@ -3,7 +3,7 @@
 // holds, so nothing here asks the server for more.
 
 import type { QueueStage, QueueSummary } from "../api/types.ts";
-import { STALE_MS, type Progress } from "../events/stream.ts";
+import { speedOf, STALE_MS, type Progress } from "../events/stream.ts";
 import { formatPercent, formatSpeed } from "../format.ts";
 import { t } from "../i18n/index.ts";
 import { groupCount, STATE_LABEL } from "../queue/model.ts";
@@ -51,9 +51,7 @@ export function deriveStatus(
   const live = Object.values(progress).filter((p) => now - p.at <= STALE_MS);
   if (queued > 0 && summary.downloads_paused) return { kind: "paused", queued };
   if (queued > 0) {
-    const speed = live.length
-      ? live.reduce((sum, p) => sum + (p.paused ? 0 : p.speed), 0)
-      : summary.speed;
+    const speed = speedOf(progress, now);
     const percent =
       summary.bytes_total > 0
         ? clampPercent(1 - summary.bytes_remaining / summary.bytes_total)
