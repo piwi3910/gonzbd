@@ -145,6 +145,10 @@ type Options struct {
 	// stage name, how long the attempt took and its error. It feeds the
 	// stage-timing telemetry and must not block.
 	OnStage func(j job.Job, stage string, took time.Duration, err error)
+	// AfterFail, when set, is called right after a job was recorded as failed,
+	// while its run is still registered (see WaitStopped). Tests use it to
+	// hold that window open.
+	AfterFail func(jobID string)
 }
 
 // Pipeline walks jobs through the configured stages.
@@ -574,5 +578,8 @@ func (p *Pipeline) fail(ctx context.Context, j job.Job, stage string, cause erro
 		return err
 	}
 	p.log.Error("post-processing failed", "job", j.ID, "stage", stage, "reason", why)
+	if p.o.AfterFail != nil {
+		p.o.AfterFail(j.ID)
+	}
 	return nil
 }
