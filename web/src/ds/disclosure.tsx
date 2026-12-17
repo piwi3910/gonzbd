@@ -187,7 +187,15 @@ function FloatingMenu({
   useEffect(() => {
     window.addEventListener("resize", update);
     window.addEventListener("scroll", update, true);
+    // Layout can move the trigger or grow the panel without a resize or scroll
+    // (a list loading above the trigger, more items arriving): follow it once
+    // per frame while the menu is open. update() sets no state when nothing moved.
+    let frame = requestAnimationFrame(function tick() {
+      update();
+      frame = requestAnimationFrame(tick);
+    });
     return () => {
+      cancelAnimationFrame(frame);
       window.removeEventListener("resize", update);
       window.removeEventListener("scroll", update, true);
     };
