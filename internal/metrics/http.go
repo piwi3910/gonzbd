@@ -37,10 +37,17 @@ func (s *Sampler) Routes(mux interface {
 		_ = json.NewEncoder(w).Encode(s.Snapshot())
 	}))
 	mux.Handle("GET /api/v1/metrics/series", http.HandlerFunc(s.serveSeries))
+	mux.Handle("GET /api/v1/metrics/series/servers", http.HandlerFunc(s.serveSeriesServers))
 }
 
 // serveSeries answers GET /api/v1/metrics/series?window=1h&step=60s&server=.
-func (s *Sampler) serveSeries(w http.ResponseWriter, r *http.Request) {
+func (s *Sampler) serveSeries(w http.ResponseWriter, r *http.Request) { s.series(w, r, false) }
+
+// serveSeriesServers answers GET /api/v1/metrics/series/servers?window=&step=:
+// the bytes of every server per bucket.
+func (s *Sampler) serveSeriesServers(w http.ResponseWriter, r *http.Request) { s.series(w, r, true) }
+
+func (s *Sampler) series(w http.ResponseWriter, r *http.Request, bytesView bool) {
 	if s.Series == nil {
 		seriesError(w, http.StatusServiceUnavailable, "the metrics series is not enabled")
 		return
@@ -62,7 +69,12 @@ func (s *Sampler) serveSeries(w http.ResponseWriter, r *http.Request) {
 	} else {
 		step = max(SeriesInterval, window/120) // about 120 points
 	}
-	res, err := s.Series.Query(window, step, q.Get("server"))
+	var res any
+	if bytesView {
+		res, err = s.Series.QueryServers(window, step)
+	} else {
+		res, err = s.Series.Query(window, step, q.Get("server"))
+	}
 	switch {
 	case errors.Is(err, ErrUnknownServer):
 		seriesError(w, http.StatusNotFound, err.Error())

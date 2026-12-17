@@ -47,7 +47,7 @@ variables exist for each key except where noted.
 
 ## Startup settings
 
-The chart history (24 hours of telemetry) needs no setting: it is kept in the database and loaded at startup ([Series for charts](metrics.md#series-for-charts)).
+The chart history (31 days of telemetry, in three resolutions) needs no setting: it is kept in the database and loaded at startup ([Series for charts](metrics.md#series-for-charts)).
 
 Defaults are those of the container image, which sets the four directory
 variables. Where the bare binary differs it is stated.

@@ -7,6 +7,7 @@ import { t } from "../i18n/index.ts";
 import { navigate } from "../router.ts";
 import { PageHead } from "../shell/PageHead.tsx";
 import { RankingCard } from "../forecast/RankingCard.tsx";
+import { ServerVolumeCard } from "../dashboard/ServerVolume.tsx";
 import { AccountsCard } from "./AccountsCard.tsx";
 import { EndpointTunerCard } from "./EndpointTunerCard.tsx";
 import { ProviderHoursCard } from "./ProviderHours.tsx";
@@ -287,6 +288,7 @@ export function Servers() {
                 }}
                 onDelete={(a) => setDeleting({ kind: "account", account: a })}
               />
+              <ServerVolumeCard />
               <RankingCard />
               <div ref={tuner}>
                 {selected && (

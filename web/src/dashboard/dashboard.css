@@ -140,3 +140,40 @@
 .gz-bottleneck:hover {
   text-decoration: underline;
 }
+
+.gz-volume {
+  margin-top: 16px;
+  padding-top: 12px;
+  border-top: 1px solid var(--az-border);
+}
+.gz-volume__table {
+  width: 100%;
+  margin-top: 12px;
+  border-collapse: collapse;
+  font-size: 13px;
+}
+.gz-volume__table th,
+.gz-volume__table td {
+  padding: 4px 8px 4px 0;
+  text-align: left;
+  font-weight: 400;
+}
+.gz-volume__table thead th {
+  color: var(--az-muted);
+  font-size: 11px;
+}
+.gz-volume__table tfoot th,
+.gz-volume__table tfoot td {
+  border-top: 1px solid var(--az-border);
+  font-weight: 600;
+}
+.gz-volume__dot {
+  display: inline-block;
+  width: 8px;
+  height: 8px;
+  border-radius: 2px;
+  margin-right: 8px;
+}
+.gz-volume__range {
+  margin-bottom: 8px;
+}

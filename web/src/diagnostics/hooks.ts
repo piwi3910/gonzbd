@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import { api, ApiError } from "../api/client.ts";
-import type { MetricsSeries } from "../api/types.ts";
 import { useLive } from "../events/useEventStream.ts";
+import { useSeriesFeed } from "../dashboard/liveSeries.ts";
 import { t } from "../i18n/index.ts";
 import type {
   BenchMode,
@@ -83,12 +83,10 @@ export function useStageCounts() {
   );
 }
 
-/** The resource series of the window. */
+/** The resource series of the window, kept current like the Dashboard's. */
 export function useResources(range: string) {
-  const win = windowSeconds(range);
-  return usePolled<MetricsSeries>(
-    `/api/v1/metrics/series?window=${win}s&step=${stepFor(win)}s`,
-  );
+  const { series, error } = useSeriesFeed(windowSeconds(range));
+  return { data: series, error };
 }
 
 const PATH = "/api/v1/diagnostics/benchmark";

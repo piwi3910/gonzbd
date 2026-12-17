@@ -556,6 +556,30 @@ export interface MetricsSeries {
   memory_bytes?: (number | null)[];
   write_backlog_bytes?: (number | null)[];
   latency_ms?: (number | null)[];
+  /** Bytes of each step (exact sums) and their totals over the window. */
+  decoded_bytes?: (number | null)[];
+  network_bytes?: (number | null)[];
+  decoded_bytes_total?: number;
+  network_bytes_total?: number;
+}
+
+/** GET /api/v1/metrics/series/servers: the bytes of every server per step. */
+export interface MetricsSeriesServers {
+  start: string;
+  window_seconds: number;
+  step_seconds: number;
+  points: number;
+  servers: {
+    id: string;
+    decoded_bytes: (number | null)[];
+    network_bytes: (number | null)[];
+    decoded_bytes_total: number;
+    network_bytes_total: number;
+  }[];
+  decoded_bytes: (number | null)[];
+  network_bytes: (number | null)[];
+  decoded_bytes_total: number;
+  network_bytes_total: number;
 }
 
 export type Role = "primary" | "fallback";

@@ -24,10 +24,12 @@ function usePoll(load: () => Promise<void>, ms: number, deps: unknown[]) {
     run();
     const t = setInterval(run, ms);
     document.addEventListener("visibilitychange", run);
+    window.addEventListener("focus", run);
     return () => {
       alive = false;
       clearInterval(t);
       document.removeEventListener("visibilitychange", run);
+      window.removeEventListener("focus", run);
     };
   }, deps);
 }

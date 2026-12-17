@@ -153,7 +153,7 @@ func TestSeriesRetentionPruned(t *testing.T) {
 	if err := st.Read().QueryRow(`SELECT min(slot) FROM series_slots`).Scan(&oldest); err != nil {
 		t.Fatal(err)
 	}
-	if newest := s.global.slot; oldest <= newest-SeriesSlots {
+	if newest := s.global.r[0].slot; oldest <= newest-SeriesSlots {
 		t.Fatalf("oldest stored slot %d is older than 24h before %d", oldest, newest)
 	}
 }

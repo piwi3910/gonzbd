@@ -18,9 +18,16 @@ import (
 // ring, and once more at shutdown. A lost minute after a power failure is
 // acceptable, so the periodic write does not wait for the log (Store.TxLazy).
 //
-// Size: a slot is one row, 28 bytes of values for the global scope and 16 per
-// server, so at most 8640 rows per scope (a day); with five servers roughly
-// 52000 rows and 3 MB. Writes: 6 rows per scope a minute, one transaction.
+// Three tiers are kept (see series.go): the ten-second slots in series_slots
+// (24 hours) and the one-minute (7 days) and ten-minute (31 days) rollups in
+// series_rollups. The rollups are computed in memory when their slot is
+// complete and written by the same transaction, which prunes every tier.
+//
+// Size: a slot is one row, 36 bytes of values for the global scope and 24 per
+// server. A scope holds at most 8640 + 10080 + 4464 = 23184 rows, so with five
+// servers and the global scope about 139000 rows and, at roughly 60 bytes a row
+// with its key, 8 MB. Writes per minute and scope: 6 slot rows and 1 rollup
+// row (one more every ten minutes), one transaction.
 const (
 	// SeriesFlushEvery is how often finished slots are written.
 	SeriesFlushEvery = time.Minute
@@ -36,6 +43,7 @@ type SeriesStore struct {
 }
 
 type slotRow struct {
+	tier  int
 	scope string
 	slot  int64
 	vals  []byte
@@ -56,7 +64,7 @@ func encodeSlot(r *ring, i int) ([]byte, bool) {
 
 // pending returns the rows of the slots a ring has not saved yet, up to and
 // including upto, and the slot to mark saved after they are written.
-func (r *ring) pending(scope string, upto int64) (rows []slotRow, last int64) {
+func (r *ring) pending(tier int, scope string, upto int64) (rows []slotRow, last int64) {
 	if r.slot < 0 {
 		return nil, -1
 	}
@@ -65,7 +73,7 @@ func (r *ring) pending(scope string, upto int64) (rows []slotRow, last int64) {
 	n := int64(r.n)
 	for s := from; s <= upto; s++ {
 		if b, ok := encodeSlot(r, int(((s%n)+n)%n)); ok {
-			rows = append(rows, slotRow{scope, s, b})
+			rows = append(rows, slotRow{tier, scope, s, b})
 		}
 	}
 	return rows, upto
@@ -73,7 +81,7 @@ func (r *ring) pending(scope string, upto int64) (rows []slotRow, last int64) {
 
 // load puts a stored slot into the ring; the gap between it and now stays NaN.
 func (r *ring) load(slot int64, b []byte) {
-	if len(b) != r.k*4 || slot < 0 || slot < r.slot-int64(r.n)+1 {
+	if len(b) == 0 || len(b)%4 != 0 || len(b) > r.k*4 || slot < 0 || slot < r.slot-int64(r.n)+1 {
 		return
 	}
 	n := int64(r.n)
@@ -82,24 +90,55 @@ func (r *ring) load(slot int64, b []byte) {
 	}
 	i := int(((slot % n) + n) % n)
 	for c := 0; c < r.k; c++ {
-		r.data[c*r.n+i] = math.Float32frombits(binary.LittleEndian.Uint32(b[c*4:]))
+		v := float32(math.NaN()) // a row from before the byte channels existed
+		if c*4 < len(b) {
+			v = math.Float32frombits(binary.LittleEndian.Uint32(b[c*4:]))
+		}
+		r.data[c*r.n+i] = v
 	}
 }
 
-// Load fills s with the slots of the last 24 hours before now. Call it before
+// Load fills s with the stored slots of every tier before now. Call it before
 // the sampler starts. What is between the last stored slot and the first new
 // sample stays a gap.
 func (p *SeriesStore) Load(ctx context.Context, s *Series, now time.Time) error {
-	cur := now.Unix() / slotSeconds
-	rows, err := p.St.Read().QueryContext(ctx,
-		`SELECT scope, slot, vals FROM series_slots WHERE slot > ? AND slot <= ? ORDER BY slot`,
-		cur-int64(s.slots), cur)
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	for tier := 0; tier < numTiers; tier++ {
+		cur := now.Unix() / tierSpecs[tier].seconds
+		n := int64(tierSpecs[tier].slots)
+		if tier == 0 {
+			n = int64(s.slots)
+		}
+		q := `SELECT scope, slot, vals FROM series_slots WHERE slot > ? AND slot <= ? ORDER BY slot`
+		args := []any{cur - n, cur}
+		if tier > 0 {
+			q = `SELECT scope, slot, vals FROM series_rollups WHERE tier = ? AND slot > ? AND slot <= ? ORDER BY slot`
+			args = []any{tier, cur - n, cur}
+		}
+		if err := p.loadTier(ctx, s, tier, q, args); err != nil {
+			return err
+		}
+	}
+	// The newest slot of each tier is written again by the next flush: the new
+	// process may carry on in it.
+	for i := range s.global.r {
+		s.global.r[i].saved = s.global.r[i].slot - 1
+	}
+	for _, t := range s.servers {
+		for i := range t.r {
+			t.r[i].saved = t.r[i].slot - 1
+		}
+	}
+	return nil
+}
+
+func (p *SeriesStore) loadTier(ctx context.Context, s *Series, tier int, q string, args []any) error {
+	rows, err := p.St.Read().QueryContext(ctx, q, args...)
 	if err != nil {
 		return fmt.Errorf("metrics: load series: %w", err)
 	}
 	defer func() { _ = rows.Close() }()
-	s.mu.Lock()
-	defer s.mu.Unlock()
 	for rows.Next() {
 		var scope string
 		var slot int64
@@ -107,29 +146,23 @@ func (p *SeriesStore) Load(ctx context.Context, s *Series, now time.Time) error 
 		if err := rows.Scan(&scope, &slot, &b); err != nil {
 			return fmt.Errorf("metrics: load series: %w", err)
 		}
-		var r *ring
+		var t *tiered
 		switch {
 		case scope == globalScope:
-			r = s.global
+			t = s.global
 		case len(scope) > len(serverPrefix) && scope[:len(serverPrefix)] == serverPrefix:
 			id := scope[len(serverPrefix):]
-			if r = s.servers[id]; r == nil {
-				r = newRing(serverChannels, s.slots)
-				s.servers[id] = r
+			if t = s.servers[id]; t == nil {
+				t = newTiered(serverChannels, s.slots, serverSumFrom)
+				s.servers[id] = t
 			}
 		default:
 			continue
 		}
-		r.load(slot, b)
+		t.r[tier].load(slot, b)
 	}
 	if err := rows.Err(); err != nil {
 		return fmt.Errorf("metrics: load series: %w", err)
-	}
-	// The newest slot is written again by the next flush: the new process may
-	// carry on in it.
-	s.global.saved = s.global.slot - 1
-	for _, r := range s.servers {
-		r.saved = r.slot - 1
 	}
 	return nil
 }
@@ -154,36 +187,56 @@ func (p *SeriesStore) Flush(ctx context.Context, s *Series, final bool) error {
 		last int64
 	}
 	var marks []mark
-	add := func(scope string, r *ring) {
-		u := r.slot - 1
-		if final {
-			u = r.slot
-		}
-		rs, last := r.pending(scope, u)
-		rows = append(rows, rs...)
-		if last > r.saved {
-			marks = append(marks, mark{r, last})
+	add := func(scope string, t *tiered) {
+		for tier, r := range t.r {
+			u := r.slot // a rollup slot is finished when it exists
+			if tier == 0 && !final {
+				u = r.slot - 1
+			}
+			rs, last := r.pending(tier, scope, u)
+			rows = append(rows, rs...)
+			if last > r.saved {
+				marks = append(marks, mark{r, last})
+			}
 		}
 	}
 	add(globalScope, s.global)
 	for id, r := range s.servers {
 		add(serverPrefix+id, r)
 	}
-	newest := s.global.slot
-	slots := int64(s.slots)
+	var newest [numTiers]int64
+	var keepSlots [numTiers]int64
+	for i, r := range s.global.r {
+		newest[i], keepSlots[i] = r.slot, int64(r.n)
+	}
 	s.mu.Unlock()
-	if len(rows) == 0 && newest < 0 {
+	if len(rows) == 0 && newest[0] < 0 {
 		return nil
 	}
 	err = p.St.TxLazy(ctx, func(tx *sql.Tx) error {
 		for _, r := range rows {
-			if _, err := tx.ExecContext(ctx, `INSERT OR REPLACE INTO series_slots (scope, slot, vals) VALUES (?, ?, ?)`, r.scope, r.slot, r.vals); err != nil {
+			var err error
+			if r.tier == 0 {
+				_, err = tx.ExecContext(ctx, `INSERT OR REPLACE INTO series_slots (scope, slot, vals) VALUES (?, ?, ?)`, r.scope, r.slot, r.vals)
+			} else {
+				_, err = tx.ExecContext(ctx, `INSERT OR REPLACE INTO series_rollups (tier, scope, slot, vals) VALUES (?, ?, ?, ?)`, r.tier, r.scope, r.slot, r.vals)
+			}
+			if err != nil {
 				return err
 			}
 		}
-		if newest >= 0 {
-			_, err := tx.ExecContext(ctx, `DELETE FROM series_slots WHERE slot <= ?`, newest-slots)
-			return err
+		if newest[0] >= 0 {
+			if _, err := tx.ExecContext(ctx, `DELETE FROM series_slots WHERE slot <= ?`, newest[0]-keepSlots[0]); err != nil {
+				return err
+			}
+		}
+		for tier := 1; tier < numTiers; tier++ {
+			if newest[tier] < 0 {
+				continue
+			}
+			if _, err := tx.ExecContext(ctx, `DELETE FROM series_rollups WHERE tier = ? AND slot <= ?`, tier, newest[tier]-keepSlots[tier]); err != nil {
+				return err
+			}
 		}
 		return nil
 	})

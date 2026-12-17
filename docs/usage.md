@@ -18,8 +18,14 @@ and the likely **bottleneck** (network, decode, disk or CPU) at a glance.
 cards; **Reset to default** brings the standard layout back. The phone layout has
 its own dashboard and a bottom navigation bar ([Phone and desktop app](mobile.md)).
 
-The charts (Dashboard, Servers, Diagnostics) keep the last 24 hours across a
-restart or an upgrade. The time gonzbd was not running shows as a break in the
+The charts (Dashboard, Servers, Diagnostics) keep history across a restart or an
+upgrade: 24 hours in 10-second steps, 7 days in 1-minute steps and 31 days in
+10-minute steps (the Dashboard range picker offers 15m, 1h, 6h, 24h, 7d and
+30d; a longer range shows less detail). The Dashboard and the Servers page also
+show how much each server downloaded in the chosen range, with bars over time
+(decoded bytes, what was actually downloaded, and the network bytes).
+The charts refresh when you return to a tab and move with the live samples
+between refreshes. The time gonzbd was not running shows as a break in the
 line, not as a drop to zero ([how it is stored](metrics.md#series-for-charts)).
 
 ## Queue and jobs

@@ -345,8 +345,151 @@ describe("Dashboard throughput", () => {
     await userEvent.click(within(seg).getByRole("radio", { name: "6h" }));
     await waitFor(() => expect(asked()).toContain("?window=21600s&step=360s"));
     await userEvent.click(within(seg).getByRole("radio", { name: "7d" }));
-    await waitFor(() => expect(asked()).toContain("?window=86400s&step=1440s"));
-    expect(screen.getByText(/the telemetry ring keeps 24 h/)).toBeTruthy();
+    await waitFor(() =>
+      expect(asked()).toContain("?window=604800s&step=10080s"),
+    );
+    await userEvent.click(within(seg).getByRole("radio", { name: "30d" }));
+    await waitFor(() =>
+      expect(asked()).toContain("?window=2592000s&step=43200s"),
+    );
+    // The history is no longer clamped to a day.
+    expect(screen.queryByText(/telemetry ring keeps/)).toBeNull();
+    expect(screen.getByText(/last 30 d/)).toBeTruthy();
+  });
+
+  // The per-server volume of the range comes from the tiered series, with the buckets of the range.
+  it("shows the downloaded volume per server for the range", async () => {
+    const { calls } = setup({
+      "GET /api/v1/metrics/series/servers": {
+        start: "2026-01-01T11:00:00Z",
+        window_seconds: 3600,
+        step_seconds: 60,
+        points: 2,
+        servers: [
+          {
+            id: "s1",
+            decoded_bytes: [GIB, null],
+            network_bytes: [GIB, null],
+            decoded_bytes_total: 3 * GIB,
+            network_bytes_total: 4 * GIB,
+          },
+          {
+            id: "s2",
+            decoded_bytes: [0, GIB],
+            network_bytes: [0, GIB],
+            decoded_bytes_total: GIB,
+            network_bytes_total: GIB,
+          },
+        ],
+        decoded_bytes: [GIB, GIB],
+        network_bytes: [GIB, GIB],
+        decoded_bytes_total: 4 * GIB,
+        network_bytes_total: 5 * GIB,
+      },
+      "GET /api/v1/servers": [
+        { id: "s1", name: "Alpha EU" },
+        { id: "s2", name: "Charlie block" },
+      ],
+    });
+    await ready();
+    const table = await screen.findByRole("table", {
+      name: "Volume per server",
+    });
+    expect(within(table).getByText("3.0 GiB")).toBeTruthy();
+    expect(within(table).getAllByText("4.0 GiB").length).toBe(2); // Alpha's wire bytes and the decoded total
+    expect(
+      calls.some(
+        (c) =>
+          c.path === "/api/v1/metrics/series/servers" &&
+          c.search === "?window=3600s&step=60s",
+      ),
+    ).toBe(true);
+    const seg = screen.getByRole("radiogroup", { name: "Time range" });
+    await userEvent.click(within(seg).getByRole("radio", { name: "30d" }));
+    await waitFor(() =>
+      expect(
+        calls.some(
+          (c) =>
+            c.path === "/api/v1/metrics/series/servers" &&
+            c.search === "?window=2592000s&step=86400s",
+        ),
+      ).toBe(true),
+    );
+  });
+
+  // A hidden tab's timers are throttled: coming back must refetch at once.
+  it("refetches the series when the tab becomes visible again", async () => {
+    const { calls } = setup();
+    await ready();
+    const count = () =>
+      calls.filter((c) => c.path === "/api/v1/metrics/series").length;
+    const before = count();
+    Object.defineProperty(document, "visibilityState", {
+      configurable: true,
+      get: () => "visible",
+    });
+    act(() => {
+      document.dispatchEvent(new Event("visibilitychange"));
+    });
+    await waitFor(() => expect(count()).toBeGreaterThan(before));
+    const afterVisible = count();
+    act(() => {
+      window.dispatchEvent(new Event("focus"));
+    });
+    await waitFor(() => expect(count()).toBeGreaterThan(afterVisible));
+  });
+
+  // Between fetches the newest point follows the 2 s digest, and a fetch replaces it: no point twice.
+  it("moves the newest point with the stream digest until the next fetch", async () => {
+    const live = {
+      ...series(60),
+      start: "2026-01-01T11:01:00Z",
+      network_bytes_per_sec: Array.from({ length: 60 }, () => 1024 * 1024),
+      decoded_bytes_per_sec: Array.from({ length: 60 }, () => 1024 * 1024),
+      connections: Array.from({ length: 60 }, () => 1),
+    };
+    let served = live;
+    const { calls } = setup({ "GET /api/v1/metrics/series": () => served });
+    await ready();
+    await waitFor(() =>
+      expect(screen.getAllByText("1.0 MiB/s").length).toBeGreaterThan(0),
+    ); // the fetched series is in
+    // A digest at 12:00:00 lands in the last bucket.
+    act(() => {
+      FakeEventSource.last.emit("batch", {
+        seq: 3,
+        items: [
+          {
+            topic: "metrics",
+            key: "summary",
+            data: { ...metrics, time: "2026-01-01T12:00:00Z" },
+          },
+        ],
+      });
+    });
+    const foot = (await screen.findByText(/^Peak/)).parentElement!;
+    await waitFor(() =>
+      expect(within(foot).getByText("86.9 MiB/s")).toBeTruthy(),
+    );
+    const fetches = () =>
+      calls.filter((c) => c.path === "/api/v1/metrics/series").length;
+    // The next fetch brings the server's own data: the live value is gone.
+    served = {
+      ...live,
+      network_bytes_per_sec: Array.from({ length: 60 }, () => 2 * 1024 * 1024),
+    };
+    const before = fetches();
+    Object.defineProperty(document, "visibilityState", {
+      configurable: true,
+      get: () => "visible",
+    });
+    act(() => {
+      document.dispatchEvent(new Event("visibilitychange"));
+    });
+    await waitFor(() => expect(fetches()).toBeGreaterThan(before));
+    await waitFor(() =>
+      expect(within(foot).getAllByText("2.0 MiB/s").length).toBeGreaterThan(0),
+    );
   });
 
   // Peak, average and the downloaded total come from the series, skipping gaps.

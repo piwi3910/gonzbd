@@ -51,9 +51,10 @@ flowchart LR
 - **One writer.** Only the main process writes SQLite. Workers report results
   back over their pipes and never open the database.
 - **Chart history.** The ten-second telemetry slots behind the Dashboard,
-  Servers and Diagnostics charts are kept in memory rings and written to
-  SQLite in one batch a minute and at shutdown, so a restart keeps the last
-  24 hours (see [Series for charts](metrics.md#series-for-charts)).
+  Servers and Diagnostics charts are kept in memory rings in three tiers
+  (10 s for 24 hours, 1 min for 7 days, 10 min for 31 days) and written to
+  SQLite in one batch a minute and at shutdown, so a restart keeps all of them
+  (see [Series for charts](metrics.md#series-for-charts)).
 - **Process supervision.** The main process kills whole process groups on
   cancel or shutdown and leaves no orphans (see
   [Worker processes](#worker-processes)).
