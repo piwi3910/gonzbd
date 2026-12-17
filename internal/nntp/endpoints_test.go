@@ -612,3 +612,179 @@ func TestEndpointsLearnedCapIsServerWide(t *testing.T) {
 		})
 	}
 }
+
+// flapSet is a set of two endpoints driven by hand: failures are fed to
+// failure(), probes answer as okProbe says, the clock is fake.
+func flapSet(t *testing.T, clk *fakeClock, group *FaultGroup, okProbe *atomic.Bool, evs *[]EndpointEvent) *EndpointSet {
+	t.Helper()
+	var mu sync.Mutex
+	set := NewEndpointSet(EndpointOptions{
+		Base: baseCfg(), MaxConns: 2, PipelineDepth: 1, Now: clk.Now, Group: group,
+		Endpoints: []Endpoint{{ID: "a", Host: "a.invalid", Port: 443}, {ID: "b", Host: "b.invalid", Port: 563}},
+		Probe: func(context.Context, Config) error {
+			if okProbe != nil && okProbe.Load() {
+				return nil
+			}
+			return errors.New("timeout")
+		},
+		OnEvent: func(e EndpointEvent) { mu.Lock(); *evs = append(*evs, e); mu.Unlock() },
+	})
+	t.Cleanup(func() { _ = set.Close() })
+	return set
+}
+
+// TestEndpointSingleTimeoutDoesNotFailOver: one i/o timeout, or two within the
+// window, leaves the endpoint in rotation; three in a row within the window
+// take it out, and failures spread over more than the window do not add up.
+// Fails if: a single timeout marks the endpoint down.
+func TestEndpointSingleTimeoutDoesNotFailOver(t *testing.T) {
+	clk := newClock()
+	var evs []EndpointEvent
+	set := flapSet(t, clk, nil, nil, &evs)
+	a := set.eps[0]
+	to := errors.New("read tcp: i/o timeout")
+	set.failure(a, to)
+	set.failure(a, to)
+	if !set.Endpoints()[0].Healthy || len(evs) != 0 {
+		t.Fatal("two timeouts marked the endpoint down")
+	}
+	clk.Advance(DefaultFailWindow + time.Second) // the old ones are forgotten
+	set.failure(a, to)
+	set.failure(a, to)
+	if !set.Endpoints()[0].Healthy {
+		t.Fatal("failures spread over more than the window added up")
+	}
+	set.answered(a) // a success ends the streak
+	set.failure(a, to)
+	set.failure(a, to)
+	if !set.Endpoints()[0].Healthy {
+		t.Fatal("a success did not end the failure streak")
+	}
+	set.failure(a, to)
+	if st := set.Endpoints(); st[0].Healthy || len(evs) != 1 || !evs[0].Down {
+		t.Fatalf("three failures in a row did not take the endpoint down: %+v, %d events", st[0], len(evs))
+	}
+}
+
+// TestEndpointSimultaneousFailureDoesNotFlap: when every endpoint of a server,
+// or every server, fails at the same moment the cause is local; nothing goes
+// down and no event is emitted.
+// Fails if: an endpoint goes down while the other fails too, or while another
+// server fails as well.
+func TestEndpointSimultaneousFailureDoesNotFlap(t *testing.T) {
+	to := errors.New("read tcp: i/o timeout")
+	t.Run("all endpoints of one server", func(t *testing.T) {
+		clk := newClock()
+		var evs []EndpointEvent
+		set := flapSet(t, clk, nil, nil, &evs)
+		for range 10 {
+			set.failure(set.eps[1], to)
+			set.failure(set.eps[0], to)
+			clk.Advance(time.Second)
+		}
+		st := set.Endpoints()
+		if !st[0].Healthy || !st[1].Healthy || len(evs) != 0 {
+			t.Fatalf("health = %v/%v with %d events, want both up and none", st[0].Healthy, st[1].Healthy, len(evs))
+		}
+	})
+	t.Run("all servers", func(t *testing.T) {
+		clk := newClock()
+		g := NewFaultGroup()
+		var e1, e2 []EndpointEvent
+		s1 := flapSet(t, clk, g, nil, &e1)
+		s2 := flapSet(t, clk, g, nil, &e2)
+		for range 5 {
+			s1.failure(s1.eps[0], to)
+			s2.failure(s2.eps[0], to)
+			clk.Advance(time.Second)
+		}
+		if !s1.Endpoints()[0].Healthy || !s2.Endpoints()[0].Healthy || len(e1)+len(e2) != 0 {
+			t.Fatal("endpoints went down while every server failed at once")
+		}
+	})
+	t.Run("one server alone still fails over", func(t *testing.T) {
+		clk := newClock()
+		g := NewFaultGroup()
+		var e1, e2 []EndpointEvent
+		s1 := flapSet(t, clk, g, nil, &e1)
+		_ = flapSet(t, clk, g, nil, &e2)
+		for range 3 {
+			s1.failure(s1.eps[0], to)
+		}
+		if s1.Endpoints()[0].Healthy {
+			t.Fatal("a failing endpoint on a server whose others are fine stayed up")
+		}
+	})
+}
+
+// TestEndpointRecoveryNeedsSustainedSuccess: one answered request does not
+// bring a down endpoint back; probes that keep succeeding for the failback
+// time do.
+// Fails if: a single answered request or a single good probe ends the spell.
+func TestEndpointRecoveryNeedsSustainedSuccess(t *testing.T) {
+	clk := newClock()
+	var ok atomic.Bool
+	var evs []EndpointEvent
+	set := flapSet(t, clk, nil, &ok, &evs)
+	a := set.eps[0]
+	for range DefaultDownAfter {
+		set.failure(a, errors.New("timeout"))
+	}
+	if set.Endpoints()[0].Healthy {
+		t.Fatal("endpoint should be down")
+	}
+	set.answered(a)
+	if set.Endpoints()[0].Healthy {
+		t.Fatal("one answered request brought the endpoint back")
+	}
+	ok.Store(true)
+	ctx := context.Background()
+	clk.Advance(DefaultProbeEvery)
+	set.Tick(ctx)
+	clk.Advance(DefaultProbeEvery)
+	set.Tick(ctx)
+	if set.Endpoints()[0].Healthy {
+		t.Fatal("two good probes within the failback time brought the endpoint back")
+	}
+	clk.Advance(DefaultFailbackAfter)
+	set.Tick(ctx)
+	if !set.Endpoints()[0].Healthy {
+		t.Fatalf("sustained probes did not bring it back: %+v", set.Endpoints()[0])
+	}
+}
+
+// TestEndpointEventsRateLimited: an endpoint that goes down and up again and
+// again gives one down/up pair per EventEvery; the next pair after it says how
+// many transitions it skipped.
+// Fails if: every transition is reported, or the count is lost.
+func TestEndpointEventsRateLimited(t *testing.T) {
+	clk := newClock()
+	var ok atomic.Bool
+	var evs []EndpointEvent
+	set := flapSet(t, clk, nil, &ok, &evs)
+	set.o.EventEvery = time.Hour // the cycles below take most of an hour of fake time
+	a := set.eps[0]
+	ctx := context.Background()
+	cycle := func() {
+		for range DefaultDownAfter {
+			set.failure(a, errors.New("timeout"))
+		}
+		ok.Store(true)
+		for range 12 { // enough ticks for the probes to bring it back
+			clk.Advance(DefaultFailbackAfter)
+			set.Tick(ctx)
+		}
+		ok.Store(false)
+	}
+	for range 4 {
+		cycle()
+	}
+	if len(evs) != 2 || !evs[0].Down || evs[1].Down {
+		t.Fatalf("events after 4 cycles = %d (%+v), want one down/up pair", len(evs), evs)
+	}
+	clk.Advance(time.Hour)
+	cycle()
+	if len(evs) != 4 || !evs[2].Down || evs[2].Suppressed != 6 {
+		t.Fatalf("events = %d, suppressed = %d, want the second pair to carry 6 skipped transitions", len(evs), evs[2].Suppressed)
+	}
+}

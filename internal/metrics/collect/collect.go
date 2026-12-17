@@ -79,6 +79,7 @@ func Servers(src func() []servers.Snapshot) metrics.Collector {
 		epUp := fam(metrics.NameEndpointUp, "1 while the endpoint is healthy, 0 while it is down.", metrics.KindGauge)
 		epUsing := fam(metrics.NameEndpointUsing, "1 while the endpoint takes new requests: the first healthy one in failover mode, every healthy one in load-balance mode.", metrics.KindGauge)
 		epDowns := fam(metrics.NameEndpointDowns, "Times the endpoint was marked down.", metrics.KindCounter)
+		epDepth := fam(metrics.NameEndpointDepth, "Effective pipeline depth per connection of the endpoint (1 after a pipelining fallback).", metrics.KindGauge)
 		var totalNet float64
 		for _, s := range snaps {
 			id := metrics.Labels("server", s.Name, "server_id", s.ID)
@@ -108,6 +109,7 @@ func Servers(src func() []servers.Snapshot) metrics.Collector {
 				epUp.Samples = append(epUp.Samples, metrics.Sample{Labels: ep, Value: b2f(e.Healthy)})
 				epUsing.Samples = append(epUsing.Samples, metrics.Sample{Labels: ep, Value: b2f(e.Using)})
 				epDowns.Samples = append(epDowns.Samples, metrics.Sample{Labels: ep, Value: float64(e.Downs)})
+				epDepth.Samples = append(epDepth.Samples, metrics.Sample{Labels: ep, Value: float64(e.PipelineDepth)})
 				for _, o := range []struct {
 					name string
 					n    int64
@@ -133,7 +135,7 @@ func Servers(src func() []servers.Snapshot) metrics.Collector {
 			}
 		}
 		out := []metrics.Family{metrics.Counter(metrics.NameNetworkBytes, "Article body bytes received from all servers (the network payload, before decoding).", totalNet)}
-		for _, f := range []*metrics.Family{netBytes, decoded, conns, ceiling, depth, inflight, latency, articles, requests, errs, reissues, dials, enabled, epNet, epConns, epArticles, epUp, epUsing, epDowns} {
+		for _, f := range []*metrics.Family{netBytes, decoded, conns, ceiling, depth, inflight, latency, articles, requests, errs, reissues, dials, enabled, epNet, epConns, epArticles, epUp, epUsing, epDowns, epDepth} {
 			if len(f.Samples) > 0 {
 				out = append(out, *f)
 			}

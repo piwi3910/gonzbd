@@ -2,6 +2,7 @@ package main
 
 import (
 	"context"
+	"fmt"
 	"log/slog"
 	"net/http"
 	"net/url"
@@ -246,6 +247,7 @@ func (p *activityParts) endpointEvent(s servers.Server, ev nntp.EndpointEvent) {
 		if ev.Reason != "" {
 			detail = ev.Reason + ". " + detail
 		}
+		detail += suppressedNote(ev.Suppressed)
 		p.svc.Emit(activity.Event{Type: "server.endpoint_down", Source: activity.SourceServer, Level: activity.LevelWarn,
 			Title: s.Name + " endpoint " + name + " is down", Detail: detail, TargetType: "server", TargetID: s.ID})
 		return
@@ -275,4 +277,13 @@ func (p *activityParts) hourDecision(sv tuning.HourServer, d tuning.HourDecision
 	}
 	p.svc.Emit(activity.Event{Type: "tuning." + d.Kind, Source: activity.SourceServer, Level: level,
 		Title: title, Detail: d.Reason, TargetType: "server", TargetID: sv.ID})
+}
+
+// suppressedNote says how many transitions of an endpoint went unreported
+// since the last entry (at most one down/up pair is recorded per 10 minutes).
+func suppressedNote(n int) string {
+	if n <= 0 {
+		return ""
+	}
+	return fmt.Sprintf(" It changed state %d more times since the last entry.", n)
 }

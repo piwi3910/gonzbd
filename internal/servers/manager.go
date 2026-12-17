@@ -104,6 +104,9 @@ type Stats struct {
 	ErrorsHour int64 `json:"errors_hour"`
 	// EndpointMode and Endpoints say which endpoint served what; both are
 	// absent for a server with a single address (GONZBD-247).
+	// Pipeline is the server's pipelining (for several endpoints, the lowest
+	// effective depth); per endpoint see Endpoints.
+	Pipeline     *PipelineStatus `json:"pipeline,omitempty"`
 	EndpointMode string          `json:"endpoint_mode,omitempty"`
 	Endpoints    []EndpointStats `json:"endpoints,omitempty"`
 }
@@ -566,9 +569,11 @@ func (m *Manager) Stats(serverID string) (Stats, bool) {
 		st.MissingRate = float64(st.ArticlesMiss) / float64(answered)
 	}
 	if ps, ok := e.fetcher.(poolStatser); ok {
-		if l := ps.Stats().Latency; l.Count > 0 {
+		pst := ps.Stats()
+		if l := pst.Latency; l.Count > 0 {
 			st.LatencyP95Ms = l.Quantile(0.95) * 1000
 		}
+		st.Pipeline = pipelineStatus(pst.PipelineConfigured, pst.PipelineDepth, pst.PipelineReason, pst.PipelineSince)
 	}
 	if ac, ok := e.fetcher.(activeConner); ok {
 		st.ActiveConns = ac.ActiveConns()

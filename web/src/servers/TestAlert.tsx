@@ -1,4 +1,8 @@
-import type { EndpointTestResult, TestResult } from "../api/types.ts";
+import type {
+  EndpointTestResult,
+  PipeliningTest,
+  TestResult,
+} from "../api/types.ts";
 import { Alert, Spinner } from "../ds/index.ts";
 import { t } from "../i18n/index.ts";
 
@@ -64,6 +68,7 @@ export function TestAlert({
     >
       {certNote(result)}
       {result.message}. {routeNote(result)}{" "}
+      {result.pipelining && <PipeliningNote p={result.pipelining} />}
       {result.retention_days == null
         ? t("servers.testAlert.noRetention")
         : t("servers.testAlert.retention", { days: result.retention_days })}
@@ -104,10 +109,27 @@ function EndpointResults({ endpoints }: { endpoints: EndpointTestResult[] }) {
                   message: e.message,
                 })
               : `${failed()[e.stage] ?? t("servers.testAlert.failed")}. ${e.message}`}
+            {e.ok && e.pipelining && (
+              <>
+                {" "}
+                <PipeliningNote p={e.pipelining} />
+              </>
+            )}
           </li>
         ))}
       </ul>
     </Alert>
+  );
+}
+
+/** What the pipelining check found, with the evidence on hover. */
+function PipeliningNote({ p }: { p: PipeliningTest }) {
+  return (
+    <span data-testid="pipelining-result" title={p.detail}>
+      {p.supported
+        ? t("servers.testAlert.pipelining.ok", { depth: p.depth_used })
+        : t("servers.testAlert.pipelining.no", { depth: p.depth_used })}
+    </span>
   );
 }
 

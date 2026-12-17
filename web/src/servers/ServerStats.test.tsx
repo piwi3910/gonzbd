@@ -194,6 +194,33 @@ describe("Server stats per endpoint", () => {
     expect(euRow.getByText("18")).toBeTruthy();
   });
 
+  // Fails if a lowered pipeline depth and its evidence are not shown per address.
+  it("shows the pipelining of each address and why one was lowered", () => {
+    render(
+      <EndpointStatsBlock
+        endpoints={[
+          {
+            ...us,
+            pipeline: {
+              configured: 8,
+              effective: 1,
+              supported: false,
+              reason: "3 pipelined connections were reset",
+            },
+          },
+          { ...eu, pipeline: { configured: 8, effective: 8, supported: true } },
+        ]}
+        mode="failover"
+        name="Giganews"
+      />,
+    );
+    const lines = screen.getAllByTestId("endpoint-pipeline");
+    expect(lines[0]?.textContent).toBe(
+      "Pipelining not supported: depth 1 of 8. 3 pipelined connections were reset",
+    );
+    expect(lines[1]?.textContent).toBe("Pipelining depth 8");
+  });
+
   it("shows the share of the load in balance mode and nothing for a single address", () => {
     const { rerender } = render(
       <EndpointStatsBlock

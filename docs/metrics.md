@@ -144,6 +144,7 @@ network rate means articles are being thrown away (corrupt or duplicate).
 | `gonzbd_server_endpoint_articles_total`      | counter   | Article results served by the endpoint, with the label `outcome` (`ok`, `missing`, `failed`).                                                                                                    |
 | `gonzbd_server_endpoint_up`                  | gauge     | 1 while the endpoint is healthy, 0 while it is down.                                                                                                                                             |
 | `gonzbd_server_endpoint_using`               | gauge     | 1 while the endpoint takes new requests: the first healthy one in failover mode, every healthy one in load-balance mode.                                                                         |
+| `gonzbd_server_endpoint_pipeline_depth`      | gauge     | Effective pipeline depth per connection of the endpoint (1 after a pipelining fallback).                                                                                                         |
 | `gonzbd_server_endpoint_down_events_total`   | counter   | Times the endpoint was marked down.                                                                                                                                                              |
 
 ### Articles and retries (engine, all servers)

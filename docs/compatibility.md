@@ -67,7 +67,7 @@ A mid-session `480` is reported, not answered: the client does not re-authentica
 ### 1.5 Pipelining and fallback
 
 - `PipelineDepth` > 1 queues several `BODY` requests per connection and matches replies FIFO. Depth is a ceiling.
-- Protocol garbage (`ErrProtocol`) switches pipelining off for that server for the life of the pool (logged once at Warn). The same happens after two consecutive connection breaks that had more than one request outstanding. Tests: `pool_garbage_status_disables_pipelining`; `nntp` `TestPipelineFallbackOnBrokenServer`.
+- Protocol garbage (`ErrProtocol`) switches pipelining off for that server for the life of the pool (logged once at Warn). The same happens after two consecutive connection breaks that had more than one request outstanding. It also happens when three pipelined connections are reset or closed by the server at distinct moments (a second apart) within 5 minutes, good replies in between or not. Tests: `pool_garbage_status_disables_pipelining`; `nntp` `TestPipelineFallbackOnBrokenServer`.
 - A request abandoned by cancellation never corrupts its neighbours (`TestPoolCancelDoesNotCorruptNeighbours`).
 - Data arriving with no request outstanding kills the connection (`errUnsolicited`, an `ErrProtocol`).
 

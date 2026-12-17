@@ -155,6 +155,13 @@ export const nlServers = {
   "servers.testAlert.testing": "De verbinding wordt getest…",
   "servers.testAlert.connected": "Verbonden",
   "servers.testAlert.connectedIn": "Verbonden in {ms} ms",
+  "servers.testAlert.pipelining.ok":
+    "Pipelining: ondersteund (gebruikte diepte: {depth}).",
+  "servers.testAlert.pipelining.no":
+    "Pipelining: niet ondersteund (gebruikte diepte: {depth}).",
+  "servers.endpoints.pipeline.ok": "Pipelining-diepte {depth}",
+  "servers.endpoints.pipeline.lowered":
+    "Pipelining niet ondersteund: diepte {depth} van {configured}. {reason}",
   "servers.testAlert.noRetention":
     "De server geeft zijn bewaartermijn niet op.",
   "servers.testAlert.retention":
