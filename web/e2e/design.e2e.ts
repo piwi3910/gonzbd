@@ -1397,8 +1397,13 @@ for (const theme of ["dark", "light"] as Theme[]) {
     await audit(page);
     await shot(page, "settings-quota-alerts", theme);
     const sw = page.getByRole("switch", { name: "Quota alerts enabled" });
-    await sw.click({ force: true });
+    await expect(sw).toBeChecked();
+    // The input is a 1px, transparent, pointer-events:none box at the bottom edge of the
+    // viewport: a forced click lands on whatever covers that pixel and can miss silently.
+    // Click the label like a user does, so a covered or moving switch is waited for.
+    await page.locator("label.az-check").filter({ has: sw }).click();
     await expect(page.getByText("Quota alerts are off.")).toBeVisible();
+    await expect(sw).not.toBeChecked();
     await expect(field).toBeDisabled();
     await audit(page);
   });
