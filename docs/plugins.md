@@ -812,7 +812,8 @@ maximum, a module that needs more does not start or fails when it grows. The
 JavaScript engine has no heap cap, so gonzbd estimates. A sampler looks at the
 process heap every 2 ms; once the heap has grown by half the limit it forces a
 collection and stops the call if the live heap is more than `memory_mb` above where
-it was when the call began. Garbage that is collected does not count. The
+it was when the call began, or where it was lowest during the call if the heap
+shrank meanwhile. Garbage that is collected does not count. The
 estimate is process-wide: memory that other parts of gonzbd retain during the call
 is charged to the plugin, and a call can hold up to about half again the limit
 (plus what it allocates in one sampling step) before it stops. Strings built in one
