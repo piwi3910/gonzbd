@@ -272,6 +272,8 @@ environment sets wins where the section above says so.
 | Scheduler rules, vacation mode, low-disk pause, worker priority                               | Scheduler                 | none                                                 | `/api/v1/schedules`, `/api/v1/schedule/overrides` |
 | Download allowance, priority weight                                                           | Users                     | none, weight 1                                       | `/api/v1/quotas/{user_id}`                        |
 
+The speed unit applies to every speed in the app. Each quantity (download speed, wire speed, write speed, per server) has one source and shows the same figure on every screen; see [Which speed is which](usage.md#which-speed-is-which).
+
 ### Server endpoints
 
 A provider with a US and an EU front end is one server entry with two
