@@ -1093,7 +1093,7 @@ func (e *Engine) runJob(ctx context.Context, j job.Job) {
 	graceful := res != outInterrupted || !e.crash
 	if graceful && !errors.Is(context.Cause(ctx), errCancelled) {
 		e.prio.begin()
-		err := r.flush(bg)
+		err := r.flush(bg, true)
 		e.prio.end()
 		if err != nil {
 			e.log.Warn("engine: final checkpoint failed", "job", j.ID, "err", err)

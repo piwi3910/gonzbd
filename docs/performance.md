@@ -186,7 +186,10 @@ ceiling and the tuner trims a count the goodput does not need, and the setting
 progress is saved at the first of 5 seconds, 64 MiB of data completed since the
 last flush, or 2000 completed segments (`internal/engine/engine.go`), and a
 checkpoint of sixteen or more files uses one `syncfs` of the download file
-system.
+system. A periodic checkpoint is one database commit that does not wait for the
+write-ahead log (the data fsync before it is the durability point), so on a
+disk where every fsync is a log commit the checkpoint loop makes one fewer
+sync per flush than before, and the writers it holds back wait for less.
 
 ## Reproducing
 

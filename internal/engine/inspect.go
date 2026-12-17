@@ -209,19 +209,22 @@ func (r *jobRun) sampleSeries(now time.Time) {
 	}
 }
 
-// persistServers adds what the servers did since the last call to the job's
-// job_servers rows, and replaces their series. Callers hold flushMu.
-func (r *jobRun) persistServers(ctx context.Context) error {
-	type row struct {
-		id                 string
-		bytes, art, miss   int64
-		pf, pm             int64
-		series             string
-		counter            *srvCounter
-		nbytes, nart, nmis int64
-		npf, npm           int64
-	}
-	var rows []row
+// srvRow is what one server did since the last save, with the counter values
+// to mark as saved once the row is committed.
+type srvRow struct {
+	id                 string
+	bytes, art, miss   int64
+	pf, pm             int64
+	series             string
+	counter            *srvCounter
+	nbytes, nart, nmis int64
+	npf, npm           int64
+}
+
+// pendingServers collects what the servers did since the last save. Callers
+// hold flushMu.
+func (r *jobRun) pendingServers() []srvRow {
+	var rows []srvRow
 	r.srvCnt.Range(func(k, v any) bool {
 		c := v.(*srvCounter)
 		b, a, m := c.bytes.Load(), c.articles.Load(), c.missing.Load()
@@ -230,7 +233,7 @@ func (r *jobRun) persistServers(ctx context.Context) error {
 			return true
 		}
 		id := k.(string)
-		rw := row{id: id, bytes: b - c.savedBytes, art: a - c.savedArticles, miss: m - c.savedMissing,
+		rw := srvRow{id: id, bytes: b - c.savedBytes, art: a - c.savedArticles, miss: m - c.savedMissing,
 			pf: pf - c.savedPushedFailed, pm: pm - c.savedPushedMissing,
 			counter: c, nbytes: b, nart: a, nmis: m, npf: pf, npm: pm}
 		if pts := r.series.points(id); len(pts) > 0 {
@@ -241,36 +244,36 @@ func (r *jobRun) persistServers(ctx context.Context) error {
 		rows = append(rows, rw)
 		return true
 	})
-	if len(rows) == 0 {
-		return nil
-	}
-	now := time.Now().UTC().Format(time.RFC3339Nano)
-	err := r.e.o.Store.Tx(ctx, func(tx *sql.Tx) error {
-		for _, w := range rows {
-			if _, err := tx.ExecContext(ctx,
-				`INSERT INTO job_servers(job_id, server_id, bytes, articles, missing, pushed_failed, pushed_missing, series, updated_at)
-				 VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)
-				 ON CONFLICT(job_id, server_id) DO UPDATE SET
-				   bytes = bytes + excluded.bytes, articles = articles + excluded.articles,
-				   missing = missing + excluded.missing,
-				   pushed_failed = pushed_failed + excluded.pushed_failed,
-				   pushed_missing = pushed_missing + excluded.pushed_missing,
-				   series = CASE WHEN excluded.series = '' THEN series ELSE excluded.series END,
-				   updated_at = excluded.updated_at`,
-				r.j.ID, w.id, w.bytes, w.art, w.miss, w.pf, w.pm, w.series, now); err != nil {
-				return err
-			}
+	return rows
+}
+
+// writeServers adds the rows to the job's job_servers rows and replaces their
+// series, inside the caller's transaction.
+func (r *jobRun) writeServers(ctx context.Context, tx *sql.Tx, rows []srvRow, now string) error {
+	for _, w := range rows {
+		if _, err := tx.ExecContext(ctx,
+			`INSERT INTO job_servers(job_id, server_id, bytes, articles, missing, pushed_failed, pushed_missing, series, updated_at)
+			 VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)
+			 ON CONFLICT(job_id, server_id) DO UPDATE SET
+			   bytes = bytes + excluded.bytes, articles = articles + excluded.articles,
+			   missing = missing + excluded.missing,
+			   pushed_failed = pushed_failed + excluded.pushed_failed,
+			   pushed_missing = pushed_missing + excluded.pushed_missing,
+			   series = CASE WHEN excluded.series = '' THEN series ELSE excluded.series END,
+			   updated_at = excluded.updated_at`,
+			r.j.ID, w.id, w.bytes, w.art, w.miss, w.pf, w.pm, w.series, now); err != nil {
+			return err
 		}
-		return nil
-	})
-	if err != nil {
-		return err
 	}
+	return nil
+}
+
+// markServersSaved records that the rows are committed. Callers hold flushMu.
+func markServersSaved(rows []srvRow) {
 	for _, w := range rows {
 		w.counter.savedBytes, w.counter.savedArticles, w.counter.savedMissing = w.nbytes, w.nart, w.nmis
 		w.counter.savedPushedFailed, w.counter.savedPushedMissing = w.npf, w.npm
 	}
-	return nil
 }
 
 // LayoutFile is one output file an NZB produces, named the way the engine

@@ -265,7 +265,7 @@ func (r *jobRun) validate(c ckptRow) string {
 // flush writes the bitmaps of files that changed since the last flush. The
 // bitmaps are copied first and the files fsynced afterwards, so every
 // segment a committed bitmap names is already durable.
-func (r *jobRun) flush(ctx context.Context) error {
+func (r *jobRun) flush(ctx context.Context, final bool) error {
 	r.flushMu.Lock()
 	defer r.flushMu.Unlock()
 	r.countUsage()
@@ -286,14 +286,12 @@ func (r *jobRun) flush(ctx context.Context) error {
 	close(r.drained)
 	r.drained = make(chan struct{})
 	r.mu.Unlock()
-	if err := r.persistServers(ctx); err != nil {
-		r.e.log.Warn("engine: saving server totals failed", "job", r.j.ID, "err", err)
-	}
-	if len(rows) == 0 {
+	srv := r.pendingServers()
+	if len(rows) == 0 && len(srv) == 0 {
 		return nil
 	}
 	tc := r.e.st.start()
-	err := r.writeCheckpoints(ctx, rows)
+	err := r.writeCheckpoints(ctx, rows, srv, final)
 	if !r.e.st.off {
 		r.e.st.checkpointDur.Observe(time.Since(tc))
 	}
@@ -305,16 +303,34 @@ func (r *jobRun) flush(ctx context.Context) error {
 		r.mu.Unlock()
 		return err
 	}
-	r.e.ckptWrites.Add(1)
+	markServersSaved(srv)
+	if len(rows) > 0 {
+		r.e.ckptWrites.Add(1)
+	}
 	return nil
 }
 
-func (r *jobRun) writeCheckpoints(ctx context.Context, rows []ckptRow) error {
-	if err := r.syncRows(rows); err != nil {
-		return err
+// writeCheckpoints makes the files of rows durable, then commits their
+// bitmaps together with the server totals in one transaction: one WAL commit
+// per flush, not one for each.
+func (r *jobRun) writeCheckpoints(ctx context.Context, rows []ckptRow, srv []srvRow, final bool) error {
+	if len(rows) > 0 {
+		if err := r.syncRows(rows); err != nil {
+			return err
+		}
 	}
 	now := time.Now().UTC().Format(time.RFC3339Nano)
-	return r.e.o.Store.Tx(ctx, func(tx *sql.Tx) error {
+	// A periodic checkpoint commits without waiting for the WAL: the files are
+	// already durable, the bitmap is only a hint, and the commit of the final
+	// flush (and of every job state change) syncs the log behind it.
+	tx := r.e.o.Store.TxLazy
+	if final {
+		tx = r.e.o.Store.Tx
+	}
+	return tx(ctx, func(tx *sql.Tx) error {
+		if err := r.writeServers(ctx, tx, srv, now); err != nil {
+			return err
+		}
 		for _, c := range rows {
 			if _, err := tx.ExecContext(ctx,
 				`INSERT INTO download_files(job_id, idx, name, size, total_segments, bitmap, part_size, updated_at)
@@ -437,7 +453,7 @@ func (r *jobRun) checkpointLoop(ctx context.Context) {
 		case <-t.C:
 		case <-r.ckptKick:
 		}
-		if err := r.flush(ctx); err != nil && ctx.Err() == nil {
+		if err := r.flush(ctx, false); err != nil && ctx.Err() == nil {
 			r.e.log.Warn("engine: checkpoint failed", "job", r.j.ID, "err", err)
 		}
 	}
