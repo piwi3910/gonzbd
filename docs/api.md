@@ -161,5 +161,7 @@ gets no gonzbd-only modes.
 
 The server reply summaries (`replies` of a server and of a job) carry an optional `sample` field, the request (`BODY <message-id>`) of the last error reply; it is absent for 430 and 451 replies.
 
+Server stats carry a `pipeline` object (`configured`, `effective`, `supported`, `reason`), also per endpoint in `endpoints`: the pipeline depth set, the depth in use, and the evidence when gonzbd lowered it to 1 because the server resets pipelined connections. The result of a connection test carries `pipelining` (`supported`, `depth_used`, `detail`) when the depth is above 1.
+
 Probes and metrics are outside `/api/v1`: `/healthz/live`, `/healthz/ready`
 and `/metrics` ([Metrics and logs](metrics.md)).
