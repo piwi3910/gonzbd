@@ -42,15 +42,18 @@ func TestFaultSuite(t *testing.T) {
 func faultCrashMidDownload(t *testing.T) {
 	t.Parallel()
 	e := plain("Crash.Mid.Download", 11, 1, 3_000_000, 30_000)
-	srv, _ := news(t, 40*time.Millisecond, e.rel)
+	srv, _ := news(t, 150*time.Millisecond, e.rel) // slow enough that the kill, a lag after half, still lands mid-download
 	total := len(e.rel.Articles)
 	s := newSite(t)
 	p := s.start()
 	p.c.addServer(srv.Addr(), "news", "primary", 0)
 	id := p.c.submit(e.name, e.rel.NZB)
 
+	// The engine records a segment only after the fsync lag (1s here), so the
+	// kill waits until progress older than the lag and a checkpoint exists.
 	waitFor(t, "download to be half done", 30*time.Second, func() bool { return bodyRequests(srv) >= total/2 })
-	time.Sleep(300 * time.Millisecond) // let a checkpoint (every 100ms here) land
+	early := bodyRequests(srv)
+	time.Sleep(1500 * time.Millisecond) // the lag (1s) and a checkpoint (every 100ms) after `early`
 	p.kill9()
 	before := bodyRequests(srv)
 	if before >= total {
@@ -64,8 +67,10 @@ func faultCrashMidDownload(t *testing.T) {
 	}
 	p.c.awaitCompleted(id, 60*time.Second)
 	verifyOutput(t, s.complete(), e)
-	if refetched := bodyRequests(srv) - before; refetched > total*9/10 {
-		t.Errorf("restart fetched %d of %d articles again: it did not resume from the checkpoints", refetched, total)
+	// Everything requested before `early` finished at least a lag before the
+	// kill and was recorded, bar the articles in flight at that moment.
+	if refetched := bodyRequests(srv) - before; refetched > total*9/10 || refetched > total-early+10 {
+		t.Errorf("restart fetched %d of %d articles again (%d were requested 1.5s before the kill): it did not resume from the checkpoints", refetched, total, early)
 	}
 }
 

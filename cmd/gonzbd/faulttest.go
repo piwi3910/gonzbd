@@ -64,6 +64,8 @@ func faultEngine(o *engine.Options) {
 		switch k {
 		case "checkpoint":
 			o.CheckpointInterval = d
+		case "lag":
+			o.FsyncLag = d
 		case "backoff":
 			o.Backoff = d
 		case "space":

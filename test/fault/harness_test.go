@@ -99,7 +99,7 @@ func newSite(t *testing.T, env ...string) *site {
 		"GONZBD_MIN_FREE_INCOMPLETE=0",
 		"GONZBD_MIN_FREE_COMPLETE=0",
 		"GONZBD_SHUTDOWN_TIMEOUT=10s",
-		"GONZBD_TEST_ENGINE=checkpoint=100ms,backoff=100ms,attempts=6,space=200ms",
+		"GONZBD_TEST_ENGINE=checkpoint=100ms,lag=1s,backoff=100ms,attempts=6,space=200ms",
 		"GONZBD_TEST_STAGE_BACKOFF=50ms",
 	}, env...)
 	return s
