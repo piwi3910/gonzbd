@@ -788,3 +788,46 @@ func TestEndpointEventsRateLimited(t *testing.T) {
 		t.Fatalf("events = %d, suppressed = %d, want the second pair to carry 6 skipped transitions", len(evs), evs[2].Suppressed)
 	}
 }
+
+// TestEndpointDownOutlastingRateLimitIsReported: a down entry held back by the
+// rate limit is reported at the end of the window while the endpoint is still
+// down, and not when it came back meanwhile.
+// Fails if: a long down state stays silent after the window.
+func TestEndpointDownOutlastingRateLimitIsReported(t *testing.T) {
+	clk := newClock()
+	var ok atomic.Bool
+	var evs []EndpointEvent
+	set := flapSet(t, clk, nil, &ok, &evs)
+	set.o.EventEvery = time.Hour
+	a := set.eps[0]
+	ctx := context.Background()
+	down := func() {
+		for range DefaultDownAfter {
+			set.failure(a, errors.New("timeout"))
+		}
+	}
+	down() // reported
+	ok.Store(true)
+	for range 12 {
+		clk.Advance(DefaultFailbackAfter)
+		set.Tick(ctx)
+	}
+	ok.Store(false)
+	down() // held back: 20 minutes after the last entry
+	n := len(evs)
+	clk.Advance(30 * time.Minute)
+	set.Tick(ctx)
+	if len(evs) != n {
+		t.Fatalf("reported inside the window: %+v", evs[n:])
+	}
+	clk.Advance(30 * time.Minute)
+	set.Tick(ctx)
+	if len(evs) != n+1 || !evs[n].Down || evs[n].Suppressed == 0 {
+		t.Fatalf("events after the window = %+v, want one down summary with a count", evs[n:])
+	}
+	clk.Advance(2 * time.Hour)
+	set.Tick(ctx)
+	if len(evs) != n+1 {
+		t.Fatal("the summary was repeated")
+	}
+}

@@ -663,13 +663,24 @@ func (s *EndpointSet) Tick(ctx context.Context) {
 	now := s.o.Now()
 	s.mu.Lock()
 	var due []*endpoint
+	var summary []*EndpointEvent
 	for _, e := range s.eps {
+		// A down state whose own entry was held back by the rate limit is
+		// reported once the window is over, if the endpoint is still down.
+		if e.down && e.downMuted && now.Sub(e.lastDownEv) >= s.o.EventEvery {
+			ev := &EndpointEvent{Endpoint: e.Endpoint, Down: true, Reason: e.lastErr, Using: s.usingLocked(), Suppressed: e.mutedEvents}
+			e.mutedEvents, e.lastDownEv, e.downMuted = 0, now, false
+			summary = append(summary, ev)
+		}
 		if e.down && !e.probing && !now.Before(e.nextProbe) {
 			e.probing = true
 			due = append(due, e)
 		}
 	}
 	s.mu.Unlock()
+	for _, ev := range summary {
+		s.emit(ev)
+	}
 	for _, e := range due {
 		s.probe(ctx, e)
 	}

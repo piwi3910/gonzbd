@@ -54,8 +54,8 @@ const (
 	// it tries the configured depth again; three more resets switch it off
 	// again for another round.
 	defaultPipelineRetest = 24 * time.Hour
-	resetBreaks      = 3
-	resetBreakWindow = 5 * time.Minute
+	resetBreaks           = 3
+	resetBreakWindow      = 5 * time.Minute
 )
 
 // PoolOptions tunes a Pool.
@@ -81,19 +81,19 @@ type PoolOptions struct {
 
 // PoolStats is a snapshot of a Pool.
 type PoolStats struct {
-	Active        int   // connections with requests outstanding
-	Idle          int   // connections with none
-	InFlight      int   // requests outstanding across all connections
-	PipelineDepth int   // effective depth (1 after a pipelining fallback)
+	Active        int // connections with requests outstanding
+	Idle          int // connections with none
+	InFlight      int // requests outstanding across all connections
+	PipelineDepth int // effective depth (1 after a pipelining fallback)
 	// PipelineConfigured is the depth the pool was set up with, the ceiling of
 	// PipelineDepth. PipelineReason says why the effective depth is lower,
 	// "" while it is not; PipelineSince is when it went down.
 	PipelineConfigured int
 	PipelineReason     string
 	PipelineSince      time.Time
-	Dials         int64 // connection attempts made
-	Ceiling       int   // connection ceiling (MaxConns or a learned lower limit)
-	Limit         int   // effective limit set with SetLimit; 0 means none
+	Dials              int64 // connection attempts made
+	Ceiling            int   // connection ceiling (MaxConns or a learned lower limit)
+	Limit              int   // effective limit set with SetLimit; 0 means none
 
 	// Telemetry, cumulative since the pool was created (GONZBD-81).
 	NetBytes int64 // article body bytes received (dot-unstuffed), the network payload
@@ -269,7 +269,7 @@ func (p *Pool) fetchOnce(ctx context.Context, cmd, messageID string, dst []byte,
 			// depth 1 when it keeps happening.
 			res.err = &pipelineBreakError{err: res.err}
 		}
-		if res.err != nil && pc.ours.Load() && errors.Is(res.err, net.ErrClosed) {
+		if res.err != nil && errors.Is(res.err, net.ErrClosed) && (pc.ours.Load() || p.isClosed()) {
 			// The reader met the socket we closed ourselves (the pool was
 			// closed under the request): say so, it is not the server's doing.
 			res.err = ErrPoolClosed
@@ -806,4 +806,11 @@ func (p *Pool) Close() error {
 		pc.die(ErrPoolClosed, false)
 	}
 	return nil
+}
+
+// isClosed reports whether Close was called on the pool.
+func (p *Pool) isClosed() bool {
+	p.mu.Lock()
+	defer p.mu.Unlock()
+	return p.closed
 }

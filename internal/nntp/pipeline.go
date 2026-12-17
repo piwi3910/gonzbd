@@ -75,10 +75,10 @@ type pconn struct {
 	served int  // replies completed over the connection's life
 	got    bool // a reply has started since the connection last went busy
 
-	dieOnce sync.Once
-	pipeBreak atomic.Bool // lost with several requests outstanding (see ErrPipelineBreak)
-	ours    atomic.Bool   // the pool closed the socket on purpose (see die)
-	exited  chan struct{} // closed when the reader goroutine has returned
+	dieOnce   sync.Once
+	pipeBreak atomic.Bool   // lost with several requests outstanding (see ErrPipelineBreak)
+	ours      atomic.Bool   // the pool closed the socket on purpose (see die)
+	exited    chan struct{} // closed when the reader goroutine has returned
 
 	lastEnd time.Time // when the previous reply ended; the reader goroutine only
 
