@@ -1482,7 +1482,8 @@ for (const theme of ["dark", "light"] as Theme[]) {
     await expect(sw).not.toBeChecked();
     await expect(page.getByText("The check is off")).toBeVisible();
     await audit(page);
-    await sw.click({ force: true });
+    // Click the label like a user does: the 1px input is pointer-events:none, so a forced click can miss silently.
+    await page.locator("label.az-check").filter({ has: sw }).click();
     await expect(sw).toBeChecked();
     await expect(page.getByText("Version 1.4.0 is available")).toBeVisible();
     await expect(
@@ -3019,6 +3020,34 @@ for (const theme of ["dark", "light"] as Theme[]) {
     await items.first().click();
     await expect(page.getByRole("menu")).toHaveCount(0);
     await expect(page.getByRole("dialog")).toBeVisible();
+  });
+
+  test(`settings notifications / ${theme} / the Add channel menu follows its trigger when the layout moves under it`, async ({
+    page,
+  }) => {
+    // The page loads its channel list after the button is there, so the trigger can move while the menu is open: the panel must stay attached to it and inside the viewport.
+    await open(page, theme, "#/settings/notifications");
+    const trigger = page.getByRole("button", { name: "Add channel" });
+    await trigger.click();
+    const menu = page.getByRole("menu");
+    await expect(menu).toBeVisible();
+    await page.evaluate(() => {
+      const spacer = document.createElement("div");
+      spacer.style.height = "120px";
+      document.querySelector("#notifications")?.prepend(spacer);
+    });
+    await expect
+      .poll(async () => {
+        const t = await trigger.boundingBox();
+        const m = await menu.boundingBox();
+        if (!t || !m) return "missing";
+        const vh = page.viewportSize()?.height ?? 0;
+        const attached =
+          Math.abs(m.y - (t.y + t.height + 6)) < 2 ||
+          Math.abs(m.y + m.height - (t.y - 6)) < 2;
+        return attached && m.y >= 0 && m.y + m.height <= vh;
+      })
+      .toBe(true);
   });
 
   test(`settings post-processing / ${theme} / holds the unpacking default and points to Storage for the health check`, async ({
