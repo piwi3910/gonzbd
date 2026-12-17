@@ -301,7 +301,7 @@ The **mode** says how the endpoints share the server's connections:
   or other servers fail at the same moment. A down endpoint is not brought back
   by an answered request either. At most one down/up pair per endpoint is
   recorded in the activity log per 10 minutes; the next entry says how many
-  transitions it skipped. It is probed on a back-off (15 seconds,
+  transitions it skipped. A down state held back by the limit is reported when the 10 minutes are over, if the endpoint is still down. It is probed on a back-off (15 seconds,
   doubling to 5 minutes) with a real connection that takes a slot of the
   server's ceiling. It takes its traffic back only after 3 probes in a row
   succeeded across at least a minute. An endpoint that went down again within

@@ -94,3 +94,63 @@ func TestPipelineResetsAreNotServerFailures(t *testing.T) {
 		t.Fatalf("pool counted %d errors, want 0 (the tuner reads them)", st.Errors)
 	}
 }
+
+// TestServerEditMidDownloadIsNoFailure fails if rebuilding a server's fetcher
+// (what editing its pipeline depth does: a new endpoint set, the old one
+// closed) while pipelined requests are in flight at depth 8 leaves a trace: an
+// endpoint reported down, the server marked down or failing, a failed article,
+// or an error counted for the tuner. The cut-off articles go back to the queue
+// and the job completes.
+func TestServerEditMidDownloadIsNoFailure(t *testing.T) {
+	v := newEnv(t)
+	rel := nntptest.GenerateRelease(9, nntptest.ReleaseSpec{
+		Name: "big", ArticleSize: 20_000, Files: []nntptest.FileSpec{{Name: "a.bin", Size: 20_000 * 400}},
+	})
+	srv := nntptest.NewServer(t, nntptest.Options{Articles: rel.Articles, Latency: 3 * time.Millisecond})
+	host, ps, _ := net.SplitHostPort(srv.Addr())
+	port, _ := strconv.Atoi(ps)
+	var downs atomic.Int32
+	build := func() *nntp.EndpointSet {
+		set := nntp.NewEndpointSet(nntp.EndpointOptions{
+			Base:      nntp.Config{DialTimeout: 2 * time.Second, IOTimeout: 5 * time.Second},
+			Endpoints: []nntp.Endpoint{{ID: "a", Host: host, Port: port}, {ID: "b", Host: host, Port: port}},
+			MaxConns:  4, PipelineDepth: 8,
+			OnEvent: func(ev nntp.EndpointEvent) {
+				if ev.Down {
+					downs.Add(1)
+				}
+			},
+		})
+		t.Cleanup(func() { _ = set.Close() })
+		return set
+	}
+	old := build()
+	v.servers.set(dl.Server{ID: "s1", Name: "s1", Slots: 32, Fetcher: old})
+	sink := &countSink{}
+	j := v.submit("Edited", rel)
+	eng := v.engine(func(o *Options) { o.Usage = sink })
+	v.start(eng)
+
+	time.Sleep(150 * time.Millisecond)
+	fresh := build()
+	v.servers.set(dl.Server{ID: "s1", Name: "s1", Slots: 32, Fetcher: fresh})
+	_ = old.Close() // the rebuild closes the sockets under the requests in flight
+
+	if done := v.waitState(j.ID, wait, job.Completed, job.Failed); done.State != job.Completed {
+		t.Fatalf("state %s: %s", done.State, done.Explanation)
+	}
+	if downs.Load() != 0 {
+		t.Fatalf("%d endpoint down events after the edit", downs.Load())
+	}
+	if h := eng.ServerHealth(); len(h) != 0 {
+		t.Fatalf("server health = %+v, want none down or failing", h)
+	}
+	if n := sink.failed.Load(); n != 0 {
+		t.Fatalf("%d articles counted failed", n)
+	}
+	for _, e := range []*nntp.EndpointSet{old, fresh} {
+		if n := e.Stats().Errors; n != 0 {
+			t.Fatalf("a pool counted %d errors for the tuner, want 0", n)
+		}
+	}
+}
