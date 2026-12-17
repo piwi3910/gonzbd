@@ -18,6 +18,10 @@ and the likely **bottleneck** (network, decode, disk or CPU) at a glance.
 cards; **Reset to default** brings the standard layout back. The phone layout has
 its own dashboard and a bottom navigation bar ([Phone and desktop app](mobile.md)).
 
+The charts (Dashboard, Servers, Diagnostics) keep the last 24 hours across a
+restart or an upgrade. The time gonzbd was not running shows as a break in the
+line, not as a drop to zero ([how it is stored](metrics.md#series-for-charts)).
+
 ## Queue and jobs
 
 The queue lists jobs that are downloading or waiting, with progress, speed and
