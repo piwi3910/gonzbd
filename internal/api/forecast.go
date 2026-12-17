@@ -33,9 +33,15 @@ func (a *API) makeForecast(hc jobview.Healthcheck, notSampled bool) forecast.For
 	if hc.Posted != nil {
 		in.Posted = *hc.Posted
 		if band := stats.BandOf(in.Posted.Unix(), now); band >= 0 && a.providers != nil && a.srvSource != nil {
+			var ids []string
 			for _, sv := range a.srvSource.Eligible() {
 				r, ok := a.providers.Rate(sv.ID, band)
 				in.Rates = append(in.Rates, forecast.ServerRate{ServerID: sv.ID, Rate: r.Rate, OK: ok})
+				ids = append(ids, sv.ID)
+			}
+			// Per article, not per server: what one server lacks another may have.
+			if v, _, ok := a.providers.Availability(band, ids); ok {
+				in.Availability = &v
 			}
 		}
 	}

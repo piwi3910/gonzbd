@@ -96,7 +96,12 @@ type Input struct {
 	Posted time.Time
 	// Rates are the measured rates of the eligible servers for Posted's band.
 	Rates []ServerRate
-	Now   time.Time
+	// Availability, when set, is the measured chance an article is on at least
+	// one eligible server, counted per article (stats.Providers.Availability).
+	// It is preferred to Rates, which has to assume the servers are
+	// independent.
+	Availability *float64
+	Now          time.Time
 }
 
 // Forecast is the answer.
@@ -156,6 +161,16 @@ func CombineRates(rs []ServerRate) (rate float64, ok bool) {
 	return 1 - miss, ok
 }
 
+// partialEvidence says some server has no usable evidence for the age band.
+func partialEvidence(rs []ServerRate) bool {
+	for _, r := range rs {
+		if !r.OK {
+			return true
+		}
+	}
+	return false
+}
+
 // Compute makes the forecast.
 func Compute(in Input) Forecast {
 	now := in.Now
@@ -176,11 +191,21 @@ func Compute(in Input) Forecast {
 		f.AgeDays = &ageDays
 	}
 	rate, haveRate := CombineRates(in.Rates)
+	if in.Availability != nil {
+		rate, haveRate = *in.Availability, true
+	} else if haveRate && partialEvidence(in.Rates) && rate < cleanSampleMinRate {
+		// Servers without enough evidence were left out, so the rate is only
+		// a lower bound of what the servers hold. A low bound says nothing.
+		haveRate = false
+	}
 	if haveRate && f.AgeDays != nil {
 		f.AgeRate = &rate
 	}
 
 	sampled := in.Complete != nil && in.Sampled > 0
+	if !sampled {
+		f.Sampled = 0 // no server answered: nothing was sampled
+	}
 	missingCount := 0
 	if sampled {
 		missingCount = in.Sampled - int(math.Round(*in.Complete*float64(in.Sampled)))

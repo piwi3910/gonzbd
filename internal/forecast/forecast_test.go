@@ -334,3 +334,57 @@ func waitFor(t *testing.T, what string, cond func() bool) {
 		time.Sleep(10 * time.Millisecond)
 	}
 }
+
+// TestNoSampleMeansSampledZero: when no server could be asked the forecast
+// does not claim articles were sampled.
+// Fails if: Sampled carries the number of articles picked while none was asked.
+func TestNoSampleMeansSampledZero(t *testing.T) {
+	f := Compute(Input{Sampled: 642, DataArticles: 642, Now: time.Now()})
+	if f.Sampled != 0 || f.MissingShare != nil {
+		t.Fatalf("sampled %d, want 0 when no server answered", f.Sampled)
+	}
+}
+
+// TestPartialEvidenceIsNoVerdict: a rate resting on one server while the others
+// have no evidence yet (here from a taken-down NZB: 0 %) is a lower bound and
+// must not make a job unlikely or doubtful.
+// Fails if: the rate of the one server with evidence is read as the rate of all.
+func TestPartialEvidenceIsNoVerdict(t *testing.T) {
+	now := time.Now()
+	f := Compute(Input{
+		DataArticles: 1000, Posted: now.AddDate(0, 0, -19), Now: now,
+		Rates: []ServerRate{{ServerID: "a", Rate: 0, OK: true}, {ServerID: "b", OK: false}, {ServerID: "c", OK: false}},
+	})
+	if f.Class != Unknown || f.AgeRate != nil {
+		t.Fatalf("class %s age rate %v, want unknown without a rate", f.Class, f.AgeRate)
+	}
+	// A good lower bound is still good news.
+	f = Compute(Input{
+		DataArticles: 1000, Posted: now.AddDate(0, 0, -19), Now: now,
+		Rates: []ServerRate{{ServerID: "a", Rate: 0.999, OK: true}, {ServerID: "b", OK: false}},
+	})
+	if f.Class != Likely {
+		t.Fatalf("class %s, want likely", f.Class)
+	}
+}
+
+// TestAvailabilityPerArticle: two servers hold 70 % and 30 % of the articles,
+// between them all of them. The per-article availability (1) is used and not
+// the independence estimate of the per-server rates (0.79).
+// Fails if: the per-server rates are combined although an availability is given.
+func TestAvailabilityPerArticle(t *testing.T) {
+	now := time.Now()
+	one := 1.0
+	f := Compute(Input{
+		DataArticles: 1000, Posted: now.AddDate(0, 0, -19), Now: now, Availability: &one,
+		Rates: []ServerRate{{ServerID: "a", Rate: 0.7, OK: true}, {ServerID: "b", Rate: 0.3, OK: true}},
+	})
+	if f.Class != Likely || f.AgeRate == nil || *f.AgeRate != 1 {
+		t.Fatalf("class %s age rate %v, want likely at 1", f.Class, f.AgeRate)
+	}
+	// Without it the independence assumption gives 1 - 0.3*0.7.
+	r, _ := CombineRates([]ServerRate{{Rate: 0.7, OK: true}, {Rate: 0.3, OK: true}})
+	if r < 0.789 || r > 0.791 {
+		t.Fatalf("combined %v", r)
+	}
+}
