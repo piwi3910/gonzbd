@@ -14,7 +14,11 @@ import { setTabStatusUser, useTabStatusPref } from "./pref.ts";
  * delivers; the one request is the queue summary after the stream says hello,
  * for the case that nothing changed since.
  */
-export function useTabStatus(live: LiveView, username: string): void {
+export function useTabStatus(
+  live: LiveView,
+  username: string,
+  now: number,
+): void {
   setTabStatusUser(username);
   const enabled = useTabStatusPref();
   const mode = useSpeedMode();
@@ -41,11 +45,13 @@ export function useTabStatus(live: LiveView, username: string): void {
   const progress = live.stream.progress;
   // The title text depends on the unit and the language, so they re-run it.
   useEffect(() => {
-    tabStatus().push(
-      deriveStatus(summary, progress, Date.now()),
-      badgeCount(summary),
-    );
-  }, [summary, progress, live.batchTick, mode, lang]);
+    tabStatus().follow(() => ({
+      status: deriveStatus(summary, progress, Date.now()),
+      count: badgeCount(summary),
+    }));
+    // `now` is the shell's one-second tick: the top bar re-reads the speed on
+    // it, so the tab does too (progress that went stale ages out on both).
+  }, [summary, progress, live.batchTick, mode, lang, now]);
 
   useEffect(() => () => tabStatus().dispose(), []);
 }

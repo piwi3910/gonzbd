@@ -88,7 +88,6 @@ export function Shell({ session, onLogout }: Props) {
   const live = useEventStream();
   const limited = isUserRole(session);
   const feed = useActivityFeed(live, !limited);
-  useTabStatus(live, session.username);
   const { route, param } = useLocation();
   // An account of the user role has the queue, the history and its own sign-in, nothing else
   // (GONZBD-ADR-20); the server refuses the rest, so the shell does not offer it.
@@ -113,6 +112,7 @@ export function Shell({ session, onLogout }: Props) {
   const [status, setStatus] = useState<Status | null>(null);
   const [statusError, setStatusError] = useState("");
   const [now, setNow] = useState(() => Date.now());
+  useTabStatus(live, session.username, now);
   const [servers, setServers] = useState<ServerEntry[]>([]);
   const [problems, setProblems] = useState(0);
   const [navOpen, setNavOpen] = useState(false);

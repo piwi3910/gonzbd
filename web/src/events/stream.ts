@@ -275,15 +275,26 @@ export function reduceStream(
 
 /** Progress entries received recently enough to still be running. */
 export function liveProgress(s: StreamState, now: number): Progress[] {
-  return Object.values(s.progress).filter((p) => now - p.at <= STALE_MS);
+  return liveOf(s.progress, now);
 }
+
+const liveOf = (progress: Record<string, Progress>, now: number): Progress[] =>
+  Object.values(progress).filter((p) => now - p.at <= STALE_MS);
+
+/**
+ * Combined speed of the live jobs among `progress`, in bytes per second. The
+ * one definition of "the download speed": the top bar and the browser tab both
+ * read it, so they cannot disagree.
+ */
+export const speedOf = (
+  progress: Record<string, Progress>,
+  now: number,
+): number =>
+  liveOf(progress, now).reduce((sum, p) => sum + (p.paused ? 0 : p.speed), 0);
 
 /** Combined speed of live jobs, in bytes per second. */
 export function totalSpeed(s: StreamState, now: number): number {
-  return liveProgress(s, now).reduce(
-    (sum, p) => sum + (p.paused ? 0 : p.speed),
-    0,
-  );
+  return speedOf(s.progress, now);
 }
 
 /** Reconnect delay after the nth consecutive failure: 1s, 2s, 4s ... 15s. */
