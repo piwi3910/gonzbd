@@ -20,6 +20,7 @@ import (
 // each subtest to the failure mode it proves.
 func TestFaultSuite(t *testing.T) {
 	t.Run("a_crash_mid_download", faultCrashMidDownload)
+	t.Run("a_crash_mid_download_corrupt_segments", faultCrashCorruptSegments)
 	t.Run("b_crash_during_extract", faultCrashDuringExtract)
 	t.Run("c_crash_before_publish", func(t *testing.T) { faultCrashAtPublish(t, "before-publish") })
 	t.Run("c_crash_after_publish", func(t *testing.T) { faultCrashAtPublish(t, "after-publish") })
@@ -66,6 +67,84 @@ func faultCrashMidDownload(t *testing.T) {
 	verifyOutput(t, s.complete(), e)
 	if refetched := bodyRequests(srv) - before; refetched > total*9/10 {
 		t.Errorf("restart fetched %d of %d articles again: it did not resume from the checkpoints", refetched, total)
+	}
+}
+
+// (a, GONZBD-ADR-21) kill -9 in the middle of the download, and some of the
+// segments the last checkpoint committed are zeroed or damaged on disk, as a
+// crash can leave them when the checkpoint did not wait for an fsync. The
+// restart reads the committed segments back, downloads the bad ones again and
+// the published file is byte-identical.
+func faultCrashCorruptSegments(t *testing.T) {
+	t.Parallel()
+	e := plain("Crash.Corrupt.Segments", 12, 1, 3_000_000, 30_000)
+	srv, _ := news(t, 40*time.Millisecond, e.rel)
+	total := len(e.rel.Articles)
+	s := newSite(t)
+	p := s.start()
+	p.c.addServer(srv.Addr(), "news", "primary", 0)
+	id := p.c.submit(e.name, e.rel.NZB)
+
+	waitFor(t, "download to be half done", 30*time.Second, func() bool { return bodyRequests(srv) >= total/2 })
+	time.Sleep(300 * time.Millisecond) // let a checkpoint (every 100ms here) land
+	p.kill9()
+	before := bodyRequests(srv)
+	if before >= total {
+		t.Fatalf("the download finished before the kill (%d of %d articles); the test did not exercise the crash", before, total)
+	}
+
+	type seg struct{ off, n int64 }
+	var committed []seg
+	func() {
+		st, err := store.Open(context.Background(), filepath.Join(s.dir, "state", "gonzbd.db"))
+		if err != nil {
+			t.Fatal(err)
+		}
+		defer func() { _ = st.Close() }()
+		rows, err := st.Read().Query(`SELECT off, len FROM download_segments WHERE job_id = ? ORDER BY seg`, id)
+		if err != nil {
+			t.Fatal(err)
+		}
+		defer func() { _ = rows.Close() }()
+		for rows.Next() {
+			var g seg
+			if err := rows.Scan(&g.off, &g.n); err != nil {
+				t.Fatal(err)
+			}
+			committed = append(committed, g)
+		}
+	}()
+	if len(committed) < 6 {
+		t.Fatalf("only %d committed segments recorded; the test needs some to damage", len(committed))
+	}
+	path := filepath.Join(s.incomplete(), id, "file0.bin")
+	f, err := os.OpenFile(path, os.O_RDWR, 0) //nolint:gosec // test path
+	if err != nil {
+		t.Fatal(err)
+	}
+	damaged := 0
+	for i, g := range []seg{committed[0], committed[len(committed)/2], committed[len(committed)-1]} {
+		b := make([]byte, g.n) // zero: the write never reached the disk
+		if i == 1 {            // a torn write: the old bytes with one flipped
+			if _, err := f.ReadAt(b, g.off); err != nil {
+				t.Fatal(err)
+			}
+			b[len(b)/3] ^= 0x01
+		}
+		if _, err := f.WriteAt(b, g.off); err != nil {
+			t.Fatal(err)
+		}
+		damaged++
+	}
+	if err := f.Close(); err != nil {
+		t.Fatal(err)
+	}
+
+	p = s.start()
+	p.c.awaitCompleted(id, 60*time.Second)
+	verifyOutput(t, s.complete(), e)
+	if refetched, want := bodyRequests(srv)-before, total-len(committed)+damaged; refetched < want {
+		t.Errorf("restart fetched %d articles again, want at least %d (the %d not committed and the %d damaged)", refetched, want, total-len(committed), damaged)
 	}
 }
 

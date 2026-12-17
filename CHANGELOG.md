@@ -6,6 +6,15 @@ All notable changes to gonzbd are recorded here. The format follows
 
 ## [Unreleased]
 
+### Changed
+
+- Download checkpoints no longer wait for an fsync (GONZBD-ADR-21). A checkpoint commits the finished
+  segments with their offset, length and CRC32, and the files are synced once when the download
+  ends or is paused, so slow-fsync file systems such as a ZFS HDD pool stop setting the download
+  speed. After a crash the restart reads back each committed segment that is not known to be on
+  disk and downloads again any that is short, zeroed or fails its CRC32; the read is bounded by the
+  data written since the last sync. A new migration adds the `download_segments` table.
+
 ### Added
 
 - tar.bz2 (`.tar.bz2`, `.tbz2`) and tar.zst (`.tar.zst`, `.tzst`) archives are extracted, and a

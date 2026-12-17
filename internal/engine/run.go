@@ -66,6 +66,9 @@ type segState struct {
 	// bytes), valid once the segment is done in this run or its file's geometry
 	// is known (see fileState.spans). Guarded by jobRun.mu.
 	off, n int64
+	// crc is the CRC32 of the segment's decoded bytes, set when it is done in
+	// this run (see download_segments). Guarded by jobRun.mu.
+	crc uint32
 	// qrank and qsrv name the queue routeLocked put the segment in: the server
 	// when automatic ranking sent it to one server alone, else the rank. A
 	// boosted segment (see boost.go) is taken only by a server of that rank.
@@ -522,10 +525,12 @@ func (r *jobRun) spareGroupLocked(s *segState, id string) {
 	}
 }
 
-func (r *jobRun) markDone(s *segState, off, n int64) {
+func (r *jobRun) markDone(s *segState, off, n int64, crc uint32) {
 	r.mu.Lock()
 	r.setPhase(s, phDone)
 	r.noteWritten(s, off, n)
+	s.crc = crc
+	s.file.pend = append(s.file.pend, segRec{seg: s.idx, off: off, n: n, crc: crc})
 	setBit(s.file.bitmap, s.idx)
 	s.file.ckptDirty = true
 	r.bytesDone += s.seg.Bytes
@@ -1093,7 +1098,7 @@ func (e *Engine) runJob(ctx context.Context, j job.Job) {
 	graceful := res != outInterrupted || !e.crash
 	if graceful && !errors.Is(context.Cause(ctx), errCancelled) {
 		e.prio.begin()
-		err := r.flush(bg)
+		err := r.flush(bg, true)
 		e.prio.end()
 		if err != nil {
 			e.log.Warn("engine: final checkpoint failed", "job", j.ID, "err", err)

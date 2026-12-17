@@ -155,17 +155,17 @@ network rate means articles are being thrown away (corrupt or duplicate).
 
 ### Local pipeline
 
-| Metric                             | Type      | Meaning                                                                                                                                                          |
-| ---------------------------------- | --------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `gonzbd_decode_seconds_total`      | counter   | Time spent decoding and checksumming (yEnc), summed over workers. Decoding never blocks, so this is CPU time; divide its rate by the core count for utilisation. |
-| `gonzbd_write_queue_depth`         | gauge     | Decoded articles waiting for a file write.                                                                                                                       |
-| `gonzbd_write_backlog_bytes`       | gauge     | Decoded bytes held between decode and write.                                                                                                                     |
-| `gonzbd_write_backlog_peak_bytes`  | gauge     | Highest backlog since start.                                                                                                                                     |
-| `gonzbd_memory_budget_bytes`       | gauge     | Download memory budget.                                                                                                                                          |
-| `gonzbd_memory_in_use_bytes`       | gauge     | Part of the budget held by articles in flight or buffered.                                                                                                       |
-| `gonzbd_active_downloads`          | gauge     | Jobs downloading.                                                                                                                                                |
-| `gonzbd_storage_write_seconds`     | histogram | Latency of one article write into its file.                                                                                                                      |
-| `gonzbd_checkpoint_commit_seconds` | histogram | Latency of one progress checkpoint (file sync, one fsync per file or one `syncfs` for 16 or more files, and database commit).                                                                                              |
+| Metric                             | Type      | Meaning                                                                                                                                                                     |
+| ---------------------------------- | --------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `gonzbd_decode_seconds_total`      | counter   | Time spent decoding and checksumming (yEnc), summed over workers. Decoding never blocks, so this is CPU time; divide its rate by the core count for utilisation.            |
+| `gonzbd_write_queue_depth`         | gauge     | Decoded articles waiting for a file write.                                                                                                                                  |
+| `gonzbd_write_backlog_bytes`       | gauge     | Decoded bytes held between decode and write.                                                                                                                                |
+| `gonzbd_write_backlog_peak_bytes`  | gauge     | Highest backlog since start.                                                                                                                                                |
+| `gonzbd_memory_budget_bytes`       | gauge     | Download memory budget.                                                                                                                                                     |
+| `gonzbd_memory_in_use_bytes`       | gauge     | Part of the budget held by articles in flight or buffered.                                                                                                                  |
+| `gonzbd_active_downloads`          | gauge     | Jobs downloading.                                                                                                                                                           |
+| `gonzbd_storage_write_seconds`     | histogram | Latency of one article write into its file.                                                                                                                                 |
+| `gonzbd_checkpoint_commit_seconds` | histogram | Latency of one progress checkpoint (the database commit; the final checkpoint of a download also syncs the files, one fsync per file or one `syncfs` for 16 or more files). |
 
 A growing write backlog with a high `gonzbd_storage_write_seconds` points at
 storage; a high decode rate with an empty backlog points at the network.

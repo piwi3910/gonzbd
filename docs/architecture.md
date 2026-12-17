@@ -54,12 +54,14 @@ flowchart LR
   cancel or shutdown and leaves no orphans (see
   [Worker processes](#worker-processes)).
 - **Durability ordering.** A submission is acknowledged only after it is
-  recorded. Download progress is checkpointed at bounded intervals: the
-  files a checkpoint names are made durable first, then its bitmaps are
-  committed. Up to 15 files are fsynced together; a checkpoint of 16 or more
-  files takes one `syncfs` of the download file system instead (falling back
-  to the fsyncs if that fails), so a job of thousands of files does not pay
-  one log commit per file on a disk where fsync is slow. Extraction and repair
+  recorded. Download progress is checkpointed at bounded intervals without
+  waiting for the disk (GONZBD-ADR-21, which amends the checkpoint ordering of
+  GONZBD-ADR-10): a checkpoint commits the bitmap of written segments with the
+  place and CRC32 of each. The download is made durable once, when it ends or
+  is paused: up to 15 files are fsynced together; 16 or more files take one
+  `syncfs` of the download file system instead (falling back to the fsyncs if
+  that fails), so a job of thousands of files does not pay one log commit per
+  file on a disk where fsync is slow. Extraction and repair
   write through the page cache and never fsync themselves. Output is
   published only after processing and validation succeed, and only after it is
   durable: publish first syncs every file of the output together (one `syncfs`
@@ -128,13 +130,20 @@ ways. The download allowance and the jobs-at-once limit of a user
   [SQLite durability](spikes/sqlite-durability.md).
 - **Download progress.** The engine writes decoded parts into the job's
   incomplete folder and records which segments are done in a bitmap per file.
-  A checkpoint fsyncs the files first (up to 16 at once, so file systems whose
-  fsync is a log commit share the commits) and commits the bitmaps after, so a
-  recorded segment is on disk. A checkpoint starts every 5 seconds, after 2000
-  completed segments or after 64 MiB of completed data, whichever comes first,
-  and a final one ends the download. On resume a file's row is kept only when
-  its name, segment count and size still match; anything else is downloaded
-  again.
+  A checkpoint commits the bitmaps and, per new segment, its offset, length and
+  CRC32 (table `download_segments`) without an fsync, so the disk's fsync
+  latency does not set the download speed. A checkpoint starts every 5
+  seconds, after 2000 completed segments or after 64 MiB of completed data,
+  whichever comes first. The final one, when the download ends or is paused,
+  fsyncs every file first (up to 16 at once, or one `syncfs`) and records the
+  segments it covered as durable; the job does not leave the download stage
+  before that. On resume a file's row is kept only when its name, segment
+  count and size still match; anything else is downloaded again. Every
+  committed segment not known durable is then read back and compared with its
+  CRC32; a segment that is short, lies beyond the end of the file or does not
+  match is cleared from the bitmap and downloaded again, so a crash that left
+  stale or zero bytes behind a committed segment never reaches the output.
+  The read is bounded by the bytes written since the last full sync.
 - **Publication.** Output is staged and validated, then published with an
   atomic rename when the incomplete and complete folders share a filesystem;
   across filesystems it is copied to a staging folder first. Stale staging

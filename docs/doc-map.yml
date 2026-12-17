@@ -79,6 +79,8 @@ rules:
         docs/configuration.md,
         docs/architecture.md,
         docs/compatibility.md,
+        docs/operations.md,
+        docs/performance.md,
       ]
 
   - name: post-processing

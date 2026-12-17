@@ -184,9 +184,9 @@ added without a pipeline depth gets depth 8 (`DefaultPipelineDepth` in
 ceiling and the tuner trims a count the goodput does not need, and the setting
 `max_active_jobs` defaults to 1 (`internal/settings/activejobs.go`). Download
 progress is saved at the first of 5 seconds, 64 MiB of data completed since the
-last flush, or 2000 completed segments (`internal/engine/engine.go`), and a
-checkpoint of sixteen or more files uses one `syncfs` of the download file
-system.
+last flush, or 2000 completed segments (`internal/engine/engine.go`), and
+the checkpoint does not wait for the disk: the download is synced once when it
+ends (sixteen or more files use one `syncfs` of the download file system).
 
 ## Reproducing
 

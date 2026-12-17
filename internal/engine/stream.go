@@ -38,6 +38,7 @@ import (
 
 	"github.com/piwi3910/gonzbd/internal/dl"
 	"github.com/piwi3910/gonzbd/internal/nntp"
+	"github.com/piwi3910/gonzbd/internal/par2"
 	"github.com/piwi3910/gonzbd/internal/yenc"
 )
 
@@ -113,6 +114,7 @@ type segWriter struct {
 	ss      int64 // inline slice size when the pieces can be split, else 0
 
 	pieces   []piece
+	crc      uint32 // CRC32 of the decoded bytes delivered so far for this article
 	head     []byte // the start of the file, kept to match it to a PAR2 file
 	wantHead int
 	decodeNs int64
@@ -161,6 +163,7 @@ func (w *segWriter) reset(s *segState) {
 	w.info = yenc.PartInfo{}
 	w.off = 0
 	w.pieces = w.pieces[:0]
+	w.crc = 0
 	w.head = w.head[:0]
 	w.wantHead, w.ss = 0, 0
 	w.decodeNs = 0
@@ -276,6 +279,11 @@ func (w *segWriter) Data(p []byte, crc uint32) error {
 		return err // an earlier chunk failed to write: stop delivering
 	}
 	n := int64(len(p))
+	if w.off == w.info.Begin-1 {
+		w.crc = crc
+	} else {
+		w.crc = par2.CRC32Combine(w.crc, crc, n)
+	}
 	if w.cur.p == nil && w.inRaw(p) {
 		w.cur.p, w.cur.off = p, w.off // handed over when Feed returns
 	} else {
@@ -537,7 +545,7 @@ func (r *jobRun) process(ctx context.Context, srv dl.Server, s *segState, w *seg
 	s.file.covered.Add(n)
 	r.inlineFeed(s, w)
 	w.keep()
-	r.markDone(s, w.info.Begin-1, n)
+	r.markDone(s, w.info.Begin-1, n, w.crc)
 	r.throttleDirty()
 }
 

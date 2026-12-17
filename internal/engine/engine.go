@@ -332,6 +332,8 @@ type Engine struct {
 	buffered, peakBuffered atomic.Int64 // decoded bytes held between decode and write
 	ckptWrites             atomic.Int64 // checkpoint transactions committed
 	syncfsCalls            atomic.Int64 // checkpoints made durable by one syncfs instead of an fsync per file
+	resumeCleared          atomic.Int64 // committed segments that failed their CRC at resume and were cleared
+	resumeReadBytes        atomic.Int64 // bytes read back at resume to check committed segments
 
 	// Test hooks; set before Run.
 	wrapWriter func(io.WriterAt) io.WriterAt            // wraps every file writer

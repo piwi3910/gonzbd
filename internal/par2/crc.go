@@ -58,6 +58,9 @@ func crc32Shift(crc uint32, n int64) uint32 {
 	return crc
 }
 
+// CRC32Combine returns the CRC32 (IEEE) of A||B given crc(A), crc(B), len(B).
+func CRC32Combine(crc1, crc2 uint32, len2 int64) uint32 { return crc32Combine(crc1, crc2, len2) }
+
 // crc32Combine returns the CRC32 (IEEE) of A||B given crc(A), crc(B), len(B).
 func crc32Combine(crc1, crc2 uint32, len2 int64) uint32 {
 	if len2 <= 0 {
