@@ -74,6 +74,7 @@ type pconn struct {
 	dead   bool
 	served int  // replies completed over the connection's life
 	got    bool // a reply has started since the connection last went busy
+	piped  bool // a request was sent while another was outstanding, since the connection last went idle
 
 	dieOnce   sync.Once
 	pipeBreak atomic.Bool   // lost with several requests outstanding (see ErrPipelineBreak)
@@ -117,6 +118,9 @@ func (pc *pconn) submit(c *call) {
 	}
 	if len(pc.queue) == 0 {
 		pc.got = false
+		pc.piped = false
+	} else {
+		pc.piped = true
 	}
 	if !pc.p.o.DisableStats {
 		c.sent = time.Now()
@@ -165,6 +169,7 @@ func (pc *pconn) die(err error, count bool) {
 		q := pc.queue
 		pc.queue = nil
 		retry := !pc.got && pc.served > 0 && isConnLoss(err)
+		piped := pc.piped
 		pc.qmu.Unlock()
 
 		if errors.Is(err, ErrPoolClosed) {
@@ -177,10 +182,18 @@ func (pc *pconn) die(err error, count bool) {
 		}
 		pc.closeAndRelease(errors.Is(err, errIdleClosed))
 		if count {
-			if len(q) > 1 && isConnLoss(err) && pc.p.depth.Load() > 1 {
+			// A connection that carried several requests at once and was lost
+			// is a pipelining break even when the server answered all but one
+			// before it hung up, and even when another connection already
+			// switched the pool back to depth 1.
+			outstanding := len(q)
+			if piped && outstanding > 0 && outstanding < 2 {
+				outstanding = 2
+			}
+			if outstanding > 1 && isConnLoss(err) {
 				pc.pipeBreak.Store(true)
 			}
-			pc.p.noteBreak(len(q), err)
+			pc.p.noteBreak(outstanding, err)
 		}
 		for _, c := range q {
 			c.mu.Lock()
