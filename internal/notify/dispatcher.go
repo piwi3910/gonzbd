@@ -338,7 +338,11 @@ func (d *Dispatcher) retryLater(x delivery, backoff []time.Duration) {
 
 func (d *Dispatcher) deliverChannel(ctx context.Context, x delivery) {
 	c, ok, err := d.o.Repo.Get(ctx, x.id)
-	if err != nil || !ok || !c.Enabled {
+	if err != nil {
+		d.lostChannel(ctx, x, err)
+		return
+	}
+	if !ok || !c.Enabled {
 		return // deleted or switched off while waiting
 	}
 	tr, err := d.o.Sender.SendTraced(ctx, c, x.msg)
@@ -370,6 +374,32 @@ func (d *Dispatcher) deliverChannel(ctx context.Context, x delivery) {
 			Type: "notify.failed", Source: activity.SourceNotification, Level: activity.LevelWarn,
 			Title:  "Notification to " + c.Name + " failed",
 			Detail: err.Error() + ". Event: " + x.msg.Title, TargetType: "channel", TargetID: c.ID,
+		})
+	}
+}
+
+// lostChannel handles a delivery whose channel could not be read: a notification never
+// vanishes without a trace. It is tried again while attempts remain, then recorded as failed
+// in the notification log (the error redacted like every other) and warned about.
+func (d *Dispatcher) lostChannel(ctx context.Context, x delivery, err error) {
+	if ctx.Err() != nil {
+		return
+	}
+	text := cleanText("the channel could not be read: "+err.Error(), nil)
+	row := Delivery{Kind: TargetChannel, TargetID: x.id, TargetName: x.id, Status: StatusRetrying, Error: text}
+	if x.attempt < Attempts {
+		d.logDelivery(ctx, x, row)
+		d.retryLater(x, d.o.Backoff)
+		return
+	}
+	row.Status = StatusFailed
+	d.logDelivery(ctx, x, row)
+	d.o.Logger.Warn("notification delivery failed: channel unreadable", "channel", x.id, "event", x.msg.Type, "err", text)
+	if d.o.Recorder != nil {
+		d.o.Recorder.Note(ctx, activity.Event{
+			Type: "notify.failed", Source: activity.SourceNotification, Level: activity.LevelWarn,
+			Title:  "Notification to channel " + x.id + " failed",
+			Detail: text + ". Event: " + x.msg.Title, TargetType: "channel", TargetID: x.id,
 		})
 	}
 }
