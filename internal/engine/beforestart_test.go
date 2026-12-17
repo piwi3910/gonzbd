@@ -49,6 +49,11 @@ func TestBeforeStartHook(t *testing.T) {
 
 	free := v.submit("free", rel)
 	v.waitState(free.ID, wait, job.Completed, job.Verifying, job.Extracting, job.Finalizing, job.Downloading)
+	// The job is "downloading" from the moment the scheduler claims it, which is
+	// before its hook is called.
+	for deadline := time.Now().Add(wait); calls.Load() < 2 && time.Now().Before(deadline); {
+		time.Sleep(10 * time.Millisecond)
+	}
 	if n := calls.Load(); n != 2 {
 		t.Fatalf("hook calls = %d, want one for each job that started", n)
 	}
