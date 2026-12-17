@@ -47,6 +47,8 @@ export interface StreamState {
   status: Status | null;
   /** Latest telemetry digest from the "metrics" topic (about every 2 s). */
   metrics: MetricsSummary | null;
+  /** When `metrics` arrived (client clock, ms); 0 before the first digest. */
+  metricsAt: number;
   /** Latest "queue.summary": counts, bytes remaining, ETA. */
   summary: QueueSummary | null;
   /** Rises on every "storage" or "schedule" event, so views can reload. */
@@ -84,6 +86,7 @@ export const initialStream: StreamState = {
   jobUpdates: [],
   status: null,
   metrics: null,
+  metricsAt: 0,
   summary: null,
   storageTick: 0,
   scheduleTick: 0,
@@ -183,6 +186,7 @@ export function reduceStream(
   const jobUpdates: Job[] = [];
   let status = s.status;
   let metrics = s.metrics;
+  let metricsAt = s.metricsAt;
   let summary = s.summary;
   let storageTick = s.storageTick;
   let scheduleTick = s.scheduleTick;
@@ -209,6 +213,7 @@ export function reduceStream(
       typeof it.data === "object"
     ) {
       metrics = it.data as MetricsSummary;
+      metricsAt = now;
     } else if (
       it.topic === "queue.summary" &&
       it.data &&
@@ -257,6 +262,7 @@ export function reduceStream(
       jobUpdates,
       status,
       metrics,
+      metricsAt,
       summary,
       storageTick,
       scheduleTick,
@@ -281,20 +287,44 @@ export function liveProgress(s: StreamState, now: number): Progress[] {
 const liveOf = (progress: Record<string, Progress>, now: number): Progress[] =>
   Object.values(progress).filter((p) => now - p.at <= STALE_MS);
 
-/**
- * Combined speed of the live jobs among `progress`, in bytes per second. The
- * one definition of "the download speed": the top bar and the browser tab both
- * read it, so they cannot disagree.
- */
+/** Combined speed of the live jobs among `progress`, in bytes per second. */
 export const speedOf = (
   progress: Record<string, Progress>,
   now: number,
 ): number =>
   liveOf(progress, now).reduce((sum, p) => sum + (p.paused ? 0 : p.speed), 0);
 
-/** Combined speed of live jobs, in bytes per second. */
-export function totalSpeed(s: StreamState, now: number): number {
-  return speedOf(s.progress, now);
+/** A telemetry digest older than this is not used for the speed (it comes every 2 s). */
+export const METRICS_STALE_MS = 6000;
+
+/** The telemetry digest and when it arrived. */
+export type Digest = Pick<StreamState, "metrics" | "metricsAt">;
+
+/**
+ * The download speed in bytes per second: the engine-wide decoded rate of the
+ * latest telemetry digest (all jobs, the figure the charts draw), or, when no
+ * digest arrived in the last 6 s, the sum of the live job speeds.
+ */
+export function speedFrom(
+  progress: Record<string, Progress>,
+  digest: Digest,
+  now: number,
+): number {
+  const m = digest.metrics;
+  if (m && now - digest.metricsAt <= METRICS_STALE_MS) {
+    return Math.max(0, m.decoded_bytes_per_sec);
+  }
+  return speedOf(progress, now);
+}
+
+/**
+ * The one figure for "the download speed": the tab title, the top bar, the
+ * Dashboard and the queue header all read it, so they cannot disagree. It is 0
+ * while downloads are paused.
+ */
+export function downloadSpeed(s: StreamState, now: number): number {
+  if (s.status?.downloads_paused || s.summary?.downloads_paused) return 0;
+  return speedFrom(s.progress, s, now);
 }
 
 /** Reconnect delay after the nth consecutive failure: 1s, 2s, 4s ... 15s. */

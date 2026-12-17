@@ -21,6 +21,7 @@ import {
   useStorage,
 } from "../dashboard/hooks.ts";
 import { useLive } from "../events/useEventStream.ts";
+import { useRates } from "../metrics/rates.ts";
 import { t } from "../i18n/index.ts";
 import {
   formatBytes,
@@ -139,8 +140,7 @@ export function MobileDashboard() {
     }
   }
 
-  const metrics = live.stream.metrics;
-  const decoded = metrics?.decoded_bytes_per_sec ?? summary?.speed ?? 0;
+  const decoded = useRates().decoded;
   const [speedNum, speedUnit] = split(formatSpeed(decoded));
   const left = summary?.bytes_remaining ?? 0;
   const finish = summary?.finish_at ? formatClock(summary.finish_at) : null;

@@ -867,3 +867,95 @@ describe("Dashboard storage", () => {
     expect(await screen.findByText("No orphaned files found.")).toBeTruthy();
   });
 });
+
+// One stream state, one figure per quantity: the tab, the top bar, the Dashboard card, the
+// Diagnostics pipeline stages and the Servers card all print the same string.
+describe("the same quantity prints the same everywhere", () => {
+  it("decoded and wire speed agree on the dashboard, the tab and the top bar", async () => {
+    setup();
+    await ready();
+    await waitFor(() => expect(document.title).toMatch(/^↓ 84\.2 MiB\/s/), {
+      timeout: 5000,
+    });
+    const bar = document.querySelector(".gz-speed")?.textContent ?? "";
+    expect(bar).toContain("84.2 MiB/s");
+    const dash = card("Download speed").textContent ?? "";
+    expect(dash).toContain("84.2");
+    expect(dash).toContain("86.9 MiB/s on the wire");
+    // The servers panel prints the per-server digest rate with the same formatter.
+    expect(await screen.findByText("58.0 MiB/s")).toBeTruthy();
+  });
+});
+
+// The tab title, the top bar and the Dashboard card are three readers of one figure: the engine's
+// decoded rate from the telemetry digest, or the job sum once that digest is older than 6 s.
+// Last in the file: its stale test moves the clock, which the title throttle remembers.
+describe("one download speed everywhere", () => {
+  const MIB = 1024 * 1024;
+  const job = (speed: number) => ({
+    topic: "job",
+    key: "a",
+    data: { JobID: "a", BytesDone: 1, BytesTotal: 9, Speed: speed },
+  });
+  const shown = () => ({
+    tab: document.title,
+    bar: document.querySelector(".gz-speed")?.textContent ?? "",
+    card: card("Download speed").querySelector(".az-stat-value, .az-stat-val")
+      ?.textContent,
+  });
+  afterEach(() => vi.restoreAllMocks());
+
+  it("shows the digest rate in the tab, the top bar and the card, not the job sum", async () => {
+    setup();
+    await ready();
+    act(() =>
+      FakeEventSource.last.emit("batch", { seq: 3, items: [job(82.5 * MIB)] }),
+    );
+    await waitFor(() => expect(document.title).toMatch(/^↓ 84\.2 MiB\/s/), {
+      timeout: 5000,
+    });
+    expect(shown().bar).toContain("84.2 MiB/s");
+    expect(within(card("Download speed")).getByText("84.2")).toBeTruthy();
+  });
+
+  it("shows nothing downloaded while paused on all three", async () => {
+    setup();
+    await ready();
+    act(() =>
+      FakeEventSource.last.emit("batch", {
+        seq: 3,
+        items: [
+          {
+            topic: "queue.summary",
+            key: "global",
+            data: queueSummary({
+              downloads_paused: true,
+              counts: { ...queueSummary().counts, downloading: 1 },
+            }),
+          },
+        ],
+      }),
+    );
+    await waitFor(() => expect(document.title).toMatch(/^⏸ Paused/), {
+      timeout: 5000,
+    });
+    expect(shown().bar).not.toContain("84.2");
+    expect(within(card("Download speed")).queryByText("84.2")).toBeNull();
+  });
+
+  // Last: it moves the clock forward, which the title throttle remembers.
+  it("falls back to the job sum on all three when the digest is stale", async () => {
+    setup();
+    await ready();
+    const real = Date.now();
+    vi.spyOn(Date, "now").mockReturnValue(real + 7000);
+    act(() =>
+      FakeEventSource.last.emit("batch", { seq: 3, items: [job(2 * MIB)] }),
+    );
+    await waitFor(() => expect(document.title).toMatch(/^↓ 2\.0 MiB\/s/), {
+      timeout: 5000,
+    });
+    await waitFor(() => expect(shown().bar).toContain("2.0 MiB/s"));
+    expect(within(card("Download speed")).getByText("2.0")).toBeTruthy();
+  });
+});

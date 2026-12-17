@@ -3,7 +3,12 @@
 // holds, so nothing here asks the server for more.
 
 import type { QueueStage, QueueSummary } from "../api/types.ts";
-import { speedOf, STALE_MS, type Progress } from "../events/stream.ts";
+import {
+  speedFrom,
+  STALE_MS,
+  type Digest,
+  type Progress,
+} from "../events/stream.ts";
 import { formatPercent, formatSpeed } from "../format.ts";
 import { t } from "../i18n/index.ts";
 import { groupCount, STATE_LABEL } from "../queue/model.ts";
@@ -38,11 +43,12 @@ const POST: Stage[] = ["verifying", "repairing", "extracting", "finalizing"];
 const clampPercent = (share: number): number =>
   Math.max(0, Math.min(100, Math.floor(share * 100)));
 
-/** The state of the queue as the tab shows it. `now` ages out stale job progress. */
+/** The state of the queue as the tab shows it. `now` ages out stale progress and digest. */
 export function deriveStatus(
   summary: QueueSummary | null,
   progress: Record<string, Progress>,
   now: number,
+  digest: Digest = { metrics: null, metricsAt: 0 },
 ): TabStatus {
   if (!summary) return IDLE;
   const counts = summary.counts;
@@ -51,7 +57,7 @@ export function deriveStatus(
   const live = Object.values(progress).filter((p) => now - p.at <= STALE_MS);
   if (queued > 0 && summary.downloads_paused) return { kind: "paused", queued };
   if (queued > 0) {
-    const speed = speedOf(progress, now);
+    const speed = speedFrom(progress, digest, now);
     const percent =
       summary.bytes_total > 0
         ? clampPercent(1 - summary.bytes_remaining / summary.bytes_total)

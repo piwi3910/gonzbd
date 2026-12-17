@@ -18,6 +18,7 @@ import {
   type MenuItem,
 } from "../ds/index.ts";
 import { useLive } from "../events/useEventStream.ts";
+import { useRates } from "../metrics/rates.ts";
 import {
   formatBytes,
   formatClock,
@@ -153,6 +154,7 @@ const message = (e: unknown) =>
 
 export function Queue() {
   const live = useLive();
+  const totalSpeed = useRates().decoded;
   // An account of the user role has its own jobs only: the settings of the whole downloader
   // (pause, speed limit, queue order, the server's folders) are the admin's (GONZBD-ADR-20).
   const limited = isUserRole(useSession());
@@ -898,7 +900,7 @@ export function Queue() {
                 {formatBytes(summary?.bytes_remaining ?? 0)}
               </b>{" "}
               {t("queue.queue.left")} ·{" "}
-              <b className="gz-mono">{formatSpeed(summary?.speed ?? 0)}</b>
+              <b className="gz-mono">{formatSpeed(totalSpeed)}</b>
               {finish && (
                 <>
                   {" "}

@@ -14,6 +14,7 @@ import {
 import { Bottleneck } from "./Bottleneck.tsx";
 import { HealthBadge } from "../diagnostics/Health.tsx";
 import { useLive } from "../events/useEventStream.ts";
+import { useRates } from "../metrics/rates.ts";
 import {
   formatBytes,
   formatClock,
@@ -202,8 +203,9 @@ export function Dashboard() {
 
   // ---- numbers ----
   const metrics = live.stream.metrics;
-  const decoded = metrics?.decoded_bytes_per_sec ?? summary?.speed ?? 0;
-  const network = metrics?.network_bytes_per_sec ?? 0;
+  const rates = useRates();
+  const decoded = rates.decoded;
+  const network = rates.network;
   const servers = metrics?.servers ?? [];
   const conns = servers.reduce((a, s) => a + s.active_connections, 0);
   const ceiling = servers.reduce(

@@ -42,16 +42,19 @@ export function useTabStatus(
 
   useEffect(() => tabStatus().setEnabled(enabled), [enabled]);
 
-  const progress = live.stream.progress;
+  const { progress, metrics, metricsAt } = live.stream;
   // The title text depends on the unit and the language, so they re-run it.
   useEffect(() => {
     tabStatus().follow(() => ({
-      status: deriveStatus(summary, progress, Date.now()),
+      status: deriveStatus(summary, progress, Date.now(), {
+        metrics,
+        metricsAt,
+      }),
       count: badgeCount(summary),
     }));
     // `now` is the shell's one-second tick: the top bar re-reads the speed on
     // it, so the tab does too (progress that went stale ages out on both).
-  }, [summary, progress, live.batchTick, mode, lang, now]);
+  }, [summary, progress, metrics, metricsAt, live.batchTick, mode, lang, now]);
 
   useEffect(() => () => tabStatus().dispose(), []);
 }

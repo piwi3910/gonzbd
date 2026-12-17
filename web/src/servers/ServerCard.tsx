@@ -5,6 +5,7 @@ import type {
   ServerTuning,
   TestResult,
 } from "../api/types.ts";
+import { useRates } from "../metrics/rates.ts";
 import {
   Alert,
   Badge,
@@ -83,6 +84,7 @@ export function ServerCard({
   onDelete,
 }: Props) {
   useSpeedMode();
+  const rates = useRates();
   const name = s.name || s.host;
   const primary = s.role === "primary";
   const down = st?.down;
@@ -165,7 +167,13 @@ export function ServerCard({
       <div className="gz-srv__stats">
         <Stat
           label={t("servers.serverCard.speed")}
-          value={st && !idle ? formatSpeed(st.throughput_bytes_per_sec) : dash}
+          value={
+            st && !idle
+              ? formatSpeed(
+                  rates.server(s.id ?? s.name, st.throughput_bytes_per_sec),
+                )
+              : dash
+          }
         />
         <Stat
           label={t("servers.serverCard.latency")}

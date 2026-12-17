@@ -69,12 +69,21 @@ what the queue is doing:
 - **Downloading:** the title reads `↓ <rate> · 3 queued · 61% — Queue · gonzbd`
   (the unit follows your speed-unit preference; the percentage is the progress of
   the whole queue), the icon gets a blue progress ring around the logo, and the
-  badge shows 3.
+  badge shows 3. The rate is the same figure as the top bar and the Dashboard.
 - **Paused:** `⏸ Paused · 3 queued — Queue · gonzbd`, an amber ring with a pause
   mark, and the badge shows 3.
 - **Only post-processing:** `⚙ Extracting 40% — Queue · gonzbd`, a violet ring, and
   the badge shows the jobs being processed.
 - **Idle:** the normal title and icon, and the badge is cleared.
+
+### Which speed is which
+
+Every screen shows a speed in the unit you chose under Settings, General, Speed units, and each quantity has one source:
+
+- **Download speed** (tab title, top bar, queue header, the Dashboard card "decoded"): the bytes per second the engine decoded, over all jobs, from the telemetry digest that arrives about every 2 seconds. Without a digest for 6 seconds it is the sum of the speeds of the jobs that report progress. It is 0 while downloads are paused.
+- **On the wire** (Dashboard card, Diagnostics "Network"): what crossed the network, over all servers. It is higher than the decoded rate by the protocol overhead.
+- **yEnc decode** and **Write** (Diagnostics pipeline): the decoded rate and the rate the writers put on disk.
+- **Per server** (Dashboard servers, Servers): that server's wire rate from the same digest. A job's speed in the queue and on its page is that job's own figure; the jobs add up to the download speed only approximately, because each job averages over its own window.
 
 The numbers come from the event stream the page already has open, so a
 background tab keeps up to date without polling, and the title, icon and badge

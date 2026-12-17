@@ -6,7 +6,7 @@ import {
   initialStream,
   reduceStream,
   STALE_MS,
-  totalSpeed,
+  downloadSpeed,
   type StreamEvent,
 } from "./stream.ts";
 
@@ -105,8 +105,8 @@ describe("reduceStream", () => {
       batch(2, { topic: "job", key: "b", data: prog("b", 50) }),
       1000 + STALE_MS,
     ).state;
-    expect(totalSpeed(s, 1000 + STALE_MS)).toBe(150);
-    expect(totalSpeed(s, 1000 + STALE_MS + 1)).toBe(50);
+    expect(downloadSpeed(s, 1000 + STALE_MS)).toBe(150);
+    expect(downloadSpeed(s, 1000 + STALE_MS + 1)).toBe(50);
   });
 
   // Dropping the "jobs" and "status" topics would hide pauses made from other clients.
@@ -194,5 +194,56 @@ describe("applyJobUpdates", () => {
     expect(
       applyJobUpdates([row("a", "queued")], [row("a", "failed")]).refetch,
     ).toBe(true);
+  });
+});
+
+describe("downloadSpeed", () => {
+  const digest = (decoded: number) => ({
+    topic: "metrics",
+    key: "summary",
+    data: { decoded_bytes_per_sec: decoded },
+  });
+  const withJobs = (at: number) =>
+    reduceStream(
+      initialStream,
+      batch(
+        1,
+        { topic: "job", key: "a", data: prog("a", 100) },
+        { topic: "job", key: "b", data: prog("b", 50) },
+        digest(400),
+      ),
+      at,
+    ).state;
+
+  it("takes the engine-wide digest rate over the job sum", () => {
+    expect(downloadSpeed(withJobs(1000), 1000)).toBe(400);
+  });
+
+  it("uses the job sum when no digest arrived or it is older than 6 s", () => {
+    const none = reduceStream(
+      initialStream,
+      batch(1, { topic: "job", key: "a", data: prog("a", 100) }),
+      1000,
+    ).state;
+    expect(downloadSpeed(none, 1000)).toBe(100);
+    const s = withJobs(1000);
+    expect(downloadSpeed(s, 7000)).toBe(400);
+    expect(downloadSpeed(s, 7001)).toBe(0); // progress is stale too
+    const fresh = reduceStream(
+      s,
+      batch(2, { topic: "job", key: "a", data: prog("a", 70) }),
+      7001,
+    ).state;
+    expect(downloadSpeed(fresh, 7001)).toBe(70);
+  });
+
+  it("is 0 while downloads are paused", () => {
+    const s = withJobs(1000);
+    expect(
+      downloadSpeed(
+        { ...s, status: { downloads_paused: true } as never },
+        1000,
+      ),
+    ).toBe(0);
   });
 });

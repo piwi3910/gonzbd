@@ -1,3 +1,4 @@
+import { useRates } from "../metrics/rates.ts";
 import { useEffect, useMemo, useState } from "react";
 import { api } from "../api/client.ts";
 import type { ServerEntry } from "../api/types.ts";
@@ -33,6 +34,7 @@ export function ServersCard() {
   const stats = useServerStats(ids);
   const { tuning } = useServerTuning(ids);
   const digest = live.stream.metrics?.servers ?? [];
+  const rates = useRates();
 
   return (
     <section className="az-card gz-panel" aria-labelledby="dash-servers">
@@ -54,8 +56,7 @@ export function ServersCard() {
           const primary = s.role === "primary";
           const ceiling = tn?.ceiling ?? d?.connection_ceiling ?? s.max_conns;
           const active = d?.active_connections ?? st?.active_connections ?? 0;
-          const speed =
-            d?.network_bytes_per_sec ?? st?.throughput_bytes_per_sec ?? 0;
+          const speed = rates.server(id, st?.throughput_bytes_per_sec);
           const p95 = st?.latency_p95_ms ?? d?.latency_p95_ms ?? 0;
           const missing = st?.missing_rate;
           const tuned = primary && tn && s.enabled;
