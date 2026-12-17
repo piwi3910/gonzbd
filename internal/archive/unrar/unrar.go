@@ -153,6 +153,12 @@ type Handler interface {
 	NextVolume(name string) (string, error)
 }
 
+// VolumeNotifier is an optional part of a Handler: it is told the path of each
+// volume UnRAR opens, including the ones it finds without asking.
+type VolumeNotifier interface {
+	VolumeOpened(name string)
+}
+
 // Options configure Open.
 type Options struct {
 	Password string // empty means none
@@ -294,11 +300,14 @@ func goUnrarEvent(user C.uintptr_t, msg C.uint, p1 unsafe.Pointer, p2 C.long) (r
 		}
 		return 1
 	case 3: // UCM_CHANGEVOLUMEW
-		if p2 != 0 { // RAR_VOL_NOTIFY: nothing to decide
-			return 1
-		}
 		buf := unsafe.Slice((*uint32)(p1), 0x10000)
 		name := wideToString(buf)
+		if p2 != 0 { // RAR_VOL_NOTIFY: nothing to decide
+			if n, ok := a.h.(VolumeNotifier); ok {
+				n.VolumeOpened(name)
+			}
+			return 1
+		}
 		next, err := a.h.NextVolume(name)
 		if err != nil {
 			a.cbErr = err

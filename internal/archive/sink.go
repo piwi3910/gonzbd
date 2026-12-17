@@ -91,6 +91,12 @@ type sink struct {
 	// much of them is written).
 	total  int64
 	credit atomic.Int64
+	// volBase is the size of the volumes a RAR extraction has moved past, and
+	// creditBase the credit at the last move: from there the progress is
+	// volBase plus what the entries add. An entry that spans volumes states
+	// its packed size for the first part only, so without this a long single
+	// file (an ISO in a RAR set) would report no progress until it ended.
+	volBase, creditBase atomic.Int64
 	// written counts the bytes of every entry that is not discarded, for
 	// Options.MaxBytes.
 	written atomic.Int64
@@ -393,6 +399,9 @@ type pending struct {
 	// pack and unp are the entry's packed and unpacked sizes, for progress;
 	// credit is what the entry has added to the sink's progress so far.
 	pack, unp, credit int64
+	// crossed is set once a volume change happened while the entry was being
+	// written: its credit is then frozen, the volumes carry the progress.
+	crossed bool
 }
 
 func (p *pending) Write(b []byte) (int, error) {
@@ -416,11 +425,11 @@ func (p *pending) Write(b []byte) (int, error) {
 // written (pack bytes, of which n of unp unpacked bytes are written) that is
 // done.
 func (s *sink) progress(p *pending) {
-	var c int64
-	if p.unp > 0 {
+	c := p.credit
+	if p.unp > 0 && !p.crossed {
 		c = int64(float64(p.pack) * min(float64(p.n)/float64(p.unp), 1))
 	}
-	done := s.credit.Add(c - p.credit)
+	done := s.credit.Add(c-p.credit) + s.volBase.Load() - s.creditBase.Load()
 	p.credit = c
 	if s.total > 0 {
 		s.opts.OnProgress(min(done, s.total), s.total)
@@ -460,8 +469,10 @@ func (p *pending) commit() error {
 	p.s.begun--
 	p.s.files = append(p.s.files, p.rel)
 	p.s.bytes += p.n
-	p.s.credit.Add(p.pack - p.credit)
-	p.credit = p.pack
+	if !p.crossed {
+		p.s.credit.Add(p.pack - p.credit)
+		p.credit = p.pack
+	}
 	p.s.emit(EntryEvent{Kind: EventExtracted, Name: p.name, Path: p.rel, Size: p.n})
 	return nil
 }

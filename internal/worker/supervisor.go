@@ -83,6 +83,12 @@ type Task struct {
 	// may block until the file exists, and must return when ctx is done; ctx
 	// ends when the task ends or is cancelled. Requests are serialized.
 	OnNeed func(ctx context.Context, name string) (path string, err error)
+	// JobID is the job the task works for and JobStates the job states in which
+	// that work is legitimate (empty: any state but a finished one). The
+	// supervisor does not read the job store; ReapOrphans asks its caller
+	// whether a worker's job still wants it.
+	JobID     string
+	JobStates []string
 	// OnWaiting is called with true when the task starts waiting for free
 	// space (with the bytes needed and available) and with false when it is
 	// admitted.
@@ -129,8 +135,10 @@ type Supervisor struct {
 
 	// CPU accounting of workers (see cpu.go), guarded by mu.
 	live     map[int]CPUTimes // running workers by pid (= group id): last figure seen
-	finished CPUTimes         // workers that have ended
-	exported CPUTimes         // last value returned, so the total never decreases
+	meta     map[int]LiveWorker
+	strikes  map[int]int // consecutive reaper checks a worker was found orphaned
+	finished CPUTimes    // workers that have ended
+	exported CPUTimes    // last value returned, so the total never decreases
 	sample   func(pgids []int) map[int]CPUTimes
 }
 
@@ -205,6 +213,8 @@ func NewSupervisor(o Options) *Supervisor {
 		high:     map[string]int{},
 		reserved: map[string]int64{},
 		live:     map[int]CPUTimes{},
+		meta:     map[int]LiveWorker{},
+		strikes:  map[int]int{},
 		sample:   readGroupCPU,
 		runs:     map[string]*kindTotals{},
 	}
@@ -415,6 +425,7 @@ func (s *Supervisor) exec(ctx context.Context, t Task) (Result, error) {
 	}
 	pid := cmd.Process.Pid
 	s.workerStarted(pid)
+	s.setMeta(pid, LiveWorker{PID: pid, Kind: t.Kind, JobID: t.JobID, JobStates: t.JobStates, Started: begin})
 	nice := s.o.Nice
 	if s.o.NiceFunc != nil {
 		nice = s.o.NiceFunc()

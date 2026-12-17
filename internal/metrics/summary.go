@@ -62,6 +62,7 @@ type LocalSummary struct {
 type ProcessSummary struct {
 	CPUPercent         float64 `json:"cpu_percent"`          // gonzbd process, percent of one CPU
 	WorkerCPUPercent   float64 `json:"worker_cpu_percent"`   // worker subprocesses (running ones included on Linux), percent of one CPU
+	WorkersLive        float64 `json:"workers_live"`         // worker processes running now
 	CPUCores           float64 `json:"cpu_cores"`            // GOMAXPROCS
 	ResidentBytes      float64 `json:"resident_bytes"`       // process RSS
 	GoBytes            float64 `json:"go_bytes"`             // memory the Go runtime holds
@@ -166,6 +167,7 @@ func Summarize(fams, prev []Family, now, prevAt time.Time) Summary {
 	p := ProcessSummary{
 		CPUPercent:       rate(NameProcessCPU) * 100,
 		WorkerCPUPercent: rate(NameChildrenCPU) * 100,
+		WorkersLive:      val(NameWorkersLive),
 		CPUCores:         val(NameCPUCores), ResidentBytes: val(NameProcessRSS), GoBytes: val(NameGoMemory), Goroutines: val(NameGoroutines),
 		Cgroup: val(NameCgroupPresent) > 0,
 	}

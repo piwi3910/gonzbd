@@ -255,6 +255,7 @@ func (v verifyStage) Run(ctx context.Context, j job.Job) (postproc.StageResult, 
 	}
 	res, out, err := runWorker[RepairOutcome](ctx, s.o.Supervisor, worker.Task{
 		Kind: "repair", Dir: dir, Payload: RepairTask{Dir: dir, VerifyOnly: true},
+		JobID: j.ID, JobStates: []string{string(job.Verifying)},
 		OnProgress: s.progressFn(j, "verify", 0, 1),
 	})
 	sr := postproc.StageResult{Outcome: res.Outcome, ExitCode: res.ExitCode, Log: res.Log}
@@ -323,6 +324,7 @@ func (r repairStage) Run(ctx context.Context, j job.Job) (postproc.StageResult, 
 	}
 	res, out, err := runWorker[RepairOutcome](ctx, s.o.Supervisor, worker.Task{
 		Kind: "repair", Dir: dir, Payload: task,
+		JobID: j.ID, JobStates: []string{string(job.Repairing)},
 		OnProgress: s.progressFn(j, "repair", 0, 1),
 	})
 	sr := postproc.StageResult{Outcome: res.Outcome, ExitCode: res.ExitCode, Log: res.Log}
@@ -499,6 +501,7 @@ func (s *Set) extractOne(ctx context.Context, j job.Job, prog *extractProgress, 
 	run := func(password string) (worker.Result, ExtractOutcome, error) {
 		res, out, err := runWorker[ExtractOutcome](ctx, s.o.Supervisor, worker.Task{
 			Kind: "extract", Dir: jobDir, EstimatedBytes: est.Bytes,
+			JobID: j.ID, JobStates: []string{string(job.Extracting)},
 			Payload:    ExtractTask{Archive: first, Dest: unpacked, Password: password, Size: size},
 			OnProgress: prog.hook(s, j, top, size),
 		})

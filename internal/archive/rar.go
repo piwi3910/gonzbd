@@ -21,6 +21,8 @@ type rarHandler struct {
 	next  func(string) (string, error)
 	cur   *pending
 	limit int64 // declared size of the current entry; 0 when unknown
+	s     *sink
+	vol   string // the volume being read, to size it when UnRAR moves on
 }
 
 func (h *rarHandler) Data(p []byte) error {
@@ -57,11 +59,29 @@ func (h *rarHandler) NextVolume(name string) (string, error) {
 		}
 		return "", fmt.Errorf("%w: %s: %w", ErrMissingVolume, filepath.Base(name), err)
 	}
+	h.VolumeOpened(got)
 	return got, nil
 }
 
+// VolumeOpened counts the volume read until now as consumed: the progress of
+// the extraction is the volumes passed plus what the entries since added.
+func (h *rarHandler) VolumeOpened(name string) {
+	prev := h.vol
+	h.vol = name
+	if h.s == nil || prev == "" || prev == name {
+		return
+	}
+	if fi, err := os.Stat(prev); err == nil {
+		h.s.volBase.Add(fi.Size())
+		h.s.creditBase.Store(h.s.credit.Load())
+		if h.cur != nil {
+			h.cur.crossed = true
+		}
+	}
+}
+
 func extractRAR(ctx context.Context, path string, o *Options, s *sink) error {
-	h := &rarHandler{ctx: ctx, next: o.NextVolume}
+	h := &rarHandler{ctx: ctx, next: o.NextVolume, s: s, vol: path}
 	s.total = o.TotalHint
 	a, err := unrar.Open(path, h, unrar.Options{Password: o.Password})
 	if err != nil {

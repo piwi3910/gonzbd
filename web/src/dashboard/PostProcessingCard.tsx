@@ -18,9 +18,12 @@ export function PostProcessingCard({ jobs }: { jobs: QueueJob[] }) {
   const live = useLive();
   const stages = STAGES();
   const proc = live.stream.metrics?.process;
-  const workers = jobs.filter(
-    (j) => j.state === "repairing" || j.state === "extracting",
-  ).length;
+  // Count the processes when the server reports them, so a worker that
+  // outlived its job shows; older servers give the jobs in those stages.
+  const workers =
+    proc?.workers_live ??
+    jobs.filter((j) => j.state === "repairing" || j.state === "extracting")
+      .length;
   const cpuMax = Math.max(100, (proc?.cpu_cores ?? 1) * 100);
   return (
     <section className="az-card gz-panel" aria-labelledby="dash-post">

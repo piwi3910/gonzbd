@@ -707,6 +707,39 @@ describe("Dashboard post-processing and history", () => {
     expect(meter.getAttribute("aria-valuenow")).toBe("250");
   });
 
+  // A worker that outlived its job must show: the count is of processes, not
+  // of the jobs in repair or extract.
+  it("counts the worker processes the server reports, not the jobs", async () => {
+    setup();
+    await ready();
+    const pp = section("Post-processing");
+    expect(
+      await within(pp).findByText("1 job repairing or extracting"),
+    ).toBeTruthy();
+    act(() => {
+      FakeEventSource.last.emit("batch", {
+        seq: 3,
+        items: [
+          {
+            topic: "metrics",
+            key: "summary",
+            data: {
+              ...metrics,
+              process: {
+                cpu_cores: 4,
+                worker_cpu_percent: 80,
+                workers_live: 2,
+              },
+            },
+          },
+        ],
+      });
+    });
+    expect(
+      await within(pp).findByText("2 jobs repairing or extracting"),
+    ).toBeTruthy();
+  });
+
   // GONZBD-141: the chip follows the stage progress the stream carries.
   it("moves the stage chip with the stream", async () => {
     setup();

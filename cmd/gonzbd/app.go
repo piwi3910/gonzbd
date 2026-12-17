@@ -201,21 +201,39 @@ func (c *controller) PausePostProcessing(paused bool) { c.pipe.SetPaused(paused)
 // Cancel stops post-processing workers first so no worker still reads the
 // files when the engine deletes them.
 func (c *controller) Cancel(ctx context.Context, jobID string, deleteData bool) error {
+	if err := c.stopWorkers(ctx, jobID); err != nil {
+		return err
+	}
+	return c.Engine.Cancel(ctx, jobID, deleteData)
+}
+
+// stopPostProcessing cancels the job's post-processing run and its direct
+// unpack, which waits for their workers to end; it does not wait for the run.
+func (c *controller) stopPostProcessing(jobID string) {
 	c.pipe.Cancel(jobID)
 	c.links.Discard(jobID)
 	if c.du != nil {
-		c.du.Cancel(jobID)
+		c.du.Cancel(jobID) // unblocks a stage waiting for direct unpack, too
 	}
-	return c.Engine.Cancel(ctx, jobID, deleteData)
+}
+
+// stopWorkers cancels the job's post-processing and direct unpack and waits
+// until their worker process groups are gone (SIGTERM, SIGKILL after the grace
+// period), so nothing still reads or writes the job's files when they are
+// removed and no worker outlives the job.
+func (c *controller) stopWorkers(ctx context.Context, jobID string) error {
+	c.stopPostProcessing(jobID)
+	if err := c.pipe.WaitStopped(ctx, jobID); err != nil {
+		return fmt.Errorf("waiting for the workers of %s to stop: %w", jobID, err)
+	}
+	return nil
 }
 
 // Discard is Cancel for a job a bulk cancel already moved to cancelled: it
 // stops the post-processing workers, then removes what the job left.
 func (c *controller) Discard(ctx context.Context, jobID string, deleteData bool) error {
-	c.pipe.Cancel(jobID)
-	c.links.Discard(jobID)
-	if c.du != nil {
-		c.du.Cancel(jobID)
+	if err := c.stopWorkers(ctx, jobID); err != nil {
+		return err
 	}
 	return c.Engine.Discard(ctx, jobID, deleteData)
 }
@@ -1035,6 +1053,15 @@ func start(ctx context.Context, cfg config.Config, st *store.Store, srv *httpser
 	}
 
 	a.goRun(logger, "servers", func() error { return mgr.Start(ctx) })
+	a.goRun(logger, "direct-unpack-stop", func() error {
+		<-ctx.Done()
+		du.Stop() // its workers are killed with the app, never left behind
+		return nil
+	})
+	a.goRun(logger, "worker-reaper", func() error {
+		reapWorkers(ctx, so.Supervisor, jobs, ctl.stopPostProcessing, workerReapInterval)
+		return nil
+	})
 	// BEGIN activity log and notifications (GONZBD-135)
 	a.goRun(logger, "activity", func() error { return actv.svc.Run(ctx) })
 	a.goRun(logger, "activity-watch", func() error { return actv.watcher.Run(ctx) })

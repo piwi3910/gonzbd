@@ -92,5 +92,7 @@ func (s *Supervisor) workerEnded(pid int, final CPUTimes) {
 	s.mu.Lock()
 	s.finished = s.finished.add(s.live[pid].atLeast(final))
 	delete(s.live, pid)
+	delete(s.meta, pid)
+	delete(s.strikes, pid)
 	s.mu.Unlock()
 }
