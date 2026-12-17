@@ -425,7 +425,17 @@ before it marks anything.
 (for example a 451 takedown, a login refusal or a "too many connections"), with
 what each means, the count in the last hour and since start, and when it was
 last seen. A 451 or 411 reply counts as an article that is not there, not as a
-server failure.
+server failure. For an error reply the card also shows the request that drew it
+(`BODY <message-id>`), so an error that follows one article can be told from a
+random one.
+
+A provider that now and then answers `500` to a `BODY` request is not treated as
+failing: gonzbd keeps the connection, asks again on the same server and, if
+`BODY` keeps drawing a 500, asks for the whole article (`ARTICLE`) and drops its
+headers. A server that answers 500 to `BODY` several times in a row is asked
+`ARTICLE` first until its connections are re-established. The article counts as
+failed on that server, and in the adaptive tuning, only when those retries run
+out.
 
 **Rank servers by success** (off by default) orders the servers of the same
 priority tier and role by measured success. See

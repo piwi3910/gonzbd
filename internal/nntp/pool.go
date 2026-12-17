@@ -86,6 +86,10 @@ type Pool struct {
 	xferNs      atomic.Int64
 	multiBreaks atomic.Int32
 	fallback    sync.Once
+	// noBody: the server answered 500 to BODY repeatedly, so ARTICLE is asked
+	// instead; body500 counts the 500 replies to BODY since the last success.
+	noBody  atomic.Bool
+	body500 atomic.Int32
 
 	mu      sync.Mutex
 	conns   []*pconn
@@ -160,6 +164,44 @@ func (p *Pool) fetchIssued(ctx context.Context, messageID string, dst []byte, de
 	if err := validID(messageID); err != nil {
 		return result{}, false, err
 	}
+	cmd := cmdBody
+	if p.bodyUnsupported() {
+		cmd = cmdArticle
+	}
+	bodyTries := 0
+	for {
+		var iss bool
+		res, iss, err = p.fetchOnce(ctx, cmd, messageID, dst, dec)
+		issued = issued || iss
+		var e *Error
+		if !errors.As(err, &e) || !e.isCmd500() {
+			if err == nil {
+				if cmd == cmdBody {
+					p.noteBodyOK()
+				} else if p.body500.Load() >= bodyUnsupportedAfter && !p.noBody.Swap(true) {
+					p.log.Info("server answers 500 to BODY; asking ARTICLE instead", "host", p.cfg.Host)
+				}
+			}
+			return res, issued, err
+		}
+		if cmd == cmdArticle {
+			return res, issued, err
+		}
+		p.body500.Add(1)
+		if bodyTries++; bodyTries >= bodyAttempts {
+			cmd = cmdArticle
+		}
+		// The 500 carried no body: a fresh request on the same server.
+	}
+}
+
+// fetchOnce sends one request with verb cmd, re-issuing it on a fresh
+// connection while it provably never ran.
+func (p *Pool) fetchOnce(ctx context.Context, cmd, messageID string, dst []byte, dec dl.BodyDecoder) (res result, issued bool, err error) {
+	start := len(dst)
+	if cmd == cmdArticle && dec != nil {
+		dec = &headerSkipper{d: dec}
+	}
 	for range maxAttempts {
 		if err := ctx.Err(); err != nil {
 			return result{}, issued, err
@@ -172,7 +214,7 @@ func (p *Pool) fetchIssued(ctx context.Context, messageID string, dst []byte, de
 		if !p.o.DisableStats {
 			t0 = time.Now()
 		}
-		res = pc.do(ctx.Done(), ctx.Err, messageID, dst, dec)
+		res = pc.do(ctx.Done(), ctx.Err, cmd, messageID, dst, dec)
 		if res.retry {
 			if !p.o.DisableStats {
 				p.reissues.Add(1)
@@ -184,6 +226,9 @@ func (p *Pool) fetchIssued(ctx context.Context, messageID string, dst []byte, de
 			p.note(t0, res)
 		}
 		break
+	}
+	if res.err == nil && cmd == cmdArticle && dec == nil {
+		res.body, res.err = stripHeaders(res.body, start)
 	}
 	return res, issued, res.err
 }
@@ -317,6 +362,11 @@ func (p *Pool) dial(ctx context.Context) (*pconn, error) {
 	pc.inflight = 1
 	pc.timer = time.AfterFunc(time.Hour, func() { p.expireIdle(pc) })
 	pc.timer.Stop()
+	if len(p.conns) == 0 {
+		// A fresh start: ask BODY again, whatever the server said before.
+		p.noBody.Store(false)
+		p.body500.Store(0)
+	}
 	p.conns = append(p.conns, pc)
 	p.notifyLocked()
 	p.mu.Unlock()

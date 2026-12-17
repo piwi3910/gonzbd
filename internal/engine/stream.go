@@ -470,10 +470,18 @@ func (r *jobRun) process(ctx context.Context, srv dl.Server, s *segState, w *seg
 			r.settle(s, srv.ID, triedMissing)
 			return
 		}
-		r.record(srv.ID, 0, dl.Failed)
-		r.reply(srv.ID, err)
-		r.article(srv.ID, s, dl.Failed)
-		r.failed.Add(1)
+		retrying := nntp.IsTransient(err) && attempt < e.o.MaxAttempts
+		if retrying && nntp.IsCommand500(err) {
+			// A random 500 to BODY or ARTICLE: the server stays healthy and the
+			// next request usually works, so nothing counts against it (nor the
+			// tuner) unless the retries on this server run out.
+			r.reply(srv.ID, err)
+		} else {
+			r.record(srv.ID, 0, dl.Failed)
+			r.reply(srv.ID, err)
+			r.article(srv.ID, s, dl.Failed)
+			r.failed.Add(1)
+		}
 		if nntp.IsConnectionError(err) {
 			e.health.failedAs(srv.ID, srv.Name, err, roleOf(srv))
 			if r.gated(srv.ID) {
@@ -483,7 +491,7 @@ func (r *jobRun) process(ctx context.Context, srv dl.Server, s *segState, w *seg
 				return
 			}
 		}
-		if !nntp.IsTransient(err) || attempt >= e.o.MaxAttempts {
+		if !retrying {
 			r.settle(s, srv.ID, triedFailed)
 			return
 		}
