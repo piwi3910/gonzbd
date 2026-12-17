@@ -55,8 +55,8 @@ func concRelease(t *testing.T, aBytes, bBytes int) (a, b nntptest.Release) {
 }
 
 type concRun struct {
-	bStart, bDownload, aSyncEnd, aDone, wall time.Duration
-	aDoneAt                                  time.Time // when A was seen completed
+	bStart, bDownload, aSyncEnd, aLeft, aDone, wall time.Duration
+	aDoneAt                                         time.Time // when A was seen completed
 }
 
 // concWorkerDelay, when set, makes every worker process of the instance
@@ -176,7 +176,7 @@ func runConcurrentOpts(t *testing.T, a, b nntptest.Release, withA, withB bool, e
 		return d.Job.State
 	}
 	var out concRun
-	bSeen, bLeft, aDone, bDone := false, false, !withA, !withB
+	bSeen, bLeft, aSeen, aLeft, aDone, bDone := false, false, false, false, !withA, !withB
 	for deadline := time.Now().Add(120 * time.Second); time.Now().Before(deadline) && (!aDone || !bDone); time.Sleep(25 * time.Millisecond) {
 		el := time.Since(start)
 		bs := "completed"
@@ -195,6 +195,14 @@ func runConcurrentOpts(t *testing.T, a, b nntptest.Release, withA, withB bool, e
 		bDone = bs == "completed"
 		if !aDone {
 			s := state(aID)
+			if s == "downloading" {
+				aSeen = true
+			}
+			// A leaves "downloading" when its final flush (the fsync of its
+			// files and the checkpoint commit) and the close are over.
+			if aSeen && !aLeft && s != "downloading" {
+				aLeft, out.aLeft = true, el
+			}
 			if s == "failed" {
 				t.Fatalf("job A failed\n%s", r.logs)
 			}
@@ -240,11 +248,12 @@ func TestDownloadDuringPostProcessing(t *testing.T) {
 	// out of line with the others; one unrecorded run of B alone warms up first.
 	runConcurrent(t, a, b, false)
 	var ratios []float64
+	var slow []string
 	for i := range 4 {
 		alone := runConcurrent(t, a, b, false)
 		t.Logf("B alone #%d: download %v, wall %v", i, alone.bDownload, alone.wall)
 		got := runConcurrent(t, a, b, true)
-		t.Logf("A+B #%d: B starts %v, B download %v, A's fsync ends %v, A done %v, wall %v", i, got.bStart, got.bDownload, got.aSyncEnd, got.aDone, got.wall)
+		t.Logf("A+B #%d: B starts %v, B download %v, A's slow fsync ends %v, A's final flush ends %v, A done %v, wall %v", i, got.bStart, got.bDownload, got.aSyncEnd, got.aLeft, got.aDone, got.wall)
 		if got.aSyncEnd == 0 {
 			t.Fatal("job A's checkpoint fsync was never observed")
 		}
@@ -252,14 +261,23 @@ func TestDownloadDuringPostProcessing(t *testing.T) {
 			t.Errorf("run %d: B started at %v, when A's fsync was nearly done (%v): B waited for A", i, got.bStart, got.aSyncEnd)
 		}
 		// 20% plus the 25 ms poll and one 250 ms engine tick of slack. B's
-		// writes wait for A's final fsync (GONZBD-112: the flush gets the
-		// disk), so B may also lose the rest of that fsync; its fetching
-		// is not held.
-		hold := max(got.aSyncEnd-got.bStart, 0)
+		// writes wait for A's whole final flush (GONZBD-112: the flush gets
+		// the disk), so B loses what is left of it after B started. The flush
+		// is the slow fsync of the first file, but also the real fsync of A's
+		// other files and the checkpoint commit, which on a disk that B is
+		// writing to take as long as the disk takes (CI, arm64: B downloaded in
+		// 6.8 s instead of 3.6 s, and A finished as late). A's flush ends when
+		// A leaves "downloading", so that is what B is allowed to lose; B's
+		// fetching is not held beyond it.
+		hold := max(got.aLeft-got.bStart, got.aSyncEnd-got.bStart, 0)
 		if limit := alone.bDownload*12/10 + 300*time.Millisecond + hold; got.bDownload > limit {
-			t.Errorf("run %d: B downloaded in %v while A post-processed, alone %v (limit %v)", i, got.bDownload, alone.bDownload, limit)
+			slow = append(slow, fmt.Sprintf("run %d: B downloaded in %v while A post-processed, alone %v (limit %v)", i, got.bDownload, alone.bDownload, limit))
 		}
-		ratios = append(ratios, float64(got.wall)/float64(alone.wall))
+		// The flush of A may outlast its slow fsync (see above); what it takes
+		// beyond that is the disk's, and it moves the end of A and of B by as
+		// much, so it is left out of the total.
+		wall := got.wall - max(got.aLeft-got.aSyncEnd, 0)
+		ratios = append(ratios, float64(wall)/float64(alone.wall))
 		t.Logf("RATIO %.3f", ratios[len(ratios)-1])
 	}
 	// The total time with A, in units of the paired run without it, is stable
@@ -268,7 +286,24 @@ func TestDownloadDuringPostProcessing(t *testing.T) {
 	// noisy run of the baseline moves both ends of that spread.
 	sorted := slices.Sorted(slices.Values(ratios))
 	med := (sorted[len(sorted)/2-1] + sorted[len(sorted)/2]) / 2
-	if lo, hi := sorted[0], sorted[len(sorted)-1]; hi > med*3/2 || lo < med*2/3 {
+	stray := 0
+	for _, r := range ratios {
+		if r > med*3/2 || r < med*2/3 {
+			stray++
+		}
+	}
+	// A stall of the runner (a disk or a VM that stops for seconds: CI, arm64)
+	// hits one run, in A+B or in the B alone it is judged against, and was seen
+	// in both. A regression of the product holds B in every run (checked with a
+	// mutation: the slot held through A's fsync fails all four). So a single
+	// run out of line is logged, and two fail the test.
+	if len(slow) > 0 {
+		t.Logf("slow runs: %v", slow)
+	}
+	if len(slow) > 1 {
+		t.Errorf("B's download is held while A post-processes in %d of %d runs:\n%s", len(slow), len(ratios), strings.Join(slow, "\n"))
+	}
+	if stray > 1 {
 		t.Errorf("total time is not stable (wall with A over wall without, per run; median %.2f): %.2f", med, ratios)
 	}
 }
