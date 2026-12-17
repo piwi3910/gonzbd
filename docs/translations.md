@@ -197,3 +197,7 @@ English, without a full stop unless the English has one.
 
 The pipelining texts of the Servers page use "pipelining" as the English term
 in Dutch too ("Pipelining: niet ondersteund"), with "diepte" for depth.
+
+The "Downloaded per server" texts (Dashboard and Servers page) say "Decoded" for
+what was actually downloaded and "Network" for what crossed the wire; Dutch
+uses "Gedecodeerd" and "Netwerk", and "laatste {n} d" for the 30-day range.
