@@ -1,3 +1,4 @@
+import { decodedRate, networkRate, writeRate } from "../metrics/rates.ts";
 import { useMemo, useState, type ReactNode } from "react";
 import { apiUrl } from "../api/client.ts";
 import type { MetricsSeries } from "../api/types.ts";
@@ -360,7 +361,7 @@ function PipelineCard({ s }: { s: MetricsSummary }) {
         <Stage
           icon="network"
           name={t("diagnostics.pipeline.network")}
-          value={formatSpeed(s.network_bytes_per_sec)}
+          value={formatSpeed(networkRate(s))}
           sub={t("diagnostics.pipeline.network.sub", {
             conns: count(conns),
             depth: count(depth),
@@ -374,7 +375,7 @@ function PipelineCard({ s }: { s: MetricsSummary }) {
         <Stage
           icon="cpu"
           name={t("diagnostics.pipeline.decode")}
-          value={formatSpeed(s.decoded_bytes_per_sec)}
+          value={formatSpeed(decodedRate(s))}
           sub={t("diagnostics.pipeline.decode.sub", {
             perSec: formatFixed(s.articles.per_sec, 0),
             cores: count(s.process.cpu_cores),
@@ -400,7 +401,7 @@ function PipelineCard({ s }: { s: MetricsSummary }) {
         <Stage
           icon="hard-drive"
           name={t("diagnostics.pipeline.write")}
-          value={formatSpeed(l.write_bytes_per_sec ?? 0)}
+          value={formatSpeed(writeRate(s))}
           sub={t("diagnostics.pipeline.write.sub", {
             queue: count(l.write_queue_depth),
             latency: ms(l.write_latency_ms),

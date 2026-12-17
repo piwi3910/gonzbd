@@ -1,6 +1,6 @@
 import { afterEach, describe, expect, it } from "vitest";
 import {
-  totalSpeed,
+  downloadSpeed,
   type Progress,
   type StreamState,
 } from "../events/stream.ts";
@@ -149,7 +149,7 @@ describe("badgeCount", () => {
     for (const p of [fresh, mixed, {}]) {
       const s = deriveStatus({ ...downloading, speed: 123 }, p, NOW);
       expect(s.kind === "downloading" && s.speed).toBe(
-        totalSpeed({ progress: p } as StreamState, NOW),
+        downloadSpeed({ progress: p } as StreamState, NOW),
       );
     }
   });

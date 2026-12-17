@@ -28,7 +28,7 @@ import logo from "../ds/assets/gonzbd-logo.png";
 import { LiveContext, useEventStream } from "../events/useEventStream.ts";
 import { useUpdateToast } from "../pwa/UpdateToast.tsx";
 import { useTunerToasts } from "./TunerToasts.tsx";
-import { totalSpeed } from "../events/stream.ts";
+import { decodedSpeed } from "../metrics/rates.ts";
 import { formatClock, formatSpeed, useSpeedMode } from "../format.ts";
 import { t, useLanguage } from "../i18n/index.ts";
 import {
@@ -279,7 +279,7 @@ export function Shell({ session, onLogout }: Props) {
     main.current?.focus();
   }
 
-  const speed = totalSpeed(live.stream, now);
+  const speed = decodedSpeed(live.stream, now);
   const plugin = menuItems(pluginList.plugins);
   const active =
     route === "plugin"

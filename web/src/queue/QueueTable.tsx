@@ -1,3 +1,4 @@
+import { jobSpeed } from "../metrics/rates.ts";
 import { t } from "../i18n/index.ts";
 import { useRef, useState } from "react";
 import { QueueForecastBadge } from "../forecast/ForecastView.tsx";
@@ -73,7 +74,7 @@ function figures(j: QueueJob, p: Progress | undefined) {
   return {
     done,
     total,
-    speed: live ? p.speed : j.speed,
+    speed: jobSpeed(live ? p : undefined, j),
     eta: live ? p.etaSeconds : (j.eta_seconds ?? 0),
     filesDone: live && p.filesTotal > 0 ? p.filesDone : j.files_done,
     filesTotal: live && p.filesTotal > 0 ? p.filesTotal : j.files_total,
