@@ -6,6 +6,11 @@ All notable changes to gonzbd are recorded here. The format follows
 
 ## [Unreleased]
 
+### Fixed
+
+- The completion forecast no longer calls a job unlikely or doubtful because of a success rate that rests on some of the servers only. A band where a single server had enough evidence, all of it from a taken-down NZB (0 %), gave 0 % and "Unlikely" to NZBs of that age that completed fine. The chance an article is on at least one server is now counted per article from what the servers supplied between them (servers that hold 70 % and 30 % of the articles give 100 %); without enough evidence for that, per-server rates are used only when every enabled server has evidence or the ones that have it already reach 80 %.
+- A forecast made while no server could be asked no longer reports the number of articles picked as `sampled`; it reports 0 and the reason `sample_unavailable`.
+
 ### Changed
 
 - A periodic download checkpoint commits its bitmaps and the job's server totals in one database transaction that does not wait for the write-ahead log, instead of two transactions that each synced it. The files are fsynced before the commit, so the ordering is unchanged and a power loss only drops the last bitmaps (the job resumes from an older one); the final checkpoint and every other commit still sync the log. On a ZFS pool of hard disks the checkpoint loop was saturated by its own syncs (the log commits were a quarter of the fsync time in a profiled 4 GiB run), and the download workers spent up to two thirds of their time held in the dirty-data throttle waiting for it. The throttle itself is unchanged, so another job's fsync is not queued behind this job's backlog.

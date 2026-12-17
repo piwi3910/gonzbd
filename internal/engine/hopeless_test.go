@@ -109,3 +109,33 @@ func dlServer(id string, slots int, f dl.Fetcher, second bool) dl.Server {
 	}
 	return s
 }
+
+// TestHopelessCountsPerArticleAcrossServers: availability is the union of the
+// servers. Server a lacks the first eight articles and server b lacks eight
+// others, so every article is on one of them and the job completes.
+// Fails if: an article counts as lost because one server (or each server) has
+// gaps, instead of only when every eligible server lacks the same article.
+func TestHopelessCountsPerArticleAcrossServers(t *testing.T) {
+	v := newEnv(t)
+	rel := smallRelease(5)
+	ids := sortedIDs(rel)
+	goneA := firstIDs(rel, 8)
+	goneB := map[string]bool{}
+	for i := len(ids) - 1; i >= 0 && len(goneB) < 8; i-- {
+		if !goneA[ids[i]] {
+			goneB[ids[i]] = true
+		}
+	}
+	a := nntptest.NewServer(t, nntptest.Options{Articles: rel.Articles, Missing: goneA})
+	b := nntptest.NewServer(t, nntptest.Options{Articles: rel.Articles, Missing: goneB})
+	v.servers.set(
+		dlServer("a", 2, newConnFetcher(t, a.Addr(), 2), false),
+		dlServer("b", 2, newConnFetcher(t, b.Addr(), 2), true),
+	)
+	j := v.submit("split", rel)
+	v.start(v.engine(nil))
+	d := v.waitState(j.ID, wait, job.Completed, job.Failed)
+	if d.State != job.Completed {
+		t.Fatalf("state %s reason %s (%q), want completed: every article is on one server", d.State, d.Reason.Code, d.Explanation)
+	}
+}

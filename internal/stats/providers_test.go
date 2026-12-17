@@ -358,3 +358,36 @@ func TestProviderContribution(t *testing.T) {
 		}
 	})
 }
+
+// TestAvailabilityPerArticle: server a is asked first for 1000 articles and has
+// 70 %; server b has the rest and supplies them as the backup. Together they
+// have everything, which a per-server rate cannot show.
+// Fails if: the availability is an average or product of the per-server rates
+// instead of what the servers supplied between them.
+func TestAvailabilityPerArticle(t *testing.T) {
+	ctx := context.Background()
+	st, err := store.Open(ctx, t.TempDir()+"/a.db")
+	if err != nil {
+		t.Fatal(err)
+	}
+	p := NewProviders(ProvidersOptions{Store: st})
+	post := time.Now().AddDate(0, 0, -19).Unix()
+	for range 700 {
+		p.Article("a", post, dl.OK, false)
+	}
+	for range 300 {
+		p.Article("a", post, dl.Missing, false)
+		p.Article("b", post, dl.OK, true)
+	}
+	if err := p.Flush(ctx); err != nil {
+		t.Fatal(err)
+	}
+	band := BandOf(post, time.Now())
+	got, _, ok := p.Availability(band, []string{"a", "b"})
+	if !ok || got != 1 {
+		t.Fatalf("availability %v ok %v, want 1", got, ok)
+	}
+	if got, _, _ := p.Availability(band, []string{"a"}); got < 0.69 || got > 0.71 {
+		t.Fatalf("server a alone %v, want 0.7", got)
+	}
+}

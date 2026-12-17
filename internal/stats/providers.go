@@ -146,6 +146,10 @@ type BandRate struct {
 	Samples float64
 	// OK is true when Samples reach the minimum for ranking.
 	OK bool
+	// Found and Missing are the weighted first lookups behind Rate, and
+	// FillFound the weighted articles this server supplied after another
+	// server had failed them (see Availability).
+	Found, Missing, FillFound float64
 }
 
 type rateSnapshot struct {
@@ -241,6 +245,33 @@ func (p *Providers) Rate(serverID string, band int) (BandRate, bool) {
 		return BandRate{}, false
 	}
 	return rs[band], rs[band].OK
+}
+
+// Availability is the measured chance that an article posted in band is on at
+// least one of the servers ids, counted per article and not per server: of the
+// articles whose first lookup got an answer, the share a server supplied
+// either at once or after another server had failed it. Servers that each
+// have only part of the articles, and between them have all, give 1. ok is
+// false when the first lookups of ids in the band are under the minimum for
+// ranking (then samples says how many there are).
+func (p *Providers) Availability(band int, ids []string) (rate, samples float64, ok bool) {
+	if band < 0 || band >= Bands {
+		return 0, 0, false
+	}
+	rs := p.snap.Load().rates
+	var found, missing, fill float64
+	for _, id := range ids {
+		if r := rs[id]; r != nil {
+			found += r[band].Found
+			missing += r[band].Missing
+			fill += r[band].FillFound
+		}
+	}
+	samples = found + missing
+	if samples <= 0 || samples < p.o.MinSamples {
+		return 0, samples, false
+	}
+	return min((found+fill)/samples, 1), samples, true
 }
 
 // Rates returns every measured band of every server, for the forecast.
@@ -388,7 +419,7 @@ func (p *Providers) Flush(ctx context.Context) error {
 func (p *Providers) rebuild() {
 	now := p.o.Now()
 	today, _ := time.ParseInLocation(DayFmt, now.Format(DayFmt), time.UTC)
-	type acc struct{ found, missing float64 }
+	type acc struct{ found, missing, fillFound float64 }
 	sums := map[string]*[Bands]acc{}
 	for day, rows := range p.hist {
 		d, err := time.ParseInLocation(DayFmt, day, time.UTC)
@@ -409,6 +440,7 @@ func (p *Providers) rebuild() {
 			}
 			a[k.band].found += w * float64(r.found)
 			a[k.band].missing += w * float64(r.missing)
+			a[k.band].fillFound += w * float64(r.fillFound)
 		}
 	}
 	out := &rateSnapshot{rates: make(map[string]*[Bands]BandRate, len(sums))}
@@ -417,9 +449,13 @@ func (p *Providers) rebuild() {
 		for b, x := range a {
 			n := x.found + x.missing
 			if n <= 0 {
+				// No first lookups, but the articles it supplied as a backup
+				// still count for Availability; Samples stays 0, so it is
+				// no measured rate.
+				rs[b] = BandRate{FillFound: x.fillFound}
 				continue
 			}
-			rs[b] = BandRate{Rate: x.found / n, Samples: n, OK: n >= p.o.MinSamples}
+			rs[b] = BandRate{Rate: x.found / n, Samples: n, OK: n >= p.o.MinSamples, Found: x.found, Missing: x.missing, FillFound: x.fillFound}
 		}
 		out.rates[id] = rs
 	}

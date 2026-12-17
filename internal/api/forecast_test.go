@@ -157,3 +157,37 @@ func TestForecastAPI(t *testing.T) {
 		}
 	})
 }
+
+// TestHealthSampleUnionsServers: GONZBD-203. Two servers hold 70 % and 30 % of
+// the articles, between them all. An article is missing only when no server has
+// it, so the sample finds none missing and the forecast is likely.
+// Fails if: the sample averages the servers or thresholds each one.
+func TestHealthSampleUnionsServers(t *testing.T) {
+	d, _, _ := forecastEnv(t)
+	a := &fakeProber{has: func(id string) bool { return hash(id)%10 < 7 }}
+	b := &fakeProber{has: func(id string) bool { return hash(id)%10 >= 7 }}
+	d.srv.elig = []dl.Server{{ID: "s0", Name: "A", Fetcher: a}, {ID: "s1", Name: "B", Fetcher: b}}
+	d.srv.snaps = []servers.Snapshot{{ID: "s0", Name: "A"}, {ID: "s1", Name: "B"}}
+	nzb := nzbOf(nzbSpec{"a.r00", 200}, nzbSpec{"a.vol0+100.par2", 5})
+	body, ct := form(t, nil, nil, [2]string{"Good.nzb", nzb})
+	rec := d.do(http.MethodPost, "/api/v1/jobs/check-health", body, ct)
+	var resp healthResponse
+	if err := json.Unmarshal(rec.Body.Bytes(), &resp); err != nil {
+		t.Fatal(err)
+	}
+	f := resp.Items[0].Forecast
+	if f == nil || f.Class != forecast.Likely || f.MissingShare == nil || *f.MissingShare != 0 {
+		t.Fatalf("forecast %+v, want likely with nothing missing", f)
+	}
+}
+
+func hash(s string) int {
+	h := 0
+	for _, c := range s {
+		h = h*31 + int(c)
+	}
+	if h < 0 {
+		h = -h
+	}
+	return h
+}
