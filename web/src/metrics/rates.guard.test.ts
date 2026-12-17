@@ -33,7 +33,7 @@ const sources = files(SRC)
 describe("rates are selected and formatted in one place", () => {
   it("reads no raw digest rate field outside the selectors (chart series excepted)", () => {
     const raw =
-      /(?<!series\??\.)(?<!value\.)\b(decoded|network|write)_bytes_per_sec\b/;
+      /(?<!series\??\.)(?<!value\.)(?<!["'`])\b(decoded|network|write)_bytes_per_sec\b/; // a quoted name is a series column, not a digest read
     const bad = sources
       .filter((f) =>
         f.text.split("\n").some((l) => raw.test(l) && !/^\s*(\/\/|\*)/.test(l)),

@@ -4,6 +4,15 @@ import type { MetricsSeries } from "../api/types.ts";
 import type { MetricsSummary } from "../diagnostics/types.ts";
 import { useLive } from "../events/useEventStream.ts";
 import { t } from "../i18n/index.ts";
+import { decodedRate, networkRate } from "../metrics/rates.ts";
+
+// Series column names of the server's chart data (keyof MetricsSeries), not digest reads.
+const NETWORK_COL =
+  "network_bytes_per_sec" as const satisfies keyof MetricsSeries;
+const DECODED_COL =
+  "decoded_bytes_per_sec" as const satisfies keyof MetricsSeries;
+type NetworkCol = typeof NETWORK_COL;
+type DecodedCol = typeof DECODED_COL;
 
 /** How often a chart of this window refetches: a short window moves fast, a month does not. */
 export const pollMsFor = (windowSeconds: number) =>
@@ -12,9 +21,10 @@ export const pollMsFor = (windowSeconds: number) =>
 /** Windows up to this long also move with the live digest between fetches. */
 export const LIVE_MAX_SECONDS = 6 * 3600;
 
+// The chart's series columns; the two rate columns are filled from the shared rate selectors.
 type Col =
-  | "network_bytes_per_sec"
-  | "decoded_bytes_per_sec"
+  | NetworkCol
+  | DecodedCol
   | "connections"
   | "cpu_percent"
   | "worker_cpu_percent"
@@ -22,8 +32,8 @@ type Col =
   | "write_backlog_bytes";
 
 const COLS: [Col, (m: MetricsSummary) => number][] = [
-  ["network_bytes_per_sec", (m) => m.network_bytes_per_sec],
-  ["decoded_bytes_per_sec", (m) => m.decoded_bytes_per_sec],
+  [NETWORK_COL, networkRate],
+  [DECODED_COL, decodedRate],
   [
     "connections",
     (m) => (m.servers ?? []).reduce((a, s) => a + s.active_connections, 0),
