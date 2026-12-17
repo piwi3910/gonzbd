@@ -1739,12 +1739,15 @@ for (const theme of ["dark", "light"] as Theme[]) {
     await expect(dlg.getByText(/Removed 2 items, freed 2.0 GiB/)).toBeVisible();
   });
 
-  test(`dashboard / ${theme} 7d range says it shows 24 h and the pause menu is axe clean`, async ({
+  test(`dashboard / ${theme} 30d range shows the per-server volume and the pause menu is axe clean`, async ({
     page,
   }) => {
     await open(page, theme, "#/dashboard");
-    await page.getByRole("radio", { name: "7d" }).click();
-    await expect(page.getByText(/the telemetry ring keeps 24 h/)).toBeVisible();
+    await page.getByRole("radio", { name: "30d" }).click();
+    await expect(page.getByText(/last 30 d/).first()).toBeVisible();
+    await expect(
+      page.getByRole("heading", { name: "Downloaded per server" }),
+    ).toBeVisible();
     await page.getByRole("button", { name: "Pause all" }).click();
     await expect(page.getByRole("menuitem", { name: /Custom/ })).toBeVisible();
     await audit(page);
