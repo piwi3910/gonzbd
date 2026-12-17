@@ -1,10 +1,13 @@
 package notify
 
 import (
+	"bytes"
 	"context"
+	"database/sql"
 	"encoding/json"
 	"errors"
 	"io"
+	"log/slog"
 	"net/http"
 	"net/http/httptest"
 	"strings"
@@ -248,5 +251,57 @@ func TestNotificationLogPruned(t *testing.T) {
 		if lg.SetRetention(ctx, bad) == nil {
 			t.Errorf("retention %+v accepted", bad)
 		}
+	}
+}
+
+// TestUnreadableChannelIsLogged: a delivery whose channel cannot be read (here a stored
+// config that is not JSON) is retried, then recorded as failed with the error and warned
+// about; it never vanishes, and no secret is in the entry.
+func TestUnreadableChannelIsLogged(t *testing.T) {
+	repo, st := newRepo(t)
+	const secret = "UnreadableChannelTokenSecret"
+	if err := st.Tx(t.Context(), func(tx *sql.Tx) error {
+		_, err := tx.Exec(`INSERT INTO notification_channels(id, kind, name, enabled, config, events) VALUES ('bad', 'gotify', 'Gotify', 1, '{"fields":{"app_token":"` + secret + `"', '["job.failed"]')`)
+		return err
+	}); err != nil {
+		t.Fatal(err)
+	}
+	var logs bytes.Buffer
+	rec := &noteRec{}
+	d := NewDispatcher(Options{Repo: repo, Recorder: rec, Backoff: []time.Duration{time.Millisecond},
+		Logger: slog.New(slog.NewTextHandler(&logs, nil))})
+	ctx, cancel := context.WithCancel(t.Context())
+	defer cancel()
+	go func() { _ = d.Run(ctx) }()
+	d.enqueue(delivery{kind: toChannel, id: "bad", msg: msg, attempt: 1})
+	deadline := time.Now().Add(30 * time.Second)
+	var rows []Delivery
+	for {
+		rows, _, _ = d.o.Log.Deliveries(t.Context(), LogFilter{Limit: 50})
+		rec.mu.Lock()
+		noted := len(rec.ev)
+		rec.mu.Unlock() // the activity entry follows the warning, so the log buffer is safe to read after it
+		if (len(rows) >= Attempts && noted > 0) || time.Now().After(deadline) {
+			break
+		}
+		time.Sleep(5 * time.Millisecond)
+	}
+	if len(rows) != Attempts {
+		t.Fatalf("%d delivery rows, want %d attempts", len(rows), Attempts)
+	}
+	var failed int
+	for _, r := range rows {
+		if r.Status == StatusFailed {
+			failed++
+		}
+		if !strings.Contains(r.Error, "could not be read") || strings.Contains(r.Error, secret) || strings.Contains(r.TargetName+r.Request+r.ResponseBody, secret) {
+			t.Errorf("entry = %+v", r)
+		}
+	}
+	if failed != 1 {
+		t.Errorf("%d failed rows, want 1", failed)
+	}
+	if !strings.Contains(logs.String(), "channel unreadable") || strings.Contains(logs.String(), secret) {
+		t.Errorf("log = %q", logs.String())
 	}
 }
