@@ -481,3 +481,23 @@ func TestPoolTiming(t *testing.T) {
 		t.Fatalf("receiving took %v against %v waiting for 3 KB bodies on a local connection", xfer, wait)
 	}
 }
+
+// TestPoolShrinkWithPipelinedRequestsFailsNone fails if repeatedly lowering
+// the limit of a pool whose connections hold pipelined requests (depth 8)
+// fails any of them: a failed in-flight request counts as a server error, and
+// the resulting back-off lowered the limit again (the 40, 30, 22, 16 spiral).
+func TestPoolShrinkWithPipelinedRequestsFailsNone(t *testing.T) {
+	arts, ids := testArticles(50)
+	s := nntptest.NewServer(t, nntptest.Options{Articles: arts, Latency: 3 * time.Millisecond})
+	p := newTestPool(t, s, PoolOptions{MaxConns: 16, PipelineDepth: 8})
+	done := make(chan struct{})
+	go func() {
+		defer close(done)
+		fetchAll(t, p, arts, ids, 1500, 128) // fails the test on any request error
+	}()
+	for _, n := range []int{12, 9, 6, 4, 3} {
+		time.Sleep(25 * time.Millisecond)
+		p.SetLimit(n)
+	}
+	<-done
+}

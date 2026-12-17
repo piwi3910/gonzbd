@@ -41,7 +41,7 @@ func TestPoolClosedIsNotAFailedArticle(t *testing.T) {
 	rel := smallRelease(5)
 	srv := nntptest.NewServer(t, nntptest.Options{Articles: rel.Articles})
 	f := &closedOnce{Fetcher: newConnFetcher(t, srv.Addr(), 2)}
-	f.left.Store(3)
+	f.left.Store(40)
 	v.servers.set(dl.Server{ID: "s1", Name: "s1", Slots: 2, Fetcher: f})
 	sink := &countSink{}
 	j := v.submit("Replaced Pool", rel)
