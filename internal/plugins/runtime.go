@@ -101,6 +101,11 @@ func (m *memMeter) exceeded(limit uint64) bool {
 	var growth uint64
 	if objs > m.base {
 		growth = objs - m.base
+	} else {
+		// The heap shrank (a collection freed garbage that was there when the call
+		// began): measure growth from the new low, or the call would first have to
+		// regrow the whole freed amount before the meter looked at it at all.
+		m.base = objs
 	}
 	for {
 		old := m.peak.Load()
@@ -108,6 +113,10 @@ func (m *memMeter) exceeded(limit uint64) bool {
 			break
 		}
 	}
+	// The live figure is that of the last finished collection, which can be old
+	// when the call begins (a lot of memory in use then, freed since): a lower
+	// figure seen later is the better baseline.
+	m.lowerStart(readMetric(m.live))
 	if growth < limit/2 {
 		return false
 	}
@@ -118,7 +127,15 @@ func (m *memMeter) exceeded(limit uint64) bool {
 	m.lastGC = time.Now()
 	live := readMetric(m.live)
 	m.base = readMetric(m.objects)
+	m.lowerStart(live)
 	return live > m.startLive+limit
+}
+
+// lowerStart moves the live baseline down to live when the live heap is smaller.
+func (m *memMeter) lowerStart(live uint64) {
+	if live > 0 && live < m.startLive {
+		m.startLive = live
+	}
 }
 
 // peakBytes is the highest growth of the heap objects the call was seen at,

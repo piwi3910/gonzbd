@@ -34,6 +34,13 @@ All notable changes to gonzbd are recorded here. The format follows
   size in the archive's header is checked against `MaxDictMB` (default 1024 MiB) before anything
   is extracted, and the archive fails as unsupported with the size named.
 
+### Fixed
+
+- The memory limit of a JavaScript plugin is enforced when the process heap shrank during the
+  call. Garbage that was on the heap when the call began and was collected meanwhile used to raise
+  the bar the plugin had to clear before the limit was checked at all, so a plugin could hold far
+  more than its limit (and run to its time limit) in a process that had just freed memory.
+
 ## [0.11.0] - 2026-12-16
 
 ### Added
