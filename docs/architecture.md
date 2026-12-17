@@ -72,7 +72,9 @@ flowchart LR
   startup gonzbd reconciles jobs, incomplete files and interrupted worker
   stages ([Operations](operations.md#7-recovery-behaviour)).
 - **Adaptive tuning.** Connection counts you configure are ceilings. The tuner
-  decides actual usage per server and shows its changes.
+  decides actual usage per server and shows its changes. It samples
+  `engine.Pressure`, whose cumulative disk-stall, speed-limit-wait and job-event
+  totals let it skip windows the server did not set the speed of.
 - **Compatibility layer.** The SABnzbd API is a thin layer over the same job
   model the native API uses.
 
