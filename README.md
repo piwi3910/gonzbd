@@ -11,7 +11,6 @@
 [![container](https://img.shields.io/badge/container-ghcr.io%2Fpiwi3910%2Fgonzbd-2496ED?logo=docker&logoColor=white)](https://github.com/piwi3910/gonzbd/pkgs/container/gonzbd)
 [![platforms](https://img.shields.io/badge/platforms-linux%2Famd64%20%7C%20linux%2Farm64-informational)](docs/install-docker.md)
 [![Go version](https://img.shields.io/github/go-mod/go-version/piwi3910/gonzbd)](go.mod)
-[![Go Report Card](https://goreportcard.com/badge/github.com/piwi3910/gonzbd)](https://goreportcard.com/report/github.com/piwi3910/gonzbd)
 [![last commit](https://img.shields.io/github/last-commit/piwi3910/gonzbd/main)](https://github.com/piwi3910/gonzbd/commits/main)
 [![Licence: Apache-2.0](https://img.shields.io/badge/licence-Apache--2.0-blue.svg)](LICENSE)
 
