@@ -165,7 +165,7 @@ network rate means articles are being thrown away (corrupt or duplicate).
 | `gonzbd_memory_in_use_bytes`       | gauge     | Part of the budget held by articles in flight or buffered.                                                                                                       |
 | `gonzbd_active_downloads`          | gauge     | Jobs downloading.                                                                                                                                                |
 | `gonzbd_storage_write_seconds`     | histogram | Latency of one article write into its file.                                                                                                                      |
-| `gonzbd_checkpoint_commit_seconds` | histogram | Latency of one progress checkpoint (file sync, one fsync per file or one `syncfs` for 16 or more files, and database commit).                                                                                              |
+| `gonzbd_checkpoint_commit_seconds` | histogram | Latency of one progress checkpoint (file sync, one fsync per file or one `syncfs` for 16 or more files, and database commit).                                    |
 
 A growing write backlog with a high `gonzbd_storage_write_seconds` points at
 storage; a high decode rate with an empty backlog points at the network.
@@ -286,6 +286,12 @@ The Diagnostics view starts the diagnostic benchmark
 uncertainty, and the evidence rows it rests on. If the routes are not part of
 the build the panel says so. The benchmark itself and its report format are
 described with `internal/diagnose`.
+
+The command-line harness (`gonzbd bench`) is separate from it. Its report splits the wall time
+into the download (until the last article is written and the final checkpoint taken) and the
+finalize-and-publish stage, adds on Linux the time of a `syncfs` of the data volume (the durable
+time is the wall time plus that), and prints the engine's file-write and checkpoint counts and
+summed seconds, which tell a run limited by the disk from one limited by the network.
 
 ## Not measured
 
