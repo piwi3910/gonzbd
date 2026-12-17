@@ -178,6 +178,12 @@ func (a *app) reprocess(ctx context.Context, id string) error {
 	if fi, err := os.Stat(dir); err != nil || !fi.IsDir() {
 		return api.ErrNoRetainedData
 	}
+	// The run that failed the job registers until it returns, a moment after
+	// the job shows as failed: starting before it is gone would find the
+	// pipeline busy and leave the job in verifying with nothing running it.
+	if err := a.pipe.WaitStopped(ctx, id); err != nil {
+		return err
+	}
 	// A failed job re-enters the pipeline at its first stage.
 	if err := a.jobs.Transition(ctx, id, job.Verifying, ""); err != nil {
 		return err

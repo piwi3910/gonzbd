@@ -23,7 +23,8 @@ import (
 // runs again from the files it kept through POST /jobs/{id}/postprocess,
 // completes, and the news server never sees another BODY command.
 // Fails if: the re-run downloads again, the failed job's files were removed,
-// the endpoint does not restart the pipeline, or it accepts a job that is not
+// the endpoint does not restart the pipeline (also when asked while the failed
+// run is still winding down), or it accepts a job that is not
 // failed.
 func TestRerunPostProcessing(t *testing.T) {
 	var failPublish atomic.Bool
@@ -36,7 +37,12 @@ func TestRerunPostProcessing(t *testing.T) {
 			return nil
 		}
 	}
-	pipelineOptionsHook = func(o *postproc.Options) { o.Backoff = 5 * time.Millisecond }
+	pipelineOptionsHook = func(o *postproc.Options) {
+		o.Backoff = 5 * time.Millisecond
+		// The failed run is still registered for a while after the job shows as
+		// failed; a re-run requested in that window must still start.
+		o.AfterFail = func(string) { time.Sleep(400 * time.Millisecond) }
+	}
 	workerOptionsHook = func(o *worker.Options) {
 		o.Exe, o.Env = os.Args[0], []string{"GONZBD_TEST_AS_GONZBD=1"}
 	}

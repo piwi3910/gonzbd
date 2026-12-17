@@ -12,6 +12,7 @@ All notable changes to gonzbd are recorded here. The format follows
 
 ### Fixed
 
+- "Post-process again" on a job that had just failed could leave it in verifying with nothing running it until the next restart: the request was accepted while the run that failed the job was still winding down, so the new run found the job busy and did nothing. The request now waits for the failed run to end first.
 - Deleting or cancelling a job no longer leaves its extract or repair worker running. The cancel and delete paths (native API, bulk cancel, SABnzbd queue and history delete) now stop the job's post-processing and direct unpack and wait until the worker's process group is gone (SIGTERM, SIGKILL after the grace period) before the job's files are removed. A supervisor check every 15 seconds kills, with a warning in the log, any worker whose job no longer exists or is no longer in the stage the worker belongs to.
 - Direct unpack workers are now stopped when gonzbd shuts down (they were only stopped by a cancel of their job).
 - The progress of an extraction of a multi-volume RAR set with one large file (an ISO inside the set) stayed at 0 until the file was done; it now follows the volumes consumed.
