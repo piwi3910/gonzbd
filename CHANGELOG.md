@@ -47,6 +47,7 @@ All notable changes to gonzbd are recorded here. The format follows
 
 ### Fixed
 
+- A `500` reply to a `BODY` request no longer drops the connection or counts as a failure at once. The reply is a complete status line, so the connection is kept and the request is repeated on the same server; if `BODY` keeps drawing a 500, gonzbd asks `ARTICLE` and strips the headers (as SABnzbd does with `have_body`), and a server that answers 500 to `BODY` repeatedly is asked `ARTICLE` first until its connections are re-established. Only an article whose retries on a server run out counts as failed there and in the adaptive tuning, so a handful of random 500s (about 34 in 95,000 articles at one provider) no longer cuts the connection count. The server reply summary now names the request (`BODY <message-id>`) of each error reply (new `sample` field in the replies JSON, additive), and each one is logged at debug level.
 - The memory limit of a JavaScript plugin is enforced when the process heap shrank during the
   call. Garbage that was on the heap when the call began and was collected meanwhile used to raise
   the bar the plugin had to clear before the limit was checked at all, so a plugin could hold far

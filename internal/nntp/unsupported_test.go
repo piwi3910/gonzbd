@@ -214,11 +214,12 @@ func TestUnsupportedInputsFailClearly(t *testing.T) {
 	})
 	t.Run("body_unknown_code_is_not_transient", func(t *testing.T) {
 		// Fails if: an unrecognised 5xx reply is retried forever as if it were transient.
-		s := newScript(t, "200 ok\r\n", func(string) (string, bool) { return "500 command not recognized\r\n", false })
+		// (A 500 to BODY is the exception: it is retried, see TestPoolBody500IsRetriedOnTheSameConnection.)
+		s := newScript(t, "200 ok\r\n", func(string) (string, bool) { return "555 command not supported\r\n", false })
 		err := fetch(t, s.cfg())
-		_ = wantCode(t, err, 500)
+		_ = wantCode(t, err, 555)
 		if IsTransient(err) || IsAuthError(err) {
-			t.Fatalf("500 must be a plain permanent error: %v", err)
+			t.Fatalf("555 must be a plain permanent error: %v", err)
 		}
 	})
 	t.Run("auth_rejected_481", func(t *testing.T) {

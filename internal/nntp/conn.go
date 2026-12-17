@@ -56,6 +56,17 @@ type Error struct {
 	Msg  string
 	// Auth is set when the reply came while authenticating.
 	Auth bool
+	// Cmd and ID name the request the reply answered ("BODY", the message id
+	// without brackets) when it was an article request; empty otherwise.
+	Cmd, ID string
+}
+
+// isCmd500 reports whether e is a 500 reply to an article request: the server
+// answered a complete status line, so the connection is still in step, and a
+// repeat of the request often works (some providers answer 500 for a random
+// request).
+func (e *Error) isCmd500() bool {
+	return e.Code == 500 && (e.Cmd == "BODY" || e.Cmd == "ARTICLE")
 }
 
 func (e *Error) Error() string { return fmt.Sprintf("nntp: %d %s", e.Code, e.Msg) }
@@ -94,19 +105,26 @@ func IsAuthError(err error) bool {
 
 // IsTransient reports whether retrying later, possibly on a new connection,
 // can succeed: timeouts, resets, EOF mid-response, and 400, 502 (connection
-// limit) and 503 replies. Cancellation and the not-found replies (430, 451, ...) are not transient.
+// limit) and 503 replies, and a 500 reply to BODY or ARTICLE. Cancellation and the not-found replies (430, 451, ...) are not transient.
 func IsTransient(err error) bool {
 	if err == nil || errors.Is(err, context.Canceled) || errors.Is(err, ErrArticleNotFound) {
 		return false
 	}
 	var e *Error
 	if errors.As(err, &e) {
-		return e.Code == 400 || e.Code == 503 || (e.Code == 502 && !e.Auth)
+		return e.Code == 400 || e.Code == 503 || (e.Code == 502 && !e.Auth) || e.isCmd500()
 	}
 	var ne net.Error
 	return errors.Is(err, io.EOF) || errors.Is(err, io.ErrUnexpectedEOF) ||
 		errors.Is(err, context.DeadlineExceeded) || errors.Is(err, syscall.ECONNRESET) ||
 		errors.Is(err, syscall.EPIPE) || errors.Is(err, net.ErrClosed) || errors.As(err, &ne)
+}
+
+// IsCommand500 reports whether err is a 500 reply to an article request, which
+// the pool already retried (BODY, then ARTICLE).
+func IsCommand500(err error) bool {
+	var e *Error
+	return errors.As(err, &e) && e.isCmd500()
 }
 
 // IsConnectionError reports a failure of the connection itself — dial
@@ -272,7 +290,7 @@ func (c *Conn) command(ctx context.Context, verb, id string, ok int) (stop func(
 	}
 	if code != ok {
 		stop()
-		return nil, &Error{Code: code, Msg: msg}
+		return nil, &Error{Code: code, Msg: msg, Cmd: verb, ID: id}
 	}
 	return stop, nil
 }

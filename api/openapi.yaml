@@ -9391,6 +9391,11 @@ components:
         text:
           type: string
           description: The server's reply text, first line, at most 200 characters, with credentials masked.
+        sample:
+          type: string
+          description: >
+            The request of the last error reply of this kind ("BODY <message-id>"),
+            with credentials masked; absent for other kinds.
         count_hour: { type: integer, format: int64 }
         count_total:
           { type: integer, format: int64, description: Since gonzbd started. }

@@ -47,6 +47,12 @@ One more test in the package, `TestCompleteDirIgnoresTheDiskProbe`, checks the
 helper that tells a real leftover in the complete folder from the file of the
 write probe of the system health report (`internal/syshealth`).
 
+The in-process test server can also answer a chosen `BODY` or `ARTICLE` request
+with `500` and keep the connection (`Options.Error500`), as some providers do
+for a random request; `internal/nntp` and `internal/engine` use it to check that
+such a reply is retried on the same server, falls back to `ARTICLE`, and counts
+as a failure only when the retries run out.
+
 Slow storage (§17) is a benchmark dimension, not a recovery failure mode; it
 is not part of this suite.
 

@@ -61,7 +61,11 @@ type Reply struct {
 	Class string `json:"class,omitempty"`
 	// Text is the server's reply text, first line, trimmed and scrubbed of
 	// credentials.
-	Text       string    `json:"text"`
+	Text string `json:"text"`
+	// Sample is the request of the last error reply of this kind ("BODY
+	// <id>"), scrubbed, so an error that follows one article can be told from
+	// a random one. It is set for error replies only (not for 430 or 451).
+	Sample     string    `json:"sample,omitempty"`
 	CountHour  int64     `json:"count_hour"`
 	CountTotal int64     `json:"count_total"`
 	FirstSeen  time.Time `json:"first_seen"`
@@ -167,6 +171,7 @@ func (h *hourly) sum(now time.Time, minutes int64) int64 {
 type entry struct {
 	key
 	text        string
+	sample      string
 	total       int64
 	first, last time.Time
 	lastJob     string
@@ -174,7 +179,7 @@ type entry struct {
 }
 
 func (e *entry) reply(now time.Time) Reply {
-	return Reply{Code: e.code, Kind: e.kind, Class: e.class, Text: e.text, CountHour: e.hour.sum(now, 60),
+	return Reply{Code: e.code, Kind: e.kind, Class: e.class, Text: e.text, Sample: e.sample, CountHour: e.hour.sum(now, 60),
 		CountTotal: e.total, FirstSeen: e.first, LastSeen: e.last, LastJobID: e.lastJob, Endpoint: e.endpoint}
 }
 
@@ -217,6 +222,7 @@ func (t *Tracker) Record(serverID, jobID string, err error) {
 		return
 	}
 	kind, code, class, text := Classify(err)
+	sample := sampleOf(err, kind)
 	k := key{kind: kind, code: code, class: class, endpoint: nntp.EndpointOf(err)}
 	now := t.now()
 	t.mu.Lock()
@@ -235,18 +241,33 @@ func (t *Tracker) Record(serverID, jobID string, err error) {
 		s.entries[k] = e
 	}
 	bump(e, now, text, jobID)
+	e.sample = sample
 	if kind == KindError || kind == KindConnection {
 		s.errs.add(now)
 	}
 	if jobID != "" {
-		t.recordJobLocked(serverID, jobID, k, now, text)
+		t.recordJobLocked(serverID, jobID, k, now, text, sample)
 	}
 	t.mu.Unlock()
+	if kind == KindError && t.log != nil {
+		// Per reply, so at debug only: which request drew the error.
+		t.log.Debug("server error reply", "server", serverID, "code", code, "text", text, "request", sample, "job", jobID)
+	}
 	if fresh && t.log != nil {
 		// The first time a server gives this reply: aggregated by nature (one
 		// line per distinct reply, not per article), and in the diagnostics.
 		t.log.Info("server reply", "server", serverID, "kind", kind, "code", code, "class", class, "text", text, "job", jobID)
 	}
+}
+
+// sampleOf is the request that drew an error reply, "BODY <id>", scrubbed; ""
+// when err names none or is not an error reply.
+func sampleOf(err error, kind string) string {
+	var ne *nntp.Error
+	if kind != KindError || !errors.As(err, &ne) || ne.Cmd == "" {
+		return ""
+	}
+	return Text(ne.Cmd + " <" + ne.ID + ">")
 }
 
 func bump(e *entry, now time.Time, text, jobID string) {
@@ -271,7 +292,7 @@ func (t *Tracker) evictLocked(s *server) {
 	}
 }
 
-func (t *Tracker) recordJobLocked(serverID, jobID string, k key, now time.Time, text string) {
+func (t *Tracker) recordJobLocked(serverID, jobID string, k key, now time.Time, text, sample string) {
 	if !t.jobSeen[jobID] {
 		t.jobSeen[jobID] = true
 		t.jobList = append(t.jobList, jobID)
@@ -301,6 +322,7 @@ func (t *Tracker) recordJobLocked(serverID, jobID string, k key, now time.Time, 
 		m[k] = e
 	}
 	bump(e, now, text, jobID)
+	e.sample = sample
 }
 
 func sorted(es []*entry, now time.Time) []Reply {

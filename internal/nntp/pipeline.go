@@ -12,6 +12,12 @@ import (
 	"github.com/piwi3910/gonzbd/internal/dl"
 )
 
+// Article request verbs: BODY, or ARTICLE for a server that does not answer BODY.
+const (
+	cmdBody    = "BODY"
+	cmdArticle = "ARTICLE"
+)
+
 var (
 	errConnDead   = errors.New("nntp: connection closed before the request was sent")
 	errConnKilled = errors.New("nntp: connection closed after a cancelled request")
@@ -30,6 +36,7 @@ const (
 // call is one BODY request on a pipelined connection.
 type call struct {
 	id   string
+	cmd  string // "BODY", or "ARTICLE" for a server that answers 500 to BODY
 	dst  []byte
 	dec  dl.BodyDecoder // set: stream the body to it instead of appending to dst
 	sent time.Time      // when it was queued; zero when stats are disabled
@@ -117,7 +124,7 @@ func (pc *pconn) submit(c *call) {
 	}
 	pc.qmu.Unlock()
 
-	pc.cmd = append(append(append(append(pc.cmd[:0], "BODY <"...), c.id...), '>'), '\r', '\n')
+	pc.cmd = append(append(append(append(append(pc.cmd[:0], c.cmd...), " <"...), c.id...), '>'), '\r', '\n')
 	var wd time.Time
 	if t := pc.p.cfg.IOTimeout; t > 0 {
 		wd = time.Now().Add(t)
@@ -285,9 +292,15 @@ func (pc *pconn) readLoop() {
 		pc.got = true
 		pc.qmu.Unlock()
 
-		if code != 222 {
-			e := &Error{Code: code, Msg: msg}
-			if !IsNotFoundCode(code) {
+		ok := 222
+		if c.cmd == cmdArticle {
+			ok = 220
+		}
+		if code != ok {
+			e := &Error{Code: code, Msg: msg, Cmd: c.cmd, ID: c.id}
+			// A 500 is a complete status line: the connection stays in step
+			// and is kept, like a "not found".
+			if !IsNotFoundCode(code) && !e.isCmd500() {
 				pc.die(e, false) // 400, 50x and the like: do not reuse
 				pc.finish(c, result{err: e})
 				return
@@ -353,8 +366,8 @@ func (pc *pconn) timed(c *call, first time.Time) {
 
 // do runs one request on pc and waits for its reply or for the caller to give
 // up.
-func (pc *pconn) do(ctxDone <-chan struct{}, ctxErr func() error, id string, dst []byte, dec dl.BodyDecoder) result {
-	c := &call{id: id, dst: dst, dec: dec, done: make(chan result, 1)}
+func (pc *pconn) do(ctxDone <-chan struct{}, ctxErr func() error, cmd, id string, dst []byte, dec dl.BodyDecoder) result {
+	c := &call{cmd: cmd, id: id, dst: dst, dec: dec, done: make(chan result, 1)}
 	pc.submit(c)
 	select {
 	case r := <-c.done:

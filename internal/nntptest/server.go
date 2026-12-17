@@ -54,6 +54,12 @@ type Options struct {
 	BytesPerSec int
 	// ClockOffset is added to the clock the DATE command answers with.
 	ClockOffset time.Duration
+	// Error500, when set, is asked before a BODY or ARTICLE is answered, with
+	// the verb, the id and how many earlier requests of that verb the id had
+	// (0 for the first); true answers "500 command not recognized" and keeps
+	// the connection, as some providers do for a random request. It is called
+	// concurrently and must be safe for that.
+	Error500 func(verb, id string, n int) bool
 	// Gauge, when set, counts the served connections of every server that
 	// shares it, so a test can assert the most connections open at once across
 	// several servers (the endpoints of one account).
@@ -135,6 +141,8 @@ type Server struct {
 	active int
 	conns  map[net.Conn]struct{}
 	stats  Stats
+	// verbIDs counts the requests per verb and id, for Error500.
+	verbIDs map[string]int
 }
 
 // NewServer starts a server on 127.0.0.1:0 that is closed when t finishes.
@@ -156,10 +164,11 @@ func Listen(o Options) (*Server, error) {
 		return nil, fmt.Errorf("listen: %w", err)
 	}
 	s := &Server{
-		o:     o,
-		done:  make(chan struct{}),
-		conns: map[net.Conn]struct{}{},
-		stats: Stats{Commands: map[string]int{}, BodyRequests: map[string]int{}},
+		o:       o,
+		done:    make(chan struct{}),
+		conns:   map[net.Conn]struct{}{},
+		stats:   Stats{Commands: map[string]int{}, BodyRequests: map[string]int{}},
+		verbIDs: map[string]int{},
 	}
 	if o.TLS {
 		cert, pool, err := selfSigned()
@@ -512,10 +521,16 @@ func (ss *session) article(verb string, args []string) {
 		return
 	}
 	id := strings.TrimSuffix(strings.TrimPrefix(args[0], "<"), ">")
+	s.mu.Lock()
 	if verb == "BODY" {
-		s.mu.Lock()
 		s.stats.BodyRequests[id]++
-		s.mu.Unlock()
+	}
+	n := s.verbIDs[verb+" "+id]
+	s.verbIDs[verb+" "+id] = n + 1
+	s.mu.Unlock()
+	if (verb == "BODY" || verb == "ARTICLE") && s.o.Error500 != nil && s.o.Error500(verb, id, n) {
+		ss.reply("500 command not recognized\r\n")
+		return
 	}
 	body, ok := s.o.Articles[id]
 	if !ok && s.o.ArticleFunc != nil {
