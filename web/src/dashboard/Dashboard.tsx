@@ -114,16 +114,21 @@ const lastText = (value: string) => {
     : t("dashboard.dashboard.last.h", { n });
 };
 
-const fill = (col: (number | null)[] | undefined, n: number): number[] => {
-  const out: number[] = [];
-  let prev = 0;
+/** A column padded to n points. A gap (the app was not running) stays null, so the chart breaks the line there instead of dropping to zero. */
+const fill = (
+  col: (number | null)[] | undefined,
+  n: number,
+): (number | null)[] => {
+  const out: (number | null)[] = [];
   for (let i = 0; i < n; i++) {
     const v = col?.[i];
-    prev = typeof v === "number" ? v : prev;
-    out.push(typeof v === "number" ? v : 0);
+    out.push(typeof v === "number" ? v : null);
   }
   return out;
 };
+
+const scaled = (col: (number | null)[], scale: number) =>
+  col.map((v) => (v == null ? null : v / scale));
 
 const TONE: Record<string, string> = {
   completed: "good",
@@ -206,12 +211,8 @@ export function Dashboard() {
 
   // ---- the chart ----
   const n = series?.points ?? 0;
-  const net = fill(series?.network_bytes_per_sec, n).map(
-    (v) => v / chart.scale,
-  );
-  const dec = fill(series?.decoded_bytes_per_sec, n).map(
-    (v) => v / chart.scale,
-  );
+  const net = scaled(fill(series?.network_bytes_per_sec, n), chart.scale);
+  const dec = scaled(fill(series?.decoded_bytes_per_sec, n), chart.scale);
   const conSeries = fill(series?.connections, n);
   const limit = status?.bandwidth_limit ?? 0;
   const sampled = (series?.network_bytes_per_sec ?? []).filter(

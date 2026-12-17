@@ -51,15 +51,16 @@ const (
 // ring is a fixed-size ring of float32 channels indexed by slot number. Slots
 // that were skipped hold NaN.
 type ring struct {
-	k, n int
-	data []float32 // channel-major: data[c*n + slot%n]
-	slot int64     // newest slot written, -1 when empty
-	acc  []float64 // running sums of the slot being filled
-	cnt  float64
+	k, n  int
+	data  []float32 // channel-major: data[c*n + slot%n]
+	slot  int64     // newest slot written, -1 when empty
+	saved int64     // newest slot written to the database, -1 when none
+	acc   []float64 // running sums of the slot being filled
+	cnt   float64
 }
 
 func newRing(k, n int) *ring {
-	r := &ring{k: k, n: n, data: make([]float32, k*n), slot: -1, acc: make([]float64, k)}
+	r := &ring{k: k, n: n, data: make([]float32, k*n), slot: -1, saved: -1, acc: make([]float64, k)}
 	nan := float32(math.NaN())
 	for i := range r.data {
 		r.data[i] = nan

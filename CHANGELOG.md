@@ -6,6 +6,10 @@ All notable changes to gonzbd are recorded here. The format follows
 
 ## [Unreleased]
 
+### Fixed
+
+- The charts of the Dashboard, Servers and Diagnostics views are no longer blank after a restart or an upgrade. The 24-hour telemetry history (speed, connections, CPU, memory, write backlog, and each server's series) is written to the database once a minute and at shutdown, and loaded back at startup. The time gonzbd was down shows as a break in the line, not a line to zero (the charts used to draw a missing stretch as zero or as the last value). The table is pruned to 24 hours in the same write and holds about 3 MB with five servers; a deleted server's history goes with it. New migration `0420_metric_series.sql`.
+
 ## [0.12.0] - 2026-12-17
 
 ### Fixed

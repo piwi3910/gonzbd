@@ -33,9 +33,11 @@ function usePoll(load: () => Promise<void>, ms: number, deps: unknown[]) {
 }
 
 /** Per server, the last hour of network speed for its sparkline. */
-export function useServerSeries(ids: string[]): Record<string, number[]> {
+export function useServerSeries(
+  ids: string[],
+): Record<string, (number | null)[]> {
   const live = useLive();
-  const [series, setSeries] = useState<Record<string, number[]>>({});
+  const [series, setSeries] = useState<Record<string, (number | null)[]>>({});
   const key = ids.join(",");
   usePoll(
     async () => {
@@ -52,9 +54,7 @@ export function useServerSeries(ids: string[]): Record<string, number[]> {
         const next = { ...prev };
         results.forEach((r, i) => {
           if (r.status === "fulfilled")
-            next[list[i]!] = (r.value.network_bytes_per_sec ?? []).map(
-              (v) => v ?? 0,
-            );
+            next[list[i]!] = r.value.network_bytes_per_sec ?? [];
         });
         return next;
       });

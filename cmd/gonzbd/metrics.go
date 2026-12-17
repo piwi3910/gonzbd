@@ -32,8 +32,9 @@ type telemetry struct {
 	rec     *metrics.Recorder
 	sampler *metrics.Sampler
 	proc    *metrics.ProcessCollector
-	access  *metrics.Access    // the runtime switch behind /metrics (GONZBD-150)
-	stages  *stats.StageCounts // lasting stage counts (GONZBD-159)
+	access  *metrics.Access      // the runtime switch behind /metrics (GONZBD-150)
+	stages  *stats.StageCounts   // lasting stage counts (GONZBD-159)
+	series  *metrics.SeriesStore // saves the chart history so it survives a restart
 }
 
 func newTelemetry(bus *events.Bus) *telemetry {
