@@ -194,3 +194,6 @@ The terms the Dutch catalogue keeps the same everywhere: download (noun)
 "back-up", destination "bestemming", folder "map", API key "API-sleutel",
 sign in "inloggen". The tone is informal ("je"), sentence case like the
 English, without a full stop unless the English has one.
+
+The pipelining texts of the Servers page use "pipelining" as the English term
+in Dutch too ("Pipelining: niet ondersteund"), with "diepte" for depth.
