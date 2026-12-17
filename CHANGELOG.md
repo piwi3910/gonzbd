@@ -6,6 +6,8 @@ All notable changes to gonzbd are recorded here. The format follows
 
 ## [Unreleased]
 
+## [0.12.0] - 2026-12-17
+
 ### Fixed
 
 - The completion forecast no longer calls a job unlikely or doubtful because of a success rate that rests on some of the servers only. A band where a single server had enough evidence, all of it from a taken-down NZB (0 %), gave 0 % and "Unlikely" to NZBs of that age that completed fine. The chance an article is on at least one server is now counted per article from what the servers supplied between them (servers that hold 70 % and 30 % of the articles give 100 %); without enough evidence for that, per-server rates are used only when every enabled server has evidence or the ones that have it already reach 80 %.
@@ -933,7 +935,8 @@ First release.
   channels are secrets: masked in API answers and revealed only to admins where
   a reveal exists.
 
-[Unreleased]: https://github.com/piwi3910/gonzbd/compare/v0.11.0...HEAD
+[Unreleased]: https://github.com/piwi3910/gonzbd/compare/v0.12.0...HEAD
+[0.12.0]: https://github.com/piwi3910/gonzbd/compare/v0.11.0...v0.12.0
 [0.11.0]: https://github.com/piwi3910/gonzbd/compare/v0.10.0...v0.11.0
 [0.10.0]: https://github.com/piwi3910/gonzbd/compare/v0.9.0...v0.10.0
 [0.9.0]: https://github.com/piwi3910/gonzbd/compare/v0.8.0...v0.9.0
