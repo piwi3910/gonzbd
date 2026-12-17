@@ -59,7 +59,13 @@ flowchart LR
   committed. Up to 15 files are fsynced together; a checkpoint of 16 or more
   files takes one `syncfs` of the download file system instead (falling back
   to the fsyncs if that fails), so a job of thousands of files does not pay
-  one log commit per file on a disk where fsync is slow. Extraction and repair
+  one log commit per file on a disk where fsync is slow. Decoded articles are
+  not written one chunk at a time: each is copied into the 1 MiB window of its
+  file that it belongs to, and a window is written, aligned, once every byte of
+  it has arrived (or when it has waited 2 seconds, when nothing is in flight, or
+  when the job's `write_buffer` is used up). A segment counts as written, and
+  is recorded by a checkpoint, only after the writes of all windows it touches
+  have completed. Extraction and repair
   write through the page cache; the only fsync they issue is a best-effort one
   of each extracted entry of 8 MiB or more while the next entry is extracted,
   so publishing finds most of the output on disk already. Output is

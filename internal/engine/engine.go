@@ -94,6 +94,10 @@ type Options struct {
 	// dirty, and every other job's fsync on the same disk waits for that
 	// backlog (GONZBD-112). Default 64 MiB.
 	CheckpointBytes int64
+	// WriteWindow is the aligned stretch of a file that is collected in memory
+	// and written at once, in order (coalesce.go); default 1 MiB. WriteBuffer
+	// bounds the windows one job holds, default 32 MiB.
+	WriteWindow, WriteBuffer int64
 	// WrapWriter, when set, wraps every download file's writer (a test seam
 	// that models disk behaviour).
 	WrapWriter       func(io.WriterAt) io.WriterAt
@@ -400,6 +404,12 @@ func New(o Options) *Engine {
 	}
 	if o.CheckpointBytes <= 0 {
 		o.CheckpointBytes = 64 << 20
+	}
+	if o.WriteWindow <= 0 {
+		o.WriteWindow = defaultWriteWindow
+	}
+	if o.WriteBuffer <= 0 {
+		o.WriteBuffer = defaultWriteBuffer
 	}
 	if o.MaxAttempts <= 0 {
 		o.MaxAttempts = 3
