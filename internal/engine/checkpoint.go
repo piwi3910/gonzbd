@@ -396,7 +396,8 @@ func (r *jobRun) flush(ctx context.Context, final bool) error {
 	r.mu.Lock()
 	var rows []ckptRow
 	for _, fs := range r.files {
-		if !(fs.ckptDirty || (final && unsynced(fs.bitmap, fs.durable))) {
+		needed := fs.ckptDirty || (final && unsynced(fs.bitmap, fs.durable))
+		if !needed {
 			continue
 		}
 		fs.ckptDirty = false
