@@ -537,6 +537,7 @@ func start(ctx context.Context, cfg config.Config, st *store.Store, srv *httpser
 			return err != nil || on
 		},
 		MemoryBudget:          cfg.MemoryBudget,
+		FsyncLag:              fsyncLag(cfg.FsyncLag.Std()),
 		PostProcessReconciles: true,
 		// The pipeline publishes; the engine only hands the job over.
 		OnDownloaded: func(_ context.Context, id string) {
@@ -1219,3 +1220,12 @@ func storageDirs(cfg config.Config) []api.StorageDir {
 }
 
 // END schedules
+
+// fsyncLag maps the configured lag to the engine option, where zero means the
+// engine default and a negative value turns the lag off.
+func fsyncLag(d time.Duration) time.Duration {
+	if d <= 0 {
+		return -1
+	}
+	return d
+}

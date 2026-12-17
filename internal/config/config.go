@@ -92,6 +92,12 @@ type Config struct {
 	// checkpoint, stop workers) may take. A JSON string such as "30s" or a
 	// number of seconds; env: GONZBD_SHUTDOWN_TIMEOUT.
 	ShutdownTimeout Duration `json:"shutdown_timeout"`
+	// FsyncLag holds a finished download segment back from the checkpoint
+	// records for this long, so the file system has written its bytes before
+	// the fsync that makes the record safe. A JSON string such as "5s" or a
+	// number of seconds, 0 turns it off; env: GONZBD_FSYNC_LAG. A crash costs
+	// the segments of the last lag and checkpoint interval.
+	FsyncLag Duration `json:"fsync_lag"`
 
 	// TrustedOrigins are extra Origin values (scheme://host[:port]) accepted
 	// on state-changing requests, for a reverse proxy that rewrites Host.
@@ -212,6 +218,7 @@ func Default() Config {
 		WorkerNice:      10,
 
 		ShutdownTimeout: Duration(30 * time.Second),
+		FsyncLag:        Duration(5 * time.Second),
 	}
 }
 
@@ -302,6 +309,13 @@ func Load(path string, environ []string) (Config, error) {
 			return Config{}, fmt.Errorf("GONZBD_SHUTDOWN_TIMEOUT %w", err)
 		}
 		c.ShutdownTimeout = d
+	}
+	if v, ok := env["GONZBD_FSYNC_LAG"]; ok {
+		d, err := parseDuration(v)
+		if err != nil {
+			return Config{}, fmt.Errorf("GONZBD_FSYNC_LAG %w", err)
+		}
+		c.FsyncLag = d
 	}
 	if v, ok := env["GONZBD_DIRECT_UNPACK"]; ok {
 		b, err := strconv.ParseBool(strings.TrimSpace(v))
@@ -438,6 +452,9 @@ func (c Config) Validate() error {
 	if c.ShutdownTimeout.Std() < time.Second || c.ShutdownTimeout.Std() > 30*time.Minute {
 		errs = append(errs, fmt.Errorf("shutdown_timeout %s: must be between 1s and 30m", c.ShutdownTimeout.Std()))
 	}
+	if c.FsyncLag.Std() < 0 || c.FsyncLag.Std() > 5*time.Minute {
+		errs = append(errs, fmt.Errorf("fsync_lag %s: must be between 0 (off) and 5m", c.FsyncLag.Std()))
+	}
 	if c.WorkerNice < 0 || c.WorkerNice > 19 {
 		errs = append(errs, fmt.Errorf("worker_nice %d: must be between 0 and 19", c.WorkerNice))
 	}
@@ -500,6 +517,7 @@ func (c Config) LogValue() slog.Value {
 		slog.Bool("url_fetch_allow_private", c.URLFetchAllowPrivate),
 		slog.String("trusted_proxies", strings.Join(c.TrustedProxies, ",")),
 		slog.Duration("shutdown_timeout", c.ShutdownTimeout.Std()),
+		slog.Duration("fsync_lag", c.FsyncLag.Std()),
 		slog.Int("api_rate", c.APIRate),
 		slog.Int("api_burst", c.APIBurst),
 		slog.String("api_key", c.APIKey),

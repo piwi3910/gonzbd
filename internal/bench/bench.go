@@ -54,6 +54,8 @@ type Config struct {
 	CheckpointInterval time.Duration
 	CheckpointBatch    int
 	CheckpointBytes    int64
+	FsyncLag           time.Duration // engine FsyncLag, 0 = engine default, negative = off
+	FsyncLagBytes      int64
 
 	// NoMetrics turns telemetry collection off (engine and pool counters and
 	// the sampler), the baseline of the overhead measurement (GONZBD-81.2).
@@ -127,6 +129,7 @@ type Result struct {
 	// Their sums are time summed over all goroutines, not wall time.
 	WriteCount, CheckpointCount uint64
 	WriteSeconds, CheckpointSec float64
+	ThrottleSeconds             float64 // time connections waited in the engine's dirty-data throttle
 
 	DecodedBytes int64   // payload bytes published
 	NetBytes     int64   // bytes the servers wrote to the clients
@@ -405,6 +408,7 @@ func (h *Harness) Run(ctx context.Context) (Result, error) {
 		IncompleteDir: incomplete, CompleteDir: complete,
 		MemoryBudget: cfg.MemBudget, MaxActiveJobs: cfg.MaxActiveJobs,
 		CheckpointInterval: cfg.CheckpointInterval, CheckpointBatch: cfg.CheckpointBatch, CheckpointBytes: cfg.CheckpointBytes,
+		FsyncLag: cfg.FsyncLag, FsyncLagBytes: cfg.FsyncLagBytes,
 		DisableStats: cfg.NoMetrics,
 	})
 	rctx, cancel := context.WithCancel(ctx)
@@ -451,6 +455,7 @@ func (h *Harness) Run(ctx context.Context) (Result, error) {
 	es := eng.Stats()
 	res.WriteCount, res.WriteSeconds = es.WriteLatency.Count, es.WriteLatency.Sum
 	res.CheckpointCount, res.CheckpointSec = es.CheckpointLatency.Count, es.CheckpointLatency.Sum
+	res.ThrottleSeconds = es.ThrottleSeconds
 	res.CPUUser, res.CPUSys = u1.user-u0.user, u1.sys-u0.sys
 	res.PeakRSS = u1.maxRSS
 	res.HeapInusePeak, res.HeapSysPeak = int64(peak.inuse), int64(peak.sys) //nolint:gosec // heap sizes fit int64
