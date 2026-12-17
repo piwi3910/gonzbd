@@ -5,6 +5,7 @@ import (
 	"context"
 	"errors"
 	"strconv"
+	"sync"
 	"testing"
 	"time"
 
@@ -49,6 +50,22 @@ func (f failing) Body(ctx context.Context, id string, dst []byte) ([]byte, error
 	return f.Fetcher.Body(ctx, id, dst)
 }
 
+// gated is a fetcher that holds every request until open is closed, so a test
+// can observe a job while it is certainly still downloading.
+type gated struct {
+	dl.Fetcher
+	open <-chan struct{}
+}
+
+func (g gated) Body(ctx context.Context, id string, dst []byte) ([]byte, error) {
+	select {
+	case <-g.open:
+	case <-ctx.Done():
+		return nil, ctx.Err()
+	}
+	return g.Fetcher.Body(ctx, id, dst)
+}
+
 // TestJobCostRecorded: the bytes each server fetched for a job are saved at
 // the engine's bounded checkpoints, while the job runs and not per article,
 // and the job's cost follows from each server's price.
@@ -67,9 +84,16 @@ func TestJobCostRecorded(t *testing.T) {
 	}
 	primary := nntptest.NewServer(t, nntptest.Options{Articles: rel.Articles, Missing: missing, Latency: 10 * time.Millisecond})
 	block := nntptest.NewServer(t, nntptest.Options{Articles: rel.Articles})
+	// The block answers only once the test has seen the primary's bytes saved,
+	// so the job cannot finish before that: the 6 articles the primary lacks
+	// wait for the block.
+	release := make(chan struct{})
+	var once sync.Once
+	open := func() { once.Do(func() { close(release) }) }
+	t.Cleanup(open)
 	v.servers.set(
 		dl.Server{ID: "s1", Name: "Alpha", Slots: 2, Fetcher: newConnFetcher(t, primary.Addr(), 2)},
-		dl.Server{ID: "s2", Name: "Charlie block", Slots: 2, Fallback: true, Fetcher: newConnFetcher(t, block.Addr(), 2)},
+		dl.Server{ID: "s2", Name: "Charlie block", Slots: 2, Fallback: true, Fetcher: gated{newConnFetcher(t, block.Addr(), 2), release}},
 	)
 	j := v.submit("Cost", rel)
 	e := v.engine(func(o *Options) { o.CheckpointInterval = 40 * time.Millisecond })
@@ -77,8 +101,12 @@ func TestJobCostRecorded(t *testing.T) {
 
 	// A checkpoint saves the bytes before the job is done.
 	waitFor(t, wait, "bytes saved during the run", func() bool {
-		return jobServerRows(t, v, j.ID)["s1"][0] > 0 && v.state(j.ID).State == job.Downloading
+		return jobServerRows(t, v, j.ID)["s1"][0] > 0
 	})
+	if st := v.state(j.ID).State; st != job.Downloading {
+		t.Fatalf("state %s when the bytes were saved, want downloading", st)
+	}
+	open()
 	if d := v.waitState(j.ID, wait, job.Completed, job.Failed); d.State != job.Completed {
 		t.Fatalf("state %s: %s", d.State, d.Explanation)
 	}
