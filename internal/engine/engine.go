@@ -94,6 +94,16 @@ type Options struct {
 	// dirty, and every other job's fsync on the same disk waits for that
 	// backlog (GONZBD-112). Default 64 MiB.
 	CheckpointBytes int64
+	// FsyncLag holds a finished segment back from the checkpoint bitmaps for
+	// this long, so the file system has written its bytes by itself before the
+	// fsync that makes the record safe (on a copy-on-write file system the
+	// fsync then has little left to force out). A job's uncommitted data is
+	// bounded by FsyncLagBytes: beyond it the oldest segments are committed
+	// early. The final checkpoint commits everything. Default 5s; negative
+	// turns the lag off. A crash costs the segments of the last lag and
+	// checkpoint interval, which are downloaded again.
+	FsyncLag      time.Duration
+	FsyncLagBytes int64 // default 512 MiB
 	// WrapWriter, when set, wraps every download file's writer (a test seam
 	// that models disk behaviour).
 	WrapWriter       func(io.WriterAt) io.WriterAt
@@ -400,6 +410,12 @@ func New(o Options) *Engine {
 	}
 	if o.CheckpointBytes <= 0 {
 		o.CheckpointBytes = 64 << 20
+	}
+	if o.FsyncLag == 0 {
+		o.FsyncLag = 5 * time.Second
+	}
+	if o.FsyncLagBytes <= 0 {
+		o.FsyncLagBytes = 512 << 20
 	}
 	if o.MaxAttempts <= 0 {
 		o.MaxAttempts = 3

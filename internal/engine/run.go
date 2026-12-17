@@ -52,11 +52,15 @@ const (
 )
 
 type segState struct {
-	file  *fileState
-	idx   int
-	seg   nzb.Segment
-	phase segPhase
-	tried map[string]triedKind // servers that cannot supply it; guarded by jobRun.mu
+	file *fileState
+	// doneAt and lagN are set while the segment waits for its bytes to become
+	// committable (FsyncLag); guarded by jobRun.mu.
+	doneAt time.Time
+	lagN   int64
+	idx    int
+	seg    nzb.Segment
+	phase  segPhase
+	tried  map[string]triedKind // servers that cannot supply it; guarded by jobRun.mu
 	// missedElsewhere is set (under jobRun.mu) when a server answered
 	// missing. Whoever claims the segment next reads it without the lock: the
 	// claim itself is made under the lock, which orders the write before it.
@@ -173,12 +177,17 @@ type jobRun struct {
 	// unflushedBytes counts decoded bytes completed since the last flush;
 	// drained is closed (and replaced) when a flush takes them over.
 	unflushedBytes int64
-	prioSkip       atomic.Uint64  // flush epoch whose wait already ran out
-	ckpt           sync.WaitGroup // the checkpoint loop of the current run
-	flushMu        sync.Mutex     // one flush at a time
-	counted        int64          // decoded bytes already told to Options.OwnerUsage; flushMu
-	drained        chan struct{}
-	err            error
+	// lagQ holds the segments done but not yet committable, oldest first,
+	// from lagHead on; dirtyBytes is their decoded size (FsyncLag).
+	lagQ       []*segState
+	lagHead    int
+	dirtyBytes int64
+	prioSkip   atomic.Uint64  // flush epoch whose wait already ran out
+	ckpt       sync.WaitGroup // the checkpoint loop of the current run
+	flushMu    sync.Mutex     // one flush at a time
+	counted    int64          // decoded bytes already told to Options.OwnerUsage; flushMu
+	drained    chan struct{}
+	err        error
 
 	spaceLow atomic.Bool // the job is in (or entering) waiting_for_space
 	enospc   atomic.Bool // a write failed with no space left
@@ -527,13 +536,25 @@ func (r *jobRun) markDone(s *segState, off, n int64) {
 	r.setPhase(s, phDone)
 	r.noteWritten(s, off, n)
 	setBit(s.file.bitmap, s.idx)
-	s.file.ckptDirty = true
 	r.bytesDone += s.seg.Bytes
 	r.unflushed++
 	r.unflushedBytes += n
+	if r.lag() > 0 {
+		s.doneAt, s.lagN = time.Now(), n
+		r.lagQ = append(r.lagQ, s)
+		r.dirtyBytes += n
+	} else {
+		setBit(s.file.committed, s.idx)
+		s.file.ckptDirty = true
+	}
 	s.file.nDone++
 	fileDone := s.file.nDone == len(s.file.segs)
 	kick := r.unflushed >= r.e.o.CheckpointBatch || r.unflushedBytes >= r.e.o.CheckpointBytes
+	if r.lag() > 0 {
+		// Nothing newer than the lag is committable, so the checkpoint
+		// loop's own cadence serves; only a backlog beyond the bound kicks.
+		kick = r.dirtyBytes >= r.e.o.FsyncLagBytes+r.e.o.CheckpointBytes
+	}
 	fin := r.finishedLocked()
 	r.mu.Unlock()
 	if fileDone {
@@ -608,14 +629,23 @@ func (r *jobRun) checkSpace(ctx context.Context) {
 func (r *jobRun) throttleDirty() {
 	r.mu.Lock()
 	over, ch := r.unflushedBytes >= 2*r.e.o.CheckpointBytes, r.drained
+	if r.lag() > 0 {
+		over = r.dirtyBytes >= r.e.o.FsyncLagBytes+2*r.e.o.CheckpointBytes
+	}
 	r.mu.Unlock()
 	if !over {
 		return
 	}
+	t0 := r.e.st.start()
 	t := time.NewTimer(r.e.o.CheckpointInterval)
 	start := time.Now()
 	defer func() { r.e.stallNs.Add(int64(time.Since(start))) }()
 	defer t.Stop()
+	defer func() {
+		if !t0.IsZero() {
+			r.e.st.throttleNs.Add(int64(time.Since(t0)))
+		}
+	}()
 	select {
 	case <-ch:
 	case <-t.C:

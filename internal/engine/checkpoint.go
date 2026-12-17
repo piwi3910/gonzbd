@@ -63,7 +63,10 @@ type fileState struct {
 	geomPart  int64 // the decoded size of a non-final part, 0 until one is seen
 
 	// Guarded by jobRun.mu.
-	bitmap    []byte
+	bitmap []byte
+	// committed is the part of bitmap a checkpoint may record: the segments
+	// whose bytes have been written for FsyncLag (or all of them without it).
+	committed []byte
 	ckptDirty bool
 	nDone     int // segments written; OnFileComplete fires when it reaches len(segs)
 }
@@ -71,7 +74,7 @@ type fileState struct {
 func newFileState(idx int, name string, f nzb.File) *fileState {
 	return &fileState{
 		idx: idx, name: name, date: f.Date,
-		bitmap: make([]byte, (len(f.Segments)+7)/8),
+		bitmap: make([]byte, (len(f.Segments)+7)/8), committed: make([]byte, (len(f.Segments)+7)/8),
 	}
 }
 
@@ -204,6 +207,7 @@ func (r *jobRun) loadCheckpoints(ctx context.Context) error {
 		fs.size.Store(c.size)
 		fs.resumed = true
 		copy(fs.bitmap, c.bitmap)
+		copy(fs.committed, c.bitmap)
 		if c.partSize > 0 && fs.absent == 0 {
 			fs.geomPart = c.partSize
 		}
@@ -270,6 +274,7 @@ func (r *jobRun) flush(ctx context.Context, final bool) error {
 	defer r.flushMu.Unlock()
 	r.countUsage()
 	r.mu.Lock()
+	r.commitLagged(final)
 	var rows []ckptRow
 	for _, fs := range r.files {
 		if !fs.ckptDirty {
@@ -278,7 +283,7 @@ func (r *jobRun) flush(ctx context.Context, final bool) error {
 		fs.ckptDirty = false
 		rows = append(rows, ckptRow{
 			idx: fs.idx, name: fs.name, size: fs.size.Load(), total: len(fs.segs),
-			bitmap: append([]byte(nil), fs.bitmap...), partSize: fs.checkpointPartSize(), validate: fs,
+			bitmap: append([]byte(nil), fs.committed...), partSize: fs.checkpointPartSize(), validate: fs,
 		})
 	}
 	r.unflushed = 0
@@ -471,4 +476,33 @@ func (e *Engine) deleteCheckpointRow(ctx context.Context, jobID string, idx int)
 		_, err := tx.ExecContext(ctx, `DELETE FROM download_files WHERE job_id = ? AND idx = ?`, jobID, idx)
 		return err
 	})
+}
+
+// lag is how long a finished segment waits before a checkpoint may record it:
+// its bytes get that long to reach the disk through the file system's own
+// write-back, so the fsync that must precede the record finds little left to
+// force out. It is zero when the lag is off.
+func (r *jobRun) lag() time.Duration { return max(r.e.o.FsyncLag, 0) }
+
+// commitLagged moves the segments whose lag is over, or all of them in the
+// final flush, into the committed bitmaps; so does a backlog beyond
+// FsyncLagBytes, oldest first. Their files are fsynced before the bitmaps are
+// written, as for any checkpoint (r.mu held).
+func (r *jobRun) commitLagged(final bool) {
+	lag, now := r.lag(), time.Now()
+	for r.lagHead < len(r.lagQ) {
+		s := r.lagQ[r.lagHead]
+		if !final && now.Sub(s.doneAt) < lag && r.dirtyBytes <= r.e.o.FsyncLagBytes {
+			break
+		}
+		setBit(s.file.committed, s.idx)
+		s.file.ckptDirty = true
+		r.dirtyBytes -= s.lagN
+		r.lagQ[r.lagHead] = nil
+		r.lagHead++
+	}
+	if r.lagHead > 1024 && r.lagHead*2 > len(r.lagQ) {
+		r.lagQ = append(r.lagQ[:0], r.lagQ[r.lagHead:]...)
+		r.lagHead = 0
+	}
 }

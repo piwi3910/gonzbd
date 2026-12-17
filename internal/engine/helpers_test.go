@@ -66,6 +66,7 @@ func (v *env) engine(mod func(*Options)) *Engine {
 		IncompleteDir: v.inc, CompleteDir: v.comp,
 		MemoryBudget: 16 << 20, CheckpointInterval: 50 * time.Millisecond,
 		Backoff: 5 * time.Millisecond, ProgressInterval: 50 * time.Millisecond,
+		FsyncLag: -1, // the tests look at checkpoints as they happen
 	}
 	if mod != nil {
 		mod(&o)

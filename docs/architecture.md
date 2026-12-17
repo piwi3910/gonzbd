@@ -59,7 +59,13 @@ flowchart LR
   committed. Up to 15 files are fsynced together; a checkpoint of 16 or more
   files takes one `syncfs` of the download file system instead (falling back
   to the fsyncs if that fails), so a job of thousands of files does not pay
-  one log commit per file on a disk where fsync is slow. Extraction and repair
+  one log commit per file on a disk where fsync is slow. A checkpoint records
+  only segments that finished at least `fsync_lag` (5 seconds by default) ago,
+  so the file system has usually written their bytes by itself before the fsync
+  that precedes the record; the segments of the last lag are downloaded again
+  after a crash, and the final checkpoint records everything. A job's unrecorded
+  data stays below 512 MiB: beyond that the oldest segments are recorded early.
+  Extraction and repair
   write through the page cache; the only fsync they issue is a best-effort one
   of each extracted entry of 8 MiB or more while the next entry is extracted,
   so publishing finds most of the output on disk already. Output is
