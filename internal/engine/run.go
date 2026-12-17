@@ -613,6 +613,8 @@ func (r *jobRun) throttleDirty() {
 		return
 	}
 	t := time.NewTimer(r.e.o.CheckpointInterval)
+	start := time.Now()
+	defer func() { r.e.stallNs.Add(int64(time.Since(start))) }()
 	defer t.Stop()
 	select {
 	case <-ch:

@@ -13,12 +13,18 @@ type Pressure struct {
 	MemoryUsed     int64 // bytes of the memory budget held by articles in flight
 	MemoryBudget   int64
 	WriteBacklog   int64 // decoded bytes waiting between decode and write
+
+	// Cumulative totals since start; the tuner differences them per window.
+	StallNanos     int64 // writer time held by the dirty-data throttle (disk-bound)
+	LimitWaitNanos int64 // writer time waiting for any speed limit
+	RunEvents      int64 // job runs started plus ended
 }
 
 // Pressure returns the current Pressure. It takes the same short locks as
 // progress reporting and is safe to call often.
 func (e *Engine) Pressure() Pressure {
-	p := Pressure{Paused: e.isPaused(), Queued: map[string]int{}, WriteBacklog: e.buffered.Load()}
+	p := Pressure{Paused: e.isPaused(), Queued: map[string]int{}, WriteBacklog: e.buffered.Load(),
+		StallNanos: e.stallNs.Load(), LimitWaitNanos: limitWaitNs.Load(), RunEvents: e.runEvents.Load()}
 	e.lim.mu.Lock()
 	p.BandwidthLimit = int64(e.lim.rate)
 	e.lim.mu.Unlock()
@@ -47,6 +53,7 @@ func (e *Engine) Pressure() Pressure {
 }
 
 func (e *Engine) trackRun(r *jobRun, on bool) {
+	e.runEvents.Add(1)
 	e.mu.Lock()
 	defer e.mu.Unlock()
 	if on {

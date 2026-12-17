@@ -618,7 +618,8 @@ func start(ctx context.Context, cfg config.Config, st *store.Store, srv *httpser
 	a.tuner = tuning.New(mgr.TuningSource(), func() tuning.Pressure {
 		p := eng.Pressure()
 		return tuning.Pressure{Paused: p.Paused, Queued: p.Queued, BandwidthLimit: p.BandwidthLimit,
-			MemoryBudget: p.MemoryBudget, WriteBacklog: p.WriteBacklog}
+			MemoryBudget: p.MemoryBudget, WriteBacklog: p.WriteBacklog,
+			StallNanos: p.StallNanos, LimitWaitNanos: p.LimitWaitNanos, RunEvents: p.RunEvents}
 	}, tuning.NewRepo(st), tuning.Config{MaxSlots: int(eng.Pressure().MemoryBudget >> 20), Logger: logger,
 		// A cold start begins at the ceiling: a download lasts seconds to minutes,
 		// and a ramp from 4 connections spent the first seconds of it below the

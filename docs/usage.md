@@ -396,6 +396,14 @@ adjusts the number of connections it really uses and pipeline depth per server
 within the ceiling you set, shows what it changed and can undo it. A server
 added without a pipeline depth gets 8 requests per connection.
 
+Tuning decides only from windows in which the server set the speed. A window in
+which the download writers were held back by the disk (the dirty-data wait while
+files are flushed, as on a pool of hard disks), waited for a speed limit, or in
+which a job started or ended, makes no probe, step back or trim, because its
+speed says nothing about the connection count; only a high article error rate
+still backs the server off. Connections that the app closed and reopened after
+you changed a server are not counted as failed articles.
+
 **Alternative addresses.** A server can have more than one address (host and
 port, TLS on or off, an optional label such as US or EU) of the same account,
 instead of several server entries: one login, one connection ceiling and one

@@ -149,6 +149,18 @@ type Pressure struct {
 	BandwidthLimit int64          // global limit, bytes per second; 0 = none
 	MemoryBudget   int64
 	WriteBacklog   int64
+
+	// Cumulative totals the tuner differences over a window to tell a window
+	// the server limited from one something else limited. All three are zero
+	// when the source cannot tell, which never invalidates a window.
+	//
+	// StallNanos is the time download writers spent held back by the disk
+	// (the dirty-data throttle), summed over writers. LimitWaitNanos is the
+	// time they waited for a speed limit (global, category, schedule or job)
+	// to release bytes. RunEvents counts job starts and ends.
+	StallNanos     int64
+	LimitWaitNanos int64
+	RunEvents      int64
 }
 
 // Persisted is the saved state of one server.
@@ -271,6 +283,7 @@ type srv struct {
 	baseAt  time.Time
 	winOK   bool // enough work queued at every sample of the window
 	hasBase bool
+	basePr  Pressure // the cumulative pressure totals when the window began
 
 	// Policy.
 	pending  bool    // a probe awaits evaluation
@@ -622,6 +635,9 @@ type measurement struct {
 	// such article": the fallback is then the only way to get those articles,
 	// so its queue is real demand and not spare capacity.
 	carrying bool
+	// errOnly is set when the disk or a limit, not the server, set the
+	// window's goodput: only the error back-off may act on it.
+	errOnly bool
 }
 
 func (t *Tuner) sampleLocked(now time.Time, infos []ServerInfo, cs map[string]Counters, pr Pressure) (acts []action, decs []Decision, states []stateRow) {
@@ -674,7 +690,7 @@ func (t *Tuner) sampleLocked(now time.Time, infos []ServerInfo, cs map[string]Co
 			s.paused = true
 		}
 		if !s.hasBase {
-			s.base, s.baseAt, s.hasBase, s.winOK = cs[s.info.ID], now, true, false
+			s.base, s.baseAt, s.hasBase, s.winOK, s.basePr = cs[s.info.ID], now, true, false, pr
 			continue
 		}
 		if pr.Queued[s.info.ID] <= s.limit*max(1, s.info.Depth) {
@@ -720,7 +736,7 @@ func (t *Tuner) rebaseLocked(now time.Time, order []*srv, cs map[string]Counters
 }
 
 func (t *Tuner) rebaseOne(s *srv, now time.Time, cs map[string]Counters, pr Pressure) {
-	s.base, s.baseAt, s.hasBase, s.paused = cs[s.info.ID], now, true, false
+	s.base, s.baseAt, s.hasBase, s.paused, s.basePr = cs[s.info.ID], now, true, false, pr
 	s.winOK = pr.Queued[s.info.ID] > s.limit*max(1, s.info.Depth)
 }
 
@@ -764,11 +780,19 @@ func (t *Tuner) evaluateLocked(now time.Time, order []*srv, cs map[string]Counte
 	// Conditions that make every window unusable.
 	throttled := pr.BandwidthLimit > 0 && sum >= 0.9*float64(pr.BandwidthLimit)
 	writeBound := pr.MemoryBudget > 0 && float64(pr.WriteBacklog) >= 0.8*float64(pr.MemoryBudget)
+	conns := 0
+	for _, s := range order {
+		conns += s.limit
+	}
 	for i := range ms {
-		if s := ms[i].s; !ms[i].valid && s.winOK && t.peekable(s) && ms[i].el >= cfg.ColdWindow.Seconds()*0.9 {
+		if why := t.notServerBound(ms[i].s, ms[i].el, conns, pr); why != "" && ms[i].valid {
+			ms[i].valid, ms[i].errOnly = false, true
+			continue
+		}
+		if s := ms[i].s; !ms[i].valid && !ms[i].errOnly && s.winOK && t.peekable(s) && ms[i].el >= cfg.ColdWindow.Seconds()*0.9 {
 			ms[i].valid = true // the policy only acts on a latency-bound cold start here
 		}
-		if s := ms[i].s; !ms[i].valid && t.missJump(s, now, order) {
+		if s := ms[i].s; !ms[i].valid && !ms[i].errOnly && t.missJump(s, now, order) {
 			ms[i].valid = true // the policy only acts on the fallback jump here
 		}
 		if ms[i].s.paused || throttled || writeBound {
@@ -789,6 +813,13 @@ func (t *Tuner) evaluateLocked(now time.Time, order []*srv, cs map[string]Counte
 			props = append(props, proposal{s: s, to: ceil, kind: KindCeiling, prio: 0, g: m.g, er: m.errRate,
 				reason: fmt.Sprintf("ceiling lowered to %d (provider or account limit)", ceil),
 				commit: func() { s.pending, s.holdLeft, s.trimKept = false, cfg.Hold, false }})
+			continue
+		}
+		if m.errOnly {
+			s.state = "idle"
+			if p, ok := t.errorBackoff(m, proposal{s: s, g: m.g, er: m.errRate}); ok {
+				props = append(props, p)
+			}
 			continue
 		}
 		if !m.valid {
@@ -820,6 +851,32 @@ func (t *Tuner) evaluateLocked(now time.Time, order []*srv, cs map[string]Counte
 	*acts = append(*acts, action{p.s.info.ID, p.to})
 	*states = append(*states, stateRow{p.s.info.ID, p.s.override, p.to})
 	return true
+}
+
+// Shares of the window's connection time above which something other than the
+// server set the goodput, so the window decides nothing.
+const (
+	stallShare = 0.10 // writers held by the disk
+	limitShare = 0.10 // writers waiting for a speed limit
+)
+
+// notServerBound says why the window of s was not limited by the server, or
+// "" when it was: the disk held the writers back, a speed limit applied, or a
+// job started or ended in it. Its goodput then says nothing about connections.
+func (t *Tuner) notServerBound(s *srv, el float64, conns int, pr Pressure) string {
+	if el <= 0 {
+		return ""
+	}
+	connTime := el * float64(max(conns, 1)) * 1e9
+	switch {
+	case float64(pr.StallNanos-s.basePr.StallNanos) >= stallShare*connTime:
+		return "disk"
+	case float64(pr.LimitWaitNanos-s.basePr.LimitWaitNanos) >= limitShare*connTime:
+		return "limit"
+	case pr.RunEvents != s.basePr.RunEvents:
+		return "job"
+	}
+	return ""
 }
 
 // rrKey orders ids so the one after the last changed comes first.
@@ -868,32 +925,12 @@ func (t *Tuner) totalSlots(order []*srv) int {
 	return n
 }
 
-// policy turns one valid window of one server into at most one proposal.
-func (t *Tuner) policy(m *measurement, ceil int, order []*srv, primaryServing bool) (proposal, bool) {
+// errorBackoff proposes the back-off for a window whose article error rate is
+// above the threshold. It judges errors only, so it also serves windows the
+// disk or a limit set the goodput of.
+func (t *Tuner) errorBackoff(m *measurement, base proposal) (proposal, bool) {
 	cfg := t.cfg
-	s := m.s
-	g, er := m.g, m.errRate
-	base := proposal{s: s, g: g, er: er}
-	if s.holdLeft > 0 {
-		s.holdLeft--
-	}
-
-	if t.peekable(s) {
-		if to := t.latencyTarget(s, m.rep, m.wait, m.xfer, ceil, order); to > 0 && (!s.info.Fallback || !primaryServing) {
-			p := base
-			p.to, p.kind, p.prio = to, KindLatency, 2
-			p.reason = latencyReason(s, to, ceil, m.rep, m.wait, m.xfer, g)
-			from := s.limit
-			p.commit = func() { s.pending, s.from, s.ref, s.state, s.cold = true, from, g, "probing", false }
-			return p, true
-		}
-		if m.el < t.windowFor(s).Seconds()*0.9 && !m.carrying {
-			return proposal{}, false // an early look: keep waiting for the ramp window
-		}
-		s.cold = false // judged at the ordinary ramp window: the cold start is over
-	}
-
-	// Errors cost articles, not just speed: back off at once.
+	s, er := m.s, m.errRate
 	if m.attempts >= cfg.MinAttempts && er > cfg.ErrRate && s.limit > t.floorFor(s) {
 		to := max(t.floorFor(s), int(float64(s.limit)*cfg.Decrease))
 		if to >= s.limit {
@@ -911,6 +948,40 @@ func (t *Tuner) policy(m *measurement, ceil int, order []*srv, primaryServing bo
 			s.pending, s.dir, s.slow, s.fails, s.ref, s.trimKept = false, 1, false, 0, 0, false
 			s.holdLeft, s.errCap = cfg.Hold, to
 		}
+		return p, true
+	}
+	return proposal{}, false
+}
+
+// policy turns one valid window of one server into at most one proposal.
+func (t *Tuner) policy(m *measurement, ceil int, order []*srv, primaryServing bool) (proposal, bool) {
+	cfg := t.cfg
+	s := m.s
+	g, er := m.g, m.errRate
+	base := proposal{s: s, g: g, er: er}
+	if s.holdLeft > 0 {
+		s.holdLeft--
+	}
+
+	if t.peekable(s) {
+		if to := t.latencyTarget(s, m.rep, m.wait, m.xfer, ceil, order); to > 0 && (!s.info.Fallback || !primaryServing) {
+			p := base
+			p.to, p.kind, p.prio = to, KindLatency, 2
+			p.reason = latencyReason(s, to, ceil, m.rep, m.wait, m.xfer, g)
+			from := s.limit
+			p.commit = func() {
+				s.pending, s.from, s.ref, s.state, s.cold = true, from, g, "probing", false
+			}
+			return p, true
+		}
+		if m.el < t.windowFor(s).Seconds()*0.9 && !m.carrying {
+			return proposal{}, false // an early look: keep waiting for the ramp window
+		}
+		s.cold = false // judged at the ordinary ramp window: the cold start is over
+	}
+
+	// Errors cost articles, not just speed: back off at once.
+	if p, ok := t.errorBackoff(m, base); ok {
 		return p, true
 	}
 	if s.holdLeft == 0 {

@@ -442,6 +442,7 @@ func (r *jobRun) process(ctx context.Context, srv dl.Server, s *segState, w *seg
 	}
 
 	slot := e.slotSem(srv)
+	poolRetries := 0
 	for attempt := 1; ; attempt++ {
 		if _, err := slot.acquireRank(ctx, 1, r.rank); err != nil {
 			r.settle(s, "", 0)
@@ -460,6 +461,14 @@ func (r *jobRun) process(ctx context.Context, srv dl.Server, s *segState, w *seg
 		if ctx.Err() != nil {
 			r.settle(s, "", 0)
 			return
+		}
+		if errors.Is(err, nntp.ErrPoolClosed) && poolRetries < 3 {
+			// The server's connections were replaced (an address or setting
+			// changed): not the server's failure, so nothing is counted and the
+			// tuner sees no error burst. The retry takes a connection of the
+			// new pool.
+			poolRetries++
+			continue
 		}
 		if errors.Is(err, nntp.ErrArticleNotFound) {
 			e.health.ok(srv.ID, srv.Name)
