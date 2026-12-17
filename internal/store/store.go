@@ -11,6 +11,7 @@ import (
 	"fmt"
 	"net/url"
 	"strings"
+	"sync/atomic"
 
 	_ "github.com/mattn/go-sqlite3" // the one allowed driver
 )
@@ -19,6 +20,9 @@ import (
 type Store struct {
 	write *sql.DB
 	read  *sql.DB
+	mode  string // the writer's synchronous mode
+
+	commits, lazy atomic.Int64 // write transactions committed, and those by TxLazy
 }
 
 // Open opens (creating if needed) the database at path and applies pending
@@ -166,7 +170,7 @@ func openHook(ctx context.Context, path string, migs []migration, mode string, b
 			return nil, err
 		}
 	}
-	return &Store{write: w, read: r}, nil
+	return &Store{write: w, read: r, mode: mode}, nil
 }
 
 func dsn(path string, q url.Values) string {
@@ -196,8 +200,62 @@ func (s *Store) Tx(ctx context.Context, fn func(*sql.Tx) error) (err error) {
 	if err := tx.Commit(); err != nil {
 		return fmt.Errorf("store: commit: %w", err)
 	}
+	s.commits.Add(1)
 	return nil
 }
+
+// TxLazy is Tx for a write whose loss on power failure is harmless: the commit
+// does not wait for the WAL to reach the disk (synchronous=NORMAL for this one
+// transaction). The database stays consistent, the commit is made durable by
+// the next ordinary commit, and a power loss before that only drops it, as if
+// it had never run. Download checkpoints use it: the bitmap is a hint, and
+// resuming from an older one downloads a few segments again. Anything that
+// must survive power loss uses Tx.
+func (s *Store) TxLazy(ctx context.Context, fn func(*sql.Tx) error) (err error) {
+	if s.mode == "NORMAL" {
+		return s.Tx(ctx, fn)
+	}
+	conn, err := s.write.Conn(ctx)
+	if err != nil {
+		return fmt.Errorf("store: conn: %w", err)
+	}
+	defer func() { _ = conn.Close() }()
+	if _, err := conn.ExecContext(ctx, `PRAGMA synchronous=NORMAL`); err != nil {
+		return fmt.Errorf("store: synchronous: %w", err)
+	}
+	defer func() {
+		// The writer connection is shared: it must go back to the configured mode.
+		if _, rerr := conn.ExecContext(context.WithoutCancel(ctx), `PRAGMA synchronous=`+s.mode); rerr != nil {
+			err = errors.Join(err, fmt.Errorf("store: restore synchronous: %w", rerr))
+		}
+	}()
+	tx, err := conn.BeginTx(ctx, nil)
+	if err != nil {
+		return fmt.Errorf("store: begin: %w", err)
+	}
+	defer func() {
+		if p := recover(); p != nil {
+			_ = tx.Rollback()
+			panic(p)
+		}
+	}()
+	if err := fn(tx); err != nil {
+		if rbErr := tx.Rollback(); rbErr != nil {
+			return errors.Join(err, fmt.Errorf("store: rollback: %w", rbErr))
+		}
+		return err
+	}
+	if err := tx.Commit(); err != nil {
+		return fmt.Errorf("store: commit: %w", err)
+	}
+	s.commits.Add(1)
+	s.lazy.Add(1)
+	return nil
+}
+
+// Commits returns how many write transactions this Store committed, and how
+// many of them by TxLazy (without waiting for the log).
+func (s *Store) Commits() (total, lazy int64) { return s.commits.Load(), s.lazy.Load() }
 
 // Read returns the read-only pool.
 func (s *Store) Read() *sql.DB { return s.read }

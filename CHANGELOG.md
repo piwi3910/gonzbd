@@ -8,6 +8,7 @@ All notable changes to gonzbd are recorded here. The format follows
 
 ### Changed
 
+- A periodic download checkpoint commits its bitmaps and the job's server totals in one database transaction that does not wait for the write-ahead log, instead of two transactions that each synced it. The files are fsynced before the commit, so the ordering is unchanged and a power loss only drops the last bitmaps (the job resumes from an older one); the final checkpoint and every other commit still sync the log. On a ZFS pool of hard disks the checkpoint loop was saturated by its own syncs (the log commits were a quarter of the fsync time in a profiled 4 GiB run), and the download workers spent up to two thirds of their time held in the dirty-data throttle waiting for it. The throttle itself is unchanged, so another job's fsync is not queued behind this job's backlog.
 - Extracted entries of 8 MiB or more are fsynced in the background while the archive goes on with the next entry, so the sync of the output before publishing has little left to do. On a ZFS pool of hard disks, interleaved three-round runs of the comparative harness gave a median durable time of 7.9 s instead of 11.8 s for the RAR scenario, 16.4 s instead of 23.4 s for 7z and 16.3 s instead of 19.2 s for ZIP (six runs each, ranges overlap in ZIP).
 
 ### Added

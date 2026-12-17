@@ -132,7 +132,13 @@ ways. The download allowance and the jobs-at-once limit of a user
   incomplete folder and records which segments are done in a bitmap per file.
   A checkpoint fsyncs the files first (up to 16 at once, so file systems whose
   fsync is a log commit share the commits) and commits the bitmaps after, so a
-  recorded segment is on disk. A checkpoint starts every 5 seconds, after 2000
+  recorded segment is on disk. A periodic checkpoint commits its bitmaps and
+  the job's server totals in one transaction that does not wait for the WAL to
+  reach the disk (`Store.TxLazy`, `synchronous=NORMAL` for that commit alone):
+  the files are already fsynced, so a power loss can only drop the commit and
+  the job resumes from an older bitmap. The final checkpoint, every job state
+  change and every submission still commit with `synchronous=FULL`, and the
+  next such commit makes the earlier lazy ones durable. A checkpoint starts every 5 seconds, after 2000
   completed segments or after 64 MiB of completed data, whichever comes first,
   and a final one ends the download. On resume a file's row is kept only when
   its name, segment count and size still match; anything else is downloaded

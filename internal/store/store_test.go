@@ -266,3 +266,54 @@ func TestConcurrentReadersKeepTheirConnections(t *testing.T) {
 		t.Fatalf("%d read connections were closed for exceeding the idle limit; %d open", st.MaxIdleClosed, st.OpenConnections)
 	}
 }
+
+// TestTxLazy: a lazy transaction commits without syncing the log, and the
+// shared writer connection is back at its configured mode afterwards, also
+// when the transaction failed.
+// Fails if: TxLazy runs at FULL (the periodic checkpoint then pays a log sync
+// each), leaves the connection at NORMAL (every later commit, a submission
+// among them, would lose its power-loss guarantee), or loses a committed row.
+func TestTxLazy(t *testing.T) {
+	ctx := context.Background()
+	s, err := Open(ctx, filepath.Join(t.TempDir(), "t.db"))
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer func() { _ = s.Close() }()
+	mode := func(fn func(context.Context, func(*sql.Tx) error) error) (got int) {
+		t.Helper()
+		if err := fn(ctx, func(tx *sql.Tx) error { return tx.QueryRow(`PRAGMA synchronous`).Scan(&got) }); err != nil {
+			t.Fatal(err)
+		}
+		return got
+	}
+	if got := mode(s.TxLazy); got != 1 {
+		t.Fatalf("inside TxLazy synchronous=%d, want 1 (NORMAL)", got)
+	}
+	if got := mode(s.Tx); got != 2 {
+		t.Fatalf("after TxLazy synchronous=%d, want 2 (FULL)", got)
+	}
+	boom := errors.New("boom")
+	if err := s.TxLazy(ctx, func(tx *sql.Tx) error { return boom }); !errors.Is(err, boom) {
+		t.Fatalf("error %v, want boom", err)
+	}
+	if got := mode(s.Tx); got != 2 {
+		t.Fatalf("after a failed TxLazy synchronous=%d, want 2 (FULL)", got)
+	}
+	if err := s.TxLazy(ctx, func(tx *sql.Tx) error {
+		if _, err := tx.Exec(`CREATE TABLE lazy_t(v INTEGER)`); err != nil {
+			return err
+		}
+		_, err := tx.Exec(`INSERT INTO lazy_t VALUES (7)`)
+		return err
+	}); err != nil {
+		t.Fatal(err)
+	}
+	var v int
+	if err := s.Read().QueryRow(`SELECT v FROM lazy_t`).Scan(&v); err != nil || v != 7 {
+		t.Fatalf("row %d err %v", v, err)
+	}
+	if total, lazy := s.Commits(); lazy != 2 || total < 4 {
+		t.Fatalf("commits total=%d lazy=%d, want lazy 2 (the failed one does not count)", total, lazy)
+	}
+}
