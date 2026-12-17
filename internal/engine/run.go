@@ -41,11 +41,10 @@ const (
 	triedGroup                        // another entry of the server's provider group answered 430, 423, 451 or 411
 )
 
-// writers is how many goroutines write a job's chunks, and chunkQueueDepth
-// how many decoded chunks (each a read buffer) wait for each of them: the
-// bounded handoff between the connections and the disk (GONZBD-121). A file's
-// chunks always go to the same writer, so two writers never contend for one
-// file's lock.
+// writers is how many goroutines write a job's windows, and chunkQueueDepth
+// how many full windows wait for each of them: the bounded handoff between the
+// connections and the disk (GONZBD-121). A file's windows always go to the
+// same writer, so they reach the file in the order they were made.
 const (
 	writers         = 2
 	chunkQueueDepth = 2
@@ -203,7 +202,8 @@ type jobRun struct {
 	// known; progress reads it from another goroutine than par2 writes it.
 	p2avail atomic.Int64
 
-	chunkQ   [writers]chan chunk
+	chunkQ   [writers]chan *window
+	wc       *coalescer
 	kick     chan struct{}
 	ckptKick chan struct{}
 
@@ -612,8 +612,14 @@ func (r *jobRun) throttleDirty() {
 	if !over {
 		return
 	}
+	t0 := r.e.st.start()
 	t := time.NewTimer(r.e.o.CheckpointInterval)
 	defer t.Stop()
+	defer func() {
+		if !t0.IsZero() {
+			r.e.st.throttleNs.Add(int64(time.Since(t0)))
+		}
+	}()
 	select {
 	case <-ch:
 	case <-t.C:
@@ -826,8 +832,10 @@ func (r *jobRun) run(ctx context.Context) outcome {
 	defer stopWorkers()
 
 	var wg, wr, aux sync.WaitGroup
+	r.wc = newCoalescer(r, wctx)
+	wg.Go(func() { r.wc.loop(wctx) })
 	for i := range writers {
-		r.chunkQ[i] = make(chan chunk, chunkQueueDepth)
+		r.chunkQ[i] = make(chan *window, chunkQueueDepth)
 		wr.Go(func() { r.writerLoop(r.chunkQ[i]) })
 	}
 	actx, stopAux := context.WithCancel(context.WithoutCancel(ctx))
@@ -868,6 +876,7 @@ func (r *jobRun) run(ctx context.Context) outcome {
 	}
 	stopWorkers()
 	wg.Wait()
+	r.wc.flush(true, true) // the windows still open are written; their segments finish
 	for _, q := range r.chunkQ {
 		close(q)
 	}

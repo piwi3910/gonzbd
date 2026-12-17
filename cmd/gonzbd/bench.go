@@ -68,6 +68,8 @@ func benchCmd(args []string, stdout, stderr io.Writer) int {
 	fs.DurationVar(&p.CheckpointInterval, "ckpt-interval", 0, "engine CheckpointInterval (0 = engine default)")
 	fs.IntVar(&p.CheckpointBatch, "ckpt-batch", 0, "engine CheckpointBatch (0 = engine default)")
 	fs.Int64Var(&p.CheckpointBytes, "ckpt-bytes", 0, "engine CheckpointBytes: data written between two fsyncs of a job (0 = engine default, 64 MiB)")
+	fs.Int64Var(&p.WriteWindow, "write-window", 0, "engine WriteWindow: bytes collected per file before one aligned write (0 = engine default, 1 MiB)")
+	fs.Int64Var(&p.WriteBuffer, "write-buffer", 0, "engine WriteBuffer: window memory per job (0 = engine default, 32 MiB)")
 	fs.BoolVar(&p.NoMetrics, "no-metrics", false, "turn telemetry collection off (baseline of the GONZBD-81.2 overhead measurement)")
 	fs.DurationVar(&p.MetricsInterval, "metrics-interval", 0, "sampler and scrape cadence while collecting (0 = 2s, the production default)")
 	fs.BoolVar(&p.Verify, "verify", p.Verify, "compare the published files with the release (outside the measurement)")

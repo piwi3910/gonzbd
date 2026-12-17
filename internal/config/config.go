@@ -111,6 +111,10 @@ type Config struct {
 	// runtime's soft memory limit is set from the container's cgroup memory
 	// limit separately (see GOMEMLIMIT in docs/configuration.md).
 	MemoryBudget int64 `json:"memory_budget"`
+	// WriteBuffer bounds the memory one download job uses to collect decoded
+	// data into aligned windows before it is written, in bytes (default 32
+	// MiB; the memory budget caps it at half of itself).
+	WriteBuffer int64 `json:"write_buffer"`
 	// APIRate and APIBurst limit each API token or per-app key on /api/v1 with a token
 	// bucket: APIRate requests a second (default 20), up to APIBurst at once (default 60).
 	// Browser sessions are not limited. Env: GONZBD_API_RATE, GONZBD_API_BURST.
@@ -344,6 +348,7 @@ func Load(path string, environ []string) (Config, error) {
 		"GONZBD_MIN_FREE_INCOMPLETE": &c.MinFreeIncomplete,
 		"GONZBD_MIN_FREE_COMPLETE":   &c.MinFreeComplete,
 		"GONZBD_MEMORY_BUDGET":       &c.MemoryBudget,
+		"GONZBD_WRITE_BUFFER":        &c.WriteBuffer,
 	} {
 		if v, ok := env[name]; ok {
 			n, err := strconv.ParseInt(strings.TrimSpace(v), 10, 64)
@@ -397,6 +402,9 @@ func (c Config) Validate() error {
 	}
 	if c.MemoryBudget != 0 && (c.MemoryBudget < 16<<20 || c.MemoryBudget > 64<<30) {
 		errs = append(errs, fmt.Errorf("memory_budget %d: must be 0 (default 256 MiB) or between 16 MiB and 64 GiB", c.MemoryBudget))
+	}
+	if c.WriteBuffer != 0 && (c.WriteBuffer < 2<<20 || c.WriteBuffer > 4<<30) {
+		errs = append(errs, fmt.Errorf("write_buffer %d: must be 0 (default 32 MiB) or between 2 MiB and 4 GiB", c.WriteBuffer))
 	}
 	for _, o := range c.TrustedOrigins {
 		u, err := url.Parse(o)

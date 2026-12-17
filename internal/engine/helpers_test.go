@@ -66,6 +66,10 @@ func (v *env) engine(mod func(*Options)) *Engine {
 		IncompleteDir: v.inc, CompleteDir: v.comp,
 		MemoryBudget: 16 << 20, CheckpointInterval: 50 * time.Millisecond,
 		Backoff: 5 * time.Millisecond, ProgressInterval: 50 * time.Millisecond,
+		// The tests' files are small: windows of the default size would hold
+		// a whole file and the tests that count writes would see none. This
+		// is the article size of slowRelease: one write per article.
+		WriteWindow: 20_000,
 	}
 	if mod != nil {
 		mod(&o)

@@ -45,6 +45,7 @@ import (
 	"github.com/piwi3910/gonzbd/internal/job"
 	"github.com/piwi3910/gonzbd/internal/par2"
 	"github.com/piwi3910/gonzbd/internal/par2state"
+	"github.com/piwi3910/gonzbd/internal/yenc"
 )
 
 // Par2Names is told what the job's PAR2 set says about the names of its data
@@ -295,7 +296,7 @@ func (c *par2Ctx) nameFor(fs *fileState, begin int64, head []byte, fileSize int6
 // of each piece is passed on, never the bytes: the article was written chunk
 // by chunk as it arrived, and its pieces count only now that the whole
 // article matched its size and CRC.
-func (r *jobRun) inlineFeed(s *segState, w *segWriter) {
+func (r *jobRun) inlineFeed(s *segState, info yenc.PartInfo, n int64, head []byte, pieces []piece) {
 	p := r.p2
 	if p == nil {
 		return
@@ -308,15 +309,14 @@ func (r *jobRun) inlineFeed(s *segState, w *segWriter) {
 	if c == nil {
 		return
 	}
-	info := w.info
 	if info.Part > 0 && info.Part < info.Total {
-		fs.partSize.CompareAndSwap(0, w.stream.Offset())
+		fs.partSize.CompareAndSwap(0, n)
 	}
-	name := c.nameFor(fs, info.Begin-1, w.head, info.FileSize)
+	name := c.nameFor(fs, info.Begin-1, head, info.FileSize)
 	if name == "" {
 		return
 	}
-	for _, pc := range w.pieces {
+	for _, pc := range pieces {
 		_ = c.inl.FeedCRCByName(name, pc.off, int64(pc.n), pc.crc)
 	}
 	if !p.dirty.Load() {

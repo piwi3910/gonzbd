@@ -31,8 +31,6 @@ import (
 	"fmt"
 	"io"
 	"sort"
-	"sync"
-	"sync/atomic"
 	"syscall"
 	"time"
 
@@ -117,36 +115,14 @@ type segWriter struct {
 	wantHead int
 	decodeNs int64
 
-	// During Feed: the raw bytes being decoded, and the one decoded chunk
-	// that lies in them, which FeedOwned hands to a writer without a copy.
-	raw  []byte
-	held chunk
-	cur  struct {
-		p   []byte
-		off int64
-	}
-
-	// Chunks are written by the job's writers, so the connection goes on
-	// reading while the disk works: pending counts chunks handed over and not
-	// yet written, werr is the first write failure.
-	pending sync.WaitGroup
-	werr    atomic.Pointer[writeErr]
+	// pe is the current attempt's claim on the writes of its bytes: Data
+	// copies into the job's windows (coalesce.go) and the segment is done
+	// once the writers have written every window it touches.
+	pe *pend
 }
-
-// chunk is a decoded piece of an article on its way to a writer: data lies in
-// c, which the writer returns to the pool once it is written.
-type chunk struct {
-	w    *segWriter
-	c    *dl.Chunk
-	data []byte
-	off  int64
-}
-
-// wait blocks until every chunk handed over so far is written.
-func (w *segWriter) wait() { w.pending.Wait() }
 
 func newSegWriter(r *jobRun) *segWriter {
-	w := &segWriter{r: r}
+	w := &segWriter{r: r, pe: newPend()}
 	w.stream = yenc.NewStream(w)
 	return w
 }
@@ -154,10 +130,9 @@ func newSegWriter(r *jobRun) *segWriter {
 // reset makes w ready for a fresh attempt at s, dropping whatever an earlier
 // attempt claimed.
 func (w *segWriter) reset(s *segState) {
-	w.wait()
 	w.abandon()
 	w.s = s
-	w.werr.Store(nil)
+	w.pe = newPend()
 	w.info = yenc.PartInfo{}
 	w.off = 0
 	w.pieces = w.pieces[:0]
@@ -175,70 +150,14 @@ func (w *segWriter) abandon() {
 	}
 }
 
-// keep makes the claim permanent: the segment is done.
-func (w *segWriter) keep() { w.claimed = false }
-
 // Feed implements dl.BodyDecoder.
 func (w *segWriter) Feed(raw []byte) (int, bool) {
-	n, done, _ := w.FeedOwned(raw, nil)
-	return n, done
-}
-
-// FeedOwned implements dl.OwnedDecoder. The decoded chunk of this call lies in
-// raw; with a buffer c it goes to a writer where it is, otherwise it is copied.
-func (w *segWriter) FeedOwned(raw []byte, c *dl.Chunk) (n int, done, kept bool) {
 	t0 := w.r.e.st.start()
-	w.raw = raw
-	n, done = w.stream.Feed(raw)
-	w.raw = nil
+	n, done := w.stream.Feed(raw)
 	if !t0.IsZero() {
 		w.decodeNs += int64(time.Since(t0))
 	}
-	if p := w.cur.p; p != nil {
-		off := w.cur.off
-		w.cur.p = nil
-		if c != nil {
-			w.held = chunk{w: w, c: c, data: p, off: off}
-			return n, done, true
-		}
-		w.queueCopy(p, off)
-	}
-	return n, done, false
-}
-
-// inRaw reports whether p lies inside the bytes being fed.
-func (w *segWriter) inRaw(p []byte) bool {
-	r := w.raw
-	if len(r) == 0 || len(p) == 0 {
-		return false
-	}
-	// p = raw[k:k+n] of one array has cap(p) == cap(raw)-k, and starts at that element.
-	k := cap(r) - cap(p)
-	return k >= 0 && k+len(p) <= len(r) && &r[:cap(r)][k] == &p[0]
-}
-
-// Handoff implements dl.OwnedDecoder: the reader has copied what it needed out
-// of the buffer FeedOwned kept, which a writer may now own.
-func (w *segWriter) Handoff() {
-	c := w.held
-	w.held = chunk{}
-	w.queue(c)
-}
-
-func (w *segWriter) queue(c chunk) {
-	e := w.r.e
-	e.addBuffered(int64(len(c.data)))
-	if !e.st.off {
-		e.st.writeQueued.Add(1)
-	}
-	w.pending.Add(1)
-	w.r.chunkQ[c.w.s.file.idx%writers] <- c
-}
-
-func (w *segWriter) queueCopy(p []byte, off int64) {
-	c := dl.GetChunk()
-	n := copy(c.B, p)
-	w.queue(chunk{w: w, c: c, data: c.B[:n], off: off})
+	return n, done
 }
 
 // Begin implements yenc.Handler: it checks where the part goes, opens the file
@@ -268,52 +187,27 @@ func (w *segWriter) Begin(info yenc.PartInfo) error {
 	return nil
 }
 
-// Data implements yenc.Handler: it hands one decoded chunk to the writers.
-// The queue is bounded, so a slow disk stalls the connections (backpressure)
-// after a few chunks each, not after articles.
+// Data implements yenc.Handler: it copies one decoded chunk into the job's
+// write windows. A window buffer is taken from a bounded budget, so a slow
+// disk stalls the connections (backpressure) once the budget is used.
 func (w *segWriter) Data(p []byte, crc uint32) error {
-	if err := w.werr.Load(); err != nil {
-		return err // an earlier chunk failed to write: stop delivering
+	if err := w.pe.err.Load(); err != nil {
+		return err // an earlier window failed to write: stop delivering
 	}
-	n := int64(len(p))
-	if w.cur.p == nil && w.inRaw(p) {
-		w.cur.p, w.cur.off = p, w.off // handed over when Feed returns
-	} else {
-		w.queueCopy(p, w.off)
+	if err := w.r.wc.put(w.s.file, w.pe, w.off, p); err != nil {
+		return err
 	}
 	w.note(p, crc)
-	w.off += n
+	w.off += int64(len(p))
 	return nil
 }
 
-// writerLoop writes the job's chunks.
-func (r *jobRun) writerLoop(q <-chan chunk) {
-	e := r.e
-	for c := range q {
-		w := c.w
+// writerLoop writes the job's windows.
+func (r *jobRun) writerLoop(q <-chan *window) {
+	for win := range q {
 		// Another job's final fsync gets the disk first (GONZBD-112).
-		r.prioSkip.Store(e.prio.wait(r.prioSkip.Load(), e.o.CheckpointInterval))
-		p := c.data
-		var err error
-		if w.werr.Load() == nil { // a failed article's remaining chunks are dropped
-			t0 := e.st.start()
-			_, err = w.s.file.w.WriteAt(p, c.off)
-			if !e.st.off {
-				e.st.writeHist.Observe(time.Since(t0))
-				if err == nil {
-					e.st.writtenBytes.Add(int64(len(p)))
-				}
-			}
-		}
-		if err != nil {
-			w.werr.CompareAndSwap(nil, &writeErr{file: w.s.file.name, err: err})
-		}
-		if !e.st.off {
-			e.st.writeQueued.Add(-1)
-		}
-		e.addBuffered(-int64(len(p)))
-		dl.PutChunk(c.c)
-		w.pending.Done()
+		r.prioSkip.Store(r.e.prio.wait(r.prioSkip.Load(), r.e.o.CheckpointInterval))
+		r.writeWindow(win)
 	}
 }
 
@@ -451,7 +345,6 @@ func (r *jobRun) process(ctx context.Context, srv dl.Server, s *segState, w *seg
 		// overwritten, and nothing of it was counted.
 		w.reset(s)
 		err = r.fetch(ctx, srv, s, w)
-		w.wait() // the attempt's chunks are on disk (or failed) before anything else is decided
 		slot.release(1)
 		if err == nil {
 			e.health.ok(srv.ID, srv.Name)
@@ -508,14 +401,50 @@ func (r *jobRun) process(ctx context.Context, srv dl.Server, s *segState, w *seg
 		e.st.decodeNs.Add(w.decodeNs)
 	}
 	_, derr := w.stream.Result()
-	if we := w.werr.Load(); we != nil {
+	if we := w.pe.err.Load(); we != nil {
 		derr = we
 	}
 	if derr != nil {
 		r.badArticle(srv, s, derr)
 		return
 	}
+	// The article decoded and matched. Whether it counts is decided when the
+	// writers have put its bytes in the file (finishSeg): the worker goes on
+	// with the next article meanwhile. It hands over what the next attempt
+	// would overwrite and keeps the claim until then.
 	n := w.stream.Offset()
+	f := finish{
+		r: r, srv: srv, s: s, n: n, est: est, info: w.info, head: w.head, pieces: w.pieces,
+		claimB: w.claimB, jobLim: jobLim, scopeLim: scopeLim,
+	}
+	w.head, w.pieces = nil, nil
+	w.claimed = false
+	w.pe.seal(f.run)
+	r.throttleDirty()
+}
+
+// finish is what is left of a segment once its bytes are written.
+type finish struct {
+	r      *jobRun
+	srv    dl.Server
+	s      *segState
+	n, est int64
+	info   yenc.PartInfo
+	head   []byte
+	pieces []piece
+	claimB int64
+
+	jobLim, scopeLim *limiter
+}
+
+func (f *finish) run(werr *writeErr) {
+	r, s, srv, n := f.r, f.s, f.srv, f.n
+	e := r.e
+	if werr != nil {
+		s.file.unclaim(s, f.claimB)
+		r.badArticle(srv, s, werr)
+		return
+	}
 	r.record(srv.ID, n, dl.OK)
 	r.article(srv.ID, s, dl.OK)
 	if s.missedElsewhere {
@@ -524,21 +453,19 @@ func (r *jobRun) process(ctx context.Context, srv dl.Server, s *segState, w *seg
 	if srv.Fallback && len(s.tried) > 0 {
 		r.pushed(s)
 	}
-	if jobLim != nil {
-		jobLim.credit(est - n)
+	if f.jobLim != nil {
+		f.jobLim.credit(f.est - n)
 	}
-	e.lim.credit(est - n)
+	e.lim.credit(f.est - n)
 	if r.catLim != nil {
-		r.catLim.credit(est - n)
+		r.catLim.credit(f.est - n)
 	}
-	if scopeLim != nil {
-		scopeLim.credit(est - n)
+	if f.scopeLim != nil {
+		f.scopeLim.credit(f.est - n)
 	}
 	s.file.covered.Add(n)
-	r.inlineFeed(s, w)
-	w.keep()
-	r.markDone(s, w.info.Begin-1, n)
-	r.throttleDirty()
+	r.inlineFeed(s, f.info, n, f.head, f.pieces)
+	r.markDone(s, f.info.Begin-1, n)
 }
 
 // badArticle handles an article that did not decode and verify: a write that

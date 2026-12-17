@@ -537,6 +537,7 @@ func start(ctx context.Context, cfg config.Config, st *store.Store, srv *httpser
 			return err != nil || on
 		},
 		MemoryBudget:          cfg.MemoryBudget,
+		WriteBuffer:           cfg.WriteBuffer,
 		PostProcessReconciles: true,
 		// The pipeline publishes; the engine only hands the job over.
 		OnDownloaded: func(_ context.Context, id string) {
