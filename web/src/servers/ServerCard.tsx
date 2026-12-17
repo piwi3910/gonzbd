@@ -46,7 +46,7 @@ interface Props {
   index: number;
   stats?: ServerStats;
   tuning?: ServerTuning;
-  series?: number[];
+  series?: (number | null)[];
   forecast?: QuotaForecast;
   test: TestState;
   onTest: () => void;

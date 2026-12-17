@@ -467,7 +467,8 @@ describe("Diagnostics live figures", () => {
     const chart = await screen.findByRole("img", {
       name: /Resource use as a percent of its limit, last 5 min/,
     });
-    expect(chart.querySelectorAll("polyline").length).toBe(3);
+    // The null in the CPU column is a gap: that line breaks there (two runs), the others are whole.
+    expect(chart.querySelectorAll("polyline").length).toBe(4);
     const card = chart.closest("section")!;
     // 160% of one core with a 4 core quota = 40%; workers 80% = 20%; memory 1 GiB of 2 GiB = 50%.
     expect(
@@ -488,7 +489,7 @@ describe("Diagnostics live figures", () => {
       process: { ...summary.process, cgroup_memory_max_bytes: 0 },
     });
     const chart = await screen.findByRole("img", { name: /Resource use/ });
-    expect(chart.querySelectorAll("polyline").length).toBe(2);
+    expect(chart.querySelectorAll("polyline").length).toBe(3);
     expect(screen.getByText(/Memory is not drawn/)).toBeTruthy();
   });
 

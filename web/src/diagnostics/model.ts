@@ -143,20 +143,18 @@ function fill(
   col: (number | null)[] | undefined,
   n: number,
   scale: (v: number) => number,
-): number[] {
-  const out: number[] = [];
-  let prev = 0;
+): (number | null)[] {
+  const out: (number | null)[] = [];
   for (let i = 0; i < n; i++) {
     const v = col?.[i];
-    if (typeof v === "number") prev = scale(v);
-    out.push(Math.round(prev * 10) / 10);
+    out.push(typeof v === "number" ? Math.round(scale(v) * 10) / 10 : null);
   }
   return out;
 }
 
 export interface ResourceLine {
   name: string;
-  data: number[];
+  data: (number | null)[];
   latest: number | null;
 }
 

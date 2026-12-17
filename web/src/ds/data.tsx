@@ -80,8 +80,28 @@ export function CodeBlock({
   );
 }
 
+/** Runs of consecutive points that have a value; a null ends a run. */
+function runs(data: (number | null)[]): { i: number; v: number }[][] {
+  const out: { i: number; v: number }[][] = [];
+  let cur: { i: number; v: number }[] | null = null;
+  data.forEach((v, i) => {
+    if (v == null) {
+      cur = null;
+      return;
+    }
+    if (!cur) out.push((cur = []));
+    cur.push({ i, v });
+  });
+  return out;
+}
+
+/** A single point has no length: draw it as a zero-length segment, which a round cap shows as a dot. */
+const polyline = (pts: string[]) =>
+  pts.length === 1 ? pts[0] + " " + pts[0] : pts.join(" ");
+
 export interface ChartSeries {
-  data: number[];
+  /** null is a gap: the line breaks there. */
+  data: (number | null)[];
   color?: string;
 }
 
@@ -107,7 +127,9 @@ export function LineChart({
   className = "",
   style,
 }: LineChartProps) {
-  const all = series.flatMap((s) => s.data);
+  const all = series
+    .flatMap((s) => s.data)
+    .filter((v): v is number => v != null);
   const max = Math.max(1, ...all) * 1.1;
   const n = Math.max(2, ...series.map((s) => s.data.length));
   const x = (i: number) => (i / (n - 1)) * 100;
@@ -147,33 +169,42 @@ export function LineChart({
         ))}
         {series.map((s, si) => {
           const c = s.color || "var(--az-chart-" + (si + 1) + ")";
-          const pts = s.data.map((v, i) => x(i) + "," + y(v)).join(" ");
+          const segs = runs(s.data).map((r) =>
+            r.map((p) => x(p.i) + "," + y(p.v)),
+          );
           return (
             <g key={si}>
-              {area && si === 0 && (
-                <polygon
-                  points={
-                    "0," +
-                    height +
-                    " " +
-                    pts +
-                    " " +
-                    x(s.data.length - 1) +
-                    "," +
-                    height
-                  }
-                  style={{ fill: c, opacity: 0.12 }}
+              {area &&
+                si === 0 &&
+                runs(s.data).map((r, k) => (
+                  <polygon
+                    key={k}
+                    points={
+                      x(r[0]!.i) +
+                      "," +
+                      height +
+                      " " +
+                      segs[k]!.join(" ") +
+                      " " +
+                      x(r[r.length - 1]!.i) +
+                      "," +
+                      height
+                    }
+                    style={{ fill: c, opacity: 0.12 }}
+                  />
+                ))}
+              {segs.map((pts, k) => (
+                <polyline
+                  key={k}
+                  points={polyline(pts)}
+                  fill="none"
+                  strokeWidth="2"
+                  strokeLinejoin="round"
+                  strokeLinecap="round"
+                  vectorEffect="non-scaling-stroke"
+                  style={{ stroke: c }}
                 />
-              )}
-              <polyline
-                points={pts}
-                fill="none"
-                strokeWidth="2"
-                strokeLinejoin="round"
-                strokeLinecap="round"
-                vectorEffect="non-scaling-stroke"
-                style={{ stroke: c }}
-              />
+              ))}
             </g>
           );
         })}
@@ -263,7 +294,7 @@ export function Meter({
 }
 
 export interface SparklineProps extends Styled {
-  data?: number[];
+  data?: (number | null)[];
   color?: string;
   height?: number;
   fill?: boolean;
@@ -277,19 +308,20 @@ export function Sparkline({
   className = "",
   style,
 }: SparklineProps) {
-  if (data.length < 2)
+  const known = data.filter((v): v is number => v != null);
+  if (data.length < 2 || known.length === 0)
     return <div className={className} style={{ height, ...style }} />;
-  const max = Math.max(...data);
-  const min = Math.min(...data);
+  const max = Math.max(...known);
+  const min = Math.min(...known);
   const span = max - min || 1;
-  const pts = data
-    .map(
-      (v, i) =>
-        (i / (data.length - 1)) * 100 +
+  const segs = runs(data).map((r) =>
+    r.map(
+      (p) =>
+        (p.i / (data.length - 1)) * 100 +
         "," +
-        (height - 2 - ((v - min) / span) * (height - 4)),
-    )
-    .join(" ");
+        (height - 2 - ((p.v - min) / span) * (height - 4)),
+    ),
+  );
   return (
     <svg
       className={className}
@@ -304,21 +336,39 @@ export function Sparkline({
       }}
       aria-hidden="true"
     >
-      {fill && (
-        <polygon
-          points={"0," + height + " " + pts + " 100," + height}
-          style={{ fill: color, opacity: 0.14 }}
-        />
-      )}
-      <polyline
-        points={pts}
-        fill="none"
-        strokeWidth="1.75"
-        strokeLinejoin="round"
-        strokeLinecap="round"
-        vectorEffect="non-scaling-stroke"
-        style={{ stroke: color }}
-      />
+      {segs.map((pts, k) => {
+        const first = pts[0]!.split(",")[0];
+        const last = pts[pts.length - 1]!.split(",")[0];
+        return (
+          <g key={k}>
+            {fill && (
+              <polygon
+                points={
+                  first +
+                  "," +
+                  height +
+                  " " +
+                  pts.join(" ") +
+                  " " +
+                  last +
+                  "," +
+                  height
+                }
+                style={{ fill: color, opacity: 0.14 }}
+              />
+            )}
+            <polyline
+              points={polyline(pts)}
+              fill="none"
+              strokeWidth="1.75"
+              strokeLinejoin="round"
+              strokeLinecap="round"
+              vectorEffect="non-scaling-stroke"
+              style={{ stroke: color }}
+            />
+          </g>
+        );
+      })}
     </svg>
   );
 }
@@ -330,7 +380,7 @@ export interface StatCardProps extends Styled {
   icon?: string;
   sub?: ReactNode;
   delta?: { value: ReactNode; direction?: "up" | "down" };
-  trend?: number[];
+  trend?: (number | null)[];
   trendColor?: string;
 }
 

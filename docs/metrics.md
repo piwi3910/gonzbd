@@ -247,10 +247,27 @@ The sampler's two-second samples are averaged into 10-second slots held in a
 ring of 8640 slots (24 hours). The ring is allocated once, so a sample
 allocates nothing (`BenchmarkSeriesSample`). It costs 241,920 bytes for the
 global ring and 138,240 bytes for each server (float32 per slot and channel);
-a server's ring is dropped a day after the server was removed. The ring lives
-in memory only: a restart starts it empty. `window` is at most 24h and `step`
-is rounded up to a multiple of 10 seconds (default about window/120). The
-columns are parallel arrays; a stretch without samples is `null`, not zero.
+a server's ring is dropped when the server is deleted. `window` is at most 24h
+and `step` is rounded up to a multiple of 10 seconds (default about
+window/120). The columns are parallel arrays; a stretch without samples is
+`null`, not zero.
+
+The history survives a restart or an upgrade. Once a minute, and once more
+when gonzbd stops, the main process writes the finished slots to the
+`series_slots` table (one row per scope and slot, the channels as float32) in
+one transaction that does not wait for the write-ahead log, and deletes the
+rows older than 24 hours in the same transaction. At startup, before the
+sampler runs, the last 24 hours are loaded back into the rings. The time the
+process was down is a gap (`null`, drawn as a break in the chart), never
+interpolated. A power failure can lose the last minute. The table holds at
+most 8640 rows per scope (the global one and one per server): 28 bytes of
+values for the global scope and 16 per server, so five servers are about
+52,000 rows and 3 MB. A deleted server's rows are removed with it (a database
+trigger), and the write is 6 rows per scope a minute, so the history adds no
+per-article or per-sample database work. The Statistics view reads its own
+tables and was never memory-only; the per-job server speed chart is saved with
+the job's checkpoint totals; the three-minute live strip on the Diagnostics
+page is the pushed samples kept by the browser and starts again with the page.
 
 The server stats (`GET /api/v1/servers/{id}/stats`) also carry
 `latency_p95_ms` (bucket upper bound of the pool's request latency),

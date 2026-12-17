@@ -362,6 +362,11 @@ func start(ctx context.Context, cfg config.Config, st *store.Store, srv *httpser
 	// BEGIN metrics (GONZBD-81, -82, -84)
 	tele := newTelemetry(bus)
 	tele.stages = stageCounts
+	// The chart history of the last 24 hours comes back before the sampler starts; the downtime stays a gap.
+	tele.series = &metrics.SeriesStore{St: st, Log: logger}
+	if lerr := tele.series.Load(ctx, tele.sampler.Series, time.Now()); lerr != nil {
+		logger.Warn("the chart history could not be loaded", "err", lerr)
+	}
 	var err error
 	if tele.access, err = metrics.NewAccess(ctx, sets, cfg.MetricsEnabled); err != nil { // GONZBD-150
 		return nil, fmt.Errorf("load the metrics settings: %w", err)
@@ -1043,7 +1048,8 @@ func start(ctx context.Context, cfg config.Config, st *store.Store, srv *httpser
 	// END activity log
 	a.goRun(logger, "recovery-socket", func() error { return authSvc.ServeLocal(ctx, cfg.StateDir) }) // GONZBD-138
 	a.goRun(logger, "events", func() error { bus.Run(ctx); return nil })
-	a.goRun(logger, "metrics", func() error { tele.sampler.Run(ctx); return nil })            // GONZBD-81
+	a.goRun(logger, "metrics", func() error { tele.sampler.Run(ctx); return nil }) // GONZBD-81
+	a.goRun(logger, "metrics-history", func() error { tele.series.Run(ctx, tele.sampler.Series); return nil })
 	a.goRun(logger, "statistics", func() error { return statsSvc.Run(ctx) })                  // GONZBD-133
 	a.goRun(logger, "stage-counts", func() error { return stageCounts.Run(ctx) })             // GONZBD-159
 	a.goRun(logger, "providers", func() error { return providers.Run(ctx) })                  // GONZBD-204
