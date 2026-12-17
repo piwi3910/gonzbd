@@ -163,5 +163,10 @@ The server reply summaries (`replies` of a server and of a job) carry an optiona
 
 Server stats carry a `pipeline` object (`configured`, `effective`, `supported`, `reason`), also per endpoint in `endpoints`: the pipeline depth set, the depth in use, and the evidence when gonzbd lowered it to 1 because the server resets pipelined connections. The result of a connection test carries `pipelining` (`supported`, `depth_used`, `detail`) when the depth is above 1.
 
+Chart history: `GET /api/v1/metrics/series` takes a `window` of up to 744h and
+answers from the finest of three tiers (10 s for 24 hours, 1 min for 7 days,
+10 min for 31 days); `GET /api/v1/metrics/series/servers` returns the bytes
+each server downloaded per step ([how it is kept](metrics.md#series-for-charts)).
+
 Probes and metrics are outside `/api/v1`: `/healthz/live`, `/healthz/ready`
 and `/metrics` ([Metrics and logs](metrics.md)).
