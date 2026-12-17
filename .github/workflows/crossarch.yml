@@ -16,6 +16,11 @@ on:
       - test/crossarch/**
       - .github/workflows/crossarch.yml
   workflow_call:
+    secrets:
+      DOCKERHUB_USERNAME:
+        required: false
+      DOCKERHUB_TOKEN:
+        required: false
     inputs:
       version:
         description: Version baked into the image

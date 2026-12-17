@@ -25,6 +25,10 @@ concurrency:
 jobs:
   crossarch:
     uses: ./.github/workflows/crossarch.yml
+    # The Docker Hub login in crossarch.yml reads these; a called workflow gets no secrets otherwise.
+    secrets:
+      DOCKERHUB_USERNAME: ${{ secrets.DOCKERHUB_USERNAME }}
+      DOCKERHUB_TOKEN: ${{ secrets.DOCKERHUB_TOKEN }}
     permissions:
       contents: read
     with:
