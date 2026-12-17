@@ -68,7 +68,9 @@ what the queue is doing:
 
 The numbers come from the event stream the page already has open, so a
 background tab keeps up to date without polling, and the title, icon and badge
-change at most once a second. The icon is drawn at the screen's pixel density.
+change at most once a second. The rate in the title is the one in the header of
+the page: both add up the jobs that reported progress in the last three seconds,
+and both refresh on the same one-second tick. The icon is drawn at the screen's pixel density.
 
 The number on the taskbar or dock icon uses the Badging API, which exists for an
 **installed** app (Settings, Phone and desktop app) in Chromium browsers: Chrome,
