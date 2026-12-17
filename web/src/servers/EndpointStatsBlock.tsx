@@ -100,6 +100,22 @@ export function EndpointStatsBlock({
                 </span>
               )}
               {line && <span className="gz-epstats__host">{line}</span>}
+              {e.pipeline && (
+                <span
+                  className="gz-epstats__host"
+                  data-testid="endpoint-pipeline"
+                >
+                  {e.pipeline.supported
+                    ? t("servers.endpoints.pipeline.ok", {
+                        depth: e.pipeline.effective,
+                      })
+                    : t("servers.endpoints.pipeline.lowered", {
+                        depth: e.pipeline.effective,
+                        configured: e.pipeline.configured,
+                        reason: e.pipeline.reason ?? "",
+                      })}
+                </span>
+              )}
             </div>
             <Fig
               label={t("servers.endpoints.fig.connections")}

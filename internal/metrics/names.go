@@ -47,6 +47,7 @@ const (
 	NameEndpointUp       = "gonzbd_server_endpoint_up"
 	NameEndpointUsing    = "gonzbd_server_endpoint_using"
 	NameEndpointDowns    = "gonzbd_server_endpoint_down_events_total"
+	NameEndpointDepth    = "gonzbd_server_endpoint_pipeline_depth"
 
 	// Post-processing.
 	NameStageDuration = "gonzbd_stage_duration_seconds" // label stage

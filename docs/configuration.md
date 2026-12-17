@@ -292,9 +292,16 @@ The **mode** says how the endpoints share the server's connections:
 - **Failover** (default): every connection goes to the most preferred healthy
   endpoint. A request that cannot reach it (connection refused or timed out, a
   TLS or login error) is tried on the next endpoint within the same call, so
-  the article is not lost. After 2 failures in a row of the connection itself,
-  or at once for a refused login or an invalid certificate, the endpoint is
-  marked down and gets no requests. It is probed on a back-off (15 seconds,
+  the article is not lost. After 3 failures in a row of the connection itself
+  within 30 seconds (one timeout is not enough, and an answered request ends
+  the streak), or at once for a refused login or an invalid certificate, the
+  endpoint is marked down and gets no requests. Nothing is marked down when
+  the failures look like a problem of this machine or its network: the other
+  endpoint of the server is failing too, there is no other healthy endpoint,
+  or other servers fail at the same moment. A down endpoint is not brought back
+  by an answered request either. At most one down/up pair per endpoint is
+  recorded in the activity log per 10 minutes; the next entry says how many
+  transitions it skipped. It is probed on a back-off (15 seconds,
   doubling to 5 minutes) with a real connection that takes a slot of the
   server's ceiling. It takes its traffic back only after 3 probes in a row
   succeeded across at least a minute. An endpoint that went down again within
@@ -447,7 +454,14 @@ articles. Servers that were tuned before keep their saved value.
 The pipeline depth of a new server is 8 requests per connection (set it per server; 1 turns
 pipelining off). Bytes in flight are connections x depth x article size, so on a provider that is
 not next door the depth, not the connection count, decides the speed. A server that does not take
-pipelining is detected and gonzbd falls back to depth 1 for it by itself.
+pipelining is detected and gonzbd falls back to depth 1 for it by itself: when pipelined
+connections are reset or closed with several requests outstanding, at three distinct moments
+within 5 minutes, that address (hosts of one server can differ) runs at depth 1 and the
+configured depth stays its ceiling. Those resets are not failures: the requests go back to the
+queue without a try used, and nothing counts toward an address or server being down, error
+replies or the tuner. The Servers page shows the depth in use per address with the reason, and
+the configured depth is tried again after 24 hours. "Test connection" sends three harmless
+commands at once and reports "Pipelining: supported (depth used: N)" or "not supported".
 
 ### Provider hours
 

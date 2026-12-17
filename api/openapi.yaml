@@ -9332,6 +9332,7 @@ components:
             format: date-time,
             description: The server certificate's expiry.,
           }
+        pipelining: { $ref: "#/components/schemas/PipeliningTest" }
         retention_days:
           type: integer
           nullable: true
@@ -9405,6 +9406,40 @@ components:
         endpoint:
           type: string
           description: The id of the endpoint of the server that gave the reply; absent for a server with a single address.
+    PipelineStatus:
+      type: object
+      description: The pipelining of a server or one of its addresses. The configured depth is the ceiling; gonzbd lowers the depth to 1 when the server resets or closes pipelined connections, and tries the configured depth again after 24 hours.
+      properties:
+        configured:
+          { type: integer, description: The depth set for the server. }
+        effective: { type: integer, description: The depth in use. }
+        supported:
+          type: boolean
+          description: False after a fallback to depth 1.
+        reason:
+          type: string
+          description: The evidence of the fallback; absent while supported.
+        since: { type: string, format: date-time }
+    PipeliningTest:
+      type: object
+      description: What the connection test found out about pipelining, by sending a few harmless commands at once.
+      properties:
+        supported: { type: boolean }
+        configured: { type: integer }
+        depth_used:
+          {
+            type: integer,
+            description: The depth gonzbd would use on this address,
+            1 when not supported.,
+          }
+        detail:
+          {
+            type: string,
+            description: What came back,
+            or how the connection ended.,
+          }
+        summary:
+          { type: string, example: "Pipelining: supported (depth used: 8)" }
     EndpointStats:
       type: object
       description: What one endpoint of a server did, and its health.
@@ -9452,6 +9487,7 @@ components:
         weight:
           type: number
           description: The share of the load balance mode gives the endpoint, relative to the best (1 until measured).
+        pipeline: { $ref: "#/components/schemas/PipelineStatus" }
         replies:
           type: array
           items: { $ref: "#/components/schemas/ServerReply" }
@@ -9644,6 +9680,7 @@ components:
             format: int64,
             description: Error and connection replies in the last hour.,
           }
+        pipeline: { $ref: "#/components/schemas/PipelineStatus" }
         endpoint_mode:
           type: string
           enum: [failover, balance]

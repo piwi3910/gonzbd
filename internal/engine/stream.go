@@ -461,9 +461,11 @@ func (r *jobRun) process(ctx context.Context, srv dl.Server, s *segState, w *seg
 			r.settle(s, "", 0)
 			return
 		}
-		if errors.Is(err, nntp.ErrPoolClosed) {
+		if nntp.IsOwnClose(err) {
 			// The server's connections were replaced under this request (a
-			// server edit closed the pool): our own doing, not the server's.
+			// server edit closed the pool), or a pipelined connection was
+			// reset (the server does not take pipelining; the pool falls
+			// back to depth 1): not a failure of the server.
 			// Nothing is counted, no try is used, and the article goes back
 			// to the queue so a worker takes it with the new pool (the
 			// snapshot is refreshed before every assignment).

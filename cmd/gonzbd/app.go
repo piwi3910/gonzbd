@@ -225,6 +225,8 @@ func (c *controller) Discard(ctx context.Context, jobID string, deleteData bool)
 type accountLimiters struct {
 	mu sync.Mutex
 	m  map[string]*nntp.AccountLimiter
+	// faults lets the endpoint sets of all servers see a fault of this machine.
+	faults *nntp.FaultGroup
 }
 
 // get returns the limiter of the server's account, creating it on first use,
@@ -278,7 +280,7 @@ func newEndpointSet(s servers.Server, acc *accountLimiters, logger *slog.Logger,
 			DialTimeout: 30 * time.Second, IOTimeout: 60 * time.Second,
 		},
 		Endpoints: eps, MaxConns: s.MaxConns, PipelineDepth: depth, Account: acc.get(s),
-		Mode: s.Mode(), DistinctSpools: s.DistinctSpools(),
+		Mode: s.Mode(), DistinctSpools: s.DistinctSpools(), Group: acc.faults,
 		Logger:  logger.With("server", s.Name),
 		OnEvent: func(ev nntp.EndpointEvent) { onEvent(s, ev) },
 	})
@@ -372,7 +374,7 @@ func start(ctx context.Context, cfg config.Config, st *store.Store, srv *httpser
 		return nil, fmt.Errorf("load the metrics settings: %w", err)
 	}
 	// END metrics
-	limiters := &accountLimiters{m: map[string]*nntp.AccountLimiter{}}
+	limiters := &accountLimiters{m: map[string]*nntp.AccountLimiter{}, faults: nntp.NewFaultGroup()}
 	// GONZBD-183: the global SOCKS5 proxy for news server connections.
 	newsProxy := &outbound.NewsProxy{}
 	if v, _, err := sets.Get(ctx, settings.KeyNewsProxy); err == nil && v != "" {

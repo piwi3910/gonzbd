@@ -152,6 +152,13 @@ export const servers = {
   "servers.testAlert.testing": "Testing the connection…",
   "servers.testAlert.connected": "Connected",
   "servers.testAlert.connectedIn": "Connected in {ms} ms",
+  "servers.testAlert.pipelining.ok":
+    "Pipelining: supported (depth used: {depth}).",
+  "servers.testAlert.pipelining.no":
+    "Pipelining: not supported (depth used: {depth}).",
+  "servers.endpoints.pipeline.ok": "Pipelining depth {depth}",
+  "servers.endpoints.pipeline.lowered":
+    "Pipelining not supported: depth {depth} of {configured}. {reason}",
   "servers.testAlert.noRetention": "The server does not report its retention.",
   "servers.testAlert.retention":
     "Retention: {days, plural, one {# day} other {# days}}.",

@@ -53,10 +53,25 @@ type TestResult struct {
 	Address       string `json:"address,omitempty"`
 	// Proxy is the SOCKS5 proxy used, without credentials, "" for a direct connection.
 	Proxy string `json:"proxy"`
+	// Pipelining is what sending several requests at once on one connection
+	// gave: set when the server's pipeline depth is above 1 and the sign-in
+	// worked.
+	Pipelining *PipeliningTest `json:"pipelining,omitempty"`
 	// Endpoints is the result for every endpoint of the server, in order of
 	// preference, when it was tested through TestEndpoints. The fields above
 	// are the first (primary) endpoint's.
 	Endpoints []EndpointTestResult `json:"endpoints,omitempty"`
+}
+
+// PipeliningTest is the outcome of the pipelining check of "Test connection".
+type PipeliningTest struct {
+	Supported bool `json:"supported"`
+	// Configured is the depth set; DepthUsed the depth gonzbd would use on
+	// this address after the check (1 when pipelining is not supported).
+	Configured int    `json:"configured"`
+	DepthUsed  int    `json:"depth_used"`
+	Detail     string `json:"detail"`
+	Summary    string `json:"summary"`
 }
 
 // EndpointTestResult is the outcome of testing one endpoint of a server.
@@ -152,12 +167,23 @@ func dial(ctx context.Context, s Server, onTLS func(tls.ConnectionState), onConn
 	if err != nil {
 		return classify(s, err)
 	}
+	var pipe *PipeliningTest
+	if s.PipelineDepth > 1 {
+		pr := c.ProbePipelining(ctx, min(s.PipelineDepth, 3))
+		pipe = &PipeliningTest{Supported: pr.Supported, Configured: s.PipelineDepth, DepthUsed: 1, Detail: pr.Detail}
+		if pr.Supported {
+			pipe.DepthUsed = s.PipelineDepth
+			pipe.Summary = "Pipelining: supported (depth used: " + strconv.Itoa(pipe.DepthUsed) + ")"
+		} else {
+			pipe.Summary = "Pipelining: not supported (depth used: 1)"
+		}
+	}
 	_ = c.Close()
 	msg := "Connected to " + s.Host + " on port " + strconv.Itoa(s.Port)
 	if s.Username != "" {
 		msg += " and signed in"
 	}
-	return TestResult{OK: true, Stage: StageOK, Message: msg}
+	return TestResult{OK: true, Stage: StageOK, Message: msg, Pipelining: pipe}
 }
 
 func hasFamily(ips []net.IPAddr, n int) bool {

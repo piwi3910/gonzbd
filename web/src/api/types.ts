@@ -695,6 +695,8 @@ export interface EndpointStats {
   latency_p95_ms: number;
   probe_ms: number;
   weight: number;
+  /** Pipelining of this address: the depth set, the depth in use and why it is lower. */
+  pipeline?: PipelineStatus;
   replies: ServerReply[];
   errors_hour: number;
 }
@@ -843,6 +845,22 @@ export interface ServerTuning {
   decisions: TuningDecision[];
 }
 
+export interface PipelineStatus {
+  configured: number;
+  effective: number;
+  supported: boolean;
+  reason?: string;
+  since?: string;
+}
+
+export interface PipeliningTest {
+  supported: boolean;
+  configured: number;
+  depth_used: number;
+  detail: string;
+  summary: string;
+}
+
 export interface TestResult {
   ok: boolean;
   stage: string;
@@ -860,6 +878,8 @@ export interface TestResult {
   address?: string;
   /** The SOCKS5 proxy the test went through, without credentials; empty when direct. */
   proxy?: string;
+  /** Whether the server takes pipelined requests; present when its pipeline depth is above 1. */
+  pipelining?: PipeliningTest;
   /** The result for every endpoint, in order of preference; the fields above are the first's. */
   endpoints?: EndpointTestResult[];
 }

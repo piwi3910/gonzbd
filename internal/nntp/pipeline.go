@@ -6,6 +6,7 @@ import (
 	"io"
 	"net"
 	"sync"
+	"sync/atomic"
 	"syscall"
 	"time"
 
@@ -75,6 +76,8 @@ type pconn struct {
 	got    bool // a reply has started since the connection last went busy
 
 	dieOnce sync.Once
+	pipeBreak atomic.Bool // lost with several requests outstanding (see ErrPipelineBreak)
+	ours    atomic.Bool   // the pool closed the socket on purpose (see die)
 	exited  chan struct{} // closed when the reader goroutine has returned
 
 	lastEnd time.Time // when the previous reply ended; the reader goroutine only
@@ -164,6 +167,9 @@ func (pc *pconn) die(err error, count bool) {
 		retry := !pc.got && pc.served > 0 && isConnLoss(err)
 		pc.qmu.Unlock()
 
+		if errors.Is(err, ErrPoolClosed) {
+			pc.ours.Store(true) // before the socket closes, so the reader sees it
+		}
 		if !count {
 			// Best-effort goodbye; the connection goes away regardless.
 			_ = pc.nc.SetWriteDeadline(time.Now().Add(200 * time.Millisecond))
@@ -171,6 +177,9 @@ func (pc *pconn) die(err error, count bool) {
 		}
 		pc.closeAndRelease(errors.Is(err, errIdleClosed))
 		if count {
+			if len(q) > 1 && isConnLoss(err) && pc.p.depth.Load() > 1 {
+				pc.pipeBreak.Store(true)
+			}
 			pc.p.noteBreak(len(q), err)
 		}
 		for _, c := range q {

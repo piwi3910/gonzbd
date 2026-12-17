@@ -5,6 +5,7 @@ import (
 	"errors"
 	"fmt"
 	"log/slog"
+	"net"
 	"sort"
 	"sync"
 	"sync/atomic"
@@ -19,6 +20,24 @@ var _ dl.StreamFetcher = (*Pool)(nil)
 // ErrPoolClosed is returned by Body after Close.
 var ErrPoolClosed = errors.New("nntp: pool closed")
 
+// ErrPipelineBreak is matched (errors.Is) by the error of a request that was
+// one of several outstanding on a connection that was then reset or closed.
+// It points at pipelining the server does not take, not at a failed server:
+// callers requeue the request without counting a failure.
+var ErrPipelineBreak = errors.New("nntp: pipelined connection lost")
+
+type pipelineBreakError struct{ err error }
+
+func (e *pipelineBreakError) Error() string        { return e.err.Error() }
+func (e *pipelineBreakError) Unwrap() error        { return e.err }
+func (e *pipelineBreakError) Is(target error) bool { return target == ErrPipelineBreak }
+
+// IsOwnClose reports whether err is no fault of the server: gonzbd closed the
+// pool, or a pipelined connection was lost (see ErrPipelineBreak).
+func IsOwnClose(err error) bool {
+	return errors.Is(err, ErrPoolClosed) || errors.Is(err, ErrPipelineBreak)
+}
+
 const (
 	defaultIdleTimeout = 2 * time.Minute
 	// maxAttempts bounds transparent re-issues of a request that never ran.
@@ -26,6 +45,17 @@ const (
 	// breaksBeforeFallback is how many pipelined connections must break in a
 	// row before pipelining is switched off for the server.
 	breaksBeforeFallback = 2
+	// A server that resets pipelined connections now and then never gives two
+	// breaks in a row, since every good reply on another connection ends the
+	// streak. So breaks also count over a window: resetBreaks pipelined
+	// connections lost at distinct moments (a stall that drops all of them at
+	// once counts as one) within resetBreakWindow switch pipelining off.
+	// defaultPipelineRetest is how long a pool runs without pipelining before
+	// it tries the configured depth again; three more resets switch it off
+	// again for another round.
+	defaultPipelineRetest = 24 * time.Hour
+	resetBreaks      = 3
+	resetBreakWindow = 5 * time.Minute
 )
 
 // PoolOptions tunes a Pool.
@@ -33,6 +63,9 @@ type PoolOptions struct {
 	// MaxConns is the ceiling of connections for this server entry. It is a
 	// ceiling, not a target: connections are dialled only when needed.
 	MaxConns int
+	// PipelineRetest is how long the pool runs at depth 1 after a pipelining
+	// fallback before it tries the configured depth again; zero means 24 hours.
+	PipelineRetest time.Duration
 	// PipelineDepth is the most outstanding requests per connection; values
 	// <= 1 mean no pipelining.
 	PipelineDepth int
@@ -52,6 +85,12 @@ type PoolStats struct {
 	Idle          int   // connections with none
 	InFlight      int   // requests outstanding across all connections
 	PipelineDepth int   // effective depth (1 after a pipelining fallback)
+	// PipelineConfigured is the depth the pool was set up with, the ceiling of
+	// PipelineDepth. PipelineReason says why the effective depth is lower,
+	// "" while it is not; PipelineSince is when it went down.
+	PipelineConfigured int
+	PipelineReason     string
+	PipelineSince      time.Time
 	Dials         int64 // connection attempts made
 	Ceiling       int   // connection ceiling (MaxConns or a learned lower limit)
 	Limit         int   // effective limit set with SetLimit; 0 means none
@@ -85,7 +124,12 @@ type Pool struct {
 	waitNs      atomic.Int64
 	xferNs      atomic.Int64
 	multiBreaks atomic.Int32
-	fallback    sync.Once
+	breakMu     sync.Mutex
+	breakTimes  []time.Time
+	fell        atomic.Bool  // pipelining was switched off
+	retestAt    atomic.Int64 // unix nanoseconds when to try the configured depth again; 0 = never
+	pipeReason  string       // guarded by breakMu
+	pipeSince   time.Time    // guarded by breakMu
 	// noBody: the server answered 500 to BODY repeatedly, so ARTICLE is asked
 	// instead; body500 counts the 500 replies to BODY since the last success.
 	noBody  atomic.Bool
@@ -115,6 +159,9 @@ func NewPool(c Config, o PoolOptions) *Pool {
 	p := &Pool{cfg: c, o: o, log: o.Logger, wake: make(chan struct{}), latency: metrics.NewHist(metrics.LatencyBounds)}
 	if p.log == nil {
 		p.log = slog.Default()
+	}
+	if o.PipelineRetest <= 0 {
+		p.o.PipelineRetest = defaultPipelineRetest
 	}
 	p.depth.Store(int32(max(o.PipelineDepth, 1))) //nolint:gosec // small configured depth
 	if o.Account != nil {
@@ -215,6 +262,18 @@ func (p *Pool) fetchOnce(ctx context.Context, cmd, messageID string, dst []byte,
 			t0 = time.Now()
 		}
 		res = pc.do(ctx.Done(), ctx.Err, cmd, messageID, dst, dec)
+		if res.err != nil && pc.pipeBreak.Load() && isConnLoss(res.err) && !IsOwnClose(res.err) {
+			// A pipelined connection was lost with several requests on it: the
+			// server's way of saying it does not take them, not a failure of
+			// the server. The request goes back, and the pool falls back to
+			// depth 1 when it keeps happening.
+			res.err = &pipelineBreakError{err: res.err}
+		}
+		if res.err != nil && pc.ours.Load() && errors.Is(res.err, net.ErrClosed) {
+			// The reader met the socket we closed ourselves (the pool was
+			// closed under the request): say so, it is not the server's doing.
+			res.err = ErrPoolClosed
+		}
 		if res.retry {
 			if !p.o.DisableStats {
 				p.reissues.Add(1)
@@ -239,6 +298,8 @@ func (p *Pool) note(t0 time.Time, res result) {
 	case res.err == nil:
 		p.netBytes.Add(int64(len(res.body)) + res.n)
 	case errors.Is(res.err, ErrArticleNotFound):
+	case IsOwnClose(res.err):
+		return // our own close or a lost pipelined connection: no error of the server, no latency
 	default:
 		p.errs.Add(1)
 		return // cancelled, broken or refused: no meaningful latency
@@ -250,6 +311,7 @@ func (p *Pool) note(t0 time.Time, res result) {
 // acquire reserves a pipeline slot, dialling a connection when every existing
 // one is full and the ceilings allow.
 func (p *Pool) acquire(ctx context.Context) (*pconn, error) {
+	p.retestPipelining()
 	for {
 		p.mu.Lock()
 		if p.closed {
@@ -622,6 +684,10 @@ func (p *Pool) noteBreak(outstanding int, err error) {
 	case errors.Is(err, ErrProtocol):
 		p.disablePipelining(err.Error())
 	case outstanding > 1:
+		if isConnLoss(err) && p.windowBreak(time.Now()) {
+			p.disablePipelining(fmt.Sprintf("%d pipelined connections were reset within %s: %v", resetBreaks, resetBreakWindow, err))
+			return
+		}
 		if p.multiBreaks.Add(1) >= breaksBeforeFallback {
 			p.disablePipelining(fmt.Sprintf("connection broke with %d requests outstanding, %d times in a row: %v",
 				outstanding, breaksBeforeFallback, err))
@@ -629,21 +695,69 @@ func (p *Pool) noteBreak(outstanding int, err error) {
 	}
 }
 
+// windowBreak records a lost pipelined connection at now and reports whether
+// resetBreaks distinct moments (a second apart at least) lie within the window.
+func (p *Pool) windowBreak(now time.Time) bool {
+	p.breakMu.Lock()
+	defer p.breakMu.Unlock()
+	keep := p.breakTimes[:0]
+	for _, t := range p.breakTimes {
+		if now.Sub(t) <= resetBreakWindow {
+			keep = append(keep, t)
+		}
+	}
+	p.breakTimes = keep
+	if n := len(keep); n == 0 || now.Sub(keep[n-1]) >= time.Second {
+		p.breakTimes = append(p.breakTimes, now)
+	}
+	return len(p.breakTimes) >= resetBreaks
+}
+
 // pipeliningWorked resets the broken-connection streak.
 func (p *Pool) pipeliningWorked() { p.multiBreaks.Store(0) }
 
 func (p *Pool) disablePipelining(reason string) {
-	p.fallback.Do(func() {
-		p.depth.Store(1)
-		p.log.Warn("pipelining disabled for " + p.cfg.Host + ": " + reason)
-	})
+	if !p.fell.CompareAndSwap(false, true) {
+		return
+	}
+	p.breakMu.Lock()
+	p.pipeReason, p.pipeSince = reason, time.Now()
+	p.breakMu.Unlock()
+	p.depth.Store(1)
+	p.retestAt.Store(time.Now().Add(p.o.PipelineRetest).UnixNano())
+	p.log.Warn("pipelining disabled for " + p.cfg.Host + ": " + reason)
+}
+
+// retestPipelining gives the configured depth another chance once the pool ran
+// long enough without it. The trial is the traffic itself: it ends in the same
+// fallback when connections are reset again.
+func (p *Pool) retestPipelining() {
+	if at := p.retestAt.Load(); at == 0 || time.Now().UnixNano() < at {
+		return
+	}
+	if !p.retestAt.CompareAndSwap(p.retestAt.Load(), 0) {
+		return
+	}
+	p.breakMu.Lock()
+	p.breakTimes = p.breakTimes[:0]
+	p.breakMu.Unlock()
+	p.multiBreaks.Store(0)
+	p.depth.Store(int32(max(p.o.PipelineDepth, 1))) //nolint:gosec // small configured depth
+	p.fell.Store(false)
+	p.log.Info("trying pipelining again for " + p.cfg.Host)
 }
 
 // Stats returns a snapshot of the pool.
 func (p *Pool) Stats() PoolStats {
 	p.mu.Lock()
 	defer p.mu.Unlock()
-	st := PoolStats{PipelineDepth: int(p.depth.Load()), Dials: p.dials.Load(), Ceiling: p.capLocked(), Limit: p.limit,
+	p.breakMu.Lock()
+	reason, since := p.pipeReason, p.pipeSince
+	p.breakMu.Unlock()
+	if !p.fell.Load() {
+		reason, since = "", time.Time{}
+	}
+	st := PoolStats{PipelineDepth: int(p.depth.Load()), PipelineConfigured: max(p.o.PipelineDepth, 1), PipelineReason: reason, PipelineSince: since, Dials: p.dials.Load(), Ceiling: p.capLocked(), Limit: p.limit,
 		NetBytes: p.netBytes.Load(), Requests: p.requests.Load(), Errors: p.errs.Load(), Reissues: p.reissues.Load(),
 		Latency: p.latency.Snapshot()}
 	for _, pc := range p.conns {

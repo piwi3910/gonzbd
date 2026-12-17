@@ -70,9 +70,14 @@ func EndpointOf(err error) string {
 // Health policy defaults. They hold per endpoint.
 const (
 	// DefaultDownAfter is how many consecutive failures of the connection
-	// itself mark an endpoint down. It is lower than the engine's own limit
-	// for a server, so the endpoint is out of rotation before the server is.
-	DefaultDownAfter = 2
+	// itself, within DefaultFailWindow, mark an endpoint down. One timeout is
+	// not enough: a stall on this machine (a NAS under load) times out
+	// connections to every endpoint at once.
+	DefaultDownAfter  = 3
+	DefaultFailWindow = 30 * time.Second
+	// DefaultEventEvery is the least time between two down/up activity
+	// entries of one endpoint; the transitions in between are counted.
+	DefaultEventEvery = 10 * time.Minute
 	// DefaultProbeEvery is the wait before a down endpoint is probed; it
 	// doubles with each failed probe up to DefaultProbeMax.
 	DefaultProbeEvery = 15 * time.Second
@@ -120,13 +125,22 @@ type EndpointOptions struct {
 	FailbackProbes int
 	FailbackAfter  time.Duration
 	FlapWindow     time.Duration
+	// FailWindow is the span in which DownAfter failures in a row count;
+	// older failures are forgotten.
+	FailWindow time.Duration
+	// EventEvery limits OnEvent to one down/up pair per endpoint in this
+	// time.
+	EventEvery time.Duration
+	// Group is shared by the sets of all servers: when other servers fail at
+	// the same moment the cause is local, and no endpoint is marked down.
+	Group *FaultGroup
 	// Now is the clock; tests drive a fake one.
 	Now func() time.Time
 	// Probe checks that a connection to cfg can be made and signed in. The
 	// default dials and closes one connection.
 	Probe func(ctx context.Context, cfg Config) error
 	// OnEvent is told when an endpoint goes down or comes back, once per
-	// transition (never per article).
+	// transition (never per article) and at most one pair per EventEvery.
 	OnEvent func(EndpointEvent)
 }
 
@@ -137,6 +151,59 @@ type EndpointEvent struct {
 	Reason   string // already redacted
 	// Using is the endpoint the server's connections go to after the change.
 	Using Endpoint
+	// Suppressed is how many earlier transitions of this endpoint were not
+	// reported because they came within EventEvery of the last report.
+	Suppressed int
+}
+
+// FaultGroup lets the endpoint sets of several servers see that they fail at
+// the same moment. Failures on all of them point at this machine or its
+// network, not at one provider, so none of them fails over because of it.
+type FaultGroup struct {
+	mu   sync.Mutex
+	seen map[*EndpointSet][]time.Time
+}
+
+// NewFaultGroup returns an empty group.
+func NewFaultGroup() *FaultGroup { return &FaultGroup{seen: map[*EndpointSet][]time.Time{}} }
+
+func (g *FaultGroup) report(s *EndpointSet, now time.Time, window time.Duration) {
+	g.mu.Lock()
+	defer g.mu.Unlock()
+	ts := g.seen[s]
+	i := 0
+	for i < len(ts) && now.Sub(ts[i]) > window {
+		i++
+	}
+	g.seen[s] = append(ts[i:], now)
+}
+
+// othersFailing reports whether any set but s had at least two failures in
+// the window.
+func (g *FaultGroup) othersFailing(s *EndpointSet, now time.Time, window time.Duration) bool {
+	g.mu.Lock()
+	defer g.mu.Unlock()
+	for o, ts := range g.seen {
+		if o == s {
+			continue
+		}
+		n := 0
+		for _, t := range ts {
+			if now.Sub(t) <= window {
+				n++
+			}
+		}
+		if n >= 2 {
+			return true
+		}
+	}
+	return false
+}
+
+func (g *FaultGroup) forget(s *EndpointSet) {
+	g.mu.Lock()
+	delete(g.seen, s)
+	g.mu.Unlock()
 }
 
 // endpoint is the live state of one Endpoint.
@@ -154,6 +221,10 @@ type endpoint struct {
 
 	// Guarded by set.mu.
 	fails       int
+	failTimes   []time.Time // the failures in a row within FailWindow
+	lastDownEv  time.Time   // when a down event was last reported
+	mutedEvents int         // transitions not reported since
+	downMuted   bool        // the current spell's down event was not reported
 	down        bool
 	downSince   time.Time
 	downTotal   time.Duration // time spent down before the current spell
@@ -206,6 +277,12 @@ func NewEndpointSet(o EndpointOptions) *EndpointSet {
 	}
 	if o.DownAfter <= 0 {
 		o.DownAfter = DefaultDownAfter
+	}
+	if o.FailWindow <= 0 {
+		o.FailWindow = DefaultFailWindow
+	}
+	if o.EventEvery <= 0 {
+		o.EventEvery = DefaultEventEvery
 	}
 	if o.ProbeEvery <= 0 {
 		o.ProbeEvery = DefaultProbeEvery
@@ -307,7 +384,7 @@ func (s *EndpointSet) distinctSpools() bool {
 // that show the server answered (a missing article, a capacity refusal) do not.
 func endpointFailure(err error) bool {
 	switch {
-	case err == nil, errors.Is(err, context.Canceled), errors.Is(err, ErrArticleNotFound), errors.Is(err, ErrPoolClosed):
+	case err == nil, errors.Is(err, context.Canceled), errors.Is(err, ErrArticleNotFound), IsOwnClose(err):
 		return false
 	case IsAuthError(err), isTLSFailure(err):
 		return true
@@ -340,7 +417,7 @@ func (s *EndpointSet) note(e *endpoint, res result, err error) {
 	case errors.Is(err, ErrArticleNotFound):
 		e.missing.Add(1)
 		s.answered(e)
-	case errors.Is(err, context.Canceled) || errors.Is(err, ErrPoolClosed):
+	case errors.Is(err, context.Canceled) || IsOwnClose(err):
 	default:
 		e.failed.Add(1)
 		if endpointFailure(err) {
@@ -349,35 +426,89 @@ func (s *EndpointSet) note(e *endpoint, res result, err error) {
 	}
 }
 
-// answered records that e gave a real answer: its failure streak ends, and an
-// endpoint thought to be down is up again.
+// answered records that e gave a real answer: its failure streak ends. An
+// endpoint that is down stays down: one answer, often a request tried on it
+// because every endpoint was down, is no proof; only the probes bring it back.
 func (s *EndpointSet) answered(e *endpoint) {
 	if !e.suspect.Load() {
 		return // the common case: nothing to undo, no lock
 	}
 	s.mu.Lock()
-	e.fails = 0
-	var ev *EndpointEvent
-	if e.down {
-		ev = s.upLocked(e, "answered a request")
-	}
+	e.fails, e.failTimes = 0, e.failTimes[:0]
 	e.suspect.Store(e.down)
 	s.mu.Unlock()
-	s.emit(ev)
 }
 
 func (s *EndpointSet) failure(e *endpoint, err error) {
 	msg := redact.String(err.Error())
 	s.mu.Lock()
-	e.fails++
+	now := s.o.Now()
+	keep := e.failTimes[:0]
+	for _, t := range e.failTimes {
+		if now.Sub(t) <= s.o.FailWindow {
+			keep = append(keep, t)
+		}
+	}
+	e.failTimes = append(keep, now)
+	e.fails = len(e.failTimes)
 	e.lastErr = msg
 	e.suspect.Store(true)
+	if g := s.o.Group; g != nil {
+		g.report(s, now, s.o.FailWindow)
+	}
 	var ev *EndpointEvent
-	if !e.down && (e.fails >= s.o.DownAfter || permanentFailure(err)) {
+	if !e.down && (permanentFailure(err) || (e.fails >= s.o.DownAfter && !s.localFaultLocked(e, now))) {
 		ev = s.downLocked(e, msg)
 	}
 	s.mu.Unlock()
 	s.emit(ev)
+}
+
+// localFaultLocked reports whether the failures of e look like a problem of
+// this machine or its network rather than of e: there is no other healthy
+// endpoint to move to, every other healthy endpoint is failing too, or other
+// servers fail at the same moment. Moving the connections would only close
+// and reopen them. s.mu held.
+func (s *EndpointSet) localFaultLocked(e *endpoint, now time.Time) bool {
+	others := 0
+	failing := 0
+	for _, o := range s.eps {
+		if o == e || o.down {
+			continue
+		}
+		others++
+		for _, t := range o.failTimes {
+			if now.Sub(t) <= s.o.FailWindow {
+				failing++
+				break
+			}
+		}
+	}
+	if others == 0 || failing == others {
+		return true
+	}
+	return s.o.Group != nil && s.o.Group.othersFailing(s, now, s.o.FailWindow)
+}
+
+// eventLocked decides whether the transition of e is reported: one down/up
+// pair per EventEvery; the others are counted and go to the next report. s.mu
+// held.
+func (s *EndpointSet) eventLocked(e *endpoint, ev *EndpointEvent, now time.Time) *EndpointEvent {
+	if ev.Down {
+		if e.lastDownEv.IsZero() || now.Sub(e.lastDownEv) >= s.o.EventEvery {
+			ev.Suppressed = e.mutedEvents
+			e.mutedEvents, e.lastDownEv, e.downMuted = 0, now, false
+			return ev
+		}
+		e.mutedEvents++
+		e.downMuted = true
+		return nil
+	}
+	if e.downMuted {
+		e.mutedEvents++
+		return nil
+	}
+	return ev
 }
 
 // downLocked marks e down. s.mu held.
@@ -394,8 +525,13 @@ func (s *EndpointSet) downLocked(e *endpoint, reason string) *EndpointEvent {
 	e.nextProbe = now.Add(s.o.ProbeEvery)
 	e.downs.Add(1)
 	ev := &EndpointEvent{Endpoint: e.Endpoint, Down: true, Reason: reason}
-	s.log.Warn("endpoint is down", "endpoint", e.Name(), "host", e.Host, "port", e.Port, "reason", reason)
 	ev.Using = s.usingLocked()
+	ev = s.eventLocked(e, ev, now)
+	if ev == nil {
+		s.log.Debug("endpoint is down again, not reported", "endpoint", e.Name(), "host", e.Host, "port", e.Port, "reason", reason)
+	} else {
+		s.log.Warn("endpoint is down", "endpoint", e.Name(), "host", e.Host, "port", e.Port, "reason", reason)
+	}
 	return ev
 }
 
@@ -404,10 +540,16 @@ func (s *EndpointSet) upLocked(e *endpoint, why string) *EndpointEvent {
 	now := s.o.Now()
 	e.downTotal += now.Sub(e.downSince)
 	e.down, e.fails, e.upSince = false, 0, now
+	e.failTimes = e.failTimes[:0]
 	e.suspect.Store(false)
 	e.probeOK, e.probeOKFrom = 0, time.Time{}
-	s.log.Info("endpoint is back", "endpoint", e.Name(), "host", e.Host, "port", e.Port, "why", why)
-	return &EndpointEvent{Endpoint: e.Endpoint, Down: false, Reason: why, Using: s.usingLocked()}
+	ev := s.eventLocked(e, &EndpointEvent{Endpoint: e.Endpoint, Down: false, Reason: why, Using: s.usingLocked()}, now)
+	if ev == nil {
+		s.log.Debug("endpoint is back, not reported", "endpoint", e.Name(), "host", e.Host, "port", e.Port, "why", why)
+	} else {
+		s.log.Info("endpoint is back", "endpoint", e.Name(), "host", e.Host, "port", e.Port, "why", why)
+	}
+	return ev
 }
 
 func (s *EndpointSet) emit(ev *EndpointEvent) {
@@ -717,6 +859,10 @@ func (s *EndpointSet) Stats() PoolStats {
 		if i == 0 || st.PipelineDepth < out.PipelineDepth {
 			out.PipelineDepth = st.PipelineDepth
 		}
+		out.PipelineConfigured = max(out.PipelineConfigured, st.PipelineConfigured)
+		if out.PipelineReason == "" && st.PipelineReason != "" {
+			out.PipelineReason, out.PipelineSince = st.PipelineReason, st.PipelineSince
+		}
 		hists = append(hists, st.Latency)
 	}
 	out.Latency = mergeHists(hists)
@@ -778,6 +924,9 @@ func (s *EndpointSet) Close() error {
 	s.closed = true
 	eps := append([]*endpoint(nil), s.eps...)
 	s.mu.Unlock()
+	if s.o.Group != nil {
+		s.o.Group.forget(s)
+	}
 	var wg sync.WaitGroup
 	for _, e := range eps {
 		wg.Add(1)
@@ -820,6 +969,13 @@ type EndpointStatus struct {
 	Weight float64
 	// ProbeMs is how long the last successful probe took.
 	ProbeMs int64
+	// PipelineConfigured is the depth set for the server (the ceiling),
+	// PipelineDepth the one in use on this endpoint; they differ after a
+	// pipelining fallback, whose evidence PipelineReason is.
+	PipelineConfigured int
+	PipelineDepth      int
+	PipelineReason     string
+	PipelineSince      time.Time
 }
 
 // Endpoints returns the status of every endpoint in order of preference.
@@ -851,6 +1007,8 @@ func (s *EndpointSet) Endpoints() []EndpointStatus {
 	for i, e := range eps {
 		ps := e.pool.Stats()
 		out[i].Conns, out[i].InFlight = ps.Active+ps.Idle, ps.InFlight
+		out[i].PipelineConfigured, out[i].PipelineDepth = ps.PipelineConfigured, ps.PipelineDepth
+		out[i].PipelineReason, out[i].PipelineSince = ps.PipelineReason, ps.PipelineSince
 		out[i].OK, out[i].Missing, out[i].Failed, out[i].Bytes = e.ok.Load(), e.missing.Load(), e.failed.Load(), e.bytes.Load()
 		if ps.Latency.Count > 0 {
 			out[i].LatencyP95 = ps.Latency.Quantile(0.95) * 1000

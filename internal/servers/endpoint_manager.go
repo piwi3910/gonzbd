@@ -37,6 +37,23 @@ type EndpointDown struct {
 	Flaps int `json:"flaps"`
 }
 
+// PipelineStatus is the pipelining of a server or one endpoint: the depth set
+// (the ceiling), the depth in use, and why it is lower.
+type PipelineStatus struct {
+	Configured int `json:"configured"`
+	Effective  int `json:"effective"`
+	// Supported is false after the server reset or closed pipelined
+	// connections and gonzbd lowered the depth to 1 (the evidence is in
+	// Reason); the configured depth is tried again after 24 hours.
+	Supported bool      `json:"supported"`
+	Reason    string    `json:"reason,omitempty"`
+	Since     time.Time `json:"since,omitzero"`
+}
+
+func pipelineStatus(configured, effective int, reason string, since time.Time) *PipelineStatus {
+	return &PipelineStatus{Configured: configured, Effective: effective, Supported: reason == "", Reason: reason, Since: since}
+}
+
 // EndpointStats are the counters and health of one endpoint of a server.
 type EndpointStats struct {
 	ID       string `json:"id"`
@@ -63,6 +80,8 @@ type EndpointStats struct {
 	// Weight is the share of the load load-balance mode gives the endpoint,
 	// 0..1 relative to the best; 1 until it was measured.
 	Weight float64 `json:"weight"`
+	// Pipeline is the endpoint's pipelining: hosts of one server can differ.
+	Pipeline *PipelineStatus `json:"pipeline,omitempty"`
 	// Replies are the replies the endpoint gave that were not a success.
 	Replies    []replies.Reply `json:"replies"`
 	ErrorsHour int64           `json:"errors_hour"`
@@ -80,6 +99,7 @@ type EndpointSnapshot struct {
 	Failed          int64
 	Downs           int64
 	NetBytes        int64
+	PipelineDepth   int // effective depth of the endpoint
 }
 
 // endpointStats is the per-endpoint part of Stats; nil for a server with one
@@ -96,7 +116,8 @@ func (m *Manager) endpointStats(e *entry, serverID string) []EndpointStats {
 		x := EndpointStats{
 			ID: s.ID, Label: s.Label, Host: s.Host, Port: s.Port, TLS: s.TLS, Position: s.Position, Using: s.Using, Healthy: s.Healthy,
 			Connections: s.Conns, Bytes: s.Bytes, ArticlesOK: s.OK, ArticlesMissing: s.Missing, ArticlesFailed: s.Failed,
-			LatencyP95Ms: s.LatencyP95, ProbeMs: s.ProbeMs, Weight: s.Weight, Replies: []replies.Reply{},
+			LatencyP95Ms: s.LatencyP95, ProbeMs: s.ProbeMs, Weight: s.Weight,
+			Pipeline: pipelineStatus(s.PipelineConfigured, s.PipelineDepth, s.PipelineReason, s.PipelineSince), Replies: []replies.Reply{},
 		}
 		if !s.Healthy {
 			x.Down = &EndpointDown{Since: s.DownSince, NextProbe: s.NextProbe, LastError: s.LastError, ConsecutiveFailures: s.Failures, ProbesOK: s.ProbesOK, Flaps: s.Flaps}
@@ -129,7 +150,7 @@ func endpointSnapshots(f any) []EndpointSnapshot {
 	out := make([]EndpointSnapshot, 0, len(st))
 	for _, s := range st {
 		out = append(out, EndpointSnapshot{ID: s.ID, Label: s.Name(), Host: s.Host, Port: s.Port, Position: s.Position, Using: s.Using, Healthy: s.Healthy,
-			Conns: s.Conns, Bytes: s.Bytes, OK: s.OK, Missing: s.Missing, Failed: s.Failed, Downs: downs[s.ID], NetBytes: s.Bytes})
+			Conns: s.Conns, Bytes: s.Bytes, OK: s.OK, Missing: s.Missing, Failed: s.Failed, Downs: downs[s.ID], NetBytes: s.Bytes, PipelineDepth: s.PipelineDepth})
 	}
 	return out
 }

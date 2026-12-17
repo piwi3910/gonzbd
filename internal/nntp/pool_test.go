@@ -6,9 +6,11 @@ import (
 	"errors"
 	"fmt"
 	"log/slog"
+	"net"
 	"sort"
 	"strings"
 	"sync"
+	"sync/atomic"
 	"testing"
 	"time"
 
@@ -500,4 +502,133 @@ func TestPoolShrinkWithPipelinedRequestsFailsNone(t *testing.T) {
 		p.SetLimit(n)
 	}
 	<-done
+}
+
+// TestPoolCloseMidDownloadReportsOwnClose: a pool closed while pipelined
+// requests are in flight (a server edit rebuilds it) reports every cut-off
+// request as ErrPoolClosed, never as "use of closed network connection", and
+// counts none as an error of the server, so neither endpoint health nor the
+// tuner sees a failure.
+// Fails if: a request meets net.ErrClosed, or Stats().Errors is above 0.
+func TestPoolCloseMidDownloadReportsOwnClose(t *testing.T) {
+	arts, ids := testArticles(50)
+	s := nntptest.NewServer(t, nntptest.Options{Articles: arts, Latency: 3 * time.Millisecond})
+	p := newTestPool(t, s, PoolOptions{MaxConns: 8, PipelineDepth: 8})
+	var wg sync.WaitGroup
+	var bad, closed atomic.Int32
+	for w := range 64 {
+		wg.Add(1)
+		go func() {
+			defer wg.Done()
+			for i := range 200 {
+				_, err := p.Body(context.Background(), ids[(w+i)%len(ids)], nil)
+				switch {
+				case err == nil:
+				case errors.Is(err, ErrPoolClosed) && !errors.Is(err, net.ErrClosed):
+					closed.Add(1)
+					return
+				default:
+					bad.Add(1)
+					t.Errorf("request met %v after the pool was closed", err)
+					return
+				}
+			}
+		}()
+	}
+	time.Sleep(40 * time.Millisecond)
+	_ = p.Close()
+	wg.Wait()
+	if closed.Load() == 0 {
+		t.Fatal("nothing was in flight when the pool closed; the test proved nothing")
+	}
+	if n := p.Stats().Errors; n != 0 || bad.Load() != 0 {
+		t.Fatalf("errors counted = %d, bad = %d, want 0", n, bad.Load())
+	}
+}
+
+// TestPipeliningFallbackOnScatteredResets: a server that resets pipelined
+// connections now and then, with good replies in between, still gets
+// pipelining switched off; one reset, or resets at the same instant, do not.
+// Fails if: scattered resets never reach the fallback, or a burst counts as
+// several.
+func TestPipeliningFallbackOnScatteredResets(t *testing.T) {
+	p := &Pool{}
+	t0 := time.Unix(1_700_000_000, 0)
+	if p.windowBreak(t0) || p.windowBreak(t0.Add(100*time.Millisecond)) || p.windowBreak(t0.Add(200*time.Millisecond)) {
+		t.Fatal("a burst of resets in one moment counted as several")
+	}
+	if p.windowBreak(t0.Add(time.Minute)) {
+		t.Fatal("two moments are not enough")
+	}
+	if !p.windowBreak(t0.Add(2 * time.Minute)) {
+		t.Fatal("three resets within the window did not switch pipelining off")
+	}
+	q := &Pool{}
+	q.windowBreak(t0)
+	q.windowBreak(t0.Add(time.Minute))
+	if q.windowBreak(t0.Add(resetBreakWindow + 2*time.Minute)) {
+		t.Fatal("resets outside the window added up")
+	}
+}
+
+// TestPipeliningFallbackKeepsEndpointUp: a server that resets pipelined
+// connections lowers that endpoint to depth 1 with the evidence, without any
+// failure counted, endpoint down event or error; a server that takes pipelining
+// keeps its depth; after the retest time the configured depth is tried again.
+// Fails if: a reset counts as a failure, the endpoint goes down, or the depth
+// stays lowered for good.
+func TestPipeliningFallbackKeepsEndpointUp(t *testing.T) {
+	arts, ids := testArticles(40)
+	bad := nntptest.NewServer(t, nntptest.Options{Articles: arts, NoPipelining: true})
+	good := nntptest.NewServer(t, nntptest.Options{Articles: arts, Latency: 2 * time.Millisecond})
+	var evs atomic.Int32
+	set := NewEndpointSet(EndpointOptions{
+		Base: baseCfg(), MaxConns: 2, PipelineDepth: 8, Mode: ModeBalance,
+		Endpoints: []Endpoint{serverEndpoint(bad, "us", "US"), serverEndpoint(good, "eu", "EU")},
+		OnEvent:   func(EndpointEvent) { evs.Add(1) },
+	})
+	defer func() { _ = set.Close() }()
+	var wg sync.WaitGroup
+	var failed atomic.Int32
+	for w := range 16 {
+		wg.Add(1)
+		go func() {
+			defer wg.Done()
+			for i := range 60 {
+				for try := 0; ; try++ {
+					_, err := set.Body(context.Background(), ids[(w+i)%len(ids)], nil)
+					if err == nil {
+						break
+					}
+					if !IsOwnClose(err) || try > 20 {
+						failed.Add(1)
+						t.Errorf("request failed: %v", err)
+						return
+					}
+				}
+			}
+		}()
+	}
+	wg.Wait()
+	st := set.Endpoints()
+	if failed.Load() != 0 || evs.Load() != 0 || !st[0].Healthy || st[0].Failed != 0 || st[1].Failed != 0 {
+		t.Fatalf("failed %d, events %d, endpoints %+v", failed.Load(), evs.Load(), st)
+	}
+	if st[0].PipelineConfigured != 8 || st[0].PipelineDepth != 1 || st[0].PipelineReason == "" {
+		t.Fatalf("resetting endpoint: depth %d of %d, reason %q", st[0].PipelineDepth, st[0].PipelineConfigured, st[0].PipelineReason)
+	}
+	if st[1].PipelineDepth != 8 || st[1].PipelineReason != "" {
+		t.Fatalf("good endpoint: depth %d, reason %q, want 8 and none", st[1].PipelineDepth, st[1].PipelineReason)
+	}
+	if n := set.Stats().Errors; n != 0 {
+		t.Fatalf("pool errors = %d, want 0", n)
+	}
+
+	// The retest: past the retest time the configured depth is back.
+	p := set.eps[0].pool
+	p.retestAt.Store(time.Now().Add(-time.Second).UnixNano())
+	p.retestPipelining()
+	if s := p.Stats(); s.PipelineDepth != 8 || s.PipelineReason != "" {
+		t.Fatalf("after the retest time: depth %d, reason %q", s.PipelineDepth, s.PipelineReason)
+	}
 }

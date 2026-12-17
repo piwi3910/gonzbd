@@ -89,3 +89,34 @@ func TestConnectionTestReportsFamilyAndProxy(t *testing.T) {
 		t.Fatalf("the proxy password is in the result: %s", b)
 	}
 }
+
+// TestConnectionTestReportsPipelining fails if "Test connection" does not say
+// whether the server takes pipelined requests, with the depth it would use.
+func TestConnectionTestReportsPipelining(t *testing.T) {
+	ctx := context.Background()
+	for _, tc := range []struct {
+		name      string
+		no        bool
+		supported bool
+		used      int
+		summary   string
+	}{
+		{"supported", false, true, 8, "Pipelining: supported (depth used: 8)"},
+		{"not supported", true, false, 1, "Pipelining: not supported (depth used: 1)"},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			srv := nntptest.NewServer(t, nntptest.Options{NoPipelining: tc.no})
+			host, port := hostPort(t, srv.Addr())
+			r := Test(ctx, Server{Host: host, Port: port, PipelineDepth: 8})
+			p := r.Pipelining
+			if !r.OK || p == nil || p.Supported != tc.supported || p.DepthUsed != tc.used || p.Configured != 8 || p.Summary != tc.summary || p.Detail == "" {
+				t.Fatalf("result %+v, pipelining %+v", r, p)
+			}
+		})
+	}
+	srv := nntptest.NewServer(t, nntptest.Options{})
+	host, port := hostPort(t, srv.Addr())
+	if r := Test(ctx, Server{Host: host, Port: port, PipelineDepth: 1}); r.Pipelining != nil {
+		t.Fatalf("depth 1 has nothing to check, got %+v", r.Pipelining)
+	}
+}
