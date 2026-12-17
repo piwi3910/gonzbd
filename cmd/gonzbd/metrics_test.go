@@ -43,8 +43,13 @@ func serveMetrics(t *testing.T, news nntptest.Options, extraEnv ...string) (*run
 	}
 	c.do("GET", "/api/v1/auth/session", "", nil, &sess)
 	c.csrf = sess.CSRFToken
+	// Depth 1 on purpose: a connection that dies while several requests are
+	// pipelined on it is not a failed fetch (nothing is counted, the requests
+	// are re-issued: gonzbd_server_reissues_total), so with pipelining the
+	// drops below may never count as a retry. Without it each drop fails the
+	// article in flight with a transient error, which is retried and counted.
 	body := map[string]any{"name": "primary", "host": host, "port": port, "username": news.Username, "password": news.Password,
-		"max_conns": 4, "pipeline_depth": 2, "enabled": true, "role": "primary"}
+		"max_conns": 4, "pipeline_depth": 1, "enabled": true, "role": "primary"}
 	if code := c.json("POST", "/api/v1/servers", body, nil); code != http.StatusCreated && code != http.StatusOK {
 		t.Fatalf("create server = %d", code)
 	}
@@ -132,9 +137,7 @@ func TestMetricsCoverage(t *testing.T) {
 	if s.DecodedBytesTotal < 1_800_000 || s.NetworkBytesTotal < s.DecodedBytesTotal/2 {
 		t.Errorf("summary totals: decoded %v network %v", s.DecodedBytesTotal, s.NetworkBytesTotal)
 	}
-	// The configured pipeline depth (2) is a ceiling: the pool lowers it
-	// after the connection drops this test injects, so 1 is also correct.
-	if len(s.Servers) != 1 || s.Servers[0].Name != "primary" || s.Servers[0].PipelineDepth < 1 || s.Servers[0].PipelineDepth > 2 || s.Servers[0].ConnCeiling != 4 {
+	if len(s.Servers) != 1 || s.Servers[0].Name != "primary" || s.Servers[0].PipelineDepth != 1 || s.Servers[0].ConnCeiling != 4 {
 		t.Errorf("server summary = %+v", s.Servers)
 	}
 	if s.Servers[0].ArticlesMissing < 2 || s.Articles.Retries < 1 {
