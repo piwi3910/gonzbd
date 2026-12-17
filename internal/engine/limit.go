@@ -160,6 +160,10 @@ func (l *limiter) refillLocked(now time.Time) {
 	l.last = now
 }
 
+// limitWaitNs is the time callers waited for a limiter, summed over all
+// limiters; the tuner differences it (Pressure.LimitWaitNanos).
+var limitWaitNs atomic.Int64
+
 // take charges n bytes and blocks until the bucket is out of debt.
 func (l *limiter) take(ctx context.Context, n int64) error {
 	l.mu.Lock()
@@ -186,6 +190,7 @@ func (l *limiter) take(ctx context.Context, n int64) error {
 		t := time.NewTimer(max(wait, time.Millisecond))
 		select {
 		case <-t.C:
+			limitWaitNs.Add(int64(max(wait, time.Millisecond)))
 		case <-ctx.Done():
 			t.Stop()
 			return ctx.Err()

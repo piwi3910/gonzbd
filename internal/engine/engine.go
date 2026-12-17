@@ -290,6 +290,9 @@ type Engine struct {
 	o   Options
 	log *slog.Logger
 
+	stallNs   atomic.Int64 // writer time held in throttleDirty (Pressure.StallNanos)
+	runEvents atomic.Int64 // job runs started plus ended (Pressure.RunEvents)
+
 	lim    *limiter
 	caps   categoryCaps // per-category speed caps (GONZBD-137)
 	scopes scopeState   // schedule rules scoped to categories (GONZBD-144)
