@@ -160,10 +160,12 @@ func Workers(s *worker.Supervisor) metrics.Collector {
 				metrics.Sample{Labels: metrics.Labels("kind", k.Kind, "result", "failed"), Value: float64(k.Failures)})
 			secs.Samples = append(secs.Samples, metrics.Sample{Labels: kind, Value: k.Seconds})
 		}
+		live := metrics.Family{Name: metrics.NameWorkersLive, Help: "Worker processes running now (counted as processes, so one that outlived its job shows).", Kind: metrics.KindGauge,
+			Samples: []metrics.Sample{{Value: float64(s.LiveCount())}}}
 		if len(active.Samples) == 0 {
-			return nil
+			return []metrics.Family{live}
 		}
-		return []metrics.Family{active, limit, runs, secs}
+		return []metrics.Family{active, limit, runs, secs, live}
 	})
 }
 

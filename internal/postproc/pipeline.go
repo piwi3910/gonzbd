@@ -153,7 +153,7 @@ type Pipeline struct {
 	log *slog.Logger
 
 	mu      sync.Mutex
-	running map[string]context.CancelFunc
+	running map[string]*run
 	paused  bool
 	resume  chan struct{} // closed when unpaused; replaced on pause
 	// heldCats are the categories a schedule rule scoped to them keeps from
@@ -177,7 +177,7 @@ func New(o Options) *Pipeline {
 	if l == nil {
 		l = slog.New(slog.NewTextHandler(io.Discard, nil))
 	}
-	return &Pipeline{o: o, log: l, running: map[string]context.CancelFunc{}, changed: make(chan struct{})}
+	return &Pipeline{o: o, log: l, running: map[string]*run{}, changed: make(chan struct{})}
 }
 
 // Supervisor returns the supervisor the pipeline was configured with, for
@@ -264,11 +264,45 @@ func (p *Pipeline) waitUnpaused(ctx context.Context, category string) error {
 // reports whether the job was running. The job's state is left to the caller.
 func (p *Pipeline) Cancel(jobID string) bool {
 	p.mu.Lock()
-	cancel, ok := p.running[jobID]
+	r, ok := p.running[jobID]
 	p.mu.Unlock()
 	if ok {
-		cancel()
+		r.cancel()
 	}
+	return ok
+}
+
+// run is a Process in progress; done closes when it has returned, which is
+// after its worker's process group was killed and reaped.
+type run struct {
+	cancel context.CancelFunc
+	done   chan struct{}
+}
+
+// WaitStopped blocks until no Process of the job is running (at once when
+// none is) or ctx ends. Cancel then WaitStopped is how a caller makes sure the
+// job's worker is gone before it removes the files the worker reads.
+func (p *Pipeline) WaitStopped(ctx context.Context, jobID string) error {
+	for {
+		p.mu.Lock()
+		r, ok := p.running[jobID]
+		p.mu.Unlock()
+		if !ok {
+			return nil
+		}
+		select {
+		case <-r.done:
+		case <-ctx.Done():
+			return ctx.Err()
+		}
+	}
+}
+
+// Running reports whether a Process of the job is running.
+func (p *Pipeline) Running(jobID string) bool {
+	p.mu.Lock()
+	defer p.mu.Unlock()
+	_, ok := p.running[jobID]
 	return ok
 }
 
@@ -315,12 +349,14 @@ func (p *Pipeline) Process(ctx context.Context, jobID string) error {
 		p.mu.Unlock()
 		return ErrBusy
 	}
-	p.running[jobID] = cancel
+	r := &run{cancel: cancel, done: make(chan struct{})}
+	p.running[jobID] = r
 	p.mu.Unlock()
 	defer func() {
 		p.mu.Lock()
 		delete(p.running, jobID)
 		p.mu.Unlock()
+		close(r.done)
 	}()
 
 	j, err := p.o.Jobs.Get(ctx, jobID)

@@ -93,6 +93,9 @@ type Manager struct {
 	log  *slog.Logger
 	slot chan struct{}
 
+	base     context.Context // parent of every job's context; Stop cancels it
+	stopBase context.CancelFunc
+
 	mu       sync.Mutex
 	jobs     map[string]*job
 	awaiting map[string]string // jobs whose own file names show no archive: password, until the PAR2 set names the files
@@ -108,7 +111,25 @@ func New(o Options) *Manager {
 	if n <= 0 {
 		n = DefaultMaxConcurrent
 	}
-	return &Manager{o: o, log: l, slot: make(chan struct{}, n), jobs: map[string]*job{}, awaiting: map[string]string{}}
+	base, stop := context.WithCancel(context.Background())
+	return &Manager{o: o, log: l, slot: make(chan struct{}, n), base: base, stopBase: stop, jobs: map[string]*job{}, awaiting: map[string]string{}}
+}
+
+// Stop ends every direct unpack and waits for its workers to be gone, for
+// shutdown. Nothing starts afterwards. The jobs stay registered, so a stage
+// that waits for them gets its answer (no direct unpack result) and stops with
+// its own context.
+func (m *Manager) Stop() {
+	m.stopBase()
+	m.mu.Lock()
+	ids := make([]string, 0, len(m.jobs))
+	for id := range m.jobs {
+		ids = append(ids, id)
+	}
+	m.mu.Unlock()
+	for _, id := range ids {
+		m.stop(id, false)
+	}
 }
 
 type job struct {
@@ -224,7 +245,7 @@ func (m *Manager) start(jobID string, files []string, password string, named boo
 	if _, ok := m.jobs[jobID]; ok {
 		return
 	}
-	ctx, cancel := context.WithCancel(context.Background())
+	ctx, cancel := context.WithCancel(m.base)
 	j := &job{
 		id: jobID, password: password, otherArchives: other, named: named,
 		ctx: ctx, cancel: cancel,
@@ -344,6 +365,9 @@ func (m *Manager) run(j *job, s *set, first string) {
 	_ = os.RemoveAll(s.staging) // stale output of an earlier attempt
 	res, err := m.o.Supervisor.Run(j.ctx, worker.Task{
 		Kind: "extract",
+		// Direct unpack runs while the job downloads and, when the download
+		// ends first, while the extract stage waits for it.
+		JobID: j.id, JobStates: []string{"downloading", "waiting_for_space", "paused", "queued", "verifying", "repairing", "extracting"},
 		Payload: extractTask{
 			Archive: first, Dest: s.staging, Password: j.password, Direct: true,
 		},

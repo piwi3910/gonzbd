@@ -202,15 +202,16 @@ without it the process figures remain and `gonzbd_cgroup_present` is 0.
 
 ### Post-processing
 
-| Metric                                  | Type      | Meaning                                                                   |
-| --------------------------------------- | --------- | ------------------------------------------------------------------------- |
-| `gonzbd_stage_duration_seconds{stage}`  | histogram | Duration of one stage attempt: `verify`, `repair`, `extract`, `finalize`. |
-| `gonzbd_stage_runs_total{stage,result}` | counter   | Attempts by `ok` / `failed`.                                              |
-| `gonzbd_job_total_seconds`              | histogram | Job creation to completion (queue wait, download and post-processing).    |
-| `gonzbd_worker_active{kind}`            | gauge     | Worker subprocesses running (`repair`, `extract`).                        |
-| `gonzbd_worker_limit{kind}`             | gauge     | Configured concurrency (0 = unlimited).                                   |
-| `gonzbd_worker_runs_total{kind,result}` | counter   | Finished worker tasks.                                                    |
-| `gonzbd_worker_seconds_total{kind}`     | counter   | Wall time of finished worker tasks.                                       |
+| Metric                                  | Type      | Meaning                                                                                   |
+| --------------------------------------- | --------- | ----------------------------------------------------------------------------------------- |
+| `gonzbd_stage_duration_seconds{stage}`  | histogram | Duration of one stage attempt: `verify`, `repair`, `extract`, `finalize`.                 |
+| `gonzbd_stage_runs_total{stage,result}` | counter   | Attempts by `ok` / `failed`.                                                              |
+| `gonzbd_job_total_seconds`              | histogram | Job creation to completion (queue wait, download and post-processing).                    |
+| `gonzbd_worker_active{kind}`            | gauge     | Worker subprocesses running (`repair`, `extract`).                                        |
+| `gonzbd_workers_live`                   | gauge     | Worker processes running now, counted as processes: one that outlived its job shows here. |
+| `gonzbd_worker_limit{kind}`             | gauge     | Configured concurrency (0 = unlimited).                                                   |
+| `gonzbd_worker_runs_total{kind,result}` | counter   | Finished worker tasks.                                                                    |
+| `gonzbd_worker_seconds_total{kind}`     | counter   | Wall time of finished worker tasks.                                                       |
 
 ### API and live updates
 

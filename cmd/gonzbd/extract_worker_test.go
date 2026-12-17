@@ -23,6 +23,7 @@ import (
 func TestMain(m *testing.M) {
 	if os.Getenv("GONZBD_TEST_AS_GONZBD") == "1" {
 		installSlowWorker()
+		holdExtractWorker()
 		if d, err := time.ParseDuration(os.Getenv("GONZBD_TEST_WORKER_DELAY")); err == nil {
 			time.Sleep(d)
 		}

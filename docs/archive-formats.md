@@ -199,6 +199,11 @@ supported.
 - **One archive at a time.** UnRAR keeps parser state in globals, so the
   `unrar` package serializes archives with a process-wide lock. Cancellation
   (`ctx`) is honored between data chunks and entries.
+- **Progress of a RAR set.** The extract stage reports progress by volume bytes:
+  each volume UnRAR moves past counts as consumed, plus what the entries since
+  the last volume change added. A single entry that spans many volumes (an ISO or
+  a BDMV image in a big set) therefore advances volume by volume instead of
+  staying at zero until the file ends.
 - **Multi-volume and direct unpack.** When UnRAR needs a volume it cannot find
   at the expected path, it calls `Options.NextVolume(name)`, which may block
   until the part has been downloaded and returns the path to use. The default

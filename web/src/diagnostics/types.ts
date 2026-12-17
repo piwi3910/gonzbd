@@ -28,6 +28,8 @@ export interface LocalSummary {
 export interface ProcessSummary {
   cpu_percent: number;
   worker_cpu_percent: number;
+  /** Worker processes running now (absent from older servers). */
+  workers_live?: number;
   cpu_cores: number;
   resident_bytes: number;
   go_bytes: number;

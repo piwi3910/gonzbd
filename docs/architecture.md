@@ -178,7 +178,15 @@ limit on concurrent tasks per kind (`repair_workers`, `extract_workers`, see
 [Operations](operations.md)). On cancel the group gets SIGTERM and, after a
 grace period of 5 seconds, SIGKILL; on Linux the kernel also kills a worker
 when its supervisor dies (`Pdeathsig`), so a crash of the main process leaves no
-orphan. A worker that crashes is retried by the post-processing pipeline (three
+orphan. Cancelling or deleting a job stops its post-processing and its direct
+unpack and waits until their worker process groups are gone before the job's
+files are removed, so the request returns with no worker left. As a safety net
+the supervisor checks every 15 seconds that each running worker's job still
+exists and is in the stage the worker belongs to; a worker that fails the check
+twice in a row is killed (SIGTERM, then SIGKILL) with a warning in the log. The
+number of worker processes is exported as `gonzbd_workers_live` and shown on the
+Dashboard as "Workers busy", so a worker that outlived its job is visible. A
+worker that crashes is retried by the post-processing pipeline (three
 attempts by default) with its log kept for each attempt. Direct unpack
 (`internal/directunpack`) starts the extract worker while the download still
 runs and feeds it the later volumes of a RAR set as they complete; when

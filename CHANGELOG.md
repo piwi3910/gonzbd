@@ -6,6 +6,16 @@ All notable changes to gonzbd are recorded here. The format follows
 
 ## [Unreleased]
 
+### Added
+
+- `gonzbd_workers_live`, the number of worker processes running now, and `workers_live` in the process part of the live metrics summary. The Dashboard's "Workers busy" counts these processes, not the jobs in repair or extract, so a worker that outlived its job shows.
+
+### Fixed
+
+- Deleting or cancelling a job no longer leaves its extract or repair worker running. The cancel and delete paths (native API, bulk cancel, SABnzbd queue and history delete) now stop the job's post-processing and direct unpack and wait until the worker's process group is gone (SIGTERM, SIGKILL after the grace period) before the job's files are removed. A supervisor check every 15 seconds kills, with a warning in the log, any worker whose job no longer exists or is no longer in the stage the worker belongs to.
+- Direct unpack workers are now stopped when gonzbd shuts down (they were only stopped by a cancel of their job).
+- The progress of an extraction of a multi-volume RAR set with one large file (an ISO inside the set) stayed at 0 until the file was done; it now follows the volumes consumed.
+
 ## [0.13.0] - 2026-12-17
 
 ### Added

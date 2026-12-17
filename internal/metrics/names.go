@@ -54,6 +54,7 @@ const (
 	NameStageRuns     = "gonzbd_stage_runs_total"       // labels stage, result
 	NameJobTotal      = "gonzbd_job_total_seconds"      // creation to completion
 	NameWorkerActive  = "gonzbd_worker_active"          // label kind
+	NameWorkersLive   = "gonzbd_workers_live"           // worker processes running now
 	NameWorkerLimit   = "gonzbd_worker_limit"
 	NameWorkerRuns    = "gonzbd_worker_runs_total" // labels kind, result
 	NameWorkerSeconds = "gonzbd_worker_seconds_total"
