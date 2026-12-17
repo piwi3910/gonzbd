@@ -23,7 +23,7 @@ var (
 	Themes     = []string{"system", "light", "dark"}
 	Densities  = []string{"comfortable", "compact"}
 	SpeedUnits = []string{"bytes", "bits"}
-	TimeRanges = []string{"15m", "1h", "6h", "24h", "7d"}
+	TimeRanges = []string{"15m", "1h", "6h", "24h", "7d", "30d"}
 	Widths     = []string{"s", "m", "l"}
 )
 

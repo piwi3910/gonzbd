@@ -40,8 +40,6 @@ import { PageHead } from "../shell/PageHead.tsx";
 import { EmptyQueue, LoadingBlock } from "../states/States.tsx";
 import {
   RANGES,
-  rangeSeconds,
-  RING_SECONDS,
   useCompletedToday,
   usePostJobs,
   useRecent,
@@ -60,6 +58,7 @@ import {
 } from "./ExtraCards.tsx";
 import { PostProcessingCard } from "./PostProcessingCard.tsx";
 import { ServersCard } from "./ServersCard.tsx";
+import { ServerVolume } from "./ServerVolume.tsx";
 import { incompleteVolume, StorageCard } from "./StorageCard.tsx";
 import { PluginPanels } from "../plugins/PluginPanels.tsx";
 import "./dashboard.css";
@@ -93,6 +92,12 @@ const TABS = (): { id: string; label: string; groups: StateGroup[] }[] => [
 
 const hhmm = formatClock;
 
+/** An axis label: the time of day for a window of a day or less, the date and hour beyond. */
+const axisLabel = (d: Date, windowSeconds: number) =>
+  windowSeconds <= 86400
+    ? hhmm(d)
+    : `${d.toLocaleDateString(undefined, { day: "numeric", month: "short" })} ${hhmm(d)}`;
+
 function split(text: string): [string, string] {
   const i = text.lastIndexOf(" ");
   return [text.slice(0, i), text.slice(i + 1)];
@@ -103,15 +108,19 @@ const stepLabel = (s: number) =>
     ? t("dashboard.dashboard.step.s", { n: s })
     : s < 3600
       ? t("dashboard.dashboard.step.min", { n: Math.round(s / 60) })
-      : t("dashboard.dashboard.step.h", { n: Math.round(s / 3600) });
+      : s < 86400
+        ? t("dashboard.dashboard.step.h", { n: Math.round(s / 3600) })
+        : t("dashboard.dashboard.step.d", { n: Math.round(s / 86400) });
 
 /** "last 15 min", "last 6 h": the picker's value ("15m", "6h") in words. */
 const lastText = (value: string) => {
-  const m = /^(\d+)([mh])$/.exec(value);
+  const m = /^(\d+)([mhd])$/.exec(value);
   const n = Number(m?.[1] ?? 1);
   return m?.[2] === "m"
     ? t("dashboard.dashboard.last.min", { n })
-    : t("dashboard.dashboard.last.h", { n });
+    : m?.[2] === "d"
+      ? t("dashboard.dashboard.last.d", { n })
+      : t("dashboard.dashboard.last.h", { n });
 };
 
 /** A column padded to n points. A gap (the app was not running) stays null, so the chart breaks the line there instead of dropping to zero. */
@@ -222,26 +231,29 @@ export function Dashboard() {
   const avg = sampled.length
     ? sampled.reduce((a, b) => a + b, 0) / sampled.length
     : 0;
-  const downloaded = (
-    (series?.decoded_bytes_per_sec ?? []).filter(
-      (v) => typeof v === "number",
-    ) as number[]
-  ).reduce((a, b) => a + b * (series?.step_seconds ?? 0), 0);
-  const win = series?.window_seconds ?? rangeSeconds(range);
+  // The exact byte total of the window when the server sends it; the rates
+  // times the step otherwise.
+  const downloaded =
+    series?.decoded_bytes_total ??
+    (
+      (series?.decoded_bytes_per_sec ?? []).filter(
+        (v) => typeof v === "number",
+      ) as number[]
+    ).reduce((a, b) => a + b * (series?.step_seconds ?? 0), 0);
   const labels = series
     ? [0, 1, 2, 3, 4].map((i) =>
-        hhmm(
+        axisLabel(
           new Date(
             new Date(series.start).getTime() +
               (series.window_seconds * 1000 * i) / 4,
           ),
+          series.window_seconds,
         ),
       )
     : [];
-  const clamped = range === "7d";
-  const rangeText = clamped
-    ? t("dashboard.dashboard.range.clamped")
-    : lastText(RANGES.find((r) => r.value === range)?.value ?? range);
+  const rangeText = lastText(
+    RANGES.find((r) => r.value === range)?.value ?? range,
+  );
 
   // ---- storage alert ----
   const sv = info?.volumes.find((v) => v.roles.includes("incomplete"));
@@ -497,10 +509,8 @@ export function Dashboard() {
             <b className="gz-mono">{formatBytes(downloaded)}</b>
           </span>
           <Bottleneck />
-          {clamped && win >= RING_SECONDS && (
-            <span>{t("dashboard.dashboard.kept24")}</span>
-          )}
         </div>
+        <ServerVolume range={range} />
       </section>
     ),
     servers: () => <ServersCard />,

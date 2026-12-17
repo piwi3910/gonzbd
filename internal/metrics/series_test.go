@@ -12,12 +12,12 @@ import (
 
 func seriesSummary(at time.Time, net float64) *Summary {
 	return &Summary{
-		Time: at, NetworkBytesPerSec: net, DecodedBytesPerSec: net * 0.9,
+		Time: at, IntervalSeconds: 2, NetworkBytesPerSec: net, DecodedBytesPerSec: net * 0.9,
 		Process: ProcessSummary{CPUPercent: 12, ResidentBytes: 1 << 28},
 		Local:   LocalSummary{WriteBacklogBytes: 4096},
 		Servers: []ServerSummary{
-			{ID: "a", NetworkBytesPerSec: net / 2, DecodedBytesPerSec: net / 2, ActiveConns: 4, LatencyMs: 30},
-			{ID: "b", NetworkBytesPerSec: net / 2, DecodedBytesPerSec: net / 2, ActiveConns: 6, LatencyMs: 50},
+			{ID: "a", NetworkBytesPerSec: net / 2, DecodedBytesPerSec: net * 0.45, ActiveConns: 4, LatencyMs: 30},
+			{ID: "b", NetworkBytesPerSec: net / 2, DecodedBytesPerSec: net * 0.45, ActiveConns: 6, LatencyMs: 50},
 		},
 	}
 }
@@ -27,7 +27,8 @@ func TestSeriesRingBounded(t *testing.T) {
 	// than 24 hours, or if a removed server's series is never released.
 	s := NewSeries()
 	g, per := s.Bytes()
-	if g != 7*SeriesSlots*4 || per != 4*SeriesSlots*4 {
+	all := SeriesSlots + 7*24*60 + 31*24*6
+	if g != 9*all*4 || per != 6*all*4 {
 		t.Fatalf("memory per ring: %d, %d", g, per)
 	}
 	t0 := time.Unix(1_700_000_000, 0)
@@ -35,8 +36,8 @@ func TestSeriesRingBounded(t *testing.T) {
 	for i := 0; i < 3*24*3600/2; i++ {
 		s.Observe(seriesSummary(t0.Add(time.Duration(i)*2*time.Second), 1000))
 	}
-	if len(s.global.data) != 7*SeriesSlots || len(s.servers) != 2 || len(s.servers["a"].data) != 4*SeriesSlots {
-		t.Fatalf("ring sizes changed: global %d, servers %d", len(s.global.data), len(s.servers))
+	if len(s.global.r[0].data) != 9*SeriesSlots || len(s.servers) != 2 || len(s.servers["a"].r[0].data) != 6*SeriesSlots {
+		t.Fatalf("ring sizes changed: global %d, servers %d", len(s.global.r[0].data), len(s.servers))
 	}
 	res, err := s.Query(24*time.Hour, time.Hour, "")
 	if err != nil {
@@ -50,8 +51,8 @@ func TestSeriesRingBounded(t *testing.T) {
 			t.Fatalf("bucket %d = %v, want 1000 (a day is still covered after three)", i, v)
 		}
 	}
-	if _, err := s.Query(25*time.Hour, time.Hour, ""); err == nil {
-		t.Fatal("a window over 24h must be refused")
+	if _, err := s.Query(32*24*time.Hour, time.Hour, ""); err == nil {
+		t.Fatal("a window over 31d must be refused")
 	}
 	// Server "b" disappears; after a full window it is released.
 	only := func(at time.Time) *Summary {
@@ -59,8 +60,8 @@ func TestSeriesRingBounded(t *testing.T) {
 		x.Servers = x.Servers[:1]
 		return x
 	}
-	end := t0.Add(3 * 24 * time.Hour)
-	for i := 0; i < 24*3600/2+10; i++ {
+	end := t0.Add(40 * 24 * time.Hour)
+	for i := 0; i < 100; i++ {
 		s.Observe(only(end.Add(time.Duration(i) * 2 * time.Second)))
 	}
 	if _, ok := s.servers["b"]; ok || len(s.servers) != 1 {
@@ -122,7 +123,7 @@ func TestSeriesHandler(t *testing.T) {
 			t.Fatalf("%+v %v", r, err)
 		}
 	}
-	for q, code := range map[string]int{"?window=x": 400, "?window=48h": 400, "?window=1h&step=nope": 400, "?server=zzz": 404, "": 200} {
+	for q, code := range map[string]int{"?window=x": 400, "?window=800h": 400, "?window=1h&step=nope": 400, "?server=zzz": 404, "": 200} {
 		if rec := get(q); rec.Code != code {
 			t.Errorf("%q: %d, want %d", q, rec.Code, code)
 		}

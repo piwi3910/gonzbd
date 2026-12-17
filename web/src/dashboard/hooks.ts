@@ -10,65 +10,36 @@ import type {
   StorageInfo,
 } from "../api/types.ts";
 import { useLive } from "../events/useEventStream.ts";
-import { t } from "../i18n/index.ts";
 import { fetchQueueList, fetchStatus } from "../queue/actions.ts";
+import { useSeriesFeed } from "./liveSeries.ts";
 import { POST_STATES } from "../queue/model.ts";
 
-/** Time ranges of the dashboard; the telemetry ring keeps 24 h, so 7d is clamped to it. */
+/** Time ranges of the dashboard; the history keeps 31 days in three resolutions. */
 export const RANGES = [
   { value: "15m", seconds: 900 },
   { value: "1h", seconds: 3600 },
   { value: "6h", seconds: 6 * 3600 },
   { value: "24h", seconds: 24 * 3600 },
   { value: "7d", seconds: 7 * 24 * 3600 },
+  { value: "30d", seconds: 30 * 24 * 3600 },
 ];
-export const RING_SECONDS = 24 * 3600;
 
 export const rangeSeconds = (v: string) =>
-  Math.min(RING_SECONDS, RANGES.find((r) => r.value === v)?.seconds ?? 3600);
+  RANGES.find((r) => r.value === v)?.seconds ?? 3600;
 
 /** About 60 buckets, in whole multiples of the sampler's 10 s slots. */
 export const stepFor = (windowSeconds: number) =>
   Math.max(10, Math.ceil(windowSeconds / 60 / 10) * 10);
 
-const SERIES_POLL_MS = 15000;
 const STORAGE_POLL_MS = 30000;
 const POST_POLL_MS = 5000;
 
-/** The throughput series of the chosen range, refreshed every few seconds. */
+/** The throughput series of the chosen range, kept current (see liveSeries.ts). */
 export function useSeries(range: string): {
   series: MetricsSeries | null;
   error: string;
 } {
-  const live = useLive();
-  const [series, setSeries] = useState<MetricsSeries | null>(null);
-  const [error, setError] = useState("");
-  const win = rangeSeconds(range);
-  useEffect(() => {
-    let alive = true;
-    const load = () =>
-      api<MetricsSeries>(
-        `/api/v1/metrics/series?window=${win}s&step=${stepFor(win)}s`,
-      ).then(
-        (s) => {
-          if (!alive) return;
-          setSeries(s);
-          setError("");
-        },
-        (e: unknown) =>
-          alive &&
-          setError(
-            e instanceof Error ? e.message : t("dashboard.hooks.chartError"),
-          ),
-      );
-    void load();
-    const timer = setInterval(() => void load(), SERIES_POLL_MS);
-    return () => {
-      alive = false;
-      clearInterval(timer);
-    };
-  }, [win, live.refetchTick]);
-  return { series, error };
+  return useSeriesFeed(rangeSeconds(range));
 }
 
 /** Volumes, their projected need and the free-space forecast. */

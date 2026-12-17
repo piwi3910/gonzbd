@@ -5266,21 +5266,27 @@ paths:
       x-required-scope: read
       summary: Short history of the telemetry for charts (GONZBD-127)
       description: >
-        The last window of the metrics, averaged into steps. The sampler's
-        samples are kept in memory in 10-second slots for 24 hours (a restart
-        starts the history empty); this endpoint downsamples them to step,
-        which is rounded up to a multiple of 10 seconds. The columns are
-        parallel arrays of "points" values, one per step starting at "start";
-        a stretch without samples is null. Without server the global columns
-        are returned (network and decoded bytes per second, connections, CPU
-        percent, resident memory, write backlog); with server=<id> that
-        server's network and decoded bytes per second, connections and mean
-        request latency.
+        The last window of the metrics, averaged into steps. The history is
+        kept in three tiers, in the database, so a restart keeps it (the time
+        the process was down is a gap): 10-second slots for 24 hours, 1-minute
+        slots for 7 days and 10-minute slots for 31 days. The finest tier that
+        covers the window answers, and step is rounded up to a multiple of that
+        tier's slot (sample_interval_seconds is the slot width used). Every
+        channel is a mean over a slot, a coarser slot is the mean of the finer
+        ones, so a peak is not kept. The columns are parallel arrays of
+        "points" values, one per step starting at "start"; a stretch without
+        samples is null. Without server the global columns are returned
+        (network and decoded bytes per second, connections, CPU percent,
+        resident memory, write backlog); with server=<id> that server's network
+        and decoded bytes per second, connections and mean request latency.
+        decoded_bytes and network_bytes are the bytes of each step (a sum of
+        exact per-slot byte counters, not a rate times the step), with their
+        totals over the window; a gap counts as zero bytes.
       parameters:
         - name: window
           in: query
-          description: Go duration, at most 24h.
-          schema: { type: string, default: 1h, example: 1h }
+          description: Go duration, at most 744h (31 days).
+          schema: { type: string, default: 1h, example: 168h }
         - name: step
           in: query
           description: Go duration, at least 10s; default is about window/120.
@@ -5297,6 +5303,34 @@ paths:
               schema: { $ref: "#/components/schemas/MetricsSeries" }
         "400": { $ref: "#/components/responses/Error" }
         "404": { $ref: "#/components/responses/Error" }
+  /api/v1/metrics/series/servers:
+    get:
+      x-required-scope: read
+      summary: Downloaded bytes per server over a window
+      description: >
+        The bytes every server downloaded in each step of the window, from the
+        same tiers and with the same window and step rules as
+        /api/v1/metrics/series. Decoded bytes are what was actually downloaded
+        (the article data after decoding), network bytes are what crossed the
+        wire. The totals are sums of exact per-slot byte counters; a gap (the
+        process was down) counts as zero. The top-level decoded_bytes and
+        network_bytes are the global figures to compare the servers' sum with.
+      parameters:
+        - name: window
+          in: query
+          description: Go duration, at most 744h (31 days).
+          schema: { type: string, default: 1h, example: 168h }
+        - name: step
+          in: query
+          description: Go duration, at least 10s; default is about window/120.
+          schema: { type: string, example: 1h }
+      responses:
+        "200":
+          description: The bytes per server.
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/MetricsSeriesServers" }
+        "400": { $ref: "#/components/responses/Error" }
   /api/v1/events:
     get:
       x-required-scope: read
@@ -10028,7 +10062,8 @@ components:
             (job explanations, failure reasons) stays English. Additive
             (GONZBD-192); a client that does not send it keeps the stored
             value.
-        time_range: { type: string, enum: ["15m", "1h", "6h", "24h", "7d"] }
+        time_range:
+          { type: string, enum: ["15m", "1h", "6h", "24h", "7d", "30d"] }
         show_resources:
           type: boolean
           description: >-
@@ -10094,7 +10129,8 @@ components:
             (job explanations, failure reasons) stays English. Additive
             (GONZBD-192); a client that does not send it keeps the stored
             value.
-        time_range: { type: string, enum: ["15m", "1h", "6h", "24h", "7d"] }
+        time_range:
+          { type: string, enum: ["15m", "1h", "6h", "24h", "7d", "30d"] }
         show_resources:
           type: boolean
           description: >-
@@ -11763,6 +11799,34 @@ components:
         memory_bytes: { $ref: "#/components/schemas/SeriesColumn" }
         write_backlog_bytes: { $ref: "#/components/schemas/SeriesColumn" }
         latency_ms: { $ref: "#/components/schemas/SeriesColumn" }
+        decoded_bytes: { $ref: "#/components/schemas/SeriesColumn" }
+        network_bytes: { $ref: "#/components/schemas/SeriesColumn" }
+        decoded_bytes_total:
+          { type: number, description: Decoded bytes over the window. }
+        network_bytes_total:
+          { type: number, description: Network bytes over the window. }
+    MetricsSeriesServers:
+      type: object
+      properties:
+        start: { type: string, format: date-time }
+        window_seconds: { type: integer }
+        step_seconds: { type: integer }
+        sample_interval_seconds: { type: integer }
+        points: { type: integer }
+        servers:
+          type: array
+          items:
+            type: object
+            properties:
+              id: { type: string }
+              decoded_bytes: { $ref: "#/components/schemas/SeriesColumn" }
+              network_bytes: { $ref: "#/components/schemas/SeriesColumn" }
+              decoded_bytes_total: { type: number }
+              network_bytes_total: { type: number }
+        decoded_bytes: { $ref: "#/components/schemas/SeriesColumn" }
+        network_bytes: { $ref: "#/components/schemas/SeriesColumn" }
+        decoded_bytes_total: { type: number }
+        network_bytes_total: { type: number }
     SeriesColumn:
       type: array
       items: { type: number, nullable: true }

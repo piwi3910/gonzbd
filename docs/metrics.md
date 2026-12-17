@@ -244,31 +244,71 @@ and the write backlog. `?server=<id>` returns that
 server's network and decoded bytes per second, connections and mean request
 latency instead.
 
-The sampler's two-second samples are averaged into 10-second slots held in a
-ring of 8640 slots (24 hours). The ring is allocated once, so a sample
-allocates nothing (`BenchmarkSeriesSample`). It costs 241,920 bytes for the
-global ring and 138,240 bytes for each server (float32 per slot and channel);
-a server's ring is dropped when the server is deleted. `window` is at most 24h
-and `step` is rounded up to a multiple of 10 seconds (default about
-window/120). The columns are parallel arrays; a stretch without samples is
-`null`, not zero.
+The sampler's two-second samples are averaged into 10-second slots (tier 0,
+8640 slots, 24 hours). When a minute is complete, its six slots are averaged
+into one tier-1 slot (10080 slots, 7 days); when ten minutes are complete,
+their ten tier-1 slots are averaged into one tier-2 slot (4464 slots,
+31 days). The rollups are computed in memory from the finer tier as soon as
+their slot is complete (the first one after an upgrade backfills from what
+the finer tier holds). Every channel is a mean in every tier (rates, gauges,
+CPU, memory, backlog, latency): a peak is not kept, so a month shows the level
+of each ten-minute stretch. A slot with no sample is a gap and is skipped by
+the mean, never counted as zero. The rings are allocated once, so a sample
+allocates nothing (`BenchmarkSeriesSample`).
+
+`window` is at most 31 days (744h). The finest tier that covers the window
+answers: 10-second slots up to 24h, 1-minute slots up to 7 days, 10-minute
+slots up to 31 days. `step` is rounded up to a multiple of that tier's slot
+(default about window/120), and `sample_interval_seconds` names the slot width
+used. The columns are parallel arrays; a stretch without samples is `null`,
+not zero.
+
+Memory: a scope holds 8640 + 10080 + 4464 = 23184 slots of float32 per
+channel. The global scope has 9 channels (208,656 slots x 4 bytes, about
+835 KB) and each server 6 channels (about 557 KB). A server's rings are
+dropped when the server is deleted.
+
+#### Downloaded bytes
+
+Next to the rates, every slot carries two byte counters per scope, `decoded`
+and `network`. They are summed from each sample (rate x the sample's interval),
+not rebuilt from an averaged rate, and rolled up as sums, so the volume of a
+range is exact up to the float32 of a slot: a one-hour, 7-day and 30-day total
+agree for the same bytes. `/api/v1/metrics/series` returns `decoded_bytes`,
+`network_bytes` (the bytes of each step) and `decoded_bytes_total`,
+`network_bytes_total` (over the window). Decoded bytes are what was actually
+downloaded (the article data after decoding); network bytes are what crossed
+the wire. `GET /api/v1/metrics/series/servers?window=&step=` returns the same
+per server (and the global figures to compare), which feeds the "Downloaded per
+server" view of the Dashboard and the Servers page. A gap (gonzbd was not
+running) counts as zero bytes. The Statistics view's daily totals come from
+their own tables and are unchanged. The Dashboard picks the step of the bars by
+range: 1 minute for 1h, 5 minutes for 6h, 15 minutes for 24h, 1 hour for 7d,
+1 day for 30d.
 
 The history survives a restart or an upgrade. Once a minute, and once more
-when gonzbd stops, the main process writes the finished slots to the
-`series_slots` table (one row per scope and slot, the channels as float32) in
-one transaction that does not wait for the write-ahead log, and deletes the
-rows older than 24 hours in the same transaction. At startup, before the
-sampler runs, the last 24 hours are loaded back into the rings. The time the
-process was down is a gap (`null`, drawn as a break in the chart), never
-interpolated. A power failure can lose the last minute. The table holds at
-most 8640 rows per scope (the global one and one per server): 28 bytes of
-values for the global scope and 16 per server, so five servers are about
-52,000 rows and 3 MB. A deleted server's rows are removed with it (a database
-trigger), and the write is 6 rows per scope a minute, so the history adds no
-per-article or per-sample database work. The Statistics view reads its own
-tables and was never memory-only; the per-job server speed chart is saved with
-the job's checkpoint totals; the three-minute live strip on the Diagnostics
-page is the pushed samples kept by the browser and starts again with the page.
+when gonzbd stops, the main process writes the finished slots of every tier
+(the 10-second slots to `series_slots`, the rollups to `series_rollups`, one
+row per tier, scope and slot, the channels as float32) in one transaction that
+does not wait for the write-ahead log, and deletes the rows that left their
+tier's window (24 hours, 7 days, 31 days) in the same transaction. At startup,
+before the sampler runs, every tier is loaded back. The time the process was
+down is a gap (`null`, drawn as a break in the chart), never interpolated. A
+power failure can lose the last minute. A scope holds at most 23184 rows: 36
+bytes of values for the global scope and 24 per server, so five servers are
+about 139,000 rows and, with the keys, roughly 8 MB. A deleted server's rows
+are removed with it (a database trigger on both tables). The write is 6 slot
+rows and 1 rollup row per scope a minute, so the history adds no per-article
+or per-sample database work. The Statistics view reads its own tables and was
+never memory-only; the per-job server speed chart is saved with the job's
+checkpoint totals; the three-minute live strip on the Diagnostics page is the
+pushed samples kept by the browser and starts again with the page.
+
+The charts refetch at a pace that fits the range (every 10 seconds up to 1h,
+30 seconds up to 6h, a minute beyond), at once when the tab becomes visible or
+the window gets focus (a hidden tab's timers are throttled), and for ranges up
+to 6h the newest point follows the two-second digest of the event stream
+between fetches; the next fetch replaces it.
 
 The server stats (`GET /api/v1/servers/{id}/stats`) also carry
 `latency_p95_ms` (bucket upper bound of the pool's request latency),

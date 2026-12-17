@@ -1081,6 +1081,18 @@ export async function mockApi(
       }
       case "GET /api/v1/metrics/series":
         return json(route, metricsSeries);
+      case "GET /api/v1/metrics/series/servers":
+        return json(route, {
+          start: metricsSeries.start,
+          window_seconds: metricsSeries.window_seconds,
+          step_seconds: metricsSeries.step_seconds,
+          points: 2,
+          servers: [],
+          decoded_bytes: [],
+          network_bytes: [],
+          decoded_bytes_total: 0,
+          network_bytes_total: 0,
+        });
       case "GET /api/v1/history": {
         const only =
           url.searchParams.get("outcome") ?? url.searchParams.get("state");
