@@ -3,6 +3,8 @@
 gonzbd installs as an app (Settings, Phone and desktop app). Once it is installed it
 appears in the share sheet, so a link or an NZB file reaches Add download in one tap.
 
+The phone Dashboard shows the same download speed as the desktop top bar and the browser tab, in your speed unit (see [Which speed is which](usage.md#which-speed-is-which)).
+
 ## Share to gonzbd
 
 Share a link, a text with links or an `.nzb` file from your browser or files app and
