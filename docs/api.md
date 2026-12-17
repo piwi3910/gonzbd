@@ -159,5 +159,7 @@ and a `Link` header with `rel="successor-version"`. An incompatible redesign
 goes to `/api/v2`. The SABnzbd-compatible API stays as SABnzbd defines it and
 gets no gonzbd-only modes.
 
+The server reply summaries (`replies` of a server and of a job) carry an optional `sample` field, the request (`BODY <message-id>`) of the last error reply; it is absent for 430 and 451 replies.
+
 Probes and metrics are outside `/api/v1`: `/healthz/live`, `/healthz/ready`
 and `/metrics` ([Metrics and logs](metrics.md)).

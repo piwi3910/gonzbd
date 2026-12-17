@@ -128,6 +128,11 @@ for each backup). **Job added** (`job.added`) exists for webhooks only. Webhooks
 and web push list the same events (webhook event key `quota.low` for **Server
 quota**).
 
+**Server down** follows the server's error replies (see
+[Usage](usage.md)): a lone `500` to `BODY` is retried on the same server and
+is not counted as an error of the article, so it does not announce a server as
+failing by itself.
+
 ### Held jobs
 
 **Job held** (`job.held`) is sent when gonzbd, not you, holds one job and says why. A job you
