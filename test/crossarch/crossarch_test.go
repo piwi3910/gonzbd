@@ -156,10 +156,11 @@ func testCrashRecovery(t *testing.T, image string) {
 		ArticleSize: 100_000,
 	})
 	total := len(rel.Articles)
-	// 2 connections at 300 KB/s: the 12 MB release takes about 20 s, long
-	// enough to be killed after the 5 s checkpoint interval and still be
-	// well short of done.
-	news, port := startFixtures(t, rel, nntptest.Options{BytesPerSec: 300_000})
+	// 2 connections at 200 KB/s: the 12 MB release takes about 30 s, long
+	// enough to be killed after the checkpoint interval and still be
+	// well short of done. A checkpoint records only segments older than the
+	// 5 s fsync lag, so the kill waits for 16 s of progress.
+	news, port := startFixtures(t, rel, nntptest.Options{BytesPerSec: 200_000})
 	vols := newVolumes(t, "crash")
 	c1, a1 := bootstrap(t, image, vols, port, 2)
 
@@ -173,7 +174,7 @@ func testCrashRecovery(t *testing.T, image string) {
 		if n := bodyRequests(news); n > 0 && first.IsZero() {
 			first = time.Now()
 		}
-		if !first.IsZero() && time.Since(first) >= 8*time.Second {
+		if !first.IsZero() && time.Since(first) >= 16*time.Second {
 			break
 		}
 		time.Sleep(200 * time.Millisecond)
