@@ -35,7 +35,7 @@ func faultWorkerKilled(t *testing.T) {
 	srv, _ := news(t, 0, e.rel)
 	s := newSite(t)
 	workers := t.TempDir()
-	p := s.start("GONZBD_TEST_WORKER_DIR="+workers, "GONZBD_TEST_WORKER_DELAY=1500ms")
+	p := s.start("GONZBD_DIRECT_UNPACK=false", "GONZBD_TEST_WORKER_DIR="+workers, "GONZBD_TEST_WORKER_DELAY=1500ms")
 	p.c.addServer(srv.Addr(), "news", "primary", 0)
 	id := p.c.submit(e.name, e.rel.NZB)
 
@@ -68,7 +68,7 @@ func faultWorkerSegfault(t *testing.T) {
 	srv, _ := news(t, 0, e.rel)
 	s := newSite(t)
 	workers := t.TempDir()
-	p := s.start("GONZBD_TEST_WORKER_DIR="+workers, "GONZBD_TEST_WORKER_CRASH=segv:1")
+	p := s.start("GONZBD_DIRECT_UNPACK=false", "GONZBD_TEST_WORKER_DIR="+workers, "GONZBD_TEST_WORKER_CRASH=segv:1")
 	p.c.addServer(srv.Addr(), "news", "primary", 0)
 	id := p.c.submit(e.name, e.rel.NZB)
 
@@ -104,7 +104,7 @@ func faultWorkerAlwaysCrashes(t *testing.T) {
 	srv, _ := news(t, 0, e.rel)
 	s := newSite(t)
 	workers := t.TempDir()
-	p := s.start("GONZBD_TEST_WORKER_DIR="+workers, "GONZBD_TEST_WORKER_CRASH=segv:100", "GONZBD_TEST_STAGE_ATTEMPTS=3")
+	p := s.start("GONZBD_DIRECT_UNPACK=false", "GONZBD_TEST_WORKER_DIR="+workers, "GONZBD_TEST_WORKER_CRASH=segv:100", "GONZBD_TEST_STAGE_ATTEMPTS=3")
 	p.c.addServer(srv.Addr(), "news", "primary", 0)
 	id := p.c.submit(e.name, e.rel.NZB)
 
@@ -144,7 +144,7 @@ func faultTermReapsWorker(t *testing.T) {
 	srv, _ := news(t, 0, e.rel)
 	s := newSite(t)
 	workers := t.TempDir()
-	p := s.start("GONZBD_TEST_WORKER_DIR="+workers, "GONZBD_TEST_WORKER_DELAY=60s")
+	p := s.start("GONZBD_DIRECT_UNPACK=false", "GONZBD_TEST_WORKER_DIR="+workers, "GONZBD_TEST_WORKER_DELAY=60s")
 	p.c.addServer(srv.Addr(), "news", "primary", 0)
 	id := p.c.submit(e.name, e.rel.NZB)
 

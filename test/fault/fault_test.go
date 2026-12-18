@@ -82,7 +82,7 @@ func faultCrashDuringExtract(t *testing.T) {
 	srv, _ := news(t, 0, e.rel)
 	s := newSite(t)
 	workers := t.TempDir()
-	p := s.start("GONZBD_TEST_WORKER_DIR="+workers, "GONZBD_TEST_WORKER_DELAY=20s")
+	p := s.start("GONZBD_DIRECT_UNPACK=false", "GONZBD_TEST_WORKER_DIR="+workers, "GONZBD_TEST_WORKER_DELAY=20s")
 	p.c.addServer(srv.Addr(), "news", "primary", 0)
 	id := p.c.submit(e.name, e.rel.NZB)
 
