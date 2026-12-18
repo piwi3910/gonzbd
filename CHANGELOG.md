@@ -17,6 +17,7 @@ All notable changes to gonzbd are recorded here. The format follows
 
 ### Fixed
 
+- The memory budget in use shown in Diagnostics counted articles that had been claimed by a worker but were still waiting for a request slot. Every running job has a worker for each server slot, so with several jobs running the figure reached the budget (256 of 256 MiB) while far fewer requests were in flight. The budget is now held only while an article's request is in flight.
 - 7z extraction now checks every entry's CRC-32. The 7z library checks the headers only and LZMA2 and the stored coder have no checksum of their own, so a damaged volume could be extracted and published with wrong bytes.
 - A spanned ZIP (`.z01`, ..., `.zip`) whose set is larger than 4 GiB could not be opened: the end-of-directory record written for the rewritten central directory was two bytes short.
 

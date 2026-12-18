@@ -210,7 +210,7 @@ than the requests in flight caps how many connections open. On a TrueNAS
 container with a 4 GiB limit, 55 connections at pipeline depth 8 (440 requests)
 filled the former fixed 256 MiB budget while the network sat at half its
 capacity and disk and decode were idle. At 256 slots and depth 8 the tuner may
-open 32 connections, not 55.
+open 32 connections, not 55. The in-use figure also counted articles that workers had claimed but that still waited for a request slot; it now counts requests in flight only, so the figure Diagnostics shows is what the automatic budget and its finding read.
 
 The automatic budget removes that cap as far as the memory limit allows:
 
