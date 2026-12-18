@@ -1,6 +1,7 @@
 package main
 
 import (
+	"bytes"
 	"io"
 	"net/http"
 	"testing"
@@ -14,7 +15,7 @@ import (
 // if it is mounted under /sabnzbd/api.
 func TestProfilingEndpoint(t *testing.T) {
 	const nzbKey = "fake-nzb-key-for-profiling-0001"
-	get := func(c *client, path string, hdr map[string]string) (int, int) {
+	fetch := func(c *client, path string, hdr map[string]string) (int, []byte) {
 		req, err := http.NewRequest("GET", c.base+path, nil)
 		if err != nil {
 			t.Fatal(err)
@@ -28,7 +29,11 @@ func TestProfilingEndpoint(t *testing.T) {
 		}
 		defer func() { _ = resp.Body.Close() }()
 		b, _ := io.ReadAll(resp.Body)
-		return resp.StatusCode, len(b)
+		return resp.StatusCode, b
+	}
+	get := func(c *client, path string, hdr map[string]string) (int, int) {
+		code, b := fetch(c, path, hdr)
+		return code, len(b)
 	}
 	for _, on := range []bool{false, true} {
 		env := []string{"GONZBD_API_KEY=" + ownMainKey, "GONZBD_NZB_KEY=" + nzbKey}
@@ -89,8 +94,12 @@ func TestProfilingEndpoint(t *testing.T) {
 			}
 		}
 		for _, p := range []string{"/sabnzbd/api/v1/debug/pprof/heap", "/sabnzbd/debug/pprof/heap", "/debug/pprof/heap", "/debug/pprof/"} {
-			if code, _ := get(anon, p, key); code == http.StatusOK {
-				t.Errorf("%s = 200: profiles must not be served outside /api/v1/debug", p)
+			// With the web UI embedded, the UI fallback answers 200 with the HTML shell for
+			// any unknown path, so the status says nothing: a served profile is gzipped
+			// protobuf (or, for the index, a listing of profile links), the shell is neither.
+			code, body := fetch(anon, p, key)
+			if code == http.StatusOK && (bytes.HasPrefix(body, []byte{0x1f, 0x8b}) || bytes.Contains(body, []byte("/debug/pprof/heap"))) {
+				t.Errorf("%s served a profile: profiles must not be served outside /api/v1/debug", p)
 			}
 		}
 	}
