@@ -103,8 +103,8 @@ buffers full while memory sits unused:
 
 Set a fixed value (a size in bytes in `memory_budget`, or
 `GONZBD_MEMORY_BUDGET`) when you want a budget that does not depend on the
-servers and the container, or when the container has more memory to spare than
-a quarter of its limit. A fixed value is used as it is; the connection tuner's
+servers and the container, or when the container can spare more than a quarter
+of its limit. A fixed value is used as it is; the connection tuner's
 slot budget follows it as before (1 MiB a slot).
 
 ### Directories

@@ -333,11 +333,11 @@ drops when the runner-up is close or the window is short). The response lists
 the evidence numbers the rules read. It generates no load; the benchmark does.
 
 The response can also carry `findings`: specific observations with what to do
-about them. `budget_limited` appears when the memory budget is automatic, sits
-at its ceiling (a quarter of the memory limit), is at least 90 % full and the
-connections are below 85 % of their ceilings: the buffers, not the network,
-hold the downloads back. It gives the figures and suggests raising the
-container's memory limit or setting `memory_budget`. The Diagnostics pipeline
+about them. `budget_limited` appears when the budget is automatic and at its ceiling, the
+buffers are at least 90 % full and the connections are below 85 % of their
+ceilings: the buffers, not the network, hold the downloads back. The ceiling is
+a quarter of the memory limit. The finding gives the figures and suggests
+raising the container's limit or setting `memory_budget`. The Diagnostics pipeline
 card shows whether the budget is automatic or fixed and why it has its size.
 
 `GET /api/v1/diagnostics/bundle` streams a zip for a bug report: the
