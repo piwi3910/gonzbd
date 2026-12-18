@@ -42,6 +42,18 @@ export const diagnostics = {
   "diagnostics.pipeline.buffers.sub":
     "of {budget} budget · backlog peak {peak}",
   "diagnostics.pipeline.buffers.meter": "Memory budget",
+  "diagnostics.pipeline.budget.fixed":
+    "Fixed budget of {budget}, set with memory_budget. It does not change by itself.",
+  "diagnostics.pipeline.budget.floor":
+    "Automatic budget of {budget}, its minimum: the requests in flight call for {wanted}. {limit}",
+  "diagnostics.pipeline.budget.fit":
+    "Automatic budget of {budget}, sized for the requests in flight ({wanted}: connections × pipeline depth × article size), at most {max}. {limit}",
+  "diagnostics.pipeline.budget.ceiling":
+    "Automatic budget at its ceiling of {max}: the requests in flight call for {wanted}. Raise the container memory or set memory_budget. {limit}",
+  "diagnostics.pipeline.budget.limit":
+    "Memory limit {limit}; the ceiling is a quarter of it.",
+  "diagnostics.pipeline.budget.limitUnknown":
+    "The memory limit is unknown, so the ceiling is 1 GiB.",
   "diagnostics.pipeline.write": "Write",
   "diagnostics.pipeline.write.sub":
     "queue {queue} · write {latency} · backlog {backlog}",

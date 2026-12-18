@@ -31,6 +31,10 @@ func Engine(e *engine.Engine) metrics.Collector {
 			metrics.Gauge(metrics.NameWriteBacklog, "Decoded bytes held between decode and write.", float64(s.WriteBacklogBytes)),
 			metrics.Gauge(metrics.NameWriteBacklogPeak, "Highest write backlog since start, in bytes.", float64(s.WriteBacklogPeak)),
 			metrics.Gauge(metrics.NameMemoryBudget, "Download memory budget in bytes.", float64(s.MemoryBudget)),
+			metrics.Gauge(metrics.NameMemoryBudgetAuto, "1 when the memory budget is sized automatically, 0 when memory_budget fixes it.", b2f(s.Budget.Source == "automatic")),
+			metrics.Gauge(metrics.NameMemoryBudgetMax, "Largest budget the automatic sizing may pick (its share of the memory limit); the fixed budget when fixed.", float64(s.Budget.Max)),
+			metrics.Gauge(metrics.NameMemoryBudgetWant, "Memory the requests in flight call for (connections x pipeline depth x article size); 0 when the budget is fixed.", float64(s.Budget.Wanted)),
+			metrics.Gauge(metrics.NameMemoryLimit, "Memory limit the automatic budget follows (cgroup memory.max, else physical memory); 0 when unknown.", float64(s.Budget.Limit)),
 			metrics.Gauge(metrics.NameMemoryInUse, "Bytes of the download memory budget held by articles in flight or buffered.", float64(s.MemoryInUse)),
 			metrics.Gauge(metrics.NameActiveJobs, "Jobs downloading now.", float64(s.ActiveJobs)),
 			metrics.HistogramFamily(metrics.NameStorageWrite, "Latency of one article write into its file.", s.WriteLatency),
@@ -180,4 +184,11 @@ func Events(b *events.Bus) metrics.Collector {
 			metrics.HistogramFamily(metrics.NameEventDelay, "How long the oldest update of an event batch waited before the flush (freshness of live updates).", s.FlushDelay),
 		}
 	})
+}
+
+func b2f(b bool) float64 {
+	if b {
+		return 1
+	}
+	return 0
 }

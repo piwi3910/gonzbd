@@ -553,7 +553,7 @@ restore`. Secrets are in a separately encrypted part. See
 ## Diagnostics
 
 The **Diagnostics** screen shows the likely limit of the current download
-(network, decode, disk, CPU), per-stage figures, a small built-in benchmark
+(network, decode, disk, CPU), per-stage figures (the buffers stage says whether the memory budget is automatic or fixed and why it has its size), a small built-in benchmark
 and a redacted support bundle you can attach to a bug report. **System health**
 checks the setup (no usable server, servers without TLS, folders that cannot be
 written or write slowly, the incomplete and complete folders on different

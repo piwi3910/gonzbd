@@ -234,3 +234,6 @@
   display: inline-flex;
   text-decoration: none;
 }
+.gz-dg-pipe + .gz-dg-note {
+  margin-top: 12px;
+}

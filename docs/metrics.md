@@ -156,17 +156,21 @@ network rate means articles are being thrown away (corrupt or duplicate).
 
 ### Local pipeline
 
-| Metric                             | Type      | Meaning                                                                                                                                                          |
-| ---------------------------------- | --------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `gonzbd_decode_seconds_total`      | counter   | Time spent decoding and checksumming (yEnc), summed over workers. Decoding never blocks, so this is CPU time; divide its rate by the core count for utilisation. |
-| `gonzbd_write_queue_depth`         | gauge     | Decoded articles waiting for a file write.                                                                                                                       |
-| `gonzbd_write_backlog_bytes`       | gauge     | Decoded bytes held between decode and write.                                                                                                                     |
-| `gonzbd_write_backlog_peak_bytes`  | gauge     | Highest backlog since start.                                                                                                                                     |
-| `gonzbd_memory_budget_bytes`       | gauge     | Download memory budget.                                                                                                                                          |
-| `gonzbd_memory_in_use_bytes`       | gauge     | Part of the budget held by articles in flight or buffered.                                                                                                       |
-| `gonzbd_active_downloads`          | gauge     | Jobs downloading.                                                                                                                                                |
-| `gonzbd_storage_write_seconds`     | histogram | Latency of one article write into its file.                                                                                                                      |
-| `gonzbd_checkpoint_commit_seconds` | histogram | Latency of one progress checkpoint (file sync, one fsync per file or one `syncfs` for 16 or more files, and database commit).                                    |
+| Metric                              | Type      | Meaning                                                                                                                                                          |
+| ----------------------------------- | --------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `gonzbd_decode_seconds_total`       | counter   | Time spent decoding and checksumming (yEnc), summed over workers. Decoding never blocks, so this is CPU time; divide its rate by the core count for utilisation. |
+| `gonzbd_write_queue_depth`          | gauge     | Decoded articles waiting for a file write.                                                                                                                       |
+| `gonzbd_write_backlog_bytes`        | gauge     | Decoded bytes held between decode and write.                                                                                                                     |
+| `gonzbd_write_backlog_peak_bytes`   | gauge     | Highest backlog since start.                                                                                                                                     |
+| `gonzbd_memory_budget_bytes`        | gauge     | Download memory budget.                                                                                                                                          |
+| `gonzbd_memory_budget_automatic`    | gauge     | 1 when the memory budget is sized automatically, 0 when `memory_budget` fixes it.                                                                                |
+| `gonzbd_memory_budget_max_bytes`    | gauge     | Largest budget the automatic sizing may pick (its share of the memory limit); the fixed budget when fixed.                                                       |
+| `gonzbd_memory_budget_wanted_bytes` | gauge     | Memory the requests in flight call for (connections x pipeline depth x article size); 0 when fixed.                                                              |
+| `gonzbd_memory_limit_bytes`         | gauge     | Memory limit the automatic budget follows (cgroup `memory.max`, else physical memory); 0 when unknown.                                                           |
+| `gonzbd_memory_in_use_bytes`        | gauge     | Part of the budget held by articles in flight or buffered.                                                                                                       |
+| `gonzbd_active_downloads`           | gauge     | Jobs downloading.                                                                                                                                                |
+| `gonzbd_storage_write_seconds`      | histogram | Latency of one article write into its file.                                                                                                                      |
+| `gonzbd_checkpoint_commit_seconds`  | histogram | Latency of one progress checkpoint (file sync, one fsync per file or one `syncfs` for 16 or more files, and database commit).                                    |
 
 A growing write backlog with a high `gonzbd_storage_write_seconds` points at
 storage; a high decode rate with an empty backlog points at the network.
@@ -327,6 +331,14 @@ engine's buffer counters, and applies the rules documented at the top of
 ramps; the top score names the cause when it is at least 0.4; the confidence
 drops when the runner-up is close or the window is short). The response lists
 the evidence numbers the rules read. It generates no load; the benchmark does.
+
+The response can also carry `findings`: specific observations with what to do
+about them. `budget_limited` appears when the memory budget is automatic, sits
+at its ceiling (a quarter of the memory limit), is at least 90 % full and the
+connections are below 85 % of their ceilings: the buffers, not the network,
+hold the downloads back. It gives the figures and suggests raising the
+container's memory limit or setting `memory_budget`. The Diagnostics pipeline
+card shows whether the budget is automatic or fixed and why it has its size.
 
 `GET /api/v1/diagnostics/bundle` streams a zip for a bug report: the
 configuration without secrets, the recent log lines (the last 500, each cut at

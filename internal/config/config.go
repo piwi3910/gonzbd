@@ -113,7 +113,9 @@ type Config struct {
 	// X-Forwarded-Proto from a trusted proxy).
 	SecureCookie bool `json:"secure_cookie"`
 	// MemoryBudget bounds decoded article data in flight or buffered, in
-	// bytes (default 256 MiB). It also sizes the tuner's slot budget. The Go
+	// bytes. 0 (the default) sizes it automatically from the requests in
+	// flight and the memory limit, at least 256 MiB (internal/membudget); a
+	// value above 0 is a fixed budget. It also sizes the tuner's slot budget. The Go
 	// runtime's soft memory limit is set from the container's cgroup memory
 	// limit separately (see GOMEMLIMIT in docs/configuration.md).
 	MemoryBudget int64 `json:"memory_budget"`
@@ -410,7 +412,7 @@ func (c Config) Validate() error {
 		}
 	}
 	if c.MemoryBudget != 0 && (c.MemoryBudget < 16<<20 || c.MemoryBudget > 64<<30) {
-		errs = append(errs, fmt.Errorf("memory_budget %d: must be 0 (default 256 MiB) or between 16 MiB and 64 GiB", c.MemoryBudget))
+		errs = append(errs, fmt.Errorf("memory_budget %d: must be 0 (automatic) or between 16 MiB and 64 GiB", c.MemoryBudget))
 	}
 	for _, o := range c.TrustedOrigins {
 		u, err := url.Parse(o)

@@ -19,6 +19,11 @@ const (
 	NameWriteBacklogPeak = "gonzbd_write_backlog_peak_bytes"
 	NameMemoryBudget     = "gonzbd_memory_budget_bytes"
 	NameMemoryInUse      = "gonzbd_memory_in_use_bytes"
+	// The automatic budget (GONZBD-259): 1 when it is computed, 0 when fixed.
+	NameMemoryBudgetAuto = "gonzbd_memory_budget_automatic"
+	NameMemoryBudgetMax  = "gonzbd_memory_budget_max_bytes"
+	NameMemoryBudgetWant = "gonzbd_memory_budget_wanted_bytes"
+	NameMemoryLimit      = "gonzbd_memory_limit_bytes"
 	NameActiveJobs       = "gonzbd_active_downloads"
 	NameStorageWrite     = "gonzbd_storage_write_seconds"
 	NameCheckpoint       = "gonzbd_checkpoint_commit_seconds"

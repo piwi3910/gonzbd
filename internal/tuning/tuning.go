@@ -65,6 +65,7 @@ import (
 	"math"
 	"sort"
 	"sync"
+	"sync/atomic"
 	"time"
 )
 
@@ -316,6 +317,8 @@ type Tuner struct {
 
 	sampleMu sync.Mutex // serialises Sample
 
+	maxSlots atomic.Int64 // total connections x depth allowed; set by SetMaxSlots
+
 	mu       sync.Mutex
 	servers  map[string]*srv
 	winStart time.Time
@@ -332,8 +335,17 @@ type Tuner struct {
 // New returns a Tuner. press and store may be nil.
 func New(src Source, press func() Pressure, store Store, cfg Config) *Tuner {
 	cfg.defaults()
-	return &Tuner{cfg: cfg, src: src, press: press, store: store, servers: map[string]*srv{}}
+	t := &Tuner{cfg: cfg, src: src, press: press, store: store, servers: map[string]*srv{}}
+	t.maxSlots.Store(int64(cfg.MaxSlots))
+	return t
 }
+
+// SetMaxSlots changes the most connections x depth the tuner may use in total,
+// 0 = unlimited. The automatic memory budget moves it as the budget moves
+// (GONZBD-259); it is safe to call at any time.
+func (t *Tuner) SetMaxSlots(n int) { t.maxSlots.Store(int64(max(n, 0))) }
+
+func (t *Tuner) slotCap() int { return int(t.maxSlots.Load()) }
 
 // Load restores overrides, tuned values and decisions. Call before the first
 // Initial or Sample.
@@ -389,8 +401,8 @@ func (t *Tuner) latencyTarget(s *srv, rep int64, wait, xfer time.Duration, ceil 
 	if xfer > 0 {
 		to = min(to, int(math.Ceil(float64(s.limit)*float64(wait+xfer)/float64(xfer))))
 	}
-	if t.cfg.MaxSlots > 0 {
-		to = min(to, s.limit+(t.cfg.MaxSlots-t.totalSlots(order))/max(1, s.info.Depth))
+	if maxSlots := t.slotCap(); maxSlots > 0 {
+		to = min(to, s.limit+(maxSlots-t.totalSlots(order))/max(1, s.info.Depth))
 	}
 	if to <= s.limit {
 		return 0
@@ -956,6 +968,7 @@ func (t *Tuner) errorBackoff(m *measurement, base proposal) (proposal, bool) {
 // policy turns one valid window of one server into at most one proposal.
 func (t *Tuner) policy(m *measurement, ceil int, order []*srv, primaryServing bool) (proposal, bool) {
 	cfg := t.cfg
+	cfg.MaxSlots = t.slotCap()
 	s := m.s
 	g, er := m.g, m.errRate
 	base := proposal{s: s, g: g, er: er}
