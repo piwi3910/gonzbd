@@ -76,8 +76,15 @@ func faultFallbackServes(t *testing.T) {
 			t.Errorf("fallback never served article %s", id)
 		}
 	}
-	if n := bodyRequests(primary); n != 0 {
-		t.Errorf("the downed primary saw %d article requests", n)
+	// Count only this release's articles: the primary is reachable only through
+	// the downed proxy, but a parallel test whose proxy is down keeps dialling
+	// its old port, which the operating system can hand to this test's primary
+	// server, and that test's requests (other message ids) land in these stats.
+	seen := primary.Stats().BodyRequests
+	for id := range e.rel.Articles {
+		if n := seen[id]; n != 0 {
+			t.Errorf("the downed primary saw %d requests for article %s", n, id)
+		}
 	}
 }
 
