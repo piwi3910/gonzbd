@@ -168,6 +168,11 @@ type Options struct {
 	// any OnFileComplete for it, with the names of every file the NZB will
 	// write into the job's incomplete directory. It must not block.
 	OnJobStart func(j job.Job, files []string)
+	// ArchiveLastFirst, when set and true for a job, downloads the last volume
+	// of each multi-volume 7z and ZIP set first, so direct unpack can read the
+	// archive's index while the other volumes arrive (lastfirst.go). It
+	// answers per job because direct unpack is a per-job setting.
+	ArchiveLastFirst func(j job.Job) bool
 	// BeforeStart, when set, is called on the job's own goroutine after it moved to
 	// downloading and before its download run is prepared (GONZBD-197: the job.added
 	// plugin hook). It returns the job as it is now, and false when the job must not

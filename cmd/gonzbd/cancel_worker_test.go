@@ -74,15 +74,36 @@ func liveWorkersMetric(c *client) float64 {
 // removed under it), if a worker survives the cancel, or if the live worker
 // count does not fall back to zero.
 func TestDeletingAJobKillsItsExtractWorker(t *testing.T) {
-	files := map[string][]byte{}
-	for _, n := range []string{"rar5-multivolume.part1.rar", "rar5-multivolume.part2.rar", "rar5-multivolume.part3.rar"} {
-		b, err := os.ReadFile(filepath.Join("../../testdata/archives", n)) //nolint:gosec // fixed fixture names
-		if err != nil {
-			t.Fatal(err)
-		}
-		files[n] = b
+	// The sets: RAR (every case), and 7z and ZIP, which only unpack early
+	// (their stage worker is the same as the RAR one).
+	type fileSet struct {
+		name, dir  string
+		names      []string
+		directOnly bool
 	}
-	rel := nntptest.ReleaseFromFiles("Hold.Extract", files)
+	var rels []struct {
+		fileSet
+		rel nntptest.Release
+	}
+	for _, fs := range []fileSet{
+		{"rar", "../../testdata/archives", []string{"rar5-multivolume.part1.rar", "rar5-multivolume.part2.rar", "rar5-multivolume.part3.rar"}, false},
+		{"7z", "../../testdata/direct", []string{"d7z.7z.001", "d7z.7z.002", "d7z.7z.003", "d7z.7z.004"}, true},
+		{"zip-split", "../../testdata/direct", []string{"dzip.zip.001", "dzip.zip.002", "dzip.zip.003", "dzip.zip.004"}, true},
+		{"zip-spanned", "../../testdata/direct", []string{"dspan.z01", "dspan.z02", "dspan.z03", "dspan.zip"}, true},
+	} {
+		files := map[string][]byte{}
+		for _, n := range fs.names {
+			b, err := os.ReadFile(filepath.Join(fs.dir, n)) //nolint:gosec // fixed fixture names
+			if err != nil {
+				t.Fatal(err)
+			}
+			files[n] = b
+		}
+		rels = append(rels, struct {
+			fileSet
+			rel nntptest.Release
+		}{fs, nntptest.ReleaseFromFiles("Hold.Extract", files)})
+	}
 	for _, tc := range []struct {
 		name   string
 		direct string
@@ -93,54 +114,60 @@ func TestDeletingAJobKillsItsExtractWorker(t *testing.T) {
 		{"native-direct-unpack", "true", false},
 		{"sab-direct-unpack", "true", true},
 	} {
-		t.Run(tc.name, func(t *testing.T) {
-			t.Setenv("GONZBD_TEST_EXTRACT_HOLD", "10m")
-			t.Setenv("GONZBD_TEST_EXTRACT_IGNORE_TERM", "1")
-			workerOptionsHook = func(o *worker.Options) {
-				o.Exe, o.Env, o.Grace = os.Args[0], []string{"GONZBD_TEST_AS_GONZBD=1"}, time.Second
+		for _, fs := range rels {
+			if fs.directOnly && tc.direct != "true" {
+				continue
 			}
-			t.Cleanup(func() { workerOptionsHook = nil })
-			news := nntptest.NewServer(t, nntptest.Options{Articles: rel.Articles, Username: "u", Password: "p"})
-			r, c := serveOn(t, news, "GONZBD_API_KEY="+testMainKey, "GONZBD_DIRECT_UNPACK="+tc.direct, "GONZBD_METRICS=1")
-			id := submitNZB(c, "Hold.Extract", rel.NZB)
-			waitFor(t, "an extract worker runs", 60*time.Second, func() bool { return extractWorkers(t) > 0 })
-			waitFor(t, "the live worker count shows it", 20*time.Second, func() bool { return liveWorkersMetric(c) >= 1 })
-			jobDir := filepath.Join(r.dir, "incomplete", id)
-			if _, err := os.Stat(jobDir); err != nil {
-				t.Fatalf("the job's folder is missing before the delete: %v", err)
-			}
-
-			var d struct {
-				Job struct {
-					State string `json:"state"`
-				} `json:"job"`
-			}
-			c.do("GET", "/api/v1/jobs/"+id, "", nil, &d)
-			t.Logf("job state before the delete: %s", d.Job.State)
-			if tc.sab {
-				// A job in post-processing is listed in the history, as SABnzbd
-				// does; one that still downloads (direct unpack) is in the queue.
-				mode := "history"
-				if d.Job.State == "downloading" {
-					mode = "queue"
+			rel := fs.rel
+			t.Run(fs.name+"/"+tc.name, func(t *testing.T) {
+				t.Setenv("GONZBD_TEST_EXTRACT_HOLD", "10m")
+				t.Setenv("GONZBD_TEST_EXTRACT_IGNORE_TERM", "1")
+				workerOptionsHook = func(o *worker.Options) {
+					o.Exe, o.Env, o.Grace = os.Args[0], []string{"GONZBD_TEST_AS_GONZBD=1"}, time.Second
 				}
-				q := url.Values{"mode": {mode}, "name": {"delete"}, "value": {id}, "del_files": {"1"}, "output": {"json"}, "apikey": {testMainKey}}
-				if got := sabGet(t, r.addr, q); got["status"] != true {
-					t.Fatalf("%s delete: %v", mode, got)
+				t.Cleanup(func() { workerOptionsHook = nil })
+				news := nntptest.NewServer(t, nntptest.Options{Articles: rel.Articles, Username: "u", Password: "p"})
+				r, c := serveOn(t, news, "GONZBD_API_KEY="+testMainKey, "GONZBD_DIRECT_UNPACK="+tc.direct, "GONZBD_METRICS=1")
+				id := submitNZB(c, "Hold.Extract", rel.NZB)
+				waitFor(t, "an extract worker runs", 60*time.Second, func() bool { return extractWorkers(t) > 0 })
+				waitFor(t, "the live worker count shows it", 20*time.Second, func() bool { return liveWorkersMetric(c) >= 1 })
+				jobDir := filepath.Join(r.dir, "incomplete", id)
+				if _, err := os.Stat(jobDir); err != nil {
+					t.Fatalf("the job's folder is missing before the delete: %v", err)
 				}
-			} else if code := c.json("POST", "/api/v1/jobs/"+id+"/cancel?delete_data=true", nil, nil); code != http.StatusOK {
-				t.Fatalf("cancel = %d", code)
-			}
 
-			// No waiting: the request returned, so everything must be done.
-			if n := extractWorkers(t); n != 0 {
-				t.Fatalf("%d extract worker(s) still run when the delete returned\nlogs:\n%s", n, r.logs)
-			}
-			if _, err := os.Stat(jobDir); !os.IsNotExist(err) {
-				t.Fatalf("the job's folder is still there after the delete: %v", err)
-			}
-			waitFor(t, "the live worker count falls to zero", 10*time.Second, func() bool { return liveWorkersMetric(c) == 0 })
-		})
+				var d struct {
+					Job struct {
+						State string `json:"state"`
+					} `json:"job"`
+				}
+				c.do("GET", "/api/v1/jobs/"+id, "", nil, &d)
+				t.Logf("job state before the delete: %s", d.Job.State)
+				if tc.sab {
+					// A job in post-processing is listed in the history, as SABnzbd
+					// does; one that still downloads (direct unpack) is in the queue.
+					mode := "history"
+					if d.Job.State == "downloading" {
+						mode = "queue"
+					}
+					q := url.Values{"mode": {mode}, "name": {"delete"}, "value": {id}, "del_files": {"1"}, "output": {"json"}, "apikey": {testMainKey}}
+					if got := sabGet(t, r.addr, q); got["status"] != true {
+						t.Fatalf("%s delete: %v", mode, got)
+					}
+				} else if code := c.json("POST", "/api/v1/jobs/"+id+"/cancel?delete_data=true", nil, nil); code != http.StatusOK {
+					t.Fatalf("cancel = %d", code)
+				}
+
+				// No waiting: the request returned, so everything must be done.
+				if n := extractWorkers(t); n != 0 {
+					t.Fatalf("%d extract worker(s) still run when the delete returned\nlogs:\n%s", n, r.logs)
+				}
+				if _, err := os.Stat(jobDir); !os.IsNotExist(err) {
+					t.Fatalf("the job's folder is still there after the delete: %v", err)
+				}
+				waitFor(t, "the live worker count falls to zero", 10*time.Second, func() bool { return liveWorkersMetric(c) == 0 })
+			})
+		}
 	}
 }
 

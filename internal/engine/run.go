@@ -1011,7 +1011,11 @@ func (e *Engine) prepare(ctx context.Context, j job.Job) (*jobRun, error) {
 	r.rank = e.runRank(j)
 	r.catLim = e.categoryLimiter(ctx, j.Category)
 	r.setSpeedLimit(j.SpeedLimit)
-	for _, lf := range Layout(docs) {
+	layout := Layout(docs)
+	if e.o.ArchiveLastFirst != nil && e.o.ArchiveLastFirst(j) {
+		layout = archiveLastFirst(layout)
+	}
+	for _, lf := range layout {
 		f := lf.File
 		fs := newFileState(len(r.files), lf.Name, f)
 		fs.absent = absentSegments(f.Segments)

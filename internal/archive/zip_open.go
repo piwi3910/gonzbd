@@ -31,6 +31,10 @@ type zipOpts struct {
 	password string
 	// dictBytes bounds the memory of a decoder's window (MaxDictMB).
 	dictBytes int64
+	// noPeek leaves the password check of an encrypted entry to the moment the
+	// entry is opened: checkZIPEntries would read the data of every entry up
+	// front, which a set that is still downloading cannot give.
+	noPeek bool
 }
 
 func newZipOpts(o *Options) zipOpts {
@@ -110,6 +114,9 @@ func checkZIPEntries(files []*zip.File, zo zipOpts) error {
 		}
 		if f.UncompressedSize64 == 0 && f.CompressedSize64 <= 12 {
 			continue // an empty entry has no data to check a password against
+		}
+		if zo.noPeek {
+			continue
 		}
 		raw, err := f.OpenRaw()
 		if err != nil {

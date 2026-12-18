@@ -189,7 +189,9 @@ Dashboard as "Workers busy", so a worker that outlived its job is visible. A
 worker that crashes is retried by the post-processing pipeline (three
 attempts by default) with its log kept for each attempt. Direct unpack
 (`internal/directunpack`) starts the extract worker while the download still
-runs and feeds it the later volumes of a RAR set as they complete; when
+runs and feeds it the later volumes of a RAR, 7z or ZIP set as they complete (a 7z or ZIP set
+is read through a reader that waits for a volume when a read reaches it, and the
+engine downloads such a set's last volume first, `internal/engine/lastfirst.go`); when
 anything goes wrong it falls back to the normal extract stage. The download
 engine also checks PAR2 slices as parts are written (inline verification,
 `internal/engine/par2.go`), so the repair worker only has to fix what is damaged.

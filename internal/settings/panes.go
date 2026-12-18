@@ -17,6 +17,9 @@ const (
 	KeyFailEarlyThreshold = "fail_early_threshold"
 	KeyIncompleteAction   = "incomplete_action"
 	KeyDirectUnpack       = "direct_unpack_default"
+	// KeyDirectUnpackArchives switches direct unpack of 7z and ZIP sets, on
+	// top of KeyDirectUnpack (which also governs RAR).
+	KeyDirectUnpackArchives = "direct_unpack_archives"
 	// KeyDeobfuscate switches the renaming of obfuscated files (GONZBD-175),
 	// KeyDeobfuscateSkip lists the extensions it leaves alone and
 	// KeyRemoveSamples switches the removal of sample files (GONZBD-177).
@@ -72,6 +75,11 @@ type PostProcess struct {
 	IncompleteAction string `json:"incomplete_action"`
 	// DirectUnpack is the default for categories that do not say.
 	DirectUnpack bool `json:"direct_unpack"`
+	// DirectUnpackArchives is whether direct unpack also covers 7z and ZIP
+	// sets (single, multi-volume 7z, spanned and byte-split ZIP). It applies
+	// where direct unpack is on at all; off, those archives are extracted
+	// after the download and RAR sets keep unpacking early.
+	DirectUnpackArchives bool `json:"direct_unpack_archives"`
 	// Deobfuscate renames files with obfuscated names (from RAR headers, the
 	// NZB subject and file signatures) and names the largest media file
 	// after the job. It is the default for categories that do not say.
@@ -190,11 +198,11 @@ func (st *Store) getInt(ctx context.Context, key string, def int) (int, error) {
 // PostProcess reads the switches; directDefault is the direct unpack
 // default of the configuration, used until the setting is stored.
 func (st *Store) PostProcess(ctx context.Context, directDefault bool) (PostProcess, error) {
-	p := PostProcess{SampleMin: SampleMin, IncompleteAction: ActionFail, DirectUnpack: directDefault, Deobfuscate: true,
+	p := PostProcess{SampleMin: SampleMin, IncompleteAction: ActionFail, DirectUnpack: directDefault, DirectUnpackArchives: true, Deobfuscate: true,
 		PasswordAttempts: DefaultPasswordTries, UnwantedMode: unwanted.ModeOff, UnwantedExtensions: []string{},
 		UnwantedAction: unwanted.ActionPause, EncryptedAction: EncryptedFail, DuplicateAction: DefaultDuplicateAction}
 	// One query for the pane's rows instead of one per key: this runs for every job.
-	st, err := st.snapshot(ctx, KeyHealthOnIntake, KeySampleRate, KeyFailEarlyThreshold, KeyIncompleteAction, KeyDirectUnpack,
+	st, err := st.snapshot(ctx, KeyHealthOnIntake, KeySampleRate, KeyFailEarlyThreshold, KeyIncompleteAction, KeyDirectUnpack, KeyDirectUnpackArchives,
 		KeyDeobfuscate, KeyDeobfuscateSkip, KeyRemoveSamples, KeyHardLink, KeyPasswordList, KeyPasswordAttempts,
 		KeyUnwantedMode, KeyUnwantedAction, KeyUnwantedExts, KeyEncryptedAction, KeyDuplicateAction)
 	if err != nil {
@@ -219,6 +227,11 @@ func (st *Store) PostProcess(ctx context.Context, directDefault bool) (PostProce
 	} else if ok {
 		p.DirectUnpack = v == "true"
 	}
+	if v, ok, gerr := st.Get(ctx, KeyDirectUnpackArchives); gerr != nil {
+		return p, gerr
+	} else if ok {
+		p.DirectUnpackArchives = v == "true"
+	}
 	if v, ok, gerr := st.Get(ctx, KeyDeobfuscate); gerr != nil {
 		return p, gerr
 	} else if ok {
@@ -238,6 +251,16 @@ func (st *Store) PostProcess(ctx context.Context, directDefault bool) (PostProce
 	return p, st.readUnpack(ctx, &p)
 }
 
+// DirectUnpackArchives reads whether 7z and ZIP sets unpack early (on until
+// the setting is stored), not the whole pane.
+func (st *Store) DirectUnpackArchives(ctx context.Context) (bool, error) {
+	v, ok, err := st.Get(ctx, KeyDirectUnpackArchives)
+	if err != nil || !ok {
+		return true, err
+	}
+	return v == "true", nil
+}
+
 // HardLinkDefault reads the one switch hard-linking needs, not the whole pane: the default for
 // jobs whose category does not say.
 func (st *Store) HardLinkDefault(ctx context.Context) (bool, error) {
@@ -250,15 +273,16 @@ func (st *Store) SetPostProcess(ctx context.Context, p PostProcess) error {
 		return fmt.Errorf("settings: %s: %s", f, msg)
 	}
 	vals := map[string]string{
-		KeyHealthOnIntake:     strconv.FormatBool(p.HealthCheckOnIntake),
-		KeySampleRate:         strconv.FormatFloat(p.SampleRate, 'f', -1, 64),
-		KeyFailEarlyThreshold: strconv.FormatFloat(p.FailEarlyThreshold, 'f', -1, 64),
-		KeyIncompleteAction:   p.IncompleteAction,
-		KeyDirectUnpack:       strconv.FormatBool(p.DirectUnpack),
-		KeyDeobfuscate:        strconv.FormatBool(p.Deobfuscate),
-		KeyDeobfuscateSkip:    strings.TrimSpace(p.DeobfuscateSkipExt),
-		KeyRemoveSamples:      strconv.FormatBool(p.RemoveSamples),
-		KeyHardLink:           strconv.FormatBool(p.HardLink),
+		KeyHealthOnIntake:       strconv.FormatBool(p.HealthCheckOnIntake),
+		KeySampleRate:           strconv.FormatFloat(p.SampleRate, 'f', -1, 64),
+		KeyFailEarlyThreshold:   strconv.FormatFloat(p.FailEarlyThreshold, 'f', -1, 64),
+		KeyIncompleteAction:     p.IncompleteAction,
+		KeyDirectUnpack:         strconv.FormatBool(p.DirectUnpack),
+		KeyDirectUnpackArchives: strconv.FormatBool(p.DirectUnpackArchives),
+		KeyDeobfuscate:          strconv.FormatBool(p.Deobfuscate),
+		KeyDeobfuscateSkip:      strings.TrimSpace(p.DeobfuscateSkipExt),
+		KeyRemoveSamples:        strconv.FormatBool(p.RemoveSamples),
+		KeyHardLink:             strconv.FormatBool(p.HardLink),
 	}
 	for k, v := range p.unpackValues() {
 		vals[k] = v

@@ -492,6 +492,8 @@ func start(ctx context.Context, cfg config.Config, st *store.Store, srv *httpser
 		// Whether a job unpacks early is decided per job (category, else the
 		// post-processing default), see OnJobStart.
 		Supervisor: so.Supervisor, IncompleteDir: cfg.IncompleteDir, Logger: logger, Enabled: true,
+		// 7z and ZIP sets unpack early unless the post-processing setting says no.
+		Archives: func() bool { return directUnpackArchivesOn(ctx, sets) },
 	})
 	a.du = du
 	a.sup = so.Supervisor
@@ -588,6 +590,11 @@ func start(ctx context.Context, cfg config.Config, st *store.Store, srv *httpser
 				_, pw = job.SplitNamePassword(j.Name)
 			}
 			du.StartJob(j.ID, files, pw)
+		},
+		// The last volume of a 7z or ZIP set holds its index: it is fetched first
+		// when the job unpacks early (engine lastfirst.go).
+		ArchiveLastFirst: func(j job.Job) bool {
+			return j.PostProcess >= categories.PPUnpack && directUnpackFor(ctx, catRepo, sets, cfg.DirectUnpack, j) && directUnpackArchivesOn(ctx, sets)
 		},
 		OnFileComplete: du.FileComplete,
 		Par2Names:      du,

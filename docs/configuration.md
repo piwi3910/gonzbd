@@ -100,14 +100,14 @@ directory.
 
 ### Post-processing
 
-| Key (JSON)          | Environment variable       | Default | Meaning                                                                                                                                             |
-| ------------------- | -------------------------- | ------- | --------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `cleanup_archives`  | `GONZBD_CLEANUP_ARCHIVES`  | `true`  | Remove archives and PAR2 files from a job's output after successful extraction and publication. `false` publishes them next to the extracted files. |
-| `direct_unpack`     | `GONZBD_DIRECT_UNPACK`     | `true`  | Extract multi-volume RAR sets while the download runs, starting when the first volume is complete.                                                  |
-| `max_extract_depth` | `GONZBD_MAX_EXTRACT_DEPTH` | `1`     | How many levels of archives inside an extracted archive are extracted as well, 0-5 (`1` is one nested level).                                       |
-| `repair_workers`    | `GONZBD_REPAIR_WORKERS`    | `1`     | Concurrent PAR2 repair worker processes (at least 1).                                                                                               |
-| `extract_workers`   | `GONZBD_EXTRACT_WORKERS`   | `2`     | Concurrent extraction worker processes (at least 1).                                                                                                |
-| `worker_nice`       | `GONZBD_WORKER_NICE`       | `10`    | Nice value (0-19) workers run at; higher yields CPU to downloading and the UI.                                                                      |
+| Key (JSON)          | Environment variable       | Default | Meaning                                                                                                                                                                             |
+| ------------------- | -------------------------- | ------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `cleanup_archives`  | `GONZBD_CLEANUP_ARCHIVES`  | `true`  | Remove archives and PAR2 files from a job's output after successful extraction and publication. `false` publishes them next to the extracted files.                                 |
+| `direct_unpack`     | `GONZBD_DIRECT_UNPACK`     | `true`  | Extract multi-volume RAR sets, and 7z and ZIP sets (see `direct_unpack_archives` in the settings table below), while the download runs, starting when the first volume is complete. |
+| `max_extract_depth` | `GONZBD_MAX_EXTRACT_DEPTH` | `1`     | How many levels of archives inside an extracted archive are extracted as well, 0-5 (`1` is one nested level).                                                                       |
+| `repair_workers`    | `GONZBD_REPAIR_WORKERS`    | `1`     | Concurrent PAR2 repair worker processes (at least 1).                                                                                                                               |
+| `extract_workers`   | `GONZBD_EXTRACT_WORKERS`   | `2`     | Concurrent extraction worker processes (at least 1).                                                                                                                                |
+| `worker_nice`       | `GONZBD_WORKER_NICE`       | `10`    | Nice value (0-19) workers run at; higher yields CPU to downloading and the UI.                                                                                                      |
 
 Supported archive formats and what is refused are in
 [archive-formats.md](archive-formats.md).
@@ -260,6 +260,7 @@ environment sets wins where the section above says so.
 | Incomplete and complete folder, pause intake, extraction reserve, orphan scan, file ownership | Storage and categories    | from the environment; reserve 1.1                    | `/api/v1/storage/settings`                        |
 | Health check on intake, sample rate, fail early threshold, incomplete action                  | Post-processing           | off, 0.02 (at least 50 articles), 0.9, `fail`        | `/api/v1/settings/postprocess`                    |
 | Direct unpack, rename obfuscated files, remove samples, hard links                            | Post-processing           | on (`GONZBD_DIRECT_UNPACK`), on, off, off            | `/api/v1/settings/postprocess`                    |
+| Direct unpack of 7z and ZIP sets (`direct_unpack_archives`)                                   | Post-processing           | on                                                   | `/api/v1/settings/postprocess`                    |
 | Password list, passwords tried per archive                                                    | Post-processing           | empty, 10                                            | `/api/v1/settings/postprocess`                    |
 | Unwanted extensions (`unwanted_mode`, `unwanted_action`)                                      | Post-processing           | `off`, `pause`                                       | `/api/v1/settings/postprocess`                    |
 | Encrypted archive action, duplicate action                                                    | Post-processing           | `fail`, `refuse`                                     | `/api/v1/settings/postprocess`                    |

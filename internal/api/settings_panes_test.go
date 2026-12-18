@@ -385,6 +385,37 @@ func TestPostProcessSettings(t *testing.T) {
 	}
 }
 
+// TestDirectUnpackArchivesSetting: direct unpack of 7z and ZIP sets is on until
+// it is switched off, is kept by a PUT that leaves it out, and is independent
+// of direct_unpack (RAR). Fails if the default is off, a later PUT resets it, or
+// it follows direct_unpack.
+func TestDirectUnpackArchivesSetting(t *testing.T) {
+	e, _, _ := newPanesEnv(t, func(o *Options) { o.DirectUnpackDefault = true })
+	var p struct {
+		DirectUnpack         bool `json:"direct_unpack"`
+		DirectUnpackArchives bool `json:"direct_unpack_archives"`
+	}
+	e.json(t, "GET", "/api/v1/settings/postprocess", "", 200, &p)
+	if !p.DirectUnpack || !p.DirectUnpackArchives {
+		t.Fatalf("defaults: %+v", p)
+	}
+	e.json(t, "PUT", "/api/v1/settings/postprocess", `{"direct_unpack_archives":false}`, 200, &p)
+	e.json(t, "PUT", "/api/v1/settings/postprocess", `{"sample_rate":0.05}`, 200, &p)
+	e.json(t, "GET", "/api/v1/settings/postprocess", "", 200, &p)
+	if !p.DirectUnpack || p.DirectUnpackArchives {
+		t.Fatalf("archives off, RAR on: %+v", p)
+	}
+	e.json(t, "PUT", "/api/v1/settings/postprocess", `{"direct_unpack":false}`, 200, &p)
+	e.json(t, "GET", "/api/v1/settings/postprocess", "", 200, &p)
+	if p.DirectUnpack || p.DirectUnpackArchives {
+		t.Fatalf("both off: %+v", p)
+	}
+	e.json(t, "PUT", "/api/v1/settings/postprocess", `{"direct_unpack_archives":true}`, 200, &p)
+	if p.DirectUnpack || !p.DirectUnpackArchives {
+		t.Fatalf("archives on again, RAR still off: %+v", p)
+	}
+}
+
 // TestCleanupSettings: GONZBD-175, GONZBD-177. Renaming obfuscated files is on
 // and sample removal off until set, a category's null follows the default,
 // and a bad exception list is refused.

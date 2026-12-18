@@ -4,6 +4,7 @@ import (
 	"context"
 	"errors"
 	"fmt"
+	"hash/crc32"
 	"io/fs"
 	"os"
 	"path/filepath"
@@ -26,12 +27,15 @@ var (
 const windowsReparsePoint = 0x400
 
 func extract7z(ctx context.Context, path string, o *Options, s *sink) error {
+	direct := directVolumes(o)
 	if m := sevenZipVolume.FindStringSubmatch(filepath.Base(path)); m != nil {
 		if n, _ := strconv.Atoi(m[2]); n != 1 {
 			return unsupported("a multi-volume 7z must be opened from its first volume (.7z.001), not %s", filepath.Base(path))
 		}
-		if err := checkVolumeGap(path, m[1]); err != nil {
-			return err
+		if !direct { // a set that is downloading has volumes still to come
+			if err := checkVolumeGap(path, m[1]); err != nil {
+				return err
+			}
 		}
 	}
 	dict := o.MaxDictMB
@@ -41,19 +45,34 @@ func extract7z(ctx context.Context, path string, o *Options, s *sink) error {
 	sevenMu.Lock()
 	defer sevenMu.Unlock()
 	sevenLimit = int64(dict) << 20
-	rc, err := sevenzip.OpenReaderWithPassword(path, o.Password)
-	if err != nil {
-		return map7zErr("", err, o.Password != "")
+	var files []*sevenzip.File
+	if direct {
+		v := newVolumeReader(ctx, o.Volumes, o.NextVolume)
+		defer func() { _ = v.Close() }()
+		if err := v.setupSplit(); err != nil {
+			return map7zErr("", err, o.Password != "")
+		}
+		r, err := sevenzip.NewReaderWithPassword(v, v.total, o.Password)
+		if err != nil {
+			return map7zErr("", err, o.Password != "")
+		}
+		files = r.File
+	} else {
+		rc, err := sevenzip.OpenReaderWithPassword(path, o.Password)
+		if err != nil {
+			return map7zErr("", err, o.Password != "")
+		}
+		defer func() { _ = rc.Close() }()
+		files = rc.File
 	}
-	defer func() { _ = rc.Close() }()
 
-	if err := probeDictionaries(rc.File); err != nil {
+	if err := probeDictionaries(files); err != nil {
 		return err
 	}
-	for _, f := range rc.File {
+	for _, f := range files {
 		s.total += int64(f.UncompressedSize) //nolint:gosec // a size beyond int64 fails the entry's own checks
 	}
-	for _, f := range rc.File {
+	for _, f := range files {
 		if err := ctx.Err(); err != nil {
 			return err
 		}
@@ -97,7 +116,9 @@ func copy7zEntry(ctx context.Context, p *pending, f *sevenzip.File, havePassword
 	// The library's reader stops at the header's size, so data longer than
 	// declared is cut, and shorter data is caught below.
 	want := int64(f.UncompressedSize) //nolint:gosec // sizes beyond int64 fail the length check below
+	sum := crc32.NewIEEE()
 	rerr, werr := copyPipelined(ctx, r, want, func(b []byte) error {
+		_, _ = sum.Write(b)
 		if _, err := p.Write(b); err != nil {
 			return fmt.Errorf("archive: write %q: %w", p.rel, err)
 		}
@@ -113,6 +134,12 @@ func copy7zEntry(ctx context.Context, p *pending, f *sevenzip.File, havePassword
 	case p.n != want:
 		return corrupt(f.Name, errors.New("entry is shorter than its header declares"))
 	}
+	// The library checks the headers' checksums but not the entries': LZMA2
+	// and the stored coder carry none, so the entry's own CRC-32 is what
+	// shows a damaged volume. A zero CRC is how a header without one reads.
+	if f.CRC32 != 0 && sum.Sum32() != f.CRC32 {
+		return corrupt(f.Name, errors.New("checksum mismatch"))
+	}
 	return nil
 }
 
@@ -121,6 +148,9 @@ func copy7zEntry(ctx context.Context, p *pending, f *sevenzip.File, havePassword
 // up as garbage after decryption, so (like RAR4) it is reported as a wrong
 // password, and as a missing one when none was given.
 func map7zErr(entry string, err error, havePassword bool) error {
+	if errors.Is(err, ErrMissingVolume) || errors.Is(err, context.Canceled) || errors.Is(err, context.DeadlineExceeded) {
+		return err // a volume that never came, or the end of the job: not a damaged archive
+	}
 	var re *sevenzip.ReadError
 	if errors.As(err, &re) && re.Encrypted {
 		if !havePassword {
