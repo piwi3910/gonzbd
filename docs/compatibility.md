@@ -299,6 +299,7 @@ Categories: a job without a category is reported as `*`, which is what the clien
 
 ### 6.4 Deliberate differences from SABnzbd
 
+- The `cat` and `category` parameter of an authorized call (the apps put it on their add, queue and history calls: Sonarr sends `cat` on `addfile` and `category` on `queue` and `history`, Radarr the same with its movie category) tells gonzbd that an app uses that category. Nothing in the answer changes. gonzbd keeps the time it last saw each category, written at most once a minute, and uses it for the "Not imported" warning (see Output nobody imported in the usage guide). Test: `TestOnCategory`.
 - `output=xml` is answered; plain-text answers (`output=text`) are not produced and give JSON.
 - The history archive exists as in SABnzbd 4: a delete archives finished jobs unless `archive=0`, and History, Retention, Keep deleted jobs in the archive (on by default) is SABnzbd's `disable_archive` inverted. Finished jobs also move to the archive after the age set under Archive after (off by default). Archived jobs leave the SABnzbd history unless `archive=1` is sent.
 - `del_files=1` on history deletes only the job's own published output (it must be inside the complete folder or a category folder, never a symlink target, never the folder itself) and its incomplete directory; an output path outside those folders is refused with an error and nothing is deleted. Without `del_files` no files are touched.

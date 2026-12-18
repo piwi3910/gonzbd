@@ -192,7 +192,7 @@ The terms the Dutch catalogue keeps the same everywhere: download (noun)
 "bewaartermijn", schedule "schema", scheduler "planner", post-processing
 "nabewerking", settings "instellingen", notification "melding", backup
 "back-up", destination "bestemming", folder "map", API key "API-sleutel",
-sign in "inloggen". The tone is informal ("je"), sentence case like the
+sign in "inloggen", not imported "niet geïmporteerd". The tone is informal ("je"), sentence case like the
 English, without a full stop unless the English has one.
 
 The pipelining texts of the Servers page use "pipelining" as the English term
