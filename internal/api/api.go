@@ -19,6 +19,7 @@ import (
 	"github.com/piwi3910/gonzbd/internal/auth"
 	"github.com/piwi3910/gonzbd/internal/backup"
 	"github.com/piwi3910/gonzbd/internal/clients"
+	"github.com/piwi3910/gonzbd/internal/dscp"
 	"github.com/piwi3910/gonzbd/internal/engine"
 	"github.com/piwi3910/gonzbd/internal/events"
 	"github.com/piwi3910/gonzbd/internal/forecast"
@@ -198,6 +199,9 @@ type Options struct {
 	// OnNewsProxy runs after it is saved so the servers reconnect through it.
 	NewsProxy   *outbound.NewsProxy
 	OnNewsProxy func(context.Context) error
+	// DSCP marks the traffic per class (GONZBD-258); the API sets it when an
+	// admin saves the Traffic marking section and reports whether it took effect.
+	DSCP *dscp.Marker
 	// Updates is the release check About reports on and wakes when it is
 	// turned on; nil reports it as off.
 	Updates *update.Checker
@@ -297,6 +301,7 @@ type API struct {
 	proxy               *outbound.Proxy
 	newsProxy           *outbound.NewsProxy
 	onNewsProxy         func(context.Context) error
+	dscp                *dscp.Marker
 	updates             *update.Checker
 	resetters           []StatsResetter
 	queuePolicy         *queuepolicy.Repo
@@ -374,6 +379,7 @@ func New(o Options) *API {
 	a.pushActions = o.PushActions
 	a.runtime, a.proxy, a.updates = o.Runtime, o.OutboundProxy, o.Updates
 	a.newsProxy, a.onNewsProxy = o.NewsProxy, o.OnNewsProxy
+	a.dscp = o.DSCP
 	a.resetters = o.StatsResetters
 	a.queuePolicy, a.lineSpeed = o.QueuePolicy, o.LineSpeed
 	a.quota = o.Quota
@@ -422,6 +428,7 @@ func (a *API) Routes(mux interface {
 	a.settingsPaneRoutes(h) // GONZBD-137
 	a.prefsRoutes(h)        // GONZBD-140
 	a.instanceRoutes(h)     // GONZBD-154
+	a.dscpRoutes(h)         // GONZBD-258
 	a.scheduleRoutes(h)
 	a.scheduleOverrideRoutes(h) // GONZBD-145
 	a.hoursRoutes(h)            // GONZBD-243

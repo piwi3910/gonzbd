@@ -1549,6 +1549,42 @@ for (const theme of ["dark", "light"] as Theme[]) {
     await shot(page, "settings-network-restart", theme);
   });
 
+  test(`settings network / ${theme} traffic marking is off by default, saves per class and is axe clean`, async ({
+    page,
+  }) => {
+    // A marking that is on by default, a class that does not save, or a status badge with a contrast bug fails here.
+    await open(page, theme, "#/settings/network");
+    const usenet = page.getByRole("combobox", { name: "Usenet downloads" });
+    await expect(
+      page.getByRole("switch", { name: "Mark traffic" }),
+    ).not.toBeChecked();
+    await expect(usenet).toHaveValue("CS1");
+    await expect(usenet).toBeDisabled();
+    await audit(page);
+    await page
+      .locator("label.az-check--switch")
+      .filter({ has: page.getByRole("switch", { name: "Mark traffic" }) })
+      .click();
+    await page
+      .getByRole("combobox", { name: "Web UI and API responses" })
+      .selectOption("AF21");
+    await page.getByRole("button", { name: "Save traffic marking" }).click();
+    await expect(page.getByText("Traffic marking saved")).toBeVisible();
+    await expect(page.getByText("Refused by the system")).toBeVisible();
+    await expect(page.getByText("Marked", { exact: true })).toBeVisible();
+    await audit(page);
+    await shot(page, "settings-network-dscp", theme);
+    await page.goto("/#/diagnostics");
+    await expect(
+      page.getByRole("heading", { name: "Traffic marking (DSCP)" }),
+    ).toBeVisible();
+    await expect(page.getByTestId("dscp-web")).toContainText(
+      "operation not permitted",
+    );
+    await audit(page);
+    await shot(page, "diagnostics-dscp", theme);
+  });
+
   test(`settings appearance / ${theme} saves the theme and density to the user's preferences`, async ({
     page,
   }) => {

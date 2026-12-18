@@ -8,9 +8,12 @@ import (
 	"errors"
 	"fmt"
 	"io"
+	"net"
 	"net/http"
 	"net/url"
 	"strings"
+	"sync/atomic"
+	"syscall"
 	"time"
 	"unicode/utf8"
 
@@ -198,13 +201,22 @@ func newDeliveryID() string {
 
 // viaTransport is the transport of a call that goes through the outbound
 // proxy when it returns a URL, else through the proxy of the environment. The
-// proxy is asked per request, so a change in Settings applies at once. A nil
-// proxy gives a nil transport: the default one.
+// proxy is asked per request, so a change in Settings applies at once. Its
+// sockets get the DSCP value of the API class (see SetDialControl).
 func viaTransport(proxy func(*http.Request) (*url.URL, error)) http.RoundTripper {
-	if proxy == nil {
-		return nil
-	}
 	tr := http.DefaultTransport.(*http.Transport).Clone()
+	tr.DialContext = (&net.Dialer{
+		Timeout: 30 * time.Second, KeepAlive: 30 * time.Second,
+		Control: func(network, address string, c syscall.RawConn) error {
+			if f := dialControl.Load(); f != nil {
+				return (*f)(network, address, c)
+			}
+			return nil
+		},
+	}).DialContext
+	if proxy == nil {
+		return tr
+	}
 	tr.Proxy = func(r *http.Request) (*url.URL, error) {
 		if u, err := proxy(r); err != nil || u != nil {
 			return u, err
@@ -212,6 +224,19 @@ func viaTransport(proxy func(*http.Request) (*url.URL, error)) http.RoundTripper
 		return http.ProxyFromEnvironment(r)
 	}
 	return tr
+}
+
+var dialControl atomic.Pointer[func(network, address string, c syscall.RawConn) error]
+
+// SetDialControl sets the Control hook of the sockets webhook and integration
+// calls open, for DSCP marking (GONZBD-258). It is read at each dial, so a
+// change applies to new connections; nil removes it.
+func SetDialControl(fn func(network, address string, c syscall.RawConn) error) {
+	if fn == nil {
+		dialControl.Store(nil)
+		return
+	}
+	dialControl.Store(&fn)
 }
 
 // CleanText scrubs an error text for a log: secret values and URLs are removed.

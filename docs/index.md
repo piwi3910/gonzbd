@@ -56,7 +56,8 @@ a test fails when a page or this list loses one.
 - **Operations:** [backup and restore](backup.md), [Prometheus metrics](metrics.md),
   [diagnostics with a support bundle](diagnostics.md),
   [Docker and Kubernetes](install-kubernetes.md), a
-  [reverse proxy](reverse-proxy.md) and [benchmarks](performance.md).
+  [reverse proxy](reverse-proxy.md), [DSCP traffic marking for router QoS](network-qos.md)
+  and [benchmarks](performance.md).
 
 ## Where to go
 

@@ -32,6 +32,7 @@ import (
 	"time"
 
 	"github.com/piwi3910/gonzbd/internal/categories"
+	"github.com/piwi3910/gonzbd/internal/dscp"
 	"github.com/piwi3910/gonzbd/internal/job"
 	"github.com/piwi3910/gonzbd/internal/nzb"
 	"github.com/piwi3910/gonzbd/internal/owner"
@@ -171,6 +172,9 @@ type Options struct {
 	// TLSConfig customises certificate verification of fetches (tests add a
 	// root CA); nil uses the system roots. Verification is always on.
 	TLSConfig *tls.Config
+	// Marker marks the sockets of fetches with their DSCP value (GONZBD-258):
+	// NZB downloads as "download", feed and indexer calls as "api". Nil marks nothing.
+	Marker *dscp.Marker
 }
 
 // Service turns submissions into jobs.

@@ -10,6 +10,7 @@ import (
 	"io"
 	"net"
 	"strings"
+	"sync/atomic"
 	"syscall"
 	"time"
 
@@ -48,6 +49,33 @@ type Config struct {
 	Proxy string
 	// OnConnect, when set, is told how the connection was made.
 	OnConnect func(ConnInfo)
+	// Control, when set, is the dialer's Control hook for the socket gonzbd
+	// opens (to the server, or to the proxy), for DSCP marking (GONZBD-258).
+	// Nil uses the hook set with SetDefaultControl.
+	Control func(network, address string, c syscall.RawConn) error
+}
+
+var defaultControl atomic.Pointer[func(network, address string, c syscall.RawConn) error]
+
+// SetDefaultControl sets the Control hook of every connection whose Config
+// has none, so each NNTP connection is marked wherever it is made from. It
+// is read at each dial, so a change applies to new connections.
+func SetDefaultControl(fn func(network, address string, c syscall.RawConn) error) {
+	if fn == nil {
+		defaultControl.Store(nil)
+		return
+	}
+	defaultControl.Store(&fn)
+}
+
+func (c Config) control() func(network, address string, c syscall.RawConn) error {
+	if c.Control != nil {
+		return c.Control
+	}
+	if f := defaultControl.Load(); f != nil {
+		return *f
+	}
+	return nil
 }
 
 // Error is a negative or unexpected reply from the server.

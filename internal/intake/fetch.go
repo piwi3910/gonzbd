@@ -14,6 +14,7 @@ import (
 	"syscall"
 	"time"
 
+	"github.com/piwi3910/gonzbd/internal/dscp"
 	"github.com/piwi3910/gonzbd/internal/job"
 	"github.com/piwi3910/gonzbd/internal/nzb"
 )
@@ -47,7 +48,7 @@ func blockedAddr(ip netip.Addr) bool {
 func newHTTPClient(s *Service) *httpClient {
 	d := &net.Dialer{
 		Timeout: 15 * time.Second,
-		ControlContext: func(ctx context.Context, _, address string, _ syscall.RawConn) error {
+		ControlContext: func(ctx context.Context, network, address string, rc syscall.RawConn) error {
 			host, _, err := net.SplitHostPort(address)
 			if err != nil {
 				return err
@@ -56,13 +57,12 @@ func newHTTPClient(s *Service) *httpClient {
 			if err != nil {
 				return err
 			}
-			if s.viaProxy() {
-				return nil // the dial goes to the proxy the admin chose; the target was checked in checkProxyTarget
-			}
-			if blockedAddr(ip) && !s.allowPrivate() && !trustedDial(ctx) {
+			if !s.viaProxy() && blockedAddr(ip) && !s.allowPrivate() && !trustedDial(ctx) {
+				// With a proxy the dial goes to the proxy the admin chose; the target was checked in checkProxyTarget.
 				return fmt.Errorf("connections to private, loopback and link-local addresses are blocked (%s); enable url_fetch_allow_private to allow them", ip.Unmap())
 			}
-			return nil
+			// DSCP marking (GONZBD-258): the socket gonzbd opens, which is the proxy's when there is one.
+			return s.o.Marker.Control(trafficClass(ctx))(network, address, rc)
 		},
 	}
 	tr := &http.Transport{
@@ -352,4 +352,19 @@ func unwrapURLError(err error) error {
 		return ue.Err
 	}
 	return err
+}
+
+type apiTrafficKey struct{}
+
+// withAPITraffic marks a request as an indexer or feed call, so its socket
+// gets the DSCP value of that class instead of the download one.
+func withAPITraffic(ctx context.Context) context.Context {
+	return context.WithValue(ctx, apiTrafficKey{}, true)
+}
+
+func trafficClass(ctx context.Context) dscp.Class {
+	if ctx.Value(apiTrafficKey{}) != nil {
+		return dscp.API
+	}
+	return dscp.Download
 }

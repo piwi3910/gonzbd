@@ -76,6 +76,40 @@ export function createInstanceMock() {
     ],
   };
 
+  // Traffic marking (GONZBD-258): off by default; once on, usenet shows as marked
+  // and the web class as refused by the system, so both states are drawn.
+  const dscp = {
+    enabled: false,
+    classes: { usenet: "CS1", download: "CS1", api: "", web: "" } as Record<
+      string,
+      string
+    >,
+  };
+  const dscpView = () => ({
+    enabled: dscp.enabled,
+    classes: ["usenet", "download", "api", "web"].map((k) => {
+      const d = dscp.classes[k] ?? "";
+      const on = dscp.enabled && d !== "";
+      const refused = on && k === "web";
+      return {
+        class: k,
+        dscp: d,
+        value: d === "" ? -1 : 8,
+        on,
+        effect: !on
+          ? "off"
+          : refused
+            ? "refused"
+            : k === "usenet"
+              ? "ok"
+              : "pending",
+        error: refused ? "operation not permitted" : undefined,
+        marked: on && !refused && k === "usenet" ? 7 : 0,
+        refused: refused ? 2 : 0,
+      };
+    }),
+  });
+
   return (
     method: string,
     path: string,
@@ -109,6 +143,13 @@ export function createInstanceMock() {
           network.trusted_proxies.join() !==
             network.running.trusted_proxies.join();
         return ok(network);
+      }
+      case "GET /api/v1/settings/network/dscp":
+        return ok(dscpView());
+      case "PUT /api/v1/settings/network/dscp": {
+        if (typeof body.enabled === "boolean") dscp.enabled = body.enabled;
+        Object.assign(dscp.classes, body.classes ?? {});
+        return ok(dscpView());
       }
       case "GET /api/v1/about":
         return ok({ ...about, updates });

@@ -42,6 +42,9 @@ their versions, is in the [compatibility matrix](compatibility-matrix.md).
 
 ## Native API
 
+Traffic marking (DSCP) has its own endpoint, `GET` and `PUT /api/v1/settings/network/dscp`,
+described in the [reference](api-reference.md) and in [network-qos.md](network-qos.md).
+
 The native API under `/api/v1/` is public and supported, next to the
 SABnzbd-compatible one (GONZBD-ADR-18). The web interface uses the same
 endpoints, so everything gonzbd can do is available to scripts and other tools,
