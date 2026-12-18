@@ -50,7 +50,9 @@ smart duplicates, quota alerts and more). It is described in
 [`api/openapi.yaml`](https://github.com/piwi3910/gonzbd/blob/main/api/openapi.yaml),
 the source of truth; a test fails when a route the server registers is missing
 from it or the document names a route the server lacks. The rendered
-[API reference](api-reference.md) is built from that file.
+[API reference](api-reference.md) is built from that file. Changes are
+additive: the post-processing settings gained `direct_unpack_archives`, which
+turns direct unpack off for 7z and ZIP sets alone.
 
 ### Failure reasons
 

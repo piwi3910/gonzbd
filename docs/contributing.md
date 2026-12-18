@@ -79,6 +79,9 @@ Read `AGENTS.md` first. In short:
 - a new Go module must be added to `THIRD_PARTY_NOTICES.md` with
   `scripts/gen-notices.sh > THIRD_PARTY_NOTICES.md` (a test enforces it);
 - every API route must be documented in `api/openapi.yaml`;
+- archive fixtures are committed and made by the scripts in `scripts/`
+  (`gen-archive-fixtures.sh`, `gen-direct-fixtures.sh` for the direct unpack
+  sets in `testdata/direct/`), which CI never runs;
 - any throughput claim needs benchmarks against SABnzbd and NZBGet on the same
   hardware ([Benchmark results](performance.md)).
 
