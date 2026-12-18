@@ -209,6 +209,11 @@ function VerdictAlert({
       >
         {localizeRates(verdict.summary)}
       </Alert>
+      {(verdict.findings ?? []).map((f) => (
+        <Alert key={f.code} tone="warn" icon="memory-stick" title={f.title}>
+          {f.summary} {f.suggestion}
+        </Alert>
+      ))}
       {open && (
         <section
           id="dg-evidence"
@@ -338,7 +343,7 @@ const Arrow = () => (
   </span>
 );
 
-function PipelineCard({ s }: { s: MetricsSummary }) {
+export function PipelineCard({ s }: { s: MetricsSummary }) {
   useSpeedMode();
   const servers = (s.servers ?? []).filter((v) => v.enabled);
   const conns = servers.reduce((a, v) => a + v.active_connections, 0);
@@ -414,8 +419,47 @@ function PipelineCard({ s }: { s: MetricsSummary }) {
           meterLabel={t("diagnostics.pipeline.write.meter")}
         />
       </div>
+      <p className="gz-dg-note" data-testid="budget-why">
+        {budgetWhy(l)}
+      </p>
     </section>
   );
+}
+
+/** Whether the memory budget is automatic or fixed, and why it has its size. */
+function budgetWhy(l: MetricsSummary["local"]): string {
+  if (!l.memory_budget_auto) {
+    return t("diagnostics.pipeline.budget.fixed", {
+      budget: formatBytes(l.memory_budget_bytes),
+    });
+  }
+  const wanted = formatBytes(l.memory_budget_wanted_bytes);
+  const max = formatBytes(l.memory_budget_max_bytes);
+  const limit =
+    l.memory_limit_bytes > 0
+      ? t("diagnostics.pipeline.budget.limit", {
+          limit: formatBytes(l.memory_limit_bytes),
+        })
+      : t("diagnostics.pipeline.budget.limitUnknown");
+  if (l.memory_budget_wanted_bytes > l.memory_budget_max_bytes) {
+    return t("diagnostics.pipeline.budget.ceiling", { max, wanted, limit });
+  }
+  if (
+    l.memory_budget_bytes <= 256 * 1_048_576 &&
+    l.memory_budget_wanted_bytes < l.memory_budget_bytes
+  ) {
+    return t("diagnostics.pipeline.budget.floor", {
+      budget: formatBytes(l.memory_budget_bytes),
+      wanted,
+      limit,
+    });
+  }
+  return t("diagnostics.pipeline.budget.fit", {
+    budget: formatBytes(l.memory_budget_bytes),
+    wanted,
+    max,
+    limit,
+  });
 }
 
 function ProcessCard({

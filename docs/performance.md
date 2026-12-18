@@ -199,3 +199,30 @@ the variables `GONZBD_COMPARE_SCENARIOS` and `GONZBD_COMPARE_RUNS` select
 scenarios and runs. `go run ./test/compare/cmd/report` regenerates the full
 report from the raw files. The method, the corpus and the caveats are in the
 [full report](benchmarks/README.md#method).
+
+## The buffer budget
+
+The budget for decoded article data is sized automatically unless
+`memory_budget` fixes it ([Configuration](configuration.md#memory-budget)).
+It matters for throughput in one way: the connection tuner counts connections
+times pipeline depth against the budget at 1 MiB a slot, so a budget smaller
+than the requests in flight caps how many connections open. On a TrueNAS
+container with a 4 GiB limit, 55 connections at pipeline depth 8 (440 requests)
+filled the former fixed 256 MiB budget while the network sat at half its
+capacity and disk and decode were idle. At 256 slots and depth 8 the tuner may
+open 32 connections, not 55.
+
+The automatic budget removes that cap as far as the memory limit allows:
+
+- it is the requests in flight times the typical article size with headroom, at
+  least 256 MiB and at most a quarter of the memory limit (cgroup `memory.max`
+  or `memory.limit_in_bytes`, else the physical memory);
+- it grows and shrinks in bounded steps and never below what the buffers hold;
+- when it sits at its ceiling while the buffers are full and the connections
+  are not, Diagnostics reports the buffers as the limit and suggests a higher
+  container memory limit or a fixed `memory_budget`.
+
+Set a fixed value when the container has more memory to spare than a quarter of
+its limit, or when you want a budget that does not follow the servers. This
+page makes no claim about the speed a larger budget gives; that needs the
+benchmark set above on the same hardware.

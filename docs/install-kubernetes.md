@@ -65,8 +65,9 @@ The manifests were checked with `kubectl kustomize deploy/kubernetes`,
   seconds exceeds `GONZBD_SHUTDOWN_TIMEOUT` (30 s), so final checkpoints are
   written.
 - **Resources.** Requests of 250m CPU and 256 Mi, a 1 Gi memory limit and no
-  CPU limit. Raise the memory limit together with `GONZBD_MEMORY_BUDGET` if
-  you raise the download buffer budget ([Configuration](configuration.md)).
+  CPU limit. The download buffer budget follows the memory limit by itself, up
+  to a quarter of it ([Configuration](configuration.md#memory-budget)); set
+  `GONZBD_MEMORY_BUDGET` only for a fixed budget.
 - **Secrets.** gonzbd needs no secret to start. The API keys are generated at
   first start and kept in the database. To provision them from outside, copy
   `secret.example.yaml`, set the values, apply it and uncomment the

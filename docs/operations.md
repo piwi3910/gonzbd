@@ -171,8 +171,11 @@ UI keep priority over them. `repair_workers` (default 1) and
 `extract_workers` (default 2) cap how many run at once. Lowering them
 reduces peak CPU and memory, and post-processing then takes longer.
 
-**Memory.** Decoded article data in flight is bounded by a memory budget,
-256 MiB by default (`memory_budget` / `GONZBD_MEMORY_BUDGET`, in bytes). That budget is not a limit on the
+**Memory.** Decoded article data in flight is bounded by a memory budget.
+By default (`memory_budget` 0) gonzbd sizes it from the requests in flight and
+the container's memory limit, between 256 MiB and a quarter of the limit
+([Configuration](configuration.md#memory-budget)); a value in `memory_budget` /
+`GONZBD_MEMORY_BUDGET` (bytes) fixes it. That budget is not a limit on the
 process: measured resident memory on a synthetic benchmark was about 62 MiB
 plus about 0.8 MiB per active connection slot (see
 [spikes/memory-tuning.md](spikes/memory-tuning.md); synthetic loopback

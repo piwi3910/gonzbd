@@ -20,6 +20,14 @@ export interface LocalSummary {
   write_backlog_peak_bytes: number;
   memory_budget_bytes: number;
   memory_in_use_bytes: number;
+  /** True when the budget is sized automatically (memory_budget 0). */
+  memory_budget_auto: boolean;
+  /** What the requests in flight call for; 0 for a fixed budget. */
+  memory_budget_wanted_bytes: number;
+  /** The most the automatic budget may be (its share of the memory limit). */
+  memory_budget_max_bytes: number;
+  /** The memory limit the ceiling follows; 0 = unknown. */
+  memory_limit_bytes: number;
   write_latency_ms: number;
   checkpoint_latency_ms: number;
   active_downloads: number;
@@ -180,6 +188,15 @@ export interface VerdictFact {
   note?: string;
 }
 
+/** A specific observation next to the verdict, with what to do about it. */
+export interface VerdictFinding {
+  code: string;
+  title: string;
+  summary: string;
+  suggestion: string;
+  evidence: VerdictFact[];
+}
+
 export interface Verdict {
   cause: LimitCause;
   confidence: number;
@@ -191,4 +208,5 @@ export interface Verdict {
   samples: number;
   scores: Record<string, number>;
   evidence: VerdictFact[];
+  findings?: VerdictFinding[];
 }

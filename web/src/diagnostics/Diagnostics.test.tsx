@@ -41,6 +41,10 @@ const summary: MetricsSummary = {
     write_backlog_peak_bytes: 9_437_184,
     memory_budget_bytes: 268_435_456,
     memory_in_use_bytes: 33_554_432,
+    memory_budget_auto: true,
+    memory_budget_wanted_bytes: 104_857_600,
+    memory_budget_max_bytes: 536_870_912,
+    memory_limit_bytes: 2_147_483_648,
     write_latency_ms: 0.4,
     checkpoint_latency_ms: 3.2,
     active_downloads: 1,
@@ -202,6 +206,30 @@ function setup(
 const idle = { "GET /api/v1/diagnostics/benchmark": { state: "idle" } };
 
 describe("Diagnostics verdict", () => {
+  // The finding names the buffer budget as the limit and says what to do about it (GONZBD-259).
+  it("shows the finding that the buffer budget limits the download", async () => {
+    setup({
+      ...idle,
+      "GET /api/v1/diagnostics/verdict": {
+        ...verdictBody,
+        findings: [
+          {
+            code: "budget_limited",
+            title: "The buffer budget limits the download",
+            summary:
+              "Buffers are 99% full while only 49% of the connections are in use.",
+            suggestion: "Raise the container's memory limit.",
+            evidence: [],
+          },
+        ],
+      },
+    });
+    expect(
+      await screen.findByText("The buffer budget limits the download"),
+    ).toBeTruthy();
+    expect(screen.getByText(/Raise the container's memory limit/)).toBeTruthy();
+  });
+
   // The headline must name the limit and fold the evidence behind a button, so a number is never shown without its source.
   it("shows the likely limit and reveals the evidence numbers on demand", async () => {
     const { api } = setup(idle);

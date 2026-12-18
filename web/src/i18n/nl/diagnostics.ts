@@ -45,6 +45,18 @@ export const nlDiagnostics = {
   "diagnostics.pipeline.buffers.sub":
     "van {budget} budget · piek achterstand {peak}",
   "diagnostics.pipeline.buffers.meter": "Geheugenbudget",
+  "diagnostics.pipeline.budget.fixed":
+    "Vast budget van {budget}, ingesteld met memory_budget. Het verandert niet vanzelf.",
+  "diagnostics.pipeline.budget.floor":
+    "Automatisch budget van {budget}, het minimum: de aanvragen onderweg vragen om {wanted}. {limit}",
+  "diagnostics.pipeline.budget.fit":
+    "Automatisch budget van {budget}, afgestemd op de aanvragen onderweg ({wanted}: verbindingen × pipelinediepte × artikelgrootte), hoogstens {max}. {limit}",
+  "diagnostics.pipeline.budget.ceiling":
+    "Automatisch budget op het plafond van {max}: de aanvragen onderweg vragen om {wanted}. Geef de container meer geheugen of stel memory_budget in. {limit}",
+  "diagnostics.pipeline.budget.limit":
+    "Geheugenlimiet {limit}; het plafond is een kwart ervan.",
+  "diagnostics.pipeline.budget.limitUnknown":
+    "De geheugenlimiet is onbekend, dus het plafond is 1 GiB.",
   "diagnostics.pipeline.write": "Schrijven",
   "diagnostics.pipeline.write.sub":
     "wachtrij {queue} · schrijven {latency} · achterstand {backlog}",

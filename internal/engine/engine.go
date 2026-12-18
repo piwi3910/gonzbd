@@ -312,8 +312,9 @@ type Engine struct {
 	caps   categoryCaps // per-category speed caps (GONZBD-137)
 	scopes scopeState   // schedule rules scoped to categories (GONZBD-144)
 	mem    *sem
-	health *health   // per-server connection health (GONZBD-107)
-	prio   flushPrio // final flushes in progress (GONZBD-112)
+	budget atomic.Pointer[BudgetInfo] // how the memory budget was sized (GONZBD-259)
+	health *health                    // per-server connection health (GONZBD-107)
+	prio   flushPrio                  // final flushes in progress (GONZBD-112)
 
 	mu      sync.Mutex
 	running map[string]*runHandle

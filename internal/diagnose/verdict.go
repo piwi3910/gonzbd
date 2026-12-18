@@ -79,6 +79,12 @@ type Signals struct {
 	MemoryInUse      float64 `json:"memory_in_use_bytes"`
 	WriteQueueDepth  float64 `json:"write_queue_depth"`
 	WriteBacklogPeak float64 `json:"write_backlog_peak_bytes"`
+
+	// The budget's sizing (GONZBD-259).
+	MemoryBudgetAuto   bool    `json:"memory_budget_auto"`
+	MemoryBudgetWanted float64 `json:"memory_budget_wanted_bytes"`
+	MemoryBudgetMax    float64 `json:"memory_budget_max_bytes"`
+	MemoryLimit        float64 `json:"memory_limit_bytes"`
 }
 
 // Fact is one number behind a verdict.
@@ -102,6 +108,9 @@ type Bottleneck struct {
 	Samples         int                `json:"samples"`
 	Scores          map[string]float64 `json:"scores"`
 	Evidence        []Fact             `json:"evidence"`
+	// Findings are specific observations next to the verdict, each with what
+	// to do about it (GONZBD-259).
+	Findings []Finding `json:"findings,omitempty"`
 }
 
 func ramp(v, lo, hi float64) float64 {
@@ -195,6 +204,9 @@ func VerdictFromEvidence(s Signals) Bottleneck {
 	}
 	b.Confidence = math.Round(b.Confidence*100) / 100
 	b.ConfidenceLabel = confidenceLabel(b.Confidence)
+	if f := s.budgetLimited(); f != nil {
+		b.Findings = append(b.Findings, *f)
+	}
 	if b.Cause != CauseUnknown {
 		b.Summary += fmt.Sprintf(" Evidence is %s (%s window).", b.ConfidenceLabel, windowText(s.WindowSeconds))
 	}
@@ -320,9 +332,12 @@ func SignalsFrom(ser metrics.SeriesResult, sum metrics.Summary, eng *engine.Stat
 	s.WriteLatencyMs, s.ActiveDownloads = l.WriteLatencyMs, l.ActiveDownloads
 	s.CgroupMemory, s.CgroupMemoryMax = p.CgroupMemory, p.CgroupMemoryMax
 	s.MemoryBudget, s.MemoryInUse = l.MemoryBudget, l.MemoryInUse
+	s.MemoryBudgetAuto, s.MemoryBudgetWanted, s.MemoryBudgetMax, s.MemoryLimit = l.MemoryBudgetAuto, l.MemoryBudgetWanted, l.MemoryBudgetMax, l.MemoryLimit
 	s.WriteQueueDepth, s.WriteBacklogPeak = l.WriteQueueDepth, l.WriteBacklogPeak
 	if eng != nil {
 		s.MemoryBudget, s.MemoryInUse = float64(eng.MemoryBudget), float64(eng.MemoryInUse)
+		s.MemoryBudgetAuto = eng.Budget.Source == "automatic"
+		s.MemoryBudgetWanted, s.MemoryBudgetMax, s.MemoryLimit = float64(eng.Budget.Wanted), float64(eng.Budget.Max), float64(eng.Budget.Limit)
 		s.WriteQueueDepth, s.WriteBacklogPeak = float64(eng.WriteQueueDepth), float64(eng.WriteBacklogPeak)
 		s.ActiveDownloads = float64(eng.ActiveJobs)
 		if n == 0 { // no series: the counter now is the best evidence there is

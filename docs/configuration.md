@@ -54,23 +54,58 @@ variables. Where the bare binary differs it is stated.
 
 ### Network and logging
 
-| Key (JSON)          | Environment variable      | Default       | Meaning                                                                                                                                                                                                                                                                                                         |
-| ------------------- | ------------------------- | ------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `listen`            | `GONZBD_LISTEN`           | `:8080`       | Address and port to serve on (`host:port`, port 1-65535).                                                                                                                                                                                                                                                       |
-| `base_url`          | `GONZBD_BASE_URL`         | empty         | URL path prefix when served under a sub-path, for example `/gonzbd`. Must start with `/`, no trailing `/`. See [reverse-proxy.md](reverse-proxy.md).                                                                                                                                                            |
-| `trusted_proxies`   | `GONZBD_TRUSTED_PROXIES`  | none          | CIDRs or bare IPs of reverse proxies whose `X-Forwarded-For` / `X-Forwarded-Proto` are believed. Env: comma-separated. For any other peer the headers are ignored.                                                                                                                                              |
-| `log_level`         | `GONZBD_LOG_LEVEL`        | `info`        | `debug`, `info`, `warn` or `error`.                                                                                                                                                                                                                                                                             |
-| `log_format`        | `GONZBD_LOG_FORMAT`       | `json`        | `json` (one object per line) or `text` (`key=value`, for a terminal). Both redact secrets.                                                                                                                                                                                                                      |
-| `metrics_enabled`   | `GONZBD_METRICS`          | `false`       | Starting value of the `/metrics` switch; Settings changes it at run time and the stored value wins. See [metrics.md](metrics.md).                                                                                                                                                                               |
-| `profiling_enabled` | `GONZBD_PROFILING`        | `false`       | Serves admin-only pprof profiles at `/api/v1/debug/pprof/{name}`. See [diagnostics.md](diagnostics.md).                                                                                                                                                                                                         |
-| `shutdown_timeout`  | `GONZBD_SHUTDOWN_TIMEOUT` | `30s`         | Bound on a graceful shutdown (final checkpoints, stopping workers). `30s` style or seconds; 1s to 30m. Set the container stop grace period above it.                                                                                                                                                            |
-| `fsync_lag`         | `GONZBD_FSYNC_LAG`        | `5s`          | A finished download segment is recorded by a checkpoint only after this long, so the file system has written its bytes by itself before the fsync that makes the record safe. `0` turns it off; 0 to 5m. A crash re-downloads the segments of the last lag and checkpoint interval; a graceful stop loses none. |
-| `trusted_origins`   | `GONZBD_TRUSTED_ORIGINS`  | none          | Extra `Origin` values (`scheme://host[:port]`) accepted on state-changing browser requests, for a proxy that rewrites `Host`. Env: comma-separated. Same-origin is always accepted.                                                                                                                             |
-| `public_url`        | `GONZBD_PUBLIC_URL`       | none          | The address users reach gonzbd at (`scheme://host[:port]`). Passkeys use its host as the relying party id; behind a reverse proxy they need it. See [users.md](users.md).                                                                                                                                       |
-| `secure_cookie`     | `GONZBD_SECURE_COOKIE`    | `false`       | Always set `Secure` on the session cookie. When false it still follows TLS or a trusted proxy's `X-Forwarded-Proto: https`.                                                                                                                                                                                     |
-| `memory_budget`     | `GONZBD_MEMORY_BUDGET`    | `0` (256 MiB) | Bytes of decoded article data in flight or buffered; 16 MiB to 64 GiB. Also sizes the tuner's slot budget.                                                                                                                                                                                                      |
-| `api_rate`          | `GONZBD_API_RATE`         | `0` (20)      | Requests a second each API token or per-app key may make on `/api/v1`; over it the answer is `429` with `Retry-After`. Browser sessions are not limited. See [API](api.md).                                                                                                                                     |
-| `api_burst`         | `GONZBD_API_BURST`        | `0` (60)      | How many requests one token or key may make at once before `api_rate` applies.                                                                                                                                                                                                                                  |
+| Key (JSON)          | Environment variable      | Default         | Meaning                                                                                                                                                                                                                                                                                                         |
+| ------------------- | ------------------------- | --------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `listen`            | `GONZBD_LISTEN`           | `:8080`         | Address and port to serve on (`host:port`, port 1-65535).                                                                                                                                                                                                                                                       |
+| `base_url`          | `GONZBD_BASE_URL`         | empty           | URL path prefix when served under a sub-path, for example `/gonzbd`. Must start with `/`, no trailing `/`. See [reverse-proxy.md](reverse-proxy.md).                                                                                                                                                            |
+| `trusted_proxies`   | `GONZBD_TRUSTED_PROXIES`  | none            | CIDRs or bare IPs of reverse proxies whose `X-Forwarded-For` / `X-Forwarded-Proto` are believed. Env: comma-separated. For any other peer the headers are ignored.                                                                                                                                              |
+| `log_level`         | `GONZBD_LOG_LEVEL`        | `info`          | `debug`, `info`, `warn` or `error`.                                                                                                                                                                                                                                                                             |
+| `log_format`        | `GONZBD_LOG_FORMAT`       | `json`          | `json` (one object per line) or `text` (`key=value`, for a terminal). Both redact secrets.                                                                                                                                                                                                                      |
+| `metrics_enabled`   | `GONZBD_METRICS`          | `false`         | Starting value of the `/metrics` switch; Settings changes it at run time and the stored value wins. See [metrics.md](metrics.md).                                                                                                                                                                               |
+| `profiling_enabled` | `GONZBD_PROFILING`        | `false`         | Serves admin-only pprof profiles at `/api/v1/debug/pprof/{name}`. See [diagnostics.md](diagnostics.md).                                                                                                                                                                                                         |
+| `shutdown_timeout`  | `GONZBD_SHUTDOWN_TIMEOUT` | `30s`           | Bound on a graceful shutdown (final checkpoints, stopping workers). `30s` style or seconds; 1s to 30m. Set the container stop grace period above it.                                                                                                                                                            |
+| `fsync_lag`         | `GONZBD_FSYNC_LAG`        | `5s`            | A finished download segment is recorded by a checkpoint only after this long, so the file system has written its bytes by itself before the fsync that makes the record safe. `0` turns it off; 0 to 5m. A crash re-downloads the segments of the last lag and checkpoint interval; a graceful stop loses none. |
+| `trusted_origins`   | `GONZBD_TRUSTED_ORIGINS`  | none            | Extra `Origin` values (`scheme://host[:port]`) accepted on state-changing browser requests, for a proxy that rewrites `Host`. Env: comma-separated. Same-origin is always accepted.                                                                                                                             |
+| `public_url`        | `GONZBD_PUBLIC_URL`       | none            | The address users reach gonzbd at (`scheme://host[:port]`). Passkeys use its host as the relying party id; behind a reverse proxy they need it. See [users.md](users.md).                                                                                                                                       |
+| `secure_cookie`     | `GONZBD_SECURE_COOKIE`    | `false`         | Always set `Secure` on the session cookie. When false it still follows TLS or a trusted proxy's `X-Forwarded-Proto: https`.                                                                                                                                                                                     |
+| `memory_budget`     | `GONZBD_MEMORY_BUDGET`    | `0` (automatic) | Bytes of decoded article data in flight or buffered; 16 MiB to 64 GiB. `0` sizes it automatically (see below); a value above 0 is a fixed budget that never changes by itself. Also sizes the tuner's slot budget.                                                                                              |
+| `api_rate`          | `GONZBD_API_RATE`         | `0` (20)        | Requests a second each API token or per-app key may make on `/api/v1`; over it the answer is `429` with `Retry-After`. Browser sessions are not limited. See [API](api.md).                                                                                                                                     |
+| `api_burst`         | `GONZBD_API_BURST`        | `0` (60)        | How many requests one token or key may make at once before `api_rate` applies.                                                                                                                                                                                                                                  |
+
+### Memory budget
+
+With `memory_budget` at `0` (the default) gonzbd sizes the download buffer
+budget itself, so more connections or a deeper pipeline never leave the
+buffers full while memory sits unused:
+
+- **What it is sized for.** The requests in flight: the sum over the enabled
+  servers of the connection ceiling times the pipeline depth in effect (the
+  automatic pipelining check may lower the depth), times the typical decoded
+  article size seen so far (750 kB until enough articles were seen), with 25 %
+  headroom and at least 1 MiB a request, which is what the connection tuner
+  counts per slot. Entries of one provider account count the account's shared
+  allowance once.
+- **Its limits.** At least 256 MiB, and at most a quarter of the memory limit:
+  the cgroup `memory.max` (cgroup v2) or `memory.limit_in_bytes` (cgroup v1)
+  of the container, or the physical memory when there is no limit. The rest is
+  left to gonzbd itself and the PAR2 and extract workers. When no limit can
+  be read the ceiling is 1 GiB.
+- **How it follows.** It is recomputed when the server settings change and
+  every 15 seconds. It moves in steps of a quarter of the budget, at least
+  32 MiB, and never goes below what the buffers hold at that moment.
+- **Where to see it.** The pipeline card in Diagnostics says whether the
+  budget is automatic or fixed and why it has its size;
+  `gonzbd_memory_budget_automatic`, `gonzbd_memory_budget_max_bytes`,
+  `gonzbd_memory_budget_wanted_bytes` and `gonzbd_memory_limit_bytes` carry the
+  same figures ([Metrics](metrics.md)). When the budget is full at its ceiling
+  while the connections are not, Diagnostics says so and names the two ways
+  out.
+
+Set a fixed value (a size in bytes in `memory_budget`, or
+`GONZBD_MEMORY_BUDGET`) when you want a budget that does not depend on the
+servers and the container, or when the container has more memory to spare than
+a quarter of its limit. A fixed value is used as it is; the connection tuner's
+slot budget follows it as before (1 MiB a slot).
 
 ### Directories
 

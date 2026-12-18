@@ -53,7 +53,8 @@ type Stats struct {
 	WriteBacklogBytes int64 // decoded bytes held between decode and write
 	WriteBacklogPeak  int64
 	MemoryBudget      int64
-	MemoryInUse       int64 // bytes of the budget held by articles in flight or buffered
+	MemoryInUse       int64      // bytes of the budget held by articles in flight or buffered
+	Budget            BudgetInfo // how the budget was sized
 	ActiveJobs        int64
 
 	ThrottleSeconds   float64              // time connections waited for a checkpoint to take over written data
@@ -71,7 +72,7 @@ func (e *Engine) Stats() Stats {
 		ArticlesMissing: s.articlesMissing.Load(), ArticlesFailed: s.articlesFailed.Load(),
 		Retries: s.retries.Load(), ThrottleSeconds: float64(s.throttleNs.Load()) / 1e9, DecodeSeconds: float64(s.decodeNs.Load()) / 1e9,
 		WriteQueueDepth: s.writeQueued.Load(), WriteBacklogBytes: e.buffered.Load(), WriteBacklogPeak: e.peakBuffered.Load(),
-		MemoryBudget: capacity, MemoryInUse: used, ActiveJobs: s.activeJobs.Load(),
+		MemoryBudget: capacity, MemoryInUse: used, Budget: e.BudgetInfo(), ActiveJobs: s.activeJobs.Load(),
 		WriteLatency: s.writeHist.Snapshot(), CheckpointLatency: s.checkpointDur.Snapshot(),
 	}
 }

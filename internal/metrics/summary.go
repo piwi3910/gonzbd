@@ -52,9 +52,16 @@ type LocalSummary struct {
 	WriteBacklogPeak  float64 `json:"write_backlog_peak_bytes"`
 	MemoryBudget      float64 `json:"memory_budget_bytes"`
 	MemoryInUse       float64 `json:"memory_in_use_bytes"`
-	WriteLatencyMs    float64 `json:"write_latency_ms"`      // mean over the interval, 0 when idle
-	CheckpointMs      float64 `json:"checkpoint_latency_ms"` // mean over the interval, 0 when idle
-	ActiveDownloads   float64 `json:"active_downloads"`
+	// The budget's source (GONZBD-259): true when it is sized automatically,
+	// with what the requests in flight call for, the ceiling the memory limit
+	// sets and that limit (0 = unknown).
+	MemoryBudgetAuto   bool    `json:"memory_budget_auto"`
+	MemoryBudgetWanted float64 `json:"memory_budget_wanted_bytes"`
+	MemoryBudgetMax    float64 `json:"memory_budget_max_bytes"`
+	MemoryLimit        float64 `json:"memory_limit_bytes"`
+	WriteLatencyMs     float64 `json:"write_latency_ms"`      // mean over the interval, 0 when idle
+	CheckpointMs       float64 `json:"checkpoint_latency_ms"` // mean over the interval, 0 when idle
+	ActiveDownloads    float64 `json:"active_downloads"`
 }
 
 // ProcessSummary is CPU and memory of the process and, where cgroup v2 is
@@ -163,6 +170,8 @@ func Summarize(fams, prev []Family, now, prevAt time.Time) Summary {
 		WriteLatencyMs: histRecentMean(fams, prev, NameStorageWrite, nil) * 1000,
 		CheckpointMs:   histRecentMean(fams, prev, NameCheckpoint, nil) * 1000,
 	}
+	s.Local.MemoryBudgetAuto = val(NameMemoryBudgetAuto) > 0
+	s.Local.MemoryBudgetWanted, s.Local.MemoryBudgetMax, s.Local.MemoryLimit = val(NameMemoryBudgetWant), val(NameMemoryBudgetMax), val(NameMemoryLimit)
 
 	p := ProcessSummary{
 		CPUPercent:       rate(NameProcessCPU) * 100,

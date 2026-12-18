@@ -190,12 +190,13 @@ type Manager struct {
 	st   *store.Store
 	o    ManagerOptions
 
-	mu      sync.RWMutex
-	entries map[string]*entry
-	health  func(id string) (Health, bool)
-	tuner   *tuning.Tuner // adaptive connection tuning; nil = connections at the ceiling
-	etuner  *tuning.EndpointTuner
-	replies *replies.Tracker
+	mu       sync.RWMutex
+	entries  map[string]*entry
+	health   func(id string) (Health, bool)
+	onReload func()        // SetOnReload
+	tuner    *tuning.Tuner // adaptive connection tuning; nil = connections at the ceiling
+	etuner   *tuning.EndpointTuner
+	replies  *replies.Tracker
 
 	hourMu  sync.RWMutex
 	hourAdj map[string]tuning.HourAdjust // servers the hours tuner lowers or holds now
@@ -286,6 +287,7 @@ func (m *Manager) Reload(ctx context.Context) error {
 	now := m.o.Now()
 	m.mu.Lock()
 	defer m.mu.Unlock()
+	defer m.notifyReload()
 	seen := make(map[string]bool, len(list))
 	for _, s := range list {
 		s.EffectiveProxy = m.effectiveProxy(s)
@@ -620,6 +622,7 @@ type Snapshot struct {
 	QuotaBytes      int64
 	MaxConns        int
 	AccountMaxConns int
+	AccountID       string // the provider account the server belongs to, "" = none
 
 	Pool *nntp.PoolStats // nil when the fetcher exposes none
 
@@ -638,7 +641,7 @@ func (m *Manager) Snapshots() []Snapshot {
 		s := Snapshot{
 			ID: e.srv.ID, Name: e.srv.Name, Priority: e.srv.Priority, Fallback: e.srv.Role == RoleFallback, Enabled: e.srv.Enabled,
 			Bytes: e.bytes.Load(), ArticlesOK: e.ok.Load(), ArticlesMiss: e.missing.Load(), ArticlesFailed: e.failed.Load(),
-			QuotaBytes: e.srv.QuotaBytes, MaxConns: e.srv.MaxConns, AccountMaxConns: e.srv.AccountMaxConns,
+			QuotaBytes: e.srv.QuotaBytes, MaxConns: e.srv.MaxConns, AccountMaxConns: e.srv.AccountMaxConns, AccountID: e.srv.AccountID,
 		}
 		if c := e.srv.Cost; c != nil {
 			cc := *c

@@ -44,6 +44,7 @@ import (
 	"github.com/piwi3910/gonzbd/internal/integrations/mqtt"
 	"github.com/piwi3910/gonzbd/internal/job"
 	"github.com/piwi3910/gonzbd/internal/linespeed"
+	"github.com/piwi3910/gonzbd/internal/membudget"
 	"github.com/piwi3910/gonzbd/internal/metrics"
 	"github.com/piwi3910/gonzbd/internal/nntp"
 	"github.com/piwi3910/gonzbd/internal/notify"
@@ -690,6 +691,14 @@ func start(ctx context.Context, cfg config.Config, st *store.Store, srv *httpser
 	}
 	mgr.SetTuner(a.tuner)
 	// END adaptive tuning
+	// BEGIN memory budget (GONZBD-259)
+	// memory_budget 0 sizes the buffer budget from the requests in flight and
+	// the memory limit; a set value stays fixed.
+	budgetCtl := startBudget(cfg.MemoryBudget, eng, a.tuner, budgetInputs(eng, mgr.Snapshots, membudget.DefaultCgroupRoot, membudget.Physical))
+	if budgetCtl != nil {
+		mgr.SetOnReload(budgetCtl.Poke)
+	}
+	// END memory budget
 	// BEGIN server endpoints (GONZBD-247)
 	// A server's endpoints going down or coming back, and the tuner moving one
 	// to the front, are activity entries: one per transition, never per article.
@@ -1154,8 +1163,11 @@ func start(ctx context.Context, cfg config.Config, st *store.Store, srv *httpser
 	a.goRun(logger, "timed-status", func() error { return timer.Run(ctx) })            // GONZBD-126
 	a.goRun(logger, "queue-summary", func() error { return qstate.Run(ctx) })          // GONZBD-126
 	a.goRun(logger, "tuning", func() error { return a.tuner.Run(ctx) })                // GONZBD-77
-	a.goRun(logger, "endpoint-tuning", func() error { return a.etuner.Run(ctx) })      // GONZBD-247
-	a.goRun(logger, "provider-hours", func() error { return a.htuner.Run(ctx) })       // GONZBD-243
+	if budgetCtl != nil {
+		a.goRun(logger, "memory-budget", func() error { budgetCtl.Run(ctx); return nil }) // GONZBD-259
+	}
+	a.goRun(logger, "endpoint-tuning", func() error { return a.etuner.Run(ctx) }) // GONZBD-247
+	a.goRun(logger, "provider-hours", func() error { return a.htuner.Run(ctx) })  // GONZBD-243
 	// BEGIN history retention (GONZBD-75)
 	pruner := &retention.Pruner{Jobs: jobs, Settings: sets, Logger: logger}
 	a.goRun(logger, "retention", func() error { return pruner.Run(ctx) })
