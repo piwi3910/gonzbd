@@ -109,9 +109,9 @@ the class (for example `+bulk`) makes qosify set it only when the packet has no
 DSCP yet.
 
 **CAKE with act_ctinfo.** Linux can copy the DSCP kept in a connection's
-connmark back onto incoming packets with the `ctinfo` tc action ("to restore
-ingress classifications, for example for use by CAKE, after a link has altered
-them", tc-ctinfo(8)). The example in that manual page, for an IFB device
+connmark back onto incoming packets with the `ctinfo` tc action (tc-ctinfo(8):
+"designed to assist in restoring packet classifications on ingress,
+classifications which may then be used by qdiscs such as CAKE"). The example in that manual page, for an IFB device
 `ifb4eth0` carrying CAKE and the WAN interface `eth0`, is:
 
 ```
@@ -132,37 +132,60 @@ page shows an iptables version of that conditional marking, and with nftables
 you write the equivalent. That step depends on your firewall setup, so check it
 with `tc -s qdisc show dev eth0 ingress`, which counts the restored marks.
 Use CAKE with `diffserv4` (or `diffserv3`) on the IFB device and on the egress
-interface; CAKE's `wash` option clears the marks after queuing and is for
-leaving your network.
+interface; CAKE's `wash` option applies "to clear all extra diffserv (but not
+ECN bits), after priority queuing has taken place", so use it where the marks
+should not leave your network.
 
 ### MikroTik RouterOS: mangle and queue tree
 
-RouterOS can match the DSCP of a packet (`dscp`, a number from 0 to 63, so CS1
-is `8`), mark the **connection**, then mark every packet of that connection in
-both directions, and give those packets a queue. Marks stay inside the router.
-Packet marks are limited to 4096 entries. Because the connection mark applies
-to the replies as well, the incoming data of a connection that gonzbd started
-gets queued by the mark gonzbd set.
+RouterOS can match the DSCP of a packet (the mangle matcher `dscp` takes a
+number from 0 to 63, so CS1 is `8`), mark the **connection**, then mark the
+packets of that connection and give them a queue. The vendor's "Mangle" page
+says the marks "exist only inside the router: they are not sent to the
+network". The commands below follow its client example (mark the connection of
+a client, then its packets with `connection-mark` and `passthrough=no`, then a
+queue tree with `parent=global`) and the FastTrack change it shows, with the
+match changed to `dscp=8`:
 
 ```
-/ip firewall mangle
-add chain=prerouting dscp=8 connection-state=new action=mark-connection \
-    new-connection-mark=gonzbd-bulk passthrough=yes
-add chain=prerouting connection-mark=gonzbd-bulk action=mark-packet \
-    new-packet-mark=gonzbd-bulk-pkt passthrough=no
+/ip/firewall/filter
+set [ find comment="defconf: fasttrack" ] connection-mark=no-mark
 
-/queue tree
-add name=gonzbd-bulk parent=global packet-mark=gonzbd-bulk-pkt \
-    max-limit=80M priority=8
+/ip/firewall/mangle
+add chain=forward dscp=8 connection-mark=no-mark \
+    action=mark-connection new-connection-mark=gonzbd-bulk
+add chain=forward connection-mark=gonzbd-bulk \
+    action=mark-packet new-packet-mark=gonzbd-bulk passthrough=no
+
+/queue/tree
+add name=gonzbd-bulk parent=global packet-mark=gonzbd-bulk max-limit=80M
 ```
 
-`parent=global` places the queue in the global HTB, which covers both
-directions. Use a lower priority number (8 is the lowest priority) for what
-should lose when the line is full, give your other traffic its own marks and
-queues above it, and check the counters with `/queue tree print stats`.
-Connections that RouterOS FastTrack handles skip the mangle chains, so keep the
-marked traffic out of FastTrack. If you use several public interfaces, follow
-the upload and download split in the "Connection rate" page.
+What the vendor pages say about each part:
+
+- "FastTracked packets bypass the mangle rules and the queues": keep the marked
+  connections out of FastTrack, as the first command does for the default
+  FastTrack rule (if your rule has another comment, the command changes
+  nothing; check it with
+  `/ip/firewall/filter/print where action=fasttrack-connection`).
+- The packet-mark rule matches the connection mark, which both directions of
+  the connection carry, so the replies (the downloaded data) get the packet
+  mark too. This is the router-side copy of the mark that the incoming data
+  needs.
+- "With `parent=global`, the queue limits marked traffic in all directions."
+  `max-limit` is the highest rate the queue allows, here a cap for gonzbd's
+  traffic.
+- For priority instead of a cap, the vendor's "Give priority to voice traffic"
+  example puts child queues under one parent queue: "`priority=1` is the
+  highest and `priority=8` is the lowest. When the connection is full, each
+  child first gets its `limit-at`, and then the queue with the higher priority
+  gets the rest first." Follow that example with the gonzbd queue as the
+  `priority=8` child and your other traffic in a better one. Its parent is the
+  WAN interface queue and its packet-mark rule sits in the `postrouting` chain
+  with `out-interface-list=WAN`, so it orders the upload direction.
+- `/ip/firewall/mangle/print stats` shows whether the rules match; the
+  connection list shows marked connections with
+  `/ip/firewall/connection/print where connection-mark=gonzbd-bulk`.
 
 If you prefer not to mark, match the NAS instead: use
 `src-address=<gonzbd address>` or `dst-port=563` in the first mangle rule in
@@ -211,8 +234,8 @@ The recipes were written from these vendor pages:
   <https://github.com/openwrt/openwrt/blob/main/package/network/config/qosify/files/qosify.conf>
 - tc-ctinfo(8): <https://man7.org/linux/man-pages/man8/tc-ctinfo.8.html>
 - tc-cake(8): <https://man7.org/linux/man-pages/man8/tc-cake.8.html>
-- MikroTik, Mangle: <https://help.mikrotik.com/docs/spaces/ROS/pages/48660587/Mangle>
-- MikroTik, Queues: <https://help.mikrotik.com/docs/spaces/ROS/pages/328088/Queues>
-- MikroTik, Connection rate: <https://help.mikrotik.com/docs/display/ROS/Connection+rate>
+- MikroTik, Mangle: <https://manual.mikrotik.com/docs/firewall-and-quality-of-service/firewall/mangle/>
+- MikroTik, Queue tree: <https://manual.mikrotik.com/docs/firewall-and-quality-of-service/queues/queue-tree/>
+- MikroTik, `/ip/firewall/mangle` reference: <https://manual.mikrotik.com/docs/cli-reference/ip/firewall/mangle/>
 - OPNsense, Rules: <https://docs.opnsense.org/manual/firewall.html>
 - Netgate, DiffServ identifiers: <https://docs.netgate.com/pfsense/en/latest/trafficshaper/dscp.html>
