@@ -68,6 +68,7 @@ import (
 	"github.com/piwi3910/gonzbd/internal/stream"
 	"github.com/piwi3910/gonzbd/internal/timedstatus"
 	"github.com/piwi3910/gonzbd/internal/tuning"
+	"github.com/piwi3910/gonzbd/internal/unimported"
 	"github.com/piwi3910/gonzbd/internal/update"
 	"github.com/piwi3910/gonzbd/internal/worker"
 )
@@ -344,6 +345,7 @@ func start(ctx context.Context, cfg config.Config, st *store.Store, srv *httpser
 	folders := storage.NewFolders(storage.Settings{
 		IncompleteDir: cfg.IncompleteDir, CompleteDir: cfg.CompleteDir,
 		MinFreeBytes: cfg.MinFreeIncomplete, MinFreeCompleteBytes: cfg.MinFreeComplete,
+		UnimportedAfterMinutes: storage.DefaultUnimportedAfterMinutes,
 	})
 	storageSvc := storage.NewService(st, folders)
 	legacyFloor := int64(0) // the scheduler's low-disk threshold from before the two were one setting
@@ -942,6 +944,24 @@ func start(ctx context.Context, cfg config.Config, st *store.Store, srv *httpser
 		JobDir:   folders.JobDir,
 		Unpacked: du.Finished,
 	})
+	// GONZBD-261: finished output no app picked up. The apps that import jobs poll their own
+	// category, so a category a key named lately has a consumer.
+	unimp := unimported.New(unimported.Options{
+		Store: st,
+		After: func() time.Duration { return time.Duration(folders.Get().UnimportedAfterMinutes) * time.Minute },
+		Notes: actv.svc,
+		Resolve: func(ctx context.Context, name string) (string, bool) {
+			list, err := catRepo.List(ctx)
+			if err != nil {
+				return "", false
+			}
+			c, ok := categories.Resolve(list, name)
+			if !ok || c.Name == categories.Default {
+				return "", false
+			}
+			return c.Name, true
+		},
+	})
 	nativeAPI := api.New(api.Options{
 		Profiling: cfg.ProfilingEnabled,
 		Stream:    streamSvc, StreamSigner: authSvc.StreamSigner(), PushActions: authSvc,
@@ -970,7 +990,7 @@ func start(ctx context.Context, cfg config.Config, st *store.Store, srv *httpser
 		Indexers: indexerSvc,     // GONZBD-201
 		Jobs:     jobs, Control: mctl, Bus: bus, Settings: sets, Logger: logger, Reprocess: a.reprocess, RetryPlan: eng.RetryPlan, StageLogs: a.pipe.AttemptLogs, Intake: a.intake,
 		Passwords:   pwSources, // GONZBD-235
-		CompleteDir: cfg.CompleteDir, IncompleteDir: cfg.IncompleteDir, Folders: folders, Storage: storageSvc,
+		CompleteDir: cfg.CompleteDir, IncompleteDir: cfg.IncompleteDir, Folders: folders, Storage: storageSvc, Unimported: unimp,
 		Schedule: sched, Hours: a.htuner, StorageDirs: storageDirs(cfg), Queue: qstate, Timer: timer,
 		Store: st, Live: eng, ServerSource: mgr, EngineStats: eng.Stats, // GONZBD-129
 		StorageProgress: func(id string) (int64, int64, bool) {
@@ -1013,10 +1033,11 @@ func start(ctx context.Context, cfg config.Config, st *store.Store, srv *httpser
 	}).Routes(srv)
 	sabapi.New(sabapi.Options{
 		Keys: keys, Categories: catRepo, Jobs: jobs, Control: mctl, Settings: sets,
-		History:   sabapi.StoreHistory{St: st},
-		Submitter: sabSubmitter{a.intake},
-		OnCall:    func(client, version string, scope apikeys.Scope) { clientSeen.Seen(client, version, string(scope)) },
-		Actor:     authSvc.ActorFor, // GONZBD-241: a key a user owns acts for that user
+		History:    sabapi.StoreHistory{St: st},
+		Submitter:  sabSubmitter{a.intake},
+		OnCall:     func(client, version string, scope apikeys.Scope) { clientSeen.Seen(client, version, string(scope)) },
+		OnCategory: unimp.NoteCategory, // GONZBD-261
+		Actor:      authSvc.ActorFor,   // GONZBD-241: a key a user owns acts for that user
 		CategoryAllowed: func(ctx context.Context, category string) bool {
 			return a.intake.CheckCategory(ctx, category) == nil
 		},
@@ -1097,6 +1118,7 @@ func start(ctx context.Context, cfg config.Config, st *store.Store, srv *httpser
 	a.goRun(logger, "providers", func() error { return providers.Run(ctx) })                  // GONZBD-204
 	a.goRun(logger, "forecasts", func() error { return forecasts.Run(ctx) })                  // GONZBD-203
 	a.goRun(logger, "storage", func() error { nativeAPI.RunStorageMonitor(ctx); return nil }) // GONZBD-127
+	a.goRun(logger, "unimported", func() error { unimp.Run(ctx); return nil })                // GONZBD-261
 	engCtx, engStop := context.WithCancel(ctx)
 	a.engStop = engStop
 	a.goRun(logger, "engine", func() error { defer close(a.engDone); return eng.Run(engCtx) })

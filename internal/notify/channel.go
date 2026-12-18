@@ -54,10 +54,13 @@ const (
 	// EventBackupFailed is sent when a backup could not be copied to a
 	// remote destination (GONZBD-213), once for each backup.
 	EventBackupFailed = "backup.upload_failed"
+	// EventJobNotImported is sent once for a finished job whose output folder is
+	// still in place after the configured time and no app picked up (GONZBD-261).
+	EventJobNotImported = "job.not_imported"
 )
 
 // Events lists every event key, in the order Settings shows them.
-var Events = []string{EventJobFailed, EventJobHeld, EventJobCompleted, EventDiskLow, EventServerDown, EventQuota, EventQueueDone, EventQueuePaused, EventQueueResumed, EventUpdateAvailable, EventBackupFailed}
+var Events = []string{EventJobFailed, EventJobHeld, EventJobCompleted, EventDiskLow, EventServerDown, EventQuota, EventQueueDone, EventQueuePaused, EventQueueResumed, EventUpdateAvailable, EventBackupFailed, EventJobNotImported}
 
 // EventKey maps an activity type to the event key that decides which
 // channels hear about it; "" means the entry is not notified.
@@ -85,6 +88,8 @@ func EventKey(activityType string) string {
 		return EventUpdateAvailable
 	case "backup.upload_failed":
 		return EventBackupFailed
+	case "job.not_imported":
+		return EventJobNotImported
 	}
 	return ""
 }

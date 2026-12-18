@@ -482,6 +482,7 @@ paths:
         - { $ref: "#/components/parameters/HistoryTo" }
         - { $ref: "#/components/parameters/HistorySort" }
         - { $ref: "#/components/parameters/HistoryArchived" }
+        - { $ref: "#/components/parameters/HistoryNotImported" }
         - { $ref: "#/components/parameters/Owner" }
         - name: state
           in: query
@@ -559,6 +560,7 @@ paths:
         - { $ref: "#/components/parameters/HistoryFrom" }
         - { $ref: "#/components/parameters/HistoryTo" }
         - { $ref: "#/components/parameters/HistoryArchived" }
+        - { $ref: "#/components/parameters/HistoryNotImported" }
         - { $ref: "#/components/parameters/Owner" }
       responses:
         "200":
@@ -584,6 +586,7 @@ paths:
         - { $ref: "#/components/parameters/HistoryTo" }
         - { $ref: "#/components/parameters/HistorySort" }
         - { $ref: "#/components/parameters/HistoryArchived" }
+        - { $ref: "#/components/parameters/HistoryNotImported" }
         - { $ref: "#/components/parameters/Owner" }
       responses:
         "200":
@@ -1588,6 +1591,15 @@ paths:
                         projected_need_bytes: { type: integer, format: int64 }
                         intake_paused: { type: boolean }
                   intake: { $ref: "#/components/schemas/StorageIntake" }
+                  unimported:
+                    type: object
+                    description: >
+                      Finished output no app picked up (GONZBD-261): the
+                      completed jobs marked "Not imported" and the sum of their
+                      sizes from the job records.
+                    properties:
+                      jobs: { type: integer }
+                      bytes: { type: integer, format: int64 }
   /api/v1/storage/forecast:
     get:
       x-required-scope: read
@@ -8409,6 +8421,15 @@ components:
         archive age (history_archive_days) move to the archive; nothing on disk
         changes.
       schema: { type: string, enum: ["false", "true", "all"], default: "false" }
+    HistoryNotImported:
+      name: not_imported
+      in: query
+      description: >
+        true keeps only completed jobs marked "Not imported": their output
+        folder is still in place after the time set in the storage settings
+        (unimported_after_minutes) and no app picked it up. false or absent
+        does not look at it.
+      schema: { type: string, enum: ["false", "true"], default: "false" }
     HistoryCode:
       name: code
       in: query
@@ -10310,6 +10331,13 @@ components:
             archived:
               type: boolean
               description: The job is in the history archive.
+            not_imported:
+              type: boolean
+              description: >
+                The job's output folder is still in place after the time set in
+                the storage settings and no app picked it up. The size is the
+                job's size. gonzbd never removes the folder itself; delete it
+                with the history delete (delete_files).
             marked_completed:
               type: boolean
               description: >
@@ -11630,6 +11658,16 @@ components:
             type: string,
             description: "Octal mode such as 0664; empty leaves them.",
           }
+        unimported_after_minutes:
+          type: integer
+          minimum: 0
+          maximum: 43200
+          description: >
+            Minutes a finished job's output folder may stay in place before the
+            job is marked "Not imported" and one notification (job.not_imported)
+            is sent; 0 is off. 120 by default. Only jobs another tool added
+            through the SABnzbd API, in a category a key named within the last
+            7 days, count.
     StorageSettingsReply:
       type: object
       properties:
@@ -12380,6 +12418,7 @@ components:
                 queue.resumed,
                 update.available,
                 backup.upload_failed,
+                job.not_imported,
               ]
         config:
           type: object
@@ -14129,6 +14168,7 @@ components:
                   queue.resumed,
                   update.available,
                   backup.upload_failed,
+                  job.not_imported,
                 ],
             }
         categories: { type: array, items: { type: string } }

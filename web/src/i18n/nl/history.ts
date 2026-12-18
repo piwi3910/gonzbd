@@ -97,6 +97,9 @@ export const nlHistory = {
   "history.details.markedTitle": "Handmatig als voltooid gemarkeerd",
   "history.details.markedBody":
     "Deze taak is mislukt en als voltooid gemarkeerd. De bestanden zijn blijven staan waar ze stonden en er is geen voltooiing gemeld.",
+  "history.details.notImportedTitle": "Niet geïmporteerd",
+  "history.details.notImportedBody":
+    "Deze download is klaar en de map staat er nog: geen app heeft hem opgepikt. Controleer of de app die hem heeft toegevoegd {path} kan lezen. Heb je de bestanden niet nodig, gebruik dan hieronder Bestanden verwijderen; gonzbd verwijdert ze nooit uit zichzelf.",
   "history.details.cannotRerun": "Nabewerking kan niet opnieuw draaien",
   "history.details.cannotRerunBody":
     "{text} Probeer in plaats daarvan de download opnieuw, of voeg de NZB opnieuw toe.",
@@ -179,6 +182,12 @@ export const nlHistory = {
   "history.page.menu.removeFromHistory": "Uit geschiedenis verwijderen…",
   "history.page.menu.deleteAndRemove": "Bestanden verwijderen en wissen…",
   "history.page.allCategories": "Alle categorieën",
+  "history.page.import.aria": "Importstatus",
+  "history.page.import.any": "Alle uitvoer",
+  "history.page.import.notImported": "Niet geïmporteerd",
+  "history.page.notImportedBadge": "Niet geïmporteerd · {size}",
+  "history.page.notImportedHint":
+    "Geen app heeft deze download opgepikt; de uitvoer staat nog in {path}",
   "history.page.anyReason": "Elke foutreden",
   "history.page.eyebrow": "Downloadclient",
   "history.page.title": "Geschiedenis",

@@ -20,6 +20,7 @@ export const activity = {
   "activity.day.yesterday": "Yesterday · {date}",
   "activity.event.jobAdded": "Job added",
   "activity.event.jobFailed": "Job failed",
+  "activity.event.jobNotImported": "Output not imported",
   "activity.event.jobHeld": "Job held",
   "activity.event.jobCompleted": "Job completed",
   "activity.event.diskLow": "Disk below threshold",

@@ -1016,6 +1016,38 @@ for (const theme of ["dark", "light"] as Theme[]) {
     await expect(page.getByText(/Removed 2 jobs from history/)).toBeVisible();
   });
 
+  test(`history / ${theme} a job nobody imported is badged, filtered and explained, axe clean`, async ({
+    page,
+  }) => {
+    // GONZBD-261: the badge with the size, the Import status filter and the drawer warning.
+    await open(page, theme, "#/history");
+    const table = page.getByRole("table", { name: "Finished jobs" });
+    await expect(table).toBeVisible();
+    await expect(table.getByText(/Not imported · /)).toBeVisible();
+    await shot(page, "history-not-imported", theme);
+    await audit(page);
+    await page.getByLabel("Import status").selectOption("not_imported");
+    await expect(
+      page.getByRole("button", {
+        name: "Another.Show.S02E05.720p",
+        exact: true,
+      }),
+    ).toHaveCount(0);
+    await page
+      .getByRole("button", {
+        name: "Finished.Movie.2025.2160p",
+        exact: true,
+      })
+      .click();
+    const dlg = page.getByRole("dialog", { name: "Finished.Movie.2025.2160p" });
+    await expect(dlg.getByText(/no app picked it up/)).toBeVisible();
+    await expect(
+      dlg.getByRole("button", { name: "Delete files" }),
+    ).toBeVisible();
+    await shot(page, "history-not-imported-details", theme);
+    await audit(page);
+  });
+
   test(`history / ${theme} J and K move, X selects and Space opens the details, and the retention card keeps failed jobs`, async ({
     page,
   }) => {

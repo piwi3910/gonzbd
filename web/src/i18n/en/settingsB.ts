@@ -335,6 +335,7 @@ export const settingsB = {
   "settings.notifLog.event.jobAdded": "Job added",
   "settings.notifLog.event.jobCompleted": "Job completed",
   "settings.notifLog.event.jobFailed": "Job failed",
+  "settings.notifLog.event.jobNotImported": "Output not imported",
   "settings.notifLog.event.jobHeld": "Job held",
   "settings.notifLog.event.queueFinished": "Queue finished",
   "settings.notifLog.event.queuePaused": "Queue paused",

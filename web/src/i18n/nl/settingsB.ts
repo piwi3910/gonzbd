@@ -355,6 +355,7 @@ export const nlSettingsB = {
   "settings.notifLog.event.jobAdded": "Taak toegevoegd",
   "settings.notifLog.event.jobCompleted": "Taak voltooid",
   "settings.notifLog.event.jobFailed": "Taak mislukt",
+  "settings.notifLog.event.jobNotImported": "Uitvoer niet geïmporteerd",
   "settings.notifLog.event.jobHeld": "Taak vastgehouden",
   "settings.notifLog.event.queueFinished": "Wachtrij afgerond",
   "settings.notifLog.event.queuePaused": "Wachtrij gepauzeerd",

@@ -47,6 +47,36 @@ in brackets, for the three disk-full codes (`download.disk_full`, `unpack.disk_f
 `publish.disk_full`). Their code is in the native API. Every other reason is a failure,
 and the code in brackets lets you tell them apart in the app's history and logs.
 
+## Output that is not imported
+
+A job marked **Not imported** in History finished, was extracted and published, and its
+folder is still in the complete folder after the time you set (see
+[Output nobody imported](usage.md#output-nobody-imported)). gonzbd did nothing wrong
+with the job; the app that added it did not take the files. The usual causes:
+
+- **A BR-DISK release.** A full Blu-ray disc copy holds a disc structure (a `BDMV`
+  folder or an ISO) instead of one video file, and it is the most common leftover. The
+  app marks such a download "import blocked" and gives the reason in its Activity,
+  Queue page. Remove the release in the app, blocklist it, and delete the files from
+  History with **Delete files**.
+- **The quality profile.** The release is of a quality the profile does not accept
+  (an upgrade that is not wanted, a quality that is not in the profile, a size
+  outside the limits), so the app leaves it in its queue. Open the app's Activity,
+  Queue, read the reason, then fix the profile or import by hand.
+- **Path mapping.** The app and gonzbd see the folder at different paths and the app
+  cannot read what gonzbd reports. Set a remote path mapping in the app's download
+  client settings (for example gonzbd's `/downloads/complete` to the app's
+  `/data/complete`), and check that the app's user can read the folder.
+- **The app does not remove completed downloads.** With "Remove completed" off in the
+  app, it imports (or hard-links) the files and leaves the job in the history, so
+  the output stays and the job is marked. Turn the setting on, or delete the files
+  yourself.
+- **The category.** The job's category is not the one the app polls, so the app never
+  lists it. Check the category in the app's download client settings and in
+  Settings, Storage and categories.
+
+The warning never removes anything. Set `unimported_after_minutes` to 0 to switch it off.
+
 ## The codes
 
 ### Adding the NZB

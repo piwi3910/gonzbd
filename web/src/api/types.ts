@@ -298,6 +298,8 @@ export interface HistoryJob extends Job {
   archived?: boolean;
   /** A failed job the user marked completed by hand: it did not finish downloading. */
   marked_completed?: boolean;
+  /** The output folder is still in place after the set time and no app picked it up. */
+  not_imported?: boolean;
   /** For a failed job: the files it left in its incomplete folder. */
   kept?: {
     dir: string;
@@ -502,6 +504,8 @@ export interface StorageVolume {
 export interface StorageInfo {
   dirs: StorageDir[];
   volumes: StorageVolume[];
+  /** Finished output no app picked up: the jobs and the sum of their sizes. */
+  unimported?: { jobs: number; bytes: number };
 }
 
 export interface ForecastVolume {

@@ -76,3 +76,45 @@ func TestOnCall(t *testing.T) {
 		t.Fatalf("calls = %+v, want %+v", calls, want)
 	}
 }
+
+// TestOnCategory: GONZBD-261. An authorized call names the category it works on in cat (add) or
+// category (queue, history); OnCategory hears it, and not for a refused call or one naming none.
+// Fails if the apps that import finished jobs are not recognised from their calls, or a call with
+// a wrong key counts.
+func TestOnCategory(t *testing.T) {
+	h := newHarness(t)
+	var mu sync.Mutex
+	var seen []string
+	api := New(Options{
+		Keys: apikeys.NewRepo(h.st), Categories: h.cats, Jobs: h.jobs, Control: h.ctl, Settings: h.set,
+		Submitter: &BasicSubmitter{Jobs: h.jobs, Categories: h.cats, Fetch: func(context.Context, string) ([]byte, string, error) {
+			return nil, "", io.ErrUnexpectedEOF
+		}},
+		OnCategory: func(_ context.Context, c string) {
+			mu.Lock()
+			seen = append(seen, c)
+			mu.Unlock()
+		},
+	})
+	mux := http.NewServeMux()
+	api.Routes(muxAdapter{mux})
+	srv := httptest.NewServer(mux)
+	t.Cleanup(srv.Close)
+	get := func(query string) {
+		resp, err := http.Get(srv.URL + "/api?" + query) //nolint:gosec,noctx // the test server
+		if err != nil {
+			t.Fatal(err)
+		}
+		_ = resp.Body.Close()
+	}
+	get("mode=queue&output=json&category=tv&apikey=" + h.main)
+	get("mode=history&output=json&category=movies&apikey=" + h.main)
+	get("mode=addurl&name=http://x.invalid/a.nzb&cat=anime&output=json&apikey=" + h.nzb)
+	get("mode=queue&output=json&apikey=" + h.main)
+	get("mode=queue&output=json&category=intruder&apikey=0000000000000000000000000000dead")
+	mu.Lock()
+	defer mu.Unlock()
+	if len(seen) != 3 || seen[0] != "tv" || seen[1] != "movies" || seen[2] != "anime" {
+		t.Fatalf("categories heard = %v", seen)
+	}
+}

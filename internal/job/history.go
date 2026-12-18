@@ -22,6 +22,9 @@ type HistoryFilter struct {
 	Repaired bool
 	// Code keeps only failed jobs recorded with this failure code.
 	Code FailureCode
+	// Unimported keeps only completed jobs marked "Not imported": their output
+	// folder is still in place after the configured time (GONZBD-261).
+	Unimported bool
 	// Sort orders the page: "-finished" (default, newest first), "finished",
 	// "name", "-name", "size", "-size", "outcome" or "-outcome". A leading
 	// "-" is descending. Ties break on id.
@@ -67,6 +70,9 @@ func (f HistoryFilter) where() (string, []any) {
 	}
 	if f.Repaired {
 		conds = append(conds, `state = 'completed' AND id IN (SELECT job_id FROM job_history WHERE to_state = 'repairing')`)
+	}
+	if f.Unimported {
+		conds = append(conds, `state = 'completed' AND id IN (SELECT job_id FROM job_unimported WHERE state = 'unimported')`)
 	}
 	if f.Code != "" {
 		conds = append(conds, `state = 'failed' AND failure_code = ?`)

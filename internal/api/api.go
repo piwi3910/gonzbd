@@ -50,6 +50,7 @@ import (
 	"github.com/piwi3910/gonzbd/internal/syshealth"
 	"github.com/piwi3910/gonzbd/internal/timedstatus"
 	"github.com/piwi3910/gonzbd/internal/tuning"
+	"github.com/piwi3910/gonzbd/internal/unimported"
 	"github.com/piwi3910/gonzbd/internal/update"
 )
 
@@ -123,6 +124,9 @@ type Options struct {
 	// live ones. Storage nil answers 501 on PUT /api/v1/storage/settings.
 	Folders *storage.Folders
 	Storage *storage.Service
+	// Unimported counts the finished output nobody imported, for the Storage page
+	// (GONZBD-261); nil leaves the count out.
+	Unimported *unimported.Service
 	// Stats serves GET /api/v1/stats/*; nil answers 501.
 	Stats *stats.Service
 	// Providers measures the servers per article age and ranks them
@@ -263,6 +267,7 @@ type API struct {
 	completeDir, incompleteDir string
 	folders                    *storage.Folders // live storage settings (GONZBD-153); nil: the fixed directories above
 	storageSvc                 *storage.Service
+	unimp                      *unimported.Service
 	chownCheck                 func() bool // test seam of privdrop.CanChown
 	hsum                       historySummaryCache
 
@@ -341,6 +346,7 @@ func New(o Options) *API {
 	a.retryPlan = o.RetryPlan
 	a.completeDir, a.incompleteDir = o.CompleteDir, o.IncompleteDir
 	a.folders, a.storageSvc = o.Folders, o.Storage
+	a.unimp = o.Unimported
 	a.backups, a.clients, a.watch = o.Backups, o.Clients, o.Watch
 	a.destinations, a.uploader = o.BackupDestinations, o.BackupUploader
 	a.reauth = o.Reauth

@@ -121,10 +121,13 @@ on-screen message stays here.
 
 A channel receives the events you tick: **Job failed**, **Job held**, **Job
 completed**, **Disk below threshold**, **Server down**, **Server quota**,
-**Queue finished**, **Queue paused**, **Queue resumed**, **Update available**
-and **Backup upload failed** (a backup could not be copied to a remote
+**Queue finished**, **Queue paused**, **Queue resumed**, **Update available**,
+**Backup upload failed** (a backup could not be copied to a remote
 destination, see [Remote destinations](backup.md#remote-destinations); sent once
-for each backup). **Job added** (`job.added`) exists for webhooks only. Webhooks
+for each backup) and **Output not imported** (`job.not_imported`: a finished job's
+folder is still in the complete folder after the time you set and no app picked it
+up, see [Output nobody imported](usage.md#output-nobody-imported); sent once for
+each job, with its name, category, size and path; web push has it on by default). **Job added** (`job.added`) exists for webhooks only. Webhooks
 and web push list the same events (webhook event key `quota.low` for **Server
 quota**).
 

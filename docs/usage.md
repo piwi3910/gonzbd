@@ -330,6 +330,38 @@ history does not grow without bound, and an **Archive** view holds finished
 jobs older than the age you set under Settings, Downloads. Statistics (volume per day, per server and category, durations,
 failures, a heat map) are on the **Statistics** screen.
 
+### Output nobody imported
+
+A download that finished and was added through the SABnzbd API (by Sonarr, Radarr
+or another app) normally leaves the complete folder soon: the app imports it and
+then has the job removed. When the output folder is still in place after the time
+set under Settings, Storage and categories (**Warn about output nobody imported**,
+`unimported_after_minutes`, 120 minutes by default, 0 is off), the job is marked
+**Not imported**:
+
+- History shows a **Not imported** badge with the size of the output, and the
+  **Import status** filter keeps only those jobs. The job's details name the folder
+  and offer the existing **Delete files** action. gonzbd never deletes or moves the
+  output itself.
+- Settings, Storage and categories shows how many downloads and how much space are
+  not imported, with a link to the filtered History.
+- Once for each job, gonzbd writes an activity entry and sends the **Output not
+  imported** notification (`job.not_imported`, see [Notifications](notifications.md))
+  with the name, category, size and path. Web push has it on by default; a channel
+  starts with it off. A restart does not send it again, and neither does a folder
+  that comes back after it was cleared.
+
+The mark clears by itself when the folder is moved or deleted. Only a job another
+app added counts, and only in a category an app uses: gonzbd takes a category to
+have an app behind it when an API key named it (the `cat` or `category` parameter
+that apps put on their queue, history and add calls) within the last 7 days. A
+download you add by hand, or in a category nobody polls, never warns. Jobs finished
+before the feature was switched on are marked too but are not announced one by one
+(only jobs that finished within the last 7 days are). A job whose files a sorter
+placed into a folder shared with other jobs is left out, because that folder is not
+its own. See [Troubleshooting](troubleshooting.md#output-that-is-not-imported) for
+the usual causes.
+
 ## CPU and memory in the header
 
 On wide screens the header shows gonzbd's CPU and memory beside the current

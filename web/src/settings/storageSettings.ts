@@ -15,6 +15,8 @@ export interface StorageSettings {
   orphan_cleanup: boolean;
   file_owner: string;
   file_mode: string;
+  /** Minutes finished output may stay before it is marked "Not imported"; 0 is off. */
+  unimported_after_minutes: number;
 }
 
 export interface StorageSettingsReply {

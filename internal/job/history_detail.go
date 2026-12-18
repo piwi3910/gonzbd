@@ -49,6 +49,9 @@ type HistoryDetail struct {
 	// written when it stopped. For any other job: what its servers delivered
 	// in total (job_servers), 0 when that was never recorded.
 	DownloadedBytes int64
+	// NotImported says the job's output folder is still in place after the
+	// configured time and no app took it (GONZBD-261).
+	NotImported bool
 }
 
 // Durations returns the seconds a job spent downloading and in the stages
@@ -254,6 +257,18 @@ func (r *Repo) HistoryDetails(ctx context.Context, states map[string]State) (map
 			}
 			d := out[id]
 			d.DownloadedBytes += size * int64(min(set, total)) / int64(total)
+			out[id] = d
+			return nil
+		})
+	}
+	if err == nil && len(others) > 0 {
+		err = run(others, `SELECT job_id FROM job_unimported WHERE state = 'unimported' AND job_id IN (?#)`, func(rows *sql.Rows) error {
+			var id string
+			if err := rows.Scan(&id); err != nil {
+				return err
+			}
+			d := out[id]
+			d.NotImported = true
 			out[id] = d
 			return nil
 		})
