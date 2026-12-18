@@ -23,6 +23,7 @@ import { hrefFor } from "../router.ts";
 import { PageHead } from "../shell/PageHead.tsx";
 import { ErrorAlert, LoadingBlock } from "../states/States.tsx";
 import { Benchmark } from "./Benchmark.tsx";
+import { DscpCard } from "./DscpCard.tsx";
 import { HealthCard, SpeedTests } from "./Health.tsx";
 import { useHealth } from "./health.ts";
 import {
@@ -138,6 +139,7 @@ export function Diagnostics() {
         available={health.available}
         onRefresh={() => void health.refresh()}
       />
+      <DscpCard />
       {error && !summary && (
         <ErrorAlert title={t("diagnostics.page.loadError")}>{error}</ErrorAlert>
       )}

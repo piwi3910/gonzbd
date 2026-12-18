@@ -5,6 +5,7 @@ import { nlAuth } from "./auth.ts";
 import { nlCommon } from "./common.ts";
 import { nlDashboard } from "./dashboard.ts";
 import { nlDiagnostics } from "./diagnostics.ts";
+import { nlDscp } from "./dscp.ts";
 import { nlFailureReasons } from "./failureReasons.ts";
 import { nlForecast } from "./forecast.ts";
 import { nlFormat } from "./format.ts";
@@ -34,6 +35,7 @@ const nl = {
   ...nlCommon,
   ...nlDashboard,
   ...nlDiagnostics,
+  ...nlDscp,
   ...nlFailureReasons,
   ...nlForecast,
   ...nlFormat,

@@ -1496,6 +1496,55 @@ paths:
               schema: { $ref: "#/components/schemas/NetworkSettings" }
         "400": { $ref: "#/components/responses/Error" }
         "501": { $ref: "#/components/responses/Error" }
+  /api/v1/settings/network/dscp:
+    get:
+      x-required-scope: read
+      summary: Traffic marking (DSCP) per traffic class
+      description: >
+        Marking is off by default. While it is on, gonzbd sets the DSCP value
+        of a class on the sockets it opens (usenet, download, api) or accepts
+        (web): IP_TOS on IPv4 and IPV6_TCLASS on IPv6, the ECN bits left as
+        they are. A saved change applies to new connections without a restart.
+        For each class the answer says whether marking is on and whether it
+        took effect: the effect is off, pending (no connection made yet), ok
+        (the value was set and read back) or refused (the platform or
+        container refused the socket option; gonzbd logs one warning per class
+        and keeps working unmarked).
+      responses:
+        "200":
+          description: The setting and the state of every class.
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/DscpSettings" }
+    put:
+      x-required-scope: admin
+      summary: Change the traffic marking
+      description: >
+        Every field is optional; a class that is left out keeps its value. A
+        class value is a name (CS0 to CS7, AF11 to AF43, EF, LE; any case) or a
+        number 0 to 63, as a string or a number; the empty string leaves the
+        class unmarked.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                enabled: { type: boolean }
+                classes:
+                  type: object
+                  description: The value per class (usenet, download, api, web).
+                  additionalProperties:
+                    oneOf: [{ type: string }, { type: integer }]
+      responses:
+        "200":
+          description: The setting now stored.
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/DscpSettings" }
+        "400": { $ref: "#/components/responses/Error" }
+        "501": { $ref: "#/components/responses/Error" }
   /api/v1/about:
     get:
       x-required-scope: read
@@ -10936,6 +10985,63 @@ components:
         base_url_running: { type: string }
         base_url_provisioned: { type: boolean }
         restart_required: { type: boolean }
+    DscpSettings:
+      type: object
+      required: [enabled, classes]
+      properties:
+        enabled:
+          { type: boolean, description: The master switch; off by default. }
+        classes:
+          type: array
+          items: { $ref: "#/components/schemas/DscpClass" }
+    DscpClass:
+      type: object
+      required: [class, dscp, value, on, effect, marked, refused]
+      properties:
+        class:
+          type: string
+          enum: [usenet, download, api, web]
+          description: >
+            usenet is every NNTP connection; download the other outbound
+            downloads (NZB fetches); api the calls to indexers and integrations
+            (webhooks included); web the web UI and API responses gonzbd serves.
+        dscp:
+          {
+            type: string,
+            description: "The class name (CS1, AF21, EF, LE) or the number as text; empty when the class is not marked.",
+          }
+        value:
+          {
+            type: integer,
+            minimum: -1,
+            maximum: 63,
+            description: "The number 0 to 63, or -1 when the class is not marked.",
+          }
+        on:
+          {
+            type: boolean,
+            description: Marking is switched on and the class has a value.,
+          }
+        effect:
+          type: string
+          enum: [off, pending, ok, refused]
+        error:
+          {
+            type: string,
+            description: Why the system refused the option; only with effect refused.,
+          }
+        marked:
+          {
+            type: integer,
+            format: int64,
+            description: Sockets marked since the setting last changed.,
+          }
+        refused:
+          {
+            type: integer,
+            format: int64,
+            description: Sockets the system refused to mark since the setting last changed.,
+          }
     NetworkSettings:
       type: object
       required:

@@ -57,6 +57,7 @@ nav:
       - Kubernetes: install-kubernetes.md
       - Image details: container.md
       - Reverse proxy: reverse-proxy.md
+      - Traffic marking and router QoS: network-qos.md
   - Use:
       - Using gonzbd: usage.md
       - Sonarr and Radarr: sonarr-radarr.md

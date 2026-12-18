@@ -154,6 +154,16 @@ rules:
       - internal/bench/**
     docs: [docs/metrics.md, docs/diagnostics.md]
 
+  - name: traffic marking (DSCP)
+    code:
+      [
+        internal/dscp/**,
+        web/src/settings/DscpSection.tsx,
+        web/src/settings/dscp.ts,
+        web/src/diagnostics/DscpCard.tsx,
+      ]
+    docs: [docs/network-qos.md]
+
   - name: backup and restore
     code: [internal/backup/**]
     docs: [docs/backup.md]

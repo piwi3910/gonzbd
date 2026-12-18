@@ -179,6 +179,9 @@
   border-top: 0;
   padding-top: 0;
 }
+.gz-hl__item--wide {
+  grid-template-columns: 190px 1fr auto;
+}
 .gz-hl__title {
   font-size: 13px;
   font-weight: 600;
@@ -190,7 +193,8 @@
   max-width: 78ch;
 }
 @media (max-width: 640px) {
-  .gz-hl__item {
+  .gz-hl__item,
+  .gz-hl__item--wide {
     grid-template-columns: 1fr;
   }
 }

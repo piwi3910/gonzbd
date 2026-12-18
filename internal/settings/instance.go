@@ -17,6 +17,9 @@ const (
 	// KeyNewsProxy is the SOCKS5 proxy news server connections go through
 	// unless a server has its own (GONZBD-183); empty means none.
 	KeyNewsProxy = "news_proxy"
+	// KeyDSCP is the DSCP marking per traffic class (GONZBD-258), JSON written
+	// by the dscp package; empty means off.
+	KeyDSCP = "dscp"
 	// KeyUpdateCheck is "true" once an admin turned the release check on.
 	KeyUpdateCheck = "update_check_enabled"
 	// KeySpeedTestURL is the file the network speed test downloads (GONZBD-195).

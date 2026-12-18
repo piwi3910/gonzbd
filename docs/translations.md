@@ -195,6 +195,9 @@ The terms the Dutch catalogue keeps the same everywhere: download (noun)
 sign in "inloggen", not imported "niet geïmporteerd". The tone is informal ("je"), sentence case like the
 English, without a full stop unless the English has one.
 
+The traffic marking texts keep the standard code point names (CS1, AF21, EF,
+LE) and "DSCP" untranslated; Dutch says "markeren" for marking.
+
 The pipelining texts of the Servers page use "pipelining" as the English term
 in Dutch too ("Pipelining: niet ondersteund"), with "diepte" for depth.
 

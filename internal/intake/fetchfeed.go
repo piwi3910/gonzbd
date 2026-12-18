@@ -67,7 +67,7 @@ func (s *Service) FetchFeed(ctx context.Context, fr FeedRequest) (FeedResponse, 
 	if limit <= 0 {
 		limit = 8 << 20
 	}
-	ctx, cancel := context.WithTimeout(WithTrustedHosts(ctx, fr.TrustHosts...), s.o.FetchTimeout)
+	ctx, cancel := context.WithTimeout(WithTrustedHosts(withAPITraffic(ctx), fr.TrustHosts...), s.o.FetchTimeout)
 	defer cancel()
 	trustFrom(ctx).enter(u)
 	req, err := http.NewRequestWithContext(ctx, http.MethodGet, u.String(), http.NoBody)

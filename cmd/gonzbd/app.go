@@ -7,6 +7,7 @@ import (
 	"io"
 	"log/slog"
 	"math"
+	"net"
 	"net/http"
 	"os"
 	"path/filepath"
@@ -31,6 +32,7 @@ import (
 	"github.com/piwi3910/gonzbd/internal/diagnose"
 	"github.com/piwi3910/gonzbd/internal/directunpack"
 	"github.com/piwi3910/gonzbd/internal/dl"
+	"github.com/piwi3910/gonzbd/internal/dscp"
 	"github.com/piwi3910/gonzbd/internal/engine"
 	"github.com/piwi3910/gonzbd/internal/events"
 	"github.com/piwi3910/gonzbd/internal/forecast"
@@ -44,6 +46,7 @@ import (
 	"github.com/piwi3910/gonzbd/internal/linespeed"
 	"github.com/piwi3910/gonzbd/internal/metrics"
 	"github.com/piwi3910/gonzbd/internal/nntp"
+	"github.com/piwi3910/gonzbd/internal/notify"
 	"github.com/piwi3910/gonzbd/internal/outbound"
 	"github.com/piwi3910/gonzbd/internal/owner"
 	"github.com/piwi3910/gonzbd/internal/par2state"
@@ -408,6 +411,18 @@ func start(ctx context.Context, cfg config.Config, st *store.Store, srv *httpser
 			logger.Warn("ignoring the stored news server proxy", "err", err)
 		}
 	}
+	// GONZBD-258: DSCP marking per traffic class, off unless an admin turned it on.
+	marker := dscp.New(logger)
+	if v, _, err := sets.Get(ctx, settings.KeyDSCP); err == nil {
+		if c, err := dscp.Unmarshal(v); err != nil {
+			logger.Warn("ignoring the stored traffic marking", "err", err)
+		} else {
+			marker.Set(c)
+		}
+	}
+	nntp.SetDefaultControl(marker.Control(dscp.Usenet))
+	notify.SetDialControl(marker.Control(dscp.API))
+	srv.OnAccept(func(c net.Conn) { marker.Mark(dscp.Web, c) })
 	endpointEvent := func(servers.Server, nntp.EndpointEvent) {} // set once the activity log exists (GONZBD-247)
 	mgr := servers.NewManager(servers.NewRepo(st), servers.ManagerOptions{
 		NewFetcher:  newFetcher(limiters, logger, func(s servers.Server, ev nntp.EndpointEvent) { endpointEvent(s, ev) }),
@@ -776,7 +791,8 @@ func start(ctx context.Context, cfg config.Config, st *store.Store, srv *httpser
 				checkOnIntake(j)
 			}
 		},
-		Proxy: outProxy.Func(nil), // GONZBD-154
+		Proxy:  outProxy.Func(nil), // GONZBD-154
+		Marker: marker,             // GONZBD-258
 		// GONZBD-186: an archive of NZBs is read by an extract worker, never in this process.
 		ArchiveExtract: a.extractNZBArchive,
 		TempDir:        cfg.TempDir,
@@ -984,6 +1000,7 @@ func start(ctx context.Context, cfg config.Config, st *store.Store, srv *httpser
 			TrustedProxies: cfg.TrustedProxies, Provisioned: cfg.Provisioned},
 		OutboundProxy: outProxy, Updates: updates,
 		NewsProxy: newsProxy, OnNewsProxy: mgr.Reload, // GONZBD-183
+		DSCP:        marker,                        // GONZBD-258
 		QueuePolicy: qPolicy, LineSpeed: lineSpeed, // GONZBD-157
 		Quota:    quotas.tracker, // GONZBD-242
 		RSS:      rssSvc,         // GONZBD-190

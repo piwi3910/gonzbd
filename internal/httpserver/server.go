@@ -51,16 +51,17 @@ type Options struct {
 
 // Server is the gonzbd HTTP server.
 type Server struct {
-	addr    string
-	base    string
-	log     *slog.Logger
-	mux     *http.ServeMux
-	started atomic.Bool
-	ready   atomic.Bool
-	wrapped atomic.Pointer[http.Handler] // mux behind SetMiddleware, if set
-	observe atomic.Pointer[RequestObserver]
-	trusted []netip.Prefix
-	drain   atomic.Bool
+	addr     string
+	base     string
+	log      *slog.Logger
+	mux      *http.ServeMux
+	started  atomic.Bool
+	ready    atomic.Bool
+	wrapped  atomic.Pointer[http.Handler] // mux behind SetMiddleware, if set
+	observe  atomic.Pointer[RequestObserver]
+	trusted  []netip.Prefix
+	drain    atomic.Bool
+	onAccept atomic.Pointer[func(net.Conn)]
 
 	patMu    sync.Mutex
 	patterns []string // what Handle registered, for Patterns
@@ -193,6 +194,33 @@ func refusedWhileDraining(r *http.Request) bool {
 	return true
 }
 
+// OnAccept sets a hook that runs on every accepted connection before it is
+// served, for DSCP marking (GONZBD-258). The listener runs before the settings
+// are loaded, so the hook is set later; nil removes it. It must be quick.
+func (s *Server) OnAccept(fn func(net.Conn)) {
+	if fn == nil {
+		s.onAccept.Store(nil)
+		return
+	}
+	s.onAccept.Store(&fn)
+}
+
+// acceptHook runs the OnAccept hook on each accepted connection.
+type acceptHook struct {
+	net.Listener
+	s *Server
+}
+
+func (l acceptHook) Accept() (net.Conn, error) {
+	c, err := l.Listener.Accept()
+	if err == nil {
+		if f := l.s.onAccept.Load(); f != nil {
+			(*f)(c)
+		}
+	}
+	return c, err
+}
+
 // MarkStarted turns the startup probe OK.
 func (s *Server) MarkStarted() { s.started.Store(true) }
 
@@ -221,7 +249,7 @@ func (s *Server) Serve(ctx context.Context, ln net.Listener) error {
 		BaseContext:       func(net.Listener) context.Context { return baseCtx },
 	}
 	errc := make(chan error, 1)
-	go func() { errc <- srv.Serve(ln) }()
+	go func() { errc <- srv.Serve(acceptHook{ln, s}) }()
 
 	select {
 	case err := <-errc:

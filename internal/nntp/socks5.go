@@ -253,7 +253,7 @@ func familyOf(a netip.Addr) string {
 // dialTransport opens the TCP connection to the server, directly or through
 // the SOCKS5 proxy, honouring the address family.
 func dialTransport(ctx context.Context, c Config) (net.Conn, ConnInfo, error) {
-	d := &net.Dialer{}
+	d := &net.Dialer{Control: c.control()} // the socket gonzbd opens: the server's, or the proxy's
 	port := strconv.Itoa(c.Port)
 	network := "tcp"
 	switch c.IPVersion {

@@ -179,6 +179,10 @@ features:
     keywords: [proxy]
     mention: "reverse proxy"
     readme: true
+  - name: "DSCP traffic marking"
+    doc: docs/network-qos.md
+    keywords: [DSCP, CAKE, MikroTik]
+    mention: "DSCP traffic marking"
   - name: "Benchmarks"
     doc: docs/performance.md
     keywords: [SABnzbd, NZBGet]
