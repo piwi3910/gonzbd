@@ -286,6 +286,17 @@ export const verdictBody = {
   window_seconds: 300,
   samples: 30,
   scores: { provider: 0.62, decode: 0.1, disk: 0, memory: 0 },
+  findings: [
+    {
+      code: "budget_limited",
+      title: "The buffer budget limits the download",
+      summary:
+        "Buffers are 99% full while only 49% of the connections are in use. The automatic budget is at its ceiling of 1.0 GiB (a share of the memory limit of 4.0 GiB), and the requests in flight call for 1.5 GiB.",
+      suggestion:
+        "Raise the container's memory limit so the automatic budget can grow, or set memory_budget (GONZBD_MEMORY_BUDGET) to a fixed size of at least 1.5 GiB if the container has the memory to spare.",
+      evidence: [],
+    },
+  ],
   evidence: [
     {
       name: "network",

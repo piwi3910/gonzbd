@@ -31,6 +31,7 @@ rules:
       - internal/categories/**
       - internal/servers/**
       - internal/retention/**
+      - internal/membudget/**
       - web/src/settings/**
       - web/src/servers/**
       - web/src/scheduler/**

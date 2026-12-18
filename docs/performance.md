@@ -222,7 +222,7 @@ The automatic budget removes that cap as far as the memory limit allows:
   are not, Diagnostics reports the buffers as the limit and suggests a higher
   container memory limit or a fixed `memory_budget`.
 
-Set a fixed value when the container has more memory to spare than a quarter of
-its limit, or when you want a budget that does not follow the servers. This
+Set a fixed value when the container can spare more than a quarter of its
+limit, or when you want a budget that does not follow the servers. This
 page makes no claim about the speed a larger budget gives; that needs the
 benchmark set above on the same hardware.
