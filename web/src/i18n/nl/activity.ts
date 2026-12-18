@@ -24,6 +24,7 @@ export const nlActivity = {
   "activity.day.yesterday": "Gisteren · {date}",
   "activity.event.jobAdded": "Taak toegevoegd",
   "activity.event.jobFailed": "Taak mislukt",
+  "activity.event.jobNotImported": "Uitvoer niet geïmporteerd",
   "activity.event.jobHeld": "Taak vastgehouden",
   "activity.event.jobCompleted": "Taak voltooid",
   "activity.event.diskLow": "Schijfruimte onder de drempel",

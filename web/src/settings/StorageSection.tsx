@@ -143,10 +143,14 @@ const failedCheck = (path: string, e: unknown): StorageCheck => ({
  */
 export function StorageSection({ push }: { push: Push }) {
   const reply = useLoad<StorageSettingsReply>("/api/v1/storage/settings");
-  const dirs = useLoad<{ dirs: StorageDir[] }>("/api/v1/storage");
+  const dirs = useLoad<{
+    dirs: StorageDir[];
+    unimported?: { jobs: number; bytes: number };
+  }>("/api/v1/storage");
   const [v, setV] = useState<StorageSettings | null>(null);
   const [threshold, setThreshold] = useState("");
   const [factor, setFactor] = useState("");
+  const [unimportedAfter, setUnimportedAfter] = useState("");
   const [checks, setChecks] = useState<Checks>({});
   const [errors, setErrors] = useState<Record<string, string>>({});
   const [busy, setBusy] = useState(false);
@@ -172,6 +176,7 @@ export function StorageSection({ push }: { push: Push }) {
       }),
     );
     setFactor(formatFactor(data.reserve_factor));
+    setUnimportedAfter(String(data.unimported_after_minutes));
     void check("incomplete", data.incomplete_dir);
     void check("complete", data.complete_dir);
   }, [data, check]);
@@ -202,6 +207,14 @@ export function StorageSection({ push }: { push: Push }) {
     if (f === null || f < 1 || f > 10) {
       errs.reserve_factor = t("settings.storageSection.factorRule");
     }
+    const mins = /^\s*\d+\s*$/.test(unimportedAfter)
+      ? Number(unimportedAfter)
+      : -1;
+    if (mins < 0 || mins > 43200) {
+      errs.unimported_after_minutes = t(
+        "settings.storageSection.unimported.rule",
+      );
+    }
     setErrors(errs);
     if (!th || f === null || Object.keys(errs).length > 0) return;
     // Only a threshold that was edited is sent: the scheduler's low-disk
@@ -228,6 +241,7 @@ export function StorageSection({ push }: { push: Push }) {
           orphan_cleanup: v.orphan_scan && v.orphan_cleanup,
           file_owner: v.file_owner.trim(),
           file_mode: v.file_mode.trim(),
+          unimported_after_minutes: mins,
         },
       });
       reply.set(next);
@@ -338,6 +352,7 @@ export function StorageSection({ push }: { push: Push }) {
         : t("settings.storageSection.lastScanNothing")
       : "";
   const factorNum = parseFactor(factor) ?? info.settings.reserve_factor;
+  const unimported = dirs.data?.unimported;
 
   return (
     <SettingsSection
@@ -422,6 +437,41 @@ export function StorageSection({ push }: { push: Push }) {
           checked={v.orphan_scan}
           onChange={(e) => setV({ ...v, orphan_scan: e.target.checked })}
         />
+      </SettingsRow>
+      <SettingsRow
+        label={t("settings.storageSection.unimported")}
+        description={
+          <>
+            {t("settings.storageSection.unimported.hint")}
+            {errors.unimported_after_minutes && (
+              <span className="gz-set-err" style={{ display: "block" }}>
+                {errors.unimported_after_minutes}
+              </span>
+            )}
+            {unimported && unimported.jobs > 0 && (
+              <span style={{ display: "block" }} data-testid="unimported-total">
+                {t("settings.storageSection.unimported.total", {
+                  count: unimported.jobs,
+                  size: formatBytes(unimported.bytes),
+                })}{" "}
+                <a href="#/history?not_imported=1">
+                  {t("settings.storageSection.unimported.show")}
+                </a>
+              </span>
+            )}
+          </>
+        }
+      >
+        <div className="gz-set-w gz-set-w--120">
+          <Input
+            size="sm"
+            mono
+            inputMode="numeric"
+            value={unimportedAfter}
+            aria-label={t("settings.storageSection.unimported.aria")}
+            onChange={(e) => setUnimportedAfter(e.target.value)}
+          />
+        </div>
       </SettingsRow>
       <SettingsRow
         label={t("settings.storageSection.owner")}

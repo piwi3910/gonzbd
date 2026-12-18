@@ -102,6 +102,9 @@ export const LOG_EVENT_LABELS: Record<string, string> = {
   get "job.completed"() {
     return t("settings.notifLog.event.jobCompleted");
   },
+  get "job.not_imported"() {
+    return t("settings.notifLog.event.jobNotImported");
+  },
   get "job.held"() {
     return t("settings.notifLog.event.jobHeld");
   },

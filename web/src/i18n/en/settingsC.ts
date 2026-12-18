@@ -216,6 +216,16 @@ export const settingsC = {
     "Files no job owns, checked weekly; shown before removal",
   "settings.storageSection.orphans.auto":
     "Remove what the scan finds without asking",
+  "settings.storageSection.unimported": "Warn about output nobody imported",
+  "settings.storageSection.unimported.hint":
+    "Minutes a finished download may stay in its folder before it is marked Not imported and you are notified; 0 is off. Only downloads another app added count.",
+  "settings.storageSection.unimported.aria":
+    "Minutes before output counts as not imported",
+  "settings.storageSection.unimported.rule":
+    "Use a whole number of minutes from 0 to 43200",
+  "settings.storageSection.unimported.total":
+    "{count, plural, one {# download} other {# downloads}} ({size}) not imported.",
+  "settings.storageSection.unimported.show": "Show in History",
   "settings.storageSection.owner": "File ownership",
   "settings.storageSection.owner.hint": "Owner and mode for published files",
   "settings.storageSection.owner.cannotChange":
@@ -410,6 +420,7 @@ export const settingsC = {
   "settings.webhooks.event.jobAdded": "Job added",
   "settings.webhooks.event.jobCompleted": "Job completed",
   "settings.webhooks.event.jobFailed": "Job failed",
+  "settings.webhooks.event.jobNotImported": "Output not imported",
   "settings.webhooks.event.jobHeld": "Job held",
   "settings.webhooks.event.diskLow": "Disk low",
   "settings.webhooks.event.serverDown": "Server down",

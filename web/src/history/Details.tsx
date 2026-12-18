@@ -302,6 +302,11 @@ export function Details({
             t("history.details.shortBlocks", { count: f.short_blocks })}
         </Alert>
       )}
+      {job.not_imported && (
+        <Alert tone="warn" title={t("history.details.notImportedTitle")}>
+          {t("history.details.notImportedBody", { path: job.output_path })}
+        </Alert>
+      )}
       {job.marked_completed && (
         <Alert tone="info" title={t("history.details.markedTitle")}>
           {t("history.details.markedBody")}

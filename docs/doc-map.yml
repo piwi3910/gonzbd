@@ -71,6 +71,7 @@ rules:
       - internal/nzb/**
       - internal/yenc/**
       - internal/storage/**
+      - internal/unimported/**
       - internal/hardlink/**
       - internal/linespeed/**
     docs:

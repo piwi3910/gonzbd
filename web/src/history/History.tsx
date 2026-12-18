@@ -131,6 +131,10 @@ export function History() {
   const [category, setCategory] = useState("");
   const [owner, setOwner] = useState("");
   const [code, setCode] = useState<FailureCode>("");
+  // The Storage settings link here with ?not_imported=1.
+  const [notImported, setNotImported] = useState(() =>
+    /[?&]not_imported=(1|true)\b/.test(window.location.hash),
+  );
   const [range, setRange] = useState<DateRange>(() => lastDays(DEFAULT_DAYS));
   const [sort, setSort] = useState("");
   const [page, setPage] = useState(1);
@@ -151,7 +155,7 @@ export function History() {
   }, [search, q]);
   useEffect(
     () => setPage(1),
-    [view, tab, q, category, owner, code, range, sort],
+    [view, tab, q, category, owner, code, notImported, range, sort],
   );
 
   // A range still being picked (one end chosen) waits for its second end.
@@ -172,10 +176,11 @@ export function History() {
       category,
       owner,
       code,
+      notImported,
       archived: archive,
       ...bounds,
     }),
-    [q, tab, category, owner, code, bounds, archive],
+    [q, tab, category, owner, code, notImported, bounds, archive],
   );
   const query = useMemo(
     () => ({ ...filter, sort, limit: PAGE, offset: (page - 1) * PAGE }),
@@ -228,7 +233,7 @@ export function History() {
   const picked = jobs.filter((j) => selected.has(j.id));
   const pickedFailed = picked.filter((j) => j.state === "failed");
   const allSelected = jobs.length > 0 && jobs.every((j) => selected.has(j.id));
-  const filtered = !!(q || category || code || tab !== "all");
+  const filtered = !!(q || category || code || notImported || tab !== "all");
 
   async function retry(js: HistoryJob[]) {
     const ids = js.filter((j) => j.state === "failed").map((j) => j.id);
@@ -493,6 +498,10 @@ export function History() {
     { value: "", label: t("history.page.anyReason") },
     ...FAILURE_CODES.map((c) => ({ value: c, label: failureTitle(c) })),
   ];
+  const importOptions = [
+    { value: "", label: t("history.page.import.any") },
+    { value: "not_imported", label: t("history.page.import.notImported") },
+  ];
   const tabs = TABS().map((tab) => ({
     ...tab,
     count:
@@ -741,6 +750,17 @@ export function History() {
                       onChange={(e) => setCode(e.target.value as FailureCode)}
                     />
                   </div>
+                  <div style={{ width: 150 }}>
+                    <Select
+                      size="sm"
+                      options={importOptions}
+                      aria-label={t("history.page.import.aria")}
+                      value={notImported ? "not_imported" : ""}
+                      onChange={(e) =>
+                        setNotImported(e.target.value === "not_imported")
+                      }
+                    />
+                  </div>
                 </div>
               </div>
               {picked.length > 0 && (
@@ -961,6 +981,20 @@ export function History() {
                               <Badge tone={b.tone} icon={b.icon}>
                                 {b.label}
                               </Badge>
+                              {j.not_imported && (
+                                <div
+                                  style={{ marginTop: 4 }}
+                                  title={t("history.page.notImportedHint", {
+                                    path: j.output_path,
+                                  })}
+                                >
+                                  <Badge tone="warn" icon="folder-x">
+                                    {t("history.page.notImportedBadge", {
+                                      size: formatBytes(j.bytes),
+                                    })}
+                                  </Badge>
+                                </div>
+                              )}
                             </td>
                             <td className="gz-mono gz-num">
                               {j.bytes <= 0

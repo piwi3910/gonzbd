@@ -137,6 +137,10 @@ type Options struct {
 	// name and version from its User-Agent ("" when unknown) and the scope of
 	// the key it used. It runs on the request goroutine and must be cheap.
 	OnCall func(client, version string, scope apikeys.Scope)
+	// OnCategory, when set, is told the category an authorized call names (the
+	// cat or category parameter; empty when it names none): the apps that
+	// import finished jobs poll their own category (GONZBD-261). It must be cheap.
+	OnCategory func(ctx context.Context, category string)
 
 	// Actor says who a client key a user owns acts for (GONZBD-241): the user's id, and whether
 	// it is limited to its own jobs. A key it cannot resolve (the user is gone) is refused. Nil
@@ -398,6 +402,15 @@ func (a *API) serve(w http.ResponseWriter, r *http.Request) {
 		name, version := ClientInfo(r.UserAgent())
 		if a.o.OnCall != nil {
 			a.o.OnCall(name, version, p.Scope)
+		}
+		if a.o.OnCategory != nil {
+			cat := r.FormValue("cat")
+			if cat == "" {
+				cat = r.FormValue("category")
+			}
+			if cat != "" {
+				a.o.OnCategory(r.Context(), cat)
+			}
 		}
 		if p.KeyID != "" {
 			a.o.Keys.Touch(r.Context(), p.KeyID, strings.TrimSpace(name+" "+version))

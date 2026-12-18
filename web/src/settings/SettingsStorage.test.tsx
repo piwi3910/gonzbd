@@ -14,6 +14,7 @@ import {
   baseRoutes,
   categories,
   postprocess,
+  storage,
   storageSettings,
 } from "./testFixtures.ts";
 
@@ -641,6 +642,43 @@ describe("Storage", () => {
       });
     });
     expect(await screen.findByText("Storage settings saved")).toBeTruthy();
+  });
+
+  // Fails if the time before output counts as not imported is not sent as minutes, a bad value
+  // reaches the server, or the total of un-imported output is missing from the pane.
+  it("sets the minutes before output counts as not imported and shows the total", async () => {
+    const api = setup({
+      "GET /api/v1/storage": {
+        ...storage,
+        unimported: { jobs: 2, bytes: 10 * GIB },
+      },
+      "PUT /api/v1/storage/settings": () => storageSettings,
+    });
+    const field = await screen.findByLabelText(
+      "Minutes before output counts as not imported",
+    );
+    expect((field as HTMLInputElement).value).toBe("120");
+    expect((await screen.findByTestId("unimported-total")).textContent).toBe(
+      "2 downloads (10.0 GiB) not imported. Show in History",
+    );
+    expect(
+      screen
+        .getByRole("link", { name: "Show in History" })
+        .getAttribute("href"),
+    ).toBe("#/history?not_imported=1");
+    await userEvent.clear(field);
+    await userEvent.type(field, "x");
+    await saveStorage();
+    expect(await screen.findByText(/whole number of minutes/)).toBeTruthy();
+    expect(sent(api, "PUT", "/api/v1/storage/settings")).toBeUndefined();
+    await userEvent.clear(field);
+    await userEvent.type(field, "0");
+    await saveStorage();
+    await waitFor(() =>
+      expect(sent(api, "PUT", "/api/v1/storage/settings")).toMatchObject({
+        unimported_after_minutes: 0,
+      }),
+    );
   });
 
   // The scheduler's low-disk override is the same setting and may hold a size the field shows rounded.

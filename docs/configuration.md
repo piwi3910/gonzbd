@@ -212,7 +212,7 @@ With a cgroup v2 memory limit (Docker `--memory`, compose `deploy.resources.limi
 | ---------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | General                | Instance name, time zone (also the Scheduler's), base URL, your speed units (bytes or bits, saved as soon as you pick one) and the reset of the server statistics                                                                 |
 | Downloads              | History retention, what happens to files when a job is cancelled, the speed limit and the propagation delay that holds back very new posts                                                                                        |
-| Storage and categories | The incomplete and complete folders, the pause-intake threshold, the extraction reserve, the weekly orphan scan, the owner and mode of published files ([below](#storage-settings)), the health check and the categories          |
+| Storage and categories | The incomplete and complete folders, the pause-intake threshold, the extraction reserve, the weekly orphan scan, the warning for output nobody imported, the owner and mode of published files ([below](#storage-settings)), the health check and the categories          |
 | Post-processing        | Direct unpack, renaming of obfuscated files, sample removal, hard links, the password list and its sources, unwanted extensions, the duplicate action and the encrypted archive action ([Using gonzbd](usage.md#post-processing)) |
 | Sorting                | The sorters that place finished output into folders by name patterns                                                                                                                                                              |
 | API access             | The main and NZB-only keys, per-app keys with scopes and the path mapping for the apps that use the SABnzbd API                                                                                                                   |
@@ -648,6 +648,14 @@ all and from then on the stored values win. Each folder is checked when saved.
   activity entry. With "Remove what the scan finds without asking"
   (`orphan_cleanup`) it also removes them; only entries no job owns are ever
   removed, a job's directory is never touched, failed jobs included.
+- **Warn about output nobody imported.** Minutes a finished download's output
+  folder may stay in place before the job is marked **Not imported**
+  (`unimported_after_minutes`, 0 to 43200, default 120, 0 is off). The check is a
+  periodic look at whether the folder exists, in batches, for jobs another app
+  added through the SABnzbd API in a category an API key named within the last
+  7 days; it never deletes or moves anything. `GET /api/v1/storage` reports the
+  total (`unimported`), History filters with `not_imported=true`. See
+  [Output nobody imported](usage.md#output-nobody-imported).
 - **File ownership.** Owner (`uid:gid`) and mode (`0664`) for published files,
   applied to the output before it is published, so it never appears with the
   wrong ones. Directories get the mode plus execute wherever read is set;

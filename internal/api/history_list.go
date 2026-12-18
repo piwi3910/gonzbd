@@ -79,6 +79,9 @@ type historyJobDTO struct {
 	// user marked this failed job completed by hand (GONZBD-189).
 	Archived        bool `json:"archived"`
 	MarkedCompleted bool `json:"marked_completed"`
+	// NotImported says the job's output folder is still in place after the configured time and
+	// no app picked it up (GONZBD-261); false for every other job.
+	NotImported bool `json:"not_imported"`
 }
 
 func toHistoryDTO(j job.Job, d job.HistoryDetail) historyJobDTO {
@@ -86,7 +89,7 @@ func toHistoryDTO(j job.Job, d job.HistoryDetail) historyJobDTO {
 		jobDTO: toDTO(j), Outcome: string(j.State), DownloadSeconds: d.DownloadSeconds,
 		PostprocessSeconds: d.PostprocessSeconds, OutputPath: d.OutputPath, ReportedTo: d.ReportedTo,
 		DownloadedBytes: min(d.DownloadedBytes, max(j.Bytes, 0)),
-		Archived:        j.Archived, MarkedCompleted: j.MarkedCompleted,
+		Archived:        j.Archived, MarkedCompleted: j.MarkedCompleted, NotImported: d.NotImported,
 	}
 	if d.Repaired {
 		out.Outcome = "repaired"
@@ -133,6 +136,14 @@ func parseHistoryFilter(w http.ResponseWriter, q url.Values) (job.HistoryFilter,
 	}
 	var ok bool
 	if f.Archived, ok = parseArchived(w, q); !ok {
+		return f, false
+	}
+	switch v := q.Get("not_imported"); v {
+	case "", "false":
+	case "true":
+		f.Unimported = true
+	default:
+		writeErr(w, http.StatusBadRequest, "invalid not_imported", "not_imported must be true or false")
 		return f, false
 	}
 	if c := job.FailureCode(strings.TrimSpace(q.Get("code"))); c != "" {

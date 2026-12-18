@@ -108,6 +108,7 @@ export function lookOf(e: Pick<ActivityEvent, "type" | "level">): Look {
     return { icon: "triangle-alert", tone: "warn" };
   if (ty === "queue.finished") return { icon: "circle-check", tone: "good" };
   if (ty === "job.held") return { icon: "pause", tone: "warn" };
+  if (ty === "job.not_imported") return { icon: "folder-x", tone: "warn" };
   if (ty === "queue.paused") return { icon: "pause", tone: "muted" };
   if (ty === "queue.resumed") return { icon: "play", tone: "good" };
   if (ty === "update.available") return { icon: "download", tone: "good" };
@@ -339,6 +340,7 @@ const EVENT_KEYS = {
   "job.added": "activity.event.jobAdded",
   "job.failed": "activity.event.jobFailed",
   "job.held": "activity.event.jobHeld",
+  "job.not_imported": "activity.event.jobNotImported",
   "job.completed": "activity.event.jobCompleted",
   "disk.low": "activity.event.diskLow",
   "server.down": "activity.event.serverDown",

@@ -205,6 +205,7 @@ export const storageSettings = {
     orphan_cleanup: false,
     file_owner: "1000:1000",
     file_mode: "0664",
+    unimported_after_minutes: 120,
   },
   defaults: {
     incomplete_dir: "/downloads/incomplete",
@@ -217,6 +218,7 @@ export const storageSettings = {
     orphan_cleanup: false,
     file_owner: "",
     file_mode: "",
+    unimported_after_minutes: 120,
   },
   previous_incomplete: [],
   ownership: { can_change_owner: true, runs_as: "1000:1000" },
@@ -371,6 +373,8 @@ export const historyRows = [
     cost: null,
     // What its servers delivered: a little less than the size.
     downloaded_bytes: 4_410_000_000,
+    // GONZBD-261: its folder is still in place and no app picked it up.
+    not_imported: true,
   },
   {
     ...failedJobs[0]!,
@@ -1098,11 +1102,13 @@ export async function mockApi(
           url.searchParams.get("outcome") ?? url.searchParams.get("state");
         const code = url.searchParams.get("code");
         const archived = url.searchParams.get("archived") === "true";
+        const notImported = url.searchParams.get("not_imported") === "true";
         const q = (url.searchParams.get("q") ?? "").toLowerCase();
         const jobs = (archived ? archivedRows : historyRows).filter(
           (j) =>
             (!only || j.state === only) &&
             (!code || j.failure?.code === code) &&
+            (!notImported || "not_imported" in j) &&
             (!q || j.name.toLowerCase().includes(q)),
         );
         return json(route, { total: jobs.length, limit: 50, offset: 0, jobs });

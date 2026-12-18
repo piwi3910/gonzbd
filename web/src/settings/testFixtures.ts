@@ -481,6 +481,7 @@ export const storageSettings = {
     orphan_cleanup: false,
     file_owner: "1000:1000",
     file_mode: "0664",
+    unimported_after_minutes: 120,
   },
   defaults: {
     incomplete_dir: "/downloads/incomplete",
@@ -493,6 +494,7 @@ export const storageSettings = {
     orphan_cleanup: false,
     file_owner: "",
     file_mode: "",
+    unimported_after_minutes: 120,
   },
   previous_incomplete: [],
   ownership: { can_change_owner: true, runs_as: "1000:1000" },

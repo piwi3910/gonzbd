@@ -30,6 +30,10 @@ const (
 	// MaxPrevIncomplete bounds how many earlier incomplete folders are
 	// remembered for jobs that were running when the folder changed.
 	MaxPrevIncomplete = 8
+	// DefaultUnimportedAfterMinutes is the initial time before finished output is
+	// marked "Not imported"; MaxUnimportedAfterMinutes bounds it at 30 days.
+	DefaultUnimportedAfterMinutes = 120
+	MaxUnimportedAfterMinutes     = 30 * 24 * 60
 )
 
 // Settings are the storage settings an admin changes at runtime. The
@@ -58,6 +62,9 @@ type Settings struct {
 	// files; empty leaves them as written.
 	FileOwner string `json:"file_owner"`
 	FileMode  string `json:"file_mode"`
+	// UnimportedAfterMinutes is how long a finished job's output folder may stay in
+	// place before the job is marked "Not imported" (GONZBD-261); 0 is off.
+	UnimportedAfterMinutes int `json:"unimported_after_minutes"`
 
 	// PrevIncomplete are earlier incomplete folders that may still hold the
 	// files of jobs that were running when the folder changed.
@@ -113,6 +120,9 @@ func (s Settings) Validate() (Settings, string, error) {
 	}
 	if _, err := ParseMode(s.FileMode); err != nil {
 		return s, "file_mode", err
+	}
+	if s.UnimportedAfterMinutes < 0 || s.UnimportedAfterMinutes > MaxUnimportedAfterMinutes {
+		return s, "unimported_after_minutes", fmt.Errorf("use a time from 0 (off) up to %d minutes", MaxUnimportedAfterMinutes)
 	}
 	return s, "", nil
 }
@@ -279,7 +289,7 @@ type DB interface {
 }
 
 const selectSettings = `SELECT incomplete_dir, complete_dir, min_free_bytes, min_free_percent, min_free_complete, reserve_factor,
-	orphan_scan, orphan_cleanup, file_owner, file_mode, prev_incomplete, orphan_scanned_at, orphan_found_count, orphan_found_bytes
+	orphan_scan, orphan_cleanup, file_owner, file_mode, prev_incomplete, orphan_scanned_at, orphan_found_count, orphan_found_bytes, unimported_after
 	FROM storage_settings WHERE id = 1`
 
 // Load returns the stored settings; ok is false when nothing was saved yet.
@@ -290,7 +300,7 @@ func Load(ctx context.Context, db DB) (s Settings, ok bool, err error) {
 func scanSettings(row *sql.Row) (s Settings, ok bool, err error) {
 	var prev, scanned string
 	err = row.Scan(&s.IncompleteDir, &s.CompleteDir, &s.MinFreeBytes, &s.MinFreePercent, &s.MinFreeCompleteBytes, &s.ReserveFactor,
-		&s.OrphanScan, &s.OrphanCleanup, &s.FileOwner, &s.FileMode, &prev, &scanned, &s.OrphanFound, &s.OrphanBytes)
+		&s.OrphanScan, &s.OrphanCleanup, &s.FileOwner, &s.FileMode, &prev, &scanned, &s.OrphanFound, &s.OrphanBytes, &s.UnimportedAfterMinutes)
 	if errors.Is(err, sql.ErrNoRows) {
 		return Settings{}, false, nil
 	}
@@ -316,16 +326,17 @@ func SaveTx(ctx context.Context, tx *sql.Tx, s Settings) error {
 	}
 	_, err = tx.ExecContext(ctx,
 		`INSERT INTO storage_settings(id, incomplete_dir, complete_dir, min_free_bytes, min_free_percent, min_free_complete, reserve_factor,
-		   orphan_scan, orphan_cleanup, file_owner, file_mode, prev_incomplete, orphan_scanned_at, orphan_found_count, orphan_found_bytes, updated_at)
-		 VALUES (1, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+		   orphan_scan, orphan_cleanup, file_owner, file_mode, prev_incomplete, orphan_scanned_at, orphan_found_count, orphan_found_bytes, unimported_after, updated_at)
+		 VALUES (1, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
 		 ON CONFLICT(id) DO UPDATE SET incomplete_dir = excluded.incomplete_dir, complete_dir = excluded.complete_dir,
 		   min_free_bytes = excluded.min_free_bytes, min_free_percent = excluded.min_free_percent,
 		   min_free_complete = excluded.min_free_complete, reserve_factor = excluded.reserve_factor,
 		   orphan_scan = excluded.orphan_scan, orphan_cleanup = excluded.orphan_cleanup, file_owner = excluded.file_owner,
 		   file_mode = excluded.file_mode, prev_incomplete = excluded.prev_incomplete, orphan_scanned_at = excluded.orphan_scanned_at,
-		   orphan_found_count = excluded.orphan_found_count, orphan_found_bytes = excluded.orphan_found_bytes, updated_at = excluded.updated_at`,
+		   orphan_found_count = excluded.orphan_found_count, orphan_found_bytes = excluded.orphan_found_bytes,
+		   unimported_after = excluded.unimported_after, updated_at = excluded.updated_at`,
 		s.IncompleteDir, s.CompleteDir, s.MinFreeBytes, s.MinFreePercent, s.MinFreeCompleteBytes, s.ReserveFactor,
-		s.OrphanScan, s.OrphanCleanup, s.FileOwner, s.FileMode, string(prev), scanned, s.OrphanFound, s.OrphanBytes,
+		s.OrphanScan, s.OrphanCleanup, s.FileOwner, s.FileMode, string(prev), scanned, s.OrphanFound, s.OrphanBytes, s.UnimportedAfterMinutes,
 		time.Now().UTC().Format(time.RFC3339Nano))
 	if err != nil {
 		return fmt.Errorf("storage: save settings: %w", err)

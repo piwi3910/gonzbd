@@ -14,6 +14,7 @@ import (
 
 	"github.com/piwi3910/gonzbd/internal/job"
 	"github.com/piwi3910/gonzbd/internal/storage"
+	"github.com/piwi3910/gonzbd/internal/unimported"
 )
 
 // Defaults of the storage forecast and cleanup.
@@ -192,11 +193,18 @@ func (a *API) getStorage(w http.ResponseWriter, r *http.Request) {
 		}
 		dirs = append(dirs, dto)
 	}
+	// Unimported is the finished output no app picked up (GONZBD-261): how many jobs and their
+	// size from the job records.
+	var unimp unimported.Totals
+	if a.unimp != nil {
+		unimp, _ = a.unimp.Totals(r.Context())
+	}
 	writeJSON(w, http.StatusOK, struct {
-		Dirs    []storageDirDTO    `json:"dirs"`
-		Volumes []storageVolumeDTO `json:"volumes"`
-		Intake  intakeDTO          `json:"intake"`
-	}{dirs, vols, s.intake(r.Context(), fc)})
+		Dirs       []storageDirDTO    `json:"dirs"`
+		Volumes    []storageVolumeDTO `json:"volumes"`
+		Intake     intakeDTO          `json:"intake"`
+		Unimported unimported.Totals  `json:"unimported"`
+	}{dirs, vols, s.intake(r.Context(), fc), unimp})
 }
 
 // ---- GET /api/v1/storage/forecast ----

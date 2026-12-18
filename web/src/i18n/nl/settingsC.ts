@@ -227,6 +227,17 @@ export const nlSettingsC = {
     "Bestanden die bij geen enkele taak horen, wekelijks gecontroleerd; getoond vóór verwijdering",
   "settings.storageSection.orphans.auto":
     "Verwijder wat de scan vindt zonder te vragen",
+  "settings.storageSection.unimported":
+    "Waarschuw voor uitvoer die niemand importeert",
+  "settings.storageSection.unimported.hint":
+    "Minuten dat een voltooide download in zijn map mag blijven voordat hij als Niet geïmporteerd wordt gemarkeerd en je een melding krijgt; 0 is uit. Alleen downloads die een andere app heeft toegevoegd tellen mee.",
+  "settings.storageSection.unimported.aria":
+    "Minuten voordat uitvoer als niet geïmporteerd telt",
+  "settings.storageSection.unimported.rule":
+    "Gebruik een geheel aantal minuten van 0 tot 43200",
+  "settings.storageSection.unimported.total":
+    "{count, plural, one {# download} other {# downloads}} ({size}) niet geïmporteerd.",
+  "settings.storageSection.unimported.show": "Toon in Geschiedenis",
   "settings.storageSection.owner": "Bestandseigendom",
   "settings.storageSection.owner.hint":
     "Eigenaar en modus van gepubliceerde bestanden",
@@ -431,6 +442,7 @@ export const nlSettingsC = {
   "settings.webhooks.event.jobAdded": "Taak toegevoegd",
   "settings.webhooks.event.jobCompleted": "Taak voltooid",
   "settings.webhooks.event.jobFailed": "Taak mislukt",
+  "settings.webhooks.event.jobNotImported": "Uitvoer niet geïmporteerd",
   "settings.webhooks.event.jobHeld": "Taak vastgehouden",
   "settings.webhooks.event.diskLow": "Schijfruimte laag",
   "settings.webhooks.event.serverDown": "Server onbereikbaar",

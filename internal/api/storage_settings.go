@@ -213,6 +213,7 @@ func (a *API) noteStorageSettings(r *http.Request, was, now storage.Settings) {
 	add(was.ReserveFactor != now.ReserveFactor, "extraction reserve "+strconv.FormatFloat(now.ReserveFactor, 'g', 4, 64)+"x")
 	add(was.OrphanScan != now.OrphanScan || was.OrphanCleanup != now.OrphanCleanup, "weekly orphan scan")
 	add(was.FileOwner != now.FileOwner || was.FileMode != now.FileMode, "owner and mode of published files")
+	add(was.UnimportedAfterMinutes != now.UnimportedAfterMinutes, "time before finished output counts as not imported")
 	if len(parts) > 0 {
 		a.note(r, "storage.settings", "storage", "info", "Storage settings changed", strings.Join(parts, "; "))
 	}
