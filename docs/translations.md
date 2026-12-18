@@ -204,3 +204,10 @@ in Dutch too ("Pipelining: niet ondersteund"), with "diepte" for depth.
 The "Downloaded per server" texts (Dashboard and Servers page) say "Decoded" for
 what was actually downloaded and "Network" for what crossed the wire; Dutch
 uses "Gedecodeerd" and "Netwerk", and "laatste {n} d" for the 30-day range.
+
+The memory budget line of the Diagnostics pipeline card
+(`diagnostics.pipeline.budget.*`) says "budget" in Dutch too, with "plafond"
+for its ceiling and "geheugenlimiet" for the container's memory limit. The
+verdict findings next to it (`findings` of the verdict, such as
+`budget_limited`) carry English `title`, `summary` and `suggestion` from the
+server; they are not in the catalogues yet.

@@ -398,7 +398,7 @@ func indexLF(b []byte) int {
 
 // process fetches, decodes and writes one segment, streaming: no buffer holds
 // the article (see the comment at the top of this file). The segment's share
-// of the memory budget is held from before the fetch until it ends.
+// of the memory budget is held while its request is in flight.
 func (r *jobRun) process(ctx context.Context, srv dl.Server, s *segState, w *segWriter) {
 	e := r.e
 	est := max(s.seg.Bytes, 1)
@@ -412,15 +412,6 @@ func (r *jobRun) process(ctx context.Context, srv dl.Server, s *segState, w *seg
 			return
 		}
 	}
-	held, err := e.mem.acquire(ctx, min(est, streamHold))
-	if err != nil {
-		if jobLim != nil {
-			jobLim.credit(est)
-		}
-		r.settle(s, "", 0)
-		return
-	}
-	defer e.mem.release(held)
 	defer w.abandon() // a claim survives only for a verified article
 	if err := e.lim.take(ctx, est); err != nil {
 		r.settle(s, "", 0)
@@ -447,11 +438,26 @@ func (r *jobRun) process(ctx context.Context, srv dl.Server, s *segState, w *seg
 			r.settle(s, "", 0)
 			return
 		}
+		// The article's share of the memory budget is held while its request
+		// is in flight, not while it waits for a slot: a job's workers queue
+		// for the server's slots, and the ones that wait hold no connection
+		// buffer yet. Counting them filled the budget with queued workers of
+		// several jobs, far above the requests actually in flight (GONZBD-259).
+		held, err := e.mem.acquire(ctx, min(est, streamHold))
+		if err != nil {
+			slot.release(1)
+			if jobLim != nil {
+				jobLim.credit(est)
+			}
+			r.settle(s, "", 0)
+			return
+		}
 		// A new attempt starts the article over: what an earlier one wrote is
 		// overwritten, and nothing of it was counted.
 		w.reset(s)
 		err = r.fetch(ctx, srv, s, w)
 		w.wait() // the attempt's chunks are on disk (or failed) before anything else is decided
+		e.mem.release(held)
 		slot.release(1)
 		if err == nil {
 			e.health.ok(srv.ID, srv.Name)
