@@ -6,13 +6,14 @@ All notable changes to gonzbd are recorded here. The format follows
 
 ## [Unreleased]
 
+## [0.14.0] - 2026-12-18
+
 ### Added
 
 - Traffic marking (DSCP) per traffic class in Settings, Network and proxy, off by default: Usenet downloads, other outbound downloads, indexer and integration calls, and the web UI and API responses each take a class name (CS0 to CS7, AF11 to AF43, EF, LE) or a number from 0 to 63. gonzbd sets `IP_TOS` or `IPV6_TCLASS` on the sockets it opens or accepts, applies a change to new connections without a restart, and Diagnostics shows per class whether the mark took effect. New endpoint `GET`/`PUT /api/v1/settings/network/dscp` (additive). See Traffic marking and router QoS in the documentation.
 - The download buffer budget is sized automatically when `memory_budget` is 0 (the default): from the requests in flight (connection ceilings times the pipeline depth in effect times the typical article size), at least 256 MiB and at most a quarter of the memory limit (cgroup `memory.max` or v1 `memory.limit_in_bytes`, else physical memory). It follows server and pipeline changes in bounded steps and never goes below what the buffers hold. Before, a deep pipeline on many connections (55 connections at depth 8) hit the fixed 256 MiB budget, which also capped the connection tuner's slots. A `memory_budget` above 0 stays a fixed budget. New metrics `gonzbd_memory_budget_automatic`, `gonzbd_memory_budget_max_bytes`, `gonzbd_memory_budget_wanted_bytes` and `gonzbd_memory_limit_bytes`; the metrics summary gains `memory_budget_auto`, `memory_budget_wanted_bytes`, `memory_budget_max_bytes` and `memory_limit_bytes`; `GET /api/v1/diagnostics/verdict` gains `findings`, which names the buffer budget as the limit when it is full at its ceiling while the connections are not. The Diagnostics pipeline card shows whether the budget is automatic or fixed and why. All additive.
 - Direct unpack now covers 7z and ZIP, not only RAR: a multi-volume 7z (`.7z.001`, ...), a spanned ZIP (`.z01`, ..., `.zip`), a byte-split ZIP (`.zip.001`, ...) and single `.7z` and `.zip` files are extracted by the extract worker while the rest of the job downloads, each entry as soon as the volumes it lies in are complete. Both formats keep their index in the last volume, so when direct unpack is on for a job the engine downloads the last volume of a 7z or ZIP set first (RAR sets, single-file archives and jobs without such a set keep the NZB order). If a volume never completes, arrives damaged, the password is wrong or the job is cancelled, the worker is ended, what it extracted is removed and the extract stage takes over as before. See Archive formats in the documentation.
 - The post-processing setting `direct_unpack_archives` (`GET`/`PUT /api/v1/settings/postprocess`, on until stored) turns direct unpack off for 7z and ZIP alone; RAR is unchanged and the existing `direct_unpack` switches (job, category, default) still decide whether a job unpacks early at all. The API change is additive.
-
 - A warning for finished output nobody imported (GONZBD-261). A completed job another app added through the SABnzbd API, in a category an API key named within the last 7 days, whose output folder is still in place after `unimported_after_minutes` (storage settings, default 120, 0 is off) is marked "Not imported". The mark clears when the folder is moved or deleted; one activity entry and one `job.not_imported` notification go out for each job. History shows a badge with the size and an Import status filter, Settings, Storage and categories shows the total, and nothing is deleted or moved by gonzbd. API, all additive: `not_imported` on history rows and the `not_imported` filter of `GET /api/v1/history`, `unimported` on `GET /api/v1/storage`, `unimported_after_minutes` in `/api/v1/storage/settings`, and the `job.not_imported` event for channels, webhooks and web push.
 
 ### Fixed
@@ -988,7 +989,8 @@ First release.
   channels are secrets: masked in API answers and revealed only to admins where
   a reveal exists.
 
-[Unreleased]: https://github.com/piwi3910/gonzbd/compare/v0.13.1...HEAD
+[Unreleased]: https://github.com/piwi3910/gonzbd/compare/v0.14.0...HEAD
+[0.14.0]: https://github.com/piwi3910/gonzbd/compare/v0.13.1...v0.14.0
 [0.13.1]: https://github.com/piwi3910/gonzbd/compare/v0.13.0...v0.13.1
 [0.13.0]: https://github.com/piwi3910/gonzbd/compare/v0.12.0...v0.13.0
 [0.12.0]: https://github.com/piwi3910/gonzbd/compare/v0.11.0...v0.12.0
