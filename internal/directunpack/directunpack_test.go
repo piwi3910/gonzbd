@@ -269,14 +269,14 @@ func TestDirectUnpackMissingVolume(t *testing.T) {
 }
 
 func TestFirstVolumes(t *testing.T) {
-	firsts, other := firstVolumes([]string{"a.part01.rar", "a.part02.rar", "b.rar", "b.r00", "b.r01", "c.rar", "x.mkv"})
+	firsts, other := firstVolumes([]string{"a.part01.rar", "a.part02.rar", "b.rar", "b.r00", "b.r01", "c.rar", "x.mkv"}, nil)
 	if len(firsts) != 2 || firsts[0] != "a.part01.rar" || firsts[1] != "b.rar" {
 		t.Fatalf("firsts=%v", firsts)
 	}
 	if !other { // c.rar is a single archive direct unpack does not own
 		t.Fatal("other archives not detected")
 	}
-	if _, other := firstVolumes([]string{"a.part1.rar", "a.part2.rar", "a.par2"}); other {
+	if _, other := firstVolumes([]string{"a.part1.rar", "a.part2.rar", "a.par2"}, nil); other {
 		t.Fatal("false positive for other archives")
 	}
 }

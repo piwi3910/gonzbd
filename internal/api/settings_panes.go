@@ -109,23 +109,24 @@ func (a *API) putPostProcess(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	var body struct {
-		HealthCheckOnIntake *bool     `json:"health_check_on_intake"`
-		SampleRate          *float64  `json:"sample_rate"`
-		FailEarlyThreshold  *float64  `json:"fail_early_threshold"`
-		IncompleteAction    *string   `json:"incomplete_action"`
-		DirectUnpack        *bool     `json:"direct_unpack"`
-		Deobfuscate         *bool     `json:"deobfuscate"`
-		DeobfuscateSkipExt  *string   `json:"deobfuscate_skip_ext"`
-		RemoveSamples       *bool     `json:"remove_samples"`
-		HardLink            *bool     `json:"hardlink"`
-		SampleMin           *int      `json:"sample_min"`     // read-only: accepted and ignored
-		PasswordCount       *int      `json:"password_count"` // read-only: accepted and ignored
-		PasswordAttempts    *int      `json:"password_attempts"`
-		UnwantedMode        *string   `json:"unwanted_mode"`
-		UnwantedExtensions  *[]string `json:"unwanted_extensions"`
-		UnwantedAction      *string   `json:"unwanted_action"`
-		EncryptedAction     *string   `json:"encrypted_action"`
-		DuplicateAction     *string   `json:"duplicate_action"`
+		HealthCheckOnIntake  *bool     `json:"health_check_on_intake"`
+		SampleRate           *float64  `json:"sample_rate"`
+		FailEarlyThreshold   *float64  `json:"fail_early_threshold"`
+		IncompleteAction     *string   `json:"incomplete_action"`
+		DirectUnpack         *bool     `json:"direct_unpack"`
+		DirectUnpackArchives *bool     `json:"direct_unpack_archives"`
+		Deobfuscate          *bool     `json:"deobfuscate"`
+		DeobfuscateSkipExt   *string   `json:"deobfuscate_skip_ext"`
+		RemoveSamples        *bool     `json:"remove_samples"`
+		HardLink             *bool     `json:"hardlink"`
+		SampleMin            *int      `json:"sample_min"`     // read-only: accepted and ignored
+		PasswordCount        *int      `json:"password_count"` // read-only: accepted and ignored
+		PasswordAttempts     *int      `json:"password_attempts"`
+		UnwantedMode         *string   `json:"unwanted_mode"`
+		UnwantedExtensions   *[]string `json:"unwanted_extensions"`
+		UnwantedAction       *string   `json:"unwanted_action"`
+		EncryptedAction      *string   `json:"encrypted_action"`
+		DuplicateAction      *string   `json:"duplicate_action"`
 		// Passwords replaces the password list (GONZBD-174); left out keeps it.
 		Passwords *[]string `json:"passwords"`
 	}
@@ -172,6 +173,9 @@ func (a *API) putPostProcess(w http.ResponseWriter, r *http.Request) {
 	}
 	if body.DirectUnpack != nil {
 		p.DirectUnpack = *body.DirectUnpack
+	}
+	if body.DirectUnpackArchives != nil {
+		p.DirectUnpackArchives = *body.DirectUnpackArchives
 	}
 	if body.Deobfuscate != nil {
 		p.Deobfuscate = *body.Deobfuscate

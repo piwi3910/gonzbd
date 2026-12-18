@@ -12582,6 +12582,21 @@ components:
         direct_unpack:
           type: boolean
           description: Default for categories that do not set direct_unpack.
+        direct_unpack_archives:
+          type: boolean
+          default: true
+          description: >
+            Whether direct unpack also covers 7z and ZIP sets (single,
+            multi-volume 7z, spanned and byte-split ZIP), on top of
+            direct_unpack, which governs RAR and, with this one, these
+            formats. Where direct unpack is on for a job (its own setting,
+            else its category's, else direct_unpack), this decides whether the
+            job's 7z and ZIP sets are extracted while the rest downloads and
+            whether the last volume of such a set (which holds the archive's
+            index) is downloaded first. Off, those archives are extracted by
+            the extract stage after the download; RAR sets keep unpacking
+            early. Left out of a PUT, it keeps its stored value; it is on until
+            stored. It takes effect when a job next starts downloading.
         deobfuscate:
           type: boolean
           default: true

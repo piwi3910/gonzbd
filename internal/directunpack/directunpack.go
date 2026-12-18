@@ -1,12 +1,16 @@
-// Package directunpack extracts the volumes of a multi-volume RAR set while
-// the rest of the job is still downloading (GONZBD-ADR-4).
+// Package directunpack extracts the archives of a job while the rest of the
+// job is still downloading (GONZBD-ADR-4): multi-volume RAR sets, and 7z and
+// ZIP sets (single, multi-volume 7z, spanned and byte-split ZIP).
 //
 // The Manager watches files complete (FileComplete). When the first volume of
-// a RAR set is done it starts an extract worker (a supervised subprocess,
+// a set is done it starts an extract worker (a supervised subprocess,
 // GONZBD-ADR-3) in direct mode into a staging directory inside the job
 // directory. The worker asks for each later volume over the worker protocol's
 // need/provide extension; the Manager answers as soon as the download engine
-// reports the volume complete, blocking the request until then.
+// reports the volume complete, blocking the request until then. A 7z or ZIP
+// worker also asks for the last volume, which holds the archive's index, and
+// the engine downloads that one first (internal/engine lastfirst.go); it then
+// extracts each entry as soon as the volumes it lies in are in.
 //
 // Direct unpack is an optimisation, never a correctness path. Any problem (a
 // CRC/corrupt error, a volume that never arrives, a missing or wrong
@@ -28,6 +32,7 @@ import (
 	"sync"
 
 	"github.com/piwi3910/gonzbd/internal/lazyre"
+	"github.com/piwi3910/gonzbd/internal/volumeset"
 	"github.com/piwi3910/gonzbd/internal/worker"
 )
 
@@ -84,6 +89,11 @@ type Options struct {
 	// MaxConcurrent bounds simultaneous direct unpacks (DefaultMaxConcurrent
 	// when <= 0).
 	MaxConcurrent int
+	// Archives says, when a job starts, whether its 7z and ZIP sets unpack
+	// early too. Nil means they do. A job whose 7z and ZIP files are left to
+	// the normal extract stage is not unpacked early as a whole, so RAR sets
+	// that share the job are extracted by that stage as well.
+	Archives func() bool
 }
 
 // Manager coordinates direct unpack for all jobs. It is safe for concurrent
@@ -157,7 +167,8 @@ type job struct {
 }
 
 type set struct {
-	first   string // lower-case base name of the first volume
+	first   string   // lower-case base name of the first volume
+	volumes []string // 7z and ZIP: the volumes in reading order, last one holds the index; empty for RAR and single-file archives
 	staging string
 	state   setState
 	files   []string
@@ -180,8 +191,9 @@ var (
 )
 
 // firstVolumes finds the first volume of every multi-volume RAR set in files
-// and reports whether other archive files remain.
-func firstVolumes(files []string) (firsts []string, other bool) {
+// and reports whether other archive files remain. Files in skip (lower-case
+// names) belong to sets found another way and are not "other".
+func firstVolumes(files []string, skip map[string]bool) (firsts []string, other bool) {
 	have := map[string]bool{}
 	for _, f := range files {
 		have[strings.ToLower(f)] = true
@@ -212,7 +224,7 @@ func firstVolumes(files []string) (firsts []string, other bool) {
 		}
 	}
 	for _, f := range files {
-		if archiveRE.MatchString(f) && !claimed[strings.ToLower(f)] {
+		if archiveRE.MatchString(f) && !claimed[strings.ToLower(f)] && !skip[strings.ToLower(f)] {
 			other = true
 		}
 	}
@@ -233,10 +245,20 @@ func (m *Manager) StartJob(jobID string, files []string, password string) {
 // start registers the job when files hold a RAR set. A job whose files show
 // none waits (when !named) for the names its PAR2 set gives them.
 func (m *Manager) start(jobID string, files []string, password string, named bool) {
-	firsts, other := firstVolumes(files)
+	var archives []volumeset.Set
+	skip := map[string]bool{}
+	if m.o.Archives == nil || m.o.Archives() {
+		archives = volumeset.Find(files)
+		for _, a := range archives {
+			for _, v := range a.Volumes {
+				skip[strings.ToLower(v)] = true
+			}
+		}
+	}
+	firsts, other := firstVolumes(files, skip)
 	m.mu.Lock()
 	defer m.mu.Unlock()
-	if len(firsts) == 0 {
+	if len(firsts) == 0 && len(archives) == 0 {
 		if !named {
 			m.awaiting[jobID] = password
 		}
@@ -256,6 +278,13 @@ func (m *Manager) start(jobID string, files []string, password string, named boo
 	}
 	for _, f := range firsts {
 		j.sets = append(j.sets, &set{first: strings.ToLower(filepath.Base(f))})
+	}
+	for _, a := range archives {
+		st := &set{first: strings.ToLower(filepath.Base(a.First()))}
+		if len(a.Volumes) > 1 {
+			st.volumes = a.Volumes
+		}
+		j.sets = append(j.sets, st)
 	}
 	m.jobs[jobID] = j
 }
@@ -349,12 +378,33 @@ func (m *Manager) FileComplete(jobID, name, path string) {
 	j.mu.Unlock()
 
 	for _, s := range start {
+		if len(s.volumes) == 0 && !isRARFirst(s.first) {
+			// A single-file archive depends on no other download, so it may wait
+			// for a slot (a job can hold many) instead of giving up.
+			go m.runQueued(j, s, path)
+			continue
+		}
 		select {
 		case m.slot <- struct{}{}:
 			go m.run(j, s, path)
 		default:
 			m.fail(j, s, errors.New("too many direct unpacks running"))
 		}
+	}
+}
+
+func isRARFirst(first string) bool {
+	return partRE.MatchString(first) || rarRE.MatchString(first)
+}
+
+// runQueued runs a set once a slot is free, or fails it when the job ends first.
+func (m *Manager) runQueued(j *job, s *set, first string) {
+	select {
+	case m.slot <- struct{}{}:
+		m.run(j, s, first)
+	case <-j.ctx.Done():
+		m.fail(j, s, j.ctx.Err())
+		close(s.ended)
 	}
 }
 
@@ -369,7 +419,7 @@ func (m *Manager) run(j *job, s *set, first string) {
 		// ends first, while the extract stage waits for it.
 		JobID: j.id, JobStates: []string{"downloading", "waiting_for_space", "paused", "queued", "verifying", "repairing", "extracting"},
 		Payload: extractTask{
-			Archive: first, Dest: s.staging, Password: j.password, Direct: true,
+			Archive: first, Dest: s.staging, Password: j.password, Direct: true, Volumes: s.volumes,
 		},
 		OnNeed: func(ctx context.Context, name string) (string, error) { return j.need(ctx, name) },
 	})
@@ -612,6 +662,9 @@ type extractTask struct {
 	Dest     string `json:"dest"`
 	Password string `json:"password"`
 	Direct   bool   `json:"direct,omitempty"`
+	// Volumes names the volumes of a multi-volume 7z or ZIP set in reading
+	// order (the one with the index last).
+	Volumes []string `json:"volumes,omitempty"`
 }
 
 type extractOutcome struct {

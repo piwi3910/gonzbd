@@ -5,7 +5,7 @@ gonzbd can play a job's media file while the job is still downloading. The job d
 ## What can be played
 
 - **Media files of a running download.** A file that is not inside an archive, with a media extension (`mp4`, `m4v`, `mkv`, `webm`, `mov`, `avi`, `ts`, `mp3`, `flac`, `m4a`, `ogg`, `wav` and a few more). Files whose names are obfuscated and have no media extension are not listed.
-- **Files direct unpack has finished.** A file inside a RAR set is playable once direct unpack has finished that set, not while it is still being extracted: a partial extract has no known size and its tail is not yet written.
+- **Files direct unpack has finished.** A file inside a RAR, 7z or ZIP set is playable once direct unpack has finished that set, not while it is still being extracted: a partial extract has no known size and its tail is not yet written.
 - **Files whose articles are all written**, also when the job is paused or in post-processing, and the **output of a completed job**.
 
 A job that is queued and has not started downloading, or is paused with a partly downloaded file, cannot stream that file: it answers `409` until the file is complete. Streaming never starts, resumes or forces a job.

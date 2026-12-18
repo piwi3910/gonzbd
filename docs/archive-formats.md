@@ -92,9 +92,14 @@ refuse a size above `MaxDictMB` (default 1024) with `ErrUnsupported`, and a prob
 pass opens the first entry of every compressed stream with allocation switched
 off before anything is written, so a bad header leaves nothing behind. Other
 coders (zstd, brotli, lz4 in 7z) carry no dictionary size in the header and are
-not bounded. 7z extraction needs the
-whole set on disk before it starts: direct unpack (RAR only) does not apply, and
-`7z` and tar sets are extracted by the normal extract stage after the download.
+not bounded. The probe pass opens only the
+header's coder properties, so it needs no volume besides the first and the last.
+Every entry's CRC-32 is checked as it is written (the library checks the
+headers' checksums only, and LZMA2 and the stored coder carry none of their own),
+so a damaged volume fails the entry instead of publishing wrong bytes; an entry
+whose header carries no CRC (read as zero) is not checked. A 7z set is extracted
+while it downloads by direct unpack ([below](#direct-unpack-of-7z-and-zip)); tar
+sets are extracted by the normal extract stage after the download.
 A 7z archive with an unsupported coder fails with `ErrUnsupported`. 7z, tar,
 compressed tar and single compressed files are found by name in the job directory (`.7z`,
 `.7z.001`, `.tar`, `.tar.gz`, `.tgz`, `.tar.xz`, `.txz`, `.tar.bz2`, `.tbz2`, `.tar.zst`, `.tzst`,
@@ -210,6 +215,80 @@ supported.
   accepts `name` if the file exists. An error (or ctx cancellation) aborts with
   `ErrMissingVolume` / the context error. Open the first volume; a later one is
   `ErrUnsupported`.
+
+### Direct unpack of 7z and ZIP
+
+Direct unpack (extraction that starts while the download runs, GONZBD-ADR-4)
+covers multi-volume RAR sets, and 7z and ZIP sets: a single `.7z` or `.zip`
+(extracted as soon as its file is complete, while the job's other files
+download), a multi-volume 7z (`.7z.001`, `.002`, ...), a spanned ZIP (`.z01`,
+`.z02`, ..., `.zip`) and a byte-split ZIP (`.zip.001`, ...). It runs in the same
+supervised `gonzbd extract` worker as the normal stage, which never touches the
+database, and it follows the same rules: output goes to the job's staging
+directory (`_unpacked`) and is published only after the whole job validated,
+archive paths, symlinks, `MaxDictMB` (including the 7z probe pass), the ZIP
+decompression limits and the job's password apply as before, cancelling or
+deleting the job (or shutting down) kills the worker's whole process group and
+removes the staging directory, and a restart starts the set over from the
+volumes that are on disk.
+
+Both formats keep their index at the end of the set (the 7z end header, the ZIP
+central directory), so:
+
+- **Download order.** When a job holds a multi-volume 7z or ZIP set and direct
+  unpack is on for it, the engine downloads the set's last volume before the
+  others (`internal/engine/lastfirst.go`; the volumes after it keep the order of
+  the NZB). RAR sets, single-file archives, jobs without a 7z or ZIP set, and jobs
+  with direct unpack off keep the order of the NZB. A job whose files are named
+  only by its PAR2 set (obfuscated names) has no names to go by when the
+  download starts, so its last volume is fetched in NZB order: it is still
+  extracted as the volumes arrive, but the first entry waits for the last volume.
+  A set with a volume missing from the NZB is not reordered.
+- **Reading the set.** The worker asks the parent for the last volume, then reads
+  the index and extracts the entries in archive order, asking for each volume
+  when a read first reaches it (`Options.Volumes` with `Options.NextVolume`,
+  `internal/archive/lazyvol.go`). Every volume is handed over only once all its
+  segments are written, so a half-written part is never read. An entry that lies
+  in volumes that have not arrived waits for them; entries in earlier volumes
+  are written meanwhile. The parent answers volume requests one at a time, so
+  the worker asks for them in volume order. 7z volumes and the parts of a
+  byte-split ZIP must be cut at one size (every volume but the last the same
+  size, as 7-Zip and `split` write them); a spanned ZIP's parts may differ in
+  size. A set cut otherwise makes direct unpack stop, and the normal stage
+  extracts it.
+- **Passwords.** An encrypted ZIP is opened with the job's password only; the
+  password check of an entry happens when the entry is opened, so it does not
+  read the whole set first. With the wrong or no password direct unpack stops
+  and the extract stage tries the password list as it always did. An encrypted
+  7z header needs the password to read the index; without it direct unpack
+  stops the same way.
+- **When it stops.** A volume the download never completes, a volume reported
+  damaged, a checksum or format error, a wrong password or a cancel stop direct
+  unpack of the set: the worker is ended, everything it extracted is removed
+  (output of an interrupted set is never kept, so nothing unvalidated can be
+  published; every entry written is checked against its CRC-32 first) and the
+  extract stage extracts the set from the volumes after PAR2 repair, exactly as
+  with direct unpack off.
+
+Switches: the job's own setting, its category's and the post-processing default
+of `direct_unpack` decide whether a job unpacks early at all; the
+post-processing setting `direct_unpack_archives` (on until stored) turns it off
+for 7z and ZIP alone, leaving RAR as it is. With it off a job that holds 7z or
+ZIP files is extracted by the normal stage as a whole (RAR sets in the same job
+too). The setting takes effect when a job next starts downloading. A job's
+output is not changed by any of the switches, and the matrix of the pipeline
+(`TestServeDirectUnpacksArchives`) runs a 7z set, a byte-split ZIP, a spanned
+ZIP and a password-protected ZIP with direct unpack on, off for the archives and
+off altogether.
+
+Limits: a set is extracted by direct unpack only when every file of the job is
+part of a set it handles (a `.tar`, `.gz` or other archive in the same job is
+extracted by the stage, and then so is everything else, as with RAR); more
+direct unpacks than `MaxConcurrent` (2) at once make the surplus multi-volume
+sets fall back to the extract stage, while single-file archives wait for a free
+slot. A solid 7z archive (one compressed block for several entries) is
+decoded in order, so an entry waits for the volumes of the block up to its own
+data.
 
 ## Errors
 

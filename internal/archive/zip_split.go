@@ -271,6 +271,14 @@ func spannedTail(ra *multiReaderAt, sizes []int64) ([]byte, error) {
 	if _, err := ra.ReadAt(cd, cdStart); err != nil {
 		return nil, corrupt("", fmt.Errorf("central directory: %w", err))
 	}
+	return rebaseDirectory(cd, starts, ra.size)
+}
+
+// rebaseDirectory rewrites the central directory cd of a spanned archive so
+// every entry's offset is absolute (starts[d] is where part d begins; the last
+// element is where the directory itself will be placed, cdAbs) and returns it
+// followed by an end of central directory record for it.
+func rebaseDirectory(cd []byte, starts []int64, cdAbs int64) ([]byte, error) {
 	var out []byte
 	var count uint64
 	for pos := 0; pos < len(cd); {
@@ -292,7 +300,6 @@ func spannedTail(ra *multiReaderAt, sizes []int64) ([]byte, error) {
 		count++
 		pos = end
 	}
-	cdAbs := ra.size
 	tail := append([]byte{}, out...)
 	if count >= 0xffff || cdAbs >= 0xffffffff || len(out) >= 0xffffffff {
 		z64Pos := cdAbs + int64(len(out))
@@ -311,7 +318,8 @@ func spannedTail(ra *multiReaderAt, sizes []int64) ([]byte, error) {
 		tail = binary.LittleEndian.AppendUint64(tail, uint64(z64Pos)) //nolint:gosec // positive
 		tail = binary.LittleEndian.AppendUint32(tail, 1)
 		tail = binary.LittleEndian.AppendUint32(tail, sigEOCD)
-		tail = append(tail, 0xff, 0xff, 0xff, 0xff, 0xff, 0xff, 0xff, 0xff, 0xff, 0xff, 0xff, 0xff, 0xff, 0xff, 0, 0)
+		// The record's fields (disk, directory disk, two counts, size, offset: 16 bytes) all say "see the ZIP64 record", then the comment length.
+		tail = append(tail, 0xff, 0xff, 0xff, 0xff, 0xff, 0xff, 0xff, 0xff, 0xff, 0xff, 0xff, 0xff, 0xff, 0xff, 0xff, 0xff, 0, 0)
 		return tail, nil
 	}
 	tail = binary.LittleEndian.AppendUint32(tail, sigEOCD)

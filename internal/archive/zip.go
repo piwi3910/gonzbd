@@ -20,8 +20,21 @@ import (
 const zipWorkers = 4
 
 func extractZIP(ctx context.Context, path string, o *Options, s *sink) error {
-	zr, closeFn, err := openZIPSet(path)
+	var (
+		zr      *zip.Reader
+		closeFn func() error
+		err     error
+	)
+	direct := directVolumes(o)
+	if direct {
+		zr, closeFn, err = openZIPDirect(ctx, o)
+	} else {
+		zr, closeFn, err = openZIPSet(path)
+	}
 	if err != nil {
+		if ctx.Err() != nil {
+			return ctx.Err()
+		}
 		if errors.Is(err, ErrMissingVolume) || errors.Is(err, ErrUnsupported) || errors.Is(err, ErrCorrupt) {
 			return err
 		}
@@ -35,6 +48,9 @@ func extractZIP(ctx context.Context, path string, o *Options, s *sink) error {
 	// Refuse the whole archive before writing anything if it needs a feature
 	// we do not implement.
 	zo := newZipOpts(o)
+	// A set that is still downloading is not read ahead: the password of an
+	// entry is checked when the entry is opened, which waits for its volumes.
+	zo.noPeek = direct
 	if err := checkZIPEntries(zr.File, zo); err != nil {
 		return err
 	}

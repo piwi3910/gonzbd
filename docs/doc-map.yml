@@ -95,7 +95,13 @@ rules:
     docs: [docs/usage.md, docs/archive-formats.md, docs/configuration.md]
 
   - name: archive formats and direct unpack
-    code: [internal/archive/**, internal/directunpack/**]
+    code:
+      [
+        internal/archive/**,
+        internal/directunpack/**,
+        internal/volumeset/**,
+        internal/engine/lastfirst.go,
+      ]
     docs: [docs/archive-formats.md]
 
   - name: users, roles and quotas

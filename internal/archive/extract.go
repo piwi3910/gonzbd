@@ -55,6 +55,14 @@ type Options struct {
 	// created with. Returning an error aborts extraction with ErrMissingVolume.
 	// The default accepts name if the file exists and fails otherwise.
 	NextVolume func(name string) (string, error)
+	// Volumes are the file names of a multi-volume 7z or ZIP set in reading
+	// order (the volume with the end header or the central directory last).
+	// Together with NextVolume they make a direct unpack of such a set: the
+	// archive is read while the volumes are still downloading, every volume
+	// is asked for when a read first needs it, and an entry waits for the
+	// volumes it spans (lazyvol.go). Without them the volumes are looked up
+	// next to the archive and must all be there.
+	Volumes []string
 	// MaxBytes and MaxFiles, when positive, bound what is written: the total
 	// size of the extracted files and their count. Extraction stops with
 	// ErrLimit when one is exceeded.

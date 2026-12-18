@@ -22,6 +22,10 @@ type ExtractTask struct {
 	// been downloaded yet are requested from the parent over the worker
 	// protocol instead of being looked up on disk.
 	Direct bool `json:"direct,omitempty"`
+	// Volumes names the volumes of a multi-volume 7z or ZIP set in reading
+	// order, the one with the index last. With Direct it makes the worker
+	// read the archive while the volumes are still arriving.
+	Volumes []string `json:"volumes,omitempty"`
 	// Size is the combined size of the archive's volumes in bytes, the total
 	// of the progress the worker reports. Zero reports none for a RAR.
 	Size int64 `json:"size,omitempty"`
@@ -65,6 +69,7 @@ func extractHandler(ctx context.Context, raw json.RawMessage, emit worker.Emitte
 		Dest:       t.Dest,
 		Password:   t.Password,
 		NextVolume: next,
+		Volumes:    t.Volumes,
 		TotalHint:  t.Size,
 		MaxBytes:   t.MaxBytes,
 		MaxFiles:   t.MaxFiles,
