@@ -1,0 +1,144 @@
+{
+  "schema": 5,
+  "scenario": "constrained",
+  "client": "sabnzbd",
+  "run": 2,
+  "position": 0,
+  "status": "ok",
+  "method": {
+    "name": "test/compare",
+    "version": "f53e3e2",
+    "document": "docs/benchmarks/README.md#method",
+    "poll_ms": 100,
+    "sample_ms": 250
+  },
+  "hardware": {
+    "host": "unknown",
+    "cpu_model": "Intel(R) Xeon(R) W-1250 CPU @ 3.30GHz",
+    "cores": 12,
+    "ram_bytes": 134914748416,
+    "disk": "unknown",
+    "os": "Debian GNU/Linux 12 (bookworm)",
+    "arch": "amd64",
+    "docker_vm": false,
+    "docker_cpus": 12,
+    "docker_mem_bytes": 134914748416,
+    "docker_kernel": "6.12.99-production+truenas"
+  },
+  "software": {
+    "docker": "27.5.1 (Alpine Linux v3.21 (containerized))",
+    "go": "1.27.5",
+    "fixtures_image": "gonzbd-compare-fixtures:f53e3e2",
+    "meter_image": "alpine@sha256:69447917796609cfd4bc55d0e4989e311549510ca3c5ee4eb768e25dce5f78bc",
+    "gonzbd_commit": "f53e3e2",
+    "container_net": "user-defined bridge network, plain TCP (no TLS)"
+  },
+  "client_info": {
+    "version": "5.1.3",
+    "image": "lscr.io/linuxserver/sabnzbd:5.1.3-ls285@sha256:b41d0e9402e150fe9f913cb5a69888655df6722444a4dd9fbfe44f60c24db077",
+    "digest": "sha256:b41d0e9402e150fe9f913cb5a69888655df6722444a4dd9fbfe44f60c24db077",
+    "settings": {
+      "article_cache": "default (cache_limit 1G)",
+      "cleanup": "on (enable_par_cleanup = 1; archives deleted after unpack)",
+      "connections": "fixtures=20",
+      "deobfuscate": "on (deobfuscate_final_filenames = 1, default)",
+      "direct_unpack": "on (direct_unpack = 1)",
+      "fail_hopeless": "on (default)",
+      "other": "product defaults",
+      "par2_repair": "on (par2cmdline-turbo; par_option empty, quick check)",
+      "server_priority": "fixtures=0",
+      "tls": "off",
+      "unpack": "on (unrar, 7zip)",
+      "user": "1000:1000"
+    }
+  },
+  "limits": {
+    "cpus": 1,
+    "memory_mib": 512,
+    "storage": "Docker volume on the Docker VM disk"
+  },
+  "params": {
+    "seed": 1,
+    "scale": 1,
+    "fingerprint": "24dfa3a35a8bb2d102e029a4171177010ce1bce54436d93f381604b32b41d60c",
+    "jobs": 1,
+    "files": 10,
+    "output_bytes": 1073741820,
+    "posted_bytes": 1073741820,
+    "providers": [
+      {
+        "name": "fixtures",
+        "port": 1119,
+        "max_conns": 20,
+        "latency_ms": 0,
+        "level": 0
+      }
+    ]
+  },
+  "load": {
+    "start": [6.25, 7.83, 8.83],
+    "end": [5.75, 7.56, 8.7],
+    "max_1m": 6.25
+  },
+  "started_at": "2026-12-19T10:03:15.675186782Z",
+  "finished_at": "2026-12-19T10:03:46.921892071Z",
+  "metrics": {
+    "wall_seconds": 2.175061267,
+    "durable_seconds": 6.158349928,
+    "sync_seconds": 3.983287605,
+    "download_seconds": 2.054066075,
+    "postprocess_seconds": 0.12099519199999964,
+    "cpu_after_download_seconds": 0.120408,
+    "client_reported": {
+      "source": "history download_time and postproc_time, stage_log texts for repair and unpack (whole seconds)",
+      "download_seconds": 1,
+      "postprocess_seconds": 0
+    },
+    "output_mbps": 493.66049420804666,
+    "avg_net_mbps": 513.8069230304583,
+    "peak_net_mbps": 575.5633754901961,
+    "net_rx_bytes": 1117561537,
+    "cpu_seconds": 2.22222,
+    "peak_mem_mib": 73.94140625,
+    "peak_working_set_mib": 82.4453125,
+    "throttled_seconds": 0.833947,
+    "api_p50_ms": 2.08,
+    "api_p95_ms": 38.123,
+    "api_max_ms": 40.424,
+    "api_requests": 25,
+    "jobs": [
+      {
+        "name": "bench.constrained",
+        "seconds": 2.175061267
+      }
+    ]
+  },
+  "correctness": {
+    "checked": 10,
+    "matched": 10,
+    "missing": 0,
+    "mismatch": 0,
+    "extra": 0,
+    "identical": true
+  },
+  "samples": [
+    {
+      "t": 0,
+      "rx": 0,
+      "cpu": 0,
+      "mem": 62.84765625
+    },
+    {
+      "t": 1.02,
+      "rx": 502659604,
+      "cpu": 0.942302,
+      "mem": 73.05078125
+    },
+    {
+      "t": 2.04,
+      "rx": 1080149002,
+      "cpu": 1.944295,
+      "mem": 73.296875
+    }
+  ]
+}
