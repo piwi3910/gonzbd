@@ -2,9 +2,11 @@ package engine
 
 import (
 	"context"
+	"sync"
 	"testing"
 	"time"
 
+	"github.com/piwi3910/gonzbd/internal/dl"
 	"github.com/piwi3910/gonzbd/internal/job"
 	"github.com/piwi3910/gonzbd/internal/nntptest"
 )
@@ -59,7 +61,27 @@ func TestInspectMissingArticles(t *testing.T) {
 	for _, id := range sortedIDs(rel)[:3] {
 		missing[id] = true
 	}
-	oneServer(v, t, rel, nntptest.Options{Missing: missing}, 2)
+	// The server holds back every article it has until the view with the dead
+	// ones was seen, so the run cannot finish (and leave Inspect) in between
+	// two polls of this test: that is a race with the scheduler, not a
+	// behaviour of the engine, and it lost the dead articles on a busy machine.
+	// There are as many connections as articles, so the held ones do not keep
+	// the missing ones from being asked.
+	gate := make(chan struct{})
+	var open sync.Once
+	release := func() { open.Do(func() { close(gate) }) }
+	srv := nntptest.NewServer(t, nntptest.Options{Missing: missing, ArticleFunc: func(id string) ([]byte, bool) {
+		if missing[id] {
+			return nil, false
+		}
+		<-gate
+		b, ok := rel.Articles[id]
+		return b, ok
+	}})
+	n := len(rel.Articles)
+	fetcher := newConnFetcher(t, srv.Addr(), n)
+	t.Cleanup(release) // runs before the fetcher and server cleanups, which wait for held requests
+	v.servers.set(dl.Server{ID: "s1", Name: "s1", Slots: n, Fetcher: fetcher})
 	j := v.submit("Dead", rel)
 	e := v.engine(nil)
 	countDead := func(in Inspection) (n int) {
@@ -74,19 +96,15 @@ func TestInspectMissingArticles(t *testing.T) {
 	}
 	v.start(e)
 	// The run is gone from Inspect once the job fails, so the view with the
-	// dead articles has to be caught while the run is still there; waiting for
-	// the job's failure and reading the last view would miss it on a slow
-	// machine.
+	// dead articles is read while the gate still holds the run open.
 	dead := 0
 	waitFor(t, wait, "dead articles", func() bool {
 		if in, ok := e.Inspect(j.ID); ok {
-			dead = max(dead, countDead(in))
+			dead = countDead(in)
 		}
-		if dead == 3 {
-			return true
-		}
-		return v.state(j.ID).State == job.Failed
+		return dead == 3
 	})
+	release()
 	waitFor(t, wait, "the job to fail", func() bool { return v.state(j.ID).State == job.Failed })
 	if dead != 3 {
 		t.Fatalf("%d dead articles in the last view", dead)
