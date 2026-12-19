@@ -94,8 +94,11 @@ func TestUserQuotaHeldInQueueAndSAB(t *testing.T) {
 		t.Fatalf("create alice's read key = %d", code)
 	}
 
-	id := submitQueued(t, f.alice, "AliceHeld", 51)
+	// The allowance is used up before the job is added: the engine starts a queued job within
+	// milliseconds, and a job that was started before the hold took effect is announced as added
+	// (job.added), which is another event for the job and not a failure of the hold.
 	f.app.quota.tracker.Count(f.aliceID, 5000) // what her downloads used: past the 1000 bytes
+	id := submitQueued(t, f.alice, "AliceHeld", 51)
 	var got heldJob
 	waitFor(t, "the job is held by the allowance", 10*time.Second, func() bool {
 		got = queueOf(t, f.alice)[id]
