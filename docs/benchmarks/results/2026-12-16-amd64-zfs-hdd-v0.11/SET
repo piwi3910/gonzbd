@@ -1,5 +1,5 @@
-main: yes
-title: Benchmarks: gonzbd, SABnzbd and NZBGet on a ZFS pool of hard disks
-notes: notes.md
-intro: This is the main result set. It was measured on a TrueNAS SCALE server (amd64, Xeon W-1250, a ZFS RAIDZ2 pool of twelve hard disks) with the data directories on that pool, so the time to get the data onto the disk is part of what is measured; read the durable time (`durable_seconds`) rather than the time a client reports done. Benchmarks run only on this machine. Earlier sets from a different host (arm64, data on a tmpfs) are kept as history and are not comparable with these figures. The scenario slow-storage is not in this set: its throttle works on a block device and does not apply to a ZFS pool.
+page: zfs-v0.11.md
+title: Earlier set on the same ZFS server (gonzbd 0.11.0): gonzbd, SABnzbd and NZBGet
+notes: zfs-v0.11-notes.md
+intro: This is the 0.11.0 result set (commit 893bbea) of the ZFS server, kept so that the main report in [README.md](README.md), measured at release 0.14.0, can show the change per scenario. The machine and storage are the same: the data directories are on a ZFS dataset on a pool of spinning disks, so the time to get the data onto the disk is part of what is measured; read the durable time (`durable_seconds`) rather than the time a client reports done. The scenario slow-storage is not in this set: its throttle works on a block device and does not apply to a ZFS pool.
 omit: slow-storage
