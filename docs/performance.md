@@ -118,7 +118,8 @@ In the other seven scenarios the ranges overlap, with gonzbd's median higher
 than SABnzbd's in 7z extraction, one large file, two providers, PAR2 verify,
 missing-fallback, the constrained container and PAR2 repair. Against NZBGet
 gonzbd is slower beyond the spread in no scenario, and its median is higher
-only in one large file (17.0 s against 16.6 s, overlapping ranges).
+only in one large file (17.0 s against 16.6 s, overlapping ranges; see the
+[per-scenario tables](benchmarks/README.md#results-by-scenario)).
 
 **Receive phase and data on disk.** gonzbd's receive phase is longer than
 SABnzbd's in the scenarios that move a lot of data: in the healthy download
