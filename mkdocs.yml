@@ -103,5 +103,6 @@ nav:
       - Summary: performance.md
       - Full report: benchmarks/README.md
       - Run notes: benchmarks/notes.md
+      - Earlier ZFS set (0.11.0): benchmarks/zfs-v0.11.md
       - Earlier ZFS set (62a2580): benchmarks/real-storage.md
       - Earlier arm64 set (history): benchmarks/arm64-emmc-history.md
