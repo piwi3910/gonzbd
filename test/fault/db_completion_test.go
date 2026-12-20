@@ -24,11 +24,13 @@ func faultDatabaseLockedAtCompletion(t *testing.T) {
 
 	waitFor(t, "publication", 30*time.Second, func() bool { _, err := os.Stat(marker); return err == nil })
 	unlock := lockDB(t, s) // the write that would complete the job now fails
-	time.Sleep(7 * time.Second)
+	// The write waits out the busy timeout (5s configured; how long that takes
+	// in fact depends on the platform's timers) and then fails. Hold the lock
+	// until that failure is logged, however long it takes, then release it.
+	waitFor(t, "the failed completion to be logged (post-processing stopped)", 30*time.Second, func() bool {
+		return strings.Contains(p.logs.String(), `"post-processing stopped"`)
+	})
 	unlock()
 	p.c.awaitCompleted(id, 60*time.Second)
 	verifyOutput(t, s.complete(), e)
-	if !strings.Contains(p.logs.String(), `"post-processing stopped"`) {
-		t.Errorf("the failed completion was not logged")
-	}
 }
