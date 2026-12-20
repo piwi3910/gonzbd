@@ -182,7 +182,10 @@ type jobRun struct {
 	lagQ       []*segState
 	lagHead    int
 	dirtyBytes int64
-	prioSkip   atomic.Uint64  // flush epoch whose wait already ran out
+	prioSkip   atomic.Uint64 // flush epoch whose wait already ran out
+	// dirtyBound is where writers wait for a flush when the lag is on (see
+	// Engine.dirtyBound); fixed when the run is prepared.
+	dirtyBound int64
 	ckpt       sync.WaitGroup // the checkpoint loop of the current run
 	flushMu    sync.Mutex     // one flush at a time
 	counted    int64          // decoded bytes already told to Options.OwnerUsage; flushMu
@@ -622,7 +625,9 @@ func (r *jobRun) checkSpace(ctx context.Context) {
 }
 
 // throttleDirty holds a writer while twice CheckpointBytes are written but
-// not fsynced, until the checkpoint loop takes them over. It keeps the
+// not fsynced (with the lag: while the uncommitted data reaches the dirty
+// bound, which is derived from the memory the file system may hold dirty),
+// until the checkpoint loop takes them over. It keeps the
 // job's share of the disk's write backlog bounded, so another job's fsync
 // is not queued behind a gigabyte of this job's data. The wait is capped at
 // one checkpoint interval so a stopped checkpoint loop cannot hold writers.
@@ -630,7 +635,7 @@ func (r *jobRun) throttleDirty() {
 	r.mu.Lock()
 	over, ch := r.unflushedBytes >= 2*r.e.o.CheckpointBytes, r.drained
 	if r.lag() > 0 {
-		over = r.dirtyBytes >= r.e.o.FsyncLagBytes+2*r.e.o.CheckpointBytes
+		over = r.dirtyBytes >= r.dirtyBound
 	}
 	r.mu.Unlock()
 	if !over {
@@ -1004,6 +1009,7 @@ func (e *Engine) prepare(ctx context.Context, j job.Job) (*jobRun, error) {
 		queues: map[int64]*queue{}, pq: map[string]*queue{}, wake: make(chan struct{}), active: map[string]bool{},
 		forceCh: make(chan struct{}), gone: make(chan struct{}), catKey: policyKey(j.Category),
 		kick: make(chan struct{}, 1), ckptKick: make(chan struct{}, 1), drained: make(chan struct{}),
+		dirtyBound: e.dirtyBound(e.o.Folders.Incomplete()),
 	}
 	if e.isForced(j.ID) {
 		r.force()

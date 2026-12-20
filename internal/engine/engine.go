@@ -104,6 +104,14 @@ type Options struct {
 	// checkpoint interval, which are downloaded again.
 	FsyncLag      time.Duration
 	FsyncLagBytes int64 // default 512 MiB
+	// DirtyBytes is how much completed data a job may hold that is not yet
+	// committed to a checkpoint before its writers wait for a flush. 0 derives
+	// it from the memory the file system may hold dirty (see deriveDirtyBound),
+	// never less than FsyncLagBytes plus twice CheckpointBytes, the fixed bound
+	// of earlier versions, which a negative value keeps. A larger bound lets
+	// the writers run on while the disk catches up with the fsyncs, and a
+	// crash can cost the segments up to the bound, which are downloaded again.
+	DirtyBytes int64
 	// WrapWriter, when set, wraps every download file's writer (a test seam
 	// that models disk behaviour).
 	WrapWriter       func(io.WriterAt) io.WriterAt

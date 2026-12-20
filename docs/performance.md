@@ -203,6 +203,17 @@ counters commit the same way, so a job's tail waits for the log twice (the
 destination record before the publication, and the completion) instead of
 once for each of those commits.
 
+Writers wait for a checkpoint only once the job's unrecorded data reaches a
+bound derived from the memory the file system may hold dirty (two fifths of
+`zfs_dirty_data_max` on ZFS, half of `vm.dirty_ratio` of the container's
+memory on a page-cache file system, 640 MiB to 4 GiB; `internal/engine/dirty.go`),
+so a slow disk does not hold them back while it catches up with the fsyncs. The
+price is a larger crash window: a crash can re-download the segments up to that
+bound (up to 1.6 GiB on a ZFS pool with the default `zfs_dirty_data_max` of
+4 GiB, against 640 MiB before). `gonzbd bench -dirty-bytes N` sets the bound
+for a benchmark run (0 derives it, a negative value keeps the old fixed
+640 MiB), which is how the two behaviours are compared on one binary.
+
 ## Reproducing
 
 The harness is `test/compare` (Docker is required). Set `GONZBD_COMPARE=1`
