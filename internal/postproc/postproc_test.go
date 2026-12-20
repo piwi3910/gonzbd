@@ -406,3 +406,38 @@ func TestConcurrentProcessDifferentJobs(t *testing.T) {
 		}
 	}
 }
+
+// TestCancelAndWaitStopsARunThatStartsAfterTheCancel: deleting a job whose download ends at
+// that moment: the cancel finds no run, post-processing starts a moment later, and the delete
+// must still stop it instead of waiting for its worker to end by itself.
+// Fails if CancelAndWait only waits for a run (as Cancel then WaitStopped does): the stage here
+// ends only when its context does, so the wait would run into its deadline.
+func TestCancelAndWaitStopsARunThatStartsAfterTheCancel(t *testing.T) {
+	e := newEnv(t)
+	id := e.newJob()
+	entered := make(chan struct{})
+	st := &fakeStage{name: "extract", state: job.Extracting, needed: true,
+		run: func(ctx context.Context, j job.Job) (postproc.StageResult, error) {
+			close(entered)
+			<-ctx.Done() // a worker that only the cancel ends
+			return postproc.StageResult{}, nil
+		}}
+	p := postproc.New(postproc.Options{Jobs: e.jobs, Store: e.store, Stages: []postproc.Stage{st}})
+	if p.Cancel(id) {
+		t.Fatal("Cancel found a run before there was one")
+	}
+	done := make(chan error, 1)
+	go func() { done <- p.Process(context.Background(), id) }()
+	<-entered
+	ctx, cancel := context.WithTimeout(context.Background(), 20*time.Second)
+	defer cancel()
+	if err := p.CancelAndWait(ctx, id); err != nil {
+		t.Fatalf("CancelAndWait: %v (the run that started after the cancel was not stopped)", err)
+	}
+	if err := <-done; !errors.Is(err, context.Canceled) {
+		t.Fatalf("Process = %v, want context.Canceled", err)
+	}
+	if p.Running(id) {
+		t.Fatal("a run is still registered")
+	}
+}
