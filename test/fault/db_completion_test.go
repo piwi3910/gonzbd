@@ -27,7 +27,7 @@ func faultDatabaseLockedAtCompletion(t *testing.T) {
 	// The write waits out the busy timeout (5s configured; how long that takes
 	// in fact depends on the platform's timers) and then fails. Hold the lock
 	// until that failure is logged, however long it takes, then release it.
-	waitFor(t, "the failed completion to be logged (post-processing stopped)", 30*time.Second, func() bool {
+	waitFor(t, "the failed completion to be logged (post-processing stopped)", 90*time.Second, func() bool {
 		return strings.Contains(p.logs.String(), `"post-processing stopped"`)
 	})
 	unlock()
