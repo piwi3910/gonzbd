@@ -302,6 +302,29 @@ func (p *Pipeline) WaitStopped(ctx context.Context, jobID string) error {
 	}
 }
 
+// CancelAndWait cancels every Process of the job and waits until none is
+// running, or ctx ends. Unlike Cancel then WaitStopped it also cancels a run
+// that registered after the first cancel found none: a job whose download
+// ends while it is being deleted is handed to post-processing at that moment,
+// and that run, started a moment too late for the cancel, would otherwise be
+// waited for until its worker ended on its own.
+func (p *Pipeline) CancelAndWait(ctx context.Context, jobID string) error {
+	for {
+		p.mu.Lock()
+		r, ok := p.running[jobID]
+		p.mu.Unlock()
+		if !ok {
+			return nil
+		}
+		r.cancel()
+		select {
+		case <-r.done:
+		case <-ctx.Done():
+			return ctx.Err()
+		}
+	}
+}
+
 // Running reports whether a Process of the job is running.
 func (p *Pipeline) Running(jobID string) bool {
 	p.mu.Lock()

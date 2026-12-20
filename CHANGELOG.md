@@ -6,6 +6,10 @@ All notable changes to gonzbd are recorded here. The format follows
 
 ## [Unreleased]
 
+### Fixed
+
+- Deleting a job (native or SABnzbd API) at the moment its download ended could wait for the job's extract worker to end by itself, which with a long-running worker meant minutes: the delete cancelled post-processing before the hand-off and then waited for the run that started just after. The delete now cancels any run that starts while it waits.
+
 ## [0.14.0] - 2026-12-18
 
 ### Added

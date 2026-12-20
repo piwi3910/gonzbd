@@ -39,9 +39,11 @@ func sabAddFile(t *testing.T, addr, key, name string, nzb []byte) map[string]any
 
 func sabGet(t *testing.T, addr string, q url.Values) map[string]any {
 	t.Helper()
-	resp, err := http.Get("http://" + addr + "/sabnzbd/api?" + q.Encode()) //nolint:noctx // test
+	// Bounded: a request that never returns (a delete waiting for a worker, say) fails the test
+	// with its own message instead of running into the package timeout.
+	resp, err := (&http.Client{Timeout: 30 * time.Second}).Get("http://" + addr + "/sabnzbd/api?" + q.Encode()) //nolint:noctx // test
 	if err != nil {
-		t.Fatal(err)
+		t.Fatalf("SAB request mode=%s name=%s did not complete in 30s: %v", q.Get("mode"), q.Get("name"), err)
 	}
 	return decodeSab(t, resp)
 }

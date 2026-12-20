@@ -234,7 +234,7 @@ func (c *controller) stopPostProcessing(jobID string) {
 // removed and no worker outlives the job.
 func (c *controller) stopWorkers(ctx context.Context, jobID string) error {
 	c.stopPostProcessing(jobID)
-	if err := c.pipe.WaitStopped(ctx, jobID); err != nil {
+	if err := c.pipe.CancelAndWait(ctx, jobID); err != nil {
 		return fmt.Errorf("waiting for the workers of %s to stop: %w", jobID, err)
 	}
 	return nil
