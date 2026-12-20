@@ -20,7 +20,8 @@ import (
 // byte-identical and nothing is published twice. docs/fault-tests.md maps
 // each subtest to the failure mode it proves.
 func TestFaultSuite(t *testing.T) {
-	t.Run("a_crash_mid_download", faultCrashMidDownload)
+	t.Run("a_crash_mid_download", func(t *testing.T) { faultCrashMidDownload(t) })
+	t.Run("a_crash_mid_download_slow_fsync", func(t *testing.T) { faultCrashMidDownload(t, 1500*time.Millisecond) })
 	t.Run("b_crash_during_extract", faultCrashDuringExtract)
 	t.Run("c_crash_before_publish", func(t *testing.T) { faultCrashAtPublish(t, "before-publish") })
 	t.Run("c_crash_after_publish", func(t *testing.T) { faultCrashAtPublish(t, "after-publish") })
@@ -42,27 +43,35 @@ func TestFaultSuite(t *testing.T) {
 
 // (a) kill -9 in the middle of the download: the restart resumes from the
 // checkpoints (it does not start over) and the output is byte-identical.
-func faultCrashMidDownload(t *testing.T) {
+func faultCrashMidDownload(t *testing.T, fsync ...time.Duration) {
 	t.Parallel()
 	e := plain("Crash.Mid.Download", 11, 1, 3_000_000, 30_000)
 	srv, _ := news(t, 150*time.Millisecond, e.rel) // slow enough that the kill, a lag after half, still lands mid-download
 	total := len(e.rel.Articles)
-	s := newSite(t)
+	var env []string
+	for _, d := range fsync {
+		env = append(env, "GONZBD_TEST_ENGINE=checkpoint=100ms,lag=1s,backoff=100ms,attempts=6,space=200ms,fsync="+d.String())
+	}
+	s := newSite(t, env...)
 	p := s.start()
 	p.c.addServer(srv.Addr(), "news", "primary", 0)
 	id := p.c.submit(e.name, e.rel.NZB)
 
-	// The engine records a segment only after the fsync lag (1s here), so the
-	// kill waits until progress older than the lag and a checkpoint exists.
+	// The engine records a segment only after the fsync lag (1s here), and a
+	// checkpoint takes as long as its fsync, so how much is recorded at a given
+	// moment depends on the disk. The kill therefore waits until a checkpoint
+	// has committed, and what the restart may fetch again is derived from what
+	// that checkpoint recorded, not from the clock.
 	waitFor(t, "download to be half done", 30*time.Second, func() bool { return bodyRequests(srv) >= total/2 })
-	early := bodyRequests(srv)
-	time.Sleep(1500 * time.Millisecond) // the lag (1s) and a checkpoint (every 100ms) after `early`
+	time.Sleep(1500 * time.Millisecond) // the lag (1s) and a checkpoint (every 100ms)
+	waitFor(t, "a checkpoint to record segments", 30*time.Second, func() bool { return recordedSegments(t, s, id) > 0 })
 	p.kill9()
 	before := bodyRequests(srv)
 	if before >= total {
 		t.Fatalf("the download finished before the kill (%d of %d articles); the test did not exercise the crash", before, total)
 	}
 	emptyDir(t, s.complete(), "after the crash")
+	recorded := recordedSegments(t, s, id)
 
 	p = s.start()
 	if st := p.c.state(id); st == "completed" {
@@ -70,11 +79,43 @@ func faultCrashMidDownload(t *testing.T) {
 	}
 	p.c.awaitCompleted(id, 60*time.Second)
 	verifyOutput(t, s.complete(), e)
-	// Everything requested before `early` finished at least a lag before the
-	// kill and was recorded, bar the articles in flight at that moment.
-	if refetched := bodyRequests(srv) - before; refetched > total*9/10 || refetched > total-early+10 {
-		t.Errorf("restart fetched %d of %d articles again (%d were requested 1.5s before the kill): it did not resume from the checkpoints", refetched, total, early)
+	// Every segment a committed checkpoint names is on disk (ADR-10: the files
+	// are fsynced before the bitmap is committed), so the restart fetches the
+	// others and little more: the articles that were in flight at the kill.
+	refetched := bodyRequests(srv) - before
+	t.Logf("recorded %d of %d segments at the kill, %d requested before it, %d fetched again", recorded, total, before, refetched)
+	if refetched > total-recorded+10 {
+		t.Errorf("restart fetched %d articles again, but %d of %d were recorded: it did not resume from the checkpoints", refetched, recorded, total)
 	}
+}
+
+// recordedSegments counts the segments the download checkpoints of the job name
+// as done, read from the database without disturbing the process that owns it.
+func recordedSegments(t *testing.T, s *site, id string) int {
+	t.Helper()
+	db, err := sql.Open("sqlite3", "file:"+filepath.Join(s.dir, "state", "gonzbd.db")+"?mode=ro&_busy_timeout=5000")
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer func() { _ = db.Close() }()
+	rows, err := db.Query(`SELECT bitmap FROM download_files WHERE job_id = ?`, id)
+	if err != nil {
+		return 0 // the schema is not there yet
+	}
+	defer func() { _ = rows.Close() }()
+	n := 0
+	for rows.Next() {
+		var b []byte
+		if err := rows.Scan(&b); err != nil {
+			t.Fatal(err)
+		}
+		for _, x := range b {
+			for ; x != 0; x &= x - 1 {
+				n++
+			}
+		}
+	}
+	return n
 }
 
 // (b) kill -9 while the extract worker runs: the restart runs the stage
