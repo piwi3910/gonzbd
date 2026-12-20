@@ -291,7 +291,10 @@ func (t *Tracker) usage(ctx context.Context, owner int64, from, now time.Time) (
 	return n, nil
 }
 
-// Flush saves the counts made since the last flush.
+// Flush saves the counts made since the last flush. The commit does not wait
+// for the log to reach the disk (store.TxLazy): the next ordinary commit makes
+// it durable, and a power failure before that loses a few seconds of counts,
+// which the usage then lacks. A download's own commits are not held up by it.
 func (t *Tracker) Flush(ctx context.Context) error {
 	t.mu.Lock()
 	batch := t.pending
@@ -300,7 +303,7 @@ func (t *Tracker) Flush(ctx context.Context) error {
 	if len(batch) == 0 {
 		return nil
 	}
-	err := t.st.Tx(ctx, func(tx *sql.Tx) error {
+	err := t.st.TxLazy(ctx, func(tx *sql.Tx) error {
 		for k, n := range batch {
 			if _, err := tx.ExecContext(ctx,
 				`INSERT INTO user_usage_day(owner_id, day, bytes) VALUES (?, ?, ?)

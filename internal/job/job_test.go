@@ -209,3 +209,45 @@ func TestListFilterAndOrder(t *testing.T) {
 		t.Fatalf("got %v", err)
 	}
 }
+
+// TestTransitionLazyCommitsWithoutLogSync: TransitionLazy validates and records
+// a move like Transition (history row included) but its commit does not wait
+// for the log; Transition's does. Fails if the lazy move syncs the log, or
+// skips the state-machine check.
+func TestTransitionLazyCommitsWithoutLogSync(t *testing.T) {
+	ctx := context.Background()
+	r, st := newRepo(t)
+	j, err := r.Create(ctx, NewJob{Name: "x", NZB: []byte("<nzb/>")})
+	if err != nil {
+		t.Fatal(err)
+	}
+	for _, to := range []State{Queued, Downloading} {
+		if err := r.Transition(ctx, j.ID, to, ""); err != nil {
+			t.Fatal(err)
+		}
+	}
+	total0, lazy0 := st.Commits()
+	if err := r.TransitionLazy(ctx, j.ID, Finalizing, ""); err != nil {
+		t.Fatal(err)
+	}
+	if total, lazy := st.Commits(); total-total0 != 1 || lazy-lazy0 != 1 {
+		t.Fatalf("TransitionLazy made %d commits, %d lazy; want one, lazy", total-total0, lazy-lazy0)
+	}
+	got, err := r.Get(ctx, j.ID)
+	if err != nil || got.State != Finalizing {
+		t.Fatalf("state %v, %v", got.State, err)
+	}
+	h, err := r.History(ctx, j.ID)
+	if err != nil || len(h) == 0 || h[len(h)-1].To != Finalizing || h[len(h)-1].From != Downloading {
+		t.Fatalf("history %+v, %v", h, err)
+	}
+	if err := r.TransitionLazy(ctx, j.ID, Queued, ""); !errors.Is(err, ErrInvalidTransition) {
+		t.Fatalf("finalizing->queued lazily: %v", err)
+	}
+	if err := r.Transition(ctx, j.ID, Completed, ""); err != nil {
+		t.Fatal(err)
+	}
+	if total, lazy := st.Commits(); total-total0 != 2 || lazy-lazy0 != 1 {
+		t.Fatalf("after Transition: %d commits, %d lazy; want 2, 1 (a rejected move commits nothing)", total-total0, lazy-lazy0)
+	}
+}

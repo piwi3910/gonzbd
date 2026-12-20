@@ -2,6 +2,7 @@ package fault
 
 import (
 	"context"
+	"database/sql"
 	"os"
 	"path/filepath"
 	"strconv"
@@ -23,6 +24,8 @@ func TestFaultSuite(t *testing.T) {
 	t.Run("b_crash_during_extract", faultCrashDuringExtract)
 	t.Run("c_crash_before_publish", func(t *testing.T) { faultCrashAtPublish(t, "before-publish") })
 	t.Run("c_crash_after_publish", func(t *testing.T) { faultCrashAtPublish(t, "after-publish") })
+	t.Run("c_lost_tail_states_keep_bitmaps", func(t *testing.T) { faultLostTailStates(t, false) })
+	t.Run("c_lost_tail_states_and_bitmaps", func(t *testing.T) { faultLostTailStates(t, true) })
 	t.Run("d_disk_full", faultDiskFull)
 	t.Run("e_provider_outage_recovers", faultOutageRecovers)
 	t.Run("e_primary_down_fallback_serves", faultFallbackServes)
@@ -136,6 +139,73 @@ func faultCrashAtPublish(t *testing.T, where string) {
 		t.Errorf("incomplete directory still holds %v after completion", names(entries))
 	}
 	requireNeverFailed(t, s, id)
+}
+
+// (c) the states a job passes on the way to its publication (the final
+// checkpoint, the move into finalizing, the finalize attempt) commit without
+// waiting for the log, so a power failure can lose them while the data files
+// are on disk. The process is killed with the finalize stage entered and the
+// database is put back as a power failure would leave it: the job is
+// downloading again, the lazy rows are gone, and with dropBitmaps the
+// checkpoints too. The restart must requeue it, finish it from its data and
+// publish the output once, byte-identical, without ever failing the job.
+func faultLostTailStates(t *testing.T, dropBitmaps bool) {
+	t.Parallel()
+	e := plain("Lost.Tail.States", 61, 2, 600_000, 30_000)
+	srv, _ := news(t, 0, e.rel)
+	s := newSite(t)
+	marker := filepath.Join(t.TempDir(), "held")
+	p := s.start("GONZBD_TEST_HOLD=before-finalize", "GONZBD_TEST_HOLD_MARKER="+marker)
+	p.c.addServer(srv.Addr(), "news", "primary", 0)
+	id := p.c.submit(e.name, e.rel.NZB)
+
+	waitFor(t, "the finalize stage to be reached", 30*time.Second, func() bool { _, err := os.Stat(marker); return err == nil })
+	emptyDir(t, s.complete(), "before the publication")
+	p.kill9()
+	fetched := bodyRequests(srv)
+
+	loseTail(t, s, id, dropBitmaps)
+	p = s.start()
+	p.c.awaitCompleted(id, 60*time.Second)
+	verifyOutput(t, s.complete(), e)
+	if entries, _ := os.ReadDir(s.incomplete()); len(entries) != 0 {
+		t.Errorf("incomplete directory still holds %v after completion", names(entries))
+	}
+	requireNeverFailed(t, s, id)
+	refetched := bodyRequests(srv) - fetched
+	if !dropBitmaps && refetched != 0 {
+		t.Errorf("%d articles fetched again although the checkpoints survived and the files were complete", refetched)
+	}
+	if dropBitmaps && refetched > len(e.rel.Articles) {
+		t.Errorf("%d articles fetched again, more than the %d the job has", refetched, len(e.rel.Articles))
+	}
+}
+
+// loseTail rewrites the database of a stopped gonzbd to what a power failure
+// leaves when the lazy commits of a job's tail never reached the disk: the job
+// is downloading, without the history rows and the finalize attempt of the
+// lost commits, and without its checkpoints when dropBitmaps is set (the
+// final checkpoint was lazy as well; the earlier ones may be lost too).
+func loseTail(t *testing.T, s *site, id string, dropBitmaps bool) {
+	t.Helper()
+	st, err := store.Open(context.Background(), filepath.Join(s.dir, "state", "gonzbd.db"))
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer func() { _ = st.Close() }()
+	stmts := []string{
+		`UPDATE jobs SET state = 'downloading' WHERE id = ?`,
+		`DELETE FROM job_history WHERE job_id = ? AND to_state IN ('verifying', 'finalizing')`,
+		`DELETE FROM stage_attempts WHERE job_id = ? AND stage = 'finalize'`,
+	}
+	if dropBitmaps {
+		stmts = append(stmts, `DELETE FROM download_files WHERE job_id = ?`)
+	}
+	for _, q := range stmts {
+		if err := st.Tx(context.Background(), func(tx *sql.Tx) error { _, err := tx.Exec(q, id); return err }); err != nil {
+			t.Fatal(err)
+		}
+	}
 }
 
 // requireNeverFailed fails the test if the job was ever recorded as failed. A

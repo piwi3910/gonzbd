@@ -296,7 +296,7 @@ func (r *jobRun) flush(ctx context.Context, final bool) error {
 		return nil
 	}
 	tc := r.e.st.start()
-	err := r.writeCheckpoints(ctx, rows, srv, final)
+	err := r.writeCheckpoints(ctx, rows, srv)
 	if !r.e.st.off {
 		r.e.st.checkpointDur.Observe(time.Since(tc))
 	}
@@ -318,21 +318,20 @@ func (r *jobRun) flush(ctx context.Context, final bool) error {
 // writeCheckpoints makes the files of rows durable, then commits their
 // bitmaps together with the server totals in one transaction: one WAL commit
 // per flush, not one for each.
-func (r *jobRun) writeCheckpoints(ctx context.Context, rows []ckptRow, srv []srvRow, final bool) error {
+func (r *jobRun) writeCheckpoints(ctx context.Context, rows []ckptRow, srv []srvRow) error {
 	if len(rows) > 0 {
 		if err := r.syncRows(rows); err != nil {
 			return err
 		}
 	}
 	now := time.Now().UTC().Format(time.RFC3339Nano)
-	// A periodic checkpoint commits without waiting for the WAL: the files are
-	// already durable, the bitmap is only a hint, and the commit of the final
-	// flush (and of every job state change) syncs the log behind it.
-	tx := r.e.o.Store.TxLazy
-	if final {
-		tx = r.e.o.Store.Tx
-	}
-	return tx(ctx, func(tx *sql.Tx) error {
+	// A checkpoint commits without waiting for the WAL, the final one too: the
+	// files are already durable and the bitmap is only a hint. The next commit
+	// that is not lazy syncs the log behind it: the one that records the
+	// destination before the output is published, or the move into post
+	// processing. A power failure before that costs the segments that bitmap
+	// recorded, which a restart downloads again.
+	return r.e.o.Store.TxLazy(ctx, func(tx *sql.Tx) error {
 		if err := r.writeServers(ctx, tx, srv, now); err != nil {
 			return err
 		}
@@ -464,8 +463,11 @@ func (r *jobRun) checkpointLoop(ctx context.Context) {
 	}
 }
 
+// deleteCheckpoints drops the rows of a published job. The commit is lazy: the
+// completion that follows is not, and a row that survives a power failure
+// before it is removed again by startup reconciliation (cleanPublished).
 func (e *Engine) deleteCheckpoints(ctx context.Context, jobID string) error {
-	return e.o.Store.Tx(ctx, func(tx *sql.Tx) error {
+	return e.o.Store.TxLazy(ctx, func(tx *sql.Tx) error {
 		_, err := tx.ExecContext(ctx, `DELETE FROM download_files WHERE job_id = ?`, jobID)
 		return err
 	})

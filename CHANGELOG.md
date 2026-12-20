@@ -6,6 +6,10 @@ All notable changes to gonzbd are recorded here. The format follows
 
 ## [Unreleased]
 
+### Changed
+
+- A job's tail waits for the database log twice instead of eight times: the final download checkpoint, the move into finalizing, the finalize stage's attempt records and the removal of the checkpoint rows commit without waiting for the disk, and so do the periodic saves of the usage counters and the server counters. The destination record before the publication and the completion still sync the log, and make the earlier ones durable. A power failure (not a restart or a crash of gonzbd) in that short stretch can drop those records; the job is then in an earlier state with its files on disk, and startup reconciliation resumes it from them, downloading again the segments the lost checkpoint recorded. The fault suite covers it. The data files are still fsynced before any checkpoint records them and the output before it is published.
+
 ### Fixed
 
 - Deleting a job (native or SABnzbd API) at the moment its download ended could wait for the job's extract worker to end by itself, which with a long-running worker meant minutes: the delete cancelled post-processing before the hand-off and then waited for the run that started just after. The delete now cancels any run that starts while it waits.

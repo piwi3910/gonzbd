@@ -298,31 +298,39 @@ func BenchmarkBeyondRetention(b *testing.B) {
 	}
 }
 
-// TestPeriodicCheckpointsCommitLazily: the checkpoints a run writes while it
-// downloads commit without a log sync (their files are already fsynced and
-// the bitmap is only a hint), and the server totals travel in the same
-// transaction as the bitmaps. Only the final one syncs the log.
-// Fails if: a periodic checkpoint uses a full-sync commit (each then waits
-// for the pool's log commit, which on a busy ZFS pool is what the writers wait
-// behind), or if every checkpoint is lazy and a power loss could drop the last
-// one with the job already published.
-func TestPeriodicCheckpointsCommitLazily(t *testing.T) {
+// TestCheckpointsAndTailCommitLazily: the checkpoints a run writes commit
+// without a log sync, the final one too (their files are already fsynced and
+// the bitmap is only a hint), and so do the move into finalizing and the
+// removal of the checkpoint rows. The server totals travel in the same
+// transaction as the bitmaps. After the job is queued, only two commits sync
+// the log: the one that records the destination before the output is renamed
+// into place (it makes the lazy ones before it durable) and the completion.
+// Fails if: a checkpoint, the final one included, or a tail transition uses a
+// full-sync commit (each then waits for the pool's log commit, which on a busy
+// ZFS pool queues behind the data fsyncs), or if the destination record or the
+// completion is lazy and a power loss could drop it with the job already
+// published.
+func TestCheckpointsAndTailCommitLazily(t *testing.T) {
 	v := newEnv(t)
 	rel := smallRelease(52)
 	srv := nntptest.NewServer(t, nntptest.Options{Articles: rel.Articles, Latency: 10 * time.Millisecond})
 	v.servers.set(dl.Server{ID: "s1", Name: "Alpha", Slots: 2, Fetcher: newConnFetcher(t, srv.Addr(), 2)})
 	j := v.submit("Lazy", rel)
 	e := v.engine(func(o *Options) { o.CheckpointInterval = 40 * time.Millisecond })
+	total0, lazy0 := v.st.Commits()
 	v.start(e)
 	if d := v.waitState(j.ID, wait, job.Completed, job.Failed); d.State != job.Completed {
 		t.Fatalf("state %s: %s", d.State, d.Explanation)
 	}
-	_, lazy := v.st.Commits()
-	if lazy < 1 {
-		t.Fatalf("%d lazy commits: the periodic checkpoints must not sync the log", lazy)
+	total, lazy := v.st.Commits()
+	total, lazy = total-total0, lazy-lazy0
+	if n := e.ckptWrites.Load(); lazy < n {
+		t.Fatalf("%d lazy commits for %d checkpoints: every checkpoint, the final one too, must skip the log sync", lazy, n)
 	}
-	if n := e.ckptWrites.Load(); lazy >= n {
-		t.Fatalf("%d lazy commits for %d checkpoints: the final checkpoint must sync the log", lazy, n)
+	// Downloading, the destination record and the completion; Queued came
+	// from submit, before the count.
+	if synced := total - lazy; synced != 3 {
+		t.Fatalf("%d commits sync the log from the start to the completion (%d of %d lazy), want 3: downloading, the destination record, completed", synced, lazy, total)
 	}
 	if got := jobServerRows(t, v, j.ID)["s1"][1]; got <= 0 {
 		t.Fatalf("saved %d articles", got)

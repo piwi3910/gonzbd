@@ -384,7 +384,10 @@ func periodKey(start time.Time) string {
 }
 
 // flush persists all counters and usage in one transaction, skipping the
-// transaction when nothing is new since the last flush.
+// transaction when nothing is new since the last flush. The commit does not
+// wait for the log to reach the disk (store.TxLazy): the next ordinary commit
+// makes it durable, and a power failure before that loses a few seconds of
+// counts.
 func (m *Manager) flush(ctx context.Context) error {
 	m.fmu.Lock()
 	defer m.fmu.Unlock()
@@ -410,7 +413,7 @@ func (m *Manager) flush(ctx context.Context) error {
 	if len(rows) == 0 {
 		return nil
 	}
-	err := m.st.Tx(ctx, func(tx *sql.Tx) error {
+	err := m.st.TxLazy(ctx, func(tx *sql.Tx) error {
 		if err := writeEndpointRows(ctx, tx, epRows); err != nil {
 			return err
 		}
