@@ -17,9 +17,12 @@
 //	                              full disk that needs no root or tmpfs).
 //	GONZBD_TEST_STAGE_BACKOFF     post-processing retry backoff base.
 //	GONZBD_TEST_STAGE_ATTEMPTS    post-processing attempts per stage.
-//	GONZBD_TEST_HOLD              "before-publish" or "after-publish": block
-//	                              forever around the atomic publication so a
-//	                              kill lands exactly there.
+//	GONZBD_TEST_HOLD              "before-finalize", "before-publish" or
+//	                              "after-publish": block forever around the
+//	                              atomic publication so a kill lands exactly
+//	                              there. before-finalize is the finalize stage
+//	                              entered, nothing of it done: the job's last
+//	                              state changes are still lazy commits.
 //	GONZBD_TEST_HOLD_MARKER       file created when the hold is reached.
 //	GONZBD_TEST_HOLD_FOR          how long the hold lasts (default: until killed).
 //	GONZBD_TEST_WORKER_DIR        directory where each worker records
@@ -92,6 +95,13 @@ func faultPipeline(o *postproc.Options) {
 	}
 	if n, err := strconv.Atoi(os.Getenv("GONZBD_TEST_STAGE_ATTEMPTS")); err == nil {
 		o.MaxAttempts = n
+	}
+	if os.Getenv("GONZBD_TEST_HOLD") == "before-finalize" {
+		fin := o.Finalize
+		o.Finalize = func(ctx context.Context, j job.Job) error {
+			faultHold()
+			return fin(ctx, j)
+		}
 	}
 	if os.Getenv("GONZBD_TEST_HOLD") == "after-publish" {
 		fin := o.Finalize

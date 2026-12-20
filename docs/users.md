@@ -55,8 +55,10 @@ its jobs download at once (Settings, Users, the user's row, Download
 allowance; `PUT /api/v1/quotas/{user_id}`). Like the quota of a server, the use
 counts decoded bytes that were downloaded. They are counted when the job
 saves its progress (every few seconds), never for each article, so a job can
-pass the allowance by what one such interval downloads. A period starts at
-midnight in the time zone of the server (Settings, General).
+pass the allowance by what one such interval downloads. The saved counts are
+written without waiting for the disk to confirm the log, so a power failure
+(not a restart or a crash of gonzbd) can lose the last few seconds of use. A
+period starts at midnight in the time zone of the server (Settings, General).
 
 - A job that would not fit what is left of the allowance, or whose owner has
   used it up, stays queued and is held: the queue shows why and when the

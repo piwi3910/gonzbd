@@ -31,10 +31,19 @@ func now() string { return time.Now().UTC().Format(tsFmt) }
 
 // beginAttempt records a new attempt of stage and returns its row id. Attempt
 // numbers count up per (job, stage) across restarts.
+//
+// The finalize stage's record is a lazy commit (see store.TxLazy): the publish
+// that follows records its destination with an ordinary commit before it
+// renames anything, which makes this one durable too, and an attempt lost
+// before that only means the stage is counted one attempt fewer.
 func (p *Pipeline) beginAttempt(ctx context.Context, jobID, stage string) (int64, int, error) {
 	var id int64
 	var n int
-	err := p.o.Store.Tx(ctx, func(tx *sql.Tx) error {
+	tx := p.o.Store.Tx
+	if stage == FinalizeStage {
+		tx = p.o.Store.TxLazy
+	}
+	err := tx(ctx, func(tx *sql.Tx) error {
 		if err := tx.QueryRowContext(ctx,
 			`SELECT COALESCE(MAX(attempt), 0) + 1 FROM stage_attempts WHERE job_id = ? AND stage = ?`,
 			jobID, stage).Scan(&n); err != nil {
@@ -57,7 +66,10 @@ func (p *Pipeline) beginAttempt(ctx context.Context, jobID, stage string) (int64
 
 // finishAttempt stores the result of an attempt: exit status, parsed outcome,
 // error and the capped log.
-func (p *Pipeline) finishAttempt(ctx context.Context, id int64, res StageResult, runErr error) error {
+//
+// The record of a finished finalize stage is lazy: the commit that completes
+// the job follows at once and syncs the log behind it.
+func (p *Pipeline) finishAttempt(ctx context.Context, id int64, stage string, res StageResult, runErr error) error {
 	msg := ""
 	if runErr != nil {
 		msg = runErr.Error()
@@ -66,7 +78,11 @@ func (p *Pipeline) finishAttempt(ctx context.Context, id int64, res StageResult,
 	if runErr == nil {
 		ok = 1
 	}
-	err := p.o.Store.Tx(ctx, func(tx *sql.Tx) error {
+	tx := p.o.Store.Tx
+	if stage == FinalizeStage && runErr == nil {
+		tx = p.o.Store.TxLazy
+	}
+	err := tx(ctx, func(tx *sql.Tx) error {
 		_, err := tx.ExecContext(ctx,
 			`UPDATE stage_attempts SET finished_at = ?, ok = ?, exit_code = ?, outcome = ?, error = ?, log = ? WHERE id = ?`,
 			now(), ok, res.ExitCode, string(res.Outcome), msg, res.Log, id)

@@ -347,3 +347,24 @@ func TestUserPriorityWeights(t *testing.T) {
 		t.Error("removing a limit gives back weight 1 and no allowance")
 	}
 }
+
+// TestFlushCommitsLazily: saving the usage does not wait for the log to reach
+// the disk; the next ordinary commit makes it durable, and a reader sees it at
+// once. Fails if Flush uses a full-sync commit, which on a busy ZFS pool
+// queues behind the data fsyncs of a running download.
+func TestFlushCommitsLazily(t *testing.T) {
+	f := newFixture(t)
+	f.tr.Count(f.alice, 5*mb)
+	total0, lazy0 := f.st.Commits()
+	if err := f.tr.Flush(context.Background()); err != nil {
+		t.Fatal(err)
+	}
+	total, lazy := f.st.Commits()
+	if total-total0 != 1 || lazy-lazy0 != 1 {
+		t.Fatalf("Flush made %d commits, %d of them lazy; want one, lazy", total-total0, lazy-lazy0)
+	}
+	var n int64
+	if err := f.st.Read().QueryRow(`SELECT bytes FROM user_usage_day WHERE owner_id = ?`, f.alice).Scan(&n); err != nil || n != 5*mb {
+		t.Fatalf("saved %d, err %v; want %d", n, err, 5*mb)
+	}
+}

@@ -196,7 +196,12 @@ checkpoint of sixteen or more files uses one `syncfs` of the download file
 system. A periodic checkpoint is one database commit that does not wait for the
 write-ahead log (the data fsync before it is the durability point), so on a
 disk where every fsync is a log commit the checkpoint loop makes one fewer
-sync per flush than before, and the writers it holds back wait for less.
+sync per flush than before, and the writers it holds back wait for less. The
+final checkpoint, the move into finalizing, the finalize stage's records, the
+removal of the checkpoint rows and the periodic saves of the usage and server
+counters commit the same way, so a job's tail waits for the log twice (the
+destination record before the publication, and the completion) instead of
+once for each of those commits.
 
 ## Reproducing
 

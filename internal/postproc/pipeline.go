@@ -446,7 +446,9 @@ func (p *Pipeline) Process(ctx context.Context, jobID string) error {
 		return nil
 	}
 	if j.State != job.Finalizing {
-		if err := p.o.Jobs.Transition(ctx, jobID, job.Finalizing, ""); err != nil {
+		// Lazy: the publish records its destination with an ordinary commit
+		// before it renames anything, and that commit makes this one durable.
+		if err := p.o.Jobs.TransitionLazy(ctx, jobID, job.Finalizing, ""); err != nil {
 			return err
 		}
 		j.State = job.Finalizing
@@ -525,7 +527,7 @@ func (p *Pipeline) attempts(ctx context.Context, j job.Job, stage string, fn fun
 			// counts it, and report the interruption.
 			return false, ctx.Err()
 		}
-		if err := p.finishAttempt(ctx, id, res, runErr); err != nil {
+		if err := p.finishAttempt(ctx, id, stage, res, runErr); err != nil {
 			return false, err
 		}
 		if runErr == nil {

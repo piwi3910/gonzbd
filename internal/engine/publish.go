@@ -29,7 +29,9 @@ var errPublishInterrupted = errors.New("engine: publish interrupted while waitin
 // ctx carries the database writes; runCtx ends when the engine shuts down and
 // interrupts a wait for free space.
 func (e *Engine) publish(ctx, runCtx context.Context, j job.Job) error {
-	if err := e.o.Jobs.Transition(ctx, j.ID, job.Finalizing, ""); err != nil {
+	// Lazy: the destination is recorded with an ordinary commit below, before
+	// the output is renamed into place, and that commit makes this one durable.
+	if err := e.o.Jobs.TransitionLazy(ctx, j.ID, job.Finalizing, ""); err != nil {
 		return err
 	}
 	src, err := e.o.Folders.JobDir(j.ID)

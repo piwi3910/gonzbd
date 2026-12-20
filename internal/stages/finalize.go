@@ -208,8 +208,11 @@ func (s *Set) assemble(src, stage string, cleanup bool) (int, error) {
 	return n, err
 }
 
+// deleteCheckpoints drops the rows of a published job. The commit is lazy: the
+// completion that follows is not, and a row that survives a power failure
+// before it is removed again by startup reconciliation.
 func (s *Set) deleteCheckpoints(ctx context.Context, id string) error {
-	return s.o.Store.Tx(ctx, func(tx *sql.Tx) error {
+	return s.o.Store.TxLazy(ctx, func(tx *sql.Tx) error {
 		_, err := tx.ExecContext(ctx, `DELETE FROM download_files WHERE job_id = ?`, id)
 		return err
 	})

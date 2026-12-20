@@ -613,3 +613,28 @@ func TestServerDownStateInAPI(t *testing.T) {
 		t.Fatalf("not-yet-down reported down: %+v", st.Down)
 	}
 }
+
+// TestStatsFlushCommitsLazily: saving the counters does not wait for the log
+// to reach the disk; the next ordinary commit makes it durable. Fails if flush
+// uses a full-sync commit, which on a busy ZFS pool queues behind the data
+// fsyncs of a running download.
+func TestStatsFlushCommitsLazily(t *testing.T) {
+	st := openStore(t, filepath.Join(t.TempDir(), "db.sqlite"))
+	m := newManager(st, &clock{t: time.Date(2026, 3, 10, 12, 0, 0, 0, time.Local)})
+	j, err := m.repo.Create(context.Background(), Server{Host: "h", Port: 119, MaxConns: 2, Enabled: true})
+	if err != nil {
+		t.Fatal(err)
+	}
+	if err := m.Reload(context.Background()); err != nil {
+		t.Fatal(err)
+	}
+	m.Record(j.ID, 10, dl.OK)
+	total0, lazy0 := st.Commits()
+	if err := m.flush(context.Background()); err != nil {
+		t.Fatal(err)
+	}
+	total, lazy := st.Commits()
+	if total-total0 != 1 || lazy-lazy0 != 1 {
+		t.Fatalf("flush made %d commits, %d of them lazy; want one, lazy", total-total0, lazy-lazy0)
+	}
+}

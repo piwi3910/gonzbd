@@ -149,9 +149,17 @@ ways. The download allowance and the jobs-at-once limit of a user
   the job's server totals in one transaction that does not wait for the WAL to
   reach the disk (`Store.TxLazy`, `synchronous=NORMAL` for that commit alone):
   the files are already fsynced, so a power loss can only drop the commit and
-  the job resumes from an older bitmap. The final checkpoint, every job state
-  change and every submission still commit with `synchronous=FULL`, and the
-  next such commit makes the earlier lazy ones durable. A checkpoint starts every 5 seconds, after 2000
+  the job resumes from an older bitmap. The final checkpoint is lazy as well,
+  and so are the move into finalizing, the finalize stage's attempt records,
+  the removal of the checkpoint rows after the publication, and the periodic
+  saves of the usage counters (`internal/quota`) and the server counters
+  (`internal/servers`). Two commits on the tail of a job still use
+  `synchronous=FULL`: the one that records the output's destination before the
+  rename, which makes the lazy ones before it durable, and the completion. Every
+  other job state change, every post-processing stage change and every
+  submission commit with `synchronous=FULL` too. A power loss that drops the
+  lazy tail leaves the job in an earlier state with its files on disk, and
+  startup reconciliation requeues or resumes it from them. A checkpoint starts every 5 seconds, after 2000
   completed segments or after 64 MiB of completed data, whichever comes first,
   and a final one ends the download. On resume a file's row is kept only when
   its name, segment count and size still match; anything else is downloaded

@@ -283,12 +283,27 @@ func (r *Repo) FailWith(ctx context.Context, id string, code FailureCode, reason
 	return r.transition(ctx, id, Failed, explanation, code, reason)
 }
 
+// TransitionLazy is Transition for a move whose loss on power failure is
+// harmless: the commit does not wait for the log to reach the disk (see
+// store.TxLazy), and the next ordinary commit makes it durable. Use it only
+// for a move that is followed, before anything irreversible, by a commit that
+// is not lazy, and whose absence startup reconciliation recovers from the
+// job's data: the move into finalizing is one, because the destination is
+// recorded with an ordinary commit before the output is renamed into place.
+func (r *Repo) TransitionLazy(ctx context.Context, id string, to State, explanation string) error {
+	return r.transitionWith(ctx, r.s.TxLazy, id, to, explanation, "", Reason{})
+}
+
 func (r *Repo) transition(ctx context.Context, id string, to State, explanation string, code FailureCode, reason Reason) error {
+	return r.transitionWith(ctx, r.s.Tx, id, to, explanation, code, reason)
+}
+
+func (r *Repo) transitionWith(ctx context.Context, tx func(context.Context, func(*sql.Tx) error) error, id string, to State, explanation string, code FailureCode, reason Reason) error {
 	if RequiresExplanation(to) && strings.TrimSpace(explanation) == "" {
 		return fmt.Errorf("%w: %s", ErrExplanationRequired, to)
 	}
 	var settled []string
-	err := r.s.Tx(ctx, func(tx *sql.Tx) error {
+	err := tx(ctx, func(tx *sql.Tx) error {
 		settled = nil
 		return r.transitionTx(ctx, tx, id, to, explanation, code, reason, &settled)
 	})
