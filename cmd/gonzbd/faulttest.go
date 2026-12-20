@@ -8,7 +8,8 @@
 // hook is inert unless its variable is set. See docs/fault-tests.md.
 //
 //	GONZBD_TEST_ENGINE            engine knobs, "key=value,..." with keys
-//	                              checkpoint, backoff, space (durations) and
+//	                              checkpoint, lag, fsync (a delay added to every
+//	                              data fsync, a slow disk), backoff, space (durations) and
 //	                              attempts (int); short intervals make
 //	                              checkpoints, retries and space polls fast.
 //	GONZBD_TEST_FREE_SPACE_FILE   file holding the free bytes the engine sees
@@ -69,6 +70,8 @@ func faultEngine(o *engine.Options) {
 			o.CheckpointInterval = d
 		case "lag":
 			o.FsyncLag = d
+		case "fsync":
+			o.SyncFile = func(f *os.File) error { time.Sleep(d); return f.Sync() } // a slow disk
 		case "backoff":
 			o.Backoff = d
 		case "space":
