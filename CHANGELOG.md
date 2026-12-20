@@ -13,6 +13,7 @@ All notable changes to gonzbd are recorded here. The format follows
 ### Fixed
 
 - Deleting a job (native or SABnzbd API) at the moment its download ended could wait for the job's extract worker to end by itself, which with a long-running worker meant minutes: the delete cancelled post-processing before the hand-off and then waited for the run that started just after. The delete now cancels any run that starts while it waits.
+- The writers of a download wait for a checkpoint at a bound derived from the memory the file system may hold dirty, not at a fixed 640 MiB: two fifths of `zfs_dirty_data_max` on ZFS, half of `vm.dirty_ratio` of the container's memory (at most a quarter of it) on a page-cache file system, never below 640 MiB or above 4 GiB. The data is still fsynced before a checkpoint records it. A crash can re-download the segments up to the new bound: up to 1.6 GiB on a ZFS pool with the default `zfs_dirty_data_max` of 4 GiB, against 640 MiB before.
 
 ## [0.14.0] - 2026-12-18
 

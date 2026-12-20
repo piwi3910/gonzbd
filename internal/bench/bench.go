@@ -56,6 +56,7 @@ type Config struct {
 	CheckpointBytes    int64
 	FsyncLag           time.Duration // engine FsyncLag, 0 = engine default, negative = off
 	FsyncLagBytes      int64
+	DirtyBytes         int64 // engine DirtyBytes, 0 = derived from memory, negative = the fixed bound
 
 	// NoMetrics turns telemetry collection off (engine and pool counters and
 	// the sampler), the baseline of the overhead measurement (GONZBD-81.2).
@@ -409,6 +410,7 @@ func (h *Harness) Run(ctx context.Context) (Result, error) {
 		MemoryBudget: cfg.MemBudget, MaxActiveJobs: cfg.MaxActiveJobs,
 		CheckpointInterval: cfg.CheckpointInterval, CheckpointBatch: cfg.CheckpointBatch, CheckpointBytes: cfg.CheckpointBytes,
 		FsyncLag: cfg.FsyncLag, FsyncLagBytes: cfg.FsyncLagBytes,
+		DirtyBytes:   cfg.DirtyBytes,
 		DisableStats: cfg.NoMetrics,
 	})
 	rctx, cancel := context.WithCancel(ctx)

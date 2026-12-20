@@ -68,8 +68,14 @@ flowchart LR
   only segments that finished at least `fsync_lag` (5 seconds by default) ago,
   so the file system has usually written their bytes by itself before the fsync
   that precedes the record; the segments of the last lag are downloaded again
-  after a crash, and the final checkpoint records everything. A job's unrecorded
-  data stays below 512 MiB: beyond that the oldest segments are recorded early.
+  after a crash, and the final checkpoint records everything. Beyond 512 MiB
+  of unrecorded data the oldest segments are recorded early, and the writers
+  wait for the checkpoint once the unrecorded data reaches a bound derived from
+  the memory the file system may hold dirty: two fifths of `zfs_dirty_data_max` on
+  ZFS (below ZFS's own write delay), half of `vm.dirty_ratio` of the
+  container's memory (at most a quarter of it) on a file system that uses the
+  page cache, never less than 640 MiB and never more than 4 GiB. A crash can
+  cost the segments up to that bound, which are downloaded again.
   Extraction and repair
   write through the page cache; the only fsync they issue is a best-effort one
   of each extracted entry of 8 MiB or more while the next entry is extracted,

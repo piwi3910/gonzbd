@@ -364,6 +364,11 @@ finalize-and-publish stage, adds on Linux the time of a `syncfs` of the data vol
 time is the wall time plus that), and prints the engine's file-write and checkpoint counts and
 summed seconds, which tell a run limited by the disk from one limited by the network.
 
+`gonzbd bench -dirty-bytes N` sets the unrecorded-data bound at which the writers of the run wait
+(0, the default, derives it from the memory the file system may hold dirty; a negative value keeps
+the fixed 640 MiB of earlier versions) and the JSON report (`-json`) has the worker-seconds the writers were held (`ThrottleSeconds`),
+so the two can be compared on one binary.
+
 ## Not measured
 
 - Comparative figures against SABnzbd or NZBGet are out of scope here; see
