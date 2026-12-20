@@ -6,6 +6,8 @@ All notable changes to gonzbd are recorded here. The format follows
 
 ## [Unreleased]
 
+## [0.15.0] - 2026-12-20
+
 ### Changed
 
 - A job's tail waits for the database log twice instead of eight times: the final download checkpoint, the move into finalizing, the finalize stage's attempt records and the removal of the checkpoint rows commit without waiting for the disk, and so do the periodic saves of the usage counters and the server counters. The destination record before the publication and the completion still sync the log, and make the earlier ones durable. A power failure (not a restart or a crash of gonzbd) in that short stretch can drop those records; the job is then in an earlier state with its files on disk, and startup reconciliation resumes it from them, downloading again the segments the lost checkpoint recorded. The fault suite covers it. The data files are still fsynced before any checkpoint records them and the output before it is published.
@@ -998,7 +1000,8 @@ First release.
   channels are secrets: masked in API answers and revealed only to admins where
   a reveal exists.
 
-[Unreleased]: https://github.com/piwi3910/gonzbd/compare/v0.14.0...HEAD
+[Unreleased]: https://github.com/piwi3910/gonzbd/compare/v0.15.0...HEAD
+[0.15.0]: https://github.com/piwi3910/gonzbd/compare/v0.14.0...v0.15.0
 [0.14.0]: https://github.com/piwi3910/gonzbd/compare/v0.13.1...v0.14.0
 [0.13.1]: https://github.com/piwi3910/gonzbd/compare/v0.13.0...v0.13.1
 [0.13.0]: https://github.com/piwi3910/gonzbd/compare/v0.12.0...v0.13.0
