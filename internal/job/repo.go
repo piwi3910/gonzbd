@@ -295,7 +295,7 @@ func (r *Repo) TransitionLazy(ctx context.Context, id string, to State, explanat
 }
 
 func (r *Repo) transition(ctx context.Context, id string, to State, explanation string, code FailureCode, reason Reason) error {
-	return r.transitionWith(ctx, r.s.Tx, id, to, explanation, code, reason)
+	return r.transitionWith(ctx, r.s.TxGroup, id, to, explanation, code, reason)
 }
 
 func (r *Repo) transitionWith(ctx context.Context, tx func(context.Context, func(*sql.Tx) error) error, id string, to State, explanation string, code FailureCode, reason Reason) error {
@@ -305,7 +305,9 @@ func (r *Repo) transitionWith(ctx context.Context, tx func(context.Context, func
 	var settled []string
 	err := tx(ctx, func(tx *sql.Tx) error {
 		settled = nil
-		return r.transitionTx(ctx, tx, id, to, explanation, code, reason, &settled)
+		// The move may run on the store's writer (TxGroup): a cancelled statement would roll the
+		// whole batch back there.
+		return r.transitionTx(context.WithoutCancel(ctx), tx, id, to, explanation, code, reason, &settled)
 	})
 	if err == nil {
 		r.changed(ctx, id)

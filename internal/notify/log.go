@@ -87,7 +87,8 @@ func NewLog(st *store.Store) *Log { return &Log{st: st} }
 // RecordEvent stores an event that fired and returns its id.
 func (l *Log) RecordEvent(ctx context.Context, m Message, subject string) (int64, error) {
 	var id int64
-	err := l.st.Tx(ctx, func(tx *sql.Tx) error {
+	err := l.st.TxGroup(ctx, func(tx *sql.Tx) error {
+		ctx := context.WithoutCancel(ctx) // runs on the store's writer: a cancelled statement would roll the whole batch back
 		res, err := tx.ExecContext(ctx,
 			`INSERT INTO notification_events(at, type, level, source, subject, title, detail, target_type, target_id, hold) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
 			m.At.UTC().Format(time.RFC3339Nano), m.Type, m.Level, m.Source, clipText(subject, 200), clipText(m.Title, 300), clipText(m.Detail, 600), m.TargetType, m.TargetID, m.Hold)

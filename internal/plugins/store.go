@@ -84,7 +84,8 @@ ON CONFLICT(id) DO UPDATE SET enabled = excluded.enabled, disabled_reason = excl
 // process or an earlier one.
 func (r repo) claimJobAdded(ctx context.Context, jobID string) (bool, error) {
 	first := false
-	err := r.st.Tx(ctx, func(tx *sql.Tx) error {
+	err := r.st.TxGroup(ctx, func(tx *sql.Tx) error {
+		ctx := context.WithoutCancel(ctx) // runs on the store's writer: a cancelled statement would roll the whole batch back
 		res, err := tx.ExecContext(ctx, `INSERT OR IGNORE INTO plugin_job_added(job_id, at) VALUES (?, ?)`, jobID, ts(time.Now()))
 		if err != nil {
 			return err

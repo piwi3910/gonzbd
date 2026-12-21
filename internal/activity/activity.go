@@ -136,7 +136,8 @@ func (s *Service) Record(ctx context.Context, e Event) (Event, error) {
 	e.Detail = clip(redact.String(e.Detail), 600)
 	e.At = s.now().UTC()
 	e.Read = false
-	err := s.st.Tx(ctx, func(tx *sql.Tx) error {
+	err := s.st.TxGroup(ctx, func(tx *sql.Tx) error {
+		ctx := context.WithoutCancel(ctx) // runs on the store's writer: a cancelled statement would roll the whole batch back
 		res, err := tx.ExecContext(ctx,
 			`INSERT INTO activity(at, type, source, level, title, detail, target_type, target_id, actor) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)`,
 			e.At.Format(time.RFC3339Nano), e.Type, e.Source, e.Level, e.Title, e.Detail, e.TargetType, e.TargetID, e.Actor)

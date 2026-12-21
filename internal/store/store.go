@@ -22,6 +22,9 @@ type Store struct {
 	read  *sql.DB
 	mode  string // the writer's synchronous mode
 
+	bt       batcher // the batching writer, started by the first TxGroup or TxAsync
+	batchCap int     // the writer queue's size; 0 is batchQueue (tests set it)
+
 	commits, lazy atomic.Int64 // write transactions committed, and those by TxLazy
 }
 
@@ -262,6 +265,7 @@ func (s *Store) Read() *sql.DB { return s.read }
 
 // Close closes both pools.
 func (s *Store) Close() error {
+	s.closeBatcher()
 	return errors.Join(s.read.Close(), s.write.Close())
 }
 

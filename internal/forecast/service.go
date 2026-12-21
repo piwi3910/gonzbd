@@ -76,7 +76,8 @@ func (s *Service) Save(ctx context.Context, jobID string, f Forecast) error {
 	if err != nil {
 		return err
 	}
-	err = s.st.Tx(ctx, func(tx *sql.Tx) error {
+	err = s.st.TxGroup(ctx, func(tx *sql.Tx) error {
+		ctx := context.WithoutCancel(ctx) // runs on the store's writer: a cancelled statement would roll the whole batch back
 		_, err := tx.ExecContext(ctx, `INSERT INTO job_forecasts(job_id, class, reasons, detail, created_at, day) VALUES (?,?,?,?,?,?)
 			ON CONFLICT(job_id) DO UPDATE SET class = excluded.class, reasons = excluded.reasons, detail = excluded.detail,
 				created_at = excluded.created_at, day = excluded.day`,
@@ -161,10 +162,17 @@ func outcomeOf(st job.State) string {
 	return ""
 }
 
+// setOutcome queues the outcome of a finished job on the store's batching writer and does not
+// wait for it: nobody is told the outcome is saved, and Reconcile gives a forecast the outcome
+// of its ended job at the next start if a crash lost the row.
 func (s *Service) setOutcome(ctx context.Context, jobID, outcome string, at time.Time) error {
-	return s.st.Tx(ctx, func(tx *sql.Tx) error {
+	return s.st.TxAsync(ctx, func(tx *sql.Tx) error {
+		ctx := context.WithoutCancel(ctx) // runs on the store's writer: a cancelled statement would roll the whole batch back
 		_, err := tx.ExecContext(ctx, `UPDATE job_forecasts SET outcome = ?, finished_at = ? WHERE job_id = ?`,
 			outcome, at.UTC().Format(time.RFC3339), jobID)
+		if err != nil {
+			s.log.Warn("forecast: recording the outcome failed", "job", jobID, "err", err)
+		}
 		return err
 	})
 }

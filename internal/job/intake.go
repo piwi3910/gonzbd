@@ -27,7 +27,8 @@ func (r *Repo) CreateFetching(ctx context.Context, n NewJob) (Job, error) {
 	}
 	j.applyIntake(n)
 	mode := r.placementMode(ctx)
-	err = r.s.Tx(ctx, func(tx *sql.Tx) error {
+	err = r.s.TxGroup(ctx, func(tx *sql.Tx) error {
+		ctx := context.WithoutCancel(ctx) // runs on the store's writer: a cancelled statement would roll the whole batch back
 		pos, err := placeTx(ctx, tx, mode, j.Priority, 0, "")
 		if err != nil {
 			return err
@@ -72,7 +73,8 @@ func (r *Repo) CompleteFetchWith(ctx context.Context, id, name string, nzb []byt
 		return fmt.Errorf("job: compress nzb: %w", err)
 	}
 	mode := r.placementMode(ctx)
-	err = r.s.Tx(ctx, func(tx *sql.Tx) error {
+	err = r.s.TxGroup(ctx, func(tx *sql.Tx) error {
+		ctx := context.WithoutCancel(ctx) // runs on the store's writer: a cancelled statement would roll the whole batch back
 		var cur string
 		var prio int
 		err := tx.QueryRowContext(ctx, `SELECT state, priority FROM jobs WHERE id = ?`, id).Scan(&cur, &prio)
