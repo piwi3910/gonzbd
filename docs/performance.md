@@ -226,6 +226,15 @@ that a checkpoint fsynced and nothing touched since, and the post-processing
 pipeline reads before it closes interrupted attempts (it writes only when there
 is one), which saves a database commit per stage.
 
+Post-processing no longer waits for the final data fsync of the download:
+verify, repair and extract start when the last article is written and run while
+the files are fsynced, and the job's state and attempt rows are written once the
+checkpoint committed. On the NAS profile of v0.15.0 that wait was 4.5 to 8.7 s
+for a PAR2 job. The price is the window described in Durability as implemented
+in the [architecture](architecture.md): a power loss in it makes the job start
+over from its previous checkpoint (nothing ahead of the gate is recorded or
+published), where before it resumed after the fsync.
+
 Writers wait for a checkpoint only once the job's unrecorded data reaches a
 bound derived from the memory the file system may hold dirty (two fifths of
 `zfs_dirty_data_max` on ZFS, half of `vm.dirty_ratio` of the container's

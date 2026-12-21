@@ -1133,6 +1133,25 @@ func (e *Engine) runJob(ctx context.Context, j job.Job) {
 	// wait for it (GONZBD-106).
 	e.releaseSlot(j.ID)
 	graceful := res != outInterrupted || !e.crash
+	// Post-processing starts while the final checkpoint still fsyncs the files
+	// (the overlap): the hand-off comes first, the gate opens when the commit
+	// that records the files returned. The pipeline writes nothing about the
+	// job before then (postproc.Options.DurablePending).
+	handedOff := false
+	if res == outDone && graceful && e.o.OnDownloaded != nil && !errors.Is(context.Cause(ctx), errCancelled) {
+		if why, _ := r.failureReason(); why == "" {
+			g := e.openGate(j.ID)
+			defer e.closeGate(j.ID, g)
+			if e.o.OnMissing != nil {
+				if by := r.missingByServer(); len(by) > 0 {
+					e.o.OnMissing(bg, j.ID, r.total, by)
+				}
+			}
+			e.releaseIdleMemory()
+			e.o.OnDownloaded(ctx, j.ID)
+			handedOff = true
+		}
+	}
 	if graceful && !errors.Is(context.Cause(ctx), errCancelled) {
 		e.prio.begin()
 		err := r.flush(bg, true)
@@ -1149,6 +1168,11 @@ func (e *Engine) runJob(ctx context.Context, j job.Job) {
 		if err := fs.closeFile(r.dir); err != nil {
 			e.log.Warn("engine: closing file", "job", j.ID, "file", fs.name, "err", err)
 		}
+	}
+	if handedOff {
+		e.openedGate(j.ID)
+		r.publish(r.progress())
+		return
 	}
 	if res != outInterrupted && e.o.OnMissing != nil {
 		if by := r.missingByServer(); len(by) > 0 {

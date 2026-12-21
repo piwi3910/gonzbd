@@ -11,6 +11,7 @@ import (
 	"testing"
 	"time"
 
+	"github.com/piwi3910/gonzbd/internal/nntptest"
 	"github.com/piwi3910/gonzbd/internal/store"
 )
 
@@ -22,6 +23,7 @@ import (
 func TestFaultSuite(t *testing.T) {
 	t.Run("a_crash_mid_download", func(t *testing.T) { faultCrashMidDownload(t) })
 	t.Run("a_crash_mid_download_slow_fsync", func(t *testing.T) { faultCrashMidDownload(t, 1500*time.Millisecond) })
+	t.Run("a_crash_in_the_overlap_window", faultCrashInOverlapWindow)
 	t.Run("b_crash_during_extract", faultCrashDuringExtract)
 	t.Run("c_crash_before_publish", func(t *testing.T) { faultCrashAtPublish(t, "before-publish") })
 	t.Run("c_crash_after_publish", func(t *testing.T) { faultCrashAtPublish(t, "after-publish") })
@@ -89,6 +91,86 @@ func faultCrashMidDownload(t *testing.T, fsync ...time.Duration) {
 	}
 }
 
+// (a) kill -9 in the window where post-processing runs ahead of the final data
+// fsync: the download is complete, the fsync of its files is slow, and the
+// repair of the damaged PAR2 set has already run. Nothing may be recorded about
+// the job (no checkpoint row, no state change, no attempt) and nothing
+// published; the restart downloads and post-processes again and publishes the
+// exact bytes once.
+func faultCrashInOverlapWindow(t *testing.T) {
+	t.Parallel()
+	const name = "Crash.In.Overlap.Window"
+	rel, err := nntptest.ReleaseWithPar2(61, nntptest.ReleaseSpec{Name: name, ArticleSize: 30_000, Files: []nntptest.FileSpec{
+		{Name: "a.bin", Size: 600_000}, {Name: "b.bin", Size: 600_000},
+	}}, nntptest.Par2Options{RecoveryPercent: 40})
+	if err != nil {
+		t.Fatal(err)
+	}
+	e := expected{name: name, rel: rel, files: map[string][]byte{}}
+	for _, f := range rel.Files[:2] {
+		e.files[f.Name] = f.Data
+	}
+	a := &articles{}
+	a.add(rel)
+	srv := nntptest.NewServer(t, nntptest.Options{ArticleFunc: a.get, Username: "u", Password: "p",
+		Missing: nntptest.DropArticles(rel, "a.bin", 2, 3, 4)})
+
+	workers := t.TempDir()
+	// Only the final checkpoint fsyncs (the periodic one is an hour away), and it takes 8 s.
+	s := newSite(t, "GONZBD_TEST_ENGINE=checkpoint=1h,lag=1h,fsync=8s", "GONZBD_TEST_WORKER_DIR="+workers)
+	p := s.start("GONZBD_DIRECT_UNPACK=false")
+	p.c.addServer(srv.Addr(), "news", "primary", 0)
+	id := p.c.submit(e.name, e.rel.NZB)
+
+	waitWorker(t, workers, "repair")
+	time.Sleep(2500 * time.Millisecond) // the repair worker is done; the fsync (8 s) is not
+	if st := p.c.state(id); st != "downloading" {
+		t.Fatalf("job is %s inside the window, want downloading (no state row before the fsync)", st)
+	}
+	if n := recordedSegments(t, s, id); n != 0 {
+		t.Fatalf("%d segments recorded before the final fsync returned", n)
+	}
+	if n := stageRows(t, s, id); n != 0 {
+		t.Fatalf("%d attempt rows written before the final fsync returned", n)
+	}
+	emptyDir(t, s.complete(), "inside the window")
+	p.kill9()
+	reapWorkers(t, workers, true)
+	if n := stageRows(t, s, id); n != 0 {
+		t.Fatalf("%d attempt rows after the crash", n)
+	}
+	emptyDir(t, s.complete(), "after the crash in the window")
+
+	p = s.start()
+	p.c.awaitCompleted(id, 90*time.Second)
+	verifyOutput(t, s.complete(), e)
+	repairs := 0
+	for _, at := range p.c.stageLogs(id) {
+		if at.Stage == "repair" {
+			repairs++
+		}
+	}
+	if repairs != 1 {
+		t.Errorf("repair has %d recorded attempt(s), want the one of the run after the restart", repairs)
+	}
+	requireNeverFailed(t, s, id)
+}
+
+// stageRows counts the stage attempts recorded for the job.
+func stageRows(t *testing.T, s *site, id string) int {
+	t.Helper()
+	db, err := sql.Open("sqlite3", "file:"+filepath.Join(s.dir, "state", "gonzbd.db")+"?mode=ro&_busy_timeout=5000")
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer func() { _ = db.Close() }()
+	var n int
+	if err := db.QueryRow(`SELECT COUNT(*) FROM stage_attempts WHERE job_id = ?`, id).Scan(&n); err != nil {
+		return 0
+	}
+	return n
+}
+
 // recordedSegments counts the segments the download checkpoints of the job name
 // as done, read from the database without disturbing the process that owns it.
 func recordedSegments(t *testing.T, s *site, id string) int {
@@ -144,9 +226,13 @@ func faultCrashDuringExtract(t *testing.T) {
 			extract++
 		}
 	}
-	if extract < 2 {
-		t.Errorf("extract has %d recorded attempt(s); the interrupted one and the re-run were expected", extract)
+	// A run interrupted ahead of the final data fsync (the extract worker starts
+	// while it runs) has recorded nothing; one interrupted after it leaves its
+	// unfinished attempt, which the restart counts.
+	if extract < 1 {
+		t.Errorf("extract has no recorded attempt after the re-run")
 	}
+	t.Logf("extract attempts recorded: %d", extract)
 }
 
 // (c) kill -9 at publication. Before the atomic rename nothing may be in the

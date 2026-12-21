@@ -8,6 +8,10 @@ All notable changes to gonzbd are recorded here. The format follows
 
 ### Changed
 
+- Verify, repair and extract start when the last article of a download is written instead of after the final fsync of its files, which took 4.5 to 8.7 s on a PAR2 job on the NAS; the stages run on the data in the page cache while the fsync runs. The job keeps reading `downloading`, and no state change, attempt record or checkpoint row is written until the final checkpoint has committed; the publication also waits for it. Trade-off (accepted on 2026-12-21): a power loss or crash in that window leaves the job `downloading` with its previous bitmap, so it downloads again what that bitmap does not claim and is post-processed again from the start, where before it resumed after the fsync. A stage that fails ahead of the checkpoint is recorded as a failed attempt after it, and runs again.
+
+### Changed
+
 - PAR2 repair transforms each source slice into the kernel's layout once and keeps the recovery buffers in that layout, instead of transforming every source again for each recovery buffer. On x86 that transform was over a third of the repair worker's CPU in the v0.15.0 profile; the repaired files are byte for byte the same. The portable and NEON paths are unchanged.
 - Publishing no longer fsyncs a download file a second time when a checkpoint already fsynced it and nothing has changed it since (same inode, size, modification time, mode and owner, recorded in memory only). Directories are still synced and every other file still is. After a restart every file is synced as before.
 - Post-processing reads before it closes interrupted stage attempts and writes only when there is one, which saves one database commit at the start of every stage.

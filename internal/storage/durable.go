@@ -3,6 +3,7 @@ package storage
 import (
 	"io/fs"
 	"os"
+	"path/filepath"
 	"sync"
 	"time"
 )
@@ -125,4 +126,28 @@ func (d *DurableSet) Len() int {
 	d.mu.Lock()
 	defer d.mu.Unlock()
 	return len(d.m)
+}
+
+// ForgetTree drops every file below root from the set, so publishing it fsyncs
+// each one again. A stage that rewrites files of a job (the PAR2 repair) calls
+// it for the job's folder: the stamp already tells a changed file apart, this
+// is for the change that could land in the same timestamp tick as the write
+// the fsync covered.
+func (d *DurableSet) ForgetTree(root string) {
+	if d == nil {
+		return
+	}
+	_ = filepath.WalkDir(root, func(p string, e fs.DirEntry, err error) error {
+		if err != nil || !e.Type().IsRegular() {
+			return nil
+		}
+		if fi, err := e.Info(); err == nil {
+			if key, _, ok := stampOf(fi); ok {
+				d.mu.Lock()
+				delete(d.m, key)
+				d.mu.Unlock()
+			}
+		}
+		return nil
+	})
 }
