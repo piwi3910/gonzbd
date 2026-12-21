@@ -191,7 +191,7 @@ After the download gonzbd verifies and repairs with PAR2, extracts RAR, ZIP
 [Archive formats](archive-formats.md)), can extract RAR, 7z and ZIP sets while the
 download runs (direct unpack, [Archive formats](archive-formats.md#direct-unpack-of-7z-and-zip)), cleans up archives and PAR2 files, and
 publishes the result into the complete folder. Repair and extraction run in
-supervised worker processes. PAR2 repair transforms each source slice once per chunk, not once per recovery block; the repaired files are the same. Verify, repair and extract start as soon as the last article is written, while the download's files are still being fsynced; the job reads `downloading` until that fsync is recorded. Output is published only after validation. The
+supervised worker processes. PAR2 repair transforms each source slice once per chunk, not once per recovery block; the repaired files are the same. Verify, repair and extract start as soon as the last article is written, while the download's files are still being fsynced; the job reads `downloading` until that fsync is recorded. The stage records of a job (its entry into verifying, repairing and extracting and the attempts) do not wait for the disk; after a power failure a stage whose record was lost runs again from the job's files (GONZBD-ADR-22). Output is published only after validation. The
 level of post-processing is set per category or job. Cancelling or deleting a job stops its workers before it returns. The Dashboard's "Workers busy" counts running worker processes, so a worker that outlived its job shows there.
 
 **Settings, Post-processing** also holds:
