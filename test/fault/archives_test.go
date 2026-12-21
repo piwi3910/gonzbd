@@ -42,7 +42,7 @@ func loseArchive(t *testing.T, s *site, id string) {
 			return err
 		}
 		n++
-		return os.WriteFile(p, make([]byte, fi.Size()), 0o600)
+		return os.WriteFile(p, make([]byte, fi.Size()), 0o600) //nolint:gosec // test
 	})
 	if err != nil || n == 0 {
 		t.Fatalf("no archive to lose in the job folder: %d, %v", n, err)
