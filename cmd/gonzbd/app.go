@@ -529,6 +529,15 @@ func start(ctx context.Context, cfg config.Config, st *store.Store, srv *httpser
 		Jobs: jobs, Store: st, Supervisor: so.Supervisor, Stages: set.Stages(), Finalize: set.Finalize, Logger: logger,
 	}
 	po.OnStage = tele.onStage // metrics (GONZBD-81)
+	// Post-processing starts while the download's final checkpoint still
+	// fsyncs; the engine opens the gate when the commit that records it returned.
+	po.DurablePending = func(id string) bool { return a.engine != nil && a.engine.DurablePending(id) }
+	po.AwaitDurable = func(ctx context.Context, id string) error {
+		if a.engine == nil {
+			return ctx.Err()
+		}
+		return a.engine.AwaitDurable(ctx, id)
+	}
 	if pipelineOptionsHook != nil {
 		pipelineOptionsHook(&po)
 	}

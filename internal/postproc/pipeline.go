@@ -9,6 +9,7 @@ package postproc
 
 import (
 	"context"
+	"database/sql"
 	"encoding/json"
 	"errors"
 	"fmt"
@@ -149,6 +150,15 @@ type Options struct {
 	// while its run is still registered (see WaitStopped). Tests use it to
 	// hold that window open.
 	AfterFail func(jobID string)
+	// DurablePending and AwaitDurable are the overlap of post-processing with
+	// the final data fsync of a download. DurablePending reports whether the
+	// job's final checkpoint (the fsync of its files and the commit that
+	// records them) is still running; AwaitDurable blocks until it committed
+	// or ctx ends. While it is pending, a job that is still downloading has
+	// its stages run ahead of the gate without any database write; see
+	// Process. Both nil means every stage waits for the checkpoint, as before.
+	DurablePending func(jobID string) bool
+	AwaitDurable   func(ctx context.Context, jobID string) error
 }
 
 // Pipeline walks jobs through the configured stages.
@@ -407,6 +417,19 @@ func (p *Pipeline) Process(ctx context.Context, jobID string) error {
 			}
 		}
 	}
+	// Ahead of the gate. A job handed over while its final checkpoint still
+	// runs (j is downloading and the gate is pending) runs its stages with no
+	// database write at all: no state change, no attempt record. The rows are
+	// written by settle once the checkpoint committed. The commit log is
+	// ordered, so a state row that survives a power failure implies the
+	// checkpoint commit before it survived, and that commit follows the fsync
+	// of the data: a power loss inside the window leaves the job downloading
+	// with its old bitmap, the engine downloads again what the bitmap does not
+	// claim and post-processing starts over. Output of a stage that ran ahead is
+	// never recorded or published before the gate.
+	early := j.State == job.Downloading && p.o.AwaitDurable != nil && p.o.DurablePending != nil && p.o.DurablePending(jobID)
+	var ahead []aheadStage
+	var failed *aheadStage // a stage that failed ahead of the gate
 	for _, s := range p.o.Stages[start:] {
 		if err := p.waitUnpaused(ctx, j.Category); err != nil {
 			return err
@@ -427,15 +450,58 @@ func (p *Pipeline) Process(ctx context.Context, jobID string) error {
 		if !need {
 			continue
 		}
+		if early && p.o.DurablePending(jobID) {
+			a, ok := p.runAhead(ctx, j, s)
+			if ok {
+				ahead = append(ahead, a)
+				continue
+			}
+			if ctx.Err() != nil {
+				return ctx.Err()
+			}
+			if a.err != nil {
+				failed = &a
+			}
+		}
+		if early {
+			if err := p.settle(ctx, &j, ahead); err != nil {
+				return err
+			}
+			early, ahead = false, nil
+		}
 		if err := p.enter(ctx, &j, s.State()); err != nil {
 			return err
 		}
-		done, err := p.attempts(ctx, j, s.Name(), s.Run)
+		prior := 0
+		var priorErr error
+		if failed != nil && failed.stage == s {
+			// The failed run ahead of the gate counts as an attempt of the stage,
+			// recorded now, so the retry limit and the log are as if it had run
+			// after the gate. A failure no retry can change just runs again.
+			var hold holdError
+			var perm permanentError
+			if !errors.As(failed.err, &hold) && !errors.As(failed.err, &perm) {
+				if err := p.recordFinished(ctx, jobID, *failed); err != nil {
+					return err
+				}
+				prior, priorErr = 1, failed.err
+				if p.o.OnStage != nil {
+					p.o.OnStage(j, s.Name(), failed.end.Sub(failed.start), failed.err)
+				}
+			}
+			failed = nil
+		}
+		done, err := p.attempts(ctx, j, s.Name(), prior, priorErr, s.Run)
 		if err != nil || !done {
 			return err
 		}
 	}
 
+	if early {
+		if err := p.settle(ctx, &j, ahead); err != nil {
+			return err
+		}
+	}
 	if err := p.waitUnpaused(ctx, j.Category); err != nil {
 		return err
 	}
@@ -453,7 +519,7 @@ func (p *Pipeline) Process(ctx context.Context, jobID string) error {
 		}
 		j.State = job.Finalizing
 	}
-	done, err := p.attempts(ctx, j, FinalizeStage, func(ctx context.Context, j job.Job) (StageResult, error) {
+	done, err := p.attempts(ctx, j, FinalizeStage, 0, nil, func(ctx context.Context, j job.Job) (StageResult, error) {
 		if p.o.Finalize == nil {
 			return StageResult{}, nil
 		}
@@ -495,7 +561,10 @@ func (p *Pipeline) enter(ctx context.Context, j *job.Job, to job.State) error {
 // attempts runs fn up to MaxAttempts times, recording each attempt. It
 // returns done=true when an attempt succeeded. When the attempts are used up
 // the job is failed and done=false with a nil error.
-func (p *Pipeline) attempts(ctx context.Context, j job.Job, stage string, fn func(context.Context, job.Job) (StageResult, error)) (bool, error) {
+//
+// prior is the number of failed attempts already recorded this run (a stage
+// that failed ahead of the final checkpoint), priorErr the last one's error.
+func (p *Pipeline) attempts(ctx context.Context, j job.Job, stage string, prior int, priorErr error, fn func(context.Context, job.Job) (StageResult, error)) (bool, error) {
 	// Attempts a restart or a cancellation interrupted count as used.
 	failures, err := p.closeInterrupted(ctx, j.ID, stage)
 	if err != nil {
@@ -504,6 +573,10 @@ func (p *Pipeline) attempts(ctx context.Context, j job.Job, stage string, fn fun
 	var lastErr error
 	if failures > 0 {
 		lastErr = job.WithCode(job.CodeInterrupted, errors.New("interrupted by a restart"))
+	}
+	if prior > 0 {
+		failures += prior
+		lastErr = priorErr
 	}
 	for {
 		if failures >= p.o.MaxAttempts {
@@ -605,6 +678,96 @@ func (p *Pipeline) fail(ctx context.Context, j job.Job, stage string, cause erro
 	p.log.Error("post-processing failed", "job", j.ID, "stage", stage, "reason", why)
 	if p.o.AfterFail != nil {
 		p.o.AfterFail(j.ID)
+	}
+	return nil
+}
+
+// aheadStage is a stage that ran before the job's final checkpoint committed.
+type aheadStage struct {
+	stage      Stage
+	state      job.State
+	start, end time.Time
+	res        StageResult
+	err        error // set when the stage failed ahead of the gate
+}
+
+// runAhead runs s with no database write. ok is false when it failed, was
+// cancelled or panicked: a failure is recorded as an attempt once the gate is
+// open (a panic or cancel leaves nothing), and the stage then runs again with
+// its retries.
+func (p *Pipeline) runAhead(ctx context.Context, j job.Job, s Stage) (a aheadStage, ok bool) {
+	a = aheadStage{stage: s, state: s.State(), start: time.Now()}
+	defer func() {
+		if r := recover(); r != nil {
+			p.log.Error("post-processing stage ahead of the checkpoint panicked; it runs again after it", "job", j.ID, "stage", s.Name(), "panic", r)
+			a.err = nil
+			ok = false
+		}
+	}()
+	p.log.Info("post-processing stage started ahead of the final checkpoint", "job", j.ID, "stage", s.Name())
+	res, err := s.Run(ctx, j)
+	a.end = time.Now()
+	a.res = res
+	if err != nil {
+		if ctx.Err() == nil {
+			p.log.Warn("post-processing stage failed ahead of the final checkpoint; the failure is recorded after it", "job", j.ID, "stage", s.Name(), "err", err)
+		}
+		a.err = err
+		return a, false
+	}
+	return a, true
+}
+
+// settle waits for the final checkpoint of the job to commit, then writes what
+// the stages that ran ahead of it would have written: the move into each
+// stage's state and one finished attempt record.
+func (p *Pipeline) settle(ctx context.Context, j *job.Job, ahead []aheadStage) error {
+	if err := p.o.AwaitDurable(ctx, j.ID); err != nil {
+		return err
+	}
+	if len(ahead) == 0 {
+		return nil
+	}
+	if cur, err := p.o.Jobs.Get(ctx, j.ID); err != nil {
+		return err
+	} else if cur.State == job.Cancelled {
+		return ctx.Err()
+	}
+	for _, a := range ahead {
+		if err := p.enter(ctx, j, a.state); err != nil {
+			return err
+		}
+		if err := p.recordFinished(ctx, j.ID, a); err != nil {
+			return err
+		}
+		if p.o.OnStage != nil {
+			p.o.OnStage(*j, a.stage.Name(), a.end.Sub(a.start), nil)
+		}
+	}
+	return nil
+}
+
+// recordFinished stores the attempt of a stage that ran ahead, in one commit.
+func (p *Pipeline) recordFinished(ctx context.Context, jobID string, a aheadStage) error {
+	ok, msg := 1, ""
+	if a.err != nil {
+		ok, msg = 0, a.err.Error()
+	}
+	err := p.o.Store.Tx(ctx, func(tx *sql.Tx) error {
+		var n int
+		if err := tx.QueryRowContext(ctx,
+			`SELECT COALESCE(MAX(attempt), 0) + 1 FROM stage_attempts WHERE job_id = ? AND stage = ?`,
+			jobID, a.stage.Name()).Scan(&n); err != nil {
+			return err
+		}
+		_, err := tx.ExecContext(ctx,
+			`INSERT INTO stage_attempts(job_id, stage, attempt, started_at, finished_at, ok, exit_code, outcome, error, log)
+			 VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+			jobID, a.stage.Name(), n, a.start.UTC().Format(tsFmt), a.end.UTC().Format(tsFmt), ok, a.res.ExitCode, string(a.res.Outcome), msg, a.res.Log)
+		return err
+	})
+	if err != nil {
+		return fmt.Errorf("postproc: recording attempt: %w", err)
 	}
 	return nil
 }

@@ -171,7 +171,31 @@ ways. The download allowance and the jobs-at-once limit of a user
   other job state change, every post-processing stage change and every
   submission commit with `synchronous=FULL` too. A power loss that drops the
   lazy tail leaves the job in an earlier state with its files on disk, and
-  startup reconciliation requeues or resumes it from them. A checkpoint starts every 5 seconds, after 2000
+  startup reconciliation requeues or resumes it from them.
+- **Post-processing overlaps the final data fsync.** When the last article is
+  written the job is handed to post-processing at once, while the final
+  checkpoint still fsyncs the files. The order is: (1) the last article is
+  written; (2) the hand-off: verify, repair and extract start and run on the
+  page-cache data, with no database write about the job (it still shows
+  `downloading`; no state change, no attempt record, no checkpoint row); (3)
+  the final checkpoint fsyncs every file; (4) its bitmaps commit; (5) the gate
+  opens, and only now the pipeline writes what it did: the move into each
+  stage's state and one finished attempt record per stage that already ran;
+  (6) the remaining stages and the finalize step run as before, and the publish
+  fsyncs and renames only after the gate. The commit log is ordered, so a state
+  row that survives a power loss implies the checkpoint commit before it
+  survived, and that commit follows the fsync. A power loss between 2 and 4
+  therefore leaves the job `downloading` with its previous bitmap: startup
+  requeues it, the engine downloads again what that bitmap does not claim, and
+  post-processing starts over; output a stage produced ahead of the gate is
+  never recorded or published. Repair writing into files while they are being
+  fsynced is safe because it only patches blocks verify found bad (the
+  bitmap claims only what the fsync covered), a rebuilt file is a new file that
+  repair fsyncs itself before it reports done, and a repair that changed files
+  drops them from the set of files publish may skip (see Publish below). A
+  stage that fails ahead of the gate writes nothing until the gate opens; the
+  failure is then recorded as its first attempt and the stage runs again.
+  A checkpoint starts every 5 seconds, after 2000
   completed segments or after 64 MiB of completed data, whichever comes first,
   and a final one ends the download. On resume a file's row is kept only when
   its name, segment count and size still match; anything else is downloaded

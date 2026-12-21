@@ -255,7 +255,7 @@ func (v verifyStage) Run(ctx context.Context, j job.Job) (postproc.StageResult, 
 	}
 	res, out, err := runWorker[RepairOutcome](ctx, s.o.Supervisor, worker.Task{
 		Kind: "repair", Dir: dir, Payload: RepairTask{Dir: dir, VerifyOnly: true},
-		JobID: j.ID, JobStates: []string{string(job.Verifying)},
+		JobID: j.ID, JobStates: []string{string(job.Downloading), string(job.Verifying)},
 		OnProgress: s.progressFn(j, "verify", 0, 1),
 	})
 	sr := postproc.StageResult{Outcome: res.Outcome, ExitCode: res.ExitCode, Log: res.Log}
@@ -314,6 +314,8 @@ func (r repairStage) Run(ctx context.Context, j job.Job) (postproc.StageResult, 
 	if err != nil {
 		return postproc.StageResult{}, err
 	}
+	// While the download's final checkpoint still runs the stage runs ahead of it
+	// and the job row still says downloading (postproc.Options.DurablePending).
 	task := RepairTask{Dir: dir, Report: s.takeReport(j.ID, false)}
 	hinted := s.takeHint(j.ID)
 	if s.o.Par2 != nil {
@@ -324,7 +326,7 @@ func (r repairStage) Run(ctx context.Context, j job.Job) (postproc.StageResult, 
 	}
 	res, out, err := runWorker[RepairOutcome](ctx, s.o.Supervisor, worker.Task{
 		Kind: "repair", Dir: dir, Payload: task,
-		JobID: j.ID, JobStates: []string{string(job.Repairing)},
+		JobID: j.ID, JobStates: []string{string(job.Downloading), string(job.Repairing)},
 		OnProgress: s.progressFn(j, "repair", 0, 1),
 	})
 	sr := postproc.StageResult{Outcome: res.Outcome, ExitCode: res.ExitCode, Log: res.Log}
@@ -345,6 +347,11 @@ func (r repairStage) Run(ctx context.Context, j job.Job) (postproc.StageResult, 
 		return sr, why
 	}
 	s.takeReport(j.ID, true)
+	if out.Repaired || len(out.Renames) > 0 {
+		// Files were patched or replaced: whatever a checkpoint fsync covered of
+		// them is not what is on disk now.
+		s.o.Publish.Durable.ForgetTree(dir)
+	}
 	return sr, nil
 }
 
@@ -501,7 +508,7 @@ func (s *Set) extractOne(ctx context.Context, j job.Job, prog *extractProgress, 
 	run := func(password string) (worker.Result, ExtractOutcome, error) {
 		res, out, err := runWorker[ExtractOutcome](ctx, s.o.Supervisor, worker.Task{
 			Kind: "extract", Dir: jobDir, EstimatedBytes: est.Bytes,
-			JobID: j.ID, JobStates: []string{string(job.Extracting)},
+			JobID: j.ID, JobStates: []string{string(job.Downloading), string(job.Extracting)},
 			Payload:    ExtractTask{Archive: first, Dest: unpacked, Password: password, Size: size},
 			OnProgress: prog.hook(s, j, top, size),
 		})

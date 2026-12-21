@@ -172,3 +172,35 @@ func TestPublishWithDurableKeepsTheDirectorySync(t *testing.T) {
 		t.Fatalf("directories not synced: %v", l.ev)
 	}
 }
+
+// TestForgetTreeSendsPatchedFilesBackToTheFsync: a repair that patches a file in
+// place within the same timestamp tick as the write the fsync covered leaves the
+// stamp unchanged (simulated by restoring the modification time); the stage
+// drops the job's files from the set, so publish fsyncs them. Fails if a
+// patched file is still skipped after ForgetTree.
+func TestForgetTreeSendsPatchedFilesBackToTheFsync(t *testing.T) {
+	root := durableTree(t)
+	d := NewDurableSet()
+	p := filepath.Join(root, "a.bin")
+	fsynced(t, d, p)
+	fi, err := os.Stat(p)
+	if err != nil {
+		t.Fatal(err)
+	}
+	mt := fi.ModTime()
+	f, err := os.OpenFile(p, os.O_RDWR, 0) //nolint:gosec // test
+	if err != nil {
+		t.Fatal(err)
+	}
+	if _, err := f.WriteAt([]byte("PATCH"), 0); err != nil {
+		t.Fatal(err)
+	}
+	_ = f.Close()
+	if err := os.Chtimes(p, mt, mt); err != nil {
+		t.Fatal(err)
+	}
+	d.ForgetTree(root)
+	if files, _ := syncedBy(t, root, d); !slices.Contains(files, "a.bin") {
+		t.Fatalf("a patched file was skipped after ForgetTree: %v", files)
+	}
+}

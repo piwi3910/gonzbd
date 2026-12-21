@@ -353,6 +353,7 @@ type Engine struct {
 	bufs       sync.Pool    // article buffers, see getBuf
 	bufsOut    atomic.Int64 // buffers taken from the pool and not yet returned
 	releasedAt atomic.Int64 // unix nanos of the last releaseIdleMemory
+	gates      gates        // final checkpoints in flight (gate.go)
 	space      *spaceGuard
 
 	// Observability for tests.
