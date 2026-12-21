@@ -370,4 +370,8 @@ An extracted entry of 8 MiB or more is fsynced in the background (four at a
 time) as soon as it is in place, while the archive goes on with the next entry.
 This only moves the cost of making the output durable: publishing still syncs
 every file of the output before the rename, and that sync is what reports a
-failure. A failed background fsync is ignored.
+failure. A failed background fsync is ignored. The worker reports the files it
+fsynced, each with a stamp taken after the fsync (identity, size, modification
+time, mode, owner); publishing does not fsync a reported file again as long as it
+still carries that stamp. A file that was not reported, changed since, or was
+modified less than 100 ms before its fsync ended is fsynced at publish.
