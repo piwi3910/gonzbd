@@ -162,7 +162,8 @@ ways. The download allowance and the jobs-at-once limit of a user
   reach the disk (`Store.TxLazy`, `synchronous=NORMAL` for that commit alone):
   the files are already fsynced, so a power loss can only drop the commit and
   the job resumes from an older bitmap. The final checkpoint is lazy as well,
-  and so are the move into every post-processing stage (verifying, repairing,
+  and so are (GONZBD-ADR-22, accepted 2026-12-21, which amends GONZBD-ADR-10 for
+  the stage records) the move into every post-processing stage (verifying, repairing,
   extracting, finalizing), the attempt records of every stage when the attempt
   succeeded (its start and its end), the removal of the checkpoint rows after
   the publication, and the periodic saves of the usage counters
