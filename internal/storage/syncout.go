@@ -26,7 +26,8 @@ const syncfsMinFiles = syncFanout
 // written through the page cache by the stages and synced here, all together.
 // Many files take one syncfs (which covers the directories too) and fall back
 // to the fsyncs when it fails; fewer files, and any run with a SyncFile hook,
-// are fsynced concurrently, then each directory once.
+// are fsynced concurrently, then each directory once. Files that PublishOptions.
+// Durable vouches for are not fsynced again; the directories always are.
 func SyncTree(ctx context.Context, root string, o PublishOptions) error {
 	var files, dirs []string
 	err := filepath.WalkDir(root, func(p string, d fs.DirEntry, err error) error {
@@ -37,6 +38,13 @@ func SyncTree(ctx context.Context, root string, o PublishOptions) error {
 		case d.IsDir():
 			dirs = append(dirs, p)
 		case d.Type().IsRegular():
+			// A file that an earlier fsync made durable, and that nothing has
+			// touched since, needs no second one; its directory still does.
+			if o.Durable != nil {
+				if fi, err := d.Info(); err == nil && o.Durable.take(fi) {
+					return nil
+				}
+			}
 			files = append(files, p)
 		}
 		return nil

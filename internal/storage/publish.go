@@ -36,6 +36,11 @@ type PublishOptions struct {
 	// SyncFile, when set, replaces the fsync of one file of the output before
 	// it is published, and turns the syncfs of many files off (test seam).
 	SyncFile func(path string) error
+	// Durable, when set, remembers the files that an fsync made durable and
+	// that nothing has touched since (the engine records the download files at
+	// its checkpoints), so publishing them does not fsync them again. Directory
+	// syncs are not affected.
+	Durable *DurableSet
 	// SyncDir, when set, replaces the fsync of one directory of the output
 	// (test seam).
 	SyncDir func(path string) error

@@ -360,6 +360,9 @@ func start(ctx context.Context, cfg config.Config, st *store.Store, srv *httpser
 		return nil, err
 	}
 	publishOwnership := storage.PublishOptions{
+		// The engine records the download files it fsynced at its checkpoints;
+		// publishing them does not fsync them a second time.
+		Durable:       storage.NewDurableSet(),
 		OnCrossDevice: stageCounts.CrossDevice,
 		Ownership:     func() *storage.Ownership { return folders.Ownership(privdrop.CanChown()) },
 		OnOwnership: func(r storage.OwnershipResult) {
