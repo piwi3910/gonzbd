@@ -84,7 +84,8 @@ func (r *Repo) Count(ctx context.Context, f ListFilter) (int, error) {
 func (r *Repo) SubmitBatch(ctx context.Context, jobs []NewJob) ([]Job, error) {
 	out := make([]Job, 0, len(jobs))
 	mode := r.placementMode(ctx)
-	err := r.s.Tx(ctx, func(tx *sql.Tx) error {
+	err := r.s.TxGroup(ctx, func(tx *sql.Tx) error {
+		ctx := context.WithoutCancel(ctx) // runs on the store's writer: a cancelled statement would roll the whole batch back
 		out = out[:0]
 		for _, n := range jobs {
 			id, err := newID()

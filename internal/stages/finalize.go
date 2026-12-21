@@ -96,7 +96,8 @@ func (s *Set) Finalize(ctx context.Context, j job.Job) error {
 	opts := s.o.Publish
 	seam := opts.BeforeCommit
 	opts.BeforeCommit = func(dest string) error {
-		if err := s.o.Store.Tx(ctx, func(tx *sql.Tx) error {
+		if err := s.o.Store.TxGroup(ctx, func(tx *sql.Tx) error {
+			ctx := context.WithoutCancel(ctx) // runs on the store's writer: a cancelled statement would roll the whole batch back
 			_, err := tx.ExecContext(ctx, `UPDATE jobs SET output_path = ? WHERE id = ?`, dest, j.ID)
 			return err
 		}); err != nil {
