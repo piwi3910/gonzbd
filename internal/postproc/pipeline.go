@@ -541,17 +541,26 @@ func (p *Pipeline) Process(ctx context.Context, jobID string) error {
 // enter moves the job into the state of the stage about to run. The state
 // machine only reaches repairing and extracting through verifying, so a job
 // coming straight from downloading is routed through it.
+//
+// The moves are lazy commits (see store.TxLazy). The data files are on disk
+// before a stage starts, and the stages are re-runnable from them, so a stage
+// entry that a power failure loses leaves the job in an earlier state that
+// startup reconciliation resumes: the engine requeues a downloading job and
+// finds its files complete, the pipeline re-runs a verifying, repairing or
+// extracting job from the start of that stage. The destination record before
+// the publication is an ordinary commit and makes every earlier lazy one
+// durable, so nothing irreversible happens on top of a lost one.
 func (p *Pipeline) enter(ctx context.Context, j *job.Job, to job.State) error {
 	if j.State == to {
 		return nil
 	}
 	if !job.CanTransition(j.State, to) && job.CanTransition(j.State, job.Verifying) && job.CanTransition(job.Verifying, to) {
-		if err := p.o.Jobs.Transition(ctx, j.ID, job.Verifying, ""); err != nil {
+		if err := p.o.Jobs.TransitionLazy(ctx, j.ID, job.Verifying, ""); err != nil {
 			return err
 		}
 		j.State = job.Verifying
 	}
-	if err := p.o.Jobs.Transition(ctx, j.ID, to, ""); err != nil {
+	if err := p.o.Jobs.TransitionLazy(ctx, j.ID, to, ""); err != nil {
 		return err
 	}
 	j.State = to

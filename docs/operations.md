@@ -55,9 +55,9 @@ code 0 on SIGTERM) and removes everything. CI runs it for changes under
 - **State** (`state_dir`, `GONZBD_STATE_DIR`, `/config`): settings, servers
   and their passwords, API keys, the admin account, jobs, download
   checkpoints and history. SQLite uses WAL journaling with
-  `synchronous=FULL` (the counters, the final checkpoint of a download and a
-  few records on a job's way to its publication commit without waiting for the
-  log, see Architecture, Durability), so keep it on a local filesystem with
+  `synchronous=FULL` (the counters, the final checkpoint of a download and the
+  stage and attempt records on a job's way to its publication commit without
+  waiting for the log, see Architecture, Durability), so keep it on a local filesystem with
   working file locking and `fsync` (a local disk or a Docker volume). Do not put it on NFS
   or SMB shares: they are not suitable for SQLite locking. Exactly one gonzbd
   may use a state directory; a second instance refuses to start on the lock.

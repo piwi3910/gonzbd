@@ -32,17 +32,18 @@ func now() string { return time.Now().UTC().Format(tsFmt) }
 // beginAttempt records a new attempt of stage and returns its row id. Attempt
 // numbers count up per (job, stage) across restarts.
 //
-// The finalize stage's record is a lazy commit (see store.TxLazy): the publish
-// that follows records its destination with an ordinary commit before it
-// renames anything, which makes this one durable too, and an attempt lost
-// before that only means the stage is counted one attempt fewer.
+// The record is a lazy commit (see store.TxLazy) for every stage. A lost one is
+// harmless: after a power failure the database is a consistent prefix of its
+// log, the stage's attempt is then simply not counted (one attempt fewer
+// against MaxAttempts), and the stage runs again from the job's files, which
+// are kept until the output is published. A crash of the process does not lose
+// it: the log frames are written, only the sync to the disk is skipped. The
+// destination record before the publication is an ordinary commit and makes it
+// durable.
 func (p *Pipeline) beginAttempt(ctx context.Context, jobID, stage string) (int64, int, error) {
 	var id int64
 	var n int
-	tx := p.o.Store.Tx
-	if stage == FinalizeStage {
-		tx = p.o.Store.TxLazy
-	}
+	tx := p.o.Store.TxLazy
 	err := tx(ctx, func(tx *sql.Tx) error {
 		if err := tx.QueryRowContext(ctx,
 			`SELECT COALESCE(MAX(attempt), 0) + 1 FROM stage_attempts WHERE job_id = ? AND stage = ?`,
@@ -67,8 +68,11 @@ func (p *Pipeline) beginAttempt(ctx context.Context, jobID, stage string) (int64
 // finishAttempt stores the result of an attempt: exit status, parsed outcome,
 // error and the capped log.
 //
-// The record of a finished finalize stage is lazy: the commit that completes
-// the job follows at once and syncs the log behind it.
+// The record of a successful attempt is lazy, like its start (see
+// beginAttempt): the next ordinary commit syncs the log behind it, and a lost
+// one makes the restart run the stage once more. A failed attempt is recorded
+// with an ordinary commit: its log and error are what the user is shown, and it
+// counts against MaxAttempts.
 func (p *Pipeline) finishAttempt(ctx context.Context, id int64, stage string, res StageResult, runErr error) error {
 	msg := ""
 	if runErr != nil {
@@ -79,7 +83,7 @@ func (p *Pipeline) finishAttempt(ctx context.Context, id int64, stage string, re
 		ok = 1
 	}
 	tx := p.o.Store.Tx
-	if stage == FinalizeStage && runErr == nil {
+	if runErr == nil {
 		tx = p.o.Store.TxLazy
 	}
 	err := tx(ctx, func(tx *sql.Tx) error {

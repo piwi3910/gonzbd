@@ -162,16 +162,31 @@ ways. The download allowance and the jobs-at-once limit of a user
   reach the disk (`Store.TxLazy`, `synchronous=NORMAL` for that commit alone):
   the files are already fsynced, so a power loss can only drop the commit and
   the job resumes from an older bitmap. The final checkpoint is lazy as well,
-  and so are the move into finalizing, the finalize stage's attempt records,
-  the removal of the checkpoint rows after the publication, and the periodic
-  saves of the usage counters (`internal/quota`) and the server counters
-  (`internal/servers`). Two commits on the tail of a job still use
-  `synchronous=FULL`: the one that records the output's destination before the
-  rename, which makes the lazy ones before it durable, and the completion. Every
-  other job state change, every post-processing stage change and every
-  submission commit with `synchronous=FULL` too. A power loss that drops the
-  lazy tail leaves the job in an earlier state with its files on disk, and
-  startup reconciliation requeues or resumes it from them.
+  and so are the move into every post-processing stage (verifying, repairing,
+  extracting, finalizing), the attempt records of every stage when the attempt
+  succeeded (its start and its end), the removal of the checkpoint rows after
+  the publication, and the periodic saves of the usage counters
+  (`internal/quota`) and the server counters (`internal/servers`). The commits
+  on a job's way to its publication that use `synchronous=FULL` are the
+  record of a failed attempt (its log and error count against the attempt
+  limit), a failure or hold of the job, the one that records the output's
+  destination before the rename, which makes every lazy one before it durable
+  because the log is written in order, and the completion. Every other job
+  state change and every submission commit with `synchronous=FULL` too. A
+  power loss (not a crash of gonzbd: the frames of a lazy commit are written,
+  only their sync is skipped) that drops the lazy rows leaves the job in an
+  earlier state with its files on disk, and a stage whose entry or attempt
+  record is lost is simply run again from the start: the stages can be re-run
+  because source files stay until the output is published, and a lost attempt
+  record only means one attempt fewer counted. Nothing irreversible happens on
+  top of a lost row, because the destination record precedes the rename. A
+  power loss that drops the lazy tail also leaves the job in an earlier state
+  and startup reconciliation requeues or resumes it from them.
+  A checkpoint starts every 5 seconds, after 2000
+  completed segments or after 64 MiB of completed data, whichever comes first,
+  and a final one ends the download. On resume a file's row is kept only when
+  its name, segment count and size still match; anything else is downloaded
+  again.
 - **Post-processing overlaps the final data fsync.** When the last article is
   written the job is handed to post-processing at once, while the final
   checkpoint still fsyncs the files. This amends the durability ordering of
@@ -197,11 +212,6 @@ ways. The download allowance and the jobs-at-once limit of a user
   drops them from the set of files publish may skip (see Publish below). A
   stage that fails ahead of the gate writes nothing until the gate opens; the
   failure is then recorded as its first attempt and the stage runs again.
-  A checkpoint starts every 5 seconds, after 2000
-  completed segments or after 64 MiB of completed data, whichever comes first,
-  and a final one ends the download. On resume a file's row is kept only when
-  its name, segment count and size still match; anything else is downloaded
-  again.
 - **Publication.** Output is staged and validated, then published with an
   atomic rename when the incomplete and complete folders share a filesystem;
   across filesystems it is copied to a staging folder first. Stale staging
