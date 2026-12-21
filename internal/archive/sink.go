@@ -461,7 +461,7 @@ func (p *pending) commit() error {
 	}
 	if p.n >= syncBehindMin {
 		if p.s.behind == nil {
-			p.s.behind = newSyncBehind()
+			p.s.behind = newSyncBehind(p.s.root)
 		}
 		p.s.behind.add(p.final)
 	}

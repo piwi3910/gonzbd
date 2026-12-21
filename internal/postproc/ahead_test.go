@@ -2,6 +2,7 @@ package postproc_test
 
 import (
 	"context"
+	"database/sql"
 	"errors"
 	"strings"
 	"sync/atomic"
@@ -200,5 +201,49 @@ func TestCancelAheadLeavesTheJobDownloading(t *testing.T) {
 	}
 	if n := e.attemptCount(id); n != 0 || e.state(id).State != job.Downloading {
 		t.Fatalf("attempts %d, state %s", n, e.state(id).State)
+	}
+}
+
+// TestAheadAttemptRecordsAreLazy: the attempt records of stages that ran ahead
+// of the gate are lazy commits (GONZBD-ADR-22), so after the gate the only
+// synchronous commits of the job are the destination record and the
+// completion. Fails if recordFinished goes back to an ordinary commit (two
+// more synchronous commits for two ahead stages), or if the completion or the
+// destination record turn lazy.
+func TestAheadAttemptRecordsAreLazy(t *testing.T) {
+	e := newEnv(t)
+	id := e.newJob()
+	g := newGate()
+	verify := &fakeStage{name: "verify", state: job.Verifying, needed: true}
+	extract := &fakeStage{name: "extract", state: job.Extracting, needed: true}
+	p := postproc.New(postproc.Options{
+		Jobs: e.jobs, Store: e.store, Stages: []postproc.Stage{verify, extract},
+		DurablePending: g.pending, AwaitDurable: g.await,
+		Finalize: func(ctx context.Context, j job.Job) error {
+			return e.store.Tx(ctx, func(tx *sql.Tx) error { // the destination record
+				_, err := tx.ExecContext(ctx, `UPDATE jobs SET output_path = ? WHERE id = ?`, "/out", j.ID)
+				return err
+			})
+		},
+	})
+	done := make(chan error, 1)
+	go func() { done <- p.Process(context.Background(), id) }()
+	for verify.calls.Load() < 1 || extract.calls.Load() < 1 {
+		time.Sleep(5 * time.Millisecond)
+	}
+	total0, lazy0 := e.store.Commits()
+	g.release()
+	if err := <-done; err != nil {
+		t.Fatal(err)
+	}
+	total, lazy := e.store.Commits()
+	total, lazy = total-total0, lazy-lazy0
+	// lazy: 3 entries (verifying, extracting, finalizing), 2 ahead attempt
+	// records, begin and finish of finalize. Synchronous: destination, completed.
+	if lazy != 7 || total-lazy != 2 {
+		t.Fatalf("after the gate: %d lazy and %d synchronous commits, want 7 lazy and 2 synchronous (destination record, completed)", lazy, total-lazy)
+	}
+	if e.state(id).State != job.Completed {
+		t.Fatalf("state %s", e.state(id).State)
 	}
 }

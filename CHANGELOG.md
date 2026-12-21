@@ -6,6 +6,12 @@ All notable changes to gonzbd are recorded here. The format follows
 
 ## [Unreleased]
 
+### Changed
+
+- The attempt record of a stage that ran ahead of the final checkpoint is a lazy commit when the attempt succeeded, as GONZBD-ADR-22 already says for the other stage records (it was a synchronous one, which cost 0.3 to 0.6 s per such stage on the NAS, twice for a ZIP job). A failed attempt still syncs the log.
+- Publishing syncs the directories of the output while the destination record commits, and renames when both are done; the files are still on disk before the record starts. This overlaps two waits for the disk (0.2 to 0.5 s on the NAS).
+- The extract worker reports the files it fsynced while extracting, with a stamp of each, and the main process remembers them like the download files a checkpoint fsynced, so publishing a 7z or ZIP output no longer fsyncs them a second time (0.4 to 0.57 s on the NAS). A file that changed since, or that the worker did not report, is still fsynced.
+
 ## [0.16.0] - 2026-12-21
 
 ### Changed

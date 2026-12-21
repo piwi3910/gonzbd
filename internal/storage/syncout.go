@@ -29,6 +29,18 @@ const syncfsMinFiles = syncFanout
 // are fsynced concurrently, then each directory once. Files that PublishOptions.
 // Durable vouches for are not fsynced again; the directories always are.
 func SyncTree(ctx context.Context, root string, o PublishOptions) error {
+	dirs, err := syncTreeFiles(ctx, root, o)
+	if err != nil || dirs == nil {
+		return err
+	}
+	return dirs()
+}
+
+// syncTreeFiles is the first half of SyncTree: it makes the files durable and
+// returns what is left, the fsync of the directories (nil when one syncfs
+// covered them). Publish runs that part next to the destination record, which
+// it does not depend on.
+func syncTreeFiles(ctx context.Context, root string, o PublishOptions) (func() error, error) {
 	var files, dirs []string
 	err := filepath.WalkDir(root, func(p string, d fs.DirEntry, err error) error {
 		if err != nil {
@@ -50,13 +62,45 @@ func SyncTree(ctx context.Context, root string, o PublishOptions) error {
 		return nil
 	})
 	if err != nil {
-		return err
+		return nil, err
 	}
 	whole, err := syncFiles(ctx, files, o)
 	if err != nil || whole {
+		return nil, err
+	}
+	return func() error { return syncDirs(dirs, o) }, nil
+}
+
+// syncAndCommit makes the tree below root durable and runs commit (the
+// destination record of the publish; nil is none), which both have to be done
+// before the rename. The files are synced first, as before: the record never
+// names an output whose files are not on disk. The fsync of the directories
+// and the commit do not depend on each other, so they run together: on a file
+// system whose fsync is a log commit they would otherwise queue one behind the
+// other. Both are waited for, and the first error wins, so a failure of either
+// leaves the rename undone.
+func syncAndCommit(ctx context.Context, root string, o PublishOptions, commit func() error) error {
+	dirs, err := syncTreeFiles(ctx, root, o)
+	if err != nil {
 		return err
 	}
-	return syncDirs(dirs, o)
+	if err := ctx.Err(); err != nil {
+		return err
+	}
+	var derr error
+	var wg sync.WaitGroup
+	if dirs != nil {
+		wg.Go(func() { derr = dirs() })
+	}
+	var cerr error
+	if commit != nil {
+		cerr = commit()
+	}
+	wg.Wait()
+	if derr != nil {
+		return derr
+	}
+	return cerr
 }
 
 // syncFiles makes files durable; whole says one syncfs did it, directories

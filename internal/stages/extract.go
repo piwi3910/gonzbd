@@ -42,6 +42,9 @@ type ExtractOutcome struct {
 	Files    []string            `json:"files"`
 	Rejected []archive.Rejection `json:"rejected,omitempty"`
 	Bytes    int64               `json:"bytes"`
+	// Synced are the files the worker fsynced and the stamp of each (paths
+	// relative to the task's Dest), so publishing does not fsync them again.
+	Synced []archive.Synced `json:"synced,omitempty"`
 	// Reason classifies a failure for the main process: "wrong_password",
 	// "password_required", "corrupt", "missing_volume", "unsupported" or "".
 	Reason string `json:"reason,omitempty"`
@@ -86,6 +89,7 @@ func extractHandler(ctx context.Context, raw json.RawMessage, emit worker.Emitte
 	if err != nil {
 		return out, err
 	}
+	out.Synced = res.Synced
 	emit.Progress(res.Bytes, res.Bytes, fmt.Sprintf("extracted %d files", len(res.Files)))
 	return out, nil
 }

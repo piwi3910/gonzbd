@@ -515,6 +515,8 @@ func start(ctx context.Context, cfg config.Config, st *store.Store, srv *httpser
 		Supervisor: so.Supervisor, IncompleteDir: cfg.IncompleteDir, Logger: logger, Enabled: true,
 		// 7z and ZIP sets unpack early unless the post-processing setting says no.
 		Archives: func() bool { return directUnpackArchivesOn(ctx, sets) },
+		// The files its workers fsynced are not fsynced again at publish.
+		Durable: publishOwnership.Durable,
 	})
 	a.du = du
 	a.sup = so.Supervisor
