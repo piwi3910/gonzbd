@@ -97,7 +97,11 @@ func (s *Set) Finalize(ctx context.Context, j job.Job) error {
 	seam := opts.BeforeCommit
 	opts.BeforeCommit = func(dest string) error {
 		if err := s.o.Store.Tx(ctx, func(tx *sql.Tx) error {
-			_, err := tx.ExecContext(ctx, `UPDATE jobs SET output_path = ? WHERE id = ?`, dest, j.ID)
+			if _, err := tx.ExecContext(ctx, `UPDATE jobs SET output_path = ? WHERE id = ?`, dest, j.ID); err != nil {
+				return err
+			}
+			// The output is fsynced and recorded: the archives are not needed again.
+			_, err := tx.ExecContext(ctx, `DELETE FROM archives_unsynced WHERE job_id = ?`, j.ID)
 			return err
 		}); err != nil {
 			return err

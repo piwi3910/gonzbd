@@ -319,11 +319,23 @@ func (r *jobRun) flush(ctx context.Context, final bool) error {
 	r.mu.Lock()
 	r.commitLagged(final)
 	var rows []ckptRow
+	unsynced := false
+	var skipped []*fileState
 	for _, fs := range r.files {
 		if !fs.ckptDirty {
 			continue
 		}
 		fs.ckptDirty = false
+		if final && r.e.o.ConsumedArchive != nil && r.e.o.ConsumedArchive(r.j, fs.name) {
+			// Extraction reads this volume and the output drops it: it is
+			// neither fsynced nor recorded here. Its row keeps the bitmap of
+			// the last fsynced checkpoint, so no row ever names a segment that
+			// is not durable; the marker written below tells a restart that
+			// the volume may have holes.
+			unsynced = true
+			skipped = append(skipped, fs)
+			continue
+		}
 		rows = append(rows, ckptRow{
 			idx: fs.idx, name: fs.name, size: fs.size.Load(), total: len(fs.segs),
 			bitmap: append([]byte(nil), fs.committed...), partSize: fs.checkpointPartSize(), validate: fs,
@@ -335,11 +347,11 @@ func (r *jobRun) flush(ctx context.Context, final bool) error {
 	r.drained = make(chan struct{})
 	r.mu.Unlock()
 	srv := r.pendingServers()
-	if len(rows) == 0 && len(srv) == 0 {
+	if len(rows) == 0 && len(srv) == 0 && !unsynced {
 		return nil
 	}
 	tc := r.e.st.start()
-	err := r.writeCheckpoints(ctx, rows, srv)
+	err := r.writeCheckpoints(ctx, rows, srv, unsynced, final)
 	if !r.e.st.off {
 		r.e.st.checkpointDur.Observe(time.Since(tc))
 	}
@@ -347,6 +359,9 @@ func (r *jobRun) flush(ctx context.Context, final bool) error {
 		r.mu.Lock()
 		for _, c := range rows {
 			c.validate.ckptDirty = true
+		}
+		for _, fs := range skipped {
+			fs.ckptDirty = true
 		}
 		r.mu.Unlock()
 		return err
@@ -361,7 +376,7 @@ func (r *jobRun) flush(ctx context.Context, final bool) error {
 // writeCheckpoints makes the files of rows durable, then commits their
 // bitmaps together with the server totals in one transaction: one WAL commit
 // per flush, not one for each.
-func (r *jobRun) writeCheckpoints(ctx context.Context, rows []ckptRow, srv []srvRow) error {
+func (r *jobRun) writeCheckpoints(ctx context.Context, rows []ckptRow, srv []srvRow, unsynced, final bool) error {
 	if len(rows) > 0 {
 		if err := r.syncRows(rows); err != nil {
 			return err
@@ -377,6 +392,17 @@ func (r *jobRun) writeCheckpoints(ctx context.Context, rows []ckptRow, srv []srv
 	return r.e.o.Store.TxLazy(ctx, func(tx *sql.Tx) error {
 		if err := r.writeServers(ctx, tx, srv, now); err != nil {
 			return err
+		}
+		if final && !unsynced {
+			// This run fsyncs everything it records: an earlier run's marker is stale.
+			if _, err := tx.ExecContext(ctx, `DELETE FROM archives_unsynced WHERE job_id = ?`, r.j.ID); err != nil {
+				return err
+			}
+		}
+		if unsynced {
+			if _, err := tx.ExecContext(ctx, `INSERT OR IGNORE INTO archives_unsynced(job_id, created_at) VALUES (?, ?)`, r.j.ID, now); err != nil {
+				return err
+			}
 		}
 		for _, c := range rows {
 			if _, err := tx.ExecContext(ctx,

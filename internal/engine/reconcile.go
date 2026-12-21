@@ -80,12 +80,18 @@ func (e *Engine) Reconcile(ctx context.Context) (ReconcileReport, error) {
 				rep.Failed = append(rep.Failed, r.id)
 			}
 		case job.Verifying, job.Repairing, job.Extracting:
+			if e.archivesUnsynced(ctx, r.id, r.out) {
+				err = e.requeueUnsynced(ctx, &rep, r.id, hasDir, "interrupted during "+r.state)
+				break
+			}
 			if e.o.PostProcessReconciles {
 				break
 			}
 			err = e.requeueOrFail(ctx, &rep, r.id, hasDir, "interrupted during "+r.state)
 		case job.Finalizing:
-			if r.out != "" && exists(r.out) {
+			if e.archivesUnsynced(ctx, r.id, r.out) {
+				err = e.requeueUnsynced(ctx, &rep, r.id, hasDir, "interrupted during finalizing")
+			} else if r.out != "" && exists(r.out) {
 				err = e.o.Jobs.Transition(ctx, r.id, job.Completed, "")
 				rep.Recovered = append(rep.Recovered, r.id)
 				if err == nil && hasDir {
@@ -141,6 +147,9 @@ func (e *Engine) Reconcile(ctx context.Context) (ReconcileReport, error) {
 // touched, and only after its output was confirmed to exist.
 func (e *Engine) cleanPublished(ctx context.Context, rep *ReconcileReport, id string) error {
 	if err := e.o.Store.Tx(ctx, func(tx *sql.Tx) error {
+		if _, err := tx.ExecContext(ctx, `DELETE FROM archives_unsynced WHERE job_id = ?`, id); err != nil {
+			return err
+		}
 		_, err := tx.ExecContext(ctx, `DELETE FROM download_files WHERE job_id = ?`, id)
 		return err
 	}); err != nil {
@@ -151,6 +160,71 @@ func (e *Engine) cleanPublished(ctx context.Context, rep *ReconcileReport, id st
 	}
 	rep.Cleaned = append(rep.Cleaned, id)
 	return nil
+}
+
+// archivesUnsynced reports whether the job's final checkpoint left its archive
+// volumes unsynced (table archives_unsynced) and its output is not recorded
+// yet: the volumes may have holes after a power loss, so the job downloads
+// what its checkpoints do not record again instead of post-processing from
+// them.
+func (e *Engine) archivesUnsynced(ctx context.Context, id, output string) bool {
+	if output != "" {
+		return false
+	}
+	var n int
+	err := e.o.Store.Read().QueryRowContext(ctx, `SELECT COUNT(*) FROM archives_unsynced WHERE job_id = ?`, id).Scan(&n)
+	return err == nil && n > 0
+}
+
+// requeueUnsynced sends a job whose archives were not fsynced back to the
+// queue. The checkpoint rows still record only segments that were fsynced;
+// the partial output of an earlier extraction is dropped, and so is the
+// marker once the job is queued: the next final checkpoint writes it again if
+// it needs to.
+func (e *Engine) requeueUnsynced(ctx context.Context, rep *ReconcileReport, id string, hasData bool, why string) error {
+	if hasData {
+		if err := os.RemoveAll(filepath.Join(e.jobDir(id), "_unpacked")); err != nil { // stages.UnpackedDir
+			return err
+		}
+	}
+	// Requeue first: a crash in between leaves a queued job with a stale marker
+	// (harmless, the next final checkpoint settles it), never a job in
+	// post-processing without one.
+	if err := e.requeueOrFail(ctx, rep, id, hasData, why+", before its archives were synced"); err != nil {
+		return err
+	}
+	return e.o.Store.Tx(ctx, func(tx *sql.Tx) error {
+		_, err := tx.ExecContext(ctx, `DELETE FROM archives_unsynced WHERE job_id = ?`, id)
+		return err
+	})
+}
+
+// RequeueIfArchivesUnsynced is what a retry of a failed job does before it
+// post-processes the job's files again: a job whose archive volumes were not
+// fsynced (see archivesUnsynced) goes back to the queue to download what its
+// checkpoints do not record, and true is returned. Otherwise nothing changes.
+func (e *Engine) RequeueIfArchivesUnsynced(ctx context.Context, id string) (bool, error) {
+	var out string
+	if err := e.o.Store.Read().QueryRowContext(ctx, `SELECT output_path FROM jobs WHERE id = ?`, id).Scan(&out); err != nil {
+		return false, err
+	}
+	if !e.archivesUnsynced(ctx, id, out) {
+		return false, nil
+	}
+	if err := os.RemoveAll(filepath.Join(e.jobDir(id), "_unpacked")); err != nil { // stages.UnpackedDir
+		return false, err
+	}
+	if err := e.o.Jobs.Transition(ctx, id, job.Queued, ""); err != nil {
+		return false, err
+	}
+	err := e.o.Store.Tx(ctx, func(tx *sql.Tx) error {
+		_, err := tx.ExecContext(ctx, `DELETE FROM archives_unsynced WHERE job_id = ?`, id)
+		return err
+	})
+	if err == nil {
+		e.Wake()
+	}
+	return true, err
 }
 
 // requeueOrFail puts an interrupted post-download job back in the queue when

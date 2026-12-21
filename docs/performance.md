@@ -226,6 +226,15 @@ that a checkpoint fsynced and nothing touched since, and the post-processing
 pipeline reads before it closes interrupted attempts (it writes only when there
 is one), which saves a database commit per stage.
 
+The final checkpoint no longer fsyncs the archive volumes that extraction reads
+and the published output drops (RAR, 7z and ZIP sets with post-processing at
+unpack and delete and `cleanup_archives` on), so a job does not make the
+archive durable and then the extracted copy of it durable as well; only the
+extracted output is synced, before publication. The price is a larger crash
+window for those jobs: a crash or power loss before the output's destination is
+recorded downloads again the archive segments the last periodic checkpoint did
+not record, up to the whole archive for a job that was never checkpointed.
+
 Writers wait for a checkpoint only once the job's unrecorded data reaches a
 bound derived from the memory the file system may hold dirty (two fifths of
 `zfs_dirty_data_max` on ZFS, half of `vm.dirty_ratio` of the container's

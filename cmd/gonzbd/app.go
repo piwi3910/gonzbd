@@ -189,6 +189,11 @@ func (a *app) reprocess(ctx context.Context, id string) error {
 	if err := a.pipe.WaitStopped(ctx, id); err != nil {
 		return err
 	}
+	// A job whose archives were never fsynced downloads again what its
+	// checkpoints do not record instead of extracting from them.
+	if requeued, err := a.engine.RequeueIfArchivesUnsynced(ctx, id); err != nil || requeued {
+		return err
+	}
 	// A failed job re-enters the pipeline at its first stage.
 	if err := a.jobs.Transition(ctx, id, job.Verifying, ""); err != nil {
 		return err
@@ -593,6 +598,12 @@ func start(ctx context.Context, cfg config.Config, st *store.Store, srv *httpser
 		MemoryBudget:          cfg.MemoryBudget,
 		FsyncLag:              fsyncLag(cfg.FsyncLag.Std()),
 		PostProcessReconciles: true,
+		// Extraction reads the archive volumes and the output drops them, so the
+		// final checkpoint does not fsync them (ADR-10 exception): see
+		// archives_unsynced. Archives published next to the output stay fsynced.
+		ConsumedArchive: func(j job.Job, name string) bool {
+			return cfg.CleanupArchives && j.PostProcess >= categories.PPUnpackDelete && stages.IsArchiveFile(name)
+		},
 		// The pipeline publishes; the engine only hands the job over.
 		OnDownloaded: func(_ context.Context, id string) {
 			du.JobDone(id)

@@ -140,6 +140,13 @@ type Options struct {
 	SpaceCheckInterval                 time.Duration                    // free-space cache lifetime and poll interval; default 1s
 	Publish                            storage.PublishOptions           // test seams of the publish step
 
+	// ConsumedArchive, when set, says whether the file name of job j is an
+	// archive volume that extraction reads and the published output drops. The
+	// final checkpoint neither fsyncs nor records such a file and marks the job
+	// (table archives_unsynced); a restart before the output is published then
+	// downloads what the earlier checkpoints did not record again.
+	ConsumedArchive func(j job.Job, name string) bool
+
 	// OnDownloaded, when set, receives a job whose download phase finished
 	// with every article written, instead of the engine publishing it: the
 	// post-processing pipeline takes over from the downloading state. It is

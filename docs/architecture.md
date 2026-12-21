@@ -161,7 +161,19 @@ ways. The download allowance and the jobs-at-once limit of a user
   the job's server totals in one transaction that does not wait for the WAL to
   reach the disk (`Store.TxLazy`, `synchronous=NORMAL` for that commit alone):
   the files are already fsynced, so a power loss can only drop the commit and
-  the job resumes from an older bitmap. The final checkpoint is lazy as well,
+  the job resumes from an older bitmap. One exception to "files first, bitmaps
+  after": the final checkpoint of a job whose archive volumes extraction will
+  consume and the output will drop (post-processing level unpack and delete, and
+  `cleanup_archives` on) neither fsyncs those volumes nor writes their rows, so
+  those rows keep what the last fsynced periodic checkpoint recorded and no row
+  ever names a segment that is not on disk. In the same transaction it writes a
+  row in `archives_unsynced`. The row is deleted in the transaction that records
+  the output's destination, which comes after the extracted output was fsynced.
+  A start that finds a job in verifying, repairing, extracting or finalizing
+  with the row and no recorded destination puts it back in the queue to download
+  the segments its rows do not record, instead of post-processing from archives
+  a power loss may have left with holes (a retry of a failed job does the same).
+  The final checkpoint is lazy as well,
   and so are the move into finalizing, the finalize stage's attempt records,
   the removal of the checkpoint rows after the publication, and the periodic
   saves of the usage counters (`internal/quota`) and the server counters

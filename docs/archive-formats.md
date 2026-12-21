@@ -371,3 +371,9 @@ time) as soon as it is in place, while the archive goes on with the next entry.
 This only moves the cost of making the output durable: publishing still syncs
 every file of the output before the rename, and that sync is what reports a
 failure. A failed background fsync is ignored.
+
+The archive volumes themselves are not fsynced by the final download checkpoint
+when extraction consumes them and the output drops them: the extracted output is
+the copy that is made durable. A crash before the output is published then
+downloads the volumes the periodic checkpoints did not record again (see
+[Architecture](architecture.md) and [Operations](operations.md#7-recovery-behaviour)).
