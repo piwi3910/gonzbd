@@ -219,8 +219,7 @@ PAR2 repair multiplies every source slice into all recovery buffers. The
 kernels work on a transformed layout, so the repair keeps the recovery buffers
 in that layout for the whole chunk and transforms each source slice once
 (`internal/par2/repair.go`, `runRangePrepared`), instead of once for every
-recovery buffer it is multiplied into; on the NAS profile of v0.15.0 that
-transform was 36.5 % of the repair worker's CPU. The repaired bytes are
+recovery buffer it is multiplied into. The repaired bytes are
 identical (`TestPreparedRepairMatchesPlain`) and `BenchmarkRepair` has a
 `best-plain` case for the old way. Publishing no longer fsyncs a download file
 that a checkpoint fsynced and nothing touched since, and the post-processing
