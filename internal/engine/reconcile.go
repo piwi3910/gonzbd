@@ -190,8 +190,22 @@ func (e *Engine) requeueUnsynced(ctx context.Context, rep *ReconcileReport, id s
 	// Requeue first: a crash in between leaves a queued job with a stale marker
 	// (harmless, the next final checkpoint settles it), never a job in
 	// post-processing without one.
-	if err := e.requeueOrFail(ctx, rep, id, hasData, why+", before its archives were synced"); err != nil {
-		return err
+	if !hasData {
+		rep.Failed = append(rep.Failed, id)
+		if err := e.o.Jobs.Fail(ctx, id, job.CodeInterrupted, why+" and its downloaded data is gone"); err != nil {
+			return err
+		}
+	} else {
+		// Not through failed: a client polling the API reports a job it saw
+		// failed as failed for good. waiting_for_space is the one state that
+		// leads from post-processing back to the queue.
+		if err := e.o.Jobs.Transition(ctx, id, job.WaitingForSpace, why+": downloading again what its checkpoints do not record, the archives were not synced"); err != nil {
+			return err
+		}
+		if err := e.o.Jobs.Transition(ctx, id, job.Queued, ""); err != nil {
+			return err
+		}
+		rep.Requeued = append(rep.Requeued, id)
 	}
 	return e.o.Store.Tx(ctx, func(tx *sql.Tx) error {
 		_, err := tx.ExecContext(ctx, `DELETE FROM archives_unsynced WHERE job_id = ?`, id)

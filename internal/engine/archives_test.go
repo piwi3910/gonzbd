@@ -138,7 +138,8 @@ func (v *env) hasMarker(id string) bool {
 // back to the queue (never resumed from files a power loss may have holed), its
 // partial extraction is removed and the marker is gone; the same job without
 // the marker, and one whose destination is recorded, are left to the pipeline.
-// Fails if: post-processing resumes from unsynced archives, or the marker stays.
+// Fails if: post-processing resumes from unsynced archives, the marker stays, or the
+// job passes through failed (a polling client would report it as failed for good).
 func TestReconcileRequeuesJobsWhoseArchivesWereNotSynced(t *testing.T) {
 	v := newEnv(t)
 	ext := v.seed("ext", true, job.Queued, job.Downloading, job.Verifying, job.Extracting)
@@ -166,6 +167,17 @@ func TestReconcileRequeuesJobsWhoseArchivesWereNotSynced(t *testing.T) {
 	}
 	if got := v.state(fin.ID).State; got != job.Queued {
 		t.Fatalf("finalizing job with unsynced archives and no output is %s, want queued", got)
+	}
+	for _, id := range []string{ext.ID, fin.ID} {
+		hist, err := v.repo.History(context.Background(), id)
+		if err != nil {
+			t.Fatal(err)
+		}
+		for _, h := range hist {
+			if h.To == job.Failed {
+				t.Fatalf("job %s passed through failed on its way back to the queue: %+v", id, hist)
+			}
+		}
 	}
 	if v.hasMarker(ext.ID) || v.hasMarker(fin.ID) {
 		t.Fatal("marker survived the requeue")
