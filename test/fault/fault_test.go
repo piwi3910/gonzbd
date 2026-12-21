@@ -29,6 +29,8 @@ func TestFaultSuite(t *testing.T) {
 	t.Run("c_crash_after_publish", func(t *testing.T) { faultCrashAtPublish(t, "after-publish") })
 	t.Run("c_lost_tail_states_keep_bitmaps", func(t *testing.T) { faultLostTailStates(t, false) })
 	t.Run("c_lost_tail_states_and_bitmaps", func(t *testing.T) { faultLostTailStates(t, true) })
+	t.Run("c_lost_stage_rows_rerun_extract", func(t *testing.T) { faultLostStageRows(t, "extracting") })
+	t.Run("c_lost_stage_rows_rerun_verify", func(t *testing.T) { faultLostStageRows(t, "verifying") })
 	t.Run("d_disk_full", faultDiskFull)
 	t.Run("e_provider_outage_recovers", faultOutageRecovers)
 	t.Run("e_primary_down_fallback_serves", faultFallbackServes)
@@ -305,6 +307,75 @@ func faultLostTailStates(t *testing.T, dropBitmaps bool) {
 	}
 	if dropBitmaps && refetched > len(e.rel.Articles) {
 		t.Errorf("%d articles fetched again, more than the %d the job has", refetched, len(e.rel.Articles))
+	}
+}
+
+// (c) the stage entries and attempt records of post-processing commit without
+// waiting for the log as well. The process is killed with the finalize stage
+// entered (the extract stage finished) and the database is put back as a power
+// failure would leave it when those lazy rows never reached the disk: the job
+// is in an earlier state (back = "extracting": only the finalize entry and its
+// attempt are lost; "verifying": the extract entry and attempt are lost too)
+// with no record of the stages after it. The restart must run the stage again
+// from the files, publish the output once, byte-identical, and never show the
+// job as failed.
+func faultLostStageRows(t *testing.T, back string) {
+	t.Parallel()
+	e := zipped("Lost.Stage.Rows."+back, 71, 600_000)
+	srv, _ := news(t, 0, e.rel)
+	s := newSite(t)
+	marker := filepath.Join(t.TempDir(), "held")
+	p := s.start("GONZBD_DIRECT_UNPACK=false", "GONZBD_TEST_HOLD=before-finalize", "GONZBD_TEST_HOLD_MARKER="+marker)
+	p.c.addServer(srv.Addr(), "news", "primary", 0)
+	id := p.c.submit(e.name, e.rel.NZB)
+
+	waitFor(t, "the finalize stage to be reached", 30*time.Second, func() bool { _, err := os.Stat(marker); return err == nil })
+	emptyDir(t, s.complete(), "before the publication")
+	p.kill9()
+
+	loseStages(t, s, id, back)
+	p = s.start("GONZBD_DIRECT_UNPACK=false")
+	p.c.awaitCompleted(id, 60*time.Second)
+	verifyOutput(t, s.complete(), e)
+	if entries, _ := os.ReadDir(s.incomplete()); len(entries) != 0 {
+		t.Errorf("incomplete directory still holds %v after completion", names(entries))
+	}
+	requireNeverFailed(t, s, id)
+	extract := 0
+	for _, a := range p.c.stageLogs(id) {
+		if a.Stage == "extract" {
+			extract++
+		}
+	}
+	if extract < 1 {
+		t.Errorf("extract was not run again after its rows were lost")
+	}
+}
+
+// loseStages rewrites the database of a stopped gonzbd to what a power failure
+// leaves when the lazy stage entries and attempt records after back never
+// reached the disk.
+func loseStages(t *testing.T, s *site, id, back string) {
+	t.Helper()
+	st, err := store.Open(context.Background(), filepath.Join(s.dir, "state", "gonzbd.db"))
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer func() { _ = st.Close() }()
+	stmts := []string{
+		`UPDATE jobs SET state = '` + back + `' WHERE id = ?`,
+		`DELETE FROM job_history WHERE job_id = ? AND to_state = 'finalizing'`,
+		`DELETE FROM stage_attempts WHERE job_id = ? AND stage = 'finalize'`,
+	}
+	if back == "verifying" {
+		stmts = append(stmts,
+			`DELETE FROM job_history WHERE job_id = ? AND to_state = 'extracting'`,
+			`DELETE FROM stage_attempts WHERE job_id = ? AND stage = 'extract'`)
+	}
+	for _, q := range stmts {
+		if err := st.Tx(context.Background(), func(tx *sql.Tx) error { _, err := tx.Exec(q, id); return err }); err != nil {
+			t.Fatal(err)
+		}
 	}
 }
 

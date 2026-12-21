@@ -235,6 +235,13 @@ in the [architecture](architecture.md): a power loss in it makes the job start
 over from its previous checkpoint (nothing ahead of the gate is recorded or
 published), where before it resumed after the fsync.
 
+The stage entries (verifying, repairing, extracting) and the attempt records
+of the post-processing stages commit the same way, so a post-processed job's
+way to its publication waits for the log for the destination record and the
+completion only, not once for each of the 6 to 11 stage commits (one for each
+entry, two for each attempt) that sat on that path before; a failed attempt
+is still recorded with a synchronous commit.
+
 Writers wait for a checkpoint only once the job's unrecorded data reaches a
 bound derived from the memory the file system may hold dirty (two fifths of
 `zfs_dirty_data_max` on ZFS, half of `vm.dirty_ratio` of the container's

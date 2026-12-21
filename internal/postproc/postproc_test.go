@@ -2,6 +2,7 @@ package postproc_test
 
 import (
 	"context"
+	"database/sql"
 	"encoding/json"
 	"errors"
 	"os"
@@ -439,5 +440,60 @@ func TestCancelAndWaitStopsARunThatStartsAfterTheCancel(t *testing.T) {
 	}
 	if p.Running(id) {
 		t.Fatal("a run is still registered")
+	}
+}
+
+// TestPipelineCommitsLazilyUntilCompleted counts the commits of a job's pass
+// through verify, extract and finalize: the stage entries and the attempt
+// records of the successful attempts do not wait for the disk; what is left
+// synchronous is the finalize hook's own write (stands for the destination
+// record before the publication) and the move to completed. Fails if a stage
+// entry or a successful attempt goes back to a synchronous commit (each one
+// costs a log sync on the job's critical path), or if a failed attempt is
+// recorded lazily: it must be durable, it counts against MaxAttempts.
+func TestPipelineCommitsLazilyUntilCompleted(t *testing.T) {
+	e := newEnv(t)
+	id := e.newJob()
+	verify := &fakeStage{name: "verify", state: job.Verifying, needed: true}
+	extract := &fakeStage{name: "extract", state: job.Extracting, needed: true}
+	p := postproc.New(postproc.Options{
+		Jobs: e.jobs, Store: e.store, Stages: []postproc.Stage{verify, extract},
+		Finalize: func(ctx context.Context, j job.Job) error {
+			// the destination record: an ordinary commit
+			return e.store.Tx(ctx, func(tx *sql.Tx) error {
+				_, err := tx.ExecContext(ctx, `UPDATE jobs SET output_path = ? WHERE id = ?`, "/out", j.ID)
+				return err
+			})
+		},
+	})
+	total0, lazy0 := e.store.Commits()
+	if err := p.Process(context.Background(), id); err != nil {
+		t.Fatal(err)
+	}
+	total, lazy := e.store.Commits()
+	total, lazy = total-total0, lazy-lazy0
+	// entries: verifying, extracting, finalizing; attempts: begin and finish of verify, extract, finalize.
+	if lazy != 9 || total-lazy != 2 {
+		t.Fatalf("commits: %d lazy, %d synchronous; want 9 lazy (3 entries, 6 attempt records) and 2 synchronous (destination record, completed)", lazy, total-lazy)
+	}
+	if e.state(id).State != job.Completed {
+		t.Fatalf("state %s", e.state(id).State)
+	}
+
+	// A failed attempt is an ordinary commit.
+	id2 := e.newJob()
+	bad := &fakeStage{name: "extract", state: job.Extracting, needed: true}
+	bad.run = func(context.Context, job.Job) (postproc.StageResult, error) {
+		return postproc.StageResult{}, errors.New("boom")
+	}
+	p2 := postproc.New(postproc.Options{Jobs: e.jobs, Store: e.store, Stages: []postproc.Stage{bad}, MaxAttempts: 1, Backoff: time.Millisecond})
+	total0, lazy0 = e.store.Commits()
+	if err := p2.Process(context.Background(), id2); err != nil {
+		t.Fatal(err)
+	}
+	total, lazy = e.store.Commits()
+	// lazy: entry verifying, entry extracting, begin; synchronous: finish (failed) and the failure.
+	if total-total0-(lazy-lazy0) < 2 || lazy-lazy0 != 3 {
+		t.Fatalf("failing stage: %d lazy, %d synchronous commits", lazy-lazy0, total-total0-(lazy-lazy0))
 	}
 }
