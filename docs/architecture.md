@@ -83,7 +83,13 @@ flowchart LR
   published only after processing and validation succeed, and only after it is
   durable: publish first syncs every file of the output together (one `syncfs`
   for 16 or more files, concurrent fsyncs otherwise) and each directory once,
-  then renames, an atomic rename on one filesystem, staging then validation
+  except that a download file the engine already fsynced at a checkpoint is
+  not fsynced a second time when nothing has touched it since: the engine
+  remembers, in memory only, the file's device and inode, size, modification
+  time, mode and owner from just before that fsync, and only if no write began
+  and none of them moved during it; publish compares them again, and any
+  difference (a repair that patched the file, a changed owner) sends the file
+  back through the fsync. After a restart nothing is remembered. Then it renames, an atomic rename on one filesystem, staging then validation
   then publish across filesystems. A sorted job's files are synced or copied
   (eight at a time) together before the first of them gets its name. At
   startup gonzbd reconciles jobs, incomplete files and interrupted worker

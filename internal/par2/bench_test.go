@@ -22,7 +22,7 @@ import (
 // timer). Every case protects one data set of 4 equal files with 256 KiB
 // slices and 2x the damaged share of recovery data; the damage overwrites
 // whole slices, chosen pseudo-randomly. The kernels are gf16.Best (the one the
-// application uses) and gf16.Reference (portable C), both through par2.GF16.
+// application uses) and gf16.Reference (portable C), both through par2.GF16 (best-plain is best without the prepared API).
 //
 // Metrics: ns/op and MB/s are per repair, with MB/s counting the protected
 // data (not just the damaged part); cpu-s/op is the process user+system CPU
@@ -44,7 +44,7 @@ func BenchmarkRepair(b *testing.B) {
 		damage  []int
 		kernels []kernel
 	}{
-		{64, []int{5, 10}, []kernel{{"best", best}, {"reference", ref}}},
+		{64, []int{5, 10}, []kernel{{"best", best}, {"best-plain", plainBest{best}}, {"reference", ref}}},
 		{256, []int{5, 10}, []kernel{{"best", best}}},
 	}
 	for _, c := range cases {
@@ -60,6 +60,10 @@ func BenchmarkRepair(b *testing.B) {
 		}
 	}
 }
+
+// plainBest is the best kernel without its prepared API: Repair then calls
+// MulAddMulti on plain buffers, the way it did before it used prepared ones.
+type plainBest struct{ gf16.Kernel }
 
 const (
 	benchSliceSize = 256 << 10

@@ -297,6 +297,7 @@ func (r *jobRun) writerLoop(q <-chan chunk) {
 		var err error
 		if w.werr.Load() == nil { // a failed article's remaining chunks are dropped
 			t0 := e.st.start()
+			w.s.file.writes.Add(1) // before the write, so an fsync cannot miss it
 			_, err = w.s.file.w.WriteAt(p, c.off)
 			if !e.st.off {
 				e.st.writeHist.Observe(time.Since(t0))

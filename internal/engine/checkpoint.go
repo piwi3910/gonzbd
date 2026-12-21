@@ -13,6 +13,7 @@ import (
 	"time"
 
 	"github.com/piwi3910/gonzbd/internal/nzb"
+	"github.com/piwi3910/gonzbd/internal/storage"
 )
 
 // fileState is one output file of a running job.
@@ -43,6 +44,11 @@ type fileState struct {
 	bytes  int64
 	// partSize is the decoded size of a non-final part, 0 until one is seen.
 	partSize atomic.Int64
+
+	// writes counts the writes the writers started on the file. An fsync that
+	// saw it unchanged from before to after covers every byte written so far
+	// (see durable).
+	writes atomic.Uint64
 
 	mu sync.Mutex
 	f  *os.File
@@ -118,17 +124,54 @@ func (fs *fileState) open(dir string, size int64, wrap func(io.WriterAt) io.Writ
 	return nil
 }
 
-func (fs *fileState) sync(fn func(*os.File) error) error {
+func (fs *fileState) sync(fn func(*os.File) error, dur *storage.DurableSet) error {
 	fs.mu.Lock()
 	f := fs.f
 	fs.mu.Unlock()
 	if f == nil {
 		return nil
 	}
+	obs := fs.observe(dur)
+	var err error
 	if fn != nil {
-		return fn(f)
+		err = fn(f)
+	} else {
+		err = f.Sync()
 	}
-	return f.Sync()
+	if err == nil {
+		fs.durable(dur, obs)
+	}
+	return err
+}
+
+// fsyncObs is what a file looked like before an fsync that is meant to cover it.
+type fsyncObs struct {
+	writes uint64
+	o      storage.Observation
+}
+
+// observe is taken before the fsync of the file...
+func (fs *fileState) observe(dur *storage.DurableSet) fsyncObs {
+	if dur == nil {
+		return fsyncObs{}
+	}
+	fs.mu.Lock()
+	f := fs.f
+	fs.mu.Unlock()
+	return fsyncObs{writes: fs.writes.Load(), o: dur.Observe(f)}
+}
+
+// durable records the file as durable once the fsync succeeded, if no write
+// began on it meanwhile and its size and times did not move: then publishing
+// it need not fsync it again (storage.DurableSet).
+func (fs *fileState) durable(dur *storage.DurableSet, obs fsyncObs) {
+	if dur == nil || fs.writes.Load() != obs.writes {
+		return
+	}
+	fs.mu.Lock()
+	f := fs.f
+	fs.mu.Unlock()
+	dur.Commit(f, obs.o)
 }
 
 // closeFile closes the file, creating an empty one if no part ever arrived
@@ -369,9 +412,19 @@ const syncfsMinFiles = syncFanout
 // write error of another file on the same file system). Every file is durable
 // when it returns, which is what a committed bitmap relies on.
 func (r *jobRun) syncRows(rows []ckptRow) error {
-	if len(rows) >= syncfsMinFiles && r.e.o.SyncFile == nil && r.syncWholeFS(rows) {
-		r.e.syncfsCalls.Add(1)
-		return nil
+	if len(rows) >= syncfsMinFiles && r.e.o.SyncFile == nil {
+		dur := r.e.o.Publish.Durable
+		obs := make([]fsyncObs, len(rows))
+		for i, c := range rows {
+			obs[i] = c.validate.observe(dur)
+		}
+		if r.syncWholeFS(rows) {
+			for i, c := range rows {
+				c.validate.durable(dur, obs[i])
+			}
+			r.e.syncfsCalls.Add(1)
+			return nil
+		}
 	}
 	return r.syncEach(rows)
 }
@@ -393,7 +446,7 @@ func (r *jobRun) syncWholeFS(rows []ckptRow) bool {
 func (r *jobRun) syncEach(rows []ckptRow) error {
 	if len(rows) == 1 {
 		c := rows[0]
-		if err := c.validate.sync(r.e.o.SyncFile); err != nil {
+		if err := c.validate.sync(r.e.o.SyncFile, r.e.o.Publish.Durable); err != nil {
 			return fmt.Errorf("sync %s: %w", c.name, err)
 		}
 		return nil
@@ -417,7 +470,7 @@ func (r *jobRun) syncEach(rows []ckptRow) error {
 				if stop {
 					return
 				}
-				if err := rows[i].validate.sync(r.e.o.SyncFile); err != nil {
+				if err := rows[i].validate.sync(r.e.o.SyncFile, r.e.o.Publish.Durable); err != nil {
 					mu.Lock()
 					if first == nil {
 						first = fmt.Errorf("sync %s: %w", rows[i].name, err)

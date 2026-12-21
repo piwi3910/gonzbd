@@ -9,6 +9,8 @@ import (
 	"runtime"
 	"sync"
 	"time"
+
+	"github.com/piwi3910/gonzbd/internal/gf16"
 )
 
 // RepairOptions tunes Repair.
@@ -187,12 +189,19 @@ func Repair(set *Set, dir string, report *Report, gf GF16, o RepairOptions) (err
 		threads = runtime.GOMAXPROCS(0)
 	}
 	threads = max(1, min(threads, int(cs/minSub)))
-	rbuf := make([][]byte, k)
-	for j := range rbuf {
-		rbuf[j] = make([]byte, cs)
+	// A kernel that works on prepared buffers transforms every source once per
+	// range and keeps the recovery buffers in its own layout (worker-local, see
+	// runRangePrepared); any other GF16 accumulates into plain recovery buffers.
+	pk, prepared := gf.(PreparedGF16)
+	var rbuf [][]byte
+	if !prepared {
+		rbuf = make([][]byte, k)
+		for j := range rbuf {
+			rbuf[j] = make([]byte, cs)
+		}
 	}
 	rc := &repairCtx{
-		set: set, report: report, gf: gf, rd: rd, inputs: inputs, bad: bad,
+		set: set, report: report, gf: gf, pk: pk, rd: rd, inputs: inputs, bad: bad,
 		chosen: chosen, inv: inv, rebuild: rebuild, patch: patch, outs: outs, rbuf: rbuf, k: k,
 	}
 	if o.Progress != nil {
@@ -208,10 +217,22 @@ func Repair(set *Set, dir string, report *Report, gf GF16, o RepairOptions) (err
 	subSize := (cs/int64(threads) + 63) &^ 63
 	scratch := make([]workerBuf, threads)
 	batch := batchFor(subSize)
+	defer func() {
+		for w := range scratch {
+			scratch[w].release()
+		}
+	}()
 	for w := range scratch {
-		wb := workerBuf{srcs: make([][]byte, batch), acc: make([]byte, subSize), coefs: make([]uint16, batch), views: make([][]byte, batch)}
-		for i := range wb.srcs {
-			wb.srcs[i] = make([]byte, subSize)
+		wb := workerBuf{acc: make([]byte, subSize), coefs: make([]uint16, batch)}
+		if prepared {
+			wb.plain = make([]byte, subSize)
+			wb.batch = batch
+		} else {
+			wb.srcs = make([][]byte, batch)
+			wb.views = make([][]byte, batch)
+			for i := range wb.srcs {
+				wb.srcs[i] = make([]byte, subSize)
+			}
 		}
 		scratch[w] = wb
 	}
@@ -535,6 +556,70 @@ type workerBuf struct {
 	acc   []byte
 	coefs []uint16
 	views [][]byte // srcs cut to the current range
+
+	// Prepared path (runRangePrepared): plain is the one read buffer, batch
+	// the number of prepared sources, prep the prepared buffers sized for the
+	// current range.
+	plain []byte
+	batch int
+	prep  *preparedBufs
+}
+
+// preparedBufs are a worker's buffers in a kernel's layout, all n bytes long.
+type preparedBufs struct {
+	n     int
+	recov []*gf16.Prepared // one accumulator per chosen recovery block
+	srcs  []*gf16.Prepared // the batch of prepared sources
+	acc   *gf16.Prepared   // a missing slice under construction
+}
+
+func (pb *preparedBufs) free() {
+	for _, p := range pb.recov {
+		p.Free()
+	}
+	for _, p := range pb.srcs {
+		p.Free()
+	}
+	pb.acc.Free()
+}
+
+// prepared returns the worker's prepared buffers for ranges of n bytes. Every
+// range of a repair has the same length except the last ones of a chunk, so
+// this reallocates a handful of times at most.
+func (wb *workerBuf) prepared(pk PreparedGF16, n, k int) *preparedBufs {
+	if wb.prep != nil && wb.prep.n == n {
+		return wb.prep
+	}
+	wb.release()
+	pb := &preparedBufs{n: n, acc: pk.NewPrepared(n)}
+	for range k {
+		pb.recov = append(pb.recov, pk.NewPrepared(n))
+	}
+	for range wb.batch {
+		pb.srcs = append(pb.srcs, pk.NewPrepared(n))
+	}
+	wb.prep = pb
+	return pb
+}
+
+// release frees the prepared buffers (C memory, outside the Go heap).
+func (wb *workerBuf) release() {
+	if wb.prep != nil {
+		wb.prep.free()
+		wb.prep = nil
+	}
+}
+
+// PreparedGF16 is the optional fast path of a GF16 for repair: a kernel whose
+// sources are transformed into its own layout once and then multiplied into
+// every recovery buffer, instead of once per recovery buffer. gf16.PreparedKernel
+// (what gf16.Best returns) satisfies it.
+type PreparedGF16 interface {
+	GF16
+	NewPrepared(n int) *gf16.Prepared
+	Prepare(p *gf16.Prepared, src []byte)
+	Finish(dst []byte, p *gf16.Prepared)
+	MulAddMultiPrepared(dst *gf16.Prepared, srcs []*gf16.Prepared, coefs []uint16)
 }
 
 // MultiGF16 is the optional fast path of a GF16: one pass over dst for several
@@ -559,6 +644,7 @@ type repairCtx struct {
 	set     *Set
 	report  *Report
 	gf      GF16
+	pk      PreparedGF16 // gf, when it has the prepared fast path
 	rd      *readers
 	inputs  []input
 	bad     []int
@@ -599,6 +685,9 @@ func (rc *repairCtx) runChunk(off, n, subSize int64, bufs []workerBuf) error {
 // loads the recovery data, multiplies every input slice into it, then
 // computes and writes the missing slices.
 func (rc *repairCtx) runRange(off, a, b int64, wb *workerBuf) error {
+	if rc.pk != nil {
+		return rc.runRangePrepared(off, a, b, wb)
+	}
 	l := b - a
 	pos := off + a // offset within the slice
 	for j, e := range rc.chosen {
@@ -670,6 +759,82 @@ func (rc *repairCtx) runRange(off, a, b int64, wb *workerBuf) error {
 		for j := range rc.chosen {
 			rc.gf.MulAdd(acc, rc.rbuf[j][a:b], rc.inv[m][j])
 		}
+		if _, err := rc.outs[in.fi].WriteAt(acc[:have], in.start+pos); err != nil {
+			return err
+		}
+	}
+	return nil
+}
+
+// runRangePrepared is runRange on a kernel with prepared buffers. Each source
+// range is read once, written to the rebuilt files, transformed once and
+// multiplied into all recovery accumulators, which stay in the kernel's layout
+// until the missing slices are computed from them (also in that layout) and
+// transformed back for writing.
+func (rc *repairCtx) runRangePrepared(off, a, b int64, wb *workerBuf) error {
+	l := b - a
+	pos := off + a // offset within the slice
+	pk := rc.pk
+	pb := wb.prepared(pk, int(l), len(rc.chosen))
+	plain := wb.plain[:l]
+	for j, e := range rc.chosen {
+		if err := rc.rd.readRecovery(rc.set.Recovery[e], plain, pos); err != nil {
+			return err
+		}
+		pk.Prepare(pb.recov[j], plain)
+	}
+	var pending []int // input indices whose range is prepared in pb.srcs[0:len(pending)]
+	flush := func() {
+		if len(pending) == 0 {
+			return
+		}
+		coefs := wb.coefs[:len(pending)]
+		for j, e := range rc.chosen {
+			for i, idx := range pending {
+				coefs[i] = gfPow(rc.inputs[idx].c, e)
+			}
+			pk.MulAddMultiPrepared(pb.recov[j], pb.srcs[:len(pending)], coefs)
+		}
+		pending = pending[:0]
+	}
+	for idx := range rc.inputs {
+		in := &rc.inputs[idx]
+		if in.bad || (rc.k == 0 && !rc.rebuild[in.fi]) {
+			continue
+		}
+		have := max(0, min(l, in.real-pos))
+		if have > 0 {
+			if err := rc.rd.readAt(rc.report.Files[in.fi].Path, plain[:have], in.start+pos); err != nil {
+				return fmt.Errorf("par2: reading %s: %w", rc.report.Files[in.fi].Name, err)
+			}
+		}
+		clear(plain[have:])
+		rc.prog.add(l)
+		if rc.outs[in.fi] != nil && !rc.patch[in.fi] && have > 0 {
+			if _, err := rc.outs[in.fi].WriteAt(plain[:have], in.start+pos); err != nil {
+				return err
+			}
+		}
+		if len(rc.chosen) == 0 {
+			continue
+		}
+		pk.Prepare(pb.srcs[len(pending)], plain)
+		pending = append(pending, idx)
+		if len(pending) == wb.batch {
+			flush()
+		}
+	}
+	flush()
+	acc := wb.acc[:l]
+	for m, bi := range rc.bad {
+		in := &rc.inputs[bi]
+		have := max(0, min(l, in.real-pos))
+		if have == 0 {
+			continue
+		}
+		pb.acc.Clear()
+		pk.MulAddMultiPrepared(pb.acc, pb.recov, rc.inv[m])
+		pk.Finish(acc, pb.acc)
 		if _, err := rc.outs[in.fi].WriteAt(acc[:have], in.start+pos); err != nil {
 			return err
 		}

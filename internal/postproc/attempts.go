@@ -98,7 +98,20 @@ func (p *Pipeline) finishAttempt(ctx context.Context, id int64, stage string, re
 // restart or cancellation left behind, and returns how many there were. They
 // count against MaxAttempts so a stage that kills the process cannot loop
 // forever.
+//
+// It only writes when there is something to close, which is the case after a
+// restart and almost never otherwise: the check is a read, while every write
+// is a commit that waits for the disk.
 func (p *Pipeline) closeInterrupted(ctx context.Context, jobID, stage string) (int, error) {
+	var open int
+	if err := p.o.Store.Read().QueryRowContext(ctx,
+		`SELECT EXISTS(SELECT 1 FROM stage_attempts WHERE job_id = ? AND stage = ? AND finished_at IS NULL)`,
+		jobID, stage).Scan(&open); err != nil {
+		return 0, fmt.Errorf("postproc: closing interrupted attempts: %w", err)
+	}
+	if open == 0 {
+		return 0, nil
+	}
 	var n int
 	err := p.o.Store.Tx(ctx, func(tx *sql.Tx) error {
 		r, err := tx.ExecContext(ctx,
