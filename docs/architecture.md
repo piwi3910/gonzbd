@@ -191,6 +191,22 @@ ways. The download allowance and the jobs-at-once limit of a user
   top of a lost row, because the destination record precedes the rename. A
   power loss that drops the lazy tail also leaves the job in an earlier state
   and startup reconciliation requeues or resumes it from them.
+- **Batching writer.** Writes made by different goroutines share commits
+  (`Store.TxGroup`, `Store.TxAsync`, `internal/store/batch.go`). One writer
+  goroutine runs the queued writes in one transaction, each in a savepoint so
+  a failing write rolls back alone, and commits once with `synchronous=FULL`.
+  A caller that must not go on before its write is durable (a submission, a
+  job state move, the destination record, the activity and notification logs
+  whose ids are used next, the plugin `job.added` claim) uses `TxGroup` and
+  returns when its batch has committed; the batch starts at once when someone
+  waits, and the writes that arrive during a commit share the next one, so
+  jobs that run side by side share an fsync instead of one each. A row nobody
+  waits on (a forecast's outcome) uses `TxAsync` and rides the next batch,
+  which starts at the latest 50 ms after its first row or at 256 rows. The
+  queue is bounded (1024) and a full queue makes the caller wait. `Store.Close`
+  commits what is queued. Only a `TxAsync` row of the last 50 ms can be lost to
+  a crash, and nobody was told it was saved. This is not a lazy commit: nothing
+  is acknowledged before its batch is durable.
   A checkpoint starts every 5 seconds, after 2000
   completed segments or after 64 MiB of completed data, whichever comes first,
   and a final one ends the download. On resume a file's row is kept only when

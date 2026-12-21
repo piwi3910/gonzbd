@@ -10,7 +10,7 @@ import (
 	"time"
 )
 
-// The batching writer (GONZBD-ADR-23). Most of a job's database writes are
+// The batching writer. Most of a job's database writes are
 // small rows written one after the other by different goroutines: the state
 // moves, the activity and notification logs, the forecast, the plugin claim.
 // With Tx each one is a commit of its own and waits for its own WAL fsync, so
