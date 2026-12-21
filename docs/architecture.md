@@ -174,7 +174,9 @@ ways. The download allowance and the jobs-at-once limit of a user
   startup reconciliation requeues or resumes it from them.
 - **Post-processing overlaps the final data fsync.** When the last article is
   written the job is handed to post-processing at once, while the final
-  checkpoint still fsyncs the files. The order is: (1) the last article is
+  checkpoint still fsyncs the files. This amends the durability ordering of
+  GONZBD-ADR-10 and is recorded as GONZBD-ADR-22 (accepted 2026-12-21). The
+  order is: (1) the last article is
   written; (2) the hand-off: verify, repair and extract start and run on the
   page-cache data, with no database write about the job (it still shows
   `downloading`; no state change, no attempt record, no checkpoint row); (3)
