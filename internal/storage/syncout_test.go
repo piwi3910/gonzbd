@@ -7,7 +7,9 @@ import (
 	"path/filepath"
 	"strings"
 	"sync"
+	"sync/atomic"
 	"testing"
+	"time"
 )
 
 // syncLog records the order of the syncs and the publish step.
@@ -29,9 +31,12 @@ func (l *syncLog) opts(o PublishOptions) PublishOptions {
 }
 
 // TestPublishSyncsBeforeTheRename: the output of the stages is made durable
-// before it becomes visible, every file once, and every directory once.
-// Fails if the rename (BeforeCommit marks the step just before it) comes
-// before any sync of a file or a directory of the tree, or a file is skipped.
+// before it becomes visible, every file once, and every directory once. The
+// files are on disk before the destination record starts; the directories are
+// synced next to it, and both are done when Publish returns (the rename is its
+// last step). Fails if a file is synced after the record started, the record
+// has not run when Publish returns, or a file or directory is skipped or synced
+// twice.
 func TestPublishSyncsBeforeTheRename(t *testing.T) {
 	src := filepath.Join(t.TempDir(), "job")
 	tree(t, src)
@@ -50,10 +55,15 @@ func TestPublishSyncsBeforeTheRename(t *testing.T) {
 	if commit < 0 {
 		t.Fatalf("no commit in %v", l.ev)
 	}
-	got := strings.Join(l.ev[:commit], ",")
+	for _, want := range []string{"sync a.bin", "sync b.txt"} {
+		if strings.Count(strings.Join(l.ev[:commit], ","), want) != 1 {
+			t.Errorf("%q not synced exactly once before the commit: %v", want, l.ev)
+		}
+	}
+	all := strings.Join(l.ev, ",")
 	for _, want := range []string{"sync a.bin", "sync b.txt", "syncdir job", "syncdir sub", "syncdir empty"} {
-		if strings.Count(got, want) != 1 {
-			t.Errorf("%q synced %d times before the commit, want 1: %v", want, strings.Count(got, want), l.ev)
+		if strings.Count(all, want) != 1 {
+			t.Errorf("%q synced %d times, want 1: %v", want, strings.Count(all, want), l.ev)
 		}
 	}
 }
@@ -114,5 +124,103 @@ func TestPublishFilesSyncsBeforeTheNameAppears(t *testing.T) {
 				t.Fatalf("destination holds %d files", len(got))
 			}
 		})
+	}
+}
+
+// TestPublishOverlapsDirSyncWithTheDestinationRecord: the fsync of the
+// directories and the destination record (BeforeCommit) run together, files are
+// on disk before either starts, and the rename waits for both. Fails if the two
+// run one after the other (each waits for the other to have started, which
+// only a concurrent run satisfies), if the record starts before a file is
+// synced, or if the rename happens while either is still running.
+func TestPublishOverlapsDirSyncWithTheDestinationRecord(t *testing.T) {
+	for _, slow := range []string{"dir", "commit"} {
+		t.Run("slow "+slow, func(t *testing.T) {
+			src := filepath.Join(t.TempDir(), "job")
+			tree(t, src)
+			destParent := t.TempDir()
+			dest := filepath.Join(destParent, "out")
+			var filesDone, dirStarted, commitStarted atomic.Int32
+			var fileTotal int32
+			bothStarted := make(chan struct{})
+			var once sync.Once
+			started := func() {
+				if dirStarted.Load() > 0 && commitStarted.Load() > 0 {
+					once.Do(func() { close(bothStarted) })
+				}
+			}
+			wait := func(who string) {
+				select {
+				case <-bothStarted:
+				case <-time.After(5 * time.Second):
+					t.Errorf("%s never saw the other start: the directory sync and the destination record do not overlap", who)
+				}
+				if who == slow {
+					time.Sleep(100 * time.Millisecond)
+				}
+				if _, err := os.Stat(dest); err == nil {
+					t.Errorf("the rename happened before the %s finished", who)
+				}
+			}
+			var dirs, commitDone atomic.Int32
+			o := PublishOptions{
+				SyncFile: func(string) error { filesDone.Add(1); return nil },
+				SyncDir: func(string) error {
+					if dirStarted.Add(1) == 1 {
+						started()
+						wait("dir")
+					}
+					dirs.Add(1)
+					return nil
+				},
+				BeforeCommit: func(string) error {
+					fileTotal = filesDone.Load()
+					commitStarted.Add(1)
+					started()
+					wait("commit")
+					commitDone.Add(1)
+					return nil
+				},
+			}
+			if _, err := Publish(context.Background(), src, destParent, "out", o); err != nil {
+				t.Fatal(err)
+			}
+			if fileTotal != 2 {
+				t.Errorf("%d files synced when the record started, want 2: files must be on disk before the record", fileTotal)
+			}
+			if dirs.Load() != 3 || commitDone.Load() != 1 {
+				t.Errorf("dirs synced %d, record committed %d times", dirs.Load(), commitDone.Load())
+			}
+			if _, err := os.Stat(dest); err != nil {
+				t.Errorf("not published: %v", err)
+			}
+		})
+	}
+}
+
+// TestPublishCommitFailureWaitsForDirSyncAndPublishesNothing: a failing
+// destination record stops the publish only after the directory sync that runs
+// next to it has ended, and nothing is renamed. Fails if the sync is left
+// running past Publish or the output appears anyway.
+func TestPublishCommitFailureWaitsForDirSyncAndPublishesNothing(t *testing.T) {
+	src := filepath.Join(t.TempDir(), "job")
+	tree(t, src)
+	dst := t.TempDir()
+	var running atomic.Int32
+	o := PublishOptions{
+		SyncFile: func(string) error { return nil },
+		SyncDir:  func(string) error { running.Add(1); time.Sleep(50 * time.Millisecond); running.Add(-1); return nil },
+		BeforeCommit: func(string) error {
+			return fmt.Errorf("database busy")
+		},
+	}
+	if _, err := Publish(context.Background(), src, dst, "out", o); err == nil {
+		t.Fatal("publish succeeded although the destination could not be recorded")
+	}
+	if n := running.Load(); n != 0 {
+		t.Fatalf("%d directory syncs still running after Publish returned", n)
+	}
+	if ents, _ := os.ReadDir(dst); len(ents) != 0 {
+		t.Fatalf("destination not empty: %v", ents)
 	}
 }

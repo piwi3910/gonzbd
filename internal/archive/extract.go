@@ -87,6 +87,10 @@ type Result struct {
 	Rejected []Rejection
 	// Bytes is the total size of Files.
 	Bytes int64
+	// Synced lists the files that were fsynced while the extraction ran and
+	// that the fsync provably covers (see storage.SyncClosed), so a caller that
+	// remembers them does not fsync them again.
+	Synced []Synced
 }
 
 var (
@@ -139,8 +143,10 @@ func Extract(ctx context.Context, archivePath string, o Options) (Result, error)
 	case formatTarZstd:
 		err = extractTar(ctx, archivePath, tarZstd, &o, s)
 	}
+	var synced []Synced
 	if s.behind != nil {
 		s.behind.wait()
+		synced = s.behind.synced
 	}
 	if err != nil {
 		if !o.KeepOnError {
@@ -148,7 +154,7 @@ func Extract(ctx context.Context, archivePath string, o Options) (Result, error)
 		}
 		return Result{Files: s.files, Rejected: s.rejected, Bytes: s.bytes}, err
 	}
-	return Result{Files: s.files, Rejected: s.rejected, Bytes: s.bytes}, nil
+	return Result{Files: s.files, Rejected: s.rejected, Bytes: s.bytes, Synced: synced}, nil
 }
 
 type format int

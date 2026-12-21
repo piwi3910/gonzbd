@@ -32,6 +32,7 @@ import (
 	"sync"
 
 	"github.com/piwi3910/gonzbd/internal/lazyre"
+	"github.com/piwi3910/gonzbd/internal/storage"
 	"github.com/piwi3910/gonzbd/internal/volumeset"
 	"github.com/piwi3910/gonzbd/internal/worker"
 )
@@ -94,6 +95,10 @@ type Options struct {
 	// the normal extract stage is not unpacked early as a whole, so RAR sets
 	// that share the job are extracted by that stage as well.
 	Archives func() bool
+	// Durable, when set, remembers the files the extract worker fsynced (the
+	// stamp it took after the fsync must still match), so publishing them does
+	// not fsync them again.
+	Durable *storage.DurableSet
 }
 
 // Manager coordinates direct unpack for all jobs. It is safe for concurrent
@@ -436,6 +441,11 @@ func (m *Manager) run(j *job, s *set, first string) {
 			m.fail(j, s, err)
 			return
 		}
+		for _, f := range out.Synced {
+			if filepath.IsLocal(filepath.FromSlash(f.Path)) {
+				m.o.Durable.Adopt(filepath.Join(s.staging, filepath.FromSlash(f.Path)), f.Stamp)
+			}
+		}
 		j.mu.Lock()
 		s.state = setDone
 		s.files = out.Files
@@ -670,4 +680,9 @@ type extractTask struct {
 type extractOutcome struct {
 	Files  []string `json:"files"`
 	Reason string   `json:"reason,omitempty"`
+	// Synced mirrors stages.ExtractOutcome.Synced.
+	Synced []struct {
+		Path  string        `json:"path"`
+		Stamp storage.Stamp `json:"stamp"`
+	} `json:"synced,omitempty"`
 }

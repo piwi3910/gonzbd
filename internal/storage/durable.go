@@ -151,3 +151,83 @@ func (d *DurableSet) ForgetTree(root string) {
 		return nil
 	})
 }
+
+// Stamp is what an fsync of a file made durable, as another process reports it:
+// the file's identity with its size, modification time, mode and owner, the
+// same fields a DurableSet entry holds. The extract worker sends one per
+// extracted file it fsynced, so the main process does not fsync that file a
+// second time at publish.
+type Stamp struct {
+	Dev   uint64 `json:"dev"`
+	Ino   uint64 `json:"ino"`
+	Size  int64  `json:"size"`
+	MTime int64  `json:"mtime"` // ns
+	Mode  uint32 `json:"mode"`
+	UID   uint32 `json:"uid"`
+	GID   uint32 `json:"gid"`
+}
+
+func (s Stamp) parts() (fileKey, fileStamp) {
+	return fileKey{dev: s.Dev, ino: s.Ino}, fileStamp{size: s.Size, mtime: s.MTime, mode: s.Mode, uid: s.UID, gid: s.GID}
+}
+
+// SyncClosed fsyncs f through sync and returns the stamp of what that made
+// durable. ok is false (the file is fsynced all the same) when the stamp cannot
+// be vouched for: the file changed during the fsync, is not a regular file, or
+// was modified less than durableMargin before the fsync ended.
+//
+// The caller states that no writer holds the file open: the process that wrote
+// it has closed it and nothing else writes it. Then a write after the fsync is
+// stamped with a time at least durableMargin after the one the stamp carries
+// (file systems stamp with a clock that lags by a few milliseconds at most), so
+// it cannot leave the stamp unchanged. The margin is measured at the end of the
+// fsync, not at its start as Observe does: Observe guards against a writer that
+// is still running during the fsync, which the caller has ruled out here, and
+// measuring at the start would reject every file that is fsynced right after it
+// was written.
+func SyncClosed(f *os.File, sync func(*os.File) error) (Stamp, bool) {
+	before, err := f.Stat()
+	if err != nil {
+		_ = sync(f)
+		return Stamp{}, false
+	}
+	if err := sync(f); err != nil {
+		return Stamp{}, false
+	}
+	after, err := f.Stat()
+	if err != nil || !after.Mode().IsRegular() || !before.Mode().IsRegular() {
+		return Stamp{}, false
+	}
+	k0, s0, ok0 := stampOf(before)
+	k1, s1, ok1 := stampOf(after)
+	if !ok0 || !ok1 || k0 != k1 || s0 != s1 || time.Since(after.ModTime()) < durableMargin {
+		return Stamp{}, false
+	}
+	return Stamp{Dev: k1.dev, Ino: k1.ino, Size: s1.size, MTime: s1.mtime, Mode: s1.mode, UID: s1.uid, GID: s1.gid}, true
+}
+
+// Adopt records the file at path as durable if it still carries exactly the
+// stamp s that an fsync in another process made durable. A file that changed
+// since (content, size, time, mode, owner), another file under that name, or a
+// path that is not a regular file is not recorded, and publish fsyncs it.
+func (d *DurableSet) Adopt(path string, s Stamp) bool {
+	if d == nil {
+		return false
+	}
+	fi, err := os.Lstat(path)
+	if err != nil || !fi.Mode().IsRegular() {
+		return false
+	}
+	key, st, ok := stampOf(fi)
+	wantKey, wantSt := s.parts()
+	if !ok || key != wantKey || st != wantSt {
+		return false
+	}
+	d.mu.Lock()
+	defer d.mu.Unlock()
+	if len(d.m) >= durableMax {
+		clear(d.m)
+	}
+	d.m[key] = st
+	return true
+}

@@ -757,12 +757,19 @@ func (p *Pipeline) settle(ctx context.Context, j *job.Job, ahead []aheadStage) e
 }
 
 // recordFinished stores the attempt of a stage that ran ahead, in one commit.
+// Like finishAttempt, a successful attempt is a lazy commit (GONZBD-ADR-22: the
+// destination record before the publication makes it durable); a failed one is
+// an ordinary commit, as its error and log are what the user is shown.
 func (p *Pipeline) recordFinished(ctx context.Context, jobID string, a aheadStage) error {
 	ok, msg := 1, ""
 	if a.err != nil {
 		ok, msg = 0, a.err.Error()
 	}
-	err := p.o.Store.Tx(ctx, func(tx *sql.Tx) error {
+	txf := p.o.Store.TxLazy
+	if a.err != nil {
+		txf = p.o.Store.Tx
+	}
+	err := txf(ctx, func(tx *sql.Tx) error {
 		var n int
 		if err := tx.QueryRowContext(ctx,
 			`SELECT COALESCE(MAX(attempt), 0) + 1 FROM stage_attempts WHERE job_id = ? AND stage = ?`,

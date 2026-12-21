@@ -5,6 +5,7 @@ import (
 	"context"
 	"crypto/sha256"
 	"encoding/hex"
+	"encoding/json"
 	"os"
 	"path/filepath"
 	"slices"
@@ -330,4 +331,18 @@ func extractNormal(t *testing.T, first, dest, password string) ([]string, error)
 	t.Helper()
 	res, err := archive.Extract(context.Background(), first, archive.Options{Dest: dest, Password: password})
 	return res.Files, err
+}
+
+// TestOutcomeCarriesTheSyncedStamps fails if the manager's mirror of the extract
+// worker's outcome stops reading the stamps of the files the worker fsynced
+// (stages.ExtractOutcome.Synced), which makes publish fsync them again.
+func TestOutcomeCarriesTheSyncedStamps(t *testing.T) {
+	var out extractOutcome
+	wire := `{"files":["a/b.bin"],"bytes":3,"synced":[{"path":"a/b.bin","stamp":{"dev":7,"ino":9,"size":3,"mtime":5,"mode":33188,"uid":1,"gid":2}}]}`
+	if err := json.Unmarshal([]byte(wire), &out); err != nil {
+		t.Fatal(err)
+	}
+	if len(out.Synced) != 1 || out.Synced[0].Path != "a/b.bin" || out.Synced[0].Stamp.Ino != 9 || out.Synced[0].Stamp.Size != 3 || out.Synced[0].Stamp.MTime != 5 {
+		t.Fatalf("decoded %+v", out.Synced)
+	}
 }

@@ -79,10 +79,18 @@ flowchart LR
   Extraction and repair
   write through the page cache; the only fsync they issue is a best-effort one
   of each extracted entry of 8 MiB or more while the next entry is extracted,
-  so publishing finds most of the output on disk already. Output is
+  so publishing finds most of the output on disk already. The worker reports
+  those files in its result with a stamp taken after the fsync (device and
+  inode, size, modification time, mode and owner, only for a file that no
+  writer holds open and whose modification time is at least 100 ms older than
+  the end of the fsync); the main process remembers a reported file only if it
+  still carries exactly that stamp, and publish does not fsync it a second time.
+  A file the worker did not report, or that changed, is fsynced at publish. Output is
   published only after processing and validation succeed, and only after it is
   durable: publish first syncs every file of the output together (one `syncfs`
-  for 16 or more files, concurrent fsyncs otherwise) and each directory once,
+  for 16 or more files, concurrent fsyncs otherwise) and each directory once
+  (the directory syncs run next to the destination record, and the rename waits
+  for both; the files are on disk before the record starts),
   except that a download file the engine already fsynced at a checkpoint is
   not fsynced a second time when nothing has touched it since: the engine
   remembers, in memory only, the file's device and inode, size, modification
@@ -165,7 +173,7 @@ ways. The download allowance and the jobs-at-once limit of a user
   and so are (GONZBD-ADR-22, accepted 2026-12-21, which amends GONZBD-ADR-10 for
   the stage records) the move into every post-processing stage (verifying, repairing,
   extracting, finalizing), the attempt records of every stage when the attempt
-  succeeded (its start and its end), the removal of the checkpoint rows after
+  succeeded (its start and its end, also for a stage that ran ahead of the gate), the removal of the checkpoint rows after
   the publication, and the periodic saves of the usage counters
   (`internal/quota`) and the server counters (`internal/servers`). The commits
   on a job's way to its publication that use `synchronous=FULL` are the

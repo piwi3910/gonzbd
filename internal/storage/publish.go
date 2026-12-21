@@ -61,6 +61,14 @@ type PublishOptions struct {
 	OnOwnership func(OwnershipResult)
 }
 
+// commitFor is BeforeCommit bound to dest, nil when there is none.
+func (o PublishOptions) commitFor(dest string) func() error {
+	if o.BeforeCommit == nil {
+		return nil
+	}
+	return func() error { return o.BeforeCommit(dest) }
+}
+
 // applyOwnership gives root the configured owner and mode.
 func (o PublishOptions) applyOwnership(root string) error {
 	if o.Ownership == nil {
@@ -118,13 +126,8 @@ func Publish(ctx context.Context, src, destParent, name string, o PublishOptions
 		}
 		// Everything the stages wrote reaches the disk before the output is
 		// visible, all of it together and not file by file.
-		if err := SyncTree(ctx, src, o); err != nil {
+		if err := syncAndCommit(ctx, src, o, o.commitFor(dest)); err != nil {
 			return "", err
-		}
-		if o.BeforeCommit != nil {
-			if err := o.BeforeCommit(dest); err != nil {
-				return "", err
-			}
 		}
 		if err := os.Rename(src, dest); err != nil {
 			return "", err
@@ -163,16 +166,11 @@ func crossFS(ctx context.Context, src, destParent, dest string, o PublishOptions
 	if err := o.applyOwnership(staging); err != nil {
 		return err
 	}
-	if err := SyncTree(ctx, staging, o); err != nil {
+	if err := syncAndCommit(ctx, staging, o, o.commitFor(dest)); err != nil {
 		return err
 	}
 	if err := ctx.Err(); err != nil {
 		return err
-	}
-	if o.BeforeCommit != nil {
-		if err := o.BeforeCommit(dest); err != nil {
-			return err
-		}
 	}
 	if err := os.Rename(staging, dest); err != nil {
 		return err

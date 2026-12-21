@@ -14,6 +14,7 @@ import (
 	"strings"
 	"sync"
 
+	"github.com/piwi3910/gonzbd/internal/archive"
 	"github.com/piwi3910/gonzbd/internal/categories"
 	"github.com/piwi3910/gonzbd/internal/job"
 	"github.com/piwi3910/gonzbd/internal/par2"
@@ -545,6 +546,7 @@ func (s *Set) extractOne(ctx context.Context, j job.Job, prog *extractProgress, 
 		return 0, err
 	}
 	if res.OK {
+		s.adoptSynced(unpacked, out.Synced)
 		for _, r := range out.Rejected {
 			fmt.Fprintf(log, "refused entry %q: %s\n", r.Name, r.Reason)
 		}
@@ -554,6 +556,19 @@ func (s *Set) extractOne(ctx context.Context, j job.Job, prog *extractProgress, 
 		return 0, encryptedOutcome(pw.pol, name, out.Reason == "wrong_password" || pw.password != "", tried)
 	}
 	return 0, extractFailure(name, out.Reason, string(pw.redact([]byte(res.Err))))
+}
+
+// adoptSynced remembers the files the extract worker fsynced as durable, so
+// publishing does not fsync them again. A file is taken only if it still
+// carries the stamp the worker took after its fsync (DurableSet.Adopt); the
+// others, and every file the worker did not report, are fsynced at publish.
+func (s *Set) adoptSynced(dest string, files []archive.Synced) {
+	for _, f := range files {
+		if !filepath.IsLocal(filepath.FromSlash(f.Path)) {
+			continue
+		}
+		s.o.Publish.Durable.Adopt(filepath.Join(dest, filepath.FromSlash(f.Path)), f.Stamp)
+	}
 }
 
 func extractFailure(name, reason, detail string) error {

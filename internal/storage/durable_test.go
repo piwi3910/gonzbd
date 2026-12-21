@@ -204,3 +204,102 @@ func TestForgetTreeSendsPatchedFilesBackToTheFsync(t *testing.T) {
 		t.Fatalf("a patched file was skipped after ForgetTree: %v", files)
 	}
 }
+
+// TestAdoptedFilesAreNotSyncedAgainButOthersAre: files a worker fsynced and
+// reported are skipped at publish, a file it did not report is fsynced, and a
+// reported file that changed afterwards (content, mode) is fsynced again.
+// Fails if publish fsyncs a reported untouched file, skips an unreported one,
+// or trusts a stamp whose file changed.
+func TestAdoptedFilesAreNotSyncedAgainButOthersAre(t *testing.T) {
+	root := durableTree(t)
+	for _, n := range []string{"c.bin", "d.bin"} {
+		p := filepath.Join(root, n)
+		if err := os.WriteFile(p, []byte("data of "+n), 0o600); err != nil {
+			t.Fatal(err)
+		}
+		old := time.Now().Add(-time.Minute)
+		if err := os.Chtimes(p, old, old); err != nil {
+			t.Fatal(err)
+		}
+	}
+	stamp := func(name string) Stamp {
+		t.Helper()
+		f, err := os.Open(filepath.Join(root, name)) //nolint:gosec // test
+		if err != nil {
+			t.Fatal(err)
+		}
+		defer func() { _ = f.Close() }()
+		st, ok := SyncClosed(f, func(f *os.File) error { return f.Sync() })
+		if !ok {
+			t.Fatalf("no stamp for %s", name)
+		}
+		return st
+	}
+	d := NewDurableSet()
+	stA, stC, stD := stamp("a.bin"), stamp("c.bin"), stamp("d.bin")
+	// b.bin is never reported. d.bin is reported, then its mode changes.
+	for name, st := range map[string]Stamp{"a.bin": stA, "c.bin": stC, "d.bin": stD} {
+		if !d.Adopt(filepath.Join(root, name), st) {
+			t.Fatalf("%s not adopted", name)
+		}
+	}
+	if err := os.Chmod(filepath.Join(root, "d.bin"), 0o640); err != nil { //nolint:gosec // test: a mode change after the fsync
+		t.Fatal(err)
+	}
+	files, _ := syncedBy(t, root, d)
+	slices.Sort(files)
+	if want := []string{"b.bin", "d.bin"}; !slices.Equal(files, want) {
+		t.Fatalf("fsynced %v at publish, want %v (only the unreported and the changed file)", files, want)
+	}
+}
+
+// TestAdoptRefusesAStampOfAnotherFile fails if Adopt records a file whose
+// content, size or time differs from the stamp, or a file the stamp is not of.
+func TestAdoptRefusesAStampOfAnotherFile(t *testing.T) {
+	root := durableTree(t)
+	a, b := filepath.Join(root, "a.bin"), filepath.Join(root, "sub", "b.bin")
+	f, err := os.Open(a) //nolint:gosec // test
+	if err != nil {
+		t.Fatal(err)
+	}
+	st, ok := SyncClosed(f, func(f *os.File) error { return f.Sync() })
+	_ = f.Close()
+	if !ok {
+		t.Fatal("no stamp")
+	}
+	d := NewDurableSet()
+	if d.Adopt(b, st) {
+		t.Error("adopted the stamp of a.bin for b.bin")
+	}
+	if err := os.WriteFile(a, []byte("longer content than before, changed"), 0o600); err != nil {
+		t.Fatal(err)
+	}
+	if d.Adopt(a, st) {
+		t.Error("adopted a stamp of a file that was rewritten")
+	}
+	if d.Adopt(filepath.Join(root, "missing"), st) || d.Len() != 0 {
+		t.Error("adopted a missing file")
+	}
+}
+
+// TestSyncClosedRefusesAFreshFile fails if a stamp is vouched for a file
+// modified less than the margin before the fsync ended: a write right after it
+// could carry the same time.
+func TestSyncClosedRefusesAFreshFile(t *testing.T) {
+	p := filepath.Join(t.TempDir(), "fresh")
+	if err := os.WriteFile(p, []byte("x"), 0o600); err != nil {
+		t.Fatal(err)
+	}
+	f, err := os.Open(p) //nolint:gosec // test
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer func() { _ = f.Close() }()
+	var synced bool
+	if _, ok := SyncClosed(f, func(f *os.File) error { synced = true; return f.Sync() }); ok {
+		t.Error("a file written just now was vouched for")
+	}
+	if !synced {
+		t.Error("the file was not fsynced")
+	}
+}
