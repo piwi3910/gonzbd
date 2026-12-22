@@ -146,11 +146,12 @@ func (d *Dispatcher) JobAdded(j JobInfo) {
 // records the event and its skipped deliveries in the notification log.
 func (d *Dispatcher) fanOut(key string, m Message) {
 	ctx := context.Background()
-	eid := d.logEvent(ctx, m)
-	d.fanOutChannels(ctx, key, m, eid)
-	if d.o.Push != nil {
-		d.fanOutPush(ctx, key, m, eid, nil)
-	}
+	d.logEvent(ctx, m, func(eid int64) {
+		d.fanOutChannels(ctx, key, m, eid)
+		if d.o.Push != nil {
+			d.fanOutPush(ctx, key, m, eid, nil)
+		}
+	})
 }
 
 // fanOutChannels queues m for every enabled channel that subscribes to key.
@@ -172,10 +173,16 @@ func (d *Dispatcher) fanOutChannels(ctx context.Context, key string, m Message, 
 	}
 }
 
-// logEvent records an event that fired and tells live clients.
-func (d *Dispatcher) logEvent(ctx context.Context, m Message) int64 {
+// logEvent records an event that fired and goes on with then, which gets the
+// event's id, once the event is stored: the log row is written with the next
+// batch of the writer, so the deliveries (which refer to the row) and the
+// tell-tale to live clients wait for its commit and run off the writer. When
+// the event cannot be stored it is logged, then runs with id 0 so that the
+// notification itself is still sent, without a log row.
+func (d *Dispatcher) logEvent(ctx context.Context, m Message, then func(id int64)) {
 	if d.o.Log == nil {
-		return 0
+		then(0)
+		return
 	}
 	subject := m.Title
 	if m.TargetType == "job" && m.TargetID != "" && d.o.Job != nil {
@@ -185,13 +192,34 @@ func (d *Dispatcher) logEvent(ctx context.Context, m Message) int64 {
 	}
 	mk := m
 	mk.Type = logKey(m.Type)
-	id, err := d.o.Log.RecordEvent(ctx, mk, subject)
+	err := d.o.Log.RecordEventAsync(ctx, mk, subject, func(id int64, err error) {
+		if err != nil {
+			d.o.Logger.Warn("notifications: logging an event", "err", err)
+			then(0)
+			return
+		}
+		d.publishLog(id)
+		then(id)
+	})
 	if err != nil {
 		d.o.Logger.Warn("notifications: logging an event", "err", err)
+		then(0)
+	}
+}
+
+// logEventWait is logEvent for a caller that needs the id before it goes on.
+func (d *Dispatcher) logEventWait(ctx context.Context, m Message) int64 {
+	ch := make(chan int64, 1)
+	d.logEvent(ctx, m, func(id int64) { ch <- id })
+	if d.o.Log != nil {
+		_ = d.o.Log.st.Flush(ctx)
+	}
+	select {
+	case id := <-ch:
+		return id
+	case <-ctx.Done():
 		return 0
 	}
-	d.publishLog(id)
-	return id
 }
 
 // logKey is the event key the log files an activity type under.
@@ -524,7 +552,7 @@ func (d *Dispatcher) Test(ctx context.Context, c Channel) error {
 		text = err.Error()
 		row.Status, row.Error = StatusFailed, text
 	}
-	d.logDelivery(ctx, delivery{msg: m, attempt: 1, eventID: d.logEvent(ctx, m)}, row)
+	d.logDelivery(ctx, delivery{msg: m, attempt: 1, eventID: d.logEventWait(ctx, m)}, row)
 	_ = d.o.Repo.SetResult(context.WithoutCancel(ctx), c.ID, time.Now(), err == nil, text)
 	return err
 }

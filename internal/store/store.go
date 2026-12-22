@@ -22,8 +22,9 @@ type Store struct {
 	read  *sql.DB
 	mode  string // the writer's synchronous mode
 
-	bt       batcher // the batching writer, started by the first TxGroup or TxAsync
-	batchCap int     // the writer queue's size; 0 is batchQueue (tests set it)
+	bt       batcher     // the batching writer, started by the first TxGroup or TxAsync
+	ids      idAllocator // reserved row ids (ids.go)
+	batchCap int         // the writer queue's size; 0 is batchQueue (tests set it)
 
 	commits, lazy atomic.Int64 // write transactions committed, and those by TxLazy
 }

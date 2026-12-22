@@ -2,6 +2,7 @@ package activity
 
 import (
 	"context"
+	"database/sql"
 	"path/filepath"
 	"strings"
 	"sync"
@@ -41,7 +42,7 @@ func (p *pubs) Publish(topic, _ string, data any) {
 // as unread after a reload, and the bell would never clear.
 func TestActivityReadState(t *testing.T) {
 	ctx := context.Background()
-	s, _ := newService(t)
+	s, st := newService(t)
 	p := &pubs{}
 	s.SetPublisher(p)
 	var ids []int64
@@ -56,6 +57,9 @@ func TestActivityReadState(t *testing.T) {
 			t.Fatal(err)
 		}
 		ids = append(ids, got.ID)
+	}
+	if err := st.Settle(ctx); err != nil {
+		t.Fatal(err)
 	}
 	if len(p.items) != 4 || p.items[1].Title != "B failed" {
 		t.Fatalf("published = %+v", p.items)
@@ -93,7 +97,7 @@ func TestActivityReadState(t *testing.T) {
 
 func TestListFiltersAndCursor(t *testing.T) {
 	ctx := context.Background()
-	s, _ := newService(t)
+	s, st := newService(t)
 	for i := range 7 {
 		src, typ := SourceJob, "job.completed"
 		if i%2 == 1 {
@@ -101,6 +105,7 @@ func TestListFiltersAndCursor(t *testing.T) {
 		}
 		_, _ = s.Record(ctx, Event{Type: typ, Source: src, Title: "event " + string(rune('A'+i)), Detail: "100% done_ok"})
 	}
+	_ = st.Settle(ctx)
 	pg, _ := s.List(ctx, Filter{Limit: 3})
 	if len(pg.Events) != 3 || pg.NextCursor == "" || pg.Events[0].Title != "event G" {
 		t.Fatalf("page 1 = %+v next=%q", pg.Events, pg.NextCursor)
@@ -157,7 +162,7 @@ func TestRecordRedacts(t *testing.T) {
 // An unbounded log would grow for as long as gonzbd runs.
 func TestPrune(t *testing.T) {
 	ctx := context.Background()
-	s, _ := newService(t)
+	s, st := newService(t)
 	now := time.Date(2026, 12, 12, 12, 0, 0, 0, time.UTC)
 	s.SetClock(func() time.Time { return now.Add(-100 * 24 * time.Hour) })
 	_, _ = s.Record(ctx, Event{Type: "old", Source: SourceJob, Title: "old"})
@@ -165,6 +170,7 @@ func TestPrune(t *testing.T) {
 	for range 5 {
 		_, _ = s.Record(ctx, Event{Type: "new", Source: SourceJob, Title: "new"})
 	}
+	_ = st.Settle(ctx)
 	n, err := s.Prune(ctx)
 	if err != nil || n != 1 {
 		t.Fatalf("prune = %d, %v", n, err)
@@ -183,6 +189,7 @@ func TestAuditEntriesAreMirrored(t *testing.T) {
 	if err := al.Append(ctx, audit.Entry{Actor: "user", Action: "job.password.reveal", TargetType: "job", TargetID: "j1", Detail: "from 10.0.0.2"}); err != nil {
 		t.Fatal(err)
 	}
+	_ = st.Settle(ctx)
 	pg, _ := s.List(ctx, Filter{Source: SourceAudit})
 	if len(pg.Events) != 1 || pg.Events[0].Title != "Archive password revealed" || pg.Counts.Audit != 1 {
 		t.Fatalf("audit tab = %+v", pg)
@@ -235,6 +242,7 @@ func TestWatcher(t *testing.T) {
 	w.Check(ctx)
 	states[0].QuotaUsed = 95
 	w.Check(ctx)
+	_ = st.Settle(ctx)
 	pg, _ := s.List(ctx, Filter{Limit: 50})
 	var got []string
 	for i := len(pg.Events) - 1; i >= 0; i-- {
@@ -253,4 +261,57 @@ func mustCursor(t *testing.T, c string) int64 {
 		t.Fatal(err)
 	}
 	return n
+}
+
+// Fails if an entry is published or handed to a listener before the batch holding it has
+// committed, if the order differs from the commit order, or if Record waits for the commit.
+func TestRecordAnnouncesAfterCommit(t *testing.T) {
+	ctx := context.Background()
+	s, st := newService(t)
+	p := &pubs{}
+	s.SetPublisher(p)
+	var mu sync.Mutex
+	var heard []int64
+	s.OnRecord(func(e Event) { mu.Lock(); heard = append(heard, e.ID); mu.Unlock() })
+	in, release := make(chan struct{}), make(chan struct{})
+	go func() { _ = st.TxAsync(ctx, func(*sql.Tx) error { close(in); <-release; return nil }) }()
+	<-in // the writer is inside a batch
+	var ids []int64
+	for _, ty := range []string{"a", "b", "c"} {
+		e, err := s.Record(ctx, Event{Type: ty, Source: SourceJob, Title: ty})
+		if err != nil || e.ID == 0 {
+			t.Fatalf("record: %+v, %v", e, err)
+		}
+		ids = append(ids, e.ID)
+	}
+	time.Sleep(60 * time.Millisecond)
+	p.mu.Lock()
+	early := len(p.items)
+	p.mu.Unlock()
+	mu.Lock()
+	early += len(heard)
+	mu.Unlock()
+	if early != 0 {
+		t.Fatalf("%d announcements before the commit", early)
+	}
+	close(release)
+	if err := st.Settle(ctx); err != nil {
+		t.Fatal(err)
+	}
+	p.mu.Lock()
+	defer p.mu.Unlock()
+	mu.Lock()
+	defer mu.Unlock()
+	if len(p.items) != 3 || len(heard) != 3 {
+		t.Fatalf("published %d, heard %d, want 3 each", len(p.items), len(heard))
+	}
+	for i, id := range ids {
+		if p.items[i].ID != id || heard[i] != id || (i > 0 && id <= ids[i-1]) {
+			t.Fatalf("ids %v, published %+v, heard %v", ids, p.items, heard)
+		}
+	}
+	var n int
+	if err := st.Read().QueryRow(`SELECT COUNT(*) FROM activity`).Scan(&n); err != nil || n != 3 {
+		t.Fatalf("stored %d, %v", n, err)
+	}
 }

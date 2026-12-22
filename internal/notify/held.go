@@ -165,11 +165,12 @@ func (d *Dispatcher) flushHeld() {
 	}
 	ctx := context.Background()
 	full := heldMessage(batch, extra)
-	eid := d.logEvent(ctx, full)
-	d.fanOutChannels(ctx, EventJobHeld, full, eid)
-	if d.o.Push != nil {
-		d.fanOutPush(ctx, EventJobHeld, full, eid, func(p PushSub) (Message, bool) { return d.heldFor(ctx, batch, extra, full, p) })
-	}
+	d.logEvent(ctx, full, func(eid int64) {
+		d.fanOutChannels(ctx, EventJobHeld, full, eid)
+		if d.o.Push != nil {
+			d.fanOutPush(ctx, EventJobHeld, full, eid, func(p PushSub) (Message, bool) { return d.heldFor(ctx, batch, extra, full, p) })
+		}
+	})
 }
 
 // heldFor is what one device is told: the whole message when it may know every job in it, the

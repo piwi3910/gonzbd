@@ -196,13 +196,21 @@ ways. The download allowance and the jobs-at-once limit of a user
   goroutine runs the queued writes in one transaction, each in a savepoint so
   a failing write rolls back alone, and commits once with `synchronous=FULL`.
   A caller that must not go on before its write is durable (a submission, a
-  job state move, the destination record, the activity and notification logs
-  whose ids are used next, the plugin `job.added` claim) uses `TxGroup` and
-  returns when its batch has committed; the batch starts at once when someone
+  job state move, the destination record, the plugin `job.added` claim when a
+  plugin is to be called) uses `TxGroup` and returns when its batch has committed; the batch starts at once when someone
   waits, and the writes that arrive during a commit share the next one, so
   jobs that run side by side share an fsync instead of one each. A row nobody
   waits on (a forecast's outcome) uses `TxAsync` and rides the next batch,
   which starts at the latest 50 ms after its first row or at 256 rows. The
+  activity log and the notification event log are such rows too, with their
+  ids taken up front from a counter per table (`TxAsyncID`, seeded at start
+  from the larger of the table's sequence and its highest id; only the main
+  process writes these tables). What the row is about is announced only after
+  its batch has committed: live updates, listeners (notifications, plugins)
+  and the deliveries that refer to the event row run from an after-commit
+  callback (`TxAsyncAfter`), in commit order, on a goroutine of their own, up
+  to about 50 ms after the event. A row whose commit fails is logged and
+  announces nothing (a notification is still sent, without a log row). The
   queue is bounded (1024) and a full queue makes the caller wait. `Store.Close`
   commits what is queued. Only a `TxAsync` row of the last 50 ms can be lost to
   a crash, and nobody was told it was saved. This is not a lazy commit: nothing

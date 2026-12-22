@@ -9,6 +9,7 @@ import (
 
 func quotaTitles(t *testing.T, s *Service) []string {
 	t.Helper()
+	_ = s.st.Settle(context.Background())
 	pg, err := s.List(context.Background(), Filter{Type: "quota.low", Limit: 50})
 	if err != nil {
 		t.Fatal(err)
