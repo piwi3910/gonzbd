@@ -209,7 +209,8 @@ ways. The download allowance and the jobs-at-once limit of a user
   its batch has committed: live updates, listeners (notifications, plugins)
   and the deliveries that refer to the event row run from an after-commit
   callback (`TxAsyncAfter`), in commit order, on a goroutine of their own, up
-  to about 50 ms after the event. A row whose commit fails is logged and
+  to about 50 ms after the event; reading the activity log first commits what is
+  queued, so a read shows what the process recorded before it. A row whose commit fails is logged and
   announces nothing (a notification is still sent, without a log row). The
   queue is bounded (1024) and a full queue makes the caller wait. `Store.Close`
   commits what is queued. Only a `TxAsync` row of the last 50 ms can be lost to

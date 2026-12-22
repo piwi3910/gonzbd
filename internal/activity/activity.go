@@ -164,6 +164,11 @@ func (s *Service) Record(ctx context.Context, e Event) (Event, error) {
 	return e, nil
 }
 
+// catchUp commits the entries still queued, so that a read shows what this
+// process recorded before it (an entry otherwise waits up to the batch
+// interval). Nothing is queued most of the time, and then it commits nothing.
+func (s *Service) catchUp(ctx context.Context) { _ = s.st.Flush(ctx) }
+
 // announce tells live clients and the listeners about an event that is
 // stored. It runs after the commit that holds the event, so nothing is told
 // about a row that could still be lost.
@@ -335,6 +340,7 @@ func ParseCursor(c string) (int64, error) {
 // List returns a page of entries matching f, newest first, with the tab
 // counts of the whole log.
 func (s *Service) List(ctx context.Context, f Filter) (Page, error) {
+	s.catchUp(ctx)
 	limit := f.Limit
 	if limit < 1 {
 		limit = DefaultLimit
@@ -381,6 +387,7 @@ func (s *Service) List(ctx context.Context, f Filter) (Page, error) {
 
 // Counts returns the tab counts.
 func (s *Service) Counts(ctx context.Context) (Counts, error) {
+	s.catchUp(ctx)
 	var c Counts
 	var unread, warn, errN, aud sql.NullInt64
 	err := s.st.Read().QueryRowContext(ctx,
@@ -424,6 +431,7 @@ func (s *Service) MarkRead(ctx context.Context, ids []int64, upTo int64) (change
 
 // LatestID returns the id of the newest entry, 0 for an empty log.
 func (s *Service) LatestID(ctx context.Context) (int64, error) {
+	s.catchUp(ctx)
 	var id sql.NullInt64
 	if err := s.st.Read().QueryRowContext(ctx, `SELECT MAX(id) FROM activity`).Scan(&id); err != nil {
 		return 0, err
