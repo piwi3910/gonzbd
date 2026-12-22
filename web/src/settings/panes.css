@@ -237,8 +237,15 @@
 .gz-set-fixed {
   table-layout: fixed;
 }
-.gz-set-fixed td {
+.gz-set-fixed td,
+.gz-set-fixed th {
+  /* A translation can be longer than English: wrap inside the column. */
+  white-space: normal;
   overflow-wrap: anywhere;
+}
+.gz-set-fixed .gz-right .gz-mono {
+  /* The value has an inline nowrap; "No limit" is longer in some languages. */
+  white-space: normal !important;
 }
 .gz-set-fixed .gz-chip {
   max-width: 100%;
@@ -352,7 +359,9 @@
 .gz-set-table--fixed {
   table-layout: fixed;
 }
-.gz-set-table--fixed td {
+.gz-set-table--fixed td,
+.gz-set-table--fixed th {
+  white-space: normal;
   overflow-wrap: anywhere;
 }
 .gz-set-chips .gz-chip {
@@ -594,4 +603,27 @@
   font-size: 12px;
   color: var(--az-bad-strong);
   overflow-wrap: anywhere;
+}
+
+/* On a phone the settings tables keep their columns readable and scroll
+   sideways inside their box instead of squeezing text over its neighbours;
+   a translation is longer than English (GONZBD-216). */
+@media (max-width: 700px) {
+  .gz-set-box__scroll > table {
+    table-layout: auto;
+    min-width: max-content;
+  }
+}
+
+/* A row whose control does not fit beside its text drops below it on a phone,
+   so a long translation never runs under the control. */
+@media (max-width: 700px) {
+  .gz-settings .az-set-row {
+    flex-wrap: wrap;
+    gap: 10px 24px;
+  }
+  .gz-settings .az-set-row__control {
+    max-width: 100%;
+    min-width: 0;
+  }
 }

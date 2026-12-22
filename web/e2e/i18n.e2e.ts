@@ -1,5 +1,6 @@
 import AxeBuilder from "@axe-core/playwright";
 import { expect, test } from "@playwright/test";
+import { layoutIssues } from "./layout-audit.ts";
 import { mockApi } from "./mock.ts";
 
 // GONZBD-192: the interface follows the browser's language, or the person's
@@ -100,5 +101,155 @@ test.describe("browser in English", () => {
     ).toBe("nl");
     await page.reload();
     await expect(page.getByLabel("Taal")).toBeVisible();
+  });
+});
+
+// GONZBD-216: every page in each of the added languages, at the desktop and the
+// phone width, without text that is cut off, text over other text or a page
+// wider than the screen, and without a font loaded from the network. The
+// browser's language picks the interface (the stored choice is "auto").
+
+const LANGUAGES_UNDER_TEST = [
+  "de",
+  "fr",
+  "es",
+  "it",
+  "pt-BR",
+  "pl",
+  "sv",
+  "cs",
+  "zh-CN",
+  "ja",
+  "ru",
+];
+
+const PAGES = [
+  "#/dashboard",
+  "#/queue",
+  "#/job/1",
+  "#/job/9",
+  "#/add",
+  "#/history",
+  "#/servers",
+  "#/statistics",
+  "#/scheduler",
+  "#/diagnostics",
+  "#/activity",
+  "#/settings",
+  "#/settings/storage",
+  "#/settings/pp",
+  "#/settings/backup",
+  "#/settings/general",
+  "#/settings/network",
+  "#/settings/appearance",
+  "#/settings/about",
+  "#/settings/downloads",
+  "#/settings/watch",
+  "#/settings/sorting",
+  "#/search",
+  "#/settings/indexers",
+  "#/settings/plugins",
+  "#/settings/rss",
+  "#/settings/users",
+  "#/settings/webhooks",
+  "#/settings/app",
+  "#/settings/metrics",
+  "#/settings/notifications",
+  "#/import",
+  "#/customize",
+];
+
+for (const lang of LANGUAGES_UNDER_TEST) {
+  test.describe(`layout in ${lang}`, () => {
+    test.use({ locale: lang });
+    for (const [width, height] of [
+      [1440, 900],
+      [390, 844],
+    ] as const) {
+      test(`every page at ${width}px has no cut-off or overlapping text`, async ({
+        page,
+      }) => {
+        test.setTimeout(180_000);
+        const hosts = new Set<string>();
+        page.on("request", (r) => hosts.add(new URL(r.url()).host));
+        await page.setViewportSize({ width, height });
+        await mockApi(page);
+        const problems: string[] = [];
+        for (const hash of PAGES) {
+          await page.goto("/" + hash);
+          await expect(page.locator("html")).toHaveAttribute("lang", lang);
+          await page.waitForTimeout(600);
+          await page.evaluate(() => document.fonts.ready);
+          for (const i of await layoutIssues(page))
+            problems.push(`${hash} ${i.kind}: ${i.where} | ${i.text}`);
+        }
+        // The command palette and the shortcuts sheet are dialogs of their own.
+        await page.goto("/#/dashboard");
+        await page.waitForTimeout(400);
+        await page.keyboard.press("Control+k");
+        await expect(page.getByRole("dialog")).toBeVisible();
+        for (const i of await layoutIssues(page))
+          problems.push(`palette ${i.kind}: ${i.where} | ${i.text}`);
+        expect(problems).toEqual([]);
+        // No font (or anything else) comes from outside the app.
+        expect([...hosts]).toEqual([
+          "127.0.0.1:" + (process.env.PW_PORT ?? 4173),
+        ]);
+      });
+    }
+
+    test("uses a system font stack that covers the script", async ({
+      page,
+    }) => {
+      await mockApi(page);
+      await page.goto("/#/queue");
+      const family = await page.evaluate(
+        () => getComputedStyle(document.body).fontFamily,
+      );
+      if (lang === "ja")
+        expect(family).toMatch(/Hiragino|Yu Gothic|Noto Sans CJK JP/);
+      if (lang === "zh-CN")
+        expect(family).toMatch(/PingFang SC|Microsoft YaHei|Noto Sans CJK SC/);
+      // Every language has the generic fallbacks the platform fills with its own fonts.
+      expect(family).toMatch(/system-ui/);
+      // A character of the language is drawn from a real font, not left as a box.
+      const covered = await page.evaluate(
+        (sample) =>
+          document.fonts.check(
+            "16px " + getComputedStyle(document.body).fontFamily,
+            sample,
+          ),
+        { ja: "日本語", "zh-CN": "简体中文", ru: "Русский" }[lang] ?? "Aa",
+      );
+      expect(covered).toBe(true);
+    });
+  });
+}
+
+test.describe("language picker", () => {
+  test("marks the added languages as machine drafts and lists them in their own names", async ({
+    page,
+  }) => {
+    await mockApi(page);
+    await page.goto("/#/settings/general");
+    const picker = page.getByLabel("Language", { exact: true });
+    await expect(picker).toBeVisible();
+    const labels = await picker.locator("option").allTextContents();
+    expect(labels).toContain("English");
+    expect(labels).toContain("Nederlands");
+    for (const name of [
+      "Deutsch",
+      "Français",
+      "Español",
+      "Italiano",
+      "Português (Brasil)",
+      "Polski",
+      "Svenska",
+      "Čeština",
+      "简体中文",
+      "日本語",
+      "Русский",
+    ])
+      expect(labels).toContain(`${name} (machine draft)`);
   });
 });
