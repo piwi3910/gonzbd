@@ -359,7 +359,9 @@ plugin's log.
 `job.added` runs once for each job, when the job starts, on that job's own task:
 a plugin that takes its whole time limit delays only that job's start. gonzbd
 records that the hook ran, so it never runs again for the same job, not even
-after a restart. `postprocess.before_publish` runs
+after a restart (the record is committed before the plugin is called, so a crash
+after the call does not repeat it; with no plugin subscribed it is written lazily).
+`postprocess.before_publish` runs
 inside the finalize step, once the output is staged: the plugins see the job and, with the `files`
 capability, the staged files; the output is published from the job and the staged tree as the plugins
 left them.
