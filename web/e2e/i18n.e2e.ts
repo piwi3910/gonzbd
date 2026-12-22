@@ -169,7 +169,9 @@ for (const lang of LANGUAGES_UNDER_TEST) {
       test(`every page at ${width}px has no cut-off or overlapping text`, async ({
         page,
       }) => {
-        test.setTimeout(180_000);
+        // 33 pages each: the wait per page is short so these tests do not starve
+        // the 30 s tests that share the CI shard's CPUs.
+        test.setTimeout(240_000);
         const hosts = new Set<string>();
         page.on("request", (r) => hosts.add(new URL(r.url()).host));
         await page.setViewportSize({ width, height });
@@ -178,7 +180,7 @@ for (const lang of LANGUAGES_UNDER_TEST) {
         for (const hash of PAGES) {
           await page.goto("/" + hash);
           await expect(page.locator("html")).toHaveAttribute("lang", lang);
-          await page.waitForTimeout(600);
+          await page.waitForTimeout(250);
           await page.evaluate(() => document.fonts.ready);
           for (const i of await layoutIssues(page))
             problems.push(`${hash} ${i.kind}: ${i.where} | ${i.text}`);
