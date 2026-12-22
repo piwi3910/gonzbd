@@ -299,6 +299,7 @@ func (r *jobRun) writerLoop(q <-chan chunk) {
 			t0 := e.st.start()
 			w.s.file.writes.Add(1) // before the write, so an fsync cannot miss it
 			_, err = w.s.file.w.WriteAt(p, c.off)
+			w.s.file.wdone.Add(1)
 			if !e.st.off {
 				e.st.writeHist.Observe(time.Since(t0))
 				if err == nil {

@@ -303,3 +303,40 @@ func TestSyncClosedRefusesAFreshFile(t *testing.T) {
 		t.Error("the file was not fsynced")
 	}
 }
+
+// TestObserveOwnedSkipsTheMarginButNotTheStamp: a file written a moment ago is
+// remembered when its owner vouches for it, and still refused when the stamp
+// moved during the fsync. Fails if ObserveOwned applies the margin, or if
+// Commit stops comparing the stamp for an owned file. Observe keeps the margin
+// for every other file (TestDurableNeedsAnOldEnoughFile).
+func TestObserveOwnedSkipsTheMarginButNotTheStamp(t *testing.T) {
+	root := durableTree(t)
+	p := filepath.Join(root, "a.bin")
+	now := time.Now()
+	if err := os.Chtimes(p, now, now); err != nil {
+		t.Fatal(err)
+	}
+	f, err := os.OpenFile(p, os.O_RDWR, 0) //nolint:gosec // test
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer func() { _ = f.Close() }()
+	d := NewDurableSet()
+	o := d.ObserveOwned(f)
+	if err := f.Sync(); err != nil {
+		t.Fatal(err)
+	}
+	d.Commit(f, o)
+	if d.Len() != 1 {
+		t.Fatal("an owned file written a moment ago was not remembered")
+	}
+	d2 := NewDurableSet()
+	o = d2.ObserveOwned(f)
+	if _, err := f.WriteAt([]byte("more"), 0); err != nil {
+		t.Fatal(err)
+	}
+	d2.Commit(f, o)
+	if d2.Len() != 0 {
+		t.Fatal("an owned file that changed during the fsync was remembered")
+	}
+}

@@ -68,6 +68,24 @@ func (d *DurableSet) Observe(f *os.File) Observation {
 	return observe(fi, time.Now())
 }
 
+// ObserveOwned is Observe for a file whose only writer the caller controls and
+// has stopped for the length of the fsync: it skips the margin. The caller
+// proves two things itself, which the margin otherwise stands in for: no write
+// was in flight when it observed, and none began before Commit (the engine's
+// write counters, see engine.fileState.observe). The stamp (size, modification
+// time, identity, mode, owner) still has to match at Commit and at publish.
+func (d *DurableSet) ObserveOwned(f *os.File) Observation {
+	if d == nil || f == nil {
+		return Observation{}
+	}
+	fi, err := f.Stat()
+	if err != nil || !fi.Mode().IsRegular() {
+		return Observation{}
+	}
+	key, st, ok := stampOf(fi)
+	return Observation{ok: ok, key: key, st: st}
+}
+
 func observe(fi fs.FileInfo, now time.Time) Observation {
 	if !fi.Mode().IsRegular() || now.Sub(fi.ModTime()) < durableMargin {
 		return Observation{}

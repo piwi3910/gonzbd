@@ -321,11 +321,16 @@ func (r *Repo) HistoryDetails(ctx context.Context, states map[string]State) (map
 // RecordMissing stores, per server, how many of the job's total articles it
 // reported missing. Servers are named from the servers table. Only the main
 // process calls it. A job with no missing articles stores nothing.
+//
+// The commit is lazy (store.TxLazy): the engine calls it between the last
+// article and the final flush, where a log fsync would delay the flush. A lost
+// row costs the per-server counts of one job's failure report; the next
+// ordinary commit makes it durable.
 func (r *Repo) RecordMissing(ctx context.Context, jobID string, total int, byServer map[string]int) error {
 	if len(byServer) == 0 {
 		return nil
 	}
-	return r.s.Tx(ctx, func(tx *sql.Tx) error {
+	return r.s.TxLazy(ctx, func(tx *sql.Tx) error {
 		for sid, n := range byServer {
 			if _, err := tx.ExecContext(ctx,
 				`INSERT INTO job_missing(job_id, server_id, server_name, missing, total)

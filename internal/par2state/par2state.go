@@ -83,7 +83,17 @@ func (r *Repo) Save(ctx context.Context, jobID string, s State) error {
 	} else {
 		r.TakeInline(jobID) // a newer state without a report replaces an older one with it
 	}
-	return r.st.Tx(ctx, func(tx *sql.Tx) error {
+	// A healthy state is the hint that lets the verify stage skip the full
+	// verify, and the engine saves it between the last article and the final
+	// flush: it commits lazily (store.TxLazy) so that step does not wait for a
+	// log fsync. A lost row reads as no state, which means a full verify. Any
+	// other state stays an ordinary commit: a lost one could leave an older
+	// healthy row of an earlier attempt in force.
+	write := r.st.Tx
+	if s.Healthy() {
+		write = r.st.TxLazy
+	}
+	return write(ctx, func(tx *sql.Tx) error {
 		_, err := tx.ExecContext(ctx, `INSERT INTO job_par2(job_id, has_par2, inline_complete, total_blocks, bad_blocks, recovery_available, recovery_fetched, updated_at)
 VALUES (?, ?, ?, ?, ?, ?, ?, ?)
 ON CONFLICT(job_id) DO UPDATE SET has_par2 = excluded.has_par2, inline_complete = excluded.inline_complete,
