@@ -1,5 +1,5 @@
 page: zfs-v0.15.md
 title: Earlier set on the same ZFS server (gonzbd 0.15.0): gonzbd, SABnzbd and NZBGet
 notes: zfs-v0.15-notes.md
-intro: This is the 0.15.0 result set (commit 1c560b6) of the ZFS server, kept so that the main report in [README.md](README.md), measured at release 0.16.0, can show the change per scenario. The machine and storage are the same: the data directories are on a ZFS dataset on a pool of spinning disks, so the time to get the data onto the disk is part of what is measured; read the durable time (`durable_seconds`) rather than the time a client reports done. The scenario slow-storage is not in this set: its throttle works on a block device and does not apply to a ZFS pool.
+intro: This is the 0.15.0 result set (commit 1c560b6) of the ZFS server, kept so that the 0.16.0 set in [zfs-v0.16.md](zfs-v0.16.md) can show the change per scenario. The machine and storage are the same: the data directories are on a ZFS dataset on a pool of spinning disks, so the time to get the data onto the disk is part of what is measured; read the durable time (`durable_seconds`) rather than the time a client reports done. The scenario slow-storage is not in this set: its throttle works on a block device and does not apply to a ZFS pool.
 omit: slow-storage
