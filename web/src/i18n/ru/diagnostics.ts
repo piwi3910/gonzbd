@@ -1,0 +1,200 @@
+import type { diagnostics } from "../en/diagnostics.ts";
+
+// Russian. Typed against the English keys: a key missing here fails tsc.
+export const ruDiagnostics = {
+  "diagnostics.page.eyebrow": "Система",
+  "diagnostics.page.title": "Диагностика",
+  "diagnostics.page.sub":
+    "Данные в реальном времени о том, на что уходит время. Значения измерены; неизвестные показаны как —",
+  "diagnostics.page.window.aria": "Окно",
+  "diagnostics.page.grafana": "Открыть в Grafana",
+  "diagnostics.page.grafana.none":
+    "Адрес Grafana не задан. Добавьте его в разделе «Настройки», «Метрики».",
+  "diagnostics.page.bundle": "Скачать пакет для поддержки",
+  "diagnostics.page.run": "Запустить тест",
+  "diagnostics.page.loadError": "Не удалось загрузить измерения",
+  "diagnostics.page.loading": "Загрузка измерений…",
+  "diagnostics.hooks.loadError": "Не удалось загрузить",
+  "diagnostics.useMetrics.loadError": "Не удалось загрузить метрики",
+  "diagnostics.verdict.error": "Не удалось определить вероятное ограничение",
+  "diagnostics.verdict.working": "Определение вероятного ограничения…",
+  "diagnostics.verdict.show": "Показать данные",
+  "diagnostics.verdict.hide": "Скрыть данные",
+  "diagnostics.verdict.evidence": "Данные",
+  "diagnostics.verdict.evidence.aria": "Данные, на которых основан вывод",
+  "diagnostics.verdict.samples":
+    "Замеров в окне: {samples} · уверенность: {label} ({percent}%)",
+  "diagnostics.score.provider": "Провайдер",
+  "diagnostics.score.decode": "Декодирование",
+  "diagnostics.score.disk": "Диск",
+  "diagnostics.score.memory": "Память",
+  "diagnostics.pipeline.title": "Конвейер",
+  "diagnostics.pipeline.sub":
+    "Пропускная способность каждого этапа и его загрузка; темп задаёт самый загруженный этап",
+  "diagnostics.pipeline.network": "Сеть",
+  "diagnostics.pipeline.network.sub":
+    "соединений: {conns} · глубина {depth} · в работе {inFlight}",
+  "diagnostics.pipeline.network.meter": "Использовано мощности провайдера",
+  "diagnostics.pipeline.decode": "Декодирование yEnc",
+  "diagnostics.pipeline.decode.sub": "{perSec} статей/с · ядер: {cores}",
+  "diagnostics.pipeline.decode.meter": "ЦП декодирования",
+  "diagnostics.pipeline.buffers": "Буферы",
+  "diagnostics.pipeline.buffers.sub":
+    "из бюджета {budget} · пик очереди {peak}",
+  "diagnostics.pipeline.buffers.meter": "Бюджет памяти",
+  "diagnostics.pipeline.budget.fixed":
+    "Фиксированный бюджет {budget}, задан через memory_budget. Сам по себе не меняется.",
+  "diagnostics.pipeline.budget.floor":
+    "Автоматический бюджет {budget}, это его минимум: запросам в работе нужно {wanted}. {limit}",
+  "diagnostics.pipeline.budget.fit":
+    "Автоматический бюджет {budget}, подобранный под запросы в работе ({wanted}: соединения × глубина конвейера × размер статьи), не более {max}. {limit}",
+  "diagnostics.pipeline.budget.ceiling":
+    "Автоматический бюджет достиг потолка {max}: запросам в работе нужно {wanted}. Увеличьте память контейнера или задайте memory_budget. {limit}",
+  "diagnostics.pipeline.budget.limit":
+    "Лимит памяти {limit}; потолок составляет его четверть.",
+  "diagnostics.pipeline.budget.limitUnknown":
+    "Лимит памяти неизвестен, поэтому потолок равен 1 ГиБ.",
+  "diagnostics.pipeline.write": "Запись",
+  "diagnostics.pipeline.write.sub":
+    "очередь {queue} · запись {latency} · отставание {backlog}",
+  "diagnostics.pipeline.write.meter": "Отставание записи",
+  "diagnostics.process.title": "Процесс",
+  "diagnostics.process.cpu": "ЦП · gonzbd",
+  "diagnostics.process.workers": "ЦП · обработчики (par2, unrar)",
+  "diagnostics.process.cores": "{used} из {limit} ядер",
+  "diagnostics.process.memoryContainer": "Память · контейнер",
+  "diagnostics.process.memoryProcess": "Память · процесс",
+  "diagnostics.process.noLimit": "(лимита контейнера нет)",
+  "diagnostics.process.noCgroup": "(нет cgroup v2)",
+  "diagnostics.process.throttled": "Ограничение ЦП",
+  "diagnostics.process.throttled.na": "недоступно (нет cgroup v2)",
+  "diagnostics.process.inWindow": "{time} в окне",
+  "diagnostics.process.heap": "Куча Go",
+  "diagnostics.process.goroutines": "Горутины",
+  "diagnostics.process.checkpoint": "Задержка контрольной точки",
+  "diagnostics.process.uptime": "Время работы",
+  "diagnostics.resources.title": "Ресурсы во времени",
+  "diagnostics.resources.sub": "% от лимита, последние {window}",
+  "diagnostics.resources.chart":
+    "Использование ресурсов в процентах от лимита, последние {window}",
+  "diagnostics.resources.hours": "{n} ч",
+  "diagnostics.resources.minutes": "{n} мин",
+  "diagnostics.resources.noMemory":
+    "Память не показана: у контейнера нет лимита памяти.",
+  "diagnostics.resources.empty": "Замеров пока нет.",
+  "diagnostics.resources.loading": "Загрузка графика…",
+  "diagnostics.connections.title": "Соединения по серверам",
+  "diagnostics.connections.sub": "активные / простаивающие / потолок",
+  "diagnostics.connections.none": "Серверы ещё не настроены.",
+  "diagnostics.connections.aria": "Измерения соединений по серверам",
+  "diagnostics.connections.disabled": "выключен",
+  "diagnostics.connections.col.server": "Сервер",
+  "diagnostics.connections.col.conns": "Соед.",
+  "diagnostics.connections.col.depth": "Глубина",
+  "diagnostics.connections.col.inFlight": "В работе",
+  "diagnostics.connections.col.latency": "Задержка",
+  "diagnostics.connections.col.p95": "p95",
+  "diagnostics.connections.col.reqs": "Запр./с",
+  "diagnostics.connections.col.errors": "Ошибки",
+  "diagnostics.connections.col.missing": "Отсутствуют",
+  "diagnostics.api.title": "API под нагрузкой",
+  "diagnostics.api.aria": "Время ответа API",
+  "diagnostics.api.col.class": "Класс",
+  "diagnostics.api.col.requests": "Запросы",
+  "diagnostics.api.col.mean": "Среднее",
+  "diagnostics.api.events": "Поток событий",
+  "diagnostics.api.events.live": "активен",
+  "diagnostics.api.events.idle": "простаивает",
+  "diagnostics.api.freshness": "актуальность {delay}",
+  "diagnostics.api.freshness.under": "< 1 с",
+  "diagnostics.stages.title": "Этапы постобработки",
+  "diagnostics.stages.last":
+    "{days, plural, one {Последний день} few {Последние # дня} many {Последние # дней} other {Последние # дня}}",
+  "diagnostics.stages.since": "С запуска gonzbd",
+  "diagnostics.stages.none":
+    "Постобработка не выполнялась за {days, plural, one {последний день} few {последние # дня} many {последние # дней} other {последние # дня}}.",
+  "diagnostics.stages.noneSince":
+    "С запуска gonzbd постобработка не выполнялась.",
+  "diagnostics.stages.runs":
+    "{name} · {runs, plural, one {# запуск} few {# запуска} many {# запусков} other {# запуска}}",
+  "diagnostics.stages.runsFailed":
+    "{name} · {runs, plural, one {# запуск} few {# запуска} many {# запусков} other {# запуска}}, с ошибкой: {failed}",
+  "diagnostics.stages.copies":
+    "{name} · копирований между устройствами: {count}",
+  "diagnostics.stages.mean": "в среднем {time}",
+  "diagnostics.benchmark.title": "Тест производительности",
+  "diagnostics.benchmark.sub":
+    "Разделяет ограничения провайдера, декодирования и диска с помощью синтетической нагрузки",
+  "diagnostics.benchmark.running": "Выполняется",
+  "diagnostics.benchmark.lastRun": "Последний запуск: {when}",
+  "diagnostics.benchmark.neverRun": "Не запускался",
+  "diagnostics.benchmark.unavailable":
+    "Диагностический тест недоступен в этой сборке.",
+  "diagnostics.benchmark.intro":
+    "Измеряет, что ограничивает загрузки: сеть, декодер или диск. Может ненадолго занять канал и ЦП.",
+  "diagnostics.benchmark.runningNote":
+    "Тест выполняется. Это займёт немного времени.",
+  "diagnostics.benchmark.failed": "Тест не удался.",
+  "diagnostics.benchmark.failedWith": "Тест не удался: {error}",
+  "diagnostics.benchmark.mostLikely": "Наиболее вероятное ограничение:",
+  "diagnostics.benchmark.confidence": "(уверенность {value})",
+  "diagnostics.benchmark.uncertainty": "Неопределённость:",
+  "diagnostics.benchmark.evidence": "Данные теста ({count})",
+  "diagnostics.benchmark.evidence.aria": "Данные теста",
+  "diagnostics.benchmark.nextRun": "Следующий запуск",
+  "diagnostics.benchmark.run": "Запустить тест",
+  "diagnostics.benchmark.runningButton": "Тест выполняется…",
+  "diagnostics.benchmark.took": "{n} с",
+  "diagnostics.benchmark.provider.one":
+    "Провайдер ({name}, соединений: {conns})",
+  "diagnostics.benchmark.provider.many":
+    "Провайдер (серверов: {count}, соединений: {conns})",
+  "diagnostics.benchmark.decode": "Декодирование, ядер: {cores}",
+  "diagnostics.benchmark.diskWrite": "Запись на диск",
+  "diagnostics.benchmark.diskWriteIn": "Запись на диск, {dir}",
+  "diagnostics.benchmark.repair": "Восстановление par2, {gb} ГБ",
+  "diagnostics.benchmark.mode.full": "Полный: провайдер, декодирование, диск",
+  "diagnostics.benchmark.mode.full.cost":
+    "Использует ваши соединения, ненадолго все ядра и записывает до 64 МБ. Называет ограничение.",
+  "diagnostics.benchmark.mode.provider": "Только провайдер",
+  "diagnostics.benchmark.mode.provider.cost":
+    "Сетевая часть полного запуска: тот же канал и те же соединения, без дополнительной нагрузки на ЦП и диск.",
+  "diagnostics.benchmark.mode.disk": "Только диск",
+  "diagnostics.benchmark.mode.disk.cost":
+    "Записывает и синхронизирует до 64 МБ в папке незавершённых загрузок. Без сети.",
+  "diagnostics.benchmark.mode.repair": "Восстановление par2, 1 ГБ",
+  "diagnostics.benchmark.mode.repair.cost":
+    "Без сети. Записывает около 2,5 ГБ в папке незавершённых загрузок и до завершения занимает половину ядер.",
+  "diagnostics.model.secs.s": "{s} с",
+  "diagnostics.model.secs.hm": "{h} ч {m} мин",
+  "diagnostics.model.secs.ms": "{m} мин {s} с",
+  "diagnostics.model.uptime.dh": "{d} дн. {h} ч",
+  "diagnostics.model.uptime.hm": "{h} ч {m} мин",
+  "diagnostics.model.uptime.m": "{m} мин",
+  "diagnostics.model.api.native": "Собственный API",
+  "diagnostics.model.api.sabnzbd": "SABnzbd API",
+  "diagnostics.model.api.ui": "Веб-интерфейс",
+  "diagnostics.model.api.health": "Проверки состояния",
+  "diagnostics.model.api.metrics": "Сбор метрик",
+  "diagnostics.model.stage.download": "Загрузка",
+  "diagnostics.model.stage.verify": "Проверка",
+  "diagnostics.model.stage.repair": "Восстановление",
+  "diagnostics.model.stage.extract": "Распаковка",
+  "diagnostics.model.stage.finalize": "Завершение",
+  "diagnostics.model.line.cpu": "ЦП gonzbd",
+  "diagnostics.model.line.workers": "ЦП обработчиков",
+  "diagnostics.model.line.memory": "Память",
+  "diagnostics.model.cause.provider": "Пропускная способность провайдера",
+  "diagnostics.model.cause.decode": "ЦП декодирования",
+  "diagnostics.model.cause.disk": "Запись на диск",
+  "diagnostics.model.cause.memory": "Память",
+  "diagnostics.model.cause.idle": "Нет, простой",
+  "diagnostics.model.cause.none": "Нет единственного ограничения",
+  "diagnostics.model.ago.now": "только что",
+  "diagnostics.model.ago.minutes":
+    "{n, plural, one {# минуту назад} few {# минуты назад} many {# минут назад} other {# минуты назад}}",
+  "diagnostics.model.ago.hours":
+    "{n, plural, one {# час назад} few {# часа назад} many {# часов назад} other {# часа назад}}",
+  "diagnostics.model.ago.days":
+    "{n, plural, one {# день назад} few {# дня назад} many {# дней назад} other {# дня назад}}",
+} satisfies Record<keyof typeof diagnostics, string>;

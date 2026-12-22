@@ -1,0 +1,211 @@
+import type { pluginManager } from "../en/pluginManager.ts";
+
+// Swedish. Typed against the English keys: a key missing here fails tsc.
+export const svPluginManager = {
+  "settings.panes.plugins": "Tillägg",
+  "settings.pluginMgr.what": "tilläggen",
+  "settings.pluginMgr.title": "Tillägg",
+  "settings.pluginMgr.sub":
+    "Små program som gonzbd anropar vid bestämda punkter i ett jobbs liv. Ett tillägg gör ingenting förrän du aktiverar det, och då bara det du godkänt.",
+  "settings.pluginMgr.install": "Installera tillägg",
+  "settings.pluginMgr.keys": "Betrodda nycklar",
+  "settings.pluginMgr.rescan": "Sök igenom mappen igen",
+  "settings.pluginMgr.empty":
+    "Inga tillägg ännu. Installera ett från en fil, en katalog eller adressen till ett fjärrtillägg.",
+  "settings.pluginMgr.col.plugin": "Tillägg",
+  "settings.pluginMgr.col.kind": "Typ",
+  "settings.pluginMgr.col.state": "Tillstånd",
+  "settings.pluginMgr.col.source": "Källa",
+  "settings.pluginMgr.col.on": "På",
+  "settings.pluginMgr.col.actions": "Åtgärder",
+  "settings.pluginMgr.details.aria": "Detaljer om {name}",
+  "settings.pluginMgr.enable.aria": "Aktivera {name}",
+  "settings.pluginMgr.failed": "{name} kunde inte ändras",
+  "settings.pluginMgr.kind.js": "JavaScript",
+  "settings.pluginMgr.kind.wasm": "WebAssembly",
+  "settings.pluginMgr.kind.remote": "Fjärr",
+  "settings.pluginMgr.state.enabled": "Körs",
+  "settings.pluginMgr.state.disabled": "Av",
+  "settings.pluginMgr.state.unusable": "Oanvändbart",
+  "settings.pluginMgr.state.switchedOff": "Avslaget",
+  "settings.pluginMgr.state.needsApproval": "Kräver godkännande",
+  "settings.pluginMgr.source.manual": "Tillagt manuellt",
+  "settings.pluginMgr.source.file": "Fil",
+  "settings.pluginMgr.source.catalogue": "Katalog",
+  "settings.pluginMgr.source.url": "Adress",
+  "settings.pluginMgr.sig.valid": "Signerat av {signer}",
+  "settings.pluginMgr.sig.validAnon": "Signerat",
+  "settings.pluginMgr.sig.unsigned": "Osignerat",
+  "settings.pluginMgr.sig.unknown_key": "Okänd nyckel",
+  "settings.pluginMgr.sig.manual": "Inte kontrollerat",
+  "settings.pluginMgr.cap.events": "Ta emot händelser",
+  "settings.pluginMgr.cap.events.hint":
+    "Får veta när de hooks det prenumererar på inträffar.",
+  "settings.pluginMgr.cap.job.read": "Läsa jobb",
+  "settings.pluginMgr.cap.job.read.hint":
+    "Ser ett jobbs namn, kategori, tillstånd, prioritet och storlek. Aldrig dess NZB, lösenord eller den fullständiga adress det kom från: bara värden det hämtades från och NZB-filens metataggar, utan lösenord, när det ber om dem.",
+  "settings.pluginMgr.cap.job.write": "Ändra jobb",
+  "settings.pluginMgr.cap.job.write.hint":
+    "Kan byta namn på ett jobb, flytta det till en annan kategori, ändra dess prioritet, hålla tillbaka det eller låta det misslyckas.",
+  "settings.pluginMgr.cap.http": "Nå andra servrar",
+  "settings.pluginMgr.cap.http.hint":
+    "Gör webbförfrågningar till värdarna som listas nedan, och bara dem. Det kan skicka ett jobbs namn och kategori till dem.",
+  "settings.pluginMgr.cap.kv": "Behålla egna data",
+  "settings.pluginMgr.cap.kv.hint":
+    "Ett litet eget lager: högst 256 nycklar och 1 MiB.",
+  "settings.pluginMgr.cap.files":
+    "Lista och ta bort filer i ett jobbs resultat",
+  "settings.pluginMgr.cap.files.hint":
+    "Strax innan ett jobbs resultat publiceras ser det filerna i det och kan ta bort några av dem. Bara i jobbets egen resultatmapp, aldrig de nedladdade filerna och aldrig något utanför den.",
+  "settings.pluginMgr.cap.log": "Skriva till sin logg",
+  "settings.pluginMgr.cap.log.hint": "Rader som visas på dess sida, högst 200.",
+  "settings.pluginMgr.detail.about": "Om {name}",
+  "settings.pluginMgr.detail.asks": "Vad det får göra",
+  "settings.pluginMgr.detail.source": "Varifrån det kom",
+  "settings.pluginMgr.detail.usage": "Resursanvändning",
+  "settings.pluginMgr.detail.log": "Logg",
+  "settings.pluginMgr.detail.noDescription": "Ingen beskrivning.",
+  "settings.pluginMgr.detail.id": "Id",
+  "settings.pluginMgr.detail.version": "Version",
+  "settings.pluginMgr.detail.kind": "Typ",
+  "settings.pluginMgr.detail.entry": "Händelser går till",
+  "settings.pluginMgr.detail.limits": "Gränser per anrop",
+  "settings.pluginMgr.detail.limits.value": "{ms} ms, {mb} MB",
+  "settings.pluginMgr.detail.lastCall": "Senaste anrop",
+  "settings.pluginMgr.detail.never": "Aldrig",
+  "settings.pluginMgr.detail.reason": "Varför det är av",
+  "settings.pluginMgr.detail.error": "Varför det inte kan användas",
+  "settings.pluginMgr.detail.lastError": "Senaste fel",
+  "settings.pluginMgr.detail.key": "Autentiseringsuppgifter",
+  "settings.pluginMgr.detail.key.value": "Nyckel {prefix}…",
+  "settings.pluginMgr.detail.noKey":
+    "Inga ännu: de skapas när tillägget aktiveras.",
+  "settings.pluginMgr.detail.installedFrom":
+    "Installerat från {source}, version {version}",
+  "settings.pluginMgr.detail.signature": "Signatur",
+  "settings.pluginMgr.detail.checksum": "SHA-256",
+  "settings.pluginMgr.detail.handPlaced":
+    "Det här tillägget lades i tilläggsmappen manuellt. gonzbd har ingen uppgift om varifrån det kom och kontrollerade ingen signatur.",
+  "settings.pluginMgr.detail.moreAsked":
+    "Dess filer ber nu om mer än du godkänt: {what}. Godkänn det när du aktiverar tillägget.",
+  "settings.pluginMgr.close": "Stäng",
+  "settings.pluginMgr.stats.calls": "Anrop",
+  "settings.pluginMgr.stats.failures": "Misslyckade",
+  "settings.pluginMgr.stats.time": "Förbrukad tid",
+  "settings.pluginMgr.stats.longest": "Längsta anrop",
+  "settings.pluginMgr.stats.memory": "Minne, högst",
+  "settings.pluginMgr.stats.memoryRemote":
+    "Mäts inte: det körs i en egen process",
+  "settings.pluginMgr.stats.storage": "Lagring",
+  "settings.pluginMgr.stats.storage.value":
+    "{total} ({kv} i dess lager, {files} i filer)",
+  "settings.pluginMgr.stats.ms": "{n} ms",
+  "settings.pluginMgr.log.refresh": "Uppdatera",
+  "settings.pluginMgr.log.empty": "Inget loggat ännu.",
+  "settings.pluginMgr.log.host": "gonzbd",
+  "settings.pluginMgr.log.plugin": "tillägg",
+  "settings.pluginMgr.action.enable": "Aktivera",
+  "settings.pluginMgr.action.disable": "Inaktivera",
+  "settings.pluginMgr.action.update": "Uppdatera",
+  "settings.pluginMgr.action.remove": "Ta bort",
+  "settings.pluginMgr.action.newKey": "Nya autentiseringsuppgifter",
+  "settings.pluginMgr.enabled": "{name} körs",
+  "settings.pluginMgr.disabled": "{name} är av",
+  "settings.pluginMgr.removed": "{name} togs bort",
+  "settings.pluginMgr.installed": "{name} {version} installerades",
+  "settings.pluginMgr.installedNotEnabled":
+    "{name} installerades men kunde inte slås på: {why}",
+  "settings.pluginMgr.upToDate": "{name} är uppdaterat",
+  "settings.pluginMgr.updateFailed": "{name} kunde inte uppdateras",
+  "settings.pluginMgr.remove.title": "Ta bort {name}?",
+  "settings.pluginMgr.remove.body":
+    "Det här raderar tilläggets filer och allt gonzbd sparat för det: dess data, tillstånd och autentiseringsuppgifter. Det går inte att ångra. Jobb berörs inte.",
+  "settings.pluginMgr.remove.confirm": "Ta bort tillägg och data",
+  "settings.pluginMgr.install.title": "Installera ett tillägg",
+  "settings.pluginMgr.install.sub":
+    "Inget installeras ännu: du ser först vad tillägget ber om.",
+  "settings.pluginMgr.install.tab.file": "Från en fil",
+  "settings.pluginMgr.install.tab.catalogue": "Från en katalog",
+  "settings.pluginMgr.install.tab.url": "Fjärrtillägg",
+  "settings.pluginMgr.install.file": "Tilläggspaket",
+  "settings.pluginMgr.install.file.hint":
+    "En .zip- eller .tar.gz-fil på högst 32 MiB.",
+  "settings.pluginMgr.install.sigFile": "Signaturfil (valfri)",
+  "settings.pluginMgr.install.sigFile.hint":
+    "Paketets .sig-fil, om upphovspersonen gett dig en.",
+  "settings.pluginMgr.install.chooseFile": "Välj ett paket först.",
+  "settings.pluginMgr.install.check": "Kontrollera paketet",
+  "settings.pluginMgr.install.checking": "Kontrollerar…",
+  "settings.pluginMgr.install.catalogueUrl": "Katalogadress",
+  "settings.pluginMgr.install.catalogueUrl.hint":
+    "Adressen till en JSON-katalog över tillägg.",
+  "settings.pluginMgr.install.load": "Läs in katalog",
+  "settings.pluginMgr.install.catalogue.empty":
+    "Katalogen listar inga tillägg.",
+  "settings.pluginMgr.install.catalogue.signed": "Signerat",
+  "settings.pluginMgr.install.catalogue.unsigned": "Osignerat",
+  "settings.pluginMgr.install.catalogue.installed": "Installerat: {version}",
+  "settings.pluginMgr.install.catalogue.update": "Uppdatera till {version}",
+  "settings.pluginMgr.install.catalogue.pick": "Installera {version}",
+  "settings.pluginMgr.install.catalogue.aria": "Tillägg i katalogen",
+  "settings.pluginMgr.install.url": "Manifestets adress",
+  "settings.pluginMgr.install.url.hint":
+    "Ett fjärrtillägg körs på en annan maskin; det här är adressen till dess gonzbd-plugin.json. Det kan inte signeras.",
+  "settings.pluginMgr.install.fetch": "Läs manifest",
+  "settings.pluginMgr.install.needUrl": "Ange en adress först.",
+  "settings.pluginMgr.approve.title.install": "Installera {name} {version}?",
+  "settings.pluginMgr.approve.title.update":
+    "Uppdatera {name} från {from} till {version}?",
+  "settings.pluginMgr.approve.title.enable": "Aktivera {name}?",
+  "settings.pluginMgr.approve.asks": "Det ber om",
+  "settings.pluginMgr.approve.new": "Nytt",
+  "settings.pluginMgr.approve.newIntro":
+    "Den här versionen ber om mer än du godkänt tidigare: {what}.",
+  "settings.pluginMgr.approve.nothing": "Det ber inte om några kapabiliteter.",
+  "settings.pluginMgr.approve.hosts": "Det får nå de här värdarna",
+  "settings.pluginMgr.approve.hooks": "Det får veta om",
+  "settings.pluginMgr.approve.ui": "Det lägger till i gränssnittet",
+  "settings.pluginMgr.approve.entry": "Händelser skickas till {entry}.",
+  "settings.pluginMgr.approve.check": "Jag godkänner det här tillägget ber om.",
+  "settings.pluginMgr.approve.checkMore":
+    "Jag godkänner det den här versionen ber om, inklusive de nya punkterna.",
+  "settings.pluginMgr.approve.enableAfter": "Slå på det efter installationen",
+  "settings.pluginMgr.approve.confirmInstall": "Installera",
+  "settings.pluginMgr.approve.confirmUpdate": "Uppdatera",
+  "settings.pluginMgr.approve.confirmEnable": "Aktivera",
+  "settings.pluginMgr.approve.wasRunning":
+    "Det körs nu och behåller sina data. Om den nya versionen inte startar sätts den gamla tillbaka.",
+  "settings.pluginMgr.sigBox.valid":
+    "Signaturen är giltig: paketet signerades av {signer} (nyckel {id}) och har inte ändrats.",
+  "settings.pluginMgr.sigBox.unsigned.title": "Paketet är inte signerat",
+  "settings.pluginMgr.sigBox.unsigned":
+    "gonzbd kan inte avgöra vem som gjort det eller om det ändrats på vägen. Installera det bara om du litar på varifrån det kom.",
+  "settings.pluginMgr.sigBox.unknown.title":
+    "Signerat med en nyckel du inte litar på",
+  "settings.pluginMgr.sigBox.unknown":
+    "Paketet har en signatur från nyckel {id}, som varken är förstapartsnyckeln eller en du lagt till. gonzbd kan inte kontrollera den. Lägg till nyckeln under Betrodda nycklar för att verifiera den nästa gång.",
+  "settings.pluginMgr.sigBox.accept":
+    "Jag förstår och vill installera det utan verifierad signatur.",
+  "settings.pluginMgr.sigBox.remote":
+    "Ett fjärrtillägg körs på en annan maskin och är inte signerat. Det får de händelser du prenumererar det på, och API-nyckeln det får når bara det dess kapabiliteter tillåter.",
+  "settings.pluginMgr.creds.title": "Autentiseringsuppgifter för {name}",
+  "settings.pluginMgr.creds.body":
+    "Kopiera dem nu: de visas en gång. Bara en hash av nyckeln lagras; signeringshemligheten behövs för att kontrollera händelserna gonzbd skickar.",
+  "settings.pluginMgr.creds.key": "API-nyckel",
+  "settings.pluginMgr.creds.secret": "Signeringshemlighet",
+  "settings.pluginMgr.keys.title": "Betrodda nycklar",
+  "settings.pluginMgr.keys.sub":
+    "Tilläggssignaturer kontrolleras mot de här publika nycklarna. Förstapartsnyckeln ingår i gonzbd; lägg till nyckeln från en upphovsperson du litar på för att verifiera även deras tillägg.",
+  "settings.pluginMgr.keys.firstParty": "Förstaparts",
+  "settings.pluginMgr.keys.id": "Nyckel {id}",
+  "settings.pluginMgr.keys.add": "Lägg till en nyckel",
+  "settings.pluginMgr.keys.public": "Publik nyckel",
+  "settings.pluginMgr.keys.public.hint":
+    "Base64-texten för den 32 byte stora publika nyckeln, som den skrivs ut av `gonzbd plugin keygen`.",
+  "settings.pluginMgr.keys.label": "Etikett",
+  "settings.pluginMgr.keys.label.placeholder": "Vem den tillhör",
+  "settings.pluginMgr.keys.added": "Nyckeln lades till",
+  "settings.pluginMgr.keys.removed": "Nyckeln togs bort",
+  "settings.pluginMgr.keys.remove.aria": "Sluta lita på {label}",
+  "settings.pluginMgr.keys.noLabel": "Onamnad nyckel",
+} satisfies Record<keyof typeof pluginManager, string>;

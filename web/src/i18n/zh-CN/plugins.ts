@@ -1,0 +1,41 @@
+import type { plugins } from "../en/plugins.ts";
+
+// Chinese (Simplified). Typed against the English keys: a key missing here fails tsc.
+export const zhCNPlugins = {
+  "app.route.plugin": "插件",
+  "settings.panes.group.plugins": "插件设置",
+  "plugins.frame.failed": "无法加载插件的页面。",
+  "plugins.page.loading": "正在加载插件页面",
+  "plugins.page.eyebrow": "插件",
+  "plugins.page.title": "插件页面",
+  "plugins.page.frameTitle": "{title}，来自插件 {plugin}",
+  "plugins.page.missing.title": "此插件页面不可用",
+  "plugins.page.missing.body": "插件已关闭、已被移除，或没有此页面。",
+  "plugins.page.missing.back": "返回仪表盘",
+  "plugins.panel.aria": "{title}，来自插件 {plugin}",
+  "plugins.panel.by": "插件：{plugin}",
+  "plugins.settings.what": "{plugin} 的设置",
+  "plugins.settings.save": "保存设置",
+  "plugins.settings.saved": "插件设置已保存",
+  "plugins.settings.nothingToSave": "没有更改",
+  "plugins.settings.footerNote":
+    "{plugin} 将这些值保存在自己的存储中。机密信息不会再次显示，并在备份中加密。",
+  "plugins.settings.defaultSub": "此插件的设置。",
+  "plugins.settings.off.title": "此插件已关闭",
+  "plugins.settings.off.body":
+    "您现在就可以填写 {plugin} 的设置；开启后它会使用这些设置。",
+  "plugins.settings.secretSet": "已保存。输入以替换。",
+  "plugins.settings.clearSecret": "清除",
+  "plugins.settings.none": "无",
+  "plugins.settings.listHint": "每行一项",
+  "plugins.settings.missing.title": "此插件没有设置",
+  "plugins.settings.missing.body": "插件已被移除，或其设置表单已不存在。",
+  "plugins.settings.error.required": "此字段为必填项。",
+  "plugins.settings.error.tooLong": "最多 {max} 个字符。",
+  "plugins.settings.error.pattern": "格式不符合要求。",
+  "plugins.settings.error.number": "请输入数字。",
+  "plugins.settings.error.whole": "请输入整数。",
+  "plugins.settings.error.min": "不小于 {min}。",
+  "plugins.settings.error.max": "不大于 {max}。",
+  "plugins.settings.error.items": "最多 {max} 项。",
+} satisfies Record<keyof typeof plugins, string>;

@@ -492,7 +492,7 @@ export const nlSettingsC = {
   "settings.mqtt.field.clientId.help": "Moet uniek zijn op de broker.",
   "settings.mqtt.field.baseTopic.label": "Basistopic",
   "settings.mqtt.field.baseTopic.help":
-    "De status gaat naar <basis>/state, commando's naar <basis>/command/..., beschikbaarheid naar <basis>/availability.",
+    "De status gaat naar <base>/state, commando's naar <base>/command/..., beschikbaarheid naar <base>/availability.",
   "settings.mqtt.field.discovery.label": "Discovery-berichten",
   "settings.mqtt.field.discovery.help":
     "Publiceert bewaarde entiteitsconfiguraties, in het MQTT-discoveryformaat, zodat een domoticasysteem de sensoren, de schakelaar en de snelheidslimiet zelf vindt.",

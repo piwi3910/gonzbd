@@ -1,0 +1,197 @@
+import type { scheduler } from "../en/scheduler.ts";
+
+// Russian. Typed against the English keys: a key missing here fails tsc.
+export const ruScheduler = {
+  "scheduler.hooks.loadError": "Не удалось загрузить расписание",
+  "scheduler.page.eyebrow": "Автоматизация",
+  "scheduler.page.title": "Планировщик",
+  "scheduler.page.sub":
+    "Правила меняют скорость и паузу по времени суток. При пересечении побеждают более поздние правила",
+  "scheduler.page.pause": "Приостановить расписание",
+  "scheduler.page.resume": "Возобновить расписание",
+  "scheduler.page.addRule": "Добавить правило",
+  "scheduler.page.unavailable": "Этот сервер пока не поддерживает расписания",
+  "scheduler.page.notSaved": "Расписание не сохранено",
+  "scheduler.page.loading": "Загрузка расписания…",
+  "scheduler.page.requestFailed": "Запрос не выполнен",
+  "scheduler.page.aServer": "сервер",
+  "scheduler.page.copyName": "{name} (копия)",
+  "scheduler.page.toast.saved": "Правило сохранено и применено",
+  "scheduler.page.toast.duplicated": "Правило продублировано",
+  "scheduler.page.toast.deleted": "Правило удалено",
+  "scheduler.page.week": "Неделя",
+  "scheduler.page.week.hint":
+    "Нажмите и проведите, чтобы закрасить часы правилом",
+  "scheduler.page.week.aria": "Действующая неделя",
+  "scheduler.page.legend.full": "Полная скорость",
+  "scheduler.page.legend.limited": "Ограничено",
+  "scheduler.page.legend.ppPaused": "Постобработка приостановлена",
+  "scheduler.page.legend.paused": "Пауза",
+  "scheduler.page.legend.serverOff": "Сервер выключен",
+  "scheduler.page.serverOff.aria":
+    "{rule}: {servers} выключено, {day} {time}. Изменить правило",
+  "scheduler.page.rules": "Правила",
+  "scheduler.page.rules.sub":
+    "{count, plural, one {# правило} few {# правила} many {# правил} other {# правила}} · проверяются каждую минуту в часовом поясе {zone}, заданном в разделе Настройки > Общие",
+  "scheduler.page.rules.none":
+    "Правил пока нет. Без правил по расписанию ничего не приостанавливается и не ограничивается. Добавьте правило или проведите по неделе, чтобы закрасить его.",
+  "scheduler.page.rules.caption": "Правила расписания",
+  "scheduler.page.col.rule": "Правило",
+  "scheduler.page.col.when": "Когда",
+  "scheduler.page.col.action": "Действие",
+  "scheduler.page.col.actions": "Действия",
+  "scheduler.page.enable": "Включить {name}",
+  "scheduler.page.edit": "Изменить {name}",
+  "scheduler.page.duplicate": "Дублировать {name}",
+  "scheduler.page.delete": "Удалить {name}",
+  "scheduler.page.delete.title": "Удалить {name}?",
+  "scheduler.page.delete.description":
+    "Правило перестаёт действовать сразу. То, что оно удерживало, пауза или лимит, снимается.",
+  "scheduler.page.delete.confirm": "Удалить правило",
+  "scheduler.editor.new": "Новое правило",
+  "scheduler.editor.edit": "Изменить правило",
+  "scheduler.editor.save": "Сохранить правило",
+  "scheduler.editor.days": "Дни",
+  "scheduler.editor.pickDays": "Выберите дни",
+  "scheduler.editor.from": "С",
+  "scheduler.editor.until": "До",
+  "scheduler.editor.until.placeholder": "след. правило",
+  "scheduler.editor.until.hint": "Если пусто, действует до следующего правила",
+  "scheduler.editor.until.hintServer": "В это время сервер снова включается",
+  "scheduler.editor.action": "Действие",
+  "scheduler.editor.limit": "Лимит скорости",
+  "scheduler.editor.limit.hint":
+    "Или % от измеренной скорости линии, например 40%",
+  "scheduler.editor.servers": "Серверы для отключения",
+  "scheduler.editor.servers.none": "Серверы пока не настроены.",
+  "scheduler.editor.refresh.hint":
+    "Один раз в это время загружает все включённые источники списков паролей. Не имеет времени окончания и не меняет настроек",
+  "scheduler.editor.servers.hint":
+    "Каждый возвращается в прежнее состояние, когда окно заканчивается.",
+  "scheduler.editor.categories": "Только для категорий",
+  "scheduler.editor.categories.hintSome":
+    "Действует только на задания этих категорий; остальные задания правило не приостанавливает и не ограничивает",
+  "scheduler.editor.categories.hintAll": "Если пусто, действует на все задания",
+  "scheduler.editor.ignoreForce":
+    "Задания с приоритетом «Принудительный» игнорируют это правило",
+  "scheduler.editor.error.days": "Выберите хотя бы один день.",
+  "scheduler.editor.error.from":
+    "Введите время в формате ЧЧ:ММ, например 18:00.",
+  "scheduler.editor.error.until":
+    "Введите время в формате ЧЧ:ММ или оставьте поле пустым.",
+  "scheduler.editor.error.untilSame": "Значение «До» должно отличаться от «С».",
+  "scheduler.editor.error.limit":
+    "Введите скорость больше 0 в {unit}, например {example}, или процент от скорости линии, например 40%.",
+  "scheduler.editor.error.servers": "Выберите хотя бы один сервер.",
+  "scheduler.editor.error.disableUntil":
+    "Для отключённого сервера нужно время окончания, чтобы его можно было снова включить.",
+  "scheduler.overrides.title": "Переопределения",
+  "scheduler.overrides.vacation": "Режим отпуска",
+  "scheduler.overrides.vacation.until":
+    "Полная скорость днём и ночью до конца дня {day}",
+  "scheduler.overrides.vacation.hint": "Полная скорость днём и ночью до даты",
+  "scheduler.overrides.vacation.ends": "Отпуск заканчивается после",
+  "scheduler.overrides.disk": "Приостанавливать, когда на диске меньше",
+  "scheduler.overrides.disk.hint": "Проверяется перед запуском каждого задания",
+  "scheduler.overrides.disk.aria": "Порог свободного места",
+  "scheduler.overrides.error.size":
+    "«{text}» не является размером; укажите число с MB, GB или TB, например 50 GB",
+  "scheduler.overrides.worker":
+    "Снижать приоритет рабочих процессов, пока вы пользуетесь NAS",
+  "scheduler.overrides.worker.edit": "Изменить правило",
+  "scheduler.overrides.worker.edit.aria":
+    "Изменить правило приоритета рабочих процессов",
+  "scheduler.overrides.worker.switch": "Снизить приоритет рабочих процессов",
+  "scheduler.worker.title": "Изменить приоритет рабочих процессов",
+  "scheduler.worker.description":
+    "В эти часы восстановление par2 и распаковка выполняются с этим значением nice, чтобы NAS оставался отзывчивым.",
+  "scheduler.worker.nice": "Значение nice",
+  "scheduler.worker.nice.hint":
+    "1 — чуть ниже обычного, {max} — самый низкий приоритет",
+  "scheduler.worker.until.hint": "Окно может пересекать полночь",
+  "scheduler.worker.error.nice": "Введите целое число от 1 до {max}.",
+  "scheduler.worker.error.from":
+    "Введите время в формате ЧЧ:ММ, например 08:00.",
+  "scheduler.worker.error.until":
+    "Введите время в формате ЧЧ:ММ, например 23:00.",
+  "scheduler.model.days.every": "Каждый день",
+  "scheduler.model.days.none": "Нет дней",
+  "scheduler.model.days.pick": "Выбрать",
+  "scheduler.model.from": "с {time}",
+  "scheduler.model.when": "{days} · {time}",
+  "scheduler.model.ruleName": "Правило {n}",
+  "scheduler.model.workerPriority":
+    "nice {nice} для par2 и распаковки, {from}–{until}",
+  "scheduler.model.action.limit": "Лимит {limit}",
+  "scheduler.model.action.limit.verb": "ограничивает до {limit}",
+  "scheduler.model.action.full": "Полная скорость, без лимита",
+  "scheduler.model.action.full.verb": "работает на полной скорости",
+  "scheduler.model.action.pause": "Приостановить загрузки",
+  "scheduler.model.action.pause.verb": "приостанавливает загрузки",
+  "scheduler.model.action.resume": "Продолжить загрузки",
+  "scheduler.model.action.resume.verb": "продолжает загрузки",
+  "scheduler.model.action.pausepp": "Приостановить постобработку",
+  "scheduler.model.action.pausepp.verb": "приостанавливает постобработку",
+  "scheduler.model.action.resumepp": "Продолжить постобработку",
+  "scheduler.model.action.resumepp.verb": "продолжает постобработку",
+  "scheduler.model.action.disable": "Отключить сервер",
+  "scheduler.model.action.disable.verb": "выключает сервер",
+  "scheduler.model.action.refresh": "Обновить списки паролей",
+  "scheduler.model.action.refresh.verb": "обновляет списки паролей",
+  "scheduler.model.choice.limit": "Ограничить скорость",
+  "scheduler.model.choice.full": "Полная скорость",
+  "scheduler.model.cell.full": "Полная скорость",
+  "scheduler.model.cell.paused": "Пауза",
+  "scheduler.model.cell.ppPaused": "Постобработка приостановлена",
+  "scheduler.model.cell.scoped": "{rule}: {what} для {categories}",
+  "scheduler.model.cell.serversOff": "{rule}: {servers} выключено",
+  "scheduler.model.cell.mixed": "меняется в течение этого часа",
+  "scheduler.model.scoped.limit": "лимит {limit}",
+  "scheduler.model.scoped.paused": "пауза",
+  "scheduler.model.scoped.ppPaused": "постобработка приостановлена",
+  "scheduler.model.scoped.full": "полная скорость",
+  "scheduler.model.in.under": "менее минуты",
+  "scheduler.model.in.dh": "{d} д {h} ч",
+  "scheduler.model.in.d": "{d} д",
+  "scheduler.model.in.hm": "{h} ч {m} мин",
+  "scheduler.model.in.h": "{h} ч",
+  "scheduler.model.in.m": "{m} мин",
+  "scheduler.model.next.at": "{time}, через {in}",
+  "scheduler.model.next.end": "{rule} заканчивается в {at}.",
+  "scheduler.model.next.start": "{rule} начинается в {at} и {verb}.",
+  "scheduler.model.next.startFor":
+    "{rule} начинается в {at} и {verb} для {categories}.",
+  "scheduler.model.next.startUntil":
+    "{rule} начинается в {at} и {verb} до {end}.",
+  "scheduler.model.next.startForUntil":
+    "{rule} начинается в {at} и {verb} для {categories} до {end}.",
+  "scheduler.model.parts.ends": "заканчивается в {time}",
+  "scheduler.model.parts.span": "с {from} до {to}",
+  "scheduler.model.parts.rest": "{what}, {span}",
+  "scheduler.model.parts.restFor": "{what} для {categories}, {span}",
+  "scheduler.model.head.paused.title": "Расписание приостановлено",
+  "scheduler.model.head.paused.body":
+    "Ни одно правило не действует, пока вы его не возобновите. Скорость и пауза остаются такими, как заданы вручную.",
+  "scheduler.model.head.vacation.title": "Режим отпуска до конца дня {day}",
+  "scheduler.model.head.vacation.body":
+    "Полная скорость днём и ночью; правила и изменения по времени отложены. Затем режим выключится сам, и расписание снова вступит в силу.",
+  "scheduler.model.head.timedPause.title": "Сейчас: пауза до {time}",
+  "scheduler.model.head.timedPause.body":
+    "Пауза по времени; после неё расписание снова вступает в силу.",
+  "scheduler.model.head.ruleTitle": "Сейчас: пауза по правилу {rule}",
+  "scheduler.model.head.endsAt": "Заканчивается в {time}.",
+  "scheduler.model.head.holds": "Действует до следующего правила.",
+  "scheduler.model.head.byHand.title": "Сейчас: пауза вручную",
+  "scheduler.model.head.byHand.body":
+    "Задано вручную; действует до следующего правила.",
+  "scheduler.model.head.timedLimit.title": "Сейчас: лимит по времени {limit}",
+  "scheduler.model.head.timedLimit.body":
+    "Действует до {time}; после этого расписание снова вступает в силу.",
+  "scheduler.model.head.ruleLimit.title":
+    "Сейчас: {rule} ограничивает до {limit}",
+  "scheduler.model.head.ruleLimit.anon": "Сейчас: лимит {limit} задан правилом",
+  "scheduler.model.head.manualLimit.title": "Сейчас: ручной лимит {limit}",
+  "scheduler.model.head.full.rule": "Сейчас: полная скорость по правилу {rule}",
+  "scheduler.model.head.full.none": "Сейчас: полная скорость, без лимита",
+  "scheduler.model.head.noRule": "Ближайших правил нет.",
+} satisfies Record<keyof typeof scheduler, string>;

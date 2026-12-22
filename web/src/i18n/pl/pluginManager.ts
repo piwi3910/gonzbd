@@ -1,0 +1,211 @@
+import type { pluginManager } from "../en/pluginManager.ts";
+
+// Polish. Typed against the English keys: a key missing here fails tsc.
+export const plPluginManager = {
+  "settings.panes.plugins": "Wtyczki",
+  "settings.pluginMgr.what": "wtyczki",
+  "settings.pluginMgr.title": "Wtyczki",
+  "settings.pluginMgr.sub":
+    "Małe programy, które gonzbd wywołuje w ustalonych punktach życia zadania. Wtyczka nic nie robi, dopóki jej nie włączysz, a potem robi tylko to, co zatwierdzono.",
+  "settings.pluginMgr.install": "Zainstaluj wtyczkę",
+  "settings.pluginMgr.keys": "Zaufane klucze",
+  "settings.pluginMgr.rescan": "Przeskanuj folder",
+  "settings.pluginMgr.empty":
+    "Brak wtyczek. Zainstaluj jedną z pliku, katalogu lub adresu zdalnej wtyczki.",
+  "settings.pluginMgr.col.plugin": "Wtyczka",
+  "settings.pluginMgr.col.kind": "Rodzaj",
+  "settings.pluginMgr.col.state": "Stan",
+  "settings.pluginMgr.col.source": "Źródło",
+  "settings.pluginMgr.col.on": "Wł.",
+  "settings.pluginMgr.col.actions": "Akcje",
+  "settings.pluginMgr.details.aria": "Szczegóły: {name}",
+  "settings.pluginMgr.enable.aria": "Włącz: {name}",
+  "settings.pluginMgr.failed": "Nie udało się zmienić: {name}",
+  "settings.pluginMgr.kind.js": "JavaScript",
+  "settings.pluginMgr.kind.wasm": "WebAssembly",
+  "settings.pluginMgr.kind.remote": "Zdalna",
+  "settings.pluginMgr.state.enabled": "Działa",
+  "settings.pluginMgr.state.disabled": "Wyłączona",
+  "settings.pluginMgr.state.unusable": "Nieużyteczna",
+  "settings.pluginMgr.state.switchedOff": "Wyłączona",
+  "settings.pluginMgr.state.needsApproval": "Wymaga zatwierdzenia",
+  "settings.pluginMgr.source.manual": "Dodana ręcznie",
+  "settings.pluginMgr.source.file": "Plik",
+  "settings.pluginMgr.source.catalogue": "Katalog",
+  "settings.pluginMgr.source.url": "Adres",
+  "settings.pluginMgr.sig.valid": "Podpisana przez {signer}",
+  "settings.pluginMgr.sig.validAnon": "Podpisana",
+  "settings.pluginMgr.sig.unsigned": "Niepodpisana",
+  "settings.pluginMgr.sig.unknown_key": "Nieznany klucz",
+  "settings.pluginMgr.sig.manual": "Niesprawdzona",
+  "settings.pluginMgr.cap.events": "Odbieranie zdarzeń",
+  "settings.pluginMgr.cap.events.hint":
+    "Dostaje informację, gdy zachodzą zdarzenia, które subskrybuje.",
+  "settings.pluginMgr.cap.job.read": "Odczyt zadań",
+  "settings.pluginMgr.cap.job.read.hint":
+    "Widzi nazwę zadania, kategorię, stan, priorytet i rozmiar. Nigdy jego NZB, hasła ani pełnego adresu, z którego pochodzi: tylko host, z którego go pobrano, i znaczniki meta NZB, bez haseł, gdy o nie poprosi.",
+  "settings.pluginMgr.cap.job.write": "Zmiana zadań",
+  "settings.pluginMgr.cap.job.write.hint":
+    "Może zmienić nazwę zadania, przenieść je do innej kategorii, zmienić priorytet, wstrzymać je lub zakończyć niepowodzeniem.",
+  "settings.pluginMgr.cap.http": "Łączenie z innymi serwerami",
+  "settings.pluginMgr.cap.http.hint":
+    "Wysyła żądania sieciowe do hostów wymienionych poniżej i tylko do nich. Może do nich wysłać nazwę i kategorię zadania.",
+  "settings.pluginMgr.cap.kv": "Przechowywanie własnych danych",
+  "settings.pluginMgr.cap.kv.hint":
+    "Mały własny magazyn: najwyżej 256 kluczy i 1 MiB.",
+  "settings.pluginMgr.cap.files":
+    "Wyświetlanie i usuwanie plików wyniku zadania",
+  "settings.pluginMgr.cap.files.hint":
+    "Tuż przed opublikowaniem wyniku zadania widzi zawarte w nim pliki i może część z nich usunąć. Tylko w folderze wyjściowym tego zadania, nigdy pobranych plików i nigdy niczego poza nim.",
+  "settings.pluginMgr.cap.log": "Zapis do własnego dziennika",
+  "settings.pluginMgr.cap.log.hint":
+    "Wiersze pokazywane na jej stronie, najwyżej 200.",
+  "settings.pluginMgr.detail.about": "O wtyczce {name}",
+  "settings.pluginMgr.detail.asks": "Co może robić",
+  "settings.pluginMgr.detail.source": "Skąd pochodzi",
+  "settings.pluginMgr.detail.usage": "Użycie zasobów",
+  "settings.pluginMgr.detail.log": "Dziennik",
+  "settings.pluginMgr.detail.noDescription": "Brak opisu.",
+  "settings.pluginMgr.detail.id": "ID",
+  "settings.pluginMgr.detail.version": "Wersja",
+  "settings.pluginMgr.detail.kind": "Rodzaj",
+  "settings.pluginMgr.detail.entry": "Zdarzenia trafiają do",
+  "settings.pluginMgr.detail.limits": "Limity na wywołanie",
+  "settings.pluginMgr.detail.limits.value": "{ms} ms, {mb} MB",
+  "settings.pluginMgr.detail.lastCall": "Ostatnie wywołanie",
+  "settings.pluginMgr.detail.never": "Nigdy",
+  "settings.pluginMgr.detail.reason": "Dlaczego jest wyłączona",
+  "settings.pluginMgr.detail.error": "Dlaczego nie można jej użyć",
+  "settings.pluginMgr.detail.lastError": "Ostatnie niepowodzenie",
+  "settings.pluginMgr.detail.key": "Dane uwierzytelniające",
+  "settings.pluginMgr.detail.key.value": "Klucz {prefix}…",
+  "settings.pluginMgr.detail.noKey": "Jeszcze brak: powstają po jej włączeniu.",
+  "settings.pluginMgr.detail.installedFrom":
+    "Zainstalowano z: {source}, wersja {version}",
+  "settings.pluginMgr.detail.signature": "Podpis",
+  "settings.pluginMgr.detail.checksum": "SHA-256",
+  "settings.pluginMgr.detail.handPlaced":
+    "Ta wtyczka została ręcznie umieszczona w folderze wtyczek. gonzbd nie wie, skąd pochodzi, i nie sprawdził podpisu.",
+  "settings.pluginMgr.detail.moreAsked":
+    "Jej pliki żądają teraz więcej, niż zatwierdzono: {what}. Zatwierdź to, włączając wtyczkę.",
+  "settings.pluginMgr.close": "Zamknij",
+  "settings.pluginMgr.stats.calls": "Wywołania",
+  "settings.pluginMgr.stats.failures": "Nieudane",
+  "settings.pluginMgr.stats.time": "Zużyty czas",
+  "settings.pluginMgr.stats.longest": "Najdłuższe wywołanie",
+  "settings.pluginMgr.stats.memory": "Pamięć, szczyt",
+  "settings.pluginMgr.stats.memoryRemote":
+    "Niemierzona: działa we własnym procesie",
+  "settings.pluginMgr.stats.storage": "Pamięć trwała",
+  "settings.pluginMgr.stats.storage.value":
+    "{total} ({kv} w magazynie, {files} w plikach)",
+  "settings.pluginMgr.stats.ms": "{n} ms",
+  "settings.pluginMgr.log.refresh": "Odśwież",
+  "settings.pluginMgr.log.empty": "Nic jeszcze nie zapisano.",
+  "settings.pluginMgr.log.host": "gonzbd",
+  "settings.pluginMgr.log.plugin": "wtyczka",
+  "settings.pluginMgr.action.enable": "Włącz",
+  "settings.pluginMgr.action.disable": "Wyłącz",
+  "settings.pluginMgr.action.update": "Aktualizuj",
+  "settings.pluginMgr.action.remove": "Usuń",
+  "settings.pluginMgr.action.newKey": "Nowe dane uwierzytelniające",
+  "settings.pluginMgr.enabled": "{name} działa",
+  "settings.pluginMgr.disabled": "{name} jest wyłączona",
+  "settings.pluginMgr.removed": "Usunięto: {name}",
+  "settings.pluginMgr.installed": "Zainstalowano {name} {version}",
+  "settings.pluginMgr.installedNotEnabled":
+    "{name} została zainstalowana, ale nie udało się jej włączyć: {why}",
+  "settings.pluginMgr.upToDate": "{name} jest aktualna",
+  "settings.pluginMgr.updateFailed": "Nie udało się zaktualizować: {name}",
+  "settings.pluginMgr.remove.title": "Usunąć {name}?",
+  "settings.pluginMgr.remove.body":
+    "Usuwa pliki wtyczki i wszystko, co gonzbd dla niej zapisał: jej dane, stan i dane uwierzytelniające. Nie ma powrotu. Zadania nie są ruszane.",
+  "settings.pluginMgr.remove.confirm": "Usuń wtyczkę i dane",
+  "settings.pluginMgr.install.title": "Zainstaluj wtyczkę",
+  "settings.pluginMgr.install.sub":
+    "Nic jeszcze nie jest instalowane: najpierw zobaczysz, czego wtyczka żąda.",
+  "settings.pluginMgr.install.tab.file": "Z pliku",
+  "settings.pluginMgr.install.tab.catalogue": "Z katalogu",
+  "settings.pluginMgr.install.tab.url": "Zdalna wtyczka",
+  "settings.pluginMgr.install.file": "Pakiet wtyczki",
+  "settings.pluginMgr.install.file.hint":
+    "Plik .zip lub .tar.gz o rozmiarze do 32 MiB.",
+  "settings.pluginMgr.install.sigFile": "Plik podpisu (opcjonalnie)",
+  "settings.pluginMgr.install.sigFile.hint":
+    "Plik .sig pakietu, jeśli autor go dostarczył.",
+  "settings.pluginMgr.install.chooseFile": "Najpierw wybierz pakiet.",
+  "settings.pluginMgr.install.check": "Sprawdź pakiet",
+  "settings.pluginMgr.install.checking": "Sprawdzanie…",
+  "settings.pluginMgr.install.catalogueUrl": "Adres katalogu",
+  "settings.pluginMgr.install.catalogueUrl.hint":
+    "Adres katalogu wtyczek w formacie JSON.",
+  "settings.pluginMgr.install.load": "Załaduj katalog",
+  "settings.pluginMgr.install.catalogue.empty":
+    "Katalog nie zawiera żadnych wtyczek.",
+  "settings.pluginMgr.install.catalogue.signed": "Podpisana",
+  "settings.pluginMgr.install.catalogue.unsigned": "Niepodpisana",
+  "settings.pluginMgr.install.catalogue.installed": "Zainstalowana: {version}",
+  "settings.pluginMgr.install.catalogue.update": "Aktualizuj do {version}",
+  "settings.pluginMgr.install.catalogue.pick": "Zainstaluj {version}",
+  "settings.pluginMgr.install.catalogue.aria": "Wtyczki w katalogu",
+  "settings.pluginMgr.install.url": "Adres manifestu",
+  "settings.pluginMgr.install.url.hint":
+    "Zdalna wtyczka działa na innej maszynie; to adres jej gonzbd-plugin.json. Nie może być podpisana.",
+  "settings.pluginMgr.install.fetch": "Odczytaj manifest",
+  "settings.pluginMgr.install.needUrl": "Najpierw wpisz adres.",
+  "settings.pluginMgr.approve.title.install": "Zainstalować {name} {version}?",
+  "settings.pluginMgr.approve.title.update":
+    "Zaktualizować {name} z {from} do {version}?",
+  "settings.pluginMgr.approve.title.enable": "Włączyć {name}?",
+  "settings.pluginMgr.approve.asks": "Żąda",
+  "settings.pluginMgr.approve.new": "Nowe",
+  "settings.pluginMgr.approve.newIntro":
+    "Ta wersja żąda więcej, niż zatwierdzono wcześniej: {what}.",
+  "settings.pluginMgr.approve.nothing": "Nie żąda żadnych uprawnień.",
+  "settings.pluginMgr.approve.hosts": "Może łączyć się z tymi hostami",
+  "settings.pluginMgr.approve.hooks": "Jest informowana o",
+  "settings.pluginMgr.approve.ui": "Dodaje do interfejsu",
+  "settings.pluginMgr.approve.entry": "Zdarzenia są wysyłane do {entry}.",
+  "settings.pluginMgr.approve.check": "Zatwierdzam to, czego żąda ta wtyczka.",
+  "settings.pluginMgr.approve.checkMore":
+    "Zatwierdzam to, czego żąda ta wersja, w tym nowe pozycje.",
+  "settings.pluginMgr.approve.enableAfter": "Włącz po zainstalowaniu",
+  "settings.pluginMgr.approve.confirmInstall": "Zainstaluj",
+  "settings.pluginMgr.approve.confirmUpdate": "Aktualizuj",
+  "settings.pluginMgr.approve.confirmEnable": "Włącz",
+  "settings.pluginMgr.approve.wasRunning":
+    "Działa teraz i zachowuje swoje dane. Jeśli nowa wersja się nie uruchomi, przywracana jest stara.",
+  "settings.pluginMgr.sigBox.valid":
+    "Podpis jest prawidłowy: ten pakiet podpisał {signer} (klucz {id}) i nie został zmieniony.",
+  "settings.pluginMgr.sigBox.unsigned.title": "Ten pakiet nie jest podpisany",
+  "settings.pluginMgr.sigBox.unsigned":
+    "gonzbd nie może ustalić, kto go stworzył ani czy został zmieniony po drodze. Instaluj go tylko, jeśli ufasz jego źródłu.",
+  "settings.pluginMgr.sigBox.unknown.title":
+    "Podpisany kluczem, któremu nie ufasz",
+  "settings.pluginMgr.sigBox.unknown":
+    "Pakiet zawiera podpis klucza {id}, który nie jest kluczem producenta ani dodanym przez Ciebie. gonzbd nie może go sprawdzić. Dodaj klucz w Zaufanych kluczach, aby zweryfikować go następnym razem.",
+  "settings.pluginMgr.sigBox.accept":
+    "Rozumiem i chcę zainstalować bez zweryfikowanego podpisu.",
+  "settings.pluginMgr.sigBox.remote":
+    "Zdalna wtyczka działa na innej maszynie i nie jest podpisana. Otrzymuje zdarzenia, które jej zasubskrybujesz, a klucz API, który dostaje, sięga tylko tego, na co pozwalają jej uprawnienia.",
+  "settings.pluginMgr.creds.title": "Dane uwierzytelniające: {name}",
+  "settings.pluginMgr.creds.body":
+    "Skopiuj je teraz: są pokazywane raz. Przechowywany jest tylko skrót klucza; tajny klucz podpisu jest potrzebny do sprawdzania zdarzeń wysyłanych przez gonzbd.",
+  "settings.pluginMgr.creds.key": "Klucz API",
+  "settings.pluginMgr.creds.secret": "Tajny klucz podpisu",
+  "settings.pluginMgr.keys.title": "Zaufane klucze",
+  "settings.pluginMgr.keys.sub":
+    "Podpisy wtyczek są sprawdzane względem tych kluczy publicznych. Klucz producenta jest częścią gonzbd; dodaj klucz zaufanego autora, aby weryfikować także jego wtyczki.",
+  "settings.pluginMgr.keys.firstParty": "Producent",
+  "settings.pluginMgr.keys.id": "Klucz {id}",
+  "settings.pluginMgr.keys.add": "Dodaj klucz",
+  "settings.pluginMgr.keys.public": "Klucz publiczny",
+  "settings.pluginMgr.keys.public.hint":
+    "Tekst base64 32-bajtowego klucza publicznego, taki jak wypisuje `gonzbd plugin keygen`.",
+  "settings.pluginMgr.keys.label": "Etykieta",
+  "settings.pluginMgr.keys.label.placeholder": "Do kogo należy",
+  "settings.pluginMgr.keys.added": "Dodano klucz",
+  "settings.pluginMgr.keys.removed": "Usunięto klucz",
+  "settings.pluginMgr.keys.remove.aria": "Przestań ufać: {label}",
+  "settings.pluginMgr.keys.noLabel": "Klucz bez nazwy",
+} satisfies Record<keyof typeof pluginManager, string>;

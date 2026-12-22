@@ -1,0 +1,61 @@
+import type { Catalogue } from "../index.ts";
+import { ruActivity } from "./activity.ts";
+import { ruAdd } from "./add.ts";
+import { ruAuth } from "./auth.ts";
+import { ruCommon } from "./common.ts";
+import { ruDashboard } from "./dashboard.ts";
+import { ruDiagnostics } from "./diagnostics.ts";
+import { ruDscp } from "./dscp.ts";
+import { ruFailureReasons } from "./failureReasons.ts";
+import { ruForecast } from "./forecast.ts";
+import { ruFormat } from "./format.ts";
+import { ruHealth } from "./health.ts";
+import { ruHistory } from "./history.ts";
+import { ruIndexers } from "./indexers.ts";
+import { ruJob } from "./job.ts";
+import { ruPluginManager } from "./pluginManager.ts";
+import { ruPlugins } from "./plugins.ts";
+import { ruQueue } from "./queue.ts";
+import { ruScheduler } from "./scheduler.ts";
+import { ruServers } from "./servers.ts";
+import { ruSettingsA } from "./settingsA.ts";
+import { ruSettingsB } from "./settingsB.ts";
+import { ruSettingsC } from "./settingsC.ts";
+import { ruSetup } from "./setup.ts";
+import { ruSorting } from "./sorting.ts";
+import { ruShell } from "./shell.ts";
+import { ruStatistics } from "./statistics.ts";
+import { ruTabstatus } from "./tabstatus.ts";
+
+// The Russian catalogue, loaded when Russian is chosen.
+const ru = {
+  ...ruActivity,
+  ...ruAdd,
+  ...ruAuth,
+  ...ruCommon,
+  ...ruDashboard,
+  ...ruDiagnostics,
+  ...ruDscp,
+  ...ruFailureReasons,
+  ...ruForecast,
+  ...ruFormat,
+  ...ruHealth,
+  ...ruHistory,
+  ...ruIndexers,
+  ...ruJob,
+  ...ruPluginManager,
+  ...ruPlugins,
+  ...ruQueue,
+  ...ruScheduler,
+  ...ruServers,
+  ...ruSettingsA,
+  ...ruSettingsB,
+  ...ruSettingsC,
+  ...ruSetup,
+  ...ruSorting,
+  ...ruShell,
+  ...ruStatistics,
+  ...ruTabstatus,
+} satisfies Catalogue;
+
+export default ru;

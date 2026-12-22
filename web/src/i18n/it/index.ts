@@ -1,0 +1,61 @@
+import type { Catalogue } from "../index.ts";
+import { itActivity } from "./activity.ts";
+import { itAdd } from "./add.ts";
+import { itAuth } from "./auth.ts";
+import { itCommon } from "./common.ts";
+import { itDashboard } from "./dashboard.ts";
+import { itDiagnostics } from "./diagnostics.ts";
+import { itDscp } from "./dscp.ts";
+import { itFailureReasons } from "./failureReasons.ts";
+import { itForecast } from "./forecast.ts";
+import { itFormat } from "./format.ts";
+import { itHealth } from "./health.ts";
+import { itHistory } from "./history.ts";
+import { itIndexers } from "./indexers.ts";
+import { itJob } from "./job.ts";
+import { itPluginManager } from "./pluginManager.ts";
+import { itPlugins } from "./plugins.ts";
+import { itQueue } from "./queue.ts";
+import { itScheduler } from "./scheduler.ts";
+import { itServers } from "./servers.ts";
+import { itSettingsA } from "./settingsA.ts";
+import { itSettingsB } from "./settingsB.ts";
+import { itSettingsC } from "./settingsC.ts";
+import { itSetup } from "./setup.ts";
+import { itSorting } from "./sorting.ts";
+import { itShell } from "./shell.ts";
+import { itStatistics } from "./statistics.ts";
+import { itTabstatus } from "./tabstatus.ts";
+
+// The Italian catalogue, loaded when Dutch is chosen.
+const it = {
+  ...itActivity,
+  ...itAdd,
+  ...itAuth,
+  ...itCommon,
+  ...itDashboard,
+  ...itDiagnostics,
+  ...itDscp,
+  ...itFailureReasons,
+  ...itForecast,
+  ...itFormat,
+  ...itHealth,
+  ...itHistory,
+  ...itIndexers,
+  ...itJob,
+  ...itPluginManager,
+  ...itPlugins,
+  ...itQueue,
+  ...itScheduler,
+  ...itServers,
+  ...itSettingsA,
+  ...itSettingsB,
+  ...itSettingsC,
+  ...itSetup,
+  ...itSorting,
+  ...itShell,
+  ...itStatistics,
+  ...itTabstatus,
+} satisfies Catalogue;
+
+export default it;

@@ -89,7 +89,7 @@ export const history = {
   "history.details.removeFromHistory": "Remove from history",
   "history.details.noExplanation": "No explanation was recorded for this job.",
   "history.details.shortBlocks":
-    " par2 is still short by {count, plural, one {# block} other {# blocks}}.",
+    "par2 is still short by {count, plural, one {# block} other {# blocks}}.",
   "history.details.markedTitle": "Marked as completed by hand",
   "history.details.markedBody":
     "This job failed and was marked completed. Its files were left where they are and no completion was announced.",

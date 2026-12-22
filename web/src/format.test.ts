@@ -3,6 +3,7 @@ import {
   formatBytes,
   formatClock,
   formatDate,
+  formatDayMonth,
   formatDuration,
   formatEta,
   formatList,
@@ -11,8 +12,10 @@ import {
   formatPercent,
   formatSpeed,
   formatSpeedNumber,
+  joinText,
 } from "./format.ts";
 import { setCatalogueForTest } from "./i18n/index.ts";
+import { formatMessage } from "./i18n/message.ts";
 import nl from "./i18n/nl/index.ts";
 
 afterEach(() => setCatalogueForTest("en", {}));
@@ -75,5 +78,131 @@ describe("formats for the language in force", () => {
     expect(formatList(["a"])).toBe("a");
     dutch();
     expect(formatList(["a", "b", "c"])).toBe("a, b en c");
+  });
+});
+
+describe("formats in the eleven added languages (GONZBD-216)", () => {
+  const as = (code: string) => setCatalogueForTest(code, {});
+  const flat = (s: string) => s.replace(/[\s  ]/g, " ");
+
+  it("numbers follow the locale's separators", () => {
+    const cases: [string, string][] = [
+      ["de", "1.234.567,891"],
+      ["fr", "1 234 567,891"],
+      ["es", "1.234.567,891"],
+      ["it", "1.234.567,891"],
+      ["pt-BR", "1.234.567,891"],
+      ["pl", "1 234 567,891"],
+      ["sv", "1 234 567,891"],
+      ["cs", "1 234 567,891"],
+      ["ru", "1 234 567,891"],
+      // The CJK languages group by thousands like English.
+      ["zh-CN", "1,234,567.891"],
+      ["ja", "1,234,567.891"],
+    ];
+    for (const [code, want] of cases) {
+      as(code);
+      expect(flat(formatNumber(1234567.891)), code).toBe(want);
+    }
+  });
+
+  it("sizes and speeds use the locale's decimal separator", () => {
+    as("de");
+    expect(formatBytes(1536)).toBe("1,5 KiB");
+    as("ru");
+    expect(formatSpeed(12.5 * 1024 ** 2)).toContain("12,5");
+    as("ja");
+    expect(formatBytes(1536)).toBe("1.5 KiB");
+    as("zh-CN");
+    expect(formatPercent(0.425, 1)).toBe("42.5%");
+  });
+
+  it("dates, clocks and the day of a backup follow the language", () => {
+    const iso = "2026-12-14T15:42:00";
+    as("de");
+    expect(formatDate(iso)).toMatch(/14\.12\.2026/);
+    as("ja");
+    expect(formatDate(iso)).toMatch(/2026\/12\/14/);
+    as("zh-CN");
+    expect(formatDate(iso)).toMatch(/2026\/12\/14/);
+    expect(formatClock(iso)).toBe("15:42");
+    expect(formatDayMonth(iso)).toBe("12月14日");
+    as("ja");
+    expect(formatDayMonth(iso)).toBe("12月14日");
+    as("ru");
+    expect(formatDayMonth(iso)).toMatch(/^14 дек/);
+    as("en");
+    expect(formatDayMonth(iso)).toBe("14 Dec");
+  });
+
+  it("joins lists with the language's word", () => {
+    as("de");
+    expect(formatList(["a", "b", "c"])).toBe("a, b und c");
+    as("ja");
+    expect(formatList(["a", "b", "c"])).toBe("a、b、c");
+    as("zh-CN");
+    expect(formatList(["a", "b", "c"])).toBe("a、b和c");
+  });
+
+  it("sentences are joined with a space, except in Chinese and Japanese", () => {
+    expect(joinText("A.", "", null, "B.")).toBe("A. B.");
+    as("zh-CN");
+    expect(joinText(" 甲。", "乙。 ")).toBe("甲。乙。");
+    as("ja");
+    expect(joinText("甲。", false, "乙。")).toBe("甲。乙。");
+  });
+
+  it("plural forms come from Intl for Polish, Czech and Russian", () => {
+    const pl =
+      "{n, plural, one {# plik} few {# pliki} many {# plików} other {# pliku}}";
+    expect(
+      [1, 2, 5, 12, 22, 25, 1.5].map((n) => formatMessage(pl, "pl", { n })),
+    ).toEqual([
+      "1 plik",
+      "2 pliki",
+      "5 plików",
+      "12 plików",
+      "22 pliki",
+      "25 plików",
+      "1,5 pliku",
+    ]);
+    const cs =
+      "{n, plural, one {# soubor} few {# soubory} many {# souboru} other {# souborů}}";
+    expect([1, 3, 5, 1.5].map((n) => formatMessage(cs, "cs", { n }))).toEqual([
+      "1 soubor",
+      "3 soubory",
+      "5 souborů",
+      "1,5 souboru",
+    ]);
+    const ru =
+      "{n, plural, one {# файл} few {# файла} many {# файлов} other {# файла}}";
+    expect(
+      [1, 2, 5, 11, 21, 104, 1.5].map((n) =>
+        flat(formatMessage(ru, "ru", { n })),
+      ),
+    ).toEqual([
+      "1 файл",
+      "2 файла",
+      "5 файлов",
+      "11 файлов",
+      "21 файл",
+      "104 файла",
+      "1,5 файла",
+    ]);
+  });
+
+  it("Chinese and Japanese have one plural form, and French counts 0 as singular", () => {
+    expect(formatMessage("{n, plural, other {# 个}}", "zh-CN", { n: 1 })).toBe(
+      "1 个",
+    );
+    expect(formatMessage("{n, plural, other {#件}}", "ja", { n: 12345 })).toBe(
+      "12,345件",
+    );
+    const fr = "{n, plural, one {# fichier} other {# fichiers}}";
+    expect([0, 1, 2].map((n) => formatMessage(fr, "fr", { n }))).toEqual([
+      "0 fichier",
+      "1 fichier",
+      "2 fichiers",
+    ]);
   });
 });

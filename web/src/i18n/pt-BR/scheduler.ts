@@ -1,0 +1,197 @@
+import type { scheduler } from "../en/scheduler.ts";
+
+// Brazilian Portuguese. Typed against the English keys: a key missing here fails tsc.
+export const ptBRScheduler = {
+  "scheduler.hooks.loadError": "Não foi possível carregar o agendamento",
+  "scheduler.page.eyebrow": "Automação",
+  "scheduler.page.title": "Agendador",
+  "scheduler.page.sub":
+    "As regras mudam a velocidade e as pausas conforme a hora do dia. As regras posteriores prevalecem onde se sobrepõem",
+  "scheduler.page.pause": "Pausar agendamento",
+  "scheduler.page.resume": "Retomar agendamento",
+  "scheduler.page.addRule": "Adicionar regra",
+  "scheduler.page.unavailable": "Este servidor ainda não suporta agendamentos",
+  "scheduler.page.notSaved": "O agendamento não foi salvo",
+  "scheduler.page.loading": "Carregando o agendamento…",
+  "scheduler.page.requestFailed": "A requisição falhou",
+  "scheduler.page.aServer": "um servidor",
+  "scheduler.page.copyName": "Cópia de {name}",
+  "scheduler.page.toast.saved": "Regra salva e aplicada",
+  "scheduler.page.toast.duplicated": "Regra duplicada",
+  "scheduler.page.toast.deleted": "Regra excluída",
+  "scheduler.page.week": "Semana",
+  "scheduler.page.week.hint":
+    "Clique e arraste para pintar uma regra sobre as horas",
+  "scheduler.page.week.aria": "Semana efetiva",
+  "scheduler.page.legend.full": "Velocidade total",
+  "scheduler.page.legend.limited": "Limitada",
+  "scheduler.page.legend.ppPaused": "Pós-processamento pausado",
+  "scheduler.page.legend.paused": "Pausada",
+  "scheduler.page.legend.serverOff": "Servidor desligado",
+  "scheduler.page.serverOff.aria":
+    "{rule}: {servers} desligado(s), {day} {time}. Editar a regra",
+  "scheduler.page.rules": "Regras",
+  "scheduler.page.rules.sub":
+    "{count, plural, one {# regra} other {# regras}} · avaliadas a cada minuto em {zone}, o fuso horário definido em Configurações > Geral",
+  "scheduler.page.rules.none":
+    "Nenhuma regra ainda. Sem regras, nada é pausado ou limitado por agendamento. Adicione uma regra ou arraste sobre a semana para pintar uma.",
+  "scheduler.page.rules.caption": "Regras do agendamento",
+  "scheduler.page.col.rule": "Regra",
+  "scheduler.page.col.when": "Quando",
+  "scheduler.page.col.action": "Ação",
+  "scheduler.page.col.actions": "Ações",
+  "scheduler.page.enable": "Ativar {name}",
+  "scheduler.page.edit": "Editar {name}",
+  "scheduler.page.duplicate": "Duplicar {name}",
+  "scheduler.page.delete": "Excluir {name}",
+  "scheduler.page.delete.title": "Excluir {name}?",
+  "scheduler.page.delete.description":
+    "A regra deixa de valer imediatamente. O que ela mantinha, uma pausa ou um limite, é liberado.",
+  "scheduler.page.delete.confirm": "Excluir regra",
+  "scheduler.editor.new": "Nova regra",
+  "scheduler.editor.edit": "Editar regra",
+  "scheduler.editor.save": "Salvar regra",
+  "scheduler.editor.days": "Dias",
+  "scheduler.editor.pickDays": "Escolher dias",
+  "scheduler.editor.from": "De",
+  "scheduler.editor.until": "Até",
+  "scheduler.editor.until.placeholder": "próxima regra",
+  "scheduler.editor.until.hint": "Vazio mantém até a próxima regra",
+  "scheduler.editor.until.hintServer": "O servidor é religado nesse momento",
+  "scheduler.editor.action": "Ação",
+  "scheduler.editor.limit": "Limite de velocidade",
+  "scheduler.editor.limit.hint":
+    "Ou uma % da velocidade medida da linha, ex.: 40%",
+  "scheduler.editor.servers": "Servidores a desativar",
+  "scheduler.editor.servers.none": "Nenhum servidor configurado ainda.",
+  "scheduler.editor.refresh.hint":
+    "Busca todas as fontes de listas de senhas ativadas neste horário, uma vez. Não tem horário de término e não altera nenhuma configuração",
+  "scheduler.editor.servers.hint":
+    "Cada um volta ao que era quando a janela termina.",
+  "scheduler.editor.categories": "Somente para as categorias",
+  "scheduler.editor.categories.hintSome":
+    "Vale apenas para tarefas dessas categorias; as outras tarefas não são retidas nem limitadas por ela",
+  "scheduler.editor.categories.hintAll": "Vazio vale para todas as tarefas",
+  "scheduler.editor.ignoreForce":
+    "Deixar as tarefas de prioridade Forçada ignorarem esta regra",
+  "scheduler.editor.error.days": "Escolha pelo menos um dia.",
+  "scheduler.editor.error.from":
+    "Digite uma hora como HH:MM, por exemplo 18:00.",
+  "scheduler.editor.error.until": "Digite uma hora como HH:MM ou deixe vazio.",
+  "scheduler.editor.error.untilSame": "Até deve ser diferente de De.",
+  "scheduler.editor.error.limit":
+    "Digite uma velocidade acima de 0 em {unit}, por exemplo {example}, ou uma porcentagem da velocidade da linha, por exemplo 40%.",
+  "scheduler.editor.error.servers": "Escolha pelo menos um servidor.",
+  "scheduler.editor.error.disableUntil":
+    "Um servidor desativado precisa de um horário de término, para poder ser religado.",
+  "scheduler.overrides.title": "Substituições",
+  "scheduler.overrides.vacation": "Modo férias",
+  "scheduler.overrides.vacation.until":
+    "Velocidade total dia e noite até o fim de {day}",
+  "scheduler.overrides.vacation.hint":
+    "Velocidade total dia e noite até uma data",
+  "scheduler.overrides.vacation.ends": "As férias terminam após",
+  "scheduler.overrides.disk": "Pausar quando o disco estiver abaixo de",
+  "scheduler.overrides.disk.hint": "Verificado antes de cada tarefa começar",
+  "scheduler.overrides.disk.aria": "Limite de espaço livre",
+  "scheduler.overrides.error.size":
+    '"{text}" não é um tamanho; use um número com MB, GB ou TB, por exemplo 50 GB',
+  "scheduler.overrides.worker":
+    "Reduzir a prioridade dos workers enquanto você usa o NAS",
+  "scheduler.overrides.worker.edit": "Editar regra",
+  "scheduler.overrides.worker.edit.aria":
+    "Editar a regra da prioridade dos workers",
+  "scheduler.overrides.worker.switch": "Reduzir a prioridade dos workers",
+  "scheduler.worker.title": "Editar a prioridade dos workers",
+  "scheduler.worker.description":
+    "O reparo par2 e a extração rodam com este valor nice durante estas horas, para que o NAS continue responsivo.",
+  "scheduler.worker.nice": "Valor nice",
+  "scheduler.worker.nice.hint":
+    "1 é quase igual ao normal, {max} é a menor prioridade",
+  "scheduler.worker.until.hint": "Uma janela pode cruzar a meia-noite",
+  "scheduler.worker.error.nice": "Use um número inteiro de 1 a {max}.",
+  "scheduler.worker.error.from":
+    "Digite uma hora como HH:MM, por exemplo 08:00.",
+  "scheduler.worker.error.until":
+    "Digite uma hora como HH:MM, por exemplo 23:00.",
+  "scheduler.model.days.every": "Todos os dias",
+  "scheduler.model.days.none": "Nenhum dia",
+  "scheduler.model.days.pick": "Escolher",
+  "scheduler.model.from": "a partir de {time}",
+  "scheduler.model.when": "{days} · {time}",
+  "scheduler.model.ruleName": "Regra {n}",
+  "scheduler.model.workerPriority":
+    "nice {nice} para par2 e extração, {from}–{until}",
+  "scheduler.model.action.limit": "Limitar a {limit}",
+  "scheduler.model.action.limit.verb": "limita a {limit}",
+  "scheduler.model.action.full": "Velocidade total, sem limite",
+  "scheduler.model.action.full.verb": "roda em velocidade total",
+  "scheduler.model.action.pause": "Pausar downloads",
+  "scheduler.model.action.pause.verb": "pausa os downloads",
+  "scheduler.model.action.resume": "Retomar downloads",
+  "scheduler.model.action.resume.verb": "retoma os downloads",
+  "scheduler.model.action.pausepp": "Pausar pós-processamento",
+  "scheduler.model.action.pausepp.verb": "pausa o pós-processamento",
+  "scheduler.model.action.resumepp": "Retomar pós-processamento",
+  "scheduler.model.action.resumepp.verb": "retoma o pós-processamento",
+  "scheduler.model.action.disable": "Desativar um servidor",
+  "scheduler.model.action.disable.verb": "desliga um servidor",
+  "scheduler.model.action.refresh": "Atualizar listas de senhas",
+  "scheduler.model.action.refresh.verb": "atualiza as listas de senhas",
+  "scheduler.model.choice.limit": "Limitar velocidade",
+  "scheduler.model.choice.full": "Velocidade total",
+  "scheduler.model.cell.full": "Velocidade total",
+  "scheduler.model.cell.paused": "Pausada",
+  "scheduler.model.cell.ppPaused": "Pós-processamento pausado",
+  "scheduler.model.cell.scoped": "{rule}: {what} para {categories}",
+  "scheduler.model.cell.serversOff": "{rule}: {servers} desligado(s)",
+  "scheduler.model.cell.mixed": "muda dentro desta hora",
+  "scheduler.model.scoped.limit": "limite {limit}",
+  "scheduler.model.scoped.paused": "pausado",
+  "scheduler.model.scoped.ppPaused": "pós-processamento pausado",
+  "scheduler.model.scoped.full": "velocidade total",
+  "scheduler.model.in.under": "menos de um minuto",
+  "scheduler.model.in.dh": "{d} d {h} h",
+  "scheduler.model.in.d": "{d} d",
+  "scheduler.model.in.hm": "{h} h {m} min",
+  "scheduler.model.in.h": "{h} h",
+  "scheduler.model.in.m": "{m} min",
+  "scheduler.model.next.at": "{time}, em {in}",
+  "scheduler.model.next.end": "{rule} termina às {at}.",
+  "scheduler.model.next.start": "{rule} começa às {at} e {verb}.",
+  "scheduler.model.next.startFor":
+    "{rule} começa às {at} e {verb} para {categories}.",
+  "scheduler.model.next.startUntil":
+    "{rule} começa às {at} e {verb} até {end}.",
+  "scheduler.model.next.startForUntil":
+    "{rule} começa às {at} e {verb} para {categories} até {end}.",
+  "scheduler.model.parts.ends": "termina às {time}",
+  "scheduler.model.parts.span": "{from} a {to}",
+  "scheduler.model.parts.rest": "{what}, {span}",
+  "scheduler.model.parts.restFor": "{what} para {categories}, {span}",
+  "scheduler.model.head.paused.title": "O agendamento está pausado",
+  "scheduler.model.head.paused.body":
+    "Nenhuma regra vale até você retomá-lo. A velocidade e as pausas continuam como foram definidas manualmente.",
+  "scheduler.model.head.vacation.title": "Modo férias até o fim de {day}",
+  "scheduler.model.head.vacation.body":
+    "Velocidade total dia e noite; as regras e as mudanças temporizadas ficam de lado. Ele se desliga sozinho nesse momento e o agendamento volta a assumir.",
+  "scheduler.model.head.timedPause.title": "Agora: pausado até {time}",
+  "scheduler.model.head.timedPause.body":
+    "Uma pausa temporizada; o agendamento volta a assumir depois dela.",
+  "scheduler.model.head.ruleTitle": "Agora: pausado por {rule}",
+  "scheduler.model.head.endsAt": "Termina às {time}.",
+  "scheduler.model.head.holds": "Dura até a próxima regra.",
+  "scheduler.model.head.byHand.title": "Agora: pausado manualmente",
+  "scheduler.model.head.byHand.body":
+    "Definido manualmente; dura até a próxima regra.",
+  "scheduler.model.head.timedLimit.title": "Agora: limite temporizado {limit}",
+  "scheduler.model.head.timedLimit.body":
+    "Mantido até {time}; o agendamento volta a assumir depois dele.",
+  "scheduler.model.head.ruleLimit.title": "Agora: {rule} limita a {limit}",
+  "scheduler.model.head.ruleLimit.anon":
+    "Agora: limite {limit} definido por uma regra",
+  "scheduler.model.head.manualLimit.title": "Agora: limite manual {limit}",
+  "scheduler.model.head.full.rule": "Agora: velocidade total por {rule}",
+  "scheduler.model.head.full.none": "Agora: velocidade total, sem limite",
+  "scheduler.model.head.noRule": "Nenhuma regra por vir.",
+} satisfies Record<keyof typeof scheduler, string>;

@@ -1,5 +1,10 @@
 import { t } from "../i18n/index.ts";
-import { formatBytes, formatClock, formatNumber, locale } from "../format.ts";
+import {
+  formatBytes,
+  formatClock,
+  formatDayMonth,
+  formatNumber,
+} from "../format.ts";
 
 export type BackupKind =
   "manual" | "nightly" | "before_upgrade" | "before_import" | "before_restore";
@@ -97,13 +102,8 @@ export function madeLabel(iso: string, now = new Date()): string {
   const diff = Math.round((day(now) - day(d)) / 86_400_000);
   if (diff === 0) return t("settings.backup.today", { time: clock(d) });
   if (diff === 1) return t("settings.backup.yesterday", { time: clock(d) });
-  // English reads "10 Dec" (day first), as the other languages here do.
-  const month = d.toLocaleString(locale() === "en" ? "en-GB" : locale(), {
-    month: "short",
-  });
   return t("settings.backup.dayTime", {
-    day: String(d.getDate()),
-    month,
+    date: formatDayMonth(d),
     time: clock(d),
   });
 }

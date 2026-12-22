@@ -31,8 +31,8 @@ export const add = {
   "add.smart.action.backup": "added paused; it starts if the original fails",
   "add.smart.inHistory": "in the history",
   "add.smart.inQueue": "in the queue",
-  "add.smart.lead": "Same release ({detail}) as",
-  "add.smart.rest": "({where}). It will be {action}.",
+  "add.smart.note":
+    "Same release ({detail}) as {job} ({where}). It will be {action}.",
   "add.dialog.tooMany":
     "A request takes at most {max} files and URLs; {room} more fit.",
   "add.dialog.urlEmpty": "Enter one http or https URL per line",

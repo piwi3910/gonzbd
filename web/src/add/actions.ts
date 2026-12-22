@@ -226,16 +226,16 @@ const SMART_ACTION = {
 export function smartNote(
   s: DupSmart,
   action: DupAction | undefined,
-): { lead: string; original: string; rest: string; action: DupAction } {
+): { where: string; action: DupAction; actionText: string; detail: string } {
   const act = action ?? "refuse";
   const where =
     s.job.where === "history"
       ? t("add.smart.inHistory")
       : t("add.smart.inQueue");
   return {
-    lead: t("add.smart.lead", { detail: s.detail }),
-    original: s.job.name,
-    rest: t("add.smart.rest", { where, action: t(SMART_ACTION[act]) }),
+    where,
+    detail: s.detail,
+    actionText: t(SMART_ACTION[act]),
     action: act,
   };
 }

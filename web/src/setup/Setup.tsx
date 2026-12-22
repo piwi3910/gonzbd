@@ -13,7 +13,7 @@ import {
   Switch,
 } from "../ds/index.ts";
 import logo from "../ds/assets/gonzbd-logo.png";
-import { formatBytes } from "../format.ts";
+import { formatBytes, joinText } from "../format.ts";
 import { t } from "../i18n/index.ts";
 import { navigate } from "../router.ts";
 import {
@@ -463,9 +463,10 @@ function AccountStep({ state, next, username }: StepProps) {
   return (
     <>
       <Alert tone="good" title={t("setup.account.exists")}>
-        {t("setup.account.body", {
-          signedIn: username ? t("setup.account.signedInAs", { username }) : "",
-        })}
+        {joinText(
+          username && t("setup.account.signedInAs", { username }),
+          t("setup.account.body"),
+        )}
       </Alert>
       <div className="gz-setup__foot">
         <span />

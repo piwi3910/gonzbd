@@ -3,6 +3,7 @@ import { createElement } from "react";
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
 import { LanguageBoundary } from "./Boundary.tsx";
 import {
+  LANGUAGES,
   getLanguage,
   resolveLanguage,
   setCatalogueForTest,
@@ -124,12 +125,112 @@ describe("t()", () => {
   });
 });
 
+describe("the language list", () => {
+  it("names each language in itself", () => {
+    const names = Object.fromEntries(LANGUAGES.map((l) => [l.code, l.name]));
+    expect(names).toEqual({
+      en: "English",
+      nl: "Nederlands",
+      de: "Deutsch",
+      fr: "Français",
+      es: "Español",
+      it: "Italiano",
+      "pt-BR": "Português (Brasil)",
+      pl: "Polski",
+      sv: "Svenska",
+      cs: "Čeština",
+      "zh-CN": "简体中文",
+      ja: "日本語",
+      ru: "Русский",
+    });
+  });
+
+  it("marks every language a machine draft until a reviewer approves it", () => {
+    const reviewed = LANGUAGES.filter((l) => l.reviewed).map((l) => l.code);
+    // Flipping a flag is the reviewer's pull request (docs/translations.md):
+    // this list changes only with it.
+    expect(reviewed).toEqual(["en", "nl"]);
+    for (const l of LANGUAGES.filter((l) => !l.reviewed))
+      expect(typeof l.reviewed, l.code).toBe("boolean");
+  });
+
+  it("labels a draft in the picker's language, from the catalogue", async () => {
+    expect(t("settings.general.language.machineDraft")).toBe("machine draft");
+    await setLanguagePref("de");
+    expect(t("settings.general.language.machineDraft")).toBe(
+      "Maschinenentwurf",
+    );
+    await setLanguagePref("en");
+  });
+
+  it("loads every language's catalogue and sets the document language", async () => {
+    for (const l of LANGUAGES) {
+      await setLanguagePref(l.code);
+      expect(getLanguage()).toBe(l.code);
+      expect(document.documentElement.lang).toBe(l.code);
+      if (l.code !== "en") expect(t("common.cancel")).not.toBe("Cancel");
+    }
+    await setLanguagePref("en");
+  });
+});
+
+describe("messages in the added languages", () => {
+  it("accepts an empty plural body kept only to carry the count", () => {
+    // zh-CN writes "{count, plural, other {}}" where the sentence needs no number.
+    expect(
+      formatMessage("共 {n} 项{count, plural, other {}}。", "zh-CN", {
+        n: 3,
+        count: 2,
+      }),
+    ).toBe("共 3 项。");
+    expect(paramNames("{count, plural, other {}}")).toEqual(["count"]);
+  });
+});
+
 describe("language choice", () => {
   it("follows the browser when the preference is auto, by primary subtag", () => {
     expect(resolveLanguage("auto", ["nl-BE", "en"])).toBe("nl");
-    expect(resolveLanguage(undefined, ["fr-FR", "nl"])).toBe("nl");
-    expect(resolveLanguage("auto", ["fr-FR", "de"])).toBe("en");
+    expect(resolveLanguage(undefined, ["xx-XX", "nl"])).toBe("nl");
+    expect(resolveLanguage("auto", ["tr-TR", "ko"])).toBe("en");
     expect(resolveLanguage("auto", [])).toBe("en");
+  });
+
+  it("maps the browser's tags to the eleven added languages", () => {
+    for (const [tag, code] of [
+      ["de-AT", "de"],
+      ["fr-CA", "fr"],
+      ["es-MX", "es"],
+      ["it-CH", "it"],
+      ["pl", "pl"],
+      ["sv-FI", "sv"],
+      ["cs-CZ", "cs"],
+      ["ja-JP", "ja"],
+      ["ru-RU", "ru"],
+      ["pt-BR", "pt-BR"],
+      ["pt", "pt-BR"],
+      ["pt-PT", "pt-BR"],
+      ["zh-CN", "zh-CN"],
+      ["zh-Hans", "zh-CN"],
+      ["zh-Hans-CN", "zh-CN"],
+      ["zh-SG", "zh-CN"],
+      ["zh", "zh-CN"],
+    ] as const) {
+      expect(resolveLanguage("auto", [tag]), tag).toBe(code);
+    }
+  });
+
+  it("does not show Traditional Chinese readers the Simplified script", () => {
+    for (const tag of ["zh-TW", "zh-Hant", "zh-HK", "zh-Hant-TW", "zh-MO"]) {
+      expect(resolveLanguage("auto", [tag]), tag).toBe("en");
+    }
+    // The next browser language still counts.
+    expect(resolveLanguage("auto", ["zh-TW", "de"])).toBe("de");
+  });
+
+  it("accepts a stored choice in any case and with a region", () => {
+    expect(resolveLanguage("PT-br", ["en"])).toBe("pt-BR");
+    expect(resolveLanguage("zh-CN", ["en"])).toBe("zh-CN");
+    expect(resolveLanguage("de-CH", ["en"])).toBe("de");
   });
 
   it("prefers the setting over the browser", () => {

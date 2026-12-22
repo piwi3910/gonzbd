@@ -1,0 +1,173 @@
+import type { add } from "../en/add.ts";
+
+// Czech. Typed against the English keys: a key missing here fails tsc.
+export const csAdd = {
+  "add.toast.added":
+    "Do fronty {count, plural, one {byl přidán # NZB} few {byly přidány # NZB} many {bylo přidáno # NZB} other {bylo přidáno # NZB}}{paused, select, yes {, pozastaveno} other {}}{refused, plural, =0 {} one {; # NZB v archivech odmítnut jako duplicita} few {; # NZB v archivech odmítnuty jako duplicity} many {; # NZB v archivech odmítnuto jako duplicity} other {; # NZB v archivech odmítnuto jako duplicity}}.",
+  "add.priority.force": "Vynutit",
+  "add.priority.high": "Vysoká",
+  "add.priority.normal": "Normální",
+  "add.priority.low": "Nízká",
+  "add.pp.downloadOnly": "Pouze stáhnout",
+  "add.pp.repairOnly": "Pouze opravit",
+  "add.pp.repairExtract": "Opravit a rozbalit",
+  "add.pp.repairExtractDelete": "Opravit, rozbalit a smazat archivy",
+  "add.ppWords.downloadOnly": "pouze stáhnout",
+  "add.ppWords.repair": "opravit",
+  "add.ppWords.repairExtract": "opravit, rozbalit",
+  "add.ppWords.repairExtractDelete": "opravit, rozbalit, smazat",
+  "add.dup.alreadyDownloaded": "Již staženo {when}",
+  "add.dup.alreadyQueued": "Již ve frontě",
+  "add.dup.byHash": "podle hashe NZB",
+  "add.dup.byName": "podle názvu",
+  "add.dup.whenToday": "dnes v {time}",
+  "add.dup.whenOn": "dne {date}",
+  "add.dup.matchesHistory": "{name} odpovídá úloze dokončené {when} {how}.",
+  "add.dup.matchesQueue":
+    "{name} odpovídá úloze {job}, která je ve frontě ({how}).",
+  "add.smart.action.refuse":
+    "přidáno jako obvykle, protože se odmítají jen přesné kopie",
+  "add.smart.action.allow": "přidáno s poznámkou uvádějící originál",
+  "add.smart.action.pause": "přidáno pozastaveně, dokud se nerozhodnete",
+  "add.smart.action.fail": "nestaženo: přidáno jako neúspěšné",
+  "add.smart.action.backup":
+    "přidáno pozastaveně; spustí se, pokud originál selže",
+  "add.smart.inHistory": "v historii",
+  "add.smart.inQueue": "ve frontě",
+  "add.smart.note":
+    "Stejné vydání ({detail}) jako {job} ({where}). Bude {action}.",
+  "add.dialog.tooMany":
+    "Jeden požadavek přijme nejvýše {max} souborů a adres URL; vejde se ještě {room}.",
+  "add.dialog.urlEmpty": "Zadejte jednu adresu URL http nebo https na řádek",
+  "add.dialog.urlBad": "Není adresa URL http ani https: {url}",
+  "add.dialog.descriptionEmpty":
+    "Přidejte soubory NZB, adresy URL nebo vložený NZB",
+  "add.dialog.checking": "Kontrola duplicit…",
+  "add.dialog.ready":
+    "{count, plural, one {# soubor} few {# soubory} many {# souboru} other {# souborů}} připraveno · {size}",
+  "add.dialog.categoryDefaultWith": "Výchozí kategorie: {level}",
+  "add.dialog.categoryDefault": "Výchozí kategorie",
+  "add.dialog.title": "Přidat NZB",
+  "add.dialog.addPaused": "Přidat pozastavené",
+  "add.dialog.addCount":
+    "{count, plural, one {Přidat # NZB} few {Přidat # NZB} many {Přidat # NZB} other {Přidat # NZB}}",
+  "add.dialog.couldNotAdd": "NZB se nepodařilo přidat",
+  "add.tabs.upload": "Nahrát",
+  "add.tabs.url": "Z adresy URL",
+  "add.tabs.paste": "Vložit NZB",
+  "add.dropzone.title": "Přetáhněte soubory .nzb, .nzb.gz, .zip, .7z nebo .rar",
+  "add.dropzone.or": "nebo",
+  "add.dropzone.browse": "procházet",
+  "add.dropzone.limit":
+    "najednou nejvýše {count, plural, one {# soubor} few {# soubory} many {# souboru} other {# souborů}}",
+  "add.dropzone.files.aria": "Soubory NZB",
+  "add.url.label": "Adresy URL souborů NZB",
+  "add.url.hint":
+    "Jedna adresa URL http nebo https na řádek. NZB se stáhne při přidání úlohy, proto se duplicity porovnávají jen podle názvu.",
+  "add.url.add": "Přidat adresy URL",
+  "add.paste.name": "Název",
+  "add.paste.name.placeholder": "vloženo",
+  "add.paste.document": "Dokument NZB",
+  "add.paste.add": "Přidat vložený NZB",
+  "add.list.aria": "Soubory k přidání",
+  "add.row.couldNotCheck": "Kontrola se nezdařila: {error}",
+  "add.row.healthErrorAdd": "{error}. Přesto ho můžete přidat.",
+  "add.row.fetchedWhenAdded": "stáhne se při přidání",
+  "add.row.entries":
+    "{count, plural, one {# NZB, každý jako samostatná úloha} few {# NZB, každý jako samostatná úloha} many {# NZB, každý jako samostatná úloha} other {# NZB, každý jako samostatná úloha}}",
+  "add.row.checking": "kontroluje se…",
+  "add.row.categoryGuess": "odhad kategorie: {category}",
+  "add.row.noGuess": "bez odhadu kategorie",
+  "add.row.categoryFor.aria": "Kategorie pro {name}",
+  "add.row.categorySame": "Stejná ({category})",
+  "add.row.categoryAuto": "Auto",
+  "add.row.priorityFor.aria": "Priorita pro {name}",
+  "add.row.priorityDefault": "Výchozí",
+  "add.row.entriesIn.aria": "NZB v {name}",
+  "add.row.entryDuplicate": "duplicita úlohy ve frontě nebo v historii",
+  "add.row.remove.aria": "Odebrat soubor {name}",
+  "add.badge.checking": "Kontrola",
+  "add.badge.notNzb": "Není NZB",
+  "add.badge.addingAgain": "Přidává se znovu",
+  "add.badge.repeated": "Opakuje se v tomto seznamu",
+  "add.badge.health": "Stav {pct}",
+  "add.badge.valid": "Platný NZB",
+  "add.dups.title":
+    "{count, plural, one {# duplicita} few {# duplicity} many {# duplicity} other {# duplicit}}",
+  "add.dups.addAnyway": "Přesto přidat",
+  "add.dups.twice": "{name} je v tomto seznamu dvakrát.",
+  "add.dups.skippedOne": "Bude přeskočena, pokud ji přesto nepřidáte.",
+  "add.dups.skippedMany": "Budou přeskočeny, pokud je přesto nepřidáte.",
+  "add.forced.title":
+    "{count, plural, one {Bude přidána # duplicita} few {Budou přidány # duplicity} many {Bude přidáno # duplicity} other {Bude přidáno # duplicit}}",
+  "add.forced.skip": "Přeskočit",
+  "add.forced.body": "Přidají se, i když stejné stahování existuje.",
+  "add.form.category": "Kategorie",
+  "add.form.categoryAuto": "Automaticky podle názvu",
+  "add.form.categoryHint": "Auto použije odhad pro každý soubor",
+  "add.form.postProcessing": "Následné zpracování",
+  "add.form.priority": "Priorita",
+  "add.form.password": "Heslo archivu",
+  "add.form.password.placeholder": "Z NZB, pokud je uvedeno",
+  "add.form.password.hint": "Čte se i ze značky {tag} v názvu souboru",
+  "add.advanced.title": "Pokročilé",
+  "add.advanced.meta":
+    "{count, plural, one {# volba} few {# volby} many {# volby} other {# voleb}}",
+  "add.advanced.rename": "Přejmenovat úlohu",
+  "add.advanced.renameMany": "Přejmenování platí při přidání jednoho NZB",
+  "add.advanced.renameOne": "Nechte prázdné, použije se název souboru",
+  "add.advanced.outputDir": "Vlastní výstupní složka",
+  "add.advanced.outputDir.placeholder": "Složka kategorie",
+  "add.advanced.outputDirUnder": "Pod {dir}; platí pro všechny soubory",
+  "add.advanced.outputDirUnderComplete":
+    "Pod složkou dokončených; platí pro všechny soubory",
+  "add.advanced.startPaused": "Spustit pozastavené",
+  "add.advanced.startPaused.hint":
+    "Úlohy čekají ve frontě, dokud je nevyvoláte pokračováním",
+  "add.tabs.links": "Seznam odkazů",
+  "add.links.label": "Odkazy",
+  "add.links.hint":
+    "Jeden odkaz http nebo https na řádek, nejvýše {max}. Prázdné řádky a řádky začínající znakem # se přeskakují. Každý odkaz se stane samostatnou úlohou s volbami níže pro všechny.",
+  "add.links.file": "Vybrat soubor .txt",
+  "add.links.file.aria": "Textový soubor s odkazy",
+  "add.links.fileTooLarge": "Soubor je na seznam odkazů příliš velký.",
+  "add.links.fileUnreadable": "Soubor se nepodařilo přečíst.",
+  "add.links.count":
+    "{count, plural, one {# odkaz} few {# odkazy} many {# odkazu} other {# odkazů}}",
+  "add.links.tooMany":
+    "{count} odkazů; seznam přijme nejvýše {max}. Rozdělte ho na dvě části.",
+  "add.links.description.empty": "Vložte odkazy nebo vyberte soubor .txt",
+  "add.links.description.ready":
+    "{count, plural, one {# odkaz} few {# odkazy} many {# odkazu} other {# odkazů}} připraveno",
+  "add.links.description.working":
+    "Stahuje a kontroluje se {count, plural, one {# odkaz} few {# odkazy} many {# odkazu} other {# odkazů}}…",
+  "add.links.description.done": "Přidáno: {added}, přeskočeno: {skipped}",
+  "add.links.addCount":
+    "{count, plural, one {Přidat # odkaz} few {Přidat # odkazy} many {Přidat # odkazu} other {Přidat # odkazů}}",
+  "add.links.adding": "Přidávání…",
+  "add.links.back": "Zpět na seznam",
+  "add.links.done": "Hotovo",
+  "add.links.result.aria": "Výsledek pro každý odkaz",
+  "add.links.summary":
+    "{added, plural, =0 {Nic nebylo přidáno} one {Přidána # úloha} few {Přidány # úlohy} many {Přidáno # úlohy} other {Přidáno # úloh}}; {skipped, plural, =0 {žádný řádek nebyl přeskočen} one {přeskočen # řádek} few {přeskočeny # řádky} many {přeskočeno # řádku} other {přeskočeno # řádků}} (duplicit: {duplicates}, neplatných: {invalid}, zatím nepodporovaných: {unsupported}).",
+  "add.links.status.added": "Přidáno",
+  "add.links.status.duplicate": "Přeskočeno, duplicita",
+  "add.links.status.duplicateAdded": "Přidáno, duplicita",
+  "add.links.status.invalid": "Neplatné",
+  "add.links.status.unsupported": "Zatím nepodporováno",
+  "add.links.unsupportedHint":
+    "Odkazy magnet a soubory torrent zatím nejsou podporovány; jen odkazy na NZB.",
+  "add.links.dup.repeat": "Stejný odkaz jako dřívější řádek",
+  "add.links.dup.refuse": "Přeskočeno: kopie {name}",
+  "add.links.dup.allow": "Přesto přidáno: kopie {name}",
+  "add.links.dup.pause": "Přidáno pozastaveně: kopie {name}",
+  "add.links.dup.fail": "Přidáno jako neúspěšné: kopie {name}",
+  "add.links.dup.backup": "Přidáno jako záloha {name}",
+  "add.share.title": "Sdíleno do gonzbd",
+  "add.share.body":
+    "Nic se nepřidá, dokud to zde nepotvrdíte. Nejprve zkontrolujte, co bylo sdíleno.",
+  "add.share.unsupported":
+    "{count, plural, one {Byl vynechán # sdílený odkaz magnet nebo soubor torrent} few {Byly vynechány # sdílené odkazy magnet nebo soubory torrent} many {Bylo vynecháno # sdíleného odkazu magnet nebo souboru torrent} other {Bylo vynecháno # sdílených odkazů magnet nebo souborů torrent}}: odkazy magnet a soubory torrent zatím nejsou podporovány, pouze soubory NZB a odkazy.",
+  "add.share.empty":
+    "Ze sdíleného obsahu nebylo možné nic přidat: gonzbd přijímá soubory NZB a odkazy http nebo https.",
+} satisfies Record<keyof typeof add, string>;

@@ -16,6 +16,7 @@ import {
   formatMoney,
   locale,
 } from "../format.ts";
+import { joinText } from "../format.ts";
 import { t } from "../i18n/index.ts";
 import { PluginPanels } from "../plugins/PluginPanels.tsx";
 import { fetchJobDetail, fetchJobLogs, reprocessJob } from "./actions.ts";
@@ -297,9 +298,11 @@ export function Details({
               {reasonText(f.detail)} <code>{f.detail.code}</code>
             </p>
           )}
-          {f.reason || t("history.details.noExplanation")}
-          {f.short_blocks > 0 &&
-            t("history.details.shortBlocks", { count: f.short_blocks })}
+          {joinText(
+            f.reason || t("history.details.noExplanation"),
+            f.short_blocks > 0 &&
+              t("history.details.shortBlocks", { count: f.short_blocks }),
+          )}
         </Alert>
       )}
       {job.not_imported && (

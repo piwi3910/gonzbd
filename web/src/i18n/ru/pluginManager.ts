@@ -1,0 +1,211 @@
+import type { pluginManager } from "../en/pluginManager.ts";
+
+// Russian. Typed against the English keys: a key missing here fails tsc.
+export const ruPluginManager = {
+  "settings.panes.plugins": "Плагины",
+  "settings.pluginMgr.what": "плагины",
+  "settings.pluginMgr.title": "Плагины",
+  "settings.pluginMgr.sub":
+    "Небольшие программы, которые gonzbd вызывает в определённые моменты жизни задания. Плагин ничего не делает, пока вы его не включите, и затем только то, что вы одобрили.",
+  "settings.pluginMgr.install": "Установить плагин",
+  "settings.pluginMgr.keys": "Доверенные ключи",
+  "settings.pluginMgr.rescan": "Пересканировать папку",
+  "settings.pluginMgr.empty":
+    "Плагинов пока нет. Установите один из файла, каталога или по адресу удалённого плагина.",
+  "settings.pluginMgr.col.plugin": "Плагин",
+  "settings.pluginMgr.col.kind": "Вид",
+  "settings.pluginMgr.col.state": "Состояние",
+  "settings.pluginMgr.col.source": "Источник",
+  "settings.pluginMgr.col.on": "Вкл.",
+  "settings.pluginMgr.col.actions": "Действия",
+  "settings.pluginMgr.details.aria": "Подробности о {name}",
+  "settings.pluginMgr.enable.aria": "Включить {name}",
+  "settings.pluginMgr.failed": "Не удалось изменить {name}",
+  "settings.pluginMgr.kind.js": "JavaScript",
+  "settings.pluginMgr.kind.wasm": "WebAssembly",
+  "settings.pluginMgr.kind.remote": "Удалённый",
+  "settings.pluginMgr.state.enabled": "Работает",
+  "settings.pluginMgr.state.disabled": "Выключен",
+  "settings.pluginMgr.state.unusable": "Непригоден",
+  "settings.pluginMgr.state.switchedOff": "Отключён",
+  "settings.pluginMgr.state.needsApproval": "Требует одобрения",
+  "settings.pluginMgr.source.manual": "Добавлен вручную",
+  "settings.pluginMgr.source.file": "Файл",
+  "settings.pluginMgr.source.catalogue": "Каталог",
+  "settings.pluginMgr.source.url": "Адрес",
+  "settings.pluginMgr.sig.valid": "Подписан: {signer}",
+  "settings.pluginMgr.sig.validAnon": "Подписан",
+  "settings.pluginMgr.sig.unsigned": "Без подписи",
+  "settings.pluginMgr.sig.unknown_key": "Неизвестный ключ",
+  "settings.pluginMgr.sig.manual": "Не проверялся",
+  "settings.pluginMgr.cap.events": "Получать события",
+  "settings.pluginMgr.cap.events.hint":
+    "Получает уведомление, когда происходят события, на которые он подписан.",
+  "settings.pluginMgr.cap.job.read": "Читать задания",
+  "settings.pluginMgr.cap.job.read.hint":
+    "Видит имя задания, категорию, состояние, приоритет и размер. Никогда не видит его NZB, пароль и полный адрес источника: по запросу только хост, откуда оно получено, и метатеги NZB без паролей.",
+  "settings.pluginMgr.cap.job.write": "Изменять задания",
+  "settings.pluginMgr.cap.job.write.hint":
+    "Может переименовать задание, перенести его в другую категорию, изменить приоритет, придержать или пометить как неудавшееся.",
+  "settings.pluginMgr.cap.http": "Обращаться к другим серверам",
+  "settings.pluginMgr.cap.http.hint":
+    "Отправляет веб-запросы к перечисленным ниже хостам и только к ним. Может передавать им имя и категорию задания.",
+  "settings.pluginMgr.cap.kv": "Хранить собственные данные",
+  "settings.pluginMgr.cap.kv.hint":
+    "Небольшое собственное хранилище: не более 256 ключей и 1 MiB.",
+  "settings.pluginMgr.cap.files":
+    "Просматривать и удалять файлы результата задания",
+  "settings.pluginMgr.cap.files.hint":
+    "Непосредственно перед публикацией результата задания видит его файлы и может удалить некоторые. Только в папке результата этого задания, никогда среди загруженных файлов и никогда за её пределами.",
+  "settings.pluginMgr.cap.log": "Писать в свой журнал",
+  "settings.pluginMgr.cap.log.hint": "Строки на его странице, не более 200.",
+  "settings.pluginMgr.detail.about": "О плагине {name}",
+  "settings.pluginMgr.detail.asks": "Что ему разрешено",
+  "settings.pluginMgr.detail.source": "Откуда он взялся",
+  "settings.pluginMgr.detail.usage": "Использование ресурсов",
+  "settings.pluginMgr.detail.log": "Журнал",
+  "settings.pluginMgr.detail.noDescription": "Описания нет.",
+  "settings.pluginMgr.detail.id": "ID",
+  "settings.pluginMgr.detail.version": "Версия",
+  "settings.pluginMgr.detail.kind": "Вид",
+  "settings.pluginMgr.detail.entry": "События отправляются в",
+  "settings.pluginMgr.detail.limits": "Лимиты на вызов",
+  "settings.pluginMgr.detail.limits.value": "{ms} мс, {mb} MB",
+  "settings.pluginMgr.detail.lastCall": "Последний вызов",
+  "settings.pluginMgr.detail.never": "Никогда",
+  "settings.pluginMgr.detail.reason": "Почему он выключен",
+  "settings.pluginMgr.detail.error": "Почему его нельзя использовать",
+  "settings.pluginMgr.detail.lastError": "Последний сбой",
+  "settings.pluginMgr.detail.key": "Учётные данные",
+  "settings.pluginMgr.detail.key.value": "Ключ {prefix}…",
+  "settings.pluginMgr.detail.noKey": "Пока нет: они создаются при включении.",
+  "settings.pluginMgr.detail.installedFrom":
+    "Установлен из: {source}, версия {version}",
+  "settings.pluginMgr.detail.signature": "Подпись",
+  "settings.pluginMgr.detail.checksum": "SHA-256",
+  "settings.pluginMgr.detail.handPlaced":
+    "Этот плагин помещён в папку плагинов вручную. gonzbd не знает, откуда он взялся, и не проверял подпись.",
+  "settings.pluginMgr.detail.moreAsked":
+    "Его файлы теперь запрашивают больше, чем вы одобрили: {what}. Одобрите это при включении плагина.",
+  "settings.pluginMgr.close": "Закрыть",
+  "settings.pluginMgr.stats.calls": "Вызовы",
+  "settings.pluginMgr.stats.failures": "Сбои",
+  "settings.pluginMgr.stats.time": "Затраченное время",
+  "settings.pluginMgr.stats.longest": "Самый долгий вызов",
+  "settings.pluginMgr.stats.memory": "Память, максимум",
+  "settings.pluginMgr.stats.memoryRemote":
+    "Не измеряется: работает в собственном процессе",
+  "settings.pluginMgr.stats.storage": "Хранилище",
+  "settings.pluginMgr.stats.storage.value":
+    "{total} ({kv} в хранилище, {files} в файлах)",
+  "settings.pluginMgr.stats.ms": "{n} мс",
+  "settings.pluginMgr.log.refresh": "Обновить",
+  "settings.pluginMgr.log.empty": "В журнал пока ничего не записано.",
+  "settings.pluginMgr.log.host": "gonzbd",
+  "settings.pluginMgr.log.plugin": "плагин",
+  "settings.pluginMgr.action.enable": "Включить",
+  "settings.pluginMgr.action.disable": "Выключить",
+  "settings.pluginMgr.action.update": "Обновить",
+  "settings.pluginMgr.action.remove": "Удалить",
+  "settings.pluginMgr.action.newKey": "Новые учётные данные",
+  "settings.pluginMgr.enabled": "{name} работает",
+  "settings.pluginMgr.disabled": "{name} выключен",
+  "settings.pluginMgr.removed": "{name} удалён",
+  "settings.pluginMgr.installed": "{name} {version} установлен",
+  "settings.pluginMgr.installedNotEnabled":
+    "{name} установлен, но не удалось включить: {why}",
+  "settings.pluginMgr.upToDate": "{name}: установлена последняя версия",
+  "settings.pluginMgr.updateFailed": "Не удалось обновить {name}",
+  "settings.pluginMgr.remove.title": "Удалить {name}?",
+  "settings.pluginMgr.remove.body":
+    "Будут удалены файлы плагина и всё, что gonzbd сохранил для него: данные, состояние и учётные данные. Вернуть их нельзя. Задания не затрагиваются.",
+  "settings.pluginMgr.remove.confirm": "Удалить плагин и данные",
+  "settings.pluginMgr.install.title": "Установка плагина",
+  "settings.pluginMgr.install.sub":
+    "Пока ничего не установлено: сначала вы увидите, что запрашивает плагин.",
+  "settings.pluginMgr.install.tab.file": "Из файла",
+  "settings.pluginMgr.install.tab.catalogue": "Из каталога",
+  "settings.pluginMgr.install.tab.url": "Удалённый плагин",
+  "settings.pluginMgr.install.file": "Пакет плагина",
+  "settings.pluginMgr.install.file.hint":
+    "Файл .zip или .tar.gz размером не более 32 MiB.",
+  "settings.pluginMgr.install.sigFile": "Файл подписи (необязательно)",
+  "settings.pluginMgr.install.sigFile.hint":
+    "Файл .sig пакета, если автор передал его вам.",
+  "settings.pluginMgr.install.chooseFile": "Сначала выберите пакет.",
+  "settings.pluginMgr.install.check": "Проверить пакет",
+  "settings.pluginMgr.install.checking": "Проверка…",
+  "settings.pluginMgr.install.catalogueUrl": "Адрес каталога",
+  "settings.pluginMgr.install.catalogueUrl.hint":
+    "Адрес каталога плагинов в формате JSON.",
+  "settings.pluginMgr.install.load": "Загрузить каталог",
+  "settings.pluginMgr.install.catalogue.empty": "В каталоге нет плагинов.",
+  "settings.pluginMgr.install.catalogue.signed": "Подписан",
+  "settings.pluginMgr.install.catalogue.unsigned": "Без подписи",
+  "settings.pluginMgr.install.catalogue.installed": "Установлен: {version}",
+  "settings.pluginMgr.install.catalogue.update": "Обновить до {version}",
+  "settings.pluginMgr.install.catalogue.pick": "Установить {version}",
+  "settings.pluginMgr.install.catalogue.aria": "Плагины в каталоге",
+  "settings.pluginMgr.install.url": "Адрес манифеста",
+  "settings.pluginMgr.install.url.hint":
+    "Удалённый плагин работает на другой машине; это адрес его gonzbd-plugin.json. Подписать его нельзя.",
+  "settings.pluginMgr.install.fetch": "Прочитать манифест",
+  "settings.pluginMgr.install.needUrl": "Сначала введите адрес.",
+  "settings.pluginMgr.approve.title.install": "Установить {name} {version}?",
+  "settings.pluginMgr.approve.title.update":
+    "Обновить {name} с {from} до {version}?",
+  "settings.pluginMgr.approve.title.enable": "Включить {name}?",
+  "settings.pluginMgr.approve.asks": "Он запрашивает",
+  "settings.pluginMgr.approve.new": "Новое",
+  "settings.pluginMgr.approve.newIntro":
+    "Эта версия запрашивает больше, чем вы одобрили ранее: {what}.",
+  "settings.pluginMgr.approve.nothing":
+    "Он не запрашивает никаких возможностей.",
+  "settings.pluginMgr.approve.hosts": "Ему разрешены эти хосты",
+  "settings.pluginMgr.approve.hooks": "Он получает уведомления о",
+  "settings.pluginMgr.approve.ui": "Он дополняет интерфейс",
+  "settings.pluginMgr.approve.entry": "События отправляются в {entry}.",
+  "settings.pluginMgr.approve.check":
+    "Я одобряю то, что запрашивает этот плагин.",
+  "settings.pluginMgr.approve.checkMore":
+    "Я одобряю то, что запрашивает эта версия, включая новые пункты.",
+  "settings.pluginMgr.approve.enableAfter": "Включить после установки",
+  "settings.pluginMgr.approve.confirmInstall": "Установить",
+  "settings.pluginMgr.approve.confirmUpdate": "Обновить",
+  "settings.pluginMgr.approve.confirmEnable": "Включить",
+  "settings.pluginMgr.approve.wasRunning":
+    "Сейчас он работает и сохраняет свои данные. Если новая версия не запустится, будет восстановлена старая.",
+  "settings.pluginMgr.sigBox.valid":
+    "Подпись действительна: пакет подписан {signer} (ключ {id}) и не изменялся.",
+  "settings.pluginMgr.sigBox.unsigned.title": "Пакет не подписан",
+  "settings.pluginMgr.sigBox.unsigned":
+    "gonzbd не может определить, кто его создал и не изменялся ли он по пути. Устанавливайте его, только если доверяете источнику.",
+  "settings.pluginMgr.sigBox.unknown.title":
+    "Подписан ключом, которому вы не доверяете",
+  "settings.pluginMgr.sigBox.unknown":
+    "Пакет содержит подпись ключа {id}, который не является ключом разработчика и не добавлен вами. gonzbd не может её проверить. Добавьте ключ в «Доверенные ключи», чтобы проверять его в дальнейшем.",
+  "settings.pluginMgr.sigBox.accept":
+    "Я понимаю это и хочу установить пакет без проверенной подписи.",
+  "settings.pluginMgr.sigBox.remote":
+    "Удалённый плагин работает на другой машине и не подписывается. Он получает события, на которые вы его подписали, а полученный им ключ API даёт доступ только к тому, что разрешают его возможности.",
+  "settings.pluginMgr.creds.title": "Учётные данные {name}",
+  "settings.pluginMgr.creds.body":
+    "Скопируйте их сейчас: они показываются один раз. Хранится только хеш ключа; секрет подписи нужен для проверки событий, которые отправляет gonzbd.",
+  "settings.pluginMgr.creds.key": "Ключ API",
+  "settings.pluginMgr.creds.secret": "Секрет подписи",
+  "settings.pluginMgr.keys.title": "Доверенные ключи",
+  "settings.pluginMgr.keys.sub":
+    "Подписи плагинов проверяются по этим открытым ключам. Ключ разработчика входит в состав gonzbd; добавьте ключ доверенного автора, чтобы проверять и его плагины.",
+  "settings.pluginMgr.keys.firstParty": "Разработчик",
+  "settings.pluginMgr.keys.id": "Ключ {id}",
+  "settings.pluginMgr.keys.add": "Добавить ключ",
+  "settings.pluginMgr.keys.public": "Открытый ключ",
+  "settings.pluginMgr.keys.public.hint":
+    "Текст в base64 открытого ключа длиной 32 байта, как его выводит `gonzbd plugin keygen`.",
+  "settings.pluginMgr.keys.label": "Метка",
+  "settings.pluginMgr.keys.label.placeholder": "Кому принадлежит",
+  "settings.pluginMgr.keys.added": "Ключ добавлен",
+  "settings.pluginMgr.keys.removed": "Ключ удалён",
+  "settings.pluginMgr.keys.remove.aria": "Больше не доверять {label}",
+  "settings.pluginMgr.keys.noLabel": "Ключ без названия",
+} satisfies Record<keyof typeof pluginManager, string>;

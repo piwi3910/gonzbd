@@ -1,0 +1,117 @@
+import type { statistics } from "../en/statistics.ts";
+
+// Spanish. Typed against the English keys: a key missing here fails tsc.
+export const esStatistics = {
+  "statistics.model.days": "{count, plural, one {# día} other {# días}}",
+  "statistics.model.overHours": ">{n} h",
+  "statistics.model.hoursRange": "{from}–{to} h",
+  "statistics.model.other": "Otros",
+  "statistics.reason.missing_articles": "Demasiados artículos que faltan",
+  "statistics.reason.password": "Contraseña del archivo incorrecta o ausente",
+  "statistics.reason.nzb_fetch": "Falló la obtención del NZB",
+  "statistics.reason.no_space": "Sin espacio en disco",
+  "statistics.reason.repair_failed": "Falló la reparación",
+  "statistics.reason.extract_failed": "Falló la extracción",
+  "statistics.reason.interrupted": "Interrumpida por un reinicio",
+  "statistics.reason.cancelled": "Cancelada",
+  "statistics.reason.other": "Otros motivos",
+  "statistics.hooks.loadError": "No se pudieron cargar las estadísticas",
+  "statistics.page.eyebrow": "Información",
+  "statistics.page.title": "Estadísticas",
+  "statistics.page.sub":
+    "Lo que gonzbd ha hecho por usted, medido a partir de los registros de tareas y los contadores de los servidores",
+  "statistics.page.range.aria": "Intervalo",
+  "statistics.page.range.all": "Todo",
+  "statistics.page.export": "Exportar",
+  "statistics.page.loadError": "No se pudieron cargar las estadísticas",
+  "statistics.page.loading": "Cargando estadísticas…",
+  "statistics.cards.downloaded": "Descargado",
+  "statistics.cards.fromCounters": "según los contadores de los servidores",
+  "statistics.cards.vsPrevious": "frente a {span} anteriores",
+  "statistics.cards.jobsFinished": "Tareas finalizadas",
+  "statistics.cards.noneInRange": "ninguna en este intervalo",
+  "statistics.cards.succeeded": "{rate} correctas",
+  "statistics.cards.avgSpeed": "Velocidad media",
+  "statistics.cards.noSamples": "aún no hay descargas muestreadas",
+  "statistics.cards.whileDownloading": "durante la descarga",
+  "statistics.cards.savedByRepair": "Salvadas por reparación",
+  "statistics.cards.jobsUnit": "tareas",
+  "statistics.cards.wouldHaveFailed": "habrían fallado sin par2",
+  "statistics.cards.fallbackUsed": "Uso de respaldo",
+  "statistics.cards.noArticles": "aún no se han contado artículos",
+  "statistics.cards.fallbackShare":
+    "de los artículos, {size} desde servidores de respaldo",
+  "statistics.volume.tip": "{label}: {size}",
+  "statistics.volume.tipWeek": "{label} (semana): {size}",
+  "statistics.volume.title": "Volumen diario",
+  "statistics.volume.sub":
+    "Volumen por {per, select, day {día} week {semana} other {mes}}, por {by, select, server {servidor} other {categoría}}",
+  "statistics.volume.server": "Servidor",
+  "statistics.volume.category": "Categoría",
+  "statistics.volume.splitAria": "Dividir el volumen por",
+  "statistics.volume.loadingSplit": "Cargando la división…",
+  "statistics.volume.empty": "No se descargó nada en este intervalo.",
+  "statistics.volume.aria":
+    "Volumen por {per, select, day {día} week {semana} other {mes}} por {by, select, server {servidor} other {categoría}}, {series}",
+  "statistics.missing.title": "Artículos que faltan por servidor",
+  "statistics.missing.sub": "% de artículos solicitados, diario",
+  "statistics.missing.aria":
+    "Proporción de artículos solicitados notificados como ausentes, por servidor",
+  "statistics.missing.empty":
+    "Aún no se han contado resultados de artículos en este intervalo.",
+  "statistics.category.title": "Por categoría",
+  "statistics.category.col.category": "Categoría",
+  "statistics.category.col.share": "Proporción de bytes",
+  "statistics.category.col.volume": "Volumen",
+  "statistics.category.col.jobs": "Tareas",
+  "statistics.category.col.success": "Éxito",
+  "statistics.category.empty": "Ninguna tarea finalizó en este intervalo.",
+  "statistics.heat.title": "Cuándo se descarga",
+  "statistics.heat.sub": "Velocidad media por hora del día y día de la semana",
+  "statistics.heat.empty":
+    "No hay muestras de velocidad en este intervalo. Se recopilan mientras se ejecutan las descargas.",
+  "statistics.heat.tip": "{day} {hour}:00 · {value}",
+  "statistics.heat.idle": "inactivo",
+  "statistics.heat.aria": "Velocidad media por día de la semana y hora",
+  "statistics.heat.ariaOverall":
+    "Velocidad media por día de la semana y hora, {speed} en total",
+  "statistics.duration.title": "Tiempo hasta completar",
+  "statistics.duration.sub":
+    "Tareas por minutos totales desde la cola hasta la salida",
+  "statistics.duration.empty": "Ninguna tarea se completó en este intervalo.",
+  "statistics.duration.aria":
+    "Tareas completadas por minutos desde la cola hasta la salida",
+  "statistics.failure.title": "Por qué fallaron las tareas",
+  "statistics.failure.sub":
+    "{count, plural, one {# fallo} other {# fallos}} en el intervalo",
+  "statistics.failure.empty":
+    "Ninguna tarea falló ni se canceló en este intervalo.",
+  "statistics.quota.title": "Pronóstico de cuota",
+  "statistics.quota.sub": "{name} al ritmo de los últimos 7 días",
+  "statistics.quota.subNone": "Servidores con cuota",
+  "statistics.quota.empty":
+    "Ningún servidor tiene cuota. Defina una en un servidor para ver cuándo se agota.",
+  "statistics.quota.used": "{used} de {total} usados",
+  "statistics.quota.noTraffic":
+    "No hubo tráfico en los últimos 7 días, así que no hay nada que pronosticar.",
+  "statistics.quota.lasts":
+    "A {rate} al día, la cuota dura aproximadamente {days}, hasta alrededor del {date}.",
+  "statistics.quota.days": "{count, plural, one {# día} other {# días}}",
+  "statistics.quota.priced": "Costo de respaldo este mes: {amount}.",
+  "statistics.quota.pricedTop":
+    "Costo de respaldo este mes: {amount}; {job} {jobCost}.",
+  "statistics.quota.topJob": "tarea más cara",
+  "statistics.quota.blockTip": "Menor uso de bloques",
+  "statistics.quota.noCost": "Aún sin costo",
+  "statistics.quota.noCostBody":
+    "Gonzbd registra a diario los bytes que entrega cada servidor, así que el costo aparecerá aquí en cuanto un servidor tenga precio.",
+  "statistics.users.title": "Uso por usuario",
+  "statistics.users.col.user": "Usuario",
+  "statistics.users.col.bytes": "Descargado",
+  "statistics.users.col.allowance": "Cupo",
+  "statistics.users.col.completed": "Completadas",
+  "statistics.users.col.failed": "Fallidas",
+  "statistics.users.system": "Sistema",
+  "statistics.users.none": "Ninguno",
+  "statistics.users.empty": "Sin descargas en este intervalo",
+} satisfies Record<keyof typeof statistics, string>;

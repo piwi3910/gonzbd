@@ -1,0 +1,125 @@
+import type { sorting } from "../en/sorting.ts";
+
+// Japanese. Typed against the English keys: a key missing here fails tsc.
+export const jaSorting = {
+  "settings.panes.sorting": "ソート",
+  "settings.sorting.what": "ソーター",
+  "settings.sorting.title": "ソート",
+  "settings.sorting.sub":
+    "完了したテレビ番組や映画のダウンロードを、カテゴリのフォルダの下で書式に従って配置・名前変更します。ジョブに最初に合致したソーターが適用されます。ソーターがない場合、ジョブはそのままジョブ名のフォルダに公開されます。",
+  "settings.sorting.add": "ソーターを追加",
+  "settings.sorting.empty":
+    "ソートはオフです。カテゴリ用に {format} などのソーターを追加してください。",
+  "settings.sorting.table.aria": "ソーター (適用順)",
+  "settings.sorting.col.order": "順序",
+  "settings.sorting.col.sorter": "ソーター",
+  "settings.sorting.col.categories": "カテゴリ",
+  "settings.sorting.col.kinds": "種類",
+  "settings.sorting.col.on": "オン",
+  "settings.sorting.col.actions": "操作",
+  "settings.sorting.alsoApi": "API 経由のジョブも対象",
+  "settings.sorting.renames": "{size} 以上のファイル名を変更",
+  "settings.sorting.enable.aria": "{name} を有効にする",
+  "settings.sorting.moveUp.aria": "{name} を上へ移動",
+  "settings.sorting.moveDown.aria": "{name} を下へ移動",
+  "settings.sorting.edit.aria": "{name} を編集",
+  "settings.sorting.toggleFailed": "{name} を変更できませんでした",
+  "settings.sorting.orderFailed": "順序を変更できませんでした",
+  "settings.sorting.everyKind": "すべての種類",
+  "settings.sorting.everyCategory": "すべてのカテゴリ",
+  "settings.sorting.defaultCategory": "既定",
+  "settings.sorting.type.tv": "テレビエピソード",
+  "settings.sorting.type.tv.hint": "Show.S02E05 またはシーズン",
+  "settings.sorting.type.date": "日付付きエピソード",
+  "settings.sorting.type.date.hint": "Show.2021.03.07",
+  "settings.sorting.type.movie": "映画",
+  "settings.sorting.type.movie.hint": "Title.2020.1080p",
+  "settings.sorting.type.unknown": "その他の名前",
+  "settings.sorting.type.unknown.hint": "番組も映画も見つからない場合",
+  "settings.sorting.skip.disabled": "オフになっています",
+  "settings.sorting.skip.category": "別のカテゴリです",
+  "settings.sorting.skip.type": "別の種類のリリースです",
+  "settings.sorting.skip.api": "API 経由で追加されたジョブは対象外です",
+  "settings.sorting.skip.line": "{name}: {reason}",
+  "settings.sorting.format.title": "書式",
+  "settings.sorting.format.sub":
+    "書式は、カテゴリのフォルダの下のパスです。.%ext または %fn で終わる書式は、最大のファイルと付随するファイルの名前を変更します。それ以外の書式は、ファイルを各フォルダに配置するだけです。1つのジョブに複数のエピソード (シーズン) がある場合、ファイル名に %e または %0e があると1つずつ名前が付きます。すでに使われている名前には番号が付き、上書きされることはありません。",
+  "settings.sorting.tokens.aria": "書式のトークン",
+  "settings.sorting.col.token": "トークン",
+  "settings.sorting.col.meaning": "意味",
+  "settings.sorting.token.title": "番組または映画のタイトル (先頭大文字)",
+  "settings.sorting.token.titleAsWritten": "表記どおりのタイトル",
+  "settings.sorting.token.year": "年",
+  "settings.sorting.token.decade": "年代: 10 または 2010",
+  "settings.sorting.token.season": "シーズン: 2 または 02",
+  "settings.sorting.token.episode": "エピソード: 5 または 05、複数の場合は 5-6",
+  "settings.sorting.token.episodeTitle": "エピソードのタイトル",
+  "settings.sorting.token.airDate": "放送日の月と日",
+  "settings.sorting.token.resolution": "解像度 (1080p など)",
+  "settings.sorting.token.jobName": "ジョブ名",
+  "settings.sorting.token.fileName": "ファイル名 (拡張子なし)",
+  "settings.sorting.token.extension": "ファイルの拡張子",
+  "settings.sorting.token.lower": "内側のテキストを小文字にする",
+  "settings.sorting.editor.addTitle": "ソーターを追加",
+  "settings.sorting.editor.editTitle": "ソーターを編集 · {name}",
+  "settings.sorting.editor.added": "ソーターを追加しました",
+  "settings.sorting.editor.saved": "ソーターを保存しました",
+  "settings.sorting.editor.deleted": "{name} を削除しました",
+  "settings.sorting.editor.deleted.body":
+    "ソート済みのファイルはそのままの場所に残ります。",
+  "settings.sorting.editor.saveFailed": "ソーターを保存できませんでした",
+  "settings.sorting.editor.deleteConfirm": "ソーターを削除",
+  "settings.sorting.editor.namePlaceholder": "テレビ番組",
+  "settings.sorting.editor.format": "書式",
+  "settings.sorting.editor.format.hint":
+    "カテゴリのフォルダの下のパスです。最大のファイルの名前を変更するには、末尾を .%ext にします。それ以外の場合、ファイルはフォルダに移動するだけです。",
+  "settings.sorting.editor.minSize": "名前を変更する最小サイズ (MB)",
+  "settings.sorting.editor.minSize.hint":
+    "これより小さいファイルは移動のみで、名前は変更されません",
+  "settings.sorting.editor.label": "複数パートのファイルのラベル",
+  "settings.sorting.editor.label.hint":
+    "各パートの名前に追加されます。%1 はその番号です",
+  "settings.sorting.editor.kinds": "リリースの種類",
+  "settings.sorting.editor.needCategory":
+    "カテゴリを選択するか、すべてのカテゴリを選んでください",
+  "settings.sorting.editor.needKind":
+    "リリースの種類を選択するか、すべての種類を選んでください",
+  "settings.sorting.editor.includeApi":
+    "API 経由で追加されたジョブもソートする",
+  "settings.sorting.editor.includeApi.note":
+    "オフの場合、ほかのアプリが SABnzbd API またはネイティブ API 経由で追加したジョブはそのままになります。ここで追加したジョブ、監視フォルダー、フィードからのジョブは、ソーターが合致すれば常にソートされます。",
+  "settings.sorting.preview.title": "プレビュー",
+  "settings.sorting.preview.sub.draft":
+    "保存済みのソーターではなく、編集中の書式を表示します。",
+  "settings.sorting.preview.sub":
+    "ジョブ名を入力すると、それを処理するソーターと、ファイルの配置先パスが表示されます。ファイルは移動されません。",
+  "settings.sorting.preview.jobName": "ジョブ名",
+  "settings.sorting.preview.category": "カテゴリ",
+  "settings.sorting.preview.noCategory": "既定 (カテゴリなし)",
+  "settings.sorting.preview.viaApi": "ジョブは API 経由で追加されました",
+  "settings.sorting.preview.readsAs": "名前の解釈",
+  "settings.sorting.preview.sorter": "ソーター",
+  "settings.sorting.preview.beingEdited": "編集中の書式",
+  "settings.sorting.preview.noneTakes": "該当なし",
+  "settings.sorting.preview.path": "カテゴリのフォルダ内のパス",
+  "settings.sorting.preview.asIs":
+    "ジョブはそのまま、ジョブ名のフォルダに公開されます。",
+  "settings.sorting.preview.renamed":
+    "最大のファイルはこの名前に変更され、付随するファイルもそれに従います。",
+  "settings.sorting.preview.moved":
+    "ファイルは名前を変えずに、このフォルダに移動します。",
+  "settings.sorting.read.title": "「{title}」",
+  "settings.sorting.read.season": "シーズン {season}",
+  "settings.sorting.read.seasonEpisode":
+    "シーズン {season}、エピソード {episodes}",
+  "settings.sorting.read.episodeTitle": "エピソードタイトル「{title}」",
+  "settings.importPage.kind.sorter": "ソーター",
+  "settings.importReview.count.sorter":
+    "{count, plural, other {ソーター # 件}}",
+  "settings.importReview.sort.title": "ソート",
+  "settings.importReview.sort.sub":
+    "SABnzbd のソーターは、同じ順序でここのソーターになります。ここでは、ソーターは、オンにしない限り、ほかのアプリが API 経由で追加したジョブには適用されません。",
+  "settings.importReview.sort.aria": "ファイル内のソーター",
+  "settings.importReview.sort.import.aria": "ソーター {name} をインポート",
+  "settings.importReview.sort.alreadyHere.fallback": "ソーター",
+} satisfies Record<keyof typeof sorting, string>;

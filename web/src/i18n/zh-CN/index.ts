@@ -1,0 +1,61 @@
+import type { Catalogue } from "../index.ts";
+import { zhCNActivity } from "./activity.ts";
+import { zhCNAdd } from "./add.ts";
+import { zhCNAuth } from "./auth.ts";
+import { zhCNCommon } from "./common.ts";
+import { zhCNDashboard } from "./dashboard.ts";
+import { zhCNDiagnostics } from "./diagnostics.ts";
+import { zhCNDscp } from "./dscp.ts";
+import { zhCNFailureReasons } from "./failureReasons.ts";
+import { zhCNForecast } from "./forecast.ts";
+import { zhCNFormat } from "./format.ts";
+import { zhCNHealth } from "./health.ts";
+import { zhCNHistory } from "./history.ts";
+import { zhCNIndexers } from "./indexers.ts";
+import { zhCNJob } from "./job.ts";
+import { zhCNPluginManager } from "./pluginManager.ts";
+import { zhCNPlugins } from "./plugins.ts";
+import { zhCNQueue } from "./queue.ts";
+import { zhCNScheduler } from "./scheduler.ts";
+import { zhCNServers } from "./servers.ts";
+import { zhCNSettingsA } from "./settingsA.ts";
+import { zhCNSettingsB } from "./settingsB.ts";
+import { zhCNSettingsC } from "./settingsC.ts";
+import { zhCNSetup } from "./setup.ts";
+import { zhCNSorting } from "./sorting.ts";
+import { zhCNShell } from "./shell.ts";
+import { zhCNStatistics } from "./statistics.ts";
+import { zhCNTabstatus } from "./tabstatus.ts";
+
+// The Chinese (Simplified) catalogue, loaded when Chinese is chosen.
+const zhCN = {
+  ...zhCNActivity,
+  ...zhCNAdd,
+  ...zhCNAuth,
+  ...zhCNCommon,
+  ...zhCNDashboard,
+  ...zhCNDiagnostics,
+  ...zhCNDscp,
+  ...zhCNFailureReasons,
+  ...zhCNForecast,
+  ...zhCNFormat,
+  ...zhCNHealth,
+  ...zhCNHistory,
+  ...zhCNIndexers,
+  ...zhCNJob,
+  ...zhCNPluginManager,
+  ...zhCNPlugins,
+  ...zhCNQueue,
+  ...zhCNScheduler,
+  ...zhCNServers,
+  ...zhCNSettingsA,
+  ...zhCNSettingsB,
+  ...zhCNSettingsC,
+  ...zhCNSetup,
+  ...zhCNSorting,
+  ...zhCNShell,
+  ...zhCNStatistics,
+  ...zhCNTabstatus,
+} satisfies Catalogue;
+
+export default zhCN;
