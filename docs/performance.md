@@ -185,7 +185,8 @@ so only the rows marked as beyond the spread count as a change in gonzbd.
 | Download while post-processing (1.25 GiB)          | 6.8            | 9.4                  | +2.6   | no                |
 | Large queue with restarts (60 jobs, 4 restarts)    | 33.8           | 24.3                 | -9.5   | yes               |
 
-gonzbd was faster beyond the spread in three scenarios and slower in none.
+gonzbd was faster beyond the spread in three scenarios and slower in none
+([report](benchmarks/README.md#observations)).
 The large queue with restarts (33.8 to 24.3 s, all three runs faster than the
 fastest earlier run) is the clear improvement, and it fits the batching writer,
 which was written because the 60-job queue was serialised on the database's
