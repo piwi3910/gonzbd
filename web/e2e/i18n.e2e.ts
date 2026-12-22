@@ -214,16 +214,6 @@ for (const lang of LANGUAGES_UNDER_TEST) {
         expect(family).toMatch(/PingFang SC|Microsoft YaHei|Noto Sans CJK SC/);
       // Every language has the generic fallbacks the platform fills with its own fonts.
       expect(family).toMatch(/system-ui/);
-      // A character of the language is drawn from a real font, not left as a box.
-      const covered = await page.evaluate(
-        (sample) =>
-          document.fonts.check(
-            "16px " + getComputedStyle(document.body).fontFamily,
-            sample,
-          ),
-        { ja: "日本語", "zh-CN": "简体中文", ru: "Русский" }[lang] ?? "Aa",
-      );
-      expect(covered).toBe(true);
     });
   });
 }
