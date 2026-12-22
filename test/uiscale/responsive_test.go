@@ -11,6 +11,8 @@ import (
 	"net"
 	"net/http"
 	"os"
+	"path/filepath"
+	"regexp"
 	"runtime"
 	"sort"
 	"strconv"
@@ -32,9 +34,11 @@ import (
 const (
 	apiP95Limit = 250 * time.Millisecond
 	maxEventGap = 6 * time.Second
-	// minWindow guards against a vacuous pass: post-processing must have run
-	// for at least this long. CI runners are slower than a developer machine,
-	// so with the default size it runs well past 20 s there.
+	// minWindow guards against a vacuous pass: the repair and extract workers
+	// must have run for at least this long, measured from their own stage
+	// records (see windows), not from the job states. CI runners are
+	// slower than a developer machine, so with the default size it runs well
+	// past 20 s there.
 	minWindow = 15 * time.Second
 )
 
@@ -71,7 +75,7 @@ func percentile(d []time.Duration, p float64) time.Duration {
 // It is heavy (it builds gonzbd, generates a few hundred MiB of release data
 // and runs about a minute), so it only runs with GONZBD_UISCALE=1; the uiscale
 // workflow sets that. UISCALE_SIZE_MB (default 160) and UISCALE_ARCHIVE_MB (default 200) scale the
-// two releases and UISCALE_REPEAT (default 8) says how often each is processed.
+// two releases and UISCALE_REPEAT (default 8) says how often each is processed at first; the test submits more of each (up to six times as many) until the workers have run for minWindow.
 func TestResponsiveUnderPostProcessing(t *testing.T) {
 	if os.Getenv("GONZBD_UISCALE") == "" {
 		t.Skip("set GONZBD_UISCALE=1 to run (builds gonzbd and runs about a minute)")
@@ -176,22 +180,43 @@ func TestResponsiveUnderPostProcessing(t *testing.T) {
 	logLatency(t, "idle (5,000 queued, 2,000 finished)", idle, 0, time.Time{}, time.Time{})
 
 	// The same release is submitted several times (allow_duplicate) so the
-	// workers stay busy long enough without generating more data.
-	type queued struct{ kind, id string }
+	// workers stay busy long enough without generating more data. How long
+	// that takes depends on the machine, so the watcher below tops the queue up
+	// until the workers' own records show minWindow of work.
 	var ids []queued
-	for i := range repeat {
-		ids = append(ids,
-			queued{"repair", submit(t, c, fmt.Sprintf("Repair.Heavy.2160p.%d", i+1), relA.NZB)},
-			queued{"extract", submit(t, c, fmt.Sprintf("Extract.Heavy.2160p.%d", i+1), relB.NZB)})
+	pairs := 0
+	addPair := func() (q [2]queued, err error) {
+		pairs++
+		r, err := submitJob(c, fmt.Sprintf("Repair.Heavy.2160p.%d", pairs), relA.NZB)
+		if err != nil {
+			return q, err
+		}
+		x, err := submitJob(c, fmt.Sprintf("Extract.Heavy.2160p.%d", pairs), relB.NZB)
+		return [2]queued{{"repair", r}, {"extract", x}}, err
+	}
+	posted := map[string]map[string][]byte{"repair": {}, "extract": {}}
+	for _, f := range relA.Files {
+		if !strings.HasSuffix(f.Name, ".par2") {
+			posted["repair"][f.Name] = f.Data
+		}
+	}
+	for _, f := range rf {
+		posted["extract"][f.Name] = f.Data
+	}
+	for range repeat {
+		q, err := addPair()
+		if err != nil {
+			t.Fatal(err)
+		}
+		ids = append(ids, q[:]...)
 	}
 
-	// Watch the job states, hammer the API until both jobs are done and keep an
+	// Watch the job states, hammer the API until the jobs are done and keep an
 	// event-stream subscriber open throughout.
 	var (
 		mu        sync.Mutex
 		stateAt   = map[string][2]time.Time{} // "<job>/<state>" -> first, last seen
-		ppStart   time.Time
-		ppEnd     time.Time
+		recs      = map[string]jobRec{}       // finished jobs' post-processing records
 		allDone   = make(chan struct{})
 		stopLoad  = make(chan struct{})
 		loadDone  = make(chan []sample, 1)
@@ -206,9 +231,15 @@ func TestResponsiveUnderPostProcessing(t *testing.T) {
 	go func() {
 		defer close(allDone)
 		final := map[string]string{}
-		for ctx.Err() == nil && len(final) < len(ids) {
-			for _, q := range ids {
+		for ctx.Err() == nil {
+			mu.Lock()
+			snapshot := append([]queued(nil), ids...)
+			mu.Unlock()
+			for _, q := range snapshot {
 				name, id := q.kind, q.id
+				if _, ok := final[id]; ok {
+					continue
+				}
 				var d struct {
 					Job struct {
 						State       string `json:"state"`
@@ -227,19 +258,44 @@ func TestResponsiveUnderPostProcessing(t *testing.T) {
 				}
 				cur[1] = now
 				stateAt[k] = cur
-				if ppStart.IsZero() && (d.Job.State == "verifying" || d.Job.State == "repairing" || d.Job.State == "extracting") {
-					ppStart = now
-				}
 				mu.Unlock()
 				if d.Job.State == "completed" || d.Job.State == "failed" {
 					final[id] = name + " " + d.Job.State + ": " + d.Job.Explanation
+					if rec, err := fetchRec(c, q); err != nil {
+						t.Errorf("%s job %s: %v", name, id, err)
+					} else {
+						// The files are checked now and removed, so a run that
+						// tops the queue up many times does not fill the disk.
+						checkOutput(t, q, rec.OutputPath, posted[name])
+						mu.Lock()
+						recs[id] = rec
+						mu.Unlock()
+					}
 				}
+			}
+			mu.Lock()
+			unfinished := len(ids) - len(final)
+			enough := workerBusy(recs, ids) >= minWindow
+			mu.Unlock()
+			if unfinished == 0 && enough {
+				break
+			}
+			// Keep the workers fed until they have run for minWindow.
+			if !enough && unfinished < repeat && pairs < repeat*6 {
+				q, err := addPair()
+				if err != nil {
+					t.Errorf("topping up the queue: %v", err)
+					break
+				}
+				mu.Lock()
+				ids = append(ids, q[:]...)
+				mu.Unlock()
+			}
+			if unfinished == 0 && pairs >= repeat*6 {
+				break
 			}
 			time.Sleep(100 * time.Millisecond)
 		}
-		mu.Lock()
-		ppEnd = time.Now()
-		mu.Unlock()
 		for _, st := range final {
 			if !strings.Contains(st, " completed") {
 				t.Errorf("job ended %s", st)
@@ -253,27 +309,36 @@ func TestResponsiveUnderPostProcessing(t *testing.T) {
 	gaps := <-sseGapsCh
 
 	mu.Lock()
-	window := ppEnd.Sub(ppStart)
 	t.Logf("hardware: %s/%s, %d CPUs, %s", runtime.GOOS, runtime.GOARCH, runtime.NumCPU(), runtime.Version())
-	t.Logf("post-processing window: %s (%d x %d MiB repair + %d x %d MiB archive)", window.Round(time.Millisecond), repeat, sizeMB, repeat, archiveMB)
 	for _, name := range []string{"repair", "extract"} {
 		for _, s := range []string{"downloading", "verifying", "repairing", "extracting", "finalizing"} {
 			if v, ok := stateAt[name+"/"+s]; ok {
-				t.Logf("  %-8s %-12s %6s (first seen +%s)", name, s, v[1].Sub(v[0]).Round(100*time.Millisecond), v[0].Sub(ppStart).Round(100*time.Millisecond))
+				t.Logf("  %-8s %-12s %6s (job state seen for)", name, s, v[1].Sub(v[0]).Round(100*time.Millisecond))
 			}
 		}
 	}
-	seenRepair := !stateAt["repair/repairing"][0].IsZero()
-	seenExtract := !stateAt["extract/extracting"][0].IsZero()
-	start, end := ppStart, ppEnd
 	mu.Unlock()
 
-	logLatency(t, "during post-processing", samples, apiP95Limit, start, end)
-	if !seenRepair || !seenExtract {
-		t.Errorf("did not observe both stages (repairing=%v extracting=%v); logs:\n%s", seenRepair, seenExtract, logs)
+	// Whether the workers really ran is read from their stage records, not
+	// from the job states: post-processing starts ahead of the download's
+	// final checkpoint (GONZBD-ADR-22) while the job still says downloading,
+	// so a poll of the state sees "repairing" or "extracting" only when the
+	// stage outlasts that checkpoint, which it usually does not.
+	checkStages(t, ids, recs)
+	repairWin, extractWin, all := windows(recs, ids)
+	overlap := earlier(repairWin.end, extractWin.end).Sub(later(repairWin.start, extractWin.start))
+	t.Logf("repair workers: %d stages over %s, %s busy; extract workers: %d stages over %s, %s busy; running together for %s",
+		repairWin.n, repairWin.span().Round(time.Millisecond), repairWin.busy.Round(time.Millisecond),
+		extractWin.n, extractWin.span().Round(time.Millisecond), extractWin.busy.Round(time.Millisecond), overlap.Round(time.Millisecond))
+	t.Logf("post-processing window: %s, workers busy %s (%d x %d MiB repair + %d x %d MiB archive)",
+		all.span().Round(time.Millisecond), all.busy.Round(time.Millisecond), pairs, sizeMB, pairs, archiveMB)
+
+	logLatency(t, "during post-processing", samples, apiP95Limit, all.start, all.end)
+	if overlap <= 0 {
+		t.Errorf("the repair and extract workers never ran at the same time; logs:\n%s", logs)
 	}
-	if window < minWindow {
-		t.Errorf("post-processing took only %s; raise UISCALE_SIZE_MB or UISCALE_REPEAT so the window is at least %s", window, minWindow)
+	if all.busy < minWindow {
+		t.Errorf("the repair and extract workers ran for only %s in %d rounds; raise UISCALE_SIZE_MB or UISCALE_ARCHIVE_MB so the window is at least %s", all.busy, pairs, minWindow)
 	}
 
 	// Event stream freshness while the workers run.
@@ -290,8 +355,8 @@ func TestResponsiveUnderPostProcessing(t *testing.T) {
 	}
 }
 
-func submit(t *testing.T, c *harness.Client, name string, nzb []byte) string {
-	t.Helper()
+// submitJob posts an NZB (allow_duplicate) and returns the job id.
+func submitJob(c *harness.Client, name string, nzb []byte) (string, error) {
 	var mp bytes.Buffer
 	w := multipart.NewWriter(&mp)
 	_ = w.WriteField("allow_duplicate", "true")
@@ -302,9 +367,9 @@ func submit(t *testing.T, c *harness.Client, name string, nzb []byte) string {
 		IDs []string `json:"ids"`
 	}
 	if _, err := c.Do("POST", "/api/v1/jobs", w.FormDataContentType(), &mp, &sub); err != nil || len(sub.IDs) != 1 {
-		t.Fatalf("submit %s: %v %v", name, err, sub.IDs)
+		return "", fmt.Errorf("submit %s: %w %v", name, err, sub.IDs)
 	}
-	return sub.IDs[0]
+	return sub.IDs[0], nil
 }
 
 type target struct {
@@ -446,4 +511,173 @@ func logLatency(t *testing.T, label string, samples []sample, limit time.Duratio
 			t.Errorf("%s: p95 %s is not under %s", tg.name, p, limit)
 		}
 	}
+}
+
+// queued is a submitted job: kind is "repair" or "extract".
+type queued struct{ kind, id string }
+
+type stageRec struct {
+	Stage      string     `json:"stage"`
+	OK         bool       `json:"ok"`
+	StartedAt  time.Time  `json:"started_at"`
+	FinishedAt *time.Time `json:"finished_at"`
+	Error      string     `json:"error"`
+	Log        string     `json:"log"`
+}
+
+// jobRec is what a finished job recorded: where its output went and the
+// post-processing attempts the workers made.
+type jobRec struct {
+	OutputPath string     `json:"output_path"`
+	Stages     []stageRec `json:"stages"`
+}
+
+func fetchRec(c *harness.Client, q queued) (jobRec, error) {
+	var rec jobRec
+	if _, err := c.Do("GET", "/api/v1/jobs/"+q.id+"/logs", "", nil, &rec); err != nil {
+		return rec, fmt.Errorf("logs: %w", err)
+	}
+	return rec, nil
+}
+
+// stageWindow is when the workers ran: the first attempt started, the last one
+// finished, and the time at least one attempt was running in between (the union
+// of the attempts).
+type stageWindow struct {
+	start, end time.Time
+	busy       time.Duration
+	n          int
+}
+
+func (w stageWindow) span() time.Duration { return w.end.Sub(w.start) }
+
+// workerBusy is how long the repair and extract workers have run so far.
+func workerBusy(recs map[string]jobRec, ids []queued) time.Duration {
+	_, _, all := windows(recs, ids)
+	return all.busy
+}
+
+type interval struct{ from, to time.Time }
+
+// windows folds the repair stages of the repair jobs and the extract stages of
+// the extract jobs into when each kind of worker ran, and both together.
+func windows(recs map[string]jobRec, ids []queued) (repair, extract, all stageWindow) {
+	var rs, es []interval
+	for _, q := range ids {
+		for _, s := range recs[q.id].Stages {
+			if s.Stage != q.kind || s.FinishedAt == nil {
+				continue
+			}
+			iv := interval{s.StartedAt, *s.FinishedAt}
+			if q.kind == "repair" {
+				rs = append(rs, iv)
+			} else {
+				es = append(es, iv)
+			}
+		}
+	}
+	return fold(rs), fold(es), fold(append(append([]interval(nil), rs...), es...))
+}
+
+func fold(sp []interval) (w stageWindow) {
+	if len(sp) == 0 {
+		return w
+	}
+	sort.Slice(sp, func(i, j int) bool { return sp[i].from.Before(sp[j].from) })
+	w.n = len(sp)
+	w.start, w.end = sp[0].from, sp[0].to
+	cur := sp[0]
+	for _, x := range sp[1:] {
+		w.end = later(w.end, x.to)
+		if x.from.After(cur.to) {
+			w.busy += cur.to.Sub(cur.from)
+			cur = x
+		} else if x.to.After(cur.to) {
+			cur.to = x.to
+		}
+	}
+	w.busy += cur.to.Sub(cur.from)
+	return w
+}
+
+var damagedLine = regexp.MustCompile(`(\d+) blocks good, (\d+) damaged, (\d+) missing`)
+
+// checkStages checks what the workers did to every job: each repair job must
+// have run a successful repair stage that found damaged or missing blocks and
+// rebuilt them, each extract job a successful extract stage. A stage that is
+// skipped (a healthy PAR2 state wrongly recorded, extraction that never ran)
+// fails here instead of letting the test pass without any worker load.
+func checkStages(t *testing.T, ids []queued, recs map[string]jobRec) {
+	t.Helper()
+	for _, q := range ids {
+		rec, ok := recs[q.id]
+		if !ok {
+			t.Errorf("%s job %s: no post-processing record", q.kind, q.id)
+			continue
+		}
+		ran := false
+		var seen []string
+		for _, s := range rec.Stages {
+			seen = append(seen, s.Stage)
+			if s.Stage != q.kind || s.FinishedAt == nil {
+				continue
+			}
+			ran = true
+			if !s.OK {
+				t.Errorf("%s job %s: stage %s failed: %s", q.kind, q.id, s.Stage, s.Error)
+			}
+			if q.kind == "repair" {
+				m := damagedLine.FindStringSubmatch(s.Log)
+				if m == nil || (m[2] == "0" && m[3] == "0") || !strings.Contains(s.Log, "repair ") {
+					t.Errorf("repair job %s: the repair stage did not rebuild damaged blocks; its log:\n%s", q.id, s.Log)
+				}
+			}
+		}
+		if !ran {
+			t.Errorf("%s job %s: no %s stage ran (stages: %v)", q.kind, q.id, q.kind, seen)
+		}
+	}
+}
+
+// checkOutput compares the files a finished job published under dir with the
+// posted ones (the damaged articles were rebuilt, the archive was unpacked)
+// and then removes dir.
+func checkOutput(t *testing.T, q queued, dir string, posted map[string][]byte) {
+	t.Helper()
+	got := 0
+	_ = filepath.WalkDir(dir, func(path string, d os.DirEntry, err error) error {
+		if err != nil || d.IsDir() {
+			return nil
+		}
+		want, ok := posted[d.Name()]
+		if !ok {
+			return nil
+		}
+		b, rerr := os.ReadFile(path) //nolint:gosec // the test's own output tree
+		if rerr != nil || !bytes.Equal(b, want) {
+			t.Errorf("%s job %s: %s differs from the posted file (read: %v)", q.kind, q.id, path, rerr)
+		}
+		got++
+		return nil
+	})
+	if got != len(posted) {
+		t.Errorf("%s job %s: %d of %d output files found under %q", q.kind, q.id, got, len(posted), dir)
+	}
+	if dir != "" {
+		_ = os.RemoveAll(dir)
+	}
+}
+
+func later(a, b time.Time) time.Time {
+	if b.After(a) {
+		return b
+	}
+	return a
+}
+
+func earlier(a, b time.Time) time.Time {
+	if b.Before(a) {
+		return b
+	}
+	return a
 }
