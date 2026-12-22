@@ -103,6 +103,7 @@ nav:
       - Summary: performance.md
       - Full report: benchmarks/README.md
       - Run notes: benchmarks/notes.md
+      - Earlier ZFS set (main 2b7092e): benchmarks/zfs-main-2b7092e.md
       - Earlier ZFS set (0.16.0): benchmarks/zfs-v0.16.md
       - Earlier ZFS set (0.15.0): benchmarks/zfs-v0.15.md
       - Earlier ZFS set (0.14.0): benchmarks/zfs-v0.14.md
