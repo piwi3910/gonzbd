@@ -109,6 +109,16 @@ speed and the extraction reserve, and says when the floor would be crossed;
 event stream carries topic `storage` when free space crosses a floor or the
 forecast starts or stops crossing it.
 
+The intake pause and resume follow the actual free space at once. The forecast
+events are damped so a projection that hovers around the floor does not toggle
+them: the forecast has to cross the floor for 2 minutes before
+`forecast_crossing` is announced, and to clear it the lowest point of the
+projection has to stay at least 5 % of the floor above the floor for 2 minutes
+before `forecast_cleared` follows. A volume is announced at most once per 30
+minutes; a crossing inside that interval is not announced, nor is the clear that
+ends it, so notification channels hear about a low-space forecast once per
+crossing. The values are fixed, not settings.
+
 `POST /api/v1/storage/cleanup` finds files no job owns, as a dry run that
 removes nothing and then, for the paths you pick from that list, removes
 exactly those if they are still orphans. It looks at unknown entries in the

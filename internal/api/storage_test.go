@@ -201,6 +201,10 @@ func TestStorageMonitorEvents(t *testing.T) {
 	}
 	// A queued job whose extraction would push free space under the line.
 	se.queued(t, "big", 1_000_000_000_000)
+	clk := &fakeClock{t: time.Date(2026, 1, 1, 12, 0, 0, 0, time.UTC)}
+	se.api.stor.now = clk.now
+	se.api.stor.check(ctx)
+	clk.advance(forecastHold)
 	se.api.stor.check(ctx)
 	free = 4000 // below the 5000 floor
 	se.api.stor.check(ctx)
@@ -212,6 +216,181 @@ func TestStorageMonitorEvents(t *testing.T) {
 	}
 	if ev := rec.evs[1].data; ev.FreeBytes != 4000 || ev.PauseThresholdBytes != 5000 || ev.Volume == "" {
 		t.Fatalf("pause event %+v", ev)
+	}
+}
+
+type fakeClock struct{ t time.Time }
+
+func (c *fakeClock) now() time.Time          { return c.t }
+func (c *fakeClock) advance(d time.Duration) { c.t = c.t.Add(d) }
+
+// hoverEnv is a volume with a floor of 5000 and a queued job whose forecast
+// crosses the floor when free space is below 10500, is clear (with the 5 %
+// margin) from 10750 up, and is in between at 10600.
+type hoverEnv struct {
+	se   *storageEnv
+	free uint64
+	clk  *fakeClock
+	rec  *recorder
+}
+
+const (
+	hoverCross = 10000
+	hoverBand  = 10600
+	hoverClear = 12000
+)
+
+func newHoverEnv(t *testing.T, free uint64) *hoverEnv {
+	t.Helper()
+	h := &hoverEnv{se: newStorageEnv(t, 5000), free: free, clk: &fakeClock{t: time.Date(2026, 1, 1, 12, 0, 0, 0, time.UTC)}, rec: &recorder{}}
+	st := h.se.api.stor
+	st.free = func(string) (uint64, error) { return h.free, nil }
+	st.now = h.clk.now
+	st.pub = h.rec
+	st.progress = func(string) (int64, int64, bool) { return 0, 1000, true }
+	h.se.queued(t, "job", 5000)
+	st.check(context.Background()) // seeds
+	return h
+}
+
+// step sets the free space, moves the clock and runs one check.
+func (h *hoverEnv) step(free uint64, d time.Duration) {
+	h.free = free
+	h.clk.advance(d)
+	h.se.api.stor.check(context.Background())
+}
+
+func (h *hoverEnv) kinds() string {
+	h.rec.mu.Lock()
+	defer h.rec.mu.Unlock()
+	var k []string
+	for _, e := range h.rec.evs {
+		k = append(k, e.data.Kind)
+	}
+	return strings.Join(k, ",")
+}
+
+// Fails if a projection that hovers around the pause threshold toggles the
+// forecast events on every check, as it did every 30 s in production.
+func TestForecastHysteresisNoFlap(t *testing.T) {
+	h := newHoverEnv(t, hoverClear)
+	for i := 0; i < 40; i++ { // 20 minutes of checks every 30 s, crossing and clear alternating
+		free := uint64(hoverCross)
+		if i%2 == 1 {
+			free = hoverClear
+		}
+		h.step(free, 30*time.Second)
+	}
+	if got := h.kinds(); got != "" {
+		t.Fatalf("a flapping forecast announced %q", got)
+	}
+	// Hovering inside the margin band after a crossing does not clear it.
+	for range 8 {
+		h.step(hoverCross, 30*time.Second)
+	}
+	for i := 0; i < 40; i++ {
+		free := uint64(hoverBand)
+		if i%2 == 1 {
+			free = hoverCross
+		}
+		h.step(free, 30*time.Second)
+	}
+	if got := h.kinds(); got != "forecast_crossing" {
+		t.Fatalf("events = %q, want one crossing", got)
+	}
+}
+
+// Fails if a held crossing is announced more than once, or is announced before
+// it held for the hold time, or a clear comes without the margin and hold.
+func TestForecastCrossingAnnouncedOnce(t *testing.T) {
+	h := newHoverEnv(t, hoverClear)
+	h.step(hoverCross, 10*time.Second)
+	h.step(hoverCross, forecastHold-20*time.Second)
+	if got := h.kinds(); got != "" {
+		t.Fatalf("announced before the hold time: %q", got)
+	}
+	for range 30 {
+		h.step(hoverCross, 10*time.Second)
+	}
+	if got := h.kinds(); got != "forecast_crossing" {
+		t.Fatalf("events = %q", got)
+	}
+	// Above the threshold but inside the margin: not clear, however long.
+	for range 30 {
+		h.step(hoverBand, 10*time.Second)
+	}
+	if got := h.kinds(); got != "forecast_crossing" {
+		t.Fatalf("cleared inside the margin: %q", got)
+	}
+	// Clear by the margin, but not yet for the hold time.
+	h.step(hoverClear, 10*time.Second)
+	h.step(hoverClear, forecastHold-20*time.Second)
+	if got := h.kinds(); got != "forecast_crossing" {
+		t.Fatalf("cleared before the hold time: %q", got)
+	}
+	h.step(hoverClear, 20*time.Second)
+	h.step(hoverClear, 10*time.Second)
+	if got := h.kinds(); got != "forecast_crossing,forecast_cleared" {
+		t.Fatalf("events = %q", got)
+	}
+}
+
+// Fails if a real crossing is announced later than the hold time plus one
+// check interval, or never.
+func TestForecastCrossingStillTimely(t *testing.T) {
+	h := newHoverEnv(t, hoverClear)
+	start := h.clk.t
+	var at time.Time
+	for h.clk.t.Sub(start) < 10*time.Minute {
+		h.step(hoverCross, storageEvery)
+		if h.kinds() != "" {
+			at = h.clk.t
+			break
+		}
+	}
+	if at.IsZero() {
+		t.Fatal("a held crossing was never announced")
+	}
+	if late := at.Sub(start) - forecastHold; late > storageEvery+storageEvery {
+		t.Fatalf("announced %v after the hold time", late)
+	}
+}
+
+// Fails if the hysteresis delays the real low-space pause or resume, which
+// must follow the actual free space at once.
+func TestIntakePauseUnchanged(t *testing.T) {
+	h := newHoverEnv(t, hoverClear)
+	h.step(4000, storageEvery) // below the floor
+	if got := h.kinds(); got != "intake_paused" {
+		t.Fatalf("events = %q", got)
+	}
+	h.step(hoverClear, storageEvery)
+	if got := h.kinds(); got != "intake_paused,intake_resumed" {
+		t.Fatalf("events = %q", got)
+	}
+}
+
+// Fails if a volume that crosses, clears and crosses again within the
+// re-notify interval is announced again, or its muted crossing leaves a
+// dangling clear.
+func TestForecastNotifyRateLimited(t *testing.T) {
+	h := newHoverEnv(t, hoverClear)
+	cycle := func(cross uint64, d time.Duration) {
+		h.step(cross, 10*time.Second)
+		h.step(cross, forecastHold)
+		h.step(cross, d)
+	}
+	cycle(hoverCross, 0) // crossing announced
+	cycle(hoverClear, 0) // cleared
+	cycle(hoverCross, 0) // crossing again within forecastRenotify: muted
+	cycle(hoverClear, 0) // its clear is muted too
+	if got := h.kinds(); got != "forecast_crossing,forecast_cleared" {
+		t.Fatalf("events = %q", got)
+	}
+	h.step(hoverClear, forecastRenotify)
+	cycle(hoverCross, 0) // after the interval it is announced again
+	if got := h.kinds(); got != "forecast_crossing,forecast_cleared,forecast_crossing" {
+		t.Fatalf("events = %q", got)
 	}
 }
 
