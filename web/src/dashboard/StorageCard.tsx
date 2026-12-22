@@ -15,7 +15,7 @@ import {
   Modal,
   Spinner,
 } from "../ds/index.ts";
-import { formatBytes, formatClock } from "../format.ts";
+import { formatBytes, formatClock, joinText, sentenceGap } from "../format.ts";
 import { t } from "../i18n/index.ts";
 import { rich } from "./rich.tsx";
 import { navigate } from "../router.ts";
@@ -124,20 +124,23 @@ export function StorageCard({
               })
             ) : (
               <>
-                {rich((p) => t("dashboard.storage.lowest", p), {
-                  min: <b className="gz-warn">{formatBytes(minV)}</b>,
-                  time: hhmm(new Date(start + minI * step)),
-                })}
-                {line > 0 &&
-                  (minV >= line
-                    ? t("dashboard.storage.above", {
-                        size: formatBytes(minV - line),
-                      })
-                    : t("dashboard.storage.below", {
-                        size: formatBytes(line - minV),
-                      }))}
+                {rich(
+                  (p) =>
+                    t(
+                      line <= 0
+                        ? "dashboard.storage.lowest"
+                        : minV >= line
+                          ? "dashboard.storage.lowestAbove"
+                          : "dashboard.storage.lowestBelow",
+                      { ...p, size: formatBytes(Math.abs(minV - line)) },
+                    ),
+                  {
+                    min: <b className="gz-warn">{formatBytes(minV)}</b>,
+                    time: hhmm(new Date(start + minI * step)),
+                  },
+                )}
                 {minI === 0 && series.every((v) => v === series[0])
-                  ? t("dashboard.storage.flat")
+                  ? sentenceGap() + t("dashboard.storage.flat")
                   : ""}
               </>
             )}
@@ -330,13 +333,15 @@ export function CleanupDialog({
               size: formatBytes(result.freed_bytes ?? 0),
             })}
           >
-            {result.skipped?.length
-              ? t("dashboard.storage.skipped", {
-                  count: result.skipped.length,
-                  reason: result.skipped[0]?.reason ?? "",
-                })
-              : ""}
-            {result.errors?.join(" ")}
+            {joinText(
+              result.skipped?.length
+                ? t("dashboard.storage.skipped", {
+                    count: result.skipped.length,
+                    reason: result.skipped[0]?.reason ?? "",
+                  })
+                : "",
+              result.errors?.join(" "),
+            )}
           </Alert>
         </div>
       )}

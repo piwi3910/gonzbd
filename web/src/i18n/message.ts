@@ -6,7 +6,7 @@
 export type Param = string | number;
 export type Params = Record<string, Param>;
 
-type Node =
+export type Node =
   | string
   | { kind: "arg"; name: string }
   | {
@@ -17,7 +17,7 @@ type Node =
 
 const cache = new Map<string, Node[]>();
 
-function parse(src: string): Node[] {
+export function parse(src: string): Node[] {
   const hit = cache.get(src);
   if (hit) return hit;
   let i = 0;

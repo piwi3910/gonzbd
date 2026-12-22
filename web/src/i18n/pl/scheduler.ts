@@ -1,0 +1,197 @@
+import type { scheduler } from "../en/scheduler.ts";
+
+// Polish. Typed against the English keys: a key missing here fails tsc.
+export const plScheduler = {
+  "scheduler.hooks.loadError": "Nie udało się załadować harmonogramu",
+  "scheduler.page.eyebrow": "Automatyzacja",
+  "scheduler.page.title": "Harmonogram",
+  "scheduler.page.sub":
+    "Reguły zmieniają prędkość i wstrzymywanie zależnie od pory dnia. Przy nakładaniu się wygrywają późniejsze reguły",
+  "scheduler.page.pause": "Wstrzymaj harmonogram",
+  "scheduler.page.resume": "Wznów harmonogram",
+  "scheduler.page.addRule": "Dodaj regułę",
+  "scheduler.page.unavailable":
+    "Ten serwer nie obsługuje jeszcze harmonogramów",
+  "scheduler.page.notSaved": "Harmonogram nie został zapisany",
+  "scheduler.page.loading": "Ładowanie harmonogramu…",
+  "scheduler.page.requestFailed": "Żądanie nie powiodło się",
+  "scheduler.page.aServer": "serwer",
+  "scheduler.page.copyName": "{name} (kopia)",
+  "scheduler.page.toast.saved": "Reguła zapisana i zastosowana",
+  "scheduler.page.toast.duplicated": "Reguła zduplikowana",
+  "scheduler.page.toast.deleted": "Reguła usunięta",
+  "scheduler.page.week": "Tydzień",
+  "scheduler.page.week.hint":
+    "Kliknij i przeciągnij, aby zaznaczyć regułę na godzinach",
+  "scheduler.page.week.aria": "Efektywny tydzień",
+  "scheduler.page.legend.full": "Pełna prędkość",
+  "scheduler.page.legend.limited": "Ograniczona",
+  "scheduler.page.legend.ppPaused": "Przetwarzanie końcowe wstrzymane",
+  "scheduler.page.legend.paused": "Wstrzymane",
+  "scheduler.page.legend.serverOff": "Serwer wyłączony",
+  "scheduler.page.serverOff.aria":
+    "{rule}: {servers} wyłączone, {day} {time}. Edytuj regułę",
+  "scheduler.page.rules": "Reguły",
+  "scheduler.page.rules.sub":
+    "{count, plural, one {# reguła} few {# reguły} many {# reguł} other {# reguły}} · sprawdzane co minutę w strefie czasowej {zone}, ustawionej w Ustawieniach > Ogólne",
+  "scheduler.page.rules.none":
+    "Brak reguł. Bez reguł nic nie jest wstrzymywane ani ograniczane według harmonogramu. Dodaj regułę lub przeciągnij po tygodniu, aby ją zaznaczyć.",
+  "scheduler.page.rules.caption": "Reguły harmonogramu",
+  "scheduler.page.col.rule": "Reguła",
+  "scheduler.page.col.when": "Kiedy",
+  "scheduler.page.col.action": "Akcja",
+  "scheduler.page.col.actions": "Akcje",
+  "scheduler.page.enable": "Włącz: {name}",
+  "scheduler.page.edit": "Edytuj: {name}",
+  "scheduler.page.duplicate": "Duplikuj: {name}",
+  "scheduler.page.delete": "Usuń: {name}",
+  "scheduler.page.delete.title": "Usunąć {name}?",
+  "scheduler.page.delete.description":
+    "Reguła przestaje obowiązywać od razu. To, co wstrzymywała lub ograniczała, zostaje zwolnione.",
+  "scheduler.page.delete.confirm": "Usuń regułę",
+  "scheduler.editor.new": "Nowa reguła",
+  "scheduler.editor.edit": "Edytuj regułę",
+  "scheduler.editor.save": "Zapisz regułę",
+  "scheduler.editor.days": "Dni",
+  "scheduler.editor.pickDays": "Wybierz dni",
+  "scheduler.editor.from": "Od",
+  "scheduler.editor.until": "Do",
+  "scheduler.editor.until.placeholder": "następna reguła",
+  "scheduler.editor.until.hint": "Puste trwa do następnej reguły",
+  "scheduler.editor.until.hintServer":
+    "Wtedy serwer zostanie ponownie włączony",
+  "scheduler.editor.action": "Akcja",
+  "scheduler.editor.limit": "Limit prędkości",
+  "scheduler.editor.limit.hint": "Lub % zmierzonej prędkości łącza, np. 40%",
+  "scheduler.editor.servers": "Serwery do wyłączenia",
+  "scheduler.editor.servers.none":
+    "Nie skonfigurowano jeszcze żadnych serwerów.",
+  "scheduler.editor.refresh.hint":
+    "Raz o tej porze pobiera każde włączone źródło list haseł. Nie ma czasu zakończenia i nie zmienia żadnego ustawienia",
+  "scheduler.editor.servers.hint":
+    "Każdy wraca do poprzedniego stanu, gdy okno się kończy.",
+  "scheduler.editor.categories": "Tylko dla kategorii",
+  "scheduler.editor.categories.hintSome":
+    "Dotyczy tylko zadań z tych kategorii; inne zadania nie są przez nią wstrzymywane ani ograniczane",
+  "scheduler.editor.categories.hintAll": "Puste dotyczy każdego zadania",
+  "scheduler.editor.ignoreForce":
+    "Pozwól zadaniom z priorytetem Wymuś ignorować tę regułę",
+  "scheduler.editor.error.days": "Wybierz co najmniej jeden dzień.",
+  "scheduler.editor.error.from": "Wpisz czas jako GG:MM, na przykład 18:00.",
+  "scheduler.editor.error.until": "Wpisz czas jako GG:MM lub pozostaw puste.",
+  "scheduler.editor.error.untilSame": "Pole Do musi różnić się od pola Od.",
+  "scheduler.editor.error.limit":
+    "Wpisz prędkość większą niż 0 w {unit}, na przykład {example}, lub procent prędkości łącza, na przykład 40%.",
+  "scheduler.editor.error.servers": "Wybierz co najmniej jeden serwer.",
+  "scheduler.editor.error.disableUntil":
+    "Wyłączony serwer wymaga czasu zakończenia, aby można go było ponownie włączyć.",
+  "scheduler.overrides.title": "Zastąpienia",
+  "scheduler.overrides.vacation": "Tryb urlopowy",
+  "scheduler.overrides.vacation.until":
+    "Pełna prędkość dniem i nocą do końca dnia: {day}",
+  "scheduler.overrides.vacation.hint":
+    "Pełna prędkość dniem i nocą do wybranej daty",
+  "scheduler.overrides.vacation.ends": "Urlop kończy się po",
+  "scheduler.overrides.disk": "Wstrzymaj, gdy na dysku jest mniej niż",
+  "scheduler.overrides.disk.hint": "Sprawdzane przed startem każdego zadania",
+  "scheduler.overrides.disk.aria": "Próg wolnego miejsca",
+  "scheduler.overrides.error.size":
+    "„{text}” nie jest rozmiarem; użyj liczby z MB, GB lub TB, na przykład 50 GB",
+  "scheduler.overrides.worker":
+    "Obniż priorytet procesów roboczych, gdy używasz NAS-a",
+  "scheduler.overrides.worker.edit": "Edytuj regułę",
+  "scheduler.overrides.worker.edit.aria":
+    "Edytuj regułę priorytetu procesów roboczych",
+  "scheduler.overrides.worker.switch": "Obniż priorytet procesów roboczych",
+  "scheduler.worker.title": "Edytuj priorytet procesów roboczych",
+  "scheduler.worker.description":
+    "Naprawa par2 i rozpakowywanie działają z tą wartością nice w tych godzinach, aby NAS pozostał responsywny.",
+  "scheduler.worker.nice": "Wartość nice",
+  "scheduler.worker.nice.hint":
+    "1 to ledwie mniej niż zwykle, {max} to najniższy priorytet",
+  "scheduler.worker.until.hint": "Okno może przekraczać północ",
+  "scheduler.worker.error.nice": "Użyj liczby całkowitej od 1 do {max}.",
+  "scheduler.worker.error.from": "Wpisz czas jako GG:MM, na przykład 08:00.",
+  "scheduler.worker.error.until": "Wpisz czas jako GG:MM, na przykład 23:00.",
+  "scheduler.model.days.every": "Codziennie",
+  "scheduler.model.days.none": "Żaden dzień",
+  "scheduler.model.days.pick": "Wybierz",
+  "scheduler.model.from": "od {time}",
+  "scheduler.model.when": "{days} · {time}",
+  "scheduler.model.ruleName": "Reguła {n}",
+  "scheduler.model.workerPriority":
+    "nice {nice} dla par2 i rozpakowywania, {from}–{until}",
+  "scheduler.model.action.limit": "Limit {limit}",
+  "scheduler.model.action.limit.verb": "ogranicza prędkość do {limit}",
+  "scheduler.model.action.full": "Pełna prędkość, bez limitu",
+  "scheduler.model.action.full.verb": "przełącza na pełną prędkość",
+  "scheduler.model.action.pause": "Wstrzymaj pobieranie",
+  "scheduler.model.action.pause.verb": "wstrzymuje pobieranie",
+  "scheduler.model.action.resume": "Wznów pobieranie",
+  "scheduler.model.action.resume.verb": "wznawia pobieranie",
+  "scheduler.model.action.pausepp": "Wstrzymaj przetwarzanie końcowe",
+  "scheduler.model.action.pausepp.verb": "wstrzymuje przetwarzanie końcowe",
+  "scheduler.model.action.resumepp": "Wznów przetwarzanie końcowe",
+  "scheduler.model.action.resumepp.verb": "wznawia przetwarzanie końcowe",
+  "scheduler.model.action.disable": "Wyłącz serwer",
+  "scheduler.model.action.disable.verb": "wyłącza serwer",
+  "scheduler.model.action.refresh": "Odśwież listy haseł",
+  "scheduler.model.action.refresh.verb": "odświeża listy haseł",
+  "scheduler.model.choice.limit": "Ogranicz prędkość",
+  "scheduler.model.choice.full": "Pełna prędkość",
+  "scheduler.model.cell.full": "Pełna prędkość",
+  "scheduler.model.cell.paused": "Wstrzymane",
+  "scheduler.model.cell.ppPaused": "Przetwarzanie końcowe wstrzymane",
+  "scheduler.model.cell.scoped": "{rule}: {what} dla {categories}",
+  "scheduler.model.cell.serversOff": "{rule}: {servers} wyłączone",
+  "scheduler.model.cell.mixed": "zmienia się w tej godzinie",
+  "scheduler.model.scoped.limit": "limit {limit}",
+  "scheduler.model.scoped.paused": "wstrzymane",
+  "scheduler.model.scoped.ppPaused": "przetwarzanie końcowe wstrzymane",
+  "scheduler.model.scoped.full": "pełna prędkość",
+  "scheduler.model.in.under": "mniej niż minuta",
+  "scheduler.model.in.dh": "{d} d {h} h",
+  "scheduler.model.in.d": "{d} d",
+  "scheduler.model.in.hm": "{h} h {m} min",
+  "scheduler.model.in.h": "{h} h",
+  "scheduler.model.in.m": "{m} min",
+  "scheduler.model.next.at": "{time}, za {in}",
+  "scheduler.model.next.end": "{rule} kończy się o {at}.",
+  "scheduler.model.next.start": "{rule} zaczyna się o {at} i {verb}.",
+  "scheduler.model.next.startFor":
+    "{rule} zaczyna się o {at} i {verb} dla kategorii: {categories}.",
+  "scheduler.model.next.startUntil":
+    "{rule} zaczyna się o {at} i {verb} do {end}.",
+  "scheduler.model.next.startForUntil":
+    "{rule} zaczyna się o {at} i {verb} dla kategorii: {categories} do {end}.",
+  "scheduler.model.parts.ends": "kończy się o {time}",
+  "scheduler.model.parts.span": "{from} do {to}",
+  "scheduler.model.parts.rest": "{what}, {span}",
+  "scheduler.model.parts.restFor": "{what} dla kategorii: {categories}, {span}",
+  "scheduler.model.head.paused.title": "Harmonogram jest wstrzymany",
+  "scheduler.model.head.paused.body":
+    "Żadna reguła nie obowiązuje, dopóki go nie wznowisz. Prędkość i wstrzymanie pozostają takie, jak ustawiono ręcznie.",
+  "scheduler.model.head.vacation.title": "Tryb urlopowy do końca dnia: {day}",
+  "scheduler.model.head.vacation.body":
+    "Pełna prędkość dniem i nocą; reguły i zmiany czasowe są odłożone. Wtedy sam się wyłączy, a harmonogram znów przejmie kontrolę.",
+  "scheduler.model.head.timedPause.title": "Teraz: wstrzymane do {time}",
+  "scheduler.model.head.timedPause.body":
+    "Wstrzymanie czasowe; potem harmonogram znów przejmie kontrolę.",
+  "scheduler.model.head.ruleTitle": "Teraz: wstrzymane przez regułę {rule}",
+  "scheduler.model.head.endsAt": "Kończy się o {time}.",
+  "scheduler.model.head.holds": "Trwa do następnej reguły.",
+  "scheduler.model.head.byHand.title": "Teraz: wstrzymane ręcznie",
+  "scheduler.model.head.byHand.body":
+    "Ustawione ręcznie; trwa do następnej reguły.",
+  "scheduler.model.head.timedLimit.title": "Teraz: limit czasowy {limit}",
+  "scheduler.model.head.timedLimit.body":
+    "Utrzymany do {time}; potem harmonogram znów przejmie kontrolę.",
+  "scheduler.model.head.ruleLimit.title":
+    "Teraz: {rule} ogranicza prędkość do {limit}",
+  "scheduler.model.head.ruleLimit.anon":
+    "Teraz: limit {limit} ustawiony przez regułę",
+  "scheduler.model.head.manualLimit.title": "Teraz: ręczny limit {limit}",
+  "scheduler.model.head.full.rule": "Teraz: pełna prędkość przez regułę {rule}",
+  "scheduler.model.head.full.none": "Teraz: pełna prędkość, bez limitu",
+  "scheduler.model.head.noRule": "Nie zapowiada się żadna reguła.",
+} satisfies Record<keyof typeof scheduler, string>;

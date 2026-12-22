@@ -93,7 +93,7 @@ export const nlHistory = {
   "history.details.removeFromHistory": "Uit geschiedenis verwijderen",
   "history.details.noExplanation": "Voor deze taak is geen uitleg vastgelegd.",
   "history.details.shortBlocks":
-    " Er ontbreken nog {count, plural, one {# par2-blok} other {# par2-blokken}}.",
+    "Er ontbreken nog {count, plural, one {# par2-blok} other {# par2-blokken}}.",
   "history.details.markedTitle": "Handmatig als voltooid gemarkeerd",
   "history.details.markedBody":
     "Deze taak is mislukt en als voltooid gemarkeerd. De bestanden zijn blijven staan waar ze stonden en er is geen voltooiing gemeld.",

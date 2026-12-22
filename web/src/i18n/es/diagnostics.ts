@@ -1,0 +1,200 @@
+import type { diagnostics } from "../en/diagnostics.ts";
+
+// Spanish. Typed against the English keys: a key missing here fails tsc.
+export const esDiagnostics = {
+  "diagnostics.page.eyebrow": "Sistema",
+  "diagnostics.page.title": "Diagnóstico",
+  "diagnostics.page.sub":
+    "Evidencia en vivo de dónde se va el tiempo. Los valores son medidos; los desconocidos se muestran como —",
+  "diagnostics.page.window.aria": "Ventana",
+  "diagnostics.page.grafana": "Abrir en Grafana",
+  "diagnostics.page.grafana.none":
+    "No hay ninguna dirección de Grafana. Añada una en Configuración, Métricas.",
+  "diagnostics.page.bundle": "Descargar paquete de soporte",
+  "diagnostics.page.run": "Ejecutar prueba de rendimiento",
+  "diagnostics.page.loadError": "No se pudieron cargar las mediciones",
+  "diagnostics.page.loading": "Cargando mediciones…",
+  "diagnostics.hooks.loadError": "No se pudo cargar",
+  "diagnostics.useMetrics.loadError": "No se pudieron cargar las métricas",
+  "diagnostics.verdict.error": "No se pudo determinar el límite probable",
+  "diagnostics.verdict.working": "Determinando el límite probable…",
+  "diagnostics.verdict.show": "Mostrar evidencia",
+  "diagnostics.verdict.hide": "Ocultar evidencia",
+  "diagnostics.verdict.evidence": "Evidencia",
+  "diagnostics.verdict.evidence.aria": "Evidencia del veredicto",
+  "diagnostics.verdict.samples":
+    "{samples} muestras en la ventana · confianza {label} ({percent} %)",
+  "diagnostics.score.provider": "Proveedor",
+  "diagnostics.score.decode": "Decodificación",
+  "diagnostics.score.disk": "Disco",
+  "diagnostics.score.memory": "Memoria",
+  "diagnostics.pipeline.title": "Canalización",
+  "diagnostics.pipeline.sub":
+    "El rendimiento de cada etapa y su nivel de ocupación; la etapa más ocupada marca el ritmo",
+  "diagnostics.pipeline.network": "Red",
+  "diagnostics.pipeline.network.sub":
+    "{conns} conex. · {depth} de profundidad · {inFlight} en curso",
+  "diagnostics.pipeline.network.meter": "Capacidad del proveedor usada",
+  "diagnostics.pipeline.decode": "Decodificación yEnc",
+  "diagnostics.pipeline.decode.sub": "{perSec} artículos/s · {cores} núcleos",
+  "diagnostics.pipeline.decode.meter": "CPU de decodificación",
+  "diagnostics.pipeline.buffers": "Búferes",
+  "diagnostics.pipeline.buffers.sub":
+    "de {budget} de presupuesto · pico de acumulación {peak}",
+  "diagnostics.pipeline.buffers.meter": "Presupuesto de memoria",
+  "diagnostics.pipeline.budget.fixed":
+    "Presupuesto fijo de {budget}, definido con memory_budget. No cambia por sí solo.",
+  "diagnostics.pipeline.budget.floor":
+    "Presupuesto automático de {budget}, su mínimo: las solicitudes en curso requieren {wanted}. {limit}",
+  "diagnostics.pipeline.budget.fit":
+    "Presupuesto automático de {budget}, dimensionado según las solicitudes en curso ({wanted}: conexiones × profundidad de canalización × tamaño del artículo), como máximo {max}. {limit}",
+  "diagnostics.pipeline.budget.ceiling":
+    "Presupuesto automático en su techo de {max}: las solicitudes en curso requieren {wanted}. Aumente la memoria del contenedor o defina memory_budget. {limit}",
+  "diagnostics.pipeline.budget.limit":
+    "Límite de memoria {limit}; el techo es una cuarta parte.",
+  "diagnostics.pipeline.budget.limitUnknown":
+    "Se desconoce el límite de memoria, por lo que el techo es de 1 GiB.",
+  "diagnostics.pipeline.write": "Escritura",
+  "diagnostics.pipeline.write.sub":
+    "cola {queue} · escritura {latency} · acumulación {backlog}",
+  "diagnostics.pipeline.write.meter": "Acumulación de escritura",
+  "diagnostics.process.title": "Proceso",
+  "diagnostics.process.cpu": "CPU · gonzbd",
+  "diagnostics.process.workers": "CPU · procesos de trabajo (par2, unrar)",
+  "diagnostics.process.cores": "{used} de {limit} núcleos",
+  "diagnostics.process.memoryContainer": "Memoria · contenedor",
+  "diagnostics.process.memoryProcess": "Memoria · proceso",
+  "diagnostics.process.noLimit": "(sin límite de contenedor)",
+  "diagnostics.process.noCgroup": "(sin cgroup v2)",
+  "diagnostics.process.throttled": "CPU limitada",
+  "diagnostics.process.throttled.na": "no disponible (sin cgroup v2)",
+  "diagnostics.process.inWindow": "{time} en la ventana",
+  "diagnostics.process.heap": "Heap de Go",
+  "diagnostics.process.goroutines": "Goroutines",
+  "diagnostics.process.checkpoint": "Latencia de puntos de control",
+  "diagnostics.process.uptime": "Tiempo activo",
+  "diagnostics.resources.title": "Recursos a lo largo del tiempo",
+  "diagnostics.resources.sub": "% del límite, últimas {window}",
+  "diagnostics.resources.chart":
+    "Uso de recursos como porcentaje de su límite, últimas {window}",
+  "diagnostics.resources.hours": "{n} h",
+  "diagnostics.resources.minutes": "{n} min",
+  "diagnostics.resources.noMemory":
+    "No se dibuja la memoria: el contenedor no tiene límite de memoria.",
+  "diagnostics.resources.empty": "Aún no hay muestras.",
+  "diagnostics.resources.loading": "Cargando el gráfico…",
+  "diagnostics.connections.title": "Conexiones por servidor",
+  "diagnostics.connections.sub": "activas / inactivas / techo",
+  "diagnostics.connections.none": "Aún no hay servidores configurados.",
+  "diagnostics.connections.aria": "Mediciones de conexión por servidor",
+  "diagnostics.connections.disabled": "desactivado",
+  "diagnostics.connections.col.server": "Servidor",
+  "diagnostics.connections.col.conns": "Conex.",
+  "diagnostics.connections.col.depth": "Profundidad",
+  "diagnostics.connections.col.inFlight": "En curso",
+  "diagnostics.connections.col.latency": "Latencia",
+  "diagnostics.connections.col.p95": "p95",
+  "diagnostics.connections.col.reqs": "Sol./s",
+  "diagnostics.connections.col.errors": "Errores",
+  "diagnostics.connections.col.missing": "Faltan",
+  "diagnostics.api.title": "API bajo carga",
+  "diagnostics.api.aria": "Tiempos de respuesta de la API",
+  "diagnostics.api.col.class": "Clase",
+  "diagnostics.api.col.requests": "Solicitudes",
+  "diagnostics.api.col.mean": "Media",
+  "diagnostics.api.events": "Flujo de eventos",
+  "diagnostics.api.events.live": "activo",
+  "diagnostics.api.events.idle": "inactivo",
+  "diagnostics.api.freshness": "actualización {delay}",
+  "diagnostics.api.freshness.under": "< 1 s",
+  "diagnostics.stages.title": "Etapas de posprocesamiento",
+  "diagnostics.stages.last":
+    "{days, plural, one {Último día} other {Últimos # días}}",
+  "diagnostics.stages.since": "Desde que se inició gonzbd",
+  "diagnostics.stages.none":
+    "No se ha ejecutado ningún posprocesamiento {days, plural, one {en el último día} other {en los últimos # días}}.",
+  "diagnostics.stages.noneSince":
+    "No se ha ejecutado ningún posprocesamiento desde que se inició gonzbd.",
+  "diagnostics.stages.runs":
+    "{name} · {runs, plural, one {# ejecución} other {# ejecuciones}}",
+  "diagnostics.stages.runsFailed":
+    "{name} · {runs, plural, one {# ejecución} other {# ejecuciones}}, {failed} fallidas",
+  "diagnostics.stages.copies": "{name} · copias entre dispositivos {count}",
+  "diagnostics.stages.mean": "media {time}",
+  "diagnostics.benchmark.title": "Prueba de rendimiento",
+  "diagnostics.benchmark.sub":
+    "Separa los límites del proveedor, la decodificación y el disco con una carga sintética",
+  "diagnostics.benchmark.running": "En ejecución",
+  "diagnostics.benchmark.lastRun": "Última ejecución {when}",
+  "diagnostics.benchmark.neverRun": "Nunca ejecutada",
+  "diagnostics.benchmark.unavailable":
+    "La prueba de rendimiento de diagnóstico no está disponible en esta compilación.",
+  "diagnostics.benchmark.intro":
+    "Mide si la red, el decodificador o el disco limitan sus descargas. Puede usar brevemente ancho de banda y CPU.",
+  "diagnostics.benchmark.runningNote":
+    "Ejecutando la prueba de rendimiento. Tardará un poco.",
+  "diagnostics.benchmark.failed": "La prueba de rendimiento falló.",
+  "diagnostics.benchmark.failedWith": "La prueba de rendimiento falló: {error}",
+  "diagnostics.benchmark.mostLikely": "Límite más probable:",
+  "diagnostics.benchmark.confidence": "(confianza {value})",
+  "diagnostics.benchmark.uncertainty": "Incertidumbre:",
+  "diagnostics.benchmark.evidence": "Evidencia de la prueba ({count})",
+  "diagnostics.benchmark.evidence.aria":
+    "Evidencia de la prueba de rendimiento",
+  "diagnostics.benchmark.nextRun": "Próxima ejecución",
+  "diagnostics.benchmark.run": "Ejecutar prueba de rendimiento",
+  "diagnostics.benchmark.runningButton": "Prueba en ejecución…",
+  "diagnostics.benchmark.took": "{n} s",
+  "diagnostics.benchmark.provider.one": "Proveedor ({name}, {conns} conex.)",
+  "diagnostics.benchmark.provider.many":
+    "Proveedor ({count} servidores, {conns} conex.)",
+  "diagnostics.benchmark.decode": "Decodificación, {cores} núcleos",
+  "diagnostics.benchmark.diskWrite": "Escritura en disco",
+  "diagnostics.benchmark.diskWriteIn": "Escritura en disco, {dir}",
+  "diagnostics.benchmark.repair": "Reparación par2, {gb} GB",
+  "diagnostics.benchmark.mode.full":
+    "Completa: proveedor, decodificación, disco",
+  "diagnostics.benchmark.mode.full.cost":
+    "Usa sus conexiones, brevemente todos los núcleos, y escribe hasta 64 MB. Identifica el límite.",
+  "diagnostics.benchmark.mode.provider": "Solo proveedor",
+  "diagnostics.benchmark.mode.provider.cost":
+    "La parte de red de la ejecución completa: el mismo ancho de banda y las mismas conexiones, sin CPU ni disco adicionales.",
+  "diagnostics.benchmark.mode.disk": "Solo disco",
+  "diagnostics.benchmark.mode.disk.cost":
+    "Escribe y sincroniza hasta 64 MB en la carpeta de descargas incompletas. Sin red.",
+  "diagnostics.benchmark.mode.repair": "Reparación par2, 1 GB",
+  "diagnostics.benchmark.mode.repair.cost":
+    "Sin red. Escribe unos 2,5 GB en la carpeta de descargas incompletas y usa la mitad de los núcleos hasta terminar.",
+  "diagnostics.model.secs.s": "{s} s",
+  "diagnostics.model.secs.hm": "{h} h {m} m",
+  "diagnostics.model.secs.ms": "{m} m {s} s",
+  "diagnostics.model.uptime.dh": "{d} d {h} h",
+  "diagnostics.model.uptime.hm": "{h} h {m} m",
+  "diagnostics.model.uptime.m": "{m} m",
+  "diagnostics.model.api.native": "API nativa",
+  "diagnostics.model.api.sabnzbd": "API de SABnzbd",
+  "diagnostics.model.api.ui": "Interfaz web",
+  "diagnostics.model.api.health": "Comprobaciones de estado",
+  "diagnostics.model.api.metrics": "Lectura de métricas",
+  "diagnostics.model.stage.download": "Descarga",
+  "diagnostics.model.stage.verify": "Verificación",
+  "diagnostics.model.stage.repair": "Reparación",
+  "diagnostics.model.stage.extract": "Extracción",
+  "diagnostics.model.stage.finalize": "Finalización",
+  "diagnostics.model.line.cpu": "CPU de gonzbd",
+  "diagnostics.model.line.workers": "CPU de procesos de trabajo",
+  "diagnostics.model.line.memory": "Memoria",
+  "diagnostics.model.cause.provider": "Rendimiento del proveedor",
+  "diagnostics.model.cause.decode": "CPU de decodificación",
+  "diagnostics.model.cause.disk": "Escrituras en disco",
+  "diagnostics.model.cause.memory": "Memoria",
+  "diagnostics.model.cause.idle": "Ninguno, inactivo",
+  "diagnostics.model.cause.none": "Ningún límite único",
+  "diagnostics.model.ago.now": "justo ahora",
+  "diagnostics.model.ago.minutes":
+    "{n, plural, one {hace # minuto} other {hace # minutos}}",
+  "diagnostics.model.ago.hours":
+    "{n, plural, one {hace # hora} other {hace # horas}}",
+  "diagnostics.model.ago.days":
+    "{n, plural, one {hace # día} other {hace # días}}",
+} satisfies Record<keyof typeof diagnostics, string>;

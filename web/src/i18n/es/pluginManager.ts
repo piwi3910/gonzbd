@@ -1,0 +1,211 @@
+import type { pluginManager } from "../en/pluginManager.ts";
+
+// Spanish. Typed against the English keys: a key missing here fails tsc.
+export const esPluginManager = {
+  "settings.panes.plugins": "Plugins",
+  "settings.pluginMgr.what": "los plugins",
+  "settings.pluginMgr.title": "Plugins",
+  "settings.pluginMgr.sub":
+    "Pequeños programas que gonzbd invoca en puntos fijos de la vida de una tarea. Un plugin no hace nada hasta que lo activa, y entonces solo lo que usted aprobó.",
+  "settings.pluginMgr.install": "Instalar plugin",
+  "settings.pluginMgr.keys": "Claves de confianza",
+  "settings.pluginMgr.rescan": "Volver a examinar la carpeta",
+  "settings.pluginMgr.empty":
+    "Aún no hay plugins. Instale uno desde un archivo, un catálogo o la dirección de un plugin remoto.",
+  "settings.pluginMgr.col.plugin": "Plugin",
+  "settings.pluginMgr.col.kind": "Tipo",
+  "settings.pluginMgr.col.state": "Estado",
+  "settings.pluginMgr.col.source": "Origen",
+  "settings.pluginMgr.col.on": "Activo",
+  "settings.pluginMgr.col.actions": "Acciones",
+  "settings.pluginMgr.details.aria": "Detalles de {name}",
+  "settings.pluginMgr.enable.aria": "Activar {name}",
+  "settings.pluginMgr.failed": "No se pudo cambiar {name}",
+  "settings.pluginMgr.kind.js": "JavaScript",
+  "settings.pluginMgr.kind.wasm": "WebAssembly",
+  "settings.pluginMgr.kind.remote": "Remoto",
+  "settings.pluginMgr.state.enabled": "En ejecución",
+  "settings.pluginMgr.state.disabled": "Desactivado",
+  "settings.pluginMgr.state.unusable": "Inutilizable",
+  "settings.pluginMgr.state.switchedOff": "Apagado",
+  "settings.pluginMgr.state.needsApproval": "Requiere aprobación",
+  "settings.pluginMgr.source.manual": "Añadido a mano",
+  "settings.pluginMgr.source.file": "Archivo",
+  "settings.pluginMgr.source.catalogue": "Catálogo",
+  "settings.pluginMgr.source.url": "Dirección",
+  "settings.pluginMgr.sig.valid": "Firmado por {signer}",
+  "settings.pluginMgr.sig.validAnon": "Firmado",
+  "settings.pluginMgr.sig.unsigned": "Sin firmar",
+  "settings.pluginMgr.sig.unknown_key": "Clave desconocida",
+  "settings.pluginMgr.sig.manual": "No comprobado",
+  "settings.pluginMgr.cap.events": "Recibir eventos",
+  "settings.pluginMgr.cap.events.hint":
+    "Se le avisa cuando ocurren los ganchos a los que se suscribió.",
+  "settings.pluginMgr.cap.job.read": "Leer tareas",
+  "settings.pluginMgr.cap.job.read.hint":
+    "Ve el nombre, la categoría, el estado, la prioridad y el tamaño de una tarea. Nunca su NZB, su contraseña ni la dirección completa de la que procede: solo el host desde el que se obtuvo y las etiquetas meta del NZB, sin contraseñas, cuando las solicita.",
+  "settings.pluginMgr.cap.job.write": "Cambiar tareas",
+  "settings.pluginMgr.cap.job.write.hint":
+    "Puede renombrar una tarea, moverla a otra categoría, cambiar su prioridad, retenerla o hacerla fallar.",
+  "settings.pluginMgr.cap.http": "Acceder a otros servidores",
+  "settings.pluginMgr.cap.http.hint":
+    "Hace solicitudes web a los hosts indicados abajo, y solo a ellos. Puede enviarles el nombre y la categoría de una tarea.",
+  "settings.pluginMgr.cap.kv": "Guardar sus propios datos",
+  "settings.pluginMgr.cap.kv.hint":
+    "Un pequeño almacén propio: como máximo 256 claves y 1 MiB.",
+  "settings.pluginMgr.cap.files":
+    "Listar y quitar archivos de la salida de una tarea",
+  "settings.pluginMgr.cap.files.hint":
+    "Justo antes de publicar la salida de una tarea, ve los archivos que contiene y puede quitar algunos. Solo en la carpeta de salida de esa tarea, nunca los archivos descargados, y nunca nada fuera de ella.",
+  "settings.pluginMgr.cap.log": "Escribir en su registro",
+  "settings.pluginMgr.cap.log.hint":
+    "Líneas que se muestran en su página, 200 como máximo.",
+  "settings.pluginMgr.detail.about": "Acerca de {name}",
+  "settings.pluginMgr.detail.asks": "Qué puede hacer",
+  "settings.pluginMgr.detail.source": "De dónde procede",
+  "settings.pluginMgr.detail.usage": "Uso de recursos",
+  "settings.pluginMgr.detail.log": "Registro",
+  "settings.pluginMgr.detail.noDescription": "Sin descripción.",
+  "settings.pluginMgr.detail.id": "ID",
+  "settings.pluginMgr.detail.version": "Versión",
+  "settings.pluginMgr.detail.kind": "Tipo",
+  "settings.pluginMgr.detail.entry": "Los eventos van a",
+  "settings.pluginMgr.detail.limits": "Límites por llamada",
+  "settings.pluginMgr.detail.limits.value": "{ms} ms, {mb} MB",
+  "settings.pluginMgr.detail.lastCall": "Última llamada",
+  "settings.pluginMgr.detail.never": "Nunca",
+  "settings.pluginMgr.detail.reason": "Por qué está desactivado",
+  "settings.pluginMgr.detail.error": "Por qué no se puede usar",
+  "settings.pluginMgr.detail.lastError": "Último fallo",
+  "settings.pluginMgr.detail.key": "Credenciales",
+  "settings.pluginMgr.detail.key.value": "Clave {prefix}…",
+  "settings.pluginMgr.detail.noKey": "Aún ninguna: se crean al activarlo.",
+  "settings.pluginMgr.detail.installedFrom":
+    "Instalado desde {source}, versión {version}",
+  "settings.pluginMgr.detail.signature": "Firma",
+  "settings.pluginMgr.detail.checksum": "SHA-256",
+  "settings.pluginMgr.detail.handPlaced":
+    "Este plugin se colocó a mano en la carpeta de plugins. gonzbd no tiene constancia de su procedencia y no comprobó ninguna firma.",
+  "settings.pluginMgr.detail.moreAsked":
+    "Sus archivos ahora piden más de lo que usted aprobó: {what}. Apruébelo al activar el plugin.",
+  "settings.pluginMgr.close": "Cerrar",
+  "settings.pluginMgr.stats.calls": "Llamadas",
+  "settings.pluginMgr.stats.failures": "Fallidas",
+  "settings.pluginMgr.stats.time": "Tiempo empleado",
+  "settings.pluginMgr.stats.longest": "Llamada más larga",
+  "settings.pluginMgr.stats.memory": "Memoria, máximo",
+  "settings.pluginMgr.stats.memoryRemote":
+    "No medida: se ejecuta en su propio proceso",
+  "settings.pluginMgr.stats.storage": "Almacenamiento",
+  "settings.pluginMgr.stats.storage.value":
+    "{total} ({kv} en su almacén, {files} en archivos)",
+  "settings.pluginMgr.stats.ms": "{n} ms",
+  "settings.pluginMgr.log.refresh": "Actualizar",
+  "settings.pluginMgr.log.empty": "Aún no se ha registrado nada.",
+  "settings.pluginMgr.log.host": "gonzbd",
+  "settings.pluginMgr.log.plugin": "plugin",
+  "settings.pluginMgr.action.enable": "Activar",
+  "settings.pluginMgr.action.disable": "Desactivar",
+  "settings.pluginMgr.action.update": "Actualizar",
+  "settings.pluginMgr.action.remove": "Quitar",
+  "settings.pluginMgr.action.newKey": "Nuevas credenciales",
+  "settings.pluginMgr.enabled": "{name} está en ejecución",
+  "settings.pluginMgr.disabled": "{name} está desactivado",
+  "settings.pluginMgr.removed": "Se quitó {name}",
+  "settings.pluginMgr.installed": "Se instaló {name} {version}",
+  "settings.pluginMgr.installedNotEnabled":
+    "Se instaló {name}, pero no se pudo activar: {why}",
+  "settings.pluginMgr.upToDate": "{name} está actualizado",
+  "settings.pluginMgr.updateFailed": "No se pudo actualizar {name}",
+  "settings.pluginMgr.remove.title": "¿Quitar {name}?",
+  "settings.pluginMgr.remove.body":
+    "Esto elimina los archivos del plugin y todo lo que gonzbd guardó para él: sus datos, su estado y sus credenciales. No hay vuelta atrás. Las tareas no se tocan.",
+  "settings.pluginMgr.remove.confirm": "Quitar plugin y datos",
+  "settings.pluginMgr.install.title": "Instalar un plugin",
+  "settings.pluginMgr.install.sub":
+    "Todavía no se instala nada: primero verá lo que pide el plugin.",
+  "settings.pluginMgr.install.tab.file": "Desde un archivo",
+  "settings.pluginMgr.install.tab.catalogue": "Desde un catálogo",
+  "settings.pluginMgr.install.tab.url": "Plugin remoto",
+  "settings.pluginMgr.install.file": "Paquete del plugin",
+  "settings.pluginMgr.install.file.hint":
+    "Un archivo .zip o .tar.gz de 32 MiB como máximo.",
+  "settings.pluginMgr.install.sigFile": "Archivo de firma (opcional)",
+  "settings.pluginMgr.install.sigFile.hint":
+    "El archivo .sig del paquete, si su autor se lo proporcionó.",
+  "settings.pluginMgr.install.chooseFile": "Elija primero un paquete.",
+  "settings.pluginMgr.install.check": "Comprobar paquete",
+  "settings.pluginMgr.install.checking": "Comprobando…",
+  "settings.pluginMgr.install.catalogueUrl": "Dirección del catálogo",
+  "settings.pluginMgr.install.catalogueUrl.hint":
+    "La dirección de un catálogo JSON de plugins.",
+  "settings.pluginMgr.install.load": "Cargar catálogo",
+  "settings.pluginMgr.install.catalogue.empty":
+    "El catálogo no incluye ningún plugin.",
+  "settings.pluginMgr.install.catalogue.signed": "Firmado",
+  "settings.pluginMgr.install.catalogue.unsigned": "Sin firmar",
+  "settings.pluginMgr.install.catalogue.installed": "Instalado: {version}",
+  "settings.pluginMgr.install.catalogue.update": "Actualizar a {version}",
+  "settings.pluginMgr.install.catalogue.pick": "Instalar {version}",
+  "settings.pluginMgr.install.catalogue.aria": "Plugins del catálogo",
+  "settings.pluginMgr.install.url": "Dirección del manifiesto",
+  "settings.pluginMgr.install.url.hint":
+    "Un plugin remoto se ejecuta en otra máquina; esta es la dirección de su gonzbd-plugin.json. No puede estar firmado.",
+  "settings.pluginMgr.install.fetch": "Leer manifiesto",
+  "settings.pluginMgr.install.needUrl": "Introduzca primero una dirección.",
+  "settings.pluginMgr.approve.title.install": "¿Instalar {name} {version}?",
+  "settings.pluginMgr.approve.title.update":
+    "¿Actualizar {name} de {from} a {version}?",
+  "settings.pluginMgr.approve.title.enable": "¿Activar {name}?",
+  "settings.pluginMgr.approve.asks": "Solicita",
+  "settings.pluginMgr.approve.new": "Nuevo",
+  "settings.pluginMgr.approve.newIntro":
+    "Esta versión pide más de lo que aprobó antes: {what}.",
+  "settings.pluginMgr.approve.nothing": "No solicita ninguna capacidad.",
+  "settings.pluginMgr.approve.hosts": "Puede acceder a estos hosts",
+  "settings.pluginMgr.approve.hooks": "Se le avisa de",
+  "settings.pluginMgr.approve.ui": "Añade a la interfaz",
+  "settings.pluginMgr.approve.entry": "Los eventos se envían a {entry}.",
+  "settings.pluginMgr.approve.check": "Apruebo lo que solicita este plugin.",
+  "settings.pluginMgr.approve.checkMore":
+    "Apruebo lo que solicita esta versión, incluidos los elementos nuevos.",
+  "settings.pluginMgr.approve.enableAfter": "Activarlo tras la instalación",
+  "settings.pluginMgr.approve.confirmInstall": "Instalar",
+  "settings.pluginMgr.approve.confirmUpdate": "Actualizar",
+  "settings.pluginMgr.approve.confirmEnable": "Activar",
+  "settings.pluginMgr.approve.wasRunning":
+    "Está en ejecución y conserva sus datos. Si la nueva versión no se inicia, se restaura la anterior.",
+  "settings.pluginMgr.sigBox.valid":
+    "La firma es válida: este paquete fue firmado por {signer} (clave {id}) y no ha sido modificado.",
+  "settings.pluginMgr.sigBox.unsigned.title": "Este paquete no está firmado",
+  "settings.pluginMgr.sigBox.unsigned":
+    "gonzbd no puede saber quién lo creó ni si se modificó por el camino. Instálelo solo si confía en su procedencia.",
+  "settings.pluginMgr.sigBox.unknown.title":
+    "Firmado con una clave en la que no confía",
+  "settings.pluginMgr.sigBox.unknown":
+    "El paquete lleva una firma de la clave {id}, que no es la clave propia ni una que usted haya añadido. gonzbd no puede comprobarla. Añada la clave en Claves de confianza para verificarla la próxima vez.",
+  "settings.pluginMgr.sigBox.accept":
+    "Lo entiendo y quiero instalarlo sin una firma verificada.",
+  "settings.pluginMgr.sigBox.remote":
+    "Un plugin remoto se ejecuta en otra máquina y no está firmado. Recibe los eventos a los que lo suscribe y la clave de API que obtiene solo alcanza lo que sus capacidades permiten.",
+  "settings.pluginMgr.creds.title": "Credenciales de {name}",
+  "settings.pluginMgr.creds.body":
+    "Cópielas ahora: se muestran una sola vez. Solo se guarda un hash de la clave; el secreto de firma es necesario para comprobar los eventos que envía gonzbd.",
+  "settings.pluginMgr.creds.key": "Clave de API",
+  "settings.pluginMgr.creds.secret": "Secreto de firma",
+  "settings.pluginMgr.keys.title": "Claves de confianza",
+  "settings.pluginMgr.keys.sub":
+    "Las firmas de los plugins se comprueban con estas claves públicas. La clave propia forma parte de gonzbd; añada la clave de un autor en quien confíe para verificar también sus plugins.",
+  "settings.pluginMgr.keys.firstParty": "Propia",
+  "settings.pluginMgr.keys.id": "Clave {id}",
+  "settings.pluginMgr.keys.add": "Añadir una clave",
+  "settings.pluginMgr.keys.public": "Clave pública",
+  "settings.pluginMgr.keys.public.hint":
+    "El texto en base64 de la clave pública de 32 bytes, tal como lo imprime `gonzbd plugin keygen`.",
+  "settings.pluginMgr.keys.label": "Etiqueta",
+  "settings.pluginMgr.keys.label.placeholder": "A quién pertenece",
+  "settings.pluginMgr.keys.added": "Se añadió la clave",
+  "settings.pluginMgr.keys.removed": "Se quitó la clave",
+  "settings.pluginMgr.keys.remove.aria": "Dejar de confiar en {label}",
+  "settings.pluginMgr.keys.noLabel": "Clave sin nombre",
+} satisfies Record<keyof typeof pluginManager, string>;

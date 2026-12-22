@@ -37,8 +37,8 @@ export const nlAdd = {
     "gepauzeerd toegevoegd; hij start als het origineel mislukt",
   "add.smart.inHistory": "in de geschiedenis",
   "add.smart.inQueue": "in de wachtrij",
-  "add.smart.lead": "Dezelfde release ({detail}) als",
-  "add.smart.rest": "({where}). Hij wordt {action}.",
+  "add.smart.note":
+    "Dezelfde release ({detail}) als {job} ({where}). Hij wordt {action}.",
   "add.dialog.tooMany":
     "Een verzoek kan maximaal {max} bestanden en URL's bevatten; er passen nog {room}.",
   "add.dialog.urlEmpty": "Voer één http- of https-URL per regel in",

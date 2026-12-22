@@ -178,6 +178,30 @@ export const formatClock = (d: Date | string): string =>
     hourCycle: "h23",
   });
 
+/** The gap between two sentences: a space, none in Chinese and Japanese. */
+export const sentenceGap = (): string => (/^(zh|ja)/.test(locale()) ? "" : " ");
+
+/**
+ * Sentences or phrases that sit side by side, trimmed and joined the way the
+ * language writes them. Messages carry no leading or trailing space of their
+ * own, because translators drop it.
+ */
+export function joinText(
+  ...parts: (string | null | undefined | false)[]
+): string {
+  return parts
+    .filter((p): p is string => !!p && p.trim() !== "")
+    .map((p) => p.trim())
+    .join(sentenceGap());
+}
+
+/** A day and month without the year ("10 Dec", "12月10日", "10 дек."), in the language in force. */
+export const formatDayMonth = (d: Date | string): string =>
+  new Date(d).toLocaleDateString(locale() === "en" ? "en-GB" : locale(), {
+    day: "numeric",
+    month: "short",
+  });
+
 /** A calendar date without the time ("Dec 14, 2026", "14 dec 2026"). */
 export const formatDay = (d: Date | string): string =>
   new Date(d).toLocaleDateString(locale(), { dateStyle: "medium" });

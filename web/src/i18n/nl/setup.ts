@@ -60,9 +60,8 @@ export const nlSetup = {
   "setup.done.stepNotDone": "Niet gedaan",
   "setup.done.open": "Naar het dashboard",
   "setup.account.exists": "Het beheerdersaccount bestaat",
-  "setup.account.signedInAs": "Je bent ingelogd als {username}. ",
-  "setup.account.body":
-    "{signedIn}Sleutels beheer je onder Instellingen, Gebruikers.",
+  "setup.account.signedInAs": "Je bent ingelogd als {username}.",
+  "setup.account.body": "Sleutels beheer je onder Instellingen, Gebruikers.",
   "setup.title.account": "Je beheerdersaccount",
   "setup.title.server": "Voeg je eerste Usenet-server toe",
   "setup.title.storage": "Controleer de mappen en voeg categorieën toe",

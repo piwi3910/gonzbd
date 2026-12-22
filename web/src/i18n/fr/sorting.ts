@@ -1,0 +1,125 @@
+import type { sorting } from "../en/sorting.ts";
+
+// French. Typed against the English keys: a key missing here fails tsc.
+export const frSorting = {
+  "settings.panes.sorting": "Tri",
+  "settings.sorting.what": "les trieurs",
+  "settings.sorting.title": "Tri",
+  "settings.sorting.sub":
+    "Placez et renommez les téléchargements terminés de séries et de films selon un format, sous le dossier de la catégorie. Le premier trieur de la liste qui convient à une tâche décide. Sans trieur, les tâches sont publiées telles quelles, dans un dossier portant leur nom.",
+  "settings.sorting.add": "Ajouter un trieur",
+  "settings.sorting.empty":
+    "Le tri est désactivé. Ajoutez un trieur tel que {format} pour une catégorie.",
+  "settings.sorting.table.aria": "Trieurs, dans l'ordre d'essai",
+  "settings.sorting.col.order": "Ordre",
+  "settings.sorting.col.sorter": "Trieur",
+  "settings.sorting.col.categories": "Catégories",
+  "settings.sorting.col.kinds": "Types",
+  "settings.sorting.col.on": "Actif",
+  "settings.sorting.col.actions": "Actions",
+  "settings.sorting.alsoApi": "Aussi les tâches via l'API",
+  "settings.sorting.renames": "Renomme les fichiers de {size} et plus",
+  "settings.sorting.enable.aria": "Activer {name}",
+  "settings.sorting.moveUp.aria": "Monter {name}",
+  "settings.sorting.moveDown.aria": "Descendre {name}",
+  "settings.sorting.edit.aria": "Modifier {name}",
+  "settings.sorting.toggleFailed": "Impossible de modifier {name}",
+  "settings.sorting.orderFailed": "Impossible de modifier l'ordre",
+  "settings.sorting.everyKind": "Tous les types",
+  "settings.sorting.everyCategory": "Toutes les catégories",
+  "settings.sorting.defaultCategory": "Par défaut",
+  "settings.sorting.type.tv": "Épisodes de séries",
+  "settings.sorting.type.tv.hint": "Show.S02E05 ou une saison",
+  "settings.sorting.type.date": "Épisodes datés",
+  "settings.sorting.type.date.hint": "Show.2021.03.07",
+  "settings.sorting.type.movie": "Films",
+  "settings.sorting.type.movie.hint": "Title.2020.1080p",
+  "settings.sorting.type.unknown": "Autres noms",
+  "settings.sorting.type.unknown.hint": "Aucune série ni aucun film trouvé",
+  "settings.sorting.skip.disabled": "désactivé",
+  "settings.sorting.skip.category": "une autre catégorie",
+  "settings.sorting.skip.type": "un autre type de release",
+  "settings.sorting.skip.api": "ignore les tâches ajoutées via une API",
+  "settings.sorting.skip.line": "{name} : {reason}",
+  "settings.sorting.format.title": "Format",
+  "settings.sorting.format.sub":
+    "Un format est un chemin sous le dossier de la catégorie. Un format qui se termine par .%ext ou %fn renomme le plus gros fichier et les fichiers qui l'accompagnent ; tout autre format ne fait que placer les fichiers dans ses dossiers. Plusieurs épisodes dans une même tâche (une saison) sont nommés un à un lorsque le nom du fichier contient %e ou %0e. Un nom déjà pris reçoit un numéro, rien n'est écrasé.",
+  "settings.sorting.tokens.aria": "Jetons d'un format",
+  "settings.sorting.col.token": "Jeton",
+  "settings.sorting.col.meaning": "Représente",
+  "settings.sorting.token.title":
+    "Titre de la série ou du film, en casse de titre",
+  "settings.sorting.token.titleAsWritten": "Titre tel qu'écrit",
+  "settings.sorting.token.year": "Année",
+  "settings.sorting.token.decade": "Décennie : 10 ou 2010",
+  "settings.sorting.token.season": "Saison : 2 ou 02",
+  "settings.sorting.token.episode": "Épisode : 5 ou 05, plusieurs comme 5-6",
+  "settings.sorting.token.episodeTitle": "Titre de l'épisode",
+  "settings.sorting.token.airDate": "Mois et jour de diffusion",
+  "settings.sorting.token.resolution": "Résolution, par exemple 1080p",
+  "settings.sorting.token.jobName": "Nom de la tâche",
+  "settings.sorting.token.fileName": "Nom du fichier, sans son extension",
+  "settings.sorting.token.extension": "Extension du fichier",
+  "settings.sorting.token.lower": "Minuscules pour le texte à l'intérieur",
+  "settings.sorting.editor.addTitle": "Ajouter un trieur",
+  "settings.sorting.editor.editTitle": "Modifier le trieur · {name}",
+  "settings.sorting.editor.added": "Trieur ajouté",
+  "settings.sorting.editor.saved": "Trieur enregistré",
+  "settings.sorting.editor.deleted": "{name} supprimé",
+  "settings.sorting.editor.deleted.body":
+    "Les fichiers déjà triés restent où ils sont.",
+  "settings.sorting.editor.saveFailed": "Impossible d'enregistrer le trieur",
+  "settings.sorting.editor.deleteConfirm": "Supprimer le trieur",
+  "settings.sorting.editor.namePlaceholder": "Séries TV",
+  "settings.sorting.editor.format": "Format",
+  "settings.sorting.editor.format.hint":
+    "Le chemin sous le dossier de la catégorie. Terminez-le par .%ext pour renommer le plus gros fichier ; sinon les fichiers sont seulement déplacés dans les dossiers.",
+  "settings.sorting.editor.minSize": "Renommer les fichiers d'au moins (Mo)",
+  "settings.sorting.editor.minSize.hint":
+    "Les fichiers plus petits sont déplacés, jamais renommés",
+  "settings.sorting.editor.label": "Libellé des fichiers en plusieurs parties",
+  "settings.sorting.editor.label.hint":
+    "Ajouté au nom de chaque partie, %1 est son numéro",
+  "settings.sorting.editor.kinds": "Types de release",
+  "settings.sorting.editor.needCategory":
+    "Choisissez une catégorie, ou toutes les catégories",
+  "settings.sorting.editor.needKind":
+    "Choisissez un type de release, ou tous les types",
+  "settings.sorting.editor.includeApi":
+    "Trier aussi les tâches ajoutées via l'API",
+  "settings.sorting.editor.includeApi.note":
+    "Désactivé, une tâche qu'une autre application ajoute via l'API SABnzbd ou l'API native est laissée telle quelle. Une tâche ajoutée ici, depuis le dossier surveillé ou depuis un flux, est toujours triée lorsqu'un trieur convient.",
+  "settings.sorting.preview.title": "Aperçu",
+  "settings.sorting.preview.sub.draft":
+    "Affiche le format en cours de modification, pas les trieurs enregistrés.",
+  "settings.sorting.preview.sub":
+    "Saisissez le nom d'une tâche pour voir le trieur qui la prend en charge et le chemin que ses fichiers obtiennent. Rien n'est déplacé.",
+  "settings.sorting.preview.jobName": "Nom de la tâche",
+  "settings.sorting.preview.category": "Catégorie",
+  "settings.sorting.preview.noCategory": "Par défaut (sans catégorie)",
+  "settings.sorting.preview.viaApi": "La tâche a été ajoutée via une API",
+  "settings.sorting.preview.readsAs": "Le nom se lit comme",
+  "settings.sorting.preview.sorter": "Trieur",
+  "settings.sorting.preview.beingEdited": "Le format en cours de modification",
+  "settings.sorting.preview.noneTakes": "Aucun ne la prend en charge",
+  "settings.sorting.preview.path": "Chemin dans le dossier de la catégorie",
+  "settings.sorting.preview.asIs":
+    "La tâche est publiée telle quelle, dans un dossier portant son nom.",
+  "settings.sorting.preview.renamed":
+    "Le plus gros fichier est renommé ainsi ; les fichiers qui l'accompagnent suivent.",
+  "settings.sorting.preview.moved":
+    "Les fichiers gardent leur nom et sont déplacés dans ce dossier.",
+  "settings.sorting.read.title": "« {title} »",
+  "settings.sorting.read.season": "saison {season}",
+  "settings.sorting.read.seasonEpisode": "saison {season}, épisode {episodes}",
+  "settings.sorting.read.episodeTitle": "titre de l'épisode « {title} »",
+  "settings.importPage.kind.sorter": "Trieur",
+  "settings.importReview.count.sorter":
+    "{count, plural, one {# trieur} other {# trieurs}}",
+  "settings.importReview.sort.title": "Tri",
+  "settings.importReview.sort.sub":
+    "Les trieurs de SABnzbd deviennent des trieurs ici, dans le même ordre. Ici, un trieur laisse tranquilles les tâches qu'une autre application ajoute via une API, sauf si vous l'activez pour lui.",
+  "settings.importReview.sort.aria": "Trieurs du fichier",
+  "settings.importReview.sort.import.aria": "Importer le trieur {name}",
+  "settings.importReview.sort.alreadyHere.fallback": "un trieur",
+} satisfies Record<keyof typeof sorting, string>;

@@ -1,0 +1,61 @@
+import type { Catalogue } from "../index.ts";
+import { esActivity } from "./activity.ts";
+import { esAdd } from "./add.ts";
+import { esAuth } from "./auth.ts";
+import { esCommon } from "./common.ts";
+import { esDashboard } from "./dashboard.ts";
+import { esDiagnostics } from "./diagnostics.ts";
+import { esDscp } from "./dscp.ts";
+import { esFailureReasons } from "./failureReasons.ts";
+import { esForecast } from "./forecast.ts";
+import { esFormat } from "./format.ts";
+import { esHealth } from "./health.ts";
+import { esHistory } from "./history.ts";
+import { esIndexers } from "./indexers.ts";
+import { esJob } from "./job.ts";
+import { esPluginManager } from "./pluginManager.ts";
+import { esPlugins } from "./plugins.ts";
+import { esQueue } from "./queue.ts";
+import { esScheduler } from "./scheduler.ts";
+import { esServers } from "./servers.ts";
+import { esSettingsA } from "./settingsA.ts";
+import { esSettingsB } from "./settingsB.ts";
+import { esSettingsC } from "./settingsC.ts";
+import { esSetup } from "./setup.ts";
+import { esSorting } from "./sorting.ts";
+import { esShell } from "./shell.ts";
+import { esStatistics } from "./statistics.ts";
+import { esTabstatus } from "./tabstatus.ts";
+
+// The Spanish catalogue, loaded when Spanish is chosen.
+const es = {
+  ...esActivity,
+  ...esAdd,
+  ...esAuth,
+  ...esCommon,
+  ...esDashboard,
+  ...esDiagnostics,
+  ...esDscp,
+  ...esFailureReasons,
+  ...esForecast,
+  ...esFormat,
+  ...esHealth,
+  ...esHistory,
+  ...esIndexers,
+  ...esJob,
+  ...esPluginManager,
+  ...esPlugins,
+  ...esQueue,
+  ...esScheduler,
+  ...esServers,
+  ...esSettingsA,
+  ...esSettingsB,
+  ...esSettingsC,
+  ...esSetup,
+  ...esSorting,
+  ...esShell,
+  ...esStatistics,
+  ...esTabstatus,
+} satisfies Catalogue;
+
+export default es;

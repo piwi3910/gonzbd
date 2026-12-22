@@ -20,12 +20,29 @@ export type PlainKey = {
 export interface Language {
   code: string;
   name: string;
+  /**
+   * True once a native speaker has reviewed the catalogue and a pull request
+   * flipped this flag. Until then the picker labels the language "machine
+   * draft" (docs/translations.md, "How review works").
+   */
+  reviewed: boolean;
 }
 
 /** The languages, English first. Add a catalogue to LOADERS and a line here. */
 export const LANGUAGES: readonly Language[] = [
-  { code: "en", name: "English" },
-  { code: "nl", name: "Nederlands" },
+  { code: "en", name: "English", reviewed: true },
+  { code: "nl", name: "Nederlands", reviewed: true },
+  { code: "de", name: "Deutsch", reviewed: false },
+  { code: "fr", name: "Français", reviewed: false },
+  { code: "es", name: "Español", reviewed: false },
+  { code: "it", name: "Italiano", reviewed: false },
+  { code: "pt-BR", name: "Português (Brasil)", reviewed: false },
+  { code: "pl", name: "Polski", reviewed: false },
+  { code: "sv", name: "Svenska", reviewed: false },
+  { code: "cs", name: "Čeština", reviewed: false },
+  { code: "zh-CN", name: "简体中文", reviewed: false },
+  { code: "ja", name: "日本語", reviewed: false },
+  { code: "ru", name: "Русский", reviewed: false },
 ];
 
 export type Catalogue = Partial<Record<MessageKey, string>>;
@@ -33,6 +50,17 @@ export type Catalogue = Partial<Record<MessageKey, string>>;
 /** A language other than English is loaded on demand, so the main bundle carries English only. */
 const LOADERS: Record<string, () => Promise<{ default: Catalogue }>> = {
   nl: () => import("./nl/index.ts"),
+  de: () => import("./de/index.ts"),
+  fr: () => import("./fr/index.ts"),
+  es: () => import("./es/index.ts"),
+  it: () => import("./it/index.ts"),
+  "pt-BR": () => import("./pt-BR/index.ts"),
+  pl: () => import("./pl/index.ts"),
+  sv: () => import("./sv/index.ts"),
+  cs: () => import("./cs/index.ts"),
+  "zh-CN": () => import("./zh-CN/index.ts"),
+  ja: () => import("./ja/index.ts"),
+  ru: () => import("./ru/index.ts"),
 };
 
 /** The preference value that follows the browser. */
@@ -48,9 +76,30 @@ const listeners = new Set<() => void>();
 export const getLanguage = (): string => lang;
 
 /**
+ * The language of a BCP 47 tag, or undefined when we have none: the whole tag
+ * first ("pt-BR"), then the primary subtag ("nl-BE" is Dutch). Portuguese is
+ * Brazilian Portuguese whatever the region, Chinese is Simplified unless the
+ * tag says Traditional (Hant, TW, HK, MO), which we do not have, so it falls
+ * through to English rather than showing the wrong script.
+ */
+export function languageOfTag(tag: string): string | undefined {
+  const parts = tag.toLowerCase().split(/[-_]/);
+  const primary = parts[0]!;
+  const rest = parts.slice(1);
+  if (primary === "pt") return "pt-BR";
+  if (primary === "zh") {
+    const traditional = rest.some((p) =>
+      ["hant", "tw", "hk", "mo"].includes(p),
+    );
+    return traditional ? undefined : "zh-CN";
+  }
+  return LANGUAGES.some((l) => l.code === primary) ? primary : undefined;
+}
+
+/**
  * The language a preference and the browser's languages lead to: the
  * preference when it is a language we have, else the first browser language
- * we have (by its primary subtag, "nl-BE" is Dutch), else English.
+ * we have, else English.
  */
 export function resolveLanguage(
   pref: string | undefined,
@@ -60,14 +109,13 @@ export function resolveLanguage(
       ? navigator.languages
       : [navigator.language],
 ): string {
-  const has = (c: string) => LANGUAGES.some((l) => l.code === c);
   if (pref && pref !== AUTO) {
-    const p = pref.toLowerCase().split("-")[0]!;
-    if (has(p)) return p;
+    const p = languageOfTag(pref);
+    if (p) return p;
   }
   for (const b of browser) {
-    const p = b.toLowerCase().split("-")[0]!;
-    if (has(p)) return p;
+    const p = languageOfTag(b);
+    if (p) return p;
   }
   return "en";
 }

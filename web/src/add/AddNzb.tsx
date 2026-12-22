@@ -56,6 +56,7 @@ import { LinkResults } from "./LinkResults.tsx";
 import { ForecastBadge, ForecastReasons } from "../forecast/ForecastView.tsx";
 import "./add.css";
 import { PathInput } from "../ui/PathInput.tsx";
+import { rich } from "../dashboard/rich.tsx";
 
 type Tab = "upload" | "url" | "paste" | "links";
 
@@ -858,14 +859,21 @@ export function AddNzb({
                   >
                     {(() => {
                       const n = smartNote(e.check.smart, dupActionOf(e));
-                      return (
-                        <>
-                          {n.lead}{" "}
-                          <a href={hrefFor("job", e.check.smart.job.id)}>
-                            {n.original}
-                          </a>{" "}
-                          {n.rest}
-                        </>
+                      return rich(
+                        (p) =>
+                          t("add.smart.note", {
+                            ...p,
+                            detail: n.detail,
+                            where: n.where,
+                            action: n.actionText,
+                          }),
+                        {
+                          job: (
+                            <a href={hrefFor("job", e.check.smart.job.id)}>
+                              {e.check.smart.job.name}
+                            </a>
+                          ),
+                        },
                       );
                     })()}
                   </span>

@@ -1,7 +1,7 @@
 import { useEffect, useId, useState, type SyntheticEvent } from "react";
 import { api, ApiError } from "../api/client.ts";
 import { Alert, Badge, Button, Stepper } from "../ds/index.ts";
-import { formatDate } from "../format.ts";
+import { formatDate, joinText } from "../format.ts";
 import { t } from "../i18n/index.ts";
 import { navigate } from "../router.ts";
 import { PageHead } from "../shell/PageHead.tsx";
@@ -195,12 +195,14 @@ function ResultView({
                 {c.name} ({c.host}:{c.port})
               </span>
               <span className={c.ok || c.skipped ? "" : "gz-set-err"}>
-                {c.ok
-                  ? t("settings.importPage.check.connected")
-                  : c.skipped
-                    ? t("settings.importPage.check.skipped")
-                    : t("settings.importPage.check.failed")}
-                {c.message}
+                {joinText(
+                  c.ok
+                    ? t("settings.importPage.check.connected")
+                    : c.skipped
+                      ? t("settings.importPage.check.skipped")
+                      : t("settings.importPage.check.failed"),
+                  c.message,
+                )}
               </span>
             </div>
           ))}
@@ -212,12 +214,14 @@ function ResultView({
             <div className="gz-set-kv" key={c.role}>
               <span className="gz-mono">{c.path}</span>
               <span className={c.ok || c.skipped ? "" : "gz-set-err"}>
-                {c.ok
-                  ? t("settings.importPage.check.ok")
-                  : c.skipped
-                    ? t("settings.importPage.check.skipped")
-                    : t("settings.importPage.check.problem")}
-                {c.message}
+                {joinText(
+                  c.ok
+                    ? t("settings.importPage.check.ok")
+                    : c.skipped
+                      ? t("settings.importPage.check.skipped")
+                      : t("settings.importPage.check.problem"),
+                  c.message,
+                )}
               </span>
             </div>
           ))}

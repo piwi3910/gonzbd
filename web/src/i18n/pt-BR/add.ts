@@ -1,0 +1,173 @@
+import type { add } from "../en/add.ts";
+
+// Brazilian Portuguese. Typed against the English keys: a key missing here fails tsc.
+export const ptBRAdd = {
+  "add.toast.added":
+    "{count, plural, one {# NZB adicionado} other {# NZBs adicionados}} à fila{paused, select, yes {, pausados} other {}}{refused, plural, =0 {} one {; # NZB dentro de arquivos compactados recusado como duplicado} other {; # NZBs dentro de arquivos compactados recusados como duplicados}}.",
+  "add.priority.force": "Forçada",
+  "add.priority.high": "Alta",
+  "add.priority.normal": "Normal",
+  "add.priority.low": "Baixa",
+  "add.pp.downloadOnly": "Somente download",
+  "add.pp.repairOnly": "Somente reparo",
+  "add.pp.repairExtract": "Reparar e extrair",
+  "add.pp.repairExtractDelete":
+    "Reparar, extrair e excluir arquivos compactados",
+  "add.ppWords.downloadOnly": "somente download",
+  "add.ppWords.repair": "reparar",
+  "add.ppWords.repairExtract": "reparar, extrair",
+  "add.ppWords.repairExtractDelete": "reparar, extrair, excluir",
+  "add.dup.alreadyDownloaded": "Já baixado {when}",
+  "add.dup.alreadyQueued": "Já está na fila",
+  "add.dup.byHash": "pelo hash do NZB",
+  "add.dup.byName": "pelo nome",
+  "add.dup.whenToday": "hoje às {time}",
+  "add.dup.whenOn": "em {date}",
+  "add.dup.matchesHistory":
+    "{name} corresponde a uma tarefa concluída {when} {how}.",
+  "add.dup.matchesQueue":
+    "{name} corresponde a {job}, que está na fila ({how}).",
+  "add.smart.action.refuse":
+    "adicionado normalmente, porque só cópias exatas são recusadas",
+  "add.smart.action.allow": "adicionado, com uma nota indicando o original",
+  "add.smart.action.pause": "adicionado pausado até você decidir",
+  "add.smart.action.fail": "não baixado: adicionado como com falha",
+  "add.smart.action.backup": "adicionado pausado; começa se o original falhar",
+  "add.smart.inHistory": "no histórico",
+  "add.smart.inQueue": "na fila",
+  "add.smart.note":
+    "Mesmo lançamento ({detail}) que {job} ({where}). Ele será {action}.",
+  "add.dialog.tooMany":
+    "Uma solicitação aceita no máximo {max} arquivos e URLs; cabem mais {room}.",
+  "add.dialog.urlEmpty": "Digite uma URL http ou https por linha",
+  "add.dialog.urlBad": "Não é uma URL http ou https: {url}",
+  "add.dialog.descriptionEmpty": "Adicione arquivos NZB, URLs ou um NZB colado",
+  "add.dialog.checking": "Verificando duplicados…",
+  "add.dialog.ready":
+    "{count, plural, one {# arquivo pronto} other {# arquivos prontos}} · {size}",
+  "add.dialog.categoryDefaultWith": "Padrão da categoria: {level}",
+  "add.dialog.categoryDefault": "Padrão da categoria",
+  "add.dialog.title": "Adicionar NZBs",
+  "add.dialog.addPaused": "Adicionar pausado",
+  "add.dialog.addCount":
+    "{count, plural, one {Adicionar # NZB} other {Adicionar # NZBs}}",
+  "add.dialog.couldNotAdd": "Não foi possível adicionar os NZBs",
+  "add.tabs.upload": "Enviar",
+  "add.tabs.url": "Por URL",
+  "add.tabs.paste": "Colar NZB",
+  "add.dropzone.title": "Solte arquivos .nzb, .nzb.gz, .zip, .7z ou .rar",
+  "add.dropzone.or": "ou",
+  "add.dropzone.browse": "procure",
+  "add.dropzone.limit":
+    "até {count, plural, one {# arquivo} other {# arquivos}} por vez",
+  "add.dropzone.files.aria": "Arquivos NZB",
+  "add.url.label": "URLs de NZB",
+  "add.url.hint":
+    "Uma URL http ou https por linha. O NZB é buscado quando a tarefa é adicionada, então os duplicados são identificados apenas pelo nome.",
+  "add.url.add": "Adicionar URLs",
+  "add.paste.name": "Nome",
+  "add.paste.name.placeholder": "colado",
+  "add.paste.document": "Documento NZB",
+  "add.paste.add": "Adicionar NZB colado",
+  "add.list.aria": "Arquivos a adicionar",
+  "add.row.couldNotCheck": "Não foi possível verificar: {error}",
+  "add.row.healthErrorAdd": "{error}. Você ainda pode adicioná-lo.",
+  "add.row.fetchedWhenAdded": "buscado ao adicionar",
+  "add.row.entries":
+    "{count, plural, one {# NZB, uma tarefa cada} other {# NZBs, uma tarefa cada}}",
+  "add.row.checking": "verificando…",
+  "add.row.categoryGuess": "categoria sugerida: {category}",
+  "add.row.noGuess": "sem categoria sugerida",
+  "add.row.categoryFor.aria": "Categoria de {name}",
+  "add.row.categorySame": "Igual ({category})",
+  "add.row.categoryAuto": "Automática",
+  "add.row.priorityFor.aria": "Prioridade de {name}",
+  "add.row.priorityDefault": "Padrão",
+  "add.row.entriesIn.aria": "NZBs em {name}",
+  "add.row.entryDuplicate": "duplicado de uma tarefa na fila ou no histórico",
+  "add.row.remove.aria": "Remover o arquivo {name}",
+  "add.badge.checking": "Verificando",
+  "add.badge.notNzb": "Não é um NZB",
+  "add.badge.addingAgain": "Adicionando de novo",
+  "add.badge.repeated": "Repetido nesta lista",
+  "add.badge.health": "Integridade {pct}",
+  "add.badge.valid": "NZB válido",
+  "add.dups.title": "{count, plural, one {# duplicado} other {# duplicados}}",
+  "add.dups.addAnyway": "Adicionar mesmo assim",
+  "add.dups.twice": "{name} está duas vezes nesta lista.",
+  "add.dups.skippedOne":
+    "Será ignorado, a menos que você adicione mesmo assim.",
+  "add.dups.skippedMany":
+    "Serão ignorados, a menos que você adicione mesmo assim.",
+  "add.forced.title":
+    "{count, plural, one {# duplicado será adicionado} other {# duplicados serão adicionados}}",
+  "add.forced.skip": "Ignorar",
+  "add.forced.body": "Eles são adicionados embora o mesmo download já exista.",
+  "add.form.category": "Categoria",
+  "add.form.categoryAuto": "Automática pelo nome",
+  "add.form.categoryHint": "Automática usa a sugestão de cada arquivo",
+  "add.form.postProcessing": "Pós-processamento",
+  "add.form.priority": "Prioridade",
+  "add.form.password": "Senha do arquivo compactado",
+  "add.form.password.placeholder": "Do NZB, se houver",
+  "add.form.password.hint": "Também lida de uma tag {tag} no nome do arquivo",
+  "add.advanced.title": "Avançado",
+  "add.advanced.meta": "{count, plural, one {# opção} other {# opções}}",
+  "add.advanced.rename": "Renomear tarefa",
+  "add.advanced.renameMany": "A renomeação vale quando um NZB é adicionado",
+  "add.advanced.renameOne": "Deixe vazio para usar o nome do arquivo",
+  "add.advanced.outputDir": "Pasta de saída personalizada",
+  "add.advanced.outputDir.placeholder": "A pasta da categoria",
+  "add.advanced.outputDirUnder": "Dentro de {dir}; vale para todos os arquivos",
+  "add.advanced.outputDirUnderComplete":
+    "Dentro da pasta de concluídos; vale para todos os arquivos",
+  "add.advanced.startPaused": "Iniciar pausado",
+  "add.advanced.startPaused.hint":
+    "As tarefas esperam na fila até você retomá-las",
+  "add.tabs.links": "Lista de links",
+  "add.links.label": "Links",
+  "add.links.hint":
+    "Um link http ou https por linha, até {max}. Linhas em branco e linhas que começam com # são ignoradas. Cada link vira uma tarefa própria, com as opções abaixo para todas elas.",
+  "add.links.file": "Escolher um arquivo .txt",
+  "add.links.file.aria": "Arquivo de texto com links",
+  "add.links.fileTooLarge":
+    "Esse arquivo é grande demais para uma lista de links.",
+  "add.links.fileUnreadable": "Não foi possível ler o arquivo.",
+  "add.links.count": "{count, plural, one {# link} other {# links}}",
+  "add.links.tooMany":
+    "{count} links; uma lista aceita no máximo {max}. Divida-a em duas.",
+  "add.links.description.empty": "Cole links ou escolha um arquivo .txt",
+  "add.links.description.ready":
+    "{count, plural, one {# link pronto} other {# links prontos}}",
+  "add.links.description.working":
+    "Buscando e verificando {count, plural, one {# link} other {# links}}…",
+  "add.links.description.done": "{added} adicionados, {skipped} ignorados",
+  "add.links.addCount":
+    "{count, plural, one {Adicionar # link} other {Adicionar # links}}",
+  "add.links.adding": "Adicionando…",
+  "add.links.back": "Voltar à lista",
+  "add.links.done": "Concluído",
+  "add.links.result.aria": "Resultado por link",
+  "add.links.summary":
+    "{added, plural, =0 {Nada foi adicionado} one {# tarefa adicionada} other {# tarefas adicionadas}}; {skipped, plural, =0 {nenhuma linha ignorada} one {# linha ignorada} other {# linhas ignoradas}} ({duplicates} duplicadas, {invalid} inválidas, {unsupported} ainda sem suporte).",
+  "add.links.status.added": "Adicionado",
+  "add.links.status.duplicate": "Ignorado, duplicado",
+  "add.links.status.duplicateAdded": "Adicionado, duplicado",
+  "add.links.status.invalid": "Inválido",
+  "add.links.status.unsupported": "Ainda sem suporte",
+  "add.links.unsupportedHint":
+    "Links magnet e arquivos torrent ainda não têm suporte; somente links de NZB.",
+  "add.links.dup.repeat": "O mesmo link de uma linha anterior",
+  "add.links.dup.refuse": "Ignorado: uma cópia de {name}",
+  "add.links.dup.allow": "Adicionado mesmo assim: uma cópia de {name}",
+  "add.links.dup.pause": "Adicionado pausado: uma cópia de {name}",
+  "add.links.dup.fail": "Adicionado como com falha: uma cópia de {name}",
+  "add.links.dup.backup": "Adicionado como reserva de {name}",
+  "add.share.title": "Compartilhado com o gonzbd",
+  "add.share.body":
+    "Nada é adicionado até você confirmar aqui. Confira primeiro o que foi compartilhado.",
+  "add.share.unsupported":
+    "{count, plural, one {# link magnet ou arquivo torrent compartilhado foi deixado de fora} other {# links magnet ou arquivos torrent compartilhados foram deixados de fora}}: links magnet e arquivos torrent ainda não têm suporte, somente arquivos e links de NZB.",
+  "add.share.empty":
+    "Nada do que foi compartilhado pôde ser adicionado: o gonzbd aceita arquivos NZB e links http ou https.",
+} satisfies Record<keyof typeof add, string>;

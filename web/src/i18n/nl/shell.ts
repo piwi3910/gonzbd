@@ -67,13 +67,13 @@ export const nlShell = {
   "shell.commandMenu.resumeAll": "Alle downloads hervatten",
   "shell.commandMenu.pauseAll": "Alle downloads pauzeren",
   "shell.commandMenu.pauseKeywords":
-    "pauzeren hervatten stoppen starten downloads pause resume",
+    "pauzeren hervatten stoppen starten downloads pause resume stop start",
   "shell.commandMenu.addNzb": "NZB toevoegen",
   "shell.commandMenu.addKeywords":
     "uploaden nzb bestand url nieuw upload file new",
   "shell.commandMenu.switchTheme": "Wisselen tussen licht en donker thema",
   "shell.commandMenu.themeKeywords":
-    "thema donker licht uiterlijk theme dark light",
+    "thema donker licht uiterlijk theme dark light appearance",
   "shell.commandMenu.shortcuts": "Sneltoetsen",
   "shell.commandMenu.shortcutsKeywords": "hulp toetsen help keys",
   "shell.commandMenu.groupPages": "Pagina's",

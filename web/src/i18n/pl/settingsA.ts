@@ -1,0 +1,775 @@
+import type { settingsA } from "../en/settingsA.ts";
+
+// Polish. Typed against the English keys: a key missing here fails tsc.
+export const plSettingsA = {
+  "settings.general.title": "Ogólne",
+  "settings.general.description":
+    "Jak ta instalacja się nazywa i jak określa czas",
+  "settings.general.what": "ustawienia ogólne",
+  "settings.general.save": "Zapisz ustawienia ogólne",
+  "settings.general.saved": "Zapisano ustawienia ogólne",
+  "settings.general.baseUrlRestart":
+    "Bazowy adres URL zacznie obowiązywać po ponownym uruchomieniu gonzbd",
+  "settings.general.restartTitle":
+    "Uruchom ponownie gonzbd, aby zastosować bazowy adres URL",
+  "settings.general.restartBody":
+    "gonzbd działa teraz pod {running}; zapisany bazowy adres URL to {saved}.",
+  "settings.general.instanceName": "Nazwa instancji",
+  "settings.general.instanceName.hint":
+    "Pokazywana w tytule karty przeglądarki",
+  "settings.general.timeZone": "Strefa czasowa",
+  "settings.general.timeZone.hint":
+    "Strefa czasowa harmonogramu: używają jej też reguły harmonogramu, urlopy i nocna kopia zapasowa. Obowiązuje od razu",
+  "settings.general.timeZone.now": "Aktualny czas w tej strefie czasowej",
+  "settings.general.useHost": "Użyj strefy czasowej hosta kontenera",
+  "settings.general.useHost.hint":
+    "Podążaj za strefą hosta lub kontenera (zmienna TZ, w przeciwnym razie /etc/localtime) zamiast wybierać ją ręcznie. Teraz to {zone}",
+  "settings.general.baseUrl": "Bazowy adres URL",
+  "settings.general.baseUrl.provisioned":
+    "Ustawiony przez GONZBD_BASE_URL lub plik konfiguracji; zmień go tam",
+  "settings.general.baseUrl.hint":
+    "Ścieżka, pod którą działa gonzbd, na przykład /gonzbd. Puste oznacza katalog główny. Obowiązuje po ponownym uruchomieniu",
+  "settings.general.speedUnits": "Jednostki prędkości",
+  "settings.general.speedUnits.hint":
+    "Każda prędkość jest pokazywana i wpisywana w bajtach (KiB/s, MiB/s, GiB/s) lub w bitach (Kbit/s, Mbit/s, Gbit/s), w zależności od tego, w czym sprzedawane jest Twoje łącze. 1 Mbit/s to 1 000 000 bitów na sekundę. Twój własny wybór, zapisywany od razu po wybraniu",
+  "settings.general.speedUnits.bytes": "Bajty (MiB/s)",
+  "settings.general.speedUnits.bits": "Bity (Mbit/s)",
+  "settings.general.speedUnits.saved": "Zapisano jednostki prędkości",
+  "settings.general.language": "Język",
+  "settings.general.language.hint":
+    "Język interfejsu. Automatyczny podąża za przeglądarką. Twój własny wybór, zapisywany od razu po wybraniu. Komunikaty zapisywane przez serwer, takie jak szczegółowy powód niepowodzenia zadania, pozostają po angielsku",
+  "settings.general.language.auto": "Automatycznie (przeglądarka)",
+  "settings.general.language.machineDraft": "szkic maszynowy",
+  "settings.general.language.saved": "Zapisano język",
+  "settings.panes.general": "Ogólne",
+  "settings.panes.downloads": "Pobieranie",
+  "settings.panes.storage": "Pamięć i kategorie",
+  "settings.panes.pp": "Przetwarzanie końcowe",
+  "settings.panes.integrations": "Dostęp do API",
+  "settings.panes.notifications": "Powiadomienia",
+  "settings.panes.webhooks": "Integracje zewnętrzne",
+  "settings.panes.app": "Aplikacja na telefon i komputer",
+  "settings.panes.metrics": "Metryki",
+  "settings.panes.watch": "Obserwowany folder",
+  "settings.panes.rss": "Kanały RSS",
+  "settings.panes.users": "Użytkownicy",
+  "settings.panes.network": "Sieć i proxy",
+  "settings.panes.backup": "Kopia zapasowa i import",
+  "settings.panes.appearance": "Wygląd",
+  "settings.panes.about": "Informacje i aktualizacje",
+  "settings.panes.settings": "Ustawienia",
+  "settings.panes.group.core": "Podstawowe",
+  "settings.panes.group.connect": "Połączenia",
+  "settings.panes.group.security": "Bezpieczeństwo",
+  "settings.panes.group.system": "System",
+  "settings.common.loadingWhat": "Ładowanie: {what}",
+  "settings.common.couldNotLoad": "Nie udało się załadować: {what}",
+  "settings.common.notAvailableYet": "{title} nie jest jeszcze dostępne",
+  "settings.aboutPane.checkOff": "Sprawdzanie jest wyłączone",
+  "settings.aboutPane.notChecked": "Jeszcze nie sprawdzono",
+  "settings.aboutPane.firstCheck": "Pierwsze sprawdzenie nastąpi wkrótce",
+  "settings.aboutPane.available": "Dostępna jest wersja {latest}",
+  "settings.aboutPane.upToDate": "Masz aktualną wersję ({version})",
+  "settings.aboutPane.noInfo": "Brak jeszcze informacji o wydaniach",
+  "settings.aboutPane.releaseNotes": "Informacje o wydaniu",
+  "settings.aboutPane.lastChecked": "Ostatnio sprawdzono {when}",
+  "settings.aboutPane.lastCheckedFailed":
+    "Ostatnio sprawdzono {when}; nie udało się połączyć z serwerem wydań",
+  "settings.aboutPane.what": "szczegóły wersji",
+  "settings.aboutPane.checkOn": "Włączono sprawdzanie aktualizacji",
+  "settings.aboutPane.checkTurnedOff": "Wyłączono sprawdzanie aktualizacji",
+  "settings.aboutPane.alertTitle": "Dostępny jest gonzbd {latest}",
+  "settings.aboutPane.alertBody": "Używasz wersji {version}.",
+  "settings.aboutPane.version.title": "Wersja",
+  "settings.aboutPane.version.description": "Aktualnie działająca kompilacja",
+  "settings.aboutPane.commit": "Commit",
+  "settings.aboutPane.buildDate": "Data kompilacji",
+  "settings.aboutPane.goVersion": "Wersja Go",
+  "settings.aboutPane.platform": "Platforma",
+  "settings.aboutPane.updates.title": "Aktualizacje",
+  "settings.aboutPane.updates.description":
+    "Dowiedz się, kiedy zostanie opublikowane nowe wydanie",
+  "settings.aboutPane.check": "Sprawdzaj nowe wydania",
+  "settings.aboutPane.check.hint":
+    "Domyślnie wyłączone. Po włączeniu gonzbd raz dziennie pyta wydania projektu na GitHubie, przez wychodzące proxy, jeśli jest ustawione. Żądanie zawiera tylko gonzbd/<version>; nic o Tobie ani o tej instalacji. Włącz zdarzenie Dostępna aktualizacja w Powiadomieniach, aby dostawać informacje",
+  "settings.aboutPane.latest": "Najnowsze wydanie",
+  "settings.appearancePane.theme.system": "Systemowy",
+  "settings.appearancePane.theme.light": "Jasny",
+  "settings.appearancePane.theme.dark": "Ciemny",
+  "settings.appearancePane.density.comfortable": "Wygodna",
+  "settings.appearancePane.density.compact": "Zwarta",
+  "settings.appearancePane.saved": "Zapisano wygląd",
+  "settings.appearancePane.title": "Wygląd",
+  "settings.appearancePane.description":
+    "Jak gonzbd wygląda dla Ciebie. Każdy użytkownik ma własny",
+  "settings.appearancePane.save": "Zapisz wygląd",
+  "settings.appearancePane.footerNote": "Zapisane na Twoim koncie",
+  "settings.appearancePane.theme": "Motyw",
+  "settings.appearancePane.theme.hint":
+    "Systemowy podąża za ustawieniem jasnego lub ciemnego motywu tego urządzenia",
+  "settings.appearancePane.density": "Gęstość",
+  "settings.appearancePane.density.hint":
+    "Zwarta mieści więcej wierszy na ekranie",
+  "settings.appearancePane.showResources":
+    "Pokazuj CPU i pamięć na górnym pasku",
+  "settings.appearancePane.showResources.hint":
+    "Obok prędkości pobierania, na szerokich ekranach; otwiera Diagnostykę",
+  "settings.appSection.qrTooLong": "Adres jest za długi na kod QR.",
+  "settings.appSection.loadFailed": "Nie udało się załadować ustawień push",
+  "settings.appSection.pushOn": "Push jest włączony na tym urządzeniu",
+  "settings.appSection.pushOnBody":
+    "Urządzenie {device} będzie dostawać powiadomienia.",
+  "settings.appSection.pushOff": "Push jest wyłączony na tym urządzeniu",
+  "settings.appSection.turnOnFailed": "Nie udało się włączyć push",
+  "settings.appSection.turnOffFailed": "Nie udało się wyłączyć push",
+  "settings.appSection.testSent":
+    "Test wysłano na {count, plural, one {# urządzenie} few {# urządzenia} many {# urządzeń} other {# urządzenia}}",
+  "settings.appSection.testPartial": "Test dotarł do {sent} z {total} urządzeń",
+  "settings.appSection.testPartialBody":
+    "Urządzenie, które pozostaje nieosiągalne, zostaje usunięte, gdy jego usługa push zgłosi wygaśnięcie.",
+  "settings.appSection.testFailed": "Testowy push nie powiódł się",
+  "settings.appSection.removed": "Usunięto: {device}",
+  "settings.appSection.removeFailed": "Nie udało się usunąć: {device}",
+  "settings.appSection.quietSaved": "Zapisano godziny ciszy",
+  "settings.appSection.quietOff": "Wyłączono godziny ciszy",
+  "settings.appSection.noDevice":
+    "Żadne urządzenie nie jest zasubskrybowane. Włącz push, aby dostawać tu powiadomienia.",
+  "settings.appSection.devicesSubscribed":
+    "Zasubskrybowano {count, plural, one {# urządzenie} few {# urządzenia} many {# urządzeń} other {# urządzenia}} · {names}",
+  "settings.appSection.title": "Aplikacja na telefon i komputer",
+  "settings.appSection.description":
+    "Zainstaluj gonzbd z przeglądarki; bez sklepu z aplikacjami",
+  "settings.appSection.install": "Zainstaluj jako aplikację",
+  "settings.appSection.install.hint":
+    "Otwórz tę stronę na telefonie i wybierz Dodaj do ekranu początkowego",
+  "settings.appSection.showQr": "Pokaż kod QR",
+  "settings.appSection.push": "Powiadomienia push",
+  "settings.appSection.sendTest": "Wyślij test",
+  "settings.appSection.pushAria": "Push",
+  "settings.appSection.quiet": "Godziny ciszy",
+  "settings.appSection.quiet.hint":
+    "Bez push między tymi godzinami, z wyjątkiem niepowodzeń",
+  "settings.appSection.thisDevice": "{device} (to urządzenie)",
+  "settings.appSection.lastPush": "ostatni push {time}",
+  "settings.appSection.lastPushFailed": "ostatni push nie powiódł się: {error}",
+  "settings.appSection.noAnswer": "brak odpowiedzi",
+  "settings.appSection.noPushYet": "nie wysłano jeszcze push",
+  "settings.appSection.removeDevice": "Usuń: {device}",
+  "settings.appSection.qr.description":
+    "Zeskanuj to aparatem telefonu, a następnie wybierz Dodaj do ekranu początkowego.",
+  "settings.appSection.qr.aria": "Kod QR dla {address}",
+  "settings.appSection.notHttps":
+    "Ten adres nie jest HTTPS, więc telefon zainstaluje go jako zakładkę i nie może odbierać push. Otwórz gonzbd przez HTTPS, aby uzyskać pełną aplikację.",
+  "settings.backupKeyCard.copied": "Skopiowano klucz kopii zapasowej",
+  "settings.backupKeyCard.couldNotCopy": "Nie udało się skopiować",
+  "settings.backupKeyCard.copyByHand": "Zaznacz klucz i skopiuj go ręcznie.",
+  "settings.backupKeyCard.title": "Klucz kopii zapasowej",
+  "settings.backupKeyCard.keyId": "ID klucza {id}",
+  "settings.backupKeyCard.download": "Pobierz",
+  "settings.backupKeyCard.keepCopy": "Zachowaj kopię w innym miejscu",
+  "settings.backupKeyCard.keepCopy.body":
+    "Przechowuj ten klucz poza tym serwerem, na przykład w menedżerze haseł. Bez niego kopii zapasowych zaszyfrowanych tym kluczem nie da się przywrócić na innej maszynie ani po utracie folderu stanu.",
+  "settings.backupKeyCard.show.title": "Pokaż klucz kopii zapasowej",
+  "settings.backupKeyCard.show.description":
+    "Zaloguj się ponownie, aby zobaczyć klucz szyfrujący sekrety w kopiach zapasowych.",
+  "settings.backupKeyCard.show": "Pokaż klucz",
+  "settings.backupKeyCard.sub":
+    "Każda kopia zapasowa zawiera sekrety, zaszyfrowane kluczem kopii zapasowej tej instancji",
+  "settings.backupKeyCard.showButton": "Pokaż klucz kopii zapasowej",
+  "settings.backupKeyCard.keyIdNote": "ID klucza",
+  "settings.backupKeyCard.note":
+    "Zachowaj kopię klucza w miejscu innym niż ten serwer. Bez niego sekretów z kopii zapasowej nie da się przywrócić na innej maszynie ani po utracie folderu stanu. Kopia zaszyfrowana hasłem wymaga zamiast tego tego hasła.",
+  "settings.backup.kind.manual": "Ręczna",
+  "settings.backup.kind.nightly": "Nocna",
+  "settings.backup.kind.before_upgrade": "Przed aktualizacją",
+  "settings.backup.kind.before_import": "Przed importem",
+  "settings.backup.kind.before_restore": "Przed przywróceniem",
+  "settings.backup.today": "Dziś {time}",
+  "settings.backup.yesterday": "Wczoraj {time}",
+  "settings.backup.dayTime": "{date} {time}",
+  "settings.backup.andMore": "{shown} i jeszcze {count}",
+  "settings.backup.cmp.counts": "W kopii: {backup} · teraz: {now}",
+  "settings.backup.cmp.wouldBeRemoved": "Zostaną usunięte: {names}",
+  "settings.backup.cmp.wouldComeBack": "Wrócą: {names}",
+  "settings.backup.cmp.keysChanged":
+    "W kopii: {backup} · teraz: {now}: zmieni się {changed}",
+  "settings.backup.cmp.catsChanged":
+    "W kopii: {backup} · teraz: {now}, zmieniono {changed}",
+  "settings.backup.cmp.history": "Wiersze w kopii: {backup} · teraz: {now}",
+  "settings.backup.cmp.servers": "Serwery",
+  "settings.backup.cmp.categories": "Kategorie",
+  "settings.backup.cmp.apiKeys": "Klucze API",
+  "settings.backup.cmp.historyLabel": "Historia",
+  "settings.backupPane.step.check": "Sprawdź plik",
+  "settings.backupPane.step.compare": "Porównaj",
+  "settings.backupPane.step.restore": "Przywróć",
+  "settings.backupPane.step.recheck": "Sprawdź kolejkę ponownie",
+  "settings.backupPane.passphrase.tooShort": "Użyj co najmniej {min} znaków.",
+  "settings.backupPane.passphrase.mismatch":
+    "Obie frazy hasła nie są takie same.",
+  "settings.backupPane.passphrase.title": "Zaszyfruj frazą hasła",
+  "settings.backupPane.passphrase.confirm": "Utwórz kopię z frazą hasła",
+  "settings.backupPane.passphrase.note":
+    "Hasła serwerów i klucze API w tej kopii są szyfrowane kluczem utworzonym z tej frazy hasła, zamiast klucza kopii zapasowej tej instancji, aby kopię można było przywrócić na innej maszynie. gonzbd jej nie przechowuje: bez niej tych sekretów nie da się odzyskać. Reszta kopii nie jest szyfrowana.",
+  "settings.backupPane.passphrase": "Fraza hasła",
+  "settings.backupPane.passphrase.repeat": "Powtórz frazę hasła",
+  "settings.backupPane.made": "Utworzono kopię zapasową",
+  "settings.backupPane.madeSealed":
+    "{name} (sekrety zaszyfrowane Twoją frazą hasła)",
+  "settings.backupPane.failed": "Kopia zapasowa nie powiodła się",
+  "settings.backupPane.couldNotDownload": "Nie udało się pobrać",
+  "settings.backupPane.deleted": "Usunięto kopię zapasową",
+  "settings.backupPane.couldNotDelete": "Nie udało się usunąć",
+  "settings.backupPane.restored": "Przywrócono kopię zapasową",
+  "settings.backupPane.title": "Kopie zapasowe",
+  "settings.backupPane.sub":
+    "Ustawienia, serwery, klucze, kategorie, harmonogramy i historia, z sekretami zaszyfrowanymi kluczem kopii zapasowej tej instancji. Nigdy same pobrane pliki.",
+  "settings.backupPane.sealInstead": "Zaszyfruj zamiast tego frazą hasła",
+  "settings.backupPane.backUpNow": "Utwórz kopię teraz",
+  "settings.backupPane.what": "kopie zapasowe",
+  "settings.backupPane.empty":
+    "Brak kopii zapasowych. Utwórz kopię teraz, aby zrobić pierwszą.",
+  "settings.backupPane.newestFirst": "Kopie zapasowe, od najnowszych",
+  "settings.backupPane.col.file": "Plik",
+  "settings.backupPane.col.made": "Utworzono",
+  "settings.backupPane.col.size": "Rozmiar",
+  "settings.backupPane.col.kind": "Rodzaj",
+  "settings.backupPane.col.actions": "Akcje",
+  "settings.backupPane.downloadFile": "Pobierz: {name}",
+  "settings.backupPane.restoreFile": "Przywróć: {name}",
+  "settings.backupPane.deleteFile": "Usuń: {name}",
+  "settings.backupPane.restoreTitle": "Przywrócić {name}?",
+  "settings.backupPane.restoreMeta": "Utworzono {when} · gonzbd v{version}",
+  "settings.backupPane.restoreButton": "Przywróć",
+  "settings.backupPane.checking": "Sprawdzanie pliku…",
+  "settings.backupPane.cannotRestore":
+    "Tej kopii zapasowej nie można przywrócić",
+  "settings.backupPane.pauseTitle":
+    "Pobieranie jest wstrzymywane na czas przywracania",
+  "settings.backupPane.pauseBody":
+    "Około {seconds} s. Zadania będące teraz w kolejce są zachowywane i sprawdzane ponownie; pliki na dysku nie są ruszane. Najpierw tworzona jest kopia bieżącego stanu.",
+  "settings.backupPane.plainTitle": "Ta kopia zapasowa zawiera sekrety",
+  "settings.backupPane.plainBody":
+    "Hasła serwerów i klucze API są w pliku jako zwykły tekst, bez szyfrowania. Utworzył ją starszy gonzbd. Przywrócenie zastępuje te obecnie używane.",
+  "settings.backupPane.secretsBackTitle": "Sekrety też wracają",
+  "settings.backupPane.secretsBackBody":
+    "Są zaszyfrowane kluczem kopii zapasowej tej instancji, więc hasła serwerów i klucze API są przywracane bez pytania.",
+  "settings.backupPane.keyForSecrets": "Klucz kopii zapasowej dla sekretów",
+  "settings.backupPane.keyForSecrets.placeholder":
+    "Wklej klucz kopii zapasowej lub pozostaw puste, aby przywrócić wszystko poza sekretami",
+  "settings.backupPane.passForSecrets": "Fraza hasła dla sekretów",
+  "settings.backupPane.passForSecrets.placeholder":
+    "Pozostaw puste, aby przywrócić wszystko poza sekretami",
+  "settings.backupPane.restoring":
+    "Przywracanie. Pobieranie jest wstrzymane do jego zakończenia.",
+  "settings.backupPane.doneTitle": "Przywrócono",
+  "settings.backupPane.doneBody":
+    "Kopia zapasowa poprzedniego stanu to {previous}. Ponownie sprawdzono {count, plural, one {# zadanie z kolejki} few {# zadania z kolejki} many {# zadań z kolejki} other {# zadania z kolejki}}{pause, select, paused {; pobieranie pozostaje wstrzymane, tak jak było.} resumed {; pobieranie wznowiono.} other {.}}{secrets, select, restored { Hasła serwerów i klucze API przywrócono z kopii zapasowej.} kept { Hasła serwerów i klucze API używane wcześniej zachowano.} other {}}",
+  "settings.backupPane.keptWord": "zachowana",
+  "settings.backupPane.deleteTitle": "Usunąć {name}?",
+  "settings.backupPane.deleteButton": "Usuń kopię zapasową",
+  "settings.backupPane.deleteBody":
+    "Archiwum zostanie usunięte z tego serwera. Pobrane pliki nie są dotknięte.",
+  "settings.backupPane.auto.what": "ustawienia automatycznych kopii zapasowych",
+  "settings.backupPane.auto.timeError":
+    "Użyj formatu 24-godzinnego GG:MM, na przykład 12:00.",
+  "settings.backupPane.auto.daysError":
+    "Wpisz całkowitą liczbę dni, 1 lub więcej.",
+  "settings.backupPane.auto.folderError":
+    "Użyj ścieżki bezwzględnej, zaczynającej się od /.",
+  "settings.backupPane.auto.saved": "Zapisano automatyczne kopie zapasowe",
+  "settings.backupPane.auto.title": "Automatyczne kopie zapasowe",
+  "settings.backupPane.auto.saveAria": "Zapisz automatyczne kopie zapasowe",
+  "settings.backupPane.auto.nightly": "Co noc o",
+  "settings.backupPane.auto.nightly.hint":
+    "Pozostaw puste, aby nie tworzyć nocnej kopii. Tworzona jest też przed każdym importem i przywróceniem",
+  "settings.backupPane.auto.timeAria": "Godzina kopii zapasowej",
+  "settings.backupPane.auto.keep": "Przechowuj przez",
+  "settings.backupPane.auto.keep.hint":
+    "Liczba dni przechowywania nocnej kopii; ręczne kopie zostają, dopóki ich nie usuniesz",
+  "settings.backupPane.auto.daysAria": "Dni przechowywania",
+  "settings.backupPane.auto.folder": "Folder",
+  "settings.backupPane.auto.folder.hint":
+    "Na woluminie stanu, chyba że wybierzesz inny",
+  "settings.backupPane.auto.folderAria": "Folder kopii zapasowych",
+  "settings.backupPane.import.none": "Brak importu.",
+  "settings.backupPane.import.rolledBack": "wycofano",
+  "settings.backupPane.import.rollbackKept": "zachowano kopię do wycofania",
+  "settings.backupPane.import.noRollback": "nie można już wycofać",
+  "settings.backupPane.import.last":
+    "Ostatni import {when} · serwery: {servers}, klucze: {keys}, kategorie: {categories} · {state}",
+  "settings.backupPane.import.loadFailed":
+    "Nie udało się załadować ostatniego importu.",
+  "settings.backupPane.import.title": "Importuj z SABnzbd",
+  "settings.backupPane.import.sub":
+    "Serwery, klucze, kategorie i ścieżki; nigdy kolejka ani historia",
+  "settings.backupPane.import.open": "Otwórz import",
+  "settings.categoriesCard.noCap": "Bez limitu",
+  "settings.categoriesCard.custom": "Własny…",
+  "settings.categoriesCard.aliases.tooMany":
+    "Kategoria przyjmuje najwyżej 50 aliasów.",
+  "settings.categoriesCard.aliases.tooLong":
+    "„{alias}…” jest dłuższe niż 100 znaków.",
+  "settings.categoriesCard.aliases.twice":
+    "„{alias}” jest wymienione dwa razy.",
+  "settings.categoriesCard.couldNotReorder": "Nie udało się zmienić kolejności",
+  "settings.categoriesCard.nameRequired":
+    "Wpisz nazwę kategorii, na przykład tv lub movies.",
+  "settings.categoriesCard.nameExists":
+    "Kategoria o tej nazwie już istnieje. Edytuj ją z listy.",
+  "settings.categoriesCard.capError":
+    "Wpisz prędkość w {unit}, na przykład {example}.",
+  "settings.categoriesCard.saved": "Zapisano kategorię {name}",
+  "settings.categoriesCard.deleted": "Usunięto kategorię {name}",
+  "settings.categoriesCard.moved":
+    "Przeniesiono {count, plural, one {# zadanie} few {# zadania} many {# zadań} other {# zadania}} do: {target}.",
+  "settings.categoriesCard.movedDefault":
+    "Przeniesiono {count, plural, one {# zadanie} few {# zadania} many {# zadań} other {# zadania}} do kategorii domyślnej.",
+  "settings.categoriesCard.couldNotDelete": "Nie udało się usunąć: {name}",
+  "settings.categoriesCard.what": "kategorie",
+  "settings.categoriesCard.title": "Kategorie",
+  "settings.categoriesCard.sub":
+    "Kolejność ustala pierwszeństwo, gdy zadanie pasuje do kilku; przeciągnij, aby zmienić. Aplikacje używające API wybierają kategorię po nazwie.",
+  "settings.categoriesCard.add": "Dodaj kategorię",
+  "settings.categoriesCard.byPrecedence": "Kategorie według pierwszeństwa",
+  "settings.categoriesCard.col.order": "Kolejność",
+  "settings.categoriesCard.col.category": "Kategoria",
+  "settings.categoriesCard.col.folder": "Folder",
+  "settings.categoriesCard.col.priority": "Priorytet",
+  "settings.categoriesCard.col.pp": "Przetwarzanie końcowe",
+  "settings.categoriesCard.col.cap": "Limit prędkości",
+  "settings.categoriesCard.col.unpack": "Rozpakowywanie",
+  "settings.categoriesCard.col.actions": "Akcje",
+  "settings.categoriesCard.defaultChip": "* domyślna",
+  "settings.categoriesCard.completeFolder": "(folder ukończonych)",
+  "settings.categoriesCard.directUnpack": "Bezpośrednie rozpakowywanie",
+  "settings.categoriesCard.editCategory": "Edytuj kategorię {name}",
+  "settings.categoriesCard.deleteCategory": "Usuń kategorię {name}",
+  "settings.categoriesCard.newCategory": "Nowa kategoria",
+  "settings.categoriesCard.editTitle": "Edytuj kategorię · {name}",
+  "settings.categoriesCard.defaultWord": "domyślna",
+  "settings.categoriesCard.editor.description":
+    "Dotyczy nowych zadań; trwające zadania zachowują swoje ustawienia",
+  "settings.categoriesCard.moveUp": "Przenieś w górę",
+  "settings.categoriesCard.moveDown": "Przenieś w dół",
+  "settings.categoriesCard.saveAria": "Zapisz kategorię",
+  "settings.categoriesCard.name": "Nazwa",
+  "settings.categoriesCard.name.defaultHint":
+    "Kategorii domyślnej nie można zmienić ani usunąć",
+  "settings.categoriesCard.name.hint":
+    "Kategorii nie można przemianować; usuń ją i dodaj nową",
+  "settings.categoriesCard.outputFolder": "Folder wyjściowy",
+  "settings.categoriesCard.outputFolder.hint": "Wewnątrz folderu ukończonych",
+  "settings.categoriesCard.defaultPriority": "Domyślny priorytet",
+  "settings.categoriesCard.capLabel": "Limit prędkości tej kategorii",
+  "settings.categoriesCard.capHint": "Limit globalny nadal obowiązuje",
+  "settings.categoriesCard.customCap": "Własny limit prędkości ({unit})",
+  "settings.categoriesCard.pp": "Przetwarzanie końcowe",
+  "settings.categoriesCard.encrypted": "Zaszyfrowane archiwa",
+  "settings.categoriesCard.duplicates": "Duplikaty",
+  "settings.categoriesCard.followDefault": "Zgodnie z domyślnym ({value})",
+  "settings.categoriesCard.matchNames": "Dopasuj nazwy",
+  "settings.categoriesCard.matchNames.hint":
+    "Używane, gdy zadanie przychodzi bez kategorii",
+  "settings.categoriesCard.aliasesLabel": "Aliasy",
+  "settings.categoriesCard.aliases.hint":
+    "Inne nazwy tej kategorii, na przykład kategoria lub numer indeksatora. Użyj *, aby dopasować dowolny tekst, i ?, aby dopasować jeden znak; wielkość liter jest ignorowana. Wygrywa dokładna nazwa kategorii, potem pierwsza kategoria na liście z pasującym aliasem.",
+  "settings.categoriesCard.direct": "Bezpośrednie rozpakowywanie",
+  "settings.categoriesCard.direct.hint":
+    "Rozpakowuj archiwa, gdy reszta się pobiera; przy dużych zadaniach kończy się szybciej, ale obciąża dysk bardziej",
+  "settings.categoriesCard.direct.followHint":
+    "Podąża za domyślnym w panelu Przetwarzanie końcowe. Rozpakowuj archiwa, gdy reszta się pobiera; przy dużych zadaniach kończy się szybciej, ale obciąża dysk bardziej",
+  "settings.categoriesCard.deobfuscate": "Zmieniaj nazwy zaciemnionych plików",
+  "settings.categoriesCard.deobfuscate.hint":
+    "Przywraca prawdziwe nazwy z nagłówków archiwów, tematu NZB i typu pliku",
+  "settings.categoriesCard.deobfuscate.followHint":
+    "Podąża za domyślnym w panelu Przetwarzanie końcowe. Przywraca prawdziwe nazwy z nagłówków archiwów, tematu NZB i typu pliku",
+  "settings.categoriesCard.samples": "Usuwaj pliki próbek",
+  "settings.categoriesCard.samples.hint":
+    "Usuwa pliki próbek i dowodów znacznie mniejsze niż główny film",
+  "settings.categoriesCard.samples.followHint":
+    "Podąża za domyślnym w panelu Przetwarzanie końcowe. Usuwa pliki próbek i dowodów znacznie mniejsze niż główny film",
+  "settings.categoriesCard.hardlink":
+    "Twarde dowiązania ukończonych plików w trakcie pobierania",
+  "settings.categoriesCard.hardlink.notPossible": "Teraz niemożliwe: {reason}",
+  "settings.categoriesCard.hardlink.hint":
+    "Dowiązuje zweryfikowane pliki niebędące archiwami do folderu zadania w Ukończonych, gdy reszta się pobiera; usuwa je ponownie, jeśli zadanie się nie powiedzie",
+  "settings.categoriesCard.hardlink.followHint":
+    "Podąża za domyślnym w panelu Przetwarzanie końcowe. Dowiązuje zweryfikowane pliki niebędące archiwami do folderu zadania w Ukończonych, gdy reszta się pobiera; usuwa je ponownie, jeśli zadanie się nie powiedzie",
+  "settings.categoriesCard.sbl":
+    "Zawsze zaczynaj przed kategoriami o niższym priorytecie",
+  "settings.categoriesCard.deleteTitle": "Usunąć kategorię {name}?",
+  "settings.categoriesCard.deleteButton": "Usuń kategorię",
+  "settings.categoriesCard.deleteBody":
+    "Zakończone pobrania nie są ruszane. Pobierania w kolejce lub aktywne w tej kategorii zostaną przeniesione do:",
+  "settings.categoriesCard.moveTo": "Przenieś pobierania z kolejki do",
+  "settings.categoriesCard.defaultCategory": "Kategoria domyślna",
+  "settings.clientKeysBox.couldNotCopy": "Nie udało się skopiować",
+  "settings.clientKeysBox.copied": "Skopiowano klucz",
+  "settings.clientKeysBox.copyByHand": "Zaznacz klucz i skopiuj go ręcznie.",
+  "settings.clientKeysBox.newKeyFor": "Nowy klucz dla: {name}",
+  "settings.clientKeysBox.keyFor": "Klucz dla: {name}",
+  "settings.clientKeysBox.shownOnce":
+    "Skopiuj go teraz. Jest pokazywany tylko raz; gonzbd przechowuje tylko skrót i nie może go pokazać ponownie.",
+  "settings.clientKeysBox.copyKey": "Kopiuj klucz",
+  "settings.clientKeysBox.apiKey": "Klucz API",
+  "settings.clientKeysBox.rotatedHint":
+    "Stary klucz przestał działać. Przekaż ten aplikacji.",
+  "settings.clientKeysBox.newHint":
+    "Przekaż ten klucz aplikacji jako jej klucz API.",
+  "settings.clientKeysBox.nameRequired":
+    "Nazwij aplikację, która będzie używać tego klucza",
+  "settings.clientKeysBox.new.title": "Nowy klucz",
+  "settings.clientKeysBox.new.description":
+    "Jeden klucz na aplikację, aby każdy można było wyłączyć lub zmienić osobno.",
+  "settings.clientKeysBox.create": "Utwórz klucz",
+  "settings.clientKeysBox.app": "Aplikacja",
+  "settings.clientKeysBox.app.placeholder": "Narzędzie lub aplikacja",
+  "settings.clientKeysBox.can": "Może",
+  "settings.clientKeysBox.couldNotEnable": "Nie udało się włączyć: {name}",
+  "settings.clientKeysBox.couldNotDisable": "Nie udało się wyłączyć: {name}",
+  "settings.clientKeysBox.revokedToast": "Klucz dla {name} został unieważniony",
+  "settings.clientKeysBox.title": "Klucze API według aplikacji",
+  "settings.clientKeysBox.sub":
+    "Jeden klucz na klienta, więc jedna aplikacja nigdy nie usunie tego, co dodała inna. Każdy klucz widzi i zmienia tylko własne zadania, chyba że ma pełny dostęp.",
+  "settings.clientKeysBox.newKey": "Nowy klucz",
+  "settings.clientKeysBox.what": "klucze API",
+  "settings.clientKeysBox.empty":
+    "Brak kluczy dla aplikacji. Nowy klucz tworzy pierwszy.",
+  "settings.clientKeysBox.col.app": "Aplikacja",
+  "settings.clientKeysBox.col.key": "Klucz",
+  "settings.clientKeysBox.col.can": "Może",
+  "settings.clientKeysBox.col.lastUsed": "Ostatnio użyty",
+  "settings.clientKeysBox.col.on": "Wł.",
+  "settings.clientKeysBox.col.actions": "Akcje",
+  "settings.clientKeysBox.neverUsed": "nigdy nieużyty",
+  "settings.clientKeysBox.enable": "Włącz: {name}",
+  "settings.clientKeysBox.rotate": "Zmień klucz: {name}",
+  "settings.clientKeysBox.revoke": "Unieważnij: {name}",
+  "settings.clientKeysBox.rotateTitle": "Zmienić klucz dla {name}?",
+  "settings.clientKeysBox.rotateButton": "Zmień klucz",
+  "settings.clientKeysBox.rotateBody":
+    "Obecny klucz przestaje działać od razu. {name} musi dostać nowy.",
+  "settings.clientKeysBox.revokeTitle": "Unieważnić klucz dla {name}?",
+  "settings.clientKeysBox.revokeButton": "Unieważnij klucz",
+  "settings.clientKeysBox.revokeBody":
+    "Klucz przestaje działać od razu i nie można go przywrócić; utwórz nowy klucz, jeśli {name} ponownie potrzebuje dostępu.",
+  "settings.apiTokensBox.copied": "Skopiowano: {what}",
+  "settings.apiTokensBox.couldNotCopy": "Nie udało się skopiować",
+  "settings.apiTokensBox.copyByHand": "Zaznacz {what} i skopiuj ręcznie.",
+  "settings.apiTokensBox.whatToken": "Token",
+  "settings.apiTokensBox.whatTokenLower": "token",
+  "settings.apiTokensBox.tokenTitle": "Token {name}",
+  "settings.apiTokensBox.shownOnce":
+    "Skopiuj go teraz. Jest pokazywany tylko raz; gonzbd przechowuje tylko skrót i nie może go pokazać ponownie.",
+  "settings.apiTokensBox.copyToken": "Kopiuj token",
+  "settings.apiTokensBox.apiToken": "Token API",
+  "settings.apiTokensBox.bearerHint":
+    "Wyślij go jako Authorization: Bearer, nigdy w adresie.",
+  "settings.apiTokensBox.tryIt": "Wypróbuj",
+  "settings.apiTokensBox.nameRequired": "Nazwij, co będzie używać tego tokenu",
+  "settings.apiTokensBox.new.title": "Nowy token",
+  "settings.apiTokensBox.new.description":
+    "Token działa jako Ty i nigdy nie może więcej, niż pozwala Twoja rola.",
+  "settings.apiTokensBox.create": "Utwórz token",
+  "settings.apiTokensBox.name": "Nazwa",
+  "settings.apiTokensBox.name.placeholder": "Skrypt lub narzędzie",
+  "settings.apiTokensBox.can": "Może",
+  "settings.apiTokensBox.viewerHint":
+    "Przeglądający może tworzyć tylko tokeny do odczytu.",
+  "settings.apiTokensBox.expires": "Wygasa",
+  "settings.apiTokensBox.revokedToast": "Token {name} został unieważniony",
+  "settings.apiTokensBox.title": "Osobiste tokeny API",
+  "settings.apiTokensBox.sub":
+    "Dla skryptów i narzędzi wywołujących natywne API jako Ty. Każdy token ma zakres i można go unieważnić osobno.",
+  "settings.apiTokensBox.everyone": "Tokeny wszystkich",
+  "settings.apiTokensBox.newToken": "Nowy token",
+  "settings.apiTokensBox.what": "tokeny API",
+  "settings.apiTokensBox.emptyEveryone":
+    "Nikt jeszcze nie utworzył tokenu. Nowy token tworzy pierwszy.",
+  "settings.apiTokensBox.emptyMine":
+    "Nie masz jeszcze tokenów. Nowy token tworzy pierwszy.",
+  "settings.apiTokensBox.col.name": "Nazwa",
+  "settings.apiTokensBox.col.user": "Użytkownik",
+  "settings.apiTokensBox.col.token": "Token",
+  "settings.apiTokensBox.col.can": "Może",
+  "settings.apiTokensBox.col.lastUsed": "Ostatnio użyty",
+  "settings.apiTokensBox.col.expires": "Wygasa",
+  "settings.apiTokensBox.col.actions": "Akcje",
+  "settings.apiTokensBox.limitedTo": "ograniczony do {scope}",
+  "settings.apiTokensBox.neverUsed": "nigdy nieużyty",
+  "settings.apiTokensBox.expired": "wygasł",
+  "settings.apiTokensBox.revoke": "Unieważnij: {name}",
+  "settings.apiTokensBox.revokeTitle": "Unieważnić {name}?",
+  "settings.apiTokensBox.revokeButton": "Unieważnij token",
+  "settings.apiTokensBox.revokeBody":
+    "Token przestaje działać od razu, tak samo jak każdy otwarty przez niego strumień zdarzeń. Nie można go przywrócić; utwórz nowy token, jeśli coś nadal potrzebuje dostępu.",
+  "settings.destinations.kind.folder": "Folder lub punkt montowania",
+  "settings.destinations.kind.folder.hint":
+    "Folder, w którym gonzbd może zapisywać: dysk lokalny albo udział NFS lub SMB zamontowany w kontenerze",
+  "settings.destinations.kind.sftp": "SFTP",
+  "settings.destinations.kind.sftp.hint":
+    "Transfer plików przez SSH, z przypiętym kluczem hosta",
+  "settings.destinations.kind.ftp": "FTP / FTPS",
+  "settings.destinations.kind.ftp.hint": "Zwykły FTP lub FTP przez TLS",
+  "settings.destinations.kind.smb": "SMB",
+  "settings.destinations.kind.smb.hint": "Udział Windows lub Samba, SMB 2 i 3",
+  "settings.destinations.kind.s3": "Magazyn S3",
+  "settings.destinations.kind.s3.hint":
+    "AWS, MinIO, Backblaze B2, Wasabi, Cloudflare R2 i inne magazyny zgodne z S3",
+  "settings.destinations.kind.webdav": "WebDAV",
+  "settings.destinations.kind.webdav.hint":
+    "Kolekcja WebDAV przez http lub https",
+  "settings.destinations.err.name": "Nadaj miejscu docelowemu nazwę.",
+  "settings.destinations.err.number":
+    "Wpisz liczbę całkowitą lub pozostaw puste, aby nie było limitu.",
+  "settings.destinations.err.path":
+    "Użyj ścieżki bezwzględnej, zaczynającej się od /.",
+  "settings.destinations.err.bucket": "Wpisz nazwę kubełka (bucket).",
+  "settings.destinations.err.accessKey": "Wpisz klucz dostępu.",
+  "settings.destinations.err.secretKey": "Wpisz klucz tajny.",
+  "settings.destinations.err.url":
+    "Wpisz adres, na przykład https://dav.example.com/backups.",
+  "settings.destinations.err.host": "Wpisz nazwę hosta lub adres serwera.",
+  "settings.destinations.err.port":
+    "Port musi mieścić się w zakresie od 1 do 65535.",
+  "settings.destinations.err.share": "Wpisz nazwę udziału.",
+  "settings.destinations.err.username": "Wpisz nazwę użytkownika.",
+  "settings.destinations.err.password":
+    "Wpisz hasło lub użyj klucza prywatnego.",
+  "settings.destinations.err.privateKey": "Wklej klucz prywatny.",
+  "settings.destinations.keepsBoth":
+    "Zachowuje {count} najnowszych lub nowszych niż {days} dni",
+  "settings.destinations.keepsCount": "Zachowuje {count} najnowszych",
+  "settings.destinations.keepsDays": "Zachowuje nowsze niż {days} dni",
+  "settings.destinations.keepsAll": "Zachowuje wszystko",
+  "settings.destinations.notUploaded": "Jeszcze nie wysłano",
+  "settings.destinations.uploaded": "Wysłano",
+  "settings.destinations.failed": "Niepowodzenie",
+  "settings.destinationsCard.fetched": "Pobrano kopię zapasową",
+  "settings.destinationsCard.fetchedBody":
+    "{name} jest na liście kopii zapasowych; sprawdź ją i przywróć.",
+  "settings.destinationsCard.couldNotDownload": "Nie udało się pobrać",
+  "settings.destinationsCard.remote.title": "Kopie zapasowe w: {name}",
+  "settings.destinationsCard.remote.description":
+    "Pobierz jedną na listę kopii zapasowych, a potem przywróć ją jak zwykle.",
+  "settings.destinationsCard.couldNotList":
+    "Nie udało się wyświetlić tamtejszych kopii zapasowych",
+  "settings.destinationsCard.connecting": "Łączenie z {name}…",
+  "settings.destinationsCard.noneStored":
+    "W tym miejscu docelowym nie ma jeszcze kopii zapasowych gonzbd.",
+  "settings.destinationsCard.remote.newestFirst":
+    "Kopie zapasowe w {name}, od najnowszych",
+  "settings.destinationsCard.col.file": "Plik",
+  "settings.destinationsCard.col.made": "Utworzono",
+  "settings.destinationsCard.col.size": "Rozmiar",
+  "settings.destinationsCard.col.kind": "Rodzaj",
+  "settings.destinationsCard.col.actions": "Akcje",
+  "settings.destinationsCard.restore": "Przywróć",
+  "settings.destinationsCard.download": "Pobierz",
+  "settings.destinationsCard.restoreFile": "Przywróć: {name}",
+  "settings.destinationsCard.downloadFile": "Pobierz: {name}",
+  "settings.destinationsCard.uploadStarted": "Rozpoczęto wysyłanie",
+  "settings.destinationsCard.uploadStartedBody":
+    "Najnowsza kopia zapasowa jest kopiowana do {name}.",
+  "settings.destinationsCard.couldNotUpload": "Nie udało się wysłać",
+  "settings.destinationsCard.removed": "Usunięto miejsce docelowe",
+  "settings.destinationsCard.couldNotRemove": "Nie udało się usunąć",
+  "settings.destinationsCard.title": "Zdalne miejsca docelowe",
+  "settings.destinationsCard.sub":
+    "Każda kopia zapasowa jest tu kopiowana po zapisaniu, aby utrata dysku nie zabrała kopii zapasowych.",
+  "settings.destinationsCard.add": "Dodaj miejsce docelowe",
+  "settings.destinationsCard.what": "miejsca docelowe",
+  "settings.destinationsCard.empty":
+    "Brak zdalnych miejsc docelowych. Dodaj miejsce docelowe SFTP, FTP, SMB, S3, WebDAV lub zamontowany folder, aby trzymać kopie poza tym serwerem.",
+  "settings.destinationsCard.col.destination": "Miejsce docelowe",
+  "settings.destinationsCard.col.type": "Typ",
+  "settings.destinationsCard.col.lastUpload": "Ostatnie wysłanie",
+  "settings.destinationsCard.off": "Wyłączone",
+  "settings.destinationsCard.uploadNewest":
+    "Wyślij najnowszą kopię zapasową do: {name}",
+  "settings.destinationsCard.backupsOn": "Kopie zapasowe w: {name}",
+  "settings.destinationsCard.edit": "Edytuj: {name}",
+  "settings.destinationsCard.remove": "Usuń: {name}",
+  "settings.destinationsCard.removeTitle": "Usunąć {name}?",
+  "settings.destinationsCard.removeButton": "Usuń miejsce docelowe",
+  "settings.destinationsCard.removeBody":
+    "gonzbd przestaje tam kopiować kopie zapasowe. Kopie już zapisane w miejscu docelowym nie są usuwane.",
+  "settings.destinationEditor.step.connect": "Połączenie i logowanie",
+  "settings.destinationEditor.step.write": "Zapis pliku testowego",
+  "settings.destinationEditor.step.read": "Odczyt z powrotem",
+  "settings.destinationEditor.step.delete": "Usunięcie",
+  "settings.destinationEditor.hostKeyFirst":
+    "Najpierw przetestuj połączenie: pokazany klucz hosta zostanie przypięty.",
+  "settings.destinationEditor.added": "Dodano miejsce docelowe",
+  "settings.destinationEditor.savedToast": "Zapisano miejsce docelowe",
+  "settings.destinationEditor.addTitle": "Dodaj miejsce docelowe",
+  "settings.destinationEditor.editTitle": "Edytuj miejsce docelowe · {name}",
+  "settings.destinationEditor.couldNotSave":
+    "Nie udało się zapisać miejsca docelowego",
+  "settings.destinationEditor.name": "Nazwa",
+  "settings.destinationEditor.name.placeholder": "NAS, kubełek poza siedzibą",
+  "settings.destinationEditor.type": "Typ",
+  "settings.destinationEditor.folder": "Folder",
+  "settings.destinationEditor.folder.hint":
+    "W przypadku NFS zamontuj eksport w kontenerze (wolumen Docker lub Kubernetes) i wybierz tu punkt montowania",
+  "settings.destinationEditor.host": "Host",
+  "settings.destinationEditor.port": "Port",
+  "settings.destinationEditor.share": "Udział",
+  "settings.destinationEditor.domain": "Domena",
+  "settings.destinationEditor.optional": "Opcjonalnie",
+  "settings.destinationEditor.userName": "Nazwa użytkownika",
+  "settings.destinationEditor.userName.ftpHint":
+    "Puste dla logowania anonimowego",
+  "settings.destinationEditor.dirInShare": "Katalog w udziale",
+  "settings.destinationEditor.dir": "Katalog",
+  "settings.destinationEditor.dir.hint": "Tworzony, jeśli nie istnieje",
+  "settings.destinationEditor.signInWith": "Zaloguj się przy użyciu",
+  "settings.destinationEditor.auth.password": "Hasło",
+  "settings.destinationEditor.auth.key": "Klucz prywatny",
+  "settings.destinationEditor.password": "Hasło",
+  "settings.destinationEditor.password.stored":
+    "Zapisane; wpisz nowe, aby je zastąpić",
+  "settings.destinationEditor.keyPassphrase": "Fraza hasła klucza",
+  "settings.destinationEditor.keyPassphrase.hint":
+    "Tylko gdy klucz jest zaszyfrowany",
+  "settings.destinationEditor.privateKey": "Klucz prywatny",
+  "settings.destinationEditor.privateKey.stored":
+    "Zapisany; wklej nowy klucz, aby go zastąpić",
+  "settings.destinationEditor.privateKey.hint":
+    "Zapisywany jako sekret i nigdy więcej nie pokazywany",
+  "settings.destinationEditor.pinned": "Przypięty klucz hosta",
+  "settings.destinationEditor.forget": "Zapomnij",
+  "settings.destinationEditor.notPinned":
+    "Jeszcze nie przypięto. Przetestuj połączenie: klucz pokazany przez serwer zostanie przypięty, a inny klucz będzie odtąd odrzucany.",
+  "settings.destinationEditor.security": "Zabezpieczenia",
+  "settings.destinationEditor.tls.none": "Brak (zwykły FTP)",
+  "settings.destinationEditor.tls.explicit": "Jawny TLS (AUTH TLS)",
+  "settings.destinationEditor.tls.implicit": "Niejawny TLS (FTPS, port 990)",
+  "settings.destinationEditor.tls.plainHint":
+    "Zwykły FTP wysyła hasło bez szyfrowania",
+  "settings.destinationEditor.tls.checkedHint":
+    "Certyfikat jest sprawdzany względem głównych certyfikatów systemu",
+  "settings.destinationEditor.endpoint": "Punkt końcowy",
+  "settings.destinationEditor.endpoint.hint":
+    "Puste dla AWS. MinIO, Backblaze B2, Wasabi i Cloudflare R2 mają własne",
+  "settings.destinationEditor.region": "Region",
+  "settings.destinationEditor.region.hint": "auto dla Cloudflare R2",
+  "settings.destinationEditor.bucket": "Kubełek",
+  "settings.destinationEditor.prefix": "Prefiks",
+  "settings.destinationEditor.prefix.hint":
+    "Kopie zapasowe trafiają pod ten prefiks klucza",
+  "settings.destinationEditor.accessKey": "Klucz dostępu",
+  "settings.destinationEditor.secretKey": "Klucz tajny",
+  "settings.destinationEditor.pathStyle": "Adresowanie w stylu ścieżki",
+  "settings.destinationEditor.address": "Adres",
+  "settings.destinationEditor.address.hint":
+    "Kolekcja, w której przechowywane są kopie zapasowe; tworzona, jeśli brakuje",
+  "settings.destinationEditor.certPin": "Przypięcie certyfikatu",
+  "settings.destinationEditor.certPin.placeholder":
+    "SHA-256 certyfikatu serwera",
+  "settings.destinationEditor.certPin.hint":
+    "Opcjonalnie: ufaj tylko temu certyfikatowi, dla serwera z certyfikatem samopodpisanym",
+  "settings.destinationEditor.skipVerify": "Nie weryfikuj certyfikatu",
+  "settings.destinationEditor.skipVerify.hint":
+    "Każdy w sieci może wtedy odczytać ruch",
+  "settings.destinationEditor.keepNewest": "Zachowaj najnowsze",
+  "settings.destinationEditor.noLimit": "Bez limitu",
+  "settings.destinationEditor.keepNewest.hint": "Kopie zapasowe",
+  "settings.destinationEditor.keepFor": "Zachowaj przez",
+  "settings.destinationEditor.keepFor.hint":
+    "Dni. Gdy ustawione są oba, kopia jest zachowywana, jeśli zachowuje ją którekolwiek",
+  "settings.destinationEditor.retention.proxy":
+    "Retencja usuwa tylko własne pliki kopii zapasowych gonzbd w tym miejscu, nigdy najnowszy ani kopię wykonaną przed aktualizacją. To miejsce docelowe korzysta z wychodzącego proxy.",
+  "settings.destinationEditor.retention.folder":
+    "Retencja usuwa tylko własne pliki kopii zapasowych gonzbd w tym miejscu, nigdy najnowszy ani kopię wykonaną przed aktualizacją. Folder jest zapisywany bezpośrednio.",
+  "settings.destinationEditor.retention.direct":
+    "Retencja usuwa tylko własne pliki kopii zapasowych gonzbd w tym miejscu, nigdy najnowszy ani kopię wykonaną przed aktualizacją. To miejsce docelowe łączy się bezpośrednio; wychodzące proxy nie ma zastosowania.",
+  "settings.destinationEditor.enabled": "Włączone",
+  "settings.destinationEditor.beforeUpgrade":
+    "Wysyłaj też kopię wykonaną przed aktualizacją",
+  "settings.destinationEditor.testing": "Testowanie…",
+  "settings.destinationEditor.testConnection": "Testuj połączenie",
+  "settings.destinationEditor.testResult": "Wynik testu połączenia",
+  "settings.destinationEditor.works":
+    "Miejsce docelowe działa: plik testowy został zapisany, odczytany i usunięty.",
+  "settings.destinationEditor.hostKeyPinned":
+    "Klucz hosta {key} jest przypięty.",
+  "settings.destinationEditor.hostKeyShown": "Klucz hosta {key}.",
+  "settings.destinationEditor.hostKeyChanged":
+    "Klucz hosta serwera się zmienił",
+  "settings.destinationEditor.hostKeyChanged.body":
+    "Przedstawił inny klucz niż przypięty. Jeśli serwer został zainstalowany od nowa, przypnij nowy klucz; w przeciwnym razie ktoś może przechwytywać połączenie.",
+  "settings.destinationEditor.pinNewKey": "Przypnij nowy klucz",
+  "settings.destinationEditor.certNotTrusted": "Certyfikat niezaufany",
+  "settings.destinationEditor.certNotTrusted.body":
+    "Certyfikat serwera ma SHA-256 {fingerprint}. Jeśli to ten, którego oczekujesz, przypnij go, aby mu zaufać.",
+  "settings.destinationEditor.pinCert": "Przypnij ten certyfikat",
+  "settings.downloadsPane.couldNotLoad": "Nie udało się załadować",
+  "settings.downloadsPane.couldNotLoadLimit": "Nie udało się załadować limitu",
+  "settings.downloadsPane.limitError":
+    "Wpisz liczbę, 0 lub więcej. 0 oznacza brak limitu.",
+  "settings.downloadsPane.limitRemoved": "Usunięto limit przepustowości",
+  "settings.downloadsPane.limitSaved": "Zapisano limit przepustowości",
+  "settings.downloadsPane.bandwidth.title": "Limit przepustowości",
+  "settings.downloadsPane.bandwidth.description":
+    "Najwięcej, ile mogą razem użyć wszystkie pobierania. Reguła harmonogramu lub przycisk wstrzymania zmienia to na jakiś czas; harmonogram przejmuje kontrolę przy następnej godzinie.",
+  "settings.downloadsPane.bandwidth.save": "Zapisz limit przepustowości",
+  "settings.downloadsPane.limit": "Limit",
+  "settings.downloadsPane.limit.hint": "0 oznacza brak limitu.",
+  "settings.downloadsPane.unit": "Jednostka",
+  "settings.downloadsPane.cancelSaved": "Zapisano zachowanie przy anulowaniu",
+  "settings.downloadsPane.cancel.title": "Gdy pobieranie jest anulowane",
+  "settings.downloadsPane.cancel.save": "Zapisz zachowanie przy anulowaniu",
+  "settings.downloadsPane.files": "Pobrane pliki",
+  "settings.downloadsPane.files.hint":
+    "Dotyczy sytuacji, gdy żądanie anulowania tego nie określa. Zakończone pobrania nigdy nie są ruszane.",
+  "settings.downloadsPane.files.retain": "Zachowaj już pobrane pliki",
+  "settings.downloadsPane.files.delete": "Usuń już pobrane pliki",
+  "settings.downloadsPane.delayError":
+    "Wpisz całkowitą liczbę minut, od 0 do 1440.",
+  "settings.downloadsPane.delayOff":
+    "Bardzo nowe posty nie są już wstrzymywane",
+  "settings.downloadsPane.delaySaved": "Zapisano opóźnienie propagacji",
+  "settings.downloadsPane.delay.title": "Wstrzymuj bardzo nowe posty",
+  "settings.downloadsPane.delay.description":
+    "Zadanie, którego najnowszy artykuł opublikowano mniej niż tyle czasu temu, czeka w kolejce, aby każdy serwer go miał przed rozpoczęciem pobierania. Kolejka pokazuje, kiedy się zacznie. Priorytet Wymuś i Wymuś start pomijają oczekiwanie.",
+  "settings.downloadsPane.delay.save": "Zapisz opóźnienie propagacji",
+  "settings.downloadsPane.delay": "Opóźnienie propagacji (minuty)",
+  "settings.downloadsPane.delay.hint": "0 niczego nie wstrzymuje",
+  "settings.downloadsPane.jobsError": "Wpisz liczbę całkowitą od 1 do 8.",
+  "settings.downloadsPane.jobsSaved":
+    "Zapisano liczbę jednocześnie pobieranych zadań",
+  "settings.downloadsPane.jobs.title": "Jednocześnie pobierane zadania",
+  "settings.downloadsPane.jobs.description":
+    "Ile zadań pobiera się jednocześnie, w kolejności kolejki. Liczą się tylko zadania używające połączeń: zadanie, które przez kilka sekund nie pobrało żadnego artykułu, jest zablokowane i przestaje się liczyć, dopóki nie ruszy, więc zawsze działa do tylu produktywnych zadań. Niezależnie od liczby, następne zadanie startuje też samo, gdy połączenia serwera stoją bezczynnie przez kilka sekund, bo trwające zadania nie mają już z niego czego pobierać, więc wolne lub zablokowane zadanie nigdy nie blokuje kolejki. Limity połączeń serwera obowiązują dla wszystkich zadań razem, a zadanie wcześniejsze w kolejce dostaje połączenia pierwsze.",
+  "settings.downloadsPane.jobs.save": "Zapisz liczbę zadań naraz",
+  "settings.downloadsPane.jobs": "Jednocześnie pobierane zadania",
+  "settings.downloadsPane.jobs.hint": "Od 1 do 8; domyślnie 1",
+  "settings.downloadsPane.hopelessSaved": "Zapisano",
+  "settings.downloadsPane.hopeless.title":
+    "Zadania, których nie da się ukończyć",
+  "settings.downloadsPane.hopeless.description":
+    "Gdy na każdym serwerze brakuje więcej artykułów, niż mogą naprawić dane odzyskiwania zadania, zadanie jest zatrzymywane i od razu kończy się niepowodzeniem zamiast pobierać resztę. Dotychczas pobrane pliki są zachowywane do ponowienia.",
+  "settings.downloadsPane.hopeless":
+    "Przerywaj zadania, których nie da się ukończyć",
+  "settings.downloadsPane.hopeless.hint":
+    "Domyślnie włączone, jak fail_hopeless_jobs w SABnzbd. Do 5 brakujących artykułów nigdy nie zatrzymuje zadania.",
+  "settings.downloadsPane.wholeError": "Wpisz liczbę całkowitą, 0 lub więcej.",
+  "settings.downloadsPane.retentionSaved": "Zapisano retencję historii",
+  "settings.downloadsPane.retention.title": "Retencja historii",
+  "settings.downloadsPane.retention.description":
+    "Stare wpisy są automatycznie usuwane z Historii. Pobrane pliki w folderze ukończonych nigdy nie są usuwane. 0 zachowuje wszystko.",
+  "settings.downloadsPane.retention.save": "Zapisz retencję historii",
+  "settings.downloadsPane.keepDays": "Przechowuj wpisy przez (dni)",
+  "settings.downloadsPane.keepDays.hint": "Starsze wpisy znikają",
+  "settings.downloadsPane.keepCount": "Przechowuj najwyżej (wpisów)",
+  "settings.downloadsPane.keepCount.hint": "Najstarsze wpisy znikają pierwsze",
+  "settings.clientKeysBox.owner": "Należy do",
+  "settings.clientKeysBox.owner.none": "Nikogo: klucz globalny",
+  "settings.clientKeysBox.owner.hint":
+    "Zadania dodane przez ten klucz należą do tej osoby, a klucz widzi tylko jej zadania.",
+  "settings.clientKeysBox.owner.noneHint":
+    "Klucz globalny widzi każde zadanie i dodaje zadania systemu.",
+  "settings.clientKeysBox.ownedBy": "Należy do: {name}",
+} satisfies Record<keyof typeof settingsA, string>;

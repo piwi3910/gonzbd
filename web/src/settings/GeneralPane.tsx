@@ -254,7 +254,12 @@ export function GeneralPane({ push }: { push: Push }) {
             value={prefs.language}
             options={[
               { value: AUTO, label: t("settings.general.language.auto") },
-              ...LANGUAGES.map((l) => ({ value: l.code, label: l.name })),
+              ...LANGUAGES.map((l) => ({
+                value: l.code,
+                label: l.reviewed
+                  ? l.name
+                  : `${l.name} (${t("settings.general.language.machineDraft")})`,
+              })),
             ]}
             onChange={(e) => void setLanguage(e.target.value)}
           />
