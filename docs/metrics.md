@@ -100,6 +100,10 @@ info, secret query parameters (`apikey`, `r`, `token`, ...), `key=value`
 secrets and bearer tokens inside message text and error strings are masked.
 This is pattern matching, not a guarantee; do not log secrets on purpose.
 
+The activity log (the bell and the Activity page) is written with the next batch of
+database writes and announced to open pages once that write has committed, up to about
+50 ms after the event. If the write fails, a `WARN` line says `activity: record failed, not announced`.
+
 ## Metric reference
 
 All names start with `gonzbd_`. Counters only grow (until restart, except the
