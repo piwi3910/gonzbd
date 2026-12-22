@@ -1,11 +1,29 @@
 # Translations of the interface
 
 The interface is written in English and translated through message
-catalogues (GONZBD-192). English is the source and Dutch (`nl`) is the only
-other language, complete in every key. This page is a guide plus reference: it
-says how the pieces fit, how keys are named, and how to add a language. There
-is no translation platform (such as Weblate) yet; a translation is a pull
-request.
+catalogues (GONZBD-192). English is the source. Dutch (`nl`) is reviewed; eleven
+more languages (GONZBD-216) are **machine drafts**: translated by AI, complete
+in every key, and not yet reviewed by a native speaker. The catalogues are kept
+in this repository with a small sync script and no external service
+(GONZBD-217; there is no Weblate): a translation is a pull request. This page
+is a guide plus reference: it says how the pieces fit, how keys are named, how
+to translate and review, and how to add a language.
+
+| Code    | Language           | Status        |
+| ------- | ------------------ | ------------- |
+| `en`    | English            | source        |
+| `nl`    | Nederlands         | reviewed      |
+| `de`    | Deutsch            | machine draft |
+| `fr`    | Français           | machine draft |
+| `es`    | Español            | machine draft |
+| `it`    | Italiano           | machine draft |
+| `pt-BR` | Português (Brasil) | machine draft |
+| `pl`    | Polski             | machine draft |
+| `sv`    | Svenska            | machine draft |
+| `cs`    | Čeština            | machine draft |
+| `zh-CN` | 简体中文           | machine draft |
+| `ja`    | 日本語             | machine draft |
+| `ru`    | Русский            | machine draft |
 
 ## How it works
 
@@ -16,7 +34,9 @@ request.
   English text by the type checker, so a call that forgets one, passes an extra
   one, or uses a key that does not exist fails `tsc` (`npm run build`).
 - The language follows the browser (`navigator.languages`, by primary subtag:
-  `nl-BE` is Dutch) unless the person picked one in Settings > General, next to
+  `nl-BE` is Dutch; any `pt` is Brazilian Portuguese; `zh`, `zh-CN`,
+  `zh-Hans` and `zh-SG` are Simplified Chinese, while `zh-TW`, `zh-HK` and
+  `zh-Hant` fall back to English rather than show the wrong script) unless the person picked one in Settings > General, next to
   the speed units. The choice is the user's own, kept in the preferences
   (`GET/PUT /api/v1/me/preferences`, field `language`: `"auto"` or a language
   tag) and cached on the device so the next start opens in it without a flash.
@@ -27,7 +47,7 @@ request.
   language in force (`web/src/format.ts`). The speed unit setting (bytes or
   bits) is kept; the number format follows the language. Use `formatNumber`,
   `formatPercent`, `formatBytes`, `formatSpeed`, `formatDate`, `formatClock`,
-  `formatDay`, `formatMoney` and `formatList` ("a, b and c") instead of `toFixed` or `toLocaleString()`.
+  `formatDay`, `formatDayMonth`, `formatMoney` and `formatList` ("a, b and c") instead of `toFixed` or `toLocaleString()`.
 - When the language changes the whole interface is drawn again, so memoised
   components follow too.
 
@@ -65,7 +85,16 @@ feature.
   plural or select case work at run time, but the type checker only reads the
   top level.
 - Do not build a sentence from pieces. Translate whole sentences with
-  arguments, because word order differs between languages.
+  arguments, because word order differs between languages. A message has no
+  leading or trailing space: translators drop it, and Chinese and Japanese
+  write none. Where two sentences sit side by side the code joins them with
+  `joinText()` (a space, none in Chinese and Japanese); a sentence with a link
+  or a bold figure in it is one message with an argument and `rich()`.
+- A plural with an empty body (`{count, plural, other {}}`) is allowed: some
+  languages need no word for a count the English sentence shows, and keep the
+  argument only so the tests see it is still used.
+- `<base>` and `<version>` in a text are literal placeholders of a topic or a
+  user agent: leave them as written.
 
 ## Key naming
 
@@ -131,24 +160,98 @@ interface translates; the server does not read `Accept-Language`.
   one of these, it shows the server's text unchanged, so a Dutch screen can
   carry an English sentence in these places.
 
+## Translating by pull request
+
+The catalogues exist in two forms that CI keeps identical:
+
+- TypeScript, `web/src/i18n/<code>/*.ts` (27 files typed against English), which
+  the interface is built from;
+- JSON, `web/src/i18n/json/<code>.json`, one flat file per language, sorted by
+  key, `{ "queue.table.col.name": "Name", ... }`. It is the easy form to
+  translate in an editor or a spreadsheet tool. `json/en.json` is English.
+
+Either form can be edited, but not both in one change:
+
+1. Edit the texts. JSON: edit `json/<code>.json`, then run
+   `cd web && npm run i18n -- import`, which writes the TypeScript from the
+   JSON. TypeScript: edit `<code>/*.ts`, then run `npm run i18n -- export`,
+   which writes the JSON from the TypeScript.
+2. Run `npm run i18n -- check` (what CI runs) and
+   `npx vitest run src/i18n`. The tests check placeholders, plural
+   categories, selects and markup (see Checks).
+3. Commit the TypeScript, the JSON and `untranslated.json` together and open a
+   pull request.
+
+`import` and `export` also follow English's keys:
+
+- A **new English key** is added to every language with the English text, so
+  the interface falls back to English for it, and is listed under the
+  language's code in `web/src/i18n/untranslated.json`. `npm run i18n -- status`
+  prints the list. Translate the key in the JSON (or TypeScript) and run the
+  command again: the key leaves the list as soon as the text differs from
+  English. If English is right for a language (a product name), delete the key
+  from the list by hand.
+- A **removed English key** is removed from every language, both forms, and
+  from the list.
+
+Developers adding a key write it in `web/src/i18n/en/` and run
+`npm run i18n -- export`; the sync adds it everywhere, so `tsc` stays green and
+the translators see what is new.
+
+### How review works
+
+Every added language is a **machine draft**: the picker in Settings, General
+shows "Deutsch (machine draft)" until a reviewer approves it. A native speaker
+reviews the language against the glossary of its terms (the Dutch one is
+below) and the screens, fixes what reads wrong in a pull request, and in the
+same or a following pull request flips `reviewed: false` to `reviewed: true`
+for the language in `LANGUAGES` (`web/src/i18n/index.ts`). That pull request is
+the approval: the reviewer is named in it, and the label disappears. A
+language with keys in `untranslated.json` cannot be marked reviewed (the
+catalogue test fails). Nothing unreviewed is shown as reviewed.
+
+### Fonts
+
+The bundled fonts (Geist, Instrument Sans) cover Latin only and nothing is
+loaded from a CDN. Cyrillic, Chinese and Japanese text is drawn with the
+system fonts named in `web/src/ds/tokens.css` (`--font-sans` and the
+`:lang(zh)` and `:lang(ja)` rules put PingFang SC, Microsoft YaHei, Noto Sans
+CJK SC or Hiragino Sans, Yu Gothic, Noto Sans CJK JP first). A system without a
+CJK font shows boxes for Chinese and Japanese: install one (Noto Sans CJK).
+
+### Layout
+
+A translation is longer than English. Fix a layout that breaks with CSS
+(wrapping, `min-width`, an ellipsis with the whole text in a `title`) before
+shortening a text. `web/e2e/i18n.e2e.ts` opens every page in each language at
+1440 px and 390 px and fails on text that is cut off, text over other text, a
+page wider than the screen or a request to another host.
+
 ## Adding a language
 
-1. Copy `web/src/i18n/nl/` to `web/src/i18n/<code>/` (BCP 47 primary subtag,
-   such as `de`) and rename the exports (`nlQueue` to `deQueue` and so on).
+1. Copy `web/src/i18n/nl/` to `web/src/i18n/<code>/` (a BCP 47 tag such as
+   `de` or `pt-BR`) and rename the exports (`nlQueue` to `deQueue`; the prefix
+   of `pt-BR` is `ptBR`).
 2. Translate every value. The files are typed against the English keys
    (`satisfies Record<keyof typeof queue, string>`), so a key you leave out
    fails `tsc`. Keep the arguments (`{name}`, `{count, plural, ...}`) as they
    are; translate the text around them, and write the plural categories your
-   language has.
+   language has (`Intl.PluralRules(code).resolvedOptions().pluralCategories`).
 3. Register it in `web/src/i18n/index.ts`: add a line to `LANGUAGES` (the name
-   in the language itself, "Deutsch") and a loader to `LOADERS`.
-4. Run `cd web && npx tsc -b && npx vitest run src/i18n src/format.test.ts`.
+   in the language itself, "Deutsch", and `reviewed: false`) and a loader to
+   `LOADERS`. If the browser's tags need mapping beyond the primary subtag,
+   extend `languageOfTag`. For a script that needs its own font, add a
+   `:root:lang(xx)` rule to `web/src/ds/tokens.css`.
+4. Add the language's "machine draft" label (`settings.general.language.machineDraft`)
+   with the other keys, run `cd web && npm run i18n -- export` to write its JSON,
+   then `npx tsc -b && npx vitest run src/i18n src/format.test.ts`.
    `catalogue.test.ts` fails with the list of untranslated keys, and when an
-   argument differs from English. While a translation is under way, list the
-   code in `PARTIAL` in that test: it then prints the missing keys without
-   failing, and the interface falls back to English for them. A shipped
-   language is not partial.
-5. The server accepts any well-formed tag in `language`, so there is nothing to
+   argument, a plural category, a select branch or a markup tag differs from
+   English. While a translation is under way, list the code in `PARTIAL` in
+   that test: it then prints the missing keys without failing, and the
+   interface falls back to English for them. A shipped language is not partial.
+5. Add the language to the lists in `web/e2e/i18n.e2e.ts` and run it.
+6. The server accepts any well-formed tag in `language`, so there is nothing to
    change in the Go code.
 
 ## Checks
@@ -160,6 +263,11 @@ TypeScript, so the check lives with them; it plays the role of
 
 - a language lacks a key English has, or has one English does not;
 - a message takes different arguments than the English one;
+- a plural uses a category the language does not have (`Intl.PluralRules`), has
+  no `other`, or a select lacks a branch English has;
+- a text has other markup tags than English, or unbalanced ones;
+- a language that is `reviewed` still has keys in `untranslated.json`, or a
+  listed key is translated already;
 - a key is not used anywhere in the source (delete it, or declare the family
   that builds it);
 - a failure code of `internal/job/failure.go` has no `history.failure.<code>`
@@ -179,11 +287,20 @@ values in a placeholder) are listed in `ALLOWED` in that file; the design-system
 and states documentation pages are skipped. The catalogue test cannot see a
 raw string, this test can.
 
+`web/src/i18n/catalogue-sync.test.ts` fails when the TypeScript catalogues and
+the JSON files differ, and tests the sync rules (a new English key, a removed
+one, the untranslated list). CI runs it with the rest of `npm test`.
+
 `web/src/i18n/i18n.test.ts` covers the formatter, language choice, the English
 fallback and the compile-time argument checks; `web/src/format.test.ts` covers
-the `Intl` formats in English and Dutch.
+the `Intl` formats in English, Dutch and the eleven added languages (Polish, Czech and Russian plural forms, CJK number style).
 
-## Dutch glossary
+## Glossaries
+
+The glossaries of the eleven added languages are on
+[Translation glossaries](translation-glossaries.md). The Dutch one follows.
+
+### Dutch glossary
 
 The terms the Dutch catalogue keeps the same everywhere: download (noun)
 "download", to download "downloaden", job "taak", queue "wachtrij", history

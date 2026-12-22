@@ -181,7 +181,7 @@ rules:
 
   - name: translations
     code: [web/src/i18n/**]
-    docs: [docs/translations.md]
+    docs: [docs/translations.md, docs/translation-glossaries.md]
 
   - name: interface screens
     code: [web/src/**]
