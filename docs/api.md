@@ -149,7 +149,10 @@ with a credential nobody holds are slowed per address.
 queue summary, servers, storage, schedule, activity; never one event per
 article). It works with a token or key like any read, and counts as one request
 against the rate limit however long it stays open. Revoking the credential
-closes the stream.
+closes the stream. The `storage` topic's `forecast_crossing` and `forecast_cleared`
+events are damped: a forecast must hold for 2 minutes (and a clear must keep
+5 % of the floor of margin) before it is announced; `intake_paused` and
+`intake_resumed` are immediate ([Operations](operations.md)).
 
 ```sh
 curl -N -H "Authorization: Bearer $GONZBD_TOKEN" https://gonzbd.example.com/api/v1/events
