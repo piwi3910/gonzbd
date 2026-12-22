@@ -7,7 +7,9 @@ import { readdirSync, readFileSync, statSync } from "node:fs";
 import { join, sep } from "node:path";
 import { describe, expect, it } from "vitest";
 import { en } from "./en/index.ts";
-import { paramNames } from "./message.ts";
+import { LANGUAGES } from "./index.ts";
+import { parse, paramNames, type Node } from "./message.ts";
+import { readUntranslated } from "./sync.ts";
 
 const here = import.meta.dirname;
 const srcDir = join(here, "..");
@@ -16,8 +18,50 @@ const keys = Object.keys(en) as (keyof typeof en)[];
 
 /** The languages with a catalogue directory next to en/. */
 const languages = readdirSync(here).filter(
-  (d) => d !== "en" && statSync(join(here, d)).isDirectory(),
+  (d) => d !== "en" && d !== "json" && statSync(join(here, d)).isDirectory(),
 );
+
+/** A message's plural and select nodes, and its markup tags, for the checks below. */
+function structure(src: string) {
+  const plurals: { name: string; cases: string[] }[] = [];
+  const selects: { name: string; cases: string[] }[] = [];
+  const walk = (ns: Node[]) => {
+    for (const n of ns) {
+      if (typeof n === "string" || n.kind === "arg") continue;
+      (n.kind === "plural" ? plurals : selects).push({
+        name: n.name,
+        cases: Object.keys(n.cases),
+      });
+      Object.values(n.cases).forEach(walk);
+    }
+  };
+  walk(parse(src));
+  // Markup is written out in the text (<b>, <code>): the tags must match English.
+  const tags = [...src.matchAll(/<\/?([a-zA-Z][a-zA-Z0-9]*)[^>]*>/g)].map(
+    (m) => m[0]!,
+  );
+  return { plurals, selects, tags };
+}
+
+const HTML = /^<\/?(a|b|i|em|strong|code|kbd|span|p|br|ul|li)\b/i;
+
+/**
+ * Tags balanced: every opening HTML tag closed, in order. Other angle
+ * brackets are literal placeholders ("<base>/state") and are only compared
+ * with English.
+ */
+function balanced(tags: string[]): boolean {
+  const stack: string[] = [];
+  for (const t of tags.filter((t) => HTML.test(t))) {
+    const name = /<\/?([a-zA-Z0-9]+)/.exec(t)![1]!;
+    if (t.startsWith("</")) {
+      if (stack.pop() !== name) return false;
+    } else if (!t.endsWith("/>") && !/^<(br|hr|img|input)\b/i.test(t)) {
+      stack.push(name);
+    }
+  }
+  return stack.length === 0;
+}
 
 /** Languages allowed to be incomplete while a translation is under way. None ships so. */
 const PARTIAL: string[] = [];
@@ -51,8 +95,12 @@ describe("TestCatalogueComplete: the English source", () => {
 });
 
 describe("TestCatalogueComplete: every language", () => {
-  it("is found for the languages the interface lists", () => {
-    expect(languages).toContain("nl");
+  it("is found for the languages the interface lists, and no other", () => {
+    expect(languages.sort()).toEqual(
+      LANGUAGES.map((l) => l.code)
+        .filter((c) => c !== "en")
+        .sort(),
+    );
   });
 
   for (const lang of languages) {
@@ -93,6 +141,80 @@ describe("TestCatalogueComplete: every language", () => {
           );
         expect(wrong).toEqual([]);
       });
+
+      it("uses plural categories the language has, and every select branch English has", async () => {
+        const cat = (await import(`./${lang}/index.ts`)).default as Record<
+          string,
+          string
+        >;
+        const valid = new Set(
+          new Intl.PluralRules(lang).resolvedOptions().pluralCategories,
+        );
+        const wrong: string[] = [];
+        for (const k of keys.filter((k) => cat[k] !== undefined)) {
+          const e = structure(en[k]);
+          const m = structure(cat[k]!);
+          for (const p of m.plurals) {
+            if (!p.cases.includes("other"))
+              wrong.push(`${k}: plural ${p.name} has no "other"`);
+            for (const c of p.cases)
+              if (!/^=\d+$/.test(c) && !valid.has(c as Intl.LDMLPluralRule))
+                wrong.push(`${k}: "${c}" is not a plural category of ${lang}`);
+          }
+          for (const s of e.selects) {
+            const got = m.selects.filter((x) => x.name === s.name);
+            for (const c of s.cases) {
+              if (c === "other") continue;
+              if (!got.some((g) => g.cases.includes(c)))
+                wrong.push(`${k}: select ${s.name} lacks the branch "${c}"`);
+            }
+            if (got.length > 0 && !got.every((g) => g.cases.includes("other")))
+              wrong.push(`${k}: select ${s.name} has no "other"`);
+          }
+        }
+        expect(wrong).toEqual([]);
+      });
+
+      it("keeps the markup of English: the same tags, balanced", async () => {
+        const cat = (await import(`./${lang}/index.ts`)).default as Record<
+          string,
+          string
+        >;
+        const wrong = keys
+          .filter((k) => cat[k] !== undefined)
+          .filter((k) => {
+            const e = structure(en[k]).tags;
+            const m = structure(cat[k]!).tags;
+            return (
+              !balanced(m) || [...e].sort().join() !== [...m].sort().join()
+            );
+          });
+        expect(wrong).toEqual([]);
+      });
+
+      it("lists no untranslated key it has translated", async () => {
+        const cat = (await import(`./${lang}/index.ts`)).default as Record<
+          string,
+          string
+        >;
+        const listed = readUntranslated()[lang] ?? [];
+        // A listed key still has the English text; an unlisted one is a translation.
+        expect(
+          listed.filter((k) => !(k in en)),
+          "untranslated.json names a key English does not have",
+        ).toEqual([]);
+        const stale = listed.filter((k) => cat[k] !== en[k as keyof typeof en]);
+        expect(
+          stale,
+          `${lang}: translated, so take it off untranslated.json (npm run i18n -- import)`,
+        ).toEqual([]);
+        const language = LANGUAGES.find((l) => l.code === lang)!;
+        if (language.reviewed)
+          expect(
+            listed,
+            `${lang} is marked reviewed but has untranslated keys`,
+          ).toEqual([]);
+      });
     });
   }
 });
@@ -100,8 +222,12 @@ describe("TestCatalogueComplete: every language", () => {
 describe("TestCatalogueComplete: no unused keys", () => {
   const source = walk(srcDir)
     .filter((f) => !/\.test\.tsx?$/.test(f))
-    .filter((f) => !f.startsWith(join(here, "en") + sep))
-    .filter((f) => !f.startsWith(join(here, "nl") + sep))
+    .filter(
+      (f) =>
+        !["en", ...languages, "json"].some((d) =>
+          f.startsWith(join(here, d) + sep),
+        ),
+    )
     .map((f) => readFileSync(f, "utf8"))
     .join("\n");
   // A key built at run time is declared where it is built: "// i18n: a.b.*".
