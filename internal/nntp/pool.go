@@ -33,9 +33,12 @@ func (e *pipelineBreakError) Unwrap() error        { return e.err }
 func (e *pipelineBreakError) Is(target error) bool { return target == ErrPipelineBreak }
 
 // IsOwnClose reports whether err is no fault of the server: gonzbd closed the
-// pool, or a pipelined connection was lost (see ErrPipelineBreak).
+// pool, a pipelined connection was lost (see ErrPipelineBreak), or the
+// connection picked for the request was closed before the request could be
+// sent on it (errConnDead: the pool's own bookkeeping raced the pick, nothing
+// reached the server).
 func IsOwnClose(err error) bool {
-	return errors.Is(err, ErrPoolClosed) || errors.Is(err, ErrPipelineBreak)
+	return errors.Is(err, ErrPoolClosed) || errors.Is(err, ErrPipelineBreak) || errors.Is(err, errConnDead)
 }
 
 const (

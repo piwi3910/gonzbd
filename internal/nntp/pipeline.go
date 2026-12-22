@@ -157,6 +157,27 @@ func (pc *pconn) finish(c *call, r result) {
 	c.done <- r
 }
 
+// failQueued delivers r to c, a call that was still queued when the connection
+// died, unless the reader has started on it. The reader owns dst (or the
+// decoder) from the moment it sets callReading and fails the call itself once
+// it stops feeding it, so the caller never gets its buffer or decoder back
+// while the reader is still writing to it. The state is checked and changed
+// under one lock: deciding first and delivering afterwards left a window in
+// which the reader began on a reply that was already complete in the socket
+// buffer, the caller received the error, retried the article with the same
+// decoder and the reader fed the old reply into it.
+func (pc *pconn) failQueued(c *call, r result) {
+	c.mu.Lock()
+	if c.state != callPending {
+		c.mu.Unlock()
+		return // being read (the reader fails it) or done
+	}
+	c.state = callDone
+	c.mu.Unlock()
+	pc.p.release(pc)
+	c.done <- r
+}
+
 // die closes the connection and fails every request still queued. count says
 // whether the failure may indicate broken pipelining (as opposed to an idle
 // expiry, a pool close or a cancellation we caused).
@@ -196,13 +217,7 @@ func (pc *pconn) die(err error, count bool) {
 			pc.p.noteBreak(outstanding, err)
 		}
 		for _, c := range q {
-			c.mu.Lock()
-			reading := c.state == callReading
-			c.mu.Unlock()
-			if reading {
-				continue // the reader owns dst; it fails the call itself
-			}
-			pc.finish(c, result{err: err, retry: retry})
+			pc.failQueued(c, result{err: err, retry: retry})
 		}
 	})
 }

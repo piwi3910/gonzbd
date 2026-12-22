@@ -6,6 +6,11 @@ All notable changes to gonzbd are recorded here. The format follows
 
 ## [Unreleased]
 
+### Fixed
+
+- A request that never reached a connection no longer counts as a failed article. When the connection picked for a request had died before the request was sent (a burst of pipelined connections being reset by a server that does not take pipelining), the pool re-issued the request up to three times and then returned "connection closed before the request was sent", which the engine took for a failure of the server and gave up on the article ("N of M articles could not be fetched"). The request now goes back to the queue without a try used, like a request cut off by a pool that was closed or a pipelined connection that was lost.
+- A connection that died while the reader had just started on a reply no longer hands the caller its error while the reader still writes into the caller's buffer or decoder.
+
 ## [0.17.1] - 2026-12-22
 
 ### Changed
