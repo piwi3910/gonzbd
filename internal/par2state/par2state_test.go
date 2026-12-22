@@ -86,3 +86,35 @@ func TestSaveWithoutInlineForgetsTheReport(t *testing.T) {
 		t.Fatal("TakeInline must hand the report out once")
 	}
 }
+
+// TestSaveCommitsOnlyTheHealthyHintLazily: the healthy state, the hint that
+// skips the verify, is saved between the last article and the final flush and
+// commits lazily; every other state is an ordinary commit. Fails if a healthy
+// save waits for a log fsync, or if an unhealthy one is lazy (a lost one could
+// leave an older healthy row in force).
+func TestSaveCommitsOnlyTheHealthyHintLazily(t *testing.T) {
+	ctx := context.Background()
+	st, err := store.Open(ctx, filepath.Join(t.TempDir(), "t.db"))
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer func() { _ = st.Close() }()
+	j, err := job.NewRepo(st).Create(ctx, job.NewJob{Name: "x", NZB: []byte("<nzb/>")})
+	if err != nil {
+		t.Fatal(err)
+	}
+	r := NewRepo(st)
+	_, l0 := st.Commits()
+	if err := r.Save(ctx, j.ID, State{HasPar2: true, InlineComplete: true, TotalBlocks: 10}); err != nil {
+		t.Fatal(err)
+	}
+	if _, l1 := st.Commits(); l1 != l0+1 {
+		t.Fatalf("healthy save: %d lazy commits, want 1", l1-l0)
+	}
+	if err := r.Save(ctx, j.ID, State{HasPar2: true, InlineComplete: true, TotalBlocks: 10, BadBlocks: 2}); err != nil {
+		t.Fatal(err)
+	}
+	if _, l2 := st.Commits(); l2 != l0+1 {
+		t.Fatal("an unhealthy save committed lazily")
+	}
+}

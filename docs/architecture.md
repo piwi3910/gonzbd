@@ -95,7 +95,13 @@ flowchart LR
   not fsynced a second time when nothing has touched it since: the engine
   remembers, in memory only, the file's device and inode, size, modification
   time, mode and owner from just before that fsync, and only if no write began
-  and none of them moved during it; publish compares them again, and any
+  and none of them moved during it. For a file the engine wrote itself the
+  proof is the engine's own write counters: no write was in flight when the file
+  was stamped and none began before the fsync ended, so a file written a moment
+  before the final fsync is remembered too. A file the engine did not write (an
+  extract worker's, which reports its own stamp) is remembered only if its
+  modification time is at least 100 ms older than the fsync, because a later
+  write could carry the same timestamp; publish compares them again, and any
   difference (a repair that patched the file, a changed owner) sends the file
   back through the fsync. After a restart nothing is remembered. Then it renames, an atomic rename on one filesystem, staging then validation
   then publish across filesystems. A sorted job's files are synced or copied
@@ -175,7 +181,10 @@ ways. The download allowance and the jobs-at-once limit of a user
   extracting, finalizing), the attempt records of every stage when the attempt
   succeeded (its start and its end, also for a stage that ran ahead of the gate), the removal of the checkpoint rows after
   the publication, and the periodic saves of the usage counters
-  (`internal/quota`) and the server counters (`internal/servers`). The commits
+  (`internal/quota`) and the server counters (`internal/servers`), the per-server
+  missing counts a job records between its last article and the final checkpoint,
+  and the healthy PAR2 state saved at the same point (a lost one only means the
+  failure report lacks the counts, or that the verify stage runs in full). The commits
   on a job's way to its publication that use `synchronous=FULL` are the
   record of a failed attempt (its log and error count against the attempt
   limit), a failure or hold of the job, the one that records the output's

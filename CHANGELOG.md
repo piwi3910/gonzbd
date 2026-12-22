@@ -6,6 +6,10 @@ All notable changes to gonzbd are recorded here. The format follows
 
 ## [Unreleased]
 
+### Changed
+
+- A job's tail no longer waits for two synchronous steps between its last article and the final flush. The per-server missing counts and the healthy PAR2 state commit lazily (a lost row costs the counts in a failure report, or a full verify), and a download file the engine wrote itself is remembered as fsynced even when it was written within 100 ms of the fsync, because the engine's write counters prove no write was in flight or began after it; publish no longer fsyncs those files again. Files the engine did not write keep the 100 ms margin.
+
 ## [0.17.0] - 2026-12-22
 
 ### Changed

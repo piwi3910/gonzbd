@@ -49,6 +49,9 @@ type fileState struct {
 	// saw it unchanged from before to after covers every byte written so far
 	// (see durable).
 	writes atomic.Uint64
+	// wdone counts the writes that have returned. writes == wdone means no
+	// write is in flight.
+	wdone atomic.Uint64
 
 	mu sync.Mutex
 	f  *os.File
@@ -158,7 +161,16 @@ func (fs *fileState) observe(dur *storage.DurableSet) fsyncObs {
 	fs.mu.Lock()
 	f := fs.f
 	fs.mu.Unlock()
-	return fsyncObs{writes: fs.writes.Load(), o: dur.Observe(f)}
+	// The engine proves what the margin otherwise stands in for. Read the
+	// finished count first and the started count second: when they are equal,
+	// no write was in flight at the second read, and durable then requires that
+	// none began before the fsync ended. A write in flight keeps the margin.
+	done := fs.wdone.Load()
+	started := fs.writes.Load()
+	if started == done {
+		return fsyncObs{writes: started, o: dur.ObserveOwned(f)}
+	}
+	return fsyncObs{writes: started, o: dur.Observe(f)}
 }
 
 // durable records the file as durable once the fsync succeeded, if no write
