@@ -10,7 +10,9 @@ import (
 	"log/slog"
 	"net/http"
 	"net/http/httptest"
+	"strconv"
 	"strings"
+	"sync"
 	"testing"
 	"time"
 
@@ -303,5 +305,52 @@ func TestUnreadableChannelIsLogged(t *testing.T) {
 	}
 	if !strings.Contains(logs.String(), "channel unreadable") || strings.Contains(logs.String(), secret) {
 		t.Errorf("log = %q", logs.String())
+	}
+}
+
+// Fails if a delivery is queued, or live clients are told about an event, before the batch that
+// holds the event's log row has committed, or if the delivery then refers to a row that is not
+// there.
+func TestEventAnnouncedAfterItsRowIsCommitted(t *testing.T) {
+	repo, st := newRepo(t)
+	ctx := context.Background()
+	if err := repo.Replace(ctx, []Channel{
+		{ID: "c", Kind: KindWebhook, Name: "C", Enabled: true, Events: []string{EventJobFailed}, Config: Config{URL: "http://127.0.0.1:1/x"}},
+	}); err != nil {
+		t.Fatal(err)
+	}
+	var mu sync.Mutex
+	var published []string
+	d := NewDispatcher(Options{Repo: repo, Publish: func(topic, key string, _ any) {
+		mu.Lock()
+		published = append(published, topic+"/"+key)
+		mu.Unlock()
+	}}) // not running: nothing drains the queue
+	in, release := make(chan struct{}), make(chan struct{})
+	go func() { _ = st.TxAsync(ctx, func(*sql.Tx) error { close(in); <-release; return nil }) }()
+	<-in
+	d.Notify(activity.Event{Type: "job.failed", At: time.Now(), Level: "error", Source: "job", Title: "x"})
+	time.Sleep(60 * time.Millisecond)
+	mu.Lock()
+	early := len(published)
+	mu.Unlock()
+	if early != 0 || len(d.queue) != 0 {
+		t.Fatalf("before the commit: %d published, %d queued", early, len(d.queue))
+	}
+	close(release)
+	if err := st.Settle(ctx); err != nil {
+		t.Fatal(err)
+	}
+	if len(d.queue) != 1 {
+		t.Fatalf("queued %d deliveries after the commit, want 1", len(d.queue))
+	}
+	x := <-d.queue
+	if _, ok, err := NewLog(st).Event(ctx, x.eventID); err != nil || !ok || x.eventID == 0 {
+		t.Fatalf("the delivery refers to event %d: found %v, %v", x.eventID, ok, err)
+	}
+	mu.Lock()
+	defer mu.Unlock()
+	if len(published) != 1 || published[0] != "notifications/"+strconv.FormatInt(x.eventID, 10) {
+		t.Fatalf("published %v", published)
 	}
 }

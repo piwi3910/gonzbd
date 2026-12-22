@@ -97,6 +97,17 @@ func (r repo) claimJobAdded(ctx context.Context, jobID string) (bool, error) {
 	return first, err
 }
 
+// claimJobAddedLazy records the claim for a job whose hook has nobody to run
+// for, so nothing is dispatched and nobody needs the answer: the row rides the
+// next batch. Losing it to a crash within the batch interval only means the
+// hook may run once more for the job, if a plugin subscribes meanwhile.
+func (r repo) claimJobAddedLazy(ctx context.Context, jobID string) error {
+	return r.st.TxAsync(ctx, func(tx *sql.Tx) error {
+		_, err := tx.ExecContext(context.WithoutCancel(ctx), `INSERT OR IGNORE INTO plugin_job_added(job_id, at) VALUES (?, ?)`, jobID, ts(time.Now()))
+		return err
+	})
+}
+
 // pruneJobAdded forgets the jobs that no longer exist.
 func (r repo) pruneJobAdded(ctx context.Context) error {
 	return r.st.Tx(ctx, func(tx *sql.Tx) error {

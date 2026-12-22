@@ -10,6 +10,7 @@ import (
 	"database/sql"
 	"errors"
 	"fmt"
+	"log/slog"
 	"slices"
 	"strconv"
 	"strings"
@@ -127,7 +128,11 @@ func clip(s string, n int) string {
 }
 
 // Record stores e (ID, At and Read are set here; text is scrubbed of secrets)
-// and announces it. It returns the stored event.
+// and announces it. The write rides the next batch of the store's writer
+// (within BatchInterval): the event gets its id at once, and live clients and
+// listeners are told once it is committed, in commit order, from a goroutine
+// of the store's. A failed commit is logged and announces nothing. It returns
+// the event with its id.
 func (s *Service) Record(ctx context.Context, e Event) (Event, error) {
 	if e.Level == "" {
 		e.Level = LevelInfo
@@ -136,20 +141,33 @@ func (s *Service) Record(ctx context.Context, e Event) (Event, error) {
 	e.Detail = clip(redact.String(e.Detail), 600)
 	e.At = s.now().UTC()
 	e.Read = false
-	err := s.st.TxGroup(ctx, func(tx *sql.Tx) error {
+	rec := e // what the writer and the announcement read; e is returned to the caller
+	id, err := s.st.TxAsyncID(ctx, "activity", func(tx *sql.Tx, id int64) error {
 		ctx := context.WithoutCancel(ctx) // runs on the store's writer: a cancelled statement would roll the whole batch back
-		res, err := tx.ExecContext(ctx,
-			`INSERT INTO activity(at, type, source, level, title, detail, target_type, target_id, actor) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)`,
-			e.At.Format(time.RFC3339Nano), e.Type, e.Source, e.Level, e.Title, e.Detail, e.TargetType, e.TargetID, e.Actor)
-		if err != nil {
-			return err
-		}
-		e.ID, err = res.LastInsertId()
+		_, err := tx.ExecContext(ctx,
+			`INSERT INTO activity(id, at, type, source, level, title, detail, target_type, target_id, actor) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+			id, rec.At.Format(time.RFC3339Nano), rec.Type, rec.Source, rec.Level, rec.Title, rec.Detail, rec.TargetType, rec.TargetID, rec.Actor)
 		return err
+	}, func(id int64, err error) {
+		if err != nil {
+			slog.Warn("activity: record failed, not announced", "type", rec.Type, "err", err)
+			return
+		}
+		ev := rec
+		ev.ID = id
+		s.announce(ev)
 	})
 	if err != nil {
 		return Event{}, fmt.Errorf("activity: record %s: %w", e.Type, err)
 	}
+	e.ID = id
+	return e, nil
+}
+
+// announce tells live clients and the listeners about an event that is
+// stored. It runs after the commit that holds the event, so nothing is told
+// about a row that could still be lost.
+func (s *Service) announce(e Event) {
 	s.mu.Lock()
 	pub, ls := s.pub, slices.Clone(s.listener)
 	s.mu.Unlock()
@@ -159,7 +177,6 @@ func (s *Service) Record(ctx context.Context, e Event) (Event, error) {
 	for _, f := range ls {
 		f(e)
 	}
-	return e, nil
 }
 
 // Note records e and ignores a failure: activity is informational, so a full

@@ -661,7 +661,19 @@ func (m *Manager) RunSync(ctx context.Context, hook string, j JobInfo) (failReas
 // stored, so a job started again after a restart does not fire it again. If the
 // claim cannot be stored the hook is skipped (and logged) rather than risk a
 // second run.
+//
+// The claim is the gate in front of a dispatch, so when a plugin is going to
+// get the hook it is stored and durable before the hook runs and the caller
+// waits for it (a crash after the plugin was called must not call it again).
+// When no plugin subscribes there is nothing to dispatch and no answer is
+// needed, so the claim only rides the next batch of the store's writer.
 func (m *Manager) JobAdded(ctx context.Context, j JobInfo) (failReason string) {
+	if len(m.active(HookJobAdded)) == 0 {
+		if err := m.repo.claimJobAddedLazy(ctx, j.ID); err != nil {
+			m.log.Warn("plugin: cannot record the job.added hook", "job", j.ID, "err", err)
+		}
+		return ""
+	}
 	first, err := m.repo.claimJobAdded(ctx, j.ID)
 	if err != nil {
 		m.log.Error("plugin: cannot record the job.added hook, skipping it", "job", j.ID, "err", err)

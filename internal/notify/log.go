@@ -84,25 +84,55 @@ type Log struct {
 // NewLog returns a Log on st.
 func NewLog(st *store.Store) *Log { return &Log{st: st} }
 
-// RecordEvent stores an event that fired and returns its id.
-func (l *Log) RecordEvent(ctx context.Context, m Message, subject string) (int64, error) {
-	var id int64
-	err := l.st.TxGroup(ctx, func(tx *sql.Tx) error {
+// RecordEventAsync stores an event that fired, with an id taken up front: the
+// write rides the next batch of the store's writer (within BatchInterval) and
+// after runs once that batch has committed, with the id and nil, or with the
+// error when the event was not stored. Deliveries of the event refer to its
+// id, so they must be made from after, not before it. after runs on a
+// goroutine of the store's, after the commit, in commit order. It returns an
+// error only when the write could not be queued; then after does not run.
+func (l *Log) RecordEventAsync(ctx context.Context, m Message, subject string, after func(id int64, err error)) error {
+	_, err := l.st.TxAsyncID(ctx, "notification_events", func(tx *sql.Tx, id int64) error {
 		ctx := context.WithoutCancel(ctx) // runs on the store's writer: a cancelled statement would roll the whole batch back
-		res, err := tx.ExecContext(ctx,
-			`INSERT INTO notification_events(at, type, level, source, subject, title, detail, target_type, target_id, hold) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
-			m.At.UTC().Format(time.RFC3339Nano), m.Type, m.Level, m.Source, clipText(subject, 200), clipText(m.Title, 300), clipText(m.Detail, 600), m.TargetType, m.TargetID, m.Hold)
-		if err != nil {
-			return err
-		}
-		id, err = res.LastInsertId()
+		_, err := tx.ExecContext(ctx,
+			`INSERT INTO notification_events(id, at, type, level, source, subject, title, detail, target_type, target_id, hold) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+			id, m.At.UTC().Format(time.RFC3339Nano), m.Type, m.Level, m.Source, clipText(subject, 200), clipText(m.Title, 300), clipText(m.Detail, 600), m.TargetType, m.TargetID, m.Hold)
 		return err
+	}, func(id int64, err error) {
+		if err == nil {
+			l.maybePrune(context.Background())
+		}
+		if after != nil {
+			after(id, err)
+		}
 	})
 	if err != nil {
-		return 0, fmt.Errorf("notify: record event: %w", err)
+		return fmt.Errorf("notify: record event: %w", err)
 	}
-	l.maybePrune(ctx)
-	return id, nil
+	return nil
+}
+
+// RecordEvent is RecordEventAsync for a caller that needs the event stored
+// before it goes on: it waits for the commit and returns the id.
+func (l *Log) RecordEvent(ctx context.Context, m Message, subject string) (int64, error) {
+	type res struct {
+		id  int64
+		err error
+	}
+	ch := make(chan res, 1)
+	if err := l.RecordEventAsync(ctx, m, subject, func(id int64, err error) { ch <- res{id, err} }); err != nil {
+		return 0, err
+	}
+	_ = l.st.Flush(ctx) // do not hold the batch back for the interval
+	select {
+	case r := <-ch:
+		if r.err != nil {
+			return 0, fmt.Errorf("notify: record event: %w", r.err)
+		}
+		return r.id, nil
+	case <-ctx.Done():
+		return 0, ctx.Err()
+	}
 }
 
 // Event returns one event, without deliveries, for a re-send.

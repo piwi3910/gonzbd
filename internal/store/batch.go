@@ -5,6 +5,7 @@ import (
 	"database/sql"
 	"errors"
 	"fmt"
+	"log/slog"
 	"sync"
 	"sync/atomic"
 	"time"
@@ -63,6 +64,7 @@ type batchItem struct {
 	err    error
 	pan    any
 	hasPan bool
+	after  func(error) // run on the announcer once the batch has committed (or failed)
 }
 
 type batcher struct {
@@ -74,6 +76,8 @@ type batcher struct {
 	done      chan struct{}
 
 	batches, rows atomic.Int64
+
+	ann announcer
 }
 
 func (s *Store) batcherOn() *batcher {
@@ -86,6 +90,7 @@ func (s *Store) batcherOn() *batcher {
 		b.q = make(chan *batchItem, n)
 		b.stop = make(chan struct{})
 		b.done = make(chan struct{})
+		b.ann.start()
 		go s.batchLoop(b)
 	})
 	return b
@@ -131,9 +136,40 @@ func (s *Store) TxAsync(ctx context.Context, fn func(*sql.Tx) error) error {
 	return s.enqueue(ctx, &batchItem{ctx: ctx, fn: fn, done: make(chan struct{})})
 }
 
+// TxAsyncAfter is TxAsync plus a callback for what the write is about to
+// tell the world (a live update, a notification, a plugin call). after runs
+// once the batch holding the write has committed and its log is synced, so
+// nothing is announced before it is durable: with nil when the write was kept
+// and committed, otherwise with the error (fn's, or the failed commit's), in
+// which case the caller should announce nothing. Callbacks run one after the
+// other in commit order on a goroutine of their own, never on the writer, so a
+// callback may use the Store's write methods; it should not block for long
+// because it delays the callbacks behind it. Close runs the callbacks of what
+// it commits before it returns.
+func (s *Store) TxAsyncAfter(ctx context.Context, fn func(*sql.Tx) error, after func(error)) error {
+	return s.enqueue(ctx, &batchItem{ctx: ctx, fn: fn, done: make(chan struct{}), after: after})
+}
+
 // Flush returns once every write queued before it has been committed.
 func (s *Store) Flush(ctx context.Context) error {
 	return s.TxGroup(ctx, func(*sql.Tx) error { return nil })
+}
+
+// Settle returns once every write queued before it has been committed and the
+// callbacks of TxAsyncAfter that follow those commits have run. A callback that
+// queues a write of its own is not waited for: call Settle again for it.
+func (s *Store) Settle(ctx context.Context) error {
+	if err := s.Flush(ctx); err != nil {
+		return err
+	}
+	done := make(chan struct{})
+	s.bt.ann.push(func(error) { close(done) }, nil)
+	select {
+	case <-done:
+		return nil
+	case <-ctx.Done():
+		return ctx.Err()
+	}
 }
 
 // BatchStats returns how many batches the writer committed and how many writes
@@ -175,6 +211,7 @@ func (s *Store) closeBatcher() {
 	b.mu.Unlock()
 	close(b.stop)
 	<-b.done
+	b.ann.stop() // after the writer: it queued the last callbacks
 }
 
 func (s *Store) batchLoop(b *batcher) {
@@ -264,6 +301,9 @@ func (s *Store) commitBatch(batch []*batchItem) {
 				it.err = err
 			}
 			close(it.done)
+			if it.after != nil {
+				s.bt.ann.push(it.after, it.err)
+			}
 		}
 	}
 	conn, err := s.write.Conn(ctx)
@@ -338,4 +378,77 @@ func runSaved(ctx context.Context, tx *sql.Tx, it *batchItem) (ok bool) {
 		return false
 	}
 	return true
+}
+
+// announcer runs the after-commit callbacks of TxAsyncAfter, one at a time in
+// the order they were queued (the order of the commits). The writer only
+// appends to the list, so it never waits for a callback.
+type announcer struct {
+	mu      sync.Mutex
+	q       []announcement
+	wake    chan struct{}
+	stopped bool
+	done    chan struct{}
+}
+
+type announcement struct {
+	f   func(error)
+	err error
+}
+
+func (a *announcer) start() {
+	a.wake = make(chan struct{}, 1)
+	a.done = make(chan struct{})
+	go a.run()
+}
+
+func (a *announcer) push(f func(error), err error) {
+	a.mu.Lock()
+	a.q = append(a.q, announcement{f, err})
+	a.mu.Unlock()
+	select {
+	case a.wake <- struct{}{}:
+	default:
+	}
+}
+
+// stop returns once every queued callback has run.
+func (a *announcer) stop() {
+	a.mu.Lock()
+	a.stopped = true
+	a.mu.Unlock()
+	select {
+	case a.wake <- struct{}{}:
+	default:
+	}
+	<-a.done
+}
+
+func (a *announcer) run() {
+	defer close(a.done)
+	for {
+		a.mu.Lock()
+		batch, stopped := a.q, a.stopped
+		a.q = nil
+		a.mu.Unlock()
+		for _, x := range batch {
+			call(x)
+		}
+		if len(batch) > 0 {
+			continue
+		}
+		if stopped {
+			return
+		}
+		<-a.wake
+	}
+}
+
+func call(x announcement) {
+	defer func() {
+		if p := recover(); p != nil {
+			slog.Error("store: a callback after a commit panicked", "panic", p)
+		}
+	}()
+	x.f(x.err)
 }

@@ -520,6 +520,7 @@ func TestDispatcherQueueBounded(t *testing.T) {
 	for range QueueSize + 50 {
 		d.Notify(activity.Event{Type: "job.failed", Title: "x"})
 	}
+	_ = repo.st.Settle(context.Background()) // the deliveries are queued once the events are stored
 	if d.Dropped() != 50 {
 		t.Fatalf("dropped = %d, want 50", d.Dropped())
 	}
