@@ -6,6 +6,15 @@ All notable changes to gonzbd are recorded here. The format follows
 
 ## [Unreleased]
 
+### Added
+
+- Eleven more interface languages: German, French, Spanish, Italian, Brazilian Portuguese, Polish, Swedish, Czech, Simplified Chinese, Japanese and Russian (GONZBD-216). Each is complete in every key, including the texts of health findings, failure reasons, forecast reasons and sorting skips, and follows the browser (`pt` is Brazilian Portuguese; `zh-TW` and `zh-Hant` stay on English instead of showing Simplified Chinese) or the choice in Settings, General. They are machine drafts, labelled so in the language picker, until a native speaker reviews one and a pull request flips its `reviewed` flag. Plural forms, dates, numbers, sizes and speeds follow each locale through `Intl`. Chinese, Japanese and Cyrillic text uses system fonts; nothing loads from a network.
+- The translations are kept in the repository without an external service (GONZBD-217): `npm run i18n -- export|import|check|status` keeps the TypeScript catalogues and one JSON file per language (`web/src/i18n/json/`) identical, adds a new English key to every language with the English text and lists it in `untranslated.json`, and removes a deleted key everywhere. CI fails when the two forms differ, and checks placeholders, plural categories, select branches and markup in every language. `docs/translations.md` explains translating and reviewing by pull request.
+
+### Changed
+
+- Wide translations no longer overlap in tables, setting rows and segmented controls: the queue, history and settings tables wrap their column heads, scroll inside their card on a phone, and a settings row drops its control below the text when they do not fit. Sentences the code joined from pieces (history failure notes, the storage forecast, the duplicate note when adding, the backup date) are whole messages or joined by the language's own rule.
+
 ### Fixed
 
 - A request that never reached a connection no longer counts as a failed article. When the connection picked for a request had died before the request was sent (a burst of pipelined connections being reset by a server that does not take pipelining), the pool re-issued the request up to three times and then returned "connection closed before the request was sent", which the engine took for a failure of the server and gave up on the article ("N of M articles could not be fetched"). The request now goes back to the queue without a try used, like a request cut off by a pool that was closed or a pipelined connection that was lost.

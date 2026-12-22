@@ -2,7 +2,7 @@
 
 Every job that fails records one **reason code**: a short, stable name for why it
 failed, with the numbers that belong to it. The history shows the reason in words
-(English and Dutch); the APIs carry the code, so a script or another app can act on
+(in every interface language); the APIs carry the code, so a script or another app can act on
 it without reading text.
 
 The set of codes is closed. A code is only ever added: it is never renamed or

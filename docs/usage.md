@@ -6,7 +6,10 @@ the detail. Every screen is also reachable from the command menu (Ctrl or Cmd+K)
 and the keyboard shortcuts (press `?` for the list: add an NZB, pause or resume
 everything, move through the queue and history, go to a screen).
 
-The interface is in English or Dutch. It follows the browser unless you choose
+The interface is in English, Dutch, German, French, Spanish, Italian,
+Brazilian Portuguese, Polish, Swedish, Czech, Simplified Chinese, Japanese or
+Russian; all but English and Dutch are machine drafts until a native speaker
+reviews them. It follows the browser unless you choose
 a language under **Settings, General, Language**; see
 [Translations](translations.md).
 

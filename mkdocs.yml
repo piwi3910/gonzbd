@@ -99,6 +99,7 @@ nav:
       - Contributing: contributing.md
       - Releasing: releasing.md
       - Translations: translations.md
+      - Translation glossaries: translation-glossaries.md
   - Benchmarks:
       - Summary: performance.md
       - Full report: benchmarks/README.md
