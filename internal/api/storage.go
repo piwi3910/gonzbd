@@ -30,6 +30,17 @@ const (
 	// scan itself runs when the last one is a week old.
 	orphanScanEvery  = time.Hour
 	orphanScanPeriod = 7 * 24 * time.Hour
+
+	// forecastHold is how long a forecast must stay on one side of the
+	// threshold before the monitor announces the change (GONZBD-262).
+	forecastHold = 2 * time.Minute
+	// forecastClearMargin is the share of the threshold the projection has
+	// to stay above it, as its lowest point, to count as clear.
+	forecastClearMargin = 0.05
+	// forecastRenotify is the least time between two forecast_crossing
+	// announcements of one volume; a crossing inside it is not announced,
+	// nor is the clear that ends it.
+	forecastRenotify = 30 * time.Minute
 )
 
 // storageService is the storage half of the API: volumes, the forecast, the
@@ -48,7 +59,33 @@ type storageService struct {
 	state map[string]volState // by volume id
 }
 
-type volState struct{ paused, crossing bool }
+// volState is what the monitor remembers of a volume. crossing is the
+// announced forecast state, not the latest reading: a reading that differs
+// becomes the announced state once it has held for forecastHold.
+type volState struct {
+	paused, crossing bool
+	// pendingSince is when a reading that differs from crossing began; the
+	// zero time means there is none.
+	pendingSince time.Time
+	// lastCrossing is when a crossing was last announced; muted means the
+	// current crossing was not (rate limit), so its clear is not either.
+	lastCrossing time.Time
+	muted        bool
+}
+
+// forecastReading classifies a forecast: crossing when the projection drops
+// below the threshold, clear when its lowest point stays above the threshold
+// plus the margin, undetermined (ok false) in between.
+func forecastReading(v storage.VolumeForecast) (crossing, ok bool) {
+	if v.CrossesAt != nil {
+		return true, true
+	}
+	if len(v.FreeSeries) == 0 {
+		return false, true
+	}
+	margin := int64(float64(v.PauseThresholdBytes) * forecastClearMargin)
+	return false, slices.Min(v.FreeSeries) >= v.PauseThresholdBytes+margin
+}
 
 func newStorageService(a *API, progress func(string) (int64, int64, bool)) *storageService {
 	s := &storageService{a: a, progress: progress, free: storage.FreeSpace, total: storage.TotalSpace, now: time.Now, state: map[string]volState{}}
@@ -270,7 +307,9 @@ func (s *storageService) run(ctx context.Context, every time.Duration) {
 
 // check compares every volume with what it saw last time and publishes the
 // changes: intake paused or resumed (free space crossed the floor) and the
-// forecast starting or ceasing to cross it within the default horizon.
+// forecast starting or ceasing to cross it within the default horizon. The
+// pause and resume are immediate; the forecast events need the new reading to
+// hold for forecastHold and a clear needs the margin (GONZBD-262).
 func (s *storageService) check(ctx context.Context) {
 	fc, err := s.forecast(ctx, defaultForecastHorizon, time.Minute)
 	if err != nil {
@@ -283,7 +322,27 @@ func (s *storageService) check(ctx context.Context) {
 	defer s.mu.Unlock()
 	for _, v := range fc.Volumes {
 		old, seen := s.state[v.ID]
-		cur := volState{paused: v.Paused, crossing: v.CrossesAt != nil && !v.Paused}
+		cur := old
+		cur.paused = v.Paused
+		reading, ok := forecastReading(v)
+		switch {
+		case !seen:
+			cur.crossing = ok && reading && !v.Paused
+		case v.Paused || !ok || reading == old.crossing:
+			cur.pendingSince = time.Time{} // nothing to announce, or not decided
+		case old.pendingSince.IsZero():
+			cur.pendingSince = s.now()
+		}
+		flipped := false
+		if seen && !cur.pendingSince.IsZero() && s.now().Sub(cur.pendingSince) >= forecastHold {
+			cur.crossing, cur.pendingSince, flipped = !old.crossing, time.Time{}, true
+			if cur.crossing {
+				cur.muted = !old.lastCrossing.IsZero() && s.now().Sub(old.lastCrossing) < forecastRenotify
+				if !cur.muted {
+					cur.lastCrossing = s.now()
+				}
+			}
+		}
 		s.state[v.ID] = cur
 		if !seen || s.pub == nil {
 			continue
@@ -301,9 +360,9 @@ func (s *storageService) check(ctx context.Context) {
 			emit("intake_paused")
 		case !cur.paused && old.paused:
 			emit("intake_resumed")
-		case cur.crossing && !old.crossing:
+		case flipped && cur.crossing && !cur.muted:
 			emit("forecast_crossing")
-		case !cur.crossing && old.crossing:
+		case flipped && !cur.crossing && !old.muted:
 			emit("forecast_cleared")
 		}
 	}
