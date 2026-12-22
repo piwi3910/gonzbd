@@ -50,11 +50,17 @@ func TestAdmitterStopsAndReleasesRunningJob(t *testing.T) {
 			al.used.Add(n)
 		}
 	}))
-	d := v.waitState(j.ID, wait, job.Queued)
-	if d.State != job.Queued {
-		t.Fatalf("state %s, want queued", d.State)
+	// The job is queued from the start, so waiting for "queued" proves nothing. Wait for the run
+	// that the allowance cuts short: the bytes counted pass the limit and the job is back in the
+	// queue (it is released after the final checkpoint has been counted).
+	deadline := time.Now().Add(wait)
+	for counted.Load() < al.limit || v.state(j.ID).State != job.Queued {
+		if time.Now().After(deadline) {
+			t.Fatalf("not held after %v: state %s, %d bytes counted", wait, v.state(j.ID).State, counted.Load())
+		}
+		time.Sleep(10 * time.Millisecond)
 	}
-	// Held: the state stays queued, and the engine says why.
+	// Held: the state stays queued over a few ticks, and the engine says why.
 	time.Sleep(800 * time.Millisecond)
 	if got := v.state(j.ID); got.State != job.Queued {
 		t.Fatalf("a held job started again: %s", got.State)
