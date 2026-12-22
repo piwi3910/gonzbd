@@ -12,12 +12,17 @@ the method. Nothing here is measured anywhere else.
 
 Benchmarks run only on this server, so the figures are comparable from one
 release to the next. The main set is
+[`results/2026-12-22-amd64-zfs-hdd-main-2b7092e/`](https://github.com/piwi3910/gonzbd/tree/main/docs/benchmarks/results/2026-12-22-amd64-zfs-hdd-main-2b7092e)
+(report: [benchmarks/README.md](benchmarks/README.md)). It was measured at
+unreleased main commit `2b7092e`, which is gonzbd 0.16.0 plus the
+post-processing tail fixes of PR #307 and the batching writer of PR #308, so
+these figures are not those of a released version. The set before it, on the
+same server and storage at 0.16.0 (commit `11bbe69`), is
 [`results/2026-12-21-amd64-zfs-hdd-v0.16/`](https://github.com/piwi3910/gonzbd/tree/main/docs/benchmarks/results/2026-12-21-amd64-zfs-hdd-v0.16)
-(report: [benchmarks/README.md](benchmarks/README.md)), measured at gonzbd
-0.16.0 (commit `11bbe69`). The set before it, on the same server and storage at
-0.15.0 (commit `1c560b6`), is
+(report: [benchmarks/zfs-v0.16.md](benchmarks/zfs-v0.16.md)), the one before it,
+at 0.15.0 (commit `1c560b6`), is
 [`results/2026-12-20-amd64-zfs-hdd-v0.15/`](https://github.com/piwi3910/gonzbd/tree/main/docs/benchmarks/results/2026-12-20-amd64-zfs-hdd-v0.15)
-(report: [benchmarks/zfs-v0.15.md](benchmarks/zfs-v0.15.md)), the one before it,
+(report: [benchmarks/zfs-v0.15.md](benchmarks/zfs-v0.15.md)), the one before that,
 at 0.14.0 (commit `f53e3e2`), is
 [`results/2026-12-19-amd64-zfs-hdd-v0.14/`](https://github.com/piwi3910/gonzbd/tree/main/docs/benchmarks/results/2026-12-19-amd64-zfs-hdd-v0.14)
 (report: [benchmarks/zfs-v0.14.md](benchmarks/zfs-v0.14.md)), the one before that,
@@ -47,14 +52,15 @@ Read these before the numbers. Every figure below holds only under them.
   RAM) running Docker 27.5.1, with the data directories on a ZFS dataset on a
   RAIDZ2 pool of twelve 7200 rpm hard disks. The provider, the clients, the
   meter and the verifier all ran on it, and the server was not idle (the
-  1-minute load average at the start of a run was between 4.0 and 14.5 on 12
-  logical cores, busier than during the 0.15.0 set). The
+  1-minute load average at the start of a run was between 4.4 and 23.1 on 12
+  logical cores, with a median of the per-run maximum of 8.7, about as busy as
+  during the 0.16.0 set but with higher peaks). The
   slow-storage scenario is not in the set, because its throttle works on a
   block device.
 - **Durable time.** The time to get the data onto the disk is part of what is
   measured, so read the durable time (the time the client reports done plus a
   `sync -f` of the data volume) and not the time the client reports.
-- **Client versions.** gonzbd built from the `Dockerfile` at commit `11bbe69`,
+- **Client versions.** gonzbd built from the `Dockerfile` at commit `2b7092e`,
   SABnzbd 5.1.3 (linuxserver.io image `5.1.3-ls285`) and NZBGet 26.3
   (linuxserver.io image `v26.3-ls275`).
 - **Settings.** The same provider entries, 20 connections per entry, the same
@@ -65,13 +71,12 @@ Read these before the numbers. Every figure below holds only under them.
   product default, with no per-client tuning.
 - **Repetitions and spread.** Three runs per client and scenario, alternating
   the order of the clients. The spread on this server is large: gonzbd's
-  healthy runs went from 9.3 to 17.8 s and SABnzbd's queue-restarts runs from
-  14.8 to 29.9 s in this set. A difference between two
+  SABnzbd's healthy runs went from 5.8 to 13.9 s and its one-large-file runs
+  from 7.6 to 18.0 s in this set. A difference between two
   medians is only a result when the ranges of the three runs do not overlap;
   the ranges are in the tables. Every run's output was verified byte for byte
-  against the corpus, except NZBGet's zip runs, which it cannot unpack. One
-  NZBGet run of many small files stalled and failed, so its median there is
-  over two runs.
+  against the corpus, except NZBGet's zip runs, which it cannot unpack
+  (its log says "Nothing to unpack" and the .zip is published unextracted).
 - **What the numbers do not say.** They describe how the three programs
   behaved on these corpora on this machine. They cannot be turned into a
   statement about real-world download speed, other hardware, real providers or
@@ -80,136 +85,138 @@ Read these before the numbers. Every figure below holds only under them.
 ## Durable time, by scenario
 
 Source: [benchmarks/README.md](benchmarks/README.md), gonzbd at commit
-`11bbe69`. Median durable seconds, with the minimum and maximum of the three
+`2b7092e`. Median durable seconds, with the minimum and maximum of the three
 runs in brackets. NZBGet 26.3 cannot unpack zip, so its three zip runs failed
-and have no time; its many small files median is over two runs, because the
-third stalled and failed.
+and have no time.
 
-| Scenario                                           |           gonzbd |          SABnzbd |                        NZBGet |
-| -------------------------------------------------- | ---------------: | ---------------: | ----------------------------: |
-| Healthy download, no repair (10 files, 2 GiB)      |   9.8 (9.3-17.8) |  10.7 (6.4-11.0) |              13.2 (12.4-16.5) |
-| One large file (4 GiB)                             |  12.5 (9.4-13.9) |  10.3 (9.7-14.1) |              13.0 (11.1-15.2) |
-| Many small files (2000 files, 256 MiB)             |    2.2 (1.5-2.5) |    4.1 (4.0-4.3) | 146.2 (119.5-172.9, two runs) |
-| Missing articles, fallback server (1 GiB)          |    5.3 (4.7-5.4) |    4.7 (3.7-4.9) |                 6.8 (6.7-7.8) |
-| PAR2 repair (512 MiB)                              |    4.4 (4.3-8.1) |    4.6 (3.6-5.3) |               11.2 (6.8-12.6) |
-| RAR extraction (512 MiB)                           |    4.3 (3.4-5.5) |    5.2 (4.8-5.5) |                 7.1 (6.8-7.4) |
-| Obfuscated RAR extraction (512 MiB)                |    4.4 (4.4-4.6) |    5.5 (4.4-5.8) |                 7.6 (7.0-7.7) |
-| PAR2 verify, intact release                        |   9.6 (7.3-10.1) |    4.0 (3.9-4.2) |               12.5 (6.6-13.8) |
-| PAR2 repair, heavy damage (6% of articles missing) |    8.0 (7.9-8.8) |    9.6 (9.1-9.7) |              14.7 (14.0-17.6) |
-| ZIP extraction                                     |    6.4 (6.1-6.8) |    4.9 (4.8-5.8) |                        failed |
-| 7z extraction                                      |    7.3 (7.0-8.1) |    3.6 (3.4-4.5) |              12.1 (12.0-15.5) |
-| Two providers (2 GiB)                              |   7.9 (7.2-10.0) |    8.0 (7.8-8.6) |              13.1 (12.8-14.3) |
-| High latency (80 ms per response, 512 MiB)         |    2.7 (2.2-3.3) |    6.8 (6.7-7.1) |              10.7 (10.4-10.8) |
-| Constrained container (1 CPU, 512 MiB, 1 GiB)      |    5.7 (5.5-6.0) |    4.6 (4.6-5.2) |              12.1 (10.8-13.0) |
-| Download while post-processing (1.25 GiB)          |   6.8 (6.5-10.1) |    7.6 (6.7-8.2) |              10.8 (10.6-13.4) |
-| Large queue with restarts (60 jobs, 4 restarts)    | 33.8 (33.1-37.2) | 28.8 (14.8-29.9) |           148.7 (146.4-149.3) |
+| Scenario                                           | gonzbd           | SABnzbd          | NZBGet              |
+| -------------------------------------------------- | ---------------- | ---------------- | ------------------- |
+| Healthy download, no repair (10 files, 2 GiB)      | 7.7 (6.9-8.2)    | 6.2 (5.8-13.9)   | 14.8 (13.9-19.9)    |
+| One large file (4 GiB)                             | 8.0 (7.8-12.8)   | 8.4 (7.6-18.0)   | 12.7 (10.5-13.8)    |
+| Many small files (2000 files, 256 MiB)             | 1.5 (1.2-1.7)    | 3.6 (3.6-4.0)    | 108.2 (99.7-117.8)  |
+| Missing articles, fallback server (1 GiB)          | 5.8 (5.0-6.1)    | 4.0 (3.1-5.9)    | 9.7 (7.6-10.9)      |
+| PAR2 repair (512 MiB)                              | 3.6 (3.0-4.3)    | 4.2 (3.8-5.1)    | 9.7 (7.3-10.6)      |
+| RAR extraction (512 MiB)                           | 5.1 (4.5-5.2)    | 5.8 (5.7-8.3)    | 9.6 (6.8-17.1)      |
+| Obfuscated RAR extraction (512 MiB)                | 4.7 (4.0-8.0)    | 7.2 (6.1-7.9)    | 11.3 (8.8-11.9)     |
+| PAR2 verify, intact release                        | 4.9 (4.8-6.7)    | 3.3 (3.3-3.6)    | 10.0 (9.9-11.8)     |
+| PAR2 repair, heavy damage (6% of articles missing) | 8.7 (8.3-8.7)    | 8.6 (8.6-8.9)    | 17.8 (14.0-23.4)    |
+| ZIP extraction                                     | 6.9 (5.8-7.7)    | 5.3 (4.6-6.8)    | failed              |
+| 7z extraction                                      | 6.4 (6.3-7.8)    | 4.9 (4.5-6.8)    | 13.7 (12.8-15.9)    |
+| Two providers (2 GiB)                              | 7.2 (6.9-11.9)   | 6.8 (6.4-7.3)    | 13.8 (11.5-17.7)    |
+| High latency (80 ms per response, 512 MiB)         | 2.8 (2.4-3.7)    | 7.1 (6.4-8.0)    | 10.3 (10.3-10.8)    |
+| Constrained container (1 CPU, 512 MiB, 1 GiB)      | 6.3 (5.2-6.8)    | 5.1 (3.2-5.7)    | 11.0 (10.6-11.0)    |
+| Download while post-processing (1.25 GiB)          | 9.4 (7.1-11.5)   | 6.7 (4.5-8.7)    | 12.4 (11.5-12.8)    |
+| Large queue with restarts (60 jobs, 4 restarts)    | 24.3 (23.2-24.5) | 31.4 (23.3-32.5) | 142.0 (136.3-151.6) |
 
-By durable time gonzbd has the lowest median in nine of the 16 scenarios
-(concurrent, healthy, high-latency, many-small, multi-provider, obfuscated RAR,
-PAR2 repair, PAR2 repair with heavy damage and RAR extraction), and in three of
-them (high latency, many small files and PAR2 repair with heavy damage) its
-three runs are faster than the three of both other clients. In the other six
-its range overlaps SABnzbd's, so those are ties. SABnzbd has the lowest median
-in the other seven (7z extraction, constrained, one large file,
-missing-fallback, PAR2 verify, large queue with restarts and ZIP extraction)
-and NZBGet in none, as the
-[report](benchmarks/README.md#results-by-scenario) shows scenario by scenario.
-SABnzbd's own medians were higher than in the 0.15.0 set in 12 of 16 scenarios
-(healthy 5.0 s then, 10.7 s now), so this run was measured on a slower day for
-it, and a ranking drawn from it would say more about the day than about the
-programs.
+By durable time gonzbd has the lowest median in seven of the 16 scenarios
+(high latency, one large file, many small files, obfuscated RAR, PAR2 repair,
+large queue with restarts and RAR extraction), and in three of them (high
+latency, many small files and RAR extraction) its three runs are faster than
+the three of both other clients. In the other four its range overlaps
+SABnzbd's, so those are ties. SABnzbd has the lowest median in the other nine
+(7z extraction, download while post-processing, constrained, healthy,
+missing-fallback, two providers, PAR2 repair with heavy damage, PAR2 verify and
+ZIP extraction), in eight of them with overlapping ranges, and NZBGet in none,
+as the [report](benchmarks/README.md#results-by-scenario) shows scenario by
+scenario. SABnzbd's own medians were lower than in the 0.16.0 set in nine of 16
+scenarios and higher in seven (healthy 10.7 s then, 6.2 s now), so a ranking
+drawn from either day would say more about the day than about the programs.
 
 ## Where gonzbd is behind
 
-Against SABnzbd, gonzbd is slower beyond the spread in five scenarios
-([report](benchmarks/README.md#results-by-scenario)):
-
-| Scenario                  | gonzbd durable s | SABnzbd durable s |
-| ------------------------- | ---------------: | ----------------: |
-| 7z extraction             |              7.3 |               3.6 |
-| Constrained container     |              5.7 |               4.6 |
-| PAR2 verify               |              9.6 |               4.0 |
-| ZIP extraction            |              6.4 |               4.9 |
-| Large queue with restarts |             33.8 |              28.8 |
-
-PAR2 verify is also a regression from 0.15.0 (4.6 s then, 9.6 s now, all three
-runs slower than the slowest earlier run); it is being investigated. In the
-other eight scenarios the ranges overlap, with gonzbd's median higher than
-SABnzbd's in one large file (12.5 s against 10.3 s) and missing articles with a
-fallback server (5.3 s against 4.7 s) and lower in the other six. Against NZBGet
-gonzbd is slower beyond the spread in no scenario, and its median is higher in
-none (see the [per-scenario tables](benchmarks/README.md#results-by-scenario)).
+Against SABnzbd, gonzbd is slower beyond the spread in one scenario, PAR2
+verify, 4.9 s against 3.3 s ([report](benchmarks/README.md#results-by-scenario)).
+In the other twelve scenarios the ranges overlap, which makes them ties, with
+gonzbd's median higher than SABnzbd's in eight: download while post-processing
+(9.4 s against 6.7 s), ZIP extraction (6.9 s against 5.3 s), missing articles
+with a fallback server (5.8 s against 4.0 s), the constrained container (6.3 s
+against 5.1 s), the healthy download (7.7 s against 6.2 s), 7z extraction (6.4 s
+against 4.9 s), two providers (7.2 s against 6.8 s) and PAR2 repair with heavy
+damage (8.7 s against 8.6 s). Against NZBGet gonzbd is slower beyond the spread
+in no scenario, and its median is higher in none (see the
+[per-scenario tables](benchmarks/README.md#results-by-scenario)).
 
 **Receive phase and data on disk.** gonzbd's receive phase is longer than
-SABnzbd's in the scenarios that move a lot of data: one large file 8.4 s
-against 4.7 s for SABnzbd and 7.8 s for NZBGet (6.3 s for gonzbd in the 0.15.0
-set), the healthy download 3.1 s against 2.6 s (1.9 s in the 0.15.0 set) and the
-large queue with restarts 33.3 s against 0.7 s for SABnzbd
-([report](benchmarks/README.md#results-by-scenario)). gonzbd writes the data
-while it receives it, so the disks set the pace. SABnzbd holds what it
+SABnzbd's in six scenarios, among them the ones that move a lot of data: one
+large file 5.9 s against 5.0 s for SABnzbd and 8.4 s for NZBGet (8.4 s for
+gonzbd in the 0.16.0 set), PAR2 repair with heavy damage 1.8 s against 1.4 s
+and the large queue with restarts 24.0 s against 0.8 s for SABnzbd (33.3 s for
+gonzbd in the 0.16.0 set); in the healthy download it is shorter, 2.4 s against
+2.6 s ([report](benchmarks/README.md#results-by-scenario)). gonzbd writes the
+data while it receives it, so the disks set the pace. SABnzbd holds what it
 receives in its article cache and writes it afterwards, so it reports done
 before the data is on disk: the median time between its report and the data
-being on disk is 3.7 s in the healthy download, 4.4 s with two providers and
-5.1 s with one large file, against 0.5 s, 0.4 s and 0.4 s for gonzbd. This is
+being on disk is 3.6 s in the healthy download, 4.3 s with two providers and
+2.6 s with one large file, against 0.7 s, 0.5 s and 0.1 s for gonzbd. This is
 why the durable time is the one to compare, and why the SABnzbd wall times in
 the [report](benchmarks/README.md#results-by-scenario) look so much shorter.
 
 ## Change since the earlier set
 
-Same server and storage, gonzbd 0.15.0 against 0.16.0, median durable
-seconds ([report](benchmarks/README.md#observations)). The 0.16.0 changes that
-touch this path start verify, repair and extract when the last article is
-written instead of after the final fsync, commit the stage records without
-waiting for the log, transform the PAR2 repair sources once and skip a second
-fsync of an unchanged file at publication (see
+Same server and storage, gonzbd 0.16.0 against main at `2b7092e`, median
+durable seconds ([report](benchmarks/README.md#observations)). The changes
+since 0.16.0 that touch this path make the attempt record of a stage that ran
+ahead of the final checkpoint a lazy commit, sync the output directories while
+the destination record commits, let the extract worker report the files it
+fsynced so that publishing does not fsync them again, and share database
+commits between jobs in one batching writer (see
 [Defaults in the benchmark](#defaults-in-the-benchmark)); the benchmark does
 not isolate them, so the table shows what changed, not why. SABnzbd and NZBGet
-medians moved by as much between the two sets with no change in the clients
-(SABnzbd healthy 5.0 s then, 10.7 s now; NZBGet 7z extraction 8.1 s then, 12.1 s
-now), so only the rows marked as beyond the spread count as a change in
-gonzbd.
+medians moved between the two sets with no change in the clients (SABnzbd
+healthy 10.7 s then, 6.2 s now; NZBGet obfuscated RAR 7.6 s then, 11.3 s now),
+so only the rows marked as beyond the spread count as a change in gonzbd.
 
-| Scenario                                           | gonzbd, 0.15.0 | gonzbd, 0.16.0 | Change | Beyond the spread |
-| -------------------------------------------------- | -------------: | -------------: | -----: | ----------------- |
-| Healthy download, no repair (10 files, 2 GiB)      |            6.7 |            9.8 |   +3.0 | yes               |
-| One large file (4 GiB)                             |            8.3 |           12.5 |   +4.2 | no                |
-| Many small files (2000 files, 256 MiB)             |            1.6 |            2.2 |   +0.6 | no                |
-| Missing articles, fallback server (1 GiB)          |            5.3 |            5.3 |    0.0 | no                |
-| PAR2 repair (512 MiB)                              |            3.6 |            4.4 |   +0.8 | no                |
-| RAR extraction (512 MiB)                           |            3.7 |            4.3 |   +0.6 | no                |
-| Obfuscated RAR extraction (512 MiB)                |            4.8 |            4.4 |   -0.4 | no                |
-| PAR2 verify, intact release                        |            4.6 |            9.6 |   +4.9 | yes               |
-| PAR2 repair, heavy damage (6% of articles missing) |           11.3 |            8.0 |   -3.3 | yes               |
-| ZIP extraction                                     |            5.9 |            6.4 |   +0.5 | no                |
-| 7z extraction                                      |            6.6 |            7.3 |   +0.7 | no                |
-| Two providers (2 GiB)                              |            8.1 |            7.9 |   -0.2 | no                |
-| High latency (80 ms per response, 512 MiB)         |            3.8 |            2.7 |   -1.1 | no                |
-| Constrained container (1 CPU, 512 MiB, 1 GiB)      |            6.6 |            5.7 |   -0.9 | no                |
-| Download while post-processing (1.25 GiB)          |            8.6 |            6.8 |   -1.8 | no                |
-| Large queue with restarts (60 jobs, 4 restarts)    |           31.3 |           33.8 |   +2.4 | no                |
+| Scenario                                           | gonzbd, 0.16.0 | gonzbd, main 2b7092e | Change | Beyond the spread |
+| -------------------------------------------------- | -------------- | -------------------- | ------ | ----------------- |
+| Healthy download, no repair (10 files, 2 GiB)      | 9.8            | 7.7                  | -2.1   | yes               |
+| One large file (4 GiB)                             | 12.5           | 8.0                  | -4.5   | no                |
+| Many small files (2000 files, 256 MiB)             | 2.2            | 1.5                  | -0.7   | no                |
+| Missing articles, fallback server (1 GiB)          | 5.3            | 5.8                  | +0.5   | no                |
+| PAR2 repair (512 MiB)                              | 4.4            | 3.6                  | -0.8   | no                |
+| RAR extraction (512 MiB)                           | 4.3            | 5.1                  | +0.8   | no                |
+| Obfuscated RAR extraction (512 MiB)                | 4.4            | 4.7                  | +0.3   | no                |
+| PAR2 verify, intact release                        | 9.6            | 4.9                  | -4.7   | yes               |
+| PAR2 repair, heavy damage (6% of articles missing) | 8.0            | 8.7                  | +0.7   | no                |
+| ZIP extraction                                     | 6.4            | 6.9                  | +0.5   | no                |
+| 7z extraction                                      | 7.3            | 6.4                  | -0.9   | no                |
+| Two providers (2 GiB)                              | 7.9            | 7.2                  | -0.8   | no                |
+| High latency (80 ms per response, 512 MiB)         | 2.7            | 2.8                  | +0.1   | no                |
+| Constrained container (1 CPU, 512 MiB, 1 GiB)      | 5.7            | 6.3                  | +0.6   | no                |
+| Download while post-processing (1.25 GiB)          | 6.8            | 9.4                  | +2.6   | no                |
+| Large queue with restarts (60 jobs, 4 restarts)    | 33.8           | 24.3                 | -9.5   | yes               |
 
-In the [report](benchmarks/README.md#observations), gonzbd was faster beyond the
-spread in PAR2 repair with heavy damage and slower beyond the spread in two
-scenarios, the healthy download (6.7 to 9.8 s) and PAR2 verify (4.6 to 9.6 s);
-the PAR2 verify regression is being investigated and no cause is claimed. In
-the others the ranges overlap, so no change is demonstrated: the median is lower
-in five (download while post-processing, constrained container, high latency,
-two providers and obfuscated RAR), level in one (missing-fallback, 5.3 s) and
-higher in seven (7z extraction, one large file, many small files, PAR2 repair,
-large queue with restarts, RAR extraction and ZIP extraction). The one large
-file median rose from 8.3 to 12.5 s with the ranges overlapping by 0.2 s.
-SABnzbd's median was higher than in the 0.15.0 set in 12 of 16 scenarios, in
-six of them beyond the spread.
+gonzbd was faster beyond the spread in three scenarios and slower in none.
+The large queue with restarts (33.8 to 24.3 s, all three runs faster than the
+fastest earlier run) is the clear improvement, and it fits the batching writer,
+which was written because the 60-job queue was serialised on the database's
+log fsync. The healthy download and PAR2 verify are not gains from the code
+changes: in the 0.16.0 set they were slower beyond the spread than in the
+0.15.0 set (6.7 to 9.8 s and 4.6 to 9.6 s), and the PAR2 verify figure was
+reported as a regression. Profiling did not reproduce it: five interleaved
+pairs of PAR2 verify with 0.15.0 and 0.16.0 on this server had durable medians
+of 7.8 s and 6.7 s, and the host was busier during the 0.16.0 benchmark than
+during the 0.15.0 one, so the 9.6 s was an artefact of a loaded day and not a
+regression. In this set both are back at the 0.15.0 level (PAR2 verify 4.9 s
+against 4.6 s, healthy 7.7 s against 6.7 s, overlapping ranges). In the other
+13 scenarios the ranges overlap, so no change is demonstrated: the median is
+lower in five (one large file, many small files, PAR2 repair, 7z extraction and
+two providers) and higher in eight (download while post-processing, ZIP
+extraction, missing-fallback, the constrained container, obfuscated RAR, RAR
+extraction, PAR2 repair with heavy damage and high latency, the last by 0.1 s).
+The one large file median fell from 12.5 to 8.0 s, but its earlier and later
+ranges overlap between 9.4 and 12.8 s, so that is not demonstrated either.
+SABnzbd's median was lower than in the 0.16.0 set in nine of 16 scenarios, in
+four of them beyond the spread.
 
 ## Resources
 
 CPU time, peak memory and API latency per scenario are in the
 [report](benchmarks/README.md#results-by-scenario). In this set gonzbd's peak
-anonymous memory was 30 to 57 MiB in every scenario, against 74 to 746 MiB for
+anonymous memory was 29 to 58 MiB in every scenario, against 74 to 746 MiB for
 SABnzbd and 5 to 22 MiB for NZBGet. Its CPU time was below NZBGet's in all 15
-scenarios NZBGet completed and below SABnzbd's in 12 of 16 (higher in four, by
-at most 0.2 s). Its API p95 was the lowest of the three in 14 of 16 scenarios;
-SABnzbd's was lower in high latency and in the large queue with restarts.
+scenarios NZBGet completed and below SABnzbd's in 11 of 16 (higher in three, by
+at most 0.3 s, and level in two). Its API p95 was the lowest of the three in 14
+of 16 scenarios; SABnzbd's was lower in many small files and obfuscated RAR.
 
 ## Defaults in the benchmark
 
