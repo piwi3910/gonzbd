@@ -195,3 +195,16 @@
   font-family: var(--az-font-mono);
   overflow-wrap: anywhere;
 }
+
+/* Translated column heads and values are longer than English: tighter cell
+   padding, and a head may wrap, so a table keeps fitting its card (GONZBD-216). */
+:root:not(:lang(en)) .az-table th,
+:root:not(:lang(en)) .az-table td {
+  padding-inline: 12px;
+}
+:root:not(:lang(en)) .az-table th {
+  white-space: normal;
+}
+:root:not(:lang(en)) .gz-t td:nth-child(2) {
+  min-width: 200px;
+}

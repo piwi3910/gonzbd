@@ -155,4 +155,10 @@ tr.gz-open {
    positioned scroller it escapes the table's clipping and widens the page. */
 .gz-histmain .gz-scroll {
   position: relative;
+  /* A language with longer column heads may need more than the card is wide:
+     the table scrolls inside the card instead of running under the side column. */
+  overflow-x: auto;
+}
+:root:not(:lang(en)) .gz-histtable td.gz-output {
+  min-width: 120px;
 }

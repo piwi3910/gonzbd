@@ -6293,6 +6293,9 @@ pre {
 /* Segmented control */
 .az-seg {
   display: inline-flex;
+  /* A translated label can be wider than the box: the items wrap, not overlap. */
+  flex-wrap: wrap;
+  max-width: 100%;
   padding: 3px;
   gap: 2px;
   background: var(--az-raised);
@@ -7576,4 +7579,10 @@ pre {
   border-radius: calc(var(--az-plogo-size) * 0.26);
   background: var(--az-surface);
   border: 1px solid var(--az-border);
+}
+
+/* Equal-width segments only while every label fits; a longer translation sizes
+   its segment by content and the row wraps (GONZBD-216). */
+:root:not(:lang(en)) .az-seg--block .az-seg__item {
+  flex: 1 1 auto;
 }

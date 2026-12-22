@@ -166,9 +166,35 @@
   --az-topbar-h: 65px;
   --az-content-pad: 36px;
   --az-content-max: 1650px;
-  --font-sans: "Geist", ui-sans-serif, system-ui, sans-serif;
-  --font-mono: "Geist Mono", ui-monospace, "SFMono-Regular", monospace;
-  --font-display: "Instrument Sans", "Geist", ui-sans-serif, sans-serif;
+  /* The bundled fonts are Latin only. Cyrillic, Chinese and Japanese fall
+     through to the system fonts below, none loaded from a network (GONZBD-216);
+     the :lang() rules after this block put the right CJK family first. */
+  --font-cjk-sc:
+    "PingFang SC", "Hiragino Sans GB", "Microsoft YaHei", "Noto Sans CJK SC",
+    "Noto Sans SC", "Source Han Sans SC", "WenQuanYi Micro Hei";
+  --font-cjk-jp:
+    "Hiragino Sans", "Hiragino Kaku Gothic ProN", "Yu Gothic UI", "Yu Gothic",
+    "Meiryo", "Noto Sans CJK JP", "Noto Sans JP", "Source Han Sans JP";
+  --font-fallback:
+    ui-sans-serif, system-ui, -apple-system, "Segoe UI", Roboto,
+    "Helvetica Neue", Arial, "PingFang SC", "Hiragino Sans", "Microsoft YaHei",
+    "Yu Gothic UI", "Noto Sans CJK SC", "Noto Sans CJK JP", sans-serif;
+  --font-sans: "Geist", var(--font-fallback);
+  --font-mono:
+    "Geist Mono", ui-monospace, "SFMono-Regular", "Cascadia Mono", Menlo,
+    Consolas, monospace, "PingFang SC", "Hiragino Sans", "Microsoft YaHei",
+    "Yu Gothic UI", "Noto Sans CJK SC", "Noto Sans CJK JP";
+  --font-display: "Instrument Sans", "Geist", var(--font-fallback);
+}
+:root:lang(zh) {
+  --font-sans: "Geist", var(--font-cjk-sc), var(--font-fallback);
+  --font-display:
+    "Instrument Sans", "Geist", var(--font-cjk-sc), var(--font-fallback);
+}
+:root:lang(ja) {
+  --font-sans: "Geist", var(--font-cjk-jp), var(--font-fallback);
+  --font-display:
+    "Instrument Sans", "Geist", var(--font-cjk-jp), var(--font-fallback);
 }
 .type-h1 {
   font-family: var(--font-sans);
