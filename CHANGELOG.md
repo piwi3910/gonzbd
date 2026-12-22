@@ -6,6 +6,8 @@ All notable changes to gonzbd are recorded here. The format follows
 
 ## [Unreleased]
 
+## [0.17.0] - 2026-12-22
+
 ### Changed
 
 - The attempt record of a stage that ran ahead of the final checkpoint is a lazy commit when the attempt succeeded, as GONZBD-ADR-22 already says for the other stage records (it was a synchronous one, which cost 0.3 to 0.6 s per such stage on the NAS, twice for a ZIP job). A failed attempt still syncs the log.
@@ -1019,7 +1021,8 @@ First release.
   channels are secrets: masked in API answers and revealed only to admins where
   a reveal exists.
 
-[Unreleased]: https://github.com/piwi3910/gonzbd/compare/v0.16.0...HEAD
+[Unreleased]: https://github.com/piwi3910/gonzbd/compare/v0.17.0...HEAD
+[0.17.0]: https://github.com/piwi3910/gonzbd/compare/v0.16.0...v0.17.0
 [0.16.0]: https://github.com/piwi3910/gonzbd/compare/v0.15.0...v0.16.0
 [0.15.0]: https://github.com/piwi3910/gonzbd/compare/v0.14.0...v0.15.0
 [0.14.0]: https://github.com/piwi3910/gonzbd/compare/v0.13.1...v0.14.0
