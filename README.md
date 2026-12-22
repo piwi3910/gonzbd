@@ -231,7 +231,7 @@ with a tmpfs are kept as history and are not comparable
 
 The release image is `ghcr.io/piwi3910/gonzbd` for linux/amd64 and
 linux/arm64. `latest` follows the newest release; pin a version tag such as
-`v0.17.0` to keep a setup from changing by itself.
+`v0.17.1` to keep a setup from changing by itself.
 
 The quick start uses the Compose file in the repository. To build the image yourself instead:
 
