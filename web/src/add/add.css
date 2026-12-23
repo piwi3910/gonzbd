@@ -225,3 +225,68 @@
   font-size: 11px;
   min-width: 260px;
 }
+
+/* The file tree of a torrent in the dialog (GONZBD-250). */
+.gz-tf {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  margin-top: 6px;
+  font-size: 12px;
+}
+.gz-tf-wait {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+}
+.gz-tf-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 4px 8px;
+}
+.gz-tf-head .gz-add-sub {
+  margin-right: auto;
+}
+.gz-tf-note {
+  margin: 0;
+  color: var(--az-fg-muted);
+}
+.gz-tf-tree {
+  max-height: 240px;
+  overflow: auto;
+  border: 1px solid var(--az-border);
+  border-radius: 6px;
+  padding: 4px;
+}
+.gz-tf-list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+.gz-tf-row {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  min-height: 26px;
+}
+.gz-tf-fold {
+  display: inline-flex;
+  width: 18px;
+  justify-content: center;
+  background: none;
+  border: 0;
+  padding: 0;
+  color: inherit;
+  cursor: pointer;
+}
+.gz-tf-name {
+  flex: 1;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.gz-tf-size {
+  white-space: nowrap;
+}

@@ -211,6 +211,38 @@ it downloads; the pieces then arrive in the order of the files instead of the or
 through the API (`files`, see [API](api.md#torrents)); the files you leave out are
 not downloaded and not published.
 
+**Choosing the files.** **Add download** shows the file tree of a torrent in its
+row: folders that fold, a box per file and folder, the size of each, the selected
+size against the total, and **Select all** and **Select none**. A `.torrent` file
+shows it at once (the server reads the file, with the same limits and path rules as
+when the job is made). A magnet link has to ask the swarm first, so the row says it
+is waiting for the file list (up to 3 minutes) and the Add buttons wait with it;
+**Add without choosing files** gives the wait up. Fetching the list is network traffic
+like a download: it goes through the torrent client on the network path you
+configured (a bound interface or the SOCKS5 proxy), and while the kill switch holds
+that path down nothing is sent and the row says so. The lookup asks for the file list
+only, no piece of any file is requested or written, and the swarm is let go when the
+list arrives, when the time is up and when you close the dialog or remove the row. The
+list is kept for 15 minutes, so adding the torrent does not fetch it again. A torrent
+that goes to a debrid account is never looked up, since that would show your address to
+the swarm. Files whose extension your [unwanted extension
+rules](#post-processing) refuse are unselected, and the row names them and the rule;
+tick one again and it is yours to take. A job with no file left selected cannot be
+added. Settings, Appearance has **Choose the files when adding a torrent** (on by
+default, saved per user): off, the dialog shows no tree and adds every file, with the
+unwanted extensions left out, as the API does.
+
+**Without the dialog.** A torrent added any other way (the API without `files`,
+Sonarr and Radarr, an RSS feed, a Torznab grab, the browser extension) never waits
+for a choice. It takes every file except those the unwanted extension rules refuse
+(Settings, Post-processing; the rules are global, a category has no rule of its own for
+torrents), and a torrent whose files are all unwanted is refused. The rule applies at
+once to a `.torrent` file and to a magnet link whose file list was looked up in the
+dialog, and when the metadata arrives for any other magnet link; the job's detail then
+shows which files are selected. The rule's action (pause or fail) is about files
+found in an NZB or an archive and does not apply here: a torrent's unwanted files are
+simply not downloaded.
+
 **Restart.** The pieces that are verified are kept in the state folder and written
 at a bounded interval, after the files are fsynced. After a restart (or a crash)
 the job continues from them. When that state is missing or does not fit the files
@@ -535,7 +567,9 @@ level of post-processing is set per category or job. Cancelling or deleting a jo
   `?` wildcards), checked against the file names of a new job's NZB and again
   against everything extracted from its archives. A job with an unwanted file
   is paused with the reason on it, or failed with the code
-  `unwanted_extension`.
+  `unwanted_extension`. The same list also leaves files out of a torrent that comes
+  without a choice of files, and is the preselection of the file tree of a torrent in
+  Add download (see [Torrents](#torrents)).
 - **When no password opens an archive.** Continue (publish the archive as it
   is), pause until you add a password, or fail with the code
   `encrypted_no_password` (the default). A category can choose its own.

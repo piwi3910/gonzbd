@@ -198,4 +198,32 @@ export const svAdd = {
     "{count, plural, one {# delad magnetlänk eller torrentfil utelämnades} other {# delade magnetlänkar eller torrentfiler utelämnades}}: magnetlänkar och torrentfiler stöds inte ännu, bara NZB-filer och länkar.",
   "add.share.empty":
     "Inget i delningen kunde läggas till: gonzbd tar emot NZB-filer samt http- eller https-länkar.",
+  "add.files.loadingFile": "Läser filförteckningen…",
+  "add.files.loadingMagnet":
+    "Väntar på filförteckningen från svärmen. Det kan ta upp till 3 minuter.",
+  "add.files.descriptionWaiting": "Väntar på filförteckningen för en torrent…",
+  "add.files.skip": "Lägg till utan att välja filer",
+  "add.files.skipped":
+    "Inget filval: alla filer tas, utom de som reglerna för oönskade filändelser utesluter.",
+  "add.files.held":
+    "Torrentnätverket ligger nere ({reason}), så filförteckningen kan inte hämtas nu.",
+  "add.files.timeout": "Ingen filförteckning kom från svärmen i tid.",
+  "add.files.failed": "Filförteckningen kunde inte läsas: {error}",
+  "add.files.fallback":
+    "Vid tillägg tas alla filer, utom de som reglerna för oönskade filändelser utesluter.",
+  "add.files.retry": "Försök igen",
+  "add.files.selectAll": "Markera alla",
+  "add.files.selectNone": "Avmarkera alla",
+  "add.files.summary":
+    "{selected} av {total, plural, one {# fil} other {# filer}} markerade · {selectedSize} av {totalSize}",
+  "add.files.none":
+    "Markera minst en fil för att lägga till den här torrenten.",
+  "add.files.unwanted.block":
+    "{count, plural, one {# fil är avmarkerad} other {# filer är avmarkerade}} eftersom filändelsen finns på blockeringslistan ({extensions}): {names}",
+  "add.files.unwanted.allow":
+    "{count, plural, one {# fil är avmarkerad} other {# filer är avmarkerade}} eftersom filändelsen inte finns på tillåtlistan ({extensions}): {names}",
+  "add.files.show": "Visa {name}",
+  "add.files.hide": "Dölj {name}",
+  "add.files.select.aria": "Markera {name}",
+  "add.files.tree.aria": "Filer i {name}",
 } satisfies Record<keyof typeof add, string>;

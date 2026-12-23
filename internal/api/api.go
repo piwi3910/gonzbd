@@ -494,9 +494,10 @@ func (a *API) Routes(mux interface {
 	h("GET /api/v1/history/retention", a.getRetention)
 	h("PUT /api/v1/history/retention", a.putRetention)
 	a.detailRoutes(h)
-	a.torrentRoutes(h) // GONZBD-228
-	a.seedingRoutes(h) // GONZBD-229
-	a.streamRoutes(h)  // GONZBD-205
+	a.torrentRoutes(h)      // GONZBD-228
+	a.torrentFilesRoutes(h) // GONZBD-250
+	a.seedingRoutes(h)      // GONZBD-229
+	a.streamRoutes(h)       // GONZBD-205
 	a.historyRoutes(h)
 	h("GET /api/v1/jobs/{id}/logs", a.jobLogs)
 	h("GET /api/v1/jobs/{id}", a.getJob)

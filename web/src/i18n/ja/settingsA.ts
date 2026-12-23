@@ -112,6 +112,10 @@ export const jaSettingsA = {
   "settings.appearancePane.showResources": "トップバーに CPU とメモリを表示",
   "settings.appearancePane.showResources.hint":
     "広い画面でダウンロード速度の横に表示します。クリックすると診断が開きます",
+  "settings.appearancePane.showTorrentFiles":
+    "トレントの追加時にファイルを選ぶ",
+  "settings.appearancePane.showTorrentFiles.hint":
+    "「ダウンロードを追加」ダイアログに、トレントのファイル（マグネットリンクはメタデータの到着後）を表示します。オフにすると、API 経由の追加と同様に、不要な拡張子のルールで除外されるファイルを除くすべてのファイルを追加します。",
   "settings.appSection.qrTooLong": "アドレスが長すぎて QR コードにできません。",
   "settings.appSection.loadFailed": "プッシュ設定を読み込めませんでした",
   "settings.appSection.pushOn": "この端末のプッシュはオンです",

@@ -113,6 +113,10 @@ export const esSettingsA = {
     "Mostrar CPU y memoria en la barra superior",
   "settings.appearancePane.showResources.hint":
     "Junto a la velocidad de descarga, en pantallas anchas; abre Diagnóstico",
+  "settings.appearancePane.showTorrentFiles":
+    "Elegir los archivos al añadir un torrent",
+  "settings.appearancePane.showTorrentFiles.hint":
+    "El cuadro Añadir descarga muestra los archivos de un torrent, o de un enlace magnet en cuanto llegan sus metadatos. Desactivado, se añaden todos los archivos, salvo los que dejan fuera las reglas de extensiones no deseadas, como hace una adición por la API.",
   "settings.appSection.qrTooLong":
     "La dirección es demasiado larga para un código QR.",
   "settings.appSection.loadFailed":

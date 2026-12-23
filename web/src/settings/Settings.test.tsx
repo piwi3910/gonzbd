@@ -466,6 +466,7 @@ describe("Appearance pane", () => {
         theme: "dark",
         density: "compact",
         show_resources: true,
+        show_torrent_files: true,
       }),
     );
     expect(await screen.findByText("Appearance saved")).toBeTruthy();

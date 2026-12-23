@@ -260,6 +260,8 @@ export interface ItemOptions {
   checksum?: string;
   /** For a torrent: download the pieces in order (GONZBD-228). */
   sequential?: boolean;
+  /** For a torrent: the indexes of the files to download (GONZBD-250); left out takes every file the rules allow. */
+  files?: number[];
   /** The debrid account that fetches a torrent, a magnet link or a hoster link (GONZBD-227). */
   debrid?: string;
 }
@@ -287,6 +289,47 @@ export function submitAll(
   form.append("items", JSON.stringify(items));
   return api<SubmitResult>("/api/v1/jobs", { method: "POST", body: form });
 }
+
+/** One file of a torrent, as POST /api/v1/torrents/preview lists it (GONZBD-250). */
+export interface TorrentPreviewFile {
+  index: number;
+  /** Slash-separated, below the job's folder. */
+  path: string;
+  size: number;
+  /** The unwanted-extension rules would leave this file out. */
+  unwanted: boolean;
+}
+
+export interface TorrentPreview {
+  source: "file" | "magnet";
+  info_hash: string;
+  name: string;
+  total: number;
+  files: TorrentPreviewFile[];
+  /** The rules that marked files unwanted; absent when none is on. */
+  rules?: { mode: "block" | "allow"; extensions: string[] };
+}
+
+/**
+ * The file list of a torrent, read by the server before a job exists. A magnet link waits for its metadata
+ * from the swarm, up to three minutes; the signal stops the wait and lets the swarm go.
+ */
+export const previewTorrent = (s: Source, signal?: AbortSignal) =>
+  api<TorrentPreview>("/api/v1/torrents/preview", {
+    method: "POST",
+    body: sourceForm([s]),
+    signal,
+  });
+
+/** What the dialog knows of the files of one torrent. */
+export type FilesState =
+  | { state: "idle" }
+  | { state: "loading"; magnet: boolean }
+  /** The tree; selected are the file indexes that will be downloaded. */
+  | { state: "ready"; preview: TorrentPreview; selected: number[] }
+  | { state: "failed"; message: string; down: boolean; refused: boolean }
+  /** The person went on without the list: the server takes every file the rules allow. */
+  | { state: "skipped" };
 
 /** "412 KB" style size of a file. */
 export const sizeOf = (bytes: number) => formatBytes(bytes);

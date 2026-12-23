@@ -74,8 +74,12 @@ type Prefs struct {
 	TimeRange string `json:"time_range"`
 	// ShowResources shows gonzbd's CPU and memory next to the speed in the top
 	// bar. Display only; on unless the user turns it off.
-	ShowResources bool      `json:"show_resources"`
-	Dashboard     Dashboard `json:"dashboard"`
+	ShowResources bool `json:"show_resources"`
+	// ShowTorrentFiles shows the file tree of a torrent in the Add download dialog, so the files can
+	// be chosen (GONZBD-250). Off takes every file, minus those the unwanted-extension rules refuse,
+	// the way an add through the API does. On unless the user turns it off.
+	ShowTorrentFiles bool      `json:"show_torrent_files"`
+	Dashboard        Dashboard `json:"dashboard"`
 }
 
 // DefaultCards is the layout of the Customize artboard.
@@ -95,7 +99,7 @@ func DefaultCards() []Card {
 // Defaults are the preferences of a user who saved none.
 func Defaults() Prefs {
 	return Prefs{
-		Theme: "system", Density: "comfortable", SpeedUnits: "bits", Language: LanguageAuto, TimeRange: "1h", ShowResources: true,
+		Theme: "system", Density: "comfortable", SpeedUnits: "bits", Language: LanguageAuto, TimeRange: "1h", ShowResources: true, ShowTorrentFiles: true,
 		Dashboard: Dashboard{Cards: DefaultCards()},
 	}
 }
@@ -108,8 +112,9 @@ type Patch struct {
 	Language   *string `json:"language"`
 	TimeRange  *string `json:"time_range"`
 	// ShowResources is a pointer so that false is a change and a missing field is not.
-	ShowResources *bool `json:"show_resources"`
-	Dashboard     *struct {
+	ShowResources    *bool `json:"show_resources"`
+	ShowTorrentFiles *bool `json:"show_torrent_files"`
+	Dashboard        *struct {
 		Cards *[]Card `json:"cards"`
 	} `json:"dashboard"`
 }
@@ -160,6 +165,9 @@ func (p Prefs) Apply(d Patch) (Prefs, error) {
 	}
 	if d.ShowResources != nil {
 		p.ShowResources = *d.ShowResources
+	}
+	if d.ShowTorrentFiles != nil {
+		p.ShowTorrentFiles = *d.ShowTorrentFiles
 	}
 	if d.Dashboard != nil && d.Dashboard.Cards != nil {
 		cards := *d.Dashboard.Cards

@@ -176,4 +176,30 @@ export const zhCNAdd = {
     "{count, plural, other {# 个分享的磁力链接或种子文件已被忽略}}：暂不支持磁力链接和种子文件，仅支持 NZB 文件和链接。",
   "add.share.empty":
     "无法添加分享中的任何内容：gonzbd 只接受 NZB 文件以及 http 或 https 链接。",
+  "add.files.loadingFile": "正在读取文件列表…",
+  "add.files.loadingMagnet":
+    "正在等待来自种子群的文件列表。最多可能需要 3 分钟。",
+  "add.files.descriptionWaiting": "正在等待种子的文件列表…",
+  "add.files.skip": "不选择文件，直接添加",
+  "add.files.skipped":
+    "未选择文件：将下载全部文件，但不含被“不需要的扩展名”规则排除的文件。",
+  "add.files.held": "种子网络已中断（{reason}），因此现在无法获取文件列表。",
+  "add.files.timeout": "种子群未在规定时间内返回文件列表。",
+  "add.files.failed": "无法读取文件列表：{error}",
+  "add.files.fallback":
+    "添加时将下载全部文件，但不含被“不需要的扩展名”规则排除的文件。",
+  "add.files.retry": "重试",
+  "add.files.selectAll": "全选",
+  "add.files.selectNone": "全不选",
+  "add.files.summary":
+    "已选 {selected} / {total, plural, other {# 个文件}} · {selectedSize} / {totalSize}",
+  "add.files.none": "请至少选择一个文件才能添加此种子。",
+  "add.files.unwanted.block":
+    "{count, plural, other {# 个文件}}未被选中，因为其扩展名在屏蔽列表中（{extensions}）：{names}",
+  "add.files.unwanted.allow":
+    "{count, plural, other {# 个文件}}未被选中，因为其扩展名不在允许列表中（{extensions}）：{names}",
+  "add.files.show": "展开 {name}",
+  "add.files.hide": "收起 {name}",
+  "add.files.select.aria": "选择 {name}",
+  "add.files.tree.aria": "{name} 的文件",
 } satisfies Record<keyof typeof add, string>;

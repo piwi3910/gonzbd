@@ -234,6 +234,20 @@ func checkComponent(c string) error {
 	return nil
 }
 
+// Wanted splits the files of a torrent by unwanted, a test of a file's path: the indexes of the files
+// that are wanted (the selection a job is made with), and the files that were left out. Nothing is
+// decided here about a torrent whose files are all unwanted: the caller says that in its own words.
+func Wanted(files []File, unwanted func(path string) bool) (selected []int, skipped []File) {
+	for _, f := range files {
+		if unwanted != nil && unwanted(f.Path) {
+			skipped = append(skipped, f)
+			continue
+		}
+		selected = append(selected, f.Index)
+	}
+	return selected, skipped
+}
+
 // CleanSelection returns the selection sorted and without duplicates; it refuses a negative index.
 func CleanSelection(sel []int) ([]int, error) {
 	seen := map[int]bool{}

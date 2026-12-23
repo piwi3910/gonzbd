@@ -81,6 +81,7 @@ import (
 	"github.com/piwi3910/gonzbd/internal/torrentnet"
 	"github.com/piwi3910/gonzbd/internal/tuning"
 	"github.com/piwi3910/gonzbd/internal/unimported"
+	"github.com/piwi3910/gonzbd/internal/unwanted"
 	"github.com/piwi3910/gonzbd/internal/update"
 	"github.com/piwi3910/gonzbd/internal/worker"
 )
@@ -654,6 +655,14 @@ func start(ctx context.Context, cfg config.Config, st *store.Store, srv *httpser
 			return n.PortMapping
 		},
 		Path: torrentPath,
+		// GONZBD-250: a magnet link added without a choice of files takes every file the unwanted-extension rules do not refuse.
+		Unwanted: func(ctx context.Context) func(string) bool {
+			r, err := sets.Unwanted(ctx)
+			if err != nil || !r.Active() {
+				return nil
+			}
+			return r.UnwantedListed
+		},
 		OnPath: func(down bool, why string) {
 			if down {
 				actv.svc.Note(ctx, activity.Event{Type: "torrent.path_down", Source: activity.SourceSettings, Level: activity.LevelWarn,
@@ -944,6 +953,10 @@ func start(ctx context.Context, cfg config.Config, st *store.Store, srv *httpser
 		DebridAccounts: debridMgr.Accounts(),    // GONZBD-227
 		Remote:         remoteSources,           // GONZBD-226: pasted remote addresses map onto saved sources
 		Torrents:       true,                    // GONZBD-228
+		// GONZBD-250: a torrent that comes without a choice of files leaves out what the unwanted-extension
+		// rules refuse, and a magnet link whose list was fetched in the add dialog is not fetched again.
+		UnwantedRules: func(ctx context.Context) unwanted.Rules { r, _ := sets.Unwanted(ctx); return r },
+		TorrentMeta:   torrentDL.CachedMetadata,
 		OnStored: func(j job.Job) {
 			if checkOnIntake != nil {
 				checkOnIntake(j)

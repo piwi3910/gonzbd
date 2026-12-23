@@ -41,6 +41,7 @@ import (
 	"github.com/piwi3910/gonzbd/internal/owner"
 	"github.com/piwi3910/gonzbd/internal/storage"
 	"github.com/piwi3910/gonzbd/internal/torrentmeta"
+	"github.com/piwi3910/gonzbd/internal/unwanted"
 )
 
 // Submission is one request to add a download. Exactly one of NZB (the NZB
@@ -239,6 +240,12 @@ type Options struct {
 	Torrents bool
 	// TorrentLimits bound the files and the size of a torrent; zero takes the defaults.
 	TorrentLimits torrentmeta.Limits
+	// UnwantedRules returns the unwanted-extension rules (GONZBD-176). A torrent that comes without a
+	// choice of files does not take the files they refuse (GONZBD-250). Nil takes every file.
+	UnwantedRules func(context.Context) unwanted.Rules
+	// TorrentMeta returns the metainfo that was fetched for a magnet link before it was submitted
+	// (info hash in lower-case hex), so the job needs no second fetch from the swarm. Nil has none.
+	TorrentMeta func(infoHash string) ([]byte, bool)
 }
 
 // Service turns submissions into jobs.

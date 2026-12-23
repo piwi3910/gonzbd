@@ -111,6 +111,10 @@ export const svSettingsA = {
     "Visa CPU och minne i det övre fältet",
   "settings.appearancePane.showResources.hint":
     "Bredvid nedladdningshastigheten, på breda skärmar; öppnar Diagnostik",
+  "settings.appearancePane.showTorrentFiles":
+    "Välj filer när en torrent läggs till",
+  "settings.appearancePane.showTorrentFiles.hint":
+    "Dialogrutan Lägg till nedladdning visar filerna i en torrent, eller i en magnetlänk så snart dess metadata har kommit. Av: alla filer läggs till, utom de som reglerna för oönskade filändelser utesluter, som vid tillägg via API:t.",
   "settings.appSection.qrTooLong": "Adressen är för lång för en QR-kod.",
   "settings.appSection.loadFailed":
     "Det gick inte att läsa in push-inställningarna",

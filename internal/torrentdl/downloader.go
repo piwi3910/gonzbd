@@ -71,6 +71,9 @@ type Options struct {
 	MetadataTimeout time.Duration
 	// Limits bound the files and the size of a torrent.
 	Limits torrentmeta.Limits
+	// Unwanted, when set, returns the test of the unwanted-extension rules: a job that names no files
+	// takes every file the test does not refuse (GONZBD-250). Nil takes every file.
+	Unwanted func(ctx context.Context) func(path string) bool
 	// Client, when set, adjusts the library's configuration before the client is made (a seam for
 	// tests, and for GONZBD-229 and GONZBD-230).
 	Client func(*torrent.ClientConfig)
@@ -167,7 +170,8 @@ type Downloader struct {
 	sess     *session
 	down, up *rate.Limiter // the limits of every torrent together
 	live     map[string]*run
-	pathDown string // why the path is down, "" while it is up or not known to be down
+	meta     metaCache // file lists fetched before a job exists (GONZBD-250)
+	pathDown string    // why the path is down, "" while it is up or not known to be down
 	pathAt   time.Time
 	watching bool
 	watchCtx context.Context
@@ -185,7 +189,9 @@ func New(o Options) *Downloader {
 	if o.PollInterval <= 0 {
 		o.PollInterval = 2 * time.Second
 	}
-	return &Downloader{o: o, log: o.Logger, live: map[string]*run{}}
+	d := &Downloader{o: o, log: o.Logger, live: map[string]*run{}}
+	d.meta.init()
+	return d
 }
 
 // Bytes is the number of bytes this downloader has received since it started: the counter the

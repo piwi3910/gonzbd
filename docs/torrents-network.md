@@ -13,6 +13,12 @@ settings are in Settings, Downloads, "Torrent network".
 - **Trackers** see the same address, plus the info hash of the torrent, the
   listening port and the client name (`gonzbd`). A magnet link or `.torrent` file
   can carry a passkey that ties your account at a private tracker to the address.
+- **The file list of a magnet link** that you add through **Add download** is fetched
+  before the job exists, so you can choose its files. That lookup is traffic like a
+  download, to the trackers and peers (and the DHT) the magnet link names, with the same
+  address, route and kill switch: with the path down nothing is sent, and the lookup asks
+  for the file list only, never for a piece of any file. It ends as soon as the list is
+  there, after 3 minutes, or when you close the dialog.
 - **The DHT**, when it is on, publishes your address as a peer of the torrent.
 - While a torrent downloads, gonzbd also **uploads** the pieces it already has to
   other peers; that is how the protocol works. You share data while you download.

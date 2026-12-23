@@ -113,6 +113,10 @@ export const plSettingsA = {
     "Pokazuj CPU i pamięć na górnym pasku",
   "settings.appearancePane.showResources.hint":
     "Obok prędkości pobierania, na szerokich ekranach; otwiera Diagnostykę",
+  "settings.appearancePane.showTorrentFiles":
+    "Wybieraj pliki przy dodawaniu torrenta",
+  "settings.appearancePane.showTorrentFiles.hint":
+    "Okno Dodaj pobieranie pokazuje pliki torrenta lub linku magnet, gdy tylko nadejdą jego metadane. Po wyłączeniu dodawane są wszystkie pliki z wyjątkiem tych, które pomijają reguły niechcianych rozszerzeń, tak jak przy dodawaniu przez API.",
   "settings.appSection.qrTooLong": "Adres jest za długi na kod QR.",
   "settings.appSection.loadFailed": "Nie udało się załadować ustawień push",
   "settings.appSection.pushOn": "Push jest włączony na tym urządzeniu",

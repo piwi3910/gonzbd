@@ -111,6 +111,10 @@ export const ptBRSettingsA = {
     "Mostrar CPU e memória na barra superior",
   "settings.appearancePane.showResources.hint":
     "Ao lado da velocidade de download, em telas largas; abre os Diagnósticos",
+  "settings.appearancePane.showTorrentFiles":
+    "Escolher os arquivos ao adicionar um torrent",
+  "settings.appearancePane.showTorrentFiles.hint":
+    "A janela Adicionar download mostra os arquivos de um torrent, ou de um link magnet assim que seus metadados chegam. Desativado, todos os arquivos são adicionados, exceto os que as regras de extensões indesejadas deixam de fora, como faz uma adição pela API.",
   "settings.appSection.qrTooLong": "O endereço é longo demais para um QR code.",
   "settings.appSection.loadFailed":
     "Não foi possível carregar as configurações de push",

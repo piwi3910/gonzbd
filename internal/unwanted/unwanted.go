@@ -142,14 +142,21 @@ func (r Rules) Unwanted(name string) bool {
 // extraction.
 func (r Rules) FirstInNZB(names []string) (string, bool) {
 	for _, n := range names {
-		if n == "" || isPar2(n) || (r.Mode == ModeAllow && isArchiveVolume(n)) {
-			continue
-		}
-		if r.Unwanted(n) {
+		if r.UnwantedListed(n) {
 			return n, true
 		}
 	}
 	return "", false
+}
+
+// UnwantedListed reports whether a file named in a list of files that is not yet unpacked (an NZB's
+// file list, a torrent's) is unwanted: PAR2 files never are, and with an allow list neither are
+// archive volumes.
+func (r Rules) UnwantedListed(name string) bool {
+	if name == "" || isPar2(name) || (r.Mode == ModeAllow && isArchiveVolume(name)) {
+		return false
+	}
+	return r.Unwanted(name)
 }
 
 // First returns the first name of extracted files that is unwanted.

@@ -114,6 +114,10 @@ export const itSettingsA = {
     "Mostra CPU e memoria nella barra superiore",
   "settings.appearancePane.showResources.hint":
     "Accanto alla velocità di download, sugli schermi larghi; apre Diagnostica",
+  "settings.appearancePane.showTorrentFiles":
+    "Scegli i file quando aggiungi un torrent",
+  "settings.appearancePane.showTorrentFiles.hint":
+    "La finestra Aggiungi download mostra i file di un torrent, o di un link magnet appena arrivano i suoi metadati. Disattivato, vengono aggiunti tutti i file, tranne quelli esclusi dalle regole sulle estensioni indesiderate, come fa un'aggiunta tramite l'API.",
   "settings.appSection.qrTooLong":
     "L’indirizzo è troppo lungo per un codice QR.",
   "settings.appSection.loadFailed": "Impossibile caricare le impostazioni push",

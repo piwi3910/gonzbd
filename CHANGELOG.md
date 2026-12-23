@@ -20,6 +20,19 @@ All notable changes to gonzbd are recorded here. The format follows
   global limit) and a new action `alt_speed`. New: `GET`/`PUT /api/v1/settings/speed-limits` and `speed`
   on `GET /api/v1/status`. The SABnzbd API gets `mode=speedlimit` and `speedlimit`, `speedlimit_abs` in
   the queue; they set and report the Usenet limit only, never the global one or another protocol's.
+- Choose a torrent's files when adding it (GONZBD-250). **Add download** shows the file tree of a
+  `.torrent` file at once, and of a magnet link once its metadata arrives from the swarm (with a
+  wait indicator, a 3 minute timeout and a way to add without choosing): folders that fold, a box
+  per file and folder, sizes, the selected size against the total, select all and none. The file
+  list comes from `POST /api/v1/torrents/preview`; for a magnet link it goes through the torrent
+  client on the configured network path, is held while the kill switch has the path down, requests
+  no piece of any file, and lets the swarm go when the metadata is there, on timeout or on cancel.
+  The metadata is kept for 15 minutes so the job does not fetch it again. The files whose
+  extension the unwanted extension rules refuse are unselected and the row says which and why.
+  Torrents added without a choice (the API, Sonarr and Radarr, feeds, Torznab grabs, or with the
+  new per-user preference `show_torrent_files` off) take every file except the unwanted
+  extensions, and are refused when all of their files are unwanted.
+
 - Torznab indexers and torrent RSS feeds (GONZBD-232). An indexer has a type, Newznab or
   Torznab; a Torznab indexer is searched like a Newznab one (caps, `search`, `tvsearch`,
   `movie`, categories, the key sealed) and returns torrents with their seeders, peers, info

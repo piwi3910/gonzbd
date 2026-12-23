@@ -29,6 +29,7 @@ import type { Incoming } from "../shell/incoming.ts";
 import {
   checkDuplicates,
   checkHealth,
+  previewTorrent,
   dupBadge,
   detectKind,
   asNzbLink,
@@ -52,6 +53,7 @@ import {
   type CheckItem,
   type Detected,
   type DupAction,
+  type FilesState,
   type HealthItem,
   type ItemOptions,
   type LinkListResult,
@@ -61,6 +63,8 @@ import { LinkResults } from "./LinkResults.tsx";
 import { ForecastBadge, ForecastReasons } from "../forecast/ForecastView.tsx";
 import "./add.css";
 import { PathInput } from "../ui/PathInput.tsx";
+import { usePrefs } from "../prefs/prefs.tsx";
+import { TorrentFiles } from "./TorrentFiles.tsx";
 import { rich } from "../dashboard/rich.tsx";
 
 type Tab = "upload" | "url" | "paste" | "links" | "remote";
@@ -94,6 +98,8 @@ interface Entry {
   debrid: boolean | null;
   /** For a torrent downloaded by gonzbd: fetch the pieces in order (GONZBD-228). */
   sequential: boolean;
+  /** The file list of a torrent and the files chosen from it (GONZBD-250). */
+  files: FilesState;
 }
 
 let nextId = 1;
@@ -106,6 +112,32 @@ const describe = (e: unknown) =>
     : e instanceof Error
       ? e.message
       : t("common.somethingWentWrong");
+
+/** Why the file list of a torrent could not be had, in the words of the dialog. */
+function filesFailure(err: unknown): FilesState {
+  if (err instanceof ApiError && err.status === 503)
+    return {
+      state: "failed",
+      down: true,
+      refused: false,
+      message: t("add.files.held", { reason: err.detail || err.message }),
+    };
+  if (err instanceof ApiError && err.status === 504)
+    return {
+      state: "failed",
+      down: false,
+      refused: false,
+      message: t("add.files.timeout"),
+    };
+  return {
+    state: "failed",
+    down: false,
+    // The server read the torrent and refused it: adding it would be refused as well.
+    refused:
+      err instanceof ApiError && (err.status === 400 || err.status === 422),
+    message: t("add.files.failed", { error: describe(err) }),
+  };
+}
 
 /** A URL as shown in a row: no query string, which may hold the indexer key. */
 function urlLabel(u: string): string {
@@ -164,6 +196,8 @@ export function AddNzb({
   /** The duplicate action of each category ("" is the default), from the last check. */
   const [dupActions, setDupActions] = useState<Record<string, DupAction>>({});
   const [accounts, setAccounts] = useState<DebridAccount[]>([]);
+  /** The categories and the debrid accounts have answered, so where a torrent goes is known. */
+  const [routed, setRouted] = useState({ categories: false, accounts: false });
   /** The debrid account of every entry sent to debrid; "" goes by the category's setting. */
   const [debridAccount, setDebridAccount] = useState("");
   const [category, setCategory] = useState("");
@@ -199,11 +233,25 @@ export function AddNzb({
   const input = useRef<HTMLInputElement>(null);
   // Health checks of the files still running; they stop with the dialog.
   const healthAbort = useRef<AbortController | null>(null);
+  // The file lists of torrents still being asked for; they stop with the dialog or when a row goes.
+  const lookups = useRef(new Map<number, AbortController>());
+  const stopLookup = useCallback((id: number) => {
+    lookups.current.get(id)?.abort();
+    lookups.current.delete(id);
+  }, []);
   useEffect(() => {
     if (open) return;
     healthAbort.current?.abort();
     healthAbort.current = null;
-  }, [open]);
+    for (const id of [...lookups.current.keys()]) stopLookup(id);
+  }, [open, stopLookup]);
+  useEffect(
+    () => () => {
+      for (const ctl of lookups.current.values()) ctl.abort();
+    },
+    [],
+  );
+  const { prefs, loaded: prefsLoaded } = usePrefs();
   useEffect(() => () => healthAbort.current?.abort(), []);
   useEffect(() => {
     if (open) return;
@@ -240,20 +288,22 @@ export function AddNzb({
 
   useEffect(() => {
     // Without the categories endpoint the form still works with the default.
-    fetchCategories().then(
-      (c) => setCategories(c ?? []),
-      () => undefined,
-    );
+    fetchCategories()
+      .then(
+        (c) => setCategories(c ?? []),
+        () => undefined,
+      )
+      .finally(() => setRouted((r) => ({ ...r, categories: true })));
   }, []);
 
   useEffect(() => {
     // Without the debrid endpoint (or without an account) the form has no debrid choice.
-    api<{ accounts?: DebridAccount[] }>(
-      "/api/v1/settings/debrid-accounts",
-    ).then(
-      (r) => setAccounts(r.accounts ?? []),
-      () => undefined,
-    );
+    api<{ accounts?: DebridAccount[] }>("/api/v1/settings/debrid-accounts")
+      .then(
+        (r) => setAccounts(r.accounts ?? []),
+        () => undefined,
+      )
+      .finally(() => setRouted((r) => ({ ...r, accounts: true })));
   }, []);
 
   const patch = useCallback(
@@ -293,6 +343,7 @@ export function AddNzb({
           checksum: "",
           debrid: null,
           sequential: false,
+          files: { state: "idle" },
           checkError: "",
           health: null,
           cat: "",
@@ -552,15 +603,71 @@ export function AddNzb({
     debridAccount || routeOf(effCategory(e)) || accounts[0]?.id || "";
   const usable = (e: Entry) =>
     debridOn(e) ? accountOf(e) !== "" : e.kind.supported;
+  // A torrent whose file list is shown and has no file chosen cannot be added (GONZBD-250).
+  const noFiles = (e: Entry) =>
+    isTorrent(e) &&
+    !debridOn(e) &&
+    e.files.state === "ready" &&
+    e.files.selected.length === 0;
   const sendable = (e: Entry) =>
     usable(e) &&
+    !noFiles(e) &&
     (debridOn(e) ||
       (!e.checking && !e.check?.error && (!duplicates(e) || e.force)));
+
+  // The file tree of a torrent (GONZBD-250): asked for once the row is in the list, unless the user turned
+  // the choice off, and not for a torrent that goes to debrid (that would show the server's address to the swarm).
+  const wantFiles = (e: Entry) =>
+    prefsLoaded &&
+    routed.categories &&
+    routed.accounts &&
+    prefs.show_torrent_files &&
+    isTorrent(e) &&
+    usable(e) &&
+    !debridOn(e);
+  useEffect(() => {
+    for (const e of entries) {
+      const want = wantFiles(e);
+      if (want && e.files.state === "idle") {
+        const ctl = new AbortController();
+        lookups.current.set(e.id, ctl);
+        patch(e.id, {
+          files: {
+            state: "loading",
+            magnet: e.source.kind === "url" && /^magnet:/i.test(e.source.url),
+          },
+        });
+        previewTorrent(e.source, ctl.signal).then(
+          (p) => {
+            lookups.current.delete(e.id);
+            patch(e.id, {
+              files: {
+                state: "ready",
+                preview: p,
+                selected: p.files
+                  .filter((f) => !f.unwanted)
+                  .map((f) => f.index),
+              },
+            });
+          },
+          (err: unknown) => {
+            if (ctl.signal.aborted) return;
+            lookups.current.delete(e.id);
+            patch(e.id, { files: filesFailure(err) });
+          },
+        );
+      } else if (!want && e.files.state === "loading") {
+        stopLookup(e.id);
+        patch(e.id, { files: { state: "idle" } });
+      }
+    }
+  });
 
   const dups = entries.filter((e) => duplicates(e) && !e.force);
   const forced = entries.filter((e) => duplicates(e) && e.force);
   const toSend = entries.filter(sendable);
   const checking = entries.some((e) => e.checking);
+  const listing = entries.some((e) => e.files.state === "loading");
   const unsupported = entries.filter((e) => !usable(e));
   const totalBytes = entries.reduce(
     (n, e) =>
@@ -591,6 +698,7 @@ export function AddNzb({
   const fileDescription = (() => {
     if (entries.length === 0) return t("add.dialog.descriptionEmpty");
     if (checking) return t("add.dialog.checking");
+    if (listing) return t("add.files.descriptionWaiting");
     const n = entries.filter((e) => usable(e) && !e.check?.error).length;
     return t("add.dialog.ready", { count: n, size: formatBytes(totalBytes) });
   })();
@@ -620,6 +728,7 @@ export function AddNzb({
         it.debrid = accountOf(e);
       } else if (isTorrent(e)) {
         if (e.sequential) it.sequential = true;
+        if (e.files.state === "ready") it.files = e.files.selected;
       } else if (e.kind.kind === "http") {
         it.kind = "http";
         // A Metalink brings its own hashes.
@@ -876,7 +985,7 @@ export function AddNzb({
                 busy ||
                 (linkMode
                   ? links.length === 0 || linksOver
-                  : checking || toSend.length === 0)
+                  : checking || listing || toSend.length === 0)
               }
               onClick={() =>
                 void (linkMode ? submitLinkList(true) : submit(true))
@@ -890,7 +999,7 @@ export function AddNzb({
                 busy ||
                 (linkMode
                   ? links.length === 0 || linksOver
-                  : checking || toSend.length === 0)
+                  : checking || listing || toSend.length === 0)
               }
               onClick={() =>
                 void (linkMode ? submitLinkList(false) : submit(false))
@@ -1021,6 +1130,25 @@ export function AddNzb({
                       }
                     />
                   </span>
+                )}
+                {isTorrent(e) && !debridOn(e) && (
+                  <TorrentFiles
+                    label={e.label}
+                    files={e.files}
+                    onSelect={(selected) =>
+                      patch(e.id, {
+                        files:
+                          e.files.state === "ready"
+                            ? { ...e.files, selected }
+                            : e.files,
+                      })
+                    }
+                    onSkip={() => {
+                      stopLookup(e.id);
+                      patch(e.id, { files: { state: "skipped" } });
+                    }}
+                    onRetry={() => patch(e.id, { files: { state: "idle" } })}
+                  />
                 )}
                 {canDebrid(e) && (
                   <span className="gz-add-web">
@@ -1174,9 +1302,10 @@ export function AddNzb({
                 icon="x"
                 label={t("add.row.remove.aria", { name: e.label })}
                 disabled={busy}
-                onClick={() =>
-                  setEntries((es) => es.filter((x) => x.id !== e.id))
-                }
+                onClick={() => {
+                  stopLookup(e.id);
+                  setEntries((es) => es.filter((x) => x.id !== e.id));
+                }}
               />
             </li>
           ))}

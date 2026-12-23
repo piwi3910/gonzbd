@@ -109,6 +109,7 @@ export function createPrefsMock() {
     language: "auto",
     time_range: "1h",
     show_resources: true,
+    show_torrent_files: true,
     dashboard: { cards: defaultCards },
   };
   let done = ["account"];

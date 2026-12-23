@@ -221,6 +221,9 @@ func (r *run) setup(ctx context.Context) error {
 	if err := checkSelection(r.src.Selected, &sum); err != nil {
 		return err
 	}
+	if err := r.applyUnwanted(ctx, &sum); err != nil {
+		return err
+	}
 	files := r.t.Files()
 	sel := map[int]bool{}
 	for _, f := range sum.Files {
@@ -282,6 +285,35 @@ func (r *run) setup(ctx context.Context) error {
 	if err := r.d.o.Jobs.SetBytes(ctx, r.req.JobID, total); err != nil && ctx.Err() == nil {
 		r.d.log.Warn("torrentdl: recording the size", "job", r.req.JobID, "err", err)
 	}
+	return nil
+}
+
+// applyUnwanted narrows a job that names no files to the files the unwanted-extension rules do not
+// refuse, and records the choice, so a restart and the job's detail see the same files. A job that
+// names its files is left as it is: the person who chose them has decided.
+func (r *run) applyUnwanted(ctx context.Context, sum *torrentmeta.Summary) error {
+	if r.src.Selected != nil || r.d.o.Unwanted == nil {
+		return nil
+	}
+	test := r.d.o.Unwanted(ctx)
+	if test == nil {
+		return nil
+	}
+	sel, skipped := torrentmeta.Wanted(sum.Files, test)
+	if len(skipped) == 0 {
+		return nil
+	}
+	if len(sel) == 0 {
+		return fail("every file of the torrent is unwanted by the file extension rules")
+	}
+	if err := r.d.o.Jobs.SetTorrentSelected(ctx, r.req.JobID, sel); err != nil {
+		if ctx.Err() != nil {
+			return ctx.Err()
+		}
+		return fail("cannot record the files chosen: %s", err)
+	}
+	r.src.Selected = sel
+	r.d.log.Info("torrentdl: files left out by the unwanted-extension rules", "job", r.req.JobID, "files", len(skipped))
 	return nil
 }
 

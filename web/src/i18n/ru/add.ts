@@ -202,4 +202,31 @@ export const ruAdd = {
     "{count, plural, one {Передана # magnet-ссылка или torrent-файл — они пропущены} few {Переданы # magnet-ссылки или torrent-файла — они пропущены} many {Передано # magnet-ссылок или torrent-файлов — они пропущены} other {Передано # magnet-ссылки или torrent-файла — они пропущены}}: magnet-ссылки и torrent-файлы пока не поддерживаются, только файлы и ссылки NZB.",
   "add.share.empty":
     "Из переданного нечего добавить: gonzbd принимает файлы NZB и ссылки http или https.",
+  "add.files.loadingFile": "Чтение списка файлов…",
+  "add.files.loadingMagnet":
+    "Ожидание списка файлов от роя. Это может занять до 3 минут.",
+  "add.files.descriptionWaiting": "Ожидание списка файлов торрента…",
+  "add.files.skip": "Добавить без выбора файлов",
+  "add.files.skipped":
+    "Файлы не выбираются: берутся все, кроме тех, которые исключают правила нежелательных расширений.",
+  "add.files.held":
+    "Сеть торрентов недоступна ({reason}), поэтому список файлов сейчас получить нельзя.",
+  "add.files.timeout": "Список файлов от роя не пришёл вовремя.",
+  "add.files.failed": "Не удалось прочитать список файлов: {error}",
+  "add.files.fallback":
+    "При добавлении берутся все файлы, кроме тех, которые исключают правила нежелательных расширений.",
+  "add.files.retry": "Повторить",
+  "add.files.selectAll": "Выбрать все",
+  "add.files.selectNone": "Снять выбор",
+  "add.files.summary":
+    "Выбрано {selected} из {total, plural, one {# файла} few {# файлов} many {# файлов} other {# файла}} · {selectedSize} из {totalSize}",
+  "add.files.none": "Выберите хотя бы один файл, чтобы добавить этот торрент.",
+  "add.files.unwanted.block":
+    "{count, plural, one {# файл не выбран} few {# файла не выбраны} many {# файлов не выбрано} other {# файла не выбрано}}, так как расширение есть в списке блокировки ({extensions}): {names}",
+  "add.files.unwanted.allow":
+    "{count, plural, one {# файл не выбран} few {# файла не выбраны} many {# файлов не выбрано} other {# файла не выбрано}}, так как расширения нет в списке разрешённых ({extensions}): {names}",
+  "add.files.show": "Показать {name}",
+  "add.files.hide": "Скрыть {name}",
+  "add.files.select.aria": "Выбрать {name}",
+  "add.files.tree.aria": "Файлы {name}",
 } satisfies Record<keyof typeof add, string>;
