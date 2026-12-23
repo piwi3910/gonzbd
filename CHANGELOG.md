@@ -6,6 +6,10 @@ All notable changes to gonzbd are recorded here. The format follows
 
 ## [Unreleased]
 
+### Changed
+
+- The language picker no longer labels languages "machine draft", and the `reviewed` flag of `LANGUAGES` is gone: every language is listed by its own name.
+
 ## [0.18.0] - 2026-12-23
 
 ### Added

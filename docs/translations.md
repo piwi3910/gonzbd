@@ -1,29 +1,28 @@
 # Translations of the interface
 
 The interface is written in English and translated through message
-catalogues (GONZBD-192). English is the source. Dutch (`nl`) is reviewed; eleven
-more languages (GONZBD-216) are **machine drafts**: translated by AI, complete
-in every key, and not yet reviewed by a native speaker. The catalogues are kept
+catalogues (GONZBD-192). English is the source; Dutch (`nl`) and eleven more languages (GONZBD-216)
+are translated in every key. The catalogues are kept
 in this repository with a small sync script and no external service
 (GONZBD-217; there is no Weblate): a translation is a pull request. This page
 is a guide plus reference: it says how the pieces fit, how keys are named, how
-to translate and review, and how to add a language.
+to translate, and how to add a language.
 
-| Code    | Language           | Status        |
-| ------- | ------------------ | ------------- |
-| `en`    | English            | source        |
-| `nl`    | Nederlands         | reviewed      |
-| `de`    | Deutsch            | machine draft |
-| `fr`    | Français           | machine draft |
-| `es`    | Español            | machine draft |
-| `it`    | Italiano           | machine draft |
-| `pt-BR` | Português (Brasil) | machine draft |
-| `pl`    | Polski             | machine draft |
-| `sv`    | Svenska            | machine draft |
-| `cs`    | Čeština            | machine draft |
-| `zh-CN` | 简体中文           | machine draft |
-| `ja`    | 日本語             | machine draft |
-| `ru`    | Русский            | machine draft |
+| Code    | Language           |
+| ------- | ------------------ |
+| `en`    | English            |
+| `nl`    | Nederlands         |
+| `de`    | Deutsch            |
+| `fr`    | Français           |
+| `es`    | Español            |
+| `it`    | Italiano           |
+| `pt-BR` | Português (Brasil) |
+| `pl`    | Polski             |
+| `sv`    | Svenska            |
+| `cs`    | Čeština            |
+| `zh-CN` | 简体中文           |
+| `ja`    | 日本語             |
+| `ru`    | Русский            |
 
 ## How it works
 
@@ -198,17 +197,13 @@ Developers adding a key write it in `web/src/i18n/en/` and run
 `npm run i18n -- export`; the sync adds it everywhere, so `tsc` stays green and
 the translators see what is new.
 
-### How review works
+### Improving a translation
 
-Every added language is a **machine draft**: the picker in Settings, General
-shows "Deutsch (machine draft)" until a reviewer approves it. A native speaker
-reviews the language against the glossary of its terms (the Dutch one is
-below) and the screens, fixes what reads wrong in a pull request, and in the
-same or a following pull request flips `reviewed: false` to `reviewed: true`
-for the language in `LANGUAGES` (`web/src/i18n/index.ts`). That pull request is
-the approval: the reviewer is named in it, and the label disappears. A
-language with keys in `untranslated.json` cannot be marked reviewed (the
-catalogue test fails). Nothing unreviewed is shown as reviewed.
+A speaker of the language fixes what reads wrong in a pull request, using the
+glossary of its terms ([Translation glossaries](translation-glossaries.md); the
+Dutch one is below) so a term stays the same everywhere. A language with keys in
+`untranslated.json` still shows those texts in English until they are
+translated.
 
 ### Fonts
 
@@ -238,12 +233,11 @@ page wider than the screen or a request to another host.
    are; translate the text around them, and write the plural categories your
    language has (`Intl.PluralRules(code).resolvedOptions().pluralCategories`).
 3. Register it in `web/src/i18n/index.ts`: add a line to `LANGUAGES` (the name
-   in the language itself, "Deutsch", and `reviewed: false`) and a loader to
+   in the language itself, "Deutsch") and a loader to
    `LOADERS`. If the browser's tags need mapping beyond the primary subtag,
    extend `languageOfTag`. For a script that needs its own font, add a
    `:root:lang(xx)` rule to `web/src/ds/tokens.css`.
-4. Add the language's "machine draft" label (`settings.general.language.machineDraft`)
-   with the other keys, run `cd web && npm run i18n -- export` to write its JSON,
+4. Run `cd web && npm run i18n -- export` to write its JSON,
    then `npx tsc -b && npx vitest run src/i18n src/format.test.ts`.
    `catalogue.test.ts` fails with the list of untranslated keys, and when an
    argument, a plural category, a select branch or a markup tag differs from
@@ -266,8 +260,7 @@ TypeScript, so the check lives with them; it plays the role of
 - a plural uses a category the language does not have (`Intl.PluralRules`), has
   no `other`, or a select lacks a branch English has;
 - a text has other markup tags than English, or unbalanced ones;
-- a language that is `reviewed` still has keys in `untranslated.json`, or a
-  listed key is translated already;
+- a key listed in `untranslated.json` is translated already;
 - a key is not used anywhere in the source (delete it, or declare the family
   that builds it);
 - a failure code of `internal/job/failure.go` has no `history.failure.<code>`

@@ -132,7 +132,7 @@ See [the API docs](docs/api.md) and the [API reference](docs/api-reference.md).
   per-server figures and an explanation of the job's state, statistics, a
   command menu and keyboard shortcuts, light and dark themes.
 - Live updates over server-sent events, aggregated rather than per article.
-- Thirteen interface languages, eleven of them machine drafts until reviewed ([Translations](docs/translations.md)); an installable
+- Thirteen interface languages ([Translations](docs/translations.md)); an installable
   phone app with a share target (share-to-gonzbd) ([Mobile](docs/mobile.md)) and a browser
   extension ([Browser extension](docs/browser-extension.md)).
 - Play media while it downloads ([Streaming](docs/streaming.md)), a read-only

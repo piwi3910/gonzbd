@@ -2862,7 +2862,6 @@
   "settings.general.language": "Språk",
   "settings.general.language.auto": "Automatiskt (webbläsare)",
   "settings.general.language.hint": "Gränssnittets språk. Automatiskt följer din webbläsare. Ditt eget val, sparas så fort du väljer. Meddelanden som servern skriver, till exempel den detaljerade orsaken till att ett jobb misslyckades, förblir på engelska",
-  "settings.general.language.machineDraft": "maskinutkast",
   "settings.general.language.saved": "Språk sparat",
   "settings.general.restartBody": "gonzbd serveras nu under {running}; den sparade bas-URL:en är {saved}.",
   "settings.general.restartTitle": "Starta om gonzbd för att tillämpa bas-URL:en",

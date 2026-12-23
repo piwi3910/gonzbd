@@ -39,7 +39,6 @@ export const itSettingsA = {
   "settings.general.language.hint":
     "La lingua dell’interfaccia. Automatica segue il browser. Scelta personale, salvata appena la si seleziona. I messaggi scritti dal server, come il motivo dettagliato di un job non riuscito, restano in inglese",
   "settings.general.language.auto": "Automatica (browser)",
-  "settings.general.language.machineDraft": "bozza automatica",
   "settings.general.language.saved": "Lingua salvata",
   "settings.panes.general": "Generali",
   "settings.panes.downloads": "Download",

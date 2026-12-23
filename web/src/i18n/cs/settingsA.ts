@@ -38,7 +38,6 @@ export const csSettingsA = {
   "settings.general.language.hint":
     "Jazyk rozhraní. Automaticky se řídí prohlížečem. Vaše vlastní volba, uloží se ihned po výběru. Zprávy, které píše server, například podrobný důvod selhání úlohy, zůstávají v angličtině",
   "settings.general.language.auto": "Automaticky (prohlížeč)",
-  "settings.general.language.machineDraft": "strojový koncept",
   "settings.general.language.saved": "Jazyk uložen",
   "settings.panes.general": "Obecné",
   "settings.panes.downloads": "Stahování",

@@ -38,7 +38,6 @@ export const esSettingsA = {
   "settings.general.language.hint":
     "El idioma de la interfaz. Automático sigue al navegador. Es una elección propia y se guarda en cuanto la elige. Los mensajes que escribe el servidor, como el motivo detallado del fallo de una tarea, siguen en inglés",
   "settings.general.language.auto": "Automático (navegador)",
-  "settings.general.language.machineDraft": "borrador automático",
   "settings.general.language.saved": "Idioma guardado",
   "settings.panes.general": "General",
   "settings.panes.downloads": "Descargas",

@@ -39,7 +39,6 @@ export const plSettingsA = {
   "settings.general.language.hint":
     "Język interfejsu. Automatyczny podąża za przeglądarką. Twój własny wybór, zapisywany od razu po wybraniu. Komunikaty zapisywane przez serwer, takie jak szczegółowy powód niepowodzenia zadania, pozostają po angielsku",
   "settings.general.language.auto": "Automatycznie (przeglądarka)",
-  "settings.general.language.machineDraft": "szkic maszynowy",
   "settings.general.language.saved": "Zapisano język",
   "settings.panes.general": "Ogólne",
   "settings.panes.downloads": "Pobieranie",

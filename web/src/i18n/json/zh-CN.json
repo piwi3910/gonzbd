@@ -2862,7 +2862,6 @@
   "settings.general.language": "语言",
   "settings.general.language.auto": "自动（浏览器）",
   "settings.general.language.hint": "界面的语言。“自动”跟随您的浏览器。您的个人选择，选定后立即保存。服务器写入的消息（例如任务失败的详细原因）仍为英文",
-  "settings.general.language.machineDraft": "机器翻译草稿",
   "settings.general.language.saved": "语言已保存",
   "settings.general.restartBody": "gonzbd 当前在 {running} 下提供服务；已保存的基础 URL 为 {saved}。",
   "settings.general.restartTitle": "重启 gonzbd 以应用基础 URL",

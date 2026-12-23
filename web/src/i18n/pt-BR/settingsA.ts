@@ -37,7 +37,6 @@ export const ptBRSettingsA = {
   "settings.general.language.hint":
     "O idioma da interface. Automático segue o seu navegador. Escolha sua, salva assim que você a seleciona. As mensagens que o servidor escreve, como o motivo detalhado de uma falha de tarefa, continuam em inglês",
   "settings.general.language.auto": "Automático (navegador)",
-  "settings.general.language.machineDraft": "rascunho de máquina",
   "settings.general.language.saved": "Idioma salvo",
   "settings.panes.general": "Geral",
   "settings.panes.downloads": "Downloads",

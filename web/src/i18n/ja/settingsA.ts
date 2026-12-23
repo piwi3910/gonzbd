@@ -39,7 +39,6 @@ export const jaSettingsA = {
   "settings.general.language.hint":
     "インターフェースの言語です。自動の場合はブラウザの設定に従います。個人の設定で、選ぶとすぐに保存されます。ジョブが失敗した詳しい理由など、サーバーが書くメッセージは英語のままです",
   "settings.general.language.auto": "自動 (ブラウザ)",
-  "settings.general.language.machineDraft": "機械翻訳ドラフト",
   "settings.general.language.saved": "言語を保存しました",
   "settings.panes.general": "一般",
   "settings.panes.downloads": "ダウンロード",

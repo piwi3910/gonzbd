@@ -2862,7 +2862,6 @@
   "settings.general.language": "Idioma",
   "settings.general.language.auto": "Automático (navegador)",
   "settings.general.language.hint": "O idioma da interface. Automático segue o seu navegador. Escolha sua, salva assim que você a seleciona. As mensagens que o servidor escreve, como o motivo detalhado de uma falha de tarefa, continuam em inglês",
-  "settings.general.language.machineDraft": "rascunho de máquina",
   "settings.general.language.saved": "Idioma salvo",
   "settings.general.restartBody": "O gonzbd está servindo em {running} agora; a URL base salva é {saved}.",
   "settings.general.restartTitle": "Reinicie o gonzbd para aplicar a URL base",

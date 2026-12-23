@@ -20,29 +20,23 @@ export type PlainKey = {
 export interface Language {
   code: string;
   name: string;
-  /**
-   * True once a native speaker has reviewed the catalogue and a pull request
-   * flipped this flag. Until then the picker labels the language "machine
-   * draft" (docs/translations.md, "How review works").
-   */
-  reviewed: boolean;
 }
 
 /** The languages, English first. Add a catalogue to LOADERS and a line here. */
 export const LANGUAGES: readonly Language[] = [
-  { code: "en", name: "English", reviewed: true },
-  { code: "nl", name: "Nederlands", reviewed: true },
-  { code: "de", name: "Deutsch", reviewed: false },
-  { code: "fr", name: "Français", reviewed: false },
-  { code: "es", name: "Español", reviewed: false },
-  { code: "it", name: "Italiano", reviewed: false },
-  { code: "pt-BR", name: "Português (Brasil)", reviewed: false },
-  { code: "pl", name: "Polski", reviewed: false },
-  { code: "sv", name: "Svenska", reviewed: false },
-  { code: "cs", name: "Čeština", reviewed: false },
-  { code: "zh-CN", name: "简体中文", reviewed: false },
-  { code: "ja", name: "日本語", reviewed: false },
-  { code: "ru", name: "Русский", reviewed: false },
+  { code: "en", name: "English" },
+  { code: "nl", name: "Nederlands" },
+  { code: "de", name: "Deutsch" },
+  { code: "fr", name: "Français" },
+  { code: "es", name: "Español" },
+  { code: "it", name: "Italiano" },
+  { code: "pt-BR", name: "Português (Brasil)" },
+  { code: "pl", name: "Polski" },
+  { code: "sv", name: "Svenska" },
+  { code: "cs", name: "Čeština" },
+  { code: "zh-CN", name: "简体中文" },
+  { code: "ja", name: "日本語" },
+  { code: "ru", name: "Русский" },
 ];
 
 export type Catalogue = Partial<Record<MessageKey, string>>;

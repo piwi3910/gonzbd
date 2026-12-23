@@ -2862,7 +2862,6 @@
   "settings.general.language": "Jazyk",
   "settings.general.language.auto": "Automaticky (prohlížeč)",
   "settings.general.language.hint": "Jazyk rozhraní. Automaticky se řídí prohlížečem. Vaše vlastní volba, uloží se ihned po výběru. Zprávy, které píše server, například podrobný důvod selhání úlohy, zůstávají v angličtině",
-  "settings.general.language.machineDraft": "strojový koncept",
   "settings.general.language.saved": "Jazyk uložen",
   "settings.general.restartBody": "gonzbd nyní běží pod {running}; uložená základní URL je {saved}.",
   "settings.general.restartTitle": "Restartujte gonzbd, aby se použila základní URL",
