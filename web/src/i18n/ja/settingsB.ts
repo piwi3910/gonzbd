@@ -599,6 +599,9 @@ export const jaSettingsB = {
   "settings.rssFeedEditor.backlog": "初回の取得で過去分を取り込む",
   "settings.rssFeedEditor.backlog.hint":
     "オフの場合、初回の取得ではフィードに掲載されているものを既読にするだけです。オンの場合、掲載されているアイテムが新着であるかのようにルールで判定されます (1 回の取得につき最大 100 件)。",
+  "settings.rssFeedEditor.torrent": "torrent を受け付ける",
+  "settings.rssFeedEditor.torrent.hint":
+    "既定ではオフです。torrent を含むフィード（Torznab フィード、または magnet リンクや .torrent ファイルを含むフィード）でオンにします。ルールが受け入れた項目は torrent のダウンロードを開始し、スウォームに参加します。この設定がないフィードは torrent を開始しません。",
   "settings.rssFeedEditor.category": "カテゴリ",
   "settings.rssFeedEditor.category.hint": "ルールで別のカテゴリを指定できます",
   "settings.rssFeedEditor.category.none": "なし (カテゴリの照合で決定)",

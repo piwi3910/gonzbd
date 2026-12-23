@@ -584,6 +584,9 @@ export const settingsB = {
   "settings.rssFeedEditor.backlog": "Take the backlog on the first fetch",
   "settings.rssFeedEditor.backlog.hint":
     "Off, the first fetch only marks what the feed lists as seen. On, the items it lists are checked against the rules as if they were new, up to 100 per fetch.",
+  "settings.rssFeedEditor.torrent": "Take torrents",
+  "settings.rssFeedEditor.torrent.hint":
+    "Off by default. Turn it on for a feed of torrents (a Torznab feed, or any feed with magnet links or .torrent files): an item that a rule accepts then starts a torrent download, which joins a swarm. A feed without it never starts a torrent.",
   "settings.rssFeedEditor.category": "Category",
   "settings.rssFeedEditor.category.hint": "A rule can set another one",
   "settings.rssFeedEditor.category.none":

@@ -39,6 +39,7 @@ const indexers: Indexer[] = [
   {
     id: "i1",
     name: "NZBGeek",
+    type: "newznab",
     url: "https://api.nzbgeek.example/api",
     api_key: "********",
     categories: [5040],
@@ -55,6 +56,7 @@ const indexers: Indexer[] = [
   {
     id: "i2",
     name: "Prowlarr NZBFinder",
+    type: "newznab",
     url: "http://prowlarr:9696/4/api",
     api_key: "********",
     categories: [],
@@ -209,6 +211,58 @@ describe("Indexers pane", () => {
     });
   });
 
+  it("TestTorznabSearch: adds a Torznab indexer with its type and shows it as one", async () => {
+    const api = setup({
+      "POST /api/v1/indexers": {
+        ...indexers[0],
+        id: "i9",
+        name: "Tracker",
+        type: "torznab",
+      },
+      "POST /api/v1/indexers/i9/test": { ok: true, caps },
+    });
+    await userEvent.click(
+      await screen.findByRole("button", { name: "Add indexer" }),
+    );
+    expect((screen.getByLabelText("Type") as HTMLSelectElement).value).toBe(
+      "newznab",
+    );
+    await userEvent.type(screen.getByLabelText("Name"), "Tracker");
+    await userEvent.selectOptions(
+      screen.getByLabelText("Type"),
+      "Torznab (torrents)",
+    );
+    await userEvent.type(
+      screen.getByLabelText("API address"),
+      "http://jackett:9117/api/v2.0/indexers/x/results/torznab/api",
+    );
+    await userEvent.click(screen.getByRole("button", { name: "Save" }));
+    await waitFor(() =>
+      expect(
+        api.calls.find(
+          (c) => c.method === "POST" && c.path === "/api/v1/indexers",
+        ),
+      ).toBeTruthy(),
+    );
+    const post = api.calls.find(
+      (c) => c.method === "POST" && c.path === "/api/v1/indexers",
+    )!;
+    expect(JSON.parse(String(post.body))).toMatchObject({
+      name: "Tracker",
+      type: "torznab",
+    });
+  });
+
+  it("marks a Torznab indexer in the list", async () => {
+    setup({
+      "GET /api/v1/indexers": {
+        indexers: [{ ...indexers[0], name: "Tracker", type: "torznab" }],
+      },
+    });
+    const table = await screen.findByRole("table");
+    expect(within(table).getByText("Torznab")).toBeTruthy();
+  });
+
   it("imports indexers from Prowlarr: lists the usenet ones and imports the picked", async () => {
     const api = setup({
       "POST /api/v1/indexers/prowlarr/list": {
@@ -253,7 +307,7 @@ describe("Indexers pane", () => {
       screen.getByRole("button", { name: "List indexers" }),
     );
     const table = await screen.findByRole("table", {
-      name: "Usenet indexers of Prowlarr",
+      name: "Indexers of Prowlarr",
     });
     expect(within(table).getByText("Imported")).toBeTruthy();
     expect(

@@ -37,6 +37,11 @@ type prowlarrRelease struct {
 	InfoURL     string        `json:"infoUrl"`
 	Protocol    string        `json:"protocol"`
 	Categories  []prowlarrCat `json:"categories"`
+	// The swarm of a torrent release: seeders and leechers, and its info hash and magnet link.
+	Seeders   *int   `json:"seeders"`
+	Leechers  *int   `json:"leechers"`
+	InfoHash  string `json:"infoHash"`
+	MagnetURL string `json:"magnetUrl"`
 }
 
 // prowlarrType is the Newznab function Prowlarr's SearchResource.Type takes
@@ -116,25 +121,51 @@ func collectCats(in []prowlarrCat) (ids []int, names []string) {
 }
 
 // parseProwlarrSearch reads the answer of GET /api/v1/search: a JSON list of
-// releases. A torrent release is skipped (and counted) until Torznab is
-// supported; one without a download address is skipped.
-func parseProwlarrSearch(body []byte) (rels []Found, torrents int, err error) {
+// releases, usenet and torrent. A release of another protocol, and one without a
+// download address (or a magnet link, for a torrent), is skipped.
+func parseProwlarrSearch(body []byte) (rels []Found, err error) {
 	var raw []prowlarrRelease
 	if err := json.Unmarshal(body, &raw); err != nil {
-		return nil, 0, errNotProwlarr
+		return nil, errNotProwlarr
 	}
 	for _, r := range raw {
-		if p := strings.ToLower(r.Protocol); p != "" && p != "usenet" {
-			torrents++
+		protocol := strings.ToLower(r.Protocol)
+		if protocol == "" {
+			protocol = ProtocolUsenet
+		}
+		if protocol != ProtocolUsenet && protocol != ProtocolTorrent {
 			continue
 		}
 		link := httpOnly(r.DownloadURL)
+		magnet := ""
+		if protocol == ProtocolTorrent {
+			magnet = magnetOnly(r.MagnetURL)
+		}
 		title := strings.TrimSpace(r.Title)
-		if link == "" || title == "" {
+		if (link == "" && magnet == "") || title == "" {
 			continue
 		}
-		rel := Release{GUID: strings.TrimSpace(r.GUID), Title: clip(title, 500), Link: link, Size: max(r.Size, 0),
+		rel := Release{GUID: strings.TrimSpace(r.GUID), Title: clip(title, 500), Link: link, Size: max(r.Size, 0), Protocol: protocol,
 			Details: httpOnly(r.InfoURL), Published: parseDate(r.PublishDate)}
+		if protocol == ProtocolTorrent {
+			rel.Magnet, rel.InfoHash = magnet, cleanHash(r.InfoHash)
+			if rel.InfoHash == "" {
+				rel.InfoHash = hashOfMagnet(magnet)
+			}
+			if r.Seeders != nil {
+				rel.Seeders = new(max(*r.Seeders, 0))
+			}
+			if r.Seeders != nil || r.Leechers != nil { // peers are seeders and leechers together, as Torznab counts them
+				n := 0
+				if r.Seeders != nil {
+					n += max(*r.Seeders, 0)
+				}
+				if r.Leechers != nil {
+					n += max(*r.Leechers, 0)
+				}
+				rel.Peers = &n
+			}
+		}
 		if rel.Published.IsZero() {
 			if t, err := time.Parse(time.RFC3339, strings.TrimSpace(r.PublishDate)); err == nil {
 				rel.Published = t.UTC()
@@ -157,7 +188,7 @@ func parseProwlarrSearch(body []byte) (rels []Found, torrents int, err error) {
 		}
 		rel.Categories, rel.CatNames = collectCats(r.Categories)
 		if rel.GUID == "" {
-			rel.GUID = link
+			rel.GUID = firstNonEmpty(link, magnet)
 		}
 		name := clip(strings.TrimSpace(r.Indexer), 100)
 		if name == "" {
@@ -165,7 +196,7 @@ func parseProwlarrSearch(body []byte) (rels []Found, torrents int, err error) {
 		}
 		rels = append(rels, Found{Release: rel, From: IndexerRef{ID: ProwlarrSearchID + ":" + strconv.Itoa(r.IndexerID), Name: name}})
 	}
-	return rels, torrents, nil
+	return rels, nil
 }
 
 // searchProwlarr sends the search to Prowlarr as one request, GET /api/v1/search,
@@ -199,7 +230,7 @@ func (s *Service) searchProwlarr(ctx context.Context, cfg ProwlarrConfig, q Quer
 	if err != nil {
 		return finish(err)
 	}
-	found, _, err := parseProwlarrSearch(body)
+	found, err := parseProwlarrSearch(body)
 	if err != nil {
 		return finish(err)
 	}
@@ -228,8 +259,8 @@ func (s *Service) searchProwlarr(ctx context.Context, cfg ProwlarrConfig, q Quer
 	trust := trustOf(base)
 	out.Results = make([]Result, len(hits))
 	for i, h := range hits {
-		r := Result{Title: h.Title, Size: h.Size, Grabs: h.Grabs, Files: h.Files, Published: h.Published, Indexers: h.Indexers,
-			Season: h.Season, Episode: h.Episode, IMDB: h.IMDB, TVDB: h.TVDB, Categories: []ResultCategory{}}
+		r := Result{Title: h.Title, Protocol: h.Protocol, Seeders: h.Seeders, Peers: h.Peers, Size: h.Size, Grabs: h.Grabs, Files: h.Files,
+			Published: h.Published, Indexers: h.Indexers, Season: h.Season, Episode: h.Episode, IMDB: h.IMDB, TVDB: h.TVDB, Categories: []ResultCategory{}}
 		var names []string
 		for k, id := range h.Categories {
 			n := ""
@@ -244,7 +275,8 @@ func (s *Service) searchProwlarr(ctx context.Context, cfg ProwlarrConfig, q Quer
 		if h.Details != "" {
 			r.Details = intake.RedactURL(h.Details)
 		}
-		r.ID = s.refs.put(Ref{IndexerID: h.Indexers[0].ID, Indexer: h.Indexers[0].Name, Link: h.Link, TrustHosts: trust, Title: h.Title, Size: h.Size, Categories: names})
+		r.ID = s.refs.put(Ref{IndexerID: h.Indexers[0].ID, Indexer: h.Indexers[0].Name, Link: h.Link, TrustHosts: trust, Title: h.Title, Size: h.Size, Categories: names,
+			Protocol: h.Protocol, Magnet: h.Magnet, InfoHash: h.InfoHash})
 		out.Results[i] = r
 	}
 	return finish(nil)

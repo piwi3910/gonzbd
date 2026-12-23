@@ -7,9 +7,12 @@ import (
 	"errors"
 	"fmt"
 	"io"
+	"net/url"
 	"strconv"
 	"strings"
 	"time"
+
+	"github.com/piwi3910/gonzbd/internal/torrentmeta"
 )
 
 // Limits of the parser.
@@ -32,12 +35,52 @@ type Item struct {
 	Size       int64     `json:"size,omitempty"` // bytes, 0 when the feed does not say
 	Categories []string  `json:"categories,omitempty"`
 	Published  time.Time `json:"published,omitzero"`
+
+	// Magnet and InfoHash are what a torrent item says besides its link: a magnet link (torznab:attr magneturl,
+	// torrent:magnetURI) and the info hash (torznab:attr infohash, nyaa:infoHash, tv:info_hash), lower case hex. They
+	// are never shown or stored: a magnet link may carry a tracker passkey.
+	Magnet   string `json:"-"`
+	InfoHash string `json:"-"`
+	// torrentEnc says the enclosure is typed as a BitTorrent file.
+	torrentEnc bool
+}
+
+// IsTorrent says whether the item is a torrent: it has a magnet link or an info hash, its link or enclosure is a
+// magnet link or a .torrent file (an enclosure typed application/x-bittorrent, or a path ending in .torrent).
+func (it Item) IsTorrent() bool {
+	if it.Magnet != "" || it.InfoHash != "" || it.torrentEnc || torrentmeta.LooksLikeMagnet(it.Link) {
+		return true
+	}
+	u, err := url.Parse(it.Link)
+	return err == nil && strings.HasSuffix(strings.ToLower(u.Path), ".torrent")
+}
+
+// TorrentLink returns what a torrent item is added by: its magnet link when it has one (which asks the indexer for
+// nothing), else the address of its .torrent file, else a magnet link made of its info hash. It is "" for an item
+// that is not a torrent.
+func (it Item) TorrentLink() string {
+	switch {
+	case !it.IsTorrent():
+		return ""
+	case it.Magnet != "":
+		return it.Magnet
+	case torrentmeta.LooksLikeMagnet(it.Link):
+		return it.Link
+	case it.torrentEnc || it.InfoHash == "" || strings.HasSuffix(strings.ToLower(it.Link), ".torrent"):
+		return it.Link
+	}
+	return "magnet:?xt=urn:btih:" + it.InfoHash + "&dn=" + url.QueryEscape(it.Title)
 }
 
 // Key identifies the item across fetches: a hash of its guid, or of its link
 // when it has none. The link of an indexer carries the API key, so it is
 // never stored itself.
 func (it Item) Key() string {
+	if it.InfoHash != "" {
+		// One torrent is one item whatever a feed or two feeds call it (the guid and the title of a repack differ).
+		sum := sha256.Sum256([]byte("btih:" + it.InfoHash))
+		return hex.EncodeToString(sum[:16])
+	}
 	id := it.GUID
 	if id == "" {
 		id = it.Link
@@ -132,6 +175,7 @@ func Parse(r io.Reader) ([]Item, error) {
 					if enclosed != "" {
 						cur.Link = enclosed
 					}
+					finishTorrent(cur)
 					if (cur.Title != "" || cur.Link != "") && len(items) < MaxItems {
 						items = append(items, *cur)
 					}
@@ -169,6 +213,9 @@ func startField(it *Item, e xml.StartElement, enclosed *string) {
 		if n, err := strconv.ParseInt(attrOf(e, "length"), 10, 64); err == nil && n > 0 && it.Size == 0 {
 			it.Size = n
 		}
+		if strings.Contains(strings.ToLower(attrOf(e, "type")), "bittorrent") {
+			it.torrentEnc = true
+		}
 	case "link": // Atom
 		href := attrOf(e, "href")
 		switch attrOf(e, "rel") {
@@ -196,6 +243,10 @@ func startField(it *Item, e xml.StartElement, enclosed *string) {
 			if it.GUID == "" {
 				it.GUID = clip(val)
 			}
+		case "magneturl": // torznab:attr: the magnet link of a torrent
+			setMagnet(it, val)
+		case "infohash": // torznab:attr
+			setHash(it, val)
 		case "usenetdate":
 			if it.Published.IsZero() {
 				it.Published = parseDate(val)
@@ -232,9 +283,42 @@ func endField(it *Item, name, text string) {
 		}
 	case "category":
 		it.Categories = append(it.Categories, text)
+	case "magnetURI", "magneturi": // torrent:magnetURI
+		setMagnet(it, text)
+	case "infoHash", "infohash", "info_hash": // nyaa:infoHash, tv:info_hash (ShowRSS)
+		setHash(it, text)
 	case "size", "length":
 		if n, err := strconv.ParseInt(text, 10, 64); err == nil && n > 0 && it.Size == 0 {
 			it.Size = n
+		}
+	}
+}
+
+func setMagnet(it *Item, v string) {
+	if it.Magnet == "" && torrentmeta.LooksLikeMagnet(v) {
+		it.Magnet = clip(v)
+	}
+}
+
+func setHash(it *Item, v string) {
+	v = strings.ToLower(strings.TrimSpace(v))
+	if len(v) != 40 || strings.Trim(v, "0123456789abcdef") != "" {
+		return
+	}
+	if it.InfoHash == "" {
+		it.InfoHash = v
+	}
+}
+
+// finishTorrent settles what an item says of its torrent once all its elements are read: a magnet link that is
+// the item's link or enclosure gives the info hash when no element did.
+func finishTorrent(it *Item) {
+	if it.Magnet == "" && torrentmeta.LooksLikeMagnet(it.Link) {
+		it.Magnet = it.Link
+	}
+	if it.InfoHash == "" && it.Magnet != "" {
+		if m, err := torrentmeta.ParseMagnet(it.Magnet); err == nil {
+			it.InfoHash = m.InfoHash
 		}
 	}
 }

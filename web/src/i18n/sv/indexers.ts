@@ -7,7 +7,7 @@ export const svIndexers = {
   "settings.indexers.what": "indexerarna",
   "settings.indexers.title": "Indexerare",
   "settings.indexers.sub":
-    "Newznab-indexerare som gonzbd söker i själv, från sidan Sök. En indexerares API-nyckel hanteras som ett nyhetsserverlösenord: maskerad här, förseglad i säkerhetskopior och utelämnad ur loggar.",
+    "Newznab- och Torznab-indexerare som gonzbd söker i själv, från sidan Sök. API-nyckeln till en indexerare hanteras som lösenordet till en nyhetsserver: maskerad här, förseglad i säkerhetskopior och utelämnad ur loggar.",
   "settings.indexers.add": "Lägg till indexerare",
   "settings.indexers.importProwlarr": "Importera från Prowlarr",
   "settings.indexers.empty":
@@ -37,11 +37,14 @@ export const svIndexers = {
   "settings.indexers.test.failed": "{name} svarade inte",
   "settings.indexers.changeFailed": "Kunde inte ändra {name}",
   "settings.indexerEditor.addTitle": "Lägg till indexerare",
+  "settings.indexerEditor.type": "Typ",
+  "settings.indexerEditor.type.newznab": "Newznab (usenet)",
+  "settings.indexerEditor.type.torznab": "Torznab (torrenter)",
   "settings.indexerEditor.editTitle": "Redigera {name}",
   "settings.indexerEditor.name.placeholder": "Min indexerare",
   "settings.indexerEditor.address": "API-adress",
   "settings.indexerEditor.address.hint":
-    "Newznab-API-adressen, till exempel https://indexer.example/api. Nyckeln anges i nästa fält, inte här.",
+    "API-adressen för Newznab eller Torznab, till exempel https://indexer.example/api. Nyckeln skrivs i nästa fält, inte här.",
   "settings.indexerEditor.apiKey": "API-nyckel",
   "settings.indexerEditor.apiKey.hint":
     "Hålls maskerad och visas aldrig igen efter att den sparats.",
@@ -75,13 +78,14 @@ export const svIndexers = {
   "settings.indexerEditor.deleteConfirm": "Ta bort för gott",
   "settings.prowlarr.title": "Importera från Prowlarr",
   "settings.prowlarr.sub":
-    "Listar en Prowlarrs usenet-indexerare och lägger till dem så att de pekar på Prowlarrs egen Newznab-adress för respektive indexerare, med Prowlarrs API-nyckel. Prowlarr sköter då sökningen och håller i kontona.",
+    "Listar usenet- och torrent-indexerarna i en Prowlarr och lägger till dem med Prowlarrs egen Newznab- eller Torznab-adress för var och en, med Prowlarrs API-nyckel. Prowlarr sköter sedan sökningen och håller kontona.",
   "settings.prowlarr.address": "Prowlarr-adress",
   "settings.prowlarr.apiKey": "Prowlarr-API-nyckel",
   "settings.prowlarr.apiKey.hint": "Finns i Prowlarr under Settings, General.",
   "settings.prowlarr.list": "Lista indexerare",
-  "settings.prowlarr.none": "Den här Prowlarr har inga usenet-indexerare.",
-  "settings.prowlarr.table": "Prowlarrs usenet-indexerare",
+  "settings.prowlarr.none":
+    "Den här Prowlarr har inga usenet- eller torrent-indexerare.",
+  "settings.prowlarr.table": "Prowlarrs indexerare",
   "settings.prowlarr.all": "Välj alla indexerare som inte är importerade ännu",
   "settings.prowlarr.pick": "Importera {name}",
   "settings.prowlarr.col.name": "Indexerare",
@@ -101,7 +105,7 @@ export const svIndexers = {
   "search.error": "Sökningen misslyckades",
   "search.noIndexers.title": "Inga indexerare att söka i",
   "search.noIndexers.body":
-    "Lägg till en Newznab-indexerare, eller importera dem från Prowlarr, för att söka efter releaser här.",
+    "Lägg till en indexerare, eller importera dem från Prowlarr, för att söka efter releaser här.",
   "search.noIndexers.action": "Konfigurera indexerare",
   "search.form.aria": "Sök i indexerarna",
   "search.type.aria": "Vad som ska sökas",
@@ -135,12 +139,17 @@ export const svIndexers = {
   "search.cut":
     "Visar {shown} av {total} resultat. Avgränsa sökningen för att se resten.",
   "search.col.title": "Release",
+  "search.col.protocol": "Protokoll",
   "search.col.category": "Kategori",
   "search.col.size": "Storlek",
   "search.col.age": "Ålder",
   "search.col.grabs": "Hämtningar",
+  "search.col.seeders": "Seeders",
+  "search.col.peers": "Peers",
   "search.col.indexer": "Indexerare",
   "search.col.actions": "Åtgärder",
+  "search.protocol.usenet": "Usenet",
+  "search.protocol.torrent": "Torrent",
   "search.age.minutes": "{n} min",
   "search.age.hours": "{n} h",
   "search.age.days": "{n} d",
@@ -205,7 +214,7 @@ export const svIndexers = {
     "Prowlarr, Settings, General, Security. Sparas förseglad; den visas aldrig igen.",
   "settings.prowlarr.field.mode.label": "Läge",
   "settings.prowlarr.field.mode.help":
-    "Synkronisera indexerare lägger till, uppdaterar och slår av gonzbds egna indexerare så att de motsvarar Prowlarrs usenet-indexerare. Sök via Prowlarr skickar sökningarna på sidan Sök till Prowlarr och lämnar gonzbds egna indexerare utanför.",
+    "Synka indexerare lägger till, uppdaterar och stänger av gonzbds egna indexerare så att de motsvarar Prowlarrs indexerare. Sök via Prowlarr skickar sökningarna från sidan Sök till Prowlarr och lämnar gonzbds egna indexerare utanför.",
   "settings.prowlarr.field.syncEvery.label": "Synkronisera var",
   "settings.prowlarr.field.syncEvery.help":
     "Bara i synkläget. En synkronisering körs också när du sparar integrationen och när du trycker på Synkronisera nu.",
@@ -217,7 +226,7 @@ export const svIndexers = {
   "settings.prowlarr.option.every360": "6 timmar",
   "settings.prowlarr.option.every1440": "24 timmar",
   "settings.prowlarr.editor.hint.sync":
-    "Prowlarrs aktiverade usenet-indexerare blir gonzbd-indexerare, märkta Från Prowlarr. En som Prowlarr slår av eller tar bort slås av här, men raderas aldrig. Indexerare du lagt till själv lämnas orörda och torrent-indexerare hoppas över.",
+    "Prowlarrs aktiverade usenet- och torrent-indexerare blir indexerare i gonzbd, markerade Från Prowlarr (Newznab för usenet, Torznab för torrenter). En som Prowlarr stänger av eller tar bort stängs av här och raderas aldrig. Indexerare du lagt till själv lämnas orörda.",
   "settings.prowlarr.editor.hint.search":
     "Sidan Sök frågar Prowlarr i en enda förfrågan och visar vilken av dess indexerare varje resultat kom från. gonzbds egna indexerare tillfrågas inte, och förfrågningsgränserna är Prowlarrs.",
   "settings.prowlarr.test.hint":
@@ -233,8 +242,6 @@ export const svIndexers = {
   "settings.prowlarr.sync.updated": "{count} uppdaterade",
   "settings.prowlarr.sync.disabled": "{count} avslagna",
   "settings.prowlarr.sync.unchanged": "{count} oförändrade",
-  "settings.prowlarr.sync.torrent":
-    "{count, plural, one {# torrent-indexerare hoppades över} other {# torrent-indexerare hoppades över}}",
   "settings.prowlarr.trigger.sync": "Synkronisera",
   "settings.prowlarr.action.sync": "Synkronisera indexerare",
   "search.sub.prowlarr": "Söker via {name}, som frågar sina indexerare",

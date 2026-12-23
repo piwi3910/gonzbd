@@ -31,6 +31,7 @@ const feeds = [
     priority: null,
     enabled: true,
     take_backlog: false,
+    torrent: false,
     rules: 3,
     last_fetch_at: at(14, 40),
     last_status: "ok",
@@ -47,6 +48,7 @@ const feeds = [
     priority: 1,
     enabled: true,
     take_backlog: false,
+    torrent: false,
     rules: 0,
     last_fetch_at: at(14, 0),
     last_status: "error",
@@ -190,6 +192,31 @@ describe("RSS feeds pane", () => {
     );
     const put = api.calls.find((c) => c.path.endsWith("/rules/order"))!;
     expect(JSON.parse(String(put.body))).toEqual({ ids: ["r1", "r3", "r2"] });
+  });
+
+  it("TestRSSTorrentItems: a feed takes torrents only when it is switched on, and says so", async () => {
+    const api = setup({
+      "PUT /api/v1/rss/feeds/f1": { ...feeds[0], torrent: true },
+    });
+    await userEvent.click(
+      await screen.findByRole("button", { name: "Edit Indexer TV" }),
+    );
+    const sw = (await screen.findByLabelText(
+      "Take torrents",
+    )) as HTMLInputElement;
+    expect(sw.checked).toBe(false);
+    expect(
+      screen.getByText(/A feed without it never starts a torrent/),
+    ).toBeTruthy();
+    await userEvent.click(sw);
+    await userEvent.click(screen.getByRole("button", { name: "Save" }));
+    await waitFor(() =>
+      expect(api.calls.find((c) => c.method === "PUT")).toBeTruthy(),
+    );
+    const put = api.calls.find(
+      (c) => c.method === "PUT" && c.path === "/api/v1/rss/feeds/f1",
+    )!;
+    expect(JSON.parse(String(put.body))).toMatchObject({ torrent: true });
   });
 
   it("adds a rule with its options", async () => {

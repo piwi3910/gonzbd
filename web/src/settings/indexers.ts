@@ -28,6 +28,8 @@ export interface IndexerCaps {
 export interface Indexer {
   id: string;
   name: string;
+  /** "newznab" lists usenet releases, "torznab" torrents (GONZBD-232). */
+  type: "newznab" | "torznab";
   url: string;
   /** "********" when a key is stored, else "". */
   api_key: string;
@@ -63,6 +65,7 @@ export interface ProwlarrIndexer {
   name: string;
   enabled: boolean;
   implementation: string;
+  protocol: "usenet" | "torrent";
   imported: boolean;
 }
 

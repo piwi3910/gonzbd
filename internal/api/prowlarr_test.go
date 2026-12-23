@@ -170,7 +170,7 @@ func TestProwlarrIntegration(t *testing.T) {
 	// The test works before anything is saved, and changes no indexer.
 	var tr integrations.TestResult
 	d.json(t, "POST", "/api/v1/integrations/test", `{"kind":"prowlarr","name":"P","fields":{"url":"`+srv.URL+`","api_key":"PROWLARRKEY"}}`, 200, &tr)
-	if !tr.OK || !tr.Read || tr.Info != "Prowlarr 3.1.0.5799, 1 usenet indexer" {
+	if !tr.OK || !tr.Read || tr.Info != "Prowlarr 3.1.0.5799, 1 usenet indexer, 0 torrent indexers" {
 		t.Errorf("test before saving: %+v", tr)
 	}
 	d.json(t, "POST", "/api/v1/integrations/test", `{"kind":"prowlarr","name":"P","fields":{"url":"`+srv.URL+`","api_key":"WRONG"}}`, 200, &tr)
@@ -214,14 +214,13 @@ func TestProwlarrIntegration(t *testing.T) {
 
 	// Sync now.
 	var sy struct {
-		OK             bool
-		Mode           string
-		At             time.Time
-		Added          int
-		Unchanged      int
-		SkippedTorrent int `json:"skipped_torrent"`
-		Error          string
-		Result         struct{ Added, Updated, Unchanged int }
+		OK        bool
+		Mode      string
+		At        time.Time
+		Added     int
+		Unchanged int
+		Error     string
+		Result    struct{ Added, Updated, Unchanged int }
 	}
 	rec = d.do("POST", "/api/v1/integrations/"+made.ID+"/sync", nil, "")
 	leak(rec, "sync")

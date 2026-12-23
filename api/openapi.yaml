@@ -3220,11 +3220,13 @@ paths:
   /api/v1/indexers/prowlarr/list:
     post:
       x-required-scope: admin
-      summary: List the usenet indexers of a Prowlarr
+      summary: List the usenet and torrent indexers of a Prowlarr
       description: >
         Reads Prowlarr's `GET /api/v1/indexer` with the API key in the
-        `X-Api-Key` header and returns its usenet indexers (torrent indexers are
-        left out). `imported` says an indexer of gonzbd already points at it.
+        `X-Api-Key` header and returns its usenet and torrent indexers (an
+        indexer of another protocol is left out). `protocol` says which: a
+        usenet indexer is imported as a Newznab one and a torrent indexer as a
+        Torznab one. `imported` says an indexer of gonzbd already points at it.
       requestBody:
         required: true
         content:
@@ -3232,7 +3234,7 @@ paths:
             schema: { $ref: "#/components/schemas/ProwlarrInput" }
       responses:
         "200":
-          description: The usenet indexers of Prowlarr.
+          description: The usenet and torrent indexers of Prowlarr.
           content:
             application/json:
               schema:
@@ -3250,9 +3252,10 @@ paths:
       x-required-scope: admin
       summary: Import indexers from a Prowlarr
       description: >
-        Adds the chosen usenet indexers (all of them without `ids`) pointing at
-        Prowlarr's per-indexer Newznab address `{prowlarr}/{id}/api` with
-        Prowlarr's API key. An indexer that already points at that address is
+        Adds the chosen usenet and torrent indexers (all of them without `ids`)
+        pointing at Prowlarr's per-indexer Newznab or Torznab address
+        `{prowlarr}/{id}/api` with Prowlarr's API key; a torrent indexer is a
+        `torznab` one. An indexer that already points at that address is
         skipped.
       requestBody:
         required: true
@@ -3288,7 +3291,11 @@ paths:
         result listed under every indexer that has it. A TV search uses
         `t=tvsearch` with season, episode, `tvdbid` and `imdbid`, a movie search
         `t=movie` with `imdbid`, each only where the indexer's caps list them;
-        otherwise `t=search` with the text. An indexer that fails, cannot answer
+        otherwise `t=search` with the text. A Torznab indexer is asked the same
+        way and lists torrents: a result with `protocol` torrent shows its
+        `seeders` and `peers`, one torrent that two indexers list under one
+        info hash is one result, and `sort=seeders` puts the largest swarm
+        first. An indexer that fails, cannot answer
         or has used up a limit is reported in `indexers` and does not fail the
         search. A result is added with
         `POST /api/v1/indexers/results/{id}/add`; the NZB address stays on the
@@ -3348,11 +3355,15 @@ paths:
         - name: sort
           in: query
           schema:
-            { type: string, enum: [age, size, grabs, title], default: age }
+            {
+              type: string,
+              enum: [age, size, grabs, seeders, title],
+              default: age,
+            }
         - name: order
           in: query
           schema: { type: string, enum: [asc, desc] }
-          description: The natural order of the sort (newest, largest, most grabbed, A to Z) unless asc.
+          description: The natural order of the sort (newest, largest, most grabbed, most seeded, A to Z) unless asc. A usenet result has no seeders and sorts after every torrent.
         - {
             name: limit,
             in: query,
@@ -3407,7 +3418,13 @@ paths:
         the duplicate action of the category applies (409 with `existing_id`, send
         `allow_duplicate` to add anyway). Without a `category`, the indexer's
         category names are matched against the category aliases, then the release
-        name, like any NZB.
+        name, like any NZB. A torrent result (`protocol` torrent) is added as a
+        torrent job through the same intake as a magnet link added by hand: by
+        its magnet link when the indexer gave one, else by fetching its
+        .torrent address through the outbound proxy (a download that redirects
+        to a magnet link, as Prowlarr's may, is followed). A category that routes
+        torrents to a debrid account sends it there. 502 when the .torrent
+        cannot be fetched.
       requestBody:
         required: true
         content:
@@ -3796,6 +3813,13 @@ paths:
               properties:
                 feed_id: { type: string }
                 url: { type: string }
+                torrent:
+                  {
+                    type: boolean,
+                    description: Whether the feed takes torrents; absent,
+                    the saved feed's setting,
+                    and false without a feed. Without it a torrent item is listed but would not be taken.,
+                  }
                 rules:
                   type: array
                   items: { $ref: "#/components/schemas/RssRuleInput" }
@@ -4480,11 +4504,11 @@ paths:
       x-required-scope: admin
       summary: Sync the indexers with Prowlarr now (GONZBD-245)
       description: >
-        Makes gonzbd's indexers match the enabled usenet indexers of the
-        Prowlarr integration: an indexer is added, updated or, when Prowlarr
+        Makes gonzbd's indexers match the enabled usenet and torrent indexers of
+        the Prowlarr integration: an indexer is added, updated or, when Prowlarr
         switched it off or no longer has it, switched off with the reason (never
-        deleted). Indexers added by hand are not touched. Torrent indexers are
-        skipped until Torznab is supported. A Prowlarr that cannot be read is
+        deleted). A usenet indexer is a Newznab one and a torrent indexer a
+        Torznab one. Indexers added by hand are not touched. A Prowlarr that cannot be read is
         an answer with `ok` false and its message, not an HTTP error. Only in the
         mode Sync indexers (else 409).
       parameters:
@@ -14524,17 +14548,7 @@ components:
           description: The supported parameters (q, season, ep, imdbid, tvdbid, ...).
     ProwlarrSync:
       type: object
-      required:
-        [
-          mode,
-          ok,
-          added,
-          updated,
-          disabled,
-          unchanged,
-          skipped_torrent,
-          skipped_manual,
-        ]
+      required: [mode, ok, added, updated, disabled, unchanged, skipped_manual]
       properties:
         mode: { type: string, enum: [sync, search] }
         at: { type: string, format: date-time }
@@ -14553,11 +14567,6 @@ components:
             description: Indexers switched off because Prowlarr switched them off or no longer has them.,
           }
         unchanged: { type: integer }
-        skipped_torrent:
-          {
-            type: integer,
-            description: Torrent indexers of Prowlarr left out until Torznab is supported.,
-          }
         skipped_manual:
           {
             type: integer,
@@ -14579,6 +14588,7 @@ components:
         [
           id,
           name,
+          type,
           url,
           api_key,
           categories,
@@ -14594,6 +14604,12 @@ components:
       properties:
         id: { type: string }
         name: { type: string, maxLength: 100 }
+        type:
+          {
+            type: string,
+            enum: [newznab, torznab],
+            description: "Newznab lists usenet releases; Torznab is the same API with torrent releases (seeders, peers, a magnet link or a .torrent address).",
+          }
         url:
           {
             type: string,
@@ -14760,6 +14776,12 @@ components:
       type: object
       properties:
         name: { type: string, maxLength: 100 }
+        type:
+          {
+            type: string,
+            enum: [newznab, torznab],
+            description: A new indexer is a newznab one unless this says torznab; absent on an update keeps the stored type.,
+          }
         url: { type: string }
         api_key: { type: string, nullable: true }
         categories:
@@ -14793,12 +14815,13 @@ components:
           description: Import only these Prowlarr indexers (import only).
     ProwlarrIndexer:
       type: object
-      required: [id, name, enabled, implementation, imported]
+      required: [id, name, enabled, implementation, protocol, imported]
       properties:
         id: { type: integer }
         name: { type: string }
         enabled: { type: boolean }
         implementation: { type: string }
+        protocol: { type: string, enum: [usenet, torrent] }
         imported: { type: boolean }
     IndexerSearch:
       type: object
@@ -14808,7 +14831,7 @@ components:
           type: array
           items:
             type: object
-            required: [id, title, size, grabs, indexers, categories]
+            required: [id, title, protocol, size, grabs, indexers, categories]
             properties:
               id:
                 {
@@ -14816,6 +14839,23 @@ components:
                   description: Add the result by this id; it is valid for 45 minutes.,
                 }
               title: { type: string }
+              protocol:
+                {
+                  type: string,
+                  enum: [usenet, torrent],
+                  description: A torrent result is added as a torrent job (or goes to the debrid account of its category); its magnet link and download address stay in gonzbd and are not part of the answer.,
+                }
+              seeders:
+                {
+                  type: integer,
+                  description: Seeders of a torrent when the indexer says so.,
+                }
+              peers:
+                {
+                  type: integer,
+                  description: Peers of a torrent,
+                  seeders and leechers together as Torznab counts them.,
+                }
               size: { type: integer, format: int64 }
               grabs: { type: integer }
               files: { type: integer }
@@ -14873,6 +14913,7 @@ components:
           interval_minutes,
           enabled,
           take_backlog,
+          torrent,
           rules,
           last_status,
           last_items,
@@ -14903,6 +14944,13 @@ components:
         take_backlog:
           type: boolean
           description: Take what the feed lists on the first fetch instead of marking it seen.
+        torrent:
+          type: boolean
+          description: >
+            The feed takes torrents: an item that is a magnet link or a
+            .torrent file and that a rule accepts becomes a torrent job. Off by
+            default and for every existing feed; without it such an item is
+            refused and the feed's history says why.
         rules: { type: integer, description: How many rules the feed has. }
         last_fetch_at: { type: string, format: date-time }
         last_status: { type: string, enum: ["", ok, error] }
@@ -14927,6 +14975,7 @@ components:
         priority: { type: integer, nullable: true, minimum: -1, maximum: 2 }
         enabled: { type: boolean, default: true }
         take_backlog: { type: boolean, default: false }
+        torrent: { type: boolean, default: false }
     RssRule:
       type: object
       required: [id, feed_id, position, action]

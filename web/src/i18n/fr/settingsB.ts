@@ -625,6 +625,9 @@ export const frSettingsB = {
     "Prendre l'arriéré lors de la première récupération",
   "settings.rssFeedEditor.backlog.hint":
     "Désactivé, la première récupération marque seulement ce que le flux liste comme vu. Activé, les éléments listés sont comparés aux règles comme s'ils étaient nouveaux, jusqu'à 100 par récupération.",
+  "settings.rssFeedEditor.torrent": "Prendre les torrents",
+  "settings.rssFeedEditor.torrent.hint":
+    "Désactivé par défaut. Activez-le pour un flux de torrents (un flux Torznab, ou tout flux avec des liens magnet ou des fichiers .torrent) : un élément qu'une règle accepte lance alors un téléchargement torrent, qui rejoint un essaim. Un flux sans ce réglage ne lance jamais de torrent.",
   "settings.rssFeedEditor.category": "Catégorie",
   "settings.rssFeedEditor.category.hint": "Une règle peut en définir une autre",
   "settings.rssFeedEditor.category.none":

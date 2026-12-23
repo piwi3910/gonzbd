@@ -8,6 +8,11 @@ export type SearchKind = "search" | "tv" | "movie";
 export interface Hit {
   id: string;
   title: string;
+  /** Absent is usenet. A torrent is added as a torrent job (Torznab, GONZBD-232). */
+  protocol?: "usenet" | "torrent";
+  /** The swarm of a torrent, when the indexer says it; peers are seeders and leechers together. */
+  seeders?: number;
+  peers?: number;
   size: number;
   grabs: number;
   files?: number;
@@ -161,7 +166,10 @@ export function applyFilters(hits: Hit[], f: Filters, now = Date.now()): Hit[] {
   });
 }
 
-export type SortKey = "age" | "title" | "size" | "grabs";
+export type SortKey = "age" | "title" | "size" | "grabs" | "seeders";
+
+/** True for a torrent result. */
+export const isTorrent = (h: Hit): boolean => h.protocol === "torrent";
 
 /** Orders by a column: asc is the order of the values, so newest first is not asc. */
 export function sortHits(hits: Hit[], key: SortKey, asc: boolean): Hit[] {
@@ -172,9 +180,12 @@ export function sortHits(hits: Hit[], key: SortKey, asc: boolean): Hit[] {
         ? h.size
         : key === "grabs"
           ? h.grabs
-          : h.published
-            ? Date.parse(h.published)
-            : 0;
+          : key === "seeders"
+            ? // A usenet result has no swarm and sorts after a torrent whose swarm is unknown.
+              (h.seeders ?? (isTorrent(h) ? 0 : -1))
+            : h.published
+              ? Date.parse(h.published)
+              : 0;
   return [...hits].sort((a, b) => {
     const x = val(a);
     const y = val(b);

@@ -35,10 +35,25 @@ type FieldError struct{ Field, Detail string }
 
 func (e *FieldError) Error() string { return e.Field + ": " + e.Detail }
 
-// Indexer is one Newznab indexer.
+// The dialects of an indexer (GONZBD-232). Torznab is Newznab with torrent results: the same caps, the same
+// search functions and categories, and torznab:attr items that carry seeders, peers, an infohash and a magnet link.
+const (
+	TypeNewznab = "newznab"
+	TypeTorznab = "torznab"
+)
+
+// Protocols of a result.
+const (
+	ProtocolUsenet  = "usenet"
+	ProtocolTorrent = "torrent"
+)
+
+// Indexer is one Newznab or Torznab indexer.
 type Indexer struct {
-	ID     string
-	Name   string
+	ID   string
+	Name string
+	// Type is TypeNewznab (the default when empty) or TypeTorznab.
+	Type   string
 	URL    string // the API address, without the key
 	APIKey string // a secret
 	// Categories are the category ids searched; empty searches all of them.
@@ -66,6 +81,8 @@ type Indexer struct {
 // Validate checks the fields a user sets.
 func (i Indexer) Validate() *FieldError {
 	switch {
+	case i.Type != "" && i.Type != TypeNewznab && i.Type != TypeTorznab:
+		return &FieldError{"type", "the type is newznab or torznab"}
 	case strings.TrimSpace(i.Name) == "" || len(i.Name) > 100:
 		return &FieldError{"name", "give the indexer a name of up to 100 characters"}
 	case i.LimitHour < 0 || i.LimitHour > MaxPerHour:
@@ -143,7 +160,7 @@ func b2i(b bool) int {
 }
 
 const cols = `id, name, url, api_key, categories, limit_hour, limit_day, enabled, position, source, created_at,
-	caps, caps_at, last_status, last_error, last_request_at, managed_by, remote_id, disabled_reason`
+	caps, caps_at, last_status, last_error, last_request_at, managed_by, remote_id, disabled_reason, type`
 
 type scanner interface{ Scan(...any) error }
 
@@ -152,7 +169,7 @@ func scan(sc scanner) (Indexer, error) {
 	var cats, caps, created, capsAt, last string
 	var en int
 	if err := sc.Scan(&i.ID, &i.Name, &i.URL, &i.APIKey, &cats, &i.LimitHour, &i.LimitDay, &en, &i.Position, &i.Source,
-		&created, &caps, &capsAt, &i.LastStatus, &i.LastError, &last, &i.ManagedBy, &i.RemoteID, &i.DisabledReason); err != nil {
+		&created, &caps, &capsAt, &i.LastStatus, &i.LastError, &last, &i.ManagedBy, &i.RemoteID, &i.DisabledReason, &i.Type); err != nil {
 		return Indexer{}, err
 	}
 	i.Enabled, i.CreatedAt, i.CapsAt, i.LastRequestAt = en == 1, parseTS(created), parseTS(capsAt), parseTS(last)
@@ -167,6 +184,13 @@ func scan(sc scanner) (Indexer, error) {
 		}
 	}
 	return i, nil
+}
+
+func typeOrDefault(t string) string {
+	if t == "" {
+		return TypeNewznab
+	}
+	return t
 }
 
 func catsJSON(c []int) string {
@@ -207,6 +231,9 @@ func (r *Repo) Get(ctx context.Context, id string) (Indexer, error) {
 // Create stores a new indexer; its ID, position and creation time are set.
 func (r *Repo) Create(ctx context.Context, i Indexer, now time.Time) (Indexer, error) {
 	i.ID, i.CreatedAt = NewID(), now.UTC()
+	if i.Type == "" {
+		i.Type = TypeNewznab
+	}
 	err := r.st.Tx(ctx, func(tx *sql.Tx) error {
 		var n int
 		if err := tx.QueryRowContext(ctx, `SELECT COUNT(*) FROM indexers`).Scan(&n); err != nil {
@@ -218,10 +245,10 @@ func (r *Repo) Create(ctx context.Context, i Indexer, now time.Time) (Indexer, e
 		i.Position = n
 		_, err := tx.ExecContext(ctx,
 			`INSERT INTO indexers(id, name, url, api_key, categories, limit_hour, limit_day, enabled, position, source, created_at,
-			                      managed_by, remote_id, disabled_reason)
-			 VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+			                      managed_by, remote_id, disabled_reason, type)
+			 VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
 			i.ID, i.Name, i.URL, i.APIKey, catsJSON(i.Categories), i.LimitHour, i.LimitDay, b2i(i.Enabled), i.Position, i.Source, ts(i.CreatedAt),
-			i.ManagedBy, i.RemoteID, i.DisabledReason)
+			i.ManagedBy, i.RemoteID, i.DisabledReason, i.Type)
 		return err
 	})
 	return i, err
@@ -239,8 +266,8 @@ func (r *Repo) Update(ctx context.Context, i Indexer) error {
 		}
 		if _, err := tx.ExecContext(ctx,
 			`UPDATE indexers SET name = ?, url = ?, api_key = ?, categories = ?, limit_hour = ?, limit_day = ?, enabled = ?,
-			        disabled_reason = CASE WHEN ? = 1 THEN '' ELSE disabled_reason END WHERE id = ?`,
-			i.Name, i.URL, i.APIKey, catsJSON(i.Categories), i.LimitHour, i.LimitDay, b2i(i.Enabled), b2i(i.Enabled), i.ID); err != nil {
+			        disabled_reason = CASE WHEN ? = 1 THEN '' ELSE disabled_reason END, type = ? WHERE id = ?`,
+			i.Name, i.URL, i.APIKey, catsJSON(i.Categories), i.LimitHour, i.LimitDay, b2i(i.Enabled), b2i(i.Enabled), typeOrDefault(i.Type), i.ID); err != nil {
 			return err
 		}
 		if oldURL != i.URL {

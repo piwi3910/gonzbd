@@ -7,7 +7,7 @@ export const itIndexers = {
   "settings.indexers.what": "gli indexer",
   "settings.indexers.title": "Indexer",
   "settings.indexers.sub":
-    "Indexer Newznab che gonzbd interroga da sé, dalla pagina Cerca. La chiave API di un indexer è trattata come la password di un server di news: oscurata qui, cifrata nei backup ed esclusa dai log.",
+    "Indexer Newznab e Torznab che gonzbd interroga da sé, dalla pagina Cerca. La chiave API di un indexer è trattata come la password di un server di news: mascherata qui, sigillata nei backup e tenuta fuori dai log.",
   "settings.indexers.add": "Aggiungi indexer",
   "settings.indexers.importProwlarr": "Importa da Prowlarr",
   "settings.indexers.empty":
@@ -37,11 +37,14 @@ export const itIndexers = {
   "settings.indexers.test.failed": "{name} non ha risposto",
   "settings.indexers.changeFailed": "Impossibile modificare {name}",
   "settings.indexerEditor.addTitle": "Aggiungi indexer",
+  "settings.indexerEditor.type": "Tipo",
+  "settings.indexerEditor.type.newznab": "Newznab (usenet)",
+  "settings.indexerEditor.type.torznab": "Torznab (torrent)",
   "settings.indexerEditor.editTitle": "Modifica {name}",
   "settings.indexerEditor.name.placeholder": "Il mio indexer",
   "settings.indexerEditor.address": "Indirizzo API",
   "settings.indexerEditor.address.hint":
-    "L’indirizzo dell’API Newznab, ad esempio https://indexer.example/api. La chiave va nel campo successivo, non qui.",
+    "L'indirizzo dell'API Newznab o Torznab, ad esempio https://indexer.example/api. La chiave va nel campo successivo, non qui.",
   "settings.indexerEditor.apiKey": "Chiave API",
   "settings.indexerEditor.apiKey.hint":
     "Oscurata e non più mostrata dopo il salvataggio.",
@@ -76,14 +79,14 @@ export const itIndexers = {
   "settings.indexerEditor.deleteConfirm": "Rimuovi definitivamente",
   "settings.prowlarr.title": "Importa da Prowlarr",
   "settings.prowlarr.sub":
-    "Elenca gli indexer usenet di un Prowlarr e li aggiunge puntando, per ciascuno, all’indirizzo Newznab di Prowlarr, con la chiave API di Prowlarr. Prowlarr esegue poi le ricerche e conserva gli account.",
+    "Elenca gli indexer usenet e torrent di un Prowlarr e li aggiunge con l'indirizzo Newznab o Torznab proprio di Prowlarr per ciascuno, con la chiave API di Prowlarr. Prowlarr fa poi la ricerca e custodisce gli account.",
   "settings.prowlarr.address": "Indirizzo di Prowlarr",
   "settings.prowlarr.apiKey": "Chiave API di Prowlarr",
   "settings.prowlarr.apiKey.hint":
     "Si trova in Prowlarr, in Impostazioni, Generali.",
   "settings.prowlarr.list": "Elenca gli indexer",
-  "settings.prowlarr.none": "Questo Prowlarr non ha indexer usenet.",
-  "settings.prowlarr.table": "Indexer usenet di Prowlarr",
+  "settings.prowlarr.none": "Questo Prowlarr non ha indexer usenet o torrent.",
+  "settings.prowlarr.table": "Indexer di Prowlarr",
   "settings.prowlarr.all": "Seleziona ogni indexer non ancora importato",
   "settings.prowlarr.pick": "Importa {name}",
   "settings.prowlarr.col.name": "Indexer",
@@ -103,7 +106,7 @@ export const itIndexers = {
   "search.error": "La ricerca non è riuscita",
   "search.noIndexers.title": "Nessun indexer in cui cercare",
   "search.noIndexers.body":
-    "Aggiungere un indexer Newznab, oppure importarli da Prowlarr, per cercare qui le release.",
+    "Aggiungi un indexer, o importali da Prowlarr, per cercare qui le release.",
   "search.noIndexers.action": "Configura gli indexer",
   "search.form.aria": "Cerca negli indexer",
   "search.type.aria": "Cosa cercare",
@@ -138,12 +141,17 @@ export const itIndexers = {
   "search.cut":
     "Mostrati {shown} di {total} risultati. Restringere la ricerca per vedere il resto.",
   "search.col.title": "Release",
+  "search.col.protocol": "Protocollo",
   "search.col.category": "Categoria",
   "search.col.size": "Dimensione",
   "search.col.age": "Età",
   "search.col.grabs": "Prelievi",
+  "search.col.seeders": "Seeder",
+  "search.col.peers": "Peer",
   "search.col.indexer": "Indexer",
   "search.col.actions": "Azioni",
+  "search.protocol.usenet": "Usenet",
+  "search.protocol.torrent": "Torrent",
   "search.age.minutes": "{n} min",
   "search.age.hours": "{n} h",
   "search.age.days": "{n} g",
@@ -208,7 +216,7 @@ export const itIndexers = {
     "Prowlarr, Impostazioni, Generali, Sicurezza. Memorizzata cifrata; non viene più mostrata.",
   "settings.prowlarr.field.mode.label": "Modalità",
   "settings.prowlarr.field.mode.help":
-    "Sincronizza indexer aggiunge, aggiorna e disattiva gli indexer propri di gonzbd in modo che corrispondano agli indexer usenet di Prowlarr. Cerca tramite Prowlarr invia a Prowlarr le ricerche della pagina Cerca ed esclude da esse gli indexer propri di gonzbd.",
+    "Sincronizza gli indexer aggiunge, aggiorna e disattiva gli indexer propri di gonzbd in modo che corrispondano a quelli di Prowlarr. Cerca tramite Prowlarr invia le ricerche della pagina Cerca a Prowlarr e lascia fuori gli indexer propri di gonzbd.",
   "settings.prowlarr.field.syncEvery.label": "Sincronizza ogni",
   "settings.prowlarr.field.syncEvery.help":
     "Solo nella modalità di sincronizzazione. Una sincronizzazione avviene anche quando si salva l’integrazione e quando si preme Sincronizza ora.",
@@ -220,7 +228,7 @@ export const itIndexers = {
   "settings.prowlarr.option.every360": "6 ore",
   "settings.prowlarr.option.every1440": "24 ore",
   "settings.prowlarr.editor.hint.sync":
-    "Gli indexer usenet attivi di Prowlarr diventano indexer di gonzbd, contrassegnati Da Prowlarr. Uno che Prowlarr disattiva o rimuove viene disattivato qui, mai eliminato. Gli indexer aggiunti manualmente non vengono toccati e gli indexer torrent vengono saltati.",
+    "Gli indexer usenet e torrent attivi di Prowlarr diventano indexer di gonzbd, contrassegnati Da Prowlarr (Newznab per usenet, Torznab per i torrent). Uno che Prowlarr disattiva o rimuove viene disattivato qui, mai eliminato. Gli indexer aggiunti da te restano intatti.",
   "settings.prowlarr.editor.hint.search":
     "La pagina Cerca interroga Prowlarr con un’unica richiesta e mostra da quale dei suoi indexer proviene ogni risultato. Gli indexer propri di gonzbd non vengono interrogati e i limiti di richieste sono quelli di Prowlarr.",
   "settings.prowlarr.test.hint":
@@ -237,8 +245,6 @@ export const itIndexers = {
   "settings.prowlarr.sync.updated": "{count} aggiornati",
   "settings.prowlarr.sync.disabled": "{count} disattivati",
   "settings.prowlarr.sync.unchanged": "{count} invariati",
-  "settings.prowlarr.sync.torrent":
-    "{count, plural, one {# indexer torrent saltato} other {# indexer torrent saltati}}",
   "settings.prowlarr.trigger.sync": "Sincronizza",
   "settings.prowlarr.action.sync": "Sincronizza indexer",
   "search.sub.prowlarr": "Ricerca tramite {name}, che interroga i suoi indexer",

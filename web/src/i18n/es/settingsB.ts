@@ -626,6 +626,9 @@ export const esSettingsB = {
   "settings.rssFeedEditor.backlog": "Tomar el atrasado en la primera lectura",
   "settings.rssFeedEditor.backlog.hint":
     "Desactivado, la primera lectura solo marca como visto lo que lista el feed. Activado, los elementos que lista se comprueban con las reglas como si fueran nuevos, hasta 100 por lectura.",
+  "settings.rssFeedEditor.torrent": "Aceptar torrents",
+  "settings.rssFeedEditor.torrent.hint":
+    "Desactivado por defecto. Actívalo para un feed de torrents (un feed Torznab, o cualquier feed con enlaces magnet o archivos .torrent): un elemento que una regla acepta inicia entonces una descarga torrent, que se une a un enjambre. Un feed sin este ajuste nunca inicia un torrent.",
   "settings.rssFeedEditor.category": "Categoría",
   "settings.rssFeedEditor.category.hint": "Una regla puede establecer otra",
   "settings.rssFeedEditor.category.none":

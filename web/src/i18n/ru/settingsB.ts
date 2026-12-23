@@ -603,6 +603,9 @@ export const ruSettingsB = {
   "settings.rssFeedEditor.backlog": "Взять накопившееся при первой загрузке",
   "settings.rssFeedEditor.backlog.hint":
     "Выключено: при первой загрузке всё, что есть в ленте, лишь отмечается как просмотренное. Включено: эти элементы проверяются по правилам как новые, до 100 за загрузку.",
+  "settings.rssFeedEditor.torrent": "Принимать торренты",
+  "settings.rssFeedEditor.torrent.hint":
+    "По умолчанию выключено. Включите для ленты с торрентами (лента Torznab или любая лента со ссылками magnet или файлами .torrent): элемент, принятый правилом, запускает загрузку торрента, которая подключается к раздаче. Лента без этой настройки никогда не запускает торрент.",
   "settings.rssFeedEditor.category": "Категория",
   "settings.rssFeedEditor.category.hint": "Правило может задать другую",
   "settings.rssFeedEditor.category.none":

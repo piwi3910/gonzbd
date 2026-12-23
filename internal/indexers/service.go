@@ -249,6 +249,12 @@ type Ref struct {
 	Title      string
 	Size       int64
 	Categories []string // names, for the category guess
+	// Protocol is ProtocolUsenet or ProtocolTorrent. For a torrent, Magnet is its magnet link (when the indexer
+	// gives one), Link the address of its .torrent file (or of a download that Prowlarr redirects to a magnet
+	// link), and InfoHash its info hash when known.
+	Protocol string
+	Magnet   string
+	InfoHash string
 }
 
 type refStore struct {
@@ -301,12 +307,14 @@ func (s *Service) Ref(token string) (Ref, bool) {
 
 // ---- Prowlarr ----
 
-// ProwlarrIndexer is a usenet indexer Prowlarr lists.
+// ProwlarrIndexer is a usenet or torrent indexer Prowlarr lists.
 type ProwlarrIndexer struct {
 	ID             int    `json:"id"`
 	Name           string `json:"name"`
 	Enabled        bool   `json:"enabled"`
 	Implementation string `json:"implementation"`
+	// Protocol is "usenet" or "torrent"; gonzbd reads the first as Newznab and the second as Torznab.
+	Protocol string `json:"protocol"`
 	// Imported says an indexer of gonzbd already points at it.
 	Imported bool `json:"imported"`
 }
@@ -326,8 +334,8 @@ func ProwlarrBase(raw string) (string, error) {
 	return u.String(), nil
 }
 
-// ProwlarrProxyURL is the Newznab address of one Prowlarr indexer: Prowlarr
-// serves every indexer as a Newznab API at {prowlarr}/{id}/api (its
+// ProwlarrProxyURL is the Newznab or Torznab address of one Prowlarr indexer: Prowlarr
+// serves every indexer, usenet or torrent, as a Newznab or Torznab API at {prowlarr}/{id}/api (its
 // NewznabController routes "{id:int}/api"), asked with Prowlarr's own API key.
 func ProwlarrProxyURL(base string, id int) string { return base + "/" + strconv.Itoa(id) + "/api" }
 

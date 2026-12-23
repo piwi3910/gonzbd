@@ -34,8 +34,10 @@ func (a *API) indexerRoutes(h func(string, http.HandlerFunc)) {
 }
 
 type indexerDTO struct {
-	ID            string         `json:"id"`
-	Name          string         `json:"name"`
+	ID   string `json:"id"`
+	Name string `json:"name"`
+	// Type is "newznab" (usenet) or "torznab" (torrents).
+	Type          string         `json:"type"`
 	URL           string         `json:"url"`
 	APIKey        string         `json:"api_key"` // masked, or empty when there is none
 	Categories    []int          `json:"categories"`
@@ -57,7 +59,7 @@ type indexerDTO struct {
 }
 
 func (a *API) indexerDTO(ctx context.Context, ix indexers.Indexer) indexerDTO {
-	d := indexerDTO{ID: ix.ID, Name: ix.Name, URL: intake.RedactURL(ix.URL), Categories: ix.Categories, LimitHour: ix.LimitHour,
+	d := indexerDTO{ID: ix.ID, Name: ix.Name, Type: typeOrNewznab(ix.Type), URL: intake.RedactURL(ix.URL), Categories: ix.Categories, LimitHour: ix.LimitHour,
 		LimitDay: ix.LimitDay, Enabled: ix.Enabled, Source: ix.Source, Caps: ix.Caps, LastStatus: ix.LastStatus,
 		LastError: intake.RedactText(ix.LastError), LastRequestAt: ix.LastRequestAt,
 		Managed: ix.ManagedBy != "", ManagedBy: ix.ManagedBy, DisabledReason: ix.DisabledReason}
@@ -73,8 +75,16 @@ func (a *API) indexerDTO(ctx context.Context, ix indexers.Indexer) indexerDTO {
 	return d
 }
 
+func typeOrNewznab(t string) string {
+	if t == "" {
+		return indexers.TypeNewznab
+	}
+	return t
+}
+
 type indexerIn struct {
 	Name       string  `json:"name"`
+	Type       string  `json:"type"` // absent keeps the stored type; a new indexer is a newznab one
 	URL        string  `json:"url"`
 	APIKey     *string `json:"api_key"` // absent or masked keeps the stored key
 	Categories []int   `json:"categories"`
@@ -87,6 +97,9 @@ func (in indexerIn) apply(base indexers.Indexer) indexers.Indexer {
 	base.Name, base.Categories, base.LimitHour, base.LimitDay = strings.TrimSpace(in.Name), in.Categories, in.LimitHour, in.LimitDay
 	if u := strings.TrimSpace(in.URL); u != "" {
 		base.URL = u
+	}
+	if t := strings.TrimSpace(in.Type); t != "" {
+		base.Type = t
 	}
 	if in.APIKey != nil && *in.APIKey != indexers.MaskedKey {
 		base.APIKey = strings.TrimSpace(*in.APIKey)
@@ -398,7 +411,7 @@ func splitList(v string) []string {
 // indexersSearch serves GET /api/v1/indexers/search. Query parameters: q,
 // type (search, tv or movie), season, episode, imdbid, tvdbid, cat (indexer
 // category ids, comma separated), indexer (ids), max_age (days), min_size and
-// max_size (bytes), sort (age, size, grabs, title), order (asc or desc) and limit.
+// max_size (bytes), sort (age, size, grabs, seeders, title), order (asc or desc) and limit.
 func (a *API) indexersSearch(w http.ResponseWriter, r *http.Request) {
 	if a.indexersUnavailable(w) {
 		return
@@ -471,6 +484,10 @@ func (a *API) resultRef(w http.ResponseWriter, r *http.Request) (indexers.Ref, b
 func (a *API) indexersResultHealth(w http.ResponseWriter, r *http.Request) {
 	ref, ok := a.resultRef(w, r)
 	if !ok {
+		return
+	}
+	if ref.Protocol == indexers.ProtocolTorrent {
+		writeErr(w, http.StatusBadRequest, "not a usenet result", "A health check samples the articles of an NZB; a torrent has none.")
 		return
 	}
 	if a.detail == nil {
@@ -566,6 +583,27 @@ func (a *API) indexersResultAdd(w http.ResponseWriter, r *http.Request) {
 	}
 	sub := intake.Submission{URL: ref.Link, Name: name, Category: cat, Priority: in.Priority, StartPaused: in.Paused,
 		AllowDuplicate: in.AllowDuplicate, ViaAPI: viaAPIKey(r), TrustHosts: ref.TrustHosts}
+	if ref.Protocol == indexers.ProtocolTorrent {
+		// The user picked this release on the Search page, which is asking for it: a torrent goes through the
+		// same intake as a magnet link pasted into the web interface, so a debrid category, the file checks, the
+		// duplicate check and the kill switch of the torrent downloader all apply. The magnet link is used when
+		// the indexer gave one; otherwise the .torrent address is fetched (it may redirect to a magnet link).
+		target := ref.Magnet
+		if target == "" {
+			target = ref.Link
+		}
+		tl, rerr := a.intake.ResolveTorrentLink(r.Context(), target, ref.TrustHosts)
+		if rerr != nil {
+			var ie *intake.InputError
+			if errors.As(rerr, &ie) {
+				writeErr(w, http.StatusBadGateway, ie.Title, intake.RedactText(ie.Detail))
+				return
+			}
+			a.fail(w, rerr)
+			return
+		}
+		sub = intake.TorrentSubmission(sub, tl)
+	}
 	jobs, err := a.intake.SubmitBatch(r.Context(), []intake.Submission{sub})
 	if err != nil {
 		var dup *intake.ErrDuplicate

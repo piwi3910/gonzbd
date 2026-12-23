@@ -8,6 +8,24 @@ All notable changes to gonzbd are recorded here. The format follows
 
 ### Added
 
+- Torznab indexers and torrent RSS feeds (GONZBD-232). An indexer has a type, Newznab or
+  Torznab; a Torznab indexer is searched like a Newznab one (caps, `search`, `tvsearch`,
+  `movie`, categories, the key sealed) and returns torrents with their seeders, peers, info
+  hash and magnet link (`torznab:attr`, per the Torznab specification). The Search page lists
+  usenet and torrent results together, with a protocol, seeders and peers column and a sort by
+  seeders; a torrent found by two indexers under one info hash is one result. Adding a torrent
+  result goes through the normal intake: a torrent job, or debrid when the category routes
+  torrents there; the magnet link is used when the indexer gave one, else the `.torrent` file is
+  fetched through the outbound proxy, and a download that redirects to a magnet link (as
+  Prowlarr's does) is followed. Prowlarr's torrent indexers are synced, imported and searched as
+  Torznab indexers (they were skipped before, and `skipped_torrent` is gone from the sync state).
+  An RSS feed takes torrents only when its new **Take torrents** switch (`torrent`) is on, which
+  it is for no existing feed: then magnet links, `.torrent` items, Torznab feeds and plain torrent
+  feeds (`torrent:magnetURI`, `infoHash`) pass the same rules and make torrent jobs, one per info
+  hash, under the same kill switch as any torrent. Without the switch a torrent item is not
+  fetched or added, and the feed's history says why. New: `type` on `/api/v1/indexers`,
+  `protocol`, `seeders` and `peers` on search results, `sort=seeders`, `torrent` on RSS feeds and
+  the RSS preview.
 - Every job has a source kind: `nzb`, `http`, `torrent`, `remote` or `debrid`
   (GONZBD-223, the foundation of the multi-protocol downloads). Jobs already in the
   database become `nzb`. The native API reports it as `source_kind` on every job; the

@@ -7,7 +7,7 @@ export const csIndexers = {
   "settings.indexers.what": "indexery",
   "settings.indexers.title": "Indexery",
   "settings.indexers.sub":
-    "Indexery Newznab, které gonzbd prohledává sám ze stránky Hledání. Klíč API indexeru se uchovává jako heslo zpravodajského serveru: je zde maskovaný, v zálohách zapečetěný a z logů vynechaný.",
+    "Indexery Newznab a Torznab, které gonzbd prohledává sám, ze stránky Hledat. Klíč API indexeru se chrání jako heslo zpravodajského serveru: zde maskovaný, v zálohách zapečetěný a vynechaný z logů.",
   "settings.indexers.add": "Přidat indexer",
   "settings.indexers.importProwlarr": "Importovat z Prowlarr",
   "settings.indexers.empty":
@@ -37,11 +37,14 @@ export const csIndexers = {
   "settings.indexers.test.failed": "{name} neodpověděl",
   "settings.indexers.changeFailed": "{name} se nepodařilo změnit",
   "settings.indexerEditor.addTitle": "Přidat indexer",
+  "settings.indexerEditor.type": "Typ",
+  "settings.indexerEditor.type.newznab": "Newznab (usenet)",
+  "settings.indexerEditor.type.torznab": "Torznab (torrenty)",
   "settings.indexerEditor.editTitle": "Upravit {name}",
   "settings.indexerEditor.name.placeholder": "Můj indexer",
   "settings.indexerEditor.address": "Adresa API",
   "settings.indexerEditor.address.hint":
-    "Adresa API Newznab, například https://indexer.example/api. Klíč patří do dalšího pole, ne sem.",
+    "Adresa API Newznab nebo Torznab, například https://indexer.example/api. Klíč patří do dalšího pole, ne sem.",
   "settings.indexerEditor.apiKey": "Klíč API",
   "settings.indexerEditor.apiKey.hint":
     "Uchovává se maskovaný a po uložení se už nikdy nezobrazí.",
@@ -75,13 +78,14 @@ export const csIndexers = {
   "settings.indexerEditor.deleteConfirm": "Odebrat natrvalo",
   "settings.prowlarr.title": "Import z Prowlarr",
   "settings.prowlarr.sub":
-    "Vypíše usenetové indexery z Prowlarr a přidá je tak, aby každý mířil na vlastní adresu Newznab v Prowlarr, s klíčem API Prowlarr. Hledání a správu účtů pak obstarává Prowlarr.",
+    "Vypíše indexery usenet a torrent z Prowlarru a přidá je s vlastní adresou Newznab nebo Torznab Prowlarru pro každý z nich, s klíčem API Prowlarru. Hledání a účty pak obstarává Prowlarr.",
   "settings.prowlarr.address": "Adresa Prowlarr",
   "settings.prowlarr.apiKey": "Klíč API Prowlarr",
   "settings.prowlarr.apiKey.hint": "Najdete ho v Prowlarr v Nastavení, Obecné.",
   "settings.prowlarr.list": "Vypsat indexery",
-  "settings.prowlarr.none": "Tento Prowlarr nemá žádné usenetové indexery.",
-  "settings.prowlarr.table": "Usenetové indexery z Prowlarr",
+  "settings.prowlarr.none":
+    "Tento Prowlarr nemá žádné indexery usenet ani torrent.",
+  "settings.prowlarr.table": "Indexery Prowlarru",
   "settings.prowlarr.all": "Vybrat všechny dosud neimportované indexery",
   "settings.prowlarr.pick": "Importovat {name}",
   "settings.prowlarr.col.name": "Indexer",
@@ -101,7 +105,7 @@ export const csIndexers = {
   "search.error": "Hledání selhalo",
   "search.noIndexers.title": "Žádné indexery k prohledání",
   "search.noIndexers.body":
-    "Přidejte indexer Newznab nebo je importujte z Prowlarr, abyste zde mohli hledat vydání.",
+    "Přidejte indexer nebo je naimportujte z Prowlarru, abyste zde mohli hledat vydání.",
   "search.noIndexers.action": "Nastavit indexery",
   "search.form.aria": "Hledat v indexerech",
   "search.type.aria": "Co hledat",
@@ -136,12 +140,17 @@ export const csIndexers = {
   "search.cut":
     "Zobrazeno {shown} z {total} výsledků. Zpřesněte hledání, abyste viděli zbytek.",
   "search.col.title": "Vydání",
+  "search.col.protocol": "Protokol",
   "search.col.category": "Kategorie",
   "search.col.size": "Velikost",
   "search.col.age": "Stáří",
   "search.col.grabs": "Stažení",
+  "search.col.seeders": "Seedeři",
+  "search.col.peers": "Peeři",
   "search.col.indexer": "Indexer",
   "search.col.actions": "Akce",
+  "search.protocol.usenet": "Usenet",
+  "search.protocol.torrent": "Torrent",
   "search.age.minutes": "{n} min",
   "search.age.hours": "{n} h",
   "search.age.days": "{n} d",
@@ -206,7 +215,7 @@ export const csIndexers = {
     "Prowlarr, Nastavení, Obecné, Zabezpečení. Uložen zapečetěný; už se nikdy nezobrazí.",
   "settings.prowlarr.field.mode.label": "Režim",
   "settings.prowlarr.field.mode.help":
-    "Synchronizace indexerů přidává, aktualizuje a vypíná vlastní indexery gonzbd podle usenetových indexerů v Prowlarr. Hledání přes Prowlarr posílá hledání ze stránky Hledání do Prowlarr a vlastní indexery gonzbd z něj vynechává.",
+    "Synchronizovat indexery přidává, aktualizuje a vypíná vlastní indexery gonzbd tak, aby odpovídaly indexerům Prowlarru. Hledat přes Prowlarr posílá hledání ze stránky Hledat do Prowlarru a vlastní indexery gonzbd vynechává.",
   "settings.prowlarr.field.syncEvery.label": "Synchronizovat každých",
   "settings.prowlarr.field.syncEvery.help":
     "Jen v režimu synchronizace. Synchronizace proběhne také při uložení integrace a po stisknutí Synchronizovat hned.",
@@ -218,7 +227,7 @@ export const csIndexers = {
   "settings.prowlarr.option.every360": "6 hodin",
   "settings.prowlarr.option.every1440": "24 hodin",
   "settings.prowlarr.editor.hint.sync":
-    "Zapnuté usenetové indexery z Prowlarr se stanou indexery gonzbd s označením Z Prowlarr. Indexer, který Prowlarr vypne nebo odebere, se zde vypne, nikdy nesmaže. Indexery, které jste přidali sami, zůstanou beze změny, a torrentové indexery se přeskakují.",
+    "Zapnuté indexery usenet a torrent z Prowlarru se stanou indexery gonzbd, označenými Z Prowlarru (Newznab pro usenet, Torznab pro torrenty). Indexer, který Prowlarr vypne nebo odstraní, se zde vypne a nikdy nesmaže. Indexery, které jste přidali sami, zůstanou beze změny.",
   "settings.prowlarr.editor.hint.search":
     "Stránka Hledání se ptá Prowlarr jedním požadavkem a ukazuje, z kterého jeho indexeru každý výsledek pochází. Vlastní indexery gonzbd se nedotazují a limity požadavků jsou limity Prowlarr.",
   "settings.prowlarr.test.hint":
@@ -234,8 +243,6 @@ export const csIndexers = {
   "settings.prowlarr.sync.updated": "aktualizováno {count}",
   "settings.prowlarr.sync.disabled": "vypnuto {count}",
   "settings.prowlarr.sync.unchanged": "beze změny {count}",
-  "settings.prowlarr.sync.torrent":
-    "{count, plural, one {přeskočen # torrentový indexer} few {přeskočeny # torrentové indexery} many {přeskočeno # torrentového indexeru} other {přeskočeno # torrentových indexerů}}",
   "settings.prowlarr.trigger.sync": "Synchronizace",
   "settings.prowlarr.action.sync": "Synchronizovat indexery",
   "search.sub.prowlarr": "Hledá se přes {name}, který se ptá svých indexerů",

@@ -14,8 +14,9 @@ import { errorText } from "./helpers.ts";
 import type { Indexer, ProwlarrIndexer } from "./indexers.ts";
 
 /**
- * Import from Prowlarr: its address and API key list its usenet indexers; the
- * chosen ones are added pointing at Prowlarr's own Newznab address for each.
+ * Import from Prowlarr: its address and API key list its usenet and torrent
+ * indexers; the chosen ones are added pointing at Prowlarr's own Newznab or
+ * Torznab address for each.
  */
 export function ProwlarrImport({
   push,
@@ -208,6 +209,9 @@ export function ProwlarrImport({
                   </td>
                   <td>
                     <span className="az-table__primary">{i.name}</span>
+                    {i.protocol === "torrent" && (
+                      <Badge tone="info">Torznab</Badge>
+                    )}
                   </td>
                   <td>{i.implementation}</td>
                   <td>

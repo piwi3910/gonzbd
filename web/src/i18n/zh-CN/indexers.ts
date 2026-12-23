@@ -7,7 +7,7 @@ export const zhCNIndexers = {
   "settings.indexers.what": "索引器",
   "settings.indexers.title": "索引器",
   "settings.indexers.sub":
-    "gonzbd 自行在搜索页面搜索的 Newznab 索引器。索引器的 API 密钥与新闻服务器密码一样处理：在此遮蔽显示，在备份中加密，不写入日志。",
+    "gonzbd 会自行搜索的 Newznab 和 Torznab 索引器，从“搜索”页面发起。索引器的 API 密钥与新闻服务器密码一样处理：此处遮蔽，备份中加密封存，也不会写入日志。",
   "settings.indexers.add": "添加索引器",
   "settings.indexers.importProwlarr": "从 Prowlarr 导入",
   "settings.indexers.empty":
@@ -37,11 +37,14 @@ export const zhCNIndexers = {
   "settings.indexers.test.failed": "{name} 没有响应",
   "settings.indexers.changeFailed": "无法更改 {name}",
   "settings.indexerEditor.addTitle": "添加索引器",
+  "settings.indexerEditor.type": "类型",
+  "settings.indexerEditor.type.newznab": "Newznab（usenet）",
+  "settings.indexerEditor.type.torznab": "Torznab（torrent）",
   "settings.indexerEditor.editTitle": "编辑 {name}",
   "settings.indexerEditor.name.placeholder": "我的索引器",
   "settings.indexerEditor.address": "API 地址",
   "settings.indexerEditor.address.hint":
-    "Newznab API 地址，例如 https://indexer.example/api。密钥请填在下一个字段，不要放在这里。",
+    "Newznab 或 Torznab 的 API 地址，例如 https://indexer.example/api。密钥填在下一个字段，不要填在这里。",
   "settings.indexerEditor.apiKey": "API 密钥",
   "settings.indexerEditor.apiKey.hint": "遮蔽保存，保存后不再显示。",
   "settings.indexerEditor.apiKey.hintStored":
@@ -73,13 +76,13 @@ export const zhCNIndexers = {
   "settings.indexerEditor.deleteConfirm": "永久移除",
   "settings.prowlarr.title": "从 Prowlarr 导入",
   "settings.prowlarr.sub":
-    "列出 Prowlarr 的 usenet 索引器，并为每个添加指向 Prowlarr 自身 Newznab 地址的条目，使用 Prowlarr 的 API 密钥。之后由 Prowlarr 负责搜索并保管账户。",
+    "列出 Prowlarr 中的 usenet 和 torrent 索引器，并为每个索引器添加 Prowlarr 自带的 Newznab 或 Torznab 地址，使用 Prowlarr 的 API 密钥。之后由 Prowlarr 负责搜索并保管账户。",
   "settings.prowlarr.address": "Prowlarr 地址",
   "settings.prowlarr.apiKey": "Prowlarr API 密钥",
   "settings.prowlarr.apiKey.hint": "在 Prowlarr 的“设置”>“通用”中查找。",
   "settings.prowlarr.list": "列出索引器",
-  "settings.prowlarr.none": "此 Prowlarr 没有 usenet 索引器。",
-  "settings.prowlarr.table": "Prowlarr 的 usenet 索引器",
+  "settings.prowlarr.none": "此 Prowlarr 没有 usenet 或 torrent 索引器。",
+  "settings.prowlarr.table": "Prowlarr 的索引器",
   "settings.prowlarr.all": "选择所有尚未导入的索引器",
   "settings.prowlarr.pick": "导入 {name}",
   "settings.prowlarr.col.name": "索引器",
@@ -96,7 +99,7 @@ export const zhCNIndexers = {
   "search.error": "搜索失败",
   "search.noIndexers.title": "没有可搜索的索引器",
   "search.noIndexers.body":
-    "添加 Newznab 索引器，或从 Prowlarr 导入，即可在此搜索发布。",
+    "添加一个索引器，或从 Prowlarr 导入，即可在这里搜索发布。",
   "search.noIndexers.action": "设置索引器",
   "search.form.aria": "搜索索引器",
   "search.type.aria": "搜索内容",
@@ -128,12 +131,17 @@ export const zhCNIndexers = {
   "search.cut":
     "显示 {total} 条结果中的 {shown} 条。缩小搜索范围可查看其余结果。",
   "search.col.title": "发布",
+  "search.col.protocol": "协议",
   "search.col.category": "分类",
   "search.col.size": "大小",
   "search.col.age": "发布时间",
   "search.col.grabs": "抓取数",
+  "search.col.seeders": "做种数",
+  "search.col.peers": "连接数",
   "search.col.indexer": "索引器",
   "search.col.actions": "操作",
+  "search.protocol.usenet": "Usenet",
+  "search.protocol.torrent": "Torrent",
   "search.age.minutes": "{n} 分钟",
   "search.age.hours": "{n} 小时",
   "search.age.days": "{n} 天",
@@ -197,7 +205,7 @@ export const zhCNIndexers = {
     "Prowlarr 的“设置”>“通用”>“安全”。加密存储；不再显示。",
   "settings.prowlarr.field.mode.label": "模式",
   "settings.prowlarr.field.mode.help":
-    "“同步索引器”会添加、更新并关闭 gonzbd 自己的索引器，以匹配 Prowlarr 的 usenet 索引器。“通过 Prowlarr 搜索”会将搜索页面的搜索发送给 Prowlarr，且不使用 gonzbd 自己的索引器。",
+    "同步索引器会添加、更新并停用 gonzbd 自己的索引器，使其与 Prowlarr 的索引器一致。通过 Prowlarr 搜索会把“搜索”页面的搜索发送给 Prowlarr，不再使用 gonzbd 自己的索引器。",
   "settings.prowlarr.field.syncEvery.label": "同步间隔",
   "settings.prowlarr.field.syncEvery.help":
     "仅在同步模式下有效。保存集成以及点击“立即同步”时也会同步。",
@@ -209,7 +217,7 @@ export const zhCNIndexers = {
   "settings.prowlarr.option.every360": "6 小时",
   "settings.prowlarr.option.every1440": "24 小时",
   "settings.prowlarr.editor.hint.sync":
-    "Prowlarr 中已启用的 usenet 索引器会成为 gonzbd 的索引器，并标记为“来自 Prowlarr”。Prowlarr 关闭或移除的索引器会在此关闭，但不会删除。您自己添加的索引器不受影响，种子索引器会被跳过。",
+    "Prowlarr 中已启用的 usenet 和 torrent 索引器会成为 gonzbd 的索引器，并标记为“来自 Prowlarr”（usenet 用 Newznab，torrent 用 Torznab）。Prowlarr 停用或删除的索引器在这里会被停用，但不会被删除。你自己添加的索引器不受影响。",
   "settings.prowlarr.editor.hint.search":
     "搜索页面通过一次请求询问 Prowlarr，并显示每条结果来自其哪个索引器。不会询问 gonzbd 自己的索引器，请求限制以 Prowlarr 的为准。",
   "settings.prowlarr.test.hint":
@@ -224,8 +232,6 @@ export const zhCNIndexers = {
   "settings.prowlarr.sync.updated": "已更新 {count}",
   "settings.prowlarr.sync.disabled": "已关闭 {count}",
   "settings.prowlarr.sync.unchanged": "未变化 {count}",
-  "settings.prowlarr.sync.torrent":
-    "{count, plural, other {已跳过 # 个种子索引器}}",
   "settings.prowlarr.trigger.sync": "同步",
   "settings.prowlarr.action.sync": "同步索引器",
   "search.sub.prowlarr": "通过 {name} 搜索，由其询问其索引器",

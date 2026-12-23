@@ -627,6 +627,9 @@ export const deSettingsB = {
     "Beim ersten Abruf den Rückstand übernehmen",
   "settings.rssFeedEditor.backlog.hint":
     "Aus markiert der erste Abruf nur, was der Feed auflistet, als gesehen. An werden die aufgelisteten Elemente gegen die Regeln geprüft, als wären sie neu, bis zu 100 pro Abruf.",
+  "settings.rssFeedEditor.torrent": "Torrents annehmen",
+  "settings.rssFeedEditor.torrent.hint":
+    "Standardmäßig aus. Schalte es für einen Feed mit Torrents ein (einen Torznab-Feed oder jeden Feed mit Magnet-Links oder .torrent-Dateien): Ein Eintrag, den eine Regel akzeptiert, startet dann einen Torrent-Download, der einem Schwarm beitritt. Ein Feed ohne diese Einstellung startet nie einen Torrent.",
   "settings.rssFeedEditor.category": "Kategorie",
   "settings.rssFeedEditor.category.hint": "Eine Regel kann eine andere setzen",
   "settings.rssFeedEditor.category.none":

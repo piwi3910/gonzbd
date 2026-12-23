@@ -613,6 +613,9 @@ export const nlSettingsB = {
     "De achterstand meenemen bij de eerste ophaalronde",
   "settings.rssFeedEditor.backlog.hint":
     "Uit: de eerste ophaalronde markeert alleen wat de feed vermeldt als gezien. Aan: de items die erin staan worden aan de regels getoetst alsof ze nieuw zijn, tot 100 per ophaalronde.",
+  "settings.rssFeedEditor.torrent": "Torrents aannemen",
+  "settings.rssFeedEditor.torrent.hint":
+    "Standaard uit. Zet het aan voor een feed met torrents (een Torznab-feed of een feed met magnetlinks of .torrent-bestanden): een item dat een regel accepteert start dan een torrent-download, die zich bij een swarm aansluit. Een feed zonder deze instelling start nooit een torrent.",
   "settings.rssFeedEditor.category": "Categorie",
   "settings.rssFeedEditor.category.hint": "Een regel kan een andere instellen",
   "settings.rssFeedEditor.category.none":
