@@ -40,7 +40,6 @@ export const frSettingsA = {
   "settings.general.language.hint":
     "La langue de l'interface. Automatique suit votre navigateur. Votre choix personnel, enregistré dès que vous le faites. Les messages écrits par le serveur, comme le motif détaillé de l'échec d'une tâche, restent en anglais",
   "settings.general.language.auto": "Automatique (navigateur)",
-  "settings.general.language.machineDraft": "ébauche automatique",
   "settings.general.language.saved": "Langue enregistrée",
   "settings.panes.general": "Général",
   "settings.panes.downloads": "Téléchargements",

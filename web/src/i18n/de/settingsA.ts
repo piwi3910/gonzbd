@@ -39,7 +39,6 @@ export const deSettingsA = {
   "settings.general.language.hint":
     "Die Sprache der Oberfläche. „Automatisch“ folgt Ihrem Browser. Ihre eigene Wahl, gespeichert, sobald Sie sie treffen. Meldungen, die der Server schreibt, etwa der genaue Grund eines Auftragsfehlers, bleiben auf Englisch",
   "settings.general.language.auto": "Automatisch (Browser)",
-  "settings.general.language.machineDraft": "Maschinenentwurf",
   "settings.general.language.saved": "Sprache gespeichert",
   "settings.panes.general": "Allgemein",
   "settings.panes.downloads": "Downloads",

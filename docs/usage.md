@@ -8,8 +8,7 @@ everything, move through the queue and history, go to a screen).
 
 The interface is in English, Dutch, German, French, Spanish, Italian,
 Brazilian Portuguese, Polish, Swedish, Czech, Simplified Chinese, Japanese or
-Russian; all but English and Dutch are machine drafts until a native speaker
-reviews them. It follows the browser unless you choose
+Russian. It follows the browser unless you choose
 a language under **Settings, General, Language**; see
 [Translations](translations.md).
 

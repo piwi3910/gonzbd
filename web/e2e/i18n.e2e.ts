@@ -219,7 +219,7 @@ for (const lang of LANGUAGES_UNDER_TEST) {
 }
 
 test.describe("language picker", () => {
-  test("marks the added languages as machine drafts and lists them in their own names", async ({
+  test("lists every language in its own name, without a label", async ({
     page,
   }) => {
     await mockApi(page);
@@ -227,9 +227,9 @@ test.describe("language picker", () => {
     const picker = page.getByLabel("Language", { exact: true });
     await expect(picker).toBeVisible();
     const labels = await picker.locator("option").allTextContents();
-    expect(labels).toContain("English");
-    expect(labels).toContain("Nederlands");
     for (const name of [
+      "English",
+      "Nederlands",
       "Deutsch",
       "Français",
       "Español",
@@ -242,6 +242,7 @@ test.describe("language picker", () => {
       "日本語",
       "Русский",
     ])
-      expect(labels).toContain(`${name} (machine draft)`);
+      expect(labels).toContain(name);
+    expect(labels.join("\n")).not.toContain("machine draft");
   });
 });

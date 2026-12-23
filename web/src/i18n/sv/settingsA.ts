@@ -38,7 +38,6 @@ export const svSettingsA = {
   "settings.general.language.hint":
     "Gränssnittets språk. Automatiskt följer din webbläsare. Ditt eget val, sparas så fort du väljer. Meddelanden som servern skriver, till exempel den detaljerade orsaken till att ett jobb misslyckades, förblir på engelska",
   "settings.general.language.auto": "Automatiskt (webbläsare)",
-  "settings.general.language.machineDraft": "maskinutkast",
   "settings.general.language.saved": "Språk sparat",
   "settings.panes.general": "Allmänt",
   "settings.panes.downloads": "Nedladdningar",

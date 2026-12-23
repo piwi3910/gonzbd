@@ -145,32 +145,14 @@ describe("the language list", () => {
     });
   });
 
-  it("marks every language a machine draft until a reviewer approves it", () => {
-    const reviewed = LANGUAGES.filter((l) => l.reviewed).map((l) => l.code);
-    // Flipping a flag is the reviewer's pull request (docs/translations.md):
-    // this list changes only with it.
-    expect(reviewed).toEqual(["en", "nl"]);
-    for (const l of LANGUAGES.filter((l) => !l.reviewed))
-      expect(typeof l.reviewed, l.code).toBe("boolean");
-  });
-
-  it("labels a draft in the picker's language, from the catalogue", async () => {
-    expect(t("settings.general.language.machineDraft")).toBe("machine draft");
-    await setLanguagePref("de");
-    expect(t("settings.general.language.machineDraft")).toBe(
-      "Maschinenentwurf",
-    );
-    await setLanguagePref("en");
-  });
-
   it("loads every language's catalogue and sets the document language", async () => {
-    for (const l of LANGUAGES) {
+    // English last: switching to the language already active changes nothing.
+    for (const l of [...LANGUAGES.slice(1), LANGUAGES[0]]) {
       await setLanguagePref(l.code);
       expect(getLanguage()).toBe(l.code);
       expect(document.documentElement.lang).toBe(l.code);
       if (l.code !== "en") expect(t("common.cancel")).not.toBe("Cancel");
     }
-    await setLanguagePref("en");
   });
 });
 

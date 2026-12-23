@@ -2862,7 +2862,6 @@
   "settings.general.language": "Sprache",
   "settings.general.language.auto": "Automatisch (Browser)",
   "settings.general.language.hint": "Die Sprache der Oberfläche. „Automatisch“ folgt Ihrem Browser. Ihre eigene Wahl, gespeichert, sobald Sie sie treffen. Meldungen, die der Server schreibt, etwa der genaue Grund eines Auftragsfehlers, bleiben auf Englisch",
-  "settings.general.language.machineDraft": "Maschinenentwurf",
   "settings.general.language.saved": "Sprache gespeichert",
   "settings.general.restartBody": "gonzbd wird jetzt unter {running} ausgeliefert; die gespeicherte Basis-URL ist {saved}.",
   "settings.general.restartTitle": "gonzbd neu starten, um die Basis-URL anzuwenden",

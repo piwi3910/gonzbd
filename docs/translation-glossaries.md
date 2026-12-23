@@ -1,8 +1,8 @@
 # Translation glossaries
 
-The terms each machine-draft language keeps the same everywhere, written with
-its translation. A reviewer starts here: change a term in the glossary and in
-the catalogue in the same pull request. How translation and review work is in
+The terms each language keeps the same everywhere, written with its
+translation. Someone improving a translation starts here: change a term in the glossary and in
+the catalogue in the same pull request. How translation works is in
 [Translations](translations.md); the Dutch glossary is on that page.
 
 ## German (`de`)

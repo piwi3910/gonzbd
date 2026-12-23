@@ -2862,7 +2862,6 @@
   "settings.general.language": "言語",
   "settings.general.language.auto": "自動 (ブラウザ)",
   "settings.general.language.hint": "インターフェースの言語です。自動の場合はブラウザの設定に従います。個人の設定で、選ぶとすぐに保存されます。ジョブが失敗した詳しい理由など、サーバーが書くメッセージは英語のままです",
-  "settings.general.language.machineDraft": "機械翻訳ドラフト",
   "settings.general.language.saved": "言語を保存しました",
   "settings.general.restartBody": "gonzbd は現在 {running} で提供されています。保存されたベース URL は {saved} です。",
   "settings.general.restartTitle": "ベース URL を反映するには gonzbd を再起動してください",

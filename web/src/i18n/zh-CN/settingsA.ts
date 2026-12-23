@@ -35,7 +35,6 @@ export const zhCNSettingsA = {
   "settings.general.language.hint":
     "界面的语言。“自动”跟随您的浏览器。您的个人选择，选定后立即保存。服务器写入的消息（例如任务失败的详细原因）仍为英文",
   "settings.general.language.auto": "自动（浏览器）",
-  "settings.general.language.machineDraft": "机器翻译草稿",
   "settings.general.language.saved": "语言已保存",
   "settings.panes.general": "常规",
   "settings.panes.downloads": "下载",

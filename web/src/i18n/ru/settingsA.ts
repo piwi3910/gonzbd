@@ -39,7 +39,6 @@ export const ruSettingsA = {
   "settings.general.language.hint":
     "Язык интерфейса. Автоматически: как в браузере. Это ваш личный выбор, он сохраняется сразу. Сообщения, которые пишет сервер, например подробная причина сбоя задания, остаются на английском",
   "settings.general.language.auto": "Автоматически (браузер)",
-  "settings.general.language.machineDraft": "машинный черновик",
   "settings.general.language.saved": "Язык сохранён",
   "settings.panes.general": "Основные",
   "settings.panes.downloads": "Загрузки",

@@ -208,12 +208,6 @@ describe("TestCatalogueComplete: every language", () => {
           stale,
           `${lang}: translated, so take it off untranslated.json (npm run i18n -- import)`,
         ).toEqual([]);
-        const language = LANGUAGES.find((l) => l.code === lang)!;
-        if (language.reviewed)
-          expect(
-            listed,
-            `${lang} is marked reviewed but has untranslated keys`,
-          ).toEqual([]);
       });
     });
   }

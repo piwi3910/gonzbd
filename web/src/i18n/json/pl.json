@@ -2862,7 +2862,6 @@
   "settings.general.language": "Język",
   "settings.general.language.auto": "Automatycznie (przeglądarka)",
   "settings.general.language.hint": "Język interfejsu. Automatyczny podąża za przeglądarką. Twój własny wybór, zapisywany od razu po wybraniu. Komunikaty zapisywane przez serwer, takie jak szczegółowy powód niepowodzenia zadania, pozostają po angielsku",
-  "settings.general.language.machineDraft": "szkic maszynowy",
   "settings.general.language.saved": "Zapisano język",
   "settings.general.restartBody": "gonzbd działa teraz pod {running}; zapisany bazowy adres URL to {saved}.",
   "settings.general.restartTitle": "Uruchom ponownie gonzbd, aby zastosować bazowy adres URL",
