@@ -270,7 +270,7 @@ simply not downloaded.
   trackers; a cancelled job cannot be changed.
 - **Limits.** A torrent can have its own download limit (the job's speed limit, as for any
   job), its own upload limit and a maximum of peers. They apply at once. A limit never lets a
-  torrent go faster than the limits above it: the global limit, the limit of the BitTorrent
+  torrent run above the limits over it: the global limit, the limit of the BitTorrent
   protocol (download and upload) and the category's limit are checked as well, and the lowest
   holds. A torrent without limits of its own follows those, and 50 peers is the default
   maximum.
