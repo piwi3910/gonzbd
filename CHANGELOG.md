@@ -185,8 +185,8 @@ All notable changes to gonzbd are recorded here. The format follows
 ### Changed
 
 - The separate speed limits of web files, remote files, debrid and torrents are merged into the new
-  speed limits (GONZBD-251), and a migration carries the stored values over so that nothing downloads
-  faster than it was allowed to. `bandwidth_limit.http`, `.remote` and `.debrid` become the one direct
+  speed limits (GONZBD-251), and a migration carries the stored values over so that every
+  download stays within the limit it had. `bandwidth_limit.http`, `.remote` and `.debrid` become the one direct
   limit (`bandwidth_limit.direct`): the lowest of those that were set, so where web files and remote
   files had different limits, both now share the lower one. `bandwidth_limit.torrent`, which held for
   download and upload, stays the download limit and also becomes the upload limit
